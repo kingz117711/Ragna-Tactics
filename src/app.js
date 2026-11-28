@@ -1,5 +1,5 @@
 import { FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, CARDS, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAPS, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
-import { availablePoints, forgePrice, shopPrice, command, tick, stats, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, canHeal, canHealAllies } from './sim.js';
+import { availablePoints, forgePrice, shopPrice, command, tick, stats, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, rotationStrip, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { SAVE_KEY, loadGame, saveGame, encodeSave, decodeSave } from './persistence.js';
 import { Sprites } from './sprites.js';
@@ -349,6 +349,28 @@ function shopStock() {
   return SHOP_BANDS.map((band, index) => ({ band, items: stock.filter(item => shopBand(item) === index) }))
     .filter(group => group.items.length);
 }
+// The collection book: achievements to claim, and an index of what the guild has recorded.
+function collectionBook() {
+  ensureRecords(state);
+  const records = state.collection;
+  const achievements = achievementState(state).map(a => {
+    const claim = a.claimedAt !== null ? '<span class="tiny muted">Claimed</span>'
+      : `<button data-achievement-claim="${a.id}" ${a.complete ? '' : 'disabled'}>${a.complete ? `Claim · ${number(a.reward)}z` : 'In progress'}</button>`;
+    return `<div class="inventory-row ${a.complete ? '' : 'muted'}"><div><strong>${esc(a.name)}</strong><p>${esc(a.text)}</p></div>${claim}</div>`;
+  }).join('');
+  const monsters = Object.entries(MONSTERS).map(([id, mob]) => {
+    const seen = records.monsters[id];
+    return `<div class="inventory-row"><div><strong>${seen ? esc(mob.name) : '???'}</strong><p>${seen ? `${number(seen)} defeated` : 'Not yet recorded'}</p></div></div>`;
+  }).join('');
+  const cards = Object.entries(CARDS).map(([id, card]) => `<div class="inventory-row"><div><strong>${records.cards[id] ? esc(card.name) : '???'}</strong><p>${records.cards[id] ? 'Found' : 'Not yet found'}</p></div></div>`).join('');
+  const items = Object.keys(GEAR_ITEMS).length;
+  const found = Object.keys(records.items).length;
+  showModal('Collection book', `<p>Achievements pay Zeny once. The index fills in as the guild finds things in the field.</p>
+    <h3>Achievements</h3>${achievements}
+    <h3>Monsters · ${Object.keys(records.monsters).length} / ${Object.keys(MONSTERS).length}</h3>${monsters}
+    <h3>Cards · ${Object.keys(records.cards).length} / ${Object.keys(CARDS).length}</h3>${cards}
+    <h3>Equipment · ${found} / ${items}</h3><p class="tiny muted">${found} distinct equipment types found so far.</p>${modalError}`, 'GUILD BOOK');
+}
 function potionRow(c) {
   const room = Math.max(0, MAX_POTIONS - c.potions), ready = !c.mapId && c.status !== 'down';
   const can = ready && room > 0 && state.inventory.zeny >= POTION_PRICE;
@@ -374,8 +396,13 @@ function shop() {
     </article>`;
   };
   const grid = groups.map(({ band, items }) => `<section class="shop-band"><h3>${esc(band[2])}</h3><div class="shop-grid">${items.map(row).join('')}</div></section>`).join('');
+  const sellable = (state.inventory.gearItems || []);
+  const sellRows = sellable.length
+    ? sellable.map(instance => `<div class="inventory-row"><div><strong>${esc(GEAR_ITEMS[instance.itemId]?.name || instance.itemId)}</strong><p>${esc(GEAR_SLOTS[GEAR_ITEMS[instance.itemId]?.slot] || '')} · ${number(sellPrice(instance.itemId))} Zeny</p></div><button data-gear-sell="${esc(instance.uid)}">Sell · ${number(sellPrice(instance.itemId))}z</button></div>`).join('')
+    : '<p class="tiny muted">Nothing in shared storage to sell.</p>';
+  const sellBack = `<section class="shop-band shop-sellback"><h3>Sell back · ${Math.round(SELL_RATE * 100)}% of the buy price</h3><p class="tiny muted">Unworn equipment from shared storage. Set pieces and high-level gear sell for the same rule.</p>${sellRows}</section>`;
   const potions = `<section class="shop-band shop-potions"><h3>Red Potions · ${POTION_PRICE}z each</h3><p class="tiny muted">Each adventurer carries up to ${MAX_POTIONS}. Field enemies sometimes drop one for whoever lands the kill.</p><div class="shop-potion-grid">${state.characters.map(potionRow).join('')}</div></section>`;
-  showModal('Camp merchant', `<p>Genuine Ragnarok Online equipment up to Base Lv. 80. Set pieces and higher-level gear are farmed from the field, not sold. Bought gear goes to shared storage and is equipped from an adventurer's sheet at camp.</p><p class="shop-purse">Guild funds · ${number(state.inventory.zeny)} Zeny</p>${potions}<div class="shop-tabs">${slots.map(slot => `<button data-shop-slot="${slot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(GEAR_SLOTS[slot])}</button>`).join('')}</div>${grid || '<p>No stock in this slot.</p>'}${modalError}`, 'GUILD CAMP · MERCHANT');
+  showModal('Camp merchant', `<p>Genuine Ragnarok Online equipment up to Base Lv. 80. Set pieces and higher-level gear are farmed from the field, not sold. Bought gear goes to shared storage and is equipped from an adventurer's sheet at camp.</p><p class="shop-purse">Guild funds · ${number(state.inventory.zeny)} Zeny</p>${potions}${sellBack}<div class="shop-tabs">${slots.map(slot => `<button data-shop-slot="${slot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(GEAR_SLOTS[slot])}</button>`).join('')}</div>${grid || '<p>No stock in this slot.</p>'}${modalError}`, 'GUILD CAMP · MERCHANT');
 }
 function showCharacterModal(page, c, title, content) {
   const nav = characterPages.map(([id,label]) =>
@@ -1143,6 +1170,10 @@ document.addEventListener('click', event => {
   if (bounty && issue({type:'bounty-' + bounty.dataset.bounty,id:bounty.dataset.id},{quiet:true})) bountyBoard();
   const shopSlotButton = event.target.closest('[data-shop-slot]');
   if (shopSlotButton) { shopSlot = shopSlotButton.dataset.shopSlot; shop(); }
+  const gearSell = event.target.closest('[data-gear-sell]');
+  if (gearSell && issue({ type: 'gear-sell', uid: gearSell.dataset.gearSell }, { quiet: true })) { toast('Sold to the merchant.'); shop(); return; }
+  const achievementClaim = event.target.closest('[data-achievement-claim]');
+  if (achievementClaim && issue({ type: 'achievement-claim', id: achievementClaim.dataset.achievementClaim }, { quiet: true })) { toast('Achievement reward claimed.'); collectionBook(); return; }
   const shopBuy = event.target.closest('[data-shop-buy]');
   if (shopBuy) {
     const key = shopBuy.dataset.shopBuy;
@@ -1221,7 +1252,7 @@ $('dismiss-coach').onclick = () => { coachDismissed = true; renderUI(); };
 $('workspace-close').onclick = () => setWorkspace(false);
 $('gm-button').hidden = !gmEnabled;
 $('gm-button').onclick = showGm;
-$('recruit-button').onclick = recruit; $('settings-button').onclick = settings; $('bag-button').onclick = bag; $('guide-button').onclick = fieldGuide; $('bounty-button').onclick = bountyBoard; $('storage-button').onclick = storage; $('world-button').onclick = () => worldOverview();
+$('recruit-button').onclick = recruit; $('settings-button').onclick = settings; $('bag-button').onclick = bag; $('guide-button').onclick = fieldGuide; $('bounty-button').onclick = bountyBoard; $('book-button').onclick = collectionBook; $('storage-button').onclick = storage; $('world-button').onclick = () => worldOverview();
 $('modal-close').onclick = closeModal;
 $('save-button').onclick = () => { persist(); toast(saveError ? 'Export your guild to preserve progress.' : 'Guild saved.'); };
 $('zoom-in').onclick = () => { renderer.zoom(1.18); renderUI(); }; $('zoom-out').onclick = () => { renderer.zoom(1 / 1.18); renderUI(); };

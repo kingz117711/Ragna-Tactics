@@ -1,3 +1,12 @@
+## Sell-back, achievements and collection book
+
+- `gear-sell`, `achievement-claim` commands; `ACHIEVEMENTS` list in `sim.js`.
+- Records: `s.collection` (`monsters`, `items`, `cards`) and `s.achievements.claimed`,
+  both written through `discoverRecords` and `ensureRecords`.
+- Still open from the roadmap of six: quest upgrade (bounty board is still one
+  contract at a time), pets and homunculi, world chat, guild quests and logos,
+  and card combos.
+
 # Milestone handoff — 2026-11-28
 
 ## Named parties, merchant rules, and potion economy

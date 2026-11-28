@@ -152,7 +152,44 @@ export function addGearToBag(s,itemId,affixes=[]) {
   if(!Object.hasOwn(GEAR_ITEMS,itemId)) return null;
   s.inventory.gearItems ||= [];
   const instance=makeGearInstance(s,itemId,affixes);
-  s.inventory.gearItems.push(instance); refreshGearCounts(s); return instance;
+  s.inventory.gearItems.push(instance); refreshGearCounts(s); discoverRecords(s,{item:itemId}); return instance;
+}
+// Collection book and achievements. Records are created lazily so older saves still load.
+export function ensureRecords(s) {
+  s.collection ||= { monsters: {}, items: {}, cards: {} };
+  s.collection.monsters ||= {}; s.collection.items ||= {}; s.collection.cards ||= {};
+  s.achievements ||= { claimed: {} }; s.achievements.claimed ||= {};
+  s.milestones.bountiesClaimed ??= 0;
+  return s;
+}
+export function discoverRecords(s,{monster,item,card}={}) {
+  ensureRecords(s);
+  if(monster) s.collection.monsters[monster]=(s.collection.monsters[monster]||0)+1;
+  if(item) s.collection.items[item]=true;
+  if(card) s.collection.cards[card]=true;
+}
+// Merchant sell-back pays half the price the merchant charges for the same piece.
+export const SELL_RATE = 0.5;
+export function sellPrice(itemId) {
+  const price=shopPrice(itemId);
+  return Number.isFinite(price) ? Math.floor(price*SELL_RATE) : 0;
+}
+const achievementKills=s=>s.milestones.enemiesDefeated??0;
+const distinctMonsters=s=>Object.keys(s.collection?.monsters||{}).length;
+export const ACHIEVEMENTS = [
+  { id:'first-hunt', name:'First hunt', text:'Defeat your first monster.', reward:50, done:s=>achievementKills(s)>=1 },
+  { id:'hunter-50', name:'Field hand', text:'Defeat 50 monsters.', reward:300, done:s=>achievementKills(s)>=50 },
+  { id:'hunter-250', name:'Veteran of the fields', text:'Defeat 250 monsters.', reward:1000, done:s=>achievementKills(s)>=250 },
+  { id:'contract-done', name:'Contract kept', text:'Claim a guild bounty.', reward:200, done:s=>(s.milestones.bountiesClaimed??0)>=1 },
+  { id:'first-boss', name:'Sanctuary breaker', text:'Defeat Baphomet.', reward:500, done:s=>s.milestones.bossKills>=1 },
+  { id:'mvp-slayer', name:'Desert victor', text:'Defeat Phreeoni.', reward:500, done:s=>Boolean(s.maps?.lair?.bossDefeated) },
+  { id:'collector-5', name:'Curious eye', text:'Record five kinds of monster in the book.', reward:200, done:s=>distinctMonsters(s)>=5 },
+  { id:'collector-all', name:'Complete bestiary', text:'Record every kind of monster in the book.', reward:800, done:s=>distinctMonsters(s)>=Object.keys(MONSTERS).length },
+  { id:'first-card', name:'Card collector', text:'Find your first card.', reward:300, done:s=>Object.keys(s.collection?.cards||{}).length>=1 },
+];
+export function achievementState(s) {
+  ensureRecords(s);
+  return ACHIEVEMENTS.map(a => ({ ...a, complete:a.done(s), claimedAt:s.achievements.claimed[a.id] ?? null }));
 }
 export function effectiveTactics(c) {
   const preset = TACTIC_PRESETS[c.tactic] || TACTIC_PRESETS.safe;
@@ -364,6 +401,7 @@ function applyCommand(s, cmd) {
       if (s.bounty.kills < bounty.count) return 'Complete the hunt to claim the bounty.';
       s.inventory.zeny += bounty.zeny;
       s.inventory.equipment[bounty.item]++;
+      s.milestones.bountiesClaimed = (s.milestones.bountiesClaimed ?? 0) + 1;
       log(s,'Bounty paid: ' + bounty.zeny + ' Zeny and ' + EQUIPMENT[bounty.item].name + '.');
     }
     s.bounty = null; return null;
@@ -376,6 +414,26 @@ function applyCommand(s, cmd) {
     for (const [id, qty] of ingredients) s.inventory.materials[id] -= qty;
     s.inventory.equipment[cmd.item]++;
     log(s, 'Forged ' + EQUIPMENT[cmd.item].name + '.');
+    return null;
+  }
+  if (cmd.type === 'gear-sell') {
+    ensureRecords(s);
+    const index = (s.inventory.gearItems || []).findIndex(v => v.uid === cmd.uid);
+    if (index < 0) return 'That equipment is not in shared storage.';
+    const instance = s.inventory.gearItems[index], price = sellPrice(instance.itemId);
+    s.inventory.gearItems.splice(index, 1); refreshGearCounts(s);
+    s.inventory.zeny += price;
+    log(s, `Sold ${GEAR_ITEMS[instance.itemId].name} to the merchant for ${price} Zeny.`);
+    return null;
+  }
+  if (cmd.type === 'achievement-claim') {
+    ensureRecords(s);
+    const achievement = ACHIEVEMENTS.find(a => a.id === cmd.id);
+    if (!achievement || !achievement.done(s)) return 'That achievement is not complete yet.';
+    if (s.achievements.claimed[achievement.id] !== undefined) return 'That reward was already claimed.';
+    s.achievements.claimed[achievement.id] = s.time;
+    s.inventory.zeny += achievement.reward;
+    log(s, `Achievement ${achievement.name}: ${achievement.reward} Zeny.`);
     return null;
   }
   if (cmd.type === 'gear-buy') {
@@ -874,6 +932,7 @@ export function gainExp(s, c, exp, jobExp) {
 }
 function kill(s, m, killer) {
   if (m.rewarded) return;
+  discoverRecords(s,{monster:m.kind});
   s.milestones.enemiesDefeated = (s.milestones.enemiesDefeated ?? 0) + 1;
   m.hp = 0; m.rewarded = true; m.respawn = 6 + random(s) * 4;
   const bounty = BOUNTIES[s.bounty?.id];
@@ -899,6 +958,7 @@ function kill(s, m, killer) {
   }
   if (Object.hasOwn(CARDS, m.kind) && (m.kind === 'phreeoni' || random(s) < 0.06)) {
     s.inventory.cards[m.kind] = (s.inventory.cards[m.kind] || 0) + 1;
+    discoverRecords(s,{card:m.kind});
     log(s, CARDS[m.kind].name + ' discovered in ' + MAPS[m.mapId].name + '! Socket it into equipment at camp.');
     effect(s, m.mapId, m.x, m.y, CARDS[m.kind].name, 'loot');
   }

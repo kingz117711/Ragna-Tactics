@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-11-28 — Merchant sell-back, achievements, and collection book
+
+- Merchant sell-back: unworn equipment in shared storage sells for 50% of the
+  merchant's buy price (`sellPrice`, `SELL_RATE`). Set pieces follow the same rule.
+- Achievements (9): first hunt, 50 and 250 kills, contract kept, Baphomet,
+  Phreeoni, five and all monster kinds recorded, first card. Each pays Zeny once.
+  Claimed from the new **Collection book** button in the field notes.
+- Collection book: monsters (name and kill count, unknown entries show `???`),
+  cards, and a count of equipment types found. Records are created lazily, so
+  older saves still load; `validateState` checks the new fields.
+- Bounty claims now count toward the contract achievement (`milestones.bountiesClaimed`).
+- Tests: sell-back, achievement gating, book records and bounty count (sim);
+  browser test for claiming and selling.
+
 ## 2026-11-28 — Named parties, merchant rules, and potion economy
 
 - Parties are named and persistent: form one from the roster with **New party**

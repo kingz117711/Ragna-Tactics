@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals, canHeal, canHealAllies, character } from '../src/sim.js';
+import { createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals, canHeal, canHealAllies, character, sellPrice, ensureRecords, discoverRecords, addGearToBag, achievementState } from '../src/sim.js';
 import { OFFLINE_CAP, MONSTERS, mapBounds, SKILLS } from '../src/data.js';
 const ids = ['c1', 'c2'];
 test('a marked hunt survives manual repositioning, resume and offline settlement', () => {
@@ -737,4 +737,46 @@ test('a job change starts the new line\'s training from its signature skill', ()
   assert.ok(Object.hasOwn(SKILLS, c.activeSkill));
   // The trained cast carries a flourish the renderer can draw.
   assert.ok(stats(c).skillFx);
+});
+
+test('merchant sell-back pays half the buy price and removes the piece from storage', () => {
+  const s = createGame();
+  const before = s.inventory.gearItems.length, zeny = s.inventory.zeny;
+  const uid = s.inventory.gearItems[0].uid, itemId = s.inventory.gearItems[0].itemId;
+  assert.equal(command(s, { type: 'gear-sell', uid }), null);
+  assert.equal(s.inventory.gearItems.length, before - 1);
+  assert.equal(s.inventory.zeny, zeny + sellPrice(itemId));
+  assert.ok(sellPrice(itemId) > 0);
+  assert.match(command(s, { type: 'gear-sell', uid }), /not in shared storage/);
+});
+
+test('achievements pay their reward once and only when complete', () => {
+  const s = createGame();
+  assert.match(command(s, { type: 'achievement-claim', id: 'first-hunt' }), /not complete/);
+  s.milestones.enemiesDefeated = 1;
+  const zeny = s.inventory.zeny;
+  assert.equal(command(s, { type: 'achievement-claim', id: 'first-hunt' }), null);
+  assert.equal(s.inventory.zeny, zeny + 50);
+  assert.match(command(s, { type: 'achievement-claim', id: 'first-hunt' }), /already claimed/);
+  assert.match(command(s, { type: 'achievement-claim', id: 'no-such' }), /not complete/);
+});
+
+test('the collection book records monsters, gear and cards as they are found', () => {
+  const s = createGame();
+  ensureRecords(s);
+  discoverRecords(s, { monster: 'poring' });
+  discoverRecords(s, { monster: 'poring' });
+  discoverRecords(s, { card: 'phreeoni' });
+  addGearToBag(s, 'knife');
+  assert.equal(s.collection.monsters.poring, 2);
+  assert.equal(s.collection.cards.phreeoni, true);
+  assert.equal(s.collection.items.knife, true);
+  assert.equal(achievementState(s).find(a => a.id === 'first-card').complete, true);
+});
+
+test('a bounty claim counts toward the contract achievement', () => {
+  const s = createGame();
+  s.bounty = { id: 'harvest', kills: 12 };
+  assert.equal(command(s, { type: 'bounty-claim', id: 'harvest' }), null);
+  assert.equal(s.milestones.bountiesClaimed, 1);
 });

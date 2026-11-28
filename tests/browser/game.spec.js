@@ -1106,3 +1106,20 @@ test('camp merchant tiles are uniform and the party monitor shows the formed par
   expect(widths.length).toBeLessThanOrEqual(1);
   expect(errors).toEqual([]);
 });
+
+test('collection book pays an achievement and the merchant buys back storage gear', async ({ page }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const s = createGame(); s.milestones.enemiesDefeated = 1;
+  await page.addInitScript(raw => { if (!localStorage.length) localStorage.setItem('ragna-tactics:save:v1', raw); }, encodeSave(s));
+  await boot(page);
+  await page.locator('#book-button').click();
+  await expect(page.locator('#modal-title')).toHaveText('Collection book');
+  await page.locator('[data-achievement-claim="first-hunt"]').click();
+  await expect.poll(async () => (await readSave(page)).inventory.zeny).toBe(200);
+  await page.locator('#modal-close').click();
+  const before = (await readSave(page)).inventory.gearItems.length;
+  await page.locator('[data-action="merchant"]').click();
+  await page.locator('[data-gear-sell]').first().click();
+  await expect.poll(async () => (await readSave(page)).inventory.gearItems.length).toBe(before - 1);
+  expect(errors).toEqual([]);
+});

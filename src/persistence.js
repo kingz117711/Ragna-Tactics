@@ -1,5 +1,6 @@
 import { FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, CARDS, MONSTERS, HUNT_RADII, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
-import { availablePoints, populateField, createGame, advanceExpeditionGoals } from './sim.js';
+import { availablePoints, populateField, createGame, advanceExpeditionGoals, ACHIEVEMENTS } from './sim.js';
+const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
 export const SAVE_KEY = 'ragna-tactics:save:v1';
 export const BACKUP_KEY = 'ragna-tactics:backup:v1';
 const finite = (v, low = 0, high = 1e12) => typeof v === 'number' && Number.isFinite(v) && v >= low && v <= high;
@@ -195,6 +196,18 @@ export function validateState(s) {
   if (s.inventory.equipment && s.inventory.equipment.reliquary === undefined) s.inventory.equipment.reliquary = 0;
   for (const key of ['reliquary', 'dune', 'iron', 'guard', 'sanctuary']) valid(Number.isInteger(s.inventory.equipment?.[key]) && finite(s.inventory.equipment[key]));
   for (const key of ['bossKills', 'forestKills']) valid(Number.isInteger(s.milestones?.[key]) && finite(s.milestones[key]));
+  // Collection book and achievements are optional in older saves; when present they must name known content.
+  if (s.collection !== undefined) {
+    valid(s.collection && typeof s.collection === 'object');
+    for (const [key, count] of Object.entries(s.collection.monsters || {})) valid(Object.hasOwn(MONSTERS, key) && Number.isSafeInteger(count) && count >= 0);
+    for (const key of Object.keys(s.collection.items || {})) valid(Object.hasOwn(GEAR_ITEMS, key));
+    for (const key of Object.keys(s.collection.cards || {})) valid(Object.hasOwn(CARDS, key));
+  }
+  if (s.achievements !== undefined) {
+    valid(s.achievements && typeof s.achievements === 'object');
+    for (const [key, time] of Object.entries(s.achievements.claimed || {})) valid(ACHIEVEMENT_IDS.includes(key) && Number.isFinite(time));
+  }
+  valid(s.milestones.bountiesClaimed === undefined || (Number.isSafeInteger(s.milestones.bountiesClaimed) && s.milestones.bountiesClaimed >= 0));
   // New tutorial progress is optional in old v1 envelopes; infer forward from current state.
   if (s.milestones.expeditionStep === undefined) {
     const starters = s.characters.filter(c => ['c1', 'c2'].includes(c.id));
