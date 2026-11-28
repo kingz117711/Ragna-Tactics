@@ -156,6 +156,11 @@ export function addGearToBag(s,itemId,affixes=[]) {
   const instance=makeGearInstance(s,itemId,affixes);
   s.inventory.gearItems.push(instance); refreshGearCounts(s); discoverRecords(s,{item:itemId}); return instance;
 }
+// World chat is local until multiplayer exists. Messages live in s.chat; drop and system
+// lines are read from the journal by the UI, so combat code stays unchanged.
+export const CHAT_CHANNELS = ['world', 'whisper', 'guild', 'friends'];
+export const CHAT_MAX_LENGTH = 200;
+export const CHAT_HISTORY = 200;
 // Collection book and achievements. Records are created lazily so older saves still load.
 export function ensureRecords(s) {
   s.collection ||= { monsters: {}, items: {}, cards: {} };
@@ -164,6 +169,8 @@ export function ensureRecords(s) {
   s.milestones.bountiesClaimed ??= 0;
   s.inventory.eggs ||= { common: 0, rare: 0, epic: 0, legendary: 0 };
   s.inventory.pets ||= [];
+  s.chat ||= [];
+  s.friends ||= [];
   return s;
 }
 export function discoverRecords(s,{monster,item,card}={}) {
@@ -418,6 +425,26 @@ function applyCommand(s, cmd) {
     for (const [id, qty] of ingredients) s.inventory.materials[id] -= qty;
     s.inventory.equipment[cmd.item]++;
     log(s, 'Forged ' + EQUIPMENT[cmd.item].name + '.');
+    return null;
+  }
+  if (cmd.type === 'chat-send') {
+    ensureRecords(s);
+    if (!CHAT_CHANNELS.includes(cmd.channel)) return 'Choose a chat channel.';
+    const text = typeof cmd.text === 'string' ? cmd.text.trim() : '';
+    if (!text || text.length > CHAT_MAX_LENGTH) return `Messages are 1 to ${CHAT_MAX_LENGTH} characters.`;
+    const to = cmd.channel === 'whisper' ? String(cmd.target || '').trim() : null;
+    if (cmd.channel === 'whisper' && (!to || to.length > 20)) return 'Whisper to a name of up to 20 characters.';
+    s.chat.push({ id: s.nextId++, time: s.time, channel: cmd.channel, from: s.characters[0]?.name || 'Guild', to, text });
+    s.chat.splice(0, Math.max(0, s.chat.length - CHAT_HISTORY));
+    return null;
+  }
+  if (cmd.type === 'friend-add') {
+    ensureRecords(s);
+    const name = typeof cmd.name === 'string' ? cmd.name.trim() : '';
+    if (!name || name.length > 20) return 'Friend names are 1 to 20 characters.';
+    if (s.friends.some(f => f.toLowerCase() === name.toLowerCase())) return `${name} is already a friend.`;
+    if (s.friends.length >= 30) return 'Your friends list is full.';
+    s.friends.push(name);
     return null;
   }
   if (cmd.type === 'egg-hatch') {

@@ -7,7 +7,10 @@
   equipped, then on `character.pet`. Egg rolls happen last in `kill()`.
 - Homunculi are not built: the repo has no native homunculus sprites, and
   AGENTS.md rules out placeholder art. The alchemist summon remains a timed skill.
-- Still open: quest upgrade, world chat, guild quests and logos, and card combos.
+- Chat: `chat-send` and `friend-add` commands; `s.chat` and `s.friends`. Drop and
+  system lines are derived from `s.journal` in `classifyJournal`. Multiplayer will
+  replace the local echo with server delivery.
+- Still open: quest upgrade, guild quests and logos, and card combos.
 
 # Milestone handoff — 2026-11-28
 

@@ -1137,3 +1137,22 @@ test('a common egg hatches at camp and the pet can be equipped to an adventurer'
   await expect.poll(async () => (await readSave(page)).characters[0].pet).not.toBeNull();
   expect(errors).toEqual([]);
 });
+
+test('world chat sends a message, filters drop logs, minimises and resizes', async ({ page }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await boot(page);
+  await page.locator('#chat-text').fill('Hello guild');
+  await page.locator('#chat-form button[type="submit"]').click();
+  await expect(page.locator('#chat-log')).toContainText('Hello guild');
+  await page.locator('[data-chat-filter="drop"]').uncheck();
+  await page.locator('#chat-size').click();
+  await expect(page.locator('#chat')).toHaveAttribute('data-size', 'l');
+  await page.locator('#chat-min').click();
+  await expect(page.locator('#chat')).toHaveClass(/minimized/);
+  await page.locator('#chat-min').click();
+  await page.locator('[data-chat-tab="friends"]').click();
+  await page.locator('#friend-name').fill('Mira');
+  await page.locator('#friend-form button[type="submit"]').click();
+  await expect(page.locator('#friend-list')).toContainText('Mira');
+  expect(errors).toEqual([]);
+});

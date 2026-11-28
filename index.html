@@ -76,6 +76,34 @@
       <div class="roster-bottom"><span class="status-dot"></span><span>All deployed maps stay active</span><span class="tiny">↗</span></div>
     </aside>
   </div>
+  <section id="chat" class="chat-box" data-size="m" aria-label="Chat">
+    <header class="chat-head">
+      <div class="chat-tabs" role="tablist" aria-label="Chat channels">
+        <button role="tab" data-chat-tab="world" aria-selected="true">World</button>
+        <button role="tab" data-chat-tab="whisper" aria-selected="false" tabindex="-1">Whisper</button>
+        <button role="tab" data-chat-tab="guild" aria-selected="false" tabindex="-1">Guild</button>
+        <button role="tab" data-chat-tab="friends" aria-selected="false" tabindex="-1">Friends</button>
+      </div>
+      <div class="chat-controls">
+        <button id="chat-size" class="chat-tool" title="Change chat size">Size M</button>
+        <button id="chat-min" class="chat-tool" aria-expanded="true" title="Minimise chat">&minus;</button>
+      </div>
+    </header>
+    <div class="chat-body">
+      <div id="chat-filters" class="chat-filters" aria-label="Show in World"></div>
+      <div id="chat-log" class="chat-log" aria-live="polite"></div>
+      <form id="chat-form" class="chat-form">
+        <input id="chat-whisper-to" type="text" maxlength="20" placeholder="To…" autocomplete="off" hidden>
+        <input id="chat-text" type="text" maxlength="200" placeholder="Say something…" autocomplete="off" aria-label="Message">
+        <button class="primary" type="submit">Send</button>
+      </form>
+      <form id="friend-form" class="friend-form" hidden>
+        <div id="friend-list" class="friend-list"></div>
+        <input id="friend-name" type="text" maxlength="20" placeholder="Add a friend by name" autocomplete="off" aria-label="Friend name">
+        <button type="submit">Add friend</button>
+      </form>
+    </div>
+  </section>
   <div id="toast" class="toast" role="status" hidden></div>
   <dialog id="modal" aria-labelledby="modal-title"><div class="modal-top"><span id="modal-eyebrow" class="eyebrow">GUILD MANAGEMENT</span><button id="modal-close" class="icon-button" aria-label="Close dialog">×</button></div><h2 id="modal-title"></h2><div id="modal-body"></div></dialog>
   <input id="import-file" type="file" accept="application/json,.json" hidden>

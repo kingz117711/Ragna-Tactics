@@ -1,5 +1,5 @@
 import { FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, CARDS, MONSTERS, HUNT_RADII, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
-import { availablePoints, populateField, createGame, advanceExpeditionGoals, ACHIEVEMENTS } from './sim.js';
+import { availablePoints, populateField, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
 const validPet = pet => valid(pet && typeof pet === 'object' && typeof pet.uid === 'string' && /^p\d+$/.test(pet.uid) && PET_GRADES.includes(pet.grade) && PET_SPECIES.includes(pet.species));
@@ -213,6 +213,13 @@ export function validateState(s) {
   if (s.inventory.eggs !== undefined) for (const [grade, count] of Object.entries(s.inventory.eggs)) valid(PET_GRADES.includes(grade) && Number.isSafeInteger(count) && count >= 0);
   if (s.inventory.pets !== undefined) { valid(Array.isArray(s.inventory.pets) && s.inventory.pets.length <= 500); s.inventory.pets.forEach(validPet); }
   for (const c of s.characters) if (c.pet != null) validPet(c.pet);
+  // Chat and friends are optional in older saves. Messages stay local until multiplayer exists.
+  if (s.chat !== undefined) {
+    valid(Array.isArray(s.chat) && s.chat.length <= CHAT_HISTORY);
+    for (const m of s.chat) valid(CHAT_CHANNELS.includes(m.channel) && typeof m.from === 'string' && m.from.length <= 40
+      && typeof m.text === 'string' && m.text.length > 0 && m.text.length <= CHAT_MAX_LENGTH && (m.to === null || (typeof m.to === 'string' && m.to.length <= 20)) && Number.isFinite(m.time));
+  }
+  if (s.friends !== undefined) valid(Array.isArray(s.friends) && s.friends.length <= 30 && s.friends.every(f => typeof f === 'string' && f.length >= 1 && f.length <= 20));
   valid(s.milestones.bountiesClaimed === undefined || (Number.isSafeInteger(s.milestones.bountiesClaimed) && s.milestones.bountiesClaimed >= 0));
   // New tutorial progress is optional in old v1 envelopes; infer forward from current state.
   if (s.milestones.expeditionStep === undefined) {

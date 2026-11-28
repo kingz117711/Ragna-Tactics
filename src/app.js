@@ -38,6 +38,15 @@ function readDisplaySettings() {
   } catch { return { combatText: 'all', cameraShake: false }; }
 }
 const displaySettings = readDisplaySettings();
+// Chat layout and filters are per device, like display settings. Messages themselves live in the save.
+const CHAT_UI_KEY = 'ragna-tactics:chat-ui';
+const CHAT_CATEGORIES = [['drop', 'Drop logs'], ['whisper', 'Whispers'], ['guild', 'Guild'], ['friends', 'Friends'], ['system', 'System'], ['trade', 'Trade']];
+const CHAT_LABELS = { world: 'World', whisper: 'Whisper', guild: 'Guild', friends: 'Friend', system: 'System', trade: 'Trade', drop: 'Drop' };
+const CHAT_SIZES = ['s', 'm', 'l'];
+const chatUi = (() => {
+  const fallback = { tab: 'world', size: 'm', minimized: false, hidden: {} };
+  try { return { ...fallback, ...JSON.parse(localStorage.getItem(CHAT_UI_KEY) || '{}') }; } catch { return fallback; }
+})();
 $('atlas-count').textContent = ATLAS_SIZE + ' destinations';
 let toastTimer, accumulator = 0, lastTime = performance.now(), lastUI = 0, lastMinimap = 0, lastSave = performance.now(), inspectorKey = '';
 const modal = $('modal');
@@ -120,6 +129,7 @@ function setSelection(id, multiple = false) {
   inspectorKey = ''; renderUI(); renderWorkspace();
 }
 function renderUI() {
+  renderChat();
   if (!state || !renderer) return;
   const mapId = renderer.mapId, map = MAPS[mapId], units = selectedCharacters();
   const bounty = BOUNTIES[state.bounty?.id];
@@ -1520,3 +1530,75 @@ async function start() {
   } catch (err) { ready = false; failure(err.message + ' Reload to try again.'); console.error(err); }
 }
 start();
+
+// ---- World chat ----
+// World shows every channel, minus whatever the player filtered out. The other tabs show one channel.
+function classifyJournal(message) {
+  if (/dropped|discovered|found/i.test(message)) return 'drop';
+  if (/Bought|Sold|Forged|Achievement/.test(message)) return 'trade';
+  return 'system';
+}
+function chatFeed(tab) {
+  const chat = (state.chat || []).map(m => ({ id: m.id, time: m.time, category: m.channel, from: m.from, to: m.to, text: m.text }));
+  const journal = state.journal.map(e => ({ id: e.id, time: e.time, category: classifyJournal(e.message), from: null, to: null, text: e.message }));
+  const lines = [...chat, ...journal].sort((a, b) => a.time - b.time || a.id - b.id);
+  if (tab === 'world') return lines.filter(line => !chatUi.hidden[line.category]);
+  return lines.filter(line => line.category === tab);
+}
+let chatKey = '';
+function renderChat() {
+  const box = $('chat');
+  if (!box || !state) return;
+  box.dataset.size = chatUi.size;
+  box.classList.toggle('minimized', chatUi.minimized);
+  $('chat-size').textContent = 'Size ' + chatUi.size.toUpperCase();
+  $('chat-min').textContent = chatUi.minimized ? '+' : '\u2212';
+  $('chat-min').setAttribute('aria-expanded', String(!chatUi.minimized));
+  $('chat-min').title = chatUi.minimized ? 'Open chat' : 'Minimise chat';
+  box.querySelectorAll('[data-chat-tab]').forEach(button => {
+    const on = button.dataset.chatTab === chatUi.tab;
+    button.setAttribute('aria-selected', String(on));
+    button.tabIndex = on ? 0 : -1;
+  });
+  const world = chatUi.tab === 'world', friends = chatUi.tab === 'friends';
+  $('chat-filters').hidden = !world;
+  if (world) html('chat-filters', CHAT_CATEGORIES.map(([id, label]) => `<label class="chat-filter"><input type="checkbox" data-chat-filter="${id}" ${chatUi.hidden[id] ? '' : 'checked'}>${label}</label>`).join(''));
+  $('chat-whisper-to').hidden = chatUi.tab !== 'whisper';
+  $('chat-form').hidden = friends;
+  $('friend-form').hidden = !friends;
+  if (friends) html('friend-list', state.friends.length ? state.friends.map(name => `<span class="friend-chip">${esc(name)}</span>`).join('') : '<span class="tiny muted">No friends yet. Friends are kept in this guild\u2019s save.</span>');
+  if (chatUi.minimized) return;
+  const feed = chatFeed(chatUi.tab).slice(-60);
+  const key = [chatUi.tab, JSON.stringify(chatUi.hidden), feed.length, feed.at(-1)?.id ?? 0, state.friends.length].join('|');
+  if (key === chatKey) return;
+  chatKey = key;
+  const log = $('chat-log'), nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+  html('chat-log', feed.length ? feed.map(line => {
+    const label = CHAT_LABELS[line.category] || 'System';
+    const who = line.from ? `<b>${esc(line.from)}</b>${line.to ? ` → ${esc(line.to)}` : ''}: ` : '';
+    return `<p class="chat-line cat-${line.category}"><span class="chat-tag">${label}</span>${who}${esc(line.text)}</p>`;
+  }).join('') : '<p class="tiny muted">Nothing here yet. Drops, whispers and guild news show up as they happen.</p>');
+  if (nearBottom) log.scrollTop = log.scrollHeight;
+}
+$('chat').addEventListener('click', event => {
+  const tab = event.target.closest('[data-chat-tab]');
+  if (tab) { chatUi.tab = tab.dataset.chatTab; saveChatUi(); chatKey = ''; renderChat(); return; }
+  if (event.target.closest('#chat-size')) { chatUi.size = CHAT_SIZES[(CHAT_SIZES.indexOf(chatUi.size) + 1) % CHAT_SIZES.length]; saveChatUi(); renderChat(); return; }
+  if (event.target.closest('#chat-min')) { chatUi.minimized = !chatUi.minimized; chatKey = ''; saveChatUi(); renderChat(); }
+});
+$('chat').addEventListener('change', event => {
+  const filter = event.target.closest?.('[data-chat-filter]');
+  if (!filter) return;
+  chatUi.hidden[filter.dataset.chatFilter] = !filter.checked;
+  saveChatUi(); chatKey = ''; renderChat();
+});
+$('chat-form').onsubmit = event => {
+  event.preventDefault();
+  const text = $('chat-text').value, target = $('chat-whisper-to').value;
+  if (issue({ type: 'chat-send', channel: chatUi.tab, text, target }, { quiet: true })) { $('chat-text').value = ''; chatKey = ''; renderChat(); }
+};
+$('friend-form').onsubmit = event => {
+  event.preventDefault();
+  const name = $('friend-name').value;
+  if (issue({ type: 'friend-add', name }, { quiet: true })) { $('friend-name').value = ''; renderChat(); }
+};

@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-11-28 — World chat
+
+- Chat box docked bottom-right with World, Whisper, Guild and Friends tabs.
+  World shows every channel and can hide drop logs, whispers, guild, friends,
+  system and trade lines. Drop and system lines come from the field journal, so
+  combat code is unchanged.
+- Minimise with the − button; cycle S/M/L sizes with the Size button.
+- Messages are stored in the save (`s.chat`, capped at 200). Friends are
+  unique names, capped at 30. Chat is local until multiplayer exists.
+- Layout and filters are per device (`ragna-tactics:chat-ui`).
+- Tests: send validation and caps, friend rules, and a browser flow.
+
 ## 2026-11-28 — Pets and eggs
 
 - Eggs in four grades (Common, Rare, Epic, Legendary) drop from field kills and

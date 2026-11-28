@@ -819,3 +819,23 @@ test('three same-grade pets merge into one pet of the next grade', () => {
   assert.match(command(s, { type: 'pet-merge', grade: 'common' }), /needs 3/);
   assert.match(command(s, { type: 'pet-merge', grade: 'legendary' }), /cannot be merged/);
 });
+
+test('chat messages are validated, capped, and whispers need a name', () => {
+  const s = createGame();
+  assert.equal(command(s, { type: 'chat-send', channel: 'world', text: '  hello  ' }), null);
+  assert.equal(s.chat.at(-1).text, 'hello');
+  assert.match(command(s, { type: 'chat-send', channel: 'world', text: '   ' }), /1 to 200/);
+  assert.match(command(s, { type: 'chat-send', channel: 'shout', text: 'x' }), /channel/);
+  assert.match(command(s, { type: 'chat-send', channel: 'whisper', text: 'hi' }), /Whisper to a name/);
+  assert.equal(command(s, { type: 'chat-send', channel: 'whisper', target: 'Lyra', text: 'hi' }), null);
+  assert.equal(s.chat.at(-1).to, 'Lyra');
+  for (let i = 0; i < 230; i++) command(s, { type: 'chat-send', channel: 'guild', text: 'x' });
+  assert.equal(s.chat.length, 200);
+});
+
+test('friends are unique and capped', () => {
+  const s = createGame();
+  assert.equal(command(s, { type: 'friend-add', name: 'Mira' }), null);
+  assert.match(command(s, { type: 'friend-add', name: 'mira' }), /already a friend/);
+  assert.match(command(s, { type: 'friend-add', name: '' }), /1 to 20/);
+});
