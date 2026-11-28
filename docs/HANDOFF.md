@@ -1,6 +1,10 @@
 # Milestone handoff — 2026-11-28
 
-## Camera and terrain chunk performance
+## Authored environment art
+
+Start with [the map agent prompt](world-art/NEXT-AGENT.md), [art direction and research](world-art/RESEARCH.md) and [file formats](../tools/world-art/README.md). All 27 destinations have individual visual packages. Six destinations have active simulation rules. The field renderer streams visible detail tiles over each selected map's full-bleed overview, samples its registered relief and uses one camera transform for props and units. The procedural renderer below remains available as a fallback. An unmatched restore in the former draw loop detached scenery and units from the terrain; the field-art browser regression now measures their actual draw transforms.
+
+## Earlier procedural camera and terrain fallback
 
 The field renders from cached chunk canvases with a two-tier overview: a cheap
 tier-0 ground sheet covers wide zoom on the first frame and the belt is upgraded

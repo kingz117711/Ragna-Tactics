@@ -1,3 +1,4 @@
+import { FieldArt, elevation, drawFieldTerrain, drawFieldProps, drawRipples } from './world-art.js';
 import { MAPS, MONSTERS, STEP, mapBounds } from './data.js';
 import { FX_COLORS, flourishHex, traceFlourish } from './fx.js';
 import { beltExtent, biomeFor, groundExtent, paintGround, propScale, sceneryFor } from './terrain.js';
@@ -80,6 +81,7 @@ export class Renderer {
     this.camera = { x: 0, y: 0, zoom: 0.8 }; this.mapId = 'meadow'; this.terrain = new Map(); this.hits = []; this.animations = new Map();
     this.width = 1000; this.height = 650; this.followId = null; this.grid = false;
     this.orderMarks = []; this.previousFrame = null;
+    this.fieldArt = new FieldArt();
     this.scenery = new Map(); this.overviews = new Map();
     this.combatText = 'all'; this.cameraShake = false; this.shake = 0;
     // Scheduling state: the zoom gate below which the overview is drawn without
@@ -111,6 +113,7 @@ export class Renderer {
     if (!this.initialized && r.width > 0) { this.fit(); this.initialized = true; }
   }
   fit() {
+    this.fieldArt.select(this.mapId);
     this.previousFrame = null;
     this.animations.clear();
     this.shake = 0;
@@ -128,12 +131,25 @@ export class Renderer {
   }
   centerOn(point) {
     const b = mapBounds(this.mapId);
-    const p = project(clamp(point.x, -b.x, b.x), clamp(point.y, -b.y, b.y));
+    const p = this.surface(clamp(point.x, -b.x, b.x), clamp(point.y, -b.y, b.y));
     this.camera.x = p.x; this.camera.y = p.y; this.followId = null;
     this.clampCamera();
   }
-  screen(p) { const q = project(p.x, p.y); return { x: this.width / 2 + (q.x - this.camera.x) * this.camera.zoom + this.shake, y: this.height / 2 + 20 + (q.y - this.camera.y) * this.camera.zoom }; }
-  world(x, y) { return unproject((x - this.width / 2 - this.shake) / this.camera.zoom + this.camera.x, (y - this.height / 2 - 20) / this.camera.zoom + this.camera.y); }
+  surface(x, y) {
+    const p = project(x, y);
+    p.y -= elevation(this.fieldArt.active?.layout.relief, x, y);
+    return p;
+  }
+  surfaceInverse(x, y) {
+    const relief = this.fieldArt.active?.layout.relief;
+    let point = unproject(x, y);
+    if (relief) for (let i = 0; i < 8; i++) {
+      point = unproject(x, y + elevation(relief, point.x, point.y));
+    }
+    return point;
+  }
+  screen(p) { const q = this.surface(p.x, p.y); return { x: this.width / 2 + (q.x - this.camera.x) * this.camera.zoom + this.shake, y: this.height / 2 + 20 + (q.y - this.camera.y) * this.camera.zoom }; }
+  world(x, y) { return this.surfaceInverse((x - this.width / 2 - this.shake) / this.camera.zoom + this.camera.x, (y - this.height / 2 - 20) / this.camera.zoom + this.camera.y); }
   // Zoom around the given screen point (default: the viewport centre, so wheel
   // and button zooms keep the centre of the view fixed on the same ground).
   // The clamp uses the same ZOOM_MIN/ZOOM_MAX range as fitZoom, so a manual
@@ -144,7 +160,7 @@ export class Renderer {
     // to follow the last clicked point instead of staying where zoom put it.
     this.followId = null;
     const before = this.world(x, y); this.camera.zoom = clamp(this.camera.zoom * delta, ZOOM_MIN, ZOOM_MAX);
-    const after = this.world(x, y), a = project(before.x, before.y), b = project(after.x, after.y);
+    const after = this.world(x, y), a = this.surface(before.x, before.y), b = this.surface(after.x, after.y);
     this.camera.x += a.x - b.x; this.camera.y += a.y - b.y;
     this.clampCamera();
   }
@@ -329,6 +345,47 @@ export class Renderer {
     return list;
   }
 
+  drawLegacyGround(ctx, z) {
+    // The painted field, feathered at its far corners instead of cut square.
+    // The cheap tier draws immediately; the sharper tier is assembled a few
+    // tiles per frame in the background, so it never blocks input, panning
+    // or the first paint.
+    const ground = this.overviewGround();
+    ctx.drawImage(ground.canvas, ground.minX, ground.minY, ground.canvas.width / ground.scale, ground.canvas.height / ground.scale);
+    // Detailed chunks only once zoomed in enough for them to be visible: at
+    // fit zoom the cached overview already looks like the map, and building
+    // dozens of heavy chunks on every fit/pan was PR #11's main lag spike.
+    // Above the gate, visible chunks are prioritised (nearest the camera
+    // first) and built under two budgets — an elapsed-time budget per frame
+    // and a small count cap — while the overview stays underneath pending
+    // chunks. Already-built chunks keep drawing at any zoom, so zooming back
+    // out never pops the terrain away.
+    const gate = this.fitZoomNow || fitZoom(this.mapId, this.width, this.height);
+    const canBuild = z > gate + 1e-6;
+    const cameraCenter = unproject(this.camera.x, this.camera.y);
+    const proximity = ([x, y]) => Math.hypot((x + 0.5) * CHUNK - cameraCenter.x, (y + 0.5) * CHUNK - cameraCenter.y);
+    const chunks = this.visibleChunks().sort((a, b) => proximity(a) - proximity(b));
+    this.protectedChunks = new Set(chunks.map(([cx, cy]) => `${this.mapId}:${cx}:${cy}`));
+    const buildStart = performance.now();
+    let built = 0;
+    for (const [cx, cy] of chunks) {
+      const key = `${this.mapId}:${cx}:${cy}`;
+      let cv = this.terrain.get(key);
+      if (!cv && (!canBuild || built >= CHUNK_BUILD_BUDGET || performance.now() - buildStart >= CHUNK_TIME_BUDGET_MS)) continue;
+      if (!cv) { built++; cv = this.chunkCanvas(this.mapId, cx, cy); }
+      ctx.drawImage(cv, cv._minX, cv._minY, cv.width / (cv._scale || 1), cv.height / (cv._scale || 1));
+    }
+    // Evict only chunks outside the visible set: everything on screen (or in
+    // its margin) is protected, so panning cannot thrash the cache and the
+    // cache stays bounded without ever dropping a chunk that is on display.
+    while (this.terrain.size > CHUNK_CACHE) {
+      const victim = [...this.terrain.keys()].find(key => !this.protectedChunks.has(key));
+      if (!victim) break;
+      this.terrain.delete(victim);
+      this.probe.chunksEvicted++;
+    }
+  }
+
   /* ---------- scenery props ---------- */
   // Placement is authored in terrain.js, not stitched together per frame: a prop
   // is either part of the map's composition or it does not exist. That keeps the
@@ -399,7 +456,7 @@ export class Renderer {
     if (this.followId) {
       const followed = entities.find(entry => entry.hero && entry.unit.id === this.followId);
       if (followed) {
-        const p = project(followed.position.x, followed.position.y);
+        const p = this.surface(followed.position.x, followed.position.y);
         const blend = 1 - Math.exp(-5 * elapsed);
         this.camera.x += (p.x - this.camera.x) * blend; this.camera.y += (p.y - this.camera.y) * blend;
         this.clampCamera();
@@ -413,72 +470,49 @@ export class Renderer {
     ctx.save();
     ctx.translate(this.width / 2 - this.camera.x * z + this.shake, this.height / 2 + 20 - this.camera.y * z);
     ctx.scale(z, z);
-    // The painted field, feathered at its far corners instead of cut square.
-    // The cheap tier draws immediately; the sharper tier is assembled a few
-    // tiles per frame in the background, so it never blocks input, panning
-    // or the first paint.
-    const ground = this.overviewGround();
-    ctx.drawImage(ground.canvas, ground.minX, ground.minY, ground.canvas.width / ground.scale, ground.canvas.height / ground.scale);
-    // Detailed chunks only once zoomed in enough for them to be visible: at
-    // fit zoom the cached overview already looks like the map, and building
-    // dozens of heavy chunks on every fit/pan was PR #11's main lag spike.
-    // Above the gate, visible chunks are prioritised (nearest the camera
-    // first) and built under two budgets — an elapsed-time budget per frame
-    // and a small count cap — while the overview stays underneath pending
-    // chunks. Already-built chunks keep drawing at any zoom, so zooming back
-    // out never pops the terrain away.
-    const gate = this.fitZoomNow || fitZoom(this.mapId, this.width, this.height);
-    const canBuild = z > gate + 1e-6;
-    const cameraCenter = unproject(this.camera.x, this.camera.y);
-    const proximity = ([x, y]) => Math.hypot((x + 0.5) * CHUNK - cameraCenter.x, (y + 0.5) * CHUNK - cameraCenter.y);
-    const chunks = this.visibleChunks().sort((a, b) => proximity(a) - proximity(b));
-    this.protectedChunks = new Set(chunks.map(([cx, cy]) => `${this.mapId}:${cx}:${cy}`));
-    const buildStart = performance.now();
-    let built = 0;
-    for (const [cx, cy] of chunks) {
-      const key = `${this.mapId}:${cx}:${cy}`;
-      let cv = this.terrain.get(key);
-      if (!cv && (!canBuild || built >= CHUNK_BUILD_BUDGET || performance.now() - buildStart >= CHUNK_TIME_BUDGET_MS)) continue;
-      if (!cv) { built++; cv = this.chunkCanvas(this.mapId, cx, cy); }
-      ctx.drawImage(cv, cv._minX, cv._minY, cv.width / (cv._scale || 1), cv.height / (cv._scale || 1));
+    const scene = this.fieldArt.active;
+    if (scene) {
+      drawFieldTerrain(ctx, scene, this.camera, this.width, this.height, this.dpr);
+      if (!this.reducedMotion.matches) drawRipples(ctx, scene, (x,y) => this.surface(x,y), s.time);
+    } else if (this.fieldArt.current?.status === 'fallback') {
+      this.drawLegacyGround(ctx, z);
     }
-    // Evict only chunks outside the visible set: everything on screen (or in
-    // its margin) is protected, so panning cannot thrash the cache and the
-    // cache stays bounded without ever dropping a chunk that is on display.
-    while (this.terrain.size > CHUNK_CACHE) {
-      const victim = [...this.terrain.keys()].find(key => !this.protectedChunks.has(key));
-      if (!victim) break;
-      this.terrain.delete(victim);
-      this.probe.chunksEvicted++;
-    }
-    ctx.restore();
     if (this.grid) {
       const gb = mapBounds(this.mapId);
       ctx.strokeStyle = '#e7efd318'; ctx.lineWidth = 1 / z;
-      for (let i = -gb.x; i <= gb.x; i += 2) for (const points of [[project(i, -gb.y), project(i, gb.y)], [project(-gb.x, i), project(gb.x, i)]]) {
-        ctx.beginPath(); ctx.moveTo(points[0].x, points[0].y); ctx.lineTo(points[1].x, points[1].y); ctx.stroke();
+      for (const axis of ['x','y']) {
+        const across = axis === 'x' ? gb.y : gb.x;
+        for (let i = -gb[axis]; i <= gb[axis]; i += 2) {
+          ctx.beginPath();
+          for (let j = -across; j <= across; j++) {
+            const p = axis === 'x' ? this.surface(i,j) : this.surface(j,i);
+            if (j === -across) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+          }
+          ctx.stroke();
+        }
       }
     }
     for (const c of s.characters.filter(c => c.mapId === this.mapId && selected.has(c.id))) {
-      const position = this.entityPosition(c, previous, alpha), p = project(position.x, position.y);
+      const position = this.entityPosition(c, previous, alpha), p = this.surface(position.x, position.y);
       if (c.farmRadius && c.order === 'farm') {
-        const h = project(c.home.x, c.home.y);
+        const h = this.surface(c.home.x, c.home.y);
         ellipse(ctx, h.x, h.y, c.farmRadius * Math.SQRT2 * 22, c.farmRadius * Math.SQRT2 * 11, '#bfdfa212', '#d3e6b394');
       }
-      if (c.destination) { const t = project(c.destination.x, c.destination.y); ctx.setLineDash([5, 7]); ctx.strokeStyle = '#e8ca88aa'; ctx.lineWidth = 1.5 / z; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(t.x, t.y); ctx.stroke(); ctx.setLineDash([]); ellipse(ctx, t.x, t.y, 13, 6, '#e8ca8830', '#e8ca88'); }
-      if (c.order === 'hold') { const h = project(c.home.x, c.home.y); ellipse(ctx, h.x, h.y, 95, 47, '#e8ca8808', '#e8ca8860'); }
+      if (c.destination) { const t = this.surface(c.destination.x, c.destination.y); ctx.setLineDash([5, 7]); ctx.strokeStyle = '#e8ca88aa'; ctx.lineWidth = 1.5 / z; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(t.x, t.y); ctx.stroke(); ctx.setLineDash([]); ellipse(ctx, t.x, t.y, 13, 6, '#e8ca8830', '#e8ca88'); }
+      if (c.order === 'hold') { const h = this.surface(c.home.x, c.home.y); ellipse(ctx, h.x, h.y, 95, 47, '#e8ca8808', '#e8ca8860'); }
     }
     if (huntPreview && Math.abs(huntPreview.x) <= mapBounds(this.mapId).x && Math.abs(huntPreview.y) <= mapBounds(this.mapId).y) {
-      const h = project(huntPreview.x, huntPreview.y), radius = huntPreview.radius * Math.SQRT2;
+      const h = this.surface(huntPreview.x, huntPreview.y), radius = huntPreview.radius * Math.SQRT2;
       ctx.save(); ctx.lineWidth = 1.5 / z; ctx.setLineDash([6 / z, 4 / z]);
       ellipse(ctx, h.x, h.y, radius * 22, radius * 11, '#efd38c18', '#ffdf92');
       ctx.restore();
     }
-    this.drawScenery(ctx);
+    if (scene) drawFieldProps(ctx, scene, (x,y) => this.surface(x,y), this.camera, this.width, this.height);
+    else if (this.fieldArt.current?.status === 'fallback') this.drawScenery(ctx);
     this.drawZoneLabels(ctx, z);
     const telegraph = map.telegraph;
     if (telegraph) {
-      const p = project(telegraph.x, telegraph.y), pulse = 0.24 + Math.sin((s.time + frameRemainder) * 10) * 0.08;
+      const p = this.surface(telegraph.x, telegraph.y), pulse = 0.24 + Math.sin((s.time + frameRemainder) * 10) * 0.08;
       ctx.save();
       ctx.translate(p.x, p.y);
       ctx.scale(22 * Math.SQRT2, 11 * Math.SQRT2);
@@ -497,7 +531,7 @@ export class Renderer {
     const present = new Set();
     for (const { unit: c, hero, position } of entities) {
       present.add(c.id);
-      const p = project(position.x, position.y), screen = this.screen(position), isSelected = hero && selected.has(c.id);
+      const p = this.surface(position.x, position.y), screen = this.screen(position), isSelected = hero && selected.has(c.id);
       ctx.save(); ctx.translate(p.x, p.y);
       ellipse(ctx, 0, 1, hero ? 18 : (!hero && MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster) ? 48 : 18, hero ? 8 : (!hero && MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster) ? 20 : 8, '#0c201e45');
       if (isSelected || hovered === c.id) { ctx.lineWidth = 2 / z; ellipse(ctx, 0, 0, hero ? 23 : 28, hero ? 10 : 12, isSelected ? '#e4cc8720' : '#e9866f18', hero ? '#edd79b' : '#e9866f'); }
@@ -534,12 +568,34 @@ export class Renderer {
         if (hero && c.partyId) { ctx.fillStyle = '#e0c48b'; ctx.fillRect(-3, 10, 6, 3); }
       }
       ctx.restore();
+      if (scene?.layout.foreground) this.drawOcclusion(ctx, scene, p, position);
       this.hits.push({ id: c.id, hero, x: screen.x, y: screen.y - (hero ? 25 : 15) * z, radius: Math.max(14, (hero ? 28 : (!hero && MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster) ? 65 : 25) * z) });
     }
     for (const id of this.animations.keys()) if (!present.has(id)) this.animations.delete(id);
     this.drawOrderMarks(ctx, now, z);
     ctx.restore();
     this.drawCombatFeedback(s.effects, frameRemainder);
+  }
+  drawOcclusion(ctx, scene, projected, position) {
+    const [left,top,width,height] = scene.layout.rect;
+    for (const shape of scene.layout.foreground) {
+      if (position.x + position.y >= shape.foot.x + shape.foot.y) continue;
+      // Keep this redraw local to the passing actor. Foreground pixels outside the
+      // sprite must never cover an unrelated adventurer, cast bar, or order marker.
+      const u = (projected.x-left)/width*100, v = (projected.y-top)/height*100;
+      const [x0,y0,x1,y1] = shape.box;
+      if (u+75/width*100<x0 || u-75/width*100>x1 || v<y0 || v-135/height*100>y1) continue;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(projected.x-75,projected.y-135,150,139); ctx.clip();
+      ctx.beginPath();
+      shape.outline.forEach(([x,y], i) => {
+        const px=left+x*width/100, py=top+y*height/100;
+        if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+      });
+      ctx.closePath(); ctx.clip();
+      drawFieldTerrain(ctx, scene, this.camera, this.width, this.height, this.dpr);
+      ctx.restore();
+    }
   }
   drawCombatFeedback(effects, frameRemainder) {
     const ctx = this.ctx, z = this.camera.zoom, reduced = this.reducedMotion.matches;
@@ -638,7 +694,7 @@ export class Renderer {
     const reduced = this.reducedMotion.matches;
     for (const mark of this.orderMarks) {
       const age = (now - mark.started) / 900;
-      const p = project(mark.x, mark.y);
+      const p = this.surface(mark.x, mark.y);
       ctx.save();
       if (reduced) {
         ctx.globalAlpha = 1;
@@ -663,7 +719,7 @@ export class Renderer {
   }
   minimapToWorld(canvas, mx, my) {
     const { scale, offX, offY } = this.minimapTransform(canvas);
-    return unproject((mx - offX) / scale, (my - offY) / scale);
+    return this.surfaceInverse((mx - offX) / scale, (my - offY) / scale);
   }
   // Hit-test a minimap click against roster markers so any adventurer on the
   // field can be jumped to directly. Returns the character or null.
@@ -672,7 +728,7 @@ export class Renderer {
     let nearest = null, best = 9;
     for (const c of s.characters) {
       if (c.mapId !== this.mapId) continue;
-      const q = project(c.x, c.y);
+      const q = this.surface(c.x, c.y);
       const d = Math.hypot(mx - (offX + q.x * scale), my - (offY + q.y * scale));
       if (d < best) { best = d; nearest = c; }
     }
@@ -681,18 +737,29 @@ export class Renderer {
   drawMinimap(canvas, s, selected) {
     const ctx = canvas.getContext('2d');
     const { scale, offX, offY, b } = this.minimapTransform(canvas);
-    const toMini = (x, y) => { const q = project(x, y); return { x: offX + q.x * scale, y: offY + q.y * scale }; };
+    const toMini = (x, y) => { const q = this.surface(x, y); return { x: offX + q.x * scale, y: offY + q.y * scale }; };
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     const corners = [toMini(-b.x, -b.y), toMini(b.x, -b.y), toMini(b.x, b.y), toMini(-b.x, b.y)];
     polygon(ctx, corners, '#0e1f1ddd', '#8aa47888');
     ctx.save();
     polygon(ctx, corners); ctx.clip();
     const map = MAPS[this.mapId];
+    const scene = this.fieldArt.active;
+    if (scene) {
+      const [rx,ry,rw,rh] = scene.layout.rect;
+      ctx.globalAlpha = .64;
+      ctx.drawImage(scene.overview, offX+rx*scale, offY+ry*scale, rw*scale, rh*scale);
+      ctx.globalAlpha = 1;
+      for (const mark of scene.layout.landmarks) {
+        const p = toMini(mark.x,mark.y);
+        ctx.fillStyle = '#e3c58c'; ctx.fillRect(p.x-1,p.y-1,2,2);
+      }
+    }
     for (const zone of map.zones || []) {
       const c = toMini(zone.x, zone.y);
       ellipse(ctx, c.x, c.y, zone.r * Math.SQRT2 * 22 * scale, zone.r * Math.SQRT2 * 11 * scale, zone.kind === 'poring' ? '#9ec97f2c' : '#c9d98f26');
     }
-    if (map.road) {
+    if (!scene && map.road) {
       ctx.strokeStyle = '#c9c29c99'; ctx.lineWidth = Math.max(1.5, 10 * scale); ctx.lineJoin = 'round';
       for (const line of map.road) {
         ctx.beginPath();
