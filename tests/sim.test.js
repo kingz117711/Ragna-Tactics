@@ -491,14 +491,24 @@ test('stat training spends earned points atomically and survives job advancement
 test('bounties count subsequent matching field kills offline and pay a single claim', () => {
   const s = createGame(), accept = id => command(s,{type:'bounty-accept',id});
   promote(s,0,'mage'); deploy(s,'forest',['c1']); assert.equal(accept('harvest'),null);
-  assert.ok(accept('timber')); settleOffline(s,40); assert.equal(s.bounty.kills,0);
+  assert.equal(accept('timber'),null); settleOffline(s,40); assert.equal(s.bounties.find(b=>b.id==='harvest').kills,0); assert.ok(s.bounties.find(b=>b.id==='timber').kills>0);
   deploy(s,'meadow',['c2']); settleOffline(s,600);
-  assert.equal(s.bounty.kills,12);
+  assert.equal(s.bounties.find(b=>b.id==='harvest').kills,12);
   const {zeny,equipment} = s.inventory, oldIron = equipment.iron;
   assert.equal(command(s,{type:'bounty-claim',id:'harvest'}),null);
   assert.equal(s.inventory.zeny,zeny+70); assert.equal(equipment.iron,oldIron+1);
   assert.ok(command(s,{type:'bounty-claim',id:'harvest'}));
-  assert.equal(accept('harvest'),null); assert.equal(s.bounty.kills,0);
+  assert.equal(accept('harvest'),null); assert.equal(s.bounties.find(b=>b.id==='harvest').kills,0);
+});
+
+test('a guild holds up to three contracts, and each one counts its own kills', () => {
+  const s = createGame(), accept = id => command(s,{type:'bounty-accept',id});
+  assert.equal(accept('harvest'),null); assert.equal(accept('crypt'),null); assert.equal(accept('timber'),null);
+  assert.match(accept('caravan'), /contracts at once/);
+  assert.match(accept('harvest'), /already holds/);
+  assert.equal(command(s,{type:'bounty-abandon',id:'crypt'}),null);
+  assert.equal(accept('caravan'),null);
+  assert.equal(s.bounties.length,3);
 });
 
 test('prepared magic resolves each splash victim against its own affinity', () => {
@@ -777,7 +787,7 @@ test('the collection book records monsters, gear and cards as they are found', (
 
 test('a bounty claim counts toward the contract achievement', () => {
   const s = createGame();
-  s.bounty = { id: 'harvest', kills: 12 };
+  s.bounties = [{ id: 'harvest', kills: 12 }];
   assert.equal(command(s, { type: 'bounty-claim', id: 'harvest' }), null);
   assert.equal(s.milestones.bountiesClaimed, 1);
 });

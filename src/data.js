@@ -210,6 +210,10 @@ export const BOUNTIES = {
   harvest: { name: 'Jellopy harvest', map: 'meadow', target: 'poring', count: 12, zeny: 70, item: 'iron' },
   timber: { name: 'Willow patrol', map: 'forest', target: 'willow', count: 16, zeny: 160, item: 'guard' },
   caravan: { name: 'Caravan escort', map: 'morroc', target: 'scorpion', count: 20, zeny: 420, item: 'iron' },
+  graves: { name: 'Clear the graves', map: 'payon', target: 'zombie', count: 15, zeny: 300, item: 'iron' },
+  porings: { name: 'Poring cull', map: 'meadow', target: 'poring', count: 30, zeny: 150, item: 'guard' },
+  herd: { name: 'Stray Peco herd', map: 'morroc', target: 'peco', count: 10, zeny: 260, item: 'iron' },
+  grove: { name: 'Willow grove', map: 'forest', target: 'willow', count: 30, zeny: 420, item: 'guard' },
 };
 export const ATTRIBUTES = {
   str: { name: 'Strength', effect: '+2 attack per point' },

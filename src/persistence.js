@@ -17,7 +17,11 @@ export function validateState(s) {
   valid(s && s.version === VERSION && s.ownerId === 'local-player');
   valid(Number.isInteger(s.seed) && finite(s.seed, 0, 4294967295) && finite(s.time) && Number.isSafeInteger(s.nextId) && s.nextId > 0);
   valid(Array.isArray(s.characters) && s.characters.length >= 2 && s.characters.length <= 5);
-  if (s.bounty != null) valid(own(BOUNTIES,s.bounty.id) && Number.isInteger(s.bounty.kills) && finite(s.bounty.kills,0,BOUNTIES[s.bounty.id].count));
+  // Older saves held one contract in s.bounty; move it into the list of up to three.
+  if (s.bounties === undefined) { s.bounties = s.bounty ? [s.bounty] : []; }
+  delete s.bounty;
+  valid(Array.isArray(s.bounties) && s.bounties.length <= 3 && new Set(s.bounties.map(b => b.id)).size === s.bounties.length);
+  for (const contract of s.bounties) valid(own(BOUNTIES, contract.id) && Number.isInteger(contract.kills) && finite(contract.kills, 0, BOUNTIES[contract.id].count));
   const ids = new Set(), gearInstanceIds = new Set();
   for (const c of s.characters) {
     valid(c && /^c[1-5]$/.test(c.id) && !ids.has(c.id)); ids.add(c.id);

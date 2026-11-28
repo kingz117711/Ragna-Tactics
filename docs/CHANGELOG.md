@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-11-28 — Guild contracts: three at once, four new hunts
+
+- The guild can hold up to three hunting contracts (`MAX_CONTRACTS`). Each one
+  counts its own kills, offline included. Abandon a contract to free a slot.
+- Four new contracts: Clear the graves (Payon zombies), Poring cull (Meadow),
+  Stray Peco herd (Morroc), Willow grove (Forest). The board shows progress per row.
+- Older saves that held one contract (`s.bounty`) move into `s.bounties` on load.
+- Top-bar button reads "Contracts · n/3", or "Claim n contracts" when any are ready.
+- Tests: three-contract limit, per-contract kill counting, and save migration.
+
 ## 2026-11-28 — World chat
 
 - Chat box docked bottom-right with World, Whisper, Guild and Friends tabs.

@@ -159,6 +159,8 @@ export function addGearToBag(s,itemId,affixes=[]) {
 // World chat is local until multiplayer exists. Messages live in s.chat; drop and system
 // lines are read from the journal by the UI, so combat code stays unchanged.
 export const CHAT_CHANNELS = ['world', 'whisper', 'guild', 'friends'];
+// A guild holds up to this many hunting contracts at once; each counts kills separately.
+export const MAX_CONTRACTS = 3;
 export const CHAT_MAX_LENGTH = 200;
 export const CHAT_HISTORY = 200;
 // Collection book and achievements. Records are created lazily so older saves still load.
@@ -171,6 +173,7 @@ export function ensureRecords(s) {
   s.inventory.pets ||= [];
   s.chat ||= [];
   s.friends ||= [];
+  s.bounties ||= [];
   return s;
 }
 export function discoverRecords(s,{monster,item,card}={}) {
@@ -228,7 +231,7 @@ function ensureLeaders(s) {
 export function createGame(seed = 712711) {
   const s = { version: VERSION, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
     parties: [], maps: {}, inventory: { zeny: 150, materials: {}, cards: {}, socketed: {}, items:{red_potion:0,blue_potion:0,phracon:0,emveretarcon:0,elunium:0,oridecon:0,bradium:0,carnium:0}, gear:{}, gearItems:[], equipment: { reliquary: 0, dune: 0, iron: 0, guard: 0, sanctuary: 0 } },
-    milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0 }, journal: [], effects: [] };
+    milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0 }, journal: [], effects: [], bounties: [] };
   for (const map of Object.values(MAPS)) populateField(s, map);
   for (const itemId of ['knife','sword','bow','rod','mace','cotton_shirt','cotton_shirt','guard','guard','cap','cap','hood','hood','sandal','sandal','clip','clip']) addGearToBag(s,itemId);
   log(s, 'Your guild begins with two Novices. Deploy them together or explore them separately.');
@@ -402,20 +405,25 @@ function applyCommand(s, cmd) {
     log(s, name + ' joined as a Novice.'); return null;
   }
   if (cmd.type === 'bounty-accept') {
-    if (s.bounty || !Object.hasOwn(BOUNTIES,cmd.id)) return 'Choose one available guild contract.';
-    s.bounty = { id:cmd.id, kills:0 }; log(s,'Accepted ' + BOUNTIES[cmd.id].name + '.'); return null;
+    ensureRecords(s);
+    if (!Object.hasOwn(BOUNTIES,cmd.id)) return 'Choose one available guild contract.';
+    if (s.bounties.some(b => b.id === cmd.id)) return 'Your guild already holds that contract.';
+    if (s.bounties.length >= MAX_CONTRACTS) return `Your guild can hold ${MAX_CONTRACTS} contracts at once.`;
+    s.bounties.push({ id:cmd.id, kills:0 }); log(s,'Accepted ' + BOUNTIES[cmd.id].name + '.'); return null;
   }
   if (cmd.type === 'bounty-claim' || cmd.type === 'bounty-abandon') {
-    if (!s.bounty || s.bounty.id !== cmd.id) return 'This contract is no longer active.';
-    const bounty = BOUNTIES[cmd.id];
+    ensureRecords(s);
+    const index = s.bounties.findIndex(b => b.id === cmd.id);
+    if (index < 0) return 'This contract is no longer active.';
+    const contract = s.bounties[index], bounty = BOUNTIES[cmd.id];
     if (cmd.type === 'bounty-claim') {
-      if (s.bounty.kills < bounty.count) return 'Complete the hunt to claim the bounty.';
+      if (contract.kills < bounty.count) return 'Complete the hunt to claim the bounty.';
       s.inventory.zeny += bounty.zeny;
       s.inventory.equipment[bounty.item]++;
       s.milestones.bountiesClaimed = (s.milestones.bountiesClaimed ?? 0) + 1;
       log(s,'Bounty paid: ' + bounty.zeny + ' Zeny and ' + EQUIPMENT[bounty.item].name + '.');
     }
-    s.bounty = null; return null;
+    s.bounties.splice(index, 1); return null;
   }
   if (cmd.type === 'forge') {
     if (!Object.hasOwn(FORGE, cmd.item)) return 'Unknown recipe.';
@@ -1014,10 +1022,12 @@ function kill(s, m, killer) {
   discoverRecords(s,{monster:m.kind});
   s.milestones.enemiesDefeated = (s.milestones.enemiesDefeated ?? 0) + 1;
   m.hp = 0; m.rewarded = true; m.respawn = 6 + random(s) * 4;
-  const bounty = BOUNTIES[s.bounty?.id];
-  if (bounty?.target === m.kind && bounty.map === m.mapId && s.bounty.kills < bounty.count) {
-    s.bounty.kills++;
-    if (s.bounty.kills === bounty.count) log(s, bounty.name + ' complete. Claim your reward at the bounty board.');
+  for (const contract of s.bounties || []) {
+    const bounty = BOUNTIES[contract.id];
+    if (bounty?.target === m.kind && bounty.map === m.mapId && contract.kills < bounty.count) {
+      contract.kills++;
+      if (contract.kills === bounty.count) log(s, bounty.name + ' complete. Claim your reward at the bounty board.');
+    }
   }
   const def = MONSTERS[m.kind];
   const recipients = partyMembers(s, killer).filter(c => active(c) && c.mapId === m.mapId && distance(c, killer) < 18);

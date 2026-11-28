@@ -10,7 +10,9 @@
 - Chat: `chat-send` and `friend-add` commands; `s.chat` and `s.friends`. Drop and
   system lines are derived from `s.journal` in `classifyJournal`. Multiplayer will
   replace the local echo with server delivery.
-- Still open: quest upgrade, guild quests and logos, and card combos.
+- Contracts: `s.bounties` (max `MAX_CONTRACTS`=3). `kill()` loops the list. The
+  persistence layer migrates `s.bounty` on load.
+- Still open: guild quests and logos, and card combos.
 
 # Milestone handoff — 2026-11-28
 

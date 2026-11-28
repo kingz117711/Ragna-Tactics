@@ -1,6 +1,6 @@
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
 import { FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, CARDS, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAPS, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
-import { availablePoints, forgePrice, shopPrice, command, tick, stats, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords } from './sim.js';
+import { availablePoints, forgePrice, shopPrice, command, tick, stats, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, rotationStrip, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { SAVE_KEY, loadGame, saveGame, encodeSave, decodeSave } from './persistence.js';
 import { Sprites } from './sprites.js';
@@ -132,12 +132,10 @@ function renderUI() {
   renderChat();
   if (!state || !renderer) return;
   const mapId = renderer.mapId, map = MAPS[mapId], units = selectedCharacters();
-  const bounty = BOUNTIES[state.bounty?.id];
-  $('bounty-button').textContent = bounty ? (state.bounty.kills === bounty.count ? 'Claim bounty ↗' : `Bounty · ${state.bounty.kills}/${bounty.count}`) : 'Bounties ↗';
-  if (modal.open && $('active-bounty-progress') && bounty) {
-    $('active-bounty-progress').textContent = state.bounty.kills + ' / ' + bounty.count;
-    $('claim-bounty').disabled = state.bounty.kills < bounty.count;
-  }
+  const contracts = state.bounties || [];
+  const ready = contracts.filter(c => c.kills >= BOUNTIES[c.id].count).length;
+  $('bounty-button').textContent = !contracts.length ? 'Bounties ↗' : ready ? `Claim ${ready} contract${ready > 1 ? 's' : ''} ↗` : `Contracts · ${contracts.length}/${MAX_CONTRACTS}`;
+  if (modal.open && $('bounty-board')) bountyBoard({ refresh: true });
   renderFieldConsole(units.length === 1 ? units[0] : null);
   $('location-count').textContent = Object.keys(MAPS).length + ' locations';
   if (modal.open && $('monitor-content')) updateMonitor();
@@ -891,16 +889,20 @@ function fieldGuide() {
   }).join('');
   showModal('Monster field guide',rows,'GUILD ARCHIVES');
 }
-function bountyBoard() {
-  const active = state.bounty;
+// The guild board: up to three contracts at once. Kills from any team count while they are held.
+function bountyBoard({ refresh = false } = {}) {
+  const held = new Map((state.bounties || []).map(c => [c.id, c]));
+  const full = held.size >= MAX_CONTRACTS;
   const rows = Object.entries(BOUNTIES).map(([id, bounty]) => {
-    const current = active?.id === id;
-    const controls = current
-      ? `<strong id="active-bounty-progress">${active.kills} / ${bounty.count}</strong><button id="claim-bounty" data-bounty="claim" data-id="${id}" ${active.kills < bounty.count ? 'disabled' : ''}>Claim reward</button><button data-bounty="abandon" data-id="${id}">Abandon</button>`
-      : `<button data-bounty="accept" data-id="${id}" ${active ? 'disabled' : ''}>Accept hunt</button>`;
+    const contract = held.get(id);
+    const controls = contract
+      ? `<strong data-bounty-progress="${id}">${contract.kills} / ${bounty.count}</strong><button data-bounty="claim" data-id="${id}" ${contract.kills < bounty.count ? 'disabled' : ''}>Claim reward</button><button data-bounty="abandon" data-id="${id}">Abandon</button>`
+      : `<button data-bounty="accept" data-id="${id}" ${full ? 'disabled' : ''}>Accept hunt</button>`;
     return `<section class="bounty-entry"><img src="${sprites.monsterPortrait(bounty.target)}" alt=""><div><span class="eyebrow">${MAPS[bounty.map].name}</span><h3>${bounty.name}</h3><p>Defeat ${bounty.count} × ${MONSTERS[bounty.target].name}</p><p>${bounty.zeny} Zeny + ${EQUIPMENT[bounty.item].name}</p><div class="detail-actions">${controls}</div></div></section>`;
   }).join('');
-  showModal('Guild bounty board', `<p>Choose one hunt for your guild. Kills from any team count after acceptance, including while you are away.</p>${rows}${modalError}`,'HUNTING CONTRACTS');
+  const body = `<p>Hold up to ${MAX_CONTRACTS} contracts. Kills from any team count after acceptance, including while you are away.</p><div id="bounty-board">${rows}</div>${modalError}`;
+  if (refresh) { html('bounty-board', rows); return; }
+  showModal('Guild bounty board', body, 'HUNTING CONTRACTS');
 }
 function storage() {
   const recipes = Object.entries(FORGE).map(([id, recipe]) => {
