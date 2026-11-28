@@ -1,6 +1,6 @@
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
 import { FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, CARDS, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAPS, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
-import { availablePoints, forgePrice, shopPrice, command, tick, stats, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS } from './sim.js';
+import { availablePoints, forgePrice, shopPrice, command, tick, stats, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, rotationStrip, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { SAVE_KEY, loadGame, saveGame, encodeSave, decodeSave } from './persistence.js';
 import { Sprites } from './sprites.js';
@@ -400,6 +400,22 @@ function petsModal() {
     <h3>Shared storage</h3>${storage}${atCamp.length ? `<label class="form-label" for="pet-owner">Equip to</label><select id="pet-owner">${owners}</select>` : '<p class="tiny muted">Return an adventurer to camp to equip a pet.</p>'}
     <h3>Merge</h3>${merges}
     <h3>Equipped</h3>${equipped}${modalError}`, 'GUILD · PETS');
+}
+// The guild profile: name, logo slots (artwork to come), members, and the guild quest chain.
+function guildPanel() {
+  const g = guildState(state);
+  const slots = Array.from({ length: GUILD_LOGO_SLOTS }, (_, i) => `slot-${i + 1}`).map((id, i) =>
+    `<button class="guild-logo-slot ${g.logo === id ? 'is-on' : ''}" data-guild-logo="${id}" aria-pressed="${g.logo === id}" title="Logo slot ${i + 1}">${i + 1}</button>`).join('');
+  const members = g.members.map(c => `<div class="inventory-row"><div><strong>${esc(c.name)}</strong><p>${JOBS[c.job].name} · Lv ${c.level}${c.partyId ? ' · in a party' : ''}</p></div><span class="tiny muted">${c.mapId ? 'In the field' : 'At camp'}</span></div>`).join('');
+  const quest = g.quest
+    ? `<div class="guild-quest"><span class="eyebrow">STAGE ${g.quest ? GUILD_QUESTS.indexOf(g.quest) + 1 : ''} OF ${GUILD_QUESTS.length}</span><h3>${esc(g.quest.name)}</h3><p>${esc(g.quest.text)}</p><div class="progress"><i style="width:${Math.min(100, g.progress / g.quest.count * 100)}%"></i></div><div class="detail-row"><span>${number(g.progress)} / ${number(g.quest.count)}</span><button data-guild-quest-claim ${g.progress >= g.quest.count ? '' : 'disabled'}>Claim · ${number(g.quest.reward)}z</button></div></div>`
+    : '<p>Every guild quest is complete.</p>';
+  showModal('Guild', `<form id="guild-form" class="guild-form"><label class="form-label" for="guild-name">Guild name</label><div class="guild-name-row"><input id="guild-name" maxlength="24" value="${esc(g.name)}"><button type="submit">Save name</button></div></form>
+    <div class="guild-emblem"><div class="guild-logo-frame" aria-hidden="true">${g.logo ? esc(g.logo.replace('slot-', '')) : '—'}</div><p class="tiny muted">${g.logo ? 'Logo slot chosen. Artwork is added later.' : 'No logo chosen. Logo artwork is coming later.'}</p></div>
+    <h3>Logo slots</h3><div class="guild-logo-grid">${slots}</div><button data-guild-logo="">Clear logo</button>
+    <h3>Members</h3>${members}
+    <h3>Guild quest</h3>${quest}${modalError}`, 'GUILD');
+  $('guild-form').onsubmit = event => { event.preventDefault(); if (issue({ type: 'guild-rename', name: $('guild-name').value }, { quiet: true })) guildPanel(); };
 }
 function potionRow(c) {
   const room = Math.max(0, MAX_POTIONS - c.potions), ready = !c.mapId && c.status !== 'down';
@@ -1205,6 +1221,9 @@ document.addEventListener('click', event => {
   if (bounty && issue({type:'bounty-' + bounty.dataset.bounty,id:bounty.dataset.id},{quiet:true})) bountyBoard();
   const shopSlotButton = event.target.closest('[data-shop-slot]');
   if (shopSlotButton) { shopSlot = shopSlotButton.dataset.shopSlot; shop(); }
+  const guildLogo = event.target.closest('[data-guild-logo]');
+  if (guildLogo && issue({ type: 'guild-logo', logo: guildLogo.dataset.guildLogo || null }, { quiet: true })) { guildPanel(); return; }
+  if (event.target.closest('[data-guild-quest-claim]') && issue({ type: 'guild-quest-claim' }, { quiet: true })) { toast('Guild quest reward claimed.'); guildPanel(); return; }
   const eggHatch = event.target.closest('[data-egg-hatch]');
   if (eggHatch && issue({ type: 'egg-hatch', grade: eggHatch.dataset.eggHatch }, { quiet: true })) { toast('An egg hatched.'); petsModal(); return; }
   const petEquip = event.target.closest('[data-pet-equip]');
@@ -1299,7 +1318,7 @@ $('dismiss-coach').onclick = () => { coachDismissed = true; renderUI(); };
 $('workspace-close').onclick = () => setWorkspace(false);
 $('gm-button').hidden = !gmEnabled;
 $('gm-button').onclick = showGm;
-$('recruit-button').onclick = recruit; $('settings-button').onclick = settings; $('bag-button').onclick = bag; $('guide-button').onclick = fieldGuide; $('bounty-button').onclick = bountyBoard; $('book-button').onclick = collectionBook; $('pets-button').onclick = petsModal; $('storage-button').onclick = storage; $('world-button').onclick = () => worldOverview();
+$('recruit-button').onclick = recruit; $('settings-button').onclick = settings; $('bag-button').onclick = bag; $('guide-button').onclick = fieldGuide; $('bounty-button').onclick = bountyBoard; $('book-button').onclick = collectionBook; $('pets-button').onclick = petsModal; $('guild-button').onclick = guildPanel; $('storage-button').onclick = storage; $('world-button').onclick = () => worldOverview();
 $('modal-close').onclick = closeModal;
 $('save-button').onclick = () => { persist(); toast(saveError ? 'Export your guild to preserve progress.' : 'Guild saved.'); };
 $('zoom-in').onclick = () => { renderer.zoom(1.18); renderUI(); }; $('zoom-out').onclick = () => { renderer.zoom(1 / 1.18); renderUI(); };

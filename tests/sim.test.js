@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals, canHeal, canHealAllies, character, sellPrice, ensureRecords, discoverRecords, addGearToBag, achievementState } from '../src/sim.js';
+import { createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals, canHeal, canHealAllies, character, sellPrice, ensureRecords, discoverRecords, addGearToBag, achievementState, guildState, GUILD_QUESTS } from '../src/sim.js';
 import { PET_GRADE_INFO } from '../src/pets.js';
 import { OFFLINE_CAP, MONSTERS, mapBounds, SKILLS } from '../src/data.js';
 const ids = ['c1', 'c2'];
@@ -849,3 +849,27 @@ test('friends are unique and capped', () => {
   assert.match(command(s, { type: 'friend-add', name: 'mira' }), /already a friend/);
   assert.match(command(s, { type: 'friend-add', name: '' }), /1 to 20/);
 });
+
+test('the guild can be renamed and takes only empty logo slots', () => {
+  const s = createGame();
+  assert.equal(command(s, { type: 'guild-rename', name: '  Morning Hunters  ' }), null);
+  assert.equal(guildState(s).name, 'Morning Hunters');
+  assert.match(command(s, { type: 'guild-rename', name: '' }), /1 to 24/);
+  assert.equal(command(s, { type: 'guild-logo', logo: 'slot-3' }), null);
+  assert.equal(guildState(s).logo, 'slot-3');
+  assert.match(command(s, { type: 'guild-logo', logo: 'slot-13' }), /logo slots/);
+  assert.equal(command(s, { type: 'guild-logo', logo: null }), null);
+});
+
+test('guild quests count progress from the stage start and pay once per stage', () => {
+  const s = createGame();
+  s.milestones.enemiesDefeated = 40;
+  assert.match(command(s, { type: 'guild-quest-claim' }), /not complete/);
+  s.milestones.enemiesDefeated = 40 + GUILD_QUESTS[0].count;
+  const zeny = s.inventory.zeny;
+  assert.equal(command(s, { type: 'guild-quest-claim' }), null);
+  assert.equal(s.inventory.zeny, zeny + GUILD_QUESTS[0].reward);
+  assert.equal(guildState(s).quest.id, GUILD_QUESTS[1].id);
+  assert.equal(guildState(s).progress, 0);
+});
+

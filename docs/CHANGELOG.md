@@ -1,5 +1,17 @@
 # Changelog
 
+## 2026-11-28 — Guild profile and guild quests
+
+- **Guild** button in the field notes: rename the guild (1–24 characters), pick
+  one of twelve logo slots, see members, and track the guild quest.
+- Logo slots are empty frames for now; artwork is added later. Saves store the
+  slot id only (`slot-1` … `slot-12`).
+- Guild quests run in order and count progress from the stage start:
+  Clear the fields (100 kills, 500 Zeny), Keep your word (3 contracts claimed,
+  800 Zeny), Sanctuary breaker (Baphomet, 1500 Zeny).
+- Tests: rename validation, logo slot validation, quest gating and stage advance,
+  and a browser flow.
+
 ## 2026-11-28 — Guild contracts: three at once, four new hunts
 
 - The guild can hold up to three hunting contracts (`MAX_CONTRACTS`). Each one

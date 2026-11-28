@@ -12,7 +12,9 @@
   replace the local echo with server delivery.
 - Contracts: `s.bounties` (max `MAX_CONTRACTS`=3). `kill()` loops the list. The
   persistence layer migrates `s.bounty` on load.
-- Still open: guild quests and logos, and card combos.
+- Guild: `s.guild` = {name, logo, questStage, questBase}. `guildState` and `GUILD_QUESTS`
+  live in `sim.js`. Quest progress reads existing milestones, so no new counters are needed.
+- Still open: card combos and sets. Guild membership is the roster; there is no multiplayer guild yet.
 
 # Milestone handoff — 2026-11-28
 

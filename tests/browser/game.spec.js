@@ -1156,3 +1156,17 @@ test('world chat sends a message, filters drop logs, minimises and resizes', asy
   await expect(page.locator('#friend-list')).toContainText('Mira');
   expect(errors).toEqual([]);
 });
+
+test('guild panel renames the guild, picks an empty logo slot, and shows the first quest', async ({ page }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await boot(page);
+  await page.locator('#guild-button').click();
+  await expect(page.locator('#modal-title')).toHaveText('Guild');
+  await page.locator('#guild-name').fill('Morning Hunters');
+  await page.locator('#guild-form button[type="submit"]').click();
+  await expect.poll(async () => (await readSave(page)).guild.name).toBe('Morning Hunters');
+  await page.locator('[data-guild-logo="slot-3"]').click();
+  await expect.poll(async () => (await readSave(page)).guild.logo).toBe('slot-3');
+  await expect(page.locator('#modal')).toContainText('Clear the fields');
+  expect(errors).toEqual([]);
+});

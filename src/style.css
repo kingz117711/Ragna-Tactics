@@ -2728,3 +2728,13 @@ select{
 .friend-list{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:4px}
 .friend-chip{padding:2px 8px;border:1px solid var(--line);border-radius:999px;font-size:11px}
 @media(max-width:700px){.chat-box{right:8px;bottom:8px;width:calc(100vw - 16px)}.chat-box[data-size="l"] .chat-log{height:220px}}
+
+/* ---- Guild profile: name, logo slots and quest ---- */
+.guild-name-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.guild-emblem{display:flex;align-items:center;gap:12px;margin:12px 0}
+.guild-logo-frame{width:64px;height:64px;border:1px dashed var(--gold);border-radius:10px;display:grid;place-items:center;color:var(--muted);font-size:20px;background:#0c1716}
+.guild-logo-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:8px 0}
+.guild-logo-slot{aspect-ratio:1;min-width:0;padding:0;border:1px dashed var(--line);border-radius:8px;background:#0c1716;color:var(--muted);font-size:12px}
+.guild-logo-slot.is-on{border:1px solid var(--gold);color:var(--gold)}
+.guild-quest{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:6px}
+@media(max-width:700px){.guild-logo-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}

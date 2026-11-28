@@ -159,6 +159,25 @@ export function addGearToBag(s,itemId,affixes=[]) {
 // World chat is local until multiplayer exists. Messages live in s.chat; drop and system
 // lines are read from the journal by the UI, so combat code stays unchanged.
 export const CHAT_CHANNELS = ['world', 'whisper', 'guild', 'friends'];
+// The guild's logo has twelve slots. Artwork is supplied later; until then the slots stay empty.
+export const GUILD_LOGO_SLOTS = 12;
+// Guild quests run in order. Each counts progress from the moment its stage opens.
+export const GUILD_QUESTS = [
+  { id: 'clear-fields', name: 'Clear the fields', text: 'Defeat 100 monsters as one guild.', metric: 'enemiesDefeated', count: 100, reward: 500 },
+  { id: 'keep-word', name: 'Keep your word', text: 'Claim 3 guild contracts.', metric: 'bountiesClaimed', count: 3, reward: 800 },
+  { id: 'sanctuary', name: 'Sanctuary breaker', text: 'Defeat Baphomet.', metric: 'bossKills', count: 1, reward: 1500 },
+];
+export function guildMetric(s, key) {
+  if (key === 'enemiesDefeated') return s.milestones.enemiesDefeated ?? 0;
+  if (key === 'bountiesClaimed') return s.milestones.bountiesClaimed ?? 0;
+  return s.milestones[key] ?? 0;
+}
+export function guildState(s) {
+  ensureRecords(s);
+  const g = s.guild, quest = GUILD_QUESTS[g.questStage] ?? null;
+  const progress = quest ? Math.min(quest.count, Math.max(0, guildMetric(s, quest.metric) - g.questBase)) : quest;
+  return { name: g.name, logo: g.logo, quest, progress, complete: !quest, members: s.characters };
+}
 // A guild holds up to this many hunting contracts at once; each counts kills separately.
 export const MAX_CONTRACTS = 3;
 export const CHAT_MAX_LENGTH = 200;
@@ -174,6 +193,8 @@ export function ensureRecords(s) {
   s.chat ||= [];
   s.friends ||= [];
   s.bounties ||= [];
+  if (!s.guild) s.guild = { name: 'Ragna Guild', logo: null, questStage: 0, questBase: 0 };
+  s.guild.questBase ??= guildMetric(s, GUILD_QUESTS[Math.min(s.guild.questStage, GUILD_QUESTS.length - 1)].metric);
   return s;
 }
 export function discoverRecords(s,{monster,item,card}={}) {
@@ -232,6 +253,7 @@ export function createGame(seed = 712711) {
   const s = { version: VERSION, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
     parties: [], maps: {}, inventory: { zeny: 150, materials: {}, cards: {}, socketed: {}, items:{red_potion:0,blue_potion:0,phracon:0,emveretarcon:0,elunium:0,oridecon:0,bradium:0,carnium:0}, gear:{}, gearItems:[], equipment: { reliquary: 0, dune: 0, iron: 0, guard: 0, sanctuary: 0 } },
     milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0 }, journal: [], effects: [], bounties: [] };
+  ensureRecords(s);
   for (const map of Object.values(MAPS)) populateField(s, map);
   for (const itemId of ['knife','sword','bow','rod','mace','cotton_shirt','cotton_shirt','guard','guard','cap','cap','hood','hood','sandal','sandal','clip','clip']) addGearToBag(s,itemId);
   log(s, 'Your guild begins with two Novices. Deploy them together or explore them separately.');
@@ -433,6 +455,31 @@ function applyCommand(s, cmd) {
     for (const [id, qty] of ingredients) s.inventory.materials[id] -= qty;
     s.inventory.equipment[cmd.item]++;
     log(s, 'Forged ' + EQUIPMENT[cmd.item].name + '.');
+    return null;
+  }
+  if (cmd.type === 'guild-rename') {
+    ensureRecords(s);
+    const name = typeof cmd.name === 'string' ? cmd.name.trim() : '';
+    if (!name || name.length > 24) return 'Guild names are 1 to 24 characters.';
+    s.guild.name = name;
+    return null;
+  }
+  if (cmd.type === 'guild-logo') {
+    ensureRecords(s);
+    const valid = cmd.logo === null || (typeof cmd.logo === 'string' && /^slot-(\d+)$/.test(cmd.logo) && Number(cmd.logo.slice(5)) >= 1 && Number(cmd.logo.slice(5)) <= GUILD_LOGO_SLOTS);
+    if (!valid) return 'Choose one of the logo slots.';
+    s.guild.logo = cmd.logo;
+    return null;
+  }
+  if (cmd.type === 'guild-quest-claim') {
+    ensureRecords(s);
+    const quest = GUILD_QUESTS[s.guild.questStage];
+    if (!quest) return 'Every guild quest is complete.';
+    if (guildMetric(s, quest.metric) - s.guild.questBase < quest.count) return 'The guild quest is not complete yet.';
+    s.inventory.zeny += quest.reward;
+    s.guild.questStage++;
+    s.guild.questBase = s.guild.questStage < GUILD_QUESTS.length ? guildMetric(s, GUILD_QUESTS[s.guild.questStage].metric) : 0;
+    log(s, `Guild quest ${quest.name} complete: ${quest.reward} Zeny.`);
     return null;
   }
   if (cmd.type === 'chat-send') {

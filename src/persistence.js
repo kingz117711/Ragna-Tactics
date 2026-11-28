@@ -223,6 +223,13 @@ export function validateState(s) {
     for (const m of s.chat) valid(CHAT_CHANNELS.includes(m.channel) && typeof m.from === 'string' && m.from.length <= 40
       && typeof m.text === 'string' && m.text.length > 0 && m.text.length <= CHAT_MAX_LENGTH && (m.to === null || (typeof m.to === 'string' && m.to.length <= 20)) && Number.isFinite(m.time));
   }
+  // The guild profile is optional in older saves. Logos are slot ids only, since artwork is not yet supplied.
+  if (s.guild !== undefined) {
+    valid(s.guild && typeof s.guild === 'object' && typeof s.guild.name === 'string' && s.guild.name.length >= 1 && s.guild.name.length <= 24);
+    valid(s.guild.logo === null || (typeof s.guild.logo === 'string' && /^slot-(\d+)$/.test(s.guild.logo) && Number(s.guild.logo.slice(5)) >= 1 && Number(s.guild.logo.slice(5)) <= 12));
+    valid(Number.isSafeInteger(s.guild.questStage) && s.guild.questStage >= 0 && s.guild.questStage <= 3);
+    valid(Number.isSafeInteger(s.guild.questBase) && s.guild.questBase >= 0);
+  }
   if (s.friends !== undefined) valid(Array.isArray(s.friends) && s.friends.length <= 30 && s.friends.every(f => typeof f === 'string' && f.length >= 1 && f.length <= 20));
   valid(s.milestones.bountiesClaimed === undefined || (Number.isSafeInteger(s.milestones.bountiesClaimed) && s.milestones.bountiesClaimed >= 0));
   // New tutorial progress is optional in old v1 envelopes; infer forward from current state.
