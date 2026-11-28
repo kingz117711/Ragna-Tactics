@@ -1,5 +1,36 @@
 # Changelog
 
+## 2026-11-28 — Authentic RO skill icons, 300×400 card illustrations, Lv. 150 Renewal stats & instant cast, active-only combo priority, and unified Gear/Bag UX
+
+- **100% genuine Ragnarok Online skill icons (`229/229` skills)**: Expanded
+  `scripts/skillicon_map.json` and `scripts/import_skill_icons.py` across all
+  Transcendent, 3rd/4th-job, Expanded, and Doram skills (`225` SHA-verified
+  `24×24` RGBA PNGs in `public/assets/skill-icons/`), emitted `src/skill-icons.json`
+  for immediate synchronous icon resolution, and removed the procedural CSS
+  `.skill-icon::before`/`::after` rune placeholder rules from `src/style.css`.
+- **Genuine RO `300×400` card illustrations & `24×24` supply icons**: Added
+  `scripts/import_card_art.py` + `public/assets/card-art/` (`peco.png`,
+  `scorpion.png`, `skeleton.png`, `phreeoni.png` at `300×400`, `card-icon.png`
+  at `24×24`) and `public/assets/item-icons/` (`17` `24×24` potion, refinement
+  ore, and monster loot icons) with SHA-256 provenance, wired into `CARDS`,
+  `ITEMS`, `MATERIAL_RO_IDS`, and `supplyIconPath()`.
+- **RO Renewal Base Lv. 150, sub-stats, ASPD cap 192, and DEX/INT instant cast**:
+  Raised `MAX_BASE_LEVEL` to `150` (`BASE_STAT_CAP = 120`, `MAX_ASPD = 192`) with
+  progressive Renewal status-point gains and raise costs; upgraded `stats(c)` to
+  compute `statusAtk + equipAtk`, `statusMatk + equipMatk`, `softDef + hardDef`,
+  `softMdef + hardMdef`, `hitScore`, `fleeScore + perfectDodge`, `crit`, `aspd`
+  (capped at `192`), and DEX/INT variable cast-time reduction reaching `0.00s`
+  instant cast (`instantCast: true`, resolving immediately on the cast tick
+  without a channel bar) at `150` total DEX or `2×DEX + INT >= 360`.
+- **Active-only Auto-Skill & Combo Priority (`1 → 4`)**: Excluded `passive`
+  skills from active cast slots, promotions, and legacy save arrays (`isActiveSkill`),
+  added `skill-reorder` and `skill-preset` simulation commands, and built an
+  interactive `comboPlanner(c)` queue in `src/skills-ui.js` / `src/app.js`.
+- **Unified Character Gear & Guild Bag UX**: Added genuine `24×24` item icons to
+  all 8 paperdoll slots, inline base stats + live `.gear-delta` comparisons,
+  inline refinement, `300×400` RO card socketing frames, and Guild Bag slot
+  filters + character switcher + direct equipping (`tests/ro-overhaul.test.js`).
+
 ## 2026-11-28 — Camera fit, chunk-budgeted terrain, and apron culling
 
 - Ported the terrain visual pass onto this branch (`src/terrain.js`, 24 tiles,

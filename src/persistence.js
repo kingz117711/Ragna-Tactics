@@ -1,5 +1,5 @@
-import { FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, CARDS, MONSTERS, HUNT_RADII, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
-import { availablePoints, populateField, createGame, advanceExpeditionGoals } from './sim.js';
+import { FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, isActiveSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, CARDS, MONSTERS, HUNT_RADII, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
+import { availablePoints, stats, populateField, createGame, advanceExpeditionGoals } from './sim.js';
 export const SAVE_KEY = 'ragna-tactics:save:v1';
 export const BACKUP_KEY = 'ragna-tactics:backup:v1';
 const finite = (v, low = 0, high = 1e12) => typeof v === 'number' && Number.isFinite(v) && v >= low && v <= high;
@@ -55,6 +55,7 @@ export function validateState(s) {
     valid(c.buildId === null || classBuilds(c.job).some(build => build.id === c.buildId));
     // Schema-v1 saves predate learnable skills: seed the class line's signature
     // skill at rank 1 so every existing adventurer has a usable active skill.
+    const hadSkills = c.skills !== undefined;
     if (c.skills === undefined) c.skills = defaultSkills(c.job).skills;
     valid(c.skills && typeof c.skills === 'object' && !Array.isArray(c.skills));
     // Ranks left over from another job line are stale artifacts, not corruption:
@@ -70,21 +71,23 @@ export function validateState(s) {
     // Ranks left over from an earlier job line are stale, like a stale build id:
     // drop them instead of failing the whole save.
     const learned = Object.keys(c.skills).filter(id => canLearnSkill(c.job, id) && learnedRank(c, id) > 0);
+    const learnedActives = learned.filter(isActiveSkill);
     c.skills = Object.fromEntries(learned.map(id => [id, learnedRank(c, id)]));
-    // Slot casts: up to ACTIVE_SLOTS learned skills fire in order. Schema-v2 saves
-    // predate them, so the single `activeSkill` seeds the first slot.
+    const explicitlyCleared = hadSkills && Array.isArray(c.activeSkills) && c.activeSkills.length === 0 && c.activeSkill === null;
+    // Slot casts: up to ACTIVE_SLOTS learned active skills fire in order.
     if (c.activeSkills === undefined) {
-      c.activeSkills = c.activeSkill && learned.includes(c.activeSkill) ? [c.activeSkill]
-        : learned.length ? [signatureSkillId(c.job) || learned[0]] : [];
+      const sig = signatureSkillId(c.job);
+      c.activeSkills = c.activeSkill && learnedActives.includes(c.activeSkill) ? [c.activeSkill]
+        : learnedActives.length ? [sig && learnedActives.includes(sig) ? sig : learnedActives[0]] : [];
     }
     valid(Array.isArray(c.activeSkills) && c.activeSkills.length <= ACTIVE_SLOTS);
-    c.activeSkills = [...new Set(c.activeSkills.filter(id => typeof id === 'string' && learned.includes(id)))].slice(0, ACTIVE_SLOTS);
+    c.activeSkills = [...new Set(c.activeSkills.filter(id => typeof id === 'string' && learnedActives.includes(id)))].slice(0, ACTIVE_SLOTS);
     if (c.activeSkill === undefined) c.activeSkill = c.activeSkills[0] ?? null;
     valid(c.activeSkill === null || Object.hasOwn(SKILLS, c.activeSkill));
-    // The cast must be one this adventurer actually knows; fall back to the
-    // strongest learned skill so a cast is never silently lost.
-    if (!c.activeSkill || !learned.includes(c.activeSkill)) {
-      c.activeSkill = c.activeSkills[0] || learned.slice().sort((a, b) => learnedRank(c, b) - learnedRank(c, a))[0] || null;
+    // The cast must be an active skill this adventurer knows; passive or stale
+    // skills saved by earlier versions are repaired cleanly unless intentionally cleared.
+    if (!explicitlyCleared && (!c.activeSkill || !learnedActives.includes(c.activeSkill))) {
+      c.activeSkill = c.activeSkills[0] || learnedActives.slice().sort((a, b) => learnedRank(c, b) - learnedRank(c, a))[0] || null;
     }
     if (c.activeSkill && !c.activeSkills.includes(c.activeSkill)) {
       c.activeSkills = [c.activeSkill, ...c.activeSkills].slice(0, ACTIVE_SLOTS);
@@ -105,7 +108,7 @@ export function validateState(s) {
     valid(c.mapId === null || own(MAPS, c.mapId));
     const field = c.mapId ? mapBounds(c.mapId) : null;
     valid(c.partyId === null || /^p\d+$/.test(c.partyId));
-    valid(Number.isInteger(c.level) && finite(c.level, 1, 99) && Number.isInteger(c.jobLevel) && finite(c.jobLevel, 1, JOBS[c.job].jobLevelCap || (c.job === 'novice' ? 10 : 50)));
+    valid(Number.isInteger(c.level) && finite(c.level, 1, MAX_BASE_LEVEL) && Number.isInteger(c.jobLevel) && finite(c.jobLevel, 1, JOBS[c.job].jobLevelCap || (c.job === 'novice' ? 10 : 50)));
     valid(coordinate(c, field) && coordinate(c.home, field) && (c.destination === null || coordinate(c.destination, field)));
     valid(c.farmRadius === undefined || HUNT_RADII.includes(c.farmRadius));
     valid(c.farmCenter === undefined || coordinate(c.farmCenter, field));
@@ -120,7 +123,8 @@ export function validateState(s) {
       for (const [id, count] of Object.entries(c.attributes)) valid(own(ATTRIBUTES,id) && Number.isInteger(count) && finite(count,0,ATTRIBUTE_CAP));
       valid(availablePoints(c) >= 0);
     }
-    valid(c.hp <= 2600 && c.sp <= 1000 && c.potions <= 1000);
+    const maxSt = stats(c);
+    valid(c.hp <= Math.max(30000, maxSt.hp * 2) && c.sp <= Math.max(12000, maxSt.sp * 2) && c.potions <= 1000);
   }
   valid(Array.isArray(s.parties) && s.parties.length <= 2);
   const parties = new Set();

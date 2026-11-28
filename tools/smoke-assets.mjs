@@ -42,6 +42,7 @@ window.HTMLCanvasElement.prototype.getContext = function () {
       if (key in target) return target[key];
       if (key === 'toDataURL') return () => 'data:image/png;base64,';
       if (key === 'createLinearGradient' || key === 'createRadialGradient' || key === 'createPattern') return () => ({ addColorStop() {} });
+      if (key === 'measureText') return text => ({ width: String(text || '').length * 7 });
       if (key === 'getImageData') return (x, y, w, h) => ({ data: new Uint8ClampedArray(Math.max(1, w * h * 4)) });
       return () => {};
     },

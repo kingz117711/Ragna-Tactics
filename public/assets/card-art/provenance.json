@@ -1,0 +1,244 @@
+{
+  "repository": "Althaeas/Data.grf",
+  "supplyRepository": "nadesh52/ragnarok-asset",
+  "ref": "master",
+  "note": "Ragnarok Online client monster card illustrations (300x400 cardbmp), inventory card icon (24x24), and supply/ore/loot icons (24x24). Conversion/copying does not grant ownership of the underlying artwork.",
+  "cards": [
+    {
+      "id": "icon",
+      "roId": 4001,
+      "file": "card-icon.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/%C3%80%C3%8C%C2%B8%C2%A7%C2%BE%C3%B8%C2%B4%C3%82%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "이름없는카드.bmp",
+      "sourceSha256": "729e6e133bdb62fe36dbd30c831ccf93f0b76183739ed0aec45ed9205624e64f",
+      "sourceBytes": 1654,
+      "pngSha256": "d0926828af5e63de2fa797e45cb31a048d8f281711e911ffb07f4b6917b7ce4b",
+      "pngBytes": 244
+    },
+    {
+      "id": "peco",
+      "roId": 4031,
+      "file": "peco.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%86%C3%A4%C3%84%C3%9A%C3%86%C3%A4%C3%84%C3%9A%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "페코페코카드.bmp",
+      "sourceSha256": "7f1046762b800720d75cc3de5f2c66f38b3ad3d8cdbf45592569a2cca9924b12",
+      "sourceBytes": 121076,
+      "pngSha256": "9a2ec96e2335ff473f32b61fe908ec1d5df3f2c74f7aaa38021ad71e3d153412",
+      "pngBytes": 78443
+    },
+    {
+      "id": "phreeoni",
+      "roId": 4121,
+      "file": "phreeoni.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%87%C3%81%C2%B8%C2%AE%C2%BF%C3%80%C2%B4%C3%8F%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "프리오니카드.bmp",
+      "sourceSha256": "2f841fd798c59303f8560e39e212fa03b7f7524d0352dbe962e783603d23b2fd",
+      "sourceBytes": 121076,
+      "pngSha256": "8c29243a5d26b1a04ff6ad14f1d08edfdf7ebd524558eb22f2b911f99933202f",
+      "pngBytes": 60153
+    },
+    {
+      "id": "scorpion",
+      "roId": 4068,
+      "file": "scorpion.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C2%BA%C3%84%C3%9D%C3%87%C3%87%C2%BF%C3%82%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "스콜피온카드.bmp",
+      "sourceSha256": "f587c2161be6e21d4bf8b1ea9536c829b524d47ee9d0973c14be1c343f3b5885",
+      "sourceBytes": 121076,
+      "pngSha256": "7fc25a87a926075ce6eb4a69964765633714cad2df5a178191d77ea19eeadfcb",
+      "pngBytes": 69591
+    },
+    {
+      "id": "skeleton",
+      "roId": 4094,
+      "file": "skeleton.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BE%C3%86%C3%83%C3%84%C2%BD%C2%BA%C3%84%C3%8C%C3%85%C3%A6%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "아쳐스켈톤카드.bmp",
+      "sourceSha256": "9a254d5f413fa561e9892781b815665149d391ac1f3fa6666817701678804f13",
+      "sourceBytes": 121076,
+      "pngSha256": "90aa38c2085f23b73538eba3735f8055c7a1a216852a69ce58366766ed83b4b8",
+      "pngBytes": 81838
+    }
+  ],
+  "byCardId": {
+    "icon": "/assets/card-art/card-icon.png",
+    "peco": "/assets/card-art/peco.png",
+    "phreeoni": "/assets/card-art/phreeoni.png",
+    "scorpion": "/assets/card-art/scorpion.png",
+    "skeleton": "/assets/card-art/skeleton.png"
+  },
+  "supplyIcons": [
+    {
+      "roId": 501,
+      "name": "Red Potion",
+      "file": "501.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/501.png",
+      "pngSha256": "be84860d59287fa05f60afa94f0d0a844cee2750ae0bff5e31295b2773f968c1",
+      "pngBytes": 409
+    },
+    {
+      "roId": 505,
+      "name": "Blue Potion",
+      "file": "505.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/505.png",
+      "pngSha256": "46a5f2c05aa15d7e362f7698342e83dbf125b2340ae4db0a47e41d1df79409db",
+      "pngBytes": 417
+    },
+    {
+      "roId": 904,
+      "name": "Scorpion Tail",
+      "file": "904.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/904.png",
+      "pngSha256": "d0facc151f23be45ca31a1b4079a4c8a6e9d85b369e37aba6ada850024c09f14",
+      "pngBytes": 360
+    },
+    {
+      "roId": 907,
+      "name": "Resin",
+      "file": "907.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/907.png",
+      "pngSha256": "ddb8e59746d29c84e5e706b5213c54e35c4a1e7545b7d7b8a97afbfb848e40a0",
+      "pngBytes": 306
+    },
+    {
+      "roId": 909,
+      "name": "Jellopy",
+      "file": "909.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/909.png",
+      "pngSha256": "635185f12bb51d5199f20d0297aa67e987a2638532a6758c63646342bb8479bb",
+      "pngBytes": 256
+    },
+    {
+      "roId": 914,
+      "name": "Fluff",
+      "file": "914.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/914.png",
+      "pngSha256": "55b94760aff4e1acd3e38b2ae3c0f1148d9c96817c3270ab3edddc6bb2612a19",
+      "pngBytes": 303
+    },
+    {
+      "roId": 923,
+      "name": "Sanctuary Sigil",
+      "file": "923.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/923.png",
+      "pngSha256": "5553fdfd9d8e432fddfb31246863d5f985939158f3d5ce0a95c959aef55be842",
+      "pngBytes": 327
+    },
+    {
+      "roId": 932,
+      "name": "Skel-Bone",
+      "file": "932.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/932.png",
+      "pngSha256": "5d9afa2476abfc0529d2d5040a460324ca2d69481f6e7d553cba58e9b5b1bea7",
+      "pngBytes": 262
+    },
+    {
+      "roId": 957,
+      "name": "Decayed Nail",
+      "file": "957.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/957.png",
+      "pngSha256": "30aefebcd50ebc49bec018c3f32186d134f3dbe3cd856f602a0fc8e9784602e0",
+      "pngBytes": 259
+    },
+    {
+      "roId": 984,
+      "name": "Oridecon",
+      "file": "984.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/984.png",
+      "pngSha256": "6dc135c84371bc9cf4271f63c0c72f316996a11ad099002a1c8449c12f4cf5dd",
+      "pngBytes": 367
+    },
+    {
+      "roId": 985,
+      "name": "Elunium",
+      "file": "985.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/985.png",
+      "pngSha256": "b00cd900eff3851353c65ae5dbd8ff80820baf9c268256122550602ba84b58c2",
+      "pngBytes": 536
+    },
+    {
+      "roId": 1010,
+      "name": "Phracon",
+      "file": "1010.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/1010.png",
+      "pngSha256": "22b73cf90ec88834b3f48483e538705a21784ac4968605166e51914fdebdf48f",
+      "pngBytes": 360
+    },
+    {
+      "roId": 1011,
+      "name": "Emveretarcon",
+      "file": "1011.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/1011.png",
+      "pngSha256": "2ff186eb37501c8678e7dd6c55eb4d08c596f088a7718741c0a3f98d4d42ef0a",
+      "pngBytes": 455
+    },
+    {
+      "roId": 1015,
+      "name": "Tongue of the Desert",
+      "file": "1015.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/1015.png",
+      "pngSha256": "a94192ef9137404ee7052f1a636d4e45aa559196210b70fb0a1ad1bf98f034fc",
+      "pngBytes": 335
+    },
+    {
+      "roId": 6223,
+      "name": "Carnium",
+      "file": "6223.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/6223.png",
+      "pngSha256": "5efe6a825d83374809158f5562e6635ec2a07c4187dacf9503dfa13feab6e71c",
+      "pngBytes": 452
+    },
+    {
+      "roId": 6224,
+      "name": "Bradium",
+      "file": "6224.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/6224.png",
+      "pngSha256": "07964b05567b306eca8dbff808549d83ef7f97796bf0dd463a222f64cf4689c8",
+      "pngBytes": 342
+    },
+    {
+      "roId": 7101,
+      "name": "Peco Feather",
+      "file": "7101.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/7101.png",
+      "pngSha256": "4fc6ab77fa87f44efd59a4ed93c2ecc309b973703938142d0ec48e9d290b5bf6",
+      "pngBytes": 355
+    }
+  ],
+  "byRoId": {
+    "501": "/assets/item-icons/501.png",
+    "505": "/assets/item-icons/505.png",
+    "904": "/assets/item-icons/904.png",
+    "907": "/assets/item-icons/907.png",
+    "909": "/assets/item-icons/909.png",
+    "914": "/assets/item-icons/914.png",
+    "923": "/assets/item-icons/923.png",
+    "932": "/assets/item-icons/932.png",
+    "957": "/assets/item-icons/957.png",
+    "984": "/assets/item-icons/984.png",
+    "985": "/assets/item-icons/985.png",
+    "1010": "/assets/item-icons/1010.png",
+    "1011": "/assets/item-icons/1011.png",
+    "1015": "/assets/item-icons/1015.png",
+    "6223": "/assets/item-icons/6223.png",
+    "6224": "/assets/item-icons/6224.png",
+    "7101": "/assets/item-icons/7101.png"
+  }
+}

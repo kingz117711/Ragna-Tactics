@@ -212,20 +212,41 @@ export const BOUNTIES = {
   caravan: { name: 'Caravan escort', map: 'morroc', target: 'scorpion', count: 20, zeny: 420, item: 'iron' },
 };
 export const ATTRIBUTES = {
-  str: { name: 'Strength', effect: '+2 attack per point' },
-  agi: { name: 'Agility', effect: '+1% basic attack rate per point' },
-  vit: { name: 'Vitality', effect: '+10 max HP per point, +1 defense per 3 points' },
-  int: { name: 'Intelligence', effect: '+4 max SP and faster SP recovery per point' },
-  dex: { name: 'Dexterity', effect: '+2 skill damage or healing per point' },
-  luk: { name: 'Luck', effect: '+1% chance per point for a 150% basic attack' },
+  str: { name: 'Strength', short: 'STR', effect: 'Melee Status ATK & weapon mastery (secondary for ranged)' },
+  agi: { name: 'Agility', short: 'AGI', effect: 'Attack Speed (ASPD up to 192) & FLEE evasion' },
+  vit: { name: 'Vitality', short: 'VIT', effect: 'Max HP, Soft DEF & HP recovery' },
+  int: { name: 'Intelligence', short: 'INT', effect: 'Status MATK, Max SP, Soft MDEF, SP regen & Cast Time reduction' },
+  dex: { name: 'Dexterity', short: 'DEX', effect: 'HIT, Ranged ATK & Cast Time reduction (Instant Cast at 150 DEX or 2×DEX+INT ≥ 360)' },
+  luk: { name: 'Luck', short: 'LUK', effect: 'CRIT rate (+0.3%/LUK), Perfect Dodge & secondary ATK/MATK/HIT/FLEE' },
 };
-export const ATTRIBUTE_CAP = 60;
+export const MAX_BASE_LEVEL = 150;
+export const MAX_ASPD = 192;
+export const BASE_STAT_CAP = 120;
+export const ATTRIBUTE_CAP = BASE_STAT_CAP - 1;
 export const CARDS = {
-  skeleton: { name:'Archer Skeleton Card', description:'+8 ATK', atk:8, def:0 },
-  phreeoni: { name: 'Phreeoni Card', description: '+4 ATK · +3 DEF', atk: 4, def: 3 },
-  scorpion: { name: 'Scorpion Card', description: '+6 ATK', atk: 6, def: 0 },
-  peco: { name: 'Peco Peco Card', description: '+4 DEF', atk: 0, def: 4 },
+  skeleton: { name:'Archer Skeleton Card', roId: 4094, art: '/assets/card-art/skeleton.png', icon: '/assets/card-art/card-icon.png', slotLabel: 'Weapon', description:'+8 ATK', atk:8, def:0 },
+  phreeoni: { name: 'Phreeoni Card', roId: 4121, art: '/assets/card-art/phreeoni.png', icon: '/assets/card-art/card-icon.png', slotLabel: 'Weapon · MVP', mvp: true, description: '+4 ATK · +3 DEF', atk: 4, def: 3 },
+  scorpion: { name: 'Scorpion Card', roId: 4068, art: '/assets/card-art/scorpion.png', icon: '/assets/card-art/card-icon.png', slotLabel: 'Weapon', description: '+6 ATK', atk: 6, def: 0 },
+  peco: { name: 'Peco Peco Card', roId: 4031, art: '/assets/card-art/peco.png', icon: '/assets/card-art/card-icon.png', slotLabel: 'Armor', description: '+4 DEF', atk: 0, def: 4 },
 };
+export const MATERIAL_RO_IDS = {
+  Jellopy: 909,
+  Fluff: 914,
+  Resin: 907,
+  'Scorpion Tail': 904,
+  'Peco Feather': 7101,
+  'Skel-Bone': 932,
+  'Decayed Nail': 957,
+  'Tongue of the Desert': 1015,
+  'Sanctuary Sigil': 923,
+  Emveretarcon: 1011,
+  Oridecon: 984,
+  Elunium: 985,
+};
+export function supplyIconPath(roIdOrMaterial) {
+  const roId = typeof roIdOrMaterial === 'number' ? roIdOrMaterial : MATERIAL_RO_IDS[roIdOrMaterial];
+  return roId ? `/assets/item-icons/${roId}.png` : null;
+}
 export const ORE_INFO = {
   Emveretarcon: { description: 'Payon refinement ore used for the first three ranks.' },
   Elunium: { description: 'A defensive refinement ore found in Payon Cave.' },
@@ -366,7 +387,7 @@ export function fieldSkillAvailable(job, id) {
 export { SKILLS, SKILL_BUILDS } from './skills-catalog.js';
 export {
   FX_IDS, skillDef, skillMaxRank, skillUnlockLevel, skillFamily, skillCatalog,
-  activeSlots, activeSkillList, ACTIVE_SLOTS, learnedPassive,
+  activeSlots, activeSkillList, ACTIVE_SLOTS, learnedPassive, isActiveSkill,
   jobSkills, canLearnSkill, learnedRank, skillMultiplier, learnedSkillPower,
   activeSkillId, activeSkill, signatureSkillId, defaultSkills, skillSp,
   skillCooldown, skillPower, rankValue, skillPoints, passiveBonus, prereqMet,
@@ -402,5 +423,7 @@ export const ROLE_LABELS = {
   ranged: 'Ranged — keeps attack distance',
   support: 'Support — stays near the party',
 };
-export const baseNeed = level => 24 + level * 18;
+export const baseNeed = level => (level < 100
+  ? 24 + level * 18
+  : (24 + 99 * 18) + (level - 99) * 45 + (level - 99) ** 2 * 2);
 export const jobNeed = level => 8 + level * 3;

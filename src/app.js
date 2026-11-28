@@ -1,6 +1,6 @@
-import { FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, CARDS, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAPS, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
-import { availablePoints, forgePrice, shopPrice, command, tick, stats, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets } from './sim.js';
-import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, rotationStrip, skillIcon, setSkillIconRoutes } from './skills-ui.js';
+import { FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, isActiveSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAPS, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
+import { availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets } from './sim.js';
+import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { SAVE_KEY, loadGame, saveGame, encodeSave, decodeSave } from './persistence.js';
 import { Sprites } from './sprites.js';
 import { Renderer } from './renderer.js';
@@ -20,6 +20,7 @@ for (const radius of HUNT_RADII) radiusControl.add(new Option(String(radius), St
 radiusControl.value = String(DEFAULT_HUNT_RADIUS);
 let pendingJob = null, statDraft = {};
 let workspacePage = 'gear', workspaceSlot = 'weapon', workspaceOpen = false, inspectedId;
+let bagSlotFilter = 'all';
 let multiSelect = false, tacticsExpanded = false;
 let atlasLevel = '', atlasPlayable = false, atlasFromDeployment = false;
 // GM tools are opt-in: `?gm=1` in the URL enables the tab on this device and the
@@ -220,7 +221,10 @@ function renderInspector(units) {
   } else {
     const c = units[0], st = stats(c);
     const activeId = activeSkillId(c);
-    content = `<div class="inspector-title">${JOBS[c.job].name} <span class="tiny muted">${JOBS[c.job].role}</span></div><div class="detail-row"><span>Base Lv. ${c.level}</span><strong>${number(c.exp)} / ${baseNeed(c.level)} EXP</strong></div><div class="progress"><i style="width:${Math.min(100, c.exp / baseNeed(c.level) * 100)}%"></i></div><div class="detail-row"><span>Job Lv. ${c.jobLevel} / ${JOBS[c.job].jobLevelCap || (c.job === 'novice' ? 10 : 50)}</span><strong>${c.jobLevel >= promotionLevel(c.job) ? 'Job change ready' : `${number(c.jobExp)} / ${jobNeed(c.jobLevel)}`}</strong></div><div class="progress"><i style="width:${Math.min(100, c.jobExp / jobNeed(c.jobLevel) * 100)}%"></i></div><div class="detail-row"><span>HP / SP</span><strong>${Math.ceil(c.hp)}/${st.hp} · ${Math.floor(c.sp)}/${st.sp}</strong></div><div class="detail-row"><span>ATK / DEF · Potions</span><strong>${st.atk} / ${st.def} · ${c.potions}</strong></div><div class="detail-row"><span>Combat role</span><strong>${ROLE_LABELS[JOB_ROLES[c.job]]}${c.partyId ? ` · ${isLeader(state, c) ? 'Party leader' : 'Follower'}` : ''}</strong></div><label class="form-label">Starting preset<select id="tactic-select">${Object.entries(TACTICS).map(([key, t]) => `<option value="${key}" ${c.tactic === key ? 'selected' : ''}>${t.name}</option>`).join('')}</select></label>${tacticsMarkup(c)}<label class="form-label">Farming objective<select id="assignment-select">${[['balanced', 'Balanced farming'], ['experience', 'Training · +15% Base EXP'], ['materials', 'Gathering · double materials']].map(([key, label]) => `<option value="${key}" ${c.assignment === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label><div class="detail-row"><span>Assignment · status</span><strong>${c.mapId ? `${MAPS[c.mapId].name} · ${c.status}` : c.status === 'down' ? 'Defeated · camp' : 'Guild camp'}</strong></div><div class="detail-actions">${(st.element || JOB_ROLES[c.job] === 'support') ? '<button data-action="spellbook">Spellbook</button>' : ''}<button data-action="attributes">Stats · ${availablePoints(c)} pts</button><button data-action="equipment">Equipment</button>${classBuilds(c.job).length > 1 ? '<button data-action="builds">Build</button>' : ''}<button data-action="advance">Job path</button><button data-action="rename">Rename</button>${c.partyId && !isLeader(state, c) ? '<button data-action="leader" title="Make this adventurer the party leader">Lead party</button>' : ''}</div><p><span style="color:var(--gold)">${st.skill}</span>${activeId ? ` <span class="tiny muted">R${learnedRank(c, activeId)} · ${FX_LABELS[SKILLS[activeId].fx] || SKILLS[activeId].fx}</span>` : ''} · ${st.cost} SP · ${c.cast ? `Casting · ${c.cast.remaining.toFixed(1)}s` : c.cooldown > 0 ? c.cooldown.toFixed(1) + 's cooldown' : 'Ready'} · Hit ${Math.round(st.hit * 100)}% · Flee ${Math.round(st.flee * 100)}%<br>${st.element ? ELEMENTS[st.element].name + ' magic · strong against ' + (ELEMENTS[ELEMENTS[st.element].beats]?.name || 'Undead') : st.description || JOBS[c.job].description}</p>`;
+    const castReadout = st.instantCast ? '⚡ Instant Cast'
+      : st.baseCastTime > 0 ? `${st.castTime.toFixed(2)}s cast (-${st.castReductionPct}%)`
+      : 'No cast bar';
+    content = `<div class="inspector-title">${JOBS[c.job].name} <span class="tiny muted">${JOBS[c.job].role}</span></div><div class="detail-row"><span>Base Lv. ${c.level} / ${MAX_BASE_LEVEL}</span><strong>${c.level >= MAX_BASE_LEVEL ? 'MAX' : `${number(c.exp)} / ${baseNeed(c.level)} EXP`}</strong></div><div class="progress"><i style="width:${c.level >= MAX_BASE_LEVEL ? 100 : Math.min(100, c.exp / baseNeed(c.level) * 100)}%"></i></div><div class="detail-row"><span>Job Lv. ${c.jobLevel} / ${JOBS[c.job].jobLevelCap || (c.job === 'novice' ? 10 : 50)}</span><strong>${c.jobLevel >= promotionLevel(c.job) ? 'Job change ready' : `${number(c.jobExp)} / ${jobNeed(c.jobLevel)}`}</strong></div><div class="progress"><i style="width:${Math.min(100, c.jobExp / jobNeed(c.jobLevel) * 100)}%"></i></div><div class="detail-row"><span>HP / SP</span><strong>${Math.ceil(c.hp)}/${st.hp} · ${Math.floor(c.sp)}/${st.sp}</strong></div><div class="detail-row"><span>ATK / MATK · DEF / MDEF</span><strong>${st.atk} / ${st.matk} · ${st.def} / ${st.mdef}</strong></div><div class="detail-row"><span>ASPD · HIT / FLEE · CRIT</span><strong>${st.aspd}/${MAX_ASPD} · ${st.hitScore}/${st.fleeScore} · ${Math.round(st.crit * 100)}%</strong></div><div class="detail-row"><span>Combat role · Potions</span><strong>${ROLE_LABELS[JOB_ROLES[c.job]].split(' — ')[0]} · ${c.potions}</strong></div><label class="form-label">Starting preset<select id="tactic-select">${Object.entries(TACTICS).map(([key, t]) => `<option value="${key}" ${c.tactic === key ? 'selected' : ''}>${t.name}</option>`).join('')}</select></label>${tacticsMarkup(c)}<label class="form-label">Farming objective<select id="assignment-select">${[['balanced', 'Balanced farming'], ['experience', 'Training · +15% Base EXP'], ['materials', 'Gathering · double materials']].map(([key, label]) => `<option value="${key}" ${c.assignment === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label><div class="detail-row"><span>Assignment · status</span><strong>${c.mapId ? `${MAPS[c.mapId].name} · ${c.status}` : c.status === 'down' ? 'Defeated · camp' : 'Guild camp'}</strong></div><div class="detail-actions">${(st.element || JOB_ROLES[c.job] === 'support') ? '<button data-action="spellbook">Spellbook</button>' : ''}<button data-action="attributes">Stats · ${availablePoints(c)} pts</button><button data-action="equipment">Equipment</button>${classBuilds(c.job).length > 1 ? '<button data-action="builds">Build</button>' : ''}<button data-action="advance">Job path</button><button data-action="rename">Rename</button>${c.partyId && !isLeader(state, c) ? '<button data-action="leader" title="Make this adventurer the party leader">Lead party</button>' : ''}</div><p class="inspector-skill-line">${activeId ? skillIcon(activeId) : ''}<span><span style="color:var(--gold)">${esc(st.skill)}</span>${activeId ? ` <span class="tiny muted">R${learnedRank(c, activeId)}</span>` : ''} · ${st.cost} SP · ${castReadout} · ${c.cast ? `Casting · ${c.cast.remaining.toFixed(1)}s` : c.cooldown > 0 ? c.cooldown.toFixed(1) + 's CD' : 'Ready'}<br>${st.element ? ELEMENTS[st.element].name + ' magic · strong against ' + (ELEMENTS[ELEMENTS[st.element].beats]?.name || 'Undead') : esc(st.description || JOBS[c.job].description)}</span></p>`;
   }
   if (content !== inspectorKey) { html('inspector', content); inspectorKey = content; }
 }
@@ -325,20 +329,49 @@ function characterOverview(c) {
     <dl id="character-vitals" class="sheet-vitals">${info.map(([id,label])=>`<div><dt>${label}</dt><dd data-vital="${id}"></dd></div>`).join('')}</dl>`);
   updateCharacterVitals();
 }
+function gearCompactSummary(item) {
+  if (!item) return '';
+  const parts = item.slot === 'weapon'
+    ? [`ATK ${item.atk || 0}`, item.matk ? `MATK ${item.matk}` : '', `WLv.${item.weaponLevel || 1}`, `Range ${item.range || 1}`]
+    : [`DEF ${item.def || 0}`, item.mdef ? `MDEF +${item.mdef}` : ''];
+  for (const [key, label] of [['str', 'STR'], ['agi', 'AGI'], ['vit', 'VIT'], ['int', 'INT'], ['dex', 'DEX'], ['luk', 'LUK'], ['hp', 'HP'], ['sp', 'SP']]) {
+    if (item[key]) parts.push(`${label} +${item[key]}`);
+  }
+  parts.push(item.slots ? `[${item.slots}] slot${item.slots === 1 ? '' : 's'}` : '0 slots');
+  if (item.equipLevel) parts.push(`Lv.${item.equipLevel}+`);
+  return parts.filter(Boolean).join(' · ');
+}
+function roCastReadout(st) {
+  const dex = st.roAttributes.dex.total, intStat = st.roAttributes.int.total;
+  const formulaScore = Math.min(360, dex * 2 + intStat);
+  if (st.instantCast) return { badge: '⚡ Instant Cast (0.00s)', detail: `100% Variable Cast Reduction · DEX ${dex}/150 · 2×DEX+INT ${formulaScore}/360`, instant: true };
+  if (st.baseCastTime > 0) {
+    return {
+      badge: `${st.castTime.toFixed(2)}s (-${st.castReductionPct}%)`,
+      detail: `Base ${st.baseCastTime.toFixed(2)}s · Instant at 150 DEX (${dex}/150) or 2×DEX+INT 360 (${formulaScore}/360)`,
+      instant: false,
+    };
+  }
+  return {
+    badge: `-${st.castReductionPct}% VCT`,
+    detail: `Instant cast threshold: DEX ${dex}/150 or 2×DEX+INT ${formulaScore}/360`,
+    instant: false,
+  };
+}
 function characterSkills(c) {
-  const st = stats(c), build = selectedBuild(c.job,c.buildId);
+  const st = stats(c), build = selectedBuild(c.job, c.buildId);
   const elemental = st.element || JOB_ROLES[c.job] === 'support';
   const active = SKILLS[activeSkillId(c)];
   const slots = activeSlots(c);
   const points = skillPoints(c.jobLevel, c.skills);
   const rows = learnedSkillRows(c);
-  showCharacterModal('skills',c,'Skills and builds',`<section class="sheet-profile">${active ? skillIcon(active.id, { size: 'lg' }) : ''}<div><span class="eyebrow">${slots.length ? 'CAST ROTATION' : 'ACTIVE SKILL'}</span><h3>${esc(st.skill)}</h3><p>${st.cost} SP · ${st.cooldown}s cooldown${active ? ' · rank ' + learnedRank(c, activeSkillId(c)) : ''} · ${points} point${points === 1 ? '' : 's'} free</p></div></section>
-    ${rotationStrip(c)}
-    ${active ? `<p>${esc(active.desc)}</p><p class="tiny muted">Flourish · ${esc(FX_LABELS[active.fx] || active.fx)}${active.element ? ' · ' + esc(ELEMENTS[active.element]?.name || active.element) : ''}${active.status ? ' · ' + esc(STATUS[active.status]?.label || active.status) : ''} · +${learnedSkillPower(c)} skill damage</p>` : ''}
-    <label class="tactics-toggle sheet-skill-toggle"><input type="checkbox" id="sheet-auto-skill" data-tactics-key="autoSkill" ${effectiveTactics(c).autoSkill ? 'checked' : ''}> Automatically use this adventurer’s rotation</label>
-    <h3>Skill tree</h3>${skillTree(c)}
-    <h3>Learned skills</h3>${rows || '<p>No skill ranks learned yet. Train at camp from the character panel’s Skills page.</p>'}
-    <h3>Builds</h3><p>${build ? esc(build.name) + ' · ' + esc(build.style) : 'This job uses its signature skill.'}</p>${buildCards(c.job)}
+  const castInfo = roCastReadout(st);
+  showCharacterModal('skills', c, 'Skills & Auto-Combo', `<section class="sheet-profile">${active ? skillIcon(active.id, { size: 'lg' }) : ''}<div><span class="eyebrow">${slots.length ? 'PRIMARY COMBO LEAD' : 'CLASS SIGNATURE'}</span><h3>${esc(st.skill)}</h3><p>${st.cost} SP · ${st.cooldown}s cooldown · ${esc(castInfo.badge)}${active ? ' · Rank ' + learnedRank(c, activeSkillId(c)) : ''} · <strong>${points}</strong> skill pt${points === 1 ? '' : 's'} free</p></div></section>
+    ${comboPlanner(c, { autoId: 'sheet-auto-skill' })}
+    ${active ? `<p>${esc(active.desc)}</p><p class="tiny muted">Flourish · ${esc(FX_LABELS[active.fx] || active.fx)}${active.element ? ' · ' + esc(ELEMENTS[active.element]?.name || active.element) : ''}${active.status ? ' · ' + esc(STATUS[active.status]?.label || active.status) : ''} · +${learnedSkillPower(c)} skill power</p>` : ''}
+    <h3>Skill tree · ${esc(JOBS[c.job].name)}</h3>${skillTree(c)}
+    <h3>Learned skills (Active &amp; Passive)</h3>${rows || '<p>No skill ranks learned yet. Train at camp from the character panel’s Skills page.</p>'}
+    <h3>Class build presets</h3><p>${build ? esc(build.name) + ' · ' + esc(build.style) : 'This job uses its signature skill.'}</p>${buildCards(c.job, c)}
     <div class="detail-actions">${classBuilds(c.job).length > 1 ? '<button data-action="builds">Choose combat build</button>' : ''}${elemental ? '<button data-action="spellbook">Prepare spell</button>' : ''}</div>`);
 }
 function openCharacterPage(page, id) {
@@ -364,76 +397,168 @@ function setWorkspace(open) {
     $('workspace-tabs').querySelector('[aria-current]')?.focus({preventScroll:true});
   }
 }
-function workshopStats(before,after) {
-  return [['atk','ATK'],['matk','MATK'],['def','DEF'],['hp','HP'],['sp','SP'],['range','Range']].map(([id,label])=>{
-    const delta = Math.round((after[id] - before[id])*100)/100;
+function workshopStats(before, after) {
+  const parts = [['atk','ATK'],['matk','MATK'],['def','DEF'],['mdef','MDEF'],['aspd','ASPD'],['hitScore','HIT'],['fleeScore','FLEE'],['hp','HP'],['sp','SP'],['range','Range']].map(([id,label])=>{
+    const delta = Math.round(((after[id] || 0) - (before[id] || 0))*100)/100;
     return delta ? `<span class="${delta > 0 ? 'gain' : 'loss'}">${label} ${delta > 0 ? '+' : ''}${delta}</span>` : '';
-  }).join('') || '<span>No change in these stats</span>';
+  }).filter(Boolean);
+  if (before.castTime !== undefined && after.castTime !== undefined) {
+    const castDelta = Math.round((after.castTime - before.castTime) * 100) / 100;
+    if (castDelta) parts.push(`<span class="${castDelta < 0 ? 'gain' : 'loss'}">Cast ${castDelta > 0 ? '+' : ''}${castDelta}s</span>`);
+    else if (!before.instantCast && after.instantCast) parts.push('<span class="gain">⚡ Instant Cast!</span>');
+  }
+  return parts.join('') || '<span>No change in primary combat stats</span>';
 }
 function workspaceGear(c) {
-  const current = c.gear?.[workspaceSlot], before = stats(c);
+  const current = c.gear?.[workspaceSlot], currentItem = current ? GEAR_ITEMS[current.itemId] : null, before = stats(c);
   const slotButton = ([id,label]) => {
     const instance = c.gear?.[id];
-    return `<button data-workspace-slot="${id}" aria-pressed="${workspaceSlot === id}"><small>${label}</small><strong>${instance ? esc(gearInstanceTitle(instance)) : 'Empty'}</strong></button>`;
+    const item = instance ? GEAR_ITEMS[instance.itemId] : null;
+    const icon = item ? gearIconPath(item) : null;
+    const eligibleCount = (state.inventory.gearItems || []).filter(entry => entry.uid !== instance?.uid && gearFitsSlot(GEAR_ITEMS[entry.itemId], id) && canEquipGear(c.job, entry.itemId, c.level)).length;
+    return `<button class="paperdoll-slot ${instance ? 'is-equipped' : 'is-empty'}" data-workspace-slot="${id}" aria-pressed="${workspaceSlot === id}">
+      <span class="paperdoll-slot-icon">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : '<span class="paperdoll-empty-dot" aria-hidden="true"></span>'}</span>
+      <span class="paperdoll-slot-copy"><small>${esc(label)}${eligibleCount ? ` · <em>${eligibleCount} in bag</em>` : ''}</small><strong>${instance ? esc(gearInstanceTitle(instance)) : 'Empty'}</strong></span>
+    </button>`;
   };
   const slots = Object.entries(GEAR_SLOTS);
   const paperDoll = `<div class="workspace-gear"><div>${slots.slice(0,4).map(slotButton).join('')}</div>
-    <figure class="workspace-doll"><img alt="" src="${sprites.portrait(c)}"><figcaption>${JOBS[c.job].name}</figcaption></figure>
+    <figure class="workspace-doll"><img alt="" src="${sprites.portrait(c)}"><figcaption>${esc(JOBS[c.job].name)} · Lv.${c.level}</figcaption></figure>
     <div>${slots.slice(4).map(slotButton).join('')}</div></div>`;
-  const candidates = state.inventory.gearItems.filter(instance=>gearFitsSlot(GEAR_ITEMS[instance.itemId],workspaceSlot) && canEquipGear(c.job,instance.itemId,c.level));
-  const capacity = current ? GEAR_ITEMS[current.itemId].slots : 0;
+  const candidates = (state.inventory.gearItems || []).filter(instance => gearFitsSlot(GEAR_ITEMS[instance.itemId], workspaceSlot) && canEquipGear(c.job, instance.itemId, c.level));
+  const lockedInSlot = (state.inventory.gearItems || []).filter(instance => gearFitsSlot(GEAR_ITEMS[instance.itemId], workspaceSlot) && !canEquipGear(c.job, instance.itemId, c.level));
+  const capacity = currentItem ? currentItem.slots : 0;
   const cards = current?.cards || [];
-  const socketControls = capacity ? `<h3>Cards · ${cards.length}/${capacity}</h3>
-    ${cards.map((id,index)=>`<article class="workspace-item"><span>${CARDS[id].name} · ${CARDS[id].description}</span><button data-workspace-unsocket="${index}" ${c.mapId ? 'disabled' : ''}>Remove</button></article>`).join('')}
-    ${cards.length < capacity ? Object.entries(CARDS).filter(([id])=>state.inventory.cards[id]>0).map(([id,card])=>`<article class="workspace-item"><span>${card.name} · ${card.description}</span><button data-workspace-socket="${id}" ${c.mapId ? 'disabled' : ''}>Socket</button></article>`).join('') || '<p>No loose cards in shared storage.</p>' : ''}` : '';
-  return `${paperDoll}<div class="workspace-section"><h3>${GEAR_SLOTS[workspaceSlot]}</h3>
-    <p>Equipped · ${current ? esc(gearInstanceTitle(current)) : 'Empty'}${current ? ` <button data-workspace-unequip ${c.mapId ? 'disabled' : ''}>Unequip</button>` : ''}</p>
-    ${c.mapId ? '<p>Return to camp to change equipment.</p>' : ''}
-    ${candidates.length ? candidates.map(instance=>`<article class="workspace-item"><div><strong>${esc(gearInstanceTitle(instance))}</strong><div class="gear-delta">${workshopStats(before,stats({...c,gear:{...c.gear,[workspaceSlot]:instance}}))}</div></div><button data-workspace-equip="${esc(instance.uid)}" ${c.mapId ? 'disabled' : ''}>Equip</button></article>`).join('') : '<p>No eligible replacements in your bag.</p>'}
-    ${socketControls}<button data-workspace-detail="equipment">Refining and relics ↗</button></div>`;
+  const socketControls = capacity ? `<div class="workspace-card-section"><h4>Card Sockets · ${cards.length} / ${capacity}</h4>
+    ${cards.length ? `<div class="ro-card-grid is-compact">${cards.map((id, index) => `<article class="ro-card-tile is-socketed">
+      <div class="ro-card-frame"><img src="${esc(CARDS[id]?.art || sprites.monsterPortrait(id))}" alt="${esc(CARDS[id]?.name || id)}" loading="lazy"></div>
+      <div class="ro-card-meta"><strong>${esc(CARDS[id]?.name || id)}</strong><small>${esc(CARDS[id]?.description || '')}</small>
+      <button data-workspace-unsocket="${index}" ${c.mapId ? 'disabled' : ''}>Remove</button></div>
+    </article>`).join('')}</div>` : ''}
+    ${cards.length < capacity ? (Object.entries(CARDS).filter(([id]) => state.inventory.cards[id] > 0).length
+      ? `<div class="ro-card-grid is-compact">${Object.entries(CARDS).filter(([id]) => state.inventory.cards[id] > 0).map(([id, card]) => `<article class="ro-card-tile">
+          <div class="ro-card-frame"><img src="${esc(card.art)}" alt="${esc(card.name)}" loading="lazy"><span class="ro-card-qty">×${state.inventory.cards[id]}</span></div>
+          <div class="ro-card-meta"><strong>${esc(card.name)}</strong><small>${esc(card.description)}</small>
+          <button data-workspace-socket="${id}" ${c.mapId ? 'disabled' : ''}>Socket</button></div>
+        </article>`).join('')}</div>`
+      : '<p class="tiny muted">No loose monster cards in shared storage yet (drop in Morroc, Payon Cave, or Sand Lair).</p>') : ''}</div>` : '';
+  const equippedCard = current && currentItem ? `<article class="workspace-item workspace-equipped-card">
+    <div class="gear-item-row">
+      ${gearIconPath(currentItem) ? `<img class="gear-icon gear-icon-lg" src="${esc(gearIconPath(currentItem))}" alt="" width="28" height="28">` : ''}
+      <div>
+        <div class="gear-title-row"><strong>${esc(gearInstanceTitle(current))}</strong><span class="skill-badge is-slotted">Equipped</span></div>
+        <p class="gear-base-stats">${esc(gearCompactSummary(currentItem))}${gearAffixText(current) ? ` · ${esc(gearAffixText(current))}` : ''}</p>
+        ${(current.cards || []).length ? `<p class="gear-card-tags">${current.cards.map(cid => `<span class="card-pill"><img src="${esc(CARDS[cid]?.icon || '')}" alt="" width="14" height="14"> ${esc(CARDS[cid]?.name || cid)} (${esc(CARDS[cid]?.description || '')})</span>`).join(' ')}</p>` : ''}
+        <div class="gear-inline-actions">${refineAction(current, Boolean(c.mapId))}<button data-workspace-unequip ${c.mapId ? 'disabled' : ''}>Unequip</button></div>
+      </div>
+    </div>
+  </article>` : `<p class="gear-empty-slot">No ${esc(GEAR_SLOTS[workspaceSlot].toLowerCase())} equipped. Choose an item from your Guild Bag below or visit the Camp Merchant.</p>`;
+  return `${paperDoll}<div class="workspace-section">
+    <div class="workspace-slot-header"><h3>${esc(GEAR_SLOTS[workspaceSlot])}</h3><div class="workspace-quick-links"><button type="button" data-workspace-bag>Guild Bag (${(state.inventory.gearItems || []).length})</button><button type="button" data-workspace-shop>Merchant</button></div></div>
+    ${c.mapId ? '<p class="camp-notice">Return to camp to swap, refine, or socket equipment.</p>' : ''}
+    ${equippedCard}
+    ${socketControls}
+    <h4>Bag items for ${esc(GEAR_SLOTS[workspaceSlot])} (${candidates.length})</h4>
+    ${candidates.length ? candidates.map(instance => {
+      const base = GEAR_ITEMS[instance.itemId];
+      const icon = gearIconPath(base);
+      const deltaMarkup = workshopStats(before, stats({ ...c, gear: { ...c.gear, [workspaceSlot]: instance } }));
+      return `<article class="workspace-item gear-candidate-card">
+        <div class="gear-item-row">
+          ${icon ? `<img class="gear-icon gear-icon-lg" src="${esc(icon)}" alt="" width="28" height="28" loading="lazy">` : ''}
+          <div>
+            <strong>${esc(gearInstanceTitle(instance))}</strong>
+            <p class="gear-base-stats">${esc(gearCompactSummary(base))}${gearAffixText(instance) ? ` · ${esc(gearAffixText(instance))}` : ''}</p>
+            <div class="gear-delta">${deltaMarkup}</div>
+          </div>
+        </div>
+        <button data-workspace-equip="${esc(instance.uid)}" ${c.mapId ? 'disabled' : ''}>Equip</button>
+      </article>`;
+    }).join('') : `<p class="tiny muted">No equippable ${esc(GEAR_SLOTS[workspaceSlot].toLowerCase())} in your bag right now.${lockedInSlot.length ? ` (${lockedInSlot.length} item${lockedInSlot.length === 1 ? '' : 's'} for other classes/levels stored in Guild Bag.)` : ''}</p>`}
+    ${gearSetSummary(c)}
+    <div class="workspace-footer-actions"><button data-workspace-detail="equipment">Full equipment &amp; insignia sheet ↗</button></div></div>`;
 }
 function workspaceSkills(c) {
   const st = stats(c), atCamp = !c.mapId && c.status !== 'down';
-  // Legacy hotbar (field techniques) still works alongside the catalog rotation.
-  const available = Object.entries(FIELD_SKILLS).filter(([id])=>fieldSkillAvailable(c.job,id));
-  const slots = [0,1].map(index=>{
-    const slot = c.techniques?.slots[index];
-    const options = available.filter(([id])=>c.techniques?.ranks[id]).map(([id,skill])=>`<option value="${id}" ${slot?.id===id ? 'selected' : ''}>${skill.name}</option>`).join('');
-    return `<div class="workspace-slot"><label>Key ${index+2}<select data-workspace-skill-slot="${index}" ${!atCamp ? 'disabled' : ''}><option value="">Empty</option>${options}</select></label>
-      <label><input type="checkbox" data-workspace-skill-auto="${index}" ${slot?.auto ? 'checked' : ''} ${atCamp && slot ? '' : 'disabled'}> Auto-cast</label></div>`;
-  }).join('');
-  const summary = skillSummary(c), line = skillFamily(c.job), active = SKILLS[activeSkillId(c)];
+  const active = SKILLS[activeSkillId(c)];
   const points = skillPoints(c.jobLevel, c.skills);
   const training = skillCatalog(c.job).map(([id]) => skillRow(c, id)).join('');
-  const builds = buildCards(c.job);
+  const builds = buildCards(c.job, c);
+  const castInfo = roCastReadout(st);
+  // Legacy hotbar (field techniques) only renders in a tucked-away details block if an older save has trained techniques.
+  const hasLegacyTech = Boolean(c.techniques && Object.values(c.techniques.ranks || {}).some(Boolean));
+  const available = hasLegacyTech ? Object.entries(FIELD_SKILLS).filter(([id]) => fieldSkillAvailable(c.job, id)) : [];
+  const legacySlots = hasLegacyTech ? `<details class="legacy-tech-details"><summary>Legacy field hotbar (keys 2–3)</summary>${[0, 1].map(index => {
+    const slot = c.techniques?.slots[index];
+    const options = available.filter(([id]) => c.techniques?.ranks[id]).map(([id, skill]) => `<option value="${id}" ${slot?.id === id ? 'selected' : ''}>${skill.name}</option>`).join('');
+    return `<div class="workspace-slot"><label>Key ${index + 2}<select data-workspace-skill-slot="${index}" ${!atCamp ? 'disabled' : ''}><option value="">Empty</option>${options}</select></label>
+      <label><input type="checkbox" data-workspace-skill-auto="${index}" ${slot?.auto ? 'checked' : ''} ${atCamp && slot ? '' : 'disabled'}> Auto-cast</label></div>`;
+  }).join('')}</details>` : '';
   return `<div class="workspace-section">
+    ${comboPlanner(c)}
+    <div class="skill-cast-banner ${castInfo.instant ? 'is-instant' : ''}">
+      <strong>Cast Time · ${esc(castInfo.badge)}</strong>
+      <small>${esc(castInfo.detail)}${active ? ` · Lead: ${esc(active.name)} (+${learnedSkillPower(c)} skill power)` : ''}</small>
+    </div>
     <h3>Skill tree · ${esc(JOBS[c.job].name)}</h3>
-    <p><strong>${points}</strong> skill point${points === 1 ? '' : 's'} free · Job Lv. ${c.jobLevel} · one point per job level</p>
-    <p>Every class line shares its first-job tree: a ${esc(JOBS[c.job].name)} trains its ancestors' skills too, and prerequisites gate the deeper nodes.</p>
+    <p><strong>${points}</strong> skill point${points === 1 ? '' : 's'} free · Job Lv. ${c.jobLevel} · Passive skills apply permanently without using combo slots.</p>
     ${skillTree(c)}
-    <h3>Cast rotation</h3>
-    <p>${ACTIVE_SLOTS} slots fire in order. Press <kbd>1</kbd> for the trained rotation; hotbar keys 2–3 still cast legacy techniques.</p>
-    ${rotationStrip(c)}
-    <label class="workspace-auto"><input type="checkbox" id="workspace-auto" ${effectiveTactics(c).autoSkill ? 'checked' : ''}> Allow automatic skills</label>
-    ${active ? `<p class="tiny muted">${esc(active.name)} · ${esc(FX_LABELS[active.fx] || active.fx)}${active.element ? ' · ' + esc(ELEMENTS[active.element].name) : ''} · +${learnedSkillPower(c)} skill damage from learned ranks</p>` : ''}
-    ${builds ? `<h3>Builds for this class</h3>${builds}` : ''}
-    <h3>Ranks</h3>
+    <h3>Learn &amp; slot skills</h3>
     ${training || '<p>This line has no trainable skills yet.</p>'}
-    <h3>Field techniques</h3>
-    <p>Assign a learned technique to hotbar key 2 or 3. Techniques keep their own cooldowns.</p>${slots}
-    <button data-workspace-detail="skills">Combat builds and spells ↗</button></div>`;
+    ${builds ? `<h3>Class build presets</h3>${builds}` : ''}
+    ${legacySlots}
+    <button data-workspace-detail="skills">Full skill sheet &amp; elemental spellbook ↗</button></div>`;
 }
 function workspaceStats(c) {
-  const before = stats(c), planned = {...c.attributes}, atCamp = !c.mapId && c.status !== 'down';
-  for (const [key,value] of Object.entries(statDraft)) planned[key] = (planned[key] || 0) + value;
-  const remaining = availablePoints({...c,attributes:planned});
-  const after = stats({...c,attributes:planned});
-  return `<div class="workspace-section"><div class="workspace-meter-list">${[['Max HP',after.hp],['Max SP',after.sp],['ATK',after.atk],['MATK',after.matk],['DEF',after.def],['Hit',Math.round(after.hit*100)+'%']].map(([label,value])=>`<div><small>${label}</small><strong>${value}</strong></div>`).join('')}</div>
-    <h3>${remaining} stat points available</h3>${atCamp ? '' : '<p>Return to camp to train attributes.</p>'}
-    ${Object.entries(ATTRIBUTES).map(([id,attr])=>`<div class="workspace-item"><div><strong>${id.toUpperCase()} · ${planned[id] || 0}</strong><p>${esc(attr.effect)}</p></div><div class="workspace-stepper">
-      <button data-workspace-stat="${id}" data-delta="-1" aria-label="Remove pending ${id.toUpperCase()}" ${atCamp && statDraft[id] ? '' : 'disabled'}>−</button>
-      <button data-workspace-stat="${id}" data-delta="1" aria-label="Add ${id.toUpperCase()}" ${atCamp && remaining && (planned[id] || 0) < ATTRIBUTE_CAP ? '' : 'disabled'}>+</button></div></div>`).join('')}
-    <div class="gear-delta">${workshopStats(before,after)}</div><button data-workspace-apply-stats ${atCamp && Object.keys(statDraft).length ? '' : 'disabled'}>Apply stat points</button></div>`;
+  const before = stats(c), planned = { ...c.attributes }, atCamp = !c.mapId && c.status !== 'down';
+  for (const [key, value] of Object.entries(statDraft)) planned[key] = (planned[key] || 0) + value;
+  const remaining = availablePoints({ ...c, attributes: planned });
+  const after = stats({ ...c, attributes: planned });
+  const castInfo = roCastReadout(after);
+  const subStats = [
+    ['HP / SP', `${number(after.hp)} / ${number(after.sp)}`],
+    ['ATK', `${after.statusAtk} + ${after.equipAtk} (${after.atk})`],
+    ['MATK', `${after.statusMatk} + ${after.equipMatk} (${after.matk})`],
+    ['DEF', `${after.softDef} + ${after.hardDef} (${after.def})`],
+    ['MDEF', `${after.softMdef} + ${after.hardMdef} (${after.mdef})`],
+    ['HIT / FLEE', `${after.hitScore} / ${after.fleeScore}+${after.perfectDodge}`],
+    ['CRIT', `${Math.round(after.crit * 100)}%`],
+    ['ASPD', `${after.aspd} / ${MAX_ASPD}`],
+    ['Cast Time', castInfo.badge],
+  ];
+  return `<div class="workspace-section">
+    <div class="ro-level-banner">
+      <div><small>BASE LEVEL</small><strong>Lv. ${c.level} / ${MAX_BASE_LEVEL}</strong></div>
+      <div><small>STATUS POINTS</small><strong>${remaining} pts</strong></div>
+      <div><small>ATTACK RATE</small><strong>${(1 / after.interval).toFixed(2)} /s</strong></div>
+    </div>
+    <div class="workspace-meter-list ro-substats-grid">${subStats.map(([label, value]) => `<div><small>${esc(label)}</small><strong>${esc(value)}</strong></div>`).join('')}</div>
+    <p class="tiny muted">${esc(castInfo.detail)}</p>
+    ${atCamp ? '' : '<p class="camp-notice">Return to camp to allocate status points.</p>'}
+    ${Object.entries(ATTRIBUTES).map(([id, attr]) => {
+      const added = planned[id] || 0;
+      const ro = after.roAttributes[id];
+      const cost1 = ro.nextCost;
+      const maxStep5 = Math.min(5, ATTRIBUTE_CAP - added);
+      const cost5 = maxStep5 > 0 ? statRangeCost(added, maxStep5) : Infinity;
+      return `<div class="workspace-item ro-stat-row">
+        <div>
+          <div class="ro-stat-head"><strong>${id.toUpperCase()} · ${ro.base}${ro.bonus ? ` <span class="stat-bonus">+${ro.bonus}</span>` : ''}</strong><span class="stat-cost-pill">${added >= ATTRIBUTE_CAP ? 'MAX 120' : `Cost ${cost1}`}</span></div>
+          <p>${esc(attr.effect)}</p>
+        </div>
+        <div class="workspace-stepper">
+          <button data-workspace-stat="${id}" data-delta="-1" aria-label="Remove pending ${id.toUpperCase()}" ${atCamp && statDraft[id] ? '' : 'disabled'}>−</button>
+          <button data-workspace-stat="${id}" data-delta="1" aria-label="Add ${id.toUpperCase()}" ${atCamp && added < ATTRIBUTE_CAP && remaining >= cost1 ? '' : 'disabled'}>+</button>
+          <button data-workspace-stat="${id}" data-delta="${maxStep5 || 5}" class="step-five" aria-label="Add 5 ${id.toUpperCase()}" title="Raise by up to 5 (${cost5 === Infinity ? 'MAX' : cost5 + ' pts'})" ${atCamp && maxStep5 > 0 && remaining >= cost5 ? '' : 'disabled'}>+5</button>
+        </div>
+      </div>`;
+    }).join('')}
+    <div class="gear-delta">${workshopStats(before, after)}</div>
+    <div class="workspace-stat-actions">
+      <button data-workspace-apply-stats class="primary" ${atCamp && Object.keys(statDraft).length ? '' : 'disabled'}>Apply stat points</button>
+      ${Object.keys(statDraft).length ? '<button type="button" data-workspace-reset-stats>Reset draft</button>' : ''}
+    </div>
+  </div>`;
 }
 function workspaceJobs(c) {
   const gate = promotionRequirement(c.job);
@@ -520,25 +645,52 @@ function recruit() {
 function attributes() {
   const c = selectedCharacters()[0], draft = {};
   if (!c || selected.size !== 1) return;
-  showCharacterModal('stats', c, c.name + '’s attributes', `<p>Earn two points per Base level. Spend them at camp. Job changes preserve your build.</p>
-    <div class="attribute-rows">${Object.entries(ATTRIBUTES).map(([id, stat]) => `<div class="inventory-row"><div><strong>${id.toUpperCase()} · ${stat.name}</strong><p>${stat.effect}</p></div><div class="stat-stepper"><button data-stat="${id}" data-step="-1" aria-label="Decrease ${stat.name}">−</button><output id="stat-${id}"></output><button data-stat="${id}" data-step="1" aria-label="Increase ${stat.name}">+</button></div></div>`).join('')}</div>
+  showCharacterModal('stats', c, c.name + '’s attributes', `<p>Base Lv. ${c.level} / ${MAX_BASE_LEVEL} · Renewal status point progression (cap ${BASE_STAT_CAP} base per attribute). Job changes preserve your build.</p>
+    <div id="modal-ro-substats" class="workspace-meter-list ro-substats-grid"></div>
+    <div class="attribute-rows">${Object.entries(ATTRIBUTES).map(([id, stat]) => `<div class="inventory-row ro-stat-row"><div><div class="ro-stat-head"><strong>${id.toUpperCase()} · ${stat.name}</strong><span class="stat-cost-pill" id="stat-cost-${id}"></span></div><p>${esc(stat.effect)}</p></div><div class="stat-stepper"><button data-stat="${id}" data-step="-1" aria-label="Decrease ${stat.name}">−</button><output id="stat-${id}"></output><button data-stat="${id}" data-step="1" aria-label="Increase ${stat.name}">+</button><button data-stat="${id}" data-step="5" class="step-five" aria-label="Quick-step ${stat.name} +5">+5</button></div></div>`).join('')}</div>
     <p id="stat-preview" aria-live="polite"></p><div class="modal-footer"><strong id="stat-remaining"></strong><button id="train-stats" class="primary">Train attributes</button></div>${modalError}`, 'CHARACTER BUILD');
   const refresh = () => {
     const planned = { ...c.attributes };
     for (const [id, amount] of Object.entries(draft)) planned[id] = (planned[id] || 0) + amount;
     const future = { ...c, attributes: planned }, remaining = availablePoints(future), st = stats(future);
+    const castInfo = roCastReadout(st);
+    $('modal-ro-substats').innerHTML = [
+      ['HP / SP', `${number(st.hp)} / ${number(st.sp)}`],
+      ['ATK', `${st.statusAtk} + ${st.equipAtk} (${st.atk})`],
+      ['MATK', `${st.statusMatk} + ${st.equipMatk} (${st.matk})`],
+      ['DEF', `${st.softDef} + ${st.hardDef} (${st.def})`],
+      ['MDEF', `${st.softMdef} + ${st.hardMdef} (${st.mdef})`],
+      ['HIT / FLEE', `${st.hitScore} / ${st.fleeScore}+${st.perfectDodge}`],
+      ['CRIT', `${Math.round(st.crit * 100)}%`],
+      ['ASPD', `${st.aspd} / ${MAX_ASPD}`],
+      ['Cast Time', castInfo.badge],
+    ].map(([label, val]) => `<div><small>${esc(label)}</small><strong>${esc(val)}</strong></div>`).join('');
+    for (const [id] of Object.entries(ATTRIBUTES)) {
+      const added = planned[id] || 0;
+      const ro = st.roAttributes[id];
+      $('stat-' + id).value = `${ro.base}${ro.bonus ? `+${ro.bonus}` : ''}`;
+      $('stat-cost-' + id).textContent = added >= ATTRIBUTE_CAP ? 'MAX 120' : `Cost ${ro.nextCost}`;
+    }
     for (const button of $('modal-body').querySelectorAll('[data-stat]')) {
-      const id = button.dataset.stat, val = planned[id] || 0;
-      $('stat-' + id).value = val;
-      button.disabled = !!c.mapId || (button.dataset.step === '-1' ? !draft[id] : !remaining || val >= ATTRIBUTE_CAP);
+      const id = button.dataset.stat, val = planned[id] || 0, step = Number(button.dataset.step);
+      if (step < 0) {
+        button.disabled = !!c.mapId || !draft[id];
+      } else {
+        const effStep = Math.min(step, ATTRIBUTE_CAP - val);
+        const cost = effStep > 0 ? statRangeCost(val, effStep) : Infinity;
+        button.disabled = !!c.mapId || effStep <= 0 || remaining < cost;
+      }
     }
     $('stat-remaining').textContent = remaining + ' points available';
-    $('stat-preview').textContent = `${st.hp} HP · ${st.sp} SP · ${st.atk} ATK · ${st.def} DEF · ${st.interval.toFixed(2)}s / attack · +${st.skillBonus} skill · ${Math.round(st.crit*100)}% crit`;
+    $('stat-preview').textContent = `${st.hp} HP · ${st.sp} SP · ${st.atk} ATK · ${st.matk} MATK · ${st.def} DEF · ${st.mdef} MDEF · ASPD ${st.aspd}/${MAX_ASPD} (${st.interval.toFixed(2)}s) · ${castInfo.badge} · ${Math.round(st.crit * 100)}% crit`;
     $('train-stats').disabled = !!c.mapId || !Object.keys(draft).length;
   };
   for (const button of $('modal-body').querySelectorAll('[data-stat]')) button.onclick = () => {
-    const id = button.dataset.stat;
-    draft[id] = (draft[id] || 0) + Number(button.dataset.step);
+    const id = button.dataset.stat, step = Number(button.dataset.step);
+    const cur = (c.attributes[id] || 0) + (draft[id] || 0);
+    const actualStep = step > 0 ? Math.min(step, ATTRIBUTE_CAP - cur) : Math.max(step, -(draft[id] || 0));
+    if (!actualStep) return;
+    draft[id] = (draft[id] || 0) + actualStep;
     if (!draft[id]) delete draft[id];
     refresh();
   };
@@ -556,14 +708,20 @@ function equipment() {
   const equipped = c.card ? CARDS[c.card].name : 'Empty socket';
   const stock = items.map(({ id, card, rank, count }) => {
     const worn = c.equipment === id && (c.card || null) === card && (c.refine || 0) === rank;
-    return `<div class="inventory-row"><div>${rank ? '+' + rank + ' ' : ''}${EQUIPMENT[id].name}${card ? ' · ' + CARDS[card].name : ''}<p>${EQUIPMENT[id].description}</p></div><button data-equip="${id}" data-rank="${rank}" data-card="${card || ''}" ${c.mapId || worn || (id !== 'training' && !count) ? 'disabled' : ''}>${worn ? 'Equipped' : id === 'training' ? 'Equip' : 'Equip · ' + count}</button></div>`;
+    return `<div class="inventory-row"><div><strong>${rank ? '+' + rank + ' ' : ''}${EQUIPMENT[id].name}${card ? ' · ' + CARDS[card].name : ''}</strong><p>${EQUIPMENT[id].description}</p></div><button data-equip="${id}" data-rank="${rank}" data-card="${card || ''}" ${c.mapId || worn || (id !== 'training' && !count) ? 'disabled' : ''}>${worn ? 'Equipped' : id === 'training' ? 'Equip' : 'Equip · ' + count}</button></div>`;
   }).join('');
   const rank = c.refine || 0, cost = REFINEMENT[rank+1];
   const material = cost && (cost.material || EQUIPMENT[c.equipment].refineMaterial);
   const ore = material ? state.inventory.materials[material] || 0 : 0;
-  const workshop = c.equipment === 'training' ? '<p>Equip field gear to unlock refinement.</p>' : cost
-    ? `<div class="inventory-row"><div><strong>Refine to +${rank+1}</strong><p>+2 ATK · +1 DEF · ${ore}/${cost.ore} ${material} · ${cost.zeny} Zeny</p><p>${rank < 3 ? 'Emveretarcon comes from Payon undead.' : `${material} drops in Payon Cave; weapon gear uses Oridecon and defensive gear uses Elunium.`}</p></div><button data-refine="${rank+1}" ${c.mapId || ore < cost.ore || state.inventory.zeny < cost.zeny ? 'disabled' : ''}>Refine</button></div>` : '<p>Maximum refinement · +10 ATK and +5 DEF</p>';
-  showCharacterModal('gear', c, `${c.name}’s equipment`, `<p>Change legacy relic equipment and sockets at camp. Renewal equipment instances have their own slots, refine level, and affixes.</p>${stock}<h3>${rank ? '+' + rank + ' ' : ''}${EQUIPMENT[c.equipment].name} · ${c.equipment === 'training' ? 'No socket' : equipped}</h3>${workshop}${cardRows(c)}${c.card ? `<button data-socket="" ${c.mapId ? 'disabled' : ''}>Remove card</button>` : ''}<h3>Renewal equipment</h3>${gearLoadout(c)}${modalError}`);
+  const materialIcon = material ? supplyIconPath(material) : null;
+  const workshop = c.equipment === 'training' ? '<p class="tiny muted">Equip a crafted or boss guild insignia to unlock insignia refinement &amp; card socketing.</p>' : cost
+    ? `<div class="inventory-row">${materialIcon ? `<img class="gear-icon" src="${esc(materialIcon)}" alt="" width="24" height="24">` : ''}<div><strong>Refine to +${rank+1}</strong><p>+2 ATK · +1 DEF · ${ore}/${cost.ore} ${material} · ${cost.zeny} Zeny</p><p>${rank < 3 ? 'Emveretarcon comes from Payon undead.' : `${material} drops in Payon Cave; weapon gear uses Oridecon and defensive gear uses Elunium.`}</p></div><button data-refine="${rank+1}" ${c.mapId || ore < cost.ore || state.inventory.zeny < cost.zeny ? 'disabled' : ''}>Refine</button></div>` : '<p>Maximum refinement · +10 ATK and +5 DEF</p>';
+  showCharacterModal('gear', c, `${c.name}’s equipment`, `<div class="sheet-gear-lead"><p>Equip genuine Ragnarok Online weapons, armor, headgear, and accessories in ${esc(c.name)}’s 8 equipment slots at camp, or visit the <button type="button" class="inline-link-btn" data-modal-action="shop">Camp Merchant ↗</button> and <button type="button" class="inline-link-btn" data-open-bag>Guild Bag ↗</button>.</p></div>
+    <h3>Character Equipment Slots (8-Slot Loadout)</h3>${gearLoadout(c)}
+    <div class="relic-divider"><h3>Guild Insignia &amp; Relic Slot</h3><p class="tiny muted">Passive guild emblem carried alongside your 8 Renewal equipment slots (forged from field materials or dropped by MVPs).</p></div>
+    ${stock}
+    <h3>${rank ? '+' + rank + ' ' : ''}${EQUIPMENT[c.equipment].name} · ${c.equipment === 'training' ? 'No socket' : equipped}</h3>
+    ${workshop}${cardRows(c)}${c.card ? `<button data-socket="" ${c.mapId ? 'disabled' : ''}>Remove card</button>` : ''}${modalError}`);
 }
 function gearInstanceTitle(instance) {
   const item=GEAR_ITEMS[instance.itemId],prefix=instance.refine?`+${instance.refine} `:'';
@@ -584,11 +742,17 @@ function refineAction(instance,disabled=false) {
 }
 function gearLoadout(c) {
   c.gear ||= {};
+  const before = stats(c);
   return `<div class="gear-sheet">${Object.entries(GEAR_SLOTS).map(([slot,label])=>{
     const equipped=c.gear[slot],item=equipped?GEAR_ITEMS[equipped.itemId]:null;
     const bag=(state.inventory.gearItems||[]).filter(instance=>gearFitsSlot(GEAR_ITEMS[instance.itemId],slot)&&canEquipGear(c.job,instance.itemId,c.level));
-    const rows=bag.map(instance=>{const base=GEAR_ITEMS[instance.itemId],worn=equipped?.uid===instance.uid;return `<div class="gear-choice">${gearIconPath(base)?`<img class="gear-icon" src="${esc(gearIconPath(base))}" alt="" width="24" height="24" loading="lazy">`:''}<div><strong>${esc(gearInstanceTitle(instance))}</strong><small>${esc(gearBaseDetails(base))}${gearAffixText(instance)?` · ${esc(gearAffixText(instance))}`:''}</small>${refineAction(instance,c.mapId||worn)}</div><button data-gear-equip="${instance.itemId}" data-gear-uid="${esc(instance.uid)}" data-slot="${slot}" ${c.mapId||worn?'disabled':''}>${worn?'Worn':'Equip'}</button></div>`;}).join('');
-    return `<section class="gear-slot"><div class="gear-slot-heading"><span class="eyebrow">${esc(label)}</span>${item&&gearIconPath(item)?`<img class="gear-icon" src="${esc(gearIconPath(item))}" alt="" width="24" height="24" loading="lazy">`:''}<strong>${equipped?esc(gearInstanceTitle(equipped)):'Empty'}</strong>${item?`<span class="gear-stat-line">${esc(gearBaseDetails(item))}${gearAffixText(equipped)?` · ${esc(gearAffixText(equipped))}`:''}</span>${refineAction(equipped,c.mapId)}<button class="text-button" data-gear-unequip="${slot}" ${c.mapId?'disabled':''}>Unequip</button>`:''}</div><div class="gear-choices">${rows||'<p class="muted">No eligible item instances in the bag.</p>'}</div></section>`;
+    const rows=bag.map(instance=>{
+      const base=GEAR_ITEMS[instance.itemId],worn=equipped?.uid===instance.uid;
+      const deltaMarkup = worn ? '' : `<div class="gear-delta">${workshopStats(before, stats({ ...c, gear: { ...c.gear, [slot]: instance } }))}</div>`;
+      return `<div class="gear-choice">${gearIconPath(base)?`<img class="gear-icon" src="${esc(gearIconPath(base))}" alt="" width="24" height="24" loading="lazy">`:''}<div><strong>${esc(gearInstanceTitle(instance))}</strong><small>${esc(gearBaseDetails(base))}${gearAffixText(instance)?` · ${esc(gearAffixText(instance))}`:''}</small>${deltaMarkup}${refineAction(instance,c.mapId||worn)}</div><button data-gear-equip="${instance.itemId}" data-gear-uid="${esc(instance.uid)}" data-slot="${slot}" ${c.mapId||worn?'disabled':''}>${worn?'Worn':'Equip'}</button></div>`;
+    }).join('');
+    const cardTags = (equipped?.cards || []).map(cid => `<span class="card-pill"><img src="${esc(CARDS[cid]?.icon || '')}" alt="" width="14" height="14"> ${esc(CARDS[cid]?.name || cid)}</span>`).join(' ');
+    return `<section class="gear-slot"><div class="gear-slot-heading"><span class="eyebrow">${esc(label)}</span>${item&&gearIconPath(item)?`<img class="gear-icon" src="${esc(gearIconPath(item))}" alt="" width="24" height="24" loading="lazy">`:''}<strong>${equipped?esc(gearInstanceTitle(equipped)):'Empty'}</strong>${item?`<span class="gear-stat-line">${esc(gearBaseDetails(item))}${gearAffixText(equipped)?` · ${esc(gearAffixText(equipped))}`:''}</span>${cardTags}${refineAction(equipped,c.mapId)}<button class="text-button" data-gear-unequip="${slot}" ${c.mapId?'disabled':''}>Unequip</button>`:''}</div><div class="gear-choices">${rows||'<p class="muted">No eligible bag items for this slot.</p>'}</div></section>`;
   }).join('')}${gearSetSummary(c)}</div>`;
 }
 // The sets a character is wearing right now, and what each still needs. Sets are the only
@@ -611,10 +775,23 @@ function gearSetSummary(c) {
   return `<section class="gear-sets"><h4>Gear sets</h4>${active.map(set => row(set, true)).join('')}${partial.map(set => row(set, false)).join('')}</section>`;
 }
 function cardRows(character) {
-  return Object.entries(CARDS).map(([id, card]) => {
+  return `<div class="ro-card-grid">${Object.entries(CARDS).map(([id, card]) => {
     const count = state.inventory.cards[id] || 0;
-    return `<div class="inventory-row monster-card"><img src="${sprites.monsterPortrait(id)}" alt=""><div><strong>${card.name}</strong><p>${card.description} · ${id === 'phreeoni' ? MAPS.lair.name : id === 'skeleton' ? MAPS.payon.name : MAPS.morroc.name} · ${count} loose</p></div>${character ? `<button data-socket="${id}" ${!count || character.mapId || character.card === id || character.equipment === 'training' ? 'disabled' : ''}>Socket</button>` : ''}</div>`;
-  }).join('');
+    const habitat = id === 'phreeoni' ? MAPS.lair.name : id === 'skeleton' ? MAPS.payon.name : MAPS.morroc.name;
+    const socketed = character?.card === id;
+    return `<article class="ro-card-tile ${count > 0 ? 'is-owned' : 'is-empty'} ${socketed ? 'is-socketed' : ''}">
+      <div class="ro-card-frame">
+        <img src="${esc(card.art)}" alt="${esc(card.name)} illustration" loading="lazy">
+        <span class="ro-card-qty">${count} loose</span>
+      </div>
+      <div class="ro-card-meta">
+        <div class="ro-card-title-row"><img class="gear-icon" src="${esc(card.icon)}" alt="" width="18" height="18"><strong>${esc(card.name)}</strong></div>
+        <p>${esc(card.description)}</p>
+        <small class="muted">${esc(habitat)} · RO #${card.roId}</small>
+        ${character ? `<button data-socket="${id}" ${!count || character.mapId || socketed || character.equipment === 'training' ? 'disabled' : ''}>${socketed ? 'Socketed' : 'Socket'}</button>` : ''}
+      </div>
+    </article>`;
+  }).join('')}</div>`;
 }
 const EXPEDITION_GOALS = [
   'Deploy both starting Novices',
@@ -759,27 +936,110 @@ function storage() {
     const costs = ingredients.map(([key, qty]) => `${key} ${state.inventory.materials[key] || 0}/${qty}`).join(' · ');
     return `<div class="inventory-row"><div><strong>${EQUIPMENT[id].name}</strong><p>${costs} · ${price} Zeny</p></div><button data-forge="${id}" ${ready ? '' : 'disabled'}>Forge</button></div>`;
   }).join('');
-  showModal('The fruits of your adventures.', `<p>All expedition loot arrives in shared storage. Equipment is assigned individually at camp.</p><h3>Materials</h3>${Object.entries(state.inventory.materials).length ? Object.entries(state.inventory.materials).map(([name, count]) => `<div class="inventory-row">${esc(name)}<span>${number(count)}</span></div>`).join('') : '<p>No materials yet. Your first expedition is waiting.</p>'}<h3>Equipment</h3>${Object.entries(state.inventory.equipment).map(([id, count]) => `<div class="inventory-row"><div>${EQUIPMENT[id].name}<p>${EQUIPMENT[id].description}</p></div><span>${count} stored</span></div>`).join('')}<p style="margin-top:17px">Field enemies have a small chance to drop equipment. Baphomet always drops a Sanctuary relic. Crafted gear can be equipped at camp.</p><h3>Monster cards</h3>${cardRows()}<h3>Prontera forge</h3><p>A Blacksmith resting at camp halves the Zeny fee. Guild funds · ${number(state.inventory.zeny)} Zeny</p>${recipes}${modalError}`, 'SHARED STORAGE');
+  showModal('The fruits of your adventures.', `<p>All expedition loot arrives in shared storage. Equipment is assigned individually at camp.</p><h3>Materials</h3>${Object.entries(state.inventory.materials).length ? Object.entries(state.inventory.materials).map(([name, count]) => { const icon = supplyIconPath(name); return `<div class="inventory-row">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : ''}<div><strong>${esc(name)}</strong></div><span>${number(count)}</span></div>`; }).join('') : '<p>No materials yet. Your first expedition is waiting.</p>'}<h3>Guild insignias &amp; relics</h3>${Object.entries(state.inventory.equipment).map(([id, count]) => `<div class="inventory-row"><div><strong>${EQUIPMENT[id].name}</strong><p>${EQUIPMENT[id].description}</p></div><span>${count} stored</span></div>`).join('')}<p style="margin-top:17px">Field enemies have a small chance to drop equipment. Baphomet always drops a Sanctuary relic. Crafted gear can be equipped at camp.</p><h3>Monster cards</h3>${cardRows()}<h3>Prontera forge</h3><p>A Blacksmith resting at camp halves the Zeny fee. Guild funds · ${number(state.inventory.zeny)} Zeny</p>${recipes}${modalError}`, 'SHARED STORAGE');
+}
+function preferredSlotForCharacter(c, item) {
+  if (!item) return 'weapon';
+  if (item.slot !== 'accessory1') return item.slot;
+  if (!c?.gear?.accessory1) return 'accessory1';
+  if (!c?.gear?.accessory2) return 'accessory2';
+  return 'accessory1';
 }
 function bag() {
+  const selectedUnits = selectedCharacters();
+  const activeChar = selectedUnits.length === 1 ? selectedUnits[0] : state.characters[0];
+  const before = activeChar ? stats(activeChar) : null;
+  const charPicker = `<div class="bag-char-bar"><span class="eyebrow">INSPECT &amp; EQUIP FOR</span><div class="bag-char-pills">${state.characters.map(unit => `<button type="button" class="bag-char-pill ${activeChar?.id === unit.id ? 'is-active' : ''}" data-bag-char="${unit.id}"><img src="${sprites.portrait(unit)}" alt="" width="22" height="22"><span>${esc(unit.name)} <small>${esc(JOBS[unit.job].name)} Lv.${unit.level}</small></span></button>`).join('')}</div></div>`;
+
+  const allInstances = state.inventory.gearItems || [];
+  const slotFilters = [
+    ['all', 'All', allInstances.length],
+    ['weapon', 'Weapons', allInstances.filter(i => GEAR_ITEMS[i.itemId]?.slot === 'weapon').length],
+    ['body', 'Armor', allInstances.filter(i => GEAR_ITEMS[i.itemId]?.slot === 'body').length],
+    ['shield', 'Shields', allInstances.filter(i => GEAR_ITEMS[i.itemId]?.slot === 'shield').length],
+    ['headTop', 'Headgear', allInstances.filter(i => ['headTop', 'headMid', 'headLow'].includes(GEAR_ITEMS[i.itemId]?.slot)).length],
+    ['garment', 'Garments', allInstances.filter(i => GEAR_ITEMS[i.itemId]?.slot === 'garment').length],
+    ['shoes', 'Footwear', allInstances.filter(i => GEAR_ITEMS[i.itemId]?.slot === 'shoes').length],
+    ['accessory1', 'Accessories', allInstances.filter(i => GEAR_ITEMS[i.itemId]?.slot === 'accessory1').length],
+  ];
+  const filteredInstances = allInstances.filter(instance => {
+    const slot = GEAR_ITEMS[instance.itemId]?.slot;
+    if (bagSlotFilter === 'all') return true;
+    if (bagSlotFilter === 'headTop') return ['headTop', 'headMid', 'headLow'].includes(slot);
+    return slot === bagSlotFilter;
+  });
+
+  const gearInstances = filteredInstances.map(instance => {
+    const base = GEAR_ITEMS[instance.itemId];
+    const icon = gearIconPath(base);
+    const targetSlot = preferredSlotForCharacter(activeChar, base);
+    const canWear = activeChar && canEquipGear(activeChar.job, instance.itemId, activeChar.level);
+    const atCamp = activeChar && !activeChar.mapId && activeChar.status !== 'down';
+    const deltaMarkup = activeChar && before && canWear
+      ? `<div class="gear-delta">${workshopStats(before, stats({ ...activeChar, gear: { ...activeChar.gear, [targetSlot]: instance } }))}</div>`
+      : !canWear && activeChar ? `<small class="muted">Requires eligible job${base.equipLevel ? ` & Base Lv.${base.equipLevel}+` : ''}</small>` : '';
+    return `<article class="inventory-row bag-gear-card">
+      <div class="gear-item-row">
+        ${icon ? `<img class="gear-icon gear-icon-lg" src="${esc(icon)}" alt="" width="28" height="28" loading="lazy">` : ''}
+        <div>
+          <strong>${esc(gearInstanceTitle(instance))}</strong>
+          <p class="gear-base-stats">${esc(GEAR_SLOTS[base.slot])} · ${esc(gearCompactSummary(base))}${gearAffixText(instance) ? ` · ${esc(gearAffixText(instance))}` : ''}</p>
+          ${deltaMarkup}
+        </div>
+      </div>
+      <div class="bag-gear-actions">
+        ${activeChar ? `<button type="button" data-bag-equip-uid="${esc(instance.uid)}" data-bag-slot="${esc(targetSlot)}" ${!atCamp || !canWear ? 'disabled' : ''}>Equip on ${esc(activeChar.name)}</button>` : ''}
+        ${refineAction(instance, !atCamp)}
+      </div>
+    </article>`;
+  }).join('') || '<p class="muted">No equipment instances match this slot filter. Buy genuine RO gear at the Camp Merchant or farm field monsters.</p>';
+
   const storedGear = Object.entries(state.inventory.equipment).filter(([id, count]) => id !== 'training' && count > 0)
     .map(([id, count]) => `<div class="inventory-row"><div><strong>${EQUIPMENT[id].name}</strong><p>${EQUIPMENT[id].description}</p></div><span>×${number(count)}</span></div>`).join('');
   const refinedGear = Object.entries(state.inventory.socketed).filter(([, count]) => count > 0).map(([key, count]) => {
     const { item, card, rank } = gearVariant(key);
     return `<div class="inventory-row"><div><strong>${rank ? '+' + rank + ' ' : ''}${EQUIPMENT[item].name}${card ? ' · ' + CARDS[card].name : ''}</strong><p>${EQUIPMENT[item].description}</p></div><span>×${number(count)}</span></div>`;
   }).join('');
-  const gearInstances=(state.inventory.gearItems||[]).map(instance=>`<div class="inventory-row">${gearIconPath(GEAR_ITEMS[instance.itemId])?`<img class="gear-icon" src="${esc(gearIconPath(GEAR_ITEMS[instance.itemId]))}" alt="" width="24" height="24" loading="lazy">`:''}<div><strong>${esc(gearInstanceTitle(instance))}</strong><p>${esc(GEAR_SLOTS[GEAR_ITEMS[instance.itemId].slot])} · RO #${GEAR_ITEMS[instance.itemId].roId}${gearAffixText(instance)?` · ${esc(gearAffixText(instance))}`:''}</p></div>${refineAction(instance,selectedCharacters().length!==1||selectedCharacters()[0].mapId)}</div>`).join('')||'<p>No slot equipment stored.</p>';
-  const refineOres=['phracon','emveretarcon','oridecon','elunium','bradium','carnium'].map(id=>`<div class="inventory-row"><div><strong>${ITEMS[id].name}</strong></div><span>×${number(state.inventory.items[id]||0)}</span></div>`).join('');
-  const refineExchanges=[['oridecon','bradium'],['elunium','carnium']].map(([from,to])=>`<div class="inventory-row"><div><strong>${ITEMS[to].name}</strong><p>3 ${ITEMS[from].name} + 50,000 Zeny</p></div><button data-refine-convert="${from}" data-refine-to="${to}" ${selectedCharacters().length!==1||selectedCharacters()[0].mapId||(state.inventory.items[from]||0)<3||state.inventory.zeny<50000?'disabled':''}>Exchange</button></div>`).join('');
+
+  const refineOres = ['phracon', 'emveretarcon', 'oridecon', 'elunium', 'bradium', 'carnium'].map(id => {
+    const icon = supplyIconPath(ITEMS[id].roId);
+    return `<div class="inventory-row">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : ''}<div><strong>${ITEMS[id].name}</strong></div><span>×${number(state.inventory.items[id] || 0)}</span></div>`;
+  }).join('');
+  const refineExchanges = [['oridecon', 'bradium'], ['elunium', 'carnium']].map(([from, to]) => {
+    const icon = supplyIconPath(ITEMS[to].roId);
+    return `<div class="inventory-row">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : ''}<div><strong>${ITEMS[to].name}</strong><p>3 ${ITEMS[from].name} + 50,000 Zeny</p></div><button data-refine-convert="${from}" data-refine-to="${to}" ${!activeChar || activeChar.mapId || (state.inventory.items[from] || 0) < 3 || state.inventory.zeny < 50000 ? 'disabled' : ''}>Exchange</button></div>`;
+  }).join('');
   const materialNames = new Set([...Object.keys(state.inventory.materials), ...Object.keys(ORE_INFO)]);
-  const materials = [...materialNames].sort((a, b) => a.localeCompare(b)).map(name =>
-    `<div class="inventory-row"><div><strong>${esc(name)}</strong><p>${ORE_INFO[name]?.description || 'Field crafting material.'}</p></div><span>×${number(state.inventory.materials[name] || 0)}</span></div>`).join('');
+  const materials = [...materialNames].sort((a, b) => a.localeCompare(b)).map(name => {
+    const icon = supplyIconPath(name);
+    return `<div class="inventory-row">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : ''}<div><strong>${esc(name)}</strong><p>${ORE_INFO[name]?.description || 'Field crafting material.'}</p></div><span>×${number(state.inventory.materials[name] || 0)}</span></div>`;
+  }).join('');
+  const redPotionIcon = supplyIconPath(ITEMS.red_potion.roId);
   const potions = state.characters.map(c => {
     const refill = Math.max(0, 10 - c.potions) * 2;
-    return `<div class="inventory-row"><div><strong>Red Potion · ${esc(c.name)}</strong><p>${number(c.potions)} carried · auto-use restores 65 HP.</p></div><button data-bag-restock="${c.id}" ${c.mapId || !refill || state.inventory.zeny < refill ? 'disabled' : ''}>${refill ? `Restock · ${refill}z` : 'Full'}</button></div>`;
+    return `<div class="inventory-row">${redPotionIcon ? `<img class="gear-icon" src="${esc(redPotionIcon)}" alt="" width="24" height="24">` : ''}<div><strong>Red Potion · ${esc(c.name)}</strong><p>${number(c.potions)} carried · auto-use restores 65 HP.</p></div><button data-bag-restock="${c.id}" ${c.mapId || !refill || state.inventory.zeny < refill ? 'disabled' : ''}>${refill ? `Restock · ${refill}z` : 'Full'}</button></div>`;
   }).join('');
-  const selected = selectedCharacters();
-  showModal('Guild bag', `<div class="bag-summary"><div><span>Guild funds</span><strong>${number(state.inventory.zeny)} Zeny</strong></div><div><span>Adventurers</span><strong>${state.characters.length} / 5</strong></div></div><div class="bag-grid"><section class="bag-section"><h3>Equipment</h3>${storedGear || refinedGear ? storedGear + refinedGear : '<p>No spare equipment stored.</p>'}<button class="bag-open-equipment" data-bag-equipment ${selected.length !== 1 ? 'disabled' : ''}>Manage selected adventurer’s gear</button><h4>Renewal equipment instances</h4>${gearInstances}</section><section class="bag-section"><h3>Materials &amp; ores</h3>${materials}<h4>Refinement ores</h4>${refineOres}<h4>Advanced ore exchange</h4>${refineExchanges}</section><section class="bag-section"><h3>Consumables · Red Potions</h3><p>Restock at camp; characters use potions automatically according to their tactics.</p>${potions}</section><section class="bag-section"><h3>Monster cards</h3>${cardRows()}</section></div>${modalError}`, 'INVENTORY');
+  showModal('Guild bag', `<div class="bag-summary"><div><span>Guild funds</span><strong>${number(state.inventory.zeny)} Zeny</strong></div><div><span>Stored Gear</span><strong>${allInstances.length} items</strong></div><div><span>Adventurers</span><strong>${state.characters.length} / 5</strong></div></div>
+    ${charPicker}
+    <div class="bag-grid">
+      <section class="bag-section bag-section-wide">
+        <div class="bag-section-head">
+          <h3>Equipment Bag (${allInstances.length})</h3>
+          <div class="bag-head-btns">
+            <button type="button" class="bag-open-equipment" data-bag-equipment ${selectedUnits.length !== 1 && !activeChar ? 'disabled' : ''}>Manage ${esc(activeChar?.name || 'selected adventurer')}’s gear</button>
+            <button type="button" data-modal-action="shop">Camp Merchant ↗</button>
+          </div>
+        </div>
+        <div class="bag-slot-filters" role="tablist" aria-label="Filter bag by equipment slot">
+          ${slotFilters.map(([id, label, count]) => `<button type="button" class="bag-filter-pill ${bagSlotFilter === id ? 'is-on' : ''}" data-bag-slot-filter="${id}">${esc(label)} <span>${count}</span></button>`).join('')}
+        </div>
+        ${gearInstances}
+        ${storedGear || refinedGear ? `<h4>Guild Insignias &amp; Relics</h4>${storedGear}${refinedGear}` : ''}
+      </section>
+      <section class="bag-section"><h3>Consumables · Red Potions</h3><p>Restock at camp; characters use potions automatically according to their tactics.</p>${potions}</section>
+      <section class="bag-section"><h3>Materials &amp; Refinement Ores</h3>${materials}<h4>Refinement ores</h4>${refineOres}<h4>Advanced ore exchange</h4>${refineExchanges}</section>
+      <section class="bag-section bag-section-wide"><h3>Monster Cards</h3><p class="tiny muted">Genuine 300×400 Ragnarok Online card illustrations. Socket cards into slotted weapons/armor on an adventurer’s Gear tab at camp.</p>${cardRows()}</section>
+    </div>${modalError}`, 'INVENTORY');
 }
 function rename() {
   const c = selectedCharacters()[0]; if (!c || selected.size !== 1) return toast('Choose one adventurer to rename.');
@@ -896,6 +1156,23 @@ document.addEventListener('click', event => {
     }
     return;
   }
+  const comboControl = event.target.closest('[data-combo-move], [data-combo-preset], [data-combo-clear]');
+  if (comboControl) {
+    const c = selectedCharacters()[0];
+    if (!c) return;
+    let ok = false;
+    if (comboControl.dataset.comboMove !== undefined) {
+      ok = issue({ type: 'skill-reorder', ids: [c.id], skillId: comboControl.dataset.skill, delta: Number(comboControl.dataset.comboMove) }, { quiet: true });
+    } else if (comboControl.dataset.comboPreset === 'auto') {
+      ok = issue({ type: 'skill-preset', ids: [c.id] }, { quiet: true });
+    } else if ('comboClear' in comboControl.dataset) {
+      ok = issue({ type: 'skill-preset', ids: [c.id], skills: [] }, { quiet: true });
+    }
+    if (ok) {
+      if (modal.open && modal.dataset.page === 'skills') characterSkills(c); else renderWorkspace();
+    }
+    return;
+  }
   // GM panel controls. Levels are read from the inputs; every other action is a
   // plain command. Kept ahead of the workspace handler so `data-gm` wins.
   const gmControl = event.target.closest('[data-gm], [data-gm-level]');
@@ -937,20 +1214,32 @@ document.addEventListener('click', event => {
     else if (data.workspaceEquip) {
       const instance=state.inventory.gearItems.find(i=>i.uid===data.workspaceEquip);
       if(instance) issue({type:'gear-equip',slot:workspaceSlot,item:instance.itemId,uid:instance.uid,ids:[c.id]},{quiet:true});
+    } else if (data.refineGear) {
+      issue({type:'refine-gear',uid:data.refineGear,ids:[c.id]},{quiet:true});
+    } else if ('workspaceBag' in data) {
+      bagSlotFilter = workspaceSlot === 'accessory2' ? 'accessory1' : (['headMid','headLow'].includes(workspaceSlot) ? 'headTop' : workspaceSlot);
+      bag();
+    } else if ('workspaceShop' in data) {
+      shopSlot = workspaceSlot === 'accessory2' ? 'accessory1' : workspaceSlot;
+      shop();
     } else if (data.workspaceSocket || data.workspaceUnsocket !== undefined) {
       const instance=c.gear?.[workspaceSlot];
       if(instance) issue({type:'gear-card',uid:instance.uid,card:data.workspaceSocket || null,index:Number(data.workspaceUnsocket),ids:[c.id]},{quiet:true});
     } else if (data.workspaceStat) {
       const key=data.workspaceStat;
       statDraft[key]=(statDraft[key] || 0) + Number(data.delta);
-      if (!statDraft[key]) delete statDraft[key];
+      if (statDraft[key] <= 0) delete statDraft[key];
       renderWorkspace();
       const control=$('workspace-content').querySelector(`[data-workspace-stat="${key}"][data-delta="${data.delta}"]`);
       if (control && !control.disabled) control.focus({preventScroll:true});
+    } else if ('workspaceResetStats' in data) {
+      statDraft={}; renderWorkspace();
     } else if ('workspaceApplyStats' in data) {
       const points=statDraft;
       statDraft={};
       if (!issue({type:'allocate',ids:[c.id],points},{quiet:true})) { statDraft=points; renderWorkspace(); }
+    } else if (data.build) {
+      issue({type:'build',ids:[c.id],buildId:data.build},{quiet:true});
     } else if (data.workspaceJob) {
       pendingJob=data.workspaceJob; renderWorkspace();
     } else if ('workspacePromote' in data) {
@@ -1014,7 +1303,29 @@ document.addEventListener('click', event => {
   const attune = event.target.closest('[data-attune]');
   if (attune && issue({ type:'attune',element:attune.dataset.attune },{quiet:true})) spellbook();
   const build = event.target.closest('[data-build]');
-  if (build && issue({ type:'build', buildId:build.dataset.build },{quiet:true})) buildBook();
+  if (build) {
+    const c = selectedCharacters()[0];
+    if (!c) return;
+    if (build.classList.contains('build-card')) {
+      const preset = buildsFor(c.job).find(b => b.id === build.dataset.build);
+      if (preset) {
+        const match = classBuilds(c.job).find(b => b.id === preset.id) || classBuilds(c.job).find(b => b.style === preset.style);
+        if (match && c.buildId !== match.id && !c.mapId && c.status !== 'down') {
+          issue({ type: 'build', ids: [c.id], buildId: match.id }, { quiet: true });
+        }
+        const learnedFromPreset = (preset.skills || []).filter(id => isActiveSkill(id) && learnedRank(c, id) > 0);
+        if (learnedFromPreset.length) {
+          issue({ type: 'skill-preset', ids: [c.id], skills: [...learnedFromPreset, ...activeSlots(c)] }, { quiet: true });
+        } else {
+          toast(`Learn an active skill from ${preset.name} at camp to load its combo.`);
+        }
+        if (modal.open && modal.dataset.page === 'skills') characterSkills(c); else renderWorkspace();
+      }
+      return;
+    }
+    if (issue({ type: 'build', ids: [c.id], buildId: build.dataset.build }, { quiet: true })) buildBook();
+    return;
+  }
   const field = event.target.closest('[data-guide-map]');
   if (field) { closeModal(); switchMap(field.dataset.guideMap); }
   const bounty = event.target.closest('[data-bounty]');
@@ -1030,16 +1341,50 @@ document.addEventListener('click', event => {
   if (forge && issue({ type: 'forge', item: forge.dataset.forge }, { quiet: true })) { storage(); toast('Forged equipment added to shared storage.'); }
   const gearEquip=event.target.closest('[data-gear-equip]');if(gearEquip&&issue({type:'gear-equip',slot:gearEquip.dataset.slot,item:gearEquip.dataset.gearEquip,uid:gearEquip.dataset.gearUid},{quiet:true}))equipment();
   const gearUnequip=event.target.closest('[data-gear-unequip]');if(gearUnequip&&issue({type:'gear-unequip',slot:gearUnequip.dataset.gearUnequip},{quiet:true}))equipment();
-  const gearRefine=event.target.closest('[data-refine-gear]');if(gearRefine&&issue({type:'refine-gear',uid:gearRefine.dataset.refineGear},{quiet:true})){modal.querySelector('.gear-sheet')?equipment():bag();}
-  const refineConvert=event.target.closest('[data-refine-convert]');if(refineConvert&&issue({type:'refine-convert',from:refineConvert.dataset.refineConvert,to:refineConvert.dataset.refineTo},{quiet:true}))bag();
+  const gearRefine = event.target.closest('[data-refine-gear]');
+  if (gearRefine) {
+    const activeChar = selectedCharacters().length === 1 ? selectedCharacters()[0] : state.characters[0];
+    if (activeChar && issue({ type: 'refine-gear', ids: [activeChar.id], uid: gearRefine.dataset.refineGear }, { quiet: true })) {
+      modal.querySelector('.gear-sheet') ? equipment() : bag();
+    }
+  }
+  const refineConvert = event.target.closest('[data-refine-convert]');
+  if (refineConvert) {
+    const activeChar = selectedCharacters().length === 1 ? selectedCharacters()[0] : state.characters[0];
+    if (activeChar && issue({ type: 'refine-convert', ids: [activeChar.id], from: refineConvert.dataset.refineConvert, to: refineConvert.dataset.refineTo }, { quiet: true })) {
+      bag();
+    }
+  }
   const equip = event.target.closest('[data-equip]'); if (equip && issue({ type: 'equip', item: equip.dataset.equip, card: equip.dataset.card || null, rank:Number(equip.dataset.rank) })) equipment();
+  const bagChar = event.target.closest('[data-bag-char]');
+  if (bagChar) { setSelection(bagChar.dataset.bagChar); bag(); return; }
+  const bagFilterBtn = event.target.closest('[data-bag-slot-filter]');
+  if (bagFilterBtn) { bagSlotFilter = bagFilterBtn.dataset.bagSlotFilter; bag(); return; }
+  const bagEquipBtn = event.target.closest('[data-bag-equip-uid]');
+  if (bagEquipBtn) {
+    const uid = bagEquipBtn.dataset.bagEquipUid, slot = bagEquipBtn.dataset.bagSlot;
+    const instance = (state.inventory.gearItems || []).find(i => i.uid === uid);
+    const activeChar = selectedCharacters().length === 1 ? selectedCharacters()[0] : state.characters[0];
+    if (instance && activeChar) {
+      setSelection(activeChar.id);
+      if (issue({ type: 'gear-equip', ids: [activeChar.id], slot, item: instance.itemId, uid: instance.uid }, { quiet: true })) {
+        toast(`Equipped ${gearInstanceTitle(instance)} on ${activeChar.name}.`);
+        bag();
+      }
+    }
+    return;
+  }
+  if (event.target.closest('[data-open-bag]')) { bag(); return; }
   const bagRestock = event.target.closest('[data-bag-restock]');
   if (bagRestock) {
     const id = bagRestock.dataset.bagRestock; selected = new Set([id]);
     if (issue({ type: 'resupply', ids: [id] }, { quiet: true })) bag();
     return;
   }
-  if (event.target.closest('[data-bag-equipment]')) { closeModal(); equipment(); return; }
+  if (event.target.closest('[data-bag-equipment]')) {
+    if (selectedCharacters().length !== 1 && state.characters[0]) setSelection(state.characters[0].id);
+    closeModal(); equipment(); return;
+  }
   const modalAction = event.target.closest('[data-modal-action]')?.dataset.modalAction;
   if (modalAction === 'recover-all') { const ids = state.characters.filter(c => !c.mapId).map(c => c.id); if (issue({ type: 'recover', ids })) camp(); }
   if (modalAction === 'supply-all') { const ids = state.characters.filter(c => !c.mapId).map(c => c.id); if (issue({ type: 'resupply', ids })) camp(); }
@@ -1060,6 +1405,7 @@ document.addEventListener('change', event => {
     issue({type:'technique-slot',ids:[c.id],slot:index,skillId:toggling ? old?.id || null : control.value || null,auto:toggling ? control.checked : old?.auto || false},{quiet:true});
   } else if (control.id === 'workspace-auto') {
     issue({type:'tactic-config',key:'autoSkill',value:control.checked},{quiet:true});
+    renderWorkspace();
   } else if (control.id === 'field-support' && control.value) {
     const ally=control.value;
     control.blur();
@@ -1074,6 +1420,7 @@ document.addEventListener('change', event => {
       const accepted = issue({ type: 'tactic-config', key, value }, { quiet: true });
       if (control.id === 'sheet-auto-skill') {
         if (!accepted) control.checked = !value;
+        else if (modal.open && modal.dataset.page === 'skills' && selectedCharacters()[0]) characterSkills(selectedCharacters()[0]);
       } else {
         control.blur(); renderUI();
       }
