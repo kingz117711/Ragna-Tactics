@@ -4,3 +4,5 @@ public/assets/** -text
 # These two files are generated here, rather than imported original bytes.
 public/assets/provenance.json text eol=lf
 public/assets/index.json text eol=lf
+# Authored map metadata is generated locally.
+public/assets/world-art/**/*.json text eol=lf

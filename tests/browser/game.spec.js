@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { command, createGame, gainExp } from '../../src/sim.js';
 import { jobChoices } from '../../src/data.js';
 import { encodeSave } from '../../src/persistence.js';
-import { fitZoom, project } from '../../src/renderer.js';
+import { fitZoom } from '../../src/renderer.js';
 const boot = async page => { await page.goto('/'); await expect(page.locator('#loading')).toBeHidden({ timeout: 20000 }); };
 test('hunt orders work by touch and respect reduced motion', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ hasTouch: true, reducedMotion: 'reduce', viewport: { width: 390, height: 844 }, baseURL });
@@ -477,10 +477,8 @@ test('train skill ranks on the Skills page and cast the chosen skill in the fiel
 
 const readSave = page => page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state);
 const clickWorld = async (page, x, y) => {
-  const box = await page.locator('#battlefield').boundingBox();
-  const zoom = fitZoom('meadow', box.width, box.height);
-  const p = project(x, y);
-  await page.locator('#battlefield').click({ position: { x: box.width / 2 + p.x * zoom, y: box.height / 2 + 20 + p.y * zoom } });
+  const point = await page.evaluate(p => window.__ragnaDebug.renderer.screen(p), { x, y });
+  await page.locator('#battlefield').click({ position: point });
 };
 
 test('South Prontera holds two separate hunting areas and both teams keep farming across a map switch', { timeout: 120000 }, async ({ page }) => {
@@ -1005,34 +1003,43 @@ test('the minimap viewport outline tracks the camera without a feedback loop', a
   await page.locator('#minimap').click({ position: { x: box.width * 0.7, y: box.height * 0.3 } });
   await expect.poll(async () => (await cameraState(page)).x).not.toBe(0);
   await page.waitForTimeout(300); // minimap redraws at most 100 ms behind the camera
-  // The outline tint (#ffe9a314, α .08) lightens exactly the region the camera
-  // says is visible; markers, roads and the camp stay below the red threshold.
-  const outline = await page.evaluate(() => {
+  // Sample the *change* made by the viewport overlay. A painted forest or sandy
+  // field has its own brightness variation, so absolute pixel color cannot locate it.
+  const outline = await page.evaluate(async () => {
     const rd = window.__ragnaDebug.renderer;
-    const canvas = document.getElementById('minimap');
-    const { scale, offX, offY } = rd.minimapTransform(canvas);
-    const poly = [[0, 0], [rd.width, 0], [rd.width, rd.height], [0, rd.height]]
-      .map(([x, y]) => { const w = rd.world(x, y); return { x: offX + (w.x - w.y) * 22 * scale, y: offY + (w.x + w.y) * 11 * scale }; });
-    const inside = (x, y) => {
-      let hit = false;
-      for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-        if ((poly[i].y > y) !== (poly[j].y > y) && x < ((poly[j].x - poly[i].x) * (y - poly[i].y)) / (poly[j].y - poly[i].y) + poly[i].x) hit = !hit;
-      }
-      return hit;
-    };
-    const { data } = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height);
-    let inR = 0, inN = 0, outR = 0, outN = 0;
-    for (let y = 0; y < canvas.height; y++) for (let x = 0; x < canvas.width; x++) {
-      const i = (y * canvas.width + x) * 4;
-      const [r, g, b, a] = [data[i], data[i + 1], data[i + 2], data[i + 3]];
-      if (a < 150 || r > 175 || g < r || b > g) continue; // keep only the dark field, not markers/camp/roads
-      if (inside(x, y)) { inR += r; inN++; } else { outR += r; outN++; }
-    }
-    return { delta: inR / Math.max(1, inN) - outR / Math.max(1, outN), inN, outN };
+    const canvas = document.getElementById('minimap'), ctx = canvas.getContext('2d');
+    const {scale,offX,offY} = rd.minimapTransform(canvas);
+    const camera = [[0,0],[rd.width,rd.height]].map(([x,y]) => {
+      const w = rd.world(x,y), p = rd.surface(w.x,w.y);
+      return [offX+p.x*scale,offY+p.y*scale];
+    });
+    const fill = ctx.fill;
+    return new Promise(resolve => {
+      ctx.fill = function(...args) {
+        if (this.fillStyle !== 'rgba(255, 233, 163, 0.08)' && this.fillStyle !== '#ffe9a314' &&
+            !String(this.fillStyle).startsWith('rgba(255, 233, 163,')) return fill.apply(this,args);
+        const before = this.getImageData(0,0,canvas.width,canvas.height).data;
+        fill.apply(this,args);
+        const after = this.getImageData(0,0,canvas.width,canvas.height).data;
+        ctx.fill = fill;
+        let inside=0, outside=0, changedInside=0, changedOutside=0;
+        for (let y=0; y<canvas.height; y++) for (let x=0; x<canvas.width; x++) {
+          const i=(y*canvas.width+x)*4;
+          if (before[i+3]<200) continue;
+          const [[x0,y0],[x1,y1]]=camera;
+          if (Math.min(Math.abs(x-x0),Math.abs(x-x1),Math.abs(y-y0),Math.abs(y-y1))<2) continue;
+          const changed=Math.abs(after[i]-before[i])+Math.abs(after[i+1]-before[i+1])+Math.abs(after[i+2]-before[i+2])>2;
+          if (x>x0 && x<x1 && y>y0 && y<y1) { inside++; changedInside+=Number(changed); }
+          else { outside++; changedOutside+=Number(changed); }
+        }
+        resolve({inside,outside,changedInside,changedOutside});
+      };
+    });
   });
-  expect(outline.inN).toBeGreaterThan(200);
-  expect(outline.outN).toBeGreaterThan(200);
-  expect(outline.delta, 'the outlined region should sit where the camera says it is').toBeGreaterThan(8);
+  expect(outline.inside).toBeGreaterThan(200);
+  expect(outline.outside).toBeGreaterThan(200);
+  expect(outline.changedInside / outline.inside).toBeGreaterThan(.97);
+  expect(outline.changedOutside / outline.outside).toBeLessThan(.01);
   const after = await cameraState(page);
   await page.waitForTimeout(500);
   expect(await cameraState(page)).toEqual(after); // the outline follows the camera; the camera never follows back
@@ -1040,8 +1047,9 @@ test('the minimap viewport outline tracks the camera without a feedback loop', a
 
 // ------------------------------------------------------------------ terrain scheduling
 
-test('fit zoom paints the overview without chunk builds; zooming in builds visible chunks with no idle rebuilds', async ({ page }) => {
+test('procedural fallback at fit zoom paints the overview without chunk builds; zooming in builds visible chunks with no idle rebuilds', async ({ page }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.route('**/world-art/meadow/layout.json', route => route.fulfill({status:404,body:''}));
   await boot(page);
   await page.getByRole('button', { name: 'Plan your first expedition' }).click();
   await page.locator('#deployment-form button.primary').click();

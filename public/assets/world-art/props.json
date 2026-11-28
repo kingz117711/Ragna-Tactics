@@ -1,0 +1,386 @@
+{
+  "flower": {
+    "width": 264,
+    "height": 237,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "fern": {
+    "width": 281,
+    "height": 242,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "sign": {
+    "width": 188,
+    "height": 301,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "well": {
+    "width": 266,
+    "height": 307,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "valve": {
+    "width": 280,
+    "height": 257,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "grate": {
+    "width": 293,
+    "height": 287,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "minecart": {
+    "width": 270,
+    "height": 243,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "crate": {
+    "width": 270,
+    "height": 286,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "obelisk": {
+    "width": 171,
+    "height": 313,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "brazier": {
+    "width": 183,
+    "height": 306,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "arch": {
+    "width": 277,
+    "height": 297,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "gears": {
+    "width": 250,
+    "height": 292,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "basalt": {
+    "width": 252,
+    "height": 289,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "ice": {
+    "width": 241,
+    "height": 289,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "tank": {
+    "width": 200,
+    "height": 300,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "altar": {
+    "width": 277,
+    "height": 296,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "oak": {
+    "width": 300,
+    "height": 293,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "pine": {
+    "width": 228,
+    "height": 297,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "bamboo": {
+    "width": 300,
+    "height": 288,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "willow": {
+    "width": 289,
+    "height": 295,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "cart": {
+    "width": 254,
+    "height": 238,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "gate": {
+    "width": 305,
+    "height": 303,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "cottage": {
+    "width": 302,
+    "height": 292,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "bridge": {
+    "width": 315,
+    "height": 212,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "coral": {
+    "width": 293,
+    "height": 280,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "sphinx": {
+    "width": 304,
+    "height": 291,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "pyramid": {
+    "width": 315,
+    "height": 277,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "palm": {
+    "width": 305,
+    "height": 288,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "turtle": {
+    "width": 305,
+    "height": 290,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "ship": {
+    "width": 295,
+    "height": 295,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "mine": {
+    "width": 315,
+    "height": 303,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "mound": {
+    "width": 304,
+    "height": 302,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "spire": {
+    "width": 246,
+    "height": 304,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "longhouse": {
+    "width": 302,
+    "height": 293,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "skullgate": {
+    "width": 301,
+    "height": 275,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "clock": {
+    "width": 272,
+    "height": 306,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "gothic": {
+    "width": 306,
+    "height": 290,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "pavilion": {
+    "width": 294,
+    "height": 291,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "volcano": {
+    "width": 299,
+    "height": 276,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "dragon": {
+    "width": 300,
+    "height": 266,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "darktower": {
+    "width": 292,
+    "height": 280,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "glacier": {
+    "width": 290,
+    "height": 283,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "sanctuary": {
+    "width": 294,
+    "height": 281,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "lab": {
+    "width": 273,
+    "height": 282,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "pods": {
+    "width": 293,
+    "height": 272,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "birch": {
+    "width": 299,
+    "height": 288,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "torii": {
+    "width": 291,
+    "height": 285,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "sluice": {
+    "width": 298,
+    "height": 291,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  }
+}
