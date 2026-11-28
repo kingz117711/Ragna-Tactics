@@ -3,9 +3,11 @@
 - `gear-sell`, `achievement-claim` commands; `ACHIEVEMENTS` list in `sim.js`.
 - Records: `s.collection` (`monsters`, `items`, `cards`) and `s.achievements.claimed`,
   both written through `discoverRecords` and `ensureRecords`.
-- Still open from the roadmap of six: quest upgrade (bounty board is still one
-  contract at a time), pets and homunculi, world chat, guild quests and logos,
-  and card combos.
+- Pets: `src/pets.js` holds the tables. Pets live in `inventory.pets` until
+  equipped, then on `character.pet`. Egg rolls happen last in `kill()`.
+- Homunculi are not built: the repo has no native homunculus sprites, and
+  AGENTS.md rules out placeholder art. The alchemist summon remains a timed skill.
+- Still open: quest upgrade, world chat, guild quests and logos, and card combos.
 
 # Milestone handoff — 2026-11-28
 

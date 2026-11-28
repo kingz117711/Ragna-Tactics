@@ -1,3 +1,4 @@
+import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
 import { FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, CARDS, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAPS, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
 import { availablePoints, forgePrice, shopPrice, command, tick, stats, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, rotationStrip, skillIcon, setSkillIconRoutes } from './skills-ui.js';
@@ -371,6 +372,27 @@ function collectionBook() {
     <h3>Cards · ${Object.keys(records.cards).length} / ${Object.keys(CARDS).length}</h3>${cards}
     <h3>Equipment · ${found} / ${items}</h3><p class="tiny muted">${found} distinct equipment types found so far.</p>${modalError}`, 'GUILD BOOK');
 }
+// Pets are tamed field monsters. Eggs hatch at camp, pets equip to one adventurer, and three of a grade merge up.
+function petName(pet) { return `${PET_GRADE_INFO[pet.grade].name} ${MONSTERS[pet.species].name}`; }
+function petsModal() {
+  ensureRecords(state);
+  const eggs = PET_GRADES.map(grade => `<div class="inventory-row"><div><strong>${PET_GRADE_INFO[grade].name} egg</strong><p>${number(state.inventory.eggs[grade])} carried · hatch at camp</p></div><button data-egg-hatch="${grade}" ${state.inventory.eggs[grade] > 0 ? '' : 'disabled'}>Hatch</button></div>`).join('');
+  const atCamp = state.characters.filter(c => !c.mapId);
+  const owners = atCamp.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  const storage = state.inventory.pets.length
+    ? state.inventory.pets.map(pet => `<div class="inventory-row"><div><strong>${esc(petName(pet))}</strong><p>${PET_GRADE_INFO[pet.grade].atk} ATK · ${PET_GRADE_INFO[pet.grade].def} DEF · ${PET_GRADE_INFO[pet.grade].hp} HP while equipped</p></div><button data-pet-equip="${pet.uid}" ${atCamp.length ? '' : 'disabled'}>Equip</button></div>`).join('')
+    : '<p class="tiny muted">No pets in shared storage.</p>';
+  const merges = PET_GRADES.filter(grade => nextPetGrade(grade)).map(grade => {
+    const count = state.inventory.pets.filter(pet => pet.grade === grade).length;
+    return `<div class="inventory-row"><div><strong>Merge 3 ${PET_GRADE_INFO[grade].name} → ${PET_GRADE_INFO[nextPetGrade(grade)].name}</strong><p>${count} in storage</p></div><button data-pet-merge="${grade}" ${count >= PET_MERGE_COUNT ? '' : 'disabled'}>Merge</button></div>`;
+  }).join('');
+  const equipped = state.characters.map(c => `<div class="inventory-row"><div><strong>${esc(c.name)}</strong><p>${c.pet ? esc(petName(c.pet)) : 'No pet'}</p></div>${c.pet ? `<button data-pet-unequip="${c.id}" ${c.mapId ? 'disabled' : ''}>Put away</button>` : ''}</div>`).join('');
+  showModal('Pets & eggs', `<p>Eggs drop from field monsters and bosses. Higher-grade eggs hatch better pets. A pet gives its adventurer a flat bonus while equipped.</p>
+    <h3>Eggs</h3>${eggs}
+    <h3>Shared storage</h3>${storage}${atCamp.length ? `<label class="form-label" for="pet-owner">Equip to</label><select id="pet-owner">${owners}</select>` : '<p class="tiny muted">Return an adventurer to camp to equip a pet.</p>'}
+    <h3>Merge</h3>${merges}
+    <h3>Equipped</h3>${equipped}${modalError}`, 'GUILD · PETS');
+}
 function potionRow(c) {
   const room = Math.max(0, MAX_POTIONS - c.potions), ready = !c.mapId && c.status !== 'down';
   const can = ready && room > 0 && state.inventory.zeny >= POTION_PRICE;
@@ -553,6 +575,7 @@ function workspaceOverview(c) {
     <div class="workspace-meter-list">${[['Base Lv.', c.level], ['Job Lv.', `${c.jobLevel} / ${job.jobLevelCap || (c.job === 'novice' ? 10 : 50)}`], ['Max HP', st.hp], ['Max SP', st.sp], ['ATK / DEF', `${st.atk} / ${st.def}`], ['Potions', `${c.potions} / ${MAX_POTIONS}`]].map(([label, value]) => `<div><small>${label}</small><strong>${value}</strong></div>`).join('')}</div>
     <div class="detail-row"><span>Base EXP</span><strong>${number(c.exp)} / ${baseNeed(c.level)}</strong></div><div class="progress"><i style="width:${Math.min(100, c.exp / baseNeed(c.level) * 100)}%"></i></div>
     <div class="detail-row"><span>Job EXP</span><strong>${ready ? 'Job change ready' : `${number(c.jobExp)} / ${jobNeed(c.jobLevel)}`}</strong></div><div class="progress"><i style="width:${Math.min(100, c.jobExp / jobNeed(c.jobLevel) * 100)}%"></i></div>
+    <div class="detail-row"><span>Pet</span><strong>${c.pet ? esc(petName(c.pet)) : 'None'}</strong></div>
     <div class="detail-row"><span>Role</span><strong>${ROLE_LABELS[JOB_ROLES[c.job]]}</strong></div>
     <div class="detail-row"><span>Location</span><strong>${esc(where)}</strong></div>
     <div class="detail-row"><span>Party</span><strong>${party ? `${esc(party.name)} · ${isLeader(state, c) ? 'Leader' : 'Follower'}` : 'Solo'}</strong></div>
@@ -1170,6 +1193,18 @@ document.addEventListener('click', event => {
   if (bounty && issue({type:'bounty-' + bounty.dataset.bounty,id:bounty.dataset.id},{quiet:true})) bountyBoard();
   const shopSlotButton = event.target.closest('[data-shop-slot]');
   if (shopSlotButton) { shopSlot = shopSlotButton.dataset.shopSlot; shop(); }
+  const eggHatch = event.target.closest('[data-egg-hatch]');
+  if (eggHatch && issue({ type: 'egg-hatch', grade: eggHatch.dataset.eggHatch }, { quiet: true })) { toast('An egg hatched.'); petsModal(); return; }
+  const petEquip = event.target.closest('[data-pet-equip]');
+  if (petEquip) {
+    const owner = $('pet-owner')?.value;
+    if (owner && issue({ type: 'pet-equip', id: owner, uid: petEquip.dataset.petEquip }, { quiet: true })) { toast('Pet equipped.'); petsModal(); }
+    return;
+  }
+  const petUnequip = event.target.closest('[data-pet-unequip]');
+  if (petUnequip && issue({ type: 'pet-unequip', id: petUnequip.dataset.petUnequip }, { quiet: true })) { petsModal(); return; }
+  const petMerge = event.target.closest('[data-pet-merge]');
+  if (petMerge && issue({ type: 'pet-merge', grade: petMerge.dataset.petMerge }, { quiet: true })) { toast('Pets merged.'); petsModal(); return; }
   const gearSell = event.target.closest('[data-gear-sell]');
   if (gearSell && issue({ type: 'gear-sell', uid: gearSell.dataset.gearSell }, { quiet: true })) { toast('Sold to the merchant.'); shop(); return; }
   const achievementClaim = event.target.closest('[data-achievement-claim]');
@@ -1252,7 +1287,7 @@ $('dismiss-coach').onclick = () => { coachDismissed = true; renderUI(); };
 $('workspace-close').onclick = () => setWorkspace(false);
 $('gm-button').hidden = !gmEnabled;
 $('gm-button').onclick = showGm;
-$('recruit-button').onclick = recruit; $('settings-button').onclick = settings; $('bag-button').onclick = bag; $('guide-button').onclick = fieldGuide; $('bounty-button').onclick = bountyBoard; $('book-button').onclick = collectionBook; $('storage-button').onclick = storage; $('world-button').onclick = () => worldOverview();
+$('recruit-button').onclick = recruit; $('settings-button').onclick = settings; $('bag-button').onclick = bag; $('guide-button').onclick = fieldGuide; $('bounty-button').onclick = bountyBoard; $('book-button').onclick = collectionBook; $('pets-button').onclick = petsModal; $('storage-button').onclick = storage; $('world-button').onclick = () => worldOverview();
 $('modal-close').onclick = closeModal;
 $('save-button').onclick = () => { persist(); toast(saveError ? 'Export your guild to preserve progress.' : 'Guild saved.'); };
 $('zoom-in').onclick = () => { renderer.zoom(1.18); renderUI(); }; $('zoom-out').onclick = () => { renderer.zoom(1 / 1.18); renderUI(); };

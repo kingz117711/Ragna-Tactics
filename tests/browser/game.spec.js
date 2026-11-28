@@ -1123,3 +1123,17 @@ test('collection book pays an achievement and the merchant buys back storage gea
   await expect.poll(async () => (await readSave(page)).inventory.gearItems.length).toBe(before - 1);
   expect(errors).toEqual([]);
 });
+
+test('a common egg hatches at camp and the pet can be equipped to an adventurer', async ({ page }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const s = createGame(); s.inventory.eggs = { common: 1, rare: 0, epic: 0, legendary: 0 };
+  await page.addInitScript(raw => { if (!localStorage.length) localStorage.setItem('ragna-tactics:save:v1', raw); }, encodeSave(s));
+  await boot(page);
+  await page.locator('#pets-button').click();
+  await expect(page.locator('#modal-title')).toHaveText('Pets & eggs');
+  await page.locator('[data-egg-hatch="common"]').click();
+  await expect.poll(async () => (await readSave(page)).inventory.pets.length).toBe(1);
+  await page.locator('[data-pet-equip]').first().click();
+  await expect.poll(async () => (await readSave(page)).characters[0].pet).not.toBeNull();
+  expect(errors).toEqual([]);
+});

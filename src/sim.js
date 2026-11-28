@@ -1,5 +1,6 @@
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
+import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { FIRST_JOB_KIT, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog } from './data.js';
 
 // The elemental spellbook's flourish per element.
@@ -73,6 +74,7 @@ export function activeGearSets(c) {
 }
 export function stats(c) {
   const job = JOBS[c.job], item = EQUIPMENT[c.equipment] || EQUIPMENT.training;
+  const pet = petBonus(c.pet);
   const gear = Object.values(c.gear || {}).map(instance => ({ instance, item:itemOfInstance(instance) })).filter(entry => entry.item);
   const gearAttribute = key => gear.reduce((sum,{item}) => sum + (item[key] || 0),0);
   const { str = 0, vit = 0, agi = 0, int = 0, dex = 0, luk = 0 } = c.attributes || {};
@@ -94,10 +96,10 @@ export function stats(c) {
   const refined = gear.map(({instance}) => refineBonuses(instance));
   const cardBonus = key => gear.reduce((sum,{instance})=>
     sum + (instance.cards || []).reduce((value,id)=>value + CARDS[id][key],0),0);
-  const gearAtk = cardBonus('atk') + gear.reduce((sum,{item},i) => sum + (item.atk || 0) + refined[i].atk,0) + affix('atk');
+  const gearAtk = pet.atk + cardBonus('atk') + gear.reduce((sum,{item},i) => sum + (item.atk || 0) + refined[i].atk,0) + affix('atk');
   const gearMatk = gear.reduce((sum,{item},i) => sum + (item.matk || 0) + refined[i].matk,0) + affix('matk');
-  const gearDef = cardBonus('def') + gear.reduce((sum,{item},i) => sum + (item.def || 0) + refined[i].def,0) + affix('def');
-  const extraHp = gear.reduce((sum,{item}) => sum + (item.hp || 0),0) + affix('hp');
+  const gearDef = pet.def + cardBonus('def') + gear.reduce((sum,{item},i) => sum + (item.def || 0) + refined[i].def,0) + affix('def');
+  const extraHp = gear.reduce((sum,{item}) => sum + (item.hp || 0),0) + affix('hp') + pet.hp;
   const extraSp = gear.reduce((sum,{item}) => sum + (item.sp || 0),0) + affix('sp');
   const gearRange = Math.max(1,...gear.map(({item}) => item.range || 1)) - 1;
   // Set bonuses from rAthena's own item combinations: flat stats add, percentages scale
@@ -160,6 +162,8 @@ export function ensureRecords(s) {
   s.collection.monsters ||= {}; s.collection.items ||= {}; s.collection.cards ||= {};
   s.achievements ||= { claimed: {} }; s.achievements.claimed ||= {};
   s.milestones.bountiesClaimed ??= 0;
+  s.inventory.eggs ||= { common: 0, rare: 0, epic: 0, legendary: 0 };
+  s.inventory.pets ||= [];
   return s;
 }
 export function discoverRecords(s,{monster,item,card}={}) {
@@ -414,6 +418,54 @@ function applyCommand(s, cmd) {
     for (const [id, qty] of ingredients) s.inventory.materials[id] -= qty;
     s.inventory.equipment[cmd.item]++;
     log(s, 'Forged ' + EQUIPMENT[cmd.item].name + '.');
+    return null;
+  }
+  if (cmd.type === 'egg-hatch') {
+    ensureRecords(s);
+    const grade = cmd.grade;
+    if (!Object.hasOwn(EGG_HATCH, grade)) return 'Choose an egg to hatch.';
+    if (!(s.inventory.eggs[grade] > 0)) return `You have no ${PET_GRADE_INFO[grade].name} egg.`;
+    s.inventory.eggs[grade]--;
+    const roll = random(s) * 100;
+    let acc = 0, petGrade = grade;
+    for (const [candidate, chance] of Object.entries(EGG_HATCH[grade])) { acc += chance; if (roll < acc) { petGrade = candidate; break; } }
+    const species = PET_SPECIES[Math.floor(random(s) * PET_SPECIES.length)];
+    const pet = { uid: `p${s.nextId++}`, species, grade: petGrade };
+    s.inventory.pets.push(pet);
+    log(s, `A ${PET_GRADE_INFO[petGrade].name} ${MONSTERS[species].name} hatched.`);
+    return null;
+  }
+  if (cmd.type === 'pet-equip') {
+    ensureRecords(s);
+    const c = s.characters.find(v => v.id === cmd.id);
+    if (!c) return 'Choose an adventurer for the pet.';
+    if (c.mapId) return 'Return to camp to change pets.';
+    const index = s.inventory.pets.findIndex(v => v.uid === cmd.uid);
+    if (index < 0) return 'That pet is not in shared storage.';
+    if (c.pet) s.inventory.pets.push(c.pet);
+    c.pet = s.inventory.pets.splice(index, 1)[0];
+    log(s, `${c.name} is now with a ${PET_GRADE_INFO[c.pet.grade].name} ${MONSTERS[c.pet.species].name}.`);
+    return null;
+  }
+  if (cmd.type === 'pet-unequip') {
+    ensureRecords(s);
+    const c = s.characters.find(v => v.id === cmd.id);
+    if (!c || !c.pet) return 'No pet to put away.';
+    if (c.mapId) return 'Return to camp to change pets.';
+    s.inventory.pets.push(c.pet); c.pet = null;
+    return null;
+  }
+  if (cmd.type === 'pet-merge') {
+    ensureRecords(s);
+    const next = nextPetGrade(cmd.grade);
+    if (!next) return 'That grade cannot be merged further.';
+    const matches = s.inventory.pets.filter(v => v.grade === cmd.grade);
+    if (matches.length < PET_MERGE_COUNT) return `Merging needs ${PET_MERGE_COUNT} ${PET_GRADE_INFO[cmd.grade].name} pets.`;
+    const used = new Set(matches.slice(0, PET_MERGE_COUNT).map(v => v.uid));
+    s.inventory.pets = s.inventory.pets.filter(v => !used.has(v.uid));
+    const species = PET_SPECIES[Math.floor(random(s) * PET_SPECIES.length)];
+    s.inventory.pets.push({ uid: `p${s.nextId++}`, species, grade: next });
+    log(s, `Three ${PET_GRADE_INFO[cmd.grade].name} pets merged into a ${PET_GRADE_INFO[next].name} ${MONSTERS[species].name}.`);
     return null;
   }
   if (cmd.type === 'gear-sell') {
@@ -989,7 +1041,20 @@ function kill(s, m, killer) {
   if (random(s) < POTION_FIND_CHANCE && killer.potions < MAX_POTIONS && killer.hp > 0) {
     killer.potions++; effect(s, m.mapId, killer.x, killer.y, '+Red Potion', 'loot');
   }
+  // Eggs roll last so every earlier seeded outcome is unchanged.
+  rollEggs(s, m, killer);
   effect(s, m.mapId, m.x, m.y, '+' + def.zeny + 'z', 'loot');
+}
+function rollEggs(s, m, killer) {
+  ensureRecords(s);
+  const table = m.kind === 'baphomet' ? EGG_DROPS.baphomet : m.kind === 'phreeoni' ? EGG_DROPS.phreeoni : EGG_DROPS.field;
+  for (const [grade, chance] of Object.entries(table)) {
+    if (random(s) < chance) {
+      s.inventory.eggs[grade]++;
+      log(s, `${MONSTERS[m.kind].name} dropped a ${PET_GRADE_INFO[grade].name} egg.`);
+      effect(s, m.mapId, killer.x, killer.y, PET_GRADE_INFO[grade].name + ' egg', 'loot');
+    }
+  }
 }
 // Whether this job can restore HP at all: Novices heal themselves with First Aid, Assassins cannot.
 export function canHeal(c) {

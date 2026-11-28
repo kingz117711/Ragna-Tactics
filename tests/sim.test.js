@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals, canHeal, canHealAllies, character, sellPrice, ensureRecords, discoverRecords, addGearToBag, achievementState } from '../src/sim.js';
+import { PET_GRADE_INFO } from '../src/pets.js';
 import { OFFLINE_CAP, MONSTERS, mapBounds, SKILLS } from '../src/data.js';
 const ids = ['c1', 'c2'];
 test('a marked hunt survives manual repositioning, resume and offline settlement', () => {
@@ -779,4 +780,42 @@ test('a bounty claim counts toward the contract achievement', () => {
   s.bounty = { id: 'harvest', kills: 12 };
   assert.equal(command(s, { type: 'bounty-claim', id: 'harvest' }), null);
   assert.equal(s.milestones.bountiesClaimed, 1);
+});
+
+test('eggs hatch into pets whose grade follows the egg table', () => {
+  const s = createGame();
+  ensureRecords(s);
+  s.inventory.eggs.common = 1;
+  assert.equal(command(s, { type: 'egg-hatch', grade: 'common' }), null);
+  assert.equal(s.inventory.eggs.common, 0);
+  assert.equal(s.inventory.pets.length, 1);
+  assert.ok(['common', 'rare', 'epic'].includes(s.inventory.pets[0].grade));
+  assert.match(command(s, { type: 'egg-hatch', grade: 'common' }), /no Common egg/);
+});
+
+test('pets equip to an adventurer at camp, add a bonus, and return to storage', () => {
+  const s = createGame();
+  ensureRecords(s);
+  s.inventory.pets.push({ uid: 'p900', species: 'poring', grade: 'epic' });
+  const c = s.characters[0], before = stats(c);
+  assert.equal(command(s, { type: 'pet-equip', id: c.id, uid: 'p900' }), null);
+  assert.equal(c.pet.uid, 'p900');
+  assert.equal(s.inventory.pets.length, 0);
+  const after = stats(c);
+  assert.equal(after.atk - before.atk, PET_GRADE_INFO.epic.atk);
+  assert.equal(after.hp - before.hp, PET_GRADE_INFO.epic.hp);
+  assert.equal(command(s, { type: 'pet-unequip', id: c.id }), null);
+  assert.equal(c.pet, null);
+  assert.equal(stats(c).atk, before.atk);
+});
+
+test('three same-grade pets merge into one pet of the next grade', () => {
+  const s = createGame();
+  ensureRecords(s);
+  s.inventory.pets = ['a', 'b', 'c'].map(uid => ({ uid, species: 'fabre', grade: 'common' }));
+  assert.equal(command(s, { type: 'pet-merge', grade: 'common' }), null);
+  assert.equal(s.inventory.pets.length, 1);
+  assert.equal(s.inventory.pets[0].grade, 'rare');
+  assert.match(command(s, { type: 'pet-merge', grade: 'common' }), /needs 3/);
+  assert.match(command(s, { type: 'pet-merge', grade: 'legendary' }), /cannot be merged/);
 });

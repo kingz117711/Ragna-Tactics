@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-11-28 — Pets and eggs
+
+- Eggs in four grades (Common, Rare, Epic, Legendary) drop from field kills and
+  bosses (`EGG_DROPS` in `src/pets.js`). Field drops are rare: 1.2% common and
+  0.1% rare per kill. Baphomet drops rare and epic eggs; Phreeoni drops epic and
+  legendary eggs.
+- Hatching at camp rolls the pet grade from the egg table (`EGG_HATCH`). Pets
+  are tamed field monsters, so they use native monster sprites.
+- Pets equip to one adventurer at camp and add flat ATK, DEF and HP while equipped.
+- Merge: three pets of one grade become one pet of the next grade. Legendary
+  pets cannot merge.
+- New **Pets & eggs** button in the field notes. The character sheet shows the
+  equipped pet.
+- Tests: hatch table and egg counts, equip bonus through `stats()`, merge rules,
+  and a browser flow from hatch to equip.
+
 ## 2026-11-28 — Merchant sell-back, achievements, and collection book
 
 - Merchant sell-back: unworn equipment in shared storage sells for 50% of the
