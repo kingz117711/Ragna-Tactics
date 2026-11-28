@@ -1,0 +1,326 @@
+[
+  {
+    "id": "meadow",
+    "name": "South Prontera",
+    "region": "Prontera, Izlude & Mt. Mjolnir",
+    "levels": [
+      1,
+      4
+    ],
+    "props": 6,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "prontera-culvert",
+    "name": "Prontera Culvert",
+    "region": "Prontera, Izlude & Mt. Mjolnir",
+    "levels": [
+      5,
+      12
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "arena",
+    "name": "Labyrinth Forest",
+    "region": "Prontera, Izlude & Mt. Mjolnir",
+    "levels": [
+      12,
+      24
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "byalan-dungeon",
+    "name": "Byalan Dungeon",
+    "region": "Prontera, Izlude & Mt. Mjolnir",
+    "levels": [
+      22,
+      32
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "mjolnir-dead-pit",
+    "name": "Mjolnir Dead Pit",
+    "region": "Prontera, Izlude & Mt. Mjolnir",
+    "levels": [
+      30,
+      41
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "forest",
+    "name": "Payon Forest",
+    "region": "Payon & Alberta",
+    "levels": [
+      4,
+      8
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "payon",
+    "name": "Payon Cave",
+    "region": "Payon & Alberta",
+    "levels": [
+      12,
+      18
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "sunken-ship",
+    "name": "Sunken Ship",
+    "region": "Payon & Alberta",
+    "levels": [
+      17,
+      27
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "turtle-island",
+    "name": "Turtle Island",
+    "region": "Payon & Alberta",
+    "levels": [
+      34,
+      45
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "morroc",
+    "name": "Sograt Desert",
+    "region": "Morroc & Sograt Desert",
+    "levels": [
+      8,
+      14
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "lair",
+    "name": "Sograt Desert \u00b7 Phreeoni",
+    "region": "Morroc & Sograt Desert",
+    "levels": [
+      18,
+      30
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "ant-hell",
+    "name": "Ant Hell",
+    "region": "Morroc & Sograt Desert",
+    "levels": [
+      28,
+      40
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "pyramid-dungeon",
+    "name": "Pyramid Dungeon",
+    "region": "Morroc & Sograt Desert",
+    "levels": [
+      39,
+      50
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "sphinx",
+    "name": "Sphinx",
+    "region": "Morroc & Sograt Desert",
+    "levels": [
+      49,
+      62
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "geffen-dungeon",
+    "name": "Geffen Dungeon",
+    "region": "Geffen & Al De Baran",
+    "levels": [
+      42,
+      54
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "orc-village",
+    "name": "Orc Village",
+    "region": "Geffen & Al De Baran",
+    "levels": [
+      54,
+      65
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "orc-dungeon",
+    "name": "Orc Dungeon",
+    "region": "Geffen & Al De Baran",
+    "levels": [
+      64,
+      75
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "clock-tower",
+    "name": "Clock Tower",
+    "region": "Geffen & Al De Baran",
+    "levels": [
+      73,
+      85
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "glast-heim",
+    "name": "Glast Heim",
+    "region": "Geffen & Al De Baran",
+    "levels": [
+      84,
+      97
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "juno-field",
+    "name": "Juno Field",
+    "region": "Juno & Hugel",
+    "levels": [
+      88,
+      100
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "magma-dungeon",
+    "name": "Magma Dungeon",
+    "region": "Juno & Hugel",
+    "levels": [
+      99,
+      113
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "abyss-lake",
+    "name": "Abyss Lake",
+    "region": "Juno & Hugel",
+    "levels": [
+      112,
+      127
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "thanatos-tower",
+    "name": "Thanatos Tower",
+    "region": "Juno & Hugel",
+    "levels": [
+      125,
+      139
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "ice-dungeon",
+    "name": "Ice Dungeon",
+    "region": "Rachel & Lighthalzen",
+    "levels": [
+      99,
+      113
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "rachel-sanctuary",
+    "name": "Rachel Sanctuary",
+    "region": "Rachel & Lighthalzen",
+    "levels": [
+      108,
+      125
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "biolabs-2f",
+    "name": "Biolabs 2F",
+    "region": "Rachel & Lighthalzen",
+    "levels": [
+      125,
+      142
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  },
+  {
+    "id": "biolabs-3f",
+    "name": "Biolabs 3F",
+    "region": "Rachel & Lighthalzen",
+    "levels": [
+      140,
+      150
+    ],
+    "props": 2,
+    "landmarks": 3,
+    "hunts": 2
+  }
+]

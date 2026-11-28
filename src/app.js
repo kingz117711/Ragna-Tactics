@@ -84,7 +84,7 @@ function atlasResults() {
         const countHere = state.characters.filter(c => c.mapId === map.id).length;
         return `<article class="atlas-map ${current ? 'atlas-current' : ''}" data-atlas-destination="${map.id}">
           <div class="atlas-map-meta"><span>${map.type} · Lv. ${map.min}–${map.max}</span><span class="atlas-status ${live ? 'is-live' : ''}">${live ? 'Playable' : 'Planned'}</span></div>
-          ${live ? `<img src="${sprites.monsterPortrait(live.monster)}" alt="">` : ''}
+          <img class="atlas-field-preview" src="/assets/world-art/${map.id}/preview.webp" loading="lazy" decoding="async" alt="">
           <h4>${map.name}</h4><p>${map.note}</p>
           ${live ? `<div class="atlas-map-footer"><span>${countHere ? countHere + (countHere === 1 ? ' adventurer' : ' adventurers') : ''}</span><button type="button" data-atlas-map="${map.id}" ${current ? 'aria-current="location"' : ''}>${atlasFromDeployment ? 'Choose destination' : current ? 'Return to field' : 'View field'} <span aria-hidden="true">↗</span></button></div>` : ''}
         </article>`;
@@ -1675,7 +1675,8 @@ async function start() {
     window.__ragnaDebug = { renderer };
     let loaded;
     try { loaded = loadGame(localStorage); } catch (err) { failure(err.message, true); return; }
-    state = loaded.state; await settle(loaded.elapsed);
+    state = loaded.state; await Promise.all([settle(loaded.elapsed), renderer.fieldArt.select(renderer.mapId)]);
+    for (const id of Object.keys(MAPS)) renderer.fieldArt.preview(id).catch(() => {});
     ready = true; $('loading').hidden = true; renderUI(); persist();
     if (loaded.warning) toast(loaded.warning);
     lastTime = performance.now(); requestAnimationFrame(frame);

@@ -2351,7 +2351,7 @@ select{
 }
 .atlas-map:hover { border-color: color-mix(in srgb, var(--region-ink) 65%, transparent); }
 .atlas-map.atlas-current { border-color: #c6d99b; }
-.atlas-map img { position: absolute; z-index: -1; width: 74px; height: 66px; object-fit: contain; right: 4px; bottom: 20px; opacity: .18; pointer-events: none; }
+.atlas-map .atlas-field-preview { display: block; width: 100%; height: 96px; object-fit: contain; background: radial-gradient(ellipse, #33443d, #172726 75%); border-radius: 5px; margin-top: 7px; pointer-events: none; }
 .atlas-map-meta { display: flex; justify-content: space-between; align-items: center; gap: 6px; color: var(--region-ink); font-size: 10px; }
 .atlas-status { border: 1px solid #ccb98d5c; border-radius: 4px; padding: 2px 5px; color: #e5d5b3; }
 .atlas-status.is-live { border-color: #b8d19560; color: #cce5ad; background: #213b31; }

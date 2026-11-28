@@ -77,6 +77,8 @@ then brings them together for tactical boss encounters.
 - No production backend, paid services, accounts, or deployment are configured.
   Avoid importing the old game's account/shop/social infrastructure into this game.
 
+For map work, start with [the authored map packages](tools/world-art/README.md) and [the next map task](docs/world-art/NEXT-AGENT.md). Register scenery, actor feet and minimap inputs on the same projected surface.
+
 ## Work and handoff
 
 Keep changes focused. Do not add a framework or replace the working app shell as

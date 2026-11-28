@@ -151,3 +151,8 @@ this game's catalog, occupy distinct slots, and carry a bonus the stat model can
 Combinations whose only effects are resistances, status immunities or other mechanics this
 game does not simulate are omitted rather than reduced. Same GPL-3.0 data license as the
 item database above; Ragnarok Online artwork is not covered by it.
+
+
+## World environments
+
+The 27 fixed-view environments, shared cutout props and terrain material samples under public/assets/world-art were created for Ragna Tactics with OpenAI image generation and project-authored composition and placement data. The player's supplied gameplay screenshots and publisher material informed the visual direction. The original reference screenshots are external to the shipped asset set. Existing imported character and monster assets retain the provenance listed above.

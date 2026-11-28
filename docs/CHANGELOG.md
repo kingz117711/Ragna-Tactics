@@ -31,6 +31,10 @@
   inline refinement, `300×400` RO card socketing frames, and Guild Bag slot
   filters + character switcher + direct equipping (`tests/ro-overhaul.test.js`).
 
+## 2026-11-29 — Authored world art and camera registration
+
+Prepared 27 individual fixed-angle environment packages and atlas previews. Integrated the six current fields, image-backed minimaps, relief-aware pointer targeting and ground-contact drawing. Fixed the early camera transform restore that separated trees and actors from their field. Added a browser regression and a sandbox-ready map authoring handoff.
+
 ## 2026-11-28 — Camera fit, chunk-budgeted terrain, and apron culling
 
 - Ported the terrain visual pass onto this branch (`src/terrain.js`, 24 tiles,

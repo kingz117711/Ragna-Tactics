@@ -40,9 +40,9 @@ window.HTMLCanvasElement.prototype.getContext = function () {
   return new Proxy({ imageSmoothingEnabled: false, canvas }, {
     get(target, key) {
       if (key in target) return target[key];
+      if (key === 'measureText') return text => ({ width: String(text).length * 7 });
       if (key === 'toDataURL') return () => 'data:image/png;base64,';
       if (key === 'createLinearGradient' || key === 'createRadialGradient' || key === 'createPattern') return () => ({ addColorStop() {} });
-      if (key === 'measureText') return text => ({ width: String(text || '').length * 7 });
       if (key === 'getImageData') return (x, y, w, h) => ({ data: new Uint8ClampedArray(Math.max(1, w * h * 4)) });
       return () => {};
     },
@@ -57,6 +57,7 @@ class FakeImage {
   constructor() { this.onload = null; this.onerror = null; this.width = 512; this.height = 512; this.complete = true; }
   set src(value) { this._src = value; setTimeout(() => this.onload && this.onload(), 0); }
   get src() { return this._src; }
+  async decode() {}
 }
 window.Image = FakeImage;
 globalThis.Image = FakeImage;
@@ -70,7 +71,7 @@ globalThis.window = window;
 globalThis.document = window.document;
 
 
-await import(resolve(root, 'src/app.js'));
+await import('../src/app.js');
 await new Promise(r => setTimeout(r, 2500));
 
 const $ = id => window.document.getElementById(id);
