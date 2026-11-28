@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals, canHeal, canHealAllies, character, sellPrice, ensureRecords, discoverRecords, addGearToBag, achievementState, guildState, GUILD_QUESTS } from '../src/sim.js';
+import { createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals, canHeal, canHealAllies, character, sellPrice, ensureRecords, discoverRecords, addGearToBag, achievementState, guildState, GUILD_QUESTS, activeCardCombos } from '../src/sim.js';
 import { PET_GRADE_INFO } from '../src/pets.js';
-import { OFFLINE_CAP, MONSTERS, mapBounds, SKILLS } from '../src/data.js';
+import { OFFLINE_CAP, MONSTERS, mapBounds, SKILLS, CARDS, CARD_COMBOS } from '../src/data.js';
 const ids = ['c1', 'c2'];
 test('a marked hunt survives manual repositioning, resume and offline settlement', () => {
   const s = createGame();
@@ -873,3 +873,18 @@ test('guild quests count progress from the stage start and pay once per stage', 
   assert.equal(guildState(s).progress, 0);
 });
 
+
+test('a card combo is active only while all of its cards are worn and adds its bonus', () => {
+  const s = createGame();
+  const c = s.characters[0];
+  const base = stats(c);
+  c.gear = { weapon: { uid: 'g900', itemId: 'knife', refine: 0, affixes: [], cards: ['scorpion'] } };
+  assert.equal(activeCardCombos(c).length, 0);
+  c.gear.head = { uid: 'g901', itemId: 'cap', refine: 0, affixes: [], cards: ['skeleton'] };
+  assert.deepEqual(activeCardCombos(c).map(combo => combo.id), ['desert-hunt']);
+  const withCombo = stats(c).atk;
+  c.gear.head.cards = [];
+  assert.equal(activeCardCombos(c).length, 0);
+  assert.equal(withCombo - stats(c).atk, CARDS.skeleton.atk + CARD_COMBOS[0].bonus.atk);
+  assert.ok(withCombo > base.atk);
+});

@@ -14,7 +14,10 @@
   persistence layer migrates `s.bounty` on load.
 - Guild: `s.guild` = {name, logo, questStage, questBase}. `guildState` and `GUILD_QUESTS`
   live in `sim.js`. Quest progress reads existing milestones, so no new counters are needed.
-- Still open: card combos and sets. Guild membership is the roster; there is no multiplayer guild yet.
+- Card combos: `CARD_COMBOS` (data.js), `wornCards` / `activeCardCombos` (sim.js). Only
+  four cards exist, so combos are limited to those. More combos need more cards.
+- Open items after this round: homunculi (needs native sprites), a visual check of the
+  chat box and command deck on phone and desktop, and a browser run of the suite.
 
 # Milestone handoff — 2026-11-28
 

@@ -1,7 +1,7 @@
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
-import { FIRST_JOB_KIT, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog } from './data.js';
+import { FIRST_JOB_KIT, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 
 // The elemental spellbook's flourish per element.
 // Red Potions are bought at the camp merchant or found on the field; no free refills.
@@ -72,9 +72,27 @@ export function activeGearSets(c) {
     return Boolean(watched && compare(watched.instance.refine || 0, rule.op, rule.value));
   }));
 }
+// Cards worn anywhere on the adventurer: socketed on gear pieces, or in the legacy single slot.
+export function wornCards(c) {
+  const cards = [];
+  for (const instance of Object.values(c.gear || {})) for (const id of instance?.cards || []) cards.push(id);
+  if (c.card) cards.push(c.card);
+  return cards;
+}
+export function activeCardCombos(c) {
+  const worn = new Set(wornCards(c));
+  return CARD_COMBOS.filter(combo => combo.cards.every(id => worn.has(id)));
+}
+function cardComboBonus(c) {
+  return activeCardCombos(c).reduce((sum, combo) => {
+    for (const [key, value] of Object.entries(combo.bonus)) sum[key] = (sum[key] || 0) + value;
+    return sum;
+  }, {});
+}
 export function stats(c) {
   const job = JOBS[c.job], item = EQUIPMENT[c.equipment] || EQUIPMENT.training;
   const pet = petBonus(c.pet);
+  const combo = cardComboBonus(c);
   const gear = Object.values(c.gear || {}).map(instance => ({ instance, item:itemOfInstance(instance) })).filter(entry => entry.item);
   const gearAttribute = key => gear.reduce((sum,{item}) => sum + (item[key] || 0),0);
   const { str = 0, vit = 0, agi = 0, int = 0, dex = 0, luk = 0 } = c.attributes || {};
@@ -96,10 +114,10 @@ export function stats(c) {
   const refined = gear.map(({instance}) => refineBonuses(instance));
   const cardBonus = key => gear.reduce((sum,{instance})=>
     sum + (instance.cards || []).reduce((value,id)=>value + CARDS[id][key],0),0);
-  const gearAtk = pet.atk + cardBonus('atk') + gear.reduce((sum,{item},i) => sum + (item.atk || 0) + refined[i].atk,0) + affix('atk');
+  const gearAtk = pet.atk + (combo.atk || 0) + cardBonus('atk') + gear.reduce((sum,{item},i) => sum + (item.atk || 0) + refined[i].atk,0) + affix('atk');
   const gearMatk = gear.reduce((sum,{item},i) => sum + (item.matk || 0) + refined[i].matk,0) + affix('matk');
-  const gearDef = pet.def + cardBonus('def') + gear.reduce((sum,{item},i) => sum + (item.def || 0) + refined[i].def,0) + affix('def');
-  const extraHp = gear.reduce((sum,{item}) => sum + (item.hp || 0),0) + affix('hp') + pet.hp;
+  const gearDef = pet.def + (combo.def || 0) + cardBonus('def') + gear.reduce((sum,{item},i) => sum + (item.def || 0) + refined[i].def,0) + affix('def');
+  const extraHp = gear.reduce((sum,{item}) => sum + (item.hp || 0),0) + affix('hp') + pet.hp + (combo.hp || 0);
   const extraSp = gear.reduce((sum,{item}) => sum + (item.sp || 0),0) + affix('sp');
   const gearRange = Math.max(1,...gear.map(({item}) => item.range || 1)) - 1;
   // Set bonuses from rAthena's own item combinations: flat stats add, percentages scale

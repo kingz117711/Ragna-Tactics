@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-11-28 — Card combos
+
+- Four hand-picked card combos (`CARD_COMBOS` in `src/data.js`), original designs
+  rather than imports. A combo is active while every listed card is worn anywhere
+  on the adventurer (socketed gear or the legacy card slot): Desert Hunt
+  (Scorpion + Archer Skeleton, +12 ATK), Stone Guard (Peco + Phreeoni, +10 DEF),
+  Pack Rider (Peco + Scorpion, +6 DEF, +80 Max HP), MVP Banner (all three of
+  Phreeoni, Scorpion, Archer Skeleton, +20 ATK, +200 Max HP).
+- Active combos apply inside `stats()` and show on the character sheet.
+- Tests: combo activation across gear pieces and the exact ATK delta.
+
 ## 2026-11-28 — Guild profile and guild quests
 
 - **Guild** button in the field notes: rename the guild (1–24 characters), pick

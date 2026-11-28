@@ -224,6 +224,14 @@ export const ATTRIBUTES = {
   luk: { name: 'Luck', effect: '+1% chance per point for a 150% basic attack' },
 };
 export const ATTRIBUTE_CAP = 60;
+// Hand-picked card combos. A combo is active while every listed card is socketed on the
+// adventurer's gear (or their legacy card slot). These are original designs, not imported combos.
+export const CARD_COMBOS = [
+  { id: 'desert-hunt', name: 'Desert Hunt', cards: ['scorpion', 'skeleton'], bonus: { atk: 12 }, description: '+12 ATK' },
+  { id: 'stone-guard', name: 'Stone Guard', cards: ['peco', 'phreeoni'], bonus: { def: 10 }, description: '+10 DEF' },
+  { id: 'pack-rider', name: 'Pack Rider', cards: ['peco', 'scorpion'], bonus: { def: 6, hp: 80 }, description: '+6 DEF · +80 Max HP' },
+  { id: 'mvp-banner', name: 'MVP Banner', cards: ['phreeoni', 'scorpion', 'skeleton'], bonus: { atk: 20, hp: 200 }, description: '+20 ATK · +200 Max HP' },
+];
 export const CARDS = {
   skeleton: { name:'Archer Skeleton Card', description:'+8 ATK', atk:8, def:0 },
   phreeoni: { name: 'Phreeoni Card', description: '+4 ATK · +3 DEF', atk: 4, def: 3 },
