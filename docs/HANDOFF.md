@@ -27,8 +27,11 @@ branch and are unrelated to terrain.
 Every one of the 59 jobs now draws its own native client body in both genders:
 the shipped wardrobe covers Novice → transcendent, and `public/assets/wardrobe/classes/`
 (`scripts/import_class_sprites.py`, indexed as `classWardrobe`) covers the other 40,
-including the 4th jobs and the Doram line. Skill icons (161) and item icons (524) are
-genuine client art as well, so nothing on screen is a drawn stand-in any more.
+including the 4th jobs and the Doram line. All 229 skills (`public/assets/skill-icons/`
++ `src/skill-icons.json`), all 524/545 equipment items (`public/assets/equipment-icons/`),
+all 4 monster cards (`public/assets/card-art/`, `300×400` client `cardbmp` art), and
+all 17 potions/ores/field materials (`public/assets/item-icons/`) use genuine client
+art verified by `npm run assets:verify`, with zero procedural CSS skill placeholders.
 
 Equipment is no longer a handful of prototypes: `src/gear-catalog.json` holds 524
 icon-backed weapons and armour with real renewal stats, and the guild camp's merchant
@@ -63,10 +66,12 @@ Next: refine UX around the new catalog, and the merchant's restock/inflation cur
 
 Skills are trained in the Character panel → **Skills** page. Each class family has
 its own catalog (`SKILLS` in `src/data.js`); every skill has ranks that unlock at
-job levels. Training is camp-only, one rank per command (`skill-learn`), and the
-player picks which learned skill casts (`skill-active`). A promotion wipes ranks
-and starts the new line with its rank-1 signature skill, so nobody is ever left
-without a cast.
+job levels. Training is camp-only, one rank per command (`skill-learn`), and
+active skills can be arranged into a `1 → 4` Auto-Cast Combo Priority queue via
+`skill-slot`, `skill-reorder`, and `skill-preset` (`passive` skills apply
+permanently and never occupy active combo slots). Base Level caps at `150`
+(`MAX_BASE_LEVEL`), ASPD caps at `192` (`MAX_ASPD`), and DEX/INT reduce variable
+cast time down to `0s` instant cast at `150` DEX or `2×DEX + INT >= 360`.
 
 Rules to keep: strikes hit one target, area skills sweep at most three foes and
 stagger them, heals take the most wounded allies, buffs refresh rather than spam.

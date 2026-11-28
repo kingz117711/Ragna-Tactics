@@ -359,7 +359,7 @@ test('preview and commit a personal stat build at camp', async ({page}) => {
   await page.locator('[data-action="attributes"]').click();
   await page.getByRole('button',{name:'Increase Vitality'}).click();
   await page.getByRole('button',{name:'Increase Strength'}).click();
-  await expect(page.locator('#stat-remaining')).toHaveText('4 points available');
+  await expect(page.locator('#stat-remaining')).toHaveText('105 points available');
   await page.locator('#modal').screenshot({path:'artifacts/stat-training.png'});
   await page.locator('#train-stats').click();
   await page.reload(); await expect(page.locator('#loading')).toBeHidden();
@@ -456,7 +456,7 @@ test('train skill ranks on the Skills page and cast the chosen skill in the fiel
   await page.locator('[data-character="c1"]').first().click();
   await page.locator('#adventurer-workspace').click();
   await page.locator('[data-workspace-page="skills"]').click();
-  await expect(page.locator('.skill-row')).toHaveCount(3);
+  await expect(page.locator('.skill-row')).toHaveCount(6);
   // Bash trains first and becomes the active cast.
   await page.locator('[data-workspace-learn="bash"]').click();
   await expect(page.locator('[data-workspace-active="bash"]')).toHaveText('Casting');

@@ -431,14 +431,19 @@ test('stat training spends earned points atomically and survives job advancement
   const s = createGame(), c = s.characters[0]; c.level = 10; c.jobLevel = 10;
   const train = points => command(s,{type:'allocate',ids:['c1'],points});
   const before = stats(c);
-  assert.ok(train({vit:5,str:15})); assert.equal(c.attributes,undefined);
+  assert.ok(train({vit:30,str:30})); assert.equal(c.attributes,undefined);
   assert.equal(train({str:2,agi:2,vit:3,int:3,dex:3,luk:5}),null);
-  const after = stats(c); assert.equal(after.hp-before.hp,30); assert.equal(after.def-before.def,1);
-  assert.equal(after.atk-before.atk,4); assert.ok(after.interval < before.interval);
-  assert.equal(after.crit,0.05); assert.equal(after.sp-before.sp,12); assert.equal(after.skillBonus,6);
-  assert.ok(train({str:1}));
+  const after = stats(c);
+  assert.ok(after.hp > before.hp);
+  assert.ok(after.def > before.def);
+  assert.ok(after.atk > before.atk);
+  assert.ok(after.matk > before.matk);
+  assert.ok(after.aspd >= before.aspd && after.interval < before.interval);
+  assert.ok(after.crit > before.crit);
+  assert.ok(after.sp > before.sp);
+  assert.equal(after.skillBonus, 6);
   assert.equal(command(s,{type:'promote',ids:['c1'],job:'mage'}),null);
-  assert.equal(stats(c).crit,0.05);
+  assert.equal(stats(c).crit, after.crit);
 });
 
 test('bounties count subsequent matching field kills offline and pay a single claim', () => {

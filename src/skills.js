@@ -86,10 +86,13 @@ export function learnedPassive(skills) {
 // ---------------------------------------------------------------------------
 // Active casts
 // ---------------------------------------------------------------------------
+export const isActiveSkill = id => Boolean(SKILLS[id] && SKILLS[id].shape !== 'passive');
 export function activeSlots(c) {
   const slots = Array.isArray(c?.activeSkills) ? c.activeSkills.filter(id => typeof id === 'string') : [];
   const single = c?.activeSkill ? [c.activeSkill] : [];
-  return [...new Set([...slots, ...single])].filter(id => canLearnSkill(c?.job, id) && learnedRank(c, id) > 0).slice(0, ACTIVE_SLOTS);
+  return [...new Set([...slots, ...single])]
+    .filter(id => isActiveSkill(id) && canLearnSkill(c?.job, id) && learnedRank(c, id) > 0)
+    .slice(0, ACTIVE_SLOTS);
 }
 export function activeSkillId(c) {
   const [first] = activeSlots(c);
@@ -114,7 +117,8 @@ export function buildSkills(buildId, job) {
 // Default loadout for a freshly promoted adventurer: rank-1 signature cast.
 export function defaultSkills(job) {
   const id = signatureSkillId(job);
-  return { skills: id ? { [id]: 1 } : {}, activeSkill: id, activeSkills: id ? [id] : [] };
+  const castable = id && isActiveSkill(id);
+  return { skills: id ? { [id]: 1 } : {}, activeSkill: castable ? id : null, activeSkills: castable ? [id] : [] };
 }
 // Kept for callers that only need the multiplier.
 export { skillPower as skillMultiplier } from './skillcore.js';

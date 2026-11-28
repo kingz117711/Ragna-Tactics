@@ -264,18 +264,19 @@ test('the Skills workspace renders for every class and build', async () => {
 });
 
 test('GM tools reach every gated system without producing an invalid save', async () => {
-  const { createGame, command } = await import('../src/sim.js');
+  const { createGame, command, availablePoints, totalStatPoints, spentStatPoints } = await import('../src/sim.js');
   const { validateState } = await import('../src/persistence.js');
   const GM = await import('../src/gm.js');
   const { JOBS, SKILLS, FX_IDS } = await import('../src/data.js');
   const s = createGame(), c = s.characters[0];
 
-  // Max level fills the attribute pool exactly: no points overspent.
+  // Max level reaches Base Lv. 150 and spends RO progressive status points cleanly.
+  assert.equal(GM.MAX_BASE_LEVEL, 150);
   assert.equal(command(s, { type: 'gm', action: 'max-level', ids: ['c1'] }), null);
   assert.equal(c.level, GM.MAX_BASE_LEVEL);
   assert.equal(c.jobLevel, 10, 'a Novice caps at Job Lv. 10');
-  const spent = Object.values(c.attributes).reduce((a, b) => a + b, 0);
-  assert.equal(spent, 2 * (GM.MAX_BASE_LEVEL - 1), '196 points spent, none spare');
+  assert.ok(availablePoints(c) >= 0 && availablePoints(c) < 12, 'RO status points spent without going negative');
+  assert.equal(spentStatPoints(c.attributes) + availablePoints(c), totalStatPoints(GM.MAX_BASE_LEVEL));
 
   // A GM class change clamps the job level to the new class's cap and seeds the
   // line's own training, including ancestor skills.

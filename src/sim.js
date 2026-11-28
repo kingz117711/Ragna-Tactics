@@ -1,6 +1,6 @@
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
-import { FIRST_JOB_KIT, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
+import { FIRST_JOB_KIT, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, isActiveSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
 
 // The elemental spellbook's flourish per element.
 const ELEMENT_FX = { fire: 'fireBall', water: 'frostNova', wind: 'jupitel', earth: 'quake', holy: 'holyLight', ghost: 'soulBlast', poison: 'venom' };
@@ -10,13 +10,37 @@ const ELEMENT_FX = { fire: 'fireBall', water: 'frostNova', wind: 'jupitel', eart
 export const swing = unit => { unit.attackSwing = (unit.attackSwing || 0) + 1; return unit.attackSwing; };
 // Skill flourishes that also stagger their victims.
 const STUNNING_SKILL_FX = new Set(['quake', 'spark', 'gale']);
+const RANGED_WEAPON_KINDS = new Set(['Bow', 'Musical Instrument', 'Whip', 'Revolver', 'Rifle', 'Gatling Gun', 'Shotgun', 'Grenade Launcher']);
+const RANGED_FAMILIES = new Set(['archer', 'hunter', 'bard', 'dancer', 'gunslinger']);
 
 export function random(state) {
   state.seed = (Math.imul(state.seed, 1664525) + 1013904223) >>> 0;
   return state.seed / 4294967296;
 }
+// Ragnarok Online Renewal status-point progression (Base Lv. 1–150, Base Stat 1–120).
+export const RO_INITIAL_STAT_POINTS = 100;
+export const statPointGain = level => (level < 100 ? Math.floor(level / 5) + 3 : Math.floor(level / 10) + 13);
+export function totalStatPoints(level = 1) {
+  let pts = RO_INITIAL_STAT_POINTS;
+  const clamped = Math.max(1, Math.min(MAX_BASE_LEVEL, Math.floor(level || 1)));
+  for (let l = 1; l < clamped; l++) pts += statPointGain(l);
+  return pts;
+}
+export const statRaiseCost = baseStat => (baseStat < 100
+  ? Math.floor((Math.max(1, baseStat) - 1) / 10) + 2
+  : 4 * Math.floor((baseStat - 100) / 5) + 16);
+export function statRangeCost(currentAdded = 0, addCount = 0) {
+  let cost = 0;
+  for (let step = 0; step < addCount; step++) cost += statRaiseCost(1 + currentAdded + step);
+  return cost;
+}
+export function spentStatPoints(attributes = {}) {
+  return Object.entries(attributes || {}).reduce((sum, [id, count]) => (
+    Object.hasOwn(ATTRIBUTES, id) && count > 0 ? sum + statRangeCost(0, count) : sum
+  ), 0);
+}
 export function availablePoints(c) {
-  return 2 * (c.level - 1) - Object.values(c.attributes || {}).reduce((sum, points) => sum + points, 0);
+  return totalStatPoints(c?.level || 1) - spentStatPoints(c?.attributes);
 }
 export function refineBonuses(instance) {
   const item = GEAR_ITEMS[instance?.itemId] || (typeof instance === 'string' ? GEAR_ITEMS[instance] : null);
@@ -35,7 +59,7 @@ export function refineBonuses(instance) {
   return { atk:value, matk:value, def:0 };
 }
 function itemOfInstance(instance) { return GEAR_ITEMS[typeof instance === 'string' ? instance : instance?.itemId]; }
-export function canEquipGear(jobId, itemId, baseLevel = 99) {
+export function canEquipGear(jobId, itemId, baseLevel = MAX_BASE_LEVEL) {
   const item = GEAR_ITEMS[itemId];
   if (!item || baseLevel < (item.equipLevel || 0) || item.excluded?.includes(jobId)) return false;
   if (!item.classes) return true;
@@ -70,19 +94,33 @@ export function stats(c) {
   const gear = Object.values(c.gear || {}).map(instance => ({ instance, item:itemOfInstance(instance) })).filter(entry => entry.item);
   const gearAttribute = key => gear.reduce((sum,{item}) => sum + (item[key] || 0),0);
   const { str = 0, vit = 0, agi = 0, int = 0, dex = 0, luk = 0 } = c.attributes || {};
-  const totalStr = str + gearAttribute('str'), totalVit = vit + gearAttribute('vit'), totalAgi = agi + gearAttribute('agi');
-  const totalInt = int + gearAttribute('int'), totalDex = dex + gearAttribute('dex'), totalLuk = luk + gearAttribute('luk');
+  const bonusStr = gearAttribute('str'), bonusVit = gearAttribute('vit'), bonusAgi = gearAttribute('agi');
+  const bonusInt = gearAttribute('int'), bonusDex = gearAttribute('dex'), bonusLuk = gearAttribute('luk');
+  const totalStr = str + bonusStr, totalVit = vit + bonusVit, totalAgi = agi + bonusAgi;
+  const totalInt = int + bonusInt, totalDex = dex + bonusDex, totalLuk = luk + bonusLuk;
+  const roStr = 1 + totalStr, roAgi = 1 + totalAgi, roVit = 1 + totalVit;
+  const roInt = 1 + totalInt, roDex = 1 + totalDex, roLuk = 1 + totalLuk;
+  const roAttributes = {
+    str: { base: 1 + str, bonus: bonusStr, total: roStr, nextCost: str < ATTRIBUTE_CAP ? statRaiseCost(1 + str) : null },
+    agi: { base: 1 + agi, bonus: bonusAgi, total: roAgi, nextCost: agi < ATTRIBUTE_CAP ? statRaiseCost(1 + agi) : null },
+    vit: { base: 1 + vit, bonus: bonusVit, total: roVit, nextCost: vit < ATTRIBUTE_CAP ? statRaiseCost(1 + vit) : null },
+    int: { base: 1 + int, bonus: bonusInt, total: roInt, nextCost: int < ATTRIBUTE_CAP ? statRaiseCost(1 + int) : null },
+    dex: { base: 1 + dex, bonus: bonusDex, total: roDex, nextCost: dex < ATTRIBUTE_CAP ? statRaiseCost(1 + dex) : null },
+    luk: { base: 1 + luk, bonus: bonusLuk, total: roLuk, nextCost: luk < ATTRIBUTE_CAP ? statRaiseCost(1 + luk) : null },
+  };
+  const weaponEntry = c.gear?.weapon ? itemOfInstance(c.gear.weapon) : null;
+  const isRangedAtk = Boolean((weaponEntry?.kind && RANGED_WEAPON_KINDS.has(weaponEntry.kind))
+    || (!weaponEntry && RANGED_FAMILIES.has(job.family || c.job)));
   const element = spellElement(c);
   const build = selectedBuild(c.job, c.buildId);
-  const learned = element ? null : activeSkill(c);
-  const learnedRankNow = learned ? learnedRank(c, c.activeSkill) : 0;
+  const activeId = activeSkillId(c);
+  const learned = c.element ? null : activeSkill(c);
+  const learnedRankNow = learned && activeId ? learnedRank(c, activeId) : 0;
   // Passive skill ranks feed every derived stat below.
   const passive = learnedPassive(c.skills);
   // A learned active skill replaces the signature name, SP cost and cooldown.
-  // Elemental casters keep their prepared spell: their spellbook owns that path.
-  const spell = element ? ELEMENTS[element][combatJob(c.job)] : learned ? learned.name : build?.style === 'support' ? job.skill : build?.skills?.at(-1) || job.skill;
-  const hit = Math.max(0.65, Math.min(0.99, 0.94 + totalDex * 0.003 + totalLuk * 0.001 + (c.level - 1) * 0.0003));
-  const flee = Math.max(0.02, Math.min(0.45, 0.03 + totalAgi * 0.0045 + totalLuk * 0.001));
+  // Elemental casters keep their prepared spell when explicitly attuned via Spellbook.
+  const spell = c.element ? ELEMENTS[element][combatJob(c.job)] : learned ? learned.name : element ? ELEMENTS[element][combatJob(c.job)] : build?.style === 'support' ? job.skill : build?.skills?.at(-1) || job.skill;
   const affixes = gear.flatMap(({instance}) => instance?.affixes || []);
   const affix = key => affixes.filter(a => GEAR_AFFIXES[a.id]?.stat === key).reduce((sum,a) => sum + a.value,0);
   const refined = gear.map(({instance}) => refineBonuses(instance));
@@ -98,24 +136,73 @@ export function stats(c) {
   // the stat they name, and recovery points fold into regen (see scripts/build_gear_sets.py).
   const sets = activeGearSets(c);
   const setBonus = key => sets.reduce((sum, set) => sum + (set.bonus[key] || 0), 0);
-  const hitFinal = Math.max(0.65, Math.min(0.99, hit + passive.hit));
-  const fleeFinal = Math.max(0.02, Math.min(0.45, flee + passive.flee));
+
+  // RO HIT / FLEE / Perfect Dodge / CRIT
+  const hitScore = 175 + c.level + roDex + Math.floor(roLuk / 3) + Math.round(passive.hit * 100);
+  const fleeScore = Math.round((100 + c.level + roAgi + Math.floor(roLuk / 5) + setBonus('flee') + Math.round(passive.flee * 100)) * (1 + setBonus('fleePct') / 100));
+  const perfectDodge = 1 + Math.floor(roLuk / 10);
+  const hit = Math.max(0.65, Math.min(0.99, 0.94 + totalDex * 0.003 + totalLuk * 0.001 + (c.level - 1) * 0.0003 + passive.hit));
+  const flee = Math.max(0.02, Math.min(0.65, (0.03 + totalAgi * 0.0045 + totalLuk * 0.001 + setBonus('flee') * 0.002 + passive.flee) * (1 + setBonus('fleePct') / 100)));
+  const crit = (totalLuk > 0 ? (1 + totalLuk * 0.3) / 100 : 0) + affix('crit') / 100 + passive.crit + setBonus('crit') / 100;
+
+  // RO Attack Speed (ASPD): 200 - interval * 50, capped at MAX_ASPD = 192 (0.16s / 6.25 hits/s).
+  const baseAspd = 200 - job.interval * 50;
+  const speedPct = affix('speed') / 100 + passive.speed + setBonus('speed') / 100;
+  const rawAspd = baseAspd + totalAgi * 0.28 + totalDex * 0.07;
+  const aspdExact = Math.min(MAX_ASPD, 200 - (200 - rawAspd) * Math.max(0.25, 1 - speedPct));
+  const aspd = Math.min(MAX_ASPD, Math.round(aspdExact));
+  const interval = (200 - aspdExact) / 50;
+
+  // RO Variable Cast Time: reduced by DEX and INT, reaching 0s Instant Cast at 150 DEX or 2*DEX + INT >= 360.
+  const baseCastTime = build?.castTime ?? job.castTime ?? 0;
+  const castProgress = Math.max((roDex - 1) / 149, (roDex * 2 + roInt - 3) / 357);
+  const castReduction = Math.sqrt(Math.min(1, Math.max(0, castProgress)));
+  const castTime = baseCastTime > 0
+    ? (castProgress >= 1 ? 0 : Math.max(0.05, Math.round(baseCastTime * (1 - castReduction) * 100) / 100))
+    : 0;
+  const instantCast = baseCastTime > 0 && castTime === 0;
+  const castReductionPct = Math.round(castReduction * 100);
+
+  // RO Status ATK + Equip ATK (melee STR-primary, ranged Bow/Gun/Instrument/Whip DEX-primary).
+  const statusAtkDelta = isRangedAtk
+    ? totalDex * 2 + Math.floor(totalStr / 5) + Math.floor(totalLuk / 3) + Math.floor(roDex / 10) ** 2
+    : totalStr * 2 + Math.floor(totalDex / 5) + Math.floor(totalLuk / 3) + Math.floor(roStr / 10) ** 2;
+  const statusAtk = job.atk + (c.level - 1) * 2 + statusAtkDelta + passive.atk;
+  const equipAtk = item.atk + 2 * (c.refine || 0) + gearAtk + setBonus('atk') + (CARDS[c.card]?.atk || 0);
+  const atk = Math.round((statusAtk + equipAtk) * (1 + (c.buffAtk || 0)) * (1 + setBonus('atkPct') / 100));
+
+  // RO Status MATK + Equip MATK.
+  const statusMatkDelta = Math.floor(totalInt * 2 + Math.floor(totalInt / 2) + Math.floor(totalDex / 5) + Math.floor(totalLuk / 3) + Math.floor(roInt / 10) ** 2);
+  const statusMatk = job.atk + (c.level - 1) * 2 + statusMatkDelta + passive.matk;
+  const equipMatk = gearMatk + setBonus('matk');
+  const matk = Math.round((statusMatk + equipMatk) * (1 + setBonus('matkPct') / 100));
+
+  // RO Soft DEF + Hard DEF & Soft MDEF + Hard MDEF.
+  const softDef = job.def + Math.floor((c.level - 1) / 3) + Math.floor(totalVit / 2) + passive.def;
+  const hardDef = item.def + (c.refine || 0) + gearDef + setBonus('def') + (CARDS[c.card]?.def || 0);
+  const def = Math.round((softDef + hardDef) * (1 + setBonus('defPct') / 100));
+  const softMdef = totalInt + Math.floor(totalVit / 5) + Math.floor(totalDex / 5);
+  const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef');
+  const mdef = softMdef + hardMdef;
+
   return { ...job, element, build, skill:spell,
     cost:learned ? learned.sp : job.cost, cooldown:learned ? learned.cooldown : job.cooldown,
     skillRank:learnedRankNow,
-    // The elemental spellbook has no catalog row; report the flourish that matches
-    // the element so the inspector and effects stay consistent.
     skillFx:learned ? learned.fx : element ? ELEMENT_FX[element] || 'bolt' : null,
-    castTime:build?.castTime ?? job.castTime ?? 0, hit:hitFinal, flee:fleeFinal,
-    interval:job.interval / (1 + totalAgi / 100 + affix('speed') / 100 + passive.speed + setBonus('speed') / 100), skillBonus:totalDex * 2 + affix('skill') + passive.skill, crit:totalLuk / 100 + affix('crit') / 100 + passive.crit + setBonus('crit') / 100, regen:0.9 + totalInt * 0.025 + passive.regen + setBonus('hpRegen') * 0.01,
-    // Learned ranks add damage to the trained skill only, never to the class's
-    // built-in rotation, so existing build maths stay stable.
+    baseCastTime, castTime, castReductionPct, instantCast,
+    hit, flee, hitScore, fleeScore, perfectDodge,
+    aspd, aspdExact, maxAspd: MAX_ASPD, interval,
+    roAttributes, isRangedAtk,
+    statusAtk, equipAtk, statusMatk, equipMatk, softDef, hardDef, softMdef, hardMdef,
+    skillBonus:totalDex * 2 + affix('skill') + passive.skill,
+    crit,
+    regen:0.9 + totalInt * 0.03 + passive.regen + setBonus('hpRegen') * 0.01 + setBonus('spRegen') * 0.02,
     skillPower:learnedSkillPower(c),
-    hp:Math.round((job.hp + (c.level - 1) * 14 + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + setBonus('hpPct') / 100)),
-    atk:Math.round((job.atk + (c.level - 1) * 2 + item.atk + 2 * (c.refine || 0) + gearAtk + setBonus('atk') + totalStr * 2 + (CARDS[c.card]?.atk || 0) + passive.atk) * (1 + (c.buffAtk || 0)) * (1 + setBonus('atkPct') / 100)),
-    def:Math.round((job.def + Math.floor((c.level - 1) / 3) + item.def + (c.refine || 0) + gearDef + setBonus('def') + Math.floor(totalVit / 3) + (CARDS[c.card]?.def || 0) + passive.def) * (1 + setBonus('defPct') / 100)),
-    matk:Math.round((job.atk + (c.level - 1) * 2 + totalInt * 2 + gearMatk + setBonus('matk') + passive.matk) * (1 + setBonus('matkPct') / 100)), mdef:gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef'),
-    blindRes:gear.reduce((sum,{item}) => sum + (item.blindRes || 0),0), sp:Math.round((45 + c.level * 4 + totalInt * 4 + extraSp + setBonus('sp') + passive.sp) * (1 + setBonus('spPct') / 100)), range:job.range + gearRange + passive.range };
+    hp:Math.round((job.hp + (c.level - 1) * 14 + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + setBonus('hpPct') / 100)),
+    atk, def, matk, mdef,
+    blindRes:gear.reduce((sum,{item}) => sum + (item.blindRes || 0),0),
+    sp:Math.round((45 + c.level * 4 + totalInt * 4 + extraSp + setBonus('sp') + passive.sp) * (1 + totalInt * 0.003 + setBonus('spPct') / 100)),
+    range:job.range + gearRange + passive.range };
 }
 export function character(id, name, sex = 'm') {
   return { id, ownerId: 'local-player', name, sex, job: 'novice', level: 1, exp: 0, jobLevel: 1, jobExp: 0,
@@ -437,9 +524,9 @@ function applyCommand(s, cmd) {
     const promoted = defaultSkills(cmd.job);
     for (const [id, rank] of Object.entries(promoted.skills)) kept[id] = Math.max(kept[id] || 0, rank);
     c.skills = kept;
-    const slots = (Array.isArray(c.activeSkills) ? c.activeSkills : []).filter(id => kept[id]);
-    c.activeSkills = (slots.length ? slots : Object.keys(kept)).slice(0, ACTIVE_SLOTS);
-    if (!c.activeSkills.length) c.activeSkills = Object.keys(promoted.skills).slice(0, ACTIVE_SLOTS);
+    const slots = (Array.isArray(c.activeSkills) ? c.activeSkills : []).filter(id => kept[id] && isActiveSkill(id));
+    c.activeSkills = (slots.length ? slots : Object.keys(kept).filter(isActiveSkill)).slice(0, ACTIVE_SLOTS);
+    if (!c.activeSkills.length) c.activeSkills = Object.keys(promoted.skills).filter(isActiveSkill).slice(0, ACTIVE_SLOTS);
     c.activeSkill = c.activeSkills[0] || null;
     c.skillTimers = {}; c.summon = null;
     c.hp = stats(c).hp; c.sp = stats(c).sp;
@@ -585,39 +672,88 @@ function applyCommand(s, cmd) {
     // One skill point per job level; each rank costs one point.
     if (skillPoints(c.jobLevel ?? 1, c.skills) < 1) return 'No skill points left: earn more job levels at camp.';
     c.skills = { ...(c.skills || {}), [cmd.skillId]: next };
-    // The first rank of a skill makes it the active cast, so training is visible
-    // immediately; further skills fill the remaining rotation slots at camp.
-    const slots = Array.isArray(c.activeSkills) ? [...c.activeSkills] : (c.activeSkill ? [c.activeSkill] : []);
-    if (!slots.length) slots.push(cmd.skillId);
-    else if (rank === 0 && slots.length < ACTIVE_SLOTS && !slots.includes(cmd.skillId)) slots.push(cmd.skillId);
+    // Only active skills occupy combo slots; passives apply permanently.
+    const slots = (Array.isArray(c.activeSkills) ? [...c.activeSkills] : (c.activeSkill ? [c.activeSkill] : []))
+      .filter(isActiveSkill);
+    if (isActiveSkill(cmd.skillId)) {
+      if (!slots.length) slots.push(cmd.skillId);
+      else if (rank === 0 && slots.length < ACTIVE_SLOTS && !slots.includes(cmd.skillId)) slots.push(cmd.skillId);
+    }
     c.activeSkills = slots.slice(0, ACTIVE_SLOTS);
-    if (!activeSkillId(c) || activeSkillId(c) === cmd.skillId) c.activeSkill = cmd.skillId;
+    if (isActiveSkill(cmd.skillId) && (!activeSkillId(c) || activeSkillId(c) === cmd.skillId)) {
+      c.activeSkill = cmd.skillId;
+    } else if (!isActiveSkill(c.activeSkill)) {
+      c.activeSkill = c.activeSkills[0] || null;
+    }
     log(s, c.name + ' trained ' + def.name + ' to rank ' + next + ' (Job Lv. ' + c.jobLevel + ').'); return null;
   }
   if (cmd.type === 'skill-active') {
     const c = selected[0];
     if (selected.length !== 1 || c.mapId) return 'Choose one adventurer at camp to set their skill.';
     if (!canLearnSkill(c.job, cmd.skillId) || learnedRank(c, cmd.skillId) <= 0) return 'Learn that skill before setting it active.';
+    if (!isActiveSkill(cmd.skillId)) return 'Passive skills are always active and do not use a cast slot.';
     c.activeSkill = cmd.skillId;
-    // Selecting an already-slotted skill makes it the first cast of the rotation.
-    const slots = (Array.isArray(c.activeSkills) ? c.activeSkills : []).filter(id => id !== cmd.skillId);
+    // Selecting an already-slotted skill makes it Priority #1 of the combo rotation.
+    const slots = (Array.isArray(c.activeSkills) ? c.activeSkills : []).filter(id => id !== cmd.skillId && isActiveSkill(id));
     c.activeSkills = [cmd.skillId, ...slots].slice(0, ACTIVE_SLOTS);
     log(s, c.name + ' will cast ' + SKILLS[cmd.skillId].name + ' first.'); return null;
   }
   if (cmd.type === 'skill-slot') {
     const c = selected[0];
     if (selected.length !== 1 || c.mapId) return 'Slots are arranged at camp.';
-    const slots = (Array.isArray(c.activeSkills) ? c.activeSkills : []);
+    const slots = (Array.isArray(c.activeSkills) ? c.activeSkills : []).filter(isActiveSkill);
     if (cmd.remove) {
       c.activeSkills = slots.filter(id => id !== cmd.skillId);
     } else {
       if (!canLearnSkill(c.job, cmd.skillId) || learnedRank(c, cmd.skillId) <= 0) return 'Learn that skill before slotting it.';
+      if (!isActiveSkill(cmd.skillId)) return 'Passive skills are always active and do not use a cast slot.';
       if (slots.includes(cmd.skillId)) return SKILLS[cmd.skillId].name + ' is already slotted.';
       if (slots.length >= ACTIVE_SLOTS) return 'All ' + ACTIVE_SLOTS + ' cast slots are full.';
       c.activeSkills = [...slots, cmd.skillId];
     }
     if (!c.activeSkills.includes(c.activeSkill)) c.activeSkill = c.activeSkills[0] || null;
-    log(s, c.name + ' arranged ' + c.activeSkills.map(id => SKILLS[id].name).join(' → ') + '.');
+    log(s, c.activeSkills.length ? `${c.name} arranged ${c.activeSkills.map(id => SKILLS[id].name).join(' → ')}.` : `${c.name} cleared their active cast combo.`);
+    return null;
+  }
+  if (cmd.type === 'skill-reorder') {
+    const c = selected[0];
+    if (selected.length !== 1 || c.mapId) return 'Arrange combo priority at camp.';
+    const slots = activeSlots(c);
+    const index = slots.indexOf(cmd.skillId);
+    const nextIndex = index + (cmd.delta < 0 ? -1 : 1);
+    if (index < 0 || nextIndex < 0 || nextIndex >= slots.length) return 'Cannot move that combo slot further.';
+    const nextSlots = [...slots];
+    const [moved] = nextSlots.splice(index, 1);
+    nextSlots.splice(nextIndex, 0, moved);
+    c.activeSkills = nextSlots;
+    c.activeSkill = nextSlots[0] || null;
+    log(s, `${c.name} reordered combo: ${nextSlots.map(id => SKILLS[id].name).join(' → ')}.`);
+    return null;
+  }
+  if (cmd.type === 'skill-preset') {
+    const c = selected[0];
+    if (selected.length !== 1 || c.mapId) return 'Load combo presets at camp.';
+    if (Array.isArray(cmd.skills)) {
+      const explicit = [...new Set(cmd.skills)]
+        .filter(id => isActiveSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0)
+        .slice(0, ACTIVE_SLOTS);
+      c.activeSkills = explicit;
+      c.activeSkill = explicit[0] || null;
+      log(s, explicit.length
+        ? `${c.name} loaded combo: ${explicit.map(id => SKILLS[id].name).join(' → ')}.`
+        : `${c.name} cleared their active combo slots.`);
+      return null;
+    }
+    const build = selectedBuild(c.job, c.buildId);
+    const preferred = (build?.skills || []).filter(id => isActiveSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0);
+    const allActives = Object.keys(c.skills || {})
+      .filter(id => isActiveSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0)
+      .sort((a, b) => (jobTier(JOBS[SKILLS[b].job]) - jobTier(JOBS[SKILLS[a].job])) || (learnedRank(c, b) - learnedRank(c, a)) || ((SKILLS[b].sp || 0) - (SKILLS[a].sp || 0)));
+    const merged = [...new Set([...preferred, ...allActives])].slice(0, ACTIVE_SLOTS);
+    if (!merged.length) return 'Learn at least one active skill first.';
+    c.activeSkills = merged;
+    c.activeSkill = merged[0] || null;
+    log(s, `${c.name} loaded combo: ${merged.map(id => SKILLS[id].name).join(' → ')}.`);
     return null;
   }
   if (cmd.type === 'attune') {
@@ -631,16 +767,18 @@ function applyCommand(s, cmd) {
     const c = selected[0], additions = cmd.points;
     if (selected.length !== 1 || c.mapId || !additions || typeof additions !== 'object' || Array.isArray(additions)) return 'Train one adventurer at camp.';
     const draft = { ...c.attributes };
-    let total = 0;
+    let totalRaises = 0, totalCost = 0;
     for (const [id, amount] of Object.entries(additions)) {
       if (!Object.hasOwn(ATTRIBUTES,id) || !Number.isSafeInteger(amount) || amount <= 0) return 'Invalid stat allocation.';
-      draft[id] = (draft[id] || 0) + amount;
-      if (draft[id] > ATTRIBUTE_CAP) return 'An attribute has reached its cap.';
-      total += amount;
+      const current = draft[id] || 0;
+      if (current + amount > ATTRIBUTE_CAP) return `Base attributes cap at ${BASE_STAT_CAP}.`;
+      totalCost += statRangeCost(current, amount);
+      draft[id] = current + amount;
+      totalRaises += amount;
     }
-    if (!total || total > availablePoints(c)) return 'Choose an allocation within your available points.';
+    if (!totalRaises || totalCost > availablePoints(c)) return 'Choose an allocation within your available status points.';
     c.attributes = draft;
-    log(s, c.name + ' trained ' + total + ' stat points at camp.'); return null;
+    log(s, `${c.name} trained +${totalRaises} base stats (${totalCost} status pts) at camp.`); return null;
   }
   if (cmd.type === 'socket') {
     const c = selected[0], card = cmd.card;
@@ -829,7 +967,11 @@ function effect(s, mapId, x, y, text, kind = 'hit', fx = null) {
 export function gainExp(s, c, exp, jobExp) {
   const previousJobLevel = c.jobLevel;
   c.exp += exp; c.jobExp += jobExp;
-  while (c.level < 99 && c.exp >= baseNeed(c.level)) { c.exp -= baseNeed(c.level); c.level++; c.hp = stats(c).hp; c.sp = stats(c).sp; log(s, `${c.name} reached Base Lv. ${c.level}.`); }
+  while (c.level < MAX_BASE_LEVEL && c.exp >= baseNeed(c.level)) {
+    c.exp -= baseNeed(c.level); c.level++; c.hp = stats(c).hp; c.sp = stats(c).sp;
+    log(s, `${c.name} reached Base Lv. ${c.level}.`);
+  }
+  if (c.level >= MAX_BASE_LEVEL) c.exp = Math.min(c.exp, baseNeed(MAX_BASE_LEVEL));
   const cap = JOBS[c.job]?.jobLevelCap || (c.job === 'novice' ? 10 : 50);
   while (c.jobLevel < cap && c.jobExp >= jobNeed(c.jobLevel)) { c.jobExp -= jobNeed(c.jobLevel); c.jobLevel++; }
   if (c.jobLevel >= cap) c.jobExp = Math.min(c.jobExp, jobNeed(cap));
@@ -1133,12 +1275,37 @@ function finishCast(s, c, def, rank, cost, stance) {
 // then the build rotation's own family skills, then the legacy class rotation.
 function rotationSkills(c) {
   const out = activeSlots(c);
-  if (!out.length) {
-    // No cast slotted: fall back to the build's suggested skills that are learned.
+  if (!out.length && !(Array.isArray(c.activeSkills) && c.activeSkills.length === 0 && c.activeSkill === null)) {
+    // No cast slotted: fall back to the build's suggested active skills that are learned.
     const build = selectedBuild(c.job, c.buildId);
-    for (const id of build?.skills || []) if (canLearnSkill(c.job, id) && learnedRank(c, id) > 0) out.push(id);
+    for (const id of build?.skills || []) if (isActiveSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0) out.push(id);
   }
   return out;
+}
+function nextReadyRotationSkill(s, c, st, target, manual = false) {
+  for (const id of rotationSkills(c)) {
+    const def = SKILLS[id], rank = learnedRank(c, id);
+    if (!def || rank <= 0 || onCooldown(c, id)) continue;
+    const cost = skillCost(def, rank);
+    if (c.sp < cost) continue;
+    if (def.shape === 'heal') {
+      const allies = (combatJob(c.job) === 'novice' ? [c] : partyMembers(s, c))
+        .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 6));
+      if (allies.some(v => v.hp < stats(v).hp)) return { id, def, rank, cost };
+      continue;
+    }
+    if (def.shape === 'buff' || def.shape === 'summon') {
+      const allies = (combatJob(c.job) === 'novice' ? [c] : partyMembers(s, c))
+        .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 4));
+      if (allies.length && (manual || !allies.every(v => (v.buffTimer || 0) > 0))) return { id, def, rank, cost };
+      continue;
+    }
+    if (!target && def.shape !== 'area') continue;
+    if (!target || target.mapId !== c.mapId || target.hp <= 0) continue;
+    if (distance(c, target) > st.range + (def.range || 0) + (def.shape === 'area' ? (def.radius || 0) * 0.5 : 0)) continue;
+    return { id, def, rank, cost };
+  }
+  return null;
 }
 function tryRotation(s, c, target, manual = false) {
   const st = stats(c);
@@ -1156,14 +1323,14 @@ function tryRotation(s, c, target, manual = false) {
 }
 function resolveSkill(s, c, target, manual = false) {
   const st = stats(c), job = combatJob(c.job);
-  if (!manual && st.castTime > 0 && c.sp < st.cost) return false;
-  if (c.sp < st.cost) return false;
-  // 1. Learned skills with real trees take priority, unless the class is an
-  //    elemental caster: their spellbook owns the rotation.
-  if (!st.element && rotationSkills(c).length && tryRotation(s, c, target, manual)) {
+  // 1. Learned skills with real trees take priority, unless the caster explicitly
+  //    prepared a spellbook element (`c.element`).
+  if (!c.element && rotationSkills(c).length && tryRotation(s, c, target, manual)) {
     if (c.sp < 0) c.sp = 0;
     return true;
   }
+  if (!manual && st.castTime > 0 && c.sp < st.cost) return false;
+  if (c.sp < st.cost) return false;
   if (c.cooldown > 0 && !manual) return false;
   // 2. Class-level rotation (the pre-catalog behaviour, still used for the
   //    elemental spellbook and builds that have no trained casts).
@@ -1230,9 +1397,19 @@ function tickSummon(s, c, target) {
 
 function useSkill(s, c, target, manual = false) {
   const st = stats(c);
-  if (c.cast || c.cooldown > 0 || c.sp < st.cost) return false;
+  if (c.cast || c.cooldown > 0) return false;
+  const hasRotation = !c.element && rotationSkills(c).length > 0;
+  const ready = hasRotation ? nextReadyRotationSkill(s, c, st, target, manual) : null;
+  if (!ready && c.sp < st.cost) return false;
   if (!manual && st.castTime > 0) {
+    if (ready) {
+      c.cast = { remaining: st.castTime, total: st.castTime, targetId: target?.id || null, skill: ready.def.name };
+      c.status = 'fighting'; c.stance = 'idle';
+      effect(s, c.mapId, c.x, c.y, 'Casting ' + ready.def.name, 'cast', ready.def.fx);
+      return true;
+    }
     const supportCast = roleOf(c) === 'support' && !st.element;
+    if (hasRotation && !(supportCast && st.build?.style === 'support')) return false;
     if (!supportCast && (!target || distance(c, target) > st.range)) return false;
     c.cast = { remaining: st.castTime, total: st.castTime, targetId: target?.id || null, skill: st.skill };
     c.status = 'fighting'; c.stance = 'idle';

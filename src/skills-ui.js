@@ -4,8 +4,9 @@ import {
   ELEMENTS, SKILLS, JOBS, skillCatalog, jobSkills, skillUnlockLevel, learnedRank,
   learnedSkillPower, activeSkillId, activeSlots, ACTIVE_SLOTS, skillMultiplier,
   skillFamily, skillPoints, prereqMet, missingPrereqs, skillSp, skillCooldown,
-  jobTier, SKILL_BUILDS, STATUS,
+  jobTier, SKILL_BUILDS, STATUS, isActiveSkill, TACTIC_PRESETS,
 } from './data.js';
+import SKILL_ICON_MAP from './skill-icons.json' with { type: 'json' };
 
 // Plain-language names for every flourish the renderer can draw.
 export const FX_LABELS = {
@@ -95,16 +96,23 @@ export function skillGate(c, id) {
 }
 
 // Skill icons are the original Ragnarok Online client icons, imported as PNGs
-// by scripts/import_skill_icons.py and routed through index.json. A skill whose
-// icon the client does not ship keeps the procedural rune tile, so no surface
-// ever renders an empty box.
+// by scripts/import_skill_icons.py and routed through src/skill-icons.json + index.json.
 export const SKILL_ICON_ROUTES = {};
-export function setSkillIconRoutes(routes) {
+export function setSkillIconRoutes(routes = SKILL_ICON_MAP) {
   for (const key of Object.keys(SKILL_ICON_ROUTES)) delete SKILL_ICON_ROUTES[key];
-  for (const [id, file] of Object.entries(routes || {})) {
-    if (SKILLS[id]) SKILL_ICON_ROUTES[id] = '/assets/skill-icons/' + file + '.png';
+  const merged = { ...SKILL_ICON_MAP, ...(routes || {}) };
+  for (const [id, file] of Object.entries(merged)) {
+    if (SKILLS[id] && file) {
+      SKILL_ICON_ROUTES[id] = file.startsWith('/') ? file : '/assets/skill-icons/' + file + '.png';
+    }
   }
 }
+setSkillIconRoutes(SKILL_ICON_MAP);
+
+export function skillIconPath(id) {
+  return SKILL_ICON_ROUTES[id] || null;
+}
+
 export function skillIcon(id, { size = 'sm', className = '' } = {}) {
   const def = SKILLS[id];
   if (!def) return '';
@@ -117,12 +125,26 @@ export function skillIcon(id, { size = 'sm', className = '' } = {}) {
 
 const pips = (rank, max) => `<span class="skill-pips" aria-label="${rank} of ${max}">${Array.from({ length: Math.min(max, 10) }, (_, i) => `<i class="${i < rank ? 'on' : ''}"></i>`).join('')}${max > 10 ? `<b>${rank}/${max}</b>` : ''}</span>`;
 
+function passiveSummary(def, rank) {
+  if (!def?.passive) return 'Passive · always active';
+  const r = Math.max(1, rank);
+  const parts = Object.entries(def.passive).map(([k, v]) => {
+    const val = v * r;
+    if (['crit', 'hit', 'flee', 'speed'].includes(k)) return `+${Math.round(val * 1000) / 10}% ${k.toUpperCase()}`;
+    return `+${Math.round(val * 10) / 10} ${k.toUpperCase()}`;
+  });
+  return `Passive · ${parts.join(' · ')}${rank > 0 ? ' (active)' : ' at R1'}`;
+}
+
 export function skillRow(c, id) {
   const { def, rank, next, need, maxed, locked, active, canLearn, atCamp, missing, points } = skillGate(c, id);
   if (!def) return '';
+  const isPassive = def.shape === 'passive';
   const current = skillMultiplier(def, Math.max(1, rank));
   const nextPower = skillMultiplier(def, next);
-  const slotted = activeSlots(c).includes(id);
+  const slots = activeSlots(c);
+  const slotIndex = slots.indexOf(id);
+  const slotted = slotIndex >= 0;
   const effects = [
     def.element ? esc(ELEMENTS[def.element]?.name || def.element) : '',
     def.status ? esc(STATUS[def.status]?.label || def.status) : '',
@@ -130,20 +152,24 @@ export function skillRow(c, id) {
   const reason = missing.length ? `Needs ${esc(missing.join(', '))}`
     : locked ? `Rank ${next} at Job Lv. ${need}` : maxed ? 'All ranks learned'
     : points <= 0 ? 'No skill points' : atCamp ? '' : 'Train at camp';
-  return `<article class="workspace-item skill-row ${active ? 'skill-active' : ''} ${slotted ? 'is-slotted' : ''}" data-skill="${esc(id)}">
-    ${skillIcon(id)}
+  return `<article class="workspace-item skill-row ${isPassive ? 'is-passive' : ''} ${active ? 'skill-active' : ''} ${slotted ? 'is-slotted' : ''}" data-skill="${esc(id)}">
+    ${skillIcon(id, { size: 'md' })}
     <div class="skill-row-body">
-      <strong>${esc(def.name)} <span class="tiny muted">R${rank}/${def.maxRank}</span></strong>
+      <strong>${esc(def.name)} <span class="tiny muted">R${rank}/${def.maxRank}</span> ${isPassive ? '<span class="skill-badge is-passive">Passive</span>' : slotted ? `<span class="skill-badge is-slotted">Combo #${slotIndex + 1}</span>` : `<span class="skill-badge">${esc(skillKindLabel(def))}</span>`}</strong>
       <p>${esc(def.desc)}</p>
-      <small>${skillSp(id, Math.max(1, rank))} SP · ${skillCooldown(id, Math.max(1, rank))}s · ${esc(def.kind)} · ${esc(fxLabel(id))}</small>
-      <small>${effects ? effects + ' · ' : ''}${def.shape === 'passive' ? 'permanent' : `power ${current.toFixed(2)}×${maxed ? ' (max)' : ` → ${nextPower.toFixed(2)}×`}`}</small>
+      ${isPassive
+        ? `<small>${esc(passiveSummary(def, rank))}</small>`
+        : `<small>${skillSp(id, Math.max(1, rank))} SP · ${skillCooldown(id, Math.max(1, rank))}s CD · ${esc(skillKindLabel(def))} · ${esc(fxLabel(id))}</small>
+           <small>${effects ? effects + ' · ' : ''}power ${current.toFixed(2)}×${maxed ? ' (max)' : ` → ${nextPower.toFixed(2)}×`}</small>`}
       ${pips(rank, def.maxRank)}
-      <small class="skill-reason">${reason}</small>
+      ${reason ? `<small class="skill-reason">${reason}</small>` : ''}
     </div>
     <div class="skill-row-actions">
-      <button data-workspace-learn="${esc(id)}" ${canLearn ? '' : 'disabled'}>${maxed ? 'Maxed' : locked ? 'Job Lv. ' + need : missing.length ? 'Needs ' + esc(def.prereq.map(([p, r]) => SKILLS[p]?.name || p).join(', ')) : 'Learn R' + next}</button>
-      <button data-workspace-active="${esc(id)}" ${atCamp && rank > 0 ? '' : 'disabled'}>${activeSkillId(c) === id ? 'Casting' : rank > 0 ? 'Cast first' : 'Not learned'}</button>
-      <button data-workspace-cast="${esc(id)}" ${atCamp && rank > 0 ? '' : 'disabled'} class="${slotted ? 'is-on' : ''}">${slotted ? 'Unslot' : 'Slot'}</button>
+      <button data-workspace-learn="${esc(id)}" ${canLearn ? '' : 'disabled'}>${maxed ? 'Maxed' : locked ? 'Job Lv. ' + need : missing.length ? 'Needs ' + esc(def.prereq.map(([p]) => SKILLS[p]?.name || p).join(', ')) : 'Learn R' + next}</button>
+      ${isPassive
+        ? `<span class="skill-passive-state">${rank > 0 ? 'Always active' : 'Passive bonus'}</span>`
+        : `<button data-workspace-active="${esc(id)}" ${atCamp && rank > 0 ? '' : 'disabled'}>${activeSkillId(c) === id ? 'Casting' : rank > 0 ? 'Cast first' : 'Not learned'}</button>
+           <button data-workspace-cast="${esc(id)}" ${atCamp && rank > 0 && (slotted || slots.length < ACTIVE_SLOTS) ? '' : 'disabled'} class="${slotted ? 'is-on' : ''}">${slotted ? 'Unslot' : slots.length >= ACTIVE_SLOTS ? 'Combo full' : '+ Combo'}</button>`}
     </div></article>`;
 }
 
@@ -169,7 +195,7 @@ export function skillTree(c) {
         const prereq = def.prereq.length
           ? `<div class="skill-prereqs">${def.prereq.map(([pid, pr]) => `<span class="${(c.skills?.[pid] || 0) >= pr ? 'met' : 'unmet'}">${esc(SKILLS[pid]?.name || pid)} ${pr}</span>`).join('')}</div>`
           : '<div class="skill-prereqs"><span class="met">no prerequisite</span></div>';
-        return `<article class="skill-node ${rank ? 'learned' : ''}" data-skill="${esc(id)}" title="${esc(def.desc)}">
+        return `<article class="skill-node ${rank ? 'learned' : ''} ${def.shape === 'passive' ? 'is-passive' : ''}" data-skill="${esc(id)}" title="${esc(def.desc)}">
           ${skillIcon(id, { size: 'md' })}
           <div class="skill-node-body">
             <strong>${esc(def.name)}</strong>
@@ -185,23 +211,25 @@ export function skillTree(c) {
 // Build cards: the three Sniper builds (trap / auto-attack / falcon) and the
 // equivalent presets for every other class family.
 export function buildsFor(job) {
-  // A job's own presets come first, then its family's: a Lord Knight keeps the
-  // Knight builds and adds the Lancer/Berserker presets of its own tier.
   const family = skillFamily(job);
   const own = SKILL_BUILDS[job] || [];
   const inherited = family === job ? [] : (SKILL_BUILDS[family] || []);
   const seen = new Set();
   return [...own, ...inherited].filter(build => (seen.has(build.id) ? false : seen.add(build.id)));
 }
-export function buildCards(job) {
+export function buildCards(job, activeOrChar = null) {
   const builds = buildsFor(job);
   if (!builds.length) return '';
+  const slots = activeOrChar && typeof activeOrChar === 'object' ? activeSlots(activeOrChar) : [];
+  const activeBuildId = typeof activeOrChar === 'string' ? activeOrChar : activeOrChar?.buildId || null;
   return `<div class="build-cards">${builds.map(build => {
     const known = (build.skills || []).filter(id => SKILLS[id]);
-    return `<article class="build-card" data-build="${esc(build.id)}">
+    const leadActive = known.find(isActiveSkill);
+    const isCurrent = (activeBuildId && activeBuildId === build.id) || (leadActive && slots[0] === leadActive);
+    return `<article class="build-card ${isCurrent ? 'is-selected' : ''}" data-build="${esc(build.id)}">
       <header><strong>${esc(build.name)}</strong><span class="tiny muted">${esc(build.style)}</span></header>
       <p>${esc(build.blurb || '')}</p>
-      <div class="build-skills">${known.map(id => `${skillIcon(id)}<span>${esc(SKILLS[id].name)}</span>`).join('')}</div>
+      <div class="build-skills">${known.map(id => `<span class="build-skill-chip">${skillIcon(id)}<span>${esc(SKILLS[id].name)}</span></span>`).join('')}</div>
       ${build.lean ? `<small class="tiny muted">Lean · ${esc(build.lean)}</small>` : ''}
     </article>`;
   }).join('')}</div>`;
@@ -209,23 +237,80 @@ export function buildCards(job) {
 
 export function skillSummary(c) {
   const id = activeSkillId(c);
-  if (!id) return { name: null, line: skillFamily(c.job), rows: skillCatalog(c.job), markup: '<p>Learn a skill to give this adventurer a trained cast.</p>' };
+  if (!id) return { name: null, line: skillFamily(c.job), rows: skillCatalog(c.job), markup: '<p>Learn an active skill to give this adventurer a trained cast.</p>' };
   const def = SKILLS[id];
   return { id, name: def.name, fx: fxLabel(id), power: learnedSkillPower(c), rank: learnedRank(c, id), line: skillFamily(c.job), slots: activeSlots(c) };
 }
 
-// The rotation strip: the trained casts, in firing order.
+// The rotation strip: the trained active casts, in priority order 1 -> 4.
 export function rotationStrip(c) {
   const slots = activeSlots(c);
   const free = Math.max(0, ACTIVE_SLOTS - slots.length);
   return `<div class="rotation-strip">${slots.map((id, index) => `<span class="rotation-slot"><b>${index + 1}</b>${skillIcon(id)}<span>${esc(SKILLS[id].name)}</span></span>`).join('')}${Array.from({ length: free }, (_, i) => `<span class="rotation-slot empty"><b>${slots.length + i + 1}</b><span>empty</span></span>`).join('')}</div>`;
 }
 
+// Interactive Auto-Skill & Combo Priority queue (used in Skills workspace and modal).
+export function comboPlanner(c, { autoId = 'workspace-auto' } = {}) {
+  const slots = activeSlots(c);
+  const atCamp = !c.mapId && c.status !== 'down';
+  const preset = TACTIC_PRESETS[c.tactic] || TACTIC_PRESETS.safe;
+  const autoOn = (c.tactics?.autoSkill ?? preset.autoSkill) !== false;
+  const learnedActives = skillCatalog(c.job)
+    .map(([id]) => id)
+    .filter(id => isActiveSkill(id) && learnedRank(c, id) > 0);
+  const bench = learnedActives.filter(id => !slots.includes(id));
+
+  return `<section class="combo-planner">
+    <div class="combo-planner-head">
+      <div>
+        <strong>Auto-Cast Combo Priority (1 → ${ACTIVE_SLOTS})</strong>
+        <p class="tiny muted">AI checks slots 1 → ${ACTIVE_SLOTS} in order and casts the first ready skill in range. Passive skills stay active automatically.</p>
+      </div>
+      <div class="combo-planner-controls">
+        <label class="combo-auto-toggle ${autoOn ? 'is-on' : ''}">
+          <input type="checkbox" id="${esc(autoId)}" data-tactics-key="autoSkill" ${autoOn ? 'checked' : ''}>
+          <span>Auto-Cast: ${autoOn ? 'ON' : 'OFF'}</span>
+        </label>
+        ${learnedActives.length > 0 ? `<button type="button" data-combo-preset="auto" ${atCamp ? '' : 'disabled'} title="Fill priority slots from learned active skills">Auto-Fill Combo</button>` : ''}
+        ${slots.length > 0 ? `<button type="button" data-combo-clear ${atCamp ? '' : 'disabled'} title="Clear active combo slots">Clear</button>` : ''}
+      </div>
+    </div>
+    <div class="combo-slot-grid">
+      ${Array.from({ length: ACTIVE_SLOTS }, (_, index) => {
+        const id = slots[index];
+        if (!id) {
+          return `<div class="combo-slot-card empty">
+            <span class="combo-step">#${index + 1}</span>
+            <div class="combo-slot-info"><strong>Open slot</strong><small class="muted">${bench.length ? 'Pick an active skill below' : 'Learn more active skills'}</small></div>
+          </div>`;
+        }
+        const def = SKILLS[id];
+        const rank = learnedRank(c, id);
+        return `<div class="combo-slot-card" data-combo-skill="${esc(id)}">
+          <span class="combo-step">#${index + 1}</span>
+          ${skillIcon(id, { size: 'md' })}
+          <div class="combo-slot-info">
+            <strong>${esc(def.name)} <span class="tiny muted">R${rank}</span></strong>
+            <small>${skillSp(id, rank)} SP · ${skillCooldown(id, rank)}s CD · ${esc(skillKindLabel(def))}</small>
+          </div>
+          <div class="combo-slot-btns">
+            <button type="button" class="icon-btn" data-combo-move="-1" data-skill="${esc(id)}" aria-label="Move ${esc(def.name)} earlier" ${atCamp && index > 0 ? '' : 'disabled'}>◀</button>
+            <button type="button" class="icon-btn" data-combo-move="1" data-skill="${esc(id)}" aria-label="Move ${esc(def.name)} later" ${atCamp && index < slots.length - 1 ? '' : 'disabled'}>▶</button>
+            <button type="button" class="icon-btn danger-btn" data-workspace-cast="${esc(id)}" aria-label="Remove ${esc(def.name)} from combo" ${atCamp ? '' : 'disabled'}>✕</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>
+    ${bench.length && slots.length < ACTIVE_SLOTS ? `<div class="combo-bench"><span class="tiny muted">Quick add:</span>${bench.map(id => `<button type="button" class="combo-bench-chip" data-workspace-cast="${esc(id)}" ${atCamp ? '' : 'disabled'}>${skillIcon(id)}<span>+ ${esc(SKILLS[id].name)}</span></button>`).join('')}</div>` : ''}
+  </section>`;
+}
+
 // The short “learned skills” list shown on the Skills page.
 export function learnedSkillRows(c) {
   return skillCatalog(c.job).filter(([id]) => learnedRank(c, id) > 0).map(([id, def]) => {
+    const isPassive = def.shape === 'passive';
     const active = activeSkillId(c) === id;
     const atCamp = !c.mapId && c.status !== 'down';
-    return `<article class="workspace-item">${skillIcon(id)}<div><strong>${esc(def.name)} <span class="tiny muted">R${learnedRank(c, id)}/${def.maxRank}</span></strong><p>${esc(def.desc)}</p><small>${skillSp(id, learnedRank(c, id))} SP · ${skillCooldown(id, learnedRank(c, id))}s · ${esc(fxLabel(id))}</small></div><button data-workspace-active="${esc(id)}" ${atCamp && !active ? '' : 'disabled'}>${active ? 'Casting' : 'Cast this'}</button></article>`;
+    return `<article class="workspace-item">${skillIcon(id)}<div><strong>${esc(def.name)} <span class="tiny muted">R${learnedRank(c, id)}/${def.maxRank}</span></strong><p>${esc(def.desc)}</p><small>${isPassive ? esc(passiveSummary(def, learnedRank(c, id))) : `${skillSp(id, learnedRank(c, id))} SP · ${skillCooldown(id, learnedRank(c, id))}s · ${esc(fxLabel(id))}`}</small></div>${isPassive ? '<span class="skill-passive-state">Always active</span>' : `<button data-workspace-active="${esc(id)}" ${atCamp && !active ? '' : 'disabled'}>${active ? 'Casting' : 'Cast this'}</button>`}</article>`;
   }).join('');
 }

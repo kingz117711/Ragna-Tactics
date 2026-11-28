@@ -119,16 +119,21 @@ The pack ships idle, walk and attack, eight directions each, with the client's o
 delays. The head hairstyle is style 2, the one the shipped wardrobe already renders. The
 Summoner (Doram) line uses the client's Doram race art (small bodies, their own heads).
 
-## Skill icons
+## Skill, equipment, supply, and card art
 
-`public/assets/skill-icons/` holds 161 genuine Ragnarok Online skill icons, and
-`public/assets/equipment-icons/` 524 genuine item icons (24×24). The skill icons come from
-the client's `texture/유저인터페이스/item/` set via
-[`Althaeas/Data.grf`](https://github.com/Althaeas/Data.grf); the item icons from
+`public/assets/skill-icons/` holds 225 genuine Ragnarok Online skill icons (covering all 229
+game skills), `public/assets/equipment-icons/` 524 genuine item icons (24×24),
+`public/assets/item-icons/` 17 genuine consumable, refinement-ore, and monster-loot icons
+(24×24), and `public/assets/card-art/` genuine monster card illustrations (300×400 `cardbmp`
+for Peco Peco `#4031`, Scorpion `#4068`, Archer Skeleton `#4094`, and Phreeoni `#4121`, plus
+the 24×24 inventory card icon). The skill icons and card illustrations come from the client's
+`texture/유저인터페이스/item/` and `texture/유저인터페이스/cardbmp/` trees via
+[`Althaeas/Data.grf`](https://github.com/Althaeas/Data.grf); the item and supply icons from
 [`nadesh52/ragnarok-asset`](https://github.com/nadesh52/ragnarok-asset)
-(`icon/<itemId>.png`). Per-file source, hash and the item/skill mapping are in
+(`icon/<itemId>.png`). Per-file source, hash and the item/skill/card mapping are in
 `public/assets/skill-icons/provenance.json`, `public/assets/equipment-icons/provenance.json`,
-`scripts/skillicon_map.json` and `scripts/build_gear_catalog.py`.
+`public/assets/card-art/provenance.json`, `scripts/skillicon_map.json`,
+`scripts/import_card_art.py`, and `scripts/build_gear_catalog.py`.
 
 Item statistics in `src/gear-catalog.json` come from rAthena's
 `db/re/item_db_equip.yml` (GPL-3.0, see `licenses/`). Only icon-backed, sellable gear is

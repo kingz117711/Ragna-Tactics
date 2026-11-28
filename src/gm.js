@@ -7,11 +7,11 @@
 // `?gm=1` is in the URL or the developer enabled it on this device; the game
 // itself never calls into this module unless the panel is opened.
 import { MAPS, JOBS, MONSTERS, GEAR_ITEMS, ITEMS, CARDS, SKILLS, FX_IDS,
-  ATTRIBUTES, ATTRIBUTE_CAP, EQUIPMENT } from './data.js';
-import { availablePoints, log, stats } from './sim.js';
+  ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, EQUIPMENT } from './data.js';
+import { availablePoints, statRaiseCost, log, stats } from './sim.js';
 
 export const GM_STORAGE_KEY = 'ragna-tactics:gm';
-export const MAX_BASE_LEVEL = 99;
+export { MAX_BASE_LEVEL };
 
 // ---------------------------------------------------------------------------
 // Enablement
@@ -37,21 +37,15 @@ export function gmLink(href = '') {
 // ---------------------------------------------------------------------------
 // Max level
 // ---------------------------------------------------------------------------
-// A character at the cap: Base 99, Job at the class cap, every stat at the
-// attribute ceiling, full HP/SP and a clean slate for the next promotion.
+// A character at the cap: Base 150, Job at the class cap, attributes raised via
+// RO Renewal progressive costs, full HP/SP and a clean slate for promotion.
 export function maxLevel(c) {
   c.level = MAX_BASE_LEVEL;
   c.exp = 0;
   c.jobLevel = JOBS[c.job]?.jobLevelCap || (c.job === 'novice' ? 10 : 50);
   c.jobExp = 0;
-  // 99 Base levels grant 196 points: spread them toward the cap without ever
-  // spending more than the character has (the save validator checks this).
-  const pool = 2 * (MAX_BASE_LEVEL - 1);
-  const ids = Object.keys(ATTRIBUTES);
-  const budget = Math.min(pool, ids.length * ATTRIBUTE_CAP);
-  c.attributes = Object.fromEntries(ids.map(id => [id, Math.min(ATTRIBUTE_CAP, Math.floor(budget / ids.length))]));
-  let spare = budget - ids.reduce((sum, id) => sum + c.attributes[id], 0);
-  for (const id of ids) { const room = ATTRIBUTE_CAP - c.attributes[id]; const add = Math.min(room, spare); c.attributes[id] += add; spare -= add; }
+  c.attributes = {};
+  fillAttributePoints(c);
   const st = stats(c);
   c.hp = st.hp; c.sp = st.sp;
   return null;
@@ -75,19 +69,22 @@ export function setLevels(c, { level, jobLevel } = {}) {
   c.hp = st.hp; c.sp = st.sp;
   return null;
 }
-// Every Base level grants two attribute points; topping up to the ceiling costs
-// nothing and keeps the "points left" counter at zero (never negative).
+// Spend earned status points evenly across open attributes using RO stat-raise
+// costs without ever pushing availablePoints(c) below zero.
 export function fillAttributePoints(c) {
-  const free = Math.max(0, availablePoints(c));
-  if (!free) return null;
-  const open = Object.keys(ATTRIBUTES).filter(id => (c.attributes?.[id] || 0) < ATTRIBUTE_CAP);
-  let left = free;
-  for (const id of open) {
-    if (left <= 0) break;
-    const room = ATTRIBUTE_CAP - (c.attributes?.[id] || 0);
-    const add = Math.min(room, Math.ceil(left / open.filter(key => (c.attributes?.[key] || 0) < ATTRIBUTE_CAP).length));
-    c.attributes[id] = (c.attributes[id] || 0) + add;
-    left -= add;
+  c.attributes ||= {};
+  const ids = Object.keys(ATTRIBUTES);
+  let progressed = true;
+  while (progressed) {
+    progressed = false;
+    const free = availablePoints(c);
+    if (free <= 0) break;
+    const candidates = ids
+      .filter(id => (c.attributes[id] || 0) < ATTRIBUTE_CAP && statRaiseCost(1 + (c.attributes[id] || 0)) <= free)
+      .sort((a, b) => (c.attributes[a] || 0) - (c.attributes[b] || 0));
+    if (!candidates.length) break;
+    c.attributes[candidates[0]] = (c.attributes[candidates[0]] || 0) + 1;
+    progressed = true;
   }
   return null;
 }
@@ -129,7 +126,7 @@ export function changeJob(s, c, job) {
   const promoted = defaultKit(job);
   for (const [id, rank] of Object.entries(promoted)) kept[id] = Math.max(kept[id] || 0, rank);
   c.skills = kept;
-  c.activeSkills = Object.keys(kept).slice(0, 4);
+  c.activeSkills = Object.keys(kept).filter(id => SKILLS[id]?.shape !== 'passive').slice(0, 4);
   c.activeSkill = c.activeSkills[0] || null;
   c.cast = null; c.skillTimers = {}; c.summon = null; c.cooldown = 0; c.techniqueTimers = {};
   c.hp = stats(c).hp; c.sp = stats(c).sp;

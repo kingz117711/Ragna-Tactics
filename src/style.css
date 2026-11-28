@@ -2393,79 +2393,19 @@ select{
 }
 
 /* ===========================================================================
-   Skill tree, icons, builds and the cast rotation.
-   Icons are drawn in CSS from the flourish family, so they stay sharp at any
-   zoom and need no extra network requests.
+   Skill tree, genuine RO client skill icons, builds and the cast rotation.
+   Every skill renders its authentic 24x24 Ragnarok Online client icon PNG.
    =========================================================================== */
 .skill-icon {
-  --fx: #ffe7b4;
   position: relative; display: inline-grid; place-items: center; flex: 0 0 auto;
   width: 26px; height: 26px; border-radius: 6px;
-  background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--fx) 46%, #101c1b), #131f1e 74%);
-  border: 1px solid color-mix(in srgb, var(--fx) 52%, #2a3b36);
-  box-shadow: inset 0 0 8px color-mix(in srgb, var(--fx) 22%, transparent);
+  background: #0d1716; border: 1px solid #33443f;
+  box-shadow: inset 0 0 0 1px #000; padding: 0; overflow: hidden;
 }
-.skill-icon::before, .skill-icon::after {
-  content: ''; position: absolute; background: var(--fx); opacity: .92;
-}
-/* Real Ragnarok Online client icons: pixel art at native 24x24, so the tile is
-   just a frame and the procedural glyph layers are switched off. */
-.skill-icon-art { background: #0d1716; border-color: #33443f; box-shadow: inset 0 0 0 1px #000; padding: 0; overflow: hidden; }
-.skill-icon-art::before, .skill-icon-art::after { content: none; }
 .skill-icon-art img { display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
-/* Glyph per flourish family: set from data-fx in the markup. */
-.skill-icon[data-fx^="fire"], .skill-icon[data-fx^="ignition"], .skill-icon[data-fx^="meteor"],
-.skill-icon[data-fx^="comet"], .skill-icon[data-fx^="melt"], .skill-icon[data-fx^="dragon"],
-.skill-icon[data-fx^="blossom"], .skill-icon[data-fx^="solar"], .skill-icon[data-fx="endow"] { --fx: #ff9d5c; }
-.skill-icon[data-fx^="ice"], .skill-icon[data-fx^="frost"], .skill-icon[data-fx^="cold"],
-.skill-icon[data-fx="stormGust"], .skill-icon[data-fx="diamondDust"], .skill-icon[data-fx="blizzard"] { --fx: #bfe9ff; }
-.skill-icon[data-fx^="lightning"], .skill-icon[data-fx^="jupitel"], .skill-icon[data-fx^="chain"],
-.skill-icon[data-fx^="vermilion"], .skill-icon[data-fx="gale"], .skill-icon[data-fx="windWalk"],
-.skill-icon[data-fx="trueSight"] { --fx: #cdeeff; }
-.skill-icon[data-fx^="holy"], .skill-icon[data-fx="grandCross"], .skill-icon[data-fx="magnus"],
-.skill-icon[data-fx^="sanctuary"], .skill-icon[data-fx^="judex"], .skill-icon[data-fx^="blessing"],
-.skill-icon[data-fx^="kyrie"], .skill-icon[data-fx^="gloria"], .skill-icon[data-fx^="gospel"],
-.skill-icon[data-fx="assumptio"], .skill-icon[data-fx="basilica"], .skill-icon[data-fx="coluceo"],
-.skill-icon[data-fx="devotion"], .skill-icon[data-fx="aspersio"], .skill-icon[data-fx="smite"] { --fx: #fff6cf; }
-.skill-icon[data-fx^="heal"], .skill-icon[data-fx^="potion"], .skill-icon[data-fx^="purring"],
-.skill-icon[data-fx="idunApple"], .skill-icon[data-fx="coluceo"] { --fx: #c8f7a8; }
-.skill-icon[data-fx^="venom"], .skill-icon[data-fx^="acid"], .skill-icon[data-fx^="enchant"],
-.skill-icon[data-fx="grimtooth"], .skill-icon[data-fx="deadlyPoison"] { --fx: #b8e88a; }
-.skill-icon[data-fx^="soul"], .skill-icon[data-fx^="ghost"], .skill-icon[data-fx^="psychic"],
-.skill-icon[data-fx^="gate"], .skill-icon[data-fx^="rune"], .skill-icon[data-fx="arcaneCircle"],
-.skill-icon[data-fx="tarot"], .skill-icon[data-fx="deathMark"] { --fx: #d6c6ff; }
-.skill-icon[data-fx^="frostNova"] { --fx: #bfe9ff; }
-/* Shapes: a ring for bursts, a slash for arcs, a bar for thrusts, a drop for bolts. */
-.skill-icon::before { width: 12px; height: 12px; border-radius: 50%; }
-.skill-icon::after { width: 4px; height: 4px; border-radius: 50%; box-shadow: 0 0 0 1px #0d1716; }
-.skill-icon[data-fx^="slash"]::before, .skill-icon[data-fx^="blade"]::before,
-.skill-icon[data-fx^="sonic"]::before, .skill-icon[data-fx^="cross"]::before,
-.skill-icon[data-fx^="rolling"]::before, .skill-icon[data-fx^="meteor"]::before {
-  width: 15px; height: 15px; border-radius: 50%; background: transparent;
-  border: 2px solid var(--fx); clip-path: polygon(0 0, 100% 0, 100% 46%, 0 58%);
-}
-.skill-icon[data-fx^="pierce"]::before, .skill-icon[data-fx^="spear"]::before,
-.skill-icon[data-fx^="spiral"]::before, .skill-icon[data-fx^="arrow"]::before,
-.skill-icon[data-fx^="focused"]::before, .skill-icon[data-fx^="shuriken"]::before,
-.skill-icon[data-fx^="kunai"]::before, .skill-icon[data-fx^="pistol"]::before {
-  width: 15px; height: 3px; border-radius: 2px; transform: rotate(-32deg);
-}
-.skill-icon[data-fx^="bolt"]::before, .skill-icon[data-fx="jupitel"]::before {
-  width: 6px; height: 14px; clip-path: polygon(50% 0, 100% 0, 62% 44%, 100% 44%, 38% 100%, 46% 56%, 10% 56%);
-  border-radius: 0;
-}
-.skill-icon[data-fx^="shield"]::before, .skill-icon[data-fx="guard"]::before, .skill-icon[data-fx="aura"]::before {
-  width: 13px; height: 14px; border-radius: 5px 5px 8px 8px; clip-path: polygon(0 0, 100% 0, 100% 58%, 50% 100%, 0 58%);
-}
-.skill-icon[data-fx^="field"], .skill-icon[data-fx^="trap"], .skill-icon[data-fx^="ankle"],
-.skill-icon[data-fx^="landMine"], .skill-icon[data-fx^="claymore"] { --fx: #e0c79c; }
 /* Size variants. */
 .skill-icon-md { width: 34px; height: 34px; border-radius: 8px; }
-.skill-icon-md::before { transform: scale(1.18); }
-.skill-icon-lg { width: 44px; height: 44px; border-radius: 10px; }
-.skill-icon-lg::before { transform: scale(1.5); }
-.skill-icon-lg.skill-icon-art { width: 48px; height: 48px; }
-.skill-icon-md.skill-icon-art { border-radius: 8px; }
+.skill-icon-lg { width: 48px; height: 48px; border-radius: 10px; }
 
 .skill-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 10px; }
 .skill-row-body { min-width: 0; }
@@ -2506,7 +2446,6 @@ select{
 .build-skills { display: flex; flex-wrap: wrap; gap: 6px; font-size: 10px; color: #d8e5d5; }
 .build-skills span { display: inline-flex; align-items: center; gap: 4px; }
 .build-skills .skill-icon { width: 18px; height: 18px; border-radius: 4px; }
-.build-skills .skill-icon::before { transform: scale(.72); }
 
 /* ------------------------------- GM tools -------------------------------- */
 /* The GM tab is a development affordance, not part of the game's fiction, so it
@@ -2641,3 +2580,191 @@ select{
 .shop-body strong{display:block;font-size:11px}
 .shop-body small{display:block;color:#93a8a2;font-size:10px;line-height:1.35}
 .shop-item button{padding:6px 9px;font-size:10px;white-space:nowrap}
+
+/* ===========================================================================
+   RO Renewal Stats, Active/Passive Skill Combo Planner, Unified Gear & Bag,
+   and Authentic 300x400 RO Card Illustrations.
+   =========================================================================== */
+.inspector-skill-line { display: flex; align-items: flex-start; gap: 8px; }
+.inspector-skill-line .skill-icon { margin-top: 2px; }
+
+.skill-badge {
+  display: inline-flex; align-items: center; padding: 1px 6px; margin-left: 4px;
+  border-radius: 999px; font-size: 9px; font-weight: 600; letter-spacing: .04em;
+  text-transform: uppercase; border: 1px solid #355046; background: #142522; color: #bfe0c8;
+  vertical-align: middle;
+}
+.skill-badge.is-passive { border-color: #6a5f3b; background: #231f14; color: #efd695; }
+.skill-badge.is-slotted { border-color: #79b489; background: #173024; color: #c7f0ce; }
+.skill-passive-state {
+  display: inline-flex; align-items: center; padding: 4px 8px; border-radius: 6px;
+  border: 1px dashed #6a5f3b; background: #1a1912; color: #e6cf92; font-size: 10px; white-space: nowrap;
+}
+.skill-row.is-passive { border-color: #46422c; background: linear-gradient(90deg, #131b19, #181913); }
+.skill-node.passive.learned { border-color: #8b7b48; background: #1c1d15; }
+
+.combo-planner {
+  border: 1px solid #355046; border-radius: 10px; padding: 10px 11px; margin: 4px 0 10px;
+  background: linear-gradient(180deg, #132422, #0e1a19);
+}
+.combo-planner-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
+.combo-planner-head strong { display: block; font-size: 12px; color: #f2e4be; letter-spacing: .03em; }
+.combo-planner-head p { margin: 2px 0 0; line-height: 1.35; }
+.combo-planner-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.combo-planner-controls button { padding: 4px 8px; font-size: 10px; }
+.combo-auto-toggle {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px; border-radius: 999px;
+  border: 1px solid #485e56; background: #12201e; color: #b7cbc0; font-size: 10px; font-weight: 600; cursor: pointer;
+}
+.combo-auto-toggle.is-on { border-color: #84be8c; background: #173124; color: #d5f5d7; }
+.combo-auto-toggle input { margin: 0; accent-color: #9ad89f; }
+
+.combo-slot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+@media (max-width: 520px) { .combo-slot-grid { grid-template-columns: 1fr; } }
+.combo-slot-card {
+  display: grid; grid-template-columns: auto 34px minmax(0, 1fr) auto; align-items: center; gap: 7px;
+  padding: 6px 8px; border-radius: 8px; border: 1px solid #2e463e; background: #0f1c1b;
+}
+.combo-slot-card.empty {
+  grid-template-columns: auto minmax(0, 1fr); border-style: dashed; border-color: #263a34; opacity: .78;
+}
+.combo-step {
+  display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px;
+  border-radius: 6px; background: #1e332f; color: #f0d79e; font-size: 10px; font-weight: 700;
+}
+.combo-slot-info { min-width: 0; }
+.combo-slot-info strong { display: block; font-size: 11px; color: #f0e6cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.combo-slot-info small { display: block; font-size: 10px; color: #95aea2; }
+.combo-slot-btns { display: flex; gap: 3px; }
+.combo-slot-btns .icon-btn { padding: 3px 6px; min-width: 22px; font-size: 10px; line-height: 1.1; }
+.combo-slot-btns .danger-btn:hover:not(:disabled) { border-color: #d98c7a; color: #ffd0c4; }
+
+.combo-bench { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 8px; padding-top: 7px; border-top: 1px solid #223631; }
+.combo-bench-chip {
+  display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px 3px 4px;
+  border-radius: 999px; border: 1px solid #355046; background: #132320; font-size: 10px; color: #dceadd;
+}
+.combo-bench-chip .skill-icon { width: 18px; height: 18px; border-radius: 4px; }
+
+.skill-cast-banner {
+  display: flex; flex-direction: column; gap: 2px; padding: 7px 10px; margin-bottom: 8px;
+  border-radius: 8px; border: 1px solid #2b423b; background: #101e1d;
+}
+.skill-cast-banner strong { font-size: 11px; color: #e8d9b5; }
+.skill-cast-banner small { font-size: 10px; color: #9ab2a6; }
+.skill-cast-banner.is-instant { border-color: #d4b26a; background: linear-gradient(90deg, #232014, #12211e); }
+.skill-cast-banner.is-instant strong { color: #ffe29a; }
+
+.ro-level-banner {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px;
+}
+.ro-level-banner > div {
+  padding: 6px 8px; border-radius: 8px; border: 1px solid #2e453e; background: #10201e;
+}
+.ro-level-banner small { display: block; font-size: 9px; letter-spacing: .08em; color: #93aca0; }
+.ro-level-banner strong { font-size: 13px; color: #f4dfb0; font-variant-numeric: tabular-nums; }
+.ro-substats-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; margin-bottom: 6px; }
+@media (max-width: 480px) { .ro-substats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+.ro-stat-head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.stat-bonus { color: #9fe0a4; font-weight: 600; font-size: 11px; }
+.stat-cost-pill {
+  display: inline-block; padding: 1px 6px; border-radius: 999px; font-size: 9px;
+  border: 1px solid #355047; background: #0f1d1b; color: #d6c9a3; font-variant-numeric: tabular-nums;
+}
+.step-five { font-size: 10px; padding-inline: 6px !important; color: #ecd39a; }
+.workspace-stat-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* Paperdoll & unified gear item rows */
+.paperdoll-slot {
+  display: grid !important; grid-template-columns: 26px minmax(0, 1fr); align-items: center; gap: 7px !important;
+}
+.paperdoll-slot-icon {
+  display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px;
+  background: #0c1716; border: 1px solid #293e38;
+}
+.paperdoll-slot.is-equipped .paperdoll-slot-icon { border-color: #567768; }
+.paperdoll-empty-dot { width: 6px; height: 6px; border-radius: 50%; background: #2c433c; }
+.paperdoll-slot-copy { min-width: 0; display: grid; gap: 1px; }
+.paperdoll-slot-copy small em { color: #e9c282; font-style: normal; }
+.paperdoll-slot-copy strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.workspace-slot-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+.workspace-quick-links { display: flex; gap: 5px; }
+.workspace-quick-links button { padding: 4px 8px; font-size: 10px; }
+.gear-icon-lg { width: 28px; height: 28px; padding: 2px; border-radius: 6px; background: #0c1615; border: 1px solid #2c413b; }
+.gear-item-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 9px; align-items: start; flex: 1; min-width: 0; }
+.gear-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.gear-base-stats { margin: 2px 0 4px !important; font-size: 10.5px !important; color: #a9c0b5 !important; line-height: 1.35; }
+.gear-inline-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 5px; }
+.workspace-equipped-card { border-color: #5b7f6c !important; background: #122320 !important; }
+.card-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px; border-radius: 999px;
+  border: 1px solid #6b5c39; background: #1e1b12; color: #f2da9c; font-size: 10px;
+}
+.card-pill img { image-rendering: pixelated; }
+
+/* Genuine 300x400 RO Card Illustrations */
+.ro-card-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(152px, 1fr)); gap: 10px; margin: 8px 0 12px;
+}
+.ro-card-grid.is-compact { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; }
+.ro-card-tile {
+  display: flex; flex-direction: column; border-radius: 10px; overflow: hidden;
+  border: 1px solid #3b4f47; background: #101d1c; box-shadow: 0 4px 12px rgba(0,0,0,.28);
+}
+.ro-card-tile.is-owned { border-color: #8f7947; }
+.ro-card-tile.is-socketed { border-color: #84be8c; box-shadow: 0 0 0 1px #84be8c55; }
+.ro-card-tile.is-empty { opacity: .78; }
+.ro-card-frame {
+  position: relative; aspect-ratio: 3 / 4; width: 100%; background: #0a1211;
+  border-bottom: 1px solid #2d4039; overflow: hidden;
+}
+.ro-card-frame img {
+  display: block; width: 100%; height: 100%; object-fit: cover; image-rendering: auto;
+}
+.ro-card-qty {
+  position: absolute; top: 6px; right: 6px; padding: 2px 7px; border-radius: 999px;
+  background: rgba(10, 18, 17, .86); border: 1px solid #c9ab6b88; color: #f6dfb0;
+  font-size: 10px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.ro-card-meta { display: flex; flex-direction: column; gap: 4px; padding: 8px 9px 9px; flex: 1; }
+.ro-card-title-row { display: flex; align-items: center; gap: 5px; }
+.ro-card-meta strong { font-size: 11.5px; color: #f3e5c3; }
+.ro-card-meta p { margin: 0; font-size: 10.5px; color: #bfd2c7; line-height: 1.3; }
+.ro-card-meta small { font-size: 9.5px; }
+.ro-card-meta button { margin-top: auto; padding: 5px 8px; font-size: 10px; width: 100%; }
+
+/* Unified Guild Bag */
+.bag-char-bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px; margin: 8px 0 10px; border-radius: 8px; border: 1px solid #2b413a; background: #101f1e;
+}
+.bag-char-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.bag-char-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 9px 4px 5px;
+  border-radius: 999px; border: 1px solid #2f463f; background: #132523; font-size: 11px; color: #d3e2d8;
+}
+.bag-char-pill img { border-radius: 50%; background: #0b1514; image-rendering: pixelated; }
+.bag-char-pill small { color: #9ab2a6; font-size: 10px; }
+.bag-char-pill.is-active { border-color: #e9c282; background: #1d2d25; color: #fff1cf; }
+.bag-section-wide { grid-column: 1 / -1; }
+.bag-section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.bag-section-head h3 { margin: 0; }
+.bag-head-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.bag-slot-filters { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 9px; }
+.bag-filter-pill {
+  display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px; border-radius: 999px;
+  border: 1px solid #2b403a; background: #0f1c1b; font-size: 10px; color: #a7beb3;
+}
+.bag-filter-pill span { font-variant-numeric: tabular-nums; opacity: .75; }
+.bag-filter-pill.is-on { border-color: #e9c282; background: #1a2a23; color: #f6dfb0; }
+.bag-gear-card { align-items: flex-start !important; gap: 10px; }
+.bag-gear-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 0 auto; }
+.relic-divider { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.inline-link-btn {
+  display: inline; padding: 1px 6px; font-size: 11px; border-radius: 5px;
+  border: 1px solid #3e5950; background: #142725; color: #e9c282;
+}
+.legacy-tech-details { margin: 8px 0; padding: 6px 8px; border-radius: 8px; border: 1px solid #263a34; font-size: 11px; }
+.legacy-tech-details summary { cursor: pointer; color: #9db4a8; }
+

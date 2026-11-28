@@ -3,8 +3,9 @@
 Source: the unmodified client texture tree mirrored at `Althaeas/Data.grf`
 (`data/texture/<userinterface>/item/<aegis>.bmp`). Icons are 24x24 8bpp BMPs
 whose palette index 0 is the magenta colorkey; this script writes them as RGBA
-PNGs so the browser needs no colorkey logic, and records a SHA-256 for every
-converted file in `public/assets/skill-icons/provenance.json`.
+PNGs so the browser needs no colorkey logic, records a SHA-256 for every
+converted file in `public/assets/skill-icons/provenance.json`, and mirrors the
+route map to `src/skill-icons.json` and `public/assets/index.json`.
 
 Run with `--verify` for an offline check of the committed output.
 """
@@ -13,28 +14,40 @@ import concurrent.futures
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import struct
+import subprocess
 import urllib.request
 import zlib
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / 'public' / 'assets' / 'skill-icons'
 MANIFEST = DEST / 'provenance.json'
+RUNTIME_MAP = ROOT / 'src' / 'skill-icons.json'
 REPO = 'Althaeas/Data.grf'
 COMMIT = 'master'
-ICON_DIR = 'data/texture/%C3%80%C2%AF%C3%80%C2%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item'
+UI_DIR = 'data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C3%82'
+ICON_DIR = 'data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item'
 MAP = json.loads(Path(__file__).with_name('skillicon_map.json').read_text(encoding='utf-8'))
+HAS_GH = shutil.which('gh') is not None
 
 
-def fetch(url, headers=None):
-    req = urllib.request.Request(url, headers={'User-Agent': 'Ragna-Tactics-asset-import', **(headers or {})})
+def fetch_api(endpoint, raw=False):
+    if HAS_GH:
+        cmd = ['gh', 'api', endpoint]
+        if raw:
+            cmd.extend(['-H', 'Accept: application/vnd.github.raw'])
+        return subprocess.check_output(cmd, timeout=60)
+    headers = {'User-Agent': 'Ragna-Tactics-asset-import'}
+    if raw:
+        headers['Accept'] = 'application/vnd.github.raw'
+    req = urllib.request.Request(f'https://api.github.com/{endpoint}', headers=headers)
     with urllib.request.urlopen(req, timeout=60) as response:
         return response.read()
 
 
 def blob(sha):
-    return fetch(f'https://api.github.com/repos/{REPO}/git/blobs/{sha}',
-                 {'Accept': 'application/vnd.github.raw'})
+    return fetch_api(f'repos/{REPO}/git/blobs/{sha}', raw=True)
 
 
 # ---- BMP (8bpp, colorkey) -> RGBA PNG -------------------------------------
@@ -112,6 +125,8 @@ def convert(data):
 
 def verify():
     manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
+    expected_map = {k: v for k, v in sorted(MAP.items()) if not k.startswith('_')}
+    assert manifest['byGameId'] == expected_map, 'provenance.json out of sync with skillicon_map.json'
     for rec in manifest['icons']:
         path = DEST / rec['file']
         data = path.read_bytes()
@@ -119,21 +134,23 @@ def verify():
         assert hashlib.sha256(data).hexdigest() == rec['pngSha256'], path
     index = json.loads((ROOT / 'public/assets/index.json').read_text(encoding='utf-8'))
     assert index['skillIcons'] == manifest['byGameId'], 'index.json skill icons out of sync'
-    print(f"Verified {len(manifest['icons'])} converted skill icons.")
+    runtime = json.loads(RUNTIME_MAP.read_text(encoding='utf-8'))
+    assert runtime == manifest['byGameId'], 'src/skill-icons.json out of sync'
+    print(f"Verified {len(manifest['icons'])} converted skill icons ({len(manifest['byGameId'])} game skills).")
 
 
 def source_blobs():
     """{file stem: git blob id} for every .bmp in the client's skill icon directory.
 
-    The upstream mirror is a branch, so the blob ids are resolved from its current tree
-    instead of being pinned to one commit: a retired icon would otherwise break the
-    import. Converted PNG hashes in provenance.json are what `--verify` checks offline.
+    Uses the Git Trees API on the UI `item/` subtree directly so directory listings
+    never truncate at 1,000 entries as the contents endpoint does.
     """
-    listing = fetch(f'https://api.github.com/repos/{REPO}/git/trees/{COMMIT}?recursive=1')
-    tree = json.loads(listing)['tree']
-    return [(item['path'].rsplit('/', 1)[-1][:-4], item['sha'])
-            for item in tree if item['type'] == 'blob' and item['path'].lower().endswith('.bmp')
-            and '/item/' in item['path']]
+    ui_parent = ICON_DIR.rsplit('/', 1)[0]
+    ui_entries = json.loads(fetch_api(f'repos/{REPO}/contents/{ui_parent}?ref={COMMIT}'))
+    item_entry = next(entry for entry in ui_entries if entry['name'] == 'item')
+    tree = json.loads(fetch_api(f"repos/{REPO}/git/trees/{item_entry['sha']}"))['tree']
+    return [(item['path'][:-4], item['sha'])
+            for item in tree if item['type'] == 'blob' and item['path'].lower().endswith('.bmp')]
 
 
 def main():
@@ -143,8 +160,9 @@ def main():
     if args.verify:
         return verify()
     DEST.mkdir(parents=True, exist_ok=True)
-    aegis = sorted({v for v in MAP.values()})
-    sha = {name.lower(): sha for name, sha in source_blobs()}
+    by_game_id = {game_id: name for game_id, name in sorted(MAP.items()) if not game_id.startswith('_')}
+    aegis = sorted(set(by_game_id.values()))
+    sha = {name.lower(): blob_sha for name, blob_sha in source_blobs()}
     absent = [name for name in aegis if name not in sha]
     if absent:
         raise SystemExit('Missing source icons: ' + ', '.join(absent))
@@ -160,10 +178,14 @@ def main():
                 'pngSha256': hashlib.sha256(png).hexdigest(),
                 'pngBytes': len(png)}
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         icons = sorted(pool.map(job, aegis), key=lambda r: r['aegis'])
 
-    by_game_id = {game_id: name for game_id, name in sorted(MAP.items()) if not game_id.startswith('_')}
+    keep = {rec['file'] for rec in icons}
+    for old_png in DEST.glob('*.png'):
+        if old_png.name not in keep:
+            old_png.unlink()
+
     manifest = {
         'repository': REPO,
         'ref': COMMIT,
@@ -175,12 +197,13 @@ def main():
         'byGameId': by_game_id,
     }
     MANIFEST.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+    RUNTIME_MAP.write_text(json.dumps(by_game_id, indent=2) + '\n', encoding='utf-8')
     index_path = ROOT / 'public/assets/index.json'
     index = json.loads(index_path.read_text(encoding='utf-8'))
     index['skillIcons'] = by_game_id
     index_path.write_text(json.dumps(index, separators=(',', ':')), encoding='utf-8')
     verify()
-    print(f'Imported {len(icons)} skill icons from {REPO}@{COMMIT}.')
+    print(f'Imported {len(icons)} skill icons for {len(by_game_id)} skills from {REPO}@{COMMIT}.')
 
 
 if __name__ == '__main__':
