@@ -79,7 +79,7 @@ touch controls, but do not claim device coverage without testing those devices.
 1. Start fresh (export your existing save first). Deploy two Novices together.
 2. Form/split a party. Send one to a different map. Confirm both earn progress
    while you view either map. Use Move/Hold/Farm and focus an enemy.
-3. Return to camp. Refill potions. Advance each Novice at Job Lv. 10 into different
+3. Return to camp. Buy Red Potions at the camp merchant (no refill). Advance each Novice at Job Lv. 10 into different
    jobs. Check stats, original sprites, healing, skills, and saved class identity.
 4. Fight Baphomet, dodge a telegraph, and inspect the reward. Recruit the third
    character. Verify it starts at Novice Lv. 1.
@@ -93,6 +93,6 @@ touch controls, but do not claim device coverage without testing those devices.
 
 Seeded foundation measurement: a default linked duo farming South Prontera for
 300 simulated seconds reached Base Lv. 7 / Novice Job Lv. 10. After returning,
-recovering, choosing Swordsman/Acolyte, and resupplying, they defeated the introductory
+recovering, choosing Swordsman/Acolyte, and buying potions, they defeated the introductory
 boss within a 180-second simulated encounter without manual dodging. This demonstrates
 loop viability; it is not final difficulty tuning or an end-to-end UI measurement.

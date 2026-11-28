@@ -122,11 +122,13 @@ export function validateState(s) {
     }
     valid(c.hp <= 2600 && c.sp <= 1000 && c.potions <= 1000);
   }
-  valid(Array.isArray(s.parties) && s.parties.length <= 2);
+  // Parties persist until disbanded, so an emptied party (no leader) is a valid record.
+  valid(Array.isArray(s.parties) && s.parties.length <= 5);
   const parties = new Set();
   for (const p of s.parties) {
-    valid(/^p\d+$/.test(p.id) && !parties.has(p.id) && text(p.name) && ids.has(p.leaderId)); parties.add(p.id);
-    valid(s.characters.filter(c => c.partyId === p.id).length >= 2 && s.characters.find(c => c.id === p.leaderId).partyId === p.id);
+    valid(/^p\d+$/.test(p.id) && !parties.has(p.id) && text(p.name)); parties.add(p.id);
+    const members = s.characters.filter(c => c.partyId === p.id).length;
+    valid(members <= 5 && (members === 0 ? p.leaderId === null : ids.has(p.leaderId) && s.characters.find(c => c.id === p.leaderId).partyId === p.id));
   }
   for (const c of s.characters) {
     valid(!c.partyId || parties.has(c.partyId));

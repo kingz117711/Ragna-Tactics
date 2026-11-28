@@ -1,5 +1,5 @@
 import { FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, CARDS, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAPS, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
-import { availablePoints, forgePrice, shopPrice, command, tick, stats, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets } from './sim.js';
+import { availablePoints, forgePrice, shopPrice, command, tick, stats, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, canHeal, canHealAllies } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, rotationStrip, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { SAVE_KEY, loadGame, saveGame, encodeSave, decodeSave } from './persistence.js';
 import { Sprites } from './sprites.js';
@@ -19,8 +19,8 @@ const radiusControl = $('hunt-radius');
 for (const radius of HUNT_RADII) radiusControl.add(new Option(String(radius), String(radius)));
 radiusControl.value = String(DEFAULT_HUNT_RADIUS);
 let pendingJob = null, statDraft = {};
-let workspacePage = 'gear', workspaceSlot = 'weapon', workspaceOpen = false, inspectedId;
-let multiSelect = false, tacticsExpanded = false;
+let workspacePage = 'overview', workspaceSlot = 'weapon', workspaceOpen = false, inspectedId;
+let multiSelect = false, tacticsExpanded = false, commandTab = 'orders';
 let atlasLevel = '', atlasPlayable = false, atlasFromDeployment = false;
 // GM tools are opt-in: `?gm=1` in the URL enables the tab on this device and the
 // choice persists, so a reload does not lose it. Turning the tab off from inside
@@ -60,7 +60,7 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   // deliberately distinct from the button press animation.
   if (cmd.point && ['move', 'rally'].includes(cmd.type)) renderer.pulseOrder(cmd.mapId || renderer.mapId, cmd.point, cmd.type);
   if (close) closeModal();
-  if (!quiet) toast({ party: 'Party formed. Select several members for group orders.', split: 'Selected adventurers are now independent.', resume: 'Farming assignments resumed.', hold: 'Holding position. Nearby enemies will be engaged.', retreat: 'Retreating to the camp exit.', recover: 'Rested and ready for the next expedition.', resupply: 'Potion supplies replenished.', promote: 'Job advancement complete. Your adventurer is ready for a new path.', recruit: 'A new Novice joined the guild.' }[cmd.type] || 'Orders received.');
+  if (!quiet) toast({ party: 'Party formed. Deploy it as one group from the Party section.', 'party-join': 'Adventurers joined the party.', disband: 'Party disbanded.', 'potion-buy': 'Red Potions bought.', split: 'Selected adventurers are now independent.', resume: 'Farming assignments resumed.', hold: 'Holding position. Nearby enemies will be engaged.', retreat: 'Retreating to the camp exit.', recover: 'Rested and ready for the next expedition.', promote: 'Job advancement complete. Your adventurer is ready for a new path.', recruit: 'A new Novice joined the guild.' }[cmd.type] || 'Orders received.');
   persist(); renderUI(); renderWorkspace(); return true;
 }
 function persist() {
@@ -157,10 +157,7 @@ function renderUI() {
   $('battlefield').style.cursor = orderMode ? 'crosshair' : hovered ? 'pointer' : 'grab';
   $('roster-count').textContent = `${state.characters.length} / 5`;
   const focusedPartyMember = document.activeElement?.matches('.party-member') ? document.activeElement.dataset.character : null;
-  html('party-overview', state.parties.length ? state.parties.map(p => {
-    const members = state.characters.filter(c => c.partyId === p.id), leader = members.find(c => c.id === p.leaderId);
-    return `<div class="party-summary"><strong>${esc(p.name)}</strong><span>Leader: ${esc(leader?.name || '—')}</span><div>${members.map(c => `<button class="party-member ${selected.has(c.id) ? 'active' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" title="${esc(c.name)} · ${ROLE_LABELS[JOB_ROLES[c.job]]}">${esc(c.name)} · ${JOBS[c.job].name}</button>`).join('')}</div></div>`;
-  }).join('') : '<div class="party-empty">No linked parties · select two or more adventurers to form one.</div>');
+  html('party-overview', partyCards());
   if (focusedPartyMember) $('party-overview').querySelector(`[data-character="${focusedPartyMember}"]`)?.focus({ preventScroll: true });
   renderExpeditionGoals();
   const eligible = state.characters.filter(c => c.jobLevel >= promotionLevel(c.job) && c.level >= promotionRequirement(c.job).baseLevel);
@@ -193,6 +190,9 @@ function renderUI() {
     [state.milestones.bossKills >= 3, `Baphomet clears · ${Math.min(3, state.milestones.bossKills)}/3`, 'Complete your five-person guild'],
   ].map(([done, title, subtitle]) => `<div class="milestone ${done ? 'complete' : ''}"><span class="diamond">${done ? '◆' : '◇'}</span><div><b>${title}</b><br>${subtitle}</div></div>`).join(''));
   renderInspector(units);
+  html('party-monitor', partyMonitor(units));
+  renderCommandDeck();
+  if (workspaceOpen && workspacePage === 'overview') renderWorkspace();
   html('journal', state.journal.slice(0, 12).map(e => `<div class="journal-entry"><time>${Math.floor(e.time / 60).toString().padStart(2, '0')}:${Math.floor(e.time % 60).toString().padStart(2, '0')}</time><span>${esc(e.message)}</span></div>`).join(''));
   const encounter = state.maps[mapId], bossKind = MAPS[mapId].monster;
   const boss = MAPS[mapId].boss && encounter.monsters.find(m => m.kind === bossKind);
@@ -206,7 +206,7 @@ function castWarning(cast) {
 function tacticsMarkup(c) {
   const t = effectiveTactics(c);
   const range = (key, label, min, max, step, help) => `<label class="tactics-setting"><span>${label}<output>${Math.round(t[key] * 100)}%</output></span><input type="range" data-tactics-key="${key}" min="${min}" max="${max}" step="${step}" value="${Math.round(t[key] * 100)}" aria-label="${label}"><small>${help}</small></label>`;
-  return `<details class="tactics-details" ${tacticsExpanded ? 'open' : ''}><summary>Fine-tune tactics</summary><label class="tactics-toggle"><input type="checkbox" data-tactics-key="autoSkill" ${t.autoSkill ? 'checked' : ''}> Automatically use skills when useful</label>${range('healAt', 'Heal allies below', 20, 95, 5, 'Acolytes heal party members; Novices heal themselves.')}${range('potionAt', 'Use potion below', 0, 80, 5, 'Consumes one potion; restores 65 HP.')}${range('retreatAt', 'Retreat below', 0, 70, 1, 'Automatically return to camp at this HP; set to 0% to disable.')}
+  return `<details class="tactics-details" ${tacticsExpanded ? 'open' : ''}><summary>Fine-tune tactics</summary><label class="tactics-toggle"><input type="checkbox" data-tactics-key="autoSkill" ${t.autoSkill ? 'checked' : ''}> Automatically use skills when useful</label>${canHeal(c) ? range('healAt', canHealAllies(c) ? 'Heal allies below' : 'Heal yourself below', 20, 95, 5, canHealAllies(c) ? 'Healers mend wounded party members.' : 'First Aid restores your own HP.') : ''}${range('potionAt', 'Use potion below', 0, 80, 5, 'Consumes one potion; restores 65 HP.')}${range('retreatAt', 'Retreat below', 0, 70, 1, 'Automatically return to camp at this HP; set to 0% to disable.')}
     <label class="form-label">Choose targets<select id="target-pref-select">${Object.entries(TARGET_PREFS).map(([key, label]) => `<option value="${key}" ${t.targetPref === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label></details>`;
 }
 function renderInspector(units) {
@@ -214,21 +214,94 @@ function renderInspector(units) {
   if (previousDetails) tacticsExpanded = previousDetails.open;
   if ($('inspector').contains(document.activeElement) && ['SELECT', 'INPUT'].includes(document.activeElement.tagName)) return;
   let content;
-  if (units.length !== 1) {
+  if (!units.length) {
+    content = '<div class="inspector-title">Choose your adventurer.</div><p>Select a portrait to monitor its status and tactics here. Stats, skills and job path open on the character sheet: right-click a portrait.</p>';
+  } else if (units.length > 1) {
     const potions = units.reduce((n, c) => n + c.potions, 0);
-    content = `<div class="inspector-title">${units.length ? 'Better, together.' : 'Choose your adventurer.'}</div><p>${units.length ? 'Link your adventurers into a party to share targets, support each other, and earn shared EXP. Or deploy separately to cover more ground.' : 'Select a portrait to inspect equipment, tactics, and progression.'}</p>${units.length ? `<div class="detail-row"><span>Selected supplies</span><strong>${potions} potions</strong></div><label class="form-label">Tactics<select id="tactic-select"><option value="" disabled selected>Apply to selection…</option>${Object.entries(TACTICS).map(([key, t]) => `<option value="${key}">${t.name}</option>`).join('')}</select></label><p>Job changes become available at Novice Job Lv. 10. Every character chooses their own path.</p>` : ''}`;
+    content = `<div class="inspector-title">${units.length} adventurers selected</div><p>Tactics changes apply to every selected adventurer.</p><div class="detail-row"><span>Carried potions</span><strong>${potions}</strong></div><label class="form-label">Tactics<select id="tactic-select"><option value="" disabled selected>Apply to selection…</option>${Object.entries(TACTICS).map(([key, t]) => `<option value="${key}">${t.name}</option>`).join('')}</select></label>`;
   } else {
-    const c = units[0], st = stats(c);
-    const activeId = activeSkillId(c);
-    content = `<div class="inspector-title">${JOBS[c.job].name} <span class="tiny muted">${JOBS[c.job].role}</span></div><div class="detail-row"><span>Base Lv. ${c.level}</span><strong>${number(c.exp)} / ${baseNeed(c.level)} EXP</strong></div><div class="progress"><i style="width:${Math.min(100, c.exp / baseNeed(c.level) * 100)}%"></i></div><div class="detail-row"><span>Job Lv. ${c.jobLevel} / ${JOBS[c.job].jobLevelCap || (c.job === 'novice' ? 10 : 50)}</span><strong>${c.jobLevel >= promotionLevel(c.job) ? 'Job change ready' : `${number(c.jobExp)} / ${jobNeed(c.jobLevel)}`}</strong></div><div class="progress"><i style="width:${Math.min(100, c.jobExp / jobNeed(c.jobLevel) * 100)}%"></i></div><div class="detail-row"><span>HP / SP</span><strong>${Math.ceil(c.hp)}/${st.hp} · ${Math.floor(c.sp)}/${st.sp}</strong></div><div class="detail-row"><span>ATK / DEF · Potions</span><strong>${st.atk} / ${st.def} · ${c.potions}</strong></div><div class="detail-row"><span>Combat role</span><strong>${ROLE_LABELS[JOB_ROLES[c.job]]}${c.partyId ? ` · ${isLeader(state, c) ? 'Party leader' : 'Follower'}` : ''}</strong></div><label class="form-label">Starting preset<select id="tactic-select">${Object.entries(TACTICS).map(([key, t]) => `<option value="${key}" ${c.tactic === key ? 'selected' : ''}>${t.name}</option>`).join('')}</select></label>${tacticsMarkup(c)}<label class="form-label">Farming objective<select id="assignment-select">${[['balanced', 'Balanced farming'], ['experience', 'Training · +15% Base EXP'], ['materials', 'Gathering · double materials']].map(([key, label]) => `<option value="${key}" ${c.assignment === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label><div class="detail-row"><span>Assignment · status</span><strong>${c.mapId ? `${MAPS[c.mapId].name} · ${c.status}` : c.status === 'down' ? 'Defeated · camp' : 'Guild camp'}</strong></div><div class="detail-actions">${(st.element || JOB_ROLES[c.job] === 'support') ? '<button data-action="spellbook">Spellbook</button>' : ''}<button data-action="attributes">Stats · ${availablePoints(c)} pts</button><button data-action="equipment">Equipment</button>${classBuilds(c.job).length > 1 ? '<button data-action="builds">Build</button>' : ''}<button data-action="advance">Job path</button><button data-action="rename">Rename</button>${c.partyId && !isLeader(state, c) ? '<button data-action="leader" title="Make this adventurer the party leader">Lead party</button>' : ''}</div><p><span style="color:var(--gold)">${st.skill}</span>${activeId ? ` <span class="tiny muted">R${learnedRank(c, activeId)} · ${FX_LABELS[SKILLS[activeId].fx] || SKILLS[activeId].fx}</span>` : ''} · ${st.cost} SP · ${c.cast ? `Casting · ${c.cast.remaining.toFixed(1)}s` : c.cooldown > 0 ? c.cooldown.toFixed(1) + 's cooldown' : 'Ready'} · Hit ${Math.round(st.hit * 100)}% · Flee ${Math.round(st.flee * 100)}%<br>${st.element ? ELEMENTS[st.element].name + ' magic · strong against ' + (ELEMENTS[ELEMENTS[st.element].beats]?.name || 'Undead') : st.description || JOBS[c.job].description}</p>`;
+    const c = units[0], st = stats(c), party = partyOf(state, c);
+    const where = c.mapId ? `${MAPS[c.mapId].name} · ${worldActivity(c)}` : c.status === 'down' ? 'Defeated · recover at camp' : 'Guild camp';
+    content = `<div class="inspector-title">${esc(c.name)} <span class="tiny muted">${JOBS[c.job].name} · ${ROLE_LABELS[JOB_ROLES[c.job]]}</span></div>`
+      + `<div class="detail-row"><span>Status</span><strong>${esc(where)}</strong></div>`
+      + `<div class="detail-row"><span>HP / SP</span><strong>${Math.ceil(c.hp)}/${st.hp} · ${Math.floor(c.sp)}/${st.sp}</strong></div>`
+      + `<div class="detail-row"><span>Potions</span><strong>${c.potions} / ${MAX_POTIONS}</strong></div>`
+      + `<div class="detail-row"><span>Party</span><strong>${party ? `${esc(party.name)} · ${isLeader(state, c) ? 'Leader' : 'Follower'}` : 'Solo'}</strong></div>`
+      + `<label class="form-label">Starting preset<select id="tactic-select">${Object.entries(TACTICS).map(([key, t]) => `<option value="${key}" ${c.tactic === key ? 'selected' : ''}>${t.name}</option>`).join('')}</select></label>`
+      + tacticsMarkup(c)
+      + `<label class="form-label">Farming objective<select id="assignment-select">${[['balanced', 'Balanced farming'], ['experience', 'Training · +15% Base EXP'], ['materials', 'Gathering · double materials']].map(([key, label]) => `<option value="${key}" ${c.assignment === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label>`
+      + `<div class="detail-actions"><button data-action="sheet">Character sheet ↗</button>${party && !isLeader(state, c) ? '<button data-action="leader" title="Make this adventurer the party leader">Lead party</button>' : ''}</div>`
+      + `<p class="tiny muted">${st.skill} · ${c.cast ? `Casting · ${c.cast.remaining.toFixed(1)}s` : c.cooldown > 0 ? `${c.cooldown.toFixed(1)}s cooldown` : 'ready'}</p>`;
   }
   if (content !== inspectorKey) { html('inspector', content); inspectorKey = content; }
 }
-function deployment(destinationId = renderer.mapId) {
-  const units = selectedCharacters();
-  if (!units.length) return toast('Select one or more adventurers first.');
-  showModal('Where will you venture?', `<p>Deploy ${units.map(c => esc(c.name)).join(', ')} instantly. Linked party members travel together. Viewing a map does not move your characters.</p><button type="button" class="atlas-back" data-open-atlas="deployment">Browse the world atlas ↗</button><form id="deployment-form"><div class="modal-grid">${Object.values(MAPS).map(m => `<label class="choice-card"><input type="radio" name="destination" value="${m.id}" ${m.id === destinationId ? 'checked' : ''}><span class="tiny"> ${m.tier}</span><strong>${m.name}</strong><p>${m.id === 'meadow' ? 'Poring and Fabre. A gentle start for Novices.' : m.id === 'forest' ? 'Willow. Tougher enemies, better EXP, and Resin.' : m.id === 'payon' ? 'Zombies close slowly while Archer Skeletons fire from range. Prepare Holy magic.' : m.id === 'morroc' ? 'Scorpions strike hard. Peco Pecos quickly close distance. Both drop socket cards.' : m.id === 'lair' ? 'Phreeoni. Gather for Sand Pact, scatter for Sinkhole. Guaranteed MVP card.' : 'Baphomet. Bring at least two first-job adventurers. Manual dodging recommended.'}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>In combat? Retreat to camp before redeploying.</span><button type="submit" class="primary">Begin expedition <span>↗</span></button></div></form>`, 'PLAN AN EXPEDITION');
-  $('deployment-form').onsubmit = event => { event.preventDefault(); const mapId = new FormData(event.currentTarget).get('destination'); if (issue({ type: 'deploy', mapId }, { close: true, quiet: true })) { coachDismissed = true; switchMap(mapId); toast('Expedition started. Your adventurers will farm automatically.'); } };
+// Parties persist until disbanded. Each card lists its members and offers the three
+// party actions: deploy the whole party, add the selected camp adventurers, or disband.
+function partyCards() {
+  if (!state.parties.length) return '<div class="party-empty">No parties yet. Form one, name it, and choose its members to deploy them together.</div>';
+  const joinable = selectedCharacters().filter(c => !c.partyId && !c.mapId);
+  return state.parties.map(p => {
+    const members = state.characters.filter(c => c.partyId === p.id), leader = members.find(c => c.id === p.leaderId);
+    const full = members.length >= PARTY_SIZE;
+    return `<div class="party-summary"><div class="party-head"><strong>${esc(p.name)}</strong><span>${members.length}/${PARTY_SIZE} · ${leader ? 'Leader ' + esc(leader.name) : 'No members'}</span></div>`
+      + `<div class="party-members">${members.map(c => `<button class="party-member ${selected.has(c.id) ? 'active' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" title="${esc(c.name)} · ${ROLE_LABELS[JOB_ROLES[c.job]]}">${esc(c.name)} · ${JOBS[c.job].name}</button>`).join('') || '<span class="tiny muted">Empty · add camp adventurers below</span>'}</div>`
+      + `<div class="party-tools"><button data-party-deploy="${p.id}" ${members.length ? '' : 'disabled'}>Deploy party</button><button data-party-add="${p.id}" ${joinable.length && !full && !members.some(c => c.mapId) ? '' : 'disabled'}>Add selected</button><button data-party-disband="${p.id}">Disband</button></div></div>`;
+  }).join('');
+}
+// The party monitor on the command deck: every member of the focused adventurer's party.
+function partyMonitor(units) {
+  const focus = units.length === 1 ? units[0] : null, party = focus && partyOf(state, focus);
+  if (!party) return `<div class="monitor-note">${units.length > 1 ? 'Several adventurers are selected. Select one party member to monitor its party.' : 'Select a party member to monitor the whole party here.'}</div>`;
+  const members = state.characters.filter(c => c.partyId === party.id), leader = members.find(c => c.id === party.leaderId);
+  return `<div class="party-monitor-head"><strong>${esc(party.name)}</strong><span>${members.length}/${PARTY_SIZE} · ${leader ? 'Leader ' + esc(leader.name) : 'No leader'}</span></div>`
+    + `<div class="party-monitor-list">${members.map(c => {
+      const st = stats(c), hp = Math.max(0, Math.min(100, c.hp / st.hp * 100));
+      const state_ = c.status === 'down' ? 'status-danger' : c.hp / st.hp <= 0.3 ? 'status-warning' : '';
+      return `<button class="party-monitor-row ${selected.has(c.id) ? 'active' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}"><img src="${sprites.portrait(c)}" alt="" draggable="false"><span class="pm-name"><strong>${esc(c.name)}</strong><small>${JOBS[c.job].name} · Lv. ${c.level}</small></span><span class="hp-track"><i style="width:${hp}%"></i></span><span class="status ${state_}">${c.mapId ? esc(MAPS[c.mapId].name) : 'Guild camp'} · ${c.status === 'camp' ? 'Resting' : c.status === 'down' ? 'Defeated' : esc(worldActivity(c))}</span></button>`;
+    }).join('')}</div>`;
+}
+// Orders and the party monitor share the command deck; the deck remembers which is open.
+function renderCommandDeck() {
+  for (const tab of document.querySelectorAll('[data-command-tab]')) {
+    const on = tab.dataset.commandTab === commandTab;
+    tab.setAttribute('aria-selected', String(on)); tab.tabIndex = on ? 0 : -1;
+  }
+  $('pane-orders').hidden = commandTab !== 'orders';
+  $('pane-party').hidden = commandTab !== 'party';
+}
+// A new party takes its name and members in one step. The first checked adventurer leads.
+function partyCreate() {
+  if (state.parties.length >= MAX_PARTIES) return toast(`A guild keeps at most ${MAX_PARTIES} parties. Disband one first.`);
+  const free = state.characters.filter(c => !c.partyId);
+  if (free.length < 2) return toast('Two adventurers who are not in a party yet are needed.');
+  showModal('Name your party.', `<p>Choose the members who travel together. A party stays on your roster, with its name and members, until you disband it.</p>`
+    + `<form id="party-form"><label class="form-label" for="party-name">Party name</label><input id="party-name" name="name" type="text" maxlength="20" placeholder="Morning hunt"><fieldset class="party-picker"><legend>Members · first checked leads</legend>${free.map(c => `<label class="party-pick"><input type="checkbox" name="member" value="${c.id}" ${selected.has(c.id) ? 'checked' : ''}><span><strong>${esc(c.name)}</strong> · ${JOBS[c.job].name} · ${c.mapId ? esc(MAPS[c.mapId].name) : 'Guild camp'}</span></label>`).join('')}</fieldset>${modalError}`
+    + `<div class="modal-footer"><span>Party members deploy together from the Party section.</span><button class="primary" type="submit">Form party <span>↗</span></button></div></form>`, 'PARTY');
+  $('party-form').onsubmit = event => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget), ids = data.getAll('member');
+    issue({ type: 'party', name: data.get('name'), ids, leaderId: ids[0] }, { close: true });
+  };
+}
+function deployment(destinationId = renderer.mapId, partyId = null) {
+  const parties = state.parties.filter(p => state.characters.some(c => c.partyId === p.id));
+  const loose = selectedCharacters().filter(c => !c.partyId);
+  if (!parties.length && !loose.length) return toast('Form a party, or select adventurers, first.');
+  const groups = [
+    ...parties.map(p => ({ id: p.id, label: p.name, ids: state.characters.filter(c => c.partyId === p.id).map(c => c.id) })),
+    ...(loose.length ? [{ id: 'selection', label: 'Selected adventurers', ids: loose.map(c => c.id) }] : []),
+  ];
+  const chosen = partyId || groups[0].id;
+  showModal('Where will you venture?', `<p>A party deploys as one group: every member travels together. Viewing a map does not move your characters.</p><button type="button" class="atlas-back" data-open-atlas="deployment">Browse the world atlas ↗</button>`
+    + `<form id="deployment-form"><fieldset class="deploy-groups"><legend>Who deploys · one group</legend>${groups.map(g => `<label class="deploy-group"><input type="radio" name="group" value="${esc(g.id)}" ${g.id === chosen ? 'checked' : ''}><span><strong>${esc(g.label)}</strong><small>${g.ids.map(id => esc(state.characters.find(c => c.id === id).name)).join(', ')}</small></span></label>`).join('')}</fieldset>`
+    + `<div class="modal-grid">${Object.values(MAPS).map(m => `<label class="choice-card"><input type="radio" name="destination" value="${m.id}" ${m.id === destinationId ? 'checked' : ''}><span class="tiny"> ${m.tier}</span><strong>${m.name}</strong><p>${m.id === 'meadow' ? 'Poring and Fabre. A gentle start for Novices.' : m.id === 'forest' ? 'Willow. Tougher enemies, better EXP, and Resin.' : m.id === 'payon' ? 'Zombies close slowly while Archer Skeletons fire from range. Prepare Holy magic.' : m.id === 'morroc' ? 'Scorpions strike hard. Peco Pecos quickly close distance. Both drop socket cards.' : m.id === 'lair' ? 'Phreeoni. Gather for Sand Pact, scatter for Sinkhole. Guaranteed MVP card.' : 'Baphomet. Bring at least two first-job adventurers. Manual dodging recommended.'}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>In combat? Retreat to camp before redeploying.</span><button type="submit" class="primary">Begin expedition <span>↗</span></button></div></form>`, 'PLAN AN EXPEDITION');
+  $('deployment-form').onsubmit = event => {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget), mapId = data.get('destination'), group = groups.find(g => g.id === data.get('group'));
+    if (!group) return error('Choose a party, or select adventurers, to deploy.');
+    const cmd = group.id === 'selection' ? { type: 'deploy', mapId, ids: group.ids } : { type: 'deploy', mapId, partyId: group.id, ids: group.ids };
+    if (issue(cmd, { close: true, quiet: true })) { coachDismissed = true; switchMap(mapId); toast('Expedition started. Your adventurers will farm automatically.'); }
+  };
 }
 // The camp merchant sells a curated slice of the real Ragnarok Online equipment
 // catalog (src/gear-catalog.json + src/gear-shop.json); every row shows the
@@ -276,6 +349,13 @@ function shopStock() {
   return SHOP_BANDS.map((band, index) => ({ band, items: stock.filter(item => shopBand(item) === index) }))
     .filter(group => group.items.length);
 }
+function potionRow(c) {
+  const room = Math.max(0, MAX_POTIONS - c.potions), ready = !c.mapId && c.status !== 'down';
+  const can = ready && room > 0 && state.inventory.zeny >= POTION_PRICE;
+  return `<div class="shop-potion"><div><strong>${esc(c.name)}</strong><small>${c.potions} of ${MAX_POTIONS} carried${ready ? '' : ' · recover at camp to buy'}</small></div>`
+    + `<button data-shop-potion="${c.id}" data-quantity="1" ${can ? '' : 'disabled'}>+1 · ${POTION_PRICE}z</button>`
+    + `<button data-shop-potion="${c.id}" data-quantity="${MAX_POTIONS}" ${can ? '' : 'disabled'}>Fill · ${room * POTION_PRICE}z</button></div>`;
+}
 function shop() {
   const slots = [...new Set(GEAR_SHOP.map(key => GEAR_ITEMS[key]?.slot).filter(Boolean))];
   if (!slots.includes(shopSlot)) shopSlot = slots[0] || 'weapon';
@@ -294,14 +374,9 @@ function shop() {
     </article>`;
   };
   const grid = groups.map(({ band, items }) => `<section class="shop-band"><h3>${esc(band[2])}</h3><div class="shop-grid">${items.map(row).join('')}</div></section>`).join('');
-  showModal('Camp merchant', `<p>Genuine Ragnarok Online equipment, priced from its own shop value. Bought gear goes to shared storage and is equipped from an adventurer's sheet at camp.</p><p class="shop-purse">Guild funds · ${number(state.inventory.zeny)} Zeny</p><div class="shop-tabs">${slots.map(slot => `<button data-shop-slot="${slot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(GEAR_SLOTS[slot])}</button>`).join('')}</div>${grid || '<p>No stock in this slot.</p>'}${modalError}`, 'GUILD CAMP · MERCHANT');
+  const potions = `<section class="shop-band shop-potions"><h3>Red Potions · ${POTION_PRICE}z each</h3><p class="tiny muted">Each adventurer carries up to ${MAX_POTIONS}. Field enemies sometimes drop one for whoever lands the kill.</p><div class="shop-potion-grid">${state.characters.map(potionRow).join('')}</div></section>`;
+  showModal('Camp merchant', `<p>Genuine Ragnarok Online equipment up to Base Lv. 80. Set pieces and higher-level gear are farmed from the field, not sold. Bought gear goes to shared storage and is equipped from an adventurer's sheet at camp.</p><p class="shop-purse">Guild funds · ${number(state.inventory.zeny)} Zeny</p>${potions}<div class="shop-tabs">${slots.map(slot => `<button data-shop-slot="${slot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(GEAR_SLOTS[slot])}</button>`).join('')}</div>${grid || '<p>No stock in this slot.</p>'}${modalError}`, 'GUILD CAMP · MERCHANT');
 }
-function camp() {
-  showModal('Back at the guild camp.', `<p>Recover and change jobs here. Deployed adventurers must retreat before they can use camp services.</p>${state.characters.map(c => `<div class="camp-unit"><img src="${sprites.portrait(c)}" alt=""><div><strong>${esc(c.name)} · ${JOBS[c.job].name}</strong><p>${c.mapId ? `At ${MAPS[c.mapId].name}${engaged(state, c) ? ' · In combat' : ''}` : c.status === 'down' ? 'Defeated · recovery needed' : `At camp · ${c.potions} potions`}</p></div><button data-camp-unit="${c.id}" data-service="${c.mapId ? 'retreat' : c.status !== 'down' && c.jobLevel >= promotionLevel(c.job) && c.level >= promotionRequirement(c.job).baseLevel ? 'advance' : 'recover'}">${c.mapId ? 'Recall' : c.status !== 'down' && c.jobLevel >= promotionLevel(c.job) && c.level >= promotionRequirement(c.job).baseLevel ? 'Choose job' : 'Recover'}</button></div>`).join('')}<div class="camp-actions"><button data-modal-action="recover-all">Recover at camp</button><button data-modal-action="supply-all">Refill camp potions · 2z each</button><button data-modal-action="shop">Visit the merchant</button></div><p style="margin-top:15px">Recovery is free in this foundation. Refills bring each character to ten potions. Each potion restores 65 HP automatically below 45% HP.</p>${modalError}`);
-}
-const characterPages = [
-  ['overview', 'Overview'], ['gear', 'Equipment'], ['skills', 'Skills'], ['stats', 'Stats'], ['job', 'Job path'],
-];
 function showCharacterModal(page, c, title, content) {
   const nav = characterPages.map(([id,label]) =>
     `<button data-character-page="${id}" data-id="${c.id}" ${id === page ? 'aria-current="page"' : ''}>${label}</button>`
@@ -352,11 +427,10 @@ function openCharacterPage(page, id) {
   else characterOverview(c);
   modal.querySelector('[aria-current="page"]')?.focus({preventScroll:true});
 }
-const workspacePages = [['gear','Gear'],['skills','Skills'],['stats','Stats'],['jobs','Job']];
+const workspacePages = [['overview','Overview'],['gear','Gear'],['skills','Skills'],['stats','Stats'],['jobs','Job']];
 function setWorkspace(open) {
   workspaceOpen = open;
   $('adventurer-panel').hidden = !open;
-  $('adventurer-workspace').setAttribute('aria-expanded',String(open));
   if (open) {
     const c = selectedCharacters()[0];
     if (selected.size !== 1) setSelection(c?.id || state.characters[0].id);
@@ -442,6 +516,22 @@ function workspaceJobs(c) {
   return `<div class="workspace-section"><p>${jobLineage(c.job).join(' → ')}</p>${choices.length ? `<p>Next advancement at Job Lv. ${gate.jobLevel}${gate.baseLevel > 1 ? ' and Base Lv. '+gate.baseLevel : ''}. Return to camp to advance.</p>
     <div class="workspace-paths">${choices.map(([id,job])=>`<button data-workspace-job="${id}" aria-pressed="${pendingJob === id}" ${eligible ? '' : 'disabled'}><img alt="" src="${sprites.portrait({...c,job:id})}"><strong>${job.name}</strong></button>`).join('')}</div><p>${pendingJob && eligible ? esc(JOBS[pendingJob].description) : 'Select a path to preview its role.'}</p><button data-workspace-promote ${pendingJob && eligible ? '' : 'disabled'}>Confirm job change</button>` : '<p>This adventurer has reached the end of this job path.</p>'}</div>`;
 }
+// Everything about the adventurer's own sheet: progression, combat numbers and identity.
+// Tactics and farming orders stay with the party monitor on the command deck.
+function workspaceOverview(c) {
+  const st = stats(c), party = partyOf(state, c), job = JOBS[c.job];
+  const ready = c.jobLevel >= promotionLevel(c.job);
+  const where = c.mapId ? `${MAPS[c.mapId].name} · ${worldActivity(c)}` : c.status === 'down' ? 'Defeated · recover at camp' : 'Guild camp';
+  return `<div class="workspace-section"><p>${jobLineage(c.job).join(' → ')}</p>
+    <div class="workspace-meter-list">${[['Base Lv.', c.level], ['Job Lv.', `${c.jobLevel} / ${job.jobLevelCap || (c.job === 'novice' ? 10 : 50)}`], ['Max HP', st.hp], ['Max SP', st.sp], ['ATK / DEF', `${st.atk} / ${st.def}`], ['Potions', `${c.potions} / ${MAX_POTIONS}`]].map(([label, value]) => `<div><small>${label}</small><strong>${value}</strong></div>`).join('')}</div>
+    <div class="detail-row"><span>Base EXP</span><strong>${number(c.exp)} / ${baseNeed(c.level)}</strong></div><div class="progress"><i style="width:${Math.min(100, c.exp / baseNeed(c.level) * 100)}%"></i></div>
+    <div class="detail-row"><span>Job EXP</span><strong>${ready ? 'Job change ready' : `${number(c.jobExp)} / ${jobNeed(c.jobLevel)}`}</strong></div><div class="progress"><i style="width:${Math.min(100, c.jobExp / jobNeed(c.jobLevel) * 100)}%"></i></div>
+    <div class="detail-row"><span>Role</span><strong>${ROLE_LABELS[JOB_ROLES[c.job]]}</strong></div>
+    <div class="detail-row"><span>Location</span><strong>${esc(where)}</strong></div>
+    <div class="detail-row"><span>Party</span><strong>${party ? `${esc(party.name)} · ${isLeader(state, c) ? 'Leader' : 'Follower'}` : 'Solo'}</strong></div>
+    <div class="workspace-actions"><button data-workspace-detail="rename">Rename</button>${classBuilds(c.job).length > 1 ? '<button data-workspace-detail="builds">Combat build</button>' : ''}${(st.element || JOB_ROLES[c.job] === 'support') ? '<button data-workspace-detail="spellbook">Spellbook</button>' : ''}</div>
+    <p>Tactics and farming orders live in the Party monitor on the command deck.</p></div>`;
+}
 function renderWorkspace() {
   if (!workspaceOpen) return;
   const c = selectedCharacters()[0];
@@ -451,7 +541,7 @@ function renderWorkspace() {
   $('workspace-job').textContent = JOBS[c.job].name + ' · Base ' + c.level + ' · Job ' + c.jobLevel;
   if ($('workspace-portrait').getAttribute('src') !== sprites.portrait(c)) $('workspace-portrait').src = sprites.portrait(c);
   html('workspace-tabs',workspacePages.map(([id,label])=>`<button data-workspace-page="${id}" ${id===workspacePage ? 'aria-current="page"' : ''}>${label}</button>`).join(''));
-  html('workspace-content',({gear:workspaceGear,skills:workspaceSkills,stats:workspaceStats,jobs:workspaceJobs})[workspacePage](c));
+  html('workspace-content',({overview:workspaceOverview,gear:workspaceGear,skills:workspaceSkills,stats:workspaceStats,jobs:workspaceJobs})[workspacePage](c));
 }
 function renderFieldConsole(c) {
   const deployed = c?.mapId && c.hp > 0;
@@ -642,15 +732,15 @@ function takeGoalAction() {
     else { selected = new Set(['c1', 'c2']); deployment(); }
   } else if (step === 2) {
     const ready = starters.find(c => c.job === 'novice' && c.jobLevel >= 10);
-    if (ready && !ready.mapId) advanceJob(ready.id); else camp();
+    if (ready && !ready.mapId) advanceJob(ready.id); else toast('Return to camp to choose a first job.');
   } else if (step === 3) {
     const party = state.parties.find(p => state.characters.filter(c => c.partyId === p.id).length >= 2);
-    if (party && state.characters.filter(c => c.partyId === party.id).every(c => c.potions >= 5)) { selected = new Set([party.leaderId]); camp(); }
-    else if (starters.every(c => !c.mapId) && !starters.some(c => engaged(state, c))) { selected = new Set(starters.map(c => c.id)); if (!issue({ type: 'party' })) camp(); }
-    else { selected = new Set(starters.map(c => c.id)); camp(); }
+    if (!party) partyCreate();
+    else if (state.characters.filter(c => c.partyId === party.id).some(c => c.potions < 5)) shop();
+    else deployment(renderer.mapId, party.id);
   } else if (step === 4) {
     const party = state.parties.find(p => state.characters.filter(c => c.partyId === p.id).length >= 2);
-    selected = new Set([party?.leaderId || starters[0]?.id].filter(Boolean)); switchMap('arena'); deployment();
+    selected = new Set([party?.leaderId || starters[0]?.id].filter(Boolean)); switchMap('arena'); deployment('arena', party?.id);
   } else if (step === 5) recruit();
 }
 function worldActivity(c) {
@@ -775,11 +865,10 @@ function bag() {
   const materials = [...materialNames].sort((a, b) => a.localeCompare(b)).map(name =>
     `<div class="inventory-row"><div><strong>${esc(name)}</strong><p>${ORE_INFO[name]?.description || 'Field crafting material.'}</p></div><span>×${number(state.inventory.materials[name] || 0)}</span></div>`).join('');
   const potions = state.characters.map(c => {
-    const refill = Math.max(0, 10 - c.potions) * 2;
-    return `<div class="inventory-row"><div><strong>Red Potion · ${esc(c.name)}</strong><p>${number(c.potions)} carried · auto-use restores 65 HP.</p></div><button data-bag-restock="${c.id}" ${c.mapId || !refill || state.inventory.zeny < refill ? 'disabled' : ''}>${refill ? `Restock · ${refill}z` : 'Full'}</button></div>`;
+    return `<div class="inventory-row"><div><strong>Red Potion · ${esc(c.name)}</strong><p>${number(c.potions)} of ${MAX_POTIONS} carried · auto-use restores 65 HP.</p></div><span>${c.mapId ? 'In the field' : 'At camp'}</span></div>`;
   }).join('');
   const selected = selectedCharacters();
-  showModal('Guild bag', `<div class="bag-summary"><div><span>Guild funds</span><strong>${number(state.inventory.zeny)} Zeny</strong></div><div><span>Adventurers</span><strong>${state.characters.length} / 5</strong></div></div><div class="bag-grid"><section class="bag-section"><h3>Equipment</h3>${storedGear || refinedGear ? storedGear + refinedGear : '<p>No spare equipment stored.</p>'}<button class="bag-open-equipment" data-bag-equipment ${selected.length !== 1 ? 'disabled' : ''}>Manage selected adventurer’s gear</button><h4>Renewal equipment instances</h4>${gearInstances}</section><section class="bag-section"><h3>Materials &amp; ores</h3>${materials}<h4>Refinement ores</h4>${refineOres}<h4>Advanced ore exchange</h4>${refineExchanges}</section><section class="bag-section"><h3>Consumables · Red Potions</h3><p>Restock at camp; characters use potions automatically according to their tactics.</p>${potions}</section><section class="bag-section"><h3>Monster cards</h3>${cardRows()}</section></div>${modalError}`, 'INVENTORY');
+  showModal('Guild bag', `<div class="bag-summary"><div><span>Guild funds</span><strong>${number(state.inventory.zeny)} Zeny</strong></div><div><span>Adventurers</span><strong>${state.characters.length} / 5</strong></div></div><div class="bag-grid"><section class="bag-section"><h3>Equipment</h3>${storedGear || refinedGear ? storedGear + refinedGear : '<p>No spare equipment stored.</p>'}<button class="bag-open-equipment" data-bag-equipment ${selected.length !== 1 ? 'disabled' : ''}>Manage selected adventurer’s gear</button><h4>Renewal equipment instances</h4>${gearInstances}</section><section class="bag-section"><h3>Materials &amp; ores</h3>${materials}<h4>Refinement ores</h4>${refineOres}<h4>Advanced ore exchange</h4>${refineExchanges}</section><section class="bag-section"><h3>Consumables · Red Potions</h3><p>Buy them at the camp merchant. Field enemies sometimes drop one for whoever lands the kill.</p>${potions}</section><section class="bag-section"><h3>Monster cards</h3>${cardRows()}</section></div>${modalError}`, 'INVENTORY');
 }
 function rename() {
   const c = selectedCharacters()[0]; if (!c || selected.size !== 1) return toast('Choose one adventurer to rename.');
@@ -843,7 +932,7 @@ function toggleGm(on) {
   else toast('GM tools enabled on this device.');
 }
 function settings() {
-  showModal('Your adventure, at your pace.', `<p>Your guild saves automatically on this device. Export a copy to keep a backup or move to another browser. Single-player progress is local; multiplayer will arrive in a later phase.</p><div class="settings-actions"><button data-modal-action="export">Export guild</button><button data-modal-action="import">Import guild</button><button data-modal-action="save">Save now</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members share one EXP pool with a 12% group bonus. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat Baphomet to unlock another adventurer.</div><h3>Developer tools</h3><p>GM tools are a testing playground: max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are hidden by default.${gmEnabled ? ' The GM tab is currently on.' : ''} Re-enable the tab any time by opening <code>${esc(gmLink(location.href))}</code>.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM tools' : 'Enable GM tools'}</button></div>
+  showModal('Your adventure, at your pace.', `<p>Your guild saves automatically on this device. Export a copy to keep a backup or move to another browser. Single-player progress is local; multiplayer will arrive in a later phase.</p><div class="settings-actions"><button data-modal-action="export">Export guild</button><button data-modal-action="import">Import guild</button><button data-modal-action="save">Save now</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Right-click portrait</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members share one EXP pool with a 12% group bonus. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat Baphomet to unlock another adventurer.</div><h3>Developer tools</h3><p>GM tools are a testing playground: max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are hidden by default.${gmEnabled ? ' The GM tab is currently on.' : ''} Re-enable the tab any time by opening <code>${esc(gmLink(location.href))}</code>.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM tools' : 'Enable GM tools'}</button></div>
   <h3>Start over</h3><button class="danger-button" data-modal-action="reset" style="padding:10px 15px">Start a new guild…</button>`, 'SETTINGS & FIELD GUIDE');
   $('combat-text').value = displaySettings.combatText;
   $('combat-shake').checked = displaySettings.cameraShake;
@@ -958,7 +1047,7 @@ document.addEventListener('click', event => {
       pendingJob=null;
       issue({type:'promote',ids:[c.id],job});
     } else if (data.workspaceTrain) issue({type:'technique-train',skillId:data.workspaceTrain,ids:[c.id]},{quiet:true});
-    else if (data.workspaceDetail) ({equipment,skills:()=>characterSkills(c),attributes,advance:()=>advanceJob(c.id)})[data.workspaceDetail]();
+    else if (data.workspaceDetail) ({equipment,skills:()=>characterSkills(c),attributes,advance:()=>advanceJob(c.id),rename,builds:buildBook,spellbook})[data.workspaceDetail]();
     return;
   }
   const fieldOrderButton = event.target.closest('[data-individual-order]');
@@ -993,9 +1082,44 @@ document.addEventListener('click', event => {
     if (c) { selected = new Set([c.id]); closeModal(); if (c.mapId) { switchMap(c.mapId); renderer.followId = c.id; } else renderUI(); }
     return;
   }
+  const partyDeploy = event.target.closest('[data-party-deploy]');
+  if (partyDeploy) { deployment(renderer.mapId, partyDeploy.dataset.partyDeploy); return; }
+  const partyAdd = event.target.closest('[data-party-add]');
+  if (partyAdd) {
+    const ids = selectedCharacters().filter(c => !c.partyId && !c.mapId).map(c => c.id);
+    if (issue({ type: 'party-join', partyId: partyAdd.dataset.partyAdd, ids }, { quiet: true })) toast('Adventurers joined the party.');
+    return;
+  }
+  const partyDisband = event.target.closest('[data-party-disband]');
+  if (partyDisband) {
+    const name = state.parties.find(p => p.id === partyDisband.dataset.partyDisband)?.name || 'Party';
+    if (issue({ type: 'disband', partyId: partyDisband.dataset.partyDisband }, { quiet: true })) toast(`${name} disbanded.`);
+    return;
+  }
+  const commandTabButton = event.target.closest('[data-command-tab]');
+  if (commandTabButton) { commandTab = commandTabButton.dataset.commandTab; renderUI(); return; }
+  const shopPotion = event.target.closest('[data-shop-potion]');
+  if (shopPotion) {
+    const id = shopPotion.dataset.shopPotion, quantity = Number(shopPotion.dataset.quantity);
+    if (issue({ type: 'potion-buy', ids: [id], quantity }, { quiet: true })) { toast('Red Potions bought.'); shop(); }
+    return;
+  }
   const action = event.target.closest('[data-action]')?.dataset.action;
   if (action) {
-    if (action === 'deploy') deployment(); else if (action === 'camp') camp(); else if (action === 'advance') advanceJob();
+    if (action === 'deploy') deployment();
+    else if (action === 'merchant') shop();
+    else if (action === 'party-new') partyCreate();
+    else if (action === 'sheet') setWorkspace(true);
+    else if (action === 'job-notice') {
+      const next = state.characters.find(v => v.jobLevel >= promotionLevel(v.job) && v.level >= promotionRequirement(v.job).baseLevel);
+      if (next) advanceJob(next.id);
+    }
+    else if (action === 'advance') advanceJob();
+    else if (action === 'recover') {
+      const ids = selectedCharacters().filter(c => !c.mapId).map(c => c.id);
+      if (!ids.length) return toast('Select adventurers at camp to recover.');
+      if (issue({ type: 'recover', ids }, { quiet: true })) toast('Recovered at camp.');
+    }
     else if (action === 'spellbook') spellbook(); else if (action === 'builds') buildBook(); else if (action === 'attributes') attributes(); else if (action === 'equipment') equipment(); else if (action === 'rename') rename(); else if (action === 'leader') issue({ type: 'leader' });
     else if (action === 'move' || action === 'rally') {
       if (action === 'rally' && MAPS[renderer.mapId].boss) return toast('Choose a farming field to mark a hunting area.');
@@ -1005,8 +1129,6 @@ document.addEventListener('click', event => {
     }
     else issue({ type: action });
   }
-  const service = event.target.closest('[data-camp-unit]');
-  if (service) { selected = new Set([service.dataset.campUnit]); if (service.dataset.service === 'advance') advanceJob(); else { issue({ type: service.dataset.service }); camp(); } }
   const refine = event.target.closest('[data-refine]');
   if (refine && issue({ type:'refine',rank:Number(refine.dataset.refine) },{quiet:true})) equipment();
   const socket = event.target.closest('[data-socket]');
@@ -1033,21 +1155,12 @@ document.addEventListener('click', event => {
   const gearRefine=event.target.closest('[data-refine-gear]');if(gearRefine&&issue({type:'refine-gear',uid:gearRefine.dataset.refineGear},{quiet:true})){modal.querySelector('.gear-sheet')?equipment():bag();}
   const refineConvert=event.target.closest('[data-refine-convert]');if(refineConvert&&issue({type:'refine-convert',from:refineConvert.dataset.refineConvert,to:refineConvert.dataset.refineTo},{quiet:true}))bag();
   const equip = event.target.closest('[data-equip]'); if (equip && issue({ type: 'equip', item: equip.dataset.equip, card: equip.dataset.card || null, rank:Number(equip.dataset.rank) })) equipment();
-  const bagRestock = event.target.closest('[data-bag-restock]');
-  if (bagRestock) {
-    const id = bagRestock.dataset.bagRestock; selected = new Set([id]);
-    if (issue({ type: 'resupply', ids: [id] }, { quiet: true })) bag();
-    return;
-  }
   if (event.target.closest('[data-bag-equipment]')) { closeModal(); equipment(); return; }
   const modalAction = event.target.closest('[data-modal-action]')?.dataset.modalAction;
-  if (modalAction === 'recover-all') { const ids = state.characters.filter(c => !c.mapId).map(c => c.id); if (issue({ type: 'recover', ids })) camp(); }
-  if (modalAction === 'supply-all') { const ids = state.characters.filter(c => !c.mapId).map(c => c.id); if (issue({ type: 'resupply', ids })) camp(); }
   if (modalAction === 'export') { persist(); download(encodeSave(state), 'ragna-tactics-guild.json'); }
   if (modalAction === 'import') $('import-file').click();
   if (modalAction === 'save') { persist(); toast(saveError ? 'Save unavailable. Export a backup instead.' : 'Your guild is saved on this device.'); }
   if (modalAction === 'gm') { closeModal(); toggleGm(true); showGm(); }
-  if (modalAction === 'shop') shop();
   if (modalAction === 'reset') showModal('Begin another story?', '<p>This replaces the guild saved on this device. Export your current guild first if you want to keep it.</p><div class="modal-footer"><button data-modal-action="export">Export current guild</button><button data-modal-action="reset-confirm" class="danger-button">Replace with a new guild</button></div>');
   if (modalAction === 'reset-confirm') { localStorage.removeItem(SAVE_KEY); location.reload(); }
 });
@@ -1094,12 +1207,18 @@ $('roster').addEventListener('dblclick', event => {
   const id = event.target.closest('[data-character]')?.dataset.character, c = state.characters.find(c => c.id === id);
   if (c?.mapId) { switchMap(c.mapId); renderer.followId = c.id; selected = new Set([c.id]); renderUI(); } else if (c) toast(c.name + ' is at the guild camp.');
 });
+$('roster').addEventListener('contextmenu', event => {
+  const card = event.target.closest('[data-character]');
+  if (!card || !state || !ready) return;
+  event.preventDefault();
+  setSelection(card.dataset.character);
+  setWorkspace(true);
+});
 $('select-all').onclick = () => { selected = new Set(state.characters.map(c => c.id)); renderUI(); };
 $('multi-select').onclick = () => { multiSelect = !multiSelect; $('multi-select').setAttribute('aria-pressed', multiSelect); $('multi-select').textContent = multiSelect ? 'Multi ✓' : 'Multi'; };
 $('first-deploy').onclick = () => { selected = new Set(state.characters.map(c => c.id)); deployment(); };
 $('dismiss-coach').onclick = () => { coachDismissed = true; renderUI(); };
-$('adventurer-workspace').onclick = () => setWorkspace(!workspaceOpen);
-$('workspace-close').onclick = () => { setWorkspace(false); $('adventurer-workspace').focus(); };
+$('workspace-close').onclick = () => setWorkspace(false);
 $('gm-button').hidden = !gmEnabled;
 $('gm-button').onclick = showGm;
 $('recruit-button').onclick = recruit; $('settings-button').onclick = settings; $('bag-button').onclick = bag; $('guide-button').onclick = fieldGuide; $('bounty-button').onclick = bountyBoard; $('storage-button').onclick = storage; $('world-button').onclick = () => worldOverview();

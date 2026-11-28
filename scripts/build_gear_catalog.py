@@ -335,25 +335,21 @@ def set_pieces(catalog):
             for item_id in entry.get('items') or [] if str(item_id) in catalog]
 
 
-def shop_piece(entry):
-    """A set piece the merchant may stock even when the DB lists only a token price.
+# The merchant sells basic gear only. Gear-set pieces and anything above this Base Level are
+# farmed from the field instead, so the shop never undercuts a set or a late-game drop.
+SHOP_MAX_LEVEL = 80
 
-    The upstream combination is the reason to sell it, so the ordinary `sellable()` filters
-    (which assume a real shop value) are relaxed — but only for ordinary gear: an item with
-    no price at all, or with admin-scale stats, still never reaches the merchant.
-    """
-    if sellable(entry):
-        return True
-    if entry.get('buy', 0) <= 0 or entry.get('equipLevel', 1) > 100:
-        return False
-    if entry.get('atk', 0) > 400 or entry.get('def', 0) > 120 or entry.get('matk', 0) > 400:
-        return False
-    return True
+
+def shop_sellable(entry, set_ids):
+    """Merchant stock: ordinary sellable gear up to SHOP_MAX_LEVEL that is not a set piece."""
+    return (sellable(entry) and entry.get('equipLevel', 1) <= SHOP_MAX_LEVEL
+            and entry['roId'] not in set_ids)
 
 
 def shop_order(catalog):
     """Merchant stock: the starter kit plus a strong pick per slot and level band."""
-    tiers = [(1, 15), (16, 40), (41, 70), (71, 100)]
+    tiers = [(1, 15), (16, 40), (41, 70), (71, SHOP_MAX_LEVEL)]
+    set_ids = {int(item_id) for item_id in set_pieces(catalog)}
     # Deduplicated: CORE lists a few ids twice (Valkyrian Armor, Sleipnir), and a repeated
     # shop key would render the same row twice and buy the wrong instance.
     picks = []
@@ -361,19 +357,12 @@ def shop_order(catalog):
         entry = catalog.get(str(item_id))
         # CORE keeps the starter kit in the catalog; the merchant may still have no price
         # for one of those ids, and a priceless row would sell for the floor price.
-        if entry and sellable(entry) and entry['key'] not in picks:
-            picks.append(entry['key'])
-    # Order the gear-set pieces first: they are the cheap end of the stock and are the
-    # rows a player looks for when chasing a combination.
-    pieces = set_pieces(catalog)
-    for item_id in pieces:
-        entry = catalog.get(str(item_id))
-        if entry and shop_piece(entry) and entry['key'] not in picks:
+        if entry and shop_sellable(entry, set_ids) and entry['key'] not in picks:
             picks.append(entry['key'])
     # Each family earns its own slots: the strongest pick per slot per level band, then the
     # band's cheapest sensible piece, so the merchant has an affordable entry point too.
     for slot in SHOP_ORDER:
-        pool = [entry for entry in catalog.values() if entry['slot'] == slot and sellable(entry)]
+        pool = [entry for entry in catalog.values() if entry['slot'] == slot and shop_sellable(entry, set_ids)]
         for low, high in tiers:
             band = [entry for entry in pool if low <= entry.get('equipLevel', 1) <= high]
             if not band:

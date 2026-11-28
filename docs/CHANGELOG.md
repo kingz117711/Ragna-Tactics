@@ -1,5 +1,33 @@
 # Changelog
 
+## 2026-11-28 — Named parties, merchant rules, and potion economy
+
+- Parties are named and persistent: form one from the roster with **New party**
+  (2–5 members, first checked leads, max 5 parties). The name, members and leader
+  stay visible in the roster until the party is disbanded. Deploy sends a whole
+  party from the Deploy dialog; `disband` is refused while a party is in combat.
+- Command deck gains **Orders** and **Party monitor** tabs. The monitor shows the
+  focused party's members and the selected adventurer's details; the top-bar
+  **Character** button is removed. Right-click a portrait to open the character
+  sheet (Overview, Gear, Skills, Stats, Job).
+- The character sheet's Overview tab holds level, job progression, HP/SP/ATK/DEF,
+  potions, role, location and party. Tactics and farming orders stay in the
+  party monitor.
+- Camp merchant: sells only basic equipment up to Base Lv. 80
+  (`scripts/build_gear_catalog.py` `shop_sellable`; `src/gear-shop.json`
+  regenerated, 102 entries). Set pieces and higher-level gear are farmed.
+  Merchant tiles share one size and a two-column grid.
+- Potions: no refill. Buy them at the merchant (20 Zeny each, up to 10 per
+  adventurer, camp only), or find them: 8% chance per kill for the killer.
+- Camp management tab is removed. **Recover** is a command-deck button. The
+  merchant opens from the camp card and the ⌂ icon, not from the camp modal.
+- "Heal allies below" is hidden for classes without an ally-heal skill
+  (Assassin); self-only healers see "Heal yourself below" (`canHeal`/`canHealAllies`).
+- Tests: sets (merchant rule, Lv 80 cap, set pieces absent), sim (party,
+  disband, party-join, deploy-by-party, potion-buy, heal capability),
+  persistence (empty party round-trip), browser spec updated for the new
+  selectors plus a merchant/party monitor test.
+
 ## 2026-11-28 — Camera fit, chunk-budgeted terrain, and apron culling
 
 - Ported the terrain visual pass onto this branch (`src/terrain.js`, 24 tiles,

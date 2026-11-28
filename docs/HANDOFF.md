@@ -1,5 +1,27 @@
 # Milestone handoff — 2026-11-28
 
+## Named parties, merchant rules, and potion economy
+
+- Party model: `state.parties` = `{id, name, leaderId}`; members carry `partyId`.
+  Commands `party`, `party-join`, `disband`, `split`; `deploy` with `partyId`.
+  Empty parties persist with `leaderId: null`. Validation in `persistence.js`.
+- Potions: `potion-buy` (camp only, 1–10, `POTION_PRICE`=20, `MAX_POTIONS`=10).
+  Field find is in `kill()` (`POTION_FIND_CHANCE`=0.08). `resupply` is gone.
+  The party readiness milestone still requires `potions >= 5` (sim + persistence);
+  it is kept on purpose so players stock up at the merchant before expeditions.
+- Merchant: `scripts/build_gear_catalog.py` `shop_sellable` excludes set pieces
+  and Base Lv > 80. Regenerate `src/gear-shop.json` with that script; do not
+  hand-edit it.
+- Heal rows: `canHeal(c)` gates the Fine-tune heal row; `canHealAllies(c)` decides
+  wording. Sim ally-heal only runs for heal-shape skills, so classes without one
+  (Assassin) never reach it. Novice heals only itself.
+- UI: right-click a roster portrait to open the character sheet. The Character
+  button is removed. The command deck has Orders and Party monitor tabs.
+- Unverified in this sandbox: the Playwright browser suite. The Chromium download
+  is blocked here, so `tests/browser/game.spec.js` was updated but not run. Run
+  `npx playwright install chromium && npm run test:browser` (or the repo's browser
+  script) before relying on it.
+
 ## Camera and terrain chunk performance
 
 The field renders from cached chunk canvases with a two-tier overview: a cheap

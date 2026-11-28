@@ -4,6 +4,14 @@ import { jobChoices } from '../../src/data.js';
 import { encodeSave } from '../../src/persistence.js';
 import { fitZoom, project } from '../../src/renderer.js';
 const boot = async page => { await page.goto('/'); await expect(page.locator('#loading')).toBeHidden({ timeout: 20000 }); };
+// Forms a named party from the roster through the New party dialog.
+async function formParty(page, name, ids) {
+  await page.getByRole('button', { name: 'New party' }).click();
+  await page.locator('#party-name').fill(name);
+  for (const id of ids) await page.locator(`input[name="member"][value="${id}"]`).check();
+  await page.getByRole('button', { name: 'Form party' }).click();
+  await expect(page.locator('#party-overview')).toContainText(name);
+}
 test('hunt orders work by touch and respect reduced motion', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ hasTouch: true, reducedMotion: 'reduce', viewport: { width: 390, height: 844 }, baseURL });
   try {
@@ -43,7 +51,7 @@ test('button activation animates and the player can advance from the job notice'
 test('new guild deploys, forms a party, switches maps, orders movement, and saves', async ({ page }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await boot(page); await expect(page.locator('.character-card')).toHaveCount(2);
-  await page.getByRole('button', { name: 'Link as party' }).click();
+  await formParty(page, 'Aren’s party', ['c1','c2']);
   await page.getByRole('button', { name: 'Plan your first expedition' }).click();
   await page.getByRole('button', { name: 'Begin expedition' }).click();
   await expect(page.locator('#map-population')).toContainText('2 adventurers');
@@ -64,19 +72,19 @@ test('job advancement, boss deployment, and storage work from a progressed save'
   const s = createGame(); for (const c of s.characters) gainExp(s, c, 300, 1000); s.inventory.equipment.iron = 1;
   await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1', raw), encodeSave(s));
   await boot(page);
-  await page.locator('[data-character="c1"]').click(); await page.getByRole('button', { name: 'Job path', exact: true }).click();
-  await page.locator('input[value="swordsman"]').check(); await page.locator('#job-form button[type="submit"]').click();
+  await page.locator('#roster [data-character="c1"]').click({ button: 'right' }); await page.locator('[data-workspace-page="jobs"]').click();
+  await page.locator('[data-workspace-job="swordsman"]').click(); await page.locator('[data-workspace-promote]').click();
   await expect(page.locator('[data-character="c1"]')).toContainText('Swordsman');
-  await page.locator('[data-character="c2"]').click(); await page.getByRole('button', { name: 'Job path', exact: true }).click();
-  await page.locator('input[value="acolyte"]').check(); await page.locator('#job-form button[type="submit"]').click();
-  await page.locator('[data-character="c1"]').click(); await page.locator('[data-action="equipment"]').click();
+  await page.locator('#roster [data-character="c2"]').click({ button: 'right' }); await page.locator('[data-workspace-page="jobs"]').click();
+  await page.locator('[data-workspace-job="acolyte"]').click(); await page.locator('[data-workspace-promote]').click();
+  await page.locator('#roster [data-character="c1"]').click({ button: 'right' }); await page.locator('[data-workspace-page="gear"]').click(); await page.locator('[data-workspace-detail="equipment"]').click();
   await page.locator('[data-equip="iron"]').click();
   await expect.poll(() => page.evaluate(() => {
     const state = JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state;
     return [state.characters[0].equipment, state.inventory.equipment.iron];
   })).toEqual(['iron', 0]);
   await page.locator('#modal-close').click();
-  await page.locator('#select-all').click(); await page.getByRole('button', { name: 'Link as party' }).click();
+  await page.locator('#select-all').click(); await formParty(page, 'Aren’s party', ['c1','c2']);
   await page.locator('[data-action="deploy"]').click(); await page.locator('input[value="arena"]').check();
   await page.getByRole('button', { name: 'Begin expedition' }).click();
   await expect(page.locator('#boss-status')).toBeVisible(); await expect(page.locator('#map-name')).toHaveText('Labyrinth Forest');
@@ -95,16 +103,16 @@ test('small screen has no horizontal overflow and supports tap-to-move controls'
 test('party leadership, per-character tactics, and world overview work through the UI', async ({ page }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await boot(page);
-  await page.getByRole('button', { name: 'Link as party' }).click();
+  await formParty(page, 'Aren’s party', ['c1','c2']);
   await expect(page.locator('#party-overview')).toContainText('Aren’s party');
   const partyMember = page.locator('#party-overview .party-member[data-character="c2"]');
   await partyMember.focus(); await page.keyboard.press('Enter'); await expect(partyMember).toBeFocused();
   await page.locator('#roster [data-character="c2"]').click();
   await page.getByRole('button', { name: 'Lead party' }).click();
-  await expect(page.locator('#party-overview')).toContainText('Leader: Lyra');
+  await expect(page.locator('#party-overview')).toContainText('Leader Lyra');
   await page.locator('#select-all').click(); await page.getByRole('button', { name: 'Separate' }).click();
-  await expect(page.locator('#party-overview')).toContainText('No linked parties');
-  await page.locator('#select-all').click(); await page.getByRole('button', { name: 'Link as party' }).click();
+  await expect(page.locator('#party-overview')).toContainText('No parties yet');
+  await page.locator('#select-all').click(); await formParty(page, 'Aren’s party', ['c1','c2']);
   await expect(page.locator('#party-overview')).toContainText('Aren’s party');
   await page.locator('#roster [data-character="c2"]').click();
   await page.locator('summary', { hasText: 'Fine-tune tactics' }).click();
@@ -288,8 +296,13 @@ test('the guild bag exposes equipment, personal Red Potions, refinement ores, an
   await expect(page.locator('#modal')).toContainText('Oridecon');
   await expect(page.locator('#modal')).toContainText('Elunium');
   await expect(page.locator('#modal')).toContainText('Red Potion · Aren');
-  await page.locator('[data-bag-restock="c1"]').click();
-  await expect.poll(async () => { const s = await readSave(page); return [s.characters[0].potions, s.inventory.zeny]; }).toEqual([10, 140]);
+  await expect(page.locator('[data-bag-restock]')).toHaveCount(0);
+  await page.locator('#modal-close').click();
+  await page.locator('[data-action="merchant"]').click();
+  await page.locator('[data-shop-potion="c1"][data-quantity="1"]').click();
+  await expect.poll(async () => { const s = await readSave(page); return [s.characters[0].potions, s.inventory.zeny]; }).toEqual([6, 130]);
+  await page.locator('#modal-close').click();
+  await page.locator('#bag-button').click();
   await page.locator('[data-bag-equipment]').click();
   await expect(page.locator('#modal-title')).toContainText('equipment');
   await page.locator('[data-equip="iron"]').click();
@@ -299,7 +312,7 @@ test('the guild bag exposes equipment, personal Red Potions, refinement ores, an
 
 test('mobile camp access and additive selection stay available without a keyboard', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 }); await boot(page);
-  await page.getByRole('button', { name: 'Manage guild camp' }).click(); await expect(page.locator('#modal-title')).toContainText('guild camp');
+  await page.getByRole('button', { name: 'Open camp merchant' }).click(); await expect(page.locator('#modal-title')).toContainText('Camp merchant');
   await page.locator('#modal-close').click(); await page.locator('[data-character="c1"]').click();
   await page.locator('#multi-select').click(); await page.locator('[data-character="c2"]').click();
   await expect(page.locator('.character-card.selected')).toHaveCount(2);
@@ -314,7 +327,7 @@ test('a Merchant advances to Blacksmith and forges equipment from field loot', a
   }, encodeSave(s));
   await boot(page);
   await page.locator('#job-notice').click();
-  await page.locator('[data-camp-unit="c1"]').click();
+  
   await page.locator('input[value="blacksmith"]').check();
   await page.locator('#modal').screenshot({ path: 'artifacts/second-job.png' });
   await page.locator('#job-form button.primary').click();
@@ -331,7 +344,7 @@ test('view Morroc and socket a Peco Peco Card at camp', async ({page}) => {
   await page.addInitScript(raw => { if (!localStorage.length) localStorage.setItem('ragna-tactics:save:v1',raw); },encodeSave(s));
   await boot(page); await page.locator('[data-map="morroc"]').click();
   await expect(page.locator('#map-name')).toHaveText('Sograt Desert');
-  await page.locator('[data-character="c1"]').first().click(); await page.locator('[data-action="equipment"]').click();
+  await page.locator('#roster [data-character="c1"]').first().click({ button: 'right' }); await page.locator('[data-workspace-page="gear"]').click(); await page.locator('[data-workspace-detail="equipment"]').click();
   await page.locator('[data-socket="peco"]').click();
   await expect(page.getByRole('heading',{name:'Guard insignia · Peco Peco Card'})).toBeVisible();
   await page.locator('#modal').screenshot({path:'artifacts/monster-cards.png'});
@@ -391,7 +404,7 @@ test('prepare elemental magic and use the field guide to find a weak target', as
   const s=createGame(); s.characters[0].job='wizard';
   await page.addInitScript(raw=>{if(!localStorage.length)localStorage.setItem('ragna-tactics:save:v1',raw);},encodeSave(s));
   await boot(page); await page.locator('[data-character="c1"]').first().click();
-  await page.locator('[data-action="spellbook"]').click(); await page.locator('[data-attune="earth"]').click();
+  await page.locator('#roster [data-character="c1"]').click({ button: 'right' }); await page.locator('[data-workspace-detail="spellbook"]').click(); await page.locator('[data-attune="earth"]').click();
   await expect(page.locator('[data-attune="earth"]')).toHaveText('Prepared');
   await page.locator('#modal').screenshot({path:'artifacts/elemental-magic.png'});
   await page.locator('#modal-close').click(); await page.locator('#guide-button').click();
@@ -414,10 +427,10 @@ test('settle a split guild, craft the Payon ward, prepare Holy magic and deploy'
   await page.locator('#modal-close').click();
   await page.locator('[data-character="c1"]').first().click();
   await page.locator('[data-action="retreat"]').click();
-  await page.locator('[data-action="spellbook"]').click();
+  await page.locator('#roster [data-character="c1"]').click({ button: 'right' }); await page.locator('[data-workspace-detail="spellbook"]').click();
   await page.locator('#modal-close').click();
   await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[0].mapId),{timeout:20000}).toBeNull();
-  await page.locator('[data-action="spellbook"]').click(); await page.locator('[data-attune="holy"]').click();
+  await page.locator('#roster [data-character="c1"]').click({ button: 'right' }); await page.locator('[data-workspace-detail="spellbook"]').click(); await page.locator('[data-attune="holy"]').click();
   await page.locator('#modal-close').click(); await page.locator('[data-action="deploy"]').click();
   await page.locator('input[value="payon"]').check(); await page.locator('#deployment-form button.primary').click();
   await expect(page.locator('#map-name')).toHaveText('Payon Cave');
@@ -430,7 +443,7 @@ test('refine equipped gear at camp and inspect the next material cost',async({pa
   const s=createGame(); s.characters[0].equipment='guard'; s.inventory.materials.Emveretarcon=2;
   await page.addInitScript(raw=>{if(!localStorage.length)localStorage.setItem('ragna-tactics:save:v1',raw);},encodeSave(s));
   await boot(page); await page.locator('[data-character="c1"]').first().click();
-  await page.locator('[data-action="equipment"]').click(); await page.locator('[data-refine="1"]').click();
+  await page.locator('#roster [data-character="c1"]').click({ button: 'right' }); await page.locator('[data-workspace-page="gear"]').click(); await page.locator('[data-workspace-detail="equipment"]').click(); await page.locator('[data-refine="1"]').click();
   await expect(page.getByRole('heading',{name:/^\+1 Guard insignia/})).toBeVisible();
   await expect(page.locator('[data-refine="2"]')).toBeDisabled();
   await page.locator('#modal').screenshot({path:'artifacts/refinement.png'});
@@ -439,10 +452,10 @@ test('refine equipped gear at camp and inspect the next material cost',async({pa
 test('advance to High Wizard and retain the equipped elemental spell',async({page})=>{
   const s=createGame();Object.assign(s.characters[0],{job:'wizard',jobLevel:50,element:'earth'});
   await page.addInitScript(raw=>{if(!localStorage.length)localStorage.setItem('ragna-tactics:save:v1',raw);},encodeSave(s));
-  await boot(page);await page.locator('#job-notice').click();await page.locator('[data-camp-unit="c1"]').click();
+  await boot(page);await page.locator('#job-notice').click();
   await page.locator('[value="highWizard"]').check();
   await page.locator('#modal').screenshot({path:'artifacts/transcendent.png'});
-  await page.locator('#job-form button.primary').click();await page.locator('[data-action="spellbook"]').click();
+  await page.locator('#job-form button.primary').click();await page.locator('#roster [data-character="c1"]').click({ button: 'right' }); await page.locator('[data-workspace-detail="spellbook"]').click();
   await expect(page.locator('[data-attune="earth"]')).toHaveText('Prepared');
   await page.reload();await expect(page.locator('.character-card').first()).toContainText('High Wizard');
 });
@@ -454,7 +467,7 @@ test('train skill ranks on the Skills page and cast the chosen skill in the fiel
   await page.addInitScript(raw => { if (!localStorage.length) localStorage.setItem('ragna-tactics:save:v1', raw); }, encodeSave(s));
   await boot(page);
   await page.locator('[data-character="c1"]').first().click();
-  await page.locator('#adventurer-workspace').click();
+  await page.locator('#roster [data-character="c1"]').click({ button: 'right' });
   await page.locator('[data-workspace-page="skills"]').click();
   await expect(page.locator('.skill-row')).toHaveCount(3);
   // Bash trains first and becomes the active cast.
@@ -567,9 +580,9 @@ test('phone details sheet and panels open and close without losing selection or 
   await page.locator('#detail-toggle').click();
   await expect(page.locator('#detail-toggle')).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#detail-stack')).toBeVisible();
-  await page.locator('[data-action="equipment"]').click();
-  await expect(page.locator('#modal')).toBeVisible();
-  await page.locator('#modal-close').click();
+  await page.locator('#roster [data-character="c1"]').click({ button: 'right' });
+  await expect(page.locator('#adventurer-panel')).toBeVisible();
+  await page.locator('#workspace-close').click();
   await expect(page.locator('.character-card.selected')).toHaveCount(1);
   await page.locator('#stack-close').click();
   await expect(page.locator('#detail-toggle')).toHaveAttribute('aria-expanded', 'false');
@@ -608,7 +621,7 @@ test('manage one adventurer from the roster and jump to them from the expanded m
   await page.setViewportSize({width:390,height:844});
   await boot(page);
   await page.locator('#roster [data-character="c1"]').click();
-  await page.locator('#adventurer-workspace').click();
+  await page.locator('#roster [data-character="c1"]').click({ button: 'right' });
   await expect(page.locator('#workspace-name')).toHaveText('Aren');
   for (const tab of ['gear','skills','stats','jobs']) {
     await page.locator(`[data-workspace-page="${tab}"]`).click();
@@ -654,9 +667,10 @@ test('main-bar workspace promotes one adventurer and compares and sockets indivi
   await page.addInitScript(raw=>{ if(!localStorage.length) localStorage.setItem('ragna-tactics:save:v1',raw); },encodeSave(s));
   await boot(page);
   await page.locator('#roster [data-character="c1"]').click();
-  await page.locator('#adventurer-workspace').click();
+  await page.locator('#roster [data-character="c1"]').click({ button: 'right' });
   await expect(page.locator('#adventurer-panel')).toBeVisible();
   await expect(page.locator('#modal')).toBeHidden();
+  await page.locator('[data-workspace-page="gear"]').click();
   await expect(page.locator('.gear-delta')).toContainText('ATK +17');
   await page.screenshot({path:'artifacts/workspace-desktop.png',animations:'disabled'});
   await page.locator('[data-workspace-equip="test_knife"]').click();
@@ -1076,5 +1090,19 @@ test('fit zoom paints the overview without chunk builds; zooming in builds visib
   await page.waitForTimeout(1800);
   const idleB = await probe();
   expect(idleB.built, 'no chunk rebuilds while the camera is still').toBe(idleA.built);
+  expect(errors).toEqual([]);
+});
+
+test('camp merchant tiles are uniform and the party monitor shows the formed party', async ({ page }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await boot(page);
+  await formParty(page, 'Aren’s party', ['c1', 'c2']);
+  await page.locator('[data-command-tab="party"]').click();
+  await expect(page.locator('#pane-party')).toBeVisible();
+  await expect(page.locator('#party-monitor')).toContainText('Lyra');
+  await page.locator('[data-action="merchant"]').click();
+  await expect(page.locator('#modal-title')).toHaveText('Camp merchant');
+  const widths = await page.locator('.shop-grid .shop-item').evaluateAll(els => [...new Set(els.map(e => Math.round(e.getBoundingClientRect().width)))]);
+  expect(widths.length).toBeLessThanOrEqual(1);
   expect(errors).toEqual([]);
 });

@@ -2641,3 +2641,60 @@ select{
 .shop-body strong{display:block;font-size:11px}
 .shop-body small{display:block;color:#93a8a2;font-size:10px;line-height:1.35}
 .shop-item button{padding:6px 9px;font-size:10px;white-space:nowrap}
+
+/* ---- Command deck: Orders and Party monitor share one surface ---- */
+.command-deck{flex-direction:column;align-items:stretch;gap:8px;padding:8px 14px 10px}
+.command-tabs{display:flex;gap:6px}
+.command-tabs button{padding:6px 12px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);border-radius:6px;background:#101c1b;color:var(--muted)}
+.command-tabs button[aria-selected="true"]{border-color:var(--gold);color:var(--gold);background:#16241f}
+.command-pane[hidden]{display:none}
+.command-orders{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.command-buttons button.recover>span{color:#a9d8b9}
+.command-party{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;max-height:262px;align-items:start}
+.command-party .inspector{margin:0;padding:0;border:0;min-width:0;max-height:250px;overflow:auto}
+.party-monitor{display:grid;gap:6px;max-height:250px;overflow:auto;align-content:start}
+.party-monitor-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.party-monitor-head strong{color:var(--gold);font-weight:500;font-size:13px}
+.party-monitor-head span{color:var(--muted);font-size:10px}
+.party-monitor-row{display:grid;grid-template-columns:34px minmax(0,1fr) 80px minmax(0,1.2fr);align-items:center;gap:8px;text-align:left;padding:6px 8px;background:#14292e}
+.party-monitor-row img{width:34px;height:38px;object-fit:contain;image-rendering:pixelated}
+.party-monitor-row.active{border-color:var(--gold);background:#dec58e17}
+.party-monitor-row .pm-name strong{display:block;font-size:11px}
+.party-monitor-row .pm-name small{display:block;color:#93a8a2;font-size:9px}
+.party-monitor-row .status{font-size:9px;overflow-wrap:anywhere}
+.monitor-note{font-size:11px;color:var(--muted);line-height:1.5;padding:10px 0}
+@media(max-width:900px){.command-party{grid-template-columns:1fr;max-height:none}.command-party .inspector,.party-monitor{max-height:none}}
+
+/* ---- Parties: named, persistent, deployed as one group ---- */
+.party-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.party-head strong{color:var(--gold);font-size:11px;font-weight:500}
+.party-head span{color:var(--muted);font-size:9px}
+.party-summary > .party-members{display:flex;flex-wrap:wrap;gap:4px}
+.party-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.party-tools button{padding:5px 4px;font-size:9px}
+.party-picker{border:1px solid var(--line);border-radius:6px;padding:8px 10px;display:grid;gap:6px;margin:12px 0}
+.party-picker legend{color:var(--muted);font-size:9px;letter-spacing:.08em;text-transform:uppercase;padding:0 4px}
+.party-pick{display:flex;gap:8px;align-items:center;font-size:11px;cursor:pointer}
+.party-pick span{overflow-wrap:anywhere}
+.deploy-groups{border:1px solid var(--line);border-radius:6px;padding:8px 10px;display:grid;gap:6px;margin:12px 0}
+.deploy-groups legend{color:var(--muted);font-size:9px;letter-spacing:.08em;text-transform:uppercase;padding:0 4px}
+.deploy-group{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:11px}
+.deploy-group small{display:block;color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+
+/* ---- Character sheet: overview tab ---- */
+.workspace-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.workspace-actions{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+
+/* ---- Camp merchant: uniform cards in a fixed two-column grid ---- */
+.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr}
+.shop-item{grid-template-columns:40px minmax(0,1fr) 96px;align-items:stretch;min-height:92px;box-sizing:border-box}
+.shop-item .shop-icon{align-self:center}
+.shop-item button{width:100%;align-self:center;text-align:center}
+.shop-body{min-width:0}
+.shop-body small{overflow-wrap:anywhere}
+.shop-potions{margin-bottom:14px}
+.shop-potion-grid{display:grid;gap:6px}
+.shop-potion{display:grid;grid-template-columns:minmax(0,1fr) 92px 112px;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;background:#0f1a19;padding:7px 10px}
+.shop-potion small{display:block;color:#93a8a2;font-size:10px}
+.shop-potion button{font-size:10px;padding:6px 8px;white-space:nowrap}
+@media(max-width:700px){.shop-grid{grid-template-columns:minmax(0,1fr)}.shop-potion{grid-template-columns:minmax(0,1fr) 1fr}}

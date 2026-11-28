@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals } from '../src/sim.js';
+import { createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals, canHeal, canHealAllies, character } from '../src/sim.js';
 import { OFFLINE_CAP, MONSTERS, mapBounds, SKILLS } from '../src/data.js';
 const ids = ['c1', 'c2'];
 test('a marked hunt survives manual repositioning, resume and offline settlement', () => {
@@ -94,9 +94,41 @@ test('party formation refuses to silently link characters on different maps', ()
   const s = createGame(); deploy(s, 'meadow', ['c1']); deploy(s, 'forest', ['c2']);
   assert.match(command(s, { type: 'party', ids }), /same map/);
 });
-test('splitting a party removes singleton records and clears membership', () => {
-  const s = createGame(); command(s, { type: 'party', ids }); command(s, { type: 'split', ids: ['c1'] });
+test('a named party persists after members split and ends only when disbanded', () => {
+  const s = createGame();
+  assert.equal(command(s, { type: 'party', ids, name: 'Lower Guild' }), null);
+  assert.equal(s.parties[0].name, 'Lower Guild');
+  command(s, { type: 'split', ids: ['c1'] });
+  assert.equal(s.parties.length, 1, 'the party keeps its record');
+  assert.equal(s.parties[0].leaderId, 'c2', 'leadership passes to the remaining member');
+  assert.equal(command(s, { type: 'disband', partyId: s.parties[0].id }), null);
   assert.equal(s.parties.length, 0); assert.ok(s.characters.every(c => c.partyId === null));
+});
+test('a party can be created with a chosen leader and extended only at camp', () => {
+  const s = createGame();
+  assert.match(command(s, { type: 'party', ids: ['c1'] }), /two/);
+  assert.equal(command(s, { type: 'party', ids, leaderId: 'c2' }), null);
+  assert.equal(s.parties[0].leaderId, 'c2');
+  const second = createGame(); second.characters.push(character('c3', 'Mira'));
+  command(second, { type: 'party', ids: ['c1', 'c2'] });
+  command(second, { type: 'split', ids: ['c2'] });
+  assert.equal(command(second, { type: 'party-join', partyId: second.parties[0].id, ids: ['c2'] }), null);
+  assert.equal(second.characters[1].partyId, second.parties[0].id);
+  assert.equal(command(second, { type: 'party-join', partyId: second.parties[0].id, ids: ['c3'] }), null, 'a camp recruit joins a camp party');
+  assert.match(command(second, { type: 'party-join', partyId: second.parties[0].id, ids: ['c3'] }), /Split/, 'members cannot join twice');
+});
+test('deploying a party sends every member together', () => {
+  const s = createGame(); command(s, { type: 'party', ids, name: 'Main' });
+  const partyId = s.parties[0].id;
+  assert.equal(command(s, { type: 'deploy', partyId, mapId: 'forest' }), null);
+  assert.ok(s.characters.every(c => c.mapId === 'forest'));
+  assert.match(command(s, { type: 'disband', partyId: 'p999' }), /no longer exists/);
+});
+test('an emptied party cannot be deployed', () => {
+  const s = createGame(); command(s, { type: 'party', ids });
+  const partyId = s.parties[0].id;
+  command(s, { type: 'split', ids }); assert.equal(s.parties[0].leaderId, null);
+  assert.match(command(s, { type: 'deploy', partyId, mapId: 'meadow' }), /no members/);
 });
 test('Novices must earn Job Lv. 10 and be at camp to choose a first job', () => {
   const s = createGame(); assert.match(command(s, { type: 'promote', ids: ['c1'], job: 'mage' }), /Lv. 10/);
@@ -147,10 +179,24 @@ test('equipment transfers preserve item counts and identity', () => {
   command(s, { type: 'equip', ids: ['c2'], item: 'iron' }); assert.equal(s.inventory.equipment.iron, 0);
   assert.equal(s.characters[1].equipment, 'iron');
 });
-test('refilling potions charges the exact cost and does not mint currency', () => {
-  const s = createGame(); s.characters[0].potions = 3;
-  command(s, { type: 'resupply', ids: ['c1'] }); assert.equal(s.inventory.zeny, 136); assert.equal(s.characters[0].potions, 10);
-  assert.ok(command(s, { type: 'resupply', ids: ['c1'] })); assert.equal(s.inventory.zeny, 136);
+test('Red Potions are bought at camp for an exact price and capped at ten', () => {
+  const s = createGame(); s.characters[0].potions = 8;
+  assert.equal(command(s, { type: 'potion-buy', ids: ['c1'], quantity: 5 }), null);
+  assert.equal(s.characters[0].potions, 10, 'a purchase never exceeds ten carried');
+  assert.equal(s.inventory.zeny, 110, 'only the potions actually added are charged');
+  assert.match(command(s, { type: 'potion-buy', ids: ['c1'] }), /ten potions/);
+  assert.equal(s.inventory.zeny, 110, 'a refused purchase costs nothing');
+  deploy(s, 'meadow', ['c2']);
+  assert.match(command(s, { type: 'potion-buy', ids: ['c2'] }), /camp/);
+  assert.match(command(s, { type: 'potion-buy', ids: ['c1'], quantity: 11 }), /between one and 10/);
+});
+test('the heal threshold is offered only to jobs that can heal', () => {
+  const s = createGame(); const c = s.characters[0];
+  assert.equal(canHeal(c), true, 'a Novice heals itself with First Aid');
+  assert.equal(canHealAllies(c), false, 'a Novice does not heal allies');
+  c.job = 'assassin'; assert.equal(canHeal(c), false, 'an Assassin has no healing skill');
+  assert.equal(canHealAllies(c), false);
+  c.job = 'acolyte'; assert.equal(canHealAllies(c), true, 'an Acolyte line heals allies');
 });
 test('four-hour offline cap is shared elapsed time and applies to every deployed team', () => {
   const a = createGame(19), b = createGame(19);

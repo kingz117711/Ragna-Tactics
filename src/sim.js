@@ -1,8 +1,14 @@
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
-import { FIRST_JOB_KIT, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
+import { FIRST_JOB_KIT, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog } from './data.js';
 
 // The elemental spellbook's flourish per element.
+// Red Potions are bought at the camp merchant or found on the field; no free refills.
+export const MAX_POTIONS = 10;
+export const POTION_PRICE = 20;
+const POTION_FIND_CHANCE = 0.08;
+export const MAX_PARTIES = 5;
+export const PARTY_SIZE = 5;
 const ELEMENT_FX = { fire: 'fireBall', water: 'frostNova', wind: 'jupitel', earth: 'quake', holy: 'holyLight', ghost: 'soulBlast', poison: 'venom' };
 // A swing counter: the renderer restarts the attack animation whenever this
 // changes. attackFlash alone cannot do it, because a fast attacker refreshes the
@@ -142,7 +148,7 @@ export function rollGearAffixes(s,itemId) {
   }
   return rolled;
 }
-function addGearToBag(s,itemId,affixes=[]) {
+export function addGearToBag(s,itemId,affixes=[]) {
   if(!Object.hasOwn(GEAR_ITEMS,itemId)) return null;
   s.inventory.gearItems ||= [];
   const instance=makeGearInstance(s,itemId,affixes);
@@ -300,10 +306,12 @@ export function forgePrice(s, item) {
   return Math.ceil(FORGE[item].zeny * (s.characters.some(c => combatJob(c.job) === 'blacksmith' && !c.mapId && c.hp > 0) ? 0.5 : 1));
 }
 function applyCommand(s, cmd) {
-  const selected = s.characters.filter(c => cmd.ids?.includes(c.id));
+  // Deploying a party sends all of its members at once: the party is the unit of the order.
+  const ids = cmd.type === 'deploy' && cmd.partyId ? s.characters.filter(c => c.partyId === cmd.partyId).map(c => c.id) : cmd.ids;
+  const selected = s.characters.filter(c => ids?.includes(c.id));
   const individual = cmd.individual === true && selected.length === 1 &&
     ['move','hold','focus','retreat','resume','rally'].includes(cmd.type);
-  const units = individual ? selected : expandSelection(s, cmd.ids || []);
+  const units = individual ? selected : expandSelection(s, ids || []);
   // GM tools run through the same command boundary as normal orders so every
   // effect is validated, journaled and saved; the panel that calls them is only
   // mounted when the developer enables it.
@@ -384,18 +392,39 @@ function applyCommand(s, cmd) {
     log(s, `Bought ${item.name} for ${price} Zeny.`);
     return instance ? null : 'The merchant is out of stock.';
   }
+  if (cmd.type === 'deploy' && cmd.partyId && !selected.length) return 'That party has no members to deploy.';
+  if (cmd.type === 'disband') {
+    const party = s.parties.find(p => p.id === cmd.partyId);
+    if (!party) return 'That party no longer exists.';
+    const members = s.characters.filter(c => c.partyId === party.id);
+    if (members.some(c => engaged(s, c))) return 'Retreat before disbanding a party in combat.';
+    for (const c of members) c.partyId = null;
+    s.parties = s.parties.filter(p => p !== party);
+    log(s, party.name + ' disbanded.'); return null;
+  }
   if (!selected.length) return 'Select at least one adventurer.';
   if (cmd.type === 'party') {
     if (selected.length < 2) return 'Select at least two characters to form a party.';
+    if (s.parties.length >= MAX_PARTIES) return `A guild keeps at most ${MAX_PARTIES} parties.`;
     if (selected.some(c => c.mapId !== selected[0].mapId)) return 'Gather the selected characters on the same map first.';
     if (selected.some(c => engaged(s, c))) return 'Regroup after combat before changing parties.';
-    const external = s.characters.filter(c => c.partyId && !selected.includes(c) && selected.some(v => v.partyId === c.partyId));
-    if (external.length) return 'Select every member of an existing party before regrouping.';
-    for (const c of selected) c.partyId = null;
+    if (selected.some(c => c.partyId)) return 'Split those adventurers from their current party first.';
     const id = 'p' + s.nextId++;
-    s.parties.push({ id, name: selected[0].name + "’s party", leaderId: selected[0].id });
+    const name = String(cmd.name || '').trim().slice(0, 20) || selected[0].name + "’s party";
+    const leader = selected.find(c => c.id === cmd.leaderId) || selected[0];
+    s.parties.push({ id, name, leaderId: leader.id });
     for (const c of selected) c.partyId = id;
-    cleanParties(s); log(s, selected.map(c => c.name).join(' & ') + ' formed a party.'); return null;
+    log(s, selected.map(c => c.name).join(' & ') + ' formed ' + name + '.'); return null;
+  }
+  if (cmd.type === 'party-join') {
+    const party = s.parties.find(p => p.id === cmd.partyId);
+    if (!party) return 'That party no longer exists.';
+    const members = s.characters.filter(c => c.partyId === party.id);
+    if (selected.some(c => c.partyId)) return 'Split those adventurers from their current party first.';
+    if (members.some(c => c.mapId) || selected.some(c => c.mapId)) return 'Adventurers join a party at camp.';
+    if (members.length + selected.length > PARTY_SIZE) return `A party holds at most ${PARTY_SIZE} adventurers.`;
+    for (const c of selected) c.partyId = party.id;
+    log(s, selected.map(c => c.name).join(' & ') + ' joined ' + party.name + '.'); return null;
   }
   if (cmd.type === 'split') {
     if (units.some(c => engaged(s, c))) return 'Retreat before splitting a party in combat.';
@@ -461,12 +490,17 @@ function applyCommand(s, cmd) {
     for (const c of camp) { c.hp = stats(c).hp; c.sp = stats(c).sp; c.status = 'camp'; c.order = 'farm'; }
     return null;
   }
-  if (cmd.type === 'resupply') {
-    if (units.some(c => c.mapId)) return 'Buy supplies at camp.';
-    const count = units.reduce((n, c) => n + Math.max(0, 10 - c.potions), 0), cost = count * 2;
-    if (!count) return 'Everyone already has ten potions.';
-    if (s.inventory.zeny < cost) return `You need ${cost} Zeny to refill this selection.`;
-    s.inventory.zeny -= cost; units.forEach(c => { c.potions = Math.max(c.potions, 10); }); return null;
+  if (cmd.type === 'potion-buy') {
+    const quantity = cmd.quantity === undefined ? 1 : cmd.quantity;
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_POTIONS) return `Buy between one and ${MAX_POTIONS} potions at a time.`;
+    if (selected.some(c => c.mapId || c.status === 'down')) return 'Buy potions at camp with recovered adventurers.';
+    const plan = selected.map(c => ({ c, count: Math.max(0, Math.min(quantity, MAX_POTIONS - c.potions)) }));
+    const cost = plan.reduce((total, entry) => total + entry.count * POTION_PRICE, 0);
+    if (!cost) return 'Everyone selected already carries ten potions.';
+    if (s.inventory.zeny < cost) return `The merchant wants ${cost} Zeny for those potions.`;
+    s.inventory.zeny -= cost;
+    for (const entry of plan) entry.c.potions += entry.count;
+    log(s, `Bought ${plan.reduce((n, entry) => n + entry.count, 0)} Red Potions for ${cost} Zeny.`); return null;
   }
   if (cmd.type === 'equip') {
     if (selected.length !== 1 || !Object.hasOwn(EQUIPMENT, cmd.item)) return 'Choose one character and an item.';
@@ -791,13 +825,14 @@ function fieldOrder(s,c,cmd) {
   c.home = c.farmCenter ? {...c.farmCenter} : {x:c.x,y:c.y};
   return null;
 }
+// Parties persist until someone disbands them: an emptied party keeps its name and waits
+// for members, so only the leader is repaired here.
 function cleanParties(s) {
-  s.parties = s.parties.filter(p => {
+  for (const p of s.parties) {
     const members = s.characters.filter(c => c.partyId === p.id);
-    if (members.length < 2) { members.forEach(c => { c.partyId = null; }); return false; }
+    if (!members.length) { p.leaderId = null; continue; }
     if (!members.some(c => c.id === p.leaderId)) p.leaderId = members[0].id;
-    return true;
-  });
+  }
 }
 function resetArena(s, id) {
   const map = s.maps[id]; map.monsters = []; map.telegraph = null; map.bossTimer = 8; map.bossDefeated = false; delete map.lastGather;
@@ -890,7 +925,19 @@ function kill(s, m, killer) {
     s.inventory.items[metal]=(s.inventory.items[metal]||0)+1;
     log(s,`${def.name} dropped ${ITEMS[metal].name}.`);
   }
+  // Red Potions are found on the field, rolled after every other drop so earlier seeded outcomes hold.
+  if (random(s) < POTION_FIND_CHANCE && killer.potions < MAX_POTIONS && killer.hp > 0) {
+    killer.potions++; effect(s, m.mapId, killer.x, killer.y, '+Red Potion', 'loot');
+  }
   effect(s, m.mapId, m.x, m.y, '+' + def.zeny + 'z', 'loot');
+}
+// Whether this job can restore HP at all: Novices heal themselves with First Aid, Assassins cannot.
+export function canHeal(c) {
+  return skillCatalog(c.job).some(([id]) => SKILLS[id]?.shape === 'heal');
+}
+// Only ally-healing skills count; first_aid heals the caster alone.
+export function canHealAllies(c) {
+  return skillCatalog(c.job).some(([id]) => SKILLS[id]?.shape === 'heal' && id !== 'first_aid');
 }
 function damage(s, c, m, value, attackRange, kind = 'hit') {
   // All damaging paths re-check reach at the point of resolution. Target locks are

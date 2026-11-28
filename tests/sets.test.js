@@ -5,7 +5,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GEAR_SETS, GEAR_ITEMS, GEAR_SHOP, GEAR_SLOTS, gearSetsFor, gearSetOf } from '../src/data.js';
-import { character, stats, activeGearSets, createGame, command } from '../src/sim.js';
+import { character, stats, activeGearSets, createGame, command, addGearToBag } from '../src/sim.js';
 
 // The stats `stats()` reads. A bonus outside this list would be a number nothing consumes,
 // which is how a set ends up advertising an effect the game does not have.
@@ -17,7 +17,7 @@ const MODELLED = new Set([
 const byRo = new Map(Object.entries(GEAR_ITEMS).map(([key, item]) => [item.roId, { key, item }]));
 const pieceKey = roId => byRo.get(Number(roId))?.key;
 
-test('every gear set is a real catalogue combination that the merchant can supply', () => {
+test('every gear set is a real catalogue combination that is farmed, never sold', () => {
   assert.ok(GEAR_SETS.length >= 4, 'the catalog carries real item combinations');
   for (const set of GEAR_SETS) {
     assert.ok(set.items.length >= 2, `${set.id} combines at least two items`);
@@ -25,7 +25,7 @@ test('every gear set is a real catalogue combination that the merchant can suppl
     for (const roId of set.items) {
       const piece = byRo.get(Number(roId));
       assert.ok(piece, `${set.id} piece ${roId} is in the catalog`);
-      assert.ok(GEAR_SHOP.includes(piece.key), `${set.id} piece ${roId} is buyable from the merchant`);
+      assert.ok(!GEAR_SHOP.includes(piece.key), `${set.id} piece ${roId} is farmed, not merchant stock`);
       slots.push(piece.item.slot);
     }
     // Two weapons (or two chest pieces) cannot be worn at once, so such a "set" could
@@ -99,7 +99,7 @@ test('set slots are real equipment slots and bonuses only use modelled stats', (
   }
 });
 
-test('a set can be bought at the merchant and equipped through the command boundary', () => {
+test('set pieces are farmed: the merchant refuses them and the bag equips them', () => {
   const set = GEAR_SETS.find(entry => !entry.requires?.length);
   const s = createGame(20261128);
   const c = s.characters[0];
@@ -108,9 +108,10 @@ test('a set can be bought at the merchant and equipped through the command bound
   s.inventory.zeny = 1_000_000;
   for (const roId of set.items) {
     const key = pieceKey(roId);
-    assert.ok(GEAR_SHOP.includes(key), `${key} is merchant stock`);
-    assert.equal(command(s, { type: 'gear-buy', item: key, id: c.id }), null, `buy ${key}`);
+    assert.match(command(s, { type: 'gear-buy', item: key, id: c.id }), /merchant/, `merchant refuses ${key}`);
   }
+  // Pieces arrive from the field as drops; equipping them goes through the command boundary.
+  for (const roId of set.items) addGearToBag(s, pieceKey(roId));
   for (const roId of set.items) {
     const key = pieceKey(roId);
     const instance = s.inventory.gearItems.find(entry => entry.itemId === key);
@@ -126,4 +127,15 @@ test('a set can be bought at the merchant and equipped through the command bound
   const after = stats(c);
   assert.ok(Object.keys(after).some(key => typeof after[key] === 'number' && after[key] !== before[key]),
     'the bonus leaves with the set');
+});
+
+test('the merchant stops at Base Lv. 80 and never stocks a set piece', () => {
+  const pieces = new Set(GEAR_SETS.flatMap(set => set.items.map(roId => pieceKey(roId))));
+  for (const key of GEAR_SHOP) {
+    assert.ok((GEAR_ITEMS[key].equipLevel || 0) <= 80, `${key} is at most Base Lv. 80`);
+    assert.ok(!pieces.has(key), `${key} is a set piece, which is farmed`);
+  }
+  const s = createGame(20261128);
+  s.characters[0].level = 99; s.inventory.zeny = 1_000_000;
+  assert.match(command(s, { type: 'gear-buy', item: 'sleipnir_2410', id: 'c1' }), /merchant/, 'Sleipnir (Lv. 94) is farmed');
 });
