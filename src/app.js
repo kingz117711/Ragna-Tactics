@@ -789,7 +789,10 @@ function workspaceJobs(c) {
     const body = isNext
       ? `<button type=\"button\" class=\"job-node-button\" data-workspace-job=\"${id}\" aria-pressed=\"${pendingJob === id}\" ${eligible ? '' : 'disabled'}>${label}</button>`
       : `<span class=\"job-node-name\">${label}</span>`;
-    return `<li class=\"job-node ${state}\">${body}${kids ? `<ul>${kids}</ul>` : ''}</li>`;
+    const futureTier = JOBS[id]?.tier === 'third'
+      ? '<ul><li class="job-node is-coming-soon"><span class="job-node-name">Fourth Job <small>Coming soon in a future patch</small></span></li></ul>'
+      : '';
+    return `<li class=\"job-node ${state}\">${body}${kids ? `<ul>${kids}</ul>` : futureTier}</li>`;
   };
   const tree = `<ul class=\"job-tree\">${node('novice')}</ul>`;
   return `<div class=\"workspace-section\"><p>${jobLineage(c.job).join(' → ')}</p>${choices.length ? `<p>Next advancement at Job Lv. ${gate.jobLevel}${gate.baseLevel > 1 ? ' and Base Lv. '+gate.baseLevel : ''}. Return to camp to advance.</p>` : '<p>This adventurer has reached the end of this job path.</p>'}
