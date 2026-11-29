@@ -105,15 +105,20 @@ test('party leadership, per-character tactics, and world overview work through t
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await boot(page);
   await formParty(page, 'Aren’s party', ['c1','c2']);
+  await page.locator('[data-command-tab="party"]').click();
   await expect(page.locator('#party-overview')).toContainText('Aren’s party');
   const partyMember = page.locator('#party-overview .party-member[data-character="c2"]');
   await partyMember.focus(); await page.keyboard.press('Enter'); await expect(partyMember).toBeFocused();
   await page.locator('#roster [data-character="c2"]').click();
   await page.getByRole('button', { name: 'Lead party' }).click();
   await expect(page.locator('#party-overview')).toContainText('Leader Lyra');
+  // Parties persist until disbanded, so an emptied party keeps its name with no members.
   await page.locator('#select-all').click(); await page.getByRole('button', { name: 'Separate' }).click();
+  await expect(page.locator('#party-overview')).toContainText('No members');
+  await page.getByRole('button', { name: 'Disband' }).click();
   await expect(page.locator('#party-overview')).toContainText('No parties yet');
   await page.locator('#select-all').click(); await formParty(page, 'Aren’s party', ['c1','c2']);
+  await page.locator('[data-command-tab="party"]').click();
   await expect(page.locator('#party-overview')).toContainText('Aren’s party');
   await page.locator('#roster [data-character="c2"]').click();
   await page.locator('summary', { hasText: 'Fine-tune tactics' }).click();
@@ -124,6 +129,7 @@ test('party leadership, per-character tactics, and world overview work through t
     const c = JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters.find(c => c.id === 'c2');
     return [c.tactics.autoSkill, c.tactics.potionAt, c.tactics.targetPref];
   })).toEqual([false, 0.65, 'nearest']);
+  await page.locator('[data-command-tab="orders"]').click();
   await page.locator('[data-action="deploy"]').click(); await page.locator('#deployment-form button.primary').click();
   await page.locator('#world-button').click();
   await expect(page.locator('#modal')).toContainText('South Prontera');
@@ -135,8 +141,16 @@ test('party leadership, per-character tactics, and world overview work through t
   expect(errors).toEqual([]);
 });
 test('all character tactics settings survive presets, live refresh, save, and reload', async ({ page }) => {
+  // Novice has only self-heal, so the ally healAt slider appears for an Acolyte. Seed the save once per tab
+  // (the init script must not re-run after the reload below) and promote Lyra through the jobs page.
+  const s = createGame(); gainExp(s, s.characters[1], 300, 1000);
+  await page.addInitScript(raw => { if (!sessionStorage.getItem('tactics-seeded')) { localStorage.setItem('ragna-tactics:save:v1', raw); sessionStorage.setItem('tactics-seeded', '1'); } }, encodeSave(s));
   await boot(page);
-  await page.locator('[data-character="c1"]').click();
+  await page.locator('#roster [data-character="c2"]').click({ button: 'right' }); await page.locator('[data-workspace-page="jobs"]').click();
+  await page.locator('[data-workspace-job="acolyte"]').click(); await page.locator('[data-workspace-promote]').click();
+  await expect(page.locator('#roster [data-character="c2"]')).toContainText('Acolyte');
+  await page.locator('#roster [data-character="c2"]').click();
+  await page.locator('[data-command-tab="party"]').click();
   await page.locator('summary', { hasText: 'Fine-tune tactics' }).click();
   await expect(page.locator('.tactics-details')).toHaveAttribute('open', '');
   await page.waitForTimeout(800);
@@ -147,7 +161,7 @@ test('all character tactics settings survive presets, live refresh, save, and re
   }, percent);
   await setThreshold('healAt', 80); await setThreshold('potionAt', 60); await setThreshold('retreatAt', 35);
   await page.locator('#target-pref-select').selectOption('lowest');
-  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters.find(c => c.id === 'c1').tactics);
+  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters.find(c => c.id === 'c2').tactics);
   await expect.poll(read).toEqual({ autoSkill: false, healAt: 0.8, potionAt: 0.6, retreatAt: 0.35, targetPref: 'lowest' });
   await expect(page.locator('.tactics-details')).toHaveAttribute('open', '');
 
@@ -173,7 +187,8 @@ test('all character tactics settings survive presets, live refresh, save, and re
     await expect.poll(read).toEqual({ autoSkill: expected[0] === 'true', healAt: Number(expected[1]) / 100, potionAt: Number(expected[2]) / 100, retreatAt: Number(expected[3]) / 100, targetPref: expected[4] });
   }
   await page.locator('#save-button').click(); await page.reload(); await expect(page.locator('#loading')).toBeHidden();
-  await page.locator('[data-character="c1"]').click(); await page.locator('summary', { hasText: 'Fine-tune tactics' }).click();
+  await page.locator('#roster [data-character="c2"]').click(); await page.locator('[data-command-tab="party"]').click();
+  await page.locator('summary', { hasText: 'Fine-tune tactics' }).click();
   await expect.poll(read).toEqual({ autoSkill: true, healAt: 0.65, potionAt: 0.45, retreatAt: 0.22, targetPref: 'leader' });
 });
 test('move, hold, focus, retreat, resume, multi-map overview and character navigation work in the UI', {timeout:45000}, async ({ page }) => {
@@ -369,13 +384,15 @@ test('deploy a second-job duo to Sograt Desert · Phreeoni and read the MVP part
 test('preview and commit a personal stat build at camp', async ({page}) => {
   const s = createGame(); s.characters[0].level = 4;
   await page.addInitScript(raw => { if (!localStorage.length) localStorage.setItem('ragna-tactics:save:v1',raw); },encodeSave(s));
-  await boot(page); await page.locator('[data-character="c1"]').first().click();
-  await page.locator('[data-action="attributes"]').click();
-  await page.getByRole('button',{name:'Increase Vitality'}).click();
-  await page.getByRole('button',{name:'Increase Strength'}).click();
-  await expect(page.locator('#stat-remaining')).toHaveText('105 points available');
-  await page.locator('#modal').screenshot({path:'artifacts/stat-training.png'});
-  await page.locator('#train-stats').click();
+  await boot(page); await page.locator('#roster [data-character="c1"]').click({button:'right'});
+  await page.locator('[data-workspace-page="stats"]').click();
+  const pending = page.locator('#workspace-content .ro-level-banner strong').nth(1);
+  const before = await pending.textContent();
+  await page.getByRole('button',{name:'Add VIT'}).click();
+  await page.getByRole('button',{name:'Add STR'}).click();
+  await expect(pending).not.toHaveText(before);
+  await page.locator('#workspace-content').screenshot({path:'artifacts/stat-training.png'});
+  await page.getByRole('button',{name:'Apply stat points'}).click();
   await page.reload(); await expect(page.locator('#loading')).toBeHidden();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[0].attributes)).toEqual({vit:1,str:1});
 });
@@ -579,12 +596,13 @@ test('phone details sheet and panels open and close without losing selection or 
   await page.locator('#detail-toggle').click();
   await expect(page.locator('#detail-toggle')).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#detail-stack')).toBeVisible();
+  // The details sheet covers the roster while open, so close it before using the roster.
+  await page.locator('#stack-close').click();
+  await expect(page.locator('#detail-toggle')).toHaveAttribute('aria-expanded', 'false');
   await page.locator('#roster [data-character="c1"]').click({ button: 'right' });
   await expect(page.locator('#adventurer-panel')).toBeVisible();
   await page.locator('#workspace-close').click();
   await expect(page.locator('.character-card.selected')).toHaveCount(1);
-  await page.locator('#stack-close').click();
-  await expect(page.locator('#detail-toggle')).toHaveAttribute('aria-expanded', 'false');
   await expect.poll(cameraPart).toBe(camera0);
   const overflow = await page.evaluate(() => document.documentElement.scrollHeight - document.documentElement.clientHeight);
   expect(overflow).toBeLessThanOrEqual(0);
@@ -695,7 +713,8 @@ test('field hotbar casts one adventurer’s trained skill while another team sta
   command(s,{type:'deploy',ids:[b.id],mapId:'forest'});
   const place=command(s,{type:'deploy',ids:[a.id],mapId:'meadow'});
   expect(place).toBeNull();
-  a.techniques={ranks:{magnum:1},slots:[{id:'magnum',auto:false},null],timers:{}};
+  // Saves store canonical field-skill ids; the 'magnum' alias is only accepted in commands.
+  a.techniques={ranks:{magnum_break:1},slots:[{id:'magnum_break',auto:false},null],timers:{}};
   a.order='hold'; a.attackTimer=100;
   const target=s.maps.meadow.monsters[0];
   Object.assign(target,{x:a.x+1,y:a.y,hp:200,timer:100});
@@ -708,7 +727,7 @@ test('field hotbar casts one adventurer’s trained skill while another team sta
   await expect(page.locator('[data-hotbar="1"]')).toBeEnabled();
   await page.keyboard.press('2');
   const saved=await readSave(page);
-  expect(saved.characters[0].techniques.timers.magnum).toBe(9);
+  expect(saved.characters[0].techniques.timers.magnum_break).toBe(9);
   expect(saved.characters[1].mapId).toBe('forest');
   expect(saved.maps.meadow.monsters[0].hp).toBeLessThan(200);
   await page.setViewportSize({width:390,height:844});
@@ -791,12 +810,17 @@ test('walking renders intermediate positions and every playable field paints at 
     await page.locator(`[data-map="${id}"]`).click();
     const painted = await page.locator('#battlefield').evaluate(async canvas => {
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      // Sample the central field, not the corners: the title bar and HUD share palette with desert sand.
+      // A painted field carries many distinct colours; an unpainted canvas is one flat colour.
       const { width, height } = canvas;
-      const pixels = canvas.getContext('2d').getImageData(0, 0, width, height);
-      const rgb = (x, y) => [...pixels.data.slice((Math.round(y) * width + Math.round(x)) * 4, (Math.round(y) * width + Math.round(x)) * 4 + 3)];
-      const edge = rgb(20, 20);
-      const ground = rgb(width * 0.42, height * 0.54);
-      return Math.hypot(...ground.map((channel, i) => channel - edge[i])) > 20;
+      const pixels = canvas.getContext('2d').getImageData(0, 0, width, height).data;
+      const colours = new Set();
+      for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) {
+        const x = Math.round(width * (0.3 + 0.05 * i)), y = Math.round(height * (0.3 + 0.05 * j));
+        const o = (y * width + x) * 4;
+        colours.add([pixels[o] >> 3, pixels[o + 1] >> 3, pixels[o + 2] >> 3].join(','));
+      }
+      return colours.size >= 12;
     });
     expect(painted, id).toBe(true);
   }

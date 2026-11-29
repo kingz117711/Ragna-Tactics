@@ -1969,6 +1969,7 @@ select{
     display:block;
     position:sticky;
     top:-8px;
+    z-index:2;
     float:right;
     margin:-6px -4px 0 0;
     background:#1d3335
@@ -2827,7 +2828,8 @@ select{
 @media(max-width:700px){.shop-grid{grid-template-columns:minmax(0,1fr)}.shop-potion{grid-template-columns:minmax(0,1fr) 1fr}}
 
 /* ---- World chat: a docked box that can minimise and change size ---- */
-.chat-box{position:fixed;right:14px;bottom:14px;z-index:40;width:min(380px,calc(100vw - 28px));background:#0c1716f2;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px #0008;display:flex;flex-direction:column;font-size:12px}
+/* Chat is docked at the foot of the guild roster panel (in flow), so it never covers the battlefield, minimap or command deck. */
+.chat-box{position:relative;flex-shrink:0;margin:auto 0 14px;width:100%;box-sizing:border-box;background:#0c1716f2;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px #0008;display:flex;flex-direction:column;font-size:12px}
 .chat-head{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line)}
 .chat-tabs{display:flex;gap:4px;flex-wrap:wrap}
 .chat-tabs button{padding:4px 8px;font-size:10px;letter-spacing:.05em;text-transform:uppercase;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted)}
@@ -2854,7 +2856,8 @@ select{
 .chat-form button,.friend-form button{padding:6px 10px;font-size:11px}
 .friend-list{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:4px}
 .friend-chip{padding:2px 8px;border:1px solid var(--line);border-radius:999px;font-size:11px}
-@media(max-width:700px){.chat-box{right:8px;bottom:8px;width:calc(100vw - 16px)}.chat-box[data-size="l"] .chat-log{height:220px}}
+/* Phones keep chat as an overlay: docking it in the bottom roster strip would push the field off screen. */
+@media(max-width:700px){.chat-box{position:fixed;z-index:40;right:8px;bottom:8px;margin:0;width:calc(100vw - 16px)}.chat-box[data-size="l"] .chat-log{height:220px}}
 
 /* ---- Guild profile: name, logo slots and quest ---- */
 .guild-name-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
