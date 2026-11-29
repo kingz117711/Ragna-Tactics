@@ -1,3 +1,4 @@
+import {REGIONAL_ENCOUNTERS, regionalLoot, regionalMonsters, regionalAffinities} from './regional-encounters.js';
 import dungeonFields from './dungeon-fields.json' with {type:'json'};
 import { SKILLS } from './skills-catalog.js';
 import { canLearnSkill as canLearnSkillFor } from './skills.js';
@@ -73,13 +74,19 @@ const DUNGEON_ENCOUNTERS = {
   'byalan-dungeon': { seed:1144, species: ['marse','obeaune'], count: 8, color: '#8dcac5', subtitle: 'Follow the reef shelf into the tide court' },
   'mjolnir-dead-pit': { seed:1145, species: ['martin','skeletonWorker'], count: 8, color: '#c39c72', subtitle: 'Mine rails circle the abandoned lift' },
 };
+for (const [id,[first,second,type,biome,color]] of Object.entries(REGIONAL_ENCOUNTERS)) {
+  const {zones}=dungeonFields[id];
+  DUNGEON_ENCOUNTERS[id]={species:[first,second],type,biome,color,seed:Number(regionalMonsters[first].sprite),
+    subtitle:zones.map(zone=>zone.label).join(' · '), count:type==='Boss'?1:8};
+}
 export const EXPANSION_MAP_IDS = Object.keys(DUNGEON_ENCOUNTERS);
 for (const id of EXPANSION_MAP_IDS) {
   const {name,levels,bounds,deploy,road,zones}=dungeonFields[id];
-  const {species,count,color,subtitle,seed}=DUNGEON_ENCOUNTERS[id];
-  MAPS[id]={id,name,bounds,deploy,road,camp:deploy,campLabel:'Dungeon Entrance',arrivalZoom:0.68,placementSeed:seed,monster:species[0],count,color,subtitle,
-    tier:'DUNGEON · LV '+levels.join('–'),radius:16,
-    zones:zones.map((zone,i)=>({...zone,kind:species[i]}))};
+  const {species,count,color,subtitle,seed,type='Dungeon',biome='cave'}=DUNGEON_ENCOUNTERS[id];
+  MAPS[id]={id,name,bounds,deploy,road,camp:deploy,boss:type==='Boss',biome,campLabel:type==='Field'?'Field Camp':'Dungeon Entrance',arrivalZoom:0.68,placementSeed:seed,monster:species[0],loot:regionalLoot[id],count,color,subtitle,
+    tier:type.toUpperCase()+' · LV '+levels.join('–'),radius:16,levels,
+    bossSpawn:type==='Boss'?zones.at(-1):undefined,
+    zones:zones.map((zone,i)=>({...zone,kind:type==='Boss'?undefined:species[i]}))};
 }
 export const mapBounds = mapId => MAPS[mapId]?.bounds || { x: 15, y: 15 };
 export const JOBS = {
@@ -185,6 +192,7 @@ export const FORGE = {
   guard: { zeny: 60, materials: { Fluff: 6, Resin: 4 } },
 };
 export const MONSTERS = {
+  ...regionalMonsters,
   thiefBug: { name:'Thief Bug', sprite:'1051', hp:92, atk:11, def:2, exp:21, jobExp:14, zeny:9, material:'Insect Feeler', speed:2.4, range:1.4, interval:1.5 },
   tarou: { name:'Tarou', sprite:'1175', hp:137, atk:15, def:2, exp:30, jobExp:19, zeny:14, material:'Rat Tail', speed:2.9, range:1.4, interval:1.5 },
   marse: { name:'Marse', sprite:'1144', hp:485, atk:38, def:6, exp:112, jobExp:62, zeny:37, material:'Squid Ink', speed:1.9, range:1.8, interval:1.8 },
@@ -208,7 +216,7 @@ export const ELEMENTS = {
   wind: { name:'Wind', beats:'water', mage:'Lightning Bolt', wizard:'Lord of Vermilion' },
   earth: { name:'Earth', beats:'wind', mage:'Stone Spike', wizard:'Heaven’s Drive' },
 };
-export const AFFINITIES = { thiefBug:'earth', tarou:'neutral', marse:'water', obeaune:'water', martin:'earth', skeletonWorker:'undead', zombie:'undead', skeleton:'undead', poring:'water', fabre:'earth', willow:'earth', peco:'fire', scorpion:'fire', phreeoni:'wind', baphomet:'neutral' };
+export const AFFINITIES = { ...regionalAffinities, thiefBug:'earth', tarou:'neutral', marse:'water', obeaune:'water', martin:'earth', skeletonWorker:'undead', zombie:'undead', skeleton:'undead', poring:'water', fabre:'earth', willow:'earth', peco:'fire', scorpion:'fire', phreeoni:'wind', baphomet:'neutral' };
 export function spellElement(c) {
   const job = combatJob(c.job);
   if (job === 'acolyte' || job === 'priest') return c.element === 'holy' ? 'holy' : null;

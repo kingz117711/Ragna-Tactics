@@ -12,11 +12,13 @@ function inside(x,y,polygon) {
   }
   return hit;
 }
+const regionalFloors=read('tools/world-art/regional-floors.json');
 const fields={};
-for (const [id,polygons] of Object.entries(designs)) {
+for (const id of [...Object.keys(designs),...Object.keys(regionalFloors)]) {
+  const polygons=designs[id];
   const {bounds,rect,relief,name,levels,entry,hunts,routes}=read('public/assets/world-art/'+id+'/layout.json');
-  const rows=[];
-  for (let y=-bounds.y;y<=bounds.y;y++) {
+  const rows=regionalFloors[id] || [];
+  if (polygons) for (let y=-bounds.y;y<=bounds.y;y++) {
     let row='';
     for(let x=-bounds.x;x<=bounds.x;x++) {
       const u=((x-y)*22-rect[0])*100/rect[2];
@@ -35,7 +37,10 @@ for (const [id,polygons] of Object.entries(designs)) {
     const x=queue[i].x+dx,y=queue[i].y+dy,k=x+','+y;
     if(walkable(x,y)&&!seen.has(k)) { seen.add(k); queue.push({x,y}); }
   }
-  for (const h of hunts) assert(seen.has(nearest(h).x+','+nearest(h).y),id+' disconnected '+h.label);
+  for (const h of hunts) {
+    const cell=nearest(h);
+    assert(seen.has(cell.x+','+cell.y),id+' disconnected '+h.label);
+  }
   fields[id]={name,levels,bounds,deploy,road:routes,zones:hunts.map(h=>({...h,...nearest(h)})),
     walk:rows.map((row,j)=>[...row].map((_,i)=>seen.has((i-bounds.x)+','+(j-bounds.y))?'.':'#').join(''))};
 }

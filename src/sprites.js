@@ -72,11 +72,13 @@ export class Sprites {
     this.weaponRecords = new Map(weapons);
     this.weaponLoads = new Map();
     const dungeonMobs = await json('/assets/dungeon-mobs/catalog.json');
-    Object.assign(this.index.monsters, dungeonMobs);
+    this.dungeonMobs=dungeonMobs;
+    this.pendingMobs=new Map();
     await Promise.all(Object.entries(this.index.monsters).map(async ([id, record]) => {
-      const folder = Object.hasOwn(dungeonMobs,id) ? 'dungeon-mobs' : 'mobs';
+      const folder = 'mobs';
       this.assets.set('mob-' + id, { record, atlas: await image('/assets/'+folder+'/' + id + '.webp') });
     }));
+    Object.assign(this.index.monsters,dungeonMobs);
     // Decorative ground tiles and anchored scenery props. Optional by design:
     // a build without them still renders the procedural ground fallback.
     const terrain = this.index.terrain;
@@ -214,7 +216,15 @@ export class Sprites {
   }
   monster(ctx, mob, ms, scale = 0.7) {
     const asset = this.assets.get('mob-' + MONSTERS[mob.kind].sprite);
-    if (!asset) return;
+    if (!asset) {
+      const id=MONSTERS[mob.kind].sprite;
+      if (this.dungeonMobs?.[id] && !this.pendingMobs.has(id)) {
+        this.pendingMobs.set(id,image('/assets/dungeon-mobs/'+id+'.webp')
+          .then(atlas=>this.assets.set('mob-'+id,{record:this.dungeonMobs[id],atlas}))
+          .catch(()=>this.pendingMobs.delete(id)));
+      }
+      return;
+    }
     const { record, atlas } = asset;
     const offset = mob.stance === 'attack' ? 16 : mob.stance === 'walk' ? 8 : 0;
     const action = record.actions[offset + mob.direction] || record.actions[mob.direction] || record.actions[0];
@@ -237,6 +247,8 @@ export class Sprites {
     return this.cachedPortrait(c.job + c.sex, ctx => this.hero(ctx, c, 0, 'idle', 0, 1));
   }
   monsterPortrait(kind) {
+    const id=MONSTERS[kind].sprite;
+    if (this.dungeonMobs?.[id]) return '/assets/dungeon-mobs/portraits/'+id+'.webp';
     return this.cachedPortrait(kind, ctx => {
       const record = this.index.monsters[MONSTERS[kind].sprite];
       const scale = 84 / (record.idleHeight * 0.7);

@@ -1193,6 +1193,12 @@ dialog h3{
   font-size:20px;
   margin:22px 0 12px
 }
+#deployment-form .modal-grid{
+  max-height: min(46dvh, 30rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+}
 .modal-grid{
   display:grid;
   grid-template-columns:1fr 1fr;

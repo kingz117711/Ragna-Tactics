@@ -4,8 +4,8 @@ export const SAVE_KEY = 'ragna-tactics:save:v1';
 export const BACKUP_KEY = 'ragna-tactics:backup:v1';
 const finite = (v, low = 0, high = 1e12) => typeof v === 'number' && Number.isFinite(v) && v >= low && v <= high;
 const text = (v, max = 100) => typeof v === 'string' && v.length <= max;
-// Deployed units are validated against their own map's bounds; loose camp/global
-// coordinates keep the historical ±30 envelope.
+// Returning characters retain their last field coordinates until redeployment.
+const lastFieldBounds={x:Math.max(...Object.values(MAPS).map(m=>m.bounds.x)),y:Math.max(...Object.values(MAPS).map(m=>m.bounds.y))};
 const coordinate = (v, bounds) => v && finite(v.x, -(bounds?.x ?? 30), bounds?.x ?? 30) && finite(v.y, -(bounds?.y ?? 30), bounds?.y ?? 30);
 const own = (o, key) => typeof key === 'string' && Object.hasOwn(o, key);
 const valid = condition => { if (!condition) throw new Error('This save is invalid or uses an unsupported format.'); };
@@ -122,7 +122,7 @@ export function validateState(s) {
     for (const key of ['healAt', 'potionAt', 'retreatAt']) valid(finite(c.tactics[key], 0, 0.95));
     valid(own(TARGET_PREFS, c.tactics.targetPref));
     valid(c.mapId === null || own(MAPS, c.mapId));
-    const field = c.mapId ? mapBounds(c.mapId) : null;
+    const field = c.mapId ? mapBounds(c.mapId) : lastFieldBounds;
     valid(c.partyId === null || /^p\d+$/.test(c.partyId));
     valid(Number.isInteger(c.level) && finite(c.level, 1, MAX_BASE_LEVEL) && Number.isInteger(c.jobLevel) && finite(c.jobLevel, 1, JOBS[c.job].jobLevelCap || (c.job === 'novice' ? 10 : 50)));
     valid(coordinate(c, field) && coordinate(c.home, field) && (c.destination === null || coordinate(c.destination, field)));
@@ -168,7 +168,7 @@ export function validateState(s) {
       if (enemy.statuses === undefined) enemy.statuses = {};
       valid(enemy.statuses && typeof enemy.statuses === 'object' && !Array.isArray(enemy.statuses));
       for (const [status, record] of Object.entries(enemy.statuses)) valid(own(STATUS, status) && record && finite(record.remaining, 0, 30) && finite(record.potency, 0, 100) && ids.has(record.sourceId));
-      valid(finite(enemy.hp, -10000, 10000) && finite(enemy.timer, -10, 100) && finite(enemy.respawn, -1, 100));
+      valid(finite(enemy.hp, -10000, Math.max(10000,MONSTERS[enemy.kind].hp)) && finite(enemy.timer, -10, 100) && finite(enemy.respawn, -1, 100));
       valid(enemy.threatLock === undefined || finite(enemy.threatLock,0,4));
       valid(enemy.targetId === null || ids.has(enemy.targetId));
       valid(['idle', 'walk', 'attack'].includes(enemy.stance) && Number.isInteger(enemy.direction) && finite(enemy.direction, 0, 7));

@@ -6,6 +6,33 @@ import { createGame, command, advance, tick, stats, settleOffline } from '../src
 import { encodeSave, decodeSave } from '../src/persistence.js';
 
 for (const id of EXPANSION_MAP_IDS) {
+  if (MAPS[id].boss) {
+    test(id+' supports party deployment, telegraphs, victory, offline retreat and a fresh challenge',()=>{
+      const s=createGame(22),ids=s.characters.map(c=>c.id);
+      for(const hero of s.characters) {
+        hero.level=150;hero.job='runeKnight';hero.attributes={str:70,vit:55};
+        hero.hp=stats(hero).hp;hero.sp=stats(hero).sp;
+      }
+      assert.equal(command(s,{type:'deploy',ids,mapId:id}),null);
+      assert.equal(s.maps[id].monsters.length,1);
+      advance(s,8.2);
+      assert.ok(s.maps[id].telegraph);
+      assert.ok(decodeSave(encodeSave(s)).state.maps[id].telegraph);
+      const offline=structuredClone(s);settleOffline(offline,120);
+      assert.ok(offline.characters.every(c=>c.mapId===null));
+      const zeny=s.inventory.zeny;
+      advance(s,110);
+      assert.ok(s.maps[id].bossDefeated);
+      assert.ok(s.inventory.zeny>zeny);
+      assert.ok(decodeSave(encodeSave(s)).state.maps[id].bossDefeated);
+      assert.equal(command(s,{type:'retreat',ids}),null);
+      advance(s,60); assert.ok(s.characters.every(c=>c.mapId===null));
+      assert.equal(command(s,{type:'deploy',ids,mapId:id}),null);
+      assert.equal(s.maps[id].bossDefeated,false);
+      assert.ok(s.maps[id].monsters[0].hp>0);
+    });
+    continue;
+  }
   test(id + ' supports walking to both pockets and retreating through the entrance', () => {
     const state = createGame(17), hero = state.characters[0], field = state.maps[id];
     assert.equal(command(state,{type:'deploy',ids:[hero.id],mapId:id}),null);
@@ -27,7 +54,7 @@ for (const id of EXPANSION_MAP_IDS) {
   test(id + ' farms without a camera while a second adventurer hunts South Prontera', () => {
     const state=createGame(88);
     for(const [i,hero] of state.characters.entries()){
-      hero.level=55; hero.job='knight'; hero.hp=stats(hero).hp;
+      hero.level=Math.max(55,MAPS[id].levels[1]); hero.job='knight'; hero.hp=stats(hero).hp;
       assert.equal(command(state,{type:'deploy',ids:[hero.id],mapId:i?'meadow':id}),null);
     }
     const offline=structuredClone(state);

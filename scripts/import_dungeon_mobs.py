@@ -1,4 +1,4 @@
-"""Build six dungeon atlases from pinned owner textures and native anchored APNGs.
+"""Build regional encounter atlases from pinned owner textures and native anchored APNGs.
 Run with Pillow. --verify only uses the Python standard library and committed files.
 """
 import argparse
@@ -14,8 +14,8 @@ ASSETS = BASE / 'public/assets'
 OUT = ASSETS / 'dungeon-mobs'
 CACHE = BASE / '.cache/dungeon-mobs'
 PIN = 'f47bf27e3092c385ba050da1cdb2fde4176f5183'
-OWNER = (1051, 1144, 1044)
-EXPORT = (1175, 1145, 1169)
+OWNER = (1051, 1144, 1044, 1076, 1179, 1323, 1029, 1041, 1149, 1154, 1036, 1023, 1189, 1177, 1192, 1219, 1215, 1836, 1278, 1775)
+EXPORT = (1175, 1145, 1169, 1314, 1095, 1269, 1376, 1366, 1713, 1708, 1771, 1652, 1635)
 PINS = OUT / 'provenance.json'
 
 
@@ -89,7 +89,7 @@ def verify():
     for rec in catalog.values():
         for a in list(rec['actions'].values())[:24] if isinstance(rec['actions'],dict) else rec['actions'][:24]:
             assert a['frames'] and all(0<=i<len(rec['frames']) for i in a['frames'])
-    print('Verified six dungeon monster atlases and native action metadata.')
+    print('Verified regional monster atlases and native action metadata.')
 
 
 def build():
@@ -108,8 +108,23 @@ def build():
     for mob in EXPORT:
         records[str(mob)],entries=export(mob,pins)
         sources.update(entries)
+    # The roster, atlas and guide can show thumbnails without decoding every
+    # monster action sheet at startup. Take the portrait from the same idle pose.
+    from PIL import Image
+    portrait_dir=OUT/'portraits'
+    portrait_dir.mkdir(exist_ok=True)
+    for mob,rec in records.items():
+        actions=rec['actions']
+        idle=actions['0'] if isinstance(actions,dict) else actions[0]
+        f=rec['frames'][idle['frames'][0]]
+        with Image.open(OUT/f'{mob}.webp') as sheet:
+            tile=sheet.crop((f['x'],f['y'],f['x']+f['width'],f['y']+f['height']))
+            tile.thumbnail((96,88),Image.Resampling.LANCZOS)
+            portrait=Image.new('RGBA',(100,100))
+            portrait.paste(tile,((100-tile.width)//2,96-tile.height))
+            portrait.save(portrait_dir/f'{mob}.webp',lossless=True)
     (OUT/'catalog.json').write_bytes(json.dumps(records,separators=(',',':')).encode())
-    outputs={p.name:sha256(p.read_bytes()).hexdigest() for p in sorted(OUT.iterdir()) if p!=PINS}
+    outputs={p.relative_to(OUT).as_posix():sha256(p.read_bytes()).hexdigest() for p in sorted(OUT.rglob('*')) if p.is_file() and p!=PINS}
     PINS.write_bytes((json.dumps(dict(sources=sources,outputs=outputs),indent=2)+'\n').encode())
     verify()
 

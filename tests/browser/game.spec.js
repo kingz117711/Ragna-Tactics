@@ -707,16 +707,16 @@ test('atlas groups 27 destinations by region, filters through Lv. 150, and only 
   const atlas = page.locator('dialog.atlas-dialog');
   await expect(atlas.locator('.atlas-region')).toHaveCount(6);
   await expect(atlas.locator('.atlas-map')).toHaveCount(27);
-  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(9);
+  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(27);
   await page.screenshot({ path: 'artifacts/world-atlas-desktop.png', animations: 'disabled' });
   await atlas.getByLabel('Recommended level').selectOption({ label: 'Lv. 126–150' });
   await expect(atlas.getByRole('heading', { name: 'Biolabs 3F' })).toBeVisible();
   await expect(atlas.getByRole('heading', { name: 'South Prontera' })).toHaveCount(0);
-  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(0);
+  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(4);
   await atlas.getByLabel('Playable only').check();
-  await expect(atlas.getByText(/No destinations match/)).toBeVisible();
+  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(4);
   await atlas.getByLabel('Recommended level').selectOption('');
-  await expect(atlas.locator('.atlas-map')).toHaveCount(9);
+  await expect(atlas.locator('.atlas-map')).toHaveCount(27);
   await atlas.locator('[data-atlas-map=forest]').click();
   await expect(page.locator('#map-name')).toHaveText('Payon Forest');
   await expect(page.locator('#map-population')).toContainText('0 adventurers');
@@ -724,7 +724,7 @@ test('atlas groups 27 destinations by region, filters through Lv. 150, and only 
   await page.getByRole('button', { name: /Browse the world atlas/ }).click();
   await atlas.locator('[data-atlas-map=morroc]').click();
   await expect(page.locator('input[name=destination][value=morroc]')).toBeChecked();
-  await expect(page.locator('input[name=destination]')).toHaveCount(9);
+  await expect(page.locator('input[name=destination]')).toHaveCount(27);
 });
 
 test('the world atlas fits a phone and combat display settings survive reload', async ({ page }) => {

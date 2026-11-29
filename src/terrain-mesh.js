@@ -5,20 +5,22 @@ import { elevation } from './elevation.js';
 export function buildTerrainMesh(relief) {
   const vertices=[], indices=[], chunks=[];
   const [ex,ey]=relief.extent;
-  const step=1.5, side=12, span=step*side;
-  const nx=Math.ceil(ex*1.9/span), ny=Math.ceil(ey*1.9/span);
-  for(let cy=-ny;cy<ny;cy++) for(let cx=-nx;cx<nx;cx++) {
+  // Cover exactly the registered material and elevation domain. A vertex outside
+  // this rectangle would stretch the outermost mask texels into long stripes.
+  const side=12, nx=Math.ceil(2*ex/1.5), ny=Math.ceil(2*ey/1.5);
+  for(let cy=0;cy<ny;cy+=side) for(let cx=0;cx<nx;cx+=side) {
+    const cols=Math.min(side,nx-cx), rows=Math.min(side,ny-cy);
     const first=indices.length, base=vertices.length/5;
     let left=Infinity, right=-Infinity, top=Infinity, bottom=-Infinity;
-    for(let j=0;j<=side;j++) for(let i=0;i<=side;i++) {
-      const x=cx*span+i*step, y=cy*span+j*step, h=elevation(relief,x,y);
+    for(let j=0;j<=rows;j++) for(let i=0;i<=cols;i++) {
+      const x=ex*(2*(cx+i)/nx-1), y=ey*(2*(cy+j)/ny-1), h=elevation(relief,x,y);
       const sx=(x-y)*22, sy=(x+y)*11-h;
       left=Math.min(left,sx); right=Math.max(right,sx);
       top=Math.min(top,sy); bottom=Math.max(bottom,sy);
       vertices.push(x,y,h,(elevation(relief,x+.5,y)-elevation(relief,x-.5,y))/17,
         (elevation(relief,x,y+.5)-elevation(relief,x,y-.5))/17);
-      if(i<side && j<side) {
-        const a=base+j*(side+1)+i,b=a+1,c=a+side+1;
+      if(i<cols && j<rows) {
+        const a=base+j*(cols+1)+i,b=a+1,c=a+cols+1;
         indices.push(a,b,c,b,c+1,c);
       }
     }
@@ -147,7 +149,9 @@ void main() {
     float interference=sin(f.x*1.9+sin(f.y*1.3+seconds*.25))+
       .82*cos(f.y*2.45+sin(f.x*1.2-seconds*.34))+.49*sin(f.x*3.2-f.y*1.7+cos(f.y*1.9)+seconds*.4);
     float caustic=pow(max(0.,1.-abs(interference)*1.46),4.);
-    ground=mix(ground*vec3(.78,1.13,1.24),vec3(.16,.48,.53),.18+bank*.17);
+    float reefLuma=dot(ground,vec3(.28,.54,.18));
+    vec3 shelfTint=mix(vec3(.74,.82,.68),vec3(.26,.61,.64),smoothstep(.18,.83,bank));
+    ground=mix(ground*vec3(.86,1.08,1.15),shelfTint*(.49+.78*reefLuma),.56);
     ground+=vec3(.16,.22,.19)*caustic*(.37-.23*bank)*(.67+.26*broad);
   } else if(mode==2) {
     float warm=max(0.,sin(world.x*.22+world.y*.13));

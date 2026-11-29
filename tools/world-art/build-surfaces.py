@@ -49,8 +49,23 @@ def build(row):
     base,road,band,accent=recipe.split()
     bx,by=layout['bounds'].values()
     def world(t): return ((int(t[0])/4-1)*bx*.92,(int(t[1])/4-1)*by*.92)
-    ex,ey=layout['relief']['extent']
-    n=384
+    # Extend the original height samples on their native lattice. The outer
+    # districts have their own topography and blend map in the same units as
+    # the hunting floor. No texture row is extruded to fill the overview.
+    core=layout['relief']; ex,ey=core['extent']; nx,ny=core['nx'],core['ny']
+    pad_x,pad_y=round((nx-1)*.39),round((ny-1)*.39)
+    dx,dy=2*ex/(nx-1),2*ey/(ny-1)
+    ex+=dx*pad_x; ey+=dy*pad_y
+    gx,gy=np.meshgrid(np.linspace(-ex,ex,nx+2*pad_x),np.linspace(-ey,ey,ny+2*pad_y))
+    edge_dist=np.hypot(np.maximum(abs(gx)-core['extent'][0],0),np.maximum(abs(gy)-core['extent'][1],0))
+    transition=ramp(edge_dist/12)
+    phase=(zlib.crc32(key.encode())%71)*.38
+    ridge=(.5+.5*np.sin(gx*.103+np.sin(gy*.113+phase)*1.8+phase))**2
+    outer=90+ridge*300+120*np.cos(gy*.109+gx*.04+phase)
+    heights=np.pad(np.array(core['tenths']).reshape(ny,nx),((pad_y,pad_y),(pad_x,pad_x)),mode='edge')
+    layout['relief']={**core,'extent':[ex,ey],'nx':gx.shape[1],'ny':gy.shape[0],
+                     'tenths':np.rint(heights*(1-transition)+outer*transition).astype(int).flatten().tolist()}
+    n=448
     x,y=np.meshgrid(np.linspace(-ex,ex,n),np.linspace(-ey,ey,n))
     left,top,w,h=layout['rect']
     u,v=((x-y)*22-left)/w*100,((x+y)*11-top)/h*100
@@ -59,7 +74,21 @@ def build(row):
         vals=bytes(rng.randrange(256) for _ in range(size*size))
         return np.asarray(Image.frombytes('L',(size,size),vals).resize((n,n),Image.Resampling.BICUBIC),dtype=float)/255
     macro,grain=noise(12),noise(47)
-    dist=distance(x,y,layout['routes'])
+    routes=list(layout['routes'])
+    regional=key not in {'meadow','forest','arena','payon','morroc','lair',*POLYGONS}
+    # Join the authored entry and hunting clearings to their nearest road segment.
+    # The same continuous footprint determines both visible crossings and traversal.
+    if regional:
+        for point in [layout['entry'],*layout['hunts']]:
+            p=np.array([point['x'],point['y']])
+            candidates=[]
+            for line in layout['routes']:
+                for a,b in zip(line,line[1:]):
+                    a=np.array(a); delta=np.array(b)-a
+                    candidates.append(a+delta*np.clip(np.dot(p-a,delta)/max(.001,np.dot(delta,delta)),0,1))
+            near=min(candidates,key=lambda q:np.linalg.norm(q-p))
+            routes.append([p,near])
+    dist=distance(x,y,routes)
     path_weight=ramp((2.05-dist+(grain-.5)*.94+(macro-.5)*.8)/1.12)
     feature_lines=[[world(t) for t in branch.split()] for branch in feature.split('/')]
     band_weight=ramp((2.15-distance(x,y,feature_lines)+(grain-.5)*.7)/1.4)
@@ -99,7 +128,9 @@ def build(row):
         # shelf; diffuse sand and caustics continue over it on both sides.
         kind='reef'
         shelf=np.asarray(Image.fromarray(np.uint8(255*band_weight)).filter(ImageFilter.GaussianBlur(8.5)),dtype=float)/255
-        band_weight=ramp(.68*shelf+.32*macro)
+        shelf=ramp(.58*shelf+.42*macro)
+        sandbar=.5+.5*np.sin(.126*x+.087*y+2*np.sin(.081*y)+macro*2)
+        band_weight=ramp(.49*shelf+.30*macro+.21*sandbar)
         layers=['coast_sand_01','sand','gravel','coast_sand_01','coast_sand_01','rocky_terrain_02']
         path_weight*=.25
     if mode=='mine':
@@ -137,6 +168,12 @@ def build(row):
         band_weight=1-dry
         if key=='sunken-ship':layers[:3]=['plank','plank','brown_mud']
         else:layers[:3]=['grass','moss','coast_sand_01']
+    if regional:
+        clearance=dist-2.4
+        for point in [layout['entry'],*layout['hunts']]:
+            clearance=np.minimum(clearance,np.hypot(x-point['x'],y-point['y'])-point.get('r',3)-1.5)
+        if kind in ('water','lava'):
+            band_weight*=ramp((clearance+.65)/1.35)
     variant=np.clip(.55*macro+.45*grain,0,1)
     mask=np.uint8(np.stack([path_weight,band_weight,variant],axis=-1)*255)
 
@@ -333,6 +370,60 @@ def build(row):
         hx,hy=np.meshgrid(np.linspace(-ex,ex,dims[0]),np.linspace(-ey,ey,dims[1]))
         dunes=12*(np.sin(hx*.18+hy*.077+np.sin(hy*.13))*.5+.5)**2
         relief['tenths']=(np.asarray(relief['tenths']).reshape(dims[1],dims[0])+dunes*10).astype(int).flatten().tolist()
+    # Compose the apron on all four sides. Each stretch has a large silhouette,
+    # a lower cluster and breathing room. Water, doors and hunting lanes stay open.
+    rim_palette={
+        'meadow':('island_tree_02','flower'), 'forest':('pine','bamboo'),
+        'arena':('pine','basalt'), 'payon':('rock_face_02','brazier'),
+        'morroc':('palm','basalt'), 'lair':('rock_face_02','mound'),
+        'prontera-culvert':('rock_face_02','grate'), 'byalan-dungeon':('coral','rock_moss_set_02-1'),
+        'mjolnir-dead-pit':('rock_face_02','basalt'), 'sunken-ship':('rock_face_02','coral'),
+        'turtle-island':('palm','fern_02'), 'ant-hell':('mound','basalt'),
+        'pyramid-dungeon':('obelisk','basalt'), 'sphinx':('rock_face_02','obelisk'),
+        'geffen-dungeon':('rock_face_02','brazier'), 'orc-village':('pine','fern_02'),
+        'orc-dungeon':('rock_face_02','basalt'), 'clock-tower':('gears','crate'),
+        'glast-heim':('rock_face_02','birch'), 'juno-field':('birch','rock_moss_set_02-1'),
+        'magma-dungeon':('rock_face_02','basalt'), 'abyss-lake':('coral','rock_face_02'),
+        'thanatos-tower':('obelisk','basalt'), 'ice-dungeon':('ice','rock_face_02'),
+        'rachel-sanctuary':('obelisk','brazier'), 'biolabs-2f':('tank','crate'),
+        'biolabs-3f':('gears','tank')}
+    for belt in range(2):
+      for side in range(4):
+        for bay in range(9):
+            reach=.73 if belt==0 else .96
+            along=reach*(-1+(bay+rng.uniform(.1,.9))*2/9)
+            across=(reach-rng.uniform(.02,.12))*(1 if side<2 else -1)
+            ax,ay=(across,along) if side%2==0 else (along,across)
+            cx,cy=ax*ex,ay*ey
+            # Shape groves, outcrops and reefs into staggered spurs with gaps,
+            # secondary growth and a dominant silhouette chosen per site.
+            radius=rng.uniform(2.1,5.6)
+            bearing=rng.uniform(0,math.tau)
+            density=rng.randrange(4,17)
+            feature_site=rng.random()<.43
+            for j in range(density):
+                along=rng.gauss(0,radius)
+                cross=rng.gauss(0,radius*.42)
+                px=cx+along*math.cos(bearing)-cross*math.sin(bearing)
+                py=cy+along*math.sin(bearing)+cross*math.cos(bearing)
+                if abs(px)>ex-.6 or abs(py)>ey-.6 or sample(path_weight,px,py)>.28: continue
+                if any(math.hypot(px-q['x'],py-q['y'])<5 for q in [layout['entry'],*layout['hunts']]): continue
+                item=rim_palette[key][0 if j<3 else 1]
+                size=rng.uniform(125,245) if j<3 else rng.uniform(36,86)
+                if mode=='reef':
+                    item=rng.choice(['rock_face_02','rock_moss_set_02-1','rock_09','coral'] if feature_site else ['rock_moss_set_02-1','rock_09'])
+                    size*=.51 if item=='coral' else rng.uniform(.62,1.25)
+                elif mode=='dunes':
+                    item=rng.choice(['rock_face_02','basalt','rock_09'])
+                    if key=='morroc' and sample(band_weight,px,py)>.1: item='palm'
+                elif greens and not feature_site and j<3:
+                    item=rng.choice(['tree_small_02','rock_09','fern_02'])
+                    size*=rng.uniform(.55,.93)
+                elif mode in ('works','hall') and not feature_site:
+                    item=rng.choice(['rock_face_02','rock_09','crate'] if mode=='works' else ['rock_face_02','basalt','rock_09'])
+                if item in ('island_tree_02','tree_small_02','rock_09','rock_moss_set_02-1','rock_face_02','fern_02'):
+                    model(item,px,py,size)
+                else: put(item,px,py,size,rng.random()<.5)
     # Broad contact darkening under independent scenery; the canopy silhouette
     # and its direction are still drawn from the actual model in the live view.
     darkness=np.zeros_like(x)
@@ -341,13 +432,34 @@ def build(row):
         if size<46: continue
         radius=min(5.5,size/52)
         px,py=obj['x'],obj['y']
-        local=np.exp(-((x-px)/(radius*.64+.24))**2-((y-py)/(radius*.75+.3))**2)
-        darkness=np.maximum(darkness,local*(.44 if size>140 else .29))
+        # Only texels within three Gaussian radii can change an 8-bit channel.
+        ix=round((px/ex+1)*.5*(n-1)); iy=round((py/ey+1)*.5*(n-1))
+        rx=math.ceil(3*(radius*.64+.24)*n/(2*ex))+1; ry=math.ceil(3*(radius*.75+.3)*n/(2*ey))+1
+        area=np.s_[max(0,iy-ry):min(n,iy+ry+1),max(0,ix-rx):min(n,ix+rx+1)]
+        local=np.exp(-((x[area]-px)/(radius*.64+.24))**2-((y[area]-py)/(radius*.75+.3))**2)
+        darkness[area]=np.maximum(darkness[area],local*(.44 if size>140 else .29))
     occlusion=np.uint8((1-darkness)*255)
     Image.fromarray(np.dstack((mask,occlusion))).save(path/'surface-mask.png',optimize=True)
     data=dict(mode=mode,relief=relief,structures=structures,materials=layers,feature=kind,seed=seed%8191,green=greens,objects=props)
     (path/'surface.json').write_text(json.dumps(data,separators=(',',':'))+'\n',encoding='utf8')
+    if regional:
+        # Preserve generous open districts outdoors. Interior rooms follow the
+        # authored clearings and routes, with impassable water/lava off crossings.
+        outdoor=key in ('orc-village','juno-field','turtle-island')
+        walk=[]
+        for py in range(-by,by+1):
+            row=''
+            for px in range(-bx,bx+1):
+                hazard=kind in ('water','lava') and sample(band_weight,px,py)>.52
+                room=outdoor or sample(clearance,px,py)<(3.2+sample(macro,px,py)*4.6)
+                row+='.' if room and not hazard else '#'
+            walk.append(row)
+        return walk
 
 if __name__=='__main__':
+    regional_floors={}
     for row in (DESIGN/'art-direction.txt').read_text(encoding='utf8').splitlines():
-        if row and not row.startswith('#'): build(row)
+        if row and not row.startswith('#'):
+            walk=build(row)
+            if walk: regional_floors[row.split('|')[0]]=walk
+    (DESIGN/'regional-floors.json').write_text(json.dumps(regional_floors,indent=2)+'\n',encoding='utf8')

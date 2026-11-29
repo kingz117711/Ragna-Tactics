@@ -15,9 +15,9 @@ try{
       const gpu=window.gpu ||=new TerrainSurface(document.querySelector('canvas'));
       await art.select(id);const scene=art.active;
       if(!scene)throw Error(id+' '+art.current.error);
-      const bounds=scene.layout.bounds;
+      const [ex,ey]=scene.recipe.relief.extent;
       const width=700,height=390;
-      const cam={x:0,y:3,zoom:Math.min(width/((bounds.x+bounds.y)*35),height/((bounds.x+bounds.y)*18))};
+      const cam={x:0,y:3,zoom:Math.min((width-12)/((ex+ey)*44),(height-56)/((ex+ey)*22))};
       gpu.bind(scene);gpu.paint(scene,cam,width,height,1,2,0);
       const image=document.createElement('canvas');image.width=width;image.height=height;
       const ctx=image.getContext('2d');ctx.drawImage(gpu.canvas,0,0);
