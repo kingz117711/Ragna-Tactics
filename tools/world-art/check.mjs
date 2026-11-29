@@ -16,6 +16,8 @@ for (const [id,rec] of Object.entries(props)) {
   assert((await stat(new URL('props/'+id+'.webp',root))).size>150);
 }
 const images = new Set();
+const views=await json('../world-objects/catalog.json');
+for(const key of Object.keys(views))await stat(new URL('../world-objects/'+key+'.webp',root));
 for (const entry of atlas) {
   const layout = await json(entry.id+'/layout.json');
   assert.equal(layout.id,entry.id);
@@ -28,20 +30,20 @@ for (const entry of atlas) {
   for (const mark of [...layout.landmarks,...layout.hunts,layout.entry,layout.exit]) {
     assert(Number.isFinite(elevation(layout.relief,mark.x,mark.y)),entry.id);
   }
-  const d = layout.detail;
-  assert(d.width>0 && d.height>0 && d.size===640 && d.gutter===1,entry.id);
-  for (let row=0;row<Math.ceil(d.height/d.size);row++) {
-    for (let col=0;col<Math.ceil(d.width/d.size);col++) {
-      assert((await stat(new URL(entry.id+'/detail/'+col+'-'+row+'.webp',root))).size>200);
-    }
+  const surface=await json(entry.id+'/surface.json');
+  assert.equal(surface.materials.length,6);
+  assert(surface.objects.length>=3 && surface.relief.tenths.length===surface.relief.nx*surface.relief.ny);
+  for (const id of surface.materials) await stat(new URL(id.includes('_')?'../world-materials/'+id+'.webp':'materials/'+id+'.webp',root));
+  for (const p of surface.objects) {
+    assert(Number.isFinite(p.x+p.y+p.height) && p.height>0,entry.id);
+    if (p.model) assert(views[p.model+'-'+p.turn],entry.id+' '+p.model);
+    else assert(props[p.id],entry.id+' '+p.id);
   }
-  for (const file of ['ground.webp','overview.webp','preview.webp']) {
-    const bytes = await readFile(new URL(entry.id+'/'+file,root));
-    assert.equal(bytes.toString('ascii',8,12),'WEBP');
-    if (file==='ground.webp') {
-      const hash=createHash('sha256').update(bytes).digest('hex');
-      assert(!images.has(hash),'Duplicate environment '+entry.id); images.add(hash);
-    }
-  }
+  const bytes=await readFile(new URL(entry.id+'/surface-mask.png',root));
+  assert.equal(bytes.toString('ascii',1,4),'PNG');
+  const hash=createHash('sha256').update(bytes).digest('hex');
+  assert(!images.has(hash),'Duplicate surface mask '+entry.id);images.add(hash);
+  const card=await readFile(new URL(entry.id+'/preview.webp',root));
+  assert.equal(card.toString('ascii',8,12),'WEBP');
 }
 console.log(atlas.length+' unique environment packages verified, '+Object.keys(MAPS).length+' live fields.');

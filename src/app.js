@@ -1688,7 +1688,6 @@ async function start() {
     let loaded;
     try { loaded = loadGame(localStorage); } catch (err) { failure(err.message, true); return; }
     state = loaded.state; await Promise.all([settle(loaded.elapsed), renderer.fieldArt.select(renderer.mapId)]);
-    for (const id of Object.keys(MAPS)) renderer.fieldArt.preview(id).catch(() => {});
     ready = true; $('loading').hidden = true; renderUI(); persist();
     if (loaded.warning) toast(loaded.warning);
     lastTime = performance.now(); requestAnimationFrame(frame);

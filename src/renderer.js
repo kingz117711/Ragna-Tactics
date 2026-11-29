@@ -1,5 +1,6 @@
+import { TerrainSurface } from './terrain-mesh.js';
 import { floorEdges } from './dungeon-navigation.js';
-import { FieldArt, elevation, drawFieldTerrain, drawFieldProps, drawRipples } from './world-art.js';
+import { FieldArt, elevation, visibleProps, drawProp, drawGroundDetails, decorateOverview } from './world-art.js';
 import { MAPS, MONSTERS, STEP, mapBounds } from './data.js';
 import { FX_COLORS, flourishHex, traceFlourish } from './fx.js';
 import { beltExtent, biomeFor, groundExtent, paintGround, propScale, sceneryFor } from './terrain.js';
@@ -84,6 +85,7 @@ export class Renderer {
     this.width = 1000; this.height = 650; this.followId = null; this.grid = false;
     this.orderMarks = []; this.previousFrame = null;
     this.fieldArt = new FieldArt();
+    this.terrainSurface = new TerrainSurface(canvas.ownerDocument?.getElementById('terrain-surface'));
     this.scenery = new Map(); this.overviews = new Map();
     this.combatText = 'all'; this.cameraShake = false; this.shake = 0;
     // Scheduling state: the zoom gate below which the overview is drawn without
@@ -137,13 +139,16 @@ export class Renderer {
     this.camera.x = p.x; this.camera.y = p.y; this.followId = null;
     this.clampCamera();
   }
+  get groundRelief() {
+    return this.terrainSurface?.gl && !this.terrainSurface.lost ? this.fieldArt.active?.layout.relief : null;
+  }
   surface(x, y) {
     const p = project(x, y);
-    p.y -= elevation(this.fieldArt.active?.layout.relief, x, y);
+    p.y -= elevation(this.groundRelief, x, y);
     return p;
   }
   surfaceInverse(x, y) {
-    const relief = this.fieldArt.active?.layout.relief;
+    const relief = this.groundRelief;
     let point = unproject(x, y);
     if (relief) for (let i = 0; i < 8; i++) {
       point = unproject(x, y + elevation(relief, point.x, point.y));
@@ -465,20 +470,18 @@ export class Renderer {
       }
     }
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    // The surround is exactly the mist the painted ground dissolves into, so
-    // the field has no cut edge anywhere. A flat fill (not a per-frame radial
-    // gradient) keeps the background off the per-frame allocation path.
-    ctx.fillStyle = biomeFor(this.mapId).fog; ctx.fillRect(0, 0, this.width, this.height);
+    const scene = this.fieldArt.active;
+    const meshVisible = scene && this.terrainSurface.render(scene,this.camera,this.width,this.height,this.dpr,
+      this.reducedMotion.matches ? 0 : s.time + frameRemainder,this.shake);
+    if (meshVisible && !scene.overviewReady) decorateOverview(scene);
+    if (meshVisible) ctx.clearRect(0,0,this.width,this.height);
+    else { ctx.fillStyle = biomeFor(this.mapId).fog; ctx.fillRect(0,0,this.width,this.height); }
     ctx.save();
     ctx.translate(this.width / 2 - this.camera.x * z + this.shake, this.height / 2 + 20 - this.camera.y * z);
     ctx.scale(z, z);
-    const scene = this.fieldArt.active;
-    if (scene) {
-      drawFieldTerrain(ctx, scene, this.camera, this.width, this.height, this.dpr);
-      if (!this.reducedMotion.matches) drawRipples(ctx, scene, (x,y) => this.surface(x,y), s.time);
-    } else if (this.fieldArt.current?.status === 'fallback') {
-      this.drawLegacyGround(ctx, z);
-    }
+    if (!meshVisible) this.drawLegacyGround(ctx,z);
+    const scenery = meshVisible ? visibleProps(scene,(x,y)=>this.surface(x,y),this.camera,this.width,this.height) : [];
+    const foreground = meshVisible ? drawGroundDetails(ctx,scene,scenery,this.camera,this.width,this.height,this.dpr) : [];
     const outline = this.grid && this.floorOutline();
     if (outline) {
       ctx.strokeStyle = '#fff1b2aa'; ctx.lineWidth = 1.5/z; ctx.stroke(outline);
@@ -512,8 +515,7 @@ export class Renderer {
       ellipse(ctx, h.x, h.y, radius * 22, radius * 11, '#efd38c18', '#ffdf92');
       ctx.restore();
     }
-    if (scene) drawFieldProps(ctx, scene, (x,y) => this.surface(x,y), this.camera, this.width, this.height);
-    else if (this.fieldArt.current?.status === 'fallback') this.drawScenery(ctx);
+    if (!meshVisible) this.drawScenery(ctx);
     const telegraph = map.telegraph;
     if (telegraph) {
       const p = this.surface(telegraph.x, telegraph.y), pulse = 0.24 + Math.sin((s.time + frameRemainder) * 10) * 0.08;
@@ -530,10 +532,13 @@ export class Renderer {
       ctx.stroke();
       ctx.restore();
     }
+    entities.push(...foreground);
     entities.sort((a, b) => a.position.x + a.position.y - b.position.x - b.position.y);
     this.hits = [];
     const present = new Set();
-    for (const { unit: c, hero, position } of entities) {
+    for (const entry of entities) {
+      if (entry.prop) {drawProp(ctx,entry); continue;}
+      const {unit:c,hero,position} = entry;
       present.add(c.id);
       const p = this.surface(position.x, position.y), screen = this.screen(position), isSelected = hero && selected.has(c.id);
       ctx.save(); ctx.translate(p.x, p.y);
@@ -574,7 +579,6 @@ export class Renderer {
         if (hero && c.partyId) { ctx.fillStyle = '#e0c48b'; ctx.fillRect(-3, 10, 6, 3); }
       }
       ctx.restore();
-      if (scene?.layout.foreground) this.drawOcclusion(ctx, scene, p, position, frame);
       if (frame) {
         const halfWidth=Math.max(12,frame.width*z/2), halfHeight=Math.max(14,frame.height*z/2);
         this.hits.push({id:c.id,hero,x:screen.x+(frame.left+frame.width/2)*z,
@@ -586,29 +590,6 @@ export class Renderer {
     this.drawOrderMarks(ctx, now, z);
     ctx.restore();
     this.drawCombatFeedback(s.effects, frameRemainder);
-  }
-  drawOcclusion(ctx, scene, projected, position, frame) {
-    if (!frame) return;
-    const [left,top,width,height] = scene.layout.rect;
-    for (const shape of scene.layout.foreground) {
-      if (position.x + position.y >= shape.foot.x + shape.foot.y) continue;
-      // Keep this redraw local to the passing actor. Foreground pixels outside the
-      // sprite must never cover an unrelated adventurer, cast bar, or order marker.
-      const u = (projected.x-left)/width*100, v = (projected.y-top)/height*100;
-      const [x0,y0,x1,y1] = shape.box;
-      if (u+(frame.left+frame.width)/width*100<x0 || u+frame.left/width*100>x1 ||
-          v+(frame.top+frame.height)/height*100<y0 || v+frame.top/height*100>y1) continue;
-      ctx.save();
-      ctx.beginPath(); ctx.rect(projected.x+frame.left,projected.y+frame.top,frame.width,frame.height); ctx.clip();
-      ctx.beginPath();
-      shape.outline.forEach(([x,y], i) => {
-        const px=left+x*width/100, py=top+y*height/100;
-        if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
-      });
-      ctx.closePath(); ctx.clip();
-      drawFieldTerrain(ctx, scene, this.camera, this.width, this.height, this.dpr);
-      ctx.restore();
-    }
   }
   drawCombatFeedback(effects, frameRemainder) {
     const ctx = this.ctx, z = this.camera.zoom, reduced = this.reducedMotion.matches;
@@ -756,7 +737,7 @@ export class Renderer {
   floorOutline() {
     const edges = floorEdges(this.mapId);
     if (!edges) return null;
-    const relief = this.fieldArt.active?.layout.relief;
+    const relief = this.groundRelief;
     if (this.floorPath?.id === this.mapId && this.floorPath.relief === relief) return this.floorPath.path;
     const path = new Path2D();
     for (const [x1,y1,x2,y2] of edges) {
@@ -777,10 +758,10 @@ export class Renderer {
     polygon(ctx, corners); ctx.clip();
     const map = MAPS[this.mapId];
     const scene = this.fieldArt.active;
-    if (scene) {
+    if (scene?.minimap) {
       const [rx,ry,rw,rh] = scene.layout.rect;
       ctx.globalAlpha = .64;
-      ctx.drawImage(scene.overview, offX+rx*scale, offY+ry*scale, rw*scale, rh*scale);
+      ctx.drawImage(scene.minimap, offX+rx*scale, offY+ry*scale, rw*scale, rh*scale);
       ctx.globalAlpha = 1;
       for (const mark of scene.layout.landmarks) {
         const p = toMini(mark.x,mark.y);

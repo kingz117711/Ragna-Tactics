@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-29 — Textured field platform
+
+- Replaced the painted gameplay terrain with culled height-mesh chunks, blended ground materials, animated shallows, underwater caustics and wind-driven ground cover.
+- Authored 27 surface packages. Added scanned scenery, camp dressing, raised canal walls, stone arches, mine supports, tracks, interior columns and desert ridges.
+- Derived all 27 atlas cards and the minimap from the runtime scene.
+
 ## 2026-11-29 — Three playable regional dungeons
 
 - Opened Prontera Culvert, Byalan Dungeon and Mjolnir Dead Pit with six native animated enemies, contracts, materials, gear drops, and routes between two hunt pockets apiece.

@@ -774,16 +774,10 @@ test('walking renders intermediate positions and every playable field paints at 
   }))).toBe(true);
   for (const id of ['meadow', 'forest', 'payon', 'morroc', 'arena', 'lair']) {
     await page.locator(`[data-map="${id}"]`).click();
-    const painted = await page.locator('#battlefield').evaluate(async canvas => {
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      const { width, height } = canvas;
-      const pixels = canvas.getContext('2d').getImageData(0, 0, width, height);
-      const rgb = (x, y) => [...pixels.data.slice((Math.round(y) * width + Math.round(x)) * 4, (Math.round(y) * width + Math.round(x)) * 4 + 3)];
-      const edge = rgb(20, 20);
-      const ground = rgb(width * 0.42, height * 0.54);
-      return Math.hypot(...ground.map((channel, i) => channel - edge[i])) > 20;
-    });
-    expect(painted, id).toBe(true);
+    await page.waitForFunction(id => {
+      const renderer=window.__ragnaDebug.renderer;
+      return renderer.terrainSurface.active?.id===id && renderer.terrainSurface.visibleChunks>0;
+    },id);
   }
 });
 
@@ -1107,7 +1101,7 @@ for (const [id, name, enemy] of [
     await expect(page.locator('#map-name')).toHaveText(name);
     await page.waitForFunction(id => {
       const renderer = window.__ragnaDebug.renderer;
-      return renderer.mapId === id && renderer.fieldArt.active?.tiles.size && renderer.hits.some(hit=>hit.hero);
+      return renderer.mapId === id && renderer.fieldArt.active?.minimap && renderer.hits.some(hit=>hit.hero);
     },id);
     expect(await page.evaluate(()=>window.__ragnaDebug.renderer.camera.zoom)).toBeGreaterThanOrEqual(0.68);
     if (id !== 'byalan-dungeon') {
