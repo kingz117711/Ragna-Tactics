@@ -1,3 +1,62 @@
+# Recovery handoff — 2026-11-29
+
+This branch recovers the **seven pushed commits** from
+`arena/4c43f508-ragna-tactics` (PR #14, through `f787850`) onto
+`codex/foundation` at `d0aaf19`. Merge conflicts were resolved while preserving
+foundation's authentic RO art, Lv. 150 Renewal stats, active-only skill rotation,
+and unified Gear/Bag controls. The recovered feature notes below are historical;
+the current verification results and limits are in this section.
+
+## Recovery limits
+
+The supplied screenshot describes a later **uncommitted** patch. This checkout
+started clean and that patch was not on the source remote branch. Consequently,
+this recovery does **not** include its 42 unplaced monsters, extra monster sprites,
+`scripts/build_roster.py`, `src/roster.json`, or `docs/MOB-ROSTER.md`. Screenshot-only
+camp/ally-heal refinements are also not represented as recovered. Do not claim the
+screenshot's 134-test result or 23 MB of sprites applies to this branch. Recovering
+that exact round requires an exported patch/files from the interrupted session.
+
+## Current verification and next step
+
+- PASS: `npm run check`, `npm test` (**138/138**), `npm run assets:verify`
+  (Pillow installed in a local, untracked virtualenv), and `npm run build`.
+- Browser suite **not passing**: with an npm-supplied Chromium and bundled NSS
+  libraries, `npm run test:browser -- --max-failures=4` stopped at four timeouts
+  (47 not run). One explicit stale selector is `[data-service="advance"]` in
+  the job-notice flow; the other first scenarios also need investigation.
+- Smoke **not passing**: `npm run smoke` boots the app but then references the
+  removed `#adventurer-workspace` button at `tools/smoke-assets.mjs:88`.
+  Update the smoke helper to use roster context-menu/character-sheet navigation
+  and to expect a basics-only merchant (no set stock).
+- No successful full browser/visual acceptance or build-browser check is claimed.
+  Keep the recovery PR in draft until the UI regressions/test selectors are resolved.
+- Development-only validation tools were installed without changing package files.
+  No new runtime dependency, generated build, or browser binary is committed.
+
+---
+
+## Sell-back, achievements and collection book
+
+- `gear-sell`, `achievement-claim` commands; `ACHIEVEMENTS` list in `sim.js`.
+- Records: `s.collection` (`monsters`, `items`, `cards`) and `s.achievements.claimed`,
+  both written through `discoverRecords` and `ensureRecords`.
+- Pets: `src/pets.js` holds the tables. Pets live in `inventory.pets` until
+  equipped, then on `character.pet`. Egg rolls happen last in `kill()`.
+- Homunculi are not built: the repo has no native homunculus sprites, and
+  AGENTS.md rules out placeholder art. The alchemist summon remains a timed skill.
+- Chat: `chat-send` and `friend-add` commands; `s.chat` and `s.friends`. Drop and
+  system lines are derived from `s.journal` in `classifyJournal`. Multiplayer will
+  replace the local echo with server delivery.
+- Contracts: `s.bounties` (max `MAX_CONTRACTS`=3). `kill()` loops the list. The
+  persistence layer migrates `s.bounty` on load.
+- Guild: `s.guild` = {name, logo, questStage, questBase}. `guildState` and `GUILD_QUESTS`
+  live in `sim.js`. Quest progress reads existing milestones, so no new counters are needed.
+- Card combos: `CARD_COMBOS` (data.js), `wornCards` / `activeCardCombos` (sim.js). Only
+  four cards exist, so combos are limited to those. More combos need more cards.
+- Open items after this round: homunculi (needs native sprites), a visual check of the
+  chat box and command deck on phone and desktop, and a browser run of the suite.
+
 # Milestone handoff — 2026-11-28
 
 ## Authored environment art
@@ -5,6 +64,31 @@
 Start with [the map agent prompt](world-art/NEXT-AGENT.md), [art direction and research](world-art/RESEARCH.md) and [file formats](../tools/world-art/README.md). All 27 destinations have individual visual packages. Six destinations have active simulation rules. The field renderer streams visible detail tiles over each selected map's full-bleed overview, samples its registered relief and uses one camera transform for props and units. The procedural renderer below remains available as a fallback. An unmatched restore in the former draw loop detached scenery and units from the terrain; the field-art browser regression now measures their actual draw transforms.
 
 ## Earlier procedural camera and terrain fallback
+
+## Named parties, merchant rules, and potion economy
+
+- Party model: `state.parties` = `{id, name, leaderId}`; members carry `partyId`.
+  Commands `party`, `party-join`, `disband`, `split`; `deploy` with `partyId`.
+  Empty parties persist with `leaderId: null`. Validation in `persistence.js`.
+- Potions: `potion-buy` (camp only, 1–10, `POTION_PRICE`=20, `MAX_POTIONS`=10).
+  Field find is in `kill()` (`POTION_FIND_CHANCE`=0.08). `resupply` is gone.
+  The party readiness milestone still requires `potions >= 5` (sim + persistence);
+  it is kept on purpose so players stock up at the merchant before expeditions.
+- Merchant: `scripts/build_gear_catalog.py` `shop_sellable` excludes set pieces
+  and Base Lv > 80. Regenerate `src/gear-shop.json` with that script; do not
+  hand-edit it.
+- Heal rows: `canHeal(c)` gates the Fine-tune heal row; `canHealAllies(c)` decides
+  wording. Sim ally-heal only runs for heal-shape skills, so classes without one
+  (Assassin) never reach it. Novice heals only itself.
+- UI: right-click a roster portrait to open the character sheet. The Character
+  button is removed. The command deck has Orders and Party monitor tabs.
+- Unverified in this sandbox: the Playwright browser suite. The Chromium download
+  is blocked here, so `tests/browser/game.spec.js` was updated but not run. Run
+  `npx playwright install chromium && npm run test:browser` (or the repo's browser
+  script) before relying on it.
+
+## Camera and terrain chunk performance
+
 
 The field renders from cached chunk canvases with a two-tier overview: a cheap
 tier-0 ground sheet covers wide zoom on the first frame and the belt is upgraded

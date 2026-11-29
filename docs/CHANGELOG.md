@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-11-29 — Recover interrupted party and guild feature branch
+
+- Integrated the seven saved PR #14 commits onto the current foundation: named
+  parties, command-deck monitor, potion purchasing/drops, basics-only merchant,
+  sell-back, collection/achievements, pets/eggs, local chat/friends, three guild
+  contracts, guild profile/quests, and card combos.
+- Resolved conflicts without reverting the newer Renewal statistics, genuine RO
+  art, active-only skills, or unified gear/bag interface.
+- The later uncommitted monster-roster patch shown in the owner's screenshot was
+  not available in this checkout or the remote branch and is **not recovered**.
+- Validation: syntax, 138 unit tests, asset verification, and build pass. Browser
+  tests and smoke are not passing; see the recovery section in `HANDOFF.md`.
+
+
 ## 2026-11-28 — Authentic RO skill icons, 300×400 card illustrations, Lv. 150 Renewal stats & instant cast, active-only combo priority, and unified Gear/Bag UX
 
 - **100% genuine Ragnarok Online skill icons (`229/229` skills)**: Expanded
@@ -34,6 +48,110 @@
 ## 2026-11-29 — Authored world art and camera registration
 
 Prepared 27 individual fixed-angle environment packages and atlas previews. Integrated the six current fields, image-backed minimaps, relief-aware pointer targeting and ground-contact drawing. Fixed the early camera transform restore that separated trees and actors from their field. Added a browser regression and a sandbox-ready map authoring handoff.
+
+## 2026-11-28 — Card combos
+
+- Four hand-picked card combos (`CARD_COMBOS` in `src/data.js`), original designs
+  rather than imports. A combo is active while every listed card is worn anywhere
+  on the adventurer (socketed gear or the legacy card slot): Desert Hunt
+  (Scorpion + Archer Skeleton, +12 ATK), Stone Guard (Peco + Phreeoni, +10 DEF),
+  Pack Rider (Peco + Scorpion, +6 DEF, +80 Max HP), MVP Banner (all three of
+  Phreeoni, Scorpion, Archer Skeleton, +20 ATK, +200 Max HP).
+- Active combos apply inside `stats()` and show on the character sheet.
+- Tests: combo activation across gear pieces and the exact ATK delta.
+
+## 2026-11-28 — Guild profile and guild quests
+
+- **Guild** button in the field notes: rename the guild (1–24 characters), pick
+  one of twelve logo slots, see members, and track the guild quest.
+- Logo slots are empty frames for now; artwork is added later. Saves store the
+  slot id only (`slot-1` … `slot-12`).
+- Guild quests run in order and count progress from the stage start:
+  Clear the fields (100 kills, 500 Zeny), Keep your word (3 contracts claimed,
+  800 Zeny), Sanctuary breaker (Baphomet, 1500 Zeny).
+- Tests: rename validation, logo slot validation, quest gating and stage advance,
+  and a browser flow.
+
+## 2026-11-28 — Guild contracts: three at once, four new hunts
+
+- The guild can hold up to three hunting contracts (`MAX_CONTRACTS`). Each one
+  counts its own kills, offline included. Abandon a contract to free a slot.
+- Four new contracts: Clear the graves (Payon zombies), Poring cull (Meadow),
+  Stray Peco herd (Morroc), Willow grove (Forest). The board shows progress per row.
+- Older saves that held one contract (`s.bounty`) move into `s.bounties` on load.
+- Top-bar button reads "Contracts · n/3", or "Claim n contracts" when any are ready.
+- Tests: three-contract limit, per-contract kill counting, and save migration.
+
+## 2026-11-28 — World chat
+
+- Chat box docked bottom-right with World, Whisper, Guild and Friends tabs.
+  World shows every channel and can hide drop logs, whispers, guild, friends,
+  system and trade lines. Drop and system lines come from the field journal, so
+  combat code is unchanged.
+- Minimise with the − button; cycle S/M/L sizes with the Size button.
+- Messages are stored in the save (`s.chat`, capped at 200). Friends are
+  unique names, capped at 30. Chat is local until multiplayer exists.
+- Layout and filters are per device (`ragna-tactics:chat-ui`).
+- Tests: send validation and caps, friend rules, and a browser flow.
+
+## 2026-11-28 — Pets and eggs
+
+- Eggs in four grades (Common, Rare, Epic, Legendary) drop from field kills and
+  bosses (`EGG_DROPS` in `src/pets.js`). Field drops are rare: 1.2% common and
+  0.1% rare per kill. Baphomet drops rare and epic eggs; Phreeoni drops epic and
+  legendary eggs.
+- Hatching at camp rolls the pet grade from the egg table (`EGG_HATCH`). Pets
+  are tamed field monsters, so they use native monster sprites.
+- Pets equip to one adventurer at camp and add flat ATK, DEF and HP while equipped.
+- Merge: three pets of one grade become one pet of the next grade. Legendary
+  pets cannot merge.
+- New **Pets & eggs** button in the field notes. The character sheet shows the
+  equipped pet.
+- Tests: hatch table and egg counts, equip bonus through `stats()`, merge rules,
+  and a browser flow from hatch to equip.
+
+## 2026-11-28 — Merchant sell-back, achievements, and collection book
+
+- Merchant sell-back: unworn equipment in shared storage sells for 50% of the
+  merchant's buy price (`sellPrice`, `SELL_RATE`). Set pieces follow the same rule.
+- Achievements (9): first hunt, 50 and 250 kills, contract kept, Baphomet,
+  Phreeoni, five and all monster kinds recorded, first card. Each pays Zeny once.
+  Claimed from the new **Collection book** button in the field notes.
+- Collection book: monsters (name and kill count, unknown entries show `???`),
+  cards, and a count of equipment types found. Records are created lazily, so
+  older saves still load; `validateState` checks the new fields.
+- Bounty claims now count toward the contract achievement (`milestones.bountiesClaimed`).
+- Tests: sell-back, achievement gating, book records and bounty count (sim);
+  browser test for claiming and selling.
+
+## 2026-11-28 — Named parties, merchant rules, and potion economy
+
+- Parties are named and persistent: form one from the roster with **New party**
+  (2–5 members, first checked leads, max 5 parties). The name, members and leader
+  stay visible in the roster until the party is disbanded. Deploy sends a whole
+  party from the Deploy dialog; `disband` is refused while a party is in combat.
+- Command deck gains **Orders** and **Party monitor** tabs. The monitor shows the
+  focused party's members and the selected adventurer's details; the top-bar
+  **Character** button is removed. Right-click a portrait to open the character
+  sheet (Overview, Gear, Skills, Stats, Job).
+- The character sheet's Overview tab holds level, job progression, HP/SP/ATK/DEF,
+  potions, role, location and party. Tactics and farming orders stay in the
+  party monitor.
+- Camp merchant: sells only basic equipment up to Base Lv. 80
+  (`scripts/build_gear_catalog.py` `shop_sellable`; `src/gear-shop.json`
+  regenerated, 102 entries). Set pieces and higher-level gear are farmed.
+  Merchant tiles share one size and a two-column grid.
+- Potions: no refill. Buy them at the merchant (20 Zeny each, up to 10 per
+  adventurer, camp only), or find them: 8% chance per kill for the killer.
+- Camp management tab is removed. **Recover** is a command-deck button. The
+  merchant opens from the camp card and the ⌂ icon, not from the camp modal.
+- "Heal allies below" is hidden for classes without an ally-heal skill
+  (Assassin); self-only healers see "Heal yourself below" (`canHeal`/`canHealAllies`).
+- Tests: sets (merchant rule, Lv 80 cap, set pieces absent), sim (party,
+  disband, party-join, deploy-by-party, potion-buy, heal capability),
+  persistence (empty party round-trip), browser spec updated for the new
+  selectors plus a merchant/party monitor test.
+
 
 ## 2026-11-28 — Camera fit, chunk-budgeted terrain, and apron culling
 

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals } from '../src/sim.js';
-import { OFFLINE_CAP, MONSTERS, mapBounds, SKILLS } from '../src/data.js';
+import { createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals, canHeal, canHealAllies, character, sellPrice, ensureRecords, discoverRecords, addGearToBag, achievementState, guildState, GUILD_QUESTS, activeCardCombos } from '../src/sim.js';
+import { PET_GRADE_INFO } from '../src/pets.js';
+import { OFFLINE_CAP, MONSTERS, mapBounds, SKILLS, CARDS, CARD_COMBOS } from '../src/data.js';
 const ids = ['c1', 'c2'];
 test('a marked hunt survives manual repositioning, resume and offline settlement', () => {
   const s = createGame();
@@ -94,9 +95,41 @@ test('party formation refuses to silently link characters on different maps', ()
   const s = createGame(); deploy(s, 'meadow', ['c1']); deploy(s, 'forest', ['c2']);
   assert.match(command(s, { type: 'party', ids }), /same map/);
 });
-test('splitting a party removes singleton records and clears membership', () => {
-  const s = createGame(); command(s, { type: 'party', ids }); command(s, { type: 'split', ids: ['c1'] });
+test('a named party persists after members split and ends only when disbanded', () => {
+  const s = createGame();
+  assert.equal(command(s, { type: 'party', ids, name: 'Lower Guild' }), null);
+  assert.equal(s.parties[0].name, 'Lower Guild');
+  command(s, { type: 'split', ids: ['c1'] });
+  assert.equal(s.parties.length, 1, 'the party keeps its record');
+  assert.equal(s.parties[0].leaderId, 'c2', 'leadership passes to the remaining member');
+  assert.equal(command(s, { type: 'disband', partyId: s.parties[0].id }), null);
   assert.equal(s.parties.length, 0); assert.ok(s.characters.every(c => c.partyId === null));
+});
+test('a party can be created with a chosen leader and extended only at camp', () => {
+  const s = createGame();
+  assert.match(command(s, { type: 'party', ids: ['c1'] }), /two/);
+  assert.equal(command(s, { type: 'party', ids, leaderId: 'c2' }), null);
+  assert.equal(s.parties[0].leaderId, 'c2');
+  const second = createGame(); second.characters.push(character('c3', 'Mira'));
+  command(second, { type: 'party', ids: ['c1', 'c2'] });
+  command(second, { type: 'split', ids: ['c2'] });
+  assert.equal(command(second, { type: 'party-join', partyId: second.parties[0].id, ids: ['c2'] }), null);
+  assert.equal(second.characters[1].partyId, second.parties[0].id);
+  assert.equal(command(second, { type: 'party-join', partyId: second.parties[0].id, ids: ['c3'] }), null, 'a camp recruit joins a camp party');
+  assert.match(command(second, { type: 'party-join', partyId: second.parties[0].id, ids: ['c3'] }), /Split/, 'members cannot join twice');
+});
+test('deploying a party sends every member together', () => {
+  const s = createGame(); command(s, { type: 'party', ids, name: 'Main' });
+  const partyId = s.parties[0].id;
+  assert.equal(command(s, { type: 'deploy', partyId, mapId: 'forest' }), null);
+  assert.ok(s.characters.every(c => c.mapId === 'forest'));
+  assert.match(command(s, { type: 'disband', partyId: 'p999' }), /no longer exists/);
+});
+test('an emptied party cannot be deployed', () => {
+  const s = createGame(); command(s, { type: 'party', ids });
+  const partyId = s.parties[0].id;
+  command(s, { type: 'split', ids }); assert.equal(s.parties[0].leaderId, null);
+  assert.match(command(s, { type: 'deploy', partyId, mapId: 'meadow' }), /no members/);
 });
 test('Novices must earn Job Lv. 10 and be at camp to choose a first job', () => {
   const s = createGame(); assert.match(command(s, { type: 'promote', ids: ['c1'], job: 'mage' }), /Lv. 10/);
@@ -147,10 +180,24 @@ test('equipment transfers preserve item counts and identity', () => {
   command(s, { type: 'equip', ids: ['c2'], item: 'iron' }); assert.equal(s.inventory.equipment.iron, 0);
   assert.equal(s.characters[1].equipment, 'iron');
 });
-test('refilling potions charges the exact cost and does not mint currency', () => {
-  const s = createGame(); s.characters[0].potions = 3;
-  command(s, { type: 'resupply', ids: ['c1'] }); assert.equal(s.inventory.zeny, 136); assert.equal(s.characters[0].potions, 10);
-  assert.ok(command(s, { type: 'resupply', ids: ['c1'] })); assert.equal(s.inventory.zeny, 136);
+test('Red Potions are bought at camp for an exact price and capped at ten', () => {
+  const s = createGame(); s.characters[0].potions = 8;
+  assert.equal(command(s, { type: 'potion-buy', ids: ['c1'], quantity: 5 }), null);
+  assert.equal(s.characters[0].potions, 10, 'a purchase never exceeds ten carried');
+  assert.equal(s.inventory.zeny, 110, 'only the potions actually added are charged');
+  assert.match(command(s, { type: 'potion-buy', ids: ['c1'] }), /ten potions/);
+  assert.equal(s.inventory.zeny, 110, 'a refused purchase costs nothing');
+  deploy(s, 'meadow', ['c2']);
+  assert.match(command(s, { type: 'potion-buy', ids: ['c2'] }), /camp/);
+  assert.match(command(s, { type: 'potion-buy', ids: ['c1'], quantity: 11 }), /between one and 10/);
+});
+test('the heal threshold is offered only to jobs that can heal', () => {
+  const s = createGame(); const c = s.characters[0];
+  assert.equal(canHeal(c), true, 'a Novice heals itself with First Aid');
+  assert.equal(canHealAllies(c), false, 'a Novice does not heal allies');
+  c.job = 'assassin'; assert.equal(canHeal(c), false, 'an Assassin has no healing skill');
+  assert.equal(canHealAllies(c), false);
+  c.job = 'acolyte'; assert.equal(canHealAllies(c), true, 'an Acolyte line heals allies');
 });
 test('four-hour offline cap is shared elapsed time and applies to every deployed team', () => {
   const a = createGame(19), b = createGame(19);
@@ -449,14 +496,24 @@ test('stat training spends earned points atomically and survives job advancement
 test('bounties count subsequent matching field kills offline and pay a single claim', () => {
   const s = createGame(), accept = id => command(s,{type:'bounty-accept',id});
   promote(s,0,'mage'); deploy(s,'forest',['c1']); assert.equal(accept('harvest'),null);
-  assert.ok(accept('timber')); settleOffline(s,40); assert.equal(s.bounty.kills,0);
+  assert.equal(accept('timber'),null); settleOffline(s,40); assert.equal(s.bounties.find(b=>b.id==='harvest').kills,0); assert.ok(s.bounties.find(b=>b.id==='timber').kills>0);
   deploy(s,'meadow',['c2']); settleOffline(s,600);
-  assert.equal(s.bounty.kills,12);
+  assert.equal(s.bounties.find(b=>b.id==='harvest').kills,12);
   const {zeny,equipment} = s.inventory, oldIron = equipment.iron;
   assert.equal(command(s,{type:'bounty-claim',id:'harvest'}),null);
   assert.equal(s.inventory.zeny,zeny+70); assert.equal(equipment.iron,oldIron+1);
   assert.ok(command(s,{type:'bounty-claim',id:'harvest'}));
-  assert.equal(accept('harvest'),null); assert.equal(s.bounty.kills,0);
+  assert.equal(accept('harvest'),null); assert.equal(s.bounties.find(b=>b.id==='harvest').kills,0);
+});
+
+test('a guild holds up to three contracts, and each one counts its own kills', () => {
+  const s = createGame(), accept = id => command(s,{type:'bounty-accept',id});
+  assert.equal(accept('harvest'),null); assert.equal(accept('crypt'),null); assert.equal(accept('timber'),null);
+  assert.match(accept('caravan'), /contracts at once/);
+  assert.match(accept('harvest'), /already holds/);
+  assert.equal(command(s,{type:'bounty-abandon',id:'crypt'}),null);
+  assert.equal(accept('caravan'),null);
+  assert.equal(s.bounties.length,3);
 });
 
 test('prepared magic resolves each splash victim against its own affinity', () => {
@@ -696,4 +753,143 @@ test('a job change starts the new line\'s training from its signature skill', ()
   assert.ok(Object.hasOwn(SKILLS, c.activeSkill));
   // The trained cast carries a flourish the renderer can draw.
   assert.ok(stats(c).skillFx);
+});
+
+test('merchant sell-back pays half the buy price and removes the piece from storage', () => {
+  const s = createGame();
+  const before = s.inventory.gearItems.length, zeny = s.inventory.zeny;
+  const uid = s.inventory.gearItems[0].uid, itemId = s.inventory.gearItems[0].itemId;
+  assert.equal(command(s, { type: 'gear-sell', uid }), null);
+  assert.equal(s.inventory.gearItems.length, before - 1);
+  assert.equal(s.inventory.zeny, zeny + sellPrice(itemId));
+  assert.ok(sellPrice(itemId) > 0);
+  assert.match(command(s, { type: 'gear-sell', uid }), /not in shared storage/);
+});
+
+test('achievements pay their reward once and only when complete', () => {
+  const s = createGame();
+  assert.match(command(s, { type: 'achievement-claim', id: 'first-hunt' }), /not complete/);
+  s.milestones.enemiesDefeated = 1;
+  const zeny = s.inventory.zeny;
+  assert.equal(command(s, { type: 'achievement-claim', id: 'first-hunt' }), null);
+  assert.equal(s.inventory.zeny, zeny + 50);
+  assert.match(command(s, { type: 'achievement-claim', id: 'first-hunt' }), /already claimed/);
+  assert.match(command(s, { type: 'achievement-claim', id: 'no-such' }), /not complete/);
+});
+
+test('the collection book records monsters, gear and cards as they are found', () => {
+  const s = createGame();
+  ensureRecords(s);
+  discoverRecords(s, { monster: 'poring' });
+  discoverRecords(s, { monster: 'poring' });
+  discoverRecords(s, { card: 'phreeoni' });
+  addGearToBag(s, 'knife');
+  assert.equal(s.collection.monsters.poring, 2);
+  assert.equal(s.collection.cards.phreeoni, true);
+  assert.equal(s.collection.items.knife, true);
+  assert.equal(achievementState(s).find(a => a.id === 'first-card').complete, true);
+});
+
+test('a bounty claim counts toward the contract achievement', () => {
+  const s = createGame();
+  s.bounties = [{ id: 'harvest', kills: 12 }];
+  assert.equal(command(s, { type: 'bounty-claim', id: 'harvest' }), null);
+  assert.equal(s.milestones.bountiesClaimed, 1);
+});
+
+test('eggs hatch into pets whose grade follows the egg table', () => {
+  const s = createGame();
+  ensureRecords(s);
+  s.inventory.eggs.common = 1;
+  assert.equal(command(s, { type: 'egg-hatch', grade: 'common' }), null);
+  assert.equal(s.inventory.eggs.common, 0);
+  assert.equal(s.inventory.pets.length, 1);
+  assert.ok(['common', 'rare', 'epic'].includes(s.inventory.pets[0].grade));
+  assert.match(command(s, { type: 'egg-hatch', grade: 'common' }), /no Common egg/);
+});
+
+test('pets equip to an adventurer at camp, add a bonus, and return to storage', () => {
+  const s = createGame();
+  ensureRecords(s);
+  s.inventory.pets.push({ uid: 'p900', species: 'poring', grade: 'epic' });
+  const c = s.characters[0], before = stats(c);
+  assert.equal(command(s, { type: 'pet-equip', id: c.id, uid: 'p900' }), null);
+  assert.equal(c.pet.uid, 'p900');
+  assert.equal(s.inventory.pets.length, 0);
+  const after = stats(c);
+  assert.equal(after.atk - before.atk, PET_GRADE_INFO.epic.atk);
+  assert.equal(after.hp - before.hp, PET_GRADE_INFO.epic.hp);
+  assert.equal(command(s, { type: 'pet-unequip', id: c.id }), null);
+  assert.equal(c.pet, null);
+  assert.equal(stats(c).atk, before.atk);
+});
+
+test('three same-grade pets merge into one pet of the next grade', () => {
+  const s = createGame();
+  ensureRecords(s);
+  s.inventory.pets = ['a', 'b', 'c'].map(uid => ({ uid, species: 'fabre', grade: 'common' }));
+  assert.equal(command(s, { type: 'pet-merge', grade: 'common' }), null);
+  assert.equal(s.inventory.pets.length, 1);
+  assert.equal(s.inventory.pets[0].grade, 'rare');
+  assert.match(command(s, { type: 'pet-merge', grade: 'common' }), /needs 3/);
+  assert.match(command(s, { type: 'pet-merge', grade: 'legendary' }), /cannot be merged/);
+});
+
+test('chat messages are validated, capped, and whispers need a name', () => {
+  const s = createGame();
+  assert.equal(command(s, { type: 'chat-send', channel: 'world', text: '  hello  ' }), null);
+  assert.equal(s.chat.at(-1).text, 'hello');
+  assert.match(command(s, { type: 'chat-send', channel: 'world', text: '   ' }), /1 to 200/);
+  assert.match(command(s, { type: 'chat-send', channel: 'shout', text: 'x' }), /channel/);
+  assert.match(command(s, { type: 'chat-send', channel: 'whisper', text: 'hi' }), /Whisper to a name/);
+  assert.equal(command(s, { type: 'chat-send', channel: 'whisper', target: 'Lyra', text: 'hi' }), null);
+  assert.equal(s.chat.at(-1).to, 'Lyra');
+  for (let i = 0; i < 230; i++) command(s, { type: 'chat-send', channel: 'guild', text: 'x' });
+  assert.equal(s.chat.length, 200);
+});
+
+test('friends are unique and capped', () => {
+  const s = createGame();
+  assert.equal(command(s, { type: 'friend-add', name: 'Mira' }), null);
+  assert.match(command(s, { type: 'friend-add', name: 'mira' }), /already a friend/);
+  assert.match(command(s, { type: 'friend-add', name: '' }), /1 to 20/);
+});
+
+test('the guild can be renamed and takes only empty logo slots', () => {
+  const s = createGame();
+  assert.equal(command(s, { type: 'guild-rename', name: '  Morning Hunters  ' }), null);
+  assert.equal(guildState(s).name, 'Morning Hunters');
+  assert.match(command(s, { type: 'guild-rename', name: '' }), /1 to 24/);
+  assert.equal(command(s, { type: 'guild-logo', logo: 'slot-3' }), null);
+  assert.equal(guildState(s).logo, 'slot-3');
+  assert.match(command(s, { type: 'guild-logo', logo: 'slot-13' }), /logo slots/);
+  assert.equal(command(s, { type: 'guild-logo', logo: null }), null);
+});
+
+test('guild quests count progress from the stage start and pay once per stage', () => {
+  const s = createGame();
+  s.milestones.enemiesDefeated = 40;
+  assert.match(command(s, { type: 'guild-quest-claim' }), /not complete/);
+  s.milestones.enemiesDefeated = 40 + GUILD_QUESTS[0].count;
+  const zeny = s.inventory.zeny;
+  assert.equal(command(s, { type: 'guild-quest-claim' }), null);
+  assert.equal(s.inventory.zeny, zeny + GUILD_QUESTS[0].reward);
+  assert.equal(guildState(s).quest.id, GUILD_QUESTS[1].id);
+  assert.equal(guildState(s).progress, 0);
+});
+
+
+test('a card combo is active only while all of its cards are worn and adds its bonus', () => {
+  const s = createGame();
+  const c = s.characters[0];
+  const base = stats(c);
+  c.gear = { weapon: { uid: 'g900', itemId: 'knife', refine: 0, affixes: [], cards: ['scorpion'] } };
+  assert.equal(activeCardCombos(c).length, 0);
+  c.gear.head = { uid: 'g901', itemId: 'cap', refine: 0, affixes: [], cards: ['skeleton'] };
+  assert.deepEqual(activeCardCombos(c).map(combo => combo.id), ['desert-hunt']);
+  const withCombo = stats(c).atk;
+  c.gear.head.cards = [];
+  assert.equal(activeCardCombos(c).length, 0);
+  assert.equal(withCombo - stats(c).atk, CARDS.skeleton.atk + CARD_COMBOS[0].bonus.atk);
+  assert.ok(withCombo > base.atk);
 });

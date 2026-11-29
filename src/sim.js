@@ -1,8 +1,16 @@
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
-import { FIRST_JOB_KIT, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, isActiveSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
+import { FIRST_JOB_KIT, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, isActiveSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
+import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
+
 
 // The elemental spellbook's flourish per element.
+// Red Potions are bought at the camp merchant or found on the field; no free refills.
+export const MAX_POTIONS = 10;
+export const POTION_PRICE = 20;
+const POTION_FIND_CHANCE = 0.08;
+export const MAX_PARTIES = 5;
+export const PARTY_SIZE = 5;
 const ELEMENT_FX = { fire: 'fireBall', water: 'frostNova', wind: 'jupitel', earth: 'quake', holy: 'holyLight', ghost: 'soulBlast', poison: 'venom' };
 // A swing counter: the renderer restarts the attack animation whenever this
 // changes. attackFlash alone cannot do it, because a fast attacker refreshes the
@@ -89,8 +97,27 @@ export function activeGearSets(c) {
     return Boolean(watched && compare(watched.instance.refine || 0, rule.op, rule.value));
   }));
 }
+// Cards worn anywhere on the adventurer: socketed on gear pieces, or in the legacy single slot.
+export function wornCards(c) {
+  const cards = [];
+  for (const instance of Object.values(c.gear || {})) for (const id of instance?.cards || []) cards.push(id);
+  if (c.card) cards.push(c.card);
+  return cards;
+}
+export function activeCardCombos(c) {
+  const worn = new Set(wornCards(c));
+  return CARD_COMBOS.filter(combo => combo.cards.every(id => worn.has(id)));
+}
+function cardComboBonus(c) {
+  return activeCardCombos(c).reduce((sum, combo) => {
+    for (const [key, value] of Object.entries(combo.bonus)) sum[key] = (sum[key] || 0) + value;
+    return sum;
+  }, {});
+}
 export function stats(c) {
   const job = JOBS[c.job], item = EQUIPMENT[c.equipment] || EQUIPMENT.training;
+  const pet = petBonus(c.pet);
+  const combo = cardComboBonus(c);
   const gear = Object.values(c.gear || {}).map(instance => ({ instance, item:itemOfInstance(instance) })).filter(entry => entry.item);
   const gearAttribute = key => gear.reduce((sum,{item}) => sum + (item[key] || 0),0);
   const { str = 0, vit = 0, agi = 0, int = 0, dex = 0, luk = 0 } = c.attributes || {};
@@ -126,10 +153,10 @@ export function stats(c) {
   const refined = gear.map(({instance}) => refineBonuses(instance));
   const cardBonus = key => gear.reduce((sum,{instance})=>
     sum + (instance.cards || []).reduce((value,id)=>value + CARDS[id][key],0),0);
-  const gearAtk = cardBonus('atk') + gear.reduce((sum,{item},i) => sum + (item.atk || 0) + refined[i].atk,0) + affix('atk');
+  const gearAtk = pet.atk + (combo.atk || 0) + cardBonus('atk') + gear.reduce((sum,{item},i) => sum + (item.atk || 0) + refined[i].atk,0) + affix('atk');
   const gearMatk = gear.reduce((sum,{item},i) => sum + (item.matk || 0) + refined[i].matk,0) + affix('matk');
-  const gearDef = cardBonus('def') + gear.reduce((sum,{item},i) => sum + (item.def || 0) + refined[i].def,0) + affix('def');
-  const extraHp = gear.reduce((sum,{item}) => sum + (item.hp || 0),0) + affix('hp');
+  const gearDef = pet.def + (combo.def || 0) + cardBonus('def') + gear.reduce((sum,{item},i) => sum + (item.def || 0) + refined[i].def,0) + affix('def');
+  const extraHp = gear.reduce((sum,{item}) => sum + (item.hp || 0),0) + affix('hp') + pet.hp + (combo.hp || 0);
   const extraSp = gear.reduce((sum,{item}) => sum + (item.sp || 0),0) + affix('sp');
   const gearRange = Math.max(1,...gear.map(({item}) => item.range || 1)) - 1;
   // Set bonuses from rAthena's own item combinations: flat stats add, percentages scale
@@ -229,11 +256,81 @@ export function rollGearAffixes(s,itemId) {
   }
   return rolled;
 }
-function addGearToBag(s,itemId,affixes=[]) {
+export function addGearToBag(s,itemId,affixes=[]) {
   if(!Object.hasOwn(GEAR_ITEMS,itemId)) return null;
   s.inventory.gearItems ||= [];
   const instance=makeGearInstance(s,itemId,affixes);
-  s.inventory.gearItems.push(instance); refreshGearCounts(s); return instance;
+  s.inventory.gearItems.push(instance); refreshGearCounts(s); discoverRecords(s,{item:itemId}); return instance;
+}
+// World chat is local until multiplayer exists. Messages live in s.chat; drop and system
+// lines are read from the journal by the UI, so combat code stays unchanged.
+export const CHAT_CHANNELS = ['world', 'whisper', 'guild', 'friends'];
+// The guild's logo has twelve slots. Artwork is supplied later; until then the slots stay empty.
+export const GUILD_LOGO_SLOTS = 12;
+// Guild quests run in order. Each counts progress from the moment its stage opens.
+export const GUILD_QUESTS = [
+  { id: 'clear-fields', name: 'Clear the fields', text: 'Defeat 100 monsters as one guild.', metric: 'enemiesDefeated', count: 100, reward: 500 },
+  { id: 'keep-word', name: 'Keep your word', text: 'Claim 3 guild contracts.', metric: 'bountiesClaimed', count: 3, reward: 800 },
+  { id: 'sanctuary', name: 'Sanctuary breaker', text: 'Defeat Baphomet.', metric: 'bossKills', count: 1, reward: 1500 },
+];
+export function guildMetric(s, key) {
+  if (key === 'enemiesDefeated') return s.milestones.enemiesDefeated ?? 0;
+  if (key === 'bountiesClaimed') return s.milestones.bountiesClaimed ?? 0;
+  return s.milestones[key] ?? 0;
+}
+export function guildState(s) {
+  ensureRecords(s);
+  const g = s.guild, quest = GUILD_QUESTS[g.questStage] ?? null;
+  const progress = quest ? Math.min(quest.count, Math.max(0, guildMetric(s, quest.metric) - g.questBase)) : quest;
+  return { name: g.name, logo: g.logo, quest, progress, complete: !quest, members: s.characters };
+}
+// A guild holds up to this many hunting contracts at once; each counts kills separately.
+export const MAX_CONTRACTS = 3;
+export const CHAT_MAX_LENGTH = 200;
+export const CHAT_HISTORY = 200;
+// Collection book and achievements. Records are created lazily so older saves still load.
+export function ensureRecords(s) {
+  s.collection ||= { monsters: {}, items: {}, cards: {} };
+  s.collection.monsters ||= {}; s.collection.items ||= {}; s.collection.cards ||= {};
+  s.achievements ||= { claimed: {} }; s.achievements.claimed ||= {};
+  s.milestones.bountiesClaimed ??= 0;
+  s.inventory.eggs ||= { common: 0, rare: 0, epic: 0, legendary: 0 };
+  s.inventory.pets ||= [];
+  s.chat ||= [];
+  s.friends ||= [];
+  s.bounties ||= [];
+  if (!s.guild) s.guild = { name: 'Ragna Guild', logo: null, questStage: 0, questBase: 0 };
+  s.guild.questBase ??= guildMetric(s, GUILD_QUESTS[Math.min(s.guild.questStage, GUILD_QUESTS.length - 1)].metric);
+  return s;
+}
+export function discoverRecords(s,{monster,item,card}={}) {
+  ensureRecords(s);
+  if(monster) s.collection.monsters[monster]=(s.collection.monsters[monster]||0)+1;
+  if(item) s.collection.items[item]=true;
+  if(card) s.collection.cards[card]=true;
+}
+// Merchant sell-back pays half the price the merchant charges for the same piece.
+export const SELL_RATE = 0.5;
+export function sellPrice(itemId) {
+  const price=shopPrice(itemId);
+  return Number.isFinite(price) ? Math.floor(price*SELL_RATE) : 0;
+}
+const achievementKills=s=>s.milestones.enemiesDefeated??0;
+const distinctMonsters=s=>Object.keys(s.collection?.monsters||{}).length;
+export const ACHIEVEMENTS = [
+  { id:'first-hunt', name:'First hunt', text:'Defeat your first monster.', reward:50, done:s=>achievementKills(s)>=1 },
+  { id:'hunter-50', name:'Field hand', text:'Defeat 50 monsters.', reward:300, done:s=>achievementKills(s)>=50 },
+  { id:'hunter-250', name:'Veteran of the fields', text:'Defeat 250 monsters.', reward:1000, done:s=>achievementKills(s)>=250 },
+  { id:'contract-done', name:'Contract kept', text:'Claim a guild bounty.', reward:200, done:s=>(s.milestones.bountiesClaimed??0)>=1 },
+  { id:'first-boss', name:'Sanctuary breaker', text:'Defeat Baphomet.', reward:500, done:s=>s.milestones.bossKills>=1 },
+  { id:'mvp-slayer', name:'Desert victor', text:'Defeat Phreeoni.', reward:500, done:s=>Boolean(s.maps?.lair?.bossDefeated) },
+  { id:'collector-5', name:'Curious eye', text:'Record five kinds of monster in the book.', reward:200, done:s=>distinctMonsters(s)>=5 },
+  { id:'collector-all', name:'Complete bestiary', text:'Record every kind of monster in the book.', reward:800, done:s=>distinctMonsters(s)>=Object.keys(MONSTERS).length },
+  { id:'first-card', name:'Card collector', text:'Find your first card.', reward:300, done:s=>Object.keys(s.collection?.cards||{}).length>=1 },
+];
+export function achievementState(s) {
+  ensureRecords(s);
+  return ACHIEVEMENTS.map(a => ({ ...a, complete:a.done(s), claimedAt:s.achievements.claimed[a.id] ?? null }));
 }
 export function effectiveTactics(c) {
   const preset = TACTIC_PRESETS[c.tactic] || TACTIC_PRESETS.safe;
@@ -261,7 +358,8 @@ function ensureLeaders(s) {
 export function createGame(seed = 712711) {
   const s = { version: VERSION, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
     parties: [], maps: {}, inventory: { zeny: 150, materials: {}, cards: {}, socketed: {}, items:{red_potion:0,blue_potion:0,phracon:0,emveretarcon:0,elunium:0,oridecon:0,bradium:0,carnium:0}, gear:{}, gearItems:[], equipment: { reliquary: 0, dune: 0, iron: 0, guard: 0, sanctuary: 0 } },
-    milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0 }, journal: [], effects: [] };
+    milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0 }, journal: [], effects: [], bounties: [] };
+  ensureRecords(s);
   for (const map of Object.values(MAPS)) populateField(s, map);
   for (const itemId of ['knife','sword','bow','rod','mace','cotton_shirt','cotton_shirt','guard','guard','cap','cap','hood','hood','sandal','sandal','clip','clip']) addGearToBag(s,itemId);
   log(s, 'Your guild begins with two Novices. Deploy them together or explore them separately.');
@@ -387,10 +485,12 @@ export function forgePrice(s, item) {
   return Math.ceil(FORGE[item].zeny * (s.characters.some(c => combatJob(c.job) === 'blacksmith' && !c.mapId && c.hp > 0) ? 0.5 : 1));
 }
 function applyCommand(s, cmd) {
-  const selected = s.characters.filter(c => cmd.ids?.includes(c.id));
+  // Deploying a party sends all of its members at once: the party is the unit of the order.
+  const ids = cmd.type === 'deploy' && cmd.partyId ? s.characters.filter(c => c.partyId === cmd.partyId).map(c => c.id) : cmd.ids;
+  const selected = s.characters.filter(c => ids?.includes(c.id));
   const individual = cmd.individual === true && selected.length === 1 &&
     ['move','hold','focus','retreat','resume','rally'].includes(cmd.type);
-  const units = individual ? selected : expandSelection(s, cmd.ids || []);
+  const units = individual ? selected : expandSelection(s, ids || []);
   // GM tools run through the same command boundary as normal orders so every
   // effect is validated, journaled and saved; the panel that calls them is only
   // mounted when the developer enables it.
@@ -433,19 +533,25 @@ function applyCommand(s, cmd) {
     log(s, name + ' joined as a Novice.'); return null;
   }
   if (cmd.type === 'bounty-accept') {
-    if (s.bounty || !Object.hasOwn(BOUNTIES,cmd.id)) return 'Choose one available guild contract.';
-    s.bounty = { id:cmd.id, kills:0 }; log(s,'Accepted ' + BOUNTIES[cmd.id].name + '.'); return null;
+    ensureRecords(s);
+    if (!Object.hasOwn(BOUNTIES,cmd.id)) return 'Choose one available guild contract.';
+    if (s.bounties.some(b => b.id === cmd.id)) return 'Your guild already holds that contract.';
+    if (s.bounties.length >= MAX_CONTRACTS) return `Your guild can hold ${MAX_CONTRACTS} contracts at once.`;
+    s.bounties.push({ id:cmd.id, kills:0 }); log(s,'Accepted ' + BOUNTIES[cmd.id].name + '.'); return null;
   }
   if (cmd.type === 'bounty-claim' || cmd.type === 'bounty-abandon') {
-    if (!s.bounty || s.bounty.id !== cmd.id) return 'This contract is no longer active.';
-    const bounty = BOUNTIES[cmd.id];
+    ensureRecords(s);
+    const index = s.bounties.findIndex(b => b.id === cmd.id);
+    if (index < 0) return 'This contract is no longer active.';
+    const contract = s.bounties[index], bounty = BOUNTIES[cmd.id];
     if (cmd.type === 'bounty-claim') {
-      if (s.bounty.kills < bounty.count) return 'Complete the hunt to claim the bounty.';
+      if (contract.kills < bounty.count) return 'Complete the hunt to claim the bounty.';
       s.inventory.zeny += bounty.zeny;
       s.inventory.equipment[bounty.item]++;
+      s.milestones.bountiesClaimed = (s.milestones.bountiesClaimed ?? 0) + 1;
       log(s,'Bounty paid: ' + bounty.zeny + ' Zeny and ' + EQUIPMENT[bounty.item].name + '.');
     }
-    s.bounty = null; return null;
+    s.bounties.splice(index, 1); return null;
   }
   if (cmd.type === 'forge') {
     if (!Object.hasOwn(FORGE, cmd.item)) return 'Unknown recipe.';
@@ -455,6 +561,119 @@ function applyCommand(s, cmd) {
     for (const [id, qty] of ingredients) s.inventory.materials[id] -= qty;
     s.inventory.equipment[cmd.item]++;
     log(s, 'Forged ' + EQUIPMENT[cmd.item].name + '.');
+    return null;
+  }
+  if (cmd.type === 'guild-rename') {
+    ensureRecords(s);
+    const name = typeof cmd.name === 'string' ? cmd.name.trim() : '';
+    if (!name || name.length > 24) return 'Guild names are 1 to 24 characters.';
+    s.guild.name = name;
+    return null;
+  }
+  if (cmd.type === 'guild-logo') {
+    ensureRecords(s);
+    const valid = cmd.logo === null || (typeof cmd.logo === 'string' && /^slot-(\d+)$/.test(cmd.logo) && Number(cmd.logo.slice(5)) >= 1 && Number(cmd.logo.slice(5)) <= GUILD_LOGO_SLOTS);
+    if (!valid) return 'Choose one of the logo slots.';
+    s.guild.logo = cmd.logo;
+    return null;
+  }
+  if (cmd.type === 'guild-quest-claim') {
+    ensureRecords(s);
+    const quest = GUILD_QUESTS[s.guild.questStage];
+    if (!quest) return 'Every guild quest is complete.';
+    if (guildMetric(s, quest.metric) - s.guild.questBase < quest.count) return 'The guild quest is not complete yet.';
+    s.inventory.zeny += quest.reward;
+    s.guild.questStage++;
+    s.guild.questBase = s.guild.questStage < GUILD_QUESTS.length ? guildMetric(s, GUILD_QUESTS[s.guild.questStage].metric) : 0;
+    log(s, `Guild quest ${quest.name} complete: ${quest.reward} Zeny.`);
+    return null;
+  }
+  if (cmd.type === 'chat-send') {
+    ensureRecords(s);
+    if (!CHAT_CHANNELS.includes(cmd.channel)) return 'Choose a chat channel.';
+    const text = typeof cmd.text === 'string' ? cmd.text.trim() : '';
+    if (!text || text.length > CHAT_MAX_LENGTH) return `Messages are 1 to ${CHAT_MAX_LENGTH} characters.`;
+    const to = cmd.channel === 'whisper' ? String(cmd.target || '').trim() : null;
+    if (cmd.channel === 'whisper' && (!to || to.length > 20)) return 'Whisper to a name of up to 20 characters.';
+    s.chat.push({ id: s.nextId++, time: s.time, channel: cmd.channel, from: s.characters[0]?.name || 'Guild', to, text });
+    s.chat.splice(0, Math.max(0, s.chat.length - CHAT_HISTORY));
+    return null;
+  }
+  if (cmd.type === 'friend-add') {
+    ensureRecords(s);
+    const name = typeof cmd.name === 'string' ? cmd.name.trim() : '';
+    if (!name || name.length > 20) return 'Friend names are 1 to 20 characters.';
+    if (s.friends.some(f => f.toLowerCase() === name.toLowerCase())) return `${name} is already a friend.`;
+    if (s.friends.length >= 30) return 'Your friends list is full.';
+    s.friends.push(name);
+    return null;
+  }
+  if (cmd.type === 'egg-hatch') {
+    ensureRecords(s);
+    const grade = cmd.grade;
+    if (!Object.hasOwn(EGG_HATCH, grade)) return 'Choose an egg to hatch.';
+    if (!(s.inventory.eggs[grade] > 0)) return `You have no ${PET_GRADE_INFO[grade].name} egg.`;
+    s.inventory.eggs[grade]--;
+    const roll = random(s) * 100;
+    let acc = 0, petGrade = grade;
+    for (const [candidate, chance] of Object.entries(EGG_HATCH[grade])) { acc += chance; if (roll < acc) { petGrade = candidate; break; } }
+    const species = PET_SPECIES[Math.floor(random(s) * PET_SPECIES.length)];
+    const pet = { uid: `p${s.nextId++}`, species, grade: petGrade };
+    s.inventory.pets.push(pet);
+    log(s, `A ${PET_GRADE_INFO[petGrade].name} ${MONSTERS[species].name} hatched.`);
+    return null;
+  }
+  if (cmd.type === 'pet-equip') {
+    ensureRecords(s);
+    const c = s.characters.find(v => v.id === cmd.id);
+    if (!c) return 'Choose an adventurer for the pet.';
+    if (c.mapId) return 'Return to camp to change pets.';
+    const index = s.inventory.pets.findIndex(v => v.uid === cmd.uid);
+    if (index < 0) return 'That pet is not in shared storage.';
+    if (c.pet) s.inventory.pets.push(c.pet);
+    c.pet = s.inventory.pets.splice(index, 1)[0];
+    log(s, `${c.name} is now with a ${PET_GRADE_INFO[c.pet.grade].name} ${MONSTERS[c.pet.species].name}.`);
+    return null;
+  }
+  if (cmd.type === 'pet-unequip') {
+    ensureRecords(s);
+    const c = s.characters.find(v => v.id === cmd.id);
+    if (!c || !c.pet) return 'No pet to put away.';
+    if (c.mapId) return 'Return to camp to change pets.';
+    s.inventory.pets.push(c.pet); c.pet = null;
+    return null;
+  }
+  if (cmd.type === 'pet-merge') {
+    ensureRecords(s);
+    const next = nextPetGrade(cmd.grade);
+    if (!next) return 'That grade cannot be merged further.';
+    const matches = s.inventory.pets.filter(v => v.grade === cmd.grade);
+    if (matches.length < PET_MERGE_COUNT) return `Merging needs ${PET_MERGE_COUNT} ${PET_GRADE_INFO[cmd.grade].name} pets.`;
+    const used = new Set(matches.slice(0, PET_MERGE_COUNT).map(v => v.uid));
+    s.inventory.pets = s.inventory.pets.filter(v => !used.has(v.uid));
+    const species = PET_SPECIES[Math.floor(random(s) * PET_SPECIES.length)];
+    s.inventory.pets.push({ uid: `p${s.nextId++}`, species, grade: next });
+    log(s, `Three ${PET_GRADE_INFO[cmd.grade].name} pets merged into a ${PET_GRADE_INFO[next].name} ${MONSTERS[species].name}.`);
+    return null;
+  }
+  if (cmd.type === 'gear-sell') {
+    ensureRecords(s);
+    const index = (s.inventory.gearItems || []).findIndex(v => v.uid === cmd.uid);
+    if (index < 0) return 'That equipment is not in shared storage.';
+    const instance = s.inventory.gearItems[index], price = sellPrice(instance.itemId);
+    s.inventory.gearItems.splice(index, 1); refreshGearCounts(s);
+    s.inventory.zeny += price;
+    log(s, `Sold ${GEAR_ITEMS[instance.itemId].name} to the merchant for ${price} Zeny.`);
+    return null;
+  }
+  if (cmd.type === 'achievement-claim') {
+    ensureRecords(s);
+    const achievement = ACHIEVEMENTS.find(a => a.id === cmd.id);
+    if (!achievement || !achievement.done(s)) return 'That achievement is not complete yet.';
+    if (s.achievements.claimed[achievement.id] !== undefined) return 'That reward was already claimed.';
+    s.achievements.claimed[achievement.id] = s.time;
+    s.inventory.zeny += achievement.reward;
+    log(s, `Achievement ${achievement.name}: ${achievement.reward} Zeny.`);
     return null;
   }
   if (cmd.type === 'gear-buy') {
@@ -471,18 +690,39 @@ function applyCommand(s, cmd) {
     log(s, `Bought ${item.name} for ${price} Zeny.`);
     return instance ? null : 'The merchant is out of stock.';
   }
+  if (cmd.type === 'deploy' && cmd.partyId && !selected.length) return 'That party has no members to deploy.';
+  if (cmd.type === 'disband') {
+    const party = s.parties.find(p => p.id === cmd.partyId);
+    if (!party) return 'That party no longer exists.';
+    const members = s.characters.filter(c => c.partyId === party.id);
+    if (members.some(c => engaged(s, c))) return 'Retreat before disbanding a party in combat.';
+    for (const c of members) c.partyId = null;
+    s.parties = s.parties.filter(p => p !== party);
+    log(s, party.name + ' disbanded.'); return null;
+  }
   if (!selected.length) return 'Select at least one adventurer.';
   if (cmd.type === 'party') {
     if (selected.length < 2) return 'Select at least two characters to form a party.';
+    if (s.parties.length >= MAX_PARTIES) return `A guild keeps at most ${MAX_PARTIES} parties.`;
     if (selected.some(c => c.mapId !== selected[0].mapId)) return 'Gather the selected characters on the same map first.';
     if (selected.some(c => engaged(s, c))) return 'Regroup after combat before changing parties.';
-    const external = s.characters.filter(c => c.partyId && !selected.includes(c) && selected.some(v => v.partyId === c.partyId));
-    if (external.length) return 'Select every member of an existing party before regrouping.';
-    for (const c of selected) c.partyId = null;
+    if (selected.some(c => c.partyId)) return 'Split those adventurers from their current party first.';
     const id = 'p' + s.nextId++;
-    s.parties.push({ id, name: selected[0].name + "’s party", leaderId: selected[0].id });
+    const name = String(cmd.name || '').trim().slice(0, 20) || selected[0].name + "’s party";
+    const leader = selected.find(c => c.id === cmd.leaderId) || selected[0];
+    s.parties.push({ id, name, leaderId: leader.id });
     for (const c of selected) c.partyId = id;
-    cleanParties(s); log(s, selected.map(c => c.name).join(' & ') + ' formed a party.'); return null;
+    log(s, selected.map(c => c.name).join(' & ') + ' formed ' + name + '.'); return null;
+  }
+  if (cmd.type === 'party-join') {
+    const party = s.parties.find(p => p.id === cmd.partyId);
+    if (!party) return 'That party no longer exists.';
+    const members = s.characters.filter(c => c.partyId === party.id);
+    if (selected.some(c => c.partyId)) return 'Split those adventurers from their current party first.';
+    if (members.some(c => c.mapId) || selected.some(c => c.mapId)) return 'Adventurers join a party at camp.';
+    if (members.length + selected.length > PARTY_SIZE) return `A party holds at most ${PARTY_SIZE} adventurers.`;
+    for (const c of selected) c.partyId = party.id;
+    log(s, selected.map(c => c.name).join(' & ') + ' joined ' + party.name + '.'); return null;
   }
   if (cmd.type === 'split') {
     if (units.some(c => engaged(s, c))) return 'Retreat before splitting a party in combat.';
@@ -548,12 +788,17 @@ function applyCommand(s, cmd) {
     for (const c of camp) { c.hp = stats(c).hp; c.sp = stats(c).sp; c.status = 'camp'; c.order = 'farm'; }
     return null;
   }
-  if (cmd.type === 'resupply') {
-    if (units.some(c => c.mapId)) return 'Buy supplies at camp.';
-    const count = units.reduce((n, c) => n + Math.max(0, 10 - c.potions), 0), cost = count * 2;
-    if (!count) return 'Everyone already has ten potions.';
-    if (s.inventory.zeny < cost) return `You need ${cost} Zeny to refill this selection.`;
-    s.inventory.zeny -= cost; units.forEach(c => { c.potions = Math.max(c.potions, 10); }); return null;
+  if (cmd.type === 'potion-buy') {
+    const quantity = cmd.quantity === undefined ? 1 : cmd.quantity;
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_POTIONS) return `Buy between one and ${MAX_POTIONS} potions at a time.`;
+    if (selected.some(c => c.mapId || c.status === 'down')) return 'Buy potions at camp with recovered adventurers.';
+    const plan = selected.map(c => ({ c, count: Math.max(0, Math.min(quantity, MAX_POTIONS - c.potions)) }));
+    const cost = plan.reduce((total, entry) => total + entry.count * POTION_PRICE, 0);
+    if (!cost) return 'Everyone selected already carries ten potions.';
+    if (s.inventory.zeny < cost) return `The merchant wants ${cost} Zeny for those potions.`;
+    s.inventory.zeny -= cost;
+    for (const entry of plan) entry.c.potions += entry.count;
+    log(s, `Bought ${plan.reduce((n, entry) => n + entry.count, 0)} Red Potions for ${cost} Zeny.`); return null;
   }
   if (cmd.type === 'equip') {
     if (selected.length !== 1 || !Object.hasOwn(EQUIPMENT, cmd.item)) return 'Choose one character and an item.';
@@ -929,13 +1174,14 @@ function fieldOrder(s,c,cmd) {
   c.home = c.farmCenter ? {...c.farmCenter} : {x:c.x,y:c.y};
   return null;
 }
+// Parties persist until someone disbands them: an emptied party keeps its name and waits
+// for members, so only the leader is repaired here.
 function cleanParties(s) {
-  s.parties = s.parties.filter(p => {
+  for (const p of s.parties) {
     const members = s.characters.filter(c => c.partyId === p.id);
-    if (members.length < 2) { members.forEach(c => { c.partyId = null; }); return false; }
+    if (!members.length) { p.leaderId = null; continue; }
     if (!members.some(c => c.id === p.leaderId)) p.leaderId = members[0].id;
-    return true;
-  });
+  }
 }
 function resetArena(s, id) {
   const map = s.maps[id]; map.monsters = []; map.telegraph = null; map.bossTimer = 8; map.bossDefeated = false; delete map.lastGather;
@@ -981,12 +1227,15 @@ export function gainExp(s, c, exp, jobExp) {
 }
 function kill(s, m, killer) {
   if (m.rewarded) return;
+  discoverRecords(s,{monster:m.kind});
   s.milestones.enemiesDefeated = (s.milestones.enemiesDefeated ?? 0) + 1;
   m.hp = 0; m.rewarded = true; m.respawn = 6 + random(s) * 4;
-  const bounty = BOUNTIES[s.bounty?.id];
-  if (bounty?.target === m.kind && bounty.map === m.mapId && s.bounty.kills < bounty.count) {
-    s.bounty.kills++;
-    if (s.bounty.kills === bounty.count) log(s, bounty.name + ' complete. Claim your reward at the bounty board.');
+  for (const contract of s.bounties || []) {
+    const bounty = BOUNTIES[contract.id];
+    if (bounty?.target === m.kind && bounty.map === m.mapId && contract.kills < bounty.count) {
+      contract.kills++;
+      if (contract.kills === bounty.count) log(s, bounty.name + ' complete. Claim your reward at the bounty board.');
+    }
   }
   const def = MONSTERS[m.kind];
   const recipients = partyMembers(s, killer).filter(c => active(c) && c.mapId === m.mapId && distance(c, killer) < 18);
@@ -1006,6 +1255,7 @@ function kill(s, m, killer) {
   }
   if (Object.hasOwn(CARDS, m.kind) && (m.kind === 'phreeoni' || random(s) < 0.06)) {
     s.inventory.cards[m.kind] = (s.inventory.cards[m.kind] || 0) + 1;
+    discoverRecords(s,{card:m.kind});
     log(s, CARDS[m.kind].name + ' discovered in ' + MAPS[m.mapId].name + '! Socket it into equipment at camp.');
     effect(s, m.mapId, m.x, m.y, CARDS[m.kind].name, 'loot');
   }
@@ -1032,7 +1282,32 @@ function kill(s, m, killer) {
     s.inventory.items[metal]=(s.inventory.items[metal]||0)+1;
     log(s,`${def.name} dropped ${ITEMS[metal].name}.`);
   }
+  // Red Potions are found on the field, rolled after every other drop so earlier seeded outcomes hold.
+  if (random(s) < POTION_FIND_CHANCE && killer.potions < MAX_POTIONS && killer.hp > 0) {
+    killer.potions++; effect(s, m.mapId, killer.x, killer.y, '+Red Potion', 'loot');
+  }
+  // Eggs roll last so every earlier seeded outcome is unchanged.
+  rollEggs(s, m, killer);
   effect(s, m.mapId, m.x, m.y, '+' + def.zeny + 'z', 'loot');
+}
+function rollEggs(s, m, killer) {
+  ensureRecords(s);
+  const table = m.kind === 'baphomet' ? EGG_DROPS.baphomet : m.kind === 'phreeoni' ? EGG_DROPS.phreeoni : EGG_DROPS.field;
+  for (const [grade, chance] of Object.entries(table)) {
+    if (random(s) < chance) {
+      s.inventory.eggs[grade]++;
+      log(s, `${MONSTERS[m.kind].name} dropped a ${PET_GRADE_INFO[grade].name} egg.`);
+      effect(s, m.mapId, killer.x, killer.y, PET_GRADE_INFO[grade].name + ' egg', 'loot');
+    }
+  }
+}
+// Whether this job can restore HP at all: Novices heal themselves with First Aid, Assassins cannot.
+export function canHeal(c) {
+  return skillCatalog(c.job).some(([id]) => SKILLS[id]?.shape === 'heal');
+}
+// Only ally-healing skills count; first_aid heals the caster alone.
+export function canHealAllies(c) {
+  return skillCatalog(c.job).some(([id]) => SKILLS[id]?.shape === 'heal' && id !== 'first_aid');
 }
 function damage(s, c, m, value, attackRange, kind = 'hit') {
   // All damaging paths re-check reach at the point of resolution. Target locks are

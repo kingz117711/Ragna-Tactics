@@ -210,6 +210,10 @@ export const BOUNTIES = {
   harvest: { name: 'Jellopy harvest', map: 'meadow', target: 'poring', count: 12, zeny: 70, item: 'iron' },
   timber: { name: 'Willow patrol', map: 'forest', target: 'willow', count: 16, zeny: 160, item: 'guard' },
   caravan: { name: 'Caravan escort', map: 'morroc', target: 'scorpion', count: 20, zeny: 420, item: 'iron' },
+  graves: { name: 'Clear the graves', map: 'payon', target: 'zombie', count: 15, zeny: 300, item: 'iron' },
+  porings: { name: 'Poring cull', map: 'meadow', target: 'poring', count: 30, zeny: 150, item: 'guard' },
+  herd: { name: 'Stray Peco herd', map: 'morroc', target: 'peco', count: 10, zeny: 260, item: 'iron' },
+  grove: { name: 'Willow grove', map: 'forest', target: 'willow', count: 30, zeny: 420, item: 'guard' },
 };
 export const ATTRIBUTES = {
   str: { name: 'Strength', short: 'STR', effect: 'Melee Status ATK & weapon mastery (secondary for ranged)' },
@@ -223,6 +227,15 @@ export const MAX_BASE_LEVEL = 150;
 export const MAX_ASPD = 192;
 export const BASE_STAT_CAP = 120;
 export const ATTRIBUTE_CAP = BASE_STAT_CAP - 1;
+// Hand-picked card combos. A combo is active while every listed card is socketed on the
+// adventurer's gear (or their legacy card slot). These are original designs, not imported combos.
+export const CARD_COMBOS = [
+  { id: 'desert-hunt', name: 'Desert Hunt', cards: ['scorpion', 'skeleton'], bonus: { atk: 12 }, description: '+12 ATK' },
+  { id: 'stone-guard', name: 'Stone Guard', cards: ['peco', 'phreeoni'], bonus: { def: 10 }, description: '+10 DEF' },
+  { id: 'pack-rider', name: 'Pack Rider', cards: ['peco', 'scorpion'], bonus: { def: 6, hp: 80 }, description: '+6 DEF · +80 Max HP' },
+  { id: 'mvp-banner', name: 'MVP Banner', cards: ['phreeoni', 'scorpion', 'skeleton'], bonus: { atk: 20, hp: 200 }, description: '+20 ATK · +200 Max HP' },
+];
+
 export const CARDS = {
   skeleton: { name:'Archer Skeleton Card', roId: 4094, art: '/assets/card-art/skeleton.png', icon: '/assets/card-art/card-icon.png', slotLabel: 'Weapon', description:'+8 ATK', atk:8, def:0 },
   phreeoni: { name: 'Phreeoni Card', roId: 4121, art: '/assets/card-art/phreeoni.png', icon: '/assets/card-art/card-icon.png', slotLabel: 'Weapon · MVP', mvp: true, description: '+4 ATK · +3 DEF', atk: 4, def: 3 },
