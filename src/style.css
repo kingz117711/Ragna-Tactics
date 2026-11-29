@@ -2975,3 +2975,5 @@ select{
   .command-deck > #chat{right:6px;left:6px;width:auto;max-height:40vh}
   .command-deck > #chat.minimized{left:auto;width:auto;max-width:180px}
 }
+.job-node.is-coming-soon>.job-node-name{border-style:dashed;color:#a9b8ad;opacity:.78}
+.job-node.is-coming-soon>.job-node-name small{display:block;margin:2px 0 0;font-size:9px;color:#82988e}
