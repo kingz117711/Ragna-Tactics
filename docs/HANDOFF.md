@@ -2,7 +2,7 @@
 
 ## Authored environment art
 
-Start with [the map agent prompt](world-art/NEXT-AGENT.md), [art direction and research](world-art/RESEARCH.md) and [file formats](../tools/world-art/README.md). All 27 destinations have individual visual packages. Six destinations have active simulation rules. The field renderer streams visible detail tiles over each selected map's full-bleed overview, samples its registered relief and uses one camera transform for props and units. The procedural renderer below remains available as a fallback. An unmatched restore in the former draw loop detached scenery and units from the terrain; the field-art browser regression now measures their actual draw transforms.
+Start with [the map agent prompt](world-art/NEXT-AGENT.md), [art direction and research](world-art/RESEARCH.md) and [file formats](../tools/world-art/README.md). All 27 destinations have individual visual packages. Nine destinations have active simulation rules. Prontera Culvert, Byalan Dungeon and Mjolnir Dead Pit use connected walkable ground for travel, spawns and retreats, with the same routes in the offline simulator. The field renderer streams visible detail tiles over each selected map's full-bleed overview, samples its registered relief and uses one camera transform for props and units. The procedural renderer below remains available as a fallback. An unmatched restore in the former draw loop detached scenery and units from the terrain; the field-art browser regression now measures their actual draw transforms.
 
 ## Earlier procedural camera and terrain fallback
 

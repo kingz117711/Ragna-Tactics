@@ -1,6 +1,6 @@
 # Map packages
 
-The runtime directory is public/assets/world-art. The six active fields load through src/renderer.js. All 27 destinations expose their own preview in the World Atlas. Each folder uses the stable atlas ID.
+The runtime directory is public/assets/world-art. The nine active fields load through src/renderer.js. All 27 destinations expose their own preview in the World Atlas. Each folder uses the stable atlas ID.
 
 | File | Purpose |
 | --- | --- |
@@ -29,3 +29,9 @@ At camera zoom 1, the horizontal projection of a world unit is 22 pixels and the
 - Run `node tools/world-art/check.mjs` and the field-art Playwright test. Validate the actual map switch, cold first paint, zoom, field panning, minimap travel and a walking character at a bank. Use the browser test suite to verify the procedural fallback as well.
 
 For art research and the next agent's single build prompt see docs/world-art.
+
+## Dungeon walkability
+
+The three regional dungeons use polygons traced on their individual masters. Coordinates in `dungeon-walkways.json` are percentages measured from the upper-left of the full plate. Include walkable bridges, tunnel floors and ramps. Leave gaps at the water's edge or at a sheer drop. Run `node scripts/build-dungeon-fields.mjs` after editing polygons or relief. The bake projects each cell through the same relief as the camera and retains the connected component containing the entry and both hunting pockets. The grid toggle shows the resulting outlines on the battlefield. The expanded minimap uses the same outlines. Test round trips through every pocket and retreat on the actual art.
+
+Read `tests/dungeons.test.js` for split-team, offline, movement and save coverage. The read-only drift check is `node scripts/build-dungeon-fields.mjs --check`.

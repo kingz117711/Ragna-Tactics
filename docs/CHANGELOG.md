@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-29 — Three playable regional dungeons
+
+- Opened Prontera Culvert, Byalan Dungeon and Mjolnir Dead Pit with six native animated enemies, contracts, materials, gear drops, and routes between two hunt pockets apiece.
+- Enlarged battlefield sprites, registered picking to the drawn frames, and added walkable boundaries to the expanded dungeon minimap.
+- Restored stat drafting for adventurers without allocated attributes and migrated supported short technique IDs in older guild saves.
+
 ## 2026-11-28 — Authentic RO skill icons, 300×400 card illustrations, Lv. 150 Renewal stats & instant cast, active-only combo priority, and unified Gear/Bag UX
 
 - **100% genuine Ragnarok Online skill icons (`229/229` skills)**: Expanded

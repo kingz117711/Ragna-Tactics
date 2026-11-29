@@ -157,6 +157,7 @@ export const BIOMES = {
 export const MAP_BIOME = {
   meadow: 'prontera', forest: 'payon', payon: 'cave',
   morroc: 'sograt', arena: 'labyrinth', lair: 'dune',
+  'prontera-culvert':'cave', 'byalan-dungeon':'cave', 'mjolnir-dead-pit':'cave',
 };
 
 export const biomeFor = mapId => BIOMES[MAP_BIOME[mapId] || 'prontera'];

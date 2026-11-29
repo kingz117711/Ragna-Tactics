@@ -53,7 +53,7 @@ then brings them together for tactical boss encounters.
   generate substitute art, tint bodies, guess frame counts, or flatten animations.
   Read [Asset credits](ASSET-CREDITS.md); verify with `npm run assets:verify`.
 - The imported `source-catalog.json` files are provenance, not content rosters to
-  expose automatically. `public/assets/index.json` is the supported runtime subset.
+  expose automatically. `public/assets/index.json` and `public/assets/dungeon-mobs/catalog.json` define the supported runtime subset.
 - Every job must keep its own native body in both genders: the shipped wardrobe covers
   19 jobs, `public/assets/wardrobe/classes/` (built by `scripts/import_class_sprites.py`,
   indexed under `classWardrobe`) covers the other 40. Never point a class at a parent's
@@ -70,10 +70,12 @@ then brings them together for tactical boss encounters.
   pinned source. Gear sets must come from rAthena's own combinations: never invent a set
   or a house-rule bonus, and drop a bonus the stat model cannot honour rather than
   approximating it (`tests/sets.test.js`).
-- Terrain is decorative scenery with no collision. Imported tiles and props
-  (`public/assets/terrain/`, listed in `index.json` terrain) are drawn at native
-  scale and anchors. Do not add invisible obstacles. Add a tested navigation model
-  before introducing blocking terrain.
+- The first six fields have open ground. Prontera Culvert, Byalan Dungeon and
+  Mjolnir Dead Pit use authored walkway masks. Edit polygons in
+  `tools/world-art/dungeon-walkways.json` and regenerate with
+  `node scripts/build-dungeon-fields.mjs`. Keep deployment, movement, combat,
+  respawn and offline travel on the same connected ground. The field grid and
+  expanded minimap show the playable boundary.
 - No production backend, paid services, accounts, or deployment are configured.
   Avoid importing the old game's account/shop/social infrastructure into this game.
 

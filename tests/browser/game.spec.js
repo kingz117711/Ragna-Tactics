@@ -693,7 +693,7 @@ test('field hotbar casts one adventurer’s trained skill while another team sta
   await expect(page.locator('[data-hotbar="1"]')).toBeEnabled();
   await page.keyboard.press('2');
   const saved=await readSave(page);
-  expect(saved.characters[0].techniques.timers.magnum).toBe(9);
+  expect(saved.characters[0].techniques.timers.magnum_break).toBe(9);
   expect(saved.characters[1].mapId).toBe('forest');
   expect(saved.maps.meadow.monsters[0].hp).toBeLessThan(200);
   await page.setViewportSize({width:390,height:844});
@@ -707,7 +707,7 @@ test('atlas groups 27 destinations by region, filters through Lv. 150, and only 
   const atlas = page.locator('dialog.atlas-dialog');
   await expect(atlas.locator('.atlas-region')).toHaveCount(6);
   await expect(atlas.locator('.atlas-map')).toHaveCount(27);
-  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(6);
+  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(9);
   await page.screenshot({ path: 'artifacts/world-atlas-desktop.png', animations: 'disabled' });
   await atlas.getByLabel('Recommended level').selectOption({ label: 'Lv. 126–150' });
   await expect(atlas.getByRole('heading', { name: 'Biolabs 3F' })).toBeVisible();
@@ -716,7 +716,7 @@ test('atlas groups 27 destinations by region, filters through Lv. 150, and only 
   await atlas.getByLabel('Playable only').check();
   await expect(atlas.getByText(/No destinations match/)).toBeVisible();
   await atlas.getByLabel('Recommended level').selectOption('');
-  await expect(atlas.locator('.atlas-map')).toHaveCount(6);
+  await expect(atlas.locator('.atlas-map')).toHaveCount(9);
   await atlas.locator('[data-atlas-map=forest]').click();
   await expect(page.locator('#map-name')).toHaveText('Payon Forest');
   await expect(page.locator('#map-population')).toContainText('0 adventurers');
@@ -724,7 +724,7 @@ test('atlas groups 27 destinations by region, filters through Lv. 150, and only 
   await page.getByRole('button', { name: /Browse the world atlas/ }).click();
   await atlas.locator('[data-atlas-map=morroc]').click();
   await expect(page.locator('input[name=destination][value=morroc]')).toBeChecked();
-  await expect(page.locator('input[name=destination]')).toHaveCount(6);
+  await expect(page.locator('input[name=destination]')).toHaveCount(9);
 });
 
 test('the world atlas fits a phone and combat display settings survive reload', async ({ page }) => {
@@ -1086,3 +1086,35 @@ test('procedural fallback at fit zoom paints the overview without chunk builds; 
   expect(idleB.built, 'no chunk rebuilds while the camera is still').toBe(idleA.built);
   expect(errors).toEqual([]);
 });
+
+for (const [id, name, enemy] of [
+  ['prontera-culvert', 'Prontera Culvert', 'Thief Bug'],
+  ['byalan-dungeon', 'Byalan Dungeon', 'Marse'],
+  ['mjolnir-dead-pit', 'Mjolnir Dead Pit', 'Martin'],
+]) {
+  test('deploy through the atlas and navigate ' + name, async ({page}) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    if (id === 'byalan-dungeon') await page.setViewportSize({width:390,height:844});
+    await boot(page);
+    await page.locator('#first-deploy').click();
+    await page.getByRole('button', {name:/Browse the world atlas/}).click();
+    await page.locator('[data-atlas-map="' + id + '"]').click();
+    const choice = page.locator('input[name=destination]:checked');
+    await expect(choice).toHaveValue(id);
+    await expect(choice.locator('..')).toContainText(enemy);
+    await page.locator('#deployment-form button.primary').click();
+    await expect(page.locator('#map-name')).toHaveText(name);
+    await page.waitForFunction(id => {
+      const renderer = window.__ragnaDebug.renderer;
+      return renderer.mapId === id && renderer.fieldArt.active?.tiles.size && renderer.hits.some(hit=>hit.hero);
+    },id);
+    expect(await page.evaluate(()=>window.__ragnaDebug.renderer.camera.zoom)).toBeGreaterThanOrEqual(0.68);
+    await page.locator('#grid-button').click();
+    await expect(page.locator('#grid-button')).toHaveAttribute('aria-pressed','true');
+    await page.locator('#expand-minimap').click();
+    await expect(page.locator('#expanded-minimap')).toBeVisible();
+    expect((await readSave(page)).characters.every(c => c.mapId === id)).toBe(true);
+    expect(errors).toEqual([]);
+  });
+}

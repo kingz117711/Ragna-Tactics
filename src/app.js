@@ -136,7 +136,7 @@ function renderUI() {
   $('map-name').textContent = map.name; $('map-subtitle').textContent = map.subtitle; $('map-tier').textContent = map.tier;
   html('map-list', Object.values(MAPS).map((m, i) => {
     const count = state.characters.filter(c => c.mapId === m.id).length;
-    return `<button class="map-card ${m.id === mapId ? 'active' : ''}" data-map="${m.id}" aria-current="${m.id === mapId ? 'location' : 'false'}"><img class="map-creature" src="${sprites.monsterPortrait(m.monster)}" alt=""><div class="map-card-top"><span class="map-type">${m.boss ? 'BOSS EXPEDITION' : 'FARMING GROUNDS'}</span></div><strong>${m.name}</strong><div class="map-card-bottom"><span>${count ? `${count} adventurer${count > 1 ? 's' : ''} active` : m.boss ? 'Awaiting a worthy party' : 'Ready to explore'}</span><span class="arrow">${count ? '●' : '↗'}</span></div></button>`;
+    return `<button class="map-card ${m.id === mapId ? 'active' : ''}" data-map="${m.id}" aria-current="${m.id === mapId ? 'location' : 'false'}"><img class="map-creature" src="${sprites.monsterPortrait(m.monster)}" alt=""><div class="map-card-top"><span class="map-type">${m.boss ? 'BOSS EXPEDITION' : m.tier.startsWith('DUNGEON') ? 'DUNGEON' : 'FARMING GROUNDS'}</span></div><strong>${m.name}</strong><div class="map-card-bottom"><span>${count ? `${count} adventurer${count > 1 ? 's' : ''} active` : m.boss ? 'Awaiting a worthy party' : 'Ready to explore'}</span><span class="arrow">${count ? '●' : '↗'}</span></div></button>`;
   }).join(''));
   const present = state.characters.filter(c => c.mapId === mapId).length;
   $('map-population').textContent = `${present} adventurer${present === 1 ? '' : 's'} · ${state.maps[mapId].monsters.filter(m => m.hp > 0).length} enemies in the field`;
@@ -231,8 +231,20 @@ function renderInspector(units) {
 function deployment(destinationId = renderer.mapId) {
   const units = selectedCharacters();
   if (!units.length) return toast('Select one or more adventurers first.');
-  showModal('Where will you venture?', `<p>Deploy ${units.map(c => esc(c.name)).join(', ')} instantly. Linked party members travel together. Viewing a map does not move your characters.</p><button type="button" class="atlas-back" data-open-atlas="deployment">Browse the world atlas ↗</button><form id="deployment-form"><div class="modal-grid">${Object.values(MAPS).map(m => `<label class="choice-card"><input type="radio" name="destination" value="${m.id}" ${m.id === destinationId ? 'checked' : ''}><span class="tiny"> ${m.tier}</span><strong>${m.name}</strong><p>${m.id === 'meadow' ? 'Poring and Fabre. A gentle start for Novices.' : m.id === 'forest' ? 'Willow. Tougher enemies, better EXP, and Resin.' : m.id === 'payon' ? 'Zombies close slowly while Archer Skeletons fire from range. Prepare Holy magic.' : m.id === 'morroc' ? 'Scorpions strike hard. Peco Pecos quickly close distance. Both drop socket cards.' : m.id === 'lair' ? 'Phreeoni. Gather for Sand Pact, scatter for Sinkhole. Guaranteed MVP card.' : 'Baphomet. Bring at least two first-job adventurers. Manual dodging recommended.'}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>In combat? Retreat to camp before redeploying.</span><button type="submit" class="primary">Begin expedition <span>↗</span></button></div></form>`, 'PLAN AN EXPEDITION');
-  $('deployment-form').onsubmit = event => { event.preventDefault(); const mapId = new FormData(event.currentTarget).get('destination'); if (issue({ type: 'deploy', mapId }, { close: true, quiet: true })) { coachDismissed = true; switchMap(mapId); toast('Expedition started. Your adventurers will farm automatically.'); } };
+  showModal('Where will you venture?', `<p>Deploy ${units.map(c => esc(c.name)).join(', ')} instantly. Linked party members travel together. Viewing a map does not move your characters.</p><button type="button" class="atlas-back" data-open-atlas="deployment">Browse the world atlas ↗</button><form id="deployment-form"><div class="modal-grid">${Object.values(MAPS).map(m => `<label class="choice-card"><input type="radio" name="destination" value="${m.id}" ${m.id === destinationId ? 'checked' : ''}><span class="tiny"> ${m.tier}</span><strong>${m.name}</strong><p>${m.id === 'meadow' ? 'Poring and Fabre. A gentle start for Novices.' : m.id === 'forest' ? 'Willow. Tougher enemies, better EXP, and Resin.' : m.id === 'payon' ? 'Zombies close slowly while Archer Skeletons fire from range. Prepare Holy magic.' : m.id === 'morroc' ? 'Scorpions strike hard. Peco Pecos quickly close distance. Both drop socket cards.' : m.id === 'lair' ? 'Phreeoni. Gather for Sand Pact, scatter for Sinkhole. Guaranteed MVP card.' : m.id === 'arena' ? 'Baphomet. Bring at least two first-job adventurers. Manual dodging recommended.' : m.subtitle + '. Hunt ' + m.zones.map(zone => MONSTERS[zone.kind].name).join(' and ') + '.'}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>In combat? Retreat to camp before redeploying.</span><button type="submit" class="primary">Begin expedition <span>↗</span></button></div></form>`, 'PLAN AN EXPEDITION');
+  $('deployment-form').onsubmit = event => {
+    event.preventDefault();
+    const mapId = new FormData(event.currentTarget).get('destination');
+    if (!issue({type:'deploy', mapId}, {close:true, quiet:true})) return;
+    coachDismissed = true;
+    switchMap(mapId);
+    const arrivalZoom = MAPS[mapId].arrivalZoom;
+    if (arrivalZoom) {
+      renderer.camera.zoom = Math.max(renderer.camera.zoom, arrivalZoom);
+      renderer.centerOn(units[0]);
+    }
+    toast('Expedition started. Your adventurers will farm automatically.');
+  };
 }
 // The camp merchant sells a curated slice of the real Ragnarok Online equipment
 // catalog (src/gear-catalog.json + src/gear-shop.json); every row shows the
@@ -687,7 +699,7 @@ function attributes() {
   };
   for (const button of $('modal-body').querySelectorAll('[data-stat]')) button.onclick = () => {
     const id = button.dataset.stat, step = Number(button.dataset.step);
-    const cur = (c.attributes[id] || 0) + (draft[id] || 0);
+    const cur = (c.attributes?.[id] || 0) + (draft[id] || 0);
     const actualStep = step > 0 ? Math.min(step, ATTRIBUTE_CAP - cur) : Math.max(step, -(draft[id] || 0));
     if (!actualStep) return;
     draft[id] = (draft[id] || 0) + actualStep;

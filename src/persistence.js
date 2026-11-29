@@ -1,4 +1,4 @@
-import { FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, isActiveSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, CARDS, MONSTERS, HUNT_RADII, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
+import { FIELD_SKILL_ALIASES, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, isActiveSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, CARDS, MONSTERS, HUNT_RADII, VERSION, EXPANSION_MAP_IDS, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
 import { availablePoints, stats, populateField, createGame, advanceExpeditionGoals } from './sim.js';
 export const SAVE_KEY = 'ragna-tactics:save:v1';
 export const BACKUP_KEY = 'ragna-tactics:backup:v1';
@@ -41,6 +41,22 @@ export function validateState(s) {
     if (c.techniques !== undefined) {
       const {ranks,slots,timers} = c.techniques || {};
       valid(ranks && typeof ranks === 'object' && !Array.isArray(ranks));
+      // Older v1 guilds saved the short field-technique IDs in all three records.
+      // Migrate together so equipped skills and their remaining cooldown stay paired.
+      if (Array.isArray(slots) && timers && typeof timers === 'object') {
+        for (const [legacy,id] of Object.entries(FIELD_SKILL_ALIASES)) {
+          if (!own(FIELD_SKILLS,id) || !own(ranks,legacy)) continue;
+          valid(Number.isInteger(ranks[legacy]) && finite(ranks[legacy],1,FIELD_SKILLS[id].levels.length));
+          ranks[id] = Math.max(ranks[legacy],ranks[id] ?? 0);
+          delete ranks[legacy];
+          for (const slot of slots) if (slot?.id === legacy) slot.id = id;
+          if (own(timers,legacy)) {
+            valid(finite(timers[legacy],0,FIELD_SKILLS[id].time));
+            timers[id] = Math.max(timers[legacy],timers[id] ?? 0);
+            delete timers[legacy];
+          }
+        }
+      }
       for (const [id,rank] of Object.entries(ranks)) valid(fieldSkillAvailable(c.job,id) && Number.isInteger(rank) && finite(rank,1,FIELD_SKILLS[id].levels.length));
       valid(Array.isArray(slots) && slots.length === 2);
       const equipped = new Set();
@@ -138,7 +154,7 @@ export function validateState(s) {
   }
   const monsterIds = new Set();
   for (const key of Object.keys(MAPS)) {
-    if (['morroc','lair','payon'].includes(key) && s.maps && !Object.hasOwn(s.maps, key)) continue;
+    if (['morroc','lair','payon',...EXPANSION_MAP_IDS].includes(key) && s.maps && !Object.hasOwn(s.maps, key)) continue;
     const m = s.maps?.[key]; valid(m && m.id === key && Array.isArray(m.monsters) && m.monsters.length <= 30);
     valid(finite(m.bossTimer, -1, 100) && typeof m.bossDefeated === 'boolean');
     const mapField = mapBounds(key);
@@ -219,7 +235,7 @@ export function validateState(s) {
   valid(s.milestones.enemiesDefeated === undefined || (Number.isSafeInteger(s.milestones.enemiesDefeated) && finite(s.milestones.enemiesDefeated)));
   valid(Array.isArray(s.journal) && s.journal.length <= 35 && s.journal.every(e => Number.isSafeInteger(e.id) && finite(e.time) && text(e.message, 500)));
   valid(s.nextId > Math.max(0, ...[...monsterIds, ...parties].map(id => Number(id.slice(1))), ...s.journal.map(e => e.id)));
-  for (const key of ['morroc','lair','payon']) if (!s.maps[key]) populateField(s, MAPS[key]);
+  for (const key of ['morroc','lair','payon',...EXPANSION_MAP_IDS]) if (!s.maps[key]) populateField(s, MAPS[key]);
   for (const field of ['cards', 'socketed']) {
     if (s.inventory[field] === undefined) s.inventory[field] = {};
     const stock = s.inventory[field];

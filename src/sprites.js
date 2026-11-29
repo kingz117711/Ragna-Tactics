@@ -71,8 +71,11 @@ export class Sprites {
     }));
     this.weaponRecords = new Map(weapons);
     this.weaponLoads = new Map();
+    const dungeonMobs = await json('/assets/dungeon-mobs/catalog.json');
+    Object.assign(this.index.monsters, dungeonMobs);
     await Promise.all(Object.entries(this.index.monsters).map(async ([id, record]) => {
-      this.assets.set('mob-' + id, { record, atlas: await image('/assets/mobs/' + id + '.webp') });
+      const folder = Object.hasOwn(dungeonMobs,id) ? 'dungeon-mobs' : 'mobs';
+      this.assets.set('mob-' + id, { record, atlas: await image('/assets/'+folder+'/' + id + '.webp') });
     }));
     // Decorative ground tiles and anchored scenery props. Optional by design:
     // a build without them still renders the procedural ground fallback.
@@ -207,21 +210,28 @@ export class Sprites {
     ctx.save(); ctx.scale(scale, scale); ctx.imageSmoothingEnabled = false;
     ctx.drawImage(frame.canvas, frame.left, frame.top);
     ctx.restore();
+    return {left:frame.left*scale, top:frame.top*scale, width:frame.canvas.width*scale, height:frame.canvas.height*scale};
   }
-  monster(ctx, mob, ms) {
+  monster(ctx, mob, ms, scale = 0.7) {
     const asset = this.assets.get('mob-' + MONSTERS[mob.kind].sprite);
     if (!asset) return;
     const { record, atlas } = asset;
     const offset = mob.stance === 'attack' ? 16 : mob.stance === 'walk' ? 8 : 0;
     const action = record.actions[offset + mob.direction] || record.actions[mob.direction] || record.actions[0];
-    const index = action.frames[Math.floor(ms / action.delayMs) % action.frames.length];
+    let at = Math.floor(ms / action.delayMs) % action.frames.length;
+    if (action.delays) {
+      let t = ms % action.duration;
+      at = 0;
+      while (at+1 < action.frames.length && t >= action.delays[at]) { t-=action.delays[at]; at++; }
+    }
+    const index = action.frames[at];
     const frame = record.frames[index];
     if (!frame) return;
     ctx.save(); ctx.imageSmoothingEnabled = false;
     // Same pixel-to-world ratio for all imported monsters; do not normalize their heights.
-    const scale = 0.7;
     ctx.drawImage(atlas, frame.x, frame.y, frame.width, frame.height, frame.left * scale, frame.top * scale, frame.width * scale, frame.height * scale);
     ctx.restore();
+    return {left:frame.left*scale, top:frame.top*scale, width:frame.width*scale, height:frame.height*scale};
   }
   portrait(c) {
     return this.cachedPortrait(c.job + c.sex, ctx => this.hero(ctx, c, 0, 'idle', 0, 1));

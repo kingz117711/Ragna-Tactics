@@ -156,3 +156,9 @@ item database above; Ragnarok Online artwork is not covered by it.
 ## World environments
 
 The 27 fixed-view environments, shared cutout props and terrain material samples under public/assets/world-art were created for Ragna Tactics with OpenAI image generation and project-authored composition and placement data. The player's supplied gameplay screenshots and publisher material informed the visual direction. The original reference screenshots are external to the shipped asset set. Existing imported character and monster assets retain the provenance listed above.
+
+## Regional dungeon monsters
+
+Thief Bug (1051), Marse (1144) and Obeaune (1044) use the owner’s pinned [Prontera-Grind assets](https://github.com/KzeR7/Prontera-Grind/tree/f47bf27e3092c385ba050da1cdb2fde4176f5183). Tarou (1175), Martin (1145) and Skeleton Worker (1169) use native directional animations from the [LATAM Tools image service](https://assets.latam-tools.com.br/image?job=1175&action=0&canvas=512x512%2B256%2B400). Credits for the underlying Ragnarok artwork remain with its respective owners. Public availability establishes provenance only.
+
+Monster identities were cross-checked against the [pinned rAthena Renewal monster database](https://github.com/rathena/rathena/blob/d4b8e7b8f16061cc2496d377ac8f777ce72a4f39/db/re/mob_db.yml). Each source URL and hash is recorded in `public/assets/dungeon-mobs/provenance.json`. Run `python scripts/import_dungeon_mobs.py --verify` for offline verification.
