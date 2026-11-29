@@ -1383,6 +1383,10 @@ async function settle(elapsed, { activeTab = false } = {}) {
 }
 
 document.addEventListener('click', event => {
+  if (commandTab === 'party' && !event.target.closest('.command-deck')) {
+    commandTab = 'orders';
+    renderCommandDeck();
+  }
   if (!state || !ready) return;
   // Skill training is reachable from both the Character panel and the Skills
   // modal, so it is handled before either surface claims the click.
@@ -1555,7 +1559,11 @@ document.addEventListener('click', event => {
     return;
   }
   const commandTabButton = event.target.closest('[data-command-tab]');
-  if (commandTabButton) { commandTab = commandTabButton.dataset.commandTab; renderUI(); return; }
+  if (commandTabButton) {
+    const nextTab = commandTabButton.dataset.commandTab;
+    commandTab = nextTab === 'party' && commandTab === 'party' ? 'orders' : nextTab;
+    renderUI(); return;
+  }
   const shopPotion = event.target.closest('[data-shop-potion]');
   if (shopPotion) {
     const id = shopPotion.dataset.shopPotion, quantity = Number(shopPotion.dataset.quantity);
