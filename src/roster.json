@@ -1,0 +1,1876 @@
+{
+  "schema": 1,
+  "note": "Generated staging content, not official RO balance or live spawns.",
+  "monsters": {
+    "hornet": {
+      "name": "Hornet",
+      "sprite": "1004",
+      "level": 7,
+      "role": "field",
+      "hp": 259,
+      "atk": 26,
+      "def": 2,
+      "exp": 59,
+      "jobExp": 35,
+      "zeny": 26,
+      "material": "Bee Sting",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "wind",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "gungnir_1413",
+          "guard_2101",
+          "sunglasses_2201",
+          "cotton_shirt_2301",
+          "sandals_2401",
+          "hood_2501"
+        ]
+      },
+      "destinations": [
+        "prontera-culvert"
+      ]
+    },
+    "pupa": {
+      "name": "Pupa",
+      "sprite": "1008",
+      "level": 5,
+      "role": "field",
+      "hp": 175,
+      "atk": 20,
+      "def": 1,
+      "exp": 45,
+      "jobExp": 27,
+      "zeny": 20,
+      "material": "Chrysalis",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "earth",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "gungnir_1413",
+          "guard_2101",
+          "sunglasses_2201",
+          "cotton_shirt_2301",
+          "sandals_2401",
+          "hood_2501"
+        ]
+      },
+      "destinations": [
+        "prontera-culvert"
+      ]
+    },
+    "obeaune": {
+      "name": "Obeaune",
+      "sprite": "1044",
+      "level": 25,
+      "role": "field",
+      "hp": 1735,
+      "atk": 80,
+      "def": 8,
+      "exp": 185,
+      "jobExp": 107,
+      "zeny": 80,
+      "material": "Mermaid Heart",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "water",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "angel_s_reincarnation_2420",
+          "belt_2627",
+          "fortune_sword_1223",
+          "silver_guard_2146",
+          "puente_robe_15012",
+          "angelic_cardigan_2521"
+        ]
+      },
+      "destinations": [
+        "byalan-dungeon"
+      ]
+    },
+    "deviace": {
+      "name": "Deviace",
+      "sprite": "1108",
+      "level": 31,
+      "role": "elite",
+      "hp": 5030,
+      "atk": 98,
+      "def": 10,
+      "exp": 454,
+      "jobExp": 262,
+      "zeny": 196,
+      "material": "Deviace Scale",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "water",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "buster_1357",
+          "mink_coat_2311",
+          "safety_boots_2413",
+          "shinobi_sash_2654",
+          "wonder_nutshell_5050",
+          "water_dragon_coat_20728"
+        ]
+      },
+      "destinations": [
+        "byalan-dungeon"
+      ]
+    },
+    "familiar": {
+      "name": "Familiar",
+      "sprite": "1005",
+      "level": 32,
+      "role": "field",
+      "hp": 2659,
+      "atk": 101,
+      "def": 10,
+      "exp": 234,
+      "jobExp": 135,
+      "zeny": 101,
+      "material": "Bat Tooth",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "neutral",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "buster_1357",
+          "mink_coat_2311",
+          "safety_boots_2413",
+          "shinobi_sash_2654",
+          "wonder_nutshell_5050",
+          "water_dragon_coat_20728"
+        ]
+      },
+      "destinations": [
+        "mjolnir-dead-pit"
+      ]
+    },
+    "stalacticGolem": {
+      "name": "Stalactic Golem",
+      "sprite": "1278",
+      "level": 40,
+      "role": "elite",
+      "hp": 7910,
+      "atk": 125,
+      "def": 13,
+      "exp": 580,
+      "jobExp": 334,
+      "zeny": 250,
+      "material": "Stone Heart",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "earth",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "full_plate_2316",
+          "safety_ring_2615",
+          "noble_cross_16029",
+          "aegir_shoes_22059",
+          "wonder_nutshell_5050",
+          "water_dragon_coat_20728"
+        ]
+      },
+      "destinations": [
+        "mjolnir-dead-pit"
+      ]
+    },
+    "skeletonSoldier": {
+      "name": "Skeleton",
+      "sprite": "1076",
+      "level": 20,
+      "role": "field",
+      "hp": 1195,
+      "atk": 65,
+      "def": 6,
+      "exp": 150,
+      "jobExp": 87,
+      "zeny": 65,
+      "material": "Old Hilt",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "undead",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "dragonfly_sitting_foxtail_staff_1685",
+          "angelic_guard_2116",
+          "angelic_cardigan_2521",
+          "ring_2601",
+          "spore_hat_5029",
+          "red_eco_friendly_shoes_22077"
+        ]
+      },
+      "destinations": [
+        "sunken-ship"
+      ]
+    },
+    "whisper": {
+      "name": "Whisper",
+      "sprite": "1179",
+      "level": 26,
+      "role": "field",
+      "hp": 1855,
+      "atk": 83,
+      "def": 8,
+      "exp": 192,
+      "jobExp": 111,
+      "zeny": 83,
+      "material": "Fabric",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "ghost",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "eden_group_foxtail_i_1699",
+          "angel_s_reincarnation_2420",
+          "belt_2627",
+          "silver_guard_2146",
+          "puente_robe_15012",
+          "angelic_cardigan_2521"
+        ]
+      },
+      "destinations": [
+        "sunken-ship"
+      ]
+    },
+    "crab": {
+      "name": "Crab",
+      "sprite": "1073",
+      "level": 35,
+      "role": "field",
+      "hp": 3115,
+      "atk": 110,
+      "def": 11,
+      "exp": 255,
+      "jobExp": 147,
+      "zeny": 110,
+      "material": "Crab Shell",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "water",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "celebrant_s_mitten_2617",
+          "buster_1357",
+          "mink_coat_2311",
+          "safety_boots_2413",
+          "wonder_nutshell_5050",
+          "water_dragon_coat_20728"
+        ]
+      },
+      "destinations": [
+        "turtle-island"
+      ]
+    },
+    "seaOtter": {
+      "name": "Sea Otter",
+      "sprite": "1323",
+      "level": 43,
+      "role": "field",
+      "hp": 4507,
+      "atk": 134,
+      "def": 14,
+      "exp": 311,
+      "jobExp": 179,
+      "zeny": 134,
+      "material": "Otter Fur",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "water",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "full_plate_2316",
+          "safety_ring_2615",
+          "noble_cross_16029",
+          "aegir_shoes_22059",
+          "wonder_nutshell_5050",
+          "water_dragon_coat_20728"
+        ]
+      },
+      "destinations": [
+        "turtle-island"
+      ]
+    },
+    "horn": {
+      "name": "Horn",
+      "sprite": "1128",
+      "level": 30,
+      "role": "field",
+      "hp": 2375,
+      "atk": 95,
+      "def": 10,
+      "exp": 220,
+      "jobExp": 127,
+      "zeny": 95,
+      "material": "Horn Shell",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "earth",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "buster_1357",
+          "mink_coat_2311",
+          "safety_boots_2413",
+          "shinobi_sash_2654",
+          "wonder_nutshell_5050",
+          "water_dragon_coat_20728"
+        ]
+      },
+      "destinations": [
+        "ant-hell"
+      ]
+    },
+    "mantis": {
+      "name": "Mantis",
+      "sprite": "1139",
+      "level": 38,
+      "role": "field",
+      "hp": 3607,
+      "atk": 119,
+      "def": 12,
+      "exp": 276,
+      "jobExp": 159,
+      "zeny": 119,
+      "material": "Mantis Scythe",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "earth",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "celebrant_s_mitten_2617",
+          "buster_1357",
+          "mink_coat_2311",
+          "safety_boots_2413",
+          "wonder_nutshell_5050",
+          "water_dragon_coat_20728"
+        ]
+      },
+      "destinations": [
+        "ant-hell"
+      ]
+    },
+    "mummy": {
+      "name": "Mummy",
+      "sprite": "1041",
+      "level": 41,
+      "role": "field",
+      "hp": 4135,
+      "atk": 128,
+      "def": 13,
+      "exp": 297,
+      "jobExp": 171,
+      "zeny": 128,
+      "material": "Rotten Bandage",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "undead",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "full_plate_2316",
+          "safety_ring_2615",
+          "noble_cross_16029",
+          "aegir_shoes_22059",
+          "wonder_nutshell_5050",
+          "water_dragon_coat_20728"
+        ]
+      },
+      "destinations": [
+        "pyramid-dungeon"
+      ]
+    },
+    "isis": {
+      "name": "Isis",
+      "sprite": "1029",
+      "level": 48,
+      "role": "elite",
+      "hp": 11014,
+      "atk": 149,
+      "def": 16,
+      "exp": 692,
+      "jobExp": 398,
+      "zeny": 298,
+      "material": "Shining Scale",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "neutral",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "balmung_1161",
+          "dragon_breath_2527",
+          "half_megingjard_2856",
+          "half_brynhild_15023",
+          "aegir_shoes_22059",
+          "wonder_nutshell_5050"
+        ]
+      },
+      "destinations": [
+        "pyramid-dungeon"
+      ]
+    },
+    "minorous": {
+      "name": "Minorous",
+      "sprite": "1149",
+      "level": 53,
+      "role": "elite",
+      "hp": 13214,
+      "atk": 164,
+      "def": 17,
+      "exp": 762,
+      "jobExp": 438,
+      "zeny": 328,
+      "material": "Nose Ring",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "fire",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "giant_axe_1387",
+          "advanced_arm_guard_2119",
+          "spiky_band_2258",
+          "ninja_suit_2337",
+          "eye_of_dullahan_2614",
+          "dragon_breath_2527"
+        ]
+      },
+      "destinations": [
+        "sphinx"
+      ]
+    },
+    "anubis": {
+      "name": "Anubis",
+      "sprite": "1098",
+      "level": 61,
+      "role": "elite",
+      "hp": 17150,
+      "atk": 188,
+      "def": 20,
+      "exp": 874,
+      "jobExp": 502,
+      "zeny": 376,
+      "material": "Anubis Wrapping",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "undead",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "mysterious_foxtail_staff_1690",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949",
+          "2012_rwc_winners_helmet_18828",
+          "orleans_s_server_2123"
+        ]
+      },
+      "destinations": [
+        "sphinx"
+      ]
+    },
+    "marionette": {
+      "name": "Marionette",
+      "sprite": "1143",
+      "level": 44,
+      "role": "field",
+      "hp": 4699,
+      "atk": 137,
+      "def": 14,
+      "exp": 318,
+      "jobExp": 183,
+      "zeny": 137,
+      "material": "Puppet String",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "ghost",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "full_plate_2316",
+          "safety_ring_2615",
+          "noble_cross_16029",
+          "aegir_shoes_22059",
+          "wonder_nutshell_5050",
+          "water_dragon_coat_20728"
+        ]
+      },
+      "destinations": [
+        "geffen-dungeon",
+        "biolabs-2f"
+      ]
+    },
+    "evilDruid": {
+      "name": "Evil Druid",
+      "sprite": "1117",
+      "level": 53,
+      "role": "elite",
+      "hp": 13214,
+      "atk": 164,
+      "def": 17,
+      "exp": 762,
+      "jobExp": 438,
+      "zeny": 328,
+      "material": "Torn Robe",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "undead",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "giant_axe_1387",
+          "advanced_arm_guard_2119",
+          "spiky_band_2258",
+          "ninja_suit_2337",
+          "eye_of_dullahan_2614",
+          "dragon_breath_2527"
+        ]
+      },
+      "destinations": [
+        "geffen-dungeon",
+        "rachel-sanctuary"
+      ]
+    },
+    "orcWarrior": {
+      "name": "Orc Warrior",
+      "sprite": "1023",
+      "level": 55,
+      "role": "field",
+      "hp": 7075,
+      "atk": 170,
+      "def": 18,
+      "exp": 395,
+      "jobExp": 227,
+      "zeny": 170,
+      "material": "Orcish Voucher",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "earth",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "orleans_s_server_2123",
+          "meteo_plate_armor_2364",
+          "goibne_s_greaves_2419",
+          "goibne_s_spaulders_2520",
+          "goibne_s_helm_5128",
+          "giant_axe_1387"
+        ]
+      },
+      "destinations": [
+        "orc-village"
+      ]
+    },
+    "orcArcher": {
+      "name": "Orc Archer",
+      "sprite": "1189",
+      "level": 64,
+      "role": "ranged",
+      "hp": 9379,
+      "atk": 197,
+      "def": 21,
+      "exp": 458,
+      "jobExp": 263,
+      "zeny": 197,
+      "material": "Orcish Bow String",
+      "speed": 2,
+      "range": 7,
+      "interval": 1.8,
+      "element": "earth",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "mysterious_foxtail_staff_1690",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949",
+          "2012_rwc_winners_helmet_18828",
+          "orleans_s_server_2123"
+        ]
+      },
+      "destinations": [
+        "orc-village",
+        "biolabs-2f"
+      ]
+    },
+    "zenorc": {
+      "name": "Zenorc",
+      "sprite": "1177",
+      "level": 66,
+      "role": "field",
+      "hp": 9935,
+      "atk": 203,
+      "def": 22,
+      "exp": 472,
+      "jobExp": 271,
+      "zeny": 203,
+      "material": "Zenorc Fang",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "neutral",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "valkyrja_s_shield_2115",
+          "mysterious_foxtail_staff_1690",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949",
+          "2012_rwc_winners_helmet_18828"
+        ]
+      },
+      "destinations": [
+        "orc-dungeon"
+      ]
+    },
+    "ghoul": {
+      "name": "Ghoul",
+      "sprite": "1036",
+      "level": 74,
+      "role": "field",
+      "hp": 12319,
+      "atk": 227,
+      "def": 24,
+      "exp": 528,
+      "jobExp": 303,
+      "zeny": 227,
+      "material": "Ghoul Nail",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "undead",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "bone_helm_5017",
+          "valkyrja_s_shield_2115",
+          "mysterious_foxtail_staff_1690",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949"
+        ]
+      },
+      "destinations": [
+        "orc-dungeon"
+      ]
+    },
+    "tirfing": {
+      "name": "Ogretooth (Tirfing)",
+      "sprite": "1204",
+      "level": 76,
+      "role": "elite",
+      "hp": 25910,
+      "atk": 233,
+      "def": 25,
+      "exp": 1084,
+      "jobExp": 622,
+      "zeny": 466,
+      "material": "Cursed Sword Fragment",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "neutral",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "bone_helm_5017",
+          "valkyrja_s_shield_2115",
+          "mysterious_foxtail_staff_1690",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949"
+        ]
+      },
+      "destinations": [
+        "clock-tower"
+      ]
+    },
+    "wraith": {
+      "name": "Wraith",
+      "sprite": "1192",
+      "level": 84,
+      "role": "field",
+      "hp": 15659,
+      "atk": 257,
+      "def": 28,
+      "exp": 598,
+      "jobExp": 343,
+      "zeny": 257,
+      "material": "Tattered Shroud",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "undead",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "staff_of_destruction_2000",
+          "bone_helm_5017",
+          "valkyrja_s_shield_2115",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949"
+        ]
+      },
+      "destinations": [
+        "clock-tower",
+        "thanatos-tower"
+      ]
+    },
+    "abysmalKnight": {
+      "name": "Abysmal Knight",
+      "sprite": "1219",
+      "level": 89,
+      "role": "elite",
+      "hp": 34958,
+      "atk": 272,
+      "def": 29,
+      "exp": 1266,
+      "jobExp": 726,
+      "zeny": 544,
+      "material": "Reins",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "neutral",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "staff_of_destruction_2000",
+          "bone_helm_5017",
+          "valkyrja_s_shield_2115",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949"
+        ]
+      },
+      "destinations": [
+        "glast-heim",
+        "thanatos-tower",
+        "biolabs-3f"
+      ]
+    },
+    "darkLord": {
+      "name": "Dark Lord",
+      "sprite": "1272",
+      "level": 97,
+      "role": "boss",
+      "hp": 164792,
+      "atk": 296,
+      "def": 32,
+      "exp": 2756,
+      "jobExp": 1580,
+      "zeny": 2368,
+      "material": "Dark Crown Fragment",
+      "speed": 1.4,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "undead",
+      "cardChance": 0.1,
+      "gearDrop": {
+        "chance": 0.25,
+        "pool": [
+          "staff_of_destruction_2000",
+          "bone_helm_5017",
+          "valkyrja_s_shield_2115",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949"
+        ]
+      },
+      "destinations": [
+        "glast-heim",
+        "biolabs-3f"
+      ]
+    },
+    "lunatic": {
+      "name": "Lunatic",
+      "sprite": "1063",
+      "level": 5,
+      "role": "field",
+      "hp": 175,
+      "atk": 20,
+      "def": 1,
+      "exp": 45,
+      "jobExp": 27,
+      "zeny": 20,
+      "material": "Soft Fur",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "neutral",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "gungnir_1413",
+          "guard_2101",
+          "sunglasses_2201",
+          "cotton_shirt_2301",
+          "sandals_2401",
+          "hood_2501"
+        ]
+      },
+      "destinations": [
+        "prontera-culvert"
+      ]
+    },
+    "chocho": {
+      "name": "Chonchon",
+      "sprite": "1011",
+      "level": 8,
+      "role": "field",
+      "hp": 307,
+      "atk": 29,
+      "def": 2,
+      "exp": 66,
+      "jobExp": 39,
+      "zeny": 29,
+      "material": "Chocho Acorn",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "earth",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "gungnir_1413",
+          "guard_2101",
+          "sunglasses_2201",
+          "cotton_shirt_2301",
+          "sandals_2401",
+          "hood_2501"
+        ]
+      },
+      "destinations": [
+        "prontera-culvert"
+      ]
+    },
+    "eddga": {
+      "name": "Eddga",
+      "sprite": "1115",
+      "level": 105,
+      "role": "boss",
+      "hp": 191800,
+      "atk": 320,
+      "def": 35,
+      "exp": 2980,
+      "jobExp": 1708,
+      "zeny": 2560,
+      "material": "Tiger Footskin",
+      "speed": 1.4,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "fire",
+      "cardChance": 0.1,
+      "gearDrop": {
+        "chance": 0.25,
+        "pool": [
+          "staff_of_destruction_2000",
+          "bone_helm_5017",
+          "valkyrja_s_shield_2115",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949"
+        ]
+      },
+      "destinations": [
+        "magma-dungeon"
+      ]
+    },
+    "pasana": {
+      "name": "Pasana",
+      "sprite": "1154",
+      "level": 101,
+      "role": "field",
+      "hp": 22255,
+      "atk": 308,
+      "def": 33,
+      "exp": 717,
+      "jobExp": 411,
+      "zeny": 308,
+      "material": "Torn Desert Cloth",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "fire",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "staff_of_destruction_2000",
+          "bone_helm_5017",
+          "valkyrja_s_shield_2115",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949"
+        ]
+      },
+      "destinations": [
+        "sphinx",
+        "magma-dungeon"
+      ]
+    },
+    "petit": {
+      "name": "Petit",
+      "sprite": "1155",
+      "level": 116,
+      "role": "field",
+      "hp": 29035,
+      "atk": 353,
+      "def": 38,
+      "exp": 822,
+      "jobExp": 471,
+      "zeny": 353,
+      "material": "Dragon Scale",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "earth",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "staff_of_destruction_2000",
+          "bone_helm_5017",
+          "valkyrja_s_shield_2115",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949"
+        ]
+      },
+      "destinations": [
+        "abyss-lake"
+      ]
+    },
+    "merman": {
+      "name": "Merman",
+      "sprite": "1264",
+      "level": 124,
+      "role": "ranged",
+      "hp": 33019,
+      "atk": 377,
+      "def": 41,
+      "exp": 878,
+      "jobExp": 503,
+      "zeny": 377,
+      "material": "Merman Spear Fragment",
+      "speed": 2,
+      "range": 7,
+      "interval": 1.8,
+      "element": "water",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "staff_of_destruction_2000",
+          "bone_helm_5017",
+          "valkyrja_s_shield_2115",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949"
+        ]
+      },
+      "destinations": [
+        "abyss-lake"
+      ]
+    },
+    "nineTail": {
+      "name": "Nine Tail",
+      "sprite": "1180",
+      "level": 128,
+      "role": "elite",
+      "hp": 70214,
+      "atk": 389,
+      "def": 42,
+      "exp": 1812,
+      "jobExp": 1038,
+      "zeny": 778,
+      "material": "Nine Tail Fur",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "fire",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "staff_of_destruction_2000",
+          "bone_helm_5017",
+          "valkyrja_s_shield_2115",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949"
+        ]
+      },
+      "destinations": [
+        "thanatos-tower"
+      ]
+    },
+    "wolf": {
+      "name": "Wolf",
+      "sprite": "1013",
+      "level": 12,
+      "role": "field",
+      "hp": 539,
+      "atk": 41,
+      "def": 4,
+      "exp": 94,
+      "jobExp": 55,
+      "zeny": 41,
+      "material": "Wolf Claw",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "earth",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "enriched_foxtail_staff_1683",
+          "temporal_boots_2499",
+          "recovery_ring_2936",
+          "sedora_hat_18727",
+          "ring_of_calamity_28523",
+          "guard_2101"
+        ]
+      },
+      "destinations": [
+        "orc-village"
+      ]
+    },
+    "snowier": {
+      "name": "Snowier",
+      "sprite": "1775",
+      "level": 104,
+      "role": "field",
+      "hp": 23539,
+      "atk": 317,
+      "def": 34,
+      "exp": 738,
+      "jobExp": 423,
+      "zeny": 317,
+      "material": "Ice Heart",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "water",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "staff_of_destruction_2000",
+          "bone_helm_5017",
+          "valkyrja_s_shield_2115",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949"
+        ]
+      },
+      "destinations": [
+        "ice-dungeon"
+      ]
+    },
+    "marineSphere": {
+      "name": "Marine Sphere",
+      "sprite": "1142",
+      "level": 110,
+      "role": "field",
+      "hp": 26215,
+      "atk": 335,
+      "def": 36,
+      "exp": 780,
+      "jobExp": 447,
+      "zeny": 335,
+      "material": "Marine Sphere Shell",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "water",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "staff_of_destruction_2000",
+          "bone_helm_5017",
+          "valkyrja_s_shield_2115",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949"
+        ]
+      },
+      "destinations": [
+        "byalan-dungeon",
+        "ice-dungeon"
+      ]
+    },
+    "kapha": {
+      "name": "Kapha",
+      "sprite": "1406",
+      "level": 112,
+      "role": "field",
+      "hp": 27139,
+      "atk": 341,
+      "def": 37,
+      "exp": 794,
+      "jobExp": 455,
+      "zeny": 341,
+      "material": "Kapha Shell",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "water",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "staff_of_destruction_2000",
+          "bone_helm_5017",
+          "valkyrja_s_shield_2115",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949"
+        ]
+      },
+      "destinations": [
+        "turtle-island"
+      ]
+    },
+    "liMeMangRyang": {
+      "name": "Jing Guai (Li Me Mang Ryang)",
+      "sprite": "1517",
+      "level": 122,
+      "role": "elite",
+      "hp": 63998,
+      "atk": 371,
+      "def": 40,
+      "exp": 1728,
+      "jobExp": 990,
+      "zeny": 742,
+      "material": "Spirit Token",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "ghost",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "staff_of_destruction_2000",
+          "bone_helm_5017",
+          "valkyrja_s_shield_2115",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949"
+        ]
+      },
+      "destinations": [
+        "rachel-sanctuary"
+      ]
+    },
+    "metaller": {
+      "name": "Metaller",
+      "sprite": "1052",
+      "level": 25,
+      "role": "field",
+      "hp": 1735,
+      "atk": 80,
+      "def": 8,
+      "exp": 185,
+      "jobExp": 107,
+      "zeny": 80,
+      "material": "Grasshopper Leg",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "fire",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "angel_s_reincarnation_2420",
+          "belt_2627",
+          "fortune_sword_1223",
+          "silver_guard_2146",
+          "puente_robe_15012",
+          "angelic_cardigan_2521"
+        ]
+      },
+      "destinations": [
+        "juno-field"
+      ]
+    },
+    "anacondaq": {
+      "name": "Anacondaq",
+      "sprite": "1030",
+      "level": 32,
+      "role": "field",
+      "hp": 2659,
+      "atk": 101,
+      "def": 10,
+      "exp": 234,
+      "jobExp": 135,
+      "zeny": 101,
+      "material": "Venom Fang",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "poison",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "buster_1357",
+          "mink_coat_2311",
+          "safety_boots_2413",
+          "shinobi_sash_2654",
+          "wonder_nutshell_5050",
+          "water_dragon_coat_20728"
+        ]
+      },
+      "destinations": [
+        "juno-field"
+      ]
+    },
+    "savage": {
+      "name": "Savage",
+      "sprite": "1166",
+      "level": 36,
+      "role": "field",
+      "hp": 3275,
+      "atk": 113,
+      "def": 12,
+      "exp": 262,
+      "jobExp": 151,
+      "zeny": 113,
+      "material": "Mane",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "earth",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "celebrant_s_mitten_2617",
+          "buster_1357",
+          "mink_coat_2311",
+          "safety_boots_2413",
+          "wonder_nutshell_5050",
+          "water_dragon_coat_20728"
+        ]
+      },
+      "destinations": [
+        "juno-field"
+      ]
+    },
+    "stapo": {
+      "name": "Stapo",
+      "sprite": "1836",
+      "level": 91,
+      "role": "field",
+      "hp": 18235,
+      "atk": 278,
+      "def": 30,
+      "exp": 647,
+      "jobExp": 371,
+      "zeny": 278,
+      "material": "Stapo Pebble",
+      "speed": 2,
+      "range": 1.8,
+      "interval": 1.8,
+      "element": "earth",
+      "cardChance": 0.02,
+      "gearDrop": {
+        "chance": 0.08,
+        "pool": [
+          "staff_of_destruction_2000",
+          "bone_helm_5017",
+          "valkyrja_s_shield_2115",
+          "glittering_jacket_2319",
+          "vital_tree_shoes_2450",
+          "silversmith_bracelet_2949"
+        ]
+      },
+      "destinations": [
+        "juno-field"
+      ]
+    }
+  },
+  "cards": {
+    "hornet": {
+      "name": "Hornet Card",
+      "roId": 4019,
+      "atk": 1,
+      "def": 1,
+      "description": "+1 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/hornet.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "pupa": {
+      "name": "Pupa Card",
+      "roId": 4003,
+      "atk": 1,
+      "def": 1,
+      "description": "+1 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/pupa.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "obeaune": {
+      "name": "Obeaune Card",
+      "roId": 4093,
+      "atk": 1,
+      "def": 1,
+      "description": "+1 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/obeaune.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "deviace": {
+      "name": "Deviace Card",
+      "roId": 4125,
+      "atk": 2,
+      "def": 1,
+      "description": "+2 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/deviace.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "familiar": {
+      "name": "Familiar Card",
+      "roId": 4020,
+      "atk": 2,
+      "def": 1,
+      "description": "+2 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/familiar.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "stalacticGolem": {
+      "name": "Stalactic Golem Card",
+      "roId": 4223,
+      "atk": 2,
+      "def": 1,
+      "description": "+2 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/stalacticGolem.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "skeletonSoldier": {
+      "name": "Skeleton Card",
+      "roId": 4025,
+      "atk": 1,
+      "def": 1,
+      "description": "+1 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/skeletonSoldier.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "whisper": {
+      "name": "Whisper Card",
+      "roId": 4102,
+      "atk": 1,
+      "def": 1,
+      "description": "+1 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/whisper.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "crab": {
+      "name": "Crab Card",
+      "roId": 4153,
+      "atk": 2,
+      "def": 1,
+      "description": "+2 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/crab.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "seaOtter": {
+      "name": "Sea Otter Card",
+      "roId": 4326,
+      "atk": 2,
+      "def": 1,
+      "description": "+2 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/seaOtter.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "horn": {
+      "name": "Horn Card",
+      "roId": 4045,
+      "atk": 2,
+      "def": 1,
+      "description": "+2 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/horn.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "mantis": {
+      "name": "Mantis Card",
+      "roId": 4079,
+      "atk": 2,
+      "def": 1,
+      "description": "+2 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/mantis.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "mummy": {
+      "name": "Mummy Card",
+      "roId": 4106,
+      "atk": 2,
+      "def": 1,
+      "description": "+2 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/mummy.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "isis": {
+      "name": "Isis Card",
+      "roId": 4116,
+      "atk": 3,
+      "def": 1,
+      "description": "+3 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/isis.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "minorous": {
+      "name": "Minorous Card",
+      "roId": 4126,
+      "atk": 3,
+      "def": 2,
+      "description": "+3 ATK · +2 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/minorous.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "anubis": {
+      "name": "Anubis Card",
+      "roId": 4138,
+      "atk": 4,
+      "def": 2,
+      "description": "+4 ATK · +2 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/anubis.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "marionette": {
+      "name": "Marionette Card",
+      "roId": 4113,
+      "atk": 2,
+      "def": 1,
+      "description": "+2 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/marionette.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "evilDruid": {
+      "name": "Evil Druid Card",
+      "roId": 4141,
+      "atk": 3,
+      "def": 2,
+      "description": "+3 ATK · +2 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/evilDruid.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "orcWarrior": {
+      "name": "Orc Warrior Card",
+      "roId": 4066,
+      "atk": 3,
+      "def": 2,
+      "description": "+3 ATK · +2 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/orcWarrior.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "orcArcher": {
+      "name": "Orc Archer Card",
+      "roId": 4256,
+      "atk": 4,
+      "def": 2,
+      "description": "+4 ATK · +2 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/orcArcher.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "zenorc": {
+      "name": "Zenorc Card",
+      "roId": 4096,
+      "atk": 4,
+      "def": 2,
+      "description": "+4 ATK · +2 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/zenorc.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "ghoul": {
+      "name": "Ghoul Card",
+      "roId": 4110,
+      "atk": 4,
+      "def": 2,
+      "description": "+4 ATK · +2 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/ghoul.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "tirfing": {
+      "name": "Ogretooth Card",
+      "roId": 4254,
+      "atk": 5,
+      "def": 3,
+      "description": "+5 ATK · +3 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/tirfing.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "wraith": {
+      "name": "Wraith Card",
+      "roId": 4190,
+      "atk": 5,
+      "def": 3,
+      "description": "+5 ATK · +3 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/wraith.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "abysmalKnight": {
+      "name": "Abysmal Knight Card",
+      "roId": 4140,
+      "atk": 5,
+      "def": 3,
+      "description": "+5 ATK · +3 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/abysmalKnight.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "darkLord": {
+      "name": "Dark Lord Card",
+      "roId": 4168,
+      "atk": 6,
+      "def": 3,
+      "description": "+6 ATK · +3 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/darkLord.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "lunatic": {
+      "name": "Lunatic Card",
+      "roId": 4006,
+      "atk": 1,
+      "def": 1,
+      "description": "+1 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/lunatic.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "chocho": {
+      "name": "Chonchon Card",
+      "roId": 4009,
+      "atk": 1,
+      "def": 1,
+      "description": "+1 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/chocho.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "eddga": {
+      "name": "Eddga Card",
+      "roId": 4123,
+      "atk": 7,
+      "def": 4,
+      "description": "+7 ATK · +4 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/eddga.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "pasana": {
+      "name": "Pasana Card",
+      "roId": 4099,
+      "atk": 6,
+      "def": 4,
+      "description": "+6 ATK · +4 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/pasana.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "petit": {
+      "name": "Earth Petite Card",
+      "roId": 4118,
+      "atk": 7,
+      "def": 4,
+      "description": "+7 ATK · +4 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/petit.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "merman": {
+      "name": "Merman Card",
+      "roId": 4199,
+      "atk": 8,
+      "def": 4,
+      "description": "+8 ATK · +4 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/merman.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "nineTail": {
+      "name": "Nine Tail Card",
+      "roId": 4159,
+      "atk": 8,
+      "def": 5,
+      "description": "+8 ATK · +5 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/nineTail.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "wolf": {
+      "name": "Wolf Card",
+      "roId": 4029,
+      "atk": 1,
+      "def": 1,
+      "description": "+1 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/wolf.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "snowier": {
+      "name": "Snowier Card",
+      "roId": 4415,
+      "atk": 6,
+      "def": 4,
+      "description": "+6 ATK · +4 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/snowier.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "marineSphere": {
+      "name": "Marine Sphere Card",
+      "roId": 4084,
+      "atk": 7,
+      "def": 4,
+      "description": "+7 ATK · +4 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/marineSphere.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "kapha": {
+      "name": "Kapha Card",
+      "roId": 4287,
+      "atk": 7,
+      "def": 4,
+      "description": "+7 ATK · +4 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/kapha.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "liMeMangRyang": {
+      "name": "Jing Guai Card",
+      "roId": 4265,
+      "atk": 8,
+      "def": 4,
+      "description": "+8 ATK · +4 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/liMeMangRyang.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "metaller": {
+      "name": "Metaller Card",
+      "roId": 4057,
+      "atk": 1,
+      "def": 1,
+      "description": "+1 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/metaller.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "anacondaq": {
+      "name": "Anacondaq Card",
+      "roId": 4062,
+      "atk": 2,
+      "def": 1,
+      "description": "+2 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/anacondaq.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "savage": {
+      "name": "Savage Card",
+      "roId": 4078,
+      "atk": 2,
+      "def": 1,
+      "description": "+2 ATK · +1 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/savage.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    },
+    "stapo": {
+      "name": "Stapo Card",
+      "roId": 4424,
+      "atk": 6,
+      "def": 3,
+      "description": "+6 ATK · +3 DEF",
+      "icon": "/assets/card-art/card-icon.png",
+      "art": "/assets/card-art/stapo.png",
+      "slotLabel": "Weapon / Armor · provisional bonus"
+    }
+  },
+  "destinations": {
+    "prontera-culvert": [
+      "hornet",
+      "pupa",
+      "lunatic",
+      "chocho"
+    ],
+    "byalan-dungeon": [
+      "obeaune",
+      "deviace",
+      "marineSphere"
+    ],
+    "mjolnir-dead-pit": [
+      "familiar",
+      "stalacticGolem"
+    ],
+    "sunken-ship": [
+      "skeletonSoldier",
+      "whisper"
+    ],
+    "turtle-island": [
+      "crab",
+      "seaOtter",
+      "kapha"
+    ],
+    "ant-hell": [
+      "horn",
+      "mantis"
+    ],
+    "pyramid-dungeon": [
+      "mummy",
+      "isis"
+    ],
+    "sphinx": [
+      "minorous",
+      "anubis",
+      "pasana"
+    ],
+    "geffen-dungeon": [
+      "marionette",
+      "evilDruid"
+    ],
+    "orc-village": [
+      "orcWarrior",
+      "orcArcher",
+      "wolf"
+    ],
+    "orc-dungeon": [
+      "zenorc",
+      "ghoul"
+    ],
+    "clock-tower": [
+      "tirfing",
+      "wraith"
+    ],
+    "glast-heim": [
+      "abysmalKnight",
+      "darkLord"
+    ],
+    "juno-field": [
+      "stapo",
+      "savage",
+      "metaller",
+      "anacondaq"
+    ],
+    "magma-dungeon": [
+      "eddga",
+      "pasana"
+    ],
+    "abyss-lake": [
+      "petit",
+      "merman"
+    ],
+    "thanatos-tower": [
+      "abysmalKnight",
+      "wraith",
+      "nineTail"
+    ],
+    "ice-dungeon": [
+      "snowier",
+      "marineSphere"
+    ],
+    "rachel-sanctuary": [
+      "evilDruid",
+      "liMeMangRyang"
+    ],
+    "biolabs-2f": [
+      "marionette",
+      "orcArcher"
+    ],
+    "biolabs-3f": [
+      "darkLord",
+      "abysmalKnight"
+    ]
+  }
+}

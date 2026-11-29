@@ -29,7 +29,7 @@ and failover, concurrent maps, party EXP, equipment transfers, retreat/defeat,
 boss rewards, deterministic results, exact offline/live parity, four-hour cap,
 legacy tactics defaults, corrupt-save recovery, and invalid import rejection.
 
-Asset verification is offline. It checks all 91 original files against pinned
+Asset verification is offline. It checks all 192 original subset files against pinned
 hashes/lengths and checks the derived runtime index against original catalogs.
 Build emits only runtime files/assets and credits in `dist/`, excluding repo
 metadata, test tools, secrets, and development documentation.
@@ -79,7 +79,7 @@ touch controls, but do not claim device coverage without testing those devices.
 1. Start fresh (export your existing save first). Deploy two Novices together.
 2. Form/split a party. Send one to a different map. Confirm both earn progress
    while you view either map. Use Move/Hold/Farm and focus an enemy.
-3. Return to camp. Refill potions. Advance each Novice at Job Lv. 10 into different
+3. Return to camp. Buy Red Potions at the camp merchant (no refill). Advance each Novice at Job Lv. 10 into different
    jobs. Check stats, original sprites, healing, skills, and saved class identity.
 4. Fight Baphomet, dodge a telegraph, and inspect the reward. Recruit the third
    character. Verify it starts at Novice Lv. 1.
@@ -93,6 +93,26 @@ touch controls, but do not claim device coverage without testing those devices.
 
 Seeded foundation measurement: a default linked duo farming South Prontera for
 300 simulated seconds reached Base Lv. 7 / Novice Job Lv. 10. After returning,
-recovering, choosing Swordsman/Acolyte, and resupplying, they defeated the introductory
+recovering, choosing Swordsman/Acolyte, and buying potions, they defeated the introductory
 boss within a 180-second simulated encounter without manual dodging. This demonstrates
 loop viability; it is not final difficulty tuning or an end-to-end UI measurement.
+
+## Staged roster regression checks (2026-11-29)
+
+`npm test` includes `tests/roster.test.js`: exact 42/51 staging/live totals, 21
+unplaced atlas entries with two candidate species each, generated-file freshness,
+rewards/cards/affinities/basic-gear pools, bestiary placement gating, PNG texture
+routing and deduplicated loading, a real 300-kill loot/save round-trip, and
+First Aid self-only vs ally-healer behavior. Existing RO-art tests still require
+all 46 cards to have genuine 300×400 artwork; there is no staging-art exception.
+
+`npm run test:browser -- tests/browser/roster.spec.js` checks desktop/phone
+startup requests (nine placed textures only), hidden staged book entries, party
+controls in the command deck, no camp-card merchant, context-menu character
+navigation and healer-only tactics. Screenshots: `artifacts/roster-1440.png` and
+`artifacts/roster-390.png`. `npm run smoke` now uses current character Gear-tab
+navigation and basics-only merchant rules. jsdom is a declared dev dependency.
+
+The 2026-11-29 reconstruction passes these focused checks plus the build-browser
+boot test. The full browser run stopped at 5 failures (13 passed, 36 not run);
+that is **not** a full browser pass. See HANDOFF for the remaining failures.

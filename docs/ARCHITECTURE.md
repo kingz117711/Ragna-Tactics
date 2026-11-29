@@ -3,11 +3,12 @@
 ## Runtime
 
 Native browser ES modules, Canvas 2D, and localStorage. No bundler/framework or
-runtime network dependency. Development requires Node.js 22+. Playwright is the
-only development package. All original art is served locally.
+runtime network dependency. Development requires Node.js 22+. Playwright and jsdom are
+development-only test packages. All original art is served locally.
 
 | File | Responsibility |
 | --- | --- |
+| `src/roster.json` / `scripts/build_roster.py` | Generated staged monsters/cards and their editable spec; never enables a map |
 | `src/data.js` | Stable IDs, jobs, playable maps, monster stats, equipment, tuning, save version |
 | `src/atlas.js` | Planned destinations, regional groupings and level filters |
 | `src/sim.js` | Serializable world, seeded RNG, commands, combat, progression, parties, rewards, offline settlement |

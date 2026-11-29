@@ -138,3 +138,19 @@ test('ranks left behind by an earlier job line are dropped, not fatal', () => {
   assert.deepEqual(loaded.skills, { bash: 3 });
   assert.equal(loaded.activeSkill, 'bash');
 });
+
+test('a party with no members survives a save and keeps its name until disbanded', () => {
+  const s = createGame(); command(s, { type: 'party', ids: ['c1', 'c2'], name: 'Reserve' });
+  command(s, { type: 'split', ids: ['c1', 'c2'] });
+  const back = decodeSave(encodeSave(s), 0).state;
+  assert.equal(back.parties.length, 1); assert.equal(back.parties[0].name, 'Reserve'); assert.equal(back.parties[0].leaderId, null);
+});
+
+test('an older single-contract save moves its contract into the list of up to three', () => {
+  const envelope = JSON.parse(encodeSave(createGame(), 1000));
+  envelope.state.bounty = { id: 'harvest', kills: 5 };
+  delete envelope.state.bounties;
+  const loaded = decodeSave(JSON.stringify(envelope), 1000).state;
+  assert.deepEqual(loaded.bounties, [{ id: 'harvest', kills: 5 }]);
+  assert.equal(loaded.bounty, undefined);
+});
