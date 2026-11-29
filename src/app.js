@@ -761,8 +761,13 @@ function workspaceJobs(c) {
   const futureIds = new Set();
   const collect = id => jobChoices(id).forEach(([child]) => { futureIds.add(child); collect(child); });
   collect(c.job);
-  const node = id => {
-    const kids = jobChoices(id).map(([kid]) => kid).filter(kid => trail.has(kid) || kid === c.job || futureIds.has(kid)).map(node).join('');
+  const node = (id, includeDescendants = true) => {
+    // An unadvanced Novice has no committed family yet: show the six first-job choices only.
+    const kids = id === 'novice' && c.job === 'novice'
+      ? jobChoices(id).map(([kid]) => node(kid, false)).join('')
+      : includeDescendants
+        ? jobChoices(id).map(([kid]) => kid).filter(kid => trail.has(kid) || kid === c.job || futureIds.has(kid)).map(kid => node(kid)).join('')
+        : '';
     const isCurrent = id === c.job, isPrevious = trail.has(id) && !isCurrent;
     const isNext = nextIds.has(id), isFuture = futureIds.has(id) && !isNext;
     const state = isCurrent ? 'is-current' : isPrevious ? 'is-previous' : isNext ? 'is-next' : isFuture ? 'is-future' : 'is-other';
