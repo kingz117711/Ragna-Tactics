@@ -50,6 +50,44 @@ export function spentStatPoints(attributes = {}) {
 export function availablePoints(c) {
   return totalStatPoints(c?.level || 1) - spentStatPoints(c?.attributes);
 }
+// Target mix per combat style. Auto-allocation spends points toward these ratios, in order of weight.
+const STAT_FOCUS = {
+  frontline: { str: 5, vit: 2, agi: 2, dex: 1, luk: 1 },
+  tank: { vit: 5, str: 3, agi: 1, dex: 1 },
+  ranged: { dex: 4, agi: 3, str: 1, vit: 1, luk: 1 },
+  control: { dex: 4, agi: 2, str: 1, vit: 1 },
+  caster: { int: 4, dex: 3, vit: 1 },
+  support: { int: 3, vit: 2, dex: 2, str: 1 },
+  hybrid: { str: 2, agi: 2, vit: 2, int: 2, dex: 2 },
+};
+// Builds whose damage comes from spells, so they lean on INT rather than DEX/STR.
+const CASTER_BUILDS = new Set(['mage-bolts', 'mage-control', 'wizard-storm', 'wizard-control', 'sage-elemental', 'priest-exorcist', 'acolyte-striker', 'soul-linker-spirit', 'ninja-magic']);
+// The stat points that the selected combat build would spend, as an {attribute: raises} map a
+// player can commit with the allocate command. Each raise uses the same cost curve as manual training.
+export function autoAllocationPlan(c, budget = availablePoints(c)) {
+  const build = selectedBuild(c.job, c.buildId);
+  const style = build?.style || 'hybrid';
+  const key = CASTER_BUILDS.has(build?.id) ? 'caster' : STAT_FOCUS[style] ? style : 'hybrid';
+  const weights = STAT_FOCUS[key];
+  const draft = { ...(c.attributes || {}) }, plan = {};
+  let remaining = Math.max(0, budget);
+  for (;;) {
+    let best = null;
+    for (const [id, weight] of Object.entries(weights)) {
+      const current = draft[id] || 0;
+      if (current >= ATTRIBUTE_CAP) continue;
+      const cost = statRaiseCost(1 + current);
+      if (cost > remaining) continue;
+      const score = current / weight;
+      if (!best || score < best.score - 1e-9) best = { id, score, cost };
+    }
+    if (!best) break;
+    draft[best.id] = (draft[best.id] || 0) + 1;
+    plan[best.id] = (plan[best.id] || 0) + 1;
+    remaining -= best.cost;
+  }
+  return plan;
+}
 export function refineBonuses(instance) {
   const item = GEAR_ITEMS[instance?.itemId] || (typeof instance === 'string' ? GEAR_ITEMS[instance] : null);
   const level = Math.max(0, Math.min(20, Number(instance?.refine) || 0));
@@ -265,12 +303,12 @@ export function addGearToBag(s,itemId,affixes=[]) {
 // World chat is local until multiplayer exists. Messages live in s.chat; drop and system
 // lines are read from the journal by the UI, so combat code stays unchanged.
 export const CHAT_CHANNELS = ['world', 'whisper', 'guild', 'friends'];
-// The guild's logo has twelve slots. Artwork is supplied later; until then the slots stay empty.
+// The roster's logo has twelve slots. Artwork is supplied later; until then the slots stay empty.
 export const GUILD_LOGO_SLOTS = 12;
-// Guild quests run in order. Each counts progress from the moment its stage opens.
+// Expedition quests run in order. Each counts progress from the moment its stage opens.
 export const GUILD_QUESTS = [
   { id: 'clear-fields', name: 'Clear the fields', text: 'Defeat 100 monsters as one guild.', metric: 'enemiesDefeated', count: 100, reward: 500 },
-  { id: 'keep-word', name: 'Keep your word', text: 'Claim 3 guild contracts.', metric: 'bountiesClaimed', count: 3, reward: 800 },
+  { id: 'keep-word', name: 'Keep your word', text: 'Claim 3 bounty contracts.', metric: 'bountiesClaimed', count: 3, reward: 800 },
   { id: 'sanctuary', name: 'Sanctuary breaker', text: 'Defeat Baphomet.', metric: 'bossKills', count: 1, reward: 1500 },
 ];
 export function guildMetric(s, key) {
@@ -284,7 +322,7 @@ export function guildState(s) {
   const progress = quest ? Math.min(quest.count, Math.max(0, guildMetric(s, quest.metric) - g.questBase)) : quest;
   return { name: g.name, logo: g.logo, quest, progress, complete: !quest, members: s.characters };
 }
-// A guild holds up to this many hunting contracts at once; each counts kills separately.
+// The roster holds up to this many hunting contracts at once; each counts kills separately.
 export const MAX_CONTRACTS = 3;
 export const CHAT_MAX_LENGTH = 200;
 export const CHAT_HISTORY = 200;
@@ -321,7 +359,7 @@ export const ACHIEVEMENTS = [
   { id:'first-hunt', name:'First hunt', text:'Defeat your first monster.', reward:50, done:s=>achievementKills(s)>=1 },
   { id:'hunter-50', name:'Field hand', text:'Defeat 50 monsters.', reward:300, done:s=>achievementKills(s)>=50 },
   { id:'hunter-250', name:'Veteran of the fields', text:'Defeat 250 monsters.', reward:1000, done:s=>achievementKills(s)>=250 },
-  { id:'contract-done', name:'Contract kept', text:'Claim a guild bounty.', reward:200, done:s=>(s.milestones.bountiesClaimed??0)>=1 },
+  { id:'contract-done', name:'Contract kept', text:'Claim a bounty.', reward:200, done:s=>(s.milestones.bountiesClaimed??0)>=1 },
   { id:'first-boss', name:'Sanctuary breaker', text:'Defeat Baphomet.', reward:500, done:s=>s.milestones.bossKills>=1 },
   { id:'mvp-slayer', name:'Desert victor', text:'Defeat Phreeoni.', reward:500, done:s=>Boolean(s.maps?.lair?.bossDefeated) },
   { id:'collector-5', name:'Curious eye', text:'Record five kinds of monster in the book.', reward:200, done:s=>distinctMonsters(s)>=5 },
@@ -362,7 +400,7 @@ export function createGame(seed = 712711) {
   ensureRecords(s);
   for (const map of Object.values(MAPS)) populateField(s, map);
   for (const itemId of ['knife','sword','bow','rod','mace','cotton_shirt','cotton_shirt','guard','guard','cap','cap','hood','hood','sandal','sandal','clip','clip']) addGearToBag(s,itemId);
-  log(s, 'Your guild begins with two Novices. Deploy them together or explore them separately.');
+  log(s, 'Your adventurers begin with two Novices. Deploy them together or explore them separately.');
   return s;
 }
 export function populateField(s, map) {
@@ -453,7 +491,7 @@ export function advanceExpeditionGoals(s) {
       'Both Novices are ready to choose first jobs. Return to camp to advance.',
       'Both first jobs are chosen. Form a party and check supplies before the boss.',
       `Your party is prepared. Baphomet awaits in ${MAPS.arena.name}.`,
-      'Baphomet is defeated. The guild can recruit a third Novice.',
+      'Baphomet is defeated. Your roster can recruit a third Novice.',
       'A third Novice joined the guild. The expedition goals are complete.',
     ];
     for (let i = previous; i < step; i++) log(s, notices[i]);
@@ -525,7 +563,7 @@ function applyCommand(s, cmd) {
     }
   }
   if (cmd.type === 'recruit') {
-    if (s.characters.length >= rosterLimit(s)) return 'Complete guild milestones to unlock another slot.';
+    if (s.characters.length >= rosterLimit(s)) return 'Complete milestones to unlock another slot.';
     const name = String(cmd.name || '').trim().slice(0, 20);
     if (!name) return 'Give your new Novice a name.';
     const id = 'c' + (s.characters.length + 1);
@@ -534,9 +572,9 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'bounty-accept') {
     ensureRecords(s);
-    if (!Object.hasOwn(BOUNTIES,cmd.id)) return 'Choose one available guild contract.';
-    if (s.bounties.some(b => b.id === cmd.id)) return 'Your guild already holds that contract.';
-    if (s.bounties.length >= MAX_CONTRACTS) return `Your guild can hold ${MAX_CONTRACTS} contracts at once.`;
+    if (!Object.hasOwn(BOUNTIES,cmd.id)) return 'Choose one available contract.';
+    if (s.bounties.some(b => b.id === cmd.id)) return 'You already hold that contract.';
+    if (s.bounties.length >= MAX_CONTRACTS) return `You can hold ${MAX_CONTRACTS} contracts at once.`;
     s.bounties.push({ id:cmd.id, kills:0 }); log(s,'Accepted ' + BOUNTIES[cmd.id].name + '.'); return null;
   }
   if (cmd.type === 'bounty-claim' || cmd.type === 'bounty-abandon') {
@@ -566,7 +604,7 @@ function applyCommand(s, cmd) {
   if (cmd.type === 'guild-rename') {
     ensureRecords(s);
     const name = typeof cmd.name === 'string' ? cmd.name.trim() : '';
-    if (!name || name.length > 24) return 'Guild names are 1 to 24 characters.';
+    if (!name || name.length > 24) return 'Roster names are 1 to 24 characters.';
     s.guild.name = name;
     return null;
   }
@@ -580,12 +618,12 @@ function applyCommand(s, cmd) {
   if (cmd.type === 'guild-quest-claim') {
     ensureRecords(s);
     const quest = GUILD_QUESTS[s.guild.questStage];
-    if (!quest) return 'Every guild quest is complete.';
+    if (!quest) return 'Every expedition quest is complete.';
     if (guildMetric(s, quest.metric) - s.guild.questBase < quest.count) return 'The guild quest is not complete yet.';
     s.inventory.zeny += quest.reward;
     s.guild.questStage++;
     s.guild.questBase = s.guild.questStage < GUILD_QUESTS.length ? guildMetric(s, GUILD_QUESTS[s.guild.questStage].metric) : 0;
-    log(s, `Guild quest ${quest.name} complete: ${quest.reward} Zeny.`);
+    log(s, `Expedition quest ${quest.name} complete: ${quest.reward} Zeny.`);
     return null;
   }
   if (cmd.type === 'chat-send') {
@@ -595,7 +633,7 @@ function applyCommand(s, cmd) {
     if (!text || text.length > CHAT_MAX_LENGTH) return `Messages are 1 to ${CHAT_MAX_LENGTH} characters.`;
     const to = cmd.channel === 'whisper' ? String(cmd.target || '').trim() : null;
     if (cmd.channel === 'whisper' && (!to || to.length > 20)) return 'Whisper to a name of up to 20 characters.';
-    s.chat.push({ id: s.nextId++, time: s.time, channel: cmd.channel, from: s.characters[0]?.name || 'Guild', to, text });
+    s.chat.push({ id: s.nextId++, time: s.time, channel: cmd.channel, from: s.characters[0]?.name || 'Team', to, text });
     s.chat.splice(0, Math.max(0, s.chat.length - CHAT_HISTORY));
     return null;
   }
@@ -703,7 +741,7 @@ function applyCommand(s, cmd) {
   if (!selected.length) return 'Select at least one adventurer.';
   if (cmd.type === 'party') {
     if (selected.length < 2) return 'Select at least two characters to form a party.';
-    if (s.parties.length >= MAX_PARTIES) return `A guild keeps at most ${MAX_PARTIES} parties.`;
+    if (s.parties.length >= MAX_PARTIES) return `You can keep at most ${MAX_PARTIES} parties.`;
     if (selected.some(c => c.mapId !== selected[0].mapId)) return 'Gather the selected characters on the same map first.';
     if (selected.some(c => engaged(s, c))) return 'Regroup after combat before changing parties.';
     if (selected.some(c => c.partyId)) return 'Split those adventurers from their current party first.';
@@ -1222,7 +1260,7 @@ export function gainExp(s, c, exp, jobExp) {
   while (c.jobLevel < cap && c.jobExp >= jobNeed(c.jobLevel)) { c.jobExp -= jobNeed(c.jobLevel); c.jobLevel++; }
   if (c.jobLevel >= cap) c.jobExp = Math.min(c.jobExp, jobNeed(cap));
   if (c.job === 'novice' && previousJobLevel < 10 && c.jobLevel === 10) {
-    log(s, c.name + ' can now choose a first job at guild camp.');
+    log(s, c.name + ' can now choose a first job in town.');
   }
 }
 function kill(s, m, killer) {
@@ -1267,7 +1305,7 @@ function kill(s, m, killer) {
   if (m.kind === 'baphomet') {
     s.milestones.bossKills++; s.inventory.equipment.sanctuary++; s.maps.arena.bossDefeated = true;
     s.maps.arena.telegraph = null;
-    log(s, 'Baphomet defeated! A Sanctuary relic is in storage. Check your guild milestones.');
+    log(s, 'Baphomet defeated! A Sanctuary relic is in storage. Check your milestones.');
   }
   // New gear and refine drops are rolled after legacy drops to preserve their seeded outcomes.
   if (random(s) < 0.035) {

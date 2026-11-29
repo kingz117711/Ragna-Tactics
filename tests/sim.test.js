@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals, canHeal, canHealAllies, character, sellPrice, ensureRecords, discoverRecords, addGearToBag, achievementState, guildState, GUILD_QUESTS, activeCardCombos } from '../src/sim.js';
+import { autoAllocationPlan, availablePoints, createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals, canHeal, canHealAllies, character, sellPrice, ensureRecords, discoverRecords, addGearToBag, achievementState, guildState, GUILD_QUESTS, activeCardCombos } from '../src/sim.js';
 import { PET_GRADE_INFO } from '../src/pets.js';
+import { ATTRIBUTE_CAP } from '../src/data.js';
 import { OFFLINE_CAP, MONSTERS, mapBounds, SKILLS, CARDS, CARD_COMBOS } from '../src/data.js';
 const ids = ['c1', 'c2'];
 test('a marked hunt survives manual repositioning, resume and offline settlement', () => {
@@ -510,7 +511,7 @@ test('a guild holds up to three contracts, and each one counts its own kills', (
   const s = createGame(), accept = id => command(s,{type:'bounty-accept',id});
   assert.equal(accept('harvest'),null); assert.equal(accept('crypt'),null); assert.equal(accept('timber'),null);
   assert.match(accept('caravan'), /contracts at once/);
-  assert.match(accept('harvest'), /already holds/);
+  assert.match(accept('harvest'), /already hold that contract/);
   assert.equal(command(s,{type:'bounty-abandon',id:'crypt'}),null);
   assert.equal(accept('caravan'),null);
   assert.equal(s.bounties.length,3);
@@ -892,4 +893,32 @@ test('a card combo is active only while all of its cards are worn and adds its b
   assert.equal(activeCardCombos(c).length, 0);
   assert.equal(withCombo - stats(c).atk, CARDS.skeleton.atk + CARD_COMBOS[0].bonus.atk);
   assert.ok(withCombo > base.atk);
+});
+
+test('auto allocation spends status points toward the selected build and stays within cost and cap', () => {
+  const s = createGame(); const c = s.characters[0];
+  c.level = 99; c.job = 'assassin'; c.buildId = 'assassin-katar'; c.attributes = {};
+  const points = availablePoints(c);
+  const plan = autoAllocationPlan(c);
+  const total = Object.values(plan).reduce((sum, n) => sum + n, 0);
+  assert.ok(total > 0, 'a plan is produced');
+  assert.ok((plan.str || 0) > (plan.int || 0) && (plan.str || 0) > 0 && (plan.agi || 0) > 0, 'melee assassin favours STR and AGI');
+  assert.equal(command(s, { type: 'allocate', ids: [c.id], points: plan }), null);
+  assert.ok(availablePoints(c) >= 0 && availablePoints(c) < points, 'points are spent');
+  assert.ok(Object.values(c.attributes).every(v => v <= ATTRIBUTE_CAP));
+  // Re-running on a spent character only spends what is left, and never over-commits.
+  const again = autoAllocationPlan(c);
+  if (Object.keys(again).length) assert.equal(command(s, { type: 'allocate', ids: [c.id], points: again }), null);
+  assert.ok(availablePoints(c) >= 0);
+});
+
+test('auto allocation follows caster and healer builds rather than melee weights', () => {
+  const s = createGame(); const c = s.characters[0];
+  c.level = 60; c.attributes = {};
+  c.job = 'mage'; c.buildId = 'mage-bolts';
+  const mage = autoAllocationPlan(c);
+  assert.ok(mage.int > (mage.str || 0), 'mage favours INT over STR');
+  c.job = 'acolyte'; c.buildId = 'acolyte-healer'; c.attributes = {};
+  const healer = autoAllocationPlan(c);
+  assert.ok(healer.int > (healer.str || 0) && healer.vit > 0, 'healer favours INT and VIT');
 });
