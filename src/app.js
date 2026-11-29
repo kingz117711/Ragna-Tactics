@@ -24,6 +24,15 @@ let pendingJob = null, statDraft = {};
 let workspacePage = 'overview', workspaceSlot = 'weapon', workspaceOpen = false, inspectedId;
 let multiSelect = false, tacticsExpanded = false, commandTab = 'orders';
 let bagSlotFilter = 'all';
+// Chat and quick links live in the fixed command-tab rail, outside the expandable party panel.
+const commandDeck = document.querySelector('.command-deck');
+const commandTabs = document.querySelector('.command-tabs');
+const chatDock = $('chat');
+const quickLinks = document.querySelector('.command-quick-links');
+const chatStack = document.querySelector('.command-chat-stack');
+commandTabs.append(quickLinks);
+commandDeck.insertBefore(chatDock, $('pane-orders'));
+chatStack.remove();
 
 let atlasLevel = '', atlasPlayable = false, atlasFromDeployment = false;
 // GM tools are opt-in: `?gm=1` in the URL enables the tab on this device and the
