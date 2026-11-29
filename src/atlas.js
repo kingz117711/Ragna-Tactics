@@ -6,7 +6,7 @@ export const ATLAS_REGIONS = [
   {
     id: 'prontera', name: 'Prontera, Izlude & Mt. Mjolnir', color: '#acd496', terrain: 'Open fields, waterways and mines',
     destinations: [
-      destination('meadow', 1, 4, 'Field', 'Novice hunting around the guild camp.'),
+      destination('meadow', 1, 4, 'Field', 'Novice hunting around town.'),
       destination('prontera-culvert', 5, 12, 'Dungeon', 'Short hunting loops along underground waterways.', 'Prontera Culvert'),
       destination('arena', 12, 24, 'Boss', 'Baphomet. Group up and watch for Dark Cross.'),
       destination('byalan-dungeon', 22, 32, 'Dungeon', 'An undersea field with water-element packs and clear retreat routes.', 'Byalan Dungeon'),

@@ -54,6 +54,13 @@ then brings them together for tactical boss encounters.
   Read [Asset credits](ASSET-CREDITS.md); verify with `npm run assets:verify`.
 - The imported `source-catalog.json` files are provenance, not content rosters to
   expose automatically. `public/assets/index.json` and `public/assets/dungeon-mobs/catalog.json` define the supported runtime subset.
+- Staged monsters/cards come from `scripts/build_roster.py`; never hand-edit
+  `src/roster.json` or the generated table in `docs/MOB-ROSTER.md`. Regenerate and
+  run `--check` (included in `assets:verify`). Candidate destinations are not spawn
+  rules. When the owner's map work is ready, follow that guide's integration
+  checklist, review flagged habitat/identity/level fallbacks, and use the shared
+  `PLACED_MONSTERS` / `PLACED_CARDS` gates. Never enable staging merely because
+  an atlas row or native asset exists.
 - Every job must keep its own native body in both genders: the shipped wardrobe covers
   19 jobs, `public/assets/wardrobe/classes/` (built by `scripts/import_class_sprites.py`,
   indexed under `classWardrobe`) covers the other 40. Never point a class at a parent's

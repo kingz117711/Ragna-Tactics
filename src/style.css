@@ -1975,6 +1975,7 @@ select{
     display:block;
     position:sticky;
     top:-8px;
+    z-index:2;
     float:right;
     margin:-6px -4px 0 0;
     background:#1d3335
@@ -2228,7 +2229,7 @@ select{
   z-index: 13;
   display: flex;
   flex-direction: column;
-  width: min(366px, 55%);
+  width: min(403px, 60.5%);
   right: 8px;
   top: 52px;
   bottom: min(140px, 27%);
@@ -2243,6 +2244,8 @@ select{
 .workspace-header h2 { margin: 0; font-size: 25px; }
 .workspace-header p { margin: 0; color: #c4d2c5; font-size: 11px; }
 .workspace-header button { font-size: 20px; padding: 3px 10px; }
+.workspace-header .workspace-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.workspace-header .workspace-title-row button { flex: none; font-size: 11px; padding: 3px 9px; }
 .workspace-tabs { display: grid; grid-template-columns: repeat(4,1fr); gap: 5px; margin: 0 10px; padding-bottom: 8px; border-bottom: 1px solid #a3b29966; }
 .workspace-tabs button { padding: 7px; }
 .workspace-tabs button[aria-current] { color: #102527; background: #edd49e; border-color: #edd49e; font-weight: 700; }
@@ -2579,7 +2582,7 @@ select{
 .shop-tabs button.is-on{border-color:var(--gold);color:var(--gold);background:#16241f}
 .shop-band{margin:0 0 16px}
 .shop-band h3{margin:0 0 8px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:5px}
-.shop-grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.shop-grid{display:grid;gap:8px}
 .shop-item{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;background:#0f1a19;padding:8px 10px}
 .shop-item.locked{opacity:.62}
 .shop-icon{width:32px;height:32px;image-rendering:pixelated;justify-self:center}
@@ -2628,7 +2631,7 @@ select{
 .combo-slot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 @media (max-width: 520px) { .combo-slot-grid { grid-template-columns: 1fr; } }
 .combo-slot-card {
-  display: grid; grid-template-columns: auto 34px minmax(0, 1fr) auto; align-items: center; gap: 7px;
+  display: grid; grid-template-columns: auto 34px minmax(0, 1fr); align-items: center; gap: 7px;
   padding: 6px 8px; border-radius: 8px; border: 1px solid #2e463e; background: #0f1c1b;
 }
 .combo-slot-card.empty {
@@ -2641,7 +2644,7 @@ select{
 .combo-slot-info { min-width: 0; }
 .combo-slot-info strong { display: block; font-size: 11px; color: #f0e6cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .combo-slot-info small { display: block; font-size: 10px; color: #95aea2; }
-.combo-slot-btns { display: flex; gap: 3px; }
+.combo-slot-btns { grid-column: 1 / -1; display: flex; gap: 3px; justify-content: flex-end; }
 .combo-slot-btns .icon-btn { padding: 3px 6px; min-width: 22px; font-size: 10px; line-height: 1.1; }
 .combo-slot-btns .danger-btn:hover:not(:disabled) { border-color: #d98c7a; color: #ffd0c4; }
 
@@ -2774,3 +2777,209 @@ select{
 .legacy-tech-details { margin: 8px 0; padding: 6px 8px; border-radius: 8px; border: 1px solid #263a34; font-size: 11px; }
 .legacy-tech-details summary { cursor: pointer; color: #9db4a8; }
 
+
+/* ---- Command deck: Orders and Party monitor share one surface ---- */
+.command-deck{flex-direction:column;align-items:stretch;gap:8px;padding:8px 14px 10px}
+.command-tabs{display:flex;gap:6px}
+.command-tabs button{padding:6px 12px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--line);border-radius:6px;background:#101c1b;color:var(--muted)}
+.command-tabs button[aria-selected="true"]{border-color:var(--gold);color:var(--gold);background:#16241f}
+.command-pane[hidden]{display:none}
+.command-orders{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.command-buttons button.recover>span{color:#a9d8b9}
+.command-party{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;max-height:262px;align-items:start}
+.command-party .inspector{margin:0;padding:0;border:0;min-width:0;max-height:250px;overflow:auto}
+.party-monitor{display:grid;gap:6px;max-height:250px;overflow:auto;align-content:start}
+.party-monitor-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.party-monitor-head strong{color:var(--gold);font-weight:500;font-size:13px}
+.party-monitor-head span{color:var(--muted);font-size:10px}
+.party-monitor-row{display:grid;grid-template-columns:34px minmax(0,1fr) 80px minmax(0,1.2fr);align-items:center;gap:8px;text-align:left;padding:6px 8px;background:#14292e}
+.party-monitor-row img{width:34px;height:38px;object-fit:contain;image-rendering:pixelated}
+.party-monitor-row.active{border-color:var(--gold);background:#dec58e17}
+.party-monitor-row .pm-name strong{display:block;font-size:11px}
+.party-monitor-row .pm-name small{display:block;color:#93a8a2;font-size:9px}
+.party-monitor-row .status{font-size:9px;overflow-wrap:anywhere}
+.monitor-note{font-size:11px;color:var(--muted);line-height:1.5;padding:10px 0}
+@media(max-width:900px){.command-party{grid-template-columns:1fr;max-height:none}.command-party .inspector,.party-monitor{max-height:none}}
+
+/* ---- Parties: named, persistent, deployed as one group ---- */
+.party-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.party-head strong{color:var(--gold);font-size:11px;font-weight:500}
+.party-head span{color:var(--muted);font-size:9px}
+.party-summary > .party-members{display:flex;flex-wrap:wrap;gap:4px}
+.party-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.party-tools button{padding:5px 4px;font-size:9px}
+.party-picker{border:1px solid var(--line);border-radius:6px;padding:8px 10px;display:grid;gap:6px;margin:12px 0}
+.party-picker legend{color:var(--muted);font-size:9px;letter-spacing:.08em;text-transform:uppercase;padding:0 4px}
+.party-pick{display:flex;gap:8px;align-items:center;font-size:11px;cursor:pointer}
+.party-pick span{overflow-wrap:anywhere}
+.deploy-groups{border:1px solid var(--line);border-radius:6px;padding:8px 10px;display:grid;gap:6px;margin:12px 0}
+.deploy-groups legend{color:var(--muted);font-size:9px;letter-spacing:.08em;text-transform:uppercase;padding:0 4px}
+.deploy-group{display:flex;gap:8px;align-items:center;cursor:pointer;font-size:11px}
+.deploy-group small{display:block;color:var(--muted);font-size:10px;overflow-wrap:anywhere}
+
+/* ---- Character sheet: overview tab ---- */
+.workspace-tabs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.workspace-actions{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+
+/* ---- Camp merchant: uniform cards in a fixed two-column grid ---- */
+.shop-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:1fr}
+.shop-item{grid-template-columns:40px minmax(0,1fr) 96px;align-items:stretch;min-height:92px;box-sizing:border-box}
+.shop-item .shop-icon{align-self:center}
+.shop-item button{width:100%;align-self:center;text-align:center}
+.shop-body{min-width:0}
+.shop-body small{overflow-wrap:anywhere}
+.shop-potions{margin-bottom:14px}
+.shop-potion-grid{display:grid;gap:6px}
+.shop-potion{display:grid;grid-template-columns:minmax(0,1fr) 92px 112px;gap:8px;align-items:center;border:1px solid var(--line);border-radius:8px;background:#0f1a19;padding:7px 10px}
+.shop-potion small{display:block;color:#93a8a2;font-size:10px}
+.shop-potion button{font-size:10px;padding:6px 8px;white-space:nowrap}
+@media(max-width:700px){.shop-grid{grid-template-columns:minmax(0,1fr)}.shop-potion{grid-template-columns:minmax(0,1fr) 1fr}}
+
+/* ---- World chat: a docked box that can minimise and change size ---- */
+/* Chat is docked at the foot of the guild roster panel (in flow), so it never covers the battlefield, minimap or command deck. */
+.chat-box{position:relative;flex-shrink:0;margin:auto 0 14px;width:100%;box-sizing:border-box;background:#0c1716f2;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px #0008;display:flex;flex-direction:column;font-size:12px}
+.chat-head{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.chat-tabs{display:flex;gap:4px;flex-wrap:wrap}
+.chat-tabs button{padding:4px 8px;font-size:10px;letter-spacing:.05em;text-transform:uppercase;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted)}
+.chat-tabs button[aria-selected="true"]{color:var(--gold);border-color:var(--gold);background:#16241f}
+.chat-controls{display:flex;gap:4px}
+.chat-tool{padding:3px 7px;font-size:10px;border:1px solid var(--line);border-radius:6px;background:#101c1b;color:var(--muted)}
+.chat-body{display:flex;flex-direction:column;gap:6px;padding:6px 8px 8px}
+.chat-box.minimized .chat-body{display:none}
+.chat-filters{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:10px;color:var(--muted)}
+.chat-filter{display:flex;gap:4px;align-items:center;cursor:pointer}
+.chat-log{overflow-y:auto;display:grid;align-content:start;gap:3px;padding:4px 2px;border:1px solid #1f3431;border-radius:6px;background:#08110f}
+.chat-box[data-size="s"] .chat-log{height:90px}
+.chat-box[data-size="m"] .chat-log{height:180px}
+.chat-box[data-size="l"] .chat-log{height:300px}
+.chat-line{margin:0;line-height:1.4;overflow-wrap:anywhere}
+.chat-tag{display:inline-block;min-width:44px;margin-right:6px;font-size:9px;letter-spacing:.05em;text-transform:uppercase;color:#93a8a2}
+.chat-line.cat-drop .chat-tag{color:#d8b35a}
+.chat-line.cat-whisper .chat-tag{color:#c58ad8}
+.chat-line.cat-guild .chat-tag{color:#7fd0b0}
+.chat-line.cat-friends .chat-tag{color:#8fb8e8}
+.chat-line.cat-trade .chat-tag{color:#e8a25a}
+.chat-form,.friend-form{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.chat-form #chat-whisper-to{grid-column:1 / -1}
+.chat-form button,.friend-form button{padding:6px 10px;font-size:11px}
+.friend-list{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:4px}
+.friend-chip{padding:2px 8px;border:1px solid var(--line);border-radius:999px;font-size:11px}
+/* Phones keep chat as an overlay: docking it in the bottom roster strip would push the field off screen. */
+@media(max-width:700px){.chat-box{position:fixed;z-index:40;right:8px;bottom:8px;margin:0;width:calc(100vw - 16px)}.chat-box[data-size="l"] .chat-log{height:220px}}
+
+/* ---- Guild profile: name, logo slots and quest ---- */
+.guild-name-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.guild-emblem{display:flex;align-items:center;gap:12px;margin:12px 0}
+.guild-logo-frame{width:64px;height:64px;border:1px dashed var(--gold);border-radius:10px;display:grid;place-items:center;color:var(--muted);font-size:20px;background:#0c1716}
+.guild-logo-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:8px 0}
+.guild-logo-slot{aspect-ratio:1;min-width:0;padding:0;border:1px dashed var(--line);border-radius:8px;background:#0c1716;color:var(--muted);font-size:12px}
+.guild-logo-slot.is-on{border:1px solid var(--gold);color:var(--gold)}
+.guild-quest{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:6px}
+@media(max-width:700px){.guild-logo-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+
+/* Persistent party controls share the command monitor, never the roster details. */
+.command-party .party-monitor-stack{min-width:0;max-height:250px;overflow:auto}
+.command-party .party-monitor-stack .party-monitor{max-height:none;overflow:visible}
+.command-party .party-management{min-width:0}
+.command-party .party-management .party-overview{margin-top:0}
+@media(max-width:900px){.command-party .party-monitor-stack{max-height:none}}
+/* A collapsed phone chat is a small toggle beside the atlas, not a roster overlay. */
+@media(max-width:700px){
+  .chat-box.minimized{top:54px;bottom:auto;width:auto;max-width:110px}
+  .chat-box.minimized .chat-tabs,.chat-box.minimized #chat-size{display:none}
+  .chat-box.minimized .chat-head::before{content:'Chat';color:var(--muted);padding-right:6px}
+}
+
+/* Full class tree on the Job tab */
+.job-legend { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+.job-legend-chip, .job-node > .job-node-name, .job-node > .job-node-button { border-radius: 6px; }
+.job-legend-chip { padding: 2px 7px; border: 1px solid #355046; color: #c4d2c5; }
+.job-tree, .job-tree ul { list-style: none; margin: 0; padding: 0; }
+.job-tree ul { margin-left: 14px; padding-left: 10px; border-left: 1px dashed #355046; }
+.job-tree > .job-node { margin-left: 0; }
+.job-node { margin: 4px 0; }
+.job-node > .job-node-name, .job-node > .job-node-button { display: inline-block; padding: 4px 8px; font-size: 12px; border: 1px solid #355046; }
+.job-node > .job-node-name small, .job-node > .job-node-button small { font-size: 10px; margin-left: 4px; opacity: .85; }
+.job-node.is-current > .job-node-name { border-color: #e9c282; background: #3a3016; color: #f7e4b4; font-weight: 700; }
+.job-node.is-previous > .job-node-name { border-color: #84be8c; background: #173124; color: #d5f5d7; }
+.job-node.is-next > .job-node-button { border-color: #7fb7d8; background: #142a3a; color: #d7ecf8; }
+.job-node.is-next > .job-node-button[aria-pressed="true"] { border-color: #e9c282; }
+.job-node.is-future > .job-node-name { color: #95aea2; border-style: dashed; }
+.job-node.is-other > .job-node-name { color: #6f8a7f; opacity: .6; }
+.job-legend-chip.is-current { border-color: #e9c282; color: #f7e4b4; }
+.job-legend-chip.is-previous { border-color: #84be8c; color: #d5f5d7; }
+.job-legend-chip.is-next { border-color: #7fb7d8; color: #d7ecf8; }
+.job-legend-chip.is-future { border-style: dashed; color: #95aea2; }
+
+/* Compact branch preview and a stable glass command dock. */
+.command-deck{position:relative;min-height:98px;box-sizing:border-box}
+.command-deck .command-orders{min-height:54px}
+.command-deck .command-party{position:absolute;z-index:5;left:14px;right:14px;top:38px;max-height:min(42vh,300px);overflow:auto;padding:12px;border:1px solid #d7d4bd55;border-radius:10px;background:rgba(17,34,34,.78);backdrop-filter:blur(16px);box-shadow:0 12px 30px #0006}
+.command-deck .command-party .party-monitor-stack,.command-deck .command-party .inspector{max-height:240px}
+.activity-panel{padding:5px 10px;background:transparent}
+.activity-heading{gap:0}
+.activity-heading>.eyebrow,.activity-heading>.journal{display:none}
+.activity-actions{width:100%;box-sizing:border-box;justify-content:flex-end;gap:5px;padding:5px 8px;border:1px solid #d7d4bd33;border-radius:9px;background:rgba(17,34,34,.68);backdrop-filter:blur(12px)}
+.activity-actions button{padding:5px 8px;border:1px solid transparent;border-radius:6px;background:transparent}
+.activity-actions button:hover{border-color:var(--line);background:#ffffff0a}
+@media(max-width:700px){.command-deck{min-height:130px}.command-deck .command-party{top:38px}.activity-actions{justify-content:flex-start;flex-wrap:wrap}}
+
+/* Command dock: fixed-height tabs stay in place; Party opens a glass workspace above them. */
+.command-deck{position:relative;z-index:10;min-height:98px;height:98px;box-sizing:border-box;overflow:visible}
+.command-deck .command-orders{min-height:52px}
+.command-deck .command-party{position:absolute;z-index:20;left:14px;right:14px;bottom:calc(100% - 1px);top:auto;max-height:min(48vh,380px);overflow:auto;padding:12px;grid-template-columns:minmax(0,1fr) minmax(260px,.9fr);gap:12px;border:1px solid #d7d4bd55;border-radius:10px 10px 0 0;background:rgba(17,34,34,.78);backdrop-filter:blur(16px);box-shadow:0 -12px 30px #0006}
+.command-deck .command-chat-stack{display:flex;flex-direction:column;gap:7px;min-width:0}
+.command-deck .command-chat-stack .chat-box{margin:0;width:100%;background:rgba(8,17,15,.52);box-shadow:none}
+.command-deck .command-chat-stack .chat-log{height:110px}
+.command-deck .command-chat-stack .chat-box[data-size="s"] .chat-log{height:70px}
+.command-deck .command-chat-stack .chat-box[data-size="l"] .chat-log{height:150px}
+.command-quick-links{display:flex;flex-wrap:wrap;gap:4px;padding:5px;border:1px solid #d7d4bd33;border-radius:8px;background:rgba(17,34,34,.45)}
+.command-quick-links button{padding:5px 7px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted);font-size:10px}
+.command-quick-links button:hover{border-color:var(--line);background:#ffffff0a;color:var(--gold)}
+.command-deck .command-party .inspector{grid-column:1/-1;max-height:120px}
+.activity-panel{padding:4px 10px;background:transparent;min-height:0}
+.activity-heading{gap:8px}
+.activity-heading .eyebrow{display:none}
+.activity-heading .journal{display:flex;gap:8px;overflow:hidden;white-space:nowrap}
+.activity-actions{display:none}
+.event-log-panel{display:flex;flex-direction:column;min-height:100px;max-height:32vh;margin-top:10px;border:1px solid #d7d4bd33;border-radius:9px;background:rgba(17,34,34,.5);overflow:hidden}
+.event-log-panel header{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;border-bottom:1px solid #d7d4bd22;color:var(--gold);font-size:10px;letter-spacing:.08em}
+.event-log-panel header label{display:flex;align-items:center;gap:5px;color:var(--muted);letter-spacing:0;font-size:10px;cursor:pointer}
+.event-log-panel.is-hidden{min-height:0;height:auto}
+.event-log-panel.is-hidden .event-log{display:none}
+.event-log{display:grid;align-content:start;gap:3px;padding:6px;overflow:auto;font-size:10px;color:#c4d2c5}
+.event-log-entry{display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px;line-height:1.35}
+.event-log-entry time{color:#82988e;font-variant-numeric:tabular-nums}
+@media(max-width:900px){.command-deck .command-party{grid-template-columns:1fr 1fr;max-height:55vh}.command-deck .command-party .inspector{display:none}.command-deck .command-chat-stack .chat-log{height:80px}}
+@media(max-width:700px){.command-deck{height:114px;min-height:114px}.command-deck .command-party{grid-template-columns:1fr;left:6px;right:6px;max-height:56vh;padding:8px}.command-deck .command-chat-stack .chat-log{height:72px}.command-deck .command-quick-links{max-height:75px;overflow:auto}.command-deck .command-party .inspector{display:none}.event-log-panel{max-height:22vh}}
+.command-deck .command-chat-stack .chat-box{position:relative;inset:auto;width:100%;max-width:none}
+.command-deck .command-chat-stack .chat-box.minimized{position:relative;inset:auto;width:100%;max-width:none}
+/* Keep menu links in their own adjacent rail, not inside the chat/party content. */
+.command-deck .command-party{grid-template-columns:minmax(0,1fr) minmax(260px,.95fr) 150px}
+.command-deck .command-quick-links{display:flex;flex-direction:column;align-items:stretch;align-self:start;gap:4px;padding:6px;border:1px solid #d7d4bd33;border-radius:9px;background:rgba(17,34,34,.45)}
+.command-deck .command-quick-links button{text-align:left;padding:7px 8px;border:1px solid transparent;border-radius:6px}
+.command-deck .command-quick-links button:hover{border-color:#d7d4bd44}
+@media(max-width:1100px){.command-deck .command-party{grid-template-columns:minmax(0,1fr) minmax(250px,1fr)}.command-deck .command-quick-links{grid-column:1/-1;flex-direction:row;flex-wrap:wrap}.command-deck .command-quick-links button{flex:1 1 auto;text-align:center}}
+@media(max-width:700px){.command-deck .command-party{grid-template-columns:1fr}.command-deck .command-quick-links{grid-column:auto;flex-direction:row}}
+/* Party details and World Chat are separate popovers above the fixed tab rail. */
+.command-tabs{align-items:center;min-height:34px}
+.command-tabs .command-quick-links{margin-left:8px;display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;overflow-x:auto;max-width:calc(100% - 210px);padding:2px 5px}
+.command-tabs .command-quick-links button{white-space:nowrap;padding:5px 7px}
+.command-deck > .command-party{left:14px;right:auto;width:min(55%,760px);bottom:calc(100% - 1px);top:auto;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-radius:10px 10px 0 0}
+.command-deck > #chat{position:absolute;z-index:19;right:14px;left:auto;bottom:calc(100% - 1px);top:auto;width:min(42%,560px);max-height:min(48vh,380px);margin:0;background:rgba(17,34,34,.82);backdrop-filter:blur(16px);box-shadow:0 -12px 30px #0006}
+.command-deck > #chat .chat-log{height:110px}
+.command-deck > #chat[data-size="s"] .chat-log{height:70px}
+.command-deck > #chat[data-size="l"] .chat-log{height:150px}
+.command-deck > #chat.minimized{width:min(42%,560px)}
+.command-deck > #chat.minimized .chat-body{display:none}
+@media(max-width:1100px){.command-tabs .command-quick-links{max-width:calc(100% - 180px)}.command-deck > .command-party{width:54%}.command-deck > #chat{width:43%}}
+@media(max-width:700px){
+  .command-tabs{flex-wrap:wrap;align-content:center;gap:4px}
+  .command-tabs .command-quick-links{order:2;margin:0;max-width:100%;width:100%;font-size:9px}
+  .command-deck > .command-party{left:6px;right:6px;width:auto;max-height:56vh;grid-template-columns:1fr}
+  .command-deck > #chat{right:6px;left:6px;width:auto;max-height:40vh}
+  .command-deck > #chat.minimized{left:auto;width:auto;max-width:180px}
+}
+.job-node.is-coming-soon>.job-node-name{border-style:dashed;color:#a9b8ad;opacity:.78}
+.job-node.is-coming-soon>.job-node-name small{display:block;margin:2px 0 0;font-size:9px;color:#82988e}

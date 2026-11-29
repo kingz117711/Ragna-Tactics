@@ -213,7 +213,7 @@ export function unlockMilestones(s) {
   s.milestones.bossKills = Math.max(3, s.milestones.bossKills || 0);
   s.milestones.forestKills = Math.max(35, s.milestones.forestKills || 0);
   s.milestones.expeditionStep = 6;
-  log(s, 'GM: every guild milestone completed.');
+  log(s, 'GM: every milestone completed.');
   return null;
 }
 export function fillRoster(s) {
@@ -301,7 +301,7 @@ export function healParty(s) {
     c.hp = st.hp; c.sp = st.sp;
     if (c.status === 'down') { c.status = c.mapId ? 'farming' : 'camp'; }
   }
-  log(s, 'GM: the whole guild is at full health.');
+  log(s, 'GM: the whole roster is at full health.');
   return null;
 }
 export function retreatParty(s) {
@@ -364,7 +364,7 @@ export function gmPanel({ characters, selectedId, mapId, mapName, zeny, fxCount 
     </div>
   </section>
   <section class="gm-section">
-    <h3>Whole guild</h3>
+    <h3>Whole roster</h3>
     <div class="gm-grid">
       <button data-gm="max-party">Max entire party</button>
       <button data-gm="learn-everything">Train every class to max</button>

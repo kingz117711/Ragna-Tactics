@@ -1,4 +1,4 @@
-import { JOBS, MONSTERS, GEAR_ITEMS } from './data.js';
+import { JOBS, MONSTERS, PLACED_MONSTERS, GEAR_ITEMS } from './data.js';
 const image = src => new Promise((resolve, reject) => {
   const im = new Image(); im.onload = () => resolve(im); im.onerror = () => reject(new Error('Could not load sprite: ' + src)); im.src = src;
 });
@@ -71,14 +71,10 @@ export class Sprites {
     }));
     this.weaponRecords = new Map(weapons);
     this.weaponLoads = new Map();
-    const dungeonMobs = await json('/assets/dungeon-mobs/catalog.json');
-    this.dungeonMobs=dungeonMobs;
-    this.pendingMobs=new Map();
-    await Promise.all(Object.entries(this.index.monsters).map(async ([id, record]) => {
-      const folder = 'mobs';
-      this.assets.set('mob-' + id, { record, atlas: await image('/assets/'+folder+'/' + id + '.webp') });
-    }));
-    Object.assign(this.index.monsters,dungeonMobs);
+    this.dungeonMobs=await json('/assets/dungeon-mobs/catalog.json');
+    Object.assign(this.index.monsters,this.dungeonMobs);
+    this.monsterLoads = new Map();
+    await Promise.all(PLACED_MONSTERS.filter(kind=>!this.dungeonMobs[MONSTERS[kind].sprite]).map(kind => this.loadMonster(MONSTERS[kind].sprite)));
     // Decorative ground tiles and anchored scenery props. Optional by design:
     // a build without them still renders the procedural ground fallback.
     const terrain = this.index.terrain;
@@ -94,6 +90,21 @@ export class Sprites {
     }
   }
   tile(name) { return this.assets.get('tile-' + name) || null; }
+  async loadMonster(id) {
+    if (!this.monsterLoads) this.monsterLoads = new Map();
+    if (!this.monsterLoads.has(id)) {
+      const record = this.index.monsters[id];
+      if (!record) throw new Error('Missing native monster: ' + id);
+      const file = this.dungeonMobs?.[id] ? 'dungeon-mobs/'+id+'.webp' : 'mobs/'+record.texture.split('/').pop();
+      const loading = image('/assets/' + file).then(atlas => {
+        const asset = { record, atlas };
+        this.assets.set('mob-' + id, asset);
+        return asset;
+      }).catch(error => { this.monsterLoads.delete(id); throw error; });
+      this.monsterLoads.set(id, loading);
+    }
+    return this.monsterLoads.get(id);
+  }
   prop(name) { return this.assets.get('prop-' + name) || null; }
   // Load (once) the overlay a body holds for one weapon family, honouring the client's own
   // fallback order when that body has no art for the exact type.
@@ -218,11 +229,7 @@ export class Sprites {
     const asset = this.assets.get('mob-' + MONSTERS[mob.kind].sprite);
     if (!asset) {
       const id=MONSTERS[mob.kind].sprite;
-      if (this.dungeonMobs?.[id] && !this.pendingMobs.has(id)) {
-        this.pendingMobs.set(id,image('/assets/dungeon-mobs/'+id+'.webp')
-          .then(atlas=>this.assets.set('mob-'+id,{record:this.dungeonMobs[id],atlas}))
-          .catch(()=>this.pendingMobs.delete(id)));
-      }
+      if (this.dungeonMobs?.[id] && !this.monsterLoads.has(id)) this.loadMonster(id).catch(()=>{});
       return;
     }
     const { record, atlas } = asset;

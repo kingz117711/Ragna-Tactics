@@ -1,5 +1,9 @@
-import { FIELD_SKILL_ALIASES, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, isActiveSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, CARDS, MONSTERS, HUNT_RADII, VERSION, EXPANSION_MAP_IDS, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
-import { availablePoints, stats, populateField, createGame, advanceExpeditionGoals } from './sim.js';
+import { FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, isActiveSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, CARDS, MONSTERS, HUNT_RADII, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
+import { availablePoints, stats, populateField, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
+import { PET_GRADES, PET_SPECIES } from './pets.js';
+const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
+const validPet = pet => valid(pet && typeof pet === 'object' && typeof pet.uid === 'string' && /^p\d+$/.test(pet.uid) && PET_GRADES.includes(pet.grade) && PET_SPECIES.includes(pet.species));
+
 export const SAVE_KEY = 'ragna-tactics:save:v1';
 export const BACKUP_KEY = 'ragna-tactics:backup:v1';
 const finite = (v, low = 0, high = 1e12) => typeof v === 'number' && Number.isFinite(v) && v >= low && v <= high;
@@ -14,7 +18,11 @@ export function validateState(s) {
   valid(s && s.version === VERSION && s.ownerId === 'local-player');
   valid(Number.isInteger(s.seed) && finite(s.seed, 0, 4294967295) && finite(s.time) && Number.isSafeInteger(s.nextId) && s.nextId > 0);
   valid(Array.isArray(s.characters) && s.characters.length >= 2 && s.characters.length <= 5);
-  if (s.bounty != null) valid(own(BOUNTIES,s.bounty.id) && Number.isInteger(s.bounty.kills) && finite(s.bounty.kills,0,BOUNTIES[s.bounty.id].count));
+  // Older saves held one contract in s.bounty; move it into the list of up to three.
+  if (s.bounties === undefined) { s.bounties = s.bounty ? [s.bounty] : []; }
+  delete s.bounty;
+  valid(Array.isArray(s.bounties) && s.bounties.length <= 3 && new Set(s.bounties.map(b => b.id)).size === s.bounties.length);
+  for (const contract of s.bounties) valid(own(BOUNTIES, contract.id) && Number.isInteger(contract.kills) && finite(contract.kills, 0, BOUNTIES[contract.id].count));
   const ids = new Set(), gearInstanceIds = new Set();
   for (const c of s.characters) {
     valid(c && /^c[1-5]$/.test(c.id) && !ids.has(c.id)); ids.add(c.id);
@@ -142,11 +150,13 @@ export function validateState(s) {
     const maxSt = stats(c);
     valid(c.hp <= Math.max(30000, maxSt.hp * 2) && c.sp <= Math.max(12000, maxSt.sp * 2) && c.potions <= 1000);
   }
-  valid(Array.isArray(s.parties) && s.parties.length <= 2);
+  // Parties persist until disbanded, so an emptied party (no leader) is a valid record.
+  valid(Array.isArray(s.parties) && s.parties.length <= 5);
   const parties = new Set();
   for (const p of s.parties) {
-    valid(/^p\d+$/.test(p.id) && !parties.has(p.id) && text(p.name) && ids.has(p.leaderId)); parties.add(p.id);
-    valid(s.characters.filter(c => c.partyId === p.id).length >= 2 && s.characters.find(c => c.id === p.leaderId).partyId === p.id);
+    valid(/^p\d+$/.test(p.id) && !parties.has(p.id) && text(p.name)); parties.add(p.id);
+    const members = s.characters.filter(c => c.partyId === p.id).length;
+    valid(members <= 5 && (members === 0 ? p.leaderId === null : ids.has(p.leaderId) && s.characters.find(c => c.id === p.leaderId).partyId === p.id));
   }
   for (const c of s.characters) {
     valid(!c.partyId || parties.has(c.partyId));
@@ -213,6 +223,36 @@ export function validateState(s) {
   if (s.inventory.equipment && s.inventory.equipment.reliquary === undefined) s.inventory.equipment.reliquary = 0;
   for (const key of ['reliquary', 'dune', 'iron', 'guard', 'sanctuary']) valid(Number.isInteger(s.inventory.equipment?.[key]) && finite(s.inventory.equipment[key]));
   for (const key of ['bossKills', 'forestKills']) valid(Number.isInteger(s.milestones?.[key]) && finite(s.milestones[key]));
+  // Collection book and achievements are optional in older saves; when present they must name known content.
+  if (s.collection !== undefined) {
+    valid(s.collection && typeof s.collection === 'object');
+    for (const [key, count] of Object.entries(s.collection.monsters || {})) valid(Object.hasOwn(MONSTERS, key) && Number.isSafeInteger(count) && count >= 0);
+    for (const key of Object.keys(s.collection.items || {})) valid(Object.hasOwn(GEAR_ITEMS, key));
+    for (const key of Object.keys(s.collection.cards || {})) valid(Object.hasOwn(CARDS, key));
+  }
+  if (s.achievements !== undefined) {
+    valid(s.achievements && typeof s.achievements === 'object');
+    for (const [key, time] of Object.entries(s.achievements.claimed || {})) valid(ACHIEVEMENT_IDS.includes(key) && Number.isFinite(time));
+  }
+  // Eggs and pets are optional in older saves. Equipped pets sit on a character, not in storage.
+  if (s.inventory.eggs !== undefined) for (const [grade, count] of Object.entries(s.inventory.eggs)) valid(PET_GRADES.includes(grade) && Number.isSafeInteger(count) && count >= 0);
+  if (s.inventory.pets !== undefined) { valid(Array.isArray(s.inventory.pets) && s.inventory.pets.length <= 500); s.inventory.pets.forEach(validPet); }
+  for (const c of s.characters) if (c.pet != null) validPet(c.pet);
+  // Chat and friends are optional in older saves. Messages stay local until multiplayer exists.
+  if (s.chat !== undefined) {
+    valid(Array.isArray(s.chat) && s.chat.length <= CHAT_HISTORY);
+    for (const m of s.chat) valid(CHAT_CHANNELS.includes(m.channel) && typeof m.from === 'string' && m.from.length <= 40
+      && typeof m.text === 'string' && m.text.length > 0 && m.text.length <= CHAT_MAX_LENGTH && (m.to === null || (typeof m.to === 'string' && m.to.length <= 20)) && Number.isFinite(m.time));
+  }
+  // The guild profile is optional in older saves. Logos are slot ids only, since artwork is not yet supplied.
+  if (s.guild !== undefined) {
+    valid(s.guild && typeof s.guild === 'object' && typeof s.guild.name === 'string' && s.guild.name.length >= 1 && s.guild.name.length <= 24);
+    valid(s.guild.logo === null || (typeof s.guild.logo === 'string' && /^slot-(\d+)$/.test(s.guild.logo) && Number(s.guild.logo.slice(5)) >= 1 && Number(s.guild.logo.slice(5)) <= 12));
+    valid(Number.isSafeInteger(s.guild.questStage) && s.guild.questStage >= 0 && s.guild.questStage <= 3);
+    valid(Number.isSafeInteger(s.guild.questBase) && s.guild.questBase >= 0);
+  }
+  if (s.friends !== undefined) valid(Array.isArray(s.friends) && s.friends.length <= 30 && s.friends.every(f => typeof f === 'string' && f.length >= 1 && f.length <= 20));
+  valid(s.milestones.bountiesClaimed === undefined || (Number.isSafeInteger(s.milestones.bountiesClaimed) && s.milestones.bountiesClaimed >= 0));
   // New tutorial progress is optional in old v1 envelopes; infer forward from current state.
   if (s.milestones.expeditionStep === undefined) {
     const starters = s.characters.filter(c => ['c1', 'c2'].includes(c.id));
@@ -257,7 +297,11 @@ export function decodeSave(raw, now = Date.now()) {
   valid(typeof raw === 'string' && raw.length <= 2_000_000);
   const envelope = JSON.parse(raw);
   valid(envelope.format === 'ragna-tactics' && envelope.version === VERSION && finite(envelope.savedAt, 0, 1e15));
-  return { state: validateState(envelope.state), elapsed: Math.max(0, (now - envelope.savedAt) / 1000), savedAt: envelope.savedAt };
+  const state = validateState(envelope.state);
+  // Records such as chat, friends, the guild profile and the collection are created lazily by commands.
+  // Fill them in at load time so older saves never reach the UI with missing fields.
+  ensureRecords(state);
+  return { state, elapsed: Math.max(0, (now - envelope.savedAt) / 1000), savedAt: envelope.savedAt };
 }
 export function loadGame(storage, now = Date.now()) {
   const raw = storage.getItem(SAVE_KEY);
@@ -268,7 +312,7 @@ export function loadGame(storage, now = Date.now()) {
     if (backup) {
       try { return { ...decodeSave(backup, now), warning: 'The latest save could not be read. Your previous checkpoint was restored.' }; } catch { /* Preserve both files; let the player choose recovery. */ }
     }
-    throw new Error('Your save could not be read. Export it from the recovery screen before starting a new guild.', { cause: error });
+    throw new Error('Your save could not be read. Export it from the recovery screen before starting a new save.', { cause: error });
   }
 }
 export function saveGame(storage, state, now = Date.now()) {

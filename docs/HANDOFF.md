@@ -1,3 +1,103 @@
+# Reconstructed roster and carry-over handoff — 2026-11-29
+
+**The missing files have now been rebuilt from the owner's transcript.** This is
+new implementation, not recovery of the byte-identical lost patch. It supersedes
+the earlier recovery limitation at the top of the previous revision.
+
+## Delivered
+
+- `scripts/build_roster.py` is the editable source for 42 staged monsters and
+  cards. It generates `src/roster.json` and the marked table in
+  [MOB-ROSTER.md](MOB-ROSTER.md); `--check` runs in `npm run assets:verify`.
+- All 21 unplaced atlas destinations have at least two **candidate** species.
+  None of the six existing map rules were enabled/replaced; live species remain
+  nine (51 definitions total). All 42 have Base/Job EXP, Zeny, a material,
+  affinity, per-mob card chance, and a basic-only gear pool from existing gear.
+- Native PNG/WebP textures are copied byte-for-byte at Prontera-Grind commit
+  `f47bf27e3092c385ba050da1cdb2fde4176f5183`. Imports use authenticated GitHub
+  API raw responses, reuse verified files, retain native extensions, and preserve
+  independently imported index sections. Offline verification checks routes and hashes.
+- All 46 cards (four existing plus 42 new) have genuine 300×400 illustrations;
+  new mappings are in `scripts/roster-card-sources.json`. Card imports pin Data.grf
+  commit `880119b4aeec95a814d62e98c7673a728eeee8bf`. Card effects are explicitly
+  prototype balance rather than official effects.
+- `PLACED_MONSTERS` derives from `MAPS.monster`, `alternateMonster`, and
+  `zones[].kind`. Spawns, bestiary/achievement gating and startup texture loads
+  use this source; the former alternate-spawn table moved out of the sim.
+  `PLACED_CARDS` filters collection/card books and socket menus. Adding candidate
+  data does not spawn monsters or fetch their textures. `sprites.loadMonster`
+  supports deduplicated, explicit future loads and preserves PNG/WebP extensions.
+- Party overview/actions moved from roster details into the command Party tab.
+  Expedition goals remain in the roster. Camp card merchant removed; Recover at
+  camp is in Orders. Merchant uses uniform two-column desktop / one-column phone
+  tiles. Ally-heal controls require `canHealAllies`, sim heal paths also gate
+  allies, and First Aid remains self-only. The 5-potion readiness milestone is
+  intentionally retained (sim and persistence agree); buy/find potions to meet it.
+- Pets/eggs are retained. Local chat remains local-only, not multiplayer. Fixed
+  the missing `saveChatUi` helper, validated device preferences, and made phone
+  chat initially collapsed so it does not block commands/roster. Restored the
+  missing character-modal page list exposed by Gear-sheet smoke testing.
+
+## Map-author instructions and limits
+
+**After building a map, insert the staged content using the checklist in
+[MOB-ROSTER.md](MOB-ROSTER.md). Do not auto-enable any candidate destination.**
+Names inferred from sound sets need visual confirmation. Coverage is not an
+approved canonical population plan: several destinations (notably laboratory,
+clockwork and tower maps) have fallback candidates, explicitly flagged in the
+table. Replace/approve those native species and tune levels before integrating;
+there is no native lab-human or Thanatos boss in this selected source subset.
+Boss data does not implement a boss-specific telegraph/AI or victory hook.
+
+This reconstruction adds 37,629,179 bytes of monster textures (37.6 MB decimal),
+not the lost patch's reported 23 MB, plus 3,326,596 bytes of card illustrations.
+Largest: Abysmal Knight 3.89 MB, Snowier 3.77 MB, Eddga 3.25 MB,
+Stalactic Golem 2.57 MB. They ship in the static build but do not load at startup.
+No new maps, invented sprite art, new gear sets, runtime dependencies, or save
+schema bump were added. jsdom is now a declared development-only dependency so
+`npm ci` also installs the smoke test's requirements.
+
+## Current verification
+
+- PASS: `npm run check`, `npm test` (**144/144**), `npm run assets:verify`,
+  `npm run build`, `npm run smoke` (**18/18**) and `npm run test:build`.
+- PASS: focused desktop/phone roster browser checks (**3/3**), plus existing
+  merchant/party-monitor, sell-back/collection, pet hatch/equip, local chat and
+  guild profile flows (**5/5**). Desktop/phone screenshots were inspected.
+- Full browser suite **not passing**: the last full run stopped at five failures
+  (**13 passed, 36 not run**). Failures: field-art detail-tile wait; progressed
+  job/storage/boss flow; party-member keyboard focus test; tactics settings flow;
+  Merchant→Blacksmith flow. Several expectations still assume controls in the
+  old tab/location (e.g. hidden party controls / novice ally-heal row); investigate
+  rather than claim full acceptance. Later focused fixes do not constitute a
+  rerun of that entire suite. Keep PR #18 draft until these gates are addressed.
+- Browser validation used `/tmp/chromium` from a temporary npm Chromium package
+  with NSS libraries in `LD_LIBRARY_PATH`; binaries are not committed. Pillow
+  was installed in a local untracked virtualenv for asset scripts.
+
+---
+
+## Sell-back, achievements and collection book
+
+- `gear-sell`, `achievement-claim` commands; `ACHIEVEMENTS` list in `sim.js`.
+- Records: `s.collection` (`monsters`, `items`, `cards`) and `s.achievements.claimed`,
+  both written through `discoverRecords` and `ensureRecords`.
+- Pets: `src/pets.js` holds the tables. Pets live in `inventory.pets` until
+  equipped, then on `character.pet`. Egg rolls happen last in `kill()`.
+- Homunculi are not built: the repo has no native homunculus sprites, and
+  AGENTS.md rules out placeholder art. The alchemist summon remains a timed skill.
+- Chat: `chat-send` and `friend-add` commands; `s.chat` and `s.friends`. Drop and
+  system lines are derived from `s.journal` in `classifyJournal`. Multiplayer will
+  replace the local echo with server delivery.
+- Contracts: `s.bounties` (max `MAX_CONTRACTS`=3). `kill()` loops the list. The
+  persistence layer migrates `s.bounty` on load.
+- Guild: `s.guild` = {name, logo, questStage, questBase}. `guildState` and `GUILD_QUESTS`
+  live in `sim.js`. Quest progress reads existing milestones, so no new counters are needed.
+- Card combos: `CARD_COMBOS` (data.js), `wornCards` / `activeCardCombos` (sim.js). Only
+  four cards exist, so combos are limited to those. More combos need more cards.
+- Open items after this round: homunculi (needs native sprites), a visual check of the
+  chat box and command deck on phone and desktop, and a browser run of the suite.
+
 # Milestone handoff — 2026-11-28
 
 ## Textured field platform
@@ -5,6 +105,31 @@
 All 27 destinations use individual material masks, sampled terrain relief and placed scene objects. The GPU draws chunked terrain and shallow water. A second canvas draws the native combatants and depth-sorted scenery. Nine maps have live encounters. Start with [the field authoring guide](../tools/world-art/README.md), [the atlas contact sheet](world-art/terrain-atlas.webp) and [the continuation prompt](world-art/NEXT-AGENT.md). Atlas cards and minimaps are rendered from the geometry.
 
 ## Earlier procedural camera and terrain fallback
+
+## Named parties, merchant rules, and potion economy
+
+- Party model: `state.parties` = `{id, name, leaderId}`; members carry `partyId`.
+  Commands `party`, `party-join`, `disband`, `split`; `deploy` with `partyId`.
+  Empty parties persist with `leaderId: null`. Validation in `persistence.js`.
+- Potions: `potion-buy` (camp only, 1–10, `POTION_PRICE`=20, `MAX_POTIONS`=10).
+  Field find is in `kill()` (`POTION_FIND_CHANCE`=0.08). `resupply` is gone.
+  The party readiness milestone still requires `potions >= 5` (sim + persistence);
+  it is kept on purpose so players stock up at the merchant before expeditions.
+- Merchant: `scripts/build_gear_catalog.py` `shop_sellable` excludes set pieces
+  and Base Lv > 80. Regenerate `src/gear-shop.json` with that script; do not
+  hand-edit it.
+- Heal rows: `canHeal(c)` gates the Fine-tune heal row; `canHealAllies(c)` decides
+  wording. Sim ally-heal only runs for heal-shape skills, so classes without one
+  (Assassin) never reach it. Novice heals only itself.
+- UI: right-click a roster portrait to open the character sheet. The Character
+  button is removed. The command deck has Orders and Party monitor tabs.
+- Unverified in this sandbox: the Playwright browser suite. The Chromium download
+  is blocked here, so `tests/browser/game.spec.js` was updated but not run. Run
+  `npx playwright install chromium && npm run test:browser` (or the repo's browser
+  script) before relying on it.
+
+## Camera and terrain chunk performance
+
 
 The field renders from cached chunk canvases with a two-tier overview: a cheap
 tier-0 ground sheet covers wide zoom on the first frame and the belt is upgraded

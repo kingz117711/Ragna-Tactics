@@ -28,7 +28,7 @@ ITEM_DEST = ROOT / 'public' / 'assets' / 'item-icons'
 MANIFEST = DEST / 'provenance.json'
 REPO = 'Althaeas/Data.grf'
 ITEM_REPO = 'nadesh52/ragnarok-asset'
-COMMIT = 'master'
+COMMIT = '880119b4aeec95a814d62e98c7673a728eeee8bf'
 UI_DIR = 'data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA'
 HAS_GH = shutil.which('gh') is not None
 
@@ -40,6 +40,9 @@ CARDS_SOURCE = {
     'phreeoni': {'roId': 4121, 'ko': '프리오니카드.bmp', 'dir': 'cardbmp'},
     'icon': {'roId': 4001, 'ko': '이름없는카드.bmp', 'dir': 'item'},
 }
+
+# Explicit native illustration mappings for the staged monster roster.
+CARDS_SOURCE.update(json.loads((ROOT / 'scripts/roster-card-sources.json').read_text()))
 
 # Genuine RO 24x24 icons for consumables, refinement ores, and monster drops
 SUPPLY_ICONS = {

@@ -85,7 +85,7 @@ await new Promise(r => setTimeout(r, 300));
 // Open the character sheet, then its Skills page.
 window.document.querySelector('[data-character]')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await new Promise(r => setTimeout(r, 200));
-$('adventurer-workspace').click();
+window.document.querySelector('#roster [data-character]')?.dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true }));
 await new Promise(r => setTimeout(r, 250));
 const skillTab = [...$('workspace-tabs').querySelectorAll('button')].find(b => /skill/i.test(b.textContent));
 skillTab?.click();
@@ -96,11 +96,10 @@ const iconFile = artIcons[0]?.getAttribute('src')?.replace('/assets/', '');
 if (iconFile) check('first skill icon exists on disk', existsSync(resolve(root, 'public/assets', iconFile)), iconFile);
 
 // Merchant.
-const shopButton = [...window.document.querySelectorAll('[data-action="camp"]')][0];
-shopButton.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
-await new Promise(r => setTimeout(r, 250));
-const merchant = [...window.document.querySelectorAll('[data-modal-action="shop"]')][0];
-check('merchant button in camp', !!merchant);
+$('workspace-close').click();
+const merchant = window.document.querySelector('[data-action="merchant"]');
+check('merchant opens from the top bar', !!merchant);
+check('camp card has no merchant button', !window.document.querySelector('.camp-card [data-action="merchant"]'));
 merchant?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await new Promise(r => setTimeout(r, 250));
 const rows = window.document.querySelectorAll('.shop-item');
@@ -112,11 +111,7 @@ check('every shop icon file exists', !badIcon, badIcon || '');
 check('merchant groups stock by level band', window.document.querySelectorAll('.shop-band').length > 1, String(window.document.querySelectorAll('.shop-band').length));
 const tabs = window.document.querySelectorAll('[data-shop-slot]');
 check('merchant has slot tabs', tabs.length >= 6, String(tabs.length));
-// Gear sets: a real RO combination must be visible where the player shops and equips.
-const setLines = window.document.querySelectorAll('.set-line');
-check('merchant marks set pieces', setLines.length > 0, String(setLines.length));
-const setText = [...setLines].map(el => el.textContent).join(' | ');
-check('set lines name the missing pieces and the bonus', /needs .*\+/.test(setText) && /\+\d/.test(setText), setText.slice(0, 120));
+check('merchant does not sell set pieces', window.document.querySelectorAll('.shop-grid .set-line').length === 0);
 
 // Class sprites: every job must resolve to its own native body, not a parent's fallback.
 const { JOBS } = await import('../src/data.js');
@@ -143,10 +138,12 @@ check('every weapon overlay file exists', !missingWeaponFile, missingWeaponFile 
 
 // Equipment sheet + gear sets.
 const sheetCard = window.document.querySelector('[data-character]');
-sheetCard?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+$('modal-close').click();
+sheetCard?.dispatchEvent(new window.MouseEvent('contextmenu', { bubbles: true }));
+window.document.querySelector('[data-workspace-page="gear"]')?.click();
 await new Promise(r => setTimeout(r, 250));
-const equipButton = window.document.querySelector('[data-action="equipment"]');
-check('inspector offers the equipment sheet', !!equipButton);
+const equipButton = window.document.querySelector('[data-workspace-detail="equipment"]');
+check('character Gear tab offers the equipment sheet', !!equipButton);
 equipButton?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await new Promise(r => setTimeout(r, 350));
 const gearSheet = window.document.querySelector('.gear-sheet');
