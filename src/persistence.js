@@ -296,7 +296,7 @@ export function loadGame(storage, now = Date.now()) {
     if (backup) {
       try { return { ...decodeSave(backup, now), warning: 'The latest save could not be read. Your previous checkpoint was restored.' }; } catch { /* Preserve both files; let the player choose recovery. */ }
     }
-    throw new Error('Your save could not be read. Export it from the recovery screen before starting a new guild.', { cause: error });
+    throw new Error('Your save could not be read. Export it from the recovery screen before starting a new save.', { cause: error });
   }
 }
 export function saveGame(storage, state, now = Date.now()) {

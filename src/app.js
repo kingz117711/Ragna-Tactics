@@ -68,7 +68,7 @@ let toastTimer, accumulator = 0, lastTime = performance.now(), lastUI = 0, lastM
 const modal = $('modal');
 function html(id, content) { if ($(id).innerHTML !== content) $(id).innerHTML = content; }
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500); }
-function showModal(title, content, eyebrow = 'GUILD MANAGEMENT') {
+function showModal(title, content, eyebrow = 'MANAGEMENT') {
   modal.classList.remove('character-dialog', 'monitor-dialog', 'atlas-dialog');
   $('modal-title').textContent = title; $('modal-eyebrow').textContent = eyebrow; $('modal-body').innerHTML = content;
   delete modal.dataset.page;
@@ -93,7 +93,7 @@ function persist() {
   if (!writable || !state || settling) return;
   // Closing a hidden tab must retain its last simulated checkpoint time.
   try { saveGame(localStorage, state, hiddenAt || Date.now()); saveError = false; $('save-status').textContent = 'Saved on this device'; $('save-dot').style.background = ''; }
-  catch { if (!saveError) toast('Saving is unavailable. Export your guild from Settings to keep your progress.'); saveError = true; $('save-status').textContent = 'Save unavailable — export your guild'; $('save-dot').style.background = '#dfa18d'; }
+  catch { if (!saveError) toast('Saving is unavailable. Export your save from Settings to keep your progress.'); saveError = true; $('save-status').textContent = 'Save unavailable — export your save'; $('save-dot').style.background = '#dfa18d'; }
 }
 function atlasResults() {
   const range = atlasLevel === '' ? null : ATLAS_LEVELS[Number(atlasLevel)];
@@ -396,7 +396,7 @@ function collectionBook() {
     <h3>Achievements</h3>${achievements}
     <h3>Monsters · ${PLACED_MONSTERS.filter(id => records.monsters[id]).length} / ${PLACED_MONSTERS.length}</h3>${monsters}
     <h3>Cards · ${PLACED_CARDS.filter(id => records.cards[id]).length} / ${PLACED_CARDS.length}</h3>${cards}
-    <h3>Equipment · ${found} / ${items}</h3><p class="tiny muted">${found} distinct equipment types found so far.</p>${modalError}`, 'GUILD BOOK');
+    <h3>Equipment · ${found} / ${items}</h3><p class="tiny muted">${found} distinct equipment types found so far.</p>${modalError}`, 'COLLECTION');
 }
 // Pets are tamed field monsters. Eggs hatch at camp, pets equip to one adventurer, and three of a grade merge up.
 function petName(pet) { return `${PET_GRADE_INFO[pet.grade].name} ${MONSTERS[pet.species].name}`; }
@@ -417,7 +417,7 @@ function petsModal() {
     <h3>Eggs</h3>${eggs}
     <h3>Shared storage</h3>${storage}${atCamp.length ? `<label class="form-label" for="pet-owner">Equip to</label><select id="pet-owner">${owners}</select>` : '<p class="tiny muted">Return an adventurer to camp to equip a pet.</p>'}
     <h3>Merge</h3>${merges}
-    <h3>Equipped</h3>${equipped}${modalError}`, 'GUILD · PETS');
+    <h3>Equipped</h3>${equipped}${modalError}`, 'PETS');
 }
 // The guild profile: name, logo slots (artwork to come), members, and the guild quest chain.
 function guildPanel() {
@@ -466,7 +466,7 @@ function shop() {
     : '<p class="tiny muted">Nothing in shared storage to sell.</p>';
   const sellBack = `<section class="shop-band shop-sellback"><h3>Sell back · ${Math.round(SELL_RATE * 100)}% of the buy price</h3><p class="tiny muted">Unworn equipment from shared storage. Set pieces and high-level gear sell for the same rule.</p>${sellRows}</section>`;
   const potions = `<section class="shop-band shop-potions"><h3>Red Potions · ${POTION_PRICE}z each</h3><p class="tiny muted">Each adventurer carries up to ${MAX_POTIONS}. Field enemies sometimes drop one for whoever lands the kill.</p><div class="shop-potion-grid">${state.characters.map(potionRow).join('')}</div></section>`;
-  showModal('Camp merchant', `<p>Genuine Ragnarok Online equipment up to Base Lv. 80. Set pieces and higher-level gear are farmed from the field, not sold. Bought gear goes to shared storage and is equipped from an adventurer's sheet at camp.</p><p class="shop-purse">Guild funds · ${number(state.inventory.zeny)} Zeny</p>${potions}${sellBack}<div class="shop-tabs">${slots.map(slot => `<button data-shop-slot="${slot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(GEAR_SLOTS[slot])}</button>`).join('')}</div>${grid || '<p>No stock in this slot.</p>'}${modalError}`, 'GUILD CAMP · MERCHANT');
+  showModal('Camp merchant', `<p>Genuine Ragnarok Online equipment up to Base Lv. 80. Set pieces and higher-level gear are farmed from the field, not sold. Bought gear goes to shared storage and is equipped from an adventurer's sheet at camp.</p><p class="shop-purse">Zeny · ${number(state.inventory.zeny)}</p>${potions}${sellBack}<div class="shop-tabs">${slots.map(slot => `<button data-shop-slot="${slot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(GEAR_SLOTS[slot])}</button>`).join('')}</div>${grid || '<p>No stock in this slot.</p>'}${modalError}`, 'TOWN · MERCHANT');
 }
 const characterPages = [
   ['overview', 'Overview'], ['gear', 'Equipment'], ['skills', 'Skills'], ['stats', 'Stats'], ['job', 'Job path'],
@@ -615,9 +615,9 @@ function workspaceGear(c) {
         <div class="gear-inline-actions">${refineAction(current, Boolean(c.mapId))}<button data-workspace-unequip ${c.mapId ? 'disabled' : ''}>Unequip</button></div>
       </div>
     </div>
-  </article>` : `<p class="gear-empty-slot">No ${esc(GEAR_SLOTS[workspaceSlot].toLowerCase())} equipped. Choose an item from your Guild Bag below or visit the Camp Merchant.</p>`;
+  </article>` : `<p class="gear-empty-slot">No ${esc(GEAR_SLOTS[workspaceSlot].toLowerCase())} equipped. Choose an item from your Insignias & Relics below or visit the Camp Merchant.</p>`;
   return `${paperDoll}<div class="workspace-section">
-    <div class="workspace-slot-header"><h3>${esc(GEAR_SLOTS[workspaceSlot])}</h3><div class="workspace-quick-links"><button type="button" data-workspace-bag>Guild Bag (${(state.inventory.gearItems || []).length})</button><button type="button" data-workspace-shop>Merchant</button></div></div>
+    <div class="workspace-slot-header"><h3>${esc(GEAR_SLOTS[workspaceSlot])}</h3><div class="workspace-quick-links"><button type="button" data-workspace-bag>Insignias &amp; Relics (${(state.inventory.gearItems || []).length})</button><button type="button" data-workspace-shop>Merchant</button></div></div>
     ${c.mapId ? '<p class="camp-notice">Return to camp to swap, refine, or socket equipment.</p>' : ''}
     ${equippedCard}
     ${socketControls}
@@ -867,7 +867,7 @@ function advanceJob(id = [...selected][0]) {
 }
 function recruit() {
   if (state.characters.length >= rosterLimit(state)) {
-    showModal('Make room for another story.', `<p>Your adventurers begin with two Novices and can grow to five. Complete these milestones to unlock additional roster slots.</p><div class="milestone-note">${state.milestones.bossKills >= 1 ? '✓' : '◇'} Defeat Baphomet once.<br>${state.milestones.forestKills >= 35 ? '✓' : '◇'} Defeat 35 enemies in ${MAPS.forest.name} (${state.milestones.forestKills}/35).<br>${state.milestones.bossKills >= 3 ? '✓' : '◇'} Defeat Baphomet three times (${state.milestones.bossKills}/3).</div><p style="margin-top:17px">Each completed milestone unlocks one slot. Every new adventurer arrives as a Lv. 1 Novice.</p>`, 'GUILD GROWTH'); return;
+    showModal('Make room for another story.', `<p>Your adventurers begin with two Novices and can grow to five. Complete these milestones to unlock additional roster slots.</p><div class="milestone-note">${state.milestones.bossKills >= 1 ? '✓' : '◇'} Defeat Baphomet once.<br>${state.milestones.forestKills >= 35 ? '✓' : '◇'} Defeat 35 enemies in ${MAPS.forest.name} (${state.milestones.forestKills}/35).<br>${state.milestones.bossKills >= 3 ? '✓' : '◇'} Defeat Baphomet three times (${state.milestones.bossKills}/3).</div><p style="margin-top:17px">Each completed milestone unlocks one slot. Every new adventurer arrives as a Lv. 1 Novice.</p>`, 'GROWTH'); return;
   }
   showModal('A new adventurer arrives.', `<p>A fresh start, a new role, another possibility for your party. Your recruit begins as a Novice.</p><form id="recruit-form"><label class="form-label" for="recruit-name">Adventurer name</label><input id="recruit-name" name="name" type="text" maxlength="20" placeholder="Give them a name" required><label class="form-label" for="recruit-sex">Appearance</label><select name="sex" id="recruit-sex"><option value="m">Male</option><option value="f">Female</option></select>${modalError}<div class="modal-footer"><span>Free recruitment · ${state.characters.length + 1}/${rosterLimit(state)} unlocked slots</span><button class="primary">Join the roster <span>+</span></button></div></form>`);
   $('recruit-form').onsubmit = event => { event.preventDefault(); const data = new FormData(event.currentTarget); if (issue({ type: 'recruit', name: data.get('name'), sex: data.get('sex') }, { close: true })) selected = new Set([state.characters.at(-1).id]); renderUI(); };
@@ -944,11 +944,11 @@ function equipment() {
   const material = cost && (cost.material || EQUIPMENT[c.equipment].refineMaterial);
   const ore = material ? state.inventory.materials[material] || 0 : 0;
   const materialIcon = material ? supplyIconPath(material) : null;
-  const workshop = c.equipment === 'training' ? '<p class="tiny muted">Equip a crafted or boss guild insignia to unlock insignia refinement &amp; card socketing.</p>' : cost
+  const workshop = c.equipment === 'training' ? '<p class="tiny muted">Equip a crafted or boss insignia to unlock insignia refinement &amp; card socketing.</p>' : cost
     ? `<div class="inventory-row">${materialIcon ? `<img class="gear-icon" src="${esc(materialIcon)}" alt="" width="24" height="24">` : ''}<div><strong>Refine to +${rank+1}</strong><p>+2 ATK · +1 DEF · ${ore}/${cost.ore} ${material} · ${cost.zeny} Zeny</p><p>${rank < 3 ? 'Emveretarcon comes from Payon undead.' : `${material} drops in Payon Cave; weapon gear uses Oridecon and defensive gear uses Elunium.`}</p></div><button data-refine="${rank+1}" ${c.mapId || ore < cost.ore || state.inventory.zeny < cost.zeny ? 'disabled' : ''}>Refine</button></div>` : '<p>Maximum refinement · +10 ATK and +5 DEF</p>';
-  showCharacterModal('gear', c, `${c.name}’s equipment`, `<div class="sheet-gear-lead"><p>Equip genuine Ragnarok Online weapons, armor, headgear, and accessories in ${esc(c.name)}’s 8 equipment slots at camp, or visit the <button type="button" class="inline-link-btn" data-modal-action="shop">Camp Merchant ↗</button> and <button type="button" class="inline-link-btn" data-open-bag>Guild Bag ↗</button>.</p></div>
+  showCharacterModal('gear', c, `${c.name}’s equipment`, `<div class="sheet-gear-lead"><p>Equip genuine Ragnarok Online weapons, armor, headgear, and accessories in ${esc(c.name)}’s 8 equipment slots at camp, or visit the <button type="button" class="inline-link-btn" data-modal-action="shop">Camp Merchant ↗</button> and <button type="button" class="inline-link-btn" data-open-bag>Insignias &amp; Relics ↗</button>.</p></div>
     <h3>Character Equipment Slots (8-Slot Loadout)</h3>${gearLoadout(c)}
-    <div class="relic-divider"><h3>Guild Insignia &amp; Relic Slot</h3><p class="tiny muted">Passive guild emblem carried alongside your 8 Renewal equipment slots (forged from field materials or dropped by MVPs).</p></div>
+    <div class="relic-divider"><h3>Insignia &amp; Relic Slot</h3><p class="tiny muted">Passive emblem carried alongside your 8 Renewal equipment slots (forged from field materials or dropped by MVPs).</p></div>
     ${stock}
     <h3>${rank ? '+' + rank + ' ' : ''}${EQUIPMENT[c.equipment].name} · ${c.equipment === 'training' ? 'No socket' : equipped}</h3>
     ${workshop}${cardRows(c)}${c.card ? `<button data-socket="" ${c.mapId ? 'disabled' : ''}>Remove card</button>` : ''}${modalError}`);
@@ -1147,7 +1147,7 @@ function fieldGuide() {
     const mob = MONSTERS[id], element = AFFINITIES[id], weak = Object.values(ELEMENTS).find(e => e.beats === element);
     return `<section class="bounty-entry"><img alt="" src="${sprites.monsterPortrait(id)}"><div><span class="eyebrow">${MAPS[mapId].name}</span><h3>${mob.name}</h3><p>${ELEMENTS[element]?.name || (element === 'undead' ? 'Undead' : 'Neutral')} · ${weak ? 'Weak to ' + weak.name : 'Standard spell damage'} · ${mob.hp} HP</p><p>${mob.material}${CARDS[id] ? ' · ' + CARDS[id].name + ' (' + CARDS[id].description + ')' : ''}</p><button data-guide-map="${mapId}">View field ↗</button></div></section>`;
   }).join('');
-  showModal('Monster field guide',rows,'GUILD ARCHIVES');
+  showModal('Monster field guide',rows,'ARCHIVES');
 }
 // The guild board: up to three contracts at once. Kills from any team count while they are held.
 function bountyBoard({ refresh = false } = {}) {
@@ -1162,7 +1162,7 @@ function bountyBoard({ refresh = false } = {}) {
   }).join('');
   const body = `<p>Hold up to ${MAX_CONTRACTS} contracts. Kills from any team count after acceptance, including while you are away.</p><div id="bounty-board">${rows}</div>${modalError}`;
   if (refresh) { html('bounty-board', rows); return; }
-  showModal('Guild bounty board', body, 'HUNTING CONTRACTS');
+  showModal('Bounty board', body, 'HUNTING CONTRACTS');
 }
 function storage() {
   const recipes = Object.entries(FORGE).map(([id, recipe]) => {
@@ -1171,7 +1171,7 @@ function storage() {
     const costs = ingredients.map(([key, qty]) => `${key} ${state.inventory.materials[key] || 0}/${qty}`).join(' · ');
     return `<div class="inventory-row"><div><strong>${EQUIPMENT[id].name}</strong><p>${costs} · ${price} Zeny</p></div><button data-forge="${id}" ${ready ? '' : 'disabled'}>Forge</button></div>`;
   }).join('');
-  showModal('The fruits of your adventures.', `<p>All expedition loot arrives in shared storage. Equipment is assigned individually at camp.</p><h3>Materials</h3>${Object.entries(state.inventory.materials).length ? Object.entries(state.inventory.materials).map(([name, count]) => { const icon = supplyIconPath(name); return `<div class="inventory-row">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : ''}<div><strong>${esc(name)}</strong></div><span>${number(count)}</span></div>`; }).join('') : '<p>No materials yet. Your first expedition is waiting.</p>'}<h3>Guild insignias &amp; relics</h3>${Object.entries(state.inventory.equipment).map(([id, count]) => `<div class="inventory-row"><div><strong>${EQUIPMENT[id].name}</strong><p>${EQUIPMENT[id].description}</p></div><span>${count} stored</span></div>`).join('')}<p style="margin-top:17px">Field enemies have a small chance to drop equipment. Baphomet always drops a Sanctuary relic. Crafted gear can be equipped at camp.</p><h3>Monster cards</h3>${cardRows()}<h3>Prontera forge</h3><p>A Blacksmith resting at camp halves the Zeny fee. Guild funds · ${number(state.inventory.zeny)} Zeny</p>${recipes}${modalError}`, 'SHARED STORAGE');
+  showModal('The fruits of your adventures.', `<p>All expedition loot arrives in shared storage. Equipment is assigned individually at camp.</p><h3>Materials</h3>${Object.entries(state.inventory.materials).length ? Object.entries(state.inventory.materials).map(([name, count]) => { const icon = supplyIconPath(name); return `<div class="inventory-row">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : ''}<div><strong>${esc(name)}</strong></div><span>${number(count)}</span></div>`; }).join('') : '<p>No materials yet. Your first expedition is waiting.</p>'}<h3>Insignias &amp; relics</h3>${Object.entries(state.inventory.equipment).map(([id, count]) => `<div class="inventory-row"><div><strong>${EQUIPMENT[id].name}</strong><p>${EQUIPMENT[id].description}</p></div><span>${count} stored</span></div>`).join('')}<p style="margin-top:17px">Field enemies have a small chance to drop equipment. Baphomet always drops a Sanctuary relic. Crafted gear can be equipped at camp.</p><h3>Monster cards</h3>${cardRows()}<h3>Prontera forge</h3><p>A Blacksmith resting at camp halves the Zeny fee. Zeny · ${number(state.inventory.zeny)}</p>${recipes}${modalError}`, 'SHARED STORAGE');
 }
 function preferredSlotForCharacter(c, item) {
   if (!item) return 'weapon';
@@ -1253,7 +1253,7 @@ function bag() {
   const potions = state.characters.map(c => {
     return `<div class="inventory-row">${redPotionIcon ? `<img class="gear-icon" src="${esc(redPotionIcon)}" alt="" width="24" height="24">` : ''}<div><strong>Red Potion · ${esc(c.name)}</strong><p>${number(c.potions)} carried · auto-use restores 65 HP.</p></div><span>${c.mapId ? 'In the field' : 'At camp'}</span></div>`;
   }).join('');
-  showModal('Guild bag', `<div class="bag-summary"><div><span>Guild funds</span><strong>${number(state.inventory.zeny)} Zeny</strong></div><div><span>Stored Gear</span><strong>${allInstances.length} items</strong></div><div><span>Adventurers</span><strong>${state.characters.length} / 5</strong></div></div>
+  showModal('Insignias & Relics', `<div class="bag-summary"><div><span>Zeny</span><strong>${number(state.inventory.zeny)} Zeny</strong></div><div><span>Stored Gear</span><strong>${allInstances.length} items</strong></div><div><span>Adventurers</span><strong>${state.characters.length} / 5</strong></div></div>
     ${charPicker}
     <div class="bag-grid">
       <section class="bag-section bag-section-wide">
@@ -1268,7 +1268,7 @@ function bag() {
           ${slotFilters.map(([id, label, count]) => `<button type="button" class="bag-filter-pill ${bagSlotFilter === id ? 'is-on' : ''}" data-bag-slot-filter="${id}">${esc(label)} <span>${count}</span></button>`).join('')}
         </div>
         ${gearInstances}
-        ${storedGear || refinedGear ? `<h4>Guild Insignias &amp; Relics</h4>${storedGear}${refinedGear}` : ''}
+        ${storedGear || refinedGear ? `<h4>Insignias &amp; Relics</h4>${storedGear}${refinedGear}` : ''}
       </section>
       <section class="bag-section"><h3>Consumables · Red Potions</h3><p>Buy at the camp merchant or find in the field; characters use potions automatically according to their tactics.</p>${potions}</section>
       <section class="bag-section"><h3>Materials &amp; Refinement Ores</h3>${materials}<h4>Refinement ores</h4>${refineOres}<h4>Advanced ore exchange</h4>${refineExchanges}</section>
@@ -1338,8 +1338,8 @@ function toggleGm(on) {
   else toast('GM tools enabled on this device.');
 }
 function settings() {
-  showModal('Your adventure, at your pace.', `<p>Your guild saves automatically on this device. Export a copy to keep a backup or move to another browser. Single-player progress is local; multiplayer will arrive in a later phase.</p><div class="settings-actions"><button data-modal-action="export">Export guild</button><button data-modal-action="import">Import guild</button><button data-modal-action="save">Save now</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Right-click portrait</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members share one EXP pool with a 12% group bonus. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat Baphomet to unlock another adventurer.</div><h3>Developer tools</h3><p>GM tools are a testing playground: max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are hidden by default.${gmEnabled ? ' The GM tab is currently on.' : ''} Re-enable the tab any time by opening <code>${esc(gmLink(location.href))}</code>.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM tools' : 'Enable GM tools'}</button></div>
-  <h3>Start over</h3><button class="danger-button" data-modal-action="reset" style="padding:10px 15px">Start a new guild…</button>`, 'SETTINGS & FIELD GUIDE');
+  showModal('Your adventure, at your pace.', `<p>Your progress saves automatically on this device. Export a copy to keep a backup or move to another browser. Single-player progress is local; multiplayer will arrive in a later phase.</p><div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Right-click portrait</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members share one EXP pool with a 12% group bonus. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat Baphomet to unlock another adventurer.</div><h3>Developer tools</h3><p>GM tools are a testing playground: max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are hidden by default.${gmEnabled ? ' The GM tab is currently on.' : ''} Re-enable the tab any time by opening <code>${esc(gmLink(location.href))}</code>.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM tools' : 'Enable GM tools'}</button></div>
+  <h3>Start over</h3><button class="danger-button" data-modal-action="reset" style="padding:10px 15px">Start a new save…</button>`, 'SETTINGS & FIELD GUIDE');
   $('combat-text').value = displaySettings.combatText;
   $('combat-shake').checked = displaySettings.cameraShake;
   const saveDisplay = () => {
@@ -1682,11 +1682,11 @@ document.addEventListener('click', event => {
   }
 
   const modalAction = event.target.closest('[data-modal-action]')?.dataset.modalAction;
-  if (modalAction === 'export') { persist(); download(encodeSave(state), 'ragna-tactics-guild.json'); }
+  if (modalAction === 'export') { persist(); download(encodeSave(state), 'ragna-tactics-save.json'); }
   if (modalAction === 'import') $('import-file').click();
-  if (modalAction === 'save') { persist(); toast(saveError ? 'Save unavailable. Export a backup instead.' : 'Your guild is saved on this device.'); }
+  if (modalAction === 'save') { persist(); toast(saveError ? 'Save unavailable. Export a backup instead.' : 'Your save is kept on this device.'); }
   if (modalAction === 'gm') { closeModal(); toggleGm(true); showGm(); }
-  if (modalAction === 'reset') showModal('Begin another story?', '<p>This replaces the guild saved on this device. Export your current guild first if you want to keep it.</p><div class="modal-footer"><button data-modal-action="export">Export current guild</button><button data-modal-action="reset-confirm" class="danger-button">Replace with a new guild</button></div>');
+  if (modalAction === 'reset') showModal('Begin another story?', '<p>This replaces the save on this device. Export your current save first if you want to keep it.</p><div class="modal-footer"><button data-modal-action="export">Export current save</button><button data-modal-action="reset-confirm" class="danger-button">Replace with a new save</button></div>');
   if (modalAction === 'reset-confirm') { localStorage.removeItem(SAVE_KEY); location.reload(); }
 });
 document.addEventListener('change', event => {
@@ -1750,17 +1750,17 @@ $('gm-button').hidden = !gmEnabled;
 $('gm-button').onclick = showGm;
 $('recruit-button').onclick = recruit; $('settings-button').onclick = settings; $('bag-button').onclick = bag; $('guide-button').onclick = fieldGuide; $('bounty-button').onclick = bountyBoard; $('book-button').onclick = collectionBook; $('pets-button').onclick = petsModal; $('guild-button').onclick = guildPanel; $('storage-button').onclick = storage; $('world-button').onclick = () => worldOverview();
 $('modal-close').onclick = closeModal;
-$('save-button').onclick = () => { persist(); toast(saveError ? 'Export your guild to preserve progress.' : 'Guild saved.'); };
+$('save-button').onclick = () => { persist(); toast(saveError ? 'Export your save to preserve progress.' : 'Saved.'); };
 $('zoom-in').onclick = () => { renderer.zoom(1.18); renderUI(); }; $('zoom-out').onclick = () => { renderer.zoom(1 / 1.18); renderUI(); };
 $('fit-camera').onclick = () => { renderer.fit(); renderUI(); };
 $('grid-button').onclick = () => { renderer.grid = !renderer.grid; $('grid-button').setAttribute('aria-pressed', renderer.grid); };
 $('import-file').onchange = async event => {
   const file = event.target.files[0]; event.target.value = ''; if (!file) return;
   try {
-    if (file.size > 2_000_000) throw new Error('This file is too large to be a guild save.');
+    if (file.size > 2_000_000) throw new Error('This file is too large to be a save.');
     const loaded = decodeSave(await file.text());
-    showModal('Restore this guild?', `<p>This replaces your current guild with ${loaded.state.characters.length} adventurers and ${number(loaded.state.inventory.zeny)} Zeny. Export your current guild first to keep a copy.</p><div class="modal-footer"><button data-modal-action="export">Export current guild</button><button class="primary" id="confirm-import">Restore guild</button></div>`);
-    $('confirm-import').onclick = async () => { closeModal(); state = loaded.state; selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Guild restored.'); };
+    showModal('Restore this save?', `<p>This replaces your current save with ${loaded.state.characters.length} adventurers and ${number(loaded.state.inventory.zeny)} Zeny. Export your current save first to keep a copy.</p><div class="modal-footer"><button data-modal-action="export">Export current save</button><button class="primary" id="confirm-import">Restore save</button></div>`);
+    $('confirm-import').onclick = async () => { closeModal(); state = loaded.state; selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
   } catch (err) { toast(err.message); }
 };
 let pointer = null;
@@ -1946,7 +1946,7 @@ function failure(message, recoverable = false) {
   if (recoverable) {
     const div = document.createElement('div'); div.className = 'recovery-actions';
     const exportButton = document.createElement('button'); exportButton.textContent = 'Export unreadable save'; exportButton.onclick = () => download(localStorage.getItem(SAVE_KEY) || '', 'ragna-tactics-recovery.json');
-    const reset = document.createElement('button'); reset.textContent = 'Start a new guild'; reset.onclick = () => { if (confirm('Replace the unreadable local save? Export it first if you want to keep it.')) { localStorage.removeItem(SAVE_KEY); location.reload(); } };
+    const reset = document.createElement('button'); reset.textContent = 'Start a new save'; reset.onclick = () => { if (confirm('Replace the unreadable local save? Export it first if you want to keep it.')) { localStorage.removeItem(SAVE_KEY); location.reload(); } };
     div.append(exportButton, reset); $('loading').append(div);
   }
 }

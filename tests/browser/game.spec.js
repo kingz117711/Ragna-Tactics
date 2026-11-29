@@ -308,7 +308,7 @@ test('the guild bag exposes equipment, personal Red Potions, refinement ores, an
   s.inventory.equipment.iron = 1; s.characters[0].potions = 5;
   await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1', raw), encodeSave(s));
   await boot(page); await page.locator('#bag-button').click();
-  await expect(page.locator('#modal-title')).toHaveText('Guild bag');
+  await expect(page.locator('#modal-title')).toHaveText('Insignias & Relics');
   await expect(page.locator('#modal')).toContainText('Oridecon');
   await expect(page.locator('#modal')).toContainText('Elunium');
   await expect(page.locator('#modal')).toContainText('Red Potion · Aren');
