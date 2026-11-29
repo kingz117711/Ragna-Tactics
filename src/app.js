@@ -1,4 +1,4 @@
-import { FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, isActiveSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAPS, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
+import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, isActiveSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAPS, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
 import { availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
@@ -47,9 +47,22 @@ const CHAT_CATEGORIES = [['drop', 'Drop logs'], ['whisper', 'Whispers'], ['guild
 const CHAT_LABELS = { world: 'World', whisper: 'Whisper', guild: 'Guild', friends: 'Friend', system: 'System', trade: 'Trade', drop: 'Drop' };
 const CHAT_SIZES = ['s', 'm', 'l'];
 const chatUi = (() => {
-  const fallback = { tab: 'world', size: 'm', minimized: false, hidden: {} };
-  try { return { ...fallback, ...JSON.parse(localStorage.getItem(CHAT_UI_KEY) || '{}') }; } catch { return fallback; }
+  // Keep the phone's command deck/roster usable on first boot; honour saved preferences.
+  const fallback = { tab: 'world', size: 'm', minimized: window.innerWidth <= 700, hidden: {} };
+  try {
+    const saved = JSON.parse(localStorage.getItem(CHAT_UI_KEY) || '{}');
+    return {
+      tab: ['world', 'whisper', 'guild', 'friends'].includes(saved?.tab) ? saved.tab : fallback.tab,
+      size: CHAT_SIZES.includes(saved?.size) ? saved.size : fallback.size,
+      minimized: typeof saved?.minimized === 'boolean' ? saved.minimized : fallback.minimized,
+      hidden: Object.fromEntries(CHAT_CATEGORIES.map(([id]) => [id, saved?.hidden?.[id] === true])),
+    };
+  } catch { return fallback; }
 })();
+function saveChatUi() {
+  try { localStorage.setItem(CHAT_UI_KEY, JSON.stringify(chatUi)); }
+  catch { /* Noncritical device preferences must not interrupt chat or gameplay. */ }
+}
 $('atlas-count').textContent = ATLAS_SIZE + ' destinations';
 let toastTimer, accumulator = 0, lastTime = performance.now(), lastUI = 0, lastMinimap = 0, lastSave = performance.now(), inspectorKey = '';
 const modal = $('modal');
@@ -218,7 +231,7 @@ function castWarning(cast) {
 function tacticsMarkup(c) {
   const t = effectiveTactics(c);
   const range = (key, label, min, max, step, help) => `<label class="tactics-setting"><span>${label}<output>${Math.round(t[key] * 100)}%</output></span><input type="range" data-tactics-key="${key}" min="${min}" max="${max}" step="${step}" value="${Math.round(t[key] * 100)}" aria-label="${label}"><small>${help}</small></label>`;
-  return `<details class="tactics-details" ${tacticsExpanded ? 'open' : ''}><summary>Fine-tune tactics</summary><label class="tactics-toggle"><input type="checkbox" data-tactics-key="autoSkill" ${t.autoSkill ? 'checked' : ''}> Automatically use skills when useful</label>${canHeal(c) ? range('healAt', canHealAllies(c) ? 'Heal allies below' : 'Heal yourself below', 20, 95, 5, canHealAllies(c) ? 'Healers mend wounded party members.' : 'First Aid restores your own HP.') : ''}${range('potionAt', 'Use potion below', 0, 80, 5, 'Consumes one potion; restores 65 HP.')}${range('retreatAt', 'Retreat below', 0, 70, 1, 'Automatically return to camp at this HP; set to 0% to disable.')}
+  return `<details class="tactics-details" ${tacticsExpanded ? 'open' : ''}><summary>Fine-tune tactics</summary><label class="tactics-toggle"><input type="checkbox" data-tactics-key="autoSkill" ${t.autoSkill ? 'checked' : ''}> Automatically use skills when useful</label>${canHealAllies(c) ? range('healAt', 'Heal allies below', 20, 95, 5, 'Healers mend wounded party members.') : ''}${range('potionAt', 'Use potion below', 0, 80, 5, 'Consumes one potion; restores 65 HP.')}${range('retreatAt', 'Retreat below', 0, 70, 1, 'Automatically return to camp at this HP; set to 0% to disable.')}
     <label class="form-label">Choose targets<select id="target-pref-select">${Object.entries(TARGET_PREFS).map(([key, label]) => `<option value="${key}" ${t.targetPref === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label></details>`;
 }
 function renderInspector(units) {
@@ -371,17 +384,18 @@ function collectionBook() {
       : `<button data-achievement-claim="${a.id}" ${a.complete ? '' : 'disabled'}>${a.complete ? `Claim · ${number(a.reward)}z` : 'In progress'}</button>`;
     return `<div class="inventory-row ${a.complete ? '' : 'muted'}"><div><strong>${esc(a.name)}</strong><p>${esc(a.text)}</p></div>${claim}</div>`;
   }).join('');
-  const monsters = Object.entries(MONSTERS).map(([id, mob]) => {
+  const monsters = PLACED_MONSTERS.map(id => {
+    const mob = MONSTERS[id];
     const seen = records.monsters[id];
     return `<div class="inventory-row"><div><strong>${seen ? esc(mob.name) : '???'}</strong><p>${seen ? `${number(seen)} defeated` : 'Not yet recorded'}</p></div></div>`;
   }).join('');
-  const cards = Object.entries(CARDS).map(([id, card]) => `<div class="inventory-row"><div><strong>${records.cards[id] ? esc(card.name) : '???'}</strong><p>${records.cards[id] ? 'Found' : 'Not yet found'}</p></div></div>`).join('');
+  const cards = PLACED_CARDS.map(id => [id, CARDS[id]]).map(([id, card]) => `<div class="inventory-row"><div><strong>${records.cards[id] ? esc(card.name) : '???'}</strong><p>${records.cards[id] ? 'Found' : 'Not yet found'}</p></div></div>`).join('');
   const items = Object.keys(GEAR_ITEMS).length;
   const found = Object.keys(records.items).length;
   showModal('Collection book', `<p>Achievements pay Zeny once. The index fills in as the guild finds things in the field.</p>
     <h3>Achievements</h3>${achievements}
-    <h3>Monsters · ${Object.keys(records.monsters).length} / ${Object.keys(MONSTERS).length}</h3>${monsters}
-    <h3>Cards · ${Object.keys(records.cards).length} / ${Object.keys(CARDS).length}</h3>${cards}
+    <h3>Monsters · ${PLACED_MONSTERS.filter(id => records.monsters[id]).length} / ${PLACED_MONSTERS.length}</h3>${monsters}
+    <h3>Cards · ${PLACED_CARDS.filter(id => records.cards[id]).length} / ${PLACED_CARDS.length}</h3>${cards}
     <h3>Equipment · ${found} / ${items}</h3><p class="tiny muted">${found} distinct equipment types found so far.</p>${modalError}`, 'GUILD BOOK');
 }
 // Pets are tamed field monsters. Eggs hatch at camp, pets equip to one adventurer, and three of a grade merge up.
@@ -454,6 +468,9 @@ function shop() {
   const potions = `<section class="shop-band shop-potions"><h3>Red Potions · ${POTION_PRICE}z each</h3><p class="tiny muted">Each adventurer carries up to ${MAX_POTIONS}. Field enemies sometimes drop one for whoever lands the kill.</p><div class="shop-potion-grid">${state.characters.map(potionRow).join('')}</div></section>`;
   showModal('Camp merchant', `<p>Genuine Ragnarok Online equipment up to Base Lv. 80. Set pieces and higher-level gear are farmed from the field, not sold. Bought gear goes to shared storage and is equipped from an adventurer's sheet at camp.</p><p class="shop-purse">Guild funds · ${number(state.inventory.zeny)} Zeny</p>${potions}${sellBack}<div class="shop-tabs">${slots.map(slot => `<button data-shop-slot="${slot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(GEAR_SLOTS[slot])}</button>`).join('')}</div>${grid || '<p>No stock in this slot.</p>'}${modalError}`, 'GUILD CAMP · MERCHANT');
 }
+const characterPages = [
+  ['overview', 'Overview'], ['gear', 'Equipment'], ['skills', 'Skills'], ['stats', 'Stats'], ['job', 'Job path'],
+];
 function showCharacterModal(page, c, title, content) {
   const nav = characterPages.map(([id,label]) =>
     `<button data-character-page="${id}" data-id="${c.id}" ${id === page ? 'aria-current="page"' : ''}>${label}</button>`
@@ -582,8 +599,8 @@ function workspaceGear(c) {
       <div class="ro-card-meta"><strong>${esc(CARDS[id]?.name || id)}</strong><small>${esc(CARDS[id]?.description || '')}</small>
       <button data-workspace-unsocket="${index}" ${c.mapId ? 'disabled' : ''}>Remove</button></div>
     </article>`).join('')}</div>` : ''}
-    ${cards.length < capacity ? (Object.entries(CARDS).filter(([id]) => state.inventory.cards[id] > 0).length
-      ? `<div class="ro-card-grid is-compact">${Object.entries(CARDS).filter(([id]) => state.inventory.cards[id] > 0).map(([id, card]) => `<article class="ro-card-tile">
+    ${cards.length < capacity ? (PLACED_CARDS.map(id => [id, CARDS[id]]).filter(([id]) => state.inventory.cards[id] > 0).length
+      ? `<div class="ro-card-grid is-compact">${PLACED_CARDS.map(id => [id, CARDS[id]]).filter(([id]) => state.inventory.cards[id] > 0).map(([id, card]) => `<article class="ro-card-tile">
           <div class="ro-card-frame"><img src="${esc(card.art)}" alt="${esc(card.name)}" loading="lazy"><span class="ro-card-qty">×${state.inventory.cards[id]}</span></div>
           <div class="ro-card-meta"><strong>${esc(card.name)}</strong><small>${esc(card.description)}</small>
           <button data-workspace-socket="${id}" ${c.mapId ? 'disabled' : ''}>Socket</button></div>
@@ -940,9 +957,9 @@ function gearSetSummary(c) {
   return `<section class="gear-sets"><h4>Gear sets</h4>${active.map(set => row(set, true)).join('')}${partial.map(set => row(set, false)).join('')}</section>`;
 }
 function cardRows(character) {
-  return `<div class="ro-card-grid">${Object.entries(CARDS).map(([id, card]) => {
+  return `<div class="ro-card-grid">${PLACED_CARDS.map(id => [id, CARDS[id]]).map(([id, card]) => {
     const count = state.inventory.cards[id] || 0;
-    const habitat = id === 'phreeoni' ? MAPS.lair.name : id === 'skeleton' ? MAPS.payon.name : MAPS.morroc.name;
+    const habitat = Object.values(MAPS).filter(map => map.monster === id || map.alternateMonster === id || map.zones?.some(zone => zone.kind === id)).map(map => map.name).join(', ');
     const socketed = character?.card === id;
     return `<article class="ro-card-tile ${count > 0 ? 'is-owned' : 'is-empty'} ${socketed ? 'is-socketed' : ''}">
       <div class="ro-card-frame">
@@ -1076,7 +1093,8 @@ function buildBook() {
   showCharacterModal('skills', c, c.name + '’s combat build', `<p>Builds set the automatic skill rotation and combat behavior. Change builds at camp; your choice is saved with this adventurer.</p>${rows || '<p>This class has no combat build options yet.</p>'}${modalError}`, 'CLASS TRAINING');
 }
 function fieldGuide() {
-  const habitats = { zombie:'payon', skeleton:'payon', poring:'meadow', fabre:'meadow', willow:'forest', scorpion:'morroc', peco:'morroc', baphomet:'arena', phreeoni:'lair' };
+  const habitats = Object.fromEntries(PLACED_MONSTERS.map(id => [id, Object.values(MAPS).find(map =>
+    map.monster === id || map.alternateMonster === id || map.zones?.some(zone => zone.kind === id)).id]));
   const rows = Object.entries(habitats).map(([id,mapId]) => {
     const mob = MONSTERS[id], element = AFFINITIES[id], weak = Object.values(ELEMENTS).find(e => e.beats === element);
     return `<section class="bounty-entry"><img alt="" src="${sprites.monsterPortrait(id)}"><div><span class="eyebrow">${MAPS[mapId].name}</span><h3>${mob.name}</h3><p>${ELEMENTS[element]?.name || (element === 'undead' ? 'Undead' : 'Neutral')} · ${weak ? 'Weak to ' + weak.name : 'Standard spell damage'} · ${mob.hp} HP</p><p>${mob.material}${CARDS[id] ? ' · ' + CARDS[id].name + ' (' + CARDS[id].description + ')' : ''}</p><button data-guide-map="${mapId}">View field ↗</button></div></section>`;

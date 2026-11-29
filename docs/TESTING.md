@@ -29,7 +29,7 @@ and failover, concurrent maps, party EXP, equipment transfers, retreat/defeat,
 boss rewards, deterministic results, exact offline/live parity, four-hour cap,
 legacy tactics defaults, corrupt-save recovery, and invalid import rejection.
 
-Asset verification is offline. It checks all 91 original files against pinned
+Asset verification is offline. It checks all 192 original subset files against pinned
 hashes/lengths and checks the derived runtime index against original catalogs.
 Build emits only runtime files/assets and credits in `dist/`, excluding repo
 metadata, test tools, secrets, and development documentation.
@@ -96,3 +96,23 @@ Seeded foundation measurement: a default linked duo farming South Prontera for
 recovering, choosing Swordsman/Acolyte, and buying potions, they defeated the introductory
 boss within a 180-second simulated encounter without manual dodging. This demonstrates
 loop viability; it is not final difficulty tuning or an end-to-end UI measurement.
+
+## Staged roster regression checks (2026-11-29)
+
+`npm test` includes `tests/roster.test.js`: exact 42/51 staging/live totals, 21
+unplaced atlas entries with two candidate species each, generated-file freshness,
+rewards/cards/affinities/basic-gear pools, bestiary placement gating, PNG texture
+routing and deduplicated loading, a real 300-kill loot/save round-trip, and
+First Aid self-only vs ally-healer behavior. Existing RO-art tests still require
+all 46 cards to have genuine 300×400 artwork; there is no staging-art exception.
+
+`npm run test:browser -- tests/browser/roster.spec.js` checks desktop/phone
+startup requests (nine placed textures only), hidden staged book entries, party
+controls in the command deck, no camp-card merchant, context-menu character
+navigation and healer-only tactics. Screenshots: `artifacts/roster-1440.png` and
+`artifacts/roster-390.png`. `npm run smoke` now uses current character Gear-tab
+navigation and basics-only merchant rules. jsdom is a declared dev dependency.
+
+The 2026-11-29 reconstruction passes these focused checks plus the build-browser
+boot test. The full browser run stopped at 5 failures (13 passed, 36 not run);
+that is **not** a full browser pass. See HANDOFF for the remaining failures.

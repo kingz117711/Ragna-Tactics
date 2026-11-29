@@ -10,6 +10,8 @@ import hashlib
 import json
 from pathlib import Path
 import urllib.request
+import shutil
+import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / 'public' / 'assets'
@@ -42,6 +44,9 @@ def fetch(url):
         repo, ref, path = parts[3] + '/' + parts[4], parts[5], '/'.join(parts[6:])
         url = f'https://api.github.com/repos/{repo}/contents/{path}?ref={ref}'
         headers['Accept'] = 'application/vnd.github.raw'
+    if url.startswith('https://api.github.com/') and shutil.which('gh'):
+        return subprocess.check_output(['gh', 'api', url, '-H',
+            'Accept: application/vnd.github.raw+json'], timeout=90)
     req = urllib.request.Request(url, headers=headers)
     with urllib.request.urlopen(req, timeout=60) as response:
         return response.read()
@@ -62,7 +67,15 @@ def verify():
     wardrobe = json.loads((DEST / 'wardrobe/source-catalog.json').read_text(encoding='utf-8'))
     mobs = json.loads((DEST / 'mobs/source-catalog.json').read_text(encoding='utf-8'))
     assert index['anchor'] == wardrobe['anchor'] and index['classes'] == wardrobe['classes']
-    assert len(index['wardrobe']) == 40 and len(index['monsters']) == 9
+    assert len(index['wardrobe']) == 40
+    roster = json.loads((ROOT / 'src/roster.json').read_text())
+    expected = set(['1002', '1007', '1010', '1039', '1001', '1019', '1159', '1015', '1016']) | {m['sprite'] for m in roster['monsters'].values()}
+    assert set(index['monsters']) == expected
+    recorded = {rec['local'] for rec in manifest['files']}
+    assert all('mobs/' + Path(rec['texture']).name in recorded for rec in index['monsters'].values())
+    by_local = {rec['local']: rec for rec in manifest['files']}
+    for rec in index['monsters'].values():
+        assert by_local['mobs/' + Path(rec['texture']).name]['source'] == rec['texture']
     for key, rec in index['wardrobe'].items():
         assert rec == wardrobe['assets'][key], key
     for key, rec in index['monsters'].items():
@@ -97,9 +110,11 @@ def main():
         for kind in ['meta', 'image']:
             sources[wardrobe_path + rec[kind]] = ('wardrobe/' + rec[kind], rec[kind + 'Sha256'])
     mob_catalog = json.loads(fetch(base + 'assets/native-fields/v1/mobs.json'))
-    monsters = {key: mob_catalog['monsters'][key] for key in ['1002', '1007', '1010', '1039', '1001', '1019', '1159', '1015', '1016']}
+    roster = json.loads((ROOT / 'src/roster.json').read_text())
+    mob_ids = ['1002', '1007', '1010', '1039', '1001', '1019', '1159', '1015', '1016'] + [m['sprite'] for m in roster['monsters'].values()]
+    monsters = {key: mob_catalog['monsters'][key] for key in mob_ids}
     for key, rec in monsters.items():
-        sources[rec['texture']] = ('mobs/' + key + '.webp', None)
+        sources[rec['texture']] = ('mobs/' + Path(rec['texture']).name, None)
 
     # Decorative terrain subset: native ground tiles and anchored scenery props.
     tiles_path = 'Updates/map-sprites-v2/work/tiles/'
@@ -113,8 +128,16 @@ def main():
         sources[props_path + name + '.png'] = ('terrain/props/' + name + '.png', None)
     sources[props_path + '_anchors.json'] = ('terrain/props/source-anchors.json', None)
 
+    cached = {rec['local']: rec for rec in json.loads(MANIFEST.read_text())['files']} if MANIFEST.exists() else {}
+
     def download(item):
         source, (local, expected) = item
+        previous = cached.get(local)
+        target = DEST / local
+        if previous and previous['source'] == source and target.exists():
+            data = target.read_bytes()
+            if len(data) == previous['bytes'] and digest(data) == previous['sha256']:
+                return previous
         data = fetch(base + source)
         checksum = digest(data)
         if expected and checksum != expected:
@@ -138,6 +161,9 @@ def main():
                                   **{key: anchors[name][key] for key in ('w', 'h', 'anchorX', 'anchorY')}}
                            for name in PROPS},
              }}
+    # Preserve independently imported class wardrobes, icons and card routing.
+    if (DEST / 'index.json').exists():
+        index = {**json.loads((DEST / 'index.json').read_text()), **index}
     (DEST / 'index.json').write_text(json.dumps(index, separators=(',', ':')), encoding='utf-8')
     manifest = {'repository': REPO, 'commit': commit,
                 'note': 'Original files copied byte-for-byte. Runtime index is a derived subset. '

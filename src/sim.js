@@ -1,6 +1,6 @@
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
-import { FIRST_JOB_KIT, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, isActiveSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
+import { FIRST_JOB_KIT, PLACED_MONSTERS, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, isActiveSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 
 
@@ -316,7 +316,7 @@ export function sellPrice(itemId) {
   return Number.isFinite(price) ? Math.floor(price*SELL_RATE) : 0;
 }
 const achievementKills=s=>s.milestones.enemiesDefeated??0;
-const distinctMonsters=s=>Object.keys(s.collection?.monsters||{}).length;
+const distinctMonsters=s=>PLACED_MONSTERS.filter(id => (s.collection?.monsters?.[id] || 0) > 0).length;
 export const ACHIEVEMENTS = [
   { id:'first-hunt', name:'First hunt', text:'Defeat your first monster.', reward:50, done:s=>achievementKills(s)>=1 },
   { id:'hunter-50', name:'Field hand', text:'Defeat 50 monsters.', reward:300, done:s=>achievementKills(s)>=50 },
@@ -325,7 +325,7 @@ export const ACHIEVEMENTS = [
   { id:'first-boss', name:'Sanctuary breaker', text:'Defeat Baphomet.', reward:500, done:s=>s.milestones.bossKills>=1 },
   { id:'mvp-slayer', name:'Desert victor', text:'Defeat Phreeoni.', reward:500, done:s=>Boolean(s.maps?.lair?.bossDefeated) },
   { id:'collector-5', name:'Curious eye', text:'Record five kinds of monster in the book.', reward:200, done:s=>distinctMonsters(s)>=5 },
-  { id:'collector-all', name:'Complete bestiary', text:'Record every kind of monster in the book.', reward:800, done:s=>distinctMonsters(s)>=Object.keys(MONSTERS).length },
+  { id:'collector-all', name:'Complete bestiary', text:'Record every kind of monster in the book.', reward:800, done:s=>PLACED_MONSTERS.every(id => (s.collection?.monsters?.[id] || 0) > 0) },
   { id:'first-card', name:'Card collector', text:'Find your first card.', reward:300, done:s=>Object.keys(s.collection?.cards||{}).length>=1 },
 ];
 export function achievementState(s) {
@@ -369,7 +369,7 @@ export function populateField(s, map) {
   s.maps[map.id] = { id: map.id, monsters: [], telegraph: null, bossTimer: 8, bossDefeated: false, respawn: 0 };
   const zones = (map.zones || []).filter(zone => zone.kind);
   for (let i = 0; i < map.count; i++) {
-    const alternate = { meadow: 'fabre', morroc: 'peco', payon:'skeleton' }[map.id];
+    const alternate = map.alternateMonster;
     const kind = zones.length ? zones[i % zones.length].kind : alternate && i % 3 === 0 ? alternate : map.monster;
     const zone = zones.find(value => value.kind === kind);
     let position;
@@ -1253,7 +1253,7 @@ function kill(s, m, killer) {
     s.inventory.materials[refinedOre] = (s.inventory.materials[refinedOre] || 0) + 1;
     log(s, `${def.name} dropped ${refinedOre}.`);
   }
-  if (Object.hasOwn(CARDS, m.kind) && (m.kind === 'phreeoni' || random(s) < 0.06)) {
+  if (Object.hasOwn(CARDS, m.kind) && (m.kind === 'phreeoni' || random(s) < (def.cardChance ?? 0.06))) {
     s.inventory.cards[m.kind] = (s.inventory.cards[m.kind] || 0) + 1;
     discoverRecords(s,{card:m.kind});
     log(s, CARDS[m.kind].name + ' discovered in ' + MAPS[m.mapId].name + '! Socket it into equipment at camp.');
@@ -1288,6 +1288,13 @@ function kill(s, m, killer) {
   }
   // Eggs roll last so every earlier seeded outcome is unchanged.
   rollEggs(s, m, killer);
+  // Staged-spec rolls follow ALL legacy rolls (including eggs). No extra RNG for live species.
+  if (def.gearDrop && random(s) < def.gearDrop.chance) {
+    const pool = def.gearDrop.pool;
+    const itemId = pool[Math.floor(random(s) * pool.length)];
+    addGearToBag(s, itemId);
+    log(s, `${def.name} dropped ${GEAR_ITEMS[itemId].name}.`);
+  }
   effect(s, m.mapId, m.x, m.y, '+' + def.zeny + 'z', 'loot');
 }
 function rollEggs(s, m, killer) {
@@ -1369,7 +1376,7 @@ function useTechnique(s,c,target,id,manual = false) {
   if (skill.type === 'taunt') target.threatLock = rank + 1;
   const map = s.maps[c.mapId], ally = supportedAlly(s,c);
   if (skill.type === 'buff' || skill.type === 'heal') {
-    const allies = partyMembers(s,c).filter(a=>active(a) && a.mapId === c.mapId && distance(c,a) <= 8);
+    const allies = (skill.type === 'heal' && (!canHealAllies(c) || skill.id === 'first_aid') ? [c] : partyMembers(s,c)).filter(a=>active(a) && a.mapId === c.mapId && distance(c,a) <= 8);
     if (skill.type === 'buff') {
       if (!manual && (!target || allies.every(a=>a.buffTimer > 0))) return false;
       for (const a of allies) { a.buffTimer = 8 + rank; a.buffAtk = Math.max(a.buffAtk || 0,0.08 + rank * 0.04); }
@@ -1463,7 +1470,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if (c.sp < cost || onCooldown(c, def.id) || (def.shape === 'buff' || def.shape === 'heal' || def.shape === 'summon' ? false : c.cast)) return false;
   const centre = target || { x: c.x, y: c.y, mapId: c.mapId };
   if (def.shape === 'heal') {
-    const allies = (combatJob(c.job) === 'novice' ? [c] : partyMembers(s, c))
+    const allies = (!canHealAllies(c) || def.id === 'first_aid' ? [c] : partyMembers(s, c))
       .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 6));
     const wounded = allies.filter(v => v.hp < stats(v).hp).sort((a, b) => a.hp / stats(a).hp - b.hp / stats(b).hp);
     // Acolyte-tier healing is single-target; promoted healers mend the party.
@@ -1564,7 +1571,7 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     const cost = skillCost(def, rank);
     if (c.sp < cost) continue;
     if (def.shape === 'heal') {
-      const allies = (combatJob(c.job) === 'novice' ? [c] : partyMembers(s, c))
+      const allies = (!canHealAllies(c) || def.id === 'first_aid' ? [c] : partyMembers(s, c))
         .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 6));
       if (allies.some(v => v.hp < stats(v).hp)) return { id, def, rank, cost };
       continue;
@@ -1614,7 +1621,7 @@ function resolveSkill(s, c, target, manual = false) {
     return true;
   }
   if (job === 'novice' || (roleOf(c) === 'support' && !st.element)) {
-    const allies = job === 'novice' ? [c] : partyMembers(s, c).filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= 8);
+    const allies = !canHealAllies(c) ? [c] : partyMembers(s, c).filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= 8);
     const healAt = effectiveTactics(c).healAt;
     const preferred = supportedAlly(s, c);
     const injured = allies.filter(v => v.hp < stats(v).hp * (manual ? 1 : healAt)).sort((a, b) => Number(b === preferred) - Number(a === preferred) || a.hp / stats(a).hp - b.hp / stats(b).hp)[0];

@@ -1,38 +1,79 @@
-# Recovery handoff — 2026-11-29
+# Reconstructed roster and carry-over handoff — 2026-11-29
 
-This branch recovers the **seven pushed commits** from
-`arena/4c43f508-ragna-tactics` (PR #14, through `f787850`) onto
-`codex/foundation` at `d0aaf19`. Merge conflicts were resolved while preserving
-foundation's authentic RO art, Lv. 150 Renewal stats, active-only skill rotation,
-and unified Gear/Bag controls. The recovered feature notes below are historical;
-the current verification results and limits are in this section.
+**The missing files have now been rebuilt from the owner's transcript.** This is
+new implementation, not recovery of the byte-identical lost patch. It supersedes
+the earlier recovery limitation at the top of the previous revision.
 
-## Recovery limits
+## Delivered
 
-The supplied screenshot describes a later **uncommitted** patch. This checkout
-started clean and that patch was not on the source remote branch. Consequently,
-this recovery does **not** include its 42 unplaced monsters, extra monster sprites,
-`scripts/build_roster.py`, `src/roster.json`, or `docs/MOB-ROSTER.md`. Screenshot-only
-camp/ally-heal refinements are also not represented as recovered. Do not claim the
-screenshot's 134-test result or 23 MB of sprites applies to this branch. Recovering
-that exact round requires an exported patch/files from the interrupted session.
+- `scripts/build_roster.py` is the editable source for 42 staged monsters and
+  cards. It generates `src/roster.json` and the marked table in
+  [MOB-ROSTER.md](MOB-ROSTER.md); `--check` runs in `npm run assets:verify`.
+- All 21 unplaced atlas destinations have at least two **candidate** species.
+  None of the six existing map rules were enabled/replaced; live species remain
+  nine (51 definitions total). All 42 have Base/Job EXP, Zeny, a material,
+  affinity, per-mob card chance, and a basic-only gear pool from existing gear.
+- Native PNG/WebP textures are copied byte-for-byte at Prontera-Grind commit
+  `f47bf27e3092c385ba050da1cdb2fde4176f5183`. Imports use authenticated GitHub
+  API raw responses, reuse verified files, retain native extensions, and preserve
+  independently imported index sections. Offline verification checks routes and hashes.
+- All 46 cards (four existing plus 42 new) have genuine 300×400 illustrations;
+  new mappings are in `scripts/roster-card-sources.json`. Card imports pin Data.grf
+  commit `880119b4aeec95a814d62e98c7673a728eeee8bf`. Card effects are explicitly
+  prototype balance rather than official effects.
+- `PLACED_MONSTERS` derives from `MAPS.monster`, `alternateMonster`, and
+  `zones[].kind`. Spawns, bestiary/achievement gating and startup texture loads
+  use this source; the former alternate-spawn table moved out of the sim.
+  `PLACED_CARDS` filters collection/card books and socket menus. Adding candidate
+  data does not spawn monsters or fetch their textures. `sprites.loadMonster`
+  supports deduplicated, explicit future loads and preserves PNG/WebP extensions.
+- Party overview/actions moved from roster details into the command Party tab.
+  Expedition goals remain in the roster. Camp card merchant removed; Recover at
+  camp is in Orders. Merchant uses uniform two-column desktop / one-column phone
+  tiles. Ally-heal controls require `canHealAllies`, sim heal paths also gate
+  allies, and First Aid remains self-only. The 5-potion readiness milestone is
+  intentionally retained (sim and persistence agree); buy/find potions to meet it.
+- Pets/eggs are retained. Local chat remains local-only, not multiplayer. Fixed
+  the missing `saveChatUi` helper, validated device preferences, and made phone
+  chat initially collapsed so it does not block commands/roster. Restored the
+  missing character-modal page list exposed by Gear-sheet smoke testing.
 
-## Current verification and next step
+## Map-author instructions and limits
 
-- PASS: `npm run check`, `npm test` (**138/138**), `npm run assets:verify`
-  (Pillow installed in a local, untracked virtualenv), and `npm run build`.
-- Browser suite **not passing**: with an npm-supplied Chromium and bundled NSS
-  libraries, `npm run test:browser -- --max-failures=4` stopped at four timeouts
-  (47 not run). One explicit stale selector is `[data-service="advance"]` in
-  the job-notice flow; the other first scenarios also need investigation.
-- Smoke **not passing**: `npm run smoke` boots the app but then references the
-  removed `#adventurer-workspace` button at `tools/smoke-assets.mjs:88`.
-  Update the smoke helper to use roster context-menu/character-sheet navigation
-  and to expect a basics-only merchant (no set stock).
-- No successful full browser/visual acceptance or build-browser check is claimed.
-  Keep the recovery PR in draft until the UI regressions/test selectors are resolved.
-- Development-only validation tools were installed without changing package files.
-  No new runtime dependency, generated build, or browser binary is committed.
+**After building a map, insert the staged content using the checklist in
+[MOB-ROSTER.md](MOB-ROSTER.md). Do not auto-enable any candidate destination.**
+Names inferred from sound sets need visual confirmation. Coverage is not an
+approved canonical population plan: several destinations (notably laboratory,
+clockwork and tower maps) have fallback candidates, explicitly flagged in the
+table. Replace/approve those native species and tune levels before integrating;
+there is no native lab-human or Thanatos boss in this selected source subset.
+Boss data does not implement a boss-specific telegraph/AI or victory hook.
+
+This reconstruction adds 37,629,179 bytes of monster textures (37.6 MB decimal),
+not the lost patch's reported 23 MB, plus 3,326,596 bytes of card illustrations.
+Largest: Abysmal Knight 3.89 MB, Snowier 3.77 MB, Eddga 3.25 MB,
+Stalactic Golem 2.57 MB. They ship in the static build but do not load at startup.
+No new maps, invented sprite art, new gear sets, runtime dependencies, or save
+schema bump were added. jsdom is now a declared development-only dependency so
+`npm ci` also installs the smoke test's requirements.
+
+## Current verification
+
+- PASS: `npm run check`, `npm test` (**144/144**), `npm run assets:verify`,
+  `npm run build`, `npm run smoke` (**18/18**) and `npm run test:build`.
+- PASS: focused desktop/phone roster browser checks (**3/3**), plus existing
+  merchant/party-monitor, sell-back/collection, pet hatch/equip, local chat and
+  guild profile flows (**5/5**). Desktop/phone screenshots were inspected.
+- Full browser suite **not passing**: the last full run stopped at five failures
+  (**13 passed, 36 not run**). Failures: field-art detail-tile wait; progressed
+  job/storage/boss flow; party-member keyboard focus test; tactics settings flow;
+  Merchant→Blacksmith flow. Several expectations still assume controls in the
+  old tab/location (e.g. hidden party controls / novice ally-heal row); investigate
+  rather than claim full acceptance. Later focused fixes do not constitute a
+  rerun of that entire suite. Keep PR #18 draft until these gates are addressed.
+- Browser validation used `/tmp/chromium` from a temporary npm Chromium package
+  with NSS libraries in `LD_LIBRARY_PATH`; binaries are not committed. Pillow
+  was installed in a local untracked virtualenv for asset scripts.
 
 ---
 

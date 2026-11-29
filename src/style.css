@@ -2573,7 +2573,7 @@ select{
 .shop-tabs button.is-on{border-color:var(--gold);color:var(--gold);background:#16241f}
 .shop-band{margin:0 0 16px}
 .shop-band h3{margin:0 0 8px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--line);padding-bottom:5px}
-.shop-grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.shop-grid{display:grid;gap:8px}
 .shop-item{display:grid;grid-template-columns:38px minmax(0,1fr) auto;align-items:center;gap:10px;border:1px solid var(--line);border-radius:8px;background:#0f1a19;padding:8px 10px}
 .shop-item.locked{opacity:.62}
 .shop-icon{width:32px;height:32px;image-rendering:pixelated;justify-self:center}
@@ -2866,3 +2866,16 @@ select{
 .guild-quest{border:1px solid var(--line);border-radius:8px;padding:10px 12px;display:grid;gap:6px}
 @media(max-width:700px){.guild-logo-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
+
+/* Persistent party controls share the command monitor, never the roster details. */
+.command-party .party-monitor-stack{min-width:0;max-height:250px;overflow:auto}
+.command-party .party-monitor-stack .party-monitor{max-height:none;overflow:visible}
+.command-party .party-management{min-width:0}
+.command-party .party-management .party-overview{margin-top:0}
+@media(max-width:900px){.command-party .party-monitor-stack{max-height:none}}
+/* A collapsed phone chat is a small toggle beside the atlas, not a roster overlay. */
+@media(max-width:700px){
+  .chat-box.minimized{top:54px;bottom:auto;width:auto;max-width:110px}
+  .chat-box.minimized .chat-tabs,.chat-box.minimized #chat-size{display:none}
+  .chat-box.minimized .chat-head::before{content:'Chat';color:var(--muted);padding-right:6px}
+}

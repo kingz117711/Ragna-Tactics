@@ -6,11 +6,13 @@ import { fitZoom } from '../../src/renderer.js';
 const boot = async page => { await page.goto('/'); await expect(page.locator('#loading')).toBeHidden({ timeout: 20000 }); };
 // Forms a named party from the roster through the New party dialog.
 async function formParty(page, name, ids) {
+  await page.locator('[data-command-tab="party"]').click();
   await page.getByRole('button', { name: 'New party' }).click();
   await page.locator('#party-name').fill(name);
   for (const id of ids) await page.locator(`input[name="member"][value="${id}"]`).check();
   await page.getByRole('button', { name: 'Form party' }).click();
   await expect(page.locator('#party-overview')).toContainText(name);
+  await page.locator('[data-command-tab="orders"]').click();
 }
 test('hunt orders work by touch and respect reduced motion', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ hasTouch: true, reducedMotion: 'reduce', viewport: { width: 390, height: 844 }, baseURL });
@@ -41,7 +43,6 @@ test('button activation animates and the player can advance from the job notice'
   await expect(page.locator('#job-names')).toHaveText('Aren');
   await page.locator('#job-notice').click();
   expect(await page.locator('.input-pulse').count()).toBeGreaterThan(0);
-  await page.locator('[data-service="advance"]').click();
   await expect(page.locator('.job-preview')).toHaveCount(jobChoices('novice').length);
   await page.screenshot({ path: 'artifacts/job-choice.png' });
   await page.locator('input[value="mage"]').check();
@@ -1107,6 +1108,7 @@ test('camp merchant tiles are uniform and the party monitor shows the formed par
   await formParty(page, 'Aren’s party', ['c1', 'c2']);
   await page.locator('[data-command-tab="party"]').click();
   await expect(page.locator('#pane-party')).toBeVisible();
+  await page.locator('#roster [data-character="c1"]').click();
   await expect(page.locator('#party-monitor')).toContainText('Lyra');
   await page.locator('[data-action="merchant"]').click();
   await expect(page.locator('#modal-title')).toHaveText('Camp merchant');

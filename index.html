@@ -23,7 +23,7 @@
       <h2>Expedition map</h2>
       <button id="world-atlas" class="atlas-entry" type="button" data-open-atlas aria-haspopup="dialog"><span aria-hidden="true">◈</span><strong>World atlas</strong><small id="atlas-count"></small></button>
       <nav id="map-list" aria-label="Playable locations"></nav>
-      <div class="camp-card"><div><span class="camp-symbol">⌂</span><strong>Guild camp</strong></div><p>Recover from the command deck.<br>Buy gear and Red Potions here.</p><button class="text-button" data-action="merchant">Camp merchant <span>↗</span></button></div>
+      <div class="camp-card"><div><span class="camp-symbol">⌂</span><strong>Guild camp</strong></div><p>Recover from the command deck.<br>Potions are bought or found in the field.</p></div>
       <div class="sidebar-bottom"><span class="eyebrow">GUILD MILESTONES</span><div id="milestones"></div><div class="save-status"><span id="save-dot" class="status-dot"></span><span id="save-status">Saved on this device</span><button id="save-button" title="Save now">↻</button></div></div>
     </aside>
     <main class="main-area">
@@ -50,11 +50,15 @@
         <nav class="command-tabs" role="tablist" aria-label="Command views"><button role="tab" id="tab-orders" data-command-tab="orders" aria-controls="pane-orders" aria-selected="true">Orders</button><button role="tab" id="tab-party" data-command-tab="party" aria-controls="pane-party" aria-selected="false" tabindex="-1">Party monitor</button></nav>
         <div id="pane-orders" class="command-pane command-orders" role="tabpanel" aria-labelledby="tab-orders">
           <div class="command-selection"><span class="eyebrow">COMMAND DECK</span><strong id="selection-title">2 adventurers selected</strong><span id="selection-description">Ready for their first adventure</span></div>
-          <div class="command-buttons"><button data-action="move" title="Move to a point (M)"><span>➤</span>Move<kbd>M</kbd></button><button data-action="rally" title="Mark a hunting area"><span>◎</span>Hunt area</button><button data-action="hold" title="Hold current position (H)"><span>◇</span>Hold<kbd>H</kbd></button><button data-action="resume" title="Resume farming (R)"><span>↻</span>Farm<kbd>R</kbd></button><button data-action="skill" title="Use selected character's skill (Q)"><span>✧</span>Skill<kbd>Q</kbd></button><button data-action="retreat" class="retreat" title="Retreat to camp (T)"><span>↩</span>Retreat<kbd>T</kbd></button><button data-action="recover" class="recover" title="Recover selected adventurers at camp. Free."><span>✚</span>Recover</button></div>
+          <div class="command-buttons"><button data-action="move" title="Move to a point (M)"><span>➤</span>Move<kbd>M</kbd></button><button data-action="rally" title="Mark a hunting area"><span>◎</span>Hunt area</button><button data-action="hold" title="Hold current position (H)"><span>◇</span>Hold<kbd>H</kbd></button><button data-action="resume" title="Resume farming (R)"><span>↻</span>Farm<kbd>R</kbd></button><button data-action="skill" title="Use selected character's skill (Q)"><span>✧</span>Skill<kbd>Q</kbd></button><button data-action="retreat" class="retreat" title="Retreat to camp (T)"><span>↩</span>Retreat<kbd>T</kbd></button><button data-action="recover" class="recover" title="Recover selected adventurers at camp. Free."><span>✚</span>Recover at camp</button></div>
           <button class="primary deploy-button" data-action="deploy">Deploy <span>↗</span></button>
         </div>
         <div id="pane-party" class="command-pane command-party" role="tabpanel" aria-labelledby="tab-party" hidden>
-          <div id="party-monitor" class="party-monitor" aria-label="Party members"></div>
+          <div class="party-monitor-stack"><div class="party-management">
+        <section id="party-overview" class="party-overview" aria-label="Party management"></section>
+        <div class="party-actions"><button data-action="party-new">New party</button><button data-action="split">Separate</button></div>
+          </div>
+          <div id="party-monitor" class="party-monitor" aria-label="Party members"></div></div>
           <section class="inspector" aria-label="Adventurer details"><div class="inspector-heading"><span class="eyebrow">ADVENTURER DETAILS</span></div><div id="inspector"></div></section>
         </div>
       </section>
@@ -69,8 +73,6 @@
       <div id="detail-stack" class="detail-stack">
         <button class="stack-close" id="stack-close" aria-label="Close details">×</button>
         <section id="expedition-goals" class="expedition-goals" aria-label="Expedition goals"></section>
-        <section id="party-overview" class="party-overview" aria-label="Party management"></section>
-        <div class="party-actions"><button data-action="party-new">New party</button><button data-action="split">Separate</button></div>
 
       </div>
       <div class="roster-bottom"><span class="status-dot"></span><span>All deployed maps stay active</span><span class="tiny">↗</span></div>

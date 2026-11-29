@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-11-29 — Rebuild staged monster roster and finish carry-over wiring
+
+- Reconstructed 42 unplaced monsters/cards from the session transcript with
+  generator-owned JSON/docs, provisional stats/rewards, affinities, per-mob card
+  chances and basic-only gear pools. Candidate lists cover all 21 unplaced atlas
+  destinations; flagged habitat/art/level fallbacks are not approved live spawns.
+- Imported 42 pinned native monster textures and 42 genuine card illustrations;
+  recorded hashes and native PNG/WebP routing. No maps enabled. Shared placement
+  data keeps the nine live species / four live cards distinct from staging and
+  loads only placed monster textures at startup.
+- Finished Party-tab overview/actions, camp-card merchant removal, uniform shop
+  columns, and ally-heal gating / First Aid self-only behavior. Kept pets/eggs and
+  the intentional five-potion party readiness milestone.
+- Fixed missing character-modal pages and chat-preference persistence; phone
+  chat starts collapsed without covering the command deck. Smoke helper now uses
+  current Gear navigation / basic-only merchant rules; jsdom is a dev dependency.
+- Verification: check, 144 unit tests, assets verification, build, 18 smoke checks,
+  build-browser boot, and eight focused desktop/phone/feature browser tests pass.
+  Full browser acceptance still fails; see HANDOFF for exact failures and limits.
+
+
 ## 2026-11-29 — Recover interrupted party and guild feature branch
 
 - Integrated the seven saved PR #14 commits onto the current foundation: named
