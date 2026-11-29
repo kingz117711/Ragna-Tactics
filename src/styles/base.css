@@ -31,7 +31,32 @@ body {
   width: 100%;
   height: 100dvh;
   position: relative;
+  isolation: isolate;
   user-select: none;
+}
+
+/* Ambient blurred map projection + cool/frost glass tint behind perimeter glass rails */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -48px;
+  background-image: var(--ambient-map-art, url('/assets/world-art/meadow/preview.webp'));
+  background-size: cover;
+  background-position: center;
+  filter: var(--ambient-filter);
+  opacity: var(--ambient-opacity, 0.38);
+  pointer-events: none;
+  z-index: -1;
+  transition: background-image 0.35s ease, opacity 0.25s ease;
+}
+
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: var(--ambient-tint);
+  pointer-events: none;
+  z-index: -1;
 }
 
 html.theme-transitioning body,

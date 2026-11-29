@@ -13,7 +13,8 @@ import { JOBS } from './data.js';
 import { SKILLS, SKILL_BUILDS } from './skills-catalog.js';
 import { makeSkillHelpers, skillSp as skillSpDef, skillCooldown as skillCooldownDef } from './skillcore.js';
 
-export const ACTIVE_SLOTS = 4;
+export const ACTIVE_SLOTS = 6;
+export const BUFF_SLOTS = 4;
 // Effect families the renderer can draw. Each skill's `fx` is one of these.
 export const FX_IDS = [
   'slash', 'pierce', 'burst', 'bolt', 'holy', 'heal', 'quake', 'gale', 'venom',
@@ -87,12 +88,19 @@ export function learnedPassive(skills) {
 // Active casts
 // ---------------------------------------------------------------------------
 export const isActiveSkill = id => Boolean(SKILLS[id] && SKILLS[id].shape !== 'passive');
+export const isBuffSkill = id => Boolean(SKILLS[id] && (SKILLS[id].shape === 'buff' || SKILLS[id].shape === 'summon'));
 export function activeSlots(c) {
   const slots = Array.isArray(c?.activeSkills) ? c.activeSkills.filter(id => typeof id === 'string') : [];
   const single = c?.activeSkill ? [c.activeSkill] : [];
   return [...new Set([...slots, ...single])]
     .filter(id => isActiveSkill(id) && canLearnSkill(c?.job, id) && learnedRank(c, id) > 0)
     .slice(0, ACTIVE_SLOTS);
+}
+export function autoBuffSlots(c) {
+  const slots = Array.isArray(c?.autoBuffs) ? c.autoBuffs.filter(id => typeof id === 'string') : [];
+  return [...new Set(slots)]
+    .filter(id => isBuffSkill(id) && canLearnSkill(c?.job, id) && learnedRank(c, id) > 0)
+    .slice(0, BUFF_SLOTS);
 }
 export function activeSkillId(c) {
   const [first] = activeSlots(c);

@@ -1,4 +1,4 @@
-import { FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, isActiveSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, CARDS, MONSTERS, HUNT_RADII, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
+import { FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, CARDS, MONSTERS, HUNT_RADII, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
 import { availablePoints, stats, populateField, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
@@ -100,6 +100,11 @@ export function validateState(s) {
     if (c.activeSkill && !c.activeSkills.includes(c.activeSkill)) {
       c.activeSkills = [c.activeSkill, ...c.activeSkills].slice(0, ACTIVE_SLOTS);
     }
+    if (c.autoBuffs !== undefined) {
+      valid(Array.isArray(c.autoBuffs) && c.autoBuffs.length <= BUFF_SLOTS);
+      c.autoBuffs = [...new Set(c.autoBuffs.filter(id => typeof id === 'string' && isBuffSkill(id) && learnedActives.includes(id)))].slice(0, BUFF_SLOTS);
+    }
+    if (c.autoBuffEnabled !== undefined) valid(typeof c.autoBuffEnabled === 'boolean');
 
     if (c.buffTimer === undefined) c.buffTimer = 0;
     if (c.buffAtk === undefined) c.buffAtk = 0;

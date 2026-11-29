@@ -1,4 +1,4 @@
-import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, isActiveSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
+import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
@@ -23,6 +23,7 @@ for (const radius of HUNT_RADII) radiusControl.add(new Option(String(radius), St
 radiusControl.value = String(DEFAULT_HUNT_RADIUS);
 let pendingJob = null, statDraft = {};
 let workspacePage = 'overview', workspaceSlot = 'weapon', workspaceOpen = false, inspectedId;
+let selectedComboSlot = null, selectedBuffSlot = null, gearBagMode = 'slot', skillFilterMode = 'all';
 let multiSelect = false, tacticsExpanded = false, goalsExpanded = false, commandTab = 'orders';
 let bagSlotFilter = 'all', currentHubTab = null;
 let guideElementFilter = 'all', guideSearchQuery = '', codexSection = 'all';
@@ -51,10 +52,10 @@ function setUiTheme(next, { animate = true, persistPref = true } = {}) {
   if (btn) {
     btn.setAttribute('aria-pressed', String(theme === 'light'));
     btn.title = theme === 'light'
-      ? 'Active: RO Crystal Light · Click for Clean Tactical Glass'
-      : 'Active: Clean Tactical Glass · Click for RO Crystal Light';
+      ? 'Active: RO Frosted Glass · Click for Obsidian Smoked Glass'
+      : 'Active: Obsidian Smoked Glass · Click for RO Frosted Glass';
   }
-  if (label) label.textContent = theme === 'light' ? 'RO Crystal' : 'Tactical';
+  if (label) label.textContent = theme === 'light' ? 'RO Frosted' : 'Obsidian';
   if (persistPref) {
     try { localStorage.setItem(DISPLAY_KEY, JSON.stringify(displaySettings)); }
     catch { /* Noncritical device preference */ }
@@ -181,9 +182,13 @@ function showAtlas(fromDeployment = false) {
   $('atlas-playable').onchange = event => { atlasPlayable = event.target.checked; atlasResults(); };
   atlasResults();
 }
+function syncAmbientMap(id) {
+  if (!id || typeof document === 'undefined') return;
+  document.documentElement.style.setProperty('--ambient-map-art', `url("/assets/world-art/${id}/preview.webp")`);
+}
 function switchMap(id) {
   if (!MAPS[id]) return;
-  renderer.mapId = id; renderer.fit(); orderMode = null; renderUI();
+  renderer.mapId = id; syncAmbientMap(id); renderer.fit(); orderMode = null; renderUI();
 }
 function selectedCharacters() { return state.characters.filter(c => selected.has(c.id)); }
 function setSelection(id, multiple = false) {
@@ -765,7 +770,7 @@ function characterSkills(c) {
   const rows = learnedSkillRows(c);
   const castInfo = roCastReadout(st);
   showCharacterModal('skills', c, 'Skills & Auto-Combo', `<section class="sheet-profile">${active ? skillIcon(active.id, { size: 'lg' }) : ''}<div><span class="eyebrow">${slots.length ? 'PRIMARY COMBO LEAD' : 'CLASS SIGNATURE'}</span><h3>${esc(st.skill)}</h3><p>${st.cost} SP · ${st.cooldown}s cooldown · ${esc(castInfo.badge)}${active ? ' · Rank ' + learnedRank(c, activeSkillId(c)) : ''} · <strong>${points}</strong> skill pt${points === 1 ? '' : 's'} free</p></div></section>
-    ${comboPlanner(c, { autoId: 'sheet-auto-skill' })}
+    ${comboPlanner(c, { autoId: 'sheet-auto-skill', targetSlot: selectedComboSlot, targetBuffSlot: selectedBuffSlot })}
     ${active ? `<p>${esc(active.desc)}</p><p class="tiny muted">Flourish · ${esc(FX_LABELS[active.fx] || active.fx)}${active.element ? ' · ' + esc(ELEMENTS[active.element]?.name || active.element) : ''}${active.status ? ' · ' + esc(STATUS[active.status]?.label || active.status) : ''} · +${learnedSkillPower(c)} skill power</p>` : ''}
     <h3>Skill tree · ${esc(JOBS[c.job].name)}</h3>${skillTree(c)}
     <h3>Learned skills (Active &amp; Passive)</h3>${rows || '<p>No skill ranks learned yet. Train at camp from the character panel’s Skills page.</p>'}
@@ -825,6 +830,28 @@ function workshopStats(before, after) {
   }
   return parts.join('') || '<span>No change in primary combat stats</span>';
 }
+function gearTileCard(c, before, instance, targetSlot, useWorkspaceEquip = false) {
+  const base = GEAR_ITEMS[instance.itemId];
+  const icon = gearIconPath(base);
+  const deltaMarkup = workshopStats(before, stats({ ...c, gear: { ...c.gear, [targetSlot]: instance } }));
+  const attr = useWorkspaceEquip
+    ? `data-workspace-equip="${esc(instance.uid)}" data-equip-slot="${esc(targetSlot)}"`
+    : `data-equip-any="${esc(instance.uid)}" data-equip-slot="${esc(targetSlot)}"`;
+  return `<article class="gear-tile-card">
+    <div class="gear-tile-top">
+      ${icon ? `<img class="gear-icon gear-icon-lg" src="${esc(icon)}" alt="" width="28" height="28">` : '<span class="gear-icon-placeholder"></span>'}
+      <div class="gear-tile-copy">
+        <strong>${esc(gearInstanceTitle(instance))}</strong>
+        <small>${esc(GEAR_SLOTS[targetSlot])} · ${esc(gearCompactSummary(base))}${gearAffixText(instance) ? ` · ${esc(gearAffixText(instance))}` : ''}</small>
+      </div>
+    </div>
+    <div class="gear-tile-foot">
+      <div class="gear-delta">${deltaMarkup}</div>
+      <button type="button" ${attr} ${c.mapId ? 'disabled' : ''}>Equip</button>
+    </div>
+  </article>`;
+}
+
 function workspaceGear(c) {
   const current = c.gear?.[workspaceSlot], currentItem = current ? GEAR_ITEMS[current.itemId] : null, before = stats(c);
   const slotButton = ([id,label]) => {
@@ -834,93 +861,90 @@ function workspaceGear(c) {
     const eligibleCount = (state.inventory.gearItems || []).filter(entry => entry.uid !== instance?.uid && gearFitsSlot(GEAR_ITEMS[entry.itemId], id) && canEquipGear(c.job, entry.itemId, c.level)).length;
     return `<button class="paperdoll-slot ${instance ? 'is-equipped' : 'is-empty'}" data-workspace-slot="${id}" aria-pressed="${workspaceSlot === id}">
       <span class="paperdoll-slot-icon">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : '<span class="paperdoll-empty-dot" aria-hidden="true"></span>'}</span>
-      <span class="paperdoll-slot-copy"><small>${esc(label)}${eligibleCount ? ` · <em>${eligibleCount} in bag</em>` : ''}</small><strong>${instance ? esc(gearInstanceTitle(instance)) : 'Empty'}</strong></span>
+      <span class="paperdoll-slot-copy"><small>${esc(label)}${eligibleCount ? ` · <em>+${eligibleCount}</em>` : ''}</small><strong>${instance ? esc(gearInstanceTitle(instance)) : 'Empty'}</strong></span>
     </button>`;
   };
   const slots = Object.entries(GEAR_SLOTS);
   const paperDoll = `<div class="workspace-gear"><div>${slots.slice(0,4).map(slotButton).join('')}</div>
-    <figure class="workspace-doll"><img alt="" src="${sprites.portrait(c)}"><figcaption>${esc(JOBS[c.job].name)} · Lv.${c.level}</figcaption></figure>
+    <figure class="workspace-doll">
+      <img alt="" src="${sprites.portrait(c)}">
+      <figcaption>${esc(JOBS[c.job].name)} · Lv.${c.level}</figcaption>
+      <div class="workspace-doll-links">
+        <button type="button" data-workspace-shop>Merchant</button>
+        <button type="button" data-workspace-bag>Bag (${(state.inventory.gearItems || []).length})</button>
+      </div>
+    </figure>
     <div>${slots.slice(4).map(slotButton).join('')}</div></div>`;
-  const candidates = (state.inventory.gearItems || []).filter(instance => gearFitsSlot(GEAR_ITEMS[instance.itemId], workspaceSlot) && canEquipGear(c.job, instance.itemId, c.level));
+
+  const wearableAll = (state.inventory.gearItems || []).filter(instance => GEAR_ITEMS[instance.itemId] && canEquipGear(c.job, instance.itemId, c.level) && !Object.values(c.gear || {}).some(w => w?.uid === instance.uid));
+  const candidates = wearableAll.filter(instance => gearFitsSlot(GEAR_ITEMS[instance.itemId], workspaceSlot));
+  const otherWearable = wearableAll.filter(instance => !gearFitsSlot(GEAR_ITEMS[instance.itemId], workspaceSlot));
+
   const capacity = currentItem ? currentItem.slots : 0;
   const cards = current?.cards || [];
-  const socketControls = capacity ? `<div class="workspace-card-section"><h4>Card Sockets · ${cards.length} / ${capacity}</h4>
-    ${cards.length ? `<div class="ro-card-grid is-compact">${cards.map((id, index) => `<article class="ro-card-tile is-socketed">
-      <div class="ro-card-frame"><img src="${esc(CARDS[id]?.art || sprites.monsterPortrait(id))}" alt="${esc(CARDS[id]?.name || id)}" loading="lazy"></div>
-      <div class="ro-card-meta"><strong>${esc(CARDS[id]?.name || id)}</strong><small>${esc(CARDS[id]?.description || '')}</small>
-      <button data-workspace-unsocket="${index}" ${c.mapId ? 'disabled' : ''}>Remove</button></div>
-    </article>`).join('')}</div>` : ''}
-    ${cards.length < capacity ? (PLACED_CARDS.map(id => [id, CARDS[id]]).filter(([id]) => state.inventory.cards[id] > 0).length
-      ? `<div class="ro-card-grid is-compact">${PLACED_CARDS.map(id => [id, CARDS[id]]).filter(([id]) => state.inventory.cards[id] > 0).map(([id, card]) => `<article class="ro-card-tile">
-          <div class="ro-card-frame"><img src="${esc(card.art)}" alt="${esc(card.name)}" loading="lazy"><span class="ro-card-qty">×${state.inventory.cards[id]}</span></div>
-          <div class="ro-card-meta"><strong>${esc(card.name)}</strong><small>${esc(card.description)}</small>
-          <button data-workspace-socket="${id}" ${c.mapId ? 'disabled' : ''}>Socket</button></div>
-        </article>`).join('')}</div>`
-      : '<p class="tiny muted">No loose monster cards in shared storage yet (drop in Morroc, Payon Cave, or Sand Lair).</p>') : ''}</div>` : '';
-  const equippedCard = current && currentItem ? `<article class="workspace-item workspace-equipped-card">
-    <div class="gear-item-row">
+  const looseCards = PLACED_CARDS.map(id => [id, CARDS[id]]).filter(([id]) => state.inventory.cards[id] > 0);
+  const socketControls = capacity ? `<div class="gear-socket-strip">
+    <div class="gear-socket-head"><span>Card Sockets · <strong>${cards.length}/${capacity}</strong></span>${!cards.length && !looseCards.length ? '<small class="muted">Farm cards in Payon Cave / Morroc</small>' : ''}</div>
+    ${cards.length ? `<div class="gear-socket-pills">${cards.map((id, index) => `<span class="socket-chip is-filled"><img src="${esc(CARDS[id]?.icon || '')}" alt="" width="14" height="14"><strong>${esc(CARDS[id]?.name || id)}</strong><small>${esc(CARDS[id]?.description || '')}</small><button type="button" data-workspace-unsocket="${index}" ${c.mapId ? 'disabled' : ''}>✕</button></span>`).join('')}</div>` : ''}
+    ${cards.length < capacity && looseCards.length ? `<div class="gear-socket-pills">${looseCards.map(([id, card]) => `<div class="socket-chip"><img src="${esc(card.icon || card.art)}" alt="" width="16" height="16"><div><strong>${esc(card.name)} ×${state.inventory.cards[id]}</strong><small>${esc(card.description)}</small></div><button type="button" data-workspace-socket="${id}" ${c.mapId ? 'disabled' : ''}>Socket</button></div>`).join('')}</div>` : ''}
+  </div>` : '';
+
+  const equippedBar = current && currentItem ? `<article class="gear-inspector-bar is-equipped">
+    <div class="gear-inspector-main">
       ${gearIconPath(currentItem) ? `<img class="gear-icon gear-icon-lg" src="${esc(gearIconPath(currentItem))}" alt="" width="28" height="28">` : ''}
       <div>
-        <div class="gear-title-row"><strong>${esc(gearInstanceTitle(current))}</strong><span class="skill-badge is-slotted">Equipped</span></div>
+        <div class="gear-title-row"><span class="eyebrow">${esc(GEAR_SLOTS[workspaceSlot])}</span><strong>${esc(gearInstanceTitle(current))}</strong></div>
         <p class="gear-base-stats">${esc(gearCompactSummary(currentItem))}${gearAffixText(current) ? ` · ${esc(gearAffixText(current))}` : ''}</p>
-        ${(current.cards || []).length ? `<p class="gear-card-tags">${current.cards.map(cid => `<span class="card-pill"><img src="${esc(CARDS[cid]?.icon || '')}" alt="" width="14" height="14"> ${esc(CARDS[cid]?.name || cid)} (${esc(CARDS[cid]?.description || '')})</span>`).join(' ')}</p>` : ''}
-        <div class="gear-inline-actions">${refineAction(current, Boolean(c.mapId))}<button data-workspace-unequip ${c.mapId ? 'disabled' : ''}>Unequip</button></div>
       </div>
     </div>
-  </article>` : `<p class="gear-empty-slot">No ${esc(GEAR_SLOTS[workspaceSlot].toLowerCase())} equipped. Choose an item from your Insignias & Relics below or visit the Camp Merchant.</p>`;
-  return `${paperDoll}<div class="workspace-section">
-    <div class="workspace-slot-header"><h3>${esc(GEAR_SLOTS[workspaceSlot])}</h3><div class="workspace-quick-links"><button type="button" data-workspace-bag>Insignias &amp; Relics (${(state.inventory.gearItems || []).length})</button><button type="button" data-workspace-shop>Merchant</button></div></div>
+    <div class="gear-inline-actions">${refineAction(current, Boolean(c.mapId))}<button type="button" data-workspace-unequip ${c.mapId ? 'disabled' : ''}>Unequip</button></div>
+  </article>` : `<div class="gear-inspector-bar is-empty"><span><strong>${esc(GEAR_SLOTS[workspaceSlot])}</strong> · Empty slot</span><button type="button" data-workspace-shop>Buy at Merchant ↗</button></div>`;
+
+  const showAll = gearBagMode === 'all' || (!candidates.length && otherWearable.length > 0);
+  const displayed = showAll
+    ? wearableAll.map(instance => {
+        const base = GEAR_ITEMS[instance.itemId];
+        const target = gearFitsSlot(base, workspaceSlot) ? workspaceSlot : (base.slot.startsWith('accessory') ? (!c.gear?.accessory1 ? 'accessory1' : !c.gear?.accessory2 ? 'accessory2' : base.slot) : base.slot);
+        return gearTileCard(c, before, instance, target, gearFitsSlot(base, workspaceSlot));
+      }).join('')
+    : candidates.map(instance => gearTileCard(c, before, instance, workspaceSlot, true)).join('');
+
+  const activeSets = activeGearSets(c);
+  const setBlock = gearSetSummary(c);
+  const setDrawer = setBlock ? `<details class="gear-sets-drawer" ${activeSets.length ? 'open' : ''}><summary>Equipment Set Bonuses${activeSets.length ? ` · ${activeSets.length} active` : ''}</summary>${setBlock}</details>` : '';
+
+  return `${paperDoll}<div class="workspace-section workspace-gear-body">
     ${c.mapId ? '<p class="camp-notice">Return to camp to swap, refine, or socket equipment.</p>' : ''}
-    ${equippedCard}
+    ${equippedBar}
     ${socketControls}
-    <h4>Bag items for ${esc(GEAR_SLOTS[workspaceSlot])} (${candidates.length})</h4>
-    ${candidates.length ? candidates.map(instance => {
-      const base = GEAR_ITEMS[instance.itemId];
-      const icon = gearIconPath(base);
-      const deltaMarkup = workshopStats(before, stats({ ...c, gear: { ...c.gear, [workspaceSlot]: instance } }));
-      return `<article class="workspace-item gear-candidate-card">
-        <div class="gear-item-row">
-          ${icon ? `<img class="gear-icon gear-icon-lg" src="${esc(icon)}" alt="" width="28" height="28" loading="lazy">` : ''}
-          <div>
-            <strong>${esc(gearInstanceTitle(instance))}</strong>
-            <p class="gear-base-stats">${esc(gearCompactSummary(base))}${gearAffixText(instance) ? ` · ${esc(gearAffixText(instance))}` : ''}</p>
-            <div class="gear-delta">${deltaMarkup}</div>
-          </div>
+    <section class="workspace-equipment">
+      <div class="gear-bag-toolbar">
+        <div class="gear-bag-tabs" role="group" aria-label="Filter wearable bag equipment">
+          <button type="button" class="gear-bag-tab ${!showAll ? 'is-on' : ''}" data-gear-bag-mode="slot">${esc(GEAR_SLOTS[workspaceSlot])} (${candidates.length})</button>
+          <button type="button" class="gear-bag-tab ${showAll ? 'is-on' : ''}" data-gear-bag-mode="all">All Wearable (${wearableAll.length})</button>
         </div>
-        <button data-workspace-equip="${esc(instance.uid)}" ${c.mapId ? 'disabled' : ''}>Equip</button>
-      </article>`;
-    }).join('') : `<p class="tiny muted">No equippable ${esc(GEAR_SLOTS[workspaceSlot].toLowerCase())} in your bag right now.</p>`}
-    ${gearSetSummary(c)}
-    ${workspaceEquipmentList(c)}
-    <div class="workspace-footer-actions"><button data-workspace-detail="equipment">Full equipment &amp; insignia sheet ↗</button></div></div>`;
-}
-// Bag gear this adventurer can wear right now, across every slot. Other-class and too-high-level items are hidden.
-function workspaceEquipmentList(c) {
-  const wearable = (state.inventory.gearItems || []).filter(instance => GEAR_ITEMS[instance.itemId] && canEquipGear(c.job, instance.itemId, c.level));
-  const bySlot = Object.keys(GEAR_SLOTS).map(slot => [slot, wearable.filter(instance => gearFitsSlot(GEAR_ITEMS[instance.itemId], slot))]).filter(([, list]) => list.length);
-  const rows = bySlot.map(([slot, list]) => `<h4>${esc(GEAR_SLOTS[slot])} (${list.length})</h4>` + list.map(instance => {
-    const base = GEAR_ITEMS[instance.itemId], icon = gearIconPath(base);
-    const target = base.slot.startsWith('accessory') ? (!c.gear?.accessory1 ? 'accessory1' : !c.gear?.accessory2 ? 'accessory2' : base.slot) : base.slot;
-    return `<article class="workspace-item gear-candidate-card">
-      <div class="gear-item-row">
-        ${icon ? `<img class="gear-icon gear-icon-lg" src="${esc(icon)}" alt="" width="28" height="28" loading="lazy">` : ''}
-        <div><strong>${esc(gearInstanceTitle(instance))}</strong><p class="gear-base-stats">${esc(gearCompactSummary(base))}${gearAffixText(instance) ? ` · ${esc(gearAffixText(instance))}` : ''}</p></div>
+        <button type="button" class="text-button" data-workspace-detail="equipment">Relic &amp; Full Sheet ↗</button>
       </div>
-      <button data-equip-any="${esc(instance.uid)}" data-equip-slot="${esc(target)}" ${c.mapId ? 'disabled' : ''}>Equip</button>
-    </article>`;
-  }).join('')).join('');
-  return `<div class="workspace-section workspace-equipment"><h3>Equipment</h3>
-    <p class="tiny muted">Bag gear ${esc(JOBS[c.job].name)} Lv.${c.level} can wear now.</p>
-    ${rows || '<p class="tiny muted">Nothing in your bag fits this class and level yet.</p>'}</div>`;
+      ${!candidates.length && gearBagMode === 'slot' && otherWearable.length ? `<p class="tiny muted gear-fallback-note">No ${esc(GEAR_SLOTS[workspaceSlot].toLowerCase())} in bag — showing ${otherWearable.length} wearable item${otherWearable.length === 1 ? '' : 's'} for other slots:</p>` : ''}
+      ${displayed ? `<div class="gear-bag-grid">${displayed}</div>` : `<p class="gear-empty-bag">No wearable gear in bag for ${esc(JOBS[c.job].name)} Lv.${c.level}. Visit the Camp Merchant or farm field drops.</p>`}
+    </section>
+    ${setDrawer}
+  </div>`;
 }
 function workspaceSkills(c) {
   const st = stats(c), atCamp = !c.mapId && c.status !== 'down';
   const active = SKILLS[activeSkillId(c)];
   const points = skillPoints(c.jobLevel, c.skills);
-  const training = skillCatalog(c.job).map(([id]) => skillRow(c, id)).join('');
+  const catalog = skillCatalog(c.job);
+  const filteredCatalog = catalog.filter(([id, def]) => {
+    if (skillFilterMode === 'passive') return def.shape === 'passive';
+    if (skillFilterMode === 'buff') return isBuffSkill(id);
+    if (skillFilterMode === 'active') return isActiveSkill(id) && !isBuffSkill(id);
+    return true;
+  });
+  const training = filteredCatalog.map(([id]) => skillRow(c, id)).join('');
   const builds = buildCards(c.job, c);
   const castInfo = roCastReadout(st);
-  // Legacy hotbar (field techniques) only renders in a tucked-away details block if an older save has trained techniques.
   const hasLegacyTech = Boolean(c.techniques && Object.values(c.techniques.ranks || {}).some(Boolean));
   const available = hasLegacyTech ? Object.entries(FIELD_SKILLS).filter(([id]) => fieldSkillAvailable(c.job, id)) : [];
   const legacySlots = hasLegacyTech ? `<details class="legacy-tech-details"><summary>Legacy field hotbar (keys 2–3)</summary>${[0, 1].map(index => {
@@ -929,20 +953,36 @@ function workspaceSkills(c) {
     return `<div class="workspace-slot"><label>Key ${index + 2}<select data-workspace-skill-slot="${index}" ${!atCamp ? 'disabled' : ''}><option value="">Empty</option>${options}</select></label>
       <label><input type="checkbox" data-workspace-skill-auto="${index}" ${slot?.auto ? 'checked' : ''} ${atCamp && slot ? '' : 'disabled'}> Auto-cast</label></div>`;
   }).join('')}</details>` : '';
-  return `<div class="workspace-section">
-    ${comboPlanner(c)}
+  const filterTabs = [
+    ['all', `All (${catalog.length})`],
+    ['active', `Combat (${catalog.filter(([id, d]) => isActiveSkill(id) && !isBuffSkill(id)).length})`],
+    ['buff', `Buffs (${catalog.filter(([id]) => isBuffSkill(id)).length})`],
+    ['passive', `Passives (${catalog.filter(([, d]) => d.shape === 'passive').length})`],
+  ];
+  return `<div class="workspace-section workspace-skills-body">
+    ${comboPlanner(c, { targetSlot: selectedComboSlot, targetBuffSlot: selectedBuffSlot })}
     <div class="skill-cast-banner ${castInfo.instant ? 'is-instant' : ''}">
-      <strong>Cast Time · ${esc(castInfo.badge)}</strong>
-      <small>${esc(castInfo.detail)}${active ? ` · Lead: ${esc(active.name)} (+${learnedSkillPower(c)} skill power)` : ''}</small>
+      <div>
+        <strong>Cast Time · ${esc(castInfo.badge)}</strong>
+        <small>${esc(castInfo.detail)}${active ? ` · Lead: ${esc(active.name)} (+${learnedSkillPower(c)} pwr)` : ''}</small>
+      </div>
+      <span class="skill-pts-pill ${points > 0 ? 'has-pts' : ''}">${points} SPt free</span>
     </div>
-    <h3>Skill tree · ${esc(JOBS[c.job].name)}</h3>
-    <p><strong>${points}</strong> skill point${points === 1 ? '' : 's'} free · Job Lv. ${c.jobLevel} · Passive skills apply permanently without using combo slots.</p>
-    ${skillTree(c)}
-    <h3>Learn &amp; slot skills</h3>
-    ${training || '<p>This line has no trainable skills yet.</p>'}
-    ${builds ? `<h3>Class build presets</h3>${builds}` : ''}
+    <div class="skill-train-head">
+      <h3>Train &amp; Slot · ${esc(JOBS[c.job].name)}</h3>
+      <div class="skill-filter-pills" role="group" aria-label="Filter class skills">
+        ${filterTabs.map(([id, label]) => `<button type="button" class="skill-filter-pill ${skillFilterMode === id ? 'is-on' : ''}" data-skill-filter="${id}">${label}</button>`).join('')}
+      </div>
+    </div>
+    <div class="skill-rows-list">${training || '<p class="tiny muted">No skills in this category on this job line.</p>'}</div>
+    <details class="skill-tree-drawer">
+      <summary>Class Dependency Tree &amp; Build Presets</summary>
+      ${skillTree(c)}
+      ${builds ? `<h4>Class Build Presets</h4>${builds}` : ''}
+    </details>
     ${legacySlots}
-    <button data-workspace-detail="skills">Full skill sheet &amp; elemental spellbook ↗</button></div>`;
+    <div class="workspace-footer-actions"><button type="button" data-workspace-detail="skills">Full skill sheet &amp; elemental spellbook ↗</button></div>
+  </div>`;
 }
 function workspaceStats(c) {
   const before = stats(c), planned = { ...c.attributes }, atCamp = !c.mapId && c.status !== 'down';
@@ -1002,34 +1042,113 @@ function jobTrail(job) {
   for (let id = job; id && JOBS[id]; id = JOBS[id].parent) path.unshift(id);
   return ['novice', ...path.filter(id => id !== 'novice')];
 }
-// The full class tree. Previous classes (the path this adventurer walked) and the current class are highlighted,
-// the next advancement is selectable at camp, and every class beyond it is shown as a future path.
+// Focused Class Advancement & Lineage Panel.
+// Novices get clean Classic + Special calling cards with live outfit previews and a focused branch preview;
+// promoted classes see only their own first-job family lineage instead of all 40+ classes at once.
+function branchPreviewChain(jobId) {
+  const kids = jobChoices(jobId);
+  if (!kids.length) return 'Standalone mastery path';
+  return kids.map(([cid, cj]) => {
+    const grand = jobChoices(cid).map(([, gj]) => gj.name);
+    return grand.length ? `${cj.name} (${grand.join(' / ')})` : cj.name;
+  }).join(' · ');
+}
+
 function workspaceJobs(c) {
   const gate = promotionRequirement(c.job);
   const choices = jobChoices(c.job);
   const eligible = !c.mapId && c.status !== 'down' && c.jobLevel >= gate.jobLevel && c.level >= gate.baseLevel;
-  const trail = new Set(jobTrail(c.job));
+  const trailArr = jobTrail(c.job);
+  const trail = new Set(trailArr);
   const nextIds = new Set(choices.map(([id]) => id));
   const futureIds = new Set();
   const collect = id => jobChoices(id).forEach(([child]) => { futureIds.add(child); collect(child); });
   collect(c.job);
+
+  const jobPct = choices.length ? Math.min(100, Math.round((c.jobLevel / Math.max(1, gate.jobLevel)) * 100)) : 100;
+  const statusBadge = !choices.length
+    ? '<span class="job-gate-pill is-max">Final Advancement</span>'
+    : eligible
+      ? '<span class="job-gate-pill is-ready">Ready at Camp</span>'
+      : c.jobLevel >= gate.jobLevel && c.level >= gate.baseLevel && c.mapId
+        ? '<span class="job-gate-pill is-camp">Return to Camp</span>'
+        : `<span class="job-gate-pill">Job Lv. ${c.jobLevel}/${gate.jobLevel}${gate.baseLevel > 1 ? ` · Base ${c.level}/${gate.baseLevel}` : ''}</span>`;
+
+  const banner = `<div class="job-progress-banner">
+    <img class="job-banner-sprite" src="${sprites.portrait(c)}" alt="" width="44" height="44">
+    <div class="job-banner-copy">
+      <div class="job-banner-top"><strong>${esc(jobLineage(c.job).join(' → '))}</strong>${statusBadge}</div>
+      <small>${choices.length ? `Next promotion at Job Lv. ${gate.jobLevel}${gate.baseLevel > 1 ? ` & Base Lv. ${gate.baseLevel}` : ''} (at camp). Equipment & compatible skills carry over.` : 'This adventurer has mastered the pinnacle of their job lineage.'}</small>
+      ${choices.length ? `<div class="progress job-gate-bar"><i style="width:${jobPct}%"></i></div>` : ''}
+    </div>
+  </div>`;
+
+  if (c.job === 'novice') {
+    const classicChoices = choices.filter(([, job]) => job.tier !== 'expanded');
+    const expandedChoices = choices.filter(([, job]) => job.tier === 'expanded');
+    const renderCallingCard = ([id, job], compact = false) => {
+      const selectedCard = pendingJob === id;
+      const roleLabel = ROLE_LABELS[JOB_ROLES[id]] || job.role || 'Adventurer';
+      const subPath = jobChoices(id).map(([, cj]) => cj.name).join(' · ') || 'Specialist';
+      return `<button type="button" class="novice-job-card ${compact ? 'is-compact' : ''} ${selectedCard ? 'is-selected' : ''}" data-workspace-job="${id}" aria-pressed="${selectedCard}">
+        <img class="novice-job-sprite" src="${sprites.portrait({ ...c, job: id })}" alt="" width="38" height="38" loading="lazy">
+        <span class="novice-job-info">
+          <strong>${esc(job.name)}</strong>
+          <small class="novice-job-role">${esc(roleLabel)}</small>
+          ${compact ? '' : `<small class="novice-job-branches">→ ${esc(subPath)}</small>`}
+        </span>
+      </button>`;
+    };
+    const chosen = pendingJob && JOBS[pendingJob] ? JOBS[pendingJob] : null;
+    const inspectBox = `<div class="job-inspect-box ${chosen ? 'has-choice' : ''}">
+      ${chosen ? `<div class="job-inspect-head">
+          <img src="${sprites.portrait({ ...c, job: pendingJob })}" alt="" width="42" height="42">
+          <div>
+            <span class="eyebrow">SELECTED CALLING</span>
+            <strong>${esc(chosen.name)}</strong>
+            <small>Advancement path · ${esc(branchPreviewChain(pendingJob))}</small>
+          </div>
+        </div>
+        <p>${esc(chosen.description || 'Train in this discipline at Prontera sanctuary.')}</p>`
+        : '<p class="tiny muted">Click any calling above to preview its outfit, combat role, and 2nd/Transcendent promotion path.</p>'}
+      <button type="button" class="primary job-promote-btn" data-workspace-promote ${pendingJob && eligible ? '' : 'disabled'}>${pendingJob ? `Confirm job change · ${esc(JOBS[pendingJob].name)}` : 'Confirm job change'}</button>
+    </div>`;
+
+    return `<div class="workspace-section workspace-jobs-panel">
+      ${banner}
+      <div class="job-group-head"><h3>Classic First Callings</h3><span class="tiny muted">6 core Ragnarok paths</span></div>
+      <div class="novice-job-grid">${classicChoices.map(entry => renderCallingCard(entry, false)).join('')}</div>
+      ${expandedChoices.length ? `<div class="job-group-head"><h3>Special &amp; Expanded Callings</h3><span class="tiny muted">${expandedChoices.length} specialist paths</span></div>
+      <div class="novice-job-grid is-expanded">${expandedChoices.map(entry => renderCallingCard(entry, true)).join('')}</div>` : ''}
+      ${inspectBox}
+    </div>`;
+  }
+
+  // Promoted adventurer: render only their own First-Job family branch instead of all 11 families.
+  const familyRoot = trailArr[1] || c.job;
   const node = id => {
-    const kids = jobChoices(id).map(([kid]) => node(kid)).join('');
+    const kids = (id === 'novice' ? [[familyRoot, JOBS[familyRoot]]] : jobChoices(id)).map(([kid]) => node(kid)).join('');
     const isCurrent = id === c.job, isPrevious = trail.has(id) && !isCurrent;
     const isNext = nextIds.has(id), isFuture = futureIds.has(id) && !isNext;
     const state = isCurrent ? 'is-current' : isPrevious ? 'is-previous' : isNext ? 'is-next' : isFuture ? 'is-future' : 'is-other';
-    const tag = isCurrent ? 'Current' : isPrevious ? 'Previous' : isNext ? 'Next' : isFuture ? 'Future' : '';
-    const label = `${esc(JOBS[id].name)}${tag ? ` <small>${tag}</small>` : ''}`;
+    const tag = isCurrent ? 'Current' : isPrevious ? 'Previous' : isNext ? 'Next' : isFuture ? 'Future' : 'Branch';
+    const label = `<img class="job-node-sprite" src="${sprites.portrait({ ...c, job: id })}" alt="" width="26" height="26"><span class="job-node-text"><strong>${esc(JOBS[id].name)}</strong><small>${tag}</small></span>`;
     const body = isNext
-      ? `<button type=\"button\" class=\"job-node-button\" data-workspace-job=\"${id}\" aria-pressed=\"${pendingJob === id}\" ${eligible ? '' : 'disabled'}>${label}</button>`
-      : `<span class=\"job-node-name\">${label}</span>`;
-    return `<li class=\"job-node ${state}\">${body}${kids ? `<ul>${kids}</ul>` : ''}</li>`;
+      ? `<button type="button" class="job-node-button ${pendingJob === id ? 'is-selected' : ''}" data-workspace-job="${id}" aria-pressed="${pendingJob === id}">${label}</button>`
+      : `<div class="job-node-card">${label}</div>`;
+    return `<li class="job-node ${state}">${body}${kids ? `<ul>${kids}</ul>` : ''}</li>`;
   };
-  const tree = `<ul class=\"job-tree\">${node('novice')}</ul>`;
-  return `<div class=\"workspace-section\"><p>${jobLineage(c.job).join(' → ')}</p>${choices.length ? `<p>Next advancement at Job Lv. ${gate.jobLevel}${gate.baseLevel > 1 ? ' and Base Lv. '+gate.baseLevel : ''}. Return to camp to advance.</p>` : '<p>This adventurer has reached the end of this job path.</p>'}
-    <div class=\"job-legend tiny\"><span class=\"job-legend-chip is-current\">Current</span><span class=\"job-legend-chip is-previous\">Previous</span><span class=\"job-legend-chip is-next\">Next</span><span class=\"job-legend-chip is-future\">Future</span></div>
+  const tree = `<ul class="job-tree is-focused">${node('novice')}</ul>`;
+  const chosenNext = pendingJob && JOBS[pendingJob] ? JOBS[pendingJob] : null;
+  return `<div class="workspace-section workspace-jobs-panel">
+    ${banner}
+    <div class="job-legend tiny"><span class="job-legend-chip is-previous">Walked</span><span class="job-legend-chip is-current">Current</span><span class="job-legend-chip is-next">Next Promotion</span><span class="job-legend-chip is-future">Future Tier</span></div>
     ${tree}
-    ${choices.length ? `<p>${pendingJob && eligible ? esc(JOBS[pendingJob].description) : 'Select a path above to preview its role.'}</p><button data-workspace-promote ${pendingJob && eligible ? '' : 'disabled'}>Confirm job change</button>` : ''}</div>`;
+    ${choices.length ? `<div class="job-inspect-box ${chosenNext ? 'has-choice' : ''}">
+      <p>${chosenNext ? `<strong>${esc(chosenNext.name)}</strong> — ${esc(chosenNext.description || '')}` : 'Select a Next Promotion card above to preview its specialization.'}</p>
+      <button type="button" class="primary job-promote-btn" data-workspace-promote ${pendingJob && eligible ? '' : 'disabled'}>${chosenNext ? `Confirm job change · ${esc(chosenNext.name)}` : 'Confirm job change'}</button>
+    </div>` : ''}
+  </div>`;
 }
 // Everything about the adventurer's own sheet: progression, combat numbers and identity.
 // Tactics and farming orders stay with the party monitor on the command deck.
@@ -1053,7 +1172,7 @@ function renderWorkspace() {
   if (!workspaceOpen) return;
   const c = selectedCharacters()[0];
   if (!c || selected.size !== 1) { setWorkspace(false); return; }
-  if (inspectedId !== c.id) { statDraft = {}; pendingJob = null; inspectedId = c.id; $('workspace-content').scrollTop = 0; }
+  if (inspectedId !== c.id) { statDraft = {}; pendingJob = null; selectedComboSlot = null; selectedBuffSlot = null; inspectedId = c.id; $('workspace-content').scrollTop = 0; }
   if ($('workspace-switcher')) {
     html('workspace-switcher', state.characters.map(unit =>
       `<button type="button" class="workspace-hero-pill ${unit.id === c.id ? 'is-active' : ''}" data-workspace-hero="${unit.id}" aria-pressed="${unit.id === c.id}"><img src="${sprites.portrait(unit)}" alt="" width="20" height="20"><span>${esc(unit.name)}</span></button>`
@@ -1784,12 +1903,12 @@ function settings() {
   <h3>Interface theme</h3>
   <div class="theme-picker-grid" role="group" aria-label="Interface theme">
     <button type="button" class="theme-option-btn" data-theme-pick="dark" aria-pressed="${displaySettings.theme === 'dark'}">
-      <strong>Clean Tactical Glass</strong>
-      <small>Minimal modern dark frosted glass, high-contrast type, and restrained accents.</small>
+      <strong>Obsidian Smoked Glass</strong>
+      <small>Translucent carbon-black glass with cool aether-cyan refraction and crisp platinum contrast.</small>
     </button>
     <button type="button" class="theme-option-btn" data-theme-pick="light" aria-pressed="${displaySettings.theme === 'light'}">
-      <strong>RO Crystal Light</strong>
-      <small>Clear white and sky-blue glass inspired by classic Ragnarok Online UI.</small>
+      <strong>RO Frosted Glass</strong>
+      <small>Airy, translucent frosted mist-white &amp; soft steel-cerulean glass inspired by classic Ragnarok Online.</small>
     </button>
   </div>
   <h3>Save data</h3>
@@ -1830,23 +1949,61 @@ async function settle(elapsed, { activeTab = false } = {}) {
 
 document.addEventListener('click', event => {
   if (!state || !ready) return;
-  // Skill training is reachable from both the Character panel and the Skills
-  // modal, so it is handled before either surface claims the click.
-  const skillAction = event.target.closest('[data-workspace-learn], [data-workspace-active], [data-workspace-cast]');
+  // Skill training, combo slots, and auto-buff slots are reachable from both the Character panel and the Skills modal.
+  const slotSelectEl = event.target.closest('[data-select-combo-slot], [data-select-buff-slot]');
+  if (slotSelectEl && !event.target.closest('[data-combo-move], [data-buff-move], [data-workspace-cast], [data-workspace-buff]')) {
+    const c = selectedCharacters()[0];
+    if (!c) return;
+    if ('selectComboSlot' in slotSelectEl.dataset) {
+      const raw = slotSelectEl.dataset.selectComboSlot;
+      const idx = raw === '' ? null : Number(raw);
+      selectedComboSlot = selectedComboSlot === idx ? null : idx;
+      selectedBuffSlot = null;
+    } else {
+      const raw = slotSelectEl.dataset.selectBuffSlot;
+      const idx = raw === '' ? null : Number(raw);
+      selectedBuffSlot = selectedBuffSlot === idx ? null : idx;
+      selectedComboSlot = null;
+    }
+    if (modal.open && modal.dataset.page === 'skills') characterSkills(c); else renderWorkspace();
+    return;
+  }
+  const slotAssignEl = event.target.closest('[data-assign-combo-slot], [data-assign-buff-slot]');
+  if (slotAssignEl) {
+    const c = selectedCharacters()[0];
+    if (!c) return;
+    const isCombo = 'assignComboSlot' in slotAssignEl.dataset;
+    const slotIndex = Number(isCombo ? slotAssignEl.dataset.assignComboSlot : slotAssignEl.dataset.assignBuffSlot);
+    const skillId = slotAssignEl.dataset.skill;
+    const ok = issue({ type: isCombo ? 'skill-slot' : 'skill-buff-slot', ids: [c.id], skillId, slotIndex }, { quiet: true });
+    if (ok) {
+      selectedComboSlot = null;
+      selectedBuffSlot = null;
+      if (modal.open && modal.dataset.page === 'skills') characterSkills(c); else renderWorkspace();
+    }
+    return;
+  }
+  const skillAction = event.target.closest('[data-workspace-learn], [data-workspace-active], [data-workspace-cast], [data-workspace-buff]');
   if (skillAction) {
     const c = selectedCharacters()[0];
     if (!c) return;
+    if (skillAction.dataset.workspaceBuff) {
+      const id = skillAction.dataset.workspaceBuff;
+      const remove = autoBuffSlots(c).includes(id);
+      if (issue({ type: 'skill-buff-slot', ids: [c.id], skillId: id, remove }, { quiet: true })) {
+        if (modal.open && modal.dataset.page === 'skills') characterSkills(c); else renderWorkspace();
+      }
+      return;
+    }
     const id = skillAction.dataset.workspaceLearn || skillAction.dataset.workspaceActive || skillAction.dataset.workspaceCast;
     const type = skillAction.dataset.workspaceLearn ? 'skill-learn' : skillAction.dataset.workspaceCast ? 'skill-slot' : 'skill-active';
-    // The slot button toggles: a slotted skill is removed, an unslotted one joins
-    // the rotation (if a slot is free and the rank is learned).
     const remove = type === 'skill-slot' && activeSlots(c).includes(id);
     if (issue({ type, ids: [c.id], skillId: id, remove }, { quiet: true })) {
       if (modal.open && modal.dataset.page === 'skills') characterSkills(c); else renderWorkspace();
     }
     return;
   }
-  const comboControl = event.target.closest('[data-combo-move], [data-combo-preset], [data-combo-clear]');
+  const comboControl = event.target.closest('[data-combo-move], [data-combo-preset], [data-combo-clear], [data-buff-move], [data-buff-preset], [data-buff-clear]');
   if (comboControl) {
     const c = selectedCharacters()[0];
     if (!c) return;
@@ -1857,8 +2014,16 @@ document.addEventListener('click', event => {
       ok = issue({ type: 'skill-preset', ids: [c.id] }, { quiet: true });
     } else if ('comboClear' in comboControl.dataset) {
       ok = issue({ type: 'skill-preset', ids: [c.id], skills: [] }, { quiet: true });
+    } else if (comboControl.dataset.buffMove !== undefined) {
+      ok = issue({ type: 'skill-buff-reorder', ids: [c.id], skillId: comboControl.dataset.skill, delta: Number(comboControl.dataset.buffMove) }, { quiet: true });
+    } else if (comboControl.dataset.buffPreset === 'auto') {
+      ok = issue({ type: 'skill-buff-preset', ids: [c.id] }, { quiet: true });
+    } else if ('buffClear' in comboControl.dataset) {
+      ok = issue({ type: 'skill-buff-preset', ids: [c.id], buffs: [] }, { quiet: true });
     }
     if (ok) {
+      selectedComboSlot = null;
+      selectedBuffSlot = null;
       if (modal.open && modal.dataset.page === 'skills') characterSkills(c); else renderWorkspace();
     }
     return;
@@ -1925,11 +2090,17 @@ document.addEventListener('click', event => {
     if (data.workspacePage) {
       const prevIdx = workspacePages.findIndex(([id]) => id === workspacePage);
       const nextIdx = workspacePages.findIndex(([id]) => id === data.workspacePage);
-      workspacePage=data.workspacePage; renderWorkspace(); $('workspace-content').scrollTop=0;
+      workspacePage=data.workspacePage; selectedComboSlot=null; selectedBuffSlot=null; renderWorkspace(); $('workspace-content').scrollTop=0;
       if (prevIdx !== nextIdx) animateTabChange($('workspace-content'), nextIdx > prevIdx ? 1 : -1);
       $('workspace-tabs').querySelector('[aria-current]')?.focus({preventScroll:true});
+    } else if (data.gearBagMode) {
+      gearBagMode = data.gearBagMode;
+      renderWorkspace();
+    } else if (data.skillFilter) {
+      skillFilterMode = data.skillFilter;
+      renderWorkspace();
     } else if (data.workspaceSlot) {
-      workspaceSlot=data.workspaceSlot; renderWorkspace();
+      workspaceSlot=data.workspaceSlot; gearBagMode='slot'; renderWorkspace();
       $('workspace-content').querySelector(`[data-workspace-slot="${workspaceSlot}"]`)?.focus({preventScroll:true});
     } else if ('workspaceUnequip' in data) issue({type:'gear-unequip',slot:workspaceSlot,ids:[c.id]},{quiet:true});
     else if (data.workspaceEquip) {
@@ -2194,6 +2365,12 @@ document.addEventListener('change', event => {
     const c=selectedCharacters()[0], index=Number(slot), old=c.techniques?.slots[index];
     const toggling=control.type==='checkbox';
     issue({type:'technique-slot',ids:[c.id],slot:index,skillId:toggling ? old?.id || null : control.value || null,auto:toggling ? control.checked : old?.auto || false},{quiet:true});
+  } else if ('buffToggle' in control.dataset) {
+    const c = selectedCharacters()[0];
+    if (c) {
+      issue({ type: 'skill-buff-toggle', ids: [c.id], value: control.checked }, { quiet: true });
+      if (modal.open && modal.dataset.page === 'skills') characterSkills(c); else renderWorkspace();
+    }
   } else if (control.id === 'workspace-auto') {
     issue({type:'tactic-config',key:'autoSkill',value:control.checked},{quiet:true});
     renderWorkspace();
@@ -2487,7 +2664,7 @@ async function start() {
     window.__ragnaDebug = { renderer };
     let loaded;
     try { loaded = loadGame(localStorage); } catch (err) { failure(err.message, true); return; }
-    state = loaded.state; await Promise.all([settle(loaded.elapsed), renderer.fieldArt.select(renderer.mapId)]);
+    state = loaded.state; syncAmbientMap(renderer.mapId); await Promise.all([settle(loaded.elapsed), renderer.fieldArt.select(renderer.mapId)]);
     for (const id of Object.keys(MAPS)) renderer.fieldArt.preview(id).catch(() => {});
     ready = true; $('loading').hidden = true; renderUI(); persist();
     if (loaded.warning) toast(loaded.warning);

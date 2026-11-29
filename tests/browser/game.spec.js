@@ -1248,13 +1248,93 @@ test('character panel: header rename, auto-allocate by build, full class tree an
 
 test('symmetrical tactical glass frame, dual themes, slide-over sheet, and revamped hub windows work and persist', async ({ page }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
+  const s = createGame();
+  s.characters[0].level = 12; s.characters[0].jobLevel = 10;
+  s.characters[1].job = 'priest'; s.characters[1].level = 65; s.characters[1].jobLevel = 35;
+  s.characters[1].skills = { heal: 5, blessing: 5, angelus: 1, kyrie_eleison: 3, holy_light: 1, increase_agi: 3 };
+  s.characters[1].activeSkills = ['holy_light', 'heal'];
+  s.characters[1].activeSkill = 'holy_light';
+  s.characters[1].autoBuffs = ['blessing', 'angelus', 'increase_agi'];
+  s.inventory.gear = { knife: 1, mace: 1, cotton_shirt: 1, silk_robe: 1, guard: 1, cap: 1 };
+  s.inventory.gearItems = [
+    { uid: 'g1', itemId: 'knife', refine: 2, affixes: [] },
+    { uid: 'g2', itemId: 'mace', refine: 1, affixes: [] },
+    { uid: 'g3', itemId: 'cotton_shirt', refine: 1, affixes: [] },
+    { uid: 'g4', itemId: 'silk_robe', refine: 0, affixes: [] },
+    { uid: 'g5', itemId: 'guard', refine: 0, affixes: [] },
+    { uid: 'g6', itemId: 'cap', refine: 0, affixes: [] },
+  ];
+  s.inventory.cards.scorpion = 1;
+  await page.addInitScript(raw => { if (!localStorage.length) localStorage.setItem('ragna-tactics:save:v1', raw); }, encodeSave(s));
   await boot(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await page.locator('#first-deploy').click();
-  await page.locator('#deployment-form button.primary').click();
-  await expect(page.locator('#map-population')).toContainText('2 adventurers');
 
-  // Verify Symmetrical Tactical Glass Frame geometry, wide chat, and zero left-rail milestones.
+  // Open non-blocking slide-over Character Sheet at camp to test Novice Class, Promoted Gear, and 6-Slot Skills + Auto-Buff.
+  await page.locator('[data-open-sheet="c1"]').click();
+  await expect(page.locator('#adventurer-panel')).toBeVisible();
+  await expect(page.locator('#workspace-name')).toHaveText('Aren');
+  const overlapCheck = await page.evaluate(() => {
+    const field = document.getElementById('battlefield').getBoundingClientRect();
+    const drawer = document.getElementById('adventurer-panel').getBoundingClientRect();
+    const hitAtFieldLeft = document.elementFromPoint(Math.round(field.left + 120), Math.round(field.top + field.height / 2));
+    return {
+      drawerWidth: drawer.width,
+      fieldInteractiveBesideDrawer: hitAtFieldLeft?.id === 'battlefield',
+    };
+  });
+  expect(overlapCheck.drawerWidth).toBeGreaterThanOrEqual(340);
+  expect(overlapCheck.fieldInteractiveBesideDrawer).toBe(true);
+
+  // Verify Calling Cards on Novice (Aren) in Class sub-tab.
+  await page.locator('[data-workspace-page="jobs"]').click();
+  await expect(page.locator('.novice-job-card')).toHaveCount(11);
+  await page.locator('[data-workspace-job="swordsman"]').click();
+  await expect(page.locator('.job-inspect-box')).toBeVisible();
+  await page.screenshot({ path: 'artifacts/theme-dark-class-novice.png' });
+
+  // Switch hero inside drawer to Lyra (Priest) and verify focused Class lineage.
+  await page.locator('[data-workspace-hero="c2"]').click();
+  await expect(page.locator('#workspace-name')).toHaveText('Lyra');
+  await expect(page.locator('.job-tree.is-focused')).toBeVisible();
+
+  // Verify revamped Gear 2-column armory grid, All Bag mode, and socket strip.
+  await page.locator('[data-workspace-page="gear"]').click();
+  await page.locator('[data-gear-bag-mode="all"]').click();
+  await expect(page.locator('[data-gear-bag-mode="all"]')).toHaveClass(/is-on/);
+  await expect(page.locator('#adventurer-panel .gear-bag-grid .gear-tile-card').first()).toBeVisible();
+  await page.locator('[data-workspace-equip="g2"]').click();
+  await expect(page.locator('#adventurer-panel .gear-socket-strip')).toBeVisible();
+  await page.screenshot({ path: 'artifacts/theme-dark-drawer.png' });
+
+  // Verify revamped Skills 6-slot Auto-Cast Combo + 1-click inline picker + 4-slot Auto-Buff Upkeep.
+  await page.locator('[data-workspace-page="skills"]').click();
+  await expect(page.locator('.combo-slot-grid.is-six .combo-slot-card')).toHaveCount(6);
+  await expect(page.locator('.buff-planner .combo-slot-card')).toHaveCount(4);
+  await page.locator('[data-select-combo-slot="2"]').click();
+  await expect(page.locator('.slot-picker-tray')).toBeVisible();
+  await page.locator('[data-assign-combo-slot="2"][data-skill="kyrie_eleison"]').click();
+  await expect(page.locator('.combo-slot-grid.is-six .combo-slot-card').nth(2)).toContainText('Kyrie Eleison');
+  await page.locator('[data-buff-toggle]').click();
+  await expect(page.locator('.buff-planner .combo-auto-toggle')).toContainText('Auto-Buff: OFF');
+  await page.locator('[data-buff-toggle]').click();
+  await expect(page.locator('.buff-planner .combo-auto-toggle')).toContainText('Auto-Buff: ON');
+  await page.screenshot({ path: 'artifacts/theme-dark-skills.png' });
+
+  // Switch to RO Frosted Glass Light theme via topbar toggle and capture light sheet views.
+  await page.locator('#theme-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.waitForTimeout(420);
+  await page.screenshot({ path: 'artifacts/theme-light-skills.png' });
+  await page.locator('[data-workspace-page="gear"]').click();
+  await page.waitForTimeout(100);
+  await page.screenshot({ path: 'artifacts/theme-light-drawer.png' });
+  await page.locator('#workspace-close').click();
+  await expect(page.locator('#adventurer-panel')).toBeHidden();
+
+  // Deploy party onto live battlefield and verify Symmetrical Tactical Glass Frame geometry in both themes.
+  await page.locator('[data-action="deploy"]').click();
+  await page.locator('#deployment-form button.primary').click();
+  await expect(page.locator('#map-population')).not.toContainText('No adventurers deployed');
   const frameCheck = await page.evaluate(() => {
     const sidebar = document.querySelector('.sidebar').getBoundingClientRect();
     const roster = document.querySelector('.roster-panel').getBoundingClientRect();
@@ -1278,37 +1358,14 @@ test('symmetrical tactical glass frame, dual themes, slide-over sheet, and revam
   expect(frameCheck.dockAligned).toBe(true);
   expect(frameCheck.fieldFramed).toBe(true);
   expect(frameCheck.leftHasMilestones).toBe(false);
+  await page.screenshot({ path: 'artifacts/theme-light-hud.png' });
+
+  await page.locator('#theme-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.waitForTimeout(420);
   await page.screenshot({ path: 'artifacts/theme-dark-hud.png' });
-
-  // Open non-blocking slide-over Character Sheet via 1-click Sheet pill while live field stays visible.
-  await page.locator('[data-open-sheet="c1"]').click();
-  await expect(page.locator('#adventurer-panel')).toBeVisible();
-  await expect(page.locator('#workspace-name')).toHaveText('Aren');
-  const overlapCheck = await page.evaluate(() => {
-    const field = document.getElementById('battlefield').getBoundingClientRect();
-    const drawer = document.getElementById('adventurer-panel').getBoundingClientRect();
-    const hitAtFieldLeft = document.elementFromPoint(Math.round(field.left + 120), Math.round(field.top + field.height / 2));
-    return {
-      drawerWidth: drawer.width,
-      fieldInteractiveBesideDrawer: hitAtFieldLeft?.id === 'battlefield',
-    };
-  });
-  expect(overlapCheck.drawerWidth).toBeGreaterThanOrEqual(340);
-  expect(overlapCheck.fieldInteractiveBesideDrawer).toBe(true);
-  await page.locator('[data-workspace-page="gear"]').click();
-  await page.screenshot({ path: 'artifacts/theme-dark-drawer.png' });
-
-  // Switch hero inside drawer without closing it.
-  await page.locator('[data-workspace-hero="c2"]').click();
-  await expect(page.locator('#workspace-name')).toHaveText('Lyra');
-
-  // Switch to RO Crystal Light theme via topbar toggle and verify persistence across reload.
   await page.locator('#theme-toggle').click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-  await page.screenshot({ path: 'artifacts/theme-light-drawer.png' });
-  await page.locator('#workspace-close').click();
-  await expect(page.locator('#adventurer-panel')).toBeHidden();
-  await page.screenshot({ path: 'artifacts/theme-light-hud.png' });
 
   // Verify revamped hub windows & cross-hub tabs across both Town and Codex groups.
   await page.locator('[data-action="merchant"]').click();

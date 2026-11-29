@@ -294,7 +294,7 @@ test('GM tools reach every gated system without producing an invalid save', asyn
   const learned = Object.keys(c.skills);
   assert.ok(learned.length >= 15, `sniper line trained (${learned.length} skills)`);
   for (const id of learned) assert.equal(c.skills[id], SKILLS[id].maxRank);
-  assert.ok(c.activeSkills.length <= 4);
+  assert.ok(c.activeSkills.length <= 6);
   assert.equal(command(s, { type: 'gm', action: 'reset-skills', ids: ['c1'] }), null);
   assert.ok(Object.keys(c.skills).length <= 2, 'reset leaves the signature kit only');
 

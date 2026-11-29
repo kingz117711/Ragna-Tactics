@@ -1,6 +1,6 @@
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
-import { FIRST_JOB_KIT, PLACED_MONSTERS, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, isActiveSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
+import { FIRST_JOB_KIT, PLACED_MONSTERS, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 
 
@@ -806,6 +806,7 @@ function applyCommand(s, cmd) {
     c.activeSkills = (slots.length ? slots : Object.keys(kept).filter(isActiveSkill)).slice(0, ACTIVE_SLOTS);
     if (!c.activeSkills.length) c.activeSkills = Object.keys(promoted.skills).filter(isActiveSkill).slice(0, ACTIVE_SLOTS);
     c.activeSkill = c.activeSkills[0] || null;
+    if (Array.isArray(c.autoBuffs)) c.autoBuffs = c.autoBuffs.filter(id => kept[id] && isBuffSkill(id)).slice(0, BUFF_SLOTS);
     c.skillTimers = {}; c.summon = null;
     c.hp = stats(c).hp; c.sp = stats(c).sp;
     log(s, c.name + ' became a ' + JOBS[c.job].name + '!');
@@ -956,9 +957,16 @@ function applyCommand(s, cmd) {
     if (skillPoints(c.jobLevel ?? 1, c.skills) < 1) return 'No skill points left: earn more job levels at camp.';
     c.skills = { ...(c.skills || {}), [cmd.skillId]: next };
     // Only active skills occupy combo slots; passives apply permanently.
+    // Newly learned buff/summon skills also auto-seed into the dedicated Auto-Buff bar when open.
     const slots = (Array.isArray(c.activeSkills) ? [...c.activeSkills] : (c.activeSkill ? [c.activeSkill] : []))
       .filter(isActiveSkill);
-    if (isActiveSkill(cmd.skillId)) {
+    if (isBuffSkill(cmd.skillId) && rank === 0) {
+      const buffs = autoBuffSlots(c);
+      if (buffs.length < BUFF_SLOTS && !buffs.includes(cmd.skillId) && !(Array.isArray(c.autoBuffs) && c.autoBuffs.length === 0 && c.autoBuffEnabled === false)) {
+        c.autoBuffs = [...buffs, cmd.skillId];
+      }
+      if (!slots.length) slots.push(cmd.skillId);
+    } else if (isActiveSkill(cmd.skillId)) {
       if (!slots.length) slots.push(cmd.skillId);
       else if (rank === 0 && slots.length < ACTIVE_SLOTS && !slots.includes(cmd.skillId)) slots.push(cmd.skillId);
     }
@@ -984,9 +992,27 @@ function applyCommand(s, cmd) {
   if (cmd.type === 'skill-slot') {
     const c = selected[0];
     if (selected.length !== 1 || c.mapId) return 'Slots are arranged at camp.';
-    const slots = (Array.isArray(c.activeSkills) ? c.activeSkills : []).filter(isActiveSkill);
+    const slots = activeSlots(c);
     if (cmd.remove) {
       c.activeSkills = slots.filter(id => id !== cmd.skillId);
+    } else if (Number.isInteger(cmd.slotIndex) && cmd.slotIndex >= 0 && cmd.slotIndex < ACTIVE_SLOTS) {
+      if (!canLearnSkill(c.job, cmd.skillId) || learnedRank(c, cmd.skillId) <= 0) return 'Learn that skill before slotting it.';
+      if (!isActiveSkill(cmd.skillId)) return 'Passive skills are always active and do not use a cast slot.';
+      const next = [...slots];
+      const existingIdx = next.indexOf(cmd.skillId);
+      if (cmd.slotIndex < next.length) {
+        if (existingIdx >= 0) {
+          const prev = next[cmd.slotIndex];
+          next[cmd.slotIndex] = cmd.skillId;
+          next[existingIdx] = prev;
+        } else {
+          next[cmd.slotIndex] = cmd.skillId;
+        }
+      } else {
+        if (existingIdx >= 0) next.splice(existingIdx, 1);
+        if (next.length < ACTIVE_SLOTS) next.push(cmd.skillId);
+      }
+      c.activeSkills = next.slice(0, ACTIVE_SLOTS);
     } else {
       if (!canLearnSkill(c.job, cmd.skillId) || learnedRank(c, cmd.skillId) <= 0) return 'Learn that skill before slotting it.';
       if (!isActiveSkill(cmd.skillId)) return 'Passive skills are always active and do not use a cast slot.';
@@ -996,6 +1022,76 @@ function applyCommand(s, cmd) {
     }
     if (!c.activeSkills.includes(c.activeSkill)) c.activeSkill = c.activeSkills[0] || null;
     log(s, c.activeSkills.length ? `${c.name} arranged ${c.activeSkills.map(id => SKILLS[id].name).join(' → ')}.` : `${c.name} cleared their active cast combo.`);
+    return null;
+  }
+  if (cmd.type === 'skill-buff-slot') {
+    const c = selected[0];
+    if (selected.length !== 1 || c.mapId) return 'Auto-buff slots are arranged at camp.';
+    const buffs = autoBuffSlots(c);
+    if (cmd.remove) {
+      c.autoBuffs = buffs.filter(id => id !== cmd.skillId);
+    } else if (Number.isInteger(cmd.slotIndex) && cmd.slotIndex >= 0 && cmd.slotIndex < BUFF_SLOTS) {
+      if (!canLearnSkill(c.job, cmd.skillId) || learnedRank(c, cmd.skillId) <= 0) return 'Learn that buff skill before slotting it.';
+      if (!isBuffSkill(cmd.skillId)) return 'Only buff and summon skills go in Auto-Buff slots.';
+      const next = [...buffs];
+      const existingIdx = next.indexOf(cmd.skillId);
+      if (cmd.slotIndex < next.length) {
+        if (existingIdx >= 0) {
+          const prev = next[cmd.slotIndex];
+          next[cmd.slotIndex] = cmd.skillId;
+          next[existingIdx] = prev;
+        } else {
+          next[cmd.slotIndex] = cmd.skillId;
+        }
+      } else {
+        if (existingIdx >= 0) next.splice(existingIdx, 1);
+        if (next.length < BUFF_SLOTS) next.push(cmd.skillId);
+      }
+      c.autoBuffs = next.slice(0, BUFF_SLOTS);
+    } else {
+      if (!canLearnSkill(c.job, cmd.skillId) || learnedRank(c, cmd.skillId) <= 0) return 'Learn that buff skill before slotting it.';
+      if (!isBuffSkill(cmd.skillId)) return 'Only buff and summon skills go in Auto-Buff slots.';
+      if (buffs.includes(cmd.skillId)) return SKILLS[cmd.skillId].name + ' is already in Auto-Buffs.';
+      if (buffs.length >= BUFF_SLOTS) return 'All ' + BUFF_SLOTS + ' auto-buff slots are full.';
+      c.autoBuffs = [...buffs, cmd.skillId];
+    }
+    log(s, c.autoBuffs.length ? `${c.name} set auto-buffs: ${c.autoBuffs.map(id => SKILLS[id].name).join(' · ')}.` : `${c.name} cleared their auto-buff slots.`);
+    return null;
+  }
+  if (cmd.type === 'skill-buff-reorder') {
+    const c = selected[0];
+    if (selected.length !== 1 || c.mapId) return 'Arrange auto-buff priority at camp.';
+    const buffs = autoBuffSlots(c);
+    const index = buffs.indexOf(cmd.skillId);
+    const nextIndex = index + (cmd.delta < 0 ? -1 : 1);
+    if (index < 0 || nextIndex < 0 || nextIndex >= buffs.length) return 'Cannot move that buff slot further.';
+    const next = [...buffs];
+    const [moved] = next.splice(index, 1);
+    next.splice(nextIndex, 0, moved);
+    c.autoBuffs = next;
+    return null;
+  }
+  if (cmd.type === 'skill-buff-preset') {
+    const c = selected[0];
+    if (selected.length !== 1 || c.mapId) return 'Configure auto-buffs at camp.';
+    if (Array.isArray(cmd.buffs)) {
+      c.autoBuffs = [...new Set(cmd.buffs)]
+        .filter(id => isBuffSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0)
+        .slice(0, BUFF_SLOTS);
+      return null;
+    }
+    const learnedBuffs = Object.keys(c.skills || {})
+      .filter(id => isBuffSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0)
+      .sort((a, b) => (jobTier(JOBS[SKILLS[b].job]) - jobTier(JOBS[SKILLS[a].job])) || (learnedRank(c, b) - learnedRank(c, a)));
+    if (!learnedBuffs.length) return 'Learn at least one buff or summon skill first.';
+    c.autoBuffs = learnedBuffs.slice(0, BUFF_SLOTS);
+    log(s, `${c.name} loaded auto-buffs: ${c.autoBuffs.map(id => SKILLS[id].name).join(' · ')}.`);
+    return null;
+  }
+  if (cmd.type === 'skill-buff-toggle') {
+    const targets = selected.length ? selected : [];
+    if (!targets.length || typeof cmd.value !== 'boolean') return 'Choose an adventurer to toggle Auto-Buff.';
+    for (const c of targets) c.autoBuffEnabled = cmd.value;
     return null;
   }
   if (cmd.type === 'skill-reorder') {
@@ -1028,15 +1124,19 @@ function applyCommand(s, cmd) {
       return null;
     }
     const build = selectedBuild(c.job, c.buildId);
-    const preferred = (build?.skills || []).filter(id => isActiveSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0);
-    const allActives = Object.keys(c.skills || {})
-      .filter(id => isActiveSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0)
+    const preferred = (build?.skills || []).filter(id => isActiveSkill(id) && !isBuffSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0);
+    const allCombatActives = Object.keys(c.skills || {})
+      .filter(id => isActiveSkill(id) && !isBuffSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0)
       .sort((a, b) => (jobTier(JOBS[SKILLS[b].job]) - jobTier(JOBS[SKILLS[a].job])) || (learnedRank(c, b) - learnedRank(c, a)) || ((SKILLS[b].sp || 0) - (SKILLS[a].sp || 0)));
-    const merged = [...new Set([...preferred, ...allActives])].slice(0, ACTIVE_SLOTS);
-    if (!merged.length) return 'Learn at least one active skill first.';
+    const learnedBuffs = Object.keys(c.skills || {})
+      .filter(id => isBuffSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0)
+      .sort((a, b) => (jobTier(JOBS[SKILLS[b].job]) - jobTier(JOBS[SKILLS[a].job])) || (learnedRank(c, b) - learnedRank(c, a)));
+    const merged = [...new Set([...preferred, ...allCombatActives, ...(allCombatActives.length ? [] : learnedBuffs)])].slice(0, ACTIVE_SLOTS);
+    if (!merged.length && !learnedBuffs.length) return 'Learn at least one active skill first.';
     c.activeSkills = merged;
     c.activeSkill = merged[0] || null;
-    log(s, `${c.name} loaded combo: ${merged.map(id => SKILLS[id].name).join(' → ')}.`);
+    if (learnedBuffs.length) c.autoBuffs = learnedBuffs.slice(0, BUFF_SLOTS);
+    log(s, `${c.name} loaded combo: ${(merged.length ? merged : learnedBuffs).map(id => SKILLS[id].name).join(' → ')}.`);
     return null;
   }
   if (cmd.type === 'attune') {
@@ -1447,7 +1547,19 @@ function useTechnique(s,c,target,id,manual = false) {
   effect(s,c.mapId,c.x,c.y,skill.name,'skill');
   return true;
 }
+function tryAutoBuffs(s, c) {
+  if (c.autoBuffEnabled === false || c.cooldown > 0) return false;
+  const buffs = autoBuffSlots(c);
+  if (!buffs.length) return false;
+  const st = stats(c);
+  for (const id of buffs) {
+    const def = SKILLS[id], rank = learnedRank(c, id);
+    if (def && rank > 0 && castSkillDef(s, c, st, def, rank, null, false)) return true;
+  }
+  return false;
+}
 function useAutoSkill(s,c,target) {
+  if (tryAutoBuffs(s, c)) return;
   for (const slot of c.techniques?.slots || []) {
     if (slot?.auto && useTechnique(s, c, target, slot.id)) return;
   }
@@ -1501,6 +1613,13 @@ function applySkillStatus(s, c, def, m, rank) {
   const power = def.statusPower ? def.statusPower * rank : 0;
   applyStatus(s, c, m, def.status, time, power);
 }
+const activeBuffMap = new WeakMap();
+function hasSkillBuffActive(v, skillId, now) {
+  if ((v.buffTimer || 0) <= 0) return false;
+  const map = activeBuffMap.get(v);
+  return map ? (map[skillId] || 0) > now : true;
+}
+
 // One cast of one skill, whatever its shape. Returns true when something landed.
 function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride = null) {
   const map = s.maps[c.mapId];
@@ -1528,12 +1647,16 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     const allies = (combatJob(c.job) === 'novice' ? [c] : partyMembers(s, c))
       .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 4));
     if (!allies.length) return false;
-    // Automatic casts refresh instead of spamming every cooldown.
-    if (!manual && allies.every(v => (v.buffTimer || 0) > 0)) return false;
-    const bonus = skillValue(def, rank);
+    // Automatic casts refresh per distinct buff skill instead of spamming every cooldown.
+    if (!manual && allies.every(v => hasSkillBuffActive(v, def.id, s.time))) return false;
+    const duration = Math.min(60, 8 + rank * 2);
+    const bonus = Math.min(0.5, skillValue(def, rank));
     for (const ally of allies) {
-      ally.buffTimer = Math.max(ally.buffTimer || 0, 8 + rank * 2);
-      ally.buffAtk = Math.max(ally.buffAtk || 0, bonus);
+      const rec = activeBuffMap.get(ally) || {};
+      rec[def.id] = s.time + duration;
+      activeBuffMap.set(ally, rec);
+      ally.buffTimer = Math.min(60, Math.max(ally.buffTimer || 0, duration));
+      ally.buffAtk = Math.min(0.5, Math.max(ally.buffAtk || 0, bonus));
       effect(s, c.mapId, ally.x, ally.y, '+ATK', 'skill', def.fx);
     }
     if (def.shape === 'summon' && def.summon) {
@@ -1617,7 +1740,7 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     if (def.shape === 'buff' || def.shape === 'summon') {
       const allies = (combatJob(c.job) === 'novice' ? [c] : partyMembers(s, c))
         .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 4));
-      if (allies.length && (manual || !allies.every(v => (v.buffTimer || 0) > 0))) return { id, def, rank, cost };
+      if (allies.length && (manual || !allies.every(v => hasSkillBuffActive(v, id, s.time)))) return { id, def, rank, cost };
       continue;
     }
     if (!target && def.shape !== 'area') continue;
@@ -1781,6 +1904,7 @@ function tickCharacter(s, c, dt) {
   }
   if (c.supportId && !supported) delete c.supportId;
   const leader = supported || leaderAvailable(s,c);
+  if (c.autoBuffEnabled !== false && autoBuffSlots(c).length) tryAutoBuffs(s, c);
   if (tactics.autoSkill) useAutoSkill(s, c, null);
   if (supported && distance(c,supported) > (role === 'frontline' ? 4.5 : 6)) {
     c.status = 'moving'; move(c,supported,st.speed,dt); return;

@@ -1,7 +1,7 @@
 /* ============================================================================
-   Ragna Tactics — Dual-Theme Design Tokens
-   1) dark  : "Clean Tactical Glass" — minimal modern dark strategy glass
-   2) light : "RO Crystal Light" — Ragnarok Online clear white + sky-blue glass
+   Ragna Tactics — Dual-Theme Smoked & Frosted Glass Design Tokens
+   1) dark  : "Obsidian Smoked Glass" — carbon-black smoked glass + cool aether tint
+   2) light : "RO Frosted Glass" — airy translucent mist-white + soft steel-cerulean
    ============================================================================ */
 
 :root,
@@ -17,165 +17,178 @@
   --radius-lg: 16px;
   --radius-pill: 999px;
 
-  /* Glass Blur */
-  --glass-blur: blur(16px) saturate(140%);
-  --glass-blur-heavy: blur(22px) saturate(150%);
+  /* Smoked Obsidian Glass Blur */
+  --glass-blur: blur(22px) saturate(155%);
+  --glass-blur-heavy: blur(28px) saturate(165%);
 
-  /* Core Surfaces */
-  --bg: #0b1117;
-  --surface-glass: rgba(13, 19, 27, 0.76);
-  --surface-glass-strong: rgba(15, 22, 31, 0.88);
-  --surface-elevated: rgba(20, 29, 40, 0.86);
-  --surface-modal: rgba(14, 21, 30, 0.92);
-  --surface-card: rgba(25, 36, 50, 0.56);
-  --surface-card-hover: rgba(34, 48, 66, 0.76);
-  --surface-card-active: rgba(230, 198, 124, 0.13);
-  --surface-inset: rgba(7, 11, 16, 0.62);
-  --surface-slot: rgba(8, 13, 19, 0.82);
-  --surface-chip: rgba(28, 40, 55, 0.72);
-  --surface-header-tint: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0) 100%);
-  --backdrop-scrim: rgba(4, 9, 15, 0.62);
+  /* Core Carbon-Black Smoked Glass Surfaces */
+  --bg: #050608;
+  --ambient-opacity: 0.38;
+  --ambient-filter: blur(44px) saturate(145%) brightness(0.58);
+  --ambient-tint: radial-gradient(120% 90% at 14% 0%, rgba(124, 226, 246, 0.09) 0%, transparent 56%),
+    radial-gradient(100% 85% at 88% 100%, rgba(167, 139, 250, 0.08) 0%, transparent 56%);
 
-  /* Legacy Variable Aliases (for backward compatibility) */
+  --surface-glass: rgba(7, 8, 11, 0.54);
+  --surface-glass-strong: rgba(8, 9, 13, 0.64);
+  --surface-elevated: rgba(13, 15, 20, 0.72);
+  --surface-modal: rgba(9, 10, 15, 0.75);
+  --surface-card: rgba(255, 255, 255, 0.044);
+  --surface-card-hover: rgba(255, 255, 255, 0.088);
+  --surface-card-active: linear-gradient(135deg, rgba(124, 226, 246, 0.13) 0%, rgba(167, 139, 250, 0.06) 100%);
+  --surface-inset: rgba(0, 0, 0, 0.44);
+  --surface-slot: rgba(3, 4, 7, 0.64);
+  --surface-chip: rgba(255, 255, 255, 0.068);
+  --surface-header-tint: linear-gradient(165deg, rgba(255, 255, 255, 0.072) 0%, rgba(124, 226, 246, 0.024) 48%, rgba(0, 0, 0, 0.16) 100%);
+  --backdrop-scrim: rgba(2, 3, 6, 0.56);
+
+  /* Legacy Variable Aliases */
   --panel: var(--surface-glass-strong);
   --panel-light: var(--surface-card);
   --line: var(--border-subtle);
 
-  /* Borders & Specular Highlights */
-  --border-subtle: rgba(194, 214, 238, 0.13);
-  --border-strong: rgba(194, 214, 238, 0.26);
-  --border-accent: rgba(230, 198, 124, 0.58);
-  --border-Slot: rgba(150, 178, 208, 0.22);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  --shadow-pod: 0 12px 34px rgba(2, 7, 14, 0.52), 0 2px 8px rgba(2, 7, 14, 0.34);
-  --shadow-modal: 0 28px 80px rgba(1, 5, 11, 0.76), 0 4px 16px rgba(1, 5, 11, 0.45);
+  /* Crisp Specular Smoked-Glass Borders */
+  --border-subtle: rgba(255, 255, 255, 0.095);
+  --border-strong: rgba(255, 255, 255, 0.19);
+  --border-accent: rgba(124, 226, 246, 0.52);
+  --border-Slot: rgba(255, 255, 255, 0.14);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 1px 0 0 rgba(255, 255, 255, 0.04);
+  --shadow-pod: 0 14px 36px rgba(0, 0, 0, 0.62), 0 2px 8px rgba(0, 0, 0, 0.42);
+  --shadow-modal: 0 32px 84px rgba(0, 0, 0, 0.82), 0 4px 18px rgba(0, 0, 0, 0.52);
 
-  /* Text Hierarchy */
-  --text: #eef3f9;
-  --text-secondary: #c4d2e3;
-  --muted: #8a9eb5;
-  --text-on-accent: #131b24;
+  /* Platinum & Silver-Zinc Text Hierarchy */
+  --text: #f4f6fa;
+  --text-secondary: #bcc5d3;
+  --muted: #7f8999;
+  --text-on-accent: #041016;
 
-  /* Semantic Accents */
-  --gold: #e6c67c;
-  --accent: #e6c67c;
-  --accent-hover: #f2d898;
-  --accent-soft: rgba(230, 198, 124, 0.14);
-  --accent-glow: rgba(230, 198, 124, 0.26);
-  --info: #6ec3f5;
-  --info-soft: rgba(110, 195, 245, 0.14);
-  --green: #4fd69c;
-  --success-soft: rgba(79, 214, 156, 0.15);
-  --warning: #f5b858;
-  --warning-soft: rgba(245, 184, 88, 0.15);
-  --danger: #f27a72;
-  --danger-soft: rgba(242, 122, 114, 0.15);
-  --zeny-ink: #f0d084;
+  /* Cool Glacial Ice-Cyan Tint + Reserved Champagne Zeny */
+  --gold: #7ce2f6;
+  --accent: #7ce2f6;
+  --accent-hover: #a5ecfb;
+  --accent-soft: rgba(124, 226, 246, 0.13);
+  --accent-glow: rgba(124, 226, 246, 0.24);
+  --info: #93c5fd;
+  --info-soft: rgba(147, 197, 253, 0.14);
+  --green: #4ade9f;
+  --success-soft: rgba(74, 222, 159, 0.14);
+  --warning: #f2ba63;
+  --warning-soft: rgba(242, 186, 99, 0.14);
+  --danger: #f47878;
+  --danger-soft: rgba(244, 120, 120, 0.14);
+  --zeny-ink: #ebd089;
 
   /* Vitals & Progress Bars */
-  --track-bg: rgba(6, 11, 17, 0.78);
-  --hp-bar: linear-gradient(90deg, #27b376, #5ee3a6);
-  --sp-bar: linear-gradient(90deg, #357ef2, #7bc0ff);
-  --exp-bar: linear-gradient(90deg, #cf9f42, #f2d382);
-  --boss-bar: linear-gradient(90deg, #d95852, #f59478);
+  --track-bg: rgba(255, 255, 255, 0.09);
+  --hp-bar: linear-gradient(90deg, #22b578, #5ee8ac);
+  --sp-bar: linear-gradient(90deg, #4b8df8, #7ce2f6);
+  --exp-bar: linear-gradient(90deg, #67b8e8, #a78bfa);
+  --boss-bar: linear-gradient(90deg, #dc5252, #f59478);
 
   /* Toast, Coach & Order Banners */
-  --toast-bg: rgba(20, 29, 40, 0.95);
-  --toast-text: #f5f8fc;
-  --toast-border: rgba(230, 198, 124, 0.55);
-  --order-bg: rgba(230, 198, 124, 0.94);
-  --order-text: #121a22;
-  --placard-shadow: 0 2px 12px rgba(5, 10, 16, 0.78);
+  --toast-bg: rgba(10, 12, 17, 0.88);
+  --toast-text: #f5f7fb;
+  --toast-border: rgba(124, 226, 246, 0.48);
+  --order-bg: rgba(124, 226, 246, 0.92);
+  --order-text: #041016;
+  --placard-shadow: 0 2px 12px rgba(0, 0, 0, 0.82);
 
   /* Feedback Pulse & Scrollbar */
-  --pulse-border: #f2d898;
-  --pulse-fill: rgba(242, 216, 152, 0.24);
-  --scrollbar-thumb: rgba(148, 172, 198, 0.28);
+  --pulse-border: #a5ecfb;
+  --pulse-fill: rgba(124, 226, 246, 0.22);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.18);
 
   /* Chat Category Colors */
-  --chat-drop: #eec668;
-  --chat-whisper: #d59bf0;
-  --chat-guild: #6ce0b6;
-  --chat-friends: #80beff;
-  --chat-trade: #f5a962;
+  --chat-drop: #ebd089;
+  --chat-whisper: #c4a7ff;
+  --chat-guild: #6ce5b8;
+  --chat-friends: #8ad8ff;
+  --chat-trade: #f2b476;
 }
 
 /* ============================================================================
-   RO Crystal Light — Clear White + Ragnarok Online Sky-Blue Modern Glass
+   RO Frosted Glass — Translucent Mist-White + Toned-Down Soft Steel-Cerulean
    ============================================================================ */
 [data-theme="light"] {
   color-scheme: light;
 
-  /* Core Frosted White & Sky-Blue Glass Surfaces */
-  --bg: #dce9f8;
-  --surface-glass: rgba(248, 252, 255, 0.80);
-  --surface-glass-strong: rgba(252, 254, 255, 0.90);
-  --surface-elevated: rgba(255, 255, 255, 0.92);
-  --surface-modal: rgba(249, 252, 255, 0.94);
-  --surface-card: rgba(234, 244, 255, 0.68);
-  --surface-card-hover: rgba(217, 234, 255, 0.88);
-  --surface-card-active: rgba(52, 120, 218, 0.14);
-  --surface-inset: rgba(224, 237, 252, 0.68);
-  --surface-slot: rgba(230, 241, 254, 0.92);
-  --surface-chip: rgba(222, 237, 254, 0.85);
-  --surface-header-tint: linear-gradient(180deg, rgba(168, 205, 250, 0.58) 0%, rgba(220, 237, 255, 0.18) 100%);
-  --backdrop-scrim: rgba(18, 42, 76, 0.34);
+  --glass-blur: blur(24px) saturate(135%);
+  --glass-blur-heavy: blur(30px) saturate(145%);
 
-  /* Borders & Specular Highlights */
-  --border-subtle: rgba(88, 138, 204, 0.25);
-  --border-strong: rgba(66, 122, 196, 0.44);
-  --border-accent: rgba(43, 110, 207, 0.68);
-  --border-Slot: rgba(94, 144, 209, 0.34);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.96);
-  --shadow-pod: 0 10px 28px rgba(18, 50, 94, 0.14), 0 2px 6px rgba(18, 50, 94, 0.08);
-  --shadow-modal: 0 24px 68px rgba(16, 44, 84, 0.24), 0 4px 14px rgba(16, 44, 84, 0.10);
+  /* Airy Translucent Mist-White & Soft Quartz Glass Surfaces */
+  --bg: #cdd8e4;
+  --ambient-opacity: 0.42;
+  --ambient-filter: blur(42px) saturate(120%) brightness(1.04);
+  --ambient-tint: radial-gradient(120% 90% at 15% 0%, rgba(255, 255, 255, 0.42) 0%, transparent 58%),
+    radial-gradient(100% 85% at 85% 100%, rgba(168, 196, 224, 0.28) 0%, transparent 58%);
 
-  /* Crisp RO Navy-Slate Text */
-  --text: #14253b;
-  --text-secondary: #2a4362;
-  --muted: #546e8e;
+  --surface-glass: rgba(238, 244, 250, 0.46);
+  --surface-glass-strong: rgba(241, 246, 251, 0.54);
+  --surface-elevated: rgba(246, 250, 254, 0.66);
+  --surface-modal: rgba(242, 247, 252, 0.72);
+  --surface-card: rgba(255, 255, 255, 0.38);
+  --surface-card-hover: rgba(255, 255, 255, 0.58);
+  --surface-card-active: linear-gradient(135deg, rgba(56, 102, 148, 0.14) 0%, rgba(255, 255, 255, 0.34) 100%);
+  --surface-inset: rgba(192, 208, 225, 0.34);
+  --surface-slot: rgba(255, 255, 255, 0.48);
+  --surface-chip: rgba(255, 255, 255, 0.46);
+  --surface-header-tint: linear-gradient(165deg, rgba(255, 255, 255, 0.42) 0%, rgba(190, 209, 228, 0.12) 100%);
+  --backdrop-scrim: rgba(22, 38, 58, 0.28);
+
+  /* Frosted Bevel Specular Highlights & Calm Slate Hairlines */
+  --border-subtle: rgba(62, 92, 126, 0.18);
+  --border-strong: rgba(52, 84, 120, 0.32);
+  --border-accent: rgba(56, 102, 148, 0.48);
+  --border-Slot: rgba(72, 106, 144, 0.24);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.78), inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  --shadow-pod: 0 10px 28px rgba(20, 42, 68, 0.12), 0 2px 6px rgba(20, 42, 68, 0.06);
+  --shadow-modal: 0 24px 68px rgba(18, 38, 64, 0.20), 0 4px 14px rgba(18, 38, 64, 0.08);
+
+  /* Calm RO Slate-Navy Text */
+  --text: #0f1824;
+  --text-secondary: #1e2d3f;
+  --muted: #3b4f66;
   --text-on-accent: #ffffff;
 
-  /* Classic RO Sky/Cerulean Primary + Warm Zeny Gold */
-  --gold: #2b6fcf;
-  --accent: #2b6fcf;
-  --accent-hover: #1f5db8;
-  --accent-soft: rgba(43, 111, 207, 0.13);
-  --accent-glow: rgba(43, 111, 207, 0.24);
-  --info: #1d6fd6;
-  --info-soft: rgba(29, 111, 214, 0.12);
-  --green: #169a5c;
-  --success-soft: rgba(22, 154, 92, 0.13);
-  --warning: #b8730e;
-  --warning-soft: rgba(228, 152, 28, 0.16);
-  --danger: #cf3b35;
-  --danger-soft: rgba(207, 59, 53, 0.13);
-  --zeny-ink: #a66808;
+  /* Toned-Down Soft RO Steel-Cerulean + Warm Zeny Gold */
+  --gold: #386694;
+  --accent: #386694;
+  --accent-hover: #2c537c;
+  --accent-soft: rgba(56, 102, 148, 0.12);
+  --accent-glow: rgba(56, 102, 148, 0.20);
+  --info: #34689c;
+  --info-soft: rgba(52, 104, 156, 0.12);
+  --green: #1d8a58;
+  --success-soft: rgba(29, 138, 88, 0.13);
+  --warning: #a86a12;
+  --warning-soft: rgba(208, 138, 28, 0.15);
+  --danger: #bf3e38;
+  --danger-soft: rgba(191, 62, 56, 0.12);
+  --zeny-ink: #9c6208;
 
   /* Classic RO Vitals */
-  --track-bg: rgba(164, 192, 226, 0.46);
-  --hp-bar: linear-gradient(90deg, #1aa662, #38cf82);
-  --sp-bar: linear-gradient(90deg, #256ce6, #5aa0ff);
-  --exp-bar: linear-gradient(90deg, #d88912, #f5b638);
-  --boss-bar: linear-gradient(90deg, #d4423c, #f0745c);
+  --track-bg: rgba(96, 128, 164, 0.24);
+  --hp-bar: linear-gradient(90deg, #229e62, #42c884);
+  --sp-bar: linear-gradient(90deg, #386694, #6396c8);
+  --exp-bar: linear-gradient(90deg, #c68018, #eba93c);
+  --boss-bar: linear-gradient(90deg, #c8443e, #e8725c);
 
   /* Toast, Coach & Order Banners */
-  --toast-bg: rgba(250, 253, 255, 0.96);
-  --toast-text: #14253b;
-  --toast-border: rgba(43, 111, 207, 0.52);
-  --order-bg: rgba(43, 111, 207, 0.94);
+  --toast-bg: rgba(244, 248, 252, 0.86);
+  --toast-text: #162436;
+  --toast-border: rgba(56, 102, 148, 0.44);
+  --order-bg: rgba(56, 102, 148, 0.92);
   --order-text: #ffffff;
-  --placard-shadow: 0 2px 10px rgba(14, 34, 62, 0.42);
+  --placard-shadow: 0 2px 10px rgba(16, 34, 56, 0.36);
 
   /* Feedback Pulse & Scrollbar */
-  --pulse-border: #3a82e6;
-  --pulse-fill: rgba(74, 144, 240, 0.24);
-  --scrollbar-thumb: rgba(84, 132, 196, 0.34);
+  --pulse-border: #4a7eb2;
+  --pulse-fill: rgba(74, 126, 178, 0.22);
+  --scrollbar-thumb: rgba(72, 106, 144, 0.28);
 
-  /* Chat Category Colors (Readable on Crisp White/Ice-Blue) */
-  --chat-drop: #a86806;
-  --chat-whisper: #8a34b8;
-  --chat-guild: #12805c;
-  --chat-friends: #1e64c8;
-  --chat-trade: #b85612;
+  /* Chat Category Colors */
+  --chat-drop: #965e08;
+  --chat-whisper: #7836a2;
+  --chat-guild: #177856;
+  --chat-friends: #2a6098;
+  --chat-trade: #a65014;
 }

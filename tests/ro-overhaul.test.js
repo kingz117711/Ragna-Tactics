@@ -5,7 +5,8 @@ import { resolve } from 'node:path';
 import {
   SKILLS, CARDS, ITEMS, GEAR_ITEMS, MATERIAL_RO_IDS,
   MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, ATTRIBUTE_CAP,
-  gearIconPath, supplyIconPath, isActiveSkill, activeSlots, baseNeed,
+  ACTIVE_SLOTS, BUFF_SLOTS,
+  gearIconPath, supplyIconPath, isActiveSkill, isBuffSkill, activeSlots, autoBuffSlots, baseNeed,
 } from '../src/data.js';
 import { skillIcon, skillIconPath, skillRow, comboPlanner } from '../src/skills-ui.js';
 import {
@@ -264,4 +265,90 @@ test('combo priority falls back to affordable ready slots when slot #1 is on coo
   assert.ok(mob.hp < 5000, 'Slot #2 (Fire Bolt) fires even when c.sp < Slot #1 (Meteor Storm) cost');
   assert.ok((c.skillTimers.fire_bolt || 0) > 0, 'Fire Bolt entered cooldown');
 });
+
+test('6-slot auto-skill hotbar supports direct slot assignment, swapping, and persistence', () => {
+  assert.equal(ACTIVE_SLOTS, 6);
+  const s = createGame();
+  const c = s.characters[0];
+  c.job = 'wizard';
+  c.skills = {
+    fire_bolt: 5, cold_bolt: 5, lightning_bolt: 5,
+    fire_ball: 5, storm_gust: 5, meteor_storm: 5,
+    lord_of_vermilion: 3,
+  };
+  c.activeSkills = [];
+  c.activeSkill = null;
+  const six = ['meteor_storm', 'storm_gust', 'lord_of_vermilion', 'fire_ball', 'lightning_bolt', 'cold_bolt'];
+  six.forEach((skillId, slotIndex) => {
+    assert.equal(command(s, { type: 'skill-slot', ids: ['c1'], skillId, slotIndex }), null);
+  });
+  assert.deepEqual(activeSlots(c), six);
+  assert.equal(c.activeSkill, 'meteor_storm');
+  // Assign a 7th learned skill directly into Slot #2 (index 1) and swap slots #1 and #6.
+  assert.equal(command(s, { type: 'skill-slot', ids: ['c1'], skillId: 'fire_bolt', slotIndex: 1 }), null);
+  assert.equal(c.activeSkills[1], 'fire_bolt');
+  assert.equal(c.activeSkills.length, 6);
+  assert.equal(command(s, { type: 'skill-slot', ids: ['c1'], skillId: 'cold_bolt', slotIndex: 0 }), null);
+  assert.equal(c.activeSkills[0], 'cold_bolt');
+  assert.equal(c.activeSkills[5], 'meteor_storm');
+
+  const html = comboPlanner(c, { selectedComboSlot: 2 });
+  assert.ok(html.includes('combo-slot-grid is-six'));
+  assert.ok(html.includes('slot-picker-tray'));
+  assert.ok(html.includes('data-assign-combo-slot="2"'));
+
+  const decoded = decodeSave(encodeSave(s));
+  assert.deepEqual(decoded.state.characters[0].activeSkills, c.activeSkills);
+});
+
+test('4-slot auto-buff upkeep maintains multiple party buffs independently of offensive skills', () => {
+  assert.equal(BUFF_SLOTS, 4);
+  const s = createGame();
+  const priest = s.characters[1]; // Lyra (Acolyte -> Priest)
+  priest.job = 'priest';
+  priest.level = 150;
+  priest.jobLevel = 50;
+  priest.attributes = { int: 99, dex: 99, vit: 40 };
+  priest.skills = { heal: 5, blessing: 5, angelus: 1, gloria: 5, kyrie_eleison: 5, holy_light: 1 };
+  priest.activeSkills = ['holy_light', 'heal'];
+  priest.activeSkill = 'holy_light';
+  priest.hp = stats(priest).hp;
+  priest.sp = stats(priest).sp;
+
+  assert.ok(isBuffSkill('blessing') && isBuffSkill('angelus') && !isBuffSkill('holy_light'));
+  assert.equal(command(s, { type: 'skill-buff-preset', ids: [priest.id] }), null);
+  assert.equal(autoBuffSlots(priest).length, 4);
+  assert.equal(command(s, { type: 'skill-buff-toggle', ids: [priest.id], value: false }), null);
+  assert.equal(priest.autoBuffEnabled, false);
+  assert.equal(command(s, { type: 'skill-buff-toggle', ids: [priest.id], value: true }), null);
+  assert.equal(priest.autoBuffEnabled, true);
+
+  const plannerHtml = comboPlanner(priest, { selectedBuffSlot: 0 });
+  assert.ok(plannerHtml.includes('Auto-Buff Upkeep'));
+  assert.ok(plannerHtml.includes('data-assign-buff-slot="0"'));
+
+  priest.partyId = s.characters[0].partyId = 'p1';
+  s.parties.push({ id: 'p1', name: 'Alpha', leaderId: 'c1' });
+  assert.equal(command(s, { type: 'deploy', partyId: 'p1', mapId: 'meadow' }), null);
+  s.characters[0].x = priest.x + 1;
+  s.characters[0].y = priest.y;
+  const mob = s.maps.meadow.monsters[0];
+  mob.x = priest.x + 4;
+  mob.y = priest.y;
+  priest.cooldown = 0;
+  tick(s);
+  const firstBuff = priest.autoBuffs[0];
+  assert.ok((priest.skillTimers?.[firstBuff] || 0) > 0, 'First buff cast on party');
+  assert.ok((s.characters[0].buffTimer || 0) > 0, 'First buff applied to party ally');
+  priest.cooldown = 0;
+  priest.sp = stats(priest).sp;
+  tick(s);
+  const secondBuff = priest.autoBuffs[1];
+  assert.ok((priest.skillTimers?.[secondBuff] || 0) > 0, 'Second distinct buff fires even while first buffTimer is active');
+
+  const decoded = decodeSave(encodeSave(s));
+  assert.deepEqual(decoded.state.characters[1].autoBuffs, priest.autoBuffs);
+  assert.equal(decoded.state.characters[1].autoBuffEnabled, true);
+});
+
 

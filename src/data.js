@@ -410,7 +410,7 @@ export function fieldSkillAvailable(job, id) {
 export { SKILLS, SKILL_BUILDS } from './skills-catalog.js';
 export {
   FX_IDS, skillDef, skillMaxRank, skillUnlockLevel, skillFamily, skillCatalog,
-  activeSlots, activeSkillList, ACTIVE_SLOTS, learnedPassive, isActiveSkill,
+  activeSlots, activeSkillList, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, learnedPassive, isActiveSkill, isBuffSkill,
   jobSkills, canLearnSkill, learnedRank, skillMultiplier, learnedSkillPower,
   activeSkillId, activeSkill, signatureSkillId, defaultSkills, skillSp,
   skillCooldown, skillPower, rankValue, skillPoints, passiveBonus, prereqMet,

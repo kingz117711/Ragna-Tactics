@@ -1715,7 +1715,7 @@ body.maps-collapsed .sidebar {
 .command-buttons {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr)) minmax(104px, 1.55fr);
+  grid-template-columns: minmax(0, 0.95fr) minmax(66px, 1.25fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(52px, 1.08fr) minmax(102px, 1.5fr);
   gap: 5px;
 }
 
@@ -1727,11 +1727,11 @@ body.maps-collapsed .sidebar {
   justify-content: center;
   gap: 2px;
   height: 44px;
-  padding: 4px 5px;
+  padding: 4px 3px;
   border-radius: var(--radius-sm);
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
