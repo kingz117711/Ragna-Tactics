@@ -154,3 +154,18 @@ test('an older single-contract save moves its contract into the list of up to th
   assert.deepEqual(loaded.bounties, [{ id: 'harvest', kills: 5 }]);
   assert.equal(loaded.bounty, undefined);
 });
+test('saves written before chat, friends, guild profile and collection records load with defaults', () => {
+  // Shape of a save from before these records existed: none of them are present until a command runs.
+  const s = createGame();
+  for (const key of ['chat', 'friends', 'bounties', 'collection', 'achievements', 'guild']) delete s[key];
+  delete s.inventory.eggs; delete s.inventory.pets; delete s.milestones.bountiesClaimed;
+  const { state } = decodeSave(encodeSave(s, 10000), 10000);
+  assert.deepEqual(state.chat, []);
+  assert.deepEqual(state.friends, []);
+  assert.deepEqual(state.bounties, []);
+  assert.deepEqual(state.collection, { monsters: {}, items: {}, cards: {} });
+  assert.deepEqual(state.achievements, { claimed: {} });
+  assert.equal(state.guild.name, 'Ragna Guild');
+  assert.deepEqual(state.inventory.pets, []);
+  assert.equal(state.milestones.bountiesClaimed, 0);
+});
