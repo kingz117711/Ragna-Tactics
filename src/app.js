@@ -24,6 +24,15 @@ let pendingJob = null, statDraft = {};
 let workspacePage = 'overview', workspaceSlot = 'weapon', workspaceOpen = false, inspectedId;
 let multiSelect = false, tacticsExpanded = false, commandTab = 'orders';
 let bagSlotFilter = 'all';
+// Chat and quick links live in the fixed command-tab rail, outside the expandable party panel.
+const commandDeck = document.querySelector('.command-deck');
+const commandTabs = document.querySelector('.command-tabs');
+const chatDock = $('chat');
+const quickLinks = document.querySelector('.command-quick-links');
+const chatStack = document.querySelector('.command-chat-stack');
+commandTabs.append(quickLinks);
+commandDeck.insertBefore(chatDock, $('pane-orders'));
+chatStack.remove();
 
 let atlasLevel = '', atlasPlayable = false, atlasFromDeployment = false;
 // GM tools are opt-in: `?gm=1` in the URL enables the tab on this device and the
@@ -219,6 +228,10 @@ function renderUI() {
   renderCommandDeck();
   if (workspaceOpen && workspacePage === 'overview') renderWorkspace();
   html('journal', state.journal.slice(0, 12).map(e => `<div class="journal-entry"><time>${Math.floor(e.time / 60).toString().padStart(2, '0')}:${Math.floor(e.time % 60).toString().padStart(2, '0')}</time><span>${esc(e.message)}</span></div>`).join(''));
+  const logsHidden = localStorage.getItem('ragna-tactics:event-log-hidden') === 'true';
+  $('event-log-toggle').checked = !logsHidden;
+  $('event-log-panel').classList.toggle('is-hidden', logsHidden);
+  html('event-log', state.journal.slice(0, 24).map(e => `<div class="event-log-entry"><time>${Math.floor(e.time / 60).toString().padStart(2, '0')}:${Math.floor(e.time % 60).toString().padStart(2, '0')}</time><span>${esc(e.message)}</span></div>`).join(''));
   const encounter = state.maps[mapId], bossKind = MAPS[mapId].monster;
   const boss = MAPS[mapId].boss && encounter.monsters.find(m => m.kind === bossKind);
   $('boss-status').hidden = !boss || !state.characters.some(c => c.mapId === mapId);
@@ -761,8 +774,13 @@ function workspaceJobs(c) {
   const futureIds = new Set();
   const collect = id => jobChoices(id).forEach(([child]) => { futureIds.add(child); collect(child); });
   collect(c.job);
-  const node = id => {
-    const kids = jobChoices(id).map(([kid]) => node(kid)).join('');
+  const node = (id, includeDescendants = true) => {
+    // An unadvanced Novice has no committed family yet: show the six first-job choices only.
+    const kids = id === 'novice' && c.job === 'novice'
+      ? jobChoices(id).map(([kid]) => node(kid, false)).join('')
+      : includeDescendants
+        ? jobChoices(id).map(([kid]) => kid).filter(kid => trail.has(kid) || kid === c.job || futureIds.has(kid)).map(kid => node(kid)).join('')
+        : '';
     const isCurrent = id === c.job, isPrevious = trail.has(id) && !isCurrent;
     const isNext = nextIds.has(id), isFuture = futureIds.has(id) && !isNext;
     const state = isCurrent ? 'is-current' : isPrevious ? 'is-previous' : isNext ? 'is-next' : isFuture ? 'is-future' : 'is-other';
@@ -771,7 +789,10 @@ function workspaceJobs(c) {
     const body = isNext
       ? `<button type=\"button\" class=\"job-node-button\" data-workspace-job=\"${id}\" aria-pressed=\"${pendingJob === id}\" ${eligible ? '' : 'disabled'}>${label}</button>`
       : `<span class=\"job-node-name\">${label}</span>`;
-    return `<li class=\"job-node ${state}\">${body}${kids ? `<ul>${kids}</ul>` : ''}</li>`;
+    const futureTier = JOBS[id]?.tier === 'third'
+      ? '<ul><li class="job-node is-coming-soon"><span class="job-node-name">Fourth Job <small>Coming soon in a future patch</small></span></li></ul>'
+      : '';
+    return `<li class=\"job-node ${state}\">${body}${kids ? `<ul>${kids}</ul>` : futureTier}</li>`;
   };
   const tree = `<ul class=\"job-tree\">${node('novice')}</ul>`;
   return `<div class=\"workspace-section\"><p>${jobLineage(c.job).join(' → ')}</p>${choices.length ? `<p>Next advancement at Job Lv. ${gate.jobLevel}${gate.baseLevel > 1 ? ' and Base Lv. '+gate.baseLevel : ''}. Return to camp to advance.</p>` : '<p>This adventurer has reached the end of this job path.</p>'}
@@ -1374,6 +1395,10 @@ async function settle(elapsed, { activeTab = false } = {}) {
 }
 
 document.addEventListener('click', event => {
+  if (commandTab === 'party' && !event.target.closest('.command-deck')) {
+    commandTab = 'orders';
+    renderCommandDeck();
+  }
   if (!state || !ready) return;
   // Skill training is reachable from both the Character panel and the Skills
   // modal, so it is handled before either surface claims the click.
@@ -1546,7 +1571,11 @@ document.addEventListener('click', event => {
     return;
   }
   const commandTabButton = event.target.closest('[data-command-tab]');
-  if (commandTabButton) { commandTab = commandTabButton.dataset.commandTab; renderUI(); return; }
+  if (commandTabButton) {
+    const nextTab = commandTabButton.dataset.commandTab;
+    commandTab = nextTab === 'party' && commandTab === 'party' ? 'orders' : nextTab;
+    renderUI(); return;
+  }
   const shopPotion = event.target.closest('[data-shop-potion]');
   if (shopPotion) {
     const id = shopPotion.dataset.shopPotion, quantity = Number(shopPotion.dataset.quantity);
@@ -2049,6 +2078,11 @@ $('chat-form').onsubmit = event => {
   const text = $('chat-text').value, target = $('chat-whisper-to').value;
   if (issue({ type: 'chat-send', channel: chatUi.tab, text, target }, { quiet: true })) { $('chat-text').value = ''; chatKey = ''; renderChat(); }
 };
+$('event-log-toggle').addEventListener('change', event => {
+  const hidden = !event.target.checked;
+  localStorage.setItem('ragna-tactics:event-log-hidden', String(hidden));
+  $('event-log-panel').classList.toggle('is-hidden', hidden);
+});
 $('friend-form').onsubmit = event => {
   event.preventDefault();
   const name = $('friend-name').value;

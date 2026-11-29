@@ -59,24 +59,7 @@
         <div class="party-actions"><button data-action="party-new">New party</button><button data-action="split">Separate</button></div>
           </div>
           <div id="party-monitor" class="party-monitor" aria-label="Party members"></div></div>
-          <section class="inspector" aria-label="Adventurer details"><div class="inspector-heading"><span class="eyebrow">ADVENTURER DETAILS</span></div><div id="inspector"></div></section>
-        </div>
-      </section>
-      <section class="activity-panel"><div class="activity-heading"><span class="eyebrow">FIELD NOTES</span><div id="journal" class="journal" aria-label="Recent activity"></div><div class="activity-actions"><button id="guide-button" class="text-button">Field guide ↗</button><button id="bounty-button" class="text-button">Bounties ↗</button><button id="book-button" class="text-button">Collection book ↗</button><button id="pets-button" class="text-button">Pets &amp; eggs ↗</button><button id="guild-button" class="text-button">Roster ↗</button><button id="world-button" class="text-button">World overview ↗</button><button id="storage-button" class="text-button">Shared storage ↗</button></div></div></section>
-    </main>
-    <aside class="roster-panel" aria-label="Adventurer roster">
-      <div class="roster-heading"><div><span class="eyebrow">YOUR ADVENTURERS</span><h2>Roster</h2></div><span id="roster-count" class="roster-count">2 / 5</span></div>
-      <div class="roster-selection"><span class="tiny muted">SELECT YOUR ADVENTURERS</span><button class="text-button" id="multi-select" aria-pressed="false" title="Toggle additive selection. Shift-click also adds characters.">Multi</button><button class="text-button" id="select-all">All</button><button class="text-button" id="detail-toggle" aria-expanded="false" aria-controls="detail-stack">Details</button></div>
-      <div id="roster" class="roster"></div>
-      <button id="job-notice" class="job-notice" data-action="job-notice" hidden><strong>Job advancement available</strong><span id="job-names"></span><span>Open job path ↗</span></button>
-      <button id="recruit-button" class="recruit-button"><span>+</span><span id="recruit-label">The next chapter awaits</span><span>♧</span></button>
-      <div id="detail-stack" class="detail-stack">
-        <button class="stack-close" id="stack-close" aria-label="Close details">×</button>
-        <section id="expedition-goals" class="expedition-goals" aria-label="Expedition goals"></section>
-
-      </div>
-      <div class="roster-bottom"><span class="status-dot"></span><span>All deployed maps stay active</span><span class="tiny">↗</span></div>
-      <section id="chat" class="chat-box" data-size="m" aria-label="Chat">
+<div class="command-chat-stack">      <section id="chat" class="chat-box" data-size="m" aria-label="Chat">
     <header class="chat-head">
       <div class="chat-tabs" role="tablist" aria-label="Chat channels">
         <button role="tab" data-chat-tab="world" aria-selected="true">World</button>
@@ -103,7 +86,25 @@
         <button type="submit">Add friend</button>
       </form>
     </div>
+      </section></div><nav class="command-quick-links" aria-label="Game menus"><button id="guide-button" class="text-button">Field guide</button><button id="bounty-button" class="text-button">Bounties</button><button id="book-button" class="text-button">Collection book</button><button id="pets-button" class="text-button">Pets &amp; eggs</button><button id="guild-button" class="text-button">Roster</button><button id="world-button" class="text-button">World overview</button><button id="storage-button" class="text-button">Shared storage</button></nav>
+                    <section class="inspector" aria-label="Adventurer details"><div class="inspector-heading"><span class="eyebrow">ADVENTURER DETAILS</span></div><div id="inspector"></div></section>
+        </div>
       </section>
+      <section class="activity-panel"><div class="activity-heading"><span class="eyebrow">FIELD NOTES</span><div id="journal" class="journal" aria-label="Recent activity"></div></div></section>
+    </main>
+    <aside class="roster-panel" aria-label="Adventurer roster">
+      <div class="roster-heading"><div><span class="eyebrow">YOUR ADVENTURERS</span><h2>Roster</h2></div><span id="roster-count" class="roster-count">2 / 5</span></div>
+      <div class="roster-selection"><span class="tiny muted">SELECT YOUR ADVENTURERS</span><button class="text-button" id="multi-select" aria-pressed="false" title="Toggle additive selection. Shift-click also adds characters.">Multi</button><button class="text-button" id="select-all">All</button><button class="text-button" id="detail-toggle" aria-expanded="false" aria-controls="detail-stack">Details</button></div>
+      <div id="roster" class="roster"></div>
+      <button id="job-notice" class="job-notice" data-action="job-notice" hidden><strong>Job advancement available</strong><span id="job-names"></span><span>Open job path ↗</span></button>
+      <button id="recruit-button" class="recruit-button"><span>+</span><span id="recruit-label">The next chapter awaits</span><span>♧</span></button>
+      <div id="detail-stack" class="detail-stack">
+        <button class="stack-close" id="stack-close" aria-label="Close details">×</button>
+        <section id="expedition-goals" class="expedition-goals" aria-label="Expedition goals"></section>
+
+      </div>
+      <div class="roster-bottom"><span class="status-dot"></span><span>All deployed maps stay active</span><span class="tiny">↗</span></div>
+      <section id="event-log-panel" class="event-log-panel" aria-label="Player activity log"><header><strong>FIELD LOG</strong><label><input id="event-log-toggle" type="checkbox" checked> Show</label></header><div id="event-log" class="event-log"></div></section>
     </aside>
   </div>
   <div id="toast" class="toast" role="status" hidden></div>
