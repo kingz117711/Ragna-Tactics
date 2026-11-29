@@ -219,6 +219,10 @@ function renderUI() {
   renderCommandDeck();
   if (workspaceOpen && workspacePage === 'overview') renderWorkspace();
   html('journal', state.journal.slice(0, 12).map(e => `<div class="journal-entry"><time>${Math.floor(e.time / 60).toString().padStart(2, '0')}:${Math.floor(e.time % 60).toString().padStart(2, '0')}</time><span>${esc(e.message)}</span></div>`).join(''));
+  const logsHidden = localStorage.getItem('ragna-tactics:event-log-hidden') === 'true';
+  $('event-log-toggle').checked = !logsHidden;
+  $('event-log-panel').classList.toggle('is-hidden', logsHidden);
+  html('event-log', state.journal.slice(0, 24).map(e => `<div class="event-log-entry"><time>${Math.floor(e.time / 60).toString().padStart(2, '0')}:${Math.floor(e.time % 60).toString().padStart(2, '0')}</time><span>${esc(e.message)}</span></div>`).join(''));
   const encounter = state.maps[mapId], bossKind = MAPS[mapId].monster;
   const boss = MAPS[mapId].boss && encounter.monsters.find(m => m.kind === bossKind);
   $('boss-status').hidden = !boss || !state.characters.some(c => c.mapId === mapId);
@@ -2054,6 +2058,11 @@ $('chat-form').onsubmit = event => {
   const text = $('chat-text').value, target = $('chat-whisper-to').value;
   if (issue({ type: 'chat-send', channel: chatUi.tab, text, target }, { quiet: true })) { $('chat-text').value = ''; chatKey = ''; renderChat(); }
 };
+$('event-log-toggle').addEventListener('change', event => {
+  const hidden = !event.target.checked;
+  localStorage.setItem('ragna-tactics:event-log-hidden', String(hidden));
+  $('event-log-panel').classList.toggle('is-hidden', hidden);
+});
 $('friend-form').onsubmit = event => {
   event.preventDefault();
   const name = $('friend-name').value;

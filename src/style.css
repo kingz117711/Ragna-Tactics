@@ -2918,3 +2918,34 @@ select{
 .activity-actions button{padding:5px 8px;border:1px solid transparent;border-radius:6px;background:transparent}
 .activity-actions button:hover{border-color:var(--line);background:#ffffff0a}
 @media(max-width:700px){.command-deck{min-height:130px}.command-deck .command-party{top:38px}.activity-actions{justify-content:flex-start;flex-wrap:wrap}}
+
+/* Command dock: fixed-height tabs stay in place; Party opens a glass workspace above them. */
+.command-deck{position:relative;z-index:10;min-height:98px;height:98px;box-sizing:border-box;overflow:visible}
+.command-deck .command-orders{min-height:52px}
+.command-deck .command-party{position:absolute;z-index:20;left:14px;right:14px;bottom:calc(100% - 1px);top:auto;max-height:min(48vh,380px);overflow:auto;padding:12px;grid-template-columns:minmax(0,1fr) minmax(260px,.9fr);gap:12px;border:1px solid #d7d4bd55;border-radius:10px 10px 0 0;background:rgba(17,34,34,.78);backdrop-filter:blur(16px);box-shadow:0 -12px 30px #0006}
+.command-deck .command-chat-stack{display:flex;flex-direction:column;gap:7px;min-width:0}
+.command-deck .command-chat-stack .chat-box{margin:0;width:100%;background:rgba(8,17,15,.52);box-shadow:none}
+.command-deck .command-chat-stack .chat-log{height:110px}
+.command-deck .command-chat-stack .chat-box[data-size="s"] .chat-log{height:70px}
+.command-deck .command-chat-stack .chat-box[data-size="l"] .chat-log{height:150px}
+.command-quick-links{display:flex;flex-wrap:wrap;gap:4px;padding:5px;border:1px solid #d7d4bd33;border-radius:8px;background:rgba(17,34,34,.45)}
+.command-quick-links button{padding:5px 7px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--muted);font-size:10px}
+.command-quick-links button:hover{border-color:var(--line);background:#ffffff0a;color:var(--gold)}
+.command-deck .command-party .inspector{grid-column:1/-1;max-height:120px}
+.activity-panel{padding:4px 10px;background:transparent;min-height:0}
+.activity-heading{gap:8px}
+.activity-heading .eyebrow{display:none}
+.activity-heading .journal{display:flex;gap:8px;overflow:hidden;white-space:nowrap}
+.activity-actions{display:none}
+.event-log-panel{display:flex;flex-direction:column;min-height:100px;max-height:32vh;margin-top:10px;border:1px solid #d7d4bd33;border-radius:9px;background:rgba(17,34,34,.5);overflow:hidden}
+.event-log-panel header{display:flex;justify-content:space-between;align-items:center;padding:7px 9px;border-bottom:1px solid #d7d4bd22;color:var(--gold);font-size:10px;letter-spacing:.08em}
+.event-log-panel header label{display:flex;align-items:center;gap:5px;color:var(--muted);letter-spacing:0;font-size:10px;cursor:pointer}
+.event-log-panel.is-hidden{min-height:0;height:auto}
+.event-log-panel.is-hidden .event-log{display:none}
+.event-log{display:grid;align-content:start;gap:3px;padding:6px;overflow:auto;font-size:10px;color:#c4d2c5}
+.event-log-entry{display:grid;grid-template-columns:34px minmax(0,1fr);gap:6px;line-height:1.35}
+.event-log-entry time{color:#82988e;font-variant-numeric:tabular-nums}
+@media(max-width:900px){.command-deck .command-party{grid-template-columns:1fr 1fr;max-height:55vh}.command-deck .command-party .inspector{display:none}.command-deck .command-chat-stack .chat-log{height:80px}}
+@media(max-width:700px){.command-deck{height:114px;min-height:114px}.command-deck .command-party{grid-template-columns:1fr;left:6px;right:6px;max-height:56vh;padding:8px}.command-deck .command-chat-stack .chat-log{height:72px}.command-deck .command-quick-links{max-height:75px;overflow:auto}.command-deck .command-party .inspector{display:none}.event-log-panel{max-height:22vh}}
+.command-deck .command-chat-stack .chat-box{position:relative;inset:auto;width:100%;max-width:none}
+.command-deck .command-chat-stack .chat-box.minimized{position:relative;inset:auto;width:100%;max-width:none}
