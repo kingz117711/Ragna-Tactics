@@ -1,0 +1,694 @@
+/* ============================================================================
+   Responsive Breakpoints — Laptop, Tablet & Phone Touch Layouts
+   ============================================================================ */
+
+@media (max-width: 1280px) {
+  .sidebar {
+    width: 202px;
+  }
+
+  .map-heading,
+  .first-expedition {
+    left: 226px;
+  }
+
+  .roster-panel {
+    width: 248px;
+  }
+
+  .chat-box {
+    width: 242px;
+  }
+
+  .minimap-frame {
+    width: 164px;
+    height: 126px;
+  }
+
+  .command-deck {
+    min-width: 0;
+    max-width: calc(100vw - 456px);
+  }
+
+  .command-buttons button {
+    min-width: 48px;
+    padding: 4px 5px;
+  }
+
+  .adventurer-panel:not([hidden]) {
+    right: 268px;
+    width: min(420px, calc(100vw - 490px));
+    min-width: 340px;
+  }
+}
+
+@media (max-width: 1040px) {
+  .live-indicator {
+    display: none;
+  }
+
+  /* On narrower tablets, let the Character Sheet slide cleanly over the right edge */
+  .adventurer-panel:not([hidden]) {
+    right: 12px;
+    width: min(430px, calc(100vw - 24px));
+    bottom: 12px;
+    z-index: 35;
+  }
+
+  .command-party {
+    grid-template-columns: 1fr;
+    width: min(480px, calc(100vw - 440px));
+  }
+}
+
+@media (max-width: 900px) {
+  .topbar {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    height: 44px;
+    padding: 0 10px;
+    gap: 8px;
+  }
+
+  .pod-toggle-btn {
+    display: none;
+  }
+
+  /* Sidebar becomes a sleek horizontal floating map strip beneath topbar */
+  .sidebar,
+  body.maps-collapsed .sidebar {
+    top: 58px;
+    left: 8px;
+    right: 256px;
+    width: auto;
+    max-height: none;
+    padding: 6px 8px;
+    border-radius: var(--radius-md);
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    transform: none;
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sidebar-heading,
+  .sidebar-bottom {
+    display: none;
+  }
+
+  .atlas-entry {
+    width: auto;
+    padding: 6px 9px;
+    display: inline-grid;
+  }
+
+  #map-list {
+    flex-direction: row;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .map-card {
+    flex: 0 0 136px;
+    min-height: 48px;
+    padding: 6px 8px;
+  }
+
+  .map-card .map-creature {
+    width: 30px;
+    height: 30px;
+    right: 3px;
+    top: 4px;
+    opacity: 0.78;
+  }
+
+  .map-card strong {
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .map-card .map-type {
+    font-size: 8px;
+  }
+
+  .map-card-bottom {
+    font-size: 9.5px;
+    margin-top: 2px;
+  }
+
+  .map-heading,
+  body.maps-collapsed .map-heading {
+    top: 124px;
+    left: 10px;
+    padding: 5px 10px;
+  }
+
+  .map-heading h1 {
+    font-size: 16px;
+  }
+
+  .roster-panel {
+    top: 58px;
+    right: 8px;
+    width: 240px;
+    max-height: calc(100dvh - 230px);
+  }
+
+  .command-deck {
+    left: 8px;
+    right: 200px;
+    bottom: 8px;
+    transform: none;
+    width: auto;
+    max-width: none;
+  }
+
+  .chat-box {
+    left: 8px;
+    bottom: 126px;
+    width: 240px;
+  }
+}
+
+/* ============================================================================
+   Phone Layout (<= 680px, including 390x844 Acceptance Viewport)
+   ============================================================================ */
+@media (max-width: 680px) {
+  .topbar {
+    top: 6px;
+    left: 6px;
+    right: 6px;
+    height: 40px;
+    padding: 0 8px;
+    gap: 6px;
+    border-radius: var(--radius-sm);
+  }
+
+  .brand {
+    font-size: 13.5px;
+    letter-spacing: 0.08em;
+    gap: 5px;
+    padding: 2px 4px;
+  }
+
+  .brand-mark {
+    font-size: 19px;
+  }
+
+  .brand-sub,
+  .currency > .muted,
+  .theme-toggle .theme-label {
+    display: none;
+  }
+
+  .top-resources {
+    gap: 4px;
+  }
+
+  .currency {
+    height: 26px;
+    padding: 0 7px;
+    font-size: 11px;
+  }
+
+  .top-pill-btn,
+  .bag-button,
+  .theme-toggle {
+    height: 26px;
+    padding: 0 7px;
+    font-size: 10px;
+  }
+
+  .topbar .icon-button {
+    width: 26px;
+    height: 26px;
+    font-size: 14px;
+  }
+
+  /* Compact Quick Hub Strip tucked cleanly in topbar scroll area */
+  .activity-actions .text-button {
+    height: 24px;
+    padding: 0 7px;
+    font-size: 10px;
+  }
+
+  /* Compact Horizontal Map Strip at Top (y: 50px -> 100px, leaving y=120 open!) */
+  .sidebar,
+  body.maps-collapsed .sidebar {
+    top: 50px;
+    left: 6px;
+    right: 6px;
+    padding: 4px 6px;
+    border-radius: var(--radius-sm);
+    gap: 5px;
+  }
+
+  .atlas-entry {
+    padding: 4px 7px;
+    gap: 5px;
+  }
+
+  .atlas-entry strong {
+    font-size: 10.5px;
+  }
+
+  .atlas-entry > small {
+    display: none;
+  }
+
+  .map-card {
+    flex: 0 0 112px;
+    min-height: 40px;
+    padding: 4px 7px;
+  }
+
+  .map-card .map-type {
+    display: none;
+  }
+
+  .map-card strong {
+    font-size: 11.5px;
+    max-width: calc(100% - 22px);
+  }
+
+  .map-card-bottom {
+    font-size: 9px;
+    margin-top: 1px;
+  }
+
+  .map-card .map-creature {
+    width: 22px;
+    height: 22px;
+    top: auto;
+    bottom: 2px;
+    right: 2px;
+    opacity: 0.55;
+  }
+
+  /* Map Heading Pill on Mobile */
+  .map-heading,
+  body.maps-collapsed .map-heading {
+    top: 102px;
+    left: 8px;
+    padding: 3px 8px;
+    border-radius: var(--radius-xs);
+  }
+
+  .map-heading .eyebrow,
+  .map-heading > p {
+    display: none;
+  }
+
+  .map-heading h1 {
+    font-size: 13.5px;
+  }
+
+  .map-heading .map-pop-line {
+    font-size: 9.5px;
+    margin-top: 1px;
+  }
+
+  /* Minimap Pod Floating Top-Right below Map Strip */
+  .minimap-pod {
+    top: 102px;
+    right: 6px;
+    bottom: auto;
+    padding: 4px;
+    gap: 3px;
+    border-radius: var(--radius-sm);
+  }
+
+  .view-tools #fit-camera,
+  .view-tools #grid-button,
+  .view-tools .tool-divider {
+    display: none;
+  }
+
+  .view-tools .icon-button {
+    width: 20px;
+    height: 20px;
+    font-size: 12px;
+  }
+
+  .view-tools > span#zoom-label {
+    font-size: 9.5px;
+    min-width: 26px;
+  }
+
+  #find-unit {
+    height: 20px;
+    padding: 0 5px;
+    font-size: 9.5px;
+  }
+
+  .minimap-frame {
+    width: 112px;
+    height: 86px;
+  }
+
+  #expand-minimap {
+    width: 22px;
+    height: 22px;
+    right: 3px;
+    bottom: 3px;
+  }
+
+  .boss-status {
+    top: 104px;
+    width: min(250px, calc(100vw - 140px));
+    left: 8px;
+    transform: none;
+    text-align: left;
+    padding: 7px 10px;
+  }
+
+  .boss-status .boss-name {
+    font-size: 14px;
+  }
+
+  .first-expedition,
+  body.maps-collapsed .first-expedition {
+    left: 8px;
+    bottom: 226px;
+    max-width: 236px;
+    padding: 10px 12px;
+  }
+
+  .first-expedition h3 {
+    font-size: 14.5px;
+  }
+
+  .first-expedition p {
+    font-size: 10.5px;
+    margin-bottom: 8px;
+  }
+
+  /* Chat Pod on Mobile: Minimized Pill vs Floating Overlay */
+  .chat-box {
+    left: 6px;
+    right: 6px;
+    bottom: 224px;
+    width: auto;
+    z-index: 40;
+  }
+
+  .chat-box.minimized {
+    left: 8px;
+    right: auto;
+    top: 154px;
+    bottom: auto;
+    width: auto;
+    max-width: 120px;
+    z-index: 16;
+  }
+
+  .chat-box.minimized .chat-tabs,
+  .chat-box.minimized #chat-size,
+  .chat-box.minimized .journal-ticker {
+    display: none;
+  }
+
+  .chat-box.minimized .chat-head {
+    padding: 4px 8px;
+  }
+
+  .chat-box.minimized .chat-head::before {
+    content: 'Chat';
+    color: var(--text-secondary);
+    font-size: 10.5px;
+    font-weight: 600;
+    padding-right: 4px;
+  }
+
+  /* Command Dock Seated Above Bottom Roster Strip */
+  .command-deck {
+    left: 6px;
+    right: 6px;
+    bottom: 98px;
+    transform: none;
+    padding: 6px 8px;
+    gap: 5px;
+    border-radius: var(--radius-md);
+  }
+
+  .field-console:not([hidden]) {
+    padding-bottom: 5px;
+    gap: 4px;
+  }
+
+  .field-hotbar button {
+    min-width: 72px;
+    padding: 3px 6px;
+  }
+
+  .command-top-row {
+    gap: 6px;
+  }
+
+  .command-selection > span:last-child {
+    display: none;
+  }
+
+  .command-orders {
+    gap: 5px;
+  }
+
+  .command-buttons {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    flex: 1;
+  }
+
+  .command-buttons button,
+  .command-buttons button[data-action="rally"],
+  .command-buttons button[data-action="recover"] {
+    min-width: 0;
+    width: 100%;
+    height: 36px;
+    flex-direction: row;
+    gap: 4px;
+    padding: 2px 4px;
+    font-size: 9.5px;
+  }
+
+  .command-buttons button > span {
+    font-size: 12px;
+  }
+
+  .command-buttons button kbd {
+    display: none;
+  }
+
+  .deploy-button {
+    height: 36px;
+    padding: 0 11px;
+    font-size: 11px;
+  }
+
+  .command-party {
+    width: 100%;
+    max-height: 44dvh;
+  }
+
+  .order-hint {
+    bottom: 224px;
+    font-size: 10.5px;
+    padding: 6px 12px;
+    border-radius: var(--radius-md);
+  }
+
+  /* Compact Bottom Roster Strip */
+  .roster-panel {
+    top: auto;
+    left: 6px;
+    right: 6px;
+    bottom: 6px;
+    width: auto;
+    max-height: none;
+    padding: 6px 8px;
+    gap: 5px;
+    border-radius: var(--radius-md);
+    overflow: visible;
+  }
+
+  .roster-heading {
+    display: none;
+  }
+
+  .roster-selection {
+    margin: 0;
+  }
+
+  .roster-selection .tiny {
+    display: none;
+  }
+
+  #detail-toggle {
+    display: inline-flex;
+    margin-left: auto;
+    border-color: var(--border-accent);
+    color: var(--accent);
+  }
+
+  .roster {
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+
+  .roster-row {
+    flex: 0 0 auto;
+  }
+
+  .character-card {
+    grid-template-columns: 34px minmax(0, 1fr);
+    min-width: 148px;
+    width: auto;
+    padding: 5px 7px;
+    gap: 6px;
+  }
+
+  .portrait {
+    width: 34px;
+    height: 40px;
+  }
+
+  .portrait img {
+    width: 42px;
+    height: 42px;
+  }
+
+  .character-name {
+    font-size: 11px;
+  }
+
+  .character-job {
+    font-size: 9.5px;
+    margin: 1px 0 4px;
+  }
+
+  .character-location,
+  .exp-track {
+    display: none;
+  }
+
+  .job-notice,
+  .recruit-button {
+    padding: 5px 8px;
+    min-height: 30px;
+  }
+
+  /* Details Stack & Character Sheet Become Smooth Slide-Up Bottom Sheets */
+  .detail-stack {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    margin-top: 0;
+    padding: 18px 16px 26px;
+    background: var(--surface-modal);
+    backdrop-filter: var(--glass-blur-heavy);
+    -webkit-backdrop-filter: var(--glass-blur-heavy);
+    border-top: 1px solid var(--border-accent);
+    border-radius: 18px 18px 0 0;
+    max-height: 64dvh;
+    overflow-y: auto;
+    transform: translateY(104%);
+    visibility: hidden;
+    pointer-events: none;
+    box-shadow: var(--shadow-modal);
+    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 0.24s;
+  }
+
+  body.detail-open .detail-stack {
+    transform: translateY(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 0s;
+  }
+
+  .stack-close {
+    display: grid;
+    place-items: center;
+    position: sticky;
+    top: -6px;
+    z-index: 2;
+    margin-left: auto;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    font-size: 16px;
+    background: var(--surface-card);
+  }
+
+  .adventurer-panel:not([hidden]) {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    min-width: 0;
+    max-height: 70dvh;
+    z-index: 62;
+    border-radius: 18px 18px 0 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+  }
+
+  dialog,
+  .character-dialog,
+  .monitor-dialog,
+  .atlas-dialog,
+  .gm-dialog {
+    position: fixed;
+    inset: auto 0 0 0;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    max-height: 84dvh;
+    border-radius: 18px 18px 0 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    padding: 16px 14px 26px;
+  }
+
+  .modal-grid,
+  .world-overview,
+  .gear-sheet,
+  .bag-grid,
+  .shop-grid,
+  .help-grid,
+  .theme-picker-grid,
+  .combo-slot-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .shop-potion {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ro-substats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .skill-row {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+
+  .skill-row-actions {
+    grid-column: 1 / -1;
+    grid-auto-flow: column;
+    justify-content: start;
+  }
+}

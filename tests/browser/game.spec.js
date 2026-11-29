@@ -1245,3 +1245,61 @@ test('character panel: header rename, auto-allocate by build, full class tree an
   const attrs = (await readSave(page)).characters[0].attributes;
   expect(attrs.str).toBeGreaterThan(attrs.int || 0);
 });
+
+test('dual themes, full-bleed HUD pods, non-blocking slide-over sheet, and hub tabs work and persist', async ({ page }) => {
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await boot(page);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.locator('#first-deploy').click();
+  await page.locator('#deployment-form button.primary').click();
+  await expect(page.locator('#map-population')).toContainText('2 adventurers');
+  await page.screenshot({ path: 'artifacts/theme-dark-hud.png' });
+
+  // Open non-blocking slide-over Character Sheet via 1-click Sheet pill while live field stays visible.
+  await page.locator('[data-open-sheet="c1"]').click();
+  await expect(page.locator('#adventurer-panel')).toBeVisible();
+  await expect(page.locator('#workspace-name')).toHaveText('Aren');
+  const overlapCheck = await page.evaluate(() => {
+    const field = document.getElementById('battlefield').getBoundingClientRect();
+    const drawer = document.getElementById('adventurer-panel').getBoundingClientRect();
+    const hitAtFieldCenter = document.elementFromPoint(460, 480);
+    return {
+      fullBleed: field.width === window.innerWidth && field.height === window.innerHeight,
+      drawerWidth: drawer.width,
+      fieldInteractiveBesideDrawer: hitAtFieldCenter?.id === 'battlefield',
+    };
+  });
+  expect(overlapCheck.fullBleed).toBe(true);
+  expect(overlapCheck.drawerWidth).toBeGreaterThanOrEqual(340);
+  expect(overlapCheck.fieldInteractiveBesideDrawer).toBe(true);
+  await page.locator('[data-workspace-page="gear"]').click();
+  await page.screenshot({ path: 'artifacts/theme-dark-drawer.png' });
+
+  // Switch hero inside drawer without closing it.
+  await page.locator('[data-workspace-hero="c2"]').click();
+  await expect(page.locator('#workspace-name')).toHaveText('Lyra');
+
+  // Switch to RO Crystal Light theme via topbar toggle and verify persistence across reload.
+  await page.locator('#theme-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await page.screenshot({ path: 'artifacts/theme-light-drawer.png' });
+  await page.locator('#workspace-close').click();
+  await expect(page.locator('#adventurer-panel')).toBeHidden();
+  await page.screenshot({ path: 'artifacts/theme-light-hud.png' });
+
+  // Cross-hub modal tabs switch cleanly between Merchant, Guild Bag, and Forge & Vault.
+  await page.locator('[data-action="merchant"]').click();
+  await expect(page.locator('#modal-title')).toHaveText('Camp merchant');
+  await page.screenshot({ path: 'artifacts/theme-light-merchant.png' });
+  await page.locator('#modal [data-hub-tab="bag"]').click();
+  await expect(page.locator('#modal-title')).toContainText('Insignias & Relics');
+  await page.locator('#modal [data-hub-tab="storage"]').click();
+  await expect(page.locator('#modal-title')).toContainText('fruits of your adventures');
+  await page.locator('#modal-close').click();
+
+  await page.reload();
+  await expect(page.locator('#loading')).toBeHidden();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  expect(errors).toEqual([]);
+});
+

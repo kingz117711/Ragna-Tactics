@@ -1,4 +1,4 @@
-import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, isActiveSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAPS, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
+import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, isActiveSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
@@ -9,6 +9,7 @@ import { Renderer } from './renderer.js';
 import { acknowledgePoint } from './feedback.js';
 import { ATLAS_LEVELS, ATLAS_SIZE, filterAtlas } from './atlas.js';
 import { readGmFlag, writeGmFlag, gmPanel, gmLink } from './gm.js';
+import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateTabChange } from './ui-motion.js';
 
 const $ = id => document.getElementById(id);
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,7 +24,7 @@ radiusControl.value = String(DEFAULT_HUNT_RADIUS);
 let pendingJob = null, statDraft = {};
 let workspacePage = 'overview', workspaceSlot = 'weapon', workspaceOpen = false, inspectedId;
 let multiSelect = false, tacticsExpanded = false, commandTab = 'orders';
-let bagSlotFilter = 'all';
+let bagSlotFilter = 'all', currentHubTab = null;
 
 let atlasLevel = '', atlasPlayable = false, atlasFromDeployment = false;
 // GM tools are opt-in: `?gm=1` in the URL enables the tab on this device and the
@@ -37,10 +38,29 @@ function readDisplaySettings() {
     return {
       combatText: ['all', 'highlights', 'hidden'].includes(saved?.combatText) ? saved.combatText : 'all',
       cameraShake: saved?.cameraShake === true,
+      theme: normalizeTheme(saved?.theme),
     };
-  } catch { return { combatText: 'all', cameraShake: false }; }
+  } catch { return { combatText: 'all', cameraShake: false, theme: 'dark' }; }
 }
 const displaySettings = readDisplaySettings();
+function setUiTheme(next, { animate = true, persistPref = true } = {}) {
+  const theme = applyTheme(next, { animate });
+  displaySettings.theme = theme;
+  const btn = $('theme-toggle'), label = $('theme-toggle-label');
+  if (btn) {
+    btn.setAttribute('aria-pressed', String(theme === 'light'));
+    btn.title = theme === 'light'
+      ? 'Active: RO Crystal Light · Click for Clean Tactical Glass'
+      : 'Active: Clean Tactical Glass · Click for RO Crystal Light';
+  }
+  if (label) label.textContent = theme === 'light' ? 'RO Crystal' : 'Tactical';
+  if (persistPref) {
+    try { localStorage.setItem(DISPLAY_KEY, JSON.stringify(displaySettings)); }
+    catch { /* Noncritical device preference */ }
+  }
+  return theme;
+}
+setUiTheme(displaySettings.theme, { animate: false, persistPref: false });
 // Chat layout and filters are per device, like display settings. Messages themselves live in the save.
 const CHAT_UI_KEY = 'ragna-tactics:chat-ui';
 const CHAT_CATEGORIES = [['drop', 'Drop logs'], ['whisper', 'Whispers'], ['guild', 'Team'], ['friends', 'Friends'], ['system', 'System'], ['trade', 'Trade']];
@@ -66,13 +86,37 @@ function saveChatUi() {
 $('atlas-count').textContent = ATLAS_SIZE + ' destinations';
 let toastTimer, accumulator = 0, lastTime = performance.now(), lastUI = 0, lastMinimap = 0, lastSave = performance.now(), inspectorKey = '';
 const modal = $('modal');
+const HUB_GROUPS = [
+  [['merchant', 'Merchant'], ['bag', 'Guild Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
+  [['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Guild']],
+];
+function hubMarkup(activeId) {
+  if (!activeId) return '';
+  const group = HUB_GROUPS.find(entries => entries.some(([id]) => id === activeId));
+  if (!group) return '';
+  return `<nav class="hub-tabs" aria-label="Hub sections">${group.map(([id, label]) => `<button type="button" data-hub-tab="${id}" ${id === activeId ? 'aria-current="page"' : ''}>${label}</button>`).join('')}</nav>`;
+}
 function html(id, content) { if ($(id).innerHTML !== content) $(id).innerHTML = content; }
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500); }
-function showModal(title, content, eyebrow = 'MANAGEMENT') {
-  modal.classList.remove('character-dialog', 'monitor-dialog', 'atlas-dialog');
-  $('modal-title').textContent = title; $('modal-eyebrow').textContent = eyebrow; $('modal-body').innerHTML = content;
+function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) {
+  const wasOpen = modal.open;
+  const prevHub = currentHubTab;
+  currentHubTab = hub;
+  modal.classList.remove('character-dialog', 'monitor-dialog', 'atlas-dialog', 'gm-dialog');
+  $('modal-title').textContent = title;
+  $('modal-eyebrow').textContent = eyebrow;
+  html('modal-hub-tabs', hubMarkup(hub));
+  $('modal-body').innerHTML = content;
   delete modal.dataset.page;
-  if (!modal.open) modal.showModal();
+  if (!wasOpen) {
+    modal.showModal();
+    animateDialogOpen(modal);
+  } else if (hub && prevHub && hub !== prevHub) {
+    const group = HUB_GROUPS.find(entries => entries.some(([id]) => id === hub));
+    const prevIdx = group ? group.findIndex(([id]) => id === prevHub) : -1;
+    const nextIdx = group ? group.findIndex(([id]) => id === hub) : -1;
+    animateTabChange($('modal-body'), nextIdx >= prevIdx ? 1 : -1);
+  }
 }
 function error(message) { const el = $('modal-error'); if (modal.open && el) el.textContent = message; else toast(message); }
 function closeModal() { modal.close(); }
@@ -126,7 +170,7 @@ function showAtlas(fromDeployment = false) {
       <span id="atlas-results-count" role="status"></span>
     </div>
     ${fromDeployment ? '<button type="button" class="atlas-back" data-atlas-back>← Back to deployment</button>' : ''}
-    <div id="atlas-results"></div>`, 'EXPEDITION PLANNER');
+    <div id="atlas-results"></div>`, 'EXPEDITION PLANNER', { hub: fromDeployment ? null : 'atlas' });
   modal.classList.add('atlas-dialog');
   modal.scrollTop = 0;
   $('atlas-level').value = atlasLevel;
@@ -190,22 +234,28 @@ function renderUI() {
   $('job-names').textContent = eligible.map(c => c.name).join(', ');
   const cards = state.characters.map(c => {
     const st = stats(c), mapName = c.mapId ? MAPS[c.mapId].name : 'Town';
-    return `<button class="character-card ${selected.has(c.id) ? 'selected' : ''} ${c.status === 'down' ? 'defeated' : c.hp / st.hp <= 0.3 ? 'low-health' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" aria-label="${esc(c.name)}, ${JOBS[c.job].name}, level ${c.level}, ${mapName}"><div class="portrait"><img src="${sprites.portrait(c)}" alt="" draggable="false"></div><div><div class="character-name">${esc(c.name)}<span>Lv. ${c.level}</span></div><div class="character-job">${JOBS[c.job].name} · Job ${c.jobLevel}${c.partyId ? ' · Linked' : ''}</div><div class="hp-track" title="HP ${Math.ceil(c.hp)} / ${st.hp}"><i style="width:${Math.max(0, Math.min(100, c.hp / st.hp * 100))}%"></i></div><div class="character-location"><span>${mapName}</span><span class="status ${c.status === 'down' ? 'status-danger' : c.hp / st.hp <= 0.3 ? 'status-warning' : ''}">${c.status === 'camp' ? 'Resting' : c.status === 'down' ? 'Defeated' : c.status[0].toUpperCase() + c.status.slice(1)}</span></div></div></button>`;
+    const expPct = Math.max(0, Math.min(100, c.exp / baseNeed(c.level) * 100));
+    return `<div class="roster-row" data-roster-row="${c.id}"><button class="character-card ${selected.has(c.id) ? 'selected' : ''} ${c.status === 'down' ? 'defeated' : c.hp / st.hp <= 0.3 ? 'low-health' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" aria-label="${esc(c.name)}, ${JOBS[c.job].name}, level ${c.level}, ${mapName}"><div class="portrait"><img src="${sprites.portrait(c)}" alt="" draggable="false"></div><div><div class="character-name">${esc(c.name)}<span>Lv. ${c.level}</span></div><div class="character-job">${JOBS[c.job].name} · Job ${c.jobLevel}${c.partyId ? ' · Linked' : ''}</div><div class="hp-track" title="HP ${Math.ceil(c.hp)} / ${st.hp}"><i style="width:${Math.max(0, Math.min(100, c.hp / st.hp * 100))}%"></i></div><div class="exp-track" title="Base EXP ${number(c.exp)} / ${baseNeed(c.level)}"><i style="width:${expPct}%"></i></div><div class="character-location"><span>${mapName}</span><span class="status ${c.status === 'down' ? 'status-danger' : c.hp / st.hp <= 0.3 ? 'status-warning' : ''}">${c.status === 'camp' ? 'Resting' : c.status === 'down' ? 'Defeated' : c.status[0].toUpperCase() + c.status.slice(1)}</span></div></div></button><button type="button" class="card-sheet-trigger" data-open-sheet="${c.id}" aria-label="Open ${esc(c.name)} character sheet" title="Open character sheet">Sheet</button></div>`;
   }).join('');
   // Keep outer buttons stable so keyboard focus survives HP updates.
   if (!pointer?.down) {
     const template = document.createElement('template'); template.innerHTML = cards;
-    for (const desired of [...template.content.children]) {
-      const existing = $('roster').querySelector(`[data-character="${desired.dataset.character}"]`);
-      if (!existing) $('roster').append(desired);
+    for (const desiredRow of [...template.content.children]) {
+      const charId = desiredRow.dataset.rosterRow;
+      const desired = desiredRow.querySelector('[data-character]');
+      const existingRow = $('roster').querySelector(`[data-roster-row="${charId}"]`);
+      if (!existingRow) $('roster').append(desiredRow);
       else {
-        existing.className = desired.className;
-        existing.setAttribute('aria-pressed', desired.getAttribute('aria-pressed'));
-        existing.setAttribute('aria-label', desired.getAttribute('aria-label'));
-        if (existing.innerHTML !== desired.innerHTML) existing.innerHTML = desired.innerHTML;
+        const existing = existingRow.querySelector('[data-character]');
+        if (existing && desired) {
+          existing.className = desired.className;
+          existing.setAttribute('aria-pressed', desired.getAttribute('aria-pressed'));
+          existing.setAttribute('aria-label', desired.getAttribute('aria-label'));
+          if (existing.innerHTML !== desired.innerHTML) existing.innerHTML = desired.innerHTML;
+        }
       }
     }
-    for (const card of $('roster').querySelectorAll('[data-character]')) if (!state.characters.some(c => c.id === card.dataset.character)) card.remove();
+    for (const row of $('roster').querySelectorAll('[data-roster-row]')) if (!state.characters.some(c => c.id === row.dataset.rosterRow)) row.remove();
   }
   const limit = rosterLimit(state), unlocked = state.characters.length < limit;
   $('recruit-label').textContent = unlocked ? 'Recruit a new Novice' : state.characters.length === 5 ? 'Your roster is complete' : 'Unlock your next adventurer';
@@ -396,7 +446,7 @@ function collectionBook() {
     <h3>Achievements</h3>${achievements}
     <h3>Monsters · ${PLACED_MONSTERS.filter(id => records.monsters[id]).length} / ${PLACED_MONSTERS.length}</h3>${monsters}
     <h3>Cards · ${PLACED_CARDS.filter(id => records.cards[id]).length} / ${PLACED_CARDS.length}</h3>${cards}
-    <h3>Equipment · ${found} / ${items}</h3><p class="tiny muted">${found} distinct equipment types found so far.</p>${modalError}`, 'COLLECTION');
+    <h3>Equipment · ${found} / ${items}</h3><p class="tiny muted">${found} distinct equipment types found so far.</p>${modalError}`, 'COLLECTION', { hub: 'book' });
 }
 // Pets are tamed field monsters. Eggs hatch at camp, pets equip to one adventurer, and three of a grade merge up.
 function petName(pet) { return `${PET_GRADE_INFO[pet.grade].name} ${MONSTERS[pet.species].name}`; }
@@ -417,7 +467,7 @@ function petsModal() {
     <h3>Eggs</h3>${eggs}
     <h3>Shared storage</h3>${storage}${atCamp.length ? `<label class="form-label" for="pet-owner">Equip to</label><select id="pet-owner">${owners}</select>` : '<p class="tiny muted">Return an adventurer to camp to equip a pet.</p>'}
     <h3>Merge</h3>${merges}
-    <h3>Equipped</h3>${equipped}${modalError}`, 'PETS');
+    <h3>Equipped</h3>${equipped}${modalError}`, 'PETS', { hub: 'pets' });
 }
 // The guild profile: name, logo slots (artwork to come), members, and the guild quest chain.
 function guildPanel() {
@@ -432,7 +482,7 @@ function guildPanel() {
     <div class="guild-emblem"><div class="guild-logo-frame" aria-hidden="true">${g.logo ? esc(g.logo.replace('slot-', '')) : '—'}</div><p class="tiny muted">${g.logo ? 'Logo slot chosen. Artwork is added later.' : 'No logo chosen. Logo artwork is coming later.'}</p></div>
     <h3>Logo slots</h3><div class="guild-logo-grid">${slots}</div><button data-guild-logo="">Clear logo</button>
     <h3>Members</h3>${members}
-    <h3>Expedition quest</h3>${quest}${modalError}`, 'ADVENTURERS');
+    <h3>Expedition quest</h3>${quest}${modalError}`, 'ADVENTURERS', { hub: 'guild' });
   $('guild-form').onsubmit = event => { event.preventDefault(); if (issue({ type: 'guild-rename', name: $('guild-name').value }, { quiet: true })) guildPanel(); };
 }
 function potionRow(c) {
@@ -466,7 +516,7 @@ function shop() {
     : '<p class="tiny muted">Nothing in shared storage to sell.</p>';
   const sellBack = `<section class="shop-band shop-sellback"><h3>Sell back · ${Math.round(SELL_RATE * 100)}% of the buy price</h3><p class="tiny muted">Unworn equipment from shared storage. Set pieces and high-level gear sell for the same rule.</p>${sellRows}</section>`;
   const potions = `<section class="shop-band shop-potions"><h3>Red Potions · ${POTION_PRICE}z each</h3><p class="tiny muted">Each adventurer carries up to ${MAX_POTIONS}. Field enemies sometimes drop one for whoever lands the kill.</p><div class="shop-potion-grid">${state.characters.map(potionRow).join('')}</div></section>`;
-  showModal('Camp merchant', `<p>Genuine Ragnarok Online equipment up to Base Lv. 80. Set pieces and higher-level gear are farmed from the field, not sold. Bought gear goes to shared storage and is equipped from an adventurer's sheet at camp.</p><p class="shop-purse">Zeny · ${number(state.inventory.zeny)}</p>${potions}${sellBack}<div class="shop-tabs">${slots.map(slot => `<button data-shop-slot="${slot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(GEAR_SLOTS[slot])}</button>`).join('')}</div>${grid || '<p>No stock in this slot.</p>'}${modalError}`, 'TOWN · MERCHANT');
+  showModal('Camp merchant', `<p>Genuine Ragnarok Online equipment up to Base Lv. 80. Set pieces and higher-level gear are farmed from the field, not sold. Bought gear goes to shared storage and is equipped from an adventurer's sheet at camp.</p><p class="shop-purse">Zeny · ${number(state.inventory.zeny)}</p>${potions}${sellBack}<div class="shop-tabs">${slots.map(slot => `<button data-shop-slot="${slot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(GEAR_SLOTS[slot])}</button>`).join('')}</div>${grid || '<p>No stock in this slot.</p>'}${modalError}`, 'TOWN · MERCHANT', { hub: 'merchant' });
 }
 const characterPages = [
   ['overview', 'Overview'], ['gear', 'Equipment'], ['skills', 'Skills'], ['stats', 'Stats'], ['job', 'Job path'],
@@ -552,13 +602,32 @@ function openCharacterPage(page, id) {
 }
 const workspacePages = [['overview','Overview'],['gear','Gear'],['skills','Skills'],['stats','Stats'],['jobs','Job']];
 function setWorkspace(open) {
+  const panel = $('adventurer-panel');
+  const wasOpen = workspaceOpen;
   workspaceOpen = open;
-  $('adventurer-panel').hidden = !open;
   if (open) {
+    delete panel.dataset.closing;
+    panel.style.pointerEvents = '';
+    panel.hidden = false;
     const c = selectedCharacters()[0];
     if (selected.size !== 1) setSelection(c?.id || state.characters[0].id);
     renderWorkspace();
+    if (!wasOpen) animatePanelOpen(panel, window.innerWidth <= 680 ? 'bottom' : 'right');
     $('workspace-tabs').querySelector('[aria-current]')?.focus({preventScroll:true});
+  } else if (wasOpen) {
+    statDraft = {};
+    pendingJob = null;
+    panel.dataset.closing = 'true';
+    panel.style.pointerEvents = 'none';
+    animatePanelClose(panel, window.innerWidth <= 680 ? 'bottom' : 'right', () => {
+      if (!workspaceOpen) {
+        panel.hidden = true;
+        delete panel.dataset.closing;
+        panel.style.pointerEvents = '';
+      }
+    });
+  } else {
+    panel.hidden = true;
   }
 }
 function workshopStats(before, after) {
@@ -802,6 +871,11 @@ function renderWorkspace() {
   const c = selectedCharacters()[0];
   if (!c || selected.size !== 1) { setWorkspace(false); return; }
   if (inspectedId !== c.id) { statDraft = {}; pendingJob = null; inspectedId = c.id; $('workspace-content').scrollTop = 0; }
+  if ($('workspace-switcher')) {
+    html('workspace-switcher', state.characters.map(unit =>
+      `<button type="button" class="workspace-hero-pill ${unit.id === c.id ? 'is-active' : ''}" data-workspace-hero="${unit.id}" aria-pressed="${unit.id === c.id}"><img src="${sprites.portrait(unit)}" alt="" width="20" height="20"><span>${esc(unit.name)}</span></button>`
+    ).join(''));
+  }
   $('workspace-name').textContent = c.name;
   $('workspace-job').textContent = JOBS[c.job].name + ' · Base ' + c.level + ' · Job ' + c.jobLevel;
   if ($('workspace-portrait').getAttribute('src') !== sprites.portrait(c)) $('workspace-portrait').src = sprites.portrait(c);
@@ -826,7 +900,8 @@ function renderFieldConsole(c) {
       ${map.boss ? '<button data-individual-order="boss">Attack boss</button>' : '<button data-individual-order="solo">Farm solo</button>'}`);
   }
   const hotbar = $('field-hotbar');
-  const signature = {name:st.skill,sp:st.cost,timer:c.cooldown};
+  const leadId = activeSkillId(c);
+  const signature = {id:leadId,name:st.skill,sp:st.cost,timer:c.cooldown};
   const skills = [signature,...[0,1].map(index=>{
     const entry = c.techniques?.slots[index];
     return entry ? {...FIELD_SKILLS[entry.id],timer:c.techniques.timers[entry.id] || 0,auto:entry.auto} : null;
@@ -840,7 +915,8 @@ function renderFieldConsole(c) {
     }
     const label = skill ? `${skill.name} · ${skill.sp} SP${skill.auto ? ' · Auto' : ''}` : 'Empty slot';
     const readout = skill?.timer > 0 ? `${Math.ceil(skill.timer)}s` : skill ? `${skill.sp} SP${skill.auto ? ' · Auto' : ''}` : 'Empty';
-    const markup = `<kbd>${index+1}</kbd><strong>${esc(skill?.name || 'Unassigned')}</strong><small>${readout}</small>`;
+    const iconHtml = skill?.id ? skillIcon(skill.id) : '';
+    const markup = `<kbd>${index+1}</kbd>${iconHtml}<div><strong>${esc(skill?.name || 'Unassigned')}</strong><small>${readout}</small></div>`;
     if (button.innerHTML !== markup) button.innerHTML = markup;
     button.setAttribute('aria-label',label); button.title = label;
     button.disabled = !skill || skill.timer > 0 || c.sp < skill.sp || !!c.cast || ['move','retreat'].includes(c.order);
@@ -1122,7 +1198,7 @@ function worldOverview(view = 'fields') {
   ).join('') + units : units;
   showModal('World overview',`<div class="monitor-summary"><div><strong id="monitor-deployed"></strong> Deployed</div><div><strong id="monitor-active"></strong> Active maps</div><div><strong id="monitor-alerts"></strong> Need attention</div></div>
     <nav class="sheet-tabs" aria-label="Monitoring views">${tabs}</nav>
-    <div id="monitor-content" class="world-overview" data-view="${view}">${view === 'alerts' ? '<p id="monitor-clear">No alerts for your adventurers.</p>' : ''}${groups}</div>`, 'LIVE EXPEDITIONS');
+    <div id="monitor-content" class="world-overview" data-view="${view}">${view === 'alerts' ? '<p id="monitor-clear">No alerts for your adventurers.</p>' : ''}${groups}</div>`, 'LIVE EXPEDITIONS', { hub: 'world' });
   modal.classList.add('monitor-dialog'); modal.scrollTop = 0;
   updateMonitor();
   modal.querySelector('[aria-current="page"]')?.focus({preventScroll:true});
@@ -1147,7 +1223,7 @@ function fieldGuide() {
     const mob = MONSTERS[id], element = AFFINITIES[id], weak = Object.values(ELEMENTS).find(e => e.beats === element);
     return `<section class="bounty-entry"><img alt="" src="${sprites.monsterPortrait(id)}"><div><span class="eyebrow">${MAPS[mapId].name}</span><h3>${mob.name}</h3><p>${ELEMENTS[element]?.name || (element === 'undead' ? 'Undead' : 'Neutral')} · ${weak ? 'Weak to ' + weak.name : 'Standard spell damage'} · ${mob.hp} HP</p><p>${mob.material}${CARDS[id] ? ' · ' + CARDS[id].name + ' (' + CARDS[id].description + ')' : ''}</p><button data-guide-map="${mapId}">View field ↗</button></div></section>`;
   }).join('');
-  showModal('Monster field guide',rows,'ARCHIVES');
+  showModal('Monster field guide',rows,'ARCHIVES', { hub: 'guide' });
 }
 // The guild board: up to three contracts at once. Kills from any team count while they are held.
 function bountyBoard({ refresh = false } = {}) {
@@ -1162,7 +1238,7 @@ function bountyBoard({ refresh = false } = {}) {
   }).join('');
   const body = `<p>Hold up to ${MAX_CONTRACTS} contracts. Kills from any team count after acceptance, including while you are away.</p><div id="bounty-board">${rows}</div>${modalError}`;
   if (refresh) { html('bounty-board', rows); return; }
-  showModal('Bounty board', body, 'HUNTING CONTRACTS');
+  showModal('Bounty board', body, 'HUNTING CONTRACTS', { hub: 'bounties' });
 }
 function storage() {
   const recipes = Object.entries(FORGE).map(([id, recipe]) => {
@@ -1171,7 +1247,7 @@ function storage() {
     const costs = ingredients.map(([key, qty]) => `${key} ${state.inventory.materials[key] || 0}/${qty}`).join(' · ');
     return `<div class="inventory-row"><div><strong>${EQUIPMENT[id].name}</strong><p>${costs} · ${price} Zeny</p></div><button data-forge="${id}" ${ready ? '' : 'disabled'}>Forge</button></div>`;
   }).join('');
-  showModal('The fruits of your adventures.', `<p>All expedition loot arrives in shared storage. Equipment is assigned individually at camp.</p><h3>Materials</h3>${Object.entries(state.inventory.materials).length ? Object.entries(state.inventory.materials).map(([name, count]) => { const icon = supplyIconPath(name); return `<div class="inventory-row">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : ''}<div><strong>${esc(name)}</strong></div><span>${number(count)}</span></div>`; }).join('') : '<p>No materials yet. Your first expedition is waiting.</p>'}<h3>Insignias &amp; relics</h3>${Object.entries(state.inventory.equipment).map(([id, count]) => `<div class="inventory-row"><div><strong>${EQUIPMENT[id].name}</strong><p>${EQUIPMENT[id].description}</p></div><span>${count} stored</span></div>`).join('')}<p style="margin-top:17px">Field enemies have a small chance to drop equipment. Baphomet always drops a Sanctuary relic. Crafted gear can be equipped at camp.</p><h3>Monster cards</h3>${cardRows()}<h3>Prontera forge</h3><p>A Blacksmith resting at camp halves the Zeny fee. Zeny · ${number(state.inventory.zeny)}</p>${recipes}${modalError}`, 'SHARED STORAGE');
+  showModal('The fruits of your adventures.', `<p>All expedition loot arrives in shared storage. Equipment is assigned individually at camp.</p><h3>Materials</h3>${Object.entries(state.inventory.materials).length ? Object.entries(state.inventory.materials).map(([name, count]) => { const icon = supplyIconPath(name); return `<div class="inventory-row">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : ''}<div><strong>${esc(name)}</strong></div><span>${number(count)}</span></div>`; }).join('') : '<p>No materials yet. Your first expedition is waiting.</p>'}<h3>Insignias &amp; relics</h3>${Object.entries(state.inventory.equipment).map(([id, count]) => `<div class="inventory-row"><div><strong>${EQUIPMENT[id].name}</strong><p>${EQUIPMENT[id].description}</p></div><span>${count} stored</span></div>`).join('')}<p style="margin-top:17px">Field enemies have a small chance to drop equipment. Baphomet always drops a Sanctuary relic. Crafted gear can be equipped at camp.</p><h3>Monster cards</h3>${cardRows()}<h3>Prontera forge</h3><p>A Blacksmith resting at camp halves the Zeny fee. Zeny · ${number(state.inventory.zeny)}</p>${recipes}${modalError}`, 'SHARED STORAGE', { hub: 'storage' });
 }
 function preferredSlotForCharacter(c, item) {
   if (!item) return 'weapon';
@@ -1273,7 +1349,7 @@ function bag() {
       <section class="bag-section"><h3>Consumables · Red Potions</h3><p>Buy at the camp merchant or find in the field; characters use potions automatically according to their tactics.</p>${potions}</section>
       <section class="bag-section"><h3>Materials &amp; Refinement Ores</h3>${materials}<h4>Refinement ores</h4>${refineOres}<h4>Advanced ore exchange</h4>${refineExchanges}</section>
       <section class="bag-section bag-section-wide"><h3>Monster Cards</h3><p class="tiny muted">Genuine 300×400 Ragnarok Online card illustrations. Socket cards into slotted weapons/armor on an adventurer’s Gear tab at camp.</p>${cardRows()}</section>
-    </div>${modalError}`, 'INVENTORY');
+    </div>${modalError}`, 'INVENTORY', { hub: 'bag' });
 
 }
 function rename() {
@@ -1338,7 +1414,20 @@ function toggleGm(on) {
   else toast('GM tools enabled on this device.');
 }
 function settings() {
-  showModal('Your adventure, at your pace.', `<p>Your progress saves automatically on this device. Export a copy to keep a backup or move to another browser. Single-player progress is local; multiplayer will arrive in a later phase.</p><div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Right-click portrait</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members share one EXP pool with a 12% group bonus. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat Baphomet to unlock another adventurer.</div><h3>Developer tools</h3><p>GM tools are a testing playground: max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are hidden by default.${gmEnabled ? ' The GM tab is currently on.' : ''} Re-enable the tab any time by opening <code>${esc(gmLink(location.href))}</code>.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM tools' : 'Enable GM tools'}</button></div>
+  showModal('Your adventure, at your pace.', `<p>Your progress saves automatically on this device. Export a copy to keep a backup or move to another browser. Single-player progress is local; multiplayer will arrive in a later phase.</p>
+  <h3>Interface theme</h3>
+  <div class="theme-picker-grid" role="group" aria-label="Interface theme">
+    <button type="button" class="theme-option-btn" data-theme-pick="dark" aria-pressed="${displaySettings.theme === 'dark'}">
+      <strong>Clean Tactical Glass</strong>
+      <small>Minimal modern dark frosted glass, high-contrast type, and restrained accents.</small>
+    </button>
+    <button type="button" class="theme-option-btn" data-theme-pick="light" aria-pressed="${displaySettings.theme === 'light'}">
+      <strong>RO Crystal Light</strong>
+      <small>Clear white and sky-blue glass inspired by classic Ragnarok Online UI.</small>
+    </button>
+  </div>
+  <h3>Save data</h3>
+  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members share one EXP pool with a 12% group bonus. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat Baphomet to unlock another adventurer.</div><h3>Developer tools</h3><p>GM tools are a testing playground: max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are hidden by default.${gmEnabled ? ' The GM tab is currently on.' : ''} Re-enable the tab any time by opening <code>${esc(gmLink(location.href))}</code>.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM tools' : 'Enable GM tools'}</button></div>
   <h3>Start over</h3><button class="danger-button" data-modal-action="reset" style="padding:10px 15px">Start a new save…</button>`, 'SETTINGS & FIELD GUIDE');
   $('combat-text').value = displaySettings.combatText;
   $('combat-shake').checked = displaySettings.cameraShake;
@@ -1436,11 +1525,42 @@ document.addEventListener('click', event => {
     if (action === 'give-zeny') { gmAction(action, { amount: 1000000 }); return; }
     if (action) { gmAction(action); return; }
   }
+  const themePick = event.target.closest('[data-theme-pick]');
+  if (themePick) {
+    const picked = setUiTheme(themePick.dataset.themePick);
+    for (const btn of modal.querySelectorAll('[data-theme-pick]')) {
+      btn.setAttribute('aria-pressed', String(btn.dataset.themePick === picked));
+    }
+    return;
+  }
+  const hubTab = event.target.closest('[data-hub-tab]');
+  if (hubTab) {
+    const target = hubTab.dataset.hubTab;
+    const routes = { merchant: shop, bag, storage, bounties: bountyBoard, pets: petsModal, world: () => worldOverview(), atlas: () => showAtlas(false), guide: fieldGuide, book: collectionBook, guild: guildPanel };
+    routes[target]?.();
+    return;
+  }
+  const openSheetBtn = event.target.closest('[data-open-sheet]');
+  if (openSheetBtn) {
+    setSelection(openSheetBtn.dataset.openSheet);
+    setWorkspace(true);
+    return;
+  }
   const ws = event.target.closest('#adventurer-panel button');
   if (ws && ws.id !== 'workspace-close') {
     const c=selectedCharacters()[0], data=ws.dataset;
+    if (data.workspaceHero) {
+      const prevIdx = state.characters.findIndex(u => u.id === c?.id);
+      const nextIdx = state.characters.findIndex(u => u.id === data.workspaceHero);
+      setSelection(data.workspaceHero);
+      if (prevIdx !== nextIdx) animateTabChange($('workspace-content'), nextIdx > prevIdx ? 1 : -1);
+      return;
+    }
     if (data.workspacePage) {
+      const prevIdx = workspacePages.findIndex(([id]) => id === workspacePage);
+      const nextIdx = workspacePages.findIndex(([id]) => id === data.workspacePage);
       workspacePage=data.workspacePage; renderWorkspace(); $('workspace-content').scrollTop=0;
+      if (prevIdx !== nextIdx) animateTabChange($('workspace-content'), nextIdx > prevIdx ? 1 : -1);
       $('workspace-tabs').querySelector('[aria-current]')?.focus({preventScroll:true});
     } else if (data.workspaceSlot) {
       workspaceSlot=data.workspaceSlot; renderWorkspace();
@@ -1546,7 +1666,14 @@ document.addEventListener('click', event => {
     return;
   }
   const commandTabButton = event.target.closest('[data-command-tab]');
-  if (commandTabButton) { commandTab = commandTabButton.dataset.commandTab; renderUI(); return; }
+  if (commandTabButton) {
+    const nextTab = commandTabButton.dataset.commandTab;
+    const changed = nextTab !== commandTab;
+    commandTab = nextTab;
+    renderUI();
+    if (changed) animateTabChange($(commandTab === 'party' ? 'pane-party' : 'pane-orders'), commandTab === 'party' ? 1 : -1);
+    return;
+  }
   const shopPotion = event.target.closest('[data-shop-potion]');
   if (shopPotion) {
     const id = shopPotion.dataset.shopPotion, quantity = Number(shopPotion.dataset.quantity);
@@ -1746,6 +1873,15 @@ $('multi-select').onclick = () => { multiSelect = !multiSelect; $('multi-select'
 $('first-deploy').onclick = () => { selected = new Set(state.characters.map(c => c.id)); deployment(); };
 $('dismiss-coach').onclick = () => { coachDismissed = true; renderUI(); };
 $('workspace-close').onclick = () => setWorkspace(false);
+if ($('theme-toggle')) {
+  $('theme-toggle').onclick = () => setUiTheme(displaySettings.theme === 'dark' ? 'light' : 'dark');
+}
+if ($('sidebar-toggle')) {
+  $('sidebar-toggle').onclick = () => {
+    const collapsed = document.body.classList.toggle('maps-collapsed');
+    $('sidebar-toggle').setAttribute('aria-expanded', String(!collapsed));
+  };
+}
 $('gm-button').hidden = !gmEnabled;
 $('gm-button').onclick = showGm;
 $('recruit-button').onclick = recruit; $('settings-button').onclick = settings; $('bag-button').onclick = bag; $('guide-button').onclick = fieldGuide; $('bounty-button').onclick = bountyBoard; $('book-button').onclick = collectionBook; $('pets-button').onclick = petsModal; $('guild-button').onclick = guildPanel; $('storage-button').onclick = storage; $('world-button').onclick = () => worldOverview();
@@ -1792,7 +1928,9 @@ canvas.addEventListener('pointerup', event => {
   if (press.moved) return;
   const r = canvas.getBoundingClientRect(), x = event.clientX - r.left, y = event.clientY - r.top, hit = renderer.hit(x, y);
   if (orderMode || event.button === 2) {
-    const p = renderer.world(x, y), ids = state.characters.filter(c => selected.has(c.id) && c.mapId === renderer.mapId).map(c => c.id);
+    const raw = renderer.world(x, y), b = mapBounds(renderer.mapId);
+    const p = { x: Math.max(-b.x, Math.min(b.x, raw.x)), y: Math.max(-b.y, Math.min(b.y, raw.y)) };
+    const ids = state.characters.filter(c => selected.has(c.id) && c.mapId === renderer.mapId).map(c => c.id);
     if (issue({ type: orderMode || 'move', radius: Number(radiusControl.value), mapId: renderer.mapId, point: p, ids }, { quiet: true })) {
       acknowledgePoint(event);
       orderMode = null;
@@ -1906,6 +2044,7 @@ document.addEventListener('keydown', event => {
   const key = event.key.toLowerCase();
   if (['1','2','3'].includes(key)) { if (!event.repeat) castHotbar(Number(key)-1); }
   else if (key === 'escape') { if (workspaceOpen) setWorkspace(false); else orderMode = null; }
+  else if (key === 'c') { setWorkspace(!workspaceOpen); }
   else if (key === 'm') orderMode = 'move';
   else if (key === 'f') renderer.fit();
   else if (key === 'g') $('find-unit').click();
@@ -2034,9 +2173,19 @@ function renderChat() {
 }
 $('chat').addEventListener('click', event => {
   const tab = event.target.closest('[data-chat-tab]');
-  if (tab) { chatUi.tab = tab.dataset.chatTab; saveChatUi(); chatKey = ''; renderChat(); return; }
+  if (tab) {
+    const order = ['world', 'whisper', 'guild', 'friends'];
+    const prevIdx = order.indexOf(chatUi.tab), nextIdx = order.indexOf(tab.dataset.chatTab);
+    chatUi.tab = tab.dataset.chatTab;
+    saveChatUi(); chatKey = ''; renderChat();
+    if (!chatUi.minimized && prevIdx !== nextIdx) animateTabChange(chatUi.tab === 'friends' ? $('friend-form') : $('chat-log'), nextIdx > prevIdx ? 1 : -1);
+    return;
+  }
   if (event.target.closest('#chat-size')) { chatUi.size = CHAT_SIZES[(CHAT_SIZES.indexOf(chatUi.size) + 1) % CHAT_SIZES.length]; saveChatUi(); renderChat(); return; }
-  if (event.target.closest('#chat-min')) { chatUi.minimized = !chatUi.minimized; chatKey = ''; saveChatUi(); renderChat(); }
+  if (event.target.closest('#chat-min')) {
+    chatUi.minimized = !chatUi.minimized; chatKey = ''; saveChatUi(); renderChat();
+    if (!chatUi.minimized) animatePanelOpen(document.querySelector('#chat .chat-body'), 'bottom');
+  }
 });
 $('chat').addEventListener('change', event => {
   const filter = event.target.closest?.('[data-chat-filter]');

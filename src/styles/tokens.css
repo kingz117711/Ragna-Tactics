@@ -1,0 +1,181 @@
+/* ============================================================================
+   Ragna Tactics — Dual-Theme Design Tokens
+   1) dark  : "Clean Tactical Glass" — minimal modern dark strategy glass
+   2) light : "RO Crystal Light" — Ragnarok Online clear white + sky-blue glass
+   ============================================================================ */
+
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Typography & Radii */
+  --font-sans: Inter, 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+  --font-display: 'Palatino Linotype', 'Book Antiqua', Georgia, serif;
+  --radius-xs: 6px;
+  --radius-sm: 9px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-pill: 999px;
+
+  /* Glass Blur */
+  --glass-blur: blur(16px) saturate(140%);
+  --glass-blur-heavy: blur(22px) saturate(150%);
+
+  /* Core Surfaces */
+  --bg: #0b1117;
+  --surface-glass: rgba(13, 19, 27, 0.76);
+  --surface-glass-strong: rgba(15, 22, 31, 0.88);
+  --surface-elevated: rgba(20, 29, 40, 0.86);
+  --surface-modal: rgba(14, 21, 30, 0.92);
+  --surface-card: rgba(25, 36, 50, 0.56);
+  --surface-card-hover: rgba(34, 48, 66, 0.76);
+  --surface-card-active: rgba(230, 198, 124, 0.13);
+  --surface-inset: rgba(7, 11, 16, 0.62);
+  --surface-slot: rgba(8, 13, 19, 0.82);
+  --surface-chip: rgba(28, 40, 55, 0.72);
+  --surface-header-tint: linear-gradient(180deg, rgba(255, 255, 255, 0.055) 0%, rgba(255, 255, 255, 0) 100%);
+  --backdrop-scrim: rgba(4, 9, 15, 0.62);
+
+  /* Legacy Variable Aliases (for backward compatibility) */
+  --panel: var(--surface-glass-strong);
+  --panel-light: var(--surface-card);
+  --line: var(--border-subtle);
+
+  /* Borders & Specular Highlights */
+  --border-subtle: rgba(194, 214, 238, 0.13);
+  --border-strong: rgba(194, 214, 238, 0.26);
+  --border-accent: rgba(230, 198, 124, 0.58);
+  --border-Slot: rgba(150, 178, 208, 0.22);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  --shadow-pod: 0 12px 34px rgba(2, 7, 14, 0.52), 0 2px 8px rgba(2, 7, 14, 0.34);
+  --shadow-modal: 0 28px 80px rgba(1, 5, 11, 0.76), 0 4px 16px rgba(1, 5, 11, 0.45);
+
+  /* Text Hierarchy */
+  --text: #eef3f9;
+  --text-secondary: #c4d2e3;
+  --muted: #8a9eb5;
+  --text-on-accent: #131b24;
+
+  /* Semantic Accents */
+  --gold: #e6c67c;
+  --accent: #e6c67c;
+  --accent-hover: #f2d898;
+  --accent-soft: rgba(230, 198, 124, 0.14);
+  --accent-glow: rgba(230, 198, 124, 0.26);
+  --info: #6ec3f5;
+  --info-soft: rgba(110, 195, 245, 0.14);
+  --green: #4fd69c;
+  --success-soft: rgba(79, 214, 156, 0.15);
+  --warning: #f5b858;
+  --warning-soft: rgba(245, 184, 88, 0.15);
+  --danger: #f27a72;
+  --danger-soft: rgba(242, 122, 114, 0.15);
+  --zeny-ink: #f0d084;
+
+  /* Vitals & Progress Bars */
+  --track-bg: rgba(6, 11, 17, 0.78);
+  --hp-bar: linear-gradient(90deg, #27b376, #5ee3a6);
+  --sp-bar: linear-gradient(90deg, #357ef2, #7bc0ff);
+  --exp-bar: linear-gradient(90deg, #cf9f42, #f2d382);
+  --boss-bar: linear-gradient(90deg, #d95852, #f59478);
+
+  /* Toast, Coach & Order Banners */
+  --toast-bg: rgba(20, 29, 40, 0.95);
+  --toast-text: #f5f8fc;
+  --toast-border: rgba(230, 198, 124, 0.55);
+  --order-bg: rgba(230, 198, 124, 0.94);
+  --order-text: #121a22;
+  --placard-shadow: 0 2px 12px rgba(5, 10, 16, 0.78);
+
+  /* Feedback Pulse & Scrollbar */
+  --pulse-border: #f2d898;
+  --pulse-fill: rgba(242, 216, 152, 0.24);
+  --scrollbar-thumb: rgba(148, 172, 198, 0.28);
+
+  /* Chat Category Colors */
+  --chat-drop: #eec668;
+  --chat-whisper: #d59bf0;
+  --chat-guild: #6ce0b6;
+  --chat-friends: #80beff;
+  --chat-trade: #f5a962;
+}
+
+/* ============================================================================
+   RO Crystal Light — Clear White + Ragnarok Online Sky-Blue Modern Glass
+   ============================================================================ */
+[data-theme="light"] {
+  color-scheme: light;
+
+  /* Core Frosted White & Sky-Blue Glass Surfaces */
+  --bg: #dce9f8;
+  --surface-glass: rgba(248, 252, 255, 0.80);
+  --surface-glass-strong: rgba(252, 254, 255, 0.90);
+  --surface-elevated: rgba(255, 255, 255, 0.92);
+  --surface-modal: rgba(249, 252, 255, 0.94);
+  --surface-card: rgba(234, 244, 255, 0.68);
+  --surface-card-hover: rgba(217, 234, 255, 0.88);
+  --surface-card-active: rgba(52, 120, 218, 0.14);
+  --surface-inset: rgba(224, 237, 252, 0.68);
+  --surface-slot: rgba(230, 241, 254, 0.92);
+  --surface-chip: rgba(222, 237, 254, 0.85);
+  --surface-header-tint: linear-gradient(180deg, rgba(168, 205, 250, 0.58) 0%, rgba(220, 237, 255, 0.18) 100%);
+  --backdrop-scrim: rgba(18, 42, 76, 0.34);
+
+  /* Borders & Specular Highlights */
+  --border-subtle: rgba(88, 138, 204, 0.25);
+  --border-strong: rgba(66, 122, 196, 0.44);
+  --border-accent: rgba(43, 110, 207, 0.68);
+  --border-Slot: rgba(94, 144, 209, 0.34);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.96);
+  --shadow-pod: 0 10px 28px rgba(18, 50, 94, 0.14), 0 2px 6px rgba(18, 50, 94, 0.08);
+  --shadow-modal: 0 24px 68px rgba(16, 44, 84, 0.24), 0 4px 14px rgba(16, 44, 84, 0.10);
+
+  /* Crisp RO Navy-Slate Text */
+  --text: #14253b;
+  --text-secondary: #2a4362;
+  --muted: #546e8e;
+  --text-on-accent: #ffffff;
+
+  /* Classic RO Sky/Cerulean Primary + Warm Zeny Gold */
+  --gold: #2b6fcf;
+  --accent: #2b6fcf;
+  --accent-hover: #1f5db8;
+  --accent-soft: rgba(43, 111, 207, 0.13);
+  --accent-glow: rgba(43, 111, 207, 0.24);
+  --info: #1d6fd6;
+  --info-soft: rgba(29, 111, 214, 0.12);
+  --green: #169a5c;
+  --success-soft: rgba(22, 154, 92, 0.13);
+  --warning: #b8730e;
+  --warning-soft: rgba(228, 152, 28, 0.16);
+  --danger: #cf3b35;
+  --danger-soft: rgba(207, 59, 53, 0.13);
+  --zeny-ink: #a66808;
+
+  /* Classic RO Vitals */
+  --track-bg: rgba(164, 192, 226, 0.46);
+  --hp-bar: linear-gradient(90deg, #1aa662, #38cf82);
+  --sp-bar: linear-gradient(90deg, #256ce6, #5aa0ff);
+  --exp-bar: linear-gradient(90deg, #d88912, #f5b638);
+  --boss-bar: linear-gradient(90deg, #d4423c, #f0745c);
+
+  /* Toast, Coach & Order Banners */
+  --toast-bg: rgba(250, 253, 255, 0.96);
+  --toast-text: #14253b;
+  --toast-border: rgba(43, 111, 207, 0.52);
+  --order-bg: rgba(43, 111, 207, 0.94);
+  --order-text: #ffffff;
+  --placard-shadow: 0 2px 10px rgba(14, 34, 62, 0.42);
+
+  /* Feedback Pulse & Scrollbar */
+  --pulse-border: #3a82e6;
+  --pulse-fill: rgba(74, 144, 240, 0.24);
+  --scrollbar-thumb: rgba(84, 132, 196, 0.34);
+
+  /* Chat Category Colors (Readable on Crisp White/Ice-Blue) */
+  --chat-drop: #a86806;
+  --chat-whisper: #8a34b8;
+  --chat-guild: #12805c;
+  --chat-friends: #1e64c8;
+  --chat-trade: #b85612;
+}
