@@ -327,7 +327,7 @@ test('a Merchant advances to Blacksmith and forges equipment from field loot', a
   }, encodeSave(s));
   await boot(page);
   await page.locator('#job-notice').click();
-  
+
   await page.locator('input[value="blacksmith"]').check();
   await page.locator('#modal').screenshot({ path: 'artifacts/second-job.png' });
   await page.locator('#job-form button.primary').click();
