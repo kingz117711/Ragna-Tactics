@@ -1204,3 +1204,15 @@ test('guild panel renames the guild, picks an empty logo slot, and shows the fir
   await expect(page.locator('#modal')).toContainText('Clear the fields');
   expect(errors).toEqual([]);
 });
+
+test('a save written before chat and friends existed boots into the guild without errors', async ({ page }) => {
+  const s = createGame();
+  for (const key of ['chat', 'friends', 'bounties', 'collection', 'achievements', 'guild']) delete s[key];
+  delete s.inventory.eggs; delete s.inventory.pets; delete s.milestones.bountiesClaimed;
+  const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(raw => { if (!localStorage.length) localStorage.setItem('ragna-tactics:save:v1', raw); }, encodeSave(s));
+  await boot(page);
+  await expect(page.locator('.character-card')).toHaveCount(2);
+  await expect(page.locator('#chat')).toBeVisible();
+  expect(errors).toEqual([]);
+});

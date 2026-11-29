@@ -1,5 +1,5 @@
 import { FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, isActiveSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, CARDS, MONSTERS, HUNT_RADII, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
-import { availablePoints, stats, populateField, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY } from './sim.js';
+import { availablePoints, stats, populateField, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
 const validPet = pet => valid(pet && typeof pet === 'object' && typeof pet.uid === 'string' && /^p\d+$/.test(pet.uid) && PET_GRADES.includes(pet.grade) && PET_SPECIES.includes(pet.species));
@@ -281,7 +281,11 @@ export function decodeSave(raw, now = Date.now()) {
   valid(typeof raw === 'string' && raw.length <= 2_000_000);
   const envelope = JSON.parse(raw);
   valid(envelope.format === 'ragna-tactics' && envelope.version === VERSION && finite(envelope.savedAt, 0, 1e15));
-  return { state: validateState(envelope.state), elapsed: Math.max(0, (now - envelope.savedAt) / 1000), savedAt: envelope.savedAt };
+  const state = validateState(envelope.state);
+  // Records such as chat, friends, the guild profile and the collection are created lazily by commands.
+  // Fill them in at load time so older saves never reach the UI with missing fields.
+  ensureRecords(state);
+  return { state, elapsed: Math.max(0, (now - envelope.savedAt) / 1000), savedAt: envelope.savedAt };
 }
 export function loadGame(storage, now = Date.now()) {
   const raw = storage.getItem(SAVE_KEY);
