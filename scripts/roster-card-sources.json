@@ -1,0 +1,254 @@
+{
+  "hornet": {
+    "roId": 4019,
+    "ko": "호넷카드.bmp",
+    "dir": "cardbmp",
+    "name": "Hornet Card"
+  },
+  "pupa": {
+    "roId": 4003,
+    "ko": "푸파카드.bmp",
+    "dir": "cardbmp",
+    "name": "Pupa Card"
+  },
+  "obeaune": {
+    "roId": 4093,
+    "ko": "오본느카드.bmp",
+    "dir": "cardbmp",
+    "name": "Obeaune Card"
+  },
+  "deviace": {
+    "roId": 4125,
+    "ko": "데비어스카드.bmp",
+    "dir": "cardbmp",
+    "name": "Deviace Card"
+  },
+  "familiar": {
+    "roId": 4020,
+    "ko": "퍼밀리어카드.bmp",
+    "dir": "cardbmp",
+    "name": "Familiar Card"
+  },
+  "stalacticGolem": {
+    "roId": 4223,
+    "ko": "스터랙틱고렘카드.bmp",
+    "dir": "cardbmp",
+    "name": "Stalactic Golem Card"
+  },
+  "skeletonSoldier": {
+    "roId": 4025,
+    "ko": "스켈레톤카드.bmp",
+    "dir": "cardbmp",
+    "name": "Skeleton Card"
+  },
+  "whisper": {
+    "roId": 4102,
+    "ko": "위스퍼카드.bmp",
+    "dir": "cardbmp",
+    "name": "Whisper Card"
+  },
+  "crab": {
+    "roId": 4153,
+    "ko": "게카드.bmp",
+    "dir": "cardbmp",
+    "name": "Crab Card"
+  },
+  "seaOtter": {
+    "roId": 4326,
+    "ko": "해달카드.bmp",
+    "dir": "cardbmp",
+    "name": "Sea Otter Card"
+  },
+  "horn": {
+    "roId": 4045,
+    "ko": "호른카드.bmp",
+    "dir": "cardbmp",
+    "name": "Horn Card"
+  },
+  "mantis": {
+    "roId": 4079,
+    "ko": "맨티스카드.bmp",
+    "dir": "cardbmp",
+    "name": "Mantis Card"
+  },
+  "mummy": {
+    "roId": 4106,
+    "ko": "미이라카드.bmp",
+    "dir": "cardbmp",
+    "name": "Mummy Card"
+  },
+  "isis": {
+    "roId": 4116,
+    "ko": "이시스카드.bmp",
+    "dir": "cardbmp",
+    "name": "Isis Card"
+  },
+  "minorous": {
+    "roId": 4126,
+    "ko": "황소카드.bmp",
+    "dir": "cardbmp",
+    "name": "Minorous Card"
+  },
+  "anubis": {
+    "roId": 4138,
+    "ko": "아누비스카드.bmp",
+    "dir": "cardbmp",
+    "name": "Anubis Card"
+  },
+  "marionette": {
+    "roId": 4113,
+    "ko": "마리오네트카드.bmp",
+    "dir": "cardbmp",
+    "name": "Marionette Card"
+  },
+  "evilDruid": {
+    "roId": 4141,
+    "ko": "드루이드카드.bmp",
+    "dir": "cardbmp",
+    "name": "Evil Druid Card"
+  },
+  "orcWarrior": {
+    "roId": 4066,
+    "ko": "오크워리어카드.bmp",
+    "dir": "cardbmp",
+    "name": "Orc Warrior Card"
+  },
+  "orcArcher": {
+    "roId": 4256,
+    "ko": "오크아쳐카드.bmp",
+    "dir": "cardbmp",
+    "name": "Orc Archer Card"
+  },
+  "zenorc": {
+    "roId": 4096,
+    "ko": "제노크카드.bmp",
+    "dir": "cardbmp",
+    "name": "Zenorc Card"
+  },
+  "ghoul": {
+    "roId": 4110,
+    "ko": "구울카드.bmp",
+    "dir": "cardbmp",
+    "name": "Ghoul Card"
+  },
+  "tirfing": {
+    "roId": 4254,
+    "ko": "오우거투스카드.bmp",
+    "dir": "cardbmp",
+    "name": "Ogretooth Card"
+  },
+  "wraith": {
+    "roId": 4190,
+    "ko": "레이쓰카드.bmp",
+    "dir": "cardbmp",
+    "name": "Wraith Card"
+  },
+  "abysmalKnight": {
+    "roId": 4140,
+    "ko": "칼리츠버그카드.bmp",
+    "dir": "cardbmp",
+    "name": "Abysmal Knight Card"
+  },
+  "darkLord": {
+    "roId": 4168,
+    "ko": "다크로드카드.bmp",
+    "dir": "cardbmp",
+    "name": "Dark Lord Card"
+  },
+  "lunatic": {
+    "roId": 4006,
+    "ko": "루나틱카드.bmp",
+    "dir": "cardbmp",
+    "name": "Lunatic Card"
+  },
+  "chocho": {
+    "roId": 4009,
+    "ko": "촌촌카드.bmp",
+    "dir": "cardbmp",
+    "name": "Chonchon Card"
+  },
+  "eddga": {
+    "roId": 4123,
+    "ko": "에드가카드.bmp",
+    "dir": "cardbmp",
+    "name": "Eddga Card"
+  },
+  "pasana": {
+    "roId": 4099,
+    "ko": "파사나카드.bmp",
+    "dir": "cardbmp",
+    "name": "Pasana Card"
+  },
+  "petit": {
+    "roId": 4118,
+    "ko": "지상쁘띠카드.bmp",
+    "dir": "cardbmp",
+    "name": "Earth Petite Card"
+  },
+  "merman": {
+    "roId": 4199,
+    "ko": "머맨카드.bmp",
+    "dir": "cardbmp",
+    "name": "Merman Card"
+  },
+  "nineTail": {
+    "roId": 4159,
+    "ko": "구미호카드.bmp",
+    "dir": "cardbmp",
+    "name": "Nine Tail Card"
+  },
+  "wolf": {
+    "roId": 4029,
+    "ko": "울프카드.bmp",
+    "dir": "cardbmp",
+    "name": "Wolf Card"
+  },
+  "snowier": {
+    "roId": 4415,
+    "ko": "스노이어카드.bmp",
+    "dir": "cardbmp",
+    "name": "Snowier Card"
+  },
+  "marineSphere": {
+    "roId": 4084,
+    "ko": "마린스피어카드.bmp",
+    "dir": "cardbmp",
+    "name": "Marine Sphere Card"
+  },
+  "kapha": {
+    "roId": 4287,
+    "ko": "캇파카드.bmp",
+    "dir": "cardbmp",
+    "name": "Kapha Card"
+  },
+  "liMeMangRyang": {
+    "roId": 4265,
+    "ko": "이매망량카드.bmp",
+    "dir": "cardbmp",
+    "name": "Jing Guai Card"
+  },
+  "metaller": {
+    "roId": 4057,
+    "ko": "메틀러카드.bmp",
+    "dir": "cardbmp",
+    "name": "Metaller Card"
+  },
+  "anacondaq": {
+    "roId": 4062,
+    "ko": "아나콘다크카드.bmp",
+    "dir": "cardbmp",
+    "name": "Anacondaq Card"
+  },
+  "savage": {
+    "roId": 4078,
+    "ko": "새비지카드.bmp",
+    "dir": "cardbmp",
+    "name": "Savage Card"
+  },
+  "stapo": {
+    "roId": 4424,
+    "ko": "스태포카드.bmp",
+    "dir": "cardbmp",
+    "name": "Stapo Card"
+  }
+}

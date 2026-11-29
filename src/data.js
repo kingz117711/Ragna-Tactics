@@ -6,6 +6,7 @@ import GEAR_CATALOG from './gear-catalog.json' with { type: 'json' };
 import GEAR_SHOP_KEYS from './gear-shop.json' with { type: 'json' };
 // Generated from rAthena's item combination database by scripts/build_gear_sets.py.
 import GEAR_SET_DATA from './gear-sets.json' with { type: 'json' };
+import ROSTER from './roster.json' with { type: 'json' };
 
 export const HUNT_RADII = [3, 6, 10];
 export const DEFAULT_HUNT_RADIUS = 6;
@@ -16,7 +17,7 @@ export const OFFLINE_CAP = 4 * 60 * 60;
 // Coordinates are game-world units; source-map names in MAP-RESEARCH.md are visual references.
 export const MAPS = {
   meadow: {
-    id: 'meadow', name: 'South Prontera', subtitle: 'A quiet beginning', tier: 'FIELD · LV 1–4', color: '#91b27d', monster: 'poring', count: 12, radius: 16,
+    id: 'meadow', name: 'South Prontera', subtitle: 'A quiet beginning', tier: 'FIELD · LV 1–4', color: '#91b27d', monster: 'poring', alternateMonster: 'fabre', count: 12, radius: 16,
     bounds: { x: 42, y: 32 }, terrain: { base: 'grass_olive', accent: 'grass_blossom', path: 'dirt_path', edge: 'cliff_rock' },
     camp: { x: -35, y: 26 }, deploy: { x: -27, y: 19 },
     zones: [
@@ -62,11 +63,16 @@ export const MAPS = {
       ],
     },
   },
-  payon: { id: 'payon', name: 'Payon Cave', subtitle: 'Lanterns beneath the eastern ridge', tier: 'DUNGEON · LV 12–18', color: '#a49bb9', monster: 'zombie', count: 8, radius: 16, bounds: { x: 29, y: 27 }, terrain: { base: 'ruin_cobble', accent: 'cliff_rock', path: 'dirt_payon', edge: 'cliff_rock' }, road: [[[-26, 20], [-12, 12], [-3, 1], [10, -8], [26, -19]]], scenery: { border: ['rock_cliff_crag', 'rock_boulder_mossy'] } },
-  morroc: { id: 'morroc', name: 'Sograt Desert', subtitle: 'The southern caravan road', tier: 'FIELD · LV 8–14', color: '#cba976', monster: 'scorpion', count: 8, radius: 16, bounds: { x: 33, y: 27 }, terrain: { base: 'sand', accent: 'sand_dark', path: 'dirt_path', edge: 'cliff_sand' }, road: [[[-30, 22], [-17, 13], [-4, 4], [10, -5], [29, -21]]], scenery: { border: ['rock_boulder_mossy', 'rock_cliff_crag'] } },
+  payon: { id: 'payon', name: 'Payon Cave', subtitle: 'Lanterns beneath the eastern ridge', tier: 'DUNGEON · LV 12–18', color: '#a49bb9', monster: 'zombie', alternateMonster: 'skeleton', count: 8, radius: 16, bounds: { x: 29, y: 27 }, terrain: { base: 'ruin_cobble', accent: 'cliff_rock', path: 'dirt_payon', edge: 'cliff_rock' }, road: [[[-26, 20], [-12, 12], [-3, 1], [10, -8], [26, -19]]], scenery: { border: ['rock_cliff_crag', 'rock_boulder_mossy'] } },
+  morroc: { id: 'morroc', name: 'Sograt Desert', subtitle: 'The southern caravan road', tier: 'FIELD · LV 8–14', color: '#cba976', monster: 'scorpion', alternateMonster: 'peco', count: 8, radius: 16, bounds: { x: 33, y: 27 }, terrain: { base: 'sand', accent: 'sand_dark', path: 'dirt_path', edge: 'cliff_sand' }, road: [[[-30, 22], [-17, 13], [-4, 4], [10, -5], [29, -21]]], scenery: { border: ['rock_boulder_mossy', 'rock_cliff_crag'] } },
   arena: { id: 'arena', boss: true, name: 'Labyrinth Forest', subtitle: 'Baphomet awakens among the ruins', tier: 'BOSS · PARTY RECOMMENDED', color: '#807e95', monster: 'baphomet', count: 1, radius: 16, bounds: { x: 22, y: 20 }, terrain: { base: 'ruin_cobble', accent: 'cliff_rock', path: 'ruin_cobble', edge: 'cliff_rock' }, scenery: { border: ['standing_stone', 'rock_cliff_crag'] } },
 };
 MAPS.lair = { id: 'lair', boss: true, name: 'Sograt Desert · Phreeoni', subtitle: 'Phreeoni beneath the caravan road', tier: 'MVP · LV 18+', color: '#c38667', monster: 'phreeoni', count: 1, radius: 16, bounds: { x: 25, y: 23 }, terrain: { base: 'sand_dark', accent: 'sand', path: 'sand', edge: 'cliff_sand' }, scenery: { border: ['rock_cliff_crag', 'rock_boulder_mossy'] } };
+// Shared placement source for spawning, loading, collection UI and achievements.
+// Candidate destinations in roster.json never make a monster playable.
+export const PLACED_MONSTERS = [...new Set(Object.values(MAPS).flatMap(map =>
+  [map.monster, map.alternateMonster, ...(map.zones || []).map(zone => zone.kind)].filter(Boolean)))];
+
 export const mapBounds = mapId => MAPS[mapId]?.bounds || { x: 15, y: 15 };
 export const JOBS = {
   novice: { name: 'Novice', native: 0, role: 'A new beginning', hp: 100, atk: 10, def: 1, range: 1.8, speed: 3.1, interval: 1.05, skill: 'First Aid', cost: 8, cooldown: 10, description: 'Recover your own HP. Learn the basics before choosing a path.' },
@@ -188,7 +194,9 @@ export const ELEMENTS = {
   wind: { name:'Wind', beats:'water', mage:'Lightning Bolt', wizard:'Lord of Vermilion' },
   earth: { name:'Earth', beats:'wind', mage:'Stone Spike', wizard:'Heaven’s Drive' },
 };
-export const AFFINITIES = { zombie:'undead', skeleton:'undead', poring:'water', fabre:'earth', willow:'earth', peco:'fire', scorpion:'fire', phreeoni:'wind', baphomet:'neutral' };
+Object.assign(MONSTERS, ROSTER.monsters);
+export const AFFINITIES = { zombie:'undead', skeleton:'undead', poring:'water', fabre:'earth', willow:'earth', peco:'fire', scorpion:'fire', phreeoni:'wind', baphomet:'neutral',
+  ...Object.fromEntries(Object.entries(ROSTER.monsters).map(([id, mob]) => [id, mob.element])) };
 export function spellElement(c) {
   const job = combatJob(c.job);
   if (job === 'acolyte' || job === 'priest') return c.element === 'holy' ? 'holy' : null;
@@ -210,6 +218,10 @@ export const BOUNTIES = {
   harvest: { name: 'Jellopy harvest', map: 'meadow', target: 'poring', count: 12, zeny: 70, item: 'iron' },
   timber: { name: 'Willow patrol', map: 'forest', target: 'willow', count: 16, zeny: 160, item: 'guard' },
   caravan: { name: 'Caravan escort', map: 'morroc', target: 'scorpion', count: 20, zeny: 420, item: 'iron' },
+  graves: { name: 'Clear the graves', map: 'payon', target: 'zombie', count: 15, zeny: 300, item: 'iron' },
+  porings: { name: 'Poring cull', map: 'meadow', target: 'poring', count: 30, zeny: 150, item: 'guard' },
+  herd: { name: 'Stray Peco herd', map: 'morroc', target: 'peco', count: 10, zeny: 260, item: 'iron' },
+  grove: { name: 'Willow grove', map: 'forest', target: 'willow', count: 30, zeny: 420, item: 'guard' },
 };
 export const ATTRIBUTES = {
   str: { name: 'Strength', short: 'STR', effect: 'Melee Status ATK & weapon mastery (secondary for ranged)' },
@@ -223,12 +235,23 @@ export const MAX_BASE_LEVEL = 150;
 export const MAX_ASPD = 192;
 export const BASE_STAT_CAP = 120;
 export const ATTRIBUTE_CAP = BASE_STAT_CAP - 1;
+// Hand-picked card combos. A combo is active while every listed card is socketed on the
+// adventurer's gear (or their legacy card slot). These are original designs, not imported combos.
+export const CARD_COMBOS = [
+  { id: 'desert-hunt', name: 'Desert Hunt', cards: ['scorpion', 'skeleton'], bonus: { atk: 12 }, description: '+12 ATK' },
+  { id: 'stone-guard', name: 'Stone Guard', cards: ['peco', 'phreeoni'], bonus: { def: 10 }, description: '+10 DEF' },
+  { id: 'pack-rider', name: 'Pack Rider', cards: ['peco', 'scorpion'], bonus: { def: 6, hp: 80 }, description: '+6 DEF · +80 Max HP' },
+  { id: 'mvp-banner', name: 'MVP Banner', cards: ['phreeoni', 'scorpion', 'skeleton'], bonus: { atk: 20, hp: 200 }, description: '+20 ATK · +200 Max HP' },
+];
+
 export const CARDS = {
   skeleton: { name:'Archer Skeleton Card', roId: 4094, art: '/assets/card-art/skeleton.png', icon: '/assets/card-art/card-icon.png', slotLabel: 'Weapon', description:'+8 ATK', atk:8, def:0 },
   phreeoni: { name: 'Phreeoni Card', roId: 4121, art: '/assets/card-art/phreeoni.png', icon: '/assets/card-art/card-icon.png', slotLabel: 'Weapon · MVP', mvp: true, description: '+4 ATK · +3 DEF', atk: 4, def: 3 },
   scorpion: { name: 'Scorpion Card', roId: 4068, art: '/assets/card-art/scorpion.png', icon: '/assets/card-art/card-icon.png', slotLabel: 'Weapon', description: '+6 ATK', atk: 6, def: 0 },
   peco: { name: 'Peco Peco Card', roId: 4031, art: '/assets/card-art/peco.png', icon: '/assets/card-art/card-icon.png', slotLabel: 'Armor', description: '+4 DEF', atk: 0, def: 4 },
 };
+Object.assign(CARDS, ROSTER.cards);
+export const PLACED_CARDS = PLACED_MONSTERS.filter(id => CARDS[id] && !CARDS[id].staged && CARDS[id].art);
 export const MATERIAL_RO_IDS = {
   Jellopy: 909,
   Fluff: 914,

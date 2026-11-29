@@ -16,16 +16,46 @@
       "bytes": 69136
     },
     {
+      "local": "mobs/1004.webp",
+      "source": "assets/native-fields/v1/mobs/1004.webp",
+      "sha256": "da0b5b20def9b9e35ada71cc9bb9583ba204e0ff210bce73be705d675d9a7b36",
+      "bytes": 309996
+    },
+    {
+      "local": "mobs/1005.webp",
+      "source": "assets/native-fields/v1/mobs/1005.webp",
+      "sha256": "96db3339991e2f183d4dd19855425b3a79710381ad958fbadbcd46be41c20303",
+      "bytes": 111096
+    },
+    {
       "local": "mobs/1007.webp",
       "source": "assets/native-fields/v1/mobs/1007.webp",
       "sha256": "59cb7322c7383f829cae30bdc53bce88d5ac69b8f67dff0546ec846a5ea305ca",
       "bytes": 22992
     },
     {
+      "local": "mobs/1008.webp",
+      "source": "assets/native-fields/v1/mobs/1008.webp",
+      "sha256": "8f41c49ca5f2622ac7bc17530d158e89a656a28e6f524d44468394f463ce08c2",
+      "bytes": 74852
+    },
+    {
       "local": "mobs/1010.webp",
       "source": "assets/native-fields/v1/mobs/1010.webp",
       "sha256": "a1d63d3ee5e5e08f287c876ae068b296368f40e5389c3f94142bc57e66941f50",
       "bytes": 403510
+    },
+    {
+      "local": "mobs/1011.webp",
+      "source": "assets/native-fields/v1/mobs/1011.webp",
+      "sha256": "23a01c3dbe527d459c6add58e428e7092028306b29b0bbc04c1e828e0efc72ad",
+      "bytes": 30654
+    },
+    {
+      "local": "mobs/1013.webp",
+      "source": "assets/native-fields/v1/mobs/1013.webp",
+      "sha256": "3db1c67f294e5d86afbf4981d25883d7862897a9ca9711f33de6045973d2e5ea",
+      "bytes": 350574
     },
     {
       "local": "mobs/1015.webp",
@@ -46,16 +76,238 @@
       "bytes": 227188
     },
     {
+      "local": "mobs/1023.webp",
+      "source": "assets/native-fields/v1/mobs/1023.webp",
+      "sha256": "1952ce2de3e9b9dc7b1d5fd09e7a74db0b6a9b9e43e9784bb04405819bbae87c",
+      "bytes": 697896
+    },
+    {
+      "local": "mobs/1029.webp",
+      "source": "assets/native-fields/v1/mobs/1029.webp",
+      "sha256": "c118f30467450ee37ed15ebbbabdcd1841fc5062b3fc885cf24e7f897b336c91",
+      "bytes": 549346
+    },
+    {
+      "local": "mobs/1030.webp",
+      "source": "assets/native-fields/v1/mobs/1030.webp",
+      "sha256": "7ea24cbc86ae90bdc4a5a4082007379ec905c3a60f0b1d65ad094b7682439cf4",
+      "bytes": 51244
+    },
+    {
+      "local": "mobs/1036.webp",
+      "source": "assets/native-fields/v1/mobs/1036.webp",
+      "sha256": "4f37b29be45403cde64e0db4a0cb51b2e88dcdaebf523c81e7663cb4d53239cb",
+      "bytes": 523956
+    },
+    {
       "local": "mobs/1039.webp",
       "source": "assets/native-fields/v1/mobs/1039.webp",
       "sha256": "41d085ceebf004a6ecb3acd06bad27b84add1c16ac7aa22d419c6443822d41f4",
       "bytes": 523740
     },
     {
+      "local": "mobs/1041.webp",
+      "source": "assets/native-fields/v1/mobs/1041.webp",
+      "sha256": "8f0120b2a5d1b811044e85131f32faab41640fb0ce817f781df53917306ed512",
+      "bytes": 285454
+    },
+    {
+      "local": "mobs/1044.webp",
+      "source": "assets/native-fields/v1/mobs/1044.webp",
+      "sha256": "d57fc64445b3b4308847cbaab6d56680d5b9ebfd72a46a28a518cefb2078f0d8",
+      "bytes": 181044
+    },
+    {
+      "local": "mobs/1052.webp",
+      "source": "assets/native-fields/v1/mobs/1052.webp",
+      "sha256": "0d4390b89160fc2187f0dafd963d4bce05ed5d724d28327fd0d4c62a3560a92c",
+      "bytes": 909476
+    },
+    {
+      "local": "mobs/1063.webp",
+      "source": "assets/native-fields/v1/mobs/1063.webp",
+      "sha256": "becc5261ca948ae4cbb7bc9af23ce4448e7c8dbf6dbb01d851c258c02631ed47",
+      "bytes": 41400
+    },
+    {
+      "local": "mobs/1073.webp",
+      "source": "assets/native-fields/v1/mobs/1073.webp",
+      "sha256": "e23fc5c96998903325bd0b60c361f7470574f928b8635a9468297a51c1d6ca29",
+      "bytes": 594016
+    },
+    {
+      "local": "mobs/1076.webp",
+      "source": "assets/native-fields/v1/mobs/1076.webp",
+      "sha256": "71ed9afe5bac40f6262c5b5e7e57f5e4360eece3d91da900d17757ee196e73c8",
+      "bytes": 296380
+    },
+    {
+      "local": "mobs/1098.webp",
+      "source": "assets/native-fields/v1/mobs/1098.webp",
+      "sha256": "feaeb2662d6d90ef4342b12b79dac01455ce9be7360fb1f537abbf96553dbd57",
+      "bytes": 1747068
+    },
+    {
+      "local": "mobs/1108.png",
+      "source": "assets/native-fields/v1/mobs/1108.png",
+      "sha256": "6919befee3c38c66808b6910266d88951321521e890aba93fbe1611717b69b04",
+      "bytes": 1034550
+    },
+    {
+      "local": "mobs/1115.png",
+      "source": "assets/native-fields/v1/mobs/1115.png",
+      "sha256": "38ad46f0cef30405494276690da1be73d09683534f3de1311dd5f68704253de9",
+      "bytes": 3247214
+    },
+    {
+      "local": "mobs/1117.webp",
+      "source": "assets/native-fields/v1/mobs/1117.webp",
+      "sha256": "65b3f0affe1bd7c0471322678ca016bfa3a2b511d3f9592fd4fe4e661d1f525a",
+      "bytes": 1858770
+    },
+    {
+      "local": "mobs/1128.webp",
+      "source": "assets/native-fields/v1/mobs/1128.webp",
+      "sha256": "24884954090521cb4b496c4a6b45e85f43ce6fc785d567da8b6f3d46831a4290",
+      "bytes": 282162
+    },
+    {
+      "local": "mobs/1139.webp",
+      "source": "assets/native-fields/v1/mobs/1139.webp",
+      "sha256": "0ac198fb1099422a7e8b61ad0575cc6c0d4b4fcf6964b66e6f24e5a2a1ec502e",
+      "bytes": 417682
+    },
+    {
+      "local": "mobs/1142.png",
+      "source": "assets/native-fields/v1/mobs/1142.png",
+      "sha256": "0431b17e008ee6d27d60daf7075130af849772235d452577f938fa67affa9a99",
+      "bytes": 436753
+    },
+    {
+      "local": "mobs/1143.webp",
+      "source": "assets/native-fields/v1/mobs/1143.webp",
+      "sha256": "e0325853a4a946156335d9bf8f27cd615573011d582070a85bc5d7a07f55c140",
+      "bytes": 576828
+    },
+    {
+      "local": "mobs/1149.webp",
+      "source": "assets/native-fields/v1/mobs/1149.webp",
+      "sha256": "44ea939f4d4948fb72c4dabf786c4e81a8158261e69e23b8c7f2c6e17bbeac22",
+      "bytes": 1993112
+    },
+    {
+      "local": "mobs/1154.webp",
+      "source": "assets/native-fields/v1/mobs/1154.webp",
+      "sha256": "cfd484ced85a9511b13f3e32ab50b115a4f62f265c08d0dad52743261f40cd2f",
+      "bytes": 775220
+    },
+    {
+      "local": "mobs/1155.webp",
+      "source": "assets/native-fields/v1/mobs/1155.webp",
+      "sha256": "706d8814d2d6ede55ba8e82bbc08453eaa3baa505f10995f0ac138dad4e41142",
+      "bytes": 199484
+    },
+    {
       "local": "mobs/1159.webp",
       "source": "assets/native-fields/v1/mobs/1159.webp",
       "sha256": "c77598ddd97dcf5edec91de5c631223c1475420a26e2d1d6375528ff91d5ee06",
       "bytes": 791166
+    },
+    {
+      "local": "mobs/1166.webp",
+      "source": "assets/native-fields/v1/mobs/1166.webp",
+      "sha256": "e2ae20736674a6773ad7103c29d9ffc7c300cd29e014adb8e1ad098491cefe81",
+      "bytes": 212926
+    },
+    {
+      "local": "mobs/1177.webp",
+      "source": "assets/native-fields/v1/mobs/1177.webp",
+      "sha256": "f4a9b161bf44ceb6922ab7035453d6b31086842483c3c8fa70a42b0c651bb7bb",
+      "bytes": 480950
+    },
+    {
+      "local": "mobs/1179.webp",
+      "source": "assets/native-fields/v1/mobs/1179.webp",
+      "sha256": "cb4c1cca51e79a28c6d0e9c53a874e8bfa8e038af2df6044d5029cef1c844129",
+      "bytes": 230804
+    },
+    {
+      "local": "mobs/1180.webp",
+      "source": "assets/native-fields/v1/mobs/1180.webp",
+      "sha256": "125c0c46e32f2a634ef6800ca51117fc8575bb5fd8ed26358de2ba0ba258221f",
+      "bytes": 644984
+    },
+    {
+      "local": "mobs/1189.webp",
+      "source": "assets/native-fields/v1/mobs/1189.webp",
+      "sha256": "5391c71cf22fe683113ace626ac4ca84df4d8355f3f743accd915b09353a22a9",
+      "bytes": 590772
+    },
+    {
+      "local": "mobs/1192.webp",
+      "source": "assets/native-fields/v1/mobs/1192.webp",
+      "sha256": "547805636ba0e8a69516284a46325e86de721aba43afba86bff3f2c38d336730",
+      "bytes": 1569416
+    },
+    {
+      "local": "mobs/1204.webp",
+      "source": "assets/native-fields/v1/mobs/1204.webp",
+      "sha256": "063a1cae34b84f89c0990a11976103db9e57919938e7ba79c0af49e38ce76120",
+      "bytes": 1470194
+    },
+    {
+      "local": "mobs/1219.webp",
+      "source": "assets/native-fields/v1/mobs/1219.webp",
+      "sha256": "dd4b85448d7e99c8f1bc6fdb2fdeada5bb0cddc7572b992c0d68edb7123b4978",
+      "bytes": 3889772
+    },
+    {
+      "local": "mobs/1264.webp",
+      "source": "assets/native-fields/v1/mobs/1264.webp",
+      "sha256": "01633a8bbf946bde920342d22c4cfcc0023b495b480611c2d787787f1a90d98c",
+      "bytes": 348022
+    },
+    {
+      "local": "mobs/1272.webp",
+      "source": "assets/native-fields/v1/mobs/1272.webp",
+      "sha256": "045703db4a7fef85ce4365c849aa80ffb5ad8f2f1668e178caaf67eeb0a590d9",
+      "bytes": 1830254
+    },
+    {
+      "local": "mobs/1278.webp",
+      "source": "assets/native-fields/v1/mobs/1278.webp",
+      "sha256": "9a2c5c5c045028f2163240445306e067620cadb760654371c04654b0529873e5",
+      "bytes": 2568624
+    },
+    {
+      "local": "mobs/1323.webp",
+      "source": "assets/native-fields/v1/mobs/1323.webp",
+      "sha256": "873732aea61b6a552dc5b927702b35dac95ea7a02afe839aff3ba7eee6956b99",
+      "bytes": 712376
+    },
+    {
+      "local": "mobs/1406.webp",
+      "source": "assets/native-fields/v1/mobs/1406.webp",
+      "sha256": "5cce4c371606dbfbeff38134675827c22533ee805e4accae4ad05da08c2f0d78",
+      "bytes": 1065138
+    },
+    {
+      "local": "mobs/1517.webp",
+      "source": "assets/native-fields/v1/mobs/1517.webp",
+      "sha256": "beaeef8fa50f89543da42e46b10f7b7093188d348edf416d7c3183de7eea46f2",
+      "bytes": 563644
+    },
+    {
+      "local": "mobs/1775.png",
+      "source": "assets/native-fields/v1/mobs/1775.png",
+      "sha256": "f6f7d0e04723d7bb61d9fd7b001187eaedd1d4df2a167b52219a84e60a995253",
+      "bytes": 3774882
+    },
+    {
+      "local": "mobs/1836.webp",
+      "source": "assets/native-fields/v1/mobs/1836.webp",
+      "sha256": "611d0e2ed0b456e1540d55c3747260faeccaf93cc521d3da9226940e2a1e0352",
+      "bytes": 100194
     },
     {
       "local": "mobs/source-catalog.json",
