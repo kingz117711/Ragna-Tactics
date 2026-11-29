@@ -1246,13 +1246,38 @@ test('character panel: header rename, auto-allocate by build, full class tree an
   expect(attrs.str).toBeGreaterThan(attrs.int || 0);
 });
 
-test('dual themes, full-bleed HUD pods, non-blocking slide-over sheet, and hub tabs work and persist', async ({ page }) => {
+test('symmetrical tactical glass frame, dual themes, slide-over sheet, and revamped hub windows work and persist', async ({ page }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await boot(page);
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.locator('#first-deploy').click();
   await page.locator('#deployment-form button.primary').click();
   await expect(page.locator('#map-population')).toContainText('2 adventurers');
+
+  // Verify Symmetrical Tactical Glass Frame geometry, wide chat, and zero left-rail milestones.
+  const frameCheck = await page.evaluate(() => {
+    const sidebar = document.querySelector('.sidebar').getBoundingClientRect();
+    const roster = document.querySelector('.roster-panel').getBoundingClientRect();
+    const nav = document.querySelector('.navigator-panel').getBoundingClientRect();
+    const dock = document.querySelector('.bottom-dock').getBoundingClientRect();
+    const chat = document.getElementById('chat').getBoundingClientRect();
+    const field = document.getElementById('battlefield').getBoundingClientRect();
+    return {
+      leftWidth: Math.round(sidebar.width),
+      rightWidth: Math.round(roster.width),
+      navWidth: Math.round(nav.width),
+      chatWidth: Math.round(chat.width),
+      dockAligned: Math.round(dock.left) === Math.round(sidebar.right) && Math.round(dock.right) === Math.round(roster.left),
+      fieldFramed: Math.round(field.left) === Math.round(sidebar.right) && Math.round(field.right) === Math.round(roster.left) && Math.round(field.bottom) === Math.round(dock.top),
+      leftHasMilestones: Boolean(document.querySelector('.sidebar #milestones')),
+    };
+  });
+  expect(frameCheck.leftWidth).toBe(frameCheck.rightWidth);
+  expect(frameCheck.navWidth).toBe(frameCheck.rightWidth);
+  expect(frameCheck.chatWidth).toBeGreaterThanOrEqual(350);
+  expect(frameCheck.dockAligned).toBe(true);
+  expect(frameCheck.fieldFramed).toBe(true);
+  expect(frameCheck.leftHasMilestones).toBe(false);
   await page.screenshot({ path: 'artifacts/theme-dark-hud.png' });
 
   // Open non-blocking slide-over Character Sheet via 1-click Sheet pill while live field stays visible.
@@ -1262,14 +1287,12 @@ test('dual themes, full-bleed HUD pods, non-blocking slide-over sheet, and hub t
   const overlapCheck = await page.evaluate(() => {
     const field = document.getElementById('battlefield').getBoundingClientRect();
     const drawer = document.getElementById('adventurer-panel').getBoundingClientRect();
-    const hitAtFieldCenter = document.elementFromPoint(460, 480);
+    const hitAtFieldLeft = document.elementFromPoint(Math.round(field.left + 120), Math.round(field.top + field.height / 2));
     return {
-      fullBleed: field.width === window.innerWidth && field.height === window.innerHeight,
       drawerWidth: drawer.width,
-      fieldInteractiveBesideDrawer: hitAtFieldCenter?.id === 'battlefield',
+      fieldInteractiveBesideDrawer: hitAtFieldLeft?.id === 'battlefield',
     };
   });
-  expect(overlapCheck.fullBleed).toBe(true);
   expect(overlapCheck.drawerWidth).toBeGreaterThanOrEqual(340);
   expect(overlapCheck.fieldInteractiveBesideDrawer).toBe(true);
   await page.locator('[data-workspace-page="gear"]').click();
@@ -1287,14 +1310,28 @@ test('dual themes, full-bleed HUD pods, non-blocking slide-over sheet, and hub t
   await expect(page.locator('#adventurer-panel')).toBeHidden();
   await page.screenshot({ path: 'artifacts/theme-light-hud.png' });
 
-  // Cross-hub modal tabs switch cleanly between Merchant, Guild Bag, and Forge & Vault.
+  // Verify revamped hub windows & cross-hub tabs across both Town and Codex groups.
   await page.locator('[data-action="merchant"]').click();
   await expect(page.locator('#modal-title')).toHaveText('Camp merchant');
-  await page.screenshot({ path: 'artifacts/theme-light-merchant.png' });
   await page.locator('#modal [data-hub-tab="bag"]').click();
   await expect(page.locator('#modal-title')).toContainText('Insignias & Relics');
   await page.locator('#modal [data-hub-tab="storage"]').click();
   await expect(page.locator('#modal-title')).toContainText('fruits of your adventures');
+  await expect(page.locator('.forge-recipe-card').first()).toBeVisible();
+  await page.locator('#modal [data-hub-tab="bounties"]').click();
+  await expect(page.locator('.bounty-card').first()).toBeVisible();
+  await page.locator('#modal [data-hub-tab="pets"]').click();
+  await expect(page.locator('.pet-egg-card').first()).toBeVisible();
+  await page.locator('#modal-close').click();
+
+  await page.locator('#world-button').click();
+  await expect(page.locator('.world-map-banner').first()).toBeVisible();
+  await page.locator('#modal [data-hub-tab="guide"]').click();
+  await expect(page.locator('.guide-card').first()).toBeVisible();
+  await page.locator('#modal [data-hub-tab="book"]').click();
+  await expect(page.locator('.codex-trophy-card').first()).toBeVisible();
+  await page.locator('#modal [data-hub-tab="guild"]').click();
+  await expect(page.locator('.guild-milestone-card').first()).toBeVisible();
   await page.locator('#modal-close').click();
 
   await page.reload();

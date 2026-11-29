@@ -23,8 +23,9 @@ for (const radius of HUNT_RADII) radiusControl.add(new Option(String(radius), St
 radiusControl.value = String(DEFAULT_HUNT_RADIUS);
 let pendingJob = null, statDraft = {};
 let workspacePage = 'overview', workspaceSlot = 'weapon', workspaceOpen = false, inspectedId;
-let multiSelect = false, tacticsExpanded = false, commandTab = 'orders';
+let multiSelect = false, tacticsExpanded = false, goalsExpanded = false, commandTab = 'orders';
 let bagSlotFilter = 'all', currentHubTab = null;
+let guideElementFilter = 'all', guideSearchQuery = '', codexSection = 'all';
 
 let atlasLevel = '', atlasPlayable = false, atlasFromDeployment = false;
 // GM tools are opt-in: `?gm=1` in the URL enables the tab on this device and the
@@ -96,13 +97,14 @@ function hubMarkup(activeId) {
   if (!group) return '';
   return `<nav class="hub-tabs" aria-label="Hub sections">${group.map(([id, label]) => `<button type="button" data-hub-tab="${id}" ${id === activeId ? 'aria-current="page"' : ''}>${label}</button>`).join('')}</nav>`;
 }
-function html(id, content) { if ($(id).innerHTML !== content) $(id).innerHTML = content; }
+function html(id, content) { const el = $(id); if (el && el.innerHTML !== content) el.innerHTML = content; }
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500); }
 function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) {
   const wasOpen = modal.open;
   const prevHub = currentHubTab;
   currentHubTab = hub;
-  modal.classList.remove('character-dialog', 'monitor-dialog', 'atlas-dialog', 'gm-dialog');
+  modal.classList.remove('character-dialog', 'monitor-dialog', 'atlas-dialog', 'gm-dialog', 'hub-dialog');
+  if (hub) modal.classList.add('hub-dialog');
   $('modal-title').textContent = title;
   $('modal-eyebrow').textContent = eyebrow;
   html('modal-hub-tabs', hubMarkup(hub));
@@ -259,11 +261,6 @@ function renderUI() {
   }
   const limit = rosterLimit(state), unlocked = state.characters.length < limit;
   $('recruit-label').textContent = unlocked ? 'Recruit a new Novice' : state.characters.length === 5 ? 'Your roster is complete' : 'Unlock your next adventurer';
-  html('milestones', [
-    [state.milestones.bossKills >= 1, 'Defeat Baphomet', 'Unlock adventurer slot 3'],
-    [state.milestones.forestKills >= 35, `${MAPS.forest.name} · ${Math.min(35, state.milestones.forestKills)}/35 kills`, 'Unlock another roster slot'],
-    [state.milestones.bossKills >= 3, `Baphomet clears · ${Math.min(3, state.milestones.bossKills)}/3`, 'Field your five-person roster'],
-  ].map(([done, title, subtitle]) => `<div class="milestone ${done ? 'complete' : ''}"><span class="diamond">${done ? '◆' : '◇'}</span><div><b>${title}</b><br>${subtitle}</div></div>`).join(''));
   renderInspector(units);
   html('party-monitor', partyMonitor(units));
   renderCommandDeck();
@@ -425,64 +422,250 @@ function shopStock() {
   return SHOP_BANDS.map((band, index) => ({ band, items: stock.filter(item => shopBand(item) === index) }))
     .filter(group => group.items.length);
 }
-// The collection book: achievements to claim, and an index of what your adventurers have recorded.
-function collectionBook() {
+// Roster Slot Unlock Milestones — relocated from the left map rail into Guild & Recruitment.
+function rosterMilestoneMarkup() {
+  const forestNow = Math.min(35, state.milestones.forestKills || 0);
+  const bossNow = Math.min(3, state.milestones.bossKills || 0);
+  const entries = [
+    { slot: 'Slot 3', done: (state.milestones.bossKills || 0) >= 1, title: 'Defeat Baphomet once', sub: (state.milestones.bossKills || 0) >= 1 ? 'Unlocked · 1 / 1 clear' : '0 / 1 Labyrinth clear', pct: (state.milestones.bossKills || 0) >= 1 ? 100 : 0 },
+    { slot: 'Slot 4', done: forestNow >= 35, title: `Clear ${MAPS.forest.name}`, sub: `${forestNow} / 35 enemies defeated`, pct: Math.round(forestNow / 35 * 100) },
+    { slot: 'Slot 5', done: bossNow >= 3, title: 'Master Baphomet (3 clears)', sub: `${bossNow} / 3 Labyrinth clears`, pct: Math.round(bossNow / 3 * 100) },
+  ];
+  return `<div class="guild-milestone-grid">${entries.map(m => `<article class="guild-milestone-card ${m.done ? 'is-complete' : ''}">
+    <div class="guild-milestone-top"><span>${m.slot}</span><span>${m.done ? '✓ Unlocked' : '◇ Locked'}</span></div>
+    <strong>${esc(m.title)}</strong>
+    <small>${esc(m.sub)}</small>
+    <div class="progress"><i style="width:${m.pct}%"></i></div>
+  </article>`).join('')}</div>`;
+}
+
+// 12 Bespoke Ragnarok-Inspired Heraldic Guild Crests
+const GUILD_CRESTS = {
+  'slot-1': ['Prontera Cross', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M5 9h14M8 5l4-3 4 3M8 19l4 3 4-3"/><circle cx="12" cy="9" r="2.5"/></svg>'],
+  'slot-2': ['Rune Blade', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5L19.5 3l-1.5 5-9.5 9.5-3.5-3.5L14.5 4.5z"/><path d="M4 20l3.5-3.5M3 13l8 8"/></svg>'],
+  'slot-3': ['Valkyrie Wing', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c2-8 7-13 16-14-3 4-4 7-3 10-3-1-5 0-7 2 1-2 0-4-2-4-1 3-2 5-4 6z"/></svg>'],
+  'slot-4': ['Poring Crown', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16c0-4.4 3.6-8 8-8s8 3.6 8 8c0 2.2-1.8 4-4 4H8c-2.2 0-4-1.8-4-4z"/><path d="M8 8l2-4 2 2.5L14 4l2 4"/><circle cx="12" cy="5" r="0.8" fill="currentColor"/></svg>'],
+  'slot-5': ['Aegis Shield', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3.5v5.5c0 5-3.5 8.2-8 10-4.5-1.8-8-5-8-10V6.5L12 3z"/><path d="M12 7v10M8.5 11h7"/></svg>'],
+  'slot-6': ['Astral Star', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 14.8 9.2 22 12 14.8 14.8 12 22 9.2 14.8 2 12 9.2 9.2 12 2"/><circle cx="12" cy="12" r="2"/></svg>'],
+  'slot-7': ['Morroc Sun', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"/></svg>'],
+  'slot-8': ['Payon Lotus', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4c2.5 3.5 3.5 7 0 12-3.5-5-2.5-8.5 0-12z"/><path d="M12 16c3.5-1 6.5-3.5 7.5-7.5-3.5.5-6 2.5-7.5 7.5z"/><path d="M12 16c-3.5-1-6.5-3.5-7.5-7.5 3.5.5 6 2.5 7.5 7.5z"/><path d="M7 19h10"/></svg>'],
+  'slot-9': ['Twin Katars', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16M20 4L4 20M4 9V4h5M20 9V4h-5"/></svg>'],
+  'slot-10': ['Yggdrasil Leaf', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9"/><path d="M12 3C7 6 5 11 7 15c2.5 1.5 7.5 1.5 10 0 2-4 0-9-5-12z"/><path d="M9 12l3-2 3 2"/></svg>'],
+  'slot-11': ['Dragon Crest', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19c1-4 4-6 8-6 3 0 5-2 5-5 0-2.5-2-4.5-4.5-4.5-2 0-3.5 1.2-4 3L7 5l1.5 4.5C6 11 4.5 14.5 6 19z"/></svg>'],
+  'slot-12': ['Baphomet Horns', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l-4-7 4-3 4 3-4 7z"/><path d="M8 12C4 11 2.5 7.5 4.5 4.5 6.5 3 9 4.5 9.5 7"/><path d="M16 12c4-1 5.5-4.5 3.5-7.5C17.5 3 15 4.5 14.5 7"/></svg>'],
+};
+const DEFAULT_GUILD_CREST_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3.2v5.3c0 4.8-3.2 7.9-7.5 9.5-4.3-1.6-7.5-4.7-7.5-9.5V6.2L12 3z"/><circle cx="12" cy="11.5" r="2.5"/></svg>';
+const PET_EGG_COLORS = { common: 'var(--text-secondary)', rare: 'var(--green)', epic: 'var(--accent)', legendary: 'var(--zeny-ink)' };
+const PET_EGG_SVG = '<svg viewBox="0 0 24 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5C7.2 2.5 3.5 10 3.5 16.5 3.5 22 7.3 25.5 12 25.5s8.5-3.5 8.5-9C20.5 10 16.8 2.5 12 2.5z"/><path d="M6.5 15l3-2 2.5 2.5 2.8-2.5 2.7 2"/></svg>';
+
+// The collection book: achievements to claim, bestiary stamps, 300x400 card binder, and gear index.
+function collectionBook(opts) {
+  if (opts !== true) codexSection = 'all';
   ensureRecords(state);
   const records = state.collection;
-  const achievements = achievementState(state).map(a => {
-    const claim = a.claimedAt !== null ? '<span class="tiny muted">Claimed</span>'
-      : `<button data-achievement-claim="${a.id}" ${a.complete ? '' : 'disabled'}>${a.complete ? `Claim · ${number(a.reward)}z` : 'In progress'}</button>`;
-    return `<div class="inventory-row ${a.complete ? '' : 'muted'}"><div><strong>${esc(a.name)}</strong><p>${esc(a.text)}</p></div>${claim}</div>`;
-  }).join('');
-  const monsters = PLACED_MONSTERS.map(id => {
-    const mob = MONSTERS[id];
-    const seen = records.monsters[id];
-    return `<div class="inventory-row"><div><strong>${seen ? esc(mob.name) : '???'}</strong><p>${seen ? `${number(seen)} defeated` : 'Not yet recorded'}</p></div></div>`;
-  }).join('');
-  const cards = PLACED_CARDS.map(id => [id, CARDS[id]]).map(([id, card]) => `<div class="inventory-row"><div><strong>${records.cards[id] ? esc(card.name) : '???'}</strong><p>${records.cards[id] ? 'Found' : 'Not yet found'}</p></div></div>`).join('');
-  const items = Object.keys(GEAR_ITEMS).length;
-  const found = Object.keys(records.items).length;
-  showModal('Collection book', `<p>Achievements pay Zeny once. The index fills in as your adventurers find things in the field.</p>
-    <h3>Achievements</h3>${achievements}
-    <h3>Monsters · ${PLACED_MONSTERS.filter(id => records.monsters[id]).length} / ${PLACED_MONSTERS.length}</h3>${monsters}
-    <h3>Cards · ${PLACED_CARDS.filter(id => records.cards[id]).length} / ${PLACED_CARDS.length}</h3>${cards}
-    <h3>Equipment · ${found} / ${items}</h3><p class="tiny muted">${found} distinct equipment types found so far.</p>${modalError}`, 'COLLECTION', { hub: 'book' });
+  const allAch = achievementState(state);
+  const claimedCount = allAch.filter(a => a.claimedAt !== null).length;
+  const seenMonsters = PLACED_MONSTERS.filter(id => records.monsters[id]).length;
+  const foundCards = PLACED_CARDS.filter(id => records.cards[id]).length;
+  const totalGear = Object.keys(GEAR_ITEMS).length;
+  const foundGearIds = Object.keys(records.items).filter(id => GEAR_ITEMS[id]);
+  const foundGear = Object.keys(records.items).length;
+
+  const kpis = `<div class="codex-kpi-grid">
+    <div class="hub-kpi-card is-zeny"><small>Trophies Claimed</small><strong>${claimedCount} / ${allAch.length}</strong><div class="progress"><i style="width:${Math.round(claimedCount / Math.max(1, allAch.length) * 100)}%"></i></div></div>
+    <div class="hub-kpi-card is-accent"><small>Bestiary Recorded</small><strong>${seenMonsters} / ${PLACED_MONSTERS.length}</strong><div class="progress"><i style="width:${Math.round(seenMonsters / PLACED_MONSTERS.length * 100)}%"></i></div></div>
+    <div class="hub-kpi-card is-accent"><small>Card Album</small><strong>${foundCards} / ${PLACED_CARDS.length}</strong><div class="progress"><i style="width:${Math.round(foundCards / PLACED_CARDS.length * 100)}%"></i></div></div>
+    <div class="hub-kpi-card"><small>Equipment Index</small><strong>${foundGear} / ${totalGear}</strong><div class="progress"><i style="width:${Math.round(foundGear / Math.max(1, totalGear) * 100)}%"></i></div></div>
+  </div>`;
+
+  const subtabs = `<div class="codex-subtabs" role="tablist" aria-label="Codex sections">
+    ${[['all', 'All Records'], ['trophies', `Achievements (${claimedCount}/${allAch.length})`], ['monsters', `Monsters (${seenMonsters}/${PLACED_MONSTERS.length})`], ['cards', `Cards (${foundCards}/${PLACED_CARDS.length})`], ['gear', `Equipment (${foundGear}/${totalGear})`]].map(([id, label]) =>
+      `<button type="button" class="codex-subtab ${codexSection === id ? 'is-on' : ''}" data-codex-tab="${id}">${esc(label)}</button>`
+    ).join('')}
+  </div>`;
+
+  const achievements = `<section class="codex-section" ${codexSection !== 'all' && codexSection !== 'trophies' ? 'hidden' : ''}>
+    <h3><span>Guild Achievements</span><small class="tiny muted">One-time Zeny bounties</small></h3>
+    <div class="codex-trophy-grid">${allAch.map(a => {
+      const stateCls = a.claimedAt !== null ? 'is-claimed' : a.complete ? 'is-ready' : 'is-locked';
+      const claim = a.claimedAt !== null
+        ? '<span class="codex-claimed-pill">Claimed</span>'
+        : `<button data-achievement-claim="${a.id}" ${a.complete ? '' : 'disabled'}>${a.complete ? `Claim · ${number(a.reward)}z` : `${number(a.reward)}z`}</button>`;
+      return `<article class="codex-trophy-card ${stateCls}">
+        <div class="codex-medal" aria-hidden="true">${a.claimedAt !== null ? '★' : a.complete ? '✦' : '◇'}</div>
+        <div class="codex-trophy-copy"><strong>${esc(a.name)}</strong><p>${esc(a.text)}</p></div>
+        ${claim}
+      </article>`;
+    }).join('')}</div>
+  </section>`;
+
+  const monsters = `<section class="codex-section" ${codexSection !== 'all' && codexSection !== 'monsters' ? 'hidden' : ''}>
+    <h3><span>Monsters · ${seenMonsters} / ${PLACED_MONSTERS.length}</span><small class="tiny muted">Bestiary stamps</small></h3>
+    <div class="codex-monster-grid">${PLACED_MONSTERS.map(id => {
+      const mob = MONSTERS[id], seen = records.monsters[id];
+      return `<article class="codex-stamp-card ${seen ? 'is-seen' : 'is-unseen'}">
+        <div class="codex-stamp-frame"><img src="${sprites.monsterPortrait(id)}" alt="" loading="lazy"></div>
+        <strong>${seen ? esc(mob.name) : '???'}</strong>
+        <small>${seen ? `${number(seen)} defeated` : 'Not yet recorded'}</small>
+      </article>`;
+    }).join('')}</div>
+  </section>`;
+
+  const cards = `<section class="codex-section" ${codexSection !== 'all' && codexSection !== 'cards' ? 'hidden' : ''}>
+    <h3><span>Cards · ${foundCards} / ${PLACED_CARDS.length}</span><small class="tiny muted">300×400 RO card binder</small></h3>
+    <div class="ro-card-grid">${PLACED_CARDS.map(id => [id, CARDS[id]]).map(([id, card]) => {
+      const hasFound = Boolean(records.cards[id]), loose = state.inventory.cards[id] || 0;
+      return `<article class="ro-card-tile ${hasFound ? 'is-owned' : 'is-unfound'}">
+        <div class="ro-card-frame">
+          <img src="${esc(card.art)}" alt="${hasFound ? esc(card.name) : 'Undiscovered card'}" loading="lazy">
+          <span class="ro-card-qty">${hasFound ? (loose ? `Found · ×${loose}` : 'Found') : 'Locked'}</span>
+        </div>
+        <div class="ro-card-meta">
+          <div class="ro-card-title-row"><img class="gear-icon" src="${esc(card.icon)}" alt="" width="18" height="18"><strong>${hasFound ? esc(card.name) : '???'}</strong></div>
+          <p>${hasFound ? esc(card.description) : 'Not yet found in the field.'}</p>
+        </div>
+      </article>`;
+    }).join('')}</div>
+  </section>`;
+
+  const gearShowcase = foundGearIds.length
+    ? `<div class="codex-gear-strip">${foundGearIds.slice(0, 36).map(id => {
+        const item = GEAR_ITEMS[id], icon = gearIconPath(item);
+        return `<span class="codex-gear-chip">${icon ? `<img src="${esc(icon)}" alt="" loading="lazy">` : ''}${esc(item.name)}</span>`;
+      }).join('')}${foundGearIds.length > 36 ? `<span class="codex-gear-chip">+${foundGearIds.length - 36} more</span>` : ''}</div>`
+    : '<p class="tiny muted">Buy or farm equipment to populate your guild armory index.</p>';
+
+  const equipmentSec = `<section class="codex-section" ${codexSection !== 'all' && codexSection !== 'gear' ? 'hidden' : ''}>
+    <h3><span>Equipment Armory Index · ${foundGear} / ${totalGear}</span><small class="tiny muted">${foundGear} distinct equipment types discovered</small></h3>
+    ${gearShowcase}
+  </section>`;
+
+  showModal('Collection book', `<div class="hub-lead-banner"><p>Achievements award one-time Zeny bounties. Every defeated monster, dropped card, and acquired piece of Ragnarok gear is permanently stamped into your guild codex.</p></div>
+    ${kpis}${subtabs}${achievements}${monsters}${cards}${equipmentSec}${modalError}`, 'GUILD CODEX', { hub: 'book' });
 }
+
 // Pets are tamed field monsters. Eggs hatch at camp, pets equip to one adventurer, and three of a grade merge up.
 function petName(pet) { return `${PET_GRADE_INFO[pet.grade].name} ${MONSTERS[pet.species].name}`; }
 function petsModal() {
   ensureRecords(state);
-  const eggs = PET_GRADES.map(grade => `<div class="inventory-row"><div><strong>${PET_GRADE_INFO[grade].name} egg</strong><p>${number(state.inventory.eggs[grade])} carried · hatch at camp</p></div><button data-egg-hatch="${grade}" ${state.inventory.eggs[grade] > 0 ? '' : 'disabled'}>Hatch</button></div>`).join('');
+  const totalEggs = PET_GRADES.reduce((sum, g) => sum + (state.inventory.eggs[g] || 0), 0);
+  const bondedCount = state.characters.filter(c => c.pet).length;
   const atCamp = state.characters.filter(c => !c.mapId);
-  const owners = atCamp.map(c => `<option value="${c.id}">${esc(c.name)}</option>`).join('');
+  const owners = atCamp.map(c => `<option value="${c.id}">${esc(c.name)} (${JOBS[c.job].name} Lv.${c.level})</option>`).join('');
+
+  const kpis = `<div class="pet-kpi-grid">
+    <div class="hub-kpi-card is-accent"><small>Unhatched Eggs</small><strong>${number(totalEggs)}</strong></div>
+    <div class="hub-kpi-card"><small>Sanctuary Kennel</small><strong>${number(state.inventory.pets.length)}</strong></div>
+    <div class="hub-kpi-card is-zeny"><small>Bonded Companions</small><strong>${bondedCount} / ${state.characters.length}</strong></div>
+    <div class="hub-kpi-card"><small>Adventurers at Camp</small><strong>${atCamp.length} ready</strong></div>
+  </div>`;
+
+  const eggs = `<div class="pet-egg-grid">${PET_GRADES.map(grade => {
+    const info = PET_GRADE_INFO[grade], count = state.inventory.eggs[grade] || 0;
+    return `<article class="pet-egg-card ${count > 0 ? 'has-stock' : ''}" style="--egg-ink:${PET_EGG_COLORS[grade] || 'var(--accent)'}">
+      <div class="pet-egg-art" aria-hidden="true">${PET_EGG_SVG}</div>
+      <strong>${esc(info.name)} Egg</strong>
+      <span class="pet-egg-aura">+${info.atk} ATK · +${info.def} DEF · +${info.hp} HP</span>
+      <span class="pet-egg-stock">${number(count)} carried</span>
+      <button data-egg-hatch="${grade}" ${count > 0 ? '' : 'disabled'}>Hatch</button>
+    </article>`;
+  }).join('')}</div>`;
+
+  const equipped = `<div class="pet-companion-grid">${state.characters.map(c => `<article class="pet-companion-card ${c.pet ? 'has-pet' : ''}">
+    <div class="pet-duo-avatars">
+      <img src="${sprites.portrait(c)}" alt="${esc(c.name)}">
+      ${c.pet ? `<img src="${sprites.monsterPortrait(c.pet.species)}" alt="${esc(petName(c.pet))}">` : '<span class="pet-empty-avatar" aria-hidden="true">◇</span>'}
+    </div>
+    <div class="pet-companion-copy">
+      <strong>${esc(c.name)}</strong>
+      <small>${c.pet ? `${esc(petName(c.pet))} · +${PET_GRADE_INFO[c.pet.grade].atk} ATK / +${PET_GRADE_INFO[c.pet.grade].def} DEF / +${PET_GRADE_INFO[c.pet.grade].hp} HP` : 'No companion bonded'}</small>
+    </div>
+    ${c.pet ? `<button data-pet-unequip="${c.id}" ${c.mapId ? 'disabled' : ''}>Put away</button>` : `<span class="tiny muted">${c.mapId ? 'In field' : 'At camp'}</span>`}
+  </article>`).join('')}</div>`;
+
+  const ownerSelector = atCamp.length
+    ? `<div class="pet-owner-bar"><label for="pet-owner">Bond selected pet to</label><select id="pet-owner">${owners}</select><span class="tiny muted">Companions grant flat combat stats while accompanying their adventurer.</span></div>`
+    : '<p class="camp-notice">Return an adventurer to camp to bond or swap companions.</p>';
+
   const storage = state.inventory.pets.length
-    ? state.inventory.pets.map(pet => `<div class="inventory-row"><div><strong>${esc(petName(pet))}</strong><p>${PET_GRADE_INFO[pet.grade].atk} ATK · ${PET_GRADE_INFO[pet.grade].def} DEF · ${PET_GRADE_INFO[pet.grade].hp} HP while equipped</p></div><button data-pet-equip="${pet.uid}" ${atCamp.length ? '' : 'disabled'}>Equip</button></div>`).join('')
-    : '<p class="tiny muted">No pets in shared storage.</p>';
-  const merges = PET_GRADES.filter(grade => nextPetGrade(grade)).map(grade => {
+    ? `<div class="pet-kennel-grid">${state.inventory.pets.map(pet => {
+        const info = PET_GRADE_INFO[pet.grade];
+        return `<article class="pet-kennel-card">
+          <img src="${sprites.monsterPortrait(pet.species)}" alt="">
+          <div><strong>${esc(petName(pet))}</strong><small>+${info.atk} ATK · +${info.def} DEF · +${info.hp} HP</small></div>
+          <button data-pet-equip="${pet.uid}" ${atCamp.length ? '' : 'disabled'}>Equip</button>
+        </article>`;
+      }).join('')}</div>`
+    : '<p class="tiny muted">No loose companions in the sanctuary kennel yet — hatch an egg above to tame one.</p>';
+
+  const merges = `<div class="pet-merge-grid">${PET_GRADES.filter(grade => nextPetGrade(grade)).map(grade => {
     const count = state.inventory.pets.filter(pet => pet.grade === grade).length;
-    return `<div class="inventory-row"><div><strong>Merge 3 ${PET_GRADE_INFO[grade].name} → ${PET_GRADE_INFO[nextPetGrade(grade)].name}</strong><p>${count} in storage</p></div><button data-pet-merge="${grade}" ${count >= PET_MERGE_COUNT ? '' : 'disabled'}>Merge</button></div>`;
-  }).join('');
-  const equipped = state.characters.map(c => `<div class="inventory-row"><div><strong>${esc(c.name)}</strong><p>${c.pet ? esc(petName(c.pet)) : 'No pet'}</p></div>${c.pet ? `<button data-pet-unequip="${c.id}" ${c.mapId ? 'disabled' : ''}>Put away</button>` : ''}</div>`).join('');
-  showModal('Pets & eggs', `<p>Eggs drop from field monsters and bosses. Higher-grade eggs hatch better pets. A pet gives its adventurer a flat bonus while equipped.</p>
-    <h3>Eggs</h3>${eggs}
-    <h3>Shared storage</h3>${storage}${atCamp.length ? `<label class="form-label" for="pet-owner">Equip to</label><select id="pet-owner">${owners}</select>` : '<p class="tiny muted">Return an adventurer to camp to equip a pet.</p>'}
-    <h3>Merge</h3>${merges}
-    <h3>Equipped</h3>${equipped}${modalError}`, 'PETS', { hub: 'pets' });
+    const ready = count >= PET_MERGE_COUNT;
+    const pips = Array.from({ length: PET_MERGE_COUNT }, (_, idx) => `<i class="${idx < count ? 'is-on' : ''}"></i>`).join('');
+    return `<article class="pet-merge-card ${ready ? 'is-ready' : ''}">
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="eyebrow">3-TO-1 FUSION</span><span class="pet-merge-pips">${pips}</span></div>
+      <strong>3 ${esc(PET_GRADE_INFO[grade].name)} → ${esc(PET_GRADE_INFO[nextPetGrade(grade)].name)}</strong>
+      <small class="muted">${count} / ${PET_MERGE_COUNT} ${esc(PET_GRADE_INFO[grade].name)} pets in kennel</small>
+      <button data-pet-merge="${grade}" ${ready ? '' : 'disabled'}>Merge</button>
+    </article>`;
+  }).join('')}</div>`;
+
+  showModal('Pets & eggs', `<div class="hub-lead-banner"><p>Field monsters and MVPs drop monster eggs. Hatch eggs in the camp incubator, bond tamed companions to adventurers, or fuse three matching grades into a higher tier.</p></div>
+    ${kpis}
+    <h3>Egg Incubator</h3>${eggs}
+    <h3>Bonded Adventurer Companions</h3>${equipped}
+    <h3>Sanctuary Kennel</h3>${ownerSelector}${storage}
+    <h3>Evolution Altar</h3>${merges}${modalError}`, 'COMPANION SANCTUARY', { hub: 'pets' });
 }
-// The guild profile: name, logo slots (artwork to come), members, and the guild quest chain.
+
+// The guild profile: heraldic emblem, roster name, slot unlock milestones, members, and expedition quest chain.
 function guildPanel() {
   const g = guildState(state);
-  const slots = Array.from({ length: GUILD_LOGO_SLOTS }, (_, i) => `slot-${i + 1}`).map((id, i) =>
-    `<button class="guild-logo-slot ${g.logo === id ? 'is-on' : ''}" data-guild-logo="${id}" aria-pressed="${g.logo === id}" title="Logo slot ${i + 1}">${i + 1}</button>`).join('');
-  const members = g.members.map(c => `<div class="inventory-row"><div><strong>${esc(c.name)}</strong><p>${JOBS[c.job].name} · Lv ${c.level}${c.partyId ? ' · in a party' : ''}</p></div><span class="tiny muted">${c.mapId ? 'In the field' : 'At camp'}</span></div>`).join('');
+  const activeCrest = GUILD_CRESTS[g.logo];
+  const slots = Array.from({ length: GUILD_LOGO_SLOTS }, (_, i) => `slot-${i + 1}`).map((id, i) => {
+    const [title, svg] = GUILD_CRESTS[id] || [`Crest ${i + 1}`, DEFAULT_GUILD_CREST_SVG];
+    return `<button type="button" class="guild-logo-slot ${g.logo === id ? 'is-on' : ''}" data-guild-logo="${id}" aria-pressed="${g.logo === id}" title="${esc(title)}">${svg}<span>${esc(title)}</span></button>`;
+  }).join('');
+
+  const members = `<div class="guild-member-grid">${g.members.map(c => `<article class="guild-member-card">
+    <img src="${sprites.portrait(c)}" alt="">
+    <div>
+      <strong>${esc(c.name)}</strong>
+      <small>${esc(JOBS[c.job].name)} · Base Lv.${c.level} / Job ${c.jobLevel}${c.partyId ? ' · Party member' : ''}</small>
+    </div>
+    <span class="bounty-status-badge ${c.mapId ? 'is-active' : ''}">${c.mapId ? esc(MAPS[c.mapId].name) : 'At camp'}</span>
+  </article>`).join('')}</div>`;
+
   const quest = g.quest
-    ? `<div class="guild-quest"><span class="eyebrow">STAGE ${g.quest ? GUILD_QUESTS.indexOf(g.quest) + 1 : ''} OF ${GUILD_QUESTS.length}</span><h3>${esc(g.quest.name)}</h3><p>${esc(g.quest.text)}</p><div class="progress"><i style="width:${Math.min(100, g.progress / g.quest.count * 100)}%"></i></div><div class="detail-row"><span>${number(g.progress)} / ${number(g.quest.count)}</span><button data-guild-quest-claim ${g.progress >= g.quest.count ? '' : 'disabled'}>Claim · ${number(g.quest.reward)}z</button></div></div>`
-    : '<p>Every expedition quest is complete.</p>';
-  showModal('Roster', `<form id="guild-form" class="guild-form"><label class="form-label" for="guild-name">Roster name</label><div class="guild-name-row"><input id="guild-name" maxlength="24" value="${esc(g.name)}"><button type="submit">Save name</button></div></form>
-    <div class="guild-emblem"><div class="guild-logo-frame" aria-hidden="true">${g.logo ? esc(g.logo.replace('slot-', '')) : '—'}</div><p class="tiny muted">${g.logo ? 'Logo slot chosen. Artwork is added later.' : 'No logo chosen. Logo artwork is coming later.'}</p></div>
-    <h3>Logo slots</h3><div class="guild-logo-grid">${slots}</div><button data-guild-logo="">Clear logo</button>
-    <h3>Members</h3>${members}
-    <h3>Expedition quest</h3>${quest}${modalError}`, 'ADVENTURERS', { hub: 'guild' });
+    ? `<div class="guild-quest">
+        <div style="display:flex;justify-content:space-between;align-items:center"><span class="eyebrow">EXPEDITION QUEST · STAGE ${GUILD_QUESTS.indexOf(g.quest) + 1} OF ${GUILD_QUESTS.length}</span><strong style="color:var(--zeny-ink)">Reward · ${number(g.quest.reward)} Zeny</strong></div>
+        <h3>${esc(g.quest.name)}</h3>
+        <p>${esc(g.quest.text)}</p>
+        <div class="progress"><i style="width:${Math.min(100, g.progress / g.quest.count * 100)}%"></i></div>
+        <div class="detail-row"><span>Progress · ${number(g.progress)} / ${number(g.quest.count)}</span><button data-guild-quest-claim ${g.progress >= g.quest.count ? '' : 'disabled'}>Claim · ${number(g.quest.reward)}z</button></div>
+      </div>`
+    : '<div class="guild-quest"><span class="eyebrow">EXPEDITION QUESTS COMPLETE</span><h3>Hall of Legends</h3><p>Every guild expedition stage has been conquered by your roster.</p></div>';
+
+  showModal('Roster', `<div class="guild-hero-banner">
+      <div class="guild-logo-frame" title="${esc(activeCrest ? activeCrest[0] : 'Default Guild Shield')}">${activeCrest ? activeCrest[1] : DEFAULT_GUILD_CREST_SVG}</div>
+      <div>
+        <form id="guild-form" class="guild-form">
+          <label class="form-label" for="guild-name">Guild &amp; Roster Name · ${esc(activeCrest ? activeCrest[0] : 'Uncrested Hall')}</label>
+          <div class="guild-name-row"><input id="guild-name" maxlength="24" value="${esc(g.name)}"><button type="submit" class="primary">Save name</button></div>
+        </form>
+      </div>
+    </div>
+    <div class="guild-kpi-grid">
+      <div class="hub-kpi-card is-accent"><small>Active Roster</small><strong>${g.members.length} / 5</strong></div>
+      <div class="hub-kpi-card"><small>Unlocked Slots</small><strong>${rosterLimit(state)} / 5</strong></div>
+      <div class="hub-kpi-card"><small>Active Parties</small><strong>${state.parties.length} / ${MAX_PARTIES}</strong></div>
+      <div class="hub-kpi-card is-zeny"><small>Enemies Defeated</small><strong>${number(state.milestones.enemiesDefeated || 0)}</strong></div>
+    </div>
+    <div class="guild-crest-head"><h3>Heraldic Guild Crests</h3>${g.logo ? '<button type="button" data-guild-logo="">Clear logo</button>' : '<span class="tiny muted">Select an emblem for your hall</span>'}</div>
+    <div class="guild-logo-grid">${slots}</div>
+    <h3>Roster Slot Milestones</h3>${rosterMilestoneMarkup()}
+    <h3>Guild Members</h3>${members}
+    <h3>Expedition Quest Chain</h3>${quest}${modalError}`, 'GUILD & PROGRESSION', { hub: 'guild' });
   $('guild-form').onsubmit = event => { event.preventDefault(); if (issue({ type: 'guild-rename', name: $('guild-name').value }, { quiet: true })) guildPanel(); };
 }
 function potionRow(c) {
@@ -943,7 +1126,7 @@ function advanceJob(id = [...selected][0]) {
 }
 function recruit() {
   if (state.characters.length >= rosterLimit(state)) {
-    showModal('Make room for another story.', `<p>Your adventurers begin with two Novices and can grow to five. Complete these milestones to unlock additional roster slots.</p><div class="milestone-note">${state.milestones.bossKills >= 1 ? '✓' : '◇'} Defeat Baphomet once.<br>${state.milestones.forestKills >= 35 ? '✓' : '◇'} Defeat 35 enemies in ${MAPS.forest.name} (${state.milestones.forestKills}/35).<br>${state.milestones.bossKills >= 3 ? '✓' : '◇'} Defeat Baphomet three times (${state.milestones.bossKills}/3).</div><p style="margin-top:17px">Each completed milestone unlocks one slot. Every new adventurer arrives as a Lv. 1 Novice.</p>`, 'GROWTH'); return;
+    showModal('Make room for another story.', `<p>Your adventurers begin with two Novices and can grow to five. Complete these milestones to unlock additional roster slots.</p>${rosterMilestoneMarkup()}<p style="margin-top:12px">Each completed milestone unlocks one slot. Every new adventurer arrives as a Lv. 1 Novice.</p>`, 'GROWTH'); return;
   }
   showModal('A new adventurer arrives.', `<p>A fresh start, a new role, another possibility for your party. Your recruit begins as a Novice.</p><form id="recruit-form"><label class="form-label" for="recruit-name">Adventurer name</label><input id="recruit-name" name="name" type="text" maxlength="20" placeholder="Give them a name" required><label class="form-label" for="recruit-sex">Appearance</label><select name="sex" id="recruit-sex"><option value="m">Male</option><option value="f">Female</option></select>${modalError}<div class="modal-footer"><span>Free recruitment · ${state.characters.length + 1}/${rosterLimit(state)} unlocked slots</span><button class="primary">Join the roster <span>+</span></button></div></form>`);
   $('recruit-form').onsubmit = event => { event.preventDefault(); const data = new FormData(event.currentTarget); if (issue({ type: 'recruit', name: data.get('name'), sex: data.get('sex') }, { close: true })) selected = new Set([state.characters.at(-1).id]); renderUI(); };
@@ -1109,11 +1292,15 @@ const EXPEDITION_GOALS = [
 ];
 function renderExpeditionGoals() {
   const step = Math.max(0, Math.min(6, state.milestones.expeditionStep || 0));
+  const pips = EXPEDITION_GOALS.map((_, idx) => `<i class="${idx < step ? 'complete' : idx === step ? 'current' : ''}"></i>`).join('');
   const rows = EXPEDITION_GOALS.map((label, index) => `<li class="${index < step ? 'complete' : index === step ? 'current' : ''}"><span>${index < step ? '✓' : index + 1}</span>${label}</li>`).join('');
   const action = ['Deploy starting pair', 'Continue farming', 'Choose a first job', 'Prepare party & supplies', 'Challenge Baphomet', 'Recruit a Novice'][step];
+  const activeGoal = step < 6
+    ? `<div class="goals-current"><span>${step + 1}</span><span>${EXPEDITION_GOALS[step]}</span></div><button class="goal-next" data-goal-next="">${action} <span>↗</span></button>`
+    : '<p class="goals-complete">Your first expedition is complete.</p>';
   // Attribute must serialize exactly as innerHTML reads it back, otherwise the
   // 500ms re-render detaches the button under a pending click.
-  html('expedition-goals', `<div class="goals-heading"><span class="eyebrow">EXPEDITION GOALS</span><span>${step}/6</span></div><ol>${rows}</ol>${step < 6 ? `<button class="goal-next" data-goal-next="">${action} <span>↗</span></button>` : '<p class="goals-complete">Your first expedition is complete.</p>'}`);
+  html('expedition-goals', `<div class="goals-heading"><span class="eyebrow">EXPEDITION GOALS</span><span>${step}/6</span></div><div class="goals-pips" aria-hidden="true">${pips}</div>${activeGoal}<details class="goals-drawer"${goalsExpanded ? ' open=""' : ''}><summary>All 6 expedition steps</summary><ol>${rows}</ol></details>`);
 }
 function takeGoalAction() {
   const step = Math.max(0, Math.min(6, state.milestones.expeditionStep || 0));
@@ -1155,6 +1342,7 @@ function monitorUnit(c) {
   return `<article class="monitor-unit" data-monitor-unit="${c.id}">
     <div class="monitor-unit-head"><img src="${sprites.portrait(c)}" alt=""><div><strong>${esc(c.name)}</strong><small data-monitor-job></small></div></div>
     <div class="monitor-unit-state"><span data-monitor-location></span><span data-monitor-status></span></div>
+    <div class="monitor-bars" aria-hidden="true"><div class="monitor-bar-track is-hp"><i data-monitor-hp-bar style="width:100%"></i></div><div class="monitor-bar-track is-sp"><i data-monitor-sp-bar style="width:100%"></i></div></div>
     <div class="monitor-unit-meters"><span data-monitor-hp></span><span data-monitor-sp></span><span data-monitor-potions></span><span data-monitor-kills></span></div>
     <p class="monitor-warnings" data-monitor-warnings></p>
     <div class="detail-actions"><button data-world-character="${c.id}">Locate</button><button data-workspace-unit="${c.id}">Manage</button></div>
@@ -1163,19 +1351,28 @@ function monitorUnit(c) {
 function updateMonitor() {
   const content = $('monitor-content'), view = content.dataset.view;
   const alertCount = state.characters.filter(c => characterAlerts(c).length).length;
-  $('monitor-deployed').textContent = state.characters.filter(c => c.mapId).length;
+  $('monitor-deployed').textContent = `${state.characters.filter(c => c.mapId).length} / ${state.characters.length}`;
   $('monitor-active').textContent = new Set(state.characters.map(c => c.mapId).filter(Boolean)).size;
   $('monitor-alerts').textContent = alertCount;
+  $('monitor-alerts')?.parentElement?.classList.toggle('has-alert', alertCount > 0);
+  if ($('monitor-kills')) $('monitor-kills').textContent = number(state.characters.reduce((sum, c) => sum + (c.kills || 0), 0));
   if ($('monitor-clear')) $('monitor-clear').hidden = alertCount > 0;
   for (const row of content.querySelectorAll('[data-monitor-unit]')) {
     const c = state.characters.find(unit => unit.id === row.dataset.monitorUnit), st = stats(c), warnings = characterAlerts(c);
     const group = row.closest('[data-monitor-field]');
     if (view === 'fields' && group?.dataset.monitorField !== (c.mapId || 'camp')) {
-      content.querySelector(`[data-monitor-field="${c.mapId || 'camp'}"]`).append(row);
+      const targetGroup = content.querySelector(`[data-monitor-field="${c.mapId || 'camp'}"]`);
+      (targetGroup?.querySelector('.world-map-units') || targetGroup)?.append(row);
     }
     row.hidden = view === 'alerts' && !warnings.length;
+    row.classList.toggle('has-warning', warnings.length > 0);
     if (row.hidden) continue;
     const party = state.parties.find(p => p.id === c.partyId);
+    const hpPct = Math.max(0, Math.min(100, Math.round(c.hp / Math.max(1, st.hp) * 100)));
+    const spPct = Math.max(0, Math.min(100, Math.round(c.sp / Math.max(1, st.sp) * 100)));
+    const hpBar = row.querySelector('[data-monitor-hp-bar]'), spBar = row.querySelector('[data-monitor-sp-bar]');
+    if (hpBar) hpBar.style.width = hpPct + '%';
+    if (spBar) spBar.style.width = spPct + '%';
     const readouts = { job:`${JOBS[c.job].name} · Lv. ${c.level}`,
       location:c.mapId ? MAPS[c.mapId].name : 'Town',
       status:[worldActivity(c), c.mapId ? assignmentName(c) : null, party ? party.name : 'Independent'].filter(Boolean).join(' · '),
@@ -1183,20 +1380,39 @@ function updateMonitor() {
       potions:`${c.potions} potions`, kills:`${number(c.kills)} kills`, warnings:warnings.join(' · ') };
     for (const [key,value] of Object.entries(readouts)) {
       const node = row.querySelector('[data-monitor-' + key + ']');
-      if (node.textContent !== value) node.textContent = value;
+      if (node && node.textContent !== value) node.textContent = value;
     }
   }
   for (const group of content.querySelectorAll('[data-monitor-field]')) {
-    group.querySelector('.world-empty').hidden = !!group.querySelector('[data-monitor-unit]:not([hidden])');
+    const populated = !!group.querySelector('[data-monitor-unit]:not([hidden])');
+    group.classList.toggle('is-populated', populated && group.dataset.monitorField !== 'camp');
+    group.querySelector('.world-empty').hidden = populated;
   }
 }
 function worldOverview(view = 'fields') {
   const tabs = monitorViews.map(([id,label])=>`<button data-monitor-view="${id}" ${id === view ? 'aria-current="page"' : ''}>${label}</button>`).join('');
   const units = state.characters.map(monitorUnit).join('');
-  const groups = view === 'fields' ? [...Object.values(MAPS), {id:'camp',name:'Town'}].map(map =>
-    `<section class="world-map-group" data-monitor-field="${map.id}"><div class="world-map-heading"><strong>${map.name}</strong>${map.id !== 'camp' ? `<button data-world-map="${map.id}">View map ↗</button>` : ''}</div><p class="world-empty">No adventurers here</p></section>`
+  const groups = view === 'fields' ? [...Object.values(MAPS), {id:'camp',name:'Town',tier:'SANCTUARY · CAMP'}].map(map =>
+    `<section class="world-map-group" data-monitor-field="${map.id}">
+      <div class="world-map-banner">
+        ${map.id !== 'camp' ? `<img class="world-map-banner-art" src="/assets/world-art/${map.id}/preview.webp" alt="" loading="lazy">` : ''}
+        <div class="world-map-heading">
+          <div class="world-map-title-group">
+            ${map.monster ? `<img class="world-map-mob" src="${sprites.monsterPortrait(map.monster)}" alt="">` : ''}
+            <div><strong>${esc(map.name)}</strong><small>${esc(map.tier || 'Town Sanctuary')}</small></div>
+          </div>
+          ${map.id !== 'camp' ? `<button data-world-map="${map.id}">View map ↗</button>` : ''}
+        </div>
+      </div>
+      <div class="world-map-units"><p class="world-empty">No adventurers here</p></div>
+    </section>`
   ).join('') + units : units;
-  showModal('World overview',`<div class="monitor-summary"><div><strong id="monitor-deployed"></strong> Deployed</div><div><strong id="monitor-active"></strong> Active maps</div><div><strong id="monitor-alerts"></strong> Need attention</div></div>
+  showModal('World overview',`<div class="monitor-summary">
+      <div><small>Deployed</small><strong id="monitor-deployed"></strong></div>
+      <div><small>Active Fields</small><strong id="monitor-active"></strong></div>
+      <div><small>Needs Attention</small><strong id="monitor-alerts"></strong></div>
+      <div><small>Total Kills</small><strong id="monitor-kills"></strong></div>
+    </div>
     <nav class="sheet-tabs" aria-label="Monitoring views">${tabs}</nav>
     <div id="monitor-content" class="world-overview" data-view="${view}">${view === 'alerts' ? '<p id="monitor-clear">No alerts for your adventurers.</p>' : ''}${groups}</div>`, 'LIVE EXPEDITIONS', { hub: 'world' });
   modal.classList.add('monitor-dialog'); modal.scrollTop = 0;
@@ -1216,38 +1432,188 @@ function buildBook() {
   const rows = classBuilds(c.job).map(build => `<section class="build-option ${current?.id === build.id ? 'active' : ''}"><div><span class="eyebrow">${build.style.toUpperCase()} · ${build.rotation}</span><h3>${build.name}</h3><p>Signature: ${build.skills.at(-1)} · ${build.resource}</p><p>${build.skills.join(' · ')}</p></div><button data-build="${build.id}" ${current?.id === build.id || c.mapId || c.status === 'down' ? 'disabled' : ''}>${current?.id === build.id ? 'Active build' : 'Prepare build'}</button></section>`).join('');
   showCharacterModal('skills', c, c.name + '’s combat build', `<p>Builds set the automatic skill rotation and combat behavior. Change builds at camp; your choice is saved with this adventurer.</p>${rows || '<p>This class has no combat build options yet.</p>'}${modalError}`, 'CLASS TRAINING');
 }
-function fieldGuide() {
+function renderFieldGuideCards() {
+  ensureRecords(state);
   const habitats = Object.fromEntries(PLACED_MONSTERS.map(id => [id, Object.values(MAPS).find(map =>
     map.monster === id || map.alternateMonster === id || map.zones?.some(zone => zone.kind === id)).id]));
-  const rows = Object.entries(habitats).map(([id,mapId]) => {
+  const query = guideSearchQuery.trim().toLowerCase();
+  const cards = Object.entries(habitats).filter(([id, mapId]) => {
+    const mob = MONSTERS[id], element = AFFINITIES[id] || 'neutral';
+    if (guideElementFilter !== 'all' && element !== guideElementFilter) return false;
+    if (query) {
+      const hay = `${mob.name} ${MAPS[mapId].name} ${mob.material || ''} ${CARDS[id]?.name || ''}`.toLowerCase();
+      if (!hay.includes(query)) return false;
+    }
+    return true;
+  }).map(([id, mapId]) => {
     const mob = MONSTERS[id], element = AFFINITIES[id], weak = Object.values(ELEMENTS).find(e => e.beats === element);
-    return `<section class="bounty-entry"><img alt="" src="${sprites.monsterPortrait(id)}"><div><span class="eyebrow">${MAPS[mapId].name}</span><h3>${mob.name}</h3><p>${ELEMENTS[element]?.name || (element === 'undead' ? 'Undead' : 'Neutral')} · ${weak ? 'Weak to ' + weak.name : 'Standard spell damage'} · ${mob.hp} HP</p><p>${mob.material}${CARDS[id] ? ' · ' + CARDS[id].name + ' (' + CARDS[id].description + ')' : ''}</p><button data-guide-map="${mapId}">View field ↗</button></div></section>`;
+    const elemLabel = ELEMENTS[element]?.name || (element === 'undead' ? 'Undead' : 'Neutral');
+    const isMvp = MAPS[mapId].boss && MAPS[mapId].monster === id;
+    const matIcon = mob.material ? supplyIconPath(mob.material) : null;
+    const seen = state.collection?.monsters?.[id] || 0;
+    return `<section class="bounty-entry guide-card ${isMvp ? 'is-mvp' : ''}">
+      <div class="guide-card-top">
+        <div class="guide-sprite-box">
+          ${isMvp ? '<span class="guide-mvp-tag">MVP</span>' : ''}
+          <img alt="" src="${sprites.monsterPortrait(id)}" loading="lazy">
+        </div>
+        <div class="guide-title-block">
+          <span class="eyebrow">${esc(MAPS[mapId].name)}</span>
+          <h3>${esc(mob.name)}</h3>
+          <div class="guide-chips">
+            <span class="guide-chip">${esc(elemLabel)}</span>
+            <span class="guide-chip ${weak ? 'is-weak' : ''}">${weak ? 'Weak to ' + esc(weak.name) : 'Standard spell damage'}</span>
+          </div>
+        </div>
+      </div>
+      <div class="guide-stats-strip">
+        <div><small>HP</small><strong>${number(mob.hp)}</strong></div>
+        <div><small>ATK / DEF</small><strong>${mob.atk} / ${mob.def || 0}</strong></div>
+        <div><small>EXP / Job</small><strong>${number(mob.exp)} / ${number(mob.jobExp)}</strong></div>
+      </div>
+      <div class="guide-drops">
+        <div class="guide-drop-line">${matIcon ? `<img src="${esc(matIcon)}" alt="">` : ''}<span>Material · <strong>${esc(mob.material)}</strong></span></div>
+        ${CARDS[id] ? `<div class="guide-drop-line"><img src="${esc(CARDS[id].icon)}" alt=""><span>${esc(CARDS[id].name)} (${esc(CARDS[id].description)})</span></div>` : ''}
+      </div>
+      <div class="guide-footer">
+        <span class="guide-kill-stamp">${seen ? `${number(seen)} defeated` : 'Unrecorded'}</span>
+        <button data-guide-map="${mapId}">View field ↗</button>
+      </div>
+    </section>`;
   }).join('');
-  showModal('Monster field guide',rows,'ARCHIVES', { hub: 'guide' });
+  return cards || '<p class="muted">No field monsters match this filter.</p>';
 }
+
+function fieldGuide(opts) {
+  if (opts !== true) {
+    guideElementFilter = 'all';
+    guideSearchQuery = '';
+  }
+  const elemOptions = [['all', 'All'], ['neutral', 'Neutral'], ['water', 'Water'], ['earth', 'Earth'], ['fire', 'Fire'], ['wind', 'Wind'], ['undead', 'Undead']];
+  const toolbar = `<div class="guide-toolbar">
+    <input type="search" id="guide-search" class="guide-search-input" placeholder="Search monster, map, drop…" aria-label="Search monsters" value="${esc(guideSearchQuery)}">
+    <div class="guide-elem-pills" role="group" aria-label="Filter by monster element">
+      ${elemOptions.map(([id, label]) => `<button type="button" class="guide-elem-pill ${guideElementFilter === id ? 'is-on' : ''}" data-guide-elem="${id}">${label}</button>`).join('')}
+    </div>
+  </div>`;
+  showModal('Monster field guide', `${toolbar}<div id="guide-grid" class="guide-grid">${renderFieldGuideCards()}</div>`, 'BESTIARY ARCHIVES', { hub: 'guide' });
+  const searchEl = $('guide-search');
+  if (searchEl) {
+    searchEl.oninput = e => {
+      guideSearchQuery = e.target.value;
+      html('guide-grid', renderFieldGuideCards());
+    };
+  }
+}
+
 // The guild board: up to three contracts at once. Kills from any team count while they are held.
 function bountyBoard({ refresh = false } = {}) {
   const held = new Map((state.bounties || []).map(c => [c.id, c]));
   const full = held.size >= MAX_CONTRACTS;
+  const pips = Array.from({ length: MAX_CONTRACTS }, (_, idx) => {
+    const entry = (state.bounties || [])[idx];
+    if (!entry) return '<i></i>';
+    const done = entry.kills >= BOUNTIES[entry.id].count;
+    return `<i class="${done ? 'is-ready' : 'is-filled'}"></i>`;
+  }).join('');
+  const slotPill = `<span class="bounty-slot-pips" aria-hidden="true">${pips}</span><span>Active Contracts · ${held.size} / ${MAX_CONTRACTS}</span>`;
+
   const rows = Object.entries(BOUNTIES).map(([id, bounty]) => {
     const contract = held.get(id);
+    const claimable = contract && contract.kills >= bounty.count;
+    const pct = contract ? Math.min(100, Math.round(contract.kills / bounty.count * 100)) : 0;
+    const statusBadge = claimable
+      ? '<span class="bounty-status-badge is-ready">Ready to claim</span>'
+      : contract
+        ? '<span class="bounty-status-badge is-active">Active hunt</span>'
+        : '<span class="bounty-status-badge">Open contract</span>';
+    const progressMarkup = contract
+      ? `<div class="bounty-progress-block"><div class="bounty-progress-meta"><span>Hunt progress</span><strong data-bounty-progress="${id}">${contract.kills} / ${bounty.count}</strong></div><div class="progress"><i style="width:${pct}%"></i></div></div>`
+      : '';
     const controls = contract
-      ? `<strong data-bounty-progress="${id}">${contract.kills} / ${bounty.count}</strong><button data-bounty="claim" data-id="${id}" ${contract.kills < bounty.count ? 'disabled' : ''}>Claim reward</button><button data-bounty="abandon" data-id="${id}">Abandon</button>`
+      ? `<button class="${claimable ? 'primary' : ''}" data-bounty="claim" data-id="${id}" ${claimable ? '' : 'disabled'}>Claim reward</button><button data-bounty="abandon" data-id="${id}">Abandon</button>`
       : `<button data-bounty="accept" data-id="${id}" ${full ? 'disabled' : ''}>Accept hunt</button>`;
-    return `<section class="bounty-entry"><img src="${sprites.monsterPortrait(bounty.target)}" alt=""><div><span class="eyebrow">${MAPS[bounty.map].name}</span><h3>${bounty.name}</h3><p>Defeat ${bounty.count} × ${MONSTERS[bounty.target].name}</p><p>${bounty.zeny} Zeny + ${EQUIPMENT[bounty.item].name}</p><div class="detail-actions">${controls}</div></div></section>`;
+    return `<section class="bounty-entry bounty-card ${claimable ? 'is-claimable' : contract ? 'is-active' : ''}">
+      <div class="bounty-card-ribbon"><span class="eyebrow">${esc(MAPS[bounty.map].name)}</span>${statusBadge}</div>
+      <div class="bounty-card-main">
+        <div class="bounty-pedestal">
+          <img class="bounty-map-bg" src="/assets/world-art/${bounty.map}/preview.webp" alt="" loading="lazy">
+          <img class="bounty-mob-sprite" src="${sprites.monsterPortrait(bounty.target)}" alt="">
+        </div>
+        <div class="bounty-card-copy">
+          <h3>${esc(bounty.name)}</h3>
+          <p>Defeat ${bounty.count} × ${esc(MONSTERS[bounty.target].name)}</p>
+        </div>
+      </div>
+      <div class="bounty-rewards">
+        <span class="bounty-reward-chip is-zeny">${number(bounty.zeny)} Zeny</span>
+        <span class="bounty-reward-chip">+ ${esc(EQUIPMENT[bounty.item].name)}</span>
+      </div>
+      ${progressMarkup}
+      <div class="detail-actions">${controls}</div>
+    </section>`;
   }).join('');
-  const body = `<p>Hold up to ${MAX_CONTRACTS} contracts. Kills from any team count after acceptance, including while you are away.</p><div id="bounty-board">${rows}</div>${modalError}`;
-  if (refresh) { html('bounty-board', rows); return; }
+  if (refresh) {
+    html('bounty-board', rows);
+    html('bounty-slots-summary', slotPill);
+    return;
+  }
+  const body = `<div class="hub-lead-banner"><p>Hold up to ${MAX_CONTRACTS} hunting contracts simultaneously. Kills from any deployed adventurer or party count automatically — including offline expeditions.</p><div id="bounty-slots-summary" class="bounty-slots-pill">${slotPill}</div></div><div id="bounty-board" class="bounty-grid">${rows}</div>${modalError}`;
   showModal('Bounty board', body, 'HUNTING CONTRACTS', { hub: 'bounties' });
 }
+
 function storage() {
-  const recipes = Object.entries(FORGE).map(([id, recipe]) => {
+  const hasBlacksmith = state.characters.some(c => !c.mapId && c.status !== 'down' && ['blacksmith', 'whitesmith'].includes(c.job));
+  const totalMaterials = Object.values(state.inventory.materials).reduce((sum, n) => sum + n, 0);
+  const totalRelics = Object.entries(state.inventory.equipment).filter(([id]) => id !== 'training').reduce((sum, [, n]) => sum + n, 0);
+
+  const recipes = `<div class="forge-recipe-grid">${Object.entries(FORGE).map(([id, recipe]) => {
     const price = forgePrice(state, id), ingredients = Object.entries(recipe.materials);
     const ready = state.inventory.zeny >= price && ingredients.every(([key, qty]) => (state.inventory.materials[key] || 0) >= qty);
-    const costs = ingredients.map(([key, qty]) => `${key} ${state.inventory.materials[key] || 0}/${qty}`).join(' · ');
-    return `<div class="inventory-row"><div><strong>${EQUIPMENT[id].name}</strong><p>${costs} · ${price} Zeny</p></div><button data-forge="${id}" ${ready ? '' : 'disabled'}>Forge</button></div>`;
-  }).join('');
-  showModal('The fruits of your adventures.', `<p>All expedition loot arrives in shared storage. Equipment is assigned individually at camp.</p><h3>Materials</h3>${Object.entries(state.inventory.materials).length ? Object.entries(state.inventory.materials).map(([name, count]) => { const icon = supplyIconPath(name); return `<div class="inventory-row">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : ''}<div><strong>${esc(name)}</strong></div><span>${number(count)}</span></div>`; }).join('') : '<p>No materials yet. Your first expedition is waiting.</p>'}<h3>Insignias &amp; relics</h3>${Object.entries(state.inventory.equipment).map(([id, count]) => `<div class="inventory-row"><div><strong>${EQUIPMENT[id].name}</strong><p>${EQUIPMENT[id].description}</p></div><span>${count} stored</span></div>`).join('')}<p style="margin-top:17px">Field enemies have a small chance to drop equipment. Baphomet always drops a Sanctuary relic. Crafted gear can be equipped at camp.</p><h3>Monster cards</h3>${cardRows()}<h3>Prontera forge</h3><p>A Blacksmith resting at camp halves the Zeny fee. Zeny · ${number(state.inventory.zeny)}</p>${recipes}${modalError}`, 'SHARED STORAGE', { hub: 'storage' });
+    const chips = ingredients.map(([key, qty]) => {
+      const have = state.inventory.materials[key] || 0, icon = supplyIconPath(key);
+      return `<span class="forge-ing-chip ${have >= qty ? 'is-met' : ''}">${icon ? `<img src="${esc(icon)}" alt="">` : ''}${esc(key)} ${have}/${qty}</span>`;
+    }).join('');
+    return `<article class="forge-recipe-card ${ready ? 'is-craftable' : ''}">
+      <div class="forge-recipe-head">
+        <div><strong>${esc(EQUIPMENT[id].name)}</strong><small>${esc(EQUIPMENT[id].description)}</small></div>
+        <span class="forge-price-pill">${number(price)} Zeny</span>
+      </div>
+      <div class="forge-ingredients">${chips}</div>
+      <div class="forge-recipe-footer">
+        <span class="tiny muted">Stored · ${state.inventory.equipment[id] || 0}</span>
+        <button class="${ready ? 'primary' : ''}" data-forge="${id}" ${ready ? '' : 'disabled'}>Forge</button>
+      </div>
+    </article>`;
+  }).join('')}</div>`;
+
+  const materialsMarkup = Object.entries(state.inventory.materials).length
+    ? `<div class="vault-material-grid">${Object.entries(state.inventory.materials).map(([name, count]) => {
+        const icon = supplyIconPath(name);
+        return `<div class="vault-mat-tile">${icon ? `<img src="${esc(icon)}" alt="" loading="lazy">` : ''}<div><strong>${esc(name)}</strong><small>×${number(count)}</small></div></div>`;
+      }).join('')}</div>`
+    : '<p class="muted">No field materials gathered yet — deploy your adventurers to start collecting drops.</p>';
+
+  const relicsMarkup = `<div class="vault-relic-grid">${Object.entries(state.inventory.equipment).map(([id, count]) =>
+    `<article class="vault-relic-card"><div><strong>${esc(EQUIPMENT[id].name)}</strong><p>${esc(EQUIPMENT[id].description)}</p></div><span class="vault-relic-qty">${count} stored</span></article>`
+  ).join('')}</div>`;
+
+  showModal('The fruits of your adventures.', `<div class="vault-kpi-grid">
+      <div class="hub-kpi-card is-zeny"><small>Guild Treasury</small><strong>${number(state.inventory.zeny)}z</strong></div>
+      <div class="hub-kpi-card is-accent"><small>Smithy Fee</small><strong>${hasBlacksmith ? '−50% Active' : 'Standard'}</strong></div>
+      <div class="hub-kpi-card"><small>Field Materials</small><strong>${number(totalMaterials)}</strong></div>
+      <div class="hub-kpi-card"><small>Stored Relics</small><strong>${number(totalRelics)}</strong></div>
+    </div>
+    <h3>Prontera Smithy · Craft Insignias</h3>
+    <p class="tiny muted">A Blacksmith resting at camp halves the Zeny fee. Crafted insignias can be refined and socketed at camp.</p>
+    ${recipes}
+    <h3>Gathered Field Materials</h3>
+    ${materialsMarkup}
+    <h3>Insignias &amp; MVP Relics</h3>
+    <p class="tiny muted">Field enemies can drop insignias, and Baphomet guarantees a Sanctuary relic.</p>
+    ${relicsMarkup}
+    <h3>Monster Cards</h3>
+    ${cardRows()}${modalError}`, 'PRONTERA FORGE & SHARED VAULT', { hub: 'storage' });
 }
 function preferredSlotForCharacter(c, item) {
   if (!item) return 'weapon';
@@ -1735,6 +2101,10 @@ document.addEventListener('click', event => {
     if (issue({ type: 'build', ids: [c.id], buildId: build.dataset.build }, { quiet: true })) buildBook();
     return;
   }
+  const guideElemBtn = event.target.closest('[data-guide-elem]');
+  if (guideElemBtn) { guideElementFilter = guideElemBtn.dataset.guideElem; fieldGuide(true); return; }
+  const codexTabBtn = event.target.closest('[data-codex-tab]');
+  if (codexTabBtn) { codexSection = codexTabBtn.dataset.codexTab; collectionBook(true); return; }
   const field = event.target.closest('[data-guide-map]');
   if (field) { closeModal(); switchMap(field.dataset.guideMap); }
   const bounty = event.target.closest('[data-bounty]');
@@ -1759,7 +2129,7 @@ document.addEventListener('click', event => {
   const gearSell = event.target.closest('[data-gear-sell]');
   if (gearSell && issue({ type: 'gear-sell', uid: gearSell.dataset.gearSell }, { quiet: true })) { toast('Sold to the merchant.'); shop(); return; }
   const achievementClaim = event.target.closest('[data-achievement-claim]');
-  if (achievementClaim && issue({ type: 'achievement-claim', id: achievementClaim.dataset.achievementClaim }, { quiet: true })) { toast('Achievement reward claimed.'); collectionBook(); return; }
+  if (achievementClaim && issue({ type: 'achievement-claim', id: achievementClaim.dataset.achievementClaim }, { quiet: true })) { toast('Achievement reward claimed.'); collectionBook(true); return; }
   const shopBuy = event.target.closest('[data-shop-buy]');
   if (shopBuy) {
     const key = shopBuy.dataset.shopBuy;
@@ -1809,6 +2179,7 @@ document.addEventListener('click', event => {
   }
 
   const modalAction = event.target.closest('[data-modal-action]')?.dataset.modalAction;
+  if (modalAction === 'shop') { shop(); return; }
   if (modalAction === 'export') { persist(); download(encodeSave(state), 'ragna-tactics-save.json'); }
   if (modalAction === 'import') $('import-file').click();
   if (modalAction === 'save') { persist(); toast(saveError ? 'Save unavailable. Export a backup instead.' : 'Your save is kept on this device.'); }
@@ -1849,6 +2220,7 @@ document.addEventListener('change', event => {
 });
 document.addEventListener('toggle', event => {
   if (event.target.matches?.('.tactics-details')) tacticsExpanded = event.target.open;
+  if (event.target.matches?.('.goals-drawer')) goalsExpanded = event.target.open;
 }, true);
 document.addEventListener('focusout', event => {
   if ($('inspector').contains(event.target) && !$('inspector').contains(event.relatedTarget)) queueMicrotask(renderUI);
@@ -1880,6 +2252,8 @@ if ($('sidebar-toggle')) {
   $('sidebar-toggle').onclick = () => {
     const collapsed = document.body.classList.toggle('maps-collapsed');
     $('sidebar-toggle').setAttribute('aria-expanded', String(!collapsed));
+    renderer?.resize?.(); renderer?.fit?.(); renderUI();
+    setTimeout(() => { renderer?.resize?.(); renderer?.fit?.(); renderUI(); }, 220);
   };
 }
 $('gm-button').hidden = !gmEnabled;
@@ -2136,7 +2510,7 @@ function chatFeed(tab) {
   if (tab === 'world') return lines.filter(line => !chatUi.hidden[line.category]);
   return lines.filter(line => line.category === tab);
 }
-let chatKey = '';
+let chatKey = '', chatFilterKey = '';
 function renderChat() {
   const box = $('chat');
   if (!box || !state) return;
@@ -2153,7 +2527,13 @@ function renderChat() {
   });
   const world = chatUi.tab === 'world', friends = chatUi.tab === 'friends';
   $('chat-filters').hidden = !world;
-  if (world) html('chat-filters', CHAT_CATEGORIES.map(([id, label]) => `<label class="chat-filter"><input type="checkbox" data-chat-filter="${id}" ${chatUi.hidden[id] ? '' : 'checked'}>${label}</label>`).join(''));
+  if (world) {
+    const fKey = JSON.stringify(chatUi.hidden);
+    if (fKey !== chatFilterKey || !$('chat-filters').children.length) {
+      chatFilterKey = fKey;
+      html('chat-filters', CHAT_CATEGORIES.map(([id, label]) => `<label class="chat-filter"><input type="checkbox" data-chat-filter="${id}"${chatUi.hidden[id] ? '' : ' checked=""'}>${label}</label>`).join(''));
+    }
+  }
   $('chat-whisper-to').hidden = chatUi.tab !== 'whisper';
   $('chat-form').hidden = friends;
   $('friend-form').hidden = !friends;
