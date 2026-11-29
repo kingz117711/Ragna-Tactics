@@ -659,7 +659,7 @@ export class Renderer {
     const map = MAPS[this.mapId];
     if (!map) return;
     const entries = [];
-    if (map.camp) entries.push({ x: map.camp.x, y: map.camp.y - 2.6, text: 'Guild Camp' });
+    if (map.camp) entries.push({ x: map.camp.x, y: map.camp.y - 2.6, text: 'Town' });
     for (const zone of map.zones || []) if (zone.label) entries.push({ x: zone.x, y: zone.y - zone.r * 0.62, text: zone.label });
     if (!entries.length) return;
     const screen = [];

@@ -308,7 +308,7 @@ test('the guild bag exposes equipment, personal Red Potions, refinement ores, an
   s.inventory.equipment.iron = 1; s.characters[0].potions = 5;
   await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1', raw), encodeSave(s));
   await boot(page); await page.locator('#bag-button').click();
-  await expect(page.locator('#modal-title')).toHaveText('Guild bag');
+  await expect(page.locator('#modal-title')).toHaveText('Insignias & Relics');
   await expect(page.locator('#modal')).toContainText('Oridecon');
   await expect(page.locator('#modal')).toContainText('Elunium');
   await expect(page.locator('#modal')).toContainText('Red Potion · Aren');
@@ -1195,7 +1195,7 @@ test('guild panel renames the guild, picks an empty logo slot, and shows the fir
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await boot(page);
   await page.locator('#guild-button').click();
-  await expect(page.locator('#modal-title')).toHaveText('Guild');
+  await expect(page.locator('#modal-title')).toHaveText('Roster');
   await page.locator('#guild-name').fill('Morning Hunters');
   await page.locator('#guild-form button[type="submit"]').click();
   await expect.poll(async () => (await readSave(page)).guild.name).toBe('Morning Hunters');
@@ -1215,4 +1215,33 @@ test('a save written before chat and friends existed boots into the guild withou
   await expect(page.locator('.character-card')).toHaveCount(2);
   await expect(page.locator('#chat')).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('character panel: header rename, auto-allocate by build, full class tree and wearable equipment list', async ({ page }) => {
+  const s = createGame(); const c = s.characters[0];
+  c.job = 'assassin'; c.buildId = 'assassin-katar'; c.level = 60; c.jobLevel = 40;
+  await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1', raw), encodeSave(s));
+  await boot(page);
+  await page.locator('#roster [data-character="c1"]').click({ button: 'right' });
+  await expect(page.locator('#adventurer-panel')).toBeVisible();
+  // Rename sits beside the name in the header and is no longer in the overview.
+  await expect(page.locator('#workspace-rename')).toBeVisible();
+  await expect(page.locator('#adventurer-panel [data-workspace-detail="rename"]')).toHaveCount(1);
+  // The job tree highlights the current and previous classes and shows the future ones.
+  await page.locator('[data-workspace-page="jobs"]').click();
+  await expect(page.locator('.job-node.is-current')).toContainText('Assassin');
+  await expect(page.locator('.job-node.is-previous')).not.toHaveCount(0);
+  await expect(page.locator('.job-node.is-future')).not.toHaveCount(0);
+  // The equipment list only shows gear this class and level can wear.
+  await page.locator('[data-workspace-page="gear"]').click();
+  await expect(page.locator('#adventurer-panel .workspace-equipment')).toBeVisible();
+  // Auto-allocate spends status points following the selected build.
+  await page.locator('[data-workspace-page="stats"]').click();
+  await page.locator('[data-workspace-auto-allocate]').click();
+  await expect.poll(async () => {
+    const attrs = (await readSave(page)).characters[0].attributes || {};
+    return Object.values(attrs).reduce((sum, n) => sum + n, 0);
+  }).toBeGreaterThan(0);
+  const attrs = (await readSave(page)).characters[0].attributes;
+  expect(attrs.str).toBeGreaterThan(attrs.int || 0);
 });

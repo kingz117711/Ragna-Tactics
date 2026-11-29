@@ -2223,7 +2223,7 @@ select{
   z-index: 13;
   display: flex;
   flex-direction: column;
-  width: min(366px, 55%);
+  width: min(403px, 60.5%);
   right: 8px;
   top: 52px;
   bottom: min(140px, 27%);
@@ -2238,6 +2238,8 @@ select{
 .workspace-header h2 { margin: 0; font-size: 25px; }
 .workspace-header p { margin: 0; color: #c4d2c5; font-size: 11px; }
 .workspace-header button { font-size: 20px; padding: 3px 10px; }
+.workspace-header .workspace-title-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.workspace-header .workspace-title-row button { flex: none; font-size: 11px; padding: 3px 9px; }
 .workspace-tabs { display: grid; grid-template-columns: repeat(4,1fr); gap: 5px; margin: 0 10px; padding-bottom: 8px; border-bottom: 1px solid #a3b29966; }
 .workspace-tabs button { padding: 7px; }
 .workspace-tabs button[aria-current] { color: #102527; background: #edd49e; border-color: #edd49e; font-weight: 700; }
@@ -2623,7 +2625,7 @@ select{
 .combo-slot-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
 @media (max-width: 520px) { .combo-slot-grid { grid-template-columns: 1fr; } }
 .combo-slot-card {
-  display: grid; grid-template-columns: auto 34px minmax(0, 1fr) auto; align-items: center; gap: 7px;
+  display: grid; grid-template-columns: auto 34px minmax(0, 1fr); align-items: center; gap: 7px;
   padding: 6px 8px; border-radius: 8px; border: 1px solid #2e463e; background: #0f1c1b;
 }
 .combo-slot-card.empty {
@@ -2636,7 +2638,7 @@ select{
 .combo-slot-info { min-width: 0; }
 .combo-slot-info strong { display: block; font-size: 11px; color: #f0e6cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .combo-slot-info small { display: block; font-size: 10px; color: #95aea2; }
-.combo-slot-btns { display: flex; gap: 3px; }
+.combo-slot-btns { grid-column: 1 / -1; display: flex; gap: 3px; justify-content: flex-end; }
 .combo-slot-btns .icon-btn { padding: 3px 6px; min-width: 22px; font-size: 10px; line-height: 1.1; }
 .combo-slot-btns .danger-btn:hover:not(:disabled) { border-color: #d98c7a; color: #ffd0c4; }
 
@@ -2882,3 +2884,24 @@ select{
   .chat-box.minimized .chat-tabs,.chat-box.minimized #chat-size{display:none}
   .chat-box.minimized .chat-head::before{content:'Chat';color:var(--muted);padding-right:6px}
 }
+
+/* Full class tree on the Job tab */
+.job-legend { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; }
+.job-legend-chip, .job-node > .job-node-name, .job-node > .job-node-button { border-radius: 6px; }
+.job-legend-chip { padding: 2px 7px; border: 1px solid #355046; color: #c4d2c5; }
+.job-tree, .job-tree ul { list-style: none; margin: 0; padding: 0; }
+.job-tree ul { margin-left: 14px; padding-left: 10px; border-left: 1px dashed #355046; }
+.job-tree > .job-node { margin-left: 0; }
+.job-node { margin: 4px 0; }
+.job-node > .job-node-name, .job-node > .job-node-button { display: inline-block; padding: 4px 8px; font-size: 12px; border: 1px solid #355046; }
+.job-node > .job-node-name small, .job-node > .job-node-button small { font-size: 10px; margin-left: 4px; opacity: .85; }
+.job-node.is-current > .job-node-name { border-color: #e9c282; background: #3a3016; color: #f7e4b4; font-weight: 700; }
+.job-node.is-previous > .job-node-name { border-color: #84be8c; background: #173124; color: #d5f5d7; }
+.job-node.is-next > .job-node-button { border-color: #7fb7d8; background: #142a3a; color: #d7ecf8; }
+.job-node.is-next > .job-node-button[aria-pressed="true"] { border-color: #e9c282; }
+.job-node.is-future > .job-node-name { color: #95aea2; border-style: dashed; }
+.job-node.is-other > .job-node-name { color: #6f8a7f; opacity: .6; }
+.job-legend-chip.is-current { border-color: #e9c282; color: #f7e4b4; }
+.job-legend-chip.is-previous { border-color: #84be8c; color: #d5f5d7; }
+.job-legend-chip.is-next { border-color: #7fb7d8; color: #d7ecf8; }
+.job-legend-chip.is-future { border-style: dashed; color: #95aea2; }
