@@ -2905,3 +2905,16 @@ select{
 .job-legend-chip.is-previous { border-color: #84be8c; color: #d5f5d7; }
 .job-legend-chip.is-next { border-color: #7fb7d8; color: #d7ecf8; }
 .job-legend-chip.is-future { border-style: dashed; color: #95aea2; }
+
+/* Compact branch preview and a stable glass command dock. */
+.command-deck{position:relative;min-height:98px;box-sizing:border-box}
+.command-deck .command-orders{min-height:54px}
+.command-deck .command-party{position:absolute;z-index:5;left:14px;right:14px;top:38px;max-height:min(42vh,300px);overflow:auto;padding:12px;border:1px solid #d7d4bd55;border-radius:10px;background:rgba(17,34,34,.78);backdrop-filter:blur(16px);box-shadow:0 12px 30px #0006}
+.command-deck .command-party .party-monitor-stack,.command-deck .command-party .inspector{max-height:240px}
+.activity-panel{padding:5px 10px;background:transparent}
+.activity-heading{gap:0}
+.activity-heading>.eyebrow,.activity-heading>.journal{display:none}
+.activity-actions{width:100%;box-sizing:border-box;justify-content:flex-end;gap:5px;padding:5px 8px;border:1px solid #d7d4bd33;border-radius:9px;background:rgba(17,34,34,.68);backdrop-filter:blur(12px)}
+.activity-actions button{padding:5px 8px;border:1px solid transparent;border-radius:6px;background:transparent}
+.activity-actions button:hover{border-color:var(--line);background:#ffffff0a}
+@media(max-width:700px){.command-deck{min-height:130px}.command-deck .command-party{top:38px}.activity-actions{justify-content:flex-start;flex-wrap:wrap}}
