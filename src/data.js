@@ -1,4 +1,5 @@
 import {REGIONAL_ENCOUNTERS, regionalLoot, regionalMonsters, regionalAffinities} from './regional-encounters.js';
+import { OVERHAUL_MAP_BY_ID } from './overhaul-content.js';
 import dungeonFields from './dungeon-fields.json' with {type:'json'};
 import { SKILLS } from './skills-catalog.js';
 import { canLearnSkill as canLearnSkillFor } from './skills.js';
@@ -19,80 +20,124 @@ export const OFFLINE_CAP = 4 * 60 * 60;
 // Coordinates are game-world units; source-map names in MAP-RESEARCH.md are visual references.
 export const MAPS = {
   meadow: {
-    id: 'meadow', name: 'South Prontera', subtitle: 'A quiet beginning', tier: 'FIELD · LV 1–4', color: '#91b27d', monster: 'poring', alternateMonster: 'fabre', count: 12, radius: 16,
-    bounds: { x: 42, y: 32 }, terrain: { base: 'grass_olive', accent: 'grass_blossom', path: 'dirt_path', edge: 'cliff_rock' },
+    id: 'meadow', name: 'South Prontera', roCode: 'prt_fild08', subtitle: 'Prontera Gate · Poring Pasture · Fabre Orchard', tier: 'FIELD · LV 1–4', color: '#91b27d',
+    monster: 'poring', alternateMonster: 'fabre', species: ['poring', 'fabre', 'lunatic'], miniBoss: 'mastering', count: 12, radius: 16, placementSeed: 1002,
+    bounds: { x: 42, y: 32 },
+    terrain: { base: 'grass_olive', accent: 'grass_blossom', path: 'dirt_path', edge: 'cliff_rock' },
     camp: { x: -35, y: 26 }, deploy: { x: -27, y: 19 },
+    loot: regionalLoot.meadow,
     zones: [
-      { kind: 'poring', x: -25, y: 17, r: 12, label: 'Poring Meadow' },
-      { kind: 'fabre', x: 23, y: 8, r: 12, label: 'Fabre Thicket' },
+      { kind: 'poring', x: -25, y: 17, r: 12, label: 'Poring Pasture' },
+      { kind: 'fabre', x: 23, y: 8, r: 12, label: 'Fabre Orchard' },
+      { kind: 'lunatic', x: 0, y: -14, r: 11, label: 'Prontera Gate Road' },
     ],
-    road: [
-      [[-35, 26], [-31, 21], [-25, 17], [-12, 13], [1, 11], [14, 9], [23, 8]],
-      [[1, 11], [4, 3], [3, -7], [6, -18], [10, -29]],
-      [[-12, 13], [-20, 6], [-25, -4], [-28, -15]],
-    ],
-    scenery: {
-      border: ['tree_tall_cluster', 'tree_sapling', 'tree_bush_bright'],
-      props: [
-        { id: 'house_prontera', x: -39, y: 28 },
-        { id: 'lantern_stone', x: -33, y: 23 },
-        { id: 'lantern_stone', x: -37, y: 29 },
-        { id: 'standing_stone', x: 1, y: 13 },
-        { id: 'tree_bush_bright', x: -18, y: 5 },
-        { id: 'tree_bush_bright', x: -5, y: 1 },
-        { id: 'tree_bush_bright', x: 18, y: 18 },
-        { id: 'tree_sapling', x: -20, y: -2 },
-        { id: 'tree_sapling', x: -11, y: 20 },
-        { id: 'rock_boulder_mossy', x: 30, y: 2 },
-        { id: 'rock_boulder_mossy', x: 15, y: 22 },
-        { id: 'rock_cliff_crag', x: 34, y: 12 },
-        { id: 'tree_tall_cluster', x: 36, y: 4, scale: 0.95 },
-        { id: 'tree_tall_cluster', x: 8, y: 25, scale: 0.9 },
-        { id: 'tree_tall_cluster', x: -25, y: -20, scale: 1.05 },
-      ],
-    },
+    road: [[[-35, 26], [-25, 17], [0, 2], [23, 8]], [[0, -24], [0, 2], [0, 22]]],
   },
   forest: {
-    id: 'forest', name: 'Payon Forest', subtitle: 'Beyond the familiar paths', tier: 'FIELD · LV 4–8', color: '#698a7b', monster: 'willow', count: 7, radius: 16,
-    bounds: { x: 32, y: 27 }, terrain: { base: 'grass_forest', accent: 'grass_olive', path: 'dirt_payon', edge: 'cliff_rock' },
-    road: [[[-29, 22], [-16, 10], [-4, 2], [8, -6], [29, -23]]],
-    scenery: {
-      border: ['tree_tall_cluster', 'tree_bush_bright'],
-      props: [
-        { id: 'tree_tall_cluster', x: -20, y: -12, scale: 1.05 }, { id: 'tree_tall_cluster', x: 18, y: -17 },
-        { id: 'tree_tall_cluster', x: 24, y: 12, scale: 0.95 }, { id: 'tree_tall_cluster', x: -17, y: 20, scale: 1.1 },
-        { id: 'tree_bush_bright', x: 15, y: -3 }, { id: 'tree_bush_bright', x: -22, y: 7 },
-      ],
-    },
+    id: 'forest', name: 'Payon Forest', roCode: 'pay_fild01', subtitle: 'Willow Trail · Spore Creek · Boar Clearing', tier: 'FIELD · LV 4–8', color: '#698a7b',
+    monster: 'willow', alternateMonster: 'spore', species: ['willow', 'spore', 'savageBabe'], miniBoss: 'vagabondWolf', count: 9, radius: 16, placementSeed: 1010,
+    bounds: { x: 32, y: 27 },
+    loot: regionalLoot.forest,
+    zones: [
+      { kind: 'willow', x: -8, y: 6, r: 11, label: 'Willow Trail' },
+      { kind: 'spore', x: 14, y: -8, r: 11, label: 'Spore Creek' },
+      { kind: 'savageBabe', x: -14, y: -12, r: 10, label: 'Boar Clearing' },
+    ],
+    terrain: { base: 'grass_forest', accent: 'grass_olive', path: 'dirt_payon', edge: 'cliff_rock' },
+    road: [[[-26, 20], [-8, 6], [4, -2], [24, -18]]],
   },
-  payon: { id: 'payon', name: 'Payon Cave', subtitle: 'Lanterns beneath the eastern ridge', tier: 'DUNGEON · LV 12–18', color: '#a49bb9', monster: 'zombie', alternateMonster: 'skeleton', count: 8, radius: 16, bounds: { x: 29, y: 27 }, terrain: { base: 'ruin_cobble', accent: 'cliff_rock', path: 'dirt_payon', edge: 'cliff_rock' }, road: [[[-26, 20], [-12, 12], [-3, 1], [10, -8], [26, -19]]], scenery: { border: ['rock_cliff_crag', 'rock_boulder_mossy'] } },
-  morroc: { id: 'morroc', name: 'Sograt Desert', subtitle: 'The southern caravan road', tier: 'FIELD · LV 8–14', color: '#cba976', monster: 'scorpion', alternateMonster: 'peco', count: 8, radius: 16, bounds: { x: 33, y: 27 }, terrain: { base: 'sand', accent: 'sand_dark', path: 'dirt_path', edge: 'cliff_sand' }, road: [[[-30, 22], [-17, 13], [-4, 4], [10, -5], [29, -21]]], scenery: { border: ['rock_boulder_mossy', 'rock_cliff_crag'] } },
-  arena: { id: 'arena', boss: true, name: 'Labyrinth Forest', subtitle: 'Baphomet awakens among the ruins', tier: 'BOSS · PARTY RECOMMENDED', color: '#807e95', monster: 'baphomet', count: 1, radius: 16, bounds: { x: 22, y: 20 }, terrain: { base: 'ruin_cobble', accent: 'cliff_rock', path: 'ruin_cobble', edge: 'cliff_rock' }, scenery: { border: ['standing_stone', 'rock_cliff_crag'] } },
+  payon: {
+    id: 'payon', name: 'Payon Cave', roCode: 'pay_dun00', subtitle: 'Cave Mouth · Lantern Walk · Ossuary Bend', tier: 'DUNGEON · LV 12–17', color: '#a49bb9',
+    monster: 'zombie', alternateMonster: 'skeleton', species: ['zombie', 'skeleton', 'skeletonSoldier'], miniBoss: OVERHAUL_MAP_BY_ID.payon?.miniBoss, count: 9, radius: 16, placementSeed: 1015,
+    bounds: { x: 29, y: 27 },
+    loot: regionalLoot.payon,
+    zones: [
+      { kind: 'zombie', x: -7, y: 6, r: 10, label: 'Lantern Walk' },
+      { kind: 'skeleton', x: 12, y: -7, r: 10, label: 'Ossuary Bend' },
+      { kind: 'skeletonSoldier', x: -12, y: -11, r: 10, label: 'Shrine Niche' },
+    ],
+    terrain: { base: 'ruin_cobble', accent: 'cliff_rock', path: 'dirt_payon', edge: 'cliff_rock' },
+    road: [[[-24, 18], [-7, 6], [6, -4], [22, -16]]],
+  },
+  morroc: {
+    id: 'morroc', name: 'Sograt Desert', roCode: 'moc_fild07', subtitle: 'Caravan Post · Scorpion Flats · Peco Run', tier: 'FIELD · LV 8–14', color: '#cba976',
+    monster: 'scorpion', alternateMonster: 'peco', species: ['scorpion', 'peco', 'drops'], miniBoss: 'dragonFly', count: 8, radius: 16, placementSeed: 1001,
+    bounds: { x: 33, y: 27 },
+    loot: regionalLoot.morroc,
+    zones: [
+      { kind: 'scorpion', x: -7, y: 6, r: 11, label: 'Scorpion Flats' },
+      { kind: 'peco', x: 13, y: -7, r: 11, label: 'Peco Run' },
+      { kind: 'drops', x: -14, y: -11, r: 10, label: 'Cactus Post' },
+    ],
+    terrain: { base: 'sand', accent: 'sand_dark', path: 'dirt_path', edge: 'cliff_sand' },
+    road: [[[-26, 20], [-7, 6], [8, -4], [25, -18]]],
+  },
+  arena: {
+    id: 'arena', boss: true, name: 'Labyrinth Forest', roCode: 'prt_maze03', subtitle: 'Shrine Approach · Horned Sanctum · Baphomet Altar', tier: 'BOSS · LV 18–25', color: '#807e95',
+    monster: 'baphomet', retinue: ['baphometJr', 'stemWorm'], species: ['baphomet', 'baphometJr', 'stemWorm'], count: 5, radius: 16, placementSeed: 1039,
+    bounds: { x: 22, y: 20 },
+    loot: regionalLoot.arena,
+    zones: [
+      { kind: 'baphometJr', x: -10, y: 2, r: 8, label: 'West Hedge' },
+      { kind: 'stemWorm', x: 10, y: 2, r: 8, label: 'East Hedge' },
+      { x: 0, y: -8, r: 9, label: 'Baphomet Altar' },
+    ],
+    terrain: { base: 'ruin_cobble', accent: 'cliff_rock', path: 'ruin_cobble', edge: 'cliff_rock' },
+  },
 };
-MAPS.lair = { id: 'lair', boss: true, name: 'Sograt Desert · Phreeoni', subtitle: 'Phreeoni beneath the caravan road', tier: 'MVP · LV 18+', color: '#c38667', monster: 'phreeoni', count: 1, radius: 16, bounds: { x: 25, y: 23 }, terrain: { base: 'sand_dark', accent: 'sand', path: 'sand', edge: 'cliff_sand' }, scenery: { border: ['rock_cliff_crag', 'rock_boulder_mossy'] } };
+MAPS.lair = {
+  id: 'lair', boss: true, name: 'Sograt Desert · Phreeoni', roCode: 'moc_fild17', subtitle: 'Caravan Ruin · Sinkhole Basin · Phreeoni Crater', tier: 'MVP · LV 22–30', color: '#c38667',
+  monster: 'phreeoni', retinue: ['sandman', 'anacondaq'], species: ['phreeoni', 'sandman', 'anacondaq'], count: 5, radius: 16, placementSeed: 1159,
+  bounds: { x: 25, y: 23 },
+  loot: regionalLoot.lair,
+  zones: [
+    { kind: 'sandman', x: -11, y: 2, r: 8, label: 'Sandman Ridge' },
+    { kind: 'anacondaq', x: 11, y: 2, r: 8, label: 'Viper Basin' },
+    { x: 0, y: -9, r: 9, label: 'Phreeoni Crater' },
+  ],
+  terrain: { base: 'sand_dark', accent: 'sand', path: 'sand', edge: 'cliff_sand' },
+};
 const DUNGEON_ENCOUNTERS = {
-  'prontera-culvert': { seed:1051, species: ['thiefBug','tarou'], count: 8, color: '#a99c74', subtitle: 'Two intake courts across the sluices' },
-  'byalan-dungeon': { seed:1144, species: ['marse','obeaune'], count: 8, color: '#8dcac5', subtitle: 'Follow the reef shelf into the tide court' },
-  'mjolnir-dead-pit': { seed:1145, species: ['martin','skeletonWorker'], count: 8, color: '#c39c72', subtitle: 'Mine rails circle the abandoned lift' },
+  'prontera-culvert': { seed:1051, species: ['thiefBug','tarou','familiar'], miniBoss: OVERHAUL_MAP_BY_ID['prontera-culvert']?.miniBoss, count: 9, color: '#a99c74', subtitle: 'West Intake Sluice · Central Grate · East Drain' },
+  'byalan-dungeon': { seed:1144, species: ['marse','obeaune','marineSphereOrb'], miniBoss: OVERHAUL_MAP_BY_ID['byalan-dungeon']?.miniBoss, count: 9, color: '#8dcac5', subtitle: 'Reef Terrace · Mermaid Court · Pearl Trench' },
+  'mjolnir-dead-pit': { seed:1145, species: ['martin','skeletonWorker','poisonSpore'], miniBoss: OVERHAUL_MAP_BY_ID['mjolnir-dead-pit']?.miniBoss, count: 9, color: '#c39c72', subtitle: 'Ore Hoist · Rail Trestle · Miner Seam' },
 };
-for (const [id,[first,second,type,biome,color]] of Object.entries(REGIONAL_ENCOUNTERS)) {
-  const {zones}=dungeonFields[id];
-  DUNGEON_ENCOUNTERS[id]={species:[first,second],type,biome,color,seed:Number(regionalMonsters[first].sprite),
-    subtitle:zones.map(zone=>zone.label).join(' · '), count:type==='Boss'?1:8};
+for (const [id,[first,second,type,biome,color,third,miniBoss]] of Object.entries(REGIONAL_ENCOUNTERS)) {
+  const field = dungeonFields[id] || { zones: [{ x: -16, y: -8, r: 10, label: 'West Wing' }, { x: 16, y: -8, r: 10, label: 'East Wing' }, { x: 0, y: 12, r: 10, label: 'Inner Court' }] };
+  const meta = OVERHAUL_MAP_BY_ID[id];
+  const spList = [first, second, third].filter(Boolean);
+  DUNGEON_ENCOUNTERS[id]={species:spList,type,biome,color,miniBoss,
+    seed: meta ? (1000 + OVERHAUL_MAP_BY_ID[id].levels[0] * 17 + id.length * 31) : 1337,
+    subtitle: meta?.subtitle || field.zones.map(zone=>zone.label).join(' · '),
+    count: meta?.count || (type==='Boss'?7:9)};
 }
 export const EXPANSION_MAP_IDS = Object.keys(DUNGEON_ENCOUNTERS);
 for (const id of EXPANSION_MAP_IDS) {
-  const {name,levels,bounds,deploy,road,zones}=dungeonFields[id];
-  const {species,count,color,subtitle,seed,type='Dungeon',biome='cave'}=DUNGEON_ENCOUNTERS[id];
-  MAPS[id]={id,name,bounds,deploy,road,camp:deploy,boss:type==='Boss',biome,campLabel:type==='Field'?'Field Camp':'Dungeon Entrance',arrivalZoom:0.68,placementSeed:seed,monster:species[0],loot:regionalLoot[id],count,color,subtitle,
+  const meta = OVERHAUL_MAP_BY_ID[id];
+  const field = dungeonFields[id] || {
+    name: meta?.name || id,
+    levels: meta?.levels || [1, 10],
+    bounds: { x: 36, y: 29 },
+    deploy: { x: -22, y: 14 },
+    road: [[[-22, 14], [0, 0], [22, -14]]],
+    zones: [{ x: -16, y: -8, r: 10, label: 'West Pocket' }, { x: 16, y: -8, r: 10, label: 'East Pocket' }, { x: 4, y: 14, r: 10, label: 'Inner Pocket' }],
+  };
+  const {name,levels,bounds,deploy,road,zones}=field;
+  const {species,count,color,subtitle,seed,miniBoss,type='Dungeon',biome='cave'}=DUNGEON_ENCOUNTERS[id];
+  const isBoss = type === 'Boss';
+  const retinue = isBoss ? species.slice(1) : undefined;
+  MAPS[id]={id,name:meta?.name||name,roCode:meta?.roCode,bounds,deploy,road,camp:deploy,boss:isBoss,biome,
+    campLabel:type==='Field'?'Field Camp':'Dungeon Entrance',arrivalZoom:0.68,placementSeed:seed,
+    monster:species[0],alternateMonster:species[1],species,retinue,miniBoss,
+    loot:regionalLoot[id],count,color,subtitle,
     tier:type.toUpperCase()+' · LV '+levels.join('–'),radius:16,levels,
-    bossSpawn:type==='Boss'?zones.at(-1):undefined,
-    zones:zones.map((zone,i)=>({...zone,kind:type==='Boss'?undefined:species[i]}))};
+    bossSpawn:isBoss?zones.at(-1):undefined,
+    zones:zones.map((zone,i)=>({...zone,kind:isBoss?(retinue?.[i%Math.max(1,retinue.length)]):species[i%species.length]}))};
 }
 // Shared placement source for spawning, loading, collection UI and achievements.
 // Candidate destinations in roster.json never make a monster playable.
 export const PLACED_MONSTERS = [...new Set(Object.values(MAPS).flatMap(map =>
-  [map.monster, map.alternateMonster, ...(map.zones || []).map(zone => zone.kind)].filter(Boolean)))];
+  [map.monster, map.alternateMonster, ...(map.species || []), ...(map.retinue || []), map.miniBoss, ...(map.zones || []).map(zone => zone.kind)].filter(Boolean)))];
 
 export const mapBounds = mapId => MAPS[mapId]?.bounds || { x: 15, y: 15 };
 export const JOBS = {
@@ -207,13 +252,13 @@ export const MONSTERS = {
   skeletonWorker: { name:'Skeleton Worker', sprite:'1169', hp:980, atk:52, def:10, exp:218, jobExp:124, zeny:65, material:'Lantern', speed:1.65, range:1.9, interval:2.15 },
   zombie: { name: 'Zombie', sprite: '1015', hp: 320, atk: 31, def: 4, exp: 69, jobExp: 35, zeny: 25, material: 'Decayed Nail', speed: 1.2, range: 1.5, interval: 2 },
   skeleton: { name: 'Archer Skeleton', sprite: '1016', hp: 185, atk: 25, def: 2, exp: 65, jobExp: 38, zeny: 24, material: 'Skel-Bone', speed: 2, range: 7, interval: 1.7 },
-  phreeoni: { name: 'Phreeoni', sprite: '1159', hp: 5100, atk: 33, def: 8, exp: 550, jobExp: 300, zeny: 700, material: 'Tongue of the Desert', speed: 1.8, range: 3.2, interval: 1.6 },
+  phreeoni: { name: 'Phreeoni', sprite: '1159', mvp: true, hp: 5100, atk: 33, def: 8, exp: 550, jobExp: 300, zeny: 700, material: 'Tongue of the Desert', speed: 1.8, range: 3.2, interval: 1.6 },
   scorpion: { name: 'Scorpion', sprite: '1001', hp: 175, atk: 24, def: 6, exp: 44, jobExp: 26, zeny: 20, material: 'Scorpion Tail', speed: 1.45, range: 2, interval: 2.4 },
   peco: { name: 'Peco Peco', sprite: '1019', hp: 210, atk: 16, def: 2, exp: 46, jobExp: 28, zeny: 22, material: 'Peco Feather', speed: 3.8, range: 1.7, interval: 1.2 },
   poring: { name: 'Poring', sprite: '1002', hp: 35, atk: 5, def: 0, exp: 10, jobExp: 7, zeny: 5, material: 'Jellopy', speed: 1.3, range: 1.5, interval: 1.8 },
   fabre: { name: 'Fabre', sprite: '1007', hp: 43, atk: 6, def: 1, exp: 12, jobExp: 8, zeny: 6, material: 'Fluff', speed: 1.2, range: 1.5, interval: 1.7 },
   willow: { name: 'Willow', sprite: '1010', hp: 120, atk: 13, def: 3, exp: 26, jobExp: 16, zeny: 13, material: 'Resin', speed: 1.6, range: 1.7, interval: 1.9 },
-  baphomet: { name: 'Baphomet', sprite: '1039', hp: 2400, atk: 19, def: 5, exp: 220, jobExp: 100, zeny: 300, material: 'Sanctuary Sigil', speed: 1.6, range: 2.6, interval: 1.8 },
+  baphomet: { name: 'Baphomet', sprite: '1039', mvp: true, hp: 2400, atk: 19, def: 5, exp: 220, jobExp: 100, zeny: 300, material: 'Sanctuary Sigil', speed: 1.6, range: 2.6, interval: 1.8 },
 };
 export const ELEMENTS = {
   holy: { name:'Holy', beats:'undead', acolyte:'Holy Light', priest:'Magnus Exorcismus' },
@@ -223,6 +268,23 @@ export const ELEMENTS = {
   earth: { name:'Earth', beats:'wind', mage:'Stone Spike', wizard:'Heaven’s Drive' },
 };
 for(const [id,staged] of Object.entries(ROSTER.monsters)) { MONSTERS[id]={...staged,...MONSTERS[id]}; }
+export const ELITE_HP_MULT = 2.2;
+export const ELITE_ATK_MULT = 1.35;
+export const ELITE_REWARD_MULT = 3;
+export function monsterMaxHp(m) {
+  const base = MONSTERS[m?.kind]?.hp || 1;
+  return m?.isElite ? Math.round(base * ELITE_HP_MULT) : base;
+}
+export function monsterAtk(m) {
+  const base = MONSTERS[m?.kind]?.atk || 1;
+  return m?.isElite ? Math.round(base * ELITE_ATK_MULT) : base;
+}
+export function monsterLabel(m) {
+  const base = MONSTERS[m?.kind]?.name || m?.kind || '';
+  if (m?.isMiniBoss) return `[Mini-Boss] ${base}`;
+  if (m?.isElite) return `[Elite] ${base}`;
+  return base;
+}
 export const AFFINITIES = { ...Object.fromEntries(Object.entries(ROSTER.monsters).map(([id,mob])=>[id,mob.element])), ...regionalAffinities, thiefBug:'earth', tarou:'neutral', marse:'water', obeaune:'water', martin:'earth', skeletonWorker:'undead', zombie:'undead', skeleton:'undead', poring:'water', fabre:'earth', willow:'earth', peco:'fire', scorpion:'fire', phreeoni:'wind', baphomet:'neutral' };
 export function spellElement(c) {
   const job = combatJob(c.job);

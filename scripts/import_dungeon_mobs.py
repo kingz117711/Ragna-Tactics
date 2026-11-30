@@ -85,11 +85,16 @@ def verify():
     for file,digest in pins['outputs'].items():
         assert sha256((OUT/file).read_bytes()).hexdigest()==digest,file
     catalog=json.loads((OUT/'catalog.json').read_text())
-    assert set(catalog)=={str(i) for i in OWNER+EXPORT}
-    for rec in catalog.values():
+    assert {str(i) for i in OWNER+EXPORT}.issubset(set(catalog))
+    for mob_id, rec in catalog.items():
+        assert (OUT/'portraits'/f'{mob_id}.webp').is_file(), f'missing portrait {mob_id}'
+        if 'sharedTexture' in rec:
+            assert (ASSETS/rec['sharedTexture']).is_file(), f"missing sharedTexture {rec['sharedTexture']}"
+        else:
+            assert (OUT/f'{mob_id}.webp').is_file(), f'missing sheet {mob_id}'
         for a in list(rec['actions'].values())[:24] if isinstance(rec['actions'],dict) else rec['actions'][:24]:
             assert a['frames'] and all(0<=i<len(rec['frames']) for i in a['frames'])
-    print('Verified regional monster atlases and native action metadata.')
+    print(f'Verified {len(catalog)} regional monster atlases and native action metadata.')
 
 
 def build():

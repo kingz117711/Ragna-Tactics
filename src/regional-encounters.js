@@ -1,46 +1,14 @@
-// Regional hunts use the existing animated RO sprites. Combat values are tuned
-// for this game's small roster. The atlas supplies each destination's level band.
-export const REGIONAL_ENCOUNTERS = {
-  'sunken-ship':     ['wreckSkeleton','whisper','Dungeon','cave','#98c0b5'],
-  'turtle-island':   ['permeter','seaOtter','Dungeon','payon','#97bf84'],
-  'ant-hell':        ['andre','thiefBug','Dungeon','dune','#d7ae80'],
-  'pyramid-dungeon': ['mummy','isis','Dungeon','sograt','#d0a575'],
-  sphinx:            ['pasana','minorous','Dungeon','sograt','#d3a272'],
-  'geffen-dungeon':  ['ghoul','whisper','Dungeon','cave','#b79cbe'],
-  'orc-village':     ['orcWarrior','orcArcher','Field','payon','#98af73'],
-  'orc-dungeon':     ['zenorc','orcArcher','Dungeon','cave','#a3a087'],
-  'clock-tower':     ['clock','whisper','Dungeon','cave','#c3a579'],
-  'glast-heim':      ['abysmalKnight','wraith','Dungeon','labyrinth','#9aa0ad'],
-  'juno-field':      ['harpy','stemWorm','Field','prontera','#a0bc91'],
-  'magma-dungeon':   ['lavaGolem','magmaring','Dungeon','dune','#db9073'],
-  'abyss-lake':      ['acidus','stalacticGolem','Dungeon','cave','#98c3b2'],
-  'thanatos-tower':  ['thanatos',null,'Boss','labyrinth','#b59ac7'],
-  'ice-dungeon':     ['snowier','stalacticGolem','Dungeon','cave','#98c6da'],
-  'rachel-sanctuary':['vanberk','wraith','Dungeon','labyrinth','#d4a591'],
-  'biolabs-2f':      ['egni','eremes','Dungeon','cave','#a3b9b2'],
-  'biolabs-3f':      ['eremesMvp',null,'Boss','cave','#c198af'],
-};
+import { OVERHAUL_MAPS, OVERHAUL_MONSTERS, OVERHAUL_AFFINITIES } from './overhaul-content.js';
 
-export const regionalLoot={
-  'sunken-ship':['jacket_2303','silver_guard_2146','sword_1101'],
-  'turtle-island':['wonder_nutshell_5050','water_dragon_coat_20728','mink_coat_2311'],
-  'ant-hell':['earth_pedigree_book_1596','safety_boots_2413'],
-  'pyramid-dungeon':['skull_hood_5667','full_plate_2316','matyr_s_leash_2618'],
-  sphinx:['crescent_helm_5142','thorny_buckler_2124','iron_wrist_2719'],
-  'geffen-dungeon':['kronos_2004','survivor_s_rod_int_1620','exorcism_bible_2129'],
-  'orc-village':['meteo_plate_armor_2364','black_leather_boots_2425'],
-  'orc-dungeon':['bone_plate_15000','thorny_buckler_2124','diabolus_armor_2375'],
-  'clock-tower':['time_keeper_robe_15007','silversmith_bracelet_2949'],
-  'glast-heim':['diabolus_armor_2375','staff_of_destruction_2000','valkyrja_s_shield_2115'],
-  'juno-field':['sylphid_manteau_2543','excelion_wing_20773'],
-  'magma-dungeon':['meteo_plate_armor_2364','reissue_schmitz_helm_5757'],
-  'abyss-lake':['dragon_breath_2527','aegir_shoes_22059','ascendant_crown_5897'],
-  'thanatos-tower':['staff_of_destruction_2000','ascendant_crown_5897'],
-  'ice-dungeon':['tidal_shoes_2424','wool_scarf_2528','aegir_shoes_22059'],
-  'rachel-sanctuary':['exorcism_bible_2129','orleans_s_gown_2365','ascendant_crown_5897'],
-  'biolabs-2f':['excelion_wing_20773','diabolus_robe_2374'],
-  'biolabs-3f':['reissue_schmitz_helm_5757','menblatt_wing_manteau_20863','ascendant_crown_5897'],
-};
+// Regional hunts use the existing animated RO sprites. Combat values are tuned
+// for this game's roster. The atlas supplies each destination's level band.
+export const REGIONAL_ENCOUNTERS = Object.fromEntries(
+  OVERHAUL_MAPS
+    .filter(m => !['meadow', 'forest', 'payon', 'morroc', 'arena', 'lair', 'prontera-culvert', 'byalan-dungeon', 'mjolnir-dead-pit'].includes(m.id))
+    .map(m => [m.id, [m.species[0], m.species[1], m.type, m.biome, m.color, m.species[2], m.miniBoss]])
+);
+
+export const regionalLoot = Object.fromEntries(OVERHAUL_MAPS.map(m => [m.id, m.loot]));
 
 // Sprite, displayed name, affinity, material, encounter strength and attack reach.
 const species = {
@@ -73,10 +41,10 @@ const species = {
   eremes:[1635,'Eremes Guile','poison','Handcuffs',139,1.8],
   eremesMvp:[1635,'Eremes Guile · Containment Commander','poison','Bloodied Shackle',150,2.6],
 };
-export const regionalMonsters={}, regionalAffinities={};
+export const regionalMonsters={...OVERHAUL_MONSTERS}, regionalAffinities={...OVERHAUL_AFFINITIES};
 for (const [id,[sprite,name,element,material,level,range]] of Object.entries(species)) {
   const boss=id==='thanatos'||id==='eremesMvp';
-  regionalMonsters[id]={name,sprite:String(sprite),material,range,
+  regionalMonsters[id]={name,sprite:String(sprite),level,mvp:boss||undefined,material,range,
     hp:Math.round((100+level*13+level*level*.12)*(boss?3:1)),
     atk:Math.round(9+level*1.05), def:Math.round(level*.22),
     exp:Math.round(level**1.66*(boss?8:1)), jobExp:Math.round(level**1.52*(boss?8:1)),

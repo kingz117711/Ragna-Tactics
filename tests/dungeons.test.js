@@ -14,7 +14,8 @@ for (const id of EXPANSION_MAP_IDS) {
         hero.hp=stats(hero).hp;hero.sp=stats(hero).sp;
       }
       assert.equal(command(s,{type:'deploy',ids,mapId:id}),null);
-      assert.equal(s.maps[id].monsters.length,1);
+      assert.equal(s.maps[id].monsters.length,MAPS[id].count);
+      assert.equal(s.maps[id].monsters[0].kind,MAPS[id].monster);
       advance(s,8.2);
       assert.ok(s.maps[id].telegraph);
       assert.ok(decodeSave(encodeSave(s)).state.maps[id].telegraph);

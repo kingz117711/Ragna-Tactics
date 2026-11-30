@@ -95,7 +95,7 @@ export class Sprites {
     if (!this.monsterLoads.has(id)) {
       const record = this.index.monsters[id];
       if (!record) throw new Error('Missing native monster: ' + id);
-      const file = this.dungeonMobs?.[id] ? 'dungeon-mobs/'+id+'.webp' : 'mobs/'+record.texture.split('/').pop();
+      const file = this.dungeonMobs?.[id] ? (record.sharedTexture || 'dungeon-mobs/'+id+'.webp') : 'mobs/'+record.texture.split('/').pop();
       const loading = image('/assets/' + file).then(atlas => {
         const asset = { record, atlas };
         this.assets.set('mob-' + id, asset);

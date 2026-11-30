@@ -155,7 +155,7 @@ function atlasResults() {
         const current = map.id === renderer.mapId;
         const countHere = state.characters.filter(c => c.mapId === map.id).length;
         return `<article class="atlas-map ${current ? 'atlas-current' : ''}" data-atlas-destination="${map.id}">
-          <div class="atlas-map-meta"><span>${map.type} · Lv. ${map.min}–${map.max}</span><span class="atlas-status ${live ? 'is-live' : ''}">${live ? 'Playable' : 'Planned'}</span></div>
+          <div class="atlas-map-meta"><span>${map.type} · Lv. ${map.min}–${map.max}${live?.roCode ? ' · ' + esc(live.roCode) : ''}</span><span class="atlas-status ${live ? 'is-live' : ''}">${live ? 'Playable' : 'Planned'}</span></div>
           <img class="atlas-field-preview" src="/assets/world-art/${map.id}/preview.webp" loading="lazy" decoding="async" alt="">
           <h4>${map.name}</h4><p>${map.note}</p>
           ${live ? `<div class="atlas-map-footer"><span>${countHere ? countHere + (countHere === 1 ? ' adventurer' : ' adventurers') : ''}</span><button type="button" data-atlas-map="${map.id}" ${current ? 'aria-current="location"' : ''}>${atlasFromDeployment ? 'Choose destination' : current ? 'Return to field' : 'View field'} <span aria-hidden="true">↗</span></button></div>` : ''}
@@ -1397,7 +1397,7 @@ function gearSetSummary(c) {
 function cardRows(character) {
   return `<div class="ro-card-grid">${PLACED_CARDS.map(id => [id, CARDS[id]]).map(([id, card]) => {
     const count = state.inventory.cards[id] || 0;
-    const habitat = Object.values(MAPS).filter(map => map.monster === id || map.alternateMonster === id || map.zones?.some(zone => zone.kind === id)).map(map => map.name).join(', ');
+    const habitat = Object.values(MAPS).filter(map => map.monster === id || map.alternateMonster === id || map.miniBoss === id || map.species?.includes(id) || map.retinue?.includes(id) || map.zones?.some(zone => zone.kind === id)).map(map => map.name).join(', ');
     const socketed = character?.card === id;
     return `<article class="ro-card-tile ${count > 0 ? 'is-owned' : 'is-empty'} ${socketed ? 'is-socketed' : ''}">
       <div class="ro-card-frame">
@@ -1571,7 +1571,7 @@ const ELEMENT_NAMES = {
 function renderFieldGuideCards() {
   ensureRecords(state);
   const habitats = Object.fromEntries(PLACED_MONSTERS.map(id => [id, Object.values(MAPS).find(map =>
-    map.monster === id || map.alternateMonster === id || map.zones?.some(zone => zone.kind === id)).id]));
+    map.monster === id || map.alternateMonster === id || map.miniBoss === id || map.species?.includes(id) || map.retinue?.includes(id) || map.zones?.some(zone => zone.kind === id))?.id || 'meadow']));
   const query = guideSearchQuery.trim().toLowerCase();
   const cards = Object.entries(habitats).filter(([id, mapId]) => {
     const mob = MONSTERS[id], element = AFFINITIES[id] || 'neutral';

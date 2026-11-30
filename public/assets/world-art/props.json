@@ -382,5 +382,277 @@
       0.5,
       0.94
     ]
+  },
+  "bamboo_grove": {
+    "width": 230,
+    "height": 165,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "bridge_red_arch": {
+    "width": 320,
+    "height": 153,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "cactus_flower": {
+    "width": 116,
+    "height": 177,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "cactus_small": {
+    "width": 72,
+    "height": 107,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "crystal_cluster": {
+    "width": 170,
+    "height": 177,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "desert_bone": {
+    "width": 190,
+    "height": 93,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "house_prontera": {
+    "width": 280,
+    "height": 241,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "house_ruin": {
+    "width": 280,
+    "height": 209,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "lantern_stone": {
+    "width": 88,
+    "height": 166,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "palm_double": {
+    "width": 250,
+    "height": 237,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "palm_giant": {
+    "width": 240,
+    "height": 291,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "palm_tall": {
+    "width": 158,
+    "height": 277,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "pier_post": {
+    "width": 70,
+    "height": 134,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "river_stone_post": {
+    "width": 74,
+    "height": 113,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "rock_boulder_mossy": {
+    "width": 160,
+    "height": 113,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "rock_cliff_crag": {
+    "width": 220,
+    "height": 129,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "ruin_column_fallen": {
+    "width": 260,
+    "height": 67,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "ruin_curb": {
+    "width": 114,
+    "height": 71,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "ruin_pillar": {
+    "width": 98,
+    "height": 272,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "ruin_stump": {
+    "width": 100,
+    "height": 134,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "shrine_stone": {
+    "width": 170,
+    "height": 184,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "stalagmite": {
+    "width": 134,
+    "height": 272,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "standing_stone": {
+    "width": 112,
+    "height": 240,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "tombstone": {
+    "width": 100,
+    "height": 145,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "torii_gate": {
+    "width": 260,
+    "height": 253,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "tower_geffen": {
+    "width": 90,
+    "height": 357,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "tree_ancient_large": {
+    "width": 300,
+    "height": 277,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "tree_ancient_variant": {
+    "width": 300,
+    "height": 277,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "tree_bush_bright": {
+    "width": 150,
+    "height": 90,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "tree_cherry": {
+    "width": 290,
+    "height": 309,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "tree_dark_gnarled": {
+    "width": 280,
+    "height": 205,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "tree_dead": {
+    "width": 226,
+    "height": 324,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "tree_sapling": {
+    "width": 100,
+    "height": 153,
+    "anchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "tree_tall_cluster": {
+    "width": 188,
+    "height": 314,
+    "anchor": [
+      0.5,
+      0.94
+    ]
   }
 }

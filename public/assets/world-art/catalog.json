@@ -2,325 +2,892 @@
   {
     "id": "meadow",
     "name": "South Prontera",
-    "region": "Prontera, Izlude & Mt. Mjolnir",
-    "levels": [
-      1,
-      4
-    ],
-    "props": 6,
-    "landmarks": 3,
-    "hunts": 2
+    "region": "prontera",
+    "regionName": "Prontera, Izlude & Mt. Mjolnir",
+    "type": "Field",
+    "min": 1,
+    "max": 4,
+    "color": "#91b27d",
+    "note": "Royal highway south of Prontera Gate with Poring pastures and orchard lanes."
+  },
+  {
+    "id": "meadow-west",
+    "name": "West Prontera Cloverfield",
+    "region": "prontera",
+    "regionName": "Prontera, Izlude & Mt. Mjolnir",
+    "type": "Field",
+    "min": 2,
+    "max": 5,
+    "color": "#8ab072",
+    "note": "Windmill crossroads and clover meadows west of the capital."
+  },
+  {
+    "id": "meadow-east",
+    "name": "Izlude Canal Causeway",
+    "region": "prontera",
+    "regionName": "Prontera, Izlude & Mt. Mjolnir",
+    "type": "Field",
+    "min": 3,
+    "max": 6,
+    "color": "#84b589",
+    "note": "Stone canal bridges linking South Prontera to satellite port Izlude."
   },
   {
     "id": "prontera-culvert",
     "name": "Prontera Culvert",
-    "region": "Prontera, Izlude & Mt. Mjolnir",
-    "levels": [
-      5,
-      12
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "region": "prontera",
+    "regionName": "Prontera, Izlude & Mt. Mjolnir",
+    "type": "Dungeon",
+    "min": 5,
+    "max": 10,
+    "color": "#a99c74",
+    "note": "Brick drainage walkways and iron sluice courts beneath Prontera."
+  },
+  {
+    "id": "prontera-culvert-2f",
+    "name": "Culvert Floodgate 2F",
+    "region": "prontera",
+    "regionName": "Prontera, Izlude & Mt. Mjolnir",
+    "type": "Dungeon",
+    "min": 8,
+    "max": 13,
+    "color": "#9c956d",
+    "note": "Damp aqueduct cisterns patrolled by spores and sewer bats."
+  },
+  {
+    "id": "prontera-culvert-4f",
+    "name": "Culvert Deep Drain 4F",
+    "region": "prontera",
+    "regionName": "Prontera, Izlude & Mt. Mjolnir",
+    "type": "Dungeon",
+    "min": 10,
+    "max": 15,
+    "color": "#8f8b68",
+    "note": "Lower spillway vaults swarming with Cramps and Thief Bug packs."
+  },
+  {
+    "id": "labyrinth-outer",
+    "name": "Labyrinth Outer Hedge",
+    "region": "prontera",
+    "regionName": "Prontera, Izlude & Mt. Mjolnir",
+    "type": "Dungeon",
+    "min": 12,
+    "max": 18,
+    "color": "#7b9484",
+    "note": "Ancient stone portals and mossy hedge corridors north of Prontera."
+  },
+  {
+    "id": "labyrinth-2f",
+    "name": "Labyrinth Waystone Crossing",
+    "region": "prontera",
+    "regionName": "Prontera, Izlude & Mt. Mjolnir",
+    "type": "Dungeon",
+    "min": 16,
+    "max": 22,
+    "color": "#75878e",
+    "note": "Interlocking forest bridges where Ghostring haunts the central stones."
   },
   {
     "id": "arena",
     "name": "Labyrinth Forest",
-    "region": "Prontera, Izlude & Mt. Mjolnir",
-    "levels": [
-      12,
-      24
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "region": "prontera",
+    "regionName": "Prontera, Izlude & Mt. Mjolnir",
+    "type": "Boss",
+    "min": 18,
+    "max": 25,
+    "color": "#807e95",
+    "note": "Baphomet and his horned acolytes roam the inner shrine. Watch for Dark Cross."
+  },
+  {
+    "id": "byalan-grotto",
+    "name": "Byalan Tidal Cavern",
+    "region": "prontera",
+    "regionName": "Prontera, Izlude & Mt. Mjolnir",
+    "type": "Dungeon",
+    "min": 20,
+    "max": 26,
+    "color": "#86c5c8",
+    "note": "Shallow coral sandbars and tide pools below Byalan Island."
   },
   {
     "id": "byalan-dungeon",
     "name": "Byalan Dungeon",
-    "region": "Prontera, Izlude & Mt. Mjolnir",
-    "levels": [
-      22,
-      32
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "region": "prontera",
+    "regionName": "Prontera, Izlude & Mt. Mjolnir",
+    "type": "Dungeon",
+    "min": 23,
+    "max": 31,
+    "color": "#8dcac5",
+    "note": "Luminous undersea terraces guarded by Marse and Obeaune sirens."
+  },
+  {
+    "id": "byalan-abyss",
+    "name": "Byalan Undersea Temple",
+    "region": "prontera",
+    "regionName": "Prontera, Izlude & Mt. Mjolnir",
+    "type": "Dungeon",
+    "min": 27,
+    "max": 35,
+    "color": "#6eaeb8",
+    "note": "Flooded colonnades where Merman lancers and Strouf patrol the trench."
+  },
+  {
+    "id": "mjolnir-shaft",
+    "name": "Mjolnir Timber Adit",
+    "region": "prontera",
+    "regionName": "Prontera, Izlude & Mt. Mjolnir",
+    "type": "Dungeon",
+    "min": 29,
+    "max": 35,
+    "color": "#bf9b73",
+    "note": "Timbered upper coal shafts linking ore chutes and lantern landings."
   },
   {
     "id": "mjolnir-dead-pit",
     "name": "Mjolnir Dead Pit",
-    "region": "Prontera, Izlude & Mt. Mjolnir",
-    "levels": [
-      30,
-      41
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "region": "prontera",
+    "regionName": "Prontera, Izlude & Mt. Mjolnir",
+    "type": "Dungeon",
+    "min": 32,
+    "max": 39,
+    "color": "#c39c72",
+    "note": "Mine cart trestles circling the central hoist and ore pockets."
+  },
+  {
+    "id": "mjolnir-foundry",
+    "name": "Mjolnir Deep Smelter",
+    "region": "prontera",
+    "regionName": "Prontera, Izlude & Mt. Mjolnir",
+    "type": "Dungeon",
+    "min": 36,
+    "max": 43,
+    "color": "#b58b67",
+    "note": "Abandoned deep forge chambers where RSX-0806 stalks the lower rails."
   },
   {
     "id": "forest",
     "name": "Payon Forest",
-    "region": "Payon & Alberta",
-    "levels": [
-      4,
-      8
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "region": "payon-alberta",
+    "regionName": "Payon & Alberta",
+    "type": "Field",
+    "min": 4,
+    "max": 8,
+    "color": "#698a7b",
+    "note": "Shaded pine and willow trails leading south from Payon Archer Village."
+  },
+  {
+    "id": "forest-bamboo",
+    "name": "Payon Bamboo Grove",
+    "region": "payon-alberta",
+    "regionName": "Payon & Alberta",
+    "type": "Field",
+    "min": 6,
+    "max": 11,
+    "color": "#729b7e",
+    "note": "Red lacquer bridges and bamboo thickets prowled by Wild Rose."
+  },
+  {
+    "id": "forest-ridge",
+    "name": "Payon Tiger Foothills",
+    "region": "payon-alberta",
+    "regionName": "Payon & Alberta",
+    "type": "Field",
+    "min": 9,
+    "max": 14,
+    "color": "#7d9870",
+    "note": "Mountain shrine terraces where Eddga rules the southern ridge."
   },
   {
     "id": "payon",
     "name": "Payon Cave",
-    "region": "Payon & Alberta",
-    "levels": [
-      12,
-      18
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "region": "payon-alberta",
+    "regionName": "Payon & Alberta",
+    "type": "Dungeon",
+    "min": 12,
+    "max": 17,
+    "color": "#a49bb9",
+    "note": "Stone-lantern undead halls beneath Archer Village. Bring Holy spells."
+  },
+  {
+    "id": "payon-shrine",
+    "name": "Payon Haunted Village 3F",
+    "region": "payon-alberta",
+    "regionName": "Payon & Alberta",
+    "type": "Dungeon",
+    "min": 15,
+    "max": 21,
+    "color": "#ab95b8",
+    "note": "Subterranean ruined shrines inhabited by Sohee spirits and Dokebi."
+  },
+  {
+    "id": "payon-sanctum",
+    "name": "Payon Fox Sanctum 5F",
+    "region": "payon-alberta",
+    "regionName": "Payon & Alberta",
+    "type": "Dungeon",
+    "min": 19,
+    "max": 25,
+    "color": "#b894ad",
+    "note": "Sacred subterranean bell pavilion guarded by Nine Tails and White Lady."
+  },
+  {
+    "id": "sunken-quay",
+    "name": "Shipwreck Atoll",
+    "region": "payon-alberta",
+    "regionName": "Payon & Alberta",
+    "type": "Field",
+    "min": 17,
+    "max": 22,
+    "color": "#8fc0ba",
+    "note": "Timber jetties and beached hull ribs outside Alberta harbor."
   },
   {
     "id": "sunken-ship",
-    "name": "Sunken Ship",
-    "region": "Payon & Alberta",
-    "levels": [
-      17,
-      27
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Sunken Ship Cargo Hold",
+    "region": "payon-alberta",
+    "regionName": "Payon & Alberta",
+    "type": "Dungeon",
+    "min": 20,
+    "max": 26,
+    "color": "#98c0b5",
+    "note": "Flooded plank gangways and cargo bays haunted by Whispers."
+  },
+  {
+    "id": "sunken-captain",
+    "name": "Corsair Captain’s Quarters",
+    "region": "payon-alberta",
+    "regionName": "Payon & Alberta",
+    "type": "Dungeon",
+    "min": 23,
+    "max": 29,
+    "color": "#7eaeb0",
+    "note": "Stern galleon chambers where Captain Drake guards the treasure chest."
+  },
+  {
+    "id": "turtle-shore",
+    "name": "Turtle Island Landing",
+    "region": "payon-alberta",
+    "regionName": "Payon & Alberta",
+    "type": "Field",
+    "min": 34,
+    "max": 40,
+    "color": "#9bc487",
+    "note": "Sunlit coastal palms, giant shell monoliths, and roaming Mobsters."
   },
   {
     "id": "turtle-island",
-    "name": "Turtle Island",
-    "region": "Payon & Alberta",
-    "levels": [
-      34,
-      45
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Turtle Shell Cavern",
+    "region": "payon-alberta",
+    "regionName": "Payon & Alberta",
+    "type": "Dungeon",
+    "min": 37,
+    "max": 44,
+    "color": "#97bf84",
+    "note": "Moss-draped stone causeways through the island interior."
+  },
+  {
+    "id": "turtle-palace",
+    "name": "Good Turtles Fortress",
+    "region": "payon-alberta",
+    "regionName": "Payon & Alberta",
+    "type": "Dungeon",
+    "min": 41,
+    "max": 47,
+    "color": "#8ab47c",
+    "note": "Eastern stone fortress bridges defended by ancient turtle retainers."
   },
   {
     "id": "morroc",
     "name": "Sograt Desert",
-    "region": "Morroc & Sograt Desert",
-    "levels": [
-      8,
-      14
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "region": "morroc",
+    "regionName": "Morroc & Sograt Desert",
+    "type": "Field",
+    "min": 8,
+    "max": 14,
+    "color": "#cba976",
+    "note": "Sun-baked trade tracks lined with Saguaro cacti, Scorpions, and Peco herds."
+  },
+  {
+    "id": "morroc-mesa",
+    "name": "Sograt Cactus Mesa",
+    "region": "morroc",
+    "regionName": "Morroc & Sograt Desert",
+    "type": "Field",
+    "min": 10,
+    "max": 16,
+    "color": "#d4ae73",
+    "note": "Flowering cactus canyons and sandstone arches patrolled by Dragon Fly."
+  },
+  {
+    "id": "morroc-oasis",
+    "name": "Morroc Palm Oasis",
+    "region": "morroc",
+    "regionName": "Morroc & Sograt Desert",
+    "type": "Field",
+    "min": 13,
+    "max": 18,
+    "color": "#c8b07b",
+    "note": "Date-palm waterholes and sandstone ruins south of Morroc Castle."
+  },
+  {
+    "id": "lair-badlands",
+    "name": "Sograt Windscour Wastes",
+    "region": "morroc",
+    "regionName": "Morroc & Sograt Desert",
+    "type": "Field",
+    "min": 17,
+    "max": 23,
+    "color": "#cc986c",
+    "note": "Shifting ochre dunes and buried obelisks stalked by Sandmen."
+  },
+  {
+    "id": "lair-dunes",
+    "name": "Morroc Mirage Sinkhole",
+    "region": "morroc",
+    "regionName": "Morroc & Sograt Desert",
+    "type": "Field",
+    "min": 20,
+    "max": 27,
+    "color": "#c88d66",
+    "note": "Cracked desert basin rimmed with ancient pillars and roaming Devilings."
   },
   {
     "id": "lair",
-    "name": "Sograt Desert \u00b7 Phreeoni",
-    "region": "Morroc & Sograt Desert",
-    "levels": [
-      18,
-      30
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Sograt Desert · Phreeoni",
+    "region": "morroc",
+    "regionName": "Morroc & Sograt Desert",
+    "type": "Boss",
+    "min": 22,
+    "max": 30,
+    "color": "#c38667",
+    "note": "Phreeoni surfaces anywhere across the sandpit alongside desert packs."
   },
   {
     "id": "ant-hell",
-    "name": "Ant Hell",
-    "region": "Morroc & Sograt Desert",
-    "levels": [
-      28,
-      40
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Ant Hell Upper Burrow",
+    "region": "morroc",
+    "regionName": "Morroc & Sograt Desert",
+    "type": "Dungeon",
+    "min": 28,
+    "max": 35,
+    "color": "#d7ae80",
+    "note": "Earthen tunnel rings linking sandy brood mounds and egg chambers."
+  },
+  {
+    "id": "ant-hell-2f",
+    "name": "Ant Hell Soldier Tunnels",
+    "region": "morroc",
+    "regionName": "Morroc & Sograt Desert",
+    "type": "Dungeon",
+    "min": 32,
+    "max": 39,
+    "color": "#cfa374",
+    "note": "Deep clay pillars and crossroads defended by Mantis and Arclouse."
+  },
+  {
+    "id": "ant-hell-hive",
+    "name": "Ant Hell Royal Hive",
+    "region": "morroc",
+    "regionName": "Morroc & Sograt Desert",
+    "type": "Dungeon",
+    "min": 35,
+    "max": 42,
+    "color": "#c79668",
+    "note": "Crystalline royal brood chamber ruled by armored Scaraba beetles."
+  },
+  {
+    "id": "pyramid-1f",
+    "name": "Pyramid Outer Maze 1F",
+    "region": "morroc",
+    "regionName": "Morroc & Sograt Desert",
+    "type": "Dungeon",
+    "min": 39,
+    "max": 45,
+    "color": "#d4ac7b",
+    "note": "Torchlit limestone corridors inside the northwest Morroc Pyramid."
   },
   {
     "id": "pyramid-dungeon",
-    "name": "Pyramid Dungeon",
-    "region": "Morroc & Sograt Desert",
-    "levels": [
-      39,
-      50
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Pyramid Sarcophagus 3F",
+    "region": "morroc",
+    "regionName": "Morroc & Sograt Desert",
+    "type": "Dungeon",
+    "min": 42,
+    "max": 49,
+    "color": "#d0a575",
+    "note": "Sandstone burial courts patrolled by Mummies and Isis serpents."
+  },
+  {
+    "id": "pyramid-crypt",
+    "name": "Pyramid Royal Crypt 4F",
+    "region": "morroc",
+    "regionName": "Morroc & Sograt Desert",
+    "type": "Dungeon",
+    "min": 45,
+    "max": 52,
+    "color": "#c89a6b",
+    "note": "Sunken royal antechamber guarded by Minorous bulls and Anubis."
+  },
+  {
+    "id": "sphinx-hall",
+    "name": "Sphinx Hypostyle 2F",
+    "region": "morroc",
+    "regionName": "Morroc & Sograt Desert",
+    "type": "Dungeon",
+    "min": 49,
+    "max": 55,
+    "color": "#d6a879",
+    "note": "Monumental sandstone colonnades west of Morroc."
   },
   {
     "id": "sphinx",
-    "name": "Sphinx",
-    "region": "Morroc & Sograt Desert",
-    "levels": [
-      49,
-      62
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Sphinx Temple 4F",
+    "region": "morroc",
+    "regionName": "Morroc & Sograt Desert",
+    "type": "Dungeon",
+    "min": 53,
+    "max": 60,
+    "color": "#d3a272",
+    "note": "Brazier-lit sanctuary halls held by Pasana zealots and Minorous."
+  },
+  {
+    "id": "sphinx-sanctum",
+    "name": "Sphinx Inner Sanctum 5F",
+    "region": "morroc",
+    "regionName": "Morroc & Sograt Desert",
+    "type": "Dungeon",
+    "min": 56,
+    "max": 63,
+    "color": "#ca9668",
+    "note": "Deepest ceremonial chamber ruled by Anubis judges and Medusa."
+  },
+  {
+    "id": "geffen-cellar",
+    "name": "Geffen Tower Cellar 1F",
+    "region": "geffen-aldebaran",
+    "regionName": "Geffen & Al De Baran",
+    "type": "Dungeon",
+    "min": 42,
+    "max": 48,
+    "color": "#b4a2c4",
+    "note": "Arcane spiral foundations beneath the central Geffen Magic Tower."
   },
   {
     "id": "geffen-dungeon",
-    "name": "Geffen Dungeon",
-    "region": "Geffen & Al De Baran",
-    "levels": [
-      42,
-      54
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Geffen Necropolis 2F",
+    "region": "geffen-aldebaran",
+    "regionName": "Geffen & Al De Baran",
+    "type": "Dungeon",
+    "min": 46,
+    "max": 53,
+    "color": "#b79cbe",
+    "note": "Cursed catacombs where Ghouls and Whispers circle rune monoliths."
+  },
+  {
+    "id": "geffen-nightmare",
+    "name": "Geffenia Rift 3F",
+    "region": "geffen-aldebaran",
+    "regionName": "Geffen & Al De Baran",
+    "type": "Dungeon",
+    "min": 50,
+    "max": 56,
+    "color": "#a88eb8",
+    "note": "Violet abyssal ruins haunted by Marionettes, Deviruchi, and Dark Illusion."
+  },
+  {
+    "id": "orc-outpost",
+    "name": "East Orc Palisade",
+    "region": "geffen-aldebaran",
+    "regionName": "Geffen & Al De Baran",
+    "type": "Field",
+    "min": 54,
+    "max": 60,
+    "color": "#9bb379",
+    "note": "Timber watchtowers and wolf trails approaching the Orc valley."
   },
   {
     "id": "orc-village",
-    "name": "Orc Village",
-    "region": "Geffen & Al De Baran",
-    "levels": [
-      54,
-      65
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Orc Village Kraal",
+    "region": "geffen-aldebaran",
+    "regionName": "Geffen & Al De Baran",
+    "type": "Field",
+    "min": 57,
+    "max": 64,
+    "color": "#98af73",
+    "note": "Longhouse compounds with melee warriors and elevated bowmen."
+  },
+  {
+    "id": "orc-stronghold",
+    "name": "West Orc Stronghold",
+    "region": "geffen-aldebaran",
+    "regionName": "Geffen & Al De Baran",
+    "type": "Field",
+    "min": 60,
+    "max": 67,
+    "color": "#8ea46b",
+    "note": "Fortified war-camp where Doppelganger tests seasoned parties."
+  },
+  {
+    "id": "orc-crypt",
+    "name": "Orc Bone Tunnel 1F",
+    "region": "geffen-aldebaran",
+    "regionName": "Geffen & Al De Baran",
+    "type": "Dungeon",
+    "min": 64,
+    "max": 70,
+    "color": "#a8a48c",
+    "note": "Shallow subterranean warrens beneath the Orc Village longhouses."
   },
   {
     "id": "orc-dungeon",
-    "name": "Orc Dungeon",
-    "region": "Geffen & Al De Baran",
-    "levels": [
-      64,
-      75
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Orc Brazier Cavern 2F",
+    "region": "geffen-aldebaran",
+    "regionName": "Geffen & Al De Baran",
+    "type": "Dungeon",
+    "min": 67,
+    "max": 74,
+    "color": "#a3a087",
+    "note": "Dense Zenorc packs and Orc Archer crossfire around subterranean braziers."
+  },
+  {
+    "id": "orc-altar",
+    "name": "Orc Warlord’s Forge",
+    "region": "geffen-aldebaran",
+    "regionName": "Geffen & Al De Baran",
+    "type": "Dungeon",
+    "min": 70,
+    "max": 76,
+    "color": "#9c967e",
+    "note": "Subterranean war-forge echoing with iron anvils and cursed blades."
+  },
+  {
+    "id": "clock-belfry",
+    "name": "Clock Tower 1F Foyer",
+    "region": "geffen-aldebaran",
+    "regionName": "Geffen & Al De Baran",
+    "type": "Dungeon",
+    "min": 73,
+    "max": 79,
+    "color": "#c8ab80",
+    "note": "Grand pendulum atrium at the heart of canal-city Al De Baran."
   },
   {
     "id": "clock-tower",
-    "name": "Clock Tower",
-    "region": "Geffen & Al De Baran",
-    "levels": [
-      73,
-      85
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Clock Tower 3F Gearworks",
+    "region": "geffen-aldebaran",
+    "regionName": "Geffen & Al De Baran",
+    "type": "Dungeon",
+    "min": 76,
+    "max": 83,
+    "color": "#c3a579",
+    "note": "Interlocking brass gear bridges patrolled by Clocks and Tirfing blades."
+  },
+  {
+    "id": "clock-basement",
+    "name": "Clock Tower Basement 4F",
+    "region": "geffen-aldebaran",
+    "regionName": "Geffen & Al De Baran",
+    "type": "Dungeon",
+    "min": 80,
+    "max": 86,
+    "color": "#b7986f",
+    "note": "Sealed chronometer vault ruled by Time Holder."
+  },
+  {
+    "id": "glast-prison",
+    "name": "Glast Heim Underprison",
+    "region": "geffen-aldebaran",
+    "regionName": "Geffen & Al De Baran",
+    "type": "Dungeon",
+    "min": 84,
+    "max": 91,
+    "color": "#969ba8",
+    "note": "Iron-barred cellblocks beneath the fallen capital of Schwartzvald’s border."
+  },
+  {
+    "id": "glast-churchyard",
+    "name": "Glast Heim Churchyard",
+    "region": "geffen-aldebaran",
+    "regionName": "Geffen & Al De Baran",
+    "type": "Dungeon",
+    "min": 88,
+    "max": 95,
+    "color": "#9197a6",
+    "note": "Moonlit gothic abbey graveyards where Dark Lord summons meteor fire."
   },
   {
     "id": "glast-heim",
-    "name": "Glast Heim",
-    "region": "Geffen & Al De Baran",
-    "levels": [
-      84,
-      97
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Glast Heim Chivalry 2F",
+    "region": "geffen-aldebaran",
+    "regionName": "Geffen & Al De Baran",
+    "type": "Dungeon",
+    "min": 91,
+    "max": 98,
+    "color": "#9aa0ad",
+    "note": "Ruined knightly halls patrolled by Abysmal Knights, Raydrics, and Mysteltainn."
+  },
+  {
+    "id": "juno-gorge",
+    "name": "El Mes Sky Gorge",
+    "region": "juno-hugel",
+    "regionName": "Juno & Hugel",
+    "type": "Field",
+    "min": 88,
+    "max": 94,
+    "color": "#9cb992",
+    "note": "Suspension bridges linking the floating Sage capital’s wind-carved cliffs."
   },
   {
     "id": "juno-field",
-    "name": "Juno Field",
-    "region": "Juno & Hugel",
-    "levels": [
-      88,
-      100
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Kiel Highland Plateau",
+    "region": "juno-hugel",
+    "regionName": "Juno & Hugel",
+    "type": "Field",
+    "min": 91,
+    "max": 98,
+    "color": "#a0bc91",
+    "note": "Windswept highland pastures hunted by Harpy flocks and Stem Worms."
+  },
+  {
+    "id": "hugel-woods",
+    "name": "Odin Shrine Approach",
+    "region": "juno-hugel",
+    "regionName": "Juno & Hugel",
+    "type": "Field",
+    "min": 95,
+    "max": 102,
+    "color": "#95b89a",
+    "note": "Coastal shrine causeway between Hugel and Odin’s island temple."
   },
   {
     "id": "magma-dungeon",
-    "name": "Magma Dungeon",
-    "region": "Juno & Hugel",
-    "levels": [
-      99,
-      113
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Nogg Road 1F",
+    "region": "juno-hugel",
+    "regionName": "Juno & Hugel",
+    "type": "Dungeon",
+    "min": 99,
+    "max": 106,
+    "color": "#db9073",
+    "note": "Basalt causeways spanning molten fissures beneath Mount Mjolnir’s north."
+  },
+  {
+    "id": "magma-2f",
+    "name": "Nogg Caldera 2F",
+    "region": "juno-hugel",
+    "regionName": "Juno & Hugel",
+    "type": "Dungeon",
+    "min": 104,
+    "max": 111,
+    "color": "#d88367",
+    "note": "Blazing obsidian rings patrolled by Sky Deleters and Banaspaty."
+  },
+  {
+    "id": "thor-volcano",
+    "name": "Thor Volcano Core 3F",
+    "region": "juno-hugel",
+    "regionName": "Juno & Hugel",
+    "type": "Dungeon",
+    "min": 108,
+    "max": 115,
+    "color": "#cf745c",
+    "note": "Veins military magma core where Kasa, Salamanders, and Ifrit reign."
+  },
+  {
+    "id": "abyss-shore",
+    "name": "Abyss Dragon Isle",
+    "region": "juno-hugel",
+    "regionName": "Juno & Hugel",
+    "type": "Field",
+    "min": 112,
+    "max": 119,
+    "color": "#91bfb4",
+    "note": "Crater-lake island ringed by dragon bones and sealed stone columns."
   },
   {
     "id": "abyss-lake",
-    "name": "Abyss Lake",
-    "region": "Juno & Hugel",
-    "levels": [
-      112,
-      127
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Abyss Cavern 2F",
+    "region": "juno-hugel",
+    "regionName": "Juno & Hugel",
+    "type": "Dungeon",
+    "min": 116,
+    "max": 124,
+    "color": "#98c3b2",
+    "note": "Subterranean dragon roosts with wide flank ledges for coordinated parties."
+  },
+  {
+    "id": "abyss-sanctum",
+    "name": "Abyss Dragon Hoard 3F",
+    "region": "juno-hugel",
+    "regionName": "Juno & Hugel",
+    "type": "Dungeon",
+    "min": 120,
+    "max": 128,
+    "color": "#84b7a8",
+    "note": "Ancient treasury at the heart of Abyss Lake guarded by elder wyrms."
+  },
+  {
+    "id": "thanatos-gallery",
+    "name": "Thanatos Lower Gallery",
+    "region": "juno-hugel",
+    "regionName": "Juno & Hugel",
+    "type": "Dungeon",
+    "min": 122,
+    "max": 130,
+    "color": "#b09cc4",
+    "note": "Wind-torn marble skybridges partway up the ancient devil-slayer tower."
+  },
+  {
+    "id": "thanatos-choir",
+    "name": "Thanatos Angelic Spire",
+    "region": "juno-hugel",
+    "regionName": "Juno & Hugel",
+    "type": "Dungeon",
+    "min": 126,
+    "max": 135,
+    "color": "#b498c8",
+    "note": "Celestial upper rotunda guarded by sorrowful fragments and sentinel angels."
   },
   {
     "id": "thanatos-tower",
-    "name": "Thanatos Tower",
-    "region": "Juno & Hugel",
-    "levels": [
-      125,
-      139
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Thanatos Summit",
+    "region": "juno-hugel",
+    "regionName": "Juno & Hugel",
+    "type": "Boss",
+    "min": 129,
+    "max": 139,
+    "color": "#b59ac7",
+    "note": "Memory of Thanatos and his fragments manifest across the rooftop seal."
+  },
+  {
+    "id": "audhumbla-tundra",
+    "name": "Audhumbla Glacial Steppe",
+    "region": "rachel-lighthalzen",
+    "regionName": "Rachel & Lighthalzen",
+    "type": "Field",
+    "min": 99,
+    "max": 106,
+    "color": "#9ec7db",
+    "note": " windswept northern steppe outside Ice Cave prowled by frost wolves and Atroce."
   },
   {
     "id": "ice-dungeon",
-    "name": "Ice Dungeon",
-    "region": "Rachel & Lighthalzen",
-    "levels": [
-      99,
-      113
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Rachel Ice Cave 2F",
+    "region": "rachel-lighthalzen",
+    "regionName": "Rachel & Lighthalzen",
+    "type": "Dungeon",
+    "min": 103,
+    "max": 111,
+    "color": "#98c6da",
+    "note": "Translucent glacier bridges and crystal grottoes held by Snowiers."
+  },
+  {
+    "id": "ice-sanctum",
+    "name": "Ice Titan’s Pillar 3F",
+    "region": "rachel-lighthalzen",
+    "regionName": "Rachel & Lighthalzen",
+    "type": "Dungeon",
+    "min": 107,
+    "max": 114,
+    "color": "#86bad4",
+    "note": "Frozen subterranean pillar ring guarded by Ice Titans and Hatii."
+  },
+  {
+    "id": "rachel-nave",
+    "name": "Freya’s Outer Nave",
+    "region": "rachel-lighthalzen",
+    "regionName": "Rachel & Lighthalzen",
+    "type": "Dungeon",
+    "min": 108,
+    "max": 116,
+    "color": "#d7ab98",
+    "note": "Crimson-carpeted marble halls beneath the Grand Temple of Cheshrumnir."
   },
   {
     "id": "rachel-sanctuary",
-    "name": "Rachel Sanctuary",
-    "region": "Rachel & Lighthalzen",
-    "levels": [
-      108,
-      125
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Rachel Sanctuary Cloister",
+    "region": "rachel-lighthalzen",
+    "regionName": "Rachel & Lighthalzen",
+    "type": "Dungeon",
+    "min": 113,
+    "max": 122,
+    "color": "#d4a591",
+    "note": "Mirrored water courts and sanctuary wings patrolled by temple zealots."
+  },
+  {
+    "id": "rachel-inner",
+    "name": "Sanctuary Inner Chancel",
+    "region": "rachel-lighthalzen",
+    "regionName": "Rachel & Lighthalzen",
+    "type": "Dungeon",
+    "min": 118,
+    "max": 126,
+    "color": "#cc9788",
+    "note": "Sealed lower altar where Gloom Under Night lurks in red darkness."
+  },
+  {
+    "id": "biolabs-1f",
+    "name": "Somatology Intake 1F",
+    "region": "rachel-lighthalzen",
+    "regionName": "Rachel & Lighthalzen",
+    "type": "Dungeon",
+    "min": 122,
+    "max": 131,
+    "color": "#9eb8b4",
+    "note": "Rekenber Corporation’s subterranean pipework and specimen intake."
   },
   {
     "id": "biolabs-2f",
-    "name": "Biolabs 2F",
-    "region": "Rachel & Lighthalzen",
-    "levels": [
-      125,
-      142
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "name": "Biolabs Specimen Wing 2F",
+    "region": "rachel-lighthalzen",
+    "regionName": "Rachel & Lighthalzen",
+    "type": "Dungeon",
+    "min": 127,
+    "max": 137,
+    "color": "#a3b9b2",
+    "note": "Stasis-pod corridors patrolled by fallen first- and second-class clones."
+  },
+  {
+    "id": "biolabs-arcane",
+    "name": "Biolabs Arcane Sector 2F",
+    "region": "rachel-lighthalzen",
+    "regionName": "Rachel & Lighthalzen",
+    "type": "Dungeon",
+    "min": 132,
+    "max": 142,
+    "color": "#9ab0bd",
+    "note": "Ranged sniper and caster research chambers requiring tight line-of-sight."
+  },
+  {
+    "id": "biolabs-vanguard",
+    "name": "Biolabs 3F · Vanguard Hall",
+    "region": "rachel-lighthalzen",
+    "regionName": "Rachel & Lighthalzen",
+    "type": "Dungeon",
+    "min": 136,
+    "max": 144,
+    "color": "#ba9cb2",
+    "note": "Transcendent melee & support test chambers preceding the core."
+  },
+  {
+    "id": "biolabs-crucible",
+    "name": "Biolabs 3F · Crucible Ring",
+    "region": "rachel-lighthalzen",
+    "regionName": "Rachel & Lighthalzen",
+    "type": "Dungeon",
+    "min": 140,
+    "max": 148,
+    "color": "#be95af",
+    "note": "High-lethality transcendent ring guarded by Naght Sieger."
   },
   {
     "id": "biolabs-3f",
     "name": "Biolabs 3F",
-    "region": "Rachel & Lighthalzen",
-    "levels": [
-      140,
-      150
-    ],
-    "props": 2,
-    "landmarks": 3,
-    "hunts": 2
+    "region": "rachel-lighthalzen",
+    "regionName": "Rachel & Lighthalzen",
+    "type": "Boss",
+    "min": 142,
+    "max": 150,
+    "color": "#c198af",
+    "note": "Commander Eremes Guile and transcendent clones roam the containment core."
   }
 ]

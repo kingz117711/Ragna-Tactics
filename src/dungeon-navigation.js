@@ -33,6 +33,20 @@ export function snapToFloor(id,p) {
   }
   return {x:nearest.x,y:nearest.y};
 }
+export function randomFloorCell(id, rollA, rollB, bounds = { x: 24, y: 20 }) {
+  const g = gridFor(id);
+  if (!g || !g.cells.length) {
+    return {
+      x: (rollA - 0.5) * bounds.x * 1.45,
+      y: (rollB - 0.5) * bounds.y * 1.45,
+    };
+  }
+  const idx = Math.min(g.cells.length - 1, Math.max(0, Math.floor(rollA * g.cells.length)));
+  const cell = g.cells[idx];
+  const jx = (((rollB * 17) % 1) - 0.5) * 0.55;
+  const jy = (((rollB * 53) % 1) - 0.5) * 0.55;
+  return snapToFloor(id, { x: cell.x + jx, y: cell.y + jy });
+}
 
 // Traverse every crossed grid boundary. A diagonal through the corner of two
 // blocked cells is blocked too, even at a large simulation timestep.

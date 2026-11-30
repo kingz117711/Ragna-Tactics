@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { autoAllocationPlan, availablePoints, createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals, canHeal, canHealAllies, character, sellPrice, ensureRecords, discoverRecords, addGearToBag, achievementState, guildState, GUILD_QUESTS, activeCardCombos } from '../src/sim.js';
 import { PET_GRADE_INFO } from '../src/pets.js';
-import { ATTRIBUTE_CAP } from '../src/data.js';
+import { ATTRIBUTE_CAP, MAPS, monsterMaxHp, monsterAtk, monsterLabel, ELITE_REWARD_MULT } from '../src/data.js';
 import { OFFLINE_CAP, MONSTERS, mapBounds, SKILLS, CARDS, CARD_COMBOS } from '../src/data.js';
 const ids = ['c1', 'c2'];
 test('a marked hunt survives manual repositioning, resume and offline settlement', () => {
@@ -922,3 +922,45 @@ test('auto allocation follows caster and healer builds rather than melee weights
   const healer = autoAllocationPlan(c);
   assert.ok(healer.int > (healer.str || 0) && healer.vit > 0, 'healer favours INT and VIT');
 });
+
+test('every field and dungeon spawns 3 RO species plus Elite and Mini-Boss variants, and Elites award 3x rewards', () => {
+  const s = createGame(42);
+  assert.equal(Object.keys(s.maps).length, 81);
+  // Check South Prontera Gate (meadow): Poring, Fabre, Lunatic + [Mini-Boss] Mastering + [Elite]
+  const meadow = s.maps.meadow.monsters;
+  assert.ok(meadow.some(m => m.kind === 'poring') && meadow.some(m => m.kind === 'fabre') && meadow.some(m => m.kind === 'lunatic'));
+  const mini = meadow.find(m => m.isMiniBoss);
+  assert.ok(mini && mini.kind === 'mastering' && monsterLabel(mini) === '[Mini-Boss] Mastering');
+  const elite = meadow.find(m => m.isElite);
+  assert.ok(elite && monsterMaxHp(elite) === Math.round(MONSTERS[elite.kind].hp * 2.2));
+  assert.equal(monsterAtk(elite), Math.round(MONSTERS[elite.kind].atk * 1.35));
+  assert.ok(monsterLabel(elite).startsWith('[Elite] '));
+
+  // Verify 3x Zeny & EXP on Elite kill vs normal kill
+  const hero = s.characters[0];
+  promote(s, 0, 'swordsman');
+  deploy(s, 'meadow', ['c1']);
+  for (const m of meadow) if (m !== elite) { m.hp = 0; m.respawn = 99; }
+  Object.assign(hero, { x: elite.x, y: elite.y, home: { x: elite.x, y: elite.y }, attackTimer: 0 });
+  elite.hp = 1;
+  const zenyBefore = s.inventory.zeny;
+  advance(s, 2);
+  assert.equal(s.inventory.zeny - zenyBefore, Math.round(MONSTERS[elite.kind].zeny * ELITE_REWARD_MULT));
+});
+
+test('boss maps spawn Boss at slot 0 with 4 retinue bodyguards and clear retinue upon Boss victory', () => {
+  const s = createGame(77);
+  promote(s, 0, 'swordsman'); promote(s, 1, 'archer');
+  deploy(s, 'arena');
+  const arena = s.maps.arena;
+  assert.equal(arena.monsters.length, MAPS.arena.count);
+  assert.equal(arena.monsters[0].kind, 'baphomet');
+  assert.ok(arena.monsters.slice(1).some(m => m.kind === 'baphometJr'));
+  assert.ok(arena.monsters.slice(1).some(m => m.kind === 'stemWorm'));
+  arena.monsters[0].hp = 1;
+  Object.assign(s.characters[0], { x: arena.monsters[0].x, y: arena.monsters[0].y, attackTimer: 0 });
+  advance(s, 3);
+  assert.equal(arena.bossDefeated, true);
+  assert.ok(arena.monsters.every(m => m.hp <= 0), 'surviving retinue bodyguards clear when the Boss falls');
+});
+

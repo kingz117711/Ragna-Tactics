@@ -1,7 +1,7 @@
 import { TerrainSurface } from './terrain-mesh.js';
 import { floorEdges } from './dungeon-navigation.js';
 import { FieldArt, elevation, visibleProps, drawProp, drawGroundDetails, decorateOverview } from './world-art.js';
-import { MAPS, MONSTERS, STEP, mapBounds } from './data.js';
+import { MAPS, MONSTERS, monsterMaxHp, monsterLabel, STEP, mapBounds } from './data.js';
 import { FX_COLORS, flourishHex, traceFlourish } from './fx.js';
 import { beltExtent, biomeFor, groundExtent, paintGround, propScale, sceneryFor } from './terrain.js';
 import { stats } from './sim.js';
@@ -541,8 +541,13 @@ export class Renderer {
       const {unit:c,hero,position} = entry;
       present.add(c.id);
       const p = this.surface(position.x, position.y), screen = this.screen(position), isSelected = hero && selected.has(c.id);
+      const isBossUnit = !hero && MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster;
+      const isMiniBossUnit = !hero && Boolean(c.isMiniBoss);
+      const isEliteUnit = !hero && Boolean(c.isElite);
       ctx.save(); ctx.translate(p.x, p.y);
-      ellipse(ctx, 0, 1, hero ? 23 : (!hero && MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster) ? 63 : 21, hero ? 10 : (!hero && MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster) ? 28 : 9, '#0c201e45');
+      ellipse(ctx, 0, 1, hero ? 23 : isBossUnit ? 63 : isMiniBossUnit ? 36 : isEliteUnit ? 28 : 21, hero ? 10 : isBossUnit ? 28 : isMiniBossUnit ? 16 : isEliteUnit ? 12 : 9, '#0c201e45');
+      if (isMiniBossUnit) { ctx.lineWidth = 2.2 / z; ellipse(ctx, 0, 0, 34, 15, '#9d62ff26', '#deb8ffd8'); }
+      else if (isEliteUnit) { ctx.lineWidth = 1.9 / z; ellipse(ctx, 0, 0, 27, 12, '#ff684226', '#ffbe5cd4'); }
       if (isSelected || hovered === c.id) { ctx.lineWidth = 2 / z; ellipse(ctx, 0, 0, hero ? 23 : 28, hero ? 10 : 12, isSelected ? '#e4cc8720' : '#e9866f18', hero ? '#edd79b' : '#e9866f'); }
       const last = this.animations.get(c.id);
       // The simulation counts swings; a new count restarts the attack animation,
@@ -558,14 +563,17 @@ export class Renderer {
       const stance = c.stance === 'attack' || stillSwinging ? 'attack' : c.stance;
       const animationStart = c.stance === 'attack' ? started : (stillSwinging ? swungAt : started);
       const ms = Math.max(0, s.time + frameRemainder - animationStart) * 1000;
+      const unitScale = hero ? FIELD_SPRITE_SCALE : FIELD_SPRITE_SCALE * (isBossUnit ? 1.24 : isMiniBossUnit ? 1.18 : isEliteUnit ? 1.12 : 1);
       const frame = hero ? this.sprites.hero(ctx,c,ms,stance,c.direction,FIELD_SPRITE_SCALE)
-        : this.sprites.monster(ctx,c,ms,FIELD_SPRITE_SCALE);
+        : this.sprites.monster(ctx,c,ms,unitScale);
       const idleHeight=hero ? 86 : this.sprites.index.monsters[MONSTERS[c.kind].sprite].idleHeight;
-      const barY = -idleHeight*FIELD_SPRITE_SCALE-6;
-      if (hero || hovered === c.id || c.hp < MONSTERS[c.kind].hp) {
-        const width = hero ? 43 : (!hero && MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster) ? 82 : 36;
+      const barY = -idleHeight*unitScale-6;
+      const maxHp = hero ? stats(c).hp : monsterMaxHp(c);
+      if (hero || hovered === c.id || isBossUnit || isMiniBossUnit || isEliteUnit || c.hp < maxHp) {
+        const width = hero ? 43 : isBossUnit ? 82 : isMiniBossUnit ? 54 : isEliteUnit ? 44 : 36;
         ctx.fillStyle = '#132525'; ctx.fillRect(-width / 2 - 1, barY - 1, width + 2, 6);
-        ctx.fillStyle = hero ? '#afc790' : '#d48b77'; ctx.fillRect(-width / 2, barY, width * Math.max(0, c.hp / (hero ? stats(c).hp : MONSTERS[c.kind].hp)), 4);
+        ctx.fillStyle = hero ? '#afc790' : isMiniBossUnit ? '#cf96ff' : isEliteUnit ? '#f2ae52' : '#d48b77';
+        ctx.fillRect(-width / 2, barY, width * Math.max(0, Math.min(1, c.hp / maxHp)), 4);
       }
       if (hero && c.cast) {
         const progress = clamp((c.cast.total - c.cast.remaining + frameRemainder) / c.cast.total, 0, 1);
@@ -574,8 +582,12 @@ export class Renderer {
         ctx.lineWidth = 1.5 / z;
         ellipse(ctx, 0, 0, 24, 10, '#b9d6ff22', '#b8e4ffa0');
       }
-      if (hero || hovered === c.id) {
-        ctx.font = `${11 / Math.max(z, 0.65)}px 'Segoe UI', sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = hero ? '#fff4d7' : '#ead3bd'; ctx.shadowColor = '#102421'; ctx.shadowBlur = 5; ctx.fillText(hero ? c.name : MONSTERS[c.kind].name, 0, barY - 7); ctx.shadowBlur = 0;
+      if (hero || hovered === c.id || isMiniBossUnit || isEliteUnit) {
+        ctx.font = `${11 / Math.max(z, 0.65)}px 'Segoe UI', sans-serif`; ctx.textAlign = 'center';
+        ctx.fillStyle = hero ? '#fff4d7' : isMiniBossUnit ? '#ecd4ff' : isEliteUnit ? '#ffe29a' : '#ead3bd';
+        ctx.shadowColor = '#102421'; ctx.shadowBlur = 5;
+        ctx.fillText(hero ? c.name : monsterLabel(c), 0, barY - 7);
+        ctx.shadowBlur = 0;
         if (hero && c.partyId) { ctx.fillStyle = '#e0c48b'; ctx.fillRect(-3, 10, 6, 3); }
       }
       ctx.restore();
