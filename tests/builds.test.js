@@ -36,7 +36,7 @@ test('selected builds change the skill presentation and enable a distinct trap r
   c.buildId = traps.id;
   assert.notEqual(stats(c).skill, autoSkill);
   c.mapId = 'meadow'; c.hp = stats(c).hp; c.sp = stats(c).sp;
-  state.maps.meadow.monsters.forEach((monster, i) => { monster.x = i < 3 ? i * 0.4 : 20; monster.y = 0; monster.hp = 1000; monster.respawn = 0; });
+  state.maps.meadow.monsters.forEach((monster, i) => { monster.x = i < 3 ? i * 0.4 : 20; monster.y = 0; monster.home = { x: monster.x, y: monster.y }; monster.hp = 1000; monster.respawn = 0; });
   c.x = -7; c.y = 0; c.home = { x:-7, y:0 }; c.cooldown = 0; c.targetId = state.maps.meadow.monsters[0].id;
   const before = state.maps.meadow.monsters.slice(0, 3).map(monster => monster.hp);
   for (let i = 0; i < 25; i++) tick(state, 0.1);
@@ -50,7 +50,7 @@ test('control rotations persist statuses and poison deals damage over time', () 
   c.buildId = classBuilds('thief').find(build => build.rotation === 'rapid-poison').id;
   c.mapId = 'meadow'; c.status = 'fighting'; c.x = 0; c.y = 0; c.home = { x:0, y:0 }; c.order = 'focus'; c.hp = stats(c).hp; c.sp = stats(c).sp;
   const target = state.maps.meadow.monsters[0];
-  Object.assign(target, { x:1.4, y:0, hp:500, respawn:0, targetId:null, statuses:{} });
+  Object.assign(target, { x:1.4, y:0, home:{x:1.4,y:0}, hp:500, respawn:0, targetId:null, statuses:{} });
   c.targetId = target.id;
   assert.equal(command(state, { type:'skill', ids:[c.id] }), null);
   assert.ok(target.statuses.poison?.remaining > 0);
@@ -85,7 +85,7 @@ test('automatic spell casts have cast time and incoming hits interrupt them', ()
   c.buildId = classBuilds('wizard').find(build => build.id === 'wizard-storm').id;
   c.mapId = 'meadow'; c.status = 'fighting'; c.order = 'focus'; c.x = -4.8; c.y = 0; c.home = { x:-4.8, y:0 };
   c.hp = stats(c).hp; c.sp = stats(c).sp; c.targetId = target.id;
-  Object.assign(target, { kind:'skeleton', x:-0.2, y:0, hp:1000, timer:0, targetId:c.id, statuses:{} });
+  Object.assign(target, { kind:'skeleton', x:-0.2, y:0, home:{x:-0.2,y:0}, hp:1000, timer:0, targetId:c.id, statuses:{} });
   assert.ok(stats(c).castTime > 1);
   tick(state, 0.1);
   assert.equal(c.cast, null, 'the skeleton hit should interrupt the cast');
@@ -100,7 +100,7 @@ test('pending casts survive saves and saved cast targets must exist on the same 
   c.buildId = classBuilds('wizard').find(build => build.id === 'wizard-storm').id;
   c.mapId = 'meadow'; c.status = 'fighting'; c.order = 'focus'; c.x = -4.8; c.y = 0; c.home = { x:-4.8, y:0 };
   c.hp = stats(c).hp; c.sp = stats(c).sp; c.targetId = target.id;
-  Object.assign(target, { kind:'skeleton', x:-0.2, y:0, hp:1000, timer:5, targetId:c.id, statuses:{} });
+  Object.assign(target, { kind:'skeleton', x:-0.2, y:0, home:{x:-0.2,y:0}, hp:1000, timer:5, targetId:c.id, statuses:{} });
   tick(state, 0.1);
   assert.ok(c.cast?.remaining > 0, 'cast should still be pending before save');
   const restored = decodeSave(encodeSave(state), 1000).state;
@@ -124,7 +124,7 @@ test('an automatic cast holds position and resolves its skill damage without a s
   const c = preparedCharacter(state, 'wizard');
   const [target] = state.maps.meadow.monsters;
   Object.assign(c, { mapId: 'meadow', order: 'focus', x: -4.8, y: 0, targetId: target.id, hp: stats(c).hp, sp: stats(c).sp });
-  Object.assign(target, { kind: 'skeleton', x: -0.2, y: 0, hp: 1000, timer: 5, targetId: c.id });
+  Object.assign(target, { kind: 'skeleton', x: -0.2, y: 0, home: { x: -0.2, y: 0 }, hp: 1000, timer: 5, targetId: c.id });
   for (const other of state.maps.meadow.monsters.slice(1)) Object.assign(other, { x: 25, y: 25 });
   tick(state);
   assert.ok(c.cast);

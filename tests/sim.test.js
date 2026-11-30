@@ -13,7 +13,7 @@ test('a marked hunt survives manual repositioning, resume and offline settlement
   assert.equal(command(s, { type: 'rally', ids, mapId: 'meadow', point }), null);
   const [farmer, solo] = s.characters;
   assert.equal(solo.farmRadius, undefined);
-  for (const enemy of s.maps.meadow.monsters) Object.assign(enemy, { x: -12, y: -12 });
+  for (const enemy of s.maps.meadow.monsters) Object.assign(enemy, { x: -12, y: -12, home: { x: -12, y: -12 } });
   advance(s, 15);
   // Farm idle settles inside the 1.2-unit home guard (party spacing keeps the
   // pair from hugging the exact centre).

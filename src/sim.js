@@ -3,6 +3,7 @@ import {clearFloorLine,onFloor,randomFloorCell,routeStep,snapToFloor} from './du
 import * as GM from './gm.js';
 import { FIRST_JOB_KIT, PLACED_MONSTERS, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
+import { mobProfile } from './mob-ai.js';
 
 
 // The elemental spellbook's flourish per element.
@@ -471,7 +472,7 @@ function spawn(s, mapId, kind, position, flags) {
     ({ x, y } = randomFloorCell(mapId, random(s), random(s), bounds));
   }
   ({x,y}=snapToFloor(mapId,{x,y}));
-  const unit = { id: 'm' + s.nextId++, kind, mapId, x, y,
+  const unit = { id: 'm' + s.nextId++, kind, mapId, x, y, home: { x, y },
     hp: MONSTERS[kind].hp, timer: 1, respawn: 0, targetId: null, statuses: {}, stance: 'idle', direction: 0, attackFlash: 0 };
   if (flags?.isElite) unit.isElite = true;
   if (flags?.isMiniBoss) unit.isMiniBoss = true;
@@ -2065,6 +2066,7 @@ function tickMonster(s, map, m, dt) {
         if (slotIndex >= 2 && ((r1 * 9973) % 1) < 0.16) m.isElite = true;
         else delete m.isElite;
       }
+      m.home = { x: m.x, y: m.y };
       m.hp = monsterMaxHp(m); m.rewarded = false; m.targetId = null; m.statuses = {};
     }
     return;
@@ -2083,15 +2085,48 @@ function tickMonster(s, map, m, dt) {
     if (activeStatus.remaining <= 0) delete m.statuses[key];
   }
   if (hardControlled) { m.stance = 'idle'; return; }
-  let target = s.characters.find(c => c.id === m.targetId && active(c) && c.mapId === map.id && distance(c, m) < 20);
-  if (!target) {
-    const nearby = s.characters.filter(c => active(c) && c.mapId === map.id && distance(c, m) < (MAPS[map.id].boss ? 25 : Math.max(3.5,def.range)));
+  const profile = mobProfile(m, def, MAPS[map.id]);
+  const home = m.home || m;
+  let target = s.characters.find(c => c.id === m.targetId && active(c) && c.mapId === map.id);
+  if (target && !m.threatLock && (distance(target, home) > profile.leashRadius || distance(m, home) > profile.leashRadius)) target = null;
+  if (!target && !profile.passive && distance(m, home) <= profile.leashRadius) {
+    const nearby = s.characters.filter(c => active(c) && c.mapId === map.id
+      && distance(c, m) <= profile.aggroRadius && distance(c, home) <= profile.leashRadius);
     target = nearby.sort((a, b) => Number(selectedBuild(b.job, b.buildId)?.style === 'tank') - Number(selectedBuild(a.job, a.buildId)?.style === 'tank') || distance(a, m) - distance(b, m))[0];
   }
+  if (!target && !profile.passive && distance(m, home) <= profile.leashRadius && profile.pack && profile.assistRadius > 0) {
+    for (const packmate of map.monsters) {
+      if (packmate === m || packmate.hp <= 0 || !packmate.targetId || distance(packmate, m) > profile.assistRadius) continue;
+      const packProfile = mobProfile(packmate, MONSTERS[packmate.kind], MAPS[map.id]);
+      if (packProfile.passive || packProfile.pack !== profile.pack) continue;
+      const assisted = s.characters.find(c => c.id === packmate.targetId && active(c) && c.mapId === map.id
+        && distance(c, home) <= profile.leashRadius);
+      if (assisted) { target = assisted; break; }
+    }
+  }
   m.targetId = target?.id || null; m.stance = m.attackFlash > 0 ? 'attack' : 'idle';
-  if (!target) return;
+  if (!target) {
+    if (distance(m, home) > 0.2) move(m, home, def.speed * (slowed ? 0.55 : 0.8), dt);
+    return;
+  }
   m.timer = Math.max(0, m.timer - dt);
-  if (distance(m, target) > def.range || !clearFloorLine(m.mapId,m,target)) { move(m, target, def.speed * (slowed ? 0.55 : 1), dt); return; }
+  const range = Math.max(0.5, def.range);
+  const targetDistance = distance(m, target);
+  if (!clearFloorLine(m.mapId, m, target)) { move(m, target, def.speed * (slowed ? 0.55 : 1), dt); return; }
+  if (profile.ranged) {
+    const preferredDistance = Math.min(range - 0.25, Math.max(2.3, range * 0.68));
+    if (targetDistance < preferredDistance - 0.35) {
+      let dx = m.x - target.x, dy = m.y - target.y;
+      let length = Math.hypot(dx, dy);
+      if (length < 0.01) { dx = m.x - home.x; dy = m.y - home.y; length = Math.hypot(dx, dy); }
+      if (length < 0.01) { dx = 1; dy = 0; length = 1; }
+      const retreatPoint = { x: target.x + dx / length * preferredDistance, y: target.y + dy / length * preferredDistance };
+      const before = { x: m.x, y: m.y };
+      move(m, retreatPoint, def.speed * (slowed ? 0.55 : 0.8), dt);
+      if (distance(before, m) > 0.01) return;
+    }
+  }
+  if (targetDistance > range) { move(m, target, def.speed * (slowed ? 0.55 : 1), dt); return; }
   face(m, target);
   if (m.timer <= 0) {
     m.timer = def.interval;

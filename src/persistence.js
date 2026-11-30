@@ -180,6 +180,8 @@ export function validateState(s) {
     for (const enemy of m.monsters) {
       valid(/^m\d+$/.test(enemy.id) && !monsterIds.has(enemy.id)); monsterIds.add(enemy.id);
       valid(own(MONSTERS, enemy.kind) && enemy.mapId === key && coordinate(enemy, mapField));
+      if (enemy.home === undefined) enemy.home = { x: enemy.x, y: enemy.y };
+      valid(coordinate(enemy.home, mapField));
       if (enemy.statuses === undefined) enemy.statuses = {};
       valid(enemy.statuses && typeof enemy.statuses === 'object' && !Array.isArray(enemy.statuses));
       for (const [status, record] of Object.entries(enemy.statuses)) valid(own(STATUS, status) && record && finite(record.remaining, 0, 30) && finite(record.potency, 0, 100) && ids.has(record.sourceId));
