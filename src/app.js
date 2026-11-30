@@ -7,7 +7,7 @@ import { SAVE_KEY, loadGame, saveGame, encodeSave, decodeSave } from './persiste
 import { Sprites } from './sprites.js';
 import { Renderer } from './renderer.js';
 import { acknowledgePoint } from './feedback.js';
-import { ATLAS_LEVELS, ATLAS_SIZE, filterAtlas } from './atlas.js';
+import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js';
 import { readGmFlag, writeGmFlag, gmPanel, gmLink } from './gm.js';
 import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateTabChange } from './ui-motion.js';
 
@@ -28,7 +28,9 @@ let multiSelect = false, tacticsExpanded = false, goalsExpanded = false, command
 let bagSlotFilter = 'all', currentHubTab = null;
 let guideElementFilter = 'all', guideSearchQuery = '', codexSection = 'all';
 
+let atlasRegion = '', atlasTheme = '';
 let atlasLevel = '', atlasPlayable = false, atlasFromDeployment = false;
+let activeMapRegion = null, mapRegionOpener = null;
 // GM tools are opt-in: `?gm=1` in the URL enables the tab on this device and the
 // choice persists, so a reload does not lose it. Turning the tab off from inside
 // the panel clears the flag again.
@@ -133,7 +135,7 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   // deliberately distinct from the button press animation.
   if (cmd.point && ['move', 'rally'].includes(cmd.type)) renderer.pulseOrder(cmd.mapId || renderer.mapId, cmd.point, cmd.type);
   if (close) closeModal();
-  if (!quiet) toast({ party: 'Party formed. Deploy it as one group from the Party section.', 'party-join': 'Adventurers joined the party.', disband: 'Party disbanded.', 'potion-buy': 'Red Potions bought.', split: 'Selected adventurers are now independent.', resume: 'Farming assignments resumed.', hold: 'Holding position. Nearby enemies will be engaged.', retreat: 'Retreating to the camp exit.', recover: 'Rested and ready for the next expedition.', promote: 'Job advancement complete. Your adventurer is ready for a new path.', recruit: 'A new Novice joined your roster.' }[cmd.type] || 'Orders received.');
+  if (!quiet) toast({ party: 'Party formed. Deploy it as one group from the Party section.', 'party-join': 'Adventurers joined the party.', disband: 'Party disbanded.', 'potion-buy': 'Red Potions bought.', split: 'Selected adventurers are now independent.', resume: 'Farming assignments resumed.', hold: 'Holding position. Nearby enemies will be engaged.', retreat: 'Returned to camp immediately.', recover: 'Rested and ready for the next expedition.', promote: 'Job advancement complete. Your adventurer is ready for a new path.', recruit: 'A new Novice joined your roster.' }[cmd.type] || 'Orders received.');
   persist(); renderUI(); renderWorkspace(); return true;
 }
 function persist() {
@@ -147,15 +149,23 @@ function atlasResults() {
   const regions = filterAtlas(range, atlasPlayable);
   const count = regions.reduce((total, region) => total + region.destinations.length, 0);
   $('atlas-results-count').textContent = count + (count === 1 ? ' destination' : ' destinations');
-  html('atlas-results', regions.map(region => `
+  const available=regions.flatMap(r=>r.destinations);
+  const selectedRegion=regions.find(r=>r.id===atlasRegion)||regions[0];
+  if(selectedRegion) atlasRegion=selectedRegion.id;
+  const themes=[...new Set((selectedRegion?.destinations||[]).map(d=>MAPS[d.id]?.theme||d.id))];
+  if(!themes.includes(atlasTheme))atlasTheme=themes[0];
+  html('atlas-browse', `<label>Region<select id="atlas-region">${regions.map(r=>`<option value="${r.id}" ${r.id===atlasRegion?'selected':''}>${esc(r.name)}</option>`).join('')}</select></label><label>Map group<select id="atlas-theme">${themes.map(t=>`<option value="${t}" ${t===atlasTheme?'selected':''}>${esc(MAPS[available.find(d=>MAPS[d.id]?.theme===t||d.id===t)?.id]?.name||t)}</option>`).join('')}</select></label>`);
+  $('atlas-region').onchange=e=>{atlasRegion=e.target.value;atlasTheme='';atlasResults();};
+  $('atlas-theme').onchange=e=>{atlasTheme=e.target.value;atlasResults();};
+  html('atlas-results', regions.filter(r=>r.id===atlasRegion).map(region => `
     <section class="atlas-region" style="--region-ink:${region.color}" aria-labelledby="atlas-${region.id}">
       <header><h3 id="atlas-${region.id}">${region.name}</h3><p>${region.terrain}</p></header>
-      <div class="atlas-maps">${region.destinations.map(map => {
+      <div class="atlas-maps">${region.destinations.filter(d=>(MAPS[d.id]?.theme||d.id)===atlasTheme).map(map => {
         const live = MAPS[map.id];
         const current = map.id === renderer.mapId;
         const countHere = state.characters.filter(c => c.mapId === map.id).length;
         return `<article class="atlas-map ${current ? 'atlas-current' : ''}" data-atlas-destination="${map.id}">
-          <div class="atlas-map-meta"><span>${map.type} · Lv. ${map.min}–${map.max}</span><span class="atlas-status ${live ? 'is-live' : ''}">${live ? 'Playable' : 'Planned'}</span></div>
+          <div class="atlas-map-meta"><span>${map.type} · Lv. ${map.min}–${map.max}${live?.roCode ? ' · ' + esc(live.roCode) : ''}</span><span class="atlas-status ${live ? 'is-live' : ''}">${live ? 'Playable' : 'Planned'}</span></div>
           <img class="atlas-field-preview" src="/assets/world-art/${map.id}/preview.webp" loading="lazy" decoding="async" alt="">
           <h4>${map.name}</h4><p>${map.note}</p>
           ${live ? `<div class="atlas-map-footer"><span>${countHere ? countHere + (countHere === 1 ? ' adventurer' : ' adventurers') : ''}</span><button type="button" data-atlas-map="${map.id}" ${current ? 'aria-current="location"' : ''}>${atlasFromDeployment ? 'Choose destination' : current ? 'Return to field' : 'View field'} <span aria-hidden="true">↗</span></button></div>` : ''}
@@ -173,7 +183,7 @@ function showAtlas(fromDeployment = false) {
       <span id="atlas-results-count" role="status"></span>
     </div>
     ${fromDeployment ? '<button type="button" class="atlas-back" data-atlas-back>← Back to deployment</button>' : ''}
-    <div id="atlas-results"></div>`, 'EXPEDITION PLANNER', { hub: fromDeployment ? null : 'atlas' });
+    <div id="atlas-browse" class="atlas-controls"></div><div id="atlas-results"></div>`, 'EXPEDITION PLANNER', { hub: fromDeployment ? null : 'atlas' });
   modal.classList.add('atlas-dialog');
   modal.scrollTop = 0;
   $('atlas-level').value = atlasLevel;
@@ -186,8 +196,123 @@ function syncAmbientMap(id) {
   if (!id || typeof document === 'undefined') return;
   document.documentElement.style.setProperty('--ambient-map-art', `url("/assets/world-art/${id}/preview.webp")`);
 }
+function regionForMap(mapId) {
+  return ATLAS_REGIONS.find(region => region.destinations.some(destination => destination.id === mapId)) || null;
+}
+function positionMapDestinations() {
+  const panel = $('map-destinations');
+  if (!panel || panel.hidden || !activeMapRegion) return;
+  const trigger = $('map-list').querySelector(`[data-map-region="${activeMapRegion}"]`);
+  const sidebar = $('expedition-sidebar').getBoundingClientRect();
+  if (!trigger) return;
+  const triggerRect = trigger.getBoundingClientRect();
+  const dock = document.querySelector('.bottom-dock')?.getBoundingClientRect();
+  const bottomLimit = Math.min(window.innerHeight - 12, dock?.top > 0 ? dock.top - 8 : window.innerHeight - 12);
+  let left, top, width, maxHeight;
+  if (window.matchMedia('(max-width: 920px)').matches) {
+    left = 8;
+    width = Math.max(0, window.innerWidth - 16);
+    top = Math.max(8, Math.min(sidebar.bottom + 8, bottomLimit - 180));
+    maxHeight = Math.max(180, Math.min(600, bottomLimit - top));
+  } else {
+    const railWidth = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rail-w')) || 0;
+    left = Math.round(sidebar.right + 8);
+    const right = window.innerWidth - railWidth - 8;
+    width = Math.min(360, Math.max(260, right - left));
+    top = Math.max(8, Math.min(triggerRect.top, bottomLimit - 180));
+    maxHeight = Math.max(180, Math.min(600, bottomLimit - top));
+  }
+  panel.style.left = `${left}px`;
+  panel.style.top = `${top}px`;
+  panel.style.width = `${width}px`;
+  panel.style.height = `${maxHeight}px`;
+  panel.style.maxHeight = `${maxHeight}px`;
+}
+window.addEventListener('resize', positionMapDestinations);
+$('expedition-sidebar').addEventListener('scroll', positionMapDestinations, true);
+function renderMapNavigation(mapId = renderer?.mapId) {
+  const regions = ATLAS_REGIONS.map(region => {
+    const destinations = region.destinations.filter(destination => Object.hasOwn(MAPS, destination.id));
+    if (!destinations.length) return '';
+    const current = destinations.some(destination => destination.id === mapId);
+    const expanded = activeMapRegion === region.id;
+    return `<button type="button" class="map-region" data-map-region="${esc(region.id)}" aria-controls="map-destinations" aria-expanded="${expanded}" ${current ? 'aria-current="location"' : ''} style="--region-ink:${region.color}" title="Browse ${esc(region.name)}">
+      <span class="map-region-swatch" aria-hidden="true"></span>
+      <span class="map-region-copy"><span class="map-region-name">${esc(region.name)}</span><span class="map-region-meta">${destinations.length} destinations</span></span>
+      <span class="map-region-chevron" aria-hidden="true">›</span>
+    </button>`;
+  }).join('');
+  html('map-list', regions);
+  const panel = $('map-destinations');
+  const region = ATLAS_REGIONS.find(entry => entry.id === activeMapRegion);
+  if (!region) {
+    panel.hidden = true;
+    panel.removeAttribute('aria-labelledby');
+    html('map-destinations', '');
+    return;
+  }
+  const destinations = region.destinations.filter(destination => Object.hasOwn(MAPS, destination.id));
+  const openGroups=new Set([...panel.querySelectorAll('details[open]')].map(d=>d.dataset.mapGroup));
+  panel.hidden = false;
+  panel.setAttribute('aria-label', `${region.name} destinations`);
+  panel.setAttribute('aria-labelledby', `map-region-heading-${region.id}`);
+  html('map-destinations', `<section class="map-destinations-content" aria-labelledby="map-region-heading-${region.id}">
+    <header class="map-destinations-header">
+      <div class="map-destinations-heading"><span class="eyebrow">${destinations.length} DESTINATIONS</span><h3 id="map-region-heading-${region.id}">${esc(region.name)}</h3></div>
+      <button type="button" class="map-region-close" data-close-map-region aria-label="Close ${esc(region.name)} destinations" title="Close region">×</button>
+    </header>
+    <div class="map-destination-list" aria-label="${esc(region.name)} destinations">${destinations.map((destination,index) => {
+      const map = MAPS[destination.id];
+      const count = state.characters.filter(character => character.mapId === map.id).length;
+      const current = map.id === mapId;
+      const kind = map.boss ? 'BOSS' : map.tier.startsWith('DUNGEON') ? 'DUNGEON' : 'FIELD';
+      const levels = map.levels?.join('–') || `${destination.min}–${destination.max}`;
+      const status = count ? `${count} active` : map.boss ? 'Party encounter' : 'Ready to explore';
+      const theme=MAPS[destination.id].theme;
+      const start=index%3===0?`<details class="destination-group" data-map-group="${theme}" ${openGroups.has(theme)||destinations.slice(index,index+3).some(d=>d.id===mapId)?'open=""':''}><summary>${esc(MAPS[destination.id].name)} · 3 maps</summary>`:'';
+      const end=index%3===2||index===destinations.length-1?'</details>':'';
+      return start+`<button type="button" class="map-destination ${current ? 'is-current' : ''}" data-map="${esc(map.id)}" ${current ? 'aria-current="location"' : ''} style="--region-ink:${region.color}" title="${esc(map.name)} · Lv. ${esc(levels)}">
+        <img class="map-destination-creature" src="${esc(sprites.monsterPortrait(map.monster))}" alt="" loading="lazy" decoding="async">
+        <span class="map-destination-copy"><span class="map-destination-name">${esc(map.name)}</span><span class="map-destination-meta">${kind} · Lv. ${esc(levels)}</span></span>
+        <span class="map-destination-status">${esc(status)}</span><span class="map-destination-arrow" aria-hidden="true">${current ? '●' : '↗'}</span>
+      </button>`+end;
+    }).join('')}</div>
+  </section>`);
+  positionMapDestinations();
+}
+function toggleMapRegion(regionId) {
+  if (!ATLAS_REGIONS.some(region => region.id === regionId)) return;
+  if (activeMapRegion === regionId) {
+    activeMapRegion = null; mapRegionOpener = null;
+    renderUI();
+    $('map-list').querySelector(`[data-map-region="${regionId}"]`)?.focus({ preventScroll: true });
+    return;
+  }
+  mapRegionOpener = document.activeElement;
+  activeMapRegion = regionId;
+  renderUI();
+  $('map-destinations').querySelector('[data-map]')?.focus({ preventScroll: true });
+}
+function closeMapRegion({ focus = false } = {}) {
+  const regionId = activeMapRegion, opener = mapRegionOpener;
+  if (!regionId) return;
+  activeMapRegion = null; mapRegionOpener = null;
+  renderUI();
+  if (focus) (opener?.isConnected ? opener : $('map-list').querySelector(`[data-map-region="${regionId}"]`))?.focus({ preventScroll: true });
+}
+function openWorldGate() {
+  const region = regionForMap(renderer?.mapId);
+  if (!region) return;
+  renderer.activateWorldGate();
+  mapRegionOpener = document.activeElement;
+  activeMapRegion = region.id;
+  renderUI();
+  $('map-destinations').querySelector('[data-map]')?.focus({ preventScroll: true });
+  toast('The World Gate is open. Choose a destination.');
+}
 function switchMap(id) {
   if (!MAPS[id]) return;
+  activeMapRegion = null; mapRegionOpener = null;
   renderer.mapId = id; syncAmbientMap(id); renderer.fit(); orderMode = null; renderUI();
 }
 function selectedCharacters() { return state.characters.filter(c => selected.has(c.id)); }
@@ -209,10 +334,10 @@ function renderUI() {
   if (modal.open && $('character-vitals')) updateCharacterVitals();
   $('zeny').textContent = number(state.inventory.zeny);
   $('map-name').textContent = map.name; $('map-subtitle').textContent = map.subtitle; $('map-tier').textContent = map.tier;
-  html('map-list', Object.values(MAPS).map((m, i) => {
-    const count = state.characters.filter(c => c.mapId === m.id).length;
-    return `<button class="map-card ${m.id === mapId ? 'active' : ''}" data-map="${m.id}" aria-current="${m.id === mapId ? 'location' : 'false'}"><img class="map-creature" src="${sprites.monsterPortrait(m.monster)}" alt=""><div class="map-card-top"><span class="map-type">${m.boss ? 'BOSS EXPEDITION' : m.tier.startsWith('DUNGEON') ? 'DUNGEON' : 'FARMING GROUNDS'}</span></div><strong>${m.name}</strong><div class="map-card-bottom"><span>${count ? `${count} adventurer${count > 1 ? 's' : ''} active` : m.boss ? 'Awaiting a worthy party' : 'Ready to explore'}</span><span class="arrow">${count ? '●' : '↗'}</span></div></button>`;
-  }).join(''));
+  const gateButton = $('world-gate-button'), gateRegion = regionForMap(mapId);
+  gateButton.hidden = !map.worldGate;
+  gateButton.setAttribute('aria-expanded', String(Boolean(map.worldGate && gateRegion && activeMapRegion === gateRegion.id)));
+  renderMapNavigation(mapId);
   const present = state.characters.filter(c => c.mapId === mapId).length;
   $('map-population').textContent = `${present} adventurer${present === 1 ? '' : 's'} · ${state.maps[mapId].monsters.filter(m => m.hp > 0).length} enemies in the field`;
   $('zoom-label').textContent = Math.round(renderer.camera.zoom * 100) + '%';
@@ -220,7 +345,7 @@ function renderUI() {
   const cam = renderer.world(renderer.width / 2, renderer.height / 2);
   const here = state.characters.filter(c => c.mapId === mapId).map(c => `${c.name} ${Math.round(c.x)},${Math.round(c.y)}`).join(' · ');
   $('minimap').setAttribute('aria-label', `Minimap of ${map.name}. Camera centred at ${Math.round(cam.x)}, ${Math.round(cam.y)}. ${here || 'No adventurers on this field.'} Click to move the view.`);
-  $('first-expedition').hidden = coachDismissed || state.characters.some(c => c.kills || c.mapId) || state.time > 180;
+  $('first-expedition').hidden = coachDismissed || mapId !== 'meadow' || state.characters.some(c => c.kills || c.mapId) || state.time > 180;
   $('selection-title').textContent = units.length === 1 ? units[0].name : `${units.length} adventurers selected`;
   $('selection-description').textContent = units.length === 1 ? 'Individual field orders' : units.length ? 'Group field orders' : 'Select an adventurer in your roster';
   $('order-hint').hidden = !orderMode;
@@ -285,7 +410,7 @@ function castWarning(cast) {
 function tacticsMarkup(c) {
   const t = effectiveTactics(c);
   const range = (key, label, min, max, step, help) => `<label class="tactics-setting"><span>${label}<output>${Math.round(t[key] * 100)}%</output></span><input type="range" data-tactics-key="${key}" min="${min}" max="${max}" step="${step}" value="${Math.round(t[key] * 100)}" aria-label="${label}"><small>${help}</small></label>`;
-  return `<details class="tactics-details" ${tacticsExpanded ? 'open' : ''}><summary>Fine-tune tactics</summary><label class="tactics-toggle"><input type="checkbox" data-tactics-key="autoSkill" ${t.autoSkill ? 'checked' : ''}> Automatically use skills when useful</label>${canHealAllies(c) ? range('healAt', 'Heal allies below', 20, 95, 5, 'Healers mend wounded party members.') : ''}${range('potionAt', 'Use potion below', 0, 80, 5, 'Consumes one potion; restores 65 HP.')}${range('retreatAt', 'Retreat below', 0, 70, 1, 'Automatically return to camp at this HP; set to 0% to disable.')}
+  return `<details class="tactics-details" ${tacticsExpanded ? 'open' : ''}><summary>Fine-tune tactics</summary><label class="tactics-toggle"><input type="checkbox" data-tactics-key="autoSkill" ${t.autoSkill ? 'checked' : ''}> Automatically use skills when useful</label>${canHealAllies(c) ? range('healAt', 'Heal allies below', 20, 95, 5, 'Healers mend wounded party members.') : ''}${range('potionAt', 'Use potion below', 0, 80, 5, 'Consumes one potion; restores 65 HP.')}${range('retreatAt', 'Retreat immediately below', 0, 70, 1, 'Automatically return to camp immediately at this HP; set to 0% to disable.')}
     <label class="form-label">Choose targets<select id="target-pref-select">${Object.entries(TARGET_PREFS).map(([key, label]) => `<option value="${key}" ${t.targetPref === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label></details>`;
 }
 function renderInspector(units) {
@@ -372,9 +497,10 @@ function deployment(destinationId = renderer.mapId, partyId = null) {
     ...(loose.length ? [{ id: 'selection', label: 'Selected adventurers', ids: loose.map(c => c.id) }] : []),
   ];
   const chosen = partyId || groups[0].id;
+  const deploymentMaps=ATLAS_REGIONS.flatMap(region=>region.destinations.map(d=>MAPS[d.id])).filter(Boolean);
   showModal('Where will you venture?', `<p>A party deploys as one group: every member travels together. Viewing a map does not move your characters.</p><button type="button" class="atlas-back" data-open-atlas="deployment">Browse the world atlas ↗</button>`
     + `<form id="deployment-form"><fieldset class="deploy-groups"><legend>Who deploys · one group</legend>${groups.map(g => `<label class="deploy-group"><input type="radio" name="group" value="${esc(g.id)}" ${g.id === chosen ? 'checked' : ''}><span><strong>${esc(g.label)}</strong><small>${g.ids.map(id => esc(state.characters.find(c => c.id === id).name)).join(', ')}</small></span></label>`).join('')}</fieldset>`
-    + `<div class="modal-grid">${Object.values(MAPS).map(m => `<label class="choice-card"><input type="radio" name="destination" value="${m.id}" ${m.id === destinationId ? 'checked' : ''}><span class="tiny"> ${m.tier}</span><strong>${m.name}</strong><p>${m.id === 'meadow' ? 'Poring and Fabre. A gentle start for Novices.' : m.id === 'forest' ? 'Willow. Tougher enemies, better EXP, and Resin.' : m.id === 'payon' ? 'Zombies close slowly while Archer Skeletons fire from range. Prepare Holy magic.' : m.id === 'morroc' ? 'Scorpions strike hard. Peco Pecos quickly close distance. Both drop socket cards.' : m.id === 'lair' ? 'Phreeoni. Gather for Sand Pact, scatter for Sinkhole. Guaranteed MVP card.' : m.id === 'arena' ? 'Baphomet. Bring at least two first-job adventurers. Manual dodging recommended.' : m.boss ? MONSTERS[m.monster].name + '. Bring two promoted adventurers and watch the cast markers.' : m.subtitle + '. Hunt ' + m.zones.map(zone => MONSTERS[zone.kind].name).join(' and ') + '.'}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>In combat? Retreat to camp before redeploying.</span><button type="submit" class="primary">Begin expedition <span>↗</span></button></div></form>`, 'PLAN AN EXPEDITION');
+    + `<div class="modal-grid">${deploymentMaps.map((m,i) => `${i%3===0?`<details class="destination-group" ${deploymentMaps.slice(i,i+3).some(v=>v.id===destinationId)?'open':''}><summary>${esc(m.name)} · 3 maps</summary>`:''}<label class="choice-card"><input type="radio" name="destination" value="${m.id}" ${m.id === destinationId ? 'checked' : ''}><span class="tiny"> ${m.tier}</span><strong>${m.name}</strong><p>${m.id === 'meadow' ? 'Poring and Fabre. A gentle start for Novices.' : m.id === 'forest' ? 'Willow. Tougher enemies, better EXP, and Resin.' : m.id === 'payon' ? 'Zombies close slowly while Archer Skeletons fire from range. Prepare Holy magic.' : m.id === 'morroc' ? 'Scorpions strike hard. Peco Pecos quickly close distance. Both drop socket cards.' : m.id === 'lair' ? 'Phreeoni. Gather for Sand Pact, scatter for Sinkhole. Guaranteed MVP card.' : m.id === 'arena' ? 'Baphomet. Bring at least two first-job adventurers. Manual dodging recommended.' : m.boss ? MONSTERS[m.monster].name + '. Bring two promoted adventurers and watch the cast markers.' : m.subtitle + '. Hunt ' + m.zones.map(zone => MONSTERS[zone.kind].name).join(' and ') + '.'}</p></label>${i%3===2?'</details>':''}`).join('')}</div>${modalError}<div class="modal-footer"><span>In combat? Retreat to camp before redeploying.</span><button type="submit" class="primary">Begin expedition <span>↗</span></button></div></form>`, 'PLAN AN EXPEDITION');
   $('deployment-form').onsubmit = event => {
     event.preventDefault();
     const data = new FormData(event.currentTarget), mapId = data.get('destination'), group = groups.find(g => g.id === data.get('group'));
@@ -1397,7 +1523,7 @@ function gearSetSummary(c) {
 function cardRows(character) {
   return `<div class="ro-card-grid">${PLACED_CARDS.map(id => [id, CARDS[id]]).map(([id, card]) => {
     const count = state.inventory.cards[id] || 0;
-    const habitat = Object.values(MAPS).filter(map => map.monster === id || map.alternateMonster === id || map.zones?.some(zone => zone.kind === id)).map(map => map.name).join(', ');
+    const habitat = Object.values(MAPS).filter(map => map.monster === id || map.alternateMonster === id || map.miniBoss === id || map.species?.includes(id) || map.retinue?.includes(id) || map.zones?.some(zone => zone.kind === id)).map(map => map.name).join(', ');
     const socketed = character?.card === id;
     return `<article class="ro-card-tile ${count > 0 ? 'is-owned' : 'is-empty'} ${socketed ? 'is-socketed' : ''}">
       <div class="ro-card-frame">
@@ -1523,7 +1649,7 @@ function updateMonitor() {
 function worldOverview(view = 'fields') {
   const tabs = monitorViews.map(([id,label])=>`<button data-monitor-view="${id}" ${id === view ? 'aria-current="page"' : ''}>${label}</button>`).join('');
   const units = state.characters.map(monitorUnit).join('');
-  const groups = view === 'fields' ? [...Object.values(MAPS), {id:'camp',name:'Town',tier:'SANCTUARY · CAMP'}].map(map =>
+  const groups = view === 'fields' ? [...Object.values(MAPS).filter(m=>m.id===renderer.mapId || state.characters.some(c=>c.mapId===m.id)), {id:'camp',name:'Town',tier:'SANCTUARY · CAMP'}].map(map =>
     `<section class="world-map-group" data-monitor-field="${map.id}">
       <div class="world-map-banner">
         ${map.id !== 'camp' ? `<img class="world-map-banner-art" src="/assets/world-art/${map.id}/preview.webp" alt="" loading="lazy">` : ''}
@@ -1571,7 +1697,7 @@ const ELEMENT_NAMES = {
 function renderFieldGuideCards() {
   ensureRecords(state);
   const habitats = Object.fromEntries(PLACED_MONSTERS.map(id => [id, Object.values(MAPS).find(map =>
-    map.monster === id || map.alternateMonster === id || map.zones?.some(zone => zone.kind === id)).id]));
+    map.monster === id || map.alternateMonster === id || map.miniBoss === id || map.species?.includes(id) || map.retinue?.includes(id) || map.zones?.some(zone => zone.kind === id))?.id || 'meadow']));
   const query = guideSearchQuery.trim().toLowerCase();
   const cards = Object.entries(habitats).filter(([id, mapId]) => {
     const mob = MONSTERS[id], element = AFFINITIES[id] || 'neutral';
@@ -1967,6 +2093,10 @@ async function settle(elapsed, { activeTab = false } = {}) {
 }
 
 document.addEventListener('click', event => {
+  const battlefieldNode = $('battlefield'), battlefieldRect = battlefieldNode?.getBoundingClientRect();
+  const clickedWorldGate = !orderMode && event.target === battlefieldNode && battlefieldRect
+    && renderer?.worldGateHit(event.clientX - battlefieldRect.left, event.clientY - battlefieldRect.top);
+  if (activeMapRegion && !event.target.closest('#map-destinations, [data-map-region]') && !clickedWorldGate) closeMapRegion();
   if (commandTab === 'party' && !event.target.closest('.command-deck, dialog')) {
     commandTab = 'orders';
     renderCommandDeck();
@@ -2193,6 +2323,10 @@ document.addEventListener('click', event => {
   if (monitorView) { worldOverview(monitorView.dataset.monitorView); return; }
   const sheetPage = event.target.closest('[data-character-page]');
   if (sheetPage) { openCharacterPage(sheetPage.dataset.characterPage,sheetPage.dataset.id); return; }
+  const regionButton = event.target.closest('[data-map-region]');
+  if (regionButton) { toggleMapRegion(regionButton.dataset.mapRegion); return; }
+  if (event.target.closest('[data-close-map-region]')) { closeMapRegion({ focus: true }); return; }
+  if (event.target.closest('[data-world-gate]')) { openWorldGate(); return; }
   const atlas = event.target.closest('[data-open-atlas]');
   if (atlas) { showAtlas(atlas.dataset.openAtlas === 'deployment'); return; }
   if (event.target.closest('[data-atlas-back]')) { deployment(); return; }
@@ -2452,6 +2586,7 @@ if ($('theme-toggle')) {
 if ($('sidebar-toggle')) {
   $('sidebar-toggle').onclick = () => {
     const collapsed = document.body.classList.toggle('maps-collapsed');
+    activeMapRegion = null; mapRegionOpener = null;
     $('sidebar-toggle').setAttribute('aria-expanded', String(!collapsed));
     renderer?.resize?.(); renderer?.fit?.(); renderUI();
     setTimeout(() => { renderer?.resize?.(); renderer?.fit?.(); renderUI(); }, 220);
@@ -2510,7 +2645,8 @@ canvas.addEventListener('pointerup', event => {
       acknowledgePoint(event);
       orderMode = null;
     }
-  } else if (hit?.hero) setSelection(hit.id, press.shift || multiSelect);
+  } else if (renderer.worldGateHit(x, y)) openWorldGate();
+  else if (hit?.hero) setSelection(hit.id, press.shift || multiSelect);
   else if (hit) { const ids = state.characters.filter(c => selected.has(c.id) && c.mapId === renderer.mapId).map(c => c.id); if (issue({ type: 'focus', targetId: hit.id, ids }, { quiet: true })) acknowledgePoint(event); }
   renderUI();
 });
@@ -2618,7 +2754,10 @@ document.addEventListener('keydown', event => {
   if (!ready || modal.open || event.ctrlKey || event.metaKey || event.altKey || ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName)) return;
   const key = event.key.toLowerCase();
   if (['1','2','3'].includes(key)) { if (!event.repeat) castHotbar(Number(key)-1); }
-  else if (key === 'escape') { if (workspaceOpen) setWorkspace(false); else orderMode = null; }
+  else if (key === 'escape') {
+    if (activeMapRegion) { closeMapRegion({ focus: true }); event.preventDefault(); return; }
+    if (workspaceOpen) setWorkspace(false); else orderMode = null;
+  }
   else if (key === 'c') { setWorkspace(!workspaceOpen); }
   else if (key === 'm') orderMode = 'move';
   else if (key === 'f') renderer.fit();

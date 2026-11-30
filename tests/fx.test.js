@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { SKILLS, FX_IDS } from '../src/data.js';
+import { MAPS, SKILLS, FX_IDS } from '../src/data.js';
 
 // The renderer only touches canvas 2D and matchMedia, so a recording stub is
 // enough to prove every authored flourish draws without throwing.
@@ -12,7 +12,7 @@ function recordingContext() {
     save: record('save'), restore: record('restore'), translate: record('translate'),
     scale: record('scale'), rotate: record('rotate'), beginPath: record('beginPath'),
     closePath: record('closePath'), moveTo: record('moveTo'), lineTo: record('lineTo'),
-    arc: record('arc'), ellipse: record('ellipse'), rect: record('rect'),
+    arc: record('arc'), ellipse: record('ellipse'), rect: record('rect'), setLineDash: record('setLineDash'),
     quadraticCurveTo: record('quadraticCurveTo'), bezierCurveTo: record('bezierCurveTo'),
     fill: record('fill'), stroke: record('stroke'), clip: record('clip'),
     fillRect: record('fillRect'), clearRect: record('clearRect'), drawImage: record('drawImage'),
@@ -20,12 +20,29 @@ function recordingContext() {
     measureText: () => ({ width: 10 }), createRadialGradient: () => ({ addColorStop() {} }),
     createLinearGradient: () => ({ addColorStop() {} }),
   };
-  for (const prop of ['fillStyle', 'strokeStyle', 'lineWidth', 'globalAlpha', 'font', 'textAlign', 'lineCap', 'lineJoin', 'shadowColor', 'shadowBlur', 'imageSmoothingEnabled']) ctx[prop] = null;
+  for (const prop of ['fillStyle', 'strokeStyle', 'lineWidth', 'globalAlpha', 'font', 'textAlign', 'textBaseline', 'lineCap', 'lineJoin', 'lineDashOffset', 'shadowColor', 'shadowBlur', 'imageSmoothingEnabled']) ctx[prop] = null;
   return ctx;
 }
 
 globalThis.matchMedia = globalThis.matchMedia || (() => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
 const { Renderer } = await import('../src/renderer.js');
+
+test('the starting World Gate has a hittable target and a distinct activation pulse', () => {
+  const ctx = recordingContext();
+  const renderer = new Renderer({ width: 800, height: 600, getContext: () => ctx }, {});
+  renderer.width = 800; renderer.height = 600; renderer.mapId = 'meadow';
+  const gate = MAPS.meadow.worldGate, screen = renderer.screen(gate);
+  const hit = { x: screen.x, y: screen.y - 34 * renderer.camera.zoom };
+  assert.equal(renderer.worldGateHit(hit.x, hit.y), true);
+  assert.equal(renderer.worldGateHit(hit.x + 100, hit.y), false);
+  assert.equal(renderer.activateWorldGate(), true);
+  renderer.drawWorldGate(ctx, gate, 1, renderer.camera.zoom);
+  assert.ok(ctx.calls.filter(([name]) => name === 'ellipse').length >= 5, 'activation adds growing ground and portal rings');
+  assert.ok(ctx.calls.some(([name, text]) => name === 'fillText' && text === 'World Gate'));
+  renderer.mapId = 'forest';
+  assert.equal(renderer.worldGateHit(hit.x, hit.y), false);
+  assert.equal(renderer.activateWorldGate(), true);
+});
 
 test('every skill catalog entry names a flourish the renderer knows', () => {
   assert.ok(FX_IDS.length >= Object.keys(SKILLS).reduce((set, id) => set.add(SKILLS[id].fx), new Set()).size);

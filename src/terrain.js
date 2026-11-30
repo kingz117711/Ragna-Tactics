@@ -159,8 +159,22 @@ export const MAP_BIOME = {
   morroc: 'sograt', arena: 'labyrinth', lair: 'dune',
   'prontera-culvert':'cave', 'byalan-dungeon':'cave', 'mjolnir-dead-pit':'cave',
 };
-
-export const biomeFor = mapId => BIOMES[MAPS[mapId]?.biome || MAP_BIOME[mapId] || 'prontera'];
+// Expanded atlas themes carry their own terrain recipes, but reuse these six
+// palette families for the shared ground wash and fog. Resolve every theme here
+// so a newly opened map never leaves the camera background undefined.
+const BIOME_PALETTE_ALIAS = {
+  prontera_meadow: 'prontera', prontera_culvert: 'cave', labyrinth_forest: 'labyrinth',
+  byalan_reef: 'cave', mjolnir_mine: 'cave', payon_forest: 'payon', payon_cave: 'cave',
+  sunken_ship: 'cave', turtle_island: 'payon', sograt_desert: 'sograt', sograt_rift: 'dune',
+  ant_hell: 'cave', morroc_pyramid: 'dune', morroc_sphinx: 'dune', geffen_dungeon: 'cave',
+  orc_village: 'payon', orc_dungeon: 'cave', clock_tower: 'cave', glast_heim: 'cave',
+  juno_plateau: 'prontera', magma_volcano: 'dune', abyss_lake: 'cave', thanatos_tower: 'cave',
+  ice_dungeon: 'cave', rachel_sanctuary: 'cave', biolabs_wing: 'cave', biolabs_core: 'cave',
+};
+export const biomeFor = mapId => {
+  const theme = MAPS[mapId]?.biome || MAP_BIOME[mapId] || 'prontera';
+  return BIOMES[theme] || BIOMES[BIOME_PALETTE_ALIAS[theme]] || BIOMES.prontera;
+};
 
 // Upstream's own tuned billboard factors, relative to the imported hero height.
 // The kit ships a character strip so every prop keeps its painted proportions;

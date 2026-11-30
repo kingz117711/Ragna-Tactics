@@ -1,4 +1,5 @@
-import { FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, CARDS, MONSTERS, HUNT_RADII, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
+import {snapToFloor} from './dungeon-navigation.js';
+import { FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, CARDS, MONSTERS, monsterMaxHp, HUNT_RADII, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
 import { availablePoints, stats, populateField, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
@@ -180,10 +181,13 @@ export function validateState(s) {
     for (const enemy of m.monsters) {
       valid(/^m\d+$/.test(enemy.id) && !monsterIds.has(enemy.id)); monsterIds.add(enemy.id);
       valid(own(MONSTERS, enemy.kind) && enemy.mapId === key && coordinate(enemy, mapField));
+      if (enemy.home === undefined) enemy.home = { x: enemy.x, y: enemy.y };
+      valid(coordinate(enemy.home, mapField));
       if (enemy.statuses === undefined) enemy.statuses = {};
       valid(enemy.statuses && typeof enemy.statuses === 'object' && !Array.isArray(enemy.statuses));
       for (const [status, record] of Object.entries(enemy.statuses)) valid(own(STATUS, status) && record && finite(record.remaining, 0, 30) && finite(record.potency, 0, 100) && ids.has(record.sourceId));
-      valid(finite(enemy.hp, -10000, Math.max(10000,MONSTERS[enemy.kind].hp)) && finite(enemy.timer, -10, 100) && finite(enemy.respawn, -1, 100));
+      valid((enemy.isElite === undefined || typeof enemy.isElite === 'boolean') && (enemy.isMiniBoss === undefined || typeof enemy.isMiniBoss === 'boolean'));
+      valid(finite(enemy.hp, -10000, Math.max(10000, monsterMaxHp(enemy))) && finite(enemy.timer, -10, 100) && finite(enemy.respawn, -1, 100));
       valid(enemy.threatLock === undefined || finite(enemy.threatLock,0,4));
       valid(enemy.targetId === null || ids.has(enemy.targetId));
       valid(['idle', 'walk', 'attack'].includes(enemy.stance) && Number.isInteger(enemy.direction) && finite(enemy.direction, 0, 7));
@@ -292,6 +296,19 @@ export function validateState(s) {
     }
   }
   s.effects = []; // Transient effects never survive loading.
+  if(s.geometryVersion!==2) {
+    for(const c of s.characters) if(c.mapId){
+      Object.assign(c,snapToFloor(c.mapId,c));
+      c.home=snapToFloor(c.mapId,c.home);
+      if(c.destination)c.destination=snapToFloor(c.mapId,c.destination);
+      if(c.farmCenter)c.farmCenter=snapToFloor(c.mapId,c.farmCenter);
+    }
+    for(const field of Object.values(s.maps))for(const enemy of field.monsters){
+      Object.assign(enemy,snapToFloor(field.id,enemy));
+      enemy.home=snapToFloor(field.id,enemy.home);
+    }
+    s.geometryVersion=2;
+  }
   advanceExpeditionGoals(s);
   return s;
 }

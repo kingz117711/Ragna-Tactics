@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { autoAllocationPlan, availablePoints, createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals, canHeal, canHealAllies, character, sellPrice, ensureRecords, discoverRecords, addGearToBag, achievementState, guildState, GUILD_QUESTS, activeCardCombos } from '../src/sim.js';
 import { PET_GRADE_INFO } from '../src/pets.js';
-import { ATTRIBUTE_CAP } from '../src/data.js';
+import { ATTRIBUTE_CAP, MAPS, monsterMaxHp, monsterAtk, monsterLabel, ELITE_REWARD_MULT } from '../src/data.js';
 import { OFFLINE_CAP, MONSTERS, mapBounds, SKILLS, CARDS, CARD_COMBOS } from '../src/data.js';
 const ids = ['c1', 'c2'];
 test('a marked hunt survives manual repositioning, resume and offline settlement', () => {
@@ -13,8 +13,8 @@ test('a marked hunt survives manual repositioning, resume and offline settlement
   assert.equal(command(s, { type: 'rally', ids, mapId: 'meadow', point }), null);
   const [farmer, solo] = s.characters;
   assert.equal(solo.farmRadius, undefined);
-  for (const enemy of s.maps.meadow.monsters) Object.assign(enemy, { x: -12, y: -12 });
-  advance(s, 15);
+  for (const enemy of s.maps.meadow.monsters) Object.assign(enemy, { x: -12, y: -12, home: { x: -12, y: -12 } });
+  advance(s, 40);
   // Farm idle settles inside the 1.2-unit home guard (party spacing keeps the
   // pair from hugging the exact centre).
   assert.ok(Math.hypot(farmer.x - point.x, farmer.y - point.y) < 1.25);
@@ -147,7 +147,7 @@ test('all six first jobs can advance and farm using original stable job IDs', ()
 });
 test('movement overrides farming and ends in hold until explicitly resumed', () => {
   const s = createGame(); deploy(s, 'meadow', ['c1']);
-  command(s, { type: 'move', ids: ['c1'], point: { x: -25, y: 19 } }); advance(s, 8);
+  command(s, { type: 'move', ids: ['c1'], point: { x: s.characters[0].x+3, y:s.characters[0].y+2 } }); advance(s, 8);
   assert.equal(s.characters[0].order, 'hold');
   command(s, { type: 'resume', ids: ['c1'] }); assert.equal(s.characters[0].order, 'farm');
 });
@@ -155,16 +155,30 @@ test('out-of-bounds and non-finite movement orders cannot corrupt positions', ()
   const s = createGame(); deploy(s);
   assert.ok(command(s, { type: 'move', ids, point: { x: Infinity, y: 1 } }));
   // South Prontera and each field enforce their own playable bounds.
-  assert.match(command(s, { type: 'move', ids, point: { x: 50, y: 0 } }), /inside the battlefield/);
-  assert.match(command(s, { type: 'move', ids, mapId: 'forest', point: { x: 33, y: 0 } }), /inside the battlefield/);
+  assert.match(command(s, { type: 'move', ids, point: { x: mapBounds('meadow').x+1, y: 0 } }), /inside the battlefield/);
+  assert.match(command(s, { type: 'move', ids, mapId: 'forest', point: { x: mapBounds('forest').x+1, y: 0 } }), /inside the battlefield/);
   assert.ok(s.characters.every(c => Number.isFinite(c.x)));
 });
-test('combat blocks instant redeployment; retreat reaches camp', () => {
+test('combat blocks redeployment, but Retreat recalls immediately and leaves a field effect', () => {
   const s = createGame(); deploy(s); const c = s.characters[0], m = s.maps.meadow.monsters[0];
   m.x = c.x; m.y = c.y; m.targetId = c.id;
   assert.match(command(s, { type: 'deploy', ids: ['c1'], mapId: 'forest' }), /Retreat/);
-  assert.equal(command(s, { type: 'retreat', ids: ['c1'] }), null); advance(s, 15);
-  assert.equal(c.mapId, null); assert.equal(c.status, 'camp');
+  assert.equal(command(s, { type: 'retreat', ids: ['c1'] }), null);
+  assert.equal(c.mapId, null); assert.equal(c.status, 'camp'); assert.equal(c.order, 'farm');
+  assert.deepEqual([c.x, c.y], [0, 0]);
+  assert.ok(s.effects.some(effect => effect.mapId === 'meadow' && effect.text === 'Butterfly Wing'));
+  assert.equal(command(s, { type: 'deploy', ids: ['c1'], mapId: 'forest' }), null, 'the recalled adventurer can redeploy immediately');
+});
+test('automatic safety retreat returns to camp in one tick', () => {
+  const s = createGame(); deploy(s, 'meadow', ['c1']);
+  const c = s.characters[0];
+  command(s, { type: 'tactic-config', ids: ['c1'], key: 'retreatAt', value: 0.8 });
+  c.hp = Math.round(stats(c).hp * 0.55);
+  tick(s);
+  assert.equal(c.mapId, null);
+  assert.equal(c.status, 'camp');
+  assert.equal(c.order, 'farm');
+  assert.ok(s.effects.some(effect => effect.mapId === 'meadow' && effect.text === 'Butterfly Wing'));
 });
 test('defeat stops a character; recovery is an explicit camp action', () => {
   const s = createGame(); deploy(s, 'meadow', ['c1']); const c = s.characters[0]; c.hp = 0;
@@ -272,8 +286,8 @@ test('expedition goals progress in order, persist through completion, and unlock
   assert.equal(s.milestones.expeditionStep, 1);
   gainExp(s, s.characters[0], 0, 1000); gainExp(s, s.characters[1], 0, 1000); advance(s, 0.1);
   assert.equal(s.milestones.expeditionStep, 2);
-  command(s, { type: 'retreat', ids }); advance(s, 20);
-  assert.ok(s.characters.every(c => !c.mapId));
+  command(s, { type: 'retreat', ids });
+  assert.ok(s.characters.every(c => !c.mapId && c.status === 'camp'));
   assert.equal(command(s, { type: 'promote', ids: ['c1'], job: 'swordsman' }), null);
   assert.equal(s.milestones.expeditionStep, 2, 'one job choice does not complete the two-character job goal');
   assert.equal(command(s, { type: 'promote', ids: ['c2'], job: 'archer' }), null);
@@ -345,18 +359,22 @@ test('focused targets chase into attack range but never damage remotely or escap
   assert.equal(archer.targetId, null);
   assert.deepEqual([archer.x, archer.y], [0, 0], 'an unreachable focus target does not pull a ranged follower away from Hold');
 });
-test('manual movement finishes before automatic retreat and all automatic repositioning stays in bounds', () => {
+test('manual movement finishes before automatic recall and all repositioning stays in bounds', () => {
   const s = createGame(); promote(s, 0, 'archer'); deploy(s, 'meadow', ['c1']);
-  const archer = s.characters[0];
+  const archer = s.characters[0], destination = { x: archer.x+3, y:archer.y+2 };
   command(s, { type: 'tactic-config', ids: ['c1'], key: 'retreatAt', value: 0.7 });
   archer.hp = stats(archer).hp * 0.5;
-  command(s, { type: 'move', ids: ['c1'], point: { x: -5, y: 20 } });
+  command(s, { type: 'move', ids: ['c1'], point: destination });
   tick(s);
   assert.equal(archer.order, 'move', 'safety automation must not cancel a deliberate Move mid-route');
-  let observedRetreat = false;
-  for (let i = 0; i < 200 && archer.mapId; i++) { tick(s); if (archer.order === 'retreat') observedRetreat = true; }
-  assert.ok(observedRetreat, 'safety retreat resumes once the manual move completes');
-  assert.equal(archer.status, 'camp');
+  let reachedDestinationBeforeRecall = false;
+  for (let i = 0; i < 200 && archer.mapId; i++) {
+    const before = { x: archer.x, y: archer.y };
+    tick(s);
+    if (!archer.mapId) reachedDestinationBeforeRecall = Math.hypot(before.x - destination.x, before.y - destination.y) < 0.1;
+  }
+  assert.ok(reachedDestinationBeforeRecall, 'the explicit Move completes before the next safety tick recalls them');
+  assert.equal(archer.status, 'camp'); assert.equal(archer.order, 'farm');
   const bounds = mapBounds('meadow');
   assert.ok(Math.abs(archer.x) <= bounds.x && Math.abs(archer.y) <= bounds.y);
 });
@@ -921,4 +939,45 @@ test('auto allocation follows caster and healer builds rather than melee weights
   c.job = 'acolyte'; c.buildId = 'acolyte-healer'; c.attributes = {};
   const healer = autoAllocationPlan(c);
   assert.ok(healer.int > (healer.str || 0) && healer.vit > 0, 'healer favours INT and VIT');
+});
+
+test('every field and dungeon spawns 3 RO species plus Elite and Mini-Boss variants, and Elites award 3x rewards', () => {
+  const s = createGame(42);
+  assert.equal(Object.keys(s.maps).length, 81);
+  // Check South Prontera Gate (meadow): Poring, Fabre, Lunatic + [Mini-Boss] Mastering + [Elite]
+  const meadow = s.maps.meadow.monsters;
+  assert.ok(meadow.some(m => m.kind === 'poring') && meadow.some(m => m.kind === 'fabre') && meadow.some(m => m.kind === 'lunatic'));
+  const mini = meadow.find(m => m.isMiniBoss);
+  assert.ok(mini && mini.kind === 'mastering' && monsterLabel(mini) === '[Mini-Boss] Mastering');
+  const elite = meadow.find(m => m.isElite);
+  assert.ok(elite && monsterMaxHp(elite) === Math.round(MONSTERS[elite.kind].hp * 2.2));
+  assert.equal(monsterAtk(elite), Math.round(MONSTERS[elite.kind].atk * 1.35));
+  assert.ok(monsterLabel(elite).startsWith('[Elite] '));
+
+  // Verify 3x Zeny & EXP on Elite kill vs normal kill
+  const hero = s.characters[0];
+  promote(s, 0, 'swordsman');
+  deploy(s, 'meadow', ['c1']);
+  for (const m of meadow) if (m !== elite) { m.hp = 0; m.respawn = 99; }
+  Object.assign(hero, { x: elite.x, y: elite.y, home: { x: elite.x, y: elite.y }, attackTimer: 0 });
+  elite.hp = 1;
+  const zenyBefore = s.inventory.zeny;
+  advance(s, 2);
+  assert.equal(s.inventory.zeny - zenyBefore, Math.round(MONSTERS[elite.kind].zeny * ELITE_REWARD_MULT));
+});
+
+test('boss maps spawn Boss at slot 0 with 4 retinue bodyguards and clear retinue upon Boss victory', () => {
+  const s = createGame(77);
+  promote(s, 0, 'swordsman'); promote(s, 1, 'archer');
+  deploy(s, 'arena');
+  const arena = s.maps.arena;
+  assert.equal(arena.monsters.length, MAPS.arena.count);
+  assert.equal(arena.monsters[0].kind, 'baphomet');
+  assert.ok(arena.monsters.slice(1).some(m => m.kind === 'baphometJr'));
+  assert.ok(arena.monsters.slice(1).some(m => m.kind === 'stemWorm'));
+  arena.monsters[0].hp = 1;
+  Object.assign(s.characters[0], { x: arena.monsters[0].x, y: arena.monsters[0].y, attackTimer: 0 });
+  advance(s, 3);
+  assert.equal(arena.bossDefeated, true);
+  assert.ok(arena.monsters.every(m => m.hp <= 0), 'surviving retinue bodyguards clear when the Boss falls');
 });

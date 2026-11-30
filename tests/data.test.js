@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from '../src/atlas.js';
 import { MAPS, GEAR_ITEMS, JOBS, JOB_ROLES, ROLE_LABELS, classBuilds, jobChoices, jobLineage, promotionRequirement } from '../src/data.js';
+import { biomeFor } from '../src/terrain.js';
 
 test('Renewal and expanded job branches form valid parent-linked promotion paths', () => {
   for (const [id, job] of Object.entries(JOBS)) {
@@ -32,11 +33,23 @@ test('class families expose distinct idle build identities across the requested 
 test('the atlas covers each level through 150 and lists each live map once', () => {
   const entries = ATLAS_REGIONS.flatMap(region => region.destinations);
   assert.equal(entries.length, ATLAS_SIZE);
+  assert.equal(ATLAS_SIZE, 81);
   assert.equal(new Set(entries.map(map => map.id)).size, ATLAS_SIZE);
   assert.ok(entries.every(map => map.name && map.note && map.min >= 1 && map.max <= 150 && map.min <= map.max));
   assert.deepEqual(filterAtlas(null, true).flatMap(region => region.destinations.map(map => map.id)).sort(), Object.keys(MAPS).sort());
   for (let level = 1; level <= 150; level++) assert.ok(filterAtlas([level, level], false).length, `Lv. ${level} has a destination`);
-  assert.equal(Object.keys(MAPS).length,27);
-  for(const map of Object.values(MAPS)) for(const item of map.loot || []) assert.ok(GEAR_ITEMS[item],map.id+' loot '+item);
-  assert.equal(filterAtlas([126,150],true).flatMap(r=>r.destinations).length,4);
+  assert.equal(Object.keys(MAPS).length, 81);
+  for (const map of Object.values(MAPS)) {
+    assert.ok((map.species || []).length >= 3, `${map.id} has at least 3 RO species`);
+    assert.equal(new Set(map.species).size, map.species.length, `${map.id} species are distinct`);
+    for (const item of map.loot || []) assert.ok(GEAR_ITEMS[item], map.id + ' loot ' + item);
+  }
+  assert.equal(filterAtlas([126,150],true).flatMap(r=>r.destinations).length, 11);
+});
+
+test('every atlas map resolves to a renderable terrain palette', () => {
+  for (const [id, map] of Object.entries(MAPS)) {
+    const palette = biomeFor(id);
+    assert.ok(palette?.ground && palette?.fog, `${id} (${map.biome || 'legacy'}) has a ground and fog palette`);
+  }
 });

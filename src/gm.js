@@ -6,7 +6,7 @@
 // The panel is opt-in. It lives behind a top-bar tab that hides itself unless
 // `?gm=1` is in the URL or the developer enabled it on this device; the game
 // itself never calls into this module unless the panel is opened.
-import { MAPS, JOBS, MONSTERS, GEAR_ITEMS, ITEMS, CARDS, SKILLS, FX_IDS,
+import { MAPS, JOBS, MONSTERS, monsterMaxHp, GEAR_ITEMS, ITEMS, CARDS, SKILLS, FX_IDS,
   ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, EQUIPMENT } from './data.js';
 import { availablePoints, statRaiseCost, log, stats } from './sim.js';
 
@@ -287,7 +287,7 @@ export function clearFx(s) { s.effects = []; return null; }
 export function respawnField(s, mapId) {
   const field = s.maps[mapId];
   if (!field) return 'Unknown field.';
-  for (const monster of field.monsters) { monster.hp = MONSTERS[monster.kind].hp; monster.respawn = 0; monster.rewarded = false; }
+  for (const monster of field.monsters) { monster.hp = monsterMaxHp(monster); monster.respawn = 0; monster.rewarded = false; }
   log(s, `GM: ${MAPS[mapId].name} repopulated.`);
   return null;
 }

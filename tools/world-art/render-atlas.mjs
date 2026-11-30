@@ -2,7 +2,10 @@
 import {chromium} from '@playwright/test';
 import {readFile,writeFile} from 'node:fs/promises';
 const catalog=JSON.parse(await readFile('public/assets/world-art/catalog.json'));
-const browser=await chromium.launch();
+const browser=await chromium.launch({
+  ...(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {}),
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'],
+});
 try{
   const page=await browser.newPage();
   await page.route('**/atlas-studio',route=>route.fulfill({contentType:'text/html',body:'<canvas></canvas>'}));

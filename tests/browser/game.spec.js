@@ -1,10 +1,34 @@
 import { test, expect } from '@playwright/test';
 import { command, createGame, gainExp } from '../../src/sim.js';
 import { jobChoices } from '../../src/data.js';
+import { ATLAS_REGIONS } from '../../src/atlas.js';
 import { encodeSave } from '../../src/persistence.js';
 import { fitZoom } from '../../src/renderer.js';
 const boot = async page => { await page.goto('/'); await expect(page.locator('#loading')).toBeHidden({ timeout: 20000 }); };
+async function navigateToMap(page, id) {
+  const region = ATLAS_REGIONS.find(candidate => candidate.destinations.some(destination => destination.id === id));
+  if (!region) throw new Error(`No atlas region contains ${id}`);
+  const trigger = page.locator(`#map-list [data-map-region="${region.id}"]`);
+  if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
+  const destination = page.locator(`#map-destinations [data-map="${id}"]`);
+  const group=destination.locator('xpath=ancestor::details');
+  if(await group.count() && !(await group.getAttribute('open')!==null)) await group.locator('summary').click();
+  await expect(destination).toBeVisible();
+  await destination.click();
+}
 // Forms a named party from the roster through the New party dialog.
+async function chooseDestination(page,id) {
+  const input=page.locator('input[name="destination"][value="'+id+'"]');
+  const details=input.locator('xpath=ancestor::details');
+  if(await details.count() && await details.getAttribute('open')===null) await details.locator('summary').click();
+  await input.check();
+}
+async function chooseAtlasTheme(page,id) {
+  const {MAPS}=await import('../../src/data.js');
+  const region=ATLAS_REGIONS.find(r=>r.destinations.some(d=>d.id===id));
+  await page.locator('#atlas-region').selectOption(region.id);
+  await page.locator('#atlas-theme').selectOption(MAPS[id].theme);
+}
 async function formParty(page, name, ids) {
   await page.locator('[data-command-tab="party"]').click();
   await page.getByRole('button', { name: 'New party' }).click();
@@ -25,7 +49,8 @@ test('hunt orders work by touch and respect reduced motion', async ({ browser, b
     await expect(page.locator('[data-action="rally"]')).toHaveAttribute('aria-pressed', 'true');
     await page.getByLabel('Radius').selectOption('3');
     // Open ground above the order hint (which carries the interactive hunt tools).
-    await page.locator('#battlefield').tap({ position: { x: 195, y: 120 } });
+    const ground=await page.evaluate(()=>window.__ragnaDebug.renderer.screen(window.__ragnaDebug.renderer.fieldArt.active.layout.entry));
+    await page.locator('#battlefield').tap({position:ground});
     await expect(page.locator('#order-hint')).toBeHidden();
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters.every(c => c.farmRadius === 3))).toBe(true);
     await page.locator('[data-action="rally"]').tap();
@@ -35,6 +60,47 @@ test('hunt orders work by touch and respect reduced motion', async ({ browser, b
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters.every(c => c.farmRadius === 10))).toBe(true);
     await expect(page.locator('.input-pulse')).toHaveCount(0);
   } finally { await context.close(); }
+});
+test('regional navigation branches by region and the South Prontera World Gate opens with a pulse', async ({ page }) => {
+  await boot(page);
+  await expect(page.locator('#map-list .map-region')).toHaveCount(6);
+  await navigateToMap(page, 'forest');
+  await expect(page.locator('#map-name')).toHaveText('Payon Forest');
+  await expect(page.locator('#first-expedition')).toBeHidden();
+  await navigateToMap(page, 'morroc');
+  await expect(page.locator('#map-name')).toHaveText('Sograt Desert');
+  await navigateToMap(page, 'meadow');
+  const gate = page.locator('#world-gate-button');
+  await expect(gate).toBeVisible();
+  await gate.click();
+  await expect(gate).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#map-destinations')).toBeVisible();
+  await expect(page.locator('#map-destinations')).toContainText('South Prontera');
+  expect(await page.evaluate(() => window.__ragnaDebug.renderer.worldGatePulseAt)).toBeGreaterThan(0);
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#map-destinations')).toBeHidden();
+  await expect(gate).toHaveAttribute('aria-expanded', 'false');
+  await expect(gate).toBeFocused();
+  const portal = await page.evaluate(async () => {
+    const { MAPS } = await import('/src/data.js');
+    const renderer = window.__ragnaDebug.renderer;
+    const point = renderer.screen(MAPS[renderer.mapId].worldGate);
+    return { x: point.x, y: point.y - 34 * renderer.camera.zoom };
+  });
+  await page.locator('#battlefield').click({ position: portal });
+  await expect(page.locator('#map-destinations')).toBeVisible();
+  await expect(page.locator('#map-list [data-map-region="prontera"]')).toHaveAttribute('aria-expanded', 'true');
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('#map-list [data-map-region="payon-alberta"]').click();
+  const layout = await page.evaluate(() => {
+    const panel = document.querySelector('#map-destinations').getBoundingClientRect();
+    const dock = document.querySelector('.bottom-dock').getBoundingClientRect();
+    const list = document.querySelector('.map-destination-list');
+    return { panelBottom: panel.bottom, dockTop: dock.top, listScrollHeight: list.scrollHeight, listClientHeight: list.clientHeight };
+  });
+  expect(layout.panelBottom).toBeLessThanOrEqual(layout.dockTop);
+  expect(layout.listScrollHeight).toBeLessThanOrEqual(layout.listClientHeight);
 });
 test('button activation animates and the player can advance from the job notice', async ({ page }) => {
   const s = createGame(); gainExp(s, s.characters[0], 0, 1000);
@@ -56,9 +122,9 @@ test('new guild deploys, forms a party, switches maps, orders movement, and save
   await page.getByRole('button', { name: 'Plan your first expedition' }).click();
   await page.getByRole('button', { name: 'Begin expedition' }).click();
   await expect(page.locator('#map-population')).toContainText('2 adventurers');
-  await page.locator('[data-map="forest"]').click(); await expect(page.locator('#map-name')).toHaveText('Payon Forest');
+  await navigateToMap(page, 'forest'); await expect(page.locator('#map-name')).toHaveText('Payon Forest');
   await expect(page.locator('#map-population')).toContainText('0 adventurers');
-  await page.locator('[data-map="meadow"]').click();
+  await navigateToMap(page, 'meadow');
   await page.locator('[data-action="move"]').click();
   const box = await page.locator('#battlefield').boundingBox();
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.65);
@@ -86,7 +152,7 @@ test('job advancement, boss deployment, and storage work from a progressed save'
   })).toEqual(['iron', 0]);
   await page.locator('#modal-close').click();
   await page.locator('#select-all').click(); await formParty(page, 'Aren’s party', ['c1','c2']);
-  await page.locator('[data-action="deploy"]').click(); await page.locator('input[value="arena"]').check();
+  await page.locator('[data-action="deploy"]').click(); await chooseDestination(page,'arena');
   await page.getByRole('button', { name: 'Begin expedition' }).click();
   await expect(page.locator('#boss-status')).toBeVisible(); await expect(page.locator('#map-name')).toHaveText('Labyrinth Forest');
   await page.screenshot({ path: 'artifacts/foundation-boss.png', fullPage: true });
@@ -225,7 +291,8 @@ test('move, hold, focus, retreat, resume, multi-map overview and character navig
   await page.locator('[data-action="resume"]').click(); await expect.poll(async () => (await saved()).characters[0].order).toBe('farm');
   await expect(page.locator('[data-action="resume"]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('[data-action="retreat"]').click();
-  await expect.poll(async () => (await saved()).characters[0].mapId, { timeout: 24000 }).toBeNull();
+  await expect.poll(async () => (await saved()).characters[0].mapId, { timeout: 1500 }).toBeNull();
+  await expect.poll(async () => (await saved()).characters[0].status, { timeout: 1500 }).toBe('camp');
   await page.locator('#world-button').click();
   await expect(page.locator('#modal')).toContainText('Payon Forest');
   await page.locator('[data-world-character="c2"]').click();
@@ -363,7 +430,7 @@ test('a Merchant advances to Blacksmith and forges equipment from field loot', a
 test('view Morroc and socket a Peco Peco Card at camp', async ({page}) => {
   const s = createGame(); s.inventory.cards.peco = 1; s.characters[0].equipment = 'guard';
   await page.addInitScript(raw => { if (!localStorage.length) localStorage.setItem('ragna-tactics:save:v1',raw); },encodeSave(s));
-  await boot(page); await page.locator('[data-map="morroc"]').click();
+  await boot(page); await navigateToMap(page, 'morroc');
   await expect(page.locator('#map-name')).toHaveText('Sograt Desert');
   await page.locator('#roster [data-character="c1"]').first().click({ button: 'right' }); await page.locator('[data-workspace-page="gear"]').click(); await page.locator('[data-workspace-detail="equipment"]').click();
   await page.locator('[data-socket="peco"]').click();
@@ -379,7 +446,7 @@ test('deploy a second-job duo to Sograt Desert · Phreeoni and read the MVP part
   Object.assign(s.characters[1], {job:'priest',level:24,hp:460});
   await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(s));
   await boot(page); await page.locator('[data-action="deploy"]').click();
-  await page.locator('input[value="lair"]').check();
+  await chooseDestination(page,'lair');
   await page.locator('#deployment-form button.primary').click();
   await expect(page.locator('#boss-status')).toContainText('Phreeoni');
   await expect(page.locator('#boss-status')).toContainText('Sand Pact',{ timeout:14000 });
@@ -452,10 +519,10 @@ test('settle a split guild, craft the Payon ward, prepare Holy magic and deploy'
   await page.locator('[data-action="retreat"]').click();
   await page.locator('#roster [data-character="c1"]').click({ button: 'right' }); await page.locator('[data-workspace-detail="spellbook"]').click();
   await page.locator('#modal-close').click();
-  await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[0].mapId),{timeout:20000}).toBeNull();
+  await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[0].mapId),{timeout:1500}).toBeNull();
   await page.locator('#roster [data-character="c1"]').click({ button: 'right' }); await page.locator('[data-workspace-detail="spellbook"]').click(); await page.locator('[data-attune="holy"]').click();
   await page.locator('#modal-close').click(); await page.locator('[data-action="deploy"]').click();
-  await page.locator('input[value="payon"]').check(); await page.locator('#deployment-form button.primary').click();
+  await chooseDestination(page,'payon'); await page.locator('#deployment-form button.primary').click();
   await expect(page.locator('#map-name')).toHaveText('Payon Cave');
   await page.locator('#battlefield').screenshot({path:'artifacts/payon-cave.png'});
   await page.setViewportSize({width:390,height:844});
@@ -541,13 +608,13 @@ test('South Prontera holds two separate hunting areas and both teams keep farmin
   expect(Math.hypot(areas.characters[1].farmCenter.x - 23, areas.characters[1].farmCenter.y - 8)).toBeLessThan(1);
   expect(areas.characters[0].farmCenter).not.toEqual(areas.characters[1].farmCenter);
   // Send Lyra to Payon Forest; Aren must keep farming the meadow unattended.
-  // (Redeploying out of an active fight is refused — retreat to camp first.)
+  // Redeployment is refused during combat; Retreat immediately recalls Lyra.
   await page.locator('[data-character="c2"]').click();
   await page.locator('[data-action="retreat"]').click();
-  await expect.poll(async () => (await readSave(page)).characters[1].mapId, { timeout: 20000 }).toBeNull();
+  await expect.poll(async () => (await readSave(page)).characters[1].mapId, { timeout: 1500 }).toBeNull();
   await page.locator('[data-character="c2"]').click();
   await page.locator('[data-action="deploy"]').click();
-  await page.locator('input[value="forest"]').check();
+  await chooseDestination(page,'forest');
   await expect(page.locator('input[value="forest"]')).toBeChecked();
   await page.locator('#deployment-form button.primary').click();
   await expect.poll(async () => (await readSave(page)).characters[1].mapId).toBe('forest');
@@ -740,30 +807,35 @@ test('field hotbar casts one adventurer’s trained skill while another team sta
   await page.screenshot({path:'artifacts/field-console-phone.png',animations:'disabled'});
 });
 
-test('atlas groups 27 destinations by region, filters through Lv. 150, and only routes to live maps', async ({ page }) => {
+test('atlas groups 81 destinations by region, filters through Lv. 150, and only routes to live maps', async ({ page }) => {
   await boot(page);
   await page.getByRole('button', { name: /World atlas/ }).click();
   const atlas = page.locator('dialog.atlas-dialog');
-  await expect(atlas.locator('.atlas-region')).toHaveCount(6);
-  await expect(atlas.locator('.atlas-map')).toHaveCount(27);
-  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(27);
+  await expect(atlas.locator('.atlas-region')).toHaveCount(1);
+  await expect(atlas.locator('.atlas-map')).toHaveCount(3);
+  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(3);
   await page.screenshot({ path: 'artifacts/world-atlas-desktop.png', animations: 'disabled' });
   await atlas.getByLabel('Recommended level').selectOption({ label: 'Lv. 126–150' });
-  await expect(atlas.getByRole('heading', { name: 'Biolabs 3F' })).toBeVisible();
+  await atlas.locator('#atlas-region').selectOption('rachel-lighthalzen');
+  const options=await atlas.locator('#atlas-theme option').evaluateAll(es=>es.map(e=>e.value));
+  await atlas.locator('#atlas-theme').selectOption(options.at(-1));
+  await expect(atlas.getByRole('heading', { name: 'Biolabs 3F', exact: true })).toBeVisible();
   await expect(atlas.getByRole('heading', { name: 'South Prontera' })).toHaveCount(0);
-  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(4);
+  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(3);
   await atlas.getByLabel('Playable only').check();
-  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(4);
+  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(3);
   await atlas.getByLabel('Recommended level').selectOption('');
-  await expect(atlas.locator('.atlas-map')).toHaveCount(27);
+  await expect(atlas.locator('.atlas-map')).toHaveCount(3);
+  await atlas.locator('#atlas-region').selectOption('payon-alberta');
   await atlas.locator('[data-atlas-map=forest]').click();
   await expect(page.locator('#map-name')).toHaveText('Payon Forest');
   await expect(page.locator('#map-population')).toContainText('0 adventurers');
-  await page.locator('#first-deploy').click();
+  await page.locator('[data-action="deploy"]').click();
   await page.getByRole('button', { name: /Browse the world atlas/ }).click();
+  await atlas.locator('#atlas-region').selectOption('morroc');
   await atlas.locator('[data-atlas-map=morroc]').click();
   await expect(page.locator('input[name=destination][value=morroc]')).toBeChecked();
-  await expect(page.locator('input[name=destination]')).toHaveCount(27);
+  await expect(page.locator('input[name=destination]')).toHaveCount(81);
 });
 
 test('the world atlas fits a phone and combat display settings survive reload', async ({ page }) => {
@@ -812,7 +884,7 @@ test('walking renders intermediate positions and every playable field paints at 
     return next && after && after[0] - time < 80 && x < next[1] && next[1] < after[1];
   }))).toBe(true);
   for (const id of ['meadow', 'forest', 'payon', 'morroc', 'arena', 'lair']) {
-    await page.locator(`[data-map="${id}"]`).click();
+    await navigateToMap(page, id);
     await page.waitForFunction(id => {
       const renderer=window.__ragnaDebug.renderer;
       return renderer.terrainSurface.active?.id===id && renderer.terrainSurface.visibleChunks>0;
@@ -1132,6 +1204,7 @@ for (const [id, name, enemy] of [
     await boot(page);
     await page.locator('#first-deploy').click();
     await page.getByRole('button', {name:/Browse the world atlas/}).click();
+    await chooseAtlasTheme(page,id);
     await page.locator('[data-atlas-map="' + id + '"]').click();
     const choice = page.locator('input[name=destination]:checked');
     await expect(choice).toHaveValue(id);

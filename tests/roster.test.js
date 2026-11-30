@@ -15,7 +15,7 @@ const live = ['zombie', 'skeleton', 'phreeoni', 'scorpion', 'peco', 'poring', 'f
 test('generated roster and documentation are current and retain candidate lists for 21 regional destinations', () => {
   const check = spawnSync(process.platform==='win32'?'python':'python3', ['scripts/build_roster.py', '--check'], { encoding: 'utf8' });
   assert.equal(check.status, 0, check.stdout + check.stderr);
-  assert.equal(ATLAS_SIZE, 27);
+  assert.equal(ATLAS_SIZE, 81);
   assert.equal(Object.keys(MAPS).length, ATLAS_SIZE);
   assert.equal(Object.keys(roster.monsters).length, 42);
   assert.ok(Object.keys(roster.monsters).every(id=>MONSTERS[id]));

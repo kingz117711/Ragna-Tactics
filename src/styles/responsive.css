@@ -105,37 +105,54 @@
   }
 
   #map-list {
+    min-width: 0;
     flex-direction: row;
     gap: 6px;
     flex: 1;
     overflow-x: auto;
     overflow-y: hidden;
+    scrollbar-width: none;
   }
 
-  .map-card {
-    flex: 0 0 138px;
-    padding: 5px 8px;
-  }
-
-  .map-card .map-creature {
-    width: 28px;
-    height: 28px;
-  }
-
-  .map-card strong {
-    font-size: 12.5px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .map-card .map-type {
+  #map-list::-webkit-scrollbar {
     display: none;
   }
 
-  .map-card-bottom {
-    font-size: 9.5px;
-    margin-top: 1px;
+  .map-region {
+    flex: 0 0 150px;
+    grid-template-columns: 3px minmax(0, 1fr) 14px;
+    min-height: 36px;
+    padding: 4px 7px;
+    gap: 6px;
+    scroll-snap-align: start;
+  }
+
+  .map-region-swatch {
+    width: 3px;
+    height: 23px;
+  }
+
+  .map-region-name {
+    font-size: 10.5px;
+  }
+
+  .map-region-meta {
+    display: none;
+  }
+
+  .map-region-chevron {
+    font-size: 15px;
+  }
+
+  .map-destinations {
+    z-index: 46;
+    padding: 8px;
+  }
+
+  .world-gate-button {
+    height: 20px;
+    padding: 0 6px;
+    font-size: 8px;
   }
 
   .battlefield {
@@ -246,23 +263,39 @@
     display: none;
   }
 
-  .map-card {
-    flex: 0 0 112px;
-    padding: 4px 7px;
+  .map-region {
+    flex-basis: 132px;
+    min-height: 34px;
+    padding: 3px 6px;
   }
 
-  .map-card strong {
+  .map-region-name {
+    font-size: 9.5px;
+  }
+
+  .map-destinations {
+    border-radius: var(--radius-md);
+  }
+
+  .map-destination {
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    min-height: 42px;
+    gap: 6px;
+    padding: 4px 6px;
+  }
+
+  .map-destination-creature {
+    width: 28px;
+    height: 28px;
+  }
+
+  .map-destination-name {
     font-size: 11px;
   }
 
-  .map-card-bottom {
-    font-size: 8.5px;
-  }
-
-  .map-card .map-creature {
-    width: 22px;
-    height: 22px;
-    opacity: 0.6;
+  .map-destination-status {
+    max-width: 65px;
+    font-size: 8px;
   }
 
   /* Framed Mobile Battlefield (y: 86px -> 640px = 554px height!) */
