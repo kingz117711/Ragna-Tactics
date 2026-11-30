@@ -411,17 +411,20 @@ def build(row):
                 item=rim_palette[key][0 if j<3 else 1]
                 size=rng.uniform(125,245) if j<3 else rng.uniform(36,86)
                 if mode=='reef':
-                    item=rng.choice(['rock_face_02','rock_moss_set_02-1','rock_09','coral'] if feature_site else ['rock_moss_set_02-1','rock_09'])
+                    item=rng.choice(['rock_moss_set_02-4','rock_moss_set_02-1','rock_09','coral'] if feature_site else ['rock_moss_set_02-1','rock_09'])
                     size*=.51 if item=='coral' else rng.uniform(.62,1.25)
                 elif mode=='dunes':
-                    item=rng.choice(['rock_face_02','basalt','rock_09'])
+                    # Wind-eroded scree, sparse date palms and long open sand
+                    # channels. Keep volcanic crystal props in their own biome.
+                    item=rng.choice(['rock_09','rock_moss_set_02-4','rock_moss_set_02-1'])
+                    size*=rng.uniform(.46,.85) if feature_site else rng.uniform(.24,.54)
                     if key=='morroc' and sample(band_weight,px,py)>.1: item='palm'
                 elif greens and not feature_site and j<3:
                     item=rng.choice(['tree_small_02','rock_09','fern_02'])
                     size*=rng.uniform(.55,.93)
                 elif mode in ('works','hall') and not feature_site:
                     item=rng.choice(['rock_face_02','rock_09','crate'] if mode=='works' else ['rock_face_02','basalt','rock_09'])
-                if item in ('island_tree_02','tree_small_02','rock_09','rock_moss_set_02-1','rock_face_02','fern_02'):
+                if item in ('island_tree_02','tree_small_02','rock_09','rock_moss_set_02-1','rock_moss_set_02-4','rock_face_02','fern_02'):
                     model(item,px,py,size)
                 else: put(item,px,py,size,rng.random()<.5)
     # Broad contact darkening under independent scenery; the canopy silhouette
