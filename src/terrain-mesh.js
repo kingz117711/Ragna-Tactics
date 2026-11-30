@@ -120,8 +120,10 @@ void main() {
     color=vec4(water,smoothstep(.19,.84,bank)*.76); return;
   }
   vec3 ground=surface(0,uv);
-  ground=mix(ground,surface(1,rotated),smoothstep(.34,.69,patches)*.76);
-  ground=mix(ground,surface(2,uv*1.43+.31),smoothstep(.51,.83,1.-patches)*.77);
+  // Layered variation: low-frequency, low-opacity so the ground reads as one
+  // material with worn patches instead of three textures fighting each other.
+  ground=mix(ground,surface(1,rotated),smoothstep(.40,.78,patches)*.30);
+  ground=mix(ground,surface(2,uv*1.43+.31),smoothstep(.58,.90,1.-patches)*.20);
   if(grassy) {
     float luma=dot(ground,vec3(.29,.58,.13));
     ground=mix(vec3(luma),ground,.83)*vec3(1.07,1.07,.91);
@@ -137,9 +139,16 @@ void main() {
     road=vec3(.76,.63,.43)*(.53+grains*.94);
     ground=mix(ground,vec3(.52,.53,.31)*(.68+.47*ground.g),smoothstep(.06,.73,mask.r)*.53);
   }
-  ground=mix(ground,road,smoothstep(.018,.96,mask.r));
+  float roadMask=smoothstep(.018,.96,mask.r);
+  // Shoulder: bare earth fading out where feet leave the road.
+  ground=mix(ground,road*.92,smoothstep(.02,.42,mask.r));
+  ground=mix(ground,road,roadMask);
   vec3 n=normalize(vec3(-gradient,1.));
   float light=.80+.28*max(dot(n,normalize(vec3(-.56,-.62,.77))),0.);
+  // Height shading: the raised scenic shoulders sink into shadow, the walkable
+  // floor stays lit. Without this every map reads as a flat plate.
+  float reliefTone=clamp(height/10.,-2.5,2.5);
+  light*=1.0+0.055*reliefTone;
   ground*=light*(.96+.085*broad);
   if(feature==2) ground+=band*.18*bank;
   ground*=.56+.44*control.a;

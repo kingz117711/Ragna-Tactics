@@ -277,6 +277,45 @@
     border-radius: var(--radius-md);
   }
 
+  /* Phone: the theme rail becomes a horizontal strip above the three-map branch
+     so the popover stays short and nothing needs a long vertical scroll. */
+  .map-branch {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .map-branch-rail {
+    gap: 5px;
+    padding: 0 0 6px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .map-theme-tabs {
+    flex-direction: row;
+    gap: 4px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .map-theme-tabs::-webkit-scrollbar { display: none; }
+
+  .map-theme-tab {
+    grid-template-columns: auto auto;
+    min-height: 26px;
+    flex: 0 0 auto;
+    padding: 3px 8px;
+  }
+
+  .map-theme-maps,
+  .map-theme-chevron { display: none; }
+
+  .map-theme-name { font-size: 10px; }
+
+  .map-destination-list { padding-right: 22px; }
+
   .map-destination {
     grid-template-columns: 30px minmax(0, 1fr) auto;
     min-height: 42px;

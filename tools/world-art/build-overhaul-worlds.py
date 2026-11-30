@@ -20,7 +20,7 @@ DUNGEON_FIELDS_OUT = ROOT / 'src/dungeon-fields.json'
 BIOME_PROFILES = {
     'prontera_meadow': {
         'mode': 'field', 'feature': 'water', 'green': True,
-        'materials': ['grass', 'clover', 'lush', 'mossy_cobblestone', 'sand', 'water'],
+        'materials': ['grass', 'clover', 'lush', 'dirt', 'sand', 'water'],
         'landmarks': [
             ('Grand Prontera Gate', 'gate', 235),
             ('Prontera Sanctuary Wing', 'sanctuary', 175),
@@ -52,7 +52,7 @@ BIOME_PROFILES = {
     },
     'labyrinth_forest': {
         'mode': 'crypt', 'feature': 'none', 'green': True,
-        'materials': ['lush', 'moss', 'forest_floor', 'mossy_cobblestone', 'cobble', 'stone'],
+        'materials': ['lush', 'moss', 'forest_floor', 'dirt', 'mossy_cobblestone', 'stone'],
         'landmarks': [
             ('Baphomet Ritual Altar', 'altar', 196),
             ('Hidden Temple Arch', 'gothic', 182),
@@ -68,7 +68,7 @@ BIOME_PROFILES = {
     },
     'byalan_reef': {
         'mode': 'reef', 'feature': 'water', 'green': False,
-        'materials': ['coast_sand_01', 'shallows', 'limestone', 'cobble', 'sand', 'deep'],
+        'materials': ['coast_sand_01', 'shallows', 'limestone', 'sand', 'cobble', 'deep'],
         'landmarks': [
             ('Sunken Sea Colonnade', 'arch', 184),
             ('Tide Sanctum Shrine', 'pavilion', 192),
@@ -132,7 +132,7 @@ BIOME_PROFILES = {
     },
     'sunken_ship': {
         'mode': 'reef', 'feature': 'water', 'green': False,
-        'materials': ['plank', 'coast_sand_01', 'cobble', 'stone', 'shallows', 'deep'],
+        'materials': ['plank', 'coast_sand_01', 'cobble', 'coast_sand_01', 'shallows', 'deep'],
         'landmarks': [
             ('Galleon Stern Hull', 'ship', 212),
             ('Corsair Quarterdeck', 'ship', 186),
@@ -164,7 +164,7 @@ BIOME_PROFILES = {
     },
     'sograt_desert': {
         'mode': 'dunes', 'feature': 'water', 'green': False,
-        'materials': ['sand', 'sandstone', 'dirt', 'cobble', 'sandcliff', 'water'],
+        'materials': ['sand', 'sandstone', 'dirt', 'sandcliff', 'cobble', 'water'],
         'landmarks': [
             ('Morroc Oasis Obelisk', 'obelisk', 194),
             ('Sandstone Caravan Arch', 'arch', 172),
@@ -180,7 +180,7 @@ BIOME_PROFILES = {
     },
     'sograt_rift': {
         'mode': 'dunes', 'feature': 'none', 'green': False,
-        'materials': ['sand', 'clay', 'sandstone', 'cobble', 'sandcliff', 'gravel'],
+        'materials': ['sand', 'clay', 'sandstone', 'sandcliff', 'cobble', 'gravel'],
         'landmarks': [
             ('Phreeoni Sinkhole Obelisk', 'obelisk', 206),
             ('Half-Buried Sphinx', 'sphinx', 196),
@@ -196,7 +196,7 @@ BIOME_PROFILES = {
     },
     'ant_hell': {
         'mode': 'dunes', 'feature': 'none', 'green': False,
-        'materials': ['dirt', 'clay', 'sand', 'sandstone', 'gravel', 'sandcliff'],
+        'materials': ['dirt', 'clay', 'sand', 'sandcliff', 'sandstone', 'gravel'],
         'landmarks': [
             ('Royal Brood Mound', 'mound', 202),
             ('Soldier Termite Spire', 'mound', 176),
@@ -212,7 +212,7 @@ BIOME_PROFILES = {
     },
     'morroc_pyramid': {
         'mode': 'dunes', 'feature': 'none', 'green': False,
-        'materials': ['sandstone', 'cobble', 'limestone', 'stone', 'sand', 'sandcliff'],
+        'materials': ['sandstone', 'sand', 'limestone', 'cobble', 'stone', 'sandcliff'],
         'landmarks': [
             ('Grand Stepped Pyramid', 'pyramid', 218),
             ('Pharaoh Sun Obelisk', 'obelisk', 196),
@@ -228,7 +228,7 @@ BIOME_PROFILES = {
     },
     'morroc_sphinx': {
         'mode': 'dunes', 'feature': 'none', 'green': False,
-        'materials': ['limestone', 'sandstone', 'cobble', 'stone', 'sand', 'sandcliff'],
+        'materials': ['sandstone', 'limestone', 'cobble', 'sand', 'stone', 'sandcliff'],
         'landmarks': [
             ('Great Guardian Sphinx', 'sphinx', 224),
             ('Hypostyle Sun Obelisk', 'obelisk', 202),
@@ -292,7 +292,7 @@ BIOME_PROFILES = {
     },
     'clock_tower': {
         'mode': 'crypt', 'feature': 'none', 'green': False,
-        'materials': ['cobble', 'limestone', 'stone', 'sandstone', 'brick', 'metal'],
+        'materials': ['cobble', 'stone', 'limestone', 'brick', 'sandstone', 'metal'],
         'landmarks': [
             ('Grand Al De Baran Clockface', 'clock', 226),
             ('Mainspring Escapement', 'gears', 186),
@@ -324,7 +324,7 @@ BIOME_PROFILES = {
     },
     'juno_plateau': {
         'mode': 'field', 'feature': 'water', 'green': True,
-        'materials': ['olive', 'grass', 'aerial_grass_rock', 'mossy_cobblestone', 'sandstone', 'water'],
+        'materials': ['olive', 'grass', 'aerial_grass_rock', 'dirt', 'sandstone', 'water'],
         'landmarks': [
             ('Sage Sky Pavilion', 'pavilion', 214),
             ('Juno Observatory Spire', 'spire', 202),
@@ -356,7 +356,7 @@ BIOME_PROFILES = {
     },
     'abyss_lake': {
         'mode': 'crypt', 'feature': 'water', 'green': False,
-        'materials': ['aerial_grass_rock', 'slate', 'lichen', 'cobble', 'limestone', 'deep'],
+        'materials': ['slate', 'aerial_grass_rock', 'lichen', 'cobble', 'limestone', 'deep'],
         'landmarks': [
             ('Ancient Dragon Skeleton', 'dragon', 218),
             ('Abyss Dragon Seal', 'altar', 188),
@@ -372,7 +372,7 @@ BIOME_PROFILES = {
     },
     'thanatos_tower': {
         'mode': 'frost', 'feature': 'none', 'green': False,
-        'materials': ['limestone', 'stone', 'cobble', 'sandstone', 'lichen', 'slate'],
+        'materials': ['limestone', 'lichen', 'cobble', 'stone', 'slate', 'sandstone'],
         'landmarks': [
             ('Thanatos Sky Citadel', 'darktower', 232),
             ('Floating Angelic Pavilion', 'pavilion', 208),
@@ -462,6 +462,59 @@ LEGACY_SIX = {
 }
 
 
+
+# Props that must never be used as scattered scenery: these are whole set
+# pieces (a floating sky island, a galleon, a wizard tower). They belong as the
+# one landmark the map is built around, not as trees.
+SCENERY_BANNED = {'pavilion', 'ship', 'darktower', 'volcano', 'pyramid', 'sphinx',
+                  'sanctuary', 'tower_geffen', 'lab', 'glacier', 'ice', 'turtle',
+                  'dragon', 'spire', 'gothic', 'skullgate', 'mine'}
+
+
+
+# One species repeated hundreds of times reads as a picket fence, not a
+# treeline. Each biome gets a small supporting cast that belongs to it.
+BIOME_VARIETY = {
+    'sunken_ship': [('coral', 118), ('pier_post', 96), ('ruin_column_fallen', 66), ('arch', 164)],
+    'thanatos_tower': [('standing_stone', 124), ('tree_dead', 148), ('ruin_column_fallen', 64),
+                       ('tombstone', 82), ('ruin_pillar', 138)],
+    'juno_plateau': [('pine', 158), ('birch', 150), ('rock_cliff_crag', 96), ('tree_sapling', 94)],
+    'byalan_reef': [('coral', 122), ('crystal_cluster', 104), ('ruin_pillar', 126), ('pier_post', 78)],
+    'mjolnir_mine': [('stalagmite', 132), ('crystal_cluster', 106), ('rock_cliff_crag', 84)],
+    'sograt_desert': [('cactus_small', 88), ('palm_tall', 162), ('cactus_flower', 112),
+                      ('ruin_column_fallen', 60)],
+    'glast_heim': [('tree_dead', 156), ('standing_stone', 120), ('ruin_pillar', 140),
+                   ('ruin_column_fallen', 62), ('brazier', 96)],
+    'ice_dungeon': [('glacier', 0), ('stalagmite', 130), ('ruin_column_fallen', 62), ('lichen', 0)],
+}
+
+
+def clean_profile(prof, biome=None):
+    """Drop forbidden set pieces and de-duplicate, widening height spread."""
+    def unique(items):
+        seen = {}
+        for pid, h in items:
+            if pid in SCENERY_BANNED:
+                continue
+            if pid in seen:
+                # Same prop twice: keep the taller role only, and nudge it so the
+                # two uses don't tile into an obvious repeated wall.
+                seen[pid] = max(seen[pid], h)
+                continue
+            seen[pid] = h
+        return sorted(seen.items(), key=lambda kv: -kv[1])
+    out = dict(prof)
+    for key in ('trees', 'accents', 'rim'):
+        out[key] = unique(prof.get(key, []))
+    extra = BIOME_VARIETY.get(biome, []) if biome else []
+    extra = [(pid, h) for pid, h in extra if h > 0 and pid not in SCENERY_BANNED]
+    if extra:
+        out['trees'] = unique(list(out['trees']) + extra)
+    if not out['trees'] and out['accents']:
+        out['trees'] = out['accents'][:2]
+    return out
+
+
 def parse_overhaul_maps():
     """Parse OVERHAUL_MAPS and ATLAS_REGIONS directly from JS modules."""
     content_js = (ROOT / 'src/overhaul-content.js').read_text(encoding='utf-8')
@@ -524,7 +577,7 @@ def make_topology(m,rng):
 
 def build_world_package(m, topo):
     """Build layout.json, surface.json, and unique biome-pure surface-mask.png for one map."""
-    prof = BIOME_PROFILES[m['biome']]
+    prof = clean_profile(BIOME_PROFILES[m['biome']], m['biome'])
     seed_int = int.from_bytes(sha256(m['id'].encode()).digest()[:4], 'little')
     rng = random.Random(seed_int)
 
@@ -567,50 +620,135 @@ def build_world_package(m, topo):
             round((wy / (2 * ey) + 0.5) * (M - 1)),
         )
 
-    # Paint walkable floor into Alpha (bright sunlit/torchlit playable floor vs gently shaded walls/rim)
-    # and subtle ground variation into Blue channel
+    # ---------------------------------------------------------------------
+    # Control fields. Roads, water and district floors are *authored shapes*
+    # with crisp edges; only banks and ground drifts are soft. Painting the
+    # mask with thin PIL lines plus a 3-4 px blur produced a single washed-out
+    # material across the whole diamond, which is what made every map read as
+    # an over-detailed blur.
+    # ---------------------------------------------------------------------
     import numpy as np
     xx,yy=np.meshgrid(np.linspace(-ex,ex,M),np.linspace(-ey,ey,M))
-    n1=np.sin(xx*.14+seed_int%97)*np.cos(yy*.16-seed_int%53)
-    n2=np.sin((xx+yy)*.09+seed_int%31)
-    b_im=Image.fromarray(np.uint8(np.clip(124+78*n1+42*n2,12,245)))
-    b_draw=ImageDraw.Draw(b_im)
+    brush=2*ex/(M-1)          # world units per mask pixel
+    seedf=float(seed_int%1000)
+
+    def poly_dist(pts):
+        d=np.full((M,M),1e9,dtype=np.float64)
+        for (ax_,ay_),(bx_,by_) in zip(pts,pts[1:]):
+            dx,dy=bx_-ax_,by_-ay_
+            l2=dx*dx+dy*dy or 1e-6
+            t=np.clip(((xx-ax_)*dx+(yy-ay_)*dy)/l2,0,1)
+            d=np.minimum(d,np.hypot(xx-(ax_+dx*t),yy-(ay_+dy*t)))
+        return d
+
+    route_dist=np.full((M,M),1e9,dtype=np.float64)
+    for poly in topo['routes']:
+        route_dist=np.minimum(route_dist,poly_dist(poly))
+    # Hunt clearings belong to the road network: a wide bare clearing per pocket.
+    # Hunt pockets are open ground: they add a faint worn threshold at the edge
+    # of the clearing, never a paved disc. Painted discs read as coins on grass.
+    worn=np.zeros((M,M),dtype=np.float64)
+    for z in topo['zones']:
+        k=np.clip(1-(np.hypot(xx-z['x'],yy-z['y'])-z['r']*0.78)/2.4,0,1)
+        worn=np.maximum(worn,k*0.30)
+    # Route polylines are only two or three points long, so bend them before
+    # sampling: a lane should wander like a footpath, not join dots with rulers.
+    def catmull(pts, per_seg=10):
+        if len(pts) < 3:
+            return pts
+        out=[]
+        ext=[pts[0]]+list(pts)+[pts[-1]]
+        for i in range(1,len(ext)-2):
+            p0,p1,p2,p3=ext[i-1],ext[i],ext[i+1],ext[i+2]
+            for k in range(per_seg):
+                t=k/per_seg; t2=t*t; t3=t2*t
+                out.append(tuple(0.5*((2*p1[j])+(-p0[j]+p2[j])*t+
+                    (2*p0[j]-5*p1[j]+4*p2[j]-p3[j])*t2+
+                    (-p0[j]+3*p1[j]-3*p2[j]+p3[j])*t3) for j in range(2)))
+        out.append(pts[-1])
+        return out
+    route_dist=np.full((M,M),1e9,dtype=np.float64)
+    for poly in topo['routes']:
+        route_dist=np.minimum(route_dist,poly_dist(catmull(poly)))
+    # Slight noise on the lane edge so roads meander instead of reading as tubes.
+    road_d=route_dist+0.42*np.sin(xx*.37+yy*.29+seedf*.07)+0.26*np.sin(yy*.61-seedf*.11)
+
+    # World-space widths so every map reads the same on screen: a ~7 unit lane
+    # is roughly four character strides, close to RO's path width.
+    path_half=2.5
+    road_field=np.maximum(np.clip(1-(road_d-path_half)/brush,0,1),worn)
+    bank_d=np.full((M,M),1e9,dtype=np.float64)
+    for band in topo['water_bands']:
+        bank_d=np.minimum(bank_d,poly_dist(band))
+    water_half=6.0
+    water_field=np.clip(1-(bank_d-water_half)/brush,0,1)
+    # Trodden shoulder so the shoreline has a readable band of bare ground.
+    r_field=np.maximum(road_field,np.clip(1-(bank_d-water_half-1.6)/brush,0,1)*0.5)
+
+    # ---------------------------------------------------------------------
+    # Ground variation: broad authored drifts, not a full-map checkerboard.
+    # ---------------------------------------------------------------------
+    drift=(np.sin(xx*.115+seedf*.11)*np.cos(yy*.093-seedf*.07)
+           +.55*np.sin(xx*.21+yy*.17+seedf*.21)
+           +.32*np.cos(xx*.33-yy*.27+seedf*.13))/1.87
+    noise=np.sin(xx*.71+yy*.53+seedf)*np.cos(xx*.48-yy*.62+seedf*.3)
+    b_field=.50+.42*drift+.09*noise
+    # Clearings and roads are packed, paler ground: flatten the drift there.
+    b_field=b_field*(1-.80*np.clip(1-(road_d-path_half-2.5)/6.0,0,1))
+    b_field=np.clip(b_field,.06,.995)
+
+    r_im=Image.fromarray(np.uint8(np.clip(r_field,0,1)*238))
+    g_im=Image.fromarray(np.uint8(np.clip(water_field,0,1)*255))
+    b_im=Image.fromarray(np.uint8(np.clip(b_field,0,1)*246))
+
+    # ---------------------------------------------------------------------
+    # Lighting: composed, not uniform. Walkable floor full bright, scenic
+    # shoulders darker, outer rim darkest, with a subtle dapple.
+    # ---------------------------------------------------------------------
     ix=np.clip(np.rint(xx).astype(int)+bx,0,gw-1)
     iy=np.clip(np.rint(yy).astype(int)+by,0,gh-1)
     floor=np.array(grid,dtype=bool)[iy,ix] & (abs(xx)<=bx) & (abs(yy)<=by)
-    a_im=Image.fromarray(np.uint8(np.where(floor,246,148)))
-    a_draw=ImageDraw.Draw(a_im)
+    radius=np.maximum(abs(xx)/ex,abs(yy)/ey)
+    shoulder=np.clip((radius-.78)/.22,0,1)
+    light_field=np.where(floor,1.0,np.where(radius<1.0,.80,.62))
+    light_field=light_field*(1.0-.08*np.clip(yy/ey,0,1))-.07*shoulder
+    macro=(0.045*np.sin(xx*.16+yy*.11+seedf*.7)
+           +0.035*np.sin(xx*.09-yy*.19+seedf*.31)
+           +0.028*np.sin(yy*.27+seedf*.53))
+    light_field=light_field*(1.0+0.035*np.sin(xx*.61+yy*.43+seedf))+macro
+    a_im=Image.fromarray(np.uint8(np.clip(light_field,0,1)*255))
 
-    # Paint water/lava/ice channels into Green channel
-    for band in topo['water_bands']:
-        pts = [to_px(x, y) for x, y in band]
-        g_draw.line(pts, fill=245, width=22, joint='curve')
-    # For non-walkable pockets on water/lava/ice maps, paint subtle side basins
-    if prof['feature'] != 'none' and not topo['water_bands']:
-        for sx, sy in ((-1, -1), (1, -1), (-1, 1), (1, 1)):
-            cx, cy = sx * bx * 0.42, sy * by * 0.42
-            if not near_walk(cx, cy, 3):
-                px, py = to_px(cx, cy)
-                g_draw.ellipse((px - 22, py - 18, px + 22, py + 18), fill=235)
+    # ---------------------------------------------------------------------
+    # Boss halls get a wide stone apron so the arena reads as built ground
+    # inside a wild landscape instead of more grass.
+    # ---------------------------------------------------------------------
+    stone = Image.new('L',(M,M),0)
+    stone_draw=ImageDraw.Draw(stone)
+    if m['type']=='Boss':
+        z=topo['zones'][-1]
+        cx,cy=to_px(z['x'],z['y'])
+        rr=min(z['r'],12)*0.72*M/(2*ex)
+        stone_draw.ellipse((cx-rr,cy-rr*0.7,cx+rr,cy+rr*0.7),fill=120)
+        nx,ny=to_px(*topo['routes'][0][-2])
+        stone_draw.line([(nx,ny),(cx,cy)],fill=105,width=7)
+    # A small worn apron at the arrival portal, not a plaza.
+    dx_,dy_=to_px(topo['deploy']['x'],topo['deploy']['y'])
+    stone_draw.ellipse((dx_-14,dy_-9,dx_+14,dy_+9),fill=96)
+    stone=stone.filter(ImageFilter.GaussianBlur(2.5))
+    stone_a=np.array(stone).astype(np.float64)/255.0
+    # The apron uses the same road material as the lanes: a worn, packed centre.
+    r_im=Image.fromarray(np.uint8(np.maximum(np.array(r_im).astype(np.float64)*(1-0.25*stone_a),stone_a*215)))
+    # Packed ground is even: flatten the wild drift under it.
+    b_im=Image.fromarray(np.uint8(np.array(b_im).astype(np.float64)*(1-.50*stone_a)+140*.50*stone_a))
 
-    # Paint planned road network & zone plazas into Red channel (overrides bank so bridges cross cleanly!)
-    for poly in topo['routes']:
-        pts = [to_px(x, y) for x, y in poly]
-        r_draw.line(pts, fill=238, width=12, joint='curve')
-    # Hunt clearings inherit the ground material. Zone radii are simulation data.
-    dp_x, dp_y = to_px(topo['deploy']['x'], topo['deploy']['y'])
-    r_draw.ellipse((dp_x - 4, dp_y - 4, dp_x + 4, dp_y + 4), fill=180)
-
-    # Unique micro-signature per map so SHA-256 of surface-mask.png is 100% unique across all 81 maps
-    for k in range(6):
-        ux = rng.randint(18, M - 19)
-        uy = rng.randint(18, M - 19)
-        b_draw.ellipse((ux - 5, uy - 5, ux + 5, uy + 5), fill=rng.randint(40, 220))
-
-    r_im = r_im.filter(ImageFilter.GaussianBlur(3.2))
-    g_im = g_im.filter(ImageFilter.GaussianBlur(4.0))
-    b_im = b_im.filter(ImageFilter.GaussianBlur(4.5))
-    a_im = a_im.filter(ImageFilter.GaussianBlur(3.5))
+    # ---------------------------------------------------------------------
+    # Soften borders only: a 1 px blur hides the pixel staircase without
+    # erasing the authored edges.
+    # ---------------------------------------------------------------------
+    r_im=r_im.filter(ImageFilter.GaussianBlur(1.1))
+    g_im=g_im.filter(ImageFilter.GaussianBlur(1.1))
+    b_im=b_im.filter(ImageFilter.GaussianBlur(1.7))
+    a_im=a_im.filter(ImageFilter.GaussianBlur(1.2))
     mask_rgba = Image.merge('RGBA', (r_im, g_im, b_im, a_im))
 
     # 2. Build smooth 65x65 elevation relief grid:
@@ -628,18 +766,35 @@ def build_world_package(m, topo):
             rim = max(0.0, max(abs(wx / ex), abs(wy / ey)) - 0.80) / 0.20
             undul = 2.4 * math.sin(wx * 0.13 + (seed_int % 19)) * math.cos(wy * 0.15 + (seed_int % 23))
             if is_walk(wx, wy):
-                h_val = 2.0 + undul * (1.0 - 0.75 * rd)
+                # Walkable floor breathes gently; roads stay nearly flat so the
+                # camera never looks at a wobbling path.
+                h_val = 1.6 + undul * (1.0 - 0.80 * rd)
             elif gd > 0.35 and rd < 0.45:
-                h_val = -7.5 * gd
+                h_val = -8.5 * gd
             else:
-                wall_boost = 12.0 if m['type'] != 'Field' else 6.5
-                h_val = 4.0 + wall_boost * (1.0 - rd) + 14.0 * (rim ** 1.4) + undul
+                # Scenic shoulders lift clearly above the floor (2-4 character
+                # heights) so treelines and cliffs frame the play space.
+                wall_boost = 15.0 if m['type'] != 'Field' else 8.5
+                h_val = 3.0 + wall_boost * (1.0 - rd) + 17.0 * (rim ** 1.4) + undul
             tenths.append(int(round(h_val * 10)))
 
     # 3. Place planned Landmarks, Bridges, Biome Accents, and Outer Framing Rim!
     objects = []
     landmarks_meta = []
     placed = []
+
+    def road_hit(wx, wy, radius):
+        for poly in topo['routes']:
+            for (ax_, ay_), (bx_, by_) in zip(poly, poly[1:]):
+                dx, dy = bx_ - ax_, by_ - ay_
+                l2 = dx * dx + dy * dy or 1e-6
+                t = max(0.0, min(1.0, ((wx - ax_) * dx + (wy - ay_) * dy) / l2))
+                if math.hypot(wx - (ax_ + dx * t), wy - (ay_ + dy * t)) < radius:
+                    return True
+        for z in topo['zones']:
+            if math.hypot(wx - z['x'], wy - z['y']) < z['r'] * 0.92:
+                return True
+        return False
 
     def can_place(wx, wy, min_dist=4.2, allow_walk=False):
         if not allow_walk and is_walk(wx, wy):
@@ -729,55 +884,197 @@ def build_world_package(m, topo):
     for br_x, br_y in topo['bridges']:
         objects.append({'id': bprop, 'x': round(br_x, 2), 'y': round(br_y + 0.6, 2), 'height': bh*2.8, 'flip': False})
 
-    # Outer quadrant framing rim (satisfies check.mjs: >=5 objects per outer quadrant with height>50, x*dx>ex*0.35, y*dy>ey*0.35, max(|x/ex|,|y/ey|)>0.77!)
-    natural_rim=prof['trees'] or [(p,h) for p,h in prof['accents'] if p in ('stalagmite','coral','crystal_cluster','ruin_column_fallen','ruin_stump','desert_bone','cactus_small')]
-    if not natural_rim: natural_rim=[('ruin_column_fallen',64)]
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            q_count = 0
-            for attempt in range(60):
-                if q_count >= 7:
-                    break
-                # Sample cleanly along the outer 0.875..0.96 scenic border band (strictly outside [-bx, bx] walkable grid!)
-                if attempt % 2 == 0:
-                    ux = sx * (0.875 + 0.08 * rng.random()) * ex
-                    uy = sy * (0.40 + 0.54 * rng.random()) * ey
-                else:
-                    ux = sx * (0.40 + 0.54 * rng.random()) * ex
-                    uy = sy * (0.875 + 0.08 * rng.random()) * ey
-                rim_id, rim_h = natural_rim[attempt % len(natural_rim)]
-                h_scaled = max(62.0, rim_h * (0.88 + 0.24 * rng.random()))
-                if add_obj(rim_id, ux, uy, h_scaled, min_dist=2.8, allow_walk=True):
-                    q_count += 1
+    # ---------------------------------------------------------------------
+    # Framing. The field must read as a place cut out of a larger landscape:
+    # a dense treeline rim, groves and hedgerows inside it, and only a handful
+    # of deliberate small details. Scattering 300 singles produced the confetti
+    # look, so every prop below belongs to a group (groves, walls, lantern rows)
+    # and groups keep their own spacing scheme.
+    # ---------------------------------------------------------------------
+    def rim_props():
+        picks = prof['trees'] or [(p, h) for p, h in prof['accents']
+                                  if p in ('stalagmite', 'coral', 'crystal_cluster',
+                                           'ruin_column_fallen', 'ruin_stump',
+                                           'desert_bone', 'cactus_small')]
+        return picks or [('ruin_column_fallen', 64)]
 
-    # Interior non-blocking roadside & courtyard details (trees/pillars/lanterns/cacti/pods/braziers!)
-    # Placed strictly off road centerlines & walkable floor (or on wide scenic margins for Fields) so gameplay stays wide open!
-    for n in range(160):
-        ux = (rng.random() * 1.68 - 0.84) * bx
-        uy = (rng.random() * 1.68 - 0.84) * by
-        if is_walk(ux, uy) and m['type'] != 'Field':
+    natural_rim = rim_props()
+    canopies = [p for p in natural_rim if p[0] in
+                ('oak', 'birch', 'tree_ancient_large', 'pine', 'bamboo', 'bamboo_grove',
+                 'tree_cherry', 'willow', 'palm', 'palm_giant', 'palm_double', 'palm_tall',
+                 'tree_tall_cluster', 'tree_ancient_variant', 'tree_dark_gnarled',
+                 'tree_dead', 'longhouse')] or natural_rim
+
+    # 3a. The rim. One dense treeline built mostly from large canopies with a
+    #     smaller understorey between them, and - crucially - almost no small
+    #     accents. Scattering flowers and bushes along the edge turned the map
+    #     into a flower fence; the edge should read as forest extending past the
+    #     playable floor.
+    # Understorey is rocks / crystals / fallen columns only. Flowering props are
+    # large and saturated; ringing the map with them read as a flower fence.
+    under = [(p, h) for p, h in (prof['accents'] + prof['trees'])
+             if p in ('tree_sapling', 'stalagmite', 'crystal_cluster', 'coral',
+                      'pods', 'ruin_column_fallen', 'desert_bone',
+                      'rock_boulder_mossy', 'cactus_small')]
+    # 3a. Treeline. The play field is a rectangle in world space, so the edge is
+    #     walked as a perimeter, not a radius: props sit at a wobbly offset from
+    #     each of the four sides. Density swells into copses and thins into
+    #     clearings, and the offset wanders so no straight run of sprites shows.
+    ph1, ph2, ph3 = (rng.random() * 6.28 for _ in range(3))
+
+    def side_offset(t, side):
+        # Two low frequencies per side: rolling depth plus a slow bend.
+        return (1.7 * math.sin(9.1 * t + ph1 + side * 1.7)
+                + 2.6 * math.sin(2.3 * t + ph2 + side * 0.8)
+                + 1.1 * math.sin(15.7 * t + ph3 + side * 2.9))
+
+    def rim_density(t, side):
+        return 0.62 + 0.38 * max(0.0, math.sin(3.1 * t + ph3 + side * 0.9)) ** 1.3
+
+    for side in range(4):
+        along = (bx, by)[side % 2]
+        steps = max(24, int(along / 1.55))
+        for i in range(steps):
+            t = (i + rng.random() * 0.9) / steps
+            if rng.random() > rim_density(t, side):
+                continue
+            depth = abs(side_offset(t, side))
+            if side == 0:      # north edge
+                x, y = -bx + t * 2 * bx, -by - depth
+            elif side == 1:    # east
+                x, y = bx + depth, -by + t * 2 * by
+            elif side == 2:    # south
+                x, y = bx - t * 2 * bx, by + depth
+            else:              # west
+                x, y = -bx - depth, by - t * 2 * by
+            if abs(x) > ex - 1.5 or abs(y) > ey - 1.5:
+                continue
+            push = min(1.0, depth / 5.0)
+            if under and rng.random() < 0.14:
+                pid, ph = under[int(rng.random() * len(under)) % len(under)]
+                add_obj(pid, x, y, 44 + rng.random() * 38, min_dist=3.2, allow_walk=True)
+            else:
+                pid, ph = canopies[int(rng.random() * len(canopies)) % len(canopies)]
+                add_obj(pid, x, y, ph * (0.98 + 0.30 * push) * (0.92 + rng.random() * 0.24),
+                        min_dist=3.6, allow_walk=True)
+
+    # Second row, further back and taller, so the horizon closes behind the
+    # first rank instead of showing sky through the trees.
+    for side in range(4):
+        along = (bx, by)[side % 2]
+        steps = max(16, int(along / 2.2))
+        for i in range(steps):
+            t = (i + rng.random() * 0.9) / steps
+            depth = 7.0 + 5.4 * (0.5 + 0.5 * math.sin(4.7 * t + ph2 + side))
+            if side == 0:
+                x, y = -bx + t * 2 * bx, -by - depth
+            elif side == 1:
+                x, y = bx + depth, -by + t * 2 * by
+            elif side == 2:
+                x, y = bx - t * 2 * bx, by + depth
+            else:
+                x, y = -bx - depth, by - t * 2 * by
+            if abs(x) > ex - 2.0 or abs(y) > ey - 2.0:
+                continue
+            pid, ph = canopies[int(rng.random() * len(canopies)) % len(canopies)]
+            add_obj(pid, x, y, ph * (1.18 + rng.random() * 0.30), min_dist=4.4, allow_walk=True)
+
+    # A few free-standing outriders inside the treeline, so the transition is
+    # not a hard seam between "trees" and "field".
+    for i in range(9):
+        ang = rng.random() * math.tau
+        ca, sa = math.cos(ang), math.sin(ang)
+        edge = 1.0 / (abs(ca) / bx + abs(sa) / by) if bx and by else 0
+        rad = edge * (0.88 + rng.random() * 0.10)
+        x, y = ca * rad, sa * rad
+        if not canopies:
             continue
-        if prof['trees'] and n < 14:
-            tid, th = rng.choice(prof['trees'])
-            add_obj(tid, ux, uy, th * (0.88 + 0.22 * rng.random()), min_dist=5.2)
-        elif prof['accents']:
-            aid, ah = rng.choice(prof['accents'])
-            add_obj(aid, ux, uy, ah * (0.88 + 0.22 * rng.random()), min_dist=3.6)
+        pid, ph = canopies[int(rng.random() * len(canopies)) % len(canopies)]
+        add_obj(pid, x, y, ph * (0.86 + rng.random() * 0.22), min_dist=5.0, allow_walk=True)
 
-    # Roadside lanterns / signposts / braziers / boundary posts right beside route junctions!
-    guide_pool = [p for p in prof['accents'] if p[0] in ('lantern_stone', 'brazier', 'sign', 'river_stone_post', 'standing_stone', 'pods', 'tank', 'cactus_small', 'valve', 'pier_post')]
+    # 3b. Interior groves: the landscape's "rooms". Each theme scatters trees
+    #     inside the playable bounds in clumps, leaving the lanes open.
+    interior_ok = m['type'] == 'Field' or prof['mode'] in ('crypt', 'reef', 'cave', 'mine')
+    if interior_ok and canopies:
+        groves = 4 if m['type'] == 'Field' else 2
+        for g in range(groves):
+            ang = (g / max(1, groves)) * math.tau + (seed_int % 31) * 0.07
+            gx = math.cos(ang) * bx * (0.46 + 0.20 * rng.random())
+            gy = math.sin(ang) * by * (0.46 + 0.20 * rng.random())
+            gr = (5.5 + rng.random() * 4.5)
+            count = 5 + int(rng.random() * 5)
+            for _ in range(count):
+                for _try in range(8):
+                    a2 = rng.random() * math.tau
+                    r2 = math.sqrt(rng.random()) * gr
+                    x, y = gx + math.cos(a2) * r2, gy + math.sin(a2) * r2 * 0.78
+                    if m['type'] == 'Field' and is_walk(x, y) and road_hit(x, y, 3.2):
+                        continue
+                    pid, ph = canopies[int(rng.random() * len(canopies)) % len(canopies)]
+                    if add_obj(pid, x, y, ph * (1.0 + rng.random() * 0.30),
+                               min_dist=3.0, allow_walk=m['type'] == 'Field'):
+                        break
+
+    # 3c. Hedgerows / rock walls along the outer third of the routes: a line of
+    #     low props that frames the road without crowding it.
+    hedge_ids = [p for p, h in (prof['accents'] + prof['trees'])
+                 if p in ('tree_bush_bright', 'fern', 'flower', 'rock_boulder_mossy',
+                          'stalagmite', 'coral', 'crystal_cluster', 'desert_bone',
+                          'ruin_curb', 'pier_post', 'pods', 'cactus_small')]
+    if hedge_ids:
+        for poly in topo['routes']:
+            for (ax_, ay_), (bx_, by_) in zip(poly, poly[1:]):
+                seg = math.hypot(bx_ - ax_, by_ - ay_)
+                if seg < 6:
+                    continue
+                steps = max(1, int(seg / 2.6))
+                for k in range(steps):
+                    if rng.random() > 0.42:
+                        continue
+                    t = (k + 0.5) / steps
+                    px, py = ax_ + (bx_ - ax_) * t, ay_ + (by_ - ay_) * t
+                    nrm_x, nrm_y = -(by_ - ay_) / seg, (bx_ - ax_) / seg
+                    side = 1 if rng.random() < 0.5 else -1
+                    off = 5.0 + rng.random() * 3.4
+                    x, y = px + nrm_x * off * side, py + nrm_y * off * side
+                    if is_walk(x, y) and m['type'] != 'Field':
+                        continue
+                    pid = hedge_ids[int(rng.random() * len(hedge_ids)) % len(hedge_ids)]
+                    base = 34 if pid in ('flower', 'fern', 'ruin_curb', 'cactus_small') else 78
+                    add_obj(pid, x, y, base * (0.85 + rng.random() * 0.4),
+                            min_dist=2.4, allow_walk=True)
+
+    # 3d. A short lantern row marking the arrival apron: orientation, not clutter.
+    guide_pool = [p for p in prof['accents'] if p[0] in
+                  ('lantern_stone', 'brazier', 'sign', 'river_stone_post', 'standing_stone',
+                   'pods', 'tank', 'valve', 'pier_post', 'skullgate')]
     if guide_pool:
-        for poly in topo['routes'][:3]:
-            for wx, wy in poly[::2]:
-                gid, gh = rng.choice(guide_pool)
-                for ox, oy in ((3.8, -2.8), (-3.8, 2.8), (4.5, 3.2)):
-                    tx, ty = wx + ox, wy + oy
-                    if not is_walk(tx, ty):
-                        if add_obj(gid, tx, ty, gh, min_dist=4.5):
-                            break
+        entry_route = topo['routes'][0]
+        for k in (1, 2, 3):
+            if k >= len(entry_route):
+                break
+            wx, wy = entry_route[k]
+            gid, gh = guide_pool[k % len(guide_pool)]
+            for ang in (0.6, 2.2):
+                x, y = wx + math.cos(ang) * 4.4, wy + math.sin(ang) * 3.2
+                if not is_walk(x, y) and add_obj(gid, x, y, gh, min_dist=4.0):
+                    break
 
-    # Biome-pure 3D rock models (ONLY where prof['rocks'] allows — NEVER mossy rocks in labs/sewers/deserts!)
-    for n in range(10):
+    # 3e. A few - not hundreds - of loose accents in the open, each placed on
+    #     ground the player walks past rather than carpeting the whole field.
+    if prof['accents']:
+        for underfoot in range(14):
+            x = (rng.random() * 1.5 - 0.75) * bx
+            y = (rng.random() * 1.5 - 0.75) * by
+            if road_hit(x, y, 2.2):
+                continue
+            pid, ph = prof['accents'][int(rng.random() * len(prof['accents'])) % len(prof['accents'])]
+            base = 26 if pid in ('flower', 'fern', 'sign', 'desert_bone', 'ruin_curb') else 62
+            add_obj(pid, x, y, base * (0.9 + rng.random() * 0.3), min_dist=5.0,
+                    allow_walk=m['type'] == 'Field')
+
+    # 3f. Rubble / rock outcrops on the scenic shoulders (never on the floor).
+    for n in range(6):
         if not prof['rocks']:
             break
         ux = (rng.random() * 1.72 - 0.86) * bx
@@ -788,7 +1085,7 @@ def build_world_package(m, topo):
             continue
         placed.append((ux, uy, 3.4))
         objects.append({
-            'model': rng.choice(prof['rocks']),
+            'model': prof['rocks'][int(rng.random() * len(prof['rocks'])) % len(prof['rocks'])],
             'turn': rng.randrange(8),
             'x': round(ux, 2),
             'y': round(uy, 2),
@@ -902,9 +1199,209 @@ def build_world_package(m, topo):
     (out_dir / 'layout.json').write_text(json.dumps(layout, separators=(',', ':')), encoding='utf-8')
     (out_dir / 'surface.json').write_text(json.dumps(surface, separators=(',', ':')), encoding='utf-8')
     mask_rgba.save(out_dir / 'surface-mask.png', optimize=True)
-    # Placeholder preview if missing until render-atlas.mjs renders WebGL2 previews
-    if not (out_dir / 'preview.webp').exists():
-        mask_rgba.resize((700, 390)).convert('RGB').save(out_dir / 'preview.webp', 'WEBP', quality=82)
+    # Card art. render-atlas.mjs still owns the live WebGL capture when a browser
+    # is present; this is the deterministic offline fallback, so it has to sell
+    # the map composition on its own.
+    render_card(m, topo, prof, objects, ex, ey, mask_rgba, out_dir / 'preview.webp')
+
+
+# --------------------------------------------------------------------------
+# offline card art
+# --------------------------------------------------------------------------
+CARD_TINT = {
+    'prontera_meadow': ((92, 128, 64), (150, 128, 84), (66, 122, 134)),
+    'prontera_culvert': ((96, 88, 74), (128, 106, 78), (54, 100, 108)),
+    'labyrinth_forest': ((64, 96, 58), (118, 100, 70), (58, 102, 108)),
+    'byalan_reef': ((198, 184, 140), (182, 162, 116), (62, 140, 150)),
+    'mjolnir_mine': ((98, 88, 74), (120, 98, 74), (60, 96, 104)),
+    'payon_forest': ((58, 96, 52), (116, 86, 58), (66, 114, 118)),
+    'payon_cave': ((84, 76, 92), (112, 94, 78), (62, 90, 110)),
+    'sunken_ship': ((116, 106, 84), (140, 114, 80), (56, 122, 132)),
+    'turtle_island': ((166, 176, 120), (152, 138, 98), (70, 134, 142)),
+    'sograt_desert': ((210, 184, 126), (188, 156, 106), (92, 158, 164)),
+    'sograt_rift': ((198, 166, 114), (172, 138, 94), (86, 144, 152)),
+    'ant_hell': ((174, 144, 98), (154, 118, 80), (74, 118, 120)),
+    'morroc_pyramid': ((190, 164, 114), (166, 136, 94), (72, 126, 132)),
+    'morroc_sphinx': ((198, 170, 118), (174, 142, 98), (74, 128, 134)),
+    'geffen_dungeon': ((88, 82, 100), (108, 94, 86), (58, 92, 114)),
+    'orc_village': ((88, 118, 68), (116, 98, 66), (70, 118, 124)),
+    'orc_dungeon': ((94, 84, 72), (118, 96, 72), (60, 96, 104)),
+    'clock_tower': ((106, 92, 74), (128, 104, 78), (66, 104, 112)),
+    'glast_heim': ((88, 88, 86), (108, 98, 86), (58, 96, 106)),
+    'juno_plateau': ((94, 128, 70), (126, 118, 78), (68, 116, 126)),
+    'magma_volcano': ((86, 70, 64), (108, 80, 64), (182, 80, 46)),
+    'abyss_lake': ((64, 84, 74), (96, 92, 74), (40, 78, 92)),
+    'thanatos_tower': ((74, 76, 84), (96, 90, 84), (56, 88, 102)),
+    'ice_dungeon': ((176, 192, 200), (150, 160, 172), (86, 138, 160)),
+    'rachel_sanctuary': ((166, 162, 148), (146, 134, 118), (74, 118, 130)),
+    'biolabs_wing': ((138, 144, 142), (120, 130, 132), (64, 118, 128)),
+    'biolabs_core': ((130, 136, 138), (114, 124, 128), (62, 116, 128)),
+}
+
+
+def render_card(m, topo, prof, objects, ex, ey, mask, out_path):
+    """One full-bleed isometric card drawn from the same plan the game runs."""
+    import numpy as np
+    W, H = 700, 390
+    ground, road_c, water_c = CARD_TINT.get(m['biome'], ((96, 116, 78), (128, 108, 78), (64, 120, 128)))
+    # Scale so the playable diamond overflows the card: a card shows the place,
+    # not a floor plan floating in a void.
+    scale = max((W + 60) / ((ex + ey) * 44), (H + 40) / ((ex + ey) * 22))
+    cx, cy = W / 2, H / 2 + 18
+
+    def P(x, y, h=0.0):
+        return (cx + (x - y) * 22 * scale, cy + (x + y) * 11 * scale - h * scale)
+
+    img = Image.new('RGBA', (W, H), tuple(int(v * 0.42) for v in ground) + (255,))
+    size = 640
+    card_rng = random.Random(sum(ord(c) for c in m['id']) * 977)
+
+    def tile(name, tint, repeats=6):
+        base = WORLD_ART / 'materials' / (name + '.webp')
+        if '_' in name:
+            base = WORLD_ART.parent / 'world-materials' / (name + '.webp')
+        palette = np.array(tint, np.float32)
+        try:
+            tex = Image.open(base).convert('RGB').resize((256, 256), Image.LANCZOS)
+            arr = np.array(tex).astype(np.float32)
+            reps = max(1, int(round(repeats)))
+            arr = np.tile(arr, (reps, reps, 1))
+            arr = np.array(Image.fromarray(np.uint8(arr)).resize((size, size), Image.LANCZOS)).astype(np.float32)
+        except Exception:
+            arr = np.broadcast_to(palette, (size, size, 3)).copy()
+        # Keep the tile's own grain and hue, nudge it toward the biome palette.
+        return np.clip(arr * 0.74 + palette * 0.26, 0, 255)
+
+    mats = list(prof['materials'])
+    while len(mats) < 6:
+        mats.append(mats[-1])
+    # Match the live shader's texel density (world*.136 => ~26 tiles per map).
+    g_tex = tile(mats[0], ground, 9)
+    # Clearings are trodden versions of the same floor, not a different material
+    # dropped on top: mixing them toward the ground keeps interiors cohesive.
+    road_tex = np.clip(tile(mats[3], road_c, 3) * (0.80 if m['type'] != 'Field' else 0.94), 0, 255)
+    water_tex = tile(mats[5], water_c, 7)
+
+    wpx = np.array(mask.convert('RGB').resize((size, size), Image.LANCZOS)).astype(np.float32) / 255.0
+    r_ch, g_ch, b_ch = wpx[..., 0], wpx[..., 1], wpx[..., 2]
+    col = g_tex * (0.90 + 0.24 * (b_ch[..., None] - 0.5))
+    road_a = np.clip(r_ch * 0.94, 0, 1)[..., None]
+    col = col * (1 - road_a) + road_tex * road_a
+    col = col * (1 - g_ch[..., None] * 0.88) + water_tex * (g_ch[..., None] * 0.88)
+    # The diamond's outer edge is scenery, not play space: darken it so the eye
+    # stays on the field and the treeline has a shadow to sit in.
+    yy_, xx_ = np.mgrid[0:size, 0:size].astype(np.float32) / (size - 1)
+    edge = np.clip((np.maximum(abs(xx_ * 2 - 1), abs(yy_ * 2 - 1)) - 0.70) / 0.30, 0, 1)
+    col *= (1.0 - 0.42 * edge[..., None])
+
+    lit = Image.fromarray(np.uint8(np.clip(col, 0, 255))).convert('RGBA')
+    big = int(size * 1.45)
+    canvas = Image.new('RGBA', (big, big), (0, 0, 0, 0))
+    canvas.paste(lit, ((big - size) // 2, (big - size) // 2))
+    rot = canvas.rotate(45, resample=Image.BICUBIC, expand=False)
+
+    # Warm backdrop first, so anything outside the diamond is haze, never a void.
+    sky = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    sd = ImageDraw.Draw(sky)
+    top = tuple(int(min(255, v * 0.92 + 20)) for v in ground)
+    bottom = tuple(int(v * 0.26) for v in ground)
+    for row in range(H):
+        t = row / (H - 1)
+        c = tuple(int(top[i] * (1 - t) + bottom[i] * t) for i in range(3))
+        sd.line([(0, row), (W, row)], fill=c + (255,))
+    img = Image.alpha_composite(img, sky).convert('RGBA')
+
+    # Match the plate exactly to the projection P() used for the props. Using a
+    # separate "nice looking" size here is what left props hovering in the sky.
+    plate_w = int((ex + ey) * 2 * 22 * scale)
+    plate_h = int((ex + ey) * 2 * 11 * scale)
+    rot = rot.resize((plate_w, plate_h), Image.LANCZOS)
+    shadow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    ImageDraw.Draw(shadow).ellipse(
+        [cx - plate_w * 0.42, cy + plate_h * 0.22, cx + plate_w * 0.42, cy + plate_h * 0.44],
+        fill=(10, 16, 14, 120))
+    shadow = shadow.filter(ImageFilter.GaussianBlur(12))
+    # Land continues past the play field. Blow the same plate up, blur it and
+    # desaturate it to stand in for distant country; composite it onto the haze
+    # so the frame is opaque ground edge to edge.
+    far = rot.resize((int(plate_w * 1.75), int(plate_h * 1.75)), Image.BICUBIC)
+    far = far.filter(ImageFilter.GaussianBlur(15))
+    grey = far.convert('LA').convert('RGBA')
+    far = Image.blend(far, grey, 0.34)
+    backdrop = sky.copy()
+    backdrop.paste(far, (int(cx - far.width / 2), int(cy - far.height / 2)), far)
+    img = Image.alpha_composite(img, shadow)
+    img = Image.alpha_composite(img, backdrop)
+    img.paste(rot, (int(cx - plate_w / 2), int(cy - plate_h / 2)), rot)
+    # Drift shadows: broad, soft, low-contrast patches of shade travelling over
+    # the field. They are what stops a large floor reading as a flat plate, and
+    # RO's outdoor maps all have them.
+    shadows = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    sdw = ImageDraw.Draw(shadows)
+    for i in range(4):
+        sx = W * (0.16 + 0.26 * i) + card_rng.uniform(-40, 40)
+        sy = H * (0.30 + 0.20 * ((i * 7) % 3)) + card_rng.uniform(-30, 30)
+        rw, rh = card_rng.uniform(150, 250), card_rng.uniform(80, 140)
+        sdw.ellipse([sx - rw, sy - rh, sx + rw, sy + rh], fill=(8, 14, 12, 34))
+    shadows = shadows.filter(ImageFilter.GaussianBlur(46))
+    img = Image.alpha_composite(img, shadows)
+    draw = ImageDraw.Draw(img)
+
+    try:
+        catalog = json.loads((WORLD_ART / 'props.json').read_text())
+    except Exception:
+        catalog = {}
+    # Draw back-to-front. Only props inside the frame are attempted.
+    for obj in sorted([o for o in objects if o.get('id')], key=lambda o: o['x'] + o['y']):
+        if obj['id'] not in catalog:
+            continue
+        pid, ph = obj['id'], obj['height']
+        hgt = ph * scale * 1.04
+        wdt = hgt * (catalog[pid]['width'] / max(1, catalog[pid]['height']))
+        px, py = P(obj['x'], obj['y'])
+        if px + wdt < -40 or px - wdt > W + 40 or py + 20 < -40 or py - hgt > H + 40:
+            continue
+        path = WORLD_ART / 'props' / f'{pid}.webp'
+        if not path.exists():
+            continue
+        try:
+            sprite = Image.open(path).convert('RGBA')
+        except Exception:
+            continue
+        sprite = sprite.resize((max(1, int(wdt)), max(1, int(hgt))), Image.LANCZOS)
+        if obj.get('flip'):
+            sprite = sprite.transpose(Image.FLIP_LEFT_RIGHT)
+        # A whisper of aerial perspective only: enough to sit the treeline back,
+        # not enough to turn the trees into ghosts.
+        radial = max(abs(obj['x']) / ex, abs(obj['y']) / ey)
+        if radial > 0.90:
+            k = min(1.0, (radial - 0.90) / 0.50)
+            grey = sprite.convert('LA').convert('RGBA')
+            sprite = Image.blend(sprite, grey, 0.10 * k)
+        draw.ellipse([px - wdt * 0.33, py - wdt * 0.08, px + wdt * 0.33, py + wdt * 0.10],
+                     fill=(10, 18, 14, 66))
+        img.alpha_composite(sprite, (int(px - wdt / 2), int(py - hgt * 0.93)))
+        draw = ImageDraw.Draw(img)
+
+    # Atmosphere: a soft key light from the upper left and haze in the far corners.
+    grad = Image.new('L', (W, H), 0)
+    gd = ImageDraw.Draw(grad)
+    for r in range(46, 0, -1):
+        k = r / 46
+        gd.ellipse([-W * 0.72 + k * W * 0.42, -H * 0.55 + k * H * 0.42,
+                    W * 0.10 + k * W * 0.98, H * 0.42 + k * H * 0.86],
+                   fill=int(3 + (1 - k) * 2))
+    warm = Image.new('RGBA', (W, H), (255, 245, 208, 255))
+    warm.putalpha(grad)
+    img = Image.alpha_composite(img, warm)
+    fog = Image.new('RGBA', (W, H), (0, 0, 0, 0))
+    fd = ImageDraw.Draw(fog)
+    haze = tuple(int(v * 0.66 + 18) for v in ground)
+    for corner in ((0, 0), (W, 0), (0, H), (W, H)):
+        fd.ellipse([corner[0] - 210, corner[1] - 150, corner[0] + 210, corner[1] + 150], fill=haze + (52,))
+    fog = fog.filter(ImageFilter.GaussianBlur(30))
+    img = Image.alpha_composite(img, fog)
+    img.convert('RGB').save(out_path, 'WEBP', quality=88, method=4)
 
 
 def main():
