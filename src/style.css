@@ -2988,6 +2988,7 @@ select{
   .main-area:has(#pane-party:not([hidden])) #expand-minimap{top:177px;bottom:auto}
 }
 @media(max-width:700px){
+  .app-layout > .roster-panel{min-height:0;max-height:18dvh;overflow-y:auto;overscroll-behavior-y:contain}
   .main-area .battlefield{min-height:0}
   .field-console:not([hidden]),.main-area .command-deck{flex-shrink:0}
   .command-deck{flex-flow:column nowrap;height:auto;min-height:0;gap:3px}
