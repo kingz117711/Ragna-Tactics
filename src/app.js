@@ -473,6 +473,11 @@ function renderUI() {
   const pressed = { move: orderMode === 'move', rally: orderMode === 'rally', hold: !!units.length && activeOrders.every(v => v === 'hold'),
     resume: !!units.length && activeOrders.every(v => v === 'farm'), retreat: !!units.length && activeOrders.every(v => v === 'retreat') };
   for (const [action, value] of Object.entries(pressed)) document.querySelector(`[data-action="${action}"]`).setAttribute('aria-pressed', String(value));
+  const autoButton = $('auto-battle');
+  if (autoButton) autoButton.setAttribute('aria-pressed', String(!!units.length && units.every(c => effectiveTactics(c).autoSkill)));
+  document.querySelectorAll('[data-tactic]').forEach(chip => {
+    chip.dataset.active = String(!!units.length && units.every(c => c.tactic === chip.dataset.tactic));
+  });
   $('hunt-tools').hidden = orderMode !== 'rally';
   $('order-instruction').textContent = orderMode === 'rally' ? 'Tap the centre of your hunting area · Esc to cancel' : 'Choose a destination · Esc to cancel';
   $('battlefield').style.cursor = orderMode ? 'crosshair' : hovered ? 'pointer' : 'grab';
@@ -629,6 +634,9 @@ function deployment(destinationId = renderer.mapId, partyId = null) {
     if (issue(cmd, { close: true, quiet: true })) { coachDismissed = true; switchMap(mapId);
       const actor=state.characters.find(c=>group.ids.includes(c.id));
       if(MAPS[mapId].arrivalZoom && actor){renderer.camera.zoom=MAPS[mapId].arrivalZoom;renderer.centerOn(actor);}
+      // Party deploys steer the leader and the camera follows them; members fan out via formation.
+      const lead = state.characters.find(c => group.ids.includes(c.id) && isLeader(state, c)) || actor;
+      if (lead) { renderer.followId = lead.id; selected = new Set(group.ids); }
       toast('Expedition started. Your adventurers will farm automatically.'); }
   };
 }
@@ -2177,7 +2185,7 @@ function settings() {
     </button>
   </div>
   <h3>Save data</h3>
-  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members share one EXP pool with a 12% group bonus. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat Baphomet to unlock another adventurer.</div><h3>Developer tools</h3><p>GM tools are a testing playground: max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are hidden by default.${gmEnabled ? ' The GM tab is currently on.' : ''} Re-enable the tab any time by opening <code>${esc(gmLink(location.href))}</code>.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM tools' : 'Enable GM tools'}</button></div>
+  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members share one EXP pool with a 12% group bonus. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat Baphomet to unlock another adventurer.</div><h3>Developer tools</h3><p>GM tools are a testing playground: max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are hidden by default.${gmEnabled ? ' The GM tab is currently on.' : ''} Re-enable the tab any time by opening <code>${esc(gmLink(location.href))}</code>.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM tools' : 'Enable GM tools'}</button></div>
   <h3>Start over</h3><button class="danger-button" data-modal-action="reset" style="padding:10px 15px">Start a new save…</button>`, 'SETTINGS & FIELD GUIDE');
   $('combat-text').value = displaySettings.combatText;
   $('combat-shake').checked = displaySettings.cameraShake;
@@ -2511,6 +2519,7 @@ document.addEventListener('click', event => {
       if (!ids.length) return toast('Select adventurers at camp to recover.');
       if (issue({ type: 'recover', ids }, { quiet: true })) toast('Recovered at camp.');
     }
+    else if (action === 'auto') toggleAutoBattle();
     else if (action === 'spellbook') spellbook(); else if (action === 'builds') buildBook(); else if (action === 'attributes') attributes(); else if (action === 'equipment') equipment(); else if (action === 'rename') rename(); else if (action === 'leader') issue({ type: 'leader' });
     else if (action === 'move' || action === 'rally') {
       if (action === 'rally' && MAPS[renderer.mapId].boss) return toast('Choose a farming field to mark a hunting area.');
@@ -2519,6 +2528,14 @@ document.addEventListener('click', event => {
       renderUI();
     }
     else issue({ type: action });
+  }
+  const tacticChip = event.target.closest('[data-tactic]');
+  if (tacticChip) {
+    if (!selectedCharacters().length) return toast('Select adventurers to set a tactic.');
+    if (issue({ type: 'tactic', tactic: tacticChip.dataset.tactic }, { quiet: true })) {
+      toast(`Tactic: ${TACTICS[tacticChip.dataset.tactic]?.name || tacticChip.dataset.tactic}.`);
+      renderUI();
+    }
   }
   const refine = event.target.closest('[data-refine]');
   if (refine && issue({ type:'refine',rank:Number(refine.dataset.refine) },{quiet:true})) equipment();
@@ -2633,6 +2650,14 @@ document.addEventListener('click', event => {
   if (modalAction === 'import') $('import-file').click();
   if (modalAction === 'save') { persist(); toast(saveError ? 'Save unavailable. Export a backup instead.' : 'Your save is kept on this device.'); }
   if (modalAction === 'gm') { closeModal(); toggleGm(true); showGm(); }
+  if (modalAction === 'reset-chat') {
+    try { localStorage.removeItem(CHAT_UI_KEY); } catch { /* non-critical */ }
+    chatUi.tab = 'world'; chatUi.size = 'm'; chatUi.minimized = false;
+    chatUi.hidden = Object.fromEntries(CHAT_CATEGORIES.map(([id]) => [id, false]));
+    chatKey = ''; renderChat();
+    toast('Chat layout reset to defaults.');
+    return;
+  }
   if (modalAction === 'reset') showModal('Begin another story?', '<p>This replaces the save on this device. Export your current save first if you want to keep it.</p><div class="modal-footer"><button data-modal-action="export">Export current save</button><button data-modal-action="reset-confirm" class="danger-button">Replace with a new save</button></div>');
   if (modalAction === 'reset-confirm') { localStorage.removeItem(SAVE_KEY); location.reload(); }
 });
@@ -2870,6 +2895,15 @@ $('stack-close').onclick = () => {
 // whenever the mouse was off-centre). The buttons and keyboard use the same
 // centre-anchored renderer.zoom with the same shared zoom limits.
 canvas.addEventListener('wheel', event => { if (!ready) return; event.preventDefault(); renderer.zoom(Math.exp(-event.deltaY * 0.001)); renderUI(); }, { passive: false });
+function toggleAutoBattle() {
+  const sel = selectedCharacters();
+  if (!sel.length) return toast('Select adventurers first.');
+  const turnOn = !sel.every(c => effectiveTactics(c).autoSkill);
+  if (issue({ type: 'tactic-config', key: 'autoSkill', value: turnOn }, { quiet: true })) {
+    toast(turnOn ? 'Auto-battle on — skills, potions and retreat follow the tactic.' : 'Auto-battle off — skills are manual.');
+    renderUI();
+  }
+}
 document.addEventListener('keydown', event => {
   if (!ready || modal.open || event.ctrlKey || event.metaKey || event.altKey || ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName)) return;
   const key = event.key.toLowerCase();
@@ -2885,6 +2919,7 @@ document.addEventListener('keydown', event => {
   else if (key === '+' || key === '=') renderer.zoom(1.15);
   else if (key === '-') renderer.zoom(1 / 1.15);
   else if ({ h: 'hold', r: 'resume', q: 'skill', t: 'retreat' }[key]) issue({ type: { h: 'hold', r: 'resume', q: 'skill', t: 'retreat' }[key] });
+  else if (key === 'o') toggleAutoBattle();
   else return;
   event.preventDefault(); renderUI();
 });
@@ -2975,6 +3010,8 @@ function renderChat() {
   if (!box || !state) return;
   box.dataset.size = chatUi.size;
   box.classList.toggle('minimized', chatUi.minimized);
+  const restore = $('chat-restore');
+  if (restore) restore.hidden = !chatUi.minimized;
   $('chat-size').textContent = 'Size ' + chatUi.size.toUpperCase();
   $('chat-min').textContent = chatUi.minimized ? '+' : '\u2212';
   $('chat-min').setAttribute('aria-expanded', String(!chatUi.minimized));
@@ -3021,6 +3058,11 @@ $('chat').addEventListener('click', event => {
     return;
   }
   if (event.target.closest('#chat-size')) { chatUi.size = CHAT_SIZES[(CHAT_SIZES.indexOf(chatUi.size) + 1) % CHAT_SIZES.length]; saveChatUi(); renderChat(); return; }
+  if (event.target.closest('#chat-restore')) {
+    chatUi.minimized = false; chatKey = ''; saveChatUi(); renderChat();
+    animatePanelOpen(document.querySelector('#chat .chat-body'), 'bottom');
+    return;
+  }
   if (event.target.closest('#chat-min')) {
     chatUi.minimized = !chatUi.minimized; chatKey = ''; saveChatUi(); renderChat();
     if (!chatUi.minimized) animatePanelOpen(document.querySelector('#chat .chat-body'), 'bottom');

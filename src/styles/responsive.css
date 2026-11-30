@@ -457,23 +457,24 @@
     height: auto;
     border-radius: var(--radius-pill);
     z-index: 19;
+    background: var(--surface-header-tint), var(--surface-modal);
+    border: 1px solid var(--border-strong);
+    backdrop-filter: var(--glass-blur-heavy);
+    box-shadow: var(--shadow-pod);
   }
 
-  .chat-box.minimized .chat-tabs,
-  .chat-box.minimized #chat-size {
+  /* Minimized chat collapses to the restore pill on phones too. */
+  .chat-box.minimized .chat-head,
+  .chat-box.minimized .chat-body {
     display: none;
   }
 
-  .chat-box.minimized .chat-head {
-    padding: 3px 8px;
-    border-bottom: 0;
-  }
-
-  .chat-box.minimized .chat-head::before {
-    content: 'Chat';
-    font-size: 10px;
-    font-weight: 600;
-    color: var(--text-secondary);
+  .chat-restore {
+    margin: 0;
+    padding: 6px 14px;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
   }
 
   .command-deck {
@@ -508,8 +509,25 @@
     font-size: 9.5px;
   }
 
-  .command-buttons button.recover {
-    grid-column: span 2;
+  /* Compact auto-battle row on phones: chips scroll, footnote drops. */
+  .auto-row {
+    gap: 4px;
+  }
+
+  #auto-battle {
+    padding: 0 9px;
+    font-size: 10.5px;
+    height: 30px;
+  }
+
+  .tactic-chips button {
+    padding: 0 8px;
+    font-size: 10px;
+    height: 30px;
+  }
+
+  .orders-footnote {
+    display: none;
   }
 
   .command-buttons button > span {

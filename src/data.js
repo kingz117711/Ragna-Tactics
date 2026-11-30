@@ -540,6 +540,9 @@ export const TACTICS = {
   safe: { name: 'Safe farming', retreat: 0.22, skill: true },
   aggressive: { name: 'Aggressive', retreat: 0.1, skill: true },
   conserve: { name: 'Conserve SP', retreat: 0.25, skill: false },
+  balanced: { name: 'Balanced', retreat: 0.15, skill: true },
+  farmer: { name: 'Cautious farmer', retreat: 0.3, skill: true },
+  boss: { name: 'Boss hunt', retreat: 0.08, skill: true },
 };
 // Per-character tactics. A preset is a starting point; the detailed fields below
 // are what the simulation actually reads. Thresholds are HP fractions (0–0.95).
@@ -547,6 +550,9 @@ export const TACTIC_PRESETS = {
   safe: { autoSkill: true, healAt: 0.65, potionAt: 0.45, retreatAt: 0.22, targetPref: 'leader' },
   aggressive: { autoSkill: true, healAt: 0.5, potionAt: 0.3, retreatAt: 0.1, targetPref: 'nearest' },
   conserve: { autoSkill: false, healAt: 0.65, potionAt: 0.45, retreatAt: 0.25, targetPref: 'leader' },
+  balanced: { autoSkill: true, healAt: 0.6, potionAt: 0.4, retreatAt: 0.15, targetPref: 'nearest' },
+  farmer: { autoSkill: true, healAt: 0.75, potionAt: 0.55, retreatAt: 0.3, targetPref: 'nearest' },
+  boss: { autoSkill: true, healAt: 0.8, potionAt: 0.6, retreatAt: 0.08, targetPref: 'lowest' },
 };
 export const TARGET_PREFS = {
   nearest: 'Nearest enemy',
