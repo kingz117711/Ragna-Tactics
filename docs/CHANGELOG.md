@@ -531,3 +531,7 @@ Added a non-modal Character workspace, paper doll with gear deltas and card sock
   103 files, `npm run build` ✅. Browser verification was added for the Skills
   page flow but could not run here: Playwright's Chromium download is blocked in
   this sandbox.
+
+## PR 25 map completion
+
+Doubled all 81 playable dimensions, replaced the ring/grid templates with regional route networks, enlarged named architecture, grouped navigation into threes, added arrival portals and a dedicated recall flourish, and migrated older coordinates onto connected ground. See docs/PR25-COMPLETION.md for the audit, source files and deferred native teleport art.

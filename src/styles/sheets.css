@@ -4650,3 +4650,5 @@ html[data-theme="light"] .ro-card-tile.is-unfound .ro-card-frame img {
   color: var(--accent);
   font-size: 10.5px;
 }
+
+.destination-group{border:1px solid #acd49633;border-radius:8px;margin:5px 0;padding:5px;grid-column:1/-1}.destination-group>summary{cursor:pointer;padding:9px 12px;color:#efe1bc;list-style:none}.destination-group>summary::before{content:'›';display:inline-block;margin-right:9px;transition:transform .18s}.destination-group[open]>summary::before{transform:rotate(90deg)}.destination-group[open]>.choice-card,.destination-group[open]>.map-destination{animation:map-branch-reveal .18s ease-out}.destination-group>.choice-card{display:block;margin:6px 0}@keyframes map-branch-reveal{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}@media(prefers-reduced-motion:reduce){.destination-group *{animation:none!important;transition:none!important}}

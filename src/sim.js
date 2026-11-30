@@ -396,7 +396,7 @@ function ensureLeaders(s) {
   }
 }
 export function createGame(seed = 712711) {
-  const s = { version: VERSION, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
+  const s = { version: VERSION, geometryVersion:2, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
     parties: [], maps: {}, inventory: { zeny: 150, materials: {}, cards: {}, socketed: {}, items:{red_potion:0,blue_potion:0,phracon:0,emveretarcon:0,elunium:0,oridecon:0,bradium:0,carnium:0}, gear:{}, gearItems:[], equipment: { reliquary: 0, dune: 0, iron: 0, guard: 0, sanctuary: 0 } },
     milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0 }, journal: [], effects: [], bounties: [] };
   ensureRecords(s);
@@ -497,7 +497,7 @@ function returnToCamp(s, c) {
   if (!mapId) return;
   const origin = { x: c.x, y: c.y };
   interruptCast(s, c);
-  effect(s, mapId, origin.x, origin.y, 'Recalled to camp', 'status', 'windWalk');
+  effect(s, mapId, origin.x, origin.y, 'Butterfly Wing', 'status', 'butterflyWing');
   c.mapId = null; c.status = 'camp'; c.order = 'farm';
   c.x = 0; c.y = 0; c.home = { x: 0, y: 0 };
   c.targetId = null; c.destination = null; c.cast = null; c.stance = 'idle';

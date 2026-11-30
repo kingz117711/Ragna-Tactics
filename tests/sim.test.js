@@ -14,7 +14,7 @@ test('a marked hunt survives manual repositioning, resume and offline settlement
   const [farmer, solo] = s.characters;
   assert.equal(solo.farmRadius, undefined);
   for (const enemy of s.maps.meadow.monsters) Object.assign(enemy, { x: -12, y: -12, home: { x: -12, y: -12 } });
-  advance(s, 15);
+  advance(s, 40);
   // Farm idle settles inside the 1.2-unit home guard (party spacing keeps the
   // pair from hugging the exact centre).
   assert.ok(Math.hypot(farmer.x - point.x, farmer.y - point.y) < 1.25);
@@ -147,7 +147,7 @@ test('all six first jobs can advance and farm using original stable job IDs', ()
 });
 test('movement overrides farming and ends in hold until explicitly resumed', () => {
   const s = createGame(); deploy(s, 'meadow', ['c1']);
-  command(s, { type: 'move', ids: ['c1'], point: { x: -25, y: 19 } }); advance(s, 8);
+  command(s, { type: 'move', ids: ['c1'], point: { x: s.characters[0].x+3, y:s.characters[0].y+2 } }); advance(s, 8);
   assert.equal(s.characters[0].order, 'hold');
   command(s, { type: 'resume', ids: ['c1'] }); assert.equal(s.characters[0].order, 'farm');
 });
@@ -155,8 +155,8 @@ test('out-of-bounds and non-finite movement orders cannot corrupt positions', ()
   const s = createGame(); deploy(s);
   assert.ok(command(s, { type: 'move', ids, point: { x: Infinity, y: 1 } }));
   // South Prontera and each field enforce their own playable bounds.
-  assert.match(command(s, { type: 'move', ids, point: { x: 50, y: 0 } }), /inside the battlefield/);
-  assert.match(command(s, { type: 'move', ids, mapId: 'forest', point: { x: 33, y: 0 } }), /inside the battlefield/);
+  assert.match(command(s, { type: 'move', ids, point: { x: mapBounds('meadow').x+1, y: 0 } }), /inside the battlefield/);
+  assert.match(command(s, { type: 'move', ids, mapId: 'forest', point: { x: mapBounds('forest').x+1, y: 0 } }), /inside the battlefield/);
   assert.ok(s.characters.every(c => Number.isFinite(c.x)));
 });
 test('combat blocks redeployment, but Retreat recalls immediately and leaves a field effect', () => {
@@ -166,7 +166,7 @@ test('combat blocks redeployment, but Retreat recalls immediately and leaves a f
   assert.equal(command(s, { type: 'retreat', ids: ['c1'] }), null);
   assert.equal(c.mapId, null); assert.equal(c.status, 'camp'); assert.equal(c.order, 'farm');
   assert.deepEqual([c.x, c.y], [0, 0]);
-  assert.ok(s.effects.some(effect => effect.mapId === 'meadow' && effect.text === 'Recalled to camp'));
+  assert.ok(s.effects.some(effect => effect.mapId === 'meadow' && effect.text === 'Butterfly Wing'));
   assert.equal(command(s, { type: 'deploy', ids: ['c1'], mapId: 'forest' }), null, 'the recalled adventurer can redeploy immediately');
 });
 test('automatic safety retreat returns to camp in one tick', () => {
@@ -178,7 +178,7 @@ test('automatic safety retreat returns to camp in one tick', () => {
   assert.equal(c.mapId, null);
   assert.equal(c.status, 'camp');
   assert.equal(c.order, 'farm');
-  assert.ok(s.effects.some(effect => effect.mapId === 'meadow' && effect.text === 'Recalled to camp'));
+  assert.ok(s.effects.some(effect => effect.mapId === 'meadow' && effect.text === 'Butterfly Wing'));
 });
 test('defeat stops a character; recovery is an explicit camp action', () => {
   const s = createGame(); deploy(s, 'meadow', ['c1']); const c = s.characters[0]; c.hp = 0;
@@ -361,7 +361,7 @@ test('focused targets chase into attack range but never damage remotely or escap
 });
 test('manual movement finishes before automatic recall and all repositioning stays in bounds', () => {
   const s = createGame(); promote(s, 0, 'archer'); deploy(s, 'meadow', ['c1']);
-  const archer = s.characters[0], destination = { x: -5, y: 20 };
+  const archer = s.characters[0], destination = { x: archer.x+3, y:archer.y+2 };
   command(s, { type: 'tactic-config', ids: ['c1'], key: 'retreatAt', value: 0.7 });
   archer.hp = stats(archer).hp * 0.5;
   command(s, { type: 'move', ids: ['c1'], point: destination });

@@ -14,6 +14,7 @@ export const FX_COLORS = {
 
 // Every flourish id the catalog can use, grouped by the shape it draws.
 const BY_ARCHETYPE = {
+  teleport: ['butterflyWing'],
   ring: ['burst', 'spark', 'impactRing', 'provoke', 'holyNova', 'quake', 'aura', 'hitMark', 'soulBlast', 'ghostBlast', 'spiritOrb', 'bladeDance', 'cartAura'],
   arc: ['slash', 'blade', 'sonicBlow', 'meteorAssault', 'crossImpact', 'rollingCutter', 'tigerKnuckle', 'jointBeat', 'headCrush', 'hammerSmash', 'hammerFall', 'impact', 'spinKick', 'roundhouse', 'guard'],
   thrust: ['pierce', 'spearThrust', 'spearSweep', 'spearBrandish', 'spiralPierce', 'bowlingBash', 'focusedArrow', 'arrowRepel', 'spearRain', 'hundredSpear', 'accelStrike', 'backstab', 'investigate', 'palm', 'tornadoKick', 'rapidShot', 'arrowVulcan', 'triangleShot', 'arrowVolley', 'slingingArrow', 'pistolShot', 'kunai', 'shuriken'],
@@ -134,6 +135,15 @@ const glowCanvas = ctx => new Proxy({}, {
 export function traceFlourish(canvas, fx, t, grow, r, alpha, s, color) {
   const ctx = glowCanvas(canvas);
   const archetype = flourishArchetype(fx);
+  if(archetype==='teleport') {
+    ctx.save();ctx.globalAlpha=alpha;ctx.strokeStyle='#defaff';ctx.fillStyle='#e7d9ff';
+    for(const side of [-1,1]){
+      ctx.beginPath();ctx.moveTo(0,-r*.5);ctx.bezierCurveTo(side*r*1.6,-r*2,side*r*1.8,-r*.5,0,0);ctx.fill();
+      ctx.beginPath();ctx.moveTo(0,0);ctx.bezierCurveTo(side*r*1.3,-r*.3,side*r*.7,r,0,r*.2);ctx.fill();
+    }
+    ctx.beginPath();ctx.ellipse(0,0,r*(1+t),r*.38,0,0,Math.PI*2);ctx.stroke();
+    ctx.restore();return;
+  }
   ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
   ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.lineWidth = 2 / s;

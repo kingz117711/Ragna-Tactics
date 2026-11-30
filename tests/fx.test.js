@@ -41,7 +41,7 @@ test('the starting World Gate has a hittable target and a distinct activation pu
   assert.ok(ctx.calls.some(([name, text]) => name === 'fillText' && text === 'World Gate'));
   renderer.mapId = 'forest';
   assert.equal(renderer.worldGateHit(hit.x, hit.y), false);
-  assert.equal(renderer.activateWorldGate(), false);
+  assert.equal(renderer.activateWorldGate(), true);
 });
 
 test('every skill catalog entry names a flourish the renderer knows', () => {

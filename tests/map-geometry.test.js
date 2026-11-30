@@ -1,0 +1,25 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+import{MAPS}from'../src/data.js';import{createGame}from'../src/sim.js';import{encodeSave,decodeSave}from'../src/persistence.js';import{onFloor}from'../src/dungeon-navigation.js';
+const json=f=>JSON.parse(readFileSync(f,'utf8'));
+test('all 81 playable dimensions double the original PR25 dimensions',()=>{
+ const baseline=json('tools/world-art/pr25-map-baseline.json'),routes=new Set();
+ for(const [id,map]of Object.entries(MAPS)){
+  assert.equal(map.bounds.x,baseline[id].bounds.x*2,id+' width');
+  assert.equal(map.bounds.y,baseline[id].bounds.y*2,id+' height');
+  assert.ok(onFloor(id,map.deploy),id+' portal');
+  const layout=json('public/assets/world-art/'+id+'/layout.json');
+  assert.deepEqual(layout.entry,map.deploy);
+  routes.add(JSON.stringify(layout.routes));
+ }
+ assert.equal(routes.size,81);
+});
+test('v1 guild coordinates migrate onto the rebuilt floor once and preserve progress',()=>{
+ const s=createGame();delete s.geometryVersion;
+ s.characters[0].mapId='mjolnir-dead-pit';s.characters[0].x=39;s.characters[0].y=29;
+ s.characters[0].home={x:39,y:29};
+ const loaded=decodeSave(encodeSave(s)).state;
+ assert.equal(loaded.seed,s.seed);assert.deepEqual(loaded.inventory,s.inventory);
+ assert.ok(onFloor('mjolnir-dead-pit',loaded.characters[0]));
+ assert.ok(onFloor('mjolnir-dead-pit',loaded.characters[0].home));
+ assert.deepEqual(decodeSave(encodeSave(loaded)).state.characters,loaded.characters);
+});

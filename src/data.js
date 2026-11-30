@@ -134,6 +134,17 @@ for (const id of EXPANSION_MAP_IDS) {
     bossSpawn:isBoss?zones.at(-1):undefined,
     zones:zones.map((zone,i)=>({...zone,kind:isBoss?(retinue?.[i%Math.max(1,retinue.length)]):species[i%species.length]}))};
 }
+// The authored package owns every field's geometry, including the original six.
+for(const [id,field] of Object.entries(dungeonFields)) {
+  const map=MAPS[id];
+  if(!map) continue;
+  map.theme=OVERHAUL_MAP_BY_ID[id]?.theme || id;
+  map.worldGate={...field.deploy,label:id==='meadow'?'World Gate':'Arrival Portal'};
+  map.bounds=field.bounds; map.deploy=field.deploy; map.camp=field.deploy; map.road=field.road;
+  map.zones=field.zones.map((zone,i)=>({...zone,kind:map.boss?map.retinue?.[i%map.retinue.length]:map.species[i%map.species.length]}));
+  map.bossSpawn=map.boss && !['arena','lair'].includes(id)?field.zones.at(-1):undefined;
+  if(id==='meadow')map.worldGate={...field.deploy,label:'World Gate'};
+}
 // Shared placement source for spawning, loading, collection UI and achievements.
 // Candidate destinations in roster.json never make a monster playable.
 export const PLACED_MONSTERS = [...new Set(Object.values(MAPS).flatMap(map =>

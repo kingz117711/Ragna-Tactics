@@ -52,7 +52,7 @@ for (const id of EXPANSION_MAP_IDS) {
     assert.equal(command(state,{type:'retreat',ids:[hero.id]}),null);
     assert.equal(hero.mapId,null);
     assert.equal(hero.status,'camp');
-    assert.ok(state.effects.some(effect => effect.mapId === oldMap && effect.text === 'Recalled to camp'
+    assert.ok(state.effects.some(effect => effect.mapId === oldMap && effect.text === 'Butterfly Wing'
       && effect.x === oldPosition.x && effect.y === oldPosition.y));
     assert.deepEqual([hero.x,hero.y],[0,0]);
   });

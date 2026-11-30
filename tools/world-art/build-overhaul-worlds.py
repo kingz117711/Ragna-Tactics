@@ -83,7 +83,7 @@ BIOME_PROFILES = {
         'grass_clumps': 0,
     },
     'mjolnir_mine': {
-        'mode': 'cave', 'feature': 'none', 'green': False,
+        'mode': 'mine', 'feature': 'none', 'green': False,
         'materials': ['rocky_terrain_02', 'gravel', 'dirt', 'plank', 'clay', 'slate'],
         'landmarks': [
             ('Main Timber Headframe', 'mine', 198),
@@ -513,211 +513,14 @@ def parse_overhaul_maps():
     return maps
 
 
-def make_topology(m, rng):
-    """Build full-diamond walkable grid, planned multi-quadrant road network, channels, and 3 hunt zones."""
-    # Distinct map bounds across variants so every map feels bespoke while utilizing the FULL diamond
-    if m['id'] in LEGACY_SIX:
-        bx, by = LEGACY_SIX[m['id']]
-    else:
-        bx = 38 + (m['variant'] % 3) * 2
-        by = 30 + (m['variant'] % 2) * 2
-    w, h = bx * 2 + 1, by * 2 + 1
-
-    # Grid: True = walkable '.', False = obstacle/water/chasm '#'
-    grid = [[False] * w for _ in range(h)]
-
-    def set_disc(cx, cy, rad, val=True):
-        r2 = rad * rad
-        x0, x1 = max(2, int(cx - rad - 1)), min(w - 3, int(cx + rad + 1))
-        y0, y1 = max(2, int(cy - rad - 1)), min(h - 3, int(cy + rad + 1))
-        for jy in range(y0, y1 + 1):
-            for ix in range(x0, x1 + 1):
-                if (ix - cx) ** 2 + (jy - cy) ** 2 <= r2:
-                    grid[jy][ix] = val
-
-    def carve_poly(pts, half_w=3.6, val=True):
-        for (ax, ay), (px, py) in zip(pts, pts[1:]):
-            steps = max(2, int(math.hypot(px - ax, py - ay) * 2))
-            for s in range(steps + 1):
-                t = s / steps
-                wx = ax + (px - ax) * t
-                wy = ay + (py - ay) * t
-                set_disc(wx + bx, wy + by, half_w, val)
-
-    arch = m['archetype']
-    flip_x = -1 if (m['variant'] == 1 and m['id'] not in LEGACY_SIX) else 1
-    labels = [seg.strip() for seg in m['subtitle'].split('·')]
-    while len(labels) < 3:
-        labels.append(f'Sector {len(labels) + 1}')
-
-    water_bands = []  # polylines for scenic canal/river/lava/ice channels
-    bridges = []      # (x, y) where road crosses channel
-
-    if arch == 'prontera_royal_gate':
-        # Authentic prt_fild08: Prontera South Gate at North, Royal Cobble Highway North->South across stream bridge,
-        # West Poring Pasture loop, East Fabre Orchard & Homestead loop, South Clover Brook!
-        for jy in range(3, h - 3):
-            for ix in range(3, w - 3):
-                wx, wy = (ix - bx) / bx, (jy - by) / by
-                if wx * wx + wy * wy <= 0.96:
-                    grid[jy][ix] = True
-        deploy = [0, -21]
-        zones = [
-            {'x': -24, 'y': 8, 'r': 11, 'label': labels[0]},
-            {'x': 24, 'y': 8, 'r': 11, 'label': labels[1]},
-            {'x': 0, 'y': 21, 'r': 11, 'label': labels[2]},
-        ]
-        routes = [
-            [[0, -25], [0, -14], [0, -2], [0, 10], [0, 23]],
-            [[-32, -8], [-22, -6], [0, -6], [22, -6], [32, -8]],
-            [[-32, 10], [-24, 8], [-12, 9], [0, 10], [12, 9], [24, 8], [32, 10]],
-            [[-24, -18], [-26, -4], [-24, 8], [-16, 20], [0, 23], [16, 20], [24, 8], [26, -4], [24, -18]],
-        ]
-        water_bands = [[[-39, 1], [-18, 2], [0, 1], [18, 0], [39, 2]]]
-        bridges = [(0, 1), (-25, 2), (25, 0)]
-    elif arch in ('crossroads_ring', 'terrace_loops'):
-        # Full-diamond outer ring road + cardinal crossroads reaching all 4 sides!
-        rx, ry = round(bx * 0.72), round(by * 0.70)
-        deploy = [int(-rx * 0.85 * flip_x), int(ry * 0.55)]
-        zones = [
-            {'x': int(-rx * 0.78 * flip_x), 'y': int(-ry * 0.58), 'r': 10, 'label': labels[0]},
-            {'x': int(rx * 0.82 * flip_x), 'y': int(-ry * 0.48), 'r': 10, 'label': labels[1]},
-            {'x': int(rx * 0.68 * flip_x), 'y': int(ry * 0.64), 'r': 10, 'label': labels[2]},
-        ]
-        ring = [
-            [-rx, 0], [int(-rx * 0.72), int(-ry * 0.75)], [0, -ry],
-            [int(rx * 0.72), int(-ry * 0.75)], [rx, 0],
-            [int(rx * 0.72), int(ry * 0.75)], [0, ry],
-            [int(-rx * 0.72), int(ry * 0.75)], [-rx, 0],
-        ]
-        routes = [
-            ring,
-            [[-rx, 0], [-int(rx * 0.4), 2], [0, 0], [int(rx * 0.4), -2], [rx, 0]],
-            [[0, -ry], [2 * flip_x, -int(ry * 0.4)], [0, 0], [-2 * flip_x, int(ry * 0.4)], [0, ry]],
-            [deploy, [0, 0], [zones[1]['x'], zones[1]['y']]],
-        ]
-        for r_poly in routes:
-            carve_poly(r_poly, 4.8 if m['type'] == 'Field' else 4.2, True)
-        for z in zones:
-            set_disc(z['x'] + bx, z['y'] + by, 8.5, True)
-        set_disc(bx, by, 7.5, True)
-        set_disc(deploy[0] + bx, deploy[1] + by, 6.5, True)
-        if BIOME_PROFILES[m['biome']]['feature'] != 'none':
-            water_bands = [[[-bx + 3, -int(by * 0.28)], [-8, -int(by * 0.22)], [8, int(by * 0.22)], [bx - 3, int(by * 0.28)]]]
-            bridges = [(0, 0)]
-    elif arch in ('twin_bridges', 'canal_sluice'):
-        # North & South / West & East avenues spanning a central channel via 3 bridges!
-        rx, ry = round(bx * 0.74), round(by * 0.72)
-        deploy = [int(-rx * 0.85 * flip_x), int(ry * 0.45)]
-        zones = [
-            {'x': int(-rx * 0.65 * flip_x), 'y': int(-ry * 0.62), 'r': 10, 'label': labels[0]},
-            {'x': int(rx * 0.75 * flip_x), 'y': int(-ry * 0.55), 'r': 10, 'label': labels[1]},
-            {'x': int(rx * 0.65 * flip_x), 'y': int(ry * 0.60), 'r': 10, 'label': labels[2]},
-        ]
-        # Carve northern & southern broad concourses + 3 bridge crossings
-        north_lane = [[-rx, int(-ry * 0.55)], [0, int(-ry * 0.68)], [rx, int(-ry * 0.55)]]
-        south_lane = [[-rx, int(ry * 0.55)], [0, int(ry * 0.68)], [rx, int(ry * 0.55)]]
-        west_span = [[int(-rx * 0.68), int(ry * 0.60)], [int(-rx * 0.68), 0], [int(-rx * 0.68), int(-ry * 0.60)]]
-        mid_span = [[0, int(ry * 0.68)], [0, 0], [0, int(-ry * 0.68)]]
-        east_span = [[int(rx * 0.68), int(ry * 0.60)], [int(rx * 0.68), 0], [int(rx * 0.68), int(-ry * 0.60)]]
-        routes = [north_lane, south_lane, west_span, mid_span, east_span]
-        for r_poly in routes:
-            carve_poly(r_poly, 4.6, True)
-        for z in zones:
-            set_disc(z['x'] + bx, z['y'] + by, 8.2, True)
-        set_disc(deploy[0] + bx, deploy[1] + by, 6.5, True)
-        water_bands = [[[-bx + 2, 0], [-int(rx * 0.35), 2], [int(rx * 0.35), -2], [bx - 2, 0]]]
-        bridges = [(int(-rx * 0.68), 0), (0, 0), (int(rx * 0.68), 0)]
-    elif arch in ('cistern_grid', 'hedge_court', 'rail_ring'):
-        # 3x3 interconnected architectural halls & galleries reaching all 4 outer sides!
-        rx, ry = round(bx * 0.72), round(by * 0.70)
-        xs = [-rx, 0, rx]
-        ys = [-ry, 0, ry]
-        routes = []
-        for yv in ys:
-            poly = [[xs[0], int(yv * 0.88)], [0, yv], [xs[2], int(yv * 0.88)]]
-            routes.append(poly)
-            carve_poly(poly, 4.1, True)
-        for xv in xs:
-            poly = [[int(xv * 0.88), ys[0]], [xv, 0], [int(xv * 0.88), ys[2]]]
-            routes.append(poly)
-            carve_poly(poly, 4.1, True)
-        for xv in xs:
-            for yv in ys:
-                if abs(xv) == rx and abs(yv) == ry:
-                    set_disc(int(xv * 0.82) + bx, int(yv * 0.82) + by, 6.2, True)
-                else:
-                    set_disc(xv + bx, yv + by, 6.8, True)
-        deploy = [int(-rx * 0.82 * flip_x), int(ry * 0.76)]
-        set_disc(deploy[0] + bx, deploy[1] + by, 6.5, True)
-        zones = [
-            {'x': int(-rx * 0.76 * flip_x), 'y': int(-ry * 0.72), 'r': 10, 'label': labels[0]},
-            {'x': int(rx * 0.78 * flip_x), 'y': 0, 'r': 10, 'label': labels[1]},
-            {'x': 0, 'y': int(-ry * 0.78), 'r': 10, 'label': labels[2]},
-        ]
-        for z in zones:
-            set_disc(z['x'] + bx, z['y'] + by, 7.8, True)
-    else:  # rotunda_spokes & ritual_sanctum (including Boss arenas!)
-        rx, ry = round(bx * 0.74), round(by * 0.72)
-        deploy = [0, int(ry * 0.82)] if m['type'] == 'Boss' else [int(-rx * 0.78 * flip_x), int(ry * 0.56)]
-        ring = []
-        for k in range(13):
-            ang = (k / 12) * math.tau
-            ring.append([round(math.cos(ang) * rx * 0.86), round(math.sin(ang) * ry * 0.84)])
-        spokes = [
-            [[0, int(ry * 0.84)], [0, 0], [0, int(-ry * 0.84)]],
-            [[int(-rx * 0.86), 0], [0, 0], [int(rx * 0.86), 0]],
-            [[int(-rx * 0.64), int(ry * 0.62)], [0, 0], [int(rx * 0.64), int(-ry * 0.62)]],
-            [[int(rx * 0.64), int(ry * 0.62)], [0, 0], [int(-rx * 0.64), int(-ry * 0.62)]],
-        ]
-        routes = [ring] + spokes
-        for r_poly in routes:
-            carve_poly(r_poly, 4.6 if m['type'] == 'Boss' else 4.2, True)
-        set_disc(bx, by, 11.5 if m['type'] == 'Boss' else 8.8, True)
-        set_disc(deploy[0] + bx, deploy[1] + by, 7.0, True)
-        zones = [
-            {'x': int(-rx * 0.74 * flip_x), 'y': int(-ry * 0.12), 'r': 10, 'label': labels[0]},
-            {'x': int(rx * 0.74 * flip_x), 'y': int(-ry * 0.12), 'r': 10, 'label': labels[1]},
-            {'x': 0, 'y': int(-ry * 0.74), 'r': 11, 'label': labels[2]},
-        ]
-        for z in zones:
-            set_disc(z['x'] + bx, z['y'] + by, 8.2, True)
-        if BIOME_PROFILES[m['biome']]['feature'] != 'none':
-            water_bands = [[[-bx + 3, int(-ry * 0.42)], [-12, int(-ry * 0.46)], [12, int(-ry * 0.46)], [bx - 3, int(-ry * 0.42)]]]
-            bridges = [(0, int(-ry * 0.45)), (int(-rx * 0.52), int(-ry * 0.44)), (int(rx * 0.52), int(-ry * 0.44))]
-
-    # Ensure single connected walkable component from deploy via 4-connected BFS!
-    start = (deploy[0] + bx, deploy[1] + by)
-    grid[start[1]][start[0]] = True
-    seen = {start}
-    q = deque([start])
-    while q:
-        cx, cy = q.popleft()
-        for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-            nx_i, ny_i = cx + dx, cy + dy
-            if 0 <= nx_i < w and 0 <= ny_i < h and grid[ny_i][nx_i] and (nx_i, ny_i) not in seen:
-                seen.add((nx_i, ny_i))
-                q.append((nx_i, ny_i))
-    # Clear any isolated island cells not reachable from deploy
-    for jy in range(h):
-        for ix in range(w):
-            if grid[jy][ix] and (ix, jy) not in seen:
-                grid[jy][ix] = False
-    for z in zones:
-        assert (z['x'] + bx, z['y'] + by) in seen, f"{m['id']} zone {z} unreachable!"
-
-    walk_rows = [''.join('.' if cell else '#' for cell in row) for row in grid]
-    return {
-        'bounds': {'x': bx, 'y': by},
-        'deploy': {'x': deploy[0], 'y': deploy[1]},
-        'zones': zones,
-        'routes': routes,
-        'water_bands': water_bands,
-        'bridges': bridges,
-        'grid': grid,
-        'walk': walk_rows,
-    }
-
+# Keep the old coordinates available for provenance and save migration.
+import importlib.util
+_spec=importlib.util.spec_from_file_location('regional_topology',Path(__file__).with_name('regional-topology.py'))
+_topology=importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_topology)
+def make_topology(m,rng):
+    bounds=LEGACY_SIX.get(m['id'],(38+(m['variant']%3)*2,30+(m['variant']%2)*2))
+    return _topology.make_topology(m,rng,bounds)
 
 def build_world_package(m, topo):
     """Build layout.json, surface.json, and unique biome-pure surface-mask.png for one map."""
@@ -747,7 +550,7 @@ def build_world_package(m, topo):
 
     # 1. Paint 320x320 RGBA surface-mask.png:
     # R = roads & plazas, G = rivers/canals/lava/ice channels, B = biome ground variation, A = lighting
-    M = 320
+    M = 512
     r_im = Image.new('L', (M, M), 0)
     g_im = Image.new('L', (M, M), 0)
     b_im = Image.new('L', (M, M), 118)
@@ -766,20 +569,17 @@ def build_world_package(m, topo):
 
     # Paint walkable floor into Alpha (bright sunlit/torchlit playable floor vs gently shaded walls/rim)
     # and subtle ground variation into Blue channel
-    for py in range(M):
-        wy = ((py / (M - 1)) - 0.5) * 2 * ey
-        for px in range(M):
-            wx = ((px / (M - 1)) - 0.5) * 2 * ex
-            n1 = math.sin(wx * 0.14 + (seed_int % 97)) * math.cos(wy * 0.16 - (seed_int % 53))
-            n2 = math.sin((wx + wy) * 0.09 + (seed_int % 31))
-            b_val = int(max(12, min(245, 124 + 78 * n1 + 42 * n2)))
-            b_im.putpixel((px, py), b_val)
-            if is_walk(wx, wy):
-                a_im.putpixel((px, py), 246)
-            elif near_walk(wx, wy, 2):
-                a_im.putpixel((px, py), 205)
-            else:
-                a_im.putpixel((px, py), 148)
+    import numpy as np
+    xx,yy=np.meshgrid(np.linspace(-ex,ex,M),np.linspace(-ey,ey,M))
+    n1=np.sin(xx*.14+seed_int%97)*np.cos(yy*.16-seed_int%53)
+    n2=np.sin((xx+yy)*.09+seed_int%31)
+    b_im=Image.fromarray(np.uint8(np.clip(124+78*n1+42*n2,12,245)))
+    b_draw=ImageDraw.Draw(b_im)
+    ix=np.clip(np.rint(xx).astype(int)+bx,0,gw-1)
+    iy=np.clip(np.rint(yy).astype(int)+by,0,gh-1)
+    floor=np.array(grid,dtype=bool)[iy,ix] & (abs(xx)<=bx) & (abs(yy)<=by)
+    a_im=Image.fromarray(np.uint8(np.where(floor,246,148)))
+    a_draw=ImageDraw.Draw(a_im)
 
     # Paint water/lava/ice channels into Green channel
     for band in topo['water_bands']:
@@ -796,12 +596,10 @@ def build_world_package(m, topo):
     # Paint planned road network & zone plazas into Red channel (overrides bank so bridges cross cleanly!)
     for poly in topo['routes']:
         pts = [to_px(x, y) for x, y in poly]
-        r_draw.line(pts, fill=238, width=15, joint='curve')
-    for z in topo['zones']:
-        px, py = to_px(z['x'], z['y'])
-        r_draw.ellipse((px - 20, py - 16, px + 20, py + 16), fill=210)
+        r_draw.line(pts, fill=238, width=12, joint='curve')
+    # Hunt clearings inherit the ground material. Zone radii are simulation data.
     dp_x, dp_y = to_px(topo['deploy']['x'], topo['deploy']['y'])
-    r_draw.ellipse((dp_x - 18, dp_y - 15, dp_x + 18, dp_y + 15), fill=232)
+    r_draw.ellipse((dp_x - 4, dp_y - 4, dp_x + 4, dp_y + 4), fill=180)
 
     # Unique micro-signature per map so SHA-256 of surface-mask.png is 100% unique across all 81 maps
     for k in range(6):
@@ -817,7 +615,7 @@ def build_world_package(m, topo):
 
     # 2. Build smooth 65x65 elevation relief grid:
     # Flat/gentle along walkable roads & plazas, depressed in water/lava channels, elevated on scenic cliffs/walls!
-    nx = ny = 65
+    nx = ny = 129
     tenths = []
     for j in range(ny):
         wy = ey * (2 * j / (ny - 1) - 1)
@@ -865,6 +663,10 @@ def build_world_package(m, topo):
     def add_obj(prop_id, wx, wy, height, min_dist=4.0, flip=None, allow_walk=False):
         if not can_place(wx, wy, min_dist, allow_walk=allow_walk):
             return False
+        architecture={'gate':3.0,'sanctuary':3.2,'house_prontera':3.5,'cottage':3.4,
+                      'bridge':2.8,'bridge_red_arch':2.8,'mine':2.7,'ship':3.0,
+                      'longhouse':2.8,'lab':2.5,'clock':2.4}
+        height*=architecture.get(prop_id,1.35 if prop_id in ('oak','pine','birch','bamboo','willow','palm','tree_ancient_large') else 1)
         placed.append((wx, wy, min_dist))
         objects.append({
             'id': prop_id,
@@ -925,9 +727,11 @@ def build_world_package(m, topo):
     # Bridges over water/lava/ice crossings
     bprop, bh = prof['bridge_prop']
     for br_x, br_y in topo['bridges']:
-        objects.append({'id': bprop, 'x': round(br_x, 2), 'y': round(br_y + 0.6, 2), 'height': bh, 'flip': False})
+        objects.append({'id': bprop, 'x': round(br_x, 2), 'y': round(br_y + 0.6, 2), 'height': bh*2.8, 'flip': False})
 
     # Outer quadrant framing rim (satisfies check.mjs: >=5 objects per outer quadrant with height>50, x*dx>ex*0.35, y*dy>ey*0.35, max(|x/ex|,|y/ey|)>0.77!)
+    natural_rim=prof['trees'] or [(p,h) for p,h in prof['accents'] if p in ('stalagmite','coral','crystal_cluster','ruin_column_fallen','ruin_stump','desert_bone','cactus_small')]
+    if not natural_rim: natural_rim=[('ruin_column_fallen',64)]
     for sx in (-1, 1):
         for sy in (-1, 1):
             q_count = 0
@@ -941,14 +745,14 @@ def build_world_package(m, topo):
                 else:
                     ux = sx * (0.40 + 0.54 * rng.random()) * ex
                     uy = sy * (0.875 + 0.08 * rng.random()) * ey
-                rim_id, rim_h = prof['rim'][attempt % len(prof['rim'])]
+                rim_id, rim_h = natural_rim[attempt % len(natural_rim)]
                 h_scaled = max(62.0, rim_h * (0.88 + 0.24 * rng.random()))
                 if add_obj(rim_id, ux, uy, h_scaled, min_dist=2.8, allow_walk=True):
                     q_count += 1
 
     # Interior non-blocking roadside & courtyard details (trees/pillars/lanterns/cacti/pods/braziers!)
     # Placed strictly off road centerlines & walkable floor (or on wide scenic margins for Fields) so gameplay stays wide open!
-    for n in range(28):
+    for n in range(160):
         ux = (rng.random() * 1.68 - 0.84) * bx
         uy = (rng.random() * 1.68 - 0.84) * by
         if is_walk(ux, uy) and m['type'] != 'Field':
@@ -1003,8 +807,25 @@ def build_world_package(m, topo):
             'height': round(15 + rng.random() * 12, 2),
         })
 
+    # Terrain shoulders carry geological silhouettes. Galleries stay open.
+    if m['biome'] in ('mjolnir_mine','payon_cave','ant_hell','magma_volcano','ice_dungeon'):
+        for wy in range(-by+4,by-3,5):
+            for wx in range(-bx+4,bx-3,5):
+                if is_walk(wx,wy) or not near_walk(wx,wy,4) or rng.random()<.4:continue
+                if not can_place(wx,wy,4.5):continue
+                placed.append((wx,wy,4.5))
+                objects.append(dict(model='rock_face_02',turn=rng.randrange(8),x=wx,y=wy,height=rng.uniform(65,145)))
     # Fence segments along Poring/Fabre pastures in Prontera fields & Orc kraals
     structures = []
+    if m['biome']=='mjolnir_mine':
+        for route in topo['routes']:
+            for a,b in zip(route,route[1:]):
+                dx,dy=b[0]-a[0],b[1]-a[1]; length=math.hypot(dx,dy); angle=math.atan2(dy,dx)
+                steps=math.ceil(length/2.4)
+                for k in range(steps):
+                    t=(k+.5)/steps; wx=a[0]+dx*t;wy=a[1]+dy*t
+                    structures.append(dict(kind='track',x=wx,y=wy,length=length/steps+.08,angle=angle,seed=k))
+                    if k%7==3:structures.append(dict(kind='pit-frame',x=wx,y=wy,length=5.8,angle=angle,seed=k))
     if m['biome'] in ('prontera_meadow', 'orc_village'):
         for z in topo['zones'][:2]:
             for k in range(-1, 2):
@@ -1108,9 +929,10 @@ def main():
             'note': m['note'],
         })
 
-        if m['id'] not in LEGACY_SIX:
+        if True:
             dungeon_fields[m['id']] = {
                 'name': m['name'],
+                'geometryVersion': 2,
                 'region': m['regionName'],
                 'levels': m['levels'],
                 'bounds': topo['bounds'],

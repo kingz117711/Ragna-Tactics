@@ -1,0 +1,488 @@
+{
+  "abyss-lake": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "abyss-sanctum": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "abyss-shore": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "ant-hell": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "ant-hell-2f": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "ant-hell-hive": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "arena": {
+    "bounds": {
+      "x": 22,
+      "y": 20
+    }
+  },
+  "audhumbla-tundra": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "biolabs-1f": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "biolabs-2f": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "biolabs-3f": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "biolabs-arcane": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "biolabs-crucible": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "biolabs-vanguard": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "byalan-abyss": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "byalan-dungeon": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "byalan-grotto": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "clock-basement": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "clock-belfry": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "clock-tower": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "forest": {
+    "bounds": {
+      "x": 32,
+      "y": 27
+    }
+  },
+  "forest-bamboo": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "forest-ridge": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "geffen-cellar": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "geffen-dungeon": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "geffen-nightmare": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "glast-churchyard": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "glast-heim": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "glast-prison": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "hugel-woods": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "ice-dungeon": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "ice-sanctum": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "juno-field": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "juno-gorge": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "labyrinth-2f": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "labyrinth-outer": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "lair": {
+    "bounds": {
+      "x": 25,
+      "y": 23
+    }
+  },
+  "lair-badlands": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "lair-dunes": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "magma-2f": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "magma-dungeon": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "meadow": {
+    "bounds": {
+      "x": 42,
+      "y": 32
+    }
+  },
+  "meadow-east": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "meadow-west": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "mjolnir-dead-pit": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "mjolnir-foundry": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "mjolnir-shaft": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "morroc": {
+    "bounds": {
+      "x": 33,
+      "y": 27
+    }
+  },
+  "morroc-mesa": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "morroc-oasis": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "orc-altar": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "orc-crypt": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "orc-dungeon": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "orc-outpost": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "orc-stronghold": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "orc-village": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "payon": {
+    "bounds": {
+      "x": 29,
+      "y": 27
+    }
+  },
+  "payon-sanctum": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "payon-shrine": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "prontera-culvert": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "prontera-culvert-2f": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "prontera-culvert-4f": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "pyramid-1f": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "pyramid-crypt": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "pyramid-dungeon": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "rachel-inner": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "rachel-nave": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "rachel-sanctuary": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "sphinx": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "sphinx-hall": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "sphinx-sanctum": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "sunken-captain": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "sunken-quay": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "sunken-ship": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "thanatos-choir": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "thanatos-gallery": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  },
+  "thanatos-tower": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "thor-volcano": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "turtle-island": {
+    "bounds": {
+      "x": 40,
+      "y": 32
+    }
+  },
+  "turtle-palace": {
+    "bounds": {
+      "x": 42,
+      "y": 30
+    }
+  },
+  "turtle-shore": {
+    "bounds": {
+      "x": 38,
+      "y": 30
+    }
+  }
+}

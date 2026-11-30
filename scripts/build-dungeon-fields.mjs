@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import assert from 'node:assert/strict';
-import { EXPANSION_MAP_IDS } from '../src/data.js';
+import { MAPS } from '../src/data.js';
 
 const read = path => JSON.parse(readFileSync(new URL('../' + path, import.meta.url), 'utf8'));
 
@@ -13,9 +13,9 @@ if (!process.argv.includes('--check')) {
 }
 
 const fields = read('src/dungeon-fields.json');
-assert.deepEqual(Object.keys(fields).sort(), [...EXPANSION_MAP_IDS].sort(), 'dungeon-fields covers all 75 expansion maps');
+assert.deepEqual(Object.keys(fields).sort(), Object.keys(MAPS).sort(), 'dungeon-fields covers all 75 expansion maps');
 
-for (const id of EXPANSION_MAP_IDS) {
+for (const id of Object.keys(MAPS)) {
   const field = fields[id];
   const layout = read('public/assets/world-art/' + id + '/layout.json');
   assert.deepEqual(field.bounds, layout.bounds, id + ' bounds');
@@ -38,4 +38,4 @@ for (const id of EXPANSION_MAP_IDS) {
     assert.ok(seen.has(z.x + ',' + z.y), id + ' connected to ' + z.label);
   }
 }
-console.log(`Verified ${EXPANSION_MAP_IDS.length} connected dungeon-fields geometries.`);
+console.log(`Verified ${Object.keys(MAPS).length} connected dungeon-fields geometries.`);

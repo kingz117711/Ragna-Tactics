@@ -58,7 +58,7 @@ test('aggressive mobs acquire nearby targets and abandon a chase outside their l
   const willow = map.monsters.find(mob => mob.kind === 'willow');
   keepOnly(map, willow);
   const c = state.characters[0];
-  Object.assign(c, { order: 'move', destination: { x: c.x + 6, y: c.y }, targetId: null });
+  Object.assign(c, {x:willow.x+1,y:willow.y, order: 'move', destination: { x: willow.x + 6, y: willow.y }, targetId: null });
   tick(state, 0.1);
   assert.equal(willow.targetId, c.id, 'the Willow notices an adventurer in its aggro radius');
 

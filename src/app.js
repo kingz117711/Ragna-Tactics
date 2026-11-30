@@ -28,6 +28,7 @@ let multiSelect = false, tacticsExpanded = false, goalsExpanded = false, command
 let bagSlotFilter = 'all', currentHubTab = null;
 let guideElementFilter = 'all', guideSearchQuery = '', codexSection = 'all';
 
+let atlasRegion = '', atlasTheme = '';
 let atlasLevel = '', atlasPlayable = false, atlasFromDeployment = false;
 let activeMapRegion = null, mapRegionOpener = null;
 // GM tools are opt-in: `?gm=1` in the URL enables the tab on this device and the
@@ -148,10 +149,18 @@ function atlasResults() {
   const regions = filterAtlas(range, atlasPlayable);
   const count = regions.reduce((total, region) => total + region.destinations.length, 0);
   $('atlas-results-count').textContent = count + (count === 1 ? ' destination' : ' destinations');
-  html('atlas-results', regions.map(region => `
+  const available=regions.flatMap(r=>r.destinations);
+  const selectedRegion=regions.find(r=>r.id===atlasRegion)||regions[0];
+  if(selectedRegion) atlasRegion=selectedRegion.id;
+  const themes=[...new Set((selectedRegion?.destinations||[]).map(d=>MAPS[d.id]?.theme||d.id))];
+  if(!themes.includes(atlasTheme))atlasTheme=themes[0];
+  html('atlas-browse', `<label>Region<select id="atlas-region">${regions.map(r=>`<option value="${r.id}" ${r.id===atlasRegion?'selected':''}>${esc(r.name)}</option>`).join('')}</select></label><label>Map group<select id="atlas-theme">${themes.map(t=>`<option value="${t}" ${t===atlasTheme?'selected':''}>${esc(MAPS[available.find(d=>MAPS[d.id]?.theme===t||d.id===t)?.id]?.name||t)}</option>`).join('')}</select></label>`);
+  $('atlas-region').onchange=e=>{atlasRegion=e.target.value;atlasTheme='';atlasResults();};
+  $('atlas-theme').onchange=e=>{atlasTheme=e.target.value;atlasResults();};
+  html('atlas-results', regions.filter(r=>r.id===atlasRegion).map(region => `
     <section class="atlas-region" style="--region-ink:${region.color}" aria-labelledby="atlas-${region.id}">
       <header><h3 id="atlas-${region.id}">${region.name}</h3><p>${region.terrain}</p></header>
-      <div class="atlas-maps">${region.destinations.map(map => {
+      <div class="atlas-maps">${region.destinations.filter(d=>(MAPS[d.id]?.theme||d.id)===atlasTheme).map(map => {
         const live = MAPS[map.id];
         const current = map.id === renderer.mapId;
         const countHere = state.characters.filter(c => c.mapId === map.id).length;
@@ -174,7 +183,7 @@ function showAtlas(fromDeployment = false) {
       <span id="atlas-results-count" role="status"></span>
     </div>
     ${fromDeployment ? '<button type="button" class="atlas-back" data-atlas-back>← Back to deployment</button>' : ''}
-    <div id="atlas-results"></div>`, 'EXPEDITION PLANNER', { hub: fromDeployment ? null : 'atlas' });
+    <div id="atlas-browse" class="atlas-controls"></div><div id="atlas-results"></div>`, 'EXPEDITION PLANNER', { hub: fromDeployment ? null : 'atlas' });
   modal.classList.add('atlas-dialog');
   modal.scrollTop = 0;
   $('atlas-level').value = atlasLevel;
@@ -243,6 +252,7 @@ function renderMapNavigation(mapId = renderer?.mapId) {
     return;
   }
   const destinations = region.destinations.filter(destination => Object.hasOwn(MAPS, destination.id));
+  const openGroups=new Set([...panel.querySelectorAll('details[open]')].map(d=>d.dataset.mapGroup));
   panel.hidden = false;
   panel.setAttribute('aria-label', `${region.name} destinations`);
   panel.setAttribute('aria-labelledby', `map-region-heading-${region.id}`);
@@ -251,18 +261,21 @@ function renderMapNavigation(mapId = renderer?.mapId) {
       <div class="map-destinations-heading"><span class="eyebrow">${destinations.length} DESTINATIONS</span><h3 id="map-region-heading-${region.id}">${esc(region.name)}</h3></div>
       <button type="button" class="map-region-close" data-close-map-region aria-label="Close ${esc(region.name)} destinations" title="Close region">×</button>
     </header>
-    <div class="map-destination-list" aria-label="${esc(region.name)} destinations">${destinations.map(destination => {
+    <div class="map-destination-list" aria-label="${esc(region.name)} destinations">${destinations.map((destination,index) => {
       const map = MAPS[destination.id];
       const count = state.characters.filter(character => character.mapId === map.id).length;
       const current = map.id === mapId;
       const kind = map.boss ? 'BOSS' : map.tier.startsWith('DUNGEON') ? 'DUNGEON' : 'FIELD';
       const levels = map.levels?.join('–') || `${destination.min}–${destination.max}`;
       const status = count ? `${count} active` : map.boss ? 'Party encounter' : 'Ready to explore';
-      return `<button type="button" class="map-destination ${current ? 'is-current' : ''}" data-map="${esc(map.id)}" ${current ? 'aria-current="location"' : ''} style="--region-ink:${region.color}" title="${esc(map.name)} · Lv. ${esc(levels)}">
+      const theme=MAPS[destination.id].theme;
+      const start=index%3===0?`<details class="destination-group" data-map-group="${theme}" ${openGroups.has(theme)||destinations.slice(index,index+3).some(d=>d.id===mapId)?'open=""':''}><summary>${esc(MAPS[destination.id].name)} · 3 maps</summary>`:'';
+      const end=index%3===2||index===destinations.length-1?'</details>':'';
+      return start+`<button type="button" class="map-destination ${current ? 'is-current' : ''}" data-map="${esc(map.id)}" ${current ? 'aria-current="location"' : ''} style="--region-ink:${region.color}" title="${esc(map.name)} · Lv. ${esc(levels)}">
         <img class="map-destination-creature" src="${esc(sprites.monsterPortrait(map.monster))}" alt="" loading="lazy" decoding="async">
         <span class="map-destination-copy"><span class="map-destination-name">${esc(map.name)}</span><span class="map-destination-meta">${kind} · Lv. ${esc(levels)}</span></span>
         <span class="map-destination-status">${esc(status)}</span><span class="map-destination-arrow" aria-hidden="true">${current ? '●' : '↗'}</span>
-      </button>`;
+      </button>`+end;
     }).join('')}</div>
   </section>`);
   positionMapDestinations();
@@ -484,9 +497,10 @@ function deployment(destinationId = renderer.mapId, partyId = null) {
     ...(loose.length ? [{ id: 'selection', label: 'Selected adventurers', ids: loose.map(c => c.id) }] : []),
   ];
   const chosen = partyId || groups[0].id;
+  const deploymentMaps=ATLAS_REGIONS.flatMap(region=>region.destinations.map(d=>MAPS[d.id])).filter(Boolean);
   showModal('Where will you venture?', `<p>A party deploys as one group: every member travels together. Viewing a map does not move your characters.</p><button type="button" class="atlas-back" data-open-atlas="deployment">Browse the world atlas ↗</button>`
     + `<form id="deployment-form"><fieldset class="deploy-groups"><legend>Who deploys · one group</legend>${groups.map(g => `<label class="deploy-group"><input type="radio" name="group" value="${esc(g.id)}" ${g.id === chosen ? 'checked' : ''}><span><strong>${esc(g.label)}</strong><small>${g.ids.map(id => esc(state.characters.find(c => c.id === id).name)).join(', ')}</small></span></label>`).join('')}</fieldset>`
-    + `<div class="modal-grid">${Object.values(MAPS).map(m => `<label class="choice-card"><input type="radio" name="destination" value="${m.id}" ${m.id === destinationId ? 'checked' : ''}><span class="tiny"> ${m.tier}</span><strong>${m.name}</strong><p>${m.id === 'meadow' ? 'Poring and Fabre. A gentle start for Novices.' : m.id === 'forest' ? 'Willow. Tougher enemies, better EXP, and Resin.' : m.id === 'payon' ? 'Zombies close slowly while Archer Skeletons fire from range. Prepare Holy magic.' : m.id === 'morroc' ? 'Scorpions strike hard. Peco Pecos quickly close distance. Both drop socket cards.' : m.id === 'lair' ? 'Phreeoni. Gather for Sand Pact, scatter for Sinkhole. Guaranteed MVP card.' : m.id === 'arena' ? 'Baphomet. Bring at least two first-job adventurers. Manual dodging recommended.' : m.boss ? MONSTERS[m.monster].name + '. Bring two promoted adventurers and watch the cast markers.' : m.subtitle + '. Hunt ' + m.zones.map(zone => MONSTERS[zone.kind].name).join(' and ') + '.'}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>In combat? Retreat to camp before redeploying.</span><button type="submit" class="primary">Begin expedition <span>↗</span></button></div></form>`, 'PLAN AN EXPEDITION');
+    + `<div class="modal-grid">${deploymentMaps.map((m,i) => `${i%3===0?`<details class="destination-group" ${deploymentMaps.slice(i,i+3).some(v=>v.id===destinationId)?'open':''}><summary>${esc(m.name)} · 3 maps</summary>`:''}<label class="choice-card"><input type="radio" name="destination" value="${m.id}" ${m.id === destinationId ? 'checked' : ''}><span class="tiny"> ${m.tier}</span><strong>${m.name}</strong><p>${m.id === 'meadow' ? 'Poring and Fabre. A gentle start for Novices.' : m.id === 'forest' ? 'Willow. Tougher enemies, better EXP, and Resin.' : m.id === 'payon' ? 'Zombies close slowly while Archer Skeletons fire from range. Prepare Holy magic.' : m.id === 'morroc' ? 'Scorpions strike hard. Peco Pecos quickly close distance. Both drop socket cards.' : m.id === 'lair' ? 'Phreeoni. Gather for Sand Pact, scatter for Sinkhole. Guaranteed MVP card.' : m.id === 'arena' ? 'Baphomet. Bring at least two first-job adventurers. Manual dodging recommended.' : m.boss ? MONSTERS[m.monster].name + '. Bring two promoted adventurers and watch the cast markers.' : m.subtitle + '. Hunt ' + m.zones.map(zone => MONSTERS[zone.kind].name).join(' and ') + '.'}</p></label>${i%3===2?'</details>':''}`).join('')}</div>${modalError}<div class="modal-footer"><span>In combat? Retreat to camp before redeploying.</span><button type="submit" class="primary">Begin expedition <span>↗</span></button></div></form>`, 'PLAN AN EXPEDITION');
   $('deployment-form').onsubmit = event => {
     event.preventDefault();
     const data = new FormData(event.currentTarget), mapId = data.get('destination'), group = groups.find(g => g.id === data.get('group'));
@@ -1635,7 +1649,7 @@ function updateMonitor() {
 function worldOverview(view = 'fields') {
   const tabs = monitorViews.map(([id,label])=>`<button data-monitor-view="${id}" ${id === view ? 'aria-current="page"' : ''}>${label}</button>`).join('');
   const units = state.characters.map(monitorUnit).join('');
-  const groups = view === 'fields' ? [...Object.values(MAPS), {id:'camp',name:'Town',tier:'SANCTUARY · CAMP'}].map(map =>
+  const groups = view === 'fields' ? [...Object.values(MAPS).filter(m=>m.id===renderer.mapId || state.characters.some(c=>c.mapId===m.id)), {id:'camp',name:'Town',tier:'SANCTUARY · CAMP'}].map(map =>
     `<section class="world-map-group" data-monitor-field="${map.id}">
       <div class="world-map-banner">
         ${map.id !== 'camp' ? `<img class="world-map-banner-art" src="/assets/world-art/${map.id}/preview.webp" alt="" loading="lazy">` : ''}
