@@ -111,6 +111,17 @@ for (const [id,[first,second,type,biome,color,third,miniBoss]] of Object.entries
     subtitle: meta?.subtitle || field.zones.map(zone=>zone.label).join(' · '),
     count: meta?.count || (type==='Boss'?7:9)};
 }
+// Encounter density follows the floor, not a fixed head-count: the doubled maps
+// used to spawn the same nine to twelve monsters as the starter meadow.
+export const FIELD_SLOTS = 26;
+export function fieldPopulation(map) {
+  if (!map) return 0;
+  if (map.boss) return Math.round((map.count || 7) * 1.6);
+  const area = 4 * (map.bounds?.x || 20) * (map.bounds?.y || 20);
+  const baseline = 4 * 32 * 26; // the original South Prontera footprint
+  const scaled = Math.round((map.count || 9) * Math.sqrt(Math.max(0.5, area / baseline)) * 1.35);
+  return Math.max((map.count || 9) + 4, Math.min(FIELD_SLOTS, scaled));
+}
 export const EXPANSION_MAP_IDS = Object.keys(DUNGEON_ENCOUNTERS);
 for (const id of EXPANSION_MAP_IDS) {
   const meta = OVERHAUL_MAP_BY_ID[id];
@@ -133,6 +144,7 @@ for (const id of EXPANSION_MAP_IDS) {
     tier:type.toUpperCase()+' · LV '+levels.join('–'),radius:16,levels,
     bossSpawn:isBoss?zones.at(-1):undefined,
     zones:zones.map((zone,i)=>({...zone,kind:isBoss?(retinue?.[i%Math.max(1,retinue.length)]):species[i%species.length]}))};
+  MAPS[id].count=fieldPopulation(MAPS[id]);
 }
 // The authored package owns every field's geometry, including the original six.
 for(const [id,field] of Object.entries(dungeonFields)) {
@@ -151,6 +163,10 @@ export const PLACED_MONSTERS = [...new Set(Object.values(MAPS).flatMap(map =>
   [map.monster, map.alternateMonster, ...(map.species || []), ...(map.retinue || []), map.miniBoss, ...(map.zones || []).map(zone => zone.kind)].filter(Boolean)))];
 
 export const mapBounds = mapId => MAPS[mapId]?.bounds || { x: 15, y: 15 };
+// Encounter density follows the floor, not a fixed head-count. A 95x79 field and
+// a starter meadow used to spawn the same nine to twelve monsters, so the doubled
+// maps read as empty. One placement slot per ~78 walkable units keeps target
+// density roughly constant while the player covers four times the ground.
 export const JOBS = {
   novice: { name: 'Novice', native: 0, role: 'A new beginning', hp: 100, atk: 10, def: 1, range: 1.8, speed: 3.1, interval: 1.05, skill: 'First Aid', cost: 8, cooldown: 10, description: 'Recover your own HP. Learn the basics before choosing a path.' },
   swordsman: { name: 'Swordsman', native: 1, role: 'Frontline · protection', hp: 180, atk: 17, def: 5, range: 1.9, speed: 3.1, interval: 1.05, skill: 'Bash', cost: 7, cooldown: 5, description: 'A heavy strike that draws enemy attention.' },

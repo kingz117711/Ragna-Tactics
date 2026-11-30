@@ -230,55 +230,173 @@ function positionMapDestinations() {
 }
 window.addEventListener('resize', positionMapDestinations);
 $('expedition-sidebar').addEventListener('scroll', positionMapDestinations, true);
+// The destination branch is a *persistent* list: on every data update we only
+// refresh the text that can change (active parties, current map, level copy) and
+// append/remove rows as the roster moves. Rebuilding the panel HTML was wiping
+// the open <details> group and repainting the popover every 500 ms, which read
+// as a blink while browsing three maps at a time.
+// Region → theme tabs → three-map branch, all in one popover to the right of the
+// rail. The tab column is fixed at three or four short rows; only the branch
+// changes width when a theme is picked. Rebuilding this panel on every 500 ms
+// UI refresh is what made the rail blink, so the markup is written once and
+// afterwards only the labels that actually change are patched in place.
+let navSignature = '', navBranchTheme = '', navStates = new Map();
+function themeLabel(slug) {
+  return String(slug || 'Maps').split(/[-_]/).filter(Boolean)
+    .map(word => (word.length <= 2 ? word.toUpperCase() : word[0].toUpperCase() + word.slice(1)))
+    .join(' ');
+}
+function navStatusFor(map, mapId) {
+  const count = state.characters.filter(character => character.mapId === map.id).length;
+  return count ? `${count} active` : map.id === mapId ? 'Here now' : map.boss ? 'Party encounter' : 'Ready to explore';
+}
+function navGroupsFor(region) {
+  const groups = [];
+  for (const destination of region.destinations) {
+    const map = MAPS[destination.id];
+    if (!map) continue;
+    const theme = map.theme || map.id;
+    let group = groups.find(g => g.theme === theme);
+    if (!group) { group = { theme, maps: [] }; groups.push(group); }
+    group.maps.push(map);
+  }
+  return groups;
+}
+function navMapMarkup(map, region, mapId) {
+  const current = map.id === mapId;
+  const status = navStatusFor(map, mapId);
+  const kind = map.boss ? 'BOSS' : String(map.tier).startsWith('DUNGEON') ? 'DUNGEON' : 'FIELD';
+  const levels = map.levels?.join('–') || '';
+  navStates.set(map.id, `${current}|${status}`);
+  return `<button type="button" class="map-destination ${current ? 'is-current' : ''}" data-map="${esc(map.id)}" ${current ? 'aria-current="location"' : ''} style="--region-ink:${region.color}" title="${esc(map.name)} · Lv. ${esc(levels)}">
+        <img class="map-destination-creature" src="${esc(sprites.monsterPortrait(map.monster))}" alt="" loading="lazy" decoding="async">
+        <span class="map-destination-copy"><span class="map-destination-name">${esc(map.name)}</span><span class="map-destination-meta">${kind} · Lv. ${esc(levels)}</span></span>
+        <span class="map-destination-status">${esc(status)}</span><span class="map-destination-arrow" aria-hidden="true">${current ? '●' : '↗'}</span>
+      </button>`;
+}
+function navTabsMarkup(groups, activeTheme, mapId) {
+  return groups.map((group, index) => {
+    const holdsCurrent = group.maps.some(m => m.id === mapId);
+    return `<button type="button" class="map-theme-tab ${group.theme === activeTheme ? 'is-active' : ''} ${holdsCurrent ? 'holds-current' : ''}" data-map-theme="${esc(group.theme)}" aria-expanded="${group.theme === activeTheme}" style="--tab-index:${index}">
+      <span class="map-theme-name">${esc(themeLabel(group.theme))}</span>
+      <span class="map-theme-maps" aria-hidden="true">${group.maps.length}</span>
+      <span class="map-theme-chevron" aria-hidden="true">›</span>
+    </button>`;
+  }).join('');
+}
+function patchMapDestinationLabels(destinations, mapId) {
+  const panel = $('map-destinations');
+  for (const button of panel.querySelectorAll('[data-map]')) {
+    const map = MAPS[button.dataset.map];
+    if (!map) continue;
+    const current = map.id === mapId;
+    const status = navStatusFor(map, mapId);
+    const stateKey = `${current}|${status}`;
+    if (navStates.get(map.id) === stateKey) continue;
+    navStates.set(map.id, stateKey);
+    button.classList.toggle('is-current', current);
+    if (current) button.setAttribute('aria-current', 'location'); else button.removeAttribute('aria-current');
+    const statusEl = button.querySelector('.map-destination-status');
+    if (statusEl) statusEl.textContent = status;
+    const arrow = button.querySelector('.map-destination-arrow');
+    if (arrow) arrow.textContent = current ? '●' : '↗';
+  }
+  for (const tab of panel.querySelectorAll('[data-map-theme]')) {
+    const group = destinations.filter(map => (map.theme || map.id) === tab.dataset.mapTheme);
+    tab.classList.toggle('holds-current', group.some(map => map.id === mapId));
+  }
+}
 function renderMapNavigation(mapId = renderer?.mapId) {
-  const regions = ATLAS_REGIONS.map(region => {
-    const destinations = region.destinations.filter(destination => Object.hasOwn(MAPS, destination.id));
+  const panel = $('map-destinations');
+  const region = ATLAS_REGIONS.find(entry => entry.id === activeMapRegion);
+  const regionButtons = ATLAS_REGIONS.map(entry => {
+    const destinations = entry.destinations.filter(destination => Object.hasOwn(MAPS, destination.id));
     if (!destinations.length) return '';
     const current = destinations.some(destination => destination.id === mapId);
-    const expanded = activeMapRegion === region.id;
-    return `<button type="button" class="map-region" data-map-region="${esc(region.id)}" aria-controls="map-destinations" aria-expanded="${expanded}" ${current ? 'aria-current="location"' : ''} style="--region-ink:${region.color}" title="Browse ${esc(region.name)}">
+    const expanded = activeMapRegion === entry.id;
+    return `<button type="button" class="map-region" data-map-region="${esc(entry.id)}" aria-controls="map-destinations" aria-expanded="${expanded}" ${current ? 'aria-current="location"' : ''} style="--region-ink:${entry.color}" title="Browse ${esc(entry.name)}">
       <span class="map-region-swatch" aria-hidden="true"></span>
-      <span class="map-region-copy"><span class="map-region-name">${esc(region.name)}</span><span class="map-region-meta">${destinations.length} destinations</span></span>
+      <span class="map-region-copy"><span class="map-region-name">${esc(entry.name)}</span><span class="map-region-meta">${destinations.length} destinations</span></span>
       <span class="map-region-chevron" aria-hidden="true">›</span>
     </button>`;
   }).join('');
-  html('map-list', regions);
-  const panel = $('map-destinations');
-  const region = ATLAS_REGIONS.find(entry => entry.id === activeMapRegion);
+  if ($('map-list').innerHTML !== regionButtons) html('map-list', regionButtons);
   if (!region) {
-    panel.hidden = true;
+    if (!panel.hidden) panel.hidden = true;
     panel.removeAttribute('aria-labelledby');
-    html('map-destinations', '');
+    if (panel.innerHTML) { html('map-destinations', ''); navSignature = ''; }
     return;
   }
-  const destinations = region.destinations.filter(destination => Object.hasOwn(MAPS, destination.id));
-  const openGroups=new Set([...panel.querySelectorAll('details[open]')].map(d=>d.dataset.mapGroup));
+  const destinations = region.destinations.map(destination => MAPS[destination.id]).filter(Boolean);
+  const groups = navGroupsFor(region);
+  const signature = `${region.id}|${destinations.map(map => map.id).join(',')}|${mapId}`;
+  if (signature === navSignature && panel.querySelector('.map-branch')) {
+    patchMapDestinationLabels(destinations, mapId);
+    return;
+  }
+  const regionChanged = navSignature.split('|')[0] !== region.id;
+  navSignature = signature;
+  // Open the branch that holds the player's current map, otherwise the first.
+  const holding = groups.find(group => group.maps.some(map => map.id === mapId));
+  if (regionChanged || !groups.some(group => group.theme === navBranchTheme)) navBranchTheme = (holding || groups[0])?.theme || '';
+  const activeGroup = groups.find(group => group.theme === navBranchTheme) || groups[0];
   panel.hidden = false;
   panel.setAttribute('aria-label', `${region.name} destinations`);
   panel.setAttribute('aria-labelledby', `map-region-heading-${region.id}`);
   html('map-destinations', `<section class="map-destinations-content" aria-labelledby="map-region-heading-${region.id}">
-    <header class="map-destinations-header">
-      <div class="map-destinations-heading"><span class="eyebrow">${destinations.length} DESTINATIONS</span><h3 id="map-region-heading-${region.id}">${esc(region.name)}</h3></div>
-      <button type="button" class="map-region-close" data-close-map-region aria-label="Close ${esc(region.name)} destinations" title="Close region">×</button>
-    </header>
-    <div class="map-destination-list" aria-label="${esc(region.name)} destinations">${destinations.map((destination,index) => {
-      const map = MAPS[destination.id];
-      const count = state.characters.filter(character => character.mapId === map.id).length;
-      const current = map.id === mapId;
-      const kind = map.boss ? 'BOSS' : map.tier.startsWith('DUNGEON') ? 'DUNGEON' : 'FIELD';
-      const levels = map.levels?.join('–') || `${destination.min}–${destination.max}`;
-      const status = count ? `${count} active` : map.boss ? 'Party encounter' : 'Ready to explore';
-      const theme=MAPS[destination.id].theme;
-      const start=index%3===0?`<details class="destination-group" data-map-group="${theme}" ${openGroups.has(theme)||destinations.slice(index,index+3).some(d=>d.id===mapId)?'open=""':''}><summary>${esc(MAPS[destination.id].name)} · 3 maps</summary>`:'';
-      const end=index%3===2||index===destinations.length-1?'</details>':'';
-      return start+`<button type="button" class="map-destination ${current ? 'is-current' : ''}" data-map="${esc(map.id)}" ${current ? 'aria-current="location"' : ''} style="--region-ink:${region.color}" title="${esc(map.name)} · Lv. ${esc(levels)}">
-        <img class="map-destination-creature" src="${esc(sprites.monsterPortrait(map.monster))}" alt="" loading="lazy" decoding="async">
-        <span class="map-destination-copy"><span class="map-destination-name">${esc(map.name)}</span><span class="map-destination-meta">${kind} · Lv. ${esc(levels)}</span></span>
-        <span class="map-destination-status">${esc(status)}</span><span class="map-destination-arrow" aria-hidden="true">${current ? '●' : '↗'}</span>
-      </button>`+end;
-    }).join('')}</div>
+    <div class="map-branch">
+      <div class="map-branch-rail">
+        <div class="map-destinations-heading"><span class="eyebrow">${destinations.length} MAPS</span><h3 id="map-region-heading-${region.id}">${esc(region.name)}</h3></div>
+        <div class="map-theme-tabs" role="tablist" aria-label="${esc(region.name)} map groups">${navTabsMarkup(groups, activeGroup?.theme, mapId)}</div>
+      </div>
+      <div class="map-branch-panel">
+        <button type="button" class="map-region-close" data-close-map-region aria-label="Close ${esc(region.name)} destinations" title="Close region">×</button>
+        <div class="map-destination-list" data-order="${destinations.map(map => map.id).join(',')}" aria-label="${esc(region.name)} destinations">${(activeGroup?.maps || []).map(map => navMapMarkup(map, region, mapId)).join('')}</div>
+      </div>
+    </div>
   </section>`);
+  bindMapNav(panel, region, groups, destinations, mapId);
   positionMapDestinations();
+}
+// Tab presses and branch changes are local DOM edits: no renderUI, no flicker.
+function bindMapNav(panel, region, groups, destinations, mapId) {
+  const tabs = panel.querySelector('.map-theme-tabs');
+  const list = panel.querySelector('.map-destination-list');
+  const paintBranch = theme => {
+    navBranchTheme = theme;
+    const group = groups.find(entry => entry.theme === theme) || groups[0];
+    for (const tab of tabs?.querySelectorAll('[data-map-theme]') || []) {
+      const active = tab.dataset.mapTheme === group?.theme;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-expanded', String(active));
+    }
+    if (list && group) {
+      list.innerHTML = group.maps.map(map => navMapMarkup(map, region, mapId)).join('');
+      list.dataset.order = destinations.map(map => map.id).join(',');
+      list.classList.remove('is-branching');
+      void list.offsetWidth; // restart the reveal animation
+      list.classList.add('is-branching');
+    }
+  };
+  tabs?.addEventListener('click', event => {
+    const tab = event.target.closest('[data-map-theme]');
+    if (!tab || !tabs.contains(tab)) return;
+    if (tab.dataset.mapTheme === navBranchTheme) return;
+    paintBranch(tab.dataset.mapTheme);
+    positionMapDestinations();
+    list?.querySelector('[data-map]')?.focus({ preventScroll: true });
+  });
+  tabs?.addEventListener('keydown', event => {
+    if (!['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft'].includes(event.key)) return;
+    const buttons = [...tabs.querySelectorAll('[data-map-theme]')];
+    const at = buttons.indexOf(document.activeElement);
+    if (at < 0) return;
+    const step = event.key === 'ArrowDown' || event.key === 'ArrowRight' ? 1 : -1;
+    const next = buttons[(at + step + buttons.length) % buttons.length];
+    next?.focus({ preventScroll: true });
+    next?.click();
+    event.preventDefault();
+  });
 }
 function toggleMapRegion(regionId) {
   if (!ATLAS_REGIONS.some(region => region.id === regionId)) return;
@@ -290,13 +408,14 @@ function toggleMapRegion(regionId) {
   }
   mapRegionOpener = document.activeElement;
   activeMapRegion = regionId;
+  navSignature = '';
   renderUI();
   $('map-destinations').querySelector('[data-map]')?.focus({ preventScroll: true });
 }
 function closeMapRegion({ focus = false } = {}) {
   const regionId = activeMapRegion, opener = mapRegionOpener;
   if (!regionId) return;
-  activeMapRegion = null; mapRegionOpener = null;
+  activeMapRegion = null; mapRegionOpener = null; navSignature = '';
   renderUI();
   if (focus) (opener?.isConnected ? opener : $('map-list').querySelector(`[data-map-region="${regionId}"]`))?.focus({ preventScroll: true });
 }
@@ -306,13 +425,14 @@ function openWorldGate() {
   renderer.activateWorldGate();
   mapRegionOpener = document.activeElement;
   activeMapRegion = region.id;
+  navSignature = '';
   renderUI();
   $('map-destinations').querySelector('[data-map]')?.focus({ preventScroll: true });
   toast('The World Gate is open. Choose a destination.');
 }
 function switchMap(id) {
   if (!MAPS[id]) return;
-  activeMapRegion = null; mapRegionOpener = null;
+  activeMapRegion = null; mapRegionOpener = null; navSignature = '';
   renderer.mapId = id; syncAmbientMap(id); renderer.fit(); orderMode = null; renderUI();
 }
 function selectedCharacters() { return state.characters.filter(c => selected.has(c.id)); }
