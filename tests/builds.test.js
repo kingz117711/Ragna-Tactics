@@ -72,7 +72,7 @@ test('support builds heal the party and give a timed attack buff when allies are
   tick(state, 0.1);
   assert.ok(ally.hp > stats(ally).hp * 0.5, 'support build should heal an injured ally');
   ally.hp = stats(ally).hp;
-  healer.cooldown = 0; healer.sp = stats(healer).sp; healer.attackTimer = 0;
+  healer.cooldown = 0; healer.sp = stats(healer).sp; healer.attackTimer = 0; healer.attackFlash = 0;
   tick(state, 0.1);
   assert.ok(ally.buffTimer > 0, 'support build should buff healthy party members');
   assert.ok(stats(ally).atk > 0);

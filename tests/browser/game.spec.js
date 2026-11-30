@@ -10,6 +10,9 @@ async function navigateToMap(page, id) {
   if (!region) throw new Error(`No atlas region contains ${id}`);
   const trigger = page.locator(`#map-list [data-map-region="${region.id}"]`);
   if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
+  const { MAPS } = await import('../../src/data.js');
+  const theme = page.locator(`#map-destinations [data-map-theme="${MAPS[id].theme}"]`);
+  if (await theme.getAttribute('aria-expanded') !== 'true') await theme.click();
   const destination = page.locator(`#map-destinations [data-map="${id}"]`);
   const group=destination.locator('xpath=ancestor::details');
   if(await group.count() && !(await group.getAttribute('open')!==null)) await group.locator('summary').click();
@@ -76,6 +79,8 @@ test('regional navigation branches by region and the South Prontera World Gate o
   await expect(gate).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#map-destinations')).toBeVisible();
   await expect(page.locator('#map-destinations')).toContainText('South Prontera');
+  await expect(page.locator('#map-destinations [data-map="meadow"]')).toContainText('Poring Lv. 1');
+  await expect(page.locator('#map-destinations [data-map="meadow"]')).toContainText('Recommended Lv. 1–4');
   expect(await page.evaluate(() => window.__ragnaDebug.renderer.worldGatePulseAt)).toBeGreaterThan(0);
   await page.keyboard.press('Escape');
   await expect(page.locator('#map-destinations')).toBeHidden();
@@ -881,7 +886,8 @@ test('walking renders intermediate positions and every playable field paints at 
   await boot(page);
   await expect.poll(() => page.evaluate(() => window.walkSamples.some(([time, x], index, samples) => {
     const next = samples[index + 1], after = samples[index + 2];
-    return next && after && after[0] - time < 80 && x < next[1] && next[1] < after[1];
+    return next && after && after[0] - time < 80 &&
+      ((x < next[1] && next[1] < after[1]) || (x > next[1] && next[1] > after[1]));
   }))).toBe(true);
   for (const id of ['meadow', 'forest', 'payon', 'morroc', 'arena', 'lair']) {
     await navigateToMap(page, id);
@@ -914,6 +920,7 @@ test('wheel and button zoom keep the viewport centre anchored and share the fit 
   await expect(page.locator('#map-population')).toContainText('2 adventurers');
   const box = await page.locator('#battlefield').boundingBox();
   const centre0 = await centreWorld(page);
+  const initialZoom = (await cameraState(page)).zoom;
   // Off-centre wheel zoom must not steer the camera toward the cursor: the
   // world under the viewport centre (and only that) is the invariant, so the
   // camera may shift a little to compensate for the HUD's 20 px screen offset.
@@ -921,7 +928,7 @@ test('wheel and button zoom keep the viewport centre anchored and share the fit 
   expect((await centreWorld(page)).x).toBeCloseTo(centre0.x, 2);
   expect((await centreWorld(page)).y).toBeCloseTo(centre0.y, 2);
   const zoomed = (await cameraState(page)).zoom;
-  expect(zoomed).toBeGreaterThan(0.4);
+  expect(zoomed).toBeGreaterThan(initialZoom);
   // Buttons and keyboard zoom about the centre as well.
   await page.locator('#zoom-in').click();
   await page.locator('#zoom-out').click();
@@ -930,7 +937,7 @@ test('wheel and button zoom keep the viewport centre anchored and share the fit 
   expect((await cameraState(page)).zoom).toBeCloseTo(zoomed, 4);
   expect((await centreWorld(page)).x).toBeCloseTo(centre0.x, 2);
   // Zooming out past the fit must keep zooming out (never bounce back in):
-  // the manual minimum sits below the fit on every viewport.
+  // fit and manual zoom share the 20% minimum on every viewport.
   let last = (await cameraState(page)).zoom;
   for (let i = 0; i < 14; i++) {
     await wheelAt(page, box, 0.5, 0.5, 240);
@@ -938,7 +945,7 @@ test('wheel and button zoom keep the viewport centre anchored and share the fit 
     expect(next).toBeLessThanOrEqual(last + 1e-9);
     last = next;
   }
-  expect(last).toBeCloseTo(0.08, 2); // ZOOM_MIN
+  expect(last).toBeCloseTo(0.2, 2); // ZOOM_MIN
 });
 
 test('phone fit then zoom out never zooms in and manual zoom cannot exceed the fit range', async ({ page }) => {
@@ -952,7 +959,7 @@ test('phone fit then zoom out never zooms in and manual zoom cannot exceed the f
   await page.keyboard.press('f');
   const fit = fitZoom('meadow', box.width, box.height);
   expect((await cameraState(page)).zoom).toBeCloseTo(fit, 3);
-  expect(fit).toBeGreaterThan(0.08); // the fit sits inside the shared manual range
+  expect(fit).toBeGreaterThanOrEqual(0.2); // the fit sits inside the shared manual range
   let last = (await cameraState(page)).zoom;
   for (let i = 0; i < 16; i++) {
     await wheelAt(page, box, 0.3, 0.25, 240);
@@ -960,7 +967,7 @@ test('phone fit then zoom out never zooms in and manual zoom cannot exceed the f
     expect(next, 'zooming out from Fit must never zoom in').toBeLessThanOrEqual(last + 1e-9);
     last = next;
   }
-  expect(last).toBeCloseTo(0.08, 2);
+  expect(last).toBeCloseTo(0.2, 2);
   // And zooming back in stops at the shared maximum.
   for (let i = 0; i < 40; i++) await wheelAt(page, box, 0.5, 0.5, -240);
   expect((await cameraState(page)).zoom).toBeCloseTo(1.8, 2);

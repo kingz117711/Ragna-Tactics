@@ -535,3 +535,15 @@ Added a non-modal Character workspace, paper doll with gear deltas and card sock
 ## PR 25 map completion
 
 Doubled all 81 playable dimensions, replaced the ring/grid templates with regional route networks, enlarged named architecture, grouped navigation into threes, added arrival portals and a dedicated recall flourish, and migrated older coordinates onto connected ground. See docs/PR25-COMPLETION.md for the audit, source files and deferred native teleport art.
+
+### Field navigation and combat feel
+
+- Made the regional destination browser more compact and readable, with explicit
+  area groups, recommended map levels, and monster names and levels.
+- Increased non-boss populations and placed normal enemies in small hunting packs
+  with local respawns. Existing saves retain their encounters and are topped up.
+- Fixed the idle/walk animation clock, added deterministic ambient monster
+  wandering, stopped automated attacks from sliding during their motion, and
+  increased adventurer movement speed. Manual movement interrupts attack motion.
+- Limited camera zoom-out to 20%. See [field feel research](RO-FIELD-FEEL.md)
+  for sources, gameplay adaptations, and remaining tuning considerations.

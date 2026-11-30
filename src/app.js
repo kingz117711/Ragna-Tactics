@@ -218,14 +218,14 @@ function positionMapDestinations() {
     const railWidth = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rail-w')) || 0;
     left = Math.round(sidebar.right + 8);
     const right = window.innerWidth - railWidth - 8;
-    width = Math.min(360, Math.max(260, right - left));
+    width = Math.min(450, Math.max(260, right - left));
     top = Math.max(8, Math.min(triggerRect.top, bottomLimit - 180));
     maxHeight = Math.max(180, Math.min(600, bottomLimit - top));
   }
   panel.style.left = `${left}px`;
   panel.style.top = `${top}px`;
   panel.style.width = `${width}px`;
-  panel.style.height = `${maxHeight}px`;
+  panel.style.height = `${Math.min(360, maxHeight)}px`;
   panel.style.maxHeight = `${maxHeight}px`;
 }
 window.addEventListener('resize', positionMapDestinations);
@@ -240,7 +240,7 @@ $('expedition-sidebar').addEventListener('scroll', positionMapDestinations, true
 // changes width when a theme is picked. Rebuilding this panel on every 500 ms
 // UI refresh is what made the rail blink, so the markup is written once and
 // afterwards only the labels that actually change are patched in place.
-let navSignature = '', navBranchTheme = '', navStates = new Map();
+let navSignature = '', navRegionSignature = '', navBranchTheme = '', navStates = new Map();
 function themeLabel(slug) {
   return String(slug || 'Maps').split(/[-_]/).filter(Boolean)
     .map(word => (word.length <= 2 ? word.toUpperCase() : word[0].toUpperCase() + word.slice(1)))
@@ -266,11 +266,14 @@ function navMapMarkup(map, region, mapId) {
   const current = map.id === mapId;
   const status = navStatusFor(map, mapId);
   const kind = map.boss ? 'BOSS' : String(map.tier).startsWith('DUNGEON') ? 'DUNGEON' : 'FIELD';
-  const levels = map.levels?.join('–') || '';
+  const atlasEntry = region.destinations.find(destination => destination.id === map.id);
+  const levels = (map.levels || (atlasEntry && [atlasEntry.min, atlasEntry.max]))?.join('–') || '?';
+  const mobs = [...new Set(map.species || [map.monster])].map(id => MONSTERS[id]).filter(Boolean)
+    .map(mob => `${mob.name}${mob.level ? ` Lv. ${mob.level}` : ''}`).join(' · ');
   navStates.set(map.id, `${current}|${status}`);
   return `<button type="button" class="map-destination ${current ? 'is-current' : ''}" data-map="${esc(map.id)}" ${current ? 'aria-current="location"' : ''} style="--region-ink:${region.color}" title="${esc(map.name)} · Lv. ${esc(levels)}">
         <img class="map-destination-creature" src="${esc(sprites.monsterPortrait(map.monster))}" alt="" loading="lazy" decoding="async">
-        <span class="map-destination-copy"><span class="map-destination-name">${esc(map.name)}</span><span class="map-destination-meta">${kind} · Lv. ${esc(levels)}</span></span>
+        <span class="map-destination-copy"><span class="map-destination-name">${esc(map.name)}</span><span class="map-destination-meta">${kind} · Recommended Lv. ${esc(levels)}</span><span class="map-destination-mobs">${esc(mobs)}</span></span>
         <span class="map-destination-status">${esc(status)}</span><span class="map-destination-arrow" aria-hidden="true">${current ? '●' : '↗'}</span>
       </button>`;
 }
@@ -320,7 +323,11 @@ function renderMapNavigation(mapId = renderer?.mapId) {
       <span class="map-region-chevron" aria-hidden="true">›</span>
     </button>`;
   }).join('');
-  if ($('map-list').innerHTML !== regionButtons) html('map-list', regionButtons);
+  const regionSignature = `${mapId}|${activeMapRegion || ''}`;
+  if (navRegionSignature !== regionSignature) {
+    navRegionSignature = regionSignature;
+    html('map-list', regionButtons);
+  }
   if (!region) {
     if (!panel.hidden) panel.hidden = true;
     panel.removeAttribute('aria-labelledby');
@@ -347,7 +354,7 @@ function renderMapNavigation(mapId = renderer?.mapId) {
     <div class="map-branch">
       <div class="map-branch-rail">
         <div class="map-destinations-heading"><span class="eyebrow">${destinations.length} MAPS</span><h3 id="map-region-heading-${region.id}">${esc(region.name)}</h3></div>
-        <div class="map-theme-tabs" role="tablist" aria-label="${esc(region.name)} map groups">${navTabsMarkup(groups, activeGroup?.theme, mapId)}</div>
+        <span class="map-group-label">Areas</span><div class="map-theme-tabs" aria-label="${esc(region.name)} areas">${navTabsMarkup(groups, activeGroup?.theme, mapId)}</div>
       </div>
       <div class="map-branch-panel">
         <button type="button" class="map-region-close" data-close-map-region aria-label="Close ${esc(region.name)} destinations" title="Close region">×</button>

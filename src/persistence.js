@@ -1,6 +1,6 @@
 import {snapToFloor} from './dungeon-navigation.js';
 import { FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, CARDS, MONSTERS, monsterMaxHp, HUNT_RADII, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
-import { availablePoints, stats, populateField, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
+import { availablePoints, stats, populateField, ensureFieldPopulation, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
 const validPet = pet => valid(pet && typeof pet === 'object' && typeof pet.uid === 'string' && /^p\d+$/.test(pet.uid) && PET_GRADES.includes(pet.grade) && PET_SPECIES.includes(pet.species));
@@ -171,7 +171,7 @@ export function validateState(s) {
   const monsterIds = new Set();
   for (const key of Object.keys(MAPS)) {
     if (['morroc','lair','payon',...EXPANSION_MAP_IDS].includes(key) && s.maps && !Object.hasOwn(s.maps, key)) continue;
-    const m = s.maps?.[key]; valid(m && m.id === key && Array.isArray(m.monsters) && m.monsters.length <= 30);
+    const m = s.maps?.[key]; valid(m && m.id === key && Array.isArray(m.monsters) && m.monsters.length <= 40);
     valid(finite(m.bossTimer, -1, 100) && typeof m.bossDefeated === 'boolean');
     const mapField = mapBounds(key);
     valid(m.telegraph === null || (coordinate(m.telegraph, mapField) && finite(m.telegraph.radius, 0, 10) && finite(m.telegraph.remaining, -1, 10) && finite(m.telegraph.duration, 0.1, 10)));
@@ -183,6 +183,8 @@ export function validateState(s) {
       valid(own(MONSTERS, enemy.kind) && enemy.mapId === key && coordinate(enemy, mapField));
       if (enemy.home === undefined) enemy.home = { x: enemy.x, y: enemy.y };
       valid(coordinate(enemy.home, mapField));
+      if (enemy.spawnHome === undefined) enemy.spawnHome = { ...enemy.home };
+      valid(coordinate(enemy.spawnHome, mapField));
       if (enemy.statuses === undefined) enemy.statuses = {};
       valid(enemy.statuses && typeof enemy.statuses === 'object' && !Array.isArray(enemy.statuses));
       for (const [status, record] of Object.entries(enemy.statuses)) valid(own(STATUS, status) && record && finite(record.remaining, 0, 30) && finite(record.potency, 0, 100) && ids.has(record.sourceId));
@@ -306,8 +308,14 @@ export function validateState(s) {
     for(const field of Object.values(s.maps))for(const enemy of field.monsters){
       Object.assign(enemy,snapToFloor(field.id,enemy));
       enemy.home=snapToFloor(field.id,enemy.home);
+      enemy.spawnHome=snapToFloor(field.id,enemy.spawnHome);
     }
     s.geometryVersion=2;
+  }
+  valid(s.populationVersion === undefined || s.populationVersion === 1);
+  if (s.populationVersion === undefined) {
+    for (const map of Object.values(MAPS)) ensureFieldPopulation(s, map);
+    s.populationVersion = 1;
   }
   advanceExpeditionGoals(s);
   return s;

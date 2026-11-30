@@ -759,3 +759,9 @@
     justify-content: start;
   }
 }
+@media (max-width: 920px) {
+  .map-branch { grid-template-columns: minmax(0, 1fr); }
+  .map-destination-list { padding-top: 29px; padding-right: 4px; }
+  .map-destination { grid-template-columns: 30px minmax(0, 1fr); }
+  .map-destination-status { max-width: none; text-align: left; }
+}

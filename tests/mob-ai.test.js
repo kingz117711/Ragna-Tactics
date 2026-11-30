@@ -127,3 +127,46 @@ test('mob home points survive saves and migrate from older saves without them', 
   const migrated = decodeSave(JSON.stringify(legacyEnvelope)).state.maps.meadow.monsters[0];
   assert.deepEqual(migrated.home, { x: mob.x, y: mob.y });
 });
+
+test('new fields contain nearby packs and legacy saves gain slots without replacing existing mobs', () => {
+  const state = createGame(123);
+  const field = state.maps['mjolnir-dead-pit'];
+  assert.ok(field.monsters.length > 26);
+  for (let i = 0; i < 18; i += 2) {
+    const [a, b] = field.monsters.slice(i, i + 2);
+    assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < 6, 'packmates start close together');
+  }
+  const before = field.monsters.slice(0, 8);
+  field.monsters = before;
+  delete state.populationVersion; // pre-pack schema-v1 save
+  before[0].hp = 7;
+  const seed = state.seed;
+  const restored = decodeSave(encodeSave(state)).state;
+  assert.deepEqual(restored.maps[field.id].monsters.slice(0, 8), before);
+  assert.equal(restored.maps[field.id].monsters.length, MAPS[field.id].count);
+  assert.equal(restored.seed, seed);
+  assert.equal(new Set(Object.values(restored.maps).flatMap(map => map.monsters.map(m => m.id))).size,
+    Object.values(restored.maps).reduce((sum, map) => sum + map.monsters.length, 0));
+});
+
+test('untouched monsters wander without a nearby adventurer or consuming combat RNG', () => {
+  const state = createGame(42);
+  const field = state.maps.meadow;
+  const positions = field.monsters.map(m => [m.x, m.y]);
+  const seed = state.seed;
+  for (let i = 0; i < 60; i++) tick(state, 0.1, { effects: false });
+  assert.ok(field.monsters.some((m, i) => Math.hypot(m.x - positions[i][0], m.y - positions[i][1]) > 0.1));
+  assert.equal(state.seed, seed);
+  assert.ok(field.monsters.every(m => Math.hypot(m.x - m.home.x, m.y - m.home.y) < 3));
+});
+
+test('normal monsters respawn close to their original pack anchor', () => {
+  const state = createGame(19);
+  const mob = state.maps.meadow.monsters[0];
+  const origin = { ...mob.spawnHome };
+  mob.hp = 0; mob.respawn = 0;
+  tick(state, 0.1, { effects: false });
+  assert.ok(mob.hp > 0);
+  assert.deepEqual(mob.spawnHome, origin);
+  assert.ok(Math.hypot(mob.x - origin.x, mob.y - origin.y) < 3);
+});

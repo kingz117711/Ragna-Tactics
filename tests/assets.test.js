@@ -80,3 +80,11 @@ test('the merchant only stocks gear with a genuine item icon', () => {
   const slots = new Set(GEAR_SHOP.map(key => GEAR_ITEMS[key].slot));
   assert.ok(slots.size >= 6, 'the stock spans the equipment slots');
 });
+
+test('idle and walking sprite clocks loop beyond an attack action', async () => {
+  const { animationElapsedMs, ZOOM_MIN } = await import('../src/renderer.js');
+  assert.equal(animationElapsedMs('idle', 5000, 3, 900), 5000);
+  assert.equal(animationElapsedMs('walk', 5000, 3, 900), 5000);
+  assert.equal(animationElapsedMs('attack', 5000, 3, 900), 900);
+  assert.equal(ZOOM_MIN, 0.2);
+});

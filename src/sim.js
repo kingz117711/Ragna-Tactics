@@ -252,7 +252,7 @@ export function stats(c) {
   const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef');
   const mdef = softMdef + hardMdef;
 
-  return { ...job, element, build, skill:spell,
+  return { ...job, speed: job.speed * 1.3, element, build, skill:spell,
     cost:learned ? learned.sp : job.cost, cooldown:learned ? learned.cooldown : job.cooldown,
     skillRank:learnedRankNow,
     skillFx:learned ? learned.fx : element ? ELEMENT_FX[element] || 'bolt' : null,
@@ -396,7 +396,7 @@ function ensureLeaders(s) {
   }
 }
 export function createGame(seed = 712711) {
-  const s = { version: VERSION, geometryVersion:2, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
+  const s = { version: VERSION, geometryVersion:2, populationVersion:1, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
     parties: [], maps: {}, inventory: { zeny: 150, materials: {}, cards: {}, socketed: {}, items:{red_potion:0,blue_potion:0,phracon:0,emveretarcon:0,elunium:0,oridecon:0,bradium:0,carnium:0}, gear:{}, gearItems:[], equipment: { reliquary: 0, dune: 0, iron: 0, guard: 0, sanctuary: 0 } },
     milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0 }, journal: [], effects: [], bounties: [] };
   ensureRecords(s);
@@ -441,21 +441,30 @@ export function populateField(s, map) {
     }
     const kind = species[i % species.length];
     const isElite = i === eliteSlot;
-    let position;
-    // First wave anchors each species near its pocket so immediate deployment always finds targets;
-    // remaining monsters roam across random walkable floor tiles spanning the entire map!
-    if (i < Math.min(4, zones.length + 1) && zones.length) {
-      const z = zones.find(v => v.kind === kind) || zones[i % zones.length];
-      const rad = (i === 0 ? 0.14 : i === 1 ? 0.32 : 0.72) * Math.sqrt(random(placementRng)) * (z.r || 9);
-      const ang = random(placementRng) * Math.PI * 2;
-      position = { x: z.x + Math.cos(ang) * rad, y: z.y + Math.sin(ang) * rad };
-    } else {
-      position = randomFloorCell(map.id, random(placementRng), random(placementRng), bounds);
-      if (map.id === 'meadow' && position.y > 14 && position.x > -21 && position.x < 6) {
-        position.y = -Math.abs(position.y);
-      }
-    }
+    // Small packs share an anchor. The first three use authored pockets;
+    // subsequent packs use seeded walkable anchors across the field.
+    const position = packPosition(map, i, placementRng);
     spawn(s, map.id, kind, position, isElite ? { isElite: true } : undefined);
+  }
+}
+function packPosition(map, slot, rng) {
+  const pack = Math.floor(slot / 2);
+  // Derive the same anchor independently for both slots in the pack.
+  const anchorRng = { seed: ((map.placementSeed || 0x5bd1e995) ^ Math.imul(pack + 1, 0x9e3779b1)) >>> 0 };
+  const zones = map.zones || [];
+  const anchor = pack < zones.length ? zones[pack] : randomFloorCell(map.id, random(anchorRng), random(anchorRng), mapBounds(map.id));
+  const angle = random(rng) * Math.PI * 2, radius = Math.sqrt(random(rng)) * 1.8;
+  return { x: anchor.x + Math.cos(angle) * radius, y: anchor.y + Math.sin(angle) * radius };
+}
+// Top up legacy saves without replacing existing monsters, targets, HP or timers.
+export function ensureFieldPopulation(s, map) {
+  if (map.boss) return;
+  const field = s.maps[map.id];
+  const rng = { seed: ((map.placementSeed || 0x5bd1e995) ^ 0x769ad143) >>> 0 };
+  const species = map.species?.length ? map.species : [map.monster, map.alternateMonster].filter(Boolean);
+  while (field.monsters.length < map.count) {
+    const i = field.monsters.length;
+    spawn(s, map.id, species[i % species.length], packPosition(map, i, rng));
   }
 }
 export function log(s, message) {
@@ -473,7 +482,7 @@ function spawn(s, mapId, kind, position, flags) {
   }
   ({x,y}=snapToFloor(mapId,{x,y}));
   const unit = { id: 'm' + s.nextId++, kind, mapId, x, y, home: { x, y },
-    hp: MONSTERS[kind].hp, timer: 1, respawn: 0, targetId: null, statuses: {}, stance: 'idle', direction: 0, attackFlash: 0 };
+    spawnHome: { x, y }, hp: MONSTERS[kind].hp, timer: 1, respawn: 0, targetId: null, statuses: {}, stance: 'idle', direction: 0, attackFlash: 0 };
   if (flags?.isElite) unit.isElite = true;
   if (flags?.isMiniBoss) unit.isMiniBoss = true;
   unit.hp = monsterMaxHp(unit);
@@ -1282,7 +1291,7 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'skill') {
     let cast = false;
-    selected.forEach(c => { if (active(c) && useSkill(s, c, s.maps[c.mapId].monsters.find(m => m.id === c.targetId && m.hp > 0), true)) cast = true; });
+    selected.forEach(c => { if (active(c) && !['move', 'retreat'].includes(c.order) && useSkill(s, c, s.maps[c.mapId].monsters.find(m => m.id === c.targetId && m.hp > 0), true)) cast = true; });
     return cast ? null : 'Skill needs SP, a ready cooldown, and a valid target in range (or missing HP).';
   }
   if (cmd.type === 'rally') {
@@ -1961,6 +1970,7 @@ function tickCharacter(s, c, dt) {
   }
   // Manual Move is an explicit short-lived order and always wins over automation.
   if (c.order === 'move') {
+    c.attackFlash = 0; // a direct movement order cancels the visual attack motion
     c.status = 'moving';
     if (!c.destination || move(c, c.destination, st.speed, dt)) { c.order = 'hold'; c.home = { x: c.x, y: c.y }; c.destination = null; }
     return;
@@ -1974,10 +1984,13 @@ function tickCharacter(s, c, dt) {
     const target = map.monsters.find(m => m.id === targetId && m.hp > 0);
     if (resolveSkill(s, c, target)) return;
   }
+  // An attack motion must finish before automated movement or another skill.
+  if (c.attackFlash > 1e-6) { c.stance = 'attack'; return; }
   if (c.supportId && !supported) delete c.supportId;
   const leader = supported || leaderAvailable(s,c);
   if (c.autoBuffEnabled !== false && autoBuffSlots(c).length) tryAutoBuffs(s, c);
   if (tactics.autoSkill) useAutoSkill(s, c, null);
+  if (c.cast || c.attackFlash > 1e-6) return;
   if (supported && distance(c,supported) > (role === 'frontline' ? 4.5 : 6)) {
     c.status = 'moving'; move(c,supported,st.speed,dt); return;
   }
@@ -2030,13 +2043,23 @@ function tickCharacter(s, c, dt) {
   }
   c.status = 'fighting'; c.stance = c.attackFlash > 0 ? 'attack' : 'idle'; face(c, target);
   if (tactics.autoSkill) useAutoSkill(s, c, target);
-  if (c.cast) return;
+  if (c.cast || c.attackFlash > 1e-6) return;
   if (target.hp > 0 && c.attackTimer <= 0 && target.mapId === c.mapId && distance(c, target) <= st.range) {
-    c.attackTimer = st.interval; c.attackFlash = Math.max(c.attackFlash, 0.4); c.stance = 'attack'; swing(c);
+    c.attackTimer = st.interval; c.attackFlash = Math.min(0.3, st.interval); c.stance = 'attack'; swing(c);
     const critical = st.crit > 0 && random(s) < st.crit;
     const autoMultiplier = st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1;
     damage(s, c, target, st.atk * autoMultiplier * (0.9 + random(s) * 0.2) * (critical ? 1.5 : 1), st.range, critical ? 'critical' : 'hit');
   }
+}
+// Deterministic, bounded roaming around a monster's home; no combat RNG draws.
+function wanderMonster(s, m, def, dt) {
+  const home = m.home || m;
+  const id = Number(m.id.slice(1)) || 0;
+  const phase = Math.floor((s.time + (id % 17) * 0.31) / 4);
+  if (phase % 3 === 0) { m.stance = 'idle'; return; }
+  const angle = ((id * 2.399963 + phase * 1.7) % (Math.PI * 2));
+  const point = snapToFloor(m.mapId, { x: home.x + Math.cos(angle) * 1.8, y: home.y + Math.sin(angle) * 1.8 });
+  move(m, point, def.speed * 0.6, dt);
 }
 function tickMonster(s, map, m, dt) {
   if (m.threatLock) m.threatLock = Math.max(0,m.threatLock-dt);
@@ -2055,14 +2078,10 @@ function tickMonster(s, map, m, dt) {
         ({ x: m.x, y: m.y } = snapToFloor(map.id, pos));
         delete m.isElite;
       } else {
-        const zone = slotIndex < 4 ? MAPS[map.id].zones?.find(z => z.kind === m.kind) : null;
-        if (zone) {
-          m.x = zone.x + (r1 - 0.5) * 2 * zone.r;
-          m.y = zone.y + (r2 - 0.5) * 2 * zone.r;
-          ({ x: m.x, y: m.y } = snapToFloor(map.id, m));
-        } else {
-          ({ x: m.x, y: m.y } = randomFloorCell(map.id, r1, r2, bounds));
-        }
+        const origin = m.spawnHome || m.home || m;
+        ({ x: m.x, y: m.y } = snapToFloor(map.id, {
+          x: origin.x + (r1 - 0.5) * 3, y: origin.y + (r2 - 0.5) * 3,
+        }));
         if (slotIndex >= 2 && ((r1 * 9973) % 1) < 0.16) m.isElite = true;
         else delete m.isElite;
       }
@@ -2104,12 +2123,16 @@ function tickMonster(s, map, m, dt) {
       if (assisted) { target = assisted; break; }
     }
   }
+  const lostTarget = m.targetId && !target;
   m.targetId = target?.id || null; m.stance = m.attackFlash > 0 ? 'attack' : 'idle';
   if (!target) {
-    if (distance(m, home) > 0.2) move(m, home, def.speed * (slowed ? 0.55 : 0.8), dt);
+    if (m.attackFlash > 1e-6) return;
+    if ((lostTarget && distance(m, home) > 0.2) || distance(m, home) > 2.5) move(m, home, def.speed * (slowed ? 0.55 : 0.8), dt);
+    else wanderMonster(s, m, def, dt);
     return;
   }
   m.timer = Math.max(0, m.timer - dt);
+  if (m.attackFlash > 1e-6) return;
   const range = Math.max(0.5, def.range);
   const targetDistance = distance(m, target);
   if (!clearFloorLine(m.mapId, m, target)) { move(m, target, def.speed * (slowed ? 0.55 : 1), dt); return; }
@@ -2232,19 +2255,20 @@ function spacePartyMembers(characters, dt) {
     }
   }
 }
-export function tick(s, dt = STEP, { offline = false, effects = true } = {}) {
+export function tick(s, dt = STEP, { offline = false, effects = true, idleMaps = null } = {}) {
   s.time += dt;
   if (effects) { for (const e of s.effects) e.life -= dt; s.effects = s.effects.filter(e => e.life > 0); } else s.effects = [];
   ensureLeaders(s);
   for (const c of s.characters) tickCharacter(s, c, dt);
   spacePartyMembers(s.characters, dt);
   for (const map of Object.values(s.maps)) {
-    if (offline && MAPS[map.id].boss) continue;
-    // Continue respawns and outstanding effects off camera. An untouched field
-    // with no adventurers has no AI decisions or random draws to advance.
+    if (idleMaps?.has(map.id) || (offline && MAPS[map.id].boss)) continue;
+    // Continue respawns and combat off camera. Empty fields roam without
+    // combat RNG; stagger their work over the fixed-step second.
     const occupied=s.characters.some(c=>c.mapId===map.id);
     for (const m of map.monsters) {
       if (occupied || m.hp<=0 || m.targetId || m.attackFlash || m.threatLock || Object.keys(m.statuses || {}).length) tickMonster(s,map,m,dt);
+      else if (!offline && Math.floor((s.time + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7) > Math.floor((s.time - dt + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7)) wanderMonster(s, m, MONSTERS[m.kind], 1);
     }
   }
   if (!offline) { tickBoss(s, dt); tickPhreeoni(s, dt); tickBoss(s,dt,'thanatos-tower'); tickBoss(s,dt,'biolabs-3f'); }
@@ -2252,6 +2276,14 @@ export function tick(s, dt = STEP, { offline = false, effects = true } = {}) {
   advanceExpeditionGoals(s);
 }
 export function advance(s, seconds, options) {
+  // Bulk advances have no intervening commands; untouched empty fields cannot
+  // affect combat and are skipped instead of visiting thousands of idle mobs.
+  {
+    const idleMaps = new Set(Object.values(s.maps).filter(map =>
+      !s.characters.some(c => c.mapId === map.id) && map.monsters.every(m =>
+        m.hp > 0 && !m.targetId && !m.attackFlash && !m.threatLock && !Object.keys(m.statuses || {}).length)).map(map => map.id));
+    options = { ...options, idleMaps };
+  }
   let remaining = seconds;
   while (remaining > 1e-8) { const dt = Math.min(STEP, remaining); tick(s, dt, options); remaining -= dt; }
   return s;

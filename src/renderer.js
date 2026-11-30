@@ -12,6 +12,10 @@ const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 // edge; the camera and chunk grid use the same padded extent.
 const visual = mapId => groundExtent(mapId);
 export const FIELD_SPRITE_SCALE = 1.2;
+// Only attacks are bounded; native idle/walk actions need an unbounded clock.
+export function animationElapsedMs(stance, elapsedMs, swingRate, swingMs) {
+  return stance === 'attack' ? Math.min(Math.max(0, elapsedMs) * swingRate, swingMs) : Math.max(0, elapsedMs);
+}
 const CHUNK = 8;          // world units per cached terrain chunk
 const CHUNK_CACHE = 160;  // bounded cache; covers a full South Prontera view plus margin, ≈40 MB worst case
 const CHUNK_BUILD_BUDGET = 2;   // new chunks per frame at most; the overview underneath already looks like the map
@@ -52,7 +56,7 @@ const EFFECT_EXTRA = {
 // Fit pushed the zoom back up — the reported camera drift. The 1.24 crop step
 // keeps taps inside the playable bounds on narrow viewports, where the map's
 // top tip would otherwise sit just outside the rectangle the sim accepts.
-export const ZOOM_MIN = 0.08, ZOOM_MAX = 1.8;
+export const ZOOM_MIN = 0.2, ZOOM_MAX = 1.8;
 export function fitZoom(mapId, width, height) {
   const m = mapBounds(mapId);
   const b = { x: m.x + 2.5, y: m.y + 2.5 };
@@ -595,10 +599,11 @@ export class Renderer {
       const swingWindow = swungAgain || !last ? Math.max((c.attackFlash || 0.4) * 1000, 260) : (last.windowMs || 400);
       this.animations.set(c.id, { stance: c.stance, flash: c.attackFlash, swing: c.attackSwing, started, swungAt, windowMs: swingWindow });
       const swingRate = Math.max(1, swingMs / swingWindow);
-      const stillSwinging = (s.time + frameRemainder - swungAt) * 1000 < swingWindow;
-      const stance = c.stance === 'attack' || stillSwinging ? 'attack' : c.stance;
-      const animationStart = c.stance === 'attack' ? started : (stillSwinging ? swungAt : started);
-      const ms = Math.min(Math.max(0, s.time + frameRemainder - animationStart) * 1000 * swingRate, swingMs);
+      // Idle and walking must loop indefinitely. Never keep a swing overlay
+      // after the simulation has switched back to movement.
+      const stance = c.stance;
+      const elapsedMs = Math.max(0, s.time + frameRemainder - started) * 1000;
+      const ms = animationElapsedMs(stance, elapsedMs, swingRate, swingMs);
       const unitScale = hero ? FIELD_SPRITE_SCALE : FIELD_SPRITE_SCALE * (isBossUnit ? 1.24 : isMiniBossUnit ? 1.18 : isEliteUnit ? 1.12 : 1);
       const frame = hero ? this.sprites.hero(ctx,c,ms,stance,c.direction,FIELD_SPRITE_SCALE)
         : this.sprites.monster(ctx,c,ms,unitScale);

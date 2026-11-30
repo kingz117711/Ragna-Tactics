@@ -28,3 +28,9 @@ combat behavior outside the new target/movement choices. To tune a species,
 change the profile sets or pack membership in `src/mob-ai.js`; keep its combat
 numbers, material/drop data, and sprite/catalog entry in their existing source
 files. Run `npm test` and `npm run check` after editing AI behavior.
+
+Normal field monsters now spawn in small seeded packs and respawn near their
+original anchors. Live empty fields stagger deterministic bounded wandering without
+consuming combat RNG; bulk advances skip untouched empty fields. Attack motions
+hold units stationary unless the player explicitly orders a character to move.
+See [field feel research](RO-FIELD-FEEL.md) for references and tuning boundaries.

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createGame, command, advance } from '../src/sim.js';
 import { SAVE_KEY, BACKUP_KEY, encodeSave, decodeSave, saveGame, loadGame } from '../src/persistence.js';
 import { stats } from '../src/sim.js';
+import { MAPS } from '../src/data.js';
 const memory = () => { const map = new Map(); return { getItem: k => map.get(k) ?? null, setItem: (k, v) => map.set(k, v), removeItem: k => map.delete(k) }; };
 test('save round-trip preserves farming assignments, parties, ownership, and progression', () => {
   const s = createGame(); command(s, { type: 'party', ids: ['c1', 'c2'] }); command(s, { type: 'deploy', ids: ['c1'], mapId: 'meadow' }); advance(s, 15);
@@ -63,7 +64,7 @@ test('pre-Dunes guilds gain a populated field with unique ids and empty card sto
   const s = createGame();
   delete s.maps.morroc; delete s.inventory.cards; delete s.inventory.socketed;
   const restored = decodeSave(encodeSave(s)).state;
-  assert.equal(restored.maps.morroc.monsters.length,8);
+  assert.equal(restored.maps.morroc.monsters.length,MAPS.morroc.count);
   assert.deepEqual(restored.inventory.cards,{});
   assert.deepEqual(decodeSave(encodeSave(restored)).state,restored);
 });

@@ -948,7 +948,7 @@ test('every field and dungeon spawns 3 RO species plus Elite and Mini-Boss varia
   const meadow = s.maps.meadow.monsters;
   assert.ok(meadow.some(m => m.kind === 'poring') && meadow.some(m => m.kind === 'fabre') && meadow.some(m => m.kind === 'lunatic'));
   const mini = meadow.find(m => m.isMiniBoss);
-  assert.ok(mini && mini.kind === 'mastering' && monsterLabel(mini) === '[Mini-Boss] Mastering');
+  assert.ok(mini && mini.kind === 'mastering' && monsterLabel(mini).startsWith('[Mini-Boss] Mastering'));
   const elite = meadow.find(m => m.isElite);
   assert.ok(elite && monsterMaxHp(elite) === Math.round(MONSTERS[elite.kind].hp * 2.2));
   assert.equal(monsterAtk(elite), Math.round(MONSTERS[elite.kind].atk * 1.35));
@@ -980,4 +980,36 @@ test('boss maps spawn Boss at slot 0 with 4 retinue bodyguards and clear retinue
   advance(s, 3);
   assert.equal(arena.bossDefeated, true);
   assert.ok(arena.monsters.every(m => m.hp <= 0), 'surviving retinue bodyguards clear when the Boss falls');
+});
+
+test('attack motion holds an automated fighter still, but a manual move cancels it', () => {
+  const s = createGame(42);
+  deploy(s, 'meadow', ['c1']);
+  const c = s.characters[0], m = s.maps.meadow.monsters[0];
+  c.tactics.autoSkill = false;
+  Object.assign(c, { x: m.x + 1, y: m.y, home: { x: m.x, y: m.y }, targetId: m.id, order: 'focus', attackTimer: 0 });
+  tick(s, 0.1);
+  assert.ok(c.attackFlash > 0);
+  const before = { x: c.x, y: c.y };
+  m.x += 5;
+  tick(s, 0.1);
+  assert.deepEqual({ x: c.x, y: c.y }, before);
+  assert.equal(command(s, { type: 'move', ids: ['c1'], point: { x: c.x + 4, y: c.y } }), null);
+  tick(s, 0.1);
+  assert.equal(c.attackFlash, 0);
+  assert.notDeepEqual({ x: c.x, y: c.y }, before);
+});
+
+test('manual skills cannot fire during an explicit move order', () => {
+  const s = createGame(91);
+  const c = s.characters[0];
+  c.job = 'swordsman';
+  deploy(s, 'meadow', ['c1']);
+  const mob = s.maps.meadow.monsters[0];
+  mob.x = c.x + 1; mob.y = c.y; c.targetId = mob.id;
+  assert.equal(command(s, { type: 'move', ids: ['c1'], mapId: 'meadow', point: { x: c.x + 3, y: c.y } }), null);
+  const hp = mob.hp, sp = c.sp;
+  assert.ok(command(s, { type: 'skill', ids: ['c1'] }));
+  assert.equal(mob.hp, hp);
+  assert.equal(c.sp, sp);
 });
