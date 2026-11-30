@@ -1,6 +1,6 @@
 import { MAPS } from './data.js';
 
-// Planned entries describe playable concepts. Only MAPS supplies the simulation.
+// Atlas metadata controls discovery. MAPS owns the corresponding live encounters.
 const destination = (id, min, max, type, note, name = MAPS[id]?.name) => ({ id, name, min, max, type, note });
 export const ATLAS_REGIONS = [
   {
@@ -48,13 +48,13 @@ export const ATLAS_REGIONS = [
       destination('juno-field', 88, 100, 'Field', 'An exposed approach with roaming elite mobs.', 'Juno Field'),
       destination('magma-dungeon', 99, 113, 'Dungeon', 'Lava chambers built around fire resistance and positioning.', 'Magma Dungeon'),
       destination('abyss-lake', 112, 127, 'Dungeon', 'Dragon lairs with room for flank routes and party regrouping.', 'Abyss Lake'),
-      destination('thanatos-tower', 125, 139, 'Boss', 'A tower expedition built around rotating danger lanes.', 'Thanatos Tower'),
+      destination('thanatos-tower', 125, 139, 'Boss', 'A tower expedition with a telegraphed ring around the Phantom.', 'Thanatos Tower'),
     ],
   },
   {
     id: 'rachel-lighthalzen', name: 'Rachel & Lighthalzen', color: '#dda0ae', terrain: 'Ice caves, sanctuaries and research chambers',
     destinations: [
-      destination('ice-dungeon', 99, 113, 'Dungeon', 'Ice caverns with slowing enemies and visible safe routes.', 'Ice Dungeon'),
+      destination('ice-dungeon', 99, 113, 'Dungeon', 'Ice galleries with Snowiers, golems and sheltered hunting pockets.', 'Ice Dungeon'),
       destination('rachel-sanctuary', 108, 125, 'Dungeon', 'Temple wings with mixed ranged and melee hunting pockets.', 'Rachel Sanctuary'),
       destination('biolabs-2f', 125, 142, 'Dungeon', 'Research chambers with elite enemies that fill different combat roles.', 'Biolabs 2F'),
       destination('biolabs-3f', 140, 150, 'Boss', 'A late-game party encounter with safe zones and timed interrupts.', 'Biolabs 3F'),

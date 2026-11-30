@@ -1,3 +1,4 @@
+import {clearFloorLine,onFloor,routeStep,snapToFloor} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
 import { FIRST_JOB_KIT, PLACED_MONSTERS, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, isActiveSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
@@ -406,6 +407,8 @@ export function createGame(seed = 712711) {
 export function populateField(s, map) {
   s.maps[map.id] = { id: map.id, monsters: [], telegraph: null, bossTimer: 8, bossDefeated: false, respawn: 0 };
   const zones = (map.zones || []).filter(zone => zone.kind);
+  // Adding a region to an existing save must not advance its established combat RNG.
+  const placementRng = map.placementSeed ? {seed:(s.seed ^ map.placementSeed) >>> 0} : s;
   for (let i = 0; i < map.count; i++) {
     const alternate = map.alternateMonster;
     const kind = zones.length ? zones[i % zones.length].kind : alternate && i % 3 === 0 ? alternate : map.monster;
@@ -413,8 +416,8 @@ export function populateField(s, map) {
     let position;
     if (zone) {
       const wave = Math.floor(i / zones.length);
-      const radius = wave === 0 ? random(s) * 1.4 : Math.sqrt(random(s)) * zone.r * 0.7;
-      const angle = random(s) * Math.PI * 2;
+      const radius = wave === 0 ? random(placementRng) * 1.4 : Math.sqrt(random(placementRng)) * zone.r * 0.7;
+      const angle = random(placementRng) * Math.PI * 2;
       position = { x: zone.x + Math.cos(angle) * radius, y: zone.y + Math.sin(angle) * radius };
     }
     spawn(s, map.id, kind, position);
@@ -428,7 +431,7 @@ function spawn(s, mapId, kind, position) {
   const boss = MAPS[mapId].boss && kind === MAPS[mapId].monster;
   let x, y;
   if (position) { x = position.x; y = position.y; }
-  else if (boss) { x = 0; y = 0; }
+  else if (boss) { ({x,y}=MAPS[mapId].bossSpawn || {x:0,y:0}); }
   else {
     // Zoned fields (South Prontera) keep each species in its own hunting ground.
     // Both paths consume exactly two seeded rolls, preserving the RNG stream.
@@ -440,6 +443,7 @@ function spawn(s, mapId, kind, position) {
       y = (random(s) - 0.5) * bounds.y * 1.25;
     }
   }
+  ({x,y}=snapToFloor(mapId,{x,y}));
   s.maps[mapId].monsters.push({ id: 'm' + s.nextId++, kind, mapId, x, y,
     hp: MONSTERS[kind].hp, timer: 1, respawn: 0, targetId: null, statuses: {}, stance: 'idle', direction: 0, attackFlash: 0 });
 }
@@ -774,10 +778,17 @@ function applyCommand(s, cmd) {
     if (MAPS[cmd.mapId].boss && units.filter(c => c.job !== 'novice').length < 2) return 'Bring at least two adventurers who have chosen their first job.';
     if (MAPS[cmd.mapId].boss && !s.characters.some(c => c.mapId === cmd.mapId)) resetArena(s, cmd.mapId);
     const arrival = MAPS[cmd.mapId].deploy || { x: -5, y: 8 };
-    units.forEach((c, i) => { delete c.supportId; c.mapId = cmd.mapId; c.x = arrival.x + i * 1.6; c.y = arrival.y + i % 2; c.home = { x: c.x, y: c.y };
+    units.forEach((c, i) => { delete c.supportId; c.mapId = cmd.mapId; c.x = arrival.x + i * 1.6; c.y = arrival.y + i % 2; ({x:c.x,y:c.y}=snapToFloor(c.mapId,c)); c.home = { x: c.x, y: c.y };
       delete c.farmRadius;
       delete c.farmCenter;
-      c.status = 'farming'; c.order = 'farm'; c.destination = null; c.targetId = null; });
+      c.status = 'farming'; c.order = 'farm'; c.destination = null; c.targetId = null;
+      const destination=MAPS[cmd.mapId];
+      if (destination.bossSpawn) {
+        c.order='focus'; c.targetId=s.maps[cmd.mapId].monsters.find(m=>m.kind===destination.monster)?.id ?? null;
+      } else if(destination.levels && distance(arrival,destination.zones[0])>12) {
+        const {x,y}=destination.zones[0]; c.home={x,y};
+      }
+    });
     log(s, units.map(c => c.name).join(', ') + ' deployed to ' + MAPS[cmd.mapId].name + '.'); return null;
   }
   if (cmd.type === 'promote') {
@@ -1139,6 +1150,7 @@ function applyCommand(s, cmd) {
     if (!HUNT_RADII.includes(radius)) return 'Choose a supported hunting radius.';
     const field = s.maps[cmd.mapId];
     if (!field || MAPS[field.id].boss || !point(cmd.point, cmd.mapId)) return 'Choose a point inside a farming field.';
+    if (!onFloor(cmd.mapId,cmd.point)) return 'Choose walkable ground for the hunt.';
     const farmers = units.filter(c => active(c) && c.mapId === field.id);
     if (!farmers.length) return 'Select adventurers deployed on this field.';
     for (const c of farmers) {
@@ -1157,6 +1169,7 @@ function applyCommand(s, cmd) {
     // Validate against the map the order is aimed at; the visible map wins when given.
     const scope = (cmd.mapId && MAPS[cmd.mapId] ? cmd.mapId : null) || units.find(c => c.mapId)?.mapId;
     if (!point(cmd.point, scope)) return 'Choose a point inside the battlefield.';
+    if (!onFloor(scope,cmd.point)) return 'Choose walkable ground on this field.';
   }
   const deployed = units.filter(active);
   if (!deployed.length) return 'Deploy your selection first.';
@@ -1170,6 +1183,7 @@ function applyCommand(s, cmd) {
       interruptCast(s, c);
       c.order = 'move';
       c.destination = { x: Math.max(-b.x, Math.min(b.x, cmd.point.x + i * 0.8)), y: Math.max(-b.y, Math.min(b.y, cmd.point.y)) };
+      c.destination=snapToFloor(c.mapId,c.destination);
       c.targetId = null;
     }
     else if (cmd.type === 'hold') { interruptCast(s, c); c.order = 'hold'; c.home = cmd.point ? { ...cmd.point } : { x: c.x, y: c.y }; c.destination = null; c.targetId = null; }
@@ -1233,14 +1247,18 @@ function face(c, target) {
   c.direction = ((Math.round(Math.atan2(-sx, sy) / (Math.PI / 4)) % 8) + 8) % 8;
 }
 function move(c, target, speed, dt) {
+  const end=snapToFloor(c.mapId,target);
+  target=routeStep(c.mapId,c,end);
+  const final=target.x===end.x && target.y===end.y;
   const d = distance(c, target);
-  if (d < 0.1) { c.stance = 'idle'; return true; }
+  if (d < 0.1 && final) { c.stance = 'idle'; return true; }
+  if (d === 0) return final;
   const dx = target.x - c.x, dy = target.y - c.y, n = Math.min(d, speed * dt);
   face(c, target);
   const b = mapBounds(c.mapId);
   c.x = Math.max(-b.x, Math.min(b.x, c.x + dx / d * n));
   c.y = Math.max(-b.y, Math.min(b.y, c.y + dy / d * n));
-  c.stance = 'walk'; return n >= d;
+  c.stance = 'walk'; return final && n >= d;
 }
 // Presentation-only record. `fx` names the flourish the renderer draws beneath
 // the floating text (see SKILLS[id].fx); nothing in the rules reads it back.
@@ -1298,6 +1316,12 @@ function kill(s, m, killer) {
     effect(s, m.mapId, m.x, m.y, CARDS[m.kind].name, 'loot');
   }
   if (m.mapId === 'forest') s.milestones.forestKills++;
+  if (MAPS[m.mapId].bossSpawn && m.kind===MAPS[m.mapId].monster) {
+    const field=s.maps[m.mapId];
+    field.bossDefeated=true; field.telegraph=null;
+    s.inventory.materials.Elunium=(s.inventory.materials.Elunium || 0)+1;
+    log(s,def.name+' defeated! Your party recovered Elunium.');
+  }
   if (m.kind === 'phreeoni') {
     s.maps.lair.bossDefeated = true; s.maps.lair.telegraph = null;
     log(s, 'Phreeoni defeated! The MVP card is in shared storage.');
@@ -1308,14 +1332,17 @@ function kill(s, m, killer) {
     log(s, 'Baphomet defeated! A Sanctuary relic is in storage. Check your milestones.');
   }
   // New gear and refine drops are rolled after legacy drops to preserve their seeded outcomes.
-  if (random(s) < 0.035) {
-    const pools={meadow:['knife','cotton_shirt','cap','sandal'],forest:['bow','muffler','boots','circlet'],morroc:['mace','adventurer_suit','hood','clip'],payon:['rod','silk_robe','buckler','glove']};
-    const pool=pools[m.mapId]||['knife','cotton_shirt','hood','sandal'];
+  if (random(s) < 0.035 || MAPS[m.mapId].bossSpawn) {
+    const pools={meadow:['knife','cotton_shirt','cap','sandal'],forest:['bow','muffler','boots','circlet'],morroc:['mace','adventurer_suit','hood','clip'],payon:['rod','silk_robe','buckler','glove'],
+      'prontera-culvert':['knife','buckler','boots','hood'],
+      'byalan-dungeon':['rod','silk_robe','circlet','glove'],
+      'mjolnir-dead-pit':['mace','buckler','adventurer_suit','clip']};
+    const pool=MAPS[m.mapId].loot||pools[m.mapId]||['knife','cotton_shirt','hood','sandal'];
     const itemId=pool[Math.floor(random(s)*pool.length)],affixes=rollGearAffixes(s,itemId);
     addGearToBag(s,itemId,affixes);
     log(s,`${def.name} dropped ${affixes.map(a=>GEAR_AFFIXES[a.id].name).join(' ')}${affixes.length?' ':''}${GEAR_ITEMS[itemId].name}.`);
   }
-  if (m.mapId === 'payon' && random(s) < 0.09) {
+  if ((m.mapId === 'payon' || m.mapId === 'mjolnir-dead-pit') && random(s) < 0.09) {
     const metal=random(s)<0.55?'elunium':random(s)<0.5?'oridecon':'emveretarcon';
     s.inventory.items[metal]=(s.inventory.items[metal]||0)+1;
     log(s,`${def.name} dropped ${ITEMS[metal].name}.`);
@@ -1822,7 +1849,7 @@ function tickCharacter(s, c, dt) {
   // desired+0.45 can park melee units just outside reach, where both sides
   // stand frozen without ever resolving the attack.
   const closeTo = Math.min(desired + 0.45, st.range - 0.1);
-  if (d > closeTo && (bossFocus || distance(target, anchor) <= leash)) { c.status = 'moving'; move(c, target, st.speed, dt); return; }
+  if ((d > closeTo || !clearFloorLine(c.mapId,c,target)) && (bossFocus || distance(target, anchor) <= leash)) { c.status = 'moving'; move(c, target, st.speed, dt); return; }
   if (d < desired - 0.8 && role !== 'frontline') {
     const dx = c.x - target.x, dy = c.y - target.y, length = Math.hypot(dx, dy) || 1;
     const retreatPoint = { x: c.x + dx / length * Math.min(1.1, desired - d), y: c.y + dy / length * Math.min(1.1, desired - d) };
@@ -1853,6 +1880,7 @@ function tickMonster(s, map, m, dt) {
       // Two seeded rolls either way, so respawns never reshape the RNG stream.
       m.x = zone ? zone.x + (random(s) - 0.5) * 2 * zone.r : (random(s) - 0.5) * 24;
       m.y = zone ? zone.y + (random(s) - 0.5) * 2 * zone.r : (random(s) - 0.5) * 24;
+      ({x:m.x,y:m.y}=snapToFloor(map.id,m));
       m.hp = def.hp; m.rewarded = false; m.targetId = null; m.statuses = {};
     }
     return;
@@ -1878,7 +1906,7 @@ function tickMonster(s, map, m, dt) {
   m.targetId = target?.id || null; m.stance = m.attackFlash > 0 ? 'attack' : 'idle';
   if (!target) return;
   m.timer = Math.max(0, m.timer - dt);
-  if (distance(m, target) > def.range) { move(m, target, def.speed * (slowed ? 0.55 : 1), dt); return; }
+  if (distance(m, target) > def.range || !clearFloorLine(m.mapId,m,target)) { move(m, target, def.speed * (slowed ? 0.55 : 1), dt); return; }
   face(m, target);
   if (m.timer <= 0) {
     m.timer = def.interval;
@@ -1923,36 +1951,43 @@ function tickPhreeoni(s, dt) {
   if (gather) map.telegraph.markedId = target.id;
   map.lastGather = gather; map.bossTimer = 10;
 }
-function tickBoss(s, dt) {
-  const map = s.maps.arena;
+function tickBoss(s, dt, id='arena') {
+  const map=s.maps[id], kind=MAPS[id].monster;
+  const regional=Boolean(MAPS[id].bossSpawn);
   if (map.bossDefeated) return;
-  const fighters = s.characters.filter(c => active(c) && c.mapId === 'arena');
+  const fighters = s.characters.filter(c => active(c) && c.mapId === id);
   if (!fighters.length) { map.telegraph = null; return; }
+  const boss=map.monsters.find(m=>m.kind===kind && m.hp>0);
+  if (!boss) return;
+  if (id==='biolabs-3f' && map.telegraph && boss.statuses?.stun?.remaining>0) {
+    map.telegraph=null; map.bossTimer=7;
+    effect(s,id,boss.x,boss.y,'Cast interrupted','skill');
+  }
   if (map.telegraph) {
     map.telegraph.remaining -= dt;
     if (map.telegraph.remaining <= 0) {
       const t = map.telegraph;
-      const hitDamage = t.innerRadius ? 75 : 50;
+      const hitDamage = regional ? Math.round(MONSTERS[kind].atk*1.45) : t.innerRadius ? 75 : 50;
       for (const c of fighters) {
         const d = distance(c, t);
         if (d < (t.innerRadius || 0) || d >= t.radius) continue;
         c.hp = Math.max(0, c.hp - hitDamage); interruptCast(s, c);
-        effect(s, 'arena', c.x, c.y, String(hitDamage), 'boss-hit');
+        effect(s, id, c.x, c.y, String(hitDamage), 'boss-hit');
       }
-      effect(s, 'arena', t.x, t.y, t.innerRadius ? 'Sanctuary Ring' : 'Dark Cross', 'danger');
+      effect(s, id, t.x, t.y, id==='biolabs-3f'?'Containment Burst':id==='thanatos-tower'?'Memory Seal':t.innerRadius ? 'Sanctuary Ring' : 'Dark Cross', 'danger');
       map.telegraph = null;
     }
   }
   map.bossTimer -= dt;
   if (map.bossTimer <= 0) {
     const target = fighters[Math.floor(random(s) * fighters.length)];
-    const boss = map.monsters.find(m => m.kind === 'baphomet');
-    if (boss.hp <= MONSTERS.baphomet.hp / 2) {
+    if (id==='thanatos-tower' || boss.hp <= MONSTERS[kind].hp / 2) {
       map.telegraph = { x: boss.x, y: boss.y, radius: 8, innerRadius: 3, remaining: 3, duration: 3 };
     } else {
       map.telegraph = { x: target.x, y: target.y, radius: 4, remaining: 2.5, duration: 2.5 };
     }
-    map.bossTimer = 10;
+    map.bossTimer = regional ? 8 : 10;
+    if(regional) return;
     map.monsters = map.monsters.filter(m => m.kind === 'baphomet' || m.hp > 0);
     if (map.monsters.filter(m => m.kind === 'willow').length < 2) spawn(s, 'arena', 'willow', { x: -4, y: -4 });
   }
@@ -1970,8 +2005,9 @@ function spacePartyMembers(characters, dt) {
       const dy = d ? (a.y - b.y) / d : 0;
       for (const [unit, direction] of [[a, 1], [b, -1]]) {
         const b2 = mapBounds(unit.mapId);
-        unit.x = Math.max(-b2.x, Math.min(b2.x, unit.x + dx * push * direction));
-        unit.y = Math.max(-b2.y, Math.min(b2.y, unit.y + dy * push * direction));
+        const next = { x:Math.max(-b2.x, Math.min(b2.x, unit.x + dx * push * direction)),
+          y:Math.max(-b2.y, Math.min(b2.y, unit.y + dy * push * direction)) };
+        if (clearFloorLine(unit.mapId,unit,next)) { unit.x=next.x; unit.y=next.y; }
       }
     }
   }
@@ -1984,10 +2020,14 @@ export function tick(s, dt = STEP, { offline = false, effects = true } = {}) {
   spacePartyMembers(s.characters, dt);
   for (const map of Object.values(s.maps)) {
     if (offline && MAPS[map.id].boss) continue;
-    // Defeated field monsters still respawn, including on maps without a viewer.
-    for (const m of map.monsters) tickMonster(s, map, m, dt);
+    // Continue respawns and outstanding effects off camera. An untouched field
+    // with no adventurers has no AI decisions or random draws to advance.
+    const occupied=s.characters.some(c=>c.mapId===map.id);
+    for (const m of map.monsters) {
+      if (occupied || m.hp<=0 || m.targetId || m.attackFlash || m.threatLock || Object.keys(m.statuses || {}).length) tickMonster(s,map,m,dt);
+    }
   }
-  if (!offline) { tickBoss(s, dt); tickPhreeoni(s, dt); }
+  if (!offline) { tickBoss(s, dt); tickPhreeoni(s, dt); tickBoss(s,dt,'thanatos-tower'); tickBoss(s,dt,'biolabs-3f'); }
   if (!effects) s.effects = [];
   advanceExpeditionGoals(s);
 }

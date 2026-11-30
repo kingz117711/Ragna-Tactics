@@ -110,10 +110,14 @@ test('party leadership, per-character tactics, and world overview work through t
   const partyMember = page.locator('#party-overview .party-member[data-character="c2"]');
   await partyMember.focus(); await page.keyboard.press('Enter'); await expect(partyMember).toBeFocused();
   await page.locator('#roster [data-character="c2"]').click();
+  await page.locator('[data-command-tab="party"]').click();
   await page.getByRole('button', { name: 'Lead party' }).click();
   await expect(page.locator('#party-overview')).toContainText('Leader Lyra');
   // Parties persist until disbanded, so an emptied party keeps its name with no members.
-  await page.locator('#select-all').click(); await page.getByRole('button', { name: 'Separate' }).click();
+  await page.locator('#select-all').click();
+  await page.locator('[data-command-tab="party"]').click();
+  await page.getByRole('button', { name: 'Separate' }).click();
+  if (await page.locator('#pane-party').isHidden()) await page.locator('[data-command-tab="party"]').click();
   await expect(page.locator('#party-overview')).toContainText('No members');
   await page.getByRole('button', { name: 'Disband' }).click();
   await expect(page.locator('#party-overview')).toContainText('No parties yet');
@@ -121,6 +125,7 @@ test('party leadership, per-character tactics, and world overview work through t
   await page.locator('[data-command-tab="party"]').click();
   await expect(page.locator('#party-overview')).toContainText('Aren’s party');
   await page.locator('#roster [data-character="c2"]').click();
+  await page.locator('[data-command-tab="party"]').click();
   await page.locator('summary', { hasText: 'Fine-tune tactics' }).click();
   await page.locator('[data-tactics-key="autoSkill"]').uncheck();
   await page.locator('[data-tactics-key="potionAt"]').evaluate(el => { el.value = '65'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
@@ -741,16 +746,16 @@ test('atlas groups 27 destinations by region, filters through Lv. 150, and only 
   const atlas = page.locator('dialog.atlas-dialog');
   await expect(atlas.locator('.atlas-region')).toHaveCount(6);
   await expect(atlas.locator('.atlas-map')).toHaveCount(27);
-  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(6);
+  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(27);
   await page.screenshot({ path: 'artifacts/world-atlas-desktop.png', animations: 'disabled' });
   await atlas.getByLabel('Recommended level').selectOption({ label: 'Lv. 126–150' });
   await expect(atlas.getByRole('heading', { name: 'Biolabs 3F' })).toBeVisible();
   await expect(atlas.getByRole('heading', { name: 'South Prontera' })).toHaveCount(0);
-  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(0);
+  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(4);
   await atlas.getByLabel('Playable only').check();
-  await expect(atlas.getByText(/No destinations match/)).toBeVisible();
+  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(4);
   await atlas.getByLabel('Recommended level').selectOption('');
-  await expect(atlas.locator('.atlas-map')).toHaveCount(6);
+  await expect(atlas.locator('.atlas-map')).toHaveCount(27);
   await atlas.locator('[data-atlas-map=forest]').click();
   await expect(page.locator('#map-name')).toHaveText('Payon Forest');
   await expect(page.locator('#map-population')).toContainText('0 adventurers');
@@ -758,7 +763,7 @@ test('atlas groups 27 destinations by region, filters through Lv. 150, and only 
   await page.getByRole('button', { name: /Browse the world atlas/ }).click();
   await atlas.locator('[data-atlas-map=morroc]').click();
   await expect(page.locator('input[name=destination][value=morroc]')).toBeChecked();
-  await expect(page.locator('input[name=destination]')).toHaveCount(6);
+  await expect(page.locator('input[name=destination]')).toHaveCount(27);
 });
 
 test('the world atlas fits a phone and combat display settings survive reload', async ({ page }) => {
@@ -808,21 +813,10 @@ test('walking renders intermediate positions and every playable field paints at 
   }))).toBe(true);
   for (const id of ['meadow', 'forest', 'payon', 'morroc', 'arena', 'lair']) {
     await page.locator(`[data-map="${id}"]`).click();
-    const painted = await page.locator('#battlefield').evaluate(async canvas => {
-      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-      // Sample the central field, not the corners: the title bar and HUD share palette with desert sand.
-      // A painted field carries many distinct colours; an unpainted canvas is one flat colour.
-      const { width, height } = canvas;
-      const pixels = canvas.getContext('2d').getImageData(0, 0, width, height).data;
-      const colours = new Set();
-      for (let i = 0; i < 9; i++) for (let j = 0; j < 9; j++) {
-        const x = Math.round(width * (0.3 + 0.05 * i)), y = Math.round(height * (0.3 + 0.05 * j));
-        const o = (y * width + x) * 4;
-        colours.add([pixels[o] >> 3, pixels[o + 1] >> 3, pixels[o + 2] >> 3].join(','));
-      }
-      return colours.size >= 12;
-    });
-    expect(painted, id).toBe(true);
+    await page.waitForFunction(id => {
+      const renderer=window.__ragnaDebug.renderer;
+      return renderer.terrainSurface.active?.id===id && renderer.terrainSurface.visibleChunks>0;
+    },id);
   }
 });
 
@@ -1126,6 +1120,40 @@ test('procedural fallback at fit zoom paints the overview without chunk builds; 
   expect(errors).toEqual([]);
 });
 
+for (const [id, name, enemy] of [
+  ['prontera-culvert', 'Prontera Culvert', 'Thief Bug'],
+  ['byalan-dungeon', 'Byalan Dungeon', 'Marse'],
+  ['mjolnir-dead-pit', 'Mjolnir Dead Pit', 'Martin'],
+]) {
+  test('deploy through the atlas and navigate ' + name, async ({page}) => {
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+    if (id === 'byalan-dungeon') await page.setViewportSize({width:390,height:844});
+    await boot(page);
+    await page.locator('#first-deploy').click();
+    await page.getByRole('button', {name:/Browse the world atlas/}).click();
+    await page.locator('[data-atlas-map="' + id + '"]').click();
+    const choice = page.locator('input[name=destination]:checked');
+    await expect(choice).toHaveValue(id);
+    await expect(choice.locator('..')).toContainText(enemy);
+    await page.locator('#deployment-form button.primary').click();
+    await expect(page.locator('#map-name')).toHaveText(name);
+    await page.waitForFunction(id => {
+      const renderer = window.__ragnaDebug.renderer;
+      return renderer.mapId === id && renderer.fieldArt.active?.minimap && renderer.hits.some(hit=>hit.hero);
+    },id);
+    expect(await page.evaluate(()=>window.__ragnaDebug.renderer.camera.zoom)).toBeGreaterThanOrEqual(0.68);
+    if (id !== 'byalan-dungeon') {
+      await page.locator('#grid-button').click();
+      await expect(page.locator('#grid-button')).toHaveAttribute('aria-pressed','true');
+    }
+    // The compact phone toolbar exposes the same walkable outline in the map overview.
+    await page.locator('#expand-minimap').click();
+    await expect(page.locator('#expanded-minimap')).toBeVisible();
+    expect((await readSave(page)).characters.every(c => c.mapId === id)).toBe(true);
+    expect(errors).toEqual([]);
+  });
+}
 test('camp merchant tiles are uniform and the party monitor shows the formed party', async ({ page }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await boot(page);

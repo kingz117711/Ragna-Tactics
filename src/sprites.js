@@ -71,8 +71,10 @@ export class Sprites {
     }));
     this.weaponRecords = new Map(weapons);
     this.weaponLoads = new Map();
+    this.dungeonMobs=await json('/assets/dungeon-mobs/catalog.json');
+    Object.assign(this.index.monsters,this.dungeonMobs);
     this.monsterLoads = new Map();
-    await Promise.all(PLACED_MONSTERS.map(kind => this.loadMonster(MONSTERS[kind].sprite)));
+    await Promise.all(PLACED_MONSTERS.filter(kind=>!this.dungeonMobs[MONSTERS[kind].sprite]).map(kind => this.loadMonster(MONSTERS[kind].sprite)));
     // Decorative ground tiles and anchored scenery props. Optional by design:
     // a build without them still renders the procedural ground fallback.
     const terrain = this.index.terrain;
@@ -93,8 +95,8 @@ export class Sprites {
     if (!this.monsterLoads.has(id)) {
       const record = this.index.monsters[id];
       if (!record) throw new Error('Missing native monster: ' + id);
-      const file = record.texture.split('/').pop();
-      const loading = image('/assets/mobs/' + file).then(atlas => {
+      const file = this.dungeonMobs?.[id] ? 'dungeon-mobs/'+id+'.webp' : 'mobs/'+record.texture.split('/').pop();
+      const loading = image('/assets/' + file).then(atlas => {
         const asset = { record, atlas };
         this.assets.set('mob-' + id, asset);
         return asset;
@@ -221,26 +223,39 @@ export class Sprites {
     ctx.save(); ctx.scale(scale, scale); ctx.imageSmoothingEnabled = false;
     ctx.drawImage(frame.canvas, frame.left, frame.top);
     ctx.restore();
+    return {left:frame.left*scale, top:frame.top*scale, width:frame.canvas.width*scale, height:frame.canvas.height*scale};
   }
-  monster(ctx, mob, ms) {
+  monster(ctx, mob, ms, scale = 0.7) {
     const asset = this.assets.get('mob-' + MONSTERS[mob.kind].sprite);
-    if (!asset) return;
+    if (!asset) {
+      const id=MONSTERS[mob.kind].sprite;
+      if (this.dungeonMobs?.[id] && !this.monsterLoads.has(id)) this.loadMonster(id).catch(()=>{});
+      return;
+    }
     const { record, atlas } = asset;
     const offset = mob.stance === 'attack' ? 16 : mob.stance === 'walk' ? 8 : 0;
     const action = record.actions[offset + mob.direction] || record.actions[mob.direction] || record.actions[0];
-    const index = action.frames[Math.floor(ms / action.delayMs) % action.frames.length];
+    let at = Math.floor(ms / action.delayMs) % action.frames.length;
+    if (action.delays) {
+      let t = ms % action.duration;
+      at = 0;
+      while (at+1 < action.frames.length && t >= action.delays[at]) { t-=action.delays[at]; at++; }
+    }
+    const index = action.frames[at];
     const frame = record.frames[index];
     if (!frame) return;
     ctx.save(); ctx.imageSmoothingEnabled = false;
     // Same pixel-to-world ratio for all imported monsters; do not normalize their heights.
-    const scale = 0.7;
     ctx.drawImage(atlas, frame.x, frame.y, frame.width, frame.height, frame.left * scale, frame.top * scale, frame.width * scale, frame.height * scale);
     ctx.restore();
+    return {left:frame.left*scale, top:frame.top*scale, width:frame.width*scale, height:frame.height*scale};
   }
   portrait(c) {
     return this.cachedPortrait(c.job + c.sex, ctx => this.hero(ctx, c, 0, 'idle', 0, 1));
   }
   monsterPortrait(kind) {
+    const id=MONSTERS[kind].sprite;
+    if (this.dungeonMobs?.[id]) return '/assets/dungeon-mobs/portraits/'+id+'.webp';
     return this.cachedPortrait(kind, ctx => {
       const record = this.index.monsters[MONSTERS[kind].sprite];
       const scale = 84 / (record.idleHeight * 0.7);

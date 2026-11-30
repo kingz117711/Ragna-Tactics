@@ -85,11 +85,11 @@ REVIEW_DESTINATIONS = {'prontera-culvert', 'ant-hell', 'clock-tower', 'abyss-lak
 
 
 def generate():
-    catalog = json.loads((ROOT / 'src/gear-catalog.json').read_text())
-    sets = json.loads((ROOT / 'src/gear-sets.json').read_text())['sets']
+    catalog = json.loads((ROOT / 'src/gear-catalog.json').read_text(encoding='utf-8'))
+    sets = json.loads((ROOT / 'src/gear-sets.json').read_text(encoding='utf-8'))['sets']
     set_pieces = {str(item) for gear_set in sets for item in gear_set['items']}
-    mobs = json.loads((ROOT / 'public/assets/mobs/source-catalog.json').read_text())['monsters']
-    card_sources = json.loads((ROOT / 'scripts/roster-card-sources.json').read_text())
+    mobs = json.loads((ROOT / 'public/assets/mobs/source-catalog.json').read_text(encoding='utf-8'))['monsters']
+    card_sources = json.loads((ROOT / 'scripts/roster-card-sources.json').read_text(encoding='utf-8'))
     monsters, cards = {}, {}
     for key, name, sprite, level, element, material, role in SPECS:
         assert sprite in mobs and key not in monsters
@@ -128,7 +128,7 @@ def generate():
     for dest, ids in DESTINATIONS.items():
         assert len(set(ids)) >= 2 and all(key in monsters for key in ids), dest
     # Atlas is JS; read only explicit destination IDs, not any generated output.
-    atlas_ids = set(re.findall(r"destination\('([^']+)'", (ROOT / 'src/atlas.js').read_text()))
+    atlas_ids = set(re.findall(r"destination\('([^']+)'", (ROOT / 'src/atlas.js').read_text(encoding='utf-8')))
     assert set(DESTINATIONS) <= atlas_ids
     payload = {'schema': 1, 'note': 'Generated staging content, not official RO balance or live spawns.',
                'monsters': monsters, 'cards': cards, 'destinations': DESTINATIONS}
@@ -148,14 +148,14 @@ def main():
     args = parser.parse_args()
     roster, table = generate()
     doc_path = ROOT / 'docs/MOB-ROSTER.md'
-    doc = doc_path.read_text()
+    doc = doc_path.read_text(encoding='utf-8')
     start, end = '<!-- roster:start -->', '<!-- roster:end -->'
     before, generated = doc.split(start, 1)
     _, after = generated.split(end, 1)
     outputs = {ROOT / 'src/roster.json': roster, doc_path: before + start + '\n' + table + end + after}
     for path, content in outputs.items():
         if args.check:
-            if not path.exists() or path.read_text() != content:
+            if not path.exists() or path.read_text(encoding='utf-8') != content:
                 raise SystemExit(f'Stale generated file: {path.relative_to(ROOT)}; run python3 scripts/build_roster.py')
         else:
             path.write_text(content, encoding='utf-8')

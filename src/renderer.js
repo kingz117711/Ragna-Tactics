@@ -1,4 +1,6 @@
-import { FieldArt, elevation, drawFieldTerrain, drawFieldProps, drawRipples } from './world-art.js';
+import { TerrainSurface } from './terrain-mesh.js';
+import { floorEdges } from './dungeon-navigation.js';
+import { FieldArt, elevation, visibleProps, drawProp, drawGroundDetails, decorateOverview } from './world-art.js';
 import { MAPS, MONSTERS, STEP, mapBounds } from './data.js';
 import { FX_COLORS, flourishHex, traceFlourish } from './fx.js';
 import { beltExtent, biomeFor, groundExtent, paintGround, propScale, sceneryFor } from './terrain.js';
@@ -9,6 +11,7 @@ const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 // The painted field runs past the playable bounds so it never ends in a slab
 // edge; the camera and chunk grid use the same padded extent.
 const visual = mapId => groundExtent(mapId);
+export const FIELD_SPRITE_SCALE = 1.2;
 const CHUNK = 8;          // world units per cached terrain chunk
 const CHUNK_CACHE = 160;  // bounded cache; covers a full South Prontera view plus margin, ≈40 MB worst case
 const CHUNK_BUILD_BUDGET = 2;   // new chunks per frame at most; the overview underneath already looks like the map
@@ -82,6 +85,7 @@ export class Renderer {
     this.width = 1000; this.height = 650; this.followId = null; this.grid = false;
     this.orderMarks = []; this.previousFrame = null;
     this.fieldArt = new FieldArt();
+    this.terrainSurface = new TerrainSurface(canvas.ownerDocument?.getElementById('terrain-surface'));
     this.scenery = new Map(); this.overviews = new Map();
     this.combatText = 'all'; this.cameraShake = false; this.shake = 0;
     // Scheduling state: the zoom gate below which the overview is drawn without
@@ -135,13 +139,16 @@ export class Renderer {
     this.camera.x = p.x; this.camera.y = p.y; this.followId = null;
     this.clampCamera();
   }
+  get groundRelief() {
+    return this.terrainSurface?.gl && !this.terrainSurface.lost ? this.fieldArt.active?.layout.relief : null;
+  }
   surface(x, y) {
     const p = project(x, y);
-    p.y -= elevation(this.fieldArt.active?.layout.relief, x, y);
+    p.y -= elevation(this.groundRelief, x, y);
     return p;
   }
   surfaceInverse(x, y) {
-    const relief = this.fieldArt.active?.layout.relief;
+    const relief = this.groundRelief;
     let point = unproject(x, y);
     if (relief) for (let i = 0; i < 8; i++) {
       point = unproject(x, y + elevation(relief, point.x, point.y));
@@ -169,7 +176,7 @@ export class Renderer {
     this.camera.x -= dx / this.camera.zoom; this.camera.y -= dy / this.camera.zoom;
     this.clampCamera();
   }
-  hit(x, y) { return [...this.hits].reverse().find(h => Math.hypot(x - h.x, (y - h.y) * 0.8) < h.radius); }
+  hit(x, y) { return [...this.hits].reverse().find(h => Math.abs(x-h.x)<=h.halfWidth && Math.abs(y-h.y)<=h.halfHeight); }
   // Brief world-space confirmation for an accepted Move / Hunt order. Distinct
   // from the DOM press pulse: this marks the actual destination on the field.
   pulseOrder(mapId, point, kind = 'move') {
@@ -463,21 +470,22 @@ export class Renderer {
       }
     }
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
-    // The surround is exactly the mist the painted ground dissolves into, so
-    // the field has no cut edge anywhere. A flat fill (not a per-frame radial
-    // gradient) keeps the background off the per-frame allocation path.
-    ctx.fillStyle = biomeFor(this.mapId).fog; ctx.fillRect(0, 0, this.width, this.height);
+    const scene = this.fieldArt.active;
+    const meshVisible = scene && this.terrainSurface.render(scene,this.camera,this.width,this.height,this.dpr,
+      this.reducedMotion.matches ? 0 : s.time + frameRemainder,this.shake);
+    if (meshVisible && !scene.overviewReady) decorateOverview(scene);
+    if (meshVisible) ctx.clearRect(0,0,this.width,this.height);
+    else { ctx.fillStyle = biomeFor(this.mapId).fog; ctx.fillRect(0,0,this.width,this.height); }
     ctx.save();
     ctx.translate(this.width / 2 - this.camera.x * z + this.shake, this.height / 2 + 20 - this.camera.y * z);
     ctx.scale(z, z);
-    const scene = this.fieldArt.active;
-    if (scene) {
-      drawFieldTerrain(ctx, scene, this.camera, this.width, this.height, this.dpr);
-      if (!this.reducedMotion.matches) drawRipples(ctx, scene, (x,y) => this.surface(x,y), s.time);
-    } else if (this.fieldArt.current?.status === 'fallback') {
-      this.drawLegacyGround(ctx, z);
-    }
-    if (this.grid) {
+    if (!meshVisible) this.drawLegacyGround(ctx,z);
+    const scenery = meshVisible ? visibleProps(scene,(x,y)=>this.surface(x,y),this.camera,this.width,this.height) : [];
+    const foreground = meshVisible ? drawGroundDetails(ctx,scene,scenery,this.camera,this.width,this.height,this.dpr) : [];
+    const outline = this.grid && this.floorOutline();
+    if (outline) {
+      ctx.strokeStyle = '#fff1b2aa'; ctx.lineWidth = 1.5/z; ctx.stroke(outline);
+    } else if (this.grid) {
       const gb = mapBounds(this.mapId);
       ctx.strokeStyle = '#e7efd318'; ctx.lineWidth = 1 / z;
       for (const axis of ['x','y']) {
@@ -507,9 +515,7 @@ export class Renderer {
       ellipse(ctx, h.x, h.y, radius * 22, radius * 11, '#efd38c18', '#ffdf92');
       ctx.restore();
     }
-    if (scene) drawFieldProps(ctx, scene, (x,y) => this.surface(x,y), this.camera, this.width, this.height);
-    else if (this.fieldArt.current?.status === 'fallback') this.drawScenery(ctx);
-    this.drawZoneLabels(ctx, z);
+    if (!meshVisible) this.drawScenery(ctx);
     const telegraph = map.telegraph;
     if (telegraph) {
       const p = this.surface(telegraph.x, telegraph.y), pulse = 0.24 + Math.sin((s.time + frameRemainder) * 10) * 0.08;
@@ -526,14 +532,17 @@ export class Renderer {
       ctx.stroke();
       ctx.restore();
     }
+    entities.push(...foreground);
     entities.sort((a, b) => a.position.x + a.position.y - b.position.x - b.position.y);
     this.hits = [];
     const present = new Set();
-    for (const { unit: c, hero, position } of entities) {
+    for (const entry of entities) {
+      if (entry.prop) {drawProp(ctx,entry); continue;}
+      const {unit:c,hero,position} = entry;
       present.add(c.id);
       const p = this.surface(position.x, position.y), screen = this.screen(position), isSelected = hero && selected.has(c.id);
       ctx.save(); ctx.translate(p.x, p.y);
-      ellipse(ctx, 0, 1, hero ? 18 : (!hero && MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster) ? 48 : 18, hero ? 8 : (!hero && MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster) ? 20 : 8, '#0c201e45');
+      ellipse(ctx, 0, 1, hero ? 23 : (!hero && MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster) ? 63 : 21, hero ? 10 : (!hero && MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster) ? 28 : 9, '#0c201e45');
       if (isSelected || hovered === c.id) { ctx.lineWidth = 2 / z; ellipse(ctx, 0, 0, hero ? 23 : 28, hero ? 10 : 12, isSelected ? '#e4cc8720' : '#e9866f18', hero ? '#edd79b' : '#e9866f'); }
       const last = this.animations.get(c.id);
       // The simulation counts swings; a new count restarts the attack animation,
@@ -549,8 +558,10 @@ export class Renderer {
       const stance = c.stance === 'attack' || stillSwinging ? 'attack' : c.stance;
       const animationStart = c.stance === 'attack' ? started : (stillSwinging ? swungAt : started);
       const ms = Math.max(0, s.time + frameRemainder - animationStart) * 1000;
-      if (hero) this.sprites.hero(ctx, c, ms, stance); else this.sprites.monster(ctx, c, ms);
-      const barY = hero ? -80 : (!hero && MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster) ? -115 : c.kind === 'willow' ? -83 : -44;
+      const frame = hero ? this.sprites.hero(ctx,c,ms,stance,c.direction,FIELD_SPRITE_SCALE)
+        : this.sprites.monster(ctx,c,ms,FIELD_SPRITE_SCALE);
+      const idleHeight=hero ? 86 : this.sprites.index.monsters[MONSTERS[c.kind].sprite].idleHeight;
+      const barY = -idleHeight*FIELD_SPRITE_SCALE-6;
       if (hero || hovered === c.id || c.hp < MONSTERS[c.kind].hp) {
         const width = hero ? 43 : (!hero && MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster) ? 82 : 36;
         ctx.fillStyle = '#132525'; ctx.fillRect(-width / 2 - 1, barY - 1, width + 2, 6);
@@ -568,34 +579,17 @@ export class Renderer {
         if (hero && c.partyId) { ctx.fillStyle = '#e0c48b'; ctx.fillRect(-3, 10, 6, 3); }
       }
       ctx.restore();
-      if (scene?.layout.foreground) this.drawOcclusion(ctx, scene, p, position);
-      this.hits.push({ id: c.id, hero, x: screen.x, y: screen.y - (hero ? 25 : 15) * z, radius: Math.max(14, (hero ? 28 : (!hero && MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster) ? 65 : 25) * z) });
+      if (frame) {
+        const halfWidth=Math.max(12,frame.width*z/2), halfHeight=Math.max(14,frame.height*z/2);
+        this.hits.push({id:c.id,hero,x:screen.x+(frame.left+frame.width/2)*z,
+          y:screen.y+(frame.top+frame.height/2)*z,halfWidth,halfHeight});
+      }
     }
     for (const id of this.animations.keys()) if (!present.has(id)) this.animations.delete(id);
+    this.drawZoneLabels(ctx, z);
     this.drawOrderMarks(ctx, now, z);
     ctx.restore();
     this.drawCombatFeedback(s.effects, frameRemainder);
-  }
-  drawOcclusion(ctx, scene, projected, position) {
-    const [left,top,width,height] = scene.layout.rect;
-    for (const shape of scene.layout.foreground) {
-      if (position.x + position.y >= shape.foot.x + shape.foot.y) continue;
-      // Keep this redraw local to the passing actor. Foreground pixels outside the
-      // sprite must never cover an unrelated adventurer, cast bar, or order marker.
-      const u = (projected.x-left)/width*100, v = (projected.y-top)/height*100;
-      const [x0,y0,x1,y1] = shape.box;
-      if (u+75/width*100<x0 || u-75/width*100>x1 || v<y0 || v-135/height*100>y1) continue;
-      ctx.save();
-      ctx.beginPath(); ctx.rect(projected.x-75,projected.y-135,150,139); ctx.clip();
-      ctx.beginPath();
-      shape.outline.forEach(([x,y], i) => {
-        const px=left+x*width/100, py=top+y*height/100;
-        if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
-      });
-      ctx.closePath(); ctx.clip();
-      drawFieldTerrain(ctx, scene, this.camera, this.width, this.height, this.dpr);
-      ctx.restore();
-    }
   }
   drawCombatFeedback(effects, frameRemainder) {
     const ctx = this.ctx, z = this.camera.zoom, reduced = this.reducedMotion.matches;
@@ -622,7 +616,7 @@ export class Renderer {
       const [size, color] = EFFECT_STYLES[e.kind] || EFFECT_STYLES.hit;
       const bounce = emphasized && !reduced ? 1 + 0.23 * Math.max(0, 1 - age * 6) : 1;
       const x = point.x + (e.id % 5 - 2) * (emphasized ? 8 : 12);
-      const y = point.y - 27 - 25 * z - (e.id % 3) * 7 - (reduced ? 0 : Math.sqrt(age) * 40);
+      const y = point.y - 27 - 55 * z - (e.id % 3) * 7 - (reduced ? 0 : Math.sqrt(age) * 40);
       ctx.globalAlpha = clamp((EFFECT_LIFETIME - age) * 4, 0, 1);
       ctx.font = `${emphasized ? 800 : 650} ${Math.round(size * bounce)}px system-ui, sans-serif`;
       ctx.lineWidth = emphasized ? 4.5 : 3.5;
@@ -659,7 +653,7 @@ export class Renderer {
     const map = MAPS[this.mapId];
     if (!map) return;
     const entries = [];
-    if (map.camp) entries.push({ x: map.camp.x, y: map.camp.y - 2.6, text: 'Town' });
+    if (map.camp) entries.push({ x: map.camp.x, y: map.camp.y - 2.6, text: map.campLabel || 'Town' });
     for (const zone of map.zones || []) if (zone.label) entries.push({ x: zone.x, y: zone.y - zone.r * 0.62, text: zone.label });
     if (!entries.length) return;
     const screen = [];
@@ -673,9 +667,15 @@ export class Renderer {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    const placed = [];
     for (const label of screen) {
       ctx.font = '600 13px Georgia, serif';
       const w = ctx.measureText(label.text).width;
+      const half = w/2 + 9;
+      if (this.hits.some(hit => Math.abs(label.x-hit.x) < half+hit.halfWidth &&
+        label.y+10 > hit.y-hit.halfHeight-20 && label.y-10 < hit.y+hit.halfHeight)) continue;
+      if (placed.some(other => Math.abs(label.x-other.x) < half+other.half && Math.abs(label.y-other.y)<22)) continue;
+      placed.push({x:label.x,y:label.y,half});
       ctx.globalAlpha = 0.5;
       ctx.fillStyle = '#0d1a17';
       ctx.beginPath();
@@ -734,6 +734,19 @@ export class Renderer {
     }
     return nearest;
   }
+  floorOutline() {
+    const edges = floorEdges(this.mapId);
+    if (!edges) return null;
+    const relief = this.groundRelief;
+    if (this.floorPath?.id === this.mapId && this.floorPath.relief === relief) return this.floorPath.path;
+    const path = new Path2D();
+    for (const [x1,y1,x2,y2] of edges) {
+      const a = this.surface(x1,y1), b = this.surface(x2,y2);
+      path.moveTo(a.x,a.y); path.lineTo(b.x,b.y);
+    }
+    this.floorPath = {id:this.mapId,relief,path};
+    return path;
+  }
   drawMinimap(canvas, s, selected) {
     const ctx = canvas.getContext('2d');
     const { scale, offX, offY, b } = this.minimapTransform(canvas);
@@ -745,15 +758,21 @@ export class Renderer {
     polygon(ctx, corners); ctx.clip();
     const map = MAPS[this.mapId];
     const scene = this.fieldArt.active;
-    if (scene) {
+    if (scene?.minimap) {
       const [rx,ry,rw,rh] = scene.layout.rect;
       ctx.globalAlpha = .64;
-      ctx.drawImage(scene.overview, offX+rx*scale, offY+ry*scale, rw*scale, rh*scale);
+      ctx.drawImage(scene.minimap, offX+rx*scale, offY+ry*scale, rw*scale, rh*scale);
       ctx.globalAlpha = 1;
       for (const mark of scene.layout.landmarks) {
         const p = toMini(mark.x,mark.y);
         ctx.fillStyle = '#e3c58c'; ctx.fillRect(p.x-1,p.y-1,2,2);
       }
+    }
+    const outline = canvas.width >= 600 && this.floorOutline();
+    if (outline) {
+      ctx.save(); ctx.translate(offX,offY); ctx.scale(scale,scale);
+      ctx.lineWidth = 1/scale; ctx.strokeStyle = '#f4e4aa9c'; ctx.stroke(outline);
+      ctx.restore();
     }
     for (const zone of map.zones || []) {
       const c = toMini(zone.x, zone.y);

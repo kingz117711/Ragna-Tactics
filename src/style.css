@@ -1193,6 +1193,12 @@ dialog h3{
   font-size:20px;
   margin:22px 0 12px
 }
+#deployment-form .modal-grid{
+  max-height: min(46dvh, 30rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+}
 .modal-grid{
   display:grid;
   grid-template-columns:1fr 1fr;
@@ -2975,5 +2981,23 @@ select{
   .command-deck > #chat{right:6px;left:6px;width:auto;max-height:40vh}
   .command-deck > #chat.minimized{left:auto;width:auto;max-width:180px}
 }
+/* Leave the bottom-right minimap available while the independent chat is open. */
+@media(min-width:701px){
+  .command-deck:has(#pane-party[hidden]) > #chat{right:202px;width:min(34%,440px)}
+  .main-area:has(#pane-party:not([hidden])) #minimap{top:75px;bottom:auto}
+  .main-area:has(#pane-party:not([hidden])) #expand-minimap{top:177px;bottom:auto}
+}
+@media(max-width:700px){
+  .app-layout > .roster-panel{min-height:0;max-height:18dvh;overflow-y:auto;overscroll-behavior-y:contain}
+  .main-area .battlefield{min-height:0}
+  .field-console:not([hidden]),.main-area .command-deck{flex-shrink:0}
+  .command-deck{flex-flow:column nowrap;height:auto;min-height:0;gap:3px}
+  .command-deck .command-orders:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;min-height:0}
+  .command-orders>.command-selection{display:none}
+  .command-deck .command-buttons{display:flex;min-width:0;overflow-x:auto}
+  .command-deck .command-buttons button{flex:1 0 auto}
+  .command-tabs,.command-pane{min-width:0;max-width:100%}
+}
+.main-area:has(#order-hint:not([hidden])) .command-deck > #chat{visibility:hidden}
 .job-node.is-coming-soon>.job-node-name{border-style:dashed;color:#a9b8ad;opacity:.78}
 .job-node.is-coming-soon>.job-node-name small{display:block;margin:2px 0 0;font-size:9px;color:#82988e}

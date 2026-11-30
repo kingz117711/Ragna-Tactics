@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from '../src/atlas.js';
-import { MAPS, JOBS, JOB_ROLES, ROLE_LABELS, classBuilds, jobChoices, jobLineage, promotionRequirement } from '../src/data.js';
+import { MAPS, GEAR_ITEMS, JOBS, JOB_ROLES, ROLE_LABELS, classBuilds, jobChoices, jobLineage, promotionRequirement } from '../src/data.js';
 
 test('Renewal and expanded job branches form valid parent-linked promotion paths', () => {
   for (const [id, job] of Object.entries(JOBS)) {
@@ -36,5 +36,7 @@ test('the atlas covers each level through 150 and lists each live map once', () 
   assert.ok(entries.every(map => map.name && map.note && map.min >= 1 && map.max <= 150 && map.min <= map.max));
   assert.deepEqual(filterAtlas(null, true).flatMap(region => region.destinations.map(map => map.id)).sort(), Object.keys(MAPS).sort());
   for (let level = 1; level <= 150; level++) assert.ok(filterAtlas([level, level], false).length, `Lv. ${level} has a destination`);
-  assert.deepEqual(filterAtlas([126, 150], true), []);
+  assert.equal(Object.keys(MAPS).length,27);
+  for(const map of Object.values(MAPS)) for(const item of map.loot || []) assert.ok(GEAR_ITEMS[item],map.id+' loot '+item);
+  assert.equal(filterAtlas([126,150],true).flatMap(r=>r.destinations).length,4);
 });

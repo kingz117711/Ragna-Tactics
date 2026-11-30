@@ -1,4 +1,4 @@
-import { FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, isActiveSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, CARDS, MONSTERS, HUNT_RADII, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
+import { FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, isActiveSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, CARDS, MONSTERS, HUNT_RADII, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
 import { availablePoints, stats, populateField, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
@@ -8,8 +8,8 @@ export const SAVE_KEY = 'ragna-tactics:save:v1';
 export const BACKUP_KEY = 'ragna-tactics:backup:v1';
 const finite = (v, low = 0, high = 1e12) => typeof v === 'number' && Number.isFinite(v) && v >= low && v <= high;
 const text = (v, max = 100) => typeof v === 'string' && v.length <= max;
-// Deployed units are validated against their own map's bounds; loose camp/global
-// coordinates keep the historical ±30 envelope.
+// Returning characters retain their last field coordinates until redeployment.
+const lastFieldBounds={x:Math.max(...Object.values(MAPS).map(m=>m.bounds.x)),y:Math.max(...Object.values(MAPS).map(m=>m.bounds.y))};
 const coordinate = (v, bounds) => v && finite(v.x, -(bounds?.x ?? 30), bounds?.x ?? 30) && finite(v.y, -(bounds?.y ?? 30), bounds?.y ?? 30);
 const own = (o, key) => typeof key === 'string' && Object.hasOwn(o, key);
 const valid = condition => { if (!condition) throw new Error('This save is invalid or uses an unsupported format.'); };
@@ -49,6 +49,22 @@ export function validateState(s) {
     if (c.techniques !== undefined) {
       const {ranks,slots,timers} = c.techniques || {};
       valid(ranks && typeof ranks === 'object' && !Array.isArray(ranks));
+      // Older v1 guilds saved the short field-technique IDs in all three records.
+      // Migrate together so equipped skills and their remaining cooldown stay paired.
+      if (Array.isArray(slots) && timers && typeof timers === 'object') {
+        for (const [legacy,id] of Object.entries(FIELD_SKILL_ALIASES)) {
+          if (!own(FIELD_SKILLS,id) || !own(ranks,legacy)) continue;
+          valid(Number.isInteger(ranks[legacy]) && finite(ranks[legacy],1,FIELD_SKILLS[id].levels.length));
+          ranks[id] = Math.max(ranks[legacy],ranks[id] ?? 0);
+          delete ranks[legacy];
+          for (const slot of slots) if (slot?.id === legacy) slot.id = id;
+          if (own(timers,legacy)) {
+            valid(finite(timers[legacy],0,FIELD_SKILLS[id].time));
+            timers[id] = Math.max(timers[legacy],timers[id] ?? 0);
+            delete timers[legacy];
+          }
+        }
+      }
       for (const [id,rank] of Object.entries(ranks)) valid(fieldSkillAvailable(c.job,id) && Number.isInteger(rank) && finite(rank,1,FIELD_SKILLS[id].levels.length));
       valid(Array.isArray(slots) && slots.length === 2);
       const equipped = new Set();
@@ -114,7 +130,7 @@ export function validateState(s) {
     for (const key of ['healAt', 'potionAt', 'retreatAt']) valid(finite(c.tactics[key], 0, 0.95));
     valid(own(TARGET_PREFS, c.tactics.targetPref));
     valid(c.mapId === null || own(MAPS, c.mapId));
-    const field = c.mapId ? mapBounds(c.mapId) : null;
+    const field = c.mapId ? mapBounds(c.mapId) : lastFieldBounds;
     valid(c.partyId === null || /^p\d+$/.test(c.partyId));
     valid(Number.isInteger(c.level) && finite(c.level, 1, MAX_BASE_LEVEL) && Number.isInteger(c.jobLevel) && finite(c.jobLevel, 1, JOBS[c.job].jobLevelCap || (c.job === 'novice' ? 10 : 50)));
     valid(coordinate(c, field) && coordinate(c.home, field) && (c.destination === null || coordinate(c.destination, field)));
@@ -148,7 +164,7 @@ export function validateState(s) {
   }
   const monsterIds = new Set();
   for (const key of Object.keys(MAPS)) {
-    if (['morroc','lair','payon'].includes(key) && s.maps && !Object.hasOwn(s.maps, key)) continue;
+    if (['morroc','lair','payon',...EXPANSION_MAP_IDS].includes(key) && s.maps && !Object.hasOwn(s.maps, key)) continue;
     const m = s.maps?.[key]; valid(m && m.id === key && Array.isArray(m.monsters) && m.monsters.length <= 30);
     valid(finite(m.bossTimer, -1, 100) && typeof m.bossDefeated === 'boolean');
     const mapField = mapBounds(key);
@@ -162,7 +178,7 @@ export function validateState(s) {
       if (enemy.statuses === undefined) enemy.statuses = {};
       valid(enemy.statuses && typeof enemy.statuses === 'object' && !Array.isArray(enemy.statuses));
       for (const [status, record] of Object.entries(enemy.statuses)) valid(own(STATUS, status) && record && finite(record.remaining, 0, 30) && finite(record.potency, 0, 100) && ids.has(record.sourceId));
-      valid(finite(enemy.hp, -10000, 10000) && finite(enemy.timer, -10, 100) && finite(enemy.respawn, -1, 100));
+      valid(finite(enemy.hp, -10000, Math.max(10000,MONSTERS[enemy.kind].hp)) && finite(enemy.timer, -10, 100) && finite(enemy.respawn, -1, 100));
       valid(enemy.threatLock === undefined || finite(enemy.threatLock,0,4));
       valid(enemy.targetId === null || ids.has(enemy.targetId));
       valid(['idle', 'walk', 'attack'].includes(enemy.stance) && Number.isInteger(enemy.direction) && finite(enemy.direction, 0, 7));
@@ -259,7 +275,7 @@ export function validateState(s) {
   valid(s.milestones.enemiesDefeated === undefined || (Number.isSafeInteger(s.milestones.enemiesDefeated) && finite(s.milestones.enemiesDefeated)));
   valid(Array.isArray(s.journal) && s.journal.length <= 35 && s.journal.every(e => Number.isSafeInteger(e.id) && finite(e.time) && text(e.message, 500)));
   valid(s.nextId > Math.max(0, ...[...monsterIds, ...parties].map(id => Number(id.slice(1))), ...s.journal.map(e => e.id)));
-  for (const key of ['morroc','lair','payon']) if (!s.maps[key]) populateField(s, MAPS[key]);
+  for (const key of ['morroc','lair','payon',...EXPANSION_MAP_IDS]) if (!s.maps[key]) populateField(s, MAPS[key]);
   for (const field of ['cards', 'socketed']) {
     if (s.inventory[field] === undefined) s.inventory[field] = {};
     const stock = s.inventory[field];

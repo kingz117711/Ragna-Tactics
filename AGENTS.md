@@ -53,7 +53,7 @@ then brings them together for tactical boss encounters.
   generate substitute art, tint bodies, guess frame counts, or flatten animations.
   Read [Asset credits](ASSET-CREDITS.md); verify with `npm run assets:verify`.
 - The imported `source-catalog.json` files are provenance, not content rosters to
-  expose automatically. `public/assets/index.json` is the supported runtime subset.
+  expose automatically. `public/assets/index.json` and `public/assets/dungeon-mobs/catalog.json` define the supported runtime subset.
 - Staged monsters/cards come from `scripts/build_roster.py`; never hand-edit
   `src/roster.json` or the generated table in `docs/MOB-ROSTER.md`. Regenerate and
   run `--check` (included in `assets:verify`). Candidate destinations are not spawn
@@ -77,14 +77,16 @@ then brings them together for tactical boss encounters.
   pinned source. Gear sets must come from rAthena's own combinations: never invent a set
   or a house-rule bonus, and drop a bonus the stat model cannot honour rather than
   approximating it (`tests/sets.test.js`).
-- Terrain is decorative scenery with no collision. Imported tiles and props
-  (`public/assets/terrain/`, listed in `index.json` terrain) are drawn at native
-  scale and anchors. Do not add invisible obstacles. Add a tested navigation model
-  before introducing blocking terrain.
+- The first six fields have open ground. Prontera Culvert, Byalan Dungeon and
+  Mjolnir Dead Pit use authored walkway masks. Edit polygons in
+  `tools/world-art/dungeon-walkways.json` and regenerate with
+  `node scripts/build-dungeon-fields.mjs`. Keep deployment, movement, combat,
+  respawn and offline travel on the same connected ground. The field grid and
+  expanded minimap show the playable boundary.
 - No production backend, paid services, accounts, or deployment are configured.
   Avoid importing the old game's account/shop/social infrastructure into this game.
 
-For map work, start with [the authored map packages](tools/world-art/README.md) and [the next map task](docs/world-art/NEXT-AGENT.md). Register scenery, actor feet and minimap inputs on the same projected surface.
+For map work, start with [the authored map packages](tools/world-art/README.md) and [the next map task](docs/world-art/NEXT-AGENT.md). Use the textured height mesh for play. Register scenery, actor feet and minimap inputs on the same projected surface. Capture actual gameplay for visual review.
 
 ## Work and handoff
 

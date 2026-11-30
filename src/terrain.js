@@ -157,9 +157,10 @@ export const BIOMES = {
 export const MAP_BIOME = {
   meadow: 'prontera', forest: 'payon', payon: 'cave',
   morroc: 'sograt', arena: 'labyrinth', lair: 'dune',
+  'prontera-culvert':'cave', 'byalan-dungeon':'cave', 'mjolnir-dead-pit':'cave',
 };
 
-export const biomeFor = mapId => BIOMES[MAP_BIOME[mapId] || 'prontera'];
+export const biomeFor = mapId => BIOMES[MAPS[mapId]?.biome || MAP_BIOME[mapId] || 'prontera'];
 
 // Upstream's own tuned billboard factors, relative to the imported hero height.
 // The kit ships a character strip so every prop keeps its painted proportions;

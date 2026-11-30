@@ -8,7 +8,8 @@ await rm(output, { recursive: true, force: true });
 await mkdir(output);
 await cp(resolve(root, 'index.html'), resolve(output, 'index.html'));
 await cp(resolve(root, 'src'), resolve(output, 'src'), { recursive: true });
-await cp(resolve(root, 'public/assets'), resolve(output, 'assets'), { recursive: true });
+await cp(resolve(root, 'public/assets'), resolve(output, 'assets'), { recursive: true,
+  filter: path => !/[\\/]world-art[\\/][^\\/]+[\\/](detail|ground\.webp|overview\.webp)$/.test(path) });
 await cp(resolve(root, 'ASSET-CREDITS.md'), resolve(output, 'ASSET-CREDITS.md'));
 await cp(resolve(root, 'licenses'), resolve(output, 'licenses'), { recursive:true });
 await mkdir(resolve(output,'docs'),{recursive:true});
