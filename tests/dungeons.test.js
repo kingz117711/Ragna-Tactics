@@ -27,14 +27,14 @@ for (const id of EXPANSION_MAP_IDS) {
       assert.ok(s.inventory.zeny>zeny);
       assert.ok(decodeSave(encodeSave(s)).state.maps[id].bossDefeated);
       assert.equal(command(s,{type:'retreat',ids}),null);
-      advance(s,60); assert.ok(s.characters.every(c=>c.mapId===null));
+      assert.ok(s.characters.every(c=>c.mapId===null && c.status==='camp'));
       assert.equal(command(s,{type:'deploy',ids,mapId:id}),null);
       assert.equal(s.maps[id].bossDefeated,false);
       assert.ok(s.maps[id].monsters[0].hp>0);
     });
     continue;
   }
-  test(id + ' supports walking to both pockets and retreating through the entrance', () => {
+  test(id + ' supports walking to both pockets and immediate retreat from any floor', () => {
     const state = createGame(17), hero = state.characters[0], field = state.maps[id];
     assert.equal(command(state,{type:'deploy',ids:[hero.id],mapId:id}),null);
     assert.ok(field.monsters.every(enemy => onFloor(id,enemy)));
@@ -48,9 +48,13 @@ for (const id of EXPANSION_MAP_IDS) {
       }
       assert.ok(Math.hypot(x-hero.x,y-hero.y)<0.3,'reached hunt pocket');
     }
+    const oldMap = hero.mapId, oldPosition = { x: hero.x, y: hero.y };
     assert.equal(command(state,{type:'retreat',ids:[hero.id]}),null);
-    advance(state,140);
     assert.equal(hero.mapId,null);
+    assert.equal(hero.status,'camp');
+    assert.ok(state.effects.some(effect => effect.mapId === oldMap && effect.text === 'Recalled to camp'
+      && effect.x === oldPosition.x && effect.y === oldPosition.y));
+    assert.deepEqual([hero.x,hero.y],[0,0]);
   });
   test(id + ' farms without a camera while a second adventurer hunts South Prontera', () => {
     const state=createGame(88);

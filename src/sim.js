@@ -488,12 +488,20 @@ function point(p, mapId) {
   const b = mapBounds(mapId);
   return !!p && Number.isFinite(p.x) && Number.isFinite(p.y) && Math.abs(p.x) <= b.x && Math.abs(p.y) <= b.y;
 }
-// Retreat always targets the map's marked camp exit; older maps keep the original spot.
-function campPoint(c) {
-  const camp = MAPS[c.mapId]?.camp;
-  if (camp) return { x: camp.x, y: camp.y };
-  const bounds = mapBounds(c.mapId);
-  return { x: -Math.min(11, bounds.x - 1), y: Math.min(13, bounds.y - 1) };
+// Manual and safety retreats are an immediate recall. Keep the presentation
+// flourish on the field being left, then clear every live order before returning
+// the adventurer to the camp state.
+function returnToCamp(s, c) {
+  const mapId = c.mapId;
+  if (!mapId) return;
+  const origin = { x: c.x, y: c.y };
+  interruptCast(s, c);
+  effect(s, mapId, origin.x, origin.y, 'Recalled to camp', 'status', 'windWalk');
+  c.mapId = null; c.status = 'camp'; c.order = 'farm';
+  c.x = 0; c.y = 0; c.home = { x: 0, y: 0 };
+  c.targetId = null; c.destination = null; c.cast = null; c.stance = 'idle';
+  delete c.supportId;
+  log(s, c.name + ' returned to camp immediately.');
 }
 export function engaged(s, c) {
   return !!c.mapId && s.maps[c.mapId].monsters.some(m => m.hp > 0 && m.targetId === c.id);
@@ -1307,7 +1315,7 @@ function applyCommand(s, cmd) {
   if (cmd.type === 'focus' && !deployed.some(c => s.maps[c.mapId].monsters.some(m => m.id === cmd.targetId && m.hp > 0))) return 'Choose a living enemy on this map.';
   deployed.forEach((c, i) => {
     delete c.supportId;
-    if (cmd.type === 'retreat') { interruptCast(s, c); c.order = 'retreat'; c.status = 'retreating'; c.destination = campPoint(c); }
+    if (cmd.type === 'retreat') returnToCamp(s, c);
     else if (cmd.type === 'move') {
       if (!cmd.point) return;
       const b = mapBounds(c.mapId);
@@ -1944,16 +1952,10 @@ function tickCharacter(s, c, dt) {
   if (c.hp <= 0) { log(s, c.name + ' fell and returned to camp. Recover before redeploying.'); c.hp = 0; c.mapId = null; c.status = 'down'; c.targetId = null; c.destination = null; c.cast = null; return; }
   c.sp = Math.min(st.sp, c.sp + st.regen * dt);
   if (c.hp < st.hp * tactics.potionAt && c.potions > 0) { c.hp = Math.min(st.hp, c.hp + 65); c.potions--; effect(s, c.mapId, c.x, c.y, '+Potion', 'heal'); }
-  // Priority: an explicit Retreat is honored; an explicit Move finishes before
-  // safety automation interrupts it; otherwise low HP retreats before combat AI.
-  if (c.hp / st.hp < tactics.retreatAt && !['retreat', 'move'].includes(c.order)) {
-    c.order = 'retreat'; c.status = 'retreating'; c.destination = campPoint(c); c.targetId = null;
-    log(s, c.name + ' is retreating: HP below their threshold.');
-  }
-  if (c.order === 'retreat') {
-    interruptCast(s, c);
-    c.status = 'retreating';
-    if (move(c, c.destination || campPoint(c), st.speed * 1.3, dt)) { c.mapId = null; c.status = 'camp'; c.order = 'farm'; c.targetId = null; c.destination = null; log(s, c.name + ' returned safely to camp.'); }
+  // An explicit Move remains higher priority than the safety threshold. Every
+  // other retreat is an immediate return, like the manual recall command.
+  if (c.order === 'retreat' || (c.hp / st.hp < tactics.retreatAt && c.order !== 'move')) {
+    returnToCamp(s, c);
     return;
   }
   // Manual Move is an explicit short-lived order and always wins over automation.

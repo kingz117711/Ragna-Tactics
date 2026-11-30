@@ -24,7 +24,7 @@ export const MAPS = {
     monster: 'poring', alternateMonster: 'fabre', species: ['poring', 'fabre', 'lunatic'], miniBoss: 'mastering', count: 12, radius: 16, placementSeed: 1002,
     bounds: { x: 42, y: 32 },
     terrain: { base: 'grass_olive', accent: 'grass_blossom', path: 'dirt_path', edge: 'cliff_rock' },
-    camp: { x: -35, y: 26 }, deploy: { x: -27, y: 19 },
+    camp: { x: -35, y: 26 }, deploy: { x: -27, y: 19 }, worldGate: { x: 0, y: -30.5, label: 'World Gate' },
     loot: regionalLoot.meadow,
     zones: [
       { kind: 'poring', x: -25, y: 17, r: 12, label: 'Poring Pasture' },

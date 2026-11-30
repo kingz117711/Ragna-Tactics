@@ -1,19 +1,28 @@
 # Map visual pass — modern Ragnarok field rendering
 
-This document records how the six live fields are painted, why each pass exists,
-and the specific rendering rules that keep the result looking like a modern
-Ragnarok field instead of procedural noise. It is the reference for anyone
-changing `src/terrain.js`.
+This document records how the six representative field/biome families are
+painted, why each pass exists, and the rendering rules that keep Ragna Tactics'
+81-destination atlas looking like distinct Ragnarok locations instead of
+procedural noise. It is the reference for anyone changing the terrain renderer.
 
-The target was the look of **Ragnarok Origin** and **Ragnarok 3**: soft
-airbrushed ground, seams that never show, a field that reads as a *place* with
-volume, and scenery that layers cleanly over terrain. Three complaints drove the
-work: textures overlapping, no solid "box" feel, and visible transitions.
+**Ragnarok Origin and Ragnarok Online 3 are visual references, not renderers to copy.**
+Their published screenshots show fully modeled 3D characters and environments with
+busy MMO presentation. Ragna Tactics keeps its original pixel sprites, fixed-angle
+isometric terrain and compact tactical command HUD. This pass borrows only the
+readable landmarks, layered environment depth and clear biome separation; it does
+not convert the game to 3D or replace its tactical interface. Three complaints
+drove the terrain work: textures overlapping, no solid "box" feel, and visible
+transitions.
 
 ## Where the art lives
 
-All composition is in `src/terrain.js`. `src/data.js` stays gameplay-only.
-Six maps map to six biome palettes through `MAP_BIOME`:
+Rendering is layered: `src/terrain.js` paints ground/scenery recipes,
+`src/terrain-mesh.js` supplies the relief-aware surface, `src/world-art.js` selects
+field packages and props, and `src/renderer.js` composites the scene and picking.
+`src/data.js` stays gameplay-only. The six core palettes are selected directly by
+the original map IDs in `MAP_BIOME`; expanded atlas themes use
+`BIOME_PALETTE_ALIAS` for the shared ground wash and fog while their own
+material/prop recipes retain their visual identity:
 
 | Map | Biome key | Reads as |
 | --- | --- | --- |
@@ -187,8 +196,85 @@ the detailed tier replaces it on the next frame without ever blocking input.
   edge pixels (worst observed channel 31) may differ.
 - `npm test`, `npm run check`, `python3 scripts/import_assets.py --verify`,
   `npm run build`.
-- Visual sweep: all six maps at fit zoom and at gameplay zoom, plus close crops of
-  the road edge, the waterline, the bridge and the rim.
+- Visual sweep completed 2026-11-30 for six representative fields at Fit and 72%
+  gameplay zoom, plus the requested 11–24% map views and 72% combat view. Close
+  crops of the road edge, waterline, bridge and rim remain a separate terrain-art pass.
+
+## 2026-11-30 navigation, zoom and reference review
+
+The flat 81-destination rail is now six region controls; selecting one opens a
+scrollable destination branch to its right on desktop and a viewport-bounded sheet
+on phones. The World Gate at South Prontera has its own world hit target, persistent
+teal portal animation and a short expanding activation pulse. Its button and canvas
+hit route open the Prontera branch. Browser checks cover both activation paths,
+Escape dismissal, and phone menu scrolling above the command dock. The first-
+expedition coach is now limited to South Prontera so its location copy does not
+float over unrelated fields.
+
+### Requested zooms
+
+Captured at 1440×1000, centre camera, with the requested zoom readouts. The values
+below are the projected bounding box of each playable diamond, derived from its
+world bounds (the painted apron makes the visible art a little larger); they are
+not pixel-area or walkable-cell percentages.
+
+| Field | Zoom | Projected playable bounds | Share of 928×792 battlefield |
+| --- | ---: | ---: | ---: |
+| South Prontera (`meadow`, 42×32) | 11% | ≈358×179 px | 39% wide × 23% high |
+| Payon Forest (`forest`, 32×27) | 14% | ≈363×182 px | 39% wide × 23% high |
+| Sograt Desert (`morroc`, 33×27) | 13% | ≈343×172 px | 37% wide × 22% high |
+| Byalan Dungeon (40×32) | 24% | ≈760×380 px | 82% wide × 48% high |
+
+The first three have similar framing at the requested zooms, while Byalan reads much
+closer and nearly fills the battlefield width. South Prontera's branching crossroads
+and streams, Payon's forest loop and shrine markers, Sograt's sand basin/oasis, and
+Byalan's underwater pools, coral, crystals and entrance stay distinct. The original
+72% combat capture makes pixel sprites, hit text and local terrain props legible;
+follow or recenter on a skirmish because that crop cannot show distant exits too.
+
+### Six-map Fit and gameplay sweep
+
+A second pass captured each map at `renderer.fit()` and at a fixed 72% gameplay zoom,
+centred on the map origin, at the same 1440×1000 desktop viewport. These fit readouts
+are a separate camera mode from the requested 11–24% framing above. Fit uses the
+renderer’s 1.24 crop factor to fill the battlefield; distant edges/exits need a pan
+or follow-camera at either close gameplay zoom.
+
+| Map | Fit zoom | Fit capture | Gameplay capture |
+| --- | ---: | --- | --- |
+| South Prontera | 32% | `sweep-south-prontera-fit.png` | `sweep-south-prontera-gameplay-72.png` |
+| Payon Forest | 39% | `sweep-payon-forest-fit.png` | `sweep-payon-forest-gameplay-72.png` |
+| Sograt Desert | 39% | `sweep-sograt-desert-fit.png` | `sweep-sograt-desert-gameplay-72.png` |
+| Byalan Dungeon | 33% | `sweep-byalan-dungeon-fit.png` | `sweep-byalan-dungeon-gameplay-72.png` |
+| Glast Heim Chivalry 2F | 33% | `sweep-glast-heim-fit.png` | `sweep-glast-heim-gameplay-72.png` |
+| Mjolnir Dead Pit | 33% | `sweep-mjolnir-dead-pit-fit.png` | `sweep-mjolnir-dead-pit-gameplay-72.png` |
+
+At Fit, landmarks and field silhouettes remain legible across all six: Prontera’s
+crossroads/gate, Payon’s loop/torii, Sograt’s oasis and palms, Byalan’s tidal pools
+and coral, Glast Heim’s chivalry nave and memorial spires, and Mjolnir’s rail bed,
+mine supports and crystals. At 72%, the authored pixel sprites and local material
+textures read clearly, while far map edges are intentionally outside the camera.
+The six-map pass exposed unmapped expanded-theme palette tags that could leave the
+fog colour undefined; `BIOME_PALETTE_ALIAS` now resolves every atlas map, backed by
+a data regression. The final sweep completed with no browser page errors.
+
+### Direct visual comparison with Origin and RO3
+
+The review used actual published reference stills—not just text descriptions—and
+compared their scene rendering and UI against the local Fit and gameplay captures.
+
+| Reference | Stills reviewed | Visual contrast and design decision |
+| --- | --- | --- |
+| Ragnarok Origin | [Prontera/town still](https://www.siliconera.com/wp-content/uploads/2020/03/Ragnarok-Origin-Screenshots-01.jpg), [combat still](https://www.siliconera.com/wp-content/uploads/2020/03/Ragnarok-Origin-Screenshots-06.jpg); [Siliconera screenshot article](https://www.siliconera.com/ragnarok-origin-screenshots-give-players-a-glimpse-of-a-new-take-on-the-classic-mmorpg/) | Fully modeled 3D characters and town/field spaces, with a mobile-oriented, information-dense HUD. Ragna Tactics keeps its crisp pixel characters and fixed-angle terrain; it takes the landmark clarity, not the 3D camera or denser mobile overlay. |
+| Ragnarok Online 3 | [Prontera crowd still](https://onemoregame.ph/wp-content/uploads/2025/08/ragnarok-online-3-screenshot-1.jpg), [dungeon still](https://onemoregame.ph/wp-content/uploads/2025/08/ragnarok-online-3-screenshot-4.jpg); [One More Game screenshot article](https://onemoregame.ph/2025/08/ragnarok-online-3-reveals-gameplay-trailer/) | The 3D city/dungeon frames use detailed architecture, many modeled characters, bright volumetric-looking effects and a dense MMO presentation. Ragna Tactics instead keeps terrain and sprites as separate pixel-art layers, reserving the center for tactical map reading and the command deck for explicit Move/Hold/Farm/Retreat actions. |
+| Ragna Tactics | [South Prontera Fit](../artifacts/visual-review/sweep-south-prontera-fit.png), [Payon Forest Fit](../artifacts/visual-review/sweep-payon-forest-fit.png), [Byalan at 72%](../artifacts/visual-review/sweep-byalan-dungeon-gameplay-72.png), [combat at 72%](../artifacts/visual-review/combat-zoom-72.png) | A smaller party-management battlefield with a deliberately compact tactical HUD, clear region navigation, and pixel-sprite units over textured isometric fields. The comparison informed readable landmarks, biome contrast, and the World Gate/region-navigation affordance without replacing that identity. |
+
+The direct comparison is qualitative, not a matched-resolution or matched-camera
+benchmark. The main 2026-11-30 captures—including the requested `south-prontera-11.png`,
+`payon-forest-14.png`, `sograt-desert-13.png`, `byalan-dungeon-24.png`,
+`combat-zoom-72.png`, phone navigation, gate opening, and all 12 sweep images—are
+local review artifacts in `artifacts/visual-review/`, ignored by git. Reference
+images remain linked at their source; none were copied into the repository.
 
 ## Known gaps
 

@@ -159,12 +159,26 @@ test('out-of-bounds and non-finite movement orders cannot corrupt positions', ()
   assert.match(command(s, { type: 'move', ids, mapId: 'forest', point: { x: 33, y: 0 } }), /inside the battlefield/);
   assert.ok(s.characters.every(c => Number.isFinite(c.x)));
 });
-test('combat blocks instant redeployment; retreat reaches camp', () => {
+test('combat blocks redeployment, but Retreat recalls immediately and leaves a field effect', () => {
   const s = createGame(); deploy(s); const c = s.characters[0], m = s.maps.meadow.monsters[0];
   m.x = c.x; m.y = c.y; m.targetId = c.id;
   assert.match(command(s, { type: 'deploy', ids: ['c1'], mapId: 'forest' }), /Retreat/);
-  assert.equal(command(s, { type: 'retreat', ids: ['c1'] }), null); advance(s, 15);
-  assert.equal(c.mapId, null); assert.equal(c.status, 'camp');
+  assert.equal(command(s, { type: 'retreat', ids: ['c1'] }), null);
+  assert.equal(c.mapId, null); assert.equal(c.status, 'camp'); assert.equal(c.order, 'farm');
+  assert.deepEqual([c.x, c.y], [0, 0]);
+  assert.ok(s.effects.some(effect => effect.mapId === 'meadow' && effect.text === 'Recalled to camp'));
+  assert.equal(command(s, { type: 'deploy', ids: ['c1'], mapId: 'forest' }), null, 'the recalled adventurer can redeploy immediately');
+});
+test('automatic safety retreat returns to camp in one tick', () => {
+  const s = createGame(); deploy(s, 'meadow', ['c1']);
+  const c = s.characters[0];
+  command(s, { type: 'tactic-config', ids: ['c1'], key: 'retreatAt', value: 0.8 });
+  c.hp = Math.round(stats(c).hp * 0.55);
+  tick(s);
+  assert.equal(c.mapId, null);
+  assert.equal(c.status, 'camp');
+  assert.equal(c.order, 'farm');
+  assert.ok(s.effects.some(effect => effect.mapId === 'meadow' && effect.text === 'Recalled to camp'));
 });
 test('defeat stops a character; recovery is an explicit camp action', () => {
   const s = createGame(); deploy(s, 'meadow', ['c1']); const c = s.characters[0]; c.hp = 0;
@@ -272,8 +286,8 @@ test('expedition goals progress in order, persist through completion, and unlock
   assert.equal(s.milestones.expeditionStep, 1);
   gainExp(s, s.characters[0], 0, 1000); gainExp(s, s.characters[1], 0, 1000); advance(s, 0.1);
   assert.equal(s.milestones.expeditionStep, 2);
-  command(s, { type: 'retreat', ids }); advance(s, 20);
-  assert.ok(s.characters.every(c => !c.mapId));
+  command(s, { type: 'retreat', ids });
+  assert.ok(s.characters.every(c => !c.mapId && c.status === 'camp'));
   assert.equal(command(s, { type: 'promote', ids: ['c1'], job: 'swordsman' }), null);
   assert.equal(s.milestones.expeditionStep, 2, 'one job choice does not complete the two-character job goal');
   assert.equal(command(s, { type: 'promote', ids: ['c2'], job: 'archer' }), null);
@@ -345,18 +359,22 @@ test('focused targets chase into attack range but never damage remotely or escap
   assert.equal(archer.targetId, null);
   assert.deepEqual([archer.x, archer.y], [0, 0], 'an unreachable focus target does not pull a ranged follower away from Hold');
 });
-test('manual movement finishes before automatic retreat and all automatic repositioning stays in bounds', () => {
+test('manual movement finishes before automatic recall and all repositioning stays in bounds', () => {
   const s = createGame(); promote(s, 0, 'archer'); deploy(s, 'meadow', ['c1']);
-  const archer = s.characters[0];
+  const archer = s.characters[0], destination = { x: -5, y: 20 };
   command(s, { type: 'tactic-config', ids: ['c1'], key: 'retreatAt', value: 0.7 });
   archer.hp = stats(archer).hp * 0.5;
-  command(s, { type: 'move', ids: ['c1'], point: { x: -5, y: 20 } });
+  command(s, { type: 'move', ids: ['c1'], point: destination });
   tick(s);
   assert.equal(archer.order, 'move', 'safety automation must not cancel a deliberate Move mid-route');
-  let observedRetreat = false;
-  for (let i = 0; i < 200 && archer.mapId; i++) { tick(s); if (archer.order === 'retreat') observedRetreat = true; }
-  assert.ok(observedRetreat, 'safety retreat resumes once the manual move completes');
-  assert.equal(archer.status, 'camp');
+  let reachedDestinationBeforeRecall = false;
+  for (let i = 0; i < 200 && archer.mapId; i++) {
+    const before = { x: archer.x, y: archer.y };
+    tick(s);
+    if (!archer.mapId) reachedDestinationBeforeRecall = Math.hypot(before.x - destination.x, before.y - destination.y) < 0.1;
+  }
+  assert.ok(reachedDestinationBeforeRecall, 'the explicit Move completes before the next safety tick recalls them');
+  assert.equal(archer.status, 'camp'); assert.equal(archer.order, 'farm');
   const bounds = mapBounds('meadow');
   assert.ok(Math.abs(archer.x) <= bounds.x && Math.abs(archer.y) <= bounds.y);
 });
@@ -963,4 +981,3 @@ test('boss maps spawn Boss at slot 0 with 4 retinue bodyguards and clear retinue
   assert.equal(arena.bossDefeated, true);
   assert.ok(arena.monsters.every(m => m.hp <= 0), 'surviving retinue bodyguards clear when the Boss falls');
 });
-

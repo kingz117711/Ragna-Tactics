@@ -50,11 +50,12 @@ survives reloads and older v1 saves can advance without a schema bump.
 
 Manual move overrides farming, then becomes hold at the destination. Resume
 explicitly restores auto farming and a marked hunting area. Hold acquires nearby
-enemies around the held point. Focus prioritizes an enemy. Retreat moves toward the
-camp exit. Frontliners close to engage; ranged roles hold a role-specific attack
+enemies around the held point. Focus prioritizes an enemy. Retreat immediately
+recalls the selected adventurers to camp and leaves a short map-scoped return effect.
+Frontliners close to engage; ranged roles hold a role-specific attack
 distance; supports stay with their party and heal within range. Farm target selection
 can assist the leader or prioritize nearest/lowest-HP enemies. Followers do not chase
-retreating leaders, and an active member takes over if a leader falls. There is no
+recalled leaders, and an active member takes over if a leader falls. There is no
 pathfinding yet; world-space leashes prevent indefinite target chasing.
 
 Automatic skills obey each character's saved auto-skill toggle, cooldown/SP, ranges,

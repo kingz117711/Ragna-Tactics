@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-30 — Regional field navigation, World Gate and immediate retreat
+
+- Replaced the flat 81-map rail with six region controls and a scrollable destination branch to the right, including level range, field/dungeon/boss type and live roster presence.
+- Added a South Prontera World Gate with a canvas hit target, continuous teal portal animation and an expanding activation pulse; both the button and field interaction open Prontera destinations.
+- Manual Retreat and automatic HP-safety retreat now recall immediately to camp, clear live orders and leave a map-scoped return effect. Updated button/tactics copy, tests and direction/architecture docs.
+- Completed six-map Fit/72% gameplay captures, the requested 11–24% map views, 72% combat crop, phone sheet and gate pulse under ignored `artifacts/visual-review/`; documented a direct visual comparison with Origin and RO3 reference stills in `MAP-VISUAL-PASS.md`.
+- The sweep exposed expanded map themes without a renderable fog palette. Added explicit palette aliases and a regression over all 81 maps; the South Prontera first-expedition coach now stays on its labeled start map.
+- Verification: `npm test` (303), `npm run check` (27 modules), asset verification, `npm run build`, build-browser smoke, and the full Playwright suite (61/61).
+
 ## 2026-11-29 — Textured field platform
 
 - Replaced the painted gameplay terrain with culled height-mesh chunks, blended ground materials, animated shallows, underwater caustics and wind-driven ground cover.

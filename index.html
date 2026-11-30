@@ -88,7 +88,7 @@
         <strong>World atlas</strong>
         <small id="atlas-count"></small>
       </button>
-      <nav id="map-list" aria-label="Playable locations"></nav>
+      <nav id="map-list" aria-label="Playable regions"></nav>
       <div class="camp-card" hidden></div>
     </aside>
 
@@ -140,6 +140,9 @@
         <div class="map-heading-top">
           <span class="eyebrow" id="map-tier">FIELD · LV 1–4</span>
           <span class="live-indicator">LIVE</span>
+          <button id="world-gate-button" class="world-gate-button" type="button" data-world-gate aria-controls="map-destinations" aria-expanded="false" hidden title="Open the South Prontera World Gate">
+            <span aria-hidden="true">◈</span>World Gate
+          </button>
         </div>
         <h1 id="map-name">South Prontera</h1>
         <p id="map-subtitle">A quiet beginning</p>
@@ -255,7 +258,7 @@
             <button type="button" data-action="hold" title="Hold current position (H)"><span>◇</span>Hold<kbd>H</kbd></button>
             <button type="button" data-action="resume" title="Resume farming (R)"><span>↻</span>Farm<kbd>R</kbd></button>
             <button type="button" data-action="skill" title="Use selected character's skill (Q)"><span>✧</span>Skill<kbd>Q</kbd></button>
-            <button type="button" data-action="retreat" class="retreat" title="Retreat to camp (T)"><span>↩</span>Retreat<kbd>T</kbd></button>
+            <button type="button" data-action="retreat" class="retreat" title="Return to camp immediately (T)"><span>↩</span>Retreat<kbd>T</kbd></button>
             <button type="button" data-action="recover" class="recover" title="Recover selected adventurers at camp. Free."><span>✚</span>Recover at camp</button>
           </div>
           <button class="primary deploy-button" type="button" data-action="deploy">Deploy <span>↗</span></button>
@@ -281,6 +284,7 @@
     </div>
   </div>
 
+  <div id="map-destinations" class="map-destinations" aria-label="Regional destinations" hidden></div>
   <div id="toast" class="toast" role="status" hidden></div>
   <dialog id="modal" aria-labelledby="modal-title">
     <div class="modal-top">

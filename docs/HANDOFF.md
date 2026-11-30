@@ -262,14 +262,15 @@ camera position when they open and close. Reduced-motion users get no panel or
 order animation.
 
 Rules to keep: redeploying starts a fresh expedition and clears the old hunting area.
-Redeploying or switching maps while in a fight is refused; retreat to camp first.
-Terrain is decorative and has no collision yet. Detailed chunks use a 160-entry
+Redeploying or switching maps while in a fight is refused; invoke Retreat for an
+immediate return to camp. Terrain is decorative and has no collision yet. Detailed chunks use a 160-entry
 cache. The wide view uses a separate three-map overview cache.
 
-Open gaps: no authored South Prontera layout exists upstream, so the layout is
-procedural. Other terrain families (sand, water, cliff, bridge) are unimported. There
-is no navigation or collision model. The Eddga import is not present in this
-workspace, and the Endless Tower task in NEXT-AGENT.md is now deferred.
+Open gaps: the field packages are authored/procedurally assembled rather than
+imported from official map files, and raised scenery does not add physical collision.
+The region menu/atlas route among destinations; generated dungeon floor grids provide
+walkable route checks inside applicable dungeons. The Eddga import is not present in
+this workspace, and the Endless Tower task in NEXT-AGENT.md is now deferred.
 
 ## Transcendent jobs
 
@@ -356,8 +357,8 @@ Basic attack and skill damage now revalidates map identity and actual attack ran
 resolution. Target locks, leader assistance, Hold/focus and farm-radius behavior respect
 their intended hunting boundaries; valid leader targets take precedence over stale
 follower locks while farming. Movement/ranged kiting is clamped to field bounds, manual
-movement finishes before automatic retreat, and linked members recover without chasing
-a retreating leader. Regression cases exercise these rules.
+movement finishes before an immediate automatic safety return, and linked members
+recover without chasing a returning leader. Regression cases exercise these rules.
 
 The expedition panel now tracks six ordered goals: deploy the starting Novices, reach
 Novice Job Lv. 10, choose both first jobs, prepare a party and supplies, defeat Baphomet,
@@ -386,11 +387,33 @@ refreshes; retreat thresholds can use 1% increments so saved presets are represe
 Browser Chromium used the temporary `/tmp/chromium` binary with the `AWS_LAMBDA_JS_RUNTIME`
 and `LD_LIBRARY_PATH` environment settings; this did not change package manifests.
 
+## Follow-up navigation and retreat pass — 2026-11-30
+
+The left rail now renders the six atlas regions; opening one branches to a bounded,
+scrollable destination list on the right (a phone sheet above the command dock).
+South Prontera's World Gate is both a visible field object and a clickable canvas
+hit target; its activation pulse and button route open the Prontera destinations.
+Manual and HP-safety retreats now return to camp immediately and leave a short
+field-side `Recalled to camp` effect. Deployment remains blocked during combat
+until the player chooses Retreat.
+
+Visual captures include the requested South Prontera 11%, Payon Forest 14%, Sograt
+13%, Byalan Dungeon 24%, combat 72%, phone destination sheet, gate pulse, and all
+six representative maps at Fit and 72% gameplay zoom. They are under
+`artifacts/visual-review/` (ignored by git); projected bounds, the direct Origin/RO3
+reference comparison, and remaining visual gaps are in `MAP-VISUAL-PASS.md`.
+
+Latest verification: `npm test` (303/303), `npm run check` (27 modules),
+`npm run assets:verify`, `npm run build`, `npm run test:build`, and the full
+Playwright suite (61/61) all pass. The palette-coverage regression includes all 81
+atlas maps; the six-map browser capture completed with no page errors.
+
 ## Start and limitations
 
 Read `AGENTS.md`, `docs/GAME-DIRECTION.md`, `docs/ARCHITECTURE.md`, and
 `docs/TESTING.md`. Run `npm ci && npm start`; the local preview binds to
-`0.0.0.0:5173` for Arena preview. The PR #2 head remains the baseline for this work.
+`0.0.0.0:5173` for Arena preview. This work is on `arena/3a3753fd-ragna-tactics`,
+based on `fab47bd9752c6c334c4814f6053e996aaf34bf3a`; older PR #2 notes are historical.
 
 The automated browser run is desktop Chromium with narrow-viewport and input-mode
 scenarios, not physical-device or full multi-browser verification. A complete

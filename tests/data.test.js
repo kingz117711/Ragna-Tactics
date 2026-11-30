@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from '../src/atlas.js';
 import { MAPS, GEAR_ITEMS, JOBS, JOB_ROLES, ROLE_LABELS, classBuilds, jobChoices, jobLineage, promotionRequirement } from '../src/data.js';
+import { biomeFor } from '../src/terrain.js';
 
 test('Renewal and expanded job branches form valid parent-linked promotion paths', () => {
   for (const [id, job] of Object.entries(JOBS)) {
@@ -44,4 +45,11 @@ test('the atlas covers each level through 150 and lists each live map once', () 
     for (const item of map.loot || []) assert.ok(GEAR_ITEMS[item], map.id + ' loot ' + item);
   }
   assert.equal(filterAtlas([126,150],true).flatMap(r=>r.destinations).length, 11);
+});
+
+test('every atlas map resolves to a renderable terrain palette', () => {
+  for (const [id, map] of Object.entries(MAPS)) {
+    const palette = biomeFor(id);
+    assert.ok(palette?.ground && palette?.fog, `${id} (${map.biome || 'legacy'}) has a ground and fog palette`);
+  }
 });
