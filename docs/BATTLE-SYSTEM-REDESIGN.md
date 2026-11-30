@@ -32,7 +32,42 @@
   intact and the `chatUi` init is guarded by try/catch → safe fallback, so a
   stale `localStorage` value cannot break it. See §5 for the open question.
 
-All 92 renderer/sim unit tests still pass after the combat-text change.
+- **World chat minimized state (fixed).** Minimise now **closes the chat panel
+  completely** — no leftover 224 px strip clashing with the dock — and leaves a
+  single rounded **"▴ Chat"** restore pill (bottom-left on desktop, floating
+  pill on phones). Clicking it (or the old `−/＋` tool) reopens with the open
+  animation. A **Reset chat layout** button in Settings → Chat layout also
+  clears saved prefs and re-renders.
+- **Phase B shipped — attack swings compressed into the sim window.** The
+  sprite's full swing now plays at an accelerated rate fitted to the
+  simulation's attack window (`attackFlash` ≈ 0.4–0.5 s, floor 260 ms) instead
+  of over-holding the attack pose across later sim decisions — units resume
+  walking/retargeting the moment the sim does, and fast attackers visibly chain
+  swings. Walk interpolation was already sub-step smooth.
+- **Phase C shipped — render-path cost cuts.** Nameplate glow switched from
+  per-unit per-frame `ctx.shadowBlur` to a cheap double-stroke outline; combat
+  text is now density-capped to the newest 24 text effects per frame
+  (flourishes always play; the `combatText` display filter is unchanged).
+  Terrain was audited and is **already GPU-accelerated WebGL2 with frame-skip
+  caching** (`terrain-mesh.js › lastKey`), so no terrain cache was needed.
+- **Phase D/E shipped — battle deck redesigned.** The Orders pane is now:
+  **Auto-battle toggle** (`O`, reflects selection state, drives
+  `tactic-config autoSkill`) + **tactic preset chips** (Safe / Balanced / Aggro
+  / Farmer / Boss — three new presets added to `TACTICS` + `TACTIC_PRESETS`)
+  + the four battle overrides (Move `M`, Hold `H`, Skill `Q`, Retreat `T`) +
+  Deploy. **Hunt area, Farm and Recover at camp moved to Party & Tactics →
+  Field assignments.** A footnote reminds: steering one member carries the
+  whole party.
+- **Phase F shipped (mostly pre-existing, now surfaced).** The sim already
+  expands orders to the whole party (`expandSelection`) — the deck footnote and
+  Move tooltip now say so; deploying a party now auto-binds the **follow camera
+  to the party leader** and preselects the squad.
+- **Phase G shipped (mobile).** New deck rows have phone breakpoints (compact
+  chips, hidden footnote); the mobile minimized chat uses the same restore
+  pill; new characters already default to `autoSkill: true` via the `safe`
+  preset, i.e. **auto-battle on by default**.
+
+All unit tests pass after each change (`npm test`).
 
 ---
 
@@ -208,28 +243,14 @@ For each non-lead party member each tick:
 
 ---
 
-## 5. World-chat UI — open question (needs owner input)
+## 5. World-chat UI — resolved
 
-I could **not** reproduce a chat defect from the current tree:
-- `index.html` chat markup, `src/styles/hud.css` `.chat-box`/`.command-deck`,
-  and `src/app.js › renderChat` are all intact.
-- `git` shows a single clean commit on this branch (`arena/7c1ff564-…`) with
-  **no patch/diff file** anywhere in the repo to "recover", and the working
-  tree is clean.
-- `chatUi` is parsed inside try/catch and validates `tab`/`size`/`minimized`,
-  so a bad `localStorage` value can't break the wiring.
-
-Because I can't see the attached screenshot and there is no recoverable prior
-patch in the repo, I need **one of**:
-1. a short description of the exact symptom (e.g. "tabs don't switch", "log
-   won't scroll", "chat overlaps the command bar", "World tab is blank"), **or**
-2. the previous chat HTML/snippet you want restored, **or**
-3. confirmation that a hard "Reset chat layout" button (clears
-   `ragna-tactics:chat-ui` + re-renders) would resolve it — I can add that
-   defensively in one small edit.
-
-Once I have the symptom I'll apply a precise, tested fix (the chat has unit
-coverage paths and the change surface is small).
+Owner confirmed (2026-11-30) the chat itself works; the actual breakage was the
+**minimised state**: it kept a 224 px strip (header + tabs) inside the bottom
+dock and clashed with the command deck. Fixed per §0 — minimise now closes the
+panel entirely and leaves a single restore pill. A **Reset chat layout** button
+in Settings → Chat layout remains as a recovery path for stale
+`localStorage['ragna-tactics:chat-ui']`.
 
 ---
 
@@ -238,16 +259,16 @@ coverage paths and the change surface is small).
 | Phase | Scope | Risk | Files |
 |---|---|---|---|
 | **A (done)** | RO floating combat text | low | `renderer.js`, `sim.js` |
-| **B** | Animation clock decoupled from `STEP`; cancel attack recovery | med | `renderer.js`, `sim.js` |
-| **C** | Kill `shadowBlur`, cache terrain, batch/combat-text atlas | med | `renderer.js` |
-| **D** | Battle deck → Auto-battle + Tactic chips + manual overrides | med | `index.html`, `hud.css`, `app.js`, `skills-ui.js` |
-| **E** | Deploy/Guild screen absorbs move/hunt/farm/deploy | med | `app.js`, `index.html` |
-| **F** | Party lead/follow + party auto-AI + follow-cam binding | med | `sim.js`, `app.js`, `renderer.js` |
-| **G** | Mobile one-thumb UX pass + auto-on-by-default | low | `responsive.css`, `app.js` |
+| **B (done)** | Swing compressed into the sim attack window; no over-hold | med | `renderer.js` |
+| **C (done)** | Kill nameplate `shadowBlur`; cap combat text; terrain audited (already cached) | med | `renderer.js` |
+| **D (done)** | Battle deck → Auto-battle toggle + Tactic chips + 4 battle overrides | med | `index.html`, `hud.css`, `responsive.css`, `app.js`, `data.js` |
+| **E (done)** | Hunt/Farm/Recover relocated to Party & Tactics → Field assignments | med | `index.html`, `hud.css` |
+| **F (done)** | Party order expansion (pre-existing) surfaced; follow-cam bound to leader on deploy | med | `app.js` |
+| **G (done)** | Mobile breakpoints for the new deck; restore pill; auto-on default (pre-existing) | low | `responsive.css`, `app.js` |
 
-Phases A–C are pure presentation/perf and safe to ship first (they directly
-fix "slow & sloppy"). D–G are the control/party redesign and should be reviewed
-against this doc before starting.
+Remaining follow-ups (optional, behind review): a glyph-atlas for combat text,
+an explicit Deploy/Guild modal that absorbs multi-map assignment management,
+and party-wide tactic adoption for newly joined members.
 
 ---
 

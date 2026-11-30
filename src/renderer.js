@@ -587,14 +587,18 @@ export class Renderer {
       const swungAgain = c.stance === 'attack' && ((c.attackSwing || 0) !== (last?.swing ?? (c.attackSwing || 0)) || c.attackFlash > (last?.flash ?? 0) + 1e-6);
       const started = last?.stance === c.stance && !swungAgain ? last.started : s.time;
       const swungAt = swungAgain ? s.time : (last?.swungAt ?? -Infinity);
-      this.animations.set(c.id, { stance: c.stance, flash: c.attackFlash, swing: c.attackSwing, started, swungAt });
-      // Once a unit swings, the whole attack action plays out — including the
-      // recovery frames after the simulation's 0.4 s attack flash ends.
+      // RO-feel pacing: play the sprite's full swing, but compressed into the
+      // simulation's attack window (attackFlash ≈ 0.4–0.5 s) rather than
+      // over-holding the attack pose across later sim decisions — the unit
+      // resumes walking/retargeting the moment the sim does.
       const swingMs = hero ? this.sprites.attackMs(c) : 900;
-      const stillSwinging = (s.time + frameRemainder - swungAt) * 1000 < swingMs;
+      const swingWindow = swungAgain || !last ? Math.max((c.attackFlash || 0.4) * 1000, 260) : (last.windowMs || 400);
+      this.animations.set(c.id, { stance: c.stance, flash: c.attackFlash, swing: c.attackSwing, started, swungAt, windowMs: swingWindow });
+      const swingRate = Math.max(1, swingMs / swingWindow);
+      const stillSwinging = (s.time + frameRemainder - swungAt) * 1000 < swingWindow;
       const stance = c.stance === 'attack' || stillSwinging ? 'attack' : c.stance;
       const animationStart = c.stance === 'attack' ? started : (stillSwinging ? swungAt : started);
-      const ms = Math.max(0, s.time + frameRemainder - animationStart) * 1000;
+      const ms = Math.min(Math.max(0, s.time + frameRemainder - animationStart) * 1000 * swingRate, swingMs);
       const unitScale = hero ? FIELD_SPRITE_SCALE : FIELD_SPRITE_SCALE * (isBossUnit ? 1.24 : isMiniBossUnit ? 1.18 : isEliteUnit ? 1.12 : 1);
       const frame = hero ? this.sprites.hero(ctx,c,ms,stance,c.direction,FIELD_SPRITE_SCALE)
         : this.sprites.monster(ctx,c,ms,unitScale);
@@ -616,10 +620,12 @@ export class Renderer {
       }
       if (hero || hovered === c.id || isMiniBossUnit || isEliteUnit) {
         ctx.font = `${11 / Math.max(z, 0.65)}px 'Segoe UI', sans-serif`; ctx.textAlign = 'center';
+        // Outline by double-stroke instead of shadowBlur: same readability at a
+        // fraction of the per-unit per-frame canvas cost.
+        ctx.lineWidth = 3 / Math.max(z, 0.65); ctx.strokeStyle = '#102421ee';
+        ctx.strokeText(hero ? c.name : monsterLabel(c), 0, barY - 7);
         ctx.fillStyle = hero ? '#fff4d7' : isMiniBossUnit ? '#ecd4ff' : isEliteUnit ? '#ffe29a' : '#ead3bd';
-        ctx.shadowColor = '#102421'; ctx.shadowBlur = 5;
         ctx.fillText(hero ? c.name : monsterLabel(c), 0, barY - 7);
-        ctx.shadowBlur = 0;
         if (hero && c.partyId) { ctx.fillStyle = '#e0c48b'; ctx.fillRect(-3, 10, 6, 3); }
       }
       ctx.restore();
@@ -673,6 +679,9 @@ export class Renderer {
     const ctx = this.ctx, z = this.camera.zoom, reduced = this.reducedMotion.matches;
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    // Density guard: during big fights the cap keeps the newest two dozen text
+    // effects (flourishes always play) so per-frame text cost stays bounded.
+    const textBudget = new Set(effects.filter(e => e.kind !== 'fx' && e.mapId === this.mapId).slice(-24));
     for (const e of effects) {
       if (e.mapId !== this.mapId) continue;
       // GM gallery effects carry their own lifetime and no text; they exist only
@@ -680,6 +689,7 @@ export class Renderer {
       const lifetime = e.life0 || EFFECT_LIFETIME;
       const age = clamp(lifetime - e.life + frameRemainder, 0, lifetime);
       if (e.kind === 'fx') { if (e.fx) this.drawSkillFx(this.screen(e), e.fx, age * (EFFECT_LIFETIME / lifetime), z); continue; }
+      if (!textBudget.has(e)) continue;
       const emphasized = EMPHASIZED_HITS.has(e.kind);
       const point = this.screen(e);
       if (point.x < -90 || point.x > this.width + 90 || point.y < -40 || point.y > this.height + 220) continue;

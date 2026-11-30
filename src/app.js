@@ -473,6 +473,11 @@ function renderUI() {
   const pressed = { move: orderMode === 'move', rally: orderMode === 'rally', hold: !!units.length && activeOrders.every(v => v === 'hold'),
     resume: !!units.length && activeOrders.every(v => v === 'farm'), retreat: !!units.length && activeOrders.every(v => v === 'retreat') };
   for (const [action, value] of Object.entries(pressed)) document.querySelector(`[data-action="${action}"]`).setAttribute('aria-pressed', String(value));
+  const autoButton = $('auto-battle');
+  if (autoButton) autoButton.setAttribute('aria-pressed', String(!!units.length && units.every(c => effectiveTactics(c).autoSkill)));
+  document.querySelectorAll('[data-tactic]').forEach(chip => {
+    chip.dataset.active = String(!!units.length && units.every(c => c.tactic === chip.dataset.tactic));
+  });
   $('hunt-tools').hidden = orderMode !== 'rally';
   $('order-instruction').textContent = orderMode === 'rally' ? 'Tap the centre of your hunting area · Esc to cancel' : 'Choose a destination · Esc to cancel';
   $('battlefield').style.cursor = orderMode ? 'crosshair' : hovered ? 'pointer' : 'grab';
@@ -629,6 +634,9 @@ function deployment(destinationId = renderer.mapId, partyId = null) {
     if (issue(cmd, { close: true, quiet: true })) { coachDismissed = true; switchMap(mapId);
       const actor=state.characters.find(c=>group.ids.includes(c.id));
       if(MAPS[mapId].arrivalZoom && actor){renderer.camera.zoom=MAPS[mapId].arrivalZoom;renderer.centerOn(actor);}
+      // Party deploys steer the leader and the camera follows them; members fan out via formation.
+      const lead = state.characters.find(c => group.ids.includes(c.id) && isLeader(state, c)) || actor;
+      if (lead) { renderer.followId = lead.id; selected = new Set(group.ids); }
       toast('Expedition started. Your adventurers will farm automatically.'); }
   };
 }
@@ -2511,6 +2519,7 @@ document.addEventListener('click', event => {
       if (!ids.length) return toast('Select adventurers at camp to recover.');
       if (issue({ type: 'recover', ids }, { quiet: true })) toast('Recovered at camp.');
     }
+    else if (action === 'auto') toggleAutoBattle();
     else if (action === 'spellbook') spellbook(); else if (action === 'builds') buildBook(); else if (action === 'attributes') attributes(); else if (action === 'equipment') equipment(); else if (action === 'rename') rename(); else if (action === 'leader') issue({ type: 'leader' });
     else if (action === 'move' || action === 'rally') {
       if (action === 'rally' && MAPS[renderer.mapId].boss) return toast('Choose a farming field to mark a hunting area.');
@@ -2519,6 +2528,14 @@ document.addEventListener('click', event => {
       renderUI();
     }
     else issue({ type: action });
+  }
+  const tacticChip = event.target.closest('[data-tactic]');
+  if (tacticChip) {
+    if (!selectedCharacters().length) return toast('Select adventurers to set a tactic.');
+    if (issue({ type: 'tactic', tactic: tacticChip.dataset.tactic }, { quiet: true })) {
+      toast(`Tactic: ${TACTICS[tacticChip.dataset.tactic]?.name || tacticChip.dataset.tactic}.`);
+      renderUI();
+    }
   }
   const refine = event.target.closest('[data-refine]');
   if (refine && issue({ type:'refine',rank:Number(refine.dataset.refine) },{quiet:true})) equipment();
@@ -2878,6 +2895,15 @@ $('stack-close').onclick = () => {
 // whenever the mouse was off-centre). The buttons and keyboard use the same
 // centre-anchored renderer.zoom with the same shared zoom limits.
 canvas.addEventListener('wheel', event => { if (!ready) return; event.preventDefault(); renderer.zoom(Math.exp(-event.deltaY * 0.001)); renderUI(); }, { passive: false });
+function toggleAutoBattle() {
+  const sel = selectedCharacters();
+  if (!sel.length) return toast('Select adventurers first.');
+  const turnOn = !sel.every(c => effectiveTactics(c).autoSkill);
+  if (issue({ type: 'tactic-config', key: 'autoSkill', value: turnOn }, { quiet: true })) {
+    toast(turnOn ? 'Auto-battle on — skills, potions and retreat follow the tactic.' : 'Auto-battle off — skills are manual.');
+    renderUI();
+  }
+}
 document.addEventListener('keydown', event => {
   if (!ready || modal.open || event.ctrlKey || event.metaKey || event.altKey || ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName)) return;
   const key = event.key.toLowerCase();
@@ -2893,6 +2919,7 @@ document.addEventListener('keydown', event => {
   else if (key === '+' || key === '=') renderer.zoom(1.15);
   else if (key === '-') renderer.zoom(1 / 1.15);
   else if ({ h: 'hold', r: 'resume', q: 'skill', t: 'retreat' }[key]) issue({ type: { h: 'hold', r: 'resume', q: 'skill', t: 'retreat' }[key] });
+  else if (key === 'o') toggleAutoBattle();
   else return;
   event.preventDefault(); renderUI();
 });
@@ -2983,6 +3010,8 @@ function renderChat() {
   if (!box || !state) return;
   box.dataset.size = chatUi.size;
   box.classList.toggle('minimized', chatUi.minimized);
+  const restore = $('chat-restore');
+  if (restore) restore.hidden = !chatUi.minimized;
   $('chat-size').textContent = 'Size ' + chatUi.size.toUpperCase();
   $('chat-min').textContent = chatUi.minimized ? '+' : '\u2212';
   $('chat-min').setAttribute('aria-expanded', String(!chatUi.minimized));
@@ -3029,6 +3058,11 @@ $('chat').addEventListener('click', event => {
     return;
   }
   if (event.target.closest('#chat-size')) { chatUi.size = CHAT_SIZES[(CHAT_SIZES.indexOf(chatUi.size) + 1) % CHAT_SIZES.length]; saveChatUi(); renderChat(); return; }
+  if (event.target.closest('#chat-restore')) {
+    chatUi.minimized = false; chatKey = ''; saveChatUi(); renderChat();
+    animatePanelOpen(document.querySelector('#chat .chat-body'), 'bottom');
+    return;
+  }
   if (event.target.closest('#chat-min')) {
     chatUi.minimized = !chatUi.minimized; chatKey = ''; saveChatUi(); renderChat();
     if (!chatUi.minimized) animatePanelOpen(document.querySelector('#chat .chat-body'), 'bottom');

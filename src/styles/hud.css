@@ -1591,11 +1591,41 @@ body.maps-collapsed .sidebar {
 }
 
 .chat-box.minimized {
-  width: 224px;
+  width: auto;
+  flex: 0 0 auto;
+  border-right: none;
+  background: transparent;
+  justify-content: center;
 }
 
+.chat-box.minimized .chat-head,
 .chat-box.minimized .chat-body {
   display: none;
+}
+
+/* Minimized chat collapses to a single restore pill — no leftover panel. */
+.chat-restore {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 12px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-header-tint), var(--surface-glass-strong);
+  color: var(--text-bright, #f3e8cf);
+  font: 650 13px 'Segoe UI', system-ui, sans-serif;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: var(--shadow-pod);
+}
+
+.chat-restore[hidden] {
+  display: none;
+}
+
+.chat-restore:hover {
+  border-color: var(--accent, #e8ca88);
 }
 
 .chat-head {
@@ -2007,18 +2037,103 @@ body.maps-collapsed .sidebar {
   color: var(--muted);
 }
 
-/* Main Tactical Order Buttons Row */
+/* Main Tactical Order Buttons Column: auto-row → battle-row → footnote */
 .command-orders:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+  margin-top: auto;
+}
+
+/* Auto-battle master toggle + tactic preset chips */
+.auto-row {
+  display: flex;
+  align-items: stretch;
+  gap: 6px;
+}
+
+#auto-battle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 13px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  position: relative;
+}
+
+#auto-battle > span {
+  color: var(--accent);
+}
+
+#auto-battle kbd {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  font-family: var(--font-sans);
+  font-size: 8.5px;
+  font-weight: 700;
+  color: var(--muted);
+  opacity: 0.72;
+}
+
+#auto-battle[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--border-accent);
+  color: var(--accent);
+}
+
+.tactic-chips {
+  display: flex;
+  flex: 1;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.tactic-chips button {
+  flex: 1;
+  padding: 0 11px;
+  border-radius: var(--radius-pill, 999px);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-inset);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.tactic-chips button[data-active="true"] {
+  background: var(--accent-soft);
+  border-color: var(--border-accent);
+  color: var(--accent);
+}
+
+.battle-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-top: auto;
+}
+
+.orders-footnote {
+  font-size: 10px;
+  color: var(--muted);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .command-buttons {
   flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(66px, 1.25fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(52px, 1.08fr) minmax(102px, 1.5fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 5px;
 }
 
@@ -2195,6 +2310,49 @@ body.maps-collapsed .sidebar {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
+}
+
+/* Field assignments (hunt area / farm / recover) moved out of the battle deck */
+.field-assignments {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border-subtle);
+}
+
+.field-assignments .assignment-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+
+.field-assignments button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.field-assignments button > span {
+  color: var(--accent);
+}
+
+.field-assignments button.recover > span {
+  color: var(--green);
+}
+
+.field-assignments button kbd {
+  font-family: var(--font-sans);
+  font-size: 8.5px;
+  font-weight: 700;
+  color: var(--muted);
+  opacity: 0.72;
 }
 
 .party-tools button,

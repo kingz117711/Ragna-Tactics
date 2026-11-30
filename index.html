@@ -203,6 +203,7 @@
     <!-- Grounded Unified Bottom Dock (Spanning Left Rail -> Right Rail): Wide Chat + Command Bar -->
     <div class="bottom-dock">
       <section id="chat" class="chat-box" data-size="m" aria-label="Chat">
+        <button id="chat-restore" class="chat-restore" type="button" title="Open chat" aria-label="Open chat" hidden><span aria-hidden="true">▴</span>Chat</button>
         <header class="chat-head">
           <div class="chat-tabs" role="tablist" aria-label="Chat channels">
             <button role="tab" type="button" data-chat-tab="world" aria-selected="true">World</button>
@@ -252,16 +253,26 @@
         </section>
 
         <div id="pane-orders" class="command-pane command-orders" role="tabpanel" aria-labelledby="tab-orders">
-          <div class="command-buttons">
-            <button type="button" data-action="move" title="Move to a point (M)"><span>➤</span>Move<kbd>M</kbd></button>
-            <button type="button" data-action="rally" title="Mark a hunting area"><span>◎</span>Hunt area</button>
-            <button type="button" data-action="hold" title="Hold current position (H)"><span>◇</span>Hold<kbd>H</kbd></button>
-            <button type="button" data-action="resume" title="Resume farming (R)"><span>↻</span>Farm<kbd>R</kbd></button>
-            <button type="button" data-action="skill" title="Use selected character's skill (Q)"><span>✧</span>Skill<kbd>Q</kbd></button>
-            <button type="button" data-action="retreat" class="retreat" title="Return to camp immediately (T)"><span>↩</span>Retreat<kbd>T</kbd></button>
-            <button type="button" data-action="recover" class="recover" title="Recover selected adventurers at camp. Free."><span>✚</span>Recover at camp</button>
+          <div class="auto-row">
+            <button type="button" id="auto-battle" data-action="auto" aria-pressed="true" title="Auto-battle: skills, potions, healing and retreat follow the selected tactic (O)"><span aria-hidden="true">⚙</span>Auto-battle<kbd>O</kbd></button>
+            <div class="tactic-chips" role="group" aria-label="Tactic presets">
+              <button type="button" data-tactic="safe" title="Safe farming — heal and retreat early, assist the leader">Safe</button>
+              <button type="button" data-tactic="balanced" title="Balanced — steady thresholds, nearest enemy">Balanced</button>
+              <button type="button" data-tactic="aggressive" title="Aggressive — push hard, retreat late">Aggro</button>
+              <button type="button" data-tactic="farmer" title="Cautious farmer — survivability first">Farmer</button>
+              <button type="button" data-tactic="boss" title="Boss hunt — focus fire, hold the line">Boss</button>
+            </div>
           </div>
-          <button class="primary deploy-button" type="button" data-action="deploy">Deploy <span>↗</span></button>
+          <div class="battle-row">
+            <div class="command-buttons">
+              <button type="button" data-action="move" title="Move the party to a point (M)"><span>➤</span>Move<kbd>M</kbd></button>
+              <button type="button" data-action="hold" title="Hold current position (H)"><span>◇</span>Hold<kbd>H</kbd></button>
+              <button type="button" data-action="skill" title="Use selected character's skill (Q)"><span>✧</span>Skill<kbd>Q</kbd></button>
+              <button type="button" data-action="retreat" class="retreat" title="Return to camp immediately (T)"><span>↩</span>Retreat<kbd>T</kbd></button>
+            </div>
+            <button class="primary deploy-button" type="button" data-action="deploy">Deploy <span>↗</span></button>
+          </div>
+          <div class="orders-footnote">Steering one member carries the whole party · click an enemy to focus it</div>
         </div>
 
         <div id="pane-party" class="command-pane command-party" role="tabpanel" aria-labelledby="tab-party" hidden>
@@ -271,6 +282,14 @@
               <div class="party-actions">
                 <button type="button" data-action="party-new">New party</button>
                 <button type="button" data-action="split">Separate</button>
+              </div>
+              <div class="field-assignments">
+                <span class="eyebrow">FIELD ASSIGNMENTS</span>
+                <div class="assignment-buttons">
+                  <button type="button" data-action="rally" title="Mark a hunting area"><span>◎</span>Hunt area</button>
+                  <button type="button" data-action="resume" title="Resume farming (R)"><span>↻</span>Farm<kbd>R</kbd></button>
+                  <button type="button" data-action="recover" class="recover" title="Recover selected adventurers at camp. Free."><span>✚</span>Recover at camp</button>
+                </div>
               </div>
             </div>
             <div id="party-monitor" class="party-monitor" aria-label="Party members"></div>
