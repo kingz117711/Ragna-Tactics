@@ -20,11 +20,28 @@ const OVERVIEW_SLICE_MS = 6;    // ms per animation frame spent upgrading the ov
 const EFFECT_LIFETIME = 1.1;
 const groundColor = mapId => biomeFor(mapId).ground;
 const EMPHASIZED_HITS = new Set(['critical', 'skill-hit', 'boss-hit']);
+// [size, color] keeps the historical shape the rest of the renderer reads.
 const EFFECT_STYLES = {
-  hit: [15, '#fff1cd'], critical: [26, '#ffd16b'], 'skill-hit': [22, '#a5efff'],
-  incoming: [14, '#ffaba0'], 'boss-hit': [23, '#ff9582'], heal: [17, '#c5f49b'],
-  skill: [13, '#bcdeff'], cast: [13, '#e3b8ff'], loot: [12, '#f2d38d'],
-  status: [12, '#c6daff'], danger: [14, '#ffc2a9'],
+  hit: [17, '#ffffff'], critical: [30, '#ffd24a'], 'skill-hit': [22, '#7fd4ff'],
+  incoming: [15, '#ff9b8a'], 'boss-hit': [26, '#ff7a5c'], heal: [18, '#9bf08a'],
+  skill: [15, '#cfe8ff'], cast: [13, '#e3b8ff'], loot: [13, '#f2d38d'],
+  status: [12, '#c6daff'], danger: [15, '#ffc2a9'], miss: [14, '#9aa3ad'],
+};
+// Ragnarok-style flourish for each effect kind: a dark halo colour, a weight,
+// a "pop" overshoot on spawn, and flags for crits / centred skill-name banners.
+const EFFECT_EXTRA = {
+  hit:        { glow: '#241a12', weight: 750, pop: 0.16 },
+  critical:   { glow: '#4a1600', weight: 900, pop: 1.0, crit: true },
+  'skill-hit':{ glow: '#0a2636', weight: 800, pop: 0.5 },
+  incoming:   { glow: '#361208', weight: 700, pop: 0.2 },
+  'boss-hit': { glow: '#3a0e00', weight: 900, pop: 1.0 },
+  heal:       { glow: '#0f2a0c', weight: 800, pop: 0.3 },
+  skill:      { glow: '#0e2238', weight: 800, pop: 0.5, banner: true },
+  cast:       { glow: '#260f38', weight: 700, pop: 0.4, banner: true },
+  loot:       { glow: '#2a1f06', weight: 700, pop: 0.3 },
+  status:     { glow: '#101a2a', weight: 600 },
+  danger:     { glow: '#2a0e06', weight: 700 },
+  miss:       { glow: '#0e1216', weight: 700 },
 };
 
 // Shared with tests so click→world math always matches the live camera fit.
@@ -655,7 +672,7 @@ export class Renderer {
   drawCombatFeedback(effects, frameRemainder) {
     const ctx = this.ctx, z = this.camera.zoom, reduced = this.reducedMotion.matches;
     ctx.save();
-    ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     for (const e of effects) {
       if (e.mapId !== this.mapId) continue;
       // GM gallery effects carry their own lifetime and no text; they exist only
@@ -665,24 +682,42 @@ export class Renderer {
       if (e.kind === 'fx') { if (e.fx) this.drawSkillFx(this.screen(e), e.fx, age * (EFFECT_LIFETIME / lifetime), z); continue; }
       const emphasized = EMPHASIZED_HITS.has(e.kind);
       const point = this.screen(e);
-      if (point.x < -70 || point.x > this.width + 70 || point.y < -25 || point.y > this.height + 190) continue;
-      if (emphasized && age < 0.24 && !reduced) {
-        const progress = age / 0.24, radius = (8 + progress * 20) * Math.max(z, 0.47);
-        ctx.globalAlpha = (1 - progress) * 0.65; ctx.lineWidth = 1.6;
-        ellipse(ctx, point.x, point.y - 11 * z, radius, radius * 0.5, null, EFFECT_STYLES[e.kind][1]);
-      }
+      if (point.x < -90 || point.x > this.width + 90 || point.y < -40 || point.y > this.height + 220) continue;
       if (e.kind !== 'loot' && (this.combatText === 'hidden' ||
         (this.combatText === 'highlights' && !emphasized && !['heal', 'skill', 'cast', 'danger'].includes(e.kind)))) continue;
       if (e.fx) this.drawSkillFx(point, e.fx, age, z);
       const [size, color] = EFFECT_STYLES[e.kind] || EFFECT_STYLES.hit;
-      const bounce = emphasized && !reduced ? 1 + 0.23 * Math.max(0, 1 - age * 6) : 1;
-      const x = point.x + (e.id % 5 - 2) * (emphasized ? 8 : 12);
-      const y = point.y - 27 - 55 * z - (e.id % 3) * 7 - (reduced ? 0 : Math.sqrt(age) * 40);
-      ctx.globalAlpha = clamp((EFFECT_LIFETIME - age) * 4, 0, 1);
-      ctx.font = `${emphasized ? 800 : 650} ${Math.round(size * bounce)}px system-ui, sans-serif`;
-      ctx.lineWidth = emphasized ? 4.5 : 3.5;
-      ctx.strokeStyle = '#162021'; ctx.fillStyle = color;
-      ctx.strokeText(e.text, x, y); ctx.fillText(e.text, x, y);
+      const extra = EFFECT_EXTRA[e.kind] || EFFECT_EXTRA.hit;
+      // Ragnarok-style impact ring beneath an emphasized hit.
+      if (emphasized && age < 0.24 && !reduced) {
+        const progress = age / 0.24, radius = (10 + progress * 24) * Math.max(z, 0.47);
+        ctx.globalAlpha = (1 - progress) * 0.7; ctx.lineWidth = 2;
+        ellipse(ctx, point.x, point.y - 11 * z, radius, radius * 0.5, null, color);
+      }
+      // Skill names and cast banners sit centred on the caster and ride a little
+      // higher; damage numbers scatter slightly and float up off the victim.
+      const isBanner = extra.banner;
+      const rise = reduced ? 0 : (isBanner ? 16 : 42) * Math.sqrt(age);
+      const pop = extra.pop && !reduced ? 1 + extra.pop * Math.max(0, 1 - age * 5) : 1;
+      const x = point.x + (isBanner ? 0 : (e.id % 5 - 2) * (emphasized ? 9 : 13));
+      const yBase = point.y - 27 - 55 * z - (e.id % 3) * 7;
+      const y = yBase - (isBanner ? 28 + rise : rise);
+      ctx.globalAlpha = clamp((lifetime - age) * 4, 0, 1);
+      const fontPx = Math.max(8, Math.round(size * pop));
+      ctx.font = `${extra.weight || 700} ${fontPx}px 'Segoe UI', system-ui, sans-serif`;
+      ctx.lineWidth = emphasized ? 5 : 3.5;
+      ctx.strokeStyle = extra.glow || '#101418';
+      ctx.strokeText(e.text, x, y); ctx.fillStyle = color; ctx.fillText(e.text, x, y);
+      // Critical hits get a small "CRIT" flag above the number, RO-style.
+      if (extra.crit && !reduced) {
+        const flagFade = clamp(1 - age / 0.55, 0, 1);
+        ctx.globalAlpha = clamp((lifetime - age) * 4, 0, 1) * flagFade;
+        ctx.font = `800 ${Math.round(11 * pop)}px 'Segoe UI', system-ui, sans-serif`;
+        ctx.lineWidth = 3; ctx.strokeStyle = '#3a0e00'; ctx.fillStyle = '#ff5a3c';
+        const fy = y - fontPx * 0.8;
+        ctx.strokeText('CRIT', x, fy); ctx.fillText('CRIT', x, fy);
+      }
+      ctx.globalAlpha = 1;
     }
     ctx.restore();
   }

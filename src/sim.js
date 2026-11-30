@@ -1540,7 +1540,7 @@ function damage(s, c, m, value, attackRange, kind = 'hit') {
   const st = stats(c), mob = MONSTERS[m.kind];
   const mobFlee = Math.min(0.16, 0.025 + mob.speed * 0.008 + mob.def * 0.002);
   const hitChance = Math.max(0.62, Math.min(0.99, st.hit - mobFlee));
-  if (random(s) > hitChance) { effect(s, m.mapId, m.x, m.y, 'Miss', 'status'); return false; }
+  if (random(s) > hitChance) { effect(s, m.mapId, m.x, m.y, 'Miss', 'miss'); return false; }
   const dealt = Math.max(1, Math.round(value - mob.def));
   m.hp -= dealt; effect(s, m.mapId, m.x, m.y, String(dealt), kind);
   if (m.hp <= 0) kill(s, m, c);
