@@ -2068,6 +2068,12 @@
   opacity: 0.56;
 }
 
+.job-node.is-coming-soon > .job-node-card {
+  color: var(--muted);
+  border-style: dashed;
+  opacity: 0.72;
+}
+
 /* ---------------------------------------------------------------------------
    4. Frosted Glass Modal Dialogs & Unified Hub Tabs
    --------------------------------------------------------------------------- */

@@ -1,3 +1,5 @@
+import {REGIONAL_ENCOUNTERS, regionalLoot, regionalMonsters, regionalAffinities} from './regional-encounters.js';
+import dungeonFields from './dungeon-fields.json' with {type:'json'};
 import { SKILLS } from './skills-catalog.js';
 import { canLearnSkill as canLearnSkillFor } from './skills.js';
 import { RENEWAL_JOBS, BUILD_FAMILIES, STATUS_EFFECTS } from './renewal.js';
@@ -68,6 +70,25 @@ export const MAPS = {
   arena: { id: 'arena', boss: true, name: 'Labyrinth Forest', subtitle: 'Baphomet awakens among the ruins', tier: 'BOSS · PARTY RECOMMENDED', color: '#807e95', monster: 'baphomet', count: 1, radius: 16, bounds: { x: 22, y: 20 }, terrain: { base: 'ruin_cobble', accent: 'cliff_rock', path: 'ruin_cobble', edge: 'cliff_rock' }, scenery: { border: ['standing_stone', 'rock_cliff_crag'] } },
 };
 MAPS.lair = { id: 'lair', boss: true, name: 'Sograt Desert · Phreeoni', subtitle: 'Phreeoni beneath the caravan road', tier: 'MVP · LV 18+', color: '#c38667', monster: 'phreeoni', count: 1, radius: 16, bounds: { x: 25, y: 23 }, terrain: { base: 'sand_dark', accent: 'sand', path: 'sand', edge: 'cliff_sand' }, scenery: { border: ['rock_cliff_crag', 'rock_boulder_mossy'] } };
+const DUNGEON_ENCOUNTERS = {
+  'prontera-culvert': { seed:1051, species: ['thiefBug','tarou'], count: 8, color: '#a99c74', subtitle: 'Two intake courts across the sluices' },
+  'byalan-dungeon': { seed:1144, species: ['marse','obeaune'], count: 8, color: '#8dcac5', subtitle: 'Follow the reef shelf into the tide court' },
+  'mjolnir-dead-pit': { seed:1145, species: ['martin','skeletonWorker'], count: 8, color: '#c39c72', subtitle: 'Mine rails circle the abandoned lift' },
+};
+for (const [id,[first,second,type,biome,color]] of Object.entries(REGIONAL_ENCOUNTERS)) {
+  const {zones}=dungeonFields[id];
+  DUNGEON_ENCOUNTERS[id]={species:[first,second],type,biome,color,seed:Number(regionalMonsters[first].sprite),
+    subtitle:zones.map(zone=>zone.label).join(' · '), count:type==='Boss'?1:8};
+}
+export const EXPANSION_MAP_IDS = Object.keys(DUNGEON_ENCOUNTERS);
+for (const id of EXPANSION_MAP_IDS) {
+  const {name,levels,bounds,deploy,road,zones}=dungeonFields[id];
+  const {species,count,color,subtitle,seed,type='Dungeon',biome='cave'}=DUNGEON_ENCOUNTERS[id];
+  MAPS[id]={id,name,bounds,deploy,road,camp:deploy,boss:type==='Boss',biome,campLabel:type==='Field'?'Field Camp':'Dungeon Entrance',arrivalZoom:0.68,placementSeed:seed,monster:species[0],loot:regionalLoot[id],count,color,subtitle,
+    tier:type.toUpperCase()+' · LV '+levels.join('–'),radius:16,levels,
+    bossSpawn:type==='Boss'?zones.at(-1):undefined,
+    zones:zones.map((zone,i)=>({...zone,kind:type==='Boss'?undefined:species[i]}))};
+}
 // Shared placement source for spawning, loading, collection UI and achievements.
 // Candidate destinations in roster.json never make a monster playable.
 export const PLACED_MONSTERS = [...new Set(Object.values(MAPS).flatMap(map =>
@@ -177,6 +198,13 @@ export const FORGE = {
   guard: { zeny: 60, materials: { Fluff: 6, Resin: 4 } },
 };
 export const MONSTERS = {
+  ...regionalMonsters,
+  thiefBug: { name:'Thief Bug', sprite:'1051', hp:92, atk:11, def:2, exp:21, jobExp:14, zeny:9, material:'Insect Feeler', speed:2.4, range:1.4, interval:1.5 },
+  tarou: { name:'Tarou', sprite:'1175', hp:137, atk:15, def:2, exp:30, jobExp:19, zeny:14, material:'Rat Tail', speed:2.9, range:1.4, interval:1.5 },
+  marse: { name:'Marse', sprite:'1144', hp:485, atk:38, def:6, exp:112, jobExp:62, zeny:37, material:'Squid Ink', speed:1.9, range:1.8, interval:1.8 },
+  obeaune: { name:'Obeaune', sprite:'1044', hp:580, atk:42, def:6, exp:139, jobExp:82, zeny:43, material:'Mermaid Heart', speed:1.7, range:4.5, interval:2.1 },
+  martin: { name:'Martin', sprite:'1145', hp:745, atk:46, def:8, exp:171, jobExp:92, zeny:52, material:'Mole Whiskers', speed:2.4, range:1.5, interval:1.55 },
+  skeletonWorker: { name:'Skeleton Worker', sprite:'1169', hp:980, atk:52, def:10, exp:218, jobExp:124, zeny:65, material:'Lantern', speed:1.65, range:1.9, interval:2.15 },
   zombie: { name: 'Zombie', sprite: '1015', hp: 320, atk: 31, def: 4, exp: 69, jobExp: 35, zeny: 25, material: 'Decayed Nail', speed: 1.2, range: 1.5, interval: 2 },
   skeleton: { name: 'Archer Skeleton', sprite: '1016', hp: 185, atk: 25, def: 2, exp: 65, jobExp: 38, zeny: 24, material: 'Skel-Bone', speed: 2, range: 7, interval: 1.7 },
   phreeoni: { name: 'Phreeoni', sprite: '1159', hp: 5100, atk: 33, def: 8, exp: 550, jobExp: 300, zeny: 700, material: 'Tongue of the Desert', speed: 1.8, range: 3.2, interval: 1.6 },
@@ -194,9 +222,8 @@ export const ELEMENTS = {
   wind: { name:'Wind', beats:'water', mage:'Lightning Bolt', wizard:'Lord of Vermilion' },
   earth: { name:'Earth', beats:'wind', mage:'Stone Spike', wizard:'Heaven’s Drive' },
 };
-Object.assign(MONSTERS, ROSTER.monsters);
-export const AFFINITIES = { zombie:'undead', skeleton:'undead', poring:'water', fabre:'earth', willow:'earth', peco:'fire', scorpion:'fire', phreeoni:'wind', baphomet:'neutral',
-  ...Object.fromEntries(Object.entries(ROSTER.monsters).map(([id, mob]) => [id, mob.element])) };
+for(const [id,staged] of Object.entries(ROSTER.monsters)) { MONSTERS[id]={...staged,...MONSTERS[id]}; }
+export const AFFINITIES = { ...Object.fromEntries(Object.entries(ROSTER.monsters).map(([id,mob])=>[id,mob.element])), ...regionalAffinities, thiefBug:'earth', tarou:'neutral', marse:'water', obeaune:'water', martin:'earth', skeletonWorker:'undead', zombie:'undead', skeleton:'undead', poring:'water', fabre:'earth', willow:'earth', peco:'fire', scorpion:'fire', phreeoni:'wind', baphomet:'neutral' };
 export function spellElement(c) {
   const job = combatJob(c.job);
   if (job === 'acolyte' || job === 'priest') return c.element === 'holy' ? 'holy' : null;
@@ -214,6 +241,9 @@ export function affinityMultiplier(element, kind) {
   return element === AFFINITIES[kind] ? 0.75 : 1;
 }
 export const BOUNTIES = {
+  sluice: { name:'Clear the intake', map:'prontera-culvert', target:'thiefBug', count:12, zeny:180, item:'guard' },
+  tide: { name:'Watch on the tide shelf', map:'byalan-dungeon', target:'obeaune', count:14, zeny:600, item:'guard' },
+  mine: { name:'Reopen the mine railway', map:'mjolnir-dead-pit', target:'skeletonWorker', count:16, zeny:850, item:'iron' },
   crypt: { name: 'Silence the sentries', map:'payon', target:'skeleton', count:12, zeny:360, item:'guard' },
   harvest: { name: 'Jellopy harvest', map: 'meadow', target: 'poring', count: 12, zeny: 70, item: 'iron' },
   timber: { name: 'Willow patrol', map: 'forest', target: 'willow', count: 16, zeny: 160, item: 'guard' },

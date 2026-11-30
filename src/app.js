@@ -52,10 +52,10 @@ function setUiTheme(next, { animate = true, persistPref = true } = {}) {
   if (btn) {
     btn.setAttribute('aria-pressed', String(theme === 'light'));
     btn.title = theme === 'light'
-      ? 'Active: RO Frosted Glass · Click for Obsidian Smoked Glass'
-      : 'Active: Obsidian Smoked Glass · Click for RO Frosted Glass';
+      ? 'Active: RO Frosted Glass · Click for Slate Mist Glass'
+      : 'Active: Slate Mist Glass · Click for RO Frosted Glass';
   }
-  if (label) label.textContent = theme === 'light' ? 'RO Frosted' : 'Obsidian';
+  if (label) label.textContent = theme === 'light' ? 'RO Frosted' : 'Slate Glass';
   if (persistPref) {
     try { localStorage.setItem(DISPLAY_KEY, JSON.stringify(displaySettings)); }
     catch { /* Noncritical device preference */ }
@@ -211,7 +211,7 @@ function renderUI() {
   $('map-name').textContent = map.name; $('map-subtitle').textContent = map.subtitle; $('map-tier').textContent = map.tier;
   html('map-list', Object.values(MAPS).map((m, i) => {
     const count = state.characters.filter(c => c.mapId === m.id).length;
-    return `<button class="map-card ${m.id === mapId ? 'active' : ''}" data-map="${m.id}" aria-current="${m.id === mapId ? 'location' : 'false'}"><img class="map-creature" src="${sprites.monsterPortrait(m.monster)}" alt=""><div class="map-card-top"><span class="map-type">${m.boss ? 'BOSS EXPEDITION' : 'FARMING GROUNDS'}</span></div><strong>${m.name}</strong><div class="map-card-bottom"><span>${count ? `${count} adventurer${count > 1 ? 's' : ''} active` : m.boss ? 'Awaiting a worthy party' : 'Ready to explore'}</span><span class="arrow">${count ? '●' : '↗'}</span></div></button>`;
+    return `<button class="map-card ${m.id === mapId ? 'active' : ''}" data-map="${m.id}" aria-current="${m.id === mapId ? 'location' : 'false'}"><img class="map-creature" src="${sprites.monsterPortrait(m.monster)}" alt=""><div class="map-card-top"><span class="map-type">${m.boss ? 'BOSS EXPEDITION' : m.tier.startsWith('DUNGEON') ? 'DUNGEON' : 'FARMING GROUNDS'}</span></div><strong>${m.name}</strong><div class="map-card-bottom"><span>${count ? `${count} adventurer${count > 1 ? 's' : ''} active` : m.boss ? 'Awaiting a worthy party' : 'Ready to explore'}</span><span class="arrow">${count ? '●' : '↗'}</span></div></button>`;
   }).join(''));
   const present = state.characters.filter(c => c.mapId === mapId).length;
   $('map-population').textContent = `${present} adventurer${present === 1 ? '' : 's'} · ${state.maps[mapId].monsters.filter(m => m.hp > 0).length} enemies in the field`;
@@ -277,7 +277,9 @@ function renderUI() {
   if (!$('boss-status').hidden) html('boss-status', `<div class="boss-name">${boss.hp > 0 ? MONSTERS[bossKind].name : 'Expedition cleared'}</div><div class="progress"><i style="width:${Math.max(0,boss.hp) / MONSTERS[bossKind].hp * 100}%"></i></div><p>${encounter.telegraph ? castWarning(encounter.telegraph) : boss.hp > 0 ? `${number(boss.hp)} / ${number(MONSTERS[bossKind].hp)} HP · Real-time encounter` : 'Your reward is waiting in shared storage.'}</p>`);
 }
 function castWarning(cast) {
-  const warning = cast.markedId ? 'Sand Pact · gather around ' + (state.characters.find(c => c.id === cast.markedId)?.name || 'the marked ally') + ' to share damage' : renderer.mapId === 'lair' ? 'Sinkhole · leave the red circle' : cast.innerRadius ? 'Sanctuary Ring · move inside the centre or beyond the ring' : 'Dark Cross · leave the marked ground';
+  const regional=renderer.mapId==='thanatos-tower'?'Memory Seal · move inside the centre or beyond the ring'
+    : renderer.mapId==='biolabs-3f'?'Containment Burst · stun the commander or leave the marked area':null;
+  const warning = regional || (cast.markedId ? 'Sand Pact · gather around ' + (state.characters.find(c => c.id === cast.markedId)?.name || 'the marked ally') + ' to share damage' : renderer.mapId === 'lair' ? 'Sinkhole · leave the red circle' : cast.innerRadius ? 'Sanctuary Ring · move inside the centre or beyond the ring' : 'Dark Cross · leave the marked ground');
   return warning + ' · ' + Math.max(0, cast.remaining).toFixed(1) + 's';
 }
 function tacticsMarkup(c) {
@@ -372,13 +374,16 @@ function deployment(destinationId = renderer.mapId, partyId = null) {
   const chosen = partyId || groups[0].id;
   showModal('Where will you venture?', `<p>A party deploys as one group: every member travels together. Viewing a map does not move your characters.</p><button type="button" class="atlas-back" data-open-atlas="deployment">Browse the world atlas ↗</button>`
     + `<form id="deployment-form"><fieldset class="deploy-groups"><legend>Who deploys · one group</legend>${groups.map(g => `<label class="deploy-group"><input type="radio" name="group" value="${esc(g.id)}" ${g.id === chosen ? 'checked' : ''}><span><strong>${esc(g.label)}</strong><small>${g.ids.map(id => esc(state.characters.find(c => c.id === id).name)).join(', ')}</small></span></label>`).join('')}</fieldset>`
-    + `<div class="modal-grid">${Object.values(MAPS).map(m => `<label class="choice-card"><input type="radio" name="destination" value="${m.id}" ${m.id === destinationId ? 'checked' : ''}><span class="tiny"> ${m.tier}</span><strong>${m.name}</strong><p>${m.id === 'meadow' ? 'Poring and Fabre. A gentle start for Novices.' : m.id === 'forest' ? 'Willow. Tougher enemies, better EXP, and Resin.' : m.id === 'payon' ? 'Zombies close slowly while Archer Skeletons fire from range. Prepare Holy magic.' : m.id === 'morroc' ? 'Scorpions strike hard. Peco Pecos quickly close distance. Both drop socket cards.' : m.id === 'lair' ? 'Phreeoni. Gather for Sand Pact, scatter for Sinkhole. Guaranteed MVP card.' : 'Baphomet. Bring at least two first-job adventurers. Manual dodging recommended.'}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>In combat? Retreat to camp before redeploying.</span><button type="submit" class="primary">Begin expedition <span>↗</span></button></div></form>`, 'PLAN AN EXPEDITION');
+    + `<div class="modal-grid">${Object.values(MAPS).map(m => `<label class="choice-card"><input type="radio" name="destination" value="${m.id}" ${m.id === destinationId ? 'checked' : ''}><span class="tiny"> ${m.tier}</span><strong>${m.name}</strong><p>${m.id === 'meadow' ? 'Poring and Fabre. A gentle start for Novices.' : m.id === 'forest' ? 'Willow. Tougher enemies, better EXP, and Resin.' : m.id === 'payon' ? 'Zombies close slowly while Archer Skeletons fire from range. Prepare Holy magic.' : m.id === 'morroc' ? 'Scorpions strike hard. Peco Pecos quickly close distance. Both drop socket cards.' : m.id === 'lair' ? 'Phreeoni. Gather for Sand Pact, scatter for Sinkhole. Guaranteed MVP card.' : m.id === 'arena' ? 'Baphomet. Bring at least two first-job adventurers. Manual dodging recommended.' : m.boss ? MONSTERS[m.monster].name + '. Bring two promoted adventurers and watch the cast markers.' : m.subtitle + '. Hunt ' + m.zones.map(zone => MONSTERS[zone.kind].name).join(' and ') + '.'}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>In combat? Retreat to camp before redeploying.</span><button type="submit" class="primary">Begin expedition <span>↗</span></button></div></form>`, 'PLAN AN EXPEDITION');
   $('deployment-form').onsubmit = event => {
     event.preventDefault();
     const data = new FormData(event.currentTarget), mapId = data.get('destination'), group = groups.find(g => g.id === data.get('group'));
     if (!group) return error('Choose a party, or select adventurers, to deploy.');
     const cmd = group.id === 'selection' ? { type: 'deploy', mapId, ids: group.ids } : { type: 'deploy', mapId, partyId: group.id, ids: group.ids };
-    if (issue(cmd, { close: true, quiet: true })) { coachDismissed = true; switchMap(mapId); toast('Expedition started. Your adventurers will farm automatically.'); }
+    if (issue(cmd, { close: true, quiet: true })) { coachDismissed = true; switchMap(mapId);
+      const actor=state.characters.find(c=>group.ids.includes(c.id));
+      if(MAPS[mapId].arrivalZoom && actor){renderer.camera.zoom=MAPS[mapId].arrivalZoom;renderer.centerOn(actor);}
+      toast('Expedition started. Your adventurers will farm automatically.'); }
   };
 }
 // The camp merchant sells a curated slice of the real Ragnarok Online equipment
@@ -1136,7 +1141,10 @@ function workspaceJobs(c) {
     const body = isNext
       ? `<button type="button" class="job-node-button ${pendingJob === id ? 'is-selected' : ''}" data-workspace-job="${id}" aria-pressed="${pendingJob === id}">${label}</button>`
       : `<div class="job-node-card">${label}</div>`;
-    return `<li class="job-node ${state}">${body}${kids ? `<ul>${kids}</ul>` : ''}</li>`;
+    const futureTier = JOBS[id]?.tier === 'third'
+      ? '<ul><li class="job-node is-coming-soon"><div class="job-node-card"><span class="job-node-text"><strong>Fourth Job</strong><small>Coming soon in a future patch</small></span></div></li></ul>'
+      : '';
+    return `<li class="job-node ${state}">${body}${kids ? `<ul>${kids}</ul>` : futureTier}</li>`;
   };
   const tree = `<ul class="job-tree is-focused">${node('novice')}</ul>`;
   const chosenNext = pendingJob && JOBS[pendingJob] ? JOBS[pendingJob] : null;
@@ -1181,7 +1189,11 @@ function renderWorkspace() {
   $('workspace-name').textContent = c.name;
   $('workspace-job').textContent = JOBS[c.job].name + ' · Base ' + c.level + ' · Job ' + c.jobLevel;
   if ($('workspace-portrait').getAttribute('src') !== sprites.portrait(c)) $('workspace-portrait').src = sprites.portrait(c);
-  html('workspace-tabs',workspacePages.map(([id,label])=>`<button data-workspace-page="${id}" ${id===workspacePage ? 'aria-current="page"' : ''}>${label}</button>`).join(''));
+  const tabs=$('workspace-tabs');
+  if(tabs.dataset.page!==workspacePage) {
+    tabs.dataset.page=workspacePage;
+    tabs.innerHTML=workspacePages.map(([id,label])=>`<button data-workspace-page="${id}"${id===workspacePage ? ' aria-current="page"' : ''}>${label}</button>`).join('');
+  }
   html('workspace-content',({overview:workspaceOverview,gear:workspaceGear,skills:workspaceSkills,stats:workspaceStats,jobs:workspaceJobs})[workspacePage](c));
 }
 function renderFieldConsole(c) {
@@ -1295,7 +1307,7 @@ function attributes() {
   };
   for (const button of $('modal-body').querySelectorAll('[data-stat]')) button.onclick = () => {
     const id = button.dataset.stat, step = Number(button.dataset.step);
-    const cur = (c.attributes[id] || 0) + (draft[id] || 0);
+    const cur = (c.attributes?.[id] || 0) + (draft[id] || 0);
     const actualStep = step > 0 ? Math.min(step, ATTRIBUTE_CAP - cur) : Math.max(step, -(draft[id] || 0));
     if (!actualStep) return;
     draft[id] = (draft[id] || 0) + actualStep;
@@ -1551,6 +1563,11 @@ function buildBook() {
   const rows = classBuilds(c.job).map(build => `<section class="build-option ${current?.id === build.id ? 'active' : ''}"><div><span class="eyebrow">${build.style.toUpperCase()} · ${build.rotation}</span><h3>${build.name}</h3><p>Signature: ${build.skills.at(-1)} · ${build.resource}</p><p>${build.skills.join(' · ')}</p></div><button data-build="${build.id}" ${current?.id === build.id || c.mapId || c.status === 'down' ? 'disabled' : ''}>${current?.id === build.id ? 'Active build' : 'Prepare build'}</button></section>`).join('');
   showCharacterModal('skills', c, c.name + '’s combat build', `<p>Builds set the automatic skill rotation and combat behavior. Change builds at camp; your choice is saved with this adventurer.</p>${rows || '<p>This class has no combat build options yet.</p>'}${modalError}`, 'CLASS TRAINING');
 }
+const ELEMENT_NAMES = {
+  neutral: 'Neutral', water: 'Water', earth: 'Earth', fire: 'Fire', wind: 'Wind',
+  poison: 'Poison', holy: 'Holy', shadow: 'Shadow', ghost: 'Ghost', undead: 'Undead',
+};
+
 function renderFieldGuideCards() {
   ensureRecords(state);
   const habitats = Object.fromEntries(PLACED_MONSTERS.map(id => [id, Object.values(MAPS).find(map =>
@@ -1565,10 +1582,11 @@ function renderFieldGuideCards() {
     }
     return true;
   }).map(([id, mapId]) => {
-    const mob = MONSTERS[id], element = AFFINITIES[id], weak = Object.values(ELEMENTS).find(e => e.beats === element);
-    const elemLabel = ELEMENTS[element]?.name || (element === 'undead' ? 'Undead' : 'Neutral');
+    const mob = MONSTERS[id], element = AFFINITIES[id] || 'neutral', weak = Object.values(ELEMENTS).find(e => e.beats === element);
+    const elemLabel = ELEMENTS[element]?.name || ELEMENT_NAMES[element] || 'Neutral';
     const isMvp = MAPS[mapId].boss && MAPS[mapId].monster === id;
     const matIcon = mob.material ? supplyIconPath(mob.material) : null;
+    const dropCard = PLACED_CARDS.includes(id) ? CARDS[id] : null;
     const seen = state.collection?.monsters?.[id] || 0;
     return `<section class="bounty-entry guide-card ${isMvp ? 'is-mvp' : ''}">
       <div class="guide-card-top">
@@ -1592,7 +1610,7 @@ function renderFieldGuideCards() {
       </div>
       <div class="guide-drops">
         <div class="guide-drop-line">${matIcon ? `<img src="${esc(matIcon)}" alt="">` : ''}<span>Material · <strong>${esc(mob.material)}</strong></span></div>
-        ${CARDS[id] ? `<div class="guide-drop-line"><img src="${esc(CARDS[id].icon)}" alt=""><span>${esc(CARDS[id].name)} (${esc(CARDS[id].description)})</span></div>` : ''}
+        ${dropCard ? `<div class="guide-drop-line"><img src="${esc(dropCard.icon)}" alt=""><span>${esc(dropCard.name)} (${esc(dropCard.description)})</span></div>` : ''}
       </div>
       <div class="guide-footer">
         <span class="guide-kill-stamp">${seen ? `${number(seen)} defeated` : 'Unrecorded'}</span>
@@ -1608,7 +1626,8 @@ function fieldGuide(opts) {
     guideElementFilter = 'all';
     guideSearchQuery = '';
   }
-  const elemOptions = [['all', 'All'], ['neutral', 'Neutral'], ['water', 'Water'], ['earth', 'Earth'], ['fire', 'Fire'], ['wind', 'Wind'], ['undead', 'Undead']];
+  const presentElements = new Set(PLACED_MONSTERS.map(id => AFFINITIES[id] || 'neutral'));
+  const elemOptions = [['all', 'All'], ...Object.entries(ELEMENT_NAMES).filter(([id]) => presentElements.has(id))];
   const toolbar = `<div class="guide-toolbar">
     <input type="search" id="guide-search" class="guide-search-input" placeholder="Search monster, map, drop…" aria-label="Search monsters" value="${esc(guideSearchQuery)}">
     <div class="guide-elem-pills" role="group" aria-label="Filter by monster element">
@@ -1903,8 +1922,8 @@ function settings() {
   <h3>Interface theme</h3>
   <div class="theme-picker-grid" role="group" aria-label="Interface theme">
     <button type="button" class="theme-option-btn" data-theme-pick="dark" aria-pressed="${displaySettings.theme === 'dark'}">
-      <strong>Obsidian Smoked Glass</strong>
-      <small>Translucent carbon-black glass with cool aether-cyan refraction and crisp platinum contrast.</small>
+      <strong>Slate Mist Glass</strong>
+      <small>Translucent gunmetal grey-blue glass with luminous white-silver borders and porcelain primary pills.</small>
     </button>
     <button type="button" class="theme-option-btn" data-theme-pick="light" aria-pressed="${displaySettings.theme === 'light'}">
       <strong>RO Frosted Glass</strong>
@@ -1948,6 +1967,10 @@ async function settle(elapsed, { activeTab = false } = {}) {
 }
 
 document.addEventListener('click', event => {
+  if (commandTab === 'party' && !event.target.closest('.command-deck, dialog')) {
+    commandTab = 'orders';
+    renderCommandDeck();
+  }
   if (!state || !ready) return;
   // Skill training, combo slots, and auto-buff slots are reachable from both the Character panel and the Skills modal.
   const slotSelectEl = event.target.closest('[data-select-combo-slot], [data-select-buff-slot]');
@@ -2205,8 +2228,9 @@ document.addEventListener('click', event => {
   const commandTabButton = event.target.closest('[data-command-tab]');
   if (commandTabButton) {
     const nextTab = commandTabButton.dataset.commandTab;
-    const changed = nextTab !== commandTab;
-    commandTab = nextTab;
+    const resolvedNext = nextTab === 'party' && commandTab === 'party' ? 'orders' : nextTab;
+    const changed = resolvedNext !== commandTab;
+    commandTab = resolvedNext;
     renderUI();
     if (changed) animateTabChange($(commandTab === 'party' ? 'pane-party' : 'pane-orders'), commandTab === 'party' ? 1 : -1);
     return;
@@ -2665,7 +2689,6 @@ async function start() {
     let loaded;
     try { loaded = loadGame(localStorage); } catch (err) { failure(err.message, true); return; }
     state = loaded.state; syncAmbientMap(renderer.mapId); await Promise.all([settle(loaded.elapsed), renderer.fieldArt.select(renderer.mapId)]);
-    for (const id of Object.keys(MAPS)) renderer.fieldArt.preview(id).catch(() => {});
     ready = true; $('loading').hidden = true; renderUI(); persist();
     if (loaded.warning) toast(loaded.warning);
     lastTime = performance.now(); requestAnimationFrame(frame);

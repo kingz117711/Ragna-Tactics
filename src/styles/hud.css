@@ -69,13 +69,22 @@ body.maps-collapsed {
   z-index: 2;
 }
 
-.battlefield canvas#battlefield {
+.battlefield > canvas {
   width: 100%;
   height: 100%;
   position: absolute;
   inset: 0;
   display: block;
   touch-action: none;
+}
+
+.battlefield canvas#terrain-surface {
+  pointer-events: none;
+  z-index: 0;
+}
+
+.battlefield canvas#battlefield {
+  z-index: 1;
   cursor: grab;
 }
 
@@ -757,7 +766,7 @@ body.maps-collapsed .sidebar {
   left: 6px;
   padding: 1px 5px;
   border-radius: 4px;
-  background: rgba(10, 18, 24, 0.72);
+  background: rgba(28, 37, 48, 0.74);
   color: #eef4fb;
   font-size: 9px;
   font-weight: 700;

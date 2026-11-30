@@ -1,6 +1,6 @@
 /* ============================================================================
-   Ragna Tactics — Dual-Theme Smoked & Frosted Glass Design Tokens
-   1) dark  : "Obsidian Smoked Glass" — carbon-black smoked glass + cool aether tint
+   Ragna Tactics — Dual-Theme Slate & Frosted Glass Design Tokens
+   1) dark  : "Slate Mist Glass" — gunmetal grey-blue glass + porcelain-silver rim & pills
    2) light : "RO Frosted Glass" — airy translucent mist-white + soft steel-cerulean
    ============================================================================ */
 
@@ -17,92 +17,93 @@
   --radius-lg: 16px;
   --radius-pill: 999px;
 
-  /* Smoked Obsidian Glass Blur */
-  --glass-blur: blur(22px) saturate(155%);
-  --glass-blur-heavy: blur(28px) saturate(165%);
+  /* Frosted Gunmetal Slate Glass Blur */
+  --glass-blur: blur(24px) saturate(138%);
+  --glass-blur-heavy: blur(30px) saturate(148%);
 
-  /* Core Carbon-Black Smoked Glass Surfaces */
-  --bg: #050608;
-  --ambient-opacity: 0.38;
-  --ambient-filter: blur(44px) saturate(145%) brightness(0.58);
-  --ambient-tint: radial-gradient(120% 90% at 14% 0%, rgba(124, 226, 246, 0.09) 0%, transparent 56%),
-    radial-gradient(100% 85% at 88% 100%, rgba(167, 139, 250, 0.08) 0%, transparent 56%);
+  /* Core Gunmetal Slate Grey-Blue Glass Surfaces (inspired by Colbo & Modular Slate Bento) */
+  --bg: #1f2833;
+  --ambient-opacity: 0.44;
+  --ambient-filter: blur(42px) saturate(118%) brightness(0.78);
+  --ambient-tint: radial-gradient(110% 85% at 50% 42%, rgba(172, 196, 222, 0.16) 0%, transparent 64%),
+    radial-gradient(120% 90% at 14% 0%, rgba(154, 184, 214, 0.14) 0%, transparent 56%),
+    radial-gradient(100% 85% at 88% 100%, rgba(92, 118, 146, 0.14) 0%, transparent 58%);
 
-  --surface-glass: rgba(7, 8, 11, 0.54);
-  --surface-glass-strong: rgba(8, 9, 13, 0.64);
-  --surface-elevated: rgba(13, 15, 20, 0.72);
-  --surface-modal: rgba(9, 10, 15, 0.75);
-  --surface-card: rgba(255, 255, 255, 0.044);
-  --surface-card-hover: rgba(255, 255, 255, 0.088);
-  --surface-card-active: linear-gradient(135deg, rgba(124, 226, 246, 0.13) 0%, rgba(167, 139, 250, 0.06) 100%);
-  --surface-inset: rgba(0, 0, 0, 0.44);
-  --surface-slot: rgba(3, 4, 7, 0.64);
-  --surface-chip: rgba(255, 255, 255, 0.068);
-  --surface-header-tint: linear-gradient(165deg, rgba(255, 255, 255, 0.072) 0%, rgba(124, 226, 246, 0.024) 48%, rgba(0, 0, 0, 0.16) 100%);
-  --backdrop-scrim: rgba(2, 3, 6, 0.56);
+  --surface-glass: rgba(35, 45, 57, 0.58);
+  --surface-glass-strong: rgba(38, 48, 61, 0.68);
+  --surface-elevated: rgba(44, 55, 70, 0.84);
+  --surface-modal: rgba(40, 50, 64, 0.82);
+  --surface-card: rgba(255, 255, 255, 0.068);
+  --surface-card-hover: rgba(255, 255, 255, 0.122);
+  --surface-card-active: linear-gradient(135deg, rgba(226, 236, 248, 0.17) 0%, rgba(156, 194, 232, 0.09) 100%);
+  --surface-inset: rgba(21, 28, 37, 0.44);
+  --surface-slot: rgba(26, 35, 45, 0.56);
+  --surface-chip: rgba(255, 255, 255, 0.095);
+  --surface-header-tint: linear-gradient(165deg, rgba(255, 255, 255, 0.105) 0%, rgba(180, 205, 230, 0.045) 50%, rgba(19, 26, 35, 0.14) 100%);
+  --backdrop-scrim: rgba(17, 23, 31, 0.48);
 
   /* Legacy Variable Aliases */
   --panel: var(--surface-glass-strong);
   --panel-light: var(--surface-card);
   --line: var(--border-subtle);
 
-  /* Crisp Specular Smoked-Glass Borders */
-  --border-subtle: rgba(255, 255, 255, 0.095);
-  --border-strong: rgba(255, 255, 255, 0.19);
-  --border-accent: rgba(124, 226, 246, 0.52);
-  --border-Slot: rgba(255, 255, 255, 0.14);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 1px 0 0 rgba(255, 255, 255, 0.04);
-  --shadow-pod: 0 14px 36px rgba(0, 0, 0, 0.62), 0 2px 8px rgba(0, 0, 0, 0.42);
-  --shadow-modal: 0 32px 84px rgba(0, 0, 0, 0.82), 0 4px 18px rgba(0, 0, 0, 0.52);
+  /* Crisp Luminous Silver-White Rim Borders & Soft Slate Shadows */
+  --border-subtle: rgba(226, 236, 248, 0.145);
+  --border-strong: rgba(235, 242, 250, 0.28);
+  --border-accent: rgba(230, 239, 248, 0.58);
+  --border-Slot: rgba(226, 236, 248, 0.19);
+  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.19), inset 1px 0 0 rgba(255, 255, 255, 0.06);
+  --shadow-pod: 0 12px 32px rgba(10, 15, 22, 0.36), 0 2px 8px rgba(10, 15, 22, 0.22);
+  --shadow-modal: 0 28px 72px rgba(8, 13, 20, 0.50), 0 4px 16px rgba(8, 13, 20, 0.28);
 
-  /* Platinum & Silver-Zinc Text Hierarchy */
-  --text: #f4f6fa;
-  --text-secondary: #bcc5d3;
-  --muted: #7f8999;
-  --text-on-accent: #041016;
+  /* Porcelain-White & Pewter-Slate Text Hierarchy */
+  --text: #f3f6fa;
+  --text-secondary: #cbd5e2;
+  --muted: #9aa8ba;
+  --text-on-accent: #151e28;
 
-  /* Cool Glacial Ice-Cyan Tint + Reserved Champagne Zeny */
-  --gold: #7ce2f6;
-  --accent: #7ce2f6;
-  --accent-hover: #a5ecfb;
-  --accent-soft: rgba(124, 226, 246, 0.13);
-  --accent-glow: rgba(124, 226, 246, 0.24);
-  --info: #93c5fd;
-  --info-soft: rgba(147, 197, 253, 0.14);
-  --green: #4ade9f;
-  --success-soft: rgba(74, 222, 159, 0.14);
-  --warning: #f2ba63;
-  --warning-soft: rgba(242, 186, 99, 0.14);
-  --danger: #f47878;
-  --danger-soft: rgba(244, 120, 120, 0.14);
-  --zeny-ink: #ebd089;
+  /* Porcelain-Silver Primary Pills + Cool Ice-Steel Tactical Accents */
+  --gold: #dbe7f4;
+  --accent: #e6eef7;
+  --accent-hover: #ffffff;
+  --accent-soft: rgba(220, 233, 247, 0.15);
+  --accent-glow: rgba(212, 228, 246, 0.24);
+  --info: #9ec5ec;
+  --info-soft: rgba(158, 197, 236, 0.16);
+  --green: #5ed69c;
+  --success-soft: rgba(94, 214, 156, 0.16);
+  --warning: #efc06b;
+  --warning-soft: rgba(239, 192, 107, 0.16);
+  --danger: #f28482;
+  --danger-soft: rgba(242, 132, 130, 0.16);
+  --zeny-ink: #edd492;
 
   /* Vitals & Progress Bars */
-  --track-bg: rgba(255, 255, 255, 0.09);
-  --hp-bar: linear-gradient(90deg, #22b578, #5ee8ac);
-  --sp-bar: linear-gradient(90deg, #4b8df8, #7ce2f6);
-  --exp-bar: linear-gradient(90deg, #67b8e8, #a78bfa);
-  --boss-bar: linear-gradient(90deg, #dc5252, #f59478);
+  --track-bg: rgba(255, 255, 255, 0.115);
+  --hp-bar: linear-gradient(90deg, #32bf84, #6ee7b2);
+  --sp-bar: linear-gradient(90deg, #5e9cf2, #9ec5ec);
+  --exp-bar: linear-gradient(90deg, #86b8e8, #dbe7f4);
+  --boss-bar: linear-gradient(90deg, #dc5c5c, #f49a82);
 
   /* Toast, Coach & Order Banners */
-  --toast-bg: rgba(10, 12, 17, 0.88);
-  --toast-text: #f5f7fb;
-  --toast-border: rgba(124, 226, 246, 0.48);
-  --order-bg: rgba(124, 226, 246, 0.92);
-  --order-text: #041016;
-  --placard-shadow: 0 2px 12px rgba(0, 0, 0, 0.82);
+  --toast-bg: rgba(34, 44, 56, 0.90);
+  --toast-text: #f4f7fb;
+  --toast-border: rgba(230, 239, 248, 0.42);
+  --order-bg: rgba(230, 239, 248, 0.94);
+  --order-text: #151e28;
+  --placard-shadow: 0 2px 12px rgba(12, 18, 26, 0.62);
 
   /* Feedback Pulse & Scrollbar */
-  --pulse-border: #a5ecfb;
-  --pulse-fill: rgba(124, 226, 246, 0.22);
-  --scrollbar-thumb: rgba(255, 255, 255, 0.18);
+  --pulse-border: #e6eef7;
+  --pulse-fill: rgba(220, 233, 247, 0.22);
+  --scrollbar-thumb: rgba(226, 236, 248, 0.22);
 
   /* Chat Category Colors */
-  --chat-drop: #ebd089;
-  --chat-whisper: #c4a7ff;
-  --chat-guild: #6ce5b8;
-  --chat-friends: #8ad8ff;
-  --chat-trade: #f2b476;
+  --chat-drop: #edd492;
+  --chat-whisper: #cbb3ff;
+  --chat-guild: #74e6bc;
+  --chat-friends: #96d8ff;
+  --chat-trade: #f2ba80;
 }
 
 /* ============================================================================

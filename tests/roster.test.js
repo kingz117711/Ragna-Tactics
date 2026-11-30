@@ -12,15 +12,15 @@ const roster = JSON.parse(readFileSync('src/roster.json'));
 const index = JSON.parse(readFileSync('public/assets/index.json'));
 const live = ['zombie', 'skeleton', 'phreeoni', 'scorpion', 'peco', 'poring', 'fabre', 'willow', 'baphomet'];
 
-test('generated roster and documentation are current and cover all 21 unplaced atlas destinations', () => {
-  const check = spawnSync('python3', ['scripts/build_roster.py', '--check'], { encoding: 'utf8' });
+test('generated roster and documentation are current and retain candidate lists for 21 regional destinations', () => {
+  const check = spawnSync(process.platform==='win32'?'python':'python3', ['scripts/build_roster.py', '--check'], { encoding: 'utf8' });
   assert.equal(check.status, 0, check.stdout + check.stderr);
   assert.equal(ATLAS_SIZE, 27);
-  assert.equal(Object.keys(MAPS).length, 6);
+  assert.equal(Object.keys(MAPS).length, ATLAS_SIZE);
   assert.equal(Object.keys(roster.monsters).length, 42);
-  assert.equal(Object.keys(MONSTERS).length, 51);
+  assert.ok(Object.keys(roster.monsters).every(id=>MONSTERS[id]));
   assert.equal(Object.keys(CARDS).length, 46);
-  const unplaced = ATLAS_REGIONS.flatMap(region => region.destinations).filter(map => !MAPS[map.id]);
+  const unplaced = ATLAS_REGIONS.flatMap(region => region.destinations).filter(map => Object.hasOwn(roster.destinations,map.id));
   assert.equal(unplaced.length, 21);
   assert.deepEqual(Object.keys(roster.destinations).sort(), unplaced.map(map => map.id).sort());
   for (const map of unplaced) {
@@ -34,7 +34,7 @@ test('every staged monster has native art, a native illustrated card, affinity, 
   const setPieces = new Set(GEAR_SETS.flatMap(set => set.items.map(String)));
   const provenance = JSON.parse(readFileSync('public/assets/provenance.json'));
   for (const [id, mob] of Object.entries(roster.monsters)) {
-    assert.ok(!PLACED_MONSTERS.includes(id), id);
+    assert.equal(PLACED_CARDS.includes(id),PLACED_MONSTERS.includes(id),id);
     assert.ok(index.monsters[mob.sprite], id);
     const texture = 'mobs/' + index.monsters[mob.sprite].texture.split('/').pop();
     assert.ok(existsSync('public/assets/' + texture));
@@ -57,13 +57,13 @@ test('every staged monster has native art, a native illustrated card, affinity, 
 });
 
 test('adding staging data creates no new spawns and does not make the bestiary unattainable', () => {
-  assert.deepEqual([...PLACED_MONSTERS].sort(), [...live].sort());
-  assert.equal(PLACED_CARDS.length, 4);
+  assert.ok(live.every(id=>PLACED_MONSTERS.includes(id)));
+  assert.deepEqual(PLACED_CARDS,PLACED_MONSTERS.filter(id=>CARDS[id]?.art));
   const s = createGame();
-  assert.deepEqual([...new Set(Object.values(s.maps).flatMap(map => map.monsters.map(mob => mob.kind)))].sort(), [...live].sort());
+  assert.deepEqual([...new Set(Object.values(s.maps).flatMap(map => map.monsters.map(mob => mob.kind)))].sort(), [...PLACED_MONSTERS].sort());
   s.collection.monsters = Object.fromEntries(Object.keys(roster.monsters).map(id => [id, 100]));
   assert.equal(achievementState(s).find(a => a.id === 'collector-all').complete, false);
-  s.collection.monsters = Object.fromEntries(live.map(id => [id, 1]));
+  s.collection.monsters = Object.fromEntries(PLACED_MONSTERS.map(id => [id, 1]));
   assert.equal(achievementState(s).find(a => a.id === 'collector-all').complete, true);
   delete s.collection.monsters.peco;
   s.collection.monsters.hornet = 100;

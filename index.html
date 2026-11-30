@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#050608">
+  <meta name="theme-color" content="#1f2833">
   <meta name="description" content="Shape your party. Let the adventure unfold. A Ragnarok-inspired tactical management RPG.">
   <title>Ragna Tactics — Your adventurers, your expedition</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23e6c67c' d='M32 3 59 32 32 61 5 32Z'/%3E%3Cpath fill='%230d131a' d='m32 14 15 18-15 18-15-18Zm0 8-8 10 8 10 8-10Z'/%3E%3C/svg%3E">
@@ -66,7 +66,7 @@
       </span>
       <button class="theme-toggle" id="theme-toggle" type="button" title="Switch UI theme (Tactical Glass / RO Crystal Light)" aria-label="Switch UI theme">
         <span class="theme-dot" aria-hidden="true"></span>
-        <span class="theme-label" id="theme-toggle-label">Obsidian</span>
+        <span class="theme-label" id="theme-toggle-label">Slate Glass</span>
       </button>
       <button class="icon-button gm-tab" id="gm-button" type="button" title="GM tools (developer testing)" aria-label="Open GM tools" hidden>GM</button>
       <button class="icon-button" id="settings-button" type="button" title="Settings, theme, saves, and controls" aria-label="Open settings">⚙</button>
@@ -95,8 +95,8 @@
     <!-- Center Framed Viewport + Slide-Over Character Sheet -->
     <main class="main-area">
       <section class="battlefield" aria-label="Live tactical battlefield">
+        <canvas id="terrain-surface" aria-hidden="true"></canvas>
         <canvas id="battlefield" tabindex="0" aria-label="Battlefield. Select characters using the roster. Right-click ground to move, or use the Move command."></canvas>
-
         <div id="boss-status" class="boss-status" hidden></div>
 
         <div id="first-expedition" class="first-expedition">
@@ -158,7 +158,7 @@
           <button class="icon-button" id="zoom-in" type="button" aria-label="Zoom in">+</button>
           <span class="tool-divider"></span>
           <button class="icon-button" id="fit-camera" type="button" aria-label="Fit whole map" title="Fit map (F)">⛶</button>
-          <button class="icon-button" id="grid-button" type="button" aria-label="Toggle map grid" aria-pressed="false" title="Toggle grid">▦</button>
+          <button class="icon-button" id="grid-button" type="button" aria-label="Toggle map grid" aria-pressed="false" title="Show field grid or dungeon walkways">▦</button>
           <button id="find-unit" type="button" title="Find an adventurer (G)" aria-label="Find an adventurer">Find</button>
         </div>
       </div>

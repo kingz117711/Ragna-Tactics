@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { createGame } from '../../src/sim.js';
 import { encodeSave } from '../../src/persistence.js';
-import { MONSTERS, PLACED_MONSTERS } from '../../src/data.js';
+import { MONSTERS, PLACED_MONSTERS, PLACED_CARDS } from '../../src/data.js';
 
 for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
   test(`staged mobs stay unloaded and hidden; carry-over UI works at ${viewport.width}px`, async ({ page }) => {
@@ -14,13 +14,13 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
     });
     await page.goto('/');
     await expect(page.locator('#loading')).toBeHidden({ timeout: 20000 });
-    expect([...new Set(textures)].sort()).toEqual(PLACED_MONSTERS.map(id => `/assets/mobs/${MONSTERS[id].sprite}.webp`).sort());
+    expect([...new Set(textures)].sort()).toEqual(['zombie','skeleton','phreeoni','scorpion','peco','poring','fabre','willow','baphomet'].map(id => `/assets/mobs/${MONSTERS[id].sprite}.webp`).sort());
     await expect(page.locator('.camp-card [data-action="merchant"]')).toHaveCount(0);
     await expect(page.locator('#adventurer-workspace')).toHaveCount(0);
     await expect(page.locator('[data-action="recover"]')).toContainText('Recover at camp');
     await page.locator('#book-button').click();
-    await expect(page.locator('#modal')).toContainText('Monsters · 0 / 9');
-    await expect(page.locator('#modal')).toContainText('Cards · 0 / 4');
+    await expect(page.locator('#modal')).toContainText(`Monsters · 0 / ${PLACED_MONSTERS.length}`);
+    await expect(page.locator('#modal')).toContainText(`Cards · 0 / ${PLACED_CARDS.length}`);
     await expect(page.locator('#modal')).not.toContainText('Hornet');
     await page.locator('#modal-close').click();
     await page.locator('[data-command-tab="party"]').click();

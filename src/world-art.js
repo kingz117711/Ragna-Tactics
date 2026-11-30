@@ -1,134 +1,126 @@
-// Original prelit environment plates and foot-anchored props. Sim positions stay in world units.
-const ROOT = '/assets/world-art/';
-const image = async url => {
-  const result = new Image();
-  result.src = url;
-  await result.decode();
-  return result;
-};
-const propImages = new Map();
-function propImage(id) {
-  if (!propImages.has(id)) propImages.set(id, image(ROOT + 'props/' + id + '.webp').catch(error => {
-    propImages.delete(id);
-    throw error;
-  }));
-  return propImages.get(id);
-}
+import {prepareModelViews} from './field-models.js';
+import { structureSprite } from './field-structures.js';
+import { buildTerrainMesh } from './terrain-mesh.js';
+import { elevation } from './elevation.js';
 
-export function elevation(grid, x, y) {
-  if (!grid) return 0;
-  const [ex, ey] = grid.extent;
-  const u = Math.max(0, Math.min(grid.nx - 1.001, (x + ex) / (2 * ex) * (grid.nx - 1)));
-  const v = Math.max(0, Math.min(grid.ny - 1.001, (y + ey) / (2 * ey) * (grid.ny - 1)));
-  const i = Math.floor(u), j = Math.floor(v), f = u - i, g = v - j;
-  const offset = j * grid.nx + i, values = grid.tenths;
-  const a = values[offset] * (1 - f) + values[offset + 1] * f;
-  const b = values[offset + grid.nx] * (1 - f) + values[offset + grid.nx + 1] * f;
-  return (a * (1 - g) + b * g) / 10;
+export { elevation };
+const ROOT='/assets/world-art/';
+const sharedImages=new Map();
+async function image(url) {
+  const img=new Image(); img.src=url; await img.decode(); return img;
 }
-
+function shared(url) {
+  if(!sharedImages.has(url)) sharedImages.set(url,image(url).catch(err=>{sharedImages.delete(url);throw err;}));
+  return sharedImages.get(url);
+}
+async function json(url) {
+  const response=await fetch(url);
+  if(!response.ok) throw Error('Unable to load '+url);
+  return response.json();
+}
 export class FieldArt {
-  constructor() { this.current = null; this.previews = new Map(); }
-  preview(id) {
-    if (!this.previews.has(id)) {
-      const root = ROOT + id + '/';
-      const promise = Promise.all([
-        fetch(root + 'layout.json').then(r => { if (!r.ok) throw Error(r.statusText); return r.json(); }),
-        image(root + 'overview.webp'),
-      ]);
-      this.previews.set(id, promise);
-      promise.catch(() => this.previews.delete(id));
-    }
-    return this.previews.get(id);
-  }
+  constructor() { this.current=null;this.scenes=new Map(); }
   select(id) {
-    if (this.current?.id === id) return this.current.ready;
-    const scene = { id, status: 'loading' };
-    this.current = scene;
-    scene.ready = this.preview(id).then(async ([layout, overview]) => {
-      if (this.current !== scene) return;
-      Object.assign(scene, { layout, overview, images: new Map(), tiles: new Map(), pending: 0, status: 'ready' });
-      const ids = [...new Set(layout.props.map(p => p.id))];
-      const images = new Map();
-      await Promise.all(ids.map(async key => {
-        try { images.set(key, await propImage(key)); }
-        catch { /* A missing decoration leaves the painted field available. */ }
-      }));
-      if (this.current !== scene) return;
-      scene.images = images;
-    }).catch(() => { scene.status = 'fallback'; });
+    if(this.current?.id===id) return this.current.ready;
+    if(this.scenes.has(id)) {this.current=this.scenes.get(id);return this.current.ready;}
+    const root=ROOT+id+'/', scene={id,status:'loading'};
+    this.current=scene; this.scenes.set(id,scene);
+    if(this.scenes.size>3) this.scenes.delete(this.scenes.keys().next().value);
+    scene.ready=Promise.all([json(root+'layout.json'),json(root+'surface.json'),image(root+'surface-mask.png')])
+      .then(async ([layout,recipe,mask])=>{
+        const [materials,images,buildingMaterials,views]=await Promise.all([
+          Promise.all(recipe.materials.map(key=>shared((key.includes('_')?'/assets/world-materials/':ROOT+'materials/')+key+'.webp'))),
+          Promise.all([...new Set(recipe.objects.filter(p=>p.id).map(p=>p.id))].map(async id=>[id,await shared(ROOT+'props/'+id+'.webp')])),
+          Promise.all(Object.entries({wood:'plank',stone:'sandstone',rock:'stone',moss:'moss',iron:'metal'})
+            .map(async ([name,key])=>[name,await shared(ROOT+'materials/'+key+'.webp')])),
+          prepareModelViews(recipe.objects,recipe.mode)
+        ]);
+        layout.relief=recipe.relief;
+        Object.assign(scene,{views,buildingMaterials:new Map(buildingMaterials),structures:new WeakMap(),layout,recipe,mask,materials,images:new Map(images),mesh:buildTerrainMesh(layout.relief),status:'ready'});
+      }).catch(error=>{scene.status='fallback';scene.error=String(error);});
     return scene.ready;
   }
-  get active() { return this.current?.status === 'ready' ? this.current : null; }
+  get active(){return this.current?.status==='ready'?this.current:null;}
 }
 
-// Draw the overview in a single operation. At closer zoom request only tiles that
-// intersect the viewport. Decode at most two concurrently. The tile map belongs to
-// the selected scene, so late completions cannot replace a different map's art.
-export function drawFieldTerrain(ctx, scene, camera, width, height, dpr) {
-  const [left, top, worldW, worldH] = scene.layout.rect;
-  ctx.drawImage(scene.overview, left, top, worldW, worldH);
-  const detail = scene.layout.detail;
-  if (!detail || camera.zoom * dpr * worldW <= scene.overview.width) return;
-  const {width: pixelsW, height: pixelsH, size, gutter} = detail;
-  const sx = worldW / pixelsW, sy = worldH / pixelsH;
-  const viewLeft = camera.x - width / (2 * camera.zoom);
-  const viewTop = camera.y - (height / 2 + 20) / camera.zoom;
-  const x0 = Math.max(0, Math.floor((viewLeft-left)/(size*sx)));
-  const y0 = Math.max(0, Math.floor((viewTop-top)/(size*sy)));
-  const x1 = Math.min(Math.ceil(pixelsW/size)-1, Math.floor((viewLeft+width/camera.zoom-left)/(size*sx)));
-  const y1 = Math.min(Math.ceil(pixelsH/size)-1, Math.floor((viewTop+height/camera.zoom-top)/(size*sy)));
-  for (let row=y0; row<=y1; row++) {
-    for (let col=x0; col<=x1; col++) {
-      const key = col+'-'+row;
-      if (!scene.tiles.has(key) && scene.pending < 2) {
-        scene.pending++;
-        scene.tiles.set(key, null);
-        image(ROOT+scene.id+'/detail/'+key+'.webp').then(tile => scene.tiles.set(key,tile))
-          .catch(() => {}).finally(() => { scene.pending--; });
-      }
-      const tile = scene.tiles.get(key);
-      if (!tile) continue;
-      const x = col*size - (col ? gutter : 0), y = row*size - (row ? gutter : 0);
-      ctx.drawImage(tile, left+x*sx, top+y*sy, tile.width*sx, tile.height*sy);
-    }
-  }
-  if (scene.tiles.size > 20) {
-    for (const [key,tile] of scene.tiles) {
-      if (!tile) continue;
-      const [col,row] = key.split('-').map(Number);
-      if (col < x0 || col > x1 || row < y0 || row > y1) scene.tiles.delete(key);
-      if (scene.tiles.size <= 20) break;
-    }
-  }
+const silhouettes=new WeakMap();
+function silhouette(img) {
+  if(silhouettes.has(img)) return silhouettes.get(img);
+  const c=document.createElement('canvas');c.width=96;c.height=Math.max(1,Math.round(96*img.height/img.width));
+  const ctx=c.getContext('2d');ctx.drawImage(img,0,0,c.width,c.height);
+  ctx.globalCompositeOperation='source-in';ctx.fillStyle='#263024';ctx.fillRect(0,0,c.width,c.height);
+  silhouettes.set(img,c);return c;
 }
-
-export function drawFieldProps(ctx, scene, surface, camera, width, height) {
-  const z = camera.zoom;
-  const left = camera.x - width / (2*z) - 12, right = camera.x + width / (2*z) + 12;
-  const top = camera.y - (height/2+20)/z, bottom = top + height/z;
-  for (const prop of scene.layout.props) {
-    const img = scene.images.get(prop.id);
-    if (!img) continue;
-    const h = prop.height, w = h * img.width / img.height, p = surface(prop.x, prop.y);
-    if (p.x+w/2 < left || p.x-w/2 > right || p.y+h*.06 < top || p.y-h*.94 > bottom) continue;
-    ctx.drawImage(img, p.x-w*.5, p.y-h*.94, w, h);
+export function visibleProps(scene,surface,camera,width,height) {
+  const z=camera.zoom,left=camera.x-width/(2*z),right=left+width/z;
+  const top=camera.y-(height/2+20)/z,bottom=top+height/z;
+  const cacheKey=[camera.x,camera.y,camera.zoom,width,height].join('/');
+  if(scene.visible?.key===cacheKey)return scene.visible.props;
+  const result=[];
+  for(const prop of scene.recipe.objects) {
+    const p=surface(prop.x,prop.y),size=prop.height;
+    if(p.x+size<left || p.x-size>right || p.y+size*.6<top || p.y-size*1.3>bottom)continue;
+    const model=prop.model?scene.views.get(prop.model+'/'+prop.turn+'/'+scene.recipe.mode):null;
+    const img=model?.img ?? scene.images.get(prop.id);
+    const h=model?model.h*size:size, w=model?model.w*size:h*img.width/img.height;
+    const offset=model?[model.left*size,model.top*size]:[-w*.5,-h*.94];
+    result.push({prop,img,p,w,h,offset,position:prop});
   }
+  for(const object of scene.recipe.structures) {
+    const p=surface(object.x,object.y), radius=object.length*45+35;
+    if(p.x+radius<left || p.x-radius>right || p.y+radius<top || p.y-radius>bottom) continue;
+    let sprite=scene.structures.get(object);
+    if(!sprite) {sprite=structureSprite(object,scene.buildingMaterials);scene.structures.set(object,sprite);}
+    result.push({prop:object,p,position:object,structure:sprite});
+  }
+  scene.visible={key:cacheKey,props:result};
+  return result;
 }
-
-export function drawRipples(ctx, scene, project, time) {
-  const anchors = scene.layout.ripples || [];
-  if (!anchors.length) return;
-  ctx.save();
-  ctx.strokeStyle = '#d5fbff';
-  ctx.lineWidth = 1.35;
-  anchors.forEach((anchor, i) => {
-    const p = project(anchor.x, anchor.y);
-    const phase = (time * .38 + i * .381) % 1;
-    ctx.globalAlpha = .25 * Math.sin(Math.PI * phase);
-    ctx.beginPath();
-    ctx.ellipse(p.x, p.y, 4 + phase * 13, 1 + phase * 3, -.12, .15, 2.67);
-    ctx.stroke();
-  });
+export function drawProp(ctx,{prop,img,p,w,h,offset,structure},shadow=false) {
+  if(structure) {
+    if(!shadow) ctx.drawImage(structure.img,p.x+structure.left,p.y+structure.top);
+    return;
+  }
+  ctx.save();ctx.translate(p.x,p.y);
+  if(shadow) {ctx.globalAlpha=.22;ctx.transform(1,.04,-.54,-.25,0,0);img=silhouette(img);}
+  if(prop.flip) ctx.scale(-1,1);
+  ctx.drawImage(img,offset[0],offset[1],w,h);
   ctx.restore();
+}
+
+
+export function drawGroundDetails(ctx,scene,visible,camera,width,height,dpr) {
+  // Camera-local stamp cache for static shadows, pebbles and grass. Tall props
+  // remain in the actor depth queue. The terrain mesh and water draw separately.
+  if(scene.details?.visible!==visible || scene.details.dpr!==dpr) {
+    const img=scene.details?.img || document.createElement('canvas');
+    const scale=Math.min(1.25,dpr);
+    img.width=Math.max(1,Math.ceil(width*scale));img.height=Math.max(1,Math.ceil(height*scale));
+    const paint=img.getContext('2d'),z=camera.zoom;
+    paint.setTransform(scale*z,0,0,scale*z,(width/2-camera.x*z)*scale,(height/2+20-camera.y*z)*scale);
+    const foreground=[];
+    for(const item of visible) {
+      if(item.prop.height>38)drawProp(paint,item,true);
+      if((item.prop.height||0)>36 || item.structure)foreground.push(item);
+      else drawProp(paint,item);
+    }
+    scene.details={visible,img,dpr,foreground};
+  }
+  const z=camera.zoom;
+  ctx.drawImage(scene.details.img,camera.x-width/(2*z),camera.y-(height/2+20)/z,width/z,height/z);
+  return scene.details.foreground;
+}
+
+
+export function decorateOverview(scene) {
+  if(!scene.minimap || scene.overviewReady)return;
+  const [x,y,w,h]=scene.layout.rect, img=scene.minimap;
+  const ctx=img.getContext('2d'),scale=img.width/w;
+  const camera={x:x+w/2,y:y+h/2+20/scale,zoom:scale};
+  const project=(a,b)=>({x:(a-b)*22,y:(a+b)*11-elevation(scene.layout.relief,a,b)});
+  const objects=visibleProps(scene,project,camera,img.width,img.height);
+  ctx.save();ctx.setTransform(scale,0,0,img.height/h,-x*scale,-y*img.height/h);
+  for(const item of objects)if(item.prop.height>70)drawProp(ctx,item,true);
+  for(const item of objects.sort((a,b)=>a.prop.x+a.prop.y-b.prop.x-b.prop.y))drawProp(ctx,item);
+  ctx.restore();scene.overviewReady=true;
 }
