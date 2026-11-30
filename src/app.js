@@ -831,7 +831,11 @@ function renderWorkspace() {
   $('workspace-name').textContent = c.name;
   $('workspace-job').textContent = JOBS[c.job].name + ' · Base ' + c.level + ' · Job ' + c.jobLevel;
   if ($('workspace-portrait').getAttribute('src') !== sprites.portrait(c)) $('workspace-portrait').src = sprites.portrait(c);
-  html('workspace-tabs',workspacePages.map(([id,label])=>`<button data-workspace-page="${id}" ${id===workspacePage ? 'aria-current="page"' : ''}>${label}</button>`).join(''));
+  const tabs=$('workspace-tabs');
+  if(tabs.dataset.page!==workspacePage) {
+    tabs.dataset.page=workspacePage;
+    tabs.innerHTML=workspacePages.map(([id,label])=>`<button data-workspace-page="${id}"${id===workspacePage ? ' aria-current="page"' : ''}>${label}</button>`).join('');
+  }
   html('workspace-content',({overview:workspaceOverview,gear:workspaceGear,skills:workspaceSkills,stats:workspaceStats,jobs:workspaceJobs})[workspacePage](c));
 }
 function renderFieldConsole(c) {

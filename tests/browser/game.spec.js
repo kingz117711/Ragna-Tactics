@@ -110,10 +110,14 @@ test('party leadership, per-character tactics, and world overview work through t
   const partyMember = page.locator('#party-overview .party-member[data-character="c2"]');
   await partyMember.focus(); await page.keyboard.press('Enter'); await expect(partyMember).toBeFocused();
   await page.locator('#roster [data-character="c2"]').click();
+  await page.locator('[data-command-tab="party"]').click();
   await page.getByRole('button', { name: 'Lead party' }).click();
   await expect(page.locator('#party-overview')).toContainText('Leader Lyra');
   // Parties persist until disbanded, so an emptied party keeps its name with no members.
-  await page.locator('#select-all').click(); await page.getByRole('button', { name: 'Separate' }).click();
+  await page.locator('#select-all').click();
+  await page.locator('[data-command-tab="party"]').click();
+  await page.getByRole('button', { name: 'Separate' }).click();
+  if (await page.locator('#pane-party').isHidden()) await page.locator('[data-command-tab="party"]').click();
   await expect(page.locator('#party-overview')).toContainText('No members');
   await page.getByRole('button', { name: 'Disband' }).click();
   await expect(page.locator('#party-overview')).toContainText('No parties yet');
@@ -121,6 +125,7 @@ test('party leadership, per-character tactics, and world overview work through t
   await page.locator('[data-command-tab="party"]').click();
   await expect(page.locator('#party-overview')).toContainText('Aren’s party');
   await page.locator('#roster [data-character="c2"]').click();
+  await page.locator('[data-command-tab="party"]').click();
   await page.locator('summary', { hasText: 'Fine-tune tactics' }).click();
   await page.locator('[data-tactics-key="autoSkill"]').uncheck();
   await page.locator('[data-tactics-key="potionAt"]').evaluate(el => { el.value = '65'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
