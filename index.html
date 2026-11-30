@@ -1,115 +1,296 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#142729">
+  <meta name="theme-color" content="#1f2833">
   <meta name="description" content="Shape your party. Let the adventure unfold. A Ragnarok-inspired tactical management RPG.">
   <title>Ragna Tactics — Your adventurers, your expedition</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23d8c28d' d='M32 3 59 32 32 61 5 32Z'/%3E%3Cpath fill='%23142729' d='m32 14 15 18-15 18-15-18Zm0 8-8 10 8 10 8-10Z'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="/src/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath fill='%23e6c67c' d='M32 3 59 32 32 61 5 32Z'/%3E%3Cpath fill='%230d131a' d='m32 14 15 18-15 18-15-18Zm0 8-8 10 8 10 8-10Z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <link rel="stylesheet" href="/src/styles/base.css">
+  <link rel="stylesheet" href="/src/styles/hud.css">
+  <link rel="stylesheet" href="/src/styles/sheets.css">
+  <link rel="stylesheet" href="/src/styles/responsive.css">
   <script type="module" src="/src/app.js"></script>
 </head>
 <body>
-  <div id="loading" class="loading"><div class="brand-mark">✧</div><h1>Ragna Tactics</h1><p id="loading-text">Gathering your adventurers…</p></div>
+  <div id="loading" class="loading">
+    <div class="brand-mark">✧</div>
+    <h1>Ragna Tactics</h1>
+    <p id="loading-text">Gathering your adventurers…</p>
+  </div>
+
   <header class="topbar">
-    <a class="brand" href="/" aria-label="Ragna Tactics home"><span class="brand-mark">✧</span><span>RAGNA<span class="brand-sub">TACTICS</span></span></a>
-    <div class="breadcrumb"><span class="muted">YOUR ADVENTURERS</span><span class="slash">/</span> Expedition overview <span class="build-tag">0.2</span></div>
-    <div class="top-resources"><span class="live-indicator">LIVE WORLD</span><span class="currency"><span class="coin">Z</span><strong id="zeny">150</strong><span class="muted">Zeny</span></span><button class="icon-button" data-action="merchant" title="Camp merchant" aria-label="Open camp merchant">⌂</button><button class="bag-button" id="bag-button" title="Inventory · equipment, potions, and materials">Bag</button><button class="icon-button gm-tab" id="gm-button" title="GM tools (developer testing)" aria-label="Open GM tools" hidden>GM</button><button class="icon-button" id="settings-button" title="Saves, controls, and help" aria-label="Open settings">☰</button></div>
+    <div class="brand-cluster">
+      <a class="brand" href="/" aria-label="Ragna Tactics home">
+        <span class="brand-mark">✧</span>
+        <span>RAGNA<span class="brand-sub">TACTICS</span></span>
+      </a>
+      <button id="sidebar-toggle" class="pod-toggle-btn" type="button" aria-expanded="true" aria-controls="expedition-sidebar" title="Toggle expedition rail">
+        <span aria-hidden="true">☰</span><span>Maps</span>
+      </button>
+    </div>
+
+    <section class="activity-panel" aria-label="Guild &amp; world hubs">
+      <div class="activity-heading">
+        <div class="activity-actions">
+          <div class="hub-cluster" role="group" aria-label="Expedition &amp; handbook">
+            <button id="world-button" class="text-button" type="button">World</button>
+            <button id="bounty-button" class="text-button" type="button">Bounties</button>
+            <button id="guide-button" class="text-button" type="button">Field guide</button>
+            <button id="book-button" class="text-button" type="button">Codex</button>
+            <button id="pets-button" class="text-button" type="button">Pets</button>
+            <button id="guild-button" class="text-button" type="button">Guild</button>
+          </div>
+          <span class="topbar-sep" aria-hidden="true"></span>
+          <div class="hub-cluster" role="group" aria-label="Town services">
+            <button class="text-button" type="button" data-action="merchant" title="Camp merchant" aria-label="Open camp merchant">Merchant</button>
+            <button id="bag-button" class="text-button" type="button" title="Inventory · equipment, potions, cards, and materials">Bag</button>
+            <button id="storage-button" class="text-button" type="button">Forge &amp; Vault</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="top-resources">
+      <div class="save-pill" title="Local save status">
+        <span id="save-dot" class="status-dot"></span>
+        <span id="save-status" class="save-status-text">Saved on this device</span>
+        <button id="save-button" type="button" title="Save now" aria-label="Save now">↻</button>
+      </div>
+      <span class="currency" title="Guild Zeny">
+        <span class="coin">Z</span>
+        <strong id="zeny">150</strong>
+        <span class="muted">Zeny</span>
+      </span>
+      <button class="theme-toggle" id="theme-toggle" type="button" title="Switch UI theme (Tactical Glass / RO Crystal Light)" aria-label="Switch UI theme">
+        <span class="theme-dot" aria-hidden="true"></span>
+        <span class="theme-label" id="theme-toggle-label">Slate Glass</span>
+      </button>
+      <button class="icon-button gm-tab" id="gm-button" type="button" title="GM tools (developer testing)" aria-label="Open GM tools" hidden>GM</button>
+      <button class="icon-button" id="settings-button" type="button" title="Settings, theme, saves, and controls" aria-label="Open settings">⚙</button>
+    </div>
   </header>
+
   <div class="app-layout">
-    <aside class="sidebar">
-      <div class="sidebar-heading"><span class="eyebrow">EXPEDITIONS</span><span class="tiny muted" id="location-count"></span></div>
-      <h2>Expedition map</h2>
-      <button id="world-atlas" class="atlas-entry" type="button" data-open-atlas aria-haspopup="dialog"><span aria-hidden="true">◈</span><strong>World atlas</strong><small id="atlas-count"></small></button>
+    <!-- Left Symmetrical Rail (256px): Pure Field Navigation -->
+    <aside id="expedition-sidebar" class="sidebar" aria-label="Expedition destinations">
+      <div class="sidebar-heading">
+        <div>
+          <span class="eyebrow">EXPEDITIONS</span>
+          <h2>Field Destinations</h2>
+        </div>
+        <span class="rail-count" id="location-count"></span>
+      </div>
+      <button id="world-atlas" class="atlas-entry" type="button" data-open-atlas aria-haspopup="dialog">
+        <span aria-hidden="true">◈</span>
+        <strong>World atlas</strong>
+        <small id="atlas-count"></small>
+      </button>
       <nav id="map-list" aria-label="Playable locations"></nav>
-      <div class="camp-card"><div><span class="camp-symbol">⌂</span><strong>Town</strong></div><p>Recover from the command deck.<br>Potions are bought or found in the field.</p></div>
-      <div class="sidebar-bottom"><span class="eyebrow">MILESTONES</span><div id="milestones"></div><div class="save-status"><span id="save-dot" class="status-dot"></span><span id="save-status">Saved on this device</span><button id="save-button" title="Save now">↻</button></div></div>
+      <div class="camp-card" hidden></div>
     </aside>
+
+    <!-- Center Framed Viewport + Slide-Over Character Sheet -->
     <main class="main-area">
       <section class="battlefield" aria-label="Live tactical battlefield">
         <canvas id="terrain-surface" aria-hidden="true"></canvas>
         <canvas id="battlefield" tabindex="0" aria-label="Battlefield. Select characters using the roster. Right-click ground to move, or use the Move command."></canvas>
-        <div class="map-heading"><div class="eyebrow" id="map-tier">FIELD · LV 1–4</div><h1 id="map-name">South Prontera</h1><p id="map-subtitle">A quiet beginning</p></div>
-        <div class="view-tools"><button class="icon-button" id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-label">65%</span><button class="icon-button" id="zoom-in" aria-label="Zoom in">+</button><span class="tool-divider"></span><button class="icon-button" id="fit-camera" aria-label="Fit whole map" title="Fit map (F)">⛶</button><button class="icon-button" id="grid-button" aria-label="Toggle map grid" aria-pressed="false" title="Show field grid or dungeon walkways">▦</button><button id="find-unit" title="Find an adventurer (G)" aria-label="Find an adventurer">Find</button></div>
-        <button id="expand-minimap" aria-haspopup="dialog" aria-label="Open map overview" title="Open map overview">⤢</button>
-        <canvas id="minimap" width="344" height="264" aria-label="Field minimap. Click to move the view." title="Click or drag to move the view"></canvas>
         <div id="boss-status" class="boss-status" hidden></div>
-        <div id="first-expedition" class="first-expedition"><span class="eyebrow">SOUTH PRONTERA · TOWN</span><h3>Your first expedition</h3><p>Hunt Porings in South Prontera. Reach Job Lv. 10<br>to choose a first job for each Novice.</p><button class="primary" id="first-deploy">Plan your first expedition <span>↗</span></button><button class="dismiss-coach" id="dismiss-coach" aria-label="Dismiss introduction">×</button></div>
-        <div class="map-footer"><span id="map-population">No adventurers deployed</span><span class="map-control-hint">SCROLL TO ZOOM <i>·</i> DRAG TO PAN <i>·</i> RIGHT-CLICK TO MOVE</span><span class="compass" aria-label="North">N <span>↑</span></span></div>
-        <div id="order-hint" class="order-hint" hidden><span id="order-instruction"></span><div id="hunt-tools" hidden><label>Radius <select id="hunt-radius"></select></label><button id="hunt-here">Centre on unit</button></div></div>
+
+        <div id="first-expedition" class="first-expedition">
+          <span class="eyebrow">SOUTH PRONTERA · TOWN</span>
+          <h3>Your first expedition</h3>
+          <p>Hunt Porings in South Prontera. Reach Job Lv. 10 to choose a first job for each Novice.</p>
+          <button class="primary" id="first-deploy" type="button">Plan your first expedition <span>↗</span></button>
+          <button class="dismiss-coach" id="dismiss-coach" type="button" aria-label="Dismiss introduction">×</button>
+        </div>
+
+        <div id="order-hint" class="order-hint" hidden>
+          <span id="order-instruction"></span>
+          <div id="hunt-tools" hidden>
+            <label>Radius <select id="hunt-radius"></select></label>
+            <button id="hunt-here" type="button">Centre on unit</button>
+          </div>
+        </div>
       </section>
-      <section id="field-console" class="field-console" aria-label="Selected adventurer orders" hidden>
-        <div id="individual-orders" class="individual-orders"></div><div id="field-hotbar" class="field-hotbar" aria-label="Selected adventurer skills"></div>
-      </section>
+
       <section id="adventurer-panel" class="adventurer-panel" aria-labelledby="workspace-name" hidden>
-        <header class="workspace-header"><img id="workspace-portrait" alt=""><div><div class="workspace-title-row"><h2 id="workspace-name"></h2><button id="workspace-rename" type="button" data-workspace-detail="rename">Rename</button></div><p id="workspace-job"></p></div><button id="workspace-close" aria-label="Close character panel">×</button></header>
+        <div id="workspace-switcher" class="workspace-hero-bar" aria-label="Switch adventurer"></div>
+        <header class="workspace-header">
+          <img id="workspace-portrait" alt="">
+          <div>
+            <div class="workspace-title-row">
+              <h2 id="workspace-name"></h2>
+              <button id="workspace-rename" type="button" data-workspace-detail="rename">Rename</button>
+            </div>
+            <p id="workspace-job"></p>
+          </div>
+          <button id="workspace-close" type="button" aria-label="Close character panel">×</button>
+        </header>
         <nav id="workspace-tabs" class="workspace-tabs" aria-label="Character customization"></nav>
         <div id="workspace-content" class="workspace-content"></div>
       </section>
-      <section class="command-deck" aria-label="Character commands">
-        <nav class="command-tabs" role="tablist" aria-label="Command views"><button role="tab" id="tab-orders" data-command-tab="orders" aria-controls="pane-orders" aria-selected="true">Orders</button><button role="tab" id="tab-party" data-command-tab="party" aria-controls="pane-party" aria-selected="false" tabindex="-1">Party monitor</button></nav>
-        <div id="pane-orders" class="command-pane command-orders" role="tabpanel" aria-labelledby="tab-orders">
-          <div class="command-selection"><span class="eyebrow">COMMAND DECK</span><strong id="selection-title">2 adventurers selected</strong><span id="selection-description">Ready for their first adventure</span></div>
-          <div class="command-buttons"><button data-action="move" title="Move to a point (M)"><span>➤</span>Move<kbd>M</kbd></button><button data-action="rally" title="Mark a hunting area"><span>◎</span>Hunt area</button><button data-action="hold" title="Hold current position (H)"><span>◇</span>Hold<kbd>H</kbd></button><button data-action="resume" title="Resume farming (R)"><span>↻</span>Farm<kbd>R</kbd></button><button data-action="skill" title="Use selected character's skill (Q)"><span>✧</span>Skill<kbd>Q</kbd></button><button data-action="retreat" class="retreat" title="Retreat to camp (T)"><span>↩</span>Retreat<kbd>T</kbd></button><button data-action="recover" class="recover" title="Recover selected adventurers at camp. Free."><span>✚</span>Recover at camp</button></div>
-          <button class="primary deploy-button" data-action="deploy">Deploy <span>↗</span></button>
+    </main>
+
+    <!-- Right Symmetrical Rail Top (256px): Unified Zone Header + Minimap + Camera Tools -->
+    <aside class="navigator-panel" aria-label="Zone navigator and minimap">
+      <div class="map-heading">
+        <div class="map-heading-top">
+          <span class="eyebrow" id="map-tier">FIELD · LV 1–4</span>
+          <span class="live-indicator">LIVE</span>
         </div>
-        <div id="pane-party" class="command-pane command-party" role="tabpanel" aria-labelledby="tab-party" hidden>
-          <div class="party-monitor-stack"><div class="party-management">
-        <section id="party-overview" class="party-overview" aria-label="Party management"></section>
-        <div class="party-actions"><button data-action="party-new">New party</button><button data-action="split">Separate</button></div>
+        <h1 id="map-name">South Prontera</h1>
+        <p id="map-subtitle">A quiet beginning</p>
+        <div class="map-pop-line"><span id="map-population">No adventurers deployed</span></div>
+      </div>
+
+      <div class="minimap-pod">
+        <div class="minimap-frame">
+          <span class="compass-badge" aria-label="North">N ↑</span>
+          <canvas id="minimap" width="344" height="220" aria-label="Field minimap. Click to move the view." title="Click or drag to move the view"></canvas>
+          <button id="expand-minimap" type="button" aria-haspopup="dialog" aria-label="Open map overview" title="Open map overview">⤢</button>
+        </div>
+        <div class="view-tools">
+          <button class="icon-button" id="zoom-out" type="button" aria-label="Zoom out">−</button>
+          <span id="zoom-label">65%</span>
+          <button class="icon-button" id="zoom-in" type="button" aria-label="Zoom in">+</button>
+          <span class="tool-divider"></span>
+          <button class="icon-button" id="fit-camera" type="button" aria-label="Fit whole map" title="Fit map (F)">⛶</button>
+          <button class="icon-button" id="grid-button" type="button" aria-label="Toggle map grid" aria-pressed="false" title="Show field grid or dungeon walkways">▦</button>
+          <button id="find-unit" type="button" title="Find an adventurer (G)" aria-label="Find an adventurer">Find</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Right Symmetrical Rail Bottom (256px): Guild Roster + Compact Active Objective -->
+    <aside class="roster-panel" aria-label="Adventurer roster">
+      <div class="roster-heading">
+        <div>
+          <span class="eyebrow">GUILD ROSTER</span>
+          <h2>Adventurers</h2>
+        </div>
+        <span id="roster-count" class="roster-count">2 / 5</span>
+      </div>
+      <div class="roster-selection">
+        <span class="tiny muted">SELECT</span>
+        <button class="text-button" id="multi-select" type="button" aria-pressed="false" title="Toggle additive selection. Shift-click also adds characters.">Multi</button>
+        <button class="text-button" id="select-all" type="button">All</button>
+        <button class="text-button" id="open-sheet-btn" type="button" data-action="sheet" title="Open character sheet (C)">Sheet</button>
+        <button class="text-button" id="detail-toggle" type="button" aria-expanded="false" aria-controls="detail-stack">Goals</button>
+      </div>
+      <div id="roster" class="roster"></div>
+      <button id="job-notice" class="job-notice" type="button" data-action="job-notice" hidden>
+        <strong>Job advancement available</strong>
+        <span id="job-names"></span>
+        <span>Open job path ↗</span>
+      </button>
+      <button id="recruit-button" class="recruit-button" type="button">
+        <span>+</span>
+        <span id="recruit-label">The next chapter awaits</span>
+        <span>♧</span>
+      </button>
+      <div id="detail-stack" class="detail-stack">
+        <button class="stack-close" id="stack-close" type="button" aria-label="Close details">×</button>
+        <section id="expedition-goals" class="expedition-goals" aria-label="Expedition goals"></section>
+      </div>
+    </aside>
+
+    <!-- Grounded Unified Bottom Dock (Spanning Left Rail -> Right Rail): Wide Chat + Command Bar -->
+    <div class="bottom-dock">
+      <section id="chat" class="chat-box" data-size="m" aria-label="Chat">
+        <header class="chat-head">
+          <div class="chat-tabs" role="tablist" aria-label="Chat channels">
+            <button role="tab" type="button" data-chat-tab="world" aria-selected="true">World</button>
+            <button role="tab" type="button" data-chat-tab="whisper" aria-selected="false" tabindex="-1">Whisper</button>
+            <button role="tab" type="button" data-chat-tab="guild" aria-selected="false" tabindex="-1">Team</button>
+            <button role="tab" type="button" data-chat-tab="friends" aria-selected="false" tabindex="-1">Friends</button>
           </div>
-          <div id="party-monitor" class="party-monitor" aria-label="Party members"></div></div>
-<div class="command-chat-stack">      <section id="chat" class="chat-box" data-size="m" aria-label="Chat">
-    <header class="chat-head">
-      <div class="chat-tabs" role="tablist" aria-label="Chat channels">
-        <button role="tab" data-chat-tab="world" aria-selected="true">World</button>
-        <button role="tab" data-chat-tab="whisper" aria-selected="false" tabindex="-1">Whisper</button>
-        <button role="tab" data-chat-tab="guild" aria-selected="false" tabindex="-1">Team</button>
-        <button role="tab" data-chat-tab="friends" aria-selected="false" tabindex="-1">Friends</button>
-      </div>
-      <div class="chat-controls">
-        <button id="chat-size" class="chat-tool" title="Change chat size">Size M</button>
-        <button id="chat-min" class="chat-tool" aria-expanded="true" title="Minimise chat">&minus;</button>
-      </div>
-    </header>
-    <div class="chat-body">
-      <div id="chat-filters" class="chat-filters" aria-label="Show in World"></div>
-      <div id="chat-log" class="chat-log" aria-live="polite"></div>
-      <form id="chat-form" class="chat-form">
-        <input id="chat-whisper-to" type="text" maxlength="20" placeholder="To…" autocomplete="off" hidden>
-        <input id="chat-text" type="text" maxlength="200" placeholder="Say something…" autocomplete="off" aria-label="Message">
-        <button class="primary" type="submit">Send</button>
-      </form>
-      <form id="friend-form" class="friend-form" hidden>
-        <div id="friend-list" class="friend-list"></div>
-        <input id="friend-name" type="text" maxlength="20" placeholder="Add a friend by name" autocomplete="off" aria-label="Friend name">
-        <button type="submit">Add friend</button>
-      </form>
-    </div>
-      </section></div><nav class="command-quick-links" aria-label="Game menus"><button id="guide-button" class="text-button">Field guide</button><button id="bounty-button" class="text-button">Bounties</button><button id="book-button" class="text-button">Collection book</button><button id="pets-button" class="text-button">Pets &amp; eggs</button><button id="guild-button" class="text-button">Roster</button><button id="world-button" class="text-button">World overview</button><button id="storage-button" class="text-button">Shared storage</button></nav>
-                    <section class="inspector" aria-label="Adventurer details"><div class="inspector-heading"><span class="eyebrow">ADVENTURER DETAILS</span></div><div id="inspector"></div></section>
+          <div class="chat-controls">
+            <button id="chat-size" class="chat-tool" type="button" title="Change chat size">Size M</button>
+            <button id="chat-min" class="chat-tool" type="button" aria-expanded="true" title="Minimise chat">&minus;</button>
+          </div>
+        </header>
+        <div class="chat-body">
+          <div id="chat-filters" class="chat-filters" aria-label="Show in World"></div>
+          <div id="chat-log" class="chat-log" aria-live="polite"></div>
+          <form id="chat-form" class="chat-form">
+            <input id="chat-whisper-to" type="text" maxlength="20" placeholder="To…" autocomplete="off" hidden>
+            <input id="chat-text" type="text" maxlength="200" placeholder="Message guild or world…" autocomplete="off" aria-label="Message">
+            <button class="primary" type="submit">Send</button>
+          </form>
+          <form id="friend-form" class="friend-form" hidden>
+            <div id="friend-list" class="friend-list"></div>
+            <input id="friend-name" type="text" maxlength="20" placeholder="Add a friend by name" autocomplete="off" aria-label="Friend name">
+            <button type="submit">Add friend</button>
+          </form>
         </div>
       </section>
-      <section class="activity-panel"><div class="activity-heading"><span class="eyebrow">FIELD NOTES</span><div id="journal" class="journal" aria-label="Recent activity"></div></div></section>
-    </main>
-    <aside class="roster-panel" aria-label="Adventurer roster">
-      <div class="roster-heading"><div><span class="eyebrow">YOUR ADVENTURERS</span><h2>Roster</h2></div><span id="roster-count" class="roster-count">2 / 5</span></div>
-      <div class="roster-selection"><span class="tiny muted">SELECT YOUR ADVENTURERS</span><button class="text-button" id="multi-select" aria-pressed="false" title="Toggle additive selection. Shift-click also adds characters.">Multi</button><button class="text-button" id="select-all">All</button><button class="text-button" id="detail-toggle" aria-expanded="false" aria-controls="detail-stack">Details</button></div>
-      <div id="roster" class="roster"></div>
-      <button id="job-notice" class="job-notice" data-action="job-notice" hidden><strong>Job advancement available</strong><span id="job-names"></span><span>Open job path ↗</span></button>
-      <button id="recruit-button" class="recruit-button"><span>+</span><span id="recruit-label">The next chapter awaits</span><span>♧</span></button>
-      <div id="detail-stack" class="detail-stack">
-        <button class="stack-close" id="stack-close" aria-label="Close details">×</button>
-        <section id="expedition-goals" class="expedition-goals" aria-label="Expedition goals"></section>
 
-      </div>
-      <div class="roster-bottom"><span class="status-dot"></span><span>All deployed maps stay active</span><span class="tiny">↗</span></div>
-      <section id="event-log-panel" class="event-log-panel" aria-label="Player activity log"><header><strong>FIELD LOG</strong><label><input id="event-log-toggle" type="checkbox" checked> Show</label></header><div id="event-log" class="event-log"></div></section>
-    </aside>
+      <section class="command-deck" aria-label="Character commands">
+        <div class="command-top-row">
+          <nav class="command-tabs" role="tablist" aria-label="Command views">
+            <button role="tab" id="tab-orders" type="button" data-command-tab="orders" aria-controls="pane-orders" aria-selected="true">Orders</button>
+            <button role="tab" id="tab-party" type="button" data-command-tab="party" aria-controls="pane-party" aria-selected="false" tabindex="-1">Party &amp; Tactics</button>
+          </nav>
+          <div class="command-selection">
+            <strong id="selection-title">2 adventurers selected</strong>
+            <span id="selection-description">Ready for their first adventure</span>
+          </div>
+          <div class="journal-ticker" aria-label="Latest field log">
+            <div id="journal" class="journal"></div>
+          </div>
+        </div>
+
+        <section id="field-console" class="field-console" aria-label="Selected adventurer orders" hidden>
+          <div id="individual-orders" class="individual-orders"></div>
+          <div id="field-hotbar" class="field-hotbar" aria-label="Selected adventurer skills"></div>
+        </section>
+
+        <div id="pane-orders" class="command-pane command-orders" role="tabpanel" aria-labelledby="tab-orders">
+          <div class="command-buttons">
+            <button type="button" data-action="move" title="Move to a point (M)"><span>➤</span>Move<kbd>M</kbd></button>
+            <button type="button" data-action="rally" title="Mark a hunting area"><span>◎</span>Hunt area</button>
+            <button type="button" data-action="hold" title="Hold current position (H)"><span>◇</span>Hold<kbd>H</kbd></button>
+            <button type="button" data-action="resume" title="Resume farming (R)"><span>↻</span>Farm<kbd>R</kbd></button>
+            <button type="button" data-action="skill" title="Use selected character's skill (Q)"><span>✧</span>Skill<kbd>Q</kbd></button>
+            <button type="button" data-action="retreat" class="retreat" title="Retreat to camp (T)"><span>↩</span>Retreat<kbd>T</kbd></button>
+            <button type="button" data-action="recover" class="recover" title="Recover selected adventurers at camp. Free."><span>✚</span>Recover at camp</button>
+          </div>
+          <button class="primary deploy-button" type="button" data-action="deploy">Deploy <span>↗</span></button>
+        </div>
+
+        <div id="pane-party" class="command-pane command-party" role="tabpanel" aria-labelledby="tab-party" hidden>
+          <div class="party-monitor-stack">
+            <div class="party-management">
+              <section id="party-overview" class="party-overview" aria-label="Party management"></section>
+              <div class="party-actions">
+                <button type="button" data-action="party-new">New party</button>
+                <button type="button" data-action="split">Separate</button>
+              </div>
+            </div>
+            <div id="party-monitor" class="party-monitor" aria-label="Party members"></div>
+          </div>
+          <section class="inspector" aria-label="Adventurer details">
+            <div class="inspector-heading"><span class="eyebrow">TACTICS &amp; DETAILS</span></div>
+            <div id="inspector"></div>
+          </section>
+        </div>
+      </section>
+    </div>
   </div>
+
   <div id="toast" class="toast" role="status" hidden></div>
-  <dialog id="modal" aria-labelledby="modal-title"><div class="modal-top"><span id="modal-eyebrow" class="eyebrow">ROSTER</span><button id="modal-close" class="icon-button" aria-label="Close dialog">×</button></div><h2 id="modal-title"></h2><div id="modal-body"></div></dialog>
+  <dialog id="modal" aria-labelledby="modal-title">
+    <div class="modal-top">
+      <span id="modal-eyebrow" class="eyebrow">ROSTER</span>
+      <button id="modal-close" class="icon-button" type="button" aria-label="Close dialog">×</button>
+    </div>
+    <h2 id="modal-title"></h2>
+    <div id="modal-hub-tabs"></div>
+    <div id="modal-body"></div>
+  </dialog>
   <input id="import-file" type="file" accept="application/json,.json" hidden>
 </body>
 </html>

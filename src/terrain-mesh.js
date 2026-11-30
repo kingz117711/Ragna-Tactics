@@ -197,6 +197,9 @@ export class TerrainSurface {
     this.program=program(gl);
     this.u=Object.fromEntries(['camera','viewport','extent','seconds','seed','waterPass','vegetation','feature','grassy','mode','mats','weights']
       .map(name=>[name,gl.getUniformLocation(this.program,name)]));
+    const dbg=gl.getExtension('WEBGL_debug_renderer_info');
+    const gpuName=`${gl.getParameter(gl.RENDERER)||''} ${dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)||'':''}`;
+    this.software=/SwiftShader|llvmpipe|Software/i.test(gpuName);
     this.active=null; this.lastKey=null;
   }
   bind(scene) {
@@ -247,8 +250,11 @@ export class TerrainSurface {
       scene.minimap.getContext('2d').drawImage(this.canvas,0,0);
     }
     // A static camera over dry terrain costs no new GPU draw. Water updates on its own clock.
+    // Pause ambient surface animation when a modal dialog covers the viewport or on CPU software rasterizers.
+    const modalOpen=Boolean(this.canvas?.ownerDocument?.querySelector('dialog[open]'));
     const cadence=camera.zoom<.4?5:14;
-    const t=(['water','reef'].includes(scene.recipe.feature)||(this.coverCount && camera.zoom>.4))?Math.floor(time*cadence)/cadence:0;
+    const animate=!this.software && !modalOpen && (['water','reef'].includes(scene.recipe.feature)||(this.coverCount && camera.zoom>.4));
+    const t=animate?Math.floor(time*cadence)/cadence:0;
     const key=[camera.x,camera.y,camera.zoom,width,height,dpr,t,shake].join('/');
     if(this.lastKey!==key) { this.paint(scene,camera,width,height,dpr,t,shake); this.lastKey=key; }
     return true;

@@ -126,8 +126,11 @@ export function changeJob(s, c, job) {
   const promoted = defaultKit(job);
   for (const [id, rank] of Object.entries(promoted)) kept[id] = Math.max(kept[id] || 0, rank);
   c.skills = kept;
-  c.activeSkills = Object.keys(kept).filter(id => SKILLS[id]?.shape !== 'passive').slice(0, 4);
+  c.activeSkills = Object.keys(kept).filter(id => SKILLS[id]?.shape !== 'passive').slice(0, 6);
   c.activeSkill = c.activeSkills[0] || null;
+  if (Array.isArray(c.autoBuffs)) {
+    c.autoBuffs = c.autoBuffs.filter(id => kept[id] && (SKILLS[id]?.shape === 'buff' || SKILLS[id]?.shape === 'summon')).slice(0, 4);
+  }
   c.cast = null; c.skillTimers = {}; c.summon = null; c.cooldown = 0; c.techniqueTimers = {};
   c.hp = stats(c).hp; c.sp = stats(c).sp;
   log(s, `GM: ${c.name} changed from ${JOBS[previous]?.name || previous} to ${JOBS[job].name}.`);
@@ -159,15 +162,18 @@ export function learnEverySkill(c) {
   const learned = {};
   for (const [id, def] of Object.entries(SKILLS)) if (canLearnFor(c.job, id)) learned[id] = def.maxRank;
   c.skills = learned;
-  c.activeSkills = Object.keys(learned).filter(id => SKILLS[id].shape !== 'passive').slice(0, 4);
-  if (!c.activeSkills.length) c.activeSkills = Object.keys(learned).slice(0, 4);
+  c.activeSkills = Object.keys(learned).filter(id => SKILLS[id].shape !== 'passive' && SKILLS[id].shape !== 'buff' && SKILLS[id].shape !== 'summon').slice(0, 6);
+  if (!c.activeSkills.length) c.activeSkills = Object.keys(learned).filter(id => SKILLS[id].shape !== 'passive').slice(0, 6);
+  if (!c.activeSkills.length) c.activeSkills = Object.keys(learned).slice(0, 6);
   c.activeSkill = c.activeSkills[0] || null;
+  c.autoBuffs = Object.keys(learned).filter(id => SKILLS[id].shape === 'buff' || SKILLS[id].shape === 'summon').slice(0, 4);
   return null;
 }
 export function resetSkills(c) {
   c.skills = defaultKit(c.job);
   c.activeSkills = Object.keys(c.skills);
   c.activeSkill = c.activeSkills[0] || null;
+  if (Array.isArray(c.autoBuffs)) c.autoBuffs = [];
   return null;
 }
 export function unlockAllSkillsEverywhere(s) {

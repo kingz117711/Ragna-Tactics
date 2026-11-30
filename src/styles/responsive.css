@@ -1,0 +1,671 @@
+/* ============================================================================
+   Responsive Breakpoints — Laptop, Tablet & Phone Layouts
+   ============================================================================ */
+
+@media (max-width: 1360px) {
+  :root {
+    --top-bar-h: 44px;
+    --rail-w: 236px;
+    --nav-panel-h: 224px;
+    --bottom-dock-h: 148px;
+  }
+
+  .save-status-text,
+  .journal-ticker,
+  .brand-sub {
+    display: none;
+  }
+
+  .save-pill {
+    padding: 0 3px 0 7px;
+  }
+
+  .minimap-frame {
+    height: 116px;
+  }
+
+  .chat-box {
+    width: clamp(290px, 40%, 420px);
+  }
+
+  .command-buttons button {
+    height: 38px;
+    padding: 3px 4px;
+    font-size: 10px;
+  }
+
+  .deploy-button {
+    height: 38px;
+    padding: 0 14px;
+  }
+
+  .adventurer-panel:not([hidden]) {
+    right: calc(var(--rail-w) + 8px);
+    width: min(432px, calc(100vw - var(--rail-w) - 252px));
+    min-width: 344px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .adventurer-panel:not([hidden]) {
+    right: calc(var(--rail-w) + 8px);
+    width: min(430px, calc(100vw - var(--rail-w) - 16px));
+    z-index: 34;
+  }
+
+  .command-party:not([hidden]) {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 920px) {
+  :root {
+    --rail-w: 232px;
+    --left-rail-eff: 0px;
+  }
+
+  .brand-cluster {
+    width: auto;
+    border-right: 0;
+  }
+
+  .pod-toggle-btn {
+    display: none;
+  }
+
+  /* Left rail becomes a clean horizontal map bar below the header */
+  .sidebar,
+  body.maps-collapsed .sidebar {
+    top: var(--top-bar-h);
+    left: 0;
+    right: var(--rail-w);
+    bottom: auto;
+    width: auto;
+    height: 58px;
+    padding: 6px 10px;
+    border-right: 0;
+    border-bottom: 1px solid var(--border-subtle);
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    transform: none;
+    pointer-events: auto;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .sidebar-heading {
+    display: none;
+  }
+
+  .atlas-entry {
+    width: auto;
+    padding: 6px 10px;
+    display: inline-grid;
+  }
+
+  #map-list {
+    flex-direction: row;
+    gap: 6px;
+    flex: 1;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+
+  .map-card {
+    flex: 0 0 138px;
+    padding: 5px 8px;
+  }
+
+  .map-card .map-creature {
+    width: 28px;
+    height: 28px;
+  }
+
+  .map-card strong {
+    font-size: 12.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .map-card .map-type {
+    display: none;
+  }
+
+  .map-card-bottom {
+    font-size: 9.5px;
+    margin-top: 1px;
+  }
+
+  .battlefield {
+    top: calc(var(--top-bar-h) + 58px);
+    left: 0;
+  }
+
+  .bottom-dock {
+    left: 0;
+  }
+
+  .chat-box {
+    width: 270px;
+  }
+}
+
+/* ============================================================================
+   Phone Layout (<= 680px, including 390x844 Acceptance Viewport)
+   ============================================================================ */
+@media (max-width: 680px) {
+  :root {
+    --top-bar-h: 40px;
+    --rail-w: 0px;
+    --left-rail-eff: 0px;
+    --bottom-dock-h: 112px;
+  }
+
+  .topbar {
+    padding: 0 8px;
+    gap: 5px;
+  }
+
+  .brand-cluster {
+    padding: 0;
+  }
+
+  .brand {
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    gap: 4px;
+  }
+
+  .brand-mark {
+    font-size: 17px;
+  }
+
+  .topbar-sep,
+  .currency .muted,
+  .theme-toggle .theme-label {
+    display: none;
+  }
+
+  .hub-cluster {
+    padding: 2px;
+    gap: 1px;
+  }
+
+  .activity-actions .text-button {
+    height: 24px;
+    padding: 0 7px;
+    font-size: 10px;
+  }
+
+  .save-pill {
+    height: 24px;
+    padding: 0 2px 0 6px;
+  }
+
+  #save-button {
+    width: 20px;
+    height: 20px;
+  }
+
+  .currency,
+  .theme-toggle {
+    height: 24px;
+    padding: 0 7px;
+    font-size: 10.5px;
+  }
+
+  .topbar .icon-button {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+
+  /* Compact Horizontal Map Strip (40px..86px) */
+  .sidebar,
+  body.maps-collapsed .sidebar {
+    top: 40px;
+    left: 0;
+    right: 0;
+    height: 46px;
+    padding: 4px 8px;
+    gap: 5px;
+  }
+
+  .atlas-entry {
+    padding: 4px 8px;
+    gap: 5px;
+  }
+
+  .atlas-entry strong {
+    font-size: 10.5px;
+  }
+
+  .atlas-entry > small {
+    display: none;
+  }
+
+  .map-card {
+    flex: 0 0 112px;
+    padding: 4px 7px;
+  }
+
+  .map-card strong {
+    font-size: 11px;
+  }
+
+  .map-card-bottom {
+    font-size: 8.5px;
+  }
+
+  .map-card .map-creature {
+    width: 22px;
+    height: 22px;
+    opacity: 0.6;
+  }
+
+  /* Framed Mobile Battlefield (y: 86px -> 640px = 554px height!) */
+  .battlefield {
+    top: 86px;
+    left: 0;
+    right: 0;
+    bottom: 204px;
+  }
+
+  /* Compact Floating Navigator Pod in Upper-Right of Battlefield */
+  .navigator-panel {
+    top: 92px;
+    right: 6px;
+    width: 122px;
+    height: auto;
+    padding: 5px 6px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-pod);
+    gap: 4px;
+  }
+
+  .map-heading .eyebrow,
+  .live-indicator {
+    display: none;
+  }
+
+  .map-heading h1 {
+    font-size: 11.5px;
+  }
+
+  .map-pop-line {
+    font-size: 8.5px;
+  }
+
+  .minimap-frame {
+    height: 76px;
+  }
+
+  #expand-minimap {
+    width: 20px;
+    height: 20px;
+    right: 3px;
+    bottom: 3px;
+    font-size: 11px;
+  }
+
+  .view-tools #fit-camera,
+  .view-tools #grid-button,
+  .view-tools .tool-divider {
+    display: none;
+  }
+
+  .view-tools .icon-button {
+    width: 20px;
+    height: 20px;
+    font-size: 11px;
+  }
+
+  .view-tools > span#zoom-label {
+    font-size: 9px;
+    min-width: 24px;
+  }
+
+  #find-unit {
+    height: 20px;
+    padding: 0 5px;
+    font-size: 9px;
+  }
+
+  .boss-status {
+    top: 8px;
+    left: 8px;
+    transform: none;
+    width: calc(100% - 142px);
+    text-align: left;
+    padding: 7px 10px;
+  }
+
+  .first-expedition {
+    left: 8px;
+    bottom: 10px;
+    max-width: 236px;
+    padding: 10px 12px;
+  }
+
+  /* Grounded Mobile Command Dock (y: 640px -> 752px) */
+  .bottom-dock {
+    left: 0;
+    right: 0;
+    bottom: 92px;
+    height: 112px;
+    display: block;
+  }
+
+  /* Mobile Chat: Minimized Pill vs Floating Sheet */
+  .chat-box {
+    position: fixed;
+    left: 6px;
+    right: 6px;
+    bottom: 210px;
+    width: auto;
+    height: 210px;
+    background: var(--surface-header-tint), var(--surface-modal);
+    backdrop-filter: var(--glass-blur-heavy);
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-modal);
+    z-index: 42;
+  }
+
+  .chat-box.minimized {
+    position: fixed;
+    top: 92px;
+    left: 6px;
+    right: auto;
+    bottom: auto;
+    width: auto;
+    height: auto;
+    border-radius: var(--radius-pill);
+    z-index: 19;
+  }
+
+  .chat-box.minimized .chat-tabs,
+  .chat-box.minimized #chat-size {
+    display: none;
+  }
+
+  .chat-box.minimized .chat-head {
+    padding: 3px 8px;
+    border-bottom: 0;
+  }
+
+  .chat-box.minimized .chat-head::before {
+    content: 'Chat';
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .command-deck {
+    height: 100%;
+    padding: 5px 8px 6px;
+    gap: 4px;
+  }
+
+  .command-selection > span:last-child {
+    display: none;
+  }
+
+  .field-console:not([hidden]) {
+    padding: 2px 6px;
+  }
+
+  .field-hotbar button {
+    min-width: 72px;
+    padding: 2px 5px;
+  }
+
+  .command-buttons {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .command-buttons button {
+    height: 30px;
+    flex-direction: row;
+    gap: 3px;
+    padding: 2px 4px;
+    font-size: 9.5px;
+  }
+
+  .command-buttons button.recover {
+    grid-column: span 2;
+  }
+
+  .command-buttons button > span {
+    font-size: 11px;
+  }
+
+  .command-buttons button kbd {
+    display: none;
+  }
+
+  .deploy-button {
+    height: 34px;
+    padding: 0 11px;
+    font-size: 11px;
+  }
+
+  .command-party:not([hidden]) {
+    position: fixed;
+    left: 6px;
+    right: 6px;
+    bottom: 96px;
+    height: 52dvh;
+  }
+
+  /* Grounded Bottom Roster Strip (y: 752px -> 844px = 92px) */
+  .roster-panel {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: 92px;
+    padding: 5px 8px;
+    border-left: 0;
+    border-top: 1px solid var(--border-subtle);
+    gap: 4px;
+    overflow: visible;
+  }
+
+  .roster-heading {
+    display: none;
+  }
+
+  .roster-selection .tiny {
+    display: none;
+  }
+
+  #detail-toggle {
+    display: inline-flex;
+    margin-left: auto;
+    border-color: var(--border-accent);
+    color: var(--accent);
+  }
+
+  .roster {
+    flex-direction: row;
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 6px;
+  }
+
+  .roster-row {
+    flex: 0 0 auto;
+  }
+
+  .character-card {
+    grid-template-columns: 32px minmax(0, 1fr);
+    min-width: 146px;
+    width: auto;
+    padding: 4px 7px;
+    gap: 6px;
+  }
+
+  .portrait {
+    width: 32px;
+    height: 38px;
+  }
+
+  .portrait img {
+    width: 40px;
+    height: 40px;
+  }
+
+  .character-name {
+    font-size: 11px;
+    padding-right: 36px;
+  }
+
+  .character-job {
+    font-size: 9.5px;
+    margin: 0 0 3px;
+  }
+
+  .character-location,
+  .character-card .exp-track,
+  .recruit-button {
+    display: none;
+  }
+
+  /* Mobile Slide-Up Bottom Sheets */
+  .detail-stack {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    margin-top: 0;
+    padding: 16px 14px 24px;
+    background: var(--surface-modal);
+    backdrop-filter: var(--glass-blur-heavy);
+    border-top: 1px solid var(--border-accent);
+    border-radius: 18px 18px 0 0;
+    max-height: 64dvh;
+    overflow-y: auto;
+    transform: translateY(104%);
+    visibility: hidden;
+    pointer-events: none;
+    box-shadow: var(--shadow-modal);
+    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 0.24s;
+  }
+
+  body.detail-open .roster-panel {
+    z-index: 60;
+  }
+
+  body.detail-open .detail-stack {
+    transform: translateY(0);
+    visibility: visible;
+    pointer-events: auto;
+    transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), visibility 0s 0s;
+  }
+
+  .stack-close {
+    display: grid;
+    place-items: center;
+    position: sticky;
+    top: -6px;
+    z-index: 2;
+    margin-left: auto;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    font-size: 16px;
+    background: var(--surface-card);
+  }
+
+  .adventurer-panel:not([hidden]) {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    min-width: 0;
+    max-height: 72dvh;
+    z-index: 62;
+    border-radius: 18px 18px 0 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+  }
+
+  dialog,
+  .character-dialog,
+  .monitor-dialog,
+  .atlas-dialog,
+  .gm-dialog,
+  .hub-dialog {
+    position: fixed;
+    inset: auto 0 0 0;
+    margin: 0;
+    width: 100%;
+    max-width: none;
+    max-height: 85dvh;
+    border-radius: 18px 18px 0 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    padding: 16px 14px 26px;
+  }
+
+  .modal-grid,
+  .world-overview,
+  .gear-sheet,
+  .bag-grid,
+  .shop-grid,
+  .help-grid,
+  .theme-picker-grid,
+  .gear-bag-grid,
+  .slot-picker-grid,
+  .bounty-grid,
+  .guide-grid,
+  .codex-trophy-grid,
+  .pet-companion-grid,
+  .pet-merge-grid,
+  .forge-recipe-grid,
+  .guild-member-grid,
+  .guild-milestone-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .combo-slot-grid.is-six,
+  .combo-slot-grid.is-buff-grid,
+  .novice-job-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .monitor-summary,
+  .codex-kpi-grid,
+  .vault-kpi-grid,
+  .guild-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .shop-potion {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ro-substats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .skill-row {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+
+  .skill-row-actions {
+    grid-column: 1 / -1;
+    grid-auto-flow: column;
+    justify-content: start;
+  }
+}
