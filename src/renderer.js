@@ -475,7 +475,7 @@ export class Renderer {
   }
 
   fieldEntities(s) {
-    const heroes = s.characters.filter(c => c.mapId === this.mapId && c.hp > 0);
+    const heroes = s.characters.filter(c => c.mapId === this.mapId);
     const monsters = s.maps[this.mapId].monsters.filter(m => m.hp > 0);
     return [...heroes.map(unit => ({ unit, hero: true })), ...monsters.map(unit => ({ unit, hero: false }))];
   }
@@ -626,6 +626,19 @@ export class Renderer {
       if (isMiniBossUnit) { ctx.lineWidth = 2.2 / z; ellipse(ctx, 0, 0, 34, 15, '#9d62ff26', '#deb8ffd8'); }
       else if (isEliteUnit) { ctx.lineWidth = 1.9 / z; ellipse(ctx, 0, 0, 27, 12, '#ff684226', '#ffbe5cd4'); }
       if (isSelected || hovered === c.id) { ctx.lineWidth = 2 / z; ellipse(ctx, 0, 0, hero ? 23 : 28, hero ? 10 : 12, isSelected ? '#e4cc8720' : '#e9866f18', hero ? '#edd79b' : '#e9866f'); }
+      // Until a verified native lying action is imported, show a selectable
+      // fallen marker rather than distorting or pretending an idle sprite is dead.
+      if (hero && c.hp <= 0) {
+        ctx.font = `${12 / Math.max(z, 0.65)}px 'Segoe UI', sans-serif`; ctx.textAlign = 'center';
+        ctx.lineWidth = 3 / Math.max(z, 0.65); ctx.strokeStyle = '#102421ee';
+        const label = c.name + ' · Fallen';
+        ctx.strokeText(label, 0, -18); ctx.fillStyle = '#ffe0c7'; ctx.fillText(label, 0, -18);
+        ctx.font = `${20 / Math.max(z, 0.65)}px sans-serif`;
+        ctx.strokeText('✚', 0, 4); ctx.fillStyle = '#ffd3bf'; ctx.fillText('✚', 0, 4);
+        ctx.restore();
+        this.hits.push({id:c.id,hero:true,x:screen.x,y:screen.y,halfWidth:24*z,halfHeight:22*z});
+        continue;
+      }
       const last = this.animations.get(c.id);
       // Use native action delays. Finish a swing while the unit is stationary,
       // but never draw it over actual movement or a manual movement order.

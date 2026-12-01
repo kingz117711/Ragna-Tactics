@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-30 — In-place manual revival (first increment)
+
+- Fallen field adventurers stay at their location and can be selected and revived for free; old down-at-camp saves still recover there. Boss fields remain excluded from offline fights.
+- Added a provisional 30% HP recovery and 60-second per-character manual cooldown on existing active MVP maps, with saved deadlines. The temporary selectable fallen marker is not an authentic lying sprite; automatic Acolyte revival is not implemented.
+
 ## 2026-11-30 — Balance research and implementation handoff
 
 - Recorded the owner-approved 168-hour reference, 20-level party gap, free field revival, active-only on-map MVP direction, doubled test HP and long-term insignia goals.

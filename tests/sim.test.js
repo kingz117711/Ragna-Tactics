@@ -186,12 +186,15 @@ test('automatic safety retreat also requires a cast', () => {
   assert.equal(c.order, 'farm');
   assert.ok(s.effects.some(effect => effect.mapId === 'meadow' && effect.text === 'Butterfly Wing'));
 });
-test('defeat stops a character; recovery is an explicit camp action', () => {
+test('defeat remains in place until a free manual revival', () => {
   const s = createGame(); deploy(s, 'meadow', ['c1']); const c = s.characters[0]; c.hp = 0;
-  tick(s); assert.equal(c.status, 'down'); assert.equal(c.mapId, null);
-  advance(s, 30); assert.equal(c.hp, 0);
-  assert.match(command(s, { type: 'deploy', ids: ['c1'], mapId: 'meadow' }), /Recover/);
-  command(s, { type: 'recover', ids: ['c1'] }); assert.equal(c.hp, stats(c).hp); assert.equal(c.status, 'camp');
+  const pos = { x:c.x, y:c.y }, before = structuredClone(s.inventory);
+  tick(s); assert.equal(c.status, 'down'); assert.equal(c.mapId, 'meadow');
+  advance(s, 30); assert.equal(c.hp, 0); assert.deepEqual({x:c.x,y:c.y}, pos);
+  assert.match(command(s, { type: 'deploy', ids: ['c1'], mapId: 'meadow' }), /Revive/);
+  assert.equal(command(s, { type: 'revive', ids: ['c1'] }), null);
+  assert.equal(c.hp, Math.ceil(stats(c).hp * 0.3)); assert.equal(c.status, 'farming');
+  assert.equal(c.mapId, 'meadow'); assert.deepEqual({x:c.x,y:c.y}, pos); assert.deepEqual(s.inventory, before);
 });
 test('equipment transfers preserve item counts and identity', () => {
   const s = createGame(); s.inventory.equipment.iron = 1;
@@ -1151,7 +1154,7 @@ test('retreat casts can be cancelled by a move, survive damage, and do not survi
   s.maps.meadow.monsters=[m]; c.hp=stats(c).hp; c.potions=0;
   command(s,{type:'retreat',ids:['c1']}); const hp=c.hp; advance(s,0.5);
   assert.ok(c.hp<hp); assert.equal(c.cast.kind,'retreat');
-  c.hp=0; tick(s); assert.equal(c.status,'down'); assert.equal(c.cast,null); assert.equal(c.mapId,null);
+  c.hp=0; tick(s); assert.equal(c.status,'down'); assert.equal(c.cast,null); assert.equal(c.mapId,'meadow');
 });
 
 test('a field return cast settles with the same timing online and offline', () => {
@@ -1159,4 +1162,59 @@ test('a field return cast settles with the same timing online and offline', () =
   command(live,{type:'retreat',ids:['c1']}); advance(live,1,{effects:false});
   const offline=structuredClone(live); advance(live,2,{effects:false}); settleOffline(offline,2);
   assert.deepEqual(offline.characters,live.characters); assert.equal(live.characters[0].mapId,null);
+});
+
+test('manual revival selects individuals, keeps ordinary fields cooldown-free, and preserves dead units offline', () => {
+  const s=createGame(); command(s,{type:'party',ids}); deploy(s);
+  s.maps.meadow.monsters=[];
+  const [a,b]=s.characters; a.hp=0; b.hp=0; tick(s);
+  const positions=s.characters.map(c=>({x:c.x,y:c.y}));
+  settleOffline(s,5);
+  assert.ok(s.characters.every(c=>c.hp===0 && c.mapId==='meadow'));
+  assert.deepEqual(s.characters.map(c=>({x:c.x,y:c.y})),positions);
+  assert.equal(command(s,{type:'revive',ids:['c1']}),null);
+  assert.ok(a.hp>0); assert.equal(b.hp,0);
+  a.hp=0; tick(s); assert.equal(command(s,{type:'revive',ids:['c1']}),null);
+  assert.equal(b.hp,0); assert.equal(command(s,{type:'revive',ids:['c2']}),null);
+  assert.match(command(s,{type:'revive',ids:['c2']}),/defeated/);
+});
+
+test('MVP manual revive cooldown is per character, persists on save, and cannot be bypassed by selecting a group', async () => {
+  const {encodeSave,decodeSave}=await import('../src/persistence.js');
+  const s=createGame(); promote(s,0,'swordsman'); promote(s,1,'archer'); deploy(s,'arena');
+  const [a,b]=s.characters; a.hp=0; b.hp=0; tick(s);
+  assert.equal(command(s,{type:'revive',ids:['c1']}),null);
+  a.hp=0; tick(s);
+  assert.match(command(s,{type:'revive',ids}),/cooldown/);
+  assert.equal(b.hp,0,'group command is atomic');
+  assert.equal(command(s,{type:'revive',ids:['c2']}),null);
+  const loaded=decodeSave(encodeSave(s)).state, c=loaded.characters[0];
+  assert.match(command(loaded,{type:'revive',ids:['c1']}),/cooldown/);
+  // Isolate the clock from further combat; only simulation time passes.
+  loaded.characters[1].hp=0; loaded.characters[1].status='down';
+  advance(loaded,60);
+  assert.equal(command(loaded,{type:'revive',ids:['c1']}),null);
+  assert.ok(c.hp>0);
+});
+
+test('legacy fallen adventurers at camp can still recover and offline boss expeditions stay reward-free', () => {
+  const s=createGame(); const c=s.characters[0]; c.hp=0; c.status='down';
+  assert.equal(command(s,{type:'recover',ids:['c1']}),null);
+  assert.equal(c.hp,stats(c).hp); assert.equal(c.status,'camp');
+  promote(s,0,'swordsman'); promote(s,1,'archer'); deploy(s,'arena');
+  c.hp=0; tick(s);
+  const before=structuredClone(s.inventory); settleOffline(s,120);
+  assert.equal(c.mapId,null); assert.equal(c.status,'down');
+  assert.deepEqual(s.inventory,before); assert.equal(s.milestones.bossKills,0);
+});
+
+test('MVP cooldown does not restrict a cleared boss map or an ordinary field', () => {
+  const s=createGame(); promote(s,0,'swordsman'); promote(s,1,'archer'); deploy(s,'arena');
+  const c=s.characters[0]; c.hp=0; tick(s);
+  assert.equal(command(s,{type:'revive',ids:['c1']}),null);
+  c.hp=0; tick(s); assert.match(command(s,{type:'revive',ids:['c1']}),/cooldown/);
+  s.maps.arena.bossDefeated=true; s.maps.arena.monsters[0].hp=0;
+  assert.equal(command(s,{type:'revive',ids:['c1']}),null);
+  c.mapId='meadow'; c.hp=0; c.status='down';
+  assert.equal(command(s,{type:'revive',ids:['c1']}),null);
 });

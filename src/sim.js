@@ -493,6 +493,15 @@ function spawn(s, mapId, kind, position, flags) {
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const partyMembers = (s, c) => c.partyId ? s.characters.filter(v => v.partyId === c.partyId) : [c];
 const active = c => c.mapId && c.hp > 0 && c.status !== 'down';
+// Playtest values, not final balance: see docs/balance/HANDOFF-V3.md.
+export const MANUAL_REVIVE_HP_FRACTION = 0.3;
+export const MVP_MANUAL_REVIVE_COOLDOWN = 60;
+function activeMvp(s, mapId) {
+  const map = MAPS[mapId];
+  return Boolean(map?.boss && !s.maps[mapId].bossDefeated &&
+    s.maps[mapId].monsters.some(m => m.kind === map.monster && m.hp > 0));
+}
+
 function expandSelection(s, ids) {
   return s.characters.filter(c => ids.includes(c.id) || (c.partyId && s.characters.some(v => ids.includes(v.id) && v.partyId === c.partyId)));
 }
@@ -834,7 +843,7 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'deploy') {
     if (!Object.hasOwn(MAPS, cmd.mapId)) return 'Choose a valid destination.';
-    if (units.some(c => c.hp <= 0)) return 'Recover defeated characters at camp first.';
+    if (units.some(c => c.hp <= 0)) return 'Revive defeated characters before deploying.';
     if (units.some(c => c.order === 'retreat')) return 'Wait for the return cast to finish.';
     if (units.some(c => engaged(s, c))) return 'Use Retreat to leave an active fight.';
     if (MAPS[cmd.mapId].boss && units.filter(c => c.job !== 'novice').length < 2) return 'Bring at least two adventurers who have chosen their first job.';
@@ -893,6 +902,24 @@ function applyCommand(s, cmd) {
     const name = String(cmd.name || '').trim().slice(0, 20);
     if (selected.length !== 1 || !name) return 'Choose one character and enter a name.';
     selected[0].name = name; return null;
+  }
+  if (cmd.type === 'revive') {
+    // Revival is deliberately individual, never expanded to unselected party members.
+    const fallen = selected.filter(c => c.hp <= 0 && c.mapId);
+    if (!fallen.length) return 'Select a defeated adventurer on a field to revive.';
+    const ready = fallen.filter(c => !activeMvp(s, c.mapId) || (c.manualReviveReadyAt || 0) <= s.time);
+    if (ready.length !== fallen.length) {
+      const waiting = fallen.filter(c => !ready.includes(c));
+      return `MVP revival is on cooldown for ${Math.ceil(Math.max(...waiting.map(c => c.manualReviveReadyAt - s.time)))}s.`;
+    }
+    for (const c of ready) {
+      if (activeMvp(s, c.mapId)) c.manualReviveReadyAt = s.time + MVP_MANUAL_REVIVE_COOLDOWN;
+      c.hp = Math.max(1, Math.ceil(stats(c).hp * MANUAL_REVIVE_HP_FRACTION));
+      c.status = 'farming'; c.order = 'farm'; c.targetId = null; c.destination = null; c.cast = null;
+      effect(s, c.mapId, c.x, c.y, 'Revived!', 'heal');
+      log(s, c.name + ' revived in place.');
+    }
+    return null;
   }
   if (cmd.type === 'recover') {
     const camp = units.filter(c => !c.mapId);
@@ -2004,7 +2031,10 @@ function tickCharacter(s, c, dt) {
   c.buffTimer = Math.max(0, (c.buffTimer || 0) - dt); if (c.buffTimer <= 0) c.buffAtk = 0;
   const st = stats(c), tactics = effectiveTactics(c);
   if (!c.mapId) { c.stance = 'idle'; if (c.status !== 'down') { c.hp = Math.min(st.hp, c.hp + 12 * dt); c.sp = Math.min(st.sp, c.sp + 8 * dt); } return; }
-  if (c.hp <= 0) { log(s, c.name + ' fell and returned to camp. Recover before redeploying.'); c.hp = 0; c.mapId = null; c.status = 'down'; c.targetId = null; c.destination = null; c.cast = null; return; }
+  if (c.hp <= 0) {
+    if (c.status !== 'down') log(s, c.name + ' fell. Revive them in place.');
+    c.hp = 0; c.status = 'down'; c.targetId = null; c.destination = null; c.cast = null; c.stance = 'idle'; c.attackFlash = 0; return;
+  }
   c.sp = Math.min(st.sp, c.sp + st.regen * dt);
   if (c.hp < st.hp * tactics.potionAt && c.potions > 0) { c.hp = Math.min(st.hp, c.hp + 65); c.potions--; effect(s, c.mapId, c.x, c.y, '+Potion', 'heal'); }
   if (c.sp < st.sp * tactics.spPotionAt && (s.inventory.items.blue_potion || 0) > 0) { c.sp = Math.min(st.sp, c.sp + ITEMS.blue_potion.amount); s.inventory.items.blue_potion--; effect(s, c.mapId, c.x, c.y, '+SP Potion', 'heal'); }

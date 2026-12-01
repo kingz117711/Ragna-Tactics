@@ -210,3 +210,10 @@ test('maximum auto range and in-progress return cast survive saving and loading'
   const bad=JSON.parse(encodeSave(s)); bad.state.characters[0].order='farm';
   assert.throws(()=>decodeSave(JSON.stringify(bad)),/invalid/);
 });
+
+test('manual revival deadlines are optional for old saves and reject invalid values', () => {
+  const s=createGame();
+  assert.equal(decodeSave(encodeSave(s)).state.characters[0].manualReviveReadyAt,undefined);
+  s.characters[0].manualReviveReadyAt=-1;
+  assert.throws(()=>decodeSave(encodeSave(s)),/invalid/);
+});
