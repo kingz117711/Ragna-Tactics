@@ -1,7 +1,7 @@
 import {clearFloorLine,onFloor,randomFloorCell,routeStep,snapToFloor} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
-import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
+import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
 
@@ -11,6 +11,7 @@ import { mobProfile } from './mob-ai.js';
 export const MAX_POTIONS = 10;
 export const POTION_PRICE = 20;
 export const BLUE_POTION_PRICE = 100;
+export const RETREAT_CAST_SECONDS = 3;
 const POTION_FIND_CHANCE = 0.08;
 export const MAX_PARTIES = 5;
 export const PARTY_SIZE = 5;
@@ -499,20 +500,30 @@ function point(p, mapId) {
   const b = mapBounds(mapId);
   return !!p && Number.isFinite(p.x) && Number.isFinite(p.y) && Math.abs(p.x) <= b.x && Math.abs(p.y) <= b.y;
 }
-// Manual and safety retreats are an immediate recall. Keep the presentation
-// flourish on the field being left, then clear every live order before returning
-// the adventurer to the camp state.
+// Complete the return after the casting time; the effect is left on the field.
 function returnToCamp(s, c) {
   const mapId = c.mapId;
   if (!mapId) return;
   const origin = { x: c.x, y: c.y };
-  interruptCast(s, c);
+  c.cast = null;
   effect(s, mapId, origin.x, origin.y, 'Butterfly Wing', 'status', 'butterflyWing');
   c.mapId = null; c.status = 'camp'; c.order = 'farm';
   c.x = 0; c.y = 0; c.home = { x: 0, y: 0 };
   c.targetId = null; c.destination = null; c.cast = null; c.stance = 'idle';
   delete c.supportId;
-  log(s, c.name + ' returned to camp immediately.');
+  log(s, c.name + ' returned to camp.');
+}
+// A deliberate recall is a short, visible cast. New movement orders cancel it;
+// incoming damage remains dangerous but does not reset the return timer.
+function beginRetreat(s, c) {
+  if (!c.mapId || c.cast?.kind === 'retreat') return;
+  interruptCast(s, c, true);
+  c.cast = { kind:'retreat', remaining:RETREAT_CAST_SECONDS, total:RETREAT_CAST_SECONDS,
+    targetId:null, skill:'Return to town' };
+  c.order = 'retreat'; c.status = 'retreating'; c.stance = 'idle';
+  c.destination = null; c.targetId = null; c.attackFlash = 0;
+  delete c.supportId;
+  effect(s, c.mapId, c.x, c.y, 'Returning to town', 'cast');
 }
 export function engaged(s, c) {
   return !!c.mapId && s.maps[c.mapId].monsters.some(m => m.hp > 0 && m.targetId === c.id);
@@ -824,6 +835,7 @@ function applyCommand(s, cmd) {
   if (cmd.type === 'deploy') {
     if (!Object.hasOwn(MAPS, cmd.mapId)) return 'Choose a valid destination.';
     if (units.some(c => c.hp <= 0)) return 'Recover defeated characters at camp first.';
+    if (units.some(c => c.order === 'retreat')) return 'Wait for the return cast to finish.';
     if (units.some(c => engaged(s, c))) return 'Use Retreat to leave an active fight.';
     if (MAPS[cmd.mapId].boss && units.filter(c => c.job !== 'novice').length < 2) return 'Bring at least two adventurers who have chosen their first job.';
     if (MAPS[cmd.mapId].boss && !s.characters.some(c => c.mapId === cmd.mapId)) resetArena(s, cmd.mapId);
@@ -1248,14 +1260,12 @@ function applyCommand(s, cmd) {
   if (cmd.type === 'auto-battle') {
     const { enabled, target, radius, wholeMap, standing = false } = cmd;
     if (typeof enabled !== 'boolean' || typeof wholeMap !== 'boolean' || typeof standing !== 'boolean' ||
-        !Number.isInteger(radius) || radius < 3 || radius > 64 ||
+        !Number.isInteger(radius) || radius < 3 || radius > MAX_AUTO_BATTLE_RADIUS ||
         !validAutoTarget(target))
       return 'Choose a valid auto-battle target and range.';
     for (const c of selected) {
       c.autoBattle = { enabled, target, radius, wholeMap, standing };
       if (enabled && standing && c.order === 'focus') { c.order = 'farm'; c.targetId = null; }
-      // Unmarked farming uses the adventurer's current location as its new centre.
-      if (c.mapId && c.order === 'farm' && !c.farmCenter) c.home = {x:c.x, y:c.y};
       if (c.order !== 'focus') c.targetId = null;
     }
     return null;
@@ -1327,6 +1337,7 @@ function applyCommand(s, cmd) {
     const farmers = units.filter(c => active(c) && c.mapId === field.id);
     if (!farmers.length) return 'Select adventurers deployed on this field.';
     for (const c of farmers) {
+      if (c.cast?.kind === 'retreat') interruptCast(s, c, true);
       delete c.supportId;
       c.home = { ...cmd.point };
       c.farmCenter = { ...cmd.point };
@@ -1350,22 +1361,23 @@ function applyCommand(s, cmd) {
   if (cmd.type === 'focus' && !deployed.some(c => s.maps[c.mapId].monsters.some(m => m.id === cmd.targetId && m.hp > 0))) return 'Choose a living enemy on this map.';
   deployed.forEach((c, i) => {
     delete c.supportId;
-    if (cmd.type === 'retreat') returnToCamp(s, c);
+    if (cmd.type === 'retreat') beginRetreat(s, c);
     else if (cmd.type === 'move') {
       if (!cmd.point) return;
       const b = mapBounds(c.mapId);
-      interruptCast(s, c);
+      interruptCast(s, c, true);
       c.order = 'move';
       c.destination = { x: Math.max(-b.x, Math.min(b.x, cmd.point.x + i * 0.8)), y: Math.max(-b.y, Math.min(b.y, cmd.point.y)) };
       c.destination=snapToFloor(c.mapId,c.destination);
       c.targetId = null;
     }
-    else if (cmd.type === 'hold') { interruptCast(s, c); c.order = 'hold'; c.home = cmd.point ? { ...cmd.point } : { x: c.x, y: c.y }; c.destination = null; c.targetId = null; }
+    else if (cmd.type === 'hold') { interruptCast(s, c, true); c.order = 'hold'; c.home = cmd.point ? { ...cmd.point } : { x: c.x, y: c.y }; c.destination = null; c.targetId = null; }
     else if (cmd.type === 'resume') {
+      if (c.cast?.kind === 'retreat') interruptCast(s, c, true);
       c.order = 'farm'; c.destination = null; c.targetId = null;
       if (c.farmCenter) c.home = { ...c.farmCenter };
     }
-    else if (cmd.type === 'focus' && s.maps[c.mapId].monsters.some(m => m.id === cmd.targetId)) { c.order = 'focus'; c.targetId = cmd.targetId; }
+    else if (cmd.type === 'focus' && s.maps[c.mapId].monsters.some(m => m.id === cmd.targetId)) { if (c.cast?.kind === 'retreat') interruptCast(s, c, true); c.order = 'focus'; c.targetId = cmd.targetId; }
   });
   return null;
 }
@@ -1376,13 +1388,11 @@ function supportedAlly(s,c) {
   return c.supportId && s.characters.find(ally => ally.id === c.supportId &&
     c.partyId && ally.partyId === c.partyId && active(ally) && ally.mapId === c.mapId && ally.order !== 'retreat');
 }
-// Shared by simulation and preview: explicit marked farms keep their centre;
-// a pending unmarked farm setting is centred on the current adventurer.
-export function autoBattleArea(s, c, auto, preview = false, stat = stats(c)) {
-  const supported = supportedAlly(s,c);
-  const range = supported ? 8 : c.order === 'hold' ? stat.range + 2 : c.order === 'farm' ? (auto.wholeMap ? Infinity : auto.radius) : 20;
-  const center = supported || (preview && c.order === 'farm' && !c.farmCenter ? c : c.home);
-  return { x:center.x, y:center.y, radius:range, standing:Boolean(auto.standing && c.order !== 'focus'), attackRadius:stat.range };
+// Shared by simulation and UI: the search circle follows the adventurer.
+// Marked hunts, Hold and support may impose additional separate boundaries.
+export function autoBattleArea(_s, c, auto, _preview = false, stat = stats(c)) {
+  return { x:c.x, y:c.y, radius:auto.wholeMap ? Infinity : auto.radius,
+    standing:Boolean(auto.standing && c.order !== 'focus'), attackRadius:stat.range };
 }
 
 function fieldOrder(s,c,cmd) {
@@ -1982,8 +1992,9 @@ function useSkill(s, c, target, manual = false) {
   }
   return resolveSkill(s, c, target, manual);
 }
-function interruptCast(s, c) {
-  if (!c.cast) return;
+function interruptCast(s, c, force = false) {
+  if (!c.cast || (c.cast.kind === 'retreat' && !force)) return;
+  if (c.cast.kind === 'retreat') { c.order = 'hold'; c.status = 'holding'; c.home = {x:c.x, y:c.y}; }
   c.cast = null; c.cooldown = Math.max(c.cooldown, 1);
   effect(s, c.mapId, c.x, c.y, 'Interrupted!', 'danger');
 }
@@ -1997,10 +2008,11 @@ function tickCharacter(s, c, dt) {
   c.sp = Math.min(st.sp, c.sp + st.regen * dt);
   if (c.hp < st.hp * tactics.potionAt && c.potions > 0) { c.hp = Math.min(st.hp, c.hp + 65); c.potions--; effect(s, c.mapId, c.x, c.y, '+Potion', 'heal'); }
   if (c.sp < st.sp * tactics.spPotionAt && (s.inventory.items.blue_potion || 0) > 0) { c.sp = Math.min(st.sp, c.sp + ITEMS.blue_potion.amount); s.inventory.items.blue_potion--; effect(s, c.mapId, c.x, c.y, '+SP Potion', 'heal'); }
-  // An explicit Move remains higher priority than the safety threshold. Every
-  // other retreat is an immediate return, like the manual recall command.
+  // Manual and safety retreats use the same visible, deterministic return cast.
   if (c.order === 'retreat' || (c.hp / st.hp < tactics.retreatAt && c.order !== 'move')) {
-    returnToCamp(s, c);
+    if (c.cast?.kind !== 'retreat') beginRetreat(s, c);
+    c.cast.remaining = Math.max(0, c.cast.remaining - dt);
+    if (c.cast.remaining <= 1e-6) returnToCamp(s, c);
     return;
   }
   // Manual Move is an explicit short-lived order and always wins over automation.
@@ -2034,10 +2046,13 @@ function tickCharacter(s, c, dt) {
   const manualFocus = c.order === 'focus';
   let target = map.monsters.find(m => m.id === c.targetId && m.hp > 0);
   const pref = tactics.targetPref;
-  const area = autoBattleArea(s, c, auto, false, st), leash = area.radius, anchor = area;
+  const area = autoBattleArea(s, c, auto, false, st);
+  const leash = supported ? 8 : c.order === 'hold' ? st.range + 2 :
+    c.order === 'farm' ? (c.farmCenter ? (c.farmRadius || DEFAULT_HUNT_RADIUS) : Infinity) : 20;
+  const anchor = supported || c.home;
   const targetKind = auto.target.startsWith('elite:') ? auto.target.slice(6) : auto.target;
   const allowed = m => m && m.hp > 0 && (targetKind === 'all' || m.kind === targetKind) &&
-    (!auto.target.startsWith('elite:') || m.isElite) && distance(m, anchor) <= leash &&
+    (!auto.target.startsWith('elite:') || m.isElite) && distance(m, area) <= area.radius && distance(m, anchor) <= leash &&
     (!stationary || (distance(c,m) <= st.range && clearFloorLine(c.mapId,c,m)));
   const bossFocus = manualFocus && MAPS[c.mapId].boss && target?.kind === MAPS[c.mapId].monster;
   if (manualFocus) {
@@ -2336,7 +2351,7 @@ export function settleOffline(s, elapsedSeconds) {
     cards: { ...s.inventory.cards }, materials: { ...s.inventory.materials }, equipment: { ...s.inventory.equipment },
     levels: s.characters.map(c => ({ id: c.id, level: c.level, jobLevel: c.jobLevel, potions: c.potions })) };
   // Bosses require active play. Returning disconnects the expedition without rewards.
-  for (const c of s.characters) if (MAPS[c.mapId]?.boss) { c.mapId = null; c.status = c.hp > 0 ? 'camp' : 'down'; c.targetId = null; c.order = 'farm'; c.destination = null; }
+  for (const c of s.characters) if (MAPS[c.mapId]?.boss) { c.mapId = null; c.status = c.hp > 0 ? 'camp' : 'down'; c.targetId = null; c.order = 'farm'; c.destination = null; c.cast = null; }
   if (seconds > 0) advance(s, seconds, { offline: true, effects: false });
   const report = { seconds, capped: elapsedSeconds > OFFLINE_CAP, zeny: s.inventory.zeny - before.zeny,
     kills: (s.milestones.enemiesDefeated ?? 0) - before.kills,

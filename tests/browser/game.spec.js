@@ -234,7 +234,7 @@ test('auto potion settings survive live refresh, save and reload', async ({ page
   await page.locator('summary', { hasText:'Auto potions' }).click();
   await expect.poll(read).toEqual([0.6,0.35,0]);
 });
-test('move, hold, focus, retreat, resume, multi-map overview and character navigation work in the UI', {timeout:45000}, async ({ page }) => {
+test('move, focus, retreat, resume, multi-map overview and character navigation work in the UI', {timeout:45000}, async ({ page }) => {
   const s = createGame(); gainExp(s, s.characters[0], 300, 1000); gainExp(s, s.characters[1], 300, 1000);
   const { command } = await import('../../src/sim.js');
   command(s, { type: 'promote', ids: ['c1'], job: 'archer' }); command(s, { type: 'promote', ids: ['c2'], job: 'swordsman' });
@@ -258,13 +258,11 @@ test('move, hold, focus, retreat, resume, multi-map overview and character navig
   await expect.poll(async () => (await saved()).characters[0].targetId).toBe(enemy.id);
   await page.locator('[data-action="move"]').click(); await clickWorld(4, 4, 0);
   await expect.poll(async () => (await saved()).characters[0].order).toBe('move');
-  await page.locator('[data-action="hold"]').click(); await expect.poll(async () => (await saved()).characters[0].order).toBe('hold');
-  await expect(page.locator('[data-action="hold"]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('[data-action="resume"]').click(); await expect.poll(async () => (await saved()).characters[0].order).toBe('farm');
   await expect(page.locator('[data-action="resume"]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('[data-action="retreat"]').click();
-  await expect.poll(async () => (await saved()).characters[0].mapId, { timeout: 1500 }).toBeNull();
-  await expect.poll(async () => (await saved()).characters[0].status, { timeout: 1500 }).toBe('camp');
+  await expect.poll(async () => (await saved()).characters[0].mapId, { timeout: 8000 }).toBeNull();
+  await expect.poll(async () => (await saved()).characters[0].status, { timeout: 8000 }).toBe('camp');
   await page.locator('#world-button').click();
   await expect(page.locator('#modal')).toContainText('Payon Forest');
   await page.locator('[data-world-character="c2"]').click();
@@ -491,7 +489,7 @@ test('settle a split guild, craft the Payon ward, prepare Holy magic and deploy'
   await page.locator('[data-action="retreat"]').click();
   await page.locator('#roster [data-character="c1"]').click({ button: 'right' }); await page.locator('[data-workspace-detail="spellbook"]').click();
   await page.locator('#modal-close').click();
-  await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[0].mapId),{timeout:1500}).toBeNull();
+  await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[0].mapId),{timeout:8000}).toBeNull();
   await page.locator('#roster [data-character="c1"]').click({ button: 'right' }); await page.locator('[data-workspace-detail="spellbook"]').click(); await page.locator('[data-attune="holy"]').click();
   await page.locator('#modal-close').click(); await page.locator('[data-action="deploy"]').click();
   await chooseDestination(page,'payon'); await page.locator('#deployment-form button.primary').click();
@@ -582,10 +580,10 @@ test('South Prontera holds two separate hunting areas and both teams keep farmin
   expect(Math.hypot(areas.characters[1].farmCenter.x - 23, areas.characters[1].farmCenter.y - 8)).toBeLessThan(1);
   expect(areas.characters[0].farmCenter).not.toEqual(areas.characters[1].farmCenter);
   // Send Lyra to Payon Forest; Aren must keep farming the meadow unattended.
-  // Redeployment is refused during combat; Retreat immediately recalls Lyra.
+  // Redeployment is refused during combat; Retreat casts before recalling Lyra.
   await page.locator('[data-character="c2"]').click();
   await page.locator('[data-action="retreat"]').click();
-  await expect.poll(async () => (await readSave(page)).characters[1].mapId, { timeout: 1500 }).toBeNull();
+  await expect.poll(async () => (await readSave(page)).characters[1].mapId, { timeout: 8000 }).toBeNull();
   await page.locator('[data-character="c2"]').click();
   await page.locator('[data-action="deploy"]').click();
   await chooseDestination(page,'forest');

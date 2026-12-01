@@ -27,6 +27,7 @@ for (const id of EXPANSION_MAP_IDS) {
       assert.ok(s.inventory.zeny>zeny);
       assert.ok(decodeSave(encodeSave(s)).state.maps[id].bossDefeated);
       assert.equal(command(s,{type:'retreat',ids}),null);
+      advance(s,3);
       assert.ok(s.characters.every(c=>c.mapId===null && c.status==='camp'));
       assert.equal(command(s,{type:'deploy',ids,mapId:id}),null);
       assert.equal(s.maps[id].bossDefeated,false);
@@ -34,7 +35,7 @@ for (const id of EXPANSION_MAP_IDS) {
     });
     continue;
   }
-  test(id + ' supports walking to both pockets and immediate retreat from any floor', () => {
+  test(id + ' supports walking to both pockets and casting retreat from any floor', () => {
     const state = createGame(17), hero = state.characters[0], field = state.maps[id];
     assert.equal(command(state,{type:'deploy',ids:[hero.id],mapId:id}),null);
     assert.ok(field.monsters.every(enemy => onFloor(id,enemy)));
@@ -50,6 +51,8 @@ for (const id of EXPANSION_MAP_IDS) {
     }
     const oldMap = hero.mapId, oldPosition = { x: hero.x, y: hero.y };
     assert.equal(command(state,{type:'retreat',ids:[hero.id]}),null);
+    assert.equal(hero.mapId,oldMap);
+    advance(state,3);
     assert.equal(hero.mapId,null);
     assert.equal(hero.status,'camp');
     assert.ok(state.effects.some(effect => effect.mapId === oldMap && effect.text === 'Butterfly Wing'

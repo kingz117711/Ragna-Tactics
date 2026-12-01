@@ -24,6 +24,10 @@ for (const viewport of [{width:1440,height:1000}, {width:390,height:844}]) {
     await expect(page.locator('#auto-battle')).not.toContainText('ON');
     await expect(page.locator('.auto-badge-elite').first()).toBeVisible();
     await page.locator('input[name="auto-target"][value="fabre"]').check();
+    await expect(page.locator('[data-action="hold"], [data-action="skill"]')).toHaveCount(0);
+    await expect(page.locator('#auto-range')).toHaveAttribute('max', '192');
+    await page.locator('#auto-range').fill('192');
+    await expect.poll(() => page.evaluate(() => window.__ragnaDebug.renderer.autoBattlePreview?.[0]?.radius)).toBe(192);
     await page.locator('#auto-range').fill('18');
     await expect.poll(() => page.evaluate(() => window.__ragnaDebug.renderer.autoBattlePreview?.[0]?.radius)).toBe(18);
     await page.locator('#auto-standing').click();
@@ -94,10 +98,33 @@ test('deployed command rows stay inside the dock across desktop and phone sizes'
     await page.setViewportSize(viewport);
     await page.waitForTimeout(350); // responsive frame uses a short width transition
     const dock=await page.locator('.bottom-dock').boundingBox();
-    for (const selector of ['#field-console', '#auto-battle', '[data-action="move"]', '[data-action="hold"]', '[data-action="skill"]', '[data-action="retreat"]', '[data-action="deploy"]']) {
+    for (const selector of ['#field-console', '#auto-battle', '[data-action="move"]', '[data-action="retreat"]', '[data-action="deploy"]']) {
       const box=await page.locator(selector).boundingBox();
       expect(box.y + box.height, `${viewport.width} ${selector} within dock`).toBeLessThanOrEqual(dock.y + dock.height + 1);
       expect(box.y, `${viewport.width} ${selector} starts in dock`).toBeGreaterThanOrEqual(dock.y - 1);
     }
   }
+});
+
+test('preview follows a moving adventurer and retreat visibly casts before returning', async ({page}) => {
+  const state=createGame(); command(state,{type:'deploy',ids:['c1'],mapId:'meadow'});
+  state.maps.meadow.monsters=[];
+  const c=state.characters[0];
+  command(state,{type:'move',ids:['c1'],point:{x:c.x+18,y:c.y}});
+  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state));
+  await page.goto('/'); await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await page.locator('#roster [data-character="c1"]').click();
+  await page.locator('#auto-battle').click();
+  await page.locator('#auto-range').fill('40');
+  const preview=()=>page.evaluate(()=>window.__ragnaDebug.renderer.autoBattlePreview[0]);
+  await expect.poll(async()=>(await preview())?.radius).toBe(40);
+  const start=await preview();
+  await expect.poll(async()=>Math.hypot((await preview()).x-start.x,(await preview()).y-start.y),{timeout:5000}).toBeGreaterThan(0.5);
+  await page.locator('[data-auto-cancel]').first().click();
+  await page.locator('[data-action="retreat"]').click();
+  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[0]);
+  await expect.poll(async()=>(await saved()).cast?.kind).toBe('retreat');
+  expect((await saved()).mapId).toBe('meadow');
+  await page.screenshot({path:'artifacts/retreat-cast.png',animations:'disabled'});
+  await expect.poll(async()=>(await saved()).mapId,{timeout:8000}).toBeNull();
 });

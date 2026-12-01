@@ -178,7 +178,7 @@ test('auto-battle settings and SP thresholds persist; malformed configs are reje
   const roundtrip = decodeSave(encodeSave(s)).state.characters[0];
   assert.deepEqual(roundtrip.autoBattle, {enabled:true, target:'fabre', radius:19, wholeMap:true, standing:false});
   assert.equal(roundtrip.tactics.spPotionAt, 0.4);
-  for (const invalid of [{radius:65}, {target:'not-a-monster'}, {enabled:'yes'}, {wholeMap:1}]) {
+  for (const invalid of [{radius:193}, {target:'not-a-monster'}, {enabled:'yes'}, {wholeMap:1}]) {
     const bad = JSON.parse(encodeSave(s)); Object.assign(bad.state.characters[0].autoBattle, invalid);
     assert.throws(() => decodeSave(JSON.stringify(bad)), /invalid/);
   }
@@ -195,4 +195,18 @@ test('standing and elite settings survive saves and older auto-battle saves migr
     const bad=JSON.parse(encodeSave(s)); bad.state.characters[0].autoBattle.standing=invalid;
     assert.throws(()=>decodeSave(JSON.stringify(bad)));
   }
+});
+
+test('maximum auto range and in-progress return cast survive saving and loading', () => {
+  const s=createGame(); command(s,{type:'deploy',ids:['c1'],mapId:'meadow'});
+  s.maps.meadow.monsters=[];
+  assert.equal(command(s,{type:'auto-battle',ids:['c1'],enabled:true,target:'all',radius:192,wholeMap:false}),null);
+  command(s,{type:'retreat',ids:['c1']}); advance(s,1);
+  const loaded=decodeSave(encodeSave(s)).state;
+  assert.equal(loaded.characters[0].autoBattle.radius,192);
+  assert.equal(loaded.characters[0].cast.kind,'retreat');
+  advance(loaded,1.9); assert.equal(loaded.characters[0].mapId,'meadow');
+  advance(loaded,0.1); assert.equal(loaded.characters[0].mapId,null);
+  const bad=JSON.parse(encodeSave(s)); bad.state.characters[0].order='farm';
+  assert.throws(()=>decodeSave(JSON.stringify(bad)),/invalid/);
 });

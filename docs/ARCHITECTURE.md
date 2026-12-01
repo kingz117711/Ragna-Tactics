@@ -50,8 +50,12 @@ survives reloads and older v1 saves can advance without a schema bump.
 
 Manual move overrides farming, then becomes hold at the destination. Resume
 explicitly restores auto farming and a marked hunting area. Hold acquires nearby
-enemies around the held point. Focus prioritizes an enemy. Retreat immediately
-recalls the selected adventurers to camp and leaves a short map-scoped return effect.
+enemies around the held point. Focus prioritizes an enemy. Retreat casts for three
+seconds before recalling adventurers to camp and leaving a map-scoped return effect.
+Move, Focus, Hunt and Resume cancel it; damage does not interrupt it, but defeat
+still does. Legacy safety retreats use the same cast. The town return is inspired
+by the [Butterfly Wing](https://fatesend.org/database/items/butterfly-wing-602/);
+the three-second duration is a game-specific choice.
 Frontliners close to engage; ranged roles hold a role-specific attack
 distance; supports stay with their party and heal within range. Farm target selection
 can assist the leader or prioritize nearest/lowest-HP enemies. Followers do not chase
@@ -134,11 +138,12 @@ Ragnarok Origin's official [auto-battle guide](https://ragnarok-origin.com/GameI
 describes targeting all nearby monsters or one selected species, with configurable
 mode/range and separate skill settings. Ragna Tactics adapts this to per-adventurer
 saved settings, rather than copying Origin's exact mechanics. Farm searches the
-chosen species within the selected radius of its farming home, or the whole map;
+chosen species within 3–192 units of the adventurer, or the whole map;
 manual Focus bypasses that filter. Hold and support retain their existing tactical
 leashes. Switching off auto-battle prevents automatic target acquisition, not enemy
-aggression or separately configured healing/skills. A marked Hunt area updates the
-radius. Multiple selected characters receive the same settings, even across maps.
+aggression or separately configured healing/skills. A marked Hunt area sets an
+additional fixed boundary. Multiple selected characters receive the same settings,
+even across maps.
 
 Auto-potion thresholds are independent. HP spends carried Red Potions; SP consumes
 Blue Potions from shared guild inventory in deterministic character tick order.
@@ -147,10 +152,10 @@ an auto-potion. Existing v1 saves acquire defaults, retain their marked hunt rad
 and have the removed automatic-retreat threshold disabled. Existing assignment
 and other tactic values are preserved, although their selectors are no longer shown.
 
-The compact auto-battle popover previews the same range calculation as the
-simulation, including marked-area, Hold and support limits. On applying an
-unmarked Farm setting, its centre becomes the adventurer's current position;
-marked areas keep their saved centre. Stand still additionally limits automatic
+The compact auto-battle popover previews the moving search radius, including
+pending slider changes. Marked Hunt, Hold and support retain additional fixed
+tactical boundaries; the preview does not depict their intersection. Stand still
+additionally limits automatic
 acquisition to targets within weapon range and clear line of sight, suppressing
 automated chase, kite, return and support-follow movement. Explicit Move and
 Focus orders remain manual overrides. Elite-specific selections use `elite:<kind>`;

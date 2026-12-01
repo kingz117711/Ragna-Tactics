@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 — Moving hunt range and return cast
+
+- The auto-battle search circle follows each adventurer, updates live with the slider, and supports a radius up to 192. Marked hunts and support still impose separate boundaries.
+- Removed Hold and Skill from the Orders row. Retreat now takes a three-second Butterfly Wing-inspired cast, cancellable by orders; damage can defeat the caster but does not interrupt the cast. Legacy safety retreat uses the same rule.
+- Return casts and expanded ranges survive v1 saves; offline farming uses the same timing. Boss fields still disconnect immediately on offline settlement to prevent offline boss rewards.
+
 ## 2026-11-30 — Regional field navigation, World Gate and immediate retreat
 
 - Replaced the flat 81-map rail with six region controls and a scrollable destination branch to the right, including level range, field/dungeon/boss type and live roster presence.

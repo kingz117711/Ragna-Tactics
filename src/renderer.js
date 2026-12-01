@@ -556,14 +556,16 @@ export class Renderer {
       if (c.order === 'hold') { const h = this.surface(c.home.x, c.home.y); ellipse(ctx, h.x, h.y, 95, 47, '#e8ca8808', '#e8ca8860'); }
     }
     // Live, non-modal auto-battle preview. The ring uses the same anchor and
-    // distance as the simulation, sampled on the terrain surface. Standing
+    // distance as the simulation and follows the interpolated sprite. Standing
     // mode adds the smaller weapon reach circle at the adventurer's feet.
     for (const area of this.autoBattlePreview || []) {
+      const unit = s.characters.find(c => c.id === area.characterId);
+      const position = unit ? this.entityPosition(unit, previous, alpha) : {x:area.x, y:area.y};
       ctx.save(); ctx.lineWidth = 2 / z; ctx.setLineDash([6 / z, 4 / z]);
       if (Number.isFinite(area.radius)) {
         const points = Array.from({length:96}, (_, i) => {
           const angle = i * Math.PI * 2 / 96;
-          return this.surface(area.x + Math.cos(angle) * area.radius, area.y + Math.sin(angle) * area.radius);
+          return this.surface(position.x + Math.cos(angle) * area.radius, position.y + Math.sin(angle) * area.radius);
         });
         polygon(ctx, points, '#6bdac624', '#81f4d8');
       } else {
@@ -575,7 +577,7 @@ export class Renderer {
       if (area.standing) {
         const reach = Array.from({length:64}, (_, i) => {
           const angle = i * Math.PI * 2 / 64;
-          return this.surface(area.characterX + Math.cos(angle) * area.attackRadius, area.characterY + Math.sin(angle) * area.attackRadius);
+          return this.surface(position.x + Math.cos(angle) * area.attackRadius, position.y + Math.sin(angle) * area.attackRadius);
         });
         ctx.setLineDash([]); polygon(ctx, reach, '#f6d47730', '#ffe49d');
       }

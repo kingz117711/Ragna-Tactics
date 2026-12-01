@@ -1,4 +1,4 @@
-import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
+import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
@@ -136,7 +136,7 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   // deliberately distinct from the button press animation.
   if (cmd.point && ['move', 'rally'].includes(cmd.type)) renderer.pulseOrder(cmd.mapId || renderer.mapId, cmd.point, cmd.type);
   if (close) closeModal();
-  if (!quiet) toast({ party: 'Party formed. Deploy it as one group from the Party section.', 'party-join': 'Adventurers joined the party.', disband: 'Party disbanded.', 'potion-buy': 'Red Potions bought.', split: 'Selected adventurers are now independent.', resume: 'Farming assignments resumed.', hold: 'Holding position. Nearby enemies will be engaged.', retreat: 'Returned to camp immediately.', recover: 'Rested and ready for the next expedition.', promote: 'Job advancement complete. Your adventurer is ready for a new path.', recruit: 'A new Novice joined your roster.' }[cmd.type] || 'Orders received.');
+  if (!quiet) toast({ party: 'Party formed. Deploy it as one group from the Party section.', 'party-join': 'Adventurers joined the party.', disband: 'Party disbanded.', 'potion-buy': 'Red Potions bought.', split: 'Selected adventurers are now independent.', resume: 'Farming assignments resumed.', hold: 'Holding position. Nearby enemies will be engaged.', retreat: 'Returning to camp — casting for 3 seconds. Move to cancel.', recover: 'Rested and ready for the next expedition.', promote: 'Job advancement complete. Your adventurer is ready for a new path.', recruit: 'A new Novice joined your roster.' }[cmd.type] || 'Orders received.');
   persist(); renderUI(); renderWorkspace(); return true;
 }
 function persist() {
@@ -482,7 +482,7 @@ function renderUI() {
   const activeOrders = units.map(c => c.order);
   const pressed = { move: orderMode === 'move', rally: orderMode === 'rally', hold: !!units.length && activeOrders.every(v => v === 'hold'),
     resume: !!units.length && activeOrders.every(v => v === 'farm'), retreat: !!units.length && activeOrders.every(v => v === 'retreat') };
-  for (const [action, value] of Object.entries(pressed)) document.querySelector(`[data-action="${action}"]`).setAttribute('aria-pressed', String(value));
+  for (const [action, value] of Object.entries(pressed)) document.querySelector(`[data-action="${action}"]`)?.setAttribute('aria-pressed', String(value));
   const autoButton = $('auto-battle');
   if (autoButton) autoButton.dataset.active = String(!!units.length && units.every(c => c.autoBattle?.enabled !== false));
   $('hunt-tools').hidden = orderMode !== 'rally';
@@ -1701,7 +1701,7 @@ function takeGoalAction() {
   } else if (step === 5) recruit();
 }
 function worldActivity(c) {
-  return ({ down: 'Defeated', retreating: 'Retreating', fighting: 'Fighting', moving: 'Repositioning', holding: 'Holding', searching: 'Hunting', farming: 'Farming', camp: 'At camp' })[c.status] || c.status;
+  return ({ down: 'Defeated', retreating: c.cast?.kind === 'retreat' ? `Returning · ${c.cast.remaining.toFixed(1)}s` : 'Returning', fighting: 'Fighting', moving: 'Repositioning', holding: 'Holding', searching: 'Hunting', farming: 'Farming', camp: 'At camp' })[c.status] || c.status;
 }
 function assignmentName(c) {
   return ({ balanced: 'Balanced', experience: 'Training', materials: 'Gathering' })[c.assignment] || c.assignment;
@@ -2934,9 +2934,9 @@ function autoBattleDialog() {
       ${rows.map(([id,entry]) => `<label><input type="radio" name="auto-target" value="${esc(id)}" ${settings.target === id ? 'checked' : ''}><span><strong>${esc(MONSTERS[entry.kind].name)} ${entry.type ? `<em class="auto-badge auto-badge-${entry.type === 'MVP' ? 'mvp' : entry.type === 'Elite' ? 'elite' : 'mini'}">[${entry.type}]</em>` : ''}</strong><small>Lv. ${MONSTERS[entry.kind].level || 1}</small></span></label>`).join('')}
     </fieldset>
     <div class="auto-range-setting"><label for="auto-range"><strong>Hunting range</strong><output id="auto-range-output">${settings.radius} units</output></label>
-      <input id="auto-range" type="range" min="3" max="64" step="1" value="${settings.radius}" ${settings.wholeMap ? 'disabled' : ''}>
+      <input id="auto-range" type="range" min="3" max="${MAX_AUTO_BATTLE_RADIUS}" step="1" value="${settings.radius}" ${settings.wholeMap ? 'disabled' : ''}>
       <label><input type="checkbox" id="auto-whole-map" ${settings.wholeMap ? 'checked' : ''}> Cover the whole map</label>
-      <small>Unmarked farms start at your current location. Marked areas, Hold and support keep their own centre or limits.</small></div>
+      <small>Range follows the adventurer. Marked hunting areas and support orders still have their own boundaries.</small></div>
     <button type="button" id="auto-standing" data-auto-standing aria-pressed="${Boolean(settings.standing)}">Stand still <span>Attack in weapon range without moving</span></button>
     <div class="auto-popover-actions"><button type="button" data-auto-cancel>Cancel</button><button type="button" class="primary" data-auto-apply>Apply</button></div>
   </div>`;
@@ -2953,7 +2953,7 @@ function autoRangePreview() {
   const options = { enabled:$('auto-enabled').checked, radius:Number($('auto-range').value), wholeMap:$('auto-whole-map').checked,
     standing:$('auto-standing').getAttribute('aria-pressed') === 'true' };
   return selectedCharacters().filter(c => c.mapId === renderer.mapId && c.hp > 0).map(c => ({
-    ...autoBattleArea(state, options.enabled && options.standing && c.order === 'focus' ? {...c, order:'farm', home:{x:c.x,y:c.y}} : c, options, true), characterX:c.x, characterY:c.y,
+    ...autoBattleArea(state, options.enabled && options.standing && c.order === 'focus' ? {...c, order:'farm'} : c, options, true), characterId:c.id, characterX:c.x, characterY:c.y,
   }));
 }
 document.addEventListener('keydown', event => {
@@ -2970,7 +2970,7 @@ document.addEventListener('keydown', event => {
   else if (key === 'g') $('find-unit').click();
   else if (key === '+' || key === '=') renderer.zoom(1.15);
   else if (key === '-') renderer.zoom(1 / 1.15);
-  else if ({ h: 'hold', r: 'resume', q: 'skill', t: 'retreat' }[key]) issue({ type: { h: 'hold', r: 'resume', q: 'skill', t: 'retreat' }[key] });
+  else if ({ r: 'resume', t: 'retreat' }[key]) issue({ type: { r: 'resume', t: 'retreat' }[key] });
   else if (key === 'o') autoBattleDialog();
   else return;
   event.preventDefault(); renderUI();

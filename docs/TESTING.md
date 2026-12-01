@@ -52,7 +52,7 @@ Chromium executable — `test:browser` and `test:build` both honour it.
 Scenarios cover fresh deployment/parties/camera switching/orders/reload, job changes
 and boss deployment, per-character tactics and party leadership, the world overview,
 region-branching navigation, both World Gate activation paths, the South Prontera-only
-first-expedition coach, immediate manual and safety retreats, a 390px viewport,
+first-expedition coach, manual and safety retreat casts, a 390px viewport,
 cross-tab writer protection, third-character recruitment, a six-hour absence capped
 at four hours, hidden-tab checkpoint retention, and mobile camp/additive-selection
 controls. Data tests also verify all 81 atlas maps resolve a complete ground/fog
