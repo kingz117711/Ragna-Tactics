@@ -1,3 +1,4 @@
+import { FIELD_MONSTER_TUNING } from './monster-balance.js';
 import {REGIONAL_ENCOUNTERS, regionalLoot, regionalMonsters, regionalAffinities} from './regional-encounters.js';
 import { OVERHAUL_MAP_BY_ID } from './overhaul-content.js';
 import dungeonFields from './dungeon-fields.json' with {type:'json'};
@@ -328,6 +329,12 @@ export const ELEMENTS = {
   earth: { name:'Earth', beats:'wind', mage:'Stone Spike', wizard:'Heaven’s Drive' },
 };
 for(const [id,staged] of Object.entries(ROSTER.monsters)) { MONSTERS[id]={...staged,...MONSTERS[id]}; }
+// Apply individually authored field playtest values without changing species identity.
+for (const [id, {oldHp, ...values}] of Object.entries(FIELD_MONSTER_TUNING)) {
+  if (!MONSTERS[id]) throw new Error(`Unknown tuned monster ${id}`);
+  Object.assign(MONSTERS[id], values);
+}
+export { FIELD_MONSTER_TUNING };
 // Owner-selected doubled-HP strong-trial baseline; these are playtest values.
 // ATK is unchanged from that strong trial, not from the old live bosses.
 export const MVP_TEST_BASELINE = {

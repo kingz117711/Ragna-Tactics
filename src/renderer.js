@@ -626,17 +626,23 @@ export class Renderer {
       if (isMiniBossUnit) { ctx.lineWidth = 2.2 / z; ellipse(ctx, 0, 0, 34, 15, '#9d62ff26', '#deb8ffd8'); }
       else if (isEliteUnit) { ctx.lineWidth = 1.9 / z; ellipse(ctx, 0, 0, 27, 12, '#ff684226', '#ffbe5cd4'); }
       if (isSelected || hovered === c.id) { ctx.lineWidth = 2 / z; ellipse(ctx, 0, 0, hero ? 23 : 28, hero ? 10 : 12, isSelected ? '#e4cc8720' : '#e9866f18', hero ? '#edd79b' : '#e9866f'); }
-      // Until a verified native lying action is imported, show a selectable
-      // fallen marker rather than distorting or pretending an idle sprite is dead.
+      // Render the class's authentic client death action. Until its lazy-loaded
+      // atlas arrives, retain the selectable marker rather than a fake pose.
       if (hero && c.hp <= 0) {
+        const fallen = this.sprites.fallen(ctx, c, FIELD_SPRITE_SCALE);
         ctx.font = `${12 / Math.max(z, 0.65)}px 'Segoe UI', sans-serif`; ctx.textAlign = 'center';
         ctx.lineWidth = 3 / Math.max(z, 0.65); ctx.strokeStyle = '#102421ee';
         const label = c.name + ' · Fallen';
-        ctx.strokeText(label, 0, -18); ctx.fillStyle = '#ffe0c7'; ctx.fillText(label, 0, -18);
-        ctx.font = `${20 / Math.max(z, 0.65)}px sans-serif`;
-        ctx.strokeText('✚', 0, 4); ctx.fillStyle = '#ffd3bf'; ctx.fillText('✚', 0, 4);
+        const labelY = fallen ? Math.min(-18, fallen.top - 7) : -18;
+        ctx.strokeText(label, 0, labelY); ctx.fillStyle = '#ffe0c7'; ctx.fillText(label, 0, labelY);
+        if (!fallen) {
+          ctx.font = `${20 / Math.max(z, 0.65)}px sans-serif`;
+          ctx.strokeText('✚', 0, 4); ctx.fillStyle = '#ffd3bf'; ctx.fillText('✚', 0, 4);
+        }
         ctx.restore();
-        this.hits.push({id:c.id,hero:true,x:screen.x,y:screen.y,halfWidth:24*z,halfHeight:22*z});
+        this.hits.push(fallen ? {id:c.id,hero:true,x:screen.x+(fallen.left+fallen.width/2)*z,
+          y:screen.y+(fallen.top+fallen.height/2)*z,halfWidth:Math.max(16,fallen.width*z/2),halfHeight:Math.max(14,fallen.height*z/2)}
+          : {id:c.id,hero:true,x:screen.x,y:screen.y,halfWidth:24*z,halfHeight:22*z});
         continue;
       }
       const last = this.animations.get(c.id);

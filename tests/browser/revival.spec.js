@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { createGame, command, tick } from '../../src/sim.js';
 import { encodeSave } from '../../src/persistence.js';
 
-test('fallen field marker can be selected and revived with the party control', async ({page}) => {
+test('native fallen sprite can be selected and revived with the party control', async ({page}) => {
   const state=createGame();
   command(state,{type:'deploy',ids:['c1'],mapId:'meadow'});
   state.maps.meadow.monsters=[];
@@ -11,6 +11,7 @@ test('fallen field marker can be selected and revived with the party control', a
   await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state));
   const errors=[]; page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/'); await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await expect.poll(()=>page.evaluate(()=>window.__ragnaDebug.renderer.sprites.assets.has('fallen-0-m'))).toBe(true);
   await expect.poll(()=>page.evaluate(()=>window.__ragnaDebug.renderer.hits.some(h=>h.id==='c1'&&h.hero))).toBe(true);
   const hit=await page.evaluate(()=>window.__ragnaDebug.renderer.hits.find(h=>h.id==='c1'));
   const box=await page.locator('#battlefield').boundingBox();

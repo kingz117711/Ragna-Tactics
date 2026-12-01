@@ -15,7 +15,7 @@
     "test:browser": "playwright test",
     "test:build": "node scripts/verify-build.mjs",
     "check": "node scripts/check.mjs",
-    "assets:verify": "python scripts/import_assets.py --verify && python scripts/import_dungeon_mobs.py --verify && node scripts/build-dungeon-fields.mjs --check && python3 scripts/import_class_sprites.py --verify && python3 scripts/import_skill_icons.py --verify && python3 scripts/import_equipment_icons.py --verify && python3 scripts/import_card_art.py --verify && python3 scripts/build_gear_catalog.py --check && python3 scripts/build_gear_sets.py --check && python3 scripts/build_roster.py --check",
+    "assets:verify": "python scripts/import_assets.py --verify && python scripts/import_dungeon_mobs.py --verify && node scripts/build-dungeon-fields.mjs --check && python3 scripts/import_class_sprites.py --verify && python3 scripts/import_fallen_sprites.py --verify && python3 scripts/import_skill_icons.py --verify && python3 scripts/import_equipment_icons.py --verify && python3 scripts/import_card_art.py --verify && python3 scripts/build_gear_catalog.py --check && python3 scripts/build_gear_sets.py --check && python3 scripts/build_roster.py --check",
     "fx:preview": "node tools/fx-preview.mjs artifacts/skill-fx.png",
     "smoke": "node tools/smoke-assets.mjs"
   },

@@ -279,3 +279,20 @@ test('legacy progression migrates each level fraction exactly once without chang
   loaded=decodeSave(encodeSave(loaded)).state; assert.deepEqual([loaded.characters[0].exp,loaded.characters[0].jobExp],first);
   loaded.progressionVersion=2; assert.throws(()=>decodeSave(encodeSave(loaded)),/invalid/);
 });
+
+test('individual field rebalance preserves normal and elite health fractions once', async () => {
+  const {FIELD_MONSTER_TUNING,monsterMaxHp,ELITE_HP_MULT}=await import('../src/data.js');
+  const s=createGame(); delete s.fieldBalanceVersion;
+  const normal=s.maps.meadow.monsters.find(m=>m.kind==='lunatic'&&!m.isElite);
+  const elite=s.maps.meadow.monsters.find(m=>m.isElite);
+  normal.hp=FIELD_MONSTER_TUNING.lunatic.oldHp*.4;
+  const oldElite=FIELD_MONSTER_TUNING[elite.kind]?.oldHp;
+  assert.ok(oldElite); elite.hp=Math.round(oldElite*ELITE_HP_MULT)*.25;
+  let loaded=decodeSave(encodeSave(s)).state;
+  const a=loaded.maps.meadow.monsters.find(m=>m.id===normal.id),b=loaded.maps.meadow.monsters.find(m=>m.id===elite.id);
+  assert.equal(loaded.fieldBalanceVersion,1);
+  assert.ok(Math.abs(a.hp/monsterMaxHp(a)-.4)<1e-10);
+  assert.ok(Math.abs(b.hp/monsterMaxHp(b)-.25)<1e-10);
+  const before=[a.hp,b.hp]; loaded=decodeSave(encodeSave(loaded)).state;
+  assert.deepEqual([loaded.maps.meadow.monsters.find(m=>m.id===a.id).hp,loaded.maps.meadow.monsters.find(m=>m.id===b.id).hp],before);
+});

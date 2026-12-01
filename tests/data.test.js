@@ -67,3 +67,15 @@ test('four MVPs use the owner-selected doubled-HP strong-trial baseline', async 
     assert.equal(MONSTERS[id].hp,expected.hp); assert.equal(MONSTERS[id].atk,expected.atk);
   }
 });
+
+test('starter field balancing uses explicitly authored species rather than one level-only profile', async () => {
+  const {FIELD_MONSTER_TUNING,MONSTERS}=await import('../src/data.js');
+  assert.ok(Object.keys(FIELD_MONSTER_TUNING).length>=20);
+  for(const [id,row] of Object.entries(FIELD_MONSTER_TUNING)) {
+    assert.ok(row.oldHp>0 && row.hp>0 && row.atk>0 && row.exp>0 && row.jobExp>0,id);
+    assert.equal(MONSTERS[id].hp,row.hp);assert.equal(MONSTERS[id].atk,row.atk);
+  }
+  assert.notEqual(MONSTERS.poring.hp,MONSTERS.lunatic.hp);
+  assert.ok(MONSTERS.scorpion.def>MONSTERS.peco.def);
+  assert.ok(MONSTERS.peco.speed>MONSTERS.scorpion.speed);
+});

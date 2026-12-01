@@ -1,0 +1,1935 @@
+{
+ "note": "Native RO player ACT death actions 64–71; body/head composed at client attachment points.",
+ "sources": {
+  "body/0_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/초보자_남.spr",
+   "blob": "10db8a4525413c54d632385e2c4744d483393a6c",
+   "bytes": 183586,
+   "sha256": "2cdd23402e495e4fa3a2f2772066957a39b06a7dc9385c97c92ef62abeb2f43d"
+  },
+  "body/0_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/초보자_남.act",
+   "blob": "0086a9508a2d7d3ff4f5da810372449bb54e5afa",
+   "bytes": 48396,
+   "sha256": "dec000e9c806c3b5ffef591e5dbca3743ebeb0854bb00394f85dfe6dce3f31d0"
+  },
+  "body/1_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/검사_남.spr",
+   "blob": "0794e487909a6ac0c32c42571781b1063bd0db19",
+   "bytes": 198694,
+   "sha256": "bd3568f5ad37d75fe411066d2a4188bd6b4245f15ae5cf0d6299f362f29f0d08"
+  },
+  "body/1_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/검사_남.act",
+   "blob": "9965ed60aaa59a742c4baf581e7aedf0e94be441",
+   "bytes": 48396,
+   "sha256": "02cedb5c2c8f3dbaeb692580ca5af56654f6fe36de9a7de30c345a91e17e2891"
+  },
+  "body/2_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/마법사_남.spr",
+   "blob": "ec5f917e3c0edbeb22ad08a2c1a1946d9156df4d",
+   "bytes": 236292,
+   "sha256": "b4201b48bec2cc91f4665a98b64d914839f2fbe313489e341b778a76b6f98623"
+  },
+  "body/2_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/마법사_남.act",
+   "blob": "c1d44d34681f04b7f44608c8381558349b671ee7",
+   "bytes": 48396,
+   "sha256": "364c92913494e8d9444a28292eeb2965f45b1288d2b694d54b02f44610eb5258"
+  },
+  "body/3_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/궁수_남.spr",
+   "blob": "d12eb438e376979702a3d68bec8724eefea8ad8d",
+   "bytes": 189295,
+   "sha256": "46ee62180837a1979c8a1ed3ec44a189aee1dbcc86b7621403aa3bc993c810f5"
+  },
+  "body/3_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/궁수_남.act",
+   "blob": "bda81a789d8cca4dea5c66712f60636330c7c1cc",
+   "bytes": 48396,
+   "sha256": "b044ec42728c12e771a64c742bb671914190d7d8bd4c270cfbb29b91dfaca829"
+  },
+  "body/4_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/성직자_남.spr",
+   "blob": "c0dc03e662e7bdd1ea185595385394b958173821",
+   "bytes": 177623,
+   "sha256": "88bc14818cd797b7dfc871d271a3ee16933dbfb2fa685967bc35dadd5318b0bf"
+  },
+  "body/4_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/성직자_남.act",
+   "blob": "aec37d1c5285cd69f7a40c8ff5885f4c0b495813",
+   "bytes": 48396,
+   "sha256": "d6bb7ecada4137b9422d0411ee212f718ef13c2f9d8d70b6c7f83653c3035ac5"
+  },
+  "body/5_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/상인_남.spr",
+   "blob": "bf1d6b05cf49b81fc9470322d11a98c12a43841b",
+   "bytes": 200250,
+   "sha256": "84f401d84f3aea5e98a49bccf93c1378aeaaa86c7450ee0b34cd3cb8732e7952"
+  },
+  "body/5_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/상인_남.act",
+   "blob": "cc4bfb67e0d7e997ebfea5533ff084dcabef32e2",
+   "bytes": 48396,
+   "sha256": "91a781594a696a405d7f95420e9a68513efcf08208af97bfaa85400d150cd676"
+  },
+  "body/6_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/도둑_남.spr",
+   "blob": "54fda00cf674e763e88d1f4bf3885d055a14964e",
+   "bytes": 185045,
+   "sha256": "7a0a1387d1b32efa90174ffdfd386eab9acc78832eb65b5623f1f68be8f7c734"
+  },
+  "body/6_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/도둑_남.act",
+   "blob": "be9747a493bd9a0d39bd25c079200409d4cd99be",
+   "bytes": 48396,
+   "sha256": "ab3eff7e93b3d0f59fdfef4a165d8af90d60d1cc7cc71524e59c6fe79bd59673"
+  },
+  "body/7_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/기사_남.spr",
+   "blob": "959d57d565baefdd4303467662171c3d919976cd",
+   "bytes": 234017,
+   "sha256": "d58cb961e41950f612795fd035f395eb2c8d94a4f370fad079df71ce4a179846"
+  },
+  "body/7_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/기사_남.act",
+   "blob": "029118e37d808db635c8ae7a4015c6c498f5d6aa",
+   "bytes": 48396,
+   "sha256": "02e592e339317078a55be3f2328513a74c5cf2ff7b22b81ca2ab4b8fcd08873f"
+  },
+  "body/8_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/프리스트_남.spr",
+   "blob": "d016ff1e8307719095578201a05587037dc123bd",
+   "bytes": 221347,
+   "sha256": "8ca3310b8c73b48a8865dc358877233ac16cf6db60989fe95e20bf205ae56348"
+  },
+  "body/8_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/프리스트_남.act",
+   "blob": "23e01c6206b857faea1bd14846360d2c5ee29c71",
+   "bytes": 48396,
+   "sha256": "ee3cabf745a136619214f8bdb8f2b305fb4a6108cf4ec15bf3265aa002a4f6c1"
+  },
+  "body/9_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/위저드_남.spr",
+   "blob": "01f04e425ba6af17bb9182c8a0529b27bfaf1224",
+   "bytes": 241285,
+   "sha256": "5db64ff104da0f070311ab5530efce1bd1f463bcf5e8a623d2fe7d5f0b657ae2"
+  },
+  "body/9_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/위저드_남.act",
+   "blob": "f5e82f61d7df1b99890fa5ada480b86151483576",
+   "bytes": 48396,
+   "sha256": "857d85ca28492e75ef17aa78e4f31e5610d48de357c4e866e96b36072abd0d34"
+  },
+  "body/10_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/제철공_남.spr",
+   "blob": "5f5cc18b3890291d677e8afcf60e78e34a771a00",
+   "bytes": 207041,
+   "sha256": "db6372fd7482e3e47e398fa93b1afc35b82b2ca0e069e80c4a9f8f5fef628c61"
+  },
+  "body/10_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/제철공_남.act",
+   "blob": "d107f4bbaf70d6f2e4d8ee4f967ab9fd304db18f",
+   "bytes": 48396,
+   "sha256": "8939032a646eba71ec16dd607316eaa99f742f942c2be3b3272e430e2264f5d7"
+  },
+  "body/11_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/헌터_남.spr",
+   "blob": "2dcf5c80293f5a98dddaca18c7646b8e817338c2",
+   "bytes": 199590,
+   "sha256": "785b2c108027a64e13bacb82e738ac7ab12dc6f1abe4750c179a06b124e85f97"
+  },
+  "body/11_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/헌터_남.act",
+   "blob": "a9c4d4fb1aa1d5686501e1ec2b93bc3f2ed5872f",
+   "bytes": 48396,
+   "sha256": "2699b7402ab8003516f6275583fa5d0b82ea30a7078048ad5f47e9490616b787"
+  },
+  "body/12_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/어세신_남.spr",
+   "blob": "29f645e98d127c6003697e98c4bc14680b289457",
+   "bytes": 225810,
+   "sha256": "20b6cce6870c2e9724482d40fe3c72c69dd9c002c2e72172ef8b231f31e42230"
+  },
+  "body/12_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/어세신_남.act",
+   "blob": "3efd343dacf23e86c23b01364843ac877adf5497",
+   "bytes": 48276,
+   "sha256": "f6e80fec92020702be5d3a9002001e639bae4400e8505e63345fa32cd63525e6"
+  },
+  "body/4008_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/로드나이트_남.spr",
+   "blob": "730c8209bb8adb875101c3652925220ee89a495c",
+   "bytes": 247855,
+   "sha256": "86ed1dddb3d25649dce47bff939c48240369805c65f6bbcd6e9fec6c5f5009b8"
+  },
+  "body/4008_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/로드나이트_남.act",
+   "blob": "de0f73056eb80d0f79e211c113742f57fe473a5e",
+   "bytes": 48276,
+   "sha256": "12b006d90fe00f89deadc62c6c1508ed5ffd318d8b574569e59e5a360b0cc385"
+  },
+  "body/4009_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/하이프리_남.spr",
+   "blob": "b4398b68b35332e4d1e42eafc9df3f228f258663",
+   "bytes": 229571,
+   "sha256": "65f57d26349a1fed12fb3f84a399711921908be83ff227f9348dcba7a9534216"
+  },
+  "body/4009_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/하이프리_남.act",
+   "blob": "77c44c6af7749614b3cc1eb809804d76f2ae51fd",
+   "bytes": 48276,
+   "sha256": "984690b5874afb2b26e8bc490fbc0388e6fbac4890821bbef79d7241302b7bf4"
+  },
+  "body/4010_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/하이위저드_남.spr",
+   "blob": "966a25f837043b95d0bd630df7948e5b1b92e698",
+   "bytes": 268783,
+   "sha256": "76300793f87eeaaa77a8a1fd0d75053f0fa983e218e554c1e94edf4b695223c9"
+  },
+  "body/4010_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/하이위저드_남.act",
+   "blob": "233cf432d5f8084adb5ffb41f2999b8705029ec1",
+   "bytes": 48276,
+   "sha256": "ec8bcf24de374c3f77553c73f2845337a8533e08664ad00e8c7f3eb1552e1818"
+  },
+  "body/4011_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/화이트스미스_남.spr",
+   "blob": "78ff6fb57ef4a0464bf236a2b9c86b42c58465d2",
+   "bytes": 204520,
+   "sha256": "1342bb2825d630ed81f5c0fd90f1e9e51bffd0762219aecd0e93365e7c8ae93c"
+  },
+  "body/4011_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/화이트스미스_남.act",
+   "blob": "11785f70f3b0dfa019b8cd411da13ae593ae69c4",
+   "bytes": 48276,
+   "sha256": "add034eb1c913411c6e345b50e340186a9b67f73df537ca053b5857982d8ea76"
+  },
+  "body/4012_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/스나이퍼_남.spr",
+   "blob": "bd171d50508f56d0d6e6b0fde9f257f8ba427d19",
+   "bytes": 204643,
+   "sha256": "bef306387a11cacba4aeea0b57fd7898d7250b535de86c6b45fecbf9ef46f2e8"
+  },
+  "body/4012_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/스나이퍼_남.act",
+   "blob": "47dfa9c7f2f013ed95b9c90255572c88c3519211",
+   "bytes": 48276,
+   "sha256": "70d2893d11a0c6b67ea281c55d1b541def0a7351fac481dc7327a0d35c89f380"
+  },
+  "body/4013_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/어쌔신크로스_남.spr",
+   "blob": "afe1b33cbc12f8542f2732faa982ab625f743142",
+   "bytes": 230541,
+   "sha256": "0c50909e19f626d7447b378ca4c9e314f711a4273ee42f0a2679c60cac326419"
+  },
+  "body/4013_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/어쌔신크로스_남.act",
+   "blob": "23b505b4727c1e6bb9971675633cfcac224ca8a7",
+   "bytes": 48276,
+   "sha256": "41a562431b1c904b633a72eb844eeb29c4adc25a983e9c256391093dff102577"
+  },
+  "body/0_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/초보자_여.spr",
+   "blob": "fef83ec58de436c8e87f977c38439f9fe5d93cbd",
+   "bytes": 153088,
+   "sha256": "73f05e3df9ad99bfaaab2f1b8e6213aadbe00de4e3e51bf556a03d5ea72d8af6"
+  },
+  "body/0_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/초보자_여.act",
+   "blob": "fd2e34d43385daeea96330ed94f783a82126d8cb",
+   "bytes": 48276,
+   "sha256": "881888a0b99be9bce198f0d59e077aa043aa5d095affb66fe353c5c37277863e"
+  },
+  "body/1_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/검사_여.spr",
+   "blob": "85e1a0575c02514ac7dcb4619a198e17a983b72e",
+   "bytes": 202584,
+   "sha256": "9419c81538b8aeb68ea69075868146ec8c08ccd47777918a48a7eed9d0c921b1"
+  },
+  "body/1_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/검사_여.act",
+   "blob": "84ef75f6545fe786f97da3eaaf9437a0d08a719b",
+   "bytes": 48396,
+   "sha256": "b79d4ac413027335eb48000aca56e188af6dd8bca16bb2272f7c9caaa73a454c"
+  },
+  "body/2_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/마법사_여.spr",
+   "blob": "52247e986d339c4a98ba50f034b7af8c9c7ef479",
+   "bytes": 179274,
+   "sha256": "09cecc28962dd7d3f31bbe5e63031c25749816be0ea92f9373f3dffc3b8b0acc"
+  },
+  "body/2_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/마법사_여.act",
+   "blob": "ee294eb2da85704c0e92690cdbf96f30b27510d5",
+   "bytes": 48396,
+   "sha256": "dd0974cb249b1a00086522d3b31134ac79c8f4c116fd62564f8145ce44748c05"
+  },
+  "body/3_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/궁수_여.spr",
+   "blob": "a0d84822b803167c12504c9ef0175bced4181add",
+   "bytes": 189726,
+   "sha256": "fe3998ddee8515d1f12ad63e97bfa0503c53a57c08210aa47850db0955779268"
+  },
+  "body/3_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/궁수_여.act",
+   "blob": "e4a5481bf19bd1b55d3e1801ff6dec1237c7f423",
+   "bytes": 48396,
+   "sha256": "31e0b57ebff1b2d0dbbfb9e628122db85c1b39db471ee88daadb4b9d5fb64ad1"
+  },
+  "body/4_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/성직자_여.spr",
+   "blob": "328c041eb91f782c2fc40d74a9428cdae8327c4b",
+   "bytes": 173426,
+   "sha256": "996c6485b45bd3459a0da42bba06d1c8ce6344ca5a2ff90665e881416df88ca5"
+  },
+  "body/4_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/성직자_여.act",
+   "blob": "dccd2b53417e1b3769d342edcaef12f0227eb9b8",
+   "bytes": 48356,
+   "sha256": "c034315c43fb32b20c75f070e0123ec75361b880888fbf0136845e64fbec9acb"
+  },
+  "body/5_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/상인_여.spr",
+   "blob": "10f688b1363578b6cf89e23c90979a803011b612",
+   "bytes": 191106,
+   "sha256": "37ccfde2f43110d9fbfb7c7c4930041a34e3868a47e23f01f515697d04ef493f"
+  },
+  "body/5_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/상인_여.act",
+   "blob": "8faaf734facf5e3160ed6ef5648b70bedc796f82",
+   "bytes": 48396,
+   "sha256": "0baf5281cc402d079a5cf17ea76eef44432912059aa636e3f17cab2c831c5731"
+  },
+  "body/6_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/도둑_여.spr",
+   "blob": "6be76e42c612b4763ef1ea8a32089c38b782fabd",
+   "bytes": 185610,
+   "sha256": "16d25ed28d87643f211fa604ef59f1b4b8dca4e4a1b2a7849d65b0519772af4c"
+  },
+  "body/6_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/도둑_여.act",
+   "blob": "6b0bb07d553ea5b622a5433652acfe9b7f946644",
+   "bytes": 48396,
+   "sha256": "4c95f9eae6e7cee4942f07c496c241393319c989cb135e20275b714be11e3d75"
+  },
+  "body/7_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/기사_여.spr",
+   "blob": "1c70f5e70487eecced8dd4db538e17f97a6c06a7",
+   "bytes": 177901,
+   "sha256": "0bd3100f5a9026a0e90b3beea3751c67cb2620bf89f4009f3f023893f24793d3"
+  },
+  "body/7_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/기사_여.act",
+   "blob": "256f21256101641aab105607144766e93276b9a4",
+   "bytes": 48396,
+   "sha256": "974ebead24834adc49c6587add816afb35fc4de389afd1ddd42fa840a4475ddd"
+  },
+  "body/8_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/프리스트_여.spr",
+   "blob": "37cd6c2d9c26403b8462483f4f501e1b8c4d5b61",
+   "bytes": 181619,
+   "sha256": "b214429c9c813bcb7681e5e2b855d38c7b8e0a3ebf7dcff9da0321deb9256c95"
+  },
+  "body/8_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/프리스트_여.act",
+   "blob": "b84b70bffdc4e3430d614977779d5609c689bdc6",
+   "bytes": 48276,
+   "sha256": "79bd4adb050567e289b9d85726843efbdc967bb9deca64a8ff77a2822589a7be"
+  },
+  "body/9_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/위저드_여.spr",
+   "blob": "3be2aec74024455431964cdf6852a1651e85f502",
+   "bytes": 246446,
+   "sha256": "1cc64dc0727bdfc2fb8966ca7e2e50e604a352226468a95e59a253b0555c5ccc"
+  },
+  "body/9_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/위저드_여.act",
+   "blob": "2aa61a6b1ba564cb0871aa3722bc3f98cdef5b1b",
+   "bytes": 48396,
+   "sha256": "fba353b5ffe2d374aeb1b998b4332655ccd0d1a4ca1632dc6dd2452b93dea560"
+  },
+  "body/10_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/제철공_여.spr",
+   "blob": "0095fb123cd7e852c9c4cbcd22867eadf9d40a92",
+   "bytes": 204616,
+   "sha256": "6ac4c98058cdc91b2fed685a18fd0c2a3d0f431279d39085e96285aa9d512d61"
+  },
+  "body/10_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/제철공_여.act",
+   "blob": "6fd3f8f99f81f59e67ac662701c7d13df368e679",
+   "bytes": 48396,
+   "sha256": "7418ec9ba983dd66e5a37df7ab2863c5db50e217bd03c6d8238a0f7b84fe9344"
+  },
+  "body/11_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/헌터_여.spr",
+   "blob": "d19324b0b063afc8b2d234d9ae3d0806805ab871",
+   "bytes": 198282,
+   "sha256": "b24dfeb3c20e5e3c41f7aab5ab6a3238d1eeab9a29e14398535bbdaabf2e11c3"
+  },
+  "body/11_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/헌터_여.act",
+   "blob": "6db91d65ee4b933c68aca81cb0d91b28d47605c8",
+   "bytes": 48396,
+   "sha256": "336803a7580ea6433517c721f99e937381ed87d2593711cd1a0407e8a0f25647"
+  },
+  "body/12_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/어세신_여.spr",
+   "blob": "8546a6f7f6ffe11a42817ea797ec3c57ecca1244",
+   "bytes": 200041,
+   "sha256": "b33be62f00c0565154678201c4c80810a3916b358dd7c34ed29b7d93a6549437"
+  },
+  "body/12_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/어세신_여.act",
+   "blob": "6227cdcff95f4b5463be56be727ab97cf08c720b",
+   "bytes": 48396,
+   "sha256": "f8acfb5d68d732320b69cdf5eb1c9240be1abb8d3e6f3d0f77923eea94f5c308"
+  },
+  "body/4008_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/로드나이트_여.spr",
+   "blob": "710dd7b7de85007f7e46b981dceadd3507cd7887",
+   "bytes": 202930,
+   "sha256": "b99067022a1687def36fb4ff859d5efc8de6e1fe5c7a3bb01ed95c07fb0627d7"
+  },
+  "body/4008_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/로드나이트_여.act",
+   "blob": "50c3fb23a5882dd374ee8de45dfba0072ccdfecb",
+   "bytes": 48276,
+   "sha256": "194d7b204121a9f2ab3b1624ab1e5573b1480a8848339403e95f5ae6f05d3775"
+  },
+  "body/4009_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/하이프리_여.spr",
+   "blob": "82e48ab049c550ecde10a9ee60aea509abf299a2",
+   "bytes": 187933,
+   "sha256": "f9ae38ddd7d190a928833319ad5340427e212d3b57c744daf634b131ba028aef"
+  },
+  "body/4009_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/하이프리_여.act",
+   "blob": "66ca8e8ef7ed67b1eafa203291787f5c34c68a0c",
+   "bytes": 48276,
+   "sha256": "d7ea5985542f4ca0bc5c8a65a6a6ea2a070a74e577c44a5600d04d977d0b5377"
+  },
+  "body/4010_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/하이위저드_여.spr",
+   "blob": "580bc56ee584f93f5a98b824743631a5d4f84a75",
+   "bytes": 215867,
+   "sha256": "1cd63b33ace6117fd7f576b7d3827aa19f5d59b6ba97caa8870687b46b1537a4"
+  },
+  "body/4010_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/하이위저드_여.act",
+   "blob": "a877dae498ade3ea6a29787e839ca5c3b45f77c6",
+   "bytes": 48276,
+   "sha256": "89960a6e3a12953e0bafb6988bcc1a58a0e30abafc76a80f4ea1babe5ca3be5b"
+  },
+  "body/4011_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/화이트스미스_여.spr",
+   "blob": "5c4f3fd4ee7506c57d4ca06cad2ab0ce1b57ae58",
+   "bytes": 189624,
+   "sha256": "9818c7d341cec57ca87a71a6c58f2415e9194ce519f3c7efd7d0232f6944d960"
+  },
+  "body/4011_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/화이트스미스_여.act",
+   "blob": "e8f10e0ee7b3dcb2fcb199348c3c0f1a9a214827",
+   "bytes": 48276,
+   "sha256": "d53703cbbcae089d50f599e3bdaf458943f03b9308e4a145f81c9979df42e1f2"
+  },
+  "body/4012_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/스나이퍼_여.spr",
+   "blob": "e10734f5e73e1b96cad0985a11f29a50c2012f4e",
+   "bytes": 186794,
+   "sha256": "633e07592e4379ebb91ef97a7dddb70ca56ce6c7deb093f8dea91857c9e49e76"
+  },
+  "body/4012_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/스나이퍼_여.act",
+   "blob": "21dff1af0d2c44ffd49b7ffa8af88145080cc80f",
+   "bytes": 48276,
+   "sha256": "6f33538d51364ce6d48508ef4006db930724b3e1f15d87fd29994208cfbc0201"
+  },
+  "body/4013_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/어쌔신크로스_여.spr",
+   "blob": "390225f330f59f2f3d079a5ad3d090eef81ccab3",
+   "bytes": 205227,
+   "sha256": "a09463e1f9da55e2eb5bd10107e6ba2bf1b6086ab855a0e3005df8b0e8753799"
+  },
+  "body/4013_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/어쌔신크로스_여.act",
+   "blob": "6ff4e7cdb24c42400fb79d1545bdcd2bbad056fa",
+   "bytes": 48276,
+   "sha256": "c9b80e3ed7ca5bac56073c4236ac94d7b0a8d68431f71caafdf9067a0575f726"
+  },
+  "body/14_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/크루세이더_남.spr",
+   "blob": "5512cefe04b378ee29e7eb52da86b47b4c18572f",
+   "sha256": "7965a6b988cc2fc5e016a467d4e0e7d3df8304bf353f9c1e66957ceb4c615520",
+   "bytes": 255311
+  },
+  "body/14_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/크루세이더_남.act",
+   "blob": "5029cc7ce53f7dcaf15c4fdc4fcfb99b105135bd",
+   "sha256": "02e7ff0a47ec8530f1a9eb2c0a72ec3d42ab60979920201fff4b12dbacc58283",
+   "bytes": 48276
+  },
+  "body/14_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/크루세이더_여.spr",
+   "blob": "ee35d1c2adfbf7ed8ffa1dc33e9e8f53e1d423d5",
+   "sha256": "d0ebe90f5be39f6a86d9ac4862046e83094df856a0e4195057b2cb72c6466ba7",
+   "bytes": 248392
+  },
+  "body/14_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/크루세이더_여.act",
+   "blob": "925a6201d560c1b67a84ee8697b56658c9db2014",
+   "sha256": "9f79e9621b1e8f9a0c19309a2dbd289619d932d3d6031ccf471ddfd721833f58",
+   "bytes": 48276
+  },
+  "body/4015_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/팔라딘_남.spr",
+   "blob": "536ad32cf728fa1abe5ea009d37e3b5b98dd1c8c",
+   "sha256": "ff702b30a17298b09a0a752a2544361a02367c621e76265be088f519225365d3",
+   "bytes": 270598
+  },
+  "body/4015_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/팔라딘_남.act",
+   "blob": "4deb8cb17f42835e081d144dd8b7f1a1489e46f8",
+   "sha256": "f15eb7cccc19af204e829da5e2fa852f5bd53a2e15c98a65157acdbd111081ba",
+   "bytes": 48276
+  },
+  "body/4015_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/팔라딘_여.spr",
+   "blob": "bd91e5f4303db00fa44a243e321c3134fe7b194f",
+   "sha256": "3e6fc407a9032c6f01fd6121501f39e19a102fcb5e934c13b7064f7c18408626",
+   "bytes": 251973
+  },
+  "body/4015_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/팔라딘_여.act",
+   "blob": "5070ffae8e898560d5e40a1c2de69cba36c0ed95",
+   "sha256": "53e2235923847e6a2b1c58e6b925ccc9cb19baa2a17a9061097fb1f42983de29",
+   "bytes": 48276
+  },
+  "body/4060_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/가드_남.spr",
+   "blob": "c9254fac838bee92b9c5bea7e5b1c15c25d0419f",
+   "sha256": "7e46767d1cf67b72568999dbb59625d349efa08115102ecb77f388686d6e4864",
+   "bytes": 242793
+  },
+  "body/4060_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/가드_남.act",
+   "blob": "485d8b2e77d1fca869eb7cf908f3bd607807bfab",
+   "sha256": "f8c1642025998ecf8d1ceffae5181eb97362e6e5e02b7ba2fa14509f6b6b5c3b",
+   "bytes": 48276
+  },
+  "body/4060_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/가드_여.spr",
+   "blob": "1ff4abc68ab35f72050872cef4ee50d255b0ca10",
+   "sha256": "41272f2a39b72ed0bd09cdb7b14dc108cbc4799de85af812c348c502b5816b5e",
+   "bytes": 231079
+  },
+  "body/4060_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/가드_여.act",
+   "blob": "de4079c9dc54e6b1b60f018f2fede7a30808b3af",
+   "sha256": "05d25a2df100b45745eba2d1405e7bc9313ab809f95db9d46a6265bfbaa317c1",
+   "bytes": 48276
+  },
+  "body/16_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/세이지_남.spr",
+   "blob": "4d1f51f849ab93004e929e8670aa8059c54e9bf7",
+   "sha256": "4bea61ede4e68191ad6c7d4d17fbf3dc74a630c8d5df22087e8eb432f659f261",
+   "bytes": 236870
+  },
+  "body/16_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/세이지_남.act",
+   "blob": "6941fdd7975e99c5bfcd09d748e3cef7ea2babe2",
+   "sha256": "b426fd5027aaa29efd27d385526f711397f151bd2803eb680dabb07e9ecf9371",
+   "bytes": 48276
+  },
+  "body/16_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/세이지_여.spr",
+   "blob": "12b91d209b13f344916d9b6325e12db051be3b80",
+   "sha256": "00a916e9f23a938b6d16621d43b5a6ad10016a5f254626a442ae822364f1d80d",
+   "bytes": 199607
+  },
+  "body/16_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/세이지_여.act",
+   "blob": "f1b8b66485fb890bf214b00c4fa12ae3ab24f57a",
+   "sha256": "af28c009da4d9872004c73e9cf003c210da1b037cfe4aa46fde2591cb8d9e156",
+   "bytes": 48276
+  },
+  "body/4017_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/프로페서_남.spr",
+   "blob": "2d356b9744d24cee2dee1da12e96f3e272125a6e",
+   "sha256": "9d7b79e2d4a36b3c672880af20fd32943ab33f439c641e9b80f8d5192eafaf07",
+   "bytes": 275599
+  },
+  "body/4017_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/프로페서_남.act",
+   "blob": "973870ab6371ab4d692b646772f584f2b17a4972",
+   "sha256": "a7ecff8e9ff2f33a35e0fd9534348611f215043b2e44ae2cd018a583453d7ed5",
+   "bytes": 48276
+  },
+  "body/4017_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/프로페서_여.spr",
+   "blob": "6358a53d5155b7ec1b7af19cdf2c06239e76cfc4",
+   "sha256": "068bf56cba80b167174d1278f3407079d35d24c3e484ab1c1db8bcde4bbc7d31",
+   "bytes": 243486
+  },
+  "body/4017_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/프로페서_여.act",
+   "blob": "f4453f3cc45c1d510d5c98e488f3dc2e4c8e28d3",
+   "sha256": "2b984e1decdfd6364908165cf34ef94041e00cec567482707fbbbfb23a9e7b96",
+   "bytes": 48276
+  },
+  "body/4061_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/소서러_남.spr",
+   "blob": "d388bdc6573755b001eaf53ca6a45f22334ab1bf",
+   "sha256": "de4f19a61f01d66d2720b0177069551c76d28b63a63eac40486ddfa13d14dfe3",
+   "bytes": 317981
+  },
+  "body/4061_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/소서러_남.act",
+   "blob": "e8d1558c9dd5520f00bb3baa46d0614fa0c1b4be",
+   "sha256": "c854917b5beaab47abeaca248bf3e31ec3a7e019f5c4e56aadcac045e8452fe4",
+   "bytes": 48276
+  },
+  "body/4061_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/소서러_여.spr",
+   "blob": "4fa043261d023f70341ad381d7fb500e6487ffc9",
+   "sha256": "613341ee67804dad89f7340eaee8a08e4be03cf2d534e2568f4f2440ad6564ab",
+   "bytes": 283481
+  },
+  "body/4061_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/소서러_여.act",
+   "blob": "cee48098813d40bf580a17cf09a692c0decebe72",
+   "sha256": "687cf1b09cae6f67c7b5a072682c41b0a7b14d3f61e5fd907023c50d26879c49",
+   "bytes": 48276
+  },
+  "body/18_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/연금술사_남.spr",
+   "blob": "f794dd83c16cb21e691e42ef942038cf02705050",
+   "sha256": "b76f6e3dff13c23f5917b664f2f8519e13f87c28ee7b1e2f436ad899fcc1bcda",
+   "bytes": 227915
+  },
+  "body/18_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/연금술사_남.act",
+   "blob": "7168b2e1a06f90a6e8fe144f31fc53ac1c3c56aa",
+   "sha256": "cab74e235ad0c5225ae6df41c5fd015f0d15cfd3b3a84f2b9cc16090f9be8821",
+   "bytes": 48276
+  },
+  "body/18_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/연금술사_여.spr",
+   "blob": "2667dd0a86393a90bb805db580fcae86e5e26df4",
+   "sha256": "39a59cafc1ece1399be78243ad0fc5419a407649a6d786e3e0de9ec46e74cd85",
+   "bytes": 224408
+  },
+  "body/18_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/연금술사_여.act",
+   "blob": "b39714d12655ede1fab1feafdfaff80d9a34695a",
+   "sha256": "0598db933d0025d2ed0976ee7479c7de33ff2cc0dcf50ae9e31349c6921f0750",
+   "bytes": 48276
+  },
+  "body/4019_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/크리에이터_남.spr",
+   "blob": "e14039d307e67cac8f50878bacd698cf7942afff",
+   "sha256": "9546e2a19b756578173720db274846dffae53ab15a320b485d0c4918b918492a",
+   "bytes": 221981
+  },
+  "body/4019_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/크리에이터_남.act",
+   "blob": "8275c59c36559615d341f659f02f83b6aeb1b848",
+   "sha256": "bf78ee9cd1b1d75b3e9753541b3b77b69aa796514969d25623de55024fe0c191",
+   "bytes": 48276
+  },
+  "body/4019_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/크리에이터_여.spr",
+   "blob": "c42cc3361ef71b786d5e2dd22f49768c891f318e",
+   "sha256": "6315171b2de289460c9148100aebee98dfdc4e3804a681b77cb29a92b295fc9b",
+   "bytes": 217775
+  },
+  "body/4019_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/크리에이터_여.act",
+   "blob": "9835ac1f31a3f6d877d2595fd5dbf847b41e9ee8",
+   "sha256": "a6a72a2a8ca5b71b8fd0c05fe229179fa246ffa3434a7df244bef3263312fc2b",
+   "bytes": 48276
+  },
+  "body/4064_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/제네릭_남.spr",
+   "blob": "b46e3ee842eb3ac9b4517a1ad546748944c6dc37",
+   "sha256": "a54fc20bbc26251e857e64a7a776ea01fdd0819bddb66ddbb77f739a479d5f7e",
+   "bytes": 260894
+  },
+  "body/4064_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/제네릭_남.act",
+   "blob": "a9635c17138a99f081d001df13abe528bf71ab3f",
+   "sha256": "b4b9f48390b85dee900144825a6ee4656696c965502eb17241edfec3774f69fa",
+   "bytes": 48276
+  },
+  "body/4064_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/제네릭_여.spr",
+   "blob": "1ddfbcfb2698b68611005ee7341618277c630c20",
+   "sha256": "d26eb9e3c2319a67adef949067eb021cad1263405e57568b6f1dc140900c75a7",
+   "bytes": 239858
+  },
+  "body/4064_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/제네릭_여.act",
+   "blob": "fdd6be9b8186b060954db0155ba7750e8e0b789b",
+   "sha256": "437babddd7b62f74d5a4bcc74bdaa32535c847330f731a2d85be5f3b74484005",
+   "bytes": 48276
+  },
+  "body/15_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/몽크_남.spr",
+   "blob": "3cf8d11f06fb756269fc841321280d77b06b71ed",
+   "sha256": "73afb2c022110cb87ae110bf70c66d4b039848c6c72f3e5d0f541d923d4dad88",
+   "bytes": 240778
+  },
+  "body/15_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/몽크_남.act",
+   "blob": "51ad647e48636569430ff3715610cbf55f3c585a",
+   "sha256": "b152b56ecdc439892eeeec815e788935fd217d683e5aea0da18abe6dfbe5457f",
+   "bytes": 48276
+  },
+  "body/15_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/몽크_여.spr",
+   "blob": "e617e1779ca649a7e6e4a1d38585fc133d072ef1",
+   "sha256": "64ec71691d1a800259b49850ef6f0e4841d77c7e1ad59b29a76f81cfa57b5a92",
+   "bytes": 203808
+  },
+  "body/15_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/몽크_여.act",
+   "blob": "6e239c85e17aa16797640c39757dbed2b8ae0370",
+   "sha256": "6aa4179899c7f48765e22d925df8d230958ea995c9079e0e636a7fe449d1f3f7",
+   "bytes": 48276
+  },
+  "body/4016_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/챔피온_남.spr",
+   "blob": "3f0ed2d81cae73d141bda75757e53904cc261cf3",
+   "sha256": "50d596dec0edc8aabb946c3346503ad4b804249265b499e325b5f454a1a7e638",
+   "bytes": 227061
+  },
+  "body/4016_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/챔피온_남.act",
+   "blob": "9e24033fc3572e8a39a573834e5add301d5a86ec",
+   "sha256": "6d8da0d811369368e1679de9955547596abdab8aa77e60b70e4c06a14780667a",
+   "bytes": 48276
+  },
+  "body/4016_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/챔피온_여.spr",
+   "blob": "75002d3b8c93cfd22986124837f78bb42e52fd04",
+   "sha256": "a4458c985f9a2256d8819352c9ef5a4d7fc00f36f50cc9fdd9d595cce589106c",
+   "bytes": 205462
+  },
+  "body/4016_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/챔피온_여.act",
+   "blob": "c0167c2863d2f83b1b5d6d84a514f0ee4889becc",
+   "sha256": "7db6db9a7db2b69002a997fcf575ae6238fb556b444e1853a5980ae8dfc51434",
+   "bytes": 48276
+  },
+  "body/4066_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/슈라_남.spr",
+   "blob": "f381e790e8cab432cbd52f4b860b7eb995b862fd",
+   "sha256": "f9022da57629625ac07038da8d7bb963cd58bcb6269a4967650934847c0df0fe",
+   "bytes": 242313
+  },
+  "body/4066_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/슈라_남.act",
+   "blob": "d64c69a8d262180c83a2e88cf51a38f8bb81a6c6",
+   "sha256": "064479e7707e2d8eb9bba55eabeb9168d03feb01ce1c855ff3a1be2aa8f12cec",
+   "bytes": 48276
+  },
+  "body/4066_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/슈라_여.spr",
+   "blob": "db5dada8ec0f4215c700e1e580aca08a8911847f",
+   "sha256": "149a2ef1af1101f7bb910a2393a7f19a7c55f2a56217c0a5eb9c983fa200141b",
+   "bytes": 220846
+  },
+  "body/4066_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/슈라_여.act",
+   "blob": "3f86c997c46b4e047ee8346c71c31a5c0295a68e",
+   "sha256": "95935661da332c6ccfb1c2d91a3589fafcaf424420fba01ae30ac42ea3749b76",
+   "bytes": 48276
+  },
+  "body/17_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/로그_남.spr",
+   "blob": "9b749c89890e985185fbebea5ea344be6eea4e11",
+   "sha256": "e624d4ea81d9fdf455657954e880da46ef4fd026625dc58768cc1197cc77e725",
+   "bytes": 191294
+  },
+  "body/17_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/로그_남.act",
+   "blob": "bb291e48d9ef6d4fa03d314cd8fb8878a7b7ca4d",
+   "sha256": "9d2c4597a6aa2c09d876ae408a06331a938b17305c6966487e3471176ff065ec",
+   "bytes": 48276
+  },
+  "body/17_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/로그_여.spr",
+   "blob": "81d20352647c5c9b5de7deabbde9ec9e2893e3e1",
+   "sha256": "0b2a79e575a484e818fd4c70be162a25a4a29f465d0e4d04ba99fcab41cb7fde",
+   "bytes": 187087
+  },
+  "body/17_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/로그_여.act",
+   "blob": "37ff7423d5b834a524775b21ca8230167650bae0",
+   "sha256": "abd4346a468dd8e6c6a20256e88deacbea12eecb59e3c0d2d84776527250d9f2",
+   "bytes": 47444
+  },
+  "body/4018_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/스토커_남.spr",
+   "blob": "2a0fc416cd7d6530fdd433b05df72db86937b059",
+   "sha256": "00a36949f70239215b9ff2bc74a2d84d3e43835c8c803f08811b53cf15f9eab3",
+   "bytes": 221774
+  },
+  "body/4018_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/스토커_남.act",
+   "blob": "befce03db6837797d5b557f1276ebdeaacc4a700",
+   "sha256": "897118565231ddf1123c1c853c2976134f9216ea9a8cc70b69b4892955a1ce50",
+   "bytes": 48276
+  },
+  "body/4018_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/스토커_여.spr",
+   "blob": "1a98107b7376ce3268278982afd4943c66dab9da",
+   "sha256": "6ddf53b7a597f066ad47d329e403a37aad4e688393f4d4c4f750966feaa4f8ec",
+   "bytes": 217333
+  },
+  "body/4018_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/스토커_여.act",
+   "blob": "9e46a0d6ce86690d51e364bdd90f94ce6aa951cc",
+   "sha256": "c2f9c9c150959dcc0a0641c693fa05d66161c90e7428619978dc8f8fd5080de6",
+   "bytes": 47444
+  },
+  "body/4065_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/쉐도우체이서_남.spr",
+   "blob": "5a77ae37f9ad86f0fd0a4df74e946258c87c19e8",
+   "sha256": "02acfd2e2350d0fda6fa4c8c4a518f62c0ffdbe3a533d69127292e6d554639f5",
+   "bytes": 267334
+  },
+  "body/4065_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/쉐도우체이서_남.act",
+   "blob": "21dccd9519a5b27547996475d7060b18e8e73dad",
+   "sha256": "380ee202fb2014f7d76d2efbda71ae9f27222da6e2df51783f16f5c1652e8b7f",
+   "bytes": 48276
+  },
+  "body/4065_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/쉐도우체이서_여.spr",
+   "blob": "96d143d132e650306fe8833c69dca68fdee35d98",
+   "sha256": "140f35b05a981796b5e9355cf5bcb73f62d8d18c4180f173dc74b4b09c63318f",
+   "bytes": 220029
+  },
+  "body/4065_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/쉐도우체이서_여.act",
+   "blob": "e37b3dbc4b41e3480a1b91dca8d67a2d31c3307e",
+   "sha256": "acaa98cf9f20e2e1114e6e211c8d4b42f60e4c3c321ce43125d1ecf78a16e6d8",
+   "bytes": 47444
+  },
+  "body/19_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/바드_남.spr",
+   "blob": "e08a8c2033591a999414e3707443e5359cc5b0f6",
+   "sha256": "e112464543dc46fd2b8007994cb9a91e2bb9945b1b899109b319c964a7711fb9",
+   "bytes": 227948
+  },
+  "body/19_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/바드_남.act",
+   "blob": "3070345ea28752a79a801b2b66d07e2b91fd8162",
+   "sha256": "edc94c8a9beae1fcab8d0664bac148cf7f8fe3628b400ab1eb6f11cb975809fd",
+   "bytes": 48276
+  },
+  "body/19_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/무희_여.spr",
+   "blob": "0bc7feea2d437202c3a4f1acbbce2cc0066160f8",
+   "sha256": "f5ae2e806c0de4ac3d4103062ed40732aede79e07f8292c4b87b82da7e68e706",
+   "bytes": 213890
+  },
+  "body/19_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/무희_여.act",
+   "blob": "9b853364bd005af8b5f6aca2014321ece2e5eacc",
+   "sha256": "bd1c7214dac5cd32c2ae51fec82ec2bd038681496348320bf5be5f9de42b967c",
+   "bytes": 48276
+  },
+  "body/20_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/바드_남.spr",
+   "blob": "e08a8c2033591a999414e3707443e5359cc5b0f6",
+   "sha256": "e112464543dc46fd2b8007994cb9a91e2bb9945b1b899109b319c964a7711fb9",
+   "bytes": 227948
+  },
+  "body/20_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/바드_남.act",
+   "blob": "3070345ea28752a79a801b2b66d07e2b91fd8162",
+   "sha256": "edc94c8a9beae1fcab8d0664bac148cf7f8fe3628b400ab1eb6f11cb975809fd",
+   "bytes": 48276
+  },
+  "body/20_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/무희_여.spr",
+   "blob": "0bc7feea2d437202c3a4f1acbbce2cc0066160f8",
+   "sha256": "f5ae2e806c0de4ac3d4103062ed40732aede79e07f8292c4b87b82da7e68e706",
+   "bytes": 213890
+  },
+  "body/20_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/무희_여.act",
+   "blob": "9b853364bd005af8b5f6aca2014321ece2e5eacc",
+   "sha256": "bd1c7214dac5cd32c2ae51fec82ec2bd038681496348320bf5be5f9de42b967c",
+   "bytes": 48276
+  },
+  "body/4020_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/클라운_남.spr",
+   "blob": "6a869cb44c05af119ae341ec555698ce50657c6f",
+   "sha256": "e3f942f851558a31fc179d81e28b7aab19d01f0389ceda384c9f561c1d89dda7",
+   "bytes": 212777
+  },
+  "body/4020_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/클라운_남.act",
+   "blob": "f14966d9d5e06dcb82c5c53b206476fce5b252a1",
+   "sha256": "ad48202c43d1b8745a4e6120083f39994a647ce62ed8766efc87ee8ea7c07502",
+   "bytes": 48276
+  },
+  "body/4020_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/집시_여.spr",
+   "blob": "3d56f2d4ad74eb63912bae46091f0e3b09892a23",
+   "sha256": "5203a551e7c2c7490609b2aaf8aea7ef004ffb5fbc968a4a3c16951462fcaa82",
+   "bytes": 224109
+  },
+  "body/4020_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/집시_여.act",
+   "blob": "7ab19f090cf10c267ba133d63b87a602201e1a92",
+   "sha256": "4c06fac172314472ddcdde5f072324c8cb90d9f2ef02dd1019af1048aabbc542",
+   "bytes": 48276
+  },
+  "body/4021_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/클라운_남.spr",
+   "blob": "6a869cb44c05af119ae341ec555698ce50657c6f",
+   "sha256": "e3f942f851558a31fc179d81e28b7aab19d01f0389ceda384c9f561c1d89dda7",
+   "bytes": 212777
+  },
+  "body/4021_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/클라운_남.act",
+   "blob": "f14966d9d5e06dcb82c5c53b206476fce5b252a1",
+   "sha256": "ad48202c43d1b8745a4e6120083f39994a647ce62ed8766efc87ee8ea7c07502",
+   "bytes": 48276
+  },
+  "body/4021_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/집시_여.spr",
+   "blob": "3d56f2d4ad74eb63912bae46091f0e3b09892a23",
+   "sha256": "5203a551e7c2c7490609b2aaf8aea7ef004ffb5fbc968a4a3c16951462fcaa82",
+   "bytes": 224109
+  },
+  "body/4021_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/집시_여.act",
+   "blob": "7ab19f090cf10c267ba133d63b87a602201e1a92",
+   "sha256": "4c06fac172314472ddcdde5f072324c8cb90d9f2ef02dd1019af1048aabbc542",
+   "bytes": 48276
+  },
+  "body/4062_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/민스트럴_남.spr",
+   "blob": "cea6d99e43abe031b67adc08890fa935692b34e2",
+   "sha256": "f76561ca93a7fd4c1c0493da58161d51f168aaec7ec043c0d0906b45f6b8a716",
+   "bytes": 240078
+  },
+  "body/4062_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/민스트럴_남.act",
+   "blob": "c469c75dd93adb5fd0b526dd730518e2db5a89ae",
+   "sha256": "3ee733405d155ba11095e1cc4bc8477af04a971b133f97a73e4e9a6a304f52be",
+   "bytes": 48276
+  },
+  "body/4062_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/원더러_여.spr",
+   "blob": "89a0fbb93fdc5dbb02590e0de6e7927708f3b075",
+   "sha256": "b37457767a498ad4e7de31ae4344aff933ba811587b8d22c2a45d46d54aecee3",
+   "bytes": 237558
+  },
+  "body/4062_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/원더러_여.act",
+   "blob": "7049ac8a8cafbb50bef0a15001f99e960c73de1e",
+   "sha256": "f0ce4aa9701db58675b9f4bac2f9d05d5a56144fefbd1a6cbebc16a79eb44516",
+   "bytes": 48276
+  },
+  "body/4063_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/민스트럴_남.spr",
+   "blob": "cea6d99e43abe031b67adc08890fa935692b34e2",
+   "sha256": "f76561ca93a7fd4c1c0493da58161d51f168aaec7ec043c0d0906b45f6b8a716",
+   "bytes": 240078
+  },
+  "body/4063_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/민스트럴_남.act",
+   "blob": "c469c75dd93adb5fd0b526dd730518e2db5a89ae",
+   "sha256": "3ee733405d155ba11095e1cc4bc8477af04a971b133f97a73e4e9a6a304f52be",
+   "bytes": 48276
+  },
+  "body/4063_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/원더러_여.spr",
+   "blob": "89a0fbb93fdc5dbb02590e0de6e7927708f3b075",
+   "sha256": "b37457767a498ad4e7de31ae4344aff933ba811587b8d22c2a45d46d54aecee3",
+   "bytes": 237558
+  },
+  "body/4063_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/원더러_여.act",
+   "blob": "7049ac8a8cafbb50bef0a15001f99e960c73de1e",
+   "sha256": "f0ce4aa9701db58675b9f4bac2f9d05d5a56144fefbd1a6cbebc16a79eb44516",
+   "bytes": 48276
+  },
+  "body/23_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/슈퍼노비스_남.spr",
+   "blob": null,
+   "sha256": "892e46079a89053cbd9f49f20692a2b0b7af1c8e691ccd76a4a2c061ffca1169",
+   "bytes": 187965
+  },
+  "body/23_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/슈퍼노비스_남.act",
+   "blob": null,
+   "sha256": "b9dcd591f0e0ac3a95421eb05769f734ce9737efd15c1cca031d5e27465bdb64",
+   "bytes": 48276
+  },
+  "body/23_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/슈퍼노비스_여.spr",
+   "blob": null,
+   "sha256": "565e33765d1c0db80efc1fab298ef6645a7a34bbbbc9de51589b3c7bbdf03038",
+   "bytes": 160365
+  },
+  "body/23_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/슈퍼노비스_여.act",
+   "blob": null,
+   "sha256": "f907569a02a9a21b23d5cc4c0a24f8d161273481160edfc845adca8b813cb8b0",
+   "bytes": 48276
+  },
+  "body/24_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/건너_남.spr",
+   "blob": "7bc6ecd4c1b723f6ae7cd5b677ead63a43ebcbee",
+   "sha256": "a5976982f00056c0afb2dbe5b767c4fb056d40a52ce873bd5429ff83366c9a9f",
+   "bytes": 251590
+  },
+  "body/24_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/건너_남.act",
+   "blob": "e7176ba1e5870cf428d4c87cfc01feb8237d33a2",
+   "sha256": "5f2fe18943b9ab14daa08d11317226e6c0a369ff9caffeb8b642304941f817ad",
+   "bytes": 48276
+  },
+  "body/24_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/건너_여.spr",
+   "blob": "d1527644acd372a8197ac06b7fe4ad956b3d2063",
+   "sha256": "bb711027b74a41e934dfb1bde300d46933d38b3b626651ecf1d4229c8cf85aa4",
+   "bytes": 207257
+  },
+  "body/24_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/건너_여.act",
+   "blob": "60d805dd7462336abaf2cd0dcc804f08b9fbe6ae",
+   "sha256": "e6a54026b5103c56999be8d704bff76a1dd13b2e9c761c3265cfbe27744facf2",
+   "bytes": 48276
+  },
+  "body/25_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/닌자_남.spr",
+   "blob": "a063ae128bd83fb177529a5506257d3ff6b82a5e",
+   "sha256": "c3e0df1efffb1c104a8e659a4aa6c4063b702a23d9e0eb5dcf03caf4c28f1bfc",
+   "bytes": 245188
+  },
+  "body/25_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/닌자_남.act",
+   "blob": "2b478fb06846a9aee98774695737179d00bea8c1",
+   "sha256": "e0474948458439cad4c35a2997a132d97629e9f33f11e4de6b289f4a87cf08ec",
+   "bytes": 48276
+  },
+  "body/25_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/닌자_여.spr",
+   "blob": "cd8a4612444428520b1dbbcdfc214a91c5e1b708",
+   "sha256": "e83aae374ce5ee0b265229b66e39167af6163293ababa9d57800c19237b44183",
+   "bytes": 212743
+  },
+  "body/25_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/닌자_여.act",
+   "blob": "fad276b708d2c21f0feb9e66b2bff74061653dc7",
+   "sha256": "065cd3be8b8a864ee30a543e6d7316d71bc441259f36e241ce9d101374c9f648",
+   "bytes": 48276
+  },
+  "body/4211_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/kagerou_남.spr",
+   "blob": "1d6b244e6013eb333dbbe4cb497a4a2a3dfb2390",
+   "sha256": "22708cd73eaf4bd30aac662bad6f7098b8a4044cf3598debf0ea0b684f0efca9",
+   "bytes": 275547
+  },
+  "body/4211_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/kagerou_남.act",
+   "blob": "fbc357355079da7862a739a46d0a71f4f6d855a9",
+   "sha256": "e61246f1a5982765197bbbc445c7472cbca757da40049436c97b9ed30a7c0781",
+   "bytes": 48404
+  },
+  "body/4211_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/kagerou_여.spr",
+   "blob": null,
+   "sha256": "4dd2c27a9b2c056ff45159852293b25ab02e2805e36d767d7e9a72700861adab",
+   "bytes": 238816
+  },
+  "body/4211_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/kagerou_여.act",
+   "blob": null,
+   "sha256": "47e5e07d24f42424fc9d649bd48157891c863fc84fdb642171c811b9365af232",
+   "bytes": 48276
+  },
+  "body/4212_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/oboro_남.spr",
+   "blob": null,
+   "sha256": "4dd2c27a9b2c056ff45159852293b25ab02e2805e36d767d7e9a72700861adab",
+   "bytes": 238816
+  },
+  "body/4212_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/oboro_남.act",
+   "blob": null,
+   "sha256": "d84b520644a4f5c0f7ff842b3d3438c9c88acefb0471e68d43e96fb4e9262bc4",
+   "bytes": 48276
+  },
+  "body/4212_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/oboro_여.spr",
+   "blob": "ad9a80c334bc787dcc60065a4f9d6b0156d29def",
+   "sha256": "4dd2c27a9b2c056ff45159852293b25ab02e2805e36d767d7e9a72700861adab",
+   "bytes": 238816
+  },
+  "body/4212_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/oboro_여.act",
+   "blob": "efbc2826fe172869a17b933a76196ec32889e150",
+   "sha256": "d84b520644a4f5c0f7ff842b3d3438c9c88acefb0471e68d43e96fb4e9262bc4",
+   "bytes": 48276
+  },
+  "body/4215_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/리벨리온_남.spr",
+   "blob": null,
+   "sha256": "c55a8594c0be77087ceb5569f7e7fbbf00d76f6dc77dac91c18e020306be410d",
+   "bytes": 265439
+  },
+  "body/4215_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/리벨리온_남.act",
+   "blob": null,
+   "sha256": "8108dc4e4c44be40b93053e36299b2b0194aebd8acdbd18b4ef61d7b743136a8",
+   "bytes": 48276
+  },
+  "body/4215_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/리벨리온_여.spr",
+   "blob": null,
+   "sha256": "56380890ba558e325fa85e1d7f3f1a35984d2ba02d0700eebad9eb6996717406",
+   "bytes": 228098
+  },
+  "body/4215_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/리벨리온_여.act",
+   "blob": null,
+   "sha256": "eb0d5ed9722ce2e89ba253b85fc3b54f4f7564891826309016af9c95c7cc3bc7",
+   "bytes": 48276
+  },
+  "body/4046_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/태권소년_남.spr",
+   "blob": null,
+   "sha256": "d121567f37720696e50f425dbf1730c1028db683c1f4cab9ffe1ade6793ebdae",
+   "bytes": 200989
+  },
+  "body/4046_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/태권소년_남.act",
+   "blob": null,
+   "sha256": "321d757626b913c7e85b1cb57f2413016f61ad512706dd0cceda055fe4b8dd42",
+   "bytes": 48276
+  },
+  "body/4046_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/태권소년_여.spr",
+   "blob": null,
+   "sha256": "6bc41710a5050ec650e87214acd30cb555979eb8b8b7043d40927166791ebb5d",
+   "bytes": 182726
+  },
+  "body/4046_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/태권소년_여.act",
+   "blob": null,
+   "sha256": "73618898d54ad31547ab6abf91124fdf6bf7550b8031c180cae76e6b04864e83",
+   "bytes": 48276
+  },
+  "body/4047_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/권성_남.spr",
+   "blob": null,
+   "sha256": "f1e33f2c4ea0b8e7b3d7d042a88e989e592a787b6611ab5a337068f0921a7ded",
+   "bytes": 221275
+  },
+  "body/4047_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/권성_남.act",
+   "blob": null,
+   "sha256": "2de93d6779480e9474368598ff484db591975c357d27fe26cc1e5c1be5b864f8",
+   "bytes": 48276
+  },
+  "body/4047_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/권성_여.spr",
+   "blob": null,
+   "sha256": "a028eb4104e6154a37bcb21a9cfff520d673859d5419ea50434435e532846929",
+   "bytes": 191616
+  },
+  "body/4047_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/권성_여.act",
+   "blob": null,
+   "sha256": "2d6e6121b007266d9921b691f105bb0ee345e9fc30641cd477c0412adab619f1",
+   "bytes": 48276
+  },
+  "body/4049_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/소울링커_남.spr",
+   "blob": null,
+   "sha256": "bcbd982bdf536971079b3a20e5f44917c914493a360ce26b4ae3fe0435086a5f",
+   "bytes": 226564
+  },
+  "body/4049_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/소울링커_남.act",
+   "blob": null,
+   "sha256": "afad6fb4dec483cf7bf243c5c1134b0f9bdc9949e07ac38da113e97711cbc9de",
+   "bytes": 48276
+  },
+  "body/4049_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/소울링커_여.spr",
+   "blob": null,
+   "sha256": "ea1f768b349bfdfb6e1b068852666e528a683685134c121482a5ac4e4ddcbb3a",
+   "bytes": 194104
+  },
+  "body/4049_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/소울링커_여.act",
+   "blob": null,
+   "sha256": "62e3fd6c545cbc4c79e697cc76102fba7d52fe2743e5d45e05959c4861381b89",
+   "bytes": 48276
+  },
+  "body/4239_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/성제_남.spr",
+   "blob": null,
+   "sha256": "1110ea0e940da8bac280aaafa128fa9b56b8a5bd06d91f897f0bbcd9d7d64ec6",
+   "bytes": 227320
+  },
+  "body/4239_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/성제_남.act",
+   "blob": null,
+   "sha256": "23f725abd3c58af4ff028fe63527cfd262b4dddde5c9528083e6fc417cfb0ba0",
+   "bytes": 48276
+  },
+  "body/4239_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/성제_여.spr",
+   "blob": null,
+   "sha256": "66c86e29dfac483caf8dcb32e24026001fdc617332adb32ffd6b63b6695c9c47",
+   "bytes": 186413
+  },
+  "body/4239_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/성제_여.act",
+   "blob": null,
+   "sha256": "9cccade8a529db8f7533ac90a9bab5faae445e2da910e520b0924d87962f1f3d",
+   "bytes": 48276
+  },
+  "body/4240_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/소울리퍼_남.spr",
+   "blob": null,
+   "sha256": "2e52542c0bb18a2f0308a9cf11dfc11e4b6dc737465292585fea6d03cb859a3d",
+   "bytes": 247420
+  },
+  "body/4240_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/소울리퍼_남.act",
+   "blob": null,
+   "sha256": "19f155643f3592e7578d03b3de44f02e33b385b1f787967d62e744122abb30be",
+   "bytes": 48276
+  },
+  "body/4240_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/소울리퍼_여.spr",
+   "blob": null,
+   "sha256": "a9f8e728f03d8b6da06c1ff01a9d283f157b4d2a7c63ca372820dcd96c9f9cd7",
+   "bytes": 214945
+  },
+  "body/4240_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/소울리퍼_여.act",
+   "blob": null,
+   "sha256": "28a4f9c616c7a2ee598dff7358d72f901b7430e569d4741b92ae5d19fa4f23fd",
+   "bytes": 48276
+  },
+  "body/4054_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/룬나이트_남.spr",
+   "blob": null,
+   "sha256": "dcfe4c10bb2066ca6aa735d463d5a3a8ee474fa7963b03ae7defe0725f09aab4",
+   "bytes": 237776
+  },
+  "body/4054_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/룬나이트_남.act",
+   "blob": null,
+   "sha256": "e30f5a33dfc01cd31a3f68a6ab15ca4d38cdf55a38b9367e10071e6fc5f5a05f",
+   "bytes": 48276
+  },
+  "body/4054_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/룬나이트_여.spr",
+   "blob": null,
+   "sha256": "349232554f25a06c8994c292e7c3acb295db45fed944236ef77135ab044ddd26",
+   "bytes": 197925
+  },
+  "body/4054_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/룬나이트_여.act",
+   "blob": null,
+   "sha256": "0334aebd1c3901c3c0553c929cb4156f285c48bf382665768f5c1e6b9bd62edd",
+   "bytes": 48276
+  },
+  "body/4055_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/워록_남.spr",
+   "blob": null,
+   "sha256": "3203745e07edf38e2bba96536a0b95cce8f7f9dbb12dc65c624f8fdd3338b2b9",
+   "bytes": 271255
+  },
+  "body/4055_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/워록_남.act",
+   "blob": null,
+   "sha256": "36b312dd13f29b5d929a372914af241dad0135ad997e5255610d9d0e1bdc6bc2",
+   "bytes": 48276
+  },
+  "body/4055_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/워록_여.spr",
+   "blob": null,
+   "sha256": "2004091d39d83aa1296bb967531613eb9b7a84970974e95a4056a25daff9da56",
+   "bytes": 239784
+  },
+  "body/4055_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/워록_여.act",
+   "blob": null,
+   "sha256": "973d8cc43fa95d8ecda0573b2139855ac2a7f62afe8cf6553ea6fbe50aab26e0",
+   "bytes": 48276
+  },
+  "body/4056_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/레인져_남.spr",
+   "blob": null,
+   "sha256": "651f2c9dca887ac491bc1f83774c6e808110749467a47f065821e360e10e2460",
+   "bytes": 237367
+  },
+  "body/4056_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/레인져_남.act",
+   "blob": null,
+   "sha256": "f0d0c1627e58e3639a671acfff0df8278bb8498d99ee47784ceaa0902ac4ee88",
+   "bytes": 48276
+  },
+  "body/4056_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/레인져_여.spr",
+   "blob": null,
+   "sha256": "f2dac7abc2891839d4ab771a72d34f33606099c28ba95d905c351dc1e5610e00",
+   "bytes": 209325
+  },
+  "body/4056_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/레인져_여.act",
+   "blob": null,
+   "sha256": "d95f8c973b56616364b68502c11bcfd366f94418a3c4c3dd62f298cc9a18099e",
+   "bytes": 48276
+  },
+  "body/4057_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/아크비숍_남.spr",
+   "blob": null,
+   "sha256": "98c70fd769b4b4c53b093694619198f382949ecd435d405ae28e54840761d5a5",
+   "bytes": 231059
+  },
+  "body/4057_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/아크비숍_남.act",
+   "blob": null,
+   "sha256": "aae1d975234ee676b690a80267205f6191c7fce21cfb4222657e48df421b3dee",
+   "bytes": 48276
+  },
+  "body/4057_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/아크비숍_여.spr",
+   "blob": null,
+   "sha256": "0678a086cbae34c97ecbb6eae6e814bd652aa3d8948cee04d184b0889ff5f6b3",
+   "bytes": 201561
+  },
+  "body/4057_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/아크비숍_여.act",
+   "blob": null,
+   "sha256": "261a7a6eb4f99ec8cdf251aa1600f1ba06c1c9806c39261749ef831a5979ad9a",
+   "bytes": 48276
+  },
+  "body/4058_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/미케닉_남.spr",
+   "blob": null,
+   "sha256": "b198f71d8baa2f3ebb623bb512dbae768251feb13682e381c5162a1760dc7786",
+   "bytes": 223708
+  },
+  "body/4058_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/미케닉_남.act",
+   "blob": null,
+   "sha256": "7a829531794e478603bf3a3e5ab35e4147458e1a89c9e2685b918197e02c6bd4",
+   "bytes": 48276
+  },
+  "body/4058_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/미케닉_여.spr",
+   "blob": null,
+   "sha256": "6aee1b55e707c35a0d08e4ac21d977c4225845c0693ada89f212f4af939d6685",
+   "bytes": 207927
+  },
+  "body/4058_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/미케닉_여.act",
+   "blob": null,
+   "sha256": "9ca3310b07e5122b9b650acf50cb1355879ced6a76692517bf96dc26608a2dad",
+   "bytes": 48276
+  },
+  "body/4059_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/길로틴크로스_남.spr",
+   "blob": null,
+   "sha256": "5a99a634fbe3205f2397dab0e7532615f890c31f327774a013c8eb6d0258f476",
+   "bytes": 228782
+  },
+  "body/4059_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/남/길로틴크로스_남.act",
+   "blob": null,
+   "sha256": "3cfdf0de5cd99afe91722676c699a194244d889f63735454d7b26d3738e41b49",
+   "bytes": 48276
+  },
+  "body/4059_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/길로틴크로스_여.spr",
+   "blob": null,
+   "sha256": "94e2894a686cf79d14e4dfe9f41a5648bd824922169465db241c15ca3114d3f0",
+   "bytes": 213693
+  },
+  "body/4059_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/몸통/여/길로틴크로스_여.act",
+   "blob": null,
+   "sha256": "5f46519d57f7e58b34e378a6e71ed10cb0606c0c5c15613a21dc65c331bf974e",
+   "bytes": 48276
+  },
+  "body/4218_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/도람족/몸통/남/summoner_남.spr",
+   "blob": null,
+   "sha256": "113b28a1191f38cae9b1b1e9142c68d2c2afb4a419667c37efdaef468fc6f82d",
+   "bytes": 123381
+  },
+  "body/4218_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/도람족/몸통/남/summoner_남.act",
+   "blob": null,
+   "sha256": "c22ad3cd9f1c6e84700a209db260f9bfee736755f21483b37fffa3a2afb2c79e",
+   "bytes": 48084
+  },
+  "body/4218_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/도람족/몸통/여/summoner_여.spr",
+   "blob": null,
+   "sha256": "5b1d6f8d37b96ae27187c7e31bdeccbf1e89f617de6f56f1941dd179b3a520cd",
+   "bytes": 120478
+  },
+  "body/4218_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/도람족/몸통/여/summoner_여.act",
+   "blob": null,
+   "sha256": "22750e16e4acd5824e8b29a8c8b7589be77a9e6c26d726f6e3c7709bfc0e4186",
+   "bytes": 48020
+  },
+  "body/4308_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/도람족/몸통/남/spirit_handler_남.spr",
+   "blob": null,
+   "sha256": "805c6cdaec0956e78b70ca52234f9939aefdbc32f49e3b8c8c5e549baad3a4d0",
+   "bytes": 126629
+  },
+  "body/4308_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/도람족/몸통/남/spirit_handler_남.act",
+   "blob": null,
+   "sha256": "9498557f82c42f37c51fddfd873008c3fbf2055592c833c48d1e271c0fed1b47",
+   "bytes": 48148
+  },
+  "body/4308_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/도람족/몸통/여/spirit_handler_여.spr",
+   "blob": null,
+   "sha256": "c8abde88580228a91c7d6b90a1a982b7f0e9eb26405bef129e401955413ca8f1",
+   "bytes": 121250
+  },
+  "body/4308_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/도람족/몸통/여/spirit_handler_여.act",
+   "blob": null,
+   "sha256": "c187958560fa39a6dbe0932fdf4387705bfe962c8988b81c3a292ec50ea41765",
+   "bytes": 48020
+  },
+  "head/인간족-2_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/머리통/남/2_남.spr",
+   "blob": null,
+   "sha256": "02d968e6b889f565b68c66dbec7f6290da8982cdb44a12febe47ef8361e3a18d",
+   "bytes": 8505
+  },
+  "head/인간족-2_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/머리통/남/2_남.act",
+   "blob": null,
+   "sha256": "904afd5ddac10b756362f2e86c6cb9a80f71d53d7006a306b625ba102d38cdcb",
+   "bytes": 61044
+  },
+  "head/인간족-2_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/머리통/여/2_여.spr",
+   "blob": null,
+   "sha256": "724113660894be3145e251e07f72a5d6da161d581a02d1c6debd98ea82950cb2",
+   "bytes": 9777
+  },
+  "head/인간족-2_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/인간족/머리통/여/2_여.act",
+   "blob": null,
+   "sha256": "0c352f65bc9a0ba40afbfdfd5eb3093ad560194108e468c98a907ba916ba146b",
+   "bytes": 61044
+  },
+  "head/도람족-1_m.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/도람족/머리통/남/1_남.spr",
+   "blob": null,
+   "sha256": "17c333049b3e4b52f088674cdf0786c545ec9eeb5c1ae0905fc55557433943c8",
+   "bytes": 10379
+  },
+  "head/도람족-1_m.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/도람족/머리통/남/1_남.act",
+   "blob": null,
+   "sha256": "28ac15a7434bd94eea8f78b0bce6935631155ffd294732bee4b14a340ef094ad",
+   "bytes": 67636
+  },
+  "head/도람족-1_f.spr": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/도람족/머리통/여/1_여.spr",
+   "blob": null,
+   "sha256": "c15e7b2d973e9f0e03bcb5fa44cdb0d3466ed1b2aed8269be55db1060c4413b7",
+   "bytes": 11573
+  },
+  "head/도람족-1_f.act": {
+   "repo": "devilm/costume-ro",
+   "path": "data/sprite/도람족/머리통/여/1_여.act",
+   "blob": null,
+   "sha256": "f1114a4b862c645295b4cc8f149218534c84533b1c33a3a1481e1aa0cf7eaf8d",
+   "bytes": 67636
+  }
+ },
+ "outputs": {
+  "poses-5d2b3d057070967023ca.json": "5d2b3d057070967023cae7e68b24380c351fe84d4a2ac305d3626ae6cee7cd88",
+  "atlas-8535f22dc7461a18930a.png": "8535f22dc7461a18930a373d0efb33b05506778de8733c3d5d6aa366f64deaa8",
+  "poses-fb6b7df7ad46715e750f.json": "fb6b7df7ad46715e750fd0430958325e56099b3507ff3311de6a912cea7029e1",
+  "atlas-c5237b02262f2eeb08fe.png": "c5237b02262f2eeb08fe23eda5ab968593aff73a0e831908bb2fe9c389fb46bc",
+  "poses-520ab2c07c3ca5b36f07.json": "520ab2c07c3ca5b36f0746208fd0e934a62cd790bad07ca835e6c10ff19ec422",
+  "atlas-2c0f820f97aa5c6f0ae5.png": "2c0f820f97aa5c6f0ae53e3a9b911a6756f9ee3e2effadc755a09f28c31eecad",
+  "poses-86047c2acef387397ecd.json": "86047c2acef387397ecdb7e6bc4ebacaee4edc3bc34fa133b792791b4d34c639",
+  "atlas-9b796ee4f9e6a5fa6dc1.png": "9b796ee4f9e6a5fa6dc1d9cb39dc3c41e9f3904a1b2cda021d5b58055bd5f663",
+  "poses-0b25dd2a638c6f17b5e7.json": "0b25dd2a638c6f17b5e7b61edbd209550f462f017e2e653ef75ac946b5a1b83c",
+  "atlas-7cf19e4f4049b61c16c0.png": "7cf19e4f4049b61c16c02d19fa5e4a420988925cc0228189f226e4531518d14a",
+  "poses-ab8c145cfcfb56a5bf46.json": "ab8c145cfcfb56a5bf4682d9c98704a2259f7a6c00c0ee266fb646da8bc0406e",
+  "atlas-11b48345db34e45f52cd.png": "11b48345db34e45f52cd22bcd9b1ad4284c8ec1b5ae431a398af55dfcdebf92f",
+  "poses-0a99ab729a25217a7a16.json": "0a99ab729a25217a7a16e836d30d61ad52db15a5fb221cce6a460b23d22d773f",
+  "atlas-d0842c19043e8897e78b.png": "d0842c19043e8897e78b60b9a8bafd60404b35ff7039ce604daf9efdb5247000",
+  "poses-0b8d95f30e4e100121c6.json": "0b8d95f30e4e100121c6a50464b6a41fd3acc9cc8052cf66d70209baeb2e28c8",
+  "atlas-27d14bf77d78f09e5103.png": "27d14bf77d78f09e5103e3f8673076623751a4a5b1f00a4c20c6aaf31b438979",
+  "poses-20d1ff2b3a463c2eae2a.json": "20d1ff2b3a463c2eae2ac6e6a0fe879d84cf8c879ea6353fc14d1e6740c86b73",
+  "atlas-0ca98f83bb7b8103b522.png": "0ca98f83bb7b8103b522ddf1ea19079856446f305f5eb5222b1e12e9d2e8c7a4",
+  "poses-70dc436278bda6c4a908.json": "70dc436278bda6c4a90822a80a78f9ef854e9f02441604cc9c09fb465ff6900c",
+  "atlas-0b9278d23eec1e7cea4d.png": "0b9278d23eec1e7cea4dcff36dab60c14f622a2d6f3c3575d88e3f495df5133e",
+  "poses-26175b27d42a407b235f.json": "26175b27d42a407b235f3a726f6cc66fcd30b2504dd4e947e377d74bd35fec39",
+  "atlas-932f90cd70eed9efb51e.png": "932f90cd70eed9efb51e594019a59ad5d582fa08a61a0701d69e4d41f877264b",
+  "poses-cc3a064cdff617f88ea4.json": "cc3a064cdff617f88ea4adc82ff2b0c27844a56eded7a75fbd3828f6363f58b2",
+  "atlas-083b5eecb03a887ddb9e.png": "083b5eecb03a887ddb9e49971afaad0b80ded884cf3c261ae593e8def8c69a7c",
+  "poses-cc7c3794016ec521330c.json": "cc7c3794016ec521330cf93c1d43566ca3aebe8883565edddb7b9f8ebff5edf5",
+  "atlas-023866dedab7a03bc9bf.png": "023866dedab7a03bc9bf2a737e58d31ef5cc533acc87c2e78f33487f0ab6bc02",
+  "poses-4390799e77da37e4a596.json": "4390799e77da37e4a596180015ffc26f454270369934788869968bb193240527",
+  "atlas-a1aaf2c6af830aa2d6e4.png": "a1aaf2c6af830aa2d6e415b944b3a76e7c09f82674d3b6c9a698c6cade197616",
+  "poses-d3f8f5d3729771314321.json": "d3f8f5d37297713143215c2c1d99c6dedae1bfb22d177aa99331956953db61be",
+  "atlas-9f7e7d825c09656899c8.png": "9f7e7d825c09656899c8e3f4eee99085f15b3cb460b6f1982f898907a926ab59",
+  "poses-20f1c8fd944b1bcc35b7.json": "20f1c8fd944b1bcc35b7cbb14590b136f4a9986459b5c597dc4721b328d977d0",
+  "atlas-8e651c6cd534e5bc7afb.png": "8e651c6cd534e5bc7afb9bfcfbf6badfbd948e7beec494b8c41d8cf9ac7f403b",
+  "poses-a5d0971833b63d3aeb70.json": "a5d0971833b63d3aeb70c8a3350d97dc69a29beff8725107f3f348ffee9ec7a1",
+  "atlas-1f56f41d3ed38b176ba3.png": "1f56f41d3ed38b176ba32444d88f49cf893911169deae163e327e1c3511613ae",
+  "poses-4243e137ad561dc78c37.json": "4243e137ad561dc78c37853b3cb986bc18931f117d0bb8b60f1251bede5038ad",
+  "atlas-0091f8691a9a4fc17eae.png": "0091f8691a9a4fc17eae9f60b68f28f7377f8e0be1a2d268a8f06424d16d601a",
+  "poses-6f16cf7330920c28d1b0.json": "6f16cf7330920c28d1b00f465c87bd9daac614fd55adf11610bc0c25b8e764f9",
+  "atlas-59ff57cf482cd3e712fe.png": "59ff57cf482cd3e712fe6e55b5adfbf260d91bed4e3854e8e31a2bc477cca4b4",
+  "poses-2d684fe8a693ee477f70.json": "2d684fe8a693ee477f70aac86a3d26d3be42a655c7fb8e9cba0dbf6317af9e2a",
+  "atlas-bdd27191fc4f8b2e2574.png": "bdd27191fc4f8b2e25749432ac2bc7d74044c75d5a3e3c6ca780e67faf19c674",
+  "poses-49549ebaee0ff41833ca.json": "49549ebaee0ff41833ca763509a9ae87ad4b306c04465136371a2c80d7a2e586",
+  "atlas-1b3fda2a83991da8c09c.png": "1b3fda2a83991da8c09cd86d7d271853fa5bdcb1d41b0940de926e5c9ca0105d",
+  "poses-22da86512c4a395eb768.json": "22da86512c4a395eb768e65b383080f45766eaa8acda23d70b104cb935b80544",
+  "atlas-42a01f0f593c230824ba.png": "42a01f0f593c230824ba2e9568d44555f280476f85553dea63063fe0f6f00d39",
+  "poses-6257d4867b6ee0f9eff0.json": "6257d4867b6ee0f9eff0347ef1690e69eb60735fdb95fd12f88c7946d24a9e65",
+  "atlas-f2c17a9439294b737f2a.png": "f2c17a9439294b737f2af131868e7de56dd996273bd33ec78aaceba1906469a7",
+  "atlas-bdc80ac3dabe6dfd2113.png": "bdc80ac3dabe6dfd2113dcfaa172b2811e340d81c3655557fc7dfd562935457d",
+  "poses-3cf44d55014050476498.json": "3cf44d550140504764985cd19ac7d62f009b33ad4c452bfadbb257327f3f3f95",
+  "atlas-8caddd7c811965724b30.png": "8caddd7c811965724b30c1bd2abc8e27ce49d21c282cb57b0cd7da87914c7dfe",
+  "poses-1b2afd1013b39d908417.json": "1b2afd1013b39d908417ebd652b83bc01f7b9f56819b6fb90ad39b07395d6b2f",
+  "atlas-8a08555e7180781e973e.png": "8a08555e7180781e973e25bad4f996dbf07f9b047747929439f145f85fcef289",
+  "poses-5a31d8965415f81af31c.json": "5a31d8965415f81af31c889b2044aa3220db742445d979c5c80757e17cbb09d7",
+  "atlas-69d6801eda6ac51c745d.png": "69d6801eda6ac51c745d226b72e35977df052fc064f72a218d260b224c81ab07",
+  "poses-3067c9ab739868b24ff9.json": "3067c9ab739868b24ff96a84f939d08e02282e5db7af324e5c15687a718f253d",
+  "atlas-8c06469365fe6648eddb.png": "8c06469365fe6648eddb1b9f4df90d22f76c4cbf3fe43f99e8a1ac0658e444b5",
+  "poses-b9d5eef4c254c4631b9e.json": "b9d5eef4c254c4631b9e2a420e28f86c200b9d632978bf28bfc8f9310ffab6ad",
+  "atlas-1ee85d4a3aa332f38344.png": "1ee85d4a3aa332f383443ca5682daa482e54b7eec6bf1a3b4f9d8c2fd118d8a0",
+  "poses-e317fc1cec2d2d0cef12.json": "e317fc1cec2d2d0cef12e6fa7c4e2faebc7522f9a9f6c53cea0a64b58e43c433",
+  "atlas-81295fb3822aabab06fb.png": "81295fb3822aabab06fbe73337b3fe08858e355214e85695ffb2697e7e621881",
+  "poses-5830337a4833e255c998.json": "5830337a4833e255c9989c70b949e3110689033e4eab4eb3dd1d18242597b693",
+  "atlas-f55a1cfd2b423af9ce20.png": "f55a1cfd2b423af9ce201f2f307c191a1c170c41413192d5218c47373ad9e399",
+  "poses-3f0e8403f9ad39b1e77e.json": "3f0e8403f9ad39b1e77e9f982da8cfd5d3f94086a3aa26e9ba0a76a8814cd749",
+  "atlas-280e72681043dabcd237.png": "280e72681043dabcd2374fd1e414b0befd23337ccba4a6e10de40593598411b2",
+  "poses-721b83585dc69e5dab44.json": "721b83585dc69e5dab44d32bfdb6ba560e298c02b72bb57dbfd11c07158074d6",
+  "atlas-743ed982c2096af66efc.png": "743ed982c2096af66efc6f66059f1bb77fccc77bbed4f7125bc2948145e57b77",
+  "poses-cec1cbf5dc1ed1a3ea39.json": "cec1cbf5dc1ed1a3ea39ff6c5552e8d64c2bfd31ce989697fffa983683e87921",
+  "atlas-cf78ba83e54db2764890.png": "cf78ba83e54db276489055910e782cede5622fb0488db9ad03f369dd507a6c9f",
+  "poses-56a3e237ba65e7a2ecef.json": "56a3e237ba65e7a2ecefbeb62547824f47e39725565c1d80b8da9a7b67e31894",
+  "atlas-a32c0972718354fc8f2c.png": "a32c0972718354fc8f2cf162421d3a12344b56fcce8edf5a74d55fd89dd9a9af",
+  "poses-8333881994a599366165.json": "8333881994a599366165c88deedb0c465a789fc6affc6a5ae34d21283f167990",
+  "atlas-3dfc2c2eee4e8ab8456d.png": "3dfc2c2eee4e8ab8456da1a8cb87a58788b5fe6144aa717e425e1b9016e3717d",
+  "poses-32130e078e4ce0f0ee7c.json": "32130e078e4ce0f0ee7ca90ac198ebd192f10761c0df08f92b6fd68cae1c68ab",
+  "atlas-a7ec2a10d688865e4201.png": "a7ec2a10d688865e42010708553f9c0a0258db1706724d63e0c65c3ea3d7c72b",
+  "poses-c96a54713fb97ac7324b.json": "c96a54713fb97ac7324bc9eba0d07d8790eb5b43787737e51dcf4c70d6b219b4",
+  "atlas-6d4933faf36d27a6f9d9.png": "6d4933faf36d27a6f9d944ce9368c4195f0deddc89401dba06a9cecd23360f6e",
+  "poses-8cd21e1293c75910a3af.json": "8cd21e1293c75910a3af7adb44a4594f7a6756b66acd81023885a6ec6bdfc218",
+  "atlas-bac2b579c2021e93893b.png": "bac2b579c2021e93893bea230f9a52a27429e1696040cab47f65e939bd577947",
+  "poses-6c40730199a36bcb0155.json": "6c40730199a36bcb01557f2bea665d26b2f09a07efbe4a0a19556daae1170018",
+  "atlas-9ffae3bf37e3c0d1e7cb.png": "9ffae3bf37e3c0d1e7cb56b6a0449fce4ad79e07d5f7415913a66c1329db0bf4",
+  "poses-e6ac170e57245cb2293a.json": "e6ac170e57245cb2293ae7d12478e8e90a0a65b28fef012a1ca071111fedeabe",
+  "atlas-d24cf6d49fc7af972b9e.png": "d24cf6d49fc7af972b9e9b7c25851f6dc06f219c1043462b74ffe9c8fd9c7134",
+  "poses-7b5a326bffc1b30828be.json": "7b5a326bffc1b30828bec9114ab066d29c712138456afb008bf36e12bb7d32ef",
+  "atlas-45664f769b3bbbe321c0.png": "45664f769b3bbbe321c05a2f487120d9870f90d35f702d005a6b186117da6de3",
+  "poses-176e2ebe95880462829a.json": "176e2ebe95880462829a4a10ec53a4c1b7a8cee90ac6949383cf3a91d3336457",
+  "atlas-c01d4326fbe65576819e.png": "c01d4326fbe65576819e1e4229877ee356f42364d7d09c2429986ace1f9e4a74",
+  "poses-223c46bd7990a9ebd27d.json": "223c46bd7990a9ebd27d379b1b0cfc2a7e9e9cf0b98cd2a7730cded32df5e3da",
+  "atlas-c912a9682f9c42053a69.png": "c912a9682f9c42053a69cf1c1d44b4620b03f832377d604b4e5d023d2d4dc57a",
+  "poses-6711d1c25d916ab4ee2c.json": "6711d1c25d916ab4ee2cb41ce2967f8859aeb833027fd14e3edfc5a074f476a1",
+  "atlas-764ef8853016db41df40.png": "764ef8853016db41df4055d4922476bd48f9919df1538f9027bdf879d24d8462",
+  "poses-89321a974f88ec561b1a.json": "89321a974f88ec561b1acb15db33aac1f692bde6451f559b3438ea5e8d54ce93",
+  "atlas-23d347d2130da01bfefe.png": "23d347d2130da01bfefe4571f8b9c750572911871e0d01873a7a660819211b2f",
+  "atlas-1c4f3df13af797106f99.png": "1c4f3df13af797106f9955d298b5e1c0564db7bc2a73a2c46e00407e64457e67",
+  "poses-f2cf663111c9eeb01cb6.json": "f2cf663111c9eeb01cb6edfec40cbb4562aa6677d93de73d21c6387c9533a31d",
+  "atlas-d745aa7875dbee7e89d1.png": "d745aa7875dbee7e89d12c08996f4bd17c57c100628672b472fc7620d5aa0d16",
+  "poses-57aeb087e458da0ab66e.json": "57aeb087e458da0ab66eb587f9b6ab32edfb11299fbdb94ea17de71ef4a5d77a",
+  "atlas-99854e294656f655eabb.png": "99854e294656f655eabb123ed6facebe334ae7e105a3c724aa6702a8dd304f17",
+  "poses-3cb44d4ef23407f5a2f4.json": "3cb44d4ef23407f5a2f4efe5e4956b9d4da2140dba343902764fc450a85f31bb",
+  "atlas-2062ba43eb055b3bf8fc.png": "2062ba43eb055b3bf8fc0aaf16ac5424eec2066318f7f7adcb71aa6cbf790379",
+  "poses-8669df6651739d16a61a.json": "8669df6651739d16a61a448c63dec075cf2f5d2119b4dfe4af7e8250f3b23148",
+  "atlas-a03ca40d9501732da12d.png": "a03ca40d9501732da12d3ef5e868003cb1a6b2db7cd424986a812bd79e04a61a",
+  "poses-e6978ec349f138e2351b.json": "e6978ec349f138e2351b140fdb45e1a788866a35d8c9afaf989b3f5e5908f8ef",
+  "atlas-e4c090044e0cc8e73350.png": "e4c090044e0cc8e73350826246bad21a9d8ef950cfb2f42d6203b5bc9ab2c7a1",
+  "poses-aa40bc1fa968fe10f9a5.json": "aa40bc1fa968fe10f9a5d6dc6d7ba633b4ed5025cf97126f0a72987c0e6ed2e0",
+  "atlas-72ff918df2f36d1af7a2.png": "72ff918df2f36d1af7a253df7aeadf0192c9d68a08266d997813616a05a939c7",
+  "poses-b82da977ea41030da43c.json": "b82da977ea41030da43c76ea38c33ba3fa94d6734a67d1368699ac07e53a9eaa",
+  "atlas-83361f2cbbd0deb7d783.png": "83361f2cbbd0deb7d78398363d5c78b7a8408d873f8765973c57745bcc525b51",
+  "poses-2774a7b3cf14f51ad91d.json": "2774a7b3cf14f51ad91d7986f7c0bee0a17889e3f38506c3b5286c2f58653427",
+  "atlas-110d4399b9d40c114415.png": "110d4399b9d40c1144152f0cfa4e360afe2f5e831d46472f5fb59708b8ace895",
+  "poses-2cf5db089f8c1458644b.json": "2cf5db089f8c1458644bcffc3ac9e6433c0f49e43ddb7397f3aa04bb03acac87",
+  "atlas-ca1ffa5f79f24057ccfc.png": "ca1ffa5f79f24057ccfc4ebc92f9db4aef3aae3541913186547e1f970397e6cb",
+  "poses-3fd9d24ab903e587e60c.json": "3fd9d24ab903e587e60c54678ba7d737430b72240a660fd69c7d1d539c4cf75b",
+  "atlas-16f7262745051fc48577.png": "16f7262745051fc485779dae8fbd29d07505cc29d4ff88440da10bd44f2af858",
+  "poses-d4db5a557548583682f4.json": "d4db5a557548583682f426745be5281e08de4c6232c90957b60c2816d42a87bb",
+  "atlas-3670668be19a9d9c7927.png": "3670668be19a9d9c79271d5fe99dc62a28f30b7148620f0b7046b82c48259847",
+  "poses-41b132d07bf3a142dad0.json": "41b132d07bf3a142dad0bc9397d363761341ee3d76bc838c3890a954befc10cf",
+  "atlas-5e4227480a23d826e823.png": "5e4227480a23d826e823ad26d287e8c893abd48d84a6ca2761771c570ef6202b",
+  "poses-263d6df4f226aa760cec.json": "263d6df4f226aa760cec59b4c10c5860a2ca0ba00b19b72f039b466b614c24be",
+  "atlas-3ddb7e504b01ae7a2397.png": "3ddb7e504b01ae7a2397bf090da26d3ff741b2621ba55c7a846fe075a5ddafca",
+  "poses-26f3ae94ff6c6761d951.json": "26f3ae94ff6c6761d95145a7b80d26287aaf9a6b5e22a320f75f482f2c874005",
+  "atlas-9f3d0fd3b490a83e1057.png": "9f3d0fd3b490a83e10577165e5201f57953bf53053c96378673d21a9a5b8abe1",
+  "poses-a6023bc44c52e7a56cf9.json": "a6023bc44c52e7a56cf9a95aca1d2f563412df920fd0e073efe6ccba81627db1",
+  "atlas-a0e690d0921bd9937cde.png": "a0e690d0921bd9937cde00b467f9b55fecec8dd90e8540dae02722e38dc1db63",
+  "poses-c5c6d5c57d4e5e5c09e2.json": "c5c6d5c57d4e5e5c09e2f3343c25e2baba650dcfe0af416a0b09a02e736b816b",
+  "atlas-f524ca3699d4c5a5e47b.png": "f524ca3699d4c5a5e47b6d072b753fb2b43172dff4f24f579f5afc6c1b9d8cf2",
+  "poses-f30dfcc8776f6852ea4e.json": "f30dfcc8776f6852ea4ee2d44981ee02db0e140a2364155bfc04da07241a70d8",
+  "atlas-60f1b4b07c4e2a899e4c.png": "60f1b4b07c4e2a899e4cfde9ad8b45df8ddd71604b5325cf41b31db00a7462af",
+  "poses-8b38fd5eda72cf72c802.json": "8b38fd5eda72cf72c802efeb6194437a56a46438fe925b25d7f423b297d1d2c1",
+  "atlas-1d62a9ea1c9a5bd60812.png": "1d62a9ea1c9a5bd608122053a9f93812cd229c28de860441216e00c6990f395e",
+  "poses-85e463444043be7ef9fc.json": "85e463444043be7ef9fcf134b833cbbfc4dd2f158692dcf291f8c881a67b7bdf",
+  "atlas-07e7bc71f48c919951f3.png": "07e7bc71f48c919951f32ff1c60cd76805a75ff8968bd8b0a28d777eba350d46",
+  "poses-91c0549e6d9cba6233f5.json": "91c0549e6d9cba6233f524c02d8ece9bd8bed04a37313544e71957261cff6407",
+  "atlas-c420b0de5a06665951d8.png": "c420b0de5a06665951d816b6b7a1a2955c2198dc3eb14946df62443c1a9de374",
+  "poses-f920fb488b7cdfc7e3d7.json": "f920fb488b7cdfc7e3d793d23443a9e5dee375ce860e550faa4a332af02d3ef6",
+  "atlas-e645bfd900383c46d38a.png": "e645bfd900383c46d38a364e3f6899e32731c620fee09699a30bf83db6e8784a",
+  "poses-16ad4436ae13e8cc27d0.json": "16ad4436ae13e8cc27d0d4c79324166c9a9cdcbc08c470a118721ca061a22ff5",
+  "atlas-5e4eb721eca0bd19ceb6.png": "5e4eb721eca0bd19ceb6281474033aaff7350d36689d41be4e1febcacb9b4ba2",
+  "poses-0d17c845da95d716623d.json": "0d17c845da95d716623d00c88f850fd41bd5191635dc5618a586e6caaac8c985",
+  "atlas-de34b2412feb68cc9934.png": "de34b2412feb68cc993467ff8a1327eb907969436db9841b7ef09adf74fce9ae",
+  "poses-5826708e4f6ac126d33f.json": "5826708e4f6ac126d33f80c2752bdb1fd21ebda7cdfae53022e78c24e60ca57a",
+  "atlas-1115a3dadecea2b5821c.png": "1115a3dadecea2b5821cf716b9173036afaa19fa64e4a767530dd88cf0032329",
+  "poses-21acdd697da8fb856253.json": "21acdd697da8fb856253fed12f76345549b72459136329e62d4b6a28c50ab351",
+  "atlas-ced121033006c8b52eff.png": "ced121033006c8b52eff1eda9d893bd161672a338f11a060dfddeb331f7142e6",
+  "poses-ac57bd02b557028fa277.json": "ac57bd02b557028fa277bcae82a9c46e607c0004face93de6d6f81dcbf2bf9c2",
+  "atlas-276323e95e572673b864.png": "276323e95e572673b86405103010b419b2bd65692093723e145feca9f48d6f0a",
+  "poses-5786bbccd39c0b38082b.json": "5786bbccd39c0b38082b31f97f0e7a5d88e6171d80b4966459e1b44415d8bac0",
+  "atlas-f8b1d8f8b02aa982812f.png": "f8b1d8f8b02aa982812f7cbd2a62e09c14b9987c8516ef748206fa369a7dd100",
+  "poses-6096421c4c439ee0eda6.json": "6096421c4c439ee0eda672e150510dc5b8c8719594cac1ba54a2530b3e1bc017",
+  "atlas-a4e85f25eec15afe7110.png": "a4e85f25eec15afe71108c6692af971c13738a275869eeccef6048be6c36bbb3",
+  "poses-bb7554a72222a608a9bc.json": "bb7554a72222a608a9bc238827a7b01b5d3bb071253d10db4a05d5b7e5471634",
+  "atlas-fc06d41125a4d3d97cc4.png": "fc06d41125a4d3d97cc47e4ddf953bced2d1956974943c4e1fe7b290d3e04678",
+  "poses-e3d9565d1f2718cd7d0e.json": "e3d9565d1f2718cd7d0ef913c6bd18f933ee0d3326f5d81c87835de26ee6c893",
+  "atlas-18495d07cd531a470bd7.png": "18495d07cd531a470bd73f8205dfc7091e18e7af499c0de85cbfb02fc958ce25",
+  "poses-c984ad6c8d7f85153fee.json": "c984ad6c8d7f85153feed16035a7137489e687843b3daa653a622d7114cdee7d",
+  "atlas-219681b4747ac825947d.png": "219681b4747ac825947d30334a0c3d8afe14af2459bb2b5abcd8193d46468a71",
+  "poses-3692a471d3aa0167b8f3.json": "3692a471d3aa0167b8f382715688dd99c148f9e326707abb125e96d99981b867",
+  "atlas-a50176400182216cb22b.png": "a50176400182216cb22b21f5bc3501e4b2f083e4fb192b9df6fecbb8cb7ede20",
+  "poses-f06684e6cca82e54e5c9.json": "f06684e6cca82e54e5c918bd9dc1462a4e877bc67d76f51e4748375f1f95a4a7",
+  "atlas-a1243a17b96b6c8c916e.png": "a1243a17b96b6c8c916e8ed167fb8e75db1c735a39b58b6599b8ace463ef4363",
+  "poses-8529844e5fc0e2d3976e.json": "8529844e5fc0e2d3976e7ac92a68b7d62db2de6adb4cce7fc9ec12c84b53ac26",
+  "atlas-244473100f4428674809.png": "244473100f44286748095dcd3a24b4eed6f3ec6c5160b2ec2d2923231f1fc721",
+  "poses-fed16c479687c176848a.json": "fed16c479687c176848a27f2990eded9d6b8938b41baa1149e8ce1977db87223",
+  "atlas-18413fa6d5c579feca22.png": "18413fa6d5c579feca220c58d5caf4d99c5684be5c3ab8306ae73c86458341e2",
+  "poses-c8cd0a682df3206f1fa8.json": "c8cd0a682df3206f1fa819dee8203dd43d578d9d19a781b4a0eba7ba40c260dc",
+  "atlas-26e0fb1d8a2713214b97.png": "26e0fb1d8a2713214b97e49d6f1c8351cd6280e71c0fc8ed5cdd4e1d38ae5a01",
+  "poses-8c25261897e6f6ac06d1.json": "8c25261897e6f6ac06d1232cee237122e171eda7815ff1c470b6650751f47660",
+  "atlas-c7681394af011b769f59.png": "c7681394af011b769f59fe64ff88c2221746e4aeb74f4b9e8772fea904193511",
+  "poses-e75ebd832f3f2053de3d.json": "e75ebd832f3f2053de3da34115e48be772d90205fb69efc215b6f5c911b50862",
+  "atlas-9c4dbab12bc4991b8bbf.png": "9c4dbab12bc4991b8bbf3fa358c47f19b3de924662c63e3e2592f93e4b9a0d83",
+  "poses-f718c8bd29399dc1a6ba.json": "f718c8bd29399dc1a6bada5033fe3b870ad1b5ad3e0cf0ff76a5d36f7d4fbcc7",
+  "atlas-7d81b12fd684ecac5b6e.png": "7d81b12fd684ecac5b6e319839974ec01274a2d3d64c2cf89b2f60f9046fd392",
+  "poses-4926f1678750db03bacf.json": "4926f1678750db03bacfb71741178d265c129e5cea0756d7f1f6af28bca655bf",
+  "atlas-784467336393aadad145.png": "784467336393aadad145ada68f6fb93186404a05fd6dc44024e4b5e4c1d448f8",
+  "poses-10f8631a824609b2a5b8.json": "10f8631a824609b2a5b8fc74602a030b826e351aca447fdef9319ecf7bbe8dc7",
+  "atlas-d265a5cef4a6ee61473b.png": "d265a5cef4a6ee61473b428c42326c12a73b7936f1406896a60848cab5709a28",
+  "poses-3c0616235ce14fc1ed70.json": "3c0616235ce14fc1ed7023fc08be42a390a50ad5eab880780031c746185e2ba6",
+  "atlas-84c5326e58695938c71c.png": "84c5326e58695938c71cc82160519614d0be37df4b575e7fe74e978964289379",
+  "poses-60a82010ad862cc7b78a.json": "60a82010ad862cc7b78ab322f1562d2a1b78531c02249db48912ee21ac88660c",
+  "atlas-5e677f9446523de14692.png": "5e677f9446523de14692ede9bad657ecbd59ea6606832ccd3238d0fce5d6eb10",
+  "poses-0ffe5340b2ea91d823da.json": "0ffe5340b2ea91d823da7d1511b979ef27e6f40a1ce06d4b391e1d03afc4068f",
+  "atlas-54c587db017ae0526b4b.png": "54c587db017ae0526b4bf94b4e3a8a82fc35f5e8ae01ca6f4cd239af385890bd",
+  "poses-c713819ec8087a01e199.json": "c713819ec8087a01e199b9ee69e45c59727fea1fdad82ca3ddb3bbfcfafa3903",
+  "atlas-60c6bb518a2400419a52.png": "60c6bb518a2400419a527a4341e3a2de4cd4d832e9eaf4be550657a8304a455b",
+  "poses-575c7858b80e00671b65.json": "575c7858b80e00671b650f0c8dea23b8526039c0d42b62e81d811d1c8afe4d99",
+  "atlas-b50a13349769b2b770e8.png": "b50a13349769b2b770e8c20e0d63502a73ec55a7a38fdb248a36dbdc002dcb88",
+  "poses-208d7c5e9f26f5f09df2.json": "208d7c5e9f26f5f09df2684f48236d395f46144289b65821d7bb79a2dabe7d92",
+  "atlas-237ba0e1e6532609e35c.png": "237ba0e1e6532609e35c13bca2dc7a31cb245e8b92671e36d6e3eeb0e8fa18ec",
+  "poses-e63dd3ff04059ac7e0e4.json": "e63dd3ff04059ac7e0e438e5200af4adb340bfc89feabff47391aa38a4f2c4cc",
+  "atlas-e22511ed839500c7946a.png": "e22511ed839500c7946a1f7d1288486027e019a45b89904dd0034ccbf66482a6",
+  "poses-18dd70e3efb688e1c471.json": "18dd70e3efb688e1c4717e49d83f6a2f9d8b6a0cc3d72a4f5d192a4b690215c7",
+  "atlas-d15b8377d20d38378b8a.png": "d15b8377d20d38378b8ae65ddcd1ba054b1f30f38405adf8bd46e2a307ef1f7b",
+  "poses-fd1bdb48fe83652b6ff0.json": "fd1bdb48fe83652b6ff0aeb0ac440eb68b426e52dd2f3a9bbf3d5f4b8f8aedb3",
+  "atlas-7b98e1c9bd774633cb79.png": "7b98e1c9bd774633cb79e3421129922069edfece264d7941a3e0350c571aa085",
+  "poses-e0c1d3fa41eee633d087.json": "e0c1d3fa41eee633d087cd5f39329deadad9d6cffd3dc9b674d2161928fad988",
+  "atlas-ed6d605980035cffd59b.png": "ed6d605980035cffd59b7891947d9af7cf181d41c054f79abd485a30501f1199",
+  "poses-623c287ebfc22bbec4a4.json": "623c287ebfc22bbec4a430523b493d7b33bb95217158ccc75eba1fcfee1eac32",
+  "atlas-18d263bb55e1f1ad9392.png": "18d263bb55e1f1ad93929a3d1ae8dd319617883e50dea31f6fbb7b43f203fbd4",
+  "poses-3e7a901ed26f6cd090d9.json": "3e7a901ed26f6cd090d9efea7a709ed26a50c67556399b29bc5dc78a1ae9be7b",
+  "atlas-9c3eafe04c00bf199516.png": "9c3eafe04c00bf199516574641b3b33d787dc9c0792ea378a1000ef16420ba85",
+  "poses-7515937a9108bde68abc.json": "7515937a9108bde68abcf33f46bba91e2c6f0c1113c3dc62e7cc5579da2c034b",
+  "atlas-d73591489a6c8f1bfd77.png": "d73591489a6c8f1bfd77662ea9038cdbe014a18d32b634fe1a7177cf0849539f",
+  "poses-52cdfdb3ee96c4abc4c8.json": "52cdfdb3ee96c4abc4c89bba9e52adb2b9af3cfa1c95bf2e996c817c7ce0a606",
+  "atlas-dae71e8e478eabec94ac.png": "dae71e8e478eabec94ac51fe7d4c8bf4d26bf605eec1c6535b5f02533782afa0",
+  "poses-999b71a1fe738f67c103.json": "999b71a1fe738f67c103ca814fcdd407bcc7d06290b1b7463a1e4c92a76e75c7",
+  "atlas-27396c0f4c8918185965.png": "27396c0f4c89181859657d422fa99be38556f008e4b9b67c1184449828dd505b",
+  "poses-108d68bdc05e6312ff08.json": "108d68bdc05e6312ff083451d974ed63aaa3f5489b741ae53f610ff97ceb2a88",
+  "atlas-59ff54057d5ff8216223.png": "59ff54057d5ff82162239f55e8b821c9aca856560a9500fe787598615b0e55fc",
+  "poses-c324d8eb804b3495d39c.json": "c324d8eb804b3495d39ca4d76c4a95c606de83bd11e7e98088aea2acc70e7075",
+  "atlas-7f2b81017083bfbc133c.png": "7f2b81017083bfbc133caf7a59d43445b3420553af23d47fdf5bd7d7a3ad09ac",
+  "poses-406f6b806f03eefeca67.json": "406f6b806f03eefeca670c89d0903f16ae3e6edb9977c57ee8bbf08a48af73bb",
+  "atlas-9f0f78863b9cbca5b917.png": "9f0f78863b9cbca5b9177b526af7962686fe42ea3273b2e936d8184b0538bc3a",
+  "poses-0964a19362abb652692d.json": "0964a19362abb652692d4e5d2515b4465d2b47a4eaaf0035cbe49f6705d744d1",
+  "atlas-1613edfdc89f89b340bd.png": "1613edfdc89f89b340bd8ff6e6986051cc925efea7aa955017b00366c83a5da4",
+  "atlas-722e087664f7c0e9a7a2.png": "722e087664f7c0e9a7a2c80d5a10e787fb8caffcddaea6951103acde6f9bd732",
+  "poses-ad25d7d3d2ada7bf0eb1.json": "ad25d7d3d2ada7bf0eb1174eed3e11d81f473ce6e79edc18d89fb9c4b017aff9",
+  "atlas-5993c329dfe18611ad2c.png": "5993c329dfe18611ad2cba6ecf9cf8225ea3306556359a058bcfa61c753b9917",
+  "poses-deaf4a33ab0d34d78224.json": "deaf4a33ab0d34d7822433d43bda03e9e828d0fe673fa1a711efb62bc086a3bc",
+  "atlas-8b59c5d76f2ba1c8aa1b.png": "8b59c5d76f2ba1c8aa1b82c365aae34ee265623d70a2b6b4cd5ec51a8baccbc2",
+  "poses-fe839c22dd5888ff1bc2.json": "fe839c22dd5888ff1bc27315a2471016d9ab29748631a21bd9988e6c9e2527a2",
+  "atlas-5fdaecbf10d906ece552.png": "5fdaecbf10d906ece5522efe21a912b784d59d03a75e4b1ba8d25df0c50e0953"
+ },
+ "catalogSha256": "4a4dc48bd9a67ce0f679a2b5df9a7e9c9beb2c15176c542fa8f5930aa4c87e34"
+}

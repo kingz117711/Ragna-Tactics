@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-30 — Initial individually tuned field monsters
+
+- Added explicit provisional HP, ATK, DEF, Base EXP and Job EXP values for 20 starter-region species, retaining individual movement, range, element and materials. Old encounters migrate their remaining HP fraction once. Further regions and elite/miniboss values still need tuning.
+
+## 2026-11-30 — Native fallen sprites
+
+- Added the actual eight-direction Ragnarok player death poses for every shipped class and sex, from pinned SPR/ACT sources. The renderer lazy-loads each outfit and preserves field selection and revival.
+
 ## 2026-11-30 — Provisional progression and monster EXP
 
 - Added the 168-hour analytical Base curve and provisional separate Job-tier budgets; existing saves preserve current levels and progress fractions. Real playtime has not been validated.
