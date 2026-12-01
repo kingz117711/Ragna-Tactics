@@ -264,3 +264,18 @@ test('new regional insignia stock migrates independently and rejects invalid val
   migrated.inventory.equipment.coastal_emblem=1.5;
   assert.throws(()=>decodeSave(encodeSave(migrated)),/invalid/);
 });
+
+test('legacy progression migrates each level fraction exactly once without changing levels or inventory', async () => {
+  const {baseNeed,jobNeed,legacyBaseNeed,legacyJobNeed}=await import('../src/data.js');
+  const s=createGame(), c=s.characters[0];
+  c.job='knight';c.level=70;c.jobLevel=20;c.exp=legacyBaseNeed(70)*.42;c.jobExp=legacyJobNeed(20)*.65;
+  s.inventory.materials.Jellopy=44; delete s.progressionVersion;
+  let loaded=decodeSave(encodeSave(s)).state;
+  assert.equal(loaded.progressionVersion,1); assert.equal(loaded.characters[0].level,70); assert.equal(loaded.characters[0].jobLevel,20);
+  assert.ok(Math.abs(loaded.characters[0].exp/baseNeed(70)-.42)<1e-10);
+  assert.ok(Math.abs(loaded.characters[0].jobExp/jobNeed(20,'knight')-.65)<1e-10);
+  assert.equal(loaded.inventory.materials.Jellopy,44);
+  const first=[loaded.characters[0].exp,loaded.characters[0].jobExp];
+  loaded=decodeSave(encodeSave(loaded)).state; assert.deepEqual([loaded.characters[0].exp,loaded.characters[0].jobExp],first);
+  loaded.progressionVersion=2; assert.throws(()=>decodeSave(encodeSave(loaded)),/invalid/);
+});

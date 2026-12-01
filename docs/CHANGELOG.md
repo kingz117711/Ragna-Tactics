@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-30 — Provisional progression and monster EXP
+
+- Added the 168-hour analytical Base curve and provisional separate Job-tier budgets; existing saves preserve current levels and progress fractions. Real playtime has not been validated.
+- Added the agreed per-recipient monster-level Base/Job EXP modifiers without reducing material or other ordinary rewards. Reused monsters use their level clamped to their field's level band for EXP eligibility; their combat stats and rewards are not yet individually tuned.
+
 ## 2026-11-30 — Regional insignia sources
 
 - Added 19 experimental long-term insignia recipes, for 22 total. Ordinary monsters on every non-boss farming map drop at least one ingredient; shared sources mean this does not require visiting every map. Old saves gain zero stock of new items.

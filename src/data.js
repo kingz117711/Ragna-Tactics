@@ -352,9 +352,30 @@ export function monsterAtk(m) {
   const base = MONSTERS[m?.kind]?.atk || 1;
   return m?.isElite ? Math.round(base * ELITE_ATK_MULT) : base;
 }
+// Local field variants use the atlas challenge band so a reused low-level
+// species is not treated as its old-map version in a much later dungeon.
+// This changes EXP eligibility only, not the species' HP, ATK, DEF or drops.
+export function monsterLevel(m) {
+  const native = MONSTERS[m?.kind]?.level || 1;
+  const map = MAPS[m?.mapId];
+  if (!map || map.boss || MONSTERS[m?.kind]?.mvp) return native;
+  const band = map.levels || OVERHAUL_MAP_BY_ID[map.id]?.levels;
+  return band ? Math.min(band[1], Math.max(band[0], native)) : native;
+}
+// Difference is monster minus recipient. Party share is calculated first;
+// the unearned fraction is not reallocated and ordinary drops never change.
+export function monsterExpModifier(monsterLevel, recipientLevel) {
+  const gap=monsterLevel-recipientLevel;
+  if (gap>15) return 0;
+  if (gap>10) return .5;
+  if (gap>=-5) return 1;
+  if (gap>=-15) return .75;
+  if (gap>=-30) return .35;
+  return .1;
+}
 export function monsterLabel(m) {
   const base = MONSTERS[m?.kind]?.name || m?.kind || '';
-  const level = MONSTERS[m?.kind]?.level;
+  const level = MONSTERS[m?.kind] ? monsterLevel(m) : null;
   const label = `${base}${level ? ` · Lv. ${level}` : ''}`;
   if (m?.isMiniBoss) return `[Mini-Boss] ${label}`;
   if (m?.isElite) return `[Elite] ${label}`;
@@ -641,7 +662,34 @@ export const ROLE_LABELS = {
   ranged: 'Ranged — keeps attack distance',
   support: 'Support — stays near the party',
 };
-export const baseNeed = level => (level < 100
+// Provisional playtest progression: analytical 168 credited hours at eight
+// level-appropriate normal-equivalent kills per minute, without bonuses.
+// Actual combat, gear and map uptime can differ substantially.
+const PROGRESSION_ANCHORS = [[1,.5],[10,2],[20,6],[40,18],[60,35],[80,60],[100,100],[120,150],[140,220],[149,260]];
+function rawProgressionMinutes(level) {
+  for (let i=1; i<PROGRESSION_ANCHORS.length; i++) {
+    const [x,y]=PROGRESSION_ANCHORS[i], [a,b]=PROGRESSION_ANCHORS[i-1];
+    if (level<=x) return b+(y-b)*(level-a)/(x-a);
+  }
+  return PROGRESSION_ANCHORS.at(-1)[1];
+}
+const PROGRESSION_SCALE = 168*60 / Array.from({length:149},(_,i)=>rawProgressionMinutes(i+1)).reduce((a,b)=>a+b,0);
+export const legacyBaseNeed = level => (level < 100
   ? 24 + level * 18
   : (24 + 99 * 18) + (level - 99) * 45 + (level - 99) ** 2 * 2);
-export const jobNeed = level => 8 + level * 3;
+export const legacyJobNeed = level => 8 + level * 3;
+export const baseNeed = level => {
+  const l=Math.max(1,Math.min(149,Math.floor(level)));
+  return Math.round(8*Math.max(10,Math.round(l**1.66))*rawProgressionMinutes(l)*PROGRESSION_SCALE);
+};
+// Independent tier budgets preserve early Novice access and provide separate
+// promotion pacing. These are provisional and need real class playtesting.
+const JOB_BUDGETS = {first:67400,expanded:67400,second:2510000,expandedSecond:2510000,transcendent:9460000,third:60400000,expandedThird:60400000};
+const JOB_REFERENCE_CAPS = {first:40,expanded:40,second:50,expandedSecond:50,transcendent:50,third:70,expandedThird:70};
+const jobWeight = level => Math.pow(level,1.5);
+const JOB_WEIGHT_SUMS = Object.fromEntries(Object.entries(JOB_REFERENCE_CAPS).map(([tier,cap])=>[tier,Array.from({length:cap-1},(_,i)=>jobWeight(i+1)).reduce((a,b)=>a+b,0)]));
+export function jobNeed(level, job = 'novice') {
+  const tier=JOBS[job]?.tier || 'novice';
+  if (!JOB_BUDGETS[tier]) return legacyJobNeed(level);
+  return Math.max(1,Math.round(JOB_BUDGETS[tier]*jobWeight(level)/JOB_WEIGHT_SUMS[tier]));
+}
