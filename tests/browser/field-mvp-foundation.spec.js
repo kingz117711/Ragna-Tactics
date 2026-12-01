@@ -1,13 +1,16 @@
 import {test,expect} from '@playwright/test';
-import {createGame,command} from '../../src/sim.js';
+import {createGame,command,createFieldMvpFixture} from '../../src/sim.js';
 import {MONSTERS} from '../../src/data.js';
 import {encodeSave} from '../../src/persistence.js';
 
 test('injected prototype is drawn, manually focusable and absent from automatic target choices',async({page})=>{
   const s=createGame();command(s,{type:'deploy',ids:['c1'],mapId:'forest-ridge'});
   const c=s.characters[0];c.autoBattle.enabled=false;c.tactics.autoSkill=false;
-  const map=s.maps['forest-ridge'],m=map.monsters.find(m=>m.isMiniBoss);
-  delete m.isMiniBoss;Object.assign(m,{kind:'eddgaBoss',isFieldMvp:true,mvpParticipants:[],hp:MONSTERS.eddgaBoss.hp,timer:99});
+  const map=s.maps['forest-ridge'];
+  // forest-ridge no longer places a miniboss: Eddga reclaims the field, so the
+  // prototype is injected through the registry instead of repurposing a slot.
+  const m=createFieldMvpFixture(s,'eddga',{at:c});
+  Object.assign(m,{hp:MONSTERS.eddgaBoss.hp,timer:99});
   map.monsters=[m];
   await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(s));
   const errors=[];page.on('pageerror',e=>errors.push(e.message));

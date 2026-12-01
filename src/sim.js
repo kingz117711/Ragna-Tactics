@@ -1,4 +1,5 @@
-import {fieldMvpAllows, FIELD_MVP_PROTOTYPES} from './field-mvp.js';
+import {fieldMvpAllows, FIELD_MVP_BY_MAP, FIELD_MVP_ENCOUNTERS, FIELD_MVP_RESPAWN_SECONDS, fieldMvpArtReady, fieldMvpForMap} from './field-mvp.js';
+import {fieldMvpPhase} from './field-mvp-lifecycle.js';
 import {clearFloorLine,onFloor,randomFloorCell,routeStep,snapToFloor} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
@@ -13,7 +14,7 @@ export const MAX_POTIONS = 10;
 export const POTION_PRICE = 20;
 export const BLUE_POTION_PRICE = 100;
 export const RETREAT_CAST_SECONDS = 3;
-const FIELD_MVP_MAP_IDS = Object.keys(FIELD_MVP_PROTOTYPES);
+const FIELD_MVP_MAP_IDS = Object.keys(FIELD_MVP_BY_MAP);
 export const MINIBOSS_TOKEN_PRICE = 20;
 export const MINIBOSS_EXCHANGE_ITEMS = ['iron', 'guard', 'dune', 'reliquary'];
 const POTION_FIND_CHANCE = 0.08;
@@ -1551,7 +1552,14 @@ function kill(s, m, killer) {
   if (m.rewarded) return;
   // Fail closed until dedicated owner rewards and real encounters are enabled.
   // Never route a field MVP through ordinary farming drops or legacy boss payouts.
-  if (m.isFieldMvp) { m.hp = 0; m.rewarded = true; m.respawn = 100; m.targetId = null; m.statuses = {}; delete m.contributors; return; }
+  if (m.isFieldMvp) {
+    // Matches fieldMvpDefeat in src/field-mvp-lifecycle.js: cooldown is the only
+    // route back, and the timer is the registry's, not a hardcoded constant.
+    m.hp = 0; m.rewarded = true; m.respawn = FIELD_MVP_RESPAWN_SECONDS; m.mvpPhase = 'cooldown';
+    m.mvpParticipants = []; m.targetId = null; m.statuses = {}; m.stance = 'idle'; m.attackFlash = 0;
+    delete m.contributors; delete m.threatLock;
+    return;
+  }
   discoverRecords(s,{monster:m.kind});
   s.milestones.enemiesDefeated = (s.milestones.enemiesDefeated ?? 0) + 1;
   m.hp = 0; m.rewarded = true; m.respawn = (m.isMiniBoss ? 22 : 6) + random(s) * (m.isMiniBoss ? 8 : 4);
@@ -2255,8 +2263,13 @@ function tickMonster(s, map, m, dt) {
   if (m.hp <= 0) {
     if (MAPS[map.id].boss) return;
     if (m.isFieldMvp) {
+      // Only a genuine defeat counts down. A suspended MVP must not resurrect
+      // itself while the tab is hidden or offline settlement is running.
+      // A running timer is the truth: a live MVP is restored to full by
+      // suspension before it can ever reach here, so a dead one with a timer is a
+      // genuine defeat and must count down.
       m.respawn -= dt;
-      if (m.respawn <= 0) { m.hp = monsterMaxHp(m); m.rewarded = false; m.respawn = 0; m.mvpParticipants = []; m.targetId = null; m.statuses = {}; delete m.contributors; }
+      if (m.respawn <= 0) { m.hp = monsterMaxHp(m); m.rewarded = false; m.respawn = 0; m.mvpPhase = 'roaming'; m.mvpParticipants = []; m.targetId = null; m.statuses = {}; delete m.contributors; }
       return;
     }
     m.respawn -= dt;
@@ -2461,7 +2474,10 @@ function spacePartyMembers(characters, dt) {
 // catch-up. Keep fallen participants engaged for in-place revival; departure,
 // offline time or hidden-tab time resets an unfinished encounter.
 function suspendFieldMvp(s, map, m) {
-  if (m.hp > 0) { m.hp = monsterMaxHp(m); m.rewarded = false; }
+  // A live MVP is put down and labelled suspended. A dead one keeps whatever the
+  // kill path recorded; its label is driven by the timer, never invented here.
+  if (m.hp > 0) { m.hp = monsterMaxHp(m); m.rewarded = false; m.mvpPhase = 'suspended'; }
+  else if (m.respawn > 0) m.mvpPhase = 'cooldown';
   m.mvpParticipants = []; m.targetId = null; m.statuses = {}; m.attackFlash = 0; m.stance = 'idle';
   delete m.contributors; delete m.threatLock;
   for (const c of s.characters) if (c.mapId === map.id) {
@@ -2469,11 +2485,45 @@ function suspendFieldMvp(s, map, m) {
     if (c.targetId === m.id) { c.targetId = null; if (c.order === 'focus') c.order = 'farm'; }
   }
 }
+// The single source of the defeated-MVP respawn window. Kept as a function so
+// the value stays in the registry rather than being inlined at call sites.
+export const fieldMvpSpawnSeconds = () => FIELD_MVP_RESPAWN_SECONDS;
+
+// Test and research only. `createGame` never calls this: a field MVP exists in a
+// normal save only when an author asks for it explicitly. The encounter must be
+// art-ready, so the five registrations still waiting on authentic sprite packs
+// fail loudly here instead of silently rendering as a stand-in. Returns the
+// injected monster so a fixture can drive it.
+export function createFieldMvpFixture(s, encounterId, { at } = {}) {
+  const enc = FIELD_MVP_ENCOUNTERS[encounterId];
+  if (!enc) throw new Error(`Unknown field MVP encounter: ${encounterId}`);
+  if (!fieldMvpArtReady(enc)) throw new Error(`Field MVP ${encounterId} has no authentic art yet and cannot be instantiated`);
+  const map = s.maps[enc.mapId];
+  if (!map) throw new Error(`Field MVP ${encounterId} target map is missing: ${enc.mapId}`);
+  if (map.monsters.some(m => m.isFieldMvp)) return map.monsters.find(m => m.isFieldMvp);
+  const anchor = at
+    || s.characters.find(c => c.mapId === map.id)
+    || map.monsters.find(m => m.isMiniBoss)
+    || map.monsters[0];
+  const pos = snapToFloor(map.id, anchor ? { x: anchor.x, y: anchor.y } : { x: 0, y: 0 });
+  const unit = { id: 'm' + s.nextId++, kind: enc.kind, mapId: enc.mapId, x: pos.x, y: pos.y,
+    home: { ...pos }, spawnHome: { ...pos }, hp: 1, timer: 1, respawn: 0, targetId: null,
+    statuses: {}, stance: 'idle', direction: 0, attackFlash: 0, isFieldMvp: true, mvpParticipants: [] };
+  unit.hp = monsterMaxHp(unit);
+  map.monsters.push(unit);
+  return unit;
+}
+
 function prepareFieldMvps(s, suspendCombat) {
   for (const id of FIELD_MVP_MAP_IDS) {
     const map = s.maps[id];
     if (!map) continue;
     for (const m of map.monsters) if (m.isFieldMvp) {
+      // A defeated MVP is not a fight to put down: suspending it would clear the
+      // respawn timer and resurrect the boss on the next reload, letting a player
+      // farm the same kill by tabbing away at the right moment. Leave the corpse
+      // and its cooldown alone; only live time ticks it down.
+      if (m.hp <= 0) continue;
       const departed = m.mvpParticipants?.length && !s.characters.some(c => c.mapId === map.id && m.mvpParticipants.includes(c.id));
       if (suspendCombat || departed) suspendFieldMvp(s, map, m);
     }

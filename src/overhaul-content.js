@@ -1,4 +1,4 @@
-import { FIELD_MINIBOSS_REPLACEMENTS } from './field-minibosses.js';
+import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
 
 // Single source of truth for the 81-map (27 themes × 3 maps) Ragnarok Online overhaul,
 // expanded authentic RO monster roster, and iconic RO Mini-Bosses.
@@ -190,7 +190,10 @@ for (const [id, [level, kind]] of Object.entries(ROSTER_LEVEL_TUNING)) {
 }
 
 // Named field variants reserve the original MVP identities for active encounters.
-for (const {kind, monster, element} of Object.values(FIELD_MINIBOSS_REPLACEMENTS)) {
+// Retired variants (a field an MVP has reclaimed) are deliberately NOT placed on
+// any map, but their species stays registered: old saves may still hold living
+// instances, collection records, cards and trophy counts for them.
+for (const {kind, monster, element} of Object.values({...FIELD_MINIBOSS_REPLACEMENTS, ...RETIRED_FIELD_MINIBOSSES})) {
   OVERHAUL_MONSTERS[kind] = {...monster};
   OVERHAUL_AFFINITIES[kind] = element;
 }
@@ -372,7 +375,7 @@ export const OVERHAUL_MAPS = [
     name: 'Payon Tiger Foothills', roCode: 'pay_fild10', type: 'Field', levels: [9, 14], color: '#7d9870',
     note: 'Mountain shrine terraces where Eddga rules the southern ridge.',
     subtitle: 'Torii Steps · Bear Slope · Tiger Crag',
-    species: ['bigfoot', 'wolf', 'dokebi'], miniBoss: 'foothillBigfoot', count: 10, loot: LOOT_POOLS.early,
+    species: ['bigfoot', 'wolf', 'dokebi'], count: 10, loot: LOOT_POOLS.early,
     archetype: 'terrace_loops', biome: 'payon_forest',
   },
 
