@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 — Hunt progression and experimental endgame baseline
+
+- Replaced boss-based roster gates with forest and field-miniboss hunt milestones; migrated previously unlocked slots and added field-specific miniboss tokens exchangeable for existing non-exclusive gear.
+- Added three experimental long-term insignias, including the approved Frontier material baseline; displayed actual field sources and added MATK support for insignias. Further map coverage and economy tuning are pending.
+- Applied the owner-selected doubled-HP strong-trial values to four existing MVPs, with old boss HP migrated proportionally. Short synthetic fights still do not demonstrate the desired difficulty; expanded MVP encounters and rewards remain outstanding.
+
 ## 2026-11-30 — In-place manual revival (first increment)
 
 - Fallen field adventurers stay at their location and can be selected and revived for free; old down-at-camp saves still recover there. Boss fields remain excluded from offline fights.

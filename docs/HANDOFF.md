@@ -2,7 +2,7 @@
 
 The latest owner-approved decisions, research scripts, test results, asset blocker
 and outstanding implementation work are in [balance/HANDOFF-V3.md](balance/HANDOFF-V3.md).
-The first production increment implements in-place death and manual revival with a provisional MVP cooldown and a temporary fallen marker. Authentic lying sprites and automatic revival are outstanding. No new EXP balance, on-map MVP, token, or insignia gameplay has been implemented. V2 and earlier drafts are historical where they conflict.
+Production now includes manual revival with a temporary fallen marker, hunt-based roster slots and field miniboss tokens, three experimental insignias, and the four existing MVPs’ playtest stat baseline. Authentic lying sprites, automatic revival, progression/party EXP balance, additional on-map MVPs, owner-based rewards, and map-wide insignia coverage remain outstanding. V2 and earlier drafts are historical where they conflict.
 
 ---
 

@@ -1,5 +1,5 @@
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
-import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
+import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
 
@@ -651,11 +651,12 @@ function shopStock() {
 // Roster Slot Unlock Milestones — relocated from the left map rail into Guild & Recruitment.
 function rosterMilestoneMarkup() {
   const forestNow = Math.min(35, state.milestones.forestKills || 0);
-  const bossNow = Math.min(3, state.milestones.bossKills || 0);
+  const miniNow = Math.min(15, state.milestones.miniBossKills || 0);
+  const mapsNow = Math.min(3, Object.keys(state.milestones.miniBossMaps || {}).length);
   const entries = [
-    { slot: 'Slot 3', done: (state.milestones.bossKills || 0) >= 1, title: 'Defeat Baphomet once', sub: (state.milestones.bossKills || 0) >= 1 ? 'Unlocked · 1 / 1 clear' : '0 / 1 Labyrinth clear', pct: (state.milestones.bossKills || 0) >= 1 ? 100 : 0 },
-    { slot: 'Slot 4', done: forestNow >= 35, title: `Clear ${MAPS.forest.name}`, sub: `${forestNow} / 35 enemies defeated`, pct: Math.round(forestNow / 35 * 100) },
-    { slot: 'Slot 5', done: bossNow >= 3, title: 'Master Baphomet (3 clears)', sub: `${bossNow} / 3 Labyrinth clears`, pct: Math.round(bossNow / 3 * 100) },
+    { slot: 'Forest hunt', done: forestNow >= 35, title: `Clear ${MAPS.forest.name}`, sub: `${forestNow} / 35 enemies defeated`, pct: Math.round(forestNow / 35 * 100) },
+    { slot: 'Miniboss hunter', done: miniNow >= 5, title: 'Defeat 5 field minibosses', sub: `${Math.min(miniNow, 5)} / 5 minibosses`, pct: Math.round(Math.min(miniNow, 5) / 5 * 100) },
+    { slot: 'Field veteran', done: miniNow >= 15 && mapsNow >= 3, title: 'Hunt 15 minibosses across 3 fields', sub: `${miniNow} / 15 minibosses · ${mapsNow} / 3 fields`, pct: Math.round(Math.min(miniNow / 15, mapsNow / 3) * 100) },
   ];
   return `<div class="guild-milestone-grid">${entries.map(m => `<article class="guild-milestone-card ${m.done ? 'is-complete' : ''}">
     <div class="guild-milestone-top"><span>${m.slot}</span><span>${m.done ? '✓ Unlocked' : '◇ Locked'}</span></div>
@@ -1446,7 +1447,7 @@ function advanceJob(id = [...selected][0]) {
 }
 function recruit() {
   if (state.characters.length >= rosterLimit(state)) {
-    showModal('Make room for another story.', `<p>Your adventurers begin with two Novices and can grow to five. Complete these milestones to unlock additional roster slots.</p>${rosterMilestoneMarkup()}<p style="margin-top:12px">Each completed milestone unlocks one slot. Every new adventurer arrives as a Lv. 1 Novice.</p>`, 'GROWTH'); return;
+    showModal('Make room for another story.', `<p>Your adventurers begin with two Novices and can grow to five. Complete these milestones to unlock additional roster slots.</p>${rosterMilestoneMarkup()}<p style="margin-top:12px">Each completed hunt unlocks one slot; previously earned slots are preserved. Every new adventurer arrives as a Lv. 1 Novice.</p>`, 'GROWTH'); return;
   }
   showModal('A new adventurer arrives.', `<p>A fresh start, a new role, another possibility for your party. Your recruit begins as a Novice.</p><form id="recruit-form"><label class="form-label" for="recruit-name">Adventurer name</label><input id="recruit-name" name="name" type="text" maxlength="20" placeholder="Give them a name" required><label class="form-label" for="recruit-sex">Appearance</label><select name="sex" id="recruit-sex"><option value="m">Male</option><option value="f">Female</option></select>${modalError}<div class="modal-footer"><span>Free recruitment · ${state.characters.length + 1}/${rosterLimit(state)} unlocked slots</span><button class="primary">Join the roster <span>+</span></button></div></form>`);
   $('recruit-form').onsubmit = event => { event.preventDefault(); const data = new FormData(event.currentTarget); if (issue({ type: 'recruit', name: data.get('name'), sex: data.get('sex') }, { close: true })) selected = new Set([state.characters.at(-1).id]); renderUI(); };
@@ -1607,14 +1608,14 @@ const EXPEDITION_GOALS = [
   'Reach Novice Job Lv. 10 with both',
   'Choose both first jobs at camp',
   'Form a party and carry 5+ potions each',
-  'Challenge and defeat Baphomet',
+  'Defeat 35 enemies in Payon Forest',
   'Recruit the third Novice',
 ];
 function renderExpeditionGoals() {
   const step = Math.max(0, Math.min(6, state.milestones.expeditionStep || 0));
   const pips = EXPEDITION_GOALS.map((_, idx) => `<i class="${idx < step ? 'complete' : idx === step ? 'current' : ''}"></i>`).join('');
   const rows = EXPEDITION_GOALS.map((label, index) => `<li class="${index < step ? 'complete' : index === step ? 'current' : ''}"><span>${index < step ? '✓' : index + 1}</span>${label}</li>`).join('');
-  const action = ['Deploy starting pair', 'Continue farming', 'Choose a first job', 'Prepare party & supplies', 'Challenge Baphomet', 'Recruit a Novice'][step];
+  const action = ['Deploy starting pair', 'Continue farming', 'Choose a first job', 'Prepare party & supplies', 'Hunt in Payon Forest', 'Recruit a Novice'][step];
   const activeGoal = step < 6
     ? `<div class="goals-current"><span>${step + 1}</span><span>${EXPEDITION_GOALS[step]}</span></div><button class="goal-next" data-goal-next="">${action} <span>↗</span></button>`
     : '<p class="goals-complete">Your first expedition is complete.</p>';
@@ -1640,7 +1641,7 @@ function takeGoalAction() {
     else deployment(renderer.mapId, party.id);
   } else if (step === 4) {
     const party = state.parties.find(p => state.characters.filter(c => c.partyId === p.id).length >= 2);
-    selected = new Set([party?.leaderId || starters[0]?.id].filter(Boolean)); switchMap('arena'); deployment('arena', party?.id);
+    selected = new Set([party?.leaderId || starters[0]?.id].filter(Boolean)); switchMap('forest'); deployment('forest', party?.id);
   } else if (step === 5) recruit();
 }
 function worldActivity(c) {
@@ -1899,7 +1900,9 @@ function storage() {
     const ready = state.inventory.zeny >= price && ingredients.every(([key, qty]) => (state.inventory.materials[key] || 0) >= qty);
     const chips = ingredients.map(([key, qty]) => {
       const have = state.inventory.materials[key] || 0, icon = supplyIconPath(key);
-      return `<span class="forge-ing-chip ${have >= qty ? 'is-met' : ''}">${icon ? `<img src="${esc(icon)}" alt="">` : ''}${esc(key)} ${have}/${qty}</span>`;
+      const sources = Object.values(MAPS).filter(map => !map.boss && (map.species || []).some(kind => MONSTERS[kind]?.material === key)).map(map => map.name);
+      const hint = sources.length ? `Found in: ${sources.join(', ')}` : 'See the monster collection for sources.';
+      return `<span class="forge-ing-chip ${have >= qty ? 'is-met' : ''}" title="${esc(hint)}">${icon ? `<img src="${esc(icon)}" alt="">` : ''}${esc(key)} ${number(have)}/${number(qty)}</span>`;
     }).join('');
     return `<article class="forge-recipe-card ${ready ? 'is-craftable' : ''}">
       <div class="forge-recipe-head">
@@ -1913,6 +1916,10 @@ function storage() {
       </div>
     </article>`;
   }).join('')}</div>`;
+
+  const tokenRows = Object.entries(state.inventory.minibossTokens || {}).filter(([, count]) => count > 0).map(([id, count]) =>
+    `<div class="inventory-row"><div><strong>${esc(MAPS[id].name)} tokens · ${number(count)}</strong><p>Exchange ${MINIBOSS_TOKEN_PRICE} tokens for a non-exclusive insignia or armament.</p></div><div>${MINIBOSS_EXCHANGE_ITEMS.map(item => `<button data-miniboss-exchange="${esc(id)}" data-item="${esc(item)}" ${count >= MINIBOSS_TOKEN_PRICE ? '' : 'disabled'}>${esc(EQUIPMENT[item].name)}</button>`).join(' ')}</div></div>`
+  ).join('') || '<p class="tiny muted">Defeat field minibosses to earn tokens for that field.</p>';
 
   const materialsMarkup = Object.entries(state.inventory.materials).length
     ? `<div class="vault-material-grid">${Object.entries(state.inventory.materials).map(([name, count]) => {
@@ -1932,8 +1939,10 @@ function storage() {
       <div class="hub-kpi-card"><small>Stored Relics</small><strong>${number(totalRelics)}</strong></div>
     </div>
     <h3>Prontera Smithy · Craft Insignias</h3>
-    <p class="tiny muted">A Blacksmith resting at camp halves the Zeny fee. Crafted insignias can be refined and socketed at camp.</p>
+    <p class="tiny muted">A Blacksmith resting at camp halves the Zeny fee. Crafted insignias can be refined and socketed at camp. Experimental long-term recipes are pending balance playtesting.</p>
     ${recipes}
+    <h3>Field Miniboss Tokens · Experimental</h3>
+    ${tokenRows}
     <h3>Gathered Field Materials</h3>
     ${materialsMarkup}
     <h3>Insignias &amp; MVP Relics</h3>
@@ -2120,7 +2129,7 @@ function settings() {
     </button>
   </div>
   <h3>Save data</h3>
-  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning; select one and choose Revive in the Party tab to revive in place for free. During MVP fights, manual revives have a provisional 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members share one EXP pool with a 12% group bonus. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat Baphomet to unlock another adventurer.</div><h3>Developer tools</h3><p>GM tools are a testing playground: max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are hidden by default.${gmEnabled ? ' The GM tab is currently on.' : ''} Re-enable the tab any time by opening <code>${esc(gmLink(location.href))}</code>.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM tools' : 'Enable GM tools'}</button></div>
+  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning; select one and choose Revive in the Party tab to revive in place for free. During MVP fights, manual revives have a provisional 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members share one EXP pool with a 12% group bonus. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div><h3>Developer tools</h3><p>GM tools are a testing playground: max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are hidden by default.${gmEnabled ? ' The GM tab is currently on.' : ''} Re-enable the tab any time by opening <code>${esc(gmLink(location.href))}</code>.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM tools' : 'Enable GM tools'}</button></div>
   <h3>Start over</h3><button class="danger-button" data-modal-action="reset" style="padding:10px 15px">Start a new save…</button>`, 'SETTINGS & FIELD GUIDE');
   $('combat-text').value = displaySettings.combatText;
   $('combat-shake').checked = displaySettings.cameraShake;
@@ -2549,6 +2558,8 @@ document.addEventListener('click', event => {
     const key = shopBuy.dataset.shopBuy;
     if (issue({ type: 'gear-buy', item: key })) { shop(); toast(`${GEAR_ITEMS[key].name} added to shared storage.`); }
   }
+  const minibossExchange = event.target.closest('[data-miniboss-exchange]');
+  if (minibossExchange && issue({type:'miniboss-exchange', mapId:minibossExchange.dataset.minibossExchange, item:minibossExchange.dataset.item}, {quiet:true})) { storage(); toast('Miniboss tokens exchanged.'); return; }
   const forge = event.target.closest('[data-forge]');
   if (forge && issue({ type: 'forge', item: forge.dataset.forge }, { quiet: true })) { storage(); toast('Forged equipment added to shared storage.'); }
   const gearEquip=event.target.closest('[data-gear-equip]');if(gearEquip&&issue({type:'gear-equip',slot:gearEquip.dataset.slot,item:gearEquip.dataset.gearEquip,uid:gearEquip.dataset.gearUid},{quiet:true}))equipment();

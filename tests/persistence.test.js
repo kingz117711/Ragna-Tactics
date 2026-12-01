@@ -217,3 +217,36 @@ test('manual revival deadlines are optional for old saves and reject invalid val
   s.characters[0].manualReviveReadyAt=-1;
   assert.throws(()=>decodeSave(encodeSave(s)),/invalid/);
 });
+
+test('old boss-earned roster slots are grandfathered once; new boss kills grant no new slots', async () => {
+  const {rosterLimit}=await import('../src/sim.js');
+  const old=createGame(); old.milestones.bossKills=3;
+  delete old.milestones.legacyRosterLimit; delete old.milestones.miniBossKills; delete old.milestones.miniBossMaps;
+  delete old.inventory.equipment.frontier_emblem; delete old.inventory.equipment.desert_emblem; delete old.inventory.equipment.scholar_emblem;
+  const loaded=decodeSave(encodeSave(old)).state;
+  assert.equal(loaded.milestones.legacyRosterLimit,4); assert.equal(rosterLimit(loaded),4);
+  assert.equal(loaded.inventory.equipment.frontier_emblem,0);
+  const fresh=createGame(); fresh.milestones.bossKills=99;
+  assert.equal(rosterLimit(fresh),2);
+  const twice=decodeSave(encodeSave(fresh)).state; assert.equal(rosterLimit(twice),2);
+});
+
+test('invalid miniboss ledgers are rejected rather than granting hunt progress', () => {
+  const s=createGame(); s.milestones.miniBossKills=1; s.milestones.miniBossMaps={arena:1};
+  assert.throws(()=>decodeSave(encodeSave(s)),/invalid/);
+  s.milestones.miniBossMaps={meadow:2}; assert.throws(()=>decodeSave(encodeSave(s)),/invalid/);
+});
+
+test('old boss health migrates proportionally once and preserves cleared encounters', () => {
+  const s=createGame(); delete s.bossBalanceVersion;
+  const cases=[['arena',2400,400000],['lair',5100,650000],['thanatos-tower',11990,1750000],['biolabs-3f',14250,2500000]];
+  for (const [id,old] of cases) s.maps[id].monsters[0].hp=old/2;
+  s.maps['biolabs-3f'].monsters[0].hp=0; s.maps['biolabs-3f'].bossDefeated=true;
+  const loaded=decodeSave(encodeSave(s)).state;
+  assert.equal(loaded.bossBalanceVersion,1);
+  for (const [id,,value] of cases.slice(0,3)) assert.equal(loaded.maps[id].monsters[0].hp,value/2);
+  assert.equal(loaded.maps['biolabs-3f'].monsters[0].hp,0);
+  assert.equal(loaded.maps['biolabs-3f'].bossDefeated,true);
+  const again=decodeSave(encodeSave(loaded)).state;
+  assert.equal(again.maps.arena.monsters[0].hp,200000);
+});

@@ -12,6 +12,8 @@ export const MAX_POTIONS = 10;
 export const POTION_PRICE = 20;
 export const BLUE_POTION_PRICE = 100;
 export const RETREAT_CAST_SECONDS = 3;
+export const MINIBOSS_TOKEN_PRICE = 20;
+export const MINIBOSS_EXCHANGE_ITEMS = ['iron', 'guard', 'dune', 'reliquary'];
 const POTION_FIND_CHANCE = 0.08;
 export const MAX_PARTIES = 5;
 export const PARTY_SIZE = 5;
@@ -243,7 +245,7 @@ export function stats(c) {
   // RO Status MATK + Equip MATK.
   const statusMatkDelta = Math.floor(totalInt * 2 + Math.floor(totalInt / 2) + Math.floor(totalDex / 5) + Math.floor(totalLuk / 3) + Math.floor(roInt / 10) ** 2);
   const statusMatk = job.atk + (c.level - 1) * 2 + statusMatkDelta + passive.matk;
-  const equipMatk = gearMatk + setBonus('matk');
+  const equipMatk = (item.matk || 0) + gearMatk + setBonus('matk');
   const matk = Math.round((statusMatk + equipMatk) * (1 + setBonus('matkPct') / 100));
 
   // RO Soft DEF + Hard DEF & Soft MDEF + Hard MDEF.
@@ -398,9 +400,9 @@ function ensureLeaders(s) {
   }
 }
 export function createGame(seed = 712711) {
-  const s = { version: VERSION, geometryVersion:2, populationVersion:1, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
-    parties: [], maps: {}, inventory: { zeny: 150, materials: {}, cards: {}, socketed: {}, items:{red_potion:0,blue_potion:0,phracon:0,emveretarcon:0,elunium:0,oridecon:0,bradium:0,carnium:0}, gear:{}, gearItems:[], equipment: { reliquary: 0, dune: 0, iron: 0, guard: 0, sanctuary: 0 } },
-    milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0 }, journal: [], effects: [], bounties: [] };
+  const s = { version: VERSION, geometryVersion:2, populationVersion:1, bossBalanceVersion:1, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
+    parties: [], maps: {}, inventory: { zeny: 150, materials: {}, cards: {}, socketed: {}, minibossTokens: {}, items:{red_potion:0,blue_potion:0,phracon:0,emveretarcon:0,elunium:0,oridecon:0,bradium:0,carnium:0}, gear:{}, gearItems:[], equipment: { reliquary: 0, dune: 0, iron: 0, guard: 0, sanctuary: 0, frontier_emblem: 0, desert_emblem: 0, scholar_emblem: 0 } },
+    milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0, legacyRosterLimit: 2, miniBossKills: 0, miniBossMaps: {} }, journal: [], effects: [], bounties: [] };
   ensureRecords(s);
   for (const map of Object.values(MAPS)) populateField(s, map);
   for (const itemId of ['knife','sword','bow','rod','mace','cotton_shirt','cotton_shirt','guard','guard','cap','cap','hood','hood','sandal','sandal','clip','clip']) addGearToBag(s,itemId);
@@ -537,7 +539,14 @@ function beginRetreat(s, c) {
 export function engaged(s, c) {
   return !!c.mapId && s.maps[c.mapId].monsters.some(m => m.hp > 0 && m.targetId === c.id);
 }
-export function rosterLimit(s) { return Math.min(5, 2 + Number(s.milestones.bossKills >= 1) + Number(s.milestones.forestKills >= 35) + Number(s.milestones.bossKills >= 3)); }
+export function rosterLimit(s) {
+  const goals = s.milestones;
+  const miniKills = goals.miniBossKills || 0;
+  const distinct = Object.keys(goals.miniBossMaps || {}).length;
+  const earned = 2 + Number(goals.forestKills >= 35) + Number(miniKills >= 5) + Number(miniKills >= 15 && distinct >= 3);
+  // Saved grandfathered unlocks remain valid, without granting new boss-based slots.
+  return Math.min(5, Math.max(earned, goals.legacyRosterLimit || 2, s.characters.length));
+}
 export function advanceExpeditionGoals(s) {
   const goals = s.milestones;
   const starters = s.characters.filter(c => c.id === 'c1' || c.id === 'c2');
@@ -552,7 +561,7 @@ export function advanceExpeditionGoals(s) {
     ready,
     jobChosen,
     prepared,
-    goals.bossKills >= 1,
+    goals.forestKills >= 35,
     s.characters.length >= 3,
   ];
   let step = Math.min(6, Math.max(0, Number.isInteger(goals.expeditionStep) ? goals.expeditionStep : 0));
@@ -664,6 +673,16 @@ function applyCommand(s, cmd) {
       log(s,'Bounty paid: ' + bounty.zeny + ' Zeny and ' + EQUIPMENT[bounty.item].name + '.');
     }
     s.bounties.splice(index, 1); return null;
+  }
+  if (cmd.type === 'miniboss-exchange') {
+    const field = MAPS[cmd.mapId];
+    if (!field || field.boss || !field.miniBoss || !MINIBOSS_EXCHANGE_ITEMS.includes(cmd.item)) return 'Choose a valid field and exchange item.';
+    const tokens = s.inventory.minibossTokens?.[cmd.mapId] || 0;
+    if (tokens < MINIBOSS_TOKEN_PRICE) return `Gather ${MINIBOSS_TOKEN_PRICE} tokens from this field.`;
+    s.inventory.minibossTokens[cmd.mapId] -= MINIBOSS_TOKEN_PRICE;
+    s.inventory.equipment[cmd.item]++;
+    log(s, `Exchanged ${field.name} miniboss tokens for ${EQUIPMENT[cmd.item].name}.`);
+    return null;
   }
   if (cmd.type === 'forge') {
     if (!Object.hasOwn(FORGE, cmd.item)) return 'Unknown recipe.';
@@ -1524,7 +1543,14 @@ function kill(s, m, killer) {
   for (const c of recipients) { gainExp(s, c, def.exp * rewardMult * share * (c.assignment === 'experience' ? 1.15 : 1), def.jobExp * rewardMult * share); c.kills++; c.earned += zenyEarned / recipients.length; }
   s.inventory.zeny += zenyEarned;
   s.inventory.materials[def.material] = (s.inventory.materials[def.material] || 0) + (killer.assignment === 'materials' ? 2 : 1);
-  if (m.isMiniBoss) log(s, `${label} slain in ${MAPS[m.mapId].name}!`);
+  if (m.isMiniBoss && !MAPS[m.mapId].boss) {
+    s.inventory.minibossTokens ||= {};
+    s.inventory.minibossTokens[m.mapId] = (s.inventory.minibossTokens[m.mapId] || 0) + 1;
+    s.milestones.miniBossKills = (s.milestones.miniBossKills || 0) + 1;
+    s.milestones.miniBossMaps ||= {};
+    s.milestones.miniBossMaps[m.mapId] = (s.milestones.miniBossMaps[m.mapId] || 0) + 1;
+    log(s, `${label} slain in ${MAPS[m.mapId].name}!`);
+  }
   if (random(s) < 0.035 * dropMult) { const item = random(s) < 0.6 ? 'iron' : 'guard'; s.inventory.equipment[item]++; log(s, `${label} dropped ${EQUIPMENT[item].name}.`); }
   if (m.mapId === 'payon' && random(s) < (m.kind === 'skeleton' ? 0.35 : 0.15)) {
     s.inventory.materials.Emveretarcon = (s.inventory.materials.Emveretarcon || 0) + 1;

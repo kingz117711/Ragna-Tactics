@@ -256,16 +256,16 @@ test('boss encounter telegraphs an attack before it resolves', () => {
   assert.ok(t); assert.equal(t.remaining, 2.5); assert.equal(t.radius, 4);
   advance(s, 2.6); assert.equal(s.maps.arena.telegraph, null);
 });
-test('boss defeat grants one relic, unlocks recruitment, and cannot reward twice', () => {
+test('boss defeat grants one relic without unlocking recruitment, and cannot reward twice', () => {
   const s = createGame(); promote(s, 0, 'swordsman'); promote(s, 1, 'acolyte'); deploy(s, 'arena');
   const boss = s.maps.arena.monsters.find(m => m.kind === 'baphomet'); boss.hp = 1;
   s.characters[0].x = boss.x; s.characters[0].y = boss.y; tick(s);
-  assert.equal(s.milestones.bossKills, 1); assert.equal(s.inventory.equipment.sanctuary, 1); assert.equal(rosterLimit(s), 3);
+  assert.equal(s.milestones.bossKills, 1); assert.equal(s.inventory.equipment.sanctuary, 1); assert.equal(rosterLimit(s), 2);
   advance(s, 5); assert.equal(s.inventory.equipment.sanctuary, 1);
-  assert.equal(command(s, { type: 'recruit', name: 'Nia', sex: 'f' }), null); assert.equal(s.characters[2].job, 'novice');
+  assert.ok(command(s, { type: 'recruit', name: 'Nia', sex: 'f' }));
 });
 test('roster cannot exceed five even after all achievements', () => {
-  const s = createGame(); s.milestones = { bossKills: 3, forestKills: 35 };
+  const s = createGame(); Object.assign(s.milestones, { forestKills:35, miniBossKills:15, miniBossMaps:{meadow:5,forest:5,morroc:5} });
   for (let i = 0; i < 3; i++) assert.equal(command(s, { type: 'recruit', name: 'Novice ' + i }), null);
   assert.equal(s.characters.length, 5); assert.ok(command(s, { type: 'recruit', name: 'Extra' }));
 });
@@ -301,7 +301,7 @@ test('expedition goals progress in order, persist through completion, and unlock
   assert.equal(s.milestones.expeditionStep, 2, 'one job choice does not complete the two-character job goal');
   assert.equal(command(s, { type: 'promote', ids: ['c2'], job: 'archer' }), null);
   assert.equal(s.milestones.expeditionStep, 4, 'both jobs and the prepared party advance the tutorial');
-  s.milestones.bossKills = 1; advanceExpeditionGoals(s); assert.equal(s.milestones.expeditionStep, 5);
+  s.milestones.forestKills = 35; advanceExpeditionGoals(s); assert.equal(s.milestones.expeditionStep, 5);
   assert.equal(command(s, { type: 'recruit', name: 'Nia' }), null);
   assert.equal(s.milestones.expeditionStep, 6);
 });
@@ -1217,4 +1217,77 @@ test('MVP cooldown does not restrict a cleared boss map or an ordinary field', (
   assert.equal(command(s,{type:'revive',ids:['c1']}),null);
   c.mapId='meadow'; c.hp=0; c.status='down';
   assert.equal(command(s,{type:'revive',ids:['c1']}),null);
+});
+
+test('field miniboss hunts unlock roster slots without MVP kills and count distinct fields', () => {
+  const s=createGame(); const c=s.characters[0]; c.level=100; c.hp=stats(c).hp; c.tactics.autoSkill=false;
+  const maps=['meadow','forest','morroc'];
+  for (let i=0;i<15;i++) {
+    const id=maps[i%maps.length], map=s.maps[id], mini=map.monsters.find(m=>m.isMiniBoss);
+    c.mapId=id; c.status='farming'; c.order='farm'; c.hp=stats(c).hp;
+    c.x=mini.x; c.y=mini.y; c.home={x:c.x,y:c.y}; c.attackTimer=0;
+    mini.hp=1; mini.rewarded=false; mini.targetId=null; mini.timer=100;
+    map.monsters=[mini];
+    advance(s,2);
+    assert.equal(mini.rewarded,true,`miniboss kill ${i}`);
+    assert.equal(s.milestones.miniBossKills,i+1);
+    assert.equal(Object.values(s.inventory.minibossTokens).reduce((a,b)=>a+b,0),i+1);
+    if (i===3) assert.equal(rosterLimit(s),2);
+    if (i===4) assert.equal(rosterLimit(s),3);
+  }
+  assert.equal(Object.keys(s.milestones.miniBossMaps).length,3);
+  assert.equal(rosterLimit(s),4);
+  s.milestones.forestKills=35;
+  assert.equal(rosterLimit(s),5); assert.equal(s.milestones.bossKills,0);
+});
+
+test('experimental insignias forge atomically, equip, affect stats and persist', async () => {
+  const {FORGE}=await import('../src/data.js');
+  const {encodeSave,decodeSave}=await import('../src/persistence.js');
+  for (const item of ['frontier_emblem','desert_emblem','scholar_emblem']) {
+    const s=createGame(), c=s.characters[0], ingredients=FORGE[item].materials;
+    for (const [key,count] of Object.entries(ingredients)) s.inventory.materials[key]=count;
+    const first=Object.keys(ingredients)[0]; s.inventory.materials[first]--;
+    const before=structuredClone(s.inventory);
+    assert.match(command(s,{type:'forge',item}),/required/); assert.deepEqual(s.inventory,before);
+    s.inventory.materials[first]++;
+    const start=stats(c); const zeny=s.inventory.zeny;
+    assert.equal(command(s,{type:'forge',item}),null);
+    assert.equal(s.inventory.zeny,zeny); assert.equal(s.inventory.equipment[item],1);
+    for (const key of Object.keys(ingredients)) assert.equal(s.inventory.materials[key],0);
+    assert.equal(command(s,{type:'equip',ids:['c1'],item}),null);
+    const after=stats(c);
+    assert.ok(after.atk>start.atk); assert.ok(after.def>start.def);
+    if (item==='scholar_emblem') assert.equal(after.matk-start.matk,20);
+    const loaded=decodeSave(encodeSave(s)).state;
+    assert.equal(loaded.characters[0].equipment,item); assert.equal(stats(loaded.characters[0]).atk,after.atk);
+  }
+});
+
+test('miniboss mission progress is identical online and in offline settlement', () => {
+  const live=createGame(), c=live.characters[0]; c.level=100; c.hp=stats(c).hp; c.tactics.autoSkill=false;
+  deploy(live,'meadow',['c1']);
+  const mini=live.maps.meadow.monsters.find(m=>m.isMiniBoss);
+  Object.assign(mini,{x:c.x,y:c.y,hp:1,timer:100}); live.maps.meadow.monsters=[mini];
+  const offline=structuredClone(live);
+  advance(live,10,{effects:false}); settleOffline(offline,10);
+  assert.ok(live.milestones.miniBossKills>=1);
+  assert.deepEqual(offline.milestones.miniBossMaps,live.milestones.miniBossMaps);
+  assert.equal(offline.milestones.miniBossKills,live.milestones.miniBossKills);
+  assert.deepEqual(offline.inventory.minibossTokens,live.inventory.minibossTokens);
+  assert.equal(rosterLimit(offline),rosterLimit(live));
+});
+
+test('field miniboss tokens are map-specific, exchangeable, and never duplicate exclusive gear', async () => {
+  const {encodeSave,decodeSave}=await import('../src/persistence.js');
+  const s=createGame(); s.inventory.minibossTokens={meadow:20,forest:19};
+  const before=structuredClone(s.inventory);
+  assert.match(command(s,{type:'miniboss-exchange',mapId:'forest',item:'guard'}),/20 tokens/);
+  assert.ok(command(s,{type:'miniboss-exchange',mapId:'meadow',item:'sanctuary'}));
+  assert.ok(command(s,{type:'miniboss-exchange',mapId:'arena',item:'iron'}));
+  assert.deepEqual(s.inventory,before);
+  assert.equal(command(s,{type:'miniboss-exchange',mapId:'meadow',item:'guard'}),null);
+  assert.equal(s.inventory.minibossTokens.meadow,0); assert.equal(s.inventory.minibossTokens.forest,19);
+  assert.equal(s.inventory.equipment.guard,1);
+  assert.equal(decodeSave(encodeSave(s)).state.inventory.minibossTokens.forest,19);
 });

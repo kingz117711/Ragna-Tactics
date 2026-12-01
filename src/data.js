@@ -275,6 +275,9 @@ export function jobChoices(job) {
   return Object.entries(JOBS).filter(([id, data]) => id !== 'novice' && (data.parent || 'novice') === job);
 }
 export const FORGE = {
+  frontier_emblem: { zeny:0, materials:{ Jellopy:28800, Resin:33600, 'Rotten Bandage':25000 } },
+  desert_emblem: { zeny:0, materials:{ 'Scorpion Tail':24000, 'Peco Feather':28000, 'Decayed Nail':24000 } },
+  scholar_emblem: { zeny:0, materials:{ 'Skel-Bone':26000, 'Insect Feeler':26000, 'Rat Tail':24000 } },
   reliquary: { zeny:240, materials:{ 'Decayed Nail':8, 'Skel-Bone':5, 'Peco Feather':4 } },
   dune: { zeny: 180, materials: { 'Scorpion Tail': 8, 'Peco Feather': 5, Resin: 4 } },
   iron: { zeny: 75, materials: { Jellopy: 12, Resin: 3 } },
@@ -306,6 +309,13 @@ export const ELEMENTS = {
   earth: { name:'Earth', beats:'wind', mage:'Stone Spike', wizard:'Heaven’s Drive' },
 };
 for(const [id,staged] of Object.entries(ROSTER.monsters)) { MONSTERS[id]={...staged,...MONSTERS[id]}; }
+// Owner-selected doubled-HP strong-trial baseline; these are playtest values.
+// ATK is unchanged from that strong trial, not from the old live bosses.
+export const MVP_TEST_BASELINE = {
+  baphomet:{hp:400000, atk:111}, phreeoni:{hp:650000, atk:150},
+  thanatos:{hp:1750000, atk:351}, eremesMvp:{hp:2500000, atk:403},
+};
+for (const [id, values] of Object.entries(MVP_TEST_BASELINE)) Object.assign(MONSTERS[id], values);
 // Renewal levels for the original hand-authored monsters, from rAthena's
 // db/re/mob_db.yml (blob 22f407219321b98d6632ad00264a54f50a4dfaa4).
 const ORIGINAL_MONSTER_LEVELS = { poring:1, fabre:6, willow:8, zombie:17, skeleton:50,
@@ -429,6 +439,9 @@ export function gearVariant(key) {
   return { item, card:card || null, rank:rank === undefined ? 0 : Number(rank) };
 }
 export const EQUIPMENT = {
+  frontier_emblem: { name:'Frontier insignia', atk:20, def:8, refineMaterial:'Oridecon', description:'+20 ATK · +8 DEF · experimental long-term frontier recipe.' },
+  desert_emblem: { name:'Desert sentinel insignia', atk:10, def:20, refineMaterial:'Elunium', description:'+10 ATK · +20 DEF · experimental long-term desert recipe.' },
+  scholar_emblem: { name:'Scholar insignia', atk:4, matk:20, def:8, refineMaterial:'Oridecon', description:'+4 ATK · +20 MATK · +8 DEF · experimental long-term dungeon recipe.' },
   reliquary: { name:'Payon reliquary', atk:3, def:6, refineMaterial:'Elunium', description:'+3 attack · +6 defense · a feather-bound ward from Payon Cave.' },
   dune: { name: 'Caravan brooch', atk: 6, def: 2, refineMaterial:'Oridecon', description: '+6 attack · +2 defense · forged from Sograt Desert and Payon Forest materials.' },
   training: { name: 'Training weapon', atk: 0, def: 0, description: 'A dependable first companion.' },

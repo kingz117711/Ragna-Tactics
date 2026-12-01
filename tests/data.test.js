@@ -56,3 +56,14 @@ test('every atlas map resolves to a renderable terrain palette', () => {
     assert.ok(palette?.ground && palette?.fog, `${id} (${map.biome || 'legacy'}) has a ground and fog palette`);
   }
 });
+
+test('four MVPs use the owner-selected doubled-HP strong-trial baseline', async () => {
+  const {MONSTERS, MVP_TEST_BASELINE}=await import('../src/data.js');
+  assert.deepEqual(MVP_TEST_BASELINE,{
+    baphomet:{hp:400000,atk:111},phreeoni:{hp:650000,atk:150},
+    thanatos:{hp:1750000,atk:351},eremesMvp:{hp:2500000,atk:403},
+  });
+  for (const [id,expected] of Object.entries(MVP_TEST_BASELINE)) {
+    assert.equal(MONSTERS[id].hp,expected.hp); assert.equal(MONSTERS[id].atk,expected.atk);
+  }
+});

@@ -1,4 +1,4 @@
-// Existing-game resource throughput probe; the hypothetical insignia is NOT implemented.
+// Resource throughput probe; this fixed-level synthetic setup does not test natural progression.
 import {createGame,character,command,advance,stats,autoAllocationPlan} from '../../src/sim.js';
 import {MONSTERS,defaultSkills} from '../../src/data.js';
 for(const m of Object.values(MONSTERS)){m.exp=0;m.jobExp=0;}

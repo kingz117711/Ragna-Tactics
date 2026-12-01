@@ -182,6 +182,9 @@ export function validateState(s) {
     valid(!c.partyId || parties.has(c.partyId));
     valid(c.supportId === undefined || (ids.has(c.supportId) && c.supportId !== c.id));
   }
+  valid(s.bossBalanceVersion === undefined || s.bossBalanceVersion === 1);
+  const oldBossMax = { baphomet:2400, phreeoni:5100, thanatos:11990, eremesMvp:14250 };
+  const migrateBossBalance = s.bossBalanceVersion === undefined;
   const monsterIds = new Set();
   for (const key of Object.keys(MAPS)) {
     if (['morroc','lair','payon',...EXPANSION_MAP_IDS].includes(key) && s.maps && !Object.hasOwn(s.maps, key)) continue;
@@ -203,6 +206,11 @@ export function validateState(s) {
       valid(enemy.statuses && typeof enemy.statuses === 'object' && !Array.isArray(enemy.statuses));
       for (const [status, record] of Object.entries(enemy.statuses)) valid(own(STATUS, status) && record && finite(record.remaining, 0, 30) && finite(record.potency, 0, 100) && ids.has(record.sourceId));
       valid((enemy.isElite === undefined || typeof enemy.isElite === 'boolean') && (enemy.isMiniBoss === undefined || typeof enemy.isMiniBoss === 'boolean'));
+      if (migrateBossBalance && MAPS[key].boss && MAPS[key].monster === enemy.kind && Object.hasOwn(oldBossMax, enemy.kind)) {
+        const oldMax = oldBossMax[enemy.kind];
+        valid(finite(enemy.hp, -10000, Math.max(10000, oldMax)));
+        if (enemy.hp > 0) enemy.hp = Math.min(monsterMaxHp(enemy), enemy.hp / oldMax * monsterMaxHp(enemy));
+      }
       valid(finite(enemy.hp, -10000, Math.max(10000, monsterMaxHp(enemy))) && finite(enemy.timer, -10, 100) && finite(enemy.respawn, -1, 100));
       valid(enemy.threatLock === undefined || finite(enemy.threatLock,0,4));
       valid(enemy.targetId === null || ids.has(enemy.targetId));
@@ -210,8 +218,12 @@ export function validateState(s) {
       valid(finite(enemy.attackFlash, 0, 2));
     }
   }
+  s.bossBalanceVersion = 1;
   for (const c of s.characters) if (c.cast?.targetId) valid(s.maps[c.mapId]?.monsters.some(m => m.id === c.cast.targetId));
   valid(s.inventory && finite(s.inventory.zeny) && s.inventory.materials && typeof s.inventory.materials === 'object' && !Array.isArray(s.inventory.materials));
+  if (s.inventory.minibossTokens === undefined) s.inventory.minibossTokens = {};
+  valid(s.inventory.minibossTokens && typeof s.inventory.minibossTokens === 'object' && !Array.isArray(s.inventory.minibossTokens));
+  for (const [id, count] of Object.entries(s.inventory.minibossTokens)) valid(own(MAPS, id) && !MAPS[id].boss && !!MAPS[id].miniBoss && Number.isSafeInteger(count) && finite(count));
   if(s.inventory.items===undefined)s.inventory.items={};
   valid(s.inventory.items&&typeof s.inventory.items==='object'&&!Array.isArray(s.inventory.items));
   for(const id of Object.keys(ITEMS))s.inventory.items[id]??=0;
@@ -246,8 +258,22 @@ export function validateState(s) {
   for (const [key, value] of Object.entries(s.inventory.materials || {})) valid((Object.hasOwn(ORE_INFO, key) || Object.values(MONSTERS).some(monster => monster.material === key)) && Number.isInteger(value) && finite(value));
   if (s.inventory.equipment && s.inventory.equipment.dune === undefined) s.inventory.equipment.dune = 0;
   if (s.inventory.equipment && s.inventory.equipment.reliquary === undefined) s.inventory.equipment.reliquary = 0;
-  for (const key of ['reliquary', 'dune', 'iron', 'guard', 'sanctuary']) valid(Number.isInteger(s.inventory.equipment?.[key]) && finite(s.inventory.equipment[key]));
+  for (const key of ['frontier_emblem', 'desert_emblem', 'scholar_emblem']) if (s.inventory.equipment && s.inventory.equipment[key] === undefined) s.inventory.equipment[key] = 0;
+  for (const key of ['reliquary', 'dune', 'iron', 'guard', 'sanctuary', 'frontier_emblem', 'desert_emblem', 'scholar_emblem']) valid(Number.isInteger(s.inventory.equipment?.[key]) && finite(s.inventory.equipment[key]));
   for (const key of ['bossKills', 'forestKills']) valid(Number.isInteger(s.milestones?.[key]) && finite(s.milestones[key]));
+  // One-time migration preserves slots already earned under the old MVP rules.
+  if (s.milestones.legacyRosterLimit === undefined) {
+    s.milestones.legacyRosterLimit = Math.min(5, 2 + Number(s.milestones.bossKills >= 1) + Number(s.milestones.forestKills >= 35) + Number(s.milestones.bossKills >= 3));
+  }
+  valid(Number.isInteger(s.milestones.legacyRosterLimit) && finite(s.milestones.legacyRosterLimit, 2, 5));
+  s.milestones.miniBossKills ??= 0;
+  s.milestones.miniBossMaps ??= {};
+  valid(Number.isSafeInteger(s.milestones.miniBossKills) && finite(s.milestones.miniBossKills));
+  valid(s.milestones.miniBossMaps && typeof s.milestones.miniBossMaps === 'object' && !Array.isArray(s.milestones.miniBossMaps));
+  for (const [id, count] of Object.entries(s.milestones.miniBossMaps)) {
+    valid(own(MAPS, id) && !MAPS[id].boss && Number.isSafeInteger(count) && finite(count, 1));
+  }
+  valid(Object.values(s.milestones.miniBossMaps).reduce((total, count) => total + count, 0) === s.milestones.miniBossKills);
   // Collection book and achievements are optional in older saves; when present they must name known content.
   if (s.collection !== undefined) {
     valid(s.collection && typeof s.collection === 'object');
@@ -292,7 +318,7 @@ export function validateState(s) {
     if (step >= 1 && readyBefore) step = 2;
     if (step >= 2 && jobBefore) step = 3;
     if (step >= 3 && partyBefore) step = 4;
-    if (step >= 4 && s.milestones.bossKills > 0) step = 5;
+    if (step >= 4 && (s.milestones.forestKills >= 35 || s.milestones.legacyRosterLimit >= 3)) step = 5;
     if (step >= 5 && s.characters.length >= 3) step = 6;
     s.milestones.expeditionStep = step;
   }
