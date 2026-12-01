@@ -263,8 +263,8 @@ export function validateState(s) {
   for (const [key, value] of Object.entries(s.inventory.materials || {})) valid((Object.hasOwn(ORE_INFO, key) || Object.values(MONSTERS).some(monster => monster.material === key)) && Number.isInteger(value) && finite(value));
   if (s.inventory.equipment && s.inventory.equipment.dune === undefined) s.inventory.equipment.dune = 0;
   if (s.inventory.equipment && s.inventory.equipment.reliquary === undefined) s.inventory.equipment.reliquary = 0;
-  for (const key of ['frontier_emblem', 'desert_emblem', 'scholar_emblem']) if (s.inventory.equipment && s.inventory.equipment[key] === undefined) s.inventory.equipment[key] = 0;
-  for (const key of ['reliquary', 'dune', 'iron', 'guard', 'sanctuary', 'frontier_emblem', 'desert_emblem', 'scholar_emblem']) valid(Number.isInteger(s.inventory.equipment?.[key]) && finite(s.inventory.equipment[key]));
+  for (const key of Object.keys(EQUIPMENT).filter(id => id.endsWith('_emblem'))) if (s.inventory.equipment && s.inventory.equipment[key] === undefined) s.inventory.equipment[key] = 0;
+  for (const key of Object.keys(EQUIPMENT).filter(id => id !== 'training')) valid(Number.isInteger(s.inventory.equipment?.[key]) && finite(s.inventory.equipment[key]));
   for (const key of ['bossKills', 'forestKills']) valid(Number.isInteger(s.milestones?.[key]) && finite(s.milestones[key]));
   // One-time migration preserves slots already earned under the old MVP rules.
   if (s.milestones.legacyRosterLimit === undefined) {

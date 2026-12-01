@@ -250,3 +250,17 @@ test('old boss health migrates proportionally once and preserves cleared encount
   const again=decodeSave(encodeSave(loaded)).state;
   assert.equal(again.maps.arena.monsters[0].hp,200000);
 });
+
+test('new regional insignia stock migrates independently and rejects invalid values', async () => {
+  const {FORGE}=await import('../src/data.js');
+  const s=createGame(), ids=Object.keys(FORGE).filter(id=>id.endsWith('_emblem'));
+  s.inventory.equipment.frontier_emblem=3;
+  for(const id of ids.filter(id=>id!=='frontier_emblem')) delete s.inventory.equipment[id];
+  const migrated=decodeSave(encodeSave(s)).state;
+  assert.equal(migrated.inventory.equipment.frontier_emblem,3);
+  for(const id of ids.filter(id=>id!=='frontier_emblem')) assert.equal(migrated.inventory.equipment[id],0);
+  migrated.inventory.equipment.coastal_emblem=-1;
+  assert.throws(()=>decodeSave(encodeSave(migrated)),/invalid/);
+  migrated.inventory.equipment.coastal_emblem=1.5;
+  assert.throws(()=>decodeSave(encodeSave(migrated)),/invalid/);
+});

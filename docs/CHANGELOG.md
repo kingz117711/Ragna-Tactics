@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-30 — Regional insignia sources
+
+- Added 19 experimental long-term insignia recipes, for 22 total. Ordinary monsters on every non-boss farming map drop at least one ingredient; shared sources mean this does not require visiting every map. Old saves gain zero stock of new items.
+- Recipe costs and stats remain provisional; short synthetic probes do not validate multi-day completion times.
+
 ## 2026-11-30 — Priest Resurrection and party EXP
 
 - Corrected Resurrection to the Priest branch; saves with invalid Acolyte/Monk ranks refund the points.

@@ -41,3 +41,16 @@ test('field miniboss tokens can be exchanged in the vault', async ({page}) => {
   expect(saved.inventory.minibossTokens.meadow).toBe(0);
   expect(saved.inventory.equipment.guard).toBe(1);
 });
+
+test('regional insignia shows its real source maps and can be forged', async ({page}) => {
+  const s=createGame(); Object.assign(s.inventory.materials,FORGE.glacial_emblem.materials);
+  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(s));
+  await page.goto('/'); await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await page.locator('#storage-button').click();
+  const card=page.locator('.forge-recipe-card').filter({hasText:'Glacial insignia'});
+  await expect(card.locator('[title*="Found in:"]').first()).toHaveAttribute('title',/Ice/);
+  await card.locator('[data-forge="glacial_emblem"]').click();
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state);
+  expect(saved.inventory.equipment.glacial_emblem).toBe(1);
+  expect(saved.inventory.materials['Ice Heart']).toBe(0);
+});

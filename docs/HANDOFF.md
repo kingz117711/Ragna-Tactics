@@ -2,7 +2,7 @@
 
 The latest owner-approved decisions, research scripts, test results, asset blocker
 and outstanding implementation work are in [balance/HANDOFF-V3.md](balance/HANDOFF-V3.md).
-Production now includes manual and learnable Priest-branch automatic revival with a temporary fallen marker, hunt-based roster slots and field miniboss tokens, three experimental insignias, and the four existing MVPs’ playtest stat baseline. Authentic lying sprites, further automatic revival testing, 168-hour progression, monster-level EXP modifiers and further party EXP balance, additional on-map MVPs, owner-based rewards, and map-wide insignia coverage remain outstanding. V2 and earlier drafts are historical where they conflict.
+Production now includes manual and learnable Priest-branch automatic revival with a temporary fallen marker, hunt-based roster slots and field miniboss tokens, 22 experimental insignias with at least one ingredient source on each normal farming map, and the four existing MVPs’ playtest stat baseline. Authentic lying sprites, further automatic revival testing, 168-hour progression, monster-level EXP modifiers and further party EXP balance, additional on-map MVPs, owner-based rewards, and extended insignia economy validation remain outstanding. V2 and earlier drafts are historical where they conflict.
 
 ---
 

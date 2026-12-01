@@ -1244,7 +1244,7 @@ test('field miniboss hunts unlock roster slots without MVP kills and count disti
 test('experimental insignias forge atomically, equip, affect stats and persist', async () => {
   const {FORGE}=await import('../src/data.js');
   const {encodeSave,decodeSave}=await import('../src/persistence.js');
-  for (const item of ['frontier_emblem','desert_emblem','scholar_emblem']) {
+  for (const item of Object.keys(FORGE).filter(id=>id.endsWith('_emblem'))) {
     const s=createGame(), c=s.characters[0], ingredients=FORGE[item].materials;
     for (const [key,count] of Object.entries(ingredients)) s.inventory.materials[key]=count;
     const first=Object.keys(ingredients)[0]; s.inventory.materials[first]--;
@@ -1290,4 +1290,40 @@ test('field miniboss tokens are map-specific, exchangeable, and never duplicate 
   assert.equal(s.inventory.minibossTokens.meadow,0); assert.equal(s.inventory.minibossTokens.forest,19);
   assert.equal(s.inventory.equipment.guard,1);
   assert.equal(decodeSave(encodeSave(s)).state.inventory.minibossTokens.forest,19);
+});
+
+test('every experimental insignia ingredient has an ordinary field source and every field contributes', async () => {
+  const {FORGE, MAPS, MONSTERS, EQUIPMENT}=await import('../src/data.js');
+  const recipes=Object.entries(FORGE).filter(([id])=>id.endsWith('_emblem'));
+  const ingredients=new Set();
+  for (const [id,recipe] of recipes) {
+    assert.ok(EQUIPMENT[id] && recipe.zeny===0);
+    for (const [material,quantity] of Object.entries(recipe.materials)) {
+      assert.ok(Number.isSafeInteger(quantity) && quantity>0);
+      ingredients.add(material);
+      assert.ok(Object.values(MAPS).some(map=>!map.boss && map.species.some(kind=>{
+        const mob=MONSTERS[kind]; return mob?.material===material && !mob.miniBoss && !mob.mvp;
+      })), `${id}: no normal field source for ${material}`);
+    }
+  }
+  for (const map of Object.values(MAPS).filter(m=>!m.boss)) {
+    assert.ok(map.species.some(kind=>{
+      const mob=MONSTERS[kind]; return ingredients.has(mob?.material) && !mob.miniBoss && !mob.mvp;
+    }), `${map.id} contributes no normal monster insignia ingredients`);
+  }
+});
+
+test('new regional insignia supports cards, refinement and saved storage transfer', async () => {
+  const {decodeSave,encodeSave}=await import('../src/persistence.js');
+  let s=createGame(); s.inventory.equipment.glacial_emblem=1; s.inventory.cards.peco=1;
+  s.inventory.zeny=500; s.inventory.materials.Emveretarcon=13;
+  const act=(id,type,args)=>command(s,{ids:[id],type,...args});
+  assert.equal(act('c1','equip',{item:'glacial_emblem'}),null);
+  assert.equal(act('c1','socket',{card:'peco'}),null);
+  for(const rank of [1,2,3]) assert.equal(act('c1','refine',{rank}),null);
+  assert.equal(act('c1','equip',{item:'training'}),null);
+  s=decodeSave(encodeSave(s)).state;
+  assert.equal(act('c2','equip',{item:'glacial_emblem',card:'peco',rank:3}),null);
+  assert.equal(s.characters[1].card,'peco'); assert.equal(s.characters[1].refine,3);
+  assert.equal(decodeSave(encodeSave(s)).state.characters[1].equipment,'glacial_emblem');
 });
