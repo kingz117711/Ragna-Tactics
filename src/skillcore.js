@@ -27,7 +27,7 @@ export function defineSkill(id, row) {
     prereq: row.prereq ?? [],
     shape,
     // Legacy alias: older UI copy spoke of "kind".
-    kind: shape === 'area' ? 'area' : shape === 'heal' ? 'heal' : shape === 'buff' ? 'buff' : 'strike',
+    kind: shape === 'area' ? 'area' : (shape === 'heal' || shape === 'revive') ? 'heal' : shape === 'buff' ? 'buff' : 'strike',
     passive: row.passive ?? null,
     sp: row.sp ?? 8,
     spPer: row.spPer ?? 0,

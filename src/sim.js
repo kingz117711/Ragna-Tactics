@@ -1,7 +1,8 @@
+import {fieldMvpAllows, FIELD_MVP_PROTOTYPES} from './field-mvp.js';
 import {clearFloorLine,onFloor,randomFloorCell,routeStep,snapToFloor} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
-import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
+import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
 
@@ -12,6 +13,9 @@ export const MAX_POTIONS = 10;
 export const POTION_PRICE = 20;
 export const BLUE_POTION_PRICE = 100;
 export const RETREAT_CAST_SECONDS = 3;
+const FIELD_MVP_MAP_IDS = Object.keys(FIELD_MVP_PROTOTYPES);
+export const MINIBOSS_TOKEN_PRICE = 20;
+export const MINIBOSS_EXCHANGE_ITEMS = ['iron', 'guard', 'dune', 'reliquary'];
 const POTION_FIND_CHANCE = 0.08;
 export const MAX_PARTIES = 5;
 export const PARTY_SIZE = 5;
@@ -243,7 +247,7 @@ export function stats(c) {
   // RO Status MATK + Equip MATK.
   const statusMatkDelta = Math.floor(totalInt * 2 + Math.floor(totalInt / 2) + Math.floor(totalDex / 5) + Math.floor(totalLuk / 3) + Math.floor(roInt / 10) ** 2);
   const statusMatk = job.atk + (c.level - 1) * 2 + statusMatkDelta + passive.matk;
-  const equipMatk = gearMatk + setBonus('matk');
+  const equipMatk = (item.matk || 0) + gearMatk + setBonus('matk');
   const matk = Math.round((statusMatk + equipMatk) * (1 + setBonus('matkPct') / 100));
 
   // RO Soft DEF + Hard DEF & Soft MDEF + Hard MDEF.
@@ -398,9 +402,9 @@ function ensureLeaders(s) {
   }
 }
 export function createGame(seed = 712711) {
-  const s = { version: VERSION, geometryVersion:2, populationVersion:1, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
-    parties: [], maps: {}, inventory: { zeny: 150, materials: {}, cards: {}, socketed: {}, items:{red_potion:0,blue_potion:0,phracon:0,emveretarcon:0,elunium:0,oridecon:0,bradium:0,carnium:0}, gear:{}, gearItems:[], equipment: { reliquary: 0, dune: 0, iron: 0, guard: 0, sanctuary: 0 } },
-    milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0 }, journal: [], effects: [], bounties: [] };
+  const s = { version: VERSION, geometryVersion:2, populationVersion:1, bossBalanceVersion:1, progressionVersion:1, fieldBalanceVersion:1, fieldMinibossVersion:1, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
+    parties: [], maps: {}, inventory: { zeny: 150, materials: {}, cards: {}, socketed: {}, minibossTokens: {}, items:{red_potion:0,blue_potion:0,phracon:0,emveretarcon:0,elunium:0,oridecon:0,bradium:0,carnium:0}, gear:{}, gearItems:[], equipment: Object.fromEntries(Object.keys(EQUIPMENT).filter(id => id !== 'training').map(id => [id, 0])) },
+    milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0, legacyRosterLimit: 2, miniBossKills: 0, miniBossMaps: {} }, journal: [], effects: [], bounties: [] };
   ensureRecords(s);
   for (const map of Object.values(MAPS)) populateField(s, map);
   for (const itemId of ['knife','sword','bow','rod','mace','cotton_shirt','cotton_shirt','guard','guard','cap','cap','hood','hood','sandal','sandal','clip','clip']) addGearToBag(s,itemId);
@@ -493,6 +497,21 @@ function spawn(s, mapId, kind, position, flags) {
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const partyMembers = (s, c) => c.partyId ? s.characters.filter(v => v.partyId === c.partyId) : [c];
 const active = c => c.mapId && c.hp > 0 && c.status !== 'down';
+// Playtest values, not final balance: see docs/balance/HANDOFF-V3.md.
+export const MANUAL_REVIVE_HP_FRACTION = 0.3;
+export const MVP_MANUAL_REVIVE_COOLDOWN = 60;
+function activeMvp(s, mapId, character) {
+  const map = MAPS[mapId], field = s.maps[mapId];
+  return Boolean((map?.boss && !field.bossDefeated &&
+    field.monsters.some(m => m.kind === map.monster && m.hp > 0)) ||
+    field?.monsters.some(m => m.isFieldMvp && m.hp > 0 && m.mvpParticipants?.includes(character?.id)));
+}
+
+function restoreFallen(s, c, text = 'Revived!') {
+  c.hp = Math.max(1, Math.ceil(stats(c).hp * MANUAL_REVIVE_HP_FRACTION));
+  c.status = 'farming'; c.order = 'farm'; c.targetId = null; c.destination = null; c.cast = null;
+  effect(s, c.mapId, c.x, c.y, text, 'heal');
+}
 function expandSelection(s, ids) {
   return s.characters.filter(c => ids.includes(c.id) || (c.partyId && s.characters.some(v => ids.includes(v.id) && v.partyId === c.partyId)));
 }
@@ -528,7 +547,14 @@ function beginRetreat(s, c) {
 export function engaged(s, c) {
   return !!c.mapId && s.maps[c.mapId].monsters.some(m => m.hp > 0 && m.targetId === c.id);
 }
-export function rosterLimit(s) { return Math.min(5, 2 + Number(s.milestones.bossKills >= 1) + Number(s.milestones.forestKills >= 35) + Number(s.milestones.bossKills >= 3)); }
+export function rosterLimit(s) {
+  const goals = s.milestones;
+  const miniKills = goals.miniBossKills || 0;
+  const distinct = Object.keys(goals.miniBossMaps || {}).length;
+  const earned = 2 + Number(goals.forestKills >= 35) + Number(miniKills >= 5) + Number(miniKills >= 15 && distinct >= 3);
+  // Saved grandfathered unlocks remain valid, without granting new boss-based slots.
+  return Math.min(5, Math.max(earned, goals.legacyRosterLimit || 2, s.characters.length));
+}
 export function advanceExpeditionGoals(s) {
   const goals = s.milestones;
   const starters = s.characters.filter(c => c.id === 'c1' || c.id === 'c2');
@@ -543,7 +569,7 @@ export function advanceExpeditionGoals(s) {
     ready,
     jobChosen,
     prepared,
-    goals.bossKills >= 1,
+    goals.forestKills >= 35,
     s.characters.length >= 3,
   ];
   let step = Math.min(6, Math.max(0, Number.isInteger(goals.expeditionStep) ? goals.expeditionStep : 0));
@@ -655,6 +681,16 @@ function applyCommand(s, cmd) {
       log(s,'Bounty paid: ' + bounty.zeny + ' Zeny and ' + EQUIPMENT[bounty.item].name + '.');
     }
     s.bounties.splice(index, 1); return null;
+  }
+  if (cmd.type === 'miniboss-exchange') {
+    const field = MAPS[cmd.mapId];
+    if (!field || field.boss || !field.miniBoss || !MINIBOSS_EXCHANGE_ITEMS.includes(cmd.item)) return 'Choose a valid field and exchange item.';
+    const tokens = s.inventory.minibossTokens?.[cmd.mapId] || 0;
+    if (tokens < MINIBOSS_TOKEN_PRICE) return `Gather ${MINIBOSS_TOKEN_PRICE} tokens from this field.`;
+    s.inventory.minibossTokens[cmd.mapId] -= MINIBOSS_TOKEN_PRICE;
+    s.inventory.equipment[cmd.item]++;
+    log(s, `Exchanged ${field.name} miniboss tokens for ${EQUIPMENT[cmd.item].name}.`);
+    return null;
   }
   if (cmd.type === 'forge') {
     if (!Object.hasOwn(FORGE, cmd.item)) return 'Unknown recipe.';
@@ -834,7 +870,7 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'deploy') {
     if (!Object.hasOwn(MAPS, cmd.mapId)) return 'Choose a valid destination.';
-    if (units.some(c => c.hp <= 0)) return 'Recover defeated characters at camp first.';
+    if (units.some(c => c.hp <= 0)) return 'Revive defeated characters before deploying.';
     if (units.some(c => c.order === 'retreat')) return 'Wait for the return cast to finish.';
     if (units.some(c => engaged(s, c))) return 'Use Retreat to leave an active fight.';
     if (MAPS[cmd.mapId].boss && units.filter(c => c.job !== 'novice').length < 2) return 'Bring at least two adventurers who have chosen their first job.';
@@ -893,6 +929,22 @@ function applyCommand(s, cmd) {
     const name = String(cmd.name || '').trim().slice(0, 20);
     if (selected.length !== 1 || !name) return 'Choose one character and enter a name.';
     selected[0].name = name; return null;
+  }
+  if (cmd.type === 'revive') {
+    // Revival is deliberately individual, never expanded to unselected party members.
+    const fallen = selected.filter(c => c.hp <= 0 && c.mapId);
+    if (!fallen.length) return 'Select a defeated adventurer on a field to revive.';
+    const ready = fallen.filter(c => !activeMvp(s, c.mapId, c) || (c.manualReviveReadyAt || 0) <= s.time);
+    if (ready.length !== fallen.length) {
+      const waiting = fallen.filter(c => !ready.includes(c));
+      return `MVP revival is on cooldown for ${Math.ceil(Math.max(...waiting.map(c => c.manualReviveReadyAt - s.time)))}s.`;
+    }
+    for (const c of ready) {
+      if (activeMvp(s, c.mapId, c)) c.manualReviveReadyAt = s.time + MVP_MANUAL_REVIVE_COOLDOWN;
+      restoreFallen(s, c);
+      log(s, c.name + ' revived in place.');
+    }
+    return null;
   }
   if (cmd.type === 'recover') {
     const camp = units.filter(c => !c.mapId);
@@ -1377,7 +1429,13 @@ function applyCommand(s, cmd) {
       c.order = 'farm'; c.destination = null; c.targetId = null;
       if (c.farmCenter) c.home = { ...c.farmCenter };
     }
-    else if (cmd.type === 'focus' && s.maps[c.mapId].monsters.some(m => m.id === cmd.targetId)) { if (c.cast?.kind === 'retreat') interruptCast(s, c, true); c.order = 'focus'; c.targetId = cmd.targetId; }
+    else if (cmd.type === 'focus') {
+      const enemy = s.maps[c.mapId].monsters.find(m => m.id === cmd.targetId && m.hp > 0);
+      if (!enemy) return;
+      if (enemy.isFieldMvp) { enemy.mvpParticipants ||= []; if (!enemy.mvpParticipants.includes(c.id)) enemy.mvpParticipants.push(c.id); }
+      if (c.cast?.kind === 'retreat') interruptCast(s, c, true);
+      c.order = 'focus'; c.targetId = cmd.targetId;
+    }
   });
   return null;
 }
@@ -1469,14 +1527,31 @@ export function gainExp(s, c, exp, jobExp) {
   }
   if (c.level >= MAX_BASE_LEVEL) c.exp = Math.min(c.exp, baseNeed(MAX_BASE_LEVEL));
   const cap = JOBS[c.job]?.jobLevelCap || (c.job === 'novice' ? 10 : 50);
-  while (c.jobLevel < cap && c.jobExp >= jobNeed(c.jobLevel)) { c.jobExp -= jobNeed(c.jobLevel); c.jobLevel++; }
-  if (c.jobLevel >= cap) c.jobExp = Math.min(c.jobExp, jobNeed(cap));
+  while (c.jobLevel < cap && c.jobExp >= jobNeed(c.jobLevel, c.job)) { c.jobExp -= jobNeed(c.jobLevel, c.job); c.jobLevel++; }
+  if (c.jobLevel >= cap) c.jobExp = Math.min(c.jobExp, jobNeed(cap, c.job));
   if (c.job === 'novice' && previousJobLevel < 10 && c.jobLevel === 10) {
     log(s, c.name + ' can now choose a first job in town.');
   }
 }
+// Per-encounter owner-local contribution ledger. It follows the monster through
+// save/load and expires when it respawns. Damage, tanking and effective support
+// count; there is no foreign-owner tagging until authoritative multiplayer exists.
+function recordContribution(m, c) {
+  if (!m || !c || c.mapId !== m.mapId) return;
+  m.contributors ||= {};
+  m.contributors[c.id] = Math.max(m.contributors[c.id] || 0, c.level);
+}
+function recordSupport(s, caster, ally) {
+  if (!caster.partyId || caster.partyId !== ally.partyId || caster.mapId !== ally.mapId) return;
+  for (const m of s.maps[caster.mapId].monsters) {
+    if (m.hp > 0 && (m.targetId === ally.id || m.contributors?.[ally.id]) && distance(caster, m) < 18) recordContribution(m, caster);
+  }
+}
 function kill(s, m, killer) {
   if (m.rewarded) return;
+  // Fail closed until dedicated owner rewards and real encounters are enabled.
+  // Never route a field MVP through ordinary farming drops or legacy boss payouts.
+  if (m.isFieldMvp) { m.hp = 0; m.rewarded = true; m.respawn = 100; m.targetId = null; m.statuses = {}; delete m.contributors; return; }
   discoverRecords(s,{monster:m.kind});
   s.milestones.enemiesDefeated = (s.milestones.enemiesDefeated ?? 0) + 1;
   m.hp = 0; m.rewarded = true; m.respawn = (m.isMiniBoss ? 22 : 6) + random(s) * (m.isMiniBoss ? 8 : 4);
@@ -1493,11 +1568,26 @@ function kill(s, m, killer) {
   const dropMult = m.isElite ? ELITE_REWARD_MULT : m.isMiniBoss ? 2.5 : 1;
   const zenyEarned = Math.round(def.zeny * rewardMult);
   const recipients = partyMembers(s, killer).filter(c => active(c) && c.mapId === m.mapId && distance(c, killer) < 18);
-  const share = (recipients.length > 1 ? 1.12 : 1) / recipients.length;
-  for (const c of recipients) { gainExp(s, c, def.exp * rewardMult * share * (c.assignment === 'experience' ? 1.15 : 1), def.jobExp * rewardMult * share); c.kills++; c.earned += zenyEarned / recipients.length; }
+  const highest = Math.max(killer.level, ...Object.values(m.contributors || {}));
+  const eligible = recipients.filter(c => Math.abs(highest - c.level) <= 20);
+  const share = eligible.length ? (1 + 0.2 * (eligible.length - 1)) / eligible.length : 0;
+  for (const c of recipients) {
+    if (eligible.includes(c)) {
+      const modifier = monsterExpModifier(monsterLevel(m), c.level);
+      if (modifier > 0) gainExp(s, c, def.exp * rewardMult * share * modifier * (c.assignment === 'experience' ? 1.15 : 1), def.jobExp * rewardMult * share * modifier);
+    }
+    c.kills++; c.earned += zenyEarned / recipients.length;
+  }
   s.inventory.zeny += zenyEarned;
   s.inventory.materials[def.material] = (s.inventory.materials[def.material] || 0) + (killer.assignment === 'materials' ? 2 : 1);
-  if (m.isMiniBoss) log(s, `${label} slain in ${MAPS[m.mapId].name}!`);
+  if (m.isMiniBoss && !MAPS[m.mapId].boss) {
+    s.inventory.minibossTokens ||= {};
+    s.inventory.minibossTokens[m.mapId] = (s.inventory.minibossTokens[m.mapId] || 0) + 1;
+    s.milestones.miniBossKills = (s.milestones.miniBossKills || 0) + 1;
+    s.milestones.miniBossMaps ||= {};
+    s.milestones.miniBossMaps[m.mapId] = (s.milestones.miniBossMaps[m.mapId] || 0) + 1;
+    log(s, `${label} slain in ${MAPS[m.mapId].name}!`);
+  }
   if (random(s) < 0.035 * dropMult) { const item = random(s) < 0.6 ? 'iron' : 'guard'; s.inventory.equipment[item]++; log(s, `${label} dropped ${EQUIPMENT[item].name}.`); }
   if (m.mapId === 'payon' && random(s) < (m.kind === 'skeleton' ? 0.35 : 0.15)) {
     s.inventory.materials.Emveretarcon = (s.inventory.materials.Emveretarcon || 0) + 1;
@@ -1588,19 +1678,20 @@ export function canHealAllies(c) {
 function damage(s, c, m, value, attackRange, kind = 'hit') {
   // All damaging paths re-check reach at the point of resolution. Target locks are
   // intentions, not permission to deal damage across a map or through an overshoot.
-  if (!m || m.hp <= 0 || !c.mapId || c.mapId !== m.mapId || distance(c, m) > attackRange + 1e-6) return false;
+  if (!m || m.hp <= 0 || !c.mapId || c.mapId !== m.mapId || !fieldMvpAllows(m, c) || distance(c, m) > attackRange + 1e-6) return false;
   if (!m.threatLock) m.targetId = c.id;
   const st = stats(c), mob = MONSTERS[m.kind];
   const mobFlee = Math.min(0.16, 0.025 + mob.speed * 0.008 + mob.def * 0.002);
   const hitChance = Math.max(0.62, Math.min(0.99, st.hit - mobFlee));
   if (random(s) > hitChance) { effect(s, m.mapId, m.x, m.y, 'Miss', 'miss'); return false; }
   const dealt = Math.max(1, Math.round(value - mob.def));
+  recordContribution(m, c);
   m.hp -= dealt; effect(s, m.mapId, m.x, m.y, String(dealt), kind);
   if (m.hp <= 0) kill(s, m, c);
   return true;
 }
 function applyStatus(s, c, target, key, duration, potency = 0) {
-  if (!STATUS[key] || !target || target.hp <= 0) return;
+  if (!STATUS[key] || !target || target.hp <= 0 || !fieldMvpAllows(target, c)) return;
   target.statuses ||= {};
   const current = target.statuses[key];
   const next = { remaining: duration, potency, sourceId: c.id };
@@ -1642,19 +1733,20 @@ function useTechnique(s,c,target,id,manual = false) {
   // cast needs something to use them on.
   if (!manual && !target && !['buff', 'heal'].includes(skill.type)) return false;
   if (!manual && skill.type === 'taunt' && !(target?.targetId && target.targetId !== c.id)) return false;
+  if (skill.type === 'taunt' && (!target || !fieldMvpAllows(target, c))) return false;
   if (skill.type === 'taunt') target.threatLock = rank + 1;
   const map = s.maps[c.mapId], ally = supportedAlly(s,c);
   if (skill.type === 'buff' || skill.type === 'heal') {
     const allies = (skill.type === 'heal' && (!canHealAllies(c) || skill.id === 'first_aid') ? [c] : partyMembers(s,c)).filter(a=>active(a) && a.mapId === c.mapId && distance(c,a) <= 8);
     if (skill.type === 'buff') {
       if (!manual && (!target || allies.every(a=>a.buffTimer > 0))) return false;
-      for (const a of allies) { a.buffTimer = 8 + rank; a.buffAtk = Math.max(a.buffAtk || 0,0.08 + rank * 0.04); }
+      for (const a of allies) { a.buffTimer = 8 + rank; a.buffAtk = Math.max(a.buffAtk || 0,0.08 + rank * 0.04); recordSupport(s,c,a); }
     } else {
       const candidates = allies.filter(a=>a.hp < stats(a).hp * (manual ? 1 : effectiveTactics(c).healAt));
       const a = candidates.includes(ally) ? ally : candidates.sort((a,b)=>a.hp/stats(a).hp-b.hp/stats(b).hp)[0];
       if (!a) return false;
       const heal = Math.min(stats(a).hp - a.hp,25 + rank * 12 + st.skillBonus);
-      a.hp += heal; effect(s,c.mapId,a.x,a.y,'+'+Math.round(heal),'heal');
+      a.hp += heal; if (heal > 0) recordSupport(s,c,a); effect(s,c.mapId,a.x,a.y,'+'+Math.round(heal),'heal');
     }
   } else {
     if (!target || target.mapId !== c.mapId || target.hp <= 0 || distance(c,target) > range) return false;
@@ -1729,7 +1821,7 @@ function skillPowerBase(st, def, c) {
 }
 function skillVictims(s, c, def, centre, reach) {
   const map = s.maps[c.mapId];
-  const alive = map.monsters.filter(m => m.hp > 0);
+  const alive = map.monsters.filter(m => m.hp > 0 && fieldMvpAllows(m, c));
   if (def.shape === 'strike') return alive.filter(m => m === centre).slice(0, 1);
   const radius = def.radius || 2.6;
   const origin = def.range === 0 || def.shape === 'area' && def.radius >= 3.4 ? c : centre;
@@ -1751,8 +1843,32 @@ function hasSkillBuffActive(v, skillId, now) {
   return map ? (map[skillId] || 0) > now : true;
 }
 
+// Resurrection has its own saved absolute deadline. Unlike legacy catalog timers,
+// this clock advances with simulation time in both live and offline settlement.
+function resurrectionTarget(s, c, def, { ignoreSp = false } = {}) {
+  if (!active(c) || !c.partyId || learnedRank(c, def.id) <= 0 || !canLearnSkill(c.job, def.id) ||
+      (c.resurrectionReadyAt || 0) > s.time || (!ignoreSp && c.sp < def.sp)) return null;
+  return partyMembers(s, c).filter(ally => ally !== c && ally.mapId === c.mapId && ally.hp <= 0 &&
+    distance(c, ally) <= def.radius && clearFloorLine(c.mapId, c, ally))
+    .sort((a, b) => distance(c, a) - distance(c, b) || a.id.localeCompare(b.id))[0] || null;
+}
+function castResurrection(s, c, def) {
+  if (c.cast || c.cooldown > 0) return false;
+  const ally = resurrectionTarget(s, c, def);
+  if (!ally) return false;
+  c.sp -= def.sp;
+  c.resurrectionReadyAt = s.time + def.cooldown;
+  c.cooldown = Math.max(c.cooldown, 0.8);
+  c.attackFlash = 0.5; c.stance = 'attack'; swing(c);
+  restoreFallen(s, ally, 'Resurrection!');
+  for (const member of partyMembers(s, c)) if (active(member) && member.mapId === c.mapId) recordSupport(s, c, member);
+  effect(s, c.mapId, c.x, c.y, def.name, 'skill', def.fx);
+  log(s, `${c.name} resurrected ${ally.name}.`);
+  return true;
+}
 // One cast of one skill, whatever its shape. Returns true when something landed.
 function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride = null) {
+  if (def.shape === 'revive') return castResurrection(s, c, def);
   const map = s.maps[c.mapId];
   const cost = costOverride ?? skillCost(def, rank);
   if (c.sp < cost || onCooldown(c, def.id) || (def.shape === 'buff' || def.shape === 'heal' || def.shape === 'summon' ? false : c.cast)) return false;
@@ -1769,6 +1885,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     for (const ally of recipients) {
       const amount = Math.min(stats(ally).hp - ally.hp, skillValue(def, rank) + c.level * 4 + st.skillBonus + st.skillPower);
       ally.hp += amount;
+      if (amount > 0) recordSupport(s, c, ally);
       effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal', def.fx);
     }
     finishCast(s, c, def, rank, cost, 'attack');
@@ -1788,6 +1905,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       activeBuffMap.set(ally, rec);
       ally.buffTimer = Math.min(60, Math.max(ally.buffTimer || 0, duration));
       ally.buffAtk = Math.min(0.5, Math.max(ally.buffAtk || 0, bonus));
+      recordSupport(s, c, ally);
       effect(s, c.mapId, ally.x, ally.y, '+ATK', 'skill', def.fx);
     }
     if (def.shape === 'summon' && def.summon) {
@@ -1831,7 +1949,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if (!landed) return false;
   // Party-wide threat tools (Provoke / Endure / tank builds) pull the pack in.
   if (def.id === 'provoke' || def.shape === 'taunt' || st.build?.style === 'tank') {
-    for (const m of map.monsters) if (m.hp > 0 && distance(m, c) < 5) m.targetId = c.id;
+    for (const m of map.monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && distance(m, c) < 5) m.targetId = c.id;
   }
   finishCast(s, c, def, rank, cost, 'attack');
   return true;
@@ -1862,6 +1980,10 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     if (!def || rank <= 0 || onCooldown(c, id)) continue;
     const cost = skillCost(def, rank);
     if (c.sp < cost) continue;
+    if (def.shape === 'revive') {
+      if (resurrectionTarget(s, c, def)) return { id, def, rank, cost };
+      continue;
+    }
     if (def.shape === 'heal') {
       const allies = (!canHealAllies(c) || def.id === 'first_aid' ? [c] : partyMembers(s, c))
         .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 6));
@@ -1886,7 +2008,7 @@ function tryRotation(s, c, target, manual = false) {
   for (const id of rotationSkills(c)) {
     const def = SKILLS[id], rank = learnedRank(c, id);
     if (!def || rank <= 0) continue;
-    if (def.shape === 'buff' || def.shape === 'heal' || def.shape === 'summon') {
+    if (def.shape === 'buff' || def.shape === 'heal' || def.shape === 'revive' || def.shape === 'summon') {
       if (castSkillDef(s, c, st, def, rank, target, manual)) return true;
       continue;
     }
@@ -1919,13 +2041,13 @@ function resolveSkill(s, c, target, manual = false) {
     const injured = allies.filter(v => v.hp < stats(v).hp * (manual ? 1 : healAt)).sort((a, b) => Number(b === preferred) - Number(a === preferred) || a.hp / stats(a).hp - b.hp / stats(b).hp)[0];
     if (!injured) {
       if (st.build?.style !== 'support') return false;
-      for (const ally of allies) { ally.buffTimer = Math.max(ally.buffTimer || 0, 12); ally.buffAtk = Math.max(ally.buffAtk || 0, 0.15); effect(s, c.mapId, ally.x, ally.y, '+ATK', 'skill'); }
+      for (const ally of allies) { ally.buffTimer = Math.max(ally.buffTimer || 0, 12); ally.buffAtk = Math.max(ally.buffAtk || 0, 0.15); recordSupport(s,c,ally); effect(s, c.mapId, ally.x, ally.y, '+ATK', 'skill'); }
     } else {
       const recipients = job === 'priest' || st.build?.style === 'support' ? allies.filter(a => a.hp < stats(a).hp) : [injured];
       for (const ally of recipients) {
         const amount = Math.min(stats(ally).hp - ally.hp, (job === 'novice' ? 28 : 45 + c.level * 5) + st.skillBonus);
         if (['highPriest', 'archBishop'].includes(c.job)) ally.sp = Math.min(stats(ally).sp, allysSpCap(ally));
-        ally.hp += amount; effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal');
+        ally.hp += amount; if (amount > 0) recordSupport(s,c,ally); effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal');
       }
     }
   } else {
@@ -1953,7 +2075,7 @@ function resolveSkill(s, c, target, manual = false) {
         if (m.hp > 0 && (stagger || st.build?.style === 'control')) m.timer = Math.max(m.timer, rotation === 'trap-zone' || rotation === 'freeze-control' ? 3 : staggerTime);
       }
     }
-    if (job === 'swordsman' || st.build?.style === 'tank') for (const m of s.maps[c.mapId].monsters) if (m.hp > 0 && distance(m, c) < 5) m.targetId = c.id;
+    if (job === 'swordsman' || st.build?.style === 'tank') for (const m of s.maps[c.mapId].monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && distance(m, c) < 5) m.targetId = c.id;
   }
   c.sp -= st.cost; c.cooldown = st.cooldown; c.attackFlash = 0.5; c.stance = 'attack';
   effect(s, c.mapId, c.x, c.y, st.skill, 'skill', def?.fx || null); return true;
@@ -2004,7 +2126,10 @@ function tickCharacter(s, c, dt) {
   c.buffTimer = Math.max(0, (c.buffTimer || 0) - dt); if (c.buffTimer <= 0) c.buffAtk = 0;
   const st = stats(c), tactics = effectiveTactics(c);
   if (!c.mapId) { c.stance = 'idle'; if (c.status !== 'down') { c.hp = Math.min(st.hp, c.hp + 12 * dt); c.sp = Math.min(st.sp, c.sp + 8 * dt); } return; }
-  if (c.hp <= 0) { log(s, c.name + ' fell and returned to camp. Recover before redeploying.'); c.hp = 0; c.mapId = null; c.status = 'down'; c.targetId = null; c.destination = null; c.cast = null; return; }
+  if (c.hp <= 0) {
+    if (c.status !== 'down') log(s, c.name + ' fell. Revive them in place.');
+    c.hp = 0; c.status = 'down'; c.targetId = null; c.destination = null; c.cast = null; c.stance = 'idle'; c.attackFlash = 0; return;
+  }
   c.sp = Math.min(st.sp, c.sp + st.regen * dt);
   if (c.hp < st.hp * tactics.potionAt && c.potions > 0) { c.hp = Math.min(st.hp, c.hp + 65); c.potions--; effect(s, c.mapId, c.x, c.y, '+Potion', 'heal'); }
   if (c.sp < st.sp * tactics.spPotionAt && (s.inventory.items.blue_potion || 0) > 0) { c.sp = Math.min(st.sp, c.sp + ITEMS.blue_potion.amount); s.inventory.items.blue_potion--; effect(s, c.mapId, c.x, c.y, '+SP Potion', 'heal'); }
@@ -2036,9 +2161,13 @@ function tickCharacter(s, c, dt) {
   // An attack motion must finish before automated movement or another skill.
   if (c.attackFlash > 1e-6) { c.stance = 'attack'; return; }
   if (c.supportId && !supported) delete c.supportId;
+  // A valid fallen party member has priority. Once Resurrection is ready,
+  // preserve SP for it rather than spending the last points on idle buffs.
+  const resurrectionPending = tactics.autoSkill && resurrectionTarget(s, c, SKILLS.resurrection, {ignoreSp:true});
+  if (resurrectionPending && castResurrection(s, c, SKILLS.resurrection)) return;
   const leader = supported || leaderAvailable(s,c);
-  if (c.autoBuffEnabled !== false && autoBuffSlots(c).length) tryAutoBuffs(s, c);
-  if (tactics.autoSkill) useAutoSkill(s, c, null);
+  if (!resurrectionPending && c.autoBuffEnabled !== false && autoBuffSlots(c).length) tryAutoBuffs(s, c);
+  if (!resurrectionPending && tactics.autoSkill) useAutoSkill(s, c, null);
   if (c.cast || c.attackFlash > 1e-6) return;
   if (!stationary && supported && distance(c,supported) > (role === 'frontline' ? 4.5 : 6)) {
     c.status = 'moving'; move(c,supported,st.speed,dt); return;
@@ -2051,10 +2180,11 @@ function tickCharacter(s, c, dt) {
     c.order === 'farm' ? (c.farmCenter ? (c.farmRadius || DEFAULT_HUNT_RADIUS) : Infinity) : 20;
   const anchor = supported || c.home;
   const targetKind = auto.target.startsWith('elite:') ? auto.target.slice(6) : auto.target;
-  const allowed = m => m && m.hp > 0 && (targetKind === 'all' || m.kind === targetKind) &&
+  const allowed = m => m && m.hp > 0 && !m.isFieldMvp && (targetKind === 'all' || m.kind === targetKind) &&
     (!auto.target.startsWith('elite:') || m.isElite) && distance(m, area) <= area.radius && distance(m, anchor) <= leash &&
     (!stationary || (distance(c,m) <= st.range && clearFloorLine(c.mapId,c,m)));
-  const bossFocus = manualFocus && MAPS[c.mapId].boss && target?.kind === MAPS[c.mapId].monster;
+  const bossFocus = manualFocus && ((MAPS[c.mapId].boss && target?.kind === MAPS[c.mapId].monster) || (target?.isFieldMvp && fieldMvpAllows(target,c)));
+  if (target?.isFieldMvp && !bossFocus) target = null;
   if (manualFocus) {
     if (target && !bossFocus && distance(target, anchor) > leash) target = null;
   } else {
@@ -2099,7 +2229,7 @@ function tickCharacter(s, c, dt) {
     if (distance(before, c) > 0.01) return;
   }
   c.status = 'fighting'; c.stance = c.attackFlash > 0 ? 'attack' : 'idle'; face(c, target);
-  if (tactics.autoSkill) useAutoSkill(s, c, target);
+  if (!resurrectionPending && tactics.autoSkill) useAutoSkill(s, c, target);
   if (c.cast || c.attackFlash > 1e-6) return;
   if (target.hp > 0 && c.attackTimer <= 0 && target.mapId === c.mapId && distance(c, target) <= st.range) {
     c.attackTimer = st.interval; c.attackFlash = Math.min(0.3, st.interval); c.stance = 'attack'; swing(c);
@@ -2115,7 +2245,8 @@ function wanderMonster(s, m, def, dt) {
   const phase = Math.floor((s.time + (id % 17) * 0.31) / 4);
   if (phase % 3 === 0) { m.stance = 'idle'; return; }
   const angle = ((id * 2.399963 + phase * 1.7) % (Math.PI * 2));
-  const point = snapToFloor(m.mapId, { x: home.x + Math.cos(angle) * 1.8, y: home.y + Math.sin(angle) * 1.8 });
+  const wanderRadius = m.isFieldMvp ? 9 : 1.8;
+  const point = snapToFloor(m.mapId, { x: home.x + Math.cos(angle) * wanderRadius, y: home.y + Math.sin(angle) * wanderRadius });
   move(m, point, def.speed * 0.6, dt);
 }
 function tickMonster(s, map, m, dt) {
@@ -2123,6 +2254,11 @@ function tickMonster(s, map, m, dt) {
   m.attackFlash = Math.max(0, m.attackFlash - dt);
   if (m.hp <= 0) {
     if (MAPS[map.id].boss) return;
+    if (m.isFieldMvp) {
+      m.respawn -= dt;
+      if (m.respawn <= 0) { m.hp = monsterMaxHp(m); m.rewarded = false; m.respawn = 0; m.mvpParticipants = []; m.targetId = null; m.statuses = {}; delete m.contributors; }
+      return;
+    }
     m.respawn -= dt;
     if (m.respawn <= 0) {
       const r1 = random(s), r2 = random(s);
@@ -2143,7 +2279,7 @@ function tickMonster(s, map, m, dt) {
         else delete m.isElite;
       }
       m.home = { x: m.x, y: m.y };
-      m.hp = monsterMaxHp(m); m.rewarded = false; m.targetId = null; m.statuses = {};
+      m.hp = monsterMaxHp(m); m.rewarded = false; m.targetId = null; m.statuses = {}; delete m.contributors;
     }
     return;
   }
@@ -2153,6 +2289,8 @@ function tickMonster(s, map, m, dt) {
   for (const [key, activeStatus] of Object.entries(m.statuses || {})) {
     activeStatus.remaining -= dt;
     if (['poison', 'bleeding', 'burning'].includes(key) && activeStatus.potency > 0) {
+      const contributor = s.characters.find(c => c.id === activeStatus.sourceId);
+      if (contributor) recordContribution(m, contributor);
       m.hp -= activeStatus.potency * dt;
       if (m.hp <= 0) { const source = s.characters.find(c => c.id === activeStatus.sourceId) || s.characters[0]; kill(s, m, source); return; }
     }
@@ -2163,14 +2301,19 @@ function tickMonster(s, map, m, dt) {
   if (hardControlled) { m.stance = 'idle'; return; }
   const profile = mobProfile(m, def, MAPS[map.id]);
   const home = m.home || m;
-  let target = s.characters.find(c => c.id === m.targetId && active(c) && c.mapId === map.id);
+  let target = s.characters.find(c => c.id === m.targetId && active(c) && c.mapId === map.id && fieldMvpAllows(m,c));
   if (target && !m.threatLock && (distance(target, home) > profile.leashRadius || distance(m, home) > profile.leashRadius)) target = null;
-  if (!target && !profile.passive && distance(m, home) <= profile.leashRadius) {
+  if (m.isFieldMvp && !target) {
+    // A participant must be near the boss; nonparticipants are never acquired.
+    target = s.characters.filter(c => active(c) && fieldMvpAllows(m,c) && distance(c,m) <= 18)
+      .sort((a,b) => distance(a,m) - distance(b,m))[0];
+  }
+  if (!m.isFieldMvp && !target && !profile.passive && distance(m, home) <= profile.leashRadius) {
     const nearby = s.characters.filter(c => active(c) && c.mapId === map.id
       && distance(c, m) <= profile.aggroRadius && distance(c, home) <= profile.leashRadius);
     target = nearby.sort((a, b) => Number(selectedBuild(b.job, b.buildId)?.style === 'tank') - Number(selectedBuild(a.job, a.buildId)?.style === 'tank') || distance(a, m) - distance(b, m))[0];
   }
-  if (!target && !profile.passive && distance(m, home) <= profile.leashRadius && profile.pack && profile.assistRadius > 0) {
+  if (!m.isFieldMvp && !target && !profile.passive && distance(m, home) <= profile.leashRadius && profile.pack && profile.assistRadius > 0) {
     for (const packmate of map.monsters) {
       if (packmate === m || packmate.hp <= 0 || !packmate.targetId || distance(packmate, m) > profile.assistRadius) continue;
       const packProfile = mobProfile(packmate, MONSTERS[packmate.kind], MAPS[map.id]);
@@ -2184,7 +2327,7 @@ function tickMonster(s, map, m, dt) {
   m.targetId = target?.id || null; m.stance = m.attackFlash > 0 ? 'attack' : 'idle';
   if (!target) {
     if (m.attackFlash > 1e-6) return;
-    if ((lostTarget && distance(m, home) > 0.2) || distance(m, home) > 2.5) move(m, home, def.speed * (slowed ? 0.55 : 0.8), dt);
+    if (!m.isFieldMvp && ((lostTarget && distance(m, home) > 0.2) || distance(m, home) > 2.5)) move(m, home, def.speed * (slowed ? 0.55 : 0.8), dt);
     else wanderMonster(s, m, def, dt);
     return;
   }
@@ -2217,6 +2360,7 @@ function tickMonster(s, map, m, dt) {
     if (random(s) <= hitChance) {
       const hit = Math.max(1, Math.round((atk - stats(target).def) * guard * curse));
       target.hp = Math.max(0, target.hp - hit);
+      recordContribution(m, target);
       effect(s, target.mapId, target.x, target.y, String(hit), 'incoming');
       interruptCast(s, target);
     } else effect(s, target.mapId, target.x, target.y, 'Dodge!', 'status');
@@ -2236,7 +2380,8 @@ function tickPhreeoni(s, dt) {
     cast.remaining -= dt;
     if (cast.remaining <= 0) {
       const inside = fighters.filter(c => distance(c, cast) < cast.radius);
-      const amount = marked ? Math.ceil(180 / Math.max(1, inside.length)) : 110;
+      const base = MONSTERS.phreeoni.atk;
+      const amount = marked ? Math.ceil(base * 1.2 / Math.max(1, inside.length)) : Math.round(base * 0.73);
       for (const c of inside) {
         c.hp = Math.max(0, c.hp - amount); interruptCast(s, c); effect(s, map.id, c.x, c.y, String(amount), 'boss-hit');
       }
@@ -2267,7 +2412,7 @@ function tickBoss(s, dt, id='arena') {
     map.telegraph.remaining -= dt;
     if (map.telegraph.remaining <= 0) {
       const t = map.telegraph;
-      const hitDamage = regional ? Math.round(MONSTERS[kind].atk*1.45) : t.innerRadius ? 75 : 50;
+      const hitDamage = Math.round(MONSTERS[kind].atk * (regional ? 1.45 : t.innerRadius ? 1.5 : 1.1));
       for (const c of fighters) {
         const d = distance(c, t);
         if (d < (t.innerRadius || 0) || d >= t.radius) continue;
@@ -2312,7 +2457,30 @@ function spacePartyMembers(characters, dt) {
     }
   }
 }
-export function tick(s, dt = STEP, { offline = false, effects = true, idleMaps = null } = {}) {
+// Prepare before character ticks, including direct offline tick() calls. Keep a
+// fallen participant's engagement for in-place revival; only leaving the field
+// entirely or going offline resets the encounter. Dead MVP timers stay frozen.
+function suspendFieldMvp(s, map, m) {
+  if (m.hp > 0) { m.hp = monsterMaxHp(m); m.rewarded = false; }
+  m.mvpParticipants = []; m.targetId = null; m.statuses = {}; m.attackFlash = 0; m.stance = 'idle';
+  delete m.contributors; delete m.threatLock;
+  for (const c of s.characters) if (c.mapId === map.id) {
+    if (c.cast?.targetId === m.id) c.cast = null;
+    if (c.targetId === m.id) { c.targetId = null; if (c.order === 'focus') c.order = 'farm'; }
+  }
+}
+function prepareFieldMvps(s, offline) {
+  for (const id of FIELD_MVP_MAP_IDS) {
+    const map = s.maps[id];
+    if (!map) continue;
+    for (const m of map.monsters) if (m.isFieldMvp) {
+      const departed = m.mvpParticipants?.length && !s.characters.some(c => c.mapId === map.id && m.mvpParticipants.includes(c.id));
+      if (offline || departed) suspendFieldMvp(s, map, m);
+    }
+  }
+}
+export function tick(s, dt = STEP, { offline = false, fieldMvpsSuspended = false, effects = true, idleMaps = null } = {}) {
+  prepareFieldMvps(s, offline || fieldMvpsSuspended);
   s.time += dt;
   if (effects) { for (const e of s.effects) e.life -= dt; s.effects = s.effects.filter(e => e.life > 0); } else s.effects = [];
   ensureLeaders(s);
@@ -2324,6 +2492,7 @@ export function tick(s, dt = STEP, { offline = false, effects = true, idleMaps =
     // combat RNG; stagger their work over the fixed-step second.
     const occupied=s.characters.some(c=>c.mapId===map.id);
     for (const m of map.monsters) {
+      if ((offline || fieldMvpsSuspended) && m.isFieldMvp) continue;
       if (occupied || m.hp<=0 || m.targetId || m.attackFlash || m.threatLock || Object.keys(m.statuses || {}).length) tickMonster(s,map,m,dt);
       else if (!offline && Math.floor((s.time + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7) > Math.floor((s.time - dt + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7)) wanderMonster(s, m, MONSTERS[m.kind], 1);
     }
@@ -2350,6 +2519,8 @@ export function settleOffline(s, elapsedSeconds) {
   const before = { zeny: s.inventory.zeny, kills: s.milestones.enemiesDefeated ?? 0,
     cards: { ...s.inventory.cards }, materials: { ...s.inventory.materials }, equipment: { ...s.inventory.equipment },
     levels: s.characters.map(c => ({ id: c.id, level: c.level, jobLevel: c.jobLevel, potions: c.potions })) };
+  // Even zero-duration settlement must end any in-progress field MVP fight.
+  prepareFieldMvps(s, true);
   // Bosses require active play. Returning disconnects the expedition without rewards.
   for (const c of s.characters) if (MAPS[c.mapId]?.boss) { c.mapId = null; c.status = c.hp > 0 ? 'camp' : 'down'; c.targetId = null; c.order = 'farm'; c.destination = null; c.cast = null; }
   if (seconds > 0) advance(s, seconds, { offline: true, effects: false });

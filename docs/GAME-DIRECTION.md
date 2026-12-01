@@ -44,17 +44,16 @@ priority and an explicit way to return to the previous assignment.
   first-job choices currently cannot be reset. At first Job Lv. 40 a character can advance at camp to their corresponding second job.
 - Starting names Aren/Lyra; rename at any time. Default original male/female looks.
 - Third/fourth/fifth roster slots are earned from three independent achievements:
-  one boss clear, 35 Payon Forest kills, three boss clears. Each adds a slot.
+  35 Payon Forest kills, 5 field miniboss kills, and 15 field miniboss kills across three maps. Each adds a slot.
   These requirements are tuning, not fixed narrative milestones.
-- No permanent death. Defeat returns a unit to camp; it remains down until explicit
-  recovery. Camp recovery is free during the prototype.
+- No permanent death. Defeated field units remain in place until revived; manual revival is free, with an MVP cooldown. Older camp defeats can still recover there.
 - Deployment is instantaneous while not engaged. During combat, redeployment and
   map switching are refused until the player invokes Retreat; Retreat casts for three
   seconds before recalling the selected adventurers to camp and showing a brief
   field-side return effect. Movement cancels the cast; damage does not, but defeat does.
 - Party-linked units share deployment/movement orders, prioritize the leader's
-  target, and receive a single EXP pool with a 12% bonus. Members must be alive,
-  on the same map, and within reward range. Support heals its own party or itself.
+  target, and receive one EXP pool with 20% per additional eligible member. Members must be alive,
+  nearby, on the same map and within 20 levels of the highest contributor. Support heals its own party or itself.
 - Shared storage for materials and currency. One equippable prototype item per
   character. Inventory transfers preserve item counts; no item IDs are regenerated.
 - Balanced, training (+15% Base EXP), and gathering (double materials) assignments.

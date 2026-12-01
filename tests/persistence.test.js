@@ -210,3 +210,89 @@ test('maximum auto range and in-progress return cast survive saving and loading'
   const bad=JSON.parse(encodeSave(s)); bad.state.characters[0].order='farm';
   assert.throws(()=>decodeSave(JSON.stringify(bad)),/invalid/);
 });
+
+test('manual revival deadlines are optional for old saves and reject invalid values', () => {
+  const s=createGame();
+  assert.equal(decodeSave(encodeSave(s)).state.characters[0].manualReviveReadyAt,undefined);
+  s.characters[0].manualReviveReadyAt=-1;
+  assert.throws(()=>decodeSave(encodeSave(s)),/invalid/);
+});
+
+test('old boss-earned roster slots are grandfathered once; new boss kills grant no new slots', async () => {
+  const {rosterLimit}=await import('../src/sim.js');
+  const old=createGame(); old.milestones.bossKills=3;
+  delete old.milestones.legacyRosterLimit; delete old.milestones.miniBossKills; delete old.milestones.miniBossMaps;
+  delete old.inventory.equipment.frontier_emblem; delete old.inventory.equipment.desert_emblem; delete old.inventory.equipment.scholar_emblem;
+  const loaded=decodeSave(encodeSave(old)).state;
+  assert.equal(loaded.milestones.legacyRosterLimit,4); assert.equal(rosterLimit(loaded),4);
+  assert.equal(loaded.inventory.equipment.frontier_emblem,0);
+  const fresh=createGame(); fresh.milestones.bossKills=99;
+  assert.equal(rosterLimit(fresh),2);
+  const twice=decodeSave(encodeSave(fresh)).state; assert.equal(rosterLimit(twice),2);
+});
+
+test('invalid miniboss ledgers are rejected rather than granting hunt progress', () => {
+  const s=createGame(); s.milestones.miniBossKills=1; s.milestones.miniBossMaps={arena:1};
+  assert.throws(()=>decodeSave(encodeSave(s)),/invalid/);
+  s.milestones.miniBossMaps={meadow:2}; assert.throws(()=>decodeSave(encodeSave(s)),/invalid/);
+});
+
+test('old boss health migrates proportionally once and preserves cleared encounters', () => {
+  const s=createGame(); delete s.bossBalanceVersion;
+  const cases=[['arena',2400,400000],['lair',5100,650000],['thanatos-tower',11990,1750000],['biolabs-3f',14250,2500000]];
+  for (const [id,old] of cases) s.maps[id].monsters[0].hp=old/2;
+  s.maps['biolabs-3f'].monsters[0].hp=0; s.maps['biolabs-3f'].bossDefeated=true;
+  const loaded=decodeSave(encodeSave(s)).state;
+  assert.equal(loaded.bossBalanceVersion,1);
+  for (const [id,,value] of cases.slice(0,3)) assert.equal(loaded.maps[id].monsters[0].hp,value/2);
+  assert.equal(loaded.maps['biolabs-3f'].monsters[0].hp,0);
+  assert.equal(loaded.maps['biolabs-3f'].bossDefeated,true);
+  const again=decodeSave(encodeSave(loaded)).state;
+  assert.equal(again.maps.arena.monsters[0].hp,200000);
+});
+
+test('new regional insignia stock migrates independently and rejects invalid values', async () => {
+  const {FORGE}=await import('../src/data.js');
+  const s=createGame(), ids=Object.keys(FORGE).filter(id=>id.endsWith('_emblem'));
+  s.inventory.equipment.frontier_emblem=3;
+  for(const id of ids.filter(id=>id!=='frontier_emblem')) delete s.inventory.equipment[id];
+  const migrated=decodeSave(encodeSave(s)).state;
+  assert.equal(migrated.inventory.equipment.frontier_emblem,3);
+  for(const id of ids.filter(id=>id!=='frontier_emblem')) assert.equal(migrated.inventory.equipment[id],0);
+  migrated.inventory.equipment.coastal_emblem=-1;
+  assert.throws(()=>decodeSave(encodeSave(migrated)),/invalid/);
+  migrated.inventory.equipment.coastal_emblem=1.5;
+  assert.throws(()=>decodeSave(encodeSave(migrated)),/invalid/);
+});
+
+test('legacy progression migrates each level fraction exactly once without changing levels or inventory', async () => {
+  const {baseNeed,jobNeed,legacyBaseNeed,legacyJobNeed}=await import('../src/data.js');
+  const s=createGame(), c=s.characters[0];
+  c.job='knight';c.level=70;c.jobLevel=20;c.exp=legacyBaseNeed(70)*.42;c.jobExp=legacyJobNeed(20)*.65;
+  s.inventory.materials.Jellopy=44; delete s.progressionVersion;
+  let loaded=decodeSave(encodeSave(s)).state;
+  assert.equal(loaded.progressionVersion,1); assert.equal(loaded.characters[0].level,70); assert.equal(loaded.characters[0].jobLevel,20);
+  assert.ok(Math.abs(loaded.characters[0].exp/baseNeed(70)-.42)<1e-10);
+  assert.ok(Math.abs(loaded.characters[0].jobExp/jobNeed(20,'knight')-.65)<1e-10);
+  assert.equal(loaded.inventory.materials.Jellopy,44);
+  const first=[loaded.characters[0].exp,loaded.characters[0].jobExp];
+  loaded=decodeSave(encodeSave(loaded)).state; assert.deepEqual([loaded.characters[0].exp,loaded.characters[0].jobExp],first);
+  loaded.progressionVersion=2; assert.throws(()=>decodeSave(encodeSave(loaded)),/invalid/);
+});
+
+test('individual field rebalance preserves normal and elite health fractions once', async () => {
+  const {FIELD_MONSTER_TUNING,monsterMaxHp,ELITE_HP_MULT}=await import('../src/data.js');
+  const s=createGame(); delete s.fieldBalanceVersion;
+  const normal=s.maps.meadow.monsters.find(m=>m.kind==='lunatic'&&!m.isElite);
+  const elite=s.maps.meadow.monsters.find(m=>m.isElite);
+  normal.hp=FIELD_MONSTER_TUNING.lunatic.oldHp*.4;
+  const oldElite=FIELD_MONSTER_TUNING[elite.kind]?.oldHp;
+  assert.ok(oldElite); elite.hp=Math.round(oldElite*ELITE_HP_MULT)*.25;
+  let loaded=decodeSave(encodeSave(s)).state;
+  const a=loaded.maps.meadow.monsters.find(m=>m.id===normal.id),b=loaded.maps.meadow.monsters.find(m=>m.id===elite.id);
+  assert.equal(loaded.fieldBalanceVersion,1);
+  assert.ok(Math.abs(a.hp/monsterMaxHp(a)-.4)<1e-10);
+  assert.ok(Math.abs(b.hp/monsterMaxHp(b)-.25)<1e-10);
+  const before=[a.hp,b.hp]; loaded=decodeSave(encodeSave(loaded)).state;
+  assert.deepEqual([loaded.maps.meadow.monsters.find(m=>m.id===a.id).hp,loaded.maps.meadow.monsters.find(m=>m.id===b.id).hp],before);
+});

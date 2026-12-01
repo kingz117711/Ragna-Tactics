@@ -1,3 +1,4 @@
+import { FIELD_MONSTER_TUNING } from './monster-balance.js';
 import {REGIONAL_ENCOUNTERS, regionalLoot, regionalMonsters, regionalAffinities} from './regional-encounters.js';
 import { OVERHAUL_MAP_BY_ID } from './overhaul-content.js';
 import dungeonFields from './dungeon-fields.json' with {type:'json'};
@@ -275,6 +276,28 @@ export function jobChoices(job) {
   return Object.entries(JOBS).filter(([id, data]) => id !== 'novice' && (data.parent || 'novice') === job);
 }
 export const FORGE = {
+  frontier_emblem: { zeny:0, materials:{ Jellopy:28800, Resin:33600, 'Rotten Bandage':25000 } },
+  desert_emblem: { zeny:0, materials:{ 'Scorpion Tail':24000, 'Peco Feather':28000, 'Decayed Nail':24000 } },
+  scholar_emblem: { zeny:0, materials:{ 'Skel-Bone':26000, 'Insect Feeler':26000, 'Rat Tail':24000 } },
+  abyssal_emblem: { zeny:0, materials:{ 'Merman Spear Fragment':24000, 'Ancient Tooth':22000, Fin:26000 } },
+  spirit_emblem: { zeny:0, materials:{ 'Sticky Mucus':26000, 'Black Hair':24000, 'Little Evil Horn':22000 } },
+  palace_emblem: { zeny:0, materials:{ 'Spirit Token':24000, 'Wootan Bark':26000, 'Lotus Hairpin':22000 } },
+  scaraba_emblem: { zeny:0, materials:{ 'Scaraba Horn':24000, 'Scaraba Carapace':22000, 'Dry Sand':26000 } },
+  coastal_emblem: { zeny:0, materials:{ 'Squid Ink':24000, 'Mermaid Heart':26000, 'Crab Shell':22000 } },
+  woodland_emblem: { zeny:0, materials:{ 'Soft Fur':24000, 'Raccoon Leaf':26000, 'Mantis Scythe':22000 } },
+  highland_emblem: { zeny:0, materials:{ 'Mole Whiskers':24000, Lantern:24000, 'Wolf Claw':26000 } },
+  corsair_emblem: { zeny:0, materials:{ Fabric:26000, 'Rotten Scale':22000, 'Siren Locks':22000 } },
+  turtle_emblem: { zeny:0, materials:{ 'Turtle Shell':24000, 'Sea-Otter Fur':26000, 'Kapha Shell':22000 } },
+  pharaoh_emblem: { zeny:0, materials:{ 'Rotten Bandage':24000, 'Shining Scale':26000, 'Nose Ring':22000 } },
+  orc_emblem: { zeny:0, materials:{ 'Orcish Voucher':26000, 'Orc Fang':24000, 'Zenorc Fang':22000 } },
+  clockwork_emblem: { zeny:0, materials:{ 'Clock Hand':26000, 'Cursed Sword Fragment':22000, 'Piece of Cake':24000 } },
+  chivalry_emblem: { zeny:0, materials:{ Reins:24000, 'Chivalry Crest':24000, 'Phantom Shroud':26000 } },
+  skyward_emblem: { zeny:0, materials:{ 'Harpy Feather':26000, Stem:24000, 'Radiant Plume':22000 } },
+  volcanic_emblem: { zeny:0, materials:{ 'Burning Heart':26000, 'Flame Mane':24000, 'Lava Mantle':22000 } },
+  dragon_emblem: { zeny:0, materials:{ 'Dragon Scale':26000, Dragon_Canine:24000, 'Dragon Tooth':22000 } },
+  glacial_emblem: { zeny:0, materials:{ 'Ice Heart':24000, 'Ice Cubic':26000, 'Glacial Heart':22000 } },
+  sanctuary_emblem: { zeny:0, materials:{ 'White Mask':26000, 'Golden Ornament':24000, 'Black Feather':22000 } },
+  laboratory_emblem: { zeny:0, materials:{ 'Laboratory Permit':26000, 'Research Chart':24000, 'Spell Scroll':22000 } },
   reliquary: { zeny:240, materials:{ 'Decayed Nail':8, 'Skel-Bone':5, 'Peco Feather':4 } },
   dune: { zeny: 180, materials: { 'Scorpion Tail': 8, 'Peco Feather': 5, Resin: 4 } },
   iron: { zeny: 75, materials: { Jellopy: 12, Resin: 3 } },
@@ -306,6 +329,19 @@ export const ELEMENTS = {
   earth: { name:'Earth', beats:'wind', mage:'Stone Spike', wizard:'Heaven’s Drive' },
 };
 for(const [id,staged] of Object.entries(ROSTER.monsters)) { MONSTERS[id]={...staged,...MONSTERS[id]}; }
+// Apply individually authored field playtest values without changing species identity.
+for (const [id, {oldHp, ...values}] of Object.entries(FIELD_MONSTER_TUNING)) {
+  if (!MONSTERS[id]) throw new Error(`Unknown tuned monster ${id}`);
+  Object.assign(MONSTERS[id], values);
+}
+export { FIELD_MONSTER_TUNING };
+// Owner-selected doubled-HP strong-trial baseline; these are playtest values.
+// ATK is unchanged from that strong trial, not from the old live bosses.
+export const MVP_TEST_BASELINE = {
+  baphomet:{hp:400000, atk:111}, phreeoni:{hp:650000, atk:150},
+  thanatos:{hp:1750000, atk:351}, eremesMvp:{hp:2500000, atk:403},
+};
+for (const [id, values] of Object.entries(MVP_TEST_BASELINE)) Object.assign(MONSTERS[id], values);
 // Renewal levels for the original hand-authored monsters, from rAthena's
 // db/re/mob_db.yml (blob 22f407219321b98d6632ad00264a54f50a4dfaa4).
 const ORIGINAL_MONSTER_LEVELS = { poring:1, fabre:6, willow:8, zombie:17, skeleton:50,
@@ -323,10 +359,32 @@ export function monsterAtk(m) {
   const base = MONSTERS[m?.kind]?.atk || 1;
   return m?.isElite ? Math.round(base * ELITE_ATK_MULT) : base;
 }
+// Local field variants use the atlas challenge band so a reused low-level
+// species is not treated as its old-map version in a much later dungeon.
+// This changes EXP eligibility only, not the species' HP, ATK, DEF or drops.
+export function monsterLevel(m) {
+  const native = MONSTERS[m?.kind]?.level || 1;
+  const map = MAPS[m?.mapId];
+  if (!map || map.boss || m?.isFieldMvp || MONSTERS[m?.kind]?.mvp) return native;
+  const band = map.levels || OVERHAUL_MAP_BY_ID[map.id]?.levels;
+  return band ? Math.min(band[1], Math.max(band[0], native)) : native;
+}
+// Difference is monster minus recipient. Party share is calculated first;
+// the unearned fraction is not reallocated and ordinary drops never change.
+export function monsterExpModifier(monsterLevel, recipientLevel) {
+  const gap=monsterLevel-recipientLevel;
+  if (gap>15) return 0;
+  if (gap>10) return .5;
+  if (gap>=-5) return 1;
+  if (gap>=-15) return .75;
+  if (gap>=-30) return .35;
+  return .1;
+}
 export function monsterLabel(m) {
   const base = MONSTERS[m?.kind]?.name || m?.kind || '';
-  const level = MONSTERS[m?.kind]?.level;
+  const level = MONSTERS[m?.kind] ? monsterLevel(m) : null;
   const label = `${base}${level ? ` · Lv. ${level}` : ''}`;
+  if (m?.isFieldMvp) return `[MVP] ${label}`;
   if (m?.isMiniBoss) return `[Mini-Boss] ${label}`;
   if (m?.isElite) return `[Elite] ${label}`;
   return label;
@@ -429,6 +487,28 @@ export function gearVariant(key) {
   return { item, card:card || null, rank:rank === undefined ? 0 : Number(rank) };
 }
 export const EQUIPMENT = {
+  frontier_emblem: { name:'Frontier insignia', atk:20, def:8, refineMaterial:'Oridecon', description:'+20 ATK · +8 DEF · experimental long-term frontier recipe.' },
+  desert_emblem: { name:'Desert sentinel insignia', atk:10, def:20, refineMaterial:'Elunium', description:'+10 ATK · +20 DEF · experimental long-term desert recipe.' },
+  scholar_emblem: { name:'Scholar insignia', atk:4, matk:20, def:8, refineMaterial:'Oridecon', description:'+4 ATK · +20 MATK · +8 DEF · experimental long-term dungeon recipe.' },
+  abyssal_emblem: { name:'Abyssal current insignia', atk:10, matk:16, def:10, refineMaterial:'Oridecon', description:'+10 ATK · +16 MATK · +10 DEF · experimental Byalan recipe.' },
+  spirit_emblem: { name:'Spirit veil insignia', atk:6, matk:20, def:8, refineMaterial:'Oridecon', description:'+6 ATK · +20 MATK · +8 DEF · experimental spirit recipe.' },
+  palace_emblem: { name:'Turtle palace insignia', atk:8, matk:16, def:12, refineMaterial:'Elunium', description:'+8 ATK · +16 MATK · +12 DEF · experimental palace recipe.' },
+  scaraba_emblem: { name:'Scaraba insignia', atk:10, def:20, refineMaterial:'Elunium', description:'+10 ATK · +20 DEF · experimental hive recipe.' },
+  coastal_emblem: { name:'Coastal insignia', atk:14, matk:10, def:8, refineMaterial:'Oridecon', description:'+14 ATK · +10 MATK · +8 DEF · experimental coastal recipe.' },
+  woodland_emblem: { name:'Woodland insignia', atk:18, def:10, refineMaterial:'Oridecon', description:'+18 ATK · +10 DEF · experimental woodland recipe.' },
+  highland_emblem: { name:'Highland insignia', atk:12, def:18, refineMaterial:'Elunium', description:'+12 ATK · +18 DEF · experimental mountain recipe.' },
+  corsair_emblem: { name:'Corsair insignia', atk:20, def:8, refineMaterial:'Oridecon', description:'+20 ATK · +8 DEF · experimental shipwreck recipe.' },
+  turtle_emblem: { name:'Turtle isle insignia', atk:8, def:22, refineMaterial:'Elunium', description:'+8 ATK · +22 DEF · experimental island recipe.' },
+  pharaoh_emblem: { name:'Pharaoh insignia', atk:6, matk:18, def:10, refineMaterial:'Oridecon', description:'+6 ATK · +18 MATK · +10 DEF · experimental pyramid recipe.' },
+  orc_emblem: { name:'Orc warband insignia', atk:22, def:6, refineMaterial:'Oridecon', description:'+22 ATK · +6 DEF · experimental orc recipe.' },
+  clockwork_emblem: { name:'Clockwork insignia', atk:8, matk:18, def:10, refineMaterial:'Oridecon', description:'+8 ATK · +18 MATK · +10 DEF · experimental clock tower recipe.' },
+  chivalry_emblem: { name:'Chivalry insignia', atk:10, def:20, refineMaterial:'Elunium', description:'+10 ATK · +20 DEF · experimental Glast Heim recipe.' },
+  skyward_emblem: { name:'Skyward insignia', atk:20, def:8, refineMaterial:'Oridecon', description:'+20 ATK · +8 DEF · experimental highland recipe.' },
+  volcanic_emblem: { name:'Volcanic insignia', atk:22, def:6, refineMaterial:'Oridecon', description:'+22 ATK · +6 DEF · experimental volcano recipe.' },
+  dragon_emblem: { name:'Dragonward insignia', atk:12, def:18, refineMaterial:'Elunium', description:'+12 ATK · +18 DEF · experimental dragon recipe.' },
+  glacial_emblem: { name:'Glacial insignia', atk:8, matk:16, def:12, refineMaterial:'Elunium', description:'+8 ATK · +16 MATK · +12 DEF · experimental ice recipe.' },
+  sanctuary_emblem: { name:'Sanctuary insignia', atk:6, matk:20, def:8, refineMaterial:'Oridecon', description:'+6 ATK · +20 MATK · +8 DEF · experimental sanctuary recipe.' },
+  laboratory_emblem: { name:'Laboratory insignia', atk:10, matk:18, def:8, refineMaterial:'Oridecon', description:'+10 ATK · +18 MATK · +8 DEF · experimental laboratory recipe.' },
   reliquary: { name:'Payon reliquary', atk:3, def:6, refineMaterial:'Elunium', description:'+3 attack · +6 defense · a feather-bound ward from Payon Cave.' },
   dune: { name: 'Caravan brooch', atk: 6, def: 2, refineMaterial:'Oridecon', description: '+6 attack · +2 defense · forged from Sograt Desert and Payon Forest materials.' },
   training: { name: 'Training weapon', atk: 0, def: 0, description: 'A dependable first companion.' },
@@ -590,7 +670,34 @@ export const ROLE_LABELS = {
   ranged: 'Ranged — keeps attack distance',
   support: 'Support — stays near the party',
 };
-export const baseNeed = level => (level < 100
+// Provisional playtest progression: analytical 168 credited hours at eight
+// level-appropriate normal-equivalent kills per minute, without bonuses.
+// Actual combat, gear and map uptime can differ substantially.
+const PROGRESSION_ANCHORS = [[1,.5],[10,2],[20,6],[40,18],[60,35],[80,60],[100,100],[120,150],[140,220],[149,260]];
+function rawProgressionMinutes(level) {
+  for (let i=1; i<PROGRESSION_ANCHORS.length; i++) {
+    const [x,y]=PROGRESSION_ANCHORS[i], [a,b]=PROGRESSION_ANCHORS[i-1];
+    if (level<=x) return b+(y-b)*(level-a)/(x-a);
+  }
+  return PROGRESSION_ANCHORS.at(-1)[1];
+}
+const PROGRESSION_SCALE = 168*60 / Array.from({length:149},(_,i)=>rawProgressionMinutes(i+1)).reduce((a,b)=>a+b,0);
+export const legacyBaseNeed = level => (level < 100
   ? 24 + level * 18
   : (24 + 99 * 18) + (level - 99) * 45 + (level - 99) ** 2 * 2);
-export const jobNeed = level => 8 + level * 3;
+export const legacyJobNeed = level => 8 + level * 3;
+export const baseNeed = level => {
+  const l=Math.max(1,Math.min(149,Math.floor(level)));
+  return Math.round(8*Math.max(10,Math.round(l**1.66))*rawProgressionMinutes(l)*PROGRESSION_SCALE);
+};
+// Independent tier budgets preserve early Novice access and provide separate
+// promotion pacing. These are provisional and need real class playtesting.
+const JOB_BUDGETS = {first:67400,expanded:67400,second:2510000,expandedSecond:2510000,transcendent:9460000,third:60400000,expandedThird:60400000};
+const JOB_REFERENCE_CAPS = {first:40,expanded:40,second:50,expandedSecond:50,transcendent:50,third:70,expandedThird:70};
+const jobWeight = level => Math.pow(level,1.5);
+const JOB_WEIGHT_SUMS = Object.fromEntries(Object.entries(JOB_REFERENCE_CAPS).map(([tier,cap])=>[tier,Array.from({length:cap-1},(_,i)=>jobWeight(i+1)).reduce((a,b)=>a+b,0)]));
+export function jobNeed(level, job = 'novice') {
+  const tier=JOBS[job]?.tier || 'novice';
+  if (!JOB_BUDGETS[tier]) return legacyJobNeed(level);
+  return Math.max(1,Math.round(JOB_BUDGETS[tier]*jobWeight(level)/JOB_WEIGHT_SUMS[tier]));
+}

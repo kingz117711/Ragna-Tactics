@@ -1,5 +1,5 @@
-import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
-import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
+import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
+import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
 
@@ -651,11 +651,12 @@ function shopStock() {
 // Roster Slot Unlock Milestones — relocated from the left map rail into Guild & Recruitment.
 function rosterMilestoneMarkup() {
   const forestNow = Math.min(35, state.milestones.forestKills || 0);
-  const bossNow = Math.min(3, state.milestones.bossKills || 0);
+  const miniNow = Math.min(15, state.milestones.miniBossKills || 0);
+  const mapsNow = Math.min(3, Object.keys(state.milestones.miniBossMaps || {}).length);
   const entries = [
-    { slot: 'Slot 3', done: (state.milestones.bossKills || 0) >= 1, title: 'Defeat Baphomet once', sub: (state.milestones.bossKills || 0) >= 1 ? 'Unlocked · 1 / 1 clear' : '0 / 1 Labyrinth clear', pct: (state.milestones.bossKills || 0) >= 1 ? 100 : 0 },
-    { slot: 'Slot 4', done: forestNow >= 35, title: `Clear ${MAPS.forest.name}`, sub: `${forestNow} / 35 enemies defeated`, pct: Math.round(forestNow / 35 * 100) },
-    { slot: 'Slot 5', done: bossNow >= 3, title: 'Master Baphomet (3 clears)', sub: `${bossNow} / 3 Labyrinth clears`, pct: Math.round(bossNow / 3 * 100) },
+    { slot: 'Forest hunt', done: forestNow >= 35, title: `Clear ${MAPS.forest.name}`, sub: `${forestNow} / 35 enemies defeated`, pct: Math.round(forestNow / 35 * 100) },
+    { slot: 'Miniboss hunter', done: miniNow >= 5, title: 'Defeat 5 field minibosses', sub: `${Math.min(miniNow, 5)} / 5 minibosses`, pct: Math.round(Math.min(miniNow, 5) / 5 * 100) },
+    { slot: 'Field veteran', done: miniNow >= 15 && mapsNow >= 3, title: 'Hunt 15 minibosses across 3 fields', sub: `${miniNow} / 15 minibosses · ${mapsNow} / 3 fields`, pct: Math.round(Math.min(miniNow / 15, mapsNow / 3) * 100) },
   ];
   return `<div class="guild-milestone-grid">${entries.map(m => `<article class="guild-milestone-card ${m.done ? 'is-complete' : ''}">
     <div class="guild-milestone-top"><span>${m.slot}</span><span>${m.done ? '✓ Unlocked' : '◇ Locked'}</span></div>
@@ -683,6 +684,17 @@ const GUILD_CRESTS = {
 const DEFAULT_GUILD_CREST_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3.2v5.3c0 4.8-3.2 7.9-7.5 9.5-4.3-1.6-7.5-4.7-7.5-9.5V6.2L12 3z"/><circle cx="12" cy="11.5" r="2.5"/></svg>';
 const PET_EGG_COLORS = { common: 'var(--text-secondary)', rare: 'var(--green)', epic: 'var(--accent)', legendary: 'var(--zeny-ink)' };
 const PET_EGG_SVG = '<svg viewBox="0 0 24 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5C7.2 2.5 3.5 10 3.5 16.5 3.5 22 7.3 25.5 12 25.5s8.5-3.5 8.5-9C20.5 10 16.8 2.5 12 2.5z"/><path d="M6.5 15l3-2 2.5 2.5 2.8-2.5 2.7 2"/></svg>';
+
+// Retired encounters must not hide records or cards a player already earned.
+// They remain outside current-placement completion totals until placed again.
+function visibleCardIds(character = null) {
+  const extras = [...Object.keys(state.inventory.cards || {}), ...Object.keys(state.collection?.cards || {}), character?.card]
+    .filter(id => id && CARDS[id]?.art && ((state.inventory.cards[id] || 0) > 0 || state.collection?.cards?.[id] || character?.card === id));
+  return [...new Set([...PLACED_CARDS, ...extras])];
+}
+function visibleMonsterIds(records) {
+  return [...new Set([...PLACED_MONSTERS, ...Object.keys(records.monsters || {}).filter(id => MONSTERS[id] && records.monsters[id] > 0)])];
+}
 
 // The collection book: achievements to claim, bestiary stamps, 300x400 card binder, and gear index.
 function collectionBook(opts) {
@@ -727,7 +739,7 @@ function collectionBook(opts) {
 
   const monsters = `<section class="codex-section" ${codexSection !== 'all' && codexSection !== 'monsters' ? 'hidden' : ''}>
     <h3><span>Monsters · ${seenMonsters} / ${PLACED_MONSTERS.length}</span><small class="tiny muted">Bestiary stamps</small></h3>
-    <div class="codex-monster-grid">${PLACED_MONSTERS.map(id => {
+    <div class="codex-monster-grid">${visibleMonsterIds(records).map(id => {
       const mob = MONSTERS[id], seen = records.monsters[id];
       return `<article class="codex-stamp-card ${seen ? 'is-seen' : 'is-unseen'}">
         <div class="codex-stamp-frame"><img src="${sprites.monsterPortrait(id)}" alt="" loading="lazy"></div>
@@ -739,7 +751,7 @@ function collectionBook(opts) {
 
   const cards = `<section class="codex-section" ${codexSection !== 'all' && codexSection !== 'cards' ? 'hidden' : ''}>
     <h3><span>Cards · ${foundCards} / ${PLACED_CARDS.length}</span><small class="tiny muted">300×400 RO card binder</small></h3>
-    <div class="ro-card-grid">${PLACED_CARDS.map(id => [id, CARDS[id]]).map(([id, card]) => {
+    <div class="ro-card-grid">${visibleCardIds().map(id => [id, CARDS[id]]).map(([id, card]) => {
       const hasFound = Boolean(records.cards[id]), loose = state.inventory.cards[id] || 0;
       return `<article class="ro-card-tile ${hasFound ? 'is-owned' : 'is-unfound'}">
         <div class="ro-card-frame">
@@ -1104,7 +1116,7 @@ function workspaceGear(c) {
 
   const capacity = currentItem ? currentItem.slots : 0;
   const cards = current?.cards || [];
-  const looseCards = PLACED_CARDS.map(id => [id, CARDS[id]]).filter(([id]) => state.inventory.cards[id] > 0);
+  const looseCards = visibleCardIds(c).map(id => [id, CARDS[id]]).filter(([id]) => state.inventory.cards[id] > 0);
   const socketControls = capacity ? `<div class="gear-socket-strip">
     <div class="gear-socket-head"><span>Card Sockets · <strong>${cards.length}/${capacity}</strong></span>${!cards.length && !looseCards.length ? '<small class="muted">Farm cards in Payon Cave / Morroc</small>' : ''}</div>
     ${cards.length ? `<div class="gear-socket-pills">${cards.map((id, index) => `<span class="socket-chip is-filled"><img src="${esc(CARDS[id]?.icon || '')}" alt="" width="14" height="14"><strong>${esc(CARDS[id]?.name || id)}</strong><small>${esc(CARDS[id]?.description || '')}</small><button type="button" data-workspace-unsocket="${index}" ${c.mapId ? 'disabled' : ''}>✕</button></span>`).join('')}</div>` : ''}
@@ -1384,7 +1396,7 @@ function workspaceOverview(c) {
   return `<div class="workspace-section"><p>${jobLineage(c.job).join(' → ')}</p>
     <div class="workspace-meter-list">${[['Base Lv.', c.level], ['Job Lv.', `${c.jobLevel} / ${job.jobLevelCap || (c.job === 'novice' ? 10 : 50)}`], ['Max HP', st.hp], ['Max SP', st.sp], ['ATK / DEF', `${st.atk} / ${st.def}`], ['Potions', `${c.potions} / ${MAX_POTIONS}`]].map(([label, value]) => `<div><small>${label}</small><strong>${value}</strong></div>`).join('')}</div>
     <div class="detail-row"><span>Base EXP</span><strong>${number(c.exp)} / ${baseNeed(c.level)}</strong></div><div class="progress"><i style="width:${Math.min(100, c.exp / baseNeed(c.level) * 100)}%"></i></div>
-    <div class="detail-row"><span>Job EXP</span><strong>${ready ? 'Job change ready' : `${number(c.jobExp)} / ${jobNeed(c.jobLevel)}`}</strong></div><div class="progress"><i style="width:${Math.min(100, c.jobExp / jobNeed(c.jobLevel) * 100)}%"></i></div>
+    <div class="detail-row"><span>Job EXP</span><strong>${ready ? 'Job change ready' : `${number(c.jobExp)} / ${jobNeed(c.jobLevel, c.job)}`}</strong></div><div class="progress"><i style="width:${Math.min(100, c.jobExp / jobNeed(c.jobLevel, c.job) * 100)}%"></i></div>
     <div class="detail-row"><span>Pet</span><strong>${c.pet ? esc(petName(c.pet)) : 'None'}</strong></div>
     <div class="detail-row"><span>Card combos</span><strong>${activeCardCombos(c).map(combo => `${esc(combo.name)} (${esc(combo.description)})`).join(', ') || 'None active'}</strong></div>
     <div class="detail-row"><span>Role</span><strong>${ROLE_LABELS[JOB_ROLES[c.job]]}</strong></div>
@@ -1446,7 +1458,7 @@ function advanceJob(id = [...selected][0]) {
 }
 function recruit() {
   if (state.characters.length >= rosterLimit(state)) {
-    showModal('Make room for another story.', `<p>Your adventurers begin with two Novices and can grow to five. Complete these milestones to unlock additional roster slots.</p>${rosterMilestoneMarkup()}<p style="margin-top:12px">Each completed milestone unlocks one slot. Every new adventurer arrives as a Lv. 1 Novice.</p>`, 'GROWTH'); return;
+    showModal('Make room for another story.', `<p>Your adventurers begin with two Novices and can grow to five. Complete these milestones to unlock additional roster slots.</p>${rosterMilestoneMarkup()}<p style="margin-top:12px">Each completed hunt unlocks one slot; previously earned slots are preserved. Every new adventurer arrives as a Lv. 1 Novice.</p>`, 'GROWTH'); return;
   }
   showModal('A new adventurer arrives.', `<p>A fresh start, a new role, another possibility for your party. Your recruit begins as a Novice.</p><form id="recruit-form"><label class="form-label" for="recruit-name">Adventurer name</label><input id="recruit-name" name="name" type="text" maxlength="20" placeholder="Give them a name" required><label class="form-label" for="recruit-sex">Appearance</label><select name="sex" id="recruit-sex"><option value="m">Male</option><option value="f">Female</option></select>${modalError}<div class="modal-footer"><span>Free recruitment · ${state.characters.length + 1}/${rosterLimit(state)} unlocked slots</span><button class="primary">Join the roster <span>+</span></button></div></form>`);
   $('recruit-form').onsubmit = event => { event.preventDefault(); const data = new FormData(event.currentTarget); if (issue({ type: 'recruit', name: data.get('name'), sex: data.get('sex') }, { close: true })) selected = new Set([state.characters.at(-1).id]); renderUI(); };
@@ -1584,7 +1596,7 @@ function gearSetSummary(c) {
   return `<section class="gear-sets"><h4>Gear sets</h4>${active.map(set => row(set, true)).join('')}${partial.map(set => row(set, false)).join('')}</section>`;
 }
 function cardRows(character) {
-  return `<div class="ro-card-grid">${PLACED_CARDS.map(id => [id, CARDS[id]]).map(([id, card]) => {
+  return `<div class="ro-card-grid">${visibleCardIds(character).map(id => [id, CARDS[id]]).map(([id, card]) => {
     const count = state.inventory.cards[id] || 0;
     const habitat = Object.values(MAPS).filter(map => map.monster === id || map.alternateMonster === id || map.miniBoss === id || map.species?.includes(id) || map.retinue?.includes(id) || map.zones?.some(zone => zone.kind === id)).map(map => map.name).join(', ');
     const socketed = character?.card === id;
@@ -1607,14 +1619,14 @@ const EXPEDITION_GOALS = [
   'Reach Novice Job Lv. 10 with both',
   'Choose both first jobs at camp',
   'Form a party and carry 5+ potions each',
-  'Challenge and defeat Baphomet',
+  'Defeat 35 enemies in Payon Forest',
   'Recruit the third Novice',
 ];
 function renderExpeditionGoals() {
   const step = Math.max(0, Math.min(6, state.milestones.expeditionStep || 0));
   const pips = EXPEDITION_GOALS.map((_, idx) => `<i class="${idx < step ? 'complete' : idx === step ? 'current' : ''}"></i>`).join('');
   const rows = EXPEDITION_GOALS.map((label, index) => `<li class="${index < step ? 'complete' : index === step ? 'current' : ''}"><span>${index < step ? '✓' : index + 1}</span>${label}</li>`).join('');
-  const action = ['Deploy starting pair', 'Continue farming', 'Choose a first job', 'Prepare party & supplies', 'Challenge Baphomet', 'Recruit a Novice'][step];
+  const action = ['Deploy starting pair', 'Continue farming', 'Choose a first job', 'Prepare party & supplies', 'Hunt in Payon Forest', 'Recruit a Novice'][step];
   const activeGoal = step < 6
     ? `<div class="goals-current"><span>${step + 1}</span><span>${EXPEDITION_GOALS[step]}</span></div><button class="goal-next" data-goal-next="">${action} <span>↗</span></button>`
     : '<p class="goals-complete">Your first expedition is complete.</p>';
@@ -1640,7 +1652,7 @@ function takeGoalAction() {
     else deployment(renderer.mapId, party.id);
   } else if (step === 4) {
     const party = state.parties.find(p => state.characters.filter(c => c.partyId === p.id).length >= 2);
-    selected = new Set([party?.leaderId || starters[0]?.id].filter(Boolean)); switchMap('arena'); deployment('arena', party?.id);
+    selected = new Set([party?.leaderId || starters[0]?.id].filter(Boolean)); switchMap('forest'); deployment('forest', party?.id);
   } else if (step === 5) recruit();
 }
 function worldActivity(c) {
@@ -1652,7 +1664,7 @@ function assignmentName(c) {
 const monitorViews = [['fields','By field'],['roster','By adventurer'],['alerts','Needs attention']];
 function characterAlerts(c) {
   const alerts = [];
-  if (c.status === 'down') alerts.push('Defeated · recover at camp');
+  if (c.status === 'down') alerts.push(c.mapId ? 'Defeated · select and revive' : 'Defeated · recover at camp');
   if (c.mapId && c.hp / stats(c).hp <= 0.3) alerts.push('Low health');
   if (c.mapId && c.potions <= 2) alerts.push(c.potions ? 'Supplies running low' : 'No potions remaining');
   if (c.jobLevel >= promotionLevel(c.job)) alerts.push('Job advancement available');
@@ -1899,7 +1911,9 @@ function storage() {
     const ready = state.inventory.zeny >= price && ingredients.every(([key, qty]) => (state.inventory.materials[key] || 0) >= qty);
     const chips = ingredients.map(([key, qty]) => {
       const have = state.inventory.materials[key] || 0, icon = supplyIconPath(key);
-      return `<span class="forge-ing-chip ${have >= qty ? 'is-met' : ''}">${icon ? `<img src="${esc(icon)}" alt="">` : ''}${esc(key)} ${have}/${qty}</span>`;
+      const sources = Object.values(MAPS).filter(map => !map.boss && (map.species || []).some(kind => MONSTERS[kind]?.material === key)).map(map => map.name);
+      const hint = sources.length ? `Found in: ${sources.join(', ')}` : 'See the monster collection for sources.';
+      return `<span class="forge-ing-chip ${have >= qty ? 'is-met' : ''}" title="${esc(hint)}">${icon ? `<img src="${esc(icon)}" alt="">` : ''}${esc(key)} ${number(have)}/${number(qty)}</span>`;
     }).join('');
     return `<article class="forge-recipe-card ${ready ? 'is-craftable' : ''}">
       <div class="forge-recipe-head">
@@ -1913,6 +1927,10 @@ function storage() {
       </div>
     </article>`;
   }).join('')}</div>`;
+
+  const tokenRows = Object.entries(state.inventory.minibossTokens || {}).filter(([, count]) => count > 0).map(([id, count]) =>
+    `<div class="inventory-row"><div><strong>${esc(MAPS[id].name)} tokens · ${number(count)}</strong><p>Exchange ${MINIBOSS_TOKEN_PRICE} tokens for a non-exclusive insignia or armament.</p></div><div>${MINIBOSS_EXCHANGE_ITEMS.map(item => `<button data-miniboss-exchange="${esc(id)}" data-item="${esc(item)}" ${count >= MINIBOSS_TOKEN_PRICE ? '' : 'disabled'}>${esc(EQUIPMENT[item].name)}</button>`).join(' ')}</div></div>`
+  ).join('') || '<p class="tiny muted">Defeat field minibosses to earn tokens for that field.</p>';
 
   const materialsMarkup = Object.entries(state.inventory.materials).length
     ? `<div class="vault-material-grid">${Object.entries(state.inventory.materials).map(([name, count]) => {
@@ -1932,8 +1950,10 @@ function storage() {
       <div class="hub-kpi-card"><small>Stored Relics</small><strong>${number(totalRelics)}</strong></div>
     </div>
     <h3>Prontera Smithy · Craft Insignias</h3>
-    <p class="tiny muted">A Blacksmith resting at camp halves the Zeny fee. Crafted insignias can be refined and socketed at camp.</p>
+    <p class="tiny muted">A Blacksmith resting at camp halves the Zeny fee. Crafted insignias can be refined and socketed at camp. Experimental long-term recipes are pending balance playtesting.</p>
     ${recipes}
+    <h3>Field Miniboss Tokens · Experimental</h3>
+    ${tokenRows}
     <h3>Gathered Field Materials</h3>
     ${materialsMarkup}
     <h3>Insignias &amp; MVP Relics</h3>
@@ -2120,7 +2140,7 @@ function settings() {
     </button>
   </div>
   <h3>Save data</h3>
-  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members share one EXP pool with a 12% group bonus. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat Baphomet to unlock another adventurer.</div><h3>Developer tools</h3><p>GM tools are a testing playground: max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are hidden by default.${gmEnabled ? ' The GM tab is currently on.' : ''} Re-enable the tab any time by opening <code>${esc(gmLink(location.href))}</code>.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM tools' : 'Enable GM tools'}</button></div>
+  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning; select one and choose Revive in the Party tab to revive in place for free. During MVP fights, manual revives have a provisional 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div><h3>Developer tools</h3><p>GM tools are a testing playground: max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are hidden by default.${gmEnabled ? ' The GM tab is currently on.' : ''} Re-enable the tab any time by opening <code>${esc(gmLink(location.href))}</code>.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM tools' : 'Enable GM tools'}</button></div>
   <h3>Start over</h3><button class="danger-button" data-modal-action="reset" style="padding:10px 15px">Start a new save…</button>`, 'SETTINGS & FIELD GUIDE');
   $('combat-text').value = displaySettings.combatText;
   $('combat-shake').checked = displaySettings.cameraShake;
@@ -2463,6 +2483,11 @@ document.addEventListener('click', event => {
       if (next) advanceJob(next.id);
     }
     else if (action === 'advance') advanceJob();
+    else if (action === 'revive') {
+      const ids = selectedCharacters().filter(c => c.mapId && c.hp <= 0).map(c => c.id);
+      if (!ids.length) return toast('Select a fallen adventurer to revive.');
+      if (issue({ type: 'revive', ids }, { quiet: true })) toast('Revived in place.');
+    }
     else if (action === 'recover') {
       const ids = selectedCharacters().filter(c => !c.mapId).map(c => c.id);
       if (!ids.length) return toast('Select adventurers at camp to recover.');
@@ -2544,6 +2569,8 @@ document.addEventListener('click', event => {
     const key = shopBuy.dataset.shopBuy;
     if (issue({ type: 'gear-buy', item: key })) { shop(); toast(`${GEAR_ITEMS[key].name} added to shared storage.`); }
   }
+  const minibossExchange = event.target.closest('[data-miniboss-exchange]');
+  if (minibossExchange && issue({type:'miniboss-exchange', mapId:minibossExchange.dataset.minibossExchange, item:minibossExchange.dataset.item}, {quiet:true})) { storage(); toast('Miniboss tokens exchanged.'); return; }
   const forge = event.target.closest('[data-forge]');
   if (forge && issue({ type: 'forge', item: forge.dataset.forge }, { quiet: true })) { storage(); toast('Forged equipment added to shared storage.'); }
   const gearEquip=event.target.closest('[data-gear-equip]');if(gearEquip&&issue({type:'gear-equip',slot:gearEquip.dataset.slot,item:gearEquip.dataset.gearEquip,uid:gearEquip.dataset.gearUid},{quiet:true}))equipment();
@@ -2853,7 +2880,7 @@ function autoBattleDialog() {
   const settings = units[0].autoBattle || { enabled:true, target:'all', radius:32, wholeMap:false, standing:false };
   const maps = [...new Set(units.map(c => c.mapId).filter(Boolean))];
   if (!maps.length) maps.push(renderer.mapId);
-  const monsters = maps.flatMap(id => state.maps[id].monsters).filter(m => PLACED_MONSTERS.includes(m.kind));
+  const monsters = maps.flatMap(id => state.maps[id].monsters).filter(m => !m.isFieldMvp && PLACED_MONSTERS.includes(m.kind));
   const entries = new Map();
   for (const m of monsters) {
     const def = MONSTERS[m.kind];
@@ -2873,8 +2900,8 @@ function autoBattleDialog() {
     <p>${units.length === 1 ? esc(units[0].name) : `${units.length} selected adventurers`}${units.length > 1 ? ' · applying replaces their settings' : ''}</p>
     <label class="auto-enabled"><input id="auto-enabled" type="checkbox" ${settings.enabled ? 'checked' : ''}> Automatically target monsters</label>
     <fieldset class="auto-targets"><legend>Target monsters</legend>
-      <label><input type="radio" name="auto-target" value="all" ${settings.target === 'all' ? 'checked' : ''}><span><strong>All monsters</strong><small>Any enemy</small></span></label>
-      ${rows.map(([id,entry]) => `<label><input type="radio" name="auto-target" value="${esc(id)}" ${settings.target === id ? 'checked' : ''}><span><strong>${esc(MONSTERS[entry.kind].name)} ${entry.type ? `<em class="auto-badge auto-badge-${entry.type === 'MVP' ? 'mvp' : entry.type === 'Elite' ? 'elite' : 'mini'}">[${entry.type}]</em>` : ''}</strong><small>Lv. ${MONSTERS[entry.kind].level || 1}</small></span></label>`).join('')}
+      <label><input type="radio" name="auto-target" value="all" ${settings.target === 'all' ? 'checked' : ''}><span><strong>All monsters</strong><small>Field MVPs require manual focus</small></span></label>
+      ${rows.map(([id,entry]) => `<label><input type="radio" name="auto-target" value="${esc(id)}" ${settings.target === id ? 'checked' : ''}><span><strong>${esc(MONSTERS[entry.kind].name)} ${entry.type ? `<em class="auto-badge auto-badge-${entry.type === 'MVP' ? 'mvp' : entry.type === 'Elite' ? 'elite' : 'mini'}">[${entry.type}]</em>` : ''}</strong><small>Lv. ${[...new Set(monsters.filter(m => m.kind === entry.kind).map(monsterLevel))].sort((a,b)=>a-b).join('/') || monsterLevel({kind:entry.kind,mapId:maps[0]})}</small></span></label>`).join('')}
     </fieldset>
     <div class="auto-range-setting"><label for="auto-range"><strong>Hunting range</strong><output id="auto-range-output">${settings.radius} units</output></label>
       <input id="auto-range" type="range" min="3" max="${MAX_AUTO_BATTLE_RADIUS}" step="1" value="${settings.radius}" ${settings.wholeMap ? 'disabled' : ''}>
