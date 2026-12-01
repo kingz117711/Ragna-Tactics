@@ -34,8 +34,11 @@ export const fieldMvpPhase = m => {
   // Prefer the recorded phase, but derive correctly when a caller has not
   // written one: a timer means cooldown, a roster means engaged. Deriving from
   // `respawn` alone would report a live, fought-over MVP as merely roaming.
-  if (m.mvpPhase) return m.mvpPhase;
+  // A running timer always means cooldown; it must win over a stored label so a
+  // stale 'cooldown' can never outlive the window and mask a live encounter.
   if (m.respawn > 0) return 'cooldown';
+  if (m.mvpPhase === 'cooldown') return fieldMvpParticipants(m).length ? 'engaged' : 'roaming';
+  if (m.mvpPhase) return m.mvpPhase;
   return fieldMvpParticipants(m).length ? 'engaged' : 'roaming';
 };
 

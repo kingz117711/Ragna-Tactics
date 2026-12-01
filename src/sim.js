@@ -2265,9 +2265,11 @@ function tickMonster(s, map, m, dt) {
     if (m.isFieldMvp) {
       // Only a genuine defeat counts down. A suspended MVP must not resurrect
       // itself while the tab is hidden or offline settlement is running.
-      if (fieldMvpPhase(m) !== 'cooldown') return;
+      // A running timer is the truth: a live MVP is restored to full by
+      // suspension before it can ever reach here, so a dead one with a timer is a
+      // genuine defeat and must count down.
       m.respawn -= dt;
-      if (m.respawn <= 0) { m.hp = monsterMaxHp(m); m.rewarded = false; m.respawn = 0; m.mvpParticipants = []; m.targetId = null; m.statuses = {}; delete m.contributors; }
+      if (m.respawn <= 0) { m.hp = monsterMaxHp(m); m.rewarded = false; m.respawn = 0; m.mvpPhase = 'roaming'; m.mvpParticipants = []; m.targetId = null; m.statuses = {}; delete m.contributors; }
       return;
     }
     m.respawn -= dt;
@@ -2472,8 +2474,10 @@ function spacePartyMembers(characters, dt) {
 // fallen participant's engagement for in-place revival; only leaving the field
 // entirely or going offline resets the encounter. Dead MVP timers stay frozen.
 function suspendFieldMvp(s, map, m) {
+  // A live MVP is put down and labelled suspended. A dead one keeps whatever the
+  // kill path recorded; its label is driven by the timer, never invented here.
   if (m.hp > 0) { m.hp = monsterMaxHp(m); m.rewarded = false; m.mvpPhase = 'suspended'; }
-  else m.mvpPhase = 'cooldown';
+  else if (m.respawn > 0) m.mvpPhase = 'cooldown';
   m.mvpParticipants = []; m.targetId = null; m.statuses = {}; m.attackFlash = 0; m.stance = 'idle';
   delete m.contributors; delete m.threatLock;
   for (const c of s.characters) if (c.mapId === map.id) {

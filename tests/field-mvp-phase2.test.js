@@ -449,3 +449,43 @@ test('ordinary field farming is unaffected by a ten-map MVP registry', () => {
   assert.notEqual(other.mapId, m.mapId);
   assert.equal(s.maps[other.mapId].monsters.filter(e => e.isFieldMvp).length, 1);
 });
+
+test('a respawned MVP is not left labelled cooldown, and is never frozen by a stale label', () => {
+  const s = createGame(61616);
+  const enc = FIELD_MVP_ENCOUNTERS.ifrit;
+  const map = s.maps[enc.mapId];
+  for (const c of s.characters) {
+    c.level = 30; c.job = 'swordsman'; c.jobLevel = 20;
+    c.skills = { bash: 1, magnum_break: 1 }; c.activeSkill = 'magnum_break'; c.activeSkills = ['magnum_break'];
+    c.hp = stats(c).hp; c.sp = stats(c).sp;
+    c.tactics.autoSkill = false; c.tactics.retreatAt = 0; c.potions = 0;
+    assert.equal(command(s, { type: 'deploy', ids: [c.id], mapId: map.id }), null);
+  }
+  const m = createFieldMvpFixture(s, 'ifrit', { at: s.characters[0] });
+  const pos = { x: s.characters[0].x, y: s.characters[0].y };
+  for (const mob of map.monsters) Object.assign(mob, { ...pos, home: { ...pos }, spawnHome: { ...pos }, timer: 99, targetId: null, statuses: {} });
+  map.monsters = [m];
+  for (const c of s.characters) Object.assign(c, { ...pos, home: { ...pos }, order: 'hold', targetId: null, attackTimer: 100 });
+  m.hp = monsterMaxHp(m);
+
+  // Kill it, then run the field until the registry cooldown elapses.
+  assert.equal(command(s, { type: 'focus', ids: ['c1'], targetId: m.id }), null);
+  m.hp = 1; s.characters[0].attackTimer = 0;
+  for (let i = 0; i < 40 && !m.rewarded; i++) tick(s);
+  assert.equal(m.mvpPhase, 'cooldown');
+  m.respawn = 0.05; // one fixed step is enough to expire it
+  tick(s);
+  assert.equal(m.hp, monsterMaxHp(m), 'it came back');
+  assert.equal(m.respawn, 0);
+  // The label must not outlive the timer, or a live MVP reads as still dead.
+  assert.notEqual(m.mvpPhase, 'cooldown', 'a respawned MVP must not stay labelled cooldown');
+  assert.equal(fieldMvpPhase(m), 'roaming');
+  assert.equal(fieldMvpPhaseIsCoherent(m), true, 'the state the sim leaves behind must be coherent');
+
+  // And a stale label must never freeze a live MVP mid-suspend.
+  const stale = { isFieldMvp: true, hp: monsterMaxHp(m), mvpParticipants: [], targetId: null, respawn: 0, mvpPhase: 'cooldown' };
+  const down = fieldMvpSuspend(stale);
+  assert.equal(down.mvpPhase, 'suspended', 'a living MVP is suspended, not left on a dead timer');
+  assert.equal(fieldMvpPhase(applyFieldMvpPatch(stale, down)), 'suspended');
+  assert.equal(fieldMvpPhaseIsCoherent(applyFieldMvpPatch(stale, down)), true);
+});
