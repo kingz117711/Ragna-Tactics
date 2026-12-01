@@ -127,6 +127,7 @@ export function validateState(s) {
     if (c.buffAtk === undefined) c.buffAtk = 0;
     valid(finite(c.buffTimer, 0, 60) && finite(c.buffAtk, 0, 0.5));
     valid(c.manualReviveReadyAt === undefined || finite(c.manualReviveReadyAt));
+    valid(c.resurrectionReadyAt === undefined || finite(c.resurrectionReadyAt));
     if (c.cast === undefined) c.cast = null;
     valid(c.cast === null || (c.mapId && c.cast && finite(c.cast.remaining, 0, 10) && finite(c.cast.total, 0.01, 10) && text(c.cast.skill, 80) && (c.cast.targetId === null || /^m\d+$/.test(c.cast.targetId))));
     if (c.cast?.kind !== undefined) valid(c.cast.kind === 'retreat' && c.order === 'retreat' && c.cast.targetId === null && c.cast.skill === 'Return to town');

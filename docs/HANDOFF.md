@@ -2,7 +2,7 @@
 
 The latest owner-approved decisions, research scripts, test results, asset blocker
 and outstanding implementation work are in [balance/HANDOFF-V3.md](balance/HANDOFF-V3.md).
-Production now includes manual revival with a temporary fallen marker, hunt-based roster slots and field miniboss tokens, three experimental insignias, and the four existing MVPs’ playtest stat baseline. Authentic lying sprites, automatic revival, progression/party EXP balance, additional on-map MVPs, owner-based rewards, and map-wide insignia coverage remain outstanding. V2 and earlier drafts are historical where they conflict.
+Production now includes manual and learnable Acolyte-line automatic revival with a temporary fallen marker, hunt-based roster slots and field miniboss tokens, three experimental insignias, and the four existing MVPs’ playtest stat baseline. Authentic lying sprites, further automatic revival testing, progression/party EXP balance, additional on-map MVPs, owner-based rewards, and map-wide insignia coverage remain outstanding. V2 and earlier drafts are historical where they conflict.
 
 ---
 

@@ -167,6 +167,15 @@
       "pngBytes": 337
     },
     {
+      "aegis": "all_resurrection",
+      "file": "all_resurrection.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/all_resurrection.bmp",
+      "sourceSha256": "b653adb1a7ea3e335984bcb1c4c4b3cc4a2fc6768e7c8c0ed5c6037f1d4b50da",
+      "sourceBytes": 1654,
+      "pngSha256": "fea45da7007b65b7cb478c37aa6fb3d0c953cdca8060f31710538e2ef0fe2803",
+      "pngBytes": 323
+    },
+    {
       "aegis": "am_acidterror",
       "file": "am_acidterror.png",
       "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/am_acidterror.bmp",
@@ -2195,6 +2204,7 @@
     "pushcart": "mc_pushcart",
     "raging_trifecta": "mo_tripleattack",
     "raid": "rg_raid",
+    "resurrection": "all_resurrection",
     "riding": "kn_riding",
     "rolling_cutter": "gc_rollingcutter",
     "rune_mastery": "rk_runemastery",

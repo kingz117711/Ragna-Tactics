@@ -504,6 +504,11 @@ function activeMvp(s, mapId) {
     s.maps[mapId].monsters.some(m => m.kind === map.monster && m.hp > 0));
 }
 
+function restoreFallen(s, c, text = 'Revived!') {
+  c.hp = Math.max(1, Math.ceil(stats(c).hp * MANUAL_REVIVE_HP_FRACTION));
+  c.status = 'farming'; c.order = 'farm'; c.targetId = null; c.destination = null; c.cast = null;
+  effect(s, c.mapId, c.x, c.y, text, 'heal');
+}
 function expandSelection(s, ids) {
   return s.characters.filter(c => ids.includes(c.id) || (c.partyId && s.characters.some(v => ids.includes(v.id) && v.partyId === c.partyId)));
 }
@@ -933,9 +938,7 @@ function applyCommand(s, cmd) {
     }
     for (const c of ready) {
       if (activeMvp(s, c.mapId)) c.manualReviveReadyAt = s.time + MVP_MANUAL_REVIVE_COOLDOWN;
-      c.hp = Math.max(1, Math.ceil(stats(c).hp * MANUAL_REVIVE_HP_FRACTION));
-      c.status = 'farming'; c.order = 'farm'; c.targetId = null; c.destination = null; c.cast = null;
-      effect(s, c.mapId, c.x, c.y, 'Revived!', 'heal');
+      restoreFallen(s, c);
       log(s, c.name + ' revived in place.');
     }
     return null;
@@ -1804,8 +1807,31 @@ function hasSkillBuffActive(v, skillId, now) {
   return map ? (map[skillId] || 0) > now : true;
 }
 
+// Resurrection has its own saved absolute deadline. Unlike legacy catalog timers,
+// this clock advances with simulation time in both live and offline settlement.
+function resurrectionTarget(s, c, def, { ignoreSp = false } = {}) {
+  if (!active(c) || !c.partyId || learnedRank(c, def.id) <= 0 || !canLearnSkill(c.job, def.id) ||
+      (c.resurrectionReadyAt || 0) > s.time || (!ignoreSp && c.sp < def.sp)) return null;
+  return partyMembers(s, c).filter(ally => ally !== c && ally.mapId === c.mapId && ally.hp <= 0 &&
+    distance(c, ally) <= def.radius && clearFloorLine(c.mapId, c, ally))
+    .sort((a, b) => distance(c, a) - distance(c, b) || a.id.localeCompare(b.id))[0] || null;
+}
+function castResurrection(s, c, def) {
+  if (c.cast || c.cooldown > 0) return false;
+  const ally = resurrectionTarget(s, c, def);
+  if (!ally) return false;
+  c.sp -= def.sp;
+  c.resurrectionReadyAt = s.time + def.cooldown;
+  c.cooldown = Math.max(c.cooldown, 0.8);
+  c.attackFlash = 0.5; c.stance = 'attack'; swing(c);
+  restoreFallen(s, ally, 'Resurrection!');
+  effect(s, c.mapId, c.x, c.y, def.name, 'skill', def.fx);
+  log(s, `${c.name} resurrected ${ally.name}.`);
+  return true;
+}
 // One cast of one skill, whatever its shape. Returns true when something landed.
 function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride = null) {
+  if (def.shape === 'revive') return castResurrection(s, c, def);
   const map = s.maps[c.mapId];
   const cost = costOverride ?? skillCost(def, rank);
   if (c.sp < cost || onCooldown(c, def.id) || (def.shape === 'buff' || def.shape === 'heal' || def.shape === 'summon' ? false : c.cast)) return false;
@@ -1915,6 +1941,10 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     if (!def || rank <= 0 || onCooldown(c, id)) continue;
     const cost = skillCost(def, rank);
     if (c.sp < cost) continue;
+    if (def.shape === 'revive') {
+      if (resurrectionTarget(s, c, def)) return { id, def, rank, cost };
+      continue;
+    }
     if (def.shape === 'heal') {
       const allies = (!canHealAllies(c) || def.id === 'first_aid' ? [c] : partyMembers(s, c))
         .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 6));
@@ -1939,7 +1969,7 @@ function tryRotation(s, c, target, manual = false) {
   for (const id of rotationSkills(c)) {
     const def = SKILLS[id], rank = learnedRank(c, id);
     if (!def || rank <= 0) continue;
-    if (def.shape === 'buff' || def.shape === 'heal' || def.shape === 'summon') {
+    if (def.shape === 'buff' || def.shape === 'heal' || def.shape === 'revive' || def.shape === 'summon') {
       if (castSkillDef(s, c, st, def, rank, target, manual)) return true;
       continue;
     }
@@ -2092,9 +2122,13 @@ function tickCharacter(s, c, dt) {
   // An attack motion must finish before automated movement or another skill.
   if (c.attackFlash > 1e-6) { c.stance = 'attack'; return; }
   if (c.supportId && !supported) delete c.supportId;
+  // A valid fallen party member has priority. Once Resurrection is ready,
+  // preserve SP for it rather than spending the last points on idle buffs.
+  const resurrectionPending = tactics.autoSkill && resurrectionTarget(s, c, SKILLS.resurrection, {ignoreSp:true});
+  if (resurrectionPending && castResurrection(s, c, SKILLS.resurrection)) return;
   const leader = supported || leaderAvailable(s,c);
-  if (c.autoBuffEnabled !== false && autoBuffSlots(c).length) tryAutoBuffs(s, c);
-  if (tactics.autoSkill) useAutoSkill(s, c, null);
+  if (!resurrectionPending && c.autoBuffEnabled !== false && autoBuffSlots(c).length) tryAutoBuffs(s, c);
+  if (!resurrectionPending && tactics.autoSkill) useAutoSkill(s, c, null);
   if (c.cast || c.attackFlash > 1e-6) return;
   if (!stationary && supported && distance(c,supported) > (role === 'frontline' ? 4.5 : 6)) {
     c.status = 'moving'; move(c,supported,st.speed,dt); return;
@@ -2155,7 +2189,7 @@ function tickCharacter(s, c, dt) {
     if (distance(before, c) > 0.01) return;
   }
   c.status = 'fighting'; c.stance = c.attackFlash > 0 ? 'attack' : 'idle'; face(c, target);
-  if (tactics.autoSkill) useAutoSkill(s, c, target);
+  if (!resurrectionPending && tactics.autoSkill) useAutoSkill(s, c, target);
   if (c.cast || c.attackFlash > 1e-6) return;
   if (target.hp > 0 && c.attackTimer <= 0 && target.mapId === c.mapId && distance(c, target) <= st.range) {
     c.attackTimer = st.interval; c.attackFlash = Math.min(0.3, st.interval); c.stance = 'attack'; swing(c);

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-30 — Learnable Acolyte Resurrection
+
+- Added trainable Resurrection inherited by both Acolyte branches, with a genuine client icon. Auto-Cast prioritizes reachable fallen party members, conserves SP when ready, and works with saved cooldowns and offline field settlement.
+- The instant cast's 40 SP, 45-second cooldown and 30% HP are provisional. The fallen marker still needs an authentic native lying action.
+
 ## 2026-11-30 — Hunt progression and experimental endgame baseline
 
 - Replaced boss-based roster gates with forest and field-miniboss hunt milestones; migrated previously unlocked slots and added field-specific miniboss tokens exchangeable for existing non-exclusive gear.
@@ -9,7 +14,7 @@
 ## 2026-11-30 — In-place manual revival (first increment)
 
 - Fallen field adventurers stay at their location and can be selected and revived for free; old down-at-camp saves still recover there. Boss fields remain excluded from offline fights.
-- Added a provisional 30% HP recovery and 60-second per-character manual cooldown on existing active MVP maps, with saved deadlines. The temporary selectable fallen marker is not an authentic lying sprite; automatic Acolyte revival is not implemented.
+- Added a provisional 30% HP recovery and 60-second per-character manual cooldown on existing active MVP maps, with saved deadlines. At that increment the temporary selectable fallen marker was not an authentic lying sprite and automatic revival was not yet implemented.
 
 ## 2026-11-30 — Balance research and implementation handoff
 

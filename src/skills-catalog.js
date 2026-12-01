@@ -5,7 +5,8 @@
 //
 // `shape` is the combat behaviour the simulation runs:
 //   strike  one target            area    cluster around a point
-//   heal    wounded allies        buff    party-wide buff
+//   heal    wounded allies        revive  fallen party member
+//   buff    party-wide buff
 //   summon  timed companion       ground  placed field effect
 //   passive flat stat bonus
 // `fx` is the visual: see FX_LIBRARY in renderer.js. Builds group the skills a
@@ -56,6 +57,7 @@ const raw = {
   // Acolyte
   divine_protection: defineSkill('divine_protection', { name: 'Divine Protection', job: 'acolyte', maxRank: 10, unlock: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19], shape: 'passive', passive: { def: 1.5 }, icon: 'shield', desc: 'Faith turns aside the blows of the unholy.' }),
   heal: defineSkill('heal', { name: 'Heal', job: 'acolyte', maxRank: 10, unlock: [1, 2, 4, 6, 8, 10, 12, 14, 16, 18], sp: 10, spPer: 2, cd: 4, shape: 'heal', power: 40, powerPer: 14, radius: 6, fx: 'heal', icon: 'heal', desc: 'Mend the most wounded ally in reach.' }),
+  resurrection: defineSkill('resurrection', { name: 'Resurrection', job: 'acolyte', maxRank: 1, unlock: [10], prereq: [['heal', 1]], sp: 40, cd: 45, shape: 'revive', radius: 8, fx: 'heal', icon: 'heal', desc: 'Automatically revive a fallen party member in reach when auto skills are enabled. 40 SP, 45s cooldown; restores 30% HP. Requires a clear path. Playtest values.' }),
   blessing: defineSkill('blessing', { name: 'Blessing', job: 'acolyte', maxRank: 10, unlock: [4, 6, 8, 10, 12, 14, 16, 18, 20, 22], sp: 11, cd: 12, shape: 'buff', power: 0.05, powerPer: 0.008, radius: 4.5, fx: 'blessing', icon: 'blessing', desc: 'Bless the party with steadier hands and sharper strikes.' }),
   cure: defineSkill('cure', { name: 'Cure', job: 'acolyte', maxRank: 1, unlock: [2], sp: 8, cd: 10, shape: 'buff', radius: 4, fx: 'aura', icon: 'leaf', desc: 'Cleanse poison and silence from a companion.' }),
   aqua_benedicta: defineSkill('aqua_benedicta', { name: 'Aqua Benedicta', job: 'acolyte', maxRank: 1, unlock: [4], sp: 8, cd: 10, shape: 'heal', power: 26, powerPer: 0, radius: 4, fx: 'aspersio', icon: 'water', desc: 'Bless a flask of water into holy medicine.' }),
