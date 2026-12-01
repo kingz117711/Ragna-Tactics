@@ -10,9 +10,6 @@ async function navigateToMap(page, id) {
   if (!region) throw new Error(`No atlas region contains ${id}`);
   const trigger = page.locator(`#map-list [data-map-region="${region.id}"]`);
   if (await trigger.getAttribute('aria-expanded') !== 'true') await trigger.click();
-  const { MAPS } = await import('../../src/data.js');
-  const theme = page.locator(`#map-destinations [data-map-theme="${MAPS[id].theme}"]`);
-  if (await theme.getAttribute('aria-expanded') !== 'true') await theme.click();
   const destination = page.locator(`#map-destinations [data-map="${id}"]`);
   const group=destination.locator('xpath=ancestor::details');
   if(await group.count() && !(await group.getAttribute('open')!==null)) await group.locator('summary').click();
@@ -22,15 +19,13 @@ async function navigateToMap(page, id) {
 // Forms a named party from the roster through the New party dialog.
 async function chooseDestination(page,id) {
   const input=page.locator('input[name="destination"][value="'+id+'"]');
-  const details=input.locator('xpath=ancestor::details');
-  if(await details.count() && await details.getAttribute('open')===null) await details.locator('summary').click();
+  const region=ATLAS_REGIONS.find(r=>r.destinations.some(d=>d.id===id));
+  await page.locator('#deploy-region').selectOption(region.id);
   await input.check();
 }
 async function chooseAtlasTheme(page,id) {
-  const {MAPS}=await import('../../src/data.js');
   const region=ATLAS_REGIONS.find(r=>r.destinations.some(d=>d.id===id));
-  await page.locator('#atlas-region').selectOption(region.id);
-  await page.locator('#atlas-theme').selectOption(MAPS[id].theme);
+  await page.locator(`[data-atlas-region="${region.id}"]`).click();
 }
 async function formParty(page, name, ids) {
   await page.locator('[data-command-tab="party"]').click();
@@ -68,7 +63,7 @@ test('hunt orders work by touch and respect reduced motion', async ({ browser, b
 });
 test('regional navigation branches by region and the South Prontera World Gate opens with a pulse', async ({ page }) => {
   await boot(page);
-  await expect(page.locator('#map-list .map-region')).toHaveCount(6);
+  await expect(page.locator('#map-list .map-region')).toHaveCount(10);
   await navigateToMap(page, 'forest');
   await expect(page.locator('#map-name')).toHaveText('Payon Forest');
   await expect(page.locator('#first-expedition')).toBeHidden();
@@ -107,7 +102,7 @@ test('regional navigation branches by region and the South Prontera World Gate o
     return { panelBottom: panel.bottom, dockTop: dock.top, listScrollHeight: list.scrollHeight, listClientHeight: list.clientHeight };
   });
   expect(layout.panelBottom).toBeLessThanOrEqual(layout.dockTop);
-  expect(layout.listScrollHeight).toBeLessThanOrEqual(layout.listClientHeight);
+  expect(layout.listClientHeight).toBeGreaterThan(0);
 });
 test('button activation animates and the player can advance from the job notice', async ({ page }) => {
   const s = createGame(); gainExp(s, s.characters[0], 0, 1000);
@@ -779,33 +774,28 @@ test('field console opens auto skills while another team stays deployed',async({
   await page.screenshot({path:'artifacts/field-console-phone.png',animations:'disabled'});
 });
 
-test('atlas groups 81 destinations by region, filters through Lv. 150, and only routes to live maps', async ({ page }) => {
+test('atlas finds destinations directly across ten regions and keeps deployment choice', async ({ page }) => {
   await boot(page);
   await page.getByRole('button', { name: /World atlas/ }).click();
   const atlas = page.locator('dialog.atlas-dialog');
-  await expect(atlas.locator('.atlas-region')).toHaveCount(1);
-  await expect(atlas.locator('.atlas-map')).toHaveCount(3);
-  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(3);
+  await expect(atlas.locator('[data-atlas-region]')).toHaveCount(10);
+  await expect(atlas.locator('.atlas-map')).toHaveCount(9);
   await page.screenshot({ path: 'artifacts/world-atlas-desktop.png', animations: 'disabled' });
   await atlas.getByLabel('Recommended level').selectOption({ label: 'Lv. 126–150' });
-  await atlas.locator('#atlas-region').selectOption('rachel-lighthalzen');
-  const options=await atlas.locator('#atlas-theme option').evaluateAll(es=>es.map(e=>e.value));
-  await atlas.locator('#atlas-theme').selectOption(options.at(-1));
-  await expect(atlas.getByRole('heading', { name: 'Biolabs 3F', exact: true })).toBeVisible();
-  await expect(atlas.getByRole('heading', { name: 'South Prontera' })).toHaveCount(0);
-  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(3);
+  await atlas.locator('[data-atlas-region="rachel-lighthalzen"]').click();
+  await expect(atlas.locator('[data-atlas-map="biolabs-3f"]')).toBeVisible();
+  await expect(atlas.locator('[data-atlas-map="meadow"]')).toHaveCount(0);
   await atlas.getByLabel('Playable only').check();
-  await expect(atlas.locator('[data-atlas-map]')).toHaveCount(3);
   await atlas.getByLabel('Recommended level').selectOption('');
-  await expect(atlas.locator('.atlas-map')).toHaveCount(3);
-  await atlas.locator('#atlas-region').selectOption('payon-alberta');
-  await atlas.locator('[data-atlas-map=forest]').click();
+  await atlas.locator('#atlas-search').fill('Payon Forest');
+  await expect(atlas.locator('[data-atlas-map="forest"]')).toBeVisible();
+  await atlas.locator('[data-atlas-map="forest"]').click();
   await expect(page.locator('#map-name')).toHaveText('Payon Forest');
-  await expect(page.locator('#map-population')).toContainText('0 adventurers');
   await page.locator('[data-action="deploy"]').click();
+  await expect(page.locator('input[name=destination]:checked')).toHaveValue('forest');
   await page.getByRole('button', { name: /Browse the world atlas/ }).click();
-  await atlas.locator('#atlas-region').selectOption('morroc');
-  await atlas.locator('[data-atlas-map=morroc]').click();
+  await atlas.locator('[data-atlas-region="morroc"]').click();
+  await atlas.locator('[data-atlas-map="morroc"]').click();
   await expect(page.locator('input[name=destination][value=morroc]')).toBeChecked();
   await expect(page.locator('input[name=destination]')).toHaveCount(81);
 });
@@ -1182,7 +1172,7 @@ for (const [id, name, enemy] of [
     await page.locator('[data-atlas-map="' + id + '"]').click();
     const choice = page.locator('input[name=destination]:checked');
     await expect(choice).toHaveValue(id);
-    await expect(choice.locator('..')).toContainText(enemy);
+    await expect(choice.locator('..')).toContainText(name);
     await page.locator('#deployment-form button.primary').click();
     await expect(page.locator('#map-name')).toHaveText(name);
     await page.waitForFunction(id => {

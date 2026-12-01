@@ -137,7 +137,8 @@
   }
 
   .map-region-meta {
-    display: none;
+    display: block;
+    font-size: 9px;
   }
 
   .map-region-chevron {

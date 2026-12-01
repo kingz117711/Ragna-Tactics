@@ -2620,3 +2620,24 @@ body.maps-collapsed .sidebar {
 .command-deck:has(#field-console:not([hidden])) .field-hotbar button { min-height: 26px; }
 .auto-row-hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .command-deck:has(#field-console:not([hidden])) .field-console { padding-top: 2px; padding-bottom: 2px; }
+
+/* Illustrated regional wayfinding: each scene is an actual playable map preview. */
+.map-region {
+  position: relative;
+  overflow: hidden;
+  min-height: 49px;
+  background: linear-gradient(90deg, rgba(21,36,40,.97) 0%, rgba(24,39,42,.88) 50%, rgba(22,36,39,.42) 100%), var(--region-art) center 52% / cover;
+  border-color: rgba(193,221,210,.18);
+  color: #f4f7ed;
+}
+.map-region:hover, .map-region[aria-expanded="true"] {
+  background: linear-gradient(90deg, rgba(24,45,46,.96), rgba(27,50,46,.72) 58%, rgba(28,48,43,.3)), var(--region-art) center 52% / cover;
+  border-color: var(--region-ink);
+}
+.map-region .map-region-name { color: #fffaf0; text-shadow: 0 1px 5px #101e1a; }
+.map-region .map-region-meta, .map-region .map-region-chevron { color: #d7e5dc; }
+.map-destinations:not([hidden]) { animation: destination-pop .2s cubic-bezier(.2,.8,.2,1) both; transform-origin: left top; }
+.map-popover-header { display:flex; justify-content:space-between; gap:12px; align-items:start; padding:4px 5px 10px; border-bottom:1px solid var(--border-subtle); }
+.map-destinations-content > .map-destination-list { padding:8px 2px 4px; }
+@keyframes destination-pop { from {opacity:0; transform:translateX(-10px) scale(.98)} to {opacity:1; transform:translateX(0) scale(1)} }
+@media (prefers-reduced-motion: reduce) { .map-destinations:not([hidden]) { animation:none; } }

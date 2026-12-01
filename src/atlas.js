@@ -2,7 +2,7 @@ import { MAPS } from './data.js';
 
 // Atlas metadata controls discovery across all 81 Ragnarok Online destinations (27 themes × 3 maps).
 const destination = (id, min, max, type, note, name = MAPS[id]?.name) => ({ id, name, min, max, type, note });
-export const ATLAS_REGIONS = [
+const ORIGINAL_REGIONS = [
   {
     id: 'prontera', name: 'Prontera, Izlude & Mt. Mjolnir', color: '#acd496', terrain: 'Royal highways, culverts, hedge mazes, reefs and coal shafts',
     destinations: [
@@ -115,6 +115,25 @@ export const ATLAS_REGIONS = [
     ],
   },
 ];
+// Navigation regions partition the authored destination catalog without changing IDs.
+// Each split follows the existing three-map theme boundaries and geography.
+const REGIONAL_SECTIONS = [
+  [0, 0, 9, 'prontera', 'Prontera & Izlude', 'meadow'],
+  [0, 9, 15, 'byalan-mjolnir', 'Byalan & Mt. Mjolnir', 'byalan-grotto'],
+  [1, 0, 6, 'payon-alberta', 'Payon', 'forest'],
+  [1, 6, 12, 'alberta-islands', 'Alberta & Islands', 'sunken-quay'],
+  [2, 0, 6, 'morroc', 'Morroc & Sograt', 'morroc'],
+  [2, 6, 15, 'ant-hell-pyramid', 'Ant Hell & Pyramids', 'pyramid-1f'],
+  [3, 0, 9, 'geffen-aldebaran', 'Geffen & Orc Valley', 'geffen-cellar'],
+  [3, 9, 15, 'aldebaran-glast', 'Al De Baran & Glast Heim', 'clock-belfry'],
+  [4, 0, 12, 'juno-hugel', 'Juno & Hugel', 'juno-gorge'],
+  [5, 0, 12, 'rachel-lighthalzen', 'Rachel & Lighthalzen', 'audhumbla-tundra'],
+];
+export const ATLAS_REGIONS = REGIONAL_SECTIONS.map(([index, start, end, id, name, artwork]) => ({
+  ...ORIGINAL_REGIONS[index], id, name, artwork,
+  destinations: ORIGINAL_REGIONS[index].destinations.slice(start, end),
+}));
+
 export const ATLAS_LEVELS = [[1, 20], [21, 40], [41, 60], [61, 80], [81, 100], [101, 125], [126, 150]];
 export const ATLAS_SIZE = ATLAS_REGIONS.reduce((count, region) => count + region.destinations.length, 0);
 

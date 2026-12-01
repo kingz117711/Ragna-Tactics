@@ -12,7 +12,7 @@ Ragnarok Origin is the visual reference for continuous roads, layered scenery, t
 
 ## Use the atlas as the content plan
 
-[Atlas data](../src/atlas.js) records the six regions and their destination IDs,
+[Atlas data](../src/atlas.js) records ten browsing regions and their destination IDs,
 recommended levels, encounter types and map-building hooks. The browser decides
 playability from [the runtime map registry](../src/data.js). Keep planned entries
 out of runtime saves, deployment and encounter simulation until their terrain,

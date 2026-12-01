@@ -389,8 +389,8 @@ and `LD_LIBRARY_PATH` environment settings; this did not change package manifest
 
 ## Follow-up navigation and retreat pass — 2026-11-30
 
-The left rail now renders the six atlas regions; opening one branches to a bounded,
-scrollable destination list on the right (a phone sheet above the command dock).
+The left rail now renders ten illustrated atlas regions; opening one reveals a bounded,
+scrollable direct destination list on the right (a phone sheet above the command dock).
 South Prontera's World Gate is both a visible field object and a clickable canvas
 hit target; its activation pulse and button route open the Prontera destinations.
 Manual and legacy HP-safety retreats cast for three seconds before returning to camp and leaving a short field-side Butterfly Wing effect. Deployment remains blocked during combat
@@ -420,3 +420,12 @@ unscripted playthrough and final balance tuning remain manual follow-up. There i
 collision/pathfinding system, multiplayer server, or authoritative online save model.
 Keep original sprite pixels/metadata, versioned-save and inventory-count invariants,
 concurrent farming, four-hour offline cap, and explicit owner/command boundaries intact.
+
+## Map discovery follow-up — 2026-11-30
+
+Deployment starts with the currently viewed field selected and first in a compact
+gallery, with region and global text search and a persistent confirmation footer.
+The atlas uses direct map cards, region chips and global name/monster search; the
+left rail exposes the same ten geographic categories and direct map list. Category
+art reuses the existing map-specific in-game preview assets rather than adding
+third-party screenshots. Destination IDs, map rules and saves are unchanged.
