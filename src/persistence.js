@@ -1,4 +1,5 @@
-import { FIELD_MVP_PROTOTYPES } from './field-mvp.js';
+import { FIELD_MVP_RESPAWN_SECONDS, fieldMvpForMap } from './field-mvp.js';
+import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
 import { FIELD_MINIBOSS_REPLACEMENTS } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
 import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
@@ -233,10 +234,12 @@ export function validateState(s) {
       valid((enemy.isElite === undefined || typeof enemy.isElite === 'boolean') && (enemy.isMiniBoss === undefined || typeof enemy.isMiniBoss === 'boolean'));
       valid(enemy.isFieldMvp === undefined || enemy.isFieldMvp === true);
       if (enemy.isFieldMvp) {
-        valid(FIELD_MVP_PROTOTYPES[key] === enemy.kind && !enemy.isElite && !enemy.isMiniBoss);
+        const enc = fieldMvpForMap(key);
+        valid(enc !== null && enc.kind === enemy.kind && !enemy.isElite && !enemy.isMiniBoss);
         valid(m.monsters.filter(e => e.isFieldMvp).length === 1);
         valid(Array.isArray(enemy.mvpParticipants) && enemy.mvpParticipants.length <= s.characters.length && new Set(enemy.mvpParticipants).size === enemy.mvpParticipants.length && enemy.mvpParticipants.every(id => ids.has(id)));
         valid(enemy.targetId === null || enemy.mvpParticipants.includes(enemy.targetId));
+        if (enemy.mvpPhase !== undefined) { valid(FIELD_MVP_PHASES.includes(enemy.mvpPhase)); if (enemy.mvpPhase === 'suspended') enemy.mvpParticipants = []; }
       } else valid(enemy.mvpParticipants === undefined);
 
       if (migrateBossBalance && MAPS[key].boss && MAPS[key].monster === enemy.kind && Object.hasOwn(oldBossMax, enemy.kind)) {
@@ -249,7 +252,8 @@ export function validateState(s) {
         valid(finite(enemy.hp, 0, Math.max(10000,oldMax)));
         enemy.hp = Math.min(monsterMaxHp(enemy), enemy.hp / oldMax * monsterMaxHp(enemy));
       }
-      valid(finite(enemy.hp, -10000, Math.max(10000, monsterMaxHp(enemy))) && finite(enemy.timer, -10, 100) && finite(enemy.respawn, -1, 100));
+      const respawnCap = enemy.isFieldMvp ? Math.max(100, FIELD_MVP_RESPAWN_SECONDS) : 100;
+      valid(finite(enemy.hp, -10000, Math.max(10000, monsterMaxHp(enemy))) && finite(enemy.timer, -10, 100) && finite(enemy.respawn, -1, respawnCap));
       valid(enemy.threatLock === undefined || finite(enemy.threatLock,0,4));
       valid(enemy.targetId === null || ids.has(enemy.targetId));
       valid(['idle', 'walk', 'attack'].includes(enemy.stance) && Number.isInteger(enemy.direction) && finite(enemy.direction, 0, 7));

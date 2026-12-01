@@ -1,21 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,command,tick,advance,settleOffline,stats,MVP_MANUAL_REVIVE_COOLDOWN} from '../src/sim.js';
+import {createGame,command,tick,advance,settleOffline,stats,createFieldMvpFixture,MVP_MANUAL_REVIVE_COOLDOWN} from '../src/sim.js';
 import {MONSTERS,monsterMaxHp} from '../src/data.js';
-import {FIELD_MVP_PROTOTYPES} from '../src/field-mvp.js';
+import {FIELD_MVP_ENCOUNTERS} from '../src/field-mvp.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 
-// The test fixture injects a reserved boss explicitly; createGame never spawns
-// these prototypes. This is not the future MVP balance or a production spawn.
-function fixture() {
-  const s=createGame(712711),map=s.maps['forest-ridge'];
+// The test fixture injects a registry encounter explicitly; createGame never
+// spawns field MVPs. This is not the future MVP balance or a production spawn.
+// An encounter is placed on the map it owns in the registry, which is not
+// necessarily the map the retired lookalike miniboss used to sit on.
+function fixture(encounterId = 'eddga') {
+  const enc = FIELD_MVP_ENCOUNTERS[encounterId];
+  const s=createGame(712711),map=s.maps[enc.mapId];
   for(const c of s.characters) {
     c.level=30;c.job='swordsman';c.jobLevel=20;c.skills={bash:1,magnum_break:1};c.activeSkill='magnum_break';c.activeSkills=['magnum_break'];
     c.hp=stats(c).hp;c.sp=stats(c).sp;c.tactics.autoSkill=false;c.tactics.retreatAt=0;c.potions=0;
     assert.equal(command(s,{type:'deploy',ids:[c.id],mapId:map.id}),null);
   }
-  const m=map.monsters.find(m=>m.isMiniBoss),normal=map.monsters.find(m=>!m.isMiniBoss&&!m.isElite);
-  delete m.isMiniBoss; m.kind=FIELD_MVP_PROTOTYPES[map.id];m.isFieldMvp=true;m.mvpParticipants=[];m.hp=monsterMaxHp(m);m.timer=99;
+  const injected=createFieldMvpFixture(s,encounterId,{at:s.characters[0]});
+  const m=map.monsters.find(e=>e.id===injected.id);
+  const normal=map.monsters.find(e=>!e.isFieldMvp&&!e.isMiniBoss&&!e.isElite);
+  m.timer=99;
   const pos={x:s.characters[0].x,y:s.characters[0].y};
   for(const mob of [m,normal]) Object.assign(mob,{x:pos.x,y:pos.y,home:{...pos},spawnHome:{...pos},timer:99,targetId:null,statuses:{}});
   normal.hp=monsterMaxHp(normal);
@@ -27,6 +32,9 @@ function fixture() {
 test('production game does not activate incomplete field MVP prototypes',()=>{
   const s=createGame();
   assert.equal(Object.values(s.maps).flatMap(map=>map.monsters).filter(m=>m.isFieldMvp).length,0);
+  // Every registered map, including the newly placed ones, stays clean.
+  for(const enc of Object.values(FIELD_MVP_ENCOUNTERS))
+    assert.equal(s.maps[enc.mapId].monsters.some(m=>m.isFieldMvp),false,enc.id);
 });
 
 test('ordinary farming, AoE, tank threat and taunts do not engage a nearby roaming MVP',()=>{
