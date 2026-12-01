@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-30 — Balance research and implementation handoff
+
+- Recorded the owner-approved 168-hour reference, 20-level party gap, free field revival, active-only on-map MVP direction, doubled test HP and long-term insignia goals.
+- Added reproducible analytical projections, isolated policy prototypes, stress tests, four-hour offline probe, MVP tests and manual-test plan. No gameplay implementation or production balance changes were made.
+
 ## 2026-11-30 — Faster map discovery
 
 - Rebuilt deployment around a compact searchable map gallery, defaulting to the viewed field and keeping confirmation visible.

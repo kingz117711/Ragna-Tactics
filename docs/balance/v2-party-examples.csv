@@ -1,0 +1,9 @@
+scenario,monster_level,contributors,candidate_recipients,base_exp,awards
+equal duo,60,60/60,60/60,1000,c1:600/c2:600
+gap 15,60,65/50,65/50,1000,c1:600/c2:600
+monster 15 above low,65,65/50,65/50,1000,c1:600/c2:300
+gap 16,60,66/50,66/50,1000,c1:750/c2:0
+high monster leech,100,100/20,100/20,1000,c1:1000/c2:0
+old map helper,20,100/20,100/20,1000,c1:100/c2:0
+solo appropriate,60,60,60,1000,c1:1000
+solo old farm,20,60,60,1000,c1:100

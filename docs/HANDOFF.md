@@ -1,3 +1,13 @@
+# Current balance/revival handoff — 2026-11-30
+
+The latest owner-approved decisions, research scripts, test results, asset blocker
+and outstanding implementation work are in [balance/HANDOFF-V3.md](balance/HANDOFF-V3.md).
+This is a **research-only** change: no production balance, corpse/revive, on-map
+MVP, token, or insignia gameplay has been implemented. V2 and earlier drafts are
+historical where they conflict.
+
+---
+
 # Reconstructed roster and carry-over handoff — 2026-11-29
 
 **The missing files have now been rebuilt from the owner's transcript.** This is

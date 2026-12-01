@@ -1,0 +1,12 @@
+{"map":"arena","lvl":20,"seed":11,"elapsed":9,"defeated":true,"bossHp":0,"units":[{"hp":528,"status":"fighting"},{"hp":469,"status":"fighting"}]}
+{"map":"arena","lvl":20,"seed":22,"elapsed":9,"defeated":true,"bossHp":0,"units":[{"hp":528,"status":"searching"},{"hp":378,"status":"searching"}]}
+{"map":"arena","lvl":20,"seed":33,"elapsed":9,"defeated":true,"bossHp":0,"units":[{"hp":528,"status":"searching"},{"hp":378,"status":"searching"}]}
+{"map":"lair","lvl":26,"seed":11,"elapsed":16,"defeated":true,"bossHp":0,"units":[{"hp":339,"status":"searching"},{"hp":565,"status":"searching"}]}
+{"map":"lair","lvl":26,"seed":22,"elapsed":16,"defeated":true,"bossHp":0,"units":[{"hp":357,"status":"searching"},{"hp":550,"status":"searching"}]}
+{"map":"lair","lvl":26,"seed":33,"elapsed":17,"defeated":true,"bossHp":0,"units":[{"hp":499,"status":"searching"},{"hp":370,"status":"searching"}]}
+{"map":"thanatos-tower","lvl":134,"seed":11,"elapsed":35,"defeated":true,"bossHp":0,"units":[{"hp":3806,"status":"fighting"},{"hp":2730,"status":"searching"}]}
+{"map":"thanatos-tower","lvl":134,"seed":22,"elapsed":35,"defeated":true,"bossHp":0,"units":[{"hp":3806,"status":"searching"},{"hp":2730,"status":"searching"}]}
+{"map":"thanatos-tower","lvl":134,"seed":33,"elapsed":35,"defeated":true,"bossHp":0,"units":[{"hp":3806,"status":"searching"},{"hp":2730,"status":"searching"}]}
+{"map":"biolabs-3f","lvl":146,"seed":11,"elapsed":35,"defeated":true,"bossHp":0,"units":[{"hp":4363,"status":"searching"},{"hp":3031,"status":"searching"}]}
+{"map":"biolabs-3f","lvl":146,"seed":22,"elapsed":35,"defeated":true,"bossHp":0,"units":[{"hp":4363,"status":"searching"},{"hp":3031,"status":"searching"}]}
+{"map":"biolabs-3f","lvl":146,"seed":33,"elapsed":36,"defeated":true,"bossHp":0,"units":[{"hp":4363,"status":"searching"},{"hp":3031,"status":"searching"}]}
