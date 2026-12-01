@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-01 — Eddga reclaims forest-ridge
+
+- The field MVP now owns Payon Tiger Foothills, so Foothill Bigfoot is retired from placement there rather than coexisting with the boss it was only standing in for. Retirement keeps the species registered (old living instances, collection records, cards and trophy counts still validate) while keeping it out of the attainable-species list so the master collector achievement cannot become impossible; a stale auto-target naming it falls back to unfiltered instead of invalidating the save. Earned `forest-ridge` tokens and milestones are preserved and still load. **Until field MVP encounters are enabled, forest-ridge has no token source** — the encounter registry records the intended inheritance so the MVP kill can award that map's token.
+
 ## 2026-12-01 — Field MVP registry, lifecycle and reward policy (still not activated)
 
 - Expanded the field MVP registry from five test prototypes to all ten approved placements, each recording its own map, source RO map code and whether that match is exact, varies or an adaptation. Five reuse authentic native art; the other five (Golden Thief Bug, Osiris, Pharaoh, Orc Lord, Detardeurus) have no roster entry, sprite or provenance, so they are declared but **cannot be instantiated** rather than borrowing another monster's art. Eddga reclaims forest-ridge, the one field whose miniboss was only a stand-in for it; every other field keeps a distinct replacement miniboss and no map hosts a species twice.

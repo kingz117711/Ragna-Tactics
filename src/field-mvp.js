@@ -38,6 +38,9 @@ export const FIELD_MVP_ENCOUNTERS = Object.freeze({
     id: 'eddga', name: 'Eddga', mapId: 'forest-ridge',
     roMap: 'pay_fild10', placement: 'varies', element: 'fire',
     kind: 'eddgaBoss', artReady: true, sprite: 'eddga', sourceLabel: 'native RO mob atlas',
+    // Foothill Bigfoot is retired here, so this encounter inherits the field's
+    // miniboss token opportunity once MVP payouts exist (see RETIRED_FIELD_MINIBOSSES).
+    tokenMapId: 'forest-ridge',
     // forest-ridge is kept rather than moving to payon-sanctum: it is the one
     // field whose Foothill Bigfoot was only ever a stand-in for Eddga, so the
     // MVP reclaims its own map and no duplicate is created. The other five

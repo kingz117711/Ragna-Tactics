@@ -1,6 +1,6 @@
 import { FIELD_MVP_RESPAWN_SECONDS, fieldMvpForMap } from './field-mvp.js';
 import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
-import { FIELD_MINIBOSS_REPLACEMENTS } from './field-minibosses.js';
+import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
 import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
 import { availablePoints, stats, populateField, ensureFieldPopulation, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
@@ -160,6 +160,19 @@ export function validateState(s) {
       const replacement = Object.values(FIELD_MINIBOSS_REPLACEMENTS).find(r => r.previous === kind);
       if (replacement && !validAutoTarget(c.autoBattle.target)) c.autoBattle.target = (elite ? 'elite:' : '') + replacement.kind;
     }
+    // A variant retired because an MVP reclaimed its field can no longer be
+    // farmed anywhere, so a save naming it as an auto-target is reset rather
+    // than rejected. A filter is a re-settable preference, not earned progress,
+    // and no other target is substituted behind the player's back.
+    if (!validAutoTarget(c.autoBattle.target)) {
+      const retiredMatch = c.autoBattle.target.startsWith('elite:')
+        ? c.autoBattle.target.slice(6) : c.autoBattle.target;
+      if (Object.values(RETIRED_FIELD_MINIBOSSES).some(r => r.kind === retiredMatch)) {
+        // Falls back to unfiltered rather than keeping an impossible filter, so
+        // the character keeps farming this field instead of standing idle.
+        c.autoBattle.target = 'all';
+      }
+    }
     valid(validAutoTarget(c.autoBattle.target));
     valid(typeof c.tactics.autoSkill === 'boolean');
     for (const key of ['healAt', 'potionAt', 'spPotionAt', 'retreatAt']) valid(finite(c.tactics[key], 0, 0.95));
@@ -266,7 +279,14 @@ export function validateState(s) {
   valid(s.inventory && finite(s.inventory.zeny) && s.inventory.materials && typeof s.inventory.materials === 'object' && !Array.isArray(s.inventory.materials));
   if (s.inventory.minibossTokens === undefined) s.inventory.minibossTokens = {};
   valid(s.inventory.minibossTokens && typeof s.inventory.minibossTokens === 'object' && !Array.isArray(s.inventory.minibossTokens));
-  for (const [id, count] of Object.entries(s.inventory.minibossTokens)) valid(own(MAPS, id) && !MAPS[id].boss && !!MAPS[id].miniBoss && Number.isSafeInteger(count) && finite(count));
+  for (const [id, count] of Object.entries(s.inventory.minibossTokens)) {
+    // A field whose real MVP reclaimed the miniboss slot has no miniBoss today;
+    // its earned tokens must still validate, because discarding them would
+    // silently destroy progress. Retiring a variant never invalidates its trophy
+    // material or collection records, which stay registered as species.
+    valid(own(MAPS, id) && !MAPS[id].boss && (MAPS[id].miniBoss || fieldMvpForMap(id) ||
+      Object.values(RETIRED_FIELD_MINIBOSSES).some(r => r.mapId === id)) && Number.isSafeInteger(count) && finite(count));
+  }
   if(s.inventory.items===undefined)s.inventory.items={};
   valid(s.inventory.items&&typeof s.inventory.items==='object'&&!Array.isArray(s.inventory.items));
   for(const id of Object.keys(ITEMS))s.inventory.items[id]??=0;

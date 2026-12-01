@@ -13,9 +13,9 @@ import {
   FIELD_MVP_REWARD_COOLDOWN, commitMvpPayout, emptyMvpRewardLedger,
   fieldMvpLedgerIsSane, migrateMvpRewardLedger, resolveMvpPayout,
 } from '../src/field-mvp-rewards.js';
-import { MAPS, MONSTERS, monsterMaxHp } from '../src/data.js';
+import { MAPS, MONSTERS, monsterMaxHp, validAutoTarget } from '../src/data.js';
 import { createFieldMvpFixture, createGame, command, tick, advance, settleOffline, stats } from '../src/sim.js';
-import { FIELD_MINIBOSS_REPLACEMENTS } from '../src/field-minibosses.js';
+import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from '../src/field-minibosses.js';
 import { decodeSave, encodeSave } from '../src/persistence.js';
 
 // The ten placements in docs/balance/MVP-PLACEMENT-PROPOSAL.md, in that order.
@@ -488,4 +488,42 @@ test('a respawned MVP is not left labelled cooldown, and is never frozen by a st
   assert.equal(down.mvpPhase, 'suspended', 'a living MVP is suspended, not left on a dead timer');
   assert.equal(fieldMvpPhase(applyFieldMvpPatch(stale, down)), 'suspended');
   assert.equal(fieldMvpPhaseIsCoherent(applyFieldMvpPatch(stale, down)), true);
+});
+
+test('forest-ridge: Eddga owns the field and Foothill Bigfoot is retired, not erased', () => {
+  assert.equal(FIELD_MVP_ENCOUNTERS.eddga.mapId, 'forest-ridge');
+  assert.equal(FIELD_MINIBOSS_REPLACEMENTS['forest-ridge'], undefined, 'no longer an active replacement');
+  const retired = RETIRED_FIELD_MINIBOSSES['forest-ridge'];
+  assert.equal(retired.kind, 'foothillBigfoot');
+  assert.equal(retired.tokenOwner, 'eddga', 'the MVP inherits the field token opportunity');
+
+  const s = createGame();
+  const map = s.maps['forest-ridge'];
+  assert.equal(map.monsters.some(m => m.isMiniBoss), false, 'no miniboss is placed there');
+  assert.equal(map.monsters.some(m => m.kind === 'foothillBigfoot'), false);
+  assert.equal(map.monsters.some(m => m.kind === 'eddgaBoss'), false, 'and no MVP either, until encounters are enabled');
+  assert.ok(map.monsters.length > 0, 'the field still farms normally');
+  assert.equal(FIELD_MVP_ENCOUNTERS.eddga.tokenMapId, 'forest-ridge');
+
+  // Retired means unplaced, not unknown: a save that still holds one must keep
+  // validating, and its legacy settings must not be silently rewritten.
+  const legacy = createGame(2024);
+  const target = legacy.maps['forest-ridge'].monsters[0];
+  target.kind = 'foothillBigfoot';
+  legacy.inventory.minibossTokens['forest-ridge'] = 4;
+  legacy.milestones.miniBossMaps = { 'forest-ridge': 4 };
+  legacy.milestones.miniBossKills = 4;
+  legacy.characters[0].autoBattle.target = 'elite:foothillBigfoot';
+  const round = decodeSave(encodeSave(legacy)).state;
+  assert.equal(round.inventory.minibossTokens['forest-ridge'], 4, 'earned tokens are never discarded');
+  assert.equal(round.milestones.miniBossKills, 4, 'nor the milestone built against it');
+  // The unreachable filter is dropped to unfiltered (it can never match again),
+  // but the save itself is accepted and nothing else about it is rewritten.
+  assert.equal(round.characters[0].autoBattle.target, 'all', 'an unattainable filter is dropped, not kept');
+  assert.equal(validAutoTarget('foothillBigfoot'), false, 'retired means unattainable, so it is not added to the bestiary pool');
+  assert.equal(round.collection.monsters.foothillBigfoot, undefined);
+  assert.equal(decodeSave(encodeSave(round)).state.milestones.miniBossKills, 4, 'a second load is idempotent');
+  // The species, its trophy material and any collection records stay resolvable.
+  assert.ok(MONSTERS.foothillBigfoot.hp > 0);
+  assert.equal(MONSTERS.foothillBigfoot.material, MONSTERS.eddgaBoss.material, 'same legacy trophy');
 });
