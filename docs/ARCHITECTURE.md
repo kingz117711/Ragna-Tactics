@@ -146,3 +146,13 @@ The camp merchant sells Blue Potions for 100 Zeny (game-specific price); 0% disa
 an auto-potion. Existing v1 saves acquire defaults, retain their marked hunt radius,
 and have the removed automatic-retreat threshold disabled. Existing assignment
 and other tactic values are preserved, although their selectors are no longer shown.
+
+The compact auto-battle popover previews the same range calculation as the
+simulation, including marked-area, Hold and support limits. On applying an
+unmarked Farm setting, its centre becomes the adventurer's current position;
+marked areas keep their saved centre. Stand still additionally limits automatic
+acquisition to targets within weapon range and clear line of sight, suppressing
+automated chase, kite, return and support-follow movement. Explicit Move and
+Focus orders remain manual overrides. Elite-specific selections use `elite:<kind>`;
+normal species selections also include elites. Old v1 auto-battle settings
+migrate with standing disabled.

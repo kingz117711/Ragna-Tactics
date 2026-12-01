@@ -163,6 +163,15 @@ for(const [id,field] of Object.entries(dungeonFields)) {
 export const PLACED_MONSTERS = [...new Set(Object.values(MAPS).flatMap(map =>
   [map.monster, map.alternateMonster, ...(map.species || []), ...(map.retinue || []), map.miniBoss, ...(map.zones || []).map(zone => zone.kind)].filter(Boolean)))];
 
+// Normal species selections also include their elite variants; an elite:
+// selection narrows the filter to elite instances of that species.
+export function validAutoTarget(target) {
+  if (target === 'all') return true;
+  if (typeof target !== 'string') return false;
+  const kind = target.startsWith('elite:') ? target.slice(6) : target;
+  return Object.hasOwn(MONSTERS, kind) && PLACED_MONSTERS.includes(kind);
+}
+
 export const mapBounds = mapId => MAPS[mapId]?.bounds || { x: 15, y: 15 };
 // Encounter density follows the floor, not a fixed head-count. A 95x79 field and
 // a starter meadow used to spawn the same nine to twelve monsters, so the doubled

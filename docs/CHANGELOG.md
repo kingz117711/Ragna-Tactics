@@ -578,3 +578,17 @@ Doubled all 81 playable dimensions, replaced the ring/grid templates with region
   Marking a Hunt area also sets the auto-battle range. Settings persist in v1.
 - Replaced the three field skill boxes with a shortcut to the existing Auto-Cast
   skill configuration; manual Skill (Q) remains available.
+
+### Compact auto-battle controls
+
+- Auto-battle settings now expand above the button without obscuring the entire
+  field. Elite variants have their own target choice, while MVP and mini-boss
+  names carry distinct coloured labels.
+- A live ground overlay previews the actual search area as the range changes;
+  whole-map selection outlines the field. Unmarked farms re-centre at the
+  adventurer when settings are applied; marked areas retain their centre.
+- Added a saved Stand still mode. Automatic targeting stays within weapon range
+  and line of sight without chasing, kiting, or returning to a farm centre.
+  Explicit Move and Focus orders can still override it.
+- Resized the command dock's rows so deployed-character controls fit within the
+  bottom bar. Opening the character sheet from Party & Tactics closes that drawer.

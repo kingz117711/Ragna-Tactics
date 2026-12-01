@@ -555,6 +555,32 @@ export class Renderer {
       if (c.destination) { const t = this.surface(c.destination.x, c.destination.y); ctx.setLineDash([5, 7]); ctx.strokeStyle = '#e8ca88aa'; ctx.lineWidth = 1.5 / z; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(t.x, t.y); ctx.stroke(); ctx.setLineDash([]); ellipse(ctx, t.x, t.y, 13, 6, '#e8ca8830', '#e8ca88'); }
       if (c.order === 'hold') { const h = this.surface(c.home.x, c.home.y); ellipse(ctx, h.x, h.y, 95, 47, '#e8ca8808', '#e8ca8860'); }
     }
+    // Live, non-modal auto-battle preview. The ring uses the same anchor and
+    // distance as the simulation, sampled on the terrain surface. Standing
+    // mode adds the smaller weapon reach circle at the adventurer's feet.
+    for (const area of this.autoBattlePreview || []) {
+      ctx.save(); ctx.lineWidth = 2 / z; ctx.setLineDash([6 / z, 4 / z]);
+      if (Number.isFinite(area.radius)) {
+        const points = Array.from({length:96}, (_, i) => {
+          const angle = i * Math.PI * 2 / 96;
+          return this.surface(area.x + Math.cos(angle) * area.radius, area.y + Math.sin(angle) * area.radius);
+        });
+        polygon(ctx, points, '#6bdac624', '#81f4d8');
+      } else {
+        const b = mapBounds(this.mapId);
+        polygon(ctx, [this.surface(-b.x,-b.y), this.surface(b.x,-b.y), this.surface(b.x,b.y), this.surface(-b.x,b.y)], '#6bdac618', '#81f4d8');
+        const floor = this.floorOutline();
+        if (floor) { ctx.strokeStyle = '#81f4d8'; ctx.stroke(floor); }
+      }
+      if (area.standing) {
+        const reach = Array.from({length:64}, (_, i) => {
+          const angle = i * Math.PI * 2 / 64;
+          return this.surface(area.characterX + Math.cos(angle) * area.attackRadius, area.characterY + Math.sin(angle) * area.attackRadius);
+        });
+        ctx.setLineDash([]); polygon(ctx, reach, '#f6d47730', '#ffe49d');
+      }
+      ctx.restore();
+    }
     if (huntPreview && Math.abs(huntPreview.x) <= mapBounds(this.mapId).x && Math.abs(huntPreview.y) <= mapBounds(this.mapId).y) {
       const h = this.surface(huntPreview.x, huntPreview.y), radius = huntPreview.radius * Math.SQRT2;
       ctx.save(); ctx.lineWidth = 1.5 / z; ctx.setLineDash([6 / z, 4 / z]);

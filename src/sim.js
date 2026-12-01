@@ -1,7 +1,7 @@
 import {clearFloorLine,onFloor,randomFloorCell,routeStep,snapToFloor} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
-import { FIRST_JOB_KIT, PLACED_MONSTERS, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
+import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
 
@@ -276,7 +276,7 @@ export function character(id, name, sex = 'm') {
   return { id, ownerId: 'local-player', name, sex, job: 'novice', level: 1, exp: 0, jobLevel: 1, jobExp: 0,
     hp: 100, sp: 49, mapId: null, partyId: null, x: 0, y: 0, home: { x: 0, y: 0 },
     direction: 0, stance: 'idle', status: 'camp', order: 'farm', destination: null, targetId: null,
-    cooldown: 0, attackTimer: 0, attackFlash: 0, cast: null, potions: 10, tactic: 'safe', tactics: { ...TACTIC_PRESETS.safe, retreatAt: 0, spPotionAt: 0 }, autoBattle: { enabled: true, target: 'all', radius: 32, wholeMap: false }, equipment: 'training', gear:{},
+    cooldown: 0, attackTimer: 0, attackFlash: 0, cast: null, potions: 10, tactic: 'safe', tactics: { ...TACTIC_PRESETS.safe, retreatAt: 0, spPotionAt: 0 }, autoBattle: { enabled: true, target: 'all', radius: 32, wholeMap: false, standing: false }, equipment: 'training', gear:{},
     assignment: 'balanced', buildId: null, buffTimer: 0, buffAtk: 0, kills: 0, earned: 0,
     skills: { first_aid: 1 }, activeSkill: 'first_aid', activeSkills: ['first_aid'] };
 }
@@ -1246,13 +1246,16 @@ function applyCommand(s, cmd) {
     selected.forEach(c => { c.tactics = { ...effectiveTactics(c), [key]: value }; }); return null;
   }
   if (cmd.type === 'auto-battle') {
-    const { enabled, target, radius, wholeMap } = cmd;
-    if (typeof enabled !== 'boolean' || typeof wholeMap !== 'boolean' ||
+    const { enabled, target, radius, wholeMap, standing = false } = cmd;
+    if (typeof enabled !== 'boolean' || typeof wholeMap !== 'boolean' || typeof standing !== 'boolean' ||
         !Number.isInteger(radius) || radius < 3 || radius > 64 ||
-        !(target === 'all' || (Object.hasOwn(MONSTERS, target) && PLACED_MONSTERS.includes(target))))
+        !validAutoTarget(target))
       return 'Choose a valid auto-battle target and range.';
     for (const c of selected) {
-      c.autoBattle = { enabled, target, radius, wholeMap };
+      c.autoBattle = { enabled, target, radius, wholeMap, standing };
+      if (enabled && standing && c.order === 'focus') { c.order = 'farm'; c.targetId = null; }
+      // Unmarked farming uses the adventurer's current location as its new centre.
+      if (c.mapId && c.order === 'farm' && !c.farmCenter) c.home = {x:c.x, y:c.y};
       if (c.order !== 'focus') c.targetId = null;
     }
     return null;
@@ -1373,6 +1376,15 @@ function supportedAlly(s,c) {
   return c.supportId && s.characters.find(ally => ally.id === c.supportId &&
     c.partyId && ally.partyId === c.partyId && active(ally) && ally.mapId === c.mapId && ally.order !== 'retreat');
 }
+// Shared by simulation and preview: explicit marked farms keep their centre;
+// a pending unmarked farm setting is centred on the current adventurer.
+export function autoBattleArea(s, c, auto, preview = false, stat = stats(c)) {
+  const supported = supportedAlly(s,c);
+  const range = supported ? 8 : c.order === 'hold' ? stat.range + 2 : c.order === 'farm' ? (auto.wholeMap ? Infinity : auto.radius) : 20;
+  const center = supported || (preview && c.order === 'farm' && !c.farmCenter ? c : c.home);
+  return { x:center.x, y:center.y, radius:range, standing:Boolean(auto.standing && c.order !== 'focus'), attackRadius:stat.range };
+}
+
 function fieldOrder(s,c,cmd) {
   if (!active(c) || c.mapId !== cmd.mapId || c.order === 'retreat') return 'Select a deployed adventurer on this field.';
   const map = MAPS[c.mapId];
@@ -1999,6 +2011,8 @@ function tickCharacter(s, c, dt) {
     return;
   }
   const map = s.maps[c.mapId], role = roleOf(c), supported = supportedAlly(s,c);
+  const auto = c.autoBattle || { enabled:true, target:'all', radius:c.farmRadius || 32, wholeMap:false };
+  const stationary = !!auto.standing && c.order !== 'focus';
   if (c.cast) {
     c.cast.remaining = Math.max(0, c.cast.remaining - dt);
     if (c.cast.remaining > 1e-6) return;
@@ -2014,16 +2028,17 @@ function tickCharacter(s, c, dt) {
   if (c.autoBuffEnabled !== false && autoBuffSlots(c).length) tryAutoBuffs(s, c);
   if (tactics.autoSkill) useAutoSkill(s, c, null);
   if (c.cast || c.attackFlash > 1e-6) return;
-  if (supported && distance(c,supported) > (role === 'frontline' ? 4.5 : 6)) {
+  if (!stationary && supported && distance(c,supported) > (role === 'frontline' ? 4.5 : 6)) {
     c.status = 'moving'; move(c,supported,st.speed,dt); return;
   }
-  const auto = c.autoBattle || { enabled:true, target:'all', radius:c.farmRadius || 32, wholeMap:false };
   const manualFocus = c.order === 'focus';
   let target = map.monsters.find(m => m.id === c.targetId && m.hp > 0);
   const pref = tactics.targetPref;
-  const leash = supported ? 8 : c.order === 'hold' ? st.range + 2 : c.order === 'farm' ? (auto.wholeMap ? Infinity : auto.radius) : 20;
-  const anchor = supported || c.home;
-  const allowed = m => m && m.hp > 0 && (auto.target === 'all' || m.kind === auto.target) && distance(m, anchor) <= leash;
+  const area = autoBattleArea(s, c, auto, false, st), leash = area.radius, anchor = area;
+  const targetKind = auto.target.startsWith('elite:') ? auto.target.slice(6) : auto.target;
+  const allowed = m => m && m.hp > 0 && (targetKind === 'all' || m.kind === targetKind) &&
+    (!auto.target.startsWith('elite:') || m.isElite) && distance(m, anchor) <= leash &&
+    (!stationary || (distance(c,m) <= st.range && clearFloorLine(c.mapId,c,m)));
   const bossFocus = manualFocus && MAPS[c.mapId].boss && target?.kind === MAPS[c.mapId].monster;
   if (manualFocus) {
     if (target && !bossFocus && distance(target, anchor) > leash) target = null;
@@ -2042,14 +2057,14 @@ function tickCharacter(s, c, dt) {
   // Supports keep formation when there's no useful enemy nearby; they don't orbit or chase a retreating leader.
   if (!target) {
     c.targetId = null; c.status = c.order === 'hold' ? 'holding' : 'searching'; c.stance = c.attackFlash > 0 ? 'attack' : 'idle';
-    if (c.order === 'farm' && c.farmRadius && distance(c, c.home) > 1.2) { c.status = 'moving'; move(c, c.home, st.speed, dt); }
-    else if (c.order === 'farm' && role !== 'frontline' && leader && distance(c, leader) > 5.5) { c.status = 'moving'; move(c, leader, st.speed, dt); }
+    if (!stationary && c.order === 'farm' && c.farmRadius && distance(c, c.home) > 1.2) { c.status = 'moving'; move(c, c.home, st.speed, dt); }
+    else if (!stationary && c.order === 'farm' && role !== 'frontline' && leader && distance(c, leader) > 5.5) { c.status = 'moving'; move(c, leader, st.speed, dt); }
     return;
   }
   c.targetId = target.id;
   const d = distance(c, target);
   let desired = role === 'frontline' ? Math.max(1.25, st.range - 0.25) : Math.min(st.range * 0.78, role === 'support' ? 3.5 : st.range - 0.5);
-  if (role === 'support' && leader && distance(c, leader) > 8 && d > desired) {
+  if (!stationary && role === 'support' && leader && distance(c, leader) > 8 && d > desired) {
     // Move partway toward the engagement, then reassess next step rather than chase continuously.
     const toward = distance(c, leader) > 5.5 ? leader : target;
     c.status = 'moving'; move(c, toward, st.speed, dt); return;
@@ -2058,8 +2073,8 @@ function tickCharacter(s, c, dt) {
   // desired+0.45 can park melee units just outside reach, where both sides
   // stand frozen without ever resolving the attack.
   const closeTo = Math.min(desired + 0.45, st.range - 0.1);
-  if ((d > closeTo || !clearFloorLine(c.mapId,c,target)) && (bossFocus || distance(target, anchor) <= leash)) { c.status = 'moving'; move(c, target, st.speed, dt); return; }
-  if (d < desired - 0.8 && role !== 'frontline') {
+  if (!stationary && (d > closeTo || !clearFloorLine(c.mapId,c,target)) && (bossFocus || distance(target, anchor) <= leash)) { c.status = 'moving'; move(c, target, st.speed, dt); return; }
+  if (!stationary && d < desired - 0.8 && role !== 'frontline') {
     const dx = c.x - target.x, dy = c.y - target.y, length = Math.hypot(dx, dy) || 1;
     const retreatPoint = { x: c.x + dx / length * Math.min(1.1, desired - d), y: c.y + dy / length * Math.min(1.1, desired - d) };
     const before = { x: c.x, y: c.y };

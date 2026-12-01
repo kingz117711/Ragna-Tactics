@@ -254,7 +254,8 @@
 
         <div id="pane-orders" class="command-pane command-orders" role="tabpanel" aria-labelledby="tab-orders">
           <div class="auto-row">
-            <button type="button" id="auto-battle" data-action="auto" aria-haspopup="dialog" title="Configure auto-battle targets and range (O)"><span aria-hidden="true">◎</span> Auto-battle <small id="auto-battle-status"></small><kbd>O</kbd></button>
+            <button type="button" id="auto-battle" data-action="auto" aria-expanded="false" aria-controls="auto-popover" title="Configure auto-battle targets and range (O)"><span aria-hidden="true">◎</span> Auto-battle <kbd>O</kbd></button>
+            <section id="auto-popover" class="auto-popover" aria-label="Auto-battle settings" hidden></section>
             <span class="auto-row-hint">Choose monsters and hunting range</span>
           </div>
           <div class="battle-row">

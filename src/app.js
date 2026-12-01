@@ -1,5 +1,5 @@
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
-import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
+import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
 
@@ -103,6 +103,7 @@ function hubMarkup(activeId) {
 function html(id, content) { const el = $(id); if (el && el.innerHTML !== content) el.innerHTML = content; }
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500); }
 function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) {
+  closeAutoBattle();
   const wasOpen = modal.open;
   const prevHub = currentHubTab;
   currentHubTab = hub;
@@ -439,11 +440,13 @@ function openWorldGate() {
 }
 function switchMap(id) {
   if (!MAPS[id]) return;
+  closeAutoBattle();
   activeMapRegion = null; mapRegionOpener = null; navSignature = '';
   renderer.mapId = id; syncAmbientMap(id); renderer.fit(); orderMode = null; renderUI();
 }
 function selectedCharacters() { return state.characters.filter(c => selected.has(c.id)); }
 function setSelection(id, multiple = false) {
+  closeAutoBattle();
   if (!multiple) selected = new Set([id]); else if (selected.has(id)) selected.delete(id); else selected.add(id);
   inspectorKey = ''; renderUI(); renderWorkspace();
 }
@@ -481,11 +484,7 @@ function renderUI() {
     resume: !!units.length && activeOrders.every(v => v === 'farm'), retreat: !!units.length && activeOrders.every(v => v === 'retreat') };
   for (const [action, value] of Object.entries(pressed)) document.querySelector(`[data-action="${action}"]`).setAttribute('aria-pressed', String(value));
   const autoButton = $('auto-battle');
-  if (autoButton) {
-    const enabled = units.filter(c => c.autoBattle?.enabled !== false).length;
-    $('auto-battle-status').textContent = !units.length ? '' : enabled === units.length ? 'ON' : enabled === 0 ? 'OFF' : 'MIXED';
-    autoButton.dataset.active = String(!!units.length && enabled === units.length);
-  }
+  if (autoButton) autoButton.dataset.active = String(!!units.length && units.every(c => c.autoBattle?.enabled !== false));
   $('hunt-tools').hidden = orderMode !== 'rally';
   $('order-instruction').textContent = orderMode === 'rally' ? 'Tap the centre of your hunting area · Esc to cancel' : 'Choose a destination · Esc to cancel';
   $('battlefield').style.cursor = orderMode ? 'crosshair' : hovered ? 'pointer' : 'grab';
@@ -2218,6 +2217,7 @@ document.addEventListener('click', event => {
   const clickedWorldGate = !orderMode && event.target === battlefieldNode && battlefieldRect
     && renderer?.worldGateHit(event.clientX - battlefieldRect.left, event.clientY - battlefieldRect.top);
   if (activeMapRegion && !event.target.closest('#map-destinations, [data-map-region]') && !clickedWorldGate) closeMapRegion();
+  if (!$('auto-popover').hidden && !event.target.closest('#auto-popover, #auto-battle')) closeAutoBattle();
   if (commandTab === 'party' && !event.target.closest('.command-deck, dialog')) {
     commandTab = 'orders';
     renderCommandDeck();
@@ -2494,12 +2494,15 @@ document.addEventListener('click', event => {
     if (issue({ type: 'potion-buy', ids: [id], quantity }, { quiet: true })) { toast('Red Potions bought.'); shop(); }
     return;
   }
-  if (event.target.closest('[data-auto-cancel]')) { closeModal(); return; }
+  if (event.target.closest('[data-auto-cancel]')) { closeAutoBattle({focus:true}); return; }
+  const stand = event.target.closest('[data-auto-standing]');
+  if (stand) { stand.setAttribute('aria-pressed', String(stand.getAttribute('aria-pressed') !== 'true')); return; }
   if (event.target.closest('[data-auto-apply]')) {
     const cmd = { type:'auto-battle', enabled:$('auto-enabled').checked,
-      target:modal.querySelector('input[name="auto-target"]:checked')?.value,
-      radius:Number($('auto-range').value), wholeMap:$('auto-whole-map').checked };
-    if (issue(cmd, {quiet:true})) { closeModal(); toast(cmd.enabled ? 'Auto-battle settings applied.' : 'Auto-battle targeting off.'); }
+      target:$('auto-popover').querySelector('input[name="auto-target"]:checked')?.value,
+      radius:Number($('auto-range').value), wholeMap:$('auto-whole-map').checked,
+      standing:$('auto-standing').getAttribute('aria-pressed') === 'true' };
+    if (issue(cmd, {quiet:true})) { closeAutoBattle({focus:true}); toast(cmd.enabled ? 'Auto-battle settings applied.' : 'Auto-battle targeting off.'); }
     return;
   }
   if (event.target.closest('[data-buy-blue-potion]')) {
@@ -2511,7 +2514,7 @@ document.addEventListener('click', event => {
     if (action === 'deploy') deployment();
     else if (action === 'merchant') shop();
     else if (action === 'party-new') partyCreate();
-    else if (action === 'sheet') setWorkspace(true);
+    else if (action === 'sheet') { commandTab = 'orders'; renderCommandDeck(); setWorkspace(true); }
     else if (action === 'job-notice') {
       const next = state.characters.find(v => v.jobLevel >= promotionLevel(v.job) && v.level >= promotionRequirement(v.job).baseLevel);
       if (next) advanceJob(next.id);
@@ -2891,32 +2894,70 @@ $('stack-close').onclick = () => {
 // whenever the mouse was off-centre). The buttons and keyboard use the same
 // centre-anchored renderer.zoom with the same shared zoom limits.
 canvas.addEventListener('wheel', event => { if (!ready) return; event.preventDefault(); renderer.zoom(Math.exp(-event.deltaY * 0.001)); renderUI(); }, { passive: false });
+function closeAutoBattle({ focus = false } = {}) {
+  const popover = $('auto-popover');
+  if (!popover || popover.hidden) return;
+  popover.hidden = true;
+  $('auto-battle').setAttribute('aria-expanded', 'false');
+  if (renderer) renderer.autoBattlePreview = [];
+  if (focus) $('auto-battle').focus({preventScroll:true});
+}
 function autoBattleDialog() {
+  const popover = $('auto-popover');
+  if (!popover.hidden) { closeAutoBattle({focus:true}); return; }
   const units = selectedCharacters();
   if (!units.length) return toast('Select adventurers first.');
-  const settings = units[0].autoBattle || { enabled:true, target:'all', radius:32, wholeMap:false };
+  const settings = units[0].autoBattle || { enabled:true, target:'all', radius:32, wholeMap:false, standing:false };
   const maps = [...new Set(units.map(c => c.mapId).filter(Boolean))];
   if (!maps.length) maps.push(renderer.mapId);
-  const kinds = [...new Set(maps.flatMap(id => state.maps[id].monsters.map(m => m.kind)))].filter(id => PLACED_MONSTERS.includes(id));
-  // Keep an existing selection visible when the user changes maps.
-  if (settings.target !== 'all' && !kinds.includes(settings.target)) kinds.push(settings.target);
-  kinds.sort((a,b) => MONSTERS[a].name.localeCompare(MONSTERS[b].name));
-  showModal('Auto-battle', `<div class="auto-settings">
-    <p>Choose what ${units.length === 1 ? esc(units[0].name) + ' hunts' : `the ${units.length} selected adventurers hunt`}. ${units.length > 1 ? 'Showing the first adventurer’s settings; applying replaces settings for the selection.' : 'Settings apply to this adventurer.'}</p>
+  const monsters = maps.flatMap(id => state.maps[id].monsters).filter(m => PLACED_MONSTERS.includes(m.kind));
+  const entries = new Map();
+  for (const m of monsters) {
+    const def = MONSTERS[m.kind];
+    const boss = def.mvp || (MAPS[m.mapId].boss && MAPS[m.mapId].monster === m.kind);
+    const type = boss ? 'MVP' : m.isMiniBoss ? 'Mini-boss' : null;
+    if (!m.isElite || !entries.has(m.kind)) entries.set(m.kind, {kind:m.kind, type});
+    if (m.isElite) entries.set('elite:' + m.kind, {kind:m.kind, type:'Elite'});
+  }
+  if (settings.target !== 'all' && !entries.has(settings.target)) {
+    const elite = settings.target.startsWith('elite:');
+    const kind = elite ? settings.target.slice(6) : settings.target;
+    if (MONSTERS[kind]) entries.set(settings.target, {kind, type:elite ? 'Elite' : MONSTERS[kind].mvp ? 'MVP' : null});
+  }
+  const rows = [...entries.entries()].sort((a,b) => MONSTERS[a[1].kind].name.localeCompare(MONSTERS[b[1].kind].name) || Number(a[0].startsWith('elite:')) - Number(b[0].startsWith('elite:')));
+  popover.innerHTML = `<div class="auto-settings">
+    <div class="auto-popover-heading"><div><span class="eyebrow">FIELD AUTOMATION</span><h3>Auto-battle</h3></div><button type="button" data-auto-cancel aria-label="Close auto-battle settings">×</button></div>
+    <p>${units.length === 1 ? esc(units[0].name) : `${units.length} selected adventurers`}${units.length > 1 ? ' · applying replaces their settings' : ''}</p>
     <label class="auto-enabled"><input id="auto-enabled" type="checkbox" ${settings.enabled ? 'checked' : ''}> Automatically target monsters</label>
     <fieldset class="auto-targets"><legend>Target monsters</legend>
-      <label><input type="radio" name="auto-target" value="all" ${settings.target === 'all' ? 'checked' : ''}><span><strong>All monsters</strong><small>Any enemy in range</small></span></label>
-      ${kinds.map(id => `<label><input type="radio" name="auto-target" value="${esc(id)}" ${settings.target === id ? 'checked' : ''}><span><strong>${esc(MONSTERS[id].name)}</strong><small>Lv. ${MONSTERS[id].level || 1}</small></span></label>`).join('')}
+      <label><input type="radio" name="auto-target" value="all" ${settings.target === 'all' ? 'checked' : ''}><span><strong>All monsters</strong><small>Any enemy</small></span></label>
+      ${rows.map(([id,entry]) => `<label><input type="radio" name="auto-target" value="${esc(id)}" ${settings.target === id ? 'checked' : ''}><span><strong>${esc(MONSTERS[entry.kind].name)} ${entry.type ? `<em class="auto-badge auto-badge-${entry.type === 'MVP' ? 'mvp' : entry.type === 'Elite' ? 'elite' : 'mini'}">[${entry.type}]</em>` : ''}</strong><small>Lv. ${MONSTERS[entry.kind].level || 1}</small></span></label>`).join('')}
     </fieldset>
     <div class="auto-range-setting"><label for="auto-range"><strong>Hunting range</strong><output id="auto-range-output">${settings.radius} units</output></label>
       <input id="auto-range" type="range" min="3" max="64" step="1" value="${settings.radius}" ${settings.wholeMap ? 'disabled' : ''}>
       <label><input type="checkbox" id="auto-whole-map" ${settings.wholeMap ? 'checked' : ''}> Cover the whole map</label>
-      <small>Range is measured from the farming area. Hold and support orders keep their own limits; manual focus still works when auto-battle is off.</small></div>
-    <div class="modal-footer"><button type="button" data-auto-cancel>Cancel</button><button type="button" class="primary" data-auto-apply>Apply settings</button></div>${modalError}
-  </div>`, 'FIELD · AUTOMATION');
-  modal.dataset.page = 'auto-battle';
+      <small>Unmarked farms start at your current location. Marked areas, Hold and support keep their own centre or limits.</small></div>
+    <button type="button" id="auto-standing" data-auto-standing aria-pressed="${Boolean(settings.standing)}">Stand still <span>Attack in weapon range without moving</span></button>
+    <div class="auto-popover-actions"><button type="button" data-auto-cancel>Cancel</button><button type="button" class="primary" data-auto-apply>Apply</button></div>
+  </div>`;
+  popover.hidden = false;
+  // On a phone, keep the selected adventurer and range visible above the
+  // compact, scrollable drawer while the setting is being adjusted.
+  const onField = units.find(c => c.mapId === renderer.mapId && c.hp > 0);
+  if (window.innerWidth <= 680 && onField) { renderer.centerOn(onField); renderer.followId = onField.id; }
+  $('auto-battle').setAttribute('aria-expanded', 'true');
+  $('auto-enabled').focus({preventScroll:true});
+}
+function autoRangePreview() {
+  if ($('auto-popover').hidden) return [];
+  const options = { enabled:$('auto-enabled').checked, radius:Number($('auto-range').value), wholeMap:$('auto-whole-map').checked,
+    standing:$('auto-standing').getAttribute('aria-pressed') === 'true' };
+  return selectedCharacters().filter(c => c.mapId === renderer.mapId && c.hp > 0).map(c => ({
+    ...autoBattleArea(state, options.enabled && options.standing && c.order === 'focus' ? {...c, order:'farm', home:{x:c.x,y:c.y}} : c, options, true), characterX:c.x, characterY:c.y,
+  }));
 }
 document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && !$('auto-popover').hidden) { closeAutoBattle({focus:true}); event.preventDefault(); return; }
   if (!ready || modal.open || event.ctrlKey || event.metaKey || event.altKey || ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName)) return;
   const key = event.key.toLowerCase();
   if (key === 'escape') {
@@ -2951,6 +2992,7 @@ function frame(now) {
     accumulator -= STEP;
   }
   const preview = orderMode === 'rally' && previewPointer ? renderer.world(previewPointer.x, previewPointer.y) : null;
+  renderer.autoBattlePreview = autoRangePreview();
   renderer.draw(state, selected, hovered, accumulator, preview && { ...preview, radius: Number(radiusControl.value) }, elapsed);
   if (now - lastMinimap >= 100) {
     renderer.drawMinimap($('minimap'), state, selected);

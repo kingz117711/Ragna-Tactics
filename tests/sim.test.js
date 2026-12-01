@@ -1064,3 +1064,59 @@ test('auto-battle species and shared SP potion rules agree during offline settle
   assert.deepEqual(offline.characters, live.characters);
   assert.deepEqual(offline.inventory, live.inventory);
 });
+
+test('standing auto-battle attacks in weapon range without chasing or kiting; explicit move wins', () => {
+  const s = createGame(); deploy(s, 'meadow', ['c1']);
+  const c = s.characters[0]; c.job='archer'; c.hp=stats(c).hp; c.sp=stats(c).sp;
+  Object.assign(c, {x:0,y:0,home:{x:0,y:0},order:'farm',targetId:null});
+  c.tactics.autoSkill = false;
+  const enemy = s.maps.meadow.monsters.find(m => m.kind==='fabre');
+  Object.assign(enemy,{x:stats(c).range+5,y:0,home:{x:stats(c).range+5,y:0},timer:100});
+  s.maps.meadow.monsters=[enemy];
+  assert.equal(command(s, {type:'auto-battle', ids:['c1'], enabled:true, target:'all', radius:32, wholeMap:false, standing:true}), null);
+  advance(s, 1); assert.equal(c.x,0); assert.equal(c.y,0); assert.equal(c.targetId,null);
+  Object.assign(enemy,{x:0.5,y:0,home:{x:0.5,y:0},timer:100});
+  const hp=enemy.hp; advance(s,1); assert.ok(enemy.hp < hp); assert.equal(c.x,0); assert.equal(c.y,0);
+  assert.equal(command(s,{type:'move',ids:['c1'],point:{x:5,y:0},individual:true}),null);
+  advance(s,1); assert.ok(c.x > 0, 'explicit movement overrides stationary automation');
+});
+
+test('elite auto targeting distinguishes an elite monster from its normal species', () => {
+  const s = createGame(); deploy(s, 'meadow', ['c1']);
+  const c=s.characters[0]; Object.assign(c,{x:0,y:0,home:{x:0,y:0},order:'farm',targetId:null,attackTimer:100});
+  c.tactics.autoSkill=false;
+  const normal=s.maps.meadow.monsters.find(m=>m.kind==='fabre' && !m.isElite);
+  const elite=s.maps.meadow.monsters.find(m=>m.isElite);
+  Object.assign(elite,{kind:'fabre',x:4,y:0,timer:100}); Object.assign(normal,{x:1,y:0,timer:100});
+  s.maps.meadow.monsters=[normal,elite];
+  const cfg={type:'auto-battle',ids:['c1'],enabled:true,target:'elite:fabre',radius:20,wholeMap:false,standing:false};
+  assert.equal(command(s,cfg),null); tick(s); assert.equal(c.targetId,elite.id);
+  assert.ok(command(s,{...cfg,target:'elite:nope'}));
+});
+
+test('stationary targeting and elite preference settle identically offline', () => {
+  const live=createGame(12); deploy(live,'meadow',['c1']);
+  const c=live.characters[0]; c.job='archer'; c.tactics.autoSkill=false;
+  command(live,{type:'auto-battle',ids:['c1'],enabled:true,target:'elite:fabre',radius:24,wholeMap:true,standing:true});
+  const position={x:c.x,y:c.y}, offline=structuredClone(live);
+  advance(live, 5, {effects:false}); settleOffline(offline,5);
+  assert.deepEqual(offline.characters,live.characters);
+  assert.equal(offline.characters[0].x,position.x); assert.equal(offline.characters[0].y,position.y);
+});
+
+test('auto-battle range preview matches the applied unmarked or marked farm centre', async () => {
+  const {autoBattleArea}=await import('../src/sim.js');
+  const s=createGame(); deploy(s,'meadow',['c1']); const c=s.characters[0];
+  Object.assign(c,{x:4,y:5,home:{x:0,y:0},order:'farm'});
+  const cfg={type:'auto-battle',ids:['c1'],enabled:true,target:'all',radius:12,wholeMap:false,standing:false};
+  const preview=autoBattleArea(s,c,cfg,true);
+  assert.deepEqual([preview.x,preview.y,preview.radius],[4,5,12]);
+  command(s,cfg);
+  const actual=autoBattleArea(s,c,c.autoBattle);
+  assert.deepEqual([actual.x,actual.y,actual.radius],[preview.x,preview.y,preview.radius]);
+  command(s,{type:'rally',ids:['c1'],individual:true,mapId:'meadow',point:{x:2,y:3},radius:6});
+  const marked=autoBattleArea(s,c,cfg,true);
+  command(s,cfg); const applied=autoBattleArea(s,c,c.autoBattle);
+  assert.deepEqual([marked.x,marked.y],[2,3]);
+  assert.deepEqual([applied.x,applied.y,applied.radius],[marked.x,marked.y,12]);
+});
