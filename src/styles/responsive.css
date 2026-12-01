@@ -497,7 +497,7 @@
   }
 
   .command-buttons {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 3px;
   }
 
@@ -758,4 +758,47 @@
     grid-auto-flow: column;
     justify-content: start;
   }
+}
+@media (max-width: 920px) {
+  .map-branch { grid-template-columns: minmax(0, 1fr); }
+  .map-destination-list { padding-top: 29px; padding-right: 4px; }
+  .map-destination { grid-template-columns: 30px minmax(0, 1fr); }
+  .map-destination-status { max-width: none; text-align: left; }
+}
+
+/* On narrow screens the party drawer is one scrollable column, not two
+   separately clipped rows. This keeps both potion sliders reachable by touch. */
+@media (max-width: 1080px) {
+  .command-party:not([hidden]) { grid-template-rows: max-content max-content; overflow-y: auto; overscroll-behavior: contain; }
+  .command-party .party-monitor-stack, .command-party .inspector { overflow: visible; }
+}
+@media (max-width: 680px) {
+  .command-deck:has(#pane-party:not([hidden])) .command-top-row {
+    position: fixed;
+    left: 20px;
+    right: 20px;
+    bottom: calc(96px + 52dvh - 36px);
+  }
+}
+@media (max-width: 680px) {
+  .command-deck:has(#pane-party:not([hidden])) .command-top-row {
+    background: var(--surface-modal);
+    border-radius: 6px;
+  }
+  .command-party:not([hidden]) { padding-bottom: 24px; }
+}
+@media (max-width: 680px) {
+  .command-deck { padding: 3px 8px; gap: 2px; }
+  .command-deck .command-tabs button { padding: 2px 8px; }
+  .command-deck:has(#field-console:not([hidden])) .field-console { padding: 1px 5px; }
+  .command-deck:has(#field-console:not([hidden])) .field-hotbar button { min-height: 22px; }
+  .command-deck:has(#field-console:not([hidden])) .command-buttons button,
+  .command-deck:has(#field-console:not([hidden])) .deploy-button { height: 28px; }
+  .command-deck:has(#field-console:not([hidden])) #auto-battle { min-height: 22px; height: 22px; }
+  .auto-popover:not([hidden]) { max-height: min(34dvh, 290px); }
+  .auto-popover .auto-targets { max-height: 80px; }
+}
+@media (min-width: 681px) and (max-width: 1080px) {
+  .chat-box { width: clamp(190px, 28%, 270px); min-width: 0; }
+  .command-deck { padding-left: 8px; padding-right: 8px; }
 }

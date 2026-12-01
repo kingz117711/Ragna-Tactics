@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createGame, command, advance } from '../src/sim.js';
 import { SAVE_KEY, BACKUP_KEY, encodeSave, decodeSave, saveGame, loadGame } from '../src/persistence.js';
 import { stats } from '../src/sim.js';
+import { MAPS } from '../src/data.js';
 const memory = () => { const map = new Map(); return { getItem: k => map.get(k) ?? null, setItem: (k, v) => map.set(k, v), removeItem: k => map.delete(k) }; };
 test('save round-trip preserves farming assignments, parties, ownership, and progression', () => {
   const s = createGame(); command(s, { type: 'party', ids: ['c1', 'c2'] }); command(s, { type: 'deploy', ids: ['c1'], mapId: 'meadow' }); advance(s, 15);
@@ -38,9 +39,9 @@ test('a new browser starts fresh without manufacturing offline time', () => {
 });
 test('legacy schema-v1 saves receive preset defaults and customized tactics round-trip', () => {
   const envelope = JSON.parse(encodeSave(createGame(), 1000));
-  for (const c of envelope.state.characters) delete c.tactics;
+  for (const c of envelope.state.characters) { delete c.tactics; delete c.autoBattle; }
   const old = decodeSave(JSON.stringify(envelope), 1000).state;
-  assert.deepEqual(old.characters[0].tactics, { autoSkill: true, healAt: 0.65, potionAt: 0.45, retreatAt: 0.22, targetPref: 'leader' });
+  assert.deepEqual(old.characters[0].tactics, { autoSkill: true, healAt: 0.65, potionAt: 0.45, retreatAt: 0, spPotionAt: 0, targetPref: 'leader' });
   command(old, { type: 'tactic-config', ids: ['c1'], key: 'potionAt', value: 0.7 });
   assert.equal(decodeSave(encodeSave(old, 2000), 2000).state.characters[0].tactics.potionAt, 0.7);
 });
@@ -63,7 +64,7 @@ test('pre-Dunes guilds gain a populated field with unique ids and empty card sto
   const s = createGame();
   delete s.maps.morroc; delete s.inventory.cards; delete s.inventory.socketed;
   const restored = decodeSave(encodeSave(s)).state;
-  assert.equal(restored.maps.morroc.monsters.length,8);
+  assert.equal(restored.maps.morroc.monsters.length,MAPS.morroc.count);
   assert.deepEqual(restored.inventory.cards,{});
   assert.deepEqual(decodeSave(encodeSave(restored)).state,restored);
 });
@@ -168,4 +169,44 @@ test('saves written before chat, friends, guild profile and collection records l
   assert.equal(state.guild.name, 'Ragna Guild');
   assert.deepEqual(state.inventory.pets, []);
   assert.equal(state.milestones.bountiesClaimed, 0);
+});
+
+test('auto-battle settings and SP thresholds persist; malformed configs are rejected', () => {
+  const s = createGame();
+  assert.equal(command(s, {type:'auto-battle', ids:['c1'], enabled:true, target:'fabre', radius:19, wholeMap:true}), null);
+  assert.equal(command(s, {type:'tactic-config', ids:['c1'], key:'spPotionAt', value:0.4}), null);
+  const roundtrip = decodeSave(encodeSave(s)).state.characters[0];
+  assert.deepEqual(roundtrip.autoBattle, {enabled:true, target:'fabre', radius:19, wholeMap:true, standing:false});
+  assert.equal(roundtrip.tactics.spPotionAt, 0.4);
+  for (const invalid of [{radius:193}, {target:'not-a-monster'}, {enabled:'yes'}, {wholeMap:1}]) {
+    const bad = JSON.parse(encodeSave(s)); Object.assign(bad.state.characters[0].autoBattle, invalid);
+    assert.throws(() => decodeSave(JSON.stringify(bad)), /invalid/);
+  }
+});
+
+test('standing and elite settings survive saves and older auto-battle saves migrate', () => {
+  const s=createGame();
+  assert.equal(command(s,{type:'auto-battle',ids:['c1'],enabled:true,target:'elite:fabre',radius:9,wholeMap:false,standing:true}),null);
+  assert.deepEqual(decodeSave(encodeSave(s)).state.characters[0].autoBattle,
+    {enabled:true,target:'elite:fabre',radius:9,wholeMap:false,standing:true});
+  const old=JSON.parse(encodeSave(s)); delete old.state.characters[0].autoBattle.standing;
+  assert.equal(decodeSave(JSON.stringify(old)).state.characters[0].autoBattle.standing,false);
+  for (const invalid of [null, 0, 'true']) {
+    const bad=JSON.parse(encodeSave(s)); bad.state.characters[0].autoBattle.standing=invalid;
+    assert.throws(()=>decodeSave(JSON.stringify(bad)));
+  }
+});
+
+test('maximum auto range and in-progress return cast survive saving and loading', () => {
+  const s=createGame(); command(s,{type:'deploy',ids:['c1'],mapId:'meadow'});
+  s.maps.meadow.monsters=[];
+  assert.equal(command(s,{type:'auto-battle',ids:['c1'],enabled:true,target:'all',radius:192,wholeMap:false}),null);
+  command(s,{type:'retreat',ids:['c1']}); advance(s,1);
+  const loaded=decodeSave(encodeSave(s)).state;
+  assert.equal(loaded.characters[0].autoBattle.radius,192);
+  assert.equal(loaded.characters[0].cast.kind,'retreat');
+  advance(loaded,1.9); assert.equal(loaded.characters[0].mapId,'meadow');
+  advance(loaded,0.1); assert.equal(loaded.characters[0].mapId,null);
+  const bad=JSON.parse(encodeSave(s)); bad.state.characters[0].order='farm';
+  assert.throws(()=>decodeSave(JSON.stringify(bad)),/invalid/);
 });

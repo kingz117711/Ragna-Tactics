@@ -159,22 +159,28 @@ test('out-of-bounds and non-finite movement orders cannot corrupt positions', ()
   assert.match(command(s, { type: 'move', ids, mapId: 'forest', point: { x: mapBounds('forest').x+1, y: 0 } }), /inside the battlefield/);
   assert.ok(s.characters.every(c => Number.isFinite(c.x)));
 });
-test('combat blocks redeployment, but Retreat recalls immediately and leaves a field effect', () => {
+test('combat blocks redeployment, but Retreat casts before recalling and leaves a field effect', () => {
   const s = createGame(); deploy(s); const c = s.characters[0], m = s.maps.meadow.monsters[0];
   m.x = c.x; m.y = c.y; m.targetId = c.id;
   assert.match(command(s, { type: 'deploy', ids: ['c1'], mapId: 'forest' }), /Retreat/);
   assert.equal(command(s, { type: 'retreat', ids: ['c1'] }), null);
+  assert.equal(c.mapId, 'meadow'); assert.equal(c.cast.kind, 'retreat');
+  assert.match(command(s, { type: 'deploy', ids: ['c1'], mapId: 'forest' }), /cast/);
+  advance(s, 2.9); assert.equal(c.mapId, 'meadow');
+  advance(s, 0.1);
   assert.equal(c.mapId, null); assert.equal(c.status, 'camp'); assert.equal(c.order, 'farm');
   assert.deepEqual([c.x, c.y], [0, 0]);
   assert.ok(s.effects.some(effect => effect.mapId === 'meadow' && effect.text === 'Butterfly Wing'));
   assert.equal(command(s, { type: 'deploy', ids: ['c1'], mapId: 'forest' }), null, 'the recalled adventurer can redeploy immediately');
 });
-test('automatic safety retreat returns to camp in one tick', () => {
+test('automatic safety retreat also requires a cast', () => {
   const s = createGame(); deploy(s, 'meadow', ['c1']);
   const c = s.characters[0];
   command(s, { type: 'tactic-config', ids: ['c1'], key: 'retreatAt', value: 0.8 });
   c.hp = Math.round(stats(c).hp * 0.55);
   tick(s);
+  assert.equal(c.mapId, 'meadow'); assert.equal(c.cast.kind, 'retreat');
+  advance(s, 3);
   assert.equal(c.mapId, null);
   assert.equal(c.status, 'camp');
   assert.equal(c.order, 'farm');
@@ -286,7 +292,7 @@ test('expedition goals progress in order, persist through completion, and unlock
   assert.equal(s.milestones.expeditionStep, 1);
   gainExp(s, s.characters[0], 0, 1000); gainExp(s, s.characters[1], 0, 1000); advance(s, 0.1);
   assert.equal(s.milestones.expeditionStep, 2);
-  command(s, { type: 'retreat', ids });
+  command(s, { type: 'retreat', ids }); advance(s, 3);
   assert.ok(s.characters.every(c => !c.mapId && c.status === 'camp'));
   assert.equal(command(s, { type: 'promote', ids: ['c1'], job: 'swordsman' }), null);
   assert.equal(s.milestones.expeditionStep, 2, 'one job choice does not complete the two-character job goal');
@@ -304,7 +310,7 @@ test('tactics customization is bounded at the command boundary and controls surv
   assert.equal(command(s, { type: 'tactic-config', ids: ['c1'], key: 'autoSkill', value: false }), null);
   assert.equal(command(s, { type: 'tactic-config', ids: ['c1'], key: 'potionAt', value: 0.7 }), null);
   assert.equal(command(s, { type: 'tactic-config', ids: ['c1'], key: 'retreatAt', value: 0 }), null);
-  assert.deepEqual(effectiveTactics(s.characters[0]), { autoSkill: false, healAt: 0.65, potionAt: 0.7, retreatAt: 0, targetPref: 'leader' });
+  assert.deepEqual(effectiveTactics(s.characters[0]), { autoSkill: false, healAt: 0.65, potionAt: 0.7, retreatAt: 0, spPotionAt: 0, targetPref: 'leader' });
   deploy(s, 'meadow', ['c1']); command(s, { type: 'move', ids: ['c1'], point: { x: 6, y: 6 } }); advance(s, 8);
   command(s, { type: 'resume', ids: ['c1'] }); assert.equal(s.characters[0].order, 'farm');
   assert.equal(s.characters[0].tactics.potionAt, 0.7);
@@ -948,7 +954,7 @@ test('every field and dungeon spawns 3 RO species plus Elite and Mini-Boss varia
   const meadow = s.maps.meadow.monsters;
   assert.ok(meadow.some(m => m.kind === 'poring') && meadow.some(m => m.kind === 'fabre') && meadow.some(m => m.kind === 'lunatic'));
   const mini = meadow.find(m => m.isMiniBoss);
-  assert.ok(mini && mini.kind === 'mastering' && monsterLabel(mini) === '[Mini-Boss] Mastering');
+  assert.ok(mini && mini.kind === 'mastering' && monsterLabel(mini).startsWith('[Mini-Boss] Mastering'));
   const elite = meadow.find(m => m.isElite);
   assert.ok(elite && monsterMaxHp(elite) === Math.round(MONSTERS[elite.kind].hp * 2.2));
   assert.equal(monsterAtk(elite), Math.round(MONSTERS[elite.kind].atk * 1.35));
@@ -980,4 +986,177 @@ test('boss maps spawn Boss at slot 0 with 4 retinue bodyguards and clear retinue
   advance(s, 3);
   assert.equal(arena.bossDefeated, true);
   assert.ok(arena.monsters.every(m => m.hp <= 0), 'surviving retinue bodyguards clear when the Boss falls');
+});
+
+test('attack motion holds an automated fighter still, but a manual move cancels it', () => {
+  const s = createGame(42);
+  deploy(s, 'meadow', ['c1']);
+  const c = s.characters[0], m = s.maps.meadow.monsters[0];
+  c.tactics.autoSkill = false;
+  Object.assign(c, { x: m.x + 1, y: m.y, home: { x: m.x, y: m.y }, targetId: m.id, order: 'focus', attackTimer: 0 });
+  tick(s, 0.1);
+  assert.ok(c.attackFlash > 0);
+  const before = { x: c.x, y: c.y };
+  m.x += 5;
+  tick(s, 0.1);
+  assert.deepEqual({ x: c.x, y: c.y }, before);
+  assert.equal(command(s, { type: 'move', ids: ['c1'], point: { x: c.x + 4, y: c.y } }), null);
+  tick(s, 0.1);
+  assert.equal(c.attackFlash, 0);
+  assert.notDeepEqual({ x: c.x, y: c.y }, before);
+});
+
+test('manual skills cannot fire during an explicit move order', () => {
+  const s = createGame(91);
+  const c = s.characters[0];
+  c.job = 'swordsman';
+  deploy(s, 'meadow', ['c1']);
+  const mob = s.maps.meadow.monsters[0];
+  mob.x = c.x + 1; mob.y = c.y; c.targetId = mob.id;
+  assert.equal(command(s, { type: 'move', ids: ['c1'], mapId: 'meadow', point: { x: c.x + 3, y: c.y } }), null);
+  const hp = mob.hp, sp = c.sp;
+  assert.ok(command(s, { type: 'skill', ids: ['c1'] }));
+  assert.equal(mob.hp, hp);
+  assert.equal(c.sp, sp);
+});
+
+test('auto-battle validates, filters monsters and range, and leaves manual focus available', () => {
+  const s = createGame(); deploy(s, 'meadow', ['c1']);
+  const c = s.characters[0];
+  Object.assign(c, { x:0, y:0, home:{x:0,y:0}, order:'farm', targetId:null, attackTimer:100 });
+  c.tactics.autoSkill = false;
+  const poring = s.maps.meadow.monsters.find(m => m.kind === 'poring');
+  const fabre = s.maps.meadow.monsters.find(m => m.kind === 'fabre');
+  Object.assign(poring, { x:2, y:0, timer:100 });
+  Object.assign(fabre, { x:12, y:0, timer:100 });
+  s.maps.meadow.monsters = [poring, fabre];
+  const config = {type:'auto-battle', ids:['c1'], enabled:true, target:'fabre', radius:6, wholeMap:false};
+  const before = structuredClone(c.autoBattle);
+  for (const invalid of [{radius:0}, {radius:3.2}, {target:'fake'}, {enabled:1}, {wholeMap:'yes'}]) {
+    assert.ok(command(s, {...config, ...invalid})); assert.deepEqual(c.autoBattle, before);
+  }
+  assert.equal(command(s, config), null);
+  tick(s); assert.equal(c.targetId, null, 'matching enemy outside radius is ignored');
+  assert.equal(command(s, {...config, wholeMap:true}), null);
+  tick(s); assert.equal(c.targetId, fabre.id, 'whole map finds the selected species');
+  assert.equal(command(s, {...config, enabled:false, wholeMap:true}), null);
+  tick(s); assert.equal(c.targetId, null, 'disabled auto-battle does not acquire a target');
+  assert.equal(command(s, {type:'focus', ids:['c1'], targetId:poring.id}), null);
+  tick(s); assert.equal(c.targetId, poring.id, 'manual focus ignores the auto filter');
+});
+
+test('SP auto potions use actual shared Blue Potion stock with validated purchases', () => {
+  const s = createGame();
+  assert.ok(command(s, {type:'blue-potion-buy', ids:['c1'], quantity:0}));
+  assert.ok(command(s, {type:'blue-potion-buy', ids:['c1'], quantity:2}));
+  assert.equal(command(s, {type:'blue-potion-buy', ids:['c1'], quantity:1}), null);
+  assert.equal(s.inventory.zeny, 50); assert.equal(s.inventory.items.blue_potion, 1);
+  assert.ok(command(s, {type:'tactic-config', ids:['c1'], key:'spPotionAt', value:1}));
+  assert.equal(command(s, {type:'tactic-config', ids:['c1'], key:'spPotionAt', value:0.5}), null);
+  deploy(s, 'meadow', ['c1']);
+  const c = s.characters[0]; c.sp = 0; c.tactics.autoSkill = false;
+  tick(s); assert.equal(s.inventory.items.blue_potion, 0); assert.ok(c.sp > 40);
+  c.sp = 0; tick(s); assert.ok(c.sp < 1, 'empty stock does not restore SP');
+});
+
+test('auto-battle species and shared SP potion rules agree during offline settlement', () => {
+  const live = createGame(84); deploy(live, 'meadow', ['c1']);
+  const c = live.characters[0];
+  c.sp = 0; c.tactics.spPotionAt = 0.5; c.tactics.autoSkill = false;
+  live.inventory.items.blue_potion = 2;
+  command(live, {type:'auto-battle', ids:['c1'], enabled:true, target:'fabre', radius:12, wholeMap:true});
+  const offline = structuredClone(live);
+  advance(live, 5, {effects:false}); settleOffline(offline, 5);
+  assert.deepEqual(offline.characters, live.characters);
+  assert.deepEqual(offline.inventory, live.inventory);
+});
+
+test('standing auto-battle attacks in weapon range without chasing or kiting; explicit move wins', () => {
+  const s = createGame(); deploy(s, 'meadow', ['c1']);
+  const c = s.characters[0]; c.job='archer'; c.hp=stats(c).hp; c.sp=stats(c).sp;
+  Object.assign(c, {x:0,y:0,home:{x:0,y:0},order:'farm',targetId:null});
+  c.tactics.autoSkill = false;
+  const enemy = s.maps.meadow.monsters.find(m => m.kind==='fabre');
+  Object.assign(enemy,{x:stats(c).range+5,y:0,home:{x:stats(c).range+5,y:0},timer:100});
+  s.maps.meadow.monsters=[enemy];
+  assert.equal(command(s, {type:'auto-battle', ids:['c1'], enabled:true, target:'all', radius:32, wholeMap:false, standing:true}), null);
+  advance(s, 1); assert.equal(c.x,0); assert.equal(c.y,0); assert.equal(c.targetId,null);
+  Object.assign(enemy,{x:0.5,y:0,home:{x:0.5,y:0},timer:100});
+  const hp=enemy.hp; advance(s,1); assert.ok(enemy.hp < hp); assert.equal(c.x,0); assert.equal(c.y,0);
+  assert.equal(command(s,{type:'move',ids:['c1'],point:{x:5,y:0},individual:true}),null);
+  advance(s,1); assert.ok(c.x > 0, 'explicit movement overrides stationary automation');
+});
+
+test('elite auto targeting distinguishes an elite monster from its normal species', () => {
+  const s = createGame(); deploy(s, 'meadow', ['c1']);
+  const c=s.characters[0]; Object.assign(c,{x:0,y:0,home:{x:0,y:0},order:'farm',targetId:null,attackTimer:100});
+  c.tactics.autoSkill=false;
+  const normal=s.maps.meadow.monsters.find(m=>m.kind==='fabre' && !m.isElite);
+  const elite=s.maps.meadow.monsters.find(m=>m.isElite);
+  Object.assign(elite,{kind:'fabre',x:4,y:0,timer:100}); Object.assign(normal,{x:1,y:0,timer:100});
+  s.maps.meadow.monsters=[normal,elite];
+  const cfg={type:'auto-battle',ids:['c1'],enabled:true,target:'elite:fabre',radius:20,wholeMap:false,standing:false};
+  assert.equal(command(s,cfg),null); tick(s); assert.equal(c.targetId,elite.id);
+  assert.ok(command(s,{...cfg,target:'elite:nope'}));
+});
+
+test('stationary targeting and elite preference settle identically offline', () => {
+  const live=createGame(12); deploy(live,'meadow',['c1']);
+  const c=live.characters[0]; c.job='archer'; c.tactics.autoSkill=false;
+  command(live,{type:'auto-battle',ids:['c1'],enabled:true,target:'elite:fabre',radius:24,wholeMap:true,standing:true});
+  const position={x:c.x,y:c.y}, offline=structuredClone(live);
+  advance(live, 5, {effects:false}); settleOffline(offline,5);
+  assert.deepEqual(offline.characters,live.characters);
+  assert.equal(offline.characters[0].x,position.x); assert.equal(offline.characters[0].y,position.y);
+});
+
+test('auto-battle range preview follows the adventurer even in a marked farm', async () => {
+  const {autoBattleArea}=await import('../src/sim.js');
+  const s=createGame(); deploy(s,'meadow',['c1']); const c=s.characters[0];
+  Object.assign(c,{x:4,y:5,home:{x:0,y:0},order:'farm'});
+  const cfg={type:'auto-battle',ids:['c1'],enabled:true,target:'all',radius:12,wholeMap:false,standing:false};
+  const preview=autoBattleArea(s,c,cfg,true);
+  assert.deepEqual([preview.x,preview.y,preview.radius],[4,5,12]);
+  command(s,cfg);
+  const actual=autoBattleArea(s,c,c.autoBattle);
+  assert.deepEqual([actual.x,actual.y,actual.radius],[preview.x,preview.y,preview.radius]);
+  command(s,{type:'rally',ids:['c1'],individual:true,mapId:'meadow',point:{x:2,y:3},radius:6});
+  const marked=autoBattleArea(s,c,cfg,true);
+  command(s,cfg); const applied=autoBattleArea(s,c,c.autoBattle);
+  assert.deepEqual([marked.x,marked.y],[4,5]);
+  c.x=7; c.y=8; assert.deepEqual([autoBattleArea(s,c,c.autoBattle).x,autoBattleArea(s,c,c.autoBattle).y],[7,8]);
+  assert.deepEqual([applied.x,applied.y,applied.radius],[marked.x,marked.y,12]);
+});
+
+test('moving range searches from the current position and accepts up to 192 units', () => {
+  const s=createGame(); deploy(s,'meadow',['c1']); const c=s.characters[0];
+  c.tactics.autoSkill=false; c.attackTimer=100;
+  Object.assign(c,{x:0,y:0,home:{x:0,y:0},order:'farm'});
+  const m=s.maps.meadow.monsters[0]; Object.assign(m,{x:20,y:0,timer:100,targetId:null}); s.maps.meadow.monsters=[m];
+  const cfg={type:'auto-battle',ids:['c1'],enabled:true,target:'all',radius:10,wholeMap:false};
+  assert.equal(command(s,cfg),null); tick(s); assert.equal(c.targetId,null);
+  c.x=12; tick(s); assert.equal(c.targetId,m.id);
+  assert.equal(command(s,{...cfg,radius:192}),null);
+  assert.ok(command(s,{...cfg,radius:193}));
+});
+
+test('retreat casts can be cancelled by a move, survive damage, and do not survive defeat', () => {
+  const s=createGame(); deploy(s,'meadow',['c1']); const c=s.characters[0];
+  s.maps.meadow.monsters=[];
+  command(s,{type:'retreat',ids:['c1']}); advance(s,1);
+  assert.equal(c.cast.kind,'retreat');
+  command(s,{type:'move',ids:['c1'],point:{x:c.x+2,y:c.y}});
+  assert.equal(c.cast,null); assert.equal(c.order,'move'); advance(s,3); assert.equal(c.mapId,'meadow');
+  const m=createGame().maps.meadow.monsters[0]; Object.assign(m,{x:c.x,y:c.y,home:{x:c.x,y:c.y},targetId:c.id,timer:0,attackFlash:0});
+  s.maps.meadow.monsters=[m]; c.hp=stats(c).hp; c.potions=0;
+  command(s,{type:'retreat',ids:['c1']}); const hp=c.hp; advance(s,0.5);
+  assert.ok(c.hp<hp); assert.equal(c.cast.kind,'retreat');
+  c.hp=0; tick(s); assert.equal(c.status,'down'); assert.equal(c.cast,null); assert.equal(c.mapId,null);
+});
+
+test('a field return cast settles with the same timing online and offline', () => {
+  const live=createGame(); deploy(live,'meadow',['c1']); live.maps.meadow.monsters=[];
+  command(live,{type:'retreat',ids:['c1']}); advance(live,1,{effects:false});
+  const offline=structuredClone(live); advance(live,2,{effects:false}); settleOffline(offline,2);
+  assert.deepEqual(offline.characters,live.characters); assert.equal(live.characters[0].mapId,null);
 });

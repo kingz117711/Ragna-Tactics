@@ -39,7 +39,7 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
   });
 }
 
-test('healing tactics are shown for ally healers only and roster context-menu opens the sheet', async ({ page }) => {
+test('auto potions replace healing tactics for every class and roster context-menu opens the sheet', async ({ page }) => {
   const state = createGame();
   Object.assign(state.characters[0], { job: 'assassin', level: 30, jobLevel: 20 });
   Object.assign(state.characters[1], { job: 'acolyte', level: 30, jobLevel: 20 });
@@ -51,7 +51,8 @@ test('healing tactics are shown for ally healers only and roster context-menu op
   await page.locator('[data-command-tab="party"]').click();
   await expect(page.locator('#inspector [data-tactics-key="healAt"]')).toHaveCount(0);
   await page.locator('#roster [data-character="c2"]').click();
-  await expect(page.locator('#inspector [data-tactics-key="healAt"]')).toHaveCount(1);
+  await expect(page.locator('#inspector [data-tactics-key="healAt"]')).toHaveCount(0);
+  await expect(page.locator('#inspector [data-tactics-key="spPotionAt"]')).toHaveCount(1);
   await page.locator('#roster [data-character="c2"]').click({ button: 'right' });
   await expect(page.locator('#adventurer-panel')).toBeVisible();
   await expect(page.locator('#workspace-tabs')).toContainText('Overview');

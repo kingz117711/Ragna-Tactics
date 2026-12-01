@@ -49,8 +49,9 @@ priority and an explicit way to return to the previous assignment.
 - No permanent death. Defeat returns a unit to camp; it remains down until explicit
   recovery. Camp recovery is free during the prototype.
 - Deployment is instantaneous while not engaged. During combat, redeployment and
-  map switching are refused until the player invokes Retreat; Retreat immediately
-  recalls the selected adventurers to camp and shows a brief field-side return effect.
+  map switching are refused until the player invokes Retreat; Retreat casts for three
+  seconds before recalling the selected adventurers to camp and showing a brief
+  field-side return effect. Movement cancels the cast; damage does not, but defeat does.
 - Party-linked units share deployment/movement orders, prioritize the leader's
   target, and receive a single EXP pool with a 12% bonus. Members must be alive,
   on the same map, and within reward range. Support heals its own party or itself.

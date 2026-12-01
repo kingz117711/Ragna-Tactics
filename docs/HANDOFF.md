@@ -262,8 +262,8 @@ camera position when they open and close. Reduced-motion users get no panel or
 order animation.
 
 Rules to keep: redeploying starts a fresh expedition and clears the old hunting area.
-Redeploying or switching maps while in a fight is refused; invoke Retreat for an
-immediate return to camp. Terrain is decorative and has no collision yet. Detailed chunks use a 160-entry
+Redeploying or switching maps while in a fight is refused; invoke Retreat for a
+three-second cast before returning to camp. Terrain is decorative and has no collision yet. Detailed chunks use a 160-entry
 cache. The wide view uses a separate three-map overview cache.
 
 Open gaps: the field packages are authored/procedurally assembled rather than
@@ -393,8 +393,7 @@ The left rail now renders the six atlas regions; opening one branches to a bound
 scrollable destination list on the right (a phone sheet above the command dock).
 South Prontera's World Gate is both a visible field object and a clickable canvas
 hit target; its activation pulse and button route open the Prontera destinations.
-Manual and HP-safety retreats now return to camp immediately and leave a short
-field-side `Recalled to camp` effect. Deployment remains blocked during combat
+Manual and legacy HP-safety retreats cast for three seconds before returning to camp and leaving a short field-side Butterfly Wing effect. Deployment remains blocked during combat
 until the player chooses Retreat.
 
 Visual captures include the requested South Prontera 11%, Payon Forest 14%, Sograt

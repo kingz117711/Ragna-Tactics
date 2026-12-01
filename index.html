@@ -249,26 +249,19 @@
 
         <section id="field-console" class="field-console" aria-label="Selected adventurer orders" hidden>
           <div id="individual-orders" class="individual-orders"></div>
-          <div id="field-hotbar" class="field-hotbar" aria-label="Selected adventurer skills"></div>
+          <div id="field-hotbar" class="field-hotbar"><button type="button" data-action="auto-skills">✦ Auto skills <span>Configure ↗</span></button></div>
         </section>
 
         <div id="pane-orders" class="command-pane command-orders" role="tabpanel" aria-labelledby="tab-orders">
           <div class="auto-row">
-            <button type="button" id="auto-battle" data-action="auto" aria-pressed="true" title="Auto-battle: skills, potions, healing and retreat follow the selected tactic (O)"><span aria-hidden="true">⚙</span>Auto-battle<kbd>O</kbd></button>
-            <div class="tactic-chips" role="group" aria-label="Tactic presets">
-              <button type="button" data-tactic="safe" title="Safe farming — heal and retreat early, assist the leader">Safe</button>
-              <button type="button" data-tactic="balanced" title="Balanced — steady thresholds, nearest enemy">Balanced</button>
-              <button type="button" data-tactic="aggressive" title="Aggressive — push hard, retreat late">Aggro</button>
-              <button type="button" data-tactic="farmer" title="Cautious farmer — survivability first">Farmer</button>
-              <button type="button" data-tactic="boss" title="Boss hunt — focus fire, hold the line">Boss</button>
-            </div>
+            <button type="button" id="auto-battle" data-action="auto" aria-expanded="false" aria-controls="auto-popover" title="Configure auto-battle targets and range (O)"><span aria-hidden="true">◎</span> Auto-battle <kbd>O</kbd></button>
+            <section id="auto-popover" class="auto-popover" aria-label="Auto-battle settings" hidden></section>
+            <span class="auto-row-hint">Choose monsters and hunting range</span>
           </div>
           <div class="battle-row">
             <div class="command-buttons">
               <button type="button" data-action="move" title="Move the party to a point (M)"><span>➤</span>Move<kbd>M</kbd></button>
-              <button type="button" data-action="hold" title="Hold current position (H)"><span>◇</span>Hold<kbd>H</kbd></button>
-              <button type="button" data-action="skill" title="Use selected character's skill (Q)"><span>✧</span>Skill<kbd>Q</kbd></button>
-              <button type="button" data-action="retreat" class="retreat" title="Return to camp immediately (T)"><span>↩</span>Retreat<kbd>T</kbd></button>
+              <button type="button" data-action="retreat" class="retreat" title="Cast for 3 seconds to return to camp (T); movement cancels"><span>↩</span>Retreat<kbd>T</kbd></button>
             </div>
             <button class="primary deploy-button" type="button" data-action="deploy">Deploy <span>↗</span></button>
           </div>

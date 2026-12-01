@@ -12,6 +12,23 @@ const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 // edge; the camera and chunk grid use the same padded extent.
 const visual = mapId => groundExtent(mapId);
 export const FIELD_SPRITE_SCALE = 1.2;
+// Only attacks are bounded; native idle/walk actions need an unbounded clock.
+export function animationElapsedMs(stance, elapsedMs, swingMs) {
+  return stance === 'attack' ? Math.min(Math.max(0, elapsedMs), swingMs) : Math.max(0, elapsedMs);
+}
+// Keep visual recovery independent from the simulation's short damage flash.
+export function animationState(last, unit, now, swingMs, hero = false) {
+  const swungAgain = unit.stance === 'attack' && (!last || last.stance !== 'attack' ||
+    (unit.attackSwing || 0) !== last.swing || unit.attackFlash > last.flash + 1e-6);
+  let swungAt = swungAgain ? now : (last?.swungAt ?? -Infinity);
+  const moving = unit.stance === 'walk' || (hero && unit.order === 'move');
+  if (moving) swungAt = -Infinity;
+  const attackActive = !moving && (unit.stance === 'attack' || (now - swungAt) * 1000 < swingMs);
+  const drawStance = attackActive ? 'attack' : unit.stance === 'attack' ? 'idle' : unit.stance;
+  const started = last?.drawStance === drawStance ? last.started : now;
+  return { stance: unit.stance, drawStance, flash: unit.attackFlash,
+    swing: unit.attackSwing || 0, started, swungAt };
+}
 const CHUNK = 8;          // world units per cached terrain chunk
 const CHUNK_CACHE = 160;  // bounded cache; covers a full South Prontera view plus margin, ≈40 MB worst case
 const CHUNK_BUILD_BUDGET = 2;   // new chunks per frame at most; the overview underneath already looks like the map
@@ -52,7 +69,7 @@ const EFFECT_EXTRA = {
 // Fit pushed the zoom back up — the reported camera drift. The 1.24 crop step
 // keeps taps inside the playable bounds on narrow viewports, where the map's
 // top tip would otherwise sit just outside the rectangle the sim accepts.
-export const ZOOM_MIN = 0.08, ZOOM_MAX = 1.8;
+export const ZOOM_MIN = 0.2, ZOOM_MAX = 1.8;
 export function fitZoom(mapId, width, height) {
   const m = mapBounds(mapId);
   const b = { x: m.x + 2.5, y: m.y + 2.5 };
@@ -538,6 +555,34 @@ export class Renderer {
       if (c.destination) { const t = this.surface(c.destination.x, c.destination.y); ctx.setLineDash([5, 7]); ctx.strokeStyle = '#e8ca88aa'; ctx.lineWidth = 1.5 / z; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(t.x, t.y); ctx.stroke(); ctx.setLineDash([]); ellipse(ctx, t.x, t.y, 13, 6, '#e8ca8830', '#e8ca88'); }
       if (c.order === 'hold') { const h = this.surface(c.home.x, c.home.y); ellipse(ctx, h.x, h.y, 95, 47, '#e8ca8808', '#e8ca8860'); }
     }
+    // Live, non-modal auto-battle preview. The ring uses the same anchor and
+    // distance as the simulation and follows the interpolated sprite. Standing
+    // mode adds the smaller weapon reach circle at the adventurer's feet.
+    for (const area of this.autoBattlePreview || []) {
+      const unit = s.characters.find(c => c.id === area.characterId);
+      const position = unit ? this.entityPosition(unit, previous, alpha) : {x:area.x, y:area.y};
+      ctx.save(); ctx.lineWidth = 2 / z; ctx.setLineDash([6 / z, 4 / z]);
+      if (Number.isFinite(area.radius)) {
+        const points = Array.from({length:96}, (_, i) => {
+          const angle = i * Math.PI * 2 / 96;
+          return this.surface(position.x + Math.cos(angle) * area.radius, position.y + Math.sin(angle) * area.radius);
+        });
+        polygon(ctx, points, '#6bdac624', '#81f4d8');
+      } else {
+        const b = mapBounds(this.mapId);
+        polygon(ctx, [this.surface(-b.x,-b.y), this.surface(b.x,-b.y), this.surface(b.x,b.y), this.surface(-b.x,b.y)], '#6bdac618', '#81f4d8');
+        const floor = this.floorOutline();
+        if (floor) { ctx.strokeStyle = '#81f4d8'; ctx.stroke(floor); }
+      }
+      if (area.standing) {
+        const reach = Array.from({length:64}, (_, i) => {
+          const angle = i * Math.PI * 2 / 64;
+          return this.surface(position.x + Math.cos(angle) * area.attackRadius, position.y + Math.sin(angle) * area.attackRadius);
+        });
+        ctx.setLineDash([]); polygon(ctx, reach, '#f6d47730', '#ffe49d');
+      }
+      ctx.restore();
+    }
     if (huntPreview && Math.abs(huntPreview.x) <= mapBounds(this.mapId).x && Math.abs(huntPreview.y) <= mapBounds(this.mapId).y) {
       const h = this.surface(huntPreview.x, huntPreview.y), radius = huntPreview.radius * Math.SQRT2;
       ctx.save(); ctx.lineWidth = 1.5 / z; ctx.setLineDash([6 / z, 4 / z]);
@@ -582,26 +627,18 @@ export class Renderer {
       else if (isEliteUnit) { ctx.lineWidth = 1.9 / z; ellipse(ctx, 0, 0, 27, 12, '#ff684226', '#ffbe5cd4'); }
       if (isSelected || hovered === c.id) { ctx.lineWidth = 2 / z; ellipse(ctx, 0, 0, hero ? 23 : 28, hero ? 10 : 12, isSelected ? '#e4cc8720' : '#e9866f18', hero ? '#edd79b' : '#e9866f'); }
       const last = this.animations.get(c.id);
-      // The simulation counts swings; a new count restarts the attack animation,
-      // which keeps every class's swing complete even at high attack speed.
-      const swungAgain = c.stance === 'attack' && ((c.attackSwing || 0) !== (last?.swing ?? (c.attackSwing || 0)) || c.attackFlash > (last?.flash ?? 0) + 1e-6);
-      const started = last?.stance === c.stance && !swungAgain ? last.started : s.time;
-      const swungAt = swungAgain ? s.time : (last?.swungAt ?? -Infinity);
-      // RO-feel pacing: play the sprite's full swing, but compressed into the
-      // simulation's attack window (attackFlash ≈ 0.4–0.5 s) rather than
-      // over-holding the attack pose across later sim decisions — the unit
-      // resumes walking/retargeting the moment the sim does.
-      const swingMs = hero ? this.sprites.attackMs(c) : 900;
-      const swingWindow = swungAgain || !last ? Math.max((c.attackFlash || 0.4) * 1000, 260) : (last.windowMs || 400);
-      this.animations.set(c.id, { stance: c.stance, flash: c.attackFlash, swing: c.attackSwing, started, swungAt, windowMs: swingWindow });
-      const swingRate = Math.max(1, swingMs / swingWindow);
-      const stillSwinging = (s.time + frameRemainder - swungAt) * 1000 < swingWindow;
-      const stance = c.stance === 'attack' || stillSwinging ? 'attack' : c.stance;
-      const animationStart = c.stance === 'attack' ? started : (stillSwinging ? swungAt : started);
-      const ms = Math.min(Math.max(0, s.time + frameRemainder - animationStart) * 1000 * swingRate, swingMs);
+      // Use native action delays. Finish a swing while the unit is stationary,
+      // but never draw it over actual movement or a manual movement order.
+      const nowTime = s.time + frameRemainder;
+      const swingMs = hero ? this.sprites.attackMs(c) : this.sprites.monsterAttackMs(c);
+      const current = animationState(last, c, nowTime, swingMs, hero);
+      this.animations.set(c.id, current);
+      const stance = current.drawStance;
+      const elapsedMs = Math.max(0, (nowTime - (stance === 'attack' ? current.swungAt : current.started)) * 1000);
+      const ms = animationElapsedMs(stance, elapsedMs, swingMs);
       const unitScale = hero ? FIELD_SPRITE_SCALE : FIELD_SPRITE_SCALE * (isBossUnit ? 1.24 : isMiniBossUnit ? 1.18 : isEliteUnit ? 1.12 : 1);
       const frame = hero ? this.sprites.hero(ctx,c,ms,stance,c.direction,FIELD_SPRITE_SCALE)
-        : this.sprites.monster(ctx,c,ms,unitScale);
+        : this.sprites.monster(ctx,c,ms,unitScale,stance);
       const idleHeight=hero ? 86 : this.sprites.index.monsters[MONSTERS[c.kind].sprite].idleHeight;
       const barY = -idleHeight*unitScale-6;
       const maxHp = hero ? stats(c).hp : monsterMaxHp(c);

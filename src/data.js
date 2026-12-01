@@ -13,6 +13,7 @@ import ROSTER from './roster.json' with { type: 'json' };
 
 export const HUNT_RADII = [3, 6, 10];
 export const DEFAULT_HUNT_RADIUS = 6;
+export const MAX_AUTO_BATTLE_RADIUS = 192;
 export const VERSION = 1;
 export const STEP = 0.1;
 export const OFFLINE_CAP = 4 * 60 * 60;
@@ -113,15 +114,16 @@ for (const [id,[first,second,type,biome,color,third,miniBoss]] of Object.entries
 }
 // Encounter density follows the floor, not a fixed head-count: the doubled maps
 // used to spawn the same nine to twelve monsters as the starter meadow.
-export const FIELD_SLOTS = 26;
+export const FIELD_SLOTS = 36;
 export function fieldPopulation(map) {
   if (!map) return 0;
   if (map.boss) return Math.round((map.count || 7) * 1.6);
   const area = 4 * (map.bounds?.x || 20) * (map.bounds?.y || 20);
   const baseline = 4 * 32 * 26; // the original South Prontera footprint
-  const scaled = Math.round((map.count || 9) * Math.sqrt(Math.max(0.5, area / baseline)) * 1.35);
+  const scaled = Math.round((map.count || 9) * Math.sqrt(Math.max(0.5, area / baseline)) * 1.85);
   return Math.max((map.count || 9) + 4, Math.min(FIELD_SLOTS, scaled));
 }
+for (const id of ['meadow', 'forest', 'payon', 'morroc']) MAPS[id].count = 24;
 export const EXPANSION_MAP_IDS = Object.keys(DUNGEON_ENCOUNTERS);
 for (const id of EXPANSION_MAP_IDS) {
   const meta = OVERHAUL_MAP_BY_ID[id];
@@ -161,6 +163,15 @@ for(const [id,field] of Object.entries(dungeonFields)) {
 // Candidate destinations in roster.json never make a monster playable.
 export const PLACED_MONSTERS = [...new Set(Object.values(MAPS).flatMap(map =>
   [map.monster, map.alternateMonster, ...(map.species || []), ...(map.retinue || []), map.miniBoss, ...(map.zones || []).map(zone => zone.kind)].filter(Boolean)))];
+
+// Normal species selections also include their elite variants; an elite:
+// selection narrows the filter to elite instances of that species.
+export function validAutoTarget(target) {
+  if (target === 'all') return true;
+  if (typeof target !== 'string') return false;
+  const kind = target.startsWith('elite:') ? target.slice(6) : target;
+  return Object.hasOwn(MONSTERS, kind) && PLACED_MONSTERS.includes(kind);
+}
 
 export const mapBounds = mapId => MAPS[mapId]?.bounds || { x: 15, y: 15 };
 // Encounter density follows the floor, not a fixed head-count. A 95x79 field and
@@ -295,6 +306,12 @@ export const ELEMENTS = {
   earth: { name:'Earth', beats:'wind', mage:'Stone Spike', wizard:'Heaven’s Drive' },
 };
 for(const [id,staged] of Object.entries(ROSTER.monsters)) { MONSTERS[id]={...staged,...MONSTERS[id]}; }
+// Renewal levels for the original hand-authored monsters, from rAthena's
+// db/re/mob_db.yml (blob 22f407219321b98d6632ad00264a54f50a4dfaa4).
+const ORIGINAL_MONSTER_LEVELS = { poring:1, fabre:6, willow:8, zombie:17, skeleton:50,
+  scorpion:16, peco:25, baphomet:81, phreeoni:71, thiefBug:21, tarou:22,
+  marse:47, martin:39, skeletonWorker:44 };
+for (const [id, level] of Object.entries(ORIGINAL_MONSTER_LEVELS)) MONSTERS[id].level ??= level;
 export const ELITE_HP_MULT = 2.2;
 export const ELITE_ATK_MULT = 1.35;
 export const ELITE_REWARD_MULT = 3;
@@ -308,9 +325,11 @@ export function monsterAtk(m) {
 }
 export function monsterLabel(m) {
   const base = MONSTERS[m?.kind]?.name || m?.kind || '';
-  if (m?.isMiniBoss) return `[Mini-Boss] ${base}`;
-  if (m?.isElite) return `[Elite] ${base}`;
-  return base;
+  const level = MONSTERS[m?.kind]?.level;
+  const label = `${base}${level ? ` · Lv. ${level}` : ''}`;
+  if (m?.isMiniBoss) return `[Mini-Boss] ${label}`;
+  if (m?.isElite) return `[Elite] ${label}`;
+  return label;
 }
 export const AFFINITIES = { ...Object.fromEntries(Object.entries(ROSTER.monsters).map(([id,mob])=>[id,mob.element])), ...regionalAffinities, thiefBug:'earth', tarou:'neutral', marse:'water', obeaune:'water', martin:'earth', skeletonWorker:'undead', zombie:'undead', skeleton:'undead', poring:'water', fabre:'earth', willow:'earth', peco:'fire', scorpion:'fire', phreeoni:'wind', baphomet:'neutral' };
 export function spellElement(c) {

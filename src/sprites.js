@@ -1,4 +1,4 @@
-import { JOBS, MONSTERS, PLACED_MONSTERS, GEAR_ITEMS } from './data.js';
+import { JOBS, MONSTERS, PLACED_MONSTERS, GEAR_ITEMS, combatJob } from './data.js';
 const image = src => new Promise((resolve, reject) => {
   const im = new Image(); im.onload = () => resolve(im); im.onerror = () => reject(new Error('Could not load sprite: ' + src)); im.src = src;
 });
@@ -30,20 +30,32 @@ const WEAPON_FALLBACK = {
   shuriken: ['dagger'], knuckle: ['mace'], whip: ['bow'], instrument: ['bow'],
   axe: ['mace'], mace: ['sword'], gun: [],
 };
+const TRAINING_FAMILY = {
+      archer:'bow', hunter:'bow', bard:'bow', dancer:'bow', rogue:'dagger',
+      mage:'rod', wizard:'rod', sage:'rod', priest:'mace', acolyte:'mace',
+      assassin:'katar', thief:'dagger', knight:'sword', swordsman:'sword',
+      crusader:'sword', merchant:'axe', blacksmith:'axe', alchemist:'axe',
+      gunslinger:'gun', rebellion:'gun', ninja:'dagger', kagerou:'dagger', oboro:'dagger',
+      novice:'dagger', superNovice:'dagger', monk:'knuckle', soulLinker:'mace', soulReaper:'mace',
+    };
 export function weaponFamily(kind) { return WEAPON_FAMILIES[kind] || null; }
 // Which baked attack motion a body swings with. The class pack exports one route set per
 // motion (`fist`, `thrust`, `swing`, `aimed`) so the equipped weapon's pose is used instead
 // of a single pose decided at import time.
 export function weaponMotion(kind) {
-  const family = weaponFamily(kind);
+  return familyMotion(weaponFamily(kind));
+}
+function familyMotion(family) {
   if (!family) return 'swing';
   return { spear:'aimed', bow:'aimed', gun:'aimed', book:'aimed', knuckle:'aimed',
     shuriken:'aimed', staff:'swing' }[family] || 'swing';
 }
-export function attackRoute(body, stance, direction, kind) {
+export function attackRoute(body, stance, direction, kind, family = weaponFamily(kind)) {
   if (stance !== 'attack') return stance + direction;
-  const motion = weaponMotion(kind);
-  if (body?.metadata.actions?.[motion + direction]) return motion + direction;
+  const motion = family ? familyMotion(family) : 'fist';
+  for (const candidate of [motion, 'attack', 'swing', 'aimed', 'fist', 'thrust']) {
+    if (body?.metadata.actions?.[candidate + direction]) return candidate + direction;
+  }
   return 'attack' + direction;
 }
 
@@ -122,7 +134,7 @@ export class Sprites {
           const asset = { metadata, atlas };
           this.assets.set(key, asset);
           return asset;
-        }));
+        }).catch(error => { this.weaponLoads.delete(key); throw error; }));
       }
       return this.weaponLoads.get(key);
     }
@@ -163,30 +175,35 @@ export class Sprites {
     if (!worn) return null;
     return GEAR_ITEMS[typeof worn === 'string' ? worn : worn.itemId] || null;
   }
-  // The family a body is drawn holding right now, or null for bare hands.
+  // Resolve before loading: fallback art can use a different body motion.
+  // Bare training characters use a class-appropriate native training sprite.
+  weaponChoice(c, job) {
+    const item = this.equipped(c);
+    const preferred = item ? weaponFamily(item.kind) : TRAINING_FAMILY[combatJob(c.job)];
+    if (!preferred) return null;
+    return [preferred, ...(WEAPON_FALLBACK[preferred] || [])].find(family =>
+      this.weaponRecords?.has(`weapon-${job}-${c.sex}-${family}`)) || null;
+  }
   heldFamily(c, job) {
-    const family = weaponFamily(this.equipped(c)?.kind);
+    const family = this.weaponChoice(c, job);
     if (!family) return null;
-    for (const candidate of [family, ...(WEAPON_FALLBACK[family] || [])]) {
-      if (this.assets.has(`weapon-${job}-${c.sex}-${candidate}`)) return candidate;
-    }
-    // Start the load if the body has art, then fall back to a fist for this frame.
-    if (this.weaponRecords?.has(`weapon-${job}-${c.sex}-${family}`)) this.weapon(job, c.sex, family);
+    const key = `weapon-${job}-${c.sex}-${family}`;
+    if (this.assets.has(key)) return family;
+    this.weapon(job, c.sex, family).catch(() => {});
     return null;
   }
-  // How long one attack action lasts for a class, in milliseconds. The renderer
-  // holds the pose for this long even after the simulation's short attack flash
-  // expires, so the recovery frames of the swing are never skipped.
+  // Native action duration: combat timing stays in the simulation; the renderer
+  // uses this duration for stationary playback without accelerating frames.
   attackMs(c) {
     let visualClass = c.job;
     while (visualClass && !this.assets.has(`base-${JOBS[visualClass]?.native}-${c.sex}`)) visualClass = JOBS[visualClass]?.parent;
     const job = JOBS[visualClass || 'novice'].native;
     // Cached per outfit and direction: this runs for every unit on screen.
-    const held = this.heldFamily(c, job);
+    const held = this.weaponChoice(c, job);
     const key = `${job}:${c.sex}:${c.direction || 0}:${held || 'bare'}`;
     if (this.attackLengths.has(key)) return this.attackLengths.get(key);
     const body = this.assets.get(`base-${job}-${c.sex}`);
-    const action = body?.metadata.actions[attackRoute(body, 'attack', c.direction || 0, this.equipped(c)?.kind)];
+    const action = body?.metadata.actions[attackRoute(body, 'attack', c.direction || 0, this.equipped(c)?.kind, held)];
     const ms = action ? action.frames.length * action.delay : 900;
     this.attackLengths.set(key, ms);
     return ms;
@@ -198,7 +215,8 @@ export class Sprites {
     const job = JOBS[visualClass || 'novice'].native;
     const body = this.assets.get(`base-${job}-${c.sex}`), hair = this.assets.get(`hair-${c.sex}-2-0`);
     if (!body) return;
-    const route = attackRoute(body, stance, direction, this.equipped(c)?.kind);
+    const choice = stance === 'attack' ? this.weaponChoice(c, job) : null;
+    const route = attackRoute(body, stance, direction, this.equipped(c)?.kind, choice);
     const action = body.metadata.actions[route];
     if (!action) return;
     // The class pack bakes the head into its own atlas, so those outfits need no hair route.
@@ -213,19 +231,27 @@ export class Sprites {
     // loop. This is what makes a Novice (and every other class) swing read as a
     // complete, single animation rather than a stuttering restart.
     const loop = stance !== 'attack';
-    const at = attackFrameIndex(action.frames.length, action.delay, ms, loop);
-    const headAt = head ? attackFrameIndex(head.frames.length, head.delay, ms, loop) : 0;
-    const weaponAt = swing ? attackFrameIndex(swing.frames.length, swing.delay, ms, loop) : 0;
+    // The generated expanded-class idle holds the body on frame zero. Later
+    // baked idle poses incorrectly advance only the head; use the aligned pose.
+    const at = body.metadata.headBaked && stance === 'idle' ? 0 : attackFrameIndex(action.frames.length, action.delay, ms, loop);
+    // The original wardrobe routes are composed frame-by-frame, not separate clocks.
+    const headAt = head ? Math.min(at, head.frames.length - 1) : 0;
+    const weaponAt = swing ? Math.min(at, swing.frames.length - 1) : 0;
     const frame = this.heroFrame(job, c.sex, route, body, hair, action.frames[at],
       head ? head.frames[headAt] : null,
-      overlay ? { metadata: overlay.metadata, atlas: overlay.atlas, index: swing.frames[weaponAt] } : null,
-      family);
+      swing ? { metadata: overlay.metadata, atlas: overlay.atlas, index: swing.frames[weaponAt] } : null,
+      swing ? family : null);
     ctx.save(); ctx.scale(scale, scale); ctx.imageSmoothingEnabled = false;
     ctx.drawImage(frame.canvas, frame.left, frame.top);
     ctx.restore();
     return {left:frame.left*scale, top:frame.top*scale, width:frame.canvas.width*scale, height:frame.canvas.height*scale};
   }
-  monster(ctx, mob, ms, scale = 0.7) {
+  monsterAttackMs(mob) {
+    const record = this.index?.monsters?.[MONSTERS[mob.kind]?.sprite];
+    const action = record?.actions[16 + (mob.direction || 0)] || record?.actions[16];
+    return action ? (action.duration || action.frames.length * action.delayMs) : 0;
+  }
+  monster(ctx, mob, ms, scale = 0.7, stance = mob.stance) {
     const asset = this.assets.get('mob-' + MONSTERS[mob.kind].sprite);
     if (!asset) {
       const id=MONSTERS[mob.kind].sprite;
@@ -233,11 +259,11 @@ export class Sprites {
       return;
     }
     const { record, atlas } = asset;
-    const offset = mob.stance === 'attack' ? 16 : mob.stance === 'walk' ? 8 : 0;
+    const offset = stance === 'attack' ? 16 : stance === 'walk' ? 8 : 0;
     const action = record.actions[offset + mob.direction] || record.actions[mob.direction] || record.actions[0];
-    let at = Math.floor(ms / action.delayMs) % action.frames.length;
+    let at = attackFrameIndex(action.frames.length, action.delayMs, ms, stance !== 'attack');
     if (action.delays) {
-      let t = ms % action.duration;
+      let t = stance === 'attack' ? Math.min(ms, action.duration - 1) : ms % action.duration;
       at = 0;
       while (at+1 < action.frames.length && t >= action.delays[at]) { t-=action.delays[at]; at++; }
     }

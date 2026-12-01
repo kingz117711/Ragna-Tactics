@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 — Moving hunt range and return cast
+
+- The auto-battle search circle follows each adventurer, updates live with the slider, and supports a radius up to 192. Marked hunts and support still impose separate boundaries.
+- Removed Hold and Skill from the Orders row. Retreat now takes a three-second Butterfly Wing-inspired cast, cancellable by orders; damage can defeat the caster but does not interrupt the cast. Legacy safety retreat uses the same rule.
+- Return casts and expanded ranges survive v1 saves; offline farming uses the same timing. Boss fields still disconnect immediately on offline settlement to prevent offline boss rewards.
+
 ## 2026-11-30 — Regional field navigation, World Gate and immediate retreat
 
 - Replaced the flat 81-map rail with six region controls and a scrollable destination branch to the right, including level range, field/dungeon/boss type and live roster presence.
@@ -535,3 +541,60 @@ Added a non-modal Character workspace, paper doll with gear deltas and card sock
 ## PR 25 map completion
 
 Doubled all 81 playable dimensions, replaced the ring/grid templates with regional route networks, enlarged named architecture, grouped navigation into threes, added arrival portals and a dedicated recall flourish, and migrated older coordinates onto connected ground. See docs/PR25-COMPLETION.md for the audit, source files and deferred native teleport art.
+
+### Field navigation and combat feel
+
+- Made the regional destination browser more compact and readable, with explicit
+  area groups, recommended map levels, and monster names and levels.
+- Increased non-boss populations and placed normal enemies in small hunting packs
+  with local respawns. Existing saves retain their encounters and are topped up.
+- Fixed the idle/walk animation clock, added deterministic ambient monster
+  wandering, stopped automated attacks from sliding during their motion, and
+  increased adventurer movement speed. Manual movement interrupts attack motion.
+- Limited camera zoom-out to 20%. See [field feel research](RO-FIELD-FEEL.md)
+  for sources, gameplay adaptations, and remaining tuning considerations.
+
+### Native combat sprite corrections
+
+- Restore native attack-frame delays for adventurers and monsters instead of
+  squeezing whole actions into the short simulation attack flash. A stationary
+  actor can finish the visible action; movement interrupts the visual swing.
+- Keep expanded-class idle heads on the matching body frame, and synchronize
+  the original wardrobe's head and weapon layers with the body pose.
+- Load matching or fallback native attack weapon overlays, including a
+  class-appropriate training weapon when an expanded class has no gear equipped.
+  The original wardrobe has its own fixed weapon attack art. Native weapon
+  overlays do not contain standing or walking poses; unsupported families and
+  genuinely unarmed classes do not acquire invented weapon art.
+
+### Streamlined party tactics and auto-battle
+
+- Removed tactic preset chips, preset/objective selectors, and the detailed
+  healing, target-preference, and automatic-retreat controls from the UI.
+  Existing assignment bonuses and other saved tactic preferences remain intact.
+  The retired automatic-retreat threshold is disabled for newly created and
+  migrated characters; explicit Retreat remains available.
+- Auto potions now exposes HP and SP percentage sliders (0% disables). HP uses
+  carried Red Potions; SP uses the guild's shared Blue Potions. The merchant sells
+  Blue Potions at 100 Zeny, restoring 45 SP each; no potion is created for free.
+- Auto-battle opens a target list and range control, including whole-map farming.
+  Its on/off state controls automatic target acquisition, not auto-skill casting;
+  manual Focus remains available, and Hold/support retain their own leashes.
+  Multi-selection applies the displayed settings to each selected adventurer.
+  Marking a Hunt area also sets the auto-battle range. Settings persist in v1.
+- Replaced the three field skill boxes with a shortcut to the existing Auto-Cast
+  skill configuration; manual Skill (Q) remains available.
+
+### Compact auto-battle controls
+
+- Auto-battle settings now expand above the button without obscuring the entire
+  field. Elite variants have their own target choice, while MVP and mini-boss
+  names carry distinct coloured labels.
+- A live ground overlay previews the actual search area as the range changes;
+  whole-map selection outlines the field. Unmarked farms re-centre at the
+  adventurer when settings are applied; marked areas retain their centre.
+- Added a saved Stand still mode. Automatic targeting stays within weapon range
+  and line of sight without chasing, kiting, or returning to a farm centre.
+  Explicit Move and Focus orders can still override it.
+- Resized the command dock's rows so deployed-character controls fit within the
+  bottom bar. Opening the character sheet from Party & Tactics closes that drawer.
