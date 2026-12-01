@@ -33,3 +33,17 @@ idle/walk clocks no longer stop after an attack-duration-sized interval. The cam
 minimum is 20%, including fit and manual zoom. These are game-specific tuning
 choices; they should be revisited with playtesting, especially dense aggressive
 packs, four-hour offline throughput, and very small screens.
+
+## Native animation follow-up
+
+The earlier compressed attack presentation has been removed. Native frame delays
+are used without changing combat damage or ASPD. Stationary swing visuals may
+finish after the simulation flash, but a walk or explicit move ends the visual.
+The expanded importer had repeated a static idle body while advancing the head:
+the renderer uses its aligned first idle pose, and the importer now builds future
+idle repeats with the same head frame. Prontera-Grind's
+`assets/wardrobe.js` likewise indexes the original body and head by the same pose.
+Its native-wardrobe documentation and our class assets provide weapons on attack
+motions only. The expanded pack loads a class-appropriate training overlay or a
+compatible equipped/fallback overlay; original wardrobe bodies retain their
+fixed native attack weapon. No standing/walking weapon layer is fabricated.

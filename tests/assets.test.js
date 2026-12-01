@@ -35,7 +35,8 @@ test('every job resolves to its own native body sprite', () => {
   assert.deepEqual(bodies.sort(), expected.sort(), 'the class pack covers exactly the jobs the shipped wardrobe does not');
 });
 
-test('every class holds a client weapon sprite for the types it can equip', () => {
+test('native weapon overlays contain attack routes and match their body motions', async () => {
+  const { attackRoute } = await import('../src/sprites.js');
   const pack = index.classWardrobe || {};
   const families = new Set(Object.keys(pack).filter(key => key.startsWith('weapon-'))
     .map(key => key.split('-').pop()));
@@ -53,6 +54,14 @@ test('every class holds a client weapon sprite for the types it can equip', () =
     assert.equal(routes.length, 8, `${key} has one route per direction`);
     assert.ok(routes.every(route => /^(fist|thrust|swing|aimed)\d$/.test(route)),
       `${key} holds only attack-motion routes`);
+    const [, job, sex, family] = key.split('-');
+    const bodyEntry = pack[`base-${job}-${sex}`];
+    const body = { metadata:JSON.parse(readFileSync(join(assets, 'wardrobe', 'classes', bodyEntry.meta), 'utf8')) };
+    for (let direction = 0; direction < 8; direction++) {
+      const route = attackRoute(body, 'attack', direction, null, family);
+      assert.ok(meta.actions[route], `${key} has matching overlay for ${route}`);
+      assert.equal(meta.actions[route].frames.length, body.metadata.actions[route].frames.length, `${key}/${route} frame count`);
+    }
   }
 });
 
@@ -83,8 +92,87 @@ test('the merchant only stocks gear with a genuine item icon', () => {
 
 test('idle and walking sprite clocks loop beyond an attack action', async () => {
   const { animationElapsedMs, ZOOM_MIN } = await import('../src/renderer.js');
-  assert.equal(animationElapsedMs('idle', 5000, 3, 900), 5000);
-  assert.equal(animationElapsedMs('walk', 5000, 3, 900), 5000);
-  assert.equal(animationElapsedMs('attack', 5000, 3, 900), 900);
+  assert.equal(animationElapsedMs('idle', 5000, 900), 5000);
+  assert.equal(animationElapsedMs('walk', 5000, 900), 5000);
+  assert.equal(animationElapsedMs('attack', 5000, 900), 900);
   assert.equal(ZOOM_MIN, 0.2);
+});
+
+
+test('expanded idle bodies do not cycle detached head poses', async () => {
+  const { Sprites } = await import('../src/sprites.js');
+  const sprites = new Sprites();
+  for (const [key, entry] of Object.entries(index.classWardrobe)) {
+    if (!key.startsWith('base-')) continue;
+    const meta = JSON.parse(readFileSync(join(assets, 'wardrobe', 'classes', entry.meta), 'utf8'));
+    meta.poses = meta.poses.map(pose => pose.map(i => meta.layers[i]));
+    sprites.assets.set(key, { metadata: meta, atlas: {} });
+  }
+  sprites.index = index;
+  let selected;
+  sprites.heroFrame = (_job, _sex, _route, _body, _hair, bodyIndex) => {
+    selected = bodyIndex; return { canvas: {}, left: 0, top: 0 };
+  };
+  const ctx = { save() {}, scale() {}, drawImage() {}, restore() {} };
+  for (const [name, job] of Object.entries(JOBS)) for (const sex of ['m', 'f']) {
+    const body = sprites.assets.get(`base-${job.native}-${sex}`);
+    if (!body) continue;
+    for (let direction = 0; direction < 8; direction++) {
+      const expected = body.metadata.actions[`idle${direction}`].frames[0];
+      sprites.hero(ctx, { job:name, sex, direction }, 250, 'idle', direction);
+      assert.equal(selected, expected, `${name}/${sex}/${direction} stays attached`);
+    }
+  }
+});
+
+test('native weapon selection loads fallback art and follows its matching motion', async () => {
+  const { Sprites, attackRoute } = await import('../src/sprites.js');
+  const sprites = new Sprites();
+  sprites.weaponRecords = new Map([['weapon-14-m-axe', {}], ['weapon-14-m-sword', {}]]);
+  let requested;
+  sprites.weapon = async (job, sex, family) => { requested = [job, sex, family]; };
+  const c = { job:'crusader', sex:'m', gear:{ weapon:{itemId:'gungnir_1413'} } };
+  assert.equal(sprites.weaponChoice(c, 14), 'axe');
+  assert.equal(sprites.heldFamily(c, 14), null);
+  assert.deepEqual(requested, [14, 'm', 'axe']);
+  const body = { metadata:{ actions:{ swing0:{}, aimed0:{}, fist0:{} } } };
+  assert.equal(attackRoute(body, 'attack', 0, 'Spear', 'axe'), 'swing0');
+  assert.equal(attackRoute(body, 'attack', 0, null, null), 'fist0');
+  assert.equal(sprites.weaponChoice({ job:'crusader', sex:'m', gear:{} }, 14), 'sword');
+});
+
+test('attacks use unscaled native timing and non-looping monster frames', async () => {
+  const { animationElapsedMs } = await import('../src/renderer.js');
+  const { Sprites } = await import('../src/sprites.js');
+  assert.equal(animationElapsedMs('attack', 150, 900), 150);
+  assert.equal(animationElapsedMs('attack', 1000, 900), 900);
+  const sprites = new Sprites();
+  const frames = [{x:0,y:0,width:1,height:1,left:0,top:0},{x:1,y:0,width:1,height:1,left:0,top:0}];
+  const action = {frames:[0,1], delays:[100,200], delayMs:100, duration:300};
+  sprites.index = {monsters:{ '1002':{actions:Array(24).fill(action),frames} }};
+  sprites.assets.set('mob-1002', {record:sprites.index.monsters['1002'],atlas:{}});
+  const drawn = [];
+  const ctx = {save(){},restore(){},drawImage(_atlas, x){drawn.push(x);}};
+  const mob = {kind:'poring',stance:'attack',direction:0};
+  assert.equal(sprites.monsterAttackMs(mob), 300);
+  sprites.monster(ctx, mob, 50); sprites.monster(ctx, mob, 150); sprites.monster(ctx, mob, 500);
+  assert.deepEqual(drawn, [0,1,1]);
+});
+
+
+test('native recovery finishes when stationary and cancels for movement or a new swing', async () => {
+  const { animationState } = await import('../src/renderer.js');
+  let unit = { stance:'attack', attackFlash:0.3, attackSwing:1 };
+  let a = animationState(null, unit, 10, 900, true);
+  assert.equal(a.swungAt, 10);
+  unit = { ...unit, stance:'idle', attackFlash:0 };
+  a = animationState(a, unit, 10.4, 900, true);
+  assert.equal(a.drawStance, 'attack');
+  const again = animationState(a, {...unit, stance:'attack', attackSwing:2, attackFlash:0.3}, 10.5, 900, true);
+  assert.equal(again.swungAt, 10.5);
+  assert.equal(animationState(a, unit, 10.91, 900, true).drawStance, 'idle');
+  const walk = animationState(a, {...unit, stance:'walk'}, 10.5, 900, true);
+  assert.equal(walk.drawStance, 'walk');
+  assert.equal(animationState(walk, unit, 10.6, 900, true).drawStance, 'idle');
+  assert.equal(animationState(a, {...unit, order:'move'}, 10.5, 900, true).drawStance, 'idle');
 });

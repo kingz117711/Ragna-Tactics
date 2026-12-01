@@ -547,3 +547,16 @@ Doubled all 81 playable dimensions, replaced the ring/grid templates with region
   increased adventurer movement speed. Manual movement interrupts attack motion.
 - Limited camera zoom-out to 20%. See [field feel research](RO-FIELD-FEEL.md)
   for sources, gameplay adaptations, and remaining tuning considerations.
+
+### Native combat sprite corrections
+
+- Restore native attack-frame delays for adventurers and monsters instead of
+  squeezing whole actions into the short simulation attack flash. A stationary
+  actor can finish the visible action; movement interrupts the visual swing.
+- Keep expanded-class idle heads on the matching body frame, and synchronize
+  the original wardrobe's head and weapon layers with the body pose.
+- Load matching or fallback native attack weapon overlays, including a
+  class-appropriate training weapon when an expanded class has no gear equipped.
+  The original wardrobe has its own fixed weapon attack art. Native weapon
+  overlays do not contain standing or walking poses; unsupported families and
+  genuinely unarmed classes do not acquire invented weapon art.

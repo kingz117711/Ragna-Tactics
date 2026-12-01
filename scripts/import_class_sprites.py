@@ -565,7 +565,9 @@ def body_poses(body_act, body_indexed, body_rgba, head_act, head_indexed, head_r
                 if body_box:
                     layers.append((atlas.add(body_box[0]), body_box[1], body_box[2], z['body'], 'body'))
                 head_frames = head_act['actions'][start + direction]
-                head_frame = head_frames[min(index, len(head_frames) - 1)]
+                # Idle repeats body frame zero, so its head must repeat frame zero too.
+                head_index = 0 if mode == 'loop' else min(index, len(head_frames) - 1)
+                head_frame = head_frames[head_index]
                 head_box = paint(head_frame, head_indexed, head_rgba,
                                  (base[0] - ro_sprite.anchor_of(head_frame)[0],
                                   base[1] - ro_sprite.anchor_of(head_frame)[1]))

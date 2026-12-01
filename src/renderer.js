@@ -13,8 +13,21 @@ const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
 const visual = mapId => groundExtent(mapId);
 export const FIELD_SPRITE_SCALE = 1.2;
 // Only attacks are bounded; native idle/walk actions need an unbounded clock.
-export function animationElapsedMs(stance, elapsedMs, swingRate, swingMs) {
-  return stance === 'attack' ? Math.min(Math.max(0, elapsedMs) * swingRate, swingMs) : Math.max(0, elapsedMs);
+export function animationElapsedMs(stance, elapsedMs, swingMs) {
+  return stance === 'attack' ? Math.min(Math.max(0, elapsedMs), swingMs) : Math.max(0, elapsedMs);
+}
+// Keep visual recovery independent from the simulation's short damage flash.
+export function animationState(last, unit, now, swingMs, hero = false) {
+  const swungAgain = unit.stance === 'attack' && (!last || last.stance !== 'attack' ||
+    (unit.attackSwing || 0) !== last.swing || unit.attackFlash > last.flash + 1e-6);
+  let swungAt = swungAgain ? now : (last?.swungAt ?? -Infinity);
+  const moving = unit.stance === 'walk' || (hero && unit.order === 'move');
+  if (moving) swungAt = -Infinity;
+  const attackActive = !moving && (unit.stance === 'attack' || (now - swungAt) * 1000 < swingMs);
+  const drawStance = attackActive ? 'attack' : unit.stance === 'attack' ? 'idle' : unit.stance;
+  const started = last?.drawStance === drawStance ? last.started : now;
+  return { stance: unit.stance, drawStance, flash: unit.attackFlash,
+    swing: unit.attackSwing || 0, started, swungAt };
 }
 const CHUNK = 8;          // world units per cached terrain chunk
 const CHUNK_CACHE = 160;  // bounded cache; covers a full South Prontera view plus margin, ≈40 MB worst case
@@ -586,27 +599,18 @@ export class Renderer {
       else if (isEliteUnit) { ctx.lineWidth = 1.9 / z; ellipse(ctx, 0, 0, 27, 12, '#ff684226', '#ffbe5cd4'); }
       if (isSelected || hovered === c.id) { ctx.lineWidth = 2 / z; ellipse(ctx, 0, 0, hero ? 23 : 28, hero ? 10 : 12, isSelected ? '#e4cc8720' : '#e9866f18', hero ? '#edd79b' : '#e9866f'); }
       const last = this.animations.get(c.id);
-      // The simulation counts swings; a new count restarts the attack animation,
-      // which keeps every class's swing complete even at high attack speed.
-      const swungAgain = c.stance === 'attack' && ((c.attackSwing || 0) !== (last?.swing ?? (c.attackSwing || 0)) || c.attackFlash > (last?.flash ?? 0) + 1e-6);
-      const started = last?.stance === c.stance && !swungAgain ? last.started : s.time;
-      const swungAt = swungAgain ? s.time : (last?.swungAt ?? -Infinity);
-      // RO-feel pacing: play the sprite's full swing, but compressed into the
-      // simulation's attack window (attackFlash ≈ 0.4–0.5 s) rather than
-      // over-holding the attack pose across later sim decisions — the unit
-      // resumes walking/retargeting the moment the sim does.
-      const swingMs = hero ? this.sprites.attackMs(c) : 900;
-      const swingWindow = swungAgain || !last ? Math.max((c.attackFlash || 0.4) * 1000, 260) : (last.windowMs || 400);
-      this.animations.set(c.id, { stance: c.stance, flash: c.attackFlash, swing: c.attackSwing, started, swungAt, windowMs: swingWindow });
-      const swingRate = Math.max(1, swingMs / swingWindow);
-      // Idle and walking must loop indefinitely. Never keep a swing overlay
-      // after the simulation has switched back to movement.
-      const stance = c.stance;
-      const elapsedMs = Math.max(0, s.time + frameRemainder - started) * 1000;
-      const ms = animationElapsedMs(stance, elapsedMs, swingRate, swingMs);
+      // Use native action delays. Finish a swing while the unit is stationary,
+      // but never draw it over actual movement or a manual movement order.
+      const nowTime = s.time + frameRemainder;
+      const swingMs = hero ? this.sprites.attackMs(c) : this.sprites.monsterAttackMs(c);
+      const current = animationState(last, c, nowTime, swingMs, hero);
+      this.animations.set(c.id, current);
+      const stance = current.drawStance;
+      const elapsedMs = Math.max(0, (nowTime - (stance === 'attack' ? current.swungAt : current.started)) * 1000);
+      const ms = animationElapsedMs(stance, elapsedMs, swingMs);
       const unitScale = hero ? FIELD_SPRITE_SCALE : FIELD_SPRITE_SCALE * (isBossUnit ? 1.24 : isMiniBossUnit ? 1.18 : isEliteUnit ? 1.12 : 1);
       const frame = hero ? this.sprites.hero(ctx,c,ms,stance,c.direction,FIELD_SPRITE_SCALE)
-        : this.sprites.monster(ctx,c,ms,unitScale);
+        : this.sprites.monster(ctx,c,ms,unitScale,stance);
       const idleHeight=hero ? 86 : this.sprites.index.monsters[MONSTERS[c.kind].sprite].idleHeight;
       const barY = -idleHeight*unitScale-6;
       const maxHp = hero ? stats(c).hp : monsterMaxHp(c);
