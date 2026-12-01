@@ -2355,7 +2355,8 @@ function tickPhreeoni(s, dt) {
     cast.remaining -= dt;
     if (cast.remaining <= 0) {
       const inside = fighters.filter(c => distance(c, cast) < cast.radius);
-      const amount = marked ? Math.ceil(180 / Math.max(1, inside.length)) : 110;
+      const base = MONSTERS.phreeoni.atk;
+      const amount = marked ? Math.ceil(base * 1.2 / Math.max(1, inside.length)) : Math.round(base * 0.73);
       for (const c of inside) {
         c.hp = Math.max(0, c.hp - amount); interruptCast(s, c); effect(s, map.id, c.x, c.y, String(amount), 'boss-hit');
       }
@@ -2386,7 +2387,7 @@ function tickBoss(s, dt, id='arena') {
     map.telegraph.remaining -= dt;
     if (map.telegraph.remaining <= 0) {
       const t = map.telegraph;
-      const hitDamage = regional ? Math.round(MONSTERS[kind].atk*1.45) : t.innerRadius ? 75 : 50;
+      const hitDamage = Math.round(MONSTERS[kind].atk * (regional ? 1.45 : t.innerRadius ? 1.5 : 1.1));
       for (const c of fighters) {
         const d = distance(c, t);
         if (d < (t.innerRadius || 0) || d >= t.radius) continue;

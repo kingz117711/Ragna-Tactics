@@ -68,7 +68,7 @@ test('Sanctuary Ring spares adventurers in the centre and hits the marked band',
   for (const m of map.monsters) m.timer = 8;
   cast.remaining = 0.05; tick(s);
   assert.equal(s.characters[0].hp, health[0]);
-  assert.equal(s.characters[1].hp, health[1] - 75);
+  assert.equal(s.characters[1].hp, Math.max(0, health[1] - Math.round(MONSTERS.baphomet.atk * 1.5)));
 });
 const deploy = (s, mapId = 'meadow', units = ids) => assert.equal(command(s, { type: 'deploy', ids: units, mapId }), null);
 const promote = (s, i, job) => { const c = s.characters[i]; gainExp(s, c, 300, 1000); assert.equal(command(s, { type: 'promote', ids: [c.id], job }), null); };
@@ -1326,4 +1326,25 @@ test('new regional insignia supports cards, refinement and saved storage transfe
   assert.equal(act('c2','equip',{item:'glacial_emblem',card:'peco',rank:3}),null);
   assert.equal(s.characters[1].card,'peco'); assert.equal(s.characters[1].refine,3);
   assert.equal(decodeSave(encodeSave(s)).state.characters[1].equipment,'glacial_emblem');
+});
+
+test('MVP telegraph damage tracks boss attack while Sand Pact remains shareable', () => {
+  const original = MONSTERS.phreeoni.atk;
+  try {
+    function run(atk, stacked) {
+      MONSTERS.phreeoni.atk = atk;
+      const s=createGame(); promote(s,0,'swordsman'); promote(s,1,'acolyte'); deploy(s,'lair');
+      const [a,b]=s.characters, map=s.maps.lair;
+      for (const c of [a,b]) Object.assign(c,{order:'hold',hp:5000,potions:0,attackTimer:30,tactics:{...c.tactics,autoSkill:false}});
+      a.x=0;a.y=0;b.x=stacked?1:10;b.y=0;
+      for (const m of map.monsters) { m.timer=30; m.hp=0; }
+      map.monsters[0].hp=MONSTERS.phreeoni.hp; map.bossTimer=20;
+      map.telegraph={x:0,y:0,radius:4,remaining:.05,duration:3.5,markedId:a.id};
+      tick(s);
+      return 5000-a.hp;
+    }
+    assert.equal(run(100,false),120);
+    assert.equal(run(200,false),240);
+    assert.equal(run(200,true),120);
+  } finally { MONSTERS.phreeoni.atk=original; }
 });

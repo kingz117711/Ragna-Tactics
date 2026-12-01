@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-30 — Existing boss telegraph scaling trial
+
+- Baphomet's blast/ring and Phreeoni's shared/area damage now track boss ATK. HP/ATK baselines remain unchanged. This is a provisional test only; synthetic groups still won without deaths, including without healing, so challenge remains unproven. New roaming field MVPs and owner rewards are not yet implemented.
+
 ## 2026-11-30 — Initial individually tuned field monsters
 
 - Added explicit provisional HP, ATK, DEF, Base EXP and Job EXP values for 20 starter-region species, retaining individual movement, range, element and materials. Old encounters migrate their remaining HP fraction once. Further regions and elite/miniboss values still need tuning.
