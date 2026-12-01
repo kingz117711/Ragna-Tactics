@@ -282,7 +282,7 @@ test('a second tab cannot write the same guild', async ({ context, page }) => {
   await expect(second.locator('#loading-text')).toContainText('already open in another tab'); await second.close();
 });
 test('unlocked roster slots recruit a new Novice through the management screen', async ({ page }) => {
-  const s = createGame(); s.milestones.bossKills = 1;
+  const s = createGame(); s.milestones.forestKills = 35;
   await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1', raw), encodeSave(s));
   await boot(page); await page.locator('#recruit-button').click();
   await page.locator('#recruit-name').fill('Nia'); await page.locator('#recruit-sex').selectOption('f');

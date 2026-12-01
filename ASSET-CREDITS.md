@@ -186,3 +186,17 @@ Monster identities were cross-checked against the [pinned rAthena Renewal monste
 The terrain uses local material swatches and eight [Poly Haven CC0 textures](https://polyhaven.com/license). Asset IDs, original download URLs and source hashes are in `public/assets/world-materials/sources.json`.
 
 The object studio uses Poly Haven’s [small tree](https://polyhaven.com/a/tree_small_02), [island tree](https://polyhaven.com/a/island_tree_02), [grass](https://polyhaven.com/a/grass_medium_01), [fern](https://polyhaven.com/a/fern_02), [rock](https://polyhaven.com/a/rock_09), [rock face](https://polyhaven.com/a/rock_face_02) and [mossy rocks](https://polyhaven.com/a/rock_moss_set_02). The eight directional object views preserve the scanned textures and canopy opacity. Source glTF, geometry and diffuse-map hashes are listed in `public/assets/world-objects/sources.json`. Mesh simplification uses meshoptimizer during authoring. The game ships the prepared object views. Terrain geometry, water, architectural primitives and grass blades are built by the game.
+
+### Native fallen player poses
+
+`public/assets/fallen/` contains the native player death action (ACT indices
+64–71, one directional pose each) for the 59 shipped body jobs in both sexes.
+`scripts/import_fallen_sprites.py` decodes the pinned SPR/ACT sources, composites
+body and matching hairstyle at the original client attachment points and packs
+those pixels without replacing the original live-animation atlases. It uses the
+same Ragnarok client sources as the class wardrobe: `devilm/costume-ro` and the
+other mirrors already recorded in `public/assets/class-provenance.json`; source
+paths, hashes and generated output hashes are recorded in
+`public/assets/fallen/provenance.json`. The original 19 body pins are in
+`scripts/fallen-original-pins.json`. Run `python3 scripts/import_fallen_sprites.py
+--verify` for an offline integrity and complete-roster check.

@@ -1,0 +1,16 @@
+{"mode":"current","map":"arena","level":60,"n":3,"seed":11,"hp":400000,"atk":111,"elapsed":219,"firstHit":1,"fromFirstHit":218,"defeated":true,"bossHp":0,"down":0,"survivors":3}
+{"mode":"current","map":"arena","level":60,"n":3,"seed":17,"hp":400000,"atk":111,"elapsed":214,"firstHit":1,"fromFirstHit":213,"defeated":true,"bossHp":0,"down":0,"survivors":3}
+{"mode":"current","map":"arena","level":60,"n":5,"seed":11,"hp":400000,"atk":111,"elapsed":158,"firstHit":1,"fromFirstHit":157,"defeated":true,"bossHp":0,"down":0,"survivors":5}
+{"mode":"current","map":"arena","level":60,"n":5,"seed":17,"hp":400000,"atk":111,"elapsed":156,"firstHit":1,"fromFirstHit":155,"defeated":true,"bossHp":0,"down":0,"survivors":5}
+{"mode":"current","map":"lair","level":75,"n":3,"seed":11,"hp":650000,"atk":150,"elapsed":275,"firstHit":1,"fromFirstHit":274,"defeated":true,"bossHp":0,"down":0,"survivors":3}
+{"mode":"current","map":"lair","level":75,"n":3,"seed":17,"hp":650000,"atk":150,"elapsed":269,"firstHit":1,"fromFirstHit":268,"defeated":true,"bossHp":0,"down":0,"survivors":3}
+{"mode":"current","map":"lair","level":75,"n":5,"seed":11,"hp":650000,"atk":150,"elapsed":205,"firstHit":1,"fromFirstHit":204,"defeated":true,"bossHp":0,"down":0,"survivors":5}
+{"mode":"current","map":"lair","level":75,"n":5,"seed":17,"hp":650000,"atk":150,"elapsed":204,"firstHit":1,"fromFirstHit":203,"defeated":true,"bossHp":0,"down":0,"survivors":5}
+{"mode":"current","map":"thanatos-tower","level":145,"n":3,"seed":11,"hp":1750000,"atk":351,"elapsed":243,"firstHit":30,"fromFirstHit":213,"defeated":true,"bossHp":0,"down":0,"survivors":3}
+{"mode":"current","map":"thanatos-tower","level":145,"n":3,"seed":17,"hp":1750000,"atk":351,"elapsed":237,"firstHit":30,"fromFirstHit":207,"defeated":true,"bossHp":0,"down":0,"survivors":3}
+{"mode":"current","map":"thanatos-tower","level":145,"n":5,"seed":11,"hp":1750000,"atk":351,"elapsed":208,"firstHit":30,"fromFirstHit":178,"defeated":true,"bossHp":0,"down":0,"survivors":5}
+{"mode":"current","map":"thanatos-tower","level":145,"n":5,"seed":17,"hp":1750000,"atk":351,"elapsed":204,"firstHit":30,"fromFirstHit":174,"defeated":true,"bossHp":0,"down":0,"survivors":5}
+{"mode":"current","map":"biolabs-3f","level":150,"n":3,"seed":11,"hp":2500000,"atk":403,"elapsed":330,"firstHit":30,"fromFirstHit":300,"defeated":true,"bossHp":0,"down":0,"survivors":3}
+{"mode":"current","map":"biolabs-3f","level":150,"n":3,"seed":17,"hp":2500000,"atk":403,"elapsed":324,"firstHit":30,"fromFirstHit":294,"defeated":true,"bossHp":0,"down":0,"survivors":3}
+{"mode":"current","map":"biolabs-3f","level":150,"n":5,"seed":11,"hp":2500000,"atk":403,"elapsed":294,"firstHit":30,"fromFirstHit":264,"defeated":true,"bossHp":0,"down":0,"survivors":5}
+{"mode":"current","map":"biolabs-3f","level":150,"n":5,"seed":17,"hp":2500000,"atk":403,"elapsed":294,"firstHit":30,"fromFirstHit":264,"defeated":true,"bossHp":0,"down":0,"survivors":5}

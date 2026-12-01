@@ -81,6 +81,8 @@ export class Sprites {
       if (metadata.layers) metadata.poses = metadata.poses.map(pose => pose.map(i => metadata.layers[i]));
       this.assets.set(key, { metadata, atlas });
     }));
+    this.fallenRecords = new Map(Object.entries((await json('/assets/fallen/catalog.json')).assets));
+    this.fallenLoads = new Map();
     this.weaponRecords = new Map(weapons);
     this.weaponLoads = new Map();
     this.dungeonMobs=await json('/assets/dungeon-mobs/catalog.json');
@@ -244,6 +246,31 @@ export class Sprites {
     ctx.save(); ctx.scale(scale, scale); ctx.imageSmoothingEnabled = false;
     ctx.drawImage(frame.canvas, frame.left, frame.top);
     ctx.restore();
+    return {left:frame.left*scale, top:frame.top*scale, width:frame.canvas.width*scale, height:frame.canvas.height*scale};
+  }
+  // The death pose is the client's native ACT action 64 + direction. Load only
+  // the outfits currently needed; callers retain an accessible marker until ready.
+  fallen(ctx, c, scale = 0.7) {
+    const job = JOBS[c.job]?.native, key = `base-${job}-${c.sex}`;
+    const record = this.fallenRecords?.get(key);
+    if (!record) return null;
+    const assetKey = `fallen-${job}-${c.sex}`;
+    const body = this.assets.get(assetKey);
+    if (!body) {
+      if (!this.fallenLoads.has(key)) {
+        this.fallenLoads.set(key, Promise.all([json('/assets/fallen/' + record.meta), image('/assets/fallen/' + record.image)])
+          .then(([metadata, atlas]) => {
+            if (metadata.layers) metadata.poses = metadata.poses.map(pose => pose.map(i => metadata.layers[i]));
+            this.assets.set(assetKey, {metadata, atlas});
+          }).catch(() => { this.fallenLoads.delete(key); }));
+      }
+      return null;
+    }
+    const route = 'dead' + (c.direction || 0), action = body.metadata.actions[route];
+    if (!action) return null;
+    const frame = this.heroFrame(job, c.sex, route, body, null, action.frames[0], null);
+    ctx.save(); ctx.scale(scale, scale); ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(frame.canvas, frame.left, frame.top); ctx.restore();
     return {left:frame.left*scale, top:frame.top*scale, width:frame.canvas.width*scale, height:frame.canvas.height*scale};
   }
   monsterAttackMs(mob) {

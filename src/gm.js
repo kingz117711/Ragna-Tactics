@@ -218,6 +218,8 @@ function refreshGear(s) {
 export function unlockMilestones(s) {
   s.milestones.bossKills = Math.max(3, s.milestones.bossKills || 0);
   s.milestones.forestKills = Math.max(35, s.milestones.forestKills || 0);
+  s.milestones.miniBossMaps = { meadow: 5, forest: 5, morroc: 5 };
+  s.milestones.miniBossKills = 15;
   s.milestones.expeditionStep = 6;
   log(s, 'GM: every milestone completed.');
   return null;

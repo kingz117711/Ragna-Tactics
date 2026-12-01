@@ -1,5 +1,7 @@
+import { FIELD_MVP_PROTOTYPES } from './field-mvp.js';
+import { FIELD_MINIBOSS_REPLACEMENTS } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
-import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, CARDS, MONSTERS, monsterMaxHp, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
+import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
 import { availablePoints, stats, populateField, ensureFieldPopulation, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
@@ -24,6 +26,10 @@ export function validateState(s) {
   delete s.bounty;
   valid(Array.isArray(s.bounties) && s.bounties.length <= 3 && new Set(s.bounties.map(b => b.id)).size === s.bounties.length);
   for (const contract of s.bounties) valid(own(BOUNTIES, contract.id) && Number.isInteger(contract.kills) && finite(contract.kills, 0, BOUNTIES[contract.id].count));
+  valid(s.progressionVersion === undefined || s.progressionVersion === 1);
+  const migrateProgression = s.progressionVersion === undefined;
+  valid(s.fieldMinibossVersion === undefined || s.fieldMinibossVersion === 1);
+  const migrateFieldMinibosses = s.fieldMinibossVersion === undefined;
   const ids = new Set(), gearInstanceIds = new Set();
   for (const c of s.characters) {
     valid(c && /^c[1-5]$/.test(c.id) && !ids.has(c.id)); ids.add(c.id);
@@ -126,6 +132,8 @@ export function validateState(s) {
     if (c.buffTimer === undefined) c.buffTimer = 0;
     if (c.buffAtk === undefined) c.buffAtk = 0;
     valid(finite(c.buffTimer, 0, 60) && finite(c.buffAtk, 0, 0.5));
+    valid(c.manualReviveReadyAt === undefined || finite(c.manualReviveReadyAt));
+    valid(c.resurrectionReadyAt === undefined || finite(c.resurrectionReadyAt));
     if (c.cast === undefined) c.cast = null;
     valid(c.cast === null || (c.mapId && c.cast && finite(c.cast.remaining, 0, 10) && finite(c.cast.total, 0.01, 10) && text(c.cast.skill, 80) && (c.cast.targetId === null || /^m\d+$/.test(c.cast.targetId))));
     if (c.cast?.kind !== undefined) valid(c.cast.kind === 'retreat' && c.order === 'retreat' && c.cast.targetId === null && c.cast.skill === 'Return to town');
@@ -144,6 +152,13 @@ export function validateState(s) {
     valid(typeof c.autoBattle.standing === 'boolean');
     valid(typeof c.autoBattle.enabled === 'boolean' && typeof c.autoBattle.wholeMap === 'boolean');
     valid(Number.isInteger(c.autoBattle.radius) && finite(c.autoBattle.radius, 3, MAX_AUTO_BATTLE_RADIUS));
+    // Retired miniboss filters must remain usable, including undeployed characters.
+    if (migrateFieldMinibosses && typeof c.autoBattle.target === 'string') {
+      const elite = c.autoBattle.target.startsWith('elite:');
+      const kind = elite ? c.autoBattle.target.slice(6) : c.autoBattle.target;
+      const replacement = Object.values(FIELD_MINIBOSS_REPLACEMENTS).find(r => r.previous === kind);
+      if (replacement && !validAutoTarget(c.autoBattle.target)) c.autoBattle.target = (elite ? 'elite:' : '') + replacement.kind;
+    }
     valid(validAutoTarget(c.autoBattle.target));
     valid(typeof c.tactics.autoSkill === 'boolean');
     for (const key of ['healAt', 'potionAt', 'spPotionAt', 'retreatAt']) valid(finite(c.tactics[key], 0, 0.95));
@@ -161,6 +176,10 @@ export function validateState(s) {
     valid(c.targetId === null || /^m\d+$/.test(c.targetId));
     valid(['idle', 'walk', 'attack'].includes(c.stance) && Number.isInteger(c.direction) && finite(c.direction, 0, 7));
     for (const key of ['exp', 'jobExp', 'hp', 'sp', 'cooldown', 'attackTimer', 'attackFlash', 'potions', 'kills', 'earned']) valid(finite(c[key]));
+    if (migrateProgression) {
+      c.exp = Math.min(1, c.exp / legacyBaseNeed(c.level)) * baseNeed(c.level);
+      c.jobExp = Math.min(1, c.jobExp / legacyJobNeed(c.jobLevel)) * jobNeed(c.jobLevel, c.job);
+    }
     if (c.attributes !== undefined) {
       valid(c.attributes && typeof c.attributes === 'object' && !Array.isArray(c.attributes));
       for (const [id, count] of Object.entries(c.attributes)) valid(own(ATTRIBUTES,id) && Number.isInteger(count) && finite(count,0,ATTRIBUTE_CAP));
@@ -169,6 +188,7 @@ export function validateState(s) {
     const maxSt = stats(c);
     valid(c.hp <= Math.max(30000, maxSt.hp * 2) && c.sp <= Math.max(12000, maxSt.sp * 2) && c.potions <= 1000);
   }
+  if (migrateProgression) s.progressionVersion = 1;
   // Parties persist until disbanded, so an emptied party (no leader) is a valid record.
   valid(Array.isArray(s.parties) && s.parties.length <= 5);
   const parties = new Set();
@@ -181,6 +201,11 @@ export function validateState(s) {
     valid(!c.partyId || parties.has(c.partyId));
     valid(c.supportId === undefined || (ids.has(c.supportId) && c.supportId !== c.id));
   }
+  valid(s.bossBalanceVersion === undefined || s.bossBalanceVersion === 1);
+  const oldBossMax = { baphomet:2400, phreeoni:5100, thanatos:11990, eremesMvp:14250 };
+  const migrateBossBalance = s.bossBalanceVersion === undefined;
+  valid(s.fieldBalanceVersion === undefined || s.fieldBalanceVersion === 1);
+  const migrateFieldBalance = s.fieldBalanceVersion === undefined;
   const monsterIds = new Set();
   for (const key of Object.keys(MAPS)) {
     if (['morroc','lair','payon',...EXPANSION_MAP_IDS].includes(key) && s.maps && !Object.hasOwn(s.maps, key)) continue;
@@ -198,10 +223,32 @@ export function validateState(s) {
       valid(coordinate(enemy.home, mapField));
       if (enemy.spawnHome === undefined) enemy.spawnHome = { ...enemy.home };
       valid(coordinate(enemy.spawnHome, mapField));
+      if (enemy.contributors !== undefined) {
+        valid(enemy.contributors && typeof enemy.contributors === 'object' && !Array.isArray(enemy.contributors));
+        for (const [id, level] of Object.entries(enemy.contributors)) valid(ids.has(id) && Number.isInteger(level) && finite(level, 1, MAX_BASE_LEVEL));
+      }
       if (enemy.statuses === undefined) enemy.statuses = {};
       valid(enemy.statuses && typeof enemy.statuses === 'object' && !Array.isArray(enemy.statuses));
       for (const [status, record] of Object.entries(enemy.statuses)) valid(own(STATUS, status) && record && finite(record.remaining, 0, 30) && finite(record.potency, 0, 100) && ids.has(record.sourceId));
       valid((enemy.isElite === undefined || typeof enemy.isElite === 'boolean') && (enemy.isMiniBoss === undefined || typeof enemy.isMiniBoss === 'boolean'));
+      valid(enemy.isFieldMvp === undefined || enemy.isFieldMvp === true);
+      if (enemy.isFieldMvp) {
+        valid(FIELD_MVP_PROTOTYPES[key] === enemy.kind && !enemy.isElite && !enemy.isMiniBoss);
+        valid(m.monsters.filter(e => e.isFieldMvp).length === 1);
+        valid(Array.isArray(enemy.mvpParticipants) && enemy.mvpParticipants.length <= s.characters.length && new Set(enemy.mvpParticipants).size === enemy.mvpParticipants.length && enemy.mvpParticipants.every(id => ids.has(id)));
+        valid(enemy.targetId === null || enemy.mvpParticipants.includes(enemy.targetId));
+      } else valid(enemy.mvpParticipants === undefined);
+
+      if (migrateBossBalance && MAPS[key].boss && MAPS[key].monster === enemy.kind && Object.hasOwn(oldBossMax, enemy.kind)) {
+        const oldMax = oldBossMax[enemy.kind];
+        valid(finite(enemy.hp, -10000, Math.max(10000, oldMax)));
+        if (enemy.hp > 0) enemy.hp = Math.min(monsterMaxHp(enemy), enemy.hp / oldMax * monsterMaxHp(enemy));
+      }
+      if (migrateFieldBalance && FIELD_MONSTER_TUNING[enemy.kind] && enemy.hp > 0) {
+        const oldMax = Math.round(FIELD_MONSTER_TUNING[enemy.kind].oldHp * (enemy.isElite ? ELITE_HP_MULT : 1));
+        valid(finite(enemy.hp, 0, Math.max(10000,oldMax)));
+        enemy.hp = Math.min(monsterMaxHp(enemy), enemy.hp / oldMax * monsterMaxHp(enemy));
+      }
       valid(finite(enemy.hp, -10000, Math.max(10000, monsterMaxHp(enemy))) && finite(enemy.timer, -10, 100) && finite(enemy.respawn, -1, 100));
       valid(enemy.threatLock === undefined || finite(enemy.threatLock,0,4));
       valid(enemy.targetId === null || ids.has(enemy.targetId));
@@ -209,8 +256,13 @@ export function validateState(s) {
       valid(finite(enemy.attackFlash, 0, 2));
     }
   }
+  s.bossBalanceVersion = 1;
+  s.fieldBalanceVersion = 1;
   for (const c of s.characters) if (c.cast?.targetId) valid(s.maps[c.mapId]?.monsters.some(m => m.id === c.cast.targetId));
   valid(s.inventory && finite(s.inventory.zeny) && s.inventory.materials && typeof s.inventory.materials === 'object' && !Array.isArray(s.inventory.materials));
+  if (s.inventory.minibossTokens === undefined) s.inventory.minibossTokens = {};
+  valid(s.inventory.minibossTokens && typeof s.inventory.minibossTokens === 'object' && !Array.isArray(s.inventory.minibossTokens));
+  for (const [id, count] of Object.entries(s.inventory.minibossTokens)) valid(own(MAPS, id) && !MAPS[id].boss && !!MAPS[id].miniBoss && Number.isSafeInteger(count) && finite(count));
   if(s.inventory.items===undefined)s.inventory.items={};
   valid(s.inventory.items&&typeof s.inventory.items==='object'&&!Array.isArray(s.inventory.items));
   for(const id of Object.keys(ITEMS))s.inventory.items[id]??=0;
@@ -245,8 +297,22 @@ export function validateState(s) {
   for (const [key, value] of Object.entries(s.inventory.materials || {})) valid((Object.hasOwn(ORE_INFO, key) || Object.values(MONSTERS).some(monster => monster.material === key)) && Number.isInteger(value) && finite(value));
   if (s.inventory.equipment && s.inventory.equipment.dune === undefined) s.inventory.equipment.dune = 0;
   if (s.inventory.equipment && s.inventory.equipment.reliquary === undefined) s.inventory.equipment.reliquary = 0;
-  for (const key of ['reliquary', 'dune', 'iron', 'guard', 'sanctuary']) valid(Number.isInteger(s.inventory.equipment?.[key]) && finite(s.inventory.equipment[key]));
+  for (const key of Object.keys(EQUIPMENT).filter(id => id.endsWith('_emblem'))) if (s.inventory.equipment && s.inventory.equipment[key] === undefined) s.inventory.equipment[key] = 0;
+  for (const key of Object.keys(EQUIPMENT).filter(id => id !== 'training')) valid(Number.isInteger(s.inventory.equipment?.[key]) && finite(s.inventory.equipment[key]));
   for (const key of ['bossKills', 'forestKills']) valid(Number.isInteger(s.milestones?.[key]) && finite(s.milestones[key]));
+  // One-time migration preserves slots already earned under the old MVP rules.
+  if (s.milestones.legacyRosterLimit === undefined) {
+    s.milestones.legacyRosterLimit = Math.min(5, 2 + Number(s.milestones.bossKills >= 1) + Number(s.milestones.forestKills >= 35) + Number(s.milestones.bossKills >= 3));
+  }
+  valid(Number.isInteger(s.milestones.legacyRosterLimit) && finite(s.milestones.legacyRosterLimit, 2, 5));
+  s.milestones.miniBossKills ??= 0;
+  s.milestones.miniBossMaps ??= {};
+  valid(Number.isSafeInteger(s.milestones.miniBossKills) && finite(s.milestones.miniBossKills));
+  valid(s.milestones.miniBossMaps && typeof s.milestones.miniBossMaps === 'object' && !Array.isArray(s.milestones.miniBossMaps));
+  for (const [id, count] of Object.entries(s.milestones.miniBossMaps)) {
+    valid(own(MAPS, id) && !MAPS[id].boss && Number.isSafeInteger(count) && finite(count, 1));
+  }
+  valid(Object.values(s.milestones.miniBossMaps).reduce((total, count) => total + count, 0) === s.milestones.miniBossKills);
   // Collection book and achievements are optional in older saves; when present they must name known content.
   if (s.collection !== undefined) {
     valid(s.collection && typeof s.collection === 'object');
@@ -291,7 +357,7 @@ export function validateState(s) {
     if (step >= 1 && readyBefore) step = 2;
     if (step >= 2 && jobBefore) step = 3;
     if (step >= 3 && partyBefore) step = 4;
-    if (step >= 4 && s.milestones.bossKills > 0) step = 5;
+    if (step >= 4 && (s.milestones.forestKills >= 35 || s.milestones.legacyRosterLimit >= 3)) step = 5;
     if (step >= 5 && s.characters.length >= 3) step = 6;
     s.milestones.expeditionStep = step;
   }
@@ -329,6 +395,25 @@ export function validateState(s) {
   if (s.populationVersion === undefined) {
     for (const map of Object.values(MAPS)) ensureFieldPopulation(s, map);
     s.populationVersion = 1;
+  }
+  if (migrateFieldMinibosses) {
+    for (const [mapId, replacement] of Object.entries(FIELD_MINIBOSS_REPLACEMENTS)) {
+      for (const enemy of s.maps[mapId].monsters) {
+        if (!enemy.isMiniBoss || enemy.kind !== replacement.previous) continue;
+        const oldMax = monsterMaxHp(enemy);
+        const fraction = Math.max(0, enemy.hp) / oldMax;
+        enemy.kind = replacement.kind;
+        if (enemy.hp > 0) enemy.hp = Math.min(monsterMaxHp(enemy), fraction * monsterMaxHp(enemy));
+        // A new creature must not inherit a previous fight's threat or DoTs.
+        enemy.targetId = null; enemy.statuses = {}; delete enemy.contributors; delete enemy.threatLock;
+        for (const c of s.characters) {
+          if (c.mapId !== mapId) continue;
+          if (c.cast?.targetId === enemy.id) c.cast = null;
+          if (c.targetId === enemy.id) { c.targetId = null; if (c.order === 'focus') c.order = 'farm'; }
+        }
+      }
+    }
+    s.fieldMinibossVersion = 1;
   }
   advanceExpeditionGoals(s);
   return s;

@@ -57,7 +57,7 @@ test('atlas search finds matches in multiple regions without extra filtering', a
 
 
 test('atlas roundtrip preserves the chosen deployment group', async ({page}) => {
-  const state=createGame(); state.milestones.bossKills=1;
+  const state=createGame(); state.milestones.forestKills=35;
   command(state,{type:'recruit',name:'Nia'});
   command(state,{type:'party',ids:['c1','c2'],name:'First party'});
   await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state));
