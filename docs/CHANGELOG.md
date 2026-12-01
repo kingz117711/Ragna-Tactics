@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 — Faster map discovery
+
+- Rebuilt deployment around a compact searchable map gallery, defaulting to the viewed field and keeping confirmation visible.
+- Split navigation into ten illustrated geographic categories with an animated direct map popover. Simplified the world atlas to direct map cards, search and region chips.
+- Reused the project’s actual map previews for background scenery after reviewing online Ragnarok map references; no new externally sourced art was imported.
+
 ## 2026-11-30 — Moving hunt range and return cast
 
 - The auto-battle search circle follows each adventurer, updates live with the slider, and supports a radius up to 192. Marked hunts and support still impose separate boundaries.

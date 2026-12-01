@@ -34,6 +34,9 @@ test('the atlas covers each level through 150 and lists each live map once', () 
   const entries = ATLAS_REGIONS.flatMap(region => region.destinations);
   assert.equal(entries.length, ATLAS_SIZE);
   assert.equal(ATLAS_SIZE, 81);
+  assert.equal(ATLAS_REGIONS.length, 10);
+  assert.equal(new Set(ATLAS_REGIONS.map(r => r.id)).size, 10);
+  assert.ok(ATLAS_REGIONS.every(r => r.destinations.some(d => d.id === r.artwork)));
   assert.equal(new Set(entries.map(map => map.id)).size, ATLAS_SIZE);
   assert.ok(entries.every(map => map.name && map.note && map.min >= 1 && map.max <= 150 && map.min <= map.max));
   assert.deepEqual(filterAtlas(null, true).flatMap(region => region.destinations.map(map => map.id)).sort(), Object.keys(MAPS).sort());
