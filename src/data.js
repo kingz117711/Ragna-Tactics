@@ -365,7 +365,7 @@ export function monsterAtk(m) {
 export function monsterLevel(m) {
   const native = MONSTERS[m?.kind]?.level || 1;
   const map = MAPS[m?.mapId];
-  if (!map || map.boss || MONSTERS[m?.kind]?.mvp) return native;
+  if (!map || map.boss || m?.isFieldMvp || MONSTERS[m?.kind]?.mvp) return native;
   const band = map.levels || OVERHAUL_MAP_BY_ID[map.id]?.levels;
   return band ? Math.min(band[1], Math.max(band[0], native)) : native;
 }
@@ -384,6 +384,7 @@ export function monsterLabel(m) {
   const base = MONSTERS[m?.kind]?.name || m?.kind || '';
   const level = MONSTERS[m?.kind] ? monsterLevel(m) : null;
   const label = `${base}${level ? ` · Lv. ${level}` : ''}`;
+  if (m?.isFieldMvp) return `[MVP] ${label}`;
   if (m?.isMiniBoss) return `[Mini-Boss] ${label}`;
   if (m?.isElite) return `[Elite] ${label}`;
   return label;

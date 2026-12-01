@@ -618,12 +618,13 @@ export class Renderer {
       const {unit:c,hero,position} = entry;
       present.add(c.id);
       const p = this.surface(position.x, position.y), screen = this.screen(position), isSelected = hero && selected.has(c.id);
-      const isBossUnit = !hero && MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster;
+      const isBossUnit = !hero && (Boolean(c.isFieldMvp) || (MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster));
       const isMiniBossUnit = !hero && Boolean(c.isMiniBoss);
       const isEliteUnit = !hero && Boolean(c.isElite);
       ctx.save(); ctx.translate(p.x, p.y);
       ellipse(ctx, 0, 1, hero ? 23 : isBossUnit ? 63 : isMiniBossUnit ? 36 : isEliteUnit ? 28 : 21, hero ? 10 : isBossUnit ? 28 : isMiniBossUnit ? 16 : isEliteUnit ? 12 : 9, '#0c201e45');
-      if (isMiniBossUnit) { ctx.lineWidth = 2.2 / z; ellipse(ctx, 0, 0, 34, 15, '#9d62ff26', '#deb8ffd8'); }
+      if (c.isFieldMvp) { ctx.lineWidth = 2.4 / z; ellipse(ctx, 0, 0, 46, 20, '#ff423333', '#ff9a7ddd'); }
+      else if (isMiniBossUnit) { ctx.lineWidth = 2.2 / z; ellipse(ctx, 0, 0, 34, 15, '#9d62ff26', '#deb8ffd8'); }
       else if (isEliteUnit) { ctx.lineWidth = 1.9 / z; ellipse(ctx, 0, 0, 27, 12, '#ff684226', '#ffbe5cd4'); }
       if (isSelected || hovered === c.id) { ctx.lineWidth = 2 / z; ellipse(ctx, 0, 0, hero ? 23 : 28, hero ? 10 : 12, isSelected ? '#e4cc8720' : '#e9866f18', hero ? '#edd79b' : '#e9866f'); }
       // Render the class's authentic client death action. Until its lazy-loaded
@@ -674,7 +675,7 @@ export class Renderer {
         ctx.lineWidth = 1.5 / z;
         ellipse(ctx, 0, 0, 24, 10, '#b9d6ff22', '#b8e4ffa0');
       }
-      if (hero || hovered === c.id || isMiniBossUnit || isEliteUnit) {
+      if (hero || hovered === c.id || c.isFieldMvp || isMiniBossUnit || isEliteUnit) {
         ctx.font = `${11 / Math.max(z, 0.65)}px 'Segoe UI', sans-serif`; ctx.textAlign = 'center';
         // Outline by double-stroke instead of shadowBlur: same readability at a
         // fraction of the per-unit per-frame canvas cost.

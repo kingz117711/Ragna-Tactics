@@ -2880,7 +2880,7 @@ function autoBattleDialog() {
   const settings = units[0].autoBattle || { enabled:true, target:'all', radius:32, wholeMap:false, standing:false };
   const maps = [...new Set(units.map(c => c.mapId).filter(Boolean))];
   if (!maps.length) maps.push(renderer.mapId);
-  const monsters = maps.flatMap(id => state.maps[id].monsters).filter(m => PLACED_MONSTERS.includes(m.kind));
+  const monsters = maps.flatMap(id => state.maps[id].monsters).filter(m => !m.isFieldMvp && PLACED_MONSTERS.includes(m.kind));
   const entries = new Map();
   for (const m of monsters) {
     const def = MONSTERS[m.kind];
@@ -2900,7 +2900,7 @@ function autoBattleDialog() {
     <p>${units.length === 1 ? esc(units[0].name) : `${units.length} selected adventurers`}${units.length > 1 ? ' · applying replaces their settings' : ''}</p>
     <label class="auto-enabled"><input id="auto-enabled" type="checkbox" ${settings.enabled ? 'checked' : ''}> Automatically target monsters</label>
     <fieldset class="auto-targets"><legend>Target monsters</legend>
-      <label><input type="radio" name="auto-target" value="all" ${settings.target === 'all' ? 'checked' : ''}><span><strong>All monsters</strong><small>Any enemy</small></span></label>
+      <label><input type="radio" name="auto-target" value="all" ${settings.target === 'all' ? 'checked' : ''}><span><strong>All monsters</strong><small>Field MVPs require manual focus</small></span></label>
       ${rows.map(([id,entry]) => `<label><input type="radio" name="auto-target" value="${esc(id)}" ${settings.target === id ? 'checked' : ''}><span><strong>${esc(MONSTERS[entry.kind].name)} ${entry.type ? `<em class="auto-badge auto-badge-${entry.type === 'MVP' ? 'mvp' : entry.type === 'Elite' ? 'elite' : 'mini'}">[${entry.type}]</em>` : ''}</strong><small>Lv. ${[...new Set(monsters.filter(m => m.kind === entry.kind).map(monsterLevel))].sort((a,b)=>a-b).join('/') || monsterLevel({kind:entry.kind,mapId:maps[0]})}</small></span></label>`).join('')}
     </fieldset>
     <div class="auto-range-setting"><label for="auto-range"><strong>Hunting range</strong><output id="auto-range-output">${settings.radius} units</output></label>

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-30 — Field MVP safety foundation (not activated)
+
+- Added explicit participant consent for test-injected field MVPs, safeguards against automatic farming and collateral pulls, field MVP revival cooldown, save validation and offline/hidden-tab suspension. Added prototype visuals and click-to-focus coverage. No field MVPs spawn in normal games and prototype defeats intentionally pay no rewards. Remaining art, true free roaming, encounter design and owner payouts are required before activation.
+
 ## 2026-11-30 — Replacement field minibosses
 
 - Replaced five MVP-named minibosses with distinct regional variants in preparation for roaming MVPs. Existing native monster art is reused for the new variants. They retain map-specific tokens and the old trophy materials; old saves migrate HP, respawn and progress once. Previously earned retired cards and collection records remain visible and usable. Additional roaming MVPs and owner rewards remain unimplemented. See `docs/balance/BUILD-ROADMAP.md`.

@@ -1,3 +1,4 @@
+import { FIELD_MVP_PROTOTYPES } from './field-mvp.js';
 import { FIELD_MINIBOSS_REPLACEMENTS } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
 import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
@@ -230,6 +231,14 @@ export function validateState(s) {
       valid(enemy.statuses && typeof enemy.statuses === 'object' && !Array.isArray(enemy.statuses));
       for (const [status, record] of Object.entries(enemy.statuses)) valid(own(STATUS, status) && record && finite(record.remaining, 0, 30) && finite(record.potency, 0, 100) && ids.has(record.sourceId));
       valid((enemy.isElite === undefined || typeof enemy.isElite === 'boolean') && (enemy.isMiniBoss === undefined || typeof enemy.isMiniBoss === 'boolean'));
+      valid(enemy.isFieldMvp === undefined || enemy.isFieldMvp === true);
+      if (enemy.isFieldMvp) {
+        valid(FIELD_MVP_PROTOTYPES[key] === enemy.kind && !enemy.isElite && !enemy.isMiniBoss);
+        valid(m.monsters.filter(e => e.isFieldMvp).length === 1);
+        valid(Array.isArray(enemy.mvpParticipants) && enemy.mvpParticipants.length <= s.characters.length && new Set(enemy.mvpParticipants).size === enemy.mvpParticipants.length && enemy.mvpParticipants.every(id => ids.has(id)));
+        valid(enemy.targetId === null || enemy.mvpParticipants.includes(enemy.targetId));
+      } else valid(enemy.mvpParticipants === undefined);
+
       if (migrateBossBalance && MAPS[key].boss && MAPS[key].monster === enemy.kind && Object.hasOwn(oldBossMax, enemy.kind)) {
         const oldMax = oldBossMax[enemy.kind];
         valid(finite(enemy.hp, -10000, Math.max(10000, oldMax)));

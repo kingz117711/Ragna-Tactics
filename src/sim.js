@@ -1,3 +1,4 @@
+import {fieldMvpAllows, FIELD_MVP_PROTOTYPES} from './field-mvp.js';
 import {clearFloorLine,onFloor,randomFloorCell,routeStep,snapToFloor} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
@@ -12,6 +13,7 @@ export const MAX_POTIONS = 10;
 export const POTION_PRICE = 20;
 export const BLUE_POTION_PRICE = 100;
 export const RETREAT_CAST_SECONDS = 3;
+const FIELD_MVP_MAP_IDS = Object.keys(FIELD_MVP_PROTOTYPES);
 export const MINIBOSS_TOKEN_PRICE = 20;
 export const MINIBOSS_EXCHANGE_ITEMS = ['iron', 'guard', 'dune', 'reliquary'];
 const POTION_FIND_CHANCE = 0.08;
@@ -498,10 +500,11 @@ const active = c => c.mapId && c.hp > 0 && c.status !== 'down';
 // Playtest values, not final balance: see docs/balance/HANDOFF-V3.md.
 export const MANUAL_REVIVE_HP_FRACTION = 0.3;
 export const MVP_MANUAL_REVIVE_COOLDOWN = 60;
-function activeMvp(s, mapId) {
-  const map = MAPS[mapId];
-  return Boolean(map?.boss && !s.maps[mapId].bossDefeated &&
-    s.maps[mapId].monsters.some(m => m.kind === map.monster && m.hp > 0));
+function activeMvp(s, mapId, character) {
+  const map = MAPS[mapId], field = s.maps[mapId];
+  return Boolean((map?.boss && !field.bossDefeated &&
+    field.monsters.some(m => m.kind === map.monster && m.hp > 0)) ||
+    field?.monsters.some(m => m.isFieldMvp && m.hp > 0 && m.mvpParticipants?.includes(character?.id)));
 }
 
 function restoreFallen(s, c, text = 'Revived!') {
@@ -931,13 +934,13 @@ function applyCommand(s, cmd) {
     // Revival is deliberately individual, never expanded to unselected party members.
     const fallen = selected.filter(c => c.hp <= 0 && c.mapId);
     if (!fallen.length) return 'Select a defeated adventurer on a field to revive.';
-    const ready = fallen.filter(c => !activeMvp(s, c.mapId) || (c.manualReviveReadyAt || 0) <= s.time);
+    const ready = fallen.filter(c => !activeMvp(s, c.mapId, c) || (c.manualReviveReadyAt || 0) <= s.time);
     if (ready.length !== fallen.length) {
       const waiting = fallen.filter(c => !ready.includes(c));
       return `MVP revival is on cooldown for ${Math.ceil(Math.max(...waiting.map(c => c.manualReviveReadyAt - s.time)))}s.`;
     }
     for (const c of ready) {
-      if (activeMvp(s, c.mapId)) c.manualReviveReadyAt = s.time + MVP_MANUAL_REVIVE_COOLDOWN;
+      if (activeMvp(s, c.mapId, c)) c.manualReviveReadyAt = s.time + MVP_MANUAL_REVIVE_COOLDOWN;
       restoreFallen(s, c);
       log(s, c.name + ' revived in place.');
     }
@@ -1426,7 +1429,13 @@ function applyCommand(s, cmd) {
       c.order = 'farm'; c.destination = null; c.targetId = null;
       if (c.farmCenter) c.home = { ...c.farmCenter };
     }
-    else if (cmd.type === 'focus' && s.maps[c.mapId].monsters.some(m => m.id === cmd.targetId)) { if (c.cast?.kind === 'retreat') interruptCast(s, c, true); c.order = 'focus'; c.targetId = cmd.targetId; }
+    else if (cmd.type === 'focus') {
+      const enemy = s.maps[c.mapId].monsters.find(m => m.id === cmd.targetId && m.hp > 0);
+      if (!enemy) return;
+      if (enemy.isFieldMvp) { enemy.mvpParticipants ||= []; if (!enemy.mvpParticipants.includes(c.id)) enemy.mvpParticipants.push(c.id); }
+      if (c.cast?.kind === 'retreat') interruptCast(s, c, true);
+      c.order = 'focus'; c.targetId = cmd.targetId;
+    }
   });
   return null;
 }
@@ -1540,6 +1549,9 @@ function recordSupport(s, caster, ally) {
 }
 function kill(s, m, killer) {
   if (m.rewarded) return;
+  // Fail closed until dedicated owner rewards and real encounters are enabled.
+  // Never route a field MVP through ordinary farming drops or legacy boss payouts.
+  if (m.isFieldMvp) { m.hp = 0; m.rewarded = true; m.respawn = 100; m.targetId = null; m.statuses = {}; delete m.contributors; return; }
   discoverRecords(s,{monster:m.kind});
   s.milestones.enemiesDefeated = (s.milestones.enemiesDefeated ?? 0) + 1;
   m.hp = 0; m.rewarded = true; m.respawn = (m.isMiniBoss ? 22 : 6) + random(s) * (m.isMiniBoss ? 8 : 4);
@@ -1666,7 +1678,7 @@ export function canHealAllies(c) {
 function damage(s, c, m, value, attackRange, kind = 'hit') {
   // All damaging paths re-check reach at the point of resolution. Target locks are
   // intentions, not permission to deal damage across a map or through an overshoot.
-  if (!m || m.hp <= 0 || !c.mapId || c.mapId !== m.mapId || distance(c, m) > attackRange + 1e-6) return false;
+  if (!m || m.hp <= 0 || !c.mapId || c.mapId !== m.mapId || !fieldMvpAllows(m, c) || distance(c, m) > attackRange + 1e-6) return false;
   if (!m.threatLock) m.targetId = c.id;
   const st = stats(c), mob = MONSTERS[m.kind];
   const mobFlee = Math.min(0.16, 0.025 + mob.speed * 0.008 + mob.def * 0.002);
@@ -1679,7 +1691,7 @@ function damage(s, c, m, value, attackRange, kind = 'hit') {
   return true;
 }
 function applyStatus(s, c, target, key, duration, potency = 0) {
-  if (!STATUS[key] || !target || target.hp <= 0) return;
+  if (!STATUS[key] || !target || target.hp <= 0 || !fieldMvpAllows(target, c)) return;
   target.statuses ||= {};
   const current = target.statuses[key];
   const next = { remaining: duration, potency, sourceId: c.id };
@@ -1721,6 +1733,7 @@ function useTechnique(s,c,target,id,manual = false) {
   // cast needs something to use them on.
   if (!manual && !target && !['buff', 'heal'].includes(skill.type)) return false;
   if (!manual && skill.type === 'taunt' && !(target?.targetId && target.targetId !== c.id)) return false;
+  if (skill.type === 'taunt' && (!target || !fieldMvpAllows(target, c))) return false;
   if (skill.type === 'taunt') target.threatLock = rank + 1;
   const map = s.maps[c.mapId], ally = supportedAlly(s,c);
   if (skill.type === 'buff' || skill.type === 'heal') {
@@ -1808,7 +1821,7 @@ function skillPowerBase(st, def, c) {
 }
 function skillVictims(s, c, def, centre, reach) {
   const map = s.maps[c.mapId];
-  const alive = map.monsters.filter(m => m.hp > 0);
+  const alive = map.monsters.filter(m => m.hp > 0 && fieldMvpAllows(m, c));
   if (def.shape === 'strike') return alive.filter(m => m === centre).slice(0, 1);
   const radius = def.radius || 2.6;
   const origin = def.range === 0 || def.shape === 'area' && def.radius >= 3.4 ? c : centre;
@@ -1936,7 +1949,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if (!landed) return false;
   // Party-wide threat tools (Provoke / Endure / tank builds) pull the pack in.
   if (def.id === 'provoke' || def.shape === 'taunt' || st.build?.style === 'tank') {
-    for (const m of map.monsters) if (m.hp > 0 && distance(m, c) < 5) m.targetId = c.id;
+    for (const m of map.monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && distance(m, c) < 5) m.targetId = c.id;
   }
   finishCast(s, c, def, rank, cost, 'attack');
   return true;
@@ -2062,7 +2075,7 @@ function resolveSkill(s, c, target, manual = false) {
         if (m.hp > 0 && (stagger || st.build?.style === 'control')) m.timer = Math.max(m.timer, rotation === 'trap-zone' || rotation === 'freeze-control' ? 3 : staggerTime);
       }
     }
-    if (job === 'swordsman' || st.build?.style === 'tank') for (const m of s.maps[c.mapId].monsters) if (m.hp > 0 && distance(m, c) < 5) m.targetId = c.id;
+    if (job === 'swordsman' || st.build?.style === 'tank') for (const m of s.maps[c.mapId].monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && distance(m, c) < 5) m.targetId = c.id;
   }
   c.sp -= st.cost; c.cooldown = st.cooldown; c.attackFlash = 0.5; c.stance = 'attack';
   effect(s, c.mapId, c.x, c.y, st.skill, 'skill', def?.fx || null); return true;
@@ -2167,10 +2180,11 @@ function tickCharacter(s, c, dt) {
     c.order === 'farm' ? (c.farmCenter ? (c.farmRadius || DEFAULT_HUNT_RADIUS) : Infinity) : 20;
   const anchor = supported || c.home;
   const targetKind = auto.target.startsWith('elite:') ? auto.target.slice(6) : auto.target;
-  const allowed = m => m && m.hp > 0 && (targetKind === 'all' || m.kind === targetKind) &&
+  const allowed = m => m && m.hp > 0 && !m.isFieldMvp && (targetKind === 'all' || m.kind === targetKind) &&
     (!auto.target.startsWith('elite:') || m.isElite) && distance(m, area) <= area.radius && distance(m, anchor) <= leash &&
     (!stationary || (distance(c,m) <= st.range && clearFloorLine(c.mapId,c,m)));
-  const bossFocus = manualFocus && MAPS[c.mapId].boss && target?.kind === MAPS[c.mapId].monster;
+  const bossFocus = manualFocus && ((MAPS[c.mapId].boss && target?.kind === MAPS[c.mapId].monster) || (target?.isFieldMvp && fieldMvpAllows(target,c)));
+  if (target?.isFieldMvp && !bossFocus) target = null;
   if (manualFocus) {
     if (target && !bossFocus && distance(target, anchor) > leash) target = null;
   } else {
@@ -2231,7 +2245,8 @@ function wanderMonster(s, m, def, dt) {
   const phase = Math.floor((s.time + (id % 17) * 0.31) / 4);
   if (phase % 3 === 0) { m.stance = 'idle'; return; }
   const angle = ((id * 2.399963 + phase * 1.7) % (Math.PI * 2));
-  const point = snapToFloor(m.mapId, { x: home.x + Math.cos(angle) * 1.8, y: home.y + Math.sin(angle) * 1.8 });
+  const wanderRadius = m.isFieldMvp ? 9 : 1.8;
+  const point = snapToFloor(m.mapId, { x: home.x + Math.cos(angle) * wanderRadius, y: home.y + Math.sin(angle) * wanderRadius });
   move(m, point, def.speed * 0.6, dt);
 }
 function tickMonster(s, map, m, dt) {
@@ -2239,6 +2254,11 @@ function tickMonster(s, map, m, dt) {
   m.attackFlash = Math.max(0, m.attackFlash - dt);
   if (m.hp <= 0) {
     if (MAPS[map.id].boss) return;
+    if (m.isFieldMvp) {
+      m.respawn -= dt;
+      if (m.respawn <= 0) { m.hp = monsterMaxHp(m); m.rewarded = false; m.respawn = 0; m.mvpParticipants = []; m.targetId = null; m.statuses = {}; delete m.contributors; }
+      return;
+    }
     m.respawn -= dt;
     if (m.respawn <= 0) {
       const r1 = random(s), r2 = random(s);
@@ -2281,14 +2301,19 @@ function tickMonster(s, map, m, dt) {
   if (hardControlled) { m.stance = 'idle'; return; }
   const profile = mobProfile(m, def, MAPS[map.id]);
   const home = m.home || m;
-  let target = s.characters.find(c => c.id === m.targetId && active(c) && c.mapId === map.id);
+  let target = s.characters.find(c => c.id === m.targetId && active(c) && c.mapId === map.id && fieldMvpAllows(m,c));
   if (target && !m.threatLock && (distance(target, home) > profile.leashRadius || distance(m, home) > profile.leashRadius)) target = null;
-  if (!target && !profile.passive && distance(m, home) <= profile.leashRadius) {
+  if (m.isFieldMvp && !target) {
+    // A participant must be near the boss; nonparticipants are never acquired.
+    target = s.characters.filter(c => active(c) && fieldMvpAllows(m,c) && distance(c,m) <= 18)
+      .sort((a,b) => distance(a,m) - distance(b,m))[0];
+  }
+  if (!m.isFieldMvp && !target && !profile.passive && distance(m, home) <= profile.leashRadius) {
     const nearby = s.characters.filter(c => active(c) && c.mapId === map.id
       && distance(c, m) <= profile.aggroRadius && distance(c, home) <= profile.leashRadius);
     target = nearby.sort((a, b) => Number(selectedBuild(b.job, b.buildId)?.style === 'tank') - Number(selectedBuild(a.job, a.buildId)?.style === 'tank') || distance(a, m) - distance(b, m))[0];
   }
-  if (!target && !profile.passive && distance(m, home) <= profile.leashRadius && profile.pack && profile.assistRadius > 0) {
+  if (!m.isFieldMvp && !target && !profile.passive && distance(m, home) <= profile.leashRadius && profile.pack && profile.assistRadius > 0) {
     for (const packmate of map.monsters) {
       if (packmate === m || packmate.hp <= 0 || !packmate.targetId || distance(packmate, m) > profile.assistRadius) continue;
       const packProfile = mobProfile(packmate, MONSTERS[packmate.kind], MAPS[map.id]);
@@ -2302,7 +2327,7 @@ function tickMonster(s, map, m, dt) {
   m.targetId = target?.id || null; m.stance = m.attackFlash > 0 ? 'attack' : 'idle';
   if (!target) {
     if (m.attackFlash > 1e-6) return;
-    if ((lostTarget && distance(m, home) > 0.2) || distance(m, home) > 2.5) move(m, home, def.speed * (slowed ? 0.55 : 0.8), dt);
+    if (!m.isFieldMvp && ((lostTarget && distance(m, home) > 0.2) || distance(m, home) > 2.5)) move(m, home, def.speed * (slowed ? 0.55 : 0.8), dt);
     else wanderMonster(s, m, def, dt);
     return;
   }
@@ -2432,7 +2457,30 @@ function spacePartyMembers(characters, dt) {
     }
   }
 }
-export function tick(s, dt = STEP, { offline = false, effects = true, idleMaps = null } = {}) {
+// Prepare before character ticks, including direct offline tick() calls. Keep a
+// fallen participant's engagement for in-place revival; only leaving the field
+// entirely or going offline resets the encounter. Dead MVP timers stay frozen.
+function suspendFieldMvp(s, map, m) {
+  if (m.hp > 0) { m.hp = monsterMaxHp(m); m.rewarded = false; }
+  m.mvpParticipants = []; m.targetId = null; m.statuses = {}; m.attackFlash = 0; m.stance = 'idle';
+  delete m.contributors; delete m.threatLock;
+  for (const c of s.characters) if (c.mapId === map.id) {
+    if (c.cast?.targetId === m.id) c.cast = null;
+    if (c.targetId === m.id) { c.targetId = null; if (c.order === 'focus') c.order = 'farm'; }
+  }
+}
+function prepareFieldMvps(s, offline) {
+  for (const id of FIELD_MVP_MAP_IDS) {
+    const map = s.maps[id];
+    if (!map) continue;
+    for (const m of map.monsters) if (m.isFieldMvp) {
+      const departed = m.mvpParticipants?.length && !s.characters.some(c => c.mapId === map.id && m.mvpParticipants.includes(c.id));
+      if (offline || departed) suspendFieldMvp(s, map, m);
+    }
+  }
+}
+export function tick(s, dt = STEP, { offline = false, fieldMvpsSuspended = false, effects = true, idleMaps = null } = {}) {
+  prepareFieldMvps(s, offline || fieldMvpsSuspended);
   s.time += dt;
   if (effects) { for (const e of s.effects) e.life -= dt; s.effects = s.effects.filter(e => e.life > 0); } else s.effects = [];
   ensureLeaders(s);
@@ -2444,6 +2492,7 @@ export function tick(s, dt = STEP, { offline = false, effects = true, idleMaps =
     // combat RNG; stagger their work over the fixed-step second.
     const occupied=s.characters.some(c=>c.mapId===map.id);
     for (const m of map.monsters) {
+      if ((offline || fieldMvpsSuspended) && m.isFieldMvp) continue;
       if (occupied || m.hp<=0 || m.targetId || m.attackFlash || m.threatLock || Object.keys(m.statuses || {}).length) tickMonster(s,map,m,dt);
       else if (!offline && Math.floor((s.time + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7) > Math.floor((s.time - dt + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7)) wanderMonster(s, m, MONSTERS[m.kind], 1);
     }
@@ -2470,6 +2519,8 @@ export function settleOffline(s, elapsedSeconds) {
   const before = { zeny: s.inventory.zeny, kills: s.milestones.enemiesDefeated ?? 0,
     cards: { ...s.inventory.cards }, materials: { ...s.inventory.materials }, equipment: { ...s.inventory.equipment },
     levels: s.characters.map(c => ({ id: c.id, level: c.level, jobLevel: c.jobLevel, potions: c.potions })) };
+  // Even zero-duration settlement must end any in-progress field MVP fight.
+  prepareFieldMvps(s, true);
   // Bosses require active play. Returning disconnects the expedition without rewards.
   for (const c of s.characters) if (MAPS[c.mapId]?.boss) { c.mapId = null; c.status = c.hp > 0 ? 'camp' : 'down'; c.targetId = null; c.order = 'farm'; c.destination = null; c.cast = null; }
   if (seconds > 0) advance(s, seconds, { offline: true, effects: false });
