@@ -1,3 +1,5 @@
+> **Current work and stop point:** see [`balance/BUILD-ROADMAP.md`](balance/BUILD-ROADMAP.md).
+
 # Current balance/revival handoff — 2026-11-30
 
 The latest owner-approved decisions, research scripts, test results, asset blocker

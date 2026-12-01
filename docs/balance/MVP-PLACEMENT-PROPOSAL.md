@@ -8,20 +8,20 @@
 
 ## Proposed first roster
 
-These are proposed placements, not implemented encounters. Map band is normal farming level, **not** MVP challenge level or a promise that an unprepared solo character can defeat it. Distinguish real RO map matches from adaptations.
+These are proposed MVP placements, not implemented MVP encounters. The five duplicate minibosses have now been replaced; see `BUILD-ROADMAP.md`. Map band is normal farming level, **not** MVP challenge level or a promise that an unprepared solo character can defeat it. Distinguish real RO map matches from adaptations.
 
 | MVP | Ragna Tactics map (RO map code) | Match and considerations |
 |---|---|---|
 | Golden Thief Bug | Culvert Deep Drain 4F (`prt_sewb4`) | RO exact map; early-field location, but an endgame encounter must be avoidable. |
-| Eddga | Payon Tiger Foothills (`pay_fild10`) | iRO and Origin use Payon Forest; some classic sources list `pay_fild11`, so versions differ. Replace existing `eddgaBoss` miniboss. |
-| Drake | Corsair Captain’s Quarters (`treasure02`) | RO Sunken Ship 2, also Origin's Sunken Ship. Replace existing `drake` miniboss. |
+| Eddga | Payon Tiger Foothills (`pay_fild10`) | iRO and Origin use Payon Forest; some classic sources list `pay_fild11`, so versions differ. Replaced `eddgaBoss` with Foothill Bigfoot. |
+| Drake | Corsair Captain’s Quarters (`treasure02`) | RO Sunken Ship 2, also Origin's Sunken Ship. Replaced `drake` with Corsair Specter. |
 | Osiris | Pyramid Royal Crypt 4F (`moc_pryd04`) | RO Pyramid 4. |
 | Pharaoh | Sphinx Inner Sanctum 5F (`in_sphinx5`) | RO Sphinx 5. |
 | Orc Lord | Orc Village Kraal (`gef_fild10`) | RO Geffen Field 10 / Orc Village. |
-| Dark Lord | Glast Heim Churchyard (`gl_chyard`) | RO Churchyard. Replace existing `darkLord` miniboss. |
-| Ifrit | Thor Volcano Core 3F (`thor_v03`) | RO Thor Volcano 3. Replace existing `ifrit` miniboss. |
+| Dark Lord | Glast Heim Churchyard (`gl_chyard`) | RO Churchyard. Replaced `darkLord` with Churchyard Wraith. |
+| Ifrit | Thor Volcano Core 3F (`thor_v03`) | RO Thor Volcano 3. Replaced `ifrit` with Volcano Salamander. |
 | Detardeurus | Abyss Dragon Hoard 3F (`abyss_03`) | RO Abyss Lake 3. |
-| Gloom Under Night | Sanctuary Inner Chancel (`ra_san05`) | RO Rachel Sanctuary 5. Replace existing `gloomUnderNight` miniboss. |
+| Gloom Under Night | Sanctuary Inner Chancel (`ra_san05`) | RO Rachel Sanctuary 5. Replaced `gloomUnderNight` with Chancel Sentinel. |
 
 Hatii is a possible later addition: RO places it on Lutie Field, which is not currently an existing map; putting it on the Audhumbla Steppe or Ice Titan’s Pillar would be an explicit adaptation, not a faithful map match. The existing `hatii` miniboss would also need a replacement if Hatii is introduced as an MVP.
 

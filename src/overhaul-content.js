@@ -1,3 +1,5 @@
+import { FIELD_MINIBOSS_REPLACEMENTS } from './field-minibosses.js';
+
 // Single source of truth for the 81-map (27 themes × 3 maps) Ragnarok Online overhaul,
 // expanded authentic RO monster roster, and iconic RO Mini-Bosses.
 
@@ -187,6 +189,12 @@ for (const [id, [level, kind]] of Object.entries(ROSTER_LEVEL_TUNING)) {
   };
 }
 
+// Named field variants reserve the original MVP identities for active encounters.
+for (const {kind, monster, element} of Object.values(FIELD_MINIBOSS_REPLACEMENTS)) {
+  OVERHAUL_MONSTERS[kind] = {...monster};
+  OVERHAUL_AFFINITIES[kind] = element;
+}
+
 // Level-scaled real rAthena gear loot pools per tier band
 const LOOT_POOLS = {
   novice: ['adventurer_s_backpack_2576', 'academy_of_badge_2751', 'cotton_shirt', 'knife'],
@@ -364,7 +372,7 @@ export const OVERHAUL_MAPS = [
     name: 'Payon Tiger Foothills', roCode: 'pay_fild10', type: 'Field', levels: [9, 14], color: '#7d9870',
     note: 'Mountain shrine terraces where Eddga rules the southern ridge.',
     subtitle: 'Torii Steps · Bear Slope · Tiger Crag',
-    species: ['bigfoot', 'wolf', 'dokebi'], miniBoss: 'eddgaBoss', count: 10, loot: LOOT_POOLS.early,
+    species: ['bigfoot', 'wolf', 'dokebi'], miniBoss: 'foothillBigfoot', count: 10, loot: LOOT_POOLS.early,
     archetype: 'terrace_loops', biome: 'payon_forest',
   },
 
@@ -416,7 +424,7 @@ export const OVERHAUL_MAPS = [
     name: 'Corsair Captain’s Quarters', roCode: 'treasure02', type: 'Dungeon', levels: [23, 29], color: '#7eaeb0',
     note: 'Stern galleon chambers where Captain Drake guards the treasure chest.',
     subtitle: 'Gun Deck · Chart Room · Captain’s Cabin',
-    species: ['megalodon', 'sedora', 'whisper'], miniBoss: 'drake', count: 10, loot: LOOT_POOLS.coastal,
+    species: ['megalodon', 'sedora', 'whisper'], miniBoss: 'corsairSpecter', count: 10, loot: LOOT_POOLS.coastal,
     archetype: 'rotunda_spokes', biome: 'sunken_ship',
   },
 
@@ -696,7 +704,7 @@ export const OVERHAUL_MAPS = [
     name: 'Glast Heim Churchyard', roCode: 'gl_chyard', type: 'Dungeon', levels: [88, 95], color: '#9197a6',
     note: 'Moonlit gothic abbey graveyards where Dark Lord summons meteor fire.',
     subtitle: 'Abbey Graveyard · Broken Rose Window · Dark Ossuary',
-    species: ['evilDruid', 'wraith', 'draugr'], miniBoss: 'darkLord', count: 10, loot: LOOT_POOLS.glast,
+    species: ['evilDruid', 'wraith', 'draugr'], miniBoss: 'churchyardWraith', count: 10, loot: LOOT_POOLS.glast,
     archetype: 'hedge_court', biome: 'glast_heim',
   },
   {
@@ -757,7 +765,7 @@ export const OVERHAUL_MAPS = [
     name: 'Thor Volcano Core 3F', roCode: 'thor_v03', type: 'Dungeon', levels: [108, 115], color: '#cf745c',
     note: 'Veins military magma core where Kasa, Salamanders, and Ifrit reign.',
     subtitle: 'Magma Conduit · Salamander Crucible · Ifrit Throne',
-    species: ['salamander', 'kasa', 'fireImp'], miniBoss: 'ifrit', count: 10, loot: LOOT_POOLS.volcano,
+    species: ['salamander', 'kasa', 'fireImp'], miniBoss: 'volcanoSalamander', count: 10, loot: LOOT_POOLS.volcano,
     archetype: 'ritual_sanctum', biome: 'magma_volcano',
   },
 
@@ -862,7 +870,7 @@ export const OVERHAUL_MAPS = [
     name: 'Sanctuary Inner Chancel', roCode: 'ra_san05', type: 'Dungeon', levels: [118, 126], color: '#cc9788',
     note: 'Sealed lower altar where Gloom Under Night lurks in red darkness.',
     subtitle: 'Sealed Font · Crimson Chancel · Gloom Altar',
-    species: ['succubus', 'vanberk', 'dameSentinel'], miniBoss: 'gloomUnderNight', count: 10, loot: LOOT_POOLS.sanctuary,
+    species: ['succubus', 'vanberk', 'dameSentinel'], miniBoss: 'chancelSentinel', count: 10, loot: LOOT_POOLS.sanctuary,
     archetype: 'ritual_sanctum', biome: 'rachel_sanctuary',
   },
 

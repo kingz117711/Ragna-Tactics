@@ -1,3 +1,4 @@
+import { FIELD_MINIBOSS_REPLACEMENTS } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
 import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
 import { availablePoints, stats, populateField, ensureFieldPopulation, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
@@ -26,6 +27,8 @@ export function validateState(s) {
   for (const contract of s.bounties) valid(own(BOUNTIES, contract.id) && Number.isInteger(contract.kills) && finite(contract.kills, 0, BOUNTIES[contract.id].count));
   valid(s.progressionVersion === undefined || s.progressionVersion === 1);
   const migrateProgression = s.progressionVersion === undefined;
+  valid(s.fieldMinibossVersion === undefined || s.fieldMinibossVersion === 1);
+  const migrateFieldMinibosses = s.fieldMinibossVersion === undefined;
   const ids = new Set(), gearInstanceIds = new Set();
   for (const c of s.characters) {
     valid(c && /^c[1-5]$/.test(c.id) && !ids.has(c.id)); ids.add(c.id);
@@ -148,6 +151,13 @@ export function validateState(s) {
     valid(typeof c.autoBattle.standing === 'boolean');
     valid(typeof c.autoBattle.enabled === 'boolean' && typeof c.autoBattle.wholeMap === 'boolean');
     valid(Number.isInteger(c.autoBattle.radius) && finite(c.autoBattle.radius, 3, MAX_AUTO_BATTLE_RADIUS));
+    // Retired miniboss filters must remain usable, including undeployed characters.
+    if (migrateFieldMinibosses && typeof c.autoBattle.target === 'string') {
+      const elite = c.autoBattle.target.startsWith('elite:');
+      const kind = elite ? c.autoBattle.target.slice(6) : c.autoBattle.target;
+      const replacement = Object.values(FIELD_MINIBOSS_REPLACEMENTS).find(r => r.previous === kind);
+      if (replacement && !validAutoTarget(c.autoBattle.target)) c.autoBattle.target = (elite ? 'elite:' : '') + replacement.kind;
+    }
     valid(validAutoTarget(c.autoBattle.target));
     valid(typeof c.tactics.autoSkill === 'boolean');
     for (const key of ['healAt', 'potionAt', 'spPotionAt', 'retreatAt']) valid(finite(c.tactics[key], 0, 0.95));
@@ -376,6 +386,25 @@ export function validateState(s) {
   if (s.populationVersion === undefined) {
     for (const map of Object.values(MAPS)) ensureFieldPopulation(s, map);
     s.populationVersion = 1;
+  }
+  if (migrateFieldMinibosses) {
+    for (const [mapId, replacement] of Object.entries(FIELD_MINIBOSS_REPLACEMENTS)) {
+      for (const enemy of s.maps[mapId].monsters) {
+        if (!enemy.isMiniBoss || enemy.kind !== replacement.previous) continue;
+        const oldMax = monsterMaxHp(enemy);
+        const fraction = Math.max(0, enemy.hp) / oldMax;
+        enemy.kind = replacement.kind;
+        if (enemy.hp > 0) enemy.hp = Math.min(monsterMaxHp(enemy), fraction * monsterMaxHp(enemy));
+        // A new creature must not inherit a previous fight's threat or DoTs.
+        enemy.targetId = null; enemy.statuses = {}; delete enemy.contributors; delete enemy.threatLock;
+        for (const c of s.characters) {
+          if (c.mapId !== mapId) continue;
+          if (c.cast?.targetId === enemy.id) c.cast = null;
+          if (c.targetId === enemy.id) { c.targetId = null; if (c.order === 'focus') c.order = 'farm'; }
+        }
+      }
+    }
+    s.fieldMinibossVersion = 1;
   }
   advanceExpeditionGoals(s);
   return s;

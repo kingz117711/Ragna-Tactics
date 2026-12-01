@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-30 — Replacement field minibosses
+
+- Replaced five MVP-named minibosses with distinct regional variants in preparation for roaming MVPs. Existing native monster art is reused for the new variants. They retain map-specific tokens and the old trophy materials; old saves migrate HP, respawn and progress once. Previously earned retired cards and collection records remain visible and usable. Additional roaming MVPs and owner rewards remain unimplemented. See `docs/balance/BUILD-ROADMAP.md`.
+
 ## 2026-11-30 — Existing boss telegraph scaling trial
 
 - Baphomet's blast/ring and Phreeoni's shared/area damage now track boss ATK. HP/ATK baselines remain unchanged. This is a provisional test only; synthetic groups still won without deaths, including without healing, so challenge remains unproven. New roaming field MVPs and owner rewards are not yet implemented.

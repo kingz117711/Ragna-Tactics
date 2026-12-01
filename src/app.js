@@ -685,6 +685,17 @@ const DEFAULT_GUILD_CREST_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="cu
 const PET_EGG_COLORS = { common: 'var(--text-secondary)', rare: 'var(--green)', epic: 'var(--accent)', legendary: 'var(--zeny-ink)' };
 const PET_EGG_SVG = '<svg viewBox="0 0 24 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5C7.2 2.5 3.5 10 3.5 16.5 3.5 22 7.3 25.5 12 25.5s8.5-3.5 8.5-9C20.5 10 16.8 2.5 12 2.5z"/><path d="M6.5 15l3-2 2.5 2.5 2.8-2.5 2.7 2"/></svg>';
 
+// Retired encounters must not hide records or cards a player already earned.
+// They remain outside current-placement completion totals until placed again.
+function visibleCardIds(character = null) {
+  const extras = [...Object.keys(state.inventory.cards || {}), ...Object.keys(state.collection?.cards || {}), character?.card]
+    .filter(id => id && CARDS[id]?.art && ((state.inventory.cards[id] || 0) > 0 || state.collection?.cards?.[id] || character?.card === id));
+  return [...new Set([...PLACED_CARDS, ...extras])];
+}
+function visibleMonsterIds(records) {
+  return [...new Set([...PLACED_MONSTERS, ...Object.keys(records.monsters || {}).filter(id => MONSTERS[id] && records.monsters[id] > 0)])];
+}
+
 // The collection book: achievements to claim, bestiary stamps, 300x400 card binder, and gear index.
 function collectionBook(opts) {
   if (opts !== true) codexSection = 'all';
@@ -728,7 +739,7 @@ function collectionBook(opts) {
 
   const monsters = `<section class="codex-section" ${codexSection !== 'all' && codexSection !== 'monsters' ? 'hidden' : ''}>
     <h3><span>Monsters · ${seenMonsters} / ${PLACED_MONSTERS.length}</span><small class="tiny muted">Bestiary stamps</small></h3>
-    <div class="codex-monster-grid">${PLACED_MONSTERS.map(id => {
+    <div class="codex-monster-grid">${visibleMonsterIds(records).map(id => {
       const mob = MONSTERS[id], seen = records.monsters[id];
       return `<article class="codex-stamp-card ${seen ? 'is-seen' : 'is-unseen'}">
         <div class="codex-stamp-frame"><img src="${sprites.monsterPortrait(id)}" alt="" loading="lazy"></div>
@@ -740,7 +751,7 @@ function collectionBook(opts) {
 
   const cards = `<section class="codex-section" ${codexSection !== 'all' && codexSection !== 'cards' ? 'hidden' : ''}>
     <h3><span>Cards · ${foundCards} / ${PLACED_CARDS.length}</span><small class="tiny muted">300×400 RO card binder</small></h3>
-    <div class="ro-card-grid">${PLACED_CARDS.map(id => [id, CARDS[id]]).map(([id, card]) => {
+    <div class="ro-card-grid">${visibleCardIds().map(id => [id, CARDS[id]]).map(([id, card]) => {
       const hasFound = Boolean(records.cards[id]), loose = state.inventory.cards[id] || 0;
       return `<article class="ro-card-tile ${hasFound ? 'is-owned' : 'is-unfound'}">
         <div class="ro-card-frame">
@@ -1105,7 +1116,7 @@ function workspaceGear(c) {
 
   const capacity = currentItem ? currentItem.slots : 0;
   const cards = current?.cards || [];
-  const looseCards = PLACED_CARDS.map(id => [id, CARDS[id]]).filter(([id]) => state.inventory.cards[id] > 0);
+  const looseCards = visibleCardIds(c).map(id => [id, CARDS[id]]).filter(([id]) => state.inventory.cards[id] > 0);
   const socketControls = capacity ? `<div class="gear-socket-strip">
     <div class="gear-socket-head"><span>Card Sockets · <strong>${cards.length}/${capacity}</strong></span>${!cards.length && !looseCards.length ? '<small class="muted">Farm cards in Payon Cave / Morroc</small>' : ''}</div>
     ${cards.length ? `<div class="gear-socket-pills">${cards.map((id, index) => `<span class="socket-chip is-filled"><img src="${esc(CARDS[id]?.icon || '')}" alt="" width="14" height="14"><strong>${esc(CARDS[id]?.name || id)}</strong><small>${esc(CARDS[id]?.description || '')}</small><button type="button" data-workspace-unsocket="${index}" ${c.mapId ? 'disabled' : ''}>✕</button></span>`).join('')}</div>` : ''}
@@ -1585,7 +1596,7 @@ function gearSetSummary(c) {
   return `<section class="gear-sets"><h4>Gear sets</h4>${active.map(set => row(set, true)).join('')}${partial.map(set => row(set, false)).join('')}</section>`;
 }
 function cardRows(character) {
-  return `<div class="ro-card-grid">${PLACED_CARDS.map(id => [id, CARDS[id]]).map(([id, card]) => {
+  return `<div class="ro-card-grid">${visibleCardIds(character).map(id => [id, CARDS[id]]).map(([id, card]) => {
     const count = state.inventory.cards[id] || 0;
     const habitat = Object.values(MAPS).filter(map => map.monster === id || map.alternateMonster === id || map.miniBoss === id || map.species?.includes(id) || map.retinue?.includes(id) || map.zones?.some(zone => zone.kind === id)).map(map => map.name).join(', ');
     const socketed = character?.card === id;

@@ -54,3 +54,38 @@ test('regional insignia shows its real source maps and can be forged', async ({p
   expect(saved.inventory.equipment.glacial_emblem).toBe(1);
   expect(saved.inventory.materials['Ice Heart']).toBe(0);
 });
+
+test('previously earned retired miniboss cards and collection records remain usable', async ({page}) => {
+  const s=createGame(); delete s.fieldMinibossVersion;
+  s.inventory.cards.darkLord=2; s.collection.cards.darkLord=1; s.collection.monsters.darkLord=3;
+  s.characters[0].equipment='guard';
+  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(s));
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/');await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await page.locator('#book-button').click();
+  await expect(page.locator('#modal')).toContainText('Dark Lord Card');
+  await expect(page.locator('#modal')).toContainText('3 defeated');
+  await page.locator('#modal-close').click();
+  await page.locator('#roster [data-character="c1"]').first().click({button:'right'});
+  await page.locator('[data-workspace-page="gear"]').click();
+  await page.locator('[data-workspace-detail="equipment"]').click();
+  await expect(page.locator('[data-socket="darkLord"]')).toBeEnabled();
+  await page.locator('[data-socket="darkLord"]').click();
+  await expect.poll(async()=>JSON.parse(await page.evaluate(()=>localStorage.getItem('ragna-tactics:save:v1'))).state.characters[0].card).toBe('darkLord');
+  expect(errors).toEqual([]);
+});
+
+test('retired cards remain available in the individual gear socket strip', async ({page}) => {
+  const s=createGame();s.inventory.cards.darkLord=1;
+  s.inventory.gear={knife:1};s.inventory.gearItems=[{uid:'test_knife',itemId:'knife',refine:0,affixes:[]}];
+  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(s));
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/');await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await page.locator('#roster [data-character="c1"]').first().click({button:'right'});
+  await page.locator('[data-workspace-page="gear"]').click();
+  await page.locator('[data-workspace-equip="test_knife"]').click();
+  await expect(page.locator('[data-workspace-socket="darkLord"]')).toBeVisible();
+  await page.locator('[data-workspace-socket="darkLord"]').click();
+  await expect.poll(async()=>JSON.parse(await page.evaluate(()=>localStorage.getItem('ragna-tactics:save:v1'))).state.characters[0].gear.weapon.cards).toEqual(['darkLord']);
+  expect(errors).toEqual([]);
+});
