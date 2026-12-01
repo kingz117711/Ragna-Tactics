@@ -48,6 +48,7 @@ test('hunt orders work by touch and respect reduced motion', async ({ browser, b
     await boot(page);
     await page.locator('#first-deploy').tap();
     await page.locator('#deployment-form button.primary').tap();
+    await page.locator('[data-command-tab="party"]').tap();
     await page.locator('[data-action="rally"]').tap();
     await expect(page.locator('[data-action="rally"]')).toHaveAttribute('aria-pressed', 'true');
     await page.getByLabel('Radius').selectOption('3');
@@ -56,6 +57,7 @@ test('hunt orders work by touch and respect reduced motion', async ({ browser, b
     await page.locator('#battlefield').tap({position:ground});
     await expect(page.locator('#order-hint')).toBeHidden();
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters.every(c => c.farmRadius === 3))).toBe(true);
+    await page.locator('[data-command-tab="party"]').tap();
     await page.locator('[data-action="rally"]').tap();
     await page.getByLabel('Radius').selectOption('10');
     await page.getByRole('button', { name: 'Centre on unit' }).press('Enter');
@@ -197,14 +199,9 @@ test('party leadership, per-character tactics, and world overview work through t
   await expect(page.locator('#party-overview')).toContainText('Aren’s party');
   await page.locator('#roster [data-character="c2"]').click();
   await page.locator('[data-command-tab="party"]').click();
-  await page.locator('summary', { hasText: 'Fine-tune tactics' }).click();
-  await page.locator('[data-tactics-key="autoSkill"]').uncheck();
+  await page.locator('summary', { hasText: 'Auto potions' }).click();
   await page.locator('[data-tactics-key="potionAt"]').evaluate(el => { el.value = '65'; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); });
-  await page.locator('#target-pref-select').selectOption('nearest');
-  await expect.poll(() => page.evaluate(() => {
-    const c = JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters.find(c => c.id === 'c2');
-    return [c.tactics.autoSkill, c.tactics.potionAt, c.tactics.targetPref];
-  })).toEqual([false, 0.65, 'nearest']);
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters.find(c => c.id === 'c2').tactics.potionAt)).toBe(0.65);
   await page.locator('[data-command-tab="orders"]').click();
   await page.locator('[data-action="deploy"]').click(); await page.locator('#deployment-form button.primary').click();
   await page.locator('#world-button').click();
@@ -216,56 +213,26 @@ test('party leadership, per-character tactics, and world overview work through t
   await expect(page.locator('#map-name')).toHaveText('South Prontera');
   expect(errors).toEqual([]);
 });
-test('all character tactics settings survive presets, live refresh, save, and reload', async ({ page }) => {
-  // Novice has only self-heal, so the ally healAt slider appears for an Acolyte. Seed the save once per tab
-  // (the init script must not re-run after the reload below) and promote Lyra through the jobs page.
-  const s = createGame(); gainExp(s, s.characters[1], 300, 1000);
+test('auto potion settings survive live refresh, save and reload', async ({ page }) => {
+  const s = createGame();
   await page.addInitScript(raw => { if (!sessionStorage.getItem('tactics-seeded')) { localStorage.setItem('ragna-tactics:save:v1', raw); sessionStorage.setItem('tactics-seeded', '1'); } }, encodeSave(s));
   await boot(page);
-  await page.locator('#roster [data-character="c2"]').click({ button: 'right' }); await page.locator('[data-workspace-page="jobs"]').click();
-  await page.locator('[data-workspace-job="acolyte"]').click(); await page.locator('[data-workspace-promote]').click();
-  await expect(page.locator('#roster [data-character="c2"]')).toContainText('Acolyte');
   await page.locator('#roster [data-character="c2"]').click();
   await page.locator('[data-command-tab="party"]').click();
-  await page.locator('summary', { hasText: 'Fine-tune tactics' }).click();
-  await expect(page.locator('.tactics-details')).toHaveAttribute('open', '');
-  await page.waitForTimeout(800);
-  await expect(page.locator('.tactics-details')).toHaveAttribute('open', '');
-  const auto = page.locator('[data-tactics-key="autoSkill"]'); await auto.uncheck();
-  const setThreshold = async (key, percent) => page.locator(`[data-tactics-key="${key}"]`).evaluate((el, value) => {
-    el.value = String(value); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true }));
-  }, percent);
-  await setThreshold('healAt', 80); await setThreshold('potionAt', 60); await setThreshold('retreatAt', 35);
-  await page.locator('#target-pref-select').selectOption('lowest');
-  const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters.find(c => c.id === 'c2').tactics);
-  await expect.poll(read).toEqual({ autoSkill: false, healAt: 0.8, potionAt: 0.6, retreatAt: 0.35, targetPref: 'lowest' });
-  await expect(page.locator('.tactics-details')).toHaveAttribute('open', '');
-
-  // A range slider remains the focused DOM node while half-second live UI renders run.
-  const healing = page.locator('[data-tactics-key="healAt"]'); await healing.focus();
-  await page.waitForTimeout(900); await expect(healing).toBeFocused();
-  await healing.blur();
-
-  for (const [preset, expected] of [
-    ['aggressive', ['true', '50', '30', '10', 'nearest']],
-    ['conserve', ['false', '65', '45', '25', 'leader']],
-    ['safe', ['true', '65', '45', '22', 'leader']],
-  ]) {
-    await page.locator('#tactic-select').focus(); await page.locator('#tactic-select').selectOption(preset);
-    await expect(page.locator('.tactics-details')).toHaveAttribute('open', '');
-    await expect.poll(async () => [
-      await page.locator('[data-tactics-key="autoSkill"]').isChecked(),
-      await page.locator('[data-tactics-key="healAt"]').inputValue(),
-      await page.locator('[data-tactics-key="potionAt"]').inputValue(),
-      await page.locator('[data-tactics-key="retreatAt"]').inputValue(),
-      await page.locator('#target-pref-select').inputValue(),
-    ].map(String)).toEqual(expected);
-    await expect.poll(read).toEqual({ autoSkill: expected[0] === 'true', healAt: Number(expected[1]) / 100, potionAt: Number(expected[2]) / 100, retreatAt: Number(expected[3]) / 100, targetPref: expected[4] });
+  await page.locator('summary', { hasText:'Auto potions' }).click();
+  for (const [key, value] of [['potionAt', 60], ['spPotionAt', 35]]) {
+    await page.locator(`[data-tactics-key="${key}"]`).evaluate((el, percent) => {
+      el.value = String(percent); el.dispatchEvent(new Event('input', { bubbles:true })); el.dispatchEvent(new Event('change', { bubbles:true }));
+    }, value);
   }
+  const read = () => page.evaluate(() => { const t=JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[1].tactics; return [t.potionAt,t.spPotionAt,t.retreatAt]; });
+  await expect.poll(read).toEqual([0.6,0.35,0]);
+  const slider=page.locator('[data-tactics-key="spPotionAt"]'); await slider.focus();
+  await page.waitForTimeout(900); await expect(slider).toBeFocused();
   await page.locator('#save-button').click(); await page.reload(); await expect(page.locator('#loading')).toBeHidden();
   await page.locator('#roster [data-character="c2"]').click(); await page.locator('[data-command-tab="party"]').click();
-  await page.locator('summary', { hasText: 'Fine-tune tactics' }).click();
-  await expect.poll(read).toEqual({ autoSkill: true, healAt: 0.65, potionAt: 0.45, retreatAt: 0.22, targetPref: 'leader' });
+  await page.locator('summary', { hasText:'Auto potions' }).click();
+  await expect.poll(read).toEqual([0.6,0.35,0]);
 });
 test('move, hold, focus, retreat, resume, multi-map overview and character navigation work in the UI', {timeout:45000}, async ({ page }) => {
   const s = createGame(); gainExp(s, s.characters[0], 300, 1000); gainExp(s, s.characters[1], 300, 1000);
@@ -598,11 +565,13 @@ test('South Prontera holds two separate hunting areas and both teams keep farmin
   await expect(page.locator('#map-population')).toContainText('2 adventurers');
   // Aren hunts the Poring Meadow (radius 3), Lyra the Fabre Thicket (radius 10).
   await page.locator('[data-character="c1"]').click();
+  await page.locator('[data-command-tab="party"]').click();
   await page.locator('[data-action="rally"]').click();
   await page.getByLabel('Radius').selectOption('3');
   await clickWorld(page, -25, 17);
   await expect.poll(async () => (await readSave(page)).characters[0].farmRadius).toBe(3);
   await page.locator('[data-character="c2"]').click();
+  await page.locator('[data-command-tab="party"]').click();
   await page.locator('[data-action="rally"]').click();
   await page.getByLabel('Radius').selectOption('10');
   await clickWorld(page, 23, 8);
@@ -782,7 +751,7 @@ test('main-bar workspace promotes one adventurer and compares and sockets indivi
   expect(saved.inventory.gear.sword).toBe(1);
 });
 
-test('field hotbar casts one adventurer’s trained skill while another team stays deployed',async({page})=>{
+test('field console opens auto skills while another team stays deployed',async({page})=>{
   const s=createGame(), {command}=await import('../../src/sim.js');
   const [a,b]=s.characters;
   a.job='swordsman'; a.jobLevel=4; a.tactics.autoSkill=false;
@@ -801,12 +770,12 @@ test('field hotbar casts one adventurer’s trained skill while another team sta
   await boot(page);
   await page.locator('#roster [data-character="c1"]').click();
   await expect(page.locator('#field-console')).toBeVisible();
-  await expect(page.locator('[data-hotbar="1"]')).toBeEnabled();
-  await page.keyboard.press('2');
+  await expect(page.locator('[data-hotbar]')).toHaveCount(0);
+  await page.locator('[data-action="auto-skills"]').click();
+  await expect(page.locator('#modal')).toContainText('Auto-Cast Combo Priority');
   const saved=await readSave(page);
-  expect(saved.characters[0].techniques.timers.magnum_break).toBe(9);
   expect(saved.characters[1].mapId).toBe('forest');
-  expect(saved.maps.meadow.monsters[0].hp).toBeLessThan(200);
+  await page.locator('#modal-close').click();
   await page.setViewportSize({width:390,height:844});
   await expect(page.locator('#field-hotbar')).toBeInViewport();
   await page.screenshot({path:'artifacts/field-console-phone.png',animations:'disabled'});

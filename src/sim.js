@@ -10,6 +10,7 @@ import { mobProfile } from './mob-ai.js';
 // Red Potions are bought at the camp merchant or found on the field; no free refills.
 export const MAX_POTIONS = 10;
 export const POTION_PRICE = 20;
+export const BLUE_POTION_PRICE = 100;
 const POTION_FIND_CHANCE = 0.08;
 export const MAX_PARTIES = 5;
 export const PARTY_SIZE = 5;
@@ -275,7 +276,7 @@ export function character(id, name, sex = 'm') {
   return { id, ownerId: 'local-player', name, sex, job: 'novice', level: 1, exp: 0, jobLevel: 1, jobExp: 0,
     hp: 100, sp: 49, mapId: null, partyId: null, x: 0, y: 0, home: { x: 0, y: 0 },
     direction: 0, stance: 'idle', status: 'camp', order: 'farm', destination: null, targetId: null,
-    cooldown: 0, attackTimer: 0, attackFlash: 0, cast: null, potions: 10, tactic: 'safe', tactics: { ...TACTIC_PRESETS.safe }, equipment: 'training', gear:{},
+    cooldown: 0, attackTimer: 0, attackFlash: 0, cast: null, potions: 10, tactic: 'safe', tactics: { ...TACTIC_PRESETS.safe, retreatAt: 0, spPotionAt: 0 }, autoBattle: { enabled: true, target: 'all', radius: 32, wholeMap: false }, equipment: 'training', gear:{},
     assignment: 'balanced', buildId: null, buffTimer: 0, buffAtk: 0, kills: 0, earned: 0,
     skills: { first_aid: 1 }, activeSkill: 'first_aid', activeSkills: ['first_aid'] };
 }
@@ -374,7 +375,7 @@ export function achievementState(s) {
 }
 export function effectiveTactics(c) {
   const preset = TACTIC_PRESETS[c.tactic] || TACTIC_PRESETS.safe;
-  return { ...preset, ...(c.tactics || {}) };
+  return { ...preset, spPotionAt: 0, ...(c.tactics || {}) };
 }
 export function roleOf(c) { return JOB_ROLES[c.job] || 'frontline'; }
 export function partyOf(s, c) { return c.partyId ? s.parties.find(p => p.id === c.partyId) || null : null; }
@@ -1238,11 +1239,31 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'tactic-config') {
     const key = cmd.key, value = cmd.value;
-    if (!['autoSkill', 'healAt', 'potionAt', 'retreatAt', 'targetPref'].includes(key)) return 'Unknown tactics setting.';
+    if (!['autoSkill', 'healAt', 'potionAt', 'spPotionAt', 'retreatAt', 'targetPref'].includes(key)) return 'Unknown tactics setting.';
     if (key === 'autoSkill' && typeof value !== 'boolean') return 'Automatic skill use must be enabled or disabled.';
-    if (['healAt', 'potionAt', 'retreatAt'].includes(key) && (!Number.isFinite(value) || value < 0 || value > 0.95)) return 'HP thresholds must be between 0% and 95%.';
+    if (['healAt', 'potionAt', 'spPotionAt', 'retreatAt'].includes(key) && (!Number.isFinite(value) || value < 0 || value > 0.95)) return 'Potion and healing thresholds must be between 0% and 95%.';
     if (key === 'targetPref' && !Object.hasOwn(TARGET_PREFS, value)) return 'Choose a valid target preference.';
     selected.forEach(c => { c.tactics = { ...effectiveTactics(c), [key]: value }; }); return null;
+  }
+  if (cmd.type === 'auto-battle') {
+    const { enabled, target, radius, wholeMap } = cmd;
+    if (typeof enabled !== 'boolean' || typeof wholeMap !== 'boolean' ||
+        !Number.isInteger(radius) || radius < 3 || radius > 64 ||
+        !(target === 'all' || (Object.hasOwn(MONSTERS, target) && PLACED_MONSTERS.includes(target))))
+      return 'Choose a valid auto-battle target and range.';
+    for (const c of selected) {
+      c.autoBattle = { enabled, target, radius, wholeMap };
+      if (c.order !== 'focus') c.targetId = null;
+    }
+    return null;
+  }
+  if (cmd.type === 'blue-potion-buy') {
+    if (!Number.isInteger(cmd.quantity) || cmd.quantity < 1 || cmd.quantity > 100) return 'Choose 1 to 100 Blue Potions.';
+    const cost = cmd.quantity * BLUE_POTION_PRICE;
+    if (s.inventory.zeny < cost) return 'Not enough Zeny for Blue Potions.';
+    if ((s.inventory.items.blue_potion || 0) + cmd.quantity > 10000) return 'The guild bag is full.';
+    s.inventory.zeny -= cost; s.inventory.items.blue_potion = (s.inventory.items.blue_potion || 0) + cmd.quantity;
+    log(s, `Bought ${cmd.quantity} Blue Potions for ${cost} Zeny.`); return null;
   }
   if (cmd.type === 'leader') {
     if (selected.length !== 1 || !selected[0].partyId) return 'Select one member of a party.';
@@ -1307,6 +1328,7 @@ function applyCommand(s, cmd) {
       c.home = { ...cmd.point };
       c.farmCenter = { ...cmd.point };
       c.farmRadius = radius;
+      c.autoBattle = { ...(c.autoBattle || { enabled:true, target:'all' }), radius, wholeMap:false };
       c.order = 'farm';
       c.targetId = null;
       c.destination = null;
@@ -1962,6 +1984,7 @@ function tickCharacter(s, c, dt) {
   if (c.hp <= 0) { log(s, c.name + ' fell and returned to camp. Recover before redeploying.'); c.hp = 0; c.mapId = null; c.status = 'down'; c.targetId = null; c.destination = null; c.cast = null; return; }
   c.sp = Math.min(st.sp, c.sp + st.regen * dt);
   if (c.hp < st.hp * tactics.potionAt && c.potions > 0) { c.hp = Math.min(st.hp, c.hp + 65); c.potions--; effect(s, c.mapId, c.x, c.y, '+Potion', 'heal'); }
+  if (c.sp < st.sp * tactics.spPotionAt && (s.inventory.items.blue_potion || 0) > 0) { c.sp = Math.min(st.sp, c.sp + ITEMS.blue_potion.amount); s.inventory.items.blue_potion--; effect(s, c.mapId, c.x, c.y, '+SP Potion', 'heal'); }
   // An explicit Move remains higher priority than the safety threshold. Every
   // other retreat is an immediate return, like the manual recall command.
   if (c.order === 'retreat' || (c.hp / st.hp < tactics.retreatAt && c.order !== 'move')) {
@@ -1994,23 +2017,27 @@ function tickCharacter(s, c, dt) {
   if (supported && distance(c,supported) > (role === 'frontline' ? 4.5 : 6)) {
     c.status = 'moving'; move(c,supported,st.speed,dt); return;
   }
+  const auto = c.autoBattle || { enabled:true, target:'all', radius:c.farmRadius || 32, wholeMap:false };
+  const manualFocus = c.order === 'focus';
   let target = map.monsters.find(m => m.id === c.targetId && m.hp > 0);
   const pref = tactics.targetPref;
-  // Leader assist is a farming behavior only: it must never bypass a manual Hold
-  // anchor, a rally leash, or an explicit focus order.
-  const assisted = c.order === 'farm' && (supported || pref === 'leader') && leader
-    ? map.monsters.find(m => m.id === leader.targetId && m.hp > 0) : null;
-  const leash = supported ? 8 : c.order === 'hold' ? st.range + 2 : c.order === 'farm' ? (c.farmRadius || 32) : 20;
+  const leash = supported ? 8 : c.order === 'hold' ? st.range + 2 : c.order === 'farm' ? (auto.wholeMap ? Infinity : auto.radius) : 20;
   const anchor = supported || c.home;
-  const bossFocus = c.order === 'focus' && MAPS[c.mapId].boss && target?.kind === MAPS[c.mapId].monster;
-  if (target && !bossFocus && distance(target, anchor) > leash) target = null;
-  // In Farm, a valid leader target wins over a follower's previous target lock.
-  if (assisted && distance(assisted, anchor) <= leash) target = assisted;
-  if (!target && c.order !== 'focus') {
-    const candidates = map.monsters.filter(m => m.hp > 0 && distance(m, anchor) <= leash);
-    if (pref === 'lowest') candidates.sort((a, b) => a.hp - b.hp || distance(c, a) - distance(c, b));
-    else candidates.sort((a, b) => distance(c, a) - distance(c, b));
-    target = candidates[0] || null;
+  const allowed = m => m && m.hp > 0 && (auto.target === 'all' || m.kind === auto.target) && distance(m, anchor) <= leash;
+  const bossFocus = manualFocus && MAPS[c.mapId].boss && target?.kind === MAPS[c.mapId].monster;
+  if (manualFocus) {
+    if (target && !bossFocus && distance(target, anchor) > leash) target = null;
+  } else {
+    if (!auto.enabled || !allowed(target)) target = null;
+    const assisted = auto.enabled && c.order === 'farm' && (supported || pref === 'leader') && leader
+      ? map.monsters.find(m => m.id === leader.targetId && allowed(m)) : null;
+    if (assisted) target = assisted;
+    if (!target && auto.enabled) {
+      const candidates = map.monsters.filter(allowed);
+      if (pref === 'lowest') candidates.sort((a, b) => a.hp - b.hp || distance(c, a) - distance(c, b));
+      else candidates.sort((a, b) => distance(c, a) - distance(c, b));
+      target = candidates[0] || null;
+    }
   }
   // Supports keep formation when there's no useful enemy nearby; they don't orbit or chase a retreating leader.
   if (!target) {

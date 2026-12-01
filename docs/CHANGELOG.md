@@ -560,3 +560,21 @@ Doubled all 81 playable dimensions, replaced the ring/grid templates with region
   The original wardrobe has its own fixed weapon attack art. Native weapon
   overlays do not contain standing or walking poses; unsupported families and
   genuinely unarmed classes do not acquire invented weapon art.
+
+### Streamlined party tactics and auto-battle
+
+- Removed tactic preset chips, preset/objective selectors, and the detailed
+  healing, target-preference, and automatic-retreat controls from the UI.
+  Existing assignment bonuses and other saved tactic preferences remain intact.
+  The retired automatic-retreat threshold is disabled for newly created and
+  migrated characters; explicit Retreat remains available.
+- Auto potions now exposes HP and SP percentage sliders (0% disables). HP uses
+  carried Red Potions; SP uses the guild's shared Blue Potions. The merchant sells
+  Blue Potions at 100 Zeny, restoring 45 SP each; no potion is created for free.
+- Auto-battle opens a target list and range control, including whole-map farming.
+  Its on/off state controls automatic target acquisition, not auto-skill casting;
+  manual Focus remains available, and Hold/support retain their own leashes.
+  Multi-selection applies the displayed settings to each selected adventurer.
+  Marking a Hunt area also sets the auto-battle range. Settings persist in v1.
+- Replaced the three field skill boxes with a shortcut to the existing Auto-Cast
+  skill configuration; manual Skill (Q) remains available.

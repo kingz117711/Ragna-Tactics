@@ -1,5 +1,5 @@
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
-import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
+import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
 
@@ -481,10 +481,11 @@ function renderUI() {
     resume: !!units.length && activeOrders.every(v => v === 'farm'), retreat: !!units.length && activeOrders.every(v => v === 'retreat') };
   for (const [action, value] of Object.entries(pressed)) document.querySelector(`[data-action="${action}"]`).setAttribute('aria-pressed', String(value));
   const autoButton = $('auto-battle');
-  if (autoButton) autoButton.setAttribute('aria-pressed', String(!!units.length && units.every(c => effectiveTactics(c).autoSkill)));
-  document.querySelectorAll('[data-tactic]').forEach(chip => {
-    chip.dataset.active = String(!!units.length && units.every(c => c.tactic === chip.dataset.tactic));
-  });
+  if (autoButton) {
+    const enabled = units.filter(c => c.autoBattle?.enabled !== false).length;
+    $('auto-battle-status').textContent = !units.length ? '' : enabled === units.length ? 'ON' : enabled === 0 ? 'OFF' : 'MIXED';
+    autoButton.dataset.active = String(!!units.length && enabled === units.length);
+  }
   $('hunt-tools').hidden = orderMode !== 'rally';
   $('order-instruction').textContent = orderMode === 'rally' ? 'Tap the centre of your hunting area · Esc to cancel' : 'Choose a destination · Esc to cancel';
   $('battlefield').style.cursor = orderMode ? 'crosshair' : hovered ? 'pointer' : 'grab';
@@ -542,19 +543,33 @@ function castWarning(cast) {
 function tacticsMarkup(c) {
   const t = effectiveTactics(c);
   const range = (key, label, min, max, step, help) => `<label class="tactics-setting"><span>${label}<output>${Math.round(t[key] * 100)}%</output></span><input type="range" data-tactics-key="${key}" min="${min}" max="${max}" step="${step}" value="${Math.round(t[key] * 100)}" aria-label="${label}"><small>${help}</small></label>`;
-  return `<details class="tactics-details" ${tacticsExpanded ? 'open' : ''}><summary>Fine-tune tactics</summary><label class="tactics-toggle"><input type="checkbox" data-tactics-key="autoSkill" ${t.autoSkill ? 'checked' : ''}> Automatically use skills when useful</label>${canHealAllies(c) ? range('healAt', 'Heal allies below', 20, 95, 5, 'Healers mend wounded party members.') : ''}${range('potionAt', 'Use potion below', 0, 80, 5, 'Consumes one potion; restores 65 HP.')}${range('retreatAt', 'Retreat immediately below', 0, 70, 1, 'Automatically return to camp immediately at this HP; set to 0% to disable.')}
-    <label class="form-label">Choose targets<select id="target-pref-select">${Object.entries(TARGET_PREFS).map(([key, label]) => `<option value="${key}" ${t.targetPref === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label></details>`;
+  return `<details class="tactics-details" data-character-id="${esc(c.id)}" ${tacticsExpanded ? 'open' : ''}><summary>Auto potions</summary>
+    ${range('potionAt', 'HP potion below', 0, 95, 5, `Uses a carried Red Potion · ${c.potions} available · 0% disables.`)}
+    ${range('spPotionAt', 'SP potion below', 0, 95, 5, `Uses a Blue Potion from the shared bag · ${state.inventory.items.blue_potion || 0} available · 0% disables.`)}
+  </details>`;
 }
 function renderInspector(units) {
   const previousDetails = $('inspector').querySelector('.tactics-details');
   if (previousDetails) tacticsExpanded = previousDetails.open;
+  // Keep live sliders mounted while combat vitals change, especially during
+  // touch drags or scrolling. Updating text in place avoids losing focus.
+  if (previousDetails?.open && units.length === 1 && previousDetails.dataset.characterId === units[0].id) {
+    const c = units[0], st = stats(c), party = partyOf(state, c);
+    const where = c.mapId ? `${MAPS[c.mapId].name} · ${worldActivity(c)}` : c.status === 'down' ? 'Defeated · recover at camp' : 'Town';
+    const values = [where, `${Math.ceil(c.hp)}/${st.hp} · ${Math.floor(c.sp)}/${st.sp}`, `${c.potions} / ${MAX_POTIONS}`, party ? `${party.name} · ${isLeader(state,c) ? 'Leader' : 'Follower'}` : 'Solo'];
+    $('inspector').querySelectorAll('.detail-row strong').forEach((node, i) => { if (values[i] !== undefined && node.textContent !== values[i]) node.textContent = values[i]; });
+    const notes = previousDetails.querySelectorAll('.tactics-setting small');
+    if (notes[0]) notes[0].textContent = `Uses a carried Red Potion · ${c.potions} available · 0% disables.`;
+    if (notes[1]) notes[1].textContent = `Uses a Blue Potion from the shared bag · ${state.inventory.items.blue_potion || 0} available · 0% disables.`;
+    return;
+  }
   if ($('inspector').contains(document.activeElement) && ['SELECT', 'INPUT'].includes(document.activeElement.tagName)) return;
   let content;
   if (!units.length) {
     content = '<div class="inspector-title">Choose your adventurer.</div><p>Select a portrait to monitor its status and tactics here. Stats, skills and job path open on the character sheet: right-click a portrait.</p>';
   } else if (units.length > 1) {
     const potions = units.reduce((n, c) => n + c.potions, 0);
-    content = `<div class="inspector-title">${units.length} adventurers selected</div><p>Tactics changes apply to every selected adventurer.</p><div class="detail-row"><span>Carried potions</span><strong>${potions}</strong></div><label class="form-label">Tactics<select id="tactic-select"><option value="" disabled selected>Apply to selection…</option>${Object.entries(TACTICS).map(([key, t]) => `<option value="${key}">${t.name}</option>`).join('')}</select></label>`;
+    content = `<div class="inspector-title">${units.length} adventurers selected</div><p>Select one adventurer to adjust their auto-potion thresholds.</p><div class="detail-row"><span>Carried HP potions</span><strong>${potions}</strong></div><div class="detail-row"><span>Shared SP potions</span><strong>${state.inventory.items.blue_potion || 0}</strong></div>`;
   } else {
     const c = units[0], st = stats(c), party = partyOf(state, c);
     const where = c.mapId ? `${MAPS[c.mapId].name} · ${worldActivity(c)}` : c.status === 'down' ? 'Defeated · recover at camp' : 'Town';
@@ -563,9 +578,7 @@ function renderInspector(units) {
       + `<div class="detail-row"><span>HP / SP</span><strong>${Math.ceil(c.hp)}/${st.hp} · ${Math.floor(c.sp)}/${st.sp}</strong></div>`
       + `<div class="detail-row"><span>Potions</span><strong>${c.potions} / ${MAX_POTIONS}</strong></div>`
       + `<div class="detail-row"><span>Party</span><strong>${party ? `${esc(party.name)} · ${isLeader(state, c) ? 'Leader' : 'Follower'}` : 'Solo'}</strong></div>`
-      + `<label class="form-label">Starting preset<select id="tactic-select">${Object.entries(TACTICS).map(([key, t]) => `<option value="${key}" ${c.tactic === key ? 'selected' : ''}>${t.name}</option>`).join('')}</select></label>`
       + tacticsMarkup(c)
-      + `<label class="form-label">Farming objective<select id="assignment-select">${[['balanced', 'Balanced farming'], ['experience', 'Training · +15% Base EXP'], ['materials', 'Gathering · double materials']].map(([key, label]) => `<option value="${key}" ${c.assignment === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label>`
       + `<div class="detail-actions"><button data-action="sheet">Character sheet ↗</button>${party && !isLeader(state, c) ? '<button data-action="leader" title="Make this adventurer the party leader">Lead party</button>' : ''}</div>`
       + `<p class="tiny muted">${st.skill} · ${c.cast ? `Casting · ${c.cast.remaining.toFixed(1)}s` : c.cooldown > 0 ? `${c.cooldown.toFixed(1)}s cooldown` : 'ready'}</p>`;
 
@@ -970,7 +983,8 @@ function shop() {
     : '<p class="tiny muted">Nothing in shared storage to sell.</p>';
   const sellBack = `<section class="shop-band shop-sellback"><h3>Sell back · ${Math.round(SELL_RATE * 100)}% of the buy price</h3><p class="tiny muted">Unworn equipment from shared storage. Set pieces and high-level gear sell for the same rule.</p>${sellRows}</section>`;
   const potions = `<section class="shop-band shop-potions"><h3>Red Potions · ${POTION_PRICE}z each</h3><p class="tiny muted">Each adventurer carries up to ${MAX_POTIONS}. Field enemies sometimes drop one for whoever lands the kill.</p><div class="shop-potion-grid">${state.characters.map(potionRow).join('')}</div></section>`;
-  showModal('Camp merchant', `<p>Genuine Ragnarok Online equipment up to Base Lv. 80. Set pieces and higher-level gear are farmed from the field, not sold. Bought gear goes to shared storage and is equipped from an adventurer's sheet at camp.</p><p class="shop-purse">Zeny · ${number(state.inventory.zeny)}</p>${potions}${sellBack}<div class="shop-tabs">${slots.map(slot => `<button data-shop-slot="${slot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(GEAR_SLOTS[slot])}</button>`).join('')}</div>${grid || '<p>No stock in this slot.</p>'}${modalError}`, 'TOWN · MERCHANT', { hub: 'merchant' });
+  const bluePotions = `<section class="shop-band shop-potions"><h3>Blue Potions · ${BLUE_POTION_PRICE}z each</h3><p class="tiny muted">Shared bag: ${state.inventory.items.blue_potion || 0}. Auto-use restores 45 SP when an adventurer is below their threshold.</p><button type="button" data-buy-blue-potion ${state.inventory.zeny < BLUE_POTION_PRICE ? 'disabled' : ''}>Buy Blue Potion · ${BLUE_POTION_PRICE}z</button></section>`;
+  showModal('Camp merchant', `<p>Genuine Ragnarok Online equipment up to Base Lv. 80. Set pieces and higher-level gear are farmed from the field, not sold. Bought gear goes to shared storage and is equipped from an adventurer's sheet at camp.</p><p class="shop-purse">Zeny · ${number(state.inventory.zeny)}</p>${potions}${bluePotions}${sellBack}<div class="shop-tabs">${slots.map(slot => `<button data-shop-slot="${slot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(GEAR_SLOTS[slot])}</button>`).join('')}</div>${grid || '<p>No stock in this slot.</p>'}${modalError}`, 'TOWN · MERCHANT', { hub: 'merchant' });
 }
 const characterPages = [
   ['overview', 'Overview'], ['gear', 'Equipment'], ['skills', 'Skills'], ['stats', 'Stats'], ['job', 'Job path'],
@@ -1474,35 +1488,7 @@ function renderFieldConsole(c) {
       ${allies.length ? `<label><select id="field-support" aria-label="Support party member"><option value="">Support ally</option>${allies.map(a=>`<option value="${a.id}" ${c.supportId===a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>` : ''}
       ${map.boss ? '<button data-individual-order="boss">Attack boss</button>' : '<button data-individual-order="solo">Farm solo</button>'}`);
   }
-  const hotbar = $('field-hotbar');
-  const leadId = activeSkillId(c);
-  const signature = {id:leadId,name:st.skill,sp:st.cost,timer:c.cooldown};
-  const skills = [signature,...[0,1].map(index=>{
-    const entry = c.techniques?.slots[index];
-    return entry ? {...FIELD_SKILLS[entry.id],timer:c.techniques.timers[entry.id] || 0,auto:entry.auto} : null;
-  })];
-  for (const [index,skill] of skills.entries()) {
-    let button = hotbar.children[index];
-    if (!button) {
-      button = document.createElement('button');
-      button.dataset.hotbar = index;
-      hotbar.append(button);
-    }
-    const label = skill ? `${skill.name} · ${skill.sp} SP${skill.auto ? ' · Auto' : ''}` : 'Empty slot';
-    const readout = skill?.timer > 0 ? `${Math.ceil(skill.timer)}s` : skill ? `${skill.sp} SP${skill.auto ? ' · Auto' : ''}` : 'Empty';
-    const iconHtml = skill?.id ? skillIcon(skill.id) : '';
-    const markup = `<kbd>${index+1}</kbd>${iconHtml}<div><strong>${esc(skill?.name || 'Unassigned')}</strong><small>${readout}</small></div>`;
-    if (button.innerHTML !== markup) button.innerHTML = markup;
-    button.setAttribute('aria-label',label); button.title = label;
-    button.disabled = !skill || skill.timer > 0 || c.sp < skill.sp || !!c.cast || ['move','retreat'].includes(c.order);
-  }
-}
-function castHotbar(index) {
-  const c = selectedCharacters()[0];
-  const button = $('field-hotbar').children[index];
-  if (selected.size === 1 && c.mapId === renderer.mapId && button && !button.disabled) {
-    issue({type:'technique-cast',ids:[c.id],slot:index,mapId:renderer.mapId},{quiet:true});
-  }
+  $('field-hotbar').querySelector('button').setAttribute('aria-label', `Configure auto skills for ${c.name}`);
 }
 function advanceJob(id = [...selected][0]) {
   const c = state.characters.find(v => v.id === id);
@@ -2450,8 +2436,6 @@ document.addEventListener('click', event => {
     if (issue({type:'field-order',mapId:renderer.mapId,order},{quiet:true})) toast(order === 'solo' ? 'Solo farming started.' : 'Focusing the boss.');
     return;
   }
-  const hotbarButton = event.target.closest('[data-hotbar]');
-  if (hotbarButton) { castHotbar(Number(hotbarButton.dataset.hotbar)); return; }
   const manage = event.target.closest('[data-workspace-unit]');
   if (manage) { closeModal(); setSelection(manage.dataset.workspaceUnit); setWorkspace(true); return; }
   const monitorView = event.target.closest('[data-monitor-view]');
@@ -2510,6 +2494,18 @@ document.addEventListener('click', event => {
     if (issue({ type: 'potion-buy', ids: [id], quantity }, { quiet: true })) { toast('Red Potions bought.'); shop(); }
     return;
   }
+  if (event.target.closest('[data-auto-cancel]')) { closeModal(); return; }
+  if (event.target.closest('[data-auto-apply]')) {
+    const cmd = { type:'auto-battle', enabled:$('auto-enabled').checked,
+      target:modal.querySelector('input[name="auto-target"]:checked')?.value,
+      radius:Number($('auto-range').value), wholeMap:$('auto-whole-map').checked };
+    if (issue(cmd, {quiet:true})) { closeModal(); toast(cmd.enabled ? 'Auto-battle settings applied.' : 'Auto-battle targeting off.'); }
+    return;
+  }
+  if (event.target.closest('[data-buy-blue-potion]')) {
+    if (issue({type:'blue-potion-buy', quantity:1}, {quiet:true})) { shop(); toast('Blue Potion added to the shared bag.'); }
+    return;
+  }
   const action = event.target.closest('[data-action]')?.dataset.action;
   if (action) {
     if (action === 'deploy') deployment();
@@ -2526,23 +2522,17 @@ document.addEventListener('click', event => {
       if (!ids.length) return toast('Select adventurers at camp to recover.');
       if (issue({ type: 'recover', ids }, { quiet: true })) toast('Recovered at camp.');
     }
-    else if (action === 'auto') toggleAutoBattle();
+    else if (action === 'auto') autoBattleDialog();
+    else if (action === 'auto-skills') { const c = selectedCharacters()[0]; if (c && selected.size === 1) characterSkills(c); }
     else if (action === 'spellbook') spellbook(); else if (action === 'builds') buildBook(); else if (action === 'attributes') attributes(); else if (action === 'equipment') equipment(); else if (action === 'rename') rename(); else if (action === 'leader') issue({ type: 'leader' });
     else if (action === 'move' || action === 'rally') {
       if (action === 'rally' && MAPS[renderer.mapId].boss) return toast('Choose a farming field to mark a hunting area.');
       $('toast').hidden = true;
       orderMode = orderMode === action ? null : action;
+      if (action === 'rally' && orderMode) { commandTab = 'orders'; renderCommandDeck(); }
       renderUI();
     }
     else issue({ type: action });
-  }
-  const tacticChip = event.target.closest('[data-tactic]');
-  if (tacticChip) {
-    if (!selectedCharacters().length) return toast('Select adventurers to set a tactic.');
-    if (issue({ type: 'tactic', tactic: tacticChip.dataset.tactic }, { quiet: true })) {
-      toast(`Tactic: ${TACTICS[tacticChip.dataset.tactic]?.name || tacticChip.dataset.tactic}.`);
-      renderUI();
-    }
   }
   const refine = event.target.closest('[data-refine]');
   if (refine && issue({ type:'refine',rank:Number(refine.dataset.refine) },{quiet:true})) equipment();
@@ -2688,9 +2678,7 @@ document.addEventListener('change', event => {
     const ally=control.value;
     control.blur();
     if (issue({type:'field-order',mapId:renderer.mapId,order:'support',allyId:ally},{quiet:true})) toast('Support order assigned.');
-  } else if (control.id === 'tactic-select') { issue({ type: 'tactic', tactic: control.value }, { quiet: true }); control.blur(); renderUI(); }
-  else if (control.id === 'assignment-select') { issue({ type: 'assignment', assignment: control.value }, { quiet: true }); control.blur(); renderUI(); }
-  else if (control.id === 'target-pref-select') { issue({ type: 'tactic-config', key: 'targetPref', value: control.value }, { quiet: true }); control.blur(); renderUI(); }
+  } else if (control.id === 'auto-whole-map') { $('auto-range').disabled = control.checked; }
   else {
     const key = control.dataset.tacticsKey;
     if (key) {
@@ -2715,6 +2703,7 @@ document.addEventListener('focusout', event => {
 document.addEventListener('input', event => {
   const key = event.target.dataset.tacticsKey;
   if (key && key !== 'autoSkill') event.target.parentElement.querySelector('output').value = event.target.value + '%';
+  if (event.target.id === 'auto-range') $('auto-range-output').value = event.target.value + ' units';
 });
 $('roster').addEventListener('dblclick', event => {
   const id = event.target.closest('[data-character]')?.dataset.character, c = state.characters.find(c => c.id === id);
@@ -2902,20 +2891,35 @@ $('stack-close').onclick = () => {
 // whenever the mouse was off-centre). The buttons and keyboard use the same
 // centre-anchored renderer.zoom with the same shared zoom limits.
 canvas.addEventListener('wheel', event => { if (!ready) return; event.preventDefault(); renderer.zoom(Math.exp(-event.deltaY * 0.001)); renderUI(); }, { passive: false });
-function toggleAutoBattle() {
-  const sel = selectedCharacters();
-  if (!sel.length) return toast('Select adventurers first.');
-  const turnOn = !sel.every(c => effectiveTactics(c).autoSkill);
-  if (issue({ type: 'tactic-config', key: 'autoSkill', value: turnOn }, { quiet: true })) {
-    toast(turnOn ? 'Auto-battle on — skills, potions and retreat follow the tactic.' : 'Auto-battle off — skills are manual.');
-    renderUI();
-  }
+function autoBattleDialog() {
+  const units = selectedCharacters();
+  if (!units.length) return toast('Select adventurers first.');
+  const settings = units[0].autoBattle || { enabled:true, target:'all', radius:32, wholeMap:false };
+  const maps = [...new Set(units.map(c => c.mapId).filter(Boolean))];
+  if (!maps.length) maps.push(renderer.mapId);
+  const kinds = [...new Set(maps.flatMap(id => state.maps[id].monsters.map(m => m.kind)))].filter(id => PLACED_MONSTERS.includes(id));
+  // Keep an existing selection visible when the user changes maps.
+  if (settings.target !== 'all' && !kinds.includes(settings.target)) kinds.push(settings.target);
+  kinds.sort((a,b) => MONSTERS[a].name.localeCompare(MONSTERS[b].name));
+  showModal('Auto-battle', `<div class="auto-settings">
+    <p>Choose what ${units.length === 1 ? esc(units[0].name) + ' hunts' : `the ${units.length} selected adventurers hunt`}. ${units.length > 1 ? 'Showing the first adventurer’s settings; applying replaces settings for the selection.' : 'Settings apply to this adventurer.'}</p>
+    <label class="auto-enabled"><input id="auto-enabled" type="checkbox" ${settings.enabled ? 'checked' : ''}> Automatically target monsters</label>
+    <fieldset class="auto-targets"><legend>Target monsters</legend>
+      <label><input type="radio" name="auto-target" value="all" ${settings.target === 'all' ? 'checked' : ''}><span><strong>All monsters</strong><small>Any enemy in range</small></span></label>
+      ${kinds.map(id => `<label><input type="radio" name="auto-target" value="${esc(id)}" ${settings.target === id ? 'checked' : ''}><span><strong>${esc(MONSTERS[id].name)}</strong><small>Lv. ${MONSTERS[id].level || 1}</small></span></label>`).join('')}
+    </fieldset>
+    <div class="auto-range-setting"><label for="auto-range"><strong>Hunting range</strong><output id="auto-range-output">${settings.radius} units</output></label>
+      <input id="auto-range" type="range" min="3" max="64" step="1" value="${settings.radius}" ${settings.wholeMap ? 'disabled' : ''}>
+      <label><input type="checkbox" id="auto-whole-map" ${settings.wholeMap ? 'checked' : ''}> Cover the whole map</label>
+      <small>Range is measured from the farming area. Hold and support orders keep their own limits; manual focus still works when auto-battle is off.</small></div>
+    <div class="modal-footer"><button type="button" data-auto-cancel>Cancel</button><button type="button" class="primary" data-auto-apply>Apply settings</button></div>${modalError}
+  </div>`, 'FIELD · AUTOMATION');
+  modal.dataset.page = 'auto-battle';
 }
 document.addEventListener('keydown', event => {
   if (!ready || modal.open || event.ctrlKey || event.metaKey || event.altKey || ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName)) return;
   const key = event.key.toLowerCase();
-  if (['1','2','3'].includes(key)) { if (!event.repeat) castHotbar(Number(key)-1); }
-  else if (key === 'escape') {
+  if (key === 'escape') {
     if (activeMapRegion) { closeMapRegion({ focus: true }); event.preventDefault(); return; }
     if (workspaceOpen) setWorkspace(false); else orderMode = null;
   }
@@ -2926,7 +2930,7 @@ document.addEventListener('keydown', event => {
   else if (key === '+' || key === '=') renderer.zoom(1.15);
   else if (key === '-') renderer.zoom(1 / 1.15);
   else if ({ h: 'hold', r: 'resume', q: 'skill', t: 'retreat' }[key]) issue({ type: { h: 'hold', r: 'resume', q: 'skill', t: 'retreat' }[key] });
-  else if (key === 'o') toggleAutoBattle();
+  else if (key === 'o') autoBattleDialog();
   else return;
   event.preventDefault(); renderUI();
 });

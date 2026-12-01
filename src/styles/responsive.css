@@ -765,3 +765,25 @@
   .map-destination { grid-template-columns: 30px minmax(0, 1fr); }
   .map-destination-status { max-width: none; text-align: left; }
 }
+
+/* On narrow screens the party drawer is one scrollable column, not two
+   separately clipped rows. This keeps both potion sliders reachable by touch. */
+@media (max-width: 1080px) {
+  .command-party:not([hidden]) { grid-template-rows: max-content max-content; overflow-y: auto; overscroll-behavior: contain; }
+  .command-party .party-monitor-stack, .command-party .inspector { overflow: visible; }
+}
+@media (max-width: 680px) {
+  .command-deck:has(#pane-party:not([hidden])) .command-top-row {
+    position: fixed;
+    left: 20px;
+    right: 20px;
+    bottom: calc(96px + 52dvh - 36px);
+  }
+}
+@media (max-width: 680px) {
+  .command-deck:has(#pane-party:not([hidden])) .command-top-row {
+    background: var(--surface-modal);
+    border-radius: 6px;
+  }
+  .command-party:not([hidden]) { padding-bottom: 24px; }
+}

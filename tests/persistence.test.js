@@ -39,9 +39,9 @@ test('a new browser starts fresh without manufacturing offline time', () => {
 });
 test('legacy schema-v1 saves receive preset defaults and customized tactics round-trip', () => {
   const envelope = JSON.parse(encodeSave(createGame(), 1000));
-  for (const c of envelope.state.characters) delete c.tactics;
+  for (const c of envelope.state.characters) { delete c.tactics; delete c.autoBattle; }
   const old = decodeSave(JSON.stringify(envelope), 1000).state;
-  assert.deepEqual(old.characters[0].tactics, { autoSkill: true, healAt: 0.65, potionAt: 0.45, retreatAt: 0.22, targetPref: 'leader' });
+  assert.deepEqual(old.characters[0].tactics, { autoSkill: true, healAt: 0.65, potionAt: 0.45, retreatAt: 0, spPotionAt: 0, targetPref: 'leader' });
   command(old, { type: 'tactic-config', ids: ['c1'], key: 'potionAt', value: 0.7 });
   assert.equal(decodeSave(encodeSave(old, 2000), 2000).state.characters[0].tactics.potionAt, 0.7);
 });
@@ -169,4 +169,17 @@ test('saves written before chat, friends, guild profile and collection records l
   assert.equal(state.guild.name, 'Ragna Guild');
   assert.deepEqual(state.inventory.pets, []);
   assert.equal(state.milestones.bountiesClaimed, 0);
+});
+
+test('auto-battle settings and SP thresholds persist; malformed configs are rejected', () => {
+  const s = createGame();
+  assert.equal(command(s, {type:'auto-battle', ids:['c1'], enabled:true, target:'fabre', radius:19, wholeMap:true}), null);
+  assert.equal(command(s, {type:'tactic-config', ids:['c1'], key:'spPotionAt', value:0.4}), null);
+  const roundtrip = decodeSave(encodeSave(s)).state.characters[0];
+  assert.deepEqual(roundtrip.autoBattle, {enabled:true, target:'fabre', radius:19, wholeMap:true});
+  assert.equal(roundtrip.tactics.spPotionAt, 0.4);
+  for (const invalid of [{radius:65}, {target:'not-a-monster'}, {enabled:'yes'}, {wholeMap:1}]) {
+    const bad = JSON.parse(encodeSave(s)); Object.assign(bad.state.characters[0].autoBattle, invalid);
+    assert.throws(() => decodeSave(JSON.stringify(bad)), /invalid/);
+  }
 });

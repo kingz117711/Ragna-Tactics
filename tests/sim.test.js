@@ -304,7 +304,7 @@ test('tactics customization is bounded at the command boundary and controls surv
   assert.equal(command(s, { type: 'tactic-config', ids: ['c1'], key: 'autoSkill', value: false }), null);
   assert.equal(command(s, { type: 'tactic-config', ids: ['c1'], key: 'potionAt', value: 0.7 }), null);
   assert.equal(command(s, { type: 'tactic-config', ids: ['c1'], key: 'retreatAt', value: 0 }), null);
-  assert.deepEqual(effectiveTactics(s.characters[0]), { autoSkill: false, healAt: 0.65, potionAt: 0.7, retreatAt: 0, targetPref: 'leader' });
+  assert.deepEqual(effectiveTactics(s.characters[0]), { autoSkill: false, healAt: 0.65, potionAt: 0.7, retreatAt: 0, spPotionAt: 0, targetPref: 'leader' });
   deploy(s, 'meadow', ['c1']); command(s, { type: 'move', ids: ['c1'], point: { x: 6, y: 6 } }); advance(s, 8);
   command(s, { type: 'resume', ids: ['c1'] }); assert.equal(s.characters[0].order, 'farm');
   assert.equal(s.characters[0].tactics.potionAt, 0.7);
@@ -1012,4 +1012,55 @@ test('manual skills cannot fire during an explicit move order', () => {
   assert.ok(command(s, { type: 'skill', ids: ['c1'] }));
   assert.equal(mob.hp, hp);
   assert.equal(c.sp, sp);
+});
+
+test('auto-battle validates, filters monsters and range, and leaves manual focus available', () => {
+  const s = createGame(); deploy(s, 'meadow', ['c1']);
+  const c = s.characters[0];
+  Object.assign(c, { x:0, y:0, home:{x:0,y:0}, order:'farm', targetId:null, attackTimer:100 });
+  c.tactics.autoSkill = false;
+  const poring = s.maps.meadow.monsters.find(m => m.kind === 'poring');
+  const fabre = s.maps.meadow.monsters.find(m => m.kind === 'fabre');
+  Object.assign(poring, { x:2, y:0, timer:100 });
+  Object.assign(fabre, { x:12, y:0, timer:100 });
+  s.maps.meadow.monsters = [poring, fabre];
+  const config = {type:'auto-battle', ids:['c1'], enabled:true, target:'fabre', radius:6, wholeMap:false};
+  const before = structuredClone(c.autoBattle);
+  for (const invalid of [{radius:0}, {radius:3.2}, {target:'fake'}, {enabled:1}, {wholeMap:'yes'}]) {
+    assert.ok(command(s, {...config, ...invalid})); assert.deepEqual(c.autoBattle, before);
+  }
+  assert.equal(command(s, config), null);
+  tick(s); assert.equal(c.targetId, null, 'matching enemy outside radius is ignored');
+  assert.equal(command(s, {...config, wholeMap:true}), null);
+  tick(s); assert.equal(c.targetId, fabre.id, 'whole map finds the selected species');
+  assert.equal(command(s, {...config, enabled:false, wholeMap:true}), null);
+  tick(s); assert.equal(c.targetId, null, 'disabled auto-battle does not acquire a target');
+  assert.equal(command(s, {type:'focus', ids:['c1'], targetId:poring.id}), null);
+  tick(s); assert.equal(c.targetId, poring.id, 'manual focus ignores the auto filter');
+});
+
+test('SP auto potions use actual shared Blue Potion stock with validated purchases', () => {
+  const s = createGame();
+  assert.ok(command(s, {type:'blue-potion-buy', ids:['c1'], quantity:0}));
+  assert.ok(command(s, {type:'blue-potion-buy', ids:['c1'], quantity:2}));
+  assert.equal(command(s, {type:'blue-potion-buy', ids:['c1'], quantity:1}), null);
+  assert.equal(s.inventory.zeny, 50); assert.equal(s.inventory.items.blue_potion, 1);
+  assert.ok(command(s, {type:'tactic-config', ids:['c1'], key:'spPotionAt', value:1}));
+  assert.equal(command(s, {type:'tactic-config', ids:['c1'], key:'spPotionAt', value:0.5}), null);
+  deploy(s, 'meadow', ['c1']);
+  const c = s.characters[0]; c.sp = 0; c.tactics.autoSkill = false;
+  tick(s); assert.equal(s.inventory.items.blue_potion, 0); assert.ok(c.sp > 40);
+  c.sp = 0; tick(s); assert.ok(c.sp < 1, 'empty stock does not restore SP');
+});
+
+test('auto-battle species and shared SP potion rules agree during offline settlement', () => {
+  const live = createGame(84); deploy(live, 'meadow', ['c1']);
+  const c = live.characters[0];
+  c.sp = 0; c.tactics.spPotionAt = 0.5; c.tactics.autoSkill = false;
+  live.inventory.items.blue_potion = 2;
+  command(live, {type:'auto-battle', ids:['c1'], enabled:true, target:'fabre', radius:12, wholeMap:true});
+  const offline = structuredClone(live);
+  advance(live, 5, {effects:false}); settleOffline(offline, 5);
+  assert.deepEqual(offline.characters, live.characters);
+  assert.deepEqual(offline.inventory, live.inventory);
 });
