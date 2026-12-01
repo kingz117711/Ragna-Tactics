@@ -269,13 +269,13 @@ test('roster cannot exceed five even after all achievements', () => {
   for (let i = 0; i < 3; i++) assert.equal(command(s, { type: 'recruit', name: 'Novice ' + i }), null);
   assert.equal(s.characters.length, 5); assert.ok(command(s, { type: 'recruit', name: 'Extra' }));
 });
-test('party EXP is one reward pool with a 12% bonus, not a full reward per member', () => {
+test('party EXP is one reward pool with a 20% bonus, not a full reward per member', () => {
   const s = createGame(); command(s, { type: 'party', ids }); deploy(s);
   const m = s.maps.meadow.monsters[0]; m.x = s.characters[0].x; m.y = s.characters[0].y; m.hp = 1;
   const reward = MONSTERS[m.kind].exp; s.characters[1].order = 'hold'; s.characters[1].home = { x: s.characters[1].x, y: s.characters[1].y };
   tick(s);
   assert.equal(s.characters[0].kills, 1); assert.equal(s.characters[1].kills, 1);
-  assert.ok(Math.abs(s.characters[0].exp + s.characters[1].exp - reward * 1.12) < 1e-8);
+  assert.ok(Math.abs(s.characters[0].exp + s.characters[1].exp - reward * 1.2) < 1e-8);
 });
 test('effects carry their map identity and cannot leak between viewed maps', () => {
   const s = createGame(); deploy(s);

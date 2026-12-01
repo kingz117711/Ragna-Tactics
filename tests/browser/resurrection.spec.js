@@ -2,9 +2,9 @@ import { test, expect } from '@playwright/test';
 import { createGame, command, stats } from '../../src/sim.js';
 import { encodeSave } from '../../src/persistence.js';
 
-test('Acolyte can learn Resurrection with its native icon and automatic-use explanation', async ({page}) => {
+test('Priest can learn Resurrection with its native icon and automatic-use explanation', async ({page}) => {
   const s=createGame(), c=s.characters[0];
-  Object.assign(c,{job:'acolyte',jobLevel:10,skills:{heal:1},activeSkill:'heal',activeSkills:['heal']});
+  Object.assign(c,{job:'priest',jobLevel:10,skills:{heal:1},activeSkill:'heal',activeSkills:['heal']});
   await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(s));
   const errors=[]; page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/'); await expect(page.locator('#loading')).toBeHidden({timeout:20000});
@@ -22,7 +22,7 @@ test('Acolyte can learn Resurrection with its native icon and automatic-use expl
 
 test('learned Resurrection automatically raises a fallen party member on the field', async ({page}) => {
   const s=createGame(), [healer,ally]=s.characters;
-  Object.assign(healer,{job:'acolyte',jobLevel:10,skills:{heal:1,resurrection:1},activeSkill:'heal',activeSkills:['heal']});
+  Object.assign(healer,{job:'priest',jobLevel:10,skills:{heal:1,resurrection:1},activeSkill:'heal',activeSkills:['heal']});
   command(s,{type:'party',ids:['c1','c2']}); command(s,{type:'deploy',ids:['c1'],mapId:'meadow'});
   s.maps.meadow.monsters=[]; healer.sp=stats(healer).sp;
   ally.x=healer.x; ally.y=healer.y; ally.hp=0; ally.status='down';

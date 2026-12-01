@@ -1524,6 +1524,20 @@ export function gainExp(s, c, exp, jobExp) {
     log(s, c.name + ' can now choose a first job in town.');
   }
 }
+// Per-encounter owner-local contribution ledger. It follows the monster through
+// save/load and expires when it respawns. Damage, tanking and effective support
+// count; there is no foreign-owner tagging until authoritative multiplayer exists.
+function recordContribution(m, c) {
+  if (!m || !c || c.mapId !== m.mapId) return;
+  m.contributors ||= {};
+  m.contributors[c.id] = Math.max(m.contributors[c.id] || 0, c.level);
+}
+function recordSupport(s, caster, ally) {
+  if (!caster.partyId || caster.partyId !== ally.partyId || caster.mapId !== ally.mapId) return;
+  for (const m of s.maps[caster.mapId].monsters) {
+    if (m.hp > 0 && (m.targetId === ally.id || m.contributors?.[ally.id]) && distance(caster, m) < 18) recordContribution(m, caster);
+  }
+}
 function kill(s, m, killer) {
   if (m.rewarded) return;
   discoverRecords(s,{monster:m.kind});
@@ -1542,8 +1556,13 @@ function kill(s, m, killer) {
   const dropMult = m.isElite ? ELITE_REWARD_MULT : m.isMiniBoss ? 2.5 : 1;
   const zenyEarned = Math.round(def.zeny * rewardMult);
   const recipients = partyMembers(s, killer).filter(c => active(c) && c.mapId === m.mapId && distance(c, killer) < 18);
-  const share = (recipients.length > 1 ? 1.12 : 1) / recipients.length;
-  for (const c of recipients) { gainExp(s, c, def.exp * rewardMult * share * (c.assignment === 'experience' ? 1.15 : 1), def.jobExp * rewardMult * share); c.kills++; c.earned += zenyEarned / recipients.length; }
+  const highest = Math.max(killer.level, ...Object.values(m.contributors || {}));
+  const eligible = recipients.filter(c => Math.abs(highest - c.level) <= 20);
+  const share = eligible.length ? (1 + 0.2 * (eligible.length - 1)) / eligible.length : 0;
+  for (const c of recipients) {
+    if (eligible.includes(c)) gainExp(s, c, def.exp * rewardMult * share * (c.assignment === 'experience' ? 1.15 : 1), def.jobExp * rewardMult * share);
+    c.kills++; c.earned += zenyEarned / recipients.length;
+  }
   s.inventory.zeny += zenyEarned;
   s.inventory.materials[def.material] = (s.inventory.materials[def.material] || 0) + (killer.assignment === 'materials' ? 2 : 1);
   if (m.isMiniBoss && !MAPS[m.mapId].boss) {
@@ -1651,6 +1670,7 @@ function damage(s, c, m, value, attackRange, kind = 'hit') {
   const hitChance = Math.max(0.62, Math.min(0.99, st.hit - mobFlee));
   if (random(s) > hitChance) { effect(s, m.mapId, m.x, m.y, 'Miss', 'miss'); return false; }
   const dealt = Math.max(1, Math.round(value - mob.def));
+  recordContribution(m, c);
   m.hp -= dealt; effect(s, m.mapId, m.x, m.y, String(dealt), kind);
   if (m.hp <= 0) kill(s, m, c);
   return true;
@@ -1704,13 +1724,13 @@ function useTechnique(s,c,target,id,manual = false) {
     const allies = (skill.type === 'heal' && (!canHealAllies(c) || skill.id === 'first_aid') ? [c] : partyMembers(s,c)).filter(a=>active(a) && a.mapId === c.mapId && distance(c,a) <= 8);
     if (skill.type === 'buff') {
       if (!manual && (!target || allies.every(a=>a.buffTimer > 0))) return false;
-      for (const a of allies) { a.buffTimer = 8 + rank; a.buffAtk = Math.max(a.buffAtk || 0,0.08 + rank * 0.04); }
+      for (const a of allies) { a.buffTimer = 8 + rank; a.buffAtk = Math.max(a.buffAtk || 0,0.08 + rank * 0.04); recordSupport(s,c,a); }
     } else {
       const candidates = allies.filter(a=>a.hp < stats(a).hp * (manual ? 1 : effectiveTactics(c).healAt));
       const a = candidates.includes(ally) ? ally : candidates.sort((a,b)=>a.hp/stats(a).hp-b.hp/stats(b).hp)[0];
       if (!a) return false;
       const heal = Math.min(stats(a).hp - a.hp,25 + rank * 12 + st.skillBonus);
-      a.hp += heal; effect(s,c.mapId,a.x,a.y,'+'+Math.round(heal),'heal');
+      a.hp += heal; if (heal > 0) recordSupport(s,c,a); effect(s,c.mapId,a.x,a.y,'+'+Math.round(heal),'heal');
     }
   } else {
     if (!target || target.mapId !== c.mapId || target.hp <= 0 || distance(c,target) > range) return false;
@@ -1825,6 +1845,7 @@ function castResurrection(s, c, def) {
   c.cooldown = Math.max(c.cooldown, 0.8);
   c.attackFlash = 0.5; c.stance = 'attack'; swing(c);
   restoreFallen(s, ally, 'Resurrection!');
+  for (const member of partyMembers(s, c)) if (active(member) && member.mapId === c.mapId) recordSupport(s, c, member);
   effect(s, c.mapId, c.x, c.y, def.name, 'skill', def.fx);
   log(s, `${c.name} resurrected ${ally.name}.`);
   return true;
@@ -1848,6 +1869,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     for (const ally of recipients) {
       const amount = Math.min(stats(ally).hp - ally.hp, skillValue(def, rank) + c.level * 4 + st.skillBonus + st.skillPower);
       ally.hp += amount;
+      if (amount > 0) recordSupport(s, c, ally);
       effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal', def.fx);
     }
     finishCast(s, c, def, rank, cost, 'attack');
@@ -1867,6 +1889,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       activeBuffMap.set(ally, rec);
       ally.buffTimer = Math.min(60, Math.max(ally.buffTimer || 0, duration));
       ally.buffAtk = Math.min(0.5, Math.max(ally.buffAtk || 0, bonus));
+      recordSupport(s, c, ally);
       effect(s, c.mapId, ally.x, ally.y, '+ATK', 'skill', def.fx);
     }
     if (def.shape === 'summon' && def.summon) {
@@ -2002,13 +2025,13 @@ function resolveSkill(s, c, target, manual = false) {
     const injured = allies.filter(v => v.hp < stats(v).hp * (manual ? 1 : healAt)).sort((a, b) => Number(b === preferred) - Number(a === preferred) || a.hp / stats(a).hp - b.hp / stats(b).hp)[0];
     if (!injured) {
       if (st.build?.style !== 'support') return false;
-      for (const ally of allies) { ally.buffTimer = Math.max(ally.buffTimer || 0, 12); ally.buffAtk = Math.max(ally.buffAtk || 0, 0.15); effect(s, c.mapId, ally.x, ally.y, '+ATK', 'skill'); }
+      for (const ally of allies) { ally.buffTimer = Math.max(ally.buffTimer || 0, 12); ally.buffAtk = Math.max(ally.buffAtk || 0, 0.15); recordSupport(s,c,ally); effect(s, c.mapId, ally.x, ally.y, '+ATK', 'skill'); }
     } else {
       const recipients = job === 'priest' || st.build?.style === 'support' ? allies.filter(a => a.hp < stats(a).hp) : [injured];
       for (const ally of recipients) {
         const amount = Math.min(stats(ally).hp - ally.hp, (job === 'novice' ? 28 : 45 + c.level * 5) + st.skillBonus);
         if (['highPriest', 'archBishop'].includes(c.job)) ally.sp = Math.min(stats(ally).sp, allysSpCap(ally));
-        ally.hp += amount; effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal');
+        ally.hp += amount; if (amount > 0) recordSupport(s,c,ally); effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal');
       }
     }
   } else {
@@ -2233,7 +2256,7 @@ function tickMonster(s, map, m, dt) {
         else delete m.isElite;
       }
       m.home = { x: m.x, y: m.y };
-      m.hp = monsterMaxHp(m); m.rewarded = false; m.targetId = null; m.statuses = {};
+      m.hp = monsterMaxHp(m); m.rewarded = false; m.targetId = null; m.statuses = {}; delete m.contributors;
     }
     return;
   }
@@ -2243,6 +2266,8 @@ function tickMonster(s, map, m, dt) {
   for (const [key, activeStatus] of Object.entries(m.statuses || {})) {
     activeStatus.remaining -= dt;
     if (['poison', 'bleeding', 'burning'].includes(key) && activeStatus.potency > 0) {
+      const contributor = s.characters.find(c => c.id === activeStatus.sourceId);
+      if (contributor) recordContribution(m, contributor);
       m.hp -= activeStatus.potency * dt;
       if (m.hp <= 0) { const source = s.characters.find(c => c.id === activeStatus.sourceId) || s.characters[0]; kill(s, m, source); return; }
     }
@@ -2307,6 +2332,7 @@ function tickMonster(s, map, m, dt) {
     if (random(s) <= hitChance) {
       const hit = Math.max(1, Math.round((atk - stats(target).def) * guard * curse));
       target.hp = Math.max(0, target.hp - hit);
+      recordContribution(m, target);
       effect(s, target.mapId, target.x, target.y, String(hit), 'incoming');
       interruptCast(s, target);
     } else effect(s, target.mapId, target.x, target.y, 'Dodge!', 'status');

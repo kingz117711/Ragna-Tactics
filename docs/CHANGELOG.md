@@ -1,8 +1,13 @@
 # Changelog
 
-## 2026-11-30 — Learnable Acolyte Resurrection
+## 2026-11-30 — Priest Resurrection and party EXP
 
-- Added trainable Resurrection inherited by both Acolyte branches, with a genuine client icon. Auto-Cast prioritizes reachable fallen party members, conserves SP when ready, and works with saved cooldowns and offline field settlement.
+- Corrected Resurrection to the Priest branch; saves with invalid Acolyte/Monk ranks refund the points.
+- Added provisional contributor-aware party EXP: a 20-level inclusive range and a 20% pool bonus per additional eligible member. Monster-level EXP penalties and the progression curve are not yet implemented.
+
+## 2026-11-30 — Learnable Resurrection (original implementation, class placement corrected above)
+
+- Added trainable Resurrection (subsequently corrected to the Priest branch), with a genuine client icon. Auto-Cast prioritizes reachable fallen party members, conserves SP when ready, and works with saved cooldowns and offline field settlement.
 - The instant cast's 40 SP, 45-second cooldown and 30% HP are provisional. The fallen marker still needs an authentic native lying action.
 
 ## 2026-11-30 — Hunt progression and experimental endgame baseline

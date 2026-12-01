@@ -203,6 +203,10 @@ export function validateState(s) {
       valid(coordinate(enemy.home, mapField));
       if (enemy.spawnHome === undefined) enemy.spawnHome = { ...enemy.home };
       valid(coordinate(enemy.spawnHome, mapField));
+      if (enemy.contributors !== undefined) {
+        valid(enemy.contributors && typeof enemy.contributors === 'object' && !Array.isArray(enemy.contributors));
+        for (const [id, level] of Object.entries(enemy.contributors)) valid(ids.has(id) && Number.isInteger(level) && finite(level, 1, MAX_BASE_LEVEL));
+      }
       if (enemy.statuses === undefined) enemy.statuses = {};
       valid(enemy.statuses && typeof enemy.statuses === 'object' && !Array.isArray(enemy.statuses));
       for (const [status, record] of Object.entries(enemy.statuses)) valid(own(STATUS, status) && record && finite(record.remaining, 0, 30) && finite(record.potency, 0, 100) && ids.has(record.sourceId));

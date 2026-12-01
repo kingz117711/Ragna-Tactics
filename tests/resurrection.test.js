@@ -6,7 +6,7 @@ import {encodeSave, decodeSave} from '../src/persistence.js';
 
 function prepared() {
   const s=createGame(), healer=s.characters[0], ally=s.characters[1];
-  Object.assign(healer,{job:'acolyte',jobLevel:10,skills:{heal:1},activeSkill:'heal',activeSkills:['heal']});
+  Object.assign(healer,{job:'priest',jobLevel:10,skills:{heal:1},activeSkill:'heal',activeSkills:['heal']});
   assert.equal(command(s,{type:'skill-learn',ids:['c1'],skillId:'resurrection'}),null);
   assert.equal(command(s,{type:'party',ids:['c1','c2']}),null);
   assert.equal(command(s,{type:'deploy',ids:['c1'],mapId:'meadow'}),null);
@@ -17,19 +17,30 @@ function prepared() {
   return {s,healer,ally};
 }
 
-test('Resurrection is earned in the Acolyte tree and inherited by both branches', () => {
+test('Resurrection is learned by Priests and inherited only through the Priest branch', () => {
   const s=createGame(), c=s.characters[0];
-  assert.equal(canLearnSkill('acolyte','resurrection'),true);
-  for (const id of ['priest','highPriest','archBishop','monk','champion','sura']) assert.equal(canLearnSkill(id,'resurrection'),true,id);
-  assert.equal(canLearnSkill('novice','resurrection'),false);
+  for (const id of ['priest','highPriest','archBishop']) assert.equal(canLearnSkill(id,'resurrection'),true,id);
+  for (const id of ['novice','acolyte','monk','champion','sura']) assert.equal(canLearnSkill(id,'resurrection'),false,id);
+  c.job='acolyte'; c.jobLevel=10; c.skills={heal:1};
   assert.match(command(s,{type:'skill-learn',ids:['c1'],skillId:'resurrection'}),/class line/);
-  c.job='acolyte'; c.jobLevel=10; c.skills={};
+  c.job='priest'; c.skills={};
   assert.match(command(s,{type:'skill-learn',ids:['c1'],skillId:'resurrection'}),/Heal/);
-  c.skills={heal:1}; c.jobLevel=9;
-  assert.match(command(s,{type:'skill-learn',ids:['c1'],skillId:'resurrection'}),/Job Lv. 10/);
-  c.jobLevel=10;
+  c.skills={heal:1};
   assert.equal(command(s,{type:'skill-learn',ids:['c1'],skillId:'resurrection'}),null);
   assert.equal(c.skills.resurrection,1); assert.equal(SKILLS.resurrection.sp,40);
+});
+
+test('old non-Priest Resurrection training is removed and its skill point refunded on load', async () => {
+  const {skillPoints}=await import('../src/data.js');
+  for (const job of ['acolyte','monk','champion','sura']) {
+    const s=createGame(), c=s.characters[0];
+    Object.assign(c,{job,jobLevel:10,skills:{heal:1,resurrection:1},activeSkill:'heal',activeSkills:['heal','resurrection']});
+    const before=skillPoints(c.jobLevel,c.skills);
+    const after=decodeSave(encodeSave(s)).state.characters[0];
+    assert.equal(after.skills.resurrection,undefined,job);
+    assert.equal(skillPoints(after.jobLevel,after.skills),before+1,job);
+    assert.ok(!after.activeSkills.includes('resurrection'));
+  }
 });
 
 test('automatic Resurrection restores a party member in place, spends SP and persists cooldown', () => {
@@ -63,7 +74,7 @@ test('automatic Resurrection requires a living learned caster, enabled auto skil
 test('two healers never pay twice for one corpse; offline and online simulation agree', () => {
   const {s,healer,ally}=prepared();
   const extra=character('c3','Second'); s.characters.push(extra);
-  Object.assign(extra,{job:'acolyte',jobLevel:10,skills:{heal:1,resurrection:1},activeSkill:'heal',activeSkills:['heal'],partyId:healer.partyId,mapId:'meadow',x:healer.x,y:healer.y,order:'hold',home:{x:healer.x,y:healer.y}});
+  Object.assign(extra,{job:'priest',jobLevel:10,skills:{heal:1,resurrection:1},activeSkill:'heal',activeSkills:['heal'],partyId:healer.partyId,mapId:'meadow',x:healer.x,y:healer.y,order:'hold',home:{x:healer.x,y:healer.y}});
   extra.hp=stats(extra).hp; extra.sp=stats(extra).sp;
   const offline=structuredClone(s); advance(s,1,{effects:false}); settleOffline(offline,1);
   assert.ok(ally.hp>0); assert.equal(extra.resurrectionReadyAt,undefined);
