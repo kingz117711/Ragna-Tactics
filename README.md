@@ -54,8 +54,12 @@ band takes damage when the countdown ends. The centre and outer ground are safe.
 - Original locally served character/monster sprites from the owner's existing
   project, with pinned source hashes and original animation metadata.
 - Angled overhead map view with zoom/pan/follow and desktop/touch controls.
-- Versioned local saves, previous-checkpoint recovery, export/import, one-writer
-  tab coordination, and four-hour offline farming in a background worker.
+- Account login with three guild slots per account (fully cloud: Cloudflare
+  Worker + D1 accounts and saves, no guest or device-local accounts), a
+  GM command console gated to GM accounts, versioned saves every minute plus
+  on every order, previous-checkpoint recovery, export/import, one-writer tab
+  coordination, and four-hour offline farming in a background worker.
+  Cloudflare setup: `docs/CLOUDFLARE.md`.
 - Pure simulation tests, browser scenarios, static build, and a CI workflow template.
 
 This is a foundation, not a complete MMORPG. Multiplayer, detailed

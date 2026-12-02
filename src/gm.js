@@ -3,36 +3,14 @@
 // runs inside `command()` like any other order, so a GM action is validated,
 // logged in the journal, and saved exactly like normal play.
 //
-// The panel is opt-in. It lives behind a top-bar tab that hides itself unless
-// `?gm=1` is in the URL or the developer enabled it on this device; the game
-// itself never calls into this module unless the panel is opened.
+// GM tools are server-gated: the game only exposes the console, panel and
+// shortcut when the signed-in account carries the GM flag (users.is_gm in
+// Cloudflare D1, set by an administrator). There is no client-side opt-in.
 import { MAPS, JOBS, MONSTERS, monsterMaxHp, GEAR_ITEMS, ITEMS, CARDS, SKILLS, FX_IDS,
   ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, EQUIPMENT } from './data.js';
 import { availablePoints, statRaiseCost, log, stats } from './sim.js';
 
-export const GM_STORAGE_KEY = 'ragna-tactics:gm';
 export { MAX_BASE_LEVEL };
-
-// ---------------------------------------------------------------------------
-// Enablement
-// ---------------------------------------------------------------------------
-// `?gm=1` turns the panel on for this browser; `?gm=0` turns it off again.
-// The choice is remembered so a reload does not lose it.
-export function readGmFlag(search = '', storage = null) {
-  const param = new URLSearchParams(search).get('gm');
-  if (param === '1' || param === 'on' || param === 'true') { writeGmFlag(true, storage); return true; }
-  if (param === '0' || param === 'off' || param === 'false') { writeGmFlag(false, storage); return false; }
-  try { return storage?.getItem(GM_STORAGE_KEY) === '1'; } catch { return false; }
-}
-export function writeGmFlag(on, storage = null) {
-  try { if (on) storage?.setItem(GM_STORAGE_KEY, '1'); else storage?.removeItem(GM_STORAGE_KEY); } catch { /* private mode */ }
-}
-// The URL the user can bookmark to bring the tab back after it is turned off.
-export function gmLink(href = '') {
-  const url = new URL(href || 'http://localhost/');
-  url.searchParams.set('gm', '1');
-  return url.toString();
-}
 
 // ---------------------------------------------------------------------------
 // Max level
