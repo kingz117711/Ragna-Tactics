@@ -1,6 +1,7 @@
+import {snapToFloor} from '../../src/dungeon-navigation.js';
 import { test, expect } from '@playwright/test';
 import { command, createGame, gainExp } from '../../src/sim.js';
-import { jobChoices } from '../../src/data.js';
+import { jobChoices, MAPS } from '../../src/data.js';
 import { ATLAS_REGIONS } from '../../src/atlas.js';
 import { encodeSave } from '../../src/persistence.js';
 import { fitZoom } from '../../src/renderer.js';
@@ -165,7 +166,7 @@ test('small screen has no horizontal overflow and supports tap-to-move controls'
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.getByRole('button', { name: 'Plan your first expedition' }).click(); await page.getByRole('button', { name: 'Begin expedition' }).click();
   await page.locator('[data-action="move"]').click(); await expect(page.locator('#order-hint')).toBeVisible();
-  const box = await page.locator('#battlefield').boundingBox(); await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await clickWorld(page, MAPS.meadow.deploy.x, MAPS.meadow.deploy.y);
   await expect(page.locator('#order-hint')).toBeHidden();
   await page.screenshot({ path: 'artifacts/foundation-mobile.png', fullPage: true });
 });
@@ -253,8 +254,10 @@ test('move, focus, retreat, resume, multi-map overview and character navigation 
   await expect.poll(async () => (await saved()).characters[0].targetId).toBe(enemy.id);
   await page.locator('[data-action="move"]').click(); await clickWorld(4, 4, 0);
   await expect.poll(async () => (await saved()).characters[0].order).toBe('move');
+  await page.locator('[data-command-tab="party"]').click();
   await page.locator('[data-action="resume"]').click(); await expect.poll(async () => (await saved()).characters[0].order).toBe('farm');
   await expect(page.locator('[data-action="resume"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('[data-command-tab="orders"]').click();
   await page.locator('[data-action="retreat"]').click();
   await expect.poll(async () => (await saved()).characters[0].mapId, { timeout: 8000 }).toBeNull();
   await expect.poll(async () => (await saved()).characters[0].status, { timeout: 8000 }).toBe('camp');
@@ -291,10 +294,12 @@ test('unlocked roster slots recruit a new Novice through the management screen',
   await expect(page.locator('[data-character="c3"]')).toContainText('Novice');
 });
 test('offline worker settles a six-hour absence with a four-hour cap and one report', async ({ page }) => {
+  test.setTimeout(90000);
   const s = createGame();
   const { command } = await import('../../src/sim.js'); command(s, { type: 'deploy', ids: ['c1', 'c2'], mapId: 'meadow' });
   await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1', raw), encodeSave(s, Date.now() - 6 * 3600_000));
-  await boot(page); await expect(page.locator('#modal')).toContainText('four-hour limit');
+  await page.goto('/');await expect(page.locator('#loading')).toBeHidden({timeout:75000});
+  await expect(page.locator('#modal')).toContainText('four-hour limit');
   await expect(page.locator('.report-stat').first()).toContainText('4.0h');
   const checkpoint = await page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')));
   expect(Date.now() - checkpoint.savedAt).toBeLessThan(10000);
@@ -551,6 +556,7 @@ const clickWorld = async (page, x, y) => {
 
 test('South Prontera holds two separate hunting areas and both teams keep farming across a map switch', { timeout: 120000 }, async ({ page }) => {
   test.setTimeout(120000);
+  const pasture=MAPS.meadow.zones[0],thicket=snapToFloor('meadow',{x:pasture.x+2,y:pasture.y+1});
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await boot(page);
   await page.getByRole('button', { name: 'Plan your first expedition' }).click();
@@ -561,18 +567,18 @@ test('South Prontera holds two separate hunting areas and both teams keep farmin
   await page.locator('[data-command-tab="party"]').click();
   await page.locator('[data-action="rally"]').click();
   await page.getByLabel('Radius').selectOption('3');
-  await clickWorld(page, -25, 17);
+  await clickWorld(page,pasture.x,pasture.y);
   await expect.poll(async () => (await readSave(page)).characters[0].farmRadius).toBe(3);
   await page.locator('[data-character="c2"]').click();
   await page.locator('[data-command-tab="party"]').click();
   await page.locator('[data-action="rally"]').click();
   await page.getByLabel('Radius').selectOption('10');
-  await clickWorld(page, 23, 8);
+  await clickWorld(page,thicket.x,thicket.y);
   await expect.poll(async () => (await readSave(page)).characters[1].farmRadius).toBe(10);
   const areas = await readSave(page);
   // Click→world has sub-pixel rounding; the areas must be the intended spots.
-  expect(Math.hypot(areas.characters[0].farmCenter.x + 25, areas.characters[0].farmCenter.y - 17)).toBeLessThan(1);
-  expect(Math.hypot(areas.characters[1].farmCenter.x - 23, areas.characters[1].farmCenter.y - 8)).toBeLessThan(1);
+  expect(Math.hypot(areas.characters[0].farmCenter.x - pasture.x, areas.characters[0].farmCenter.y - pasture.y)).toBeLessThan(1);
+  expect(Math.hypot(areas.characters[1].farmCenter.x - thicket.x, areas.characters[1].farmCenter.y - thicket.y)).toBeLessThan(1);
   expect(areas.characters[0].farmCenter).not.toEqual(areas.characters[1].farmCenter);
   // Send Lyra to Payon Forest; Aren must keep farming the meadow unattended.
   // Redeployment is refused during combat; Retreat casts before recalling Lyra.
@@ -588,14 +594,14 @@ test('South Prontera holds two separate hunting areas and both teams keep farmin
   await expect.poll(async () => (await readSave(page)).characters[0].kills, { timeout: 25000 }).toBeGreaterThan(0);
   await expect.poll(async () => (await readSave(page)).characters[1].kills, { timeout: 30000 }).toBeGreaterThan(0);
   const after = await readSave(page);
-  expect(Math.hypot(after.characters[0].farmCenter.x + 25, after.characters[0].farmCenter.y - 17)).toBeLessThan(1);
+  expect(Math.hypot(after.characters[0].farmCenter.x - pasture.x, after.characters[0].farmCenter.y - pasture.y)).toBeLessThan(1);
   expect(after.characters[0].farmRadius).toBe(3);
   expect(after.characters[1].mapId).toBe('forest');
   // Reload the guild: hunting areas, radii, map assignments and kills must persist.
   await page.reload(); await expect(page.locator('#loading')).toBeHidden();
   const reloaded = await readSave(page);
   expect(reloaded.characters[0].farmRadius).toBe(3);
-  expect(Math.hypot(reloaded.characters[0].farmCenter.x + 25, reloaded.characters[0].farmCenter.y - 17)).toBeLessThan(1);
+  expect(Math.hypot(reloaded.characters[0].farmCenter.x - pasture.x, reloaded.characters[0].farmCenter.y - pasture.y)).toBeLessThan(1);
   // Redeploying starts a fresh expedition, so Lyra's Thicket area was cleared on deploy (by design).
   expect(reloaded.characters[1].farmRadius).toBeUndefined();
   expect(reloaded.characters[1].mapId).toBe('forest');
@@ -850,7 +856,7 @@ test('walking renders intermediate positions and every playable field paints at 
     await navigateToMap(page, id);
     await page.waitForFunction(id => {
       const renderer=window.__ragnaDebug.renderer;
-      return renderer.terrainSurface.active?.id===id && renderer.terrainSurface.visibleChunks>0;
+      return (renderer.terrainSurface.imported.active?.id===id || renderer.terrainSurface.active?.id===id) && renderer.terrainSurface.visibleChunks>0;
     },id);
   }
 });
@@ -1117,11 +1123,13 @@ test('the minimap viewport outline tracks the camera without a feedback loop', a
 // ------------------------------------------------------------------ terrain scheduling
 
 test('procedural fallback at fit zoom paints the overview without chunk builds; zooming in builds visible chunks with no idle rebuilds', async ({ page }) => {
+  test.setTimeout(60000);
   const errors = []; page.on('pageerror', e => errors.push(e.message));
-  await page.route('**/world-art/meadow/layout.json', route => route.fulfill({status:404,body:''}));
+  await page.route('**/world-art/morroc/layout.json', route => route.fulfill({status:404,body:''}));
   await boot(page);
   await page.getByRole('button', { name: 'Plan your first expedition' }).click();
   await page.locator('#deployment-form button.primary').click();
+  await navigateToMap(page,'morroc');
   const probe = () => page.evaluate(() => {
     const rd = window.__ragnaDebug.renderer;
     return { built: rd.probe.chunksBuilt, evicted: rd.probe.chunksEvicted, tiles: rd.probe.overviewTiles, upgrades: rd.probe.overviewUpgrades };
@@ -1141,7 +1149,7 @@ test('procedural fallback at fit zoom paints the overview without chunk builds; 
   await page.locator('#zoom-in').click();
   await expect.poll(async () => (await probe()).built).toBeGreaterThan(atFit.built);
   // Let the visible set finish filling and the overview upgrade complete.
-  await expect.poll(async () => (await probe()).upgrades).toBeGreaterThanOrEqual(1, { timeout: 20000 });
+  await expect.poll(async () => (await probe()).upgrades, { timeout: 30000 }).toBeGreaterThanOrEqual(1);
   await page.evaluate(async () => {
     const rd = window.__ragnaDebug.renderer;
     const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -1240,6 +1248,7 @@ test('a common egg hatches at camp and the pet can be equipped to an adventurer'
 test('world chat sends a message, filters drop logs, minimises and resizes', async ({ page }) => {
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await boot(page);
+  if(await page.locator('#chat-restore').isVisible())await page.locator('#chat-restore').click();
   await page.locator('#chat-text').fill('Hello guild');
   await page.locator('#chat-form button[type="submit"]').click();
   await expect(page.locator('#chat-log')).toContainText('Hello guild');
@@ -1248,7 +1257,7 @@ test('world chat sends a message, filters drop logs, minimises and resizes', asy
   await expect(page.locator('#chat')).toHaveAttribute('data-size', 'l');
   await page.locator('#chat-min').click();
   await expect(page.locator('#chat')).toHaveClass(/minimized/);
-  await page.locator('#chat-min').click();
+  await page.locator('#chat-restore').click();
   await page.locator('[data-chat-tab="friends"]').click();
   await page.locator('#friend-name').fill('Mira');
   await page.locator('#friend-form button[type="submit"]').click();

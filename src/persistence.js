@@ -1,3 +1,4 @@
+import importedFields from './imported-map-data.json' with {type:'json'};
 import { FIELD_MVP_PROTOTYPES } from './field-mvp.js';
 import { FIELD_MINIBOSS_REPLACEMENTS } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
@@ -390,6 +391,21 @@ export function validateState(s) {
       enemy.spawnHome=snapToFloor(field.id,enemy.spawnHome);
     }
     s.geometryVersion=2;
+  }
+  valid(s.importedMapVersion === undefined || s.importedMapVersion === 1);
+  if(s.importedMapVersion === undefined){
+    for(const c of s.characters)if(importedFields[c.mapId]){
+      Object.assign(c,snapToFloor(c.mapId,c));
+      c.home=snapToFloor(c.mapId,c.home);
+      if(c.destination)c.destination=snapToFloor(c.mapId,c.destination);
+      if(c.farmCenter)c.farmCenter=snapToFloor(c.mapId,c.farmCenter);
+    }
+    for(const field of Object.values(s.maps))if(importedFields[field.id])for(const enemy of field.monsters){
+      Object.assign(enemy,snapToFloor(field.id,enemy));
+      enemy.home=snapToFloor(field.id,enemy.home);
+      enemy.spawnHome=snapToFloor(field.id,enemy.spawnHome);
+    }
+    s.importedMapVersion=1;
   }
   valid(s.populationVersion === undefined || s.populationVersion === 1);
   if (s.populationVersion === undefined) {

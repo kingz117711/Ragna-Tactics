@@ -1,4 +1,6 @@
-> **Current work and stop point:** see [`balance/BUILD-ROADMAP.md`](balance/BUILD-ROADMAP.md).
+> **Map pilot (2026-12-02):** South Prontera, Payon Forest and Prontera Culvert now use owner-supplied source geometry, textures, heights and connected walkability. Read [IMPORTED-MAP-PILOT.md](IMPORTED-MAP-PILOT.md) for conversion, one-time save migration, checks and remaining fidelity limits. Other 78 maps and balance rules are unchanged. Delivery is an incremental Git bundle and playable build because GitHub writes were denied; no remote update is claimed.
+>
+> **Balance work and stop point:** see [`balance/BUILD-ROADMAP.md`](balance/BUILD-ROADMAP.md). The map pilot does not complete that separate roadmap.
 
 # Current balance/revival handoff — 2026-11-30
 

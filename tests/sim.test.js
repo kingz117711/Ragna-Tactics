@@ -1,3 +1,4 @@
+import {snapToFloor} from '../src/dungeon-navigation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { autoAllocationPlan, availablePoints, createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals, canHeal, canHealAllies, character, sellPrice, ensureRecords, discoverRecords, addGearToBag, achievementState, guildState, GUILD_QUESTS, activeCardCombos } from '../src/sim.js';
@@ -1003,7 +1004,7 @@ test('attack motion holds an automated fighter still, but a manual move cancels 
   m.x += 5;
   tick(s, 0.1);
   assert.deepEqual({ x: c.x, y: c.y }, before);
-  assert.equal(command(s, { type: 'move', ids: ['c1'], point: { x: c.x + 4, y: c.y } }), null);
+  assert.equal(command(s, { type: 'move', ids: ['c1'], point: snapToFloor('meadow',{ x: c.x + 4, y: c.y }) }), null);
   tick(s, 0.1);
   assert.equal(c.attackFlash, 0);
   assert.notDeepEqual({ x: c.x, y: c.y }, before);

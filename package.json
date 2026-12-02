@@ -11,11 +11,11 @@
     "dev": "node scripts/serve.mjs",
     "start": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
-    "test": "node --test tests/field-mvp-foundation.test.js tests/field-minibosses.test.js tests/party-exp.test.js tests/resurrection.test.js tests/sim.test.js tests/mob-ai.test.js tests/map-geometry.test.js tests/persistence.test.js tests/data.test.js tests/builds.test.js tests/renewal.test.js tests/fx.test.js tests/assets.test.js tests/sets.test.js tests/ro-overhaul.test.js tests/dungeons.test.js tests/roster.test.js",
+    "test": "node --test tests/imported-maps.test.js tests/field-mvp-foundation.test.js tests/field-minibosses.test.js tests/party-exp.test.js tests/resurrection.test.js tests/sim.test.js tests/mob-ai.test.js tests/map-geometry.test.js tests/persistence.test.js tests/data.test.js tests/builds.test.js tests/renewal.test.js tests/fx.test.js tests/assets.test.js tests/sets.test.js tests/ro-overhaul.test.js tests/dungeons.test.js tests/roster.test.js",
     "test:browser": "playwright test",
     "test:build": "node scripts/verify-build.mjs",
     "check": "node scripts/check.mjs",
-    "assets:verify": "python scripts/import_assets.py --verify && python scripts/import_dungeon_mobs.py --verify && node scripts/build-dungeon-fields.mjs --check && python3 scripts/import_class_sprites.py --verify && python3 scripts/import_fallen_sprites.py --verify && python3 scripts/import_skill_icons.py --verify && python3 scripts/import_equipment_icons.py --verify && python3 scripts/import_card_art.py --verify && python3 scripts/build_gear_catalog.py --check && python3 scripts/build_gear_sets.py --check && python3 scripts/build_roster.py --check",
+    "assets:verify": "python scripts/import_assets.py --verify && python scripts/import_dungeon_mobs.py --verify && node scripts/build-dungeon-fields.mjs --check && python3 scripts/import_class_sprites.py --verify && python3 scripts/import_fallen_sprites.py --verify && python3 scripts/import_skill_icons.py --verify && python3 scripts/import_equipment_icons.py --verify && python3 scripts/import_card_art.py --verify && python3 scripts/build_gear_catalog.py --check && python3 scripts/build_gear_sets.py --check && python3 scripts/build_roster.py --check && python3 scripts/verify_imported_maps.py",
     "fx:preview": "node tools/fx-preview.mjs artifacts/skill-fx.png",
     "smoke": "node tools/smoke-assets.mjs"
   },

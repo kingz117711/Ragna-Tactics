@@ -2,6 +2,7 @@ import {prepareModelViews} from './field-models.js';
 import { structureSprite } from './field-structures.js';
 import { buildTerrainMesh } from './terrain-mesh.js';
 import { elevation } from './elevation.js';
+import importedFields from './imported-map-data.json' with {type:'json'};
 
 export { elevation };
 const ROOT='/assets/world-art/';
@@ -23,6 +24,7 @@ export class FieldArt {
   select(id) {
     if(this.current?.id===id) return this.current.ready;
     if(this.scenes.has(id)) {this.current=this.scenes.get(id);return this.current.ready;}
+    if(importedFields[id])return this.selectImported(id);
     const root=ROOT+id+'/', scene={id,status:'loading'};
     this.current=scene; this.scenes.set(id,scene);
     if(this.scenes.size>3) this.scenes.delete(this.scenes.keys().next().value);
@@ -41,6 +43,23 @@ export class FieldArt {
     return scene.ready;
   }
   get active(){return this.current?.status==='ready'?this.current:null;}
+  selectImported(id){
+    const root='/assets/imported-maps/'+id+'/',scene={id,imported:true,status:'loading'};
+    this.current=scene;this.scenes.set(id,scene);
+    if(this.scenes.size>3)this.scenes.delete(this.scenes.keys().next().value);
+    scene.ready=json(root+'scene.json').then(async meta=>{
+      const [response,groundImage,lightImage,tileImage,overview,sheets]=await Promise.all([
+        fetch(root+'ground.bin'),image(root+'ground.webp'),image(root+'lighting.webp'),image(root+'tilecolor.png'),image(root+'overview.webp'),Promise.all(meta.sheets.map(name=>image(root+name)))
+      ]);
+      if(!response.ok)throw Error('Imported terrain is unavailable: '+id);
+      const buffer=await response.arrayBuffer();
+      if(buffer.byteLength!==meta.groundVertices*32)throw Error('Invalid imported ground buffer: '+id);
+      const minimap=document.createElement('canvas');minimap.width=overview.width;minimap.height=overview.height;minimap.getContext('2d').drawImage(overview,0,0);
+      Object.assign(scene,meta,{sheets,groundImage,lightImage,tileImage,minimap,importedGround:new Float32Array(buffer),status:'ready'});
+      scene.layout.hunts=meta.layout.landmarks;
+    }).catch(error=>{scene.status='fallback';scene.error=String(error);});
+    return scene.ready;
+  }
 }
 
 const silhouettes=new WeakMap();
@@ -58,6 +77,15 @@ export function visibleProps(scene,surface,camera,width,height) {
   if(scene.visible?.key===cacheKey)return scene.visible.props;
   const result=[];
   for(const prop of scene.recipe.objects) {
+    if(prop.imported){
+      const relief=scene.layout.relief;
+      const ix=Math.max(0,Math.min(relief.nx-1,Math.round((prop.x-relief.origin[0])/relief.step)));
+      const iy=Math.max(0,Math.min(relief.ny-1,Math.round((prop.y-relief.origin[1])/relief.step)));
+      const p={x:(prop.x-prop.y)*22,y:(prop.x+prop.y)*11-relief.tenths[iy*relief.nx+ix]/10};
+      const left=p.x+prop.offset[0],top=p.y+prop.offset[1];
+      if(left+prop.width<camera.x-width/(2*camera.zoom)||left>camera.x+width/(2*camera.zoom)||top+prop.imageHeight<camera.y-height/(2*camera.zoom)-20||top>camera.y+height/(2*camera.zoom)+20)continue;
+      result.push({prop,p,img:scene.sheets[prop.sheet],position:prop,imported:true});continue;
+    }
     const p=surface(prop.x,prop.y),size=prop.height;
     if(p.x+size<left || p.x-size>right || p.y+size*.6<top || p.y-size*1.3>bottom)continue;
     const model=prop.model?scene.views.get(prop.model+'/'+prop.turn+'/'+scene.recipe.mode):null;
@@ -76,7 +104,11 @@ export function visibleProps(scene,surface,camera,width,height) {
   scene.visible={key:cacheKey,props:result};
   return result;
 }
-export function drawProp(ctx,{prop,img,p,w,h,offset,structure},shadow=false) {
+export function drawProp(ctx,{prop,img,p,w,h,offset,structure,imported},shadow=false) {
+  if(imported){
+    if(!shadow)ctx.drawImage(img,...prop.sourceRect,p.x+prop.offset[0],p.y+prop.offset[1],prop.width,prop.imageHeight);
+    return;
+  }
   if(structure) {
     if(!shadow) ctx.drawImage(structure.img,p.x+structure.left,p.y+structure.top);
     return;

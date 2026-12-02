@@ -1,3 +1,4 @@
+import importedFields from './imported-map-data.json' with {type:'json'};
 import { FIELD_MONSTER_TUNING } from './monster-balance.js';
 import {REGIONAL_ENCOUNTERS, regionalLoot, regionalMonsters, regionalAffinities} from './regional-encounters.js';
 import { OVERHAUL_MAP_BY_ID } from './overhaul-content.js';
@@ -159,6 +160,13 @@ for(const [id,field] of Object.entries(dungeonFields)) {
   map.zones=field.zones.map((zone,i)=>({...zone,kind:map.boss?map.retinue?.[i%map.retinue.length]:map.species[i%map.species.length]}));
   map.bossSpawn=map.boss && !['arena','lair'].includes(id)?field.zones.at(-1):undefined;
   if(id==='meadow')map.worldGate={...field.deploy,label:'World Gate'};
+}
+// Source geometry preserves destination IDs, progression rules and population counts.
+for(const [id,field] of Object.entries(importedFields)) {
+  const map=MAPS[id];if(!map)continue;
+  map.importedSource=field.source;map.deploy=field.entry;map.camp=field.entry;
+  map.worldGate={...field.entry,label:id==='meadow'?'World Gate':'Arrival Portal'};
+  map.zones=field.zones.map((zone,i)=>({...zone,kind:map.species[i%map.species.length]}));
 }
 // Shared placement source for spawning, loading, collection UI and achievements.
 // Candidate destinations in roster.json never make a monster playable.
