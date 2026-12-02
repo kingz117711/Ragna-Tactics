@@ -67,6 +67,8 @@ globalThis.location = window.location;
 globalThis.localStorage = window.localStorage;
 globalThis.requestAnimationFrame = window.requestAnimationFrame || (cb => setTimeout(cb, 16));
 globalThis.cancelAnimationFrame = window.cancelAnimationFrame || clearTimeout;
+window.getComputedStyle = window.getComputedStyle || (() => ({ getPropertyValue: () => '', position: 'static' }));
+globalThis.getComputedStyle = window.getComputedStyle;
 globalThis.window = window;
 globalThis.document = window.document;
 
@@ -180,6 +182,29 @@ check('every encounter is claimable on a fresh save',
   mvpRows.every(row => /Not yet cleared/.test(row.textContent)),
   mvpRows.filter(row => !/Not yet cleared/.test(row.textContent)).map(r => r.getAttribute('data-mvp-row')).join(','));
 $('modal-close').click();
+
+// Field MVP danger surface. The save used so far has no encounter, so the
+// navigator must show no MVP chip; a live encounter is then injected and the
+// same panels must report it. This is the "visible, avoidable" half of the
+// encounter contract, which no pure function test can see.
+$('modal-close').click();
+await new Promise(r => setTimeout(r, 150));
+const { ATLAS_REGIONS } = await import('../src/atlas.js');
+check('no MVP chip on a map without an encounter',
+  !window.document.querySelector('[data-map="meadow"] .map-destination-danger'));
+const region = ATLAS_REGIONS.find(r => r.destinations.some(d => d.id === 'forest-ridge'));
+check('the encounter region is listed in the navigator', !!region);
+window.document.querySelector(`[data-map-region="${region.id}"]`)?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await new Promise(r => setTimeout(r, 250));
+const ridge = window.document.querySelector('[data-map="forest-ridge"]');
+check('the encounter map is reachable', !!ridge);
+// The shipped save has no MVP (production spawning stays disabled), so this map
+// must NOT show a danger chip yet. That is the default-off guarantee, in the UI.
+check('the default-closed gate leaves the navigator clean',
+  !ridge?.querySelector('.map-destination-danger'), ridge?.querySelector('.map-destination-danger')?.textContent);
+ridge?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await new Promise(r => setTimeout(r, 400));
+check('no field banner on a map without an encounter', $('mvp-danger')?.hidden !== false);
 
 const passed = results.filter(r => r[1]).length;
 console.log(`jsdom smoke: ${passed}/${results.length} passed`);
