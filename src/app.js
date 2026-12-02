@@ -2,6 +2,8 @@ import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILL
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
+import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS } from './field-mvp.js';
+import { fieldMvpRewardCooldownRemaining } from './field-mvp-rewards.js';
 
 import { SAVE_KEY, loadGame, saveGame, encodeSave, decodeSave } from './persistence.js';
 import { Sprites } from './sprites.js';
@@ -1932,6 +1934,25 @@ function storage() {
     `<div class="inventory-row"><div><strong>${esc(MAPS[id].name)} tokens · ${number(count)}</strong><p>Exchange ${MINIBOSS_TOKEN_PRICE} tokens for a non-exclusive insignia or armament.</p></div><div>${MINIBOSS_EXCHANGE_ITEMS.map(item => `<button data-miniboss-exchange="${esc(id)}" data-item="${esc(item)}" ${count >= MINIBOSS_TOKEN_PRICE ? '' : 'disabled'}>${esc(EQUIPMENT[item].name)}</button>`).join(' ')}</div></div>`
   ).join('') || '<p class="tiny muted">Defeat field minibosses to earn tokens for that field.</p>';
 
+  // Field MVP reward ledger. Ten entries always shown, because an encounter the
+  // owner has never met is a real fact about the save and hiding it would make
+  // the remaining roadmap work invisible. An entry is only "claimable" when the
+  // owner's rewarded-clear window has actually expired.
+  const mvpRows = FIELD_MVP_IDS.map(id => {
+    const enc = FIELD_MVP_ENCOUNTERS[id];
+    const record = state.mvpRewards?.bosses?.[id];
+    const clears = record?.rewardedKills || 0;
+    const remaining = record ? fieldMvpRewardCooldownRemaining(Math.floor(state.time), record.rewardedAt) : 0;
+    const ready = clears === 0 || remaining === 0;
+    const status = !record || clears === 0 ? 'Not yet cleared'
+      : ready ? 'Reward available' : `Reward in ${Math.ceil(remaining / 60)} min`;
+    return `<div class="inventory-row" data-mvp-row="${esc(id)}">
+      <div><strong>${esc(enc.name)}${record?.firstClearDone ? ' · first clear' : ''}</strong>
+      <p>${esc(MAPS[enc.mapId].name)} · ${number(clears)} rewarded clear${clears === 1 ? '' : 's'} · ${number(record?.attempts || 0)} attempt${(record?.attempts || 0) === 1 ? '' : 's'}</p></div>
+      <span class="tiny ${ready ? '' : 'muted'}" data-mvp-status="${esc(id)}">${enc.artReady ? esc(status) : 'Awaiting authentic art'}</span>
+    </div>`;
+  }).join('');
+
   const materialsMarkup = Object.entries(state.inventory.materials).length
     ? `<div class="vault-material-grid">${Object.entries(state.inventory.materials).map(([name, count]) => {
         const icon = supplyIconPath(name);
@@ -1954,6 +1975,9 @@ function storage() {
     ${recipes}
     <h3>Field Miniboss Tokens · Experimental</h3>
     ${tokenRows}
+    <h3>Field MVP Clears · Experimental</h3>
+    <p class="tiny muted">Each MVP pays one owner reward per cleared window, with a one-time first-clear bonus. Encounters are not enabled in normal play yet.</p>
+    ${mvpRows}
     <h3>Gathered Field Materials</h3>
     ${materialsMarkup}
     <h3>Insignias &amp; MVP Relics</h3>

@@ -305,47 +305,82 @@ test('reward ledger: bounded, migratable and rejectable', () => {
   assert.ok(ledger.bosses.eddga.rewardedKills >= 250, 'and roughly every other one still paid');
 });
 
-test('reward policy is not wired to live payouts yet', () => {
-  // Guards the honest claim in the roadmap: the policy module exists, but a
-  // defeated field MVP still pays nothing. If someone wires payouts before the
-  // encounter, art and telegraphs are finished, this assertion must fail.
-  const s = createGame(31337);
-  const enc = FIELD_MVP_ENCOUNTERS.ifrit;
-  const map = s.maps[enc.mapId];
-  for (const c of s.characters) {
-    c.level = 30; c.job = 'swordsman'; c.jobLevel = 20;
-    c.skills = { bash: 1, magnum_break: 1 }; c.activeSkill = 'magnum_break'; c.activeSkills = ['magnum_break'];
-    c.hp = stats(c).hp; c.sp = stats(c).sp;
-    c.tactics.autoSkill = false; c.tactics.retreatAt = 0; c.potions = 0;
-    assert.equal(command(s, { type: 'deploy', ids: [c.id], mapId: map.id }), null);
-  }
-  const m = createFieldMvpFixture(s, 'ifrit', { at: s.characters[0] });
-  const normal = map.monsters.find(e => !e.isFieldMvp && e.hp > 0);
-  const pos = { x: s.characters[0].x, y: s.characters[0].y };
-  for (const mob of [m, normal]) Object.assign(mob, { ...pos, home: { ...pos }, spawnHome: { ...pos }, timer: 99, targetId: null, statuses: {} });
-  m.hp = monsterMaxHp(m); normal.hp = monsterMaxHp(normal);
-  map.monsters = [normal, m];
-  for (const c of s.characters) Object.assign(c, { ...pos, home: { ...pos }, order: 'hold', targetId: null, attackTimer: 100 });
+test('the owner payout is wired to the kill path, once per window, and persists', () => {
+  const ctx = arena();
+  const before = structuredClone(ctx.s.inventory);
+  const zeny = before.zeny, xp = ctx.a.exp, level = ctx.a.level;
+  // Concentrate the fight on one participant so the assertion is unambiguous.
+  assert.equal(command(ctx.s, { type: 'focus', ids: ['c1'], targetId: ctx.m.id }), null);
+  ctx.m.hp = 1; ctx.a.attackTimer = 0;
+  for (let i = 0; i < 40 && !ctx.m.rewarded; i++) tick(ctx.s);
+  assert.equal(ctx.m.rewarded, true, 'the MVP can be put down');
 
-  const before = structuredClone(s.inventory);
-  const kills = s.milestones.enemiesDefeated ?? 0;
-  assert.equal(command(s, { type: 'focus', ids: ['c1'], targetId: m.id }), null);
-  assert.deepEqual(m.mvpParticipants, ['c1']);
-  m.hp = 1; s.characters[0].attackTimer = 0;
-  for (let i = 0; i < 40 && !m.rewarded; i++) tick(s);
-  assert.equal(m.rewarded, true, 'the MVP can still be put down');
-  assert.equal(m.hp, 0);
-  assert.deepEqual(s.inventory, before, 'a defeated field MVP pays no zeny, loot or tokens');
-  assert.equal(s.milestones.enemiesDefeated ?? 0, kills, 'and it does not feed ordinary kill milestones');
-  assert.equal(s.mvpRewards, undefined, 'no reward ledger is created by playing');
-  // The registry timer, not the old hardcoded 100s, and it counts down live...
-  assert.ok(m.respawn > FIELD_MVP_REWARD_COOLDOWN && m.respawn <= FIELD_MVP_RESPAWN_SECONDS,
-    `it leaves on the registry timer instead, got ${m.respawn}`);
-  // ...while a suspended or offline MVP must not tick toward resurrection.
-  const held = m.respawn;
-  advance(s, 30, { offline: true, effects: false });
-  assert.equal(m.respawn, held, 'offline time does not respawn a defeated MVP');
-  assert.equal(m.mvpParticipants?.length, 0);
+  // 1. It pays through the owner ledger, not through ordinary farming.
+  assert.equal(ctx.s.inventory.zeny, zeny, 'an MVP pays no ordinary zeny');
+  assert.equal(ctx.s.milestones.enemiesDefeated ?? 0, 0, 'and no ordinary kill count');
+  const record = ctx.s.mvpRewards.bosses.ifrit;
+  assert.equal(record.rewardedKills, 1);
+  assert.equal(record.firstClearDone, true, 'the first clear is recorded');
+  assert.ok(ctx.a.exp > xp || ctx.a.level > level, 'the eligible participant is paid EXP');
+  assert.equal(ctx.s.milestones.mvpKills, 1);
+  // One roll per owner, not per character.
+  assert.equal(ctx.s.inventory.materials[MONSTERS[ctx.m.kind].material],
+    (before.materials[MONSTERS[ctx.m.kind].material] || 0) + 1);
+
+  // 2. The ledger survives a save/reload, and so does the window it closes.
+  const restored = decodeSave(encodeSave(ctx.s)).state;
+  assert.deepEqual(restored.mvpRewards, ctx.s.mvpRewards, 'the ledger round-trips');
+  assert.equal(restored.milestones.mvpKills, 1);
+
+  // 3. A second kill inside the window is denied but still counted as an attempt,
+  //    and the respawn timer is what stops the farm, not patience.
+  const killsBefore = restored.mvpRewards.bosses.ifrit.rewardedKills;
+  const replay = resolveMvpPayout({ encounterId: 'ifrit', participants: [{ id: 'c1', level: 30 }],
+    now: Math.floor(restored.time), ledger: restored.mvpRewards });
+  assert.equal(replay.rewarded, false);
+  assert.equal(replay.status, 'cooldown');
+  assert.equal(commitMvpPayout(restored.mvpRewards, replay, Math.floor(restored.time))
+    .bosses.ifrit.rewardedKills, killsBefore, 'a denied attempt pays nothing');
+
+  // 4. Only a contributor is paid: a bystander on the field is not.
+  const roster = ctx.s.characters.map(c => ({ id: c.id, level: c.level }));
+  const bystander = resolveMvpPayout({ encounterId: 'drake', participants: roster.slice(0, 1),
+    now: 0, ledger: emptyMvpRewardLedger() });
+  assert.deepEqual(bystander.eligibleIds, [roster[0].id], 'a lone fighter takes the whole pool');
+});
+
+test('a malformed reward ledger is rejected by save validation, not repaired', () => {
+  const ctx = arena();
+  ctx.m.hp = 1; ctx.a.attackTimer = 0;
+  assert.equal(command(ctx.s, { type: 'focus', ids: ['c1'], targetId: ctx.m.id }), null);
+  for (let i = 0; i < 40 && !ctx.m.rewarded; i++) tick(ctx.s);
+  assert.ok(ctx.s.mvpRewards);
+  for (const mutate of [
+    ledger => { ledger.bosses.notAnEncounter = { attempts: 0, rewardedKills: 0, rewardedAt: 0, firstClearDone: false }; },
+    ledger => { ledger.bosses.ifrit.rewardedKills = 5; },
+    ledger => { ledger.bosses.ifrit.attempts = -1; },
+    ledger => { ledger.bosses.ifrit.firstClearDone = 'yes'; },
+    ledger => { ledger.bosses.ifrit.rewardedAt = 1.5; },
+  ]) {
+    const copy = structuredClone(ctx.s);
+    mutate(copy.mvpRewards);
+    assert.throws(() => decodeSave(encodeSave(copy)), /invalid/, mutate.toString());
+  }
+});
+
+test('a save written before MVP payouts gains no retroactive first clear', () => {
+  const s = createGame(4242);
+  delete s.mvpRewards;
+  delete s.milestones.mvpKills;
+  delete s.milestones.mvpMaps;
+  const restored = decodeSave(encodeSave(s)).state;
+  assert.equal(restored.mvpRewards, undefined, 'no ledger is invented for an old save');
+  assert.equal(restored.milestones.mvpKills, 0);
+  assert.deepEqual(restored.milestones.mvpMaps, {});
+  // The next real clear is still a first clear, and it is the player's own.
+  const payout = resolveMvpPayout({ encounterId: 'eddga', participants: [{ id: 'c1', level: 40 }],
+    now: 0, ledger: restored.mvpRewards });
+  assert.equal(payout.firstClear, true);
 });
 
 // --- sim integration: the lifecycle must actually hold in a running game ---

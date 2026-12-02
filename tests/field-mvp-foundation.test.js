@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,command,tick,advance,settleOffline,stats,createFieldMvpFixture,MVP_MANUAL_REVIVE_COOLDOWN} from '../src/sim.js';
+import {createGame,command,tick,advance,settleOffline,stats,createFieldMvpFixture,MVP_MANUAL_REVIVE_COOLDOWN,MINIBOSS_TOKEN_PRICE} from '../src/sim.js';
 import {MAPS,MONSTERS,monsterMaxHp} from '../src/data.js';
 import {FIELD_MVP_ENCOUNTERS} from '../src/field-mvp.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
@@ -213,14 +213,25 @@ test('participant state round-trips and malformed boss markers are rejected',()=
   }
 });
 
-test('prototype boss defeats fail closed and do not pay ordinary farming rewards',()=>{
+test('a defeated MVP pays its owner reward, and never through ordinary farming',()=>{
   const {s,m,normal,a}=fixture();normal.hp=0;normal.respawn=99;normal.rewarded=true;
   const before=structuredClone(s.inventory), count=s.milestones.enemiesDefeated||0;
+  const zeny=before.zeny, xp=a.exp, level=a.level;
   assert.equal(command(s,{type:'focus',ids:['c1'],targetId:m.id}),null);m.hp=1;a.attackTimer=0;
   for(let i=0;i<30&&!m.rewarded;i++)tick(s);
-  assert.equal(m.rewarded,true);assert.equal(m.hp,0);assert.deepEqual(s.inventory,before);
-  assert.equal(s.milestones.enemiesDefeated||0,count);
-  const timer=m.respawn;advance(s,10,{offline:true,effects:false});assert.equal(m.respawn,timer);
+  assert.equal(m.rewarded,true);assert.equal(m.hp,0);
+  // Ordinary farming bookkeeping is untouched: the MVP is not a field species.
+  assert.equal(s.milestones.enemiesDefeated||0,count,'it does not feed ordinary kill milestones');
+  assert.equal(s.inventory.zeny,zeny,'and pays no ordinary zeny');
+  // The owner payout lands in the ledger instead, once, with a first clear.
+  const record=s.mvpRewards.bosses.eddga;
+  assert.equal(record.rewardedKills,1);assert.equal(record.firstClearDone,true);assert.equal(record.attempts,1);
+  assert.equal(s.milestones.mvpKills,1);assert.equal(s.milestones.mvpMaps.eddga,1);
+  assert.ok(a.exp>xp||a.level>level,'the eligible participant gains the EXP pool');
+  // Eddga inherits forest-ridge, so its kill is that field's only token source.
+  assert.ok(s.inventory.minibossTokens['forest-ridge']>=MINIBOSS_TOKEN_PRICE);
+  const timer=m.respawn;advance(s,10,{offline:true,effects:false});assert.equal(m.respawn,timer,
+    'going offline neither respawns the boss nor spends its cooldown');
 });
 
 test('an unengaged MVP roams without acquiring a nearby farmer',()=>{

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-02 — Field MVPs roam, wipe, and pay an owner reward
+
+- Field MVPs now roam their whole encounter territory instead of a nine-unit ring. The leash is replaced by a derived territory (the field's own hunting zones plus a fixed margin), so the boss visibly patrols the map and can be seen and avoided, while still being unable to be dragged into a farming lane and used as a free AoE magnet. Roaming destinations are deterministic in the roam phase and are clamped back onto the territory, so a destination can never be unreachable.
+- A full wipe is now handled in the live simulation: the encounter keeps its consented roster (so a manual revive resumes the same fight and each character keeps its own revive cooldown), the boss stops chasing corpses, walks back to its spawn point, and does **not** heal — retreating and returning is not a free reset.
+- The owner reward policy is wired into the kill path. A defeated field MVP resolves through `resolveMvpPayout`/`commitMvpPayout` and pays exactly once per owner window, with a one-time first-clear bonus, EXP split among eligible contributors under the existing 20-level guard, and one loot/token roll per owner rather than per character. Eddga's kill now grants `forest-ridge`'s map token, restoring the field's only token source after its stand-in miniboss was retired. Bystanders are never paid: eligibility is limited to characters that were deliberately engaged and actually contributed.
+- The reward ledger is bounded by encounters, validated on load, and created empty for older saves, so an old file gains no retroactive first clear. A malformed ledger is rejected rather than repaired. New `mvpKills`/`mvpMaps` milestones are validated the same way as the existing miniboss counters.
+- Added `FIELD_MVP_SPAWN_GATE` (default **closed**) and `populateFieldMvps`, so an encounter can be spawned in a real save for research without enabling it for players. A blocked encounter cannot be enabled by naming it: authentic art remains a hard gate.
+- The Forge & Vault screen now lists all ten encounters with rewarded clears, recorded attempts, first-clear state and the remaining cooldown, so the ledger is readable in-game.
+
+Encounters are still **not enabled in normal play**. Production spawning, authored MVP stats, authentic art for the five blocked placements, counterplay telegraphs and balance evidence remain open.
+
 ## 2026-12-01 — Eddga reclaims forest-ridge
 
 - The field MVP now owns Payon Tiger Foothills, so Foothill Bigfoot is retired from placement there rather than coexisting with the boss it was only standing in for. Retirement keeps the species registered (old living instances, collection records, cards and trophy counts still validate) while keeping it out of the attainable-species list so the master collector achievement cannot become impossible; a stale auto-target naming it falls back to unfiltered instead of invalidating the save. Earned `forest-ridge` tokens and milestones are preserved and still load. **Until field MVP encounters are enabled, forest-ridge has no token source** — the encounter registry records the intended inheritance so the MVP kill can award that map's token.

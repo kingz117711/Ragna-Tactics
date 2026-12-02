@@ -158,6 +158,24 @@ const sheetSets = window.document.querySelector('.gear-sets');
 check('gear-set panel appears exactly when a set piece is worn', wearingSetPiece ? !!sheetSets : true,
   sheetSets ? sheetSets.textContent.slice(0, 120) : 'no set pieces worn');
 
+// Field MVP ledger. The Vault must show all ten encounters, including the ones
+// that are still waiting on authentic art, because "this boss does not exist yet"
+// is a real fact about the save rather than something to hide.
+$('modal-close').click();
+await new Promise(r => setTimeout(r, 150));
+const storageButton = $('storage-button');
+check('vault opens from the top bar', !!storageButton);
+storageButton?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await new Promise(r => setTimeout(r, 350));
+const mvpRows = [...window.document.querySelectorAll('[data-mvp-row]')];
+check('vault lists every field MVP encounter', mvpRows.length === 10, String(mvpRows.length));
+check('every MVP row names its field',
+  mvpRows.every(row => mvpRows.length && row.querySelector('p')?.textContent?.length > 0));
+const stillBlocked = mvpRows.filter(row => (row.getAttribute('data-mvp-row') || '').match(/goldenThiefBug|osiris|pharaoh|orcLord|detardeurus/));
+check('art-less encounters are shown as inactive, not claimable',
+  stillBlocked.every(row => /authentic art/i.test(row.textContent)), stillBlocked.map(r => r.textContent.trim()).join('|').slice(0, 160));
+$('modal-close').click();
+
 const passed = results.filter(r => r[1]).length;
 console.log(`jsdom smoke: ${passed}/${results.length} passed`);
 process.exit(passed === results.length ? 0 : 1);

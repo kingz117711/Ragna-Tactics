@@ -1,4 +1,5 @@
-import { FIELD_MVP_RESPAWN_SECONDS, fieldMvpForMap } from './field-mvp.js';
+import { FIELD_MVP_RESPAWN_SECONDS, FIELD_MVP_IDS, fieldMvpForMap } from './field-mvp.js';
+import { fieldMvpLedgerIsSane } from './field-mvp-rewards.js';
 import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
 import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
@@ -253,6 +254,13 @@ export function validateState(s) {
         valid(Array.isArray(enemy.mvpParticipants) && enemy.mvpParticipants.length <= s.characters.length && new Set(enemy.mvpParticipants).size === enemy.mvpParticipants.length && enemy.mvpParticipants.every(id => ids.has(id)));
         valid(enemy.targetId === null || enemy.mvpParticipants.includes(enemy.targetId));
         if (enemy.mvpPhase !== undefined) { valid(FIELD_MVP_PHASES.includes(enemy.mvpPhase)); if (enemy.mvpPhase === 'suspended') enemy.mvpParticipants = []; }
+        // Who actually fought it, which is what the payout is limited to. A save
+        // may omit it (a fight that never landed a hit), but a present one must
+        // name real characters and nobody twice.
+        if (enemy.mvpContributors !== undefined) {
+          valid(enemy.mvpContributors && typeof enemy.mvpContributors === 'object' && !Array.isArray(enemy.mvpContributors));
+          for (const id of Object.keys(enemy.mvpContributors)) valid(ids.has(id));
+        }
       } else valid(enemy.mvpParticipants === undefined);
 
       if (migrateBossBalance && MAPS[key].boss && MAPS[key].monster === enemy.kind && Object.hasOwn(oldBossMax, enemy.kind)) {
@@ -387,6 +395,21 @@ export function validateState(s) {
   }
   valid(Number.isInteger(s.milestones.expeditionStep) && finite(s.milestones.expeditionStep, 0, 6));
   valid(s.milestones.enemiesDefeated === undefined || (Number.isSafeInteger(s.milestones.enemiesDefeated) && finite(s.milestones.enemiesDefeated)));
+  // Field MVP progress. Absent on any save written before encounters could pay,
+  // so it is created empty here: an old save gains NO retroactive first clear and
+  // no reward the player never earned.
+  s.milestones.mvpKills ??= 0;
+  s.milestones.mvpMaps ??= {};
+  valid(Number.isSafeInteger(s.milestones.mvpKills) && finite(s.milestones.mvpKills));
+  valid(s.milestones.mvpMaps && typeof s.milestones.mvpMaps === 'object' && !Array.isArray(s.milestones.mvpMaps));
+  for (const [id, count] of Object.entries(s.milestones.mvpMaps)) {
+    valid(FIELD_MVP_IDS.includes(id) && Number.isSafeInteger(count) && finite(count));
+  }
+  valid(Object.values(s.milestones.mvpMaps).reduce((total, count) => total + count, 0) === s.milestones.mvpKills);
+  // The ledger is bounded by encounters, never by kills, and every counter is a
+  // non-negative safe integer. A malformed ledger is rejected rather than
+  // repaired, so a corrupted file can never be read as a free first clear.
+  if (s.mvpRewards !== undefined) valid(fieldMvpLedgerIsSane(s.mvpRewards, FIELD_MVP_IDS));
   valid(Array.isArray(s.journal) && s.journal.length <= 35 && s.journal.every(e => Number.isSafeInteger(e.id) && finite(e.time) && text(e.message, 500)));
   valid(s.nextId > Math.max(0, ...[...monsterIds, ...parties].map(id => Number(id.slice(1))), ...s.journal.map(e => e.id)));
   for (const key of ['morroc','lair','payon',...EXPANSION_MAP_IDS]) if (!s.maps[key]) populateField(s, MAPS[key]);

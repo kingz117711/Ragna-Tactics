@@ -172,6 +172,58 @@ export function fieldMvpRespawnElapsed(m) {
   return next;
 }
 
+// --- roaming -------------------------------------------------------------
+//
+// Free roaming without breaking the field. The leash exists so an MVP can never
+// be dragged into a map's farming lanes and used as a free AoE magnet, so it is
+// replaced rather than removed: an MVP walks as far as it likes inside the
+// map's designated hunting zones, which is where a player would look for it,
+// and only a fixed budget beyond its spawn point. Both are pure functions of
+// the unit so the sim, the renderer and tests agree.
+
+// Provisional: how far past the furthest zone's edge an MVP may wander.
+export const FIELD_MVP_ROAM_MARGIN = 14;
+// Provisional: how often a roaming MVP picks a new destination, in seconds.
+export const FIELD_MVP_ROAM_INTERVAL = 6;
+
+// How far this unit may stray from its spawn point before it is considered out
+// of its encounter's territory. `zones` is the field's own zone list.
+export function fieldMvpRoamLimit(zones = []) {
+  let reach = 0;
+  for (const zone of zones) {
+    const r = Number.isFinite(zone?.r) ? zone.r : 8;
+    reach = Math.max(reach, Math.hypot(Number(zone?.x) || 0, Number(zone?.y) || 0) + r);
+  }
+  return reach + FIELD_MVP_ROAM_MARGIN;
+}
+
+// Next roaming destination. Deterministic in (phase index, spawn point) and
+// bounded by the encounter's territory; never reads a clock or RNG.
+export function fieldMvpRoamTarget(m, { zones = [], interval = FIELD_MVP_ROAM_INTERVAL, step = 0 } = {}) {
+  const origin = m?.spawnHome || m?.home || { x: 0, y: 0 };
+  const id = Number(String(m?.id ?? '').replace(/^\D+/, '')) || 0;
+  const phase = Math.floor(((m?.roamPhase ?? step) || 0));
+  const limit = Math.max(4, fieldMvpRoamLimit(zones));
+  // A golden-angle walk covers the disc evenly instead of bouncing between two
+  // points, and the per-unit offset keeps neighbouring MVPs from syncing.
+  const angle = (id * 2.399963 + phase * 1.11) % (Math.PI * 2);
+  const radius = limit * (0.35 + 0.65 * (((phase * 0.6180339887 + id * 0.137) % 1)));
+  return { x: origin.x + Math.cos(angle) * radius, y: origin.y + Math.sin(angle) * radius };
+}
+
+// A destination outside the territory is pulled back onto its edge rather than
+// discarded, so a roaming MVP never sticks at an unreachable point.
+export function fieldMvpClampToTerritory(point, m, zones = []) {
+  const origin = m?.spawnHome || m?.home || { x: 0, y: 0 };
+  const dx = point.x - origin.x, dy = point.y - origin.y;
+  const d = Math.hypot(dx, dy), limit = Math.max(4, fieldMvpRoamLimit(zones));
+  if (!Number.isFinite(d) || d <= limit) return point;
+  return { x: origin.x + dx / d * limit, y: origin.y + dy / d * limit };
+}
+
+export const fieldMvpRoamPhaseFor = (elapsed, interval = FIELD_MVP_ROAM_INTERVAL) =>
+  Number.isFinite(elapsed) && interval > 0 ? Math.max(0, Math.floor(elapsed / interval)) : 0;
+
 export const fieldMvpIsClaimable = m => {
   if (!m?.isFieldMvp) return false;
   const phase = fieldMvpPhase(m);
