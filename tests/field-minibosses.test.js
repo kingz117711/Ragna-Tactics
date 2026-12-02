@@ -27,8 +27,13 @@ test('legacy replacement migrates living/dead minibosses once without consuming 
   const s=createGame(), entries=Object.entries(FIELD_MINIBOSS_REPLACEMENTS);
   delete s.fieldMinibossVersion;
   s.inventory.minibossTokens=Object.fromEntries(entries.map(([id],i)=>[id,i+1]));
-  s.milestones.miniBossKills=15;
+  // Derived from the table, not hardcoded, so retiring or adding a variant does
+  // not break this test. A forest-ridge token/milestone deliberately survives
+  // even though that field no longer places a miniboss.
+  s.inventory.minibossTokens['forest-ridge']=9;
   s.milestones.miniBossMaps=Object.fromEntries(entries.map(([id])=>[id,3]));
+  s.milestones.miniBossMaps['forest-ridge']=3;
+  s.milestones.miniBossKills=3*entries.length+3;
   const ref={};
   for (const [i,[mapId,r]] of entries.entries()) {
     const m=s.maps[mapId].monsters.find(m=>m.isMiniBoss);
@@ -44,7 +49,9 @@ test('legacy replacement migrates living/dead minibosses once without consuming 
   assert.equal(loaded.fieldMinibossVersion,1);
   assert.deepEqual(loaded.inventory.minibossTokens,s.inventory.minibossTokens);
   assert.deepEqual(loaded.milestones.miniBossMaps,s.milestones.miniBossMaps);
-  assert.equal(loaded.milestones.miniBossKills,15);
+  assert.equal(loaded.milestones.miniBossKills,3*entries.length+3);
+  assert.equal(loaded.inventory.minibossTokens['forest-ridge'],9,'retired field keeps its earned tokens');
+  assert.equal(loaded.milestones.miniBossMaps['forest-ridge'],3,'and its earned milestone');
   assert.equal(loaded.characters[0].targetId,null);assert.equal(loaded.characters[0].order,'farm');assert.equal(loaded.characters[0].cast,null);
   assert.equal(loaded.characters[0].autoBattle.target,r.kind);
   for (const [i,[id,rep]] of entries.entries()) {

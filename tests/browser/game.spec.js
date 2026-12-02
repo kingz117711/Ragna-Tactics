@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { command, createGame, gainExp } from '../../src/sim.js';
-import { jobChoices } from '../../src/data.js';
+import { jobChoices, MONSTERS } from '../../src/data.js';
 import { ATLAS_REGIONS } from '../../src/atlas.js';
 import { encodeSave } from '../../src/persistence.js';
 import { fitZoom } from '../../src/renderer.js';
@@ -312,7 +312,7 @@ test('closing a hidden tab preserves the checkpoint time for offline rewards', a
   const closingCheckpoint = await page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).savedAt);
   expect(closingCheckpoint).toBe(hiddenCheckpoint);
 });
-test('switching tabs catches up live simulation silently, including active boss fights', async ({ page }) => {
+test('switching tabs suspends legacy boss fights and explains the return to camp', async ({ page }) => {
   const s = createGame();
   const { command } = await import('../../src/sim.js');
   for (const [index,c] of s.characters.entries()) {
@@ -320,6 +320,12 @@ test('switching tabs catches up live simulation silently, including active boss 
     expect(command(s,{type:'promote',ids:[c.id],job:index ? 'acolyte' : 'swordsman'})).toBeNull();
   }
   expect(command(s, { type: 'deploy', ids: ['c1', 'c2'], mapId: 'arena' })).toBeNull();
+  const boss=s.maps.arena.monsters.find(m=>m.kind==='baphomet');
+  boss.hp=1;boss.targetId='c1';boss.statuses={burning:{remaining:4,potency:100,sourceId:'c1'}};boss.contributors={c1:1};
+  s.maps.arena.telegraph={x:s.characters[0].x,y:s.characters[0].y,radius:8,remaining:.1,duration:2};
+  s.maps.arena.bossTimer=0;
+  s.characters[0].cast={remaining:.5,total:1,targetId:boss.id,skill:'Bash'};
+  s.characters[0].manualReviveReadyAt=77;
   await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1', raw), encodeSave(s));
   await boot(page);
   const before = await readSave(page);
@@ -335,8 +341,16 @@ test('switching tabs catches up live simulation silently, including active boss 
   });
   await expect.poll(async () => (await readSave(page)).time, { timeout: 30000 }).toBeGreaterThan(before.time + 10);
   await expect(page.locator('#modal')).toBeHidden();
-  const after = await readSave(page);
-  expect(after.maps.arena.bossTimer).not.toBe(before.maps.arena.bossTimer);
+  await expect(page.locator('#toast')).toContainText('Boss expeditions returned to camp while the tab was hidden.');
+  const after = await readSave(page),afterBoss=after.maps.arena.monsters.find(m=>m.kind==='baphomet');
+  expect(afterBoss.hp).toBe(MONSTERS.baphomet.hp);
+  expect(afterBoss.targetId).toBeNull();expect(afterBoss.statuses).toEqual({});
+  expect(after.maps.arena.bossDefeated).toBe(false);expect(after.maps.arena.telegraph).toBeNull();
+  expect(after.maps.arena.bossTimer).toBe(8);
+  expect(after.characters.every(c=>c.mapId===null&&c.status==='camp'&&c.cast===null&&c.targetId===null)).toBe(true);
+  expect(after.characters[0].manualReviveReadyAt).toBe(77);
+  expect(after.inventory.equipment.sanctuary).toBe(before.inventory.equipment.sanctuary);
+  expect(after.milestones.bossKills).toBe(before.milestones.bossKills);
   expect(after.journal.some(entry => /Away report/.test(entry.message))).toBe(false);
 });
 test('the guild bag exposes equipment, personal Red Potions, refinement ores, and camp restock', async ({ page }) => {
