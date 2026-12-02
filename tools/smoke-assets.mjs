@@ -10,6 +10,10 @@ const root = resolve(import.meta.dirname, '..');
 const html = await (await fetch(BASE + '/index.html')).text();
 const results = [];
 const check = (name, ok, extra = '') => { results.push([name, ok, extra]); if (!ok) console.log('FAIL', name, extra); };
+// A thrown handler used to be swallowed by jsdom and the run still reported
+// green, so an uncaught error now fails the smoke instead of hiding a broken page.
+const pageErrors = [];
+process.on('uncaughtException', error => pageErrors.push(error));
 
 const dom = new JSDOM(html, { url: BASE + '/?gm=0', runScripts: 'outside-only', pretendToBeVisual: true });
 // jsdom has no Web Locks; app.js requires them before it will boot.
@@ -50,7 +54,12 @@ window.HTMLCanvasElement.prototype.getContext = function () {
   });
 };
 window.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/png;base64,';
-globalThis.matchMedia = window.matchMedia || (() => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+// app.js reads `window.matchMedia`, not the bare global, so both need the shim;
+// without it a region toggle throws and the check silently passes on a page
+// that never finished rendering.
+const matchMediaStub = () => ({ matches: false, media: '', addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+if (!window.matchMedia) window.matchMedia = matchMediaStub;
+globalThis.matchMedia = window.matchMedia;
 // jsdom cannot decode PNGs; a stand-in image resolves immediately so Sprite.init
 // completes and the DOM work under test can run.
 class FakeImage {
@@ -206,6 +215,8 @@ ridge?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await new Promise(r => setTimeout(r, 400));
 check('no field banner on a map without an encounter', $('mvp-danger')?.hidden !== false);
 
+check('the page ran no uncaught handler errors', pageErrors.length === 0,
+  pageErrors.map(error => String(error?.message || error)).join(' | '));
 const passed = results.filter(r => r[1]).length;
 console.log(`jsdom smoke: ${passed}/${results.length} passed`);
 process.exit(passed === results.length ? 0 : 1);

@@ -1,6 +1,8 @@
 import { FIELD_MONSTER_TUNING } from './monster-balance.js';
 import {REGIONAL_ENCOUNTERS, regionalLoot, regionalMonsters, regionalAffinities} from './regional-encounters.js';
 import { OVERHAUL_MAP_BY_ID } from './overhaul-content.js';
+import { setTokenLevelResolver } from './miniboss-tokens.js';
+import destinationLevels from './destination-levels.json' with {type:'json'};
 import dungeonFields from './dungeon-fields.json' with {type:'json'};
 import { SKILLS } from './skills-catalog.js';
 import { canLearnSkill as canLearnSkillFor } from './skills.js';
@@ -173,6 +175,17 @@ export function validAutoTarget(target) {
   const kind = target.startsWith('elite:') ? target.slice(6) : target;
   return Object.hasOwn(MONSTERS, kind) && PLACED_MONSTERS.includes(kind);
 }
+
+// Every map's recommended level range. Only a few expansion maps declare
+// `levels`, so the atlas is the authority for the rest; it imports this module,
+// which makes a direct import circular and unstable (`atlas.js` reads `MAPS` at
+// module scope). The ranges are therefore extracted from the atlas by
+// scripts/build_atlas_levels.py into `destination-levels.json`, which is data
+// rather than code and is checkable with `--check`. Without it every legacy
+// field would silently price in the first token band.
+const DESTINATION_MINMAX = destinationLevels.levels;
+export const mapLevels = mapId => MAPS[mapId]?.levels || DESTINATION_MINMAX[mapId] || null;
+setTokenLevelResolver(mapId => DESTINATION_MINMAX[mapId] || null);
 
 export const mapBounds = mapId => MAPS[mapId]?.bounds || { x: 15, y: 15 };
 // Encounter density follows the floor, not a fixed head-count. A 95x79 field and

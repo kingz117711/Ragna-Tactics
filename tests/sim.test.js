@@ -1280,16 +1280,24 @@ test('miniboss mission progress is identical online and in offline settlement', 
 
 test('field miniboss tokens are map-specific, exchangeable, and never duplicate exclusive gear', async () => {
   const {encodeSave,decodeSave}=await import('../src/persistence.js');
-  const s=createGame(); s.inventory.minibossTokens={meadow:20,forest:19};
+  // Tokens are bound to the field that issued them, so a stack earned on one
+  // field can never pay for another field's armament, and nothing is spent when
+  // an exchange is refused.
+  const s=createGame(); s.inventory.minibossTokens={meadow:11,forest:19};
   const before=structuredClone(s.inventory);
-  assert.match(command(s,{type:'miniboss-exchange',mapId:'forest',item:'guard'}),/20 tokens/);
-  assert.ok(command(s,{type:'miniboss-exchange',mapId:'meadow',item:'sanctuary'}));
-  assert.ok(command(s,{type:'miniboss-exchange',mapId:'arena',item:'iron'}));
+  assert.match(command(s,{type:'miniboss-exchange',mapId:'meadow',item:'guard'}),/12 tokens/);
+  assert.match(command(s,{type:'miniboss-exchange',mapId:'meadow',item:'sanctuary'}),/not sold/);
+  // A boss map is not a token field at all, so it is refused before pricing.
+  assert.match(command(s,{type:'miniboss-exchange',mapId:'arena',item:'reliquary'}),/valid field/);
   assert.deepEqual(s.inventory,before);
-  assert.equal(command(s,{type:'miniboss-exchange',mapId:'meadow',item:'guard'}),null);
-  assert.equal(s.inventory.minibossTokens.meadow,0); assert.equal(s.inventory.minibossTokens.forest,19);
+  assert.equal(s.inventory.minibossTokens.forest,19);
+  // Every field prices from its own band, so the early price is what an early
+  // field charges and the forest stack is untouched by a meadow exchange.
+  assert.equal(command(s,{type:'miniboss-exchange',mapId:'forest',item:'guard'}),null);
+  assert.equal(s.inventory.minibossTokens.forest,19-12);
+  assert.equal(s.inventory.minibossTokens.meadow,11);
   assert.equal(s.inventory.equipment.guard,1);
-  assert.equal(decodeSave(encodeSave(s)).state.inventory.minibossTokens.forest,19);
+  assert.equal(decodeSave(encodeSave(s)).state.inventory.minibossTokens.forest,7);
 });
 
 test('every experimental insignia ingredient has an ordinary field source and every field contributes', async () => {

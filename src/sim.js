@@ -7,6 +7,7 @@ import * as GM from './gm.js';
 import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
+import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 
 
 // The elemental spellbook's flourish per element.
@@ -16,6 +17,8 @@ export const POTION_PRICE = 20;
 export const BLUE_POTION_PRICE = 100;
 export const RETREAT_CAST_SECONDS = 3;
 const FIELD_MVP_MAP_IDS = Object.keys(FIELD_MVP_BY_MAP);
+// Kept as the early-band price for back-compat with existing tests and saves;
+// the live table is banded per field in src/miniboss-tokens.js.
 export const MINIBOSS_TOKEN_PRICE = 20;
 export const MINIBOSS_EXCHANGE_ITEMS = ['iron', 'guard', 'dune', 'reliquary'];
 const POTION_FIND_CHANCE = 0.08;
@@ -693,12 +696,20 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'miniboss-exchange') {
     const field = MAPS[cmd.mapId];
-    if (!field || field.boss || !field.miniBoss || !MINIBOSS_EXCHANGE_ITEMS.includes(cmd.item)) return 'Choose a valid field and exchange item.';
-    const tokens = s.inventory.minibossTokens?.[cmd.mapId] || 0;
-    if (tokens < MINIBOSS_TOKEN_PRICE) return `Gather ${MINIBOSS_TOKEN_PRICE} tokens from this field.`;
-    s.inventory.minibossTokens[cmd.mapId] -= MINIBOSS_TOKEN_PRICE;
+    if (!field || field.boss) return 'Choose a valid field and exchange item.';
+    // A field can hold tokens without a live miniboss: forest-ridge is the case
+    // that matters, since its stand-in miniboss was retired and its tokens now
+    // come from the Eddga encounter instead. Refusing the exchange there would
+    // strand every token a player has earned on that field.
+    if (!field.miniBoss && !FIELD_MVP_BY_MAP[cmd.mapId]) return 'Choose a valid field and exchange item.';
+    if (!EQUIPMENT[cmd.item]) return 'Choose a valid field and exchange item.';
+    const held = s.inventory.minibossTokens?.[cmd.mapId] || 0;
+    const error = tokenExchangeError(cmd.mapId, held, cmd.item);
+    if (error) return error;
+    const { price } = tokenExchangeFor(cmd.mapId);
+    s.inventory.minibossTokens[cmd.mapId] -= price;
     s.inventory.equipment[cmd.item]++;
-    log(s, `Exchanged ${field.name} miniboss tokens for ${EQUIPMENT[cmd.item].name}.`);
+    log(s, `Exchanged ${price} ${field.name} tokens for ${EQUIPMENT[cmd.item].name}.`);
     return null;
   }
   if (cmd.type === 'forge') {
@@ -1610,8 +1621,12 @@ function settleFieldMvpPayout(s, m, { contributors = [], roster = [], killer = n
   // Eddga inherits forest-ridge, whose stand-in miniboss was retired, so this is
   // that field's only token source. `tokenMapId` is what records the intent.
   if (enc.tokenMapId) {
+    // An MVP pays a batch of its field's tokens, so the field keeps a token
+    // economy after its miniboss was retired. The batch size is documented in
+    // src/miniboss-tokens.js rather than derived from the exchange price.
     s.inventory.minibossTokens ||= {};
-    s.inventory.minibossTokens[enc.tokenMapId] = (s.inventory.minibossTokens[enc.tokenMapId] || 0) + result.rolls * MINIBOSS_TOKEN_PRICE;
+    s.inventory.minibossTokens[enc.tokenMapId] =
+      (s.inventory.minibossTokens[enc.tokenMapId] || 0) + result.rolls * MVP_TOKEN_BATCH;
   }
   s.milestones.mvpKills = (s.milestones.mvpKills || 0) + 1;
   s.milestones.mvpMaps ||= {};

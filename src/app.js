@@ -2,7 +2,8 @@ import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILL
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
-import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS } from './field-mvp.js';
+import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP } from './field-mvp.js';
+import { tokenExchangeBoard, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 import { fieldMvpRewardCooldownRemaining } from './field-mvp-rewards.js';
 
 import { SAVE_KEY, loadGame, saveGame, encodeSave, decodeSave } from './persistence.js';
@@ -2005,9 +2006,35 @@ function storage() {
     </article>`;
   }).join('')}</div>`;
 
-  const tokenRows = Object.entries(state.inventory.minibossTokens || {}).filter(([, count]) => count > 0).map(([id, count]) =>
-    `<div class="inventory-row"><div><strong>${esc(MAPS[id].name)} tokens · ${number(count)}</strong><p>Exchange ${MINIBOSS_TOKEN_PRICE} tokens for a non-exclusive insignia or armament.</p></div><div>${MINIBOSS_EXCHANGE_ITEMS.map(item => `<button data-miniboss-exchange="${esc(id)}" data-item="${esc(item)}" ${count >= MINIBOSS_TOKEN_PRICE ? '' : 'disabled'}>${esc(EQUIPMENT[item].name)}</button>`).join(' ')}</div></div>`
-  ).join('') || '<p class="tiny muted">Defeat field minibosses to earn tokens for that field.</p>';
+  // Token exchange board. Each field prices its own tokens from its band, so a
+  // meadow token and an Abyss Lake token are no longer interchangeable, and the
+  // row explains what is still needed instead of showing disabled buttons.
+  // Fields whose miniboss was retired (forest-ridge) still appear, because their
+  // tokens now come from the MVP encounter on that field.
+  const tokenFields = Object.keys(MAPS).filter(id => MAPS[id].miniBoss || FIELD_MVP_BY_MAP[id] || (state.inventory.minibossTokens?.[id] || 0) > 0);
+  const tokenRow = id => {
+    const board = tokenExchangeBoard(id, state.inventory.minibossTokens?.[id] || 0);
+    const mvpOnly = !MAPS[id].miniBoss && FIELD_MVP_BY_MAP[id];
+    const source = mvpOnly
+      ? `${esc(FIELD_MVP_ENCOUNTERS[FIELD_MVP_BY_MAP[id]].name)} pays ${MVP_TOKEN_BATCH} tokens per rewarded clear.`
+      : `One token per miniboss kill. ${board.missing ? `${board.missing} more for the cheapest reward.` : 'You can afford an exchange.'}`;
+    return `<div class="inventory-row" data-token-field="${esc(id)}">
+      <div><strong>${esc(MAPS[id].name)} tokens · ${number(board.held)}</strong>
+      <p>${esc(board.label)} · ${source}</p></div>
+      <div>${board.items.map(option => `<button data-miniboss-exchange="${esc(id)}" data-item="${esc(option.key)}" ${board.affordable.includes(option.key) ? '' : 'disabled'}>${esc(EQUIPMENT[option.key].name)} · ${number(option.price)}</button>`).join(' ')}</div>
+    </div>`;
+  };
+  // Show fields the player holds tokens for first, then a short list of fields
+  // they have never cleared, so the board stays a map of the economy rather than
+  // a wall of 34 empty rows.
+  const heldFields = tokenFields.filter(id => (state.inventory.minibossTokens?.[id] || 0) > 0);
+  const tokenRows = heldFields.length
+    ? heldFields.map(tokenRow).join('')
+    : '<p class="tiny muted">Defeat field minibosses to earn tokens for that field.</p>';
+  const untouched = tokenFields.filter(id => !heldFields.includes(id)).length;
+  const untouchedNote = untouched
+    ? `<p class="tiny muted">${number(untouched)} other fields also issue tokens; their bands and prices scale with the field's recommended level.</p>`
+    : '';
 
   // Field MVP reward ledger. Ten entries always shown, because an encounter the
   // owner has never met is a real fact about the save and hiding it would make
@@ -2049,7 +2076,8 @@ function storage() {
     <p class="tiny muted">A Blacksmith resting at camp halves the Zeny fee. Crafted insignias can be refined and socketed at camp. Experimental long-term recipes are pending balance playtesting.</p>
     ${recipes}
     <h3>Field Miniboss Tokens · Experimental</h3>
-    ${tokenRows}
+    <p class="tiny muted">Tokens are field-bound: a token earned in one region buys that region's band of armaments. Retired minibosses keep their fields' tokens alive through the field MVP encounter.</p>
+    ${tokenRows}${untouchedNote}
     <h3>Field MVP Clears · Experimental</h3>
     <p class="tiny muted">Each MVP pays one owner reward per cleared window, with a one-time first-clear bonus. Encounters are not enabled in normal play yet.</p>
     ${mvpRows}
