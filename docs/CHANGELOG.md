@@ -670,3 +670,11 @@ Doubled all 81 playable dimensions, replaced the ring/grid templates with region
 
 Imported map input preserves the pressed floor through panel changes and resolves
 nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usable.
+
+# 2026-12-02 - imported environment proportions
+
+- Enlarge only the three imported environments 1.75x while retaining the shared character/monster sprite scale, native animation layers, relative mob proportions and gameplay distances.
+- Apply the same presentation to GPU ground/water/elevation, scenery anchors and culling, fallback rendering, minimaps, floor picking and world-range overlays.
+- Preserve Fit coverage with a matching imported-map zoom minimum and expanded camera bounds. Keep the 78 authored maps unchanged.
+- Add projection/scenery regression checks and before/after gameplay capture tooling. Existing flat-coordinate UI fixtures now use the registered surface; the concurrency fixture uses level-appropriate Novices for Payon.
+- Reuse all existing map asset bytes. See [IMPORTED-MAP-SCALE.md](IMPORTED-MAP-SCALE.md) for the coordinate contract and review.

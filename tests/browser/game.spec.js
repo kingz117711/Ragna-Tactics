@@ -4,7 +4,7 @@ import { command, createGame, gainExp } from '../../src/sim.js';
 import { jobChoices, MAPS } from '../../src/data.js';
 import { ATLAS_REGIONS } from '../../src/atlas.js';
 import { encodeSave } from '../../src/persistence.js';
-import { fitZoom } from '../../src/renderer.js';
+import { fitZoom, minimumZoom } from '../../src/renderer.js';
 const boot = async page => { await page.goto('/'); await expect(page.locator('#loading')).toBeHidden({ timeout: 20000 }); };
 async function navigateToMap(page, id) {
   const region = ATLAS_REGIONS.find(candidate => candidate.destinations.some(destination => destination.id === id));
@@ -242,17 +242,18 @@ test('move, focus, retreat, resume, multi-map overview and character navigation 
   await boot(page);
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state);
   await page.locator('[data-character="c1"]').click();
-  const box = await page.locator('#battlefield').boundingBox();
-  // Click→world must mirror the renderer's own fit for South Prontera's bounds.
-  const scale = fitZoom('meadow', box.width, box.height);
-  const clickWorld = async (x, y, hitOffset = -15) => page.locator('#battlefield').click({ position: {
-    x: box.width / 2 + (x - y) * 22 * scale,
-    y: box.height / 2 + 20 + (x + y) * 11 * scale + hitOffset * scale,
-  } });
+  // Use the actual terrain/camera projection, including the imported height and scale.
+  const clickWorld = async (x,y,hitOffset=-15) => {
+    const point=await page.evaluate(({x,y,hitOffset})=>{
+      const r=window.__ragnaDebug.renderer,p=r.screen({x,y});
+      return {x:p.x,y:p.y+hitOffset*r.camera.zoom};
+    },{x,y,hitOffset});
+    await page.locator('#battlefield').click({position:point});
+  };
   await clickWorld(enemy.x, enemy.y);
   await expect.poll(async () => (await saved()).characters[0].order).toBe('focus');
   await expect.poll(async () => (await saved()).characters[0].targetId).toBe(enemy.id);
-  await page.locator('[data-action="move"]').click(); await clickWorld(4, 4, 0);
+  await page.locator('[data-action="move"]').click(); const destination=snapToFloor('meadow',{x:4,y:4}); await clickWorld(destination.x,destination.y,0);
   await expect.poll(async () => (await saved()).characters[0].order).toBe('move');
   await page.locator('[data-command-tab="party"]').click();
   await page.locator('[data-action="resume"]').click(); await expect.poll(async () => (await saved()).characters[0].order).toBe('farm');
@@ -557,9 +558,13 @@ const clickWorld = async (page, x, y) => {
 test('South Prontera holds two separate hunting areas and both teams keep farming across a map switch', { timeout: 120000 }, async ({ page }) => {
   test.setTimeout(120000);
   const pasture=MAPS.meadow.zones[0],thicket=snapToFloor('meadow',{x:pasture.x+2,y:pasture.y+1});
+  // This checks concurrent farming and persistence, not under-levelled combat.
+  // Payon is level 4-8: give the same two Novices an appropriate Base level.
+  const fixture=createGame();for(const c of fixture.characters)gainExp(fixture,c,300,0);
+  await page.addInitScript(raw=>{if(!localStorage.getItem('ragna-tactics:save:v1'))localStorage.setItem('ragna-tactics:save:v1',raw);},encodeSave(fixture));
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await boot(page);
-  await page.getByRole('button', { name: 'Plan your first expedition' }).click();
+  await page.locator('#first-deploy').click();
   await page.locator('#deployment-form button.primary').click();
   await expect(page.locator('#map-population')).toContainText('2 adventurers');
   // Aren hunts the Poring Meadow (radius 3), Lyra the Fabre Thicket (radius 10).
@@ -900,7 +905,7 @@ test('wheel and button zoom keep the viewport centre anchored and share the fit 
   expect((await cameraState(page)).zoom).toBeCloseTo(zoomed, 4);
   expect((await centreWorld(page)).x).toBeCloseTo(centre0.x, 2);
   // Zooming out past the fit must keep zooming out (never bounce back in):
-  // fit and manual zoom share the 20% minimum on every viewport.
+  // fit and manual zoom share the map-specific minimum on every viewport.
   let last = (await cameraState(page)).zoom;
   for (let i = 0; i < 14; i++) {
     await wheelAt(page, box, 0.5, 0.5, 240);
@@ -908,7 +913,7 @@ test('wheel and button zoom keep the viewport centre anchored and share the fit 
     expect(next).toBeLessThanOrEqual(last + 1e-9);
     last = next;
   }
-  expect(last).toBeCloseTo(0.2, 2); // ZOOM_MIN
+  expect(last).toBeCloseTo(minimumZoom('meadow'), 2); // ZOOM_MIN
 });
 
 test('phone fit then zoom out never zooms in and manual zoom cannot exceed the fit range', async ({ page }) => {
@@ -922,7 +927,7 @@ test('phone fit then zoom out never zooms in and manual zoom cannot exceed the f
   await page.keyboard.press('f');
   const fit = fitZoom('meadow', box.width, box.height);
   expect((await cameraState(page)).zoom).toBeCloseTo(fit, 3);
-  expect(fit).toBeGreaterThanOrEqual(0.2); // the fit sits inside the shared manual range
+  expect(fit).toBeGreaterThanOrEqual(minimumZoom('meadow')); // the fit sits inside the shared manual range
   let last = (await cameraState(page)).zoom;
   for (let i = 0; i < 16; i++) {
     await wheelAt(page, box, 0.3, 0.25, 240);
@@ -930,7 +935,7 @@ test('phone fit then zoom out never zooms in and manual zoom cannot exceed the f
     expect(next, 'zooming out from Fit must never zoom in').toBeLessThanOrEqual(last + 1e-9);
     last = next;
   }
-  expect(last).toBeCloseTo(0.2, 2);
+  expect(last).toBeCloseTo(minimumZoom('meadow'), 2);
   // And zooming back in stops at the shared maximum.
   for (let i = 0; i < 40; i++) await wheelAt(page, box, 0.5, 0.5, -240);
   expect((await cameraState(page)).zoom).toBeCloseTo(1.8, 2);

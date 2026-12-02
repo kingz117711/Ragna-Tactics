@@ -1,3 +1,4 @@
+import {environmentScale} from './map-presentation.js';
 // Imported triangle surfaces share the existing camera and height projection.
 // Scenery is baked from source triangles and sorted with actors by the 2D renderer.
 const vertex=`#version 300 es
@@ -7,10 +8,11 @@ layout(location=1)in vec2 texcoord;
 layout(location=2)in float shade;
 layout(location=3)in vec2 bakedUV;
 uniform vec4 camera;
+uniform float environmentScale;
 uniform vec2 viewport,extent;
 out vec2 uv,lightUV,cellUV;out float light;
 void main(){
- vec2 iso=vec2((position.x-position.y)*22.,(position.x+position.y)*11.-position.z);
+ vec2 iso=vec2((position.x-position.y)*22.,(position.x+position.y)*11.-position.z)*environmentScale;
  vec2 px=(iso-camera.xy)*camera.z+viewport*.5+vec2(camera.w,20.);
  gl_Position=vec4(px.x/viewport.x*2.-1.,1.-px.y/viewport.y*2.,-(position.x+position.y+position.z/22.)/1000.,1.);
  uv=vec2(texcoord.x,1.-texcoord.y);lightUV=vec2(bakedUV.x,1.-bakedUV.y);light=shade;cellUV=(position.xy+extent)/(2.*extent);
@@ -33,7 +35,7 @@ function compile(gl,type,source){const s=gl.createShader(type);gl.shaderSource(s
 export class ImportedTerrain {
  constructor(gl){
   this.gl=gl;const p=gl.createProgram();gl.attachShader(p,compile(gl,gl.VERTEX_SHADER,vertex));gl.attachShader(p,compile(gl,gl.FRAGMENT_SHADER,fragment));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
-  this.program=p;this.u=Object.fromEntries(['camera','viewport','extent','ground','lighting','tilecolor','waterPass'].map(k=>[k,gl.getUniformLocation(p,k)]));
+  this.program=p;this.u=Object.fromEntries(['camera','viewport','extent','ground','lighting','tilecolor','waterPass','environmentScale'].map(k=>[k,gl.getUniformLocation(p,k)]));
  }
  bind(scene){
   if(this.active===scene)return;
@@ -58,7 +60,7 @@ export class ImportedTerrain {
   if(key===this.lastKey)return true;
   const w=Math.max(1,Math.round(width*dpr)),h=Math.max(1,Math.round(height*dpr));if(gl.canvas.width!==w||gl.canvas.height!==h){gl.canvas.width=w;gl.canvas.height=h;}
   gl.viewport(0,0,w,h);gl.clearColor(.12,.17,.14,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
-  gl.useProgram(this.program);gl.bindVertexArray(this.vao);gl.uniform4f(this.u.camera,camera.x,camera.y,camera.zoom,shake);gl.uniform2f(this.u.viewport,width,height);gl.uniform2fv(this.u.extent,scene.layout.relief.extent);
+  gl.useProgram(this.program);gl.bindVertexArray(this.vao);gl.uniform1f(this.u.environmentScale,environmentScale(scene.id));gl.uniform4f(this.u.camera,camera.x,camera.y,camera.zoom,shake);gl.uniform2f(this.u.viewport,width,height);gl.uniform2fv(this.u.extent,scene.layout.relief.extent);
   for(const [i,key]of ['ground','lighting','tilecolor'].entries()){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,this.textures[i]);gl.uniform1i(this.u[key],i);}
   if(scene.water){gl.bindVertexArray(this.waterVao);gl.uniform1i(this.u.waterPass,1);gl.drawArrays(gl.TRIANGLES,0,6);}
   gl.bindVertexArray(this.vao);gl.uniform1i(this.u.waterPass,0);gl.drawArrays(gl.TRIANGLES,0,scene.groundVertices);gl.bindVertexArray(null);this.lastKey=key;return true;

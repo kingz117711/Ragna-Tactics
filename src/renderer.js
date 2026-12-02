@@ -1,4 +1,5 @@
 import { TerrainSurface } from './terrain-mesh.js';
+import {environmentScale,environmentRect} from './map-presentation.js';
 import { floorEdges } from './dungeon-navigation.js';
 import { FieldArt, elevation, visibleProps, drawProp, drawGroundDetails, decorateOverview } from './world-art.js';
 import { MAPS, MONSTERS, monsterMaxHp, monsterLabel, STEP, mapBounds } from './data.js';
@@ -70,12 +71,14 @@ const EFFECT_EXTRA = {
 // keeps taps inside the playable bounds on narrow viewports, where the map's
 // top tip would otherwise sit just outside the rectangle the sim accepts.
 export const ZOOM_MIN = 0.2, ZOOM_MAX = 1.8;
+export const minimumZoom = mapId => ZOOM_MIN / environmentScale(mapId);
 export function fitZoom(mapId, width, height) {
   const m = mapBounds(mapId);
   const b = { x: m.x + 2.5, y: m.y + 2.5 };
+  const scale=environmentScale(mapId);
   const halfW = (b.x + b.y) * 22, halfH = (b.x + b.y) * 11;
-  const fit = Math.min((width - 24) / (halfW * 2 + 40), (height - 96) / (halfH * 2 + 52));
-  return clamp(fit * 1.24, ZOOM_MIN, ZOOM_MAX);
+  const fit = Math.min((width - 24) / ((halfW * 2 + 40)*scale), (height - 96) / ((halfH * 2 + 52)*scale));
+  return clamp(fit * 1.24, minimumZoom(mapId), ZOOM_MAX);
 }
 function polygon(ctx, points, fill, stroke) {
   ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath();
@@ -163,9 +166,9 @@ export class Renderer {
   }
   // Camera stays inside the visual diamond of the current map.
   clampCamera() {
-    const b = visual(this.mapId);
-    this.camera.x = clamp(this.camera.x, -(b.x + b.y) * 22, (b.x + b.y) * 22);
-    this.camera.y = clamp(this.camera.y, -(b.x + b.y) * 11, (b.x + b.y) * 11);
+    const b = visual(this.mapId),scale=this.environmentScale;
+    this.camera.x = clamp(this.camera.x, -(b.x + b.y) * 22*scale, (b.x + b.y) * 22*scale);
+    this.camera.y = clamp(this.camera.y, -(b.x + b.y) * 11*scale, (b.x + b.y) * 11*scale);
   }
   centerOn(point) {
     const b = mapBounds(this.mapId);
@@ -177,12 +180,15 @@ export class Renderer {
     if(this.fieldArt.active?.imported)return this.fieldArt.active.layout.relief;
     return this.terrainSurface?.gl && !this.terrainSurface.lost ? this.fieldArt.active?.layout.relief : null;
   }
+  get environmentScale() { return environmentScale(this.mapId ?? this.fieldArt?.active?.id); }
   surface(x, y) {
     const p = project(x, y);
     p.y -= elevation(this.groundRelief, x, y);
-    return p;
+    const scale=this.environmentScale;
+    return {x:p.x*scale,y:p.y*scale};
   }
   surfaceInverse(x, y) {
+    const scale=this.environmentScale;x/=scale;y/=scale;
     const relief = this.groundRelief;
     let point = unproject(x, y);
     if (relief) for (let i = 0; i < 32; i++) {
@@ -196,14 +202,14 @@ export class Renderer {
   world(x, y) { return this.surfaceInverse((x - this.width / 2 - this.shake) / this.camera.zoom + this.camera.x, (y - this.height / 2 - 20) / this.camera.zoom + this.camera.y); }
   // Zoom around the given screen point (default: the viewport centre, so wheel
   // and button zooms keep the centre of the view fixed on the same ground).
-  // The clamp uses the same ZOOM_MIN/ZOOM_MAX range as fitZoom, so a manual
+  // Fit and manual zoom share the same map-specific minimum, so a manual
   // zoom can never push the camera back in after a Fit near the minimum.
   zoom(delta, x = this.width / 2, y = this.height / 2) {
     // Zooming is an explicit camera move: stop following a unit, otherwise the
     // camera keeps blending toward it on the next frame and the map appears
     // to follow the last clicked point instead of staying where zoom put it.
     this.followId = null;
-    const before = this.world(x, y); this.camera.zoom = clamp(this.camera.zoom * delta, ZOOM_MIN, ZOOM_MAX);
+    const before = this.world(x, y); this.camera.zoom = clamp(this.camera.zoom * delta, minimumZoom(this.mapId), ZOOM_MAX);
     const after = this.world(x, y), a = this.surface(before.x, before.y), b = this.surface(after.x, after.y);
     this.camera.x += a.x - b.x; this.camera.y += a.y - b.y;
     this.clampCamera();
@@ -496,7 +502,7 @@ export class Renderer {
 
   /* ---------- main draw ---------- */
   draw(s, selected, hovered, frameRemainder = 0, huntPreview = null, elapsed = 0) {
-    const ctx = this.ctx, z = this.camera.zoom, map = s.maps[this.mapId], now = performance.now();
+    const ctx = this.ctx, z = this.camera.zoom, map = s.maps[this.mapId], now = performance.now(), environment=this.environmentScale;
     const snapshot = this.previousFrame;
     const previous = snapshot?.state === s && snapshot.map === this.mapId && Math.abs(s.time - snapshot.time - STEP) < 1e-6
       ? snapshot.positions : null;
@@ -529,7 +535,7 @@ export class Renderer {
     ctx.translate(this.width / 2 - this.camera.x * z + this.shake, this.height / 2 + 20 - this.camera.y * z);
     ctx.scale(z, z);
     if(!meshVisible){
-      if(scene?.imported)ctx.drawImage(scene.minimap,...scene.layout.rect);
+      if(scene?.imported)ctx.drawImage(scene.minimap,...environmentRect(scene));
       else this.drawLegacyGround(ctx,z);
     }
     const scenery = meshVisible || scene?.imported ? visibleProps(scene,(x,y)=>this.surface(x,y),this.camera,this.width,this.height) : [];
@@ -556,10 +562,10 @@ export class Renderer {
       const position = this.entityPosition(c, previous, alpha), p = this.surface(position.x, position.y);
       if (c.farmRadius && c.order === 'farm') {
         const h = this.surface(c.home.x, c.home.y);
-        ellipse(ctx, h.x, h.y, c.farmRadius * Math.SQRT2 * 22, c.farmRadius * Math.SQRT2 * 11, '#bfdfa212', '#d3e6b394');
+        ellipse(ctx, h.x, h.y, c.farmRadius * Math.SQRT2 * 22*environment, c.farmRadius * Math.SQRT2 * 11*environment, '#bfdfa212', '#d3e6b394');
       }
       if (c.destination) { const t = this.surface(c.destination.x, c.destination.y); ctx.setLineDash([5, 7]); ctx.strokeStyle = '#e8ca88aa'; ctx.lineWidth = 1.5 / z; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(t.x, t.y); ctx.stroke(); ctx.setLineDash([]); ellipse(ctx, t.x, t.y, 13, 6, '#e8ca8830', '#e8ca88'); }
-      if (c.order === 'hold') { const h = this.surface(c.home.x, c.home.y); ellipse(ctx, h.x, h.y, 95, 47, '#e8ca8808', '#e8ca8860'); }
+      if (c.order === 'hold') { const h = this.surface(c.home.x, c.home.y); ellipse(ctx, h.x, h.y, 95*environment, 47*environment, '#e8ca8808', '#e8ca8860'); }
     }
     // Live, non-modal auto-battle preview. The ring uses the same anchor and
     // distance as the simulation and follows the interpolated sprite. Standing
@@ -592,16 +598,16 @@ export class Renderer {
     if (huntPreview && Math.abs(huntPreview.x) <= mapBounds(this.mapId).x && Math.abs(huntPreview.y) <= mapBounds(this.mapId).y) {
       const h = this.surface(huntPreview.x, huntPreview.y), radius = huntPreview.radius * Math.SQRT2;
       ctx.save(); ctx.lineWidth = 1.5 / z; ctx.setLineDash([6 / z, 4 / z]);
-      ellipse(ctx, h.x, h.y, radius * 22, radius * 11, '#efd38c18', '#ffdf92');
+      ellipse(ctx, h.x, h.y, radius * 22*environment, radius * 11*environment, '#efd38c18', '#ffdf92');
       ctx.restore();
     }
-    if (!meshVisible) this.drawScenery(ctx);
+    if (!meshVisible && !scene?.imported) this.drawScenery(ctx);
     const telegraph = map.telegraph;
     if (telegraph) {
       const p = this.surface(telegraph.x, telegraph.y), pulse = 0.24 + Math.sin((s.time + frameRemainder) * 10) * 0.08;
       ctx.save();
       ctx.translate(p.x, p.y);
-      ctx.scale(22 * Math.SQRT2, 11 * Math.SQRT2);
+      ctx.scale(22 * Math.SQRT2*environment, 11 * Math.SQRT2*environment);
       ctx.beginPath();
       ctx.arc(0, 0, telegraph.radius, 0, Math.PI * 2);
       if (telegraph.innerRadius) { ctx.moveTo(telegraph.innerRadius, 0); ctx.arc(0, 0, telegraph.innerRadius, 0, Math.PI * 2, true); }
@@ -882,7 +888,8 @@ export class Renderer {
   /* ---------- minimap ---------- */
   minimapTransform(canvas) {
     const b = mapBounds(this.mapId);
-    const halfW = (b.x + b.y) * 22, halfH = (b.x + b.y) * 11;
+    const environment=this.environmentScale;
+    const halfW = (b.x + b.y) * 22*environment, halfH = (b.x + b.y) * 11*environment;
     const scale = Math.min((canvas.width - 14) / (halfW * 2), (canvas.height - 14) / (halfH * 2));
     return { scale, offX: canvas.width / 2, offY: canvas.height / 2, b };
   }
@@ -928,7 +935,7 @@ export class Renderer {
     const map = MAPS[this.mapId];
     const scene = this.fieldArt.active;
     if (scene?.minimap) {
-      const [rx,ry,rw,rh] = scene.layout.rect;
+      const [rx,ry,rw,rh] = environmentRect(scene);
       ctx.globalAlpha = .64;
       ctx.drawImage(scene.minimap, offX+rx*scale, offY+ry*scale, rw*scale, rh*scale);
       ctx.globalAlpha = 1;
@@ -945,7 +952,7 @@ export class Renderer {
     }
     for (const zone of map.zones || []) {
       const c = toMini(zone.x, zone.y);
-      ellipse(ctx, c.x, c.y, zone.r * Math.SQRT2 * 22 * scale, zone.r * Math.SQRT2 * 11 * scale, zone.kind === 'poring' ? '#9ec97f2c' : '#c9d98f26');
+      ellipse(ctx, c.x, c.y, zone.r * Math.SQRT2 * 22 * scale*this.environmentScale, zone.r * Math.SQRT2 * 11 * scale*this.environmentScale, zone.kind === 'poring' ? '#9ec97f2c' : '#c9d98f26');
     }
     if (!scene && map.road) {
       ctx.strokeStyle = '#c9c29c99'; ctx.lineWidth = Math.max(1.5, 10 * scale); ctx.lineJoin = 'round';

@@ -137,7 +137,7 @@ test('a minimap click resolves the nearest roster marker, then empty ground', ()
   state.characters.push({ ...b, id: 'c3', mapId: 'forest', x: -20, y: 10 });
   const canvas = { width: 320, height: 200 };
   const { scale, offX, offY } = renderer.minimapTransform(canvas);
-  const p = (x, y) => { const q = { x: (x - y) * 22, y: (x + y) * 11 }; return { x: offX + q.x * scale, y: offY + q.y * scale }; };
+  const p = (x, y) => { const q = renderer.surface(x,y); return { x: offX + q.x * scale, y: offY + q.y * scale }; };
   const pa = p(a.x, a.y), pb = p(b.x, b.y);
   assert.equal(renderer.minimapCharacterAt(canvas, pa.x, pa.y, state)?.id, 'c1');
   assert.equal(renderer.minimapCharacterAt(canvas, pb.x + 1, pb.y + 1, state)?.id, 'c2');

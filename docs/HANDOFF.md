@@ -1,4 +1,6 @@
-> **Map pilot (2026-12-02):** South Prontera, Payon Forest and Prontera Culvert now use owner-supplied source geometry, textures, heights and connected walkability. Read [IMPORTED-MAP-PILOT.md](IMPORTED-MAP-PILOT.md) for conversion, one-time save migration, checks and remaining fidelity limits. Other 78 maps and balance rules are unchanged. Delivery is an incremental Git bundle and playable build because GitHub writes were denied; no remote update is claimed.
+> **Imported environment scale:** follow-up to merged PR #33 on `codex/imported-environment-scale`. Only the three imports enlarge 1.75x around the unchanged actors. See [IMPORTED-MAP-SCALE.md](IMPORTED-MAP-SCALE.md). Navigation, balance and saves are unchanged.
+>
+> **Map pilot (2026-12-02):** South Prontera, Payon Forest and Prontera Culvert now use owner-supplied source geometry, textures, heights and connected walkability. Read [IMPORTED-MAP-PILOT.md](IMPORTED-MAP-PILOT.md) for conversion, one-time save migration, checks and remaining fidelity limits. Other 78 maps and balance rules are unchanged. The pilot was subsequently merged in PR #33; its original delivery record is historical.
 >
 > **Balance work and stop point:** see [`balance/BUILD-ROADMAP.md`](balance/BUILD-ROADMAP.md). The map pilot does not complete that separate roadmap.
 

@@ -6,7 +6,9 @@ import {MAPS} from '../src/data.js';
 import {onFloor,clearFloorLine,routeStep} from '../src/dungeon-navigation.js';
 import {createGame,command,advance,settleOffline} from '../src/sim.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
-import {Renderer} from '../src/renderer.js';
+import {Renderer,FIELD_SPRITE_SCALE,fitZoom,minimumZoom} from '../src/renderer.js';
+import {environmentScale,environmentRect} from '../src/map-presentation.js';
+import {visibleProps,drawProp} from '../src/world-art.js';
 const root=id=>'public/assets/imported-maps/'+id+'/';
 const json=file=>JSON.parse(readFileSync(file,'utf8'));
 test('pilot source geometry and fixed-camera scenery are complete and destinations stay stable',()=>{
@@ -61,4 +63,38 @@ test('imported fields preserve exact live/offline results with teams farming dif
  for(const s of [a,b]){command(s,{type:'deploy',ids:['c1'],mapId:'meadow'});command(s,{type:'deploy',ids:['c2'],mapId:'forest'});}
  advance(a,20,{effects:false});settleOffline(b,20);
  assert.deepEqual(a.characters,b.characters);assert.deepEqual(a.inventory,b.inventory);assert.deepEqual(a.maps,b.maps);
+});
+
+test('imported scenery enlarges at its ground anchor while actor scale and authored maps stay unchanged',()=>{
+ assert.equal(FIELD_SPRITE_SCALE,1.2);assert.equal(environmentScale('morroc'),1);
+ for(const id of Object.keys(fields)){
+  const scene=json(root(id)+'scene.json'),factor=environmentScale(id);
+  assert.ok(factor>1);scene.sheets=scene.sheets.map(()=>({}));
+  const camera={x:0,y:0,zoom:.01};
+  const items=visibleProps(scene,()=>{throw Error('Imported bake owns its anchor');},camera,20000,20000);
+  assert.equal(items.length,scene.recipe.objects.length);
+  const item=items.find(item=>item.prop.width>30),prop=item.prop;
+  const relief=scene.layout.relief,ix=Math.max(0,Math.min(relief.nx-1,Math.round((prop.x-relief.origin[0])/relief.step))),iy=Math.max(0,Math.min(relief.ny-1,Math.round((prop.y-relief.origin[1])/relief.step)));
+  const baseY=(prop.x+prop.y)*11-relief.tenths[iy*relief.nx+ix]/10;
+  let args;drawProp({drawImage:(...values)=>{args=values;}},item);
+  assert.deepEqual(args.slice(1,5),prop.sourceRect);
+  assert.ok(Math.abs(args[5]-((prop.x-prop.y)*22+prop.offset[0])*factor)<1e-7);
+  assert.ok(Math.abs(args[6]-(baseY+prop.offset[1])*factor)<1e-7);
+  assert.equal(args[7],prop.width*factor);assert.equal(args[8],prop.imageHeight*factor);
+  assert.deepEqual(environmentRect(scene),scene.layout.rect.map(n=>n*factor));
+ }
+});
+test('scaled imported camera, minimap and floor picking keep the same gameplay coordinates',()=>{
+ for(const id of Object.keys(fields)){
+  const scene=json(root(id)+'scene.json'),r=Object.create(Renderer.prototype);
+  Object.assign(r,{mapId:id,fieldArt:{active:scene},width:928,height:792,shake:0,camera:{x:0,y:0,zoom:.72}});
+  const canvas={width:640,height:400},mini=r.minimapTransform(canvas);
+  for(const point of [fields[id].entry,...fields[id].zones]){
+   const screen=r.screen(point),back=r.world(screen.x,screen.y),surface=r.surface(point.x,point.y);
+   const fromMini=r.minimapToWorld(canvas,mini.offX+surface.x*mini.scale,mini.offY+surface.y*mini.scale);
+   assert.ok(Math.hypot(back.x-point.x,back.y-point.y)<.03);assert.ok(Math.hypot(fromMini.x-point.x,fromMini.y-point.y)<.03);
+  }
+  const fit=fitZoom(id,390,330);assert.ok(fit>=minimumZoom(id));
+  assert.ok(minimumZoom(id)<minimumZoom('morroc'));
+ }
 });

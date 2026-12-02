@@ -3,6 +3,7 @@ import { structureSprite } from './field-structures.js';
 import { buildTerrainMesh } from './terrain-mesh.js';
 import { elevation } from './elevation.js';
 import importedFields from './imported-map-data.json' with {type:'json'};
+import {environmentScale,environmentRect} from './map-presentation.js';
 
 export { elevation };
 const ROOT='/assets/world-art/';
@@ -78,13 +79,15 @@ export function visibleProps(scene,surface,camera,width,height) {
   const result=[];
   for(const prop of scene.recipe.objects) {
     if(prop.imported){
+      const scale=environmentScale(scene.id);
       const relief=scene.layout.relief;
       const ix=Math.max(0,Math.min(relief.nx-1,Math.round((prop.x-relief.origin[0])/relief.step)));
       const iy=Math.max(0,Math.min(relief.ny-1,Math.round((prop.y-relief.origin[1])/relief.step)));
-      const p={x:(prop.x-prop.y)*22,y:(prop.x+prop.y)*11-relief.tenths[iy*relief.nx+ix]/10};
-      const left=p.x+prop.offset[0],top=p.y+prop.offset[1];
-      if(left+prop.width<camera.x-width/(2*camera.zoom)||left>camera.x+width/(2*camera.zoom)||top+prop.imageHeight<camera.y-height/(2*camera.zoom)-20||top>camera.y+height/(2*camera.zoom)+20)continue;
-      result.push({prop,p,img:scene.sheets[prop.sheet],position:prop,imported:true});continue;
+      const p={x:(prop.x-prop.y)*22*scale,y:((prop.x+prop.y)*11-relief.tenths[iy*relief.nx+ix]/10)*scale};
+      const offset=prop.offset.map(value=>value*scale),w=prop.width*scale,h=prop.imageHeight*scale;
+      const left=p.x+offset[0],top=p.y+offset[1];
+      if(left+w<camera.x-width/(2*camera.zoom)||left>camera.x+width/(2*camera.zoom)||top+h<camera.y-height/(2*camera.zoom)-20||top>camera.y+height/(2*camera.zoom)+20)continue;
+      result.push({prop,p,w,h,offset,img:scene.sheets[prop.sheet],position:prop,imported:true});continue;
     }
     const p=surface(prop.x,prop.y),size=prop.height;
     if(p.x+size<left || p.x-size>right || p.y+size*.6<top || p.y-size*1.3>bottom)continue;
@@ -106,7 +109,7 @@ export function visibleProps(scene,surface,camera,width,height) {
 }
 export function drawProp(ctx,{prop,img,p,w,h,offset,structure,imported},shadow=false) {
   if(imported){
-    if(!shadow)ctx.drawImage(img,...prop.sourceRect,p.x+prop.offset[0],p.y+prop.offset[1],prop.width,prop.imageHeight);
+    if(!shadow)ctx.drawImage(img,...prop.sourceRect,p.x+offset[0],p.y+offset[1],w,h);
     return;
   }
   if(structure) {
@@ -146,7 +149,7 @@ export function drawGroundDetails(ctx,scene,visible,camera,width,height,dpr) {
 
 export function decorateOverview(scene) {
   if(!scene.minimap || scene.overviewReady)return;
-  const [x,y,w,h]=scene.layout.rect, img=scene.minimap;
+  const [x,y,w,h]=environmentRect(scene), img=scene.minimap;
   const ctx=img.getContext('2d'),scale=img.width/w;
   const camera={x:x+w/2,y:y+h/2+20/scale,zoom:scale};
   const project=(a,b)=>({x:(a-b)*22,y:(a+b)*11-elevation(scene.layout.relief,a,b)});
