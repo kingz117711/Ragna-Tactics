@@ -104,3 +104,11 @@ browser boot passed. The jsdom asset smoke passed 18/18. Gameplay captures of
 all three imports reported no JavaScript errors or WebGL errors. The portable
 launcher passed index, JavaScript/JSON MIME and cache header checks; the playable
 ZIP passed CRC checks and its runtime modules match the committed source.
+
+Browser regression follow-up: the full suite exercised 84 scenarios. The hunt
+scenario needed a longer wait for the periodic persisted checkpoint after the
+visible retreat completed; its 8-second wait could expire after a 3-second cast plus a 5-second
+save cadence and browser scheduling overhead. The terrain fallback fixture now exercises an authored map, with
+its overview timeout passed to expect.poll correctly. Both scenarios passed their
+focused follow-up; test assertions still check actual farming, reload persistence
+and no idle terrain rebuilds. See the final delivery note for full-run totals.

@@ -584,7 +584,7 @@ test('South Prontera holds two separate hunting areas and both teams keep farmin
   // Redeployment is refused during combat; Retreat casts before recalling Lyra.
   await page.locator('[data-character="c2"]').click();
   await page.locator('[data-action="retreat"]').click();
-  await expect.poll(async () => (await readSave(page)).characters[1].mapId, { timeout: 8000 }).toBeNull();
+  await expect.poll(async () => (await readSave(page)).characters[1].mapId, { timeout: 20000 }).toBeNull();
   await page.locator('[data-character="c2"]').click();
   await page.locator('[data-action="deploy"]').click();
   await chooseDestination(page,'forest');
