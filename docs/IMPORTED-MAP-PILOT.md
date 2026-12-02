@@ -112,3 +112,11 @@ save cadence and browser scheduling overhead. The terrain fallback fixture now e
 its overview timeout passed to expect.poll correctly. Both scenarios passed their
 focused follow-up; test assertions still check actual farming, reload persistence
 and no idle terrain rebuilds. See the final delivery note for full-run totals.
+
+Final full browser run: 82 passed, 2 failed. The hunt test's old 8-second
+checkpoint wait was corrected; the updated hunt plus fallback focused run passed
+2/2. The other full-run failure was the existing injected-MVP participant
+checkpoint assertion (5-second polling timeout), which passed its unchanged
+standalone rerun 1/1. The new imported/authored GPU-switch scenario passed in the
+full run. Thus every scenario has passed, but a single clean 84/84 full run is
+not claimed. Final runtime changes had 399/399 unit passes with no skips.
