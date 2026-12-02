@@ -7,7 +7,7 @@ test('all 81 playable dimensions double the original PR25 dimensions',()=>{
   assert.equal(map.bounds.x,baseline[id].bounds.x*2,id+' width');
   assert.equal(map.bounds.y,baseline[id].bounds.y*2,id+' height');
   assert.ok(onFloor(id,map.deploy),id+' portal');
-  const layout=json('public/assets/world-art/'+id+'/layout.json');
+  const layout=map.importedSource?json('public/assets/imported-maps/'+id+'/scene.json').layout:json('public/assets/world-art/'+id+'/layout.json');
   assert.deepEqual(layout.entry,map.deploy);
   routes.add(JSON.stringify(layout.routes));
  }

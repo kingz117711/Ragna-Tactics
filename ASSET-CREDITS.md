@@ -1,5 +1,19 @@
 # Existing artwork and provenance
 
+## Owner-supplied imported map pilot
+
+South Prontera (`prt_fild08`), Payon Forest (`pay_fild01`) and Prontera Culvert
+(`prt_sewb1`) are converted from the owner's
+`RagnaGo-map-export-20261202-151321.zip`, client manifest version `202611301740`.
+All 43 stored source payloads were SHA-1 verified. Original geometry and textures
+are converted into portable terrain buffers and fixed-camera model sprite sheets;
+these are not generated substitute map art. Per-map source hashes, export digest
+and processing notes are in `public/assets/imported-maps/*/provenance.json`;
+derived output hashes are in `tools/imported-maps/assets.json`.
+Ragnarok artwork and any RagnaGO-specific work retain their respective ownership.
+The export does not establish a new license or publication rights.
+See [the implementation notes](docs/IMPORTED-MAP-PILOT.md) for scope and limits.
+
 The character and monster artwork in this foundation is reused from the owner's
 [Prontera-Grind repository](https://github.com/KzeR7/Prontera-Grind), not generated
 or repainted for this game. The underlying Ragnarok Online artwork belongs to its

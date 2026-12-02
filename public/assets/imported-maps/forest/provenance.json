@@ -1,0 +1,86 @@
+{
+  "source": "pay_fild01",
+  "exportFile": "RagnaGo-map-export-20261202-151321.zip",
+  "sha256": "a64e85c6c1f593526f0f5e5f18b5d9a1f78bc3b6ee9dd747a436774d82014551",
+  "verifiedSourceFiles": [
+    {
+      "logicalPath": "maps/pay_fild01/manifest.json",
+      "sha1": "dea5541b2b4a15277c822dcb5de4b2edb97dc444",
+      "storedBytes": 209004
+    },
+    {
+      "logicalPath": "maps/pay_fild01/foliage.json",
+      "sha1": "f526bbc42fd4a3d71772a83cc18a5916d9551cd9",
+      "storedBytes": 3720
+    },
+    {
+      "logicalPath": "maps/pay_fild01/outline.json",
+      "sha1": "d2acc4e3635ac674285d4ddaacb060875ea68bf1",
+      "storedBytes": 5712
+    },
+    {
+      "logicalPath": "maps/pay_fild01/minimap.png",
+      "sha1": "905467688af565186617e243a1c71e856e6699b9",
+      "storedBytes": 65564
+    },
+    {
+      "logicalPath": "maps/pay_fild01/ba8e08a6aaf15776f80a/tileuv.bin",
+      "sha1": "e8846de8c481e34a7ef59be4aaedf43c44063616",
+      "storedBytes": 304823
+    },
+    {
+      "logicalPath": "maps/pay_fild01/ba8e08a6aaf15776f80a/tilecolor.bin",
+      "sha1": "118cb814811997266183c8f3533d54ad4242cde3",
+      "storedBytes": 10703
+    },
+    {
+      "logicalPath": "maps/pay_fild01/ba8e08a6aaf15776f80a/models.bin",
+      "sha1": "4c1158b6f7b2b5893697412fac0e8fbc30a3ddd0",
+      "storedBytes": 1008693
+    },
+    {
+      "logicalPath": "maps/pay_fild01/ba8e08a6aaf15776f80a/models.png",
+      "sha1": "ef56fd5dd053be5c4f054d9a0d23a069945f639b",
+      "storedBytes": 2087396
+    },
+    {
+      "logicalPath": "maps/pay_fild01/ba8e08a6aaf15776f80a/terrain.bin",
+      "sha1": "5cc1c9509cc1cf2ed59e07a35ea43fd270c471ad",
+      "storedBytes": 794717
+    },
+    {
+      "logicalPath": "maps/pay_fild01/ba8e08a6aaf15776f80a/lightuv.bin",
+      "sha1": "9b3a6fa7fe66332e027c026f1423c880c451aa41",
+      "storedBytes": 251724
+    },
+    {
+      "logicalPath": "maps/pay_fild01/ba8e08a6aaf15776f80a/lightmap.bin",
+      "sha1": "834225a914faed47173619804ca06470d14ca322",
+      "storedBytes": 163683
+    },
+    {
+      "logicalPath": "maps/pay_fild01/ba8e08a6aaf15776f80a/height.bin",
+      "sha1": "add1e71f26b0dcbeae4361a49d49f8eb98588402",
+      "storedBytes": 111196
+    },
+    {
+      "logicalPath": "maps/pay_fild01/ba8e08a6aaf15776f80a/walk.bin",
+      "sha1": "b19151f5693fd0f526b808afe4f76eb298b3a12b",
+      "storedBytes": 4942
+    },
+    {
+      "logicalPath": "maps/pay_fild01/ba8e08a6aaf15776f80a/atlas.png",
+      "sha1": "79b77c29018d620edbdd7ff0d60d19ca83178a1c",
+      "storedBytes": 1856041
+    }
+  ],
+  "walkableSourceCells": 67763,
+  "connectedPlayableCells": 66946,
+  "worldCellSize": 0.27,
+  "notes": [
+    "Largest connected source walkable component is used for play.",
+    "Geometry is uniformly scaled into existing game bounds; sprite pixels are unchanged.",
+    "Model triangles are baked at the fixed game camera for depth sorting with characters.",
+    "Water animation and original client shaders are not reproduced."
+  ]
+}

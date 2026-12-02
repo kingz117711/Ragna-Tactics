@@ -660,3 +660,13 @@ Doubled all 81 playable dimensions, replaced the ring/grid templates with region
   Explicit Move and Focus orders can still override it.
 - Resized the command dock's rows so deployed-character controls fit within the
   bottom bar. Opening the character sheet from Party & Tactics closes that drawer.
+# 2026-12-02 — imported three-map pilot
+
+- Replace the live South Prontera, Payon Forest and Prontera Culvert surfaces with verified owner-exported geometry and portable textures; correct ground/model atlas orientation and apply source ground lighting/color.
+- Bake source scenery triangles for the fixed-camera actor depth queue, and register height, picking, source-floor navigation, minimaps and atlas cards on the same surface.
+- Preserve stable map IDs and gameplay tuning; migrate old imported-map positions once without resetting progress or items. Retain authored maps elsewhere.
+- Add deterministic native-resolution routing, source/derived asset verification, migration and parity tests, and desktop/phone visual capture tooling.
+- Static water planes are included; original client shaders, water animation and animated models remain outside this pilot. See [IMPORTED-MAP-PILOT.md](IMPORTED-MAP-PILOT.md).
+
+Imported map input preserves the pressed floor through panel changes and resolves
+nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usable.

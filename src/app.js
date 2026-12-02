@@ -6,6 +6,7 @@ import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } 
 import { SAVE_KEY, loadGame, saveGame, encodeSave, decodeSave } from './persistence.js';
 import { Sprites } from './sprites.js';
 import { Renderer } from './renderer.js';
+import {onFloor,projectedFloorAt} from './dungeon-navigation.js';
 import { acknowledgePoint } from './feedback.js';
 import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js';
 import { readGmFlag, writeGmFlag, gmPanel, gmLink } from './gm.js';
@@ -36,6 +37,7 @@ let activeMapRegion = null, mapRegionOpener = null;
 // the panel clears the flag again.
 let gmEnabled = readGmFlag(location.search, localStorage);
 const DISPLAY_KEY = 'ragna-tactics-display';
+const mapPreview=id=>MAPS[id]?.importedSource?`/assets/imported-maps/${id}/preview.webp`:`/assets/world-art/${id}/preview.webp`;
 function readDisplaySettings() {
   try {
     const saved = JSON.parse(localStorage.getItem(DISPLAY_KEY));
@@ -163,7 +165,7 @@ function atlasResults() {
       <div class="atlas-maps">${selectedRegion.destinations.map(map => {
         const live = MAPS[map.id], current = map.id === renderer.mapId;
         const countHere = state.characters.filter(c => c.mapId === map.id).length;
-        const content = `<img class="atlas-field-preview" src="/assets/world-art/${esc(map.id)}/preview.webp" loading="lazy" decoding="async" alt="">
+        const content = `<img class="atlas-field-preview" src="${mapPreview(esc(map.id))}" loading="lazy" decoding="async" alt="">
           <span class="atlas-map-meta"><span>${esc(map.type)} · Lv. ${map.min}–${map.max}</span><span class="atlas-status ${live ? 'is-live' : ''}">${current ? 'Viewing' : live ? 'Playable' : 'Planned'}</span></span>
           <strong class="atlas-map-title">${esc(map.name)}</strong><span class="atlas-map-note">${esc(map.note)}</span>
           <span class="atlas-map-footer"><span>${countHere ? countHere + (countHere === 1 ? ' adventurer' : ' adventurers') : ''}</span><span>${atlasFromDeployment ? 'Choose map' : 'View field'} ↗</span></span>`;
@@ -197,7 +199,7 @@ function showAtlas(fromDeployment = false) {
 }
 function syncAmbientMap(id) {
   if (!id || typeof document === 'undefined') return;
-  document.documentElement.style.setProperty('--ambient-map-art', `url("/assets/world-art/${id}/preview.webp")`);
+  document.documentElement.style.setProperty('--ambient-map-art', `url("${mapPreview(id)}")`);
 }
 function regionForMap(mapId) {
   return ATLAS_REGIONS.find(region => region.destinations.some(destination => destination.id === mapId)) || null;
@@ -281,7 +283,7 @@ function renderMapNavigation(mapId = renderer?.mapId) {
     if (!destinations.length) return '';
     const current = destinations.some(destination => destination.id === mapId);
     const expanded = activeMapRegion === entry.id;
-    return `<button type="button" class="map-region" data-map-region="${esc(entry.id)}" aria-controls="map-destinations" aria-expanded="${expanded}" ${current ? 'aria-current="location"' : ''} style="--region-ink:${entry.color};--region-art:url(/assets/world-art/${esc(entry.artwork)}/preview.webp)" title="Browse ${esc(entry.name)}">
+    return `<button type="button" class="map-region" data-map-region="${esc(entry.id)}" aria-controls="map-destinations" aria-expanded="${expanded}" ${current ? 'aria-current="location"' : ''} style="--region-ink:${entry.color};--region-art:url(${mapPreview(esc(entry.artwork))})" title="Browse ${esc(entry.name)}">
       <span class="map-region-swatch" aria-hidden="true"></span>
       <span class="map-region-copy"><span class="map-region-name">${esc(entry.name)}</span><span class="map-region-meta">${destinations.length} destinations</span></span>
       <span class="map-region-chevron" aria-hidden="true">›</span>
@@ -562,7 +564,7 @@ function deployment(destinationId = renderer.mapId, partyId = null) {
     <div class="deploy-filters"><label>Region <select id="deploy-region"><option value="all">All regions</option>${ATLAS_REGIONS.map(r => `<option value="${esc(r.id)}" ${r.id === initialRegion ? 'selected' : ''}>${esc(r.name)}</option>`).join('')}</select></label><label>Find a map <input id="deploy-search" type="search" placeholder="Search all destinations" autocomplete="off"></label><span id="deploy-count" role="status"></span></div>
     <div class="deploy-map-grid" aria-label="Choose a destination">${entries.map(m => `<label class="deploy-map" data-deploy-map="${esc(m.id)}" data-region="${esc(m.region)}" data-search="${esc(`${m.name} ${m.note} ${MAPS[m.id]?.roCode || ''} ${(MAPS[m.id]?.species || []).map(id => MONSTERS[id]?.name || '').join(' ')}`.toLowerCase())}">
       <input type="radio" name="destination" value="${esc(m.id)}" ${m.id === destination ? 'checked' : ''}>
-      <img src="/assets/world-art/${esc(m.id)}/preview.webp" loading="lazy" decoding="async" alt="">
+      <img src="${mapPreview(esc(m.id))}" loading="lazy" decoding="async" alt="">
       <span class="deploy-map-copy"><small>${esc(m.type)} · LV. ${m.min}–${m.max}${m.id === renderer.mapId ? ' · VIEWING' : ''}</small><strong>${esc(m.name)}</strong><em>${esc((MAPS[m.id]?.species || []).map(id => MONSTERS[id]?.name).filter(Boolean).slice(0, 2).join(' · '))}</em></span><span class="deploy-map-check" aria-hidden="true">✓</span></label>`).join('')}</div>
     <p id="deploy-empty" hidden>No maps found. Try another search.</p>${modalError}
     <div class="modal-footer deploy-footer"><span>Selected: <strong id="deploy-selected">${esc(MAPS[destination].name)}</strong><small>In combat? Retreat before redeploying.</small></span><button type="submit" class="primary">Begin expedition <span>↗</span></button></div></form>`, 'PLAN AN EXPEDITION');
@@ -1727,7 +1729,7 @@ function worldOverview(view = 'fields') {
   const groups = view === 'fields' ? [...Object.values(MAPS).filter(m=>m.id===renderer.mapId || state.characters.some(c=>c.mapId===m.id)), {id:'camp',name:'Town',tier:'SANCTUARY · CAMP'}].map(map =>
     `<section class="world-map-group" data-monitor-field="${map.id}">
       <div class="world-map-banner">
-        ${map.id !== 'camp' ? `<img class="world-map-banner-art" src="/assets/world-art/${map.id}/preview.webp" alt="" loading="lazy">` : ''}
+        ${map.id !== 'camp' ? `<img class="world-map-banner-art" src="${mapPreview(map.id)}" alt="" loading="lazy">` : ''}
         <div class="world-map-heading">
           <div class="world-map-title-group">
             ${map.monster ? `<img class="world-map-mob" src="${sprites.monsterPortrait(map.monster)}" alt="">` : ''}
@@ -1876,7 +1878,7 @@ function bountyBoard({ refresh = false } = {}) {
       <div class="bounty-card-ribbon"><span class="eyebrow">${esc(MAPS[bounty.map].name)}</span>${statusBadge}</div>
       <div class="bounty-card-main">
         <div class="bounty-pedestal">
-          <img class="bounty-map-bg" src="/assets/world-art/${bounty.map}/preview.webp" alt="" loading="lazy">
+          <img class="bounty-map-bg" src="${mapPreview(bounty.map)}" alt="" loading="lazy">
           <img class="bounty-mob-sprite" src="${sprites.monsterPortrait(bounty.target)}" alt="">
         </div>
         <div class="bounty-card-copy">
@@ -2725,6 +2727,15 @@ $('import-file').onchange = async event => {
 };
 let pointer = null;
 const canvas = $('battlefield');
+function floorPointAt(x,y,pointerType){
+  const raw=renderer.world(x,y),b=mapBounds(renderer.mapId);
+  let point={x:Math.max(-b.x,Math.min(b.x,raw.x)),y:Math.max(-b.y,Math.min(b.y,raw.y))};
+  if(MAPS[renderer.mapId].importedSource&&!onFloor(renderer.mapId,point)){
+    const nearby=projectedFloorAt(renderer.mapId,p=>renderer.screen(p),{x,y},pointerType==='touch'?8:3);
+    if(nearby)point=nearby;
+  }
+  return point;
+}
 canvas.addEventListener('contextmenu', event => event.preventDefault());
 canvas.addEventListener('pointerdown', event => {
   if (!ready) return;
@@ -2732,6 +2743,11 @@ canvas.addEventListener('pointerdown', event => {
   // second finger or stray hover must never hijack or restart an active drag.
   if (pointer) return;
   pointer = { down: true, id: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, button: event.button, moved: false, shift: event.shiftKey };
+  // Closing the tactics pane on pointerdown can resize the canvas before release.
+  // Keep the floor the user pressed, rather than a newly shifted surface.
+  const rect=canvas.getBoundingClientRect();
+  pointer.floor=floorPointAt(event.clientX-rect.left,event.clientY-rect.top,event.pointerType);
+  pointer.mapId=renderer.mapId;
   try { canvas.setPointerCapture(event.pointerId); } catch { /* best-effort: the window handlers below still end the gesture */ }
   canvas.focus({ preventScroll: true });
 });
@@ -2752,8 +2768,7 @@ canvas.addEventListener('pointerup', event => {
   if (press.moved) return;
   const r = canvas.getBoundingClientRect(), x = event.clientX - r.left, y = event.clientY - r.top, hit = renderer.hit(x, y);
   if (orderMode || event.button === 2) {
-    const raw = renderer.world(x, y), b = mapBounds(renderer.mapId);
-    const p = { x: Math.max(-b.x, Math.min(b.x, raw.x)), y: Math.max(-b.y, Math.min(b.y, raw.y)) };
+    const p=press.mapId===renderer.mapId?press.floor:floorPointAt(x,y,event.pointerType);
     const ids = state.characters.filter(c => selected.has(c.id) && c.mapId === renderer.mapId).map(c => c.id);
     if (issue({ type: orderMode || 'move', radius: Number(radiusControl.value), mapId: renderer.mapId, point: p, ids }, { quiet: true })) {
       acknowledgePoint(event);

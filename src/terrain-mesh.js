@@ -1,6 +1,7 @@
 // The game and the GPU use world-unit x/y and height in projected pixels.
 // Each chunk owns a contiguous index range. Panning changes the visible ranges.
 import { elevation } from './elevation.js';
+import { ImportedTerrain } from './imported-terrain.js';
 
 export function buildTerrainMesh(relief) {
   const vertices=[], indices=[], chunks=[];
@@ -210,6 +211,7 @@ export class TerrainSurface {
     const gpuName=`${gl.getParameter(gl.RENDERER)||''} ${dbg?gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL)||'':''}`;
     this.software=/SwiftShader|llvmpipe|Software/i.test(gpuName);
     this.active=null; this.lastKey=null;
+    this.imported=new ImportedTerrain(gl);
   }
   bind(scene) {
     if(this.active===scene) return;
@@ -250,6 +252,13 @@ export class TerrainSurface {
   }
   render(scene,camera,width,height,dpr,time,shake=0) {
     if(!this.gl || this.lost || !width || !height) return false;
+    if(scene.imported){
+      this.lastKey=null;
+      const result=this.imported.render(scene,camera,width,height,dpr,shake);
+      this.visibleChunks=scene.groundVertices?1:0;
+      return result;
+    }
+    this.imported.lastKey=null;
     this.bind(scene);
     if(!scene.minimap) {
       const [x,y,w,h]=scene.layout.rect;
@@ -274,6 +283,9 @@ export class TerrainSurface {
     if(this.canvas.width!==w || this.canvas.height!==h) {this.canvas.width=w;this.canvas.height=h;}
     gl.viewport(0,0,w,h); gl.clearColor(.19,.26,.23,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.useProgram(this.program); gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+    // The imported pass shares this context and texture units with authored fields.
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.materials);
+    gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,this.weights);
     gl.uniform4f(u.camera,camera.x,camera.y,z,shake); gl.uniform2f(u.viewport,width,height);
     gl.uniform2fv(u.extent,scene.layout.relief.extent);
     gl.uniform1i(u.mats,0);gl.uniform1i(u.weights,1);
