@@ -21,7 +21,6 @@ import { decodeSave, encodeSave } from '../src/persistence.js';
 // The ten placements in docs/balance/MVP-PLACEMENT-PROPOSAL.md, in that order.
 const APPROVED = ['goldenThiefBug','eddga','drake','osiris','pharaoh','orcLord',
   'darkLord','ifrit','detardeurus','gloomUnderNight'];
-const ART_READY = ['eddga','drake','darkLord','ifrit','gloomUnderNight'];
 
 test('registry carries exactly the ten approved placements', () => {
   assert.deepEqual(FIELD_MVP_IDS, APPROVED);
