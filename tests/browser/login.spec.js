@@ -73,5 +73,14 @@ test('a normal account has no GM tools, the GM account does', async ({ page }) =
   await page.locator('[data-gm-console-input]').fill('whoami');
   await page.locator('[data-gm-console-form] button[type="submit"]').click();
   await expect(page.locator('[data-gm-console-log]')).toContainText('gmtest');
+  // A GM account can hide the tab, then bring it back from Settings.
+  await page.locator('[data-gm-console-input]').fill('hide');
+  await page.locator('[data-gm-console-form] button[type="submit"]').click();
+  await expect(page.locator('#gm-button')).toBeHidden();
+  await page.locator('#settings-button').click();
+  await page.locator('[data-modal-action="gm"]').click();
+  await expect(page.locator('#gm-button')).toBeVisible();
+  await page.keyboard.press('`');
+  await expect(page.locator('#gm-console')).toBeVisible();
   await page.screenshot({ path: 'artifacts/gm-console.png' });
 });

@@ -2707,7 +2707,7 @@ document.addEventListener('click', event => {
   if (modalAction === 'import') $('import-file').click();
   if (modalAction === 'save') { persist(); syncCloudSave(true); toast(saveError ? 'Save unavailable. Export a backup instead.' : 'Your save is kept on this device.'); }
   if (modalAction === 'logout') { closeModal(); logout(); }
-  if (modalAction === 'gm') { closeModal(); openGmConsole(); }
+  if (modalAction === 'gm') { closeModal(); if (!gmEnabled) toggleGm(true); openGmConsole(); }
   if (modalAction === 'reset-chat') {
     try { localStorage.removeItem(CHAT_UI_KEY); } catch { /* non-critical */ }
     chatUi.tab = 'world'; chatUi.size = 'm'; chatUi.minimized = false;
