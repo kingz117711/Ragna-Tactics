@@ -962,7 +962,7 @@
     "bacsojin.webp": "31b871bae5f796927cafffd3254bd1a33a1347639eae90418e67662b7574ccee",
     "banaspaty.webp": "cff9d9a6e0ac90381738c39439f621993474580fd1ac8ee8e9c4905c6340affb",
     "beelzebub.webp": "64b7aec3cad83ed326304f841f238708be99a76da301e447c0c7dd762cc9700a",
-    "catalog.json": "25b497ce2a9576da8c1abe0db5544dfd4525d44adb8de5a28c0ebd2c7993cb02",
+    "catalog.json": "db904f23245f7106b14c1a3d219606f3fc829685182e6ec0b706c5fa67a10884",
     "cendrawasih.webp": "a6e755e19405ed119db9c2b91823d0c26f8bfed4b7520a1908113c933bbaa9e6",
     "chunge.webp": "fa545b0c467a29aef48901c5daef12e61883c41c6f4aa5af2669bcbc47f21975",
     "coelacanth.webp": "bbf26aa64b43b7d25a5f4de8343dc7dee1671987f775329931e982e17e20c05c",
@@ -1172,6 +1172,11 @@
     "vanilmirth.webp": "4efcbe096fc6fd642cdbdc8f530f6141c3733b2498fdac1f67f8ea365a12d10a",
     "wildrose.webp": "bb0ddb32a66d601a60b9927ee8adf6e32ae65b1576964630347438ac93ce7972",
     "woodie.webp": "9f18abd54a4b8b598f7fdffb1566e38a94ae0f76783fbb1af23028fc4d479207",
-    "wootan.webp": "e65599fbbda4636f8b64c017514078098c7cd2db33f8cb3b6471aa5af3487dcd"
+    "wootan.webp": "e65599fbbda4636f8b64c017514078098c7cd2db33f8cb3b6471aa5af3487dcd",
+    "golden_thief_bug.webp": "47f4c77dd22136aa46c47147888c5181233e4bfc93a419d3ad9b965353f1d884",
+    "osiris.webp": "cd1b7d4a5ca2b9497d7fbb31fc75bcbb99b72268d44206241535353abb920ad5",
+    "pharaoh.webp": "f03aeaf9296d1450ae10097ec98fd9555c4ac4f437ffa05ca4594d056d30d2c9",
+    "orc_lord.webp": "48dc5e561e14abebfcaccf74fb9e1e671fb5f71ba94512e65dea457a46609429",
+    "detale.webp": "a7f6c06a2f16aa3d4889d2c4ba156b303bd7f4fc61650b242191560e6b8ab9bf"
   }
 }

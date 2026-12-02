@@ -69,7 +69,10 @@ def verify():
     assert index['anchor'] == wardrobe['anchor'] and index['classes'] == wardrobe['classes']
     assert len(index['wardrobe']) == 40
     roster = json.loads((ROOT / 'src/roster.json').read_text())
-    expected = set(['1002', '1007', '1010', '1039', '1001', '1019', '1159', '1015', '1016']) | {m['sprite'] for m in roster['monsters'].values()}
+    # Field MVPs are imported from the Korean client mirror, not the owner
+    # catalog, so only non-MVP roster species have an owner texture here.
+    expected = set(['1002', '1007', '1010', '1039', '1001', '1019', '1159', '1015', '1016']) | {
+        m['sprite'] for m in roster['monsters'].values() if m['role'] != 'mvp'}
     assert set(index['monsters']) == expected
     recorded = {rec['local'] for rec in manifest['files']}
     assert all('mobs/' + Path(rec['texture']).name in recorded for rec in index['monsters'].values())
@@ -111,7 +114,8 @@ def main():
             sources[wardrobe_path + rec[kind]] = ('wardrobe/' + rec[kind], rec[kind + 'Sha256'])
     mob_catalog = json.loads(fetch(base + 'assets/native-fields/v1/mobs.json'))
     roster = json.loads((ROOT / 'src/roster.json').read_text())
-    mob_ids = ['1002', '1007', '1010', '1039', '1001', '1019', '1159', '1015', '1016'] + [m['sprite'] for m in roster['monsters'].values()]
+    mob_ids = ['1002', '1007', '1010', '1039', '1001', '1019', '1159', '1015', '1016'] + [
+        m['sprite'] for m in roster['monsters'].values() if m['role'] != 'mvp']
     monsters = {key: mob_catalog['monsters'][key] for key in mob_ids}
     for key, rec in monsters.items():
         sources[rec['texture']] = ('mobs/' + Path(rec['texture']).name, None)

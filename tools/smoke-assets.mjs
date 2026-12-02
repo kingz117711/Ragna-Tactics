@@ -158,6 +158,29 @@ const sheetSets = window.document.querySelector('.gear-sets');
 check('gear-set panel appears exactly when a set piece is worn', wearingSetPiece ? !!sheetSets : true,
   sheetSets ? sheetSets.textContent.slice(0, 120) : 'no set pieces worn');
 
+// Field MVP ledger. The Vault must show all ten encounters, including the ones
+// that are still waiting on authentic art, because "this boss does not exist yet"
+// is a real fact about the save rather than something to hide.
+$('modal-close').click();
+await new Promise(r => setTimeout(r, 150));
+const storageButton = $('storage-button');
+check('vault opens from the top bar', !!storageButton);
+storageButton?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await new Promise(r => setTimeout(r, 350));
+const mvpRows = [...window.document.querySelectorAll('[data-mvp-row]')];
+check('vault lists every field MVP encounter', mvpRows.length === 10, String(mvpRows.length));
+check('every MVP row names its field',
+  mvpRows.every(row => mvpRows.length && row.querySelector('p')?.textContent?.length > 0));
+// All ten placements now have authentic art, so none may claim to be waiting
+// for it: a stale "awaiting art" line would misreport the build.
+check('no encounter is left reported as awaiting art',
+  mvpRows.every(row => !/authentic art/i.test(row.textContent)),
+  mvpRows.filter(row => /authentic art/i.test(row.textContent)).map(r => r.getAttribute('data-mvp-row')).join(','));
+check('every encounter is claimable on a fresh save',
+  mvpRows.every(row => /Not yet cleared/.test(row.textContent)),
+  mvpRows.filter(row => !/Not yet cleared/.test(row.textContent)).map(r => r.getAttribute('data-mvp-row')).join(','));
+$('modal-close').click();
+
 const passed = results.filter(r => r[1]).length;
 console.log(`jsdom smoke: ${passed}/${results.length} passed`);
 process.exit(passed === results.length ? 0 : 1);

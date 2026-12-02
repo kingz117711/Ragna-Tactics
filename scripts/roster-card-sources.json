@@ -250,5 +250,35 @@
     "ko": "스태포카드.bmp",
     "dir": "cardbmp",
     "name": "Stapo Card"
+  },
+  "goldenThiefBugBoss": {
+    "roId": 4128,
+    "ko": "금도둑벌레카드.bmp",
+    "dir": "cardbmp",
+    "name": "Golden Thief Bug Card"
+  },
+  "osirisBoss": {
+    "roId": 4144,
+    "ko": "오시리스카드.bmp",
+    "dir": "cardbmp",
+    "name": "Osiris Card"
+  },
+  "pharaohBoss": {
+    "roId": 4148,
+    "ko": "파라오카드.bmp",
+    "dir": "cardbmp",
+    "name": "Pharaoh Card"
+  },
+  "orcLordBoss": {
+    "roId": 4135,
+    "ko": "오크로드카드.bmp",
+    "dir": "cardbmp",
+    "name": "Orc Lord Card"
+  },
+  "detaleBoss": {
+    "roId": 4386,
+    "ko": "디타르데우르스카드.bmp",
+    "dir": "cardbmp",
+    "name": "Detardeurus Card"
   }
 }

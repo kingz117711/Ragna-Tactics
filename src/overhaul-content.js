@@ -1,4 +1,5 @@
-import { FIELD_MINIBOSS_REPLACEMENTS } from './field-minibosses.js';
+import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
+import { FIELD_MVP_ENCOUNTERS } from './field-mvp.js';
 
 // Single source of truth for the 81-map (27 themes × 3 maps) Ragnarok Online overhaul,
 // expanded authentic RO monster roster, and iconic RO Mini-Bosses.
@@ -35,7 +36,7 @@ const EXTRA_SPECIES = {
   megalodon: ['megalodon', 'Megalodon', 'undead', 'Rotten Scale', 25, 1.9, 'normal'],
   sedora: ['sedora', 'Sedora', 'water', 'Siren Locks', 26, 3.8, 'normal'],
   kingDramoh: ['kingdramoh', ' Baby Kraken', 'water', 'Tentacle', 24, 1.9, 'normal'],
-  drake: ['drake', 'Drake', 'undead', 'Corsair Sabre', 30, 2.4, 'miniboss'],
+  drake: ['drake', 'Drake', 'undead', 'Corsair Sabre', 58, 2.4, 'mvp'],
   arclouse: ['arclouse', 'Arclouse', 'earth', 'Round Shell', 37, 1.7, 'normal'],
   deleter: ['deleter', 'Sky Deleter', 'wind', 'Dragon Tooth', 40, 2.1, 'normal'],
   rsx0806: ['rsx0806', 'RSX-0806', 'neutral', 'Broken Steel Plate', 43, 2.5, 'miniboss'],
@@ -48,7 +49,7 @@ const EXTRA_SPECIES = {
   dokebi: ['dokebi', 'Dokebi', 'shadow', 'Dokebi Horn', 17, 1.8, 'normal'],
   sohee: ['1170', 'Sohee', 'water', 'Black Hair', 19, 1.9, 'normal'],
   wildRose: ['wildrose', 'Wild Rose', 'wind', 'Cyfar', 11, 1.9, 'miniboss'],
-  eddgaBoss: ['eddga', 'Eddga', 'fire', 'Tiger_Skin', 14, 2.3, 'miniboss'],
+  eddgaBoss: ['eddga', 'Eddga', 'fire', 'Tiger_Skin', 105, 2.4, 'mvp'],
   bacsojin: ['bacsojin', 'White Lady', 'wind', 'Celestial Veil', 25, 4.2, 'miniboss'],
   galapago: ['galapago', 'Galapago', 'earth', 'bill_of_birds', 37, 1.8, 'normal'],
   wootan: ['wootan', 'Wootan Fighter', 'earth', 'Wootan Bark', 43, 1.9, 'normal'],
@@ -94,7 +95,7 @@ const EXTRA_SPECIES = {
   banaspaty: ['banaspaty', 'Banaspaty', 'fire', 'Blazing Coal', 108, 2.0, 'normal'],
   kasa: ['1833', 'Kasa', 'fire', 'Lava Mantle', 111, 3.2, 'normal'],
   salamander: ['1831', 'Salamander', 'fire', 'Crimson Scale', 113, 2.3, 'normal'],
-  ifrit: ['1832', 'Ifrit', 'fire', 'Fire Spirit Ring', 116, 3.4, 'miniboss'],
+  ifrit: ['1832', 'Ifrit', 'fire', 'Fire Spirit Ring', 116, 3.4, 'mvp'],
   ferus: ['ferus', 'Ferus', 'fire', 'Dragon_Canine', 122, 2.5, 'normal'],
   stormKnight: ['stormknight', 'Stormy Knight', 'wind', 'Glacial Blade', 126, 2.8, 'miniboss'],
   dameSentinel: ['1700', 'Dame of Sentinel', 'neutral', 'Golden Ornament', 124, 2.4, 'normal'],
@@ -114,7 +115,7 @@ const EXTRA_SPECIES = {
   hatii: ['hatii', 'Hatii', 'water', 'Fang of Hatii', 115, 2.6, 'miniboss'],
   succubus: ['succubus', 'Succubus', 'shadow', 'Dark Rosary', 121, 2.6, 'normal'],
   randgris: ['randgris', 'Valkyrie Randgris', 'holy', 'Valhalla Flower', 117, 3.4, 'miniboss'],
-  gloomUnderNight: ['gloom', 'Gloom Under Night', 'ghost', 'Will of Red Darkness', 126, 3.5, 'miniboss'],
+  gloomUnderNight: ['gloom', 'Gloom Under Night', 'ghost', 'Will of Red Darkness', 126, 3.5, 'mvp'],
   vanilmirth: ['vanilmirth', 'Vanilmirth', 'neutral', 'Alchemical Gel', 126, 1.9, 'normal'],
   howard: ['1636', 'Howard Alt-Eisen', 'water', 'Research Chart', 128, 2.1, 'normal'],
   cecil: ['1638', 'Cecil Damon', 'wind', 'Cursed Arrowhead', 130, 7.2, 'normal'],
@@ -124,28 +125,61 @@ const EXTRA_SPECIES = {
   naghtSieger: ['naght_sieger', 'Naght Sieger', 'ghost', 'Twin Edge Shard', 148, 3.2, 'miniboss'],
 };
 
+// The encounter registry is the authority on which species kinds are field MVPs.
+// Imported lazily-ish (top of module) so the roster override below cannot
+// accidentally re-classify one as an ordinary farm miniboss.
+export const FIELD_MVP_KINDS = new Set(Object.values(FIELD_MVP_ENCOUNTERS).map(enc => enc.kind).filter(Boolean));
+const AFFINITY_FOR_ROSTER = Object.fromEntries(
+  Object.values(FIELD_MVP_ENCOUNTERS).filter(enc => enc.kind).map(enc => [enc.kind, enc.element]));
+
 export const OVERHAUL_MONSTERS = {};
 export const OVERHAUL_AFFINITIES = {};
+// Authored field MVP curve. This is the same shape documented and generated for
+// the five imported MVP placements in scripts/build_roster.py; it lives here too
+// because these five art-ready encounters are declared as extra species. An MVP
+// is never `miniBoss`: it is a separate, consent-gated encounter with its own
+// roaming, lifecycle and owner payout, and conflating the two is what let the
+// old code hand it farm-species stats. Numbers are a documented first pass, not
+// measured balance; EXP deliberately carries no role multiplier.
+export function mvpCurve(level, element) {
+  return {
+    hp: Math.round(120 + level * 24 + level * level * 9.4),
+    atk: Math.round(12 + level * 2.6),
+    def: Math.max(2, Math.round(level * 0.42)),
+    exp: Math.round(10 + level * 7),
+    jobExp: Math.round(7 + level * 4),
+    zeny: Math.round((5 + level * 3) * 4),
+    speed: level >= 70 ? 1.55 : 1.8,
+    range: element === 'shadow' || element === 'wind' ? 3.6 : 2.4,
+    interval: 1.8,
+  };
+}
+
 for (const [id, [sprite, name, element, material, level, range, kind]] of Object.entries(EXTRA_SPECIES)) {
+  const isMvp = kind === 'mvp';
   const isMini = kind === 'miniboss';
   const hpMult = isMini ? 2.35 : 1;
   const atkMult = isMini ? 1.28 : 1;
   const rewardMult = isMini ? 2.8 : 1;
+  const mvp = isMvp ? mvpCurve(level, element) : null;
   OVERHAUL_MONSTERS[id] = {
     name,
     sprite: String(sprite),
     level,
+    role: isMvp ? 'mvp' : undefined,
     miniBoss: isMini || undefined,
     material,
     range,
-    hp: Math.round((80 + level * 13 + level * level * 0.13) * hpMult),
-    atk: Math.round((7 + level * 1.05) * atkMult),
-    def: Math.round(level * (isMini ? 0.28 : 0.21)),
-    exp: Math.round(Math.max(12, level ** 1.66) * rewardMult),
-    jobExp: Math.round(Math.max(8, level ** 1.52) * rewardMult),
-    zeny: Math.round(Math.max(7, level * 2.2) * rewardMult),
-    speed: range > 4 ? 1.75 : isMini ? 2.05 : 2.2,
-    interval: isMini ? 1.75 : 1.85,
+    ...(mvp || {
+      hp: Math.round((80 + level * 13 + level * level * 0.13) * hpMult),
+      atk: Math.round((7 + level * 1.05) * atkMult),
+      def: Math.round(level * (isMini ? 0.28 : 0.21)),
+      exp: Math.round(Math.max(12, level ** 1.66) * rewardMult),
+      jobExp: Math.round(Math.max(8, level ** 1.52) * rewardMult),
+      zeny: Math.round(Math.max(7, level * 2.2) * rewardMult),
+      speed: range > 4 ? 1.75 : isMini ? 2.05 : 2.2,
+      interval: isMini ? 1.75 : 1.85,
+    }),
   };
   OVERHAUL_AFFINITIES[id] = element;
 }
@@ -171,26 +205,37 @@ const ROSTER_LEVEL_TUNING = {
   evilDruid: [55, 'normal'],
   tirfing: [74, 'normal'],
   petit: [90, 'normal'],
-  darkLord: [92, 'miniboss'],
+  darkLord: [92, 'mvp'],
 };
 for (const [id, [level, kind]] of Object.entries(ROSTER_LEVEL_TUNING)) {
-  const isMini = kind === 'miniboss';
+  // A roster species can be the same species as an art-ready field MVP (Dark
+  // Lord is placed as the Glast Churchyard encounter). The roster override must
+  // not demote it back to a farm miniboss with borrowed stats, so the MVP curve
+  // wins wherever the encounter registry says this is an MVP kind.
+  const isMvp = kind === 'mvp' || FIELD_MVP_KINDS.has(id);
+  const element = OVERHAUL_AFFINITIES[id] || AFFINITY_FOR_ROSTER[id];
+  const isMini = kind === 'miniboss' && !isMvp;
   const hpMult = isMini ? 2.35 : 1;
   const atkMult = isMini ? 1.28 : 1;
   const rewardMult = isMini ? 2.8 : 1;
   OVERHAUL_MONSTERS[id] = {
-    hp: Math.round((65 + level * 13 + level * level * 0.13) * hpMult),
-    atk: Math.round((6 + level * 1.04) * atkMult),
-    def: Math.round(level * (isMini ? 0.28 : 0.21)),
-    exp: Math.round(Math.max(11, level ** 1.66) * rewardMult),
-    jobExp: Math.round(Math.max(7, level ** 1.52) * rewardMult),
-    zeny: Math.round(Math.max(6, level * 2.2) * rewardMult),
-    miniBoss: isMini || undefined,
+    ...(isMvp ? { ...mvpCurve(level, element), role: 'mvp', level } : {
+      hp: Math.round((65 + level * 13 + level * level * 0.13) * hpMult),
+      atk: Math.round((6 + level * 1.04) * atkMult),
+      def: Math.round(level * (isMini ? 0.28 : 0.21)),
+      exp: Math.round(Math.max(11, level ** 1.66) * rewardMult),
+      jobExp: Math.round(Math.max(7, level ** 1.52) * rewardMult),
+      zeny: Math.round(Math.max(6, level * 2.2) * rewardMult),
+      miniBoss: isMini || undefined,
+    }),
   };
 }
 
 // Named field variants reserve the original MVP identities for active encounters.
-for (const {kind, monster, element} of Object.values(FIELD_MINIBOSS_REPLACEMENTS)) {
+// Retired variants (a field an MVP has reclaimed) are deliberately NOT placed on
+// any map, but their species stays registered: old saves may still hold living
+// instances, collection records, cards and trophy counts for them.
+for (const {kind, monster, element} of Object.values({...FIELD_MINIBOSS_REPLACEMENTS, ...RETIRED_FIELD_MINIBOSSES})) {
   OVERHAUL_MONSTERS[kind] = {...monster};
   OVERHAUL_AFFINITIES[kind] = element;
 }
@@ -372,7 +417,7 @@ export const OVERHAUL_MAPS = [
     name: 'Payon Tiger Foothills', roCode: 'pay_fild10', type: 'Field', levels: [9, 14], color: '#7d9870',
     note: 'Mountain shrine terraces where Eddga rules the southern ridge.',
     subtitle: 'Torii Steps · Bear Slope · Tiger Crag',
-    species: ['bigfoot', 'wolf', 'dokebi'], miniBoss: 'foothillBigfoot', count: 10, loot: LOOT_POOLS.early,
+    species: ['bigfoot', 'wolf', 'dokebi'], count: 10, loot: LOOT_POOLS.early,
     archetype: 'terrace_loops', biome: 'payon_forest',
   },
 

@@ -1,0 +1,81 @@
+{
+  "outputs": {
+    "detale": {
+      "frameScale": 0.384615,
+      "portrait": "dungeon-mobs/portraits/detale.webp",
+      "portraitSha256": "5b6a384816b5d246615e6357b1b94f92bf11f7e9dc42f5ff8c0ba15956d6eae1",
+      "sheet": "dungeon-mobs/detale.webp",
+      "sheetSha256": "a7f6c06a2f16aa3d4889d2c4ba156b303bd7f4fc61650b242191560e6b8ab9bf"
+    },
+    "golden_thief_bug": {
+      "frameScale": 1.176471,
+      "portrait": "dungeon-mobs/portraits/golden_thief_bug.webp",
+      "portraitSha256": "8995d5197c9339b67089381cbab8325b4a868f45ced9d3aff553688ca88ea27e",
+      "sheet": "dungeon-mobs/golden_thief_bug.webp",
+      "sheetSha256": "47f4c77dd22136aa46c47147888c5181233e4bfc93a419d3ad9b965353f1d884"
+    },
+    "orc_lord": {
+      "frameScale": 0.555556,
+      "portrait": "dungeon-mobs/portraits/orc_lord.webp",
+      "portraitSha256": "4cfcbd0813d27683e29d2c58ece3caebb8c21adc29329ba0b4b0d927552a8c89",
+      "sheet": "dungeon-mobs/orc_lord.webp",
+      "sheetSha256": "48dc5e561e14abebfcaccf74fb9e1e671fb5f71ba94512e65dea457a46609429"
+    },
+    "osiris": {
+      "frameScale": 0.571429,
+      "portrait": "dungeon-mobs/portraits/osiris.webp",
+      "portraitSha256": "e9d9fc9ba329159a99e77138a25df83200d2aea9c9c8a53f19784c80968adc36",
+      "sheet": "dungeon-mobs/osiris.webp",
+      "sheetSha256": "cd1b7d4a5ca2b9497d7fbb31fc75bcbb99b72268d44206241535353abb920ad5"
+    },
+    "pharaoh": {
+      "frameScale": 0.526316,
+      "portrait": "dungeon-mobs/portraits/pharaoh.webp",
+      "portraitSha256": "f607586baa09597735262f082426a9b8ac7c84a6ac440edf53148f29f0fccf0d",
+      "sheet": "dungeon-mobs/pharaoh.webp",
+      "sheetSha256": "f03aeaf9296d1450ae10097ec98fd9555c4ac4f437ffa05ca4594d056d30d2c9"
+    }
+  },
+  "sources": {
+    "detale": {
+      "act": "data/sprite/\u00b8\u00f3\u00bd\u00ba\u00c5\u00cd/detale.act",
+      "actSha256": "a8c2bdeaeadc5b8e7c38060b6ce8d490e0351f0c86af15bef1c3570194cfb85a",
+      "packPipe": "scripts/ro_sprite.py + build_overhaul_assets.pack_frames_to_webp",
+      "repo": "Althaeas/Data.grf",
+      "sprite": "data/sprite/\u00b8\u00f3\u00bd\u00ba\u00c5\u00cd/detale.spr",
+      "spriteSha256": "3ed0b47638cd4cf05d8b46aeff4891b9ff2535f3ab92a29d7215e4728c5781e6"
+    },
+    "golden_thief_bug": {
+      "act": "data/sprite/\u00b8\u00f3\u00bd\u00ba\u00c5\u00cd/thief_bug_egg.act",
+      "actSha256": "b084c9feb1d42311775628e1aa15e506ebfa50ea3c9824683268526a475508c9",
+      "packPipe": "scripts/ro_sprite.py + build_overhaul_assets.pack_frames_to_webp",
+      "repo": "Althaeas/Data.grf",
+      "sprite": "data/sprite/\u00b8\u00f3\u00bd\u00ba\u00c5\u00cd/thief_bug_egg.spr",
+      "spriteSha256": "3ac92496015cc475d1a61d2a5179728a9eadc00642d908ecee3d8926ff8c2124"
+    },
+    "orc_lord": {
+      "act": "data/sprite/\u00b8\u00f3\u00bd\u00ba\u00c5\u00cd/orc_lord.act",
+      "actSha256": "e4ebaf1d3f61d2f544794aa6b995af866537b02cb90d16b839706642bef50eaa",
+      "packPipe": "scripts/ro_sprite.py + build_overhaul_assets.pack_frames_to_webp",
+      "repo": "Althaeas/Data.grf",
+      "sprite": "data/sprite/\u00b8\u00f3\u00bd\u00ba\u00c5\u00cd/orc_lord.spr",
+      "spriteSha256": "8850510cb4dea075d8ea59406a670742ad909db4c7dc28f7897d693dc04b3e24"
+    },
+    "osiris": {
+      "act": "data/sprite/\u00b8\u00f3\u00bd\u00ba\u00c5\u00cd/osiris.act",
+      "actSha256": "0e61c9d5ff2e68c126f7bf6b72f3e9f942342b017025283be8cf57579a7db611",
+      "packPipe": "scripts/ro_sprite.py + build_overhaul_assets.pack_frames_to_webp",
+      "repo": "Althaeas/Data.grf",
+      "sprite": "data/sprite/\u00b8\u00f3\u00bd\u00ba\u00c5\u00cd/osiris.spr",
+      "spriteSha256": "fcb9b5e835b14deedf5bbd40f8a504a45980858a0e960ac74a2589c9af678865"
+    },
+    "pharaoh": {
+      "act": "data/sprite/\u00b8\u00f3\u00bd\u00ba\u00c5\u00cd/pharaoh.act",
+      "actSha256": "43f0ef7cf7c6310f2157243d99ee09f6fb4a8bd779e46754234cebe573003401",
+      "packPipe": "scripts/ro_sprite.py + build_overhaul_assets.pack_frames_to_webp",
+      "repo": "Althaeas/Data.grf",
+      "sprite": "data/sprite/\u00b8\u00f3\u00bd\u00ba\u00c5\u00cd/pharaoh.spr",
+      "spriteSha256": "3a509d5384fdd0a7a735b6dfc09bf10aa0a83972f5905b6bda13c6015aff4594"
+    }
+  }
+}

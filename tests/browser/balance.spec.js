@@ -89,3 +89,27 @@ test('retired cards remain available in the individual gear socket strip', async
   await expect.poll(async()=>JSON.parse(await page.evaluate(()=>localStorage.getItem('ragna-tactics:save:v1'))).state.characters[0].gear.weapon.cards).toEqual(['darkLord']);
   expect(errors).toEqual([]);
 });
+
+test('the vault lists every field MVP encounter with its clear state', async ({page}) => {
+  const s=createGame();
+  // One encounter has paid a first clear; the rest have never been met.
+  s.mvpRewards={version:1,bosses:{eddga:{firstClearDone:true,rewardedAt:Math.floor(s.time),rewardedKills:1,attempts:2,kills:2}}};
+  s.milestones.mvpKills=1; s.milestones.mvpMaps={eddga:1};
+  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(s));
+  const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/'); await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await page.locator('#storage-button').click();
+  const rows=page.locator('[data-mvp-row]');
+  await expect(rows).toHaveCount(10);
+  // A cleared encounter shows its recorded clears and attempts.
+  const eddga=page.locator('[data-mvp-row="eddga"]');
+  await expect(eddga).toContainText('Eddga');
+  await expect(eddga).toContainText('1 rewarded clear');
+  await expect(eddga).toContainText('2 attempts');
+  // Both outcomes stay readable: inside the window it must not read as claimable.
+  await expect(eddga.locator('[data-mvp-status]')).toContainText(/Reward (in|available)/);
+  // An encounter with no authentic art is inactive, never claimable.
+  const blocked=page.locator('[data-mvp-row="osiris"] [data-mvp-status]');
+  await expect(blocked).toHaveText('Awaiting authentic art');
+  expect(errors).toEqual([]);
+});

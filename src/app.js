@@ -2,6 +2,8 @@ import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILL
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
+import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS } from './field-mvp.js';
+import { fieldMvpRewardCooldownRemaining } from './field-mvp-rewards.js';
 
 import { SAVE_KEY, loadGame, saveGame, encodeSave, decodeSave } from './persistence.js';
 import { Sprites } from './sprites.js';
@@ -1932,6 +1934,25 @@ function storage() {
     `<div class="inventory-row"><div><strong>${esc(MAPS[id].name)} tokens · ${number(count)}</strong><p>Exchange ${MINIBOSS_TOKEN_PRICE} tokens for a non-exclusive insignia or armament.</p></div><div>${MINIBOSS_EXCHANGE_ITEMS.map(item => `<button data-miniboss-exchange="${esc(id)}" data-item="${esc(item)}" ${count >= MINIBOSS_TOKEN_PRICE ? '' : 'disabled'}>${esc(EQUIPMENT[item].name)}</button>`).join(' ')}</div></div>`
   ).join('') || '<p class="tiny muted">Defeat field minibosses to earn tokens for that field.</p>';
 
+  // Field MVP reward ledger. Ten entries always shown, because an encounter the
+  // owner has never met is a real fact about the save and hiding it would make
+  // the remaining roadmap work invisible. An entry is only "claimable" when the
+  // owner's rewarded-clear window has actually expired.
+  const mvpRows = FIELD_MVP_IDS.map(id => {
+    const enc = FIELD_MVP_ENCOUNTERS[id];
+    const record = state.mvpRewards?.bosses?.[id];
+    const clears = record?.rewardedKills || 0;
+    const remaining = record ? fieldMvpRewardCooldownRemaining(Math.floor(state.time), record.rewardedAt) : 0;
+    const ready = clears === 0 || remaining === 0;
+    const status = !record || clears === 0 ? 'Not yet cleared'
+      : ready ? 'Reward available' : `Reward in ${Math.ceil(remaining / 60)} min`;
+    return `<div class="inventory-row" data-mvp-row="${esc(id)}">
+      <div><strong>${esc(enc.name)}${record?.firstClearDone ? ' · first clear' : ''}</strong>
+      <p>${esc(MAPS[enc.mapId].name)} · ${number(clears)} rewarded clear${clears === 1 ? '' : 's'} · ${number(record?.attempts || 0)} attempt${(record?.attempts || 0) === 1 ? '' : 's'}</p></div>
+      <span class="tiny ${ready ? '' : 'muted'}" data-mvp-status="${esc(id)}">${enc.artReady ? esc(status) : 'Awaiting authentic art'}</span>
+    </div>`;
+  }).join('');
+
   const materialsMarkup = Object.entries(state.inventory.materials).length
     ? `<div class="vault-material-grid">${Object.entries(state.inventory.materials).map(([name, count]) => {
         const icon = supplyIconPath(name);
@@ -1954,6 +1975,9 @@ function storage() {
     ${recipes}
     <h3>Field Miniboss Tokens · Experimental</h3>
     ${tokenRows}
+    <h3>Field MVP Clears · Experimental</h3>
+    <p class="tiny muted">Each MVP pays one owner reward per cleared window, with a one-time first-clear bonus. Encounters are not enabled in normal play yet.</p>
+    ${mvpRows}
     <h3>Gathered Field Materials</h3>
     ${materialsMarkup}
     <h3>Insignias &amp; MVP Relics</h3>
@@ -2140,7 +2164,7 @@ function settings() {
     </button>
   </div>
   <h3>Save data</h3>
-  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning; select one and choose Revive in the Party tab to revive in place for free. During MVP fights, manual revives have a provisional 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div><h3>Developer tools</h3><p>GM tools are a testing playground: max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are hidden by default.${gmEnabled ? ' The GM tab is currently on.' : ''} Re-enable the tab any time by opening <code>${esc(gmLink(location.href))}</code>.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM tools' : 'Enable GM tools'}</button></div>
+  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning; select one and choose Revive in the Party tab to revive in place for free. During MVP fights, manual revives have a provisional 60-second per-character cooldown. Boss expeditions require an active tab and return to camp without a boss reward if you switch away or close the game. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div><h3>Developer tools</h3><p>GM tools are a testing playground: max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are hidden by default.${gmEnabled ? ' The GM tab is currently on.' : ''} Re-enable the tab any time by opening <code>${esc(gmLink(location.href))}</code>.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM tools' : 'Enable GM tools'}</button></div>
   <h3>Start over</h3><button class="danger-button" data-modal-action="reset" style="padding:10px 15px">Start a new save…</button>`, 'SETTINGS & FIELD GUIDE');
   $('combat-text').value = displaySettings.combatText;
   $('combat-shake').checked = displaySettings.cameraShake;
@@ -2160,6 +2184,7 @@ function offlineReport(report) {
 }
 async function settle(elapsed, { activeTab = false } = {}) {
   if (elapsed < 2) return;
+  const bossExpeditionWasActive = activeTab && state.characters.some(c => MAPS[c.mapId]?.boss);
   settling = true; ready = false;
   if (!activeTab) { $('loading').hidden = false; $('loading-text').textContent = 'Your adventurers are reporting in…'; }
   const worker = new Worker('/src/offline-worker.js', { type: 'module' });
@@ -2171,7 +2196,12 @@ async function settle(elapsed, { activeTab = false } = {}) {
     });
     state = result.state; settling = false; persist();
     if (!activeTab && elapsed >= 30) offlineReport(result.report);
-    if (activeTab && result.capped) toast('Background catch-up reached the four-hour safety limit.');
+    if (activeTab) {
+      const notices = [];
+      if (bossExpeditionWasActive) notices.push('Boss expeditions returned to camp while the tab was hidden.');
+      if (result.capped) notices.push('Background catch-up reached the four-hour safety limit.');
+      if (notices.length) toast(notices.join(' '));
+    }
   } finally { worker.terminate(); settling = false; ready = true; lastTime = performance.now(); accumulator = 0; $('loading').hidden = true; }
 }
 
