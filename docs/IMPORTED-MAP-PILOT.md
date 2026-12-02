@@ -97,3 +97,10 @@ checking visible floor centres within a small screen tolerance when the height
 inverse resolves to blocked ground. A pressed ground point is retained through
 panel layout changes until release. The multi-hunt browser scenario exercises
 actual clicks, concurrent field combat and reload persistence.
+
+Verified delivery checks: syntax/import check (32 modules), 399/399 unit tests,
+all asset checks including 33 imported files, production build and built-site
+browser boot passed. The jsdom asset smoke passed 18/18. Gameplay captures of
+all three imports reported no JavaScript errors or WebGL errors. The portable
+launcher passed index, JavaScript/JSON MIME and cache header checks; the playable
+ZIP passed CRC checks and its runtime modules match the committed source.
