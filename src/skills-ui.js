@@ -73,7 +73,7 @@ const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 export function fxLabel(id) { return FX_LABELS[SKILLS[id]?.fx] || SKILLS[id]?.fx || '—'; }
 export function skillKindLabel(def) {
   if (def.shape === 'passive') return 'passive';
-  return def.shape === 'heal' ? 'heal' : def.shape === 'buff' ? 'buff' : def.shape === 'area' ? 'area'
+  return (def.shape === 'heal' || def.shape === 'revive') ? 'heal' : def.shape === 'buff' ? 'buff' : def.shape === 'area' ? 'area'
     : def.shape === 'ground' ? 'trap' : def.shape === 'taunt' ? 'taunt' : def.shape === 'summon' ? 'summon' : 'strike';
 }
 
@@ -163,7 +163,7 @@ export function skillRow(c, id) {
       <p>${esc(def.desc)}</p>
       ${isPassive
         ? `<small>${esc(passiveSummary(def, rank))}</small>`
-        : `<small>${skillSp(id, Math.max(1, rank))} SP · ${skillCooldown(id, Math.max(1, rank))}s CD · ${esc(skillKindLabel(def))}${effects ? ' · ' + effects : ''} · power ${current.toFixed(2)}×${maxed ? '' : ` → ${nextPower.toFixed(2)}×`} · ${esc(fxLabel(id))}</small>`}
+        : `<small>${skillSp(id, Math.max(1, rank))} SP · ${skillCooldown(id, Math.max(1, rank))}s CD · ${esc(skillKindLabel(def))}${effects ? ' · ' + effects : ''}${def.shape === 'revive' ? ' · 30% HP restored' : ` · power ${current.toFixed(2)}×${maxed ? '' : ` → ${nextPower.toFixed(2)}×`}`} · ${esc(fxLabel(id))}</small>`}
       <div class="skill-row-meta">${pips(rank, def.maxRank)}${reason ? `<small class="skill-reason">${reason}</small>` : ''}</div>
     </div>
     <div class="skill-row-actions">
@@ -303,7 +303,7 @@ export function comboPlanner(c, { autoId = 'workspace-auto', targetSlot = null, 
     <div class="combo-planner-head">
       <div>
         <strong>Auto-Cast Combo Priority (1 → ${ACTIVE_SLOTS})</strong>
-        <p class="tiny muted">Click any slot #1–#${ACTIVE_SLOTS} to assign or swap skills. AI fires the first ready skill in priority order.</p>
+        <p class="tiny muted">Click any slot #1–#${ACTIVE_SLOTS} to assign or swap skills. AI fires the first ready skill in priority order.${learnedRank(c, 'resurrection') > 0 ? ' Learned Resurrection takes priority even without a combo slot while Auto-Cast is on.' : ''}</p>
       </div>
       <div class="combo-planner-controls">
         <label class="combo-auto-toggle ${autoOn ? 'is-on' : ''}">

@@ -22,6 +22,8 @@ for (const id of EXPANSION_MAP_IDS) {
       const offline=structuredClone(s);settleOffline(offline,120);
       assert.ok(offline.characters.every(c=>c.mapId===null));
       const zeny=s.inventory.zeny;
+      // This is a lifecycle test, not proof that two unbuilt heroes can defeat the playtest MVP.
+      s.maps[id].monsters[0].hp=1;
       advance(s,110);
       assert.ok(s.maps[id].bossDefeated);
       assert.ok(s.inventory.zeny>zeny);

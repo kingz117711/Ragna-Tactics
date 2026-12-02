@@ -176,3 +176,16 @@ test('native recovery finishes when stationary and cancels for movement or a new
   assert.equal(animationState(walk, unit, 10.6, 900, true).drawStance, 'idle');
   assert.equal(animationState(a, {...unit, order:'move'}, 10.5, 900, true).drawStance, 'idle');
 });
+
+test('every job and sex has all eight authentic native fallen action directions', () => {
+  const catalog=JSON.parse(readFileSync(join(assets,'fallen','catalog.json'),'utf8'));
+  assert.equal(catalog.sourceAction,64);
+  for(const job of Object.values(JOBS)) for(const sex of ['m','f']) {
+    const key=`base-${job.native}-${sex}`, entry=catalog.assets[key];
+    assert.ok(entry,`missing fallen sprite ${key}`);
+    assert.ok(existsSync(join(assets,'fallen',entry.image)));
+    const meta=JSON.parse(readFileSync(join(assets,'fallen',entry.meta),'utf8'));
+    assert.equal(meta.headBaked,true);
+    for(let dir=0;dir<8;dir++) assert.equal(meta.actions[`dead${dir}`]?.frames.length,1,`${key} dir ${dir}`);
+  }
+});

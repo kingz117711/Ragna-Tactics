@@ -352,3 +352,11 @@ test('4-slot auto-buff upkeep maintains multiple party buffs independently of of
 });
 
 
+
+test('provisional progression reproduces the analytical 168-hour reference budget', async () => {
+  const {baseNeed,jobNeed}=await import('../src/data.js');
+  assert.equal(Array.from({length:149},(_,i)=>baseNeed(i+1)).reduce((a,b)=>a+b,0),214350166);
+  assert.equal(Array.from({length:39},(_,i)=>jobNeed(i+1,'swordsman')).reduce((a,b)=>a+b,0),67400);
+  assert.ok(jobNeed(25,'knight')>jobNeed(25,'swordsman'));
+  assert.ok(jobNeed(25,'runeKnight')>jobNeed(25,'knight'));
+});

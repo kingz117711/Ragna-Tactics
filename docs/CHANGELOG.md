@@ -1,5 +1,61 @@
 # Changelog
 
+## 2026-11-30 — Field MVP safety foundation (not activated)
+
+- Added explicit participant consent for test-injected field MVPs, safeguards against automatic farming and collateral pulls, field MVP revival cooldown, save validation and offline/hidden-tab suspension. Added prototype visuals and click-to-focus coverage. No field MVPs spawn in normal games and prototype defeats intentionally pay no rewards. Remaining art, true free roaming, encounter design and owner payouts are required before activation.
+
+## 2026-11-30 — Replacement field minibosses
+
+- Replaced five MVP-named minibosses with distinct regional variants in preparation for roaming MVPs. Existing native monster art is reused for the new variants. They retain map-specific tokens and the old trophy materials; old saves migrate HP, respawn and progress once. Previously earned retired cards and collection records remain visible and usable. Additional roaming MVPs and owner rewards remain unimplemented. See `docs/balance/BUILD-ROADMAP.md`.
+
+## 2026-11-30 — Existing boss telegraph scaling trial
+
+- Baphomet's blast/ring and Phreeoni's shared/area damage now track boss ATK. HP/ATK baselines remain unchanged. This is a provisional test only; synthetic groups still won without deaths, including without healing, so challenge remains unproven. New roaming field MVPs and owner rewards are not yet implemented.
+
+## 2026-11-30 — Initial individually tuned field monsters
+
+- Added explicit provisional HP, ATK, DEF, Base EXP and Job EXP values for 20 starter-region species, retaining individual movement, range, element and materials. Old encounters migrate their remaining HP fraction once. Further regions and elite/miniboss values still need tuning.
+
+## 2026-11-30 — Native fallen sprites
+
+- Added the actual eight-direction Ragnarok player death poses for every shipped class and sex, from pinned SPR/ACT sources. The renderer lazy-loads each outfit and preserves field selection and revival.
+
+## 2026-11-30 — Provisional progression and monster EXP
+
+- Added the 168-hour analytical Base curve and provisional separate Job-tier budgets; existing saves preserve current levels and progress fractions. Real playtime has not been validated.
+- Added the agreed per-recipient monster-level Base/Job EXP modifiers without reducing material or other ordinary rewards. Reused monsters use their level clamped to their field's level band for EXP eligibility; their combat stats and rewards are not yet individually tuned.
+
+## 2026-11-30 — Regional insignia sources
+
+- Added 19 experimental long-term insignia recipes, for 22 total. Ordinary monsters on every non-boss farming map drop at least one ingredient; shared sources mean this does not require visiting every map. Old saves gain zero stock of new items.
+- Recipe costs and stats remain provisional; short synthetic probes do not validate multi-day completion times.
+
+## 2026-11-30 — Priest Resurrection and party EXP
+
+- Corrected Resurrection to the Priest branch; saves with invalid Acolyte/Monk ranks refund the points.
+- Added provisional contributor-aware party EXP: a 20-level inclusive range and a 20% pool bonus per additional eligible member. Monster-level EXP penalties and the progression curve are not yet implemented.
+
+## 2026-11-30 — Learnable Resurrection (original implementation, class placement corrected above)
+
+- Added trainable Resurrection (subsequently corrected to the Priest branch), with a genuine client icon. Auto-Cast prioritizes reachable fallen party members, conserves SP when ready, and works with saved cooldowns and offline field settlement.
+- The instant cast's 40 SP, 45-second cooldown and 30% HP are provisional. The fallen marker still needs an authentic native lying action.
+
+## 2026-11-30 — Hunt progression and experimental endgame baseline
+
+- Replaced boss-based roster gates with forest and field-miniboss hunt milestones; migrated previously unlocked slots and added field-specific miniboss tokens exchangeable for existing non-exclusive gear.
+- Added three experimental long-term insignias, including the approved Frontier material baseline; displayed actual field sources and added MATK support for insignias. Further map coverage and economy tuning are pending.
+- Applied the owner-selected doubled-HP strong-trial values to four existing MVPs, with old boss HP migrated proportionally. Short synthetic fights still do not demonstrate the desired difficulty; expanded MVP encounters and rewards remain outstanding.
+
+## 2026-11-30 — In-place manual revival (first increment)
+
+- Fallen field adventurers stay at their location and can be selected and revived for free; old down-at-camp saves still recover there. Boss fields remain excluded from offline fights.
+- Added a provisional 30% HP recovery and 60-second per-character manual cooldown on existing active MVP maps, with saved deadlines. At that increment the temporary selectable fallen marker was not an authentic lying sprite and automatic revival was not yet implemented.
+
+## 2026-11-30 — Balance research and implementation handoff
+
+- Recorded the owner-approved 168-hour reference, 20-level party gap, free field revival, active-only on-map MVP direction, doubled test HP and long-term insignia goals.
+- Added reproducible analytical projections, isolated policy prototypes, stress tests, four-hour offline probe, MVP tests and manual-test plan. No gameplay implementation or production balance changes were made.
+
 ## 2026-11-30 — Faster map discovery
 
 - Rebuilt deployment around a compact searchable map gallery, defaulting to the viewed field and keeping confirmation visible.

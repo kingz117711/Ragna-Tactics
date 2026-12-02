@@ -1,3 +1,13 @@
+> **Current work and stop point:** see [`balance/BUILD-ROADMAP.md`](balance/BUILD-ROADMAP.md).
+
+# Current balance/revival handoff — 2026-11-30
+
+The latest owner-approved decisions, research scripts, test results, asset blocker
+and outstanding implementation work are in [balance/HANDOFF-V3.md](balance/HANDOFF-V3.md).
+Production now includes manual and learnable Priest-branch automatic revival with authentic native lying sprites, hunt-based roster slots and field miniboss tokens, 22 experimental insignias with at least one ingredient source on each normal farming map, the four existing MVPs’ playtest stat baseline, and provisional Base/Job progression and monster-level EXP rules. Further automatic revival testing, remaining individual monster tuning, actual 168-hour progression validation and further party EXP balance, additional on-map MVPs, owner-based rewards, and extended insignia economy validation remain outstanding. V2 and earlier drafts are historical where they conflict.
+
+---
+
 # Reconstructed roster and carry-over handoff — 2026-11-29
 
 **The missing files have now been rebuilt from the owner's transcript.** This is
