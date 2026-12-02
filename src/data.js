@@ -104,7 +104,10 @@ MAPS.lair = {
 const DUNGEON_ENCOUNTERS = {
   'prontera-culvert': { seed:1051, species: ['thiefBug','tarou','familiar'], miniBoss: OVERHAUL_MAP_BY_ID['prontera-culvert']?.miniBoss, count: 9, color: '#a99c74', subtitle: 'West Intake Sluice · Central Grate · East Drain' },
   'byalan-dungeon': { seed:1144, species: ['marse','obeaune','marineSphereOrb'], miniBoss: OVERHAUL_MAP_BY_ID['byalan-dungeon']?.miniBoss, count: 9, color: '#8dcac5', subtitle: 'Reef Terrace · Mermaid Court · Pearl Trench' },
-  'mjolnir-dead-pit': { seed:1145, species: ['martin','skeletonWorker','poisonSpore'], miniBoss: OVERHAUL_MAP_BY_ID['mjolnir-dead-pit']?.miniBoss, count: 9, color: '#c39c72', subtitle: 'Ore Hoist · Rail Trestle · Miner Seam' },
+  // Sky Deleter is the only ordinary Dragon Tooth source (dragon emblem), and it
+  // is a level-40 species, so it belongs on the dead pit's 32-39 band rather
+  // than the level-17 Poison Spore that used to sit here.
+  'mjolnir-dead-pit': { seed:1145, species: ['martin','skeletonWorker','deleter'], miniBoss: OVERHAUL_MAP_BY_ID['mjolnir-dead-pit']?.miniBoss, count: 9, color: '#c39c72', subtitle: 'Ore Hoist · Rail Trestle · Miner Seam' },
 };
 for (const [id,[first,second,type,biome,color,third,miniBoss]] of Object.entries(REGIONAL_ENCOUNTERS)) {
   const field = dungeonFields[id] || { zones: [{ x: -16, y: -8, r: 10, label: 'West Wing' }, { x: 16, y: -8, r: 10, label: 'East Wing' }, { x: 0, y: 12, r: 10, label: 'Inner Court' }] };

@@ -1,4 +1,4 @@
-import { OVERHAUL_MAPS, OVERHAUL_MONSTERS, OVERHAUL_AFFINITIES } from './overhaul-content.js';
+import { OVERHAUL_MAPS, OVERHAUL_MONSTERS, OVERHAUL_AFFINITIES, FIELD_ATK_PRESSURE } from './overhaul-content.js';
 
 // Regional hunts use the existing animated RO sprites. Combat values are tuned
 // for this game's roster. The atlas supplies each destination's level band.
@@ -46,7 +46,8 @@ for (const [id,[sprite,name,element,material,level,range]] of Object.entries(spe
   const boss=id==='thanatos'||id==='eremesMvp';
   regionalMonsters[id]={name,sprite:String(sprite),level,mvp:boss||undefined,material,range,
     hp:Math.round((100+level*13+level*level*.12)*(boss?3:1)),
-    atk:Math.round(9+level*1.05), def:Math.round(level*.22),
+    // Same documented solo/party split as fieldCurve: see FIELD_ATK_PRESSURE.
+    atk:Math.round((9+level*1.05)*FIELD_ATK_PRESSURE*(boss?1:1)), def:Math.round(level*.22),
     exp:Math.round(level**1.66*(boss?8:1)), jobExp:Math.round(level**1.52*(boss?8:1)),
     zeny:Math.round(level*(boss?18:2.2)), speed:range>4?1.7:2.2, interval:boss?2.1:1.85};
   regionalAffinities[id]=element;

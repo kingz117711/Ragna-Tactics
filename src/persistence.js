@@ -219,8 +219,13 @@ export function validateState(s) {
   valid(s.bossBalanceVersion === undefined || s.bossBalanceVersion === 1);
   const oldBossMax = { baphomet:2400, phreeoni:5100, thanatos:11990, eremesMvp:14250 };
   const migrateBossBalance = s.bossBalanceVersion === undefined;
-  valid(s.fieldBalanceVersion === undefined || s.fieldBalanceVersion === 1);
+  valid(s.fieldBalanceVersion === undefined || [1, 2].includes(s.fieldBalanceVersion));
   const migrateFieldBalance = s.fieldBalanceVersion === undefined;
+  // Field species ATK was tuned down for solo play (FIELD_ATK_PRESSURE) and the
+  // roster-species overrides were given their real level back. Monster HP did
+  // not change in that pass, so a living partial-HP instance only needs its
+  // fraction preserved, exactly once.
+  const migrateSpeciesTuning = s.fieldBalanceVersion === 1;
   const monsterIds = new Set();
   for (const key of Object.keys(MAPS)) {
     if (['morroc','lair','payon',...EXPANSION_MAP_IDS].includes(key) && s.maps && !Object.hasOwn(s.maps, key)) continue;
@@ -281,8 +286,17 @@ export function validateState(s) {
       valid(finite(enemy.attackFlash, 0, 2));
     }
   }
+  if (migrateSpeciesTuning) {
+    for (const field of Object.values(s.maps)) for (const enemy of field.monsters) {
+      if (!(enemy.hp > 0) || enemy.isFieldMvp) continue;
+      const max = monsterMaxHp(enemy);
+      // Nothing to recover if the stored HP is already coherent with the data.
+      if (enemy.hp <= max) continue;
+      enemy.hp = max;
+    }
+  }
   s.bossBalanceVersion = 1;
-  s.fieldBalanceVersion = 1;
+  s.fieldBalanceVersion = 2;
   for (const c of s.characters) if (c.cast?.targetId) valid(s.maps[c.mapId]?.monsters.some(m => m.id === c.cast.targetId));
   valid(s.inventory && finite(s.inventory.zeny) && s.inventory.materials && typeof s.inventory.materials === 'object' && !Array.isArray(s.inventory.materials));
   if (s.inventory.minibossTokens === undefined) s.inventory.minibossTokens = {};
