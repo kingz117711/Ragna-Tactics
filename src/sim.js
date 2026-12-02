@@ -14,6 +14,15 @@ import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './minibos
 // Red Potions are bought at the camp merchant or found on the field; no free refills.
 export const MAX_POTIONS = 10;
 export const POTION_PRICE = 20;
+// Field sustain. These two numbers are what keep a solo adventurer alive on a
+// level-appropriate field without flattening party difficulty: HP recovers
+// slowly on its own, and a potion is a fraction of the character's own pool.
+// Measured in tools/balance-research/species-tuning.mjs.
+// Field HP recovery is capped below full so sustain helps a losing character
+// more than a comfortable one; see the measured notes in src/sim.js above.
+export const FIELD_HP_REGEN_CEILING = 0.9;
+export const FIELD_HP_REGEN_PER_SECOND = 0.0015;
+export const POTION_HEAL_FRACTION = 0.18;
 export const BLUE_POTION_PRICE = 100;
 export const RETREAT_CAST_SECONDS = 3;
 const FIELD_MVP_MAP_IDS = Object.keys(FIELD_MVP_BY_MAP);
@@ -263,6 +272,7 @@ export function stats(c) {
   const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef');
   const mdef = softMdef + hardMdef;
 
+  const baseHp = Math.round((job.hp + (c.level - 1) * 14 + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + setBonus('hpPct') / 100));
   return { ...job, speed: job.speed * 1.3, element, build, skill:spell,
     cost:learned ? learned.sp : job.cost, cooldown:learned ? learned.cooldown : job.cooldown,
     skillRank:learnedRankNow,
@@ -275,8 +285,14 @@ export function stats(c) {
     skillBonus:totalDex * 2 + affix('skill') + passive.skill,
     crit,
     regen:0.9 + totalInt * 0.03 + passive.regen + setBonus('hpRegen') * 0.01 + setBonus('spRegen') * 0.02,
+    // On-field HP recovery. There was none: a character on a field could only be
+    // healed by a potion or a party healer, so a solo adventurer's HP only ever
+    // went down. Scaled from max HP, because a flat number is meaningless once a
+    // late character carries thousands of HP. See docs/balance/SPECIES-TUNING-
+    // AND-EVIDENCE.md for the measured before/after.
+    hpRegen:Math.max(1.2, Math.round(baseHp * FIELD_HP_REGEN_PER_SECOND * 100) / 100),
     skillPower:learnedSkillPower(c),
-    hp:Math.round((job.hp + (c.level - 1) * 14 + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + setBonus('hpPct') / 100)),
+    hp:baseHp,
     atk, def, matk, mdef,
     blindRes:gear.reduce((sum,{item}) => sum + (item.blindRes || 0),0),
     sp:Math.round((45 + c.level * 4 + totalInt * 4 + extraSp + setBonus('sp') + passive.sp) * (1 + totalInt * 0.003 + setBonus('spPct') / 100)),
@@ -2237,7 +2253,17 @@ function tickCharacter(s, c, dt) {
     c.hp = 0; c.status = 'down'; c.targetId = null; c.destination = null; c.cast = null; c.stance = 'idle'; c.attackFlash = 0; return;
   }
   c.sp = Math.min(st.sp, c.sp + st.regen * dt);
-  if (c.hp < st.hp * tactics.potionAt && c.potions > 0) { c.hp = Math.min(st.hp, c.hp + 65); c.potions--; effect(s, c.mapId, c.x, c.y, '+Potion', 'heal'); }
+  // No recovery past 90%: a character that is winning comfortably should not be
+  // pinned at full, or every fight becomes free. Below that, HP rebuilds slowly.
+  const regenCeiling = st.hp * FIELD_HP_REGEN_CEILING;
+  if (c.hp < regenCeiling) c.hp = Math.min(regenCeiling, c.hp + st.hpRegen * dt);
+  // A potion is a fraction of the character's own pool, with the old flat 65 as
+  // a floor. At Lv 1 that is the shipped 65 HP; at a late level it is a real
+  // heal instead of 2% of the bar.
+  if (c.hp < st.hp * tactics.potionAt && c.potions > 0) {
+    c.hp = Math.min(st.hp, c.hp + Math.max(65, Math.round(st.hp * POTION_HEAL_FRACTION)));
+    c.potions--; effect(s, c.mapId, c.x, c.y, '+Potion', 'heal');
+  }
   if (c.sp < st.sp * tactics.spPotionAt && (s.inventory.items.blue_potion || 0) > 0) { c.sp = Math.min(st.sp, c.sp + ITEMS.blue_potion.amount); s.inventory.items.blue_potion--; effect(s, c.mapId, c.x, c.y, '+SP Potion', 'heal'); }
   // Manual and safety retreats use the same visible, deterministic return cast.
   if (c.order === 'retreat' || (c.hp / st.hp < tactics.retreatAt && c.order !== 'move')) {

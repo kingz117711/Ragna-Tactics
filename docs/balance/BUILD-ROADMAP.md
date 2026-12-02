@@ -5,7 +5,8 @@
 ## Decisions to preserve
 
 - Complete the remaining build before requesting owner hands-on testing. Automated verification should still run throughout.
-- Target roughly 168 **credited** hours for one character from Lv 1–150 (4h offline + 4h active per day); roster members can farm insignias concurrently. This is an acceptance goal, **not yet an observed result**.
+- Target roughly 168 **credited** hours for one character from Lv 1–150 (4h offline + 4h active per day); roster members can farm insignias concurrently. This is an acceptance goal, **not yet an observed result**. The EXP budget is now calibrated to measured kill rates rather than the analytical assumption: integrated from `docs/balance/species-tuning-2026-12-02.csv`, a two-character party needs ~171 credited active hours and a solo character ~144. Party is the anchor, because a single multiplier cannot put both on 168.
+- Automated settlement should be a supplement to play, not the game. Measured after the sustain fix, 4h offline pays about 1.02x the active solo rate at every band, so reaching Lv 150 takes ~37 offline nights and almost no active play. Three options are written up in `SPECIES-TUNING-AND-EVIDENCE.md` (offline efficiency multiplier, daily EXP budget, shorter cap); **none are implemented** and the owner picks.
 - Tune monsters individually; do **not** use a single level-only formula. Account for jobs, gear, skills, cards, refinement up to +20, and party support.
 - MVPs live on existing field maps, active play only, roaming and **not aggressive toward ordinary farmers until explicitly engaged**. Farming AoE, taunts, assists, and automated target selection must not pull one incidentally.
 - Replace duplicated weaker MVP-named minibosses with different suitable minibosses, preserving each affected map's miniboss token opportunity and existing progress.

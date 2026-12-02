@@ -55,69 +55,118 @@ Two separate defects, both found by measuring rather than by reading the table.
   old level/stats mismatch. Two new data tests pin the two regressions
   (stats-vs-level coherence, and no field mixing incompatible levels).
 
-## Solo and party results after the change
+## Sustain: what actually killed solo play
 
-30-minute active session, default tactics, one potion stack. `survived` means no
-characters were down at the end.
+Monster ATK was not the only culprit, and the second measure showed it. With the
+ATK curve alone, a solo character still fell over between 8 and 24 minutes from
+Lv 75 up. The cause was that the game had no way to recover HP:
 
-| Lv | Field | Solo | Solo kill rate | Party of 2 |
-|----|-------|------|----------------|-----------|
-| 10 | forest | survived (80% HP) | 561 kills | 1316 kills, 0 down |
-| 25 | payon | survived (60% HP) | 497 | 1230, 0 down |
-| 40 | pyramid-dungeon | survived (82% HP) | 418 | 1418, 0 down |
-| 60 | sphinx | survived (48% HP) | 496 | 1232, 0 down |
-| 75 | clock-tower | down at 1000 s | 279 | 1268, 0 down |
-| 90 | glast-heim | down at 510 s | 130 | 1184, 0 down |
-| 100 | juno-field | down at 1030 s | 223 | 1198, 0 down |
-| 120 | abyss-lake | down at 710 s | 171 | 1184, 0 down |
-| 140 | biolabs-2f | down at 1420 s | 348 | 1146, 0 down |
+- Potions healed a flat **65 HP** at every level. At Lv 1 that is most of the
+  bar; at Lv 100 it is 2% of it.
+- There was **no on-field HP regeneration at all**. `stats().regen` was SP only,
+  so a character's HP on a field only ever went down, and the only recovery was a
+  potion or a party healer.
 
-Read that honestly: solo holds to Lv 60 and then falls over between 8 and 24
-minutes. No party member dies anywhere, at any level, for 30 minutes. The late
-band is still party-shaped. Whether that is acceptable is a design decision, not
-a bug fix: the sustained solo player at Lv 75+ will be revived-in-place or move
-to an easier field. Do not read the table as "solo is viable to 150".
+Both now scale with the character's own pool (`src/sim.js`):
 
-## Offline settlement
+| Constant | Value | Effect |
+|---|---|---|
+| `POTION_HEAL_FRACTION` | 0.18 | a potion heals 18% of max HP, with the old 65 HP kept as a floor |
+| `FIELD_HP_REGEN_PER_SECOND` | 0.0015 | field recovery of 0.15% max HP/s (10 potions' worth per hour is still not free) |
+| `FIELD_HP_REGEN_CEILING` | 0.9 | recovery stops at 90% of max HP, so a comfortable fight is not free |
 
-4-hour capped settlement, same characters:
+The ceiling matters: it means recovery helps a character that is losing more than
+one that is winning, which is the opposite of a flat regen that pins everyone at
+full. A measured sweep of the regen rate (0 to 0.8%/s, four level bands, solo and
+party) showed anything at or above 0.2%/s makes every band unloseable even with
+the potion fix alone, so the chosen 0.15%/s keeps pressure in the fight.
 
-| Lv | Field | Solo offline | Result |
-|----|-------|--------------|--------|
-| 10 | forest | 92,875 XP | survived |
-| 25 | payon | 210,205 XP | survived |
-| 40 | pyramid-dungeon | 2,024,298 XP | 3,426 kills, survived |
-| 60 | sphinx | 2,853,657 XP | 3,935 kills, survived |
-| 75+ | all late fields | — | character ends the session **down** with 223–348 kills |
+## Solo and party results, 30-minute active sessions
 
-Two findings worth more than the numbers:
+Default tactics and one potion stack, seed 11, after both the sustain change and
+the EXP recalibration below.
 
-- **Offline is far richer than active** below Lv 60 (a 4 h offline night at Lv 40
-  produces more XP than 30 minutes of active play by several times over), because
-  offline settlement has no potion limit and no corpse state. That is a design
-  decision to revisit, not something this pass changed.
-- **Late-game solo offline simply stops.** The character is downed early, no
-  manual revival happens offline, and the remaining hours contribute nothing
-  (223 kills at Lv 100 in 4 hours, versus 4,361 for a party). This is honest
-  behaviour rather than a new bug: offline settlement was never allowed to
-  revive. It does mean a solo player at Lv 75+ who closes the tab overnight makes
-  almost no progress.
+| Lv | Field | Solo | Solo kills | Party of 2 |
+|----|-------|------|-----------|-----------|
+| 10 | forest | survived (90% HP) | 566 | 1296 kills, 0 down |
+| 25 | payon | survived (46%) | 506 | 1184, 0 down |
+| 40 | pyramid-dungeon | survived (59%) | 410 | 1406, 0 down |
+| 60 | sphinx | survived (89%) | 496 | 1228, 0 down |
+| 75 | clock-tower | survived (47%) | 499 | 1268, 0 down |
+| 90 | glast-heim | survived (61%) | 447 | 1120, 0 down |
+| 100 | juno-field | survived (84%) | 385 | 1086, 0 down |
+| 120 | abyss-lake | survived (71%) | 408 | 1126, 0 down |
+| 140 | biolabs-2f | survived (90%) | 441 | 1102, 0 down |
 
-## Progression versus the 168-hour goal
+Solo now holds every band for the full session, and the HP numbers do not sit at
+100%: Lv 25 ends at 46% and Lv 75 at 47%, so the field is still applying
+pressure. No party member dies at any level. This is the "buff sustain, do not
+nerf ATK" direction the owner chose, and it is a single seed: the shape is the
+finding, not the third digit.
 
-Integrating the measured spot rates over the shipped base EXP curve
-(`baseNeed`, 214.4M total for 1→150):
+## Offline settlement (proposal, not a change)
 
-- solo, active: **~89 hours** 1→150;
-- party of 2, active: **~107 hours**.
+4-hour capped settlement, same characters, after the sustain fix:
 
-Both are below the owner's ~168 credited-hour goal before any offline time is
-counted, and far below once a few offline nights are included. The curve is not
-the binding constraint; the measured kill rate is higher than the analytical
-8-kill/min assumption the goal was built on. The per-band split is dominated by
-Lv 120–149 (about 27 + 21 hours even solo). Treat both as a floor, since the
-integration uses spot rates measured at one seed and assumes a player always
-farms a spot matching their level.
+| Lv | Field | 4h offline XP | Solo down? |
+|----|-------|---------------|-----------|
+| 10 | forest | 109,122 | no |
+| 25 | payon | 270,253 | no |
+| 40 | pyramid-dungeon | 2,115,894 | no |
+| 60 | sphinx | 2,913,119 | no |
+| 75 | clock-tower | 4,426,737 | no |
+| 90 | glast-heim | 7,861,656 | no |
+| 100 | juno-field | 6,455,768 | no |
+| 120 | abyss-lake | 10,983,675 | no |
+| 140 | biolabs-2f | 12,334,487 | no |
+
+The sustain fix also removed the "offline simply stops above Lv 75" problem, and
+that exposes the other half: offline is now worth **1.02x the active solo rate at
+every band** (offline XP/min tracks active XP/min within 10% from Lv 10 to 140).
+Two problems the owner asked to have described before they are changed:
+
+1. **Offline is not a supplement, it is the game.** With a 4h cap, reaching Lv 150
+   takes about 37 offline nights and roughly zero active hours. The active loop is
+   optional, which makes gear, positioning, tactics and parties optional too.
+2. **The cap is a duration, not a budget.** 4h offline at Lv 140 pays 12.3M XP,
+   which is about one and a half levels at that point (`baseNeed(140)` is 5.5M);
+   4h at Lv 10 pays 109K, which is many levels. So the cap rewards being parked
+   in the late band for long stretches.
+
+Options, cheapest first:
+
+- **A. Offline efficiency multiplier** (recommended). Pay offline at, say, 35–50%
+  of the measured active rate. No new mechanics, no new save state, and it keeps
+  the 4h cap and the "no offline combat, no offline bosses" rule intact.
+- **B. Daily offline EXP budget** scaled to `baseNeed(current level)`, so a night
+  can never pay more than a fixed fraction of a level. Fixes the late-band
+  inflation precisely, but adds a second cap the UI has to explain.
+- **C. Leave the rate and cut the cap** to ~1h. Blunt: it also cuts the early
+  bands, where offline is the only sane way for a new player to progress while
+  learning the systems.
+
+None of these are implemented. The numbers to tune against are in the table
+above and in `docs/balance/species-tuning-2026-12-02.csv`.
+
+## Progression and the 168-hour goal
+
+The EXP budget was recalibrated to the measured kill rate rather than the
+analytical 8-kills-a-minute assumption it was built on
+(`PROGRESSION_SCALE`, `MEASURED_GAP_FACTOR = 0.6` in `src/data.js`). The shipped
+budget is now 342,960,270 base EXP for 1→150, up from 214,350,166.
+
+Integrated against the measured rates:
+
+| Path | Hours to Lv 150 (active) | Versus ~168h goal |
+|---|---|---|
+| Solo | ~144 | 14% under |
+| Party of 2 | ~171 | 2% over |
+
+A single multiplier cannot put both paths on 168, because measured solo kill rate
+is higher than party kill rate. Party is used as the anchor: it is the intended
+way to play and the slower path, so solo undershoots the goal rather than the
+target being unreachable for a party. This is a judgement call, stated here so it
+can be reversed with one constant.
 
 ## Not measured / not claimed
 
@@ -125,6 +174,9 @@ farms a spot matching their level.
   not installed here), no multi-seed distribution, no +4/+20 gear arm, no
   support/healer variant beyond the one party composition used above, and no boss
   or MVP difficulty claim. MVPs are still gated off.
+- The sustain numbers were only swept for the regen rate. Potion fraction, potion
+  price, `MAX_POTIONS` and the retreat threshold were not swept, and a character
+  with no potions at all was not measured separately.
 - The four approved strong-trial boss HP/ATK values are untouched.
 - Tuning the starter species (`FIELD_MONSTER_TUNING`, 20 hand-authored species)
   was left alone on purpose; they are the only species outside the curve and a

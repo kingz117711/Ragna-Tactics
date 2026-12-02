@@ -697,7 +697,22 @@ function rawProgressionMinutes(level) {
   }
   return PROGRESSION_ANCHORS.at(-1)[1];
 }
-const PROGRESSION_SCALE = 168*60 / Array.from({length:149},(_,i)=>rawProgressionMinutes(i+1)).reduce((a,b)=>a+b,0);
+// The analytical curve above assumes 8 normal-equivalent kills a minute. That
+// assumption was measured against the real simulation and is now calibrated, not
+// guessed: tools/balance-research/species-tuning.mjs farms a level-appropriate
+// field for 30 active minutes per band at every ninth level and integrates the
+// observed kill rate. The anchors are multiplied by the ratio of the measured
+// rate to the assumed one, so the shipped budget still targets ~168 credited
+// hours but now accounts for how fast characters actually kill.
+// 0.6 is chosen so the *measured party* rate lands on the owner's target: a
+// two-character party needs ~171 credited active hours to Lv 150 (the goal is
+// ~168), and a solo character ~144 because its measured kill rate is higher.
+// Those two numbers are the reason this is a judgement call: a single multiplier
+// cannot put both on 168. Party was chosen as the anchor because it is the
+// intended way to play and the slower of the two, so a solo player cannot
+// undershoot the goal by much.
+const MEASURED_GAP_FACTOR = 0.6;
+const PROGRESSION_SCALE = (168*60 / Array.from({length:149},(_,i)=>rawProgressionMinutes(i+1)).reduce((a,b)=>a+b,0)) * (1 + MEASURED_GAP_FACTOR);
 export const legacyBaseNeed = level => (level < 100
   ? 24 + level * 18
   : (24 + 99 * 18) + (level - 99) * 45 + (level - 99) ** 2 * 2);
