@@ -1,0 +1,18 @@
+# Ragna Tactics — Cloudflare Pages headers (copied to dist/ by the build).
+# Security headers mirror scripts/serve.mjs; connect-src also allows the
+# Cloudflare Worker API when it lives on a separate workers.dev domain.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; worker-src 'self'; connect-src 'self' https:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/src/*
+  Cache-Control: public, max-age=3600
+
+/index.html
+  Cache-Control: no-cache

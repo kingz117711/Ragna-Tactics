@@ -10,6 +10,38 @@ const validPet = pet => valid(pet && typeof pet === 'object' && typeof pet.uid =
 
 export const SAVE_KEY = 'ragna-tactics:save:v1';
 export const BACKUP_KEY = 'ragna-tactics:backup:v1';
+// Visible autosave cadence. Safety saves still happen on every accepted
+// command and on hide/close; this interval only drives the periodic save
+// (and the cloud sync that rides on it).
+export const AUTOSAVE_INTERVAL_MS = 60_000;
+export const MAX_GUILD_SLOTS = 3;
+// Slot-aware keys. Slot 1 of the synthetic test session (profile id
+// "guest", see auth.js testSession) keeps the legacy keys above so old
+// saves, exports and browser tests keep working; every other
+// profile/slot gets its own pair. Profile ids are the lower-cased
+// username (see auth.js), already restricted to [a-z0-9_-].
+export function saveKeysFor(profileId, slot) {
+  const id = String(profileId || 'guest').toLowerCase();
+  const n = Number.isInteger(slot) ? slot : 1;
+  if (id === 'guest' && n === 1) return { saveKey: SAVE_KEY, backupKey: BACKUP_KEY };
+  return { saveKey: `ragna-tactics:save:v1:${id}:${n}`, backupKey: `ragna-tactics:backup:v1:${id}:${n}` };
+}
+// Copy a legacy save into a profile slot's keys when the slot is still
+// empty. Returns true when a copy was made. Never overwrites an existing
+// slot save and never deletes the legacy copy.
+export function migrateLegacySave(storage, profileId, slot = 1) {
+  try {
+    const { saveKey, backupKey } = saveKeysFor(profileId, slot);
+    if (saveKey === SAVE_KEY) return false;
+    if (storage.getItem(saveKey)) return false;
+    const legacy = storage.getItem(SAVE_KEY);
+    if (!legacy) return false;
+    storage.setItem(saveKey, legacy);
+    const legacyBackup = storage.getItem(BACKUP_KEY);
+    if (legacyBackup && !storage.getItem(backupKey)) storage.setItem(backupKey, legacyBackup);
+    return true;
+  } catch { return false; }
+}
 const finite = (v, low = 0, high = 1e12) => typeof v === 'number' && Number.isFinite(v) && v >= low && v <= high;
 const text = (v, max = 100) => typeof v === 'string' && v.length <= max;
 // Returning characters retain their last field coordinates until redeployment.
@@ -447,20 +479,24 @@ export function decodeSave(raw, now = Date.now()) {
   ensureRecords(state);
   return { state, elapsed: Math.max(0, (now - envelope.savedAt) / 1000), savedAt: envelope.savedAt };
 }
-export function loadGame(storage, now = Date.now()) {
-  const raw = storage.getItem(SAVE_KEY);
+export function loadGame(storage, now = Date.now(), keys = null) {
+  const saveKey = keys?.saveKey || SAVE_KEY;
+  const backupKey = keys?.backupKey || BACKUP_KEY;
+  const raw = storage.getItem(saveKey);
   if (!raw) return { state: createGame(), elapsed: 0, fresh: true };
   try { return decodeSave(raw, now); }
   catch (error) {
-    const backup = storage.getItem(BACKUP_KEY);
+    const backup = storage.getItem(backupKey);
     if (backup) {
       try { return { ...decodeSave(backup, now), warning: 'The latest save could not be read. Your previous checkpoint was restored.' }; } catch { /* Preserve both files; let the player choose recovery. */ }
     }
     throw new Error('Your save could not be read. Export it from the recovery screen before starting a new save.', { cause: error });
   }
 }
-export function saveGame(storage, state, now = Date.now()) {
-  const previous = storage.getItem(SAVE_KEY);
-  if (previous) { try { decodeSave(previous, now); storage.setItem(BACKUP_KEY, previous); } catch { /* Do not overwrite a good backup with corrupt data. */ } }
-  storage.setItem(SAVE_KEY, encodeSave(state, now));
+export function saveGame(storage, state, now = Date.now(), keys = null) {
+  const saveKey = keys?.saveKey || SAVE_KEY;
+  const backupKey = keys?.backupKey || BACKUP_KEY;
+  const previous = storage.getItem(saveKey);
+  if (previous) { try { decodeSave(previous, now); storage.setItem(backupKey, previous); } catch { /* Do not overwrite a good backup with corrupt data. */ } }
+  storage.setItem(saveKey, encodeSave(state, now));
 }

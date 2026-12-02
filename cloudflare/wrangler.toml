@@ -1,0 +1,20 @@
+# Ragna Tactics — Cloudflare Worker (accounts + cloud saves)
+# Docs: docs/CLOUDFLARE.md
+name = "ragna-tactics-api"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+
+# One-time setup:
+#   wrangler d1 create ragna-tactics-db
+#   wrangler d1 execute ragna-tactics-db --file=schema.sql
+# Then paste the real database_id below and run: wrangler deploy
+[[d1_databases]]
+binding = "DB"
+database_name = "ragna-tactics-db"
+database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+
+[vars]
+# Comma-separated list of game origins allowed to call this API.
+# Leave empty to allow any origin (fine for a single-player game;
+# tighten this to your Pages domain once you know it).
+ALLOWED_ORIGINS = ""

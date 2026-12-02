@@ -7,6 +7,7 @@ if (output !== root + sep + 'dist') throw new Error('Refusing to clean a path ou
 await rm(output, { recursive: true, force: true });
 await mkdir(output);
 await cp(resolve(root, 'index.html'), resolve(output, 'index.html'));
+await cp(resolve(root, 'public/_headers'), resolve(output, '_headers'));
 await cp(resolve(root, 'src'), resolve(output, 'src'), { recursive: true });
 await cp(resolve(root, 'public/assets'), resolve(output, 'assets'), { recursive: true,
   filter: path => !/[\\/]world-art[\\/][^\\/]+[\\/](detail|ground\.webp|overview\.webp)$/.test(path) });

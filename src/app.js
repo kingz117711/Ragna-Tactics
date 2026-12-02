@@ -3,13 +3,16 @@ import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forg
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
 
-import { SAVE_KEY, loadGame, saveGame, encodeSave, decodeSave } from './persistence.js';
+import { SAVE_KEY, BACKUP_KEY, AUTOSAVE_INTERVAL_MS, saveKeysFor, migrateLegacySave, loadGame, saveGame, encodeSave, decodeSave } from './persistence.js';
 import { Sprites } from './sprites.js';
 import { Renderer } from './renderer.js';
 import {onFloor,projectedFloorAt} from './dungeon-navigation.js';
 import { acknowledgePoint } from './feedback.js';
 import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js';
-import { readGmFlag, writeGmFlag, gmPanel, gmLink } from './gm.js';
+import { gmPanel } from './gm.js';
+import { getSession, setSession, clearSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudPutSave, cloudLogout } from './auth.js';
+import { renderLoginScreen, renderGuildSelect } from './login.js';
+import { mountGmConsole, gmActionFor } from './gm-console.js';
 import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateTabChange } from './ui-motion.js';
 
 const $ = id => document.getElementById(id);
@@ -18,6 +21,11 @@ const number = value => Math.floor(value).toLocaleString();
 const duration = seconds => seconds >= 3600 ? `${(seconds / 3600).toFixed(1)}h` : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
 let state, renderer, sprites, ready = false, writable = false, settling = false, selected = new Set(['c1', 'c2']);
 let hovered = null, orderMode = null, coachDismissed = false, saveError = false, hiddenAt = null;
+// Account + guild-slot session (see auth.js / login.js). `currentKeys`
+// points persistence at this account's slot; guests keep the legacy keys.
+let currentSession = null, currentKeys = saveKeysFor('guest', 1);
+let saveDirty = false, cloudSyncing = false;
+let gmConsole = null;
 let previewPointer = null;
 const radiusControl = $('hunt-radius');
 for (const radius of HUNT_RADII) radiusControl.add(new Option(String(radius), String(radius)));
@@ -32,10 +40,10 @@ let guideElementFilter = 'all', guideSearchQuery = '', codexSection = 'all';
 let atlasRegion = '', atlasQuery = '', deploymentDraft = null;
 let atlasLevel = '', atlasPlayable = false, atlasFromDeployment = false;
 let activeMapRegion = null, mapRegionOpener = null;
-// GM tools are opt-in: `?gm=1` in the URL enables the tab on this device and the
-// choice persists, so a reload does not lose it. Turning the tab off from inside
-// the panel clears the flag again.
-let gmEnabled = readGmFlag(location.search, localStorage);
+// GM tools are server-gated: the tab exists only while the signed-in
+// account carries the GM flag (users.is_gm in Cloudflare D1). There is no
+// client-side opt-in — gmEnabled mirrors session.isGm.
+let gmEnabled = false;
 const DISPLAY_KEY = 'ragna-tactics-display';
 const mapPreview=id=>MAPS[id]?.importedSource?`/assets/imported-maps/${id}/preview.webp`:`/assets/world-art/${id}/preview.webp`;
 function readDisplaySettings() {
@@ -90,7 +98,7 @@ function saveChatUi() {
   catch { /* Noncritical device preferences must not interrupt chat or gameplay. */ }
 }
 $('atlas-count').textContent = ATLAS_SIZE + ' destinations';
-let toastTimer, accumulator = 0, lastTime = performance.now(), lastUI = 0, lastMinimap = 0, lastSave = performance.now(), inspectorKey = '';
+let toastTimer, accumulator = 0, lastTime = performance.now(), lastUI = 0, lastMinimap = 0, lastSave = performance.now(), inspectorKey = '', lastMapSig = null;
 const modal = $('modal');
 const HUB_GROUPS = [
   [['merchant', 'Merchant'], ['bag', 'Guild Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
@@ -141,11 +149,51 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   if (!quiet) toast({ party: 'Party formed. Deploy it as one group from the Party section.', 'party-join': 'Adventurers joined the party.', disband: 'Party disbanded.', 'potion-buy': 'Red Potions bought.', split: 'Selected adventurers are now independent.', resume: 'Farming assignments resumed.', hold: 'Holding position. Nearby enemies will be engaged.', retreat: 'Returning to camp — casting for 3 seconds. Move to cancel.', recover: 'Rested and ready for the next expedition.', promote: 'Job advancement complete. Your adventurer is ready for a new path.', recruit: 'A new Novice joined your roster.' }[cmd.type] || 'Orders received.');
   persist(); renderUI(); renderWorkspace(); return true;
 }
+function accountLabel() {
+  if (!currentSession || currentSession.mode === 'test') return 'Saved on this device';
+  return `Saved · ${currentSession.username} · Slot ${currentSession.slot}`;
+}
 function persist() {
   if (!writable || !state || settling) return;
   // Closing a hidden tab must retain its last simulated checkpoint time.
-  try { saveGame(localStorage, state, hiddenAt || Date.now()); saveError = false; $('save-status').textContent = 'Saved on this device'; $('save-dot').style.background = ''; }
+  try {
+    saveGame(localStorage, state, hiddenAt || Date.now(), currentKeys);
+    saveError = false; saveDirty = true;
+    $('save-status').textContent = accountLabel();
+    $('save-dot').style.background = '';
+    lastSave = performance.now();
+  }
   catch { if (!saveError) toast('Saving is unavailable. Export your save from Settings to keep your progress.'); saveError = true; $('save-status').textContent = 'Save unavailable — export your save'; $('save-dot').style.background = '#dfa18d'; }
+}
+// Cloud sync rides on the 1-minute autosave (and explicit Save now /
+// logout). Local saves still happen on every order, so a failed sync
+// never loses progress — it just stays local until the next minute.
+async function syncCloudSave(force = false) {
+  if (!currentSession || currentSession.mode !== 'cloud' || !currentSession.token || !state || !writable) return false;
+  if (!force && !saveDirty) return false;
+  if (cloudSyncing) return false;
+  cloudSyncing = true;
+  try {
+    const raw = localStorage.getItem(currentKeys.saveKey);
+    if (!raw) return false;
+    const envelope = JSON.parse(raw);
+    await cloudPutSave(currentSession.apiBase || getApiBase(localStorage, currentSession), currentSession.token, currentSession.slot, envelope);
+    saveDirty = false;
+    $('save-status').textContent = `${accountLabel()} · ☁ synced`;
+    return true;
+  } catch {
+    $('save-status').textContent = `${accountLabel()} · ☁ pending`;
+    return false;
+  } finally { cloudSyncing = false; }
+}
+function updateSaveCountdown(now) {
+  const el = $('save-countdown');
+  if (!el || !ready) return;
+  const remaining = Math.max(0, Math.ceil((AUTOSAVE_INTERVAL_MS - (now - lastSave)) / 1000));
+  const text = `next ${Math.floor(remaining / 60)}:${String(remaining % 60).padStart(2, '0')}`;
+  // Write only when the displayed second changes — a per-frame DOM write
+  // costs style/layout work in the render loop.
+  if (el.textContent !== text) el.textContent = text;
 }
 function atlasResults() {
   const range = atlasLevel === '' ? null : ATLAS_LEVELS[Number(atlasLevel)];
@@ -2123,13 +2171,50 @@ function gmOrigin() {
 }
 function toggleGm(on) {
   gmEnabled = on;
-  writeGmFlag(on, localStorage);
   $('gm-button').hidden = !on;
-  if (!on) toast('GM tab hidden. Add ?gm=1 to the address bar to bring it back.');
-  else toast('GM tools enabled on this device.');
+  if (!on) { gmConsole?.close(); toast('GM tab hidden.'); }
+  else toast('GM tools enabled.');
+}
+function openGmConsole() {
+  if (!gmEnabled) return;
+  if (!gmConsole) {
+    gmConsole = mountGmConsole($('gm-console'), {
+      run: handleGmConsoleCommand,
+      onPanel: () => { gmConsole?.close(); showGm(); },
+    });
+  }
+  gmConsole.open();
+}
+// Console commands map onto the same GM actions as the panel buttons.
+// Console-local commands (whoami/save/panel/logout/hide) are handled here.
+async function handleGmConsoleCommand(parsed) {
+  if (parsed.name === 'whoami') {
+    const s = currentSession || testSession();
+    return `Signed in as ${s.username} (${s.mode}) · GM: ${gmEnabled ? 'on' : 'off'} · Guild slot ${s.slot} · Saves every minute + on every order.`;
+  }
+  if (parsed.name === 'save') { persist(); await syncCloudSave(true); return saveError ? 'Save unavailable — export a backup.' : 'Saved.'; }
+  if (parsed.name === 'panel') { gmConsole?.close(); showGm(); return 'Opened the full GM panel.'; }
+  if (parsed.name === 'hide') { toggleGm(false); return 'GM tab hidden.'; }
+  if (parsed.name === 'logout') { await logout(); return 'Saving and returning to login…'; }
+  const mapped = gmActionFor(parsed);
+  if (!mapped) return `No GM action for "${parsed.name}". Type "help".`;
+  const extra = { ...mapped.extra };
+  if (['fx-all', 'fx-one'].includes(mapped.action)) extra.point = gmOrigin();
+  const ok = gmAction(mapped.action, extra);
+  return ok ? `Done: ${parsed.name}.` : 'Command failed — see the message above.';
+}
+async function logout() {
+  persist();
+  await syncCloudSave(true);
+  if (currentSession?.mode === 'cloud' && currentSession.token) {
+    await cloudLogout(currentSession.apiBase || getApiBase(localStorage, currentSession), currentSession.token).catch(() => {});
+  }
+  clearSession(localStorage);
+  location.reload();
 }
 function settings() {
-  showModal('Your adventure, at your pace.', `<p>Your progress saves automatically on this device. Export a copy to keep a backup or move to another browser. Single-player progress is local; multiplayer will arrive in a later phase.</p>
+  const gmAccount = Boolean(currentSession?.isGm);
+  showModal('Your adventure, at your pace.', `<p>Your progress saves every minute, plus on every order and when you leave — ${currentSession && currentSession.mode !== 'test' ? `as <strong>${esc(currentSession.username)}</strong> (slot ${currentSession.slot})${currentSession.mode === 'cloud' ? ', synced to the cloud' : ''}` : 'on this device'}. Export a copy to keep a backup or move to another browser. Multiplayer will arrive in a later phase.</p>
   <h3>Interface theme</h3>
   <div class="theme-picker-grid" role="group" aria-label="Interface theme">
     <button type="button" class="theme-option-btn" data-theme-pick="dark" aria-pressed="${displaySettings.theme === 'dark'}">
@@ -2142,7 +2227,7 @@ function settings() {
     </button>
   </div>
   <h3>Save data</h3>
-  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning; select one and choose Revive in the Party tab to revive in place for free. During MVP fights, manual revives have a provisional 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div><h3>Developer tools</h3><p>GM tools are a testing playground: max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are hidden by default.${gmEnabled ? ' The GM tab is currently on.' : ''} Re-enable the tab any time by opening <code>${esc(gmLink(location.href))}</code>.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM tools' : 'Enable GM tools'}</button></div>
+  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button><button data-modal-action="logout">Log out</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning; select one and choose Revive in the Party tab to revive in place for free. During MVP fights, manual revives have a provisional 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div>${gmAccount ? `<h3>Developer tools</h3><p>GM tools are a testing playground: a command console (top-bar GM button or <code>\`</code>) plus the full panel — max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are available because this account carries the GM flag.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM console' : 'Open GM tools'}</button></div>` : ''}
   <h3>Start over</h3><button class="danger-button" data-modal-action="reset" style="padding:10px 15px">Start a new save…</button>`, 'SETTINGS & FIELD GUIDE');
   $('combat-text').value = displaySettings.combatText;
   $('combat-shake').checked = displaySettings.cameraShake;
@@ -2620,8 +2705,9 @@ document.addEventListener('click', event => {
   if (modalAction === 'shop') { shop(); return; }
   if (modalAction === 'export') { persist(); download(encodeSave(state), 'ragna-tactics-save.json'); }
   if (modalAction === 'import') $('import-file').click();
-  if (modalAction === 'save') { persist(); toast(saveError ? 'Save unavailable. Export a backup instead.' : 'Your save is kept on this device.'); }
-  if (modalAction === 'gm') { closeModal(); toggleGm(true); showGm(); }
+  if (modalAction === 'save') { persist(); syncCloudSave(true); toast(saveError ? 'Save unavailable. Export a backup instead.' : 'Your save is kept on this device.'); }
+  if (modalAction === 'logout') { closeModal(); logout(); }
+  if (modalAction === 'gm') { closeModal(); if (!gmEnabled) toggleGm(true); openGmConsole(); }
   if (modalAction === 'reset-chat') {
     try { localStorage.removeItem(CHAT_UI_KEY); } catch { /* non-critical */ }
     chatUi.tab = 'world'; chatUi.size = 'm'; chatUi.minimized = false;
@@ -2631,7 +2717,7 @@ document.addEventListener('click', event => {
     return;
   }
   if (modalAction === 'reset') showModal('Begin another story?', '<p>This replaces the save on this device. Export your current save first if you want to keep it.</p><div class="modal-footer"><button data-modal-action="export">Export current save</button><button data-modal-action="reset-confirm" class="danger-button">Replace with a new save</button></div>');
-  if (modalAction === 'reset-confirm') { localStorage.removeItem(SAVE_KEY); location.reload(); }
+  if (modalAction === 'reset-confirm') { localStorage.removeItem(currentKeys.saveKey); localStorage.removeItem(currentKeys.backupKey); location.reload(); }
 });
 document.addEventListener('change', event => {
   const control = event.target;
@@ -2709,10 +2795,10 @@ if ($('sidebar-toggle')) {
   };
 }
 $('gm-button').hidden = !gmEnabled;
-$('gm-button').onclick = showGm;
+$('gm-button').onclick = openGmConsole;
 $('recruit-button').onclick = recruit; $('settings-button').onclick = settings; $('bag-button').onclick = bag; $('guide-button').onclick = fieldGuide; $('bounty-button').onclick = bountyBoard; $('book-button').onclick = collectionBook; $('pets-button').onclick = petsModal; $('guild-button').onclick = guildPanel; $('storage-button').onclick = storage; $('world-button').onclick = () => worldOverview();
 $('modal-close').onclick = closeModal;
-$('save-button').onclick = () => { persist(); toast(saveError ? 'Export your save to preserve progress.' : 'Saved.'); };
+$('save-button').onclick = async () => { persist(); await syncCloudSave(true); toast(saveError ? 'Export your save to preserve progress.' : 'Saved.'); };
 $('zoom-in').onclick = () => { renderer.zoom(1.18); renderUI(); }; $('zoom-out').onclick = () => { renderer.zoom(1 / 1.18); renderUI(); };
 $('fit-camera').onclick = () => { renderer.fit(); renderUI(); };
 $('grid-button').onclick = () => { renderer.grid = !renderer.grid; $('grid-button').setAttribute('aria-pressed', renderer.grid); };
@@ -2957,6 +3043,7 @@ document.addEventListener('keydown', event => {
   else if (key === '-') renderer.zoom(1 / 1.15);
   else if ({ r: 'resume', t: 'retreat' }[key]) issue({ type: { r: 'resume', t: 'retreat' }[key] });
   else if (key === 'o') autoBattleDialog();
+  else if (event.key === '`' && gmEnabled) { gmConsole?.isOpen?.() ? gmConsole.close() : openGmConsole(); }
   else return;
   event.preventDefault(); renderUI();
 });
@@ -2976,6 +3063,11 @@ function frame(now) {
     tick(state);
     accumulator -= STEP;
   }
+  // Safety save when a unit changes maps (retreat arrival, expedition,
+  // farm switch): meaningful progress lands between minute ticks.
+  const mapSig = state.characters.map(c => c.mapId || '-').join('|');
+  if (lastMapSig !== null && mapSig !== lastMapSig) persist();
+  lastMapSig = mapSig;
   const preview = orderMode === 'rally' && previewPointer ? renderer.world(previewPointer.x, previewPointer.y) : null;
   renderer.autoBattlePreview = autoRangePreview();
   renderer.draw(state, selected, hovered, accumulator, preview && { ...preview, radius: Number(radiusControl.value) }, elapsed);
@@ -2985,28 +3077,56 @@ function frame(now) {
     lastMinimap = now;
   }
   if (now - lastUI > 500) { renderUI(); lastUI = now; }
-  if (now - lastSave > 5000) { persist(); lastSave = now; }
+  updateSaveCountdown(now);
+  if (now - lastSave >= AUTOSAVE_INTERVAL_MS) { persist(); syncCloudSave(); }
 }
 function failure(message, recoverable = false) {
+  $('login-screen').hidden = true;
   $('loading').hidden = false; $('loading-text').textContent = message;
   if (recoverable) {
     const div = document.createElement('div'); div.className = 'recovery-actions';
-    const exportButton = document.createElement('button'); exportButton.textContent = 'Export unreadable save'; exportButton.onclick = () => download(localStorage.getItem(SAVE_KEY) || '', 'ragna-tactics-recovery.json');
-    const reset = document.createElement('button'); reset.textContent = 'Start a new save'; reset.onclick = () => { if (confirm('Replace the unreadable local save? Export it first if you want to keep it.')) { localStorage.removeItem(SAVE_KEY); location.reload(); } };
+    const exportButton = document.createElement('button'); exportButton.textContent = 'Export unreadable save'; exportButton.onclick = () => download(localStorage.getItem(currentKeys.saveKey) || '', 'ragna-tactics-recovery.json');
+    const reset = document.createElement('button'); reset.textContent = 'Start a new save'; reset.onclick = () => { if (confirm('Replace the unreadable local save? Export it first if you want to keep it.')) { localStorage.removeItem(currentKeys.saveKey); localStorage.removeItem(currentKeys.backupKey); location.reload(); } };
     div.append(exportButton, reset); $('loading').append(div);
   }
 }
 async function acquireWriter() {
   if (!navigator.locks) throw new Error('This browser cannot safely coordinate saves. Open the game in a current Chrome, Edge, Firefox, or Safari browser on localhost or HTTPS.');
   return new Promise(resolve => {
-    navigator.locks.request('ragna-tactics:guild-writer', { ifAvailable: true }, async lock => {
+    navigator.locks.request(`ragna-tactics:guild-writer:${currentKeys.saveKey}`, { ifAvailable: true }, async lock => {
       if (!lock) { resolve(false); return; }
       resolve(true);
       await new Promise(() => {}); // Browser releases the lock when this tab closes.
     }).catch(() => resolve(false));
   });
 }
-async function start() {
+// Pull a newer cloud save down before booting, so the newest copy wins.
+// Never overwrites a newer local save; failures stay local.
+async function pullCloudSave() {
+  if (!currentSession || currentSession.mode !== 'cloud' || !currentSession.token) return;
+  try {
+    const data = await cloudGetSave(currentSession.apiBase || getApiBase(localStorage, currentSession), currentSession.token, currentSession.slot);
+    const envelope = data?.envelope;
+    if (!envelope || envelope.format !== 'ragna-tactics') return;
+    const localRaw = localStorage.getItem(currentKeys.saveKey);
+    let localSavedAt = 0;
+    try { localSavedAt = JSON.parse(localRaw || '{}').savedAt || 0; } catch { localSavedAt = 0; }
+    if (!localRaw || (envelope.savedAt || 0) > localSavedAt) {
+      localStorage.setItem(currentKeys.saveKey, JSON.stringify(envelope));
+    }
+  } catch { /* offline or not deployed: local save is authoritative */ }
+}
+async function enterGame(session) {
+  currentSession = session;
+  setSession(localStorage, session);
+  currentKeys = saveKeysFor(session.profileId, session.slot);
+  migrateLegacySave(localStorage, session.profileId, session.slot);
+  // GM tools exist only for accounts flagged GM by the server (D1).
+  if (session.isGm && !gmEnabled) { gmEnabled = true; $('gm-button').hidden = false; }
+  $('login-screen').hidden = true;
+  $('loading').hidden = false;
+  $('loading-text').textContent = 'Gathering your adventurers…';
+  await pullCloudSave();
   try {
     writable = await acquireWriter();
     if (!writable) { failure('Your game is already open in another tab. Close that tab, then reload this one to continue.'); return; }
@@ -3019,12 +3139,45 @@ async function start() {
     // harness: scheduling counters and the live camera without touching UI state.
     window.__ragnaDebug = { renderer };
     let loaded;
-    try { loaded = loadGame(localStorage); } catch (err) { failure(err.message, true); return; }
+    try { loaded = loadGame(localStorage, Date.now(), currentKeys); } catch (err) { failure(err.message, true); return; }
     state = loaded.state; syncAmbientMap(renderer.mapId); await Promise.all([settle(loaded.elapsed), renderer.fieldArt.select(renderer.mapId)]);
-    ready = true; $('loading').hidden = true; renderUI(); persist();
+    ready = true; $('loading').hidden = true; renderUI(); persist(); syncCloudSave(true);
     if (loaded.warning) toast(loaded.warning);
     lastTime = performance.now(); requestAnimationFrame(frame);
   } catch (err) { ready = false; failure(err.message + ' Reload to try again.'); console.error(err); }
+}
+function showGuildSelect(session) {
+  renderGuildSelect($('login-screen'), {
+    storage: localStorage,
+    session,
+    handlers: {
+      onSlotChange: slot => setSession(localStorage, { ...session, slot }),
+      onEnter: next => enterGame(next),
+      onLogout: () => logout(),
+    },
+  });
+}
+async function start() {
+  // Automated tests and ?skip-login=1 boot straight into the world with a
+  // synthetic test session (legacy keys), so the existing suites need no
+  // login clicks. ?login=1 forces the gate even under Playwright.
+  if (shouldSkipLogin(location.search)) {
+    const existing = getSession(localStorage);
+    await enterGame(existing || testSession());
+    return;
+  }
+  const session = getSession(localStorage);
+  // The account gate replaces the boot splash: hide the world-loading
+  // overlay (same z-index, later in the DOM) so the login screen is
+  // actually visible and clickable. enterGame() re-shows it on entry.
+  $('loading').hidden = true;
+  if (session) { showGuildSelect(session); return; }
+  renderLoginScreen($('login-screen'), {
+    storage: localStorage,
+    handlers: {
+      onCloudSession: ({ username, token, isGm, apiBase }) => showGuildSelect({ mode: 'cloud', username, profileId: username.toLowerCase(), token, isGm, slot: 1, apiBase }),
+    },
+  });
 }
 start();
 

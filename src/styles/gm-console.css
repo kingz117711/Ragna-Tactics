@@ -1,0 +1,74 @@
+/* GM console drawer (see gm-console.js). Dark terminal look in both themes. */
+
+#gm-console {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: min(860px, calc(100vw - 24px));
+  max-height: min(46dvh, 420px);
+  z-index: 150;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  border: 1px solid var(--border-strong);
+  border-bottom: none;
+  background: rgba(13, 19, 27, 0.94);
+  color: #d7e3f0;
+  box-shadow: var(--shadow-modal);
+  backdrop-filter: var(--glass-blur-heavy);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  font-size: 12.5px;
+}
+
+.gm-console-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(226, 236, 248, 0.14);
+}
+.gm-console-head strong { color: #e6c67c; letter-spacing: 0.06em; }
+.gm-console-hint { flex: 1; color: #8fa6bd; font-size: 11px; }
+.gm-console-head button {
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(226, 236, 248, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: #d7e3f0;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11.5px;
+}
+
+.gm-console-log {
+  flex: 1;
+  overflow: auto;
+  padding: 10px 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  line-height: 1.5;
+}
+.gm-console-line.echo { color: #e6c67c; }
+.gm-console-line.error { color: #f0a49b; }
+
+.gm-console-form {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px 12px;
+  border-top: 1px solid rgba(226, 236, 248, 0.14);
+}
+.gm-console-form > span { color: #e6c67c; }
+.gm-console-form input {
+  flex: 1;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(226, 236, 248, 0.22);
+  background: rgba(255, 255, 255, 0.06);
+  color: #eef4fb;
+  font: inherit;
+}
+.gm-console-form input:focus { outline: 2px solid #e6c67c; outline-offset: 1px; }
+.gm-console-form button { padding: 8px 16px; }

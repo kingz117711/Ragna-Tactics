@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-02 — Login, guild slots, GM console, minute saves, Cloudflare setup
+
+- Added a Prontera-Grind style login flow (account → guild slot → game): cloud accounts against a new Cloudflare Worker + D1 API (`cloudflare/`). The game is fully cloud — everyone registers a real account; there are no guest or device-local accounts. Each account has three guild slots with independent saves; old saves migrate without loss. See `docs/CLOUDFLARE.md` for Pages + Worker deployment.
+- Added a GM command console (top-bar GM button or `` ` ``) on top of the existing GM panel. Every console command maps to the same validated GM actions, so saves stay valid. GM tools are server-gated: the console, panel, shortcut and settings entry appear only for accounts flagged `is_gm` in D1 — no client-side `?gm=1` opt-in, and nothing GM-related is offered on the login screen.
+- Autosave is now every minute with a visible countdown, while safety saves on every order, on hide/close, and when a unit changes maps (retreat arrival, expedition, farm switch) are kept. Cloud saves sync on the minute tick, on Save now, and on logout; a failed sync stays local and retries next minute.
+- Added Pages `_headers` (security + cache) copied into `dist/` by the build. Cloud saves are per-account storage, not authoritative anti-cheat — see the limits in `docs/CLOUDFLARE.md`.
+- The dev server (`npm start`) now serves a same-origin in-memory `/api` account server so the cloud-only login flow can be exercised without a deployed Worker, including a dev-only seeded GM account (`gmtest`).
+
 ## 2026-11-30 — Field MVP safety foundation (not activated)
 
 - Added explicit participant consent for test-injected field MVPs, safeguards against automatic farming and collateral pulls, field MVP revival cooldown, save validation and offline/hidden-tab suspension. Added prototype visuals and click-to-focus coverage. No field MVPs spawn in normal games and prototype defeats intentionally pay no rewards. Remaining art, true free roaming, encounter design and owner payouts are required before activation.

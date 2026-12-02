@@ -1,0 +1,186 @@
+/* Login + guild-select screens. Uses the dual-theme glass tokens so both
+   Slate Mist Glass (dark) and RO Frosted Glass (light) work unchanged. */
+
+#login-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow: auto;
+}
+
+.login-backdrop {
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(10, 16, 24, 0.42), rgba(10, 16, 24, 0.72)),
+    url('/assets/world-art/meadow/preview.webp') center / cover no-repeat,
+    var(--bg);
+  filter: saturate(1.05);
+}
+
+[data-theme="light"] .login-backdrop {
+  background:
+    linear-gradient(180deg, rgba(238, 244, 250, 0.34), rgba(238, 244, 250, 0.62)),
+    url('/assets/world-art/meadow/preview.webp') center / cover no-repeat,
+    var(--bg);
+}
+
+.login-card {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+  padding: 26px 26px 20px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-modal);
+  backdrop-filter: var(--glass-blur-heavy);
+  -webkit-backdrop-filter: var(--glass-blur-heavy);
+  box-shadow: var(--shadow-modal), var(--glass-highlight);
+}
+
+.login-brand { text-align: center; margin-bottom: 16px; }
+.login-mark {
+  display: inline-grid;
+  place-items: center;
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--border-accent);
+  color: var(--gold);
+  font-size: 22px;
+  background: var(--surface-card);
+}
+.login-brand h1 {
+  margin: 10px 0 4px;
+  font-family: var(--font-display);
+  font-size: 28px;
+  letter-spacing: 0.04em;
+}
+.login-brand p { margin: 0; color: var(--muted); }
+
+.login-tabs, .login-mode {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.login-tabs button, .login-mode button {
+  padding: 9px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+.login-tabs button[aria-selected="true"], .login-mode button[aria-pressed="true"] {
+  background: var(--surface-card-active);
+  border-color: var(--border-accent);
+  font-weight: 700;
+}
+
+.login-cloud-status {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-inset);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.login-card form label, .login-advanced label {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.login-card input {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-inset);
+  color: var(--text);
+  font: inherit;
+}
+.login-card input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.login-error { min-height: 18px; margin: 4px 0 8px; color: var(--danger); font-size: 12px; }
+.login-error:empty::before { content: '\00a0'; }
+.login-submit { width: 100%; padding: 11px; font-size: 14px; }
+
+.login-advanced {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px dashed var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+.login-advanced summary { cursor: pointer; font-size: 12px; color: var(--muted); }
+
+.login-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.login-actions button {
+  flex: 1 1 140px;
+  padding: 9px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+.login-actions button:hover { background: var(--surface-card-hover); }
+.login-foot { margin: 14px 0 0; text-align: center; }
+
+.login-gm-badge {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  color: var(--text-on-accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.guild-slots { display: grid; gap: 10px; margin: 14px 0; }
+.guild-slot {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+}
+.guild-slot.has-guild { border-color: var(--border-accent); }
+.guild-slot header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.guild-cloud { font-size: 11px; color: var(--muted); }
+.guild-roster { list-style: none; margin: 8px 0; padding: 0; display: grid; gap: 4px; }
+.guild-roster li { display: flex; justify-content: space-between; }
+.guild-empty { color: var(--muted); margin: 8px 0; }
+.guild-slot-actions { display: flex; gap: 8px; margin-top: 8px; }
+.guild-slot-actions button {
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  color: var(--text);
+  cursor: pointer;
+  font: inherit;
+}
+.guild-slot-actions button.primary { flex: 1; }
+
+.save-countdown { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 11px; }
+
+@media (max-width: 560px) {
+  .login-card { padding: 20px 16px 16px; }
+  .login-brand h1 { font-size: 24px; }
+}
