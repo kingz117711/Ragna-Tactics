@@ -11,13 +11,12 @@ import fields from '../src/dungeon-fields.json' with {type:'json'};
 test('larger authored destinations retain their own routes, art, and combat dimensions',()=>{
  for(const [id,s] of Object.entries(scale)){
   const base=fields[id], field=scaleAuthoredField(id,base), map=MAPS[id];
-  if(map.importedSource)continue; // Six former authored variants are tested as native sectors.
   assert.equal(field.walk,base.walk,id);
-  assert.deepEqual(map.deploy,scalePoint(base.deploy,s),id);
+  assert.deepEqual(field.deploy,scalePoint(base.deploy,s),id);
   const dir='public/assets/world-art/'+id+'/';
   const l=JSON.parse(readFileSync(dir+'layout.json')),r=JSON.parse(readFileSync(dir+'surface.json'));
   const {layout,recipe}=scaleAuthoredArt(id,l,r);
-  assert.deepEqual(layout.entry,map.deploy,id);
+  assert.deepEqual(layout.entry,field.deploy,id);
   assert.equal(recipe.objects[0].height,Math.round(r.objects[0].height*s*1e6)/1e6,id);
   assert.equal(recipe.objects.length,r.objects.length,id);
   for(const goal of map.zones){
@@ -45,9 +44,10 @@ test('old authored positions migrate once without changing inventory',()=>{
   for(const q of [m,m.home,m.spawnHome]){q.x/=scale[id];q.y/=scale[id];}
  }
  delete s.authoredWorldScaleVersion;
+ delete s.nativeSectionSaveVersion;
  const next=decodeSave(encodeSave(s)).state;
  const q=next.characters[0];
- assert.deepEqual({x:q.x,y:q.y},scalePoint(p,scale[id]));
+ assert.ok(Math.hypot(q.x-MAPS[id].deploy.x,q.y-MAPS[id].deploy.y)<1e-5);
  assert.ok([q,q.home,q.destination,q.farmCenter].every(p=>onFloor(id,p)));
  assert.deepEqual(next.inventory,s.inventory);
  const again=decodeSave(encodeSave(next)).state;

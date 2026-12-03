@@ -51,7 +51,7 @@ export function foregroundOpacity(rect, players, rest = 1) {
 }
 
 export function pronteraFightSightlines(id) {
-  return id==='meadow'||id==='meadow-east'||id==='meadow-west';
+  return id==='meadow'||id==='meadow-east'||id==='meadow-west'||id==='prontera-culvert-2f';
 }
 
 function segmentDistance(x,y,a,b) {

@@ -512,8 +512,8 @@ export function validateState(s) {
   if(s.nativeWorldScaleVersion===undefined) migrateWorldCoordinates(NATIVE_WORLD_EXPANSION);
   if(s.nativeWorldScaleVersion===1) migrateWorldCoordinates(NATIVE_WORLD_V1_UPGRADE);
   s.nativeWorldScaleVersion=NATIVE_WORLD_SCALE_VERSION;
-  valid(s.nativeSectionSaveVersion===undefined||s.nativeSectionSaveVersion===NATIVE_SECTION_SAVE_VERSION);
-  if(s.nativeSectionSaveVersion===undefined){
+  valid(s.nativeSectionSaveVersion===undefined||(Number.isInteger(s.nativeSectionSaveVersion)&&s.nativeSectionSaveVersion>=1&&s.nativeSectionSaveVersion<=NATIVE_SECTION_SAVE_VERSION));
+  if((s.nativeSectionSaveVersion??0)<NATIVE_SECTION_SAVE_VERSION){
     migrateNativeSections(s,previousAuthoredScale,populatedOnLoad);
     s.nativeSectionSaveVersion=NATIVE_SECTION_SAVE_VERSION;
   }

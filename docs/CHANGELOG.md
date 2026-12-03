@@ -1,5 +1,9 @@
 # Changelog
 
+## Native Culvert Floodgate 2F
+
+- Import the connected RagnaGo sewer section with clear hunt sightlines, original models, and readable shallow water. See [native Culvert 2F](NATIVE-CULVERT-2F.md).
+
 ## Verified RagnaGo replacements
 
 - Replace six authored scenes with terrain and model sprites from the verified RagnaGo release. Keep Labyrinth Forest compact and retain existing encounters. See [native sections](RAGNAGO-NATIVE-SECTIONS.md).
