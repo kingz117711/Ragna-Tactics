@@ -11,9 +11,10 @@ export function saveEnvelopeTime(raw) {
   } catch { return -1; }
 }
 
-export function pickPlayerSave(storage, profileId, cloudSaves, preferredSlot = 1, singlePlayer = false) {
+export function pickPlayerSave(storage, profileId, cloudSaves, preferredSlot = 1, singlePlayer = false, accountRealm = null) {
+  const cacheProfile = accountRealm ? `realm:${encodeURIComponent(accountRealm)}:${profileId}` : profileId;
   const entries = Array.from({length: singlePlayer ? 1 : MAX_GUILD_SLOTS}, (_,i)=>{
-    const slot=i+1, keys=saveKeysFor(profileId,slot);
+    const slot=i+1, keys=saveKeysFor(cacheProfile,slot);
     const stored=storage.getItem(keys.saveKey), backup=storage.getItem(keys.backupKey);
     const localTime=Math.max(saveEnvelopeTime(stored),saveEnvelopeTime(backup));
     const cloud=cloudSaves?.[slot];

@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {pickPlayerSave,saveEnvelopeTime} from '../src/player-save.js';
 import {saveKeysFor} from '../src/persistence.js';
+import {accountCacheRealm} from '../src/account-config.js';
 
 function fixture(values={}){
   const prefix=(slot)=>saveKeysFor('legacy',Number(slot)).saveKey;
@@ -23,4 +24,18 @@ test('existing local-only save is recovered, while new accounts never use a seco
   assert.equal(pickPlayerSave(storage,'legacy',{},3,true).slot,1);
   assert.equal(pickPlayerSave(storage,'new-account',{}).slot,1);
   assert.equal(saveEnvelopeTime('{'),-1);
+});
+
+test('a new account server never picks the previous server’s cached saves',()=>{
+  const {storage,data}=fixture({1:900,2:1200});
+  const before=[...data];
+  const realm=accountCacheRealm('https://account.example.test/api');
+  assert.equal(realm,'https://account.example.test');
+  assert.equal(accountCacheRealm('/api'),null);
+  const old=pickPlayerSave(storage,'legacy',null);
+  const next=pickPlayerSave(storage,'legacy',{},1,true,realm);
+  assert.equal(old.localTime,1200);
+  assert.equal(next.localTime,-1);
+  assert.notEqual(old.keys.saveKey,next.keys.saveKey);
+  assert.deepEqual([...data],before);
 });

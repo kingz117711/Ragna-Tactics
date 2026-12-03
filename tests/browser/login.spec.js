@@ -145,3 +145,46 @@ test('Poring faces into its direction of travel', async ({page})=>{
     expect(directions[3].x).toBeLessThan(directions[2].x);
   } finally { release(); }
 });
+
+test('switching account servers does not send old tokens or reuse old save keys',async({page})=>{
+  const requests=[];
+  // The production CSP permits its configured Worker. Permit only the mock
+  // test equivalent here; the localhost dev server otherwise uses 'self'.
+  await page.route('**/?login=1',async route=>{
+    const response=await route.fetch();
+    const headers=response.headers();
+    headers['content-security-policy']=headers['content-security-policy'].replace("connect-src 'self'","connect-src 'self' https://accounts.example.test");
+    await route.fulfill({response,headers});
+  });
+  await page.addInitScript(()=>{
+    window.__RAGNA_API__='https://accounts.example.test';
+    localStorage.setItem('ragna-tactics:session',JSON.stringify({
+      mode:'cloud', username:'Traveler', profileId:'traveler', token:'previous-server-token',slot:1,
+      accountRealm:'https://previous.example.test'
+    }));
+    localStorage.setItem('ragna-tactics:save:v1:traveler:1','keep-old-local-save');
+  });
+  await page.route('https://accounts.example.test/**',async route=>{
+    const r=route.request(),name=new URL(r.url()).pathname;
+    if(r.method()!=='OPTIONS') requests.push({name,token:r.headers().authorization});
+    const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'GET, POST, PUT, OPTIONS'};
+    if(r.method()==='OPTIONS') return route.fulfill({status:204,headers:cors});
+    const json=name==='/auth/login'?{username:'Traveler',token:'current-server-token',isGm:false}:
+      name==='/auth/me'?{username:'Traveler',isGm:false,singlePlayer:true}:name==='/saves'?{saves:{}}:{ok:true};
+    return route.fulfill({json,headers:cors});
+  });
+  await page.goto('/?login=1');
+  await expect(page.getByText('Please sign in on the current account server.')).toBeVisible();
+  expect(requests).toEqual([]);
+  await fill(page,'Traveler');
+  await page.locator('.login-submit').click();
+  await visibleGame(page);
+  expect(requests.some(row=>row.token?.includes('previous-server-token'))).toBe(false);
+  expect(requests.some(row=>row.token?.includes('current-server-token'))).toBe(true);
+  const cache=await page.evaluate(()=>({
+    old:localStorage.getItem('ragna-tactics:save:v1:traveler:1'),
+    keys:Object.keys(localStorage).filter(key=>key.includes(':save:v1:realm:'))
+  }));
+  expect(cache.old).toBe('keep-old-local-save');
+  expect(cache.keys).toHaveLength(1);
+});

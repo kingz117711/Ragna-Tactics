@@ -133,7 +133,7 @@ test('slot saves are independent and legacy saves migrate once without overwriti
 });
 
 test('production Pages uses the trusted external config; local development uses /api', () => {
-  const worker = 'https://ragna-tactics-api.axtonkit07.workers.dev';
+  const worker = 'https://ragna-tactics-api.kingz117711.workers.dev';
   assert.equal(accountApiForHost('ragna-t.pages.dev'), worker);
   assert.equal(accountApiForHost('abcd1234.ragna-t.pages.dev'), worker);
   assert.equal(accountApiForHost('127.0.0.1'), '/api');

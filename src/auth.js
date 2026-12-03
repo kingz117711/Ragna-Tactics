@@ -110,6 +110,7 @@ export function getSession(storage) {
       username: session.username,
       profileId: session.profileId || profileIdFor(session.username),
       token: session.token || null,
+      ...(typeof session.accountRealm === 'string' ? {accountRealm: session.accountRealm} : {}),
       isGm: session.isGm === true,
       slot: Number.isInteger(session.slot) && session.slot >= 1 && session.slot <= 3 ? session.slot : 1,
     };

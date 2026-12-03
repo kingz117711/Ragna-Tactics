@@ -16,6 +16,7 @@ import { gmPanel } from './gm.js';
 import { getSession, setSession, clearSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout } from './auth.js';
 import { renderLoginScreen, renderLoginLoading, poringRouteMarkup } from './login.js';
 import { pickPlayerSave, saveEnvelopeTime } from './player-save.js';
+import { accountCacheRealm } from './account-config.js';
 import { mountGmConsole, gmActionFor } from './gm-console.js';
 import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateTabChange } from './ui-motion.js';
 
@@ -3324,7 +3325,8 @@ async function enterGame(session) {
   try {
     if (session.mode === 'cloud') {
       const api = getApiBase(localStorage);
-      const named = pickPlayerSave(localStorage, session.profileId, null, session.slot);
+      const accountRealm = accountCacheRealm(api);
+      const named = pickPlayerSave(localStorage, session.profileId, null, session.slot, false, accountRealm);
       let listing, player;
       try {
         [listing, player] = await Promise.all([cloudListSaves(api, session.token), cloudMe(api, session.token)]);
@@ -3340,9 +3342,9 @@ async function enterGame(session) {
         localOnly = true;
       }
       const chosen = player
-        ? pickPlayerSave(localStorage, session.profileId, listing.saves, session.slot, player.singlePlayer === true)
+        ? pickPlayerSave(localStorage, session.profileId, listing.saves, session.slot, player.singlePlayer === true, accountRealm)
         : named;
-      currentSession = {...session, slot:chosen.slot, isGm:player?.isGm===true};
+      currentSession = {...session, accountRealm, slot:chosen.slot, isGm:player?.isGm===true};
       currentKeys = chosen.keys;
       setSession(localStorage,currentSession);
       writable = await acquireWriter();
@@ -3400,7 +3402,15 @@ async function start() {
   if (loginDemo && (loginParams.get('auth-preview') === '1' || loginParams.get('skip-login') !== '1')) { showLogin(); return; }
   if (shouldSkipLogin(location.search)) { await enterGame(testSession()); return; }
   const session = getSession(localStorage);
-  if (session?.mode === 'cloud' && session.token) { await enterGame(session); return; }
+  if (session?.mode === 'cloud' && session.token) {
+    const accountRealm = accountCacheRealm(getApiBase());
+    if (accountRealm !== (session.accountRealm ?? null)) {
+      showLogin('Please sign in on the current account server.');
+      return;
+    }
+    await enterGame(session);
+    return;
+  }
   showLogin();
 }
 start();

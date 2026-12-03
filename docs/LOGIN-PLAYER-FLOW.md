@@ -19,7 +19,16 @@
 
 ## Production rollout
 
-Apply the additive D1 registration migration and verify the updated
-Worker before deploying the production Pages client. See
-[Cloudflare setup](CLOUDFLARE.md). The prior registration route doesn't
-enforce these rules, so do not ship only the new frontend.
+The production Pages site is `ragna-t.pages.dev`. It is configured to use
+the dedicated account Worker at `ragna-tactics-api.kingz117711.workers.dev`.
+Binding `DB` points to the dedicated `ragna-tactics-db` in that account.
+
+A fresh database does not contain accounts, sessions, or progress from an
+earlier account server. Browser save keys and cached sessions are separated
+by account-server origin; old local saves are not overwritten or uploaded
+to the new account. Do not remove an earlier database as part of deploying
+this app. Any optional account and save migration is a separate operation.
+
+Create the schema and apply the additive registration migration before the
+updated Worker is deployed. Verify the Worker and the chosen rollover before
+merging the production Pages client. See [Cloudflare setup](CLOUDFLARE.md).
