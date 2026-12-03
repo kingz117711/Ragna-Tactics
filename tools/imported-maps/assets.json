@@ -37,7 +37,15 @@
     "pyramid-crypt": "moc_pryd04",
     "sphinx-hall": "in_sphinx2",
     "sphinx": "in_sphinx4",
-    "sphinx-sanctum": "in_sphinx5"
+    "sphinx-sanctum": "in_sphinx5",
+    "geffen-cellar": "gef_dun00",
+    "geffen-dungeon": "gef_dun01",
+    "geffen-nightmare": "gef_dun02",
+    "orc-outpost": "gef_fild03",
+    "orc-village": "gef_fild10",
+    "orc-stronghold": "gef_fild14",
+    "orc-crypt": "orcsdun01",
+    "orc-dungeon": "orcsdun02"
   },
   "files": [
     {
@@ -252,8 +260,8 @@
     },
     {
       "path": "src/imported-map-data.json",
-      "bytes": 3577986,
-      "sha256": "e47d0494e8162dc6788ca1a08f9e0bd60762b152514f13f10f17b7c2fd87a4ac"
+      "bytes": 4345392,
+      "sha256": "30815f365dde02b224fc73f4952da5db0e4983ebc3fe928339ff99d38cf73bf6"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/ground.bin",
@@ -1929,6 +1937,401 @@
       "path": "public/assets/imported-maps/sphinx-sanctum/tilecolor.png",
       "bytes": 323,
       "sha256": "ec2d2987ae462f19d124e720687988397481ce4d5ce78866f4fdc380d80ef846"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/ground.bin",
+      "bytes": 1996800,
+      "sha256": "e0c4a5df1f0eaad5d432f24404fe2031961a600c17b9cb3c4dff35d9d25d957b"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/ground.webp",
+      "bytes": 476718,
+      "sha256": "20193f40c459e5bd716b5bc48867ea7fb4cc727852c72f3ebadf95dda53b5151"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/lighting.webp",
+      "bytes": 271016,
+      "sha256": "d52a93da06f3794a23af3dde323c6035d8f010a531b13c7cea662122f55d2a1b"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/objects-0.webp",
+      "bytes": 366696,
+      "sha256": "d8bf8c286748d536064b1d8278772632bdb50257d83cb9619ce9fe2dc9ac32f4"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/overview.webp",
+      "bytes": 122238,
+      "sha256": "d797698cc27bc7775f9ae4ef5136090ae84bfa2d7468f64557df82f479beb26e"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/preview.webp",
+      "bytes": 124350,
+      "sha256": "650cfd239a8da6244eec1c346808d9da23e260d22a759e6750c4bcdd4a80ac19"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/provenance.json",
+      "bytes": 3742,
+      "sha256": "8b0539990e858c99e732b832bef7e9754c501711d904a4f5f073245677427497"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/scene.json",
+      "bytes": 170676,
+      "sha256": "4c831faae8ba54e8fafcb98c904a649688bf00d4bdb56b456c09725e916104b2"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/tilecolor.png",
+      "bytes": 956,
+      "sha256": "05bd61b8335cf949d083247a2b420b0667e7273aaea117e81337dbab63034bef"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/ground.bin",
+      "bytes": 4320000,
+      "sha256": "89dcb37e507c2181a97bfe3e333b670423706131e00c2d0d59a7ffc880c07859"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/ground.webp",
+      "bytes": 532346,
+      "sha256": "ad860fa5b02f5894e6d530bc1c1dd721d49deb1e53c424eb1715e2d93879c520"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/lighting.webp",
+      "bytes": 334430,
+      "sha256": "143765095b4999429fd23055bd2ef5ea76f61fcfd7dbae03a91fbacf3eea2228"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/objects-0.webp",
+      "bytes": 1536366,
+      "sha256": "d523d5cc27e83969536ad706cecf6364a31a8d116df2d018b59745f4e28284f8"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/overview.webp",
+      "bytes": 127924,
+      "sha256": "ad46f167106aa495192225615a6ed4ddafec9194d13ebaed3ca3e8fb672ed4d3"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/preview.webp",
+      "bytes": 130138,
+      "sha256": "28ab0f1faad97e114d2904b4ae4d4f3c5dfeb3f5e845d4c38c1e7c9471b54bef"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/provenance.json",
+      "bytes": 3532,
+      "sha256": "f28cf9beed403664336efc1ec10ee847fef88db4e5919af3dd38aa6ff2214a46"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/scene.json",
+      "bytes": 443326,
+      "sha256": "06ce9b2e6db5343aa4db34ef2c3e95801ff357e279396215a2516726c322ea7a"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/tilecolor.png",
+      "bytes": 3763,
+      "sha256": "752e96db3000d32906628ef661318d4476e4098174da34feca19b79ef6a0ee3c"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/ground.bin",
+      "bytes": 3246336,
+      "sha256": "aa0f607b1383eef88ed59af191e12775ce36d074a05bfbca73e454a676de350a"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/ground.webp",
+      "bytes": 471572,
+      "sha256": "2b5e10360183534a39a888c8334eec0afa93d671ef1c842e36775fea39c24458"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/lighting.webp",
+      "bytes": 270114,
+      "sha256": "d40dd0e1e79aea1af7420818b69f71e2e8e7f588e379001c7fa561c26c483736"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/objects-0.webp",
+      "bytes": 1963678,
+      "sha256": "674c7e07bb65780958e0852991ee3ee39d5e0749f3e122d3786bb7e10fe8e80e"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/objects-1.webp",
+      "bytes": 801318,
+      "sha256": "677f087fd0eae63fede08c74c5bd63be76e4c203b21e01dbbe54935f522f9855"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/overview.webp",
+      "bytes": 122828,
+      "sha256": "0b07b031fbaad9c94d981aefdd89e85e82fb057eb4f2a4f4eae361b9abee8a5a"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/preview.webp",
+      "bytes": 127642,
+      "sha256": "164dd907135036e80a35dc6cffcabc229dad5cde2ab525feb6fdf296bca2f87b"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/provenance.json",
+      "bytes": 2943,
+      "sha256": "6850428ee6f720d21ec678875cbcfa5434911ed38bce9116e7f3796c33cb00a2"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/scene.json",
+      "bytes": 385260,
+      "sha256": "7f53aaa241a0f771f72d2b8229844cbd92809c843718e73173ed1dcc9c523c9a"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/tilecolor.png",
+      "bytes": 4530,
+      "sha256": "7dad659c075b48c5412648711ec7b47a31480a3513c27cd26bc6c6b082e8a05c"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/ground.bin",
+      "bytes": 7819776,
+      "sha256": "c565ec338e083d9077614eef895cd1d55a1d2d9cd4388429fd6d03d63caa108f"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/ground.webp",
+      "bytes": 1113988,
+      "sha256": "86e4fd9c15f4c03bc9168f2be78203aedee2d3a127c95822ce08bc5d45776467"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/lighting.webp",
+      "bytes": 89922,
+      "sha256": "0e053b6b2c09c679424dc1b7d84978979403714cc52744c23d1e368b1c805b7b"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/objects-0.webp",
+      "bytes": 2277366,
+      "sha256": "486df5e7e26975092cc51f1235a96f3a992f6f4da27d125ac0d2ae3cf5e34b24"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/objects-1.webp",
+      "bytes": 1981194,
+      "sha256": "5d28065e9d7b4e2879d7d9bf31f2b6578b4eca8cf58c0488d5974b6ef4e3383d"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/overview.webp",
+      "bytes": 229568,
+      "sha256": "cc1c96da332af56dd3388f2bffd18cd2cc9a79b1b6b57434fb3ec31907fe9b8c"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/preview.webp",
+      "bytes": 226670,
+      "sha256": "1a783f6a5943629930a770b3f5aca59bf52b7159ade13a36292f9981307e69f2"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/provenance.json",
+      "bytes": 2958,
+      "sha256": "1249c510cc88430cc97c642e05380017b35506291f476e3718f18c3a742a54a6"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/scene.json",
+      "bytes": 921592,
+      "sha256": "ea3a646274ee1025259091d042d998f95116b08645fb3a33fdf792b04a111aa0"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/tilecolor.png",
+      "bytes": 12404,
+      "sha256": "dcbafa469850744a69576e9f4f5d05965ba08412c050d5e22ad5d22984f6153e"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/ground.bin",
+      "bytes": 7822848,
+      "sha256": "34e88d3cbebc177f68548d3d480acd445a555a3b927b90ac5f746d6e48f56f1c"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/ground.webp",
+      "bytes": 1111622,
+      "sha256": "94eca298729e5eaa056a6000521665c578b083f460a5bacd790669cf14d961e8"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/lighting.webp",
+      "bytes": 89424,
+      "sha256": "519b4889cd2329e82817052633551f529ad41751feed021b4427354864803b0c"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/objects-0.webp",
+      "bytes": 1847230,
+      "sha256": "325a5e6a6f6190d92555de7b7c9e961bd76bf61025d5054833b0b170e72fcd76"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/objects-1.webp",
+      "bytes": 1924324,
+      "sha256": "32246ef91b9ece2e61b978f804b30a66b3cc6199c62f5b4a5bb865a40a501c44"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/objects-2.webp",
+      "bytes": 1877418,
+      "sha256": "a81cf729f215a167245e04ffea8595b1ffd30a11a3fccf66b19975936858e9bd"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/objects-3.webp",
+      "bytes": 1936482,
+      "sha256": "0a23cb0aa704e0773f001f435149b9965c937dd9191d794397f71e40d3fa4f59"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/objects-4.webp",
+      "bytes": 1636210,
+      "sha256": "e064c01147a503b779b1779b5634a62cb76b08e62ea1403e175b6c7d18959491"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/overview.webp",
+      "bytes": 223274,
+      "sha256": "6230f19adde5081c62fb0dd39c233f6f84a1a504bece8486eda25d04a026ee7b"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/preview.webp",
+      "bytes": 218762,
+      "sha256": "b83043319534f4840ba1f2492adf918e25507a29ddaad82d028c637ee19896d2"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/provenance.json",
+      "bytes": 3556,
+      "sha256": "74e340654dbaee9eac540588a7f7c46bc6973e740778fff4169abf438256a7a5"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/scene.json",
+      "bytes": 804529,
+      "sha256": "accd3f2f27a9d90acdb341db477136b82142c5bc2121ae86dd0b2910c5f08a2f"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/tilecolor.png",
+      "bytes": 17357,
+      "sha256": "a82240ef1288ff6d22d0c6c38323a8031c252bb0defaa1719e57b16bb4c6da2f"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/ground.bin",
+      "bytes": 7780800,
+      "sha256": "21f78ea3e40040f917cb62c8341914f6444388c89dfb6b9835c5c034ffb58db3"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/ground.webp",
+      "bytes": 1191136,
+      "sha256": "010795ed814f638d1651451073a5645747dda89ed568a1ac70b454cfe1ff9e54"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/lighting.webp",
+      "bytes": 98478,
+      "sha256": "dc040e800192a64531e9e07f5998b0c7cb1cb6c4045343ef12963a376cb7c3e0"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/objects-0.webp",
+      "bytes": 1900112,
+      "sha256": "1aeee5e980e64bf9bce7029cd30f813eb349132cbe15137456ce788626680c3e"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/objects-1.webp",
+      "bytes": 1368916,
+      "sha256": "7d529b86f8b68fd66d09353ebbac2f89fe8d76d487aa651ffa817337fc611340"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/overview.webp",
+      "bytes": 229632,
+      "sha256": "f08aa52a28e3c4811d4a16f085f1980ceeafa208687c2f21c4261ed11409f34b"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/preview.webp",
+      "bytes": 229572,
+      "sha256": "b8938fff6b3a21f3c2774b805c5e537b5b1fad5608d41c27f4ac685cf17b8b6f"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/provenance.json",
+      "bytes": 2959,
+      "sha256": "ae5c4f52594f795dd0602d086184379fb280b768d0714c34b52061d1af0d8612"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/scene.json",
+      "bytes": 753735,
+      "sha256": "dc1accea71d7ffd8b1f3519945288406789363886ffce251aa503df63b32ef01"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/tilecolor.png",
+      "bytes": 7195,
+      "sha256": "f7e826bca3dd1687c4f5f3e03f698d8df17f4f8edf5b73e92de579569bba20b3"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/ground.bin",
+      "bytes": 1996608,
+      "sha256": "fc645cc7c2172ab7b14b5422e46462258412b17321acb04ee1d9dedd708122c0"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/ground.webp",
+      "bytes": 270804,
+      "sha256": "1e89600ac9899a4e46d83538a933899fe1594722b720496bf1d573a5157d4655"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/lighting.webp",
+      "bytes": 227286,
+      "sha256": "2f09e3a18ea14ee3907b09d2ea9f5179c1c57b176bd74e37f3f12044954735e6"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/objects-0.webp",
+      "bytes": 980352,
+      "sha256": "679b952e2a97b8fa2eeba5f6dfb067e6514f6be7b7261cf719d7a860b6679618"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/overview.webp",
+      "bytes": 91404,
+      "sha256": "bc5fbc4b7a16f2599b8df332671cc70e5fe3dbe14e0212cee09ebbc27546cc7d"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/preview.webp",
+      "bytes": 97908,
+      "sha256": "50455bfc78642153c836cd7d8a5cc600650cefd3b94d00cf7e5b1b1c3dbd7e1e"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/provenance.json",
+      "bytes": 3080,
+      "sha256": "6fbd7a075d9add9db381c017c321095e46e5a98912cf43ec9274726e921c24c7"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/scene.json",
+      "bytes": 195691,
+      "sha256": "3f174917b9ad8c073b5d75c493c83a10f8f42fa7b8eb8fa9d6e70f81c93a7efa"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/tilecolor.png",
+      "bytes": 385,
+      "sha256": "77c5bc23f0929e6bafc2e687ddca56dcb4719da50483455700a98007b5bcede3"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/ground.bin",
+      "bytes": 1996800,
+      "sha256": "33409664a8318a8217d9b27edf75df896066fced80213a502237a9d7aaf0a6bb"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/ground.webp",
+      "bytes": 271632,
+      "sha256": "d467c8f06a9e1c1a02fcf1e7e7f1afa860634547fd3710153b5d720d3ba221d8"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/lighting.webp",
+      "bytes": 218026,
+      "sha256": "4d1bc18be9e1fbe8c8213968ae43e94ea51e9e50958588f8945d6c687200de2e"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/objects-0.webp",
+      "bytes": 772294,
+      "sha256": "e81bc1320cdb082c6a0979d134bf0608a3350b310742c61e773c4c104977630c"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/overview.webp",
+      "bytes": 95978,
+      "sha256": "1436c10b383d085f4e4403440fe1c127523367aeb293416acbd1a6b1268a7077"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/preview.webp",
+      "bytes": 99392,
+      "sha256": "ae614647d9ed19b696e6b6dbbd9c99b67604577a945d89061eda079a1a71ba02"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/provenance.json",
+      "bytes": 2934,
+      "sha256": "a32b522b9100ed1c882cad568aa539aa771ce844547236e0a4ef4296efa55710"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/scene.json",
+      "bytes": 194258,
+      "sha256": "f390904a8500b8bef58247be5ac0855e38dae81af9df2ade0cda9d0f3c83e61c"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/tilecolor.png",
+      "bytes": 330,
+      "sha256": "05936949e1264e71abc585fbae9488a88b70c15fe6912b69ae79dcfb268e0a62"
     }
   ]
 }

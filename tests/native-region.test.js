@@ -14,7 +14,9 @@ import morroc from '../tools/imported-maps/morroc.json' with {type:'json'};
 
 import ant from '../tools/imported-maps/ant-hell-pyramid.json' with {type:'json'};
 
-for (const config of [byalan,payon,alberta,morroc,ant]) for (const [id,cfg] of Object.entries(config.maps)) {
+import geffen from '../tools/imported-maps/geffen-orc.json' with {type:'json'};
+
+for (const config of [byalan,payon,alberta,morroc,ant,geffen]) for (const [id,cfg] of Object.entries(config.maps)) {
  const map=MAPS[id],field=data[id];
  const read=(name)=>JSON.parse(readFileSync('public/assets/imported-maps/'+id+'/'+name));
  const point=([x,y])=>({x:field.origin[0]+x*field.step,y:field.origin[1]+y*field.step});

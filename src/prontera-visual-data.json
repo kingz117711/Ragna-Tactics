@@ -1088,5 +1088,13 @@
  "pyramid-crypt": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
  "sphinx-hall": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
  "sphinx": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
- "sphinx-sanctum": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}}
+ "sphinx-sanctum": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "geffen-cellar": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "geffen-dungeon": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "geffen-nightmare": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "orc-outpost": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "orc-village": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "orc-stronghold": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "orc-crypt": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "orc-dungeon": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}}
 }

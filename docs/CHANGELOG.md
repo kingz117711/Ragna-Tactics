@@ -1,5 +1,9 @@
 # Changelog
 
+## Native Geffen and Orc Valley maps
+
+- Import eight maps at the reviewed environment scale without changing actor sizes or progression. Orc Lord stays opt-in, and Orc Altar retains its distinct authored layout. See [Geffen and Orc Valley notes](GEFFEN-ORC-NATIVE.md).
+
 ## Native Ant Hell, Pyramid and Sphinx maps
 
 - Import eight dungeon floors at the reviewed map scale, preserving actors and combat tuning. Sphinx Sanctum keeps both side corridors through four documented door arrows. The distinct authored Ant Hell Hive is unchanged. See [native dungeon notes](ANT-HELL-PYRAMID-NATIVE.md).
