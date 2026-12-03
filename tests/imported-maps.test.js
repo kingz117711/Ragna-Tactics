@@ -12,7 +12,8 @@ const json=file=>JSON.parse(readFileSync(file,'utf8'));
 test('pilot source geometry and fixed-camera scenery are complete and destinations stay stable',()=>{
  for(const [id,field]of Object.entries(fields)){
   const scene=json(root(id)+'scene.json'),proof=json(root(id)+'provenance.json');
-  assert.equal(MAPS[id].roCode,field.source);assert.equal(scene.source,field.source);
+  assert.equal(MAPS[id].roCode,field.variantCode||field.source);assert.equal(scene.source,field.source);
+  if(field.variantCode)assert.notDeepEqual(JSON.stringify(field.zones),JSON.stringify(json('src/imported-map-data.json')[field.sharedSource||'meadow'].zones),'authored variants need distinct layouts');
   assert.equal(statSync(root(id)+'ground.bin').size,scene.groundVertices*32);
   assert.equal(scene.recipe.objects.length,scene.sourceModelInstances);
   assert.ok(proof.verifiedSourceFiles.length>=10);assert.ok(scene.sheets.length>0);

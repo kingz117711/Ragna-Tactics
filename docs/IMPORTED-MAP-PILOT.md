@@ -2,8 +2,10 @@
 
 The owner's RagnaGO export now supplies the live geometry for South Prontera
 (`meadow` / `prt_fild08`), Payon Forest (`forest` / `pay_fild01`) and Prontera
-Culvert (`prontera-culvert` / `prt_sewb1`). The remaining 78 destinations keep
-their authored packages. This work does not enable staged monsters or change
+Culvert (`prontera-culvert` / `prt_sewb1`), plus the authored canal section
+Izlude Canal Causeway (`meadow-east`), a derived variant of the same
+`prt_fild08` package registered with variant code `prt_fild08e`. The remaining
+77 destinations keep their authored packages. This work does not enable staged monsters or change
 levels, rewards, job rules, population tuning or the four-hour offline cap.
 
 ## Source and conversion
@@ -58,6 +60,28 @@ hunting centres once. Enemy positions and homes are repaired too. Progression,
 inventory, IDs, RNG and assignments remain intact. The save envelope stays v1.
 Existing destination bounds and the older geometry migration remain unchanged.
 
+## Adapting play data to source ground
+
+Source floors are not authored for this game's encounter layout: a landmark centre
+can sit half off the floor and a route can pinch to a single cell. Where that
+breaks auto-navigation or hides an actor, the fix is applied to the **derived play
+data**, never to the shipped balance numbers. `tools/imported-maps/adapt-prontera-fields.py`
+(parameters in `tools/imported-maps/prontera-fields.json`, results in
+`prontera-adaptation.json`) re-registers hunting pockets onto ground the source
+already left broad, opens one-cell pinches on the arrival→pocket routes, re-snaps
+stray scenery onto retained floor and moves tall baked sprites out of the sightlines
+of the arrival, the pockets and the corridors. It keeps every native floor cell, keeps
+the floor in one connected component, and refuses `all` if an adaptation record already
+exists because the passes are not idempotent.
+
+Deliberately **not** done: filling walkable discs around each anchor. It improves an
+openness report, but it re-shapes the connected floor that route finding, hunt rings
+and roam steps search over — measured on `meadow`, thirty minutes of offline settlement
+went from ~3s to ~150s and its kill throughput dropped 56%, and packs followed a far
+snapped roam target across the map. Ground is selected, not sculpted; where a district
+has no broad cell at all (the walled gate road) that is recorded in the adaptation note
+instead of being opened up.
+
 ## Validation and review
 
 `tests/imported-maps.test.js` covers payload dimensions, reachable source-floor
@@ -70,6 +94,10 @@ Run the repository's full required checks. `tools/capture-imported-pilot.mjs`
 starts its own server and captures Fit/combat views of all three maps plus the
 phone-width meadow. Set `PLAYWRIGHT_CHROMIUM_PATH` if needed. Evidence lives in
 `artifacts/imported-maps/` and is not committed as source assets.
+`tools/capture-prontera-fields.mjs` does the same for the Prontera/Izlude pair at
+engagement zoom and `tools/check-prontera-fields.mjs` reports navigation, pack-leash
+and offline-settlement numbers headlessly; the task-01 checkpoint and its captures are
+under `docs/prontera-fields/task-01/`.
 
 ## Remaining fidelity and scope
 

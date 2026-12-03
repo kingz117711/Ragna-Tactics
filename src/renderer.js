@@ -1,6 +1,7 @@
+import {pronteraVisualProfile,foregroundOpacity} from './prontera-visuals.js';
 import { TerrainSurface } from './terrain-mesh.js';
 import { floorEdges } from './dungeon-navigation.js';
-import { FieldArt, elevation, visibleProps, drawProp, drawGroundDetails, decorateOverview } from './world-art.js';
+import { FieldArt, elevation, visibleProps, foregroundRect, drawProp, drawGroundDetails, decorateOverview } from './world-art.js';
 import { MAPS, MONSTERS, monsterMaxHp, monsterLabel, STEP, mapBounds } from './data.js';
 import { FX_COLORS, flourishHex, traceFlourish } from './fx.js';
 import { beltExtent, biomeFor, groundExtent, paintGround, propScale, sceneryFor } from './terrain.js';
@@ -617,10 +618,16 @@ export class Renderer {
     if (worldGate) entities.push({ worldGate, position: worldGate });
     entities.sort((a, b) => a.position.x + a.position.y - b.position.x - b.position.y);
     this.hits = [];
+    const reveal = pronteraVisualProfile(this.mapId) ? [] : null;
     const present = new Set();
     for (const entry of entities) {
       if (entry.worldGate) { this.drawWorldGate(ctx, entry.worldGate, s.time + frameRemainder, z); continue; }
-      if (entry.prop) {drawProp(ctx,entry); continue;}
+      if (entry.prop) {
+        const opacity=reveal?.length ? foregroundOpacity(foregroundRect(entry),reveal) : 1;
+        if(opacity<1){ctx.save();ctx.globalAlpha*=opacity;drawProp(ctx,entry);ctx.restore();}
+        else drawProp(ctx,entry);
+        continue;
+      }
       const {unit:c,hero,position} = entry;
       present.add(c.id);
       const p = this.surface(position.x, position.y), screen = this.screen(position), isSelected = hero && selected.has(c.id);
@@ -693,6 +700,7 @@ export class Renderer {
       }
       ctx.restore();
       if (frame) {
+        if(reveal && hero) reveal.push({x:p.x+frame.left,y:p.y+frame.top,w:frame.width,h:frame.height});
         const halfWidth=Math.max(12,frame.width*z/2), halfHeight=Math.max(14,frame.height*z/2);
         this.hits.push({id:c.id,hero,x:screen.x+(frame.left+frame.width/2)*z,
           y:screen.y+(frame.top+frame.height/2)*z,halfWidth,halfHeight});

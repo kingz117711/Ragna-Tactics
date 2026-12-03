@@ -2,6 +2,7 @@ import {prepareModelViews} from './field-models.js';
 import { structureSprite } from './field-structures.js';
 import { buildTerrainMesh } from './terrain-mesh.js';
 import { elevation } from './elevation.js';
+import {pronteraVisualProfile,pronteraPropVisual,propVisualKey} from './prontera-visuals.js';
 import importedFields from './imported-map-data.json' with {type:'json'};
 
 export { elevation };
@@ -75,24 +76,34 @@ export function visibleProps(scene,surface,camera,width,height) {
   const top=camera.y-(height/2+20)/z,bottom=top+height/z;
   const cacheKey=[camera.x,camera.y,camera.zoom,width,height].join('/');
   if(scene.visible?.key===cacheKey)return scene.visible.props;
-  const result=[];
+  const result=[], profile=pronteraVisualProfile(scene.id);
+  if(profile?.groveLandmarks && !scene.visualSprites){
+    scene.visualSprites=new Map(scene.recipe.objects.filter(prop=>prop.imported).map(prop=>[propVisualKey(prop),prop]));
+  }
   for(const prop of scene.recipe.objects) {
+    const style=pronteraPropVisual(profile,prop);
+    if(style?.hide)continue;
+    const sx=style?.scale.x??1,sy=style?.scale.y??1;
+    const position=style?.anchor?{x:style.anchor[0],y:style.anchor[1]}:prop;
     if(prop.imported){
       const relief=scene.layout.relief;
-      const ix=Math.max(0,Math.min(relief.nx-1,Math.round((prop.x-relief.origin[0])/relief.step)));
-      const iy=Math.max(0,Math.min(relief.ny-1,Math.round((prop.y-relief.origin[1])/relief.step)));
-      const p={x:(prop.x-prop.y)*22,y:(prop.x+prop.y)*11-relief.tenths[iy*relief.nx+ix]/10};
-      const left=p.x+prop.offset[0],top=p.y+prop.offset[1];
-      if(left+prop.width<camera.x-width/(2*camera.zoom)||left>camera.x+width/(2*camera.zoom)||top+prop.imageHeight<camera.y-height/(2*camera.zoom)-20||top>camera.y+height/(2*camera.zoom)+20)continue;
-      result.push({prop,p,img:scene.sheets[prop.sheet],position:prop,imported:true});continue;
+      const ix=Math.max(0,Math.min(relief.nx-1,Math.round((position.x-relief.origin[0])/relief.step)));
+      const iy=Math.max(0,Math.min(relief.ny-1,Math.round((position.y-relief.origin[1])/relief.step)));
+      const p={x:(position.x-position.y)*22,y:(position.x+position.y)*11-relief.tenths[iy*relief.nx+ix]/10};
+      const sprite=style?.sprite && scene.visualSprites?.get(style.sprite) || prop;
+      const offset=[sprite.offset[0]*sx, sprite.offset[1] - sprite.imageHeight*(sy-1)];
+      const w=sprite.width*sx,h=sprite.imageHeight*sy;
+      if(p.x+offset[0]+w<left||p.x+offset[0]>right||p.y+offset[1]+h<top||p.y+offset[1]>bottom)continue;
+      result.push({prop,p,img:scene.sheets[sprite.sheet],sourceRect:sprite.sourceRect,position,imported:true,w,h,offset});continue;
     }
-    const p=surface(prop.x,prop.y),size=prop.height;
-    if(p.x+size<left || p.x-size>right || p.y+size*.6<top || p.y-size*1.3>bottom)continue;
+    const p=surface(position.x,position.y),size=prop.height;
+    if(p.x+size*Math.max(1,sx)<left || p.x-size*Math.max(1,sx)>right || p.y+size*.6<top || p.y-size*1.3*sy>bottom)continue;
     const model=prop.model?scene.views.get(prop.model+'/'+prop.turn+'/'+scene.recipe.mode):null;
     const img=model?.img ?? scene.images.get(prop.id);
-    const h=model?model.h*size:size, w=model?model.w*size:h*img.width/img.height;
-    const offset=model?[model.left*size,model.top*size]:[-w*.5,-h*.94];
-    result.push({prop,img,p,w,h,offset,position:prop});
+    const oldH=model?model.h*size:size,oldW=model?model.w*size:oldH*img.width/img.height;
+    const oldOffset=model?[model.left*size,model.top*size]:[-oldW*.5,-oldH*.94];
+    const h=oldH*sy,w=oldW*sx,offset=[oldOffset[0]*sx,oldOffset[1]-oldH*(sy-1)];
+    result.push({prop,img,p,w,h,offset,position});
   }
   for(const object of scene.recipe.structures) {
     const p=surface(object.x,object.y), radius=object.length*45+35;
@@ -104,9 +115,14 @@ export function visibleProps(scene,surface,camera,width,height) {
   scene.visible={key:cacheKey,props:result};
   return result;
 }
-export function drawProp(ctx,{prop,img,p,w,h,offset,structure,imported},shadow=false) {
+export function foregroundRect(entry) {
+  const {p,structure,prop,offset,w,h} = entry;
+  if(structure) return {x:p.x+structure.left,y:p.y+structure.top,w:structure.img.width,h:structure.img.height};
+  return {x:p.x+(prop.flip ? -offset[0]-w : offset[0]),y:p.y+offset[1],w,h};
+}
+export function drawProp(ctx,{prop,img,p,w,h,offset,sourceRect,structure,imported},shadow=false) {
   if(imported){
-    if(!shadow)ctx.drawImage(img,...prop.sourceRect,p.x+prop.offset[0],p.y+prop.offset[1],prop.width,prop.imageHeight);
+    if(!shadow)ctx.drawImage(img,...sourceRect,p.x+offset[0],p.y+offset[1],w,h);
     return;
   }
   if(structure) {
@@ -153,6 +169,6 @@ export function decorateOverview(scene) {
   const objects=visibleProps(scene,project,camera,img.width,img.height);
   ctx.save();ctx.setTransform(scale,0,0,img.height/h,-x*scale,-y*img.height/h);
   for(const item of objects)if(item.prop.height>70)drawProp(ctx,item,true);
-  for(const item of objects.sort((a,b)=>a.prop.x+a.prop.y-b.prop.x-b.prop.y))drawProp(ctx,item);
+  for(const item of objects.sort((a,b)=>a.position.x+a.position.y-b.position.x-b.position.y))drawProp(ctx,item);
   ctx.restore();scene.overviewReady=true;
 }

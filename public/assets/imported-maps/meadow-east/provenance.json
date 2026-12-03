@@ -1,0 +1,103 @@
+{
+  "source": "prt_fild08",
+  "authoredVariantOf": "prt_fild08e",
+  "sharedSourceGame": "meadow",
+  "release": {
+    "repo": "kingz117711/Rag-Map",
+    "tag": "map-sources-v2",
+    "archive": "Ragna-Tactics-prontera.zip",
+    "sha256": "7219e76164c3300b2a51da5ba845db714ed794d1e531003c39ad07ea755e42b8",
+    "verification": "Pinned from Rag-Map catalog/package-index.json. The sandbox network allowlist cannot reach release-assets.githubusercontent.com, so the archive SHA256 could not be recomputed here; the committed derived package instead chains to the owner export recorded in each provenance.json and is checked offline by scripts/verify_imported_maps.py."
+  },
+  "ownerExportFile": "RagnaGo-map-export-20261202-151321.zip",
+  "ownerExportSha256": "a64e85c6c1f593526f0f5e5f18b5d9a1f78bc3b6ee9dd747a436774d82014551",
+  "verifiedSourceFiles": [
+    {
+      "logicalPath": "maps/prt_fild08/manifest.json",
+      "sha1": "443657f8442ec19a5343495c112b227d0ad2c9fd",
+      "storedBytes": 90815
+    },
+    {
+      "logicalPath": "maps/prt_fild08/foliage.json",
+      "sha1": "f372fbb2ffee3b84487ab3f12351aa8a113073fd",
+      "storedBytes": 1859
+    },
+    {
+      "logicalPath": "maps/prt_fild08/outline.json",
+      "sha1": "552ca5fee808cde6b2f074254e98b41c17bf710d",
+      "storedBytes": 1999
+    },
+    {
+      "logicalPath": "maps/prt_fild08/minimap.png",
+      "sha1": "0095aed964b26a03009a8329586dca3fbfb820c9",
+      "storedBytes": 65564
+    },
+    {
+      "logicalPath": "maps/prt_fild08/a37ea0b2e1c5633b4a4b/tileuv.bin",
+      "sha1": "e3012acd5feca744ab2e2029a8ace12f840af8b3",
+      "storedBytes": 303940
+    },
+    {
+      "logicalPath": "maps/prt_fild08/a37ea0b2e1c5633b4a4b/tilecolor.bin",
+      "sha1": "ced39e5a40afe417c346fb1fbe09d69572825648",
+      "storedBytes": 4619
+    },
+    {
+      "logicalPath": "maps/prt_fild08/a37ea0b2e1c5633b4a4b/models.bin",
+      "sha1": "a3a0db7484844e9de5e0429acba75ec48f7bb151",
+      "storedBytes": 853513
+    },
+    {
+      "logicalPath": "maps/prt_fild08/a37ea0b2e1c5633b4a4b/models.png",
+      "sha1": "1903bec541a1152399cbc64f622e5b91771e54b7",
+      "storedBytes": 2597128
+    },
+    {
+      "logicalPath": "maps/prt_fild08/a37ea0b2e1c5633b4a4b/terrain.bin",
+      "sha1": "68dd14013688e5dda639b7b0a0feee496f0f4189",
+      "storedBytes": 821305
+    },
+    {
+      "logicalPath": "maps/prt_fild08/a37ea0b2e1c5633b4a4b/lightuv.bin",
+      "sha1": "7a83390aaee3b2023ea90427db0050435563abd5",
+      "storedBytes": 198096
+    },
+    {
+      "logicalPath": "maps/prt_fild08/a37ea0b2e1c5633b4a4b/lightmap.bin",
+      "sha1": "18a97c7ca782ec145a13b979d9101d85498dc832",
+      "storedBytes": 90857
+    },
+    {
+      "logicalPath": "maps/prt_fild08/a37ea0b2e1c5633b4a4b/height.bin",
+      "sha1": "ce77bbf78bd9b8d14695f8e1442d1272d93e04d3",
+      "storedBytes": 156352
+    },
+    {
+      "logicalPath": "maps/prt_fild08/a37ea0b2e1c5633b4a4b/walk.bin",
+      "sha1": "f34698d9f0a901d17bd4b64977919719f3510358",
+      "storedBytes": 3903
+    },
+    {
+      "logicalPath": "maps/prt_fild08/a37ea0b2e1c5633b4a4b/atlas.png",
+      "sha1": "8131132ea5512c50abf126097984c269b50e01cb",
+      "storedBytes": 1768120
+    }
+  ],
+  "parentDerivedHashes": {
+    "scene.json": "a192b9d776061b69550f0f5d890356f307428652f9e5d71e036ffda9bdfdaf02",
+    "ground.bin": "73f2dc2a990b24484529a6539609c69faa06b3027213e96b390b805e6a911320",
+    "ground.webp": "2290aedfcd1e182e5832d9e90c7e62e4f3ae37fec22603a782ad1d9d7f3bf690"
+  },
+  "walkableSourceCells": 90693,
+  "connectedPlayableCells": 35255,
+  "worldCellSize": 0.32,
+  "notes": [
+    "Derived crop of the shared prt_fild08 package; no raw client payload is duplicated here.",
+    "Window cells x[199,400) y[64,336) re-centred onto meadow-east bounds 84x60.",
+    "Source components excluded for play (kept in the shared package): [25].",
+    "Scenery instances kept 140 of 574; re-snapped onto retained floor: 119.",
+    "Native canal water covers 5982 cells of this window. The carried gate-road polyline reaches the water line (separation 0 cells) and leaves 0 walkable cells inside it: the source floor offers no dry crossing here, the crop holds no bridge or causeway model, and none is claimed. Every pocket is named for ground this window actually has.",
+    "Release archive checksum could not be recomputed in the sandbox (network allowlist); see tools/imported-maps/prontera-fields.json.",
+    "Water animation and original client shaders are not reproduced."
+  ]
+}
