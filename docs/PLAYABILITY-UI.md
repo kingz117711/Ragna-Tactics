@@ -12,3 +12,13 @@
 - A fallen adventurer has a labeled Recovery button in the roster and an entry on the current field. It presents in-place revival, the eligible teammate's learned Resurrection, or recall to camp. Recall takes the existing three seconds and leaves the adventurer down until camp recovery. Existing revive costs, cooldowns and healing remain in place.
 - Explicit Move orders are 18% faster. Chasing, retreat duration, farming, and other movement modes are deliberately unchanged. This was chosen to improve responsiveness without altering farming pace or combat.
 - Panning, zooming, following and minimap navigation stay near the playable diamond, with small framing padding. The outskirts use a muted map-board surface beyond the native terrain rather than more apparently playable terrain. The terrain and routes themselves are unchanged.
+
+## Quick playtest
+
+Open the draft preview in guest mode. Do not use real credentials on a preview.
+
+1. Try a normal long Move order and then a farming assignment. The explicit command should feel faster; farming speed should not.
+2. On a fallen roster card, open Recovery. Check the usual revive, an eligible teammate's Resurrection with resource information, or recall followed by Recover at camp.
+3. On a phone, choose one of the last Atlas regions, switch to another World hub, then use Close, Escape, or the backdrop. The window should keep its position and the map should not pan as a side effect.
+4. Inspect an item and a forge component before acting. The icon, price or requirements should be visible without buying or consuming anything.
+5. Open Pets, then Incubator and Fusion. Check the displayed odds and the companions fusion would consume.
