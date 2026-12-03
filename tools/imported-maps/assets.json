@@ -3,14 +3,10 @@
     "meadow": "prt_fild08",
     "forest": "pay_fild01",
     "prontera-culvert": "prt_sewb1",
-    "meadow-east": "prt_fild08"
+    "meadow-east": "prt_fild08",
+    "labyrinth-outer": "prt_maze01"
   },
   "files": [
-    {
-      "path": "src/imported-map-data.json",
-      "bytes": 482542,
-      "sha256": "228e401f64cffe61f15e9bbaa8ee4ff0c50ae42ba9308d3caa596b3862e38c7f"
-    },
     {
       "path": "public/assets/imported-maps/forest/ground.bin",
       "bytes": 7708992,
@@ -220,6 +216,71 @@
       "path": "public/assets/imported-maps/prontera-culvert/tilecolor.png",
       "bytes": 825,
       "sha256": "0007a99486495ccc9105a5ba50e9d1d9a01df309e9a57b7a08a16c02f24fd033"
+    },
+    {
+      "path": "src/imported-map-data.json",
+      "bytes": 523475,
+      "sha256": "b0a833cbde21248a82ea334d84c5c5cf9b4ea28083978b7a2edaf2e864e78d26"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/ground.bin",
+      "bytes": 2259648,
+      "sha256": "ef6a24a11493cc47aa9867b99d605663556392c78237c4b609abb6969aedf55d"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/ground.webp",
+      "bytes": 538114,
+      "sha256": "02d73607658211d1f5e8426ec4877abecf1853d094ba14aa1775f7ce6b7bd281"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/lighting.webp",
+      "bytes": 29876,
+      "sha256": "22005fa838f12100c2aaa523f0b7f8c6903c89f1fb6b67c6f0772061b8646dce"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/objects-0.webp",
+      "bytes": 1972966,
+      "sha256": "e60de57c76068170de683b581a826aa693b54f5cb891a8ffb57926ebae9fc45a"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/objects-1.webp",
+      "bytes": 2181446,
+      "sha256": "4db44f19c46a0a5f40108ecae91f9fb477ad7d938d73d7a1b29c6a9a85cce8a9"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/objects-2.webp",
+      "bytes": 1833122,
+      "sha256": "0f11dd96351e3107756d91a4f506eb38155507f803064a9407c46f094ac29675"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/objects-3.webp",
+      "bytes": 26388,
+      "sha256": "a7ade663008f454fd9fb444eac1ff10f767e10e8337033067bfdd486311943a3"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/overview.webp",
+      "bytes": 144306,
+      "sha256": "872e25f65f0e0af71d56cb73875c4e75ec3f8fa608b56abbc5e2b0ffe2c5bc3a"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/preview.webp",
+      "bytes": 167950,
+      "sha256": "4ffd63e03be3856c8e7d370d5654e98d9722b3e9b8d7a41c021a2ad135a61ead"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/provenance.json",
+      "bytes": 10942,
+      "sha256": "d6a94f14db95284cf1c6e335a1c1aef04194efdbc01daac519a53ecb555c7b74"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/scene.json",
+      "bytes": 261828,
+      "sha256": "983670ad611e17d27e59750ddcffa86819843c372581b14426874a46ea0c0335"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/tilecolor.png",
+      "bytes": 1670,
+      "sha256": "76dbb7c2c9de7728710f7d343d4098617821915de6c1c4cc66b2aef4b62db158"
     }
   ]
 }

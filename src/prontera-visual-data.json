@@ -1041,5 +1041,13 @@
    "willow:89.49:-40.84"
   ],
   "restore": {}
+ },
+ "labyrinth-outer": {
+  "trees": [],
+  "palms": [],
+  "standalone": [],
+  "walls": [],
+  "hide": [],
+  "restore": {}
  }
 }
