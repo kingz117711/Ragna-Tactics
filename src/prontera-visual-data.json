@@ -1114,5 +1114,14 @@
  "thanatos-gallery": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
  "thanatos-tower": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
  "abyss-shore": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
- "thor-volcano": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}}
+ "thor-volcano": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "audhumbla-tundra": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "biolabs-1f": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "biolabs-2f": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "biolabs-3f": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "ice-dungeon": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "ice-sanctum": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "rachel-inner": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "rachel-nave": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "rachel-sanctuary": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}}
 }

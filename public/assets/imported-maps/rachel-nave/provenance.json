@@ -1,0 +1,127 @@
+{
+  "source": "ra_san01",
+  "sha256": "cdbfa15cef154dae7cedb55d51f09ed01ab56e1de6ec7164b817daed59ac7af5",
+  "verifiedSourceFiles": [
+    {
+      "logicalPath": "maps/ra_san01/manifest.json",
+      "sha1": "8bc02329e6d29f91f921950a5d8216c56dc8cb02",
+      "storedBytes": 117487
+    },
+    {
+      "logicalPath": "maps/ra_san01/lights.json",
+      "sha1": "ef9555cc486a1903dde6c3969e3b2e9536b3129b",
+      "storedBytes": 6812
+    },
+    {
+      "logicalPath": "maps/ra_san01/foliage.json",
+      "sha1": "f434ec29a71d0ab5a7aa1c29ea25cb6b28b4183e",
+      "storedBytes": 81
+    },
+    {
+      "logicalPath": "maps/ra_san01/outline.json",
+      "sha1": "3af5149d1b2babe9bc8bed761f81e7653c695eba",
+      "storedBytes": 2460
+    },
+    {
+      "logicalPath": "maps/ra_san01/minimap.png",
+      "sha1": "3a5096f33a4dc16311b7eb99c10ed00517b96c81",
+      "storedBytes": 18893
+    },
+    {
+      "logicalPath": "maps/ra_san01/2e97f2c5818006d7b26a/tileuv.bin",
+      "sha1": "894a4bd2988d0b0b42dbad78eec443e0fae14bf8",
+      "storedBytes": 76215
+    },
+    {
+      "logicalPath": "maps/ra_san01/2e97f2c5818006d7b26a/tilecolor.bin",
+      "sha1": "0f504dcf4fb858a2987d65fe51f471ce79ff8188",
+      "storedBytes": 611
+    },
+    {
+      "logicalPath": "maps/ra_san01/2e97f2c5818006d7b26a/models.bin",
+      "sha1": "d4199f28d9765846d573441fd6ba66c07207dc8d",
+      "storedBytes": 903120
+    },
+    {
+      "logicalPath": "maps/ra_san01/2e97f2c5818006d7b26a/models.png",
+      "sha1": "08d2aa2ed9fefd44154e5e8ff10469ad67ab2c47",
+      "storedBytes": 3762864
+    },
+    {
+      "logicalPath": "maps/ra_san01/2e97f2c5818006d7b26a/terrain.bin",
+      "sha1": "6964e2b93aa18d755e3b6ecf5641ac7513a6c457",
+      "storedBytes": 246274
+    },
+    {
+      "logicalPath": "maps/ra_san01/2e97f2c5818006d7b26a/lightuv.bin",
+      "sha1": "d35db94bc58656f652d586eee714bce722903967",
+      "storedBytes": 172837
+    },
+    {
+      "logicalPath": "maps/ra_san01/2e97f2c5818006d7b26a/lightmap.bin",
+      "sha1": "24032480f3bde25040dbc877050d53fff46dad29",
+      "storedBytes": 683576
+    },
+    {
+      "logicalPath": "maps/ra_san01/2e97f2c5818006d7b26a/height.bin",
+      "sha1": "8aeffac378b0fd1c7bcd7e3a45413c07ffedfe04",
+      "storedBytes": 6703
+    },
+    {
+      "logicalPath": "maps/ra_san01/2e97f2c5818006d7b26a/walk.bin",
+      "sha1": "23270b8bceabf2914e9cdda919b237c1daf56214",
+      "storedBytes": 2525
+    },
+    {
+      "logicalPath": "maps/ra_san01/2e97f2c5818006d7b26a/atlas.png",
+      "sha1": "62ac8cb44f88ac8bdddf0ca26056771c2c78acd4",
+      "storedBytes": 1474977
+    }
+  ],
+  "walkableSourceCells": 26289,
+  "connectedPlayableCells": 25730,
+  "worldCellSize": 0.964286,
+  "notes": [
+    "Only the connected native floor is playable. No new bridges or channels were authored.",
+    "Hunt areas are seated in the native rooms with clear floor around them.",
+    "Terrain and scenery scale with navigation; actor sizes and gameplay tuning stay unchanged."
+  ],
+  "release": "map-sources-v2",
+  "packageSha256": "d694f404214582bbc6d7351f959cefdcad836c0e2d6f4c3eca5552f45a4e35e0",
+  "verifiedPayloads": 16,
+  "worldScale": 2.25,
+  "anchors": [
+    [
+      73,
+      184
+    ],
+    [
+      79,
+      181
+    ],
+    [
+      94,
+      72
+    ],
+    [
+      209,
+      145
+    ]
+  ],
+  "excludedComponents": [
+    {
+      "count": 559,
+      "bounds": [
+        [
+          0,
+          0
+        ],
+        [
+          279,
+          279
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    }
+  ]
+}

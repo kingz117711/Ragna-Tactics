@@ -1,5 +1,9 @@
 # Changelog
 
+## Native Rachel and Lighthalzen maps
+
+- Import nine distinct source layouts at the larger environment scale, including the Eremes expedition. See [Rachel and Lighthalzen notes](RACHEL-LIGHTHALZEN-NATIVE.md).
+
 ## Native Juno and Hugel maps
 
 - Import twelve maps at the larger environment scale, including both banks of Abyss Shore and the original Thanatos encounter. See [Juno and Hugel notes](JUNO-HUGEL-NATIVE.md).

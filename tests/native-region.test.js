@@ -20,7 +20,9 @@ import glast from '../tools/imported-maps/aldebaran-glast.json' with {type:'json
 
 import juno from '../tools/imported-maps/juno-hugel.json' with {type:'json'};
 
-for (const config of [byalan,payon,alberta,morroc,ant,geffen,glast,juno]) for (const [id,cfg] of Object.entries(config.maps)) {
+import rachel from '../tools/imported-maps/rachel-lighthalzen.json' with {type:'json'};
+
+for (const config of [byalan,payon,alberta,morroc,ant,geffen,glast,juno,rachel]) for (const [id,cfg] of Object.entries(config.maps)) {
  const map=MAPS[id],field=data[id];
  const read=(name)=>JSON.parse(readFileSync('public/assets/imported-maps/'+id+'/'+name));
  const point=([x,y])=>({x:field.origin[0]+x*field.step,y:field.origin[1]+y*field.step});

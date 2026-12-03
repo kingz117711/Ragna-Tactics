@@ -1,0 +1,238 @@
+{
+  "release": "map-sources-v2",
+  "sha256": "d694f404214582bbc6d7351f959cefdcad836c0e2d6f4c3eca5552f45a4e35e0",
+  "maps": {
+    "audhumbla-tundra": {
+      "source": "ra_fild01",
+      "scale": 2.25,
+      "main": 46502,
+      "excluded": [
+        799
+      ],
+      "anchors": [
+        [
+          129,
+          251
+        ],
+        [
+          138,
+          253
+        ],
+        [
+          111,
+          107
+        ],
+        [
+          265,
+          196
+        ]
+      ]
+    },
+    "biolabs-1f": {
+      "source": "lhz_dun01",
+      "scale": 2.25,
+      "main": 57992,
+      "excluded": [],
+      "anchors": [
+        [
+          75,
+          208
+        ],
+        [
+          84,
+          215
+        ],
+        [
+          72,
+          70
+        ],
+        [
+          220,
+          154
+        ]
+      ]
+    },
+    "biolabs-2f": {
+      "source": "lhz_dun02",
+      "scale": 2.25,
+      "main": 45784,
+      "excluded": [
+        599
+      ],
+      "anchors": [
+        [
+          74,
+          198
+        ],
+        [
+          83,
+          200
+        ],
+        [
+          72,
+          46
+        ],
+        [
+          220,
+          155
+        ]
+      ]
+    },
+    "biolabs-3f": {
+      "source": "lhz_dun03",
+      "scale": 2.25,
+      "main": 19942,
+      "excluded": [
+        559
+      ],
+      "anchors": [
+        [
+          77,
+          187
+        ],
+        [
+          84,
+          178
+        ],
+        [
+          75,
+          93
+        ],
+        [
+          198,
+          151
+        ]
+      ]
+    },
+    "ice-dungeon": {
+      "source": "ice_dun02",
+      "scale": 2.25,
+      "main": 21219,
+      "excluded": [
+        599,
+        3,
+        1
+      ],
+      "anchors": [
+        [
+          71,
+          197
+        ],
+        [
+          80,
+          203
+        ],
+        [
+          94,
+          77
+        ],
+        [
+          219,
+          150
+        ]
+      ]
+    },
+    "ice-sanctum": {
+      "source": "ice_dun03",
+      "scale": 2.25,
+      "main": 23314,
+      "excluded": [
+        599
+      ],
+      "anchors": [
+        [
+          79,
+          201
+        ],
+        [
+          80,
+          207
+        ],
+        [
+          72,
+          78
+        ],
+        [
+          224,
+          148
+        ]
+      ]
+    },
+    "rachel-inner": {
+      "source": "ra_san05",
+      "scale": 2.25,
+      "main": 35041,
+      "excluded": [
+        599
+      ],
+      "anchors": [
+        [
+          76,
+          196
+        ],
+        [
+          92,
+          196
+        ],
+        [
+          73,
+          71
+        ],
+        [
+          220,
+          154
+        ]
+      ]
+    },
+    "rachel-nave": {
+      "source": "ra_san01",
+      "scale": 2.25,
+      "main": 25730,
+      "excluded": [
+        559
+      ],
+      "anchors": [
+        [
+          73,
+          184
+        ],
+        [
+          79,
+          181
+        ],
+        [
+          94,
+          72
+        ],
+        [
+          209,
+          145
+        ]
+      ]
+    },
+    "rachel-sanctuary": {
+      "source": "ra_san03",
+      "scale": 2.25,
+      "main": 46074,
+      "excluded": [],
+      "anchors": [
+        [
+          64,
+          199
+        ],
+        [
+          72,
+          207
+        ],
+        [
+          69,
+          78
+        ],
+        [
+          220,
+          152
+        ]
+      ]
+    }
+  }
+}
