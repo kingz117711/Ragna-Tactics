@@ -15,7 +15,7 @@ const roofsAndWall = new Set(['bridge']);
 
 export function pronteraVisualProfile(id) { return profiles[id] || null; }
 export function propVisualKey(prop) {
-  return prop.imported ? `${prop.sheet}:${prop.sourceRect.join(':')}` : `${prop.id}:${prop.x}:${prop.y}`;
+  return prop.imported ? `${prop.sheet}:${prop.sourceRect.join(':')}` : prop.authoredKey ?? `${prop.id}:${prop.x}:${prop.y}`;
 }
 
 // Source identities and coordinates are kept in shipped data. This is a presentation

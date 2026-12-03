@@ -1,3 +1,4 @@
+import {scaleAuthoredField} from './authored-scale.js';
 import importedFields from './imported-map-data.json' with {type:'json'};
 import { FIELD_MONSTER_TUNING } from './monster-balance.js';
 import {REGIONAL_ENCOUNTERS, regionalLoot, regionalMonsters, regionalAffinities} from './regional-encounters.js';
@@ -156,7 +157,8 @@ for (const id of EXPANSION_MAP_IDS) {
   MAPS[id].count=fieldPopulation(MAPS[id]);
 }
 // The authored package owns every field's geometry, including the original six.
-for(const [id,field] of Object.entries(dungeonFields)) {
+for(const [id,base] of Object.entries(dungeonFields)) {
+  const field=scaleAuthoredField(id,base);
   const map=MAPS[id];
   if(!map) continue;
   map.theme=OVERHAUL_MAP_BY_ID[id]?.theme || id;

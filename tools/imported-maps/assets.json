@@ -72,7 +72,8 @@
     "ice-sanctum": "ice_dun03",
     "rachel-inner": "ra_san05",
     "rachel-nave": "ra_san01",
-    "rachel-sanctuary": "ra_san03"
+    "rachel-sanctuary": "ra_san03",
+    "meadow-west": "prt_fild07"
   },
   "files": [
     {
@@ -287,8 +288,8 @@
     },
     {
       "path": "src/imported-map-data.json",
-      "bytes": 6907890,
-      "sha256": "3776bd9ba78410fdbab63b830557754a86ec1d2ea290f21552053ae3ef1f19bd"
+      "bytes": 7069447,
+      "sha256": "c4d056e1f0a7daa52594ce282863fb9c8bfaf767938a37320c234edf7cd284ff"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/ground.bin",
@@ -3664,6 +3665,56 @@
       "path": "public/assets/imported-maps/rachel-sanctuary/tilecolor.png",
       "bytes": 794,
       "sha256": "1a3ea301b3c979b1e011c93f05825aa861d35ce2a6c6fb52bbd4673e6a926da2"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/ground.bin",
+      "bytes": 7739136,
+      "sha256": "3b0b6c12035605ac0410c4251e9c3bd1b6902f336c0d6f887fa2a29049c044f0"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/ground.webp",
+      "bytes": 753102,
+      "sha256": "5288a8cc89573ffb269edf6122c377047a5ee5f217b8b0619a79eeb6b5e76346"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/lighting.webp",
+      "bytes": 58180,
+      "sha256": "a98439254282987201d021b7072e7fea8265143500956f83aaf6b4c2edd84cac"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/objects-0.webp",
+      "bytes": 2897526,
+      "sha256": "64ed25ae33d33bbd86033d39e1d9813dc67b30351de1c00bd7caa32f557f6b69"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/objects-1.webp",
+      "bytes": 1170310,
+      "sha256": "d4b7314ca468beccde4ad67c55305b161a93537d88333d893d4333f8af072828"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/overview.webp",
+      "bytes": 222428,
+      "sha256": "b5b65228d65d571575dd9e21d79bb4337cc2bec27d683b6a0e6421f65cb79b16"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/preview.webp",
+      "bytes": 222996,
+      "sha256": "b537a2f814ab80fd13788a0ba4db7006280fd3e30092c33939e80b998fedd74b"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/provenance.json",
+      "bytes": 3857,
+      "sha256": "b4f9b623644dc5c404a95a243cc4bfd9a262a30a467c852766b0e0adee7e9d3f"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/scene.json",
+      "bytes": 809191,
+      "sha256": "fa220082302a14bbd81b7bf53e3feb0be09576e6ad9489a8f3094d09f08a5b7f"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/tilecolor.png",
+      "bytes": 5341,
+      "sha256": "a157a45e5d27e1ed139af851012be8000f5210291963d267c7cb350654bd5d3f"
     }
   ]
 }

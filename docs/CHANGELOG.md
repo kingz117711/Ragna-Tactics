@@ -1,5 +1,9 @@
 # Changelog
 
+## Remaining destination layouts
+
+- Import native West Prontera. Enlarge the other seven remaining destinations while preserving the authored routes, separate encounters, and Culvert gate work. See [remaining map notes](REMAINING-DESTINATIONS.md).
+
 ## Native Rachel and Lighthalzen maps
 
 - Import nine distinct source layouts at the larger environment scale, including the Eremes expedition. See [Rachel and Lighthalzen notes](RACHEL-LIGHTHALZEN-NATIVE.md).

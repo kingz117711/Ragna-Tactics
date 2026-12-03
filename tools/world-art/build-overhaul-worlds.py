@@ -15,6 +15,12 @@ ROOT = Path(__file__).resolve().parents[2]
 WORLD_ART = ROOT / 'public/assets/world-art'
 DUNGEON_FIELDS_OUT = ROOT / 'src/dungeon-fields.json'
 
+# Destinations whose focal landmarks were reviewed against their hunt pockets.
+# A landmark on a pocket's floor hides the monsters it exists to frame, so those
+# maps place theirs on the built-up shoulder instead. Review each destination
+# before adding it here: the moved anchor reshuffles that map's framing props.
+LANDMARK_CLEAR_OF_HUNTS = {'prontera-culvert-2f'}
+
 # Strictly biome-pure visual profiles for all 27 Ragnarok Online themes!
 # Zero volcanic basalt/lava outside magma_volcano; zero mossy forest rocks indoors/deserts/ice!
 BIOME_PROFILES = {
@@ -863,18 +869,56 @@ def build_world_package(m, topo):
         elif m['variant'] == 2:
             focal_Anchors = [(0.0, -by * 0.92), (-bx * 0.86, by * 0.68), (bx * 0.86, by * 0.68), (bx * 0.88, -by * 0.22)]
 
+        # A landmark must not stand on a hunt pocket's floor: the pocket is a
+        # combat area, and a tall silhouette inside it hides the monsters the
+        # pocket exists to farm. This is a placement rule, not a scale change.
+        # Applied only to destinations reviewed for it, because moving an anchor
+        # also reshuffles that map's framing props; un-reviewed maps keep their
+        # committed art untouched.
+        landmark_gate = m['id'] in LANDMARK_CLEAR_OF_HUNTS
+
+        def near_hunt(px, py):
+            return landmark_gate and any(
+                math.hypot(px - z['x'], py - z['y']) < z['r'] + 2.0 for z in topo['zones'])
+
         for idx_l, (lname, lprop, lheight) in enumerate(prof['landmarks'][:4]):
             ax, ay = focal_Anchors[idx_l % len(focal_Anchors)]
-            # Nudge out of walkable tile if needed
+
+            def clear(px, py):
+                return not is_walk(px, py) and not near_hunt(px, py)
+
+            # Nudge out of walkable tile if needed. An anchor that lands inside a
+            # walkable pocket is rejected outright: previously `is_walk` was false
+            # on the notch between two lobes of the floor, so a sluice or grate
+            # could be accepted on the combat floor itself.
             best_x, best_y = ax, ay
             for rad_try in (0.0, 3.0, 5.5, 8.0):
                 ang = idx_l * 1.7
                 tx, ty = ax + math.cos(ang) * rad_try, ay + math.sin(ang) * rad_try
                 tx = max(-ex * 0.93, min(ex * 0.93, tx))
                 ty = max(-ey * 0.93, min(ey * 0.93, ty))
-                if not is_walk(tx, ty):
+                if clear(tx, ty):
                     best_x, best_y = tx, ty
                     break
+            else:
+                # No clear shoulder on the anchor rings: walk outward from the
+                # focal point and take the first built-up cell that is off the
+                # floor and outside every pocket. Only gated destinations do
+                # this, and only when the anchor would actually stand inside a
+                # pocket; elsewhere the anchor itself is kept, as before.
+                for step in range(1, 41) if near_hunt(ax, ay) else ():
+                    radius = step * 0.5
+                    found = False
+                    for k in range(16):
+                        ang = idx_l * 1.7 + k * math.pi / 8
+                        tx = max(-ex * 0.93, min(ex * 0.93, ax + math.cos(ang) * radius))
+                        ty = max(-ey * 0.93, min(ey * 0.93, ay + math.sin(ang) * radius))
+                        if clear(tx, ty):
+                            best_x, best_y = tx, ty
+                            found = True
+                            break
+                    if found:
+                        break
             if len(landmarks_meta) < 3:
                 landmarks_meta.append({'name': lname, 'prop': lprop, 'x': round(best_x, 2), 'y': round(best_y, 2)})
             add_obj(lprop, best_x, best_y, lheight * (0.94 + 0.12 * rng.random()), min_dist=4.5, allow_walk=True)

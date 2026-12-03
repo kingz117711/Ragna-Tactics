@@ -1,3 +1,4 @@
+import {AUTHORED_WORLD_SCALE,AUTHORED_WORLD_SCALE_VERSION,scalePoint} from './authored-scale.js';
 import importedFields from './imported-map-data.json' with {type:'json'};
 import { FIELD_MVP_RESPAWN_SECONDS, FIELD_MVP_IDS, fieldMvpForMap } from './field-mvp.js';
 import { fieldMvpLedgerIsSane } from './field-mvp-rewards.js';
@@ -475,6 +476,29 @@ export function validateState(s) {
     }
   }
   s.effects = []; // Transient effects never survive loading.
+  valid(s.authoredWorldScaleVersion === undefined || s.authoredWorldScaleVersion === AUTHORED_WORLD_SCALE_VERSION);
+  if(s.authoredWorldScaleVersion===undefined){
+    const move=(id,p,k)=>{
+      if(!p)return p;
+      const scaled=scalePoint(p,k);
+      return {...scaled,...snapToFloor(id,scaled)};
+    };
+    for(const c of s.characters){
+      const k=AUTHORED_WORLD_SCALE[c.mapId]; if(!k)continue;
+      Object.assign(c,move(c.mapId,c,k));
+      for(const key of ['home','destination','farmCenter'])if(c[key])c[key]=move(c.mapId,c[key],k);
+    }
+    for(const [id,k] of Object.entries(AUTHORED_WORLD_SCALE)){
+      const field=s.maps[id]; if(!field)continue;
+      if(field.telegraph)field.telegraph=scalePoint(field.telegraph,k);
+      for(const m of field.monsters){
+        Object.assign(m,move(id,m,k));
+        m.home=move(id,m.home,k);
+        m.spawnHome=move(id,m.spawnHome,k);
+      }
+    }
+    s.authoredWorldScaleVersion=AUTHORED_WORLD_SCALE_VERSION;
+  }
   if(s.geometryVersion!==2) {
     for(const c of s.characters) if(c.mapId){
       Object.assign(c,snapToFloor(c.mapId,c));

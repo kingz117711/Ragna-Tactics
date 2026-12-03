@@ -1,3 +1,4 @@
+import {scaleAuthoredArt} from './authored-scale.js';
 import {prepareModelViews} from './field-models.js';
 import { structureSprite } from './field-structures.js';
 import { buildTerrainMesh } from './terrain-mesh.js';
@@ -30,7 +31,8 @@ export class FieldArt {
     this.current=scene; this.scenes.set(id,scene);
     if(this.scenes.size>3) this.scenes.delete(this.scenes.keys().next().value);
     scene.ready=Promise.all([json(root+'layout.json'),json(root+'surface.json'),image(root+'surface-mask.png')])
-      .then(async ([layout,recipe,mask])=>{
+      .then(async ([rawLayout,rawRecipe,mask])=>{
+        const {layout,recipe}=scaleAuthoredArt(id,rawLayout,rawRecipe);
         const [materials,images,buildingMaterials,views]=await Promise.all([
           Promise.all(recipe.materials.map(key=>shared((key.includes('_')?'/assets/world-materials/':ROOT+'materials/')+key+'.webp'))),
           Promise.all([...new Set(recipe.objects.filter(p=>p.id).map(p=>p.id))].map(async id=>[id,await shared(ROOT+'props/'+id+'.webp')])),

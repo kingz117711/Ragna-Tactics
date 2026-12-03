@@ -1,10 +1,11 @@
+import {scaleAuthoredField} from './authored-scale.js';
 import fields from './dungeon-fields.json' with {type:'json'};
 import importedFields from './imported-map-data.json' with {type:'json'};
 
 // Native imported cells retain their source resolution. All callers use world coordinates.
 const grids=new Map();
 function gridFor(id) {
-  const source=importedFields[id] || fields[id];
+  const source=importedFields[id] || (fields[id] && scaleAuthoredField(id,fields[id]));
   if(!source)return null;
   if(grids.has(id))return grids.get(id);
   const {walk,bounds}=source,width=walk[0].length,height=walk.length;
