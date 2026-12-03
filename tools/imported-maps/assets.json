@@ -17,7 +17,11 @@
     "forest-ridge": "pay_fild10",
     "payon": "pay_dun00",
     "payon-shrine": "pay_dun02",
-    "payon-sanctum": "pay_dun04"
+    "payon-sanctum": "pay_dun04",
+    "sunken-quay": "alb2trea",
+    "turtle-shore": "tur_dun01",
+    "turtle-island": "tur_dun02",
+    "turtle-palace": "tur_dun03"
   },
   "files": [
     {
@@ -232,8 +236,8 @@
     },
     {
       "path": "src/imported-map-data.json",
-      "bytes": 1763751,
-      "sha256": "7597ead5676093522081b872f0562c75fddafa7051f83d864cc0e843b0e705d8"
+      "bytes": 2029216,
+      "sha256": "b6f4659b50a59c2160dcd5f40c5d9ec9a1df07a1ebaad6a85bdefc011680c9e0"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/ground.bin",
@@ -969,6 +973,216 @@
       "path": "public/assets/imported-maps/payon-sanctum/tilecolor.png",
       "bytes": 3751,
       "sha256": "e870da2edd91088dbef7003b8bc8bddd9e9998e7aaa0a838991923acd69fb33b"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/ground.bin",
+      "bytes": 899904,
+      "sha256": "7f322fbd4898eedf9eeb70c0ff90c632549aecdf698e4b2cd318cb137e5e04ca"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/ground.webp",
+      "bytes": 995212,
+      "sha256": "d399c65578a63082e511578b699dd28f6116c5b4f6c418afe4dee779c38074ae"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/lighting.webp",
+      "bytes": 9034,
+      "sha256": "47f576c1c71631c3339bf9cb047e28c5ae06512181b23959ac2c79c45dfb43de"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/objects-0.webp",
+      "bytes": 1059326,
+      "sha256": "351af66941298f216fc9c751c52d00f5a5e56807d390d9ccae0357580d088b1e"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/objects-1.webp",
+      "bytes": 1989186,
+      "sha256": "2695434337b72f2baa23a3320024c15271151002fd30080916dda62108caf76f"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/objects-2.webp",
+      "bytes": 133272,
+      "sha256": "3c7affd507c9363b0b4f535f90ea3f17717f0cbaefaa2a1886f6a25e46948ecf"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/overview.webp",
+      "bytes": 176870,
+      "sha256": "25bc6e9d1c48b151407b12d661503c8af7e8f734bdf5b1006cefbc846495ab88"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/preview.webp",
+      "bytes": 189130,
+      "sha256": "1933be8061b2fe1889c76d383d764691b7e033fbd5ca9bda03f43186d978e94f"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/provenance.json",
+      "bytes": 2966,
+      "sha256": "d2ec859a224907898d6cc55e6da8964aeb996a834a2de048afe2c937613c078f"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/scene.json",
+      "bytes": 123373,
+      "sha256": "e39d83cee6d4d2cb6b48eecbc9ef9c8ad5cb55668ee70a4ff8d0c47221782a29"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/tilecolor.png",
+      "bytes": 719,
+      "sha256": "5f0a55e68c28bcd6cd025d268a6811b0e217da8ac88f1959ce8151f6cf99cc50"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/ground.bin",
+      "bytes": 4320000,
+      "sha256": "709332e1137c008ee1b22d9b97b9ed83df8867214b97f9863b714615a7a66dd7"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/ground.webp",
+      "bytes": 789998,
+      "sha256": "1604226671eb0391b1d806e4ef87241d1327681bb30845876b33faefbb58ab8c"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/lighting.webp",
+      "bytes": 37036,
+      "sha256": "e0956b357507edc7a9b0a64870adfac5b12a83c9de0725b0e517b73034f69cd4"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/objects-0.webp",
+      "bytes": 2313034,
+      "sha256": "544253c22750a07f6d5135f6cea6cb2970b5aaa3d0174e982a02179bbd3c74a3"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/objects-1.webp",
+      "bytes": 1577332,
+      "sha256": "436e1a6d593ec3f8b4046b9bfb44ec808acbafe5bcec64ca5565a57b5930c5ac"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/objects-2.webp",
+      "bytes": 250090,
+      "sha256": "191c253b692dff524b74926e1cbd42115814ab095a3d13ce850ede0c15ba4f7b"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/overview.webp",
+      "bytes": 110464,
+      "sha256": "48a9f49a408228530e1be4946893f32e94351e325199d7ff39bdfded9bbeed87"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/preview.webp",
+      "bytes": 115780,
+      "sha256": "90d1e80bbade8d5bbf1782670574300d5d0f4d4f103fc2af9005705b0d0eaf9a"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/provenance.json",
+      "bytes": 2942,
+      "sha256": "3bd2180a0c30b8ec07b9df0935c24f8fd0cbc0f5139e94d1b1456c1bbe8fce85"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/scene.json",
+      "bytes": 418976,
+      "sha256": "4f75eca5034f58206b16ba1da53bcdbb54141e82c14eb55827bda9a8b62aeaed"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/tilecolor.png",
+      "bytes": 2092,
+      "sha256": "6889ba89e749ae0d045f39038aeea4ef5eac6939b23b2009f802d304abc93691"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/ground.bin",
+      "bytes": 4397760,
+      "sha256": "dad0630a5172f88fffbc12d94fbfee77a8c917d8e4e4be6fe385874901c16972"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/ground.webp",
+      "bytes": 650776,
+      "sha256": "cb5f004ca1edef09747dd46104c41e7c76be0f51dbae71792b0d07d776297caa"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/lighting.webp",
+      "bytes": 599268,
+      "sha256": "1a6b2db3103591b2c4aeb848ec896a1a60ad5d9d473e428eb43e6a9a25e3c771"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/objects-0.webp",
+      "bytes": 1743376,
+      "sha256": "1b9168211b68f6d438e48ce9c8f89bfbc42214d78d82fbae41d8f6d15efcabc5"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/objects-1.webp",
+      "bytes": 714724,
+      "sha256": "1cecceb3e34691bc5581f41464bfa53bb323b1e7ac8c16362f2b2133b9ad3ed3"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/overview.webp",
+      "bytes": 219450,
+      "sha256": "3a3b5e7f386df750af26f41772ada0b3906a1ddcf39bcfe1bdcf6a28d76ff846"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/preview.webp",
+      "bytes": 229346,
+      "sha256": "41f6890e4dad55cec7dd47ddee9027160d2758e83cbf23016f80be9697a983ca"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/provenance.json",
+      "bytes": 3093,
+      "sha256": "5f218a01c62b9be7eff79362272a2fc9ee8b077b6780e7b5dd4953b16c05d26a"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/scene.json",
+      "bytes": 463283,
+      "sha256": "1b589f3ba30defb4a4c8375e117e2f694f7e835e6deeebc626fa5d15dee2184b"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/tilecolor.png",
+      "bytes": 8820,
+      "sha256": "e02e02ce2415bb05265ccb7d775e91da2849c25203bf03e20c7a655c8218cedd"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/ground.bin",
+      "bytes": 2955264,
+      "sha256": "2f7ac29874460d00051ea37a4f24e74b6f74cf589a594ac6e6b7d5a60f88f872"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/ground.webp",
+      "bytes": 654682,
+      "sha256": "4d825bafff43604ab7a001374758429cd17ddfd47d501a8b920c357fec1d4a8b"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/lighting.webp",
+      "bytes": 436982,
+      "sha256": "707b0c7c8c514f1fb5ff29fd9881fb7e05313b51c6040c2381e6f29defe205e8"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/objects-0.webp",
+      "bytes": 1942568,
+      "sha256": "ef7721d68aadad2ff421dbeb43b60ad0b8f142bcb09fd5e06beca00303bcd28e"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/objects-1.webp",
+      "bytes": 750766,
+      "sha256": "bee0f4cea2096076c7db20216c2190adcf96ba37febe2865ea1c3b25494e2605"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/overview.webp",
+      "bytes": 158380,
+      "sha256": "cfc3a47393d49bbd9f6378c93f90afe6c6fbe83d2b6fa9a55cbfff4622621eb9"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/preview.webp",
+      "bytes": 176188,
+      "sha256": "b0aa4ddf00fdb8e8f30258f12cf61608170ed607adeea2d43b19cdbd7c59dfa0"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/provenance.json",
+      "bytes": 3092,
+      "sha256": "ea0ef8ae17b0bfe8a7cc23914050511b76f9536f9e5469aa9f7d4b4be56778dc"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/scene.json",
+      "bytes": 386933,
+      "sha256": "cc85f810d7f4f6804c1cfb9c96656b7ecf612dac6d0ae4c3260284c08ccf268c"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/tilecolor.png",
+      "bytes": 2110,
+      "sha256": "737579d3d097421e9460fe9cde783135bd406a84a7c04b44ff4ad7b324c2f453"
     }
   ]
 }

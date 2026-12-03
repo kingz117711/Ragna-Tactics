@@ -9,8 +9,9 @@ import data from '../src/imported-map-data.json' with {type:'json'};
 import authored from '../src/dungeon-fields.json' with {type:'json'};
 import byalan from '../tools/imported-maps/byalan-mjolnir.json' with {type:'json'};
 import payon from '../tools/imported-maps/payon.json' with {type:'json'};
+import alberta from '../tools/imported-maps/alberta-islands.json' with {type:'json'};
 
-for (const config of [byalan,payon]) for (const [id,cfg] of Object.entries(config.maps)) {
+for (const config of [byalan,payon,alberta]) for (const [id,cfg] of Object.entries(config.maps)) {
  const map=MAPS[id],field=data[id];
  const read=(name)=>JSON.parse(readFileSync('public/assets/imported-maps/'+id+'/'+name));
  const point=([x,y])=>({x:field.origin[0]+x*field.step,y:field.origin[1]+y*field.step});
