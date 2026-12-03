@@ -52,7 +52,7 @@ export function renderLoginScreen(root, { handlers = {}, allowTestSkip = false, 
         <p class="gate-caption"><span>CLASS SHOWCASE</span><span>KNIGHT · LORD KNIGHT</span></p>
       </section>
       <section class="login-card" aria-labelledby="login-form-title">
-        <p class="login-kicker login-card-kicker">CHARACTER SELECT // ACCOUNT</p>
+        <p class="login-kicker login-card-kicker">GUILD ACCESS // ACCOUNT</p>
         <h2 id="login-form-title"></h2>
         <p class="login-form-intro" data-login-intro></p>
         <div class="login-tabs" role="group" aria-label="Account">

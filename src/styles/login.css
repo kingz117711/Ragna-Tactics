@@ -46,8 +46,8 @@
   position:absolute;bottom:0;max-width:58%;background-repeat:no-repeat;background-position:0 0;background-size:900% 100%;image-rendering:pixelated;
   animation:gate-class-swing .85s .27s steps(8,end) both;filter:drop-shadow(9px 10px 0 #1016237d);
 }
-.gate-sprite-lead {width:54%;aspect-ratio:147/162;left:15%;bottom:1%;background-image:url('/assets/login/gate-lord-knight-swing.png');}
-.gate-sprite-rear {width:42%;aspect-ratio:128/110;left:51%;bottom:8%;background-image:url('/assets/login/gate-knight-swing.png');animation-delay:.45s;}
+.gate-sprite-lead {z-index:2;width:54%;aspect-ratio:147/162;left:15%;bottom:1%;background-image:url('/assets/login/gate-lord-knight-swing.png');}
+.gate-sprite-rear {z-index:1;width:42%;aspect-ratio:128/110;left:51%;bottom:8%;background-image:url('/assets/login/gate-knight-swing.png');animation-delay:.45s;}
 @keyframes gate-class-swing {to{background-position:100% 0;}}
 .gate-caption {
   position:relative;z-index:2;display:flex;justify-content:space-between;gap:12px;
