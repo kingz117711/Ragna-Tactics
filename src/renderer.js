@@ -71,6 +71,18 @@ const EFFECT_EXTRA = {
 // keeps taps inside the playable bounds on narrow viewports, where the map's
 // top tip would otherwise sit just outside the rectangle the sim accepts.
 export const ZOOM_MIN = 0.2, ZOOM_MAX = 1.8;
+export function clampViewportCamera(x,y,zoom,width,height,bounds) {
+  const halfW=(bounds.x+bounds.y)*22, halfH=(bounds.x+bounds.y)*11;
+  const padding=Math.min(36,Math.min(width,height)*.06);
+  const maxX=Math.max(0,halfW-Math.max(0,width/2-padding)/zoom);
+  // Terrain projection places the camera center 20 px below screen center.
+  const maxY=Math.max(0,halfH-Math.max(0,height/2+20-padding)/zoom);
+  x=clamp(x,-maxX,maxX); y=clamp(y,-maxY,maxY);
+  const focus=unproject(x,y);
+  const outside=Math.max(1,Math.abs(focus.x)/bounds.x,Math.abs(focus.y)/bounds.y);
+  return {x:x/outside,y:y/outside};
+}
+
 export function fitZoom(mapId, width, height) {
   const m = mapBounds(mapId);
   const b = { x: m.x + 2.5, y: m.y + 2.5 };
@@ -148,9 +160,12 @@ export class Renderer {
     // yanked a manually positioned camera back to the map centre whenever the
     // layout shifted — a panel opening or the mouse brushing a hover panel.
     if (r.width > 0) this.fitZoomNow = fitZoom(this.mapId, r.width, r.height);
-    // Fit exactly once, on the first non-zero measurement. Every later resize
-    // preserves whatever camera the player positioned themselves.
-    if (!this.initialized && r.width > 0) { this.fit(); this.initialized = true; }
+    // Fit only on first render. Resize only clamps positions that would now
+    // expose more artless space than the viewport can reasonably show.
+    if (r.width > 0 && r.height > 0) {
+      if (!this.initialized) { this.fit(); this.initialized = true; }
+      else this.clampCamera();
+    }
   }
   fit() {
     this.fieldArt.select(this.mapId);
@@ -164,11 +179,11 @@ export class Renderer {
     // The overview is a property of the map, not the camera, so a fit never
     // rebuilds it; it is already cached and the upgrade continues in background.
   }
-  // Camera stays inside the visual diamond of the current map.
+  // Navigation stays near playable ground, not the decorative apron.
   clampCamera() {
-    const b = visual(this.mapId);
-    this.camera.x = clamp(this.camera.x, -(b.x + b.y) * 22, (b.x + b.y) * 22);
-    this.camera.y = clamp(this.camera.y, -(b.x + b.y) * 11, (b.x + b.y) * 11);
+    if (this.width<=0 || this.height<=0) return;
+    const point=clampViewportCamera(this.camera.x,this.camera.y,this.camera.zoom,this.width,this.height,mapBounds(this.mapId));
+    this.camera.x=point.x; this.camera.y=point.y;
   }
   centerOn(point) {
     const b = mapBounds(this.mapId);
@@ -321,12 +336,12 @@ export class Renderer {
     canvas.width = Math.max(1, Math.ceil((g.maxX - g.minX) * g.scale));
     canvas.height = Math.max(1, Math.ceil((g.maxY - g.minY) * g.scale));
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = g.fog;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.scale(g.scale, g.scale);
     ctx.translate(-g.minX, -g.minY);
     polygon(ctx, [project(-g.ext.x, -g.ext.y), project(g.ext.x, -g.ext.y), project(g.ext.x, g.ext.y), project(-g.ext.x, g.ext.y)]);
     ctx.clip();
+    ctx.fillStyle = g.fog;
+    ctx.fillRect(g.minX,g.minY,g.maxX-g.minX,g.maxY-g.minY);
     paintGround(ctx, id, this.sprites, { x0: -g.ext.x, y0: -g.ext.y, x1: g.ext.x, y1: g.ext.y }, detailed ? 0.9 : 0.5);
     return { canvas, minX: g.minX, minY: g.minY, scale: g.scale, tier: detailed ? 1 : 0 };
   }
@@ -349,8 +364,6 @@ export class Renderer {
     canvas.width = Math.max(1, Math.ceil((g.maxX - g.minX) * g.scale));
     canvas.height = Math.max(1, Math.ceil((g.maxY - g.minY) * g.scale));
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = g.fog;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(cached.canvas, 0, 0, canvas.width, canvas.height);
     ctx.save();
     polygon(ctx, [project(-g.ext.x, -g.ext.y), project(g.ext.x, -g.ext.y), project(g.ext.x, g.ext.y), project(-g.ext.x, g.ext.y)]);
@@ -526,8 +539,8 @@ export class Renderer {
     const meshVisible = scene && this.terrainSurface.render(scene,this.camera,this.width,this.height,this.dpr,
       this.reducedMotion.matches ? 0 : s.time + frameRemainder,this.shake);
     if (meshVisible && !scene.overviewReady) decorateOverview(scene);
-    if (meshVisible) ctx.clearRect(0,0,this.width,this.height);
-    else { ctx.fillStyle = biomeFor(this.mapId).fog; ctx.fillRect(0,0,this.width,this.height); }
+    // The CSS expedition backdrop shows only beyond the painted map.
+    ctx.clearRect(0,0,this.width,this.height);
     ctx.save();
     ctx.translate(this.width / 2 - this.camera.x * z + this.shake, this.height / 2 + 20 - this.camera.y * z);
     ctx.scale(z, z);
@@ -917,8 +930,9 @@ export class Renderer {
     return { scale, offX: canvas.width / 2, offY: canvas.height / 2, b };
   }
   minimapToWorld(canvas, mx, my) {
-    const { scale, offX, offY } = this.minimapTransform(canvas);
-    return this.surfaceInverse((mx - offX) / scale, (my - offY) / scale);
+    const { scale, offX, offY, b } = this.minimapTransform(canvas);
+    const p=this.surfaceInverse((mx-offX)/scale,(my-offY)/scale);
+    return {x:clamp(p.x,-b.x,b.x),y:clamp(p.y,-b.y,b.y)};
   }
   // Hit-test a minimap click against roster markers so any adventurer on the
   // field can be jumped to directly. Returns the character or null.

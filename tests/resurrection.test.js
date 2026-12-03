@@ -123,3 +123,79 @@ test('offline settlement disconnects boss parties before automatic resurrection 
   assert.equal(ally.mapId,null); assert.equal(ally.hp,0); assert.equal(ally.status,'down');
   assert.equal(healer.mapId,null); assert.deepEqual(s.inventory,before); assert.equal(s.milestones.bossKills,0);
 });
+
+test('Recovery casts a learned Resurrection on the requested ally without needing auto skills or a hotbar slot', () => {
+  const {s,healer,ally}=prepared();
+  healer.tactics.autoSkill=false;
+  const sp=healer.sp;
+  healer.activeSkills=['heal'];
+  const far=character('c3','Other fallen'); s.characters.push(far);
+  Object.assign(far,{mapId:ally.mapId,partyId:ally.partyId,hp:0,status:'down',x:ally.x+1,y:ally.y});
+  assert.equal(command(s,{type:'resurrect-ally',ids:['c1'],targetId:'c3'}),null);
+  assert.equal(far.hp,Math.ceil(stats(far).hp*.3));
+  assert.equal(ally.hp,0,'never substitutes the nearest corpse');
+  assert.equal(healer.sp,sp-40);
+  assert.equal(healer.resurrectionReadyAt,s.time+45);
+  assert.match(command(s,{type:'resurrect-ally',ids:['c1'],targetId:'c2'}),/ready skill/);
+  assert.equal(healer.sp,sp-40,'rejection does not spend again');
+});
+
+test('targeted Recovery refuses a corpse out of reach, behind walls, or outside the party', () => {
+  for (const placement of [
+    ({ally})=>{ally.x+=12;},
+    ({ally})=>{ally.partyId=null;},
+    ({ally})=>{ally.mapId='forest';},
+    ({healer,ally})=>{Object.assign(healer,{x:-82,y:6}); Object.assign(ally,{x:-78,y:0});},
+    ({healer})=>{healer.sp=39;},
+    ({healer})=>{delete healer.skills.resurrection;},
+    ({healer})=>{healer.job='acolyte';},
+  ]) {
+    const ctx=prepared(); placement(ctx);
+    const {s,healer,ally}=ctx, sp=healer.sp;
+    assert.match(command(s,{type:'resurrect-ally',ids:['c1'],targetId:ally.id}),/Resurrection needs/);
+    assert.equal(ally.hp,0);
+    assert.equal(healer.sp,sp);
+    assert.equal(healer.resurrectionReadyAt,undefined);
+  }
+});
+
+test('downed recall preserves a saved return timer, death, inventory, and revive cooldown until camp recovery', () => {
+  const {s,healer,ally}=prepared();
+  assert.equal(healer.tactics.autoSkill,true,'an auto healer should not interrupt an explicit recall');
+  ally.manualReviveReadyAt=s.time+60;
+  const before=structuredClone(s.inventory);
+  assert.equal(command(s,{type:'recall-fallen',ids:[ally.id]}),null);
+  assert.equal(ally.cast.remaining,3);
+  assert.match(command(s,{type:'revive',ids:[ally.id]}),/already being recalled/);
+  advance(s,1);
+  const saved=decodeSave(encodeSave(s)).state;
+  const restored=saved.characters[1];
+  assert.equal(restored.mapId,'meadow');
+  assert.equal(restored.hp,0);
+  assert.ok(restored.cast.remaining>1.9 && restored.cast.remaining<2.1);
+  advance(saved,2.2);
+  assert.equal(restored.mapId,null);
+  assert.equal(restored.hp,0);
+  assert.equal(restored.status,'down');
+  assert.equal(restored.manualReviveReadyAt,60);
+  assert.deepEqual(saved.inventory,before);
+  assert.equal(command(saved,{type:'recover',ids:[restored.id],individual:true}),null);
+  assert.equal(restored.hp,stats(restored).hp);
+  assert.equal(restored.manualReviveReadyAt,60);
+});
+
+test('a standing adventurer who dies mid-retreat must choose a new recall to leave', () => {
+  const {s,healer,ally}=prepared();
+  healer.tactics.autoSkill=false;
+  Object.assign(ally,{hp:stats(ally).hp,status:'holding'});
+  assert.equal(command(s,{type:'retreat',ids:[ally.id],individual:true}),null);
+  ally.hp=0;
+  tick(s);
+  assert.equal(ally.mapId,'meadow');
+  assert.equal(ally.status,'down');
+  assert.equal(ally.cast,null);
+  assert.equal(command(s,{type:'retreat',ids:[ally.id],individual:true}),null);
+  advance(s,3.1);
+  assert.equal(ally.mapId,null);
+  assert.equal(ally.hp,0);
+});

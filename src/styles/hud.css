@@ -56,7 +56,10 @@ body.maps-collapsed {
   isolation: isolate;
   pointer-events: auto;
   z-index: 0;
-  background: var(--bg);
+  /* The uncharted area is intentionally matte, not another playable biome. */
+  background:
+    repeating-linear-gradient(35deg, #adbbb108 0 1px, transparent 1px 24px),
+    radial-gradient(ellipse at 50% 42%, #26332e, #10191a 78%);
   transition: left 0.24s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -2756,3 +2759,25 @@ body.maps-collapsed .sidebar {
 .mvp-danger.is-engaged { border-color: var(--accent-soft); }
 .mvp-danger.is-engaged .mvp-danger-icon { color: var(--accent); }
 .mvp-danger.is-cooldown { opacity: 0.7; }
+
+/* Fallen adventurer controls stay visible on the Orders tab and in the roster. */
+.field-recovery:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent);
+  border-radius: 6px;
+  background: var(--danger-soft);
+  font-size: 11px;
+}
+.field-recovery strong { color: var(--danger); }
+.fallen-recovery-trigger {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 65%, var(--border-subtle));
+  opacity: 1;
+  font-weight: 700;
+}
+.field-recovery .fallen-recovery-trigger { min-height: 27px; padding: 2px 8px; }
+.recovery-actions { flex-wrap: wrap; }

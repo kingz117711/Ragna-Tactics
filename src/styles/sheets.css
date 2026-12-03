@@ -2113,6 +2113,24 @@ dialog::backdrop {
   width: min(780px, calc(100vw - 32px));
 }
 
+/* Stable hub shell. The title, close and tabs stay in view below the backdrop. */
+.world-hub-dialog[open] {
+  box-sizing:border-box; width:min(960px,calc(100vw - 28px)); height:min(760px,88dvh);
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.world-hub-dialog > :not(#modal-body) { flex:none; }
+.world-hub-dialog #modal-body {
+  min-height:0; flex:1 1 auto; overflow:auto; overscroll-behavior:contain;
+  scrollbar-gutter:stable; padding-inline-end:4px;
+}
+.world-hub-dialog #modal-close { min-width:44px; min-height:44px; }
+.world-hub-dialog .hub-tabs button:focus-visible,.atlas-region-chip:focus-visible {
+  outline:2px solid var(--accent); outline-offset:-3px;
+}
+.atlas-dialog .atlas-controls { top:0; }
+@media(max-width:720px) { .world-hub-dialog[open] { width:100%; height:85dvh; } }
+
+
 .modal-top {
   display: flex;
   align-items: center;
@@ -4068,6 +4086,142 @@ html[data-theme="light"] .ro-card-tile.is-unfound .ro-card-frame img {
   border-color: var(--accent);
 }
 
+/* Companion sanctuary redesign. Keep all new layout styles scoped to Pets. */
+.pet-sanctuary { display:grid; gap:13px; min-width:0; }
+.pet-sanctuary > section { min-width:0; }
+.pet-sanctuary > section > p { margin:0 0 10px; }
+.sanctuary-hero {
+  display:grid;
+  grid-template-columns:94px minmax(0,1fr);
+  align-items:center;
+  gap:15px;
+  padding:14px;
+  border:1px solid var(--border-accent);
+  border-radius:var(--radius-md);
+  background:radial-gradient(ellipse at 0% 30%, var(--accent-soft), transparent 72%), var(--surface-card);
+}
+.sanctuary-hero-art, .sanctuary-preview-art {
+  display:grid;
+  place-items:center;
+  min-width:0;
+  aspect-ratio:1;
+  border-radius:var(--radius-md);
+  border:1px solid var(--border-subtle);
+  background:radial-gradient(ellipse at 50% 76%, var(--accent-soft), transparent 70%), var(--surface-inset);
+}
+.sanctuary-hero-art img, .sanctuary-preview-art img {
+  width:85%;
+  height:85%;
+  object-fit:contain;
+  image-rendering:pixelated;
+}
+.sanctuary-hero h3 { margin:3px 0; font:700 clamp(1.15rem, 3vw, 1.54rem)/1.1 var(--font-display); }
+.sanctuary-hero p { margin:3px 0 6px; font-size:12px; }
+.sanctuary-counts, .sanctuary-bonuses { display:flex; flex-wrap:wrap; gap:4px; }
+.sanctuary-counts span, .sanctuary-bonuses span, .sanctuary-lock {
+  display:inline-block;
+  padding:3px 7px;
+  border:1px solid var(--border-subtle);
+  border-radius:var(--radius-pill);
+  background:var(--surface-inset);
+  color:var(--text-secondary);
+  font-size:11px;
+  font-weight:700;
+}
+.sanctuary-panels { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; }
+.sanctuary-panels button, .pet-sanctuary :is(button,select,summary) { min-height:44px; }
+.sanctuary-panels button {
+  border:1px solid var(--border-subtle);
+  border-radius:var(--radius-sm);
+  background:var(--surface-inset);
+  color:var(--text);
+  font-weight:700;
+}
+.sanctuary-panels button[aria-pressed="true"], .sanctuary-pet-option[aria-pressed="true"] {
+  border-color:var(--border-accent);
+  background:var(--surface-card-active);
+}
+.pet-sanctuary :is(button,select,summary):focus-visible {
+  outline:2px solid var(--accent);
+  outline-offset:-2px;
+}
+.pet-sanctuary .pet-companion-card { justify-content:flex-start; }
+.pet-sanctuary .pet-companion-copy .sanctuary-location {
+  margin-bottom:2px;
+  color:var(--accent);
+  font-weight:750;
+}
+.pet-sanctuary .pet-companion-copy strong { font-size:14px; overflow-wrap:anywhere; }
+.pet-sanctuary .pet-companion-copy .sanctuary-bonuses { margin-top:4px; }
+.pet-sanctuary .pet-companion-card > button { flex-shrink:0; }
+.sanctuary-lock { flex-shrink:0; text-align:center; }
+.sanctuary-filter { display:flex; align-items:center; gap:7px; flex-wrap:wrap; }
+.sanctuary-filter label { margin:0; }
+.sanctuary-filter select { margin:0; width:auto; min-width:105px; }
+.sanctuary-kennel-layout {
+  display:grid;
+  align-items:start;
+  grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+  gap:9px;
+  margin-top:9px;
+}
+.sanctuary-pet-list {
+  display:grid;
+  align-content:start;
+  gap:4px;
+  max-height:245px;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.sanctuary-pet-option {
+  display:flex;
+  min-width:0;
+  gap:8px;
+  align-items:center;
+  padding:4px 7px;
+  text-align:left;
+  border:1px solid var(--border-subtle);
+  border-radius:var(--radius-sm);
+  background:var(--surface-inset);
+  color:var(--text);
+}
+.sanctuary-pet-option span { min-width:0; overflow-wrap:anywhere; }
+.sanctuary-pet-option img { width:36px; height:36px; image-rendering:pixelated; object-fit:contain; }
+.sanctuary-pet-option small { display:block; color:var(--muted); }
+.sanctuary-pet-preview {
+  display:grid;
+  align-items:start;
+  justify-items:start;
+  gap:6px;
+  padding:10px;
+  border:1px solid var(--border-accent);
+  border-radius:var(--radius-md);
+  background:var(--surface-card);
+}
+.sanctuary-preview-art { width:72px; }
+.sanctuary-pet-preview h4, .sanctuary-pet-preview p, .sanctuary-pet-preview label, .sanctuary-pet-preview select { margin:0; }
+.sanctuary-pet-preview button { width:100%; }
+.sanctuary-odds { display:grid; gap:2px; width:100%; padding:0; margin:0 0 3px; list-style:none; }
+.sanctuary-odds li { display:flex; justify-content:space-between; gap:3px; font-size:11px; }
+.sanctuary-odds li strong { font-size:inherit; font-variant-numeric:tabular-nums; }
+.sanctuary-fusion-detail summary { display:list-item; align-content:center; cursor:pointer; }
+.sanctuary-fusion-detail ol { margin:2px 0 4px; padding-inline-start:1.3rem; }
+.sanctuary-fusion-detail p { font-size:11px; }
+.sanctuary-fusion-detail button { width:100%; margin-top:6px; }
+
+@media (max-width: 570px) {
+  .sanctuary-hero { grid-template-columns:65px minmax(0,1fr); gap:9px; padding:9px; }
+  .sanctuary-panels { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .sanctuary-kennel-layout { grid-template-columns:minmax(0,1fr); }
+  .sanctuary-pet-list { grid-template-columns:repeat(2,minmax(0,1fr)); max-height:156px; }
+  .pet-sanctuary .pet-duo-avatars img, .pet-sanctuary .pet-empty-avatar { width:28px; height:33px; }
+  .pet-sanctuary .pet-companion-card { display:grid; grid-template-columns:auto minmax(0,1fr); gap:6px; padding:9px; }
+  .pet-sanctuary .pet-companion-card > :is(button,.sanctuary-lock) { grid-column:2; justify-self:start; }
+  .sanctuary-pet-preview { grid-template-columns:56px minmax(0,1fr); }
+  .sanctuary-pet-preview > * { grid-column:2; }
+  .sanctuary-pet-preview .sanctuary-preview-art { grid-column:1; grid-row:1 / span 3; width:56px; }
+}
+
 /* ---------------------------------------------------------------------------
    Guild & Progression — Heraldic Crests, Roster Milestones & Quest Chain
    --------------------------------------------------------------------------- */
@@ -4691,9 +4845,15 @@ dialog.deployment-dialog { width:min(850px, calc(100vw - 28px)); max-height:90dv
 /* The atlas offers a direct map action rather than a second group selector. */
 .atlas-search { flex:1; min-width:180px; }
 .atlas-search input { margin:0; padding:6px 9px; min-width:0; width:100%; }
-.atlas-region-chips { display:flex; gap:6px; overflow-x:auto; padding:9px 0 5px; scrollbar-width:thin; }
+.atlas-layout { display:grid; grid-template-columns:minmax(156px,.36fr) minmax(0,1fr); gap:12px; align-items:start; }
+.atlas-layout:has(.atlas-region-chips[hidden]) { grid-template-columns:minmax(0,1fr); }
+.atlas-region-chips { display:grid; gap:6px; min-width:0; max-height:44dvh; overflow-y:auto; overflow-x:hidden; padding:9px 6px 5px 0; scrollbar-width:thin; }
 .atlas-region-chips[hidden] { display:none; }
-.atlas-region-chip { flex:none; border:1px solid var(--border-subtle); border-radius:999px; background:var(--surface-card); padding:7px 11px; font-size:11px; white-space:nowrap; }
+.atlas-region-chip { display:flex; justify-content:space-between; align-items:center; gap:7px; text-align:left; min-height:44px; border:1px solid var(--border-subtle); border-radius:var(--radius-sm); background:var(--surface-card); padding:7px 10px; font-size:13px; white-space:normal; }
+@media(max-width:640px) {
+  .atlas-layout { grid-template-columns:minmax(0,1fr); gap:0; }
+  .atlas-region-chips { max-height:clamp(100px,25dvh,190px); }
+}
 .atlas-region-chip[aria-pressed="true"] { border-color:var(--region-ink); background:var(--surface-card-active); color:var(--text); }
 .atlas-region-chip small { color:var(--muted); margin-left:4px; }
 button.atlas-map { width:100%; text-align:left; cursor:pointer; transition:transform .16s ease,border-color .16s ease,background-color .16s ease; }

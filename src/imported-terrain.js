@@ -59,7 +59,7 @@ export class ImportedTerrain {
   this.bind(scene);const gl=this.gl,key=[camera.x,camera.y,camera.zoom,width,height,dpr,shake].join('/');
   if(key===this.lastKey)return true;
   const w=Math.max(1,Math.round(width*dpr)),h=Math.max(1,Math.round(height*dpr));if(gl.canvas.width!==w||gl.canvas.height!==h){gl.canvas.width=w;gl.canvas.height=h;}
-  gl.viewport(0,0,w,h);gl.clearColor(.12,.17,.14,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
+  gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.BLEND);gl.disable(gl.CULL_FACE);
   gl.useProgram(this.program);gl.bindVertexArray(this.vao);gl.uniform4f(this.u.camera,camera.x,camera.y,camera.zoom,shake);gl.uniform2f(this.u.viewport,width,height);gl.uniform2fv(this.u.extent,scene.layout.relief.extent);gl.uniform2fv(this.u.tileColorShift,scene.tileColorShift??[0,0]);
   for(const [i,key]of ['ground','lighting','tilecolor'].entries()){gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,this.textures[i]);gl.uniform1i(this.u[key],i);}
   gl.uniform1f(this.u.deckDepthBias,0);
