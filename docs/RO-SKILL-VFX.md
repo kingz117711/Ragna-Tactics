@@ -22,9 +22,8 @@ and combat text are separate from the native art.
 Basic crits use the red/gold jagged burst and separate cyan
 `skill-critical` records use the matching navy/cyan burst, based on the
 [shipped Prontera Grind renderer](https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/index.html#L17006-L17042).
-There is no “CRIT” chip. Cyan is a presentation route only: Ragna Tactics
-currently rolls crits on ordinary attacks, not active skills. This draft
-does not add a new crit roll or change combat values.
+There is no “CRIT” chip. Cyan is used for direct skill crits; the
+FX gallery still offers sample numbers for testing without combat.
 
 ## Early-class effects and SFX (second batch)
 
@@ -146,3 +145,15 @@ The sprite is decoded to a small atlas with tints for our existing damage
 categories; the black outline and digit shapes are preserved. Plain
 canvas text remains a fallback for an unavailable atlas and non-numeric
 values. This changes neither damage values nor combo timing.
+
+### Critical hits on damage-dealing skills
+
+A successful direct skill hit can roll against the attacker's existing
+crit stat. The same 1.5× pre-defense attack-power multiplier used for
+normal crits applies. This does not give periodic status ticks, heals,
+or independent summoned-companion attacks an extra crit roll.
+Sonic Blow checks its actual damage hits, never the subdivided display
+numbers. A critical hit's slices are cyan and the running total becomes
+cyan once it includes a crit. Meteor Storm rolls per real target hit at
+the impact, using that impact's damage share. No extra hit is generated
+by the display and Meteor Storm still has no cast-wide total.

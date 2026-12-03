@@ -26,7 +26,7 @@ if (digitsAtlas) digitsAtlas.src = '/assets/ro-damage-fx/ro-digits-v1.png';
 export const loadRoDamageDigits = () => digitsAtlas?.decode?.() ?? Promise.resolve();
 
 function digitRun(ctx, event, size) {
-  const text = String(event.text), row = Object.hasOwn(DIGIT_ROWS,event.kind) ? DIGIT_ROWS[event.kind] : undefined;
+  const text = String(event.text), row = event.skillCrit ? DIGIT_ROWS['skill-critical'] : Object.hasOwn(DIGIT_ROWS,event.kind) ? DIGIT_ROWS[event.kind] : undefined;
   if (!digitsAtlas?.complete || digitsAtlas.naturalWidth !== 80 ||
       digitsAtlas.naturalHeight !== 77 || !/^\d+$/.test(text) || row === undefined ||
       typeof ctx.drawImage !== 'function') return null;
@@ -117,7 +117,7 @@ function drawBurst(ctx, pose, palette, width, reducedMotion) {
 export function drawDamageFloat(ctx, event, point, age, lifetime, zoom, reducedMotion) {
   const pose = damageFloatPose(event, point, age, lifetime, zoom, reducedMotion);
   if (!pose || pose.opacity <= 0) return;
-  const palette = FLOATS[event.kind];
+  const palette = event.skillCrit ? {...FLOATS[event.kind],color:'#b5f0ff',outline:'#16324f'} : FLOATS[event.kind];
   ctx.save();
   ctx.globalAlpha = pose.opacity;
   ctx.translate(pose.x, pose.y);

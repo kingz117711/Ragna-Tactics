@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createGame,command,stats,advance} from '../src/sim.js';
 import {encodeSave,decodeSave,validateState} from '../src/persistence.js';
 import {onFloor,clearFloorLine} from '../src/dungeon-navigation.js';
+import {MONSTERS} from '../src/data.js';
 import {METEOR_COUNT,METEOR_FALL,METEOR_GAP,METEOR_RADIUS,SONIC_HIT_GAP,SONIC_VISUAL_SLASHES,meteorDamageShare} from '../src/meteor-storm.js';
 
 function prep(job,skill,rank=10){
@@ -91,7 +92,7 @@ test('Sonic Blow popups match real landed hits and a cumulative total never dama
     assert.equal(combo[i].delay??0,hit.delay??0);
   }
   assert.ok(c.sp<sp);
-  assert.ok(!s.effects.some(e=>e.kind==='skill-critical'),'display must not introduce skill critical rolls');
+  assert.ok(!s.effects.some(e=>e.kind==='skill-critical'),'Sonic Blow presents its hits through slices and the running total');
   advance(s,2,{effects:true});
   assert.equal(a.hp,hp-actual,'the display-only total causes no second damage');
 });
@@ -132,5 +133,75 @@ test('Sonic Blow shows eight slash marks even at rank one, suppressing zero shar
     assert.ok(slashes.every(e=>Number(e.text)>0));
     assert.equal(slashes.reduce((sum,e)=>sum+Number(e.text),0),hp-a.hp);
     assert.equal(s.effects.find(e=>e.kind==='skill-total').text,String(hp-a.hp));
+  }
+});
+
+test('one Sonic Blow crit changes real HP once and tints its eight slices and total',()=>{
+  const cast=seed=>{
+    const {s,c,a}=prep('assassin','sonic_blow',1);
+    c.attributes={...c.attributes,luk:100};
+    assert.ok(stats(c).crit>0);
+    const before=a.hp;
+    s.seed=seed;
+    assert.equal(command(s,{type:'skill',ids:[c.id]}),null);
+    const loss=before-a.hp, slices=s.effects.filter(e=>e.kind==='skill-slice');
+    const final=s.effects.find(e=>e.kind==='skill-total');
+    assert.equal(slices.length,8);
+    assert.equal(slices.reduce((n,e)=>n+Number(e.text),0),loss);
+    assert.equal(Number(final.text),loss);
+    const after=a.hp;
+    advance(s,1.3,{effects:true});
+    assert.equal(a.hp,after,'the critical total is not a second damage event');
+    return {loss,slices,final,def:MONSTERS[a.kind].def};
+  };
+  const critical=cast(8), plain=cast(1);
+  assert.ok(critical.slices.every(e=>e.skillCrit) && critical.final.skillCrit);
+  assert.ok(plain.slices.every(e=>!e.skillCrit) && !plain.final.skillCrit);
+  assert.ok(Math.abs((critical.loss+critical.def)-1.5*(plain.loss+plain.def))<=1.25);
+});
+
+test('a Meteor Storm critical still hits only the connected victim at its landing',()=>{
+  const {s,c,map,a,b}=prep('wizard','meteor_storm');
+  c.attributes={...c.attributes,luk:100};
+  map.monsters=[a,b];
+  assert.equal(command(s,{type:'skill',ids:[c.id]}),null);
+  advance(s,.75,{effects:true});
+  assert.equal(a.hp,10000);
+  s.seed=8;
+  advance(s,.09,{effects:true});
+  assert.ok(a.hp<10000);
+  assert.equal(b.hp,10000);
+  const critical=s.effects.filter(e=>e.kind==='skill-critical');
+  assert.equal(critical.length,1);
+  assert.equal(Number(critical[0].text),10000-a.hp);
+});
+
+test('ordinary direct skills can roll crits outside the multi-hit special cases',()=>{
+  const {s,c,a}=prep('swordsman','bash');
+  c.attributes={...c.attributes,luk:100};
+  s.seed=8;
+  const before=a.hp;
+  assert.equal(command(s,{type:'skill',ids:[c.id]}),null);
+  assert.ok(a.hp<before);
+  assert.ok(s.effects.some(e=>e.kind==='skill-critical'));
+});
+
+test('a critical Sonic total uses the cyan glyph row while a normal total stays gold',async()=>{
+  const before=globalThis.Image;
+  class LoadedImage {complete=true;naturalWidth=80;naturalHeight=77;}
+  globalThis.Image=LoadedImage;
+  try {
+    const {drawDamageFloat}=await import('../src/damage-floats.js?crit-tints');
+    const rows=[];
+    const ctx={
+      save(){},restore(){},translate(){},scale(){},
+      drawImage(_image,_sourceX,sourceY){rows.push(sourceY);},
+    };
+    for(const skillCrit of [false,true])
+      drawDamageFloat(ctx,{id:1,kind:'skill-total',text:'120',skillCrit},{x:0,y:0},.1,1,.5,false);
+    assert.deepEqual(rows,[44,44,44,66,66,66]);
+  } finally {
+    if(before===undefined)delete globalThis.Image;
+    else globalThis.Image=before;
   }
 });

@@ -1675,7 +1675,8 @@ function effect(s, mapId, x, y, text, kind = 'hit', fx = null, nativeFx = null, 
   const life=delay+(presentation?.duration??(nativeFx ? Math.max(1.1,nativeFx.duration) : 1.1));
   s.effects.push({ id: s.nextId++, mapId, x, y, text, kind, fx, life,
     ...(nativeFx ? {nativeFx,life0:life} : {}), ...(sound ? {sound} : {}),
-    ...(delay||presentation?.duration ? {delay,life0:life} : {}), ...(presentation?.lane === undefined ? {} : {lane:presentation.lane}) });
+    ...(delay||presentation?.duration ? {delay,life0:life} : {}), ...(presentation?.lane === undefined ? {} : {lane:presentation.lane}),
+    ...(presentation?.skillCrit ? {skillCrit:true} : {}) });
   if (s.effects.length > 70) s.effects.shift();
 }
 export function gainExp(s, c, exp, jobExp) {
@@ -1921,6 +1922,8 @@ export function canHeal(c) {
 export function canHealAllies(c) {
   return skillCatalog(c.job).some(([id]) => SKILLS[id]?.shape === 'heal' && id !== 'first_aid');
 }
+const CRITICAL_MULTIPLIER = 1.5;
+
 function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   // A committed ground impact is measured from its landing site. Every other
   // attack still re-checks the caster's reach at resolution.
@@ -1934,11 +1937,16 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
     effect(s, m.mapId, m.x, m.y, 'Miss', 'miss', null,null,null,options?.presentation);
     return false;
   }
-  const dealt=options?.exactDamage??Math.max(1,Math.round(value-mob.def));
+  // Roll only on a real, successful direct skill hit. Basic attacks already
+  // roll outside this resolver; visual slices never roll separately.
+  const skillCrit = kind === 'skill-hit' && options?.canCrit !== false && st.crit > 0 && random(s) < st.crit;
+  if (options?.resolution) options.resolution.critical = skillCrit;
+  const dealt = (skillCrit ? options?.exactCriticalDamage : undefined) ?? options?.exactDamage ??
+    Math.max(1, Math.round(value * (skillCrit ? CRITICAL_MULTIPLIER : 1) - mob.def));
   const actual=Math.min(m.hp,dealt);
   recordContribution(m, c);
   m.hp -= dealt;
-  if(!options?.hideHit)effect(s,m.mapId,m.x,m.y,String(options?.actual ? Math.round(actual) : dealt),kind,null,null,null,options?.presentation);
+  if(!options?.hideHit)effect(s,m.mapId,m.x,m.y,String(options?.actual ? Math.round(actual) : dealt),skillCrit?'skill-critical':kind,null,null,null,options?.presentation);
   if (m.hp <= 0) kill(s, m, c);
   return options?.actual ? actual : true;
 }
@@ -2201,25 +2209,27 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     for (let hit = 0; hit < hits; hit++) {
       if (m.hp <= 0) break;
       const value = (power * skillValue(def, rank) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower) * affinityMultiplier(def.element, m.kind);
+      const resolution=sonic?{}:null;
       const result=damage(s,c,m,value,st.range+(def.radius||0),'skill-hit',
-        sonic ? {actual:true,hideHit:true} : null);
+        sonic ? {actual:true,hideHit:true,resolution} : null);
       if (!result) break;
       if(sonic){
         const prior=Math.round(total);
         total+=result;
         const shares=Math.max(1,Math.floor((hit+1)*SONIC_VISUAL_SLASHES/hits)-Math.floor(hit*SONIC_VISUAL_SLASHES/hits));
-        sonicShares.push(...sonicDamageShares(Math.round(total)-prior,shares));
+        sonicShares.push(...sonicDamageShares(Math.round(total)-prior,shares).map(amount=>({amount,critical:resolution.critical})));
       }
       landed++;
     }
-    let running=0;
-    for (const [index,share] of sonicShares.entries()) {
+    let running=0,sawCritical=false;
+    for (const [index,{amount:share,critical}] of sonicShares.entries()) {
       const delay=index*SONIC_HIT_GAP, final=index===sonicShares.length-1;
       running+=share;
+      sawCritical ||= critical;
       effect(s,m.mapId,m.x,m.y,String(share),'skill-slice',null,null,null,
-        {delay,duration:SONIC_HIT_LIFE,lane:index%3-1});
+        {delay,duration:SONIC_HIT_LIFE,lane:index%3-1,skillCrit:critical});
       effect(s,m.mapId,m.x,m.y,String(running),final?'skill-total':'skill-combo',null,null,null,
-        {delay,duration:final?SONIC_COMBO_FINAL_LIFE:SONIC_HIT_GAP});
+        {delay,duration:final?SONIC_COMBO_FINAL_LIFE:SONIC_HIT_GAP,skillCrit:sawCritical});
     }
     if (m.hp <= 0) continue;
     applySkillStatus(s, c, def, m, rank);
@@ -2374,7 +2384,7 @@ function tickSummon(s, c, target) {
   c.summon.remaining -= 1;
   if (c.summon.remaining <= 0) { c.summon = null; return; }
   if (!target || target.hp <= 0) return;
-  if (!damage(s, c, target, stats(c).atk * c.summon.power, stats(c).range + 1, 'skill-hit')) return;
+  if (!damage(s, c, target, stats(c).atk * c.summon.power, stats(c).range + 1, 'skill-hit',{canCrit:false})) return;
   effect(s, c.mapId, target.x, target.y, 'Summon', 'skill', 'falconAssault');
 }
 
@@ -2533,7 +2543,7 @@ function tickCharacter(s, c, dt) {
     c.attackTimer = st.interval; c.attackFlash = Math.min(0.3, st.interval); c.stance = 'attack'; swing(c);
     const critical = st.crit > 0 && random(s) < st.crit;
     const autoMultiplier = st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1;
-    damage(s, c, target, st.atk * autoMultiplier * (0.9 + random(s) * 0.2) * (critical ? 1.5 : 1), st.range, critical ? 'critical' : 'hit');
+    damage(s, c, target, st.atk * autoMultiplier * (0.9 + random(s) * 0.2) * (critical ? CRITICAL_MULTIPLIER : 1), st.range, critical ? 'critical' : 'hit');
   }
 }
 // Deterministic, bounded roaming around a monster's home; no combat RNG draws.
@@ -3016,9 +3026,10 @@ function landMeteors(s,suspendCombat) {
     targets.sort((a,b)=>distance(a,strike)-distance(b,strike));
     for (const mob of targets.slice(0,AREA_TARGETS)) {
       const def=SKILLS.meteor_storm;
-      const full=Math.max(1,Math.round(strike.power*affinityMultiplier(def.element,mob.kind)-MONSTERS[mob.kind].def));
-      const share=meteorDamageShare(full,strike.index);
-      if (share>0&&damage(s,caster,mob,0,METEOR_RADIUS,'skill-hit',{origin:strike,exactDamage:share,actual:true})&&mob.hp>0) {
+      const power=strike.power*affinityMultiplier(def.element,mob.kind), defense=MONSTERS[mob.kind].def;
+      const share=meteorDamageShare(Math.max(1,Math.round(power-defense)),strike.index);
+      const exactCriticalDamage=meteorDamageShare(Math.max(1,Math.round(power*CRITICAL_MULTIPLIER-defense)),strike.index);
+      if (share>0&&damage(s,caster,mob,0,METEOR_RADIUS,'skill-hit',{origin:strike,exactDamage:share,exactCriticalDamage,actual:true})&&mob.hp>0) {
         applySkillStatus(s,caster,def,mob,strike.rank);
         mob.timer=Math.max(mob.timer,2);
       }
