@@ -9,7 +9,7 @@ import geffen from '../tools/imported-maps/geffen-orc.json' with {type:'json'};
 
 test('the larger Orc Village keeps the original bridge walk lane and both parties can cross',()=>{
  const id='orc-village', map=fields[id], cfg=geffen.maps[id], ids=['c1','c2'];
- assert.equal(map.worldScale,4.5);
+ assert.equal(map.worldScale,3.6);
  const scene=JSON.parse(readFileSync('public/assets/imported-maps/'+id+'/scene.json'));
  assert.deepEqual(scene.recipe.objects.flatMap((o,i)=>o.noOcclusionFade?[i]:[]),cfg.fixedDeckModels);
  const cell=(x,y)=>({x:map.origin[0]+x*map.step,y:map.origin[1]+y*map.step});

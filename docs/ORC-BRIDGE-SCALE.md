@@ -26,3 +26,10 @@ their surface is drawn with the terrain so the player's feet stay visible.
 The rule is limited to the eight reviewed walkable deck pieces; trees and
 huts retain their regular depth and cutaway behavior. This is a review
 variant, not a decision to double every world area without gameplay tests.
+
+## Reviewed scale
+
+The current Orc Village uses 360% of normalized world dimensions, a 20%
+linear reduction from the 450% review. The map bounds, props, relief,
+native walk coordinates and the bridge align at that scale. No camera
+projection, model rotation or actor size changed.
