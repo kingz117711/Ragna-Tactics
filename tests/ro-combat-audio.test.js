@@ -47,6 +47,18 @@ test('verified casting routes play only their documented original WAVs', () => {
   }
 });
 
+test('advanced skill audio uses the original mapped client cues, not look-alike placeholders', () => {
+  const route = id => verifiedSkills[id].samples.map(({file,effectId}) => [file,effectId]);
+  assert.deepEqual(route('dragon_breath'), [['dragon_breath.wav',587]]);
+  assert.deepEqual(route('ignition_break'), [['wl_jackfrost.wav',722]]);
+  assert.deepEqual(route('sonic_blow'), [['ef_stonecurse.wav',121], ['assasin_sonicblow.wav',122]]);
+  assert.equal(verifiedSkills.sonic_blow.samples[1].legacy, true);
+  for (const sound of ['dragon_breath','ignition_break','sonic_blow'])
+    assert.equal(combatAudioCue({mapId:'field',kind:'skill',sound},'field'),sound);
+  for (const sound of ['comet','cross_impact'])
+    assert.equal(combatAudioCue({mapId:'field',kind:'skill',sound},'field'),null);
+});
+
 test('observe drains effects once, even when offscreen or transitioning', () => {
   const audio = new RoCombatAudio();
   const played = [];

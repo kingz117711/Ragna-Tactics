@@ -654,5 +654,45 @@
         "gain": 0.82
       }
     ]
+  },
+  "dragon_breath": {
+    "skill": "RK_DRAGONBREATH",
+    "samples": [
+      {
+        "file": "dragon_breath.wav",
+        "effectId": 587,
+        "delay": 0,
+        "gain": 0.83
+      }
+    ]
+  },
+  "ignition_break": {
+    "skill": "RK_IGNITIONBREAK",
+    "samples": [
+      {
+        "file": "wl_jackfrost.wav",
+        "effectId": 722,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "sonic_blow": {
+    "skill": "AS_SONICBLOW",
+    "samples": [
+      {
+        "file": "ef_stonecurse.wav",
+        "effectId": 121,
+        "delay": 0,
+        "gain": 0.68
+      },
+      {
+        "file": "assasin_sonicblow.wav",
+        "effectId": 122,
+        "delay": 0.15,
+        "gain": 0.82,
+        "legacy": true
+      }
+    ]
   }
 }

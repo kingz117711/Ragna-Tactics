@@ -2,7 +2,7 @@
 
 A routed skill uses a verified Ragnarok animation or a verified original component. A sample-only effect is not a playable skill. Passive skills are omitted because they do not cast.
 
-92 of 196 active skills have an original-art route.
+95 of 196 active skills have an original-art route.
 
 ## Original-art routes
 
@@ -28,6 +28,7 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Cold Bolt (`cold_bolt`)
 - Coluceo Heal (`coluceo_heal`)
 - Comet (`comet`, original client textures, adapted timing)
+- Concentration (`concentration_knight`)
 - Counter Attack (`counter_attack`)
 - Crazy Uproar (`mc_loud`)
 - Crimson Fire Blossom (`ninja_fire`)
@@ -38,6 +39,7 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Detoxify (`detoxify`)
 - Dragon Breath (`dragon_breath`)
 - Devotion (`devotion`)
+- Dispell (`dispell`)
 - Double Strafe (`double_strafe`)
 - Enchant Poison (`enchant_poison`)
 - Endure (`endure`)
@@ -73,6 +75,7 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Mammonite (`mammonite`)
 - Maximize Power (`maximize_power`)
 - Melt Down (`melt_down`)
+- Meteor Assault (`meteor_assault_cross`, original slash texture, caster-centred)
 - Meteor Storm (`meteor_storm`)
 - Napalm Beat (`napalm_beat`)
 - Novice Magnum (`sn_magnum`)
@@ -116,11 +119,9 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Cast Cancel (`cast_cancel`)
 - Chain Combo (`chain_combo`)
 - Cloaking (`cloaking`)
-- Concentration (`concentration_knight`)
 - Counter Kick (`tk_counter`)
 - Dance of Vigour (`dance_of_vigour`)
 - Diamond Dust (`diamond_dust`)
-- Dispell (`dispell`)
 - Dissonance (`dissonance`)
 - Divine Protection (`divine_protection_crusader`)
 - Double Casting (`double_casting`)
@@ -150,7 +151,6 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Magnetic Earth (`magnetic_earth`)
 - Manhole (`manhole`)
 - Meteor Assault (`meteor_assault`)
-- Meteor Assault (`meteor_assault_cross`)
 - Mystical Amplification (`mystical_amplification`)
 - Napalm Vulcan (`napalm_vulcan`)
 - Nova Kick (`sg_nova`)

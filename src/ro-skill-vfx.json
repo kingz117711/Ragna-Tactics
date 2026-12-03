@@ -702,6 +702,34 @@
       "maxWidth": 206,
       "blend": "additive",
       "art": "original-components"
+    },
+    "concentration_knight": {
+      "book": "concentration-knight",
+      "label": "Concentration",
+      "anchor": "caster",
+      "lift": 6,
+      "size": 150,
+      "maxWidth": 260,
+      "blend": "additive"
+    },
+    "dispell": {
+      "book": "dispell",
+      "label": "Dispell",
+      "anchor": "target",
+      "lift": 6,
+      "size": 150,
+      "maxWidth": 260,
+      "blend": "additive"
+    },
+    "meteor_assault_cross": {
+      "book": "meteor-assault",
+      "label": "Meteor Assault",
+      "anchor": "caster",
+      "lift": 4,
+      "size": 149,
+      "maxWidth": 209,
+      "blend": "additive",
+      "art": "original-components"
     }
   },
   "books": {
@@ -4560,6 +4588,149 @@
       },
       "bytes": 146122,
       "sha256": "126600bf95d860b91926f415858bfcd95285e0bc01e34bb1b6a159d66d871af0"
+    },
+    "concentration-knight": {
+      "file": "concentration-knight.webp",
+      "n": 10,
+      "cols": 7,
+      "rows": 2,
+      "w": 195,
+      "h": 200,
+      "fps": 30.0,
+      "u": 2,
+      "ox": 0.49743589743589745,
+      "oy": 0.54,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/twohand.str",
+        "blob": "327416bc804416c9a75811e96402b9046c288853",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/twohand.str",
+            "bytes": 4928,
+            "sha256": "6094656232bee75608f1860b282b1123890da382b0272dead85e2a17c126126d",
+            "blob": "327416bc804416c9a75811e96402b9046c288853"
+          },
+          {
+            "path": "data/texture/effect/freeze_ice_part.bmp",
+            "bytes": 57464,
+            "sha256": "8fbf0b3900749f27a23ec3c1022d01ed7cc027705c3c25d10fe46bd00578c618",
+            "blob": "e4210905be7e96691bbcb843105b3ea960c1442e"
+          },
+          {
+            "path": "data/texture/effect/meteo_comet_a.bmp",
+            "bytes": 49208,
+            "sha256": "750fe6b0d6d978f020646a85c31da32c6cf0114a62a54063b895c8c11f60a81c",
+            "blob": "1bbb033110e996f40bf533068cf0001b4097870f"
+          },
+          {
+            "path": "data/texture/effect/meteo_comet_b.bmp",
+            "bytes": 49208,
+            "sha256": "4736602f0740a1fa528078693a7f0d658a5c7fa3dae8ce8487c2d486eae3395f",
+            "blob": "e7d6eef2c9f297ebe8332680c99ce106bc69181f"
+          },
+          {
+            "path": "data/texture/effect/meteo_comet_c.bmp",
+            "bytes": 49208,
+            "sha256": "577dd3aac73caf1735dd96cec435f1bdb3abb7e945fb898dedb1fca7cbb5a7ae",
+            "blob": "7287606f3d1549d56cbc926a268dce06180be9e8"
+          },
+          {
+            "path": "data/texture/effect/meteo_comet_d.bmp",
+            "bytes": 49208,
+            "sha256": "2b18ea432b953b7bc399d8e1e28d244c3308ce620a9a91be1049a76de5d408c4",
+            "blob": "90bde345e82b7dbff661a143c817e4a5cf460791"
+          },
+          {
+            "path": "data/texture/effect/pikapika.bmp",
+            "bytes": 49208,
+            "sha256": "ddb1aa0373123c77c7f6bd198245565062d82a092743af356c742b660d4b3310",
+            "blob": "07c7fdaf8e599fa094b3f9558a8fbfde6a2aa232"
+          }
+        ]
+      },
+      "bytes": 171104,
+      "sha256": "00803273e39c5d1ced3dc8ca14bdceb9c5b33fcd40af95a31db7d0ba13a523ea"
+    },
+    "dispell": {
+      "file": "dispell.webp",
+      "n": 18,
+      "cols": 7,
+      "rows": 3,
+      "w": 105,
+      "h": 215,
+      "fps": 30.0,
+      "u": 2,
+      "ox": 0.49523809523809526,
+      "oy": 0.9255813953488372,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/叼胶歧.str",
+        "blob": "57d15ce71051c342dfc4e8b41f1a83ef4b63a93f",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/叼胶歧.str",
+            "bytes": 18096,
+            "sha256": "0103da12c44c663c483ac7838a1fe92053c8543834794a66b62f57dfe984d510",
+            "blob": "57d15ce71051c342dfc4e8b41f1a83ef4b63a93f"
+          },
+          {
+            "path": "data/texture/effect/explosive_1_128.bmp",
+            "bytes": 17462,
+            "sha256": "d562b9a2849bb86bb570c57b2cd4df88badee1ed3a3ad23260392dedbe160800",
+            "blob": "4151b25a3771b673bd8176135db4f4db0ec9f611"
+          },
+          {
+            "path": "data/texture/effect/freeze_ice_part.bmp",
+            "bytes": 57464,
+            "sha256": "8fbf0b3900749f27a23ec3c1022d01ed7cc027705c3c25d10fe46bd00578c618",
+            "blob": "e4210905be7e96691bbcb843105b3ea960c1442e"
+          },
+          {
+            "path": "data/texture/effect/priest_spell.bmp",
+            "bytes": 24632,
+            "sha256": "e3563c9834d1e8bdf09194cbccf7b3bff0a9f6c4a18e7261df0b0180605dd166",
+            "blob": "8434d1ab9149ab4a8e5a60ced057b6528b47beb0"
+          },
+          {
+            "path": "data/texture/effect/ring_b.bmp",
+            "bytes": 49208,
+            "sha256": "bfb37c3a8c4bd309c2acb9e3d1c95a026307d342c0c1fb134ae721a356bd6932",
+            "blob": "39a2c0e7460ef89d5503bda011256988e6218f96"
+          }
+        ]
+      },
+      "bytes": 196976,
+      "sha256": "11bcc2eb4894a6bacb6a4670c71577a76953cba13ec33bc7495ee77cae1f0cd3"
+    },
+    "meteor-assault": {
+      "file": "meteor-assault.webp",
+      "n": 15,
+      "cols": 5,
+      "rows": 3,
+      "w": 192,
+      "h": 174,
+      "fps": 30,
+      "u": 2,
+      "ox": 0.5,
+      "oy": 0.6206896551724138,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/purpleslash.tga",
+        "blob": "f77e0d811449b5b5a7c1d94f2780169bc254d7c0",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/purpleslash.tga",
+            "blob": "f77e0d811449b5b5a7c1d94f2780169bc254d7c0",
+            "sha256": "a21cb15eb77b5fc6873afa2350effc756ca5120b8372c80a5be46ceed4ad9ac1"
+          }
+        ]
+      },
+      "bytes": 201696,
+      "sha256": "cb4af696139f13f0b6fc52a88a28f34475ad6319814b57d953a6e6da3b812e64"
     }
   }
 }

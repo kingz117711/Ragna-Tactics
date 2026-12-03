@@ -385,6 +385,34 @@
       "sha256": "efbb7dd6311e3e5834f097b0e57507519b93acca2bf1ea47b6b9b3595ceceaa5",
       "bytes": 206030,
       "clientWav": "effect/wizard_stormgust.wav"
+    },
+    {
+      "file": "dragon_breath.wav",
+      "url": "https://grf.robrowser.com/data/wav/dragon_breath.wav",
+      "sha256": "9db6afdf06884adffc3dba127a5730ee789c2e6476b61eee3ec00ab800a11730",
+      "bytes": 76684,
+      "clientWav": "dragon_breath.wav"
+    },
+    {
+      "file": "wl_jackfrost.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/wl_jackfrost.wav",
+      "sha256": "86cd6e0700c21788ad1ab708e17ed9b4cf7dc518a10627c6b2201fcefd2208b3",
+      "bytes": 59524,
+      "clientWav": "effect/wl_jackfrost.wav"
+    },
+    {
+      "file": "ef_stonecurse.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ef_stonecurse.wav",
+      "sha256": "aca9e93df7407d476806e54d3851aa885b2b90df19c0fb89b265f2bd4989e60b",
+      "bytes": 21150,
+      "clientWav": "effect/ef_stonecurse.wav"
+    },
+    {
+      "file": "assasin_sonicblow.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/assasin_sonicblow.wav",
+      "sha256": "1ba83fe98f7a3463780e4059d12b0207242b374ff04e31d1c1fd5bee439f75de",
+      "bytes": 47180,
+      "clientWav": "effect/assasin_sonicblow.wav"
     }
   ]
 }

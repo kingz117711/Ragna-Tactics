@@ -12,7 +12,25 @@ This pass is audio-only. It adds 58 documented routes to PR #69 and 48 unmodifie
 
 The pinned source contains no attached WAV for the consulted route, uses only a shared ordinary hit or unrelated effect, or does not resolve the skill directly. This is not a claim that the official client is silent.
 
-- Shield Charge, Demonstration, Tracking, Tarot Card, Full Strip, Sonic Blow, Arrow Storm, Holy Light, Pierce, Spear Stab, Devotion, Chain Lightning, Land Mine, Maximize Power, Melt Down.
+- Shield Charge, Demonstration, Tracking, Tarot Card, Full Strip, Arrow Storm, Holy Light, Pierce, Spear Stab, Devotion, Chain Lightning, Land Mine, Maximize Power, Melt Down.
 - Bash, Napalm Beat, Bowling Bash, Super Novice Magnum, Arrow Shower, the current Owl route, Triangle Shot, Slinging Arrow, Clown Arrow.
 
 Future work can compare original per-action weapon and sprite sound events for those skills rather than assigning an arbitrary WAV. No generic placeholder was added to the unresolved routes.
+
+
+## Dragon Breath, Ignition Break, and Sonic Blow
+
+A following pass added four unmodified PCM WAVs (204,538 bytes) and three
+new skill routes. Dragon Breath uses EF587's `dragon_breath.wav`. Ignition
+Break uses the sound explicitly attached to EF722, `effect/wl_jackfrost.wav`;
+the shared filename is from the client data, not a Ragna Tactics substitute.
+Sonic Blow uses EF121's documented cast sound and the authentic older
+`effect/assasin_sonicblow.wav` impact, identified as the legacy EF122 WAV in
+the pinned table. The legacy hit is added once, 150 ms after the cast cue,
+not replayed on every damage number.
+
+Comet and Cross Impact have no attached WAV in their pinned client effect
+rows. No verified standalone sound was found in the consulted client archive
+paths, so they remain without a dedicated audio cue. This does not establish
+that the official client has no sound, and neither receives an invented
+substitute.

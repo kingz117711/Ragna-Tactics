@@ -170,3 +170,14 @@ test('Comet and Cross Impact are distinct target-side source effects',()=>{
   assert.equal(comet.duration,31/24);
   assert.equal(cross.duration,20/24);
 });
+
+test('Concentration, Dispell, and the Assassin Cross Meteor Assault are distinct client routes',()=>{
+  const caster={x:1,y:2},target={x:4,y:7};
+  const concentration=nativeFxCue('concentration_knight',caster,target);
+  const dispell=nativeFxCue('dispell',caster,target);
+  const assault=nativeFxCue('meteor_assault_cross',caster,target);
+  assert.deepEqual({x:concentration.x,y:concentration.y},caster);
+  assert.deepEqual({x:dispell.x,y:dispell.y},target);
+  assert.deepEqual({x:assault.x,y:assault.y},caster);
+  assert.equal(nativeSkill('meteor_assault'),null,'custom flying-knee skill must keep its own presentation');
+});
