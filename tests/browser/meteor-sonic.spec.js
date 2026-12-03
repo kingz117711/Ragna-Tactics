@@ -2,6 +2,8 @@ import { test, expect } from '@playwright/test';
 
 test('phone-width Canvas shows separate falling meteors and a staggered Sonic total', async ({ page }, testInfo) => {
   await page.setViewportSize({width:390,height:840});
+  // Text fallback remains valid and lets this test inspect damage values.
+  await page.route('**/ro-digits-v1.png', route=>route.abort());
   await page.goto('/?skip-login=1');
   const result=await page.evaluate(async()=>{
     const {Renderer}=await import('/src/renderer.js');

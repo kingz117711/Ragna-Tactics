@@ -17,6 +17,33 @@ const mix = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2;
 export const isDamageFloat = kind => Object.hasOwn(FLOATS, kind);
 
+// Ten glyphs from the original client's number sprite, keeping the black
+// pixel outline. Rows retain Ragna Tactics' colors without changing digits.
+const DIGIT_ROWS = {hit:0, 'skill-hit':1, 'skill-slice':2, 'skill-combo':3,
+  'skill-total':4, critical:5, 'skill-critical':6};
+const digitsAtlas = typeof Image === 'function' ? new Image() : null;
+if (digitsAtlas) digitsAtlas.src = '/assets/ro-damage-fx/ro-digits-v1.png';
+export const loadRoDamageDigits = () => digitsAtlas?.decode?.() ?? Promise.resolve();
+
+function digitRun(ctx, event, size) {
+  const text = String(event.text), row = Object.hasOwn(DIGIT_ROWS,event.kind) ? DIGIT_ROWS[event.kind] : undefined;
+  if (!digitsAtlas?.complete || digitsAtlas.naturalWidth !== 80 ||
+      digitsAtlas.naturalHeight !== 77 || !/^\d+$/.test(text) || row === undefined ||
+      typeof ctx.drawImage !== 'function') return null;
+  const scale = size * .79 / 11;
+  const widths = Array.from(text, d => d === '1' ? 6 : 8);
+  const width = (widths.reduce((a,b)=>a+b,0)-widths.length+1)*scale;
+  return {width, draw() {
+    ctx.imageSmoothingEnabled = false;
+    let x = -width/2;
+    for (let i=0; i<widths.length; i++) {
+      const w=widths[i];
+      ctx.drawImage(digitsAtlas,Number(text[i])*8,row*11,w,11,x,-11*scale/2,w*scale,11*scale);
+      x+=(w-1)*scale;
+    }
+  }};
+}
+
 function randomAt(seed, i) {
   // Event-local visual jitter. Never consume combat RNG or flicker frame to frame.
   let n = (seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0;
@@ -97,6 +124,13 @@ export function drawDamageFloat(ctx, event, point, age, lifetime, zoom, reducedM
   ctx.scale(pose.punch, pose.punch);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   ctx.font = `${pose.critical || palette.total ? 900 : 700} ${pose.size}px "Trebuchet MS", Verdana, sans-serif`;
+  const run = digitRun(ctx,event,pose.size);
+  if (run) {
+    if (pose.critical) drawBurst(ctx,pose,palette,run.width,reducedMotion);
+    run.draw();
+    ctx.restore();
+    return;
+  }
   if (pose.critical) {
     drawBurst(ctx, pose, palette, ctx.measureText(event.text).width, reducedMotion);
     const digits = ctx.createLinearGradient(0, -pose.size * .43, 0, pose.size * .45);

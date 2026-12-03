@@ -135,3 +135,14 @@ original client particle texture and distinct poison/cleansing tints.
 Sonic Blow's cumulative display follows the client implementation:
 [per-hit damage and final combo digit](https://github.com/MrAntares/roBrowserLegacy/blob/master/src/Engine/MapEngine/Entity.js#L1677-L1716).
 Meteor Storm retains separate landed strikes, not a cast-wide combo.
+
+### Damage-number glyphs
+
+Damage numerals use the ten glyphs from the client’s
+[pinned number sprite](https://raw.githubusercontent.com/linhan85/rAthenaCN_LeeClient/bc268afe2d9686a8d61c87d1821e0c75d1b6431d/data/sprite/%E6%8D%9E%E8%92%B2%E9%A3%98/%E7%AE%AD%E7%A3%8A.spr),
+the same sprite referenced by [roBrowserLegacy](https://github.com/MrAntares/roBrowserLegacy/blob/master/src/Renderer/Effects/Damage.js).
+The source SPR hash is `23f0ebf10e990ff4d4201be8ec9db99f78a2c65aaae94d4af41a793fbba370e3`.
+The sprite is decoded to a small atlas with tints for our existing damage
+categories; the black outline and digit shapes are preserved. Plain
+canvas text remains a fallback for an unavailable atlas and non-numeric
+values. This changes neither damage values nor combo timing.
