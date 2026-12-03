@@ -240,7 +240,22 @@ test('offline farming uses the same combat results as live farming, including cu
     deploy(s);
   }
   advance(a, 90, { effects: false }); settleOffline(b, 90);
-  assert.deepEqual(a.characters, b.characters); assert.deepEqual(a.inventory, b.inventory); assert.deepEqual(a.maps, b.maps);
+  assert.deepEqual(a.characters, b.characters); assert.deepEqual(a.inventory, b.inventory);
+  // Field MVP encounters are the one intended live/offline difference: there is no
+  // boss fighting while you are away, so settlement parks them as suspended and
+  // leaves their corpse, respawn timer and reward state alone. Ordinary farming on
+  // the same map must still match exactly.
+  const withoutMvps = s => Object.fromEntries(Object.entries(s.maps).map(([id, field]) => {
+    const mvp = field.monsters.filter(m => m.isFieldMvp);
+    return [id, { ...field, telegraph: mvp.length ? null : field.telegraph,
+      monsters: field.monsters.filter(m => !m.isFieldMvp) }];
+  }));
+  assert.deepEqual(withoutMvps(a), withoutMvps(b));
+  for (const field of Object.values(a.maps)) for (const m of field.monsters.filter(m => m.isFieldMvp)) {
+    const parked = b.maps[field.id].monsters.find(z => z.id === m.id);
+    assert.ok(parked, 'the encounter is not destroyed by offline settlement');
+    assert.equal(parked.hp, m.hp, 'and takes no offline damage');
+  }
 });
 test('offline defeat remains defeated, and bosses never generate offline rewards', () => {
   const s = createGame(); promote(s, 0, 'mage'); promote(s, 1, 'swordsman'); deploy(s, 'arena');

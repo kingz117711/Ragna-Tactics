@@ -127,22 +127,26 @@ test('a full wipe keeps the roster and revive deadlines, and the boss walks home
 // an explicit test rather than relying on "nobody called it".
 // ---------------------------------------------------------------------------
 
-test('the production spawn gate is closed by default and cannot admit art-less encounters', () => {
-  assert.deepEqual([...FIELD_MVP_SPAWN_GATE.enabled], []);
+// The gate is no longer fully closed: Golden Thief Bug is live. What must stay
+// true is that opening it was a deliberate, one-encounter decision, that the bulk
+// switch is still off, and that every other placement is still held back.
+test('the production spawn gate admits only the one measured encounter', () => {
+  assert.deepEqual([...FIELD_MVP_SPAWN_GATE.enabled], ['goldenThiefBug']);
+  // The bulk switch would admit encounters nobody has evaluated, so it stays off
+  // even though all ten now have authentic art.
   assert.equal(FIELD_MVP_SPAWN_GATE.allArtReady, false);
-  for (const id of FIELD_MVP_IDS) {
-    const enc = FIELD_MVP_ENCOUNTERS[id];
-    assert.equal(fieldMvpSpawnEnabled(enc), false, `${id} does not spawn by default`);
-  }
+  const live = FIELD_MVP_IDS.filter(id => fieldMvpSpawnEnabled(FIELD_MVP_ENCOUNTERS[id]));
+  assert.deepEqual(live, ['goldenThiefBug'], 'exactly one encounter is enabled');
   // A blocked encounter cannot be enabled by naming it: art is a hard gate.
   for (const id of FIELD_MVP_IDS.filter(id => !FIELD_MVP_ENCOUNTERS[id].artReady)) {
     assert.equal(fieldMvpSpawnEnabled(FIELD_MVP_ENCOUNTERS[id], { enabled: [id], allArtReady: true }), false,
       `${id} has no authentic art and must refuse to spawn`);
   }
-  // Nor does a fresh game contain one, on any registered map.
+  // A fresh game contains the live encounter and nothing else.
   const s = createGame(51515);
   for (const enc of Object.values(FIELD_MVP_ENCOUNTERS)) {
-    assert.equal(s.maps[enc.mapId].monsters.some(m => m.isFieldMvp), false, enc.id);
+    const spawned = s.maps[enc.mapId].monsters.filter(m => m.isFieldMvp);
+    assert.equal(spawned.length, enc.id === 'goldenThiefBug' ? 1 : 0, enc.id);
   }
 });
 
@@ -167,9 +171,11 @@ test('an explicitly enabled encounter spawns once, additively, and survives a re
   assert.equal(back.length, 1);
   assert.equal(fieldMvpPhase(back[0]), 'roaming');
   assert.equal(back[0].spawnHome.x, spawned[0].spawnHome.x);
-  // Every registered map still refuses the others.
+  // Every registered map still refuses the others, except the one the production
+  // gate ships enabled (Golden Thief Bug), which spawned at createGame time.
+  const shipped = new Set(FIELD_MVP_SPAWN_GATE.enabled);
   for (const id of FIELD_MVP_IDS.filter(id => id !== enc.id)) {
-    assert.equal(s.maps[FIELD_MVP_ENCOUNTERS[id].mapId].monsters.some(m => m.isFieldMvp), false, id);
+    assert.equal(s.maps[FIELD_MVP_ENCOUNTERS[id].mapId].monsters.some(m => m.isFieldMvp), shipped.has(id), id);
   }
 });
 

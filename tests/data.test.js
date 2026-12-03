@@ -93,11 +93,13 @@ const HAND_AUTHORED = new Set(['thiefBug', 'tarou', 'marse', 'obeaune', 'martin'
   'skeletonWorker', 'zombie', 'skeleton', 'scorpion', 'peco', 'poring', 'fabre', 'willow', 'chocho']);
 
 test('every placed normal species carries stats coherent with its own level', async () => {
-  const { PLACED_MONSTERS, MONSTERS, MAPS } = await import('../src/data.js');
+  // Ordinary species only: this is the shared field curve, and field MVP
+  // encounters are deliberately authored off a different one (mvpCurve).
+  const { PLACED_SPECIES, MONSTERS, MAPS } = await import('../src/data.js');
   const offenders = [];
   // The first-pass authored starter species keep their identity on purpose and
   // predate the curve, so they are the only documented exceptions.
-  for (const kind of PLACED_MONSTERS) {
+  for (const kind of PLACED_SPECIES) {
     const m = MONSTERS[kind];
     if (!m || m.mvp || FIELD_MONSTER_TUNING[kind] || HAND_AUTHORED.has(kind)) continue;
     if (!Number.isInteger(m.level) || m.level < 1) { offenders.push(`${kind} has no level`); continue; }

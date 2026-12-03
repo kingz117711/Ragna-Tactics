@@ -4,7 +4,7 @@ import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger} from './field-mvp-re
 import {clearFloorLine,onFloor,randomFloorCell,routeStep,snapToFloor} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
-import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
+import { FIRST_JOB_KIT, PLACED_MONSTERS, PLACED_SPECIES, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
 import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
@@ -383,7 +383,7 @@ export function sellPrice(itemId) {
   return Number.isFinite(price) ? Math.floor(price*SELL_RATE) : 0;
 }
 const achievementKills=s=>s.milestones.enemiesDefeated??0;
-const distinctMonsters=s=>PLACED_MONSTERS.filter(id => (s.collection?.monsters?.[id] || 0) > 0).length;
+const distinctMonsters=s=>PLACED_SPECIES.filter(id => (s.collection?.monsters?.[id] || 0) > 0).length;
 export const ACHIEVEMENTS = [
   { id:'first-hunt', name:'First hunt', text:'Defeat your first monster.', reward:50, done:s=>achievementKills(s)>=1 },
   { id:'hunter-50', name:'Field hand', text:'Defeat 50 monsters.', reward:300, done:s=>achievementKills(s)>=50 },
@@ -392,7 +392,10 @@ export const ACHIEVEMENTS = [
   { id:'first-boss', name:'Sanctuary breaker', text:'Defeat Baphomet.', reward:500, done:s=>s.milestones.bossKills>=1 },
   { id:'mvp-slayer', name:'Desert victor', text:'Defeat Phreeoni.', reward:500, done:s=>Boolean(s.maps?.lair?.bossDefeated) },
   { id:'collector-5', name:'Curious eye', text:'Record five kinds of monster in the book.', reward:200, done:s=>distinctMonsters(s)>=5 },
-  { id:'collector-all', name:'Complete bestiary', text:'Record every kind of monster in the book.', reward:800, done:s=>PLACED_MONSTERS.every(id => (s.collection?.monsters?.[id] || 0) > 0) },
+  // Scoped to the ordinary population on purpose. Six field MVP encounters are
+  // still gated, so requiring them would make this achievement impossible until
+  // every gate opens; PLACED_MONSTERS still lists them for the bestiary itself.
+  { id:'collector-all', name:'Complete bestiary', text:'Record every kind of monster in the book.', reward:800, done:s=>PLACED_SPECIES.every(id => (s.collection?.monsters?.[id] || 0) > 0) },
   { id:'first-card', name:'Card collector', text:'Find your first card.', reward:300, done:s=>Object.keys(s.collection?.cards||{}).length>=1 },
 ];
 export function achievementState(s) {
@@ -1668,6 +1671,10 @@ function kill(s, m, killer) {
     // route back, and the timer is the registry's, not a hardcoded constant.
     const contributors = Object.keys(m.mvpContributors || {});
     const roster = [...(m.mvpParticipants || [])];
+    // Record the encounter in the bestiary before the payout path returns.
+    // Without this a field MVP could be fought but never recorded, which makes the
+    // complete-bestiary achievement unattainable now that one is live.
+    discoverRecords(s, { monster: m.kind });
     m.hp = 0; m.rewarded = true; m.respawn = FIELD_MVP_RESPAWN_SECONDS; m.mvpPhase = 'cooldown';
     m.mvpParticipants = []; m.targetId = null; m.statuses = {}; m.stance = 'idle'; m.attackFlash = 0;
     delete m.contributors; delete m.threatLock;
@@ -2767,14 +2774,26 @@ function spawnFieldMvp(s, map, enc, pos) {
   return unit;
 }
 
-// Production spawn gate. DEFAULT OFF. A field MVP appears in a normal game only
-// when an encounter is named here or the research switch is set, because the
-// encounter itself still lacks authored stats, authentic art for five of the ten
-// placements, and telegraphs. It exists so the lifecycle can be exercised in a
-// real save, and so enabling encounters later is a policy change rather than a
-// rewrite of the field population.
+// Production spawn gate. One encounter live, nine still held back.
+//
+// Golden Thief Bug is the only one opened, deliberately:
+// - It is the Lv 40 encounter. Being wrong about it costs a player the least of
+//   any of the ten, and an under-levelled party is warned and can simply avoid it
+//   (the banner has said "roams this field, will not attack unless you engage it"
+//   since the danger UI shipped).
+// - It is the one encounter the activation probe measured as genuinely reacting
+//   to counterplay: a dodging party bottoms out at 50% HP, a pinned one at 33%.
+//   Every other encounter is available, but Ifrit in particular is not affected
+//   by the telegraph at all (its ranged profile keeps it outside ring range), so
+//   shipping it here would ship a damage sponge, which is exactly the thing the
+//   roadmap forbids.
+// - It has authentic art and an authored curve, so it does not borrow a species.
+//
+// The remaining nine stay out until they are measured the same way. `allArtReady`
+// stays false: it is the bulk switch, and it would admit encounters nobody has
+// evaluated even though every one of them now has art.
 export const FIELD_MVP_SPAWN_GATE = Object.freeze({
-  enabled: Object.freeze([]),
+  enabled: Object.freeze(['goldenThiefBug']),
   allArtReady: false,
 });
 

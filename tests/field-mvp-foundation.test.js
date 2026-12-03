@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGame,command,tick,advance,settleOffline,stats,createFieldMvpFixture,MVP_MANUAL_REVIVE_COOLDOWN,MINIBOSS_TOKEN_PRICE} from '../src/sim.js';
+import {createGame,command,tick,advance,settleOffline,stats,createFieldMvpFixture,FIELD_MVP_SPAWN_GATE,MVP_MANUAL_REVIVE_COOLDOWN,MINIBOSS_TOKEN_PRICE} from '../src/sim.js';
 import {MAPS,MONSTERS,monsterMaxHp} from '../src/data.js';
 import {FIELD_MVP_ENCOUNTERS} from '../src/field-mvp.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 
-// The test fixture injects a registry encounter explicitly; createGame never
-// spawns field MVPs. This is not the future MVP balance or a production spawn.
+// The test fixture injects a registry encounter explicitly rather than relying on
+// the production gate, which now ships exactly one encounter (Golden Thief Bug).
 // An encounter is placed on the map it owns in the registry, which is not
 // necessarily the map the retired lookalike miniboss used to sit on.
 function fixture(encounterId = 'eddga') {
@@ -29,12 +29,15 @@ function fixture(encounterId = 'eddga') {
   return {s,map,m,normal,a:s.characters[0],b:s.characters[1]};
 }
 
-test('production game does not activate incomplete field MVP prototypes',()=>{
+test('production game activates exactly the one enabled encounter',()=>{
   const s=createGame();
-  assert.equal(Object.values(s.maps).flatMap(map=>map.monsters).filter(m=>m.isFieldMvp).length,0);
-  // Every registered map, including the newly placed ones, stays clean.
+  // The gate is no longer fully closed (Golden Thief Bug ships), so the invariant
+  // is now "exactly what the gate names", not "nothing at all".
+  const live=Object.values(s.maps).flatMap(map=>map.monsters).filter(m=>m.isFieldMvp);
+  assert.equal(live.length,FIELD_MVP_SPAWN_GATE.enabled.length);
   for(const enc of Object.values(FIELD_MVP_ENCOUNTERS))
-    assert.equal(s.maps[enc.mapId].monsters.some(m=>m.isFieldMvp),false,enc.id);
+    assert.equal(s.maps[enc.mapId].monsters.some(m=>m.isFieldMvp),
+      FIELD_MVP_SPAWN_GATE.enabled.includes(enc.id),enc.id);
 });
 
 test('ordinary farming, AoE, tank threat and taunts do not engage a nearby roaming MVP',()=>{

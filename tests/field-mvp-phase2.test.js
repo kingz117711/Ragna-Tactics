@@ -15,7 +15,7 @@ import {
 } from '../src/field-mvp-rewards.js';
 import { MAPS, MONSTERS, monsterMaxHp, validAutoTarget } from '../src/data.js';
 import { MVP_HP_MULTIPLIER } from '../src/overhaul-content.js';
-import { createFieldMvpFixture, createGame, command, tick, advance, settleOffline, stats } from '../src/sim.js';
+import { createFieldMvpFixture, createGame, command, tick, advance, settleOffline, stats, FIELD_MVP_SPAWN_GATE } from '../src/sim.js';
 import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from '../src/field-minibosses.js';
 import { decodeSave, encodeSave } from '../src/persistence.js';
 
@@ -470,11 +470,13 @@ test('an interrupted fight is put down by offline settlement, not quietly finish
 
 test('ordinary field farming is unaffected by a ten-map MVP registry', () => {
   const withRegistry = createGame(8080);
-  // Every registry map is still an ordinary farm: same roster, no MVP present.
+  // Every registry map is still an ordinary farm: same roster, and only the
+  // encounters the production gate ships are present.
   for (const enc of Object.values(FIELD_MVP_ENCOUNTERS)) {
     const field = withRegistry.maps[enc.mapId];
     assert.ok(field.monsters.length > 0, `${enc.mapId} is populated`);
-    assert.equal(field.monsters.some(m => m.isFieldMvp), false);
+    assert.equal(field.monsters.some(m => m.isFieldMvp),
+      FIELD_MVP_SPAWN_GATE.enabled.includes(enc.id), enc.id);
     const ordinary = field.monsters.filter(m => !m.isFieldMvp);
     assert.ok(ordinary.every(m => MONSTERS[m.kind]), `${enc.mapId} hosts only real species`);
   }

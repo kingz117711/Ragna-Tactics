@@ -60,5 +60,13 @@ test('imported fields preserve exact live/offline results with teams farming dif
  const a=createGame(42),b=createGame(42);
  for(const s of [a,b]){command(s,{type:'deploy',ids:['c1'],mapId:'meadow'});command(s,{type:'deploy',ids:['c2'],mapId:'forest'});}
  advance(a,20,{effects:false});settleOffline(b,20);
- assert.deepEqual(a.characters,b.characters);assert.deepEqual(a.inventory,b.inventory);assert.deepEqual(a.maps,b.maps);
+ assert.deepEqual(a.characters,b.characters);assert.deepEqual(a.inventory,b.inventory);
+ // Field MVP encounters are parked while offline by design, so the parity check
+ // excludes their instances and any telegraph they own. Everything else on every
+ // imported field must still match exactly.
+ const strip=state=>Object.fromEntries(Object.entries(state.maps).map(([id,f])=>{
+   const mvp=f.monsters.some(m=>m.isFieldMvp);
+   return [id,{...f,telegraph:mvp?null:f.telegraph,monsters:f.monsters.filter(m=>!m.isFieldMvp)}];
+ }));
+ assert.deepEqual(strip(a),strip(b));
 });

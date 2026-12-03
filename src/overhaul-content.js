@@ -129,6 +129,13 @@ const EXTRA_SPECIES = {
 // Imported lazily-ish (top of module) so the roster override below cannot
 // accidentally re-classify one as an ordinary farm miniboss.
 export const FIELD_MVP_KINDS = new Set(Object.values(FIELD_MVP_ENCOUNTERS).map(enc => enc.kind).filter(Boolean));
+// Field MVPs are placed content even though they are not in a map's `species`
+// list: a player who meets one must be able to record it, or the collector
+// achievement becomes unreachable the moment an encounter ships. This is every
+// registered encounter, matching OVERHAUL_MONSTERS (which declares all ten), and
+// it is static: it does not depend on the runtime spawn gate.
+export const FIELD_MVP_PLACED_KINDS = Object.freeze(
+  [...new Set(Object.values(FIELD_MVP_ENCOUNTERS).filter(enc => enc.kind).map(enc => enc.kind))]);
 const AFFINITY_FOR_ROSTER = Object.fromEntries(
   Object.values(FIELD_MVP_ENCOUNTERS).filter(enc => enc.kind).map(enc => [enc.kind, enc.element]));
 

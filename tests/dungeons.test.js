@@ -84,5 +84,10 @@ test('v1 guilds gain populated dungeon fields without rerolling the existing gui
   assert.deepEqual(loaded.maps.meadow,state.maps.meadow);
   const ids=Object.values(loaded.maps).flatMap(field=>field.monsters.map(m=>m.id));
   assert.equal(ids.length,new Set(ids).size);
-  for(const id of EXPANSION_MAP_IDS) assert.equal(loaded.maps[id].monsters.length,MAPS[id].count);
+  // A repopulated field holds its ordinary count, plus the field MVP if this map
+  // is one the production gate ships (currently only Golden Thief Bug).
+  for(const id of EXPANSION_MAP_IDS) {
+    const bonus=loaded.maps[id].monsters.filter(m=>m.isFieldMvp).length;
+    assert.equal(loaded.maps[id].monsters.length,MAPS[id].count+bonus,id);
+  }
 });

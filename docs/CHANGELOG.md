@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-12-02 — Golden Thief Bug goes live, with counterplay
+
+- **One field MVP is now enabled in normal play.** `FIELD_MVP_SPAWN_GATE.enabled` contains exactly `goldenThiefBug`; the other nine placements stay held back and the bulk `allArtReady` switch stays off. A fresh game now contains the encounter on `prontera-culvert-4f`, and the navigator advertises it with a level-aware danger cue.
+- Chosen because it is the one encounter measured to reward counterplay: a party that leaves the marked ring bottoms out at ~41-47% HP, one that stands in it at ~30-33%. It is also the Lv 40 placement, so being wrong about it costs a player the least, and an under-levelled party is warned before deploying.
+- Field MVPs now have a **telegraphed area attack**: a 2.6s wind-up on a visible ring, `atk × 2.4` if you are still inside it, on a 9s cadence while engaged, aimed at whoever has moved least since the last cast. Only characters who deliberately joined the fight can be hit. The field banner switches to "winding up — leave the marked ring" with the remaining time and the damage number.
+- The consent rule is unchanged and now covered by a regression test: five minutes of a level-appropriate party farming that same field leaves the MVP at full HP with zero participants, lowest party HP 94%. Automation still cannot target it.
+- MVP HP is doubled from the original first-pass curve (`MVP_HP_MULTIPLIER`), which turns 30-100s fights into 70-210s ones. HP was not pushed further: 4x the original times out the longest fights and wipes a party that is dodging correctly. ATK is untouched.
+- The nine held-back encounters are not blocked by art any more — all ten have authentic art now. They are held back because they have not been measured for counterplay: **Ifrit's ranged profile keeps it outside its own ring radius**, so the mechanic does nothing there and shipping it would ship a damage sponge.
+
 ## 2026-12-02 — Login, guild slots, GM console, minute saves, Cloudflare setup
 
 - Added a Prontera-Grind style login flow (account → guild slot → game): cloud accounts against a new Cloudflare Worker + D1 API (`cloudflare/`). The game is fully cloud — everyone registers a real account; there are no guest or device-local accounts. Each account has three guild slots with independent saves; old saves migrate without loss. See `docs/CLOUDFLARE.md` for Pages + Worker deployment.
@@ -17,7 +26,7 @@
 - Added `FIELD_MVP_SPAWN_GATE` (default **closed**) and `populateFieldMvps`, so an encounter can be spawned in a real save for research without enabling it for players. A blocked encounter cannot be enabled by naming it: authentic art remains a hard gate.
 - The Forge & Vault screen now lists all ten encounters with rewarded clears, recorded attempts, first-clear state and the remaining cooldown, so the ledger is readable in-game.
 
-Encounters are still **not enabled in normal play**. Production spawning, authored MVP stats, authentic art for the five blocked placements, counterplay telegraphs and balance evidence remain open.
+Encounters were **not enabled in normal play** at the time of that change. (Superseded: see the 2026-12-02 Golden Thief Bug entry below.)
 
 ## 2026-12-01 — Eddga reclaims forest-ridge
 

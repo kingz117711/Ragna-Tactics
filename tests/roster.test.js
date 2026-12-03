@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { ATLAS_REGIONS, ATLAS_SIZE } from '../src/atlas.js';
-import { MAPS, MONSTERS, CARDS, PLACED_MONSTERS, PLACED_CARDS, AFFINITIES, GEAR_ITEMS, GEAR_SETS } from '../src/data.js';
+import { MAPS, MONSTERS, CARDS, PLACED_MONSTERS, PLACED_SPECIES, PLACED_CARDS, AFFINITIES, GEAR_ITEMS, GEAR_SETS } from '../src/data.js';
+import { FIELD_MVP_PLACED_KINDS } from '../src/overhaul-content.js';
 import { createGame, command, tick, stats, achievementState, canHealAllies } from '../src/sim.js';
 import { encodeSave, decodeSave } from '../src/persistence.js';
 import { Sprites } from '../src/sprites.js';
@@ -47,9 +48,12 @@ test('every staged monster has native art, a native illustrated card, affinity, 
       assert.ok(existsSync('public/assets/dungeon-mobs/' + mob.sprite + '.webp'), id);
       assert.ok(existsSync('public/assets/dungeon-mobs/portraits/' + mob.sprite + '.webp'), id);
       // An MVP is an encounter, not a farm species: it must never be placed by
-      // the atlas or reachable through auto-targeting.
+      // the atlas, must never be an ordinary spawn, and must never be reachable
+      // through auto-targeting. It IS in PLACED_MONSTERS, because that list feeds
+      // the bestiary and a fightable monster must be recordable.
       assert.deepEqual(mob.destinations, [], id);
-      assert.ok(!PLACED_MONSTERS.includes(id), id);
+      assert.ok(!PLACED_SPECIES.includes(id), `${id} must not be an ordinary spawn`);
+      assert.ok(PLACED_MONSTERS.includes(id), `${id} must be recordable in the bestiary`);
     } else {
       assert.ok(index.monsters[mob.sprite], id);
       const texture = 'mobs/' + index.monsters[mob.sprite].texture.split('/').pop();
@@ -74,13 +78,18 @@ test('every staged monster has native art, a native illustrated card, affinity, 
 });
 
 test('adding staging data creates no new spawns and does not make the bestiary unattainable', () => {
+  // PLACED_SPECIES is the ordinary population. PLACED_MONSTERS additionally lists
+  // the field MVP encounters, which spawn through the encounter gate and are
+  // therefore not expected in a fresh game unless the gate ships them.
   assert.ok(live.every(id=>PLACED_MONSTERS.includes(id)));
+  assert.ok(live.every(id=>PLACED_SPECIES.includes(id)));
   assert.deepEqual(PLACED_CARDS,PLACED_MONSTERS.filter(id=>CARDS[id]?.art));
   const s = createGame();
-  assert.deepEqual([...new Set(Object.values(s.maps).flatMap(map => map.monsters.map(mob => mob.kind)))].sort(), [...PLACED_MONSTERS].sort());
+  const spawnedKinds = [...new Set(Object.values(s.maps).flatMap(map => map.monsters.map(mob => mob.kind)))].sort();
+  assert.deepEqual(spawnedKinds.filter(id => !FIELD_MVP_PLACED_KINDS.includes(id)), [...PLACED_SPECIES].sort());
   s.collection.monsters = Object.fromEntries(Object.keys(roster.monsters).map(id => [id, 100]));
   assert.equal(achievementState(s).find(a => a.id === 'collector-all').complete, false);
-  s.collection.monsters = Object.fromEntries(PLACED_MONSTERS.map(id => [id, 1]));
+  s.collection.monsters = Object.fromEntries(PLACED_SPECIES.map(id => [id, 1]));
   assert.equal(achievementState(s).find(a => a.id === 'collector-all').complete, true);
   delete s.collection.monsters.peco;
   s.collection.monsters.hornet = 100;

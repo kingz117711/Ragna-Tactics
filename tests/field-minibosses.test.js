@@ -25,6 +25,10 @@ test('all five replacement fields have distinct named minibosses with available 
 
 test('legacy replacement migrates living/dead minibosses once without consuming saved tokens or hunts',()=>{
   const s=createGame(), entries=Object.entries(FIELD_MINIBOSS_REPLACEMENTS);
+  // `sunken-captain` also hosts the Drake field MVP encounter, and the legacy row
+  // for that map records `drake` as the previous species. Be explicit about which
+  // instance this test is mutating rather than relying on "the only one of kind".
+  const miniOf=mapId=>s.maps[mapId].monsters.find(m=>m.isMiniBoss);
   delete s.fieldMinibossVersion;
   s.inventory.minibossTokens=Object.fromEntries(entries.map(([id],i)=>[id,i+1]));
   // Derived from the table, not hardcoded, so retiring or adding a variant does
@@ -36,12 +40,12 @@ test('legacy replacement migrates living/dead minibosses once without consuming 
   s.milestones.miniBossKills=3*entries.length+3;
   const ref={};
   for (const [i,[mapId,r]] of entries.entries()) {
-    const m=s.maps[mapId].monsters.find(m=>m.isMiniBoss);
+    const m=miniOf(mapId);
     m.kind=r.previous; m.hp=i===1?0:MONSTERS[r.previous].hp*.4; m.respawn=i===1?12:0;
     m.rewarded=i===1; m.targetId='c1';m.contributors={c1:1};m.statuses={burning:{remaining:2,potency:1,sourceId:'c1'}};
     ref[mapId]={id:m.id,x:m.x,y:m.y};
   }
-  const [mapId,r]=entries[0], c=s.characters[0],m=s.maps[mapId].monsters.find(m=>m.isMiniBoss);
+  const [mapId,r]=entries[0], c=s.characters[0],m=miniOf(mapId);
   assert.equal(command(s,{type:'deploy',ids:['c1'],mapId}),null);
   c.order='focus'; c.targetId=m.id; c.cast={remaining:1,total:2,targetId:m.id,skill:'Attack'};
   c.autoBattle.target=r.previous;

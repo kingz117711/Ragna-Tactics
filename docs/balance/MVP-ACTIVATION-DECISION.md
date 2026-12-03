@@ -138,10 +138,27 @@ longest fights time out at 900s and Eddga/Osiris actually wipe a party that is
 dodging correctly. So HP stays at x2 (i.e. the shipped x1 row above) and ATK is
 untouched.
 
-**Deliberately not done.** `FIELD_MVP_SPAWN_GATE` is still closed. Activation is
-now a policy decision rather than a blocked one, but the evidence supports
-opening it per encounter, starting with Golden Thief Bug, and Ifrit needs its
-range profile looked at before it joins.
+**Activated, one encounter.** `FIELD_MVP_SPAWN_GATE.enabled` now contains exactly
+`goldenThiefBug`. The other nine stay closed, and `allArtReady` stays false.
+
+The reasoning, so a later reader can check it rather than relitigate it:
+
+- Golden Thief Bug is the placement with the strongest measured reaction to
+  counterplay of the set (50% dodging vs 33% pinned, the widest gap measured) at
+  the lowest level, so a mistake there costs the least.
+- It is consent-gated in production, not just in tests: five minutes of a
+  level-appropriate party farming `prontera-culvert-4f` leaves the MVP at full HP,
+  with zero participants and the party never below 94%. Automation cannot target
+  it (`validAutoTarget` returns false).
+- The remaining nine are no longer held back by art — all ten have authentic art.
+  They are held back because they have not been measured. **Ifrit is the concrete
+  blocker**: its ranged profile keeps it outside the ring radius, so the telegraph
+  provably does nothing there, and enabling it would ship exactly the damage
+  sponge the roadmap forbids.
+
+Next, in order: fix Ifrit's range/ring interaction, author MVP ATK off the
+species curve, then measure the remaining eight the same way and open them
+individually.
 
 ## What this memo does not claim
 

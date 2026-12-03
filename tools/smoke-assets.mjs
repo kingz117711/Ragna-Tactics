@@ -204,16 +204,32 @@ await new Promise(r => setTimeout(r, 150));
 const { ATLAS_REGIONS } = await import('../src/atlas.js');
 check('no MVP chip on a map without an encounter',
   !window.document.querySelector('[data-map="meadow"] .map-destination-danger'));
+// forest-ridge hosts Eddga, who is deliberately still gated. Open its region so
+// the navigator renders the destination, then assert the shipped encounter
+// contract in the UI: gated maps stay clean, the one live map warns.
 const region = ATLAS_REGIONS.find(r => r.destinations.some(d => d.id === 'forest-ridge'));
 check('the encounter region is listed in the navigator', !!region);
 window.document.querySelector(`[data-map-region="${region.id}"]`)?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await new Promise(r => setTimeout(r, 250));
 const ridge = window.document.querySelector('[data-map="forest-ridge"]');
 check('the encounter map is reachable', !!ridge);
-// The shipped save has no MVP (production spawning stays disabled), so this map
-// must NOT show a danger chip yet. That is the default-off guarantee, in the UI.
-check('the default-closed gate leaves the navigator clean',
+// Eddga is one of the nine held-back placements, so this map must NOT show a
+// danger chip. That is the per-encounter gate, visible in the UI.
+check('a gated encounter leaves the navigator clean',
   !ridge?.querySelector('.map-destination-danger'), ridge?.querySelector('.map-destination-danger')?.textContent);
+
+// Golden Thief Bug is the one enabled encounter; its map must advertise it.
+const culvertRegion = ATLAS_REGIONS.find(r => r.destinations.some(d => d.id === 'prontera-culvert-4f'));
+window.document.querySelector(`[data-map-region="${culvertRegion?.id}"]`)?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await new Promise(r => setTimeout(r, 250));
+const culvert = window.document.querySelector('[data-map="prontera-culvert-4f"]');
+const culvertDanger = culvert?.querySelector('.map-destination-danger');
+check('the shipped encounter is advertised in the navigator', !!culvertDanger,
+  'Golden Thief Bug is enabled, so its destination must carry a danger cue');
+check('the danger cue names the encounter',
+  /Golden Thief Bug/i.test(culvertDanger?.textContent || '') || /Lv\. ?40/.test(culvertDanger?.textContent || ''),
+  culvertDanger?.textContent);
+
 ridge?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
 await new Promise(r => setTimeout(r, 400));
 check('no field banner on a map without an encounter', $('mvp-danger')?.hidden !== false);

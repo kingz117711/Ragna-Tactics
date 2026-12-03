@@ -1,7 +1,7 @@
 import importedFields from './imported-map-data.json' with {type:'json'};
 import { FIELD_MONSTER_TUNING } from './monster-balance.js';
 import {REGIONAL_ENCOUNTERS, regionalLoot, regionalMonsters, regionalAffinities} from './regional-encounters.js';
-import { OVERHAUL_MAP_BY_ID } from './overhaul-content.js';
+import { OVERHAUL_MAP_BY_ID, FIELD_MVP_PLACED_KINDS } from './overhaul-content.js';
 import { setTokenLevelResolver } from './miniboss-tokens.js';
 import destinationLevels from './destination-levels.json' with {type:'json'};
 import dungeonFields from './dungeon-fields.json' with {type:'json'};
@@ -175,16 +175,32 @@ for(const [id,field] of Object.entries(importedFields)) {
 }
 // Shared placement source for spawning, loading, collection UI and achievements.
 // Candidate destinations in roster.json never make a monster playable.
-export const PLACED_MONSTERS = [...new Set(Object.values(MAPS).flatMap(map =>
+// The ordinary population: what spawns without any encounter gate. This is the
+// spawn/bestiary floor, and MVPs are deliberately excluded from it.
+export const PLACED_SPECIES = [...new Set(Object.values(MAPS).flatMap(map =>
   [map.monster, map.alternateMonster, ...(map.species || []), ...(map.retinue || []), map.miniBoss, ...(map.zones || []).map(zone => zone.kind)].filter(Boolean)))];
+
+// Everything a player can run into, including field MVP encounters.
+//
+// MVPs are not in a map's `species` list because they spawn through the encounter
+// gate rather than the ordinary population, but they are still reachable content:
+// they are engaged by a deliberate focus order. They therefore belong in the
+// collection surface, or the complete-bestiary achievement would be unattainable
+// the moment an encounter ships.
+export const PLACED_MONSTERS = [...new Set([...PLACED_SPECIES, ...FIELD_MVP_PLACED_KINDS])];
 
 // Normal species selections also include their elite variants; an elite:
 // selection narrows the filter to elite instances of that species.
+//
+// Deliberately scoped to PLACED_SPECIES, not PLACED_MONSTERS: a field MVP is
+// consent-gated and a player engages one with an explicit focus order, never by
+// leaving an auto-target filter on a map. Use PLACED_SPECIES here or automation
+// silently acquires bosses the player never chose to fight.
 export function validAutoTarget(target) {
   if (target === 'all') return true;
   if (typeof target !== 'string') return false;
   const kind = target.startsWith('elite:') ? target.slice(6) : target;
-  return Object.hasOwn(MONSTERS, kind) && PLACED_MONSTERS.includes(kind);
+  return Object.hasOwn(MONSTERS, kind) && PLACED_SPECIES.includes(kind);
 }
 
 // Every map's recommended level range. Only a few expansion maps declare
