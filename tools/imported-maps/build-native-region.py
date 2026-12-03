@@ -72,7 +72,12 @@ def build_map(archive, scratch, map_id, config, release, source_hash, outer, leg
     portals = config.get('portals', [])
     if portals:
         h,w = original.shape
-        all_rooms = [c for c in [main, *rest] if any(0<x<w-1 and 0<y<h-1 for x,y in c)]
+        specks = {tuple(p) for p in config.get('excludedInteriorSpecks', [])}
+        actual_specks = {c[0] for c in rest if len(c) == 1 and 0<c[0][0]<w-1 and 0<c[0][1]<h-1}
+        if not specks.issubset(actual_specks):
+            raise ValueError(f'{map_id}: reviewed interior specks no longer match the checked grid')
+        all_rooms = [c for c in [main, *rest] if not (len(c) == 1 and c[0] in specks)
+                     and any(0<x<w-1 and 0<y<h-1 for x,y in c)]
         excluded = [c for c in [main, *rest] if c not in all_rooms]
         if list(map(len,all_rooms)) != config['roomCells']:
             raise ValueError(f'{map_id}: unexpected interior rooms')

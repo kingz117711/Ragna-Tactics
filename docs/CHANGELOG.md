@@ -1,5 +1,9 @@
 # Changelog
 
+## Native Juno and Hugel maps
+
+- Import twelve maps at the larger environment scale, including both banks of Abyss Shore and the original Thanatos encounter. See [Juno and Hugel notes](JUNO-HUGEL-NATIVE.md).
+
 ## Native Al De Baran and Glast Heim maps
 
 - Import six maps at the reviewed environment scale. Two marked doorways link the full native Clock Tower balcony to the main floor. See [Clock Tower and Glast Heim notes](ALDEBARAN-GLAST-NATIVE.md).

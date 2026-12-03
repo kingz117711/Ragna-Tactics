@@ -1,0 +1,367 @@
+{
+  "release": "map-sources-v2",
+  "sha256": "fd46d5aa5cb94720472814a117aac88ad90858837a082cb79e60ea237398c9eb",
+  "maps": {
+    "abyss-lake": {
+      "source": "abyss_02",
+      "scale": 2.25,
+      "main": 20392,
+      "excluded": [
+        599
+      ],
+      "anchors": [
+        [
+          74,
+          205
+        ],
+        [
+          79,
+          211
+        ],
+        [
+          62,
+          80
+        ],
+        [
+          213,
+          158
+        ]
+      ]
+    },
+    "abyss-sanctum": {
+      "source": "abyss_03",
+      "scale": 2.25,
+      "main": 14632,
+      "excluded": [
+        399
+      ],
+      "anchors": [
+        [
+          59,
+          125
+        ],
+        [
+          68,
+          127
+        ],
+        [
+          61,
+          63
+        ],
+        [
+          139,
+          103
+        ]
+      ]
+    },
+    "hugel-woods": {
+      "source": "hu_fild04",
+      "scale": 2.25,
+      "main": 82720,
+      "excluded": [
+        799
+      ],
+      "anchors": [
+        [
+          113,
+          258
+        ],
+        [
+          117,
+          263
+        ],
+        [
+          106,
+          96
+        ],
+        [
+          303,
+          203
+        ]
+      ]
+    },
+    "juno-field": {
+      "source": "yuno_fild06",
+      "scale": 2.25,
+      "main": 42757,
+      "excluded": [
+        799
+      ],
+      "anchors": [
+        [
+          115,
+          264
+        ],
+        [
+          120,
+          272
+        ],
+        [
+          118,
+          189
+        ],
+        [
+          298,
+          211
+        ]
+      ]
+    },
+    "juno-gorge": {
+      "source": "yuno_fild03",
+      "scale": 2.25,
+      "main": 72354,
+      "excluded": [
+        799
+      ],
+      "anchors": [
+        [
+          106,
+          262
+        ],
+        [
+          115,
+          264
+        ],
+        [
+          103,
+          100
+        ],
+        [
+          292,
+          206
+        ]
+      ]
+    },
+    "magma-2f": {
+      "source": "mag_dun02",
+      "scale": 2.25,
+      "main": 9702,
+      "excluded": [
+        519
+      ],
+      "anchors": [
+        [
+          76,
+          155
+        ],
+        [
+          72,
+          151
+        ],
+        [
+          89,
+          68
+        ],
+        [
+          205,
+          128
+        ]
+      ]
+    },
+    "magma-dungeon": {
+      "source": "mag_dun01",
+      "scale": 2.25,
+      "main": 13810,
+      "excluded": [
+        519
+      ],
+      "anchors": [
+        [
+          65,
+          181
+        ],
+        [
+          65,
+          182
+        ],
+        [
+          61,
+          67
+        ],
+        [
+          180,
+          136
+        ]
+      ]
+    },
+    "thanatos-choir": {
+      "source": "tha_t08",
+      "scale": 2.25,
+      "main": 11030,
+      "excluded": [
+        200
+      ],
+      "anchors": [
+        [
+          44,
+          139
+        ],
+        [
+          45,
+          145
+        ],
+        [
+          45,
+          60
+        ],
+        [
+          96,
+          112
+        ]
+      ]
+    },
+    "thanatos-gallery": {
+      "source": "tha_t04",
+      "scale": 2.25,
+      "main": 26042,
+      "excluded": [
+        559
+      ],
+      "anchors": [
+        [
+          87,
+          175
+        ],
+        [
+          96,
+          177
+        ],
+        [
+          85,
+          77
+        ],
+        [
+          190,
+          142
+        ]
+      ]
+    },
+    "thanatos-tower": {
+      "source": "tha_t12",
+      "scale": 2.25,
+      "main": 5276,
+      "excluded": [
+        359
+      ],
+      "anchors": [
+        [
+          106,
+          67
+        ],
+        [
+          114,
+          71
+        ],
+        [
+          108,
+          26
+        ],
+        [
+          146,
+          52
+        ]
+      ]
+    },
+    "abyss-shore": {
+      "source": "hu_fild05",
+      "scale": 2.25,
+      "main": 42882,
+      "excluded": [
+        799,
+        1,
+        1,
+        1
+      ],
+      "anchors": [
+        [
+          104,
+          260
+        ],
+        [
+          105,
+          266
+        ],
+        [
+          114,
+          106
+        ],
+        [
+          312,
+          200
+        ]
+      ],
+      "roomCells": [
+        42882,
+        986
+      ],
+      "excludedInteriorSpecks": [
+        [
+          42,
+          198
+        ],
+        [
+          167,
+          292
+        ],
+        [
+          216,
+          297
+        ]
+      ],
+      "portals": [
+        {
+          "id": "abyss-shore-ferry",
+          "from": [
+            155,
+            286
+          ],
+          "to": [
+            177,
+            211
+          ]
+        },
+        {
+          "id": "abyss-island-ferry",
+          "from": [
+            179,
+            209
+          ],
+          "to": [
+            154,
+            288
+          ]
+        }
+      ],
+      "portalNote": "Both native walkable landmasses are retained. A marked, deterministic same-map ferry is an authored adaptation; only its island arrival uses the documented Abyss return coordinate."
+    },
+    "thor-volcano": {
+      "source": "thor_v03",
+      "scale": 2.25,
+      "main": 34509,
+      "excluded": [
+        599,
+        300,
+        2
+      ],
+      "anchors": [
+        [
+          84,
+          196
+        ],
+        [
+          93,
+          198
+        ],
+        [
+          80,
+          80
+        ],
+        [
+          221,
+          167
+        ]
+      ]
+    }
+  },
+  "portalReference": "https://github.com/rathena/rathena/blob/master/npc/warps/dungeons/abyss.txt"
+}

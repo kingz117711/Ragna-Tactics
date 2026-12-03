@@ -1102,5 +1102,17 @@
  "glast-prison": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
  "glast-churchyard": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
  "glast-heim": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
- "clock-tower": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}}
+ "clock-tower": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "abyss-lake": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "abyss-sanctum": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "hugel-woods": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "juno-field": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "juno-gorge": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "magma-2f": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "magma-dungeon": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "thanatos-choir": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "thanatos-gallery": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "thanatos-tower": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "abyss-shore": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "thor-volcano": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}}
 }
