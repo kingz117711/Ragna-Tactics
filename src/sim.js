@@ -1,7 +1,7 @@
 import {fieldMvpAllows, FIELD_MVP_BY_MAP, FIELD_MVP_ENCOUNTERS, FIELD_MVP_RESPAWN_SECONDS, fieldMvpArtReady, fieldMvpForMap} from './field-mvp.js';
 import {fieldMvpPhase, fieldMvpRoamTarget, fieldMvpRoamPhaseFor, fieldMvpClampToTerritory, FIELD_MVP_ROAM_INTERVAL} from './field-mvp-lifecycle.js';
 import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger} from './field-mvp-rewards.js';
-import {clearFloorLine,onFloor,randomFloorCell,routeStep,sameFloorRoom,snapToFloor} from './dungeon-navigation.js';
+import {clearFloorLine,onFloor,randomFloorCell,routeStep,sameFloorRoom,snapToFloor,snapToFloorInRoom} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
 import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
@@ -1535,8 +1535,7 @@ function face(c, target) {
   c.direction = ((Math.round(Math.atan2(-sx, sy) / (Math.PI / 4)) % 8) + 8) % 8;
 }
 function move(c, target, speed, dt) {
-  const end=snapToFloor(c.mapId,target);
-  if(c.kind && !sameFloorRoom(c.mapId,c,end))return false;
+  const end=c.kind ? snapToFloorInRoom(c.mapId,c,target) : snapToFloor(c.mapId,target);
   target=routeStep(c.mapId,c,end);
   if(target.portalExit){
     c.x=target.portalExit.x;c.y=target.portalExit.y;c.stance='idle';

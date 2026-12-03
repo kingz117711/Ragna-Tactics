@@ -71,6 +71,20 @@ export function snapToFloor(id,p){
   for(const q of g.cells){const d=(p.x-q.x)**2+(p.y-q.y)**2;if(d<min){min=d;nearest=q;}}
   return {x:nearest.x,y:nearest.y};
 }
+export function snapToFloorInRoom(id,from,target){
+  const floor=snapToFloor(id,target);
+  if(sameFloorRoom(id,from,floor))return floor;
+  const g=gridFor(id),a=cell(g,from);
+  if(!open(g,a.x,a.y))return floor;
+  const room=g.rooms[index(g,a.x,a.y)];
+  let best=from, cost=Infinity;
+  for(const candidate of g.cells){
+    if(g.rooms[candidate.index]!==room)continue;
+    const d=(candidate.x-target.x)**2+(candidate.y-target.y)**2;
+    if(d<cost){best=candidate;cost=d;}
+  }
+  return {x:best.x,y:best.y};
+}
 export function randomFloorCell(id,a,b,bounds={x:24,y:20}){
   const g=gridFor(id);
   if(!g)return {x:(a-.5)*bounds.x*1.45,y:(b-.5)*bounds.y*1.45};
