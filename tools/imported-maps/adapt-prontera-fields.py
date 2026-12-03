@@ -14,7 +14,6 @@ All transforms are pure functions of the committed inputs plus
 tools/imported-maps/prontera-fields.json, so a reviewer can rerun every step.
 """
 import argparse
-import sys
 import copy
 import hashlib
 import io
@@ -824,14 +823,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=('adapt-meadow', 'derive-meadow-east', 'manifest', 'all'))
     args = parser.parse_args()
-    # Geometry passes are not idempotent: widening corridors or re-registering pockets
-    # on already-derived output would double-apply them. Re-run from a clean checkout
-    # (git show HEAD:<file>) or pass --force to continue over an existing record.
-    force = '--force' in sys.argv
-    if args.mode == 'all' and NOTES_PATH.exists() and not force:
-        raise SystemExit('adaptation record already exists; restore the committed files '
-                         'before re-deriving, or pass --force')
     notes = json.loads(NOTES_PATH.read_text()) if NOTES_PATH.exists() else {}
+    if args.mode in ('adapt-meadow', 'all') and notes.get('adaptMeadow'):
+        raise SystemExit('South Prontera is already adapted; restore the pinned base inputs '
+                         'and move the adaptation record aside in a disposable checkout.')
     if args.mode in ('adapt-meadow', 'all'):
         scene_before = sha256(IMPORTED / 'meadow/scene.json')
         nav_before = sha256(NAV_PATH)

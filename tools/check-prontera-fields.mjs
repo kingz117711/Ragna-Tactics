@@ -9,10 +9,10 @@
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {createGame,command,advance,tick} from '../src/sim.js';
-import {MAPS} from '../src/data.js';
+import {MAPS, STEP} from '../src/data.js';
 import fields from '../src/imported-map-data.json' with {type:'json'};
 import authored from '../src/dungeon-fields.json' with {type:'json'};
-import {onFloor,snapToFloor,routeStep,clearFloorLine} from '../src/dungeon-navigation.js';
+import {onFloor,routeStep,clearFloorLine} from '../src/dungeon-navigation.js';
 
 const ids=process.argv.slice(2).filter(a=>!a.startsWith('-'));
 const targets=ids.length?ids:Object.keys(fields);
@@ -52,8 +52,8 @@ for(const id of targets){
   while(Math.hypot(goal.x-at.x,goal.y-at.y)>unitsPerCell&&steps<4000){
    const next=routeStep(id,at,goal);
    if(next.x===at.x&&next.y===at.y){stalled=true;break;}
+   if(!clearFloorLine(id,at,next))offFloor++;
    at=next;steps++;
-   if(!onFloor(id,at))offFloor++;
   }
   const reached=Math.hypot(goal.x-at.x,goal.y-at.y)<=unitsPerCell;
   routes.push({to:goal.label,decisions:steps,metres:Math.round(Math.hypot(goal.x-field.entry.x,goal.y-field.entry.y)*100)/100,
@@ -64,12 +64,16 @@ for(const id of targets){
  // 3) deterministic auto-battle: deploy, farm, and require the kill rate the map is
  //    balanced for without touching any reward or level constant
  const state=createGame(20261231);
- command(state,{type:'deploy',ids:['c1','c2'],mapId:id});
- const ticks=60*30; // 30 real seconds of combat
- for(let i=0;i<ticks;i++)tick(state,0.1,{effects:false});
- const kills=state.milestones.enemiesDefeated,levels=state.characters.map(c=>c.level);
- assert.ok(kills>0,`${id}: no combat happened in 30s`);
- assert.ok(state.characters.every(c=>onFloor(id,c)),`${id}: a hero left the floor`);
+ assert.equal(command(state,{type:'deploy',ids:['c1','c2'],mapId:id}),null,`${id}: deploy failed`);
+ const combatSeconds=30, start=state.time;
+ const killsBefore=state.milestones.enemiesDefeated??0;
+ const ticks=Math.round(combatSeconds/STEP);
+ for(let i=0;i<ticks;i++)tick(state,STEP,{effects:false});
+ const elapsed=state.time-start;
+ assert.ok(Math.abs(elapsed-combatSeconds)<1e-8,`${id}: expected ${combatSeconds}s, simulated ${elapsed}s`);
+ const kills=(state.milestones.enemiesDefeated??0)-killsBefore, levels=state.characters.map(c=>c.level);
+ assert.ok(kills>0,`${id}: no combat happened in ${combatSeconds}s`);
+ assert.ok(state.characters.every(c=>c.mapId===id&&onFloor(id,c)),`${id}: a hero left the floor`);
  // 4) an untouched field keeps its packs on their anchors (wander leash, respawn drift)
  const quiet=createGame(42);
  const qmap=quiet.maps[id];
@@ -100,7 +104,7 @@ for(const id of targets){
   floorCells,arrivalClearanceUnits:Math.round(pinch[0]*unitsPerCell*100)/100,
   zones:field.zones.map((z,i)=>({label:z.label,clearanceUnits:Math.round(pinch[i+1]*unitsPerCell*100)/100,
    openness:Math.round(opennessAt(z)*1000)/1000})),
-  routes,threeSecondKills:kills,heroLevels:levels,maxPackDrift:Math.round(drift*100)/100,
+  routes,combatSeconds,combatStepSeconds:STEP,combatTicks:ticks,combatKills:kills,heroLevels:levels,maxPackDrift:Math.round(drift*100)/100,
   offline30minMs:settleMs,offlineZeny:away.inventory.zeny};
 }
 console.log(JSON.stringify(report,null,1));

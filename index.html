@@ -14,6 +14,11 @@
   <link rel="stylesheet" href="/src/styles/login.css">
   <link rel="stylesheet" href="/src/styles/gm-console.css">
   <link rel="stylesheet" href="/src/styles/responsive.css">
+  <!-- Deployment config: the Cloudflare Worker that serves accounts + cloud
+       saves. Set this to your Worker URL so players never type a backend
+       address — the login screen auto-connects. Change it when you redeploy
+       the Worker to a new URL. -->
+  <script>window.__RAGNA_API__ = "https://ragna-tactics-api.axtonkit07.workers.dev";</script>
   <script type="module" src="/src/app.js"></script>
 </head>
 <body>
@@ -151,6 +156,7 @@
         <h1 id="map-name">South Prontera</h1>
         <p id="map-subtitle">A quiet beginning</p>
         <div class="map-pop-line"><span id="map-population">No adventurers deployed</span></div>
+        <div id="mvp-danger" class="mvp-danger" role="status" aria-live="polite" hidden></div>
       </div>
 
       <div class="minimap-pod">

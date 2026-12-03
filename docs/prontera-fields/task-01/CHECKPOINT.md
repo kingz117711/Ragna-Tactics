@@ -9,22 +9,36 @@ Each map is a separate checkpoint below. Every number comes from
 `checks.json` in this folder) or `tools/imported-maps/prontera-adaptation.json`,
 both committed, so a reviewer can re-run them without a browser.
 
-## How the derived data is produced
+## Re-run the checks from this checkpoint
 
-```
-# restore the committed inputs first: the geometry passes are not idempotent
-git show HEAD:src/imported-map-data.json > src/imported-map-data.json
-git show HEAD:public/assets/imported-maps/meadow/scene.json > public/assets/imported-maps/meadow/scene.json
-git show HEAD:public/assets/imported-maps/meadow/preview.webp > public/assets/imported-maps/meadow/preview.webp
-python3 tools/imported-maps/adapt-prontera-fields.py all   # adapt + derive + re-pin manifest
-node tools/check-prontera-fields.mjs meadow meadow-east    # navigation + combat checks
-npm run assets:verify && npm test
-# browser evidence (needs a chromium build; see tools/capture-prontera-fields.mjs)
-LD_LIBRARY_PATH=... PLAYWRIGHT_CHROMIUM_PATH=... node tools/capture-prontera-fields.mjs
+```sh
+node tools/check-prontera-fields.mjs meadow               # South Prontera pilot only
+node tools/check-prontera-fields.mjs meadow meadow-east meadow-west
+npm test
+node --test tests/prontera-fields.test.js tests/prontera-visuals.test.js
 ```
 
-The tool refuses `all` when an adaptation record already exists, because
-re-running widening on already-derived output double-applies it.
+The 30-second combat check uses the game's fixed step and asserts the actual
+elapsed simulation time. Earlier reports used 1,800 ticks at 0.1 seconds
+(180 simulated seconds). Those previous kill totals are superseded.
+Route checks now test entire navigation segments, not just endpoints.
+
+### Regenerate only in a fresh disposable copy
+
+Do not use the committed derived grids as inputs. To reproduce the original
+task-01 import, start with the task-01 source code, then restore the listed
+inputs from its pinned pre-adaptation base, not from the branch head:
+
+```sh
+git restore --source=d5f3b41284a4572d7a22fb2b9588a833d214b32f -- \
+  src/imported-map-data.json public/assets/imported-maps/meadow/scene.json \
+  public/assets/imported-maps/meadow/preview.webp
+```
+
+The tool refuses `all` if an adaptation record already exists. In the disposable
+copy, move `tools/imported-maps/prontera-adaptation.json` aside before running
+`python3 tools/imported-maps/adapt-prontera-fields.py all`. Do not do this in a
+working copy with map changes. Run the read-only checks above after generation.
 
 ## Checkpoint 1 — `meadow` / South Prontera (`prt_fild08`, LV 1–4)
 
@@ -42,12 +56,34 @@ wholesale re-export happens.
 | arrival → pockets | routes pinch to clearance 1 | reachable in 1 / 8 / 3 routing decisions, 0 off-floor steps |
 | tall sprites over an actor anchor | 3 covering arrival or pockets | re-placed off the sightlines, listed in `movedObjects` |
 
-Gameplay: 44 kills in 30 s for two Lv1 Novices (both reach Lv6), packs stay
-within 1.8 of their anchor, and 30 minutes of offline farming settles in ~3.2 s.
+Gameplay: 4 kills in 30 simulated seconds for two level-1 Novices. Packs stay
+within 1.8 of their anchor; the saved run reports the measured offline settlement time.
 
 `meadow-fit.webp`, `meadow-combat.webp`, `meadow-pocket-prontera-gate.webp` (78 % gameplay zoom
 centred on the engagement): the hero, the Fabre and the nearest tree cluster are in one
 frame, actor sprites at unchanged scale, nothing important behind a wall.
+
+### Independent South Prontera review
+
+Fixed-zoom (0.78), fixed-position browser captures compared the pre-PR base
+against PR #36 at Prontera Gate and Fabre Orchard. Both rendered with 574
+scenery instances and no WebGL errors. The gate views are nearly identical.
+At Fabre Orchard the Poring is more visible in the adapted scene, but moving
+the foreground scenery leaves a conspicuous break in the stone wall. Visual
+approval is pending. Prefer preserving wall continuity and addressing
+visibility by moving the encounter slightly inland or fading foreground art
+rather than enlarging buildings or trees. The staged comparison uses
+identical sprite positions and is not a gameplay recording.
+
+With the same seed and two fresh Novices, both the pre-PR base and the
+adapted South Prontera had their first kill at 2.2 seconds and had 4 kills
+after 30 seconds. This is one deterministic scenario, not a balance guarantee.
+
+To reproduce the staged captures with two local checkouts:
+
+```sh
+PLAYWRIGHT_CHROMIUM_PATH=/path/to/chromium node tools/capture-meadow-comparison.mjs /path/to/pre-pr-checkout
+```
 
 Not done on purpose: no disc-filling of the walk grid. Opening terrain around each
 anchor did raise the openness report to 0.60–0.99 everywhere, but it also re-shaped
@@ -77,7 +113,7 @@ stays `meadow-east`.
 | Canal Bank | openness 0.729, clearance 9; 217 native water cells within reach |
 | Spore Terrace | openness 0.938, clearance 3; densest baked tree cluster in the window |
 | navigation | every pocket reached, 0 off-floor steps, no stalls |
-| combat | 6 kills in 30 s for two Lv1 Novices (this is the LV 3–6 band), drift 1.8, 30-min offline in ~1.0 s |
+| combat | 1 kill in 30 simulated seconds for two Lv1 Novices (this is the LV 3–6 band), drift 1.8, 30-min offline in ~1.0 s |
 
 Distinct from `meadow`, not a copy: different frame (201×272 vs 400×400), different
 ground (the canal water is native to this quadrant: 5,982 cells), different pockets,
@@ -94,8 +130,7 @@ carried gate-road polyline reaches the water line (separation 0 cells) but leave
 walkable cell inside it**, and the crop contains no bridge or causeway model. So no
 crossing structure is claimed anywhere in the derived data; the pockets are named for
 ground the window actually has (`Causeway Post`, `Canal Bank`, `Spore Terrace`), and
-`provenance.json` carries the measurement. The player-facing note and subtitle were
-rewritten to match. A genuinely bridged section would need `prt_fild` sources that are
+`provenance.json` carries the measurement. The rendered landmarks use the names above. The legacy atlas title and description were left unchanged in this map-only release. A genuinely bridged section would need `prt_fild` sources that are
 not in the committed package.
 
 ## Checkpoint 3 — `meadow-west` / West Prontera Cloverfield (`prt_fild07`, LV 2–5)
@@ -133,7 +168,7 @@ import; no fake native ID is attached and no unverified byte is fabricated.
 | Rocker Terrace | openness 1.000, clearance 3 |
 | Chrysalis Dell | openness 0.959, clearance 3 |
 | navigation | every pocket reached from arrival, 0 off-floor steps, no stalls |
-| combat | 21 kills in 30 s for two Lv1 Novices, packs drift 1.8, 30-min offline in ~5.1 s |
+| combat | 1 kill in 30 simulated seconds for two Lv1 Novices, packs drift 1.8, 30-min offline in ~5.1 s |
 
 ### Visibility fix on this branch
 
@@ -144,7 +179,7 @@ clears every anchor — (18.0, 65.0) — with its height unchanged. This is a si
 per-map prop move, not a global scale change: no renderer, camera, actor-scale or
 blanket multiplier edit is involved. `scripts/verify_world_art_sightlines.py` now
 reproduces the renderer's iso projection + prop width and fails if any tall prop
-covers an anchor, and it is wired into `npm run assets:verify`.
+covers an anchor, and it can be run with `python3 scripts/verify_world_art_sightlines.py`.
 
 `meadow-west-fit.webp`, `meadow-west-combat.webp`,
 `meadow-west-pocket-clover-crossroads.webp` are the live captures (captured with the
@@ -167,16 +202,40 @@ each derived map to the committed owner export record
 `prontera-fields.json` states that the archive checksum could not be recomputed here.
 Nothing under `source-assets/`, no release ZIP and no client archive is committed.
 
-## Shared-systems note for the integration owner
+## Map-only release
 
-One non-data change ships with this branch, in `src/sim.js` (`wanderMonster`): a roam
-step whose snapped destination lies past the wander radius now idles instead of
-following a detour. Without it, a widened or re-anchored source floor lets a pack walk
-off its anchor (measured 8.7 units from home on `meadow`, 4.0 on `meadow-east`); the
-shipped leash invariant in `tests/mob-ai.test.js` (< 3) is what surfaced it. Cost on
-one hour of offline farming: `meadow` 1,339 kills unchanged, `forest` 405 → 398,
-`payon` 4 → 4, and settlement got faster. On generated maps the snap is a no-op, so the
-guard never fires. No renderer, camera, actor-scale or global navigation change is
-included; the 1.75× environment presentation experiment in PR #34 was not copied here
-and no blanket tree/building multiplier is applied — sprites stay at their source size
-and only the three occluding anchors were re-placed.
+The release retains the current foundation versions of the shared simulation
+and map registry. It does not include the earlier PR's global wander change
+or its Izlude spawn-count retuning. The newer foundation passes this map
+fixture without either change: all nine routes stay on the floor, maximum
+idle pack drift is 1.8, and every map records a kill within 30 seconds. The
+checked-in results here are from the map-only candidate.
+
+## PR #36 visual pass
+
+The player-to-monster sprite ratio, camera, walk grids and combat rules were
+not rescaled. This pass adjusts the **environment relative to the sprites**
+and is deliberately limited to the three assigned maps. Source asset records
+remain intact.
+
+| Map | Treatment |
+| --- | --- |
+| South Prontera | 131 of 448 tagged broadleaf trees hidden in denser groups; three existing anchors use taller native silhouettes. Restores the original Fabre Orchard wall alignment. |
+| Izlude Canal Causeway | 27 of 98 tagged trees hidden. The new imported canal section keeps its distinct floor and has no dry bridge; the outer crop boundary is still visible from some camera positions. |
+| West Prontera | 43 of 152 tagged trees hidden. The existing authored map gets the same visibility behavior; it is not a new native-source import. |
+
+Canopies are enlarged separately from palms and saplings. Freestanding
+buildings grow in both dimensions; linked wall segments grow vertically but
+keep their widths and foot positions so seams stay aligned. Foreground props
+go translucent when they overlap a player's visible sprite from the front;
+the props stay solid elsewhere. No world bounds, collision paths or character
+and monster sizes were modified by this visual pass.
+
+The command above checks the three map gameplay fixtures. At the
+reviewed foundation tip, all nine routes reached their targets with no
+off-floor segments. The 30-second two-Novice runs yield 4, 1, and 1 kills
+respectively; this is a smoke check, not economy sign-off.
+
+`tools/capture-prontera-visual-pass.mjs` renders before/after frames with the
+same state, camera and actor sizes, and verifies that the orchard wall fades
+with the actor behind it but returns to full opacity after the actor leaves.

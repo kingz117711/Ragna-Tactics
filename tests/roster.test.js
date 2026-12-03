@@ -17,9 +17,9 @@ test('generated roster and documentation are current and retain candidate lists 
   assert.equal(check.status, 0, check.stdout + check.stderr);
   assert.equal(ATLAS_SIZE, 81);
   assert.equal(Object.keys(MAPS).length, ATLAS_SIZE);
-  assert.equal(Object.keys(roster.monsters).length, 42);
+  assert.equal(Object.keys(roster.monsters).length, 47);
   assert.ok(Object.keys(roster.monsters).every(id=>MONSTERS[id]));
-  assert.equal(Object.keys(CARDS).length, 46);
+  assert.equal(Object.keys(CARDS).length, 51);
   const unplaced = ATLAS_REGIONS.flatMap(region => region.destinations).filter(map => Object.hasOwn(roster.destinations,map.id));
   assert.equal(unplaced.length, 21);
   assert.deepEqual(Object.keys(roster.destinations).sort(), unplaced.map(map => map.id).sort());
@@ -33,14 +33,31 @@ test('generated roster and documentation are current and retain candidate lists 
 test('every staged monster has native art, a native illustrated card, affinity, rewards and a valid basic-gear pool', () => {
   const setPieces = new Set(GEAR_SETS.flatMap(set => set.items.map(String)));
   const provenance = JSON.parse(readFileSync('public/assets/provenance.json'));
+  // The five field MVP placements carry their own Korean-client atlases rather
+  // than an owner native-fields texture, so they are checked against their own
+  // provenance record instead of the owner manifest.
+  const mvpProvenance = JSON.parse(readFileSync('public/assets/dungeon-mobs/field-mvp-provenance.json'));
+  const catalog = JSON.parse(readFileSync('public/assets/dungeon-mobs/catalog.json'));
   for (const [id, mob] of Object.entries(roster.monsters)) {
     assert.equal(PLACED_CARDS.includes(id),PLACED_MONSTERS.includes(id),id);
-    assert.ok(index.monsters[mob.sprite], id);
-    const texture = 'mobs/' + index.monsters[mob.sprite].texture.split('/').pop();
-    assert.ok(existsSync('public/assets/' + texture));
-    assert.ok(provenance.files.some(rec => rec.local === texture && rec.bytes > 0));
+    if (mob.role === 'mvp') {
+      assert.ok(mvpProvenance.outputs[mob.sprite], id);
+      assert.ok(mvpProvenance.sources[mob.sprite].spriteSha256, id);
+      assert.ok(catalog[mob.sprite].actions.length === 24, id);
+      assert.ok(existsSync('public/assets/dungeon-mobs/' + mob.sprite + '.webp'), id);
+      assert.ok(existsSync('public/assets/dungeon-mobs/portraits/' + mob.sprite + '.webp'), id);
+      // An MVP is an encounter, not a farm species: it must never be placed by
+      // the atlas or reachable through auto-targeting.
+      assert.deepEqual(mob.destinations, [], id);
+      assert.ok(!PLACED_MONSTERS.includes(id), id);
+    } else {
+      assert.ok(index.monsters[mob.sprite], id);
+      const texture = 'mobs/' + index.monsters[mob.sprite].texture.split('/').pop();
+      assert.ok(existsSync('public/assets/' + texture));
+      assert.ok(provenance.files.some(rec => rec.local === texture && rec.bytes > 0));
+    }
     for (const key of ['hp', 'atk', 'exp', 'jobExp', 'zeny', 'speed', 'range', 'interval']) assert.ok(mob[key] > 0, `${id}.${key}`);
-    assert.ok(mob.material && mob.destinations.length > 0 && AFFINITIES[id]);
+    assert.ok(mob.material && (mob.role === 'mvp' || mob.destinations.length > 0) && AFFINITIES[id]);
     const card = CARDS[id];
     assert.ok(card && card.roId && card.art && card.description);
     assert.ok(existsSync('public' + card.art));

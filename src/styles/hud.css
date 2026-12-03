@@ -2641,3 +2641,89 @@ body.maps-collapsed .sidebar {
 .map-destinations-content > .map-destination-list { padding:8px 2px 4px; }
 @keyframes destination-pop { from {opacity:0; transform:translateX(-10px) scale(.98)} to {opacity:1; transform:translateX(0) scale(1)} }
 @media (prefers-reduced-motion: reduce) { .map-destinations:not([hidden]) { animation:none; } }
+
+/* ============================================================================
+   Field MVP danger & avoidance
+   ----------------------------------------------------------------------------
+   A roaming MVP must be legible before a party is sent and while they stand on
+   the field. The palette escalates with relative threat (even → risky → severe)
+   and drops to a quiet state once the encounter is joined or on cooldown, so the
+   warning never becomes permanent background noise.
+   ============================================================================ */
+.map-destination-danger {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.map-destination-danger.is-even {
+  color: var(--text-secondary);
+}
+
+.map-destination-danger.is-risky {
+  color: var(--warning);
+}
+
+.map-destination-danger.is-severe {
+  color: var(--danger);
+}
+
+.map-destination-danger.is-engaged {
+  color: var(--accent);
+}
+
+.map-destination-danger.is-cooldown {
+  color: var(--text-secondary);
+  opacity: 0.75;
+}
+
+.has-mvp.is-severe {
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+
+.has-mvp.is-risky {
+  box-shadow: inset 3px 0 0 var(--warning);
+}
+
+.mvp-danger {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2, rgba(255, 255, 255, 0.03));
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.mvp-danger strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.mvp-danger span:not(.mvp-danger-icon) {
+  display: block;
+  color: var(--text-secondary);
+}
+
+.mvp-danger-icon {
+  font-size: 13px;
+  line-height: 1;
+  color: var(--text-secondary);
+}
+
+.mvp-danger.is-even .mvp-danger-icon { color: var(--text-secondary); }
+.mvp-danger.is-risky { border-color: var(--warning-soft); }
+.mvp-danger.is-risky .mvp-danger-icon { color: var(--warning); }
+.mvp-danger.is-severe { border-color: var(--danger-soft); }
+.mvp-danger.is-severe .mvp-danger-icon { color: var(--danger); }
+.mvp-danger.is-engaged { border-color: var(--accent-soft); }
+.mvp-danger.is-engaged .mvp-danger-icon { color: var(--accent); }
+.mvp-danger.is-cooldown { opacity: 0.7; }

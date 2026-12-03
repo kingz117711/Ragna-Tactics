@@ -50,14 +50,17 @@
     "reached": true
    }
   ],
-  "threeSecondKills": 44,
+  "combatSeconds": 30,
+  "combatStepSeconds": 0.1,
+  "combatTicks": 300,
+  "combatKills": 4,
   "heroLevels": [
-   6,
-   6
+   1,
+   1
   ],
   "maxPackDrift": 1.8,
-  "offline30minMs": 3333,
-  "offlineZeny": 5262
+  "offline30minMs": 2796,
+  "offlineZeny": 4950
  },
  "meadow-east": {
   "geometry": "imported-native",
@@ -110,14 +113,17 @@
     "reached": true
    }
   ],
-  "threeSecondKills": 6,
+  "combatSeconds": 30,
+  "combatStepSeconds": 0.1,
+  "combatTicks": 300,
+  "combatKills": 1,
   "heroLevels": [
-   5,
-   2
+   2,
+   1
   ],
   "maxPackDrift": 1.8,
-  "offline30minMs": 1081,
-  "offlineZeny": 386
+  "offline30minMs": 1838,
+  "offlineZeny": 256
  },
  "meadow-west": {
   "geometry": "authored-world-art",
@@ -170,13 +176,16 @@
     "reached": true
    }
   ],
-  "threeSecondKills": 21,
+  "combatSeconds": 30,
+  "combatStepSeconds": 0.1,
+  "combatTicks": 300,
+  "combatKills": 1,
   "heroLevels": [
-   4,
-   5
+   1,
+   1
   ],
   "maxPackDrift": 1.8,
-  "offline30minMs": 5147,
-  "offlineZeny": 5375
+  "offline30minMs": 4178,
+  "offlineZeny": 4993
  }
 }

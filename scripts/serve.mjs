@@ -230,8 +230,15 @@ http.createServer(async (req, res) => {
     const base = path.startsWith('/assets/') ? resolve(root, 'public') : root;
     const file = resolve(base, '.' + path);
     if (!file.startsWith(base + sep) || !(await stat(file)).isFile()) { res.writeHead(404); res.end(); return; }
+    let body = await readFile(file);
+    // In dev, override the baked-in Worker URL with the same-origin /api dev
+    // account server so local registration/login (and the dev-seeded GM
+    // account) work without a deployed Worker.
+    if (path === '/index.html' && Buffer.isBuffer(body) && body.includes('__RAGNA_API__')) {
+      body = Buffer.from(body.toString('utf8').replace(/window\.__RAGNA_API__\s*=\s*"[^"]*"/, 'window.__RAGNA_API__ = "/api"'), 'utf8');
+    }
     res.writeHead(200, { 'Content-Type': mime[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache',
       'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': CSP });
-    res.end(req.method === 'HEAD' ? undefined : await readFile(file));
+    res.end(req.method === 'HEAD' ? undefined : body);
   } catch { res.writeHead(404); res.end('Not found'); }
 }).listen(port, '0.0.0.0', () => console.log(`Ragna Tactics → http://0.0.0.0:${port}`));

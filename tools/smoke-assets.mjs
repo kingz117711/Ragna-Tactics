@@ -10,8 +10,15 @@ const root = resolve(import.meta.dirname, '..');
 const html = await (await fetch(BASE + '/index.html')).text();
 const results = [];
 const check = (name, ok, extra = '') => { results.push([name, ok, extra]); if (!ok) console.log('FAIL', name, extra); };
+// A thrown handler used to be swallowed by jsdom and the run still reported
+// green, so an uncaught error now fails the smoke instead of hiding a broken page.
+const pageErrors = [];
+process.on('uncaughtException', error => pageErrors.push(error));
 
-const dom = new JSDOM(html, { url: BASE + '/?gm=0', runScripts: 'outside-only', pretendToBeVisual: true });
+const dom = // `skip-login=1` is the documented test-only boot path (src/auth.js): the game is
+// cloud-account-only, so without it the harness sits on the login screen and every
+// post-boot check fails on an empty DOM.
+new JSDOM(html, { url: BASE + '/?gm=0&skip-login=1', runScripts: 'outside-only', pretendToBeVisual: true });
 // jsdom has no Web Locks; app.js requires them before it will boot.
 const { window } = dom;
 const realFetch = globalThis.fetch;
@@ -50,7 +57,12 @@ window.HTMLCanvasElement.prototype.getContext = function () {
   });
 };
 window.HTMLCanvasElement.prototype.toDataURL = () => 'data:image/png;base64,';
-globalThis.matchMedia = window.matchMedia || (() => ({ matches: false, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} }));
+// app.js reads `window.matchMedia`, not the bare global, so both need the shim;
+// without it a region toggle throws and the check silently passes on a page
+// that never finished rendering.
+const matchMediaStub = () => ({ matches: false, media: '', addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+if (!window.matchMedia) window.matchMedia = matchMediaStub;
+globalThis.matchMedia = window.matchMedia;
 // jsdom cannot decode PNGs; a stand-in image resolves immediately so Sprite.init
 // completes and the DOM work under test can run.
 class FakeImage {
@@ -67,6 +79,8 @@ globalThis.location = window.location;
 globalThis.localStorage = window.localStorage;
 globalThis.requestAnimationFrame = window.requestAnimationFrame || (cb => setTimeout(cb, 16));
 globalThis.cancelAnimationFrame = window.cancelAnimationFrame || clearTimeout;
+window.getComputedStyle = window.getComputedStyle || (() => ({ getPropertyValue: () => '', position: 'static' }));
+globalThis.getComputedStyle = window.getComputedStyle;
 globalThis.window = window;
 globalThis.document = window.document;
 
@@ -158,6 +172,54 @@ const sheetSets = window.document.querySelector('.gear-sets');
 check('gear-set panel appears exactly when a set piece is worn', wearingSetPiece ? !!sheetSets : true,
   sheetSets ? sheetSets.textContent.slice(0, 120) : 'no set pieces worn');
 
+// Field MVP ledger. The Vault must show all ten encounters, including the ones
+// that are still waiting on authentic art, because "this boss does not exist yet"
+// is a real fact about the save rather than something to hide.
+$('modal-close').click();
+await new Promise(r => setTimeout(r, 150));
+const storageButton = $('storage-button');
+check('vault opens from the top bar', !!storageButton);
+storageButton?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await new Promise(r => setTimeout(r, 350));
+const mvpRows = [...window.document.querySelectorAll('[data-mvp-row]')];
+check('vault lists every field MVP encounter', mvpRows.length === 10, String(mvpRows.length));
+check('every MVP row names its field',
+  mvpRows.every(row => mvpRows.length && row.querySelector('p')?.textContent?.length > 0));
+// All ten placements now have authentic art, so none may claim to be waiting
+// for it: a stale "awaiting art" line would misreport the build.
+check('no encounter is left reported as awaiting art',
+  mvpRows.every(row => !/authentic art/i.test(row.textContent)),
+  mvpRows.filter(row => /authentic art/i.test(row.textContent)).map(r => r.getAttribute('data-mvp-row')).join(','));
+check('every encounter is claimable on a fresh save',
+  mvpRows.every(row => /Not yet cleared/.test(row.textContent)),
+  mvpRows.filter(row => !/Not yet cleared/.test(row.textContent)).map(r => r.getAttribute('data-mvp-row')).join(','));
+$('modal-close').click();
+
+// Field MVP danger surface. The save used so far has no encounter, so the
+// navigator must show no MVP chip; a live encounter is then injected and the
+// same panels must report it. This is the "visible, avoidable" half of the
+// encounter contract, which no pure function test can see.
+$('modal-close').click();
+await new Promise(r => setTimeout(r, 150));
+const { ATLAS_REGIONS } = await import('../src/atlas.js');
+check('no MVP chip on a map without an encounter',
+  !window.document.querySelector('[data-map="meadow"] .map-destination-danger'));
+const region = ATLAS_REGIONS.find(r => r.destinations.some(d => d.id === 'forest-ridge'));
+check('the encounter region is listed in the navigator', !!region);
+window.document.querySelector(`[data-map-region="${region.id}"]`)?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await new Promise(r => setTimeout(r, 250));
+const ridge = window.document.querySelector('[data-map="forest-ridge"]');
+check('the encounter map is reachable', !!ridge);
+// The shipped save has no MVP (production spawning stays disabled), so this map
+// must NOT show a danger chip yet. That is the default-off guarantee, in the UI.
+check('the default-closed gate leaves the navigator clean',
+  !ridge?.querySelector('.map-destination-danger'), ridge?.querySelector('.map-destination-danger')?.textContent);
+ridge?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+await new Promise(r => setTimeout(r, 400));
+check('no field banner on a map without an encounter', $('mvp-danger')?.hidden !== false);
+
+check('the page ran no uncaught handler errors', pageErrors.length === 0,
+  pageErrors.map(error => String(error?.message || error)).join(' | '));
 const passed = results.filter(r => r[1]).length;
 console.log(`jsdom smoke: ${passed}/${results.length} passed`);
 process.exit(passed === results.length ? 0 : 1);

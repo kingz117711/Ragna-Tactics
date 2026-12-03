@@ -2,6 +2,8 @@ import importedFields from './imported-map-data.json' with {type:'json'};
 import { FIELD_MONSTER_TUNING } from './monster-balance.js';
 import {REGIONAL_ENCOUNTERS, regionalLoot, regionalMonsters, regionalAffinities} from './regional-encounters.js';
 import { OVERHAUL_MAP_BY_ID } from './overhaul-content.js';
+import { setTokenLevelResolver } from './miniboss-tokens.js';
+import destinationLevels from './destination-levels.json' with {type:'json'};
 import dungeonFields from './dungeon-fields.json' with {type:'json'};
 import { SKILLS } from './skills-catalog.js';
 import { canLearnSkill as canLearnSkillFor } from './skills.js';
@@ -103,7 +105,10 @@ MAPS.lair = {
 const DUNGEON_ENCOUNTERS = {
   'prontera-culvert': { seed:1051, species: ['thiefBug','tarou','familiar'], miniBoss: OVERHAUL_MAP_BY_ID['prontera-culvert']?.miniBoss, count: 9, color: '#a99c74', subtitle: 'West Intake Sluice · Central Grate · East Drain' },
   'byalan-dungeon': { seed:1144, species: ['marse','obeaune','marineSphereOrb'], miniBoss: OVERHAUL_MAP_BY_ID['byalan-dungeon']?.miniBoss, count: 9, color: '#8dcac5', subtitle: 'Reef Terrace · Mermaid Court · Pearl Trench' },
-  'mjolnir-dead-pit': { seed:1145, species: ['martin','skeletonWorker','poisonSpore'], miniBoss: OVERHAUL_MAP_BY_ID['mjolnir-dead-pit']?.miniBoss, count: 9, color: '#c39c72', subtitle: 'Ore Hoist · Rail Trestle · Miner Seam' },
+  // Sky Deleter is the only ordinary Dragon Tooth source (dragon emblem), and it
+  // is a level-40 species, so it belongs on the dead pit's 32-39 band rather
+  // than the level-17 Poison Spore that used to sit here.
+  'mjolnir-dead-pit': { seed:1145, species: ['martin','skeletonWorker','deleter'], miniBoss: OVERHAUL_MAP_BY_ID['mjolnir-dead-pit']?.miniBoss, count: 9, color: '#c39c72', subtitle: 'Ore Hoist · Rail Trestle · Miner Seam' },
 };
 for (const [id,[first,second,type,biome,color,third,miniBoss]] of Object.entries(REGIONAL_ENCOUNTERS)) {
   const field = dungeonFields[id] || { zones: [{ x: -16, y: -8, r: 10, label: 'West Wing' }, { x: 16, y: -8, r: 10, label: 'East Wing' }, { x: 0, y: 12, r: 10, label: 'Inner Court' }] };
@@ -181,6 +186,17 @@ export function validAutoTarget(target) {
   const kind = target.startsWith('elite:') ? target.slice(6) : target;
   return Object.hasOwn(MONSTERS, kind) && PLACED_MONSTERS.includes(kind);
 }
+
+// Every map's recommended level range. Only a few expansion maps declare
+// `levels`, so the atlas is the authority for the rest; it imports this module,
+// which makes a direct import circular and unstable (`atlas.js` reads `MAPS` at
+// module scope). The ranges are therefore extracted from the atlas by
+// scripts/build_atlas_levels.py into `destination-levels.json`, which is data
+// rather than code and is checkable with `--check`. Without it every legacy
+// field would silently price in the first token band.
+const DESTINATION_MINMAX = destinationLevels.levels;
+export const mapLevels = mapId => MAPS[mapId]?.levels || DESTINATION_MINMAX[mapId] || null;
+setTokenLevelResolver(mapId => DESTINATION_MINMAX[mapId] || null);
 
 export const mapBounds = mapId => MAPS[mapId]?.bounds || { x: 15, y: 15 };
 // Encounter density follows the floor, not a fixed head-count. A 95x79 field and
@@ -689,7 +705,22 @@ function rawProgressionMinutes(level) {
   }
   return PROGRESSION_ANCHORS.at(-1)[1];
 }
-const PROGRESSION_SCALE = 168*60 / Array.from({length:149},(_,i)=>rawProgressionMinutes(i+1)).reduce((a,b)=>a+b,0);
+// The analytical curve above assumes 8 normal-equivalent kills a minute. That
+// assumption was measured against the real simulation and is now calibrated, not
+// guessed: tools/balance-research/species-tuning.mjs farms a level-appropriate
+// field for 30 active minutes per band at every ninth level and integrates the
+// observed kill rate. The anchors are multiplied by the ratio of the measured
+// rate to the assumed one, so the shipped budget still targets ~168 credited
+// hours but now accounts for how fast characters actually kill.
+// 0.6 is chosen so the *measured party* rate lands on the owner's target: a
+// two-character party needs ~171 credited active hours to Lv 150 (the goal is
+// ~168), and a solo character ~144 because its measured kill rate is higher.
+// Those two numbers are the reason this is a judgement call: a single multiplier
+// cannot put both on 168. Party was chosen as the anchor because it is the
+// intended way to play and the slower of the two, so a solo player cannot
+// undershoot the goal by much.
+const MEASURED_GAP_FACTOR = 0.6;
+const PROGRESSION_SCALE = (168*60 / Array.from({length:149},(_,i)=>rawProgressionMinutes(i+1)).reduce((a,b)=>a+b,0)) * (1 + MEASURED_GAP_FACTOR);
 export const legacyBaseNeed = level => (level < 100
   ? 24 + level * 18
   : (24 + 99 * 18) + (level - 99) * 45 + (level - 99) ** 2 * 2);

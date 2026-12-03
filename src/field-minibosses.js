@@ -4,12 +4,6 @@
 // `previous` also drives the one-time legacy save migration. Each replacement
 // retains its predecessor's trophy material so legacy farms do not disappear.
 export const FIELD_MINIBOSS_REPLACEMENTS = {
-  'forest-ridge': {
-    previous: 'eddgaBoss', kind: 'foothillBigfoot',
-    monster: { name:'Foothill Bigfoot', sprite:'1060', level:14, miniBoss:true,
-      material:'Tiger_Skin', hp:740, atk:27, def:6, exp:240, jobExp:160, zeny:90,
-      speed:1.8, range:1.9, interval:1.9 }, element:'earth',
-  },
   'sunken-captain': {
     previous: 'drake', kind: 'corsairSpecter',
     monster: { name:'Corsair Specter', sprite:'1179', level:30, miniBoss:true,
@@ -33,5 +27,20 @@ export const FIELD_MINIBOSS_REPLACEMENTS = {
     monster: { name:'Chancel Sentinel', sprite:'1700', level:126, miniBoss:true,
       material:'Will of Red Darkness', hp:9150, atk:175, def:38, exp:8650, jobExp:4400, zeny:780,
       speed:1.8, range:2.6, interval:1.9 }, element:'neutral',
+  },
+};
+
+// Variants retired because the field's real MVP now owns that map. They are not
+// placed anywhere, but the species definition is retained so a save that still
+// holds one (a living instance, a collection entry, a socketed card, a trophy
+// count or a legacy auto-target setting) keeps validating instead of being
+// rejected or silently rewritten. `mapId` records where they used to live, and
+// `tokenOwner` records which encounter inherits that field's token opportunity.
+export const RETIRED_FIELD_MINIBOSSES = {
+  'forest-ridge': {
+    previous: 'eddgaBoss', kind: 'foothillBigfoot', mapId: 'forest-ridge', tokenOwner: 'eddga',
+    monster: { name:'Foothill Bigfoot', sprite:'1060', level:14, miniBoss:true,
+      material:'Tiger_Skin', hp:740, atk:27, def:6, exp:240, jobExp:160, zeny:90,
+      speed:1.8, range:1.9, interval:1.9 }, element:'earth',
   },
 };
