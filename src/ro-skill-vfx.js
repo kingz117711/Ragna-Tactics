@@ -196,6 +196,7 @@ export class RoSkillVfx {
     ctx.save();
     // Sprite sheets already contain the source colours and alpha layers.
     ctx.imageSmoothingEnabled=true;
+    if(route.blend==='additive')ctx.globalCompositeOperation='lighter';
     const duration=route.seconds??b.n/Math.max(1,b.fps);
     const still=route.mode==='card'||route.mode==='glyphs'||reduced;
     ctx.globalAlpha=still?clamp((duration-elapsed)*5,0,1):1;

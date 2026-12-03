@@ -277,7 +277,8 @@
       "book": "vermilion",
       "label": "Lord of Vermilion",
       "anchor": "target",
-      "lift": 0
+      "lift": 0,
+      "blend": "additive"
     },
     "meteor_storm": {
       "book": "meteor-strike",
@@ -3003,7 +3004,7 @@
       "sha256": "79dd0d398e2fe4b5b28b22967783dd288acd0999eb4847fbc69ff91907a074a0"
     },
     "vermilion": {
-      "file": "vermilion.webp",
+      "file": "vermilion-cleaned.webp",
       "n": 27,
       "cols": 5,
       "rows": 6,
@@ -3129,8 +3130,8 @@
           }
         ]
       },
-      "bytes": 185902,
-      "sha256": "28105f02281dce63f73daf59dc71124744cb3fb218692dcf0c9b138608c612a3"
+      "bytes": 174074,
+      "sha256": "1bf00e1e2adce6b21c40ae974cce40b52eaf867e66efecd6a75c8161ba053f28"
     },
     "meteor-strike": {
       "file": "meteor-strike.webp",

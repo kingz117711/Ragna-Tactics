@@ -113,3 +113,38 @@ test('guest can preview an actual original arrow projectile and the Soul Strike 
     await page.waitForFunction(book=>window.projectilePositions.get(book)?.size>=3,book);
   }
 });
+
+test('Lord of Vermilion uses additive art with no opaque frame edge',async({page})=>{
+  await page.goto('/?skip-login=1&fx-preview=1');
+  await page.getByRole('combobox',{name:'Original skill effect'}).selectOption('lord_of_vermilion');
+  await page.waitForFunction(()=>window.__ragnaDebug.renderer.roSkillVfx.images.get('vermilion')?.naturalWidth>0);
+  const stats=await page.evaluate(async()=>{
+    const {books}=await (await fetch('/src/ro-skill-vfx.json')).json();
+    const {w,h,cols,n}=books.vermilion;
+    const renderer=window.__ragnaDebug.renderer, img=renderer.roSkillVfx.images.get('vermilion');
+    const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
+    const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
+    let max=0, opaque=0;
+    for(let i=0;i<n;i++){
+      const x=i%cols*w,y=Math.floor(i/cols)*h;
+      const pix=ctx.getImageData(x,y,w,h).data;
+      const rim=[];
+      for(let v=0;v<h;v++)for(let u=0;u<w;u++){
+        const a=pix[4*(v*w+u)+3]; opaque=Math.max(opaque,a);
+        if(!u||!v||u===w-1||v===h-1)rim.push(a);
+      }
+      rim.sort((a,b)=>a-b);max=Math.max(max,rim[Math.floor(rim.length*.9)]);
+    }
+    window.roVermilionBlend='';
+    const root=renderer.ctx, draw=root.drawImage.bind(root);
+    root.drawImage=function(source,...args){
+      if(source===img)window.roVermilionBlend=root.globalCompositeOperation;
+      return draw(source,...args);
+    };
+    return {max,opaque};
+  });
+  expect(stats.max).toBe(0);
+  expect(stats.opaque).toBe(255);
+  await page.getByRole('button',{name:'Play effect'}).click();
+  await page.waitForFunction(()=>window.roVermilionBlend==='lighter');
+});
