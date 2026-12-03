@@ -14,7 +14,7 @@ import { acknowledgePoint } from './feedback.js';
 import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js';
 import { gmPanel } from './gm.js';
 import { getSession, setSession, clearSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout } from './auth.js';
-import { renderLoginScreen, renderLoginLoading } from './login.js';
+import { renderLoginScreen, renderLoginLoading, poringRouteMarkup } from './login.js';
 import { pickPlayerSave, saveEnvelopeTime } from './player-save.js';
 import { mountGmConsole, gmActionFor } from './gm-console.js';
 import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateTabChange } from './ui-motion.js';
@@ -484,7 +484,9 @@ function openWorldGate() {
 function setMapTransition(id) {
   mapTransition = id;
   const cover = $('map-transition');
-  cover.textContent = id ? `Loading ${MAPS[id].name}…` : '';
+  const route = $('map-transition-route');
+  if (id && !route.firstElementChild) route.innerHTML = poringRouteMarkup();
+  $('map-transition-text').textContent = id ? `Loading ${MAPS[id].name}…` : '';
   cover.hidden = !id;
   document.body.classList.toggle('map-switching', Boolean(id));
 }

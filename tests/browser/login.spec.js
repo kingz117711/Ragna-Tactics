@@ -99,3 +99,49 @@ test('visual preview never submits sample credentials to the account server',asy
   await visibleGame(page);
   expect(requests).toEqual([]);
 });
+
+test('complete Field Journal portrait fits on desktop and small phones', async ({page})=>{
+  for (const [width,height] of [[1366,768],[390,844],[320,568]]) {
+    await page.setViewportSize({width,height});
+    await page.goto('/?login=1');
+    const portrait=page.locator('.journal-portrait img');
+    await expect(portrait).toBeVisible();
+    const dims=await portrait.evaluate(async image=>{
+      await image.decode();
+      const screen=document.querySelector('#login-screen');
+      const box=image.getBoundingClientRect();
+      return {width:image.naturalWidth,height:image.naturalHeight,ratio:box.width/box.height,
+        horizontalOverflow:screen.scrollWidth>screen.clientWidth};
+    });
+    expect([dims.width,dims.height]).toEqual([536,899]);
+    expect(dims.ratio).toBeCloseTo(536/899,2);
+    expect(dims.horizontalOverflow).toBe(false);
+  }
+});
+
+test('Poring faces into its direction of travel', async ({page})=>{
+  await page.goto('/?login=1');
+  await fill(page,'gmtest','gmtest123');
+  let release;
+  const latch=new Promise(resolve=>{release=resolve;});
+  await page.route('**/api/saves',async route=>{await latch;await route.continue();});
+  try {
+    await page.locator('.login-submit').click();
+    const poring=page.locator('#loading .login-poring');
+    await expect(poring).toBeVisible();
+    const directions=await poring.evaluate(sprite=>{
+      const travel=sprite.closest('.login-poring-travel');
+      const movement=travel.getAnimations().find(animation=>animation.animationName==='journal-route');
+      const facing=sprite.getAnimations().find(animation=>animation.animationName==='journal-facing');
+      for(const animation of [movement,facing]) animation.pause();
+      return [400,1400,3000,4000].map(time=>{
+        movement.currentTime=time; facing.currentTime=time;
+        return {x:new DOMMatrixReadOnly(getComputedStyle(travel).transform).m41,
+          orientation:new DOMMatrixReadOnly(getComputedStyle(sprite).transform).a};
+      });
+    });
+    expect(directions.map(value=>value.orientation)).toEqual([-1,-1,1,1]);
+    expect(directions[1].x).toBeGreaterThan(directions[0].x);
+    expect(directions[3].x).toBeLessThan(directions[2].x);
+  } finally { release(); }
+});

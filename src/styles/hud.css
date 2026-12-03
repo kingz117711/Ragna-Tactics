@@ -94,13 +94,23 @@ body.maps-collapsed {
   inset: 0;
   z-index: 5;
   display: grid;
-  place-content: center;
-  padding: 20px;
+  place-items: center;
+  padding: 14px;
   text-align: center;
-  font-weight: 600;
-  color: var(--text);
+  --guild-paper: #24211f;
+  --guild-red: #c86250;
+  color: #f4ead5;
   background: #192226;
 }
+.map-transition-card {
+  box-sizing: border-box;
+  width: min(100%, 348px);
+  padding: 4px clamp(14px, 4vw, 24px) 15px;
+  border: 1px solid #615548;
+  border-radius: var(--radius-md);
+  background: var(--guild-paper);
+}
+#map-transition-text { margin: 0; font: 600 14px/1.35 system-ui, sans-serif; }
 .battlefield .map-transition[hidden] { display: none; }
 body.map-switching #battlefield,
 body.map-switching #terrain-surface,

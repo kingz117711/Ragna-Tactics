@@ -20,6 +20,14 @@ export function guildSlotSummary(storage, profileId, slot) {
   } catch { return null; }
 }
 
+export function poringRouteMarkup() {
+  return `<div class="login-loading-route" aria-hidden="true">
+    <span class="login-route-track"></span>
+    <span class="login-poring-travel"><span class="login-poring-hop"><span class="login-poring"></span></span></span>
+    <span class="login-route-destination"></span>
+  </div>`;
+}
+
 export function renderLoginLoading(root, {phase = 'Gathering your adventurers…'} = {}) {
   const status = root.querySelector('#loading-text');
   if (status) status.textContent = phase;
@@ -36,9 +44,9 @@ export function renderLoginScreen(root, { handlers = {}, allowTestSkip = false, 
         <p class="login-kicker login-edition"><span>RUNE-MIDGARTS</span><span>FIELD POST / 01</span></p>
         <h1 id="login-title">Ragna<span> Tactics</span></h1>
         <p class="login-tagline">A field guide to adventures<br class="login-break"> outside the city walls.</p>
-        <figure class="login-map">
-          <img src="/assets/imported-maps/meadow/preview.webp" alt="Isometric pixel-art map of South Prontera">
-          <figcaption><span>FIG. 01</span> South Prontera</figcaption>
+        <figure class="login-map journal-portrait">
+          <img src="/assets/login/field-journal.webp" width="536" height="899"
+               alt="Watercolor artwork of adventurers under a golden canopy">
         </figure>
         <div class="login-margin"><span class="login-poring" aria-hidden="true"></span><span>Mind the Porings.</span></div>
       </section>
@@ -111,7 +119,7 @@ export function renderLoginScreen(root, { handlers = {}, allowTestSkip = false, 
   root.querySelector('[data-login-skip]')?.addEventListener('click', () => handlers.onSkip());
   dialog.addEventListener('keydown', event => {
     if (event.key !== 'Tab') return;
-    const elements = [...dialog.querySelectorAll('button:not(:disabled), input:not(:disabled)')];
+    const elements = [...dialog.querySelectorAll('button:not(:disabled), input:not(:disabled), a[href]')];
     if (!elements.length) return;
     const current = document.activeElement;
     if (event.shiftKey && (current === elements[0] || current === dialog)) {
