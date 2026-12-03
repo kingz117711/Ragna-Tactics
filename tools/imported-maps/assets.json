@@ -21,7 +21,9 @@
     "sunken-quay": "alb2trea",
     "turtle-shore": "tur_dun01",
     "turtle-island": "tur_dun02",
-    "turtle-palace": "tur_dun03"
+    "turtle-palace": "tur_dun03",
+    "sunken-ship": "treasure01",
+    "sunken-captain": "treasure02"
   },
   "files": [
     {
@@ -236,8 +238,8 @@
     },
     {
       "path": "src/imported-map-data.json",
-      "bytes": 2029216,
-      "sha256": "b6f4659b50a59c2160dcd5f40c5d9ec9a1df07a1ebaad6a85bdefc011680c9e0"
+      "bytes": 2112488,
+      "sha256": "b7eb5872a71b369e72ec50788ec3294795a20849055205374e5407f7fcbfe891"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/ground.bin",
@@ -1183,6 +1185,96 @@
       "path": "public/assets/imported-maps/turtle-palace/tilecolor.png",
       "bytes": 2110,
       "sha256": "737579d3d097421e9460fe9cde783135bd406a84a7c04b44ff4ad7b324c2f453"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/ground.bin",
+      "bytes": 991296,
+      "sha256": "b9703507d0a1e8132cf0ee0bf7c98286842f2453ad25cc81c398d4ea018c8ff9"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/ground.webp",
+      "bytes": 649146,
+      "sha256": "2988dcae0248207482d2bf4f6f05f2e096c2bbbc4cd60d8ab5cccf52dc010b26"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/lighting.webp",
+      "bytes": 138610,
+      "sha256": "fc7e5a642f4e174556642a06f5583be9648441ee6e1e62ea2555a26dc22f3c32"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/objects-0.webp",
+      "bytes": 829870,
+      "sha256": "98a070cba3fdda52e73a53bbe0e04b635280f0a4be46150b9d42b9c6c082c4ef"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/overview.webp",
+      "bytes": 27892,
+      "sha256": "d14e73b27de12c2b5431c1236689b7ce6c546dfb93e398d6a6fe68a377acb5c6"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/preview.webp",
+      "bytes": 42382,
+      "sha256": "af69e98fb2dbbc82e6f88e740145e0d0825aed3727e12c649f7280e9dd81544c"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/provenance.json",
+      "bytes": 3332,
+      "sha256": "ff397abee6e5690b06b133c7beaa36a579b6452627779fffb77b11e49424d9c4"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/scene.json",
+      "bytes": 170074,
+      "sha256": "f38b4efd9cc682cc3901d10c629fc0275a9cfde37d3b7d8d5c72ac191b440b9d"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/tilecolor.png",
+      "bytes": 570,
+      "sha256": "1a62b5422c0502212cc8e7a4ef458dac9412eab08a97044ec586234c8be7a48b"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/ground.bin",
+      "bytes": 1056768,
+      "sha256": "099afb8b7a567df5d28810d8bca0aa3037a51fa1e0db17713da3060c2b0cabb1"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/ground.webp",
+      "bytes": 543768,
+      "sha256": "6c6d7beeb732665610492ad9151dceea6ac178f09f5bca7c92ca2f73fa865e03"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/lighting.webp",
+      "bytes": 126744,
+      "sha256": "65ef86cffef5e77e044ccc5dc82d954163aee2219271fcc0b9683ea4cfe3ea73"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/objects-0.webp",
+      "bytes": 789056,
+      "sha256": "a992bee78b40190c537ba4179e2db6cf91d1b8049da4ad0cc8554a6a32695051"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/overview.webp",
+      "bytes": 31088,
+      "sha256": "cd8edbbec7dbe858a9b9deeded9d0be3b684145d362d7061e7546ca8ee5a014c"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/preview.webp",
+      "bytes": 44326,
+      "sha256": "6ee5a1e2adfe1338aa9737d27e4cb9323b651fefb218e9404a18af84597480e0"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/provenance.json",
+      "bytes": 3292,
+      "sha256": "793902b698ef264e245b9116f95915bd3dd9d4fc2c5865f71b2207e5a84258c3"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/scene.json",
+      "bytes": 178777,
+      "sha256": "0f023d5020aa4b5536a623efbcb4598eac624ec9e8d88b8de3078efd3d64d985"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/tilecolor.png",
+      "bytes": 601,
+      "sha256": "acd4886f136063c6c1d73a0211a511c4afc17bb8df68a3a98ea699262397d5b5"
     }
   ]
 }

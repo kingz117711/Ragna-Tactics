@@ -1,7 +1,7 @@
 import {fieldMvpAllows, FIELD_MVP_BY_MAP, FIELD_MVP_ENCOUNTERS, FIELD_MVP_RESPAWN_SECONDS, fieldMvpArtReady, fieldMvpForMap} from './field-mvp.js';
 import {fieldMvpPhase, fieldMvpRoamTarget, fieldMvpRoamPhaseFor, fieldMvpClampToTerritory, FIELD_MVP_ROAM_INTERVAL} from './field-mvp-lifecycle.js';
 import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger} from './field-mvp-rewards.js';
-import {clearFloorLine,onFloor,randomFloorCell,routeStep,snapToFloor} from './dungeon-navigation.js';
+import {clearFloorLine,onFloor,randomFloorCell,routeStep,sameFloorRoom,snapToFloor} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
 import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
@@ -1536,7 +1536,12 @@ function face(c, target) {
 }
 function move(c, target, speed, dt) {
   const end=snapToFloor(c.mapId,target);
+  if(c.kind && !sameFloorRoom(c.mapId,c,end))return false;
   target=routeStep(c.mapId,c,end);
+  if(target.portalExit){
+    c.x=target.portalExit.x;c.y=target.portalExit.y;c.stance='idle';
+    return false; // Keep the original destination for the next movement tick.
+  }
   const final=target.x===end.x && target.y===end.y;
   const d = distance(c, target);
   if (d < 0.1 && final) { c.stance = 'idle'; return true; }
@@ -1800,7 +1805,7 @@ export function canHealAllies(c) {
 function damage(s, c, m, value, attackRange, kind = 'hit') {
   // All damaging paths re-check reach at the point of resolution. Target locks are
   // intentions, not permission to deal damage across a map or through an overshoot.
-  if (!m || m.hp <= 0 || !c.mapId || c.mapId !== m.mapId || !fieldMvpAllows(m, c) || distance(c, m) > attackRange + 1e-6) return false;
+  if (!m || m.hp <= 0 || !c.mapId || c.mapId !== m.mapId || !fieldMvpAllows(m, c) || !sameFloorRoom(c.mapId,c,m) || distance(c, m) > attackRange + 1e-6) return false;
   if (!m.threatLock) m.targetId = c.id;
   const st = stats(c), mob = MONSTERS[m.kind];
   const mobFlee = Math.min(0.16, 0.025 + mob.speed * 0.008 + mob.def * 0.002);
@@ -1855,11 +1860,11 @@ function useTechnique(s,c,target,id,manual = false) {
   // cast needs something to use them on.
   if (!manual && !target && !['buff', 'heal'].includes(skill.type)) return false;
   if (!manual && skill.type === 'taunt' && !(target?.targetId && target.targetId !== c.id)) return false;
-  if (skill.type === 'taunt' && (!target || !fieldMvpAllows(target, c))) return false;
+  if (skill.type === 'taunt' && (!target || !fieldMvpAllows(target, c) || !sameFloorRoom(c.mapId,c,target))) return false;
   if (skill.type === 'taunt') target.threatLock = rank + 1;
   const map = s.maps[c.mapId], ally = supportedAlly(s,c);
   if (skill.type === 'buff' || skill.type === 'heal') {
-    const allies = (skill.type === 'heal' && (!canHealAllies(c) || skill.id === 'first_aid') ? [c] : partyMembers(s,c)).filter(a=>active(a) && a.mapId === c.mapId && distance(c,a) <= 8);
+    const allies = (skill.type === 'heal' && (!canHealAllies(c) || skill.id === 'first_aid') ? [c] : partyMembers(s,c)).filter(a=>active(a) && a.mapId === c.mapId && distance(c,a) <= 8 && sameFloorRoom(c.mapId,c,a));
     if (skill.type === 'buff') {
       if (!manual && (!target || allies.every(a=>a.buffTimer > 0))) return false;
       for (const a of allies) { a.buffTimer = 8 + rank; a.buffAtk = Math.max(a.buffAtk || 0,0.08 + rank * 0.04); recordSupport(s,c,a); }
@@ -1871,7 +1876,7 @@ function useTechnique(s,c,target,id,manual = false) {
       a.hp += heal; if (heal > 0) recordSupport(s,c,a); effect(s,c.mapId,a.x,a.y,'+'+Math.round(heal),'heal');
     }
   } else {
-    if (!target || target.mapId !== c.mapId || target.hp <= 0 || distance(c,target) > range) return false;
+    if (!target || target.mapId !== c.mapId || target.hp <= 0 || !sameFloorRoom(c.mapId,c,target) || distance(c,target) > range) return false;
     if (skill.type === 'taunt') {
       if (!manual && (!target.targetId || target.targetId === c.id)) return false;
       target.targetId = c.id;
@@ -1943,7 +1948,7 @@ function skillPowerBase(st, def, c) {
 }
 function skillVictims(s, c, def, centre, reach) {
   const map = s.maps[c.mapId];
-  const alive = map.monsters.filter(m => m.hp > 0 && fieldMvpAllows(m, c));
+  const alive = map.monsters.filter(m => m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m));
   if (def.shape === 'strike') return alive.filter(m => m === centre).slice(0, 1);
   const radius = def.radius || 2.6;
   const origin = def.range === 0 || def.shape === 'area' && def.radius >= 3.4 ? c : centre;
@@ -1997,7 +2002,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const centre = target || { x: c.x, y: c.y, mapId: c.mapId };
   if (def.shape === 'heal') {
     const allies = (!canHealAllies(c) || def.id === 'first_aid' ? [c] : partyMembers(s, c))
-      .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 6));
+      .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 6) && sameFloorRoom(c.mapId,c,v));
     const wounded = allies.filter(v => v.hp < stats(v).hp).sort((a, b) => a.hp / stats(a).hp - b.hp / stats(b).hp);
     // Acolyte-tier healing is single-target; promoted healers mend the party.
     const tier = JOBS[c.job]?.tier || 'novice';
@@ -2015,7 +2020,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   }
   if (def.shape === 'buff' || def.shape === 'summon') {
     const allies = (combatJob(c.job) === 'novice' ? [c] : partyMembers(s, c))
-      .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 4));
+      .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 4) && sameFloorRoom(c.mapId,c,v));
     if (!allies.length) return false;
     // Automatic casts refresh per distinct buff skill instead of spamming every cooldown.
     if (!manual && allies.every(v => hasSkillBuffActive(v, def.id, s.time))) return false;
@@ -2037,7 +2042,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     finishCast(s, c, def, rank, cost, 'idle');
     return true;
   }
-  if (!target || target.mapId !== c.mapId || target.hp <= 0) return false;
+  if (!target || target.mapId !== c.mapId || target.hp <= 0 || !sameFloorRoom(c.mapId,c,target)) return false;
   if (distance(c, target) > st.range + (def.range || 0) + (def.shape === 'area' ? (def.radius || 0) * 0.5 : 0)) return false;
   const victims = skillVictims(s, c, def, centre, st.range);
   if (!victims.length) return false;
@@ -2071,7 +2076,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if (!landed) return false;
   // Party-wide threat tools (Provoke / Endure / tank builds) pull the pack in.
   if (def.id === 'provoke' || def.shape === 'taunt' || st.build?.style === 'tank') {
-    for (const m of map.monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && distance(m, c) < 5) m.targetId = c.id;
+    for (const m of map.monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m) && distance(m, c) < 5) m.targetId = c.id;
   }
   finishCast(s, c, def, rank, cost, 'attack');
   return true;
@@ -2108,13 +2113,13 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     }
     if (def.shape === 'heal') {
       const allies = (!canHealAllies(c) || def.id === 'first_aid' ? [c] : partyMembers(s, c))
-        .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 6));
+        .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 6) && sameFloorRoom(c.mapId,c,v));
       if (allies.some(v => v.hp < stats(v).hp)) return { id, def, rank, cost };
       continue;
     }
     if (def.shape === 'buff' || def.shape === 'summon') {
       const allies = (combatJob(c.job) === 'novice' ? [c] : partyMembers(s, c))
-        .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 4));
+        .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 4) && sameFloorRoom(c.mapId,c,v));
       if (allies.length && (manual || !allies.every(v => hasSkillBuffActive(v, id, s.time)))) return { id, def, rank, cost };
       continue;
     }
@@ -2157,7 +2162,7 @@ function resolveSkill(s, c, target, manual = false) {
     return true;
   }
   if (job === 'novice' || (roleOf(c) === 'support' && !st.element)) {
-    const allies = !canHealAllies(c) ? [c] : partyMembers(s, c).filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= 8);
+    const allies = !canHealAllies(c) ? [c] : partyMembers(s, c).filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= 8 && sameFloorRoom(c.mapId,c,v));
     const healAt = effectiveTactics(c).healAt;
     const preferred = supportedAlly(s, c);
     const injured = allies.filter(v => v.hp < stats(v).hp * (manual ? 1 : healAt)).sort((a, b) => Number(b === preferred) - Number(a === preferred) || a.hp / stats(a).hp - b.hp / stats(b).hp)[0];
@@ -2197,7 +2202,7 @@ function resolveSkill(s, c, target, manual = false) {
         if (m.hp > 0 && (stagger || st.build?.style === 'control')) m.timer = Math.max(m.timer, rotation === 'trap-zone' || rotation === 'freeze-control' ? 3 : staggerTime);
       }
     }
-    if (job === 'swordsman' || st.build?.style === 'tank') for (const m of s.maps[c.mapId].monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && distance(m, c) < 5) m.targetId = c.id;
+    if (job === 'swordsman' || st.build?.style === 'tank') for (const m of s.maps[c.mapId].monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m) && distance(m, c) < 5) m.targetId = c.id;
   }
   c.sp -= st.cost; c.cooldown = st.cooldown; c.attackFlash = 0.5; c.stance = 'attack';
   effect(s, c.mapId, c.x, c.y, st.skill, 'skill', def?.fx || null); return true;
@@ -2214,6 +2219,7 @@ function tickSummon(s, c, target) {
 }
 
 function useSkill(s, c, target, manual = false) {
+  if(target && !sameFloorRoom(c.mapId,c,target))target=null;
   const st = stats(c);
   if (c.cast || c.cooldown > 0) return false;
   const hasRotation = !c.element && rotationSkills(c).length > 0;
@@ -2459,7 +2465,7 @@ function tickMonster(s, map, m, dt) {
   if (hardControlled) { m.stance = 'idle'; return; }
   const profile = mobProfile(m, def, MAPS[map.id]);
   const home = m.home || m;
-  let target = s.characters.find(c => c.id === m.targetId && active(c) && c.mapId === map.id && fieldMvpAllows(m,c));
+  let target = s.characters.find(c => c.id === m.targetId && active(c) && c.mapId === map.id && fieldMvpAllows(m,c) && sameFloorRoom(map.id,m,c));
   if (target && !m.threatLock && (distance(target, home) > profile.leashRadius || distance(m, home) > profile.leashRadius)) target = null;
   if (m.isFieldMvp) {
     // Wipe and recovery, wired from fieldMvpWipe/fieldMvpLeave in the pure
@@ -2482,21 +2488,21 @@ function tickMonster(s, map, m, dt) {
   }
   if (m.isFieldMvp && !target) {
     // A participant must be near the boss; nonparticipants are never acquired.
-    target = s.characters.filter(c => active(c) && fieldMvpAllows(m,c) && distance(c,m) <= 18)
+    target = s.characters.filter(c => active(c) && fieldMvpAllows(m,c) && sameFloorRoom(map.id,m,c) && distance(c,m) <= 18)
       .sort((a,b) => distance(a,m) - distance(b,m))[0];
   }
   if (!m.isFieldMvp && !target && !profile.passive && distance(m, home) <= profile.leashRadius) {
     const nearby = s.characters.filter(c => active(c) && c.mapId === map.id
-      && distance(c, m) <= profile.aggroRadius && distance(c, home) <= profile.leashRadius);
+      && sameFloorRoom(map.id,m,c) && distance(c, m) <= profile.aggroRadius && distance(c, home) <= profile.leashRadius);
     target = nearby.sort((a, b) => Number(selectedBuild(b.job, b.buildId)?.style === 'tank') - Number(selectedBuild(a.job, a.buildId)?.style === 'tank') || distance(a, m) - distance(b, m))[0];
   }
   if (!m.isFieldMvp && !target && !profile.passive && distance(m, home) <= profile.leashRadius && profile.pack && profile.assistRadius > 0) {
     for (const packmate of map.monsters) {
-      if (packmate === m || packmate.hp <= 0 || !packmate.targetId || distance(packmate, m) > profile.assistRadius) continue;
+      if (packmate === m || packmate.hp <= 0 || !packmate.targetId || !sameFloorRoom(map.id,m,packmate) || distance(packmate, m) > profile.assistRadius) continue;
       const packProfile = mobProfile(packmate, MONSTERS[packmate.kind], MAPS[map.id]);
       if (packProfile.passive || packProfile.pack !== profile.pack) continue;
       const assisted = s.characters.find(c => c.id === packmate.targetId && active(c) && c.mapId === map.id
-        && distance(c, home) <= profile.leashRadius);
+        && sameFloorRoom(map.id,m,c) && distance(c, home) <= profile.leashRadius);
       if (assisted) { target = assisted; break; }
     }
   }
@@ -2607,7 +2613,7 @@ function tickFieldMvpTelegraphs(s, dt) {
     if (!enc || !map || map.boss) continue;
     const mvp = map.monsters.find(m => m.isFieldMvp && m.hp > 0);
     if (!mvp) { if (map.telegraph?.mvpId) map.telegraph = null; continue; }
-    const fighters = s.characters.filter(c => active(c) && c.mapId === mapId && mvp.mvpParticipants?.includes(c.id));
+    const fighters = s.characters.filter(c => active(c) && c.mapId === mapId && mvp.mvpParticipants?.includes(c.id) && sameFloorRoom(mapId,mvp,c));
     if (!fighters.length) { if (map.telegraph?.mvpId) map.telegraph = null; mvp.mvpChase = {}; continue; }
     // Movement is what answers the wind-up, so the wind-up has to land where the
     // party has stopped. Accumulate real per-tick displacement (characters do not
@@ -2625,7 +2631,7 @@ function tickFieldMvpTelegraphs(s, dt) {
       cast.remaining -= dt;
       if (cast.remaining <= 0) {
         const amount = Math.round(MONSTERS[enc.kind].atk * MVP_TELEGRAPH_DAMAGE);
-        const caught = fighters.filter(c => distance(c, cast) < cast.radius);
+        const caught = fighters.filter(c => sameFloorRoom(mapId,cast,c) && distance(c, cast) < cast.radius);
         for (const c of caught) {
           c.hp = Math.max(0, c.hp - amount);
           interruptCast(s, c);

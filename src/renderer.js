@@ -616,11 +616,19 @@ export class Renderer {
     const worldGate = MAPS[this.mapId].worldGate;
     entities.push(...foreground);
     if (worldGate) entities.push({ worldGate, position: worldGate });
+    for(const door of scene?.portals || [])entities.push({door,position:door.at});
     entities.sort((a, b) => a.position.x + a.position.y - b.position.x - b.position.y);
     this.hits = [];
     const reveal = pronteraVisualProfile(this.mapId) ? [] : null;
     const present = new Set();
     for (const entry of entities) {
+      if(entry.door){
+        const {x,y}=this.surface(entry.position.x,entry.position.y);
+        ctx.save();ctx.translate(x,y);
+        ctx.lineWidth=2;ctx.strokeStyle='#ffdca0';ctx.fillStyle='rgba(103,65,21,.7)';
+        ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(15,0);ctx.lineTo(0,10);ctx.lineTo(-15,0);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+        continue;
+      }
       if (entry.worldGate) { this.drawWorldGate(ctx, entry.worldGate, s.time + frameRemainder, z); continue; }
       if (entry.prop) {
         const opacity=reveal?.length ? foregroundOpacity(foregroundRect(entry),reveal) : 1;

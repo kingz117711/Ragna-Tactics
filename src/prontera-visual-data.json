@@ -1072,5 +1072,7 @@
  "sunken-quay": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
  "turtle-shore": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
  "turtle-island": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
- "turtle-palace": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}}
+ "turtle-palace": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "sunken-ship": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "sunken-captain": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}}
 }

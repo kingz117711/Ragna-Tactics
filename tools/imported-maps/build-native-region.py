@@ -13,26 +13,43 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
 
-def routes(play, entry, targets):
+def routes(play, entry, targets, portals=None):
     floor = set(play)
-    parents = {entry: None}
-    todo = deque([entry])
-    while todo:
-        x,y = p = todo.popleft()
-        for q in ((x+1,y),(x-1,y),(x,y+1),(x,y-1)):
-            if q in floor and q not in parents:
-                parents[q] = p
-                todo.append(q)
+    doors = portals or {}
     result = []
-    for point in targets:
-        route = [point]
-        while (point := parents[point]) is not None:
-            route.append(point)
-        route.reverse()
-        # Keep turns and endpoints only.
-        result.append([p for i,p in enumerate(route)
-                       if i==0 or i==len(route)-1 or
-                          (route[i-1][0]!=route[i+1][0] and route[i-1][1]!=route[i+1][1])])
+    for root in [entry, *targets] if doors else [entry]:
+        parents = {root: None}
+        todo = deque([root])
+        while todo:
+            x,y = p = todo.popleft()
+            neighbors = [(x+1,y),(x-1,y),(x,y+1),(x,y-1)]
+            if p in doors:
+                neighbors.append(doors[p])
+            for q in neighbors:
+                if q in floor and q not in parents:
+                    parents[q] = p
+                    todo.append(q)
+        if set(parents) != floor:
+            raise ValueError('Reviewed floor must be reachable in both directions')
+        if root != entry:
+            continue
+        for point in targets:
+            route = [point]
+            while (point := parents[point]) is not None:
+                route.append(point)
+            route.reverse()
+            paths = [[route[0]]]
+            for a,b in zip(route,route[1:]):
+                if abs(a[0]-b[0])+abs(a[1]-b[1]) != 1:
+                    paths.append([])
+                paths[-1].append(b)
+            for segment in paths:
+                if len(segment) < 2:
+                    continue
+                # Keep turns and endpoints, never draw a line through the void at a door.
+                result.append([p for i,p in enumerate(segment)
+                               if i==0 or i==len(segment)-1 or
+                                  (segment[i-1][0]!=segment[i+1][0] and segment[i-1][1]!=segment[i+1][1])])
     return result
 
 
@@ -43,13 +60,26 @@ def load_module(path, name):
     return module
 
 
-def build_map(archive, scratch, map_id, config, release, source_hash, outer, legacy):
+def build_map(archive, scratch, map_id, config, release, source_hash, outer, legacy, portal_reference):
     source, scale = config['source'], config['scale']
     helper = load_module(ROOT/'scripts/import_ragnago_maps.py', 'pilot')
     scratch.mkdir()
     staged = scratch/'normalized-export.zip'
     package, original = outer.checked_source(archive, staged, source, source_hash)
-    main, *excluded = outer.components(original)
+    main, *rest = outer.components(original)
+    selected = list(main)
+    excluded = rest
+    portals = config.get('portals', [])
+    if portals:
+        h,w = original.shape
+        all_rooms = [c for c in [main, *rest] if any(0<x<w-1 and 0<y<h-1 for x,y in c)]
+        excluded = [c for c in [main, *rest] if c not in all_rooms]
+        if list(map(len,all_rooms)) != config['roomCells']:
+            raise ValueError(f'{map_id}: unexpected interior rooms')
+        selected = [p for c in all_rooms for p in c]
+        room_id = {p:i for i,c in enumerate(all_rooms) for p in c}
+        if any(room_id[tuple(w['from'])] == room_id[tuple(w['to'])] for w in portals):
+            raise ValueError(f'{map_id}: door must link separate rooms')
     if list(map(len, excluded)) != config['excluded'] or len(main) != config['main']:
         raise ValueError(f'{map_id}: unexpected native navigation components')
     (scratch/'src').mkdir()
@@ -65,14 +95,25 @@ def build_map(archive, scratch, map_id, config, release, source_hash, outer, leg
         return {axis:round(actual['origin'][i]+cell[i]*actual['step'],6)
                 for i,axis in enumerate(('x','y'))}
     anchors = list(map(tuple, config['anchors']))
-    if not set(anchors).issubset(main):
+    if not set(anchors).issubset(selected):
         raise ValueError('Hunt or arrival anchor fell outside native floor')
     actual['entry'] = world(anchors[0])
     actual['zones'] = [dict(z, **world(c)) for z,c in zip(legacy['zones'],anchors[1:],strict=True)]
+    if 'waterOpacity' in config and scene.get('water'):
+        scene['water']['opacity'] = config['waterOpacity']
+    if portals:
+        floor=set(selected)
+        h,w=original.shape
+        actual['walk'] = [''.join('.' if (x,y) in floor else '#' for x in range(w)) for y in range(h)]
+        actual['portals'] = portals
+        scene['portals'] = [{'id':p['id'], 'at':world(p['from'])} for p in portals]
     scene['layout']['routes'] = [[list(world(p).values()) for p in route]
-                                 for route in routes(main,anchors[0],anchors[1:])]
+                                 for route in routes(selected,anchors[0],anchors[1:],
+                                      {tuple(p['from']):tuple(p['to']) for p in portals})]
     ground = np.fromfile(out/'ground.bin',dtype='<f4').reshape(-1,8)
     outer.enlarge_world(scene, actual, ground, scale)
+    for portal in scene.get('portals',[]):
+        portal['at'] = {key:round(val*scale,6) for key,val in portal['at'].items()}
     ground.tofile(out/'ground.bin')
     atlas = Image.open(out/'ground.webp').convert('RGBA')
     overview, rect = helper.raster(ground[:,:6], atlas,
@@ -94,8 +135,14 @@ def build_map(archive, scratch, map_id, config, release, source_hash, outer, leg
     p['notes'] = ['Only the connected native floor is playable. No new bridges or channels were authored.',
                   'Hunt areas are seated in the native rooms with clear floor around them.',
                   'Terrain and scenery scale with navigation; actor sizes and gameplay tuning stay unchanged.']
+    if portals:
+        p['portalReference'] = portal_reference
+        p['connectedPlayableCells'] = len(selected)
+        p['roomCells'] = config['roomCells']
+        p['portalCount'] = len(portals)
+        p['notes'][0] = 'Original interior floors remain intact and reachable through documented same-map doors.'
     (out/'provenance.json').write_text(json.dumps(p,indent=2)+'\n')
-    print(f'{map_id}: {len(main)} connected cells, {len(scene["recipe"]["objects"])} source props')
+    print(f'{map_id}: {len(selected)} playable cells, {len(scene["recipe"]["objects"])} source props')
     return out, actual
 
 
@@ -121,7 +168,8 @@ def run(archive, region_path, requested):
         scratch = Path(directory)
         # Validate and render all requested maps before installing any outputs.
         outputs = {map_id:build_map(archive, scratch/map_id, map_id, configs[map_id],
-                   region['release'], region['sha256'], outer, legacy[map_id]) for map_id in ids}
+                   region['release'], region['sha256'], outer, legacy[map_id],
+                   region.get('portalReference')) for map_id in ids}
         regenerated = ['public/assets/imported-maps/'+map_id+'/' for map_id in ids]
         current['files'] = [f for f in current['files'] if not f['path'].startswith(tuple(regenerated))]
         for map_id, (out, field) in outputs.items():

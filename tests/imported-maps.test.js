@@ -24,7 +24,13 @@ test('native-resolution routes stay on the source floor and connect entrance to 
  for(const [id,field]of Object.entries(fields))for(const target of field.zones){
   let p={...field.entry};let travelled=0;
   for(let n=0;n<1500&&Math.hypot(p.x-target.x,p.y-target.y)>.1;n++){
-   const q=routeStep(id,p,target),d=Math.hypot(q.x-p.x,q.y-p.y);
+   const q=routeStep(id,p,target);
+   if(q.portalExit){
+    assert.ok(field.portals?.length && onFloor(id,q.portalExit));
+    assert.ok(!clearFloorLine(id,q,q.portalExit),'doors are not walkable line of sight');
+    p=q.portalExit;continue;
+   }
+   const d=Math.hypot(q.x-p.x,q.y-p.y);
    assert.ok(d>1e-8,`${id}: route stuck`);
    const amount=Math.min(.5,d),to={x:p.x+(q.x-p.x)/d*amount,y:p.y+(q.y-p.y)/d*amount};
    assert.ok(clearFloorLine(id,p,to),`${id}: segment crosses blocked cells`);assert.ok(onFloor(id,to));p=to;travelled+=amount;
