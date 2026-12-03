@@ -384,17 +384,45 @@ for (const [id, level] of Object.entries(ORIGINAL_MONSTER_LEVELS)) MONSTERS[id].
 export const ELITE_HP_MULT = 2.2;
 export const ELITE_ATK_MULT = 1.35;
 export const ELITE_REWARD_MULT = 3;
-export function monsterMaxHp(m) {
+// These bands tune normal field combat against actual built heroes, not raw
+// Ragnarok NPC stats. Special encounters retain their authored numbers.
+export const REGULAR_COMBAT_REVISION = 1;
+const PRESSURE = [
+  // Effective monster level, HP multiplier, ATK multiplier, min. damage share.
+  [1, 1.08, 1.00, 0], [10, 1.14, 1.08, 0],
+  [40, 1.24, 1.22, .12], [80, 1.31, 1.38, .16], [149, 1.35, 1.60, .18],
+];
+function regularPressure(m, column, base) {
+  if (!m || !Object.hasOwn(MAPS, m.mapId) || MAPS[m.mapId].boss ||
+      m.isElite || m.isMiniBoss || m.isFieldMvp || MONSTERS[m.kind]?.mvp) return base;
+  const level = monsterLevel(m);
+  for (let i = 1; i < PRESSURE.length; i++) {
+    const low = PRESSURE[i - 1], high = PRESSURE[i];
+    if (level <= high[0]) {
+      const t = Math.max(0, (level - low[0]) / (high[0] - low[0]));
+      return low[column] + t * (high[column] - low[column]);
+    }
+  }
+  return PRESSURE.at(-1)[column];
+}
+export function priorMonsterMaxHp(m) {
   const base = MONSTERS[m?.kind]?.hp || 1;
   return m?.isElite ? Math.round(base * ELITE_HP_MULT) : base;
 }
+export function monsterMaxHp(m) {
+  return Math.round(priorMonsterMaxHp(m) * regularPressure(m, 1, 1));
+}
 export function monsterAtk(m) {
   const base = MONSTERS[m?.kind]?.atk || 1;
-  return m?.isElite ? Math.round(base * ELITE_ATK_MULT) : base;
+  return m?.isElite ? Math.round(base * ELITE_ATK_MULT) : Math.round(base * regularPressure(m, 2, 1));
 }
-// Local field variants use the atlas challenge band so a reused low-level
-// species is not treated as its old-map version in a much later dungeon.
-// This changes EXP eligibility only, not the species' HP, ATK, DEF or drops.
+export function monsterHitDamage(m, atk, defense, guard = 1, curse = 1) {
+  // Flat DEF can otherwise reduce a mid/late ordinary hit to one damage.
+  // Every other mitigation (tank guard, curse) still applies after DEF.
+  return Math.max(1, Math.round(Math.max(atk - defense, atk * regularPressure(m, 3, 0)) * guard * curse));
+}
+// Local field variants use the atlas challenge band for EXP eligibility and
+// normal-field combat pressure. Base species data and drops are not changed.
 export function monsterLevel(m) {
   const native = MONSTERS[m?.kind]?.level || 1;
   const map = MAPS[m?.mapId];
