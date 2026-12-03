@@ -14,23 +14,42 @@
 // This module never touches the simulation. It only reads/writes the
 // session record and talks to the auth API.
 
-export const SESSION_KEY = 'ragna-tactics:session';
-export const API_BASE_KEY = 'ragna-tactics:api-base';
-export const USERNAME_RE = /^[a-zA-Z0-9_-]{3,20}$/;
+import { accountApiForHost } from './account-config.js';
 
-export function validateUsername(username) {
-  const name = String(username || '').trim();
+export const SESSION_KEY = 'ragna-tactics:session';
+export const USERNAME_RE = /^[a-zA-Z0-9_-]{6,20}$/;
+const LEGACY_USERNAME_RE = /^[a-zA-Z0-9_-]{3,20}$/;
+
+export function validateUsername(username, { legacy = false } = {}) {
+  const name = typeof username === 'string' ? username.trim() : '';
   if (!name) return 'Enter a username.';
-  if (!USERNAME_RE.test(name)) return 'Username must be 3–20 characters: letters, numbers, _ or -.';
   if (name.toLowerCase() === 'guest') return '"guest" is reserved for the internal test profile.';
+  if (!(legacy ? LEGACY_USERNAME_RE : USERNAME_RE).test(name)) {
+    return `Username must be ${legacy ? 3 : 6}–20 characters: letters, numbers, _ or -.`;
+  }
   return null;
 }
 
-export function validatePassword(password) {
-  const pw = String(password || '');
+export function validatePassword(password, { legacy = false } = {}) {
+  const pw = typeof password === 'string' ? password : '';
   if (!pw) return 'Enter a password.';
-  if (pw.length < 4) return 'Password must be at least 4 characters.';
+  const min = legacy ? 4 : 8;
+  if (pw.length < min) return `Password must be at least ${min} characters.`;
   if (pw.length > 64) return 'Password must be at most 64 characters.';
+  return null;
+}
+
+export function validateEmail(email) {
+  const address = typeof email === 'string' ? email.trim() : '';
+  if (!address) return 'Enter an email address.';
+  const [local, domain, extra] = address.split('@');
+  const label = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
+  if (address.length > 254 || extra !== undefined || !domain || !local
+    || local.length > 64 || !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/i.test(local)
+    || local.startsWith('.') || local.endsWith('.') || local.includes('..')
+    || !domain.includes('.') || !domain.split('.').every(part => label.test(part))) {
+    return 'Enter a valid email address.';
+  }
   return null;
 }
 
@@ -93,14 +112,14 @@ export function getSession(storage) {
       token: session.token || null,
       isGm: session.isGm === true,
       slot: Number.isInteger(session.slot) && session.slot >= 1 && session.slot <= 3 ? session.slot : 1,
-      apiBase: session.apiBase || null,
     };
   } catch { return null; }
 }
 
 export function setSession(storage, session) {
-  storage.setItem(SESSION_KEY, JSON.stringify(session));
-  return session;
+  const {apiBase: _oldOverride, ...clean} = session;
+  storage.setItem(SESSION_KEY, JSON.stringify(clean));
+  return clean;
 }
 
 export function clearSession(storage) {
@@ -111,25 +130,15 @@ export function clearSession(storage) {
 // gate (shouldSkipLogin). Not a product path: no UI ever creates it, and it
 // keeps the legacy save keys so existing game tests boot unchanged.
 export function testSession() {
-  return { mode: 'test', username: 'Test', profileId: 'guest', token: null, isGm: false, slot: 1, apiBase: null };
+  return { mode: 'test', username: 'Test', profileId: 'guest', token: null, isGm: false, slot: 1 };
 }
 
-// Where the Worker lives. Priority: explicit session value, then a saved
-// override (set from the login screen's advanced field), then the build-
-// time global, then same-origin "/api" (Pages Functions / same Worker).
-export function getApiBase(storage, session = null) {
-  const saved = session?.apiBase || (() => { try { return storage?.getItem(API_BASE_KEY); } catch { return null; } })();
-  if (saved) return String(saved).replace(/\/+$/, '');
-  const globalBase = globalThis.__RAGNA_API__;
-  if (typeof globalBase === 'string' && globalBase) return globalBase.replace(/\/+$/, '');
-  return '/api';
-}
-
-export function saveApiBase(storage, apiBase) {
-  try {
-    if (apiBase) storage.setItem(API_BASE_KEY, String(apiBase).replace(/\/+$/, ''));
-    else storage.removeItem(API_BASE_KEY);
-  } catch { /* non-critical */ }
+// Deployment/dev configuration only. Do not read a browser-saved endpoint:
+// a session token or password must never follow a stale manual override.
+export function getApiBase() {
+  const configured = globalThis.__RAGNA_API__;
+  if (typeof configured === 'string' && configured.trim()) return configured.trim().replace(/\/+$/, '');
+  return accountApiForHost(globalThis.location?.hostname);
 }
 
 // ---------------------------------------------------------------------------
@@ -167,16 +176,24 @@ async function apiJson(apiBase, path, { method = 'GET', token = null, body = nul
       body: body === null ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new Error('Cannot reach the account server. Check the backend URL on the login screen.');
+    throw new Error('Cannot reach the account server. Please try again.');
   }
   let data = null;
   try { data = await response.json(); } catch { /* non-JSON body */ }
-  if (!response.ok) throw new Error(data?.error || `Account server error (${response.status}).`);
+  if (!response.ok) {
+    const error = new Error(data?.error || `Account server error (${response.status}).`);
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 
-export function cloudRegister(apiBase, username, password, fetchImpl) {
-  return apiJson(apiBase, '/auth/register', { method: 'POST', body: { username, password }, fetchImpl });
+export async function cloudRegister(apiBase, username, password, email, fetchImpl) {
+  const problem = validateUsername(username) || validatePassword(password) || validateEmail(email);
+  if (problem) throw new Error(problem);
+  return apiJson(apiBase, '/auth/register', {
+    method: 'POST', body: { username: username.trim(), password, email: email.trim() }, fetchImpl,
+  });
 }
 
 export function cloudLogin(apiBase, username, password, fetchImpl) {

@@ -2,6 +2,7 @@
 //
 // Deploy with:  wrangler d1 create ragna-tactics-db   (once)
 //               wrangler d1 execute ragna-tactics-db --file=schema.sql
+//               wrangler d1 execute ragna-tactics-db --file=registration.sql
 //               wrangler deploy
 // See docs/CLOUDFLARE.md for the full setup.
 //
@@ -11,6 +12,8 @@
 //  - Sessions are random 32-byte bearer tokens with a 30-day expiry,
 //    stored hashed-at-rest is NOT done here — tokens are opaque secrets
 //    in D1; treat D1 access like a credential.
+//  - Registration addresses are unverified and private in D1. They never
+//    appear in account/session responses and are not sent to an email service.
 //  - Cloud saves are per-account storage, NOT authoritative anti-cheat.
 //    A client can still edit its own save envelope. Do not trust cloud
 //    saves for leaderboards, trading or multiplayer economy — that
@@ -18,26 +21,45 @@
 //  - This Worker validates shape/size/ownership only. Game-rule
 //    validation stays in the client's persistence layer.
 
-export const USERNAME_RE = /^[a-zA-Z0-9_-]{3,20}$/;
-export const MAX_SLOTS = 3;
-export const MAX_ENVELOPE_BYTES = 2_000_000;
-export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const USERNAME_RE = /^[a-zA-Z0-9_-]{6,20}$/;
+const LEGACY_USERNAME_RE = /^[a-zA-Z0-9_-]{3,20}$/;
 
-export function validateUsername(username) {
-  const name = String(username || '').trim();
+export function validateUsername(username, { legacy = false } = {}) {
+  const name = typeof username === 'string' ? username.trim() : '';
   if (!name) return 'Enter a username.';
-  if (!USERNAME_RE.test(name)) return 'Username must be 3–20 characters: letters, numbers, _ or -.';
   if (name.toLowerCase() === 'guest') return '"guest" is reserved for the internal test profile.';
+  if (!(legacy ? LEGACY_USERNAME_RE : USERNAME_RE).test(name)) {
+    return `Username must be ${legacy ? 3 : 6}–20 characters: letters, numbers, _ or -.`;
+  }
   return null;
 }
 
-export function validatePassword(password) {
-  const pw = String(password || '');
+export function validatePassword(password, { legacy = false } = {}) {
+  const pw = typeof password === 'string' ? password : '';
   if (!pw) return 'Enter a password.';
-  if (pw.length < 4) return 'Password must be at least 4 characters.';
+  const min = legacy ? 4 : 8;
+  if (pw.length < min) return `Password must be at least ${min} characters.`;
   if (pw.length > 64) return 'Password must be at most 64 characters.';
   return null;
 }
+
+export function validateEmail(email) {
+  const address = typeof email === 'string' ? email.trim() : '';
+  if (!address) return 'Enter an email address.';
+  const [local, domain, extra] = address.split('@');
+  const label = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i;
+  if (address.length > 254 || extra !== undefined || !domain || !local
+    || local.length > 64 || !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+$/i.test(local)
+    || local.startsWith('.') || local.endsWith('.') || local.includes('..')
+    || !domain.includes('.') || !domain.split('.').every(part => label.test(part))) {
+    return 'Enter a valid email address.';
+  }
+  return null;
+}
+
+export const MAX_SLOTS = 3; // Legacy account compatibility.
+export const MAX_ENVELOPE_BYTES = 2_000_000;
+export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function parseSlot(raw) {
   const slot = Number(raw);
@@ -121,6 +143,22 @@ async function createSession(db, userId) {
   return token;
 }
 
+function isMissingRegistrationSchema(error) {
+  return /no such table:\s*(?:main\.)?user_registration\b/i.test(String(error?.message || error));
+}
+
+async function isSingleSaveAccount(db, userId) {
+  try {
+    const row = await db.prepare('SELECT user_id FROM user_registration WHERE user_id = ?').bind(userId).first();
+    return Boolean(row);
+  } catch (error) {
+    // A Worker deployed against the old schema still serves legacy accounts.
+    // Register fails closed until the additive table exists.
+    if (isMissingRegistrationSchema(error)) return false;
+    throw error;
+  }
+}
+
 async function readJson(request) {
   const text = await request.text();
   if (text.length > MAX_ENVELOPE_BYTES + 4096) throw new Error('Request too large.');
@@ -140,21 +178,34 @@ export default {
       if (path === '/health' && request.method === 'GET') return json({ ok: true }, 200, headers);
 
       if (path === '/auth/register' && request.method === 'POST') {
-        const { username, password } = await readJson(request);
-        const uErr = validateUsername(username);
-        if (uErr) return json({ error: uErr }, 400, headers);
-        const pErr = validatePassword(password);
-        if (pErr) return json({ error: pErr }, 400, headers);
-        const name = String(username).trim();
+        const { username, password, email } = await readJson(request);
+        const issue = validateUsername(username) || validatePassword(password) || validateEmail(email);
+        if (issue) return json({ error: issue }, 400, headers);
+        const name = username.trim();
+        const [local, domain] = email.trim().split('@');
+        const address = `${local}@${domain.toLowerCase()}`;
         const salt = randomHex(16);
         const hash = await hashPassword(password, salt);
+        const token = randomHex(32);
+        const now = Date.now();
         try {
-          const result = await db.prepare('INSERT INTO users (username, password_hash, salt, created_at) VALUES (?, ?, ?, ?)')
-            .bind(name, hash, salt, Date.now()).run();
-          const token = await createSession(db, result.meta.last_row_id);
+          // D1 batches are transactional. Never leave behind an account without
+          // its registration marker or expose an account until the write succeeds.
+          await db.batch([
+            db.prepare('INSERT INTO users (username, password_hash, salt, created_at) VALUES (?, ?, ?, ?)')
+              .bind(name, hash, salt, now),
+            db.prepare('INSERT INTO user_registration (user_id, email) SELECT id, ? FROM users WHERE username = ? COLLATE NOCASE')
+              .bind(address, name),
+            db.prepare('INSERT INTO sessions (token, user_id, created_at, expires_at) SELECT ?, id, ?, ? FROM users WHERE username = ? COLLATE NOCASE')
+              .bind(token, now, now + SESSION_TTL_MS, name),
+          ]);
           return json({ username: name, token, isGm: false }, 201, headers);
-        } catch {
-          return json({ error: 'That username is already taken.' }, 409, headers);
+        } catch (error) {
+          if (/UNIQUE constraint failed:\s*(?:main\.)?users\.username\b/i.test(String(error?.message || error))) {
+            return json({ error: 'That username is already taken.' }, 409, headers);
+          }
+          // Do not disclose SQL messages or a submitted address.
+          return json({ error: 'Registration is temporarily unavailable. Please try again later.' }, 503, headers);
         }
       }
 
@@ -178,7 +229,8 @@ export default {
       if (path === '/auth/me' && request.method === 'GET') {
         const user = await userForToken(db, bearerToken(request));
         if (!user) return json({ error: 'Not signed in.' }, 401, headers);
-        return json({ username: user.username, isGm: user.isGm === 1 }, 200, headers);
+        const singlePlayer = await isSingleSaveAccount(db, user.id);
+        return json({ username: user.username, isGm: user.isGm === 1, ...(singlePlayer ? { singlePlayer } : {}) }, 200, headers);
       }
 
       if (path === '/saves' && request.method === 'GET') {
@@ -187,7 +239,10 @@ export default {
         const rows = await db.prepare('SELECT slot, saved_at AS savedAt, updated_at AS updatedAt FROM saves WHERE user_id = ? ORDER BY slot')
           .bind(user.id).all();
         const saves = {};
-        for (const row of rows.results || []) saves[row.slot] = { savedAt: row.savedAt, updatedAt: row.updatedAt };
+        const single = await isSingleSaveAccount(db, user.id);
+        for (const row of rows.results || []) {
+          if (!single || row.slot === 1) saves[row.slot] = { savedAt: row.savedAt, updatedAt: row.updatedAt };
+        }
         return json({ saves }, 200, headers);
       }
 
@@ -197,6 +252,9 @@ export default {
         if (!slot) return json({ error: 'Slot must be 1–3.' }, 400, headers);
         const user = await userForToken(db, bearerToken(request));
         if (!user) return json({ error: 'Not signed in.' }, 401, headers);
+        if (slot !== 1 && await isSingleSaveAccount(db, user.id)) {
+          return json({ error: 'New accounts have one guild save.' }, 400, headers);
+        }
         if (request.method === 'GET') {
           const row = await db.prepare('SELECT envelope, saved_at AS savedAt FROM saves WHERE user_id = ? AND slot = ?')
             .bind(user.id, slot).first();

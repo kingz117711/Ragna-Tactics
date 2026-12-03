@@ -14,19 +14,18 @@
   <link rel="stylesheet" href="/src/styles/login.css">
   <link rel="stylesheet" href="/src/styles/gm-console.css">
   <link rel="stylesheet" href="/src/styles/responsive.css">
-  <!-- Deployment config: the Cloudflare Worker that serves accounts + cloud
-       saves. Set this to your Worker URL so players never type a backend
-       address — the login screen auto-connects. Change it when you redeploy
-       the Worker to a new URL. -->
-  <script>window.__RAGNA_API__ = "https://ragna-tactics-api.axtonkit07.workers.dev";</script>
   <script type="module" src="/src/app.js"></script>
 </head>
 <body>
   <div id="login-screen" hidden></div>
-  <div id="loading" class="loading">
-    <div class="brand-mark">✧</div>
+  <div id="loading" class="loading login-loading">
+    <div class="login-loading-sigil" aria-hidden="true">
+      <span class="login-loading-ring"></span><span class="login-loading-orbit"></span><span class="login-loading-star">✧</span>
+    </div>
+    <p class="login-kicker">THE MIDGARD EXPEDITIONS</p>
     <h1>Ragna Tactics</h1>
-    <p id="loading-text">Gathering your adventurers…</p>
+    <p id="loading-text" role="status" aria-live="polite">Gathering your adventurers…</p>
+    <div class="login-loading-trail" aria-hidden="true"><span></span></div>
   </div>
 
   <header class="topbar">

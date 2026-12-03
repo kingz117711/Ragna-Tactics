@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  validateUsername, validatePassword, profileIdFor, hashPassword, verifyPassword,
+  validateUsername, validatePassword, validateEmail, profileIdFor, hashPassword, verifyPassword,
+  cloudRegister, cloudGetSave,
   getSession, setSession,
   clearSession, testSession, getApiBase, shouldSkipLogin,
 } from '../src/auth.js';
@@ -10,6 +11,7 @@ import {
   saveKeysFor, migrateLegacySave, saveGame, loadGame, encodeSave,
 } from '../src/persistence.js';
 import { createGame } from '../src/sim.js';
+import { accountApiForHost } from '../src/account-config.js';
 import { guildSlotSummary } from '../src/login.js';
 
 const memory = () => {
@@ -19,12 +21,22 @@ const memory = () => {
 
 test('username and password validation matches the Worker rules', () => {
   assert.equal(validateUsername('Aren_1'), null);
-  assert.equal(validateUsername('ab'), 'Username must be 3–20 characters: letters, numbers, _ or -.');
-  assert.equal(validateUsername('has space'), 'Username must be 3–20 characters: letters, numbers, _ or -.');
+  assert.equal(validateUsername('ab'), 'Username must be 6–20 characters: letters, numbers, _ or -.');
+  assert.equal(validateUsername('has space'), 'Username must be 6–20 characters: letters, numbers, _ or -.');
   assert.equal(validateUsername('guest'), '"guest" is reserved for the internal test profile.');
   assert.equal(validateUsername(''), 'Enter a username.');
-  assert.equal(validatePassword('1234'), null);
-  assert.equal(validatePassword('123'), 'Password must be at least 4 characters.');
+  assert.equal(validateUsername('Aren'), 'Username must be 6–20 characters: letters, numbers, _ or -.');
+  assert.equal(validateUsername('Aren', { legacy: true }), null);
+  assert.equal(validateUsername('a'.repeat(21)), 'Username must be 6–20 characters: letters, numbers, _ or -.');
+  assert.equal(validatePassword('12345678'), null);
+  assert.equal(validatePassword('1234567'), 'Password must be at least 8 characters.');
+  assert.equal(validatePassword('1234', { legacy: true }), null);
+  assert.equal(validatePassword('1'.repeat(65)), 'Password must be at most 64 characters.');
+  assert.equal(validateEmail(' Guild+test@Example.com '), null);
+  assert.equal(validateEmail(''), 'Enter an email address.');
+  for (const invalid of ['guild', 'guild@example', 'g..u@example.com', 'guild@-example.com', 'guild@example..com']) {
+    assert.equal(validateEmail(invalid), 'Enter a valid email address.');
+  }
   assert.equal(profileIdFor('  Aren '), 'aren');
 });
 
@@ -41,7 +53,7 @@ test('sessions round-trip and reject malformed records', () => {
   const storage = memory();
   assert.equal(getSession(storage), null);
   setSession(storage, { mode: 'cloud', username: 'Aren', profileId: 'aren', token: 'tok', isGm: true, slot: 2, apiBase: null });
-  assert.deepEqual(getSession(storage), { mode: 'cloud', username: 'Aren', profileId: 'aren', token: 'tok', isGm: true, slot: 2, apiBase: null });
+  assert.deepEqual(getSession(storage), { mode: 'cloud', username: 'Aren', profileId: 'aren', token: 'tok', isGm: true, slot: 2 });
   // Modes other than cloud (and the synthetic test session) are rejected.
   storage.setItem('ragna-tactics:session', '{"mode":"local"}');
   assert.equal(getSession(storage), null);
@@ -52,15 +64,41 @@ test('sessions round-trip and reject malformed records', () => {
   clearSession(storage);
   assert.equal(getSession(storage), null);
   // The synthetic test session is only the automated-suite bypass shape.
-  assert.deepEqual(testSession(), { mode: 'test', username: 'Test', profileId: 'guest', token: null, isGm: false, slot: 1, apiBase: null });
+  assert.deepEqual(testSession(), { mode: 'test', username: 'Test', profileId: 'guest', token: null, isGm: false, slot: 1 });
 });
 
-test('API base prefers the session, then the saved override, then /api', () => {
+test('API base uses deployment configuration, not old browser overrides', () => {
   const storage = memory();
-  assert.equal(getApiBase(storage), '/api');
-  storage.setItem('ragna-tactics:api-base', 'https://api.example.dev/');
-  assert.equal(getApiBase(storage), 'https://api.example.dev');
-  assert.equal(getApiBase(storage, { apiBase: 'https://other.dev' }), 'https://other.dev');
+  const old = globalThis.__RAGNA_API__;
+  storage.setItem('ragna-tactics:api-base', 'https://untrusted.example/');
+  const session = { apiBase: 'https://stale.example' };
+  try {
+    delete globalThis.__RAGNA_API__;
+    assert.equal(getApiBase(storage, session), '/api');
+    globalThis.__RAGNA_API__ = 'https://configured.example/';
+    assert.equal(getApiBase(storage, session), 'https://configured.example');
+  } finally {
+    if (old === undefined) delete globalThis.__RAGNA_API__;
+    else globalThis.__RAGNA_API__ = old;
+  }
+});
+
+test('registration client includes the required email; HTTP errors retain status', async () => {
+  let request;
+  const fetch = async (url, options) => {
+    request = [url, JSON.parse(options.body)];
+    return Response.json({ username: 'Aren_1' }, { status: 201 });
+  };
+  await assert.rejects(cloudRegister('/api', 'Aren_1', '12345678', '', fetch), /email address/);
+  assert.equal(request, undefined, 'invalid registrations never reach the server');
+  assert.deepEqual(await cloudRegister('/api', ' Aren_1 ', '12345678', ' guild@example.org ', fetch),
+    { username: 'Aren_1' });
+  assert.deepEqual(request, ['/api/auth/register', { username: 'Aren_1', password: '12345678', email: 'guild@example.org' }]);
+  for (const status of [401, 404]) {
+    await assert.rejects(cloudGetSave('/api', 'token', 1,
+      async () => Response.json({ error: 'test failure' }, { status })),
+    { status, message: 'test failure' });
+  }
 });
 
 test('login gating skips automated tests but ?login=1 forces the gate', () => {
@@ -94,7 +132,16 @@ test('slot saves are independent and legacy saves migrate once without overwriti
   assert.equal(loadGame(storage, 30000, saveKeysFor('aren', 2)).elapsed, 0);
 });
 
-test('guild slot summaries peek at saves without booting the game', () => {
+test('production Pages uses the trusted external config; local development uses /api', () => {
+  const worker = 'https://ragna-tactics-api.axtonkit07.workers.dev';
+  assert.equal(accountApiForHost('ragna-t.pages.dev'), worker);
+  assert.equal(accountApiForHost('abcd1234.ragna-t.pages.dev'), worker);
+  assert.equal(accountApiForHost('127.0.0.1'), '/api');
+  assert.equal(accountApiForHost(''), '/api');
+  assert.equal(accountApiForHost('irrelevant.example'), '/api');
+});
+
+test('legacy guild summaries read valid saves without writing a slot', () => {
   const storage = memory();
   assert.equal(guildSlotSummary(storage, 'aren', 1), null);
   saveGame(storage, createGame(), 10000, saveKeysFor('aren', 1));
@@ -103,7 +150,6 @@ test('guild slot summaries peek at saves without booting the game', () => {
   assert.equal(summary.characters.length, 2);
   assert.equal(summary.characters[0].name, 'Aren');
   assert.equal(typeof summary.zeny, 'number');
-  // Corrupt slot reads as empty rather than throwing.
   storage.setItem(saveKeysFor('aren', 1).saveKey, 'broken');
   assert.equal(guildSlotSummary(storage, 'aren', 1), null);
   assert.ok(encodeSave(createGame()).length > 0);

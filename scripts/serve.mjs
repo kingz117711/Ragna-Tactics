@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { webcrypto } from 'node:crypto';
+import { validateUsername, validatePassword, validateEmail } from '../src/auth.js';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const port = Number(process.env.PORT || 5173);
@@ -26,26 +27,9 @@ const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inl
 // accounts and cross-device saves.
 // ---------------------------------------------------------------------------
 
-const USERNAME_RE = /^[a-zA-Z0-9_-]{3,20}$/;
 const MAX_SLOTS = 3;
 const MAX_ENVELOPE_BYTES = 2_000_000;
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-
-function validateUsername(username) {
-  const name = String(username || '').trim();
-  if (!name) return 'Enter a username.';
-  if (!USERNAME_RE.test(name)) return 'Username must be 3–20 characters: letters, numbers, _ or -.';
-  if (name.toLowerCase() === 'guest') return '"guest" is reserved for the internal test profile.';
-  return null;
-}
-
-function validatePassword(password) {
-  const pw = String(password || '');
-  if (!pw) return 'Enter a password.';
-  if (pw.length < 4) return 'Password must be at least 4 characters.';
-  if (pw.length > 64) return 'Password must be at most 64 characters.';
-  return null;
-}
 
 const toHex = bytes => [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
 const fromHex = hex => { const bytes = new Uint8Array(hex.length / 2); for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16); return bytes; };
@@ -119,17 +103,19 @@ async function devApi(req, res, url) {
   if (path === '/api/health' && req.method === 'GET') return send({ ok: true });
 
   if (path === '/api/auth/register' && req.method === 'POST') {
-    const { username, password } = await readBody();
+    const { username, password, email } = await readBody();
     const uErr = validateUsername(username);
     if (uErr) return send({ error: uErr }, 400);
     const pErr = validatePassword(password);
     if (pErr) return send({ error: pErr }, 400);
+    const eErr = validateEmail(email);
+    if (eErr) return send({ error: eErr }, 400);
     const name = String(username).trim();
     const key = name.toLowerCase();
     if (devUsernames.has(key)) return send({ error: 'That username is already taken.' }, 409);
     const salt = randomHex(16);
     const hash = await hashPassword(password, salt);
-    const user = { id: devNextUserId++, username: name, hash, salt, isGm: false };
+    const user = { id: devNextUserId++, username: name, hash, salt, isGm: false, singlePlayer: true };
     devUsers.set(user.id, user);
     devUsernames.set(key, user.id);
     const token = randomHex(32);
@@ -157,7 +143,7 @@ async function devApi(req, res, url) {
   if (path === '/api/auth/me' && req.method === 'GET') {
     const user = devUserForToken(bearer());
     if (!user) return send({ error: 'Not signed in.' }, 401);
-    return send({ username: user.username, isGm: user.isGm === true });
+    return send({ username: user.username, isGm: user.isGm === true, singlePlayer: user.singlePlayer === true });
   }
 
   if (path === '/api/saves' && req.method === 'GET') {
@@ -177,6 +163,7 @@ async function devApi(req, res, url) {
     if (!Number.isInteger(slot) || slot < 1 || slot > MAX_SLOTS) return send({ error: 'Slot must be 1–3.' }, 400);
     const user = devUserForToken(bearer());
     if (!user) return send({ error: 'Not signed in.' }, 401);
+    if (user.singlePlayer && slot !== 1) return send({ error: 'This account has one player save.' }, 404);
     const key = `${user.id}:${slot}`;
     if (req.method === 'GET') {
       const row = devSaves.get(key);
@@ -234,9 +221,6 @@ http.createServer(async (req, res) => {
     // In dev, override the baked-in Worker URL with the same-origin /api dev
     // account server so local registration/login (and the dev-seeded GM
     // account) work without a deployed Worker.
-    if (path === '/index.html' && Buffer.isBuffer(body) && body.includes('__RAGNA_API__')) {
-      body = Buffer.from(body.toString('utf8').replace(/window\.__RAGNA_API__\s*=\s*"[^"]*"/, 'window.__RAGNA_API__ = "/api"'), 'utf8');
-    }
     res.writeHead(200, { 'Content-Type': mime[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache',
       'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': CSP });
     res.end(req.method === 'HEAD' ? undefined : body);
