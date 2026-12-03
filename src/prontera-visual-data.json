@@ -1080,5 +1080,13 @@
  "morroc-oasis": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
  "lair-badlands": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
  "lair-dunes": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
- "lair": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}}
+ "lair": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "ant-hell": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "ant-hell-2f": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "pyramid-1f": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "pyramid-dungeon": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "pyramid-crypt": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "sphinx-hall": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "sphinx": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "sphinx-sanctum": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}}
 }

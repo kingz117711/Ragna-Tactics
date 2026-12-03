@@ -1,5 +1,9 @@
 # Changelog
 
+## Native Ant Hell, Pyramid and Sphinx maps
+
+- Import eight dungeon floors at the reviewed map scale, preserving actors and combat tuning. Sphinx Sanctum keeps both side corridors through four documented door arrows. The distinct authored Ant Hell Hive is unchanged. See [native dungeon notes](ANT-HELL-PYRAMID-NATIVE.md).
+
 ## 2026-12-02 — Login, guild slots, GM console, minute saves, Cloudflare setup
 
 - Added a Prontera-Grind style login flow (account → guild slot → game): cloud accounts against a new Cloudflare Worker + D1 API (`cloudflare/`). The game is fully cloud — everyone registers a real account; there are no guest or device-local accounts. Each account has three guild slots with independent saves; old saves migrate without loss. See `docs/CLOUDFLARE.md` for Pages + Worker deployment.

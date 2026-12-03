@@ -12,7 +12,9 @@ import payon from '../tools/imported-maps/payon.json' with {type:'json'};
 import alberta from '../tools/imported-maps/alberta-islands.json' with {type:'json'};
 import morroc from '../tools/imported-maps/morroc.json' with {type:'json'};
 
-for (const config of [byalan,payon,alberta,morroc]) for (const [id,cfg] of Object.entries(config.maps)) {
+import ant from '../tools/imported-maps/ant-hell-pyramid.json' with {type:'json'};
+
+for (const config of [byalan,payon,alberta,morroc,ant]) for (const [id,cfg] of Object.entries(config.maps)) {
  const map=MAPS[id],field=data[id];
  const read=(name)=>JSON.parse(readFileSync('public/assets/imported-maps/'+id+'/'+name));
  const point=([x,y])=>({x:field.origin[0]+x*field.step,y:field.origin[1]+y*field.step});
@@ -28,11 +30,11 @@ for (const config of [byalan,payon,alberta,morroc]) for (const [id,cfg] of Objec
   assert.equal(field.worldScale,cfg.scale);
   assert.equal(p.packageSha256,config.sha256);
   assert.deepEqual(p.anchors,cfg.anchors);
-  assert.equal(field.walk.join('').replaceAll('#','').length,cfg.main);
+  assert.equal(field.walk.join('').replaceAll('#','').length,cfg.roomCells?.reduce((sum,n)=>sum+n,0)??cfg.main);
   assert.deepEqual(p.excludedComponents.map(c=>c.count),cfg.excluded);
   assert.deepEqual(scene.layout.entry,map.deploy);
   assert.deepEqual(map.zones.map(z=>[z.label,z.r]),authored[id].zones.map(z=>[z.label,z.r]));
-  assert.equal(scene.layout.routes.length,map.zones.length);
+  assert.ok(scene.layout.routes.length>=map.zones.length);
   for(const route of scene.layout.routes)for(let i=1;i<route.length;i++){
    const [x,y]=route[i-1], [a,b]=route[i];
    assert.ok(clearFloorLine(id,{x,y},{x:a,y:b}),'display route stays on native floor');
@@ -43,7 +45,7 @@ for (const config of [byalan,payon,alberta,morroc]) for (const [id,cfg] of Objec
     const next=routeStep(id,position,b);
     assert.notDeepEqual(next,position,target.label);
     assert.ok(clearFloorLine(id,position,next),target.label);
-    position=next;
+    position=next.portalExit??next;
    }
    assert.ok(Math.hypot(position.x-b.x,position.y-b.y)<=field.step,target.label);
   }
