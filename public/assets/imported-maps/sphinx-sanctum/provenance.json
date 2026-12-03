@@ -1,0 +1,114 @@
+{
+  "source": "in_sphinx5",
+  "sha256": "e45d90ce993620476cb5a2031ce3b5bc54d2739b8f46bbbf136054f2776096e5",
+  "verifiedSourceFiles": [
+    {
+      "logicalPath": "maps/in_sphinx5/manifest.json",
+      "sha1": "9a008b7969ddf99aa47061d1170cddebeed1bc03",
+      "storedBytes": 99573
+    },
+    {
+      "logicalPath": "maps/in_sphinx5/5785b14de871a6629b26/tileuv.bin",
+      "sha1": "675c8f11eb53990718c3e96d27a55af6273300b2",
+      "storedBytes": 86689
+    },
+    {
+      "logicalPath": "maps/in_sphinx5/5785b14de871a6629b26/tilecolor.bin",
+      "sha1": "5ea379f6043a0f81be517f15348a6158d8c75c61",
+      "storedBytes": 152
+    },
+    {
+      "logicalPath": "maps/in_sphinx5/5785b14de871a6629b26/models.bin",
+      "sha1": "19854676f60faaf984857b9a37c3f97031f3c33c",
+      "storedBytes": 247968
+    },
+    {
+      "logicalPath": "maps/in_sphinx5/5785b14de871a6629b26/models.png",
+      "sha1": "2c09676e389ee5b22af762fe0290057d32e46006",
+      "storedBytes": 1140746
+    },
+    {
+      "logicalPath": "maps/in_sphinx5/5785b14de871a6629b26/terrain.bin",
+      "sha1": "cd76c234c9df670e219c4ac2c50473c0855a1dfd",
+      "storedBytes": 274188
+    },
+    {
+      "logicalPath": "maps/in_sphinx5/5785b14de871a6629b26/lightuv.bin",
+      "sha1": "8d30d2cf86a1e80bef023ee004e7268f71887614",
+      "storedBytes": 198801
+    },
+    {
+      "logicalPath": "maps/in_sphinx5/5785b14de871a6629b26/lightmap.bin",
+      "sha1": "07e6b4303d6749d2372373c7f4f214ae51ebadac",
+      "storedBytes": 740139
+    },
+    {
+      "logicalPath": "maps/in_sphinx5/5785b14de871a6629b26/height.bin",
+      "sha1": "d54db78c11b43061b5e94b8cdecc14888708cb7c",
+      "storedBytes": 1543
+    },
+    {
+      "logicalPath": "maps/in_sphinx5/5785b14de871a6629b26/walk.bin",
+      "sha1": "32ced79df6ed90034df5359c5e8c27708699fa2a",
+      "storedBytes": 1028
+    },
+    {
+      "logicalPath": "maps/in_sphinx5/5785b14de871a6629b26/atlas.png",
+      "sha1": "b2d67246e3171b697bb04cbbc95bba87f513580e",
+      "storedBytes": 476280
+    }
+  ],
+  "walkableSourceCells": 29971,
+  "connectedPlayableCells": 29572,
+  "worldCellSize": 0.9,
+  "notes": [
+    "Original interior floors remain intact and reachable through documented same-map doors.",
+    "Hunt areas are seated in the native rooms with clear floor around them.",
+    "Terrain and scenery scale with navigation; actor sizes and gameplay tuning stay unchanged."
+  ],
+  "release": "map-sources-v2",
+  "packageSha256": "5d90350d8fd5b9cd831fbef615af0e69355539b3594d675a74625fa5366354fe",
+  "verifiedPayloads": 12,
+  "worldScale": 1.5,
+  "anchors": [
+    [
+      51,
+      131
+    ],
+    [
+      65,
+      132
+    ],
+    [
+      52,
+      52
+    ],
+    [
+      146,
+      103
+    ]
+  ],
+  "excludedComponents": [
+    {
+      "count": 399,
+      "bounds": [
+        [
+          0,
+          0
+        ],
+        [
+          199,
+          199
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    }
+  ],
+  "portalReference": "https://github.com/rathena/rathena/blob/master/npc/warps/dungeons/in_sphinx.txt",
+  "roomCells": [
+    28099,
+    872,
+    601
+  ],
+  "portalCount": 4
+}

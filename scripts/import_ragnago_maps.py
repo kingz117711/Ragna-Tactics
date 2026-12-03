@@ -81,12 +81,14 @@ def largest_component(walk):
     return result
 
 
-def raster(vertices, atlas, model=False, resolution=1):
+def raster(vertices, atlas, model=False, resolution=1, max_size=None):
     """Fixed-camera orthographic bake. Model images join the game's actor depth queue."""
     px = (vertices[:,0]-vertices[:,1])*22
     py = (vertices[:,0]+vertices[:,1])*11-vertices[:,2]
     x0, y0 = int(np.floor(px.min()))-2, int(np.floor(py.min()))-2
     x1, y1 = int(np.ceil(px.max()))+2, int(np.ceil(py.max()))+2
+    if max_size is not None:
+        resolution = min(resolution, max_size/max(x1-x0,y1-y0))
     width, height = max(1,int((x1-x0)*resolution)), max(1,int((y1-y0)*resolution))
     color = np.zeros((height,width,4), dtype=np.uint8)
     depth = np.full((height,width), -np.inf, dtype=np.float32)
@@ -182,7 +184,7 @@ def build(path):
             tilecolor=np.frombuffer(read(scene['files']['tilecolor.bin']),dtype=np.uint8).reshape(h,w)
             Image.fromarray(tilecolor).save(output/'tilecolor.png')
             sheets=[];sheet=Image.new('RGBA',(2048,2048));sx=sy=row_height=0
-            objects=[]
+            objects=[]; large_models=0
             def save_sheet():
                 name=f'objects-{len(sheets)}.webp';sheet.save(output/name,lossless=True,method=4);sheets.append(name)
             # Bake the actual model triangles, not generated substitute scenery.
@@ -190,9 +192,9 @@ def build(path):
                 vertices=models[chunk['first']:chunk['first']+chunk['count']]
                 if len(vertices)==0:
                     continue
-                image,rect=raster(vertices,model_image,model=True)
-                if image.width>2048 or image.height>2048:
-                    raise ValueError('A source model exceeds the sprite sheet limit')
+                # Large ships must fit a texture without cropping or shrinking their world dimensions.
+                image,rect=raster(vertices,model_image,model=True,max_size=2048)
+                large_models += max(rect[2:]) > 2048
                 if sx+image.width>2048:
                     sx=0;sy+=row_height;row_height=0
                 if sy+image.height>2048:
@@ -225,6 +227,8 @@ def build(path):
                         'verifiedSourceFiles':[{k:e[k] for k in ['logicalPath','sha1','storedBytes']} for e in entries.values() if e['logicalPath'].startswith('maps/'+source+'/')],
                         'walkableSourceCells':int((raw_walk==1).sum()),'connectedPlayableCells':int(walk.sum()),'worldCellSize':step,
                         'notes':['Largest connected source walkable component is used for play.','Geometry is uniformly scaled into existing game bounds; sprite pixels are unchanged.','Model triangles are baked at the fixed game camera for depth sorting with characters.','Water animation and original client shaders are not reproduced.']}
+            if large_models:
+                provenance['modelsBakedAtReducedRasterResolution'] = large_models
             (output/'provenance.json').write_text(json.dumps(provenance,indent=2))
             print('Done',target,'sheets',len(sheets),'connected cells',int(walk.sum()),flush=True)
     (ROOT/'src/imported-map-data.json').write_text(json.dumps(navigation,separators=(',',':')))

@@ -21,6 +21,38 @@
   brick culvert. That is a shared-renderer decision. See
   [world-art/CULVERT-2F.md](world-art/CULVERT-2F.md).
 
+## Six authored map refreshes and field readability
+
+- Refresh six distinct maps, retune Juno and Nogg proportions, and open up Prontera hunt sightlines. See [map refresh details](DISTINCT-MAP-REFRESH.md).
+
+## Environment proportions
+
+- Enlarge earlier native maps by region without resizing actors. Preserve walk cells, doors, combat reach and existing saves. See [map proportions](MAP-PROPORTIONS.md).
+
+## Remaining destination layouts
+
+- Import native West Prontera. Enlarge the other seven remaining destinations while preserving the authored routes, separate encounters, and Culvert gate work. See [remaining map notes](REMAINING-DESTINATIONS.md).
+
+## Native Rachel and Lighthalzen maps
+
+- Import nine distinct source layouts at the larger environment scale, including the Eremes expedition. See [Rachel and Lighthalzen notes](RACHEL-LIGHTHALZEN-NATIVE.md).
+
+## Native Juno and Hugel maps
+
+- Import twelve maps at the larger environment scale, including both banks of Abyss Shore and the original Thanatos encounter. See [Juno and Hugel notes](JUNO-HUGEL-NATIVE.md).
+
+## Native Al De Baran and Glast Heim maps
+
+- Import six maps at the reviewed environment scale. Two marked doorways link the full native Clock Tower balcony to the main floor. See [Clock Tower and Glast Heim notes](ALDEBARAN-GLAST-NATIVE.md).
+
+## Native Geffen and Orc Valley maps
+
+- Import eight maps at the reviewed environment scale without changing actor sizes or progression. Orc Lord stays opt-in, and Orc Altar retains its distinct authored layout. See [Geffen and Orc Valley notes](GEFFEN-ORC-NATIVE.md).
+
+## Native Ant Hell, Pyramid and Sphinx maps
+
+- Import eight dungeon floors at the reviewed map scale, preserving actors and combat tuning. Sphinx Sanctum keeps both side corridors through four documented door arrows. The distinct authored Ant Hell Hive is unchanged. See [native dungeon notes](ANT-HELL-PYRAMID-NATIVE.md).
+
 ## 2026-12-02 — Login, guild slots, GM console, minute saves, Cloudflare setup
 
 - Added a Prontera-Grind style login flow (account → guild slot → game): cloud accounts against a new Cloudflare Worker + D1 API (`cloudflare/`). The game is fully cloud — everyone registers a real account; there are no guest or device-local accounts. Each account has three guild slots with independent saves; old saves migrate without loss. See `docs/CLOUDFLARE.md` for Pages + Worker deployment.

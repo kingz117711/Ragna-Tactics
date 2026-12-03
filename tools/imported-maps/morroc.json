@@ -1,0 +1,162 @@
+{
+  "release": "map-sources-v2",
+  "sha256": "fb5817fe9ac0bec8ccaab4754fa347ec9c661682ed3fd1b9c578cb1b72212971",
+  "maps": {
+    "morroc": {
+      "source": "moc_fild07",
+      "scale": 1.5,
+      "main": 97169,
+      "excluded": [
+        799
+      ],
+      "anchors": [
+        [
+          80,
+          217
+        ],
+        [
+          87,
+          218
+        ],
+        [
+          230,
+          95
+        ],
+        [
+          296,
+          290
+        ]
+      ]
+    },
+    "morroc-mesa": {
+      "source": "moc_fild01",
+      "scale": 1.5,
+      "main": 103675,
+      "excluded": [
+        799
+      ],
+      "anchors": [
+        [
+          68,
+          244
+        ],
+        [
+          87,
+          242
+        ],
+        [
+          144,
+          140
+        ],
+        [
+          300,
+          270
+        ]
+      ]
+    },
+    "morroc-oasis": {
+      "source": "moc_fild11",
+      "scale": 1.5,
+      "main": 86189,
+      "excluded": [
+        799
+      ],
+      "anchors": [
+        [
+          59,
+          216
+        ],
+        [
+          75,
+          231
+        ],
+        [
+          190,
+          205
+        ],
+        [
+          289,
+          310
+        ]
+      ]
+    },
+    "lair-badlands": {
+      "source": "moc_fild16",
+      "scale": 1.5,
+      "main": 33431,
+      "excluded": [
+        799
+      ],
+      "anchors": [
+        [
+          61,
+          309
+        ],
+        [
+          79,
+          300
+        ],
+        [
+          205,
+          219
+        ],
+        [
+          354,
+          319
+        ]
+      ]
+    },
+    "lair-dunes": {
+      "source": "moc_fild18",
+      "scale": 1.5,
+      "main": 51912,
+      "excluded": [
+        799
+      ],
+      "anchors": [
+        [
+          91,
+          193
+        ],
+        [
+          99,
+          198
+        ],
+        [
+          183,
+          216
+        ],
+        [
+          314,
+          229
+        ]
+      ]
+    },
+    "lair": {
+      "source": "moc_fild17",
+      "scale": 1.5,
+      "main": 57959,
+      "excluded": [
+        799
+      ],
+      "anchors": [
+        [
+          180,
+          218
+        ],
+        [
+          180,
+          213
+        ],
+        [
+          226,
+          220
+        ],
+        [
+          205,
+          208
+        ]
+      ]
+    }
+  }
+}

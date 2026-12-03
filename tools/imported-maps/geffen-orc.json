@@ -1,0 +1,225 @@
+{
+  "release": "map-sources-v2",
+  "sha256": "96f3d91668654dbb587442e76b38c7ab23ca7d98c6bd84c1dff609430411b5f5",
+  "maps": {
+    "geffen-cellar": {
+      "source": "gef_dun00",
+      "scale": 1.5,
+      "main": 10348,
+      "excluded": [
+        399,
+        1
+      ],
+      "anchors": [
+        [
+          68,
+          121
+        ],
+        [
+          80,
+          124
+        ],
+        [
+          51,
+          62
+        ],
+        [
+          142,
+          106
+        ]
+      ]
+    },
+    "geffen-dungeon": {
+      "source": "gef_dun01",
+      "scale": 1.5,
+      "main": 28902,
+      "excluded": [
+        599
+      ],
+      "anchors": [
+        [
+          86,
+          188
+        ],
+        [
+          98,
+          191
+        ],
+        [
+          81,
+          79
+        ],
+        [
+          209,
+          154
+        ]
+      ]
+    },
+    "geffen-nightmare": {
+      "source": "gef_dun02",
+      "scale": 1.5,
+      "main": 15944,
+      "excluded": [
+        519
+      ],
+      "anchors": [
+        [
+          63,
+          154
+        ],
+        [
+          72,
+          144
+        ],
+        [
+          72,
+          90
+        ],
+        [
+          160,
+          136
+        ]
+      ]
+    },
+    "orc-outpost": {
+      "source": "gef_fild03",
+      "scale": 1.5,
+      "main": 63673,
+      "excluded": [
+        799
+      ],
+      "anchors": [
+        [
+          105,
+          261
+        ],
+        [
+          117,
+          264
+        ],
+        [
+          102,
+          100
+        ],
+        [
+          291,
+          207
+        ]
+      ]
+    },
+    "orc-village": {
+      "source": "gef_fild10",
+      "scale": 3.6,
+      "main": 72656,
+      "excluded": [
+        799
+      ],
+      "anchors": [
+        [
+          109,
+          254
+        ],
+        [
+          121,
+          257
+        ],
+        [
+          105,
+          98
+        ],
+        [
+          284,
+          197
+        ]
+      ],
+      "fixedDeckModels": [
+        168,
+        169,
+        171,
+        172,
+        173,
+        174,
+        175,
+        176
+      ]
+    },
+    "orc-stronghold": {
+      "source": "gef_fild14",
+      "scale": 1.5,
+      "main": 69882,
+      "excluded": [
+        799
+      ],
+      "anchors": [
+        [
+          108,
+          256
+        ],
+        [
+          120,
+          259
+        ],
+        [
+          109,
+          108
+        ],
+        [
+          287,
+          211
+        ]
+      ]
+    },
+    "orc-crypt": {
+      "source": "orcsdun01",
+      "scale": 1.5,
+      "main": 9356,
+      "excluded": [
+        399
+      ],
+      "anchors": [
+        [
+          65,
+          118
+        ],
+        [
+          77,
+          121
+        ],
+        [
+          63,
+          45
+        ],
+        [
+          145,
+          93
+        ]
+      ]
+    },
+    "orc-dungeon": {
+      "source": "orcsdun02",
+      "scale": 1.5,
+      "main": 9013,
+      "excluded": [
+        761
+      ],
+      "anchors": [
+        [
+          54,
+          132
+        ],
+        [
+          66,
+          137
+        ],
+        [
+          52,
+          45
+        ],
+        [
+          144,
+          100
+        ]
+      ]
+    }
+  }
+}

@@ -1,0 +1,110 @@
+{
+  "release": "map-sources-v2",
+  "sha256": "9fe2288600d84ec821c1c48b374a703066cbcf7a72c9d33cf4b642780ec6fa2a",
+  "maps": {
+    "sunken-quay": {
+      "source": "alb2trea",
+      "scale": 1.5,
+      "main": 3171,
+      "excluded": [
+        279
+      ],
+      "anchors": [
+        [
+          65,
+          71
+        ],
+        [
+          82,
+          66
+        ],
+        [
+          38,
+          46
+        ],
+        [
+          88,
+          107
+        ]
+      ]
+    },
+    "turtle-shore": {
+      "source": "tur_dun01",
+      "scale": 1.5,
+      "main": 14372,
+      "excluded": [
+        599
+      ],
+      "anchors": [
+        [
+          103,
+          129
+        ],
+        [
+          112,
+          139
+        ],
+        [
+          179,
+          114
+        ],
+        [
+          222,
+          188
+        ]
+      ]
+    },
+    "turtle-island": {
+      "source": "tur_dun02",
+      "scale": 1.5,
+      "main": 23485,
+      "excluded": [
+        599
+      ],
+      "anchors": [
+        [
+          85,
+          154
+        ],
+        [
+          88,
+          163
+        ],
+        [
+          150,
+          154
+        ],
+        [
+          241,
+          186
+        ]
+      ]
+    },
+    "turtle-palace": {
+      "source": "tur_dun03",
+      "scale": 1.5,
+      "main": 15426,
+      "excluded": [
+        495
+      ],
+      "anchors": [
+        [
+          87,
+          98
+        ],
+        [
+          94,
+          96
+        ],
+        [
+          131,
+          54
+        ],
+        [
+          175,
+          205
+        ]
+      ]
+    }
+  }
+}

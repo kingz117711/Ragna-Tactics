@@ -1,4 +1,5 @@
-import importedFields from './imported-map-data.json' with {type:'json'};
+import {scaleAuthoredField} from './authored-scale.js';
+import {runtimeImportedFields as importedFields, NATIVE_WORLD_EXPANSION} from './native-world-scale.js';
 import { FIELD_MONSTER_TUNING } from './monster-balance.js';
 import {REGIONAL_ENCOUNTERS, regionalLoot, regionalMonsters, regionalAffinities} from './regional-encounters.js';
 import { OVERHAUL_MAP_BY_ID } from './overhaul-content.js';
@@ -156,7 +157,8 @@ for (const id of EXPANSION_MAP_IDS) {
   MAPS[id].count=fieldPopulation(MAPS[id]);
 }
 // The authored package owns every field's geometry, including the original six.
-for(const [id,field] of Object.entries(dungeonFields)) {
+for(const [id,base] of Object.entries(dungeonFields)) {
+  const field=scaleAuthoredField(id,base);
   const map=MAPS[id];
   if(!map) continue;
   map.theme=OVERHAUL_MAP_BY_ID[id]?.theme || id;
@@ -170,8 +172,14 @@ for(const [id,field] of Object.entries(dungeonFields)) {
 for(const [id,field] of Object.entries(importedFields)) {
   const map=MAPS[id];if(!map)continue;
   map.importedSource=field.source;map.deploy=field.entry;map.camp=field.entry;
+  if(field.worldScale)map.bounds=field.bounds;
+  else if(NATIVE_WORLD_EXPANSION[id]){
+    const k=NATIVE_WORLD_EXPANSION[id];map.bounds={x:map.bounds.x*k,y:map.bounds.y*k};
+  }
   map.worldGate={...field.entry,label:id==='meadow'?'World Gate':'Arrival Portal'};
-  map.zones=field.zones.map((zone,i)=>({...zone,kind:map.species[i%map.species.length]}));
+  map.zones=field.zones.map((zone,i)=>({...zone,kind:map.boss?map.retinue?.[i%map.retinue.length]:map.species[i%map.species.length]}));
+  // Keep the original regional encounter tuning, but seat its dais on the native floor.
+  if(map.bossSpawn && map.zones.length){const {x,y}=map.zones.at(-1);map.bossSpawn={...map.bossSpawn,x,y};}
 }
 // Shared placement source for spawning, loading, collection UI and achievements.
 // Candidate destinations in roster.json never make a monster playable.

@@ -1,4 +1,4 @@
-import {pronteraVisualProfile,foregroundOpacity} from './prontera-visuals.js';
+import {pronteraVisualProfile,foregroundOpacity, pronteraFightSightlines} from './prontera-visuals.js';
 import { TerrainSurface } from './terrain-mesh.js';
 import { floorEdges } from './dungeon-navigation.js';
 import { FieldArt, elevation, visibleProps, foregroundRect, drawProp, drawGroundDetails, decorateOverview } from './world-art.js';
@@ -616,14 +616,22 @@ export class Renderer {
     const worldGate = MAPS[this.mapId].worldGate;
     entities.push(...foreground);
     if (worldGate) entities.push({ worldGate, position: worldGate });
+    for(const door of scene?.portals || [])entities.push({door,position:door.at});
     entities.sort((a, b) => a.position.x + a.position.y - b.position.x - b.position.y);
     this.hits = [];
     const reveal = pronteraVisualProfile(this.mapId) ? [] : null;
     const present = new Set();
     for (const entry of entities) {
+      if(entry.door){
+        const {x,y}=this.surface(entry.position.x,entry.position.y);
+        ctx.save();ctx.translate(x,y);
+        ctx.lineWidth=2;ctx.strokeStyle='#ffdca0';ctx.fillStyle='rgba(103,65,21,.7)';
+        ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(15,0);ctx.lineTo(0,10);ctx.lineTo(-15,0);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+        continue;
+      }
       if (entry.worldGate) { this.drawWorldGate(ctx, entry.worldGate, s.time + frameRemainder, z); continue; }
       if (entry.prop) {
-        const opacity=reveal?.length ? foregroundOpacity(foregroundRect(entry),reveal) : 1;
+        const opacity=reveal?.length && !entry.prop.noOcclusionFade ? foregroundOpacity(foregroundRect(entry),reveal) : 1;
         if(opacity<1){ctx.save();ctx.globalAlpha*=opacity;drawProp(ctx,entry);ctx.restore();}
         else drawProp(ctx,entry);
         continue;
@@ -700,7 +708,7 @@ export class Renderer {
       }
       ctx.restore();
       if (frame) {
-        if(reveal && hero) reveal.push({x:p.x+frame.left,y:p.y+frame.top,w:frame.width,h:frame.height});
+        if(reveal && (hero||pronteraFightSightlines(this.mapId))) reveal.push({x:p.x+frame.left,y:p.y+frame.top,w:frame.width,h:frame.height});
         const halfWidth=Math.max(12,frame.width*z/2), halfHeight=Math.max(14,frame.height*z/2);
         this.hits.push({id:c.id,hero,x:screen.x+(frame.left+frame.width/2)*z,
           y:screen.y+(frame.top+frame.height/2)*z,halfWidth,halfHeight});

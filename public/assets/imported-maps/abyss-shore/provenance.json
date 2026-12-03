@@ -1,0 +1,170 @@
+{
+  "source": "hu_fild05",
+  "sha256": "1a8726998523b5b5ce30ed53635cec6b65734abc370ef56121eba58692b5dce2",
+  "verifiedSourceFiles": [
+    {
+      "logicalPath": "maps/hu_fild05/manifest.json",
+      "sha1": "196bb13b7dcdf73b21266c51b7315f9d50c1036e",
+      "storedBytes": 203965
+    },
+    {
+      "logicalPath": "maps/hu_fild05/foliage.json",
+      "sha1": "b47f2ccc166020b475d019ea60ce7fdb66f8a3ce",
+      "storedBytes": 2886
+    },
+    {
+      "logicalPath": "maps/hu_fild05/outline.json",
+      "sha1": "f3bbbb0b2e22e5285edd6c577677580d0e0d0dd0",
+      "storedBytes": 4719
+    },
+    {
+      "logicalPath": "maps/hu_fild05/minimap.png",
+      "sha1": "05191857213c4108ac8c9b18001f4103f6de5c13",
+      "storedBytes": 57036
+    },
+    {
+      "logicalPath": "maps/hu_fild05/0c2462416d9e0fc0c449/tileuv.bin",
+      "sha1": "d3f3a41f85595aaa7f8ad0d91fc4c53cc583d0e0",
+      "storedBytes": 309467
+    },
+    {
+      "logicalPath": "maps/hu_fild05/0c2462416d9e0fc0c449/tilecolor.bin",
+      "sha1": "a2d2e480153acba78e7610493b64b344e5825037",
+      "storedBytes": 2849
+    },
+    {
+      "logicalPath": "maps/hu_fild05/0c2462416d9e0fc0c449/models.bin",
+      "sha1": "9c2a48dc94edbfa62e5de2af72dfd245c1521eef",
+      "storedBytes": 946708
+    },
+    {
+      "logicalPath": "maps/hu_fild05/0c2462416d9e0fc0c449/models.png",
+      "sha1": "873d5baadad182fb1724a2d1325706304e49882d",
+      "storedBytes": 4179643
+    },
+    {
+      "logicalPath": "maps/hu_fild05/0c2462416d9e0fc0c449/terrain.bin",
+      "sha1": "d92d975f2d6ff70a0fd74d65db057b085bc7604c",
+      "storedBytes": 890579
+    },
+    {
+      "logicalPath": "maps/hu_fild05/0c2462416d9e0fc0c449/lightuv.bin",
+      "sha1": "e8bb1bda573f088d6d9eb0a45c98b40f0cb795db",
+      "storedBytes": 166543
+    },
+    {
+      "logicalPath": "maps/hu_fild05/0c2462416d9e0fc0c449/lightmap.bin",
+      "sha1": "854f20d4620a4e32976cf6002879b990a4c85387",
+      "storedBytes": 98438
+    },
+    {
+      "logicalPath": "maps/hu_fild05/0c2462416d9e0fc0c449/height.bin",
+      "sha1": "6d1c32d361df928b74b11b722a5a27c0a7dede72",
+      "storedBytes": 487852
+    },
+    {
+      "logicalPath": "maps/hu_fild05/0c2462416d9e0fc0c449/walk.bin",
+      "sha1": "bd27064f54fba47168db9d81b29e55a208c2d09d",
+      "storedBytes": 3288
+    },
+    {
+      "logicalPath": "maps/hu_fild05/0c2462416d9e0fc0c449/atlas.png",
+      "sha1": "a02bb18d3cd669778550919fdb9dba74a3553cd0",
+      "storedBytes": 1852744
+    }
+  ],
+  "walkableSourceCells": 44670,
+  "connectedPlayableCells": 43868,
+  "worldCellSize": 0.675,
+  "notes": [
+    "Both native walkable landmasses are retained. A marked, deterministic same-map ferry is an authored adaptation; only its island arrival uses the documented Abyss return coordinate.",
+    "Hunt areas are seated in the native rooms with clear floor around them.",
+    "Terrain and scenery scale with navigation; actor sizes and gameplay tuning stay unchanged."
+  ],
+  "release": "map-sources-v2",
+  "packageSha256": "fd46d5aa5cb94720472814a117aac88ad90858837a082cb79e60ea237398c9eb",
+  "verifiedPayloads": 15,
+  "worldScale": 2.25,
+  "anchors": [
+    [
+      104,
+      260
+    ],
+    [
+      105,
+      266
+    ],
+    [
+      114,
+      106
+    ],
+    [
+      312,
+      200
+    ]
+  ],
+  "excludedComponents": [
+    {
+      "count": 799,
+      "bounds": [
+        [
+          0,
+          0
+        ],
+        [
+          399,
+          399
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 1,
+      "bounds": [
+        [
+          42,
+          198
+        ],
+        [
+          42,
+          198
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 1,
+      "bounds": [
+        [
+          167,
+          292
+        ],
+        [
+          167,
+          292
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 1,
+      "bounds": [
+        [
+          216,
+          297
+        ],
+        [
+          216,
+          297
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    }
+  ],
+  "portalReference": "https://github.com/rathena/rathena/blob/master/npc/warps/dungeons/abyss.txt",
+  "roomCells": [
+    42882,
+    986
+  ],
+  "portalCount": 2
+}

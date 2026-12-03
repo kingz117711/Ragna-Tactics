@@ -1,0 +1,266 @@
+{
+  "release": "map-sources-v2",
+  "sha256": "5d90350d8fd5b9cd831fbef615af0e69355539b3594d675a74625fa5366354fe",
+  "maps": {
+    "ant-hell": {
+      "source": "anthell01",
+      "scale": 1.5,
+      "main": 23172,
+      "excluded": [
+        1196
+      ],
+      "anchors": [
+        [
+          102,
+          196
+        ],
+        [
+          105,
+          203
+        ],
+        [
+          76,
+          80
+        ],
+        [
+          196,
+          155
+        ]
+      ]
+    },
+    "ant-hell-2f": {
+      "source": "anthell02",
+      "scale": 1.5,
+      "main": 21462,
+      "excluded": [
+        1196
+      ],
+      "anchors": [
+        [
+          85,
+          190
+        ],
+        [
+          94,
+          195
+        ],
+        [
+          78,
+          91
+        ],
+        [
+          211,
+          156
+        ]
+      ]
+    },
+    "pyramid-1f": {
+      "source": "moc_pryd01",
+      "scale": 1.5,
+      "main": 29109,
+      "excluded": [
+        399
+      ],
+      "anchors": [
+        [
+          51,
+          130
+        ],
+        [
+          61,
+          131
+        ],
+        [
+          49,
+          49
+        ],
+        [
+          148,
+          100
+        ]
+      ]
+    },
+    "pyramid-dungeon": {
+      "source": "moc_pryd03",
+      "scale": 1.5,
+      "main": 20380,
+      "excluded": [
+        399
+      ],
+      "anchors": [
+        [
+          48,
+          132
+        ],
+        [
+          63,
+          135
+        ],
+        [
+          48,
+          48
+        ],
+        [
+          147,
+          103
+        ]
+      ]
+    },
+    "pyramid-crypt": {
+      "source": "moc_pryd04",
+      "scale": 1.5,
+      "main": 34709,
+      "excluded": [
+        399
+      ],
+      "anchors": [
+        [
+          50,
+          132
+        ],
+        [
+          62,
+          135
+        ],
+        [
+          48,
+          48
+        ],
+        [
+          146,
+          103
+        ]
+      ]
+    },
+    "sphinx-hall": {
+      "source": "in_sphinx2",
+      "scale": 1.5,
+      "main": 70463,
+      "excluded": [
+        599
+      ],
+      "anchors": [
+        [
+          75,
+          198
+        ],
+        [
+          82,
+          200
+        ],
+        [
+          72,
+          72
+        ],
+        [
+          218,
+          155
+        ]
+      ]
+    },
+    "sphinx": {
+      "source": "in_sphinx4",
+      "scale": 1.5,
+      "main": 42208,
+      "excluded": [
+        479
+      ],
+      "anchors": [
+        [
+          60,
+          158
+        ],
+        [
+          72,
+          161
+        ],
+        [
+          58,
+          58
+        ],
+        [
+          179,
+          124
+        ]
+      ]
+    },
+    "sphinx-sanctum": {
+      "source": "in_sphinx5",
+      "scale": 1.5,
+      "main": 28099,
+      "roomCells": [
+        28099,
+        872,
+        601
+      ],
+      "excluded": [
+        399
+      ],
+      "anchors": [
+        [
+          51,
+          131
+        ],
+        [
+          65,
+          132
+        ],
+        [
+          52,
+          52
+        ],
+        [
+          146,
+          103
+        ]
+      ],
+      "portals": [
+        {
+          "id": "sphx07",
+          "from": [
+            11,
+            16
+          ],
+          "to": [
+            189,
+            181
+          ]
+        },
+        {
+          "id": "sphx07-1",
+          "from": [
+            11,
+            183
+          ],
+          "to": [
+            11,
+            18
+          ]
+        },
+        {
+          "id": "sphx08-1",
+          "from": [
+            189,
+            16
+          ],
+          "to": [
+            11,
+            181
+          ]
+        },
+        {
+          "id": "sphx08-6",
+          "from": [
+            189,
+            183
+          ],
+          "to": [
+            189,
+            18
+          ]
+        }
+      ]
+    }
+  },
+  "portalReference": "https://github.com/rathena/rathena/blob/master/npc/warps/dungeons/in_sphinx.txt"
+}

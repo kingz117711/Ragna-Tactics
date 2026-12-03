@@ -1,0 +1,122 @@
+{
+  "source": "treasure02",
+  "sha256": "f748ae9a736f6fcd0db7b82db11a6fed64e1bbd6de9c7fdb668767c31869d235",
+  "verifiedSourceFiles": [
+    {
+      "logicalPath": "maps/treasure02/manifest.json",
+      "sha1": "97a47b8fd1e2b07911dc566be9865a5382f4eb85",
+      "storedBytes": 71673
+    },
+    {
+      "logicalPath": "maps/treasure02/lights.json",
+      "sha1": "334c774d46aa4e18f2487a94dcb1ea2e526c4468",
+      "storedBytes": 5830
+    },
+    {
+      "logicalPath": "maps/treasure02/368834dd68a594687099/tileuv.bin",
+      "sha1": "fa37b298cc5dbbbc0960158de2d008f8699b56b3",
+      "storedBytes": 35383
+    },
+    {
+      "logicalPath": "maps/treasure02/368834dd68a594687099/tilecolor.bin",
+      "sha1": "9a617ce24469a1ca1945aed54a265c6d3ac846b8",
+      "storedBytes": 254
+    },
+    {
+      "logicalPath": "maps/treasure02/368834dd68a594687099/models.bin",
+      "sha1": "1c3cd0bae3067f586ca385ca59860820b163f027",
+      "storedBytes": 208223
+    },
+    {
+      "logicalPath": "maps/treasure02/368834dd68a594687099/models.png",
+      "sha1": "18316d9d1393c79a950f42c66d36b75862296151",
+      "storedBytes": 1477519
+    },
+    {
+      "logicalPath": "maps/treasure02/368834dd68a594687099/terrain.bin",
+      "sha1": "84039bb6d28d5b054da2084a4cef149db3e4de71",
+      "storedBytes": 91443
+    },
+    {
+      "logicalPath": "maps/treasure02/368834dd68a594687099/lightuv.bin",
+      "sha1": "f4f89451c4a555e1a539819fa47995cb5a244fbe",
+      "storedBytes": 45640
+    },
+    {
+      "logicalPath": "maps/treasure02/368834dd68a594687099/lightmap.bin",
+      "sha1": "40709255cab988eb84efbdf3881f42da6d0da275",
+      "storedBytes": 170572
+    },
+    {
+      "logicalPath": "maps/treasure02/368834dd68a594687099/height.bin",
+      "sha1": "ed9861edf1ee79956af27e7df19668a90b4b2aa3",
+      "storedBytes": 678
+    },
+    {
+      "logicalPath": "maps/treasure02/368834dd68a594687099/walk.bin",
+      "sha1": "53c7fa35070bb16387b7eee178864a12473c7303",
+      "storedBytes": 920
+    },
+    {
+      "logicalPath": "maps/treasure02/368834dd68a594687099/atlas.png",
+      "sha1": "9b0811b283d2208f9db9de3c86b3f0381f064616",
+      "storedBytes": 754497
+    }
+  ],
+  "walkableSourceCells": 4865,
+  "connectedPlayableCells": 4466,
+  "worldCellSize": 0.9,
+  "notes": [
+    "Original interior floors remain intact and reachable through documented same-map doors.",
+    "Hunt areas are seated in the native rooms with clear floor around them.",
+    "Terrain and scenery scale with navigation; actor sizes and gameplay tuning stay unchanged."
+  ],
+  "release": "map-sources-v2",
+  "packageSha256": "9fe2288600d84ec821c1c48b374a703066cbcf7a72c9d33cf4b642780ec6fa2a",
+  "verifiedPayloads": 13,
+  "worldScale": 1.5,
+  "anchors": [
+    [
+      102,
+      27
+    ],
+    [
+      102,
+      34
+    ],
+    [
+      102,
+      64
+    ],
+    [
+      102,
+      145
+    ]
+  ],
+  "excludedComponents": [
+    {
+      "count": 399,
+      "bounds": [
+        [
+          0,
+          0
+        ],
+        [
+          199,
+          199
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    }
+  ],
+  "portalReference": "https://github.com/rathena/rathena/blob/master/npc/warps/dungeons/treasure.txt",
+  "roomCells": [
+    1208,
+    965,
+    956,
+    610,
+    385,
+    342
+  ],
+  "portalCount": 10
+}

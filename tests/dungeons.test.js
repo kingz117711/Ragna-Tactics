@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EXPANSION_MAP_IDS, MAPS } from '../src/data.js';
-import { onFloor, clearFloorLine } from '../src/dungeon-navigation.js';
+import { onFloor, clearFloorLine, routeStep } from '../src/dungeon-navigation.js';
 import { createGame, command, advance, tick, stats, settleOffline } from '../src/sim.js';
 import { encodeSave, decodeSave } from '../src/persistence.js';
 
@@ -37,7 +37,7 @@ for (const id of EXPANSION_MAP_IDS) {
     });
     continue;
   }
-  test(id + ' supports walking to both pockets and casting retreat from any floor', () => {
+  test(id + ' supports travel to hunt pockets and casting retreat from any floor', () => {
     const state = createGame(17), hero = state.characters[0], field = state.maps[id];
     assert.equal(command(state,{type:'deploy',ids:[hero.id],mapId:id}),null);
     assert.ok(field.monsters.every(enemy => onFloor(id,enemy)));
@@ -47,7 +47,11 @@ for (const id of EXPANSION_MAP_IDS) {
       for (let n=0; n<1500 && hero.order==='move'; n++) {
         const previous = {x:hero.x,y:hero.y};
         tick(state);
-        assert.ok(onFloor(id,hero) && clearFloorLine(id,previous,hero));
+        assert.ok(onFloor(id,hero));
+        if(!clearFloorLine(id,previous,hero)){
+          const door=routeStep(id,previous,{x,y}).portalExit;
+          assert.ok(door && Math.hypot(hero.x-door.x,hero.y-door.y)<1e-6,'non-walking movement uses a verified door');
+        }
       }
       assert.ok(Math.hypot(x-hero.x,y-hero.y)<0.3,'reached hunt pocket');
     }

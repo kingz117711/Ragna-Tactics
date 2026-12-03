@@ -3,14 +3,79 @@
     "meadow": "prt_fild08",
     "forest": "pay_fild01",
     "prontera-culvert": "prt_sewb1",
-    "meadow-east": "prt_fild08"
+    "meadow-east": "prt_fild08",
+    "labyrinth-outer": "prt_maze01",
+    "labyrinth-2f": "prt_maze02",
+    "prontera-culvert-4f": "prt_sewb4",
+    "byalan-grotto": "iz_dun01",
+    "byalan-dungeon": "iz_dun02",
+    "byalan-abyss": "iz_dun04",
+    "mjolnir-shaft": "mjo_dun01",
+    "mjolnir-dead-pit": "mjo_dun02",
+    "mjolnir-foundry": "mjo_dun03",
+    "forest-bamboo": "pay_fild08",
+    "forest-ridge": "pay_fild10",
+    "payon": "pay_dun00",
+    "payon-shrine": "pay_dun02",
+    "payon-sanctum": "pay_dun04",
+    "sunken-quay": "alb2trea",
+    "turtle-shore": "tur_dun01",
+    "turtle-island": "tur_dun02",
+    "turtle-palace": "tur_dun03",
+    "sunken-ship": "treasure01",
+    "sunken-captain": "treasure02",
+    "morroc": "moc_fild07",
+    "morroc-mesa": "moc_fild01",
+    "morroc-oasis": "moc_fild11",
+    "lair-badlands": "moc_fild16",
+    "lair-dunes": "moc_fild18",
+    "lair": "moc_fild17",
+    "ant-hell": "anthell01",
+    "ant-hell-2f": "anthell02",
+    "pyramid-1f": "moc_pryd01",
+    "pyramid-dungeon": "moc_pryd03",
+    "pyramid-crypt": "moc_pryd04",
+    "sphinx-hall": "in_sphinx2",
+    "sphinx": "in_sphinx4",
+    "sphinx-sanctum": "in_sphinx5",
+    "geffen-cellar": "gef_dun00",
+    "geffen-dungeon": "gef_dun01",
+    "geffen-nightmare": "gef_dun02",
+    "orc-outpost": "gef_fild03",
+    "orc-village": "gef_fild10",
+    "orc-stronghold": "gef_fild14",
+    "orc-crypt": "orcsdun01",
+    "orc-dungeon": "orcsdun02",
+    "clock-belfry": "c_tower1",
+    "clock-basement": "alde_dun04",
+    "glast-prison": "gl_prison",
+    "glast-churchyard": "gl_chyard",
+    "glast-heim": "gl_knt02",
+    "clock-tower": "c_tower3",
+    "abyss-lake": "abyss_02",
+    "abyss-sanctum": "abyss_03",
+    "hugel-woods": "hu_fild04",
+    "juno-field": "yuno_fild06",
+    "juno-gorge": "yuno_fild03",
+    "magma-2f": "mag_dun02",
+    "magma-dungeon": "mag_dun01",
+    "thanatos-choir": "tha_t08",
+    "thanatos-gallery": "tha_t04",
+    "thanatos-tower": "tha_t12",
+    "abyss-shore": "hu_fild05",
+    "thor-volcano": "thor_v03",
+    "audhumbla-tundra": "ra_fild01",
+    "biolabs-1f": "lhz_dun01",
+    "biolabs-2f": "lhz_dun02",
+    "biolabs-3f": "lhz_dun03",
+    "ice-dungeon": "ice_dun02",
+    "ice-sanctum": "ice_dun03",
+    "rachel-inner": "ra_san05",
+    "rachel-nave": "ra_san01",
+    "rachel-sanctuary": "ra_san03",
+    "meadow-west": "prt_fild07"
   },
   "files": [
-    {
-      "path": "src/imported-map-data.json",
-      "bytes": 482542,
-      "sha256": "228e401f64cffe61f15e9bbaa8ee4ff0c50ae42ba9308d3caa596b3862e38c7f"
-    },
     {
       "path": "public/assets/imported-maps/forest/ground.bin",
       "bytes": 7708992,
@@ -220,6 +285,3436 @@
       "path": "public/assets/imported-maps/prontera-culvert/tilecolor.png",
       "bytes": 825,
       "sha256": "0007a99486495ccc9105a5ba50e9d1d9a01df309e9a57b7a08a16c02f24fd033"
+    },
+    {
+      "path": "src/imported-map-data.json",
+      "bytes": 7069447,
+      "sha256": "c4d056e1f0a7daa52594ce282863fb9c8bfaf767938a37320c234edf7cd284ff"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/ground.bin",
+      "bytes": 2311104,
+      "sha256": "f4baf0d6a1bfad1e7b13a6b082ea2e9de14922ed342200550e02af8278009405"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/ground.webp",
+      "bytes": 538114,
+      "sha256": "02d73607658211d1f5e8426ec4877abecf1853d094ba14aa1775f7ce6b7bd281"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/lighting.webp",
+      "bytes": 29876,
+      "sha256": "22005fa838f12100c2aaa523f0b7f8c6903c89f1fb6b67c6f0772061b8646dce"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/objects-0.webp",
+      "bytes": 1972966,
+      "sha256": "e60de57c76068170de683b581a826aa693b54f5cb891a8ffb57926ebae9fc45a"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/objects-1.webp",
+      "bytes": 2181446,
+      "sha256": "4db44f19c46a0a5f40108ecae91f9fb477ad7d938d73d7a1b29c6a9a85cce8a9"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/objects-2.webp",
+      "bytes": 1833122,
+      "sha256": "0f11dd96351e3107756d91a4f506eb38155507f803064a9407c46f094ac29675"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/objects-3.webp",
+      "bytes": 26388,
+      "sha256": "a7ade663008f454fd9fb444eac1ff10f767e10e8337033067bfdd486311943a3"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/overview.webp",
+      "bytes": 144952,
+      "sha256": "0a9a57cadba558266b93793ad07522cb2a5e9942c03afaa6ea7424fb0c5179e2"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/preview.webp",
+      "bytes": 168626,
+      "sha256": "06afa90cf6d4868f11bb92a4783a9c256c63b6194da9c01bdc1c01bdf8e65159"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/provenance.json",
+      "bytes": 27857,
+      "sha256": "0792756131dc39cbc5e8812b427d9ceefc58c00f57be7922a53ef5a3042cd87a"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/scene.json",
+      "bytes": 266637,
+      "sha256": "e2d3fbac5622929b896e78fa42edec6b2105b4d23bab6fd26736d811211f4645"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-outer/tilecolor.png",
+      "bytes": 1670,
+      "sha256": "76dbb7c2c9de7728710f7d343d4098617821915de6c1c4cc66b2aef4b62db158"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-2f/ground.bin",
+      "bytes": 1453824,
+      "sha256": "67f6efeff7db22154a8ab62609a623f6298fe83c0ac260c757bc01abe85fb978"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-2f/ground.webp",
+      "bytes": 474294,
+      "sha256": "8b71dc406fb2148a3487d0d04df5b064a76959f39a0d7d0c160cb6a4ae9887ce"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-2f/lighting.webp",
+      "bytes": 19380,
+      "sha256": "29c4386f8a2c3808c677ee09295390e0704ba56fb128a7510c7c17a83453f391"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-2f/objects-0.webp",
+      "bytes": 2491552,
+      "sha256": "936a0a54fe0635781eb9e8834de3cc2c4a2bda67701eb51cd7b24d88430f6329"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-2f/objects-1.webp",
+      "bytes": 2177984,
+      "sha256": "cddc711c36c5981a1f6c450998c4c6181f53cdebdd34c470ee15a9a54bcb34c6"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-2f/objects-2.webp",
+      "bytes": 956118,
+      "sha256": "a891576f301f36e679da48b10ef09f77afc76800d0ed65e62358b7b65501ff52"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-2f/overview.webp",
+      "bytes": 124936,
+      "sha256": "e1bf4be8390dfeadb077a5b85ff045ad31ec33a1416eeee32dcc570570767af4"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-2f/preview.webp",
+      "bytes": 143794,
+      "sha256": "8b824b83b6353c5aca52bbf0160119319b6456ea5db9da454fdacaeb76dc6850"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-2f/provenance.json",
+      "bytes": 3245,
+      "sha256": "2716459218fcd45188728b7aeb508c2a4e0fed1094ec062fc74277bf1d31bf50"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-2f/scene.json",
+      "bytes": 216702,
+      "sha256": "4c2641d4aaa23dcd8bb2def148417674d5fc32cdcd664af86a24f54a96a32bae"
+    },
+    {
+      "path": "public/assets/imported-maps/labyrinth-2f/tilecolor.png",
+      "bytes": 3097,
+      "sha256": "1ecddd950b12d11a8e2c6ebccda764638a530a2615cf6fe875dbc30a7ca3fa45"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/ground.bin",
+      "bytes": 1929216,
+      "sha256": "b22f5a9b016a98b2ebc925fb9d30bfb6bae258491f0ca1637b087839240f1280"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/ground.webp",
+      "bytes": 150320,
+      "sha256": "f312bb2efcfafa677548401c38a19351d592e0c7c0856d0ed16db87ff717beed"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/lighting.webp",
+      "bytes": 226640,
+      "sha256": "2dd7703ee7bfbd092a8928b05b6a753082744060512b9fec2e7384fcfc2db1e2"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/objects-0.webp",
+      "bytes": 1313088,
+      "sha256": "7e0c5f589bc1725916a7ae6dc44376ae5bcc209f8a9b5650c0a9a8eb9e4e4a08"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/overview.webp",
+      "bytes": 109084,
+      "sha256": "2681fb5a532a8ee1fbc1879cedca5801ed057dbbadc9bbfd1f6ce5d8844c1f17"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/preview.webp",
+      "bytes": 122216,
+      "sha256": "bca4d1f7c78b53fcad2a7545fb026f6ac8c0641383db80a7a72a7bccbf5b1992"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/provenance.json",
+      "bytes": 2909,
+      "sha256": "d436691b0872a8318cafef031352fb47e88c4b696ca240b52597221d9deee293"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/scene.json",
+      "bytes": 149079,
+      "sha256": "47898a4d34346a7cfb42e6f181de926d98c469f9a0c93f5e8754ae55e0eff596"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/tilecolor.png",
+      "bytes": 306,
+      "sha256": "9770f627e9b491bc9672ed575f57f994ab1433e60edcb96ac8f9a7f91f8e7bec"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/ground.bin",
+      "bytes": 4435200,
+      "sha256": "f92044e6180fb3af9758e3452616f3ecf7ecf846ff9b4047409c2177ad3e1abf"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/ground.webp",
+      "bytes": 378208,
+      "sha256": "e467eb9e97d167acdb52b90a45f94e5d2e4a246fd4d50c12a32e55662d2912f5"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/lighting.webp",
+      "bytes": 695532,
+      "sha256": "ac517b3ca23ef475d58503b97c8cb8e7864d82da7c5faf83b6ef57669ec5c87c"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/objects-0.webp",
+      "bytes": 440412,
+      "sha256": "bb8e9d23e3c36143ff8bd66f4f2f92411cbac3e6615f8624e47350154454400f"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/overview.webp",
+      "bytes": 137652,
+      "sha256": "bd60d6847860bd42b451e483760e25dc2b599277e2463343d18323ed01530114"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/preview.webp",
+      "bytes": 138562,
+      "sha256": "7bace41fc9959456e7bef0ba1b0e5c3e2dd4aa8813aad02085356c7c31c68a6b"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/provenance.json",
+      "bytes": 3515,
+      "sha256": "db033b45ab1c3b9102e4a1bcb08e7121e3e38da63288bb18256dd3fe88e5408b"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/scene.json",
+      "bytes": 431593,
+      "sha256": "cf7534e2e9e20635d882b912a01ff35d9e6d847094307952cd05f3ab61d6119e"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/tilecolor.png",
+      "bytes": 1438,
+      "sha256": "3284fdf8caa8d9ca823aa4fc83e32bf2d8d5c6f2a4efc0b64ed49d27cd0866cd"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/ground.bin",
+      "bytes": 7922496,
+      "sha256": "fe61072e0d250121c836d5edb88b09b515460c4fd6c1b18e415dc5f818194df9"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/ground.webp",
+      "bytes": 285940,
+      "sha256": "1adb5aa3cb3ad62e2fb48e476c57911d1b4b8ef9b6de0fd458f0cca7f667eda0"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/lighting.webp",
+      "bytes": 756172,
+      "sha256": "7c6a87fb5eec1dd462d95590eb530b5675244e36ef140a80591cf5105b63e1a1"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/objects-0.webp",
+      "bytes": 1124456,
+      "sha256": "e91f9f1cc655765d1fe8fa3c0c928b2c90d37ac7a2545b7504f1205fcf47853b"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/overview.webp",
+      "bytes": 100198,
+      "sha256": "3ece4a6ee7fae6b0700119ee2b98457a52cccc2fb6abb46a42be06ddd8bf2532"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/preview.webp",
+      "bytes": 117062,
+      "sha256": "2f0dfa28e4c7e82685b24da1171fe9e48a833aefb6c4a67662e374f6ffe8f273"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/provenance.json",
+      "bytes": 3520,
+      "sha256": "38034f23b8b1f815258812130d6649d35d18c9fcb1ed0671cc7ec51cb74818c2"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/scene.json",
+      "bytes": 753698,
+      "sha256": "e21231201b43856230f7adc00ec235ed82db2502c3060f1ac1ce1144a18c045e"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/tilecolor.png",
+      "bytes": 986,
+      "sha256": "85f58ee2f178a053c5e6b2f3552847c909a3a8297e1a31e5aa5f7c39f6092f09"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/ground.bin",
+      "bytes": 4512000,
+      "sha256": "e941d786151ef4288b07f09782860376e369ab530df82a7acac8ce3bd4e654b7"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/ground.webp",
+      "bytes": 700066,
+      "sha256": "9fd75d4cb798210f8a1632bcd6bd70da47e0c179ec3a5860762a66f876fdfdd5"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/lighting.webp",
+      "bytes": 594196,
+      "sha256": "b09ab56ed8b49e9e420bc4230192a8d5519e11186478ff7101987179487c896f"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/objects-0.webp",
+      "bytes": 2454258,
+      "sha256": "07024b0bc5b43f1d49d28d32d0b13962f79f1a1dec867ad03b7f1a0c9d77bddd"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/objects-1.webp",
+      "bytes": 2001116,
+      "sha256": "f06baa6be7d9536315768061b38b64ed4c5ff4ffd498f214060dc1bd1352762c"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/objects-2.webp",
+      "bytes": 1016784,
+      "sha256": "30db588b839b04f83d55d58b8be24b16207220837a3f2cf7c8b261f50973f8c5"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/overview.webp",
+      "bytes": 187198,
+      "sha256": "e768c73b53cfb15e840ec81da7d55236d46f31af6f1ffb523e7eed18f3cac668"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/preview.webp",
+      "bytes": 175092,
+      "sha256": "d59ff77ffb8b291749939676220c9e211a6e19c432a8702e5262fb3da4cabc2f"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/provenance.json",
+      "bytes": 2926,
+      "sha256": "e986aadfe0aee7d9062ad62a5f6d57f5165d07f288cf644179857e86146a8328"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/scene.json",
+      "bytes": 342711,
+      "sha256": "a58eb9847df9efbe5f38e29beac37713b06e0f692973031af81221829f911ab6"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/tilecolor.png",
+      "bytes": 4695,
+      "sha256": "82b8daf15d5e7ee8f56e2c4a0468de702d803716e42eb814d31573c7c92bd9db"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/ground.bin",
+      "bytes": 4946688,
+      "sha256": "77f4200c102242f72908f81db2df1a045b4a7a3fda8009a1bd78487412506bd9"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/ground.webp",
+      "bytes": 683716,
+      "sha256": "1dad7abc3e150481bba8ba1dc7ed90c15a1bd23c16232efcaedf6e5a2d3ba31c"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/lighting.webp",
+      "bytes": 562356,
+      "sha256": "33f24a481e7fde77259ce36bb49394bf10cb9181a5519556260b790028e14c7c"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/objects-0.webp",
+      "bytes": 1477954,
+      "sha256": "cb1c9436ef62a4b63973c48ec5827112a5dd79dcbace13fba9f24149a5824c5d"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/objects-1.webp",
+      "bytes": 1184732,
+      "sha256": "6338ec0afa7bc17e5770082e294ffa57ad7a050cc51ea891d681caa6e4f282a5"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/objects-2.webp",
+      "bytes": 351984,
+      "sha256": "2e11574b0f722127404bab56f421c88013e2e2847c959002ebfe29e29042b016"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/overview.webp",
+      "bytes": 95068,
+      "sha256": "ea33c1f2fa2ab72722c774a14d218de0e643affad2ab63f434d28ead5fc5d848"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/preview.webp",
+      "bytes": 119754,
+      "sha256": "85ce2f1a9deec96fb7e65a4d9e613989f78ddca37352a2b112dc959a315388e6"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/provenance.json",
+      "bytes": 3095,
+      "sha256": "60b25f6186e230482cb7efde32d301b98cc0ef53d61f09753816cc1a6a80577f"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/scene.json",
+      "bytes": 686709,
+      "sha256": "7ef41f66b5612ff88c4651f8f563815adf0f147c0c325357e2f87431cabd9322"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/tilecolor.png",
+      "bytes": 8722,
+      "sha256": "69b6a0773a71ee1e95253773cf5580f11a2db4b55de8f8e27e94dc267dc94764"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/ground.bin",
+      "bytes": 8509632,
+      "sha256": "4386833bec2b03d4a2413140e053eaac12786952e6dda0db508cafde189f3391"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/ground.webp",
+      "bytes": 781910,
+      "sha256": "294f0bbc514902811a6565b4b98285a9d0e3b300756d7e3b3b543d4d6f7bf47f"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/lighting.webp",
+      "bytes": 260012,
+      "sha256": "fd75c68fc8262371258f06cd899cd0d146dd57cdaebe1519dc275919a9a845b8"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/objects-0.webp",
+      "bytes": 931726,
+      "sha256": "8d208a3a543962d3a7d1c6a2791a27fcac77e3642c767868fa6ac4ec82179b77"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/objects-1.webp",
+      "bytes": 959036,
+      "sha256": "dd7ffbd463fdd76736965ca51507602549ffbfabaacb45807aaed24b692d0f02"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/objects-2.webp",
+      "bytes": 223088,
+      "sha256": "9f7da2e6863a27194c0d59010b1e6dca7442e645200a8806642693fc5da4e52a"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/overview.webp",
+      "bytes": 41120,
+      "sha256": "47a0dd697c5d5a1a0f51a662e4e35a011897abd1cc0b7c6fad2ec920127cce1b"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/preview.webp",
+      "bytes": 116964,
+      "sha256": "1376b982c98aeca39ca8fd3faea99679ac7dd5a367075e3db82debfa2e5ebf57"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/provenance.json",
+      "bytes": 2943,
+      "sha256": "04422ce6e81a32662d2923231b330b4d2e1934e45f94db87b77502fe89a093ac"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/scene.json",
+      "bytes": 991149,
+      "sha256": "a0b5f138bd15057cf1979c8bee748180a11cd9bb40b0d800e76adda7914ccab7"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/tilecolor.png",
+      "bytes": 4880,
+      "sha256": "6742a220bd3f2071eb66d508505e22c0ef53939f4f20022a8c64d9cb3ebbfd13"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/ground.bin",
+      "bytes": 4783680,
+      "sha256": "518e5f9fa23a7da5a9b2a397c8701fc22fbe87ce5d50ade3b22d8d5640415c5d"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/ground.webp",
+      "bytes": 676272,
+      "sha256": "fd715640599976137c1db5731a9cb5651f9bb15cff546dcd550d8593ce000a6f"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/lighting.webp",
+      "bytes": 581984,
+      "sha256": "7da6fb26cc29a88785dc26ce4674f465f2e7e7a83844c7318c7fce76aa5ddee0"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/objects-0.webp",
+      "bytes": 1716416,
+      "sha256": "c0e34f39b490b66156964a53ec9ce231c766ce57fb1b7114d71763fcf65e22db"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/objects-1.webp",
+      "bytes": 757936,
+      "sha256": "b12a1866d12f9a408dea64c7777881c0d1c9a6b1796f96fcea278af17f9523fe"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/overview.webp",
+      "bytes": 137500,
+      "sha256": "ca1c732a820258409c8f11a0e91b47a38f685da3debb2387e9b3c3c8db4475fd"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/preview.webp",
+      "bytes": 150156,
+      "sha256": "8025c0f1c90f7c6f3ea4353b0540e4a676a1406ccb545c2f5c00a306fafa2847"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/provenance.json",
+      "bytes": 2719,
+      "sha256": "9d1fb410b5e78fb77c07e3232d3ef820a08a01296ba93e15053175113fecc531"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/scene.json",
+      "bytes": 590813,
+      "sha256": "d4341a3725c7c4e74687a6c9b7c4185c4880ac230c27d0d406da3f28a6bf03db"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/tilecolor.png",
+      "bytes": 11448,
+      "sha256": "a110582b6e1166a406830b90f13c55730e85d7de0f47165ebb7ca72c91d6acd3"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-bamboo/ground.bin",
+      "bytes": 5506560,
+      "sha256": "14dccbb12fbe3b5e5f7b9b52a7eaf88e8c1e8538e5e885feb2cd46ec0681ab56"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-bamboo/ground.webp",
+      "bytes": 819594,
+      "sha256": "aa166e2a75ea65733dce2e5365f869191478ad7f26d77f06b2db741d9371cddb"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-bamboo/lighting.webp",
+      "bytes": 100272,
+      "sha256": "1b6052c42a3d06e230de08f76b7133eabe33829b0508e3bc729bc814b061dd2a"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-bamboo/objects-0.webp",
+      "bytes": 2240756,
+      "sha256": "7f3f597123ea7023efdb905e7d5d7c47c346025db633c7ba9c8af1010d3d66d3"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-bamboo/objects-1.webp",
+      "bytes": 1766716,
+      "sha256": "da6e3f9634aa16694660ce1c5799da2ad3ca715207cd1291d325aeba2906680c"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-bamboo/objects-2.webp",
+      "bytes": 1957912,
+      "sha256": "87a7602b862b27aada0c524c379d710f64faf29570a4b755c3f8850f91927da9"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-bamboo/objects-3.webp",
+      "bytes": 901902,
+      "sha256": "b7c0a8bf811444dfe5d1119a705d626fb2220dccaf43b9f0973cb3fb972dde36"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-bamboo/overview.webp",
+      "bytes": 184808,
+      "sha256": "2e95be3be40eab348c64236a5d850a0e5b741febe938629b60fd890d19ab264d"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-bamboo/preview.webp",
+      "bytes": 193036,
+      "sha256": "34045b70eeefef4189a84326688b29447fbe8b37053e52c3af214547a56141e3"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-bamboo/provenance.json",
+      "bytes": 3405,
+      "sha256": "5ef4df62ad29d6a74953bb204fca206b387b1aa92c9206b57de799dee8d34414"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-bamboo/scene.json",
+      "bytes": 624821,
+      "sha256": "f9054f6bac1db61a95d3e519f41522a32245acc50012353d6fac7a16e35ba3fe"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-bamboo/tilecolor.png",
+      "bytes": 4756,
+      "sha256": "3ba0d08577817a5c569634521a5e9c975573cda381b254f5d75a6d57289e8214"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-ridge/ground.bin",
+      "bytes": 7750464,
+      "sha256": "b68a374a405ef84232c0fe73c0cca3309be482c2d6fea81782f55962012bad4d"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-ridge/ground.webp",
+      "bytes": 1546838,
+      "sha256": "70890fec8279bdcf74a2013b08dade100c77b943f5477ec1e26fb6583a7a965f"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-ridge/lighting.webp",
+      "bytes": 147454,
+      "sha256": "30ee7e48c3a5c3e77aa85157951b798a41d66a038ae18fe6dab02998ee0542a3"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-ridge/objects-0.webp",
+      "bytes": 1927990,
+      "sha256": "ded507e2255148580e1c3073d38142b9479f2909356982c4c7b5a5666c19a392"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-ridge/objects-1.webp",
+      "bytes": 1743238,
+      "sha256": "8fb321f32a558dda0840d5be0a4ab2c9b0a2f8b6e7dd579679fae94d79205058"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-ridge/objects-2.webp",
+      "bytes": 2010652,
+      "sha256": "e98eb45c1609b5d5c2ee3c4887ff28d1d010f4ba8ac110bc01048207c9618e36"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-ridge/objects-3.webp",
+      "bytes": 1885748,
+      "sha256": "ca8e84955f806a3fc5de31266a1cbbb5e0f64d4813a35a70d4a0b05de4381336"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-ridge/objects-4.webp",
+      "bytes": 566002,
+      "sha256": "847e3697c9a69055c628b4088614fbb0f1aad8c4d9bd41773d3b5bcd16f5c3fe"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-ridge/overview.webp",
+      "bytes": 216758,
+      "sha256": "0d08a357648ffec30ac279193d509919c5042e63d2a7e263a44b0640c44c639b"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-ridge/preview.webp",
+      "bytes": 210948,
+      "sha256": "fe8d1c54db0a66a53e4c969251234c988e84f730f8df2524617bb119b3211dcc"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-ridge/provenance.json",
+      "bytes": 3406,
+      "sha256": "81937cb42501830dc05fe07f54cba1c801ae3efb4b9d5b0ed52cab17efb3a008"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-ridge/scene.json",
+      "bytes": 925235,
+      "sha256": "cdff637c6ae8b1d4fe65b83a12f7c6658cc476fbaab798e19824826947f16552"
+    },
+    {
+      "path": "public/assets/imported-maps/forest-ridge/tilecolor.png",
+      "bytes": 8759,
+      "sha256": "918f3f28954f9aaf023aca8aa9fd442fb443a6e6523d87ddd22f99534e713a2d"
+    },
+    {
+      "path": "public/assets/imported-maps/payon/ground.bin",
+      "bytes": 1996608,
+      "sha256": "e6b0f8b38f5338b3ea8dd6aef116e13b3d5804e2c1349bf0bf48c31cb11473c3"
+    },
+    {
+      "path": "public/assets/imported-maps/payon/ground.webp",
+      "bytes": 214252,
+      "sha256": "fe497a5c94879e5229280aae87da1a38a8d7c320f21be2b8782bb4443512984c"
+    },
+    {
+      "path": "public/assets/imported-maps/payon/lighting.webp",
+      "bytes": 266372,
+      "sha256": "7da574934c256de24bbbf405993daa5a3e64034e6b0f5bdc9a1493d610ccc1bb"
+    },
+    {
+      "path": "public/assets/imported-maps/payon/objects-0.webp",
+      "bytes": 74820,
+      "sha256": "1d7c78d5f960e4ac1677545b62e493e8ae492f866887ff2731d17636a4e546a7"
+    },
+    {
+      "path": "public/assets/imported-maps/payon/overview.webp",
+      "bytes": 115612,
+      "sha256": "04c763bee5bd856a614c2fcd5b9a58d08fde22bf500dbc689091a28b56005a56"
+    },
+    {
+      "path": "public/assets/imported-maps/payon/preview.webp",
+      "bytes": 116526,
+      "sha256": "27a13144d88ed9c6c1a881b58041eb14ce3b4a38a72470d4e6655967e0c75b2e"
+    },
+    {
+      "path": "public/assets/imported-maps/payon/provenance.json",
+      "bytes": 3520,
+      "sha256": "f51cbe3bd2afaa56acd2e7618dee36d0e4d9e5dcec56bb70e831dd32869817ba"
+    },
+    {
+      "path": "public/assets/imported-maps/payon/scene.json",
+      "bytes": 173329,
+      "sha256": "3f3796e5cd7a3967b16b73f9c27521cb53f13f18e9637647f1e4e32d222988e6"
+    },
+    {
+      "path": "public/assets/imported-maps/payon/tilecolor.png",
+      "bytes": 1624,
+      "sha256": "452e9bf1090929e252333365faf560a3cedcef76de74083f955176eadb22f0d4"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-shrine/ground.bin",
+      "bytes": 4435200,
+      "sha256": "d591ea54fc0bd8d325fba90a14383f04cd124f8e05eb3f70b8a1ea37b39edd42"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-shrine/ground.webp",
+      "bytes": 214252,
+      "sha256": "fe497a5c94879e5229280aae87da1a38a8d7c320f21be2b8782bb4443512984c"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-shrine/lighting.webp",
+      "bytes": 507504,
+      "sha256": "1843890bfd4fece54eac4ea0c34be8c7b5772b72f097d2ece63d2a9bfb2b8de4"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-shrine/objects-0.webp",
+      "bytes": 463144,
+      "sha256": "d80b950f3282c02beb69ebac404b65da7f17edd19c3d74dc8405c017d29c7c25"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-shrine/overview.webp",
+      "bytes": 134382,
+      "sha256": "e2f916c4f2f2579e31d0af39bcb7bc3913a307ff0564977c8b959e67bffe142a"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-shrine/preview.webp",
+      "bytes": 136408,
+      "sha256": "68357022a7bace72dcafbac72bb709ff4d9c91342c24a4d7ec67e7d710fab526"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-shrine/provenance.json",
+      "bytes": 2938,
+      "sha256": "358d3a0a193abbc4c7c1eba6d65956075ed23adcfd00b2f8847dcc0063beadf3"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-shrine/scene.json",
+      "bytes": 352531,
+      "sha256": "a7a6cfe453a77db8d4366c7adfb2cc20c34b4a483bfad0d3b69012f6843ba5c2"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-shrine/tilecolor.png",
+      "bytes": 1393,
+      "sha256": "35b2c96917c79145ed7804ec337f7409e5c99feee55bba6b4b4c88f0e0116da9"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-sanctum/ground.bin",
+      "bytes": 2878272,
+      "sha256": "ecde62990896796ecc8016ef0a53184d9fa477fe36a02b53167faabb480400d5"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-sanctum/ground.webp",
+      "bytes": 299724,
+      "sha256": "136e95d6fa4e94de5d1cfde7d4a990306c2827a02e06b0c630f8f7e1cf164d58"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-sanctum/lighting.webp",
+      "bytes": 363826,
+      "sha256": "bc6ad9599700490be34e39c0b89b8eb513ddd809ff8dc7b8a8b3acf20b57aded"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-sanctum/objects-0.webp",
+      "bytes": 2886180,
+      "sha256": "0e529fabe801938246edcd6229de3ffb1d2c9a8453ee32cbe4a57b82303e08c5"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-sanctum/objects-1.webp",
+      "bytes": 1101952,
+      "sha256": "f9c912c495004a2683e83245445c93f9605813b09880b550a47decd735b459e7"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-sanctum/objects-2.webp",
+      "bytes": 110302,
+      "sha256": "3a02a45b7f17cbbeb4eaf6e97ec842f75fee68c2707e03a3292283d306136e9d"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-sanctum/overview.webp",
+      "bytes": 54972,
+      "sha256": "be307a8b91dff218679bff84bffb7492634cabbe18bc9c8d679e215b24495467"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-sanctum/preview.webp",
+      "bytes": 128762,
+      "sha256": "9e8797efa5da27dc1d0db74d130dd3ef39094213c5a1861795586584ad475d8b"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-sanctum/provenance.json",
+      "bytes": 2941,
+      "sha256": "0b8245f4f100d1e426f5313a6016d01c2d1b9aa0139ad2be9c24658b2bcb718e"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-sanctum/scene.json",
+      "bytes": 351437,
+      "sha256": "7f46dba12ea49576867a8292539cf9991ef7c5867be1bbab625836c53b2c973b"
+    },
+    {
+      "path": "public/assets/imported-maps/payon-sanctum/tilecolor.png",
+      "bytes": 3751,
+      "sha256": "e870da2edd91088dbef7003b8bc8bddd9e9998e7aaa0a838991923acd69fb33b"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/ground.bin",
+      "bytes": 899904,
+      "sha256": "7f322fbd4898eedf9eeb70c0ff90c632549aecdf698e4b2cd318cb137e5e04ca"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/ground.webp",
+      "bytes": 995212,
+      "sha256": "d399c65578a63082e511578b699dd28f6116c5b4f6c418afe4dee779c38074ae"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/lighting.webp",
+      "bytes": 9034,
+      "sha256": "47f576c1c71631c3339bf9cb047e28c5ae06512181b23959ac2c79c45dfb43de"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/objects-0.webp",
+      "bytes": 1059326,
+      "sha256": "351af66941298f216fc9c751c52d00f5a5e56807d390d9ccae0357580d088b1e"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/objects-1.webp",
+      "bytes": 1989186,
+      "sha256": "2695434337b72f2baa23a3320024c15271151002fd30080916dda62108caf76f"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/objects-2.webp",
+      "bytes": 133272,
+      "sha256": "3c7affd507c9363b0b4f535f90ea3f17717f0cbaefaa2a1886f6a25e46948ecf"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/overview.webp",
+      "bytes": 176870,
+      "sha256": "25bc6e9d1c48b151407b12d661503c8af7e8f734bdf5b1006cefbc846495ab88"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/preview.webp",
+      "bytes": 189130,
+      "sha256": "1933be8061b2fe1889c76d383d764691b7e033fbd5ca9bda03f43186d978e94f"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/provenance.json",
+      "bytes": 2966,
+      "sha256": "d2ec859a224907898d6cc55e6da8964aeb996a834a2de048afe2c937613c078f"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/scene.json",
+      "bytes": 123373,
+      "sha256": "e39d83cee6d4d2cb6b48eecbc9ef9c8ad5cb55668ee70a4ff8d0c47221782a29"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-quay/tilecolor.png",
+      "bytes": 719,
+      "sha256": "5f0a55e68c28bcd6cd025d268a6811b0e217da8ac88f1959ce8151f6cf99cc50"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/ground.bin",
+      "bytes": 4320000,
+      "sha256": "709332e1137c008ee1b22d9b97b9ed83df8867214b97f9863b714615a7a66dd7"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/ground.webp",
+      "bytes": 789998,
+      "sha256": "1604226671eb0391b1d806e4ef87241d1327681bb30845876b33faefbb58ab8c"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/lighting.webp",
+      "bytes": 37036,
+      "sha256": "e0956b357507edc7a9b0a64870adfac5b12a83c9de0725b0e517b73034f69cd4"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/objects-0.webp",
+      "bytes": 2313034,
+      "sha256": "544253c22750a07f6d5135f6cea6cb2970b5aaa3d0174e982a02179bbd3c74a3"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/objects-1.webp",
+      "bytes": 1577332,
+      "sha256": "436e1a6d593ec3f8b4046b9bfb44ec808acbafe5bcec64ca5565a57b5930c5ac"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/objects-2.webp",
+      "bytes": 250090,
+      "sha256": "191c253b692dff524b74926e1cbd42115814ab095a3d13ce850ede0c15ba4f7b"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/overview.webp",
+      "bytes": 110464,
+      "sha256": "48a9f49a408228530e1be4946893f32e94351e325199d7ff39bdfded9bbeed87"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/preview.webp",
+      "bytes": 115780,
+      "sha256": "90d1e80bbade8d5bbf1782670574300d5d0f4d4f103fc2af9005705b0d0eaf9a"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/provenance.json",
+      "bytes": 2942,
+      "sha256": "3bd2180a0c30b8ec07b9df0935c24f8fd0cbc0f5139e94d1b1456c1bbe8fce85"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/scene.json",
+      "bytes": 418976,
+      "sha256": "4f75eca5034f58206b16ba1da53bcdbb54141e82c14eb55827bda9a8b62aeaed"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-shore/tilecolor.png",
+      "bytes": 2092,
+      "sha256": "6889ba89e749ae0d045f39038aeea4ef5eac6939b23b2009f802d304abc93691"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/ground.bin",
+      "bytes": 4397760,
+      "sha256": "dad0630a5172f88fffbc12d94fbfee77a8c917d8e4e4be6fe385874901c16972"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/ground.webp",
+      "bytes": 650776,
+      "sha256": "cb5f004ca1edef09747dd46104c41e7c76be0f51dbae71792b0d07d776297caa"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/lighting.webp",
+      "bytes": 599268,
+      "sha256": "1a6b2db3103591b2c4aeb848ec896a1a60ad5d9d473e428eb43e6a9a25e3c771"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/objects-0.webp",
+      "bytes": 1743376,
+      "sha256": "1b9168211b68f6d438e48ce9c8f89bfbc42214d78d82fbae41d8f6d15efcabc5"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/objects-1.webp",
+      "bytes": 714724,
+      "sha256": "1cecceb3e34691bc5581f41464bfa53bb323b1e7ac8c16362f2b2133b9ad3ed3"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/overview.webp",
+      "bytes": 219450,
+      "sha256": "3a3b5e7f386df750af26f41772ada0b3906a1ddcf39bcfe1bdcf6a28d76ff846"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/preview.webp",
+      "bytes": 229346,
+      "sha256": "41f6890e4dad55cec7dd47ddee9027160d2758e83cbf23016f80be9697a983ca"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/provenance.json",
+      "bytes": 3093,
+      "sha256": "5f218a01c62b9be7eff79362272a2fc9ee8b077b6780e7b5dd4953b16c05d26a"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/scene.json",
+      "bytes": 463283,
+      "sha256": "1b589f3ba30defb4a4c8375e117e2f694f7e835e6deeebc626fa5d15dee2184b"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-island/tilecolor.png",
+      "bytes": 8820,
+      "sha256": "e02e02ce2415bb05265ccb7d775e91da2849c25203bf03e20c7a655c8218cedd"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/ground.bin",
+      "bytes": 2955264,
+      "sha256": "2f7ac29874460d00051ea37a4f24e74b6f74cf589a594ac6e6b7d5a60f88f872"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/ground.webp",
+      "bytes": 654682,
+      "sha256": "4d825bafff43604ab7a001374758429cd17ddfd47d501a8b920c357fec1d4a8b"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/lighting.webp",
+      "bytes": 436982,
+      "sha256": "707b0c7c8c514f1fb5ff29fd9881fb7e05313b51c6040c2381e6f29defe205e8"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/objects-0.webp",
+      "bytes": 1942568,
+      "sha256": "ef7721d68aadad2ff421dbeb43b60ad0b8f142bcb09fd5e06beca00303bcd28e"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/objects-1.webp",
+      "bytes": 750766,
+      "sha256": "bee0f4cea2096076c7db20216c2190adcf96ba37febe2865ea1c3b25494e2605"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/overview.webp",
+      "bytes": 158380,
+      "sha256": "cfc3a47393d49bbd9f6378c93f90afe6c6fbe83d2b6fa9a55cbfff4622621eb9"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/preview.webp",
+      "bytes": 176188,
+      "sha256": "b0aa4ddf00fdb8e8f30258f12cf61608170ed607adeea2d43b19cdbd7c59dfa0"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/provenance.json",
+      "bytes": 3092,
+      "sha256": "ea0ef8ae17b0bfe8a7cc23914050511b76f9536f9e5469aa9f7d4b4be56778dc"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/scene.json",
+      "bytes": 386933,
+      "sha256": "cc85f810d7f4f6804c1cfb9c96656b7ecf612dac6d0ae4c3260284c08ccf268c"
+    },
+    {
+      "path": "public/assets/imported-maps/turtle-palace/tilecolor.png",
+      "bytes": 2110,
+      "sha256": "737579d3d097421e9460fe9cde783135bd406a84a7c04b44ff4ad7b324c2f453"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/ground.bin",
+      "bytes": 991296,
+      "sha256": "b9703507d0a1e8132cf0ee0bf7c98286842f2453ad25cc81c398d4ea018c8ff9"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/ground.webp",
+      "bytes": 649146,
+      "sha256": "2988dcae0248207482d2bf4f6f05f2e096c2bbbc4cd60d8ab5cccf52dc010b26"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/lighting.webp",
+      "bytes": 138610,
+      "sha256": "fc7e5a642f4e174556642a06f5583be9648441ee6e1e62ea2555a26dc22f3c32"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/objects-0.webp",
+      "bytes": 829870,
+      "sha256": "98a070cba3fdda52e73a53bbe0e04b635280f0a4be46150b9d42b9c6c082c4ef"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/overview.webp",
+      "bytes": 27892,
+      "sha256": "d14e73b27de12c2b5431c1236689b7ce6c546dfb93e398d6a6fe68a377acb5c6"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/preview.webp",
+      "bytes": 42382,
+      "sha256": "af69e98fb2dbbc82e6f88e740145e0d0825aed3727e12c649f7280e9dd81544c"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/provenance.json",
+      "bytes": 3332,
+      "sha256": "ff397abee6e5690b06b133c7beaa36a579b6452627779fffb77b11e49424d9c4"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/scene.json",
+      "bytes": 170074,
+      "sha256": "f38b4efd9cc682cc3901d10c629fc0275a9cfde37d3b7d8d5c72ac191b440b9d"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-ship/tilecolor.png",
+      "bytes": 570,
+      "sha256": "1a62b5422c0502212cc8e7a4ef458dac9412eab08a97044ec586234c8be7a48b"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/ground.bin",
+      "bytes": 1056768,
+      "sha256": "099afb8b7a567df5d28810d8bca0aa3037a51fa1e0db17713da3060c2b0cabb1"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/ground.webp",
+      "bytes": 543768,
+      "sha256": "6c6d7beeb732665610492ad9151dceea6ac178f09f5bca7c92ca2f73fa865e03"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/lighting.webp",
+      "bytes": 126744,
+      "sha256": "65ef86cffef5e77e044ccc5dc82d954163aee2219271fcc0b9683ea4cfe3ea73"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/objects-0.webp",
+      "bytes": 789056,
+      "sha256": "a992bee78b40190c537ba4179e2db6cf91d1b8049da4ad0cc8554a6a32695051"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/overview.webp",
+      "bytes": 31088,
+      "sha256": "cd8edbbec7dbe858a9b9deeded9d0be3b684145d362d7061e7546ca8ee5a014c"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/preview.webp",
+      "bytes": 44326,
+      "sha256": "6ee5a1e2adfe1338aa9737d27e4cb9323b651fefb218e9404a18af84597480e0"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/provenance.json",
+      "bytes": 3292,
+      "sha256": "793902b698ef264e245b9116f95915bd3dd9d4fc2c5865f71b2207e5a84258c3"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/scene.json",
+      "bytes": 178777,
+      "sha256": "0f023d5020aa4b5536a623efbcb4598eac624ec9e8d88b8de3078efd3d64d985"
+    },
+    {
+      "path": "public/assets/imported-maps/sunken-captain/tilecolor.png",
+      "bytes": 601,
+      "sha256": "acd4886f136063c6c1d73a0211a511c4afc17bb8df68a3a98ea699262397d5b5"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/ground.bin",
+      "bytes": 7699584,
+      "sha256": "e1f5f88d6572f16fbc8f8087916d6dcc988958fbbfc6a568f16cd9732687b14e"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/ground.webp",
+      "bytes": 768162,
+      "sha256": "718f28878344407435244c801fed92faa2ac6bd025df04addc096a56a759fb64"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/lighting.webp",
+      "bytes": 55196,
+      "sha256": "3a58cddfa51042eab79eefec03d9b4095d261db3223266827a7375850682c32c"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/objects-0.webp",
+      "bytes": 1637442,
+      "sha256": "72f0ee7f8cc68a79442ee51430280eacb1d760e144d02cb829482251d3a2d3d6"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/objects-1.webp",
+      "bytes": 366548,
+      "sha256": "251518b107f47337abe65c90215806e814a4694ffd081f64b7a739ad0a06d303"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/overview.webp",
+      "bytes": 150182,
+      "sha256": "5a1697506129d858e349e607bb5df0bd342a39ae818df3d9393e329314d83431"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/preview.webp",
+      "bytes": 176990,
+      "sha256": "a1ec55cad20faa5829797a9ee1e9cb3c99f0634397f639b2358069fa7cbbdfb9"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/provenance.json",
+      "bytes": 3406,
+      "sha256": "9afd6a1aab1227dae3c40544cc0ea152655447917842770f1078305953975cf0"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/scene.json",
+      "bytes": 658276,
+      "sha256": "66625cbd0467a0d92949b81af993bfc8bbed9dfda787688dcfb92922f5f732a2"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/tilecolor.png",
+      "bytes": 12286,
+      "sha256": "c6c3e618fc1060663d59f06b6e8a26ac4ecfff176e91102b4fb638ccc67bc2e9"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/ground.bin",
+      "bytes": 7754496,
+      "sha256": "117e78fd0e5351578b8e1bff37a3099119bee0ea1e7120d3237380f37c65d0fb"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/ground.webp",
+      "bytes": 1621176,
+      "sha256": "206364053540c246fee49406fc3b803d97b2fe50e58bbc1fbd8539f8a9dae668"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/lighting.webp",
+      "bytes": 41078,
+      "sha256": "9829e70247dbfc3655de0286f38c1e262171ace57fcf13d0820562b9f7a86ba9"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/objects-0.webp",
+      "bytes": 1449772,
+      "sha256": "d90d7fa832916ca618c33542986fb4480fefe344a830928f342a116c21bf8e5e"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/objects-1.webp",
+      "bytes": 165616,
+      "sha256": "6fe46eeb368aaea57857f106a6855a8f9d58fdb663ac02492a9d8a78ec250038"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/overview.webp",
+      "bytes": 166298,
+      "sha256": "8dd2e9824b53f80fc618a9ab2672d5c5e525a45a035d8db55c6970a975886c37"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/preview.webp",
+      "bytes": 182986,
+      "sha256": "3ffaea5da457eb588c34f5b8df1debf3a638bd7bc75d2f54d9d04f87e74904a0"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/provenance.json",
+      "bytes": 3406,
+      "sha256": "b21fe043872aea34e757c082f789fecf9340ae063f37e8cf76414fc7908fb731"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/scene.json",
+      "bytes": 850268,
+      "sha256": "179faab8c8dc54e62939fb8d12d8cb39bc9ebba9ed8e80e025e8b84eb6401f39"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/tilecolor.png",
+      "bytes": 12785,
+      "sha256": "7551a5a59d73d27c98eb29913fc3fcba4f895269c123a0244ec6ed40d824bd8b"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/ground.bin",
+      "bytes": 7833600,
+      "sha256": "a5e5e5f4cc4aee370ed764146567c0aac118073c4298994c2c15e225fa56d537"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/ground.webp",
+      "bytes": 718836,
+      "sha256": "5a4acadfbd66c09a3c758cfbe28cee50a04e041c6e2635a4ddecd2efb05a48de"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/lighting.webp",
+      "bytes": 57304,
+      "sha256": "6ada6b5099828648fc6e3c01583e14179d6cdefdc138514c4ddd91891c0b992e"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/objects-0.webp",
+      "bytes": 1211014,
+      "sha256": "52684decb22f9dc71d814b227c5b430bab681f05b017eb6c066d4de3bb4fd8f3"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/overview.webp",
+      "bytes": 158882,
+      "sha256": "0e3c913b8325a414ceee2b179b3fc7513839e9a803298e371483f7bc0c8cf7b8"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/preview.webp",
+      "bytes": 175548,
+      "sha256": "33882d50a1165d83194526a2e5ddfdf3427ec0b2698b8ed95f52189699362bdd"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/provenance.json",
+      "bytes": 3404,
+      "sha256": "09e7be49ae72ca875cbc28676bfbadd2e1c6af184d6e51cc6b4299738ae8dfb9"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/scene.json",
+      "bytes": 638772,
+      "sha256": "3dc5a2dd0c275dfdc0cf470093532f3351e6d8dfb855de6a3f083788b2a4eeeb"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/tilecolor.png",
+      "bytes": 11768,
+      "sha256": "1c667fb3c4949f16256f1e5ca9e4dbaf17dbf6010935cc295bd959aa811a2e98"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/ground.bin",
+      "bytes": 7809600,
+      "sha256": "27d3f23c6d16cb51271ce24efcf9bb5e830a4328fa27907c22af72ae6591d7d6"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/ground.webp",
+      "bytes": 2262074,
+      "sha256": "b5d055d6a6077501db92c461a90529eecf570e69ad076b623f4f21edc0f5d963"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/lighting.webp",
+      "bytes": 44982,
+      "sha256": "b9b1f1f2bb521e03d8f13bf357648758bb9e26d36ea07a23c62ff156655d0dca"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/objects-0.webp",
+      "bytes": 1398274,
+      "sha256": "7d0b99b2a06b007511f354eef70ca84bcd79ddee24d10fd197ff8bd735ae4ac4"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/overview.webp",
+      "bytes": 162312,
+      "sha256": "ac7b6334c6556b8319331d018cfb0488a4957b54c52a027a9b5e8a12e5dfda4d"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/preview.webp",
+      "bytes": 171496,
+      "sha256": "74bd1deb3b4ed326d6eca5b357e0e3fafcfbba9001fde63eda0a612e84729c64"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/provenance.json",
+      "bytes": 3402,
+      "sha256": "001ce1e130ce4dac5ae728071421e0bc00493fc73dadd6889f0beb3606f8d73c"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/scene.json",
+      "bytes": 857336,
+      "sha256": "e11cdac96cf02066786df5630b32e8e7884d7d01a52513227203ee91f2b03a91"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/tilecolor.png",
+      "bytes": 7874,
+      "sha256": "4a8c481234641c20d2f303e4975a9a25d63f18f7345aacb73417ea4bfac636a5"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/ground.bin",
+      "bytes": 7711488,
+      "sha256": "0b75c606d4914cbc558c58b38cf7ed7b6bce26c2a7d06e461f2abe088d3e4c3f"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/ground.webp",
+      "bytes": 1459916,
+      "sha256": "22833778fa3479c57a7e015d12f6a981e6a21f275ec02d5e007eecfe8ef1ae2c"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/lighting.webp",
+      "bytes": 46536,
+      "sha256": "e898d9777d124605831496ea23a126e66f2df29e19c0b0ddb8e24e52ec3ca659"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/objects-0.webp",
+      "bytes": 1172212,
+      "sha256": "1dee10a8e8b0e6c45cd7b8b712ea3dfa0408ce325a7b3c9beade0dabd4f9f61b"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/overview.webp",
+      "bytes": 155518,
+      "sha256": "88093fe993df11896504764e3c90f86cc06d4cd282b8d219c16bb4ff7c8a38e5"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/preview.webp",
+      "bytes": 169950,
+      "sha256": "fd53848f245efb15ba16ee00a7efd2f46cb6113fedd2d66fc8cfc62e9c22d1da"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/provenance.json",
+      "bytes": 3404,
+      "sha256": "9b2df37c12cd72b6fe2e8cb13e5651837ab2bc1b3cf712e286810b13390f649c"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/scene.json",
+      "bytes": 814400,
+      "sha256": "d9c35a8b6866f62b80bdfce046528255b12ff5cbae017c9147a8a6406b171f0b"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/tilecolor.png",
+      "bytes": 6735,
+      "sha256": "b64698f5d458ed3e509e770e3b2d497b2df40737666fdf6dc32ccde4fd93ef15"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/ground.bin",
+      "bytes": 7616640,
+      "sha256": "674a6abedf716a096f1c04e4fd69a84e47a1c2b059bb0dc2aa3499337ee772b1"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/ground.webp",
+      "bytes": 1741174,
+      "sha256": "21ed7e065d08ea9fbd8444af8c64dd3e3ce917cba10dafbdff61c2f1c3523490"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/lighting.webp",
+      "bytes": 28754,
+      "sha256": "f53436f2066a6bb4e56a34dbb3d4b23c9bd406be0f84cdb5677b7201e9b156e7"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/objects-0.webp",
+      "bytes": 604222,
+      "sha256": "b09c5c9c4d233e9be17c1dbf5d86c74caa40f6ac6305e9c96e69a9e24d7db27b"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/overview.webp",
+      "bytes": 123736,
+      "sha256": "fba2830bcbe9d952917728af91c9c98639b13b79a46701228326e1eee5c4ce65"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/preview.webp",
+      "bytes": 131924,
+      "sha256": "f99d78985ae8622efd689e90f253c0564cf32ec16195f62eb42661fba1b3d126"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/provenance.json",
+      "bytes": 3405,
+      "sha256": "502094ddee0b586a0f3ad65fb6a0e50ad7d242a56696416934a320ed84bc6af0"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/scene.json",
+      "bytes": 828487,
+      "sha256": "c20a0e420e4d87a12090e1a2c59efe0fcd5690689e5f370fde63ca2375c52d06"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/tilecolor.png",
+      "bytes": 10447,
+      "sha256": "6af625a1d5d7bf8f1b3fac9aa57c114b4e3791870bc3594a2ce9322372357616"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell/ground.bin",
+      "bytes": 4435200,
+      "sha256": "0288c4c20bd6e975831708080503c20131dee5c8a89cdd51b0a7221f579762fb"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell/ground.webp",
+      "bytes": 242048,
+      "sha256": "250226aacb11f0c54d1924e8285afce3c94a258bf8233362aac9030e665a1f84"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell/lighting.webp",
+      "bytes": 469662,
+      "sha256": "fa7739d4e5d145ff0a756df775b81ce683bbb50a41e65eafa94e5e6d195857c9"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell/objects-0.webp",
+      "bytes": 429662,
+      "sha256": "5b4c648631bc01bd53dfb21d14d03d8cce85283f41f7f6ec51f4373baf9bb9ea"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell/overview.webp",
+      "bytes": 93990,
+      "sha256": "5435ae565f5fbe996e300199701df66659cfae1050cb856b25764b68abb18fb3"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell/preview.webp",
+      "bytes": 107800,
+      "sha256": "54065e90e50083f3bffc225e6d006e3fcf28a88da0671d08868f675fb2dc26d5"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell/provenance.json",
+      "bytes": 3533,
+      "sha256": "6c21d8f8971ca92fcc91864811789049e8a26fc2aeedd17dfe049a7f78585080"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell/scene.json",
+      "bytes": 399640,
+      "sha256": "85f7ab77bcdb88ba111c635b8e08011bef1d80ad86f57696177b5a006026d86f"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell/tilecolor.png",
+      "bytes": 3862,
+      "sha256": "69e48c27fb095db93e2f3b80c3956b398027e44e4730a473e05ef88094d50739"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-2f/ground.bin",
+      "bytes": 4435200,
+      "sha256": "c82b54662c3a03f67e5e4718e8b6ef6db37881d6503e7c13acc1edf34ad75d34"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-2f/ground.webp",
+      "bytes": 243114,
+      "sha256": "8f0fe2728cdc21dc8d44ee225ef892c69c454d0feba64dced0a2bcb7e4fd2093"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-2f/lighting.webp",
+      "bytes": 523904,
+      "sha256": "0309c676f4bed2c9ea345c0a0c67feccbdf237e66cb89c261386c6967462a819"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-2f/objects-0.webp",
+      "bytes": 844130,
+      "sha256": "139d481b220364b9b666d90848ef44eb8dd8ba14680668882af6add9e8baaa83"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-2f/overview.webp",
+      "bytes": 99840,
+      "sha256": "4bf1b5e4011ca747a8427be3e8205dd8cc34f9509c72c20d8dbbcb608f6a10f5"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-2f/preview.webp",
+      "bytes": 116434,
+      "sha256": "9cd383fef131c5252ed937eda15ca1e32b5b53f21de11517b789bedb50d80ea7"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-2f/provenance.json",
+      "bytes": 3089,
+      "sha256": "8b7c75ad0598f6bcac3d049d2b52e1bea576d18ebeec4979a7342e5ba2a2ba5e"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-2f/scene.json",
+      "bytes": 497303,
+      "sha256": "b322c7be5a84460332acfaf60b35b4826167591ac4fd4fe76390f03cd59e9923"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-2f/tilecolor.png",
+      "bytes": 1888,
+      "sha256": "d56b97e249635335dce9e0730f8fad2957714838f725ba84dad8e97c67fbcdb4"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-1f/ground.bin",
+      "bytes": 2694912,
+      "sha256": "0efd7d5fd3c06085a7821af42c41cdbaff1b315ef429a1a6cc1f1a319d411250"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-1f/ground.webp",
+      "bytes": 241902,
+      "sha256": "26b2ed0f1bc36ef580b1c29805d599e4d80589ae157a37bbe64684a1e9bdcabc"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-1f/lighting.webp",
+      "bytes": 161426,
+      "sha256": "e0e7d35613e94a2bfbffea55a8479316bf9c9452a9633093c360077e66769d92"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-1f/objects-0.webp",
+      "bytes": 20454,
+      "sha256": "65ccfd8067861c9026a189e22313ac4d077800448e08f126b479bdd888f7be8e"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-1f/overview.webp",
+      "bytes": 47080,
+      "sha256": "cd89a5a8d8974b1427f2e5a9aa3af69ab8c5978e3dd1b3c01fc887df53706493"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-1f/preview.webp",
+      "bytes": 48824,
+      "sha256": "36037fed60dadf290e9c06bdbef7794e459faa6a999f4d6481f7b07fbda92150"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-1f/provenance.json",
+      "bytes": 3538,
+      "sha256": "c9d6011671014a950709e4613f26e0e4e27f42ed595d6206b6391e3816a1c09f"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-1f/scene.json",
+      "bytes": 128265,
+      "sha256": "9a2901998da19ce71bffd454a5be8f7f3d558f062462701801647a94084659f7"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-1f/tilecolor.png",
+      "bytes": 1434,
+      "sha256": "ecee2c55c261cf0d49662798663cfa12eb9f4b579ed40116be3260580c97f266"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-dungeon/ground.bin",
+      "bytes": 1514880,
+      "sha256": "aee7c75276bbc05146de3d05ea20f40fd585883fb122afdca6d024489df2b22d"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-dungeon/ground.webp",
+      "bytes": 225382,
+      "sha256": "da4f580d530ac28088a30a2b43cd06c8226d018439fec820969174060a21164a"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-dungeon/lighting.webp",
+      "bytes": 127254,
+      "sha256": "228d543c597eca85d1448a7d88a9101fa40e5cffe22685d39f7527794c453b4c"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-dungeon/objects-0.webp",
+      "bytes": 78610,
+      "sha256": "8b74bc99205beb268a7ac460738367636e489b0882b2c8465a599e193524f4e8"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-dungeon/overview.webp",
+      "bytes": 168474,
+      "sha256": "f92119624c53fbbb597c759b86ee98be2fa623e489bbf9511bae5bbd87fa7a96"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-dungeon/preview.webp",
+      "bytes": 169222,
+      "sha256": "9b68854e264cbc2b0d7049ca72df8553eafc00a4e9d418c13b3294ebcb902a6a"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-dungeon/provenance.json",
+      "bytes": 3386,
+      "sha256": "5f1317a96ee77f901d214270ef875f2964c368679a148bbfe0b26d2cb9cfd1c5"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-dungeon/scene.json",
+      "bytes": 218035,
+      "sha256": "16195b172665a9815f0245abc087e522beb3ce2951d8945ed9fcb4341c91b935"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-dungeon/tilecolor.png",
+      "bytes": 685,
+      "sha256": "6c5d878b5caee86a8f54045681fe7e1c023f2ed89b27f744580ffcae4e03ce6a"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-crypt/ground.bin",
+      "bytes": 2571840,
+      "sha256": "cba9f34d186e5f26588c09d9f44c4cab503e6402c20abc16864ac9aa52341241"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-crypt/ground.webp",
+      "bytes": 222256,
+      "sha256": "19272b931bba5b92d8db6c24b0748cbb5ae915d604f8609a75261083acb172b8"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-crypt/lighting.webp",
+      "bytes": 473872,
+      "sha256": "d68a4d6e055ef0d6053fea6970918474bf27d9251200e309055d85f41649fdc3"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-crypt/objects-0.webp",
+      "bytes": 109130,
+      "sha256": "99e1a801c99ab8b3d2cb91742dcef7abb362f3d0b230fef509cb8a4558026a4f"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-crypt/overview.webp",
+      "bytes": 126474,
+      "sha256": "81fb9c8fbcc3857f23e113452d21d54cdce4daacd4c4d73df4172a548bfac79a"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-crypt/preview.webp",
+      "bytes": 140908,
+      "sha256": "34c4e20c9905d0640d48dae917b9e2420a0cd9b3306af2a74f04e8b5de7034fa"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-crypt/provenance.json",
+      "bytes": 3536,
+      "sha256": "5ea901bbd36f27a200371188eab944797820aa0a006bd6eebd5310b3e3379cbf"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-crypt/scene.json",
+      "bytes": 204996,
+      "sha256": "2bf8340ca5cd761bf4a8c68429614ddb8e49a357f3f384a76f64b7369fdf8a94"
+    },
+    {
+      "path": "public/assets/imported-maps/pyramid-crypt/tilecolor.png",
+      "bytes": 357,
+      "sha256": "f38bd6de2996aa50ad81da13b37476ba05b6359ed618588643e9278d7b8a696b"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-hall/ground.bin",
+      "bytes": 5676480,
+      "sha256": "93cf7117f2c5d7d57bd4f358f49894bf27b42462075101c9b544fa864cbcc076"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-hall/ground.webp",
+      "bytes": 424232,
+      "sha256": "8d01274af9a2c20f27bcea062917e30f815aeb2cfb7f0e351f54cff79f066050"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-hall/lighting.webp",
+      "bytes": 1006442,
+      "sha256": "b225f4e87e6206291aba4a49dd76cc7f1901aa473045da5f2c39ece9ab43baa7"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-hall/objects-0.webp",
+      "bytes": 238148,
+      "sha256": "e66c37bccbb10243ffc238244334a91307c366620d2174c66507c41ce0c5b1d3"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-hall/overview.webp",
+      "bytes": 86424,
+      "sha256": "63eb6f371830f40984ddfae0fddb724c17322771b6fa0bba509b65f8b637111b"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-hall/preview.webp",
+      "bytes": 100242,
+      "sha256": "b59496c420aeac1756d6da2d2edb149cbe3e917251761f5776efeb3dc2dbe85e"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-hall/provenance.json",
+      "bytes": 3696,
+      "sha256": "65b761936df49885d45ca9f44ec26cf8581cb5e17d8465d6ae77dd187b9999fb"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-hall/scene.json",
+      "bytes": 481079,
+      "sha256": "d654a12f205aa730c3c84fa1b908dc2a459265be0337514f5cd3192cef106d16"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-hall/tilecolor.png",
+      "bytes": 4823,
+      "sha256": "2d6e108fce822abf1541b6175fbaf5cffe3c8d9352d85fac083e7a8044ce010a"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx/ground.bin",
+      "bytes": 4308288,
+      "sha256": "03946f33c4601e11948875eb1a4f62157edb2c40f84eb4e3f5c9963e66a9b1b1"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx/ground.webp",
+      "bytes": 424032,
+      "sha256": "11b245feb7e98a8af726cd33911eb2141e26e62b942a45e4b989202f35bb51c2"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx/lighting.webp",
+      "bytes": 770752,
+      "sha256": "2d54afd119a1aef6d8c6ab99f761f075e32e921ce604ae2904a82c3b4e7eeeb1"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx/objects-0.webp",
+      "bytes": 558618,
+      "sha256": "3abd8b71438680e4b0957afae3913d74ff20438eb4941ab6f008de21374a072f"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx/overview.webp",
+      "bytes": 44214,
+      "sha256": "8d07313a33a2a22df4ccab6ee0ff1392cb4baad0692911d4905f136dcaa84aeb"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx/preview.webp",
+      "bytes": 64238,
+      "sha256": "ffbb40e178efe1eb0e6603cb8f140dcbfb559b7c118b24a655ff0077545f1d4c"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx/provenance.json",
+      "bytes": 3545,
+      "sha256": "e145d0eb557b8727a04b523a40874c2ef7c38afbc01d161a01a2c19e90fb9574"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx/scene.json",
+      "bytes": 343449,
+      "sha256": "b7600f2a898ff6beeb66420eab0020d250d5e1cf8775d2805ac231534ea5f253"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx/tilecolor.png",
+      "bytes": 361,
+      "sha256": "a53a37d310747ff07c73b124b2a41c737293a3cb4256d6ea1c452aed326c128f"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-sanctum/ground.bin",
+      "bytes": 3174912,
+      "sha256": "6ce1a0e1bf95fa7f9081904ad388b7b229a11b03f4aee854dc97094171542842"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-sanctum/ground.webp",
+      "bytes": 423980,
+      "sha256": "8bdcfd9b0028107b9ac13b14977b3965e8237a7f354be33e8acebac4728fa54b"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-sanctum/lighting.webp",
+      "bytes": 492770,
+      "sha256": "36eff198ce99ddf1a064b2094890e9ffa946936ecb78f51d1bc64cbfaf75ebe1"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-sanctum/objects-0.webp",
+      "bytes": 570598,
+      "sha256": "249ef40475f1221d831c2ad31d3e9b3dd11dbe8b11e64af7ef026e05ff47eb1d"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-sanctum/overview.webp",
+      "bytes": 74126,
+      "sha256": "9f5fb920221759cc536e7f588f5157ae4ede4237894799dce60ad440480f7ca4"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-sanctum/preview.webp",
+      "bytes": 93056,
+      "sha256": "7781da71d05341dfe8c2daa5af7abeb4f0250884a399948082ad17b09c805501"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-sanctum/provenance.json",
+      "bytes": 3122,
+      "sha256": "dd9ea8519c828e416a166f846b7b4f0d7b5fe1ba97c19db55cde4917d0e48132"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-sanctum/scene.json",
+      "bytes": 264093,
+      "sha256": "107ccd6f8f7ffdb668acd53924995ec952573cafe8a0a6c0d02d071d97d11d3e"
+    },
+    {
+      "path": "public/assets/imported-maps/sphinx-sanctum/tilecolor.png",
+      "bytes": 323,
+      "sha256": "ec2d2987ae462f19d124e720687988397481ce4d5ce78866f4fdc380d80ef846"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/ground.bin",
+      "bytes": 10537920,
+      "sha256": "8e9c4896ddc8d871ee5f4ad2f30093415898a2a73a3144240d0ca849223f34f3"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/ground.webp",
+      "bytes": 1430980,
+      "sha256": "a97ab757e9227fa284477026f3830f33a8651ded52fbedffb1070a6395dfe2dd"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/lighting.webp",
+      "bytes": 1251306,
+      "sha256": "ec3753d14f93965373f843f19bfabc650d350622d36a5681978bdabcce81a15f"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/objects-0.webp",
+      "bytes": 1314852,
+      "sha256": "076cdcce1990650f59eb4f708d250956feffd47d469a7e4eec445d21f2882063"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/objects-1.webp",
+      "bytes": 347628,
+      "sha256": "5c3251694fba862e8e9562e2d4ad3731807ef4e8bafbb43b004daacf0d8b05c7"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/overview.webp",
+      "bytes": 83918,
+      "sha256": "272a516c84818c79d499495c52e2b7d7fd11e4baa83108abf71c3bd7773a4d8c"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/preview.webp",
+      "bytes": 114010,
+      "sha256": "faa1b9b90155c7e8e2569510a98f9dc0701089aeb47d73abc09cf852e0fb1da2"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/provenance.json",
+      "bytes": 3523,
+      "sha256": "ecb6c015fe0c5da2cdf519945bdde6e555ef6e2f17dcbffb8d26925f429fd984"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/scene.json",
+      "bytes": 932921,
+      "sha256": "a49e6bc8bc549f8d94b3f132fe8a9e0e733af6c1d66592267175a78d33eb0590"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/tilecolor.png",
+      "bytes": 3598,
+      "sha256": "da552e20bdf5835c29ef615627e0144a4f414c50a6ddb699fb86c522048bbb86"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/ground.bin",
+      "bytes": 4829184,
+      "sha256": "8c36899f23d114b9be33838df67e4380bd13df65d3389ef408b0c17b81d0f315"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/ground.webp",
+      "bytes": 1251056,
+      "sha256": "16c675eae473a9feed5b78edaa9bda970db0963adc078e580ed803ffbf8b7acf"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/lighting.webp",
+      "bytes": 671500,
+      "sha256": "32bbce60af3c1ad4a0177ea6021df10e1384721dbd108d8188191a0d5b048584"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/objects-0.webp",
+      "bytes": 347316,
+      "sha256": "b9f7ac5ad3fa74c00f02e3256a8255dc95e8364e7c5d596f460740739eec516d"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/overview.webp",
+      "bytes": 101092,
+      "sha256": "a5de9f3717c06b2e305fdd9059225b114e36452d48b8e6dff6f0a95e62594595"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/preview.webp",
+      "bytes": 103576,
+      "sha256": "f57599d0fd8c0e1fd1c15eebee9e905e7eddfa8dfe6c0422eb5cea2a7ab29763"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/provenance.json",
+      "bytes": 2952,
+      "sha256": "f93dbba0db2a472561fb3cf6da46adea40cd664e0d6e045e03699186b3164ff8"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/scene.json",
+      "bytes": 418468,
+      "sha256": "d2fac4c95bf882ed0f6d76e47638d4393d718c4919a7d5524d1d29660ca358a3"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/tilecolor.png",
+      "bytes": 1956,
+      "sha256": "4525dad08348e3fc09891229038ab93b164e148ed46e155141c0583a694614e7"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/ground.bin",
+      "bytes": 2765568,
+      "sha256": "4773826eda5224246a0b455a7f365a8f28a4e4faae474b9034b0c7e7903712b8"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/ground.webp",
+      "bytes": 205292,
+      "sha256": "07d04d5de096fef2d9004d598024b6e495a7cbd455a4666ce7f1ca80df7df30d"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/lighting.webp",
+      "bytes": 539780,
+      "sha256": "cd4b375c40b191aa495315ee2bf806c70907404a85a0b749bd9d7b7a224f66cb"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/objects-0.webp",
+      "bytes": 1353974,
+      "sha256": "f113ed95bbb4798525d05f2c01819990d408b72c9e90db835ceecd8e4371e6d7"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/objects-1.webp",
+      "bytes": 1224474,
+      "sha256": "4f39a37cfeeb61a417bda385410e3deaceccc743e560d801ddef1f5a2654df1e"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/overview.webp",
+      "bytes": 94360,
+      "sha256": "aa62ffa1500a67293470a8b05d32e5f7f15ef87866a4d5e0befc29a40708c19f"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/preview.webp",
+      "bytes": 149438,
+      "sha256": "347b81b55465350565e8dfc395bf84dab06569233354175d983bafaee2d5b580"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/provenance.json",
+      "bytes": 3531,
+      "sha256": "18d34f4628b802df6155292c68d1ae08780262a5b18f2a705dc1221cd0801cbc"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/scene.json",
+      "bytes": 314635,
+      "sha256": "ac040a7276c0e0b8960dbf9c2c64348ced3a068d1b99bbbdb3b0ca5b9de804f0"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/tilecolor.png",
+      "bytes": 3861,
+      "sha256": "39b624b183e928fc8f2320952095fd3f1902a5245585e1326547c8d72f541a2a"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/ground.bin",
+      "bytes": 5552640,
+      "sha256": "48e8bc8c5f1a90a58ef7c5b99f6e703973ab7ff2c13832f47f6adbc78c43a3ec"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/ground.webp",
+      "bytes": 809328,
+      "sha256": "3438719e32871f720993cdc1ef34fdb52b6059fbff2df497ef7df33179b79224"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/lighting.webp",
+      "bytes": 988072,
+      "sha256": "e41f9635e48a18d53f8479d42ede0ed3507f7bbbff867f21c3e18d7ae69f2deb"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/objects-0.webp",
+      "bytes": 1645320,
+      "sha256": "f6b34edeb4c97582f2c308758e09c9b71c926b661bf4f8c544d87a01c20b5240"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/objects-1.webp",
+      "bytes": 590444,
+      "sha256": "597f06852a68f801407569dfa1b815ab5fbe3c49719bdf3fce6fdf8ac8aa71cf"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/overview.webp",
+      "bytes": 171442,
+      "sha256": "5caec07792c6ea5adfa88c48255661bcd2e90564372e6ec27c11a866d492e76e"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/preview.webp",
+      "bytes": 183548,
+      "sha256": "fe977cbe940b9c1dc2980c86d557347d5ead659334cdc474808851057d16a7fc"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/provenance.json",
+      "bytes": 2942,
+      "sha256": "572da35b23f107c89ce4cf163235fbdaef485ac3795ec5a541ce206edd9b81cc"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/scene.json",
+      "bytes": 554816,
+      "sha256": "3f7d5b1675dbb5f602aa03f1d96be3b1ee9483367b55327fda6bd0d48f696a25"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/tilecolor.png",
+      "bytes": 4244,
+      "sha256": "d853723e3b7b5868e13ac6bb87f7c5a1c0c6bc64af350c67674796297fcfc90d"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/ground.bin",
+      "bytes": 5664192,
+      "sha256": "b0f34ee313eef9c323bbfa9f434572e307a4decf69a6606e7a27e2055ec67ea7"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/ground.webp",
+      "bytes": 2934118,
+      "sha256": "3a4c3620871cb6da1f139ee649e2b80fcdbd9b9970785573b9193c74e42de9b0"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/lighting.webp",
+      "bytes": 841136,
+      "sha256": "7085d96d640ab90a8c7f5f06a414d616fdb418280ebb479ecebd286c37fc496d"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/objects-0.webp",
+      "bytes": 2263640,
+      "sha256": "c954613848d0451e2f62fa4ca6b836903bdb216da181ef19c7ecf037858075f8"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/objects-1.webp",
+      "bytes": 728488,
+      "sha256": "71561c97884b7128c9b1a19a41e7ec030b6d1edbc1c9e0f44b24aabc77b6c753"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/overview.webp",
+      "bytes": 162974,
+      "sha256": "a0eaa0248de13c705be0bac0911fb575736856150960711c298b75661be9b595"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/preview.webp",
+      "bytes": 188814,
+      "sha256": "672613462b1cd446e360ee401669ab96c339ea0fee8fd8d33bae2429de045a7c"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/provenance.json",
+      "bytes": 3667,
+      "sha256": "0e9b98658a2d59a295231b857e8698a248c3bcdc8da876dbd517bbd78135027a"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/scene.json",
+      "bytes": 471621,
+      "sha256": "a095137e40c9f2ca9ee2a8d1841268f26bfce67d8d999c21a288560e647fdb1c"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/tilecolor.png",
+      "bytes": 2184,
+      "sha256": "48ddd3e81b122e41f6d63ad747a703136811a024734089d3093032000eae3cf8"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/ground.bin",
+      "bytes": 5348736,
+      "sha256": "5a3c10b885924887ffebd48f3d693964f7cf7763308dece0f7b1f31016d01b28"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/ground.webp",
+      "bytes": 948302,
+      "sha256": "c29ca6f45f0c460799fc4c5ca4827edccc3cb8ac2b3ba5a07386ab45df4818c9"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/lighting.webp",
+      "bytes": 952824,
+      "sha256": "65f18cda511ac8a7067f37717727841a5b9e3db650f06dad6e3e093fe32102fa"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/objects-0.webp",
+      "bytes": 1298940,
+      "sha256": "10b1914a8b907ae78da940734b9aa595dc2c1c58ef72e2e90a8d7563762a684d"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/objects-1.webp",
+      "bytes": 364050,
+      "sha256": "deafe20d270c109aad1c0f9f9c9e31a27e7d7bc9d97a98728b3f3e6cf14b0103"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/overview.webp",
+      "bytes": 140938,
+      "sha256": "a6991949b9fb4fb37883bddea3bb9588deab64b15f0feebd40724b6551b86a75"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/preview.webp",
+      "bytes": 156496,
+      "sha256": "ca56c4d08161bd590a40d1cd77eff8f66fffb08aa5c5317e97e9d06dfdd09c73"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/provenance.json",
+      "bytes": 3209,
+      "sha256": "9be5cf393e35032f5dac8520700989c4a8e7ca19a3f564faeedaf377f0cf2185"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/scene.json",
+      "bytes": 354240,
+      "sha256": "98ee402748686fea1c71385ff7f65aa287e89048b86f118e2359fc281b313a04"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/tilecolor.png",
+      "bytes": 5036,
+      "sha256": "353e855d0d227fbda6cbe69ccc7502bf0bbe1d844e10fc232b07af9145c5c6d4"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/ground.bin",
+      "bytes": 1996800,
+      "sha256": "e0c4a5df1f0eaad5d432f24404fe2031961a600c17b9cb3c4dff35d9d25d957b"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/ground.webp",
+      "bytes": 476718,
+      "sha256": "20193f40c459e5bd716b5bc48867ea7fb4cc727852c72f3ebadf95dda53b5151"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/lighting.webp",
+      "bytes": 271016,
+      "sha256": "d52a93da06f3794a23af3dde323c6035d8f010a531b13c7cea662122f55d2a1b"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/objects-0.webp",
+      "bytes": 366696,
+      "sha256": "d8bf8c286748d536064b1d8278772632bdb50257d83cb9619ce9fe2dc9ac32f4"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/overview.webp",
+      "bytes": 122238,
+      "sha256": "d797698cc27bc7775f9ae4ef5136090ae84bfa2d7468f64557df82f479beb26e"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/preview.webp",
+      "bytes": 124350,
+      "sha256": "650cfd239a8da6244eec1c346808d9da23e260d22a759e6750c4bcdd4a80ac19"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/provenance.json",
+      "bytes": 3742,
+      "sha256": "8b0539990e858c99e732b832bef7e9754c501711d904a4f5f073245677427497"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/scene.json",
+      "bytes": 170676,
+      "sha256": "4c831faae8ba54e8fafcb98c904a649688bf00d4bdb56b456c09725e916104b2"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-cellar/tilecolor.png",
+      "bytes": 956,
+      "sha256": "05bd61b8335cf949d083247a2b420b0667e7273aaea117e81337dbab63034bef"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/ground.bin",
+      "bytes": 4320000,
+      "sha256": "89dcb37e507c2181a97bfe3e333b670423706131e00c2d0d59a7ffc880c07859"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/ground.webp",
+      "bytes": 532346,
+      "sha256": "ad860fa5b02f5894e6d530bc1c1dd721d49deb1e53c424eb1715e2d93879c520"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/lighting.webp",
+      "bytes": 334430,
+      "sha256": "143765095b4999429fd23055bd2ef5ea76f61fcfd7dbae03a91fbacf3eea2228"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/objects-0.webp",
+      "bytes": 1536366,
+      "sha256": "d523d5cc27e83969536ad706cecf6364a31a8d116df2d018b59745f4e28284f8"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/overview.webp",
+      "bytes": 127924,
+      "sha256": "ad46f167106aa495192225615a6ed4ddafec9194d13ebaed3ca3e8fb672ed4d3"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/preview.webp",
+      "bytes": 130138,
+      "sha256": "28ab0f1faad97e114d2904b4ae4d4f3c5dfeb3f5e845d4c38c1e7c9471b54bef"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/provenance.json",
+      "bytes": 3532,
+      "sha256": "f28cf9beed403664336efc1ec10ee847fef88db4e5919af3dd38aa6ff2214a46"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/scene.json",
+      "bytes": 443326,
+      "sha256": "06ce9b2e6db5343aa4db34ef2c3e95801ff357e279396215a2516726c322ea7a"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-dungeon/tilecolor.png",
+      "bytes": 3763,
+      "sha256": "752e96db3000d32906628ef661318d4476e4098174da34feca19b79ef6a0ee3c"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/ground.bin",
+      "bytes": 3246336,
+      "sha256": "aa0f607b1383eef88ed59af191e12775ce36d074a05bfbca73e454a676de350a"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/ground.webp",
+      "bytes": 471572,
+      "sha256": "2b5e10360183534a39a888c8334eec0afa93d671ef1c842e36775fea39c24458"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/lighting.webp",
+      "bytes": 270114,
+      "sha256": "d40dd0e1e79aea1af7420818b69f71e2e8e7f588e379001c7fa561c26c483736"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/objects-0.webp",
+      "bytes": 1963678,
+      "sha256": "674c7e07bb65780958e0852991ee3ee39d5e0749f3e122d3786bb7e10fe8e80e"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/objects-1.webp",
+      "bytes": 801318,
+      "sha256": "677f087fd0eae63fede08c74c5bd63be76e4c203b21e01dbbe54935f522f9855"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/overview.webp",
+      "bytes": 122828,
+      "sha256": "0b07b031fbaad9c94d981aefdd89e85e82fb057eb4f2a4f4eae361b9abee8a5a"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/preview.webp",
+      "bytes": 127642,
+      "sha256": "164dd907135036e80a35dc6cffcabc229dad5cde2ab525feb6fdf296bca2f87b"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/provenance.json",
+      "bytes": 2943,
+      "sha256": "6850428ee6f720d21ec678875cbcfa5434911ed38bce9116e7f3796c33cb00a2"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/scene.json",
+      "bytes": 385260,
+      "sha256": "7f53aaa241a0f771f72d2b8229844cbd92809c843718e73173ed1dcc9c523c9a"
+    },
+    {
+      "path": "public/assets/imported-maps/geffen-nightmare/tilecolor.png",
+      "bytes": 4530,
+      "sha256": "7dad659c075b48c5412648711ec7b47a31480a3513c27cd26bc6c6b082e8a05c"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/ground.bin",
+      "bytes": 7819776,
+      "sha256": "c565ec338e083d9077614eef895cd1d55a1d2d9cd4388429fd6d03d63caa108f"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/ground.webp",
+      "bytes": 1113988,
+      "sha256": "86e4fd9c15f4c03bc9168f2be78203aedee2d3a127c95822ce08bc5d45776467"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/lighting.webp",
+      "bytes": 89922,
+      "sha256": "0e053b6b2c09c679424dc1b7d84978979403714cc52744c23d1e368b1c805b7b"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/objects-0.webp",
+      "bytes": 2277366,
+      "sha256": "486df5e7e26975092cc51f1235a96f3a992f6f4da27d125ac0d2ae3cf5e34b24"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/objects-1.webp",
+      "bytes": 1981194,
+      "sha256": "5d28065e9d7b4e2879d7d9bf31f2b6578b4eca8cf58c0488d5974b6ef4e3383d"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/overview.webp",
+      "bytes": 229568,
+      "sha256": "cc1c96da332af56dd3388f2bffd18cd2cc9a79b1b6b57434fb3ec31907fe9b8c"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/preview.webp",
+      "bytes": 226670,
+      "sha256": "1a783f6a5943629930a770b3f5aca59bf52b7159ade13a36292f9981307e69f2"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/provenance.json",
+      "bytes": 2958,
+      "sha256": "1249c510cc88430cc97c642e05380017b35506291f476e3718f18c3a742a54a6"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/scene.json",
+      "bytes": 921592,
+      "sha256": "ea3a646274ee1025259091d042d998f95116b08645fb3a33fdf792b04a111aa0"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-outpost/tilecolor.png",
+      "bytes": 12404,
+      "sha256": "dcbafa469850744a69576e9f4f5d05965ba08412c050d5e22ad5d22984f6153e"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/ground.bin",
+      "bytes": 7822848,
+      "sha256": "b884437fa321ac50ed21f4dbf7c43fc222cf4b9079d905a64a00eb8ac3f218e4"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/ground.webp",
+      "bytes": 1111622,
+      "sha256": "94eca298729e5eaa056a6000521665c578b083f460a5bacd790669cf14d961e8"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/lighting.webp",
+      "bytes": 89424,
+      "sha256": "519b4889cd2329e82817052633551f529ad41751feed021b4427354864803b0c"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/objects-0.webp",
+      "bytes": 1847230,
+      "sha256": "325a5e6a6f6190d92555de7b7c9e961bd76bf61025d5054833b0b170e72fcd76"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/objects-1.webp",
+      "bytes": 1924324,
+      "sha256": "32246ef91b9ece2e61b978f804b30a66b3cc6199c62f5b4a5bb865a40a501c44"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/objects-2.webp",
+      "bytes": 1877418,
+      "sha256": "a81cf729f215a167245e04ffea8595b1ffd30a11a3fccf66b19975936858e9bd"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/objects-3.webp",
+      "bytes": 1936482,
+      "sha256": "0a23cb0aa704e0773f001f435149b9965c937dd9191d794397f71e40d3fa4f59"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/objects-4.webp",
+      "bytes": 1636210,
+      "sha256": "e064c01147a503b779b1779b5634a62cb76b08e62ea1403e175b6c7d18959491"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/overview.webp",
+      "bytes": 223666,
+      "sha256": "1bbe9a86e4e18352b295204f85ee21cd9348174fd0d0ed00e38a0178288053b0"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/preview.webp",
+      "bytes": 219440,
+      "sha256": "cfb09bddb56845153491659111cf4fece46e1fbe0705f5db3f2c1dac3e5b4388"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/provenance.json",
+      "bytes": 3656,
+      "sha256": "cdddfd94765c5f9f6aa5f576e120a006f6281997824747c7376aca64fc1148c0"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/scene.json",
+      "bytes": 874016,
+      "sha256": "cb3fbd4c6390f7fd5d8c5b45970714a8fae15119088a6ea5d3e1c3f2499aeb1b"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-village/tilecolor.png",
+      "bytes": 17357,
+      "sha256": "a82240ef1288ff6d22d0c6c38323a8031c252bb0defaa1719e57b16bb4c6da2f"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/ground.bin",
+      "bytes": 7780800,
+      "sha256": "21f78ea3e40040f917cb62c8341914f6444388c89dfb6b9835c5c034ffb58db3"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/ground.webp",
+      "bytes": 1191136,
+      "sha256": "010795ed814f638d1651451073a5645747dda89ed568a1ac70b454cfe1ff9e54"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/lighting.webp",
+      "bytes": 98478,
+      "sha256": "dc040e800192a64531e9e07f5998b0c7cb1cb6c4045343ef12963a376cb7c3e0"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/objects-0.webp",
+      "bytes": 1900112,
+      "sha256": "1aeee5e980e64bf9bce7029cd30f813eb349132cbe15137456ce788626680c3e"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/objects-1.webp",
+      "bytes": 1368916,
+      "sha256": "7d529b86f8b68fd66d09353ebbac2f89fe8d76d487aa651ffa817337fc611340"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/overview.webp",
+      "bytes": 229632,
+      "sha256": "f08aa52a28e3c4811d4a16f085f1980ceeafa208687c2f21c4261ed11409f34b"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/preview.webp",
+      "bytes": 229572,
+      "sha256": "b8938fff6b3a21f3c2774b805c5e537b5b1fad5608d41c27f4ac685cf17b8b6f"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/provenance.json",
+      "bytes": 2959,
+      "sha256": "ae5c4f52594f795dd0602d086184379fb280b768d0714c34b52061d1af0d8612"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/scene.json",
+      "bytes": 753735,
+      "sha256": "dc1accea71d7ffd8b1f3519945288406789363886ffce251aa503df63b32ef01"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-stronghold/tilecolor.png",
+      "bytes": 7195,
+      "sha256": "f7e826bca3dd1687c4f5f3e03f698d8df17f4f8edf5b73e92de579569bba20b3"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/ground.bin",
+      "bytes": 1996608,
+      "sha256": "fc645cc7c2172ab7b14b5422e46462258412b17321acb04ee1d9dedd708122c0"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/ground.webp",
+      "bytes": 270804,
+      "sha256": "1e89600ac9899a4e46d83538a933899fe1594722b720496bf1d573a5157d4655"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/lighting.webp",
+      "bytes": 227286,
+      "sha256": "2f09e3a18ea14ee3907b09d2ea9f5179c1c57b176bd74e37f3f12044954735e6"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/objects-0.webp",
+      "bytes": 980352,
+      "sha256": "679b952e2a97b8fa2eeba5f6dfb067e6514f6be7b7261cf719d7a860b6679618"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/overview.webp",
+      "bytes": 91404,
+      "sha256": "bc5fbc4b7a16f2599b8df332671cc70e5fe3dbe14e0212cee09ebbc27546cc7d"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/preview.webp",
+      "bytes": 97908,
+      "sha256": "50455bfc78642153c836cd7d8a5cc600650cefd3b94d00cf7e5b1b1c3dbd7e1e"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/provenance.json",
+      "bytes": 3080,
+      "sha256": "6fbd7a075d9add9db381c017c321095e46e5a98912cf43ec9274726e921c24c7"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/scene.json",
+      "bytes": 195691,
+      "sha256": "3f174917b9ad8c073b5d75c493c83a10f8f42fa7b8eb8fa9d6e70f81c93a7efa"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-crypt/tilecolor.png",
+      "bytes": 385,
+      "sha256": "77c5bc23f0929e6bafc2e687ddca56dcb4719da50483455700a98007b5bcede3"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/ground.bin",
+      "bytes": 1996800,
+      "sha256": "33409664a8318a8217d9b27edf75df896066fced80213a502237a9d7aaf0a6bb"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/ground.webp",
+      "bytes": 271632,
+      "sha256": "d467c8f06a9e1c1a02fcf1e7e7f1afa860634547fd3710153b5d720d3ba221d8"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/lighting.webp",
+      "bytes": 218026,
+      "sha256": "4d1bc18be9e1fbe8c8213968ae43e94ea51e9e50958588f8945d6c687200de2e"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/objects-0.webp",
+      "bytes": 772294,
+      "sha256": "e81bc1320cdb082c6a0979d134bf0608a3350b310742c61e773c4c104977630c"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/overview.webp",
+      "bytes": 95978,
+      "sha256": "1436c10b383d085f4e4403440fe1c127523367aeb293416acbd1a6b1268a7077"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/preview.webp",
+      "bytes": 99392,
+      "sha256": "ae614647d9ed19b696e6b6dbbd9c99b67604577a945d89061eda079a1a71ba02"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/provenance.json",
+      "bytes": 2934,
+      "sha256": "a32b522b9100ed1c882cad568aa539aa771ce844547236e0a4ef4296efa55710"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/scene.json",
+      "bytes": 194258,
+      "sha256": "f390904a8500b8bef58247be5ac0855e38dae81af9df2ade0cda9d0f3c83e61c"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-dungeon/tilecolor.png",
+      "bytes": 330,
+      "sha256": "05936949e1264e71abc585fbae9488a88b70c15fe6912b69ae79dcfb268e0a62"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-lake/ground.bin",
+      "bytes": 4405248,
+      "sha256": "b8b921c426844176383b56029bd84667ec40960c2914e3684291d941cbe44624"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-lake/ground.webp",
+      "bytes": 686708,
+      "sha256": "31e36c8247428c04bdfaca2e2de7bf30228a52e1c4c6695225c0de40e594d21d"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-lake/lighting.webp",
+      "bytes": 657568,
+      "sha256": "99b0e1a84e92110669de15cd0d526249933ee863b440b2662fb63555c2d964a8"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-lake/objects-0.webp",
+      "bytes": 1384146,
+      "sha256": "5e5454aad6cb273b29a790629ae5646a75414ec5b0590563c488cd11dec9a532"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-lake/objects-1.webp",
+      "bytes": 54302,
+      "sha256": "3c59e572660e5797bcb23e08600e96c87b0d5bbbc55b360fe513a30d81619f74"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-lake/overview.webp",
+      "bytes": 121654,
+      "sha256": "41b8546e3791a22c279681bc723457f01eebb6ac894afb144b20257843da089f"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-lake/preview.webp",
+      "bytes": 127790,
+      "sha256": "483598939596598edabcf00e4b3a624d5b79d9d6a0cd50af40e4e26b70d60b84"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-lake/provenance.json",
+      "bytes": 2928,
+      "sha256": "b2cad3b2c616f7591b79fbf324de37ef81f50cac32abe0e163d9cb7dd296293a"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-lake/scene.json",
+      "bytes": 480934,
+      "sha256": "b6cba04d24a6ce3008b686cbafb267038a8e1b0ad2a1936ee821edf7eeb6b3fc"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-lake/tilecolor.png",
+      "bytes": 830,
+      "sha256": "d583c050cd3886888339744699de93e4c4aa81249b65e83152c6236a3df93115"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-sanctum/ground.bin",
+      "bytes": 1995648,
+      "sha256": "023a8aedff6c6e5dd2d206ac1ad1cf740898a8cbe3ec0cbe95e899aed3e6216f"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-sanctum/ground.webp",
+      "bytes": 1080770,
+      "sha256": "9f9d15c12bdb730d409f37baa0d6d3a7f18e8ef264f210c25fd189ae8631a13d"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-sanctum/lighting.webp",
+      "bytes": 261072,
+      "sha256": "68798d5d53c284f15a616bd8c1f83f460d1978b9d613e0ddb44debf9f4f00059"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-sanctum/objects-0.webp",
+      "bytes": 1415104,
+      "sha256": "1b0d23461f96d5f2cb0e3b19310fc08ef810a63a56f21d1db8389d0c969b17ac"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-sanctum/objects-1.webp",
+      "bytes": 1832612,
+      "sha256": "a9ff945cc838e9af5880b183f4b61a1dca39e55516f10efbadc84ca7e077a631"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-sanctum/overview.webp",
+      "bytes": 133138,
+      "sha256": "495fae832fad66423771621cc8103282b9a7dec012ad34defc75c8acfcdf99f2"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-sanctum/preview.webp",
+      "bytes": 140142,
+      "sha256": "fb95cdef452283f60eb35acf6a2b6652844c62eef7af5e5e9a5dd9bbc562fcda"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-sanctum/provenance.json",
+      "bytes": 2926,
+      "sha256": "aea9075d2c25ba3654ee81d2bd42449cc29bf855696303112b246eda97088f10"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-sanctum/scene.json",
+      "bytes": 319855,
+      "sha256": "2863a2868a8edc699addc1de92704984f115d5755643bae9f16b181afe1bba0d"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-sanctum/tilecolor.png",
+      "bytes": 401,
+      "sha256": "1bf0fa2e04c675042def0d6b584de4b1972bcd27403044e1801115f1d75ca89f"
+    },
+    {
+      "path": "public/assets/imported-maps/hugel-woods/ground.bin",
+      "bytes": 7831680,
+      "sha256": "a91c71c07bf00dd65bd1521744b71d109cc6ba71dd9536b43c46b3ea9a1d2b72"
+    },
+    {
+      "path": "public/assets/imported-maps/hugel-woods/ground.webp",
+      "bytes": 2090410,
+      "sha256": "7275cfe5d07c232b59f1a53bb1e448b2fe2678e82682e8ec32f2bfefa0dc4853"
+    },
+    {
+      "path": "public/assets/imported-maps/hugel-woods/lighting.webp",
+      "bytes": 116830,
+      "sha256": "dd8013734fd5078b2ab332d7eca83fa5001b74a25c0a8383553725a9bdcdf899"
+    },
+    {
+      "path": "public/assets/imported-maps/hugel-woods/objects-0.webp",
+      "bytes": 2096568,
+      "sha256": "984edd58b2a23edc7e838b42a7cfec6053846fe21add5416165d9447952071f5"
+    },
+    {
+      "path": "public/assets/imported-maps/hugel-woods/objects-1.webp",
+      "bytes": 2228320,
+      "sha256": "3352d10aeb3214875405ecafdf300e49d03f16638aab9df7a64c1dd4fdf147af"
+    },
+    {
+      "path": "public/assets/imported-maps/hugel-woods/objects-2.webp",
+      "bytes": 1037236,
+      "sha256": "f764c7c2564d3c69c48dc50658940c851906a86ba172825ee88bf2159a82d304"
+    },
+    {
+      "path": "public/assets/imported-maps/hugel-woods/overview.webp",
+      "bytes": 239834,
+      "sha256": "8634a04738ff94fc7cf25a56d35e9b12fc8a1ade44ff073fa29250cf4c21078f"
+    },
+    {
+      "path": "public/assets/imported-maps/hugel-woods/preview.webp",
+      "bytes": 244002,
+      "sha256": "2b54eb036ab335c116b701bfff50d87f336bcab86226f42b670196afa860149a"
+    },
+    {
+      "path": "public/assets/imported-maps/hugel-woods/provenance.json",
+      "bytes": 2949,
+      "sha256": "f17ecba66592187f58d1dc743b4ca8149f9ca76cb758d5db98be4b9f4ebc5ec2"
+    },
+    {
+      "path": "public/assets/imported-maps/hugel-woods/scene.json",
+      "bytes": 1046321,
+      "sha256": "d7bd451bf25c71ccf35de5c14e15a31871f2386ec9e802ea6344242ef37e965b"
+    },
+    {
+      "path": "public/assets/imported-maps/hugel-woods/tilecolor.png",
+      "bytes": 29327,
+      "sha256": "6a489cb56c9513c21f76da1f599382014f842b09635895814575720eff960394"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-field/ground.bin",
+      "bytes": 7858752,
+      "sha256": "4169cc4a6f966c0e9cbfafa8d69c416b4431013e7b651322cc63920f68773d0d"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-field/ground.webp",
+      "bytes": 1104036,
+      "sha256": "e3441f17fbac67397f766df39ffc1e7a3d6101471171da67f01d3eeebcf0f41f"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-field/lighting.webp",
+      "bytes": 83314,
+      "sha256": "d662863b617753f0f2c93dd4f76cca6b57ddd9d1d0c2bf891a17877925bd96a3"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-field/objects-0.webp",
+      "bytes": 2407114,
+      "sha256": "5600fa7ffdb0ee25dc68e4938832c57357bcebf35397e755846eaf8a86a701de"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-field/objects-1.webp",
+      "bytes": 630254,
+      "sha256": "1a842fa95194ced1b852dd08cbd29a094c0c00c03e829d09e94c7e5954e3b15a"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-field/overview.webp",
+      "bytes": 167642,
+      "sha256": "0c7d5a216fafaedb5ed433865ee8aadb82f825637573f0f7bf45ee39d3d0388b"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-field/preview.webp",
+      "bytes": 185742,
+      "sha256": "727ae86f4dcd432ff51ca2caf686ea137f1d7d6c846d3f4f9a6b7eedc83602d0"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-field/provenance.json",
+      "bytes": 2971,
+      "sha256": "e1dbefb34c7d682447a527bf7efcfb0f514e3b29345ab69ce5873f9543410880"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-field/scene.json",
+      "bytes": 955837,
+      "sha256": "b42f138def467aca31354e186f76aa81a67063cf1d127f9b7e649dee441034fb"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-field/tilecolor.png",
+      "bytes": 4446,
+      "sha256": "b793e369c9af002537a9b490ed82962fab9fbdc9d6ba5d40ba2c5262f6f1fbc6"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-gorge/ground.bin",
+      "bytes": 7832064,
+      "sha256": "dccec18aaa86679c30430eb9b831b138c391fa849fb1324b71f4515ef21f5558"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-gorge/ground.webp",
+      "bytes": 1268520,
+      "sha256": "11f3f147b8052ef8544f764367669371538f9b7ef2673c22b64eca34c16c7391"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-gorge/lighting.webp",
+      "bytes": 90966,
+      "sha256": "2f045baeeaffbcc78f36ae35898a8e901ca44f38ec74f9a38f1d2671650a024a"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-gorge/objects-0.webp",
+      "bytes": 2011046,
+      "sha256": "02f166cebdb46ed52197ff9521d42f1ebd13a82e46a9d502c43e7cebcb5b1645"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-gorge/objects-1.webp",
+      "bytes": 605454,
+      "sha256": "232b32c7d13bcad84f1f9f98f3b65e5ba81a564e326139c3048f87378f3e7b15"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-gorge/overview.webp",
+      "bytes": 175858,
+      "sha256": "51d3a8a4fd859b03cfae0e0d606d6c865efdc08b681153eabce1a3c2b6c8f640"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-gorge/preview.webp",
+      "bytes": 205838,
+      "sha256": "f09491e814f204b33c0a35c271e2089dacc067330580d685278d145d48ecdd0c"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-gorge/provenance.json",
+      "bytes": 3425,
+      "sha256": "deb655e7d0cfffba6d8eae2fa34675d2b01b454023314d78d05e50ff683bf362"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-gorge/scene.json",
+      "bytes": 898114,
+      "sha256": "689b697794c3e09faf9e4c831034998d180b1d579386a4ae5572c4059c0e63ff"
+    },
+    {
+      "path": "public/assets/imported-maps/juno-gorge/tilecolor.png",
+      "bytes": 5033,
+      "sha256": "088d78e8caa335ec5f4532f3ec43690810c8884e250b093b719ef9f105b84ec1"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-2f/ground.bin",
+      "bytes": 3451584,
+      "sha256": "165f72e8867dfeb790b1258aca66c2488c29ad1a288eda8b805528fc49caf3cf"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-2f/ground.webp",
+      "bytes": 1097356,
+      "sha256": "e8345c7130aac7332db445fe3706fbd2ed2de6d1ab3fafca6e9534986bf2a0ed"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-2f/lighting.webp",
+      "bytes": 215182,
+      "sha256": "fe193094cae907da346450d80e7ef3bf96725fb6b854f217ce13d2022d645a78"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-2f/objects-0.webp",
+      "bytes": 1609412,
+      "sha256": "5d73b0af4f63460f834e06346b1e4f26654b12add3a3a28b546b26b7f1a96216"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-2f/objects-1.webp",
+      "bytes": 276794,
+      "sha256": "e0db198f0febc62e5a4a8874145660e37b3adea9edc0778559087d3728682ba7"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-2f/overview.webp",
+      "bytes": 205200,
+      "sha256": "ee9608a4b756068c40812c94d76c46004214dbd533e77889fa39d10394708561"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-2f/preview.webp",
+      "bytes": 209942,
+      "sha256": "136c9164c45b59051b4b597e96d53a8c191f469ec7a7abca85f3c153ff97229c"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-2f/provenance.json",
+      "bytes": 2944,
+      "sha256": "d5388a03866a88f6d3e194d60875315cfa3aedcc8d5b9a796f04e005ae5ecc74"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-2f/scene.json",
+      "bytes": 354923,
+      "sha256": "6c1ea9d2d8b594b3d9cb2fe703a769abd19c2e4be8ce0638e5fc19e214870ae0"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-2f/tilecolor.png",
+      "bytes": 2263,
+      "sha256": "315f9a37c672fde3357b3ac9d902df110d6b5e1d63a22a524c086d363400ce7a"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-dungeon/ground.bin",
+      "bytes": 3250752,
+      "sha256": "07494afb149737da382a38b91c0dbf124fe7b0788ebab97f1478d79025902bb6"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-dungeon/ground.webp",
+      "bytes": 89376,
+      "sha256": "be565b911942f4c4fc935b7b95029d224ee8133c6f08dccbc57bdefa7a951988"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-dungeon/lighting.webp",
+      "bytes": 255212,
+      "sha256": "4110570e922c57c34d123233dcfaafa460c04572258120912e59ce32188d978a"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-dungeon/objects-0.webp",
+      "bytes": 1284768,
+      "sha256": "c852ac70ae98e8650a761ea083906a0800e7b847b3aca92e0365ef2d7d70f9d3"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-dungeon/overview.webp",
+      "bytes": 252926,
+      "sha256": "bab145c993b38543eede0361a27e7117bd1e310cd086e436a0cab3edf39365bc"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-dungeon/preview.webp",
+      "bytes": 252340,
+      "sha256": "f00816d10843aa5f392db3ce23790a11319c6d61b48934f5bb8ab4298821e5f1"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-dungeon/provenance.json",
+      "bytes": 2945,
+      "sha256": "acb6bcff5a2e0bc7ba1337c5d7b1cffafc826512249c56ad958bc426f79b0a73"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-dungeon/scene.json",
+      "bytes": 350784,
+      "sha256": "1db3c5240f46b55ae6a509dcea205b195ddbaab4834dd4f770d5fce69d521cdb"
+    },
+    {
+      "path": "public/assets/imported-maps/magma-dungeon/tilecolor.png",
+      "bytes": 2195,
+      "sha256": "ab5c3d9b0681b25c4867d3036f242b9e84e2fe57feee38eecc5ae4972da9c902"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-choir/ground.bin",
+      "bytes": 1093632,
+      "sha256": "b31fa62fd17afda0715761fad1b1dba56440bd27cb282bd19061ffad1accb4a8"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-choir/ground.webp",
+      "bytes": 444190,
+      "sha256": "cb52deb64d19eb62dc7bd4c62f2b0389483b01b3765a04ac6006ccb230ad33f6"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-choir/lighting.webp",
+      "bytes": 183684,
+      "sha256": "83e21969471338219a187fc7fed7a300fc0cecce83d9ebc1b918f6b57d709a14"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-choir/objects-0.webp",
+      "bytes": 603926,
+      "sha256": "208add03e60d62216f8a06ce2c97effc98124312c7500eb0f817f52a0acbd8e1"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-choir/overview.webp",
+      "bytes": 74262,
+      "sha256": "fe80b5a38c4b510515db47b28b4ae74185f692f26b3ba54b5580b2e56f5bfc3b"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-choir/preview.webp",
+      "bytes": 82710,
+      "sha256": "94982e7804443d34f6bed974e0a4807a72622371ab41f895d3417a2754c833f4"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-choir/provenance.json",
+      "bytes": 3056,
+      "sha256": "0216e71a09d8faeaf7dfb0dd849cdd1049ebf6c5a6e404d8c947625100a67530"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-choir/scene.json",
+      "bytes": 93991,
+      "sha256": "f7d687725f4629ad6130ace50753546878a63785da08cda10a835afd82663d0b"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-choir/tilecolor.png",
+      "bytes": 267,
+      "sha256": "084b0363603303b7bac0b49625eb3006cb0499953a638bfedf92f3a5721dc042"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-gallery/ground.bin",
+      "bytes": 3367680,
+      "sha256": "9d0e9d739a31534342f2131d856b48de008ee0528adc12115eb5501f7116f247"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-gallery/ground.webp",
+      "bytes": 1007562,
+      "sha256": "032416f65750131da45005e2a0499b593f46b3a6306378e122f501500ec3575d"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-gallery/lighting.webp",
+      "bytes": 657056,
+      "sha256": "298f9be6fbba3915988f28190306a2ef7a7c599e6e3f938b018920b7afc95073"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-gallery/objects-0.webp",
+      "bytes": 618254,
+      "sha256": "9722f655f7528278aa2876efdc32e49680591e89025016a063010ff74cf46200"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-gallery/overview.webp",
+      "bytes": 81376,
+      "sha256": "d142272167386bf6ef3ed15c1a51be504b5961dbc816d0b52d341e4d9cdb4034"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-gallery/preview.webp",
+      "bytes": 87988,
+      "sha256": "e3bd02ab4c8e305d622b4846bf687793da7311099a65b427c92da6a5c857c6d5"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-gallery/provenance.json",
+      "bytes": 3065,
+      "sha256": "2195faeb744b75c4ee092194173cbe243dd5f6f6031ce70a342618f09a7ead8a"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-gallery/scene.json",
+      "bytes": 301622,
+      "sha256": "e8a89d569bddbd895d05abcac64af4483704c00eeaf363250fedac721baa5be6"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-gallery/tilecolor.png",
+      "bytes": 1130,
+      "sha256": "a150aba2ce40c6287082d230215afbf8a13705b1d999880778ae8410ebe14dac"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-tower/ground.bin",
+      "bytes": 782784,
+      "sha256": "aa6277dbf8756a5272aea7663cadc2e3d842bd44eafe4dea84e3459e0d7df84a"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-tower/ground.webp",
+      "bytes": 214704,
+      "sha256": "89db535644ebc662e83d2392249d5916afa894f5d4c5b90dd629c11114335c83"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-tower/lighting.webp",
+      "bytes": 101138,
+      "sha256": "815c2758805779d69911839b3f5e2fc9a4e391d3556ab01f7095d5f34a16366e"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-tower/objects-0.webp",
+      "bytes": 100526,
+      "sha256": "5723f0221950616ba4cbb9685c2422c4c552982cba44db1f8f16bfb85e31df21"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-tower/overview.webp",
+      "bytes": 28686,
+      "sha256": "6859137abae81f92459b9bc82f3888a5677b33d2f9c13a3ffd0fc008caacb9d5"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-tower/preview.webp",
+      "bytes": 30844,
+      "sha256": "64abd80d93c0d0db2633346864315489e3dfa260f4af5176f11445df6d9caca2"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-tower/provenance.json",
+      "bytes": 3050,
+      "sha256": "f16f246501216d8549e27196c8c2a0cb9f68a149e259be1d89272a4a942b31e3"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-tower/scene.json",
+      "bytes": 76357,
+      "sha256": "665ed9ad18308ee52f8967ebc625582f83482de593b487796b54855d4c9e597a"
+    },
+    {
+      "path": "public/assets/imported-maps/thanatos-tower/tilecolor.png",
+      "bytes": 965,
+      "sha256": "75d0ba4f9fd8ed95e96bca4e50f6234758622cf62e727a0385483ecd2765418e"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-shore/ground.bin",
+      "bytes": 7832448,
+      "sha256": "c19082e533b18a48beb006f37a434caeb7caf1177b1f4315092e77d28da9b7c1"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-shore/ground.webp",
+      "bytes": 1563820,
+      "sha256": "c4e1724fbd21fbf09bd1f965c5f6a523f655a38f056a0b8ab2f6bfbab1cc6706"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-shore/lighting.webp",
+      "bytes": 70306,
+      "sha256": "478971bfb5c1fab188640dd6776aa9b8d3d4504da6abdd744af9f1d9eebfc58c"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-shore/objects-0.webp",
+      "bytes": 1425310,
+      "sha256": "5fbb1cda411b660f1b6f15ffcc64c82dda25f43a11002f34605890a114deac78"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-shore/objects-1.webp",
+      "bytes": 1484000,
+      "sha256": "a4ff5dfa91a3b623fea14df1dbf6a0ea635f0377a0a2b6a3c0ec43c963a9c6ec"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-shore/overview.webp",
+      "bytes": 231132,
+      "sha256": "64100b50c6651e28d83e6a7cc5ee2ef127911b88fb8a1e1142aff9b642f039a6"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-shore/preview.webp",
+      "bytes": 229410,
+      "sha256": "1cc0ca91b9f580ac3d6c1ed9bb3437e385e696dcf2f2bd3ac0dbbdebe854bb8b"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-shore/provenance.json",
+      "bytes": 4322,
+      "sha256": "cab82247870d107f9aa26153f421dfbdc525dbbe0ae1cfaccbe225e83ec5bdf6"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-shore/scene.json",
+      "bytes": 1036756,
+      "sha256": "875fcdb7561256b19a3a3a6920526ac8fb6cd1701ac099bc45d47b294c681c68"
+    },
+    {
+      "path": "public/assets/imported-maps/abyss-shore/tilecolor.png",
+      "bytes": 4307,
+      "sha256": "5f66a8ff39307ca6bd6acaf746c9094dc61c93dac85ca1e96a682167abaa67c3"
+    },
+    {
+      "path": "public/assets/imported-maps/thor-volcano/ground.bin",
+      "bytes": 4464384,
+      "sha256": "02e6ce62a5cdbf89cb0a2a8ba40bdf96ed77fe9317a331fdb45549205621856d"
+    },
+    {
+      "path": "public/assets/imported-maps/thor-volcano/ground.webp",
+      "bytes": 354560,
+      "sha256": "8be92b114774e245b7735db9c6ca51d999bea0de6800b2b00efe21923bffa028"
+    },
+    {
+      "path": "public/assets/imported-maps/thor-volcano/lighting.webp",
+      "bytes": 664172,
+      "sha256": "892e1697250588a520e27c572588a76f46b1231fc2cde4190c7032cbb0289132"
+    },
+    {
+      "path": "public/assets/imported-maps/thor-volcano/objects-0.webp",
+      "bytes": 1385986,
+      "sha256": "cea4b115e230e0ee21d15d72da523d7647cf5403711b6d654f97a58177db53d1"
+    },
+    {
+      "path": "public/assets/imported-maps/thor-volcano/overview.webp",
+      "bytes": 118416,
+      "sha256": "46a24a44e17ba4b0419de03e756f17d9de858b734cafdd3e03c38e25b40bed2e"
+    },
+    {
+      "path": "public/assets/imported-maps/thor-volcano/preview.webp",
+      "bytes": 123280,
+      "sha256": "279088ca50c608a68c13e56c579b6ff9178ee43eca923ec4b078aaa84a4fd8f6"
+    },
+    {
+      "path": "public/assets/imported-maps/thor-volcano/provenance.json",
+      "bytes": 3521,
+      "sha256": "1989e2baaf4ac543d6b03c510d950cf6444d755b3f458c1353e24d0a095ed752"
+    },
+    {
+      "path": "public/assets/imported-maps/thor-volcano/scene.json",
+      "bytes": 598923,
+      "sha256": "f3ee44855894ae2c538fa80249e818764542887826c725a2f17fb4a1a00c2d5b"
+    },
+    {
+      "path": "public/assets/imported-maps/thor-volcano/tilecolor.png",
+      "bytes": 4677,
+      "sha256": "cbbc439c0a6e9cd4f5ea4ae8d8b08a53be014ac61c4fa626acd53eb52235f687"
+    },
+    {
+      "path": "public/assets/imported-maps/audhumbla-tundra/ground.bin",
+      "bytes": 7831104,
+      "sha256": "9223695fee1cec7712794661accf651584cbc9aceda837c2a97cdb000fe77f05"
+    },
+    {
+      "path": "public/assets/imported-maps/audhumbla-tundra/ground.webp",
+      "bytes": 870780,
+      "sha256": "4e366f60abbe3ed957847bc71173a49185df8e930e286e534dbd9dd723c7acba"
+    },
+    {
+      "path": "public/assets/imported-maps/audhumbla-tundra/lighting.webp",
+      "bytes": 57204,
+      "sha256": "04aa088ff8caa6c40cd50fd352ded9b4119011cefd1b8acb6960cd0b69a89e58"
+    },
+    {
+      "path": "public/assets/imported-maps/audhumbla-tundra/objects-0.webp",
+      "bytes": 634844,
+      "sha256": "a96b71add15f19224bdb95ae5412e1f8510b340d3c605be8b2819cf7d9df5668"
+    },
+    {
+      "path": "public/assets/imported-maps/audhumbla-tundra/overview.webp",
+      "bytes": 209390,
+      "sha256": "3371b2845cde5fe9b736aef0b484653e3acb391c6a0619e4d49b0b4fae1c1e35"
+    },
+    {
+      "path": "public/assets/imported-maps/audhumbla-tundra/preview.webp",
+      "bytes": 210758,
+      "sha256": "1f8715741a72e97bdfc758ae459c44995ebbc4da30d136eff3cb31e6591ecdf5"
+    },
+    {
+      "path": "public/assets/imported-maps/audhumbla-tundra/provenance.json",
+      "bytes": 3096,
+      "sha256": "e8f8b568318e6a324e9a95a6ec4fa00360d12460a34da93f3bf7be2f678451c4"
+    },
+    {
+      "path": "public/assets/imported-maps/audhumbla-tundra/scene.json",
+      "bytes": 952563,
+      "sha256": "929f7690a59c4a1fd954befc740e991b07cf7fbb68a93108953b93a05b52a275"
+    },
+    {
+      "path": "public/assets/imported-maps/audhumbla-tundra/tilecolor.png",
+      "bytes": 1390,
+      "sha256": "1622b8946aa234129ba68aab0b48316c71a76eac7a49cb102b40ed4654c9fec2"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-1f/ground.bin",
+      "bytes": 5863488,
+      "sha256": "d8699a9f02a4bf54f20a3143588f09b27ab6c7df8ae7ea22866c363f6d094169"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-1f/ground.webp",
+      "bytes": 3632562,
+      "sha256": "ae313ec7f169e920fca7931e90f8084acccee7bc0c691279660fbfa625139b64"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-1f/lighting.webp",
+      "bytes": 1198284,
+      "sha256": "2c13bc909b41e6a731b70ced080406e658f83545c7f412a1e1a6f08a0f07f111"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-1f/objects-0.webp",
+      "bytes": 1351746,
+      "sha256": "83b697af11a68ab3f5bd93d04ff397974c8638c7e4c75285f27c934733cb6b23"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-1f/objects-1.webp",
+      "bytes": 1815362,
+      "sha256": "b6b6952a0fa1d7543d1f42a9e7763f001b3dcced926ca3cd2bfc6b3f562d22cb"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-1f/objects-2.webp",
+      "bytes": 150470,
+      "sha256": "8fbaf821f716db27daa89a014e59e4dd802dd3061abc2e963d01b2141d73fdc7"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-1f/overview.webp",
+      "bytes": 193706,
+      "sha256": "f4e0e0b03eb289511593f9f5fb03c5c60a34f28f1922e7c779463c20215e734e"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-1f/preview.webp",
+      "bytes": 205930,
+      "sha256": "e959869b845662979b3966a77e91ece01303aa0e0a7d71089308b492145006e3"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-1f/provenance.json",
+      "bytes": 2716,
+      "sha256": "a6b2bee21c6d4c9c13406f9e2d714a8f04be4f1efad27a55dd020ee5a019a297"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-1f/scene.json",
+      "bytes": 646697,
+      "sha256": "b506abd5afc1ae01d25bd65f53e29c8d59456b1c7756da5d6cb75421488d048a"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-1f/tilecolor.png",
+      "bytes": 1572,
+      "sha256": "541ce2dd70e3979a1e96e3322d3c352765345fb605c91737357e3bcbbddceb9a"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-2f/ground.bin",
+      "bytes": 5807808,
+      "sha256": "9470de014fffaaec4e02687e6b798ea325b8533065d1c6e5abbae8d0126b7626"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-2f/ground.webp",
+      "bytes": 1668472,
+      "sha256": "d48f6b4f7fadd15817b61cfc79b48451ed66d73aa35402155058487326e5c943"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-2f/lighting.webp",
+      "bytes": 933176,
+      "sha256": "f911dd559301d6a0c70b3b965aae48d448158f35469d3fc7588325861bbfb97f"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-2f/objects-0.webp",
+      "bytes": 1410920,
+      "sha256": "2367fe25d780a9917ddd547d2c4e686818d1d9114eb84b1822469657a92348cb"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-2f/objects-1.webp",
+      "bytes": 1068902,
+      "sha256": "984d653f7575580748319dd97035a441f69f4c8258559c22a22ff89f5215c863"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-2f/overview.webp",
+      "bytes": 128416,
+      "sha256": "926df055a7a4980987366768d4ab238ec983b292963d695edcdc79316c64f32d"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-2f/preview.webp",
+      "bytes": 151824,
+      "sha256": "20893d13b8d80195a3878f58be6c330ae76ed261b37ac938c28c82a83b9659b2"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-2f/provenance.json",
+      "bytes": 2943,
+      "sha256": "f1de31f3a60eeef0cbc3429f62049134173163489459fca37f3ab9ee5d6c5d25"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-2f/scene.json",
+      "bytes": 659913,
+      "sha256": "27a81af2580bb533ca2796da46a612ebc0b562dd5a324befcef7d811b59b13f4"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-2f/tilecolor.png",
+      "bytes": 3541,
+      "sha256": "3c0cd18d8b3a7e3b0f0777c18a89c4309b5909b587c93d510e3468493b14ab21"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-3f/ground.bin",
+      "bytes": 5103936,
+      "sha256": "bf17247f93cf65b0edb26c29f235b5737235cbbcf2b41ba5dc440add13bd69b9"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-3f/ground.webp",
+      "bytes": 1338116,
+      "sha256": "3b79e985030cfd1dbbc6a33543fd8d8f756e344b7dcbe21986a271ff3996e304"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-3f/lighting.webp",
+      "bytes": 468718,
+      "sha256": "349ec22f05781d74c0e795ae701bb881d03d706064a9b42ef2e691be6c8bd7af"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-3f/objects-0.webp",
+      "bytes": 1084134,
+      "sha256": "c24bc9bd89469ee149e3bb0183478f14d2615acef6af25692bdccbd3f7dcb603"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-3f/objects-1.webp",
+      "bytes": 134792,
+      "sha256": "5dd062716615df228f45135ab876302858226bf0f6812dda75f9a014295761cb"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-3f/overview.webp",
+      "bytes": 75720,
+      "sha256": "cf982029aec0bb933b0b51497ebcc844638f24481ec4f12c998864cbd85187ac"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-3f/preview.webp",
+      "bytes": 89970,
+      "sha256": "3cc4db9a6d200c31679923721b8ba4b0953a8de537c3f62310cd32ff0be7b578"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-3f/provenance.json",
+      "bytes": 2946,
+      "sha256": "2b68e20c74df25ad3e63b7d37c5a3f1e82a98fc20926e046fd27ad68c429502f"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-3f/scene.json",
+      "bytes": 405159,
+      "sha256": "b245f4518317dfc66c0218535e541e4aee4e22c5a0b1499a0114383c77b173f9"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-3f/tilecolor.png",
+      "bytes": 1663,
+      "sha256": "3e1d8e66b7d6d3229755e615048b379a1fca24384811755b268793446a6b1f18"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-dungeon/ground.bin",
+      "bytes": 4506432,
+      "sha256": "52692053f374c711ec7796f8f54b226bf4959905dcf9988aff11f58e67f0855d"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-dungeon/ground.webp",
+      "bytes": 351700,
+      "sha256": "5afa7d629351f0dbc18e02eb3494f84a77df9a0e0e9f35c492c5a933d4f29959"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-dungeon/lighting.webp",
+      "bytes": 704386,
+      "sha256": "bed1983f7d3500a84b4083db521e5113836d3cb8515963f2bf97879db706b311"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-dungeon/objects-0.webp",
+      "bytes": 661086,
+      "sha256": "05d3f32b9c2ebb0b4652f700adafa7267a9a5c1856a049cf87cc740a5aeb84f0"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-dungeon/overview.webp",
+      "bytes": 134084,
+      "sha256": "f8ebbd9ef09ca9e8274fb812892b2a2d8f81d65690fe013f7ad4ebc407e07811"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-dungeon/preview.webp",
+      "bytes": 139146,
+      "sha256": "12fa7f0d480d261055fd8556bd5ca68714c7e89484ddebd922f9879d6b9a92f9"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-dungeon/provenance.json",
+      "bytes": 3387,
+      "sha256": "774caea7aa817abcd9a12c37341418b3f368544d9ecd52c488b2346ffb97abb7"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-dungeon/scene.json",
+      "bytes": 535507,
+      "sha256": "de6a050b90d1cdce40edbfacd3200f9814e8f398ad9ee463885e2c3d4eef04ad"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-dungeon/tilecolor.png",
+      "bytes": 780,
+      "sha256": "dfc838be12d0f1acc80530764d353d9405aa39cb1019ec37491cafc6d399764b"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-sanctum/ground.bin",
+      "bytes": 4434048,
+      "sha256": "dfd173b0bc9296685314167c8cdc2fdaaa6e5eff3eaff1a88a8086c8aaff66e9"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-sanctum/ground.webp",
+      "bytes": 354178,
+      "sha256": "c72df1409af018669ffdd5aff414d9f9c59ab0083537c681f3f90ea8963a746b"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-sanctum/lighting.webp",
+      "bytes": 495874,
+      "sha256": "0c8b6af8bdc4bc4633780f2ea5d11d5c49917fd79cbd2bb9304d3382d8ccd923"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-sanctum/objects-0.webp",
+      "bytes": 739656,
+      "sha256": "58747fa9cdb52fd5c26041f398412e0fe537ce2418693c7688da80e9cce77bfe"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-sanctum/overview.webp",
+      "bytes": 126836,
+      "sha256": "a2ee7e976f0cfa5f6f4d749a80880036521af6b8af101fd4078180c4ad73a127"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-sanctum/preview.webp",
+      "bytes": 133340,
+      "sha256": "9f8729f857133e52bec6774670dceb7839df6a6193813bcfb2c5aec4201a70c1"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-sanctum/provenance.json",
+      "bytes": 2939,
+      "sha256": "8186ac3f2601b60920ff22599dcff0020c59e197ac0a6c5d2f8514b5debcf762"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-sanctum/scene.json",
+      "bytes": 512985,
+      "sha256": "8a38699911e185d7ccaf7f7d6008dfc1bd4fd1fc33eb4674658a8ac96dc6e7e3"
+    },
+    {
+      "path": "public/assets/imported-maps/ice-sanctum/tilecolor.png",
+      "bytes": 852,
+      "sha256": "6f80542cbf104084df2f7c8edcf87f2a88650340deb76dd8e06803f698a6b5c1"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-inner/ground.bin",
+      "bytes": 5703168,
+      "sha256": "48a53e6f14f51f0ee8b7785dcd098f4e78ebe23389c356f1e2392f6df88012f7"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-inner/ground.webp",
+      "bytes": 930982,
+      "sha256": "874b659c097d2712683a537812f2505f232edf659c88398c8908225a4247219c"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-inner/lighting.webp",
+      "bytes": 958716,
+      "sha256": "e0aa1ef5bc21de0a836eb08c2a5eb154c16064b6a24a75fa7f7e6050af3b3c22"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-inner/objects-0.webp",
+      "bytes": 1286876,
+      "sha256": "4cf01c34eea28f168e0ecc11d1c8d676801befeb225d1467932956adccc89e46"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-inner/overview.webp",
+      "bytes": 141678,
+      "sha256": "d1757343d0ab374da7688bb472efee50688578ae96dd1da128dc61954c637496"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-inner/preview.webp",
+      "bytes": 144682,
+      "sha256": "55fa49bf95769941ff3b2a4b56b13ba94b985d6a998e18e49cba4059a99fdb9d"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-inner/provenance.json",
+      "bytes": 3074,
+      "sha256": "2691421d92336bef2d97778e0335ecce5f91da3fe0942ec2a5f3fefc9a600426"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-inner/scene.json",
+      "bytes": 369436,
+      "sha256": "17e8f7a810bd0ef0d91bc61d757aee6b03cc01787dad7f077745592958b5d5cb"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-inner/tilecolor.png",
+      "bytes": 757,
+      "sha256": "b9238954d67ade3bb655e224fbbc7337903166e6d814240396ccb79a8bca22bf"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-nave/ground.bin",
+      "bytes": 2690304,
+      "sha256": "2017b7edafff8c29ba4b4ee037dd9215e5c3ade6c8008e69a3c83613cfb3ae53"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-nave/ground.webp",
+      "bytes": 1159466,
+      "sha256": "8f108dcfcaf14c370fc85ec2ca91c7f9090caf3b039f7dcd6fcac1640fadf267"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-nave/lighting.webp",
+      "bytes": 491476,
+      "sha256": "f520761c1af41a05e3940d9d061aa3cd4281a87c50b4c393ddfea613868e9f2b"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-nave/objects-0.webp",
+      "bytes": 1511558,
+      "sha256": "d20d6bae7c1bbad46e7cb9adbfe553ce9032e6cd2b4ca936d89a0c237a712fa6"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-nave/overview.webp",
+      "bytes": 72584,
+      "sha256": "5b69d02a3b265dc7eebe6da3f4279893d50c5523c851c818ccb0eef61204932e"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-nave/preview.webp",
+      "bytes": 88432,
+      "sha256": "31023dccf28bb686ed0020e694674893e9790b3446a530ad5d72047dca9bd9dc"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-nave/provenance.json",
+      "bytes": 3520,
+      "sha256": "930e8a1f85ef9550d2b30b6f8e42bdf6b80a9ca1de35e070e4e7224a7f36b68b"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-nave/scene.json",
+      "bytes": 359498,
+      "sha256": "0a619b3d7edc6dccbf0b90c8b5f1fa6618b726892afc8b2a10fec631efc78d74"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-nave/tilecolor.png",
+      "bytes": 1473,
+      "sha256": "a6bc0fb5f2d909ffaf310a77aa4e04c550533a10da1423faa3926595394b340f"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-sanctuary/ground.bin",
+      "bytes": 5352576,
+      "sha256": "a96ab9f352b60c0e8053a79a55d7205eea0f9ef5df2a83e6b0a735bd442e80b2"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-sanctuary/ground.webp",
+      "bytes": 1756908,
+      "sha256": "63e0fce1f1f2a49a1bff69521ea33a1f052e34c4ce0cc347fc13cae16c6750c0"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-sanctuary/lighting.webp",
+      "bytes": 865630,
+      "sha256": "ee02791ba3940419e679e5e7aa4e6d5c7aae3cfd05e7169a3a9bfff60e4d8d0b"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-sanctuary/objects-0.webp",
+      "bytes": 912926,
+      "sha256": "00fd4dbf362d80c3554965ebd19f9bf39188de3cc5947f56ccc4f4b313bde234"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-sanctuary/objects-1.webp",
+      "bytes": 1641792,
+      "sha256": "ed02df6260c6212dd17914c6417cb91e9c067bd780c3563db7ef78f0b1f1a01a"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-sanctuary/overview.webp",
+      "bytes": 200558,
+      "sha256": "399d2e84f6e25323fb347492b094a60a02f400a533307e9d6428f3303bd7f9a1"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-sanctuary/preview.webp",
+      "bytes": 209122,
+      "sha256": "b1aee2082e9518478a21a491b45b78d9e1778ba7924073e61bc85e2b5e9951c6"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-sanctuary/provenance.json",
+      "bytes": 2705,
+      "sha256": "1bc8ea6729e2cf93bf5e6970b532df2a47445e2d14d28991a07e5f4b0deb850b"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-sanctuary/scene.json",
+      "bytes": 682398,
+      "sha256": "9efc65540956600a3274840c8c56489178b5ca77315db2bd1f272f6da424de66"
+    },
+    {
+      "path": "public/assets/imported-maps/rachel-sanctuary/tilecolor.png",
+      "bytes": 794,
+      "sha256": "1a3ea301b3c979b1e011c93f05825aa861d35ce2a6c6fb52bbd4673e6a926da2"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/ground.bin",
+      "bytes": 7739136,
+      "sha256": "3b0b6c12035605ac0410c4251e9c3bd1b6902f336c0d6f887fa2a29049c044f0"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/ground.webp",
+      "bytes": 753102,
+      "sha256": "5288a8cc89573ffb269edf6122c377047a5ee5f217b8b0619a79eeb6b5e76346"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/lighting.webp",
+      "bytes": 58180,
+      "sha256": "a98439254282987201d021b7072e7fea8265143500956f83aaf6b4c2edd84cac"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/objects-0.webp",
+      "bytes": 2897526,
+      "sha256": "64ed25ae33d33bbd86033d39e1d9813dc67b30351de1c00bd7caa32f557f6b69"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/objects-1.webp",
+      "bytes": 1170310,
+      "sha256": "d4b7314ca468beccde4ad67c55305b161a93537d88333d893d4333f8af072828"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/overview.webp",
+      "bytes": 222428,
+      "sha256": "b5b65228d65d571575dd9e21d79bb4337cc2bec27d683b6a0e6421f65cb79b16"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/preview.webp",
+      "bytes": 222996,
+      "sha256": "b537a2f814ab80fd13788a0ba4db7006280fd3e30092c33939e80b998fedd74b"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/provenance.json",
+      "bytes": 3857,
+      "sha256": "b4f9b623644dc5c404a95a243cc4bfd9a262a30a467c852766b0e0adee7e9d3f"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/scene.json",
+      "bytes": 809191,
+      "sha256": "fa220082302a14bbd81b7bf53e3feb0be09576e6ad9489a8f3094d09f08a5b7f"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-west/tilecolor.png",
+      "bytes": 5341,
+      "sha256": "a157a45e5d27e1ed139af851012be8000f5210291963d267c7cb350654bd5d3f"
     }
   ]
 }
