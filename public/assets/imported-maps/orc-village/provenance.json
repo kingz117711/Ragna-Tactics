@@ -1,6 +1,6 @@
 {
   "source": "gef_fild10",
-  "sha256": "f9e0fa55bd6e1131339405e7d67abbd36e1c0b3301e842c5efea08a50a36d334",
+  "sha256": "9595770051efad83eb3f100c19400a8533dc707fbac55085782e12321edf747c",
   "verifiedSourceFiles": [
     {
       "logicalPath": "maps/gef_fild10/manifest.json",
@@ -80,7 +80,7 @@
   ],
   "walkableSourceCells": 73455,
   "connectedPlayableCells": 72656,
-  "worldCellSize": 0.72,
+  "worldCellSize": 1.44,
   "notes": [
     "Only the connected native floor is playable. No new bridges or channels were authored.",
     "Hunt areas are seated in the native rooms with clear floor around them.",
@@ -99,7 +99,7 @@
     175,
     176
   ],
-  "worldScale": 2.25,
+  "worldScale": 4.5,
   "anchors": [
     [
       109,

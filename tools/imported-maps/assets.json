@@ -266,8 +266,8 @@
     },
     {
       "path": "src/imported-map-data.json",
-      "bytes": 4890462,
-      "sha256": "f2443fd174bbbf9a542ae4c8370bbf426e36b102354ebb6d22b6800d7650abca"
+      "bytes": 4890466,
+      "sha256": "a14500a351d365641011f10045e16feba699d2fc9b19df0152d1f6f58757c1e2"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/ground.bin",
@@ -2432,7 +2432,7 @@
     {
       "path": "public/assets/imported-maps/orc-village/ground.bin",
       "bytes": 7822848,
-      "sha256": "f35dd8a276e4dcaa6488652b5bd6e8f8360ccabf6bb9a1d671986932d4a9c9a3"
+      "sha256": "34effa74492fc6b0932f0684bb14219d6498f1ac7bc899498a55e40f7313f31d"
     },
     {
       "path": "public/assets/imported-maps/orc-village/ground.webp",
@@ -2471,23 +2471,23 @@
     },
     {
       "path": "public/assets/imported-maps/orc-village/overview.webp",
-      "bytes": 226236,
-      "sha256": "70da3959aa43fe593e174ba084651243f88998d50f7783ae7a0aa61f9bd91e59"
+      "bytes": 223430,
+      "sha256": "5780be2a44a90771f8efdc1f454db29087cd96bc43c0b37eab8144e10fc921d2"
     },
     {
       "path": "public/assets/imported-maps/orc-village/preview.webp",
-      "bytes": 222634,
-      "sha256": "3eca480e7d387ec681f34a31f8af370ff27327c4a1706c30d24810c5e55d825f"
+      "bytes": 219016,
+      "sha256": "f76ae502346cd716883b52c0307e04df7de7e30b23d6972ddbca7d68f8958a67"
     },
     {
       "path": "public/assets/imported-maps/orc-village/provenance.json",
-      "bytes": 3656,
-      "sha256": "9a579bee2d01201c549776045660d713b007cdf634a6d962ab4a5200ab276cbb"
+      "bytes": 3655,
+      "sha256": "e30fd938cb85ed63ca3706ddf860dc432660ddbfad86f8e837eb4833f6f8bee5"
     },
     {
       "path": "public/assets/imported-maps/orc-village/scene.json",
-      "bytes": 856765,
-      "sha256": "4d151e102a98d1a55f9821478e9ed1b5dab7c4967ac537381041ca5fa3f2cb83"
+      "bytes": 865631,
+      "sha256": "d765343088fd8c652d151d123509d99576c8f47b62eb34b44acc9da5de08802e"
     },
     {
       "path": "public/assets/imported-maps/orc-village/tilecolor.png",

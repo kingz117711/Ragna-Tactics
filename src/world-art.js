@@ -149,7 +149,8 @@ export function drawGroundDetails(ctx,scene,visible,camera,width,height,dpr) {
     const foreground=[];
     for(const item of visible) {
       if(item.prop.height>38)drawProp(paint,item,true);
-      if((item.prop.height||0)>36 || item.structure)foreground.push(item);
+      // A reviewed walkable deck is floor, not foliage in front of the actor.
+      if(!item.prop.noOcclusionFade && ((item.prop.height||0)>36 || item.structure))foreground.push(item);
       else drawProp(paint,item);
     }
     scene.details={visible,img,dpr,foreground};

@@ -109,7 +109,7 @@
     },
     "orc-village": {
       "source": "gef_fild10",
-      "scale": 2.25,
+      "scale": 4.5,
       "main": 72656,
       "excluded": [
         799

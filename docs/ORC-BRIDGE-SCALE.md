@@ -16,3 +16,13 @@ Apply the scale direction to other map layouts only with verified gameplay.
 One common starting scale does not supersede map-specific clearance or a
 bridge with an already broken floor. The new width does not imply changes
 to character or monster sprites.
+
+## Double-size review
+
+This follow-up doubles Orc Village from 225% to 450% of the normalized
+map scale, including huts and the full bridge. Actors and movement speed
+stay unchanged. Now that the enlarged deck sprites have a taller silhouette,
+their surface is drawn with the terrain so the player's feet stay visible.
+The rule is limited to the eight reviewed walkable deck pieces; trees and
+huts retain their regular depth and cutaway behavior. This is a review
+variant, not a decision to double every world area without gameplay tests.

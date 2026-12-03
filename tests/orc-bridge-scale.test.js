@@ -9,7 +9,7 @@ import geffen from '../tools/imported-maps/geffen-orc.json' with {type:'json'};
 
 test('the larger Orc Village keeps the original bridge walk lane and both parties can cross',()=>{
  const id='orc-village', map=fields[id], cfg=geffen.maps[id], ids=['c1','c2'];
- assert.equal(map.worldScale,2.25);
+ assert.equal(map.worldScale,4.5);
  const scene=JSON.parse(readFileSync('public/assets/imported-maps/'+id+'/scene.json'));
  assert.deepEqual(scene.recipe.objects.flatMap((o,i)=>o.noOcclusionFade?[i]:[]),cfg.fixedDeckModels);
  const cell=(x,y)=>({x:map.origin[0]+x*map.step,y:map.origin[1]+y*map.step});
@@ -22,7 +22,7 @@ test('the larger Orc Village keeps the original bridge walk lane and both partie
  assert.deepEqual(s.characters.map(c=>stats(c)),before);
  for(const pt of [south,north]){
   assert.equal(command(s,{type:'move',ids,mapId:id,point:pt}),null);
-  for(let i=0;i<1450&&s.characters.some(c=>c.order!=='hold');i++){
+  for(let i=0;i<2400&&s.characters.some(c=>c.order!=='hold');i++){
    tick(s,STEP,{effects:false});assert.ok(s.characters.every(c=>onFloor(id,c)));
   }
   assert.ok(s.characters.every(c=>c.order==='hold'&&Math.hypot(c.x-pt.x,c.y-pt.y)<2));
