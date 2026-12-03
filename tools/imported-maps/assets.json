@@ -264,8 +264,8 @@
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/preview.webp",
-      "bytes": 167950,
-      "sha256": "4ffd63e03be3856c8e7d370d5654e98d9722b3e9b8d7a41c021a2ad135a61ead"
+      "bytes": 167706,
+      "sha256": "80e4b7c15b6dd07ebf7b04d5d4c486b17cf766b772ee45aee417c244da701e75"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/provenance.json",
@@ -274,8 +274,8 @@
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/scene.json",
-      "bytes": 261828,
-      "sha256": "983670ad611e17d27e59750ddcffa86819843c372581b14426874a46ea0c0335"
+      "bytes": 261883,
+      "sha256": "8dd4e8347fbdd1cca76427f8fcfced17263ff2715bc1e942f1bb2dc9e35b5cda"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/tilecolor.png",

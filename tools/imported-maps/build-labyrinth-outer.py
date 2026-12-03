@@ -179,6 +179,22 @@ def add_decks(dst, scene, heights, bridge_cells, nav):
     return ground,extended
 
 
+def trim_starting_scenery(scene):
+    # Keep all native scenery, but clear the north and east landing sightlines.
+    # These atlas rectangles identify four unique instances in the pinned import.
+    blockers = {(2, 1828, 1679, 197, 119), (2, 375, 1861, 146, 89),
+                (2, 678, 1861, 146, 89), (3, 0, 0, 172, 104)}
+    props = [p for p in scene['recipe']['objects']
+             if (p['sheet'], *p['sourceRect']) in blockers]
+    if len(props) != len(blockers) or {(p['sheet'], *p['sourceRect']) for p in props} != blockers:
+        raise ValueError('Starting scenery identities changed; recheck entrance sightlines')
+    for prop in props:
+        prop['width'] *= .4
+        prop['imageHeight'] *= .4
+        prop['offset'] = [offset * .4 for offset in prop['offset']]
+        prop['height'] = max(40, prop['imageHeight'])
+
+
 def run(path):
     spec=importlib.util.spec_from_file_location('pilot',ROOT/'scripts/import_ragnago_maps.py')
     helper=importlib.util.module_from_spec(spec);spec.loader.exec_module(helper)
@@ -202,6 +218,7 @@ def run(path):
         actual['entry']=layout['entry']=world(seats[0])
         actual['zones']=layout['landmarks']=[{**z,**world(p)} for z,p in zip(legacy['zones'],seats[1:])]
         layout['routes']=[[[v['x'],v['y']] for v in map(world,e['landings'])] for e in links]
+        trim_starting_scenery(scene)
         ground,atlas=add_decks(dst,scene,heights,decks,actual)
         overview,rect=helper.raster(ground[:,:6],atlas,resolution=min(1,640/((200+200)*22*actual['step'])))
         layout['rect']=rect
