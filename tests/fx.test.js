@@ -353,21 +353,17 @@ test('GM tools reach every gated system without producing an invalid save', asyn
   validateState(s);
 });
 
-test('the GM tab is opt-in and remembers the choice', async () => {
+test('GM tools have no client-side opt-in flag', async () => {
   const GM = await import('../src/gm.js');
-  const store = new Map();
-  const storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v), removeItem: k => store.delete(k) };
-  // Hidden unless asked for, remembered across reloads, and switchable off again.
-  assert.equal(GM.readGmFlag('', storage), false, 'hidden by default');
-  assert.equal(GM.readGmFlag('?gm=1', storage), true, '?gm=1 turns it on');
-  assert.equal(GM.readGmFlag('', storage), true, 'and it survives a reload');
-  assert.equal(GM.readGmFlag('?gm=0', storage), false, '?gm=0 turns it off');
-  assert.equal(GM.readGmFlag('?area=meadow', storage), false, 'other query params do not enable it');
-  // Private mode and blocked storage must never throw.
-  assert.equal(GM.readGmFlag('', { getItem() { throw new Error('denied'); } }), false);
-  assert.doesNotThrow(() => GM.writeGmFlag(true, { setItem() { throw new Error('denied'); } }));
-  // The recovery link keeps every existing query parameter.
-  assert.match(GM.gmLink('http://localhost:5173/?area=meadow'), /gm=1/);
-  assert.match(GM.gmLink('http://localhost:5173/?area=meadow'), /area=meadow/);
-  assert.equal(GM.GM_STORAGE_KEY, 'ragna-tactics:gm');
+  // GM enablement is server-gated (users.is_gm in Cloudflare D1): the GM
+  // module must not expose a URL/localStorage flag the browser could set.
+  assert.equal(GM.readGmFlag, undefined);
+  assert.equal(GM.writeGmFlag, undefined);
+  assert.equal(GM.gmLink, undefined);
+  assert.equal(GM.GM_STORAGE_KEY, undefined);
+  // The panel itself is still fully renderable for a GM account.
+  const s = createGame();
+  const html = GM.gmPanel({ characters: s.characters, selectedId: s.characters[0].id, mapId: 'payon', mapName: 'Payon Forest', zeny: 1234, fxCount: 3 });
+  assert.match(html, /Testing playground/i);
+  assert.match(GM.gmSummary(), /Max level/);
 });

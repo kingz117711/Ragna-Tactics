@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-02 — Login, guild slots, GM console, minute saves, Cloudflare setup
+
+- Added a Prontera-Grind style login flow (account → guild slot → game): cloud accounts against a new Cloudflare Worker + D1 API (`cloudflare/`). The game is fully cloud — everyone registers a real account; there are no guest or device-local accounts. Each account has three guild slots with independent saves; old saves migrate without loss. See `docs/CLOUDFLARE.md` for Pages + Worker deployment.
+- Added a GM command console (top-bar GM button or `` ` ``) on top of the existing GM panel. Every console command maps to the same validated GM actions, so saves stay valid. GM tools are server-gated: the console, panel, shortcut and settings entry appear only for accounts flagged `is_gm` in D1 — no client-side `?gm=1` opt-in, and nothing GM-related is offered on the login screen.
+- Autosave is now every minute with a visible countdown, while safety saves on every order, on hide/close, and when a unit changes maps (retreat arrival, expedition, farm switch) are kept. Cloud saves sync on the minute tick, on Save now, and on logout; a failed sync stays local and retries next minute.
+- Added Pages `_headers` (security + cache) copied into `dist/` by the build. Cloud saves are per-account storage, not authoritative anti-cheat — see the limits in `docs/CLOUDFLARE.md`.
+- The dev server (`npm start`) now serves a same-origin in-memory `/api` account server so the cloud-only login flow can be exercised without a deployed Worker, including a dev-only seeded GM account (`gmtest`).
+
 ## 2026-12-02 — Field MVPs roam, wipe, and pay an owner reward
 
 - Field MVPs now roam their whole encounter territory instead of a nine-unit ring. The leash is replaced by a derived territory (the field's own hunting zones plus a fixed margin), so the boss visibly patrols the map and can be seen and avoided, while still being unable to be dragged into a farming lane and used as a free AoE magnet. Roaming destinations are deterministic in the roam phase and are clamped back onto the territory, so a destination can never be unreachable.
@@ -684,3 +692,13 @@ Doubled all 81 playable dimensions, replaced the ring/grid templates with region
   Explicit Move and Focus orders can still override it.
 - Resized the command dock's rows so deployed-character controls fit within the
   bottom bar. Opening the character sheet from Party & Tactics closes that drawer.
+# 2026-12-02 — imported three-map pilot
+
+- Replace the live South Prontera, Payon Forest and Prontera Culvert surfaces with verified owner-exported geometry and portable textures; correct ground/model atlas orientation and apply source ground lighting/color.
+- Bake source scenery triangles for the fixed-camera actor depth queue, and register height, picking, source-floor navigation, minimaps and atlas cards on the same surface.
+- Preserve stable map IDs and gameplay tuning; migrate old imported-map positions once without resetting progress or items. Retain authored maps elsewhere.
+- Add deterministic native-resolution routing, source/derived asset verification, migration and parity tests, and desktop/phone visual capture tooling.
+- Static water planes are included; original client shaders, water animation and animated models remain outside this pilot. See [IMPORTED-MAP-PILOT.md](IMPORTED-MAP-PILOT.md).
+
+Imported map input preserves the pressed floor through panel changes and resolves
+nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usable.

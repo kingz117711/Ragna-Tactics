@@ -18,12 +18,13 @@ test('the live height mesh, actor feet and pick coordinates agree after camera t
     const sample=await page.evaluate(async ()=>{
       await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
       const rd=window.__ragnaDebug.renderer,gpu=rd.terrainSurface,scene=rd.fieldArt.active;
-      const cam=gpu.gl.getUniform(gpu.program,gpu.u.camera);
+      const pass=scene.imported?gpu.imported:gpu;
+      const cam=gpu.gl.getUniform(pass.program,pass.u.camera);
       const p=scene.layout.hunts[0],surface=rd.surface(p.x,p.y);
       const x=(surface.x-cam[0])*cam[2]+rd.width/2+cam[3],y=(surface.y-cam[1])*cam[2]+rd.height/2+20;
       const at=rd.screen(p), inverse=rd.world(x,y);
       return {err:Math.hypot(at.x-x,at.y-y),inverse:Math.hypot(inverse.x-p.x,inverse.y-p.y),
-        chunks:gpu.visibleChunks,triangles:scene.mesh.indices.length/3,models:scene.views.size};
+        chunks:gpu.visibleChunks,triangles:scene.imported?scene.groundVertices/3:scene.mesh.indices.length/3,models:scene.imported?scene.sourceModelInstances:scene.views.size};
     });
     expect(sample.err).toBeLessThan(.03);expect(sample.inverse).toBeLessThan(.03);
     expect(sample.chunks).toBeGreaterThan(0);expect(sample.triangles).toBeGreaterThan(1000);expect(sample.models).toBeGreaterThan(0);

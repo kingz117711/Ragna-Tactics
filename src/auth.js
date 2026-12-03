@@ -1,0 +1,216 @@
+// Accounts for Ragna Tactics.
+//
+// The game is fully cloud: every player registers a real account against
+// the Cloudflare Worker in cloudflare/worker.js (D1-backed). Passwords
+// are hashed server-side; the client only ever holds a bearer session
+// token. There are no guest or device-local accounts — the login screen
+// only offers cloud registration and login.
+//
+// `testSession()` is NOT a product path: it is the synthetic session the
+// automated browser suites boot with when they bypass the login gate
+// (see shouldSkipLogin). It keeps the legacy save keys so the existing
+// game tests run unchanged.
+//
+// This module never touches the simulation. It only reads/writes the
+// session record and talks to the auth API.
+
+export const SESSION_KEY = 'ragna-tactics:session';
+export const API_BASE_KEY = 'ragna-tactics:api-base';
+export const USERNAME_RE = /^[a-zA-Z0-9_-]{3,20}$/;
+
+export function validateUsername(username) {
+  const name = String(username || '').trim();
+  if (!name) return 'Enter a username.';
+  if (!USERNAME_RE.test(name)) return 'Username must be 3–20 characters: letters, numbers, _ or -.';
+  if (name.toLowerCase() === 'guest') return '"guest" is reserved for the internal test profile.';
+  return null;
+}
+
+export function validatePassword(password) {
+  const pw = String(password || '');
+  if (!pw) return 'Enter a password.';
+  if (pw.length < 4) return 'Password must be at least 4 characters.';
+  if (pw.length > 64) return 'Password must be at most 64 characters.';
+  return null;
+}
+
+export function profileIdFor(username) {
+  return String(username || 'guest').trim().toLowerCase();
+}
+
+function toHex(bytes) {
+  return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function fromHex(hex) {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return bytes;
+}
+
+export function randomSalt() {
+  const bytes = new Uint8Array(16);
+  (globalThis.crypto || { getRandomValues: b => { for (let i = 0; i < b.length; i++) b[i] = Math.floor(Math.random() * 256); return b; } }).getRandomValues(bytes);
+  return toHex(bytes);
+}
+
+// PBKDF2-HMAC-SHA256, 100k iterations — the same parameters the Worker
+// uses, so a hash produced here can be verified there and vice versa.
+export async function hashPassword(password, saltHex) {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) throw new Error('Password hashing needs a secure context (localhost or HTTPS).');
+  const key = await subtle.importKey('raw', new TextEncoder().encode(String(password)), 'PBKDF2', false, ['deriveBits']);
+  const bits = await subtle.deriveBits({ name: 'PBKDF2', salt: fromHex(saltHex), iterations: 100_000, hash: 'SHA-256' }, key, 256);
+  return toHex(bits);
+}
+
+export async function verifyPassword(password, saltHex, expectedHex) {
+  try {
+    const actual = await hashPassword(password, saltHex);
+    // Constant-time-ish compare for equal-length hex strings.
+    if (actual.length !== String(expectedHex || '').length) return false;
+    let diff = 0;
+    for (let i = 0; i < actual.length; i++) diff |= actual.charCodeAt(i) ^ String(expectedHex).charCodeAt(i);
+    return diff === 0;
+  } catch { return false; }
+}
+
+// ---------------------------------------------------------------------------
+// Session
+// ---------------------------------------------------------------------------
+
+export function getSession(storage) {
+  try {
+    const raw = storage?.getItem(SESSION_KEY);
+    const session = raw ? JSON.parse(raw) : null;
+    if (!session || typeof session !== 'object') return null;
+    if (!['cloud', 'test'].includes(session.mode)) return null;
+    if (typeof session.username !== 'string' || !session.username) return null;
+    return {
+      mode: session.mode,
+      username: session.username,
+      profileId: session.profileId || profileIdFor(session.username),
+      token: session.token || null,
+      isGm: session.isGm === true,
+      slot: Number.isInteger(session.slot) && session.slot >= 1 && session.slot <= 3 ? session.slot : 1,
+      apiBase: session.apiBase || null,
+    };
+  } catch { return null; }
+}
+
+export function setSession(storage, session) {
+  storage.setItem(SESSION_KEY, JSON.stringify(session));
+  return session;
+}
+
+export function clearSession(storage) {
+  try { storage.removeItem(SESSION_KEY); } catch { /* private mode */ }
+}
+
+// Synthetic session for the automated browser suites that bypass the login
+// gate (shouldSkipLogin). Not a product path: no UI ever creates it, and it
+// keeps the legacy save keys so existing game tests boot unchanged.
+export function testSession() {
+  return { mode: 'test', username: 'Test', profileId: 'guest', token: null, isGm: false, slot: 1, apiBase: null };
+}
+
+// Where the Worker lives. Priority: explicit session value, then a saved
+// override (set from the login screen's advanced field), then the build-
+// time global, then same-origin "/api" (Pages Functions / same Worker).
+export function getApiBase(storage, session = null) {
+  const saved = session?.apiBase || (() => { try { return storage?.getItem(API_BASE_KEY); } catch { return null; } })();
+  if (saved) return String(saved).replace(/\/+$/, '');
+  const globalBase = globalThis.__RAGNA_API__;
+  if (typeof globalBase === 'string' && globalBase) return globalBase.replace(/\/+$/, '');
+  return '/api';
+}
+
+export function saveApiBase(storage, apiBase) {
+  try {
+    if (apiBase) storage.setItem(API_BASE_KEY, String(apiBase).replace(/\/+$/, ''));
+    else storage.removeItem(API_BASE_KEY);
+  } catch { /* non-critical */ }
+}
+
+// ---------------------------------------------------------------------------
+// Login gating
+// ---------------------------------------------------------------------------
+// Automated browser tests (Playwright sets navigator.webdriver) and explicit
+// ?skip-login=1 / ?test=1 bypass the gate so the existing game suites keep
+// booting straight into the world. ?login=1 forces the gate even there,
+// which is how the login screen's own browser test exercises it.
+export function shouldSkipLogin(search = '', nav = null) {
+  const params = new URLSearchParams(String(search || ''));
+  if (params.get('login') === '1') return false;
+  if (params.get('skip-login') === '1' || params.get('test') === '1' || params.get('login') === '0') return true;
+  try { if (nav?.webdriver === true) return true; } catch { /* ignore */ }
+  try { if (globalThis.navigator?.webdriver === true) return true; } catch { /* ignore */ }
+  return false;
+}
+
+// ---------------------------------------------------------------------------
+// Cloud API client (Cloudflare Worker)
+// ---------------------------------------------------------------------------
+
+async function apiJson(apiBase, path, { method = 'GET', token = null, body = null, fetchImpl = null } = {}) {
+  const doFetch = fetchImpl || globalThis.fetch;
+  if (typeof doFetch !== 'function') throw new Error('This browser cannot reach the account server.');
+  const base = String(apiBase || '/api').replace(/\/+$/, '');
+  let response;
+  try {
+    response = await doFetch(`${base}${path}`, {
+      method,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: body === null ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    throw new Error('Cannot reach the account server. Check the backend URL on the login screen.');
+  }
+  let data = null;
+  try { data = await response.json(); } catch { /* non-JSON body */ }
+  if (!response.ok) throw new Error(data?.error || `Account server error (${response.status}).`);
+  return data;
+}
+
+export function cloudRegister(apiBase, username, password, fetchImpl) {
+  return apiJson(apiBase, '/auth/register', { method: 'POST', body: { username, password }, fetchImpl });
+}
+
+export function cloudLogin(apiBase, username, password, fetchImpl) {
+  return apiJson(apiBase, '/auth/login', { method: 'POST', body: { username, password }, fetchImpl });
+}
+
+export function cloudMe(apiBase, token, fetchImpl) {
+  return apiJson(apiBase, '/auth/me', { token, fetchImpl });
+}
+
+export function cloudLogout(apiBase, token, fetchImpl) {
+  return apiJson(apiBase, '/auth/logout', { method: 'POST', token, fetchImpl }).catch(() => null);
+}
+
+export function cloudListSaves(apiBase, token, fetchImpl) {
+  return apiJson(apiBase, '/saves', { token, fetchImpl });
+}
+
+export function cloudGetSave(apiBase, token, slot, fetchImpl) {
+  return apiJson(apiBase, `/saves/${slot}`, { token, fetchImpl });
+}
+
+export function cloudPutSave(apiBase, token, slot, envelope, fetchImpl) {
+  return apiJson(apiBase, `/saves/${slot}`, { method: 'PUT', token, body: { envelope }, fetchImpl });
+}
+
+export function cloudDeleteSave(apiBase, token, slot, fetchImpl) {
+  return apiJson(apiBase, `/saves/${slot}`, { method: 'DELETE', token, fetchImpl });
+}
+
+// Probe whether a Worker is actually deployed at apiBase.
+export async function probeApi(apiBase, fetchImpl) {
+  try {
+    const data = await apiJson(apiBase, '/health', { fetchImpl });
+    return data?.ok === true;
+  } catch { return false; }
+}

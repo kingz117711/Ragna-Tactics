@@ -14,3 +14,6 @@ db/item_db_equip.yml
 db/item_combos.yml
 
 .venv/
+.wrangler/
+cloudflare/.dev.vars
+.dev.vars

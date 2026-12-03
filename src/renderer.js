@@ -174,6 +174,7 @@ export class Renderer {
     this.clampCamera();
   }
   get groundRelief() {
+    if(this.fieldArt.active?.imported)return this.fieldArt.active.layout.relief;
     return this.terrainSurface?.gl && !this.terrainSurface.lost ? this.fieldArt.active?.layout.relief : null;
   }
   surface(x, y) {
@@ -184,8 +185,10 @@ export class Renderer {
   surfaceInverse(x, y) {
     const relief = this.groundRelief;
     let point = unproject(x, y);
-    if (relief) for (let i = 0; i < 8; i++) {
-      point = unproject(x, y + elevation(relief, point.x, point.y));
+    if (relief) for (let i = 0; i < 32; i++) {
+      const next = unproject(x, y + elevation(relief, point.x, point.y));
+      if(Math.hypot(next.x-point.x,next.y-point.y)<1e-7){point=next;break;}
+      point=next;
     }
     return point;
   }
@@ -525,9 +528,12 @@ export class Renderer {
     ctx.save();
     ctx.translate(this.width / 2 - this.camera.x * z + this.shake, this.height / 2 + 20 - this.camera.y * z);
     ctx.scale(z, z);
-    if (!meshVisible) this.drawLegacyGround(ctx,z);
-    const scenery = meshVisible ? visibleProps(scene,(x,y)=>this.surface(x,y),this.camera,this.width,this.height) : [];
-    const foreground = meshVisible ? drawGroundDetails(ctx,scene,scenery,this.camera,this.width,this.height,this.dpr) : [];
+    if(!meshVisible){
+      if(scene?.imported)ctx.drawImage(scene.minimap,...scene.layout.rect);
+      else this.drawLegacyGround(ctx,z);
+    }
+    const scenery = meshVisible || scene?.imported ? visibleProps(scene,(x,y)=>this.surface(x,y),this.camera,this.width,this.height) : [];
+    const foreground = meshVisible || scene?.imported ? drawGroundDetails(ctx,scene,scenery,this.camera,this.width,this.height,this.dpr) : [];
     const outline = this.grid && this.floorOutline();
     if (outline) {
       ctx.strokeStyle = '#fff1b2aa'; ctx.lineWidth = 1.5/z; ctx.stroke(outline);

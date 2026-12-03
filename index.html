@@ -11,10 +11,13 @@
   <link rel="stylesheet" href="/src/styles/base.css">
   <link rel="stylesheet" href="/src/styles/hud.css">
   <link rel="stylesheet" href="/src/styles/sheets.css">
+  <link rel="stylesheet" href="/src/styles/login.css">
+  <link rel="stylesheet" href="/src/styles/gm-console.css">
   <link rel="stylesheet" href="/src/styles/responsive.css">
   <script type="module" src="/src/app.js"></script>
 </head>
 <body>
+  <div id="login-screen" hidden></div>
   <div id="loading" class="loading">
     <div class="brand-mark">✧</div>
     <h1>Ragna Tactics</h1>
@@ -57,6 +60,7 @@
       <div class="save-pill" title="Local save status">
         <span id="save-dot" class="status-dot"></span>
         <span id="save-status" class="save-status-text">Saved on this device</span>
+        <span id="save-countdown" class="save-countdown" title="Next automatic save (every minute). Orders and leaving the tab also save immediately."></span>
         <button id="save-button" type="button" title="Save now" aria-label="Save now">↻</button>
       </div>
       <span class="currency" title="Guild Zeny">
@@ -310,5 +314,6 @@
     <div id="modal-body"></div>
   </dialog>
   <input id="import-file" type="file" accept="application/json,.json" hidden>
+  <section id="gm-console" aria-label="GM console" hidden></section>
 </body>
 </html>

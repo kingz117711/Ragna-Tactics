@@ -1,123 +1,145 @@
 import fields from './dungeon-fields.json' with {type:'json'};
+import importedFields from './imported-map-data.json' with {type:'json'};
 
-// Derived geometry and destination distance fields are shared by local simulation and the offline worker.
-// Save files contain positions and commands only.
+// Native imported cells retain their source resolution. All callers use world coordinates.
 const grids=new Map();
 function gridFor(id) {
-  const field=fields[id];
-  if (!field) return null;
-  if (grids.has(id)) return grids.get(id);
-  const {bounds,walk}=field, width=walk[0].length;
+  const source=importedFields[id] || fields[id];
+  if(!source)return null;
+  if(grids.has(id))return grids.get(id);
+  const {walk,bounds}=source,width=walk[0].length,height=walk.length;
+  const step=source.step || 1, origin=source.origin || [-bounds.x,-bounds.y];
   const cells=[];
   walk.forEach((row,j)=>[...row].forEach((tile,i)=>{
-    if(tile==='.') cells.push({x:i-bounds.x,y:j-bounds.y,index:j*width+i});
+    if(tile==='.')cells.push({x:origin[0]+i*step,y:origin[1]+j*step,index:j*width+i});
   }));
-  const grid={bounds,walk,width,cells,routes:new Map()};
-  grids.set(id,grid);
-  return grid;
+  if(!cells.length)throw Error('No walkable cells: '+id);
+  const grid={bounds,walk,width,height,step,origin,cells,routes:new Map(),native:Boolean(source.step),paths:new Map()};
+  grids.set(id,grid);return grid;
 }
-const open=(g,x,y)=>g.walk[y+g.bounds.y]?.[x+g.bounds.x]==='.';
-const index=(g,x,y)=>(y+g.bounds.y)*g.width+x+g.bounds.x;
-
-export function onFloor(id,p) {
-  const g=gridFor(id);
-  return !g || open(g,Math.round(p.x),Math.round(p.y));
-}
-export function snapToFloor(id,p) {
-  if(onFloor(id,p)) return p;
-  const g=gridFor(id);
-  let nearest, min=Infinity;
-  for(const cell of g.cells) {
-    const d=(p.x-cell.x)**2+(p.y-cell.y)**2;
-    if(d<min) { min=d; nearest=cell; }
+const cell=(g,p)=>({x:Math.round((p.x-g.origin[0])/g.step),y:Math.round((p.y-g.origin[1])/g.step)});
+const world=(g,x,y)=>({x:g.origin[0]+x*g.step,y:g.origin[1]+y*g.step});
+const open=(g,x,y)=>g.walk[y]?.[x]==='.';
+const index=(g,x,y)=>y*g.width+x;
+export function onFloor(id,p){const g=gridFor(id);if(!g)return true;const q=cell(g,p);return open(g,q.x,q.y);}
+export function snapToFloor(id,p){
+  if(onFloor(id,p))return p;
+  const g=gridFor(id);let nearest,min=Infinity;
+  if(g.native){
+    const q={x:(p.x-g.origin[0])/g.step,y:(p.y-g.origin[1])/g.step};
+    const cx=Math.max(0,Math.min(g.width-1,Math.round(q.x))),cy=Math.max(0,Math.min(g.height-1,Math.round(q.y)));
+    const offset=Math.max(Math.abs(q.x-cx),Math.abs(q.y-cy));
+    const consider=(x,y)=>{if(!open(g,x,y))return;const d=(q.x-x)**2+(q.y-y)**2,i=index(g,x,y);if(d<min||(d===min&&i<nearest?.index)){min=d;nearest={x,y,index:i};}};
+    for(let r=0;r<=Math.max(g.width,g.height);r++){
+      for(let x=cx-r;x<=cx+r;x++){consider(x,cy-r);if(r)consider(x,cy+r);}
+      for(let y=cy-r+1;y<cy+r;y++){consider(cx-r,y);if(r)consider(cx+r,y);}
+      // Any unvisited cell is outside this square; stop only with a proven nearer candidate.
+      if(nearest&&r+.5>offset&&min<(r+.5-offset)**2)return world(g,nearest.x,nearest.y);
+    }
   }
+  for(const q of g.cells){const d=(p.x-q.x)**2+(p.y-q.y)**2;if(d<min){min=d;nearest=q;}}
   return {x:nearest.x,y:nearest.y};
 }
-export function randomFloorCell(id, rollA, rollB, bounds = { x: 24, y: 20 }) {
-  const g = gridFor(id);
-  if (!g || !g.cells.length) {
-    return {
-      x: (rollA - 0.5) * bounds.x * 1.45,
-      y: (rollB - 0.5) * bounds.y * 1.45,
-    };
-  }
-  const idx = Math.min(g.cells.length - 1, Math.max(0, Math.floor(rollA * g.cells.length)));
-  const cell = g.cells[idx];
-  const jx = (((rollB * 17) % 1) - 0.5) * 0.55;
-  const jy = (((rollB * 53) % 1) - 0.5) * 0.55;
-  return snapToFloor(id, { x: cell.x + jx, y: cell.y + jy });
-}
-
-// Traverse every crossed grid boundary. A diagonal through the corner of two
-// blocked cells is blocked too, even at a large simulation timestep.
-export function clearFloorLine(id,a,b) {
+export function randomFloorCell(id,a,b,bounds={x:24,y:20}){
   const g=gridFor(id);
-  if(!g) return true;
-  let x=Math.round(a.x),y=Math.round(a.y);
-  const endX=Math.round(b.x),endY=Math.round(b.y);
-  const dx=b.x-a.x,dy=b.y-a.y,stepX=Math.sign(dx),stepY=Math.sign(dy);
-  let tx=dx?(x+stepX*.5-a.x)/dx:Infinity;
-  let ty=dy?(y+stepY*.5-a.y)/dy:Infinity;
-  if(!open(g,x,y)) return false;
-  while(x!==endX || y!==endY) {
-    if(x===endX) { y+=stepY; }
-    else if(y===endY) { x+=stepX; }
-    else if(Math.abs(tx-ty)<1e-9) {
-      if(!open(g,x+stepX,y) || !open(g,x,y+stepY)) return false;
-      x+=stepX; y+=stepY; tx+=1/Math.abs(dx); ty+=1/Math.abs(dy);
-    }
-    else if(tx<ty) { x+=stepX; tx+=1/Math.abs(dx); }
-    else { y+=stepY; ty+=1/Math.abs(dy); }
-    if(!open(g,x,y)) return false;
+  if(!g)return {x:(a-.5)*bounds.x*1.45,y:(b-.5)*bounds.y*1.45};
+  const q=g.cells[Math.min(g.cells.length-1,Math.max(0,Math.floor(a*g.cells.length)))];
+  return snapToFloor(id,{x:q.x+(((b*17)%1)-.5)*.55*g.step,y:q.y+(((b*53)%1)-.5)*.55*g.step});
+}
+// Supercover traversal in cell coordinates. Corner cutting remains blocked.
+export function clearFloorLine(id,a,b){
+  const g=gridFor(id);if(!g)return true;
+  const ca={x:(a.x-g.origin[0])/g.step,y:(a.y-g.origin[1])/g.step};
+  const cb={x:(b.x-g.origin[0])/g.step,y:(b.y-g.origin[1])/g.step};
+  let x=Math.round(ca.x),y=Math.round(ca.y);
+  const ex=Math.round(cb.x),ey=Math.round(cb.y),dx=cb.x-ca.x,dy=cb.y-ca.y,sx=Math.sign(dx),sy=Math.sign(dy);
+  let tx=dx?(x+sx*.5-ca.x)/dx:Infinity,ty=dy?(y+sy*.5-ca.y)/dy:Infinity;
+  if(!open(g,x,y))return false;
+  while(x!==ex||y!==ey){
+    if(x===ex)y+=sy;
+    else if(y===ey)x+=sx;
+    else if(Math.abs(tx-ty)<1e-9){if(!open(g,x+sx,y)||!open(g,x,y+sy))return false;x+=sx;y+=sy;tx+=1/Math.abs(dx);ty+=1/Math.abs(dy);}
+    else if(tx<ty){x+=sx;tx+=1/Math.abs(dx);}else{y+=sy;ty+=1/Math.abs(dy);}
+    if(!open(g,x,y))return false;
   }
   return true;
 }
 const directions=[[1,0],[0,1],[-1,0],[0,-1]];
-// Exterior cell edges are shared by the field grid and the enlarged minimap.
-export function floorEdges(id) {
-  const g=gridFor(id);
-  if(!g) return null;
-  if(g.edges) return g.edges;
+export function floorEdges(id){
+  const g=gridFor(id);if(!g)return null;if(g.edges)return g.edges;
   const edges=[];
-  for(const {x,y} of g.cells) {
-    for(const [dx,dy] of directions) {
-      if(open(g,x+dx,y+dy)) continue;
-      const mx=x+dx/2, my=y+dy/2;
-      edges.push([mx-dy/2,my+dx/2,mx+dy/2,my-dx/2]);
+  for(const q of g.cells){const c=cell(g,q);for(const [dx,dy]of directions){
+    if(open(g,c.x+dx,c.y+dy))continue;
+    const mx=q.x+dx*g.step/2,my=q.y+dy*g.step/2;
+    edges.push([mx-dy*g.step/2,my+dx*g.step/2,mx+dy*g.step/2,my-dx*g.step/2]);
+  }}
+  g.edges=edges;return edges;
+}
+function routesTo(g,x,y){
+  const goal=index(g,x,y);if(g.routes.has(goal))return g.routes.get(goal);
+  const parent=new Int32Array(g.width*g.height).fill(-1),queue=new Int32Array(parent.length);let count=1;queue[0]=goal;parent[goal]=goal;
+  for(let n=0;n<count;n++){
+    const current=queue[n],cx=current%g.width,cy=Math.floor(current/g.width);
+    for(const [dx,dy]of directions){const nx=cx+dx,ny=cy+dy,next=index(g,nx,ny);if(open(g,nx,ny)&&parent[next]===-1){parent[next]=current;queue[count++]=next;}}
+  }
+  if(g.routes.size>=12)g.routes.delete(g.routes.keys().next().value);
+  g.routes.set(goal,parent);return parent;
+}
+function nativePath(g,start,dest){
+  const goal=index(g,dest.x,dest.y),first=index(g,start.x,start.y);
+  const key=first+'/'+goal,cached=g.paths.get(key);
+  if(cached)return cached;
+  const distance=new Map([[first,0]]),parent=new Map(),heap=[];
+  const heuristic=n=>Math.abs(n%g.width-dest.x)+Math.abs(Math.floor(n/g.width)-dest.y);
+  function push(n,cost){
+    const item={n,cost,score:(cost+heuristic(n))*1000000-cost};let i=heap.length;heap.push(item);
+    while(i){const p=(i-1)>>1;if(heap[p].score<=item.score)break;heap[i]=heap[p];i=p;}heap[i]=item;
+  }
+  function pop(){
+    const top=heap[0],last=heap.pop();if(heap.length){let i=0;while(i*2+1<heap.length){let c=i*2+1;if(c+1<heap.length&&heap[c+1].score<heap[c].score)c++;if(heap[c].score>=last.score)break;heap[i]=heap[c];i=c;}heap[i]=last;}return top;
+  }
+  push(first,0);
+  while(heap.length){
+    const {n,cost}=pop();if(cost!==distance.get(n))continue;if(n===goal)break;
+    const x=n%g.width,y=Math.floor(n/g.width);
+    for(const [dx,dy]of directions){const nx=x+dx,ny=y+dy;if(!open(g,nx,ny))continue;const v=index(g,nx,ny),d=cost+1;
+      if(d<(distance.get(v)??Infinity)){distance.set(v,d);parent.set(v,n);push(v,d);}
     }
   }
-  g.edges=edges;
-  return edges;
-}
-function routesTo(g,x,y) {
-  const goal=index(g,x,y), cached=g.routes.get(goal);
-  if(cached) return cached;
-  const parent=new Int32Array(g.width*g.walk.length).fill(-1);
-  const queue=[goal]; parent[goal]=goal;
-  for(let n=0;n<queue.length;n++) {
-    const current=queue[n], cx=current%g.width-g.bounds.x,cy=Math.floor(current/g.width)-g.bounds.y;
-    for(const [dx,dy] of directions) {
-      const nx=cx+dx,ny=cy+dy, next=index(g,nx,ny);
-      if(open(g,nx,ny)&&parent[next]===-1) { parent[next]=current; queue.push(next); }
-    }
+  const path=[];
+  if(distance.has(goal)){
+    let n=goal;path.push(n);
+    while(n!==first){n=parent.get(n);if(n===undefined)break;path.push(n);}
+    path.reverse();
   }
-  if(g.routes.size>=24) g.routes.delete(g.routes.keys().next().value);
-  g.routes.set(goal,parent);
-  return parent;
+  const result=Int32Array.from(path);
+  if(g.paths.size>=256)g.paths.delete(g.paths.keys().next().value);
+  g.paths.set(key,result);
+  return result;
 }
-export function routeStep(id,from,target) {
-  const g=gridFor(id);
-  if(!g) return target;
-  const to=snapToFloor(id,target);
-  if(clearFloorLine(id,from,to)) return to;
-  const parents=routesTo(g,Math.round(to.x),Math.round(to.y));
-  let cursor=index(g,Math.round(from.x),Math.round(from.y));
-  let corner={x:Math.round(from.x),y:Math.round(from.y)};
-  while(parents[cursor]>=0 && parents[cursor]!==cursor) {
-    cursor=parents[cursor];
-    const p={x:cursor%g.width-g.bounds.x,y:Math.floor(cursor/g.width)-g.bounds.y};
-    if(!clearFloorLine(id,from,p)) break;
-    corner=p;
+export function routeStep(id,from,target){
+  const g=gridFor(id);if(!g)return target;
+  const to=snapToFloor(id,target);if(clearFloorLine(id,from,to))return to;
+  const dest=cell(g,to),start=cell(g,from);
+  if(g.native){
+    const path=nativePath(g,start,dest);let corner=world(g,start.x,start.y);
+    for(let n=1;n<path.length;n++){const cursor=path[n],p=world(g,cursor%g.width,Math.floor(cursor/g.width));if(!clearFloorLine(id,from,p))break;corner=p;}
+    return corner;
   }
+  const parents=routesTo(g,dest.x,dest.y);
+  let cursor=index(g,start.x,start.y),corner=world(g,start.x,start.y);
+  while(parents[cursor]>=0&&parents[cursor]!==cursor){cursor=parents[cursor];const p=world(g,cursor%g.width,Math.floor(cursor/g.width));if(!clearFloorLine(id,from,p))break;corner=p;}
   return corner;
+}
+
+// Picking steep imported terrain can have several height intersections. Resolve a
+// blocked inverse against visible floor centres in screen space, only on clicks.
+export function projectedFloorAt(id, project, target, radius) {
+  const g=gridFor(id);if(!g?.native)return null;
+  let best=null,distance=radius*radius;
+  for(const cell of g.cells){
+    const at=project(cell),d=(at.x-target.x)**2+(at.y-target.y)**2;
+    if(d<distance){distance=d;best={x:cell.x,y:cell.y};}
+  }
+  return best;
 }

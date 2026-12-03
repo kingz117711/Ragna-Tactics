@@ -15,7 +15,10 @@ const check = (name, ok, extra = '') => { results.push([name, ok, extra]); if (!
 const pageErrors = [];
 process.on('uncaughtException', error => pageErrors.push(error));
 
-const dom = new JSDOM(html, { url: BASE + '/?gm=0', runScripts: 'outside-only', pretendToBeVisual: true });
+const dom = // `skip-login=1` is the documented test-only boot path (src/auth.js): the game is
+// cloud-account-only, so without it the harness sits on the login screen and every
+// post-boot check fails on an empty DOM.
+new JSDOM(html, { url: BASE + '/?gm=0&skip-login=1', runScripts: 'outside-only', pretendToBeVisual: true });
 // jsdom has no Web Locks; app.js requires them before it will boot.
 const { window } = dom;
 const realFetch = globalThis.fetch;
