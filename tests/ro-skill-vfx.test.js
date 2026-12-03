@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import {SKILLS} from '../src/data.js';
 import {createGame,command,stats} from '../src/sim.js';
-import {NATIVE_BOOKS,NATIVE_SKILLS,nativeSkill,nativeFxCue,nativeFrameAt} from '../src/ro-skill-vfx.js';
+import {NATIVE_BOOKS,NATIVE_SKILLS,RoSkillVfx,nativeSkill,nativeFxCue,nativeFrameAt} from '../src/ro-skill-vfx.js';
 
 test('every native skill effect points to its selected original source-derived bytes',()=>{
   assert.equal(Object.keys(NATIVE_SKILLS).length,27);
@@ -88,4 +88,21 @@ test('Heal plays at the recipient, with one audio cue for the cast',()=>{
   assert.deepEqual({x:e.nativeFx.x,y:e.nativeFx.y},{x:friend.x,y:friend.y});
   assert.equal(s.effects.filter(t=>t.sound==='heal').length,1);
   assert.ok(friend.hp>1);
+});
+
+test('Fire Bolt rotates the right-pointing native texture downward and keeps the hit compact',()=>{
+  const calls=[];
+  class LoadedImage {complete=true;naturalWidth=256;}
+  const paint=new RoSkillVfx(LoadedImage);
+  const ctx={
+    save(){},restore(){},translate(){},rotate(angle){calls.push(['rotation',angle]);},
+    drawImage(...args){calls.push(['image',args.at(-2),args.at(-1)]);},
+  };
+  assert.equal(paint.draw(ctx,'fire_bolt',{x:50,y:80},.09,.42,false,41,1),true);
+  assert.deepEqual(calls[0],['rotation',Math.PI/2]);
+  assert.equal(calls[1][2],30);
+  calls.length=0;
+  assert.equal(paint.draw(ctx,'fire_bolt',{x:50,y:80},.32,.42,false,41,1),true);
+  assert.equal(calls[0][0],'image');
+  assert.equal(calls[0][2],42);
 });

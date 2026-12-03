@@ -30,7 +30,8 @@ does not add a new crit roll or change combat values.
 
 - **Lightning Bolt** uses the original Lightning STR at the target.
 - **Fire Bolt** uses the six original flame textures and three native
-  fire-hit sheets, one visual impact per resolved hit, staggered at 200 ms.
+  fire-hit sheets, with smaller bolts pointed straight down as they fall
+  and one visual impact per resolved hit, staggered at 200 ms.
   The original flight and impact sounds play as a bounded pair per cast.
 - **Heal** layers the original white ring texture and sparkle sheets at
   each recipient. **Blessing** combines its original sprite animation

@@ -49,12 +49,16 @@ export class RoSkillVfx {
       for(const book of [route.book,...(route.layers??[])])this.load(book);
     }
   }
-  layer(ctx,key,frame,x,y,height,camera,alpha=1,widthScale=1){
+  layer(ctx,key,frame,x,y,height,camera,alpha=1,widthScale=1,rotation=0){
     const b=NATIVE_BOOKS[key],img=this.load(key);
     if(!img?.complete||!img.naturalWidth||!b||frame<0||frame>=b.n)return false;
     const h=height*camera,w=h*b.w/b.h*widthScale;
     ctx.globalAlpha=clamp(alpha,0,1);
+    if(rotation){
+      ctx.save();ctx.translate(x,y);ctx.rotate(rotation);x=0;y=0;
+    }
     ctx.drawImage(img,(frame%b.cols)*b.w,Math.floor(frame/b.cols)*b.h,b.w,b.h,x-w*b.ox,y-h*b.oy,w,h);
+    if(rotation)ctx.restore();
     return true;
   }
   drawLayers(ctx,route,point,t,zoom,reduced,eventId,hits){
@@ -71,12 +75,13 @@ export class RoSkillVfx {
         const dx=reduced?0:(i%2===0?-1:1)*(7+i%3*4)*camera;
         if(time<BOLT_TRAVEL&&!reduced){
           const f=Math.min(NATIVE_BOOKS[route.book].n-1,Math.floor(time/BOLT_TRAVEL*NATIVE_BOOKS[route.book].n));
-          layer(route.book,f,x+dx,y-(8+120*(1-time/BOLT_TRAVEL))*camera,53,camera);
+          // Original missile sheet points right; rotate the nose straight down.
+          layer(route.book,f,x+dx,y-(8+120*(1-time/BOLT_TRAVEL))*camera,30,camera,1,1,Math.PI/2);
           continue;
         }
         const hit=route.layers[(Math.abs(eventId|0)+i)%route.layers.length];
         const b=NATIVE_BOOKS[hit], since=Math.max(0,time-(reduced?0:BOLT_TRAVEL));
-        layer(hit,reduced?Math.min(2,b.n-1):Math.floor(since*b.fps+EPS),x+dx,y-9*camera,50,camera,reduced?clamp(1-t/.48,0,1):1);
+        layer(hit,reduced?Math.min(2,b.n-1):Math.floor(since*b.fps+EPS),x+dx,y-9*camera,42,camera,reduced?clamp(1-t/.48,0,1):1);
       }
     }else if(t<route.seconds){
       const phase=t/route.seconds,dwell=reduced?.43:phase;
@@ -132,7 +137,7 @@ export class RoSkillVfx {
       const left=point.x-((b.n-1)*step+w)/2;
       for(let i=0;i<=index;i++)blit(i,left+i*step,y-h,w,h);
     }else{
-      const height=(route.size??Math.max(49,Math.min(155,b.u*64)))*camera;
+      const height=(route.size??Math.max(49,Math.min(142,b.u*61)))*camera;
       const width=height*b.w/b.h;
       blit(index,point.x-width*b.ox,y-height*b.oy,width,height);
     }

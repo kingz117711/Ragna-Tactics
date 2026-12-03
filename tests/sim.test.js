@@ -769,7 +769,7 @@ test('healing skills restore the most wounded ally once per cooldown', () => {
   ally.hp = 30; healer.hp = stats(healer).hp;
   assert.equal(command(s, { type: 'skill', ids: ['c1'] }), null);
   assert.ok(ally.hp > 30 && ally.hp <= stats(ally).hp);
-  assert.ok(s.effects.some(e => e.kind === 'heal' && e.fx === 'heal' && e.text.startsWith('+')));
+  assert.ok(s.effects.some(e => e.kind === 'heal' && e.nativeFx?.id === 'heal' && e.text.startsWith('+')));
   const healed = ally.hp;
   assert.ok(command(s, { type: 'skill', ids: ['c1'] }), 'the cooldown blocks an immediate second cast');
   assert.equal(ally.hp, healed);
