@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from '../src/atlas.js';
-import { MAPS, GEAR_ITEMS, JOBS, JOB_ROLES, ROLE_LABELS, classBuilds, jobChoices, jobLineage, promotionRequirement } from '../src/data.js';
+import { MAPS, FIELD_MONSTER_TUNING, GEAR_ITEMS, JOBS, JOB_ROLES, ROLE_LABELS, classBuilds, jobChoices, jobLineage, promotionRequirement } from '../src/data.js';
 import { biomeFor } from '../src/terrain.js';
 
 test('Renewal and expanded job branches form valid parent-linked promotion paths', () => {
@@ -78,4 +78,54 @@ test('starter field balancing uses explicitly authored species rather than one l
   assert.notEqual(MONSTERS.poring.hp,MONSTERS.lunatic.hp);
   assert.ok(MONSTERS.scorpion.def>MONSTERS.peco.def);
   assert.ok(MONSTERS.peco.speed>MONSTERS.scorpion.speed);
+});
+
+// ---------------------------------------------------------------------------
+// Species tuning: every placed normal species must have coherent, level-scaled
+// stats. This does not claim the numbers are final balance; it pins the two
+// failure modes a data pass actually produced: a species whose stats came from a
+// different level than the one it advertises, and a spread so wide that the same
+// field hands out both free kills and walls.
+// Hand-authored originals whose numbers come from their own first pass, not a
+// curve. Every entry here is visible in src/data.js's MONSTERS literal; do not
+// add a curve-generated species to this list to make the test pass.
+const HAND_AUTHORED = new Set(['thiefBug', 'tarou', 'marse', 'obeaune', 'martin',
+  'skeletonWorker', 'zombie', 'skeleton', 'scorpion', 'peco', 'poring', 'fabre', 'willow', 'chocho']);
+
+test('every placed normal species carries stats coherent with its own level', async () => {
+  const { PLACED_MONSTERS, MONSTERS, MAPS } = await import('../src/data.js');
+  const offenders = [];
+  // The first-pass authored starter species keep their identity on purpose and
+  // predate the curve, so they are the only documented exceptions.
+  for (const kind of PLACED_MONSTERS) {
+    const m = MONSTERS[kind];
+    if (!m || m.mvp || FIELD_MONSTER_TUNING[kind] || HAND_AUTHORED.has(kind)) continue;
+    if (!Number.isInteger(m.level) || m.level < 1) { offenders.push(`${kind} has no level`); continue; }
+    if (!(m.hp > 0) || !(m.atk > 0)) { offenders.push(`${kind} has no hp/atk`); continue; }
+    // HP is the cleanest curve fingerprint: every curve-generated species uses
+    // (80 + 13L + .13L^2) x band, and being off by more than the miniboss 2.35x
+    // means the numbers came from a different level than the advertised one.
+    const expected = 80 + m.level * 13 + m.level ** 2 * 0.13;
+    const ratio = m.hp / expected;
+    const band = m.miniBoss ? 2.35 : 1;
+    if (Math.abs(ratio / band - 1) > 0.25) offenders.push(`${kind} ${m.hp}hp at level ${m.level} (${ratio.toFixed(2)}x curve)`);
+  }
+  assert.deepEqual(offenders, [], 'species stats disagree with their declared level');
+  // Roster-species overrides are the case that regressed: the tuned levels were
+  // written to the monster but not to its `level` field.
+  for (const [kind, level] of [['merman', 31], ['nineTail', 23], ['kapha', 37]]) {
+    assert.equal(MONSTERS[kind].level, level, `${kind} lost its tuned level`);
+  }
+});
+
+test('a field never mixes a level-1 monster with a level-100 one', async () => {
+  const { MAPS, MONSTERS } = await import('../src/data.js');
+  const offenders = [];
+  for (const map of Object.values(MAPS)) {
+    if (map.boss) continue;
+    const levels = (map.species || []).map(k => MONSTERS[k]?.level).filter(Boolean);
+    if (!levels.length) continue;
+    if (Math.max(...levels) - Math.min(...levels) > 45) offenders.push(`${map.id}: ${levels.join('/')}`);
+  }
+  assert.deepEqual(offenders, [], 'a field mixes monsters from incompatible level bands');
 });

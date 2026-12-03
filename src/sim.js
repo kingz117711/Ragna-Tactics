@@ -1,19 +1,33 @@
-import {fieldMvpAllows, FIELD_MVP_PROTOTYPES} from './field-mvp.js';
+import {fieldMvpAllows, FIELD_MVP_BY_MAP, FIELD_MVP_ENCOUNTERS, FIELD_MVP_RESPAWN_SECONDS, fieldMvpArtReady, fieldMvpForMap} from './field-mvp.js';
+import {fieldMvpPhase, fieldMvpRoamTarget, fieldMvpRoamPhaseFor, fieldMvpClampToTerritory, FIELD_MVP_ROAM_INTERVAL} from './field-mvp-lifecycle.js';
+import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger} from './field-mvp-rewards.js';
 import {clearFloorLine,onFloor,randomFloorCell,routeStep,snapToFloor} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
 import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
+import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 
 
 // The elemental spellbook's flourish per element.
 // Red Potions are bought at the camp merchant or found on the field; no free refills.
 export const MAX_POTIONS = 10;
 export const POTION_PRICE = 20;
+// Field sustain. These two numbers are what keep a solo adventurer alive on a
+// level-appropriate field without flattening party difficulty: HP recovers
+// slowly on its own, and a potion is a fraction of the character's own pool.
+// Measured in tools/balance-research/species-tuning.mjs.
+// Field HP recovery is capped below full so sustain helps a losing character
+// more than a comfortable one; see the measured notes in src/sim.js above.
+export const FIELD_HP_REGEN_CEILING = 0.9;
+export const FIELD_HP_REGEN_PER_SECOND = 0.0015;
+export const POTION_HEAL_FRACTION = 0.18;
 export const BLUE_POTION_PRICE = 100;
 export const RETREAT_CAST_SECONDS = 3;
-const FIELD_MVP_MAP_IDS = Object.keys(FIELD_MVP_PROTOTYPES);
+const FIELD_MVP_MAP_IDS = Object.keys(FIELD_MVP_BY_MAP);
+// Kept as the early-band price for back-compat with existing tests and saves;
+// the live table is banded per field in src/miniboss-tokens.js.
 export const MINIBOSS_TOKEN_PRICE = 20;
 export const MINIBOSS_EXCHANGE_ITEMS = ['iron', 'guard', 'dune', 'reliquary'];
 const POTION_FIND_CHANCE = 0.08;
@@ -258,6 +272,7 @@ export function stats(c) {
   const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef');
   const mdef = softMdef + hardMdef;
 
+  const baseHp = Math.round((job.hp + (c.level - 1) * 14 + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + setBonus('hpPct') / 100));
   return { ...job, speed: job.speed * 1.3, element, build, skill:spell,
     cost:learned ? learned.sp : job.cost, cooldown:learned ? learned.cooldown : job.cooldown,
     skillRank:learnedRankNow,
@@ -270,8 +285,14 @@ export function stats(c) {
     skillBonus:totalDex * 2 + affix('skill') + passive.skill,
     crit,
     regen:0.9 + totalInt * 0.03 + passive.regen + setBonus('hpRegen') * 0.01 + setBonus('spRegen') * 0.02,
+    // On-field HP recovery. There was none: a character on a field could only be
+    // healed by a potion or a party healer, so a solo adventurer's HP only ever
+    // went down. Scaled from max HP, because a flat number is meaningless once a
+    // late character carries thousands of HP. See docs/balance/SPECIES-TUNING-
+    // AND-EVIDENCE.md for the measured before/after.
+    hpRegen:Math.max(1.2, Math.round(baseHp * FIELD_HP_REGEN_PER_SECOND * 100) / 100),
     skillPower:learnedSkillPower(c),
-    hp:Math.round((job.hp + (c.level - 1) * 14 + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + setBonus('hpPct') / 100)),
+    hp:baseHp,
     atk, def, matk, mdef,
     blindRes:gear.reduce((sum,{item}) => sum + (item.blindRes || 0),0),
     sp:Math.round((45 + c.level * 4 + totalInt * 4 + extraSp + setBonus('sp') + passive.sp) * (1 + totalInt * 0.003 + setBonus('spPct') / 100)),
@@ -402,16 +423,16 @@ function ensureLeaders(s) {
   }
 }
 export function createGame(seed = 712711) {
-  const s = { version: VERSION, geometryVersion:2, importedMapVersion:1, populationVersion:1, bossBalanceVersion:1, progressionVersion:1, fieldBalanceVersion:1, fieldMinibossVersion:1, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
+  const s = { version: VERSION, geometryVersion:2, importedMapVersion:1, populationVersion:1, bossBalanceVersion:1, progressionVersion:1, fieldBalanceVersion:2, fieldMinibossVersion:1, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
     parties: [], maps: {}, inventory: { zeny: 150, materials: {}, cards: {}, socketed: {}, minibossTokens: {}, items:{red_potion:0,blue_potion:0,phracon:0,emveretarcon:0,elunium:0,oridecon:0,bradium:0,carnium:0}, gear:{}, gearItems:[], equipment: Object.fromEntries(Object.keys(EQUIPMENT).filter(id => id !== 'training').map(id => [id, 0])) },
-    milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0, legacyRosterLimit: 2, miniBossKills: 0, miniBossMaps: {} }, journal: [], effects: [], bounties: [] };
+    milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0, legacyRosterLimit: 2, miniBossKills: 0, miniBossMaps: {}, mvpKills: 0, mvpMaps: {} }, journal: [], effects: [], bounties: [] };
   ensureRecords(s);
   for (const map of Object.values(MAPS)) populateField(s, map);
   for (const itemId of ['knife','sword','bow','rod','mace','cotton_shirt','cotton_shirt','guard','guard','cap','cap','hood','hood','sandal','sandal','clip','clip']) addGearToBag(s,itemId);
   log(s, 'Your adventurers begin with two Novices. Deploy them together or explore them separately.');
   return s;
 }
-export function populateField(s, map) {
+export function populateField(s, map, gate = FIELD_MVP_SPAWN_GATE) {
   s.maps[map.id] = { id: map.id, monsters: [], telegraph: null, bossTimer: 8, bossDefeated: false, respawn: 0 };
   const zones = map.zones || [];
   // Adding or repopulating a region must not advance the guild's established combat RNG.
@@ -452,6 +473,10 @@ export function populateField(s, map) {
     const position = packPosition(map, i, placementRng);
     spawn(s, map.id, kind, position, isElite ? { isElite: true } : undefined);
   }
+  // A field MVP is additive to the ordinary population and is gated off by
+  // default: populateFieldMvps is a no-op unless the encounter is art-ready and
+  // explicitly enabled, so a normal game still spawns nothing.
+  populateFieldMvps(s, map, gate);
 }
 function packPosition(map, slot, rng) {
   const pack = Math.floor(slot / 2);
@@ -472,6 +497,9 @@ export function ensureFieldPopulation(s, map) {
     const i = field.monsters.length;
     spawn(s, map.id, species[i % species.length], packPosition(map, i, rng));
   }
+  // A legacy save that is topped up on a map whose encounter has since been
+  // enabled also gains the MVP, once, without touching any existing monster.
+  populateFieldMvps(s, map);
 }
 export function log(s, message) {
   s.journal.unshift({ id: s.nextId++, time: s.time, message });
@@ -684,12 +712,20 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'miniboss-exchange') {
     const field = MAPS[cmd.mapId];
-    if (!field || field.boss || !field.miniBoss || !MINIBOSS_EXCHANGE_ITEMS.includes(cmd.item)) return 'Choose a valid field and exchange item.';
-    const tokens = s.inventory.minibossTokens?.[cmd.mapId] || 0;
-    if (tokens < MINIBOSS_TOKEN_PRICE) return `Gather ${MINIBOSS_TOKEN_PRICE} tokens from this field.`;
-    s.inventory.minibossTokens[cmd.mapId] -= MINIBOSS_TOKEN_PRICE;
+    if (!field || field.boss) return 'Choose a valid field and exchange item.';
+    // A field can hold tokens without a live miniboss: forest-ridge is the case
+    // that matters, since its stand-in miniboss was retired and its tokens now
+    // come from the Eddga encounter instead. Refusing the exchange there would
+    // strand every token a player has earned on that field.
+    if (!field.miniBoss && !FIELD_MVP_BY_MAP[cmd.mapId]) return 'Choose a valid field and exchange item.';
+    if (!EQUIPMENT[cmd.item]) return 'Choose a valid field and exchange item.';
+    const held = s.inventory.minibossTokens?.[cmd.mapId] || 0;
+    const error = tokenExchangeError(cmd.mapId, held, cmd.item);
+    if (error) return error;
+    const { price } = tokenExchangeFor(cmd.mapId);
+    s.inventory.minibossTokens[cmd.mapId] -= price;
     s.inventory.equipment[cmd.item]++;
-    log(s, `Exchanged ${field.name} miniboss tokens for ${EQUIPMENT[cmd.item].name}.`);
+    log(s, `Exchanged ${price} ${field.name} tokens for ${EQUIPMENT[cmd.item].name}.`);
     return null;
   }
   if (cmd.type === 'forge') {
@@ -1540,6 +1576,13 @@ function recordContribution(m, c) {
   if (!m || !c || c.mapId !== m.mapId) return;
   m.contributors ||= {};
   m.contributors[c.id] = Math.max(m.contributors[c.id] || 0, c.level);
+  // A field MVP remembers who actually fought it, separately from the consent
+  // roster: a payout goes only to characters that dealt damage, healed a
+  // fighter, or were on the field and joined, and never to a bystander.
+  if (m.isFieldMvp) {
+    m.mvpContributors ||= {};
+    m.mvpContributors[c.id] = Math.max(m.mvpContributors[c.id] || 0, 1);
+  }
 }
 function recordSupport(s, caster, ally) {
   if (!caster.partyId || caster.partyId !== ally.partyId || caster.mapId !== ally.mapId) return;
@@ -1547,11 +1590,90 @@ function recordSupport(s, caster, ally) {
     if (m.hp > 0 && (m.targetId === ally.id || m.contributors?.[ally.id]) && distance(caster, m) < 18) recordContribution(m, caster);
   }
 }
+// Owner reward settlement for a defeated field MVP.
+//
+// The policy itself lives in src/field-mvp-rewards.js and stays pure; this is the
+// only place that touches a save. It is deliberately the single seam: the roster
+// that was hit, the ledger that throttles it and the items it can mint are all
+// resolved once, from data, and committed in one place.
+//
+// What cannot happen here: a duplicate kill (the caller only reaches this once,
+// `rewarded` guards it), a payout to a bystander (only consented characters that
+// actually contributed are eligible), a second payout inside the owner window
+// (the ledger denies it but still records the attempt), or a payout to nobody
+// (an empty eligible set records the attempt and pays nothing).
+function settleFieldMvpPayout(s, m, { contributors = [], roster = [], killer = null } = {}) {
+  const enc = fieldMvpForMap(m.mapId);
+  if (!enc) return null;
+  const def = MONSTERS[m.kind];
+  const ids = new Set([...roster, ...contributors]);
+  const fighters = s.characters.filter(c => ids.has(c.id) && c.mapId === m.mapId);
+  // A downed contributor still counts: it fought before it fell, exactly as the
+  // party-EXP rule treats outside-party contributors.
+  const participants = (fighters.length ? fighters : candidatesFromRoster(s, roster, killer)).map(c => ({ id: c.id, level: c.level }));
+  const now = Math.max(0, Math.floor(s.time));
+  const ledger = mvpRewardLedger(s.mvpRewards);
+  // The EXP pool is the species' own reward, doubled on a first clear by the
+  // policy. It is NOT a new tuning number; it inherits whatever the MVP pays
+  // until authored MVP stats replace the borrowed roster values.
+  const expPool = Math.max(1, Math.round((def?.exp || 0)));
+  const result = resolveMvpPayout({ encounterId: enc.id, participants, now, ledger, expPool });
+  s.mvpRewards = commitMvpPayout(ledger, result, now);
+  if (!result.rewarded) {
+    if (result.status === 'cooldown') log(s, `${enc.name} is resting — no further reward for ${Math.ceil(result.cooldownRemaining / 60)} min.`);
+    else if (result.status === 'no-eligible-recipients') log(s, `${enc.name} fell with nobody eligible to claim it.`);
+    return result;
+  }
+  for (const id of result.eligibleIds) {
+    const c = s.characters.find(unit => unit.id === id);
+    if (!c) continue;
+    gainExp(s, c, result.exp, result.exp * 0.5);
+    c.mvpKills = (c.mvpKills || 0) + 1;
+  }
+  // One roll per owner, not per character.
+  const label = monsterLabel(m);
+  const trophy = def?.material;
+  if (trophy) s.inventory.materials[trophy] = (s.inventory.materials[trophy] || 0) + result.rolls;
+  // Eddga inherits forest-ridge, whose stand-in miniboss was retired, so this is
+  // that field's only token source. `tokenMapId` is what records the intent.
+  if (enc.tokenMapId) {
+    // An MVP pays a batch of its field's tokens, so the field keeps a token
+    // economy after its miniboss was retired. The batch size is documented in
+    // src/miniboss-tokens.js rather than derived from the exchange price.
+    s.inventory.minibossTokens ||= {};
+    s.inventory.minibossTokens[enc.tokenMapId] =
+      (s.inventory.minibossTokens[enc.tokenMapId] || 0) + result.rolls * MVP_TOKEN_BATCH;
+  }
+  s.milestones.mvpKills = (s.milestones.mvpKills || 0) + 1;
+  s.milestones.mvpMaps ||= {};
+  s.milestones.mvpMaps[enc.id] = (s.milestones.mvpMaps[enc.id] || 0) + 1;
+  log(s, `${label} defeated!${result.firstClear ? ' First clear bonus.' : ''} ${result.eligibleIds.length} adventurer(s) shared the reward.`);
+  return result;
+}
+
+// The roster can outlive a character's presence on the field (a wipe while a
+// healer is still walking back). Fall back to the level recorded for the fight
+// so the 20-level guard still has something truthful to compare.
+function candidatesFromRoster(s, roster, killer) {
+  const fallback = killer && roster.includes(killer.id) ? [killer] : [];
+  return s.characters.filter(c => roster.includes(c.id)).concat(fallback);
+}
+
 function kill(s, m, killer) {
   if (m.rewarded) return;
   // Fail closed until dedicated owner rewards and real encounters are enabled.
   // Never route a field MVP through ordinary farming drops or legacy boss payouts.
-  if (m.isFieldMvp) { m.hp = 0; m.rewarded = true; m.respawn = 100; m.targetId = null; m.statuses = {}; delete m.contributors; return; }
+  if (m.isFieldMvp) {
+    // Matches fieldMvpDefeat in src/field-mvp-lifecycle.js: cooldown is the only
+    // route back, and the timer is the registry's, not a hardcoded constant.
+    const contributors = Object.keys(m.mvpContributors || {});
+    const roster = [...(m.mvpParticipants || [])];
+    m.hp = 0; m.rewarded = true; m.respawn = FIELD_MVP_RESPAWN_SECONDS; m.mvpPhase = 'cooldown';
+    m.mvpParticipants = []; m.targetId = null; m.statuses = {}; m.stance = 'idle'; m.attackFlash = 0;
+    delete m.contributors; delete m.threatLock;
+    settleFieldMvpPayout(s, m, { contributors, roster, killer });
+    return;
+  }
   discoverRecords(s,{monster:m.kind});
   s.milestones.enemiesDefeated = (s.milestones.enemiesDefeated ?? 0) + 1;
   m.hp = 0; m.rewarded = true; m.respawn = (m.isMiniBoss ? 22 : 6) + random(s) * (m.isMiniBoss ? 8 : 4);
@@ -2131,7 +2253,17 @@ function tickCharacter(s, c, dt) {
     c.hp = 0; c.status = 'down'; c.targetId = null; c.destination = null; c.cast = null; c.stance = 'idle'; c.attackFlash = 0; return;
   }
   c.sp = Math.min(st.sp, c.sp + st.regen * dt);
-  if (c.hp < st.hp * tactics.potionAt && c.potions > 0) { c.hp = Math.min(st.hp, c.hp + 65); c.potions--; effect(s, c.mapId, c.x, c.y, '+Potion', 'heal'); }
+  // No recovery past 90%: a character that is winning comfortably should not be
+  // pinned at full, or every fight becomes free. Below that, HP rebuilds slowly.
+  const regenCeiling = st.hp * FIELD_HP_REGEN_CEILING;
+  if (c.hp < regenCeiling) c.hp = Math.min(regenCeiling, c.hp + st.hpRegen * dt);
+  // A potion is a fraction of the character's own pool, with the old flat 65 as
+  // a floor. At Lv 1 that is the shipped 65 HP; at a late level it is a real
+  // heal instead of 2% of the bar.
+  if (c.hp < st.hp * tactics.potionAt && c.potions > 0) {
+    c.hp = Math.min(st.hp, c.hp + Math.max(65, Math.round(st.hp * POTION_HEAL_FRACTION)));
+    c.potions--; effect(s, c.mapId, c.x, c.y, '+Potion', 'heal');
+  }
   if (c.sp < st.sp * tactics.spPotionAt && (s.inventory.items.blue_potion || 0) > 0) { c.sp = Math.min(st.sp, c.sp + ITEMS.blue_potion.amount); s.inventory.items.blue_potion--; effect(s, c.mapId, c.x, c.y, '+SP Potion', 'heal'); }
   // Manual and safety retreats use the same visible, deterministic return cast.
   if (c.order === 'retreat' || (c.hp / st.hp < tactics.retreatAt && c.order !== 'move')) {
@@ -2241,11 +2373,26 @@ function tickCharacter(s, c, dt) {
 // Deterministic, bounded roaming around a monster's home; no combat RNG draws.
 function wanderMonster(s, m, def, dt) {
   const home = m.home || m;
+  // A field MVP roams its whole encounter territory rather than a small ring:
+  // it walks toward a destination outside the map's hunting zones, which is
+  // where a player can see it coming and choose to avoid it. The leash is
+  // replaced by that territory, not simply widened, so the boss still cannot be
+  // dragged into a farming lane and used as a free AoE magnet.
+  const roam = m.isFieldMvp
+    ? fieldMvpRoamTarget(m, {
+        zones: MAPS[m.mapId]?.zones || [],
+        step: fieldMvpRoamPhaseFor(s.time, FIELD_MVP_ROAM_INTERVAL),
+      })
+    : null;
   const id = Number(m.id.slice(1)) || 0;
   const phase = Math.floor((s.time + (id % 17) * 0.31) / 4);
-  if (phase % 3 === 0) { m.stance = 'idle'; return; }
+  if (!roam && phase % 3 === 0) { m.stance = 'idle'; return; }
+  if (roam) {
+    move(m, snapToFloor(m.mapId, fieldMvpClampToTerritory(roam, m, MAPS[m.mapId]?.zones || [])), def.speed * 0.6, dt);
+    return;
+  }
   const angle = ((id * 2.399963 + phase * 1.7) % (Math.PI * 2));
-  const wanderRadius = m.isFieldMvp ? 9 : 1.8;
+  const wanderRadius = 1.8;
   const point = snapToFloor(m.mapId, { x: home.x + Math.cos(angle) * wanderRadius, y: home.y + Math.sin(angle) * wanderRadius });
   move(m, point, def.speed * 0.6, dt);
 }
@@ -2255,8 +2402,19 @@ function tickMonster(s, map, m, dt) {
   if (m.hp <= 0) {
     if (MAPS[map.id].boss) return;
     if (m.isFieldMvp) {
+      // Only a genuine defeat counts down. A suspended MVP must not resurrect
+      // itself while the tab is hidden or offline settlement is running.
+      // A running timer is the truth: a live MVP is restored to full by
+      // suspension before it can ever reach here, so a dead one with a timer is a
+      // genuine defeat and must count down.
       m.respawn -= dt;
-      if (m.respawn <= 0) { m.hp = monsterMaxHp(m); m.rewarded = false; m.respawn = 0; m.mvpParticipants = []; m.targetId = null; m.statuses = {}; delete m.contributors; }
+      if (m.respawn <= 0) {
+        m.hp = monsterMaxHp(m); m.rewarded = false; m.respawn = 0; m.mvpPhase = 'roaming';
+        m.mvpParticipants = []; m.targetId = null; m.statuses = {}; delete m.contributors;
+        // A returning MVP starts a fresh, unrewarded attempt rather than
+        // inheriting the contribution ledger of the fight that killed it.
+        m.mvpContributors = {};
+      }
       return;
     }
     m.respawn -= dt;
@@ -2303,6 +2461,25 @@ function tickMonster(s, map, m, dt) {
   const home = m.home || m;
   let target = s.characters.find(c => c.id === m.targetId && active(c) && c.mapId === map.id && fieldMvpAllows(m,c));
   if (target && !m.threatLock && (distance(target, home) > profile.leashRadius || distance(m, home) > profile.leashRadius)) target = null;
+  if (m.isFieldMvp) {
+    // Wipe and recovery, wired from fieldMvpWipe/fieldMvpLeave in the pure
+    // lifecycle. Everyone engaged is down but still on the field, so the roster
+    // stays (a manual revive resumes the same fight and each character keeps its
+    // own revive cooldown) while the MVP walks back to its spawn point instead of
+    // camping a corpse. It does NOT heal: a half-finished fight stays half
+    // finished, so retreating and returning is not a free reset.
+    const roster = m.mvpParticipants || [];
+    const standing = roster.length
+      ? s.characters.some(c => roster.includes(c.id) && active(c) && c.mapId === map.id) : false;
+    if (roster.length && !standing) {
+      m.mvpPhase = 'reengaging'; m.targetId = null; m.stance = 'idle';
+      const home = m.spawnHome || m.home;
+      if (distance(m, home) > 0.3) move(m, home, def.speed * 0.8, dt);
+      else m.mvpPhase = 'roaming';
+      return;
+    }
+    if (standing && m.mvpPhase !== 'cooldown' && m.mvpPhase !== 'suspended') m.mvpPhase = 'engaged';
+  }
   if (m.isFieldMvp && !target) {
     // A participant must be near the boss; nonparticipants are never acquired.
     target = s.characters.filter(c => active(c) && fieldMvpAllows(m,c) && distance(c,m) <= 18)
@@ -2396,6 +2573,87 @@ function tickPhreeoni(s, dt) {
   if (gather) map.telegraph.markedId = target.id;
   map.lastGather = gather; map.bossTimer = 10;
 }
+// Field MVP telegraphs.
+//
+// Measured problem this addresses (docs/balance/MVP-ACTIVATION-DECISION.md): a
+// party at an MVP's own level killed every encounter in 30-100s and never fell
+// below 45% HP, and multiplying MVP HP by six stretched the fight without ever
+// creating danger. The encounters had exactly one damage source - the ordinary
+// melee swing shared with every farm species - so there was nothing to react to
+// and nothing to get wrong.
+//
+// Each engaged MVP now winds up a telegraphed area attack on a fixed cadence. It
+// rides the same `map.telegraph` channel the dedicated bosses use, which means
+// the renderer, the HUD cast warning and the save validator already understand
+// it. Two properties matter more than the damage:
+//
+//   * It is avoidable. The zone is painted for MOVING_MVP_TELEGRAPH_SECONDS and a
+//     player who leaves it takes nothing, so the mechanic rewards paying
+//     attention instead of gear.
+//   * It only ever touches participants. A bystander farming the same field is
+//     never hit, which keeps the "roams but does not attack ordinary farmers"
+//     rule intact.
+export const MVP_TELEGRAPH_INTERVAL = 9;
+export const MVP_TELEGRAPH_SECONDS = 2.6;
+export const MVP_TELEGRAPH_RADIUS = 4.2;
+// Share of the MVP's ATK the telegraphed hit lands for. The melee swing is
+// unchanged; this is the attack that punishes standing in the wrong place.
+export const MVP_TELEGRAPH_DAMAGE = 2.4;
+
+function tickFieldMvpTelegraphs(s, dt) {
+  for (const [mapId, encId] of Object.entries(FIELD_MVP_BY_MAP)) {
+    const enc = FIELD_MVP_ENCOUNTERS[encId];
+    const map = s.maps[mapId];
+    if (!enc || !map || map.boss) continue;
+    const mvp = map.monsters.find(m => m.isFieldMvp && m.hp > 0);
+    if (!mvp) { if (map.telegraph?.mvpId) map.telegraph = null; continue; }
+    const fighters = s.characters.filter(c => active(c) && c.mapId === mapId && mvp.mvpParticipants?.includes(c.id));
+    if (!fighters.length) { if (map.telegraph?.mvpId) map.telegraph = null; mvp.mvpChase = {}; continue; }
+    // Movement is what answers the wind-up, so the wind-up has to land where the
+    // party has stopped. Accumulate real per-tick displacement (characters do not
+    // carry a last-position field) between casts, and reset each time it fires.
+    const chase = (mvp.mvpChase ||= {});
+    for (const c of fighters) {
+      if (c.mvpTrackX === undefined) { c.mvpTrackX = c.x; c.mvpTrackY = c.y; }
+      chase[c.id] = (chase[c.id] || 0) + Math.hypot(c.x - c.mvpTrackX, c.y - c.mvpTrackY);
+      c.mvpTrackX = c.x; c.mvpTrackY = c.y;
+    }
+    // Off cooldown a roaming MVP keeps a short fuse so engaging it is not a
+    // waiting game; while engaged it settles into a steady cadence.
+    const cast = map.telegraph;
+    if (cast?.mvpId) {
+      cast.remaining -= dt;
+      if (cast.remaining <= 0) {
+        const amount = Math.round(MONSTERS[enc.kind].atk * MVP_TELEGRAPH_DAMAGE);
+        const caught = fighters.filter(c => distance(c, cast) < cast.radius);
+        for (const c of caught) {
+          c.hp = Math.max(0, c.hp - amount);
+          interruptCast(s, c);
+          effect(s, mapId, c.x, c.y, String(amount), 'boss-hit');
+        }
+        // Standing inside the ring is the mistake; leaving it is the counterplay,
+        // so say so in the effect label rather than only in a log line.
+        effect(s, mapId, cast.x, cast.y, caught.length ? `${enc.name} lands` : 'Evaded', 'danger');
+        map.telegraph = null;
+      }
+      continue;
+    }
+    mvp.mvpTelegraphTimer = Math.max(0, (mvp.mvpTelegraphTimer ?? 4) - dt);
+    if (mvp.mvpTelegraphTimer > 0) continue;
+    // Target whoever has moved least since the last cast. Ties are broken toward
+    // the healthiest participant, so a stationary party is nudged to move rather
+    // than finished off: a party at 20% that already lost the exchange should not
+    // eat a guaranteed second hit for standing still while healing.
+    const target = fighters
+      .map(c => ({ c, moved: chase[c.id] || 0, share: c.hp / Math.max(1, stats(c).hp) }))
+      .sort((a, b) => (a.moved - b.moved) || (b.share - a.share))[0].c;
+    mvp.mvpChase = {};
+    map.telegraph = { x: target.x, y: target.y, radius: MVP_TELEGRAPH_RADIUS,
+      remaining: MVP_TELEGRAPH_SECONDS, duration: MVP_TELEGRAPH_SECONDS, mvpId: mvp.id };
+    mvp.mvpTelegraphTimer = MVP_TELEGRAPH_INTERVAL;
+  }
+}
+
 function tickBoss(s, dt, id='arena') {
   const map=s.maps[id], kind=MAPS[id].monster;
   const regional=Boolean(MAPS[id].bossSpawn);
@@ -2457,11 +2715,14 @@ function spacePartyMembers(characters, dt) {
     }
   }
 }
-// Prepare before character ticks, including direct offline tick() calls. Keep a
-// fallen participant's engagement for in-place revival; only leaving the field
-// entirely or going offline resets the encounter. Dead MVP timers stay frozen.
+// Prepare before character ticks, including direct offline ticks and hidden-tab
+// catch-up. Keep fallen participants engaged for in-place revival; departure,
+// offline time or hidden-tab time resets an unfinished encounter.
 function suspendFieldMvp(s, map, m) {
-  if (m.hp > 0) { m.hp = monsterMaxHp(m); m.rewarded = false; }
+  // A live MVP is put down and labelled suspended. A dead one keeps whatever the
+  // kill path recorded; its label is driven by the timer, never invented here.
+  if (m.hp > 0) { m.hp = monsterMaxHp(m); m.rewarded = false; m.mvpPhase = 'suspended'; }
+  else if (m.respawn > 0) m.mvpPhase = 'cooldown';
   m.mvpParticipants = []; m.targetId = null; m.statuses = {}; m.attackFlash = 0; m.stance = 'idle';
   delete m.contributors; delete m.threatLock;
   for (const c of s.characters) if (c.mapId === map.id) {
@@ -2469,35 +2730,133 @@ function suspendFieldMvp(s, map, m) {
     if (c.targetId === m.id) { c.targetId = null; if (c.order === 'focus') c.order = 'farm'; }
   }
 }
-function prepareFieldMvps(s, offline) {
+// The single source of the defeated-MVP respawn window. Kept as a function so
+// the value stays in the registry rather than being inlined at call sites.
+export const fieldMvpSpawnSeconds = () => FIELD_MVP_RESPAWN_SECONDS;
+
+// Test and research only. `createGame` never calls this: a field MVP exists in a
+// normal save only when an author asks for it explicitly. The encounter must be
+// art-ready, so the five registrations still waiting on authentic sprite packs
+// fail loudly here instead of silently rendering as a stand-in. Returns the
+// injected monster so a fixture can drive it.
+export function createFieldMvpFixture(s, encounterId, { at } = {}) {
+  const enc = FIELD_MVP_ENCOUNTERS[encounterId];
+  if (!enc) throw new Error(`Unknown field MVP encounter: ${encounterId}`);
+  if (!fieldMvpArtReady(enc)) throw new Error(`Field MVP ${encounterId} has no authentic art yet and cannot be instantiated`);
+  const map = s.maps[enc.mapId];
+  if (!map) throw new Error(`Field MVP ${encounterId} target map is missing: ${enc.mapId}`);
+  if (map.monsters.some(m => m.isFieldMvp)) return map.monsters.find(m => m.isFieldMvp);
+  const anchor = at
+    || s.characters.find(c => c.mapId === map.id)
+    || map.monsters.find(m => m.isMiniBoss)
+    || map.monsters[0];
+  const pos = snapToFloor(map.id, anchor ? { x: anchor.x, y: anchor.y } : { x: 0, y: 0 });
+  return spawnFieldMvp(s, map, enc, pos);
+}
+
+// The single place an encounter becomes an instance. The test injector and the
+// (default-off) production gate both go through it, so an MVP spawned by a test
+// and one spawned by a save are the same object.
+function spawnFieldMvp(s, map, enc, pos) {
+  const unit = { id: 'm' + s.nextId++, kind: enc.kind, mapId: enc.mapId, x: pos.x, y: pos.y,
+    home: { ...pos }, spawnHome: { ...pos }, hp: 1, timer: 1, respawn: 0, targetId: null,
+    statuses: {}, stance: 'idle', direction: 0, attackFlash: 0, isFieldMvp: true,
+    mvpParticipants: [], mvpContributors: {}, mvpPhase: 'roaming', roamPhase: 0 };
+  unit.hp = monsterMaxHp(unit);
+  map.monsters.push(unit);
+  return unit;
+}
+
+// Production spawn gate. DEFAULT OFF. A field MVP appears in a normal game only
+// when an encounter is named here or the research switch is set, because the
+// encounter itself still lacks authored stats, authentic art for five of the ten
+// placements, and telegraphs. It exists so the lifecycle can be exercised in a
+// real save, and so enabling encounters later is a policy change rather than a
+// rewrite of the field population.
+export const FIELD_MVP_SPAWN_GATE = Object.freeze({
+  enabled: Object.freeze([]),
+  allArtReady: false,
+});
+
+export function fieldMvpSpawnEnabled(enc, gate = FIELD_MVP_SPAWN_GATE) {
+  if (!fieldMvpArtReady(enc)) return false;
+  return gate?.allArtReady === true || (gate?.enabled || []).includes(enc?.id);
+}
+
+// Additive: never removes or rewrites an ordinary monster. With the gate closed
+// (the default) this does nothing at all.
+export function populateFieldMvps(s, map, gate = FIELD_MVP_SPAWN_GATE) {
+  const field = s.maps[map.id];
+  if (!field) return [];
+  const enc = fieldMvpForMap(map.id);
+  if (!enc || !fieldMvpSpawnEnabled(enc, gate)) return [];
+  if (field.monsters.some(m => m.isFieldMvp)) return [];
+  // The innermost zone is where a boss belongs and where its roaming territory
+  // is centred, so the spawn point is not an arbitrary cell of the field.
+  const inner = (map.zones || []).at(-1) || map.bossSpawn || { x: 0, y: 0 };
+  return [spawnFieldMvp(s, field, enc, snapToFloor(map.id, { x: inner.x, y: inner.y }))];
+}
+
+function prepareFieldMvps(s, suspendCombat) {
   for (const id of FIELD_MVP_MAP_IDS) {
     const map = s.maps[id];
     if (!map) continue;
     for (const m of map.monsters) if (m.isFieldMvp) {
+      // A defeated MVP is not a fight to put down: suspending it would clear the
+      // respawn timer and resurrect the boss on the next reload, letting a player
+      // farm the same kill by tabbing away at the right moment. Leave the corpse
+      // and its cooldown alone; only live time ticks it down.
+      if (m.hp <= 0) continue;
       const departed = m.mvpParticipants?.length && !s.characters.some(c => c.mapId === map.id && m.mvpParticipants.includes(c.id));
-      if (offline || departed) suspendFieldMvp(s, map, m);
+      if (suspendCombat || departed) suspendFieldMvp(s, map, m);
     }
   }
 }
-export function tick(s, dt = STEP, { offline = false, fieldMvpsSuspended = false, effects = true, idleMaps = null } = {}) {
-  prepareFieldMvps(s, offline || fieldMvpsSuspended);
+// Dedicated boss expeditions are active-only. Reset unfinished encounters before
+// offline or hidden-tab character actions, and preserve cleared maps and rewards.
+function suspendDedicatedBoss(s, mapId) {
+  const def = MAPS[mapId], field = s.maps[mapId];
+  if (!def?.boss || !field) return;
+  if (!field.bossDefeated) {
+    field.telegraph = null;
+    field.bossTimer = Math.max(1, Math.min(8, field.bossTimer || 8));
+    delete field.lastGather;
+    for (const m of field.monsters) {
+      m.targetId = null; m.statuses = {}; m.attackFlash = 0; m.stance = 'idle';
+      delete m.contributors; delete m.threatLock;
+      if (m.kind === def.monster) { m.hp = monsterMaxHp(m); if (m.rewarded) m.rewarded = false; m.respawn = 0; }
+    }
+  }
+  for (const c of s.characters) if (c.mapId === mapId) {
+    c.mapId = null; c.status = c.hp > 0 ? 'camp' : 'down'; c.order = 'farm';
+    c.targetId = null; c.destination = null; c.cast = null; c.stance = 'idle';
+    delete c.supportId;
+  }
+}
+function suspendBossExpeditions(s) {
+  for (const [id, map] of Object.entries(MAPS)) if (map.boss) suspendDedicatedBoss(s, id);
+}
+export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, effects = true, idleMaps = null } = {}) {
+  const suspendCombat = offline || activeTabCatchup;
+  prepareFieldMvps(s, suspendCombat);
+  if (suspendCombat) suspendBossExpeditions(s);
   s.time += dt;
   if (effects) { for (const e of s.effects) e.life -= dt; s.effects = s.effects.filter(e => e.life > 0); } else s.effects = [];
   ensureLeaders(s);
   for (const c of s.characters) tickCharacter(s, c, dt);
   spacePartyMembers(s.characters, dt);
   for (const map of Object.values(s.maps)) {
-    if (idleMaps?.has(map.id) || (offline && MAPS[map.id].boss)) continue;
+    if (idleMaps?.has(map.id) || (suspendCombat && MAPS[map.id].boss)) continue;
     // Continue respawns and combat off camera. Empty fields roam without
     // combat RNG; stagger their work over the fixed-step second.
     const occupied=s.characters.some(c=>c.mapId===map.id);
     for (const m of map.monsters) {
-      if ((offline || fieldMvpsSuspended) && m.isFieldMvp) continue;
+      if (suspendCombat && m.isFieldMvp) continue;
       if (occupied || m.hp<=0 || m.targetId || m.attackFlash || m.threatLock || Object.keys(m.statuses || {}).length) tickMonster(s,map,m,dt);
       else if (!offline && Math.floor((s.time + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7) > Math.floor((s.time - dt + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7)) wanderMonster(s, m, MONSTERS[m.kind], 1);
     }
   }
-  if (!offline) { tickBoss(s, dt); tickPhreeoni(s, dt); tickBoss(s,dt,'thanatos-tower'); tickBoss(s,dt,'biolabs-3f'); }
+  if (!suspendCombat) { tickBoss(s, dt); tickPhreeoni(s, dt); tickBoss(s,dt,'thanatos-tower'); tickBoss(s,dt,'biolabs-3f'); tickFieldMvpTelegraphs(s, dt); }
   if (!effects) s.effects = [];
   advanceExpeditionGoals(s);
 }
@@ -2519,10 +2878,10 @@ export function settleOffline(s, elapsedSeconds) {
   const before = { zeny: s.inventory.zeny, kills: s.milestones.enemiesDefeated ?? 0,
     cards: { ...s.inventory.cards }, materials: { ...s.inventory.materials }, equipment: { ...s.inventory.equipment },
     levels: s.characters.map(c => ({ id: c.id, level: c.level, jobLevel: c.jobLevel, potions: c.potions })) };
-  // Even zero-duration settlement must end any in-progress field MVP fight.
+  // Even zero-duration settlement must end any in-progress MVP or dedicated
+  // boss fight before characters, threats or telegraphs can tick.
   prepareFieldMvps(s, true);
-  // Bosses require active play. Returning disconnects the expedition without rewards.
-  for (const c of s.characters) if (MAPS[c.mapId]?.boss) { c.mapId = null; c.status = c.hp > 0 ? 'camp' : 'down'; c.targetId = null; c.order = 'farm'; c.destination = null; c.cast = null; }
+  suspendBossExpeditions(s);
   if (seconds > 0) advance(s, seconds, { offline: true, effects: false });
   const report = { seconds, capped: elapsedSeconds > OFFLINE_CAP, zeny: s.inventory.zeny - before.zeny,
     kills: (s.milestones.enemiesDefeated ?? 0) - before.kills,

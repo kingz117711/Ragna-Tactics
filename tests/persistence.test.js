@@ -290,7 +290,7 @@ test('individual field rebalance preserves normal and elite health fractions onc
   assert.ok(oldElite); elite.hp=Math.round(oldElite*ELITE_HP_MULT)*.25;
   let loaded=decodeSave(encodeSave(s)).state;
   const a=loaded.maps.meadow.monsters.find(m=>m.id===normal.id),b=loaded.maps.meadow.monsters.find(m=>m.id===elite.id);
-  assert.equal(loaded.fieldBalanceVersion,1);
+  assert.equal(loaded.fieldBalanceVersion,2);
   assert.ok(Math.abs(a.hp/monsterMaxHp(a)-.4)<1e-10);
   assert.ok(Math.abs(b.hp/monsterMaxHp(b)-.25)<1e-10);
   const before=[a.hp,b.hp]; loaded=decodeSave(encodeSave(loaded)).state;

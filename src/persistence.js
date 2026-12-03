@@ -1,6 +1,8 @@
 import importedFields from './imported-map-data.json' with {type:'json'};
-import { FIELD_MVP_PROTOTYPES } from './field-mvp.js';
-import { FIELD_MINIBOSS_REPLACEMENTS } from './field-minibosses.js';
+import { FIELD_MVP_RESPAWN_SECONDS, FIELD_MVP_IDS, fieldMvpForMap } from './field-mvp.js';
+import { fieldMvpLedgerIsSane } from './field-mvp-rewards.js';
+import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
+import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
 import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
 import { availablePoints, stats, populateField, ensureFieldPopulation, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
@@ -192,6 +194,19 @@ export function validateState(s) {
       const replacement = Object.values(FIELD_MINIBOSS_REPLACEMENTS).find(r => r.previous === kind);
       if (replacement && !validAutoTarget(c.autoBattle.target)) c.autoBattle.target = (elite ? 'elite:' : '') + replacement.kind;
     }
+    // A variant retired because an MVP reclaimed its field can no longer be
+    // farmed anywhere, so a save naming it as an auto-target is reset rather
+    // than rejected. A filter is a re-settable preference, not earned progress,
+    // and no other target is substituted behind the player's back.
+    if (!validAutoTarget(c.autoBattle.target)) {
+      const retiredMatch = c.autoBattle.target.startsWith('elite:')
+        ? c.autoBattle.target.slice(6) : c.autoBattle.target;
+      if (Object.values(RETIRED_FIELD_MINIBOSSES).some(r => r.kind === retiredMatch)) {
+        // Falls back to unfiltered rather than keeping an impossible filter, so
+        // the character keeps farming this field instead of standing idle.
+        c.autoBattle.target = 'all';
+      }
+    }
     valid(validAutoTarget(c.autoBattle.target));
     valid(typeof c.tactics.autoSkill === 'boolean');
     for (const key of ['healAt', 'potionAt', 'spPotionAt', 'retreatAt']) valid(finite(c.tactics[key], 0, 0.95));
@@ -237,8 +252,13 @@ export function validateState(s) {
   valid(s.bossBalanceVersion === undefined || s.bossBalanceVersion === 1);
   const oldBossMax = { baphomet:2400, phreeoni:5100, thanatos:11990, eremesMvp:14250 };
   const migrateBossBalance = s.bossBalanceVersion === undefined;
-  valid(s.fieldBalanceVersion === undefined || s.fieldBalanceVersion === 1);
+  valid(s.fieldBalanceVersion === undefined || [1, 2].includes(s.fieldBalanceVersion));
   const migrateFieldBalance = s.fieldBalanceVersion === undefined;
+  // Field species ATK was tuned down for solo play (FIELD_ATK_PRESSURE) and the
+  // roster-species overrides were given their real level back. Monster HP did
+  // not change in that pass, so a living partial-HP instance only needs its
+  // fraction preserved, exactly once.
+  const migrateSpeciesTuning = s.fieldBalanceVersion === 1;
   const monsterIds = new Set();
   for (const key of Object.keys(MAPS)) {
     if (['morroc','lair','payon',...EXPANSION_MAP_IDS].includes(key) && s.maps && !Object.hasOwn(s.maps, key)) continue;
@@ -248,6 +268,10 @@ export function validateState(s) {
     valid(m.telegraph === null || (coordinate(m.telegraph, mapField) && finite(m.telegraph.radius, 0, 10) && finite(m.telegraph.remaining, -1, 10) && finite(m.telegraph.duration, 0.1, 10)));
     if (m.lastGather !== undefined) valid(key === 'lair' && typeof m.lastGather === 'boolean');
     if (m.telegraph?.markedId !== undefined) valid(key === 'lair' && ids.has(m.telegraph.markedId));
+    // Field MVPs share the telegraph channel, so the id it carries has to be a
+    // real enemy on this map or a reloaded save could resolve a cast against
+    // nothing (or against an unrelated monster).
+    if (m.telegraph?.mvpId !== undefined) valid(m.monsters.some(e => e.id === m.telegraph.mvpId && e.isFieldMvp));
     if (m.telegraph?.innerRadius !== undefined) valid(finite(m.telegraph.innerRadius, 0, m.telegraph.radius));
     for (const enemy of m.monsters) {
       valid(/^m\d+$/.test(enemy.id) && !monsterIds.has(enemy.id)); monsterIds.add(enemy.id);
@@ -266,10 +290,19 @@ export function validateState(s) {
       valid((enemy.isElite === undefined || typeof enemy.isElite === 'boolean') && (enemy.isMiniBoss === undefined || typeof enemy.isMiniBoss === 'boolean'));
       valid(enemy.isFieldMvp === undefined || enemy.isFieldMvp === true);
       if (enemy.isFieldMvp) {
-        valid(FIELD_MVP_PROTOTYPES[key] === enemy.kind && !enemy.isElite && !enemy.isMiniBoss);
+        const enc = fieldMvpForMap(key);
+        valid(enc !== null && enc.kind === enemy.kind && !enemy.isElite && !enemy.isMiniBoss);
         valid(m.monsters.filter(e => e.isFieldMvp).length === 1);
         valid(Array.isArray(enemy.mvpParticipants) && enemy.mvpParticipants.length <= s.characters.length && new Set(enemy.mvpParticipants).size === enemy.mvpParticipants.length && enemy.mvpParticipants.every(id => ids.has(id)));
         valid(enemy.targetId === null || enemy.mvpParticipants.includes(enemy.targetId));
+        if (enemy.mvpPhase !== undefined) { valid(FIELD_MVP_PHASES.includes(enemy.mvpPhase)); if (enemy.mvpPhase === 'suspended') enemy.mvpParticipants = []; }
+        // Who actually fought it, which is what the payout is limited to. A save
+        // may omit it (a fight that never landed a hit), but a present one must
+        // name real characters and nobody twice.
+        if (enemy.mvpContributors !== undefined) {
+          valid(enemy.mvpContributors && typeof enemy.mvpContributors === 'object' && !Array.isArray(enemy.mvpContributors));
+          for (const id of Object.keys(enemy.mvpContributors)) valid(ids.has(id));
+        }
       } else valid(enemy.mvpParticipants === undefined);
 
       if (migrateBossBalance && MAPS[key].boss && MAPS[key].monster === enemy.kind && Object.hasOwn(oldBossMax, enemy.kind)) {
@@ -282,20 +315,37 @@ export function validateState(s) {
         valid(finite(enemy.hp, 0, Math.max(10000,oldMax)));
         enemy.hp = Math.min(monsterMaxHp(enemy), enemy.hp / oldMax * monsterMaxHp(enemy));
       }
-      valid(finite(enemy.hp, -10000, Math.max(10000, monsterMaxHp(enemy))) && finite(enemy.timer, -10, 100) && finite(enemy.respawn, -1, 100));
+      const respawnCap = enemy.isFieldMvp ? Math.max(100, FIELD_MVP_RESPAWN_SECONDS) : 100;
+      valid(finite(enemy.hp, -10000, Math.max(10000, monsterMaxHp(enemy))) && finite(enemy.timer, -10, 100) && finite(enemy.respawn, -1, respawnCap));
       valid(enemy.threatLock === undefined || finite(enemy.threatLock,0,4));
       valid(enemy.targetId === null || ids.has(enemy.targetId));
       valid(['idle', 'walk', 'attack'].includes(enemy.stance) && Number.isInteger(enemy.direction) && finite(enemy.direction, 0, 7));
       valid(finite(enemy.attackFlash, 0, 2));
     }
   }
+  if (migrateSpeciesTuning) {
+    for (const field of Object.values(s.maps)) for (const enemy of field.monsters) {
+      if (!(enemy.hp > 0) || enemy.isFieldMvp) continue;
+      const max = monsterMaxHp(enemy);
+      // Nothing to recover if the stored HP is already coherent with the data.
+      if (enemy.hp <= max) continue;
+      enemy.hp = max;
+    }
+  }
   s.bossBalanceVersion = 1;
-  s.fieldBalanceVersion = 1;
+  s.fieldBalanceVersion = 2;
   for (const c of s.characters) if (c.cast?.targetId) valid(s.maps[c.mapId]?.monsters.some(m => m.id === c.cast.targetId));
   valid(s.inventory && finite(s.inventory.zeny) && s.inventory.materials && typeof s.inventory.materials === 'object' && !Array.isArray(s.inventory.materials));
   if (s.inventory.minibossTokens === undefined) s.inventory.minibossTokens = {};
   valid(s.inventory.minibossTokens && typeof s.inventory.minibossTokens === 'object' && !Array.isArray(s.inventory.minibossTokens));
-  for (const [id, count] of Object.entries(s.inventory.minibossTokens)) valid(own(MAPS, id) && !MAPS[id].boss && !!MAPS[id].miniBoss && Number.isSafeInteger(count) && finite(count));
+  for (const [id, count] of Object.entries(s.inventory.minibossTokens)) {
+    // A field whose real MVP reclaimed the miniboss slot has no miniBoss today;
+    // its earned tokens must still validate, because discarding them would
+    // silently destroy progress. Retiring a variant never invalidates its trophy
+    // material or collection records, which stay registered as species.
+    valid(own(MAPS, id) && !MAPS[id].boss && (MAPS[id].miniBoss || fieldMvpForMap(id) ||
+      Object.values(RETIRED_FIELD_MINIBOSSES).some(r => r.mapId === id)) && Number.isSafeInteger(count) && finite(count));
+  }
   if(s.inventory.items===undefined)s.inventory.items={};
   valid(s.inventory.items&&typeof s.inventory.items==='object'&&!Array.isArray(s.inventory.items));
   for(const id of Object.keys(ITEMS))s.inventory.items[id]??=0;
@@ -396,6 +446,21 @@ export function validateState(s) {
   }
   valid(Number.isInteger(s.milestones.expeditionStep) && finite(s.milestones.expeditionStep, 0, 6));
   valid(s.milestones.enemiesDefeated === undefined || (Number.isSafeInteger(s.milestones.enemiesDefeated) && finite(s.milestones.enemiesDefeated)));
+  // Field MVP progress. Absent on any save written before encounters could pay,
+  // so it is created empty here: an old save gains NO retroactive first clear and
+  // no reward the player never earned.
+  s.milestones.mvpKills ??= 0;
+  s.milestones.mvpMaps ??= {};
+  valid(Number.isSafeInteger(s.milestones.mvpKills) && finite(s.milestones.mvpKills));
+  valid(s.milestones.mvpMaps && typeof s.milestones.mvpMaps === 'object' && !Array.isArray(s.milestones.mvpMaps));
+  for (const [id, count] of Object.entries(s.milestones.mvpMaps)) {
+    valid(FIELD_MVP_IDS.includes(id) && Number.isSafeInteger(count) && finite(count));
+  }
+  valid(Object.values(s.milestones.mvpMaps).reduce((total, count) => total + count, 0) === s.milestones.mvpKills);
+  // The ledger is bounded by encounters, never by kills, and every counter is a
+  // non-negative safe integer. A malformed ledger is rejected rather than
+  // repaired, so a corrupted file can never be read as a free first clear.
+  if (s.mvpRewards !== undefined) valid(fieldMvpLedgerIsSane(s.mvpRewards, FIELD_MVP_IDS));
   valid(Array.isArray(s.journal) && s.journal.length <= 35 && s.journal.every(e => Number.isSafeInteger(e.id) && finite(e.time) && text(e.message, 500)));
   valid(s.nextId > Math.max(0, ...[...monsterIds, ...parties].map(id => Number(id.slice(1))), ...s.journal.map(e => e.id)));
   for (const key of ['morroc','lair','payon',...EXPANSION_MAP_IDS]) if (!s.maps[key]) populateField(s, MAPS[key]);

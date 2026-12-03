@@ -111,6 +111,11 @@ requests are different costs.
 | `anacondaq` · Anacondaq | 1030 | 32 / field | 2659 / 101 / 10 | 234 / 135 | 101 | Venom Fang | Anacondaq Card · +2 ATK · +1 DEF | 2% / 8% | buster_1357, mink_coat_2311, safety_boots_2413, shinobi_sash_2654, wonder_nutshell_5050, water_dragon_coat_20728 |
 | `savage` · Savage | 1166 | 36 / field | 3275 / 113 / 12 | 262 / 151 | 113 | Mane | Savage Card · +2 ATK · +1 DEF | 2% / 8% | celebrant_s_mitten_2617, buster_1357, mink_coat_2311, safety_boots_2413, wonder_nutshell_5050, water_dragon_coat_20728 |
 | `stapo` · Stapo | 1836 | 91 / field | 18235 / 278 / 30 | 647 / 371 | 278 | Stapo Pebble | Stapo Card · +6 ATK · +3 DEF | 2% / 8% | staff_of_destruction_2000, bone_helm_5017, valkyrja_s_shield_2115, glittering_jacket_2319, vital_tree_shoes_2450, silversmith_bracelet_2949 |
+| `goldenThiefBugBoss` · Golden Thief Bug | golden_thief_bug | 40 / mvp | 32240 / 116 / 17 | 290 / 167 | 500 | Gold Cobweb | Golden Thief Bug Card · +2 ATK · +1 DEF | 10% / 25% | full_plate_2316, safety_ring_2615, noble_cross_16029, aegir_shoes_22059, wonder_nutshell_5050, water_dragon_coat_20728 |
+| `osirisBoss` · Osiris | osiris | 62 / mvp | 75483 / 173 / 26 | 444 / 255 | 764 | Osiris Doll | Osiris Card · +4 ATK · +2 DEF | 10% / 25% | mysterious_foxtail_staff_1690, glittering_jacket_2319, vital_tree_shoes_2450, silversmith_bracelet_2949, 2012_rwc_winners_helmet_18828, orleans_s_server_2123 |
+| `pharaohBoss` · Pharaoh | pharaoh | 78 / mvp | 118363 / 215 / 33 | 556 / 319 | 956 | Sacred Sphinx Mark | Pharaoh Card · +5 ATK · +3 DEF | 10% / 25% | bone_helm_5017, valkyrja_s_shield_2115, mysterious_foxtail_staff_1690, glittering_jacket_2319, vital_tree_shoes_2450, silversmith_bracelet_2949 |
+| `orcLordBoss` · Orc Lord | orc_lord | 86 / mvp | 143413 / 236 / 36 | 612 / 351 | 1052 | Orc Lord Fang | Orc Lord Card · +5 ATK · +3 DEF | 10% / 25% | staff_of_destruction_2000, bone_helm_5017, valkyrja_s_shield_2115, glittering_jacket_2319, vital_tree_shoes_2450, silversmith_bracelet_2949 |
+| `detaleBoss` · Detardeurus | detale | 118 / mvp | 267675 / 319 / 50 | 836 / 479 | 1436 | Ice Scale Fragment | Detardeurus Card · +7 ATK · +4 DEF | 10% / 25% | staff_of_destruction_2000, bone_helm_5017, valkyrja_s_shield_2115, glittering_jacket_2319, vital_tree_shoes_2450, silversmith_bracelet_2949 |
 
 ## Candidate coverage (not live placement)
 

@@ -2,6 +2,9 @@ import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILL
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
+import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP } from './field-mvp.js';
+import { tokenExchangeBoard, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
+import { fieldMvpRewardCooldownRemaining } from './field-mvp-rewards.js';
 
 import { SAVE_KEY, BACKUP_KEY, AUTOSAVE_INTERVAL_MS, saveKeysFor, migrateLegacySave, loadGame, saveGame, encodeSave, decodeSave } from './persistence.js';
 import { Sprites } from './sprites.js';
@@ -285,6 +288,38 @@ window.addEventListener('resize', positionMapDestinations);
 $('expedition-sidebar').addEventListener('scroll', positionMapDestinations, true);
 // Keep an open regional popover stable across simulation UI refreshes.
 let navSignature = '', navRegionSignature = '', navStates = new Map();
+// Map-level danger. A field MVP is only a threat to a party that is on its map
+// without having engaged it: an unengaged MVP is deliberately harmless, so the
+// warning is about the risk of being caught near it, not about being attacked.
+// The panel shows this before a party is sent, and the field banner repeats it
+// while they are standing there.
+function fieldMvpDanger(mapId) {
+  const enc = FIELD_MVP_ENCOUNTERS[Object.keys(FIELD_MVP_ENCOUNTERS).find(id => FIELD_MVP_ENCOUNTERS[id].mapId === mapId)];
+  if (!enc) return null;
+  const field = state.maps[mapId];
+  const mvp = field?.monsters?.find(monster => monster.isFieldMvp);
+  if (!mvp) return { enc, present: false, engaged: false, level: MONSTERS[enc.kind]?.level ?? null,
+    phase: 'absent', defeated: false };
+  const engaged = Boolean(mvp.mvpParticipants?.length);
+  const defeated = mvp.hp <= 0;
+  const phase = defeated ? 'cooldown' : engaged ? 'engaged' : 'roaming';
+  return { enc, present: true, engaged, defeated, phase, mvp,
+    level: MONSTERS[enc.kind]?.level ?? null,
+    hp: Math.max(0, Math.round(mvp.hp)), maxHp: mvp.hp > 0 ? mvp.hp : null,
+    respawn: defeated ? Math.ceil(mvp.respawn || 0) : 0 };
+}
+
+// Relative threat of an MVP to the party selected for the move. Advisory: it is
+// deliberately a hint, not a lock, because an under-levelled party may still
+// want to try, and a high-level one may want to farm the field around it.
+function fieldMvpThreatFor(danger, party) {
+  if (!danger?.present || danger.defeated || !party.length) return 'none';
+  const gap = danger.level - Math.max(...party.map(c => c.level));
+  if (gap >= 25) return 'severe';
+  if (gap >= 8) return 'risky';
+  return 'even';
+}
+
 function navStatusFor(map, mapId) {
   const count = state.characters.filter(character => character.mapId === map.id).length;
   return count ? `${count} active` : map.id === mapId ? 'Here now' : map.boss ? 'Party encounter' : 'Ready to explore';
@@ -298,10 +333,24 @@ function navMapMarkup(map, region, mapId) {
   const mobs = [...new Set(map.species || [map.monster])].map(id => MONSTERS[id]).filter(Boolean)
     .map(mob => `${mob.name}${mob.level ? ` Lv. ${mob.level}` : ''}`).join(' · ');
   navStates.set(map.id, `${current}|${status}`);
-  return `<button type="button" class="map-destination ${current ? 'is-current' : ''}" data-map="${esc(map.id)}" ${current ? 'aria-current="location"' : ''} style="--region-ink:${region.color}" title="${esc(map.name)} · Lv. ${esc(levels)}">
+  // Only a spawned encounter can be a danger: a registered placement that has
+  // not spawned is nothing to avoid, and saying otherwise would misreport the
+  // default-closed spawn gate.
+  const danger = fieldMvpDanger(map.id);
+  const present = danger?.present ? danger : null;
+  const party = state.characters.filter(c => !c.mapId && c.status !== 'down');
+  const threat = fieldMvpThreatFor(present, party);
+  // The chip says what is actually there: a roaming boss that must be avoided,
+  // a fight already joined, or a corpse on a timer that cannot be farmed again.
+  const dangerChip = !present ? '' : present.defeated
+    ? `<span class="map-destination-danger is-cooldown" title="${esc(danger.enc.name)} was defeated here and returns in ${number(danger.respawn)}s">MVP down · ${number(danger.respawn)}s</span>`
+    : danger.engaged
+      ? `<span class="map-destination-danger is-engaged" title="${esc(danger.enc.name)} has been engaged by your party">MVP engaged</span>`
+      : `<span class="map-destination-danger is-${threat}" title="${esc(danger.enc.name)} Lv. ${number(danger.level)} roams this field. It will not attack until you engage it.">MVP Lv. ${number(danger.level)}${threat === 'severe' ? ' · avoid' : threat === 'risky' ? ' · risky' : ''}</span>`;
+  return `<button type="button" class="map-destination ${current ? 'is-current' : ''} ${danger && !danger.defeated ? `has-mvp has-mvp-${threat}` : ''}" data-map="${esc(map.id)}" ${current ? 'aria-current="location"' : ''} style="--region-ink:${region.color}" title="${esc(map.name)} · Lv. ${esc(levels)}">
         <img class="map-destination-creature" src="${esc(sprites.monsterPortrait(map.monster))}" alt="" loading="lazy" decoding="async">
         <span class="map-destination-copy"><span class="map-destination-name">${esc(map.name)}</span><span class="map-destination-meta">${kind} · Recommended Lv. ${esc(levels)}</span><span class="map-destination-mobs">${esc(mobs)}</span></span>
-        <span class="map-destination-status">${esc(status)}</span><span class="map-destination-arrow" aria-hidden="true">${current ? '●' : '↗'}</span>
+        <span class="map-destination-status">${dangerChip}${esc(status)}</span><span class="map-destination-arrow" aria-hidden="true">${current ? '●' : '↗'}</span>
       </button>`;
 }
 function patchMapDestinationLabels(destinations, mapId) {
@@ -323,6 +372,40 @@ function patchMapDestinationLabels(destinations, mapId) {
   }
 
 }
+// The field banner. This is the danger half of "visible, selectable, avoidable":
+// a player standing on the map is told the encounter is there, how strong it is
+// relative to the party they actually brought, and that it will not start
+// anything. The roster is not the target order — an unengaged MVP cannot be
+// attacked accidentally, so the copy never implies one.
+function renderFieldMvpDanger(mapId) {
+  const node = $('mvp-danger');
+  if (!node) return;
+  const danger = fieldMvpDanger(mapId);
+  // Nothing spawned here means nothing to warn about, including a placement the
+  // default-closed gate is deliberately holding back.
+  if (!danger?.present) { if (!node.hidden) node.hidden = true; return; }
+  const here = state.characters.filter(c => c.mapId === mapId && c.hp > 0);
+  const threat = fieldMvpThreatFor(danger, here);
+  const tone = cast?.mvpId ? 'is-severe' : danger.defeated ? 'is-cooldown' : danger.engaged ? 'is-engaged' : `is-${threat}`;
+  // The wind-up is the only thing in this fight that can actually kill a party,
+  // so it takes over the banner while it is live. The zone itself is drawn on the
+  // field by the renderer; this is the instruction.
+  const cast = state.maps?.[mapId]?.telegraph;
+  const copy = cast?.mvpId
+    ? `<strong>${esc(danger.enc.name)} is winding up</strong><span>Leave the marked ring — ${Math.max(0, cast.remaining).toFixed(1)}s. Standing in it takes ${Math.round((MONSTERS[danger.enc.kind]?.atk || 0) * 2.4)} damage.</span>`
+    : danger.defeated
+    ? `<strong>${esc(danger.enc.name)} is down</strong><span>Returns in ${number(danger.respawn)}s. The field farms normally until then.</span>`
+    : danger.engaged
+      ? `<strong>${esc(danger.enc.name)} engaged</strong><span>Lv. ${number(danger.level)}. Your party is joined to this fight.</span>`
+      : `<strong>${esc(danger.enc.name)} roams this field</strong><span>Lv. ${number(danger.level)}${threat === 'severe' ? ' · far above this party, avoid it' : threat === 'risky' ? ' · a risky fight' : ''}. It will not attack unless you engage it.</span>`;
+  const markup = `<span class="mvp-danger-icon" aria-hidden="true">${cast?.mvpId ? '!' : danger.defeated ? '◇' : danger.engaged ? '◆' : '⚠'}</span>${copy}`;
+  node.className = `mvp-danger ${tone}`;
+  // Only rewrite the DOM when the message actually changes, so the live region
+  // does not re-announce on every simulation frame.
+  if (node.dataset.signature !== markup) { node.innerHTML = markup; node.dataset.signature = markup; }
+  if (node.hidden) node.hidden = false;
+}
+
 function renderMapNavigation(mapId = renderer?.mapId) {
   const panel = $('map-destinations');
   const region = ATLAS_REGIONS.find(entry => entry.id === activeMapRegion);
@@ -429,6 +512,7 @@ function renderUI() {
   renderMapNavigation(mapId);
   const present = state.characters.filter(c => c.mapId === mapId).length;
   $('map-population').textContent = `${present} adventurer${present === 1 ? '' : 's'} · ${state.maps[mapId].monsters.filter(m => m.hp > 0).length} enemies in the field`;
+  renderFieldMvpDanger(mapId);
   $('zoom-label').textContent = Math.round(renderer.camera.zoom * 100) + '%';
   // The minimap description doubles as the accessible live view of the camera.
   const cam = renderer.world(renderer.width / 2, renderer.height / 2);
@@ -493,7 +577,16 @@ function renderUI() {
   if (!$('boss-status').hidden) html('boss-status', `<div class="boss-name">${boss.hp > 0 ? MONSTERS[bossKind].name : 'Expedition cleared'}</div><div class="progress"><i style="width:${Math.max(0,boss.hp) / MONSTERS[bossKind].hp * 100}%"></i></div><p>${encounter.telegraph ? castWarning(encounter.telegraph) : boss.hp > 0 ? `${number(boss.hp)} / ${number(MONSTERS[bossKind].hp)} HP · Real-time encounter` : 'Your reward is waiting in shared storage.'}</p>`);
 }
 function castWarning(cast) {
-  const regional=renderer.mapId==='thanatos-tower'?'Memory Seal · move inside the centre or beyond the ring'
+  // A field MVP's telegraphed zone is written by the same channel as a dedicated
+  // boss, and it is avoidable by movement, so the warning has to say what to do
+  // rather than only naming the attack.
+  const mvp = cast.mvpId ? Object.values(FIELD_MVP_ENCOUNTERS).find(enc => {
+    const field = state.maps?.[enc.mapId];
+    return field?.monsters?.some(m => m.id === cast.mvpId);
+  }) : null;
+  const regional = mvp
+    ? `${mvp.name} winds up · leave the ring to avoid it`
+    : renderer.mapId==='thanatos-tower'?'Memory Seal · move inside the centre or beyond the ring'
     : renderer.mapId==='biolabs-3f'?'Containment Burst · stun the commander or leave the marked area':null;
   const warning = regional || (cast.markedId ? 'Sand Pact · gather around ' + (state.characters.find(c => c.id === cast.markedId)?.name || 'the marked ally') + ' to share damage' : renderer.mapId === 'lair' ? 'Sinkhole · leave the red circle' : cast.innerRadius ? 'Sanctuary Ring · move inside the centre or beyond the ring' : 'Dark Cross · leave the marked ground');
   return warning + ' · ' + Math.max(0, cast.remaining).toFixed(1) + 's';
@@ -1978,9 +2071,54 @@ function storage() {
     </article>`;
   }).join('')}</div>`;
 
-  const tokenRows = Object.entries(state.inventory.minibossTokens || {}).filter(([, count]) => count > 0).map(([id, count]) =>
-    `<div class="inventory-row"><div><strong>${esc(MAPS[id].name)} tokens · ${number(count)}</strong><p>Exchange ${MINIBOSS_TOKEN_PRICE} tokens for a non-exclusive insignia or armament.</p></div><div>${MINIBOSS_EXCHANGE_ITEMS.map(item => `<button data-miniboss-exchange="${esc(id)}" data-item="${esc(item)}" ${count >= MINIBOSS_TOKEN_PRICE ? '' : 'disabled'}>${esc(EQUIPMENT[item].name)}</button>`).join(' ')}</div></div>`
-  ).join('') || '<p class="tiny muted">Defeat field minibosses to earn tokens for that field.</p>';
+  // Token exchange board. Each field prices its own tokens from its band, so a
+  // meadow token and an Abyss Lake token are no longer interchangeable, and the
+  // row explains what is still needed instead of showing disabled buttons.
+  // Fields whose miniboss was retired (forest-ridge) still appear, because their
+  // tokens now come from the MVP encounter on that field.
+  const tokenFields = Object.keys(MAPS).filter(id => MAPS[id].miniBoss || FIELD_MVP_BY_MAP[id] || (state.inventory.minibossTokens?.[id] || 0) > 0);
+  const tokenRow = id => {
+    const board = tokenExchangeBoard(id, state.inventory.minibossTokens?.[id] || 0);
+    const mvpOnly = !MAPS[id].miniBoss && FIELD_MVP_BY_MAP[id];
+    const source = mvpOnly
+      ? `${esc(FIELD_MVP_ENCOUNTERS[FIELD_MVP_BY_MAP[id]].name)} pays ${MVP_TOKEN_BATCH} tokens per rewarded clear.`
+      : `One token per miniboss kill. ${board.missing ? `${board.missing} more for the cheapest reward.` : 'You can afford an exchange.'}`;
+    return `<div class="inventory-row" data-token-field="${esc(id)}">
+      <div><strong>${esc(MAPS[id].name)} tokens · ${number(board.held)}</strong>
+      <p>${esc(board.label)} · ${source}</p></div>
+      <div>${board.items.map(option => `<button data-miniboss-exchange="${esc(id)}" data-item="${esc(option.key)}" ${board.affordable.includes(option.key) ? '' : 'disabled'}>${esc(EQUIPMENT[option.key].name)} · ${number(option.price)}</button>`).join(' ')}</div>
+    </div>`;
+  };
+  // Show fields the player holds tokens for first, then a short list of fields
+  // they have never cleared, so the board stays a map of the economy rather than
+  // a wall of 34 empty rows.
+  const heldFields = tokenFields.filter(id => (state.inventory.minibossTokens?.[id] || 0) > 0);
+  const tokenRows = heldFields.length
+    ? heldFields.map(tokenRow).join('')
+    : '<p class="tiny muted">Defeat field minibosses to earn tokens for that field.</p>';
+  const untouched = tokenFields.filter(id => !heldFields.includes(id)).length;
+  const untouchedNote = untouched
+    ? `<p class="tiny muted">${number(untouched)} other fields also issue tokens; their bands and prices scale with the field's recommended level.</p>`
+    : '';
+
+  // Field MVP reward ledger. Ten entries always shown, because an encounter the
+  // owner has never met is a real fact about the save and hiding it would make
+  // the remaining roadmap work invisible. An entry is only "claimable" when the
+  // owner's rewarded-clear window has actually expired.
+  const mvpRows = FIELD_MVP_IDS.map(id => {
+    const enc = FIELD_MVP_ENCOUNTERS[id];
+    const record = state.mvpRewards?.bosses?.[id];
+    const clears = record?.rewardedKills || 0;
+    const remaining = record ? fieldMvpRewardCooldownRemaining(Math.floor(state.time), record.rewardedAt) : 0;
+    const ready = clears === 0 || remaining === 0;
+    const status = !record || clears === 0 ? 'Not yet cleared'
+      : ready ? 'Reward available' : `Reward in ${Math.ceil(remaining / 60)} min`;
+    return `<div class="inventory-row" data-mvp-row="${esc(id)}">
+      <div><strong>${esc(enc.name)}${record?.firstClearDone ? ' · first clear' : ''}</strong>
+      <p>${esc(MAPS[enc.mapId].name)} · ${number(clears)} rewarded clear${clears === 1 ? '' : 's'} · ${number(record?.attempts || 0)} attempt${(record?.attempts || 0) === 1 ? '' : 's'}</p></div>
+      <span class="tiny ${ready ? '' : 'muted'}" data-mvp-status="${esc(id)}">${enc.artReady ? esc(status) : 'Awaiting authentic art'}</span>
+    </div>`;
+  }).join('');
 
   const materialsMarkup = Object.entries(state.inventory.materials).length
     ? `<div class="vault-material-grid">${Object.entries(state.inventory.materials).map(([name, count]) => {
@@ -2003,7 +2141,11 @@ function storage() {
     <p class="tiny muted">A Blacksmith resting at camp halves the Zeny fee. Crafted insignias can be refined and socketed at camp. Experimental long-term recipes are pending balance playtesting.</p>
     ${recipes}
     <h3>Field Miniboss Tokens · Experimental</h3>
-    ${tokenRows}
+    <p class="tiny muted">Tokens are field-bound: a token earned in one region buys that region's band of armaments. Retired minibosses keep their fields' tokens alive through the field MVP encounter.</p>
+    ${tokenRows}${untouchedNote}
+    <h3>Field MVP Clears · Experimental</h3>
+    <p class="tiny muted">Each MVP pays one owner reward per cleared window, with a one-time first-clear bonus. Encounters are not enabled in normal play yet.</p>
+    ${mvpRows}
     <h3>Gathered Field Materials</h3>
     ${materialsMarkup}
     <h3>Insignias &amp; MVP Relics</h3>
@@ -2247,6 +2389,7 @@ function offlineReport(report) {
 }
 async function settle(elapsed, { activeTab = false } = {}) {
   if (elapsed < 2) return;
+  const bossExpeditionWasActive = activeTab && state.characters.some(c => MAPS[c.mapId]?.boss);
   settling = true; ready = false;
   if (!activeTab) { $('loading').hidden = false; $('loading-text').textContent = 'Your adventurers are reporting in…'; }
   const worker = new Worker('/src/offline-worker.js', { type: 'module' });
@@ -2258,7 +2401,12 @@ async function settle(elapsed, { activeTab = false } = {}) {
     });
     state = result.state; settling = false; persist();
     if (!activeTab && elapsed >= 30) offlineReport(result.report);
-    if (activeTab && result.capped) toast('Background catch-up reached the four-hour safety limit.');
+    if (activeTab) {
+      const notices = [];
+      if (bossExpeditionWasActive) notices.push('Boss expeditions returned to camp while the tab was hidden.');
+      if (result.capped) notices.push('Background catch-up reached the four-hour safety limit.');
+      if (notices.length) toast(notices.join(' '));
+    }
   } finally { worker.terminate(); settling = false; ready = true; lastTime = performance.now(); accumulator = 0; $('loading').hidden = true; }
 }
 

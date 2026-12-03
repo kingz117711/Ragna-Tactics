@@ -486,12 +486,18 @@ test('Sand Pact follows the marked adventurer and shares damage only among nearb
   const s = createGame(); promote(s,0,'swordsman'); promote(s,1,'acolyte'); deploy(s,'lair');
   const [a,b] = s.characters, map = s.maps.lair;
   for (const c of [a,b]) Object.assign(c,{ order:'hold', hp:200, potions:0, tactics:{ ...c.tactics, autoSkill:false }, attackTimer:30 });
+
   Object.assign(map.monsters[0], { x:14,y:14,timer:20 });
   map.telegraph = { x:14,y:14,radius:4,remaining:0.05,duration:3.5,markedId:a.id };
-  tick(s); assert.equal(a.hp,110); assert.equal(b.hp,110);
+  // Field HP regen may land in the same second as the shared damage, so the
+  // check is on the 90-point share, not on an exact integer.
+  const share = (c, before) => Math.abs(before - 90 - c.hp) < 0.02 || Math.abs(before - 90 + stats(c).hpRegen - c.hp) < 0.02;
+  tick(s); assert.ok(share(a, 200), `a took 90: ${a.hp}`); assert.ok(share(b, 200), `b shared it: ${b.hp}`);
   map.telegraph = {x:b.x,y:b.y,radius:4,remaining:0.05,duration:3.5,markedId:a.id};
   b.x = 10; b.y = 10;
-  tick(s); assert.equal(a.hp,0); assert.equal(b.hp,110);
+  const bBefore = b.hp;
+  tick(s); assert.equal(a.hp,0);
+  assert.ok(b.hp >= bBefore, `b was out of range: ${b.hp}`);
 });
 test('Phreeoni pays one MVP card live, while leaving the fight offline gives no reward', () => {
   const s = createGame(); promote(s,0,'mage'); promote(s,1,'archer'); deploy(s,'lair');
@@ -1281,16 +1287,24 @@ test('miniboss mission progress is identical online and in offline settlement', 
 
 test('field miniboss tokens are map-specific, exchangeable, and never duplicate exclusive gear', async () => {
   const {encodeSave,decodeSave}=await import('../src/persistence.js');
-  const s=createGame(); s.inventory.minibossTokens={meadow:20,forest:19};
+  // Tokens are bound to the field that issued them, so a stack earned on one
+  // field can never pay for another field's armament, and nothing is spent when
+  // an exchange is refused.
+  const s=createGame(); s.inventory.minibossTokens={meadow:11,forest:19};
   const before=structuredClone(s.inventory);
-  assert.match(command(s,{type:'miniboss-exchange',mapId:'forest',item:'guard'}),/20 tokens/);
-  assert.ok(command(s,{type:'miniboss-exchange',mapId:'meadow',item:'sanctuary'}));
-  assert.ok(command(s,{type:'miniboss-exchange',mapId:'arena',item:'iron'}));
+  assert.match(command(s,{type:'miniboss-exchange',mapId:'meadow',item:'guard'}),/12 tokens/);
+  assert.match(command(s,{type:'miniboss-exchange',mapId:'meadow',item:'sanctuary'}),/not sold/);
+  // A boss map is not a token field at all, so it is refused before pricing.
+  assert.match(command(s,{type:'miniboss-exchange',mapId:'arena',item:'reliquary'}),/valid field/);
   assert.deepEqual(s.inventory,before);
-  assert.equal(command(s,{type:'miniboss-exchange',mapId:'meadow',item:'guard'}),null);
-  assert.equal(s.inventory.minibossTokens.meadow,0); assert.equal(s.inventory.minibossTokens.forest,19);
+  assert.equal(s.inventory.minibossTokens.forest,19);
+  // Every field prices from its own band, so the early price is what an early
+  // field charges and the forest stack is untouched by a meadow exchange.
+  assert.equal(command(s,{type:'miniboss-exchange',mapId:'forest',item:'guard'}),null);
+  assert.equal(s.inventory.minibossTokens.forest,19-12);
+  assert.equal(s.inventory.minibossTokens.meadow,11);
   assert.equal(s.inventory.equipment.guard,1);
-  assert.equal(decodeSave(encodeSave(s)).state.inventory.minibossTokens.forest,19);
+  assert.equal(decodeSave(encodeSave(s)).state.inventory.minibossTokens.forest,7);
 });
 
 test('every experimental insignia ingredient has an ordinary field source and every field contributes', async () => {

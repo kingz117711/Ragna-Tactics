@@ -1,4 +1,5 @@
-import { FIELD_MINIBOSS_REPLACEMENTS } from './field-minibosses.js';
+import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
+import { FIELD_MVP_ENCOUNTERS } from './field-mvp.js';
 
 // Single source of truth for the 81-map (27 themes × 3 maps) Ragnarok Online overhaul,
 // expanded authentic RO monster roster, and iconic RO Mini-Bosses.
@@ -35,7 +36,7 @@ const EXTRA_SPECIES = {
   megalodon: ['megalodon', 'Megalodon', 'undead', 'Rotten Scale', 25, 1.9, 'normal'],
   sedora: ['sedora', 'Sedora', 'water', 'Siren Locks', 26, 3.8, 'normal'],
   kingDramoh: ['kingdramoh', ' Baby Kraken', 'water', 'Tentacle', 24, 1.9, 'normal'],
-  drake: ['drake', 'Drake', 'undead', 'Corsair Sabre', 30, 2.4, 'miniboss'],
+  drake: ['drake', 'Drake', 'undead', 'Corsair Sabre', 58, 2.4, 'mvp'],
   arclouse: ['arclouse', 'Arclouse', 'earth', 'Round Shell', 37, 1.7, 'normal'],
   deleter: ['deleter', 'Sky Deleter', 'wind', 'Dragon Tooth', 40, 2.1, 'normal'],
   rsx0806: ['rsx0806', 'RSX-0806', 'neutral', 'Broken Steel Plate', 43, 2.5, 'miniboss'],
@@ -48,7 +49,7 @@ const EXTRA_SPECIES = {
   dokebi: ['dokebi', 'Dokebi', 'shadow', 'Dokebi Horn', 17, 1.8, 'normal'],
   sohee: ['1170', 'Sohee', 'water', 'Black Hair', 19, 1.9, 'normal'],
   wildRose: ['wildrose', 'Wild Rose', 'wind', 'Cyfar', 11, 1.9, 'miniboss'],
-  eddgaBoss: ['eddga', 'Eddga', 'fire', 'Tiger_Skin', 14, 2.3, 'miniboss'],
+  eddgaBoss: ['eddga', 'Eddga', 'fire', 'Tiger_Skin', 105, 2.4, 'mvp'],
   bacsojin: ['bacsojin', 'White Lady', 'wind', 'Celestial Veil', 25, 4.2, 'miniboss'],
   galapago: ['galapago', 'Galapago', 'earth', 'bill_of_birds', 37, 1.8, 'normal'],
   wootan: ['wootan', 'Wootan Fighter', 'earth', 'Wootan Bark', 43, 1.9, 'normal'],
@@ -94,7 +95,7 @@ const EXTRA_SPECIES = {
   banaspaty: ['banaspaty', 'Banaspaty', 'fire', 'Blazing Coal', 108, 2.0, 'normal'],
   kasa: ['1833', 'Kasa', 'fire', 'Lava Mantle', 111, 3.2, 'normal'],
   salamander: ['1831', 'Salamander', 'fire', 'Crimson Scale', 113, 2.3, 'normal'],
-  ifrit: ['1832', 'Ifrit', 'fire', 'Fire Spirit Ring', 116, 3.4, 'miniboss'],
+  ifrit: ['1832', 'Ifrit', 'fire', 'Fire Spirit Ring', 116, 3.4, 'mvp'],
   ferus: ['ferus', 'Ferus', 'fire', 'Dragon_Canine', 122, 2.5, 'normal'],
   stormKnight: ['stormknight', 'Stormy Knight', 'wind', 'Glacial Blade', 126, 2.8, 'miniboss'],
   dameSentinel: ['1700', 'Dame of Sentinel', 'neutral', 'Golden Ornament', 124, 2.4, 'normal'],
@@ -114,7 +115,7 @@ const EXTRA_SPECIES = {
   hatii: ['hatii', 'Hatii', 'water', 'Fang of Hatii', 115, 2.6, 'miniboss'],
   succubus: ['succubus', 'Succubus', 'shadow', 'Dark Rosary', 121, 2.6, 'normal'],
   randgris: ['randgris', 'Valkyrie Randgris', 'holy', 'Valhalla Flower', 117, 3.4, 'miniboss'],
-  gloomUnderNight: ['gloom', 'Gloom Under Night', 'ghost', 'Will of Red Darkness', 126, 3.5, 'miniboss'],
+  gloomUnderNight: ['gloom', 'Gloom Under Night', 'ghost', 'Will of Red Darkness', 126, 3.5, 'mvp'],
   vanilmirth: ['vanilmirth', 'Vanilmirth', 'neutral', 'Alchemical Gel', 126, 1.9, 'normal'],
   howard: ['1636', 'Howard Alt-Eisen', 'water', 'Research Chart', 128, 2.1, 'normal'],
   cecil: ['1638', 'Cecil Damon', 'wind', 'Cursed Arrowhead', 130, 7.2, 'normal'],
@@ -124,28 +125,100 @@ const EXTRA_SPECIES = {
   naghtSieger: ['naght_sieger', 'Naght Sieger', 'ghost', 'Twin Edge Shard', 148, 3.2, 'miniboss'],
 };
 
+// The encounter registry is the authority on which species kinds are field MVPs.
+// Imported lazily-ish (top of module) so the roster override below cannot
+// accidentally re-classify one as an ordinary farm miniboss.
+export const FIELD_MVP_KINDS = new Set(Object.values(FIELD_MVP_ENCOUNTERS).map(enc => enc.kind).filter(Boolean));
+const AFFINITY_FOR_ROSTER = Object.fromEntries(
+  Object.values(FIELD_MVP_ENCOUNTERS).filter(enc => enc.kind).map(enc => [enc.kind, enc.element]));
+
 export const OVERHAUL_MONSTERS = {};
 export const OVERHAUL_AFFINITIES = {};
+// Authored field MVP curve. This is the same shape documented and generated for
+// the five imported MVP placements in scripts/build_roster.py; it lives here too
+// because these five art-ready encounters are declared as extra species. An MVP
+// is never `miniBoss`: it is a separate, consent-gated encounter with its own
+// roaming, lifecycle and owner payout, and conflating the two is what let the
+// old code hand it farm-species stats. Numbers are a documented first pass, not
+// measured balance; EXP deliberately carries no role multiplier.
+export function mvpCurve(level, element) {
+  return {
+    // x2 the original first-pass HP. Measured with the telegraphed attack live:
+    // x1 killed in 30-100s (Lv 40 -> Lv 126), x2 in 70-210s, with identical
+    // pressure either way (a reacting party bottoms out at 46-53% HP, a pinned one
+    // at 22-34%). So HP buys fight length only; x2 is the shortest setting that is
+    // still an encounter rather than a burst check. ATK is NOT scaled here --
+    // raising it is what would make the fight unwinnable. See
+    // docs/balance/MVP-ACTIVATION-DECISION.md.
+    hp: Math.round((120 + level * 24 + level * level * 9.4) * MVP_HP_MULTIPLIER),
+    atk: Math.round(12 + level * 2.6),
+    def: Math.max(2, Math.round(level * 0.42)),
+    exp: Math.round(10 + level * 7),
+    jobExp: Math.round(7 + level * 4),
+    zeny: Math.round((5 + level * 3) * 4),
+    speed: level >= 70 ? 1.55 : 1.8,
+    range: element === 'shadow' || element === 'wind' ? 3.6 : 2.4,
+    interval: 1.8,
+  };
+}
+
+// Ordinary field species and minibosses. One documented level curve, the same
+// shape as the roster and MVP curves, so a species is placed by its level and
+// its identity comes from element, range, attack delay and loot rather than
+// bespoke HP. The roster curve is deliberately a little lower than this one:
+// roster species keep their ranged/elite role, while an ordinary field monster
+// is tuned around the number of hits it should take, not its own lore.
+// A species that needs to sit outside the curve must add a documented override
+// here rather than quietly getting a one-off number at the call site.
+//
+// ATK is scaled by FIELD_ATK_PRESSURE because the raw curve is a party number.
+// Measured (tools/balance-research/species-tuning.mjs, 2026-12-02): at 1.0x a
+// level-appropriate solo character holding the default tactics is downed in
+// 80-160s on every field from Lv 40 to Lv 140, while a two-character party with
+// a healer finishes 30 minutes untouched on all of them. 0.62x is the tested
+// band where solo sustains a full session (Lv 40/60 survived 30 min; Lv 90/120
+// 10-15 min; Lv 140 30 min) and a party stays comfortable rather than trivial.
+// HP is untouched: fight length should come from durability, not from a
+// one-sided damage race.
+export const FIELD_ATK_PRESSURE = 0.62;
+
+// Field MVP durability. Shared by both generators (mvpCurve below for the five
+// art-ready encounters, scripts/build_roster.py for the five imported ones) so an
+// MVP cannot end up with two different numbers depending on which pipeline built
+// it. See docs/balance/MVP-ACTIVATION-DECISION.md for the measurement.
+export const MVP_HP_MULTIPLIER = 2;
+
+export function fieldCurve(level, kind) {
+  const mini = kind === 'miniboss';
+  return {
+    hp: Math.round((80 + level * 13 + level * level * 0.13) * (mini ? 2.35 : 1)),
+    atk: Math.round((7 + level * 1.05) * FIELD_ATK_PRESSURE * (mini ? 1.28 : 1)),
+    def: Math.round(level * (mini ? 0.28 : 0.21)),
+    exp: Math.round(Math.max(12, level ** 1.66) * (mini ? 2.8 : 1)),
+    jobExp: Math.round(Math.max(8, level ** 1.52) * (mini ? 2.8 : 1)),
+    zeny: Math.round(Math.max(7, level * 2.2) * (mini ? 2.8 : 1)),
+    speed: mini ? 2.05 : 2.2,
+    interval: mini ? 1.75 : 1.85,
+    miniBoss: mini || undefined,
+  };
+}
+
 for (const [id, [sprite, name, element, material, level, range, kind]] of Object.entries(EXTRA_SPECIES)) {
+  const isMvp = kind === 'mvp';
   const isMini = kind === 'miniboss';
   const hpMult = isMini ? 2.35 : 1;
   const atkMult = isMini ? 1.28 : 1;
   const rewardMult = isMini ? 2.8 : 1;
+  const mvp = isMvp ? mvpCurve(level, element) : null;
   OVERHAUL_MONSTERS[id] = {
     name,
     sprite: String(sprite),
     level,
+    role: isMvp ? 'mvp' : undefined,
     miniBoss: isMini || undefined,
     material,
     range,
-    hp: Math.round((80 + level * 13 + level * level * 0.13) * hpMult),
-    atk: Math.round((7 + level * 1.05) * atkMult),
-    def: Math.round(level * (isMini ? 0.28 : 0.21)),
-    exp: Math.round(Math.max(12, level ** 1.66) * rewardMult),
-    jobExp: Math.round(Math.max(8, level ** 1.52) * rewardMult),
-    zeny: Math.round(Math.max(7, level * 2.2) * rewardMult),
-    speed: range > 4 ? 1.75 : isMini ? 2.05 : 2.2,
-    interval: isMini ? 1.75 : 1.85,
+    ...(mvp || { ...fieldCurve(level, kind), ...(range > 4 ? { speed: 1.75 } : {}) }),
   };
   OVERHAUL_AFFINITIES[id] = element;
 }
@@ -171,26 +244,35 @@ const ROSTER_LEVEL_TUNING = {
   evilDruid: [55, 'normal'],
   tirfing: [74, 'normal'],
   petit: [90, 'normal'],
-  darkLord: [92, 'miniboss'],
+  darkLord: [92, 'mvp'],
 };
 for (const [id, [level, kind]] of Object.entries(ROSTER_LEVEL_TUNING)) {
-  const isMini = kind === 'miniboss';
+  // A roster species can be the same species as an art-ready field MVP (Dark
+  // Lord is placed as the Glast Churchyard encounter). The roster override must
+  // not demote it back to a farm miniboss with borrowed stats, so the MVP curve
+  // wins wherever the encounter registry says this is an MVP kind.
+  const isMvp = kind === 'mvp' || FIELD_MVP_KINDS.has(id);
+  const element = OVERHAUL_AFFINITIES[id] || AFFINITY_FOR_ROSTER[id];
+  const isMini = kind === 'miniboss' && !isMvp;
   const hpMult = isMini ? 2.35 : 1;
   const atkMult = isMini ? 1.28 : 1;
   const rewardMult = isMini ? 2.8 : 1;
+  // `level` must be written back: the roster shipped high staged levels (Merman
+  // at 124, Nine Tail at 128) whose stats were then replaced by the tuned level
+  // below, so leaving the field alone produced a 593 HP monster that claimed to
+  // be level 124. That mismatch also fed EXP eligibility, bounties and the
+  // displayed level, not just the numbers.
   OVERHAUL_MONSTERS[id] = {
-    hp: Math.round((65 + level * 13 + level * level * 0.13) * hpMult),
-    atk: Math.round((6 + level * 1.04) * atkMult),
-    def: Math.round(level * (isMini ? 0.28 : 0.21)),
-    exp: Math.round(Math.max(11, level ** 1.66) * rewardMult),
-    jobExp: Math.round(Math.max(7, level ** 1.52) * rewardMult),
-    zeny: Math.round(Math.max(6, level * 2.2) * rewardMult),
-    miniBoss: isMini || undefined,
+    level,
+    ...(isMvp ? { ...mvpCurve(level, element), role: 'mvp' } : fieldCurve(level, kind)),
   };
 }
 
 // Named field variants reserve the original MVP identities for active encounters.
-for (const {kind, monster, element} of Object.values(FIELD_MINIBOSS_REPLACEMENTS)) {
+// Retired variants (a field an MVP has reclaimed) are deliberately NOT placed on
+// any map, but their species stays registered: old saves may still hold living
+// instances, collection records, cards and trophy counts for them.
+for (const {kind, monster, element} of Object.values({...FIELD_MINIBOSS_REPLACEMENTS, ...RETIRED_FIELD_MINIBOSSES})) {
   OVERHAUL_MONSTERS[kind] = {...monster};
   OVERHAUL_AFFINITIES[kind] = element;
 }
@@ -337,7 +419,10 @@ export const OVERHAUL_MAPS = [
     name: 'Mjolnir Dead Pit', roCode: 'mjo_dun02', type: 'Dungeon', levels: [32, 39], color: '#c39c72',
     note: 'Mine cart trestles circling the central hoist and ore pockets.',
     subtitle: 'Ore Hoist · Rail Trestle · Miner Seam',
-    species: ['martin', 'skeletonWorker', 'poisonSpore'], count: 9, loot: LOOT_POOLS.desert,
+    // Sky Deleter carries the only ordinary Dragon Tooth source. It was authored
+    // at level 40 and previously appeared only on fields whose band is far below
+    // that, so the dragon emblem had no obtainable ingredient in play.
+    species: ['martin', 'skeletonWorker', 'deleter'], count: 9, loot: LOOT_POOLS.desert,
     archetype: 'rotunda_spokes', biome: 'mjolnir_mine',
   },
   {
@@ -372,7 +457,7 @@ export const OVERHAUL_MAPS = [
     name: 'Payon Tiger Foothills', roCode: 'pay_fild10', type: 'Field', levels: [9, 14], color: '#7d9870',
     note: 'Mountain shrine terraces where Eddga rules the southern ridge.',
     subtitle: 'Torii Steps · Bear Slope · Tiger Crag',
-    species: ['bigfoot', 'wolf', 'dokebi'], miniBoss: 'foothillBigfoot', count: 10, loot: LOOT_POOLS.early,
+    species: ['bigfoot', 'wolf', 'dokebi'], count: 10, loot: LOOT_POOLS.early,
     archetype: 'terrace_loops', biome: 'payon_forest',
   },
 
@@ -442,7 +527,7 @@ export const OVERHAUL_MAPS = [
     name: 'Turtle Shell Cavern', roCode: 'tur_dun02', type: 'Dungeon', levels: [37, 44], color: '#97bf84',
     note: 'Moss-draped stone causeways through the island interior.',
     subtitle: 'Shell Arch · Permeter Walk · Jade Basin',
-    species: ['permeter', 'seaOtter', 'stalacticGolem'], count: 9, loot: LOOT_POOLS.coastal,
+    species: ['permeter', 'seaOtter', 'crab'], count: 9, loot: LOOT_POOLS.coastal,
     archetype: 'crossroads_ring', biome: 'turtle_island',
   },
   {
@@ -592,7 +677,7 @@ export const OVERHAUL_MAPS = [
     name: 'Geffen Tower Cellar 1F', roCode: 'gef_dun00', type: 'Dungeon', levels: [42, 48], color: '#b4a2c4',
     note: 'Arcane spiral foundations beneath the central Geffen Magic Tower.',
     subtitle: 'Tower Stairwell · Rune Circle · Spore Vault',
-    species: ['poisonSpore', 'familiar', 'poporing'], count: 9, loot: LOOT_POOLS.arcane,
+    species: ['marionette', 'familiar', 'poporing'], count: 9, loot: LOOT_POOLS.arcane,
     archetype: 'rotunda_spokes', biome: 'geffen_dungeon',
   },
   {
@@ -618,7 +703,7 @@ export const OVERHAUL_MAPS = [
     name: 'East Orc Palisade', roCode: 'gef_fild03', type: 'Field', levels: [54, 60], color: '#9bb379',
     note: 'Timber watchtowers and wolf trails approaching the Orc valley.',
     subtitle: 'Skull Watchgate · Wolf Run · Palisade Road',
-    species: ['orcWarrior', 'wolf', 'savage'], count: 9, loot: LOOT_POOLS.orcish,
+    species: ['orcWarrior', 'orcArcher', 'zenorc'], count: 9, loot: LOOT_POOLS.orcish,
     archetype: 'twin_bridges', biome: 'orc_village',
   },
   {
@@ -670,7 +755,7 @@ export const OVERHAUL_MAPS = [
     name: 'Clock Tower 1F Foyer', roCode: 'c_tower1', type: 'Dungeon', levels: [73, 79], color: '#c8ab80',
     note: 'Grand pendulum atrium at the heart of canal-city Al De Baran.',
     subtitle: 'Pendulum Hall · Escapement Balcony · Chime Gallery',
-    species: ['mystCase', 'marionette', 'whisper'], count: 9, loot: LOOT_POOLS.clock,
+    species: ['mystCase', 'clock', 'marionette'], count: 9, loot: LOOT_POOLS.clock,
     archetype: 'crossroads_ring', biome: 'clock_tower',
   },
   {
@@ -723,7 +808,7 @@ export const OVERHAUL_MAPS = [
     name: 'El Mes Sky Gorge', roCode: 'yuno_fild03', type: 'Field', levels: [88, 94], color: '#9cb992',
     note: 'Suspension bridges linking the floating Sage capital’s wind-carved cliffs.',
     subtitle: 'Sage Observatory · Sky Bridge · Petite Bluff',
-    species: ['petit', 'stemWorm', 'grandPeco'], count: 9, loot: LOOT_POOLS.plateau,
+    species: ['petit', 'stemWorm', 'harpy'], count: 9, loot: LOOT_POOLS.plateau,
     archetype: 'twin_bridges', biome: 'juno_plateau',
   },
   {
@@ -757,7 +842,7 @@ export const OVERHAUL_MAPS = [
     name: 'Nogg Caldera 2F', roCode: 'mag_dun02', type: 'Dungeon', levels: [104, 111], color: '#d88367',
     note: 'Blazing obsidian rings patrolled by Sky Deleters and Banaspaty.',
     subtitle: 'Obsidian Ring · Flame Vent · Caldera Spire',
-    species: ['banaspaty', 'deleter', 'lavaGolem'], count: 9, loot: LOOT_POOLS.volcano,
+    species: ['banaspaty', 'magmaring', 'lavaGolem'], count: 9, loot: LOOT_POOLS.volcano,
     archetype: 'rotunda_spokes', biome: 'magma_volcano',
   },
   {
@@ -791,7 +876,7 @@ export const OVERHAUL_MAPS = [
     name: 'Abyss Dragon Hoard 3F', roCode: 'abyss_03', type: 'Dungeon', levels: [120, 128], color: '#84b7a8',
     note: 'Ancient treasury at the heart of Abyss Lake guarded by elder wyrms.',
     subtitle: 'Wyrm Treasury · Scalespire Bridge · Hoard Altar',
-    species: ['acidus', 'ferus', 'deleter'], miniBoss: 'stormKnight', count: 10, loot: LOOT_POOLS.abyss,
+    species: ['acidus', 'ferus', 'stalacticGolem'], miniBoss: 'stormKnight', count: 10, loot: LOOT_POOLS.abyss,
     archetype: 'ritual_sanctum', biome: 'abyss_lake',
   },
 
@@ -854,7 +939,7 @@ export const OVERHAUL_MAPS = [
     name: 'Freya’s Outer Nave', roCode: 'ra_san01', type: 'Dungeon', levels: [108, 116], color: '#d7ab98',
     note: 'Crimson-carpeted marble halls beneath the Grand Temple of Cheshrumnir.',
     subtitle: 'Grand Portico · Zealot Aisle · Font Crossing',
-    species: ['vanberk', 'dameSentinel', 'whisper'], miniBoss: 'randgris', count: 10, loot: LOOT_POOLS.sanctuary,
+    species: ['vanberk', 'dameSentinel', 'aquaElemental'], miniBoss: 'randgris', count: 10, loot: LOOT_POOLS.sanctuary,
     archetype: 'cistern_grid', biome: 'rachel_sanctuary',
   },
   {
@@ -880,7 +965,7 @@ export const OVERHAUL_MAPS = [
     name: 'Somatology Intake 1F', roCode: 'lhz_dun01', type: 'Dungeon', levels: [122, 131], color: '#9eb8b4',
     note: 'Rekenber Corporation’s subterranean pipework and specimen intake.',
     subtitle: 'Security Airlock · Specimen Vat · Conduit Walk',
-    species: ['egni', 'vanilmirth', 'mystCase'], count: 9, loot: LOOT_POOLS.biolabs,
+    species: ['egni', 'vanilmirth', 'seyren'], count: 9, loot: LOOT_POOLS.biolabs,
     archetype: 'canal_sluice', biome: 'biolabs_wing',
   },
   {

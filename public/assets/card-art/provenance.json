@@ -71,6 +71,17 @@
       "pngBytes": 116677
     },
     {
+      "id": "detaleBoss",
+      "roId": 4386,
+      "file": "detaleBoss.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B5%C3%B0%C3%85%C2%B8%C2%B8%C2%A3%C2%B5%C2%A5%C2%BF%C3%AC%C2%B8%C2%A3%C2%BD%C2%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "디타르데우르스카드.bmp",
+      "sourceSha256": "e738202ec5ed867018a7fd7d04c5ca68f850e11cc035f653624a0af03ffbbfa2",
+      "sourceBytes": 121076,
+      "pngSha256": "3b4563763c5d8f703374074057549eb6e53cc37e8accc01020f1e6d5957f022d",
+      "pngBytes": 82156
+    },
+    {
       "id": "deviace",
       "roId": 4125,
       "file": "deviace.png",
@@ -124,6 +135,17 @@
       "sourceBytes": 121076,
       "pngSha256": "8b153680a9d042caab9c957a79955562c5c527b1fd5f8108383e9c33a6de43e3",
       "pngBytes": 79285
+    },
+    {
+      "id": "goldenThiefBugBoss",
+      "roId": 4128,
+      "file": "goldenThiefBugBoss.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B1%C3%9D%C2%B5%C2%B5%C2%B5%C3%8F%C2%B9%C3%BA%C2%B7%C2%B9%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "금도둑벌레카드.bmp",
+      "sourceSha256": "8a6c11c11935af410e9deacab4a9a553ea57eb5f625554c6ea60285d1822383f",
+      "sourceBytes": 121076,
+      "pngSha256": "fe67c089e224a3eaef7110f8df513be40e6603381c4dcac7ede1e12150d2ce63",
+      "pngBytes": 80510
     },
     {
       "id": "horn",
@@ -313,6 +335,17 @@
       "pngBytes": 81890
     },
     {
+      "id": "orcLordBoss",
+      "roId": 4135,
+      "file": "orcLordBoss.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BF%C3%80%C3%85%C2%A9%C2%B7%C3%8E%C2%B5%C3%A5%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "오크로드카드.bmp",
+      "sourceSha256": "506733a99aac1f5f23502d54a1ce1c3acc83c93d7b94a6666be24361d53a2f09",
+      "sourceBytes": 121076,
+      "pngSha256": "5749d0872f1d0d3986cf7c4082cb476a0901ff5fb8274376b0cd1e1f2163dd92",
+      "pngBytes": 80565
+    },
+    {
       "id": "orcWarrior",
       "roId": 4066,
       "file": "orcWarrior.png",
@@ -322,6 +355,17 @@
       "sourceBytes": 121076,
       "pngSha256": "1692a0888f9189520dd3515f179c95d747f07efe7115ac7558de48847c4c28a3",
       "pngBytes": 79849
+    },
+    {
+      "id": "osirisBoss",
+      "roId": 4144,
+      "file": "osirisBoss.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BF%C3%80%C2%BD%C3%83%C2%B8%C2%AE%C2%BD%C2%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "오시리스카드.bmp",
+      "sourceSha256": "e81e1304214878f41ecb41e43744b4d657fa72aaec61faf89dab76ae48508fd5",
+      "sourceBytes": 121076,
+      "pngSha256": "0853747cda5ce3db6ab701980b8c5a465afba48df19fc4a827c3ab620e6b2174",
+      "pngBytes": 82685
     },
     {
       "id": "pasana",
@@ -355,6 +399,17 @@
       "sourceBytes": 121076,
       "pngSha256": "01b3a5986ebcab15808a5d9c549d5b2d2a614384dea191c369e95bb9d2616577",
       "pngBytes": 50710
+    },
+    {
+      "id": "pharaohBoss",
+      "roId": 4148,
+      "file": "pharaohBoss.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%86%C3%84%C2%B6%C3%B3%C2%BF%C3%80%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "파라오카드.bmp",
+      "sourceSha256": "768ed91041005a0e4a55d666efe898f220e8923fc45f670451b6522030696997",
+      "sourceBytes": 121076,
+      "pngSha256": "dffb42e1070259fdda4d2662cefc938be7cbd02f253b5079b88b2f6c0971b0dc",
+      "pngBytes": 85740
     },
     {
       "id": "phreeoni",
@@ -529,11 +584,13 @@
     "chocho": "/assets/card-art/chocho.png",
     "crab": "/assets/card-art/crab.png",
     "darkLord": "/assets/card-art/darkLord.png",
+    "detaleBoss": "/assets/card-art/detaleBoss.png",
     "deviace": "/assets/card-art/deviace.png",
     "eddga": "/assets/card-art/eddga.png",
     "evilDruid": "/assets/card-art/evilDruid.png",
     "familiar": "/assets/card-art/familiar.png",
     "ghoul": "/assets/card-art/ghoul.png",
+    "goldenThiefBugBoss": "/assets/card-art/goldenThiefBugBoss.png",
     "horn": "/assets/card-art/horn.png",
     "hornet": "/assets/card-art/hornet.png",
     "icon": "/assets/card-art/card-icon.png",
@@ -551,10 +608,13 @@
     "nineTail": "/assets/card-art/nineTail.png",
     "obeaune": "/assets/card-art/obeaune.png",
     "orcArcher": "/assets/card-art/orcArcher.png",
+    "orcLordBoss": "/assets/card-art/orcLordBoss.png",
     "orcWarrior": "/assets/card-art/orcWarrior.png",
+    "osirisBoss": "/assets/card-art/osirisBoss.png",
     "pasana": "/assets/card-art/pasana.png",
     "peco": "/assets/card-art/peco.png",
     "petit": "/assets/card-art/petit.png",
+    "pharaohBoss": "/assets/card-art/pharaohBoss.png",
     "phreeoni": "/assets/card-art/phreeoni.png",
     "pupa": "/assets/card-art/pupa.png",
     "savage": "/assets/card-art/savage.png",

@@ -1,0 +1,19 @@
+level,map,spec,solo_down_at_s,solo_kills,solo_xp,solo_hp_pct,party_kills,party_down,offline_4h_xp,offline_4h_down
+10,forest,"willow(L8,130hp,13atk) spore(L10,195hp,16atk) savageBabe(L6,150hp,14atk)",survived,566,18462,90,1296,0,-,-
+25,payon,"zombie(L17,300hp,28atk) skeleton(L50,180hp,22atk) skeletonSoldier(L15,265hp,21atk)",survived,506,34727,46,1184,0,-,-
+40,pyramid-dungeon,"mummy(L44,904hp,34atk) isis(L49,1025hp,37atk) zombie(L17,300hp,28atk)",survived,410,272012,59,1406,0,-,-
+60,sphinx,"pasana(L54,1152hp,41atk) minorous(L58,1258hp,43atk) isis(L49,1025hp,37atk)",survived,496,401340,89,1228,0,-,-
+75,clock-tower,"clock(L80,1908hp,58atk) arclouse(L37,739hp,28atk) tirfing(L74,1754hp,53atk)",survived,499,535565,47,1268,0,-,-
+90,glast-heim,"abysmalKnight(L93,2347hp,66atk) khalitzburg(L93,2413hp,65atk) raydric(L94,2451hp,66atk)",survived,447,999804,61,1120,0,-,-
+100,juno-field,"harpy(L95,2418hp,67atk) stemWorm(L89,2208hp,64atk) cendrawasih(L98,2603hp,68atk)",survived,385,885330,84,1086,0,-,-
+120,abyss-lake,"acidus(L122,3472hp,85atk) ferus(L122,3601hp,84atk) stalacticGolem(L103,2712hp,73atk)",survived,408,1409784,71,1126,0,-,-
+140,biolabs-2f,"egni(L131,3862hp,91atk) eremes(L139,4226hp,96atk) howard(L128,3874hp,88atk)",survived,441,1516194,90,1102,0,-,-
+10,forest,"4h offline",,,109122,,,,109122,0
+25,payon,"4h offline",,,270253,,,,270253,0
+40,pyramid-dungeon,"4h offline",,,2115894,,,,2115894,0
+60,sphinx,"4h offline",,,2913119,,,,2913119,0
+75,clock-tower,"4h offline",,,4426737,,,,4426737,0
+90,glast-heim,"4h offline",,,7861656,,,,7861656,0
+100,juno-field,"4h offline",,,6455768,,,,6455768,0
+120,abyss-lake,"4h offline",,,10983675,,,,10983675,0
+140,biolabs-2f,"4h offline",,,12334487,,,,12334487,0
