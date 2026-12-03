@@ -1,3 +1,4 @@
+import {METEOR_COUNT,METEOR_FALL,METEOR_GAP} from './meteor-storm.js';
 import {MINIBOSS_RESPAWN_SECONDS} from './field-respawn.js';
 import {areaSlotPoint,huntSlotCount,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION,isNativeSection,migrateNativeSections} from './native-section-save.js';
@@ -239,6 +240,14 @@ export function validateState(s) {
     }
     const maxSt = stats(c);
     valid(c.hp <= Math.max(30000, maxSt.hp * 2) && c.sp <= Math.max(12000, maxSt.sp * 2) && c.potions <= 1000);
+  }
+  if(s.meteorStrikes!==undefined){
+    valid(Array.isArray(s.meteorStrikes)&&s.meteorStrikes.length<=s.characters.length*METEOR_COUNT);
+    for(const hit of s.meteorStrikes){
+      valid(hit&&own(MAPS,hit.mapId)&&ids.has(hit.casterId)&&coordinate(hit,mapBounds(hit.mapId))&&
+        finite(hit.at,s.time-1e-6,s.time+METEOR_FALL+METEOR_GAP*(METEOR_COUNT-1)+1e-6)&&finite(hit.power,0,1e9)&&
+        Number.isInteger(hit.rank)&&finite(hit.rank,1,10)&&Number.isInteger(hit.index)&&finite(hit.index,0,METEOR_COUNT-1));
+    }
   }
   if (migrateProgression) s.progressionVersion = 1;
   // Parties persist until disbanded, so an emptied party (no leader) is a valid record.

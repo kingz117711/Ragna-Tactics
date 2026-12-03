@@ -4,6 +4,7 @@
 const FLOATS = {
   hit: { color: '#fff0a6', outline: '#4b3514' },
   'skill-hit': { color: '#c9f1ff', outline: '#123a57' },
+  'skill-total': { color: '#eefffb', outline: '#0c4660', total: true },
   critical: { outer: '#a01608', inner: '#ffcf4d', core: '#fff3c8', ring: '#ffd88a', streak: '#e6d6ff',
     top: '#fff3b0', bottom: '#ffc93c', outline: '#3a1709', rim: '#240907', lines: 9 },
   'skill-critical': { outer: '#16324f', inner: '#4fd8ff', core: '#eaffff', ring: '#9fe8ff', streak: '#cfeeff',
@@ -24,15 +25,15 @@ function randomAt(seed, i) {
 
 export function damageFloatPose(event, point, age, lifetime, zoom, reducedMotion = false) {
   if (!isDamageFloat(event.kind)) return null;
-  const critical = !!FLOATS[event.kind].outer, id = event.id | 0;
+  const critical = !!FLOATS[event.kind].outer, total = FLOATS[event.kind].total, id = event.id | 0;
   const t = clamp01(age / lifetime);
   const sway = t < .28 ? 10 * t / .28 : mix(10, -28, (t - .28) / .72);
   const spread = mix(-14, 14, randomAt(id, 0));
-  const x = point.x + (reducedMotion ? 0 : spread + sway);
-  const y = point.y - 27 - 55 * zoom - (critical ? 14 : 0) - (reducedMotion ? 0 : 70 * clamp01(t * 1.15));
-  const punch = reducedMotion ? 1 : 1 + (critical ? 1.05 : .375) * Math.max(0, 1 - t / .2);
+  const x = point.x + (total ? 0 : event.lane!==undefined ? event.lane*23+(reducedMotion?0:sway*.4) : reducedMotion ? 0 : spread+sway);
+  const y = point.y - 27 - 55 * zoom - (critical ? 14 : total ? 11 : 0) - (reducedMotion ? 0 : (event.lane===undefined?70:37)*clamp01(t * 1.15));
+  const punch = reducedMotion ? 1 : 1 + (critical ? 1.05 : total ? .22 : .375) * Math.max(0, 1 - t / .2);
   const opacity = clamp01((1 - t) / .25);
-  return { id, t, x, y, critical, punch, opacity, size: critical ? 32 : 20 };
+  return { id, t, x, y, critical, punch, opacity, size: critical ? 32 : total ? 25 : 20 };
 }
 
 function shape(ctx, id, slots, radii, rot, wx, wy, jitterOffset) {
@@ -92,7 +93,7 @@ export function drawDamageFloat(ctx, event, point, age, lifetime, zoom, reducedM
   ctx.translate(pose.x, pose.y);
   ctx.scale(pose.punch, pose.punch);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  ctx.font = `${pose.critical ? 900 : 700} ${pose.size}px "Trebuchet MS", Verdana, sans-serif`;
+  ctx.font = `${pose.critical || palette.total ? 900 : 700} ${pose.size}px "Trebuchet MS", Verdana, sans-serif`;
   if (pose.critical) {
     drawBurst(ctx, pose, palette, ctx.measureText(event.text).width, reducedMotion);
     const digits = ctx.createLinearGradient(0, -pose.size * .43, 0, pose.size * .45);
@@ -102,7 +103,7 @@ export function drawDamageFloat(ctx, event, point, age, lifetime, zoom, reducedM
     ctx.strokeStyle = palette.outline; ctx.lineWidth = 2; ctx.strokeText(event.text,0,0);
     ctx.fillStyle = digits;
   } else {
-    ctx.strokeStyle = palette.outline; ctx.lineWidth = 3.5; ctx.strokeText(event.text,0,0);
+    ctx.strokeStyle = palette.outline; ctx.lineWidth = palette.total ? 4.6 : 3.5; ctx.strokeText(event.text,0,0);
     ctx.fillStyle = palette.color;
   }
   ctx.fillText(event.text,0,0);

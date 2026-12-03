@@ -1,3 +1,4 @@
+import {METEOR_GAP,METEOR_FALL,METEOR_RADIUS,SONIC_HIT_GAP,SONIC_TOTAL_GAP,SONIC_HIT_LIFE,SONIC_VISUAL_SLASHES,meteorDamageShare,meteorLandingPoints,sonicDamageShares} from './meteor-storm.js';
 import {nativeFxCue,nativeSkill} from './ro-skill-vfx.js';
 import {fieldRespawnDelay} from './field-respawn.js';
 import {AREA_HUNTS,DENSITY_TRIAL,EXTRA_HUNT_PACKS,TRIPLE_DENSITY,areaSlotPoint,firstAreaSlot,firstTripleSlot,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
@@ -1669,10 +1670,12 @@ function move(c, target, speed, dt) {
 }
 // Presentation-only record. `fx` names the flourish the renderer draws beneath
 // the floating text (see SKILLS[id].fx); nothing in the rules reads it back.
-function effect(s, mapId, x, y, text, kind = 'hit', fx = null, nativeFx = null, sound = null) {
-  const life=nativeFx ? Math.max(1.1,nativeFx.duration) : 1.1;
+function effect(s, mapId, x, y, text, kind = 'hit', fx = null, nativeFx = null, sound = null, presentation = null) {
+  const delay=presentation?.delay??0;
+  const life=delay+(presentation?.duration??(nativeFx ? Math.max(1.1,nativeFx.duration) : 1.1));
   s.effects.push({ id: s.nextId++, mapId, x, y, text, kind, fx, life,
-    ...(nativeFx ? {nativeFx,life0:life} : {}), ...(sound ? {sound} : {}) });
+    ...(nativeFx ? {nativeFx,life0:life} : {}), ...(sound ? {sound} : {}),
+    ...(delay||presentation?.duration ? {delay,life0:life} : {}), ...(presentation?.lane === undefined ? {} : {lane:presentation.lane}) });
   if (s.effects.length > 70) s.effects.shift();
 }
 export function gainExp(s, c, exp, jobExp) {
@@ -1918,20 +1921,26 @@ export function canHeal(c) {
 export function canHealAllies(c) {
   return skillCatalog(c.job).some(([id]) => SKILLS[id]?.shape === 'heal' && id !== 'first_aid');
 }
-function damage(s, c, m, value, attackRange, kind = 'hit') {
-  // All damaging paths re-check reach at the point of resolution. Target locks are
-  // intentions, not permission to deal damage across a map or through an overshoot.
-  if (!m || m.hp <= 0 || !c.mapId || c.mapId !== m.mapId || !fieldMvpAllows(m, c) || !sameFloorRoom(c.mapId,c,m) || distance(c, m) > attackRange + 1e-6) return false;
+function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
+  // A committed ground impact is measured from its landing site. Every other
+  // attack still re-checks the caster's reach at resolution.
+  const origin=options?.origin??c;
+  if (!m || m.hp <= 0 || !c.mapId || c.mapId !== m.mapId || !fieldMvpAllows(m, c) || !sameFloorRoom(c.mapId,origin,m) ||
+      distance(origin, m) > attackRange + 1e-6 || (options?.origin && !clearFloorLine(c.mapId,origin,m))) return false;
   if (!m.threatLock) m.targetId = c.id;
   const st = stats(c), mob = MONSTERS[m.kind];
   const mobFlee = Math.min(0.16, 0.025 + mob.speed * 0.008 + mob.def * 0.002);
-  const hitChance = Math.max(0.62, Math.min(0.99, st.hit - mobFlee));
-  if (random(s) > hitChance) { effect(s, m.mapId, m.x, m.y, 'Miss', 'miss'); return false; }
-  const dealt = Math.max(1, Math.round(value - mob.def));
+  if (random(s) > Math.max(0.62, Math.min(0.99, st.hit - mobFlee))) {
+    effect(s, m.mapId, m.x, m.y, 'Miss', 'miss', null,null,null,options?.presentation);
+    return false;
+  }
+  const dealt=options?.exactDamage??Math.max(1,Math.round(value-mob.def));
+  const actual=Math.min(m.hp,dealt);
   recordContribution(m, c);
-  m.hp -= dealt; effect(s, m.mapId, m.x, m.y, String(dealt), kind);
+  m.hp -= dealt;
+  if(!options?.hideHit)effect(s,m.mapId,m.x,m.y,String(options?.actual ? Math.round(actual) : dealt),kind,null,null,null,options?.presentation);
   if (m.hp <= 0) kill(s, m, c);
-  return true;
+  return options?.actual ? actual : true;
 }
 function applyStatus(s, c, target, key, duration, potency = 0) {
   if (!STATUS[key] || !target || target.hp <= 0 || !fieldMvpAllows(target, c)) return;
@@ -2163,6 +2172,16 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   }
   if (!target || target.mapId !== c.mapId || target.hp <= 0 || !sameFloorRoom(c.mapId,c,target)) return false;
   if (distance(c, target) > st.range + (def.range || 0) + (def.shape === 'area' ? (def.radius || 0) * 0.5 : 0)) return false;
+  if(def.id==='meteor_storm'){
+    const raw=skillPowerBase(st,def,c)*skillValue(def,rank)+st.skillBonus+st.skillPower;
+    const points=meteorLandingPoints(centre,c,p=>onFloor(c.mapId,p)&&sameFloorRoom(c.mapId,centre,p)&&clearFloorLine(c.mapId,centre,p));
+    s.meteorStrikes??=[];
+    for(const [index,point] of points.entries()){
+      s.meteorStrikes.push({...point,mapId:c.mapId,casterId:c.id,rank,power:raw,index,at:s.time+METEOR_FALL+index*METEOR_GAP});
+    }
+    finishCast(s,c,def,rank,cost,'attack');
+    return true;
+  }
   const victims = skillVictims(s, c, def, centre, st.range);
   if (!victims.length) return false;
   const power = skillPowerBase(st, def, c);
@@ -2175,13 +2194,30 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     return true;
   }
   let landed = 0;
+  const sonic=def.id==='sonic_blow';
   for (const m of victims) {
+    let total=0;
+    let visibleSlashes=0;
     for (let hit = 0; hit < hits; hit++) {
       if (m.hp <= 0) break;
       const value = (power * skillValue(def, rank) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower) * affinityMultiplier(def.element, m.kind);
-      if (!damage(s, c, m, value, st.range + (def.radius || 0), 'skill-hit')) break;
+      const result=damage(s,c,m,value,st.range+(def.radius||0),'skill-hit',
+        sonic ? {actual:true,hideHit:true,presentation:{delay:visibleSlashes*SONIC_HIT_GAP,duration:SONIC_HIT_LIFE,lane:visibleSlashes%3-1}} : null);
+      if (!result) break;
+      if(sonic){
+        const prior=Math.round(total);
+        total+=result;
+        const shares=Math.max(1,Math.floor((hit+1)*SONIC_VISUAL_SLASHES/hits)-Math.floor(hit*SONIC_VISUAL_SLASHES/hits));
+        for(const share of sonicDamageShares(Math.round(total)-prior,shares)){
+          effect(s,m.mapId,m.x,m.y,String(share),'skill-hit',null,null,null,
+            {delay:visibleSlashes*SONIC_HIT_GAP,duration:SONIC_HIT_LIFE,lane:visibleSlashes%3-1});
+          visibleSlashes++;
+        }
+      }
       landed++;
     }
+    if(sonic&&visibleSlashes)effect(s,m.mapId,m.x,m.y,'Total '+Math.round(total),'skill-total',null,null,null,
+      {delay:(visibleSlashes-1)*SONIC_HIT_GAP+SONIC_TOTAL_GAP});
     if (m.hp <= 0) continue;
     applySkillStatus(s, c, def, m, rank);
     // Area and control skills hold the pack back; hard control buys real time.
@@ -2208,7 +2244,7 @@ function finishCast(s, c, def, rank, cost, stance, impact = null, hits = 1) {
   if (def.shape !== 'buff' && def.shape !== 'heal') { c.attackFlash = 0.5; swing(c); }
   c.stance = stance;
   const route=nativeSkill(def.id);
-  const native=route?.recipient?null:nativeFxCue(def.id,c,impact,hits);
+  const native=route?.recipient||def.id==='meteor_storm'?null:nativeFxCue(def.id,c,impact,hits);
   effect(s, c.mapId, c.x, c.y, def.name, 'skill', route?null:def.fx, native,def.id);
 }
 // The cast the AI should try next. Learned skills in the active slots come first,
@@ -2963,6 +2999,31 @@ function suspendDedicatedBoss(s, mapId) {
 function suspendBossExpeditions(s) {
   for (const [id, map] of Object.entries(MAPS)) if (map.boss) suspendDedicatedBoss(s, id);
 }
+function landMeteors(s,suspendCombat) {
+  if(!s.meteorStrikes?.length)return;
+  const waiting=[];
+  for(const strike of s.meteorStrikes){
+    if(strike.at>s.time+1e-8){waiting.push(strike);continue;}
+    const caster=s.characters.find(c=>c.id===strike.casterId&&c.mapId===strike.mapId&&active(c));
+    const map=s.maps[strike.mapId];
+    if(!map||!caster||suspendCombat&&MAPS[strike.mapId].boss)continue;
+    effect(s,strike.mapId,strike.x,strike.y,'','meteor-impact');
+    const targets=map.monsters.filter(m=>m.hp>0&&(!suspendCombat||!m.isFieldMvp)&&fieldMvpAllows(m,caster)&&
+      distance(m,strike)<=METEOR_RADIUS&&sameFloorRoom(strike.mapId,strike,m)&&clearFloorLine(strike.mapId,strike,m));
+    targets.sort((a,b)=>distance(a,strike)-distance(b,strike));
+    for (const mob of targets.slice(0,AREA_TARGETS)) {
+      const def=SKILLS.meteor_storm;
+      const full=Math.max(1,Math.round(strike.power*affinityMultiplier(def.element,mob.kind)-MONSTERS[mob.kind].def));
+      const share=meteorDamageShare(full,strike.index);
+      if (share>0&&damage(s,caster,mob,0,METEOR_RADIUS,'skill-hit',{origin:strike,exactDamage:share,actual:true})&&mob.hp>0) {
+        applySkillStatus(s,caster,def,mob,strike.rank);
+        mob.timer=Math.max(mob.timer,2);
+      }
+    }
+  }
+  if(waiting.length)s.meteorStrikes=waiting;
+  else delete s.meteorStrikes;
+}
 export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, effects = true, idleMaps = null } = {}) {
   const suspendCombat = offline || activeTabCatchup;
   prepareFieldMvps(s, suspendCombat);
@@ -2972,6 +3033,7 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
   ensureLeaders(s);
   for (const c of s.characters) tickCharacter(s, c, dt);
   spacePartyMembers(s.characters, dt);
+  landMeteors(s,suspendCombat);
   for (const map of Object.values(s.maps)) {
     if (idleMaps?.has(map.id) || (suspendCombat && MAPS[map.id].boss)) continue;
     // Continue respawns and combat off camera. Empty fields roam without

@@ -17,6 +17,7 @@ import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js
 import { gmPanel } from './gm.js';
 import { getSession, setSession, clearSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudPutSave, cloudLogout } from './auth.js';
 import { renderLoginScreen, renderGuildSelect } from './login.js';
+import { METEOR_GAP, METEOR_FALL, SONIC_HIT_GAP, SONIC_HIT_LIFE, SONIC_TOTAL_GAP } from './meteor-storm.js';
 import { mountGmConsole, gmActionFor } from './gm-console.js';
 import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateTabChange } from './ui-motion.js';
 
@@ -3323,20 +3324,32 @@ function mountFxPlaytest(){
   const view=(x,y)=>renderer.world(renderer.width*x,renderer.height*y);
   let sampleId=900_000_000;
   const reset=()=>{state.effects=state.effects.filter(e=>!e.preview);};
-  const sample=(type,point,text,life,nativeFx)=>{
+  const sample=(type,point,text,duration,nativeFx,opts={})=>{
+    const life=duration+(opts.delay??0);
     state.effects.push({id:sampleId++,mapId:renderer.mapId,x:point.x,y:point.y,text,kind:type,
-      life,life0:life,preview:true,...(nativeFx?{nativeFx}:{})});
+      life,life0:life,preview:true,...opts,...(nativeFx?{nativeFx}:{})});
   };
   $('fx-playtest-play').onclick=()=>{
     if(!ready||mapTransition)return;
     const point=view(.50,.56),id=select.value,cue=nativeFxCue(id,point,point,5);
     if(!cue)return;
     reset();
-    sample('fx',point,'',cue.duration,cue);
+    if(id==='meteor_storm'){
+      const spots=[[.50,.56],[.44,.51],[.56,.51],[.43,.61],[.57,.61]];
+      for(const [i,[x,y]] of spots.entries()){
+        const at=view(x,y), art=nativeFxCue(id,at,at), delay=i*METEOR_GAP;
+        sample('fx',at,'',art.duration,art,{delay});
+        sample('skill-hit',at,'84',1.1,null,{delay:delay+METEOR_FALL});
+      }
+    }else if(id==='sonic_blow'){
+      sample('fx',point,'',cue.duration,cue);
+      for(let i=0;i<6;i++)sample('skill-hit',point,'36',SONIC_HIT_LIFE,null,{delay:i*SONIC_HIT_GAP,lane:i%3-1});
+      sample('skill-total',point,'Total 216',1.1,null,{delay:5*SONIC_HIT_GAP+SONIC_TOTAL_GAP});
+    }else sample('fx',point,'',cue.duration,cue);
     void combatAudio.unlock().then(()=>combatAudio.play(id));
     const route=NATIVE_SKILLS[id];
     caption.textContent=route.label+(route.art?' · original '+route.art:' · original client artwork')+
-      (route.sampleOnly?' · sample only; not a learnable skill':'');
+      (route.sampleOnly?' · sample only; not a learnable skill':['meteor_storm','sonic_blow'].includes(id)?' · sample damage only':'');
   };
   $('fx-playtest-attack').onclick=()=>{
     if(!ready||mapTransition)return;

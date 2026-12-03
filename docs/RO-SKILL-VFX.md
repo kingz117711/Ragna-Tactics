@@ -111,3 +111,21 @@ texture and trail][soul], and [advanced Heal definitions][routes].
 
 [projectile]: https://github.com/MrAntares/roBrowserLegacy/blob/master/src/DB/Effects/EffectTable.js
 [soul]: https://github.com/MrAntares/roBrowserLegacy/blob/master/src/DB/Effects/SoulStrikeEffect.js
+
+## Impact and multi-hit feedback
+
+- Lord of Vermilion retains the original 27 frames, but the original
+  near-black square edges no longer appear over the field. The layer uses
+  additive composition like the source effect, with transparent frame edges.
+- Meteor Storm now schedules **five staggered local impacts**. Damage
+  is determined when each meteor reaches its landing point, including
+  whether an enemy is still inside that local radius and on connected
+  floor. All five overlapping strikes together preserve the previous full
+  per-target damage budget; uncovered strikes do not transfer damage.
+- Sonic Blow now shows the slashes one by one and prints one final total.
+  Those numbers add up to actual HP lost. The final number is display-only
+  and does not apply damage or rewards again.
+
+Both examples are selectable in the guest FX panel with sample numbers.
+Actual Meteor Storm behavior also runs through the combat engine and
+survives a valid save/load during the cast.

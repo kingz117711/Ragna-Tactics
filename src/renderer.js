@@ -1,3 +1,4 @@
+import {METEOR_FALL} from './meteor-storm.js';
 import {RoSkillVfx} from './ro-skill-vfx.js';
 import { drawDamageFloat, isDamageFloat } from './damage-floats.js';
 import {pronteraVisualProfile,foregroundOpacity,pronteraFightSightlines,actorOcclusionRect,stepForegroundOpacity} from './prontera-visuals.js';
@@ -39,7 +40,7 @@ const CHUNK_TIME_BUDGET_MS = 6; // ...and at most this many ms of terrain work p
 const OVERVIEW_SLICE_MS = 6;    // ms per animation frame spent upgrading the overview, off the draw path
 const EFFECT_LIFETIME = 1.1;
 const groundColor = mapId => biomeFor(mapId).ground;
-const EMPHASIZED_HITS = new Set(['critical', 'skill-hit', 'skill-critical', 'boss-hit']);
+const EMPHASIZED_HITS = new Set(['critical', 'skill-hit', 'skill-critical', 'skill-total', 'boss-hit']);
 // [size, color] keeps the historical shape the rest of the renderer reads.
 const EFFECT_STYLES = {
   incoming: [15, '#ff9b8a'], 'boss-hit': [26, '#ff7a5c'], heal: [18, '#9bf08a'],
@@ -508,7 +509,7 @@ export class Renderer {
     const entities = this.fieldEntities(s).map(entry => ({ ...entry, position: this.entityPosition(entry.unit, previous, alpha) }));
     this.shake = 0;
     if (this.cameraShake && !this.reducedMotion.matches) {
-      const impact = s.effects.findLast(e => e.mapId === this.mapId && EMPHASIZED_HITS.has(e.kind) && e.kind !== 'skill-hit');
+      const impact = s.effects.findLast(e => e.mapId === this.mapId && EMPHASIZED_HITS.has(e.kind) && !['skill-hit','skill-total'].includes(e.kind));
       const age = impact ? EFFECT_LIFETIME - impact.life + frameRemainder : 1;
       const strength = impact?.kind === 'boss-hit' ? 5 : 2.5;
       if (age < 0.18) this.shake = Math.sin(age * 88) * strength * (1 - age / 0.18);
@@ -733,6 +734,7 @@ export class Renderer {
     this.drawZoneLabels(ctx, z);
     this.drawOrderMarks(ctx, now, z);
     ctx.restore();
+    this.drawMeteorFalls(s, frameRemainder);
     this.drawCombatFeedback(s.effects, frameRemainder);
   }
   drawWorldGate(ctx, gate, time, zoom) {
@@ -769,19 +771,50 @@ export class Renderer {
     ctx.strokeText(gate.label || 'WORLD GATE', 0, -80); ctx.fillText(gate.label || 'WORLD GATE', 0, -80);
     ctx.restore();
   }
+  drawMeteorFalls(state, remainder) {
+    for(const strike of state.meteorStrikes??[]){
+      if(strike.mapId!==this.mapId||!state.characters.some(c=>c.id===strike.casterId&&c.mapId===strike.mapId&&c.hp>0))continue;
+      const age=state.time+remainder-strike.at+METEOR_FALL;
+      if(age>=0&&age<METEOR_FALL)this.drawMeteorStage(strike,age,false);
+    }
+  }
+  drawMeteorStage(landing,age,impact) {
+    const {ctx}=this, p=this.screen(landing);
+    if(p.x<-150||p.x>this.width+150||p.y<-140||p.y>this.height+195)return;
+    const reduced=this.reducedMotion.matches, camera=clamp(this.camera.zoom/.42,.55,1.55);
+    // Landing darkens its own ground point before a projectile appears.
+    ctx.save();
+    if(!impact) {
+      ctx.globalAlpha=.42;
+      ellipse(ctx,p.x,p.y,11*camera,5*camera,'#5a241c','#fc925f');
+    }
+    const frame=(impact?8:0)+Math.floor(age*10+1e-6);
+    if(frame<16&&(!reduced||impact)){
+      const fpsFrame=reduced?9:frame;
+      // The actual fireball reaches the floor at frame 8. Use one anchor for
+      // the whole native sheet; the cast geometry and art never drift apart.
+      this.roSkillVfx.layer(ctx,'meteor-strike',fpsFrame,p.x,p.y-14*camera,93,camera,
+        reduced?clamp(1-age/.7,0,1):1);
+    }
+    ctx.restore();
+  }
   drawCombatFeedback(effects, frameRemainder) {
     const ctx = this.ctx, z = this.camera.zoom, reduced = this.reducedMotion.matches;
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     // Density guard: during big fights the cap keeps the newest two dozen text
     // effects (flourishes always play) so per-frame text cost stays bounded.
-    const textBudget = new Set(effects.filter(e => e.kind !== 'fx' && e.mapId === this.mapId).slice(-24));
+    const textBudget = new Set(effects.filter(e=>e.kind!=='fx'&&e.kind!=='meteor-impact'&&e.mapId===this.mapId&&
+      (e.life0||EFFECT_LIFETIME)-e.life+frameRemainder>=(e.delay??0)).slice(-24));
     for (const e of effects) {
       if (e.mapId !== this.mapId) continue;
       // GM gallery effects carry their own lifetime and no text; they exist only
       // to play a flourish, so they must not respect the combat-text filter.
-      const lifetime = e.life0 || EFFECT_LIFETIME;
-      const age = clamp(lifetime - e.life + frameRemainder, 0, lifetime);
+      const wholeLife=e.life0||EFFECT_LIFETIME, delay=e.delay??0;
+      const lifetime=wholeLife-delay, elapsed=wholeLife-e.life+frameRemainder-delay;
+      if(elapsed<0)continue;
+      const age=clamp(elapsed,0,lifetime);
+      if(e.kind==='meteor-impact'){this.drawMeteorStage(e,age,true);continue;}
       if (e.nativeFx) {
         const p=this.screen(e.nativeFx);
         if(p.x>=-220 && p.x<=this.width+220 && p.y>=-100 && p.y<=this.height+220)
@@ -813,7 +846,7 @@ export class Renderer {
       const isBanner = extra.banner;
       const rise = reduced ? 0 : (isBanner ? 16 : 42) * Math.sqrt(age);
       const pop = extra.pop && !reduced ? 1 + extra.pop * Math.max(0, 1 - age * 5) : 1;
-      const x = point.x + (isBanner ? 0 : (e.id % 5 - 2) * (emphasized ? 9 : 13));
+      const x = point.x + (isBanner ? 0 : e.lane!==undefined ? e.lane*22 : (e.id % 5 - 2) * (emphasized ? 9 : 13));
       const yBase = point.y - 27 - 55 * z - (e.id % 3) * 7;
       const y = yBase - (isBanner ? 28 + rise : rise);
       ctx.globalAlpha = clamp(((e.nativeFx ? EFFECT_LIFETIME : lifetime) - age) * 4, 0, 1);
