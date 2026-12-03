@@ -33,17 +33,19 @@ export function renderLoginScreen(root, { handlers = {}, allowTestSkip = false, 
     <div class="login-backdrop" aria-hidden="true"></div>
     <main class="login-layout" role="dialog" aria-modal="true" aria-labelledby="login-title" tabindex="-1">
       <section class="login-hero" aria-label="Ragna Tactics">
-        <p class="login-kicker login-edition"><span>RUNE-MIDGARTS</span><span>FIELD POST / 01</span></p>
+        <div class="ferry-horizon" aria-hidden="true">
+          <span class="ferry-moon"></span><span class="ferry-stars"></span>
+          <span class="ferry-swell"></span>
+        </div>
+        <p class="login-kicker ferry-station"><span class="ferry-signal" aria-hidden="true"></span> RUNE-MIDGARTS FERRY SERVICE</p>
         <h1 id="login-title">Ragna<span> Tactics</span></h1>
-        <p class="login-tagline">A field guide to adventures<br class="login-break"> outside the city walls.</p>
         <figure class="login-map">
-          <img src="/assets/imported-maps/meadow/preview.webp" alt="Isometric pixel-art map of South Prontera">
-          <figcaption><span>FIG. 01</span> South Prontera</figcaption>
+          <img src="/assets/imported-maps/sunken-quay/preview.webp" alt="Pixel-art view of Sunken Quay">
+          <figcaption><span>ROUTE 07</span><span>Sunken Quay</span></figcaption>
         </figure>
-        <div class="login-margin"><span class="login-poring" aria-hidden="true"></span><span>Mind the Porings.</span></div>
       </section>
       <section class="login-card" aria-labelledby="login-form-title">
-        <p class="login-kicker login-card-kicker">PRONTERA GUILD · FRONT DESK</p>
+        <p class="login-kicker login-card-kicker">BOARDING DESK</p>
         <h2 id="login-form-title"></h2>
         <p class="login-form-intro" data-login-intro></p>
         <div class="login-tabs" role="group" aria-label="Account">
@@ -66,10 +68,10 @@ export function renderLoginScreen(root, { handlers = {}, allowTestSkip = false, 
 
   function paintForm() {
     const isRegister = mode === 'register';
-    root.querySelector('#login-form-title').textContent = isRegister ? 'Join the guild' : 'Adventurer’s log';
+    root.querySelector('#login-form-title').textContent = isRegister ? 'New passenger' : 'Board the ferry';
     root.querySelector('[data-login-intro]').textContent = isRegister
-      ? 'Enter your details to start a new adventure.'
-      : 'Sign in to pick up where you left off.';
+      ? 'Register to start a new adventure.'
+      : 'Sign in to resume your adventure.';
     for (const button of tabs) button.setAttribute('aria-pressed', String(button.dataset.loginTab === mode));
     form.innerHTML = `
       <label class="login-field">Username

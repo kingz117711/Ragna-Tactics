@@ -1,159 +1,81 @@
-/* The guild desk uses a print palette independent of the game's theme. */
-#login-screen, .login-loading {
-  --guild-ink:#222921; --guild-note:#55594a; --guild-paper:#f5efd9;
-  --guild-desk:#272f26; --guild-rule:#c5bea5; --guild-red:#9e392e;
-  color:var(--guild-ink);
-  background:var(--guild-desk);
+/* Night Ferry title screen. No layout or theme changes leak into the game. */
+#login-screen,.login-loading {
+  --night:#131b32; --deep:#0b1427; --panel:#1c2946; --rail:#3b5375;
+  --paper:#f6efd9; --muted:#bbcae1; --coral:#ffa18a; --aqua:#7ad5dc;
+  color:var(--paper); background:var(--deep);
 }
-#login-screen {
-  position:fixed; inset:0; z-index:201; display:flex; flex-direction:column;
-  overflow:auto; overscroll-behavior:contain;
-  padding:clamp(12px,4vw,52px);
-}
-#login-screen[hidden], .login-loading[hidden] { display:none; }
+#login-screen { position:fixed;inset:0;z-index:201;display:flex;flex-direction:column;overflow:auto;overscroll-behavior:contain;isolation:isolate;padding:clamp(10px,4vw,56px); }
+#login-screen[hidden],.login-loading[hidden] { display:none; }
+.login-backdrop {position:fixed;inset:0;z-index:-1;border-block:clamp(6px,1vw,14px) solid #263858;background:#0b1427;}
 .login-layout {
-  position:relative; width:min(100%,1032px); margin:auto;
-  display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
-  border:2px solid #e7dcc0; background:var(--guild-paper);
-  box-shadow:7px 7px 0 #171d16;
+  width:min(1130px,100%);margin:auto;display:grid;grid-template-columns:minmax(0,1.34fr) minmax(0,1fr);
+  border:2px solid #455d7d;box-shadow:7px 7px 0 #060c1a;background:var(--night);
 }
-.login-hero {
-  min-width:0; position:relative; padding:clamp(22px,3.5vw,47px);
-  background-color:#e8dcb9;
-  background-image:repeating-linear-gradient(0deg,#2b301507 0 1px,transparent 1px 5px);
-  border-inline-end:1px solid #bbb299;
+#login-screen :is(h1,h2,p,figure),.login-loading-slip :is(h1,p){margin:0;}
+.login-hero { min-height:600px;min-width:0;position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;padding:clamp(22px,3.8vw,53px) clamp(23px,3.6vw,49px) 22px;overflow:hidden;background:#172940;border-inline-end:2px solid #455d7d; }
+.ferry-horizon {position:absolute;z-index:-1;inset:0;background:linear-gradient(#172940 0 35%,#1c3552 35% 47%,#224963 47% 60%,#23536a 60% 100%);}
+.ferry-horizon::after {content:"";position:absolute;inset:auto 0 0;height:34%;background:repeating-linear-gradient(0deg,transparent 0 18px,#85c6d31a 18px 20px,transparent 20px 30px);}
+.ferry-moon {position:absolute;width:77px;height:77px;right:12%;top:12%;background:#ffe6ac;clip-path:polygon(28% 0,72% 0,72% 9%,85% 9%,85% 19%,94% 19%,94% 31%,100% 31%,100% 69%,94% 69%,94% 81%,85% 81%,85% 91%,72% 91%,72% 100%,28% 100%,28% 91%,15% 91%,15% 81%,6% 81%,6% 69%,0 69%,0 31%,6% 31%,6% 19%,15% 19%,15% 9%,28% 9%);}
+.ferry-stars {position:absolute;width:3px;height:3px;top:9%;left:61%;background:#c1e1df;box-shadow:56px 34px #91bbc7,157px -14px #e9dda8,-134px 31px #8ebaca,181px 105px #89b5c3,-245px 14px #91bbc7,-20px 114px #c2d1cf;}
+.ferry-swell {position:absolute;inset:60% 0 0;border-top:2px dashed #92d7d247;}
+.login-kicker,.login-map figcaption {font:700 11px/1.45 ui-monospace,'Courier New',monospace;letter-spacing:.085em;color:var(--aqua);}
+.ferry-station {display:flex;gap:8px;align-items:center;}
+.ferry-signal {background:var(--aqua);height:6px;width:6px;flex:none;}
+.login-hero h1 {text-transform:uppercase;text-wrap:balance;color:var(--paper);padding-top:22px;font:950 clamp(51px,6.75vw,88px)/.88 system-ui,sans-serif;letter-spacing:-.08em;text-shadow:3px 3px 0 #0a172b;position:relative;z-index:2;}
+.login-hero h1 span {display:block;color:var(--coral);}
+.login-map {align-self:stretch;margin-top:auto!important;width:100%;position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:200px;z-index:1;}
+.login-map img {display:block;width:min(100%,590px);height:clamp(170px,28vw,305px);object-fit:contain;object-position:center;filter:saturate(.76) brightness(.87);image-rendering:auto;}
+.login-map figcaption {display:flex;justify-content:space-between;gap:10px;padding:9px 0 0;border-top:1px solid #89b7c17a;color:var(--paper);}
+.login-map figcaption span:first-child {color:#a5d8dd;}
+.login-card {min-width:0;align-self:center;padding:clamp(23px,4vw,55px);color:var(--paper);font:500 15px/1.5 system-ui,sans-serif;}
+.login-card-kicker {color:var(--coral);}
+#login-screen .login-card h2 {margin:6px 0 6px;color:var(--paper);font:830 clamp(30px,3.3vw,42px)/1.06 system-ui,sans-serif;letter-spacing:-.053em;}
+#login-screen .login-form-intro {color:var(--muted);margin-bottom:19px;}
+#login-screen :is(button,input),.login-loading button {border-radius:0;box-shadow:none;text-transform:none;letter-spacing:normal;}
+.login-tabs {display:grid;grid-template-columns:1fr 1fr;gap:4px;background:#101a30;border:1px solid var(--rail);padding:3px;}
+#login-screen .login-tabs button {border:1px solid transparent;background:none;color:var(--muted);font-weight:680;min-height:41px;}
+#login-screen .login-tabs button[aria-pressed="true"] {background:#263b57;border-color:#475f7f;color:var(--aqua);}
+#login-screen .login-preview-note {margin:9px 0 0;padding:6px 8px;border-inline-start:2px solid #73b8c1;color:#daebf3;background:#21344a;font-size:12px;}
+[data-login-form] {display:grid;gap:10px;padding-top:13px;}
+.login-field {display:grid;gap:4px;color:#e2e9f7;font-weight:720;font-size:13px;}
+.login-field small {font-weight:500;color:var(--muted);font-size:12px;}
+#login-screen .login-field input {min-width:0;width:100%;min-height:44px;border:1px solid var(--rail);background:#101a2d;color:var(--paper);font:500 16px/1.25 system-ui,sans-serif;padding:9px 10px;}
+.login-password {display:block;position:relative;}
+#login-screen .login-password input {padding-inline-end:67px;}
+#login-screen [data-login-password] {position:absolute;inset-block:1px;right:1px;min-width:59px;border:0;border-inline-start:1px solid var(--rail);color:var(--aqua);background:#192842;font-weight:750;font-size:12px;}
+#login-screen .login-error {color:#ffb7a6;font-size:13px;font-weight:670;}
+#login-screen .login-error:empty {display:none;}
+#login-screen .login-submit {min-height:48px;display:flex;align-items:center;justify-content:space-between;width:100%;padding:9px 14px;margin-top:2px;background:var(--coral);color:#24152a;font-weight:840;border:1px solid #ffb49f;box-shadow:3px 3px 0 #080f1e;}
+#login-screen .login-submit:hover {background:#ffbca8;}
+#login-screen button:disabled {opacity:.7;cursor:wait;}
+#login-screen :is(button,input):focus-visible,.login-loading button:focus-visible {outline:2px solid var(--aqua);outline-offset:2px;}
+#login-screen input[aria-invalid="true"] {border-color:var(--coral);}
+#login-screen .login-test-entry {margin-top:11px;background:none;border:0;padding:6px 0;color:var(--muted);font-size:12px;text-decoration:underline;}
+.login-loading-slip {width:min(100%,430px);padding:clamp(22px,6vw,37px);border:2px solid var(--rail);background:var(--night);box-shadow:5px 5px 0 #060c1a;}
+.login-loading .login-kicker {color:var(--aqua);text-align:left;}
+.login-loading h1 {color:var(--paper);padding-top:7px;font:860 clamp(31px,8vw,51px)/1 system-ui,sans-serif;letter-spacing:-.07em;}
+#loading-text {color:var(--muted);text-align:left;font:600 14px/1.4 system-ui,sans-serif;}
+.login-loading-route {position:relative;height:80px;margin:7px 0;overflow:hidden;}
+.login-route-track {position:absolute;inset:auto 10px 21px 2px;border-top:2px dashed #618391;}
+.login-ferry-boat {position:absolute;left:0;bottom:24px;animation:ferry-depart 3.8s steps(22,end) infinite;}
+.login-ferry-boat svg {display:block;transform:scale(1.14);transform-origin:bottom left;animation:ferry-bob .84s steps(1,end) infinite;}
+.login-route-destination {position:absolute;right:1px;bottom:16px;width:11px;height:11px;border:2px solid var(--aqua);background:var(--night);}
+@keyframes ferry-depart {0%,12% {left:0;}86%,100% {left:calc(100% - 64px);}}
+@keyframes ferry-bob {50%{transform:translateY(2px) scale(1.14);}}
+.login-loading.loading-failed :is(.login-ferry-boat,.login-ferry-boat svg) {animation:none;}
+.login-loading .recovery-actions {flex-wrap:wrap;justify-content:center;}
+.login-loading .recovery-actions button {background:var(--panel);color:var(--paper);border:1px solid var(--rail);}
+@media(max-width:720px){
+ #login-screen{padding:9px;}
+ .login-layout{grid-template-columns:minmax(0,1fr);box-shadow:3px 3px 0 #060c1a;}
+ .login-hero{min-height:228px;padding:15px 17px 10px;border-inline-end:0;border-bottom:2px solid #455d7d;}
+ .login-hero h1{font-size:clamp(29px,8.5vw,54px);padding-top:9px;}
+ .login-hero h1 span{display:inline;}
+ .ferry-moon{width:37px;height:37px;top:38%;right:9%;}
+ .login-map{min-height:0;}
+ .login-map img{height:115px;object-position:center 70%;}
+ .login-map figcaption{padding-top:5px;}
+ .login-card{padding:18px;}
+ #login-screen .login-form-intro{margin-bottom:11px;}
 }
-#login-screen :is(h1,h2,p,figure), .login-loading-slip :is(h1,p) { margin:0; }
-.login-kicker, .login-map figcaption, .login-map figcaption span {
-  font:700 11px/1.45 ui-monospace,'Courier New',monospace; letter-spacing:.085em;
-}
-.login-edition { display:flex; gap:7px 16px; justify-content:space-between; flex-wrap:wrap; padding:0 0 9px; border-bottom:1px solid #8b866e; }
-.login-hero h1 {
-  padding-top:18px; color:#253027;
-  font:800 clamp(52px,7.3vw,102px)/.85 Georgia,serif; letter-spacing:-.088em;
-}
-.login-hero h1 span { display:block; color:#a03a2e; }
-#login-screen .login-tagline {
-  margin:17px 0 18px; font:italic 600 clamp(18px,2.2vw,24px)/1.15 Georgia,serif;
-}
-.login-map {
-  position:relative; border:1px solid #616654; background:#263a2d;
-  padding:5px 5px 0; box-shadow:3px 3px 0 #22292124;
-}
-.login-map img {
-  display:block; width:100%; height:clamp(118px,20vw,216px);
-  object-fit:cover; object-position:center 45%; background:#425543;
-}
-.login-map figcaption { display:flex; gap:12px; padding:6px 3px; color:#ffedcc; }
-.login-map figcaption span { color:#d9ba83; }
-.login-margin {
-  display:flex; align-items:center; justify-content:flex-end; gap:6px; padding-top:11px;
-  color:#444b3c; font:italic 18px/1.25 Georgia,serif; transform:rotate(-2deg);
-}
-.login-card {
-  min-width:0; align-self:center; padding:clamp(24px,4.2vw,56px);
-  font:500 15px/1.5 system-ui,sans-serif;
-}
-.login-card-kicker { color:var(--guild-red); }
-#login-screen .login-card h2 {
-  margin:8px 0 5px; font:800 clamp(30px,4vw,44px)/1.02 Georgia,serif; letter-spacing:-.055em;
-  color:var(--guild-ink);
-}
-#login-screen .login-form-intro { color:var(--guild-note); margin-bottom:19px; }
-.login-tabs { display:flex; gap:5px; border-bottom:1px solid var(--guild-rule); }
-#login-screen button, .login-loading .recovery-actions button {
-  border-radius:0; text-transform:none; box-shadow:none; letter-spacing:normal;
-}
-#login-screen .login-tabs button {
-  padding:8px 13px; text-align:left; border:1px solid transparent; font-size:14px;
-  color:var(--guild-note); background:none; box-shadow:none; min-height:44px;
-}
-#login-screen .login-tabs button[aria-pressed="true"] {
-  border-color:var(--guild-rule); border-bottom-color:var(--guild-paper);
-  color:var(--guild-ink); background:#faf2d9; box-shadow:0 2px 0 #faf2d9;
-  font-weight:750;
-}
-#login-screen .login-preview-note {
-  margin:10px 0 0; padding:6px 9px; border-inline-start:3px solid #987235;
-  background:#eae0c0; color:#584727; font-size:12px;
-}
-[data-login-form] { display:grid; gap:13px; padding-top:14px; }
-.login-field { display:grid; gap:4px; color:var(--guild-ink); font-size:13px; font-weight:730; }
-.login-field small { color:var(--guild-note); font-weight:500; font-size:12px; line-height:1.25; }
-#login-screen .login-field input {
-  width:100%; min-width:0; min-height:44px; border:1px solid #857f69; border-radius:0;
-  background:#fffae9; color:var(--guild-ink); font:500 16px/1.25 system-ui,sans-serif;
-  padding:9px 11px; box-shadow:none;
-}
-.login-password { position:relative; display:block; }
-#login-screen .login-password input { padding-inline-end:71px; }
-#login-screen [data-login-password] {
-  position:absolute; inset-block:1px; right:1px; min-width:63px;
-  padding:0 8px; background:#fffae9; border:0; border-inline-start:1px solid #d8d1b9;
-  color:#3d4a36; font-size:12px; font-weight:750;
-}
-#login-screen .login-error { color:#87271d; font-size:13px; font-weight:650; }
-#login-screen .login-error:empty { display:none; }
-#login-screen .login-submit {
-  width:100%; display:flex; justify-content:space-between; align-items:center; min-height:47px; padding:10px 14px;
-  background:var(--guild-red); border:1px solid #72271e; color:#fff5e1;
-  font:750 15px/1.25 system-ui,sans-serif; box-shadow:2px 2px 0 #712c20;
-}
-#login-screen .login-submit:hover { background:#863027; }
-#login-screen button:disabled { opacity:.67; cursor:wait; }
-#login-screen :is(button,input):focus-visible, .login-loading button:focus-visible {
-  outline:2px solid #245643; outline-offset:2px;
-}
-#login-screen input[aria-invalid="true"] { border-color:#9a3025; }
-#login-screen .login-test-entry { margin-top:13px; padding:5px 0; background:none; border:0; color:#4c5841; font-size:12px; text-decoration:underline; }
-
-.login-loading { isolation:isolate; }
-.login-loading-slip {
-  width:min(100%,410px); padding:clamp(20px,6vw,36px);
-  text-align:left; border:2px solid #d4caab;
-  background:var(--guild-paper); box-shadow:6px 6px 0 #171d16;
-}
-.login-loading .login-kicker { text-align:left; color:var(--guild-red); }
-.login-loading h1 {
-  color:var(--guild-ink); padding-top:8px;
-  font:800 clamp(30px,7vw,47px)/1.02 Georgia,serif; letter-spacing:-.055em;
-}
-#loading-text { text-align:left; color:#55594a; font:600 14px/1.4 system-ui,sans-serif; }
-.login-poring {
-  display:inline-block; flex:none; width:48px; height:48px;
-  background:url('/assets/login/poring-hop.png') left top / 192px 48px no-repeat;
-  image-rendering:pixelated;
-}
-.login-loading-route { position:relative; height:83px; margin:5px 0 7px; }
-.login-route-track {
-  position:absolute; left:22px; right:14px; bottom:18px;
-  border-bottom:2px dashed #8b8a69;
-}
-.login-route-destination {
-  width:12px; height:12px; position:absolute; right:8px; bottom:13px;
-  background:var(--guild-red); outline:2px solid var(--guild-paper); transform:rotate(45deg);
-}
-.login-loading-route .login-poring {
-  position:absolute; bottom:18px; left:0;
-  animation:guild-poring-hop .58s steps(4,end) infinite, guild-poring-route 3.5s steps(18,end) infinite;
-}
-@keyframes guild-poring-hop { to { background-position:-192px 0; } }
-@keyframes guild-poring-route { 0%,14% { left:0; } 86%,100% { left:calc(100% - 62px); } }
-.login-loading.loading-failed .login-poring { animation:none; }
-.login-loading .recovery-actions { flex-wrap:wrap; justify-content:center; }
-.login-loading .recovery-actions button { background:var(--guild-paper); color:var(--guild-ink); }
-@media (max-width:720px) {
-  #login-screen { padding:11px; }
-  .login-layout { grid-template-columns:minmax(0,1fr); box-shadow:4px 4px 0 #171d16; }
-  .login-hero { padding:17px 19px 14px; border-inline-end:0; border-bottom:1px solid var(--guild-rule); }
-  .login-hero h1 { font-size:clamp(35px,10vw,58px); padding-top:12px; line-height:.94; }
-  .login-hero h1 span { display:inline; }
-  #login-screen .login-tagline { font-size:16px; margin:7px 0 11px; }
-  .login-map img { height:clamp(55px,21vw,128px); }
-  .login-break,.login-margin { display:none; }
-  .login-card { padding:19px; }
-  #login-screen .login-form-intro { margin-bottom:10px; }
-}
-@media (prefers-reduced-motion:reduce) {
-  .login-loading-route .login-poring { animation:none; }
-}
+@media(prefers-reduced-motion:reduce){.login-ferry-boat,.login-ferry-boat svg{animation:none;}}
