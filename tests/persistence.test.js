@@ -296,3 +296,18 @@ test('individual field rebalance preserves normal and elite health fractions onc
   const before=[a.hp,b.hp]; loaded=decodeSave(encodeSave(loaded)).state;
   assert.deepEqual([loaded.maps.meadow.monsters.find(m=>m.id===a.id).hp,loaded.maps.meadow.monsters.find(m=>m.id===b.id).hp],before);
 });
+
+test('a recalibrated Base curve preserves exact level, bar fraction and independent Job EXP',async()=>{
+  const {baseNeed,previousBaseNeed,BASE_CURVE_VERSION}=await import('../src/data.js');
+  const s=createGame(41),c=s.characters[0];
+  c.level=80;c.job='knight';c.jobLevel=17;c.exp=previousBaseNeed(c.level)*.43;c.jobExp=37;
+  delete s.baseCurveVersion;
+  const loaded=decodeSave(encodeSave(s)).state, hero=loaded.characters[0];
+  assert.equal(loaded.baseCurveVersion,BASE_CURVE_VERSION);
+  assert.equal(hero.level,c.level);assert.equal(hero.jobLevel,c.jobLevel);
+  assert.equal(hero.jobExp,c.jobExp);
+  assert.ok(Math.abs(hero.exp/baseNeed(hero.level)-.43)<1e-10);
+  assert.deepEqual(decodeSave(encodeSave(loaded)).state.characters,loaded.characters);
+  loaded.baseCurveVersion=BASE_CURVE_VERSION+1;
+  assert.throws(()=>decodeSave(encodeSave(loaded)),/invalid/);
+});

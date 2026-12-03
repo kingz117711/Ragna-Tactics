@@ -1,3 +1,4 @@
+import BASE_XP_CURVE from './base-xp-curve.json' with {type:'json'};
 import {scaleAuthoredField} from './authored-scale.js';
 import {runtimeImportedFields as importedFields, NATIVE_WORLD_EXPANSION} from './native-world-scale.js';
 import { FIELD_MONSTER_TUNING } from './monster-balance.js';
@@ -703,9 +704,9 @@ export const ROLE_LABELS = {
   ranged: 'Ranged — keeps attack distance',
   support: 'Support — stays near the party',
 };
-// Provisional playtest progression: analytical 168 credited hours at eight
-// level-appropriate normal-equivalent kills per minute, without bonuses.
-// Actual combat, gear and map uptime can differ substantially.
+// Previous Base curve retained to migrate existing bars by percentage.
+// New requirements were calibrated against the area-spawn and respawn build.
+export const BASE_CURVE_VERSION=1;
 const PROGRESSION_ANCHORS = [[1,.5],[10,2],[20,6],[40,18],[60,35],[80,60],[100,100],[120,150],[140,220],[149,260]];
 function rawProgressionMinutes(level) {
   for (let i=1; i<PROGRESSION_ANCHORS.length; i++) {
@@ -714,30 +715,18 @@ function rawProgressionMinutes(level) {
   }
   return PROGRESSION_ANCHORS.at(-1)[1];
 }
-// The analytical curve above assumes 8 normal-equivalent kills a minute. That
-// assumption was measured against the real simulation and is now calibrated, not
-// guessed: tools/balance-research/species-tuning.mjs farms a level-appropriate
-// field for 30 active minutes per band at every ninth level and integrates the
-// observed kill rate. The anchors are multiplied by the ratio of the measured
-// rate to the assumed one, so the shipped budget still targets ~168 credited
-// hours but now accounts for how fast characters actually kill.
-// 0.6 is chosen so the *measured party* rate lands on the owner's target: a
-// two-character party needs ~171 credited active hours to Lv 150 (the goal is
-// ~168), and a solo character ~144 because its measured kill rate is higher.
-// Those two numbers are the reason this is a judgement call: a single multiplier
-// cannot put both on 168. Party was chosen as the anchor because it is the
-// intended way to play and the slower of the two, so a solo player cannot
-// undershoot the goal by much.
+// Historical reference used only for reading older Base EXP bars.
 const MEASURED_GAP_FACTOR = 0.6;
 const PROGRESSION_SCALE = (168*60 / Array.from({length:149},(_,i)=>rawProgressionMinutes(i+1)).reduce((a,b)=>a+b,0)) * (1 + MEASURED_GAP_FACTOR);
 export const legacyBaseNeed = level => (level < 100
   ? 24 + level * 18
   : (24 + 99 * 18) + (level - 99) * 45 + (level - 99) ** 2 * 2);
 export const legacyJobNeed = level => 8 + level * 3;
-export const baseNeed = level => {
+export const previousBaseNeed = level => {
   const l=Math.max(1,Math.min(149,Math.floor(level)));
   return Math.round(8*Math.max(10,Math.round(l**1.66))*rawProgressionMinutes(l)*PROGRESSION_SCALE);
 };
+export const baseNeed = level => BASE_XP_CURVE.needs[Math.max(1,Math.min(149,Math.floor(level)))-1];
 // Independent tier budgets preserve early Novice access and provide separate
 // promotion pacing. These are provisional and need real class playtesting.
 const JOB_BUDGETS = {first:67400,expanded:67400,second:2510000,expandedSecond:2510000,transcendent:9460000,third:60400000,expandedThird:60400000};
