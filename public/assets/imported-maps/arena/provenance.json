@@ -1,0 +1,460 @@
+{
+  "source": "prt_maze03",
+  "sha256": "7f5d966237670d245f616e7f499739678ebb4dde26578196b1e623227a119253",
+  "verifiedSourceFiles": [
+    {
+      "logicalPath": "maps/prt_maze03/manifest.json",
+      "sha1": "ec76df838a74d5f984abdff5efe0d1ca5a641bef",
+      "storedBytes": 86962
+    },
+    {
+      "logicalPath": "maps/prt_maze03/minimap.png",
+      "sha1": "65575c8fca8c3d6636a0ea9990971ce279d2e0e4",
+      "storedBytes": 30713
+    },
+    {
+      "logicalPath": "maps/prt_maze03/351c0b1948118dc64550/tileuv.bin",
+      "sha1": "eef0d1e2daa52d62e4d085068f7ff8f554cb7304",
+      "storedBytes": 67204
+    },
+    {
+      "logicalPath": "maps/prt_maze03/351c0b1948118dc64550/tilecolor.bin",
+      "sha1": "0ff9ae9fd4b16da3f04bde09e91c017da76d030d",
+      "storedBytes": 941
+    },
+    {
+      "logicalPath": "maps/prt_maze03/351c0b1948118dc64550/models.bin",
+      "sha1": "7c06f698ba2fd4ab9c5354ab2fbe4df8e43f293e",
+      "storedBytes": 324408
+    },
+    {
+      "logicalPath": "maps/prt_maze03/351c0b1948118dc64550/models.png",
+      "sha1": "c8db259c68b8a76dd4a2bd037f59be7c2311a2c1",
+      "storedBytes": 633818
+    },
+    {
+      "logicalPath": "maps/prt_maze03/351c0b1948118dc64550/terrain.bin",
+      "sha1": "da94577b8262c135aa5c011f3063bfc594c2457d",
+      "storedBytes": 214663
+    },
+    {
+      "logicalPath": "maps/prt_maze03/351c0b1948118dc64550/lightuv.bin",
+      "sha1": "057b4c9b13a4a7072a545be613c2f6fe7a08acbb",
+      "storedBytes": 64699
+    },
+    {
+      "logicalPath": "maps/prt_maze03/351c0b1948118dc64550/lightmap.bin",
+      "sha1": "d3ec8de7261aa8f86561a902cbc81f007548bedd",
+      "storedBytes": 42091
+    },
+    {
+      "logicalPath": "maps/prt_maze03/351c0b1948118dc64550/height.bin",
+      "sha1": "070dbd1e1868bd93f454b7123d8de6efef4387cd",
+      "storedBytes": 47195
+    },
+    {
+      "logicalPath": "maps/prt_maze03/351c0b1948118dc64550/walk.bin",
+      "sha1": "e22d1db01fc86b339410af269706565808102aaf",
+      "storedBytes": 1698
+    },
+    {
+      "logicalPath": "maps/prt_maze03/351c0b1948118dc64550/atlas.png",
+      "sha1": "65a474f6d27c177b5ad5bb239218440395d9aae4",
+      "storedBytes": 718755
+    }
+  ],
+  "walkableSourceCells": 12389,
+  "connectedPlayableCells": 692,
+  "worldCellSize": 1.44,
+  "notes": [
+    "A distinct, connected crop of the extracted map; no copied whole floor, replacement scenery or artificial teleports.",
+    "Hunt areas are seated in the native rooms with clear floor around them.",
+    "Terrain and scenery scale with navigation; actor sizes and gameplay tuning stay unchanged."
+  ],
+  "release": "map-sources-v2",
+  "packageSha256": "7219e76164c3300b2a51da5ba845db714ed794d1e531003c39ad07ea755e42b8",
+  "verifiedPayloads": 13,
+  "worldScale": 3.6,
+  "anchors": [
+    [
+      136,
+      67
+    ],
+    [
+      134,
+      62
+    ],
+    [
+      137,
+      56
+    ],
+    [
+      143,
+      54
+    ]
+  ],
+  "excludedComponents": [
+    {
+      "count": 662,
+      "bounds": [
+        [
+          164,
+          129
+        ],
+        [
+          195,
+          150
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 623,
+      "bounds": [
+        [
+          44,
+          84
+        ],
+        [
+          75,
+          115
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 621,
+      "bounds": [
+        [
+          46,
+          44
+        ],
+        [
+          75,
+          75
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 598,
+      "bounds": [
+        [
+          84,
+          44
+        ],
+        [
+          115,
+          75
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 558,
+      "bounds": [
+        [
+          164,
+          4
+        ],
+        [
+          195,
+          35
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 555,
+      "bounds": [
+        [
+          166,
+          44
+        ],
+        [
+          195,
+          75
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 553,
+      "bounds": [
+        [
+          125,
+          5
+        ],
+        [
+          155,
+          35
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 514,
+      "bounds": [
+        [
+          44,
+          4
+        ],
+        [
+          75,
+          30
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 513,
+      "bounds": [
+        [
+          4,
+          164
+        ],
+        [
+          31,
+          195
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 496,
+      "bounds": [
+        [
+          48,
+          124
+        ],
+        [
+          69,
+          155
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 491,
+      "bounds": [
+        [
+          84,
+          91
+        ],
+        [
+          115,
+          115
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 470,
+      "bounds": [
+        [
+          10,
+          4
+        ],
+        [
+          30,
+          35
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 467,
+      "bounds": [
+        [
+          129,
+          124
+        ],
+        [
+          155,
+          155
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 455,
+      "bounds": [
+        [
+          169,
+          164
+        ],
+        [
+          195,
+          188
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 446,
+      "bounds": [
+        [
+          124,
+          84
+        ],
+        [
+          152,
+          115
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 423,
+      "bounds": [
+        [
+          4,
+          124
+        ],
+        [
+          29,
+          155
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 422,
+      "bounds": [
+        [
+          4,
+          44
+        ],
+        [
+          27,
+          75
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 399,
+      "bounds": [
+        [
+          0,
+          0
+        ],
+        [
+          199,
+          199
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 391,
+      "bounds": [
+        [
+          84,
+          133
+        ],
+        [
+          115,
+          155
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 390,
+      "bounds": [
+        [
+          84,
+          4
+        ],
+        [
+          115,
+          35
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 379,
+      "bounds": [
+        [
+          167,
+          84
+        ],
+        [
+          195,
+          106
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 346,
+      "bounds": [
+        [
+          11,
+          84
+        ],
+        [
+          30,
+          115
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 320,
+      "bounds": [
+        [
+          45,
+          178
+        ],
+        [
+          71,
+          195
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 309,
+      "bounds": [
+        [
+          84,
+          164
+        ],
+        [
+          105,
+          185
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    },
+    {
+      "count": 296,
+      "bounds": [
+        [
+          124,
+          164
+        ],
+        [
+          155,
+          187
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    }
+  ],
+  "section": {
+    "cells": [
+      120,
+      36,
+      160,
+      84
+    ],
+    "walkable": 692,
+    "variantCode": "prt_maze03",
+    "bossAnchor": true,
+    "rule": "One connected source-floor component in the declared crop."
+  }
+}

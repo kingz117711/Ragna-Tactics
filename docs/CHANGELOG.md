@@ -1,5 +1,9 @@
 # Changelog
 
+## Verified RagnaGo replacements
+
+- Replace six authored scenes with terrain and model sprites from the verified RagnaGo release. Keep Labyrinth Forest compact and retain existing encounters. See [native sections](RAGNAGO-NATIVE-SECTIONS.md).
+
 ## 2026-12-03 — Culvert Floodgate 2F: floodgate off the hunt pocket
 
 - `prontera-culvert-2f` keeps its authored package, floor, routes, anchors, species,

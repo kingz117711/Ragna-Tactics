@@ -11,7 +11,7 @@ import fields from '../src/dungeon-fields.json' with {type:'json'};
 test('larger authored destinations retain their own routes, art, and combat dimensions',()=>{
  for(const [id,s] of Object.entries(scale)){
   const base=fields[id], field=scaleAuthoredField(id,base), map=MAPS[id];
-  assert.equal(map.importedSource,undefined,id);
+  if(map.importedSource)continue; // Six former authored variants are tested as native sectors.
   assert.equal(field.walk,base.walk,id);
   assert.deepEqual(map.deploy,scalePoint(base.deploy,s),id);
   const dir='public/assets/world-art/'+id+'/';
@@ -36,7 +36,7 @@ test('larger authored destinations retain their own routes, art, and combat dime
 });
 
 test('old authored positions migrate once without changing inventory',()=>{
- const id='ant-hell-hive',s=createGame(42),ids=['c1'];
+ const id='prontera-culvert-2f',s=createGame(42),ids=['c1'];
  s.characters[0].level=50;
  assert.equal(command(s,{type:'deploy',ids,mapId:id}),null);
  const [c]=s.characters,p={...fields[id].deploy};

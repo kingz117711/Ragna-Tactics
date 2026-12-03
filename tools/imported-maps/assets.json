@@ -73,7 +73,13 @@
     "rachel-inner": "ra_san05",
     "rachel-nave": "ra_san01",
     "rachel-sanctuary": "ra_san03",
-    "meadow-west": "prt_fild07"
+    "meadow-west": "prt_fild07",
+    "arena": "prt_maze03",
+    "ant-hell-hive": "anthell02",
+    "orc-altar": "orcsdun02",
+    "biolabs-arcane": "lhz_dun02",
+    "biolabs-vanguard": "lhz_dun03",
+    "biolabs-crucible": "lhz_dun03"
   },
   "files": [
     {
@@ -288,8 +294,8 @@
     },
     {
       "path": "src/imported-map-data.json",
-      "bytes": 7069447,
-      "sha256": "c4d056e1f0a7daa52594ce282863fb9c8bfaf767938a37320c234edf7cd284ff"
+      "bytes": 7493410,
+      "sha256": "5874533c31cd5df7dd58a0bcf30ad91886b4f68e859c5ab4c2af135e92fe5158"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/ground.bin",
@@ -3715,6 +3721,296 @@
       "path": "public/assets/imported-maps/meadow-west/tilecolor.png",
       "bytes": 5341,
       "sha256": "a157a45e5d27e1ed139af851012be8000f5210291963d267c7cb350654bd5d3f"
+    },
+    {
+      "path": "public/assets/imported-maps/arena/ground.bin",
+      "bytes": 89472,
+      "sha256": "1530987c1bf79ff21c01036d6fb76443981e628f563fdd0a7818ec329b46e009"
+    },
+    {
+      "path": "public/assets/imported-maps/arena/ground.webp",
+      "bytes": 537752,
+      "sha256": "19397ab4c82656325ef46dbb0bcce616f40b6bb13275429a03e6369b285a008b"
+    },
+    {
+      "path": "public/assets/imported-maps/arena/lighting.webp",
+      "bytes": 30140,
+      "sha256": "b3cb150a0f2c527b91d7989364e11f9fae5f7fe0dcde351368c0def42413b06f"
+    },
+    {
+      "path": "public/assets/imported-maps/arena/objects-0.webp",
+      "bytes": 2180504,
+      "sha256": "d72af40fbdc41012b490a0fc54cc390e64a85c1decb710d92dfad08377c89dab"
+    },
+    {
+      "path": "public/assets/imported-maps/arena/objects-1.webp",
+      "bytes": 725626,
+      "sha256": "2af3f53a1b188333450c9a13c4d079527c372d970fbe652ac9a51c3dcdf0c8b9"
+    },
+    {
+      "path": "public/assets/imported-maps/arena/overview.webp",
+      "bytes": 6146,
+      "sha256": "78c6f0023da0ead3ab0d27894037cda56c376e8b17e9054c01bcb4a98d80e213"
+    },
+    {
+      "path": "public/assets/imported-maps/arena/preview.webp",
+      "bytes": 6936,
+      "sha256": "e16b47f70b517bfe88e3173feae32b4d6c03eaed3448ca66473c3fb8221080fc"
+    },
+    {
+      "path": "public/assets/imported-maps/arena/provenance.json",
+      "bytes": 8750,
+      "sha256": "06a1e09bc216ef850eba0afe349b0968c2f50bfac3cbce5435b79f6ee6c13a59"
+    },
+    {
+      "path": "public/assets/imported-maps/arena/scene.json",
+      "bytes": 176942,
+      "sha256": "6a3a917a06b3e011d0cdc971389ac8e3e4070067ddff475ecf4703889e6045b0"
+    },
+    {
+      "path": "public/assets/imported-maps/arena/tilecolor.png",
+      "bytes": 1670,
+      "sha256": "76dbb7c2c9de7728710f7d343d4098617821915de6c1c4cc66b2aef4b62db158"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-hive/ground.bin",
+      "bytes": 995328,
+      "sha256": "c54639cd743facd03cd03224006aa803e51cc0df14eed5506fbc74802e90ec54"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-hive/ground.webp",
+      "bytes": 243114,
+      "sha256": "8f0fe2728cdc21dc8d44ee225ef892c69c454d0feba64dced0a2bcb7e4fd2093"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-hive/lighting.webp",
+      "bytes": 523904,
+      "sha256": "0309c676f4bed2c9ea345c0a0c67feccbdf237e66cb89c261386c6967462a819"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-hive/objects-0.webp",
+      "bytes": 749628,
+      "sha256": "3483dbb49667e1dc11d21a4e16e129ae1bbb895f72a56d9b85e46f8c85816f0d"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-hive/overview.webp",
+      "bytes": 23316,
+      "sha256": "99af4972bfb54263afd6329c60018ce1ebd6720639476edf1d2b0f5c309efd63"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-hive/preview.webp",
+      "bytes": 25608,
+      "sha256": "49c179bb0afcb8cc44d983814b714a6b9c8d8e142f6bf7fb409d8fd8c0c0e350"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-hive/provenance.json",
+      "bytes": 3331,
+      "sha256": "74204eaf168d78fd2b708f67bc6668ad04f0dbbc72244d1fc8929c27a862837d"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-hive/scene.json",
+      "bytes": 434461,
+      "sha256": "7c9107f4e53ea72440975627c666bd44a52e42e7ef6b665e20f0332e40e5fa8d"
+    },
+    {
+      "path": "public/assets/imported-maps/ant-hell-hive/tilecolor.png",
+      "bytes": 1888,
+      "sha256": "d56b97e249635335dce9e0730f8fad2957714838f725ba84dad8e97c67fbcdb4"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-altar/ground.bin",
+      "bytes": 848256,
+      "sha256": "5aa4d383d30fdf606cb3e7ef373bf7f406b5075835d34cd649d43d897d0efd2f"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-altar/ground.webp",
+      "bytes": 271632,
+      "sha256": "d467c8f06a9e1c1a02fcf1e7e7f1afa860634547fd3710153b5d720d3ba221d8"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-altar/lighting.webp",
+      "bytes": 218026,
+      "sha256": "4d1bc18be9e1fbe8c8213968ae43e94ea51e9e50958588f8945d6c687200de2e"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-altar/objects-0.webp",
+      "bytes": 685326,
+      "sha256": "f66c48f524b53339e350f87e89e77ed3ae5bece81cf1ef6f966cfee0470d9416"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-altar/overview.webp",
+      "bytes": 58924,
+      "sha256": "cfa5d35f735b1bf17ed514ca1ef23b5fea9b97a1c930ee545a1b138aac62a213"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-altar/preview.webp",
+      "bytes": 60344,
+      "sha256": "84d6c31fb3318288a5c0eb2ae05d01a08a0e72f6e9f57770525385bfcf5aa06c"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-altar/provenance.json",
+      "bytes": 3171,
+      "sha256": "771b5b06610862943656e0f250fa98babb0c29dab8f95b88e3bb3b4a1a0ac661"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-altar/scene.json",
+      "bytes": 190143,
+      "sha256": "315abb78d241afe2492f2b42aea6ad4ecf362af2233c64efe60e33db23541fb8"
+    },
+    {
+      "path": "public/assets/imported-maps/orc-altar/tilecolor.png",
+      "bytes": 330,
+      "sha256": "05936949e1264e71abc585fbae9488a88b70c15fe6912b69ae79dcfb268e0a62"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-arcane/ground.bin",
+      "bytes": 1309440,
+      "sha256": "7344d3be030021054dbd585cf873842905b4f42d35ee91c9b0908861b7116c8d"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-arcane/ground.webp",
+      "bytes": 1668472,
+      "sha256": "d48f6b4f7fadd15817b61cfc79b48451ed66d73aa35402155058487326e5c943"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-arcane/lighting.webp",
+      "bytes": 933176,
+      "sha256": "f911dd559301d6a0c70b3b965aae48d448158f35469d3fc7588325861bbfb97f"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-arcane/objects-0.webp",
+      "bytes": 1531990,
+      "sha256": "a9048cf3f6d5976575bcfc51a21a28e67ba10ec434cf21ef12201143f3afba2e"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-arcane/objects-1.webp",
+      "bytes": 708006,
+      "sha256": "21f19fdfb698da8f4a5736e5cacdeea3badb141c3d89626099d46875c2389ec8"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-arcane/overview.webp",
+      "bytes": 29930,
+      "sha256": "577eeea17870912ecb5cf1065b75352392571b283d624411b49ce1be14ddb593"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-arcane/preview.webp",
+      "bytes": 35674,
+      "sha256": "0c59ea14c778f282c03f98f48ff98f3906d90455e08737f80a9881350e060dbb"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-arcane/provenance.json",
+      "bytes": 3183,
+      "sha256": "4b5646f38ae6ce76b0c0381ffe6c1992da96f334dd454bd337c39bb9445be120"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-arcane/scene.json",
+      "bytes": 490437,
+      "sha256": "c2a6a7e53bbda5e50c4de8a5696d5f3db4bfdccbdc4518741073e228ee415018"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-arcane/tilecolor.png",
+      "bytes": 3541,
+      "sha256": "3c0cd18d8b3a7e3b0f0777c18a89c4309b5909b587c93d510e3468493b14ab21"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-vanguard/ground.bin",
+      "bytes": 2284032,
+      "sha256": "1f81aaef19497bcf317b391f09357bb1f150a6bee04e10a2f14f05e19051572f"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-vanguard/ground.webp",
+      "bytes": 1338116,
+      "sha256": "3b79e985030cfd1dbbc6a33543fd8d8f756e344b7dcbe21986a271ff3996e304"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-vanguard/lighting.webp",
+      "bytes": 468718,
+      "sha256": "349ec22f05781d74c0e795ae701bb881d03d706064a9b42ef2e691be6c8bd7af"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-vanguard/objects-0.webp",
+      "bytes": 1084134,
+      "sha256": "c24bc9bd89469ee149e3bb0183478f14d2615acef6af25692bdccbd3f7dcb603"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-vanguard/objects-1.webp",
+      "bytes": 134792,
+      "sha256": "5dd062716615df228f45135ab876302858226bf0f6812dda75f9a014295761cb"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-vanguard/overview.webp",
+      "bytes": 42026,
+      "sha256": "508860e4d4e4973fd00fb6fd506302251c00b0759ade19db7912fc242e6fecb0"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-vanguard/preview.webp",
+      "bytes": 48876,
+      "sha256": "fbed3b3b724b243c8cbd23742f4899a8718819c374adf58142d06b79c0761d2f"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-vanguard/provenance.json",
+      "bytes": 3186,
+      "sha256": "b0e9c78ed60b7e8461e4ad2060beb6fa5df32d3a2163f1c12e2bd1d1849ae8b5"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-vanguard/scene.json",
+      "bytes": 334726,
+      "sha256": "33633c250705d3c5f054291c5069602e26d962f6943117394d608b1691d0e9d9"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-vanguard/tilecolor.png",
+      "bytes": 1663,
+      "sha256": "3e1d8e66b7d6d3229755e615048b379a1fca24384811755b268793446a6b1f18"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-crucible/ground.bin",
+      "bytes": 2491776,
+      "sha256": "44bafd3b38fd9df021e00efaf13d1f26527e7077e2c59227dbee42f989272648"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-crucible/ground.webp",
+      "bytes": 1338116,
+      "sha256": "3b79e985030cfd1dbbc6a33543fd8d8f756e344b7dcbe21986a271ff3996e304"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-crucible/lighting.webp",
+      "bytes": 468718,
+      "sha256": "349ec22f05781d74c0e795ae701bb881d03d706064a9b42ef2e691be6c8bd7af"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-crucible/objects-0.webp",
+      "bytes": 998498,
+      "sha256": "1bdf32e2b2d58ffc1b88dee1a48780ed008795bd1a000c334acf44a72c6e17bd"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-crucible/objects-1.webp",
+      "bytes": 360626,
+      "sha256": "79a8878163f22ad0a10209123204eb658be1df309e94e241f5c9926b723ec97e"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-crucible/overview.webp",
+      "bytes": 37780,
+      "sha256": "8272c69e388f36c886e7dae710a904d2af96c54aab250476878e35348862b5ec"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-crucible/preview.webp",
+      "bytes": 46268,
+      "sha256": "3feb0faaa541eaa2ccc2b2e01403c4d40f41c7c2ee7135877d808921ebda8a36"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-crucible/provenance.json",
+      "bytes": 3188,
+      "sha256": "e5aaf90ecb6452c8de73228af3610a698c504cb099475253ff33c8c0c05ecc77"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-crucible/scene.json",
+      "bytes": 356444,
+      "sha256": "6d535ccc0335e3b1c2ae76cc852b9583a4ab5f7a90690ac2964b4fe5f2ae5e6b"
+    },
+    {
+      "path": "public/assets/imported-maps/biolabs-crucible/tilecolor.png",
+      "bytes": 1663,
+      "sha256": "3e1d8e66b7d6d3229755e615048b379a1fca24384811755b268793446a6b1f18"
     }
   ]
 }

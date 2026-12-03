@@ -22,8 +22,10 @@ test('native Orc Village retains the opt-in Orc Lord encounter, away from arriva
  assert.ok(clearFloorLine(map.id,map.deploy,step));
 });
 
-test('Orc Altar stays on its distinct authored floor instead of duplicating Orc Dungeon',()=>{
+test('Orc Altar uses a distinct native section instead of duplicating Orc Dungeon',()=>{
  assert.equal(MAPS['orc-dungeon'].importedSource,'orcsdun02');
- assert.equal(MAPS['orc-altar'].importedSource,undefined);
+ assert.equal(MAPS['orc-altar'].importedSource,'orcsdun02');
+ assert.ok(fields['orc-altar'].section);
+ assert.notDeepEqual(fields['orc-altar'].walk,fields['orc-dungeon'].walk);
  assert.ok(onFloor('orc-altar',MAPS['orc-altar'].deploy));
 });
