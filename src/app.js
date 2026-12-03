@@ -1,3 +1,4 @@
+import {NATIVE_SKILLS,nativeFxCue} from './ro-skill-vfx.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
@@ -3287,6 +3288,41 @@ async function pullCloudSave() {
     }
   } catch { /* offline or not deployed: local save is authoritative */ }
 }
+function mountFxPlaytest(){
+  const demo=$('fx-playtest');
+  const enabled=currentSession?.mode==='test' && new URLSearchParams(location.search).get('fx-preview')==='1';
+  demo.hidden=!enabled;
+  if(!enabled)return;
+  coachDismissed=true;
+  const select=$('fx-playtest-skill'),caption=$('fx-playtest-caption');
+  select.replaceChildren(...Object.entries(NATIVE_SKILLS).sort((a,b)=>a[1].label.localeCompare(b[1].label))
+    .map(([id,route])=>new Option(route.label,id)));
+  select.value='grand_cross';
+  renderer.roSkillVfx.warm();
+  const view=(x,y)=>renderer.world(renderer.width*x,renderer.height*y);
+  let sampleId=900_000_000;
+  const reset=()=>{state.effects=state.effects.filter(e=>!e.preview);};
+  const sample=(type,point,text,life,nativeFx)=>{
+    state.effects.push({id:sampleId++,mapId:renderer.mapId,x:point.x,y:point.y,text,kind:type,
+      life,life0:life,preview:true,...(nativeFx?{nativeFx}:{})});
+  };
+  $('fx-playtest-play').onclick=()=>{
+    if(!ready||mapTransition)return;
+    const point=view(.50,.56),id=select.value,cue=nativeFxCue(id,point,point);
+    if(!cue)return;
+    reset();
+    sample('fx',point,'',cue.duration,cue);
+    const route=NATIVE_SKILLS[id];
+    caption.textContent=route.label+(route.art?' · original '+route.art:' · original client artwork');
+  };
+  $('fx-playtest-crits').onclick=()=>{
+    if(!ready||mapTransition)return;
+    reset();
+    sample('critical',view(.29,.61),'3840',1.15);
+    sample('skill-critical',view(.71,.61),'6840',1.15);
+    caption.textContent='Left: normal crit. Right: skill crit sample; no combat rule changed.';
+  };
+}
 async function enterGame(session) {
   currentSession = session;
   setSession(localStorage, session);
@@ -3312,7 +3348,7 @@ async function enterGame(session) {
     let loaded;
     try { loaded = loadGame(localStorage, Date.now(), currentKeys); } catch (err) { failure(err.message, true); return; }
     state = loaded.state; syncAmbientMap(renderer.mapId); await Promise.all([settle(loaded.elapsed), renderer.fieldArt.select(renderer.mapId)]);
-    ready = true; $('loading').hidden = true; renderUI(); persist(); syncCloudSave(true);
+    ready = true; $('loading').hidden = true; mountFxPlaytest(); renderUI(); persist(); syncCloudSave(true);
     if (loaded.warning) toast(loaded.warning);
     lastTime = performance.now(); requestAnimationFrame(frame);
   } catch (err) { ready = false; failure(err.message + ' Reload to try again.'); console.error(err); }

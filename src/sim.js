@@ -1,3 +1,4 @@
+import {nativeFxCue,nativeSkill} from './ro-skill-vfx.js';
 import {fieldRespawnDelay} from './field-respawn.js';
 import {AREA_HUNTS,DENSITY_TRIAL,EXTRA_HUNT_PACKS,TRIPLE_DENSITY,areaSlotPoint,firstAreaSlot,firstTripleSlot,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION} from './native-section-save.js';
@@ -1668,8 +1669,10 @@ function move(c, target, speed, dt) {
 }
 // Presentation-only record. `fx` names the flourish the renderer draws beneath
 // the floating text (see SKILLS[id].fx); nothing in the rules reads it back.
-function effect(s, mapId, x, y, text, kind = 'hit', fx = null) {
-  s.effects.push({ id: s.nextId++, mapId, x, y, text, kind, fx, life: 1.1 });
+function effect(s, mapId, x, y, text, kind = 'hit', fx = null, nativeFx = null) {
+  const life=nativeFx ? Math.max(1.1,nativeFx.duration) : 1.1;
+  s.effects.push({ id: s.nextId++, mapId, x, y, text, kind, fx, life,
+    ...(nativeFx ? {nativeFx,life0:life} : {}) });
   if (s.effects.length > 70) s.effects.shift();
 }
 export function gainExp(s, c, exp, jobExp) {
@@ -2165,7 +2168,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if (def.shape === 'taunt') {
     for (const m of victims) { m.targetId = c.id; m.threatLock = rank + 1; }
     applySkillStatus(s, c, def, victims[0], rank);
-    finishCast(s, c, def, rank, cost, 'attack');
+    finishCast(s, c, def, rank, cost, 'attack', victims[0]);
     return true;
   }
   let landed = 0;
@@ -2191,17 +2194,18 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if (def.id === 'provoke' || def.shape === 'taunt' || st.build?.style === 'tank') {
     for (const m of map.monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m) && distance(m, c) < 5) m.targetId = c.id;
   }
-  finishCast(s, c, def, rank, cost, 'attack');
+  finishCast(s, c, def, rank, cost, 'attack', centre);
   return true;
 }
-function finishCast(s, c, def, rank, cost, stance) {
+function finishCast(s, c, def, rank, cost, stance, impact = null) {
   c.sp -= cost;
   startCooldown(c, def.id, skillCooldownOf(def, rank));
   // Global cast delay: one cast per ~0.8s even when several skills are ready.
   c.cooldown = Math.max(c.cooldown, 0.8);
   if (def.shape !== 'buff' && def.shape !== 'heal') { c.attackFlash = 0.5; swing(c); }
   c.stance = stance;
-  effect(s, c.mapId, c.x, c.y, def.name, 'skill', def.fx);
+  const native=nativeFxCue(def.id,c,impact);
+  effect(s, c.mapId, c.x, c.y, def.name, 'skill', native?null:def.fx, native);
 }
 // The cast the AI should try next. Learned skills in the active slots come first,
 // then the build rotation's own family skills, then the legacy class rotation.
@@ -2342,7 +2346,7 @@ function useSkill(s, c, target, manual = false) {
     if (ready) {
       c.cast = { remaining: st.castTime, total: st.castTime, targetId: target?.id || null, skill: ready.def.name };
       c.status = 'fighting'; c.stance = 'idle';
-      effect(s, c.mapId, c.x, c.y, 'Casting ' + ready.def.name, 'cast', ready.def.fx);
+      effect(s, c.mapId, c.x, c.y, 'Casting ' + ready.def.name, 'cast', nativeSkill(ready.def.id)?null:ready.def.fx);
       return true;
     }
     const supportCast = roleOf(c) === 'support' && !st.element;

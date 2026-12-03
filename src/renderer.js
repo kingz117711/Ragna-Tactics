@@ -1,3 +1,5 @@
+import {RoSkillVfx} from './ro-skill-vfx.js';
+import { drawDamageFloat, isDamageFloat } from './damage-floats.js';
 import {pronteraVisualProfile,foregroundOpacity,pronteraFightSightlines,actorOcclusionRect,stepForegroundOpacity} from './prontera-visuals.js';
 import { TerrainSurface } from './terrain-mesh.js';
 import { floorEdges } from './dungeon-navigation.js';
@@ -37,20 +39,17 @@ const CHUNK_TIME_BUDGET_MS = 6; // ...and at most this many ms of terrain work p
 const OVERVIEW_SLICE_MS = 6;    // ms per animation frame spent upgrading the overview, off the draw path
 const EFFECT_LIFETIME = 1.1;
 const groundColor = mapId => biomeFor(mapId).ground;
-const EMPHASIZED_HITS = new Set(['critical', 'skill-hit', 'boss-hit']);
+const EMPHASIZED_HITS = new Set(['critical', 'skill-hit', 'skill-critical', 'boss-hit']);
 // [size, color] keeps the historical shape the rest of the renderer reads.
 const EFFECT_STYLES = {
-  hit: [17, '#ffffff'], critical: [30, '#ffd24a'], 'skill-hit': [22, '#7fd4ff'],
   incoming: [15, '#ff9b8a'], 'boss-hit': [26, '#ff7a5c'], heal: [18, '#9bf08a'],
   skill: [15, '#cfe8ff'], cast: [13, '#e3b8ff'], loot: [13, '#f2d38d'],
   status: [12, '#c6daff'], danger: [15, '#ffc2a9'], miss: [14, '#9aa3ad'],
 };
 // Ragnarok-style flourish for each effect kind: a dark halo colour, a weight,
-// a "pop" overshoot on spawn, and flags for crits / centred skill-name banners.
+// a "pop" overshoot on spawn, and a flag for centred skill-name banners.
 const EFFECT_EXTRA = {
   hit:        { glow: '#241a12', weight: 750, pop: 0.16 },
-  critical:   { glow: '#4a1600', weight: 900, pop: 1.0, crit: true },
-  'skill-hit':{ glow: '#0a2636', weight: 800, pop: 0.5 },
   incoming:   { glow: '#361208', weight: 700, pop: 0.2 },
   'boss-hit': { glow: '#3a0e00', weight: 900, pop: 1.0 },
   heal:       { glow: '#0f2a0c', weight: 800, pop: 0.3 },
@@ -120,6 +119,8 @@ export class Renderer {
     this.width = 1000; this.height = 650; this.followId = null; this.grid = false;
     this.orderMarks = []; this.previousFrame = null; this.worldGatePulseAt = -Infinity;
     this.fieldArt = new FieldArt();
+    this.roSkillVfx = new RoSkillVfx();
+    this.roSkillVfx.warm(['provoke','fire_wall','angelus']);
     this.propOpacity = new WeakMap();
     this.terrainSurface = new TerrainSurface(canvas.ownerDocument?.getElementById('terrain-surface'));
     this.scenery = new Map(); this.overviews = new Map();
@@ -781,6 +782,12 @@ export class Renderer {
       // to play a flourish, so they must not respect the combat-text filter.
       const lifetime = e.life0 || EFFECT_LIFETIME;
       const age = clamp(lifetime - e.life + frameRemainder, 0, lifetime);
+      if (e.nativeFx) {
+        const p=this.screen(e.nativeFx);
+        if(p.x>=-220 && p.x<=this.width+220 && p.y>=-100 && p.y<=this.height+220)
+          this.roSkillVfx.draw(ctx,e.nativeFx.id,p,age,z,reduced,e.id);
+        if(e.kind==='fx'||age>=EFFECT_LIFETIME)continue;
+      }
       if (e.kind === 'fx') { if (e.fx) this.drawSkillFx(this.screen(e), e.fx, age * (EFFECT_LIFETIME / lifetime), z); continue; }
       if (!textBudget.has(e)) continue;
       const emphasized = EMPHASIZED_HITS.has(e.kind);
@@ -789,7 +796,11 @@ export class Renderer {
       if (e.kind !== 'loot' && (this.combatText === 'hidden' ||
         (this.combatText === 'highlights' && !emphasized && !['heal', 'skill', 'cast', 'danger'].includes(e.kind)))) continue;
       if (e.fx) this.drawSkillFx(point, e.fx, age, z);
-      const [size, color] = EFFECT_STYLES[e.kind] || EFFECT_STYLES.hit;
+      if (isDamageFloat(e.kind)) {
+        drawDamageFloat(ctx, e, point, age, lifetime, z, reduced);
+        continue;
+      }
+      const [size, color] = EFFECT_STYLES[e.kind] || [17, '#ffffff'];
       const extra = EFFECT_EXTRA[e.kind] || EFFECT_EXTRA.hit;
       // Ragnarok-style impact ring beneath an emphasized hit.
       if (emphasized && age < 0.24 && !reduced) {
@@ -805,21 +816,12 @@ export class Renderer {
       const x = point.x + (isBanner ? 0 : (e.id % 5 - 2) * (emphasized ? 9 : 13));
       const yBase = point.y - 27 - 55 * z - (e.id % 3) * 7;
       const y = yBase - (isBanner ? 28 + rise : rise);
-      ctx.globalAlpha = clamp((lifetime - age) * 4, 0, 1);
+      ctx.globalAlpha = clamp(((e.nativeFx ? EFFECT_LIFETIME : lifetime) - age) * 4, 0, 1);
       const fontPx = Math.max(8, Math.round(size * pop));
       ctx.font = `${extra.weight || 700} ${fontPx}px 'Segoe UI', system-ui, sans-serif`;
       ctx.lineWidth = emphasized ? 5 : 3.5;
       ctx.strokeStyle = extra.glow || '#101418';
       ctx.strokeText(e.text, x, y); ctx.fillStyle = color; ctx.fillText(e.text, x, y);
-      // Critical hits get a small "CRIT" flag above the number, RO-style.
-      if (extra.crit && !reduced) {
-        const flagFade = clamp(1 - age / 0.55, 0, 1);
-        ctx.globalAlpha = clamp((lifetime - age) * 4, 0, 1) * flagFade;
-        ctx.font = `800 ${Math.round(11 * pop)}px 'Segoe UI', system-ui, sans-serif`;
-        ctx.lineWidth = 3; ctx.strokeStyle = '#3a0e00'; ctx.fillStyle = '#ff5a3c';
-        const fy = y - fontPx * 0.8;
-        ctx.strokeText('CRIT', x, fy); ctx.fillText('CRIT', x, fy);
-      }
       ctx.globalAlpha = 1;
     }
     ctx.restore();

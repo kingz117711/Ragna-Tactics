@@ -107,6 +107,15 @@
         <canvas id="terrain-surface" aria-hidden="true"></canvas>
         <canvas id="battlefield" tabindex="0" aria-label="Battlefield. Select characters using the roster. Right-click ground to move, or use the Move command."></canvas>
         <div id="map-transition" class="map-transition" role="status" hidden></div>
+        <section id="fx-playtest" class="fx-playtest" aria-label="Ragnarok effect samples" hidden>
+          <span class="eyebrow">Ragnarok effects · visual samples</span>
+          <div class="fx-playtest-controls">
+            <select id="fx-playtest-skill" aria-label="Original skill effect"></select>
+            <button type="button" id="fx-playtest-play">Play effect</button>
+            <button type="button" id="fx-playtest-crits">Compare crits</button>
+          </div>
+          <p class="tiny muted" id="fx-playtest-caption" aria-live="polite">Cast an effect or compare red/gold and cyan criticals.</p>
+        </section>
         <div id="boss-status" class="boss-status" hidden></div>
 
         <div id="first-expedition" class="first-expedition">

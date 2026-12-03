@@ -1,0 +1,110 @@
+// Canvas port of Prontera Grind's chip-free v74 explode frame. Source:
+// https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/Updates/damage-floats-proposal/README.md
+// Cyan is the game's skill-critical convention, not a claim about classic RO.
+const FLOATS = {
+  hit: { color: '#fff0a6', outline: '#4b3514' },
+  'skill-hit': { color: '#c9f1ff', outline: '#123a57' },
+  critical: { outer: '#a01608', inner: '#ffcf4d', core: '#fff3c8', ring: '#ffd88a', streak: '#e6d6ff',
+    top: '#fff3b0', bottom: '#ffc93c', outline: '#3a1709', rim: '#240907', lines: 9 },
+  'skill-critical': { outer: '#16324f', inner: '#4fd8ff', core: '#eaffff', ring: '#9fe8ff', streak: '#cfeeff',
+    top: '#eafaff', bottom: '#7cd4ff', outline: '#0e2c58', rim: '#081a33', lines: 8 },
+};
+const clamp01 = n => Math.max(0, Math.min(1, n));
+const mix = (a, b, t) => a + (b - a) * t;
+const TAU = Math.PI * 2;
+export const isDamageFloat = kind => Object.hasOwn(FLOATS, kind);
+
+function randomAt(seed, i) {
+  // Event-local visual jitter. Never consume combat RNG or flicker frame to frame.
+  let n = (seed ^ Math.imul(i + 1, 0x9e3779b1)) >>> 0;
+  n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
+  n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
+  return ((n ^ (n >>> 16)) >>> 0) / 0x100000000;
+}
+
+export function damageFloatPose(event, point, age, lifetime, zoom, reducedMotion = false) {
+  if (!isDamageFloat(event.kind)) return null;
+  const critical = !!FLOATS[event.kind].outer, id = event.id | 0;
+  const t = clamp01(age / lifetime);
+  const sway = t < .28 ? 10 * t / .28 : mix(10, -28, (t - .28) / .72);
+  const spread = mix(-14, 14, randomAt(id, 0));
+  const x = point.x + (reducedMotion ? 0 : spread + sway);
+  const y = point.y - 27 - 55 * zoom - (critical ? 14 : 0) - (reducedMotion ? 0 : 70 * clamp01(t * 1.15));
+  const punch = reducedMotion ? 1 : 1 + (critical ? 1.05 : .375) * Math.max(0, 1 - t / .2);
+  const opacity = clamp01((1 - t) / .25);
+  return { id, t, x, y, critical, punch, opacity, size: critical ? 32 : 20 };
+}
+
+function shape(ctx, id, slots, radii, rot, wx, wy, jitterOffset) {
+  ctx.beginPath();
+  for (let i = 0; i < slots * 2; i++) {
+    const a = rot + Math.PI * i / slots - Math.PI / 2;
+    const jitter = randomAt(id, jitterOffset + i);
+    const r = i % 2 ? radii[1] * (.72 + jitter * .5) : radii[0] * (.8 + jitter * .35);
+    const x = Math.cos(a) * r * wx, y = Math.sin(a) * r * wy;
+    if (i) ctx.lineTo(x, y);
+    else ctx.moveTo(x, y);
+  }
+  ctx.closePath();
+}
+
+function drawBurst(ctx, pose, palette, width, reducedMotion) {
+  const { t, id, size } = pose;
+  const spin = randomAt(id, 1) * Math.PI;
+  const stage = t < .3 ? mix(.3, 1.25, t / .3) : t < .55 ? mix(1.25, 1, (t - .3) / .25) : mix(1, 1.05, (t - .55) / .45);
+  const scale = reducedMotion ? 1 : stage;
+  const wx = Math.max(size * 2, width * 1.42) * scale / 104, wy = size * 2.5 * scale / 104;
+  const alpha = ctx.globalAlpha;
+  // Main burst, inner star and pale core are all centred on the damage number.
+  shape(ctx,id,12,[48,30],spin,wx,wy,3);
+  ctx.fillStyle = palette.outer; ctx.fill();
+  ctx.strokeStyle = '#00000088'; ctx.lineWidth = 1.7; ctx.stroke();
+  shape(ctx,id,8,[34,20],spin * .6,wx,wy,29);
+  ctx.fillStyle = palette.inner; ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0,0,12 * wx,12 * wy,0,0,TAU);
+  ctx.fillStyle = palette.core; ctx.fill();
+  if (!reducedMotion && t < .43) {
+    const progress = t / .43;
+    ctx.globalAlpha = alpha * (1 - progress) * .85;
+    ctx.beginPath(); ctx.ellipse(0,0,size * mix(.29,1.18,progress),size * mix(.29,1.18,progress),0,0,TAU);
+    ctx.strokeStyle = palette.ring; ctx.lineWidth = 1.5; ctx.stroke();
+    for (let i = 0; i < palette.lines; i++) {
+      const a = (i + randomAt(id, 48 + i) * .85) * TAU / palette.lines;
+      const length = mix(17, 39, randomAt(id, 59 + i)) * mix(.3, 1, progress);
+      const offset = mix(7, 25, randomAt(id, 69 + i)) + 17 * progress;
+      const xx = Math.cos(a), yy = Math.sin(a);
+      const x1=xx*offset, y1=yy*offset, x2=xx*(offset+length), y2=yy*(offset+length);
+      const stripe = ctx.createLinearGradient(x1,y1,x2,y2);
+      stripe.addColorStop(0,'#ffffff'); stripe.addColorStop(1,palette.streak);
+      ctx.strokeStyle = stripe; ctx.lineWidth = mix(1.2, 2.4, randomAt(id,79+i));
+      ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = alpha;
+}
+
+export function drawDamageFloat(ctx, event, point, age, lifetime, zoom, reducedMotion) {
+  const pose = damageFloatPose(event, point, age, lifetime, zoom, reducedMotion);
+  if (!pose || pose.opacity <= 0) return;
+  const palette = FLOATS[event.kind];
+  ctx.save();
+  ctx.globalAlpha = pose.opacity;
+  ctx.translate(pose.x, pose.y);
+  ctx.scale(pose.punch, pose.punch);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+  ctx.font = `${pose.critical ? 900 : 700} ${pose.size}px "Trebuchet MS", Verdana, sans-serif`;
+  if (pose.critical) {
+    drawBurst(ctx, pose, palette, ctx.measureText(event.text).width, reducedMotion);
+    const digits = ctx.createLinearGradient(0, -pose.size * .43, 0, pose.size * .45);
+    digits.addColorStop(.1, palette.top); digits.addColorStop(.9, palette.bottom);
+    // The rim and fill belong to the digits, not the explode frame.
+    ctx.strokeStyle = palette.rim; ctx.lineWidth = 4; ctx.strokeText(event.text,0,0);
+    ctx.strokeStyle = palette.outline; ctx.lineWidth = 2; ctx.strokeText(event.text,0,0);
+    ctx.fillStyle = digits;
+  } else {
+    ctx.strokeStyle = palette.outline; ctx.lineWidth = 3.5; ctx.strokeText(event.text,0,0);
+    ctx.fillStyle = palette.color;
+  }
+  ctx.fillText(event.text,0,0);
+  ctx.restore();
+}

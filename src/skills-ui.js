@@ -1,3 +1,4 @@
+import {nativeSkill} from './ro-skill-vfx.js';
 // Pure markup helpers for the skill surfaces. Kept out of app.js so the copy,
 // gate logic, tree layout and labels can be unit-tested without a DOM.
 import {
@@ -70,7 +71,11 @@ export const FX_LABELS = {
 };
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export function fxLabel(id) { return FX_LABELS[SKILLS[id]?.fx] || SKILLS[id]?.fx || '—'; }
+export function fxLabel(id) {
+  const native=nativeSkill(id);
+  if(native)return native.art?'Original RO '+native.art:'Original RO animation';
+  return FX_LABELS[SKILLS[id]?.fx] || SKILLS[id]?.fx || '—';
+}
 export function skillKindLabel(def) {
   if (def.shape === 'passive') return 'passive';
   return (def.shape === 'heal' || def.shape === 'revive') ? 'heal' : def.shape === 'buff' ? 'buff' : def.shape === 'area' ? 'area'
