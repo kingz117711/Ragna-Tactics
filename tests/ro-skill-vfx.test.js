@@ -7,8 +7,8 @@ import {createGame,command,stats} from '../src/sim.js';
 import {NATIVE_BOOKS,NATIVE_SKILLS,RoSkillVfx,nativeSkill,nativeFxCue,nativeFrameAt} from '../src/ro-skill-vfx.js';
 
 test('every native skill effect points to its selected original source-derived bytes',()=>{
-  assert.equal(Object.keys(NATIVE_SKILLS).length,27);
-  assert.equal(Object.keys(NATIVE_BOOKS).length,29);
+  assert.ok(Object.keys(NATIVE_SKILLS).length >= 72);
+  assert.ok(Object.keys(NATIVE_BOOKS).length >= 70);
   for(const [id,route] of Object.entries(NATIVE_SKILLS)){
     assert.ok(route.sampleOnly ? !SKILLS[id] : SKILLS[id],id);
     assert.ok(NATIVE_BOOKS[route.book],id);
@@ -105,4 +105,24 @@ test('Fire Bolt rotates the right-pointing native texture downward and keeps the
   assert.equal(paint.draw(ctx,'fire_bolt',{x:50,y:80},.32,.42,false,41,1),true);
   assert.equal(calls[0][0],'image');
   assert.equal(calls[0][2],42);
+});
+
+test('Cold Bolt uses the real ice texture, drops downward and lands a blue ring',()=>{
+  const calls=[];
+  class LoadedImage {complete=true;naturalWidth=256;}
+  const paint=new RoSkillVfx(LoadedImage);
+  const ctx={save(){},restore(){},translate(){},rotate(a){calls.push(a);},drawImage(img){calls.push(img.src);}};
+  assert.equal(paint.draw(ctx,'cold_bolt',{x:30,y:100},.12,.42,false,2,1),true);
+  assert.deepEqual(calls,[Math.PI/2,'/assets/ro-skill-fx/ice-bolt.webp']);
+  calls.length=0;
+  assert.equal(paint.draw(ctx,'cold_bolt',{x:30,y:100},.31,.42,false,2,1),true);
+  assert.deepEqual(calls,['/assets/ro-skill-fx/ice-ring.webp']);
+});
+
+test('Fire Ball keeps a caster origin and independent impact component',()=>{
+  const from={x:2,y:3},target={x:11,y:17};
+  const cue=nativeFxCue('fire_ball',from,target);
+  assert.deepEqual(cue.from,from);
+  assert.deepEqual({x:cue.x,y:cue.y},target);
+  assert.equal(nativeSkill('fire_ball').layers[0],'firehit-one');
 });

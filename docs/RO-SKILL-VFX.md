@@ -58,3 +58,37 @@ Unit tests hash every WebP, exercise the frame timing and cast origins,
 and verify an actual Shield Charge emits a native record without
 changing damage rules. Chromium tests render multiple Grand Cross
 frames and distinguish warm and cyan crit pixels.
+
+## Broader skill pass (third batch)
+
+The preview now covers **71 of 196 non-passive skills**, plus the
+Thunderstorm sample. It adds 45 playable routes for novice, sword, mage,
+priest, merchant, thief, hunter and ninja families. Some examples:
+
+- **Cold Bolt** uses the original `icearrow` and `ring_blue` textures,
+  adapted to fall on the target and show one ring per hit.
+- **Fire Ball** uses the original client animation travelling from the
+  caster and ends with an original fire impact.
+- **Meteor Storm**, **Lord of Vermilion**, **Chain Lightning**, **Magnus
+  Exorcismus**, **Gloria**, **Assumptio** and **Resurrection** use their
+  source-derived animations. Resurrection now renders at the revived ally.
+- **Bash**, **Napalm Beat**, **Magnum Break**, **First Aid**, and several
+  other skills use the matching client textures. These are adaptations of
+  the original effects, not a claim of matching every client layer.
+
+Assets are loaded when selected rather than loading all flipbooks together
+on a phone. The preview's code files revalidate on reload so they don't
+keep showing an older VFX script. Audio coverage from batch two is
+unchanged; stats, skills, damage, controls, and rewards are unchanged.
+
+The [coverage list](RO-SKILL-FX-COVERAGE.md) identifies skills still using
+existing presentation. It is not a list of verified original matches.
+Some Ragna Tactics skills are adaptations without a one-to-one RO client
+skill; unmatched visuals should not be relabeled as original Ragnarok FX.
+
+References: [skill-to-effect mapping][routes], [client effect
+definitions][effects], and [Cold Bolt flight and ring reference][bolts].
+
+[routes]: https://github.com/MrAntares/roBrowserLegacy/blob/master/src/DB/Skills/SkillEffect.js
+[effects]: https://github.com/MrAntares/roBrowserLegacy/blob/master/src/DB/Effects/EffectTable.js
+[bolts]: https://github.com/MrAntares/roBrowserLegacy/blob/master/src/Renderer/Effects/BoltRainSim.js

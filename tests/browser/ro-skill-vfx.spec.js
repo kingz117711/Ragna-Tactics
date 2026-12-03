@@ -5,6 +5,7 @@ test('guest FX panel plays multiple frames from the original Grand Cross texture
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/?skip-login=1&fx-preview=1');
   await expect(page.locator('#fx-playtest')).toBeVisible();
+  await page.getByRole('combobox',{name:'Original skill effect'}).selectOption('grand_cross');
   await page.waitForFunction(()=>window.__ragnaDebug?.renderer.roSkillVfx.images.get('grandcross')?.naturalWidth>0);
   await page.evaluate(()=>{
     const ctx=window.__ragnaDebug.renderer.ctx,draw=ctx.drawImage.bind(ctx);
@@ -14,7 +15,6 @@ test('guest FX panel plays multiple frames from the original Grand Cross texture
       return draw(source,...args);
     };
   });
-  await page.getByRole('combobox',{name:'Original skill effect'}).selectOption('grand_cross');
   await page.getByRole('button',{name:'Play effect'}).click();
   await expect(page.locator('#fx-playtest-caption')).toContainText('Grand Cross');
   await page.waitForFunction(()=>window.grandCrossBlits.size>=4);
@@ -37,19 +37,53 @@ test('Fire Bolt shows both its client projectile and native impact on the guest 
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/?skip-login=1&fx-preview=1');
   await expect(page.locator('#fx-playtest')).toBeVisible();
+  await page.getByRole('combobox',{name:'Original skill effect'}).selectOption('fire_bolt');
   await page.waitForFunction(()=>['fire-bolt-trail','firehit-one','firehit-two','firehit-three']
     .every(key=>window.__ragnaDebug?.renderer.roSkillVfx.images.get(key)?.naturalWidth>0));
   await page.evaluate(()=>{
     const ctx=window.__ragnaDebug.renderer.ctx,draw=ctx.drawImage.bind(ctx);
     window.fireBoltParts=new Set();
+    window.fireBoltVertical=false;
     ctx.drawImage=function(source,...args){
       if(/\/ro-skill-fx\/(fire-bolt-trail|firehit-(?:one|two|three))\.webp$/.test(source.src??''))window.fireBoltParts.add(source.src);
+      if(source.src?.endsWith('/fire-bolt-trail.webp')){
+        const rotation=ctx.getTransform();
+        if(Math.abs(rotation.a)<1e-4 && rotation.b>0)window.fireBoltVertical=true;
+      }
       return draw(source,...args);
     };
   });
-  await page.getByRole('combobox',{name:'Original skill effect'}).selectOption('fire_bolt');
   await page.getByRole('button',{name:'Play effect'}).click();
-  await page.waitForFunction(()=>window.fireBoltParts.size>=2);
+  await page.waitForFunction(()=>window.fireBoltParts.size>=2 && window.fireBoltVertical);
   await page.screenshot({path:info.outputPath('native-fire-bolt.png')});
+  expect(errors).toEqual([]);
+});
+
+test('additional Ragnarok skills draw a cold bolt and a distinct Meteor Storm at phone width',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/?skip-login=1&fx-preview=1');
+  const picker=page.getByRole('combobox',{name:'Original skill effect'});
+  await expect(picker).toBeVisible();
+  await page.evaluate(()=>{
+    const ctx=window.__ragnaDebug.renderer.ctx, draw=ctx.drawImage.bind(ctx);
+    window.newOriginalFrames=new Set();
+    ctx.drawImage=function(source,...args){
+      if(/\/(ice-bolt|ice-ring|meteor-strike)\.webp$/.test(source.src??'')){
+        window.newOriginalFrames.add(source.src+':'+args.slice(0,2).join('/'));
+      }
+      return draw(source,...args);
+    };
+  });
+  for(const [id,books,label] of [
+    ['cold_bolt',['ice-bolt','ice-ring'],'Cold Bolt'],
+    ['meteor_storm',['meteor-strike'],'Meteor Storm'],
+  ]){
+    await picker.selectOption(id);
+    await page.waitForFunction(books=>books.every(key=>window.__ragnaDebug.renderer.roSkillVfx.images.get(key)?.naturalWidth>0),books);
+    await page.getByRole('button',{name:'Play effect'}).click();
+    await expect(page.locator('#fx-playtest-caption')).toContainText(label);
+    await page.waitForFunction(books=>books.every(key=>[...window.newOriginalFrames].some(v=>v.includes('/'+key+'.webp:'))),books);
+  }
   expect(errors).toEqual([]);
 });

@@ -2105,7 +2105,8 @@ function castResurrection(s, c, def) {
   c.attackFlash = 0.5; c.stance = 'attack'; swing(c);
   restoreFallen(s, ally, 'Resurrection!');
   for (const member of partyMembers(s, c)) if (active(member) && member.mapId === c.mapId) recordSupport(s, c, member);
-  effect(s, c.mapId, c.x, c.y, def.name, 'skill', def.fx);
+  const native=nativeFxCue(def.id,c,ally);
+  effect(s, c.mapId, c.x, c.y, def.name, 'skill', native?null:def.fx, native);
   log(s, `${c.name} resurrected ${ally.name}.`);
   return true;
 }

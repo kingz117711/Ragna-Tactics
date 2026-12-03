@@ -180,13 +180,310 @@
       ],
       "seconds": 2.4,
       "recipient": true
+    },
+    "improve_concentration": {
+      "book": "concentration",
+      "label": "Improve Concentration",
+      "anchor": "caster"
+    },
+    "resurrection": {
+      "book": "resurrection",
+      "label": "Resurrection",
+      "anchor": "target",
+      "lift": 9
+    },
+    "cure": {
+      "book": "cure",
+      "label": "Cure",
+      "anchor": "target",
+      "recipient": true
+    },
+    "holy_light": {
+      "book": "holy-light",
+      "label": "Holy Light",
+      "anchor": "target"
+    },
+    "mammonite": {
+      "book": "mammonite",
+      "label": "Mammonite",
+      "anchor": "target"
+    },
+    "mc_loud": {
+      "book": "crazy-uproar",
+      "label": "Crazy Uproar",
+      "anchor": "caster"
+    },
+    "stone_spike": {
+      "book": "earth-hit",
+      "label": "Stone Spike",
+      "anchor": "target",
+      "art": "client component"
+    },
+    "pierce": {
+      "book": "spear-pierce",
+      "label": "Pierce",
+      "anchor": "target"
+    },
+    "spear_stab": {
+      "book": "spear-stab",
+      "label": "Spear Stab",
+      "anchor": "caster"
+    },
+    "brandish_spear": {
+      "book": "brandish-spear",
+      "label": "Brandish Spear",
+      "anchor": "target"
+    },
+    "counter_attack": {
+      "book": "auto-counter",
+      "label": "Counter Attack",
+      "anchor": "caster"
+    },
+    "devotion": {
+      "book": "devotion",
+      "label": "Devotion",
+      "anchor": "target",
+      "recipient": true
+    },
+    "lex_divina": {
+      "book": "lex-divina",
+      "label": "Lex Divina",
+      "anchor": "target"
+    },
+    "gloria": {
+      "book": "gloria",
+      "label": "Gloria",
+      "anchor": "caster"
+    },
+    "magnus_exorcismus": {
+      "book": "magnus",
+      "label": "Magnus Exorcismus",
+      "anchor": "target",
+      "lift": 0
+    },
+    "aspen": {
+      "book": "aspersio",
+      "label": "Aspersio",
+      "anchor": "target",
+      "recipient": true
+    },
+    "assumptio": {
+      "book": "assumptio",
+      "label": "Assumptio",
+      "anchor": "target",
+      "recipient": true
+    },
+    "lord_of_vermilion": {
+      "book": "vermilion",
+      "label": "Lord of Vermilion",
+      "anchor": "target",
+      "lift": 0
+    },
+    "meteor_storm": {
+      "book": "meteor-strike",
+      "label": "Meteor Storm",
+      "anchor": "target",
+      "art": "client component"
+    },
+    "chain_lightning": {
+      "book": "chain-lightning",
+      "label": "Chain Lightning",
+      "anchor": "target"
+    },
+    "spell_breaker": {
+      "book": "spell-break",
+      "label": "Spell Breaker",
+      "anchor": "target"
+    },
+    "skid_trap": {
+      "book": "skid-trap",
+      "label": "Skid Trap",
+      "anchor": "target"
+    },
+    "land_mine": {
+      "book": "land-mine",
+      "label": "Land Mine",
+      "anchor": "target",
+      "lift": 0
+    },
+    "claymore_trap": {
+      "book": "claymore",
+      "label": "Claymore Trap",
+      "anchor": "target"
+    },
+    "hammer_fall": {
+      "book": "hammer-fall",
+      "label": "Hammer Fall",
+      "anchor": "target"
+    },
+    "weapon_perfection": {
+      "book": "weapon-perfection",
+      "label": "Weapon Perfection",
+      "anchor": "caster"
+    },
+    "maximize_power": {
+      "book": "maximize-power",
+      "label": "Maximize Power",
+      "anchor": "caster"
+    },
+    "melt_down": {
+      "book": "melt-down",
+      "label": "Melt Down",
+      "anchor": "target"
+    },
+    "steal_coin": {
+      "book": "steal-coin",
+      "label": "Steal Coin",
+      "anchor": "target"
+    },
+    "ninja_fire": {
+      "book": "crimson-flower",
+      "label": "Crimson Fire Blossom",
+      "anchor": "target",
+      "art": "client component"
+    },
+    "ninja_lightning": {
+      "book": "lightning-spear",
+      "label": "Lightning Spear",
+      "anchor": "target"
+    },
+    "fire_ball": {
+      "book": "fire-ball",
+      "label": "Fire Ball",
+      "anchor": "target",
+      "art": "client component",
+      "mode": "fireball",
+      "seconds": 0.83,
+      "layers": [
+        "firehit-one"
+      ]
+    },
+    "adrenaline_rush": {
+      "book": "adrenaline",
+      "label": "Adrenaline Rush",
+      "anchor": "caster"
+    },
+    "cold_bolt": {
+      "book": "ice-bolt",
+      "label": "Cold Bolt",
+      "anchor": "target",
+      "mode": "ice-bolt",
+      "rotation": 1.5707963267948966,
+      "layers": [
+        "ice-ring"
+      ],
+      "art": "client ice projectile and ring"
+    },
+    "frost_diver": {
+      "book": "ice-bolt",
+      "label": "Frost Diver",
+      "anchor": "target",
+      "mode": "original-texture",
+      "pose": "crystals",
+      "seconds": 0.55,
+      "art": "client texture"
+    },
+    "frost_nova": {
+      "book": "ice-bolt",
+      "label": "Frost Nova",
+      "anchor": "caster",
+      "mode": "original-texture",
+      "pose": "crystals",
+      "seconds": 0.55,
+      "art": "client texture"
+    },
+    "bash": {
+      "book": "classic-lens",
+      "label": "Bash",
+      "anchor": "target",
+      "mode": "original-texture",
+      "pose": "spark",
+      "seconds": 0.28,
+      "art": "client texture"
+    },
+    "napalm_beat": {
+      "book": "classic-lens",
+      "label": "Napalm Beat",
+      "anchor": "target",
+      "mode": "original-texture",
+      "pose": "spark",
+      "seconds": 0.28,
+      "art": "client texture"
+    },
+    "bowling_bash": {
+      "book": "classic-lens",
+      "label": "Bowling Bash",
+      "anchor": "target",
+      "mode": "original-texture",
+      "pose": "spark",
+      "seconds": 0.3,
+      "art": "client texture"
+    },
+    "magnum_break": {
+      "book": "magnum-ring",
+      "label": "Magnum Break",
+      "anchor": "caster",
+      "mode": "original-texture",
+      "pose": "ring",
+      "seconds": 0.5,
+      "layers": [
+        "magnum-core"
+      ],
+      "art": "client texture"
+    },
+    "first_aid": {
+      "book": "first-aid-glow",
+      "label": "First Aid",
+      "anchor": "caster",
+      "mode": "original-texture",
+      "pose": "aura",
+      "seconds": 1.16,
+      "recipient": true,
+      "art": "client texture"
+    },
+    "endure": {
+      "book": "endure-streak",
+      "label": "Endure",
+      "anchor": "caster",
+      "mode": "original-texture",
+      "pose": "aura",
+      "seconds": 0.72,
+      "art": "client texture"
+    },
+    "increase_agi": {
+      "book": "agi-streak",
+      "label": "Increase AGI",
+      "anchor": "target",
+      "mode": "original-texture",
+      "pose": "streak",
+      "seconds": 0.93,
+      "recipient": true,
+      "art": "client texture"
+    },
+    "smite": {
+      "book": "shieldcharge",
+      "label": "Smite",
+      "anchor": "target",
+      "art": "Shield Charge component"
+    },
+    "sn_magnum": {
+      "book": "magnum-ring",
+      "label": "Novice Magnum",
+      "anchor": "caster",
+      "mode": "original-texture",
+      "pose": "ring",
+      "seconds": 0.5,
+      "layers": [
+        "magnum-core"
+      ],
+      "art": "client texture"
     }
   },
   "books": {
     "grandcross": {
       "cols": 4,
       "file": "grandcross.webp",
-      "fps": 10.0,
+      "fps": 10,
       "h": 112,
       "n": 21,
       "ox": 0.5,
@@ -206,7 +503,7 @@
     "shieldcharge": {
       "cols": 5,
       "file": "shieldcharge.webp",
-      "fps": 20.0,
+      "fps": 20,
       "h": 129,
       "n": 22,
       "ox": 0.561,
@@ -266,7 +563,7 @@
     "demo": {
       "cols": 3,
       "file": "demo.webp",
-      "fps": 10.0,
+      "fps": 10,
       "h": 103,
       "n": 5,
       "ox": 0.5,
@@ -286,7 +583,7 @@
     "desperado": {
       "cols": 5,
       "file": "desperado.webp",
-      "fps": 20.0,
+      "fps": 20,
       "h": 150,
       "n": 24,
       "ox": 0.495,
@@ -306,7 +603,7 @@
     "rapid": {
       "cols": 5,
       "file": "rapid.webp",
-      "fps": 20.0,
+      "fps": 20,
       "h": 150,
       "n": 20,
       "ox": 0.519,
@@ -326,7 +623,7 @@
     "tracking": {
       "cols": 5,
       "file": "tracking.webp",
-      "fps": 20.0,
+      "fps": 20,
       "h": 121,
       "n": 15,
       "ox": 0.5,
@@ -366,7 +663,7 @@
     "strip": {
       "cols": 5,
       "file": "strip.webp",
-      "fps": 20.0,
+      "fps": 20,
       "h": 52,
       "n": 19,
       "ox": 0.481,
@@ -390,7 +687,7 @@
       "rows": 7,
       "w": 150,
       "h": 91,
-      "fps": 20.0,
+      "fps": 20,
       "u": 2.578,
       "ox": 0.5,
       "oy": 0.612,
@@ -529,7 +826,7 @@
       "rows": 5,
       "w": 150,
       "h": 119,
-      "fps": 10.0,
+      "fps": 10,
       "u": 5.2,
       "ox": 0.529,
       "oy": 0.513,
@@ -636,7 +933,7 @@
       "rows": 5,
       "w": 150,
       "h": 102,
-      "fps": 10.0,
+      "fps": 10,
       "u": 4.767,
       "ox": 0.5,
       "oy": 0.441,
@@ -698,7 +995,7 @@
       "rows": 2,
       "w": 39,
       "h": 150,
-      "fps": 20.0,
+      "fps": 20,
       "u": 3.344,
       "ox": 0.481,
       "oy": 0.661,
@@ -745,7 +1042,7 @@
       "rows": 4,
       "w": 139,
       "h": 150,
-      "fps": 20.0,
+      "fps": 20,
       "u": 3.211,
       "ox": 0.483,
       "oy": 0.363,
@@ -792,7 +1089,7 @@
       "rows": 3,
       "w": 130,
       "h": 150,
-      "fps": 20.0,
+      "fps": 20,
       "u": 4.056,
       "ox": 0.505,
       "oy": 0.433,
@@ -916,7 +1213,7 @@
       "rows": 4,
       "w": 100,
       "h": 150,
-      "fps": 20.0,
+      "fps": 20,
       "u": 4.278,
       "ox": 0.5,
       "oy": 0.623,
@@ -958,7 +1255,7 @@
       "rows": 3,
       "w": 78,
       "h": 150,
-      "fps": 10.0,
+      "fps": 10,
       "u": 3.533,
       "ox": 0.5,
       "oy": 0.695,
@@ -1046,7 +1343,7 @@
       "rows": 4,
       "w": 150,
       "h": 141,
-      "fps": 20.0,
+      "fps": 20,
       "u": 5.289,
       "ox": 0.5,
       "oy": 0.504,
@@ -1170,7 +1467,7 @@
       "rows": 3,
       "w": 147,
       "h": 150,
-      "fps": 20.0,
+      "fps": 20,
       "u": 3.711,
       "ox": 0.459,
       "oy": 0.359,
@@ -1222,7 +1519,7 @@
       "rows": 3,
       "w": 142,
       "h": 150,
-      "fps": 20.0,
+      "fps": 20,
       "u": 3.267,
       "ox": 0.53,
       "oy": 0.333,
@@ -1274,7 +1571,7 @@
       "rows": 3,
       "w": 142,
       "h": 150,
-      "fps": 20.0,
+      "fps": 20,
       "u": 3.267,
       "ox": 0.53,
       "oy": 0.333,
@@ -1440,7 +1737,7 @@
       "rows": 6,
       "w": 124,
       "h": 59,
-      "fps": 10.0,
+      "fps": 10,
       "u": 0.656,
       "ox": 0.508,
       "oy": 0.559,
@@ -1494,6 +1791,2210 @@
       },
       "bytes": 3350,
       "sha256": "eebf6bca0fcc3a072619b8a0498e6847b47e36be4cea6c73b6c8024b098dc73d"
+    },
+    "concentration": {
+      "file": "concentration.webp",
+      "n": 11,
+      "cols": 4,
+      "rows": 3,
+      "w": 150,
+      "h": 150,
+      "fps": 20,
+      "u": 2.844,
+      "ox": 0.5,
+      "oy": 0.422,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/concentration.str",
+        "blob": "80326a8e5885be7ea181007d6149735cd5b73cc6",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/concentration.str",
+            "canonicalPath": "data/texture/effect/concentration.str",
+            "blob": "80326a8e5885be7ea181007d6149735cd5b73cc6",
+            "sha256": "27f3330f8cc165a128f1b6ed91d8f37f4066751a009a170fcfeecd6756417b22"
+          },
+          {
+            "path": "data/texture/effect/lens_b.bmp",
+            "canonicalPath": "data/texture/effect/lens_b.bmp",
+            "blob": "85f05f14880a90ec5d898bcbc62cd110720538e3",
+            "sha256": "b12d5ea3bfbc51fcb9df32cb921b95466ebaa50ccb3f9c8c3ca8bb381d926c02"
+          },
+          {
+            "path": "data/texture/effect/pokjuk_c.bmp",
+            "canonicalPath": "data/texture/effect/pokjuk_c.bmp",
+            "blob": "29613597aa70ab180d28c90882b9adcd3a87ae3a",
+            "sha256": "3c1ea06bfe7c7a29a4ad683831a20f1c2c33ebee4f5e46d36581dd09ce71b746"
+          },
+          {
+            "path": "data/texture/effect/pokjuk_d.bmp",
+            "canonicalPath": "data/texture/effect/pokjuk_d.bmp",
+            "blob": "e7ed54a80b96ff2bef84b1bd75e0f4a6f346428c",
+            "sha256": "9a48034dd8ce5b02e70a2b55e2a359688d2f30aea2602154d4f801c924da446d"
+          }
+        ]
+      },
+      "bytes": 65994,
+      "sha256": "8b53e6db0560582d31964d8c957ca4d801602d6d2ad8acbbe642bdc566db967b"
+    },
+    "resurrection": {
+      "file": "resurrection.webp",
+      "n": 23,
+      "cols": 5,
+      "rows": 5,
+      "w": 150,
+      "h": 113,
+      "fps": 6.67,
+      "u": 3.233,
+      "ox": 0.486,
+      "oy": 0.825,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/resurrection.str",
+        "blob": "535fd0bde15a995c2321319ae3c7585c7c5a1405",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/resurrection.str",
+            "canonicalPath": "data/texture/effect/resurrection.str",
+            "blob": "535fd0bde15a995c2321319ae3c7585c7c5a1405",
+            "sha256": "33be20af2496f748c9991cdf7264164e90f24560186f4396a74fb2cae13295ab"
+          },
+          {
+            "path": "data/texture/effect/ff.bmp",
+            "canonicalPath": "data/texture/effect/ff.bmp",
+            "blob": "8fb5327531782fc1861ee31ef520615397b2d906",
+            "sha256": "b5ea1054b0c40c9d7e6ede0752c7ddaf78802dbf6d2541d51c87e7feb584f43e"
+          },
+          {
+            "path": "data/texture/effect/preist_resurrection_angel.bmp",
+            "canonicalPath": "data/texture/effect/preist_resurrection_angel.bmp",
+            "blob": "5e5e189330a94c0ac135743647a6012c6da1833f",
+            "sha256": "fdd46cdaa5bd313b97e377edd4c7571e74ea108e30019bf07feeb1352842b0dc"
+          },
+          {
+            "path": "data/texture/effect/preist_resurrection_elbo.bmp",
+            "canonicalPath": "data/texture/effect/preist_resurrection_elbo.bmp",
+            "blob": "a2e4c53da2ce5ea2b401a1014f081d4a27d84090",
+            "sha256": "2fabe618ac9e8b1e4a8c7bc8316d002d17bc4f36dd82021123519590aca3925b"
+          },
+          {
+            "path": "data/texture/effect/preist_resurrection_hand.bmp",
+            "canonicalPath": "data/texture/effect/preist_resurrection_hand.bmp",
+            "blob": "7a4ed6aba21fcc1bec95a654b2ee7170aa37063d",
+            "sha256": "e4b93485e3fa5a052298fc5a719a1a0c7a86b0bebaacd2b5688e77586b4defe3"
+          },
+          {
+            "path": "data/texture/effect/preist_resurrection_ring.bmp",
+            "canonicalPath": "data/texture/effect/preist_resurrection_ring.bmp",
+            "blob": "e54e3557f6c0dee152c5ec9697a743978d86be2c",
+            "sha256": "e528c59683304cddb4a17264c8d890c118ef3013b8d309bcd60e494c24d1a3b0"
+          },
+          {
+            "path": "data/texture/effect/preist_resurrection_spear.bmp",
+            "canonicalPath": "data/texture/effect/preist_resurrection_spear.bmp",
+            "blob": "dec6166a5ba5e2479be0333f4c91c31f8123f60f",
+            "sha256": "47915cd169dbfe9c2ebaa9aaf7f7316417a8767a11e86ca75ff2d23933158f23"
+          },
+          {
+            "path": "data/texture/effect/preist_resurrection_wing.bmp",
+            "canonicalPath": "data/texture/effect/preist_resurrection_wing.bmp",
+            "blob": "42f01a6ae3c97c4ae85c45930ee2244aff97daff",
+            "sha256": "2423ae5604ec8d164ba01edd27bdce926d15a07a79f7b48b5068141bf727580d"
+          },
+          {
+            "path": "data/texture/effect/round_sphere.bmp",
+            "canonicalPath": "data/texture/effect/round_sphere.bmp",
+            "blob": "f69eccaaa9ad05089f26b2bfaa949f2eedd1e143",
+            "sha256": "7ac0049a7ad6d0094d4d1bef2df46fb005d6483b024f4d67b338ea8c0186be18"
+          }
+        ]
+      },
+      "bytes": 87064,
+      "sha256": "f1fc16b0d4015000b26d007af66386eb2dab9e644db143ad48b115939c020d04"
+    },
+    "cure": {
+      "file": "cure.webp",
+      "n": 18,
+      "cols": 5,
+      "rows": 4,
+      "w": 148,
+      "h": 150,
+      "fps": 10,
+      "u": 3.067,
+      "ox": 0.491,
+      "oy": 0.536,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/cure.str",
+        "blob": "a03105ca27f41b3d85c57a8709eecaf3297b579e",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/cure.str",
+            "canonicalPath": "data/texture/effect/cure.str",
+            "blob": "a03105ca27f41b3d85c57a8709eecaf3297b579e",
+            "sha256": "2f79b55673c7c9f0d83107ce549261fe7f2b1bcb0f5497d036e28b9195833d04"
+          },
+          {
+            "path": "data/texture/effect/cure.bmp",
+            "canonicalPath": "data/texture/effect/cure.bmp",
+            "blob": "a3c70f04826ccb0d02a5c2ed920776837d2653f9",
+            "sha256": "43bdf6e356495df569874d1b86404e97d1af524b74330dd930cdbf5750b78d17"
+          },
+          {
+            "path": "data/texture/effect/freeze_ice_part.bmp",
+            "canonicalPath": "data/texture/effect/freeze_ice_part.bmp",
+            "blob": "e4210905be7e96691bbcb843105b3ea960c1442e",
+            "sha256": "8fbf0b3900749f27a23ec3c1022d01ed7cc027705c3c25d10fe46bd00578c618"
+          },
+          {
+            "path": "data/texture/effect/lord_blast_e_small.bmp",
+            "canonicalPath": "data/texture/effect/lord_blast_e_small.bmp",
+            "blob": "f130950105da41cff72b31171b54c3304f7cf63e",
+            "sha256": "1424c48024f1c8c7feceb950c891b6ea493a3aee787a54c5e514cc99cada5a38"
+          },
+          {
+            "path": "data/texture/effect/round_sphere.bmp",
+            "canonicalPath": "data/texture/effect/round_sphere.bmp",
+            "blob": "f69eccaaa9ad05089f26b2bfaa949f2eedd1e143",
+            "sha256": "7ac0049a7ad6d0094d4d1bef2df46fb005d6483b024f4d67b338ea8c0186be18"
+          },
+          {
+            "path": "data/texture/effect/thunder_center.bmp",
+            "canonicalPath": "data/texture/effect/thunder_center.bmp",
+            "blob": "d0c4efb50756f9fadfdb6ee6f41c7b31e50ac8da",
+            "sha256": "1fcfc7ad3a49b381b9da39818569ad1212a4ec7caf48fc0f3a9578654deaf904"
+          }
+        ]
+      },
+      "bytes": 116894,
+      "sha256": "ab4164738b9d246e2c0021d0c1774800ee3600f44ce618097d3123e6aaed38bb"
+    },
+    "holy-light": {
+      "file": "holy-light.webp",
+      "n": 9,
+      "cols": 3,
+      "rows": 3,
+      "w": 150,
+      "h": 150,
+      "fps": 20,
+      "u": 3.867,
+      "ox": 0.5,
+      "oy": 0.428,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/holyhit.str",
+        "blob": "3da5779799df74d118ae37c539c2ebf0a954d217",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/holyhit.str",
+            "canonicalPath": "data/texture/effect/holyhit.str",
+            "blob": "3da5779799df74d118ae37c539c2ebf0a954d217",
+            "sha256": "18ff300191d709abbfd1dd305aae5883be165071e8f9c3c29e319595a9ee6888"
+          },
+          {
+            "path": "data/texture/effect/cross_old.bmp",
+            "canonicalPath": "data/texture/effect/cross_old.bmp",
+            "blob": "1291b09c0792e9f7313962475056e59dd517b876",
+            "sha256": "53b0d8fd7a2e32e881eb0b71c52d400f5e29b30eb2b04263b69edf837c804a1e"
+          },
+          {
+            "path": "data/texture/effect/freeze_ice_part.bmp",
+            "canonicalPath": "data/texture/effect/freeze_ice_part.bmp",
+            "blob": "e4210905be7e96691bbcb843105b3ea960c1442e",
+            "sha256": "8fbf0b3900749f27a23ec3c1022d01ed7cc027705c3c25d10fe46bd00578c618"
+          },
+          {
+            "path": "data/texture/effect/lens_r.bmp",
+            "canonicalPath": "data/texture/effect/lens_r.bmp",
+            "blob": "5d97502af284a63f68c1909377a4ad6e978c06d9",
+            "sha256": "4a745cd24e749c6c382348212b0d99f3b5c1224a259e2e629e3cee5242935072"
+          },
+          {
+            "path": "data/texture/effect/pokjuk_a.bmp",
+            "canonicalPath": "data/texture/effect/pokjuk_a.bmp",
+            "blob": "cafd8918cf724d8637497d682dba86a5c6114232",
+            "sha256": "e1398cc74bf1d9790499c65e29830beecea32f00f89a7782f678cbb936705ffa"
+          },
+          {
+            "path": "data/texture/effect/ring.bmp",
+            "canonicalPath": "data/texture/effect/ring.bmp",
+            "blob": "0072816b4b9d23aa199693888ff073ff8b490659",
+            "sha256": "071355fdcffe5f9b2b37557ff37bfd5221b4dacd4f692397cb0e6a032549d2b3"
+          },
+          {
+            "path": "data/texture/effect/ring_b.bmp",
+            "canonicalPath": "data/texture/effect/ring_b.bmp",
+            "blob": "39a2c0e7460ef89d5503bda011256988e6218f96",
+            "sha256": "bfb37c3a8c4bd309c2acb9e3d1c95a026307d342c0c1fb134ae721a356bd6932"
+          }
+        ]
+      },
+      "bytes": 37136,
+      "sha256": "8af0e5133e6d1e30aca17097d953b118d72a819c8abf8f3d1b9503f98ff95831"
+    },
+    "mammonite": {
+      "file": "mammonite.webp",
+      "n": 14,
+      "cols": 4,
+      "rows": 4,
+      "w": 150,
+      "h": 149,
+      "fps": 20,
+      "u": 3.689,
+      "ox": 0.467,
+      "oy": 0.633,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/maemor.str",
+        "blob": "d359ea4650dde4a0ffead29219227aefde24556e",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/maemor.str",
+            "canonicalPath": "data/texture/effect/maemor.str",
+            "blob": "d359ea4650dde4a0ffead29219227aefde24556e",
+            "sha256": "bd4cb887182609d0e942452a6484e743512ef3611f0391a571047a0b0fab836b"
+          },
+          {
+            "path": "data/texture/effect/coin_a.bmp",
+            "canonicalPath": "data/texture/effect/coin_a.bmp",
+            "blob": "791c08dfd5c48200cf183d771d118833c06a9763",
+            "sha256": "ecc94ceb21acaba318e6fe2465e977dcc2462ddb0e6b9f88b85eb69294dd093e"
+          },
+          {
+            "path": "data/texture/effect/coin_b.bmp",
+            "canonicalPath": "data/texture/effect/coin_b.bmp",
+            "blob": "487574e87b5770fc3b56f9ea92b0a60ffbf06cc8",
+            "sha256": "5c524bd094abf430841cad69efe50e558c7e0647cac8f96e6a25ecd2efb16e4e"
+          },
+          {
+            "path": "data/texture/effect/coin_c.bmp",
+            "canonicalPath": "data/texture/effect/coin_c.bmp",
+            "blob": "201a17cad33b6ce8835869e780d2454203407ac9",
+            "sha256": "009efe1f5c1bd30669bf878ec550d7e83feb1fb79fb7c7ce990011dbc9c008d2"
+          },
+          {
+            "path": "data/texture/effect/coin_d.bmp",
+            "canonicalPath": "data/texture/effect/coin_d.bmp",
+            "blob": "201a17cad33b6ce8835869e780d2454203407ac9",
+            "sha256": "009efe1f5c1bd30669bf878ec550d7e83feb1fb79fb7c7ce990011dbc9c008d2"
+          },
+          {
+            "path": "data/texture/effect/coin_e.bmp",
+            "canonicalPath": "data/texture/effect/coin_e.bmp",
+            "blob": "0c6152ad602a5c56ca0065e9ab3d8bc4d2886e3f",
+            "sha256": "8a13c623518134843e42d04b96c52b847513f6382a941bcaf359059e6c0c15b9"
+          },
+          {
+            "path": "data/texture/effect/explosive_1_128.bmp",
+            "canonicalPath": "data/texture/effect/explosive_1_128.bmp",
+            "blob": "4151b25a3771b673bd8176135db4f4db0ec9f611",
+            "sha256": "d562b9a2849bb86bb570c57b2cd4df88badee1ed3a3ad23260392dedbe160800"
+          },
+          {
+            "path": "data/texture/effect/hand_b.bmp",
+            "canonicalPath": "data/texture/effect/hand_b.bmp",
+            "blob": "7733aa7201eb62d2037481aa44eb332521b638c6",
+            "sha256": "d99b6e2e00bb338411af38f03dd0a1a7591930ba18bae82d27d4e22b7d6af0c0"
+          },
+          {
+            "path": "data/texture/effect/mamer_s.bmp",
+            "canonicalPath": "data/texture/effect/mamer_s.bmp",
+            "blob": "d72b6ded0ca727d20e7dab027dc4a89ba1211b22",
+            "sha256": "1407d405d22abb03676e7a900feb2e4af8232f3ca520823cd5d12a341c95dc0f"
+          },
+          {
+            "path": "data/texture/effect/pocket_b.bmp",
+            "canonicalPath": "data/texture/effect/pocket_b.bmp",
+            "blob": "0e764df3bb905b2791172b4c5d5f3fd2875e9aa8",
+            "sha256": "6628512c31c8b74a27287b43b9c91f92afb407028bf69a818168016b77cadde3"
+          }
+        ]
+      },
+      "bytes": 63188,
+      "sha256": "67d4d1e0e41c153420733851331abbd6ead849ce0398e270b2c16b7c1f3a68bb"
+    },
+    "crazy-uproar": {
+      "file": "crazy-uproar.webp",
+      "n": 16,
+      "cols": 4,
+      "rows": 4,
+      "w": 150,
+      "h": 150,
+      "fps": 20,
+      "u": 2.711,
+      "ox": 0.5,
+      "oy": 0.582,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/loud.str",
+        "blob": "743ad458014c1162e052fc0e4898944f97462e0a",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/loud.str",
+            "canonicalPath": "data/texture/effect/loud.str",
+            "blob": "743ad458014c1162e052fc0e4898944f97462e0a",
+            "sha256": "49c913f1f272218d2743888781e85307eb2b7d7d70e6a13f3ee7dfd2bc467c8e"
+          },
+          {
+            "path": "data/texture/effect/hunter_loud_megaphone00.bmp",
+            "canonicalPath": "data/texture/effect/hunter_loud_megaphone00.bmp",
+            "blob": "65b91c6bb878b9c270a1ceb29d99114da0edb8e7",
+            "sha256": "86ca698228c641561f2e93ef94b458ecf160a9bf9ebcfd4a45b38a864e144571"
+          },
+          {
+            "path": "data/texture/effect/hunter_talkiebox.bmp",
+            "canonicalPath": "data/texture/effect/hunter_talkiebox.bmp",
+            "blob": "2ae6b23a236780b1e3d863ff38b95021207e0b3b",
+            "sha256": "0251d285becb2c85ef0ce34d6d481b32214da90d31218f844731fbdc4384a7d1"
+          },
+          {
+            "path": "data/texture/effect/ring_b.bmp",
+            "canonicalPath": "data/texture/effect/ring_b.bmp",
+            "blob": "39a2c0e7460ef89d5503bda011256988e6218f96",
+            "sha256": "bfb37c3a8c4bd309c2acb9e3d1c95a026307d342c0c1fb134ae721a356bd6932"
+          }
+        ]
+      },
+      "bytes": 75514,
+      "sha256": "bea1223a7ad4f06127aef332231f2509a97542bcccc2b9e1c192bb622135ab9f"
+    },
+    "earth-hit": {
+      "file": "earth-hit.webp",
+      "n": 6,
+      "cols": 3,
+      "rows": 2,
+      "w": 150,
+      "h": 131,
+      "fps": 20,
+      "u": 2.8,
+      "ox": 0.481,
+      "oy": 0.163,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/earthhit.str",
+        "blob": "cf7e18fcfee857a6a96fe88a4ac8c83973e3712d",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/earthhit.str",
+            "canonicalPath": "data/texture/effect/earthhit.str",
+            "blob": "cf7e18fcfee857a6a96fe88a4ac8c83973e3712d",
+            "sha256": "0b16e75abad8a0624445dcaf44a39918c2900533a6688fd0329c0156ed593864"
+          },
+          {
+            "path": "data/texture/effect/dust_part.bmp",
+            "canonicalPath": "data/texture/effect/dust_part.bmp",
+            "blob": "37beca244d710c10ec0014b06dd91dd5b1557f3a",
+            "sha256": "a2e14020627f0fe62fc2e2e888101b27ad57c3e4015e1e2b47eb973e66b50426"
+          },
+          {
+            "path": "data/texture/effect/freeze_ice_part.bmp",
+            "canonicalPath": "data/texture/effect/freeze_ice_part.bmp",
+            "blob": "e4210905be7e96691bbcb843105b3ea960c1442e",
+            "sha256": "8fbf0b3900749f27a23ec3c1022d01ed7cc027705c3c25d10fe46bd00578c618"
+          },
+          {
+            "path": "data/texture/effect/pikapika.bmp",
+            "canonicalPath": "data/texture/effect/pikapika.bmp",
+            "blob": "07c7fdaf8e599fa094b3f9558a8fbfde6a2aa232",
+            "sha256": "ddb1aa0373123c77c7f6bd198245565062d82a092743af356c742b660d4b3310"
+          },
+          {
+            "path": "data/texture/effect/stone_part.bmp",
+            "canonicalPath": "data/texture/effect/stone_part.bmp",
+            "blob": "8519e2a9133a170f871ce3457a42da78bc58a596",
+            "sha256": "6f4ad5c7800c3b2a175e92968f9b4914ac6e12f87143c195d2b91fc1446b3abc"
+          }
+        ]
+      },
+      "bytes": 35572,
+      "sha256": "422a4e112038530a6a3df15a8b6666cc1d678c94da193d0a5b8ba337db07c3b0"
+    },
+    "spear-pierce": {
+      "file": "spear-pierce.webp",
+      "n": 9,
+      "cols": 4,
+      "rows": 3,
+      "w": 148,
+      "h": 150,
+      "fps": 20,
+      "u": 3.567,
+      "ox": 0.497,
+      "oy": 0.327,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/pierce.str",
+        "blob": "8cedd6ed8850785eb52596ac4ccc2619e116144f",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/pierce.str",
+            "canonicalPath": "data/texture/effect/pierce.str",
+            "blob": "8cedd6ed8850785eb52596ac4ccc2619e116144f",
+            "sha256": "453bcc367f6b9bc4eb393b21df695036e2d07531e91709b6f85597534fb6da15"
+          },
+          {
+            "path": "data/texture/effect/lord_blast_f.bmp",
+            "canonicalPath": "data/texture/effect/lord_blast_f.bmp",
+            "blob": "71ec61b22e3d6809d46c93d1609ffaecb1b3ed49",
+            "sha256": "9773faf32f0366dd9fc73f41f57772c4df96ddac0be97a4c55961c2334ff1921"
+          },
+          {
+            "path": "data/texture/effect/pikapika.bmp",
+            "canonicalPath": "data/texture/effect/pikapika.bmp",
+            "blob": "07c7fdaf8e599fa094b3f9558a8fbfde6a2aa232",
+            "sha256": "ddb1aa0373123c77c7f6bd198245565062d82a092743af356c742b660d4b3310"
+          },
+          {
+            "path": "data/texture/effect/round_kirakira.bmp",
+            "canonicalPath": "data/texture/effect/round_kirakira.bmp",
+            "blob": "1c84e1d55a5d6abd86cc71fdfb5ac69060d3bc3a",
+            "sha256": "73e199e9b837c45bbffc5479cb84bf13242ff611ef89ceac23240f7f8ba6f64b"
+          },
+          {
+            "path": "data/texture/effect/twirl_soft.bmp",
+            "canonicalPath": "data/texture/effect/twirl_soft.bmp",
+            "blob": "eb5f4255ffecfb26a59e9c602513d4c24f3c5e69",
+            "sha256": "f1beadb30704431a249322c896c48ea68f48ccc1b6bab5307e9144fbf641fcb6"
+          }
+        ]
+      },
+      "bytes": 53958,
+      "sha256": "f38112dac1899041f8320553b410231f3bbbc02338f6e3b1c283b07d9b87f1fb"
+    },
+    "spear-stab": {
+      "file": "spear-stab.webp",
+      "n": 7,
+      "cols": 3,
+      "rows": 3,
+      "w": 148,
+      "h": 150,
+      "fps": 20,
+      "u": 4.089,
+      "ox": 0.518,
+      "oy": 0.378,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/spearstab.str",
+        "blob": "52dbd12f7a55adacc69f94f1d5cd0f70a6e4b409",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/spearstab.str",
+            "canonicalPath": "data/texture/effect/spearstab.str",
+            "blob": "52dbd12f7a55adacc69f94f1d5cd0f70a6e4b409",
+            "sha256": "f2bf4389a2cfaa39f69b759d2f22c5977e7609cebd1595f51a7505e0e84cc948"
+          },
+          {
+            "path": "data/texture/effect/freeze_ice_part.bmp",
+            "canonicalPath": "data/texture/effect/freeze_ice_part.bmp",
+            "blob": "e4210905be7e96691bbcb843105b3ea960c1442e",
+            "sha256": "8fbf0b3900749f27a23ec3c1022d01ed7cc027705c3c25d10fe46bd00578c618"
+          },
+          {
+            "path": "data/texture/effect/pikapika.bmp",
+            "canonicalPath": "data/texture/effect/pikapika.bmp",
+            "blob": "07c7fdaf8e599fa094b3f9558a8fbfde6a2aa232",
+            "sha256": "ddb1aa0373123c77c7f6bd198245565062d82a092743af356c742b660d4b3310"
+          }
+        ]
+      },
+      "bytes": 45672,
+      "sha256": "9407a9ac085dd7cb93ff0a6ca491004aa800d6c5c888e724a9f0ee725e67a11e"
+    },
+    "brandish-spear": {
+      "file": "brandish-spear.webp",
+      "n": 17,
+      "cols": 5,
+      "rows": 4,
+      "w": 142,
+      "h": 150,
+      "fps": 20,
+      "u": 4.522,
+      "ox": 0.5,
+      "oy": 0.477,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/brandish.str",
+        "blob": "c04d4ed0ce2dd682cfae07bb41fca1387e15f9e8",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/brandish.str",
+            "canonicalPath": "data/texture/effect/brandish.str",
+            "blob": "c04d4ed0ce2dd682cfae07bb41fca1387e15f9e8",
+            "sha256": "63150e8ae430ad489cf4eebe52188dfaba0291c93e962ec896bae8633046d021"
+          },
+          {
+            "path": "data/texture/effect/dust_part.bmp",
+            "canonicalPath": "data/texture/effect/dust_part.bmp",
+            "blob": "37beca244d710c10ec0014b06dd91dd5b1557f3a",
+            "sha256": "a2e14020627f0fe62fc2e2e888101b27ad57c3e4015e1e2b47eb973e66b50426"
+          },
+          {
+            "path": "data/texture/effect/fire_smoke_c.bmp",
+            "canonicalPath": "data/texture/effect/fire_smoke_c.bmp",
+            "blob": "71a6aa45eb7a5065b5ef6d251aa0aede3bf613a1",
+            "sha256": "73811975507468ed1c6d59abd9f92e85275eb2dfba9d70ef27195ca6da3d106d"
+          },
+          {
+            "path": "data/texture/effect/fire_smoke_d.bmp",
+            "canonicalPath": "data/texture/effect/fire_smoke_d.bmp",
+            "blob": "14574eb29077b511aa2a0295d8c7d0dbd0dac584",
+            "sha256": "ccaba870e16472dc731892a3ace9bf8915f3cb741b73955b11b6d2fb46bc74da"
+          },
+          {
+            "path": "data/texture/effect/invenom_ring.bmp",
+            "canonicalPath": "data/texture/effect/invenom_ring.bmp",
+            "blob": "3d972a3df53f2aea5097d346fe201b5b2f42e98a",
+            "sha256": "a01fa17a7f8b5706790ac91fe05e06f5ea10fef6bfe2e71e81f473e41e5c8a40"
+          },
+          {
+            "path": "data/texture/effect/pokjuk_c.bmp",
+            "canonicalPath": "data/texture/effect/pokjuk_c.bmp",
+            "blob": "29613597aa70ab180d28c90882b9adcd3a87ae3a",
+            "sha256": "3c1ea06bfe7c7a29a4ad683831a20f1c2c33ebee4f5e46d36581dd09ce71b746"
+          },
+          {
+            "path": "data/texture/effect/ring_b.bmp",
+            "canonicalPath": "data/texture/effect/ring_b.bmp",
+            "blob": "39a2c0e7460ef89d5503bda011256988e6218f96",
+            "sha256": "bfb37c3a8c4bd309c2acb9e3d1c95a026307d342c0c1fb134ae721a356bd6932"
+          }
+        ]
+      },
+      "bytes": 107756,
+      "sha256": "5862cb811ee1ca33c8405517b206c97a1f68ff6a70724c6780cdb9550a18fca8"
+    },
+    "auto-counter": {
+      "file": "auto-counter.webp",
+      "n": 14,
+      "cols": 4,
+      "rows": 4,
+      "w": 148,
+      "h": 150,
+      "fps": 20,
+      "u": 2.878,
+      "ox": 0.5,
+      "oy": 0.351,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/autocounter.str",
+        "blob": "b5bb12fd730373ca1e40781dec6635b354a0d547",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/autocounter.str",
+            "canonicalPath": "data/texture/effect/autocounter.str",
+            "blob": "b5bb12fd730373ca1e40781dec6635b354a0d547",
+            "sha256": "0696dc4a535ea9eaa09410e48bff19bc76a1040db5a409ae01e5117dafd39937"
+          },
+          {
+            "path": "data/texture/effect/counter.bmp",
+            "canonicalPath": "data/texture/effect/counter.bmp",
+            "blob": "bc5c069639ff2e346c37d56193b125a693aa0d21",
+            "sha256": "3588f609c3c33e8a6470ac39a5393c35391fb06c633249f9de227dbd00644146"
+          },
+          {
+            "path": "data/texture/effect/freeze_ice_part.bmp",
+            "canonicalPath": "data/texture/effect/freeze_ice_part.bmp",
+            "blob": "e4210905be7e96691bbcb843105b3ea960c1442e",
+            "sha256": "8fbf0b3900749f27a23ec3c1022d01ed7cc027705c3c25d10fe46bd00578c618"
+          },
+          {
+            "path": "data/texture/effect/ring_b.bmp",
+            "canonicalPath": "data/texture/effect/ring_b.bmp",
+            "blob": "39a2c0e7460ef89d5503bda011256988e6218f96",
+            "sha256": "bfb37c3a8c4bd309c2acb9e3d1c95a026307d342c0c1fb134ae721a356bd6932"
+          },
+          {
+            "path": "data/texture/effect/thunder_ball_a.bmp",
+            "canonicalPath": "data/texture/effect/thunder_ball_a.bmp",
+            "blob": "acab323db6b77eda0e14b51f73af9514096d75f3",
+            "sha256": "3747170ca143dd1ef0fd5a7dff18afc795af757e562325077e779ff71ae62b1e"
+          },
+          {
+            "path": "data/texture/effect/thunder_ball_b.bmp",
+            "canonicalPath": "data/texture/effect/thunder_ball_b.bmp",
+            "blob": "33f107ba972b53d13e6608962cf0221243bd21ad",
+            "sha256": "36e08c82e86f6b7abac26d5be13b2eb1962e72f8e60c1445e9a5eb759275886e"
+          },
+          {
+            "path": "data/texture/effect/thunder_ball_d.bmp",
+            "canonicalPath": "data/texture/effect/thunder_ball_d.bmp",
+            "blob": "f7c91dab3344c25d450a037da152f19cfee4f05a",
+            "sha256": "b0d6b1edff9756fa5b19cea2fc642e6aa16b402bf1a7f82463ed4757054bbd60"
+          }
+        ]
+      },
+      "bytes": 121594,
+      "sha256": "94417a5e04dc5be8f34e22c0d6e1fb9b1a4f891191672a29e8c9628a6dc0a6f2"
+    },
+    "devotion": {
+      "file": "devotion.webp",
+      "n": 24,
+      "cols": 5,
+      "rows": 5,
+      "w": 150,
+      "h": 118,
+      "fps": 20,
+      "u": 1.544,
+      "ox": 0.5,
+      "oy": 1.496,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/devotion.str",
+        "blob": "c311b2bc22e12793df3d540fb44f7ca6a66932ed",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/devotion.str",
+            "canonicalPath": "data/texture/effect/devotion.str",
+            "blob": "c311b2bc22e12793df3d540fb44f7ca6a66932ed",
+            "sha256": "73fddaedf62c8696730b8f9bd95d2c5c67cfa69661f2c2bc3766526f8fc4872f"
+          },
+          {
+            "path": "data/texture/effect/devotion.bmp",
+            "canonicalPath": "data/texture/effect/devotion.bmp",
+            "blob": "0f3f21477cd36f9c41d95e0898c23c2a8218d6a3",
+            "sha256": "0fe4045fbe95196ef199c801ab2dff2da0a4135cafc68d7d9c281b6d8e6ded9a"
+          },
+          {
+            "path": "data/texture/effect/freezing_particle.bmp",
+            "canonicalPath": "data/texture/effect/freezing_particle.bmp",
+            "blob": "fdc00cfcea1dad36f1d72ea76a99e19eee9bd16f",
+            "sha256": "3f3df1152cceb58f8f9e641a4cf7206fb6c7abfca46e52f1b0cb223e0c177213"
+          },
+          {
+            "path": "data/texture/effect/ring_b.bmp",
+            "canonicalPath": "data/texture/effect/ring_b.bmp",
+            "blob": "39a2c0e7460ef89d5503bda011256988e6218f96",
+            "sha256": "bfb37c3a8c4bd309c2acb9e3d1c95a026307d342c0c1fb134ae721a356bd6932"
+          },
+          {
+            "path": "data/texture/effect/thunder_center.bmp",
+            "canonicalPath": "data/texture/effect/thunder_center.bmp",
+            "blob": "d0c4efb50756f9fadfdb6ee6f41c7b31e50ac8da",
+            "sha256": "1fcfc7ad3a49b381b9da39818569ad1212a4ec7caf48fc0f3a9578654deaf904"
+          }
+        ]
+      },
+      "bytes": 78026,
+      "sha256": "3d5179c9f2baed97aa34f6784d4634736dc379b9cd54e9fde6ce9ca9396ca08c"
+    },
+    "lex-divina": {
+      "file": "lex-divina.webp",
+      "n": 18,
+      "cols": 4,
+      "rows": 5,
+      "w": 150,
+      "h": 80,
+      "fps": 10,
+      "u": 2.156,
+      "ox": 0.5,
+      "oy": 0.763,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/lexdivina.str",
+        "blob": "161ba8c79b30a56f60f6a62cc8ae5d5c3b49332b",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/lexdivina.str",
+            "canonicalPath": "data/texture/effect/lexdivina.str",
+            "blob": "161ba8c79b30a56f60f6a62cc8ae5d5c3b49332b",
+            "sha256": "f9413d7c08a2e1eaf1e35f1ebde084709895acea806cc4529a13e990d552d570"
+          },
+          {
+            "path": "data/texture/effect/ff.bmp",
+            "canonicalPath": "data/texture/effect/ff.bmp",
+            "blob": "8fb5327531782fc1861ee31ef520615397b2d906",
+            "sha256": "b5ea1054b0c40c9d7e6ede0752c7ddaf78802dbf6d2541d51c87e7feb584f43e"
+          },
+          {
+            "path": "data/texture/effect/lexdivina_angel.bmp",
+            "canonicalPath": "data/texture/effect/lexdivina_angel.bmp",
+            "blob": "f424748b22325bb1a6fa33e11877f7a7046ddcfa",
+            "sha256": "d9a2a3eb1da39bd94d8f2fd7979d9835e8ff8e8861ba5e197de23d45ae21b75d"
+          },
+          {
+            "path": "data/texture/effect/lexdivina_ring.bmp",
+            "canonicalPath": "data/texture/effect/lexdivina_ring.bmp",
+            "blob": "6c078cc6b03f183210e75558ccf7b209d35298d3",
+            "sha256": "b4456cb6d258621321640632cb2bde7f5a408a26ba2ce8e783bd0f1da6420c59"
+          },
+          {
+            "path": "data/texture/effect/shockwave_a.bmp",
+            "canonicalPath": "data/texture/effect/shockwave_a.bmp",
+            "blob": "168ad913779264ceb2e03ec8e4b33c53e69a74c2",
+            "sha256": "2fadb3202892c18d9a766bd62a5b82cc8dd0e3fbc1c9993ccfaa36e6b8658c0e"
+          },
+          {
+            "path": "data/texture/effect/shockwave_b.bmp",
+            "canonicalPath": "data/texture/effect/shockwave_b.bmp",
+            "blob": "d99f88b64c92a754a1f3d7996a45cac139ca56bb",
+            "sha256": "a40d91a06b7abba934ebbabede41277665ace7714dc2f284c6ff764b7ec2379f"
+          },
+          {
+            "path": "data/texture/effect/shockwave_c.bmp",
+            "canonicalPath": "data/texture/effect/shockwave_c.bmp",
+            "blob": "30321d5d274c6c46710ce5ce2cdd713cddf338cf",
+            "sha256": "14142e8bffce698bcf781d129648740694a9750ea9bcf1cc6ca75c741e57055a"
+          },
+          {
+            "path": "data/texture/effect/shockwave_d.bmp",
+            "canonicalPath": "data/texture/effect/shockwave_d.bmp",
+            "blob": "3eeadc136901178ef7eb4ecbf4c68a6ad5ce3e86",
+            "sha256": "12d1df473aca24afe5bf3f31843b9764384000ff01323b02717ee6c7692bf5b7"
+          }
+        ]
+      },
+      "bytes": 69886,
+      "sha256": "05921a718905e8655b1725a0e366c1a4cfdf6568ec237a237593f4abc84b93bd"
+    },
+    "gloria": {
+      "file": "gloria.webp",
+      "n": 22,
+      "cols": 5,
+      "rows": 5,
+      "w": 150,
+      "h": 129,
+      "fps": 10,
+      "u": 1.667,
+      "ox": 0.511,
+      "oy": 1.167,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/gloria.str",
+        "blob": "133186645414045b2fb5b6d0cf8900ef510b67ca",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/gloria.str",
+            "canonicalPath": "data/texture/effect/gloria.str",
+            "blob": "133186645414045b2fb5b6d0cf8900ef510b67ca",
+            "sha256": "bf7a7c05ab918cb60de17f42b12d54925c9fcaba8805e0ce699cf978fc3671ae"
+          },
+          {
+            "path": "data/texture/effect/gloria_bible.bmp",
+            "canonicalPath": "data/texture/effect/gloria_bible.bmp",
+            "blob": "3c59b6d22bd3ff73ae7da2b46b8c72bc41121908",
+            "sha256": "11c9ac9b33028c0d356ca64eccca8ccd76538bcb29d30bbedc76bfd0b7db134e"
+          },
+          {
+            "path": "data/texture/effect/gloria_nun.bmp",
+            "canonicalPath": "data/texture/effect/gloria_nun.bmp",
+            "blob": "688d054aabf691ac047f32f06d7b38093bfb7354",
+            "sha256": "a08b4e9e2246c1e51f336f7514acaa50a7ce9b99e355ffe7badec88b0500b2ab"
+          }
+        ]
+      },
+      "bytes": 155580,
+      "sha256": "a26fd964775d1b22999c69a65c78f83dd0aa498326b296f2cb4c79b111dc7c8c"
+    },
+    "magnus": {
+      "file": "magnus.webp",
+      "n": 22,
+      "cols": 4,
+      "rows": 6,
+      "w": 150,
+      "h": 101,
+      "fps": 6.67,
+      "u": 4.789,
+      "ox": 0.5,
+      "oy": 0.557,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/magnus.str",
+        "blob": "8718bd3b12d1cb018a92bf3793f5badc5f9feb1e",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/magnus.str",
+            "canonicalPath": "data/texture/effect/magnus.str",
+            "blob": "8718bd3b12d1cb018a92bf3793f5badc5f9feb1e",
+            "sha256": "1dac5c15c27cd59d4bbe4ab0500fee392fa138445af3b65b07efd3dfe6f0ad5e"
+          },
+          {
+            "path": "data/texture/effect/explosive_1_128.bmp",
+            "canonicalPath": "data/texture/effect/explosive_1_128.bmp",
+            "blob": "4151b25a3771b673bd8176135db4f4db0ec9f611",
+            "sha256": "d562b9a2849bb86bb570c57b2cd4df88badee1ed3a3ad23260392dedbe160800"
+          },
+          {
+            "path": "data/texture/effect/ff.bmp",
+            "canonicalPath": "data/texture/effect/ff.bmp",
+            "blob": "8fb5327531782fc1861ee31ef520615397b2d906",
+            "sha256": "b5ea1054b0c40c9d7e6ede0752c7ddaf78802dbf6d2541d51c87e7feb584f43e"
+          },
+          {
+            "path": "data/texture/effect/lexaeterna_angel.bmp",
+            "canonicalPath": "data/texture/effect/lexaeterna_angel.bmp",
+            "blob": "875ad330d066f158c60726f543e73520b8a02786",
+            "sha256": "22f4cd1f86bff65dec0ec60815d133f637f5da6ba504b76670255c8600058c0f"
+          },
+          {
+            "path": "data/texture/effect/lexaeterna_balance.bmp",
+            "canonicalPath": "data/texture/effect/lexaeterna_balance.bmp",
+            "blob": "ea90cf95acb41ef80d9591716941ef4c0df58dad",
+            "sha256": "69b86a03d8faad17fa5d8af026e06839a16089190f8242e6e7060dac47fa1527"
+          },
+          {
+            "path": "data/texture/effect/lexaeterna_sword.bmp",
+            "canonicalPath": "data/texture/effect/lexaeterna_sword.bmp",
+            "blob": "86dfebb5db7025fe3243cb941ca623daa41b2b29",
+            "sha256": "a39f8f8a6a4a5fc80fcbe85c1e7fb186a71d09bbd978aa26062625dd65c8bff9"
+          },
+          {
+            "path": "data/texture/effect/lord_blast_e_small.bmp",
+            "canonicalPath": "data/texture/effect/lord_blast_e_small.bmp",
+            "blob": "f130950105da41cff72b31171b54c3304f7cf63e",
+            "sha256": "1424c48024f1c8c7feceb950c891b6ea493a3aee787a54c5e514cc99cada5a38"
+          },
+          {
+            "path": "data/texture/effect/pokjuk_a.bmp",
+            "canonicalPath": "data/texture/effect/pokjuk_a.bmp",
+            "blob": "cafd8918cf724d8637497d682dba86a5c6114232",
+            "sha256": "e1398cc74bf1d9790499c65e29830beecea32f00f89a7782f678cbb936705ffa"
+          },
+          {
+            "path": "data/texture/effect/preist_resurrection_angel.bmp",
+            "canonicalPath": "data/texture/effect/preist_resurrection_angel.bmp",
+            "blob": "5e5e189330a94c0ac135743647a6012c6da1833f",
+            "sha256": "fdd46cdaa5bd313b97e377edd4c7571e74ea108e30019bf07feeb1352842b0dc"
+          },
+          {
+            "path": "data/texture/effect/preist_resurrection_elbo.bmp",
+            "canonicalPath": "data/texture/effect/preist_resurrection_elbo.bmp",
+            "blob": "a2e4c53da2ce5ea2b401a1014f081d4a27d84090",
+            "sha256": "2fabe618ac9e8b1e4a8c7bc8316d002d17bc4f36dd82021123519590aca3925b"
+          },
+          {
+            "path": "data/texture/effect/preist_resurrection_hand.bmp",
+            "canonicalPath": "data/texture/effect/preist_resurrection_hand.bmp",
+            "blob": "7a4ed6aba21fcc1bec95a654b2ee7170aa37063d",
+            "sha256": "e4b93485e3fa5a052298fc5a719a1a0c7a86b0bebaacd2b5688e77586b4defe3"
+          },
+          {
+            "path": "data/texture/effect/preist_resurrection_spear.bmp",
+            "canonicalPath": "data/texture/effect/preist_resurrection_spear.bmp",
+            "blob": "dec6166a5ba5e2479be0333f4c91c31f8123f60f",
+            "sha256": "47915cd169dbfe9c2ebaa9aaf7f7316417a8767a11e86ca75ff2d23933158f23"
+          },
+          {
+            "path": "data/texture/effect/sanctuaria_angel_wing_up.bmp",
+            "canonicalPath": "data/texture/effect/sanctuaria_angel_wing_up.bmp",
+            "blob": "c4e10d01789a76527e4738de8ab206396f938fc8",
+            "sha256": "2669b4d4e2509bc600446d6e0516096e13f1f411b5e622428554307316d430df"
+          },
+          {
+            "path": "data/texture/effect/sanctuaria_angel_wing_upa.bmp",
+            "canonicalPath": "data/texture/effect/sanctuaria_angel_wing_upa.bmp",
+            "blob": "3e3105d6a64b33b3ece95cd72e4968b44ceda3b0",
+            "sha256": "5b3192974585a97c64dfd3907790d39b54442f2d806da9004c71f3e40c4008fd"
+          }
+        ]
+      },
+      "bytes": 84492,
+      "sha256": "dd773b6ceccb11e54dde29ee883ba6f4b685a345d9a92a79a3392dbb20cefc0b"
+    },
+    "aspersio": {
+      "file": "aspersio.webp",
+      "n": 24,
+      "cols": 5,
+      "rows": 5,
+      "w": 150,
+      "h": 122,
+      "fps": 10,
+      "u": 4.511,
+      "ox": 0.502,
+      "oy": 0.576,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/aspersio.str",
+        "blob": "f0696f1c0e4d8f97e53588ddd8db43e7f3c95c99",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/aspersio.str",
+            "canonicalPath": "data/texture/effect/aspersio.str",
+            "blob": "f0696f1c0e4d8f97e53588ddd8db43e7f3c95c99",
+            "sha256": "2947bd1bee2b71a17756429eb10a845babed0083973e49b073baa732c8007d36"
+          },
+          {
+            "path": "data/texture/effect/aspersio_cup .bmp",
+            "canonicalPath": "data/texture/effect/aspersio_cup .bmp",
+            "blob": "b289cb99ef25328be7d0cbf2e376a87324286b7e",
+            "sha256": "eab4377d023e4e18e21d2956ea998935ed0ed823ac8f2226404ca7969429af70"
+          },
+          {
+            "path": "data/texture/effect/ring.bmp",
+            "canonicalPath": "data/texture/effect/ring.bmp",
+            "blob": "0072816b4b9d23aa199693888ff073ff8b490659",
+            "sha256": "071355fdcffe5f9b2b37557ff37bfd5221b4dacd4f692397cb0e6a032549d2b3"
+          }
+        ]
+      },
+      "bytes": 74198,
+      "sha256": "bc496a1ef36c5c31059eaf90bd4c0156cb1bd08a1f2c44446b958ffe129ba7da"
+    },
+    "assumptio": {
+      "file": "assumptio.webp",
+      "n": 24,
+      "cols": 5,
+      "rows": 5,
+      "w": 150,
+      "h": 129,
+      "fps": 10,
+      "u": 5.333,
+      "ox": 0.431,
+      "oy": 0.5,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/asum.str",
+        "blob": "7999ecdae75bfdd30287c157fabb80a23b577454",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/asum.str",
+            "canonicalPath": "data/texture/effect/asum.str",
+            "blob": "7999ecdae75bfdd30287c157fabb80a23b577454",
+            "sha256": "dfecea0d2fa27f0a24016af5603d9fc1786fa012256b61f3d092c9011028ee69"
+          },
+          {
+            "path": "data/texture/effect/cross_old.bmp",
+            "canonicalPath": "data/texture/effect/cross_old.bmp",
+            "blob": "1291b09c0792e9f7313962475056e59dd517b876",
+            "sha256": "53b0d8fd7a2e32e881eb0b71c52d400f5e29b30eb2b04263b69edf837c804a1e"
+          },
+          {
+            "path": "data/texture/effect/explosive_1_128.bmp",
+            "canonicalPath": "data/texture/effect/explosive_1_128.bmp",
+            "blob": "4151b25a3771b673bd8176135db4f4db0ec9f611",
+            "sha256": "d562b9a2849bb86bb570c57b2cd4df88badee1ed3a3ad23260392dedbe160800"
+          },
+          {
+            "path": "data/texture/effect/fff.bmp",
+            "canonicalPath": "data/texture/effect/fff.bmp",
+            "blob": "77c5ae48939b7419d93fce676358f7d03c582d52",
+            "sha256": "54b907eba305bf9546a8640d9c114533d50591dcbaf127a429fa0a7f570b51c6"
+          },
+          {
+            "path": "data/texture/effect/prist-3.bmp",
+            "canonicalPath": "data/texture/effect/prist-3.bmp",
+            "blob": "fd65aa647f031d01ba3cd63c1da440e57760ea15",
+            "sha256": "05960decdf27d6510d1cbecd15c13dc38a6583e9045890fc8723f0f1a1afaf5a"
+          },
+          {
+            "path": "data/texture/effect/prist.bmp",
+            "canonicalPath": "data/texture/effect/prist.bmp",
+            "blob": "b35c15e677045d0830535cf389aa730f67c9f073",
+            "sha256": "aaca7292876b8a2b2c4c47eca2e208ddf1bb84785cdfd929d6e45bbdfbf4e934"
+          },
+          {
+            "path": "data/texture/effect/thunder_center.bmp",
+            "canonicalPath": "data/texture/effect/thunder_center.bmp",
+            "blob": "d0c4efb50756f9fadfdb6ee6f41c7b31e50ac8da",
+            "sha256": "1fcfc7ad3a49b381b9da39818569ad1212a4ec7caf48fc0f3a9578654deaf904"
+          },
+          {
+            "path": "data/texture/effect/thunder_pang.bmp",
+            "canonicalPath": "data/texture/effect/thunder_pang.bmp",
+            "blob": "616b92bf487d11e036e4aa942cf892b845f2f93c",
+            "sha256": "6e07d4bfa16e8ccd579b8b6f602f90187d85501becffde79c9961d048b2e9c9c"
+          },
+          {
+            "path": "data/texture/effect/wing1.bmp",
+            "canonicalPath": "data/texture/effect/wing1.bmp",
+            "blob": "b96b33a5e9c26f4943a9e93dbd60eb4feee0159a",
+            "sha256": "3584891ace8b4d8a6c30ddcb4b9ceb35ac706c1ae2974e6e3b51f604d50ca615"
+          },
+          {
+            "path": "data/texture/effect/wing2.bmp",
+            "canonicalPath": "data/texture/effect/wing2.bmp",
+            "blob": "d600a862a4c6af5e8bbee1e37bafc2ee0e245cf6",
+            "sha256": "a9d1cde89788c5e2a5db8f639e962dd5df9b5707af1325020fd1ba47f3e506f5"
+          },
+          {
+            "path": "data/texture/effect/wing3.bmp",
+            "canonicalPath": "data/texture/effect/wing3.bmp",
+            "blob": "e68cbf5f5a99bd1a6a62619053daf3f6a38cc96e",
+            "sha256": "3a91fdacedb22cf7fcb6b814d3c8ccb481c84ca28b393edd1a28dd50c373bfe4"
+          },
+          {
+            "path": "data/texture/effect/wing4.bmp",
+            "canonicalPath": "data/texture/effect/wing4.bmp",
+            "blob": "3702dea37e6de57e2ae576bfb844c7c5351c0b0e",
+            "sha256": "283de2edf14a7b19bc4adbd90280a70975705a6c4857503c7e1e76bebccb7c94"
+          }
+        ]
+      },
+      "bytes": 75890,
+      "sha256": "79dd0d398e2fe4b5b28b22967783dd288acd0999eb4847fbc69ff91907a074a0"
+    },
+    "vermilion": {
+      "file": "vermilion.webp",
+      "n": 27,
+      "cols": 5,
+      "rows": 6,
+      "w": 150,
+      "h": 112,
+      "fps": 6.67,
+      "u": 5.333,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/lord.str",
+        "blob": "33f582405d78a626f0bbf62c73973e7f4532ec63",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/lord.str",
+            "canonicalPath": "data/texture/effect/lord.str",
+            "blob": "33f582405d78a626f0bbf62c73973e7f4532ec63",
+            "sha256": "29a88619cad70cbe451323726e8d4a581b82f309de007bc2526f55b720416427"
+          },
+          {
+            "path": "data/texture/effect/blast_stick.bmp",
+            "canonicalPath": "data/texture/effect/blast_stick.bmp",
+            "blob": "845d2fab84863e45f92a52f0f05ed1be1e18ddff",
+            "sha256": "0dfd7a73efd5306909f9a045aa49f99a86632df7e2db37c4fcf20042ae4e806d"
+          },
+          {
+            "path": "data/texture/effect/explosive_1_128.bmp",
+            "canonicalPath": "data/texture/effect/explosive_1_128.bmp",
+            "blob": "4151b25a3771b673bd8176135db4f4db0ec9f611",
+            "sha256": "d562b9a2849bb86bb570c57b2cd4df88badee1ed3a3ad23260392dedbe160800"
+          },
+          {
+            "path": "data/texture/effect/freeze_ice_part.bmp",
+            "canonicalPath": "data/texture/effect/freeze_ice_part.bmp",
+            "blob": "e4210905be7e96691bbcb843105b3ea960c1442e",
+            "sha256": "8fbf0b3900749f27a23ec3c1022d01ed7cc027705c3c25d10fe46bd00578c618"
+          },
+          {
+            "path": "data/texture/effect/lord_blast_a.bmp",
+            "canonicalPath": "data/texture/effect/lord_blast_a.bmp",
+            "blob": "6c9519ccbf9a9f719c4dd47a1c86ed40ca612e5c",
+            "sha256": "26c35a903a0606977c65b7c9de3b075c7b11fca88be40235d6ed42cd9e6341e2"
+          },
+          {
+            "path": "data/texture/effect/lord_blast_b.bmp",
+            "canonicalPath": "data/texture/effect/lord_blast_b.bmp",
+            "blob": "41b0fe67d82c7ed92234cac25bd305414e8ad125",
+            "sha256": "28fc5b8062d9cf123bded59319c4ffd25a57c90bdc3565e855b9a704be1f13a5"
+          },
+          {
+            "path": "data/texture/effect/lord_blast_c.bmp",
+            "canonicalPath": "data/texture/effect/lord_blast_c.bmp",
+            "blob": "22a2596fc7e9d14c353a7846379b5250aa273a0a",
+            "sha256": "4a3ca2a44987f53d3b50f1bc7b4bb0a451fbdc4c3113e5376f4b550b8ebde96e"
+          },
+          {
+            "path": "data/texture/effect/lord_stick_a.bmp",
+            "canonicalPath": "data/texture/effect/lord_stick_a.bmp",
+            "blob": "af1f1820361b285491cf4e9cf6e4dd212758977d",
+            "sha256": "46b4be42032a57c3f5e023a2fb090e39bb5264c639754ceb048e132053aa27b2"
+          },
+          {
+            "path": "data/texture/effect/lord_stick_b.bmp",
+            "canonicalPath": "data/texture/effect/lord_stick_b.bmp",
+            "blob": "c7df69665946cc22a93df6f81810b32918983a48",
+            "sha256": "ce31f6c9943814b88f3229dd69ebf9962c0ce830f86051f7f947e5cafe14cf53"
+          },
+          {
+            "path": "data/texture/effect/lord_stick_c.bmp",
+            "canonicalPath": "data/texture/effect/lord_stick_c.bmp",
+            "blob": "9acd8a07098fb6a7fe232f602e4a59869b83ddde",
+            "sha256": "7f08b5c730c52b27f0a840728e1b0693ac4a350cdcb897e5b1fb0bba12b587e2"
+          },
+          {
+            "path": "data/texture/effect/lord_stick_e.bmp",
+            "canonicalPath": "data/texture/effect/lord_stick_e.bmp",
+            "blob": "cdd13b3b921dcfed0527edf130080d0ea4f46be0",
+            "sha256": "d73331d518b952c888aaa661a53977d166ae4f53f1c71e0ba9536591a5eb1d78"
+          },
+          {
+            "path": "data/texture/effect/lord_stick_f.bmp",
+            "canonicalPath": "data/texture/effect/lord_stick_f.bmp",
+            "blob": "ffc187c931a25a0701991da3d7ce8f9321dc8356",
+            "sha256": "c9ce58354ed765618e07544e5b4dc79f7db3113d4efe22eeecb3bf7a7594743e"
+          },
+          {
+            "path": "data/texture/effect/lord_stick_g.bmp",
+            "canonicalPath": "data/texture/effect/lord_stick_g.bmp",
+            "blob": "e0df172da424c492e14891bdb10e3de584f9e1a2",
+            "sha256": "310950e24ef07ae596c129c513f9e72f2be3de874865fadf08a5f3b9a3bb1e73"
+          },
+          {
+            "path": "data/texture/effect/lord_stick_h.bmp",
+            "canonicalPath": "data/texture/effect/lord_stick_h.bmp",
+            "blob": "ffc0e2222686642ae3f0b8d693ca738ca0eba7f9",
+            "sha256": "ee9786fec1ed06e7f1887a7aba5b7e8871b6498f511f722b9a0e61ff8ec8be80"
+          },
+          {
+            "path": "data/texture/effect/lord_stick_plazma_a.bmp",
+            "canonicalPath": "data/texture/effect/lord_stick_plazma_a.bmp",
+            "blob": "69cd3738c99e9b802dfccbc0930c5601f9fde3be",
+            "sha256": "972dae3695874135bc00d25d1f00278a3fc9124278b13bcb8929bd437033dfd9"
+          },
+          {
+            "path": "data/texture/effect/lord_stick_plazma_b.bmp",
+            "canonicalPath": "data/texture/effect/lord_stick_plazma_b.bmp",
+            "blob": "872eb7ade257af75c50afa8c7b76985407cbcfa4",
+            "sha256": "6f6a24ea5c831064dfe863b8824ad71d17d48db7cafee02dc4644cc670a94e5a"
+          },
+          {
+            "path": "data/texture/effect/lord_stick_plazma_c.bmp",
+            "canonicalPath": "data/texture/effect/lord_stick_plazma_c.bmp",
+            "blob": "5cea943544db47f27dba68134dc15d486646b102",
+            "sha256": "15018b2d020b610c37958bef939ae5465e83bd7cc0a910d3d1e04c17862b4ccd"
+          },
+          {
+            "path": "data/texture/effect/plazma_a.bmp",
+            "canonicalPath": "data/texture/effect/plazma_a.bmp",
+            "blob": "d70a5670b2c0bd13aabb670bf3bf78567823a4be",
+            "sha256": "4c98995ab18aed85355292bae1f054f8781cac1b7c491a60959cf23575acba42"
+          }
+        ]
+      },
+      "bytes": 185902,
+      "sha256": "28105f02281dce63f73daf59dc71124744cb3fb218692dcf0c9b138608c612a3"
+    },
+    "meteor-strike": {
+      "file": "meteor-strike.webp",
+      "n": 16,
+      "cols": 4,
+      "rows": 4,
+      "w": 150,
+      "h": 112,
+      "fps": 10,
+      "u": 4.744,
+      "ox": 0.439,
+      "oy": 0.562,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/meteor1.str",
+        "blob": "43bf6fc97da8838feb84e7b5d540f762f0775c4e",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/meteor1.str",
+            "canonicalPath": "data/texture/effect/meteor1.str",
+            "blob": "43bf6fc97da8838feb84e7b5d540f762f0775c4e",
+            "sha256": "ad22033ee9422a31538de86448b1a7563241f2faee51ae17a7bda11e603dc601"
+          },
+          {
+            "path": "data/texture/effect/blast_stick.bmp",
+            "canonicalPath": "data/texture/effect/blast_stick.bmp",
+            "blob": "845d2fab84863e45f92a52f0f05ed1be1e18ddff",
+            "sha256": "0dfd7a73efd5306909f9a045aa49f99a86632df7e2db37c4fcf20042ae4e806d"
+          },
+          {
+            "path": "data/texture/effect/explosive_1_128.bmp",
+            "canonicalPath": "data/texture/effect/explosive_1_128.bmp",
+            "blob": "4151b25a3771b673bd8176135db4f4db0ec9f611",
+            "sha256": "d562b9a2849bb86bb570c57b2cd4df88badee1ed3a3ad23260392dedbe160800"
+          },
+          {
+            "path": "data/texture/effect/fire_blast.bmp",
+            "canonicalPath": "data/texture/effect/fire_blast.bmp",
+            "blob": "08312e4cf3ebfeebc1fedee73074db8075759e3b",
+            "sha256": "879eb4f3b1743cb4788fbeb762c13d39139c2f8e3508a6aafcabf619429e5a62"
+          },
+          {
+            "path": "data/texture/effect/fire_fall_b.bmp",
+            "canonicalPath": "data/texture/effect/fire_fall_b.bmp",
+            "blob": "30f4de2cd36f90ed8c14f8616baab54f8646ba05",
+            "sha256": "4e03090d6ad3de6a580ae34384910ddefcb5b2b5a95e9e97b63b63eaac319f1e"
+          },
+          {
+            "path": "data/texture/effect/fire_smoke_b.bmp",
+            "canonicalPath": "data/texture/effect/fire_smoke_b.bmp",
+            "blob": "89418731914ccf80f4962f4d40d56544d81e45b6",
+            "sha256": "751807cee2171879d8c0ea8fffe67735148d43936d7c5d27981621f35367b079"
+          },
+          {
+            "path": "data/texture/effect/lord_blast_c.bmp",
+            "canonicalPath": "data/texture/effect/lord_blast_c.bmp",
+            "blob": "22a2596fc7e9d14c353a7846379b5250aa273a0a",
+            "sha256": "4a3ca2a44987f53d3b50f1bc7b4bb0a451fbdc4c3113e5376f4b550b8ebde96e"
+          },
+          {
+            "path": "data/texture/effect/meteo_comet_b.bmp",
+            "canonicalPath": "data/texture/effect/meteo_comet_b.bmp",
+            "blob": "e7d6eef2c9f297ebe8332680c99ce106bc69181f",
+            "sha256": "4736602f0740a1fa528078693a7f0d658a5c7fa3dae8ce8487c2d486eae3395f"
+          },
+          {
+            "path": "data/texture/effect/meteo_comet_d.bmp",
+            "canonicalPath": "data/texture/effect/meteo_comet_d.bmp",
+            "blob": "90bde345e82b7dbff661a143c817e4a5cf460791",
+            "sha256": "2b18ea432b953b7bc399d8e1e28d244c3308ce620a9a91be1049a76de5d408c4"
+          },
+          {
+            "path": "data/texture/effect/meteo_comet_e.bmp",
+            "canonicalPath": "data/texture/effect/meteo_comet_e.bmp",
+            "blob": "79187dc16975b45fe385efde25ae6422aac7e3d9",
+            "sha256": "5acc1645aadc2340994457ebe0e9292de4d3f38c023f7296352dd38208ca1ae5"
+          }
+        ]
+      },
+      "bytes": 66796,
+      "sha256": "2ff2c39d4d6290003928860ba6203a67714583b4e38d7033a5b8e2a9ee5b0de4"
+    },
+    "chain-lightning": {
+      "file": "chain-lightning.webp",
+      "n": 12,
+      "cols": 4,
+      "rows": 3,
+      "w": 150,
+      "h": 140,
+      "fps": 20,
+      "u": 5.333,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/chainlight.str",
+        "blob": "344c0159067cc9e5782cd83481e4b0ed05bc5e88",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/chainlight.str",
+            "canonicalPath": "data/texture/effect/chainlight.str",
+            "blob": "344c0159067cc9e5782cd83481e4b0ed05bc5e88",
+            "sha256": "efbd416eb495ad296dd3605aefd0e524b80e9de8b6725c8e34cc9cdf2b726c34"
+          },
+          {
+            "path": "data/texture/effect/lens_b.bmp",
+            "canonicalPath": "data/texture/effect/lens_b.bmp",
+            "blob": "85f05f14880a90ec5d898bcbc62cd110720538e3",
+            "sha256": "b12d5ea3bfbc51fcb9df32cb921b95466ebaa50ccb3f9c8c3ca8bb381d926c02"
+          },
+          {
+            "path": "data/texture/effect/light_bang_a.bmp",
+            "canonicalPath": "data/texture/effect/light_bang_a.bmp",
+            "blob": "4730960f6e40b77dbb9e5a985a0a0a248ba22bd6",
+            "sha256": "c2c73a63fadb1061dbb1b239cf64de9cb8fa4b26cc251c1ae6c8de435708baae"
+          },
+          {
+            "path": "data/texture/effect/light_bang_b.bmp",
+            "canonicalPath": "data/texture/effect/light_bang_b.bmp",
+            "blob": "e66c18c2f9980621ff2220c66299bdc3d595d12d",
+            "sha256": "b8a2ab14db46d6cf8223e97cf376c27db9fefe3c6142451efc14ef8692435803"
+          },
+          {
+            "path": "data/texture/effect/shockwave_c.bmp",
+            "canonicalPath": "data/texture/effect/shockwave_c.bmp",
+            "blob": "30321d5d274c6c46710ce5ce2cdd713cddf338cf",
+            "sha256": "14142e8bffce698bcf781d129648740694a9750ea9bcf1cc6ca75c741e57055a"
+          },
+          {
+            "path": "data/texture/effect/shockwave_d.bmp",
+            "canonicalPath": "data/texture/effect/shockwave_d.bmp",
+            "blob": "3eeadc136901178ef7eb4ecbf4c68a6ad5ce3e86",
+            "sha256": "12d1df473aca24afe5bf3f31843b9764384000ff01323b02717ee6c7692bf5b7"
+          },
+          {
+            "path": "data/texture/effect/shockwave_e.bmp",
+            "canonicalPath": "data/texture/effect/shockwave_e.bmp",
+            "blob": "81eb1e797d03f45b898ac9f268c6159e019b3e70",
+            "sha256": "566234783e2474942ef34a7a98cc8ce40dfa7b33ac473953a2c4a8b1ca440032"
+          }
+        ]
+      },
+      "bytes": 48722,
+      "sha256": "d4d11499ee7c5514e19e0d668c6203f08c113a5a2b39d1508c7e85d5e6964a77"
+    },
+    "spell-break": {
+      "file": "spell-break.webp",
+      "n": 16,
+      "cols": 4,
+      "rows": 4,
+      "w": 150,
+      "h": 150,
+      "fps": 20,
+      "u": 4.444,
+      "ox": 0.456,
+      "oy": 0.6,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/spell.str",
+        "blob": "0137686535b1e1f3d80b35a0c602628043d29899",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/spell.str",
+            "canonicalPath": "data/texture/effect/spell.str",
+            "blob": "0137686535b1e1f3d80b35a0c602628043d29899",
+            "sha256": "724a50975af05ba6bd6ed147966112ff32c10b0fd284d840cdfcf81f121d448e"
+          },
+          {
+            "path": "data/texture/effect/light_bang_a.bmp",
+            "canonicalPath": "data/texture/effect/light_bang_a.bmp",
+            "blob": "4730960f6e40b77dbb9e5a985a0a0a248ba22bd6",
+            "sha256": "c2c73a63fadb1061dbb1b239cf64de9cb8fa4b26cc251c1ae6c8de435708baae"
+          },
+          {
+            "path": "data/texture/effect/light_bang_b.bmp",
+            "canonicalPath": "data/texture/effect/light_bang_b.bmp",
+            "blob": "e66c18c2f9980621ff2220c66299bdc3d595d12d",
+            "sha256": "b8a2ab14db46d6cf8223e97cf376c27db9fefe3c6142451efc14ef8692435803"
+          },
+          {
+            "path": "data/texture/effect/pika02.bmp",
+            "canonicalPath": "data/texture/effect/pika02.bmp",
+            "blob": "59e699da87ef4341d9acda901758dc453f7e6823",
+            "sha256": "06e50bc02ebd8cb3c859639d0dc08a5d4ca5ed98f7d8100c56bcc2ff9294205d"
+          }
+        ]
+      },
+      "bytes": 68306,
+      "sha256": "c26f90ed7f1556a746e28d9df1cdd24eaa30d76368f9044cf480387cdb3dd42f"
+    },
+    "skid-trap": {
+      "file": "skid-trap.webp",
+      "n": 18,
+      "cols": 4,
+      "rows": 5,
+      "w": 150,
+      "h": 83,
+      "fps": 10,
+      "u": 2.267,
+      "ox": 0.5,
+      "oy": 0.794,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/skidtrap.str",
+        "blob": "635a7910fd215d33a20741a0f9f180eb0467a019",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/skidtrap.str",
+            "canonicalPath": "data/texture/effect/skidtrap.str",
+            "blob": "635a7910fd215d33a20741a0f9f180eb0467a019",
+            "sha256": "ea8d493fdf0096839c06d4b6c7b8ba897a8af0fd29edadf74bd2568f12e78e4a"
+          },
+          {
+            "path": "data/texture/effect/skid.bmp",
+            "canonicalPath": "data/texture/effect/skid.bmp",
+            "blob": "0d44852b35933af5e89f3975a00082db45b02740",
+            "sha256": "3521f6bd070f0ec63c760dba59672d9e75b92d5371445012a32d3ff6ecab948c"
+          }
+        ]
+      },
+      "bytes": 16874,
+      "sha256": "ff01bc325da4149fd114130189b0aa432539eb77ffd58b43c331eef5c5b2da0a"
+    },
+    "land-mine": {
+      "file": "land-mine.webp",
+      "n": 29,
+      "cols": 6,
+      "rows": 5,
+      "w": 137,
+      "h": 150,
+      "fps": 20,
+      "u": 5.278,
+      "ox": 0.492,
+      "oy": 0.505,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/landmine.str",
+        "blob": "0e9f9f56630acbddc08139a6429cd87c2ff764ab",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/landmine.str",
+            "canonicalPath": "data/texture/effect/landmine.str",
+            "blob": "0e9f9f56630acbddc08139a6429cd87c2ff764ab",
+            "sha256": "c4f5865042c7594a45e5691c926f87447ba250c8ed4ef790f07c115aaa534924"
+          },
+          {
+            "path": "data/texture/effect/blast_stick.bmp",
+            "canonicalPath": "data/texture/effect/blast_stick.bmp",
+            "blob": "845d2fab84863e45f92a52f0f05ed1be1e18ddff",
+            "sha256": "0dfd7a73efd5306909f9a045aa49f99a86632df7e2db37c4fcf20042ae4e806d"
+          },
+          {
+            "path": "data/texture/effect/fire_blast.bmp",
+            "canonicalPath": "data/texture/effect/fire_blast.bmp",
+            "blob": "08312e4cf3ebfeebc1fedee73074db8075759e3b",
+            "sha256": "879eb4f3b1743cb4788fbeb762c13d39139c2f8e3508a6aafcabf619429e5a62"
+          },
+          {
+            "path": "data/texture/effect/fire_smoke_b.bmp",
+            "canonicalPath": "data/texture/effect/fire_smoke_b.bmp",
+            "blob": "89418731914ccf80f4962f4d40d56544d81e45b6",
+            "sha256": "751807cee2171879d8c0ea8fffe67735148d43936d7c5d27981621f35367b079"
+          },
+          {
+            "path": "data/texture/effect/lord_blast_d.bmp",
+            "canonicalPath": "data/texture/effect/lord_blast_d.bmp",
+            "blob": "e9d8a10388508d2c83a6f56845093266b6966f56",
+            "sha256": "1d50dd5096851ebc6fab4a8241cdb6fe2ce8c36e208fdf20737c556671168bad"
+          }
+        ]
+      },
+      "bytes": 122248,
+      "sha256": "f3db59d0ca0431e3712068b53bba4d20cfc5b93aad19a9c9ff352db4c9600a86"
+    },
+    "claymore": {
+      "file": "claymore.webp",
+      "n": 17,
+      "cols": 4,
+      "rows": 5,
+      "w": 150,
+      "h": 130,
+      "fps": 20,
+      "u": 4.489,
+      "ox": 0.505,
+      "oy": 0.5,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/claymore.str",
+        "blob": "50d67212b69885cb4a62a3b366a9f5122cdb387d",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/claymore.str",
+            "canonicalPath": "data/texture/effect/claymore.str",
+            "blob": "50d67212b69885cb4a62a3b366a9f5122cdb387d",
+            "sha256": "12e625ceba14a551d34c266126c2c084986c5c15ebba22cfe269317a89cf679b"
+          },
+          {
+            "path": "data/texture/effect/fire_blast.bmp",
+            "canonicalPath": "data/texture/effect/fire_blast.bmp",
+            "blob": "08312e4cf3ebfeebc1fedee73074db8075759e3b",
+            "sha256": "879eb4f3b1743cb4788fbeb762c13d39139c2f8e3508a6aafcabf619429e5a62"
+          },
+          {
+            "path": "data/texture/effect/fire_smoke_b.bmp",
+            "canonicalPath": "data/texture/effect/fire_smoke_b.bmp",
+            "blob": "89418731914ccf80f4962f4d40d56544d81e45b6",
+            "sha256": "751807cee2171879d8c0ea8fffe67735148d43936d7c5d27981621f35367b079"
+          },
+          {
+            "path": "data/texture/effect/lord_blast_c.bmp",
+            "canonicalPath": "data/texture/effect/lord_blast_c.bmp",
+            "blob": "22a2596fc7e9d14c353a7846379b5250aa273a0a",
+            "sha256": "4a3ca2a44987f53d3b50f1bc7b4bb0a451fbdc4c3113e5376f4b550b8ebde96e"
+          },
+          {
+            "path": "data/texture/effect/lord_blast_d.bmp",
+            "canonicalPath": "data/texture/effect/lord_blast_d.bmp",
+            "blob": "e9d8a10388508d2c83a6f56845093266b6966f56",
+            "sha256": "1d50dd5096851ebc6fab4a8241cdb6fe2ce8c36e208fdf20737c556671168bad"
+          },
+          {
+            "path": "data/texture/effect/pokjuk_c.bmp",
+            "canonicalPath": "data/texture/effect/pokjuk_c.bmp",
+            "blob": "29613597aa70ab180d28c90882b9adcd3a87ae3a",
+            "sha256": "3c1ea06bfe7c7a29a4ad683831a20f1c2c33ebee4f5e46d36581dd09ce71b746"
+          }
+        ]
+      },
+      "bytes": 69020,
+      "sha256": "bb09f45105770619b74db9c187bb81844a5188dbdf8463f71a5859ddfc7bb40f"
+    },
+    "hammer-fall": {
+      "file": "hammer-fall.webp",
+      "n": 26,
+      "cols": 5,
+      "rows": 6,
+      "w": 150,
+      "h": 108,
+      "fps": 20,
+      "u": 5.1,
+      "ox": 0.498,
+      "oy": 0.523,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/crashearth.str",
+        "blob": "9026c958f71189aae8c932e36f4fdd74f45f2e67",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/crashearth.str",
+            "canonicalPath": "data/texture/effect/crashearth.str",
+            "blob": "9026c958f71189aae8c932e36f4fdd74f45f2e67",
+            "sha256": "03a014f7d3732a551a1b219a45c07c72432018ae60acf8cb97ea326c01bcb730"
+          },
+          {
+            "path": "data/texture/effect/explosive_1_128.bmp",
+            "canonicalPath": "data/texture/effect/explosive_1_128.bmp",
+            "blob": "4151b25a3771b673bd8176135db4f4db0ec9f611",
+            "sha256": "d562b9a2849bb86bb570c57b2cd4df88badee1ed3a3ad23260392dedbe160800"
+          },
+          {
+            "path": "data/texture/effect/hammer.bmp",
+            "canonicalPath": "data/texture/effect/hammer.bmp",
+            "blob": "c555ef2fece474b18f1208d34fd5e16a5ce691ba",
+            "sha256": "6ce11ce7fd1a35432c7caab2aefce699fd9773604d325e2fc18167aa097f8b7e"
+          },
+          {
+            "path": "data/texture/effect/lord_blast_f.bmp",
+            "canonicalPath": "data/texture/effect/lord_blast_f.bmp",
+            "blob": "71ec61b22e3d6809d46c93d1609ffaecb1b3ed49",
+            "sha256": "9773faf32f0366dd9fc73f41f57772c4df96ddac0be97a4c55961c2334ff1921"
+          },
+          {
+            "path": "data/texture/effect/smoke_mud.bmp",
+            "canonicalPath": "data/texture/effect/smoke_mud.bmp",
+            "blob": "49d5b1fdc3dbef0c4c882a3090c963589e6c1448",
+            "sha256": "9558c892ae62831fb4865aa52a457245d53404d49466d59c229b672dbd6b9973"
+          },
+          {
+            "path": "data/texture/effect/storn_a.bmp",
+            "canonicalPath": "data/texture/effect/storn_a.bmp",
+            "blob": "734d762d01a66db628c33e7b85e3ba31bf7d6ba6",
+            "sha256": "18d31ba1883775085bcf0069ef1e03e730e121bef20f4737d86d8a39473fbf4e"
+          }
+        ]
+      },
+      "bytes": 88568,
+      "sha256": "ba76359af52263d4c5522f0b1b3650df4c3ec1cc3bd0a66b65e97af0e4a49c43"
+    },
+    "weapon-perfection": {
+      "file": "weapon-perfection.webp",
+      "n": 17,
+      "cols": 5,
+      "rows": 4,
+      "w": 150,
+      "h": 142,
+      "fps": 10,
+      "u": 4.678,
+      "ox": 0.499,
+      "oy": 0.556,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/weaponperfection.str",
+        "blob": "d1fde77562f864eae3a693f4cce2bbfdece39b80",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/weaponperfection.str",
+            "canonicalPath": "data/texture/effect/weaponperfection.str",
+            "blob": "d1fde77562f864eae3a693f4cce2bbfdece39b80",
+            "sha256": "84270c45c9937045491e9010e11ad0de886e58f722146c6315e299853a9f3adb"
+          },
+          {
+            "path": "data/texture/effect/black_sword.bmp",
+            "canonicalPath": "data/texture/effect/black_sword.bmp",
+            "blob": "c61f0de7f208806766185dffe766bd946539371f",
+            "sha256": "aad52ea2cd73ebda78efd2af644d40beaff5bc0d97a52a383f5e8050f4bbe755"
+          },
+          {
+            "path": "data/texture/effect/lord_blast_e.bmp",
+            "canonicalPath": "data/texture/effect/lord_blast_e.bmp",
+            "blob": "037ddb499883ab5987538faf19e76811f8105cea",
+            "sha256": "24f56894a1d443873765a0ba4f7fecfcaa51651b00ab135066955922e0bd99e7"
+          },
+          {
+            "path": "data/texture/effect/ring.bmp",
+            "canonicalPath": "data/texture/effect/ring.bmp",
+            "blob": "0072816b4b9d23aa199693888ff073ff8b490659",
+            "sha256": "071355fdcffe5f9b2b37557ff37bfd5221b4dacd4f692397cb0e6a032549d2b3"
+          }
+        ]
+      },
+      "bytes": 41978,
+      "sha256": "50a6a1fa6cc8a3c28d323c93d6ef96047f4e66a9d31e88179712923952e50a3f"
+    },
+    "maximize-power": {
+      "file": "maximize-power.webp",
+      "n": 18,
+      "cols": 5,
+      "rows": 4,
+      "w": 150,
+      "h": 140,
+      "fps": 10,
+      "u": 5.1,
+      "ox": 0.499,
+      "oy": 0.523,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/maximizepower.str",
+        "blob": "f9ee69b55ee834b5d186edc093855cd70c65df60",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/maximizepower.str",
+            "canonicalPath": "data/texture/effect/maximizepower.str",
+            "blob": "f9ee69b55ee834b5d186edc093855cd70c65df60",
+            "sha256": "594a06f8291317f9df9fafaa635d46636bc8ac007244f484659e01c7cf0d3c12"
+          },
+          {
+            "path": "data/texture/effect/black_sword.bmp",
+            "canonicalPath": "data/texture/effect/black_sword.bmp",
+            "blob": "c61f0de7f208806766185dffe766bd946539371f",
+            "sha256": "aad52ea2cd73ebda78efd2af644d40beaff5bc0d97a52a383f5e8050f4bbe755"
+          },
+          {
+            "path": "data/texture/effect/lord_blast_e.bmp",
+            "canonicalPath": "data/texture/effect/lord_blast_e.bmp",
+            "blob": "037ddb499883ab5987538faf19e76811f8105cea",
+            "sha256": "24f56894a1d443873765a0ba4f7fecfcaa51651b00ab135066955922e0bd99e7"
+          },
+          {
+            "path": "data/texture/effect/magic_ring_a_s.bmp",
+            "canonicalPath": "data/texture/effect/magic_ring_a_s.bmp",
+            "blob": "bbe24992a7f314cf656ba6eaa80fe098a84c4376",
+            "sha256": "5d226541bfe79674a236ada598f650fc413129eb59b67556201afbb228ed1141"
+          }
+        ]
+      },
+      "bytes": 116982,
+      "sha256": "9aa082b67ef3078abd19a0ad058d953649e55020adff14c85c739d028a379f38"
+    },
+    "melt-down": {
+      "file": "melt-down.webp",
+      "n": 23,
+      "cols": 5,
+      "rows": 5,
+      "w": 150,
+      "h": 138,
+      "fps": 10,
+      "u": 4.656,
+      "ox": 0.519,
+      "oy": 0.573,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/melt.str",
+        "blob": "77fbc21f3679c9e381ee7ef7b2e8799d1a48a46f",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/melt.str",
+            "canonicalPath": "data/texture/effect/melt.str",
+            "blob": "77fbc21f3679c9e381ee7ef7b2e8799d1a48a46f",
+            "sha256": "ee4b7977c57be2819dee6516230dccef8366567890d233c7c68ae99f6dbd6495"
+          },
+          {
+            "path": "data/texture/effect/black_sword.bmp",
+            "canonicalPath": "data/texture/effect/black_sword.bmp",
+            "blob": "c61f0de7f208806766185dffe766bd946539371f",
+            "sha256": "aad52ea2cd73ebda78efd2af644d40beaff5bc0d97a52a383f5e8050f4bbe755"
+          },
+          {
+            "path": "data/texture/effect/invenom_ring.bmp",
+            "canonicalPath": "data/texture/effect/invenom_ring.bmp",
+            "blob": "3d972a3df53f2aea5097d346fe201b5b2f42e98a",
+            "sha256": "a01fa17a7f8b5706790ac91fe05e06f5ea10fef6bfe2e71e81f473e41e5c8a40"
+          },
+          {
+            "path": "data/texture/effect/melt_down.bmp",
+            "canonicalPath": "data/texture/effect/melt_down.bmp",
+            "blob": "7510b58c930dabbe27321af85718bb304f00d12f",
+            "sha256": "ec8047cbc5ef5e98c1e4df663ea762beae952532a8129e25de524177133da1ca"
+          },
+          {
+            "path": "data/texture/effect/saslee.bmp",
+            "canonicalPath": "data/texture/effect/saslee.bmp",
+            "blob": "ffade8e79df8b19521a87afc2be017d6becfae8d",
+            "sha256": "0b6acefd2ec5378dc78ca9db79a5c4042c631fbb1b8c0f68769e63112889bd85"
+          },
+          {
+            "path": "data/texture/effect/shield.bmp",
+            "canonicalPath": "data/texture/effect/shield.bmp",
+            "blob": "f66b6dcbc907eca471586f3d0fd61d718c248ef4",
+            "sha256": "a4aca578e5a654a3c2418b198d39442e0df3b4f18fa3479e00850413984a4390"
+          },
+          {
+            "path": "data/texture/effect/thunder_pang.bmp",
+            "canonicalPath": "data/texture/effect/thunder_pang.bmp",
+            "blob": "616b92bf487d11e036e4aa942cf892b845f2f93c",
+            "sha256": "6e07d4bfa16e8ccd579b8b6f602f90187d85501becffde79c9961d048b2e9c9c"
+          }
+        ]
+      },
+      "bytes": 86056,
+      "sha256": "5a97af99da1ab816f4e4e9b1cc030a606574f573f7e210e62b8bee716e16d132"
+    },
+    "steal-coin": {
+      "file": "steal-coin.webp",
+      "n": 19,
+      "cols": 5,
+      "rows": 4,
+      "w": 146,
+      "h": 150,
+      "fps": 20,
+      "u": 2.767,
+      "ox": 0.399,
+      "oy": 0.94,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/steal_coin.str",
+        "blob": "9b06cf9ee9c4ed978b830eaaa49271e675303be0",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/steal_coin.str",
+            "canonicalPath": "data/texture/effect/steal_coin.str",
+            "blob": "9b06cf9ee9c4ed978b830eaaa49271e675303be0",
+            "sha256": "f47bd5140ae06beed16929750ecef10fc800894a9b0347f0930817ef29c46c01"
+          },
+          {
+            "path": "data/texture/effect/coin_a.bmp",
+            "canonicalPath": "data/texture/effect/coin_a.bmp",
+            "blob": "791c08dfd5c48200cf183d771d118833c06a9763",
+            "sha256": "ecc94ceb21acaba318e6fe2465e977dcc2462ddb0e6b9f88b85eb69294dd093e"
+          },
+          {
+            "path": "data/texture/effect/coin_b.bmp",
+            "canonicalPath": "data/texture/effect/coin_b.bmp",
+            "blob": "487574e87b5770fc3b56f9ea92b0a60ffbf06cc8",
+            "sha256": "5c524bd094abf430841cad69efe50e558c7e0647cac8f96e6a25ecd2efb16e4e"
+          },
+          {
+            "path": "data/texture/effect/coin_c.bmp",
+            "canonicalPath": "data/texture/effect/coin_c.bmp",
+            "blob": "201a17cad33b6ce8835869e780d2454203407ac9",
+            "sha256": "009efe1f5c1bd30669bf878ec550d7e83feb1fb79fb7c7ce990011dbc9c008d2"
+          },
+          {
+            "path": "data/texture/effect/coin_e.bmp",
+            "canonicalPath": "data/texture/effect/coin_e.bmp",
+            "blob": "0c6152ad602a5c56ca0065e9ab3d8bc4d2886e3f",
+            "sha256": "8a13c623518134843e42d04b96c52b847513f6382a941bcaf359059e6c0c15b9"
+          },
+          {
+            "path": "data/texture/effect/pocket.bmp",
+            "canonicalPath": "data/texture/effect/pocket.bmp",
+            "blob": "0e764df3bb905b2791172b4c5d5f3fd2875e9aa8",
+            "sha256": "6628512c31c8b74a27287b43b9c91f92afb407028bf69a818168016b77cadde3"
+          }
+        ]
+      },
+      "bytes": 27604,
+      "sha256": "b4aebe7e2aeffb2deefb74b408a26f2a0d5a16311a0661be62081a0da890fd77"
+    },
+    "crimson-flower": {
+      "file": "crimson-flower.webp",
+      "n": 9,
+      "cols": 3,
+      "rows": 3,
+      "w": 150,
+      "h": 109,
+      "fps": 20,
+      "u": 3.6,
+      "ox": 0.5,
+      "oy": 0.352,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/firehit.str",
+        "blob": "62ff5284df00fdfbc02c0ecab2b5fd007b2a26dd",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/firehit.str",
+            "canonicalPath": "data/texture/effect/firehit.str",
+            "blob": "62ff5284df00fdfbc02c0ecab2b5fd007b2a26dd",
+            "sha256": "dc4600af1b634a1ba0d4ef7253c310764d149530c33c568760b05fbe44f59f2d"
+          },
+          {
+            "path": "data/texture/effect/firering.bmp",
+            "canonicalPath": "data/texture/effect/firering.bmp",
+            "blob": "88ef8b4ad1c3fec3a359ca3fa8831f60fc0f3f56",
+            "sha256": "3aa8e9f885c571c7028ebee4058f97d8a2ef60a26677fb23f6ecf7bc682191d9"
+          },
+          {
+            "path": "data/texture/effect/invenom_ring.bmp",
+            "canonicalPath": "data/texture/effect/invenom_ring.bmp",
+            "blob": "3d972a3df53f2aea5097d346fe201b5b2f42e98a",
+            "sha256": "a01fa17a7f8b5706790ac91fe05e06f5ea10fef6bfe2e71e81f473e41e5c8a40"
+          },
+          {
+            "path": "data/texture/effect/lens_r.bmp",
+            "canonicalPath": "data/texture/effect/lens_r.bmp",
+            "blob": "5d97502af284a63f68c1909377a4ad6e978c06d9",
+            "sha256": "4a745cd24e749c6c382348212b0d99f3b5c1224a259e2e629e3cee5242935072"
+          },
+          {
+            "path": "data/texture/effect/pokjuk_c.bmp",
+            "canonicalPath": "data/texture/effect/pokjuk_c.bmp",
+            "blob": "29613597aa70ab180d28c90882b9adcd3a87ae3a",
+            "sha256": "3c1ea06bfe7c7a29a4ad683831a20f1c2c33ebee4f5e46d36581dd09ce71b746"
+          }
+        ]
+      },
+      "bytes": 41104,
+      "sha256": "3857f30f7812a3c1a416630cf0c9ed5779a14bd7963fad24bb64adfe692263e6"
+    },
+    "lightning-spear": {
+      "file": "lightning-spear.webp",
+      "n": 26,
+      "cols": 8,
+      "rows": 4,
+      "w": 65,
+      "h": 150,
+      "fps": 20,
+      "u": 2.933,
+      "ox": 0.491,
+      "oy": 0.633,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/setsudan.str",
+        "blob": "86aa9381a20c6be2f9507e415f7ec3ee91dc1732",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/setsudan.str",
+            "canonicalPath": "data/texture/effect/setsudan.str",
+            "blob": "86aa9381a20c6be2f9507e415f7ec3ee91dc1732",
+            "sha256": "0353f7d707921fff32db1fd1dabef5a3d30c0dbf5cd0cca9fce8e8903fb97bec"
+          },
+          {
+            "path": "data/texture/effect/light_a.bmp",
+            "canonicalPath": "data/texture/effect/light_a.bmp",
+            "blob": "c26b09ed70bcbd8a95d6737e77f2bff0c0ac00f2",
+            "sha256": "65210a572a8d136c34626f8365a4be41c8513f8e2de4464d55182e6bf14a69eb"
+          },
+          {
+            "path": "data/texture/effect/light_b.bmp",
+            "canonicalPath": "data/texture/effect/light_b.bmp",
+            "blob": "cef4d3bb4b2a2b1d532d0b5a81aec15cef0d2100",
+            "sha256": "f17278d4e0278ef54371d6e48d1a0f1e4d315913490c32a5018b2234a3d652aa"
+          },
+          {
+            "path": "data/texture/effect/light_c.bmp",
+            "canonicalPath": "data/texture/effect/light_c.bmp",
+            "blob": "69d4b7296f8e5ccf1f1cee41ab54ed34fbdeb3a4",
+            "sha256": "d1e2a4ec222dfb717e975de1a0023596b4ef9072cf752c6a43904f70b608d885"
+          },
+          {
+            "path": "data/texture/effect/light_d.bmp",
+            "canonicalPath": "data/texture/effect/light_d.bmp",
+            "blob": "6df22423533e3f8b8c342536d65e87960ad85b64",
+            "sha256": "5feda5d9442c283cebec2d64404f627500ff16676924aa0db3f1ce521c98680d"
+          },
+          {
+            "path": "data/texture/effect/light_e.bmp",
+            "canonicalPath": "data/texture/effect/light_e.bmp",
+            "blob": "f19dd7a9a180ba08d9100715230df56d18bee8dd",
+            "sha256": "a40296fa55244cb0c6b2188d2325d792d43a2edb99c6a98c34ad5ec60d49901d"
+          }
+        ]
+      },
+      "bytes": 114942,
+      "sha256": "51e87d5758ef94eaa9ea853d0c1f381d51e4589080b64bbe185601571289460e"
+    },
+    "fire-ball": {
+      "file": "fire-ball.webp",
+      "n": 6,
+      "cols": 5,
+      "rows": 2,
+      "w": 20,
+      "h": 56,
+      "fps": 10,
+      "u": 0.622,
+      "ox": 0.5,
+      "oy": 0.196,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/sprite/捞蒲飘/fireball.spr",
+        "blob": "8af3bf92489bf428a3e162d318cf0ce5b6f3eb6e",
+        "dependencies": [
+          {
+            "path": "data/sprite/捞蒲飘/fireball.spr",
+            "canonicalPath": "data/sprite/이팩트/fireball.spr",
+            "blob": "8af3bf92489bf428a3e162d318cf0ce5b6f3eb6e",
+            "sha256": "4111a88f518dcb537b9745d585894367e914bee09e442956a56aaf44622e573d"
+          },
+          {
+            "path": "data/sprite/捞蒲飘/fireball.act",
+            "canonicalPath": "data/sprite/이팩트/fireball.act",
+            "blob": "4b1b41447c8be3ae4d9e9cdeea4f98b60f678b0e",
+            "sha256": "13d9315e3f5e6e85a7ccd2773e6f228144c4f7d6fac0f1849bdf052f683c981a"
+          }
+        ]
+      },
+      "bytes": 7444,
+      "sha256": "801e12336251d1510076df364be90b1cc728ea018b3ef7a496cbb96ab6e1a6bd"
+    },
+    "adrenaline": {
+      "file": "adrenaline.webp",
+      "n": 16,
+      "cols": 4,
+      "rows": 4,
+      "w": 150,
+      "h": 133,
+      "fps": 10,
+      "u": 5.056,
+      "ox": 0.467,
+      "oy": 0.473,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/adrenaline.str",
+        "blob": "fb7c7ff0a7b3c1efaa2d937542e651b7345c770f",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/adrenaline.str",
+            "canonicalPath": "data/texture/effect/adrenaline.str",
+            "blob": "fb7c7ff0a7b3c1efaa2d937542e651b7345c770f",
+            "sha256": "668b04fabc63f096c184faaba68e9a22e70d122d2b57e35a45990ba888e403e1"
+          },
+          {
+            "path": "data/texture/effect/aaa copy.bmp",
+            "canonicalPath": "data/texture/effect/aaa copy.bmp",
+            "blob": "e200fc0958acf97dcfd701671004238440045fe1",
+            "sha256": "8ef720e67b1226e04b71d74492e9ce74744396c261b49e6ce00002fd0241dbdb"
+          },
+          {
+            "path": "data/texture/effect/bbbb.bmp",
+            "canonicalPath": "data/texture/effect/bbbb.bmp",
+            "blob": "7a3461a2b37ef6848f87b1d6597e60600c6d3178",
+            "sha256": "0e068d25f66622226a90d7268f5e3c23e1096c5ea6514eee9f4ade24e9eb252a"
+          },
+          {
+            "path": "data/texture/effect/pistor_o_p.bmp",
+            "canonicalPath": "data/texture/effect/pistor_o_p.bmp",
+            "blob": "37d3c80712d3bb9b23649862c975de5117d9553a",
+            "sha256": "752d6acbf6bfb4807cc554717144c16829c8f79a08e9ebd3c7a812fbb7be0717"
+          },
+          {
+            "path": "data/texture/effect/poison_pistal.bmp",
+            "canonicalPath": "data/texture/effect/poison_pistal.bmp",
+            "blob": "e23757aee66c435d6073cddeff67ea81729ea805",
+            "sha256": "a2285f7526abd57ed4215bee8f189b401c6a5386ff35511ce8229601a5f701e1"
+          }
+        ]
+      },
+      "bytes": 44692,
+      "sha256": "3a321dd29ae04d1d92a4accc682e3c1983d898e71ff50875dfed57b6b6096e10"
+    },
+    "ice-bolt": {
+      "file": "ice-bolt.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 119,
+      "h": 40,
+      "fps": 0,
+      "u": 0.444,
+      "ox": 0.496,
+      "oy": 0.6,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/icearrow.tga",
+        "blob": "61ce12d21558103e42ed7a263289d71ce857b6c7",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/icearrow.tga",
+            "canonicalPath": "data/texture/effect/icearrow.tga",
+            "blob": "61ce12d21558103e42ed7a263289d71ce857b6c7",
+            "sha256": "ca5a23e1ab6ec9b31c0df90ac7b6e49ed0b4c5a9ef0ded939bc4d7a2ae57b994"
+          }
+        ]
+      },
+      "bytes": 1606,
+      "sha256": "3b7b72a46830736e0195f2a24886e54f6812df26353874cbe93e5eafd14490d9"
+    },
+    "ice-ring": {
+      "file": "ice-ring.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 64,
+      "h": 61,
+      "fps": 0,
+      "u": 0.678,
+      "ox": 0.5,
+      "oy": 0.492,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/ring_blue.tga",
+        "blob": "3a0d05543dc5167553b6b4146feb5d1bb28bff19",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/ring_blue.tga",
+            "canonicalPath": "data/texture/effect/ring_blue.tga",
+            "blob": "3a0d05543dc5167553b6b4146feb5d1bb28bff19",
+            "sha256": "4afb6b406b03b119ca39579af295ab2a858123f95d93120f4d9e58f852225f54"
+          }
+        ]
+      },
+      "bytes": 2598,
+      "sha256": "73647ed8526f27b21ac13a03b9041df82c29cd5b6dca1cec0653525cb6539cff"
+    },
+    "classic-lens": {
+      "file": "classic-lens.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 32,
+      "h": 128,
+      "fps": 0,
+      "u": 1.422,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/lens1.tga",
+        "blob": "048c14cd47f72171feb495ddac2a2fb68556495b",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/lens1.tga",
+            "canonicalPath": "data/texture/effect/lens1.tga",
+            "blob": "048c14cd47f72171feb495ddac2a2fb68556495b",
+            "sha256": "d51df8bc46b67ea556bd2c7f63ebb66aa91c8dcdf075b7f768ff14cdc964d39a"
+          }
+        ]
+      },
+      "bytes": 2124,
+      "sha256": "4249442683a5910a1caecbf014a8a217df909e0383da7a01ce7154c831fbf0f7"
+    },
+    "endure-streak": {
+      "file": "endure-streak.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 64,
+      "h": 64,
+      "fps": 0,
+      "u": 0.711,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/endure.tga",
+        "blob": "d7d45a7178d7f831821e7f902de2608c079eeeb8",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/endure.tga",
+            "canonicalPath": "data/texture/effect/endure.tga",
+            "blob": "d7d45a7178d7f831821e7f902de2608c079eeeb8",
+            "sha256": "9bb3cbec2fc6c429698abd9973b861378ac5c3bb7b2035ffd5d813306b61b903"
+          }
+        ]
+      },
+      "bytes": 4304,
+      "sha256": "281c862760991ef6f43e5acec73392e904345a0a429db1e97cecee5f93be411e"
+    },
+    "agi-streak": {
+      "file": "agi-streak.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 30,
+      "h": 32,
+      "fps": 0,
+      "u": 0.356,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/ac_center2.tga",
+        "blob": "e24b2f7f0a8922af78d651e654d74047f86df252",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/ac_center2.tga",
+            "canonicalPath": "data/texture/effect/ac_center2.tga",
+            "blob": "e24b2f7f0a8922af78d651e654d74047f86df252",
+            "sha256": "8c766a28c2b89f0dfaac6a7d30e50db3ae7e9d8d35b8b2eea4b6b10c83a93edd"
+          }
+        ]
+      },
+      "bytes": 346,
+      "sha256": "bb2d70becb8b1da76c1e6705f30f703f5d90882dea68b1dce9cd8860e8eeaf55"
+    },
+    "first-aid-glow": {
+      "file": "first-aid-glow.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 128,
+      "h": 128,
+      "fps": 0,
+      "u": 1.422,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/pikapika2.bmp",
+        "blob": "5e7c9fd0778bc07f7e0f41ca9bb817ecbbeb7e27",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/pikapika2.bmp",
+            "canonicalPath": "data/texture/effect/pikapika2.bmp",
+            "blob": "5e7c9fd0778bc07f7e0f41ca9bb817ecbbeb7e27",
+            "sha256": "71fc345383efef393740527e37c6524650a2279d99e28779003a50340dd0ae59"
+          }
+        ]
+      },
+      "bytes": 2228,
+      "sha256": "6c12286abb0d22bce0b6f78a0d9622c704d22afb6bc24de78d9f6fcdf8932f55"
+    },
+    "magnum-ring": {
+      "file": "magnum-ring.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 64,
+      "h": 63,
+      "fps": 0,
+      "u": 0.7,
+      "ox": 0.5,
+      "oy": 0.508,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/ring_yellow.tga",
+        "blob": "84e27e144d19600dc248e136b35019fb877159cf",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/ring_yellow.tga",
+            "canonicalPath": "data/texture/effect/ring_yellow.tga",
+            "blob": "84e27e144d19600dc248e136b35019fb877159cf",
+            "sha256": "6433dd2c7484fccb1de33085d71153601f7db7a07cc0f78404cf10b8129a9e4a"
+          }
+        ]
+      },
+      "bytes": 2652,
+      "sha256": "a10838f946b7a2713d3c9f1838ee5bb4f34e7d7aedd2c6610b0aa8ef409804d4"
+    },
+    "magnum-core": {
+      "file": "magnum-core.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 128,
+      "h": 128,
+      "fps": 0,
+      "u": 1.422,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/措气惯.tga",
+        "blob": "15427262e0b7952c25a8aa143928506044cb8d31",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/措气惯.tga",
+            "canonicalPath": "data/texture/effect/대폭발.tga",
+            "blob": "15427262e0b7952c25a8aa143928506044cb8d31",
+            "sha256": "cdc674faac5b5d73cbd9f63719fce204f18dd8ab7c40408154dffc116492cb76"
+          }
+        ]
+      },
+      "bytes": 6624,
+      "sha256": "0e5200a732dc38dd1fc17765c51d1471d34f5157270f5699f55bcd8d61626195"
     }
   }
 }

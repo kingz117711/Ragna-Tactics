@@ -785,7 +785,7 @@ export class Renderer {
       if (e.nativeFx) {
         const p=this.screen(e.nativeFx);
         if(p.x>=-220 && p.x<=this.width+220 && p.y>=-100 && p.y<=this.height+220)
-          this.roSkillVfx.draw(ctx,e.nativeFx.id,p,age,z,reduced,e.id,e.nativeFx.hits);
+          this.roSkillVfx.draw(ctx,e.nativeFx.id,p,age,z,reduced,e.id,e.nativeFx.hits,e.nativeFx.from?this.screen(e.nativeFx.from):null);
         if(e.kind==='fx'||age>=EFFECT_LIFETIME)continue;
       }
       if (e.kind === 'fx') { if (e.fx) this.drawSkillFx(this.screen(e), e.fx, age * (EFFECT_LIFETIME / lifetime), z); continue; }

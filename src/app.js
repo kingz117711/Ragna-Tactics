@@ -3318,7 +3318,8 @@ function mountFxPlaytest(){
   select.replaceChildren(...Object.entries(NATIVE_SKILLS).sort((a,b)=>a[1].label.localeCompare(b[1].label))
     .map(([id,route])=>new Option(route.label+(route.sampleOnly?' (sample only)':''),id)));
   select.value='fire_bolt';
-  renderer.roSkillVfx.warm();
+  renderer.roSkillVfx.warm([select.value]);
+  select.addEventListener('change',()=>renderer.roSkillVfx.warm([select.value]));
   const view=(x,y)=>renderer.world(renderer.width*x,renderer.height*y);
   let sampleId=900_000_000;
   const reset=()=>{state.effects=state.effects.filter(e=>!e.preview);};
