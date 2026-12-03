@@ -6,15 +6,17 @@ import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP } from './field-m
 import { tokenExchangeBoard, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 import { fieldMvpRewardCooldownRemaining } from './field-mvp-rewards.js';
 
-import { SAVE_KEY, BACKUP_KEY, AUTOSAVE_INTERVAL_MS, saveKeysFor, migrateLegacySave, loadGame, saveGame, encodeSave, decodeSave } from './persistence.js';
+import { SAVE_KEY, BACKUP_KEY, AUTOSAVE_INTERVAL_MS, saveKeysFor, loadGame, saveGame, encodeSave, decodeSave } from './persistence.js';
 import { Sprites } from './sprites.js';
 import { Renderer } from './renderer.js';
 import {onFloor,projectedFloorAt} from './dungeon-navigation.js';
 import { acknowledgePoint } from './feedback.js';
 import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js';
 import { gmPanel } from './gm.js';
-import { getSession, setSession, clearSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudPutSave, cloudLogout } from './auth.js';
-import { renderLoginScreen, renderGuildSelect } from './login.js';
+import { getSession, setSession, clearSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout } from './auth.js';
+import { renderLoginScreen, renderLoginLoading, poringRouteMarkup } from './login.js';
+import { pickPlayerSave, saveEnvelopeTime } from './player-save.js';
+import { accountCacheRealm } from './account-config.js';
 import { mountGmConsole, gmActionFor } from './gm-console.js';
 import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateTabChange } from './ui-motion.js';
 
@@ -25,10 +27,9 @@ const duration = seconds => seconds >= 3600 ? `${(seconds / 3600).toFixed(1)}h` 
 let state, renderer, sprites, ready = false, writable = false, settling = false, selected = new Set(['c1', 'c2']);
 let mapTransition = null;
 let hovered = null, orderMode = null, coachDismissed = false, saveError = false, hiddenAt = null;
-// Account + guild-slot session (see auth.js / login.js). `currentKeys`
-// points persistence at this account's slot; guests keep the legacy keys.
+// One player save per sign-in. Existing slots remain on disk and in cloud storage.
 let currentSession = null, currentKeys = saveKeysFor('guest', 1);
-let saveDirty = false, cloudSyncing = false;
+let saveDirty = false, cloudSyncing = false, cloudWriteAllowed = false;
 let gmConsole = null;
 let previewPointer = null;
 const radiusControl = $('hunt-radius');
@@ -155,7 +156,7 @@ function issue(cmd, { close = false, quiet = false } = {}) {
 }
 function accountLabel() {
   if (!currentSession || currentSession.mode === 'test') return 'Saved on this device';
-  return `Saved · ${currentSession.username} · Slot ${currentSession.slot}`;
+  return `Saved · ${currentSession.username}`;
 }
 function persist() {
   if (!writable || !state || settling) return;
@@ -173,7 +174,7 @@ function persist() {
 // logout). Local saves still happen on every order, so a failed sync
 // never loses progress — it just stays local until the next minute.
 async function syncCloudSave(force = false) {
-  if (!currentSession || currentSession.mode !== 'cloud' || !currentSession.token || !state || !writable) return false;
+  if (!currentSession || currentSession.mode !== 'cloud' || !currentSession.token || !state || !writable || !cloudWriteAllowed) return false;
   if (!force && !saveDirty) return false;
   if (cloudSyncing) return false;
   cloudSyncing = true;
@@ -181,12 +182,12 @@ async function syncCloudSave(force = false) {
     const raw = localStorage.getItem(currentKeys.saveKey);
     if (!raw) return false;
     const envelope = JSON.parse(raw);
-    await cloudPutSave(currentSession.apiBase || getApiBase(localStorage, currentSession), currentSession.token, currentSession.slot, envelope);
+    await cloudPutSave(getApiBase(localStorage), currentSession.token, currentSession.slot, envelope);
     saveDirty = false;
-    $('save-status').textContent = `${accountLabel()} · ☁ synced`;
+    $('save-status').textContent = accountLabel();
     return true;
   } catch {
-    $('save-status').textContent = `${accountLabel()} · ☁ pending`;
+    $('save-status').textContent = `${accountLabel()} · sync pending`;
     return false;
   } finally { cloudSyncing = false; }
 }
@@ -484,7 +485,9 @@ function openWorldGate() {
 function setMapTransition(id) {
   mapTransition = id;
   const cover = $('map-transition');
-  cover.textContent = id ? `Loading ${MAPS[id].name}…` : '';
+  const route = $('map-transition-route');
+  if (id && !route.firstElementChild) route.innerHTML = poringRouteMarkup();
+  $('map-transition-text').textContent = id ? `Loading ${MAPS[id].name}…` : '';
   cover.hidden = !id;
   document.body.classList.toggle('map-switching', Boolean(id));
 }
@@ -2346,7 +2349,7 @@ function openGmConsole() {
 async function handleGmConsoleCommand(parsed) {
   if (parsed.name === 'whoami') {
     const s = currentSession || testSession();
-    return `Signed in as ${s.username} (${s.mode}) · GM: ${gmEnabled ? 'on' : 'off'} · Guild slot ${s.slot} · Saves every minute + on every order.`;
+    return `Signed in as ${s.username} (${s.mode}) · GM: ${gmEnabled ? 'on' : 'off'} · Saves every minute + on every order.`;
   }
   if (parsed.name === 'save') { persist(); await syncCloudSave(true); return saveError ? 'Save unavailable — export a backup.' : 'Saved.'; }
   if (parsed.name === 'panel') { gmConsole?.close(); showGm(); return 'Opened the full GM panel.'; }
@@ -2363,14 +2366,14 @@ async function logout() {
   persist();
   await syncCloudSave(true);
   if (currentSession?.mode === 'cloud' && currentSession.token) {
-    await cloudLogout(currentSession.apiBase || getApiBase(localStorage, currentSession), currentSession.token).catch(() => {});
+    await cloudLogout(getApiBase(localStorage), currentSession.token).catch(() => {});
   }
   clearSession(localStorage);
   location.reload();
 }
 function settings() {
   const gmAccount = Boolean(currentSession?.isGm);
-  showModal('Your adventure, at your pace.', `<p>Your progress saves every minute, plus on every order and when you leave — ${currentSession && currentSession.mode !== 'test' ? `as <strong>${esc(currentSession.username)}</strong> (slot ${currentSession.slot})${currentSession.mode === 'cloud' ? ', synced to the cloud' : ''}` : 'on this device'}. Export a copy to keep a backup or move to another browser. Multiplayer will arrive in a later phase.</p>
+  showModal('Your adventure, at your pace.', `<p>Your progress saves every minute, plus on every order and when you leave — ${currentSession && currentSession.mode !== 'test' ? `as <strong>${esc(currentSession.username)}</strong> ` : 'on this device'}. Export a copy to keep a backup or move to another browser. Multiplayer will arrive in a later phase.</p>
   <h3>Interface theme</h3>
   <div class="theme-picker-grid" role="group" aria-label="Interface theme">
     <button type="button" class="theme-option-btn" data-theme-pick="dark" aria-pressed="${displaySettings.theme === 'dark'}">
@@ -3255,7 +3258,21 @@ function frame(now) {
 }
 function failure(message, recoverable = false) {
   $('login-screen').hidden = true;
-  $('loading').hidden = false; $('loading-text').textContent = message;
+  renderLoginLoading($('loading'), {phase: message});
+  $('loading').setAttribute('aria-busy','false');
+  $('loading').classList.add('loading-failed');
+  if (!recoverable) {
+    const div = document.createElement('div'); div.className = 'recovery-actions';
+    const retry = document.createElement('button'); retry.textContent = 'Try again';
+    retry.onclick = () => location.reload();
+    div.append(retry);
+    if (currentSession?.mode === 'cloud') {
+      const signIn = document.createElement('button'); signIn.textContent = 'Back to sign in';
+      signIn.onclick = () => { clearSession(localStorage); location.reload(); };
+      div.append(signIn);
+    }
+    $('loading').append(div);
+  }
   if (recoverable) {
     const div = document.createElement('div'); div.className = 'recovery-actions';
     const exportButton = document.createElement('button'); exportButton.textContent = 'Export unreadable save'; exportButton.onclick = () => download(localStorage.getItem(currentKeys.saveKey) || '', 'ragna-tactics-recovery.json');
@@ -3273,88 +3290,128 @@ async function acquireWriter() {
     }).catch(() => resolve(false));
   });
 }
-// Pull a newer cloud save down before booting, so the newest copy wins.
-// Never overwrites a newer local save; failures stay local.
-async function pullCloudSave() {
-  if (!currentSession || currentSession.mode !== 'cloud' || !currentSession.token) return;
-  try {
-    const data = await cloudGetSave(currentSession.apiBase || getApiBase(localStorage, currentSession), currentSession.token, currentSession.slot);
-    const envelope = data?.envelope;
-    if (!envelope || envelope.format !== 'ragna-tactics') return;
-    const localRaw = localStorage.getItem(currentKeys.saveKey);
-    let localSavedAt = 0;
-    try { localSavedAt = JSON.parse(localRaw || '{}').savedAt || 0; } catch { localSavedAt = 0; }
-    if (!localRaw || (envelope.savedAt || 0) > localSavedAt) {
-      localStorage.setItem(currentKeys.saveKey, JSON.stringify(envelope));
-    }
-  } catch { /* offline or not deployed: local save is authoritative */ }
+function testLoginHost() {
+  const host = location.hostname;
+  return ['localhost','127.0.0.1','[::1]'].includes(host);
 }
-async function enterGame(session) {
-  currentSession = session;
-  setSession(localStorage, session);
-  currentKeys = saveKeysFor(session.profileId, session.slot);
-  migrateLegacySave(localStorage, session.profileId, session.slot);
-  // GM tools exist only for accounts flagged GM by the server (D1).
-  if (session.isGm && !gmEnabled) { gmEnabled = true; $('gm-button').hidden = false; }
-  $('login-screen').hidden = true;
-  $('loading').hidden = false;
-  $('loading-text').textContent = 'Gathering your adventurers…';
-  await pullCloudSave();
-  try {
-    writable = await acquireWriter();
-    if (!writable) { failure('Your game is already open in another tab. Close that tab, then reload this one to continue.'); return; }
-    sprites = new Sprites(); await sprites.init();
-    // Real RO skill icons come from the import manifest; a missing route leaves
-    // that skill on its procedural tile rather than an empty box.
-    setSkillIconRoutes(sprites.index.skillIcons);
-    renderer = new Renderer(canvas, sprites); Object.assign(renderer, displaySettings);
-    // Debug/observability handle for the browser test suite and the profiling
-    // harness: scheduling counters and the live camera without touching UI state.
-    window.__ragnaDebug = { renderer };
-    let loaded;
-    try { loaded = loadGame(localStorage, Date.now(), currentKeys); } catch (err) { failure(err.message, true); return; }
-    state = loaded.state; syncAmbientMap(renderer.mapId); await Promise.all([settle(loaded.elapsed), renderer.fieldArt.select(renderer.mapId)]);
-    ready = true; $('loading').hidden = true; renderUI(); persist(); syncCloudSave(true);
-    if (loaded.warning) toast(loaded.warning);
-    lastTime = performance.now(); requestAnimationFrame(frame);
-  } catch (err) { ready = false; failure(err.message + ' Reload to try again.'); console.error(err); }
-}
-function showGuildSelect(session) {
-  renderGuildSelect($('login-screen'), {
-    storage: localStorage,
-    session,
-    handlers: {
-      onSlotChange: slot => setSession(localStorage, { ...session, slot }),
-      onEnter: next => enterGame(next),
-      onLogout: () => logout(),
-    },
-  });
-}
-async function start() {
-  // Automated tests and ?skip-login=1 boot straight into the world with a
-  // synthetic test session (legacy keys), so the existing suites need no
-  // login clicks. ?login=1 forces the gate even under Playwright.
-  if (shouldSkipLogin(location.search)) {
-    const existing = getSession(localStorage);
-    await enterGame(existing || testSession());
-    return;
-  }
-  const session = getSession(localStorage);
-  // The account gate replaces the boot splash: hide the world-loading
-  // overlay (same z-index, later in the DOM) so the login screen is
-  // actually visible and clickable. enterGame() re-shows it on entry.
+const loginParams = new URLSearchParams(location.search);
+const previewHost = ['.ragna-t.pages.dev','.ragna-tactics.pages.dev']
+  .some(suffix=>location.hostname.endsWith(suffix));
+const loginDemo = previewHost || (testLoginHost() && loginParams.get('auth-preview') === '1');
+
+function showLogin(error = '') {
   $('loading').hidden = true;
-  if (session) { showGuildSelect(session); return; }
   renderLoginScreen($('login-screen'), {
-    storage: localStorage,
+    storage: localStorage, preview: loginDemo,
+    allowTestSkip: testLoginHost() && navigator.webdriver,
+    initialError: error,
     handlers: {
-      onCloudSession: ({ username, token, isGm, apiBase }) => showGuildSelect({ mode: 'cloud', username, profileId: username.toLowerCase(), token, isGm, slot: 1, apiBase }),
-      // "Skip to game (test)" — testing convenience: boot straight into the
-      // world with the synthetic test session (legacy save keys), bypassing
-      // the account gate. Not a product path; remove before shipping.
+      onCloudSession: ({ username, token, isGm }) => enterGame({
+        mode: 'cloud', username, profileId: username.toLowerCase(), token, isGm, slot: 1,
+      }),
+      onPreviewEnter: () => enterGame(testSession()),
       onSkip: () => enterGame(testSession()),
     },
   });
+}
+
+async function enterGame(session) {
+  currentSession = session;
+  cloudWriteAllowed = false;
+  $('login-screen').hidden = true;
+  const loading = $('loading');
+  renderLoginLoading(loading, {phase: session.mode === 'cloud' ? 'Finding your save…' : 'Gathering your adventurers…'});
+  let localOnly = false;
+  try {
+    if (session.mode === 'cloud') {
+      const api = getApiBase(localStorage);
+      const accountRealm = accountCacheRealm(api);
+      const named = pickPlayerSave(localStorage, session.profileId, null, session.slot, false, accountRealm);
+      let listing, player;
+      try {
+        [listing, player] = await Promise.all([cloudListSaves(api, session.token), cloudMe(api, session.token)]);
+        if (!listing?.saves || typeof listing.saves !== 'object' || Array.isArray(listing.saves) || !player?.username ||
+            player.username.toLowerCase() !== session.profileId) throw new Error('Save check unavailable.');
+      } catch (err) {
+        if (err.status === 401 || !session.token) {
+          clearSession(localStorage); currentSession = null;
+          showLogin('Please sign in again to resume your adventure.');
+          return;
+        }
+        if (named.localTime < 0) throw new Error('Could not check your saved game. Your progress has not been changed.');
+        localOnly = true;
+      }
+      const chosen = player
+        ? pickPlayerSave(localStorage, session.profileId, listing.saves, session.slot, player.singlePlayer === true, accountRealm)
+        : named;
+      currentSession = {...session, accountRealm, slot:chosen.slot, isGm:player?.isGm===true};
+      currentKeys = chosen.keys;
+      setSession(localStorage,currentSession);
+      writable = await acquireWriter();
+      if (!writable) { failure('Your game is already open in another tab. Close that tab, then try again.'); return; }
+
+      if (!chosen.stored && chosen.backup) localStorage.setItem(currentKeys.saveKey,chosen.backup);
+      if (!localOnly && chosen.cloud) {
+        try {
+          const cloud = await cloudGetSave(api, session.token, chosen.slot);
+          const raw = JSON.stringify(cloud?.envelope);
+          const remoteTime = saveEnvelopeTime(raw);
+          if (remoteTime < 0) throw new Error('Could not read the saved game.');
+          if (saveEnvelopeTime(chosen.stored) < 0 || remoteTime > chosen.localTime) {
+            // Check the complete save before touching any local checkpoint.
+            decodeSave(raw);
+            if (chosen.localTime >= 0 && saveEnvelopeTime(chosen.stored) >= 0)
+              localStorage.setItem(currentKeys.backupKey,chosen.stored);
+            localStorage.setItem(currentKeys.saveKey,raw);
+          }
+        } catch {
+          if (chosen.localTime < 0) throw new Error('Could not open your saved game. Your progress has not been changed.');
+          localOnly = true;
+        }
+      }
+      // Do not overwrite a remote checkpoint we failed to inspect.
+      cloudWriteAllowed = !localOnly;
+    } else {
+      // Preview/test profiles never touch the player's account or legacy saves
+      // from another origin. Keep existing fixture keys for the regression suite.
+      setSession(localStorage, session); currentKeys = saveKeysFor(session.profileId, session.slot);
+      writable = await acquireWriter();
+      if (!writable) { failure('Your game is already open in another tab. Close that tab, then try again.'); return; }
+    }
+    if (currentSession.isGm && !gmEnabled) { gmEnabled = true; $('gm-button').hidden = false; }
+    renderLoginLoading(loading, {phase:'Loading characters and artwork…'});
+    sprites = new Sprites(); await sprites.init();
+    setSkillIconRoutes(sprites.index.skillIcons);
+    renderer = new Renderer(canvas, sprites); Object.assign(renderer, displaySettings);
+    window.__ragnaDebug = { renderer };
+    let loaded;
+    try { loaded = loadGame(localStorage, Date.now(), currentKeys); }
+    catch (err) { failure(err.message, true); return; }
+    state = loaded.state;
+    renderLoginLoading(loading, {phase:loaded.elapsed>0 ? 'Catching up on your adventure…' : 'Opening the expedition camp…'});
+    syncAmbientMap(renderer.mapId);
+    await Promise.all([settle(loaded.elapsed), renderer.fieldArt.select(renderer.mapId)]);
+    ready = true; loading.hidden = true; renderUI(); persist(); syncCloudSave(true);
+    if (loaded.warning) toast(loaded.warning);
+    if (localOnly) toast('Playing from your save on this device. Reload once your account is reachable to sync.');
+    lastTime = performance.now(); requestAnimationFrame(frame);
+  } catch (err) { ready = false; failure(err.message); console.error(err); }
+}
+
+async function start() {
+  if (loginDemo && (loginParams.get('auth-preview') === '1' || loginParams.get('skip-login') !== '1')) { showLogin(); return; }
+  if (shouldSkipLogin(location.search)) { await enterGame(testSession()); return; }
+  const session = getSession(localStorage);
+  if (session?.mode === 'cloud' && session.token) {
+    const accountRealm = accountCacheRealm(getApiBase());
+    if (accountRealm !== (session.accountRealm ?? null)) {
+      showLogin('Please sign in on the current account server.');
+      return;
+    }
+    await enterGame(session);
+    return;
+  }
+  showLogin();
 }
 start();
 

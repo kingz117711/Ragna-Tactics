@@ -7,6 +7,7 @@ compatibility_date = "2026-01-01"
 # One-time setup:
 #   wrangler d1 create ragna-tactics-db
 #   wrangler d1 execute ragna-tactics-db --file=schema.sql
+#   wrangler d1 execute ragna-tactics-db --file=registration.sql
 # Then paste the real database_id below and run: wrangler deploy
 [[d1_databases]]
 binding = "DB"

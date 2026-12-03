@@ -1,98 +1,190 @@
 import { test, expect } from '@playwright/test';
 
-// ?login=1 forces the account gate even under Playwright (which would
-// otherwise boot straight into the world with the synthetic test session).
-// The dev server (scripts/serve.mjs) serves a same-origin /api account
-// server, so registration and login work without a deployed Worker.
+const secret='demo-long-pass';
+async function fill(page, username, password=secret){
+  await page.locator('input[name="username"]').fill(username);
+  await page.locator('input[name="password"]').fill(password);
+}
+async function visibleGame(page){
+  await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await expect(page.locator('#login-screen')).toBeHidden();
+  await expect(page.locator('.character-card')).toHaveCount(2);
+}
 
-test('cloud account registers, picks a guild slot, and enters the game', async ({ page }) => {
+test('register validates credentials, shows the loading scene, and enters one fresh save', async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
   await page.goto('/?login=1');
-  await expect(page.locator('#login-screen')).toBeVisible();
   await expect(page.locator('#login-title')).toHaveText('Ragna Tactics');
-  // No guest or device-profile paths: only cloud register/login.
-  await expect(page.locator('[data-login-guest]')).toHaveCount(0);
-  await expect(page.locator('[data-login-mode]')).toHaveCount(0);
-
+  await expect(page.getByText(/backend URL|cloud server connected/i)).toHaveCount(0);
   await page.locator('[data-login-tab="register"]').click();
-  await page.locator('input[name="username"]').fill('Tester1');
-  await page.locator('input[name="password"]').fill('secret1');
-  await page.locator('input[name="confirm"]').fill('secret1');
+  await expect(page.locator('input[name="email"]')).toBeVisible();
+  await fill(page,'short');
+  await page.locator('input[name="confirm"]').fill(secret);
   await page.locator('.login-submit').click();
-
-  await expect(page.locator('#login-title')).toHaveText('Choose your guild');
-  await expect(page.locator('.guild-slot')).toHaveCount(3);
-  await page.locator('[data-guild-enter="1"]').click();
-
-  await expect(page.locator('#loading')).toBeHidden({ timeout: 20000 });
-  await expect(page.locator('.character-card')).toHaveCount(2);
-  await expect(page.locator('#save-countdown')).toContainText('next');
-  // Slot 1 of a named profile uses its own save key, not the legacy one.
-  expect(await page.evaluate(() => localStorage.getItem('ragna-tactics:save:v1:tester1:1') !== null)).toBe(true);
-  await page.screenshot({ path: 'artifacts/login-game.png' });
+  await expect(page.locator('[data-login-error]')).not.toBeEmpty();
+  await fill(page,'Tester11','short77');
+  await page.locator('input[name="email"]').fill('demo@example.com');
+  await page.locator('input[name="confirm"]').fill('short77');
+  await page.locator('.login-submit').click();
+  await expect(page.locator('[data-login-error]')).not.toBeEmpty();
+  await fill(page,'Tester11');
+  await page.locator('input[name="confirm"]').fill(secret);
+  await page.locator('input[name="email"]').fill('');
+  await page.locator('.login-submit').click();
+  await expect(page.locator('[data-login-error]')).not.toBeEmpty();
+  await page.locator('input[name="email"]').fill('demo@example.com');
+  await page.route('**/api/saves',async route=>{
+    await new Promise(r=>setTimeout(r,600)); await route.continue();
+  });
+  await page.screenshot({path:'artifacts/login-register-mobile.png'});
+  await page.locator('.login-submit').click();
+  await expect(page.locator('#loading')).toBeVisible();
+  await expect(page.locator('#loading-text')).not.toBeEmpty();
+  await page.screenshot({path:'artifacts/login-loading-mobile.png'});
+  await visibleGame(page);
+  await expect(page.getByText('Choose your guild')).toHaveCount(0);
+  await expect(page.locator('#gm-button')).toBeHidden();
+  expect(await page.evaluate(()=>localStorage.getItem('ragna-tactics:save:v1:tester11:1')!==null)).toBe(true);
+  expect(await page.evaluate(()=>localStorage.getItem('ragna-tactics:save:v1:tester11:2'))).toBeNull();
 });
 
-test('the skip-to-game button boots straight into the game for testing', async ({ page }) => {
+test('a returning account selects its latest guild automatically and preserves older saved slots',async({page,request})=>{
+  const signed=await request.post('/api/auth/login',{data:{username:'gmtest',password:'gmtest123'}});
+  expect(signed.status()).toBe(200);
+  const {token}=await signed.json(), headers={Authorization:'Bearer '+token};
+  await page.goto('/?skip-login=1');
+  await visibleGame(page);
+  const sample=await page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')));
+  expect(sample?.format).toBe('ragna-tactics');
+  const marked1=structuredClone(sample),marked2=structuredClone(sample);
+  marked1.savedAt=Date.now()-60000;marked2.savedAt=Date.now()-30000;
+  marked1.state.characters[0].name='Old account save';
+  marked2.state.characters[0].name='Returning hero';
+  for(const [slot,envelope] of [[1,marked1],[2,marked2]])
+    expect((await request.put('/api/saves/'+slot,{headers,data:{envelope}})).ok()).toBe(true);
   await page.goto('/?login=1');
   await expect(page.locator('#login-screen')).toBeVisible();
-  // The testing convenience button is present and labeled.
-  await expect(page.locator('[data-login-skip]')).toBeVisible();
-  await page.locator('[data-login-skip]').click();
-  // Skipping bypasses the account gate and enters the game with the
-  // synthetic test session (legacy save keys).
-  await expect(page.locator('#loading')).toBeHidden({ timeout: 20000 });
-  await expect(page.locator('.character-card')).toHaveCount(2);
+  await fill(page,'gmtest','gmtest123');
+  await page.locator('.login-submit').click();
+  await visibleGame(page);
+  await expect(page.locator('.character-card').first()).toContainText('Returning hero');
+  await expect(page.locator('#gm-button')).toBeVisible();
+  await expect(page.locator('#save-status')).not.toContainText('Slot');
+  const older=await request.get('/api/saves/1',{headers});
+  expect((await older.json()).envelope.state.characters[0].name).toBe('Old account save');
+  await page.reload();
+  await visibleGame(page);
+  await expect(page.locator('.character-card').first()).toContainText('Returning hero');
 });
 
-test('a normal account has no GM tools, the GM account does', async ({ page }) => {
+test('missing account connection does not create or overwrite a cloud save',async({page,request})=>{
+  const res=await request.post('/api/auth/register',{data:{username:'Offline1',password:secret,email:'offline@example.com'}});
+  expect(res.status()).toBe(201);
+  const {token}=await res.json();
+  await page.addInitScript(value=>localStorage.setItem('ragna-tactics:session',JSON.stringify(value)),
+    {mode:'cloud',username:'Offline1',profileId:'offline1',token,slot:1});
+  await page.route('**/api/saves',route=>route.abort());
   await page.goto('/?login=1');
-  await expect(page.locator('#login-screen')).toBeVisible();
-  // The GM console is never offered on the login screen.
-  await expect(page.locator('[data-login-gm]')).toHaveCount(0);
+  await expect(page.getByText('Could not check your saved game. Your progress has not been changed.')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Try again'})).toBeVisible();
+  expect(await page.evaluate(()=>localStorage.getItem('ragna-tactics:save:v1:offline1:1'))).toBeNull();
+});
 
-  // Register a normal account and confirm the GM tab stays hidden in game.
-  await page.locator('[data-login-tab="register"]').click();
-  await page.locator('input[name="username"]').fill('Plain1');
-  await page.locator('input[name="password"]').fill('secret1');
-  await page.locator('input[name="confirm"]').fill('secret1');
+test('visual preview never submits sample credentials to the account server',async({page})=>{
+  const requests=[];page.on('request',r=>{if(r.url().includes('/api/')) requests.push(r.url());});
+  await page.goto('/?auth-preview=1');
+  await expect(page.getByText(/preview only/i)).toBeVisible();
+  await fill(page,'SamplePlayer');
   await page.locator('.login-submit').click();
-  await expect(page.locator('#login-title')).toHaveText('Choose your guild');
-  await page.locator('[data-guild-enter="1"]').click();
-  await expect(page.locator('#loading')).toBeHidden({ timeout: 20000 });
-  await expect(page.locator('#gm-button')).toBeHidden();
-  await page.keyboard.press('`');
-  await expect(page.locator('#gm-console')).toBeHidden();
+  await visibleGame(page);
+  expect(requests).toEqual([]);
+});
 
-  // Log out (Settings → Log out), then sign in as the dev-seeded GM account.
-  await page.locator('#settings-button').click();
-  await page.locator('[data-modal-action="logout"]').click();
-  await expect(page.locator('#login-screen')).toBeVisible({ timeout: 20000 });
-  await page.locator('[data-login-tab="login"]').click();
-  await page.locator('input[name="username"]').fill('gmtest');
-  await page.locator('input[name="password"]').fill('gmtest123');
+test('complete Field Journal portrait fits on desktop and small phones', async ({page})=>{
+  for (const [width,height] of [[1366,768],[390,844],[320,568]]) {
+    await page.setViewportSize({width,height});
+    await page.goto('/?login=1');
+    const portrait=page.locator('.journal-portrait img');
+    await expect(portrait).toBeVisible();
+    const dims=await portrait.evaluate(async image=>{
+      await image.decode();
+      const screen=document.querySelector('#login-screen');
+      const box=image.getBoundingClientRect();
+      return {width:image.naturalWidth,height:image.naturalHeight,ratio:box.width/box.height,
+        horizontalOverflow:screen.scrollWidth>screen.clientWidth};
+    });
+    expect([dims.width,dims.height]).toEqual([536,899]);
+    expect(dims.ratio).toBeCloseTo(536/899,2);
+    expect(dims.horizontalOverflow).toBe(false);
+  }
+});
+
+test('Poring faces into its direction of travel', async ({page})=>{
+  await page.goto('/?login=1');
+  await fill(page,'gmtest','gmtest123');
+  let release;
+  const latch=new Promise(resolve=>{release=resolve;});
+  await page.route('**/api/saves',async route=>{await latch;await route.continue();});
+  try {
+    await page.locator('.login-submit').click();
+    const poring=page.locator('#loading .login-poring');
+    await expect(poring).toBeVisible();
+    const directions=await poring.evaluate(sprite=>{
+      const travel=sprite.closest('.login-poring-travel');
+      const movement=travel.getAnimations().find(animation=>animation.animationName==='journal-route');
+      const facing=sprite.getAnimations().find(animation=>animation.animationName==='journal-facing');
+      for(const animation of [movement,facing]) animation.pause();
+      return [400,1400,3000,4000].map(time=>{
+        movement.currentTime=time; facing.currentTime=time;
+        return {x:new DOMMatrixReadOnly(getComputedStyle(travel).transform).m41,
+          orientation:new DOMMatrixReadOnly(getComputedStyle(sprite).transform).a};
+      });
+    });
+    expect(directions.map(value=>value.orientation)).toEqual([-1,-1,1,1]);
+    expect(directions[1].x).toBeGreaterThan(directions[0].x);
+    expect(directions[3].x).toBeLessThan(directions[2].x);
+  } finally { release(); }
+});
+
+test('switching account servers does not send old tokens or reuse old save keys',async({page})=>{
+  const requests=[];
+  // The production CSP permits its configured Worker. Permit only the mock
+  // test equivalent here; the localhost dev server otherwise uses 'self'.
+  await page.route('**/?login=1',async route=>{
+    const response=await route.fetch();
+    const headers=response.headers();
+    headers['content-security-policy']=headers['content-security-policy'].replace("connect-src 'self'","connect-src 'self' https://accounts.example.test");
+    await route.fulfill({response,headers});
+  });
+  await page.addInitScript(()=>{
+    window.__RAGNA_API__='https://accounts.example.test';
+    localStorage.setItem('ragna-tactics:session',JSON.stringify({
+      mode:'cloud', username:'Traveler', profileId:'traveler', token:'previous-server-token',slot:1,
+      accountRealm:'https://previous.example.test'
+    }));
+    localStorage.setItem('ragna-tactics:save:v1:traveler:1','keep-old-local-save');
+  });
+  await page.route('https://accounts.example.test/**',async route=>{
+    const r=route.request(),name=new URL(r.url()).pathname;
+    if(r.method()!=='OPTIONS') requests.push({name,token:r.headers().authorization});
+    const cors={'Access-Control-Allow-Origin':'*','Access-Control-Allow-Headers':'Content-Type, Authorization','Access-Control-Allow-Methods':'GET, POST, PUT, OPTIONS'};
+    if(r.method()==='OPTIONS') return route.fulfill({status:204,headers:cors});
+    const json=name==='/auth/login'?{username:'Traveler',token:'current-server-token',isGm:false}:
+      name==='/auth/me'?{username:'Traveler',isGm:false,singlePlayer:true}:name==='/saves'?{saves:{}}:{ok:true};
+    return route.fulfill({json,headers:cors});
+  });
+  await page.goto('/?login=1');
+  await expect(page.getByText('Please sign in on the current account server.')).toBeVisible();
+  expect(requests).toEqual([]);
+  await fill(page,'Traveler');
   await page.locator('.login-submit').click();
-  await expect(page.locator('#login-title')).toHaveText('Choose your guild');
-  await expect(page.locator('.login-gm-badge')).toBeVisible();
-  await page.locator('[data-guild-enter="1"]').click();
-  await expect(page.locator('#loading')).toBeHidden({ timeout: 20000 });
-
-  // The GM button appears only for the GM account.
-  await expect(page.locator('#gm-button')).toBeVisible();
-  await page.keyboard.press('`');
-  await expect(page.locator('#gm-console')).toBeVisible();
-  await page.locator('[data-gm-console-input]').fill('help');
-  await page.locator('[data-gm-console-form] button[type="submit"]').click();
-  await expect(page.locator('[data-gm-console-log]')).toContainText('GM console');
-  await page.locator('[data-gm-console-input]').fill('whoami');
-  await page.locator('[data-gm-console-form] button[type="submit"]').click();
-  await expect(page.locator('[data-gm-console-log]')).toContainText('gmtest');
-  // A GM account can hide the tab, then bring it back from Settings.
-  await page.locator('[data-gm-console-input]').fill('hide');
-  await page.locator('[data-gm-console-form] button[type="submit"]').click();
-  await expect(page.locator('#gm-button')).toBeHidden();
-  await page.locator('#settings-button').click();
-  await page.locator('[data-modal-action="gm"]').click();
-  await expect(page.locator('#gm-button')).toBeVisible();
-  await page.keyboard.press('`');
-  await expect(page.locator('#gm-console')).toBeVisible();
-  await page.screenshot({ path: 'artifacts/gm-console.png' });
+  await visibleGame(page);
+  expect(requests.some(row=>row.token?.includes('previous-server-token'))).toBe(false);
+  expect(requests.some(row=>row.token?.includes('current-server-token'))).toBe(true);
+  const cache=await page.evaluate(()=>({
+    old:localStorage.getItem('ragna-tactics:save:v1:traveler:1'),
+    keys:Object.keys(localStorage).filter(key=>key.includes(':save:v1:realm:'))
+  }));
+  expect(cache.old).toBe('keep-old-local-save');
+  expect(cache.keys).toHaveLength(1);
 });

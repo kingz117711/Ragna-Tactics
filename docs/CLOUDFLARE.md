@@ -5,7 +5,7 @@ Ragna Tactics runs in two layers:
 | Layer | What it is | Where |
 |---|---|---|
 | **Game (static)** | The whole game as static files (`dist/`) | Cloudflare Pages |
-| **Accounts API** | Register/login + per-slot cloud saves | Cloudflare Worker + D1 (`cloudflare/`) |
+| **Accounts API** | Register/login + one guild save per new account | Cloudflare Worker + D1 (`cloudflare/`) |
 
 The game is **fully cloud**: every player registers a real account
 against the Worker. There are no guest or device-local accounts — the
@@ -38,6 +38,7 @@ Prerequisite: `npm i -g wrangler` and `wrangler login`.
 cd cloudflare
 wrangler d1 create ragna-tactics-db        # copy the database_id it prints
 wrangler d1 execute ragna-tactics-db --file=schema.sql
+wrangler d1 execute ragna-tactics-db --file=registration.sql
 ```
 
 Paste the real `database_id` into `cloudflare/wrangler.toml`, then:
@@ -46,21 +47,33 @@ Paste the real `database_id` into `cloudflare/wrangler.toml`, then:
 wrangler deploy
 ```
 
+For an existing remote database, apply the additive migration before updating
+the Worker, using its configured binding:
+
+```sh
+cd cloudflare
+wrangler d1 execute ragna-tactics-db --remote --file=registration.sql
+```
+
+Run the corresponding command with `--local` for local Wrangler tests. The
+migration is safe to re-apply: it creates one private table without rewriting
+accounts, sessions, or saves. Legacy users can still sign in with their
+existing username/password and keep all existing server saves. Newly
+registered users have one guild save (slot 1); their email is stored only in
+D1, not returned by profiles and not verified or used to send mail.
+
 Note the Worker URL it prints, e.g.
 `https://ragna-tactics-api.yourname.workers.dev`.
 
 ## 3. Point the game at the Worker
 
-The Worker URL is **baked into the game** in `index.html`
-(`window.__RAGNA_API__`), so the login screen auto-connects and players
-never type a backend address. To point the game at a Worker, edit that
-line in `index.html` to your Worker URL and redeploy (or leave it
-blank to use same-origin `/api` if the Worker serves the site).
-
-The login screen probes `/health` and shows whether the cloud server
-is connected. An advanced **Backend URL** field remains as an escape
-hatch for moving the Worker; the choice is saved on the device
-(`ragna-tactics:api-base`).
+The account endpoint comes from the external `src/account-config.js` module,
+which can load under Pages' Content-Security-Policy. Pages routes for this
+repository use its configured Worker; other hosts default to same-origin
+`/api`. To point a build at another authorized Worker, update the source
+configuration or set `globalThis.__RAGNA_API__` in trusted deployment/test
+code. The login screen never prompts for or stores a backend address.
+It probes `/health` and shows whether the account server is connected.
 
 Register an account, then check the **☁ Cloud server connected**
 message. Saves sync every minute (plus on every order, Save now, and
@@ -91,25 +104,24 @@ cd cloudflare && wrangler dev   # Worker at http://localhost:8787
 
 `npm start` also serves a same-origin dev account API under `/api`
 (in-memory, process-lifetime only) so the cloud-only login flow can be
-exercised without a deployed Worker — leave the Backend URL at `/api`.
-A dev-only GM account (`gmtest` / `gmtest123`) is seeded there so GM
-gating can be tested locally; the Worker has no such seeding. To test
-against the real Worker instead, point the Backend URL at
-`http://localhost:8787`. Automated tests boot straight into the game
-with a synthetic test session; add `?login=1` to force the login
-screen.
+exercised without a deployed Worker. The configuration uses `/api`
+automatically at localhost. A dev-only GM account (`gmtest` / `gmtest123`)
+is seeded there; the Worker has no such seeding. To test against a
+separate Worker, change the trusted build/development configuration,
+not a browser field. Automated tests boot straight into the game with a
+synthetic test session; add `?login=1` to force the login screen.
 
 ## API reference
 
 | Route | Auth | What |
 |---|---|---|
 | `GET /health` | — | `{ ok: true }` |
-| `POST /auth/register` | — | Create account, returns `{ username, token, isGm }` |
+| `POST /auth/register` | — | Requires `{ username, password, email }`; returns `{ username, token, isGm }` |
 | `POST /auth/login` | — | Returns `{ username, token, isGm }` |
 | `POST /auth/logout` | Bearer | Invalidates the session |
-| `GET /auth/me` | Bearer | `{ username, isGm }` |
+| `GET /auth/me` | Bearer | `{ username, isGm }`, plus `singlePlayer: true` on newly registered accounts |
 | `GET /saves` | Bearer | `{ saves: { slot: { savedAt, updatedAt } } }` |
-| `GET /saves/:slot` | Bearer | `{ envelope, savedAt }` (slot 1–3) |
+| `GET /saves/:slot` | Bearer | `{ envelope, savedAt }` (slot 1 for new accounts, 1–3 for legacy accounts) |
 | `PUT /saves/:slot` | Bearer | Store `{ envelope }` (max 2 MB) |
 | `DELETE /saves/:slot` | Bearer | Delete that slot's cloud save |
 

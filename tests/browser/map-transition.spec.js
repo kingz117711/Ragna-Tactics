@@ -29,6 +29,13 @@ test('slow switches mask stale art and adopt only the latest destination',async(
     const cover=page.locator('#map-transition');
     await expect(cover).toBeVisible();
     await expect(cover).toContainText(MAPS.forest.name);
+    const travel=cover.locator('.login-poring-travel');
+    await expect(travel).toBeVisible();
+    await expect(travel).toHaveCSS('animation-name','journal-route');
+    await expect(travel.locator('.login-poring')).toHaveCSS('background-image',/poring-hop[.]png/);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await expect(travel).toHaveCSS('animation-name','none');
+    await page.emulateMedia({reducedMotion:'no-preference'});
     for(const id of ['battlefield','terrain-surface','minimap'])await expect(page.locator('#'+id)).toBeHidden();
     await page.waitForFunction(()=>window.__ragnaDebug.renderer.previousFrame?.state);
     const time=await page.evaluate(()=>window.__ragnaDebug.renderer.previousFrame.state.time);

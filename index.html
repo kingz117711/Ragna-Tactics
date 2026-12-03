@@ -14,19 +14,21 @@
   <link rel="stylesheet" href="/src/styles/login.css">
   <link rel="stylesheet" href="/src/styles/gm-console.css">
   <link rel="stylesheet" href="/src/styles/responsive.css">
-  <!-- Deployment config: the Cloudflare Worker that serves accounts + cloud
-       saves. Set this to your Worker URL so players never type a backend
-       address — the login screen auto-connects. Change it when you redeploy
-       the Worker to a new URL. -->
-  <script>window.__RAGNA_API__ = "https://ragna-tactics-api.axtonkit07.workers.dev";</script>
   <script type="module" src="/src/app.js"></script>
 </head>
 <body>
   <div id="login-screen" hidden></div>
-  <div id="loading" class="loading">
-    <div class="brand-mark">✧</div>
-    <h1>Ragna Tactics</h1>
-    <p id="loading-text">Gathering your adventurers…</p>
+  <div id="loading" class="loading login-loading">
+    <div class="login-loading-slip">
+      <p class="login-kicker">PRONTERA GUILD · DEPARTURES</p>
+      <h1>Back to the field.</h1>
+      <div class="login-loading-route" aria-hidden="true">
+        <span class="login-route-track"></span>
+        <span class="login-poring-travel"><span class="login-poring-hop"><span class="login-poring"></span></span></span>
+        <span class="login-route-destination"></span>
+      </div>
+      <p id="loading-text" role="status" aria-live="polite">Gathering your adventurers…</p>
+    </div>
   </div>
 
   <header class="topbar">
@@ -106,7 +108,12 @@
       <section class="battlefield" aria-label="Live tactical battlefield">
         <canvas id="terrain-surface" aria-hidden="true"></canvas>
         <canvas id="battlefield" tabindex="0" aria-label="Battlefield. Select characters using the roster. Right-click ground to move, or use the Move command."></canvas>
-        <div id="map-transition" class="map-transition" role="status" hidden></div>
+        <div id="map-transition" class="map-transition" hidden>
+          <div class="map-transition-card">
+            <div id="map-transition-route" aria-hidden="true"></div>
+            <p id="map-transition-text" role="status" aria-live="polite"></p>
+          </div>
+        </div>
         <div id="boss-status" class="boss-status" hidden></div>
 
         <div id="first-expedition" class="first-expedition">
