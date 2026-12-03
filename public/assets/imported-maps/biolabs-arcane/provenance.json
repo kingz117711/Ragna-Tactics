@@ -1,6 +1,6 @@
 {
   "source": "lhz_dun02",
-  "sha256": "2318b64675caca9a5088f817893be43d4c772b279d21e77bd700811a3ab0e256",
+  "sha256": "980f5a69b3c60b0206c42f242816bd715921eaf4ab9434f327276c516d3a5dce",
   "verifiedSourceFiles": [
     {
       "logicalPath": "maps/lhz_dun02/manifest.json",
@@ -84,8 +84,8 @@
       52
     ],
     [
-      252,
-      68
+      253,
+      67
     ]
   ],
   "excludedComponents": [

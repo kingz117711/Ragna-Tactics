@@ -294,8 +294,8 @@
     },
     {
       "path": "src/imported-map-data.json",
-      "bytes": 7493410,
-      "sha256": "5874533c31cd5df7dd58a0bcf30ad91886b4f68e859c5ab4c2af135e92fe5158"
+      "bytes": 7493406,
+      "sha256": "f0a0cd8bfd9cf962c838bfc2e4dcc768edd503fe35f712dc1dc065134d57a56d"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/ground.bin",
@@ -3900,12 +3900,12 @@
     {
       "path": "public/assets/imported-maps/biolabs-arcane/provenance.json",
       "bytes": 3183,
-      "sha256": "4b5646f38ae6ce76b0c0381ffe6c1992da96f334dd454bd337c39bb9445be120"
+      "sha256": "454b9a9be7dce9ab6c2f35dcfdaa7199144a58e1bb5f3cc83a2c92b9ee588a2a"
     },
     {
       "path": "public/assets/imported-maps/biolabs-arcane/scene.json",
       "bytes": 490437,
-      "sha256": "c2a6a7e53bbda5e50c4de8a5696d5f3db4bfdccbdc4518741073e228ee415018"
+      "sha256": "aa021f08be29d5d9b94cf4fcf5e38dfbf994a9c07d8d1ffe03518095df6a9b0c"
     },
     {
       "path": "public/assets/imported-maps/biolabs-arcane/tilecolor.png",
@@ -4000,12 +4000,12 @@
     {
       "path": "public/assets/imported-maps/biolabs-crucible/provenance.json",
       "bytes": 3188,
-      "sha256": "e5aaf90ecb6452c8de73228af3610a698c504cb099475253ff33c8c0c05ecc77"
+      "sha256": "a113ea39f2041923482b2fa7f8276507f0c1ccd0c76f71f7e4a77e95a23d28e9"
     },
     {
       "path": "public/assets/imported-maps/biolabs-crucible/scene.json",
-      "bytes": 356444,
-      "sha256": "6d535ccc0335e3b1c2ae76cc852b9583a4ab5f7a90690ac2964b4fe5f2ae5e6b"
+      "bytes": 356416,
+      "sha256": "fd376fc0f7cdc14923c1da281c9dc97a4d9a1cd47e03fddf56cef1130fff0f92"
     },
     {
       "path": "public/assets/imported-maps/biolabs-crucible/tilecolor.png",

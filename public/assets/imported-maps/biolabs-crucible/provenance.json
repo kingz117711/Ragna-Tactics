@@ -1,6 +1,6 @@
 {
   "source": "lhz_dun03",
-  "sha256": "a59081357e2d2462e7826cfa92cc6c4ed61cca836f0865b09c756eae58d75fdc",
+  "sha256": "deef4ce72bd85ce36bd4a3c21fabab634732bb26dc5b5407cc11a9e81aeca2e1",
   "verifiedSourceFiles": [
     {
       "logicalPath": "maps/lhz_dun03/manifest.json",
@@ -73,7 +73,7 @@
   "anchors": [
     [
       114,
-      244
+      245
     ],
     [
       139,
