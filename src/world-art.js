@@ -3,7 +3,7 @@ import {prepareModelViews} from './field-models.js';
 import { structureSprite } from './field-structures.js';
 import { buildTerrainMesh } from './terrain-mesh.js';
 import { elevation } from './elevation.js';
-import {pronteraVisualProfile,pronteraPropVisual,propVisualKey} from './prontera-visuals.js';
+import {pronteraVisualProfile,pronteraPropVisual,propVisualKey,prunePronteraCanopy} from './prontera-visuals.js';
 import {runtimeImportedFields as importedFields, expandImportedArt, NATIVE_WORLD_EXPANSION} from './native-world-scale.js';
 
 export { elevation };
@@ -60,6 +60,7 @@ export class FieldArt {
       const minimap=document.createElement('canvas');minimap.width=overview.width;minimap.height=overview.height;minimap.getContext('2d').drawImage(overview,0,0);
       const importedGround=new Float32Array(buffer);
       expandImportedArt(id,meta,importedGround);
+      meta.recipe.objects=prunePronteraCanopy(id,meta.layout,meta.recipe.objects,NATIVE_WORLD_EXPANSION[id]);
       Object.assign(scene,meta,{sheets,groundImage,lightImage,tileImage,minimap,importedGround,status:'ready'});
       scene.layout.hunts=meta.layout.landmarks;
     }).catch(error=>{scene.status='fallback';scene.error=String(error);});

@@ -68,3 +68,30 @@ test('reviewed landmarks stay outside the pocket even by their drawn footprint',
     }
   }
 });
+
+test('the six authored refreshes have distinct map art and keep their authored routes',()=>{
+ const ids=['arena','ant-hell-hive','orc-altar','biolabs-arcane','biolabs-vanguard','biolabs-crucible'];
+ const navigation=json('src/dungeon-fields.json'),signatures=new Set(),palettes=new Set();
+ for(const id of ids){
+  const base='public/assets/world-art/'+id+'/',art=json(base+'surface.json'),layout=json(base+'layout.json');
+  assert.equal(MAPS[id].importedSource,undefined);
+  assert.equal(typeof art.signature,'string');
+  assert.ok(art.signature.length>12);
+  signatures.add(art.signature);palettes.add(art.materials.join('/'));
+  assert.deepEqual(layout.entry,navigation[id].deploy);
+  assert.deepEqual(layout.routes,navigation[id].road);
+  assert.deepEqual(layout.hunts.map(({kind,...z})=>z),navigation[id].zones.map(({kind,...z})=>z));
+  assert.ok(art.objects.some(o=>o.height>125));
+  const scaled=scaleAuthoredArt(id,layout,art).layout;
+  for(const landmark of scaled.landmarks){
+   assert.ok(!onFloor(id,landmark),id+' scenic landmark kept off walkable floor');
+   assert.ok(scaled.hunts.every(z=>Math.hypot(z.x-landmark.x,z.y-landmark.y)>z.r),id+' open hunting pockets');
+  }
+
+  assert.ok(MAPS[id].zones.every(p=>onFloor(id,p)));
+  const mask=readFileSync(base+'surface-mask.png');
+  assert.equal(mask.toString('hex',0,8),'89504e470d0a1a0a');
+ }
+ assert.equal(signatures.size,ids.length);
+ assert.equal(palettes.size,ids.length);
+});

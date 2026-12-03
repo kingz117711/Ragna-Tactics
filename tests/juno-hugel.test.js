@@ -5,7 +5,7 @@ import {FIELD_MVP_ENCOUNTERS} from '../src/field-mvp.js';
 import {createGame,command,tick,advance,stats,settleOffline,populateFieldMvps} from '../src/sim.js';
 import {onFloor,sameFloorRoom,routeStep} from '../src/dungeon-navigation.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
-import {runtimeImportedFields as fields} from '../src/native-world-scale.js';
+import {runtimeImportedFields as fields,NATIVE_WORLD_EXPANSION,NATIVE_WORLD_V1_UPGRADE,NATIVE_SCENERY_EXPANSION} from '../src/native-world-scale.js';
 
 test('Thanatos keeps his on-floor dais, retinue, Memory Seal and reset',()=>{
  const id='thanatos-tower', map=MAPS[id], ids=['c1','c2'],s=createGame(1807);
@@ -72,4 +72,38 @@ test('Abyss Shore retains both native floors and the ferry crosses both ways',()
   for(let i=0;i<100&&c.order!=='hold';i++){tick(s,STEP,{effects:false});assert.ok(onFloor(id,c));}
   assert.ok(sameFloorRoom(id,c,b)&&Math.hypot(c.x-b.x,c.y-b.y)<f.step);
  }
+});
+
+test('Juno retune increases the field and Nogg levels while keeping a smaller gorge change',()=>{
+ assert.ok(NATIVE_WORLD_EXPANSION['juno-field']>1.35);
+ assert.equal(NATIVE_WORLD_V1_UPGRADE['juno-gorge'],undefined);
+ assert.ok(NATIVE_SCENERY_EXPANSION['juno-gorge']>1);
+ for(const id of ['juno-field','magma-dungeon','magma-2f']){
+  const k=NATIVE_WORLD_EXPANSION[id],f=fields[id];
+  assert.equal(MAPS[id].bounds.x,f.bounds.x);
+  assert.ok(k>1 && onFloor(id,MAPS[id].deploy));
+ }
+});
+
+test('a save from the previous preview applies only the Juno scale difference once',()=>{
+ const s=createGame(4166),[hero,neighbor]=s.characters;
+ assert.equal(command(s,{type:'deploy',ids:[neighbor.id],mapId:'meadow'}),null);
+ const point={...MAPS['juno-field'].deploy};
+ const k=NATIVE_WORLD_V1_UPGRADE['juno-field'];
+ const old={x:point.x/k,y:point.y/k};
+ Object.assign(hero,old,{mapId:'juno-field',home:old,farmCenter:old,destination:old});
+ Object.assign(neighbor,MAPS.meadow.deploy,{mapId:'meadow'});
+ s.nativeWorldScaleVersion=1;
+ s.milestones.expeditionStep=1; // this preview save has already begun its first expedition
+ const loaded=decodeSave(encodeSave(s)).state;
+ assert.equal(loaded.nativeWorldScaleVersion,2);
+ const actual=loaded.characters[0];
+ for(const p of [actual,actual.home,actual.farmCenter,actual.destination]){
+  assert.deepEqual({x:p.x,y:p.y},point);
+  assert.ok(onFloor('juno-field',p));
+ }
+ assert.deepEqual(loaded.characters[1],neighbor);
+ assert.deepEqual(loaded.inventory,s.inventory);
+ assert.deepEqual(loaded.milestones,s.milestones);
+ assert.deepEqual(decodeSave(encodeSave(loaded)).state.characters,loaded.characters);
 });

@@ -1,4 +1,4 @@
-import {pronteraVisualProfile,foregroundOpacity} from './prontera-visuals.js';
+import {pronteraVisualProfile,foregroundOpacity, pronteraFightSightlines} from './prontera-visuals.js';
 import { TerrainSurface } from './terrain-mesh.js';
 import { floorEdges } from './dungeon-navigation.js';
 import { FieldArt, elevation, visibleProps, foregroundRect, drawProp, drawGroundDetails, decorateOverview } from './world-art.js';
@@ -708,7 +708,7 @@ export class Renderer {
       }
       ctx.restore();
       if (frame) {
-        if(reveal && hero) reveal.push({x:p.x+frame.left,y:p.y+frame.top,w:frame.width,h:frame.height});
+        if(reveal && (hero||pronteraFightSightlines(this.mapId))) reveal.push({x:p.x+frame.left,y:p.y+frame.top,w:frame.width,h:frame.height});
         const halfWidth=Math.max(12,frame.width*z/2), halfHeight=Math.max(14,frame.height*z/2);
         this.hits.push({id:c.id,hero,x:screen.x+(frame.left+frame.width/2)*z,
           y:screen.y+(frame.top+frame.height/2)*z,halfWidth,halfHeight});

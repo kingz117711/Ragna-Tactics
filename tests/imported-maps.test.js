@@ -135,3 +135,24 @@ test('only world positions and scenery scale; the native tiles and texture coord
   assert.equal(runtimeImportedFields[id],fields[id]);
  }
 });
+
+test('Prontera selectively thins hunt-side canopies without removing landmarks',async()=>{
+ const {prunePronteraCanopy,pronteraVisualProfile,propVisualKey,pronteraFightSightlines}=await import('../src/prontera-visuals.js');
+ assert.ok(pronteraFightSightlines('meadow-west'));
+ assert.ok(!pronteraFightSightlines('forest'));
+ for(const id of ['meadow','meadow-east','meadow-west','forest']){
+  const scene=json(root(id)+'scene.json');
+  expandImportedArt(id,scene,new Float32Array());
+  const before=scene.recipe.objects;
+  const kept=prunePronteraCanopy(id,scene.layout,before,NATIVE_WORLD_EXPANSION[id]);
+  if(id==='meadow'||id==='meadow-east'){
+   assert.ok(kept.length<before.length-10&&kept.length>before.length*.65,id);
+   const remaining=new Set(kept),p=pronteraVisualProfile(id);
+   for(const removed of before.filter(o=>!remaining.has(o))){
+    const key=propVisualKey(removed);
+    assert.ok(p.trees.has(key)||p.palms.has(key));
+    assert.ok(!p.groveLandmarks?.[key]);
+   }
+  }else assert.equal(kept,before);
+ }
+});

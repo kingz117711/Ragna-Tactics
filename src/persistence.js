@@ -1,5 +1,5 @@
 import {AUTHORED_WORLD_SCALE,AUTHORED_WORLD_SCALE_VERSION,scalePoint} from './authored-scale.js';
-import {runtimeImportedFields as importedFields, NATIVE_WORLD_EXPANSION, NATIVE_WORLD_SCALE_VERSION} from './native-world-scale.js';
+import {runtimeImportedFields as importedFields, NATIVE_WORLD_EXPANSION, NATIVE_WORLD_SCALE_VERSION, NATIVE_WORLD_V1_UPGRADE} from './native-world-scale.js';
 import { FIELD_MVP_RESPAWN_SECONDS, FIELD_MVP_IDS, fieldMvpForMap } from './field-mvp.js';
 import { fieldMvpLedgerIsSane } from './field-mvp-rewards.js';
 import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
@@ -506,11 +506,10 @@ export function validateState(s) {
     migrateWorldCoordinates(AUTHORED_WORLD_SCALE);
     s.authoredWorldScaleVersion=AUTHORED_WORLD_SCALE_VERSION;
   }
-  valid(s.nativeWorldScaleVersion===undefined || s.nativeWorldScaleVersion===NATIVE_WORLD_SCALE_VERSION);
-  if(s.nativeWorldScaleVersion===undefined){
-    migrateWorldCoordinates(NATIVE_WORLD_EXPANSION);
-    s.nativeWorldScaleVersion=NATIVE_WORLD_SCALE_VERSION;
-  }
+  valid(s.nativeWorldScaleVersion===undefined || s.nativeWorldScaleVersion===1 || s.nativeWorldScaleVersion===NATIVE_WORLD_SCALE_VERSION);
+  if(s.nativeWorldScaleVersion===undefined) migrateWorldCoordinates(NATIVE_WORLD_EXPANSION);
+  if(s.nativeWorldScaleVersion===1) migrateWorldCoordinates(NATIVE_WORLD_V1_UPGRADE);
+  s.nativeWorldScaleVersion=NATIVE_WORLD_SCALE_VERSION;
   if(s.geometryVersion!==2) {
     for(const c of s.characters) if(c.mapId){
       Object.assign(c,snapToFloor(c.mapId,c));

@@ -1,5 +1,9 @@
 # Changelog
 
+## Six authored map refreshes and field readability
+
+- Refresh six distinct maps, retune Juno and Nogg proportions, and open up Prontera hunt sightlines. See [map refresh details](DISTINCT-MAP-REFRESH.md).
+
 ## Environment proportions
 
 - Enlarge earlier native maps by region without resizing actors. Preserve walk cells, doors, combat reach and existing saves. See [map proportions](MAP-PROPORTIONS.md).

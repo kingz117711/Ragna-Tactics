@@ -4,8 +4,8 @@ import {scalePoint} from './authored-scale.js';
 // Reviewed runtime world-coordinate factors over the existing verified builds.
 // The floor grid, cell adjacency, door indices, and all source pixels stay the
 // same. This is not camera zoom: both collision and drawn ground get wider.
-export const NATIVE_WORLD_SCALE_VERSION=1;
-export const NATIVE_WORLD_EXPANSION=Object.freeze({
+export const NATIVE_WORLD_SCALE_VERSION=2;
+const previousExpansion=Object.freeze({
  meadow:1.65,
  forest:1.65,
  'prontera-culvert':1.55,
@@ -67,6 +67,18 @@ export const NATIVE_WORLD_EXPANSION=Object.freeze({
  'juno-field':1.2,
  'audhumbla-tundra':1.2,
 });
+// Juno Field needs room around its ruins. The gorge already has long switchbacks,
+ // so it gets a smaller change than the open field and the two Nogg levels.
+const junoExpansion=Object.freeze({
+ 'juno-field':1.45,
+ 'magma-dungeon':1.16,
+ 'magma-2f':1.16,
+});
+export const NATIVE_WORLD_EXPANSION=Object.freeze({...previousExpansion,...junoExpansion});
+export const NATIVE_WORLD_V1_UPGRADE=Object.freeze(Object.fromEntries(
+ Object.entries(junoExpansion).map(([id,k])=>[id,k/(previousExpansion[id]??1)])
+));
+export const NATIVE_SCENERY_EXPANSION=Object.freeze({'juno-gorge':1.16});
 const array=(a,k)=>a.map(v=>v*k);
 export const runtimeImportedFields=Object.fromEntries(Object.entries(source).map(([id,m])=>{
  const k=NATIVE_WORLD_EXPANSION[id];if(!k)return [id,m];
@@ -75,8 +87,11 @@ export const runtimeImportedFields=Object.fromEntries(Object.entries(source).map
 }));
 
 export function expandImportedArt(id,scene,ground) {
- const k=NATIVE_WORLD_EXPANSION[id];if(!k)return;
+ const k=NATIVE_WORLD_EXPANSION[id]??1;
+ const scenery=k*(NATIVE_SCENERY_EXPANSION[id]??1);
+ if(k===1&&scenery===1)return;
  const {layout}=scene,relief=layout.relief;
+ if(k!==1){
  layout.rect=array(layout.rect,k);
  layout.relief={...relief,extent:array(relief.extent,k),origin:array(relief.origin,k),step:relief.step*k,
   tenths:relief.tenths.map(h=>Math.round(h*k))};
@@ -85,7 +100,8 @@ export function expandImportedArt(id,scene,ground) {
  layout.routes=layout.routes.map(r=>r.map(p=>array(p,k)));
  if(scene.water)scene.water={...scene.water,height:scene.water.height*k};
  if(scene.portals)scene.portals=scene.portals.map(p=>({...p,at:scalePoint(p.at,k)}));
- scene.recipe.objects=scene.recipe.objects.map(p=>({...scalePoint(p,k),height:p.height*k,
-  width:p.width*k,imageHeight:p.imageHeight*k,offset:array(p.offset,k)}));
  for(let i=0;i<ground.length;i+=8){ground[i]*=k;ground[i+1]*=k;ground[i+2]*=k;}
+ }
+ scene.recipe.objects=scene.recipe.objects.map(p=>({...p,...(k===1?{}:scalePoint(p,k)),height:p.height*scenery,
+  width:p.width*scenery,imageHeight:p.imageHeight*scenery,offset:array(p.offset,scenery)}));
 }
