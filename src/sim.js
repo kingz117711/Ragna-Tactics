@@ -442,7 +442,7 @@ export function populateField(s, map, gate = FIELD_MVP_SPAWN_GATE) {
   const bounds = mapBounds(map.id);
 
   if (map.boss) {
-    const bossPos = map.bossSpawn || { x: 0, y: 0 };
+    const bossPos = map.bossSpawn || map.importedBossSeat || { x: 0, y: 0 };
     spawn(s, map.id, map.monster, bossPos);
     const retinue = map.retinue || (map.species || []).slice(1);
     for (let i = 1; i < map.count && retinue.length; i++) {

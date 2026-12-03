@@ -1,0 +1,42 @@
+{
+  "release": "map-sources-v2",
+  "sha256": "96f3d91668654dbb587442e76b38c7ab23ca7d98c6bd84c1dff609430411b5f5",
+  "maps": {
+    "orc-altar": {
+      "source": "orcsdun02",
+      "scale": 3.6,
+      "main": 9013,
+      "excluded": [
+        761
+      ],
+      "anchors": [
+        [
+          39,
+          151
+        ],
+        [
+          55,
+          134
+        ],
+        [
+          41,
+          77
+        ],
+        [
+          75,
+          86
+        ]
+      ],
+      "section": {
+        "cells": [
+          6,
+          6,
+          100,
+          194
+        ],
+        "walkable": 4721,
+        "variantCode": "orcsdun02b"
+      }
+    }
+  }
+}

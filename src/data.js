@@ -179,6 +179,7 @@ for(const [id,field] of Object.entries(importedFields)) {
   map.worldGate={...field.entry,label:id==='meadow'?'World Gate':'Arrival Portal'};
   map.zones=field.zones.map((zone,i)=>({...zone,kind:map.boss?map.retinue?.[i%map.retinue.length]:map.species[i%map.species.length]}));
   // Keep the original regional encounter tuning, but seat its dais on the native floor.
+  if(field.bossAnchor && map.boss)map.importedBossSeat=map.zones.at(-1);
   if(map.bossSpawn && map.zones.length){const {x,y}=map.zones.at(-1);map.bossSpawn={...map.bossSpawn,x,y};}
 }
 // Shared placement source for spawning, loading, collection UI and achievements.

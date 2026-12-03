@@ -70,6 +70,17 @@ def build_map(archive, scratch, map_id, config, release, source_hash, outer, leg
     selected = list(main)
     excluded = rest
     portals = config.get('portals', [])
+    section = config.get('section')
+    if section:
+        x0, y0, x1, y1 = section['cells']
+        h,w = original.shape
+        if not (0 < x0 < x1 < w and 0 < y0 < y1 < h) or portals:
+            raise ValueError('A native sector must be an interior rect without artificial portals')
+        sector = np.zeros_like(original)
+        sector[y0:y1,x0:x1] = original[y0:y1,x0:x1]
+        selected = outer.components(sector)[0]
+        if len(selected) != section['walkable']:
+            raise ValueError('Source section component does not match its reviewed size')
     if portals:
         h,w = original.shape
         specks = {tuple(p) for p in config.get('excludedInteriorSpecks', [])}
@@ -96,6 +107,27 @@ def build_map(archive, scratch, map_id, config, release, source_hash, outer, leg
     out = scratch/'public/assets/imported-maps'/map_id
     scene = json.loads((out/'scene.json').read_text())
     actual = json.loads((scratch/'src/imported-map-data.json').read_text())[map_id]
+    shift = None
+    if section:
+        step=actual['step']
+        x0,y0,x1,y1=section['cells']
+        h,w=original.shape
+        shift=[((x0+x1-w)/2)*step,((y0+y1-h)/2)*step]
+        actual['origin']=[a-d for a,d in zip(actual['origin'],shift)]
+        actual['bounds']={'x':(x1-x0)*step/2,'y':(y1-y0)*step/2}
+        scene['layout']['relief']['origin']=actual['origin']
+        scene['renderExtent']=[actual['bounds']['x'],actual['bounds']['y']]
+        scene['tileColorShift']=shift
+        objects=scene['recipe']['objects']
+        for p in objects:
+            p['x']=round(p['x']-shift[0],6);p['y']=round(p['y']-shift[1],6)
+        scene['recipe']['objects']=[p for p in objects
+            if abs(p['x'])<=actual['bounds']['x'] and abs(p['y'])<=actual['bounds']['y']]
+        scene['sourceModelInstances']=len(scene['recipe']['objects'])
+        actual['section']=section['cells']
+        actual['variantCode']=section['variantCode']
+        if section.get('bossAnchor'):
+            actual['bossAnchor']=True
     def world(cell):
         return {axis:round(actual['origin'][i]+cell[i]*actual['step'],6)
                 for i,axis in enumerate(('x','y'))}
@@ -106,12 +138,13 @@ def build_map(archive, scratch, map_id, config, release, source_hash, outer, leg
     actual['zones'] = [dict(z, **world(c)) for z,c in zip(legacy['zones'],anchors[1:],strict=True)]
     if 'waterOpacity' in config and scene.get('water'):
         scene['water']['opacity'] = config['waterOpacity']
-    if portals:
+    if portals or section:
         floor=set(selected)
         h,w=original.shape
         actual['walk'] = [''.join('.' if (x,y) in floor else '#' for x in range(w)) for y in range(h)]
-        actual['portals'] = portals
-        scene['portals'] = [{'id':p['id'], 'at':world(p['from'])} for p in portals]
+        if portals:
+            actual['portals'] = portals
+            scene['portals'] = [{'id':p['id'], 'at':world(p['from'])} for p in portals]
     scene['layout']['routes'] = [[list(world(p).values()) for p in route]
                                  for route in routes(selected,anchors[0],anchors[1:],
                                       {tuple(p['from']):tuple(p['to']) for p in portals})]
@@ -123,7 +156,17 @@ def build_map(archive, scratch, map_id, config, release, source_hash, outer, leg
         for i in deck_models:
             objects[i]['noOcclusionFade'] = True
     ground = np.fromfile(out/'ground.bin',dtype='<f4').reshape(-1,8)
+    if section:
+        tri=ground.reshape(-1,3,8)
+        center=tri[:,:,:2].mean(axis=1)-np.asarray(shift)
+        keep=(abs(center[:,0])<actual['bounds']['x'])&(abs(center[:,1])<actual['bounds']['y'])
+        ground=tri[keep].reshape(-1,8)
+        ground[:,:2]-=np.asarray(shift,dtype=np.float32)
+        scene['groundVertices']=len(ground)
     outer.enlarge_world(scene, actual, ground, scale)
+    if section:
+        for key in ('tileColorShift','renderExtent'):
+            scene[key]=[round(value*scale,6) for value in scene[key]]
     for portal in scene.get('portals',[]):
         portal['at'] = {key:round(val*scale,6) for key,val in portal['at'].items()}
     ground.tofile(out/'ground.bin')
@@ -149,6 +192,10 @@ def build_map(archive, scratch, map_id, config, release, source_hash, outer, leg
     p['notes'] = ['Only the connected native floor is playable. No new bridges or channels were authored.',
                   'Hunt areas are seated in the native rooms with clear floor around them.',
                   'Terrain and scenery scale with navigation; actor sizes and gameplay tuning stay unchanged.']
+    if section:
+        p['section']={**section,'rule':'One connected source-floor component in the declared crop.'}
+        p['connectedPlayableCells']=len(selected)
+        p['notes'][0]='A distinct, connected crop of the extracted map; no copied whole floor, replacement scenery or artificial teleports.'
     if portals:
         p['portalReference'] = portal_reference
         p['connectedPlayableCells'] = len(selected)

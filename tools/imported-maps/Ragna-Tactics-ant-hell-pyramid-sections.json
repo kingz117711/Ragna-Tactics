@@ -1,0 +1,42 @@
+{
+  "release": "map-sources-v2",
+  "sha256": "5d90350d8fd5b9cd831fbef615af0e69355539b3594d675a74625fa5366354fe",
+  "maps": {
+    "ant-hell-hive": {
+      "source": "anthell02",
+      "scale": 3.6,
+      "main": 21462,
+      "excluded": [
+        1196
+      ],
+      "anchors": [
+        [
+          195,
+          117
+        ],
+        [
+          205,
+          107
+        ],
+        [
+          188,
+          65
+        ],
+        [
+          234,
+          73
+        ]
+      ],
+      "section": {
+        "cells": [
+          150,
+          6,
+          294,
+          150
+        ],
+        "walkable": 5262,
+        "variantCode": "anthell02b"
+      }
+    }
+  }
+}
