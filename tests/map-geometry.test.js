@@ -23,3 +23,42 @@ test('v1 guild coordinates migrate onto the rebuilt floor once and preserve prog
  assert.ok(onFloor('mjolnir-dead-pit',loaded.characters[0].home));
  assert.deepEqual(decodeSave(encodeSave(loaded)).state.characters,loaded.characters);
 });
+
+// Reviewed destinations keep their focal landmark off a hunt pocket's combat
+// floor. A tall silhouette inside the pocket hides the monsters the pocket exists
+// to farm, and the generator used to accept an anchor whenever `is_walk` was false
+// on the notch between two lobes of the floor. Un-reviewed maps keep their
+// committed art, so this only asserts the destinations listed here.
+const LANDMARK_CLEAR_OF_HUNTS = ['prontera-culvert-2f'];
+test('reviewed landmarks stand off the hunt pockets they frame', () => {
+  for (const id of LANDMARK_CLEAR_OF_HUNTS) {
+    const layout = json('public/assets/world-art/' + id + '/layout.json');
+    const focal = new Set(['sluice', 'grate', 'valve', 'arch', 'pavilion', 'mine', 'gears', 'altar']);
+    for (const point of layout.landmarks) {
+      if (!focal.has(point.prop)) continue;
+      for (const pocket of layout.hunts) {
+        const distance = Math.hypot(point.x - pocket.x, point.y - pocket.y);
+        assert.ok(distance >= pocket.r, `${id}: ${point.name} stands inside ${pocket.label}`);
+        assert.ok(!onFloor(id, { x: point.x, y: point.y }), `${id}: ${point.name} is drawn on walkable floor`);
+      }
+    }
+  }
+});
+test('reviewed landmarks stay outside the pocket even by their drawn footprint', () => {
+  // Half the drawn sprite's width, converted back to world units with the
+  // renderer's 22-unit horizontal scale, must also clear the pocket edge.
+  for (const id of LANDMARK_CLEAR_OF_HUNTS) {
+    const layout = json('public/assets/world-art/' + id + '/layout.json');
+    const props = json('public/assets/index.json').terrain.props;
+    for (const p of layout.props) {
+      const rec = props[p.id];
+      if (!rec) continue;
+      const halfWidth = (p.height * (rec.w / rec.h)) / 44;
+      for (const pocket of layout.hunts) {
+        const distance = Math.hypot(p.x - pocket.x, p.y - pocket.y);
+        assert.ok(distance >= pocket.r + halfWidth * 0.5,
+          `${id}: ${p.id} at ${p.x},${p.y} intrudes on ${pocket.label}`);
+      }
+    }
+  }
+});

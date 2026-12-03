@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-12-03 — Culvert Floodgate 2F: floodgate off the hunt pocket
+
+- `prontera-culvert-2f` keeps its authored package, floor, routes, anchors, species,
+  population and balance. The Iron Floodgate no longer stands on the walkable floor
+  inside the Valve Gallery hunt pocket, where its drawn footprint covered 5.7 units
+  of a 12-unit combat pocket; it now stands on the built-up shoulder just outside.
+- The landmark placement rule in the shared world generator accepted any anchor where
+  `is_walk()` was false, including the notch between two lobes of a floor. For
+  destinations listed in `LANDMARK_CLEAR_OF_HUNTS` it now also rejects anchors that
+  fall inside a hunt pocket. Only this destination is listed, so the other 80
+  generated packages are unchanged.
+- Two regression tests cover reviewed landmarks against their pockets, including the
+  drawn sprite footprint.
+- Review of the source package is incomplete: release archive `Ragna-Tactics-prontera.zip`
+  could not be downloaded in this environment, so `prt_sewb2` was not verified,
+  imported or visually matched. Nothing is claimed as a completed native import.
+- Flagged, not changed: the Canvas2D fallback paints the legacy meadow recipe on all
+  75 authored destinations, so non-WebGL 2 browsers show meadow scenery on this
+  brick culvert. That is a shared-renderer decision. See
+  [world-art/CULVERT-2F.md](world-art/CULVERT-2F.md).
+
 ## 2026-12-02 — Login, guild slots, GM console, minute saves, Cloudflare setup
 
 - Added a Prontera-Grind style login flow (account → guild slot → game): cloud accounts against a new Cloudflare Worker + D1 API (`cloudflare/`). The game is fully cloud — everyone registers a real account; there are no guest or device-local accounts. Each account has three guild slots with independent saves; old saves migrate without loss. See `docs/CLOUDFLARE.md` for Pages + Worker deployment.
