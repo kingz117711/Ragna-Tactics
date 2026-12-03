@@ -1057,5 +1057,11 @@
   "walls": [],
   "hide": [],
   "restore": {}
- }
+ },
+ "byalan-grotto": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "byalan-dungeon": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "byalan-abyss": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "mjolnir-shaft": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "mjolnir-dead-pit": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "mjolnir-foundry": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}}
 }

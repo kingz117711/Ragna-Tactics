@@ -6,7 +6,13 @@
     "meadow-east": "prt_fild08",
     "labyrinth-outer": "prt_maze01",
     "labyrinth-2f": "prt_maze02",
-    "prontera-culvert-4f": "prt_sewb4"
+    "prontera-culvert-4f": "prt_sewb4",
+    "byalan-grotto": "iz_dun01",
+    "byalan-dungeon": "iz_dun02",
+    "byalan-abyss": "iz_dun04",
+    "mjolnir-shaft": "mjo_dun01",
+    "mjolnir-dead-pit": "mjo_dun02",
+    "mjolnir-foundry": "mjo_dun03"
   },
   "files": [
     {
@@ -221,8 +227,8 @@
     },
     {
       "path": "src/imported-map-data.json",
-      "bytes": 605345,
-      "sha256": "7364204f1bb99d5c34aee65ac30cccf1bae02afaa889fd6bfbdacc8f551c8377"
+      "bytes": 1297845,
+      "sha256": "c8ec8dfc4d0ff21559eeff6b325519b9e93756ae61a53425b06fcac446bc9fc8"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/ground.bin",
@@ -383,6 +389,311 @@
       "path": "public/assets/imported-maps/prontera-culvert-4f/tilecolor.png",
       "bytes": 306,
       "sha256": "9770f627e9b491bc9672ed575f57f994ab1433e60edcb96ac8f9a7f91f8e7bec"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/ground.bin",
+      "bytes": 4435200,
+      "sha256": "f92044e6180fb3af9758e3452616f3ecf7ecf846ff9b4047409c2177ad3e1abf"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/ground.webp",
+      "bytes": 378208,
+      "sha256": "e467eb9e97d167acdb52b90a45f94e5d2e4a246fd4d50c12a32e55662d2912f5"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/lighting.webp",
+      "bytes": 695532,
+      "sha256": "ac517b3ca23ef475d58503b97c8cb8e7864d82da7c5faf83b6ef57669ec5c87c"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/objects-0.webp",
+      "bytes": 440412,
+      "sha256": "bb8e9d23e3c36143ff8bd66f4f2f92411cbac3e6615f8624e47350154454400f"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/overview.webp",
+      "bytes": 137652,
+      "sha256": "bd60d6847860bd42b451e483760e25dc2b599277e2463343d18323ed01530114"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/preview.webp",
+      "bytes": 138562,
+      "sha256": "7bace41fc9959456e7bef0ba1b0e5c3e2dd4aa8813aad02085356c7c31c68a6b"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/provenance.json",
+      "bytes": 3515,
+      "sha256": "db033b45ab1c3b9102e4a1bcb08e7121e3e38da63288bb18256dd3fe88e5408b"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/scene.json",
+      "bytes": 431593,
+      "sha256": "cf7534e2e9e20635d882b912a01ff35d9e6d847094307952cd05f3ab61d6119e"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-grotto/tilecolor.png",
+      "bytes": 1438,
+      "sha256": "3284fdf8caa8d9ca823aa4fc83e32bf2d8d5c6f2a4efc0b64ed49d27cd0866cd"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/ground.bin",
+      "bytes": 7922496,
+      "sha256": "fe61072e0d250121c836d5edb88b09b515460c4fd6c1b18e415dc5f818194df9"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/ground.webp",
+      "bytes": 285940,
+      "sha256": "1adb5aa3cb3ad62e2fb48e476c57911d1b4b8ef9b6de0fd458f0cca7f667eda0"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/lighting.webp",
+      "bytes": 756172,
+      "sha256": "7c6a87fb5eec1dd462d95590eb530b5675244e36ef140a80591cf5105b63e1a1"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/objects-0.webp",
+      "bytes": 1124456,
+      "sha256": "e91f9f1cc655765d1fe8fa3c0c928b2c90d37ac7a2545b7504f1205fcf47853b"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/overview.webp",
+      "bytes": 100198,
+      "sha256": "3ece4a6ee7fae6b0700119ee2b98457a52cccc2fb6abb46a42be06ddd8bf2532"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/preview.webp",
+      "bytes": 117062,
+      "sha256": "2f0dfa28e4c7e82685b24da1171fe9e48a833aefb6c4a67662e374f6ffe8f273"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/provenance.json",
+      "bytes": 3520,
+      "sha256": "38034f23b8b1f815258812130d6649d35d18c9fcb1ed0671cc7ec51cb74818c2"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/scene.json",
+      "bytes": 753698,
+      "sha256": "e21231201b43856230f7adc00ec235ed82db2502c3060f1ac1ce1144a18c045e"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-dungeon/tilecolor.png",
+      "bytes": 986,
+      "sha256": "85f58ee2f178a053c5e6b2f3552847c909a3a8297e1a31e5aa5f7c39f6092f09"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/ground.bin",
+      "bytes": 4512000,
+      "sha256": "e941d786151ef4288b07f09782860376e369ab530df82a7acac8ce3bd4e654b7"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/ground.webp",
+      "bytes": 700066,
+      "sha256": "9fd75d4cb798210f8a1632bcd6bd70da47e0c179ec3a5860762a66f876fdfdd5"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/lighting.webp",
+      "bytes": 594196,
+      "sha256": "b09ab56ed8b49e9e420bc4230192a8d5519e11186478ff7101987179487c896f"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/objects-0.webp",
+      "bytes": 2454258,
+      "sha256": "07024b0bc5b43f1d49d28d32d0b13962f79f1a1dec867ad03b7f1a0c9d77bddd"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/objects-1.webp",
+      "bytes": 2001116,
+      "sha256": "f06baa6be7d9536315768061b38b64ed4c5ff4ffd498f214060dc1bd1352762c"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/objects-2.webp",
+      "bytes": 1016784,
+      "sha256": "30db588b839b04f83d55d58b8be24b16207220837a3f2cf7c8b261f50973f8c5"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/overview.webp",
+      "bytes": 187198,
+      "sha256": "e768c73b53cfb15e840ec81da7d55236d46f31af6f1ffb523e7eed18f3cac668"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/preview.webp",
+      "bytes": 175092,
+      "sha256": "d59ff77ffb8b291749939676220c9e211a6e19c432a8702e5262fb3da4cabc2f"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/provenance.json",
+      "bytes": 2926,
+      "sha256": "e986aadfe0aee7d9062ad62a5f6d57f5165d07f288cf644179857e86146a8328"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/scene.json",
+      "bytes": 342711,
+      "sha256": "a58eb9847df9efbe5f38e29beac37713b06e0f692973031af81221829f911ab6"
+    },
+    {
+      "path": "public/assets/imported-maps/byalan-abyss/tilecolor.png",
+      "bytes": 4695,
+      "sha256": "82b8daf15d5e7ee8f56e2c4a0468de702d803716e42eb814d31573c7c92bd9db"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/ground.bin",
+      "bytes": 4946688,
+      "sha256": "77f4200c102242f72908f81db2df1a045b4a7a3fda8009a1bd78487412506bd9"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/ground.webp",
+      "bytes": 683716,
+      "sha256": "1dad7abc3e150481bba8ba1dc7ed90c15a1bd23c16232efcaedf6e5a2d3ba31c"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/lighting.webp",
+      "bytes": 562356,
+      "sha256": "33f24a481e7fde77259ce36bb49394bf10cb9181a5519556260b790028e14c7c"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/objects-0.webp",
+      "bytes": 1477954,
+      "sha256": "cb1c9436ef62a4b63973c48ec5827112a5dd79dcbace13fba9f24149a5824c5d"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/objects-1.webp",
+      "bytes": 1184732,
+      "sha256": "6338ec0afa7bc17e5770082e294ffa57ad7a050cc51ea891d681caa6e4f282a5"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/objects-2.webp",
+      "bytes": 351984,
+      "sha256": "2e11574b0f722127404bab56f421c88013e2e2847c959002ebfe29e29042b016"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/overview.webp",
+      "bytes": 95068,
+      "sha256": "ea33c1f2fa2ab72722c774a14d218de0e643affad2ab63f434d28ead5fc5d848"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/preview.webp",
+      "bytes": 119754,
+      "sha256": "85ce2f1a9deec96fb7e65a4d9e613989f78ddca37352a2b112dc959a315388e6"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/provenance.json",
+      "bytes": 3095,
+      "sha256": "60b25f6186e230482cb7efde32d301b98cc0ef53d61f09753816cc1a6a80577f"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/scene.json",
+      "bytes": 686709,
+      "sha256": "7ef41f66b5612ff88c4651f8f563815adf0f147c0c325357e2f87431cabd9322"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-shaft/tilecolor.png",
+      "bytes": 8722,
+      "sha256": "69b6a0773a71ee1e95253773cf5580f11a2db4b55de8f8e27e94dc267dc94764"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/ground.bin",
+      "bytes": 8509632,
+      "sha256": "4386833bec2b03d4a2413140e053eaac12786952e6dda0db508cafde189f3391"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/ground.webp",
+      "bytes": 781910,
+      "sha256": "294f0bbc514902811a6565b4b98285a9d0e3b300756d7e3b3b543d4d6f7bf47f"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/lighting.webp",
+      "bytes": 260012,
+      "sha256": "fd75c68fc8262371258f06cd899cd0d146dd57cdaebe1519dc275919a9a845b8"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/objects-0.webp",
+      "bytes": 931726,
+      "sha256": "8d208a3a543962d3a7d1c6a2791a27fcac77e3642c767868fa6ac4ec82179b77"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/objects-1.webp",
+      "bytes": 959036,
+      "sha256": "dd7ffbd463fdd76736965ca51507602549ffbfabaacb45807aaed24b692d0f02"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/objects-2.webp",
+      "bytes": 223088,
+      "sha256": "9f7da2e6863a27194c0d59010b1e6dca7442e645200a8806642693fc5da4e52a"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/overview.webp",
+      "bytes": 41120,
+      "sha256": "47a0dd697c5d5a1a0f51a662e4e35a011897abd1cc0b7c6fad2ec920127cce1b"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/preview.webp",
+      "bytes": 116964,
+      "sha256": "1376b982c98aeca39ca8fd3faea99679ac7dd5a367075e3db82debfa2e5ebf57"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/provenance.json",
+      "bytes": 2943,
+      "sha256": "04422ce6e81a32662d2923231b330b4d2e1934e45f94db87b77502fe89a093ac"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/scene.json",
+      "bytes": 991149,
+      "sha256": "a0b5f138bd15057cf1979c8bee748180a11cd9bb40b0d800e76adda7914ccab7"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-dead-pit/tilecolor.png",
+      "bytes": 4880,
+      "sha256": "6742a220bd3f2071eb66d508505e22c0ef53939f4f20022a8c64d9cb3ebbfd13"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/ground.bin",
+      "bytes": 4783680,
+      "sha256": "518e5f9fa23a7da5a9b2a397c8701fc22fbe87ce5d50ade3b22d8d5640415c5d"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/ground.webp",
+      "bytes": 676272,
+      "sha256": "fd715640599976137c1db5731a9cb5651f9bb15cff546dcd550d8593ce000a6f"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/lighting.webp",
+      "bytes": 581984,
+      "sha256": "7da6fb26cc29a88785dc26ce4674f465f2e7e7a83844c7318c7fce76aa5ddee0"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/objects-0.webp",
+      "bytes": 1716416,
+      "sha256": "c0e34f39b490b66156964a53ec9ce231c766ce57fb1b7114d71763fcf65e22db"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/objects-1.webp",
+      "bytes": 757936,
+      "sha256": "b12a1866d12f9a408dea64c7777881c0d1c9a6b1796f96fcea278af17f9523fe"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/overview.webp",
+      "bytes": 137500,
+      "sha256": "ca1c732a820258409c8f11a0e91b47a38f685da3debb2387e9b3c3c8db4475fd"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/preview.webp",
+      "bytes": 150156,
+      "sha256": "8025c0f1c90f7c6f3ea4353b0540e4a676a1406ccb545c2f5c00a306fafa2847"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/provenance.json",
+      "bytes": 2719,
+      "sha256": "9d1fb410b5e78fb77c07e3232d3ef820a08a01296ba93e15053175113fecc531"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/scene.json",
+      "bytes": 590813,
+      "sha256": "d4341a3725c7c4e74687a6c9b7c4185c4880ac230c27d0d406da3f28a6bf03db"
+    },
+    {
+      "path": "public/assets/imported-maps/mjolnir-foundry/tilecolor.png",
+      "bytes": 11448,
+      "sha256": "a110582b6e1166a406830b90f13c55730e85d7de0f47165ebb7ca72c91d6acd3"
     }
   ]
 }

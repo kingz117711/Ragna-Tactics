@@ -20,10 +20,10 @@ DECK_LIFT = 0.4  # Avoid coplanar flicker on the two-tile apron.
 NEIGHBORS = ((1,0),(-1,0),(0,1),(0,-1))
 
 
-def checked_source(path, staged, source=SOURCE):
+def checked_source(path, staged, source=SOURCE, package_sha256=ARCHIVE_SHA):
     directory = f'source-assets/{source}/'
-    if hashlib.file_digest(path.open('rb'),'sha256').hexdigest()!=ARCHIVE_SHA:
-        raise ValueError('Prontera package SHA-256 does not match the pinned release')
+    if hashlib.file_digest(path.open('rb'),'sha256').hexdigest()!=package_sha256:
+        raise ValueError('Package SHA-256 does not match the pinned release')
     with ZipFile(path) as original, ZipFile(staged,'w') as z:
         package = json.loads(original.read(directory+'package.json'))
         if package['source'] != source:
@@ -260,17 +260,17 @@ def trim_starting_scenery(scene):
         prop['height'] = max(40, prop['imageHeight'])
 
 
-def enlarge_world(scene, nav, ground):
+def enlarge_world(scene, nav, ground, scale=WORLD_SCALE):
     # Rendered props, terrain and the walk grid share a coordinate scale.
     # The original atlas pixels and all actor rendering stay unchanged.
     def scaled(values):
-        return [round(v * WORLD_SCALE, 6) for v in values]
+        return [round(v * scale, 6) for v in values]
     def point(p):
         return dict(p, x=scaled([p['x']])[0], y=scaled([p['y']])[0])
-    nav['worldScale'] = WORLD_SCALE
+    nav['worldScale'] = scale
     nav['step'] = scaled([nav['step']])[0]
     nav['origin'] = scaled(nav['origin'])
-    nav['bounds'] = {axis: v * WORLD_SCALE for axis, v in nav['bounds'].items()}
+    nav['bounds'] = {axis: v * scale for axis, v in nav['bounds'].items()}
     layout = scene['layout']
     nav['entry'] = layout['entry'] = point(nav['entry'])
     nav['zones'] = layout['landmarks'] = [point(z) for z in nav['zones']]
@@ -279,14 +279,14 @@ def enlarge_world(scene, nav, ground):
     relief['step'] = nav['step']
     relief['origin'] = nav['origin']
     relief['extent'] = scaled(relief['extent'])
-    relief['tenths'] = [round(v * WORLD_SCALE) for v in relief['tenths']]
+    relief['tenths'] = [round(v * scale) for v in relief['tenths']]
     for p in scene['recipe']['objects']:
         for key in ('x', 'y', 'width', 'height', 'imageHeight'):
-            p[key] *= WORLD_SCALE
+            p[key] *= scale
         p['offset'] = scaled(p['offset'])
     if scene.get('water'):
-        scene['water']['height'] *= WORLD_SCALE
-    ground[:, :3] *= WORLD_SCALE
+        scene['water']['height'] *= scale
+    ground[:, :3] *= scale
 
 
 def run(path):

@@ -2,9 +2,10 @@ import test from 'node:test';import assert from 'node:assert/strict';import {rea
 import{MAPS}from'../src/data.js';import{createGame}from'../src/sim.js';import{encodeSave,decodeSave}from'../src/persistence.js';import{onFloor}from'../src/dungeon-navigation.js';
 const json=f=>JSON.parse(readFileSync(f,'utf8'));
 test('playable dimensions retain the PR25 baseline scale except the approved native expansions',()=>{
+ const reviewed=json('tools/imported-maps/byalan-mjolnir.json').maps;
  const baseline=json('tools/world-art/pr25-map-baseline.json'),routes=new Set();
  for(const [id,map]of Object.entries(MAPS)){
-  const multiplier=['labyrinth-outer','labyrinth-2f','prontera-culvert-4f'].includes(id) ? 3 : 2;
+  const multiplier=['labyrinth-outer','labyrinth-2f','prontera-culvert-4f'].includes(id) ? 3 : reviewed[id] && map.importedSource ? 2*reviewed[id].scale : 2;
   assert.equal(map.bounds.x,baseline[id].bounds.x*multiplier,id+' width');
   assert.equal(map.bounds.y,baseline[id].bounds.y*multiplier,id+' height');
   assert.ok(onFloor(id,map.deploy),id+' portal');

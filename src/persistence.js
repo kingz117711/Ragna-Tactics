@@ -491,8 +491,8 @@ export function validateState(s) {
   }
   // These floors replaced authored geometry after imported-map version 1.
   // Repair old positions on these imported maps without relocating other fields.
-  for (const importedId of ['labyrinth-outer', 'labyrinth-2f', 'prontera-culvert-4f']) {
-    if (!importedFields[importedId]) continue;
+  for (const [importedId, field] of Object.entries(importedFields)) {
+    if (!field.worldScale) continue;
     for (const c of s.characters) if (c.mapId === importedId) {
       Object.assign(c, snapToFloor(importedId,c));
       c.home = snapToFloor(importedId,c.home);
