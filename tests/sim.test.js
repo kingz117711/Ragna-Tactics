@@ -755,7 +755,7 @@ test('trained ranks raise skill damage, add flourish data, and respect the area 
   assert.ok(high.damage > low.damage, `${high.damage} should exceed ${low.damage}`);
   assert.ok(high.st.skillPower > low.st.skillPower);
   // Burning is applied by Magnum Break and reported as an effect with its flourish.
-  const fx = low.state.effects.filter(e => e.kind === 'skill' && e.fx === 'firePillar');
+  const fx = low.state.effects.filter(e => e.kind === 'skill' && e.nativeFx?.id === 'magnum_break' && e.fx === null);
   assert.ok(fx.length > 0, 'the Magnum Break flourish travels with the effect record');
   assert.ok(low.hit.some(m => m.statuses.burning));
 });

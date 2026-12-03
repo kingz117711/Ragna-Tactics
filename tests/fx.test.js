@@ -97,7 +97,7 @@ test('skill rows explain the flourish, the next rank and the gate state', () => 
   Object.assign(c, { job: 'knight', jobLevel: 10, mapId: null, status: 'camp', skills: { brandish_spear: 1, spear_stab: 5 }, activeSkill: 'brandish_spear' });
   const row = skillRow(c, 'brandish_spear');
   assert.match(row, /Brandish Spear/);
-  assert.match(row, /Spear brandish/, 'the flourish is named in plain language');
+  assert.match(row, /Original RO animation/, 'the skill row identifies the original artwork');
   assert.match(row, /R1\/10/);
   assert.match(row, /casting/i);
   assert.match(row, /Learn R2/);
