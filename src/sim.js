@@ -2486,7 +2486,7 @@ function tickMonster(s, map, m, dt) {
         ({ x: m.x, y: m.y } = snapToFloor(map.id, {
           x: origin.x + (r1 - 0.5) * 3, y: origin.y + (r2 - 0.5) * 3,
         }));
-        if (slotIndex >= 2 && ((r1 * 9973) % 1) < 0.16) m.isElite = true;
+        if (m.huntPackSlot===undefined && slotIndex >= 2 && ((r1 * 9973) % 1) < 0.16) m.isElite = true;
         else delete m.isElite;
       }
       m.home = { x: m.x, y: m.y };

@@ -135,3 +135,21 @@ test('new hunt packs have the same live and offline combat outcomes at a matched
   assert.deepEqual(online.characters.map(c=>c.kills),offline.characters.map(c=>c.kills),id);
  }
 });
+
+test('respawning hunt-pack mobs stay ordinary so their saves remain valid',()=>{
+ const s=createGame(88),id='orc-village';
+ for(const c of s.characters){c.level=65;c.job='knight';c.hp=stats(c).hp;}
+ assert.equal(command(s,{type:'deploy',ids:['c1','c2'],mapId:id}),null);
+ assert.equal(command(s,{type:'hold',ids:['c1','c2']}),null);
+ const bonus=s.maps[id].monsters.filter(m=>m.huntPackSlot!==undefined);
+ assert.ok(bonus.length>0);
+ for(let i=0;i<35;i++){
+  for(const m of bonus){m.hp=0;m.rewarded=true;m.respawn=0;}
+  tick(s);
+  for(const m of bonus){
+   assert.ok(m.hp>0&&onFloor(id,m));
+   assert.ok(!m.isElite&&!m.isMiniBoss&&!m.isFieldMvp);
+  }
+ }
+ assert.deepEqual(decodeSave(encodeSave(s)).state.maps[id],s.maps[id]);
+});
