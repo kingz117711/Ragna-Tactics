@@ -23,7 +23,13 @@
     "turtle-island": "tur_dun02",
     "turtle-palace": "tur_dun03",
     "sunken-ship": "treasure01",
-    "sunken-captain": "treasure02"
+    "sunken-captain": "treasure02",
+    "morroc": "moc_fild07",
+    "morroc-mesa": "moc_fild01",
+    "morroc-oasis": "moc_fild11",
+    "lair-badlands": "moc_fild16",
+    "lair-dunes": "moc_fild18",
+    "lair": "moc_fild17"
   },
   "files": [
     {
@@ -238,8 +244,8 @@
     },
     {
       "path": "src/imported-map-data.json",
-      "bytes": 2112488,
-      "sha256": "b7eb5872a71b369e72ec50788ec3294795a20849055205374e5407f7fcbfe891"
+      "bytes": 3081713,
+      "sha256": "405d456f31a5a6a18e7fe1f104467b9b326af525455fed777e89cbacde024e60"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/ground.bin",
@@ -1275,6 +1281,286 @@
       "path": "public/assets/imported-maps/sunken-captain/tilecolor.png",
       "bytes": 601,
       "sha256": "acd4886f136063c6c1d73a0211a511c4afc17bb8df68a3a98ea699262397d5b5"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/ground.bin",
+      "bytes": 7699584,
+      "sha256": "e1f5f88d6572f16fbc8f8087916d6dcc988958fbbfc6a568f16cd9732687b14e"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/ground.webp",
+      "bytes": 768162,
+      "sha256": "718f28878344407435244c801fed92faa2ac6bd025df04addc096a56a759fb64"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/lighting.webp",
+      "bytes": 55196,
+      "sha256": "3a58cddfa51042eab79eefec03d9b4095d261db3223266827a7375850682c32c"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/objects-0.webp",
+      "bytes": 1637442,
+      "sha256": "72f0ee7f8cc68a79442ee51430280eacb1d760e144d02cb829482251d3a2d3d6"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/objects-1.webp",
+      "bytes": 366548,
+      "sha256": "251518b107f47337abe65c90215806e814a4694ffd081f64b7a739ad0a06d303"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/overview.webp",
+      "bytes": 150182,
+      "sha256": "5a1697506129d858e349e607bb5df0bd342a39ae818df3d9393e329314d83431"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/preview.webp",
+      "bytes": 176990,
+      "sha256": "a1ec55cad20faa5829797a9ee1e9cb3c99f0634397f639b2358069fa7cbbdfb9"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/provenance.json",
+      "bytes": 3406,
+      "sha256": "9afd6a1aab1227dae3c40544cc0ea152655447917842770f1078305953975cf0"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/scene.json",
+      "bytes": 658276,
+      "sha256": "66625cbd0467a0d92949b81af993bfc8bbed9dfda787688dcfb92922f5f732a2"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc/tilecolor.png",
+      "bytes": 12286,
+      "sha256": "c6c3e618fc1060663d59f06b6e8a26ac4ecfff176e91102b4fb638ccc67bc2e9"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/ground.bin",
+      "bytes": 7754496,
+      "sha256": "117e78fd0e5351578b8e1bff37a3099119bee0ea1e7120d3237380f37c65d0fb"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/ground.webp",
+      "bytes": 1621176,
+      "sha256": "206364053540c246fee49406fc3b803d97b2fe50e58bbc1fbd8539f8a9dae668"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/lighting.webp",
+      "bytes": 41078,
+      "sha256": "9829e70247dbfc3655de0286f38c1e262171ace57fcf13d0820562b9f7a86ba9"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/objects-0.webp",
+      "bytes": 1449772,
+      "sha256": "d90d7fa832916ca618c33542986fb4480fefe344a830928f342a116c21bf8e5e"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/objects-1.webp",
+      "bytes": 165616,
+      "sha256": "6fe46eeb368aaea57857f106a6855a8f9d58fdb663ac02492a9d8a78ec250038"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/overview.webp",
+      "bytes": 166298,
+      "sha256": "8dd2e9824b53f80fc618a9ab2672d5c5e525a45a035d8db55c6970a975886c37"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/preview.webp",
+      "bytes": 182986,
+      "sha256": "3ffaea5da457eb588c34f5b8df1debf3a638bd7bc75d2f54d9d04f87e74904a0"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/provenance.json",
+      "bytes": 3406,
+      "sha256": "b21fe043872aea34e757c082f789fecf9340ae063f37e8cf76414fc7908fb731"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/scene.json",
+      "bytes": 850268,
+      "sha256": "179faab8c8dc54e62939fb8d12d8cb39bc9ebba9ed8e80e025e8b84eb6401f39"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-mesa/tilecolor.png",
+      "bytes": 12785,
+      "sha256": "7551a5a59d73d27c98eb29913fc3fcba4f895269c123a0244ec6ed40d824bd8b"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/ground.bin",
+      "bytes": 7833600,
+      "sha256": "a5e5e5f4cc4aee370ed764146567c0aac118073c4298994c2c15e225fa56d537"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/ground.webp",
+      "bytes": 718836,
+      "sha256": "5a4acadfbd66c09a3c758cfbe28cee50a04e041c6e2635a4ddecd2efb05a48de"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/lighting.webp",
+      "bytes": 57304,
+      "sha256": "6ada6b5099828648fc6e3c01583e14179d6cdefdc138514c4ddd91891c0b992e"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/objects-0.webp",
+      "bytes": 1211014,
+      "sha256": "52684decb22f9dc71d814b227c5b430bab681f05b017eb6c066d4de3bb4fd8f3"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/overview.webp",
+      "bytes": 158882,
+      "sha256": "0e3c913b8325a414ceee2b179b3fc7513839e9a803298e371483f7bc0c8cf7b8"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/preview.webp",
+      "bytes": 175548,
+      "sha256": "33882d50a1165d83194526a2e5ddfdf3427ec0b2698b8ed95f52189699362bdd"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/provenance.json",
+      "bytes": 3404,
+      "sha256": "09e7be49ae72ca875cbc28676bfbadd2e1c6af184d6e51cc6b4299738ae8dfb9"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/scene.json",
+      "bytes": 638772,
+      "sha256": "3dc5a2dd0c275dfdc0cf470093532f3351e6d8dfb855de6a3f083788b2a4eeeb"
+    },
+    {
+      "path": "public/assets/imported-maps/morroc-oasis/tilecolor.png",
+      "bytes": 11768,
+      "sha256": "1c667fb3c4949f16256f1e5ca9e4dbaf17dbf6010935cc295bd959aa811a2e98"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/ground.bin",
+      "bytes": 7809600,
+      "sha256": "27d3f23c6d16cb51271ce24efcf9bb5e830a4328fa27907c22af72ae6591d7d6"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/ground.webp",
+      "bytes": 2262074,
+      "sha256": "b5d055d6a6077501db92c461a90529eecf570e69ad076b623f4f21edc0f5d963"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/lighting.webp",
+      "bytes": 44982,
+      "sha256": "b9b1f1f2bb521e03d8f13bf357648758bb9e26d36ea07a23c62ff156655d0dca"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/objects-0.webp",
+      "bytes": 1398274,
+      "sha256": "7d0b99b2a06b007511f354eef70ca84bcd79ddee24d10fd197ff8bd735ae4ac4"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/overview.webp",
+      "bytes": 162312,
+      "sha256": "ac7b6334c6556b8319331d018cfb0488a4957b54c52a027a9b5e8a12e5dfda4d"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/preview.webp",
+      "bytes": 171496,
+      "sha256": "74bd1deb3b4ed326d6eca5b357e0e3fafcfbba9001fde63eda0a612e84729c64"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/provenance.json",
+      "bytes": 3402,
+      "sha256": "001ce1e130ce4dac5ae728071421e0bc00493fc73dadd6889f0beb3606f8d73c"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/scene.json",
+      "bytes": 857336,
+      "sha256": "e11cdac96cf02066786df5630b32e8e7884d7d01a52513227203ee91f2b03a91"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-badlands/tilecolor.png",
+      "bytes": 7874,
+      "sha256": "4a8c481234641c20d2f303e4975a9a25d63f18f7345aacb73417ea4bfac636a5"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/ground.bin",
+      "bytes": 7711488,
+      "sha256": "0b75c606d4914cbc558c58b38cf7ed7b6bce26c2a7d06e461f2abe088d3e4c3f"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/ground.webp",
+      "bytes": 1459916,
+      "sha256": "22833778fa3479c57a7e015d12f6a981e6a21f275ec02d5e007eecfe8ef1ae2c"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/lighting.webp",
+      "bytes": 46536,
+      "sha256": "e898d9777d124605831496ea23a126e66f2df29e19c0b0ddb8e24e52ec3ca659"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/objects-0.webp",
+      "bytes": 1172212,
+      "sha256": "1dee10a8e8b0e6c45cd7b8b712ea3dfa0408ce325a7b3c9beade0dabd4f9f61b"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/overview.webp",
+      "bytes": 155518,
+      "sha256": "88093fe993df11896504764e3c90f86cc06d4cd282b8d219c16bb4ff7c8a38e5"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/preview.webp",
+      "bytes": 169950,
+      "sha256": "fd53848f245efb15ba16ee00a7efd2f46cb6113fedd2d66fc8cfc62e9c22d1da"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/provenance.json",
+      "bytes": 3404,
+      "sha256": "9b2df37c12cd72b6fe2e8cb13e5651837ab2bc1b3cf712e286810b13390f649c"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/scene.json",
+      "bytes": 814400,
+      "sha256": "d9c35a8b6866f62b80bdfce046528255b12ff5cbae017c9147a8a6406b171f0b"
+    },
+    {
+      "path": "public/assets/imported-maps/lair-dunes/tilecolor.png",
+      "bytes": 6735,
+      "sha256": "b64698f5d458ed3e509e770e3b2d497b2df40737666fdf6dc32ccde4fd93ef15"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/ground.bin",
+      "bytes": 7616640,
+      "sha256": "674a6abedf716a096f1c04e4fd69a84e47a1c2b059bb0dc2aa3499337ee772b1"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/ground.webp",
+      "bytes": 1741174,
+      "sha256": "21ed7e065d08ea9fbd8444af8c64dd3e3ce917cba10dafbdff61c2f1c3523490"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/lighting.webp",
+      "bytes": 28754,
+      "sha256": "f53436f2066a6bb4e56a34dbb3d4b23c9bd406be0f84cdb5677b7201e9b156e7"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/objects-0.webp",
+      "bytes": 604222,
+      "sha256": "b09c5c9c4d233e9be17c1dbf5d86c74caa40f6ac6305e9c96e69a9e24d7db27b"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/overview.webp",
+      "bytes": 123736,
+      "sha256": "fba2830bcbe9d952917728af91c9c98639b13b79a46701228326e1eee5c4ce65"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/preview.webp",
+      "bytes": 131924,
+      "sha256": "f99d78985ae8622efd689e90f253c0564cf32ec16195f62eb42661fba1b3d126"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/provenance.json",
+      "bytes": 3405,
+      "sha256": "502094ddee0b586a0f3ad65fb6a0e50ad7d242a56696416934a320ed84bc6af0"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/scene.json",
+      "bytes": 828487,
+      "sha256": "c20a0e420e4d87a12090e1a2c59efe0fcd5690689e5f370fde63ca2375c52d06"
+    },
+    {
+      "path": "public/assets/imported-maps/lair/tilecolor.png",
+      "bytes": 10447,
+      "sha256": "6af625a1d5d7bf8f1b3fac9aa57c114b4e3791870bc3594a2ce9322372357616"
     }
   ]
 }

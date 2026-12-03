@@ -172,7 +172,7 @@ for(const [id,field] of Object.entries(importedFields)) {
   map.importedSource=field.source;map.deploy=field.entry;map.camp=field.entry;
   if(field.worldScale)map.bounds=field.bounds;
   map.worldGate={...field.entry,label:id==='meadow'?'World Gate':'Arrival Portal'};
-  map.zones=field.zones.map((zone,i)=>({...zone,kind:map.species[i%map.species.length]}));
+  map.zones=field.zones.map((zone,i)=>({...zone,kind:map.boss?map.retinue?.[i%map.retinue.length]:map.species[i%map.species.length]}));
 }
 // Shared placement source for spawning, loading, collection UI and achievements.
 // Candidate destinations in roster.json never make a monster playable.

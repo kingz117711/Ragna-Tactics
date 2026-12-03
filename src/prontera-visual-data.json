@@ -1074,5 +1074,11 @@
  "turtle-island": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
  "turtle-palace": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
  "sunken-ship": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
- "sunken-captain": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}}
+ "sunken-captain": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "morroc": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "morroc-mesa": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "morroc-oasis": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "lair-badlands": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "lair-dunes": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "lair": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}}
 }
