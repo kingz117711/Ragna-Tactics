@@ -1,11 +1,12 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import{MAPS}from'../src/data.js';import{createGame}from'../src/sim.js';import{encodeSave,decodeSave}from'../src/persistence.js';import{onFloor}from'../src/dungeon-navigation.js';
 const json=f=>JSON.parse(readFileSync(f,'utf8'));
-test('all 81 playable dimensions double the original PR25 dimensions',()=>{
+test('playable dimensions retain the PR25 baseline scale except the approved Outer Hedge expansion',()=>{
  const baseline=json('tools/world-art/pr25-map-baseline.json'),routes=new Set();
  for(const [id,map]of Object.entries(MAPS)){
-  assert.equal(map.bounds.x,baseline[id].bounds.x*2,id+' width');
-  assert.equal(map.bounds.y,baseline[id].bounds.y*2,id+' height');
+  const multiplier=id==='labyrinth-outer' ? 3 : 2;
+  assert.equal(map.bounds.x,baseline[id].bounds.x*multiplier,id+' width');
+  assert.equal(map.bounds.y,baseline[id].bounds.y*multiplier,id+' height');
   assert.ok(onFloor(id,map.deploy),id+' portal');
   const layout=map.importedSource?json('public/assets/imported-maps/'+id+'/scene.json').layout:json('public/assets/world-art/'+id+'/layout.json');
   assert.deepEqual(layout.entry,map.deploy);
