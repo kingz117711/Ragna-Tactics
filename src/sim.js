@@ -1,3 +1,4 @@
+import { cardSignatureBonuses } from './card-tuning.js';
 import {fieldRespawnDelay} from './field-respawn.js';
 import {AREA_HUNTS,DENSITY_TRIAL,EXTRA_HUNT_PACKS,TRIPLE_DENSITY,areaSlotPoint,firstAreaSlot,firstTripleSlot,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION} from './native-section-save.js';
@@ -218,10 +219,11 @@ export function stats(c) {
   const refined = gear.map(({instance}) => refineBonuses(instance));
   const cardBonus = key => gear.reduce((sum,{instance})=>
     sum + (instance.cards || []).reduce((value,id)=>value + CARDS[id][key],0),0);
-  const gearAtk = pet.atk + (combo.atk || 0) + cardBonus('atk') + gear.reduce((sum,{item},i) => sum + (item.atk || 0) + refined[i].atk,0) + affix('atk');
+  const cardSignature = cardSignatureBonuses(wornCards(c), {ranged:isRangedAtk});
+  const gearAtk = pet.atk + (combo.atk || 0) + cardBonus('atk') + cardSignature.atk + gear.reduce((sum,{item},i) => sum + (item.atk || 0) + refined[i].atk,0) + affix('atk');
   const gearMatk = gear.reduce((sum,{item},i) => sum + (item.matk || 0) + refined[i].matk,0) + affix('matk');
   const gearDef = pet.def + (combo.def || 0) + cardBonus('def') + gear.reduce((sum,{item},i) => sum + (item.def || 0) + refined[i].def,0) + affix('def');
-  const extraHp = gear.reduce((sum,{item}) => sum + (item.hp || 0),0) + affix('hp') + pet.hp + (combo.hp || 0);
+  const extraHp = gear.reduce((sum,{item}) => sum + (item.hp || 0),0) + affix('hp') + cardSignature.hp + pet.hp + (combo.hp || 0);
   const extraSp = gear.reduce((sum,{item}) => sum + (item.sp || 0),0) + affix('sp');
   const gearRange = Math.max(1,...gear.map(({item}) => item.range || 1)) - 1;
   // Set bonuses from rAthena's own item combinations: flat stats add, percentages scale
@@ -230,10 +232,10 @@ export function stats(c) {
   const setBonus = key => sets.reduce((sum, set) => sum + (set.bonus[key] || 0), 0);
 
   // RO HIT / FLEE / Perfect Dodge / CRIT
-  const hitScore = 175 + c.level + roDex + Math.floor(roLuk / 3) + Math.round(passive.hit * 100);
+  const hitScore = 175 + c.level + roDex + Math.floor(roLuk / 3) + Math.round(passive.hit * 100) + cardSignature.hitScore;
   const fleeScore = Math.round((100 + c.level + roAgi + Math.floor(roLuk / 5) + setBonus('flee') + Math.round(passive.flee * 100)) * (1 + setBonus('fleePct') / 100));
   const perfectDodge = 1 + Math.floor(roLuk / 10);
-  const hit = Math.max(0.65, Math.min(0.99, 0.94 + totalDex * 0.003 + totalLuk * 0.001 + (c.level - 1) * 0.0003 + passive.hit));
+  const hit = Math.max(0.65, Math.min(0.99, 0.94 + totalDex * 0.003 + totalLuk * 0.001 + (c.level - 1) * 0.0003 + passive.hit + cardSignature.hitChance));
   const flee = Math.max(0.02, Math.min(0.65, (0.03 + totalAgi * 0.0045 + totalLuk * 0.001 + setBonus('flee') * 0.002 + passive.flee) * (1 + setBonus('fleePct') / 100)));
   const crit = (totalLuk > 0 ? (1 + totalLuk * 0.3) / 100 : 0) + affix('crit') / 100 + passive.crit + setBonus('crit') / 100;
 
@@ -1582,7 +1584,12 @@ function applyCommand(s, cmd) {
     else if (cmd.type === 'focus') {
       const enemy = s.maps[c.mapId].monsters.find(m => m.id === cmd.targetId && m.hp > 0);
       if (!enemy) return;
-      if (enemy.isFieldMvp) { enemy.mvpParticipants ||= []; if (!enemy.mvpParticipants.includes(c.id)) enemy.mvpParticipants.push(c.id); }
+      if (enemy.isFieldMvp) {
+        syncLiveFieldMvp(s, s.maps[c.mapId], enemy);
+        enemy.mvpParticipants ||= [];
+        if (!enemy.mvpParticipants.includes(c.id)) enemy.mvpParticipants.push(c.id);
+        enemy.mvpPhase = 'engaged';
+      }
       if (c.cast?.kind === 'retreat') interruptCast(s, c, true);
       c.order = 'focus'; c.targetId = cmd.targetId;
     }
@@ -1691,15 +1698,15 @@ export function gainExp(s, c, exp, jobExp) {
 // save/load and expires when it respawns. Damage, tanking and effective support
 // count; there is no foreign-owner tagging until authoritative multiplayer exists.
 function recordContribution(m, c) {
-  if (!m || !c || c.mapId !== m.mapId) return;
+  if (!m || !c || c.mapId !== m.mapId || !fieldMvpAllows(m, c)) return;
   m.contributors ||= {};
   m.contributors[c.id] = Math.max(m.contributors[c.id] || 0, c.level);
   // A field MVP remembers who actually fought it, separately from the consent
-  // roster: a payout goes only to characters that dealt damage, healed a
-  // fighter, or were on the field and joined, and never to a bystander.
+  // roster: damage, effective support and tanking count only after joining.
+  // A click alone or healing from outside the encounter cannot claim a payout.
   if (m.isFieldMvp) {
     m.mvpContributors ||= {};
-    m.mvpContributors[c.id] = Math.max(m.mvpContributors[c.id] || 0, 1);
+    m.mvpContributors[c.id] = Math.max(m.mvpContributors[c.id] || 0, c.level);
   }
 }
 function recordSupport(s, caster, ally) {
@@ -1720,22 +1727,24 @@ function recordSupport(s, caster, ally) {
 // actually contributed are eligible), a second payout inside the owner window
 // (the ledger denies it but still records the attempt), or a payout to nobody
 // (an empty eligible set records the attempt and pays nothing).
-function settleFieldMvpPayout(s, m, { contributors = [], roster = [], killer = null } = {}) {
+function settleFieldMvpPayout(s, m, { contributorLevels, roster = [] }) {
   const enc = fieldMvpForMap(m.mapId);
   if (!enc) return null;
   const def = MONSTERS[m.kind];
-  const ids = new Set([...roster, ...contributors]);
-  const fighters = s.characters.filter(c => ids.has(c.id) && c.mapId === m.mapId);
-  // A downed contributor still counts: it fought before it fell, exactly as the
-  // party-EXP rule treats outside-party contributors.
-  const participants = (fighters.length ? fighters : candidatesFromRoster(s, roster, killer)).map(c => ({ id: c.id, level: c.level }));
+  const consent = new Set(roster);
+  // A downed contributor still counts while on the field. Leaving gives up the
+  // share but does not erase their contribution from the anti-carry check.
+  const participants = s.characters
+    .filter(c => c.mapId === m.mapId && consent.has(c.id) && Object.hasOwn(contributorLevels, c.id))
+    .map(c => ({ id: c.id, level: c.level }));
+  const highestContributorLevel = Math.max(0, ...Object.values(contributorLevels));
   const now = Math.max(0, Math.floor(s.time));
   const ledger = mvpRewardLedger(s.mvpRewards);
   // The EXP pool is the species' own reward, doubled on a first clear by the
   // policy. It is NOT a new tuning number; it inherits whatever the MVP pays
   // until authored MVP stats replace the borrowed roster values.
   const expPool = Math.max(1, Math.round((def?.exp || 0)));
-  const result = resolveMvpPayout({ encounterId: enc.id, participants, now, ledger, expPool });
+  const result = resolveMvpPayout({ encounterId: enc.id, participants, now, ledger, expPool, highestContributorLevel });
   s.mvpRewards = commitMvpPayout(ledger, result, now);
   if (!result.rewarded) {
     if (result.status === 'cooldown') log(s, `${enc.name} is resting — no further reward for ${Math.ceil(result.cooldownRemaining / 60)} min.`);
@@ -1769,27 +1778,21 @@ function settleFieldMvpPayout(s, m, { contributors = [], roster = [], killer = n
   return result;
 }
 
-// The roster can outlive a character's presence on the field (a wipe while a
-// healer is still walking back). Fall back to the level recorded for the fight
-// so the 20-level guard still has something truthful to compare.
-function candidatesFromRoster(s, roster, killer) {
-  const fallback = killer && roster.includes(killer.id) ? [killer] : [];
-  return s.characters.filter(c => roster.includes(c.id)).concat(fallback);
-}
-
 function kill(s, m, killer) {
   if (m.rewarded) return;
-  // Fail closed until dedicated owner rewards and real encounters are enabled.
-  // Never route a field MVP through ordinary farming drops or legacy boss payouts.
+  // A field MVP never pays ordinary farming drops or legacy boss rewards.
   if (m.isFieldMvp) {
     // Matches fieldMvpDefeat in src/field-mvp-lifecycle.js: cooldown is the only
     // route back, and the timer is the registry's, not a hardcoded constant.
-    const contributors = Object.keys(m.mvpContributors || {});
+    const contributorLevels = Object.fromEntries(Object.entries(m.mvpContributors || {}).map(([id, level]) => [
+      id, Math.max(Number.isFinite(level) ? level : 0, m.contributors?.[id] || 0),
+    ]));
     const roster = [...(m.mvpParticipants || [])];
     m.hp = 0; m.rewarded = true; m.respawn = FIELD_MVP_RESPAWN_SECONDS; m.mvpPhase = 'cooldown';
     m.mvpParticipants = []; m.targetId = null; m.statuses = {}; m.stance = 'idle'; m.attackFlash = 0;
     delete m.contributors; delete m.threatLock;
-    settleFieldMvpPayout(s, m, { contributors, roster, killer });
+    m.mvpContributors = {};
+    settleFieldMvpPayout(s, m, { contributorLevels, roster });
     return;
   }
   discoverRecords(s,{monster:m.kind});
@@ -1915,7 +1918,11 @@ export function canHeal(c) {
 export function canHealAllies(c) {
   return skillCatalog(c.job).some(([id]) => SKILLS[id]?.shape === 'heal' && id !== 'first_aid');
 }
-function damage(s, c, m, value, attackRange, kind = 'hit') {
+const ordinaryCombatTarget = m => !!m && !m.isMiniBoss && !m.isFieldMvp && !m.isElite && !MAPS[m.mapId]?.boss;
+const pacedDamageSkill = def => ['strike','area','ground'].includes(def.shape) && !STATUS[def.status]?.control;
+const fieldTempoCooldown = seconds => Math.round(Math.max(seconds * 0.86, seconds - 0.9) * 10) / 10;
+
+function damage(s, c, m, value, attackRange, kind = 'hit', playerTempo = true) {
   // All damaging paths re-check reach at the point of resolution. Target locks are
   // intentions, not permission to deal damage across a map or through an overshoot.
   if (!m || m.hp <= 0 || !c.mapId || c.mapId !== m.mapId || !fieldMvpAllows(m, c) || !sameFloorRoom(c.mapId,c,m) || distance(c, m) > attackRange + 1e-6) return false;
@@ -1924,7 +1931,9 @@ function damage(s, c, m, value, attackRange, kind = 'hit') {
   const mobFlee = Math.min(0.16, 0.025 + mob.speed * 0.008 + mob.def * 0.002);
   const hitChance = Math.max(0.62, Math.min(0.99, st.hit - mobFlee));
   if (random(s) > hitChance) { effect(s, m.mapId, m.x, m.y, 'Miss', 'miss'); return false; }
-  const dealt = Math.max(1, Math.round(value - mob.def));
+  const mitigated = Math.max(1, Math.round(value - mob.def));
+  const regular = playerTempo && ordinaryCombatTarget(m);
+  const dealt = regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated;
   recordContribution(m, c);
   m.hp -= dealt; effect(s, m.mapId, m.x, m.y, String(dealt), kind);
   if (m.hp <= 0) kill(s, m, c);
@@ -2191,14 +2200,15 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if (def.id === 'provoke' || def.shape === 'taunt' || st.build?.style === 'tank') {
     for (const m of map.monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m) && distance(m, c) < 5) m.targetId = c.id;
   }
-  finishCast(s, c, def, rank, cost, 'attack');
+  const fieldTempo = pacedDamageSkill(def) && victims.every(ordinaryCombatTarget);
+  finishCast(s, c, def, rank, cost, 'attack', fieldTempo);
   return true;
 }
-function finishCast(s, c, def, rank, cost, stance) {
+function finishCast(s, c, def, rank, cost, stance, fieldTempo = false) {
   c.sp -= cost;
-  startCooldown(c, def.id, skillCooldownOf(def, rank));
-  // Global cast delay: one cast per ~0.8s even when several skills are ready.
-  c.cooldown = Math.max(c.cooldown, 0.8);
+  const seconds = skillCooldownOf(def, rank);
+  startCooldown(c, def.id, fieldTempo ? fieldTempoCooldown(seconds) : seconds);
+  c.cooldown = Math.max(c.cooldown, fieldTempo ? 0.7 : 0.8);
   if (def.shape !== 'buff' && def.shape !== 'heal') { c.attackFlash = 0.5; swing(c); }
   c.stance = stance;
   effect(s, c.mapId, c.x, c.y, def.name, 'skill', def.fx);
@@ -2327,7 +2337,7 @@ function tickSummon(s, c, target) {
   c.summon.remaining -= 1;
   if (c.summon.remaining <= 0) { c.summon = null; return; }
   if (!target || target.hp <= 0) return;
-  if (!damage(s, c, target, stats(c).atk * c.summon.power, stats(c).range + 1, 'skill-hit')) return;
+  if (!damage(s, c, target, stats(c).atk * c.summon.power, stats(c).range + 1, 'skill-hit', false)) return;
   effect(s, c.mapId, target.x, target.y, 'Summon', 'skill', 'falconAssault');
 }
 
@@ -2516,6 +2526,9 @@ function wanderMonster(s, m, def, dt) {
   move(m, point, def.speed * 0.6, dt);
 }
 function tickMonster(s, map, m, dt) {
+  // A retreat may complete in this same tick. Clear any abandoned attempt
+  // before DoTs, targeting or a final hit could run against the old roster.
+  if (m.isFieldMvp && m.hp > 0 && m.mvpParticipants?.length) syncLiveFieldMvp(s, map, m);
   if (m.threatLock) m.threatLock = Math.max(0,m.threatLock-dt);
   m.attackFlash = Math.max(0, m.attackFlash - dt);
   if (m.hp <= 0) {
@@ -2528,8 +2541,11 @@ function tickMonster(s, map, m, dt) {
       // genuine defeat and must count down.
       m.respawn -= dt;
       if (m.respawn <= 0) {
+        const spawn = snapToFloor(map.id, m.spawnHome || m.home || m);
+        m.x = spawn.x; m.y = spawn.y; m.home = { x: m.x, y: m.y };
         m.hp = monsterMaxHp(m); m.rewarded = false; m.respawn = 0; m.mvpPhase = 'roaming';
-        m.mvpParticipants = []; m.targetId = null; m.statuses = {}; delete m.contributors;
+        m.mvpParticipants = []; m.targetId = null; m.statuses = {}; m.mvpChase = {};
+        delete m.contributors; delete m.mvpTelegraphTimer;
         // A returning MVP starts a fresh, unrewarded attempt rather than
         // inheriting the contribution ledger of the fight that killed it.
         m.mvpContributors = {};
@@ -2747,6 +2763,7 @@ function tickFieldMvpTelegraphs(s, dt) {
         const caught = fighters.filter(c => sameFloorRoom(mapId,cast,c) && distance(c, cast) < cast.radius);
         for (const c of caught) {
           c.hp = Math.max(0, c.hp - amount);
+          recordContribution(mvp, c);
           interruptCast(s, c);
           effect(s, mapId, c.x, c.y, String(amount), 'boss-hit');
         }
@@ -2843,10 +2860,34 @@ function suspendFieldMvp(s, map, m) {
   if (m.hp > 0) { m.hp = monsterMaxHp(m); m.rewarded = false; m.mvpPhase = 'suspended'; }
   else if (m.respawn > 0) m.mvpPhase = 'cooldown';
   m.mvpParticipants = []; m.targetId = null; m.statuses = {}; m.attackFlash = 0; m.stance = 'idle';
-  delete m.contributors; delete m.threatLock;
+  m.mvpContributors = {}; m.mvpChase = {};
+  delete m.contributors; delete m.threatLock; delete m.mvpTelegraphTimer;
+  if (map.telegraph?.mvpId === m.id) map.telegraph = null;
   for (const c of s.characters) if (c.mapId === map.id) {
+    delete c.mvpTrackX; delete c.mvpTrackY;
     if (c.cast?.targetId === m.id) c.cast = null;
     if (c.targetId === m.id) { c.targetId = null; if (c.order === 'focus') c.order = 'farm'; }
+  }
+}
+// Retain downed participants who are still here, but a player who leaves
+// must explicitly opt in again. Partial departures preserve the encounter's
+// damage and actual contribution levels; a full departure abandons the attempt.
+function syncLiveFieldMvp(s, map, m) {
+  if (m.mvpPhase === 'suspended') m.mvpPhase = 'roaming';
+  const roster = m.mvpParticipants || [];
+  if (!roster.length) return;
+  const present = roster.filter(id => s.characters.some(c => c.id === id && c.mapId === map.id));
+  if (present.length === roster.length) return;
+  if (!present.length) {
+    suspendFieldMvp(s, map, m);
+    m.mvpPhase = 'roaming';
+    return;
+  }
+  m.mvpParticipants = present;
+  if (m.targetId && !present.includes(m.targetId)) m.targetId = null;
+  for (const c of s.characters) if (roster.includes(c.id) && !present.includes(c.id)) {
+    delete c.mvpTrackX; delete c.mvpTrackY;
+    if (m.mvpChase) delete m.mvpChase[c.id];
   }
 }
 // The single source of the defeated-MVP respawn window. Kept as a function so
@@ -2880,18 +2921,15 @@ function spawnFieldMvp(s, map, enc, pos) {
   const unit = { id: 'm' + s.nextId++, kind: enc.kind, mapId: enc.mapId, x: pos.x, y: pos.y,
     home: { ...pos }, spawnHome: { ...pos }, hp: 1, timer: 1, respawn: 0, targetId: null,
     statuses: {}, stance: 'idle', direction: 0, attackFlash: 0, isFieldMvp: true,
-    mvpParticipants: [], mvpContributors: {}, mvpPhase: 'roaming', roamPhase: 0 };
+    mvpParticipants: [], mvpContributors: {}, mvpPhase: 'roaming' };
   unit.hp = monsterMaxHp(unit);
   map.monsters.push(unit);
   return unit;
 }
 
-// Production spawn gate. DEFAULT OFF. A field MVP appears in a normal game only
-// when an encounter is named here or the research switch is set, because the
-// encounter itself still lacks authored stats, authentic art for five of the ten
-// placements, and telegraphs. It exists so the lifecycle can be exercised in a
-// real save, and so enabling encounters later is a policy change rather than a
-// rewrite of the field population.
+// Production spawn gate. DEFAULT OFF. All ten have art, stats and a shared
+// telegraph; an explicit rollout decision still gates each encounter. This
+// registry switch is not needed for fixtures or research runs.
 export const FIELD_MVP_SPAWN_GATE = Object.freeze({
   enabled: Object.freeze([]),
   allArtReady: false,
@@ -2926,8 +2964,8 @@ function prepareFieldMvps(s, suspendCombat) {
       // farm the same kill by tabbing away at the right moment. Leave the corpse
       // and its cooldown alone; only live time ticks it down.
       if (m.hp <= 0) continue;
-      const departed = m.mvpParticipants?.length && !s.characters.some(c => c.mapId === map.id && m.mvpParticipants.includes(c.id));
-      if (suspendCombat || departed) suspendFieldMvp(s, map, m);
+      if (suspendCombat) suspendFieldMvp(s, map, m);
+      else syncLiveFieldMvp(s, map, m);
     }
   }
 }

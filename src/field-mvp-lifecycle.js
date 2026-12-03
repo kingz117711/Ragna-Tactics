@@ -199,10 +199,12 @@ export function fieldMvpRoamLimit(zones = []) {
 
 // Next roaming destination. Deterministic in (phase index, spawn point) and
 // bounded by the encounter's territory; never reads a clock or RNG.
-export function fieldMvpRoamTarget(m, { zones = [], interval = FIELD_MVP_ROAM_INTERVAL, step = 0 } = {}) {
+export function fieldMvpRoamTarget(m, { zones = [], step } = {}) {
   const origin = m?.spawnHome || m?.home || { x: 0, y: 0 };
   const id = Number(String(m?.id ?? '').replace(/^\D+/, '')) || 0;
-  const phase = Math.floor(((m?.roamPhase ?? step) || 0));
+  // An explicit live step takes precedence over the static roamPhase stored
+  // in older saves. Without it, keep support for deterministic phase fixtures.
+  const phase = Math.floor(step ?? m?.roamPhase ?? 0);
   const limit = Math.max(4, fieldMvpRoamLimit(zones));
   // A golden-angle walk covers the disc evenly instead of bouncing between two
   // points, and the per-unit offset keeps neighbouring MVPs from syncing.

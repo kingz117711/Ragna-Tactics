@@ -1,17 +1,9 @@
 // Field MVP encounter registry.
 //
-// This module declares identities, placements and engagement consent rules. It
-// deliberately does NOT spawn anything: `createGame` never instantiates a field
-// MVP. A definition becomes spawnable only when `artReady` is true, and even
-// then only through the default-closed FIELD_MVP_SPAWN_GATE in src/sim.js.
-//
-// All ten placements are art-ready: the five that had no owner-mirror atlas are
-// imported from the Korean client mirror by scripts/import_field_mvp_sprites.py,
-// and each has its authentic RO card art. Their stats are authored from level by
-// the `mvp` curve in scripts/build_roster.py, not borrowed from a farm species. The registry exists so the
-// remaining MVP work (rewards, telegraphs, tuning) has one authoritative list of
-// ten, rather than five accidental ones.
-//
+// This module declares identities, placements and engagement consent rules.
+// All ten have authentic art and authored stats. Normal saves still have the
+// default-closed FIELD_MVP_SPAWN_GATE; art-ready fixtures and explicitly
+// enabled research encounters share the live simulation and reward code.
 // Placements follow docs/balance/MVP-PLACEMENT-PROPOSAL.md. `roMap` records the
 // source Ragnarok map the placement is derived from; `placement` says whether
 // that is an exact match or an adaptation, because the versions disagree.

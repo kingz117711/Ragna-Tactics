@@ -388,11 +388,11 @@ function renderFieldMvpDanger(mapId) {
   if (!danger?.present) { if (!node.hidden) node.hidden = true; return; }
   const here = state.characters.filter(c => c.mapId === mapId && c.hp > 0);
   const threat = fieldMvpThreatFor(danger, here);
+  const cast = state.maps?.[mapId]?.telegraph;
   const tone = cast?.mvpId ? 'is-severe' : danger.defeated ? 'is-cooldown' : danger.engaged ? 'is-engaged' : `is-${threat}`;
   // The wind-up is the only thing in this fight that can actually kill a party,
   // so it takes over the banner while it is live. The zone itself is drawn on the
   // field by the renderer; this is the instruction.
-  const cast = state.maps?.[mapId]?.telegraph;
   const copy = cast?.mvpId
     ? `<strong>${esc(danger.enc.name)} is winding up</strong><span>Leave the marked ring — ${Math.max(0, cast.remaining).toFixed(1)}s. Standing in it takes ${Math.round((MONSTERS[danger.enc.kind]?.atk || 0) * 2.4)} damage.</span>`
     : danger.defeated

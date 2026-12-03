@@ -1,7 +1,40 @@
 import {test,expect} from '@playwright/test';
 import {createGame,command,createFieldMvpFixture} from '../../src/sim.js';
-import {MONSTERS} from '../../src/data.js';
+import {MAPS,MONSTERS} from '../../src/data.js';
+import {clearFloorLine,snapToFloor} from '../../src/dungeon-navigation.js';
 import {encodeSave} from '../../src/persistence.js';
+
+// Start the fixture away from the arrival marker and both hitboxes. Clicking an
+// occupied world gate deliberately opens the gate, rather than engaging a boss.
+function setFixturePosition(c) {
+  const mapId = c.mapId, zone = MAPS[mapId].zones.at(-1);
+  Object.assign(c, {x:zone.x,y:zone.y,home:{x:zone.x,y:zone.y},order:'hold'});
+  const near = [[6,0],[-6,0],[0,6],[0,-6],[4,4],[-4,4],[4,-4],[-4,-4]]
+    .map(([dx,dy]) => snapToFloor(mapId, {x:c.x+dx,y:c.y+dy}))
+    .find(p => Math.hypot(p.x-c.x,p.y-c.y) >= 4 && clearFloorLine(mapId,c,p));
+  expect(near,'fixture needs a clear point beside an existing hunt').toBeTruthy();
+  return near;
+}
+async function clickFieldMvp(page, m) {
+  await page.evaluate(pos => window.__ragnaDebug.renderer.centerOn(pos), {x:m.x,y:m.y});
+  let point;
+  await expect.poll(async () => {
+    point = await page.evaluate(id => {
+      const renderer = window.__ragnaDebug.renderer, hit = renderer.hits.find(h => h.id === id);
+      if (!hit) return null;
+      const canvas = document.querySelector('#battlefield'), rect = canvas.getBoundingClientRect();
+      for (const dy of [0,-6,6,-10,10]) for (const dx of [0,-6,6,-10,10]) {
+        const x = hit.x+dx, y = hit.y+dy, clientX = rect.left+x, clientY = rect.top+y;
+        if (document.elementFromPoint(clientX,clientY) === canvas && renderer.hit(x,y)?.id === id && !renderer.worldGateHit(x,y)) {
+          return {x:clientX,y:clientY};
+        }
+      }
+      return null;
+    },m.id);
+    return Boolean(point);
+  },{timeout:10000}).toBe(true);
+  await page.mouse.click(point.x,point.y);
+}
 
 test('injected prototype is drawn, manually focusable and absent from automatic target choices',async({page})=>{
   const s=createGame();command(s,{type:'deploy',ids:['c1'],mapId:'forest-ridge'});
@@ -9,7 +42,7 @@ test('injected prototype is drawn, manually focusable and absent from automatic 
   const map=s.maps['forest-ridge'];
   // forest-ridge no longer places a miniboss: Eddga reclaims the field, so the
   // prototype is injected through the registry instead of repurposing a slot.
-  const m=createFieldMvpFixture(s,'eddga',{at:c});
+  const m=createFieldMvpFixture(s,'eddga',{at:setFixturePosition(c)});
   Object.assign(m,{hp:MONSTERS.eddgaBoss.hp,timer:99});
   map.monsters=[m];
   await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(s));
@@ -22,17 +55,32 @@ test('injected prototype is drawn, manually focusable and absent from automatic 
   await page.locator('#auto-battle').click();
   await expect(page.locator('input[name="auto-target"][value="eddgaBoss"]')).toHaveCount(0);
   await page.getByRole('button',{name:'Close auto-battle settings'}).click();
-  await page.evaluate(pos=>window.__ragnaDebug.renderer.centerOn(pos),{x:m.x,y:m.y});
-  await expect.poll(()=>page.evaluate(id=>window.__ragnaDebug.renderer.hits.some(h=>h.id===id),m.id),{timeout:10000}).toBe(true);
-  const point=await page.evaluate(id=>{
-    const renderer=window.__ragnaDebug.renderer,hit=renderer.hits.find(h=>h.id===id);
-    const rect=document.querySelector('#battlefield').getBoundingClientRect();
-    return {x:rect.left+hit.x,y:rect.top+hit.y};
-  },m.id);
-  await page.mouse.click(point.x,point.y);
+  await clickFieldMvp(page,m);
   await expect.poll(async()=>{
     const state=JSON.parse(await page.evaluate(()=>localStorage.getItem('ragna-tactics:save:v1'))).state;
     return state.maps['forest-ridge'].monsters.find(mob=>mob.id===m.id).mvpParticipants;
   }).toEqual(['c1']);
   expect(errors).toEqual([]);
+});
+
+test('Golden Thief Bug guest fixture stays passive until field focus and records one first clear', async ({page}) => {
+  const s = createGame(), mapId = 'prontera-culvert-4f', c = s.characters[0];
+  c.level = 40; c.autoBattle.enabled = false; c.tactics.autoSkill = false;
+  expect(command(s, { type:'deploy', ids:['c1'], mapId })).toBeNull();
+  const m = createFieldMvpFixture(s, 'goldenThiefBug', { at:setFixturePosition(c) });
+  m.hp = 1; m.timer = 99; // Short, explicit test exercise; not normal balance.
+  s.maps[mapId].monsters = [m];
+  await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1', raw), encodeSave(s));
+  await page.goto('/');
+  await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await page.locator('#roster [data-character="c1"]').first().dblclick();
+  await expect(page.locator('#mvp-danger')).toContainText('Golden Thief Bug roams this field');
+  await expect(page.locator('#mvp-danger')).toContainText('will not attack unless you engage it');
+  await clickFieldMvp(page,m);
+  await expect(page.locator('#mvp-danger')).toContainText('Golden Thief Bug is down', {timeout:10000});
+  await page.locator('#save-button').click();
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state);
+  expect(saved.mvpRewards.bosses.goldenThiefBug).toMatchObject({firstClearDone:true,attempts:1,rewardedKills:1});
+  expect(saved.characters[0].mvpKills).toBe(1);
+  expect(saved.characters[1].mvpKills).toBeUndefined();
 });
