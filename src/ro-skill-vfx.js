@@ -19,7 +19,7 @@ export function nativeFxCue(id,caster,impact=null,hitCount=1){
     return {id,x:at.x,y:at.y,hits,duration:BOLT_TRAVEL+(hits-1)*BOLT_GAP+.47};
   }
   const duration=route.seconds??b.n/Math.max(1,b.fps);
-  const flight=['fireball','arrows','soul-strike'].includes(route.mode);
+  const flight=['fireball','arrows','soul-strike','jupitel'].includes(route.mode);
   return {id,x:at.x,y:at.y,duration,...(flight?{from:{x:caster.x,y:caster.y},hits:clamp(Math.floor(hitCount)||1,1,8)}:{})};
 }
 
@@ -112,6 +112,20 @@ export class RoSkillVfx {
           layer(route.layers[0],0,targetX,y-16*camera,18+impact*34,camera,alpha,.52,angle);
         }
       }
+    }else if(route.mode==='jupitel' && t<route.seconds){
+      // The source ball and impact are timed separately; reduced motion
+      // shows a still near the target instead of travelling across the field.
+      const flight=.20,b=NATIVE_BOOKS[route.book],impactBook=route.layers[0];
+      const start=from&&Math.hypot(from.x-x,from.y-y)>9 ? from : {x:x-56*camera,y:y-20*camera};
+      if(!reduced&&t<flight){
+        const p=t/flight;
+        layer(route.book,Math.min(b.n-1,Math.floor(p*b.n)),start.x+(x-start.x)*p,
+          start.y+(y-start.y)*p-19*camera,42,camera,1);
+      }else{
+        const hit=NATIVE_BOOKS[impactBook];
+        const frame=reduced?1:Math.floor((t-flight)*hit.fps+EPS);
+        layer(impactBook,Math.min(hit.n-1,frame),x,y-18*camera,74,camera,1);
+      }
     }else if(route.mode==='fireball' && t<route.seconds){
       const start=from&&Math.hypot(from.x-x,from.y-y)>10 ? from : {x:x-72*camera,y:y-25*camera};
       const angle=Math.atan2(y-start.y,x-start.x);
@@ -197,7 +211,7 @@ export class RoSkillVfx {
   draw(ctx,id,point,elapsed,zoom,reduced=false,eventId=0,hits=1,from=null){
     const route=nativeSkill(id);
     if(!route)return false;
-    if(['fire-bolt','ice-bolt','fireball','arrows','soul-strike','heal','blessing','poison-particles','original-texture'].includes(route.mode))
+    if(['fire-bolt','ice-bolt','fireball','arrows','soul-strike','jupitel','heal','blessing','poison-particles','original-texture'].includes(route.mode))
       return this.drawLayers(ctx,route,point,elapsed,zoom,reduced,eventId,hits,from);
     const b=NATIVE_BOOKS[route.book],index=nativeFrameAt(b,route,elapsed,eventId,reduced);
     if(index<0)return false;

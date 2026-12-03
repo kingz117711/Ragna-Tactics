@@ -694,5 +694,214 @@
         "legacy": true
       }
     ]
+  },
+  "aqua_benedicta": {
+    "skill": "AL_HOLYWATER",
+    "samples": [
+      {
+        "file": "ef_aqua.wav",
+        "effectId": 39,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "jupitel_thunder": {
+    "skill": "WZ_JUPITEL",
+    "samples": [
+      {
+        "file": "hunter_shockwavetrap.wav",
+        "effectId": 93,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "cloaking": {
+    "skill": "AS_CLOAKING",
+    "samples": [
+      {
+        "file": "assasin_cloaking.wav",
+        "effectId": 120,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "back_stab": {
+    "skill": "RG_BACKSTAP",
+    "samples": [
+      {
+        "file": "rog-back-stab.wav",
+        "effectId": 275,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "potion_pitcher": {
+    "skill": "AM_POTIONPITCHER",
+    "samples": [
+      {
+        "file": "apocalips_attack.wav",
+        "effectId": 299,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "grimtooth": {
+    "skill": "AS_GRIMTOOTH",
+    "samples": [
+      {
+        "file": "ef_frostdiver.wav",
+        "effectId": 123,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "edp": {
+    "skill": "ASC_EDP",
+    "samples": [
+      {
+        "file": "assasin_cloaking.wav",
+        "effectId": 493,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "falcon_assault": {
+    "skill": "SN_FALCONASSAULT",
+    "samples": [
+      {
+        "file": "hunter_blitzbeat.wav",
+        "effectId": 387,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "earth_drive": {
+    "skill": "LG_EARTHDRIVE",
+    "samples": [
+      {
+        "file": "lg_earthdrive.wav",
+        "effectId": "ef_earthdrive",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "gate_of_hell": {
+    "skill": "SR_GATEOFHELL",
+    "samples": [
+      {
+        "file": "sr_gateofhell.wav",
+        "effectId": "ef_gateofhell",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "diamond_dust": {
+    "skill": "SO_DIAMONDDUST",
+    "samples": [
+      {
+        "file": "wl_jackfrost.wav",
+        "effectId": 928,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "manhole": {
+    "skill": "SC_MANHOLE",
+    "samples": [
+      {
+        "file": "dimension.wav",
+        "effectId": 822,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "fury": {
+    "skill": "MO_EXPLOSIONSPIRITS",
+    "samples": [
+      {
+        "file": "fury-ef261.wav",
+        "effectId": 261,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "berserk": {
+    "skill": "LK_BERSERK",
+    "samples": [
+      {
+        "file": "berserk-ef368.wav",
+        "effectId": 368,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "soul_destroyer": {
+    "skill": "ASC_BREAKER",
+    "samples": [
+      {
+        "file": "soul-destroyer-ef361.wav",
+        "effectId": 361,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "tk_flying": {
+    "skill": "TK_JUMPKICK",
+    "samples": [
+      {
+        "file": "tk-flying-ef457.wav",
+        "effectId": 457,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "head_crush": {
+    "skill": "LK_HEADCRUSH",
+    "samples": [
+      {
+        "file": "head-crush-ef399.wav",
+        "effectId": 399,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "blitz_beat": {
+    "skill": "HT_BLITZBEAT",
+    "samples": [
+      {
+        "file": "hunter_blitzbeat.wav",
+        "effectId": 115,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "soul_change": {
+    "skill": "PF_SOULCHANGE",
+    "samples": [
+      {
+        "file": "soul-change-ef384.wav",
+        "effectId": 384,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
   }
 }

@@ -1,8 +1,8 @@
 # Original skill art coverage
 
-A routed skill uses a verified Ragnarok animation or a verified original component. A sample-only effect is not a playable skill. Passive skills are omitted because they do not cast.
+Verified original Ragnarok animations or source components, checked against all playable active skills. Passive and gallery-only effects are excluded. Original components may have timing or placement adapted for Ragna Tactics. The separate [visual and sound gap list](RO-FX-REMAINING.md) shows what is still missing.
 
-95 of 196 active skills have an original-art route.
+98 of 196 active skills have an original-art route.
 
 ## Original-art routes
 
@@ -27,20 +27,20 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Claymore Trap (`claymore_trap`)
 - Cold Bolt (`cold_bolt`)
 - Coluceo Heal (`coluceo_heal`)
-- Comet (`comet`, original client textures, adapted timing)
+- Comet (`comet`) · original components, adapted presentation
 - Concentration (`concentration_knight`)
 - Counter Attack (`counter_attack`)
 - Crazy Uproar (`mc_loud`)
 - Crimson Fire Blossom (`ninja_fire`)
-- Cross Impact (`cross_impact`, original client textures, adapted timing)
+- Cross Impact (`cross_impact`) · original components, adapted presentation
 - Cure (`cure`)
 - Demonstration (`demonstration`)
 - Desperado (`gunslinger_desperado`)
 - Detoxify (`detoxify`)
-- Dragon Breath (`dragon_breath`)
 - Devotion (`devotion`)
 - Dispell (`dispell`)
 - Double Strafe (`double_strafe`)
+- Dragon Breath (`dragon_breath`)
 - Enchant Poison (`enchant_poison`)
 - Endure (`endure`)
 - Envenom (`envenom`)
@@ -54,6 +54,7 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Full Strip (`full_strip`)
 - Gloria (`gloria`)
 - Grand Cross (`grand_cross`)
+- Grimtooth (`grimtooth`) · original components, adapted presentation
 - Hammer Fall (`hammer_fall`)
 - Heal (`heal`)
 - Heal (`heal_crusader`)
@@ -64,6 +65,7 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Increase AGI (`increase_agi`)
 - Investigate (`investigate`)
 - Judex (`judex`)
+- Jupitel Thunder (`jupitel_thunder`) · original components, adapted presentation
 - Kyrie Eleison (`kyrie_eleison`)
 - Land Mine (`land_mine`)
 - Lex Divina (`lex_divina`)
@@ -75,7 +77,7 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Mammonite (`mammonite`)
 - Maximize Power (`maximize_power`)
 - Melt Down (`melt_down`)
-- Meteor Assault (`meteor_assault_cross`, original slash texture, caster-centred)
+- Meteor Assault (`meteor_assault_cross`) · original components, adapted presentation
 - Meteor Storm (`meteor_storm`)
 - Napalm Beat (`napalm_beat`)
 - Novice Magnum (`sn_magnum`)
@@ -90,6 +92,7 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Slinging Arrow (`slinging_arrow`)
 - Smite (`smite`)
 - Sonic Blow (`sonic_blow`)
+- Soul Destroyer (`soul_destroyer`) · original components, adapted presentation
 - Soul Strike (`soul_strike`)
 - Spear Stab (`spear_stab`)
 - Spell Breaker (`spell_breaker`)
@@ -139,13 +142,11 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Fury (`fury`)
 - Gate of Hell (`gate_of_hell`)
 - Gospel (`gospel`)
-- Grimtooth (`grimtooth`)
 - Gypsy’s Kiss (`gypsy_card`)
 - Head Crush (`head_crush`)
 - Hiding (`hiding`)
 - Hundred Spears (`hundred_spear`)
 - Joint Beat (`joint_beat`)
-- Jupitel Thunder (`jupitel_thunder`)
 - Kaina (`sl_kaina`)
 - Mado Gear (`mado_gear`)
 - Magnetic Earth (`magnetic_earth`)
@@ -184,7 +185,6 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Sorrow Dance (`sorrow_dance`)
 - Soul Change (`soul_change`)
 - Soul Collect (`sr_soulcollect`)
-- Soul Destroyer (`soul_destroyer`)
 - Soul Link (`soul_link`)
 - Spiral Pierce (`spiral_pierce`)
 - Spirit Beast (`sh_beast`)
@@ -205,4 +205,3 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Warg Strike (`warg_strike`)
 - Weapon Block (`sm_bash_guard`)
 - Wind Walker (`wind_walk`)
-

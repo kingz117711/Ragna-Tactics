@@ -17,7 +17,7 @@ ownership; this provenance does not establish redistribution rights.
 
 ## Original Ragnarok combat sounds
 
-Sixty unmodified Ragnarok Online client WAV samples are served locally (not
+76 unmodified Ragnarok Online client WAV samples are served locally (not
 hotlinked). [The manifest](public/assets/ro-combat-audio/manifest.json) records
 the original fetch URLs, byte lengths and SHA-256 digests. The sword swing
 and impact are also present in the owner's [Prontera Grind audio folders](https://github.com/KzeR7/Prontera-Grind/tree/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/audio).

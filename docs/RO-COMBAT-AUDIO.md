@@ -1,6 +1,6 @@
 # Original combat-audio coverage
 
-This pass is audio-only. It adds 58 documented routes to PR #69 and 48 unmodified original client WAVs (3,383,004 bytes). The catalog now plays 64 implemented skill IDs and the Thunderstorm FX preview, in addition to the existing normal sword attack. Of the original revision's 89 native visual route IDs, 65 have a matching audio cue. Custom Ragna Tactics skills do not automatically inherit a sound just because they share an icon or visual.
+86 playable active skills currently have verified original cast audio, plus the gallery-only Thunderstorm sample and the common sword swing and impact. See the [full gap list](RO-FX-REMAINING.md) for the 110 playable skills that still lack a verified original cue.
 
 - Runtime tables: [existing core playback and routing](../src/ro-combat-audio.js), [added skill-to-client-effect/sample mapping](../src/ro-combat-audio-catalog.json).
 - [Asset manifest](../public/assets/ro-combat-audio/manifest.json) records the exact source WAV URLs, byte lengths and SHA-256 digests. All added clips are original PCM WAVs, not recreated, remixed, or hotlinked.
@@ -34,3 +34,8 @@ rows. No verified standalone sound was found in the consulted client archive
 paths, so they remain without a dedicated audio cue. This does not establish
 that the official client has no sound, and neither receives an invented
 substitute.
+
+
+## Archive cross-check
+
+Additional routes use only WAVs attached to the original skill entries in the pinned tables. A shared filename does not mean an invented substitute: Jupitel Thunder really points to the Shockwave Trap clip in effect 93; Enchant Deadly Poison and Cloaking both use the same archived clip in different official effect rows; Diamond Dust and Ignition Break route to a shared Jack Frost recording. Listen for the cast cue, not a fresh sound on every damage number.

@@ -181,3 +181,23 @@ test('Concentration, Dispell, and the Assassin Cross Meteor Assault are distinct
   assert.deepEqual({x:assault.x,y:assault.y},caster);
   assert.equal(nativeSkill('meteor_assault'),null,'custom flying-knee skill must keep its own presentation');
 });
+
+
+test('Jupitel Thunder uses separate original orb and impact sheets',()=>{
+  const caster={x:10,y:12},target={x:70,y:27};
+  const cue=nativeFxCue('jupitel_thunder',caster,target);
+  assert.deepEqual(cue.from,caster);
+  assert.equal(cue.duration,.5);
+  class LoadedImage {complete=true;naturalWidth=256;}
+  const paint=new RoSkillVfx(LoadedImage);
+  const calls=[];
+  const ctx={save(){},restore(){},drawImage(image,...args){calls.push([image.src,...args]);}};
+  assert.equal(paint.draw(ctx,'jupitel_thunder',target,.1,.42,false,0,1,caster),true);
+  assert.match(calls.at(-1)[0],/jupitel-orb[.]webp$/);
+  assert.ok(calls.at(-1)[5]<target.x);
+  assert.equal(paint.draw(ctx,'jupitel_thunder',target,.33,.42,false,0,1,caster),true);
+  assert.match(calls.at(-1)[0],/jupitel-impact[.]webp$/);
+  assert.equal(paint.draw(ctx,'jupitel_thunder',target,.1,.42,true,0,1,caster),true);
+  assert.match(calls.at(-1)[0],/jupitel-impact[.]webp$/);
+  assert.equal(paint.draw(ctx,'jupitel_thunder',target,.5,.42,false,0,1,caster),false);
+});

@@ -150,3 +150,28 @@ test('Lord of Vermilion uses additive art with no opaque frame edge',async({page
   await page.getByRole('button',{name:'Play effect'}).click();
   await page.waitForFunction(()=>window.roVermilionBlend==='lighter');
 });
+
+test('Jupitel Thunder, Soul Destroyer, and Grimtooth render their original source art', async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/?skip-login=1&fx-preview=1');
+  await expect(page.locator('#fx-playtest')).toBeVisible();
+  const effects={
+    jupitel_thunder:['jupitel-orb','jupitel-impact'],
+    soul_destroyer:['soul-destroyer'],
+    grimtooth:['grimtooth'],
+  };
+  for(const [id,keys] of Object.entries(effects)){
+    await page.getByRole('combobox',{name:'Original skill effect'}).selectOption(id);
+    await page.waitForFunction(keys=>keys.every(key=>window.__ragnaDebug?.renderer.roSkillVfx.images.get(key)?.naturalWidth>0),keys);
+    await page.evaluate(()=>{
+      const ctx=window.__ragnaDebug.renderer.ctx;
+      if(!window.visualSeen){const draw=ctx.drawImage.bind(ctx);ctx.drawImage=function(source,...args){
+        if(source.src?.includes('/ro-skill-fx/'))window.visualSeen.add(source.src.split('/').at(-1));
+        return draw(source,...args);
+      };}
+      window.visualSeen=new Set();
+    });
+    await page.getByRole('button',{name:'Play effect'}).click();
+    await page.waitForFunction(keys=>keys.every(key=>window.visualSeen?.has(key+'.webp')),keys);
+  }
+});

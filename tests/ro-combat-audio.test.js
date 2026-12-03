@@ -108,3 +108,19 @@ test('browser audio awaits activation, shares samples, preserves fire impact tim
   assert.equal(audio.master.gain.value, .2);
   assert.equal(await audio.play('heal'), true);
 });
+
+
+test('archived cast cues resolve to explicit client effect IDs even when clips are shared',()=>{
+  const effect={mapId:'field',kind:'skill'};
+  for(const [skill,file,effectId] of [
+    ['aqua_benedicta','ef_aqua.wav',39],
+    ['jupitel_thunder','hunter_shockwavetrap.wav',93],
+    ['back_stab','rog-back-stab.wav',275],
+    ['edp','assasin_cloaking.wav',493],
+    ['diamond_dust','wl_jackfrost.wav',928],
+    ['gate_of_hell','sr_gateofhell.wav','ef_gateofhell'],
+  ]){
+    assert.deepEqual(verifiedSkills[skill].samples.map(x=>[x.file,x.effectId]),[[file,effectId]]);
+    assert.equal(combatAudioCue({...effect,sound:skill},'field'),skill);
+  }
+});
