@@ -1,11 +1,13 @@
 // Local, browser-only sound for already resolved combat cues. The simulation
 // never loads or waits for audio, and effects from other maps are not replayed.
+import verifiedSkills from './ro-combat-audio-catalog.json' with {type:'json'};
+
 const ASSET_ROOT = '/assets/ro-combat-audio/';
 const DEFAULT_VOLUME = 0.35;
 const NORMAL = 'normal-attack';
 const ALIASES = { heal_crusader: 'heal', blessing_priest: 'blessing' };
 const audioId = id => Object.hasOwn(ALIASES, id) ? ALIASES[id] : id;
-const SAMPLES = Object.freeze({
+const CORE_SAMPLES = Object.freeze({
   [NORMAL]: [['attack_sword.wav', 0, .63], ['_hit_sword.wav', .045, .48]],
   lightning_bolt: [['_hit_fist1.wav', 0, 1]],
   thunderstorm: [['magician_thunderstorm.wav', 0, 1]],
@@ -13,7 +15,14 @@ const SAMPLES = Object.freeze({
   heal: [['_heal_effect.wav', 0, .85]],
   blessing: [['ef_blessing.wav', 0, .9]],
 });
-export const combatAudioFiles = Object.freeze([...new Set(Object.values(SAMPLES).flat().map(([file]) => file))]);
+const SAMPLES = Object.freeze({
+  ...Object.fromEntries(Object.entries(verifiedSkills).map(([id, {samples}]) =>
+    [id, samples.map(({file, delay, gain}) => [file, delay, gain])])),
+  ...CORE_SAMPLES,
+});
+const filesFor = routes => Object.freeze([...new Set(Object.values(routes).flat().map(([file]) => file))]);
+const coreFiles = filesFor(CORE_SAMPLES);
+export const combatAudioFiles = filesFor(SAMPLES);
 
 export function combatAudioCue(effect, mapId) {
   if (!mapId || effect.mapId !== mapId || effect.preview) return null;
@@ -59,7 +68,8 @@ export class RoCombatAudio {
         this.setVolume(this.volume);
       }
       const resumed = this.context.state === 'running' ? undefined : this.context.resume();
-      if (!this.muted && this.volume) for (const file of combatAudioFiles) this.load(file);
+      // Keep the first gesture inexpensive; expanded clips are fetched on use.
+      if (!this.muted && this.volume) for (const file of coreFiles) this.load(file);
       return Promise.resolve(resumed).then(() => this.context.state === 'running', () => false);
     } catch { return Promise.resolve(false); }
   }

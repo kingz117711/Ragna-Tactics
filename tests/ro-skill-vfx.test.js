@@ -142,3 +142,13 @@ test('new original arrows move from caster to target; Soul Strike reports resolv
   assert.equal(nativeSkill('coluceo_heal').recipient,true);
   assert.ok(nativeSkill('high_sanctuary').ringScale>nativeSkill('coluceo_heal').ringScale);
 });
+
+test('Rune Knight source art follows each action’s world anchor',()=>{
+  const caster={x:1,y:2},target={x:4,y:7};
+  const breath=nativeFxCue('dragon_breath',caster,target);
+  const ignition=nativeFxCue('ignition_break',caster,target);
+  assert.deepEqual({x:breath.x,y:breath.y},target);
+  assert.deepEqual({x:ignition.x,y:ignition.y},caster);
+  assert.equal(NATIVE_BOOKS[NATIVE_SKILLS.dragon_breath.book].n,9);
+  assert.equal(NATIVE_BOOKS[NATIVE_SKILLS.ignition_break.book].n,30);
+});

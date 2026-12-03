@@ -49,6 +49,342 @@
       "url": "https://grf.robrowser.com/data/wav/_hit_fist1.wav",
       "sha256": "9a188d3b22777d91b3e6e1460430fbe55e9f9bbe805d40944f18441e4bbff1a7",
       "bytes": 11216
+    },
+    {
+      "file": "ab_judex.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ab_judex.wav",
+      "sha256": "dfd2b055c1d1968ae1e3ea842a44056580ad35f9273da2e4aa6b42bc153990f7",
+      "bytes": 61444,
+      "clientWav": "effect/ab_judex.wav"
+    },
+    {
+      "file": "ac_concentration.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ac_concentration.wav",
+      "sha256": "1e7fb66fd1311df0ef7e34f5797e04530ae035e9a5b82cb3b77c318646d9c5ab",
+      "bytes": 25388,
+      "clientWav": "effect/ac_concentration.wav"
+    },
+    {
+      "file": "acolyte_cure.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/acolyte_cure.wav",
+      "sha256": "a415ee264b654ada380210c2955ffb3dd0448732f71e051a8f37f75b66e03e26",
+      "bytes": 17256,
+      "clientWav": "effect/acolyte_cure.wav"
+    },
+    {
+      "file": "arrow-vulcan-ef393.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/%C2%BE%C3%96%C2%B7%C3%8E%C2%BF%C3%AC%20%C2%B9%C3%9F%C3%84%C2%AD.wav",
+      "sha256": "d87a57d273d3bc224bac2a3a57b7fa788fc38a5adb6e959cfe35cac6973d5a01",
+      "bytes": 55556,
+      "clientWav": "effect/¾Ö·Î¿ì ¹ßÄ­.wav"
+    },
+    {
+      "file": "assumptio-ef440.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/%C2%BE%C3%86%C2%BC%C3%BB%C3%87%C3%81%C3%86%C2%BC%C2%BF%C3%80.wav",
+      "sha256": "df00f31204e4209f62c6b38dad64acb559713f5d08a2d9c8fc2438905e94c634",
+      "bytes": 141188,
+      "clientWav": "effect/¾Æ¼ûÇÁÆ¼¿À.wav"
+    },
+    {
+      "file": "asura-strike-ef266.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/mon_%C2%BE%C3%86%C2%BC%C3%B6%C2%B6%C3%B3%20%C3%86%C3%90%C3%88%C2%B2%C2%B1%C3%87.wav",
+      "sha256": "709e5ee087d0f35b3dbc3a035afffc559d898d5427afb7f8afe22f3e668ef0cb",
+      "bytes": 89336,
+      "clientWav": "effect/mon_¾Æ¼ö¶ó ÆÐÈ²±Ç.wav"
+    },
+    {
+      "file": "black_adrenalinerush_b.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/black_adrenalinerush_b.wav",
+      "sha256": "07c06945706e591b1eb83fb75023c09e221d7e44c738871401f0a531dccfe13a",
+      "bytes": 47824,
+      "clientWav": "effect/black_adrenalinerush_b.wav"
+    },
+    {
+      "file": "black_hammerfall.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/black_hammerfall.wav",
+      "sha256": "20e85bc7eb789b5475bea55826876b67620c10ace36a1b46458b23a654389291",
+      "bytes": 71200,
+      "clientWav": "effect/black_hammerfall.wav"
+    },
+    {
+      "file": "black_weapon_perfection.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/black_weapon_perfection.wav",
+      "sha256": "706a669ab61148a7e6eade6f1915a63b7032c5af03efcc11298de700c0d9cb5c",
+      "bytes": 73360,
+      "clientWav": "effect/black_weapon_perfection.wav"
+    },
+    {
+      "file": "cru_grand-cross.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/cru_grand%20cross.wav",
+      "sha256": "410658128510664678396b561ee372ee4641e4ce5b3fdb801f7051ccfa3d128a",
+      "bytes": 78466,
+      "clientWav": "effect/cru_grand cross.wav"
+    },
+    {
+      "file": "cru_holy-cross.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/cru_holy%20cross.wav",
+      "sha256": "eec65e9fceb3dd46b4c189add95cee6fd9110bc1dd5dc09069d3ca5b02b21d98",
+      "bytes": 25238,
+      "clientWav": "effect/cru_holy cross.wav"
+    },
+    {
+      "file": "ef_angelus.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ef_angelus.wav",
+      "sha256": "5f4889e4c8fc31600115c7438abe9f83a47de0d5a9f62eb749c60c958fee5ff9",
+      "bytes": 170870,
+      "clientWav": "effect/ef_angelus.wav"
+    },
+    {
+      "file": "ef_bash.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ef_bash.wav",
+      "sha256": "dedbc300c04cf0d6eb6e7b9777f12efa42b50e11ad4b9cca2a45c9674adfd921",
+      "bytes": 34294,
+      "clientWav": "effect/ef_bash.wav"
+    },
+    {
+      "file": "ef_coin2.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ef_coin2.wav",
+      "sha256": "fab302446446b5dae45c090a77bda871d1a80f5c10fab0e1407e5ff88608426a",
+      "bytes": 6018,
+      "clientWav": "effect/ef_coin2.wav"
+    },
+    {
+      "file": "ef_detoxication.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ef_detoxication.wav",
+      "sha256": "cbadad2467152d0db38bda3289c97258012515ed9e126736918555a658d18aab",
+      "bytes": 114720,
+      "clientWav": "effect/ef_detoxication.wav"
+    },
+    {
+      "file": "ef_endure.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ef_endure.wav",
+      "sha256": "ce03341137b3a203459acf805f25de2d3d48f9f2fcc4c2e4c40ac12b19688ba4",
+      "bytes": 21100,
+      "clientWav": "effect/ef_endure.wav"
+    },
+    {
+      "file": "ef_fireball.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ef_fireball.wav",
+      "sha256": "fd599999705c4615813a2a50e0a6d936b65943917c9a8f397cd4771e320be0a8",
+      "bytes": 60848,
+      "clientWav": "effect/ef_fireball.wav"
+    },
+    {
+      "file": "ef_firewall.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ef_firewall.wav",
+      "sha256": "5cd6ef4addec18ef904eb301e26065dcf689bda536c3b667867a4eb0337cac2e",
+      "bytes": 217264,
+      "clientWav": "effect/ef_firewall.wav"
+    },
+    {
+      "file": "ef_frostdiver2.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ef_frostdiver2.wav",
+      "sha256": "7073baaa39ed0837cf622fee637914f4b70d960077256bf113ac39beba637455",
+      "bytes": 20624,
+      "clientWav": "effect/ef_frostdiver2.wav"
+    },
+    {
+      "file": "ef_icearrow1.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ef_icearrow1.wav",
+      "sha256": "1b4351822341722610738c6c91407d3c73e941c624f103c8d2453bf7642b34e4",
+      "bytes": 13108,
+      "clientWav": "effect/ef_icearrow1.wav"
+    },
+    {
+      "file": "ef_incagility.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ef_incagility.wav",
+      "sha256": "745e3cc0a6261cbdf37ce442ed1126558210d2b1c65f6df896b2a82bf10c5cdb",
+      "bytes": 24856,
+      "clientWav": "effect/ef_incagility.wav"
+    },
+    {
+      "file": "ef_magnumbreak.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ef_magnumbreak.wav",
+      "sha256": "b4c1cb62ed35e29cf0b411f61cca9044b61f7dfb78289fffa2c72a652bca459f",
+      "bytes": 49132,
+      "clientWav": "effect/ef_magnumbreak.wav"
+    },
+    {
+      "file": "ef_soulstrike.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ef_soulstrike.wav",
+      "sha256": "cede05d1d704a4a9f6c01179be6526e0e9006b5aba8025cc2b54854155e2da28",
+      "bytes": 22666,
+      "clientWav": "effect/ef_soulstrike.wav"
+    },
+    {
+      "file": "ef_thunderstorm.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ef_thunderstorm.wav",
+      "sha256": "281b65ece55ba3f94ac5b4cfedd7e293e0d99e1735b5bf7b7af971530f4f6241",
+      "bytes": 67504,
+      "clientWav": "effect/ef_thunderstorm.wav"
+    },
+    {
+      "file": "focused-arrow-strike-ef388.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/%C2%BB%C3%BE%C3%87%C3%81%C2%BD%C2%B4%C3%86%C3%83.wav",
+      "sha256": "b43a9b216bc28697f91215659a47b8a88db2b2e091a36a3fd0e2c1eb06c51756",
+      "bytes": 73606,
+      "clientWav": "effect/»þÇÁ½´ÆÃ.wav"
+    },
+    {
+      "file": "gunslinger-desperado-ef637.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/%C2%B5%C2%A5%C2%BD%C2%BA%C3%86%C3%A4%C2%B6%C3%B3%C2%B5%C2%B5.wav",
+      "sha256": "24141c8eb1f209e6ab892031c9bef9a9117fdb936d73eeb06566f5603f2091f6",
+      "bytes": 78852,
+      "clientWav": "effect/µ¥½ºÆä¶óµµ.wav"
+    },
+    {
+      "file": "gunslinger-rapid-ef643.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/%C2%B7%C2%A1%C3%87%C3%87%C2%B5%C3%A5%C2%BB%C3%BE%C2%BF%C3%B6.wav",
+      "sha256": "3a158e9e17743d7ea26bc10a0feb6b0a4084beddfa0f64e329125b3e96eb2e90",
+      "bytes": 69374,
+      "clientWav": "effect/·¡ÇÇµå»þ¿ö.wav"
+    },
+    {
+      "file": "hunter_claymoretrap.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/hunter_claymoretrap.wav",
+      "sha256": "ae0dc685bd9fdba743ee88eaa6bce755062338c095e396277fe8b87fe759f679",
+      "bytes": 47760,
+      "clientWav": "effect/hunter_claymoretrap.wav"
+    },
+    {
+      "file": "hunter_skidtrap.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/hunter_skidtrap.wav",
+      "sha256": "2326b11556935073a208d949d50dcc0f42a723935a630e4032685376390edd5b",
+      "bytes": 9706,
+      "clientWav": "effect/hunter_skidtrap.wav"
+    },
+    {
+      "file": "investigate-ef267.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/mon_%C3%84%C2%A7%C3%85%C3%B5%C2%B0%C3%A6.wav",
+      "sha256": "46e8933dce0392a06dab6dc1b46397e705b38c33fd858b55315882e61bdaef8d",
+      "bytes": 122756,
+      "clientWav": "effect/mon_Ä§Åõ°æ.wav"
+    },
+    {
+      "file": "knight_autocounter.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/knight_autocounter.wav",
+      "sha256": "ac4b167871984bd9f19513da8c2c0626c1355fc07f2f5a59e4fe8c53c885628e",
+      "bytes": 32588,
+      "clientWav": "effect/knight_autocounter.wav"
+    },
+    {
+      "file": "knight_brandish_spear.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/knight_brandish_spear.wav",
+      "sha256": "8ce0a459fcbb58439be31360a31c47d2c24231220978c9186a6550903137e0ea",
+      "bytes": 51436,
+      "clientWav": "effect/knight_brandish_spear.wav"
+    },
+    {
+      "file": "mc-loud-ef311.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/%C2%B0%C3%AD%C2%BC%C2%BA%C2%B9%C3%A6%C2%B0%C2%A1.wav",
+      "sha256": "78a51513a125890db1268a68d9c245276a291321d607c23ded4db55aaa3b5990",
+      "bytes": 66560,
+      "clientWav": "effect/°í¼º¹æ°¡.wav"
+    },
+    {
+      "file": "priest_aspersio.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/priest_aspersio.wav",
+      "sha256": "6ce76191672a0a67771cd3def6a291c6a565eac782e69ba13ab73287dab997f2",
+      "bytes": 121804,
+      "clientWav": "effect/priest_aspersio.wav"
+    },
+    {
+      "file": "priest_gloria.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/priest_gloria.wav",
+      "sha256": "b21f4f235c922cd122be602a68c090e964a4cb569310b742713bd9e392c79546",
+      "bytes": 91872,
+      "clientWav": "effect/priest_gloria.wav"
+    },
+    {
+      "file": "priest_kyrie_eleison_a.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/priest_kyrie_eleison_a.wav",
+      "sha256": "8b231caa655e65716cd1ccd9368b83b61aca40cca818a7d071a5fe123d9593de",
+      "bytes": 73388,
+      "clientWav": "effect/priest_kyrie_eleison_a.wav"
+    },
+    {
+      "file": "priest_lexdivina.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/priest_lexdivina.wav",
+      "sha256": "b95981dc51edb8dfb1ea286d8ae24f5f77a2753989ddfa0fd6474c869ab752a4",
+      "bytes": 23268,
+      "clientWav": "effect/priest_lexdivina.wav"
+    },
+    {
+      "file": "priest_magnus.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/priest_magnus.wav",
+      "sha256": "27626b3ed094f8e83e8ecabe25b3a7877bfaeab0fd54ec7d01608f6e5777a5ab",
+      "bytes": 165094,
+      "clientWav": "effect/priest_magnus.wav"
+    },
+    {
+      "file": "priest_resurrection.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/priest_resurrection.wav",
+      "sha256": "e59cab8e5bb8203190d50ad268b41a0f5555836ce6cb60bb8fabbe4dea044ac8",
+      "bytes": 162604,
+      "clientWav": "effect/priest_resurrection.wav"
+    },
+    {
+      "file": "priest_sanctuary.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/priest_sanctuary.wav",
+      "sha256": "3c14d491e0dfc688138a968008899bb838d4480be3bd7e6a0391850aef0cf90a",
+      "bytes": 174636,
+      "clientWav": "effect/priest_sanctuary.wav"
+    },
+    {
+      "file": "rog_steal-coin.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/rog_steal%20coin.wav",
+      "sha256": "6d68ae6c31372b079e610846ae867b69bc8f14a58991e7e4145be7e98c561c85",
+      "bytes": 61446,
+      "clientWav": "effect/rog_steal coin.wav"
+    },
+    {
+      "file": "sage_spell-breake.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/sage_spell%20breake.wav",
+      "sha256": "4d96b93d46ac841a10fa34082f825e4e8a73380014bec7dd8b7758767b8fe26c",
+      "bytes": 62196,
+      "clientWav": "effect/sage_spell breake.wav"
+    },
+    {
+      "file": "strip-armor-ef271.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/t_%C2%BA%C2%AE%C3%86%C2%A8%C2%B1%C3%A8.wav",
+      "sha256": "80ddc3948f2d8d544f88653e48c992b56b715807570ac12b9d81f826b5462489",
+      "bytes": 18422,
+      "clientWav": "effect/t_º®Æ¨±è.wav"
+    },
+    {
+      "file": "swordman_provoke.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/swordman_provoke.wav",
+      "sha256": "052885ee2f921541a66b30fac2c8935979497e9ace647ac74ccdb49fc93bf1ee",
+      "bytes": 10448,
+      "clientWav": "effect/swordman_provoke.wav"
+    },
+    {
+      "file": "wizard_earthspike.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/wizard_earthspike.wav",
+      "sha256": "525ccb06537b8d897a80357c9500f1eaa8e6b83b7ee66ae3e116a3cacb37eaf6",
+      "bytes": 37196,
+      "clientWav": "effect/wizard_earthspike.wav"
+    },
+    {
+      "file": "wizard_fire_ivy.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/wizard_fire_ivy.wav",
+      "sha256": "7a7048ff11ed99d1e48e3efc662c44dd9c8c0a938e2f7834ab3adff4acf5df16",
+      "bytes": 48720,
+      "clientWav": "effect/wizard_fire_ivy.wav"
+    },
+    {
+      "file": "wizard_meteor.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/wizard_meteor.wav",
+      "sha256": "4a065bd6ac742eab58d5af70eb09495d22a3c0246e95f25ba6a87da08ccad0ac",
+      "bytes": 63982,
+      "clientWav": "effect/wizard_meteor.wav"
+    },
+    {
+      "file": "wizard_stormgust.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/wizard_stormgust.wav",
+      "sha256": "efbb7dd6311e3e5834f097b0e57507519b93acca2bf1ea47b6b9b3595ceceaa5",
+      "bytes": 206030,
+      "clientWav": "effect/wizard_stormgust.wav"
     }
   ]
 }

@@ -2,7 +2,7 @@
 
 A routed skill uses a verified Ragnarok animation or a verified original component. A sample-only effect is not a playable skill. Passive skills are omitted because they do not cast.
 
-88 of 196 active skills have an original-art route.
+90 of 196 active skills have an original-art route.
 
 ## Original-art routes
 
@@ -34,6 +34,7 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Demonstration (`demonstration`)
 - Desperado (`gunslinger_desperado`)
 - Detoxify (`detoxify`)
+- Dragon Breath (`dragon_breath`)
 - Devotion (`devotion`)
 - Double Strafe (`double_strafe`)
 - Enchant Poison (`enchant_poison`)
@@ -54,6 +55,7 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Heal (`heal_crusader`)
 - High Sanctuary (`high_sanctuary`)
 - Holy Light (`holy_light`)
+- Ignition Break (`ignition_break`)
 - Improve Concentration (`improve_concentration`)
 - Increase AGI (`increase_agi`)
 - Investigate (`investigate`)
@@ -122,7 +124,6 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Dissonance (`dissonance`)
 - Divine Protection (`divine_protection_crusader`)
 - Double Casting (`double_casting`)
-- Dragon Breath (`dragon_breath`)
 - Earth Drive (`earth_drive`)
 - Enchant Deadly Poison (`edp`)
 - Endow Blade (`endow_blade`)
@@ -142,7 +143,6 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Head Crush (`head_crush`)
 - Hiding (`hiding`)
 - Hundred Spears (`hundred_spear`)
-- Ignition Break (`ignition_break`)
 - Joint Beat (`joint_beat`)
 - Jupitel Thunder (`jupitel_thunder`)
 - Kaina (`sl_kaina`)

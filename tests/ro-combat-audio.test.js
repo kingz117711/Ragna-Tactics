@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import verifiedSkills from '../src/ro-combat-audio-catalog.json' with {type:'json'};
 import { combatAudioFiles, combatAudioCue, RoCombatAudio } from '../src/ro-combat-audio.js';
 
 test('combat recordings are unchanged original RIFF/WAVE files', () => {
@@ -32,6 +33,20 @@ test('live Audio cues follow the viewed field and exclude skill damage duplicate
   assert.equal(combatAudioCue(effect, 'another-field'), null);
 });
 
+test('verified casting routes play only their documented original WAVs', () => {
+  for (const skill of ['fire_wall','cold_bolt','storm_gust','magnus_exorcismus','asura_strike','meteor_storm','magnum_break']) {
+    const route = verifiedSkills[skill];
+    assert.ok(route?.samples.length, skill);
+    assert.match(route.skill, /^[A-Z]+_/);
+    for (const {file,effectId,delay} of route.samples) {
+      assert.ok(combatAudioFiles.includes(file));
+      assert.ok(effectId > 0);
+      assert.ok(delay >= 0 && delay < .5);
+    }
+    assert.equal(combatAudioCue({ mapId:'field', kind:'skill', sound:skill }, 'field'), skill);
+  }
+});
+
 test('observe drains effects once, even when offscreen or transitioning', () => {
   const audio = new RoCombatAudio();
   const played = [];
@@ -48,7 +63,7 @@ test('observe drains effects once, even when offscreen or transitioning', () => 
 
 test('browser audio awaits activation, shares samples, preserves fire impact timing, and mutes', async () => {
   const started = [];
-  let fetched = 0;
+  const fetched = [];
   const node = () => ({ gain:{value:1}, connect(){}, disconnect(){} });
   class Context {
     currentTime = 4;
@@ -58,15 +73,21 @@ test('browser audio awaits activation, shares samples, preserves fire impact tim
     createBufferSource() { return {...node(), start(time) { started.push(time); }}; }
     decodeAudioData(data) { return data; }
   }
-  const audio = new RoCombatAudio({ AudioContextType:Context, fetchAsset:async () => {
-    fetched++; return {ok:true, arrayBuffer:async() => new ArrayBuffer(8)};
+  const audio = new RoCombatAudio({ AudioContextType:Context, fetchAsset:async url => {
+    fetched.push(url.split('/').at(-1)); return {ok:true, arrayBuffer:async() => new ArrayBuffer(8)};
   } });
   assert.equal(await audio.play('fire_bolt'), false);
   assert.equal(await audio.unlock(), true);
   assert.equal(await audio.play('fire_bolt'), true);
   assert.equal(await audio.play('fire_bolt'), false);
   assert.deepEqual(started, [4,4.28]);
-  assert.equal(fetched, combatAudioFiles.length);
+  const numCoreFiles = fetched.length;
+  assert.equal(numCoreFiles, 8);
+  assert.ok(combatAudioFiles.length > numCoreFiles);
+  assert.ok(!fetched.includes(verifiedSkills.storm_gust.samples[0].file));
+  assert.equal(await audio.play('storm_gust'), true);
+  assert.ok(fetched.includes(verifiedSkills.storm_gust.samples[0].file));
+  assert.equal(fetched.length, numCoreFiles + 1);
   audio.setMuted(true);
   assert.equal(audio.master.gain.value, 0);
   assert.equal(await audio.play('heal'), false);

@@ -17,7 +17,7 @@ ownership; this provenance does not establish redistribution rights.
 
 ## Original Ragnarok combat sounds
 
-Eight unmodified Ragnarok Online client WAV samples are served locally (not
+Fifty-six unmodified Ragnarok Online client WAV samples are served locally (not
 hotlinked). [The manifest](public/assets/ro-combat-audio/manifest.json) records
 the original fetch URLs, byte lengths and SHA-256 digests. The sword swing
 and impact are also present in the owner's [Prontera Grind audio folders](https://github.com/KzeR7/Prontera-Grind/tree/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/audio).
@@ -27,6 +27,7 @@ identify the original client samples for Lightning Bolt (EF29 is silent; the
 EF52 wind impact plays variant 1 of the original `_hit_fist` samples),
 Thunderstorm (EF30), Fire Bolt (EF31 and EF49), Heal (EF312) and Blessing
 (EF42). Ragna Tactics plays one cue per resolved action, not one by rank/hit.
+See [the audio coverage notes](docs/RO-COMBAT-AUDIO.md) for expanded routing and remaining gaps.
 Thunderstorm can be auditioned in the FX preview; it has no live skill entry.
 The current normal-attack cue is a common sword pair, not weapon-specific audio.
 Gravity and respective rights holders retain ownership; this provenance is not

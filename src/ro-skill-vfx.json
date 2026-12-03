@@ -666,6 +666,22 @@
       "art": "client particle texture",
       "mode": "poison-particles",
       "seconds": 1
+    },
+    "dragon_breath": {
+      "book": "dragon-breath",
+      "label": "Dragon Breath",
+      "anchor": "target",
+      "lift": 5,
+      "size": 113
+    },
+    "ignition_break": {
+      "book": "ignition-break",
+      "label": "Ignition Break",
+      "anchor": "caster",
+      "lift": 6,
+      "size": 150,
+      "maxWidth": 260,
+      "blend": "additive"
     }
   },
   "books": {
@@ -4066,6 +4082,9 @@
             "path": "data/texture/effect/endure.tga",
             "canonicalPath": "data/texture/effect/endure.tga",
             "blob": "d7d45a7178d7f831821e7f902de2608c079eeeb8",
+            "sha256": "9bb3cbec2fc6c429698abd9973b861378ac5c3bb7b2035ff/texture/effect/endure.tga",
+            "canonicalPath": "data/texture/effect/endure.tga",
+            "blob": "d7d45a7178d7f831821e7f902de2608c079eeeb8",
             "sha256": "9bb3cbec2fc6c429698abd9973b861378ac5c3bb7b2035ffd5d813306b61b903"
           }
         ]
@@ -4308,6 +4327,93 @@
       },
       "bytes": 2166,
       "sha256": "548c4fffaf1775a7852e8a7580e470d3e43a6abee2db3c1ba5b5ba509e128523"
-    }
-  }
-}
+    },
+    "dragon-breath": {
+      "file": "dragon-breath.webp",
+      "n": 9,
+      "cols": 3,
+      "rows": 3,
+      "w": 220,
+      "h": 205,
+      "fps": 13.333333333333334,
+      "u": 2,
+      "ox": 0.5,
+      "oy": 0.8048780487804879,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/sprite/捞蒲飘/m_ef05.spr",
+        "blob": "b52b61d6c0a9f2c1b7f1cb5209ee24c9a9379ee8",
+        "dependencies": [
+          {
+            "path": "data/sprite/捞蒲飘/m_ef05.spr",
+            "blob": "b52b61d6c0a9f2c1b7f1cb5209ee24c9a9379ee8",
+            "sha256": "92d2629cf7fbb177b6c3f2e8965d682d2c44dd7eba12164e885f3de776896ea0"
+          },
+          {
+            "path": "data/sprite/捞蒲飘/m_ef05.act",
+            "blob": "6220e7b5eabd7e4ac83f59148fb1750439578eeb",
+            "sha256": "747c074127184787c0817e64589bf7c2d3b1edac130640f582e17ccb8ab63e9a"
+          }
+        ]
+      },
+      "bytes": 14440,
+      "sha256": "f42e52e21a71799aa967f1b3cd1a6d4f24119a9851bace2f6a9f6744988fbf7f"
+    },
+    "ignition-break": {
+      "file": "ignition-break.webp",
+      "n": 30,
+      "cols": 7,
+      "rows": 5,
+      "w": 220,
+      "h": 169,
+      "fps": 30.0,
+      "u": 2,
+      "ox": 0.5,
+      "oy": 0.7818181818181819,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/捞弊聪记宏饭捞农.str",
+        "blob": "6ea10b9f766cb22976b89f2f23059374e36e04c5",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/捞弊聪记宏饭捞农.str",
+            "bytes": 15908,
+            "sha256": "62651869ebc6bc173f6782a066c7b567945d35153c361a4841f42e0f28d473b4",
+            "blob": "6ea10b9f766cb22976b89f2f23059374e36e04c5"
+          },
+          {
+            "path": "data/texture/effect/bbbb.bmp",
+            "bytes": 196664,
+            "sha256": "0e068d25f66622226a90d7268f5e3c23e1096c5ea6514eee9f4ade24e9eb252a",
+            "blob": "7a3461a2b37ef6848f87b1d6597e60600c6d3178"
+          },
+          {
+            "path": "data/texture/effect/blast_stick.bmp",
+            "bytes": 22576,
+            "sha256": "0dfd7a73efd5306909f9a045aa49f99a86632df7e2db37c4fcf20042ae4e806d",
+            "blob": "845d2fab84863e45f92a52f0f05ed1be1e18ddff"
+          },
+          {
+            "path": "data/texture/effect/explosive_1_128.bmp",
+            "bytes": 17462,
+            "sha256": "d562b9a2849bb86bb570c57b2cd4df88badee1ed3a3ad23260392dedbe160800",
+            "blob": "4151b25a3771b673bd8176135db4f4db0ec9f611"
+          },
+          {
+            "path": "data/texture/effect/lens_r.bmp",
+            "bytes": 5168,
+            "sha256": "4a745cd24e749c6c382348212b0d99f3b5c1224a259e2e629e3cee5242935072",
+            "blob": "5d97502af284a63f68c1909377a4ad6e978c06d9"
+          },
+          {
+            "path": "data/texture/effect/lord_blast_b.bmp",
+            "bytes": 66608,
+            "sha256": "28fc5b8062d9cf123bded59319c4ffd25a57c90bdc3565e855b9a704be1f13a5",
+            "blob": "41b0fe67d82c7ed92234cac25bd305414e8ad125"
+          },
+          {
+            "path": "data/texture/effect/lord_blast_d.bmp",
+            "bytes": 196664,
+            "sha256": "1d50dd5096851ebc6fab4a8241cdb6fe2ce8c36e208fdf20737c

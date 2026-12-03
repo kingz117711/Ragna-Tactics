@@ -1,0 +1,18 @@
+# Original combat-audio coverage
+
+This pass is audio-only. It adds 58 documented routes to PR #69 and 48 unmodified original client WAVs (3,383,004 bytes). The catalog now plays 64 implemented skill IDs and the Thunderstorm FX preview, in addition to the existing normal sword attack. Of the original revision's 89 native visual route IDs, 65 have a matching audio cue. Custom Ragna Tactics skills do not automatically inherit a sound just because they share an icon or visual.
+
+- Runtime tables: [existing core playback and routing](../src/ro-combat-audio.js), [added skill-to-client-effect/sample mapping](../src/ro-combat-audio-catalog.json).
+- [Asset manifest](../public/assets/ro-combat-audio/manifest.json) records the exact source WAV URLs, byte lengths and SHA-256 digests. All added clips are original PCM WAVs, not recreated, remixed, or hotlinked.
+- Evidence chain: pinned [roBrowserLegacy SkillEffect](https://github.com/MrAntares/roBrowserLegacy/blob/2f9a9d6cf5b04a8ac7a44077080772046e15bcb7/src/DB/Skills/SkillEffect.js) uses these numeric effects for the original skill IDs in the catalog, then pinned [EffectTable](https://github.com/MrAntares/roBrowserLegacy/blob/2f9a9d6cf5b04a8ac7a44077080772046e15bcb7/src/DB/Effects/EffectTable.js) supplies the WAV paths. [Soul Strike](https://github.com/MrAntares/roBrowserLegacy/blob/2f9a9d6cf5b04a8ac7a44077080772046e15bcb7/src/DB/Effects/SoulStrikeEffect.js) and [Endure](https://github.com/MrAntares/roBrowserLegacy/blob/2f9a9d6cf5b04a8ac7a44077080772046e15bcb7/src/DB/Effects/EndureEffect.js) have dedicated linked effect modules. Some legacy filenames are stored as single-byte escapes in the client; the manifest records the original reference and the URL that actually returned the PCM WAV.
+- Original sound assets may be shared by multiple original skills. Runtime plays a single resolved cast cue per action and does not reproduce the full rank-dependent client choreography. In the original randomized path slots, this batch uses the first valid variation. Fire Ball, Magnum Break, and Cold Bolt include their documented landing clips with bounded delayed playback. The additional clips load on first use; only the eight existing core WAVs warm up when the browser is activated.
+- No timing, damage, targeting, save, or visual routing rules change. Normal attacks still use the existing sword swing and impact pair; weapon-specific audio is outside this pass. Original audio remains the property of its rights holders; provenance is not a redistribution license.
+
+## Not yet mapped to a verified skill cue at this revision
+
+The pinned source contains no attached WAV for the consulted route, uses only a shared ordinary hit or unrelated effect, or does not resolve the skill directly. This is not a claim that the official client is silent.
+
+- Shield Charge, Demonstration, Tracking, Tarot Card, Full Strip, Sonic Blow, Arrow Storm, Holy Light, Pierce, Spear Stab, Devotion, Chain Lightning, Land Mine, Maximize Power, Melt Down.
+- Bash, Napalm Beat, Bowling Bash, Super Novice Magnum, Arrow Shower, the current Owl route, Triangle Shot, Slinging Arrow, Clown Arrow.
+
+Future work can compare original per-action weapon and sprite sound events for those skills rather than assigning an arbitrary WAV. No generic placeholder was added to the unresolved routes.
