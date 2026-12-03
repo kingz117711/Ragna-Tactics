@@ -143,7 +143,14 @@ export const OVERHAUL_AFFINITIES = {};
 // measured balance; EXP deliberately carries no role multiplier.
 export function mvpCurve(level, element) {
   return {
-    hp: Math.round(120 + level * 24 + level * level * 9.4),
+    // x2 the original first-pass HP. Measured with the telegraphed attack live:
+    // x1 killed in 30-100s (Lv 40 -> Lv 126), x2 in 70-210s, with identical
+    // pressure either way (a reacting party bottoms out at 46-53% HP, a pinned one
+    // at 22-34%). So HP buys fight length only; x2 is the shortest setting that is
+    // still an encounter rather than a burst check. ATK is NOT scaled here --
+    // raising it is what would make the fight unwinnable. See
+    // docs/balance/MVP-ACTIVATION-DECISION.md.
+    hp: Math.round((120 + level * 24 + level * level * 9.4) * MVP_HP_MULTIPLIER),
     atk: Math.round(12 + level * 2.6),
     def: Math.max(2, Math.round(level * 0.42)),
     exp: Math.round(10 + level * 7),
@@ -174,6 +181,12 @@ export function mvpCurve(level, element) {
 // HP is untouched: fight length should come from durability, not from a
 // one-sided damage race.
 export const FIELD_ATK_PRESSURE = 0.62;
+
+// Field MVP durability. Shared by both generators (mvpCurve below for the five
+// art-ready encounters, scripts/build_roster.py for the five imported ones) so an
+// MVP cannot end up with two different numbers depending on which pipeline built
+// it. See docs/balance/MVP-ACTIVATION-DECISION.md for the measurement.
+export const MVP_HP_MULTIPLIER = 2;
 
 export function fieldCurve(level, kind) {
   const mini = kind === 'miniboss';

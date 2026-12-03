@@ -235,6 +235,10 @@ export function validateState(s) {
     valid(m.telegraph === null || (coordinate(m.telegraph, mapField) && finite(m.telegraph.radius, 0, 10) && finite(m.telegraph.remaining, -1, 10) && finite(m.telegraph.duration, 0.1, 10)));
     if (m.lastGather !== undefined) valid(key === 'lair' && typeof m.lastGather === 'boolean');
     if (m.telegraph?.markedId !== undefined) valid(key === 'lair' && ids.has(m.telegraph.markedId));
+    // Field MVPs share the telegraph channel, so the id it carries has to be a
+    // real enemy on this map or a reloaded save could resolve a cast against
+    // nothing (or against an unrelated monster).
+    if (m.telegraph?.mvpId !== undefined) valid(m.monsters.some(e => e.id === m.telegraph.mvpId && e.isFieldMvp));
     if (m.telegraph?.innerRadius !== undefined) valid(finite(m.telegraph.innerRadius, 0, m.telegraph.radius));
     for (const enemy of m.monsters) {
       valid(/^m\d+$/.test(enemy.id) && !monsterIds.has(enemy.id)); monsterIds.add(enemy.id);

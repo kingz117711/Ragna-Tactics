@@ -14,6 +14,7 @@ import {
   fieldMvpLedgerIsSane, migrateMvpRewardLedger, resolveMvpPayout,
 } from '../src/field-mvp-rewards.js';
 import { MAPS, MONSTERS, monsterMaxHp, validAutoTarget } from '../src/data.js';
+import { MVP_HP_MULTIPLIER } from '../src/overhaul-content.js';
 import { createFieldMvpFixture, createGame, command, tick, advance, settleOffline, stats } from '../src/sim.js';
 import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from '../src/field-minibosses.js';
 import { decodeSave, encodeSave } from '../src/persistence.js';
@@ -71,7 +72,7 @@ test('every registered encounter is instantiable now that all ten have authentic
   for (let i = 1; i < order.length; i++) assert.ok(hp[order[i]] > hp[order[i - 1]], 'HP rises with level');
   for (const id of FIELD_MVP_IDS) {
     const stats = MONSTERS[FIELD_MVP_ENCOUNTERS[id].kind];
-    assert.equal(stats.hp, Math.round(120 + stats.level * 24 + stats.level ** 2 * 9.4), `${id} follows the MVP curve`);
+    assert.equal(stats.hp, Math.round((120 + stats.level * 24 + stats.level ** 2 * 9.4) * MVP_HP_MULTIPLIER), `${id} follows the MVP curve`);
     assert.equal(stats.atk, Math.round(12 + stats.level * 2.6), `${id} ATK follows the curve`);
     // An MVP must not pay a boss-role EXP multiplier; its value is the encounter.
     assert.ok(stats.exp < stats.hp / 40, `${id} is not a loot pinata`);

@@ -336,13 +336,19 @@ function renderFieldMvpDanger(mapId) {
   if (!danger?.present) { if (!node.hidden) node.hidden = true; return; }
   const here = state.characters.filter(c => c.mapId === mapId && c.hp > 0);
   const threat = fieldMvpThreatFor(danger, here);
-  const tone = danger.defeated ? 'is-cooldown' : danger.engaged ? 'is-engaged' : `is-${threat}`;
-  const copy = danger.defeated
+  const tone = cast?.mvpId ? 'is-severe' : danger.defeated ? 'is-cooldown' : danger.engaged ? 'is-engaged' : `is-${threat}`;
+  // The wind-up is the only thing in this fight that can actually kill a party,
+  // so it takes over the banner while it is live. The zone itself is drawn on the
+  // field by the renderer; this is the instruction.
+  const cast = state.maps?.[mapId]?.telegraph;
+  const copy = cast?.mvpId
+    ? `<strong>${esc(danger.enc.name)} is winding up</strong><span>Leave the marked ring — ${Math.max(0, cast.remaining).toFixed(1)}s. Standing in it takes ${Math.round((MONSTERS[danger.enc.kind]?.atk || 0) * 2.4)} damage.</span>`
+    : danger.defeated
     ? `<strong>${esc(danger.enc.name)} is down</strong><span>Returns in ${number(danger.respawn)}s. The field farms normally until then.</span>`
     : danger.engaged
       ? `<strong>${esc(danger.enc.name)} engaged</strong><span>Lv. ${number(danger.level)}. Your party is joined to this fight.</span>`
       : `<strong>${esc(danger.enc.name)} roams this field</strong><span>Lv. ${number(danger.level)}${threat === 'severe' ? ' · far above this party, avoid it' : threat === 'risky' ? ' · a risky fight' : ''}. It will not attack unless you engage it.</span>`;
-  const markup = `<span class="mvp-danger-icon" aria-hidden="true">${danger.defeated ? '◇' : danger.engaged ? '◆' : '⚠'}</span>${copy}`;
+  const markup = `<span class="mvp-danger-icon" aria-hidden="true">${cast?.mvpId ? '!' : danger.defeated ? '◇' : danger.engaged ? '◆' : '⚠'}</span>${copy}`;
   node.className = `mvp-danger ${tone}`;
   // Only rewrite the DOM when the message actually changes, so the live region
   // does not re-announce on every simulation frame.
@@ -521,7 +527,16 @@ function renderUI() {
   if (!$('boss-status').hidden) html('boss-status', `<div class="boss-name">${boss.hp > 0 ? MONSTERS[bossKind].name : 'Expedition cleared'}</div><div class="progress"><i style="width:${Math.max(0,boss.hp) / MONSTERS[bossKind].hp * 100}%"></i></div><p>${encounter.telegraph ? castWarning(encounter.telegraph) : boss.hp > 0 ? `${number(boss.hp)} / ${number(MONSTERS[bossKind].hp)} HP · Real-time encounter` : 'Your reward is waiting in shared storage.'}</p>`);
 }
 function castWarning(cast) {
-  const regional=renderer.mapId==='thanatos-tower'?'Memory Seal · move inside the centre or beyond the ring'
+  // A field MVP's telegraphed zone is written by the same channel as a dedicated
+  // boss, and it is avoidable by movement, so the warning has to say what to do
+  // rather than only naming the attack.
+  const mvp = cast.mvpId ? Object.values(FIELD_MVP_ENCOUNTERS).find(enc => {
+    const field = state.maps?.[enc.mapId];
+    return field?.monsters?.some(m => m.id === cast.mvpId);
+  }) : null;
+  const regional = mvp
+    ? `${mvp.name} winds up · leave the ring to avoid it`
+    : renderer.mapId==='thanatos-tower'?'Memory Seal · move inside the centre or beyond the ring'
     : renderer.mapId==='biolabs-3f'?'Containment Burst · stun the commander or leave the marked area':null;
   const warning = regional || (cast.markedId ? 'Sand Pact · gather around ' + (state.characters.find(c => c.id === cast.markedId)?.name || 'the marked ally') + ' to share damage' : renderer.mapId === 'lair' ? 'Sinkhole · leave the red circle' : cast.innerRadius ? 'Sanctuary Ring · move inside the centre or beyond the ring' : 'Dark Cross · leave the marked ground');
   return warning + ' · ' + Math.max(0, cast.remaining).toFixed(1) + 's';

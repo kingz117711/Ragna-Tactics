@@ -2573,6 +2573,87 @@ function tickPhreeoni(s, dt) {
   if (gather) map.telegraph.markedId = target.id;
   map.lastGather = gather; map.bossTimer = 10;
 }
+// Field MVP telegraphs.
+//
+// Measured problem this addresses (docs/balance/MVP-ACTIVATION-DECISION.md): a
+// party at an MVP's own level killed every encounter in 30-100s and never fell
+// below 45% HP, and multiplying MVP HP by six stretched the fight without ever
+// creating danger. The encounters had exactly one damage source - the ordinary
+// melee swing shared with every farm species - so there was nothing to react to
+// and nothing to get wrong.
+//
+// Each engaged MVP now winds up a telegraphed area attack on a fixed cadence. It
+// rides the same `map.telegraph` channel the dedicated bosses use, which means
+// the renderer, the HUD cast warning and the save validator already understand
+// it. Two properties matter more than the damage:
+//
+//   * It is avoidable. The zone is painted for MOVING_MVP_TELEGRAPH_SECONDS and a
+//     player who leaves it takes nothing, so the mechanic rewards paying
+//     attention instead of gear.
+//   * It only ever touches participants. A bystander farming the same field is
+//     never hit, which keeps the "roams but does not attack ordinary farmers"
+//     rule intact.
+export const MVP_TELEGRAPH_INTERVAL = 9;
+export const MVP_TELEGRAPH_SECONDS = 2.6;
+export const MVP_TELEGRAPH_RADIUS = 4.2;
+// Share of the MVP's ATK the telegraphed hit lands for. The melee swing is
+// unchanged; this is the attack that punishes standing in the wrong place.
+export const MVP_TELEGRAPH_DAMAGE = 2.4;
+
+function tickFieldMvpTelegraphs(s, dt) {
+  for (const [mapId, encId] of Object.entries(FIELD_MVP_BY_MAP)) {
+    const enc = FIELD_MVP_ENCOUNTERS[encId];
+    const map = s.maps[mapId];
+    if (!enc || !map || map.boss) continue;
+    const mvp = map.monsters.find(m => m.isFieldMvp && m.hp > 0);
+    if (!mvp) { if (map.telegraph?.mvpId) map.telegraph = null; continue; }
+    const fighters = s.characters.filter(c => active(c) && c.mapId === mapId && mvp.mvpParticipants?.includes(c.id));
+    if (!fighters.length) { if (map.telegraph?.mvpId) map.telegraph = null; mvp.mvpChase = {}; continue; }
+    // Movement is what answers the wind-up, so the wind-up has to land where the
+    // party has stopped. Accumulate real per-tick displacement (characters do not
+    // carry a last-position field) between casts, and reset each time it fires.
+    const chase = (mvp.mvpChase ||= {});
+    for (const c of fighters) {
+      if (c.mvpTrackX === undefined) { c.mvpTrackX = c.x; c.mvpTrackY = c.y; }
+      chase[c.id] = (chase[c.id] || 0) + Math.hypot(c.x - c.mvpTrackX, c.y - c.mvpTrackY);
+      c.mvpTrackX = c.x; c.mvpTrackY = c.y;
+    }
+    // Off cooldown a roaming MVP keeps a short fuse so engaging it is not a
+    // waiting game; while engaged it settles into a steady cadence.
+    const cast = map.telegraph;
+    if (cast?.mvpId) {
+      cast.remaining -= dt;
+      if (cast.remaining <= 0) {
+        const amount = Math.round(MONSTERS[enc.kind].atk * MVP_TELEGRAPH_DAMAGE);
+        const caught = fighters.filter(c => distance(c, cast) < cast.radius);
+        for (const c of caught) {
+          c.hp = Math.max(0, c.hp - amount);
+          interruptCast(s, c);
+          effect(s, mapId, c.x, c.y, String(amount), 'boss-hit');
+        }
+        // Standing inside the ring is the mistake; leaving it is the counterplay,
+        // so say so in the effect label rather than only in a log line.
+        effect(s, mapId, cast.x, cast.y, caught.length ? `${enc.name} lands` : 'Evaded', 'danger');
+        map.telegraph = null;
+      }
+      continue;
+    }
+    mvp.mvpTelegraphTimer = Math.max(0, (mvp.mvpTelegraphTimer ?? 4) - dt);
+    if (mvp.mvpTelegraphTimer > 0) continue;
+    // Target whoever has moved least since the last cast. Ties are broken toward
+    // the healthiest participant, so a stationary party is nudged to move rather
+    // than finished off: a party at 20% that already lost the exchange should not
+    // eat a guaranteed second hit for standing still while healing.
+    const target = fighters
+      .map(c => ({ c, moved: chase[c.id] || 0, share: c.hp / Math.max(1, stats(c).hp) }))
+      .sort((a, b) => (a.moved - b.moved) || (b.share - a.share))[0].c;
+    mvp.mvpChase = {};
+    map.telegraph = { x: target.x, y: target.y, radius: MVP_TELEGRAPH_RADIUS,
+      remaining: MVP_TELEGRAPH_SECONDS, duration: MVP_TELEGRAPH_SECONDS, mvpId: mvp.id };
+    mvp.mvpTelegraphTimer = MVP_TELEGRAPH_INTERVAL;
+  }
+}
+
 function tickBoss(s, dt, id='arena') {
   const map=s.maps[id], kind=MAPS[id].monster;
   const regional=Boolean(MAPS[id].bossSpawn);
@@ -2775,7 +2856,7 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
       else if (!offline && Math.floor((s.time + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7) > Math.floor((s.time - dt + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7)) wanderMonster(s, m, MONSTERS[m.kind], 1);
     }
   }
-  if (!suspendCombat) { tickBoss(s, dt); tickPhreeoni(s, dt); tickBoss(s,dt,'thanatos-tower'); tickBoss(s,dt,'biolabs-3f'); }
+  if (!suspendCombat) { tickBoss(s, dt); tickPhreeoni(s, dt); tickBoss(s,dt,'thanatos-tower'); tickBoss(s,dt,'biolabs-3f'); tickFieldMvpTelegraphs(s, dt); }
   if (!effects) s.effects = [];
   advanceExpeditionGoals(s);
 }

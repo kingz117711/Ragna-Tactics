@@ -83,7 +83,8 @@ def MVP_STATS(level, element):
     """
     # 620 HP at Lv 40 up to 139,400 at Lv 118: about 2.2x the field curve at the
     # same level, which keeps a five-character fight long but winnable.
-    hp = round(120 + level * 24 + level * level * 9.4)
+    # Keep in step with MVP_HP_MULTIPLIER in src/overhaul-content.js.
+    hp = round((120 + level * 24 + level * level * 9.4) * 2)
     return dict(
         hp=hp,
         atk=round(12 + level * 2.6),
