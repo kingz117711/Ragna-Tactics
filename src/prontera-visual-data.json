@@ -1096,5 +1096,11 @@
  "orc-village": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
  "orc-stronghold": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
  "orc-crypt": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
- "orc-dungeon": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}}
+ "orc-dungeon": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "clock-belfry": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "clock-basement": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "glast-prison": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "glast-churchyard": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "glast-heim": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "clock-tower": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}}
 }

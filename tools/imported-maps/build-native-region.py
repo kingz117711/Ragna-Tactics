@@ -140,7 +140,7 @@ def build_map(archive, scratch, map_id, config, release, source_hash, outer, leg
         p['connectedPlayableCells'] = len(selected)
         p['roomCells'] = config['roomCells']
         p['portalCount'] = len(portals)
-        p['notes'][0] = 'Original interior floors remain intact and reachable through documented same-map doors.'
+        p['notes'][0] = config.get('portalNote', 'Original interior floors remain intact and reachable through documented same-map doors.')
     (out/'provenance.json').write_text(json.dumps(p,indent=2)+'\n')
     print(f'{map_id}: {len(selected)} playable cells, {len(scene["recipe"]["objects"])} source props')
     return out, actual

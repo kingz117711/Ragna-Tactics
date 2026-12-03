@@ -1,0 +1,113 @@
+{
+  "source": "c_tower3",
+  "sha256": "880724f62cc516597e24a2d406ff167572f527b7ba7257879ff42294dc0682e4",
+  "verifiedSourceFiles": [
+    {
+      "logicalPath": "maps/c_tower3/manifest.json",
+      "sha1": "1b3d424c5c6af858687cfbeb1882984c4059e9a7",
+      "storedBytes": 79240
+    },
+    {
+      "logicalPath": "maps/c_tower3/bcf137b709c40ad63391/tileuv.bin",
+      "sha1": "160f32427588c7b4f73ecb538b181414d7f48f4f",
+      "storedBytes": 134942
+    },
+    {
+      "logicalPath": "maps/c_tower3/bcf137b709c40ad63391/tilecolor.bin",
+      "sha1": "24f5f7ce5f801eaa9b057dc0475f6b379d5dda6d",
+      "storedBytes": 2395
+    },
+    {
+      "logicalPath": "maps/c_tower3/bcf137b709c40ad63391/models.bin",
+      "sha1": "c786d3146f071bbd9822c09b9124c3e8d12bc4bd",
+      "storedBytes": 970406
+    },
+    {
+      "logicalPath": "maps/c_tower3/bcf137b709c40ad63391/models.png",
+      "sha1": "f1149b9be046dd562f014b97bbebd5d2ca81e10c",
+      "storedBytes": 3565113
+    },
+    {
+      "logicalPath": "maps/c_tower3/bcf137b709c40ad63391/terrain.bin",
+      "sha1": "70ca89c14a9c42fbce221b9299b29413e554a2e5",
+      "storedBytes": 479654
+    },
+    {
+      "logicalPath": "maps/c_tower3/bcf137b709c40ad63391/lightuv.bin",
+      "sha1": "ffb6c1b2904bcb12d7d4e6b7059f429f9bdb91b0",
+      "storedBytes": 302695
+    },
+    {
+      "logicalPath": "maps/c_tower3/bcf137b709c40ad63391/lightmap.bin",
+      "sha1": "748613e8e65e5bfa61f5d31ca4b652a85037d61a",
+      "storedBytes": 1536802
+    },
+    {
+      "logicalPath": "maps/c_tower3/bcf137b709c40ad63391/height.bin",
+      "sha1": "4977df6a31cc76f7b738eb5d6d1fcf62ec5ad8fa",
+      "storedBytes": 10666
+    },
+    {
+      "logicalPath": "maps/c_tower3/bcf137b709c40ad63391/walk.bin",
+      "sha1": "e0179da85fbb218c66cad0059a3058fd61c57f96",
+      "storedBytes": 2368
+    },
+    {
+      "logicalPath": "maps/c_tower3/bcf137b709c40ad63391/atlas.png",
+      "sha1": "0aa91666a911acc8a9e8b1287a723c7824aaf134",
+      "storedBytes": 1116133
+    }
+  ],
+  "walkableSourceCells": 36095,
+  "connectedPlayableCells": 35576,
+  "worldCellSize": 0.738462,
+  "notes": [
+    "The two original Clock Tower 3F warp triggers and arrival cells are preserved. Ragna Tactics pairs them deterministically for same-map travel instead of randomly sending adventurers to another floor.",
+    "Hunt areas are seated in the native rooms with clear floor around them.",
+    "Terrain and scenery scale with navigation; actor sizes and gameplay tuning stay unchanged."
+  ],
+  "release": "map-sources-v2",
+  "packageSha256": "0e31831288525daee1516567c1878a5ddc84087f97463b9a0e8cd9b6e8f218e6",
+  "verifiedPayloads": 12,
+  "worldScale": 1.5,
+  "anchors": [
+    [
+      65,
+      174
+    ],
+    [
+      85,
+      168
+    ],
+    [
+      75,
+      65
+    ],
+    [
+      191,
+      131
+    ]
+  ],
+  "excludedComponents": [
+    {
+      "count": 519,
+      "bounds": [
+        [
+          0,
+          0
+        ],
+        [
+          259,
+          259
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    }
+  ],
+  "portalReference": "https://github.com/rathena/rathena/blob/master/npc/warps/dungeons/c_tower.txt",
+  "roomCells": [
+    34760,
+    816
+  ],
+  "portalCount": 2
+}

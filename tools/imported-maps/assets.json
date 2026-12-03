@@ -45,7 +45,13 @@
     "orc-village": "gef_fild10",
     "orc-stronghold": "gef_fild14",
     "orc-crypt": "orcsdun01",
-    "orc-dungeon": "orcsdun02"
+    "orc-dungeon": "orcsdun02",
+    "clock-belfry": "c_tower1",
+    "clock-basement": "alde_dun04",
+    "glast-prison": "gl_prison",
+    "glast-churchyard": "gl_chyard",
+    "glast-heim": "gl_knt02",
+    "clock-tower": "c_tower3"
   },
   "files": [
     {
@@ -260,8 +266,8 @@
     },
     {
       "path": "src/imported-map-data.json",
-      "bytes": 4345392,
-      "sha256": "30815f365dde02b224fc73f4952da5db0e4983ebc3fe928339ff99d38cf73bf6"
+      "bytes": 4890458,
+      "sha256": "247c7e12c76de7c8d04ee815283a12dba9b8bc182acda3a55c847aac41c4c490"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/ground.bin",
@@ -2332,6 +2338,301 @@
       "path": "public/assets/imported-maps/orc-dungeon/tilecolor.png",
       "bytes": 330,
       "sha256": "05936949e1264e71abc585fbae9488a88b70c15fe6912b69ae79dcfb268e0a62"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/ground.bin",
+      "bytes": 10537920,
+      "sha256": "8e9c4896ddc8d871ee5f4ad2f30093415898a2a73a3144240d0ca849223f34f3"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/ground.webp",
+      "bytes": 1430980,
+      "sha256": "a97ab757e9227fa284477026f3830f33a8651ded52fbedffb1070a6395dfe2dd"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/lighting.webp",
+      "bytes": 1251306,
+      "sha256": "ec3753d14f93965373f843f19bfabc650d350622d36a5681978bdabcce81a15f"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/objects-0.webp",
+      "bytes": 1314852,
+      "sha256": "076cdcce1990650f59eb4f708d250956feffd47d469a7e4eec445d21f2882063"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/objects-1.webp",
+      "bytes": 347628,
+      "sha256": "5c3251694fba862e8e9562e2d4ad3731807ef4e8bafbb43b004daacf0d8b05c7"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/overview.webp",
+      "bytes": 83918,
+      "sha256": "272a516c84818c79d499495c52e2b7d7fd11e4baa83108abf71c3bd7773a4d8c"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/preview.webp",
+      "bytes": 114010,
+      "sha256": "faa1b9b90155c7e8e2569510a98f9dc0701089aeb47d73abc09cf852e0fb1da2"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/provenance.json",
+      "bytes": 3523,
+      "sha256": "ecb6c015fe0c5da2cdf519945bdde6e555ef6e2f17dcbffb8d26925f429fd984"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/scene.json",
+      "bytes": 932921,
+      "sha256": "a49e6bc8bc549f8d94b3f132fe8a9e0e733af6c1d66592267175a78d33eb0590"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-belfry/tilecolor.png",
+      "bytes": 3598,
+      "sha256": "da552e20bdf5835c29ef615627e0144a4f414c50a6ddb699fb86c522048bbb86"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/ground.bin",
+      "bytes": 4829184,
+      "sha256": "8c36899f23d114b9be33838df67e4380bd13df65d3389ef408b0c17b81d0f315"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/ground.webp",
+      "bytes": 1251056,
+      "sha256": "16c675eae473a9feed5b78edaa9bda970db0963adc078e580ed803ffbf8b7acf"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/lighting.webp",
+      "bytes": 671500,
+      "sha256": "32bbce60af3c1ad4a0177ea6021df10e1384721dbd108d8188191a0d5b048584"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/objects-0.webp",
+      "bytes": 347316,
+      "sha256": "b9f7ac5ad3fa74c00f02e3256a8255dc95e8364e7c5d596f460740739eec516d"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/overview.webp",
+      "bytes": 101092,
+      "sha256": "a5de9f3717c06b2e305fdd9059225b114e36452d48b8e6dff6f0a95e62594595"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/preview.webp",
+      "bytes": 103576,
+      "sha256": "f57599d0fd8c0e1fd1c15eebee9e905e7eddfa8dfe6c0422eb5cea2a7ab29763"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/provenance.json",
+      "bytes": 2952,
+      "sha256": "f93dbba0db2a472561fb3cf6da46adea40cd664e0d6e045e03699186b3164ff8"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/scene.json",
+      "bytes": 418468,
+      "sha256": "d2fac4c95bf882ed0f6d76e47638d4393d718c4919a7d5524d1d29660ca358a3"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-basement/tilecolor.png",
+      "bytes": 1956,
+      "sha256": "4525dad08348e3fc09891229038ab93b164e148ed46e155141c0583a694614e7"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/ground.bin",
+      "bytes": 2765568,
+      "sha256": "4773826eda5224246a0b455a7f365a8f28a4e4faae474b9034b0c7e7903712b8"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/ground.webp",
+      "bytes": 205292,
+      "sha256": "07d04d5de096fef2d9004d598024b6e495a7cbd455a4666ce7f1ca80df7df30d"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/lighting.webp",
+      "bytes": 539780,
+      "sha256": "cd4b375c40b191aa495315ee2bf806c70907404a85a0b749bd9d7b7a224f66cb"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/objects-0.webp",
+      "bytes": 1353974,
+      "sha256": "f113ed95bbb4798525d05f2c01819990d408b72c9e90db835ceecd8e4371e6d7"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/objects-1.webp",
+      "bytes": 1224474,
+      "sha256": "4f39a37cfeeb61a417bda385410e3deaceccc743e560d801ddef1f5a2654df1e"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/overview.webp",
+      "bytes": 94360,
+      "sha256": "aa62ffa1500a67293470a8b05d32e5f7f15ef87866a4d5e0befc29a40708c19f"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/preview.webp",
+      "bytes": 149438,
+      "sha256": "347b81b55465350565e8dfc395bf84dab06569233354175d983bafaee2d5b580"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/provenance.json",
+      "bytes": 3531,
+      "sha256": "18d34f4628b802df6155292c68d1ae08780262a5b18f2a705dc1221cd0801cbc"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/scene.json",
+      "bytes": 314635,
+      "sha256": "ac040a7276c0e0b8960dbf9c2c64348ced3a068d1b99bbbdb3b0ca5b9de804f0"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-prison/tilecolor.png",
+      "bytes": 3861,
+      "sha256": "39b624b183e928fc8f2320952095fd3f1902a5245585e1326547c8d72f541a2a"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/ground.bin",
+      "bytes": 5552640,
+      "sha256": "48e8bc8c5f1a90a58ef7c5b99f6e703973ab7ff2c13832f47f6adbc78c43a3ec"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/ground.webp",
+      "bytes": 809328,
+      "sha256": "3438719e32871f720993cdc1ef34fdb52b6059fbff2df497ef7df33179b79224"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/lighting.webp",
+      "bytes": 988072,
+      "sha256": "e41f9635e48a18d53f8479d42ede0ed3507f7bbbff867f21c3e18d7ae69f2deb"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/objects-0.webp",
+      "bytes": 1645320,
+      "sha256": "f6b34edeb4c97582f2c308758e09c9b71c926b661bf4f8c544d87a01c20b5240"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/objects-1.webp",
+      "bytes": 590444,
+      "sha256": "597f06852a68f801407569dfa1b815ab5fbe3c49719bdf3fce6fdf8ac8aa71cf"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/overview.webp",
+      "bytes": 171442,
+      "sha256": "5caec07792c6ea5adfa88c48255661bcd2e90564372e6ec27c11a866d492e76e"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/preview.webp",
+      "bytes": 183548,
+      "sha256": "fe977cbe940b9c1dc2980c86d557347d5ead659334cdc474808851057d16a7fc"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/provenance.json",
+      "bytes": 2942,
+      "sha256": "572da35b23f107c89ce4cf163235fbdaef485ac3795ec5a541ce206edd9b81cc"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/scene.json",
+      "bytes": 554816,
+      "sha256": "3f7d5b1675dbb5f602aa03f1d96be3b1ee9483367b55327fda6bd0d48f696a25"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-churchyard/tilecolor.png",
+      "bytes": 4244,
+      "sha256": "d853723e3b7b5868e13ac6bb87f7c5a1c0c6bc64af350c67674796297fcfc90d"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/ground.bin",
+      "bytes": 5664192,
+      "sha256": "b0f34ee313eef9c323bbfa9f434572e307a4decf69a6606e7a27e2055ec67ea7"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/ground.webp",
+      "bytes": 2934118,
+      "sha256": "3a4c3620871cb6da1f139ee649e2b80fcdbd9b9970785573b9193c74e42de9b0"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/lighting.webp",
+      "bytes": 841136,
+      "sha256": "7085d96d640ab90a8c7f5f06a414d616fdb418280ebb479ecebd286c37fc496d"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/objects-0.webp",
+      "bytes": 2263640,
+      "sha256": "c954613848d0451e2f62fa4ca6b836903bdb216da181ef19c7ecf037858075f8"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/objects-1.webp",
+      "bytes": 728488,
+      "sha256": "71561c97884b7128c9b1a19a41e7ec030b6d1edbc1c9e0f44b24aabc77b6c753"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/overview.webp",
+      "bytes": 162974,
+      "sha256": "a0eaa0248de13c705be0bac0911fb575736856150960711c298b75661be9b595"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/preview.webp",
+      "bytes": 188814,
+      "sha256": "672613462b1cd446e360ee401669ab96c339ea0fee8fd8d33bae2429de045a7c"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/provenance.json",
+      "bytes": 3667,
+      "sha256": "0e9b98658a2d59a295231b857e8698a248c3bcdc8da876dbd517bbd78135027a"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/scene.json",
+      "bytes": 471621,
+      "sha256": "a095137e40c9f2ca9ee2a8d1841268f26bfce67d8d999c21a288560e647fdb1c"
+    },
+    {
+      "path": "public/assets/imported-maps/glast-heim/tilecolor.png",
+      "bytes": 2184,
+      "sha256": "48ddd3e81b122e41f6d63ad747a703136811a024734089d3093032000eae3cf8"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/ground.bin",
+      "bytes": 5348736,
+      "sha256": "5a3c10b885924887ffebd48f3d693964f7cf7763308dece0f7b1f31016d01b28"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/ground.webp",
+      "bytes": 948302,
+      "sha256": "c29ca6f45f0c460799fc4c5ca4827edccc3cb8ac2b3ba5a07386ab45df4818c9"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/lighting.webp",
+      "bytes": 952824,
+      "sha256": "65f18cda511ac8a7067f37717727841a5b9e3db650f06dad6e3e093fe32102fa"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/objects-0.webp",
+      "bytes": 1298940,
+      "sha256": "10b1914a8b907ae78da940734b9aa595dc2c1c58ef72e2e90a8d7563762a684d"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/objects-1.webp",
+      "bytes": 364050,
+      "sha256": "deafe20d270c109aad1c0f9f9c9e31a27e7d7bc9d97a98728b3f3e6cf14b0103"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/overview.webp",
+      "bytes": 140938,
+      "sha256": "a6991949b9fb4fb37883bddea3bb9588deab64b15f0feebd40724b6551b86a75"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/preview.webp",
+      "bytes": 156496,
+      "sha256": "ca56c4d08161bd590a40d1cd77eff8f66fffb08aa5c5317e97e9d06dfdd09c73"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/provenance.json",
+      "bytes": 3209,
+      "sha256": "9be5cf393e35032f5dac8520700989c4a8e7ca19a3f564faeedaf377f0cf2185"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/scene.json",
+      "bytes": 354240,
+      "sha256": "98ee402748686fea1c71385ff7f65aa287e89048b86f118e2359fc281b313a04"
+    },
+    {
+      "path": "public/assets/imported-maps/clock-tower/tilecolor.png",
+      "bytes": 5036,
+      "sha256": "353e855d0d227fbda6cbe69ccc7502bf0bbe1d844e10fc232b07af9145c5c6d4"
     }
   ]
 }

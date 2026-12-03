@@ -1,0 +1,192 @@
+{
+  "release": "map-sources-v2",
+  "sha256": "0e31831288525daee1516567c1878a5ddc84087f97463b9a0e8cd9b6e8f218e6",
+  "portalReference": "https://github.com/rathena/rathena/blob/master/npc/warps/dungeons/c_tower.txt",
+  "maps": {
+    "clock-belfry": {
+      "source": "c_tower1",
+      "scale": 1.5,
+      "main": 68509,
+      "excluded": [
+        799
+      ],
+      "anchors": [
+        [
+          108,
+          257
+        ],
+        [
+          125,
+          254
+        ],
+        [
+          107,
+          94
+        ],
+        [
+          287,
+          212
+        ]
+      ]
+    },
+    "clock-basement": {
+      "source": "alde_dun04",
+      "scale": 1.5,
+      "main": 17584,
+      "excluded": [
+        599
+      ],
+      "anchors": [
+        [
+          95,
+          209
+        ],
+        [
+          109,
+          202
+        ],
+        [
+          83,
+          85
+        ],
+        [
+          215,
+          177
+        ]
+      ]
+    },
+    "glast-prison": {
+      "source": "gl_prison",
+      "scale": 1.5,
+      "main": 24655,
+      "excluded": [
+        399
+      ],
+      "anchors": [
+        [
+          53,
+          129
+        ],
+        [
+          64,
+          132
+        ],
+        [
+          51,
+          42
+        ],
+        [
+          145,
+          98
+        ]
+      ]
+    },
+    "glast-churchyard": {
+      "source": "gl_chyard",
+      "scale": 1.5,
+      "main": 56878,
+      "excluded": [
+        599
+      ],
+      "anchors": [
+        [
+          78,
+          196
+        ],
+        [
+          90,
+          199
+        ],
+        [
+          76,
+          79
+        ],
+        [
+          223,
+          152
+        ]
+      ]
+    },
+    "glast-heim": {
+      "source": "gl_knt02",
+      "scale": 1.5,
+      "main": 50383,
+      "excluded": [
+        599
+      ],
+      "anchors": [
+        [
+          72,
+          201
+        ],
+        [
+          87,
+          204
+        ],
+        [
+          70,
+          76
+        ],
+        [
+          221,
+          158
+        ]
+      ]
+    },
+    "clock-tower": {
+      "source": "c_tower3",
+      "scale": 1.5,
+      "main": 34760,
+      "excluded": [
+        519
+      ],
+      "anchors": [
+        [
+          65,
+          174
+        ],
+        [
+          85,
+          168
+        ],
+        [
+          75,
+          65
+        ],
+        [
+          191,
+          131
+        ]
+      ],
+      "roomCells": [
+        34760,
+        816
+      ],
+      "portals": [
+        {
+          "id": "clock-balcony-passage",
+          "from": [
+            252,
+            24
+          ],
+          "to": [
+            235,
+            7
+          ]
+        },
+        {
+          "id": "clock-balcony-return",
+          "from": [
+            240,
+            7
+          ],
+          "to": [
+            252,
+            29
+          ]
+        }
+      ],
+      "portalNote": "The two original Clock Tower 3F warp triggers and arrival cells are preserved. Ragna Tactics pairs them deterministically for same-map travel instead of randomly sending adventurers to another floor."
+    }
+  }
+}

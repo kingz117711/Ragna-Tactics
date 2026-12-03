@@ -1,5 +1,9 @@
 # Changelog
 
+## Native Al De Baran and Glast Heim maps
+
+- Import six maps at the reviewed environment scale. Two marked doorways link the full native Clock Tower balcony to the main floor. See [Clock Tower and Glast Heim notes](ALDEBARAN-GLAST-NATIVE.md).
+
 ## Native Geffen and Orc Valley maps
 
 - Import eight maps at the reviewed environment scale without changing actor sizes or progression. Orc Lord stays opt-in, and Orc Altar retains its distinct authored layout. See [Geffen and Orc Valley notes](GEFFEN-ORC-NATIVE.md).
