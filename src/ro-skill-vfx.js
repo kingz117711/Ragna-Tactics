@@ -19,7 +19,7 @@ export function nativeFxCue(id,caster,impact=null,hitCount=1){
     return {id,x:at.x,y:at.y,hits,duration:BOLT_TRAVEL+(hits-1)*BOLT_GAP+.47};
   }
   const duration=route.seconds??b.n/Math.max(1,b.fps);
-  const flight=['fireball','arrows','soul-strike','jupitel'].includes(route.mode);
+  const flight=['fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell'].includes(route.mode);
   return {id,x:at.x,y:at.y,duration,...(flight?{from:{x:caster.x,y:caster.y},hits:clamp(Math.floor(hitCount)||1,1,8)}:{})};
 }
 
@@ -111,6 +111,29 @@ export class RoSkillVfx {
           const alpha=(1-impact/.19)*(reduced?.7:.85);
           layer(route.layers[0],0,targetX,y-16*camera,18+impact*34,camera,alpha,.52,angle);
         }
+      }
+    }else if((route.mode==='cart-cannon'||route.mode==='gate-of-hell') && t<route.seconds){
+      // Display a short charge, a bolt that travels toward the target, and one
+      // visual impact. This timeline never delays or repeats damage.
+      const gate=route.mode==='gate-of-hell';
+      const charge=gate ? .12 : .14, landing=gate ? .29 : .34;
+      const start=from&&Math.hypot(from.x-x,from.y-y)>9 ? from : {x:x-64*camera,y:y-20*camera};
+      const frame=(key,time)=>{
+        const b=NATIVE_BOOKS[key];
+        return Math.max(0,Math.min(b.n-1,Math.floor(time*b.fps+EPS)));
+      };
+      const [impact,windup]=route.layers;
+      if(reduced){
+        layer(impact,2,x,y,86,camera,Math.max(0,1-t/route.seconds));
+      }else if(t<charge){
+        layer(windup,frame(windup,t*1.45),start.x,start.y-8*camera,53,camera,1);
+      }else if(t<landing){
+        const p=(t-charge)/(landing-charge);
+        const angle=Math.atan2(y-start.y,x-start.x);
+        layer(route.book,frame(route.book,(t-charge)*1.2),start.x+(x-start.x)*p,
+          start.y+(y-start.y)*p-18*camera,gate?42:40,camera,1,1,angle);
+      }else{
+        layer(impact,frame(impact,t-landing),x,y,106,camera,1);
       }
     }else if(route.mode==='jupitel' && t<route.seconds){
       // The source ball and impact are timed separately; reduced motion
@@ -211,7 +234,7 @@ export class RoSkillVfx {
   draw(ctx,id,point,elapsed,zoom,reduced=false,eventId=0,hits=1,from=null){
     const route=nativeSkill(id);
     if(!route)return false;
-    if(['fire-bolt','ice-bolt','fireball','arrows','soul-strike','jupitel','heal','blessing','poison-particles','original-texture'].includes(route.mode))
+    if(['fire-bolt','ice-bolt','fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','heal','blessing','poison-particles','original-texture'].includes(route.mode))
       return this.drawLayers(ctx,route,point,elapsed,zoom,reduced,eventId,hits,from);
     const b=NATIVE_BOOKS[route.book],index=nativeFrameAt(b,route,elapsed,eventId,reduced);
     if(index<0)return false;

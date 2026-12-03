@@ -2,7 +2,7 @@
 
 Verified original Ragnarok animations or source components, checked against all playable active skills. Passive and gallery-only effects are excluded. Original components may have timing or placement adapted for Ragna Tactics. The separate [visual and sound gap list](RO-FX-REMAINING.md) shows what is still missing.
 
-98 of 196 active skills have an original-art route.
+103 of 196 active skills have an original-art route.
 
 ## Original-art routes
 
@@ -21,6 +21,7 @@ Verified original Ragnarok animations or source components, checked against all 
 - Blessing (`blessing_priest`)
 - Bowling Bash (`bowling_bash`)
 - Brandish Spear (`brandish_spear`)
+- Cart Cannon (`cart_cannon`) · original components, adapted presentation
 - Cart Revolution (`cart_revolution`)
 - Chain Lightning (`chain_lightning`)
 - Charge Arrow (`charge_arrow`)
@@ -38,6 +39,7 @@ Verified original Ragnarok animations or source components, checked against all 
 - Desperado (`gunslinger_desperado`)
 - Detoxify (`detoxify`)
 - Devotion (`devotion`)
+- Diamond Dust (`diamond_dust`) · original components, adapted presentation
 - Dispell (`dispell`)
 - Double Strafe (`double_strafe`)
 - Dragon Breath (`dragon_breath`)
@@ -52,6 +54,7 @@ Verified original Ragnarok animations or source components, checked against all 
 - Frost Diver (`frost_diver`)
 - Frost Nova (`frost_nova`)
 - Full Strip (`full_strip`)
+- Gate of Hell (`gate_of_hell`) · original components, adapted presentation
 - Gloria (`gloria`)
 - Grand Cross (`grand_cross`)
 - Grimtooth (`grimtooth`) · original components, adapted presentation
@@ -83,8 +86,10 @@ Verified original Ragnarok animations or source components, checked against all 
 - Novice Magnum (`sn_magnum`)
 - Pierce (`pierce`)
 - Provoke (`provoke`)
+- Psychic Wave (`psychic_wave`) · original components, adapted presentation
 - Rapid Shower (`gunslinger_rapid`)
 - Resurrection (`resurrection`)
+- Rolling Cutter (`rolling_cutter`) · original components, adapted presentation
 - Sanctuary (`sanctuary`)
 - Sharp Shooting (`ac_owl`)
 - Shield Charge (`shield_charge`)
@@ -117,14 +122,12 @@ Verified original Ragnarok animations or source components, checked against all 
 - Berserk (`berserk`)
 - Blitz Beat (`blitz_beat`)
 - Bolt of Choice (`sn_bolt`)
-- Cart Cannon (`cart_cannon`)
 - Cart Termination (`cart_termination`)
 - Cast Cancel (`cast_cancel`)
 - Chain Combo (`chain_combo`)
 - Cloaking (`cloaking`)
 - Counter Kick (`tk_counter`)
 - Dance of Vigour (`dance_of_vigour`)
-- Diamond Dust (`diamond_dust`)
 - Dissonance (`dissonance`)
 - Divine Protection (`divine_protection_crusader`)
 - Double Casting (`double_casting`)
@@ -140,7 +143,6 @@ Verified original Ragnarok animations or source components, checked against all 
 - Full Buster (`gun_fullbuster`)
 - Full Chemical Protection (`full_chemical_protection`)
 - Fury (`fury`)
-- Gate of Hell (`gate_of_hell`)
 - Gospel (`gospel`)
 - Gypsy’s Kiss (`gypsy_card`)
 - Head Crush (`head_crush`)
@@ -162,12 +164,10 @@ Verified original Ragnarok animations or source components, checked against all 
 - Play Dead (`play_dead`)
 - Potion Pitcher (`potion_pitcher`)
 - Power Thrust (`power_thrust`)
-- Psychic Wave (`psychic_wave`)
 - Purring Heal (`doram_heal`)
 - Pushcart (`pushcart`)
 - Raging Trifecta Blow (`raging_trifecta`)
 - Raid (`raid`)
-- Rolling Cutter (`rolling_cutter`)
 - Roundhouse Kick (`tk_roundhouse`)
 - Rune Mastery (`rune_mastery`)
 - Sacrifice (`sacrifice_paladin`)

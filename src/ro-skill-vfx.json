@@ -759,6 +759,60 @@
       "size": 94,
       "blend": "additive",
       "art": "original-components"
+    },
+    "cart_cannon": {
+      "book": "cart-cannon-travel",
+      "layers": [
+        "cart-cannon-impact",
+        "cart-cannon-charge"
+      ],
+      "label": "Cart Cannon",
+      "anchor": "target",
+      "mode": "cart-cannon",
+      "seconds": 0.83,
+      "art": "original-components"
+    },
+    "diamond_dust": {
+      "book": "diamond-dust",
+      "label": "Diamond Dust",
+      "anchor": "target",
+      "lift": 6,
+      "size": 159,
+      "maxWidth": 180,
+      "blend": "additive",
+      "art": "original-components"
+    },
+    "psychic_wave": {
+      "book": "psychic-wave",
+      "label": "Psychic Wave",
+      "anchor": "target",
+      "lift": 4,
+      "size": 150,
+      "maxWidth": 190,
+      "blend": "additive",
+      "art": "original-components"
+    },
+    "rolling_cutter": {
+      "book": "rolling-cutter",
+      "label": "Rolling Cutter",
+      "anchor": "caster",
+      "lift": 5,
+      "size": 118,
+      "maxWidth": 166,
+      "blend": "additive",
+      "art": "original-components"
+    },
+    "gate_of_hell": {
+      "book": "gate-of-hell-travel",
+      "layers": [
+        "gate-of-hell-impact",
+        "gate-of-hell-charge"
+      ],
+      "label": "Gate of Hell",
+      "anchor": "target",
+      "mode": "gate-of-hell",
+      "seconds": 0.9,
+      "art": "original-components"
     }
   },
   "books": {
@@ -4938,6 +4992,339 @@
       },
       "bytes": 78140,
       "sha256": "e5401cf6612cb30fa06394cb212d3276427e6cd3af04fc10a1906373294c4ade"
+    },
+    "cart-cannon-travel": {
+      "file": "cart-cannon-travel.webp",
+      "n": 6,
+      "cols": 6,
+      "rows": 1,
+      "w": 116,
+      "h": 68,
+      "fps": 24,
+      "u": 2,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "url": "https://www.divine-pride.net/Gallery/GGH/2025-06-19",
+        "release": "GGH 2025-06-19 client patch",
+        "sha256": "b56bf3213bade585bd99c954f52d66c0e8e4267f40b677154ac247a38d7b7b91",
+        "dependencies": [
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_cart_cannon/new_cart_cannon/cannon_ball_01.png",
+            "path": "new_cart_cannon/new_cart_cannon/cannon_ball_01.png",
+            "bytes": 2786,
+            "sha256": "b56bf3213bade585bd99c954f52d66c0e8e4267f40b677154ac247a38d7b7b91"
+          },
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_cart_cannon/new_cart_cannon/tail_00.png",
+            "path": "new_cart_cannon/new_cart_cannon/tail_00.png",
+            "bytes": 5972,
+            "sha256": "3da8f94f24cee33555fcba6fc6071a78bb80b66e028f82c20284774dd010aa92"
+          },
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_cart_cannon/new_cart_cannon/cannon_ball_fire_02.png",
+            "path": "new_cart_cannon/new_cart_cannon/cannon_ball_fire_02.png",
+            "bytes": 13085,
+            "sha256": "1d79be199745d9dcdbab672944000496659c6c38b5dfe02a58b334ad291cdb6e"
+          }
+        ]
+      },
+      "bytes": 17988,
+      "sha256": "ed604300bb699d49d1cb871d6a2a4353b8929179633bde97701d5caf06458b45"
+    },
+    "cart-cannon-impact": {
+      "file": "cart-cannon-impact.webp",
+      "n": 13,
+      "cols": 6,
+      "rows": 3,
+      "w": 164,
+      "h": 142,
+      "fps": 24,
+      "u": 2,
+      "ox": 0.5,
+      "oy": 0.7,
+      "origin": {
+        "url": "https://www.divine-pride.net/Gallery/GGH/2025-06-19",
+        "release": "GGH 2025-06-19 client patch",
+        "sha256": "7cd9f45d20b573c7c788c25f8de4bce039ab843cfca26e5d09435b87ccb6eca8",
+        "dependencies": [
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_cart_cannon/new_cart_cannon_explosion/arm_bomb_05.png",
+            "path": "new_cart_cannon/new_cart_cannon_explosion/arm_bomb_05.png",
+            "bytes": 5816,
+            "sha256": "7cd9f45d20b573c7c788c25f8de4bce039ab843cfca26e5d09435b87ccb6eca8"
+          },
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_cart_cannon/new_cart_cannon_explosion/arm_smoke_06.png",
+            "path": "new_cart_cannon/new_cart_cannon_explosion/arm_smoke_06.png",
+            "bytes": 1716,
+            "sha256": "f71f872a40835a3e9239e51024e2b324d3ec2883377bab7c35401169fef41e66"
+          },
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_cart_cannon/new_cart_cannon_explosion_bottom/arm_circle_1.png",
+            "path": "new_cart_cannon/new_cart_cannon_explosion_bottom/arm_circle_1.png",
+            "bytes": 16860,
+            "sha256": "5f2cc57a6660748867480c9f52daa8c100b26b4d4d0fbc42105267797e76011d"
+          }
+        ]
+      },
+      "bytes": 117340,
+      "sha256": "4308616a74092ed2b9c42d0e961b7dcd9329bb62d4b5ca5c95c0c183152b89df"
+    },
+    "cart-cannon-charge": {
+      "file": "cart-cannon-charge.webp",
+      "n": 6,
+      "cols": 6,
+      "rows": 1,
+      "w": 104,
+      "h": 116,
+      "fps": 24,
+      "u": 2,
+      "ox": 0.5,
+      "oy": 0.68,
+      "origin": {
+        "url": "https://www.divine-pride.net/Gallery/GGH/2025-06-19",
+        "release": "GGH 2025-06-19 client patch",
+        "sha256": "4795be94f2bd818d540b1fd73067b0a5d0853231ddd8ba30943f74fd40e5954e",
+        "dependencies": [
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_cart_cannon/new_cart_cannon_cast/car_cast_06.png",
+            "path": "new_cart_cannon/new_cart_cannon_cast/car_cast_06.png",
+            "bytes": 13164,
+            "sha256": "4795be94f2bd818d540b1fd73067b0a5d0853231ddd8ba30943f74fd40e5954e"
+          }
+        ]
+      },
+      "bytes": 18080,
+      "sha256": "92370e36a7a9c979581a7f5425fa7d8f35cac9065c6b791dd877d154d2606fd3"
+    },
+    "diamond-dust": {
+      "file": "diamond-dust.webp",
+      "n": 23,
+      "cols": 6,
+      "rows": 4,
+      "w": 192,
+      "h": 174,
+      "fps": 24,
+      "u": 2,
+      "ox": 0.5,
+      "oy": 0.66,
+      "origin": {
+        "url": "https://www.divine-pride.net/Gallery/GGH/2025-06-19",
+        "release": "GGH 2025-06-19 client patch",
+        "sha256": "845db3a48c88fd679718299dd68734558a542056d36a0daa85080e74d1ba5a25",
+        "dependencies": [
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_diamonddust/new_diamonddust_bottom/dia_target_grd_effect.png",
+            "path": "new_diamonddust/new_diamonddust_bottom/dia_target_grd_effect.png",
+            "bytes": 96303,
+            "sha256": "845db3a48c88fd679718299dd68734558a542056d36a0daa85080e74d1ba5a25"
+          },
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_diamonddust/new_diamonddust/dia_explosion_02.png",
+            "path": "new_diamonddust/new_diamonddust/dia_explosion_02.png",
+            "bytes": 38282,
+            "sha256": "f87be245aa9d6793e58b4749dc613c1ca14e99964db6af1b3daa1350d2e8f9a5"
+          },
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_diamonddust/new_diamonddust/dia_dust_shot.png",
+            "path": "new_diamonddust/new_diamonddust/dia_dust_shot.png",
+            "bytes": 59767,
+            "sha256": "6dbc85e4f4458f87016e233737a335e263c84c181962edafb6f6cf1631bcf06d"
+          },
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_diamonddust/new_diamonddust/dia_shot_02_color_base.png",
+            "path": "new_diamonddust/new_diamonddust/dia_shot_02_color_base.png",
+            "bytes": 42488,
+            "sha256": "d9526222647a929fd3d99b72a35d33e397771dc9e7cc72f29bc495105ecb9833"
+          },
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_diamonddust/new_diamonddust/dia_explosion_particle.png",
+            "path": "new_diamonddust/new_diamonddust/dia_explosion_particle.png",
+            "bytes": 63081,
+            "sha256": "f32394abe3d7b9baf98fdd549103b5a756200d7dcec140915577091f6351d89d"
+          }
+        ]
+      },
+      "bytes": 438210,
+      "sha256": "e612608e8c0ac72a9db0b221ca314b9998f13003dbee0ee9642c2a3d046f7d4e"
+    },
+    "psychic-wave": {
+      "file": "psychic-wave.webp",
+      "n": 26,
+      "cols": 6,
+      "rows": 5,
+      "w": 188,
+      "h": 144,
+      "fps": 24,
+      "u": 2,
+      "ox": 0.5,
+      "oy": 0.59,
+      "origin": {
+        "url": "https://www.divine-pride.net/Gallery/GGH/2025-06-19",
+        "release": "GGH 2025-06-19 client patch",
+        "sha256": "6fee6509357f31eb6df681581bd5b3b9b8227d06e593cdec97bb902c32f01fa4",
+        "dependencies": [
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_psychicwave/new_psychicwave_bottom/psy_06.png",
+            "path": "new_psychicwave/new_psychicwave_bottom/psy_06.png",
+            "bytes": 19374,
+            "sha256": "6fee6509357f31eb6df681581bd5b3b9b8227d06e593cdec97bb902c32f01fa4"
+          },
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_psychicwave/new_psychicwave/wave_06.png",
+            "path": "new_psychicwave/new_psychicwave/wave_06.png",
+            "bytes": 33687,
+            "sha256": "77da3f94466901140d430581c0308db5e7e94d9987aa7ff212cd58db1bf13ffc"
+          },
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_psychicwave/new_psychicwave/wave_08.png",
+            "path": "new_psychicwave/new_psychicwave/wave_08.png",
+            "bytes": 25372,
+            "sha256": "d6bb4d24f204c4ed9ef032087d87b2c4517a9bf7461ec92da55e22d7997e9d3c"
+          },
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_psychicwave/new_psychicwave/psy_wave_flash.png",
+            "path": "new_psychicwave/new_psychicwave/psy_wave_flash.png",
+            "bytes": 36535,
+            "sha256": "1c6141d966b84992a5f90809d65442e0bad283ee1d756c4e18900a2846fb883b"
+          },
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_psychicwave/new_psychicwave/psy_part_up.png",
+            "path": "new_psychicwave/new_psychicwave/psy_part_up.png",
+            "bytes": 58626,
+            "sha256": "5aaea6d947421f501ec72fe9e8801a8b2c8c7173898163c7b46a06a62ffd2270"
+          }
+        ]
+      },
+      "bytes": 262938,
+      "sha256": "14cd443a733bf97c8d5105f9cfc76cd7abfd37000d9e5345d03f853ae5911124"
+    },
+    "rolling-cutter": {
+      "file": "rolling-cutter.webp",
+      "n": 18,
+      "cols": 6,
+      "rows": 3,
+      "w": 196,
+      "h": 144,
+      "fps": 24,
+      "u": 2,
+      "ox": 0.5,
+      "oy": 0.57,
+      "origin": {
+        "url": "https://www.divine-pride.net/Gallery/GGH/2025-06-19",
+        "release": "GGH 2025-06-19 client patch",
+        "sha256": "40fa262f4ecb2ff07696b4601835fd028e44b8cfc4b2c4fb4ca651ff9f23fde1",
+        "dependencies": [
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_rollingcutter/new_rollingcutter/cut_blade_line_02.png",
+            "path": "new_rollingcutter/new_rollingcutter/cut_blade_line_02.png",
+            "bytes": 6377,
+            "sha256": "40fa262f4ecb2ff07696b4601835fd028e44b8cfc4b2c4fb4ca651ff9f23fde1"
+          },
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-06-19/data/texture/effect/new_rollingcutter/new_rollingcutter/cut_blade_line_01.png",
+            "path": "new_rollingcutter/new_rollingcutter/cut_blade_line_01.png",
+            "bytes": 7466,
+            "sha256": "8951c8c7850d0e2bfa477e06cce73f8cdd303bb70d6556e45081e3738d59f70a"
+          }
+        ]
+      },
+      "bytes": 205708,
+      "sha256": "8cf54267ace2ac5e62d9fa07ed9ac5518718bb5f72704e7edbefc975d560243f"
+    },
+    "gate-of-hell-charge": {
+      "file": "gate-of-hell-charge.webp",
+      "n": 5,
+      "cols": 5,
+      "rows": 1,
+      "w": 120,
+      "h": 92,
+      "fps": 24,
+      "u": 2,
+      "ox": 0.5,
+      "oy": 0.61,
+      "origin": {
+        "url": "https://www.divine-pride.net/Gallery/GGH/2025-08-14",
+        "release": "GGH 2025-08-14 client patch",
+        "sha256": "1e19d5fe5eddf54d63ddef27e59cd25d7fe833358e1de14c70e877e539a17209",
+        "dependencies": [
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-08-14/data/texture/effect/mineffect/new_gateofhell/new_gateofhell_cast/gat_circle_00.png",
+            "path": "mineffect/new_gateofhell/new_gateofhell_cast/gat_circle_00.png",
+            "bytes": 10317,
+            "sha256": "1e19d5fe5eddf54d63ddef27e59cd25d7fe833358e1de14c70e877e539a17209"
+          }
+        ]
+      },
+      "bytes": 11104,
+      "sha256": "8ca0e83b85e014a244c024f45fb2110e9185d4cef62afbaa1558c9d1ca6eb28b"
+    },
+    "gate-of-hell-travel": {
+      "file": "gate-of-hell-travel.webp",
+      "n": 6,
+      "cols": 6,
+      "rows": 1,
+      "w": 122,
+      "h": 70,
+      "fps": 24,
+      "u": 2,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "url": "https://www.divine-pride.net/Gallery/GGH/2025-08-14",
+        "release": "GGH 2025-08-14 client patch",
+        "sha256": "52c5d3f9e20fe793385b3d7ce946c85d874934a1a1295869df0c5fd32a536218",
+        "dependencies": [
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-08-14/data/texture/effect/mineffect/new_gateofhell/line_hell.png",
+            "path": "mineffect/new_gateofhell/line_hell.png",
+            "bytes": 4747,
+            "sha256": "52c5d3f9e20fe793385b3d7ce946c85d874934a1a1295869df0c5fd32a536218"
+          }
+        ]
+      },
+      "bytes": 21330,
+      "sha256": "cf7c63c3a2e087a9b4cf3b793fe52609601191fe4a5f18fd8055edad2582a1bb"
+    },
+    "gate-of-hell-impact": {
+      "file": "gate-of-hell-impact.webp",
+      "n": 15,
+      "cols": 6,
+      "rows": 3,
+      "w": 172,
+      "h": 148,
+      "fps": 24,
+      "u": 2,
+      "ox": 0.5,
+      "oy": 0.65,
+      "origin": {
+        "url": "https://www.divine-pride.net/Gallery/GGH/2025-08-14",
+        "release": "GGH 2025-08-14 client patch",
+        "sha256": "1e19d5fe5eddf54d63ddef27e59cd25d7fe833358e1de14c70e877e539a17209",
+        "dependencies": [
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-08-14/data/texture/effect/mineffect/new_gateofhell/new_gateofhell_target/gat_circle_00.png",
+            "path": "mineffect/new_gateofhell/new_gateofhell_target/gat_circle_00.png",
+            "bytes": 10317,
+            "sha256": "1e19d5fe5eddf54d63ddef27e59cd25d7fe833358e1de14c70e877e539a17209"
+          },
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-08-14/data/texture/effect/mineffect/new_gateofhell/new_gateofhell_target/gat_fist_00.png",
+            "path": "mineffect/new_gateofhell/new_gateofhell_target/gat_fist_00.png",
+            "bytes": 8630,
+            "sha256": "1270d2eab1708d0e1d284e47109889263ec4d8cfc9a5f2db0e01322327c34fe9"
+          },
+          {
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-08-14/data/texture/effect/mineffect/new_gateofhell/new_gateofhell_target/gat_particle_01.png",
+            "path": "mineffect/new_gateofhell/new_gateofhell_target/gat_particle_01.png",
+            "bytes": 4999,
+            "sha256": "6f2d656f442545a76e9e690b648e9b0f82ad81df2a5041f8d15326eda63e829e"
+          }
+        ]
+      },
+      "bytes": 175870,
+      "sha256": "26c998540121abfd35f261e71f7e70fb770e20f2cf1ddcc64f56f060c5d90be7"
     }
   }
 }

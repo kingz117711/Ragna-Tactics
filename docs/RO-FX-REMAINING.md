@@ -1,6 +1,6 @@
 # Original Ragnarok FX: what is still missing
 
-Checked all 196 playable active skills against the actual preview runtime. **98** have verified client animations or components; **86** have verified original cast audio; **70** have both. The gallery-only Thunderstorm sample, shared normal-attack sounds, and passive skills are excluded. “Missing” means no verified route wired into this preview, not that the original game is silent or has no animation.
+Checked all 196 playable active skills against the actual preview runtime. **103** have verified client animations or components; **86** have verified original cast audio; **72** have both. The gallery-only Thunderstorm sample, shared normal-attack sounds, and passive skills are excluded. “Missing” means no verified route wired into this preview, not that the original game is silent or has no animation.
 
 ## What the source checks found
 - **Comet and Cross Impact:** original visuals are already wired. Their consulted client effect rows did not include a WAV, and the checked archive paths did not yield a dedicated recording. Leave the cue unset until a better source confirms it.
@@ -8,14 +8,14 @@ Checked all 196 playable active skills against the actual preview runtime. **98*
 - **Gospel audio:** the original EF370 recording was located, but runs for about 40 seconds. It needs a separate playback decision rather than behaving like a short cast cue.
 - **Wind Walker audio:** a clip is named by the consulted table, but a usable recording was not verified from the checked archive path.
 - **Cast Cancel:** the consulted skill row has no explicit effect. Confirm how it looks in a real client recording before deciding whether it needs a dedicated cue.
-- **Cart Cannon, Diamond Dust, and Gate of Hell:** the table points to modern layered animations; a complete source sequence was not verified in this pass. Diamond Dust and Gate of Hell have explicitly mapped audio in this preview.
+- **Cart Cannon, Diamond Dust, and Gate of Hell:** shipped original art from the archived Gravity Game Hub client textures. Visual timing is adapted for Ragna Tactics. Cart Cannon still lacks a verified original sound; Diamond Dust and Gate of Hell already had mapped audio.
 - **Falcon Assault:** original shared falcon audio is wired; the consulted visual row is a camera effect, not a verified standalone falcon animation.
 - **Custom variants:** Novice Swordplay and the Assassin flying-knee skill named Meteor Assault are not the same actions as a matched official animation. The Assassin Cross area Meteor Assault already has its verified original slash art.
 - **Suggested next decision:** get a client capture for the important misses, keep original state-only behavior where intended, and use clearly labeled custom FX only for custom skills or cases where no matching source can be verified.
 
 Source references: [pinned client skill table](https://github.com/MrAntares/roBrowserLegacy/blob/2f9a9d6cf5b04a8ac7a44077080772046e15bcb7/src/DB/Skills/SkillEffect.js) and [effect table](https://github.com/MrAntares/roBrowserLegacy/blob/2f9a9d6cf5b04a8ac7a44077080772046e15bcb7/src/DB/Effects/EffectTable.js). See the asset manifests for source file hashes.
 
-## Needs both original visual and sound (82)
+## Needs both original visual and sound (79)
 
 - Acid Demonstration · creator (`creator_acid`)
 - Acid Terror · alchemist (`acid_terror`)
@@ -23,7 +23,6 @@ Source references: [pinned client skill table](https://github.com/MrAntares/roBr
 - Apple of Idun · bard (`apple_of_idun`)
 - Basilica · archBishop (`basilica`)
 - Bolt of Choice · superNovice (`sn_bolt`)
-- Cart Cannon · genetic (`cart_cannon`)
 - Cart Termination · whitesmith (`cart_termination`)
 - Cast Cancel · sage (`cast_cancel`)
 - Chain Combo · monk (`chain_combo`)
@@ -57,12 +56,10 @@ Source references: [pinned client skill table](https://github.com/MrAntares/roBr
 - Pickypet Bite · doram (`doram_bite`)
 - Play Dead · novice (`play_dead`)
 - Power Thrust · blacksmith (`power_thrust`)
-- Psychic Wave · sorcerer (`psychic_wave`)
 - Purring Heal · doram (`doram_heal`)
 - Pushcart · merchant (`pushcart`)
 - Raging Trifecta Blow · monk (`raging_trifecta`)
 - Raid · rogue (`raid`)
-- Rolling Cutter · guillotineCross (`rolling_cutter`)
 - Roundhouse Kick · taekwon (`tk_roundhouse`)
 - Rune Mastery · runeKnight (`rune_mastery`)
 - Sacrifice · paladin (`sacrifice_paladin`)
@@ -100,32 +97,31 @@ Source references: [pinned client skill table](https://github.com/MrAntares/roBr
 - Weapon Block · swordsman (`sm_bash_guard`)
 - Wind Walker · sniper (`wind_walk`)
 
-## Needs original visual only (sound verified) (16)
+## Needs original visual only (sound verified) (14)
 
 - Aqua Benedicta · acolyte (`aqua_benedicta`)
 - Back Stab · rogue (`back_stab`)
 - Berserk · lordKnight (`berserk`)
 - Blitz Beat · hunter (`blitz_beat`)
 - Cloaking · assassin (`cloaking`)
-- Diamond Dust · sorcerer (`diamond_dust`)
 - Earth Drive · royalGuard (`earth_drive`)
 - Enchant Deadly Poison · assassinCross (`edp`)
 - Falcon Assault · sniper (`falcon_assault`)
 - Flying Kick · taekwon (`tk_flying`)
 - Fury · champion (`fury`)
-- Gate of Hell · sura (`gate_of_hell`)
 - Head Crush · lordKnight (`head_crush`)
 - Manhole · shadowChaser (`manhole`)
 - Potion Pitcher · alchemist (`potion_pitcher`)
 - Soul Change · professor (`soul_change`)
 
-## Needs original sound only (visual verified) (28)
+## Needs original sound only (visual verified) (31)
 
 - Arrow Shower · archer (`arrow_shower`)
 - Arrow Storm · ranger (`arrow_storm`)
 - Arrow Vulcan · clown (`clown_arrow`)
 - Bash · swordsman (`bash`)
 - Bowling Bash · knight (`bowling_bash`)
+- Cart Cannon · genetic (`cart_cannon`)
 - Chain Lightning · warlock (`chain_lightning`)
 - Comet · warlock (`comet`)
 - Concentration · lordKnight (`concentration_knight`)
@@ -142,6 +138,8 @@ Source references: [pinned client skill table](https://github.com/MrAntares/roBr
 - Napalm Beat · mage (`napalm_beat`)
 - Novice Magnum · superNovice (`sn_magnum`)
 - Pierce · knight (`pierce`)
+- Psychic Wave · sorcerer (`psychic_wave`)
+- Rolling Cutter · guillotineCross (`rolling_cutter`)
 - Sharp Shooting · archer (`ac_owl`)
 - Shield Charge · crusader (`shield_charge`)
 - Slinging Arrow · dancer (`slinging_arrow`)

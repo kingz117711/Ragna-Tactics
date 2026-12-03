@@ -20,11 +20,23 @@ test('every native skill effect points to its selected original source-derived b
     assert.equal(raw.length,book.bytes,key);
     assert.equal(createHash('sha256').update(raw).digest('hex'),book.sha256,key);
     const origin=book.origin;
-    const releases={'2025-09-25':['new_comet',6],'2025-08-14':['new_crossimpact',7]};
-    const release=Object.entries(releases).find(([date])=>origin.url===`https://www.divine-pride.net/Gallery/GGH/${date}`);
-    const originalPatch=release&&origin.release===`GGH ${release[0]} client patch`&&
-      origin.dependencies?.length===release[1][1]&&origin.dependencies.every(source=>
-        source.url.startsWith(`https://www.divine-pride.net/gallery_images/GGH/${release[0]}/data/texture/effect/${release[1][0]}/`)&&
+    const patchSources={
+      'comet-source-art':['2025-09-25','new_comet',6],
+      'cross-impact-source-art':['2025-08-14','new_crossimpact',7],
+      'cart-cannon-travel':['2025-06-19','new_cart_cannon',3],
+      'cart-cannon-charge':['2025-06-19','new_cart_cannon',1],
+      'cart-cannon-impact':['2025-06-19','new_cart_cannon',3],
+      'diamond-dust':['2025-06-19','new_diamonddust',5],
+      'psychic-wave':['2025-06-19','new_psychicwave',5],
+      'rolling-cutter':['2025-06-19','new_rollingcutter',2],
+      'gate-of-hell-travel':['2025-08-14','mineffect/new_gateofhell',1],
+      'gate-of-hell-charge':['2025-08-14','mineffect/new_gateofhell',1],
+      'gate-of-hell-impact':['2025-08-14','mineffect/new_gateofhell',3],
+    };
+    const release=patchSources[key];
+    const originalPatch=release&&origin.url===`https://www.divine-pride.net/Gallery/GGH/${release[0]}`&&origin.release===`GGH ${release[0]} client patch`&&
+      origin.dependencies?.length===release[2]&&origin.dependencies.every(source=>
+        source.url.startsWith(`https://www.divine-pride.net/gallery_images/GGH/${release[0]}/data/texture/effect/${release[1]}/`)&&
         /^[a-f0-9]{64}$/.test(source.sha256)&&source.bytes>0);
     assert.ok((origin.repo&&origin.commit&&origin.blob)||originalPatch,key);
     assert.ok(book.n>0&&book.n<=book.cols*book.rows,key);
@@ -200,4 +212,22 @@ test('Jupitel Thunder uses separate original orb and impact sheets',()=>{
   assert.equal(paint.draw(ctx,'jupitel_thunder',target,.1,.42,true,0,1,caster),true);
   assert.match(calls.at(-1)[0],/jupitel-impact[.]webp$/);
   assert.equal(paint.draw(ctx,'jupitel_thunder',target,.5,.42,false,0,1,caster),false);
+});
+
+test('Cart Cannon and Gate of Hell render separate windup, travel, and impact stages',()=>{
+  const caster={x:12,y:15},target={x:80,y:31};
+  class VfxImage {complete=true;nativeWidth=256;naturalWidth=256;}
+  const paint=new RoSkillVfx(VfxImage),calls=[];
+  const ctx={save(){},restore(){},translate(){},rotate(){},drawImage(img){calls.push(img.src);}};
+  for(const id of ['cart_cannon','gate_of_hell']){
+    const cue=nativeFxCue(id,caster,target);
+    const stem=id.replaceAll('_','-');
+    assert.deepEqual(cue.from,caster);
+    for(const [t,stage] of [[.05,'charge'],[.21,'travel'],[.42,'impact']]){
+      assert.equal(paint.draw(ctx,id,target,t,.42,false,0,1,caster),true);
+      assert.ok(calls.at(-1).endsWith(stem+'-'+stage+'.webp'));
+    }
+    assert.equal(paint.draw(ctx,id,target,.21,.42,true,0,1,caster),true);
+    assert.ok(calls.at(-1).endsWith(stem+'-impact.webp'));
+  }
 });

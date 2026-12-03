@@ -175,3 +175,30 @@ test('Jupitel Thunder, Soul Destroyer, and Grimtooth render their original sourc
     await page.waitForFunction(keys=>keys.every(key=>window.visualSeen?.has(key+'.webp')),keys);
   }
 });
+
+test('new client texture routes render on a phone-sized battlefield',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/?skip-login=1&fx-preview=1');
+  await expect(page.locator('#fx-playtest')).toBeVisible();
+  const effects={
+    cart_cannon:['cart-cannon-charge','cart-cannon-travel','cart-cannon-impact'],
+    diamond_dust:['diamond-dust'],
+    gate_of_hell:['gate-of-hell-charge','gate-of-hell-travel','gate-of-hell-impact'],
+    psychic_wave:['psychic-wave'],
+    rolling_cutter:['rolling-cutter'],
+  };
+  for(const [id,keys] of Object.entries(effects)){
+    await page.getByRole('combobox',{name:'Original skill effect'}).selectOption(id);
+    await page.waitForFunction(keys=>keys.every(key=>window.__ragnaDebug?.renderer.roSkillVfx.images.get(key)?.naturalWidth>0),keys);
+    await page.evaluate(()=>{
+      const ctx=window.__ragnaDebug.renderer.ctx;
+      if(!window.phasesSeen){const draw=ctx.drawImage.bind(ctx);ctx.drawImage=function(source,...args){
+        if(source.src?.includes('/ro-skill-fx/'))window.phasesSeen.add(source.src.split('/').at(-1));
+        return draw(source,...args);
+      };}
+      window.phasesSeen=new Set();
+    });
+    await page.getByRole('button',{name:'Play effect'}).click();
+    await page.waitForFunction(keys=>keys.every(key=>window.phasesSeen?.has(key+'.webp')),keys);
+  }
+});
