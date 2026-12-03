@@ -7,8 +7,8 @@ import {createGame,command,stats} from '../src/sim.js';
 import {NATIVE_BOOKS,NATIVE_SKILLS,RoSkillVfx,nativeSkill,nativeFxCue,nativeFrameAt} from '../src/ro-skill-vfx.js';
 
 test('every native skill effect points to its selected original source-derived bytes',()=>{
-  assert.ok(Object.keys(NATIVE_SKILLS).length >= 72);
-  assert.ok(Object.keys(NATIVE_BOOKS).length >= 70);
+  assert.ok(Object.keys(NATIVE_SKILLS).length >= 86);
+  assert.ok(Object.keys(NATIVE_BOOKS).length >= 72);
   for(const [id,route] of Object.entries(NATIVE_SKILLS)){
     assert.ok(route.sampleOnly ? !SKILLS[id] : SKILLS[id],id);
     assert.ok(NATIVE_BOOKS[route.book],id);
@@ -125,4 +125,20 @@ test('Fire Ball keeps a caster origin and independent impact component',()=>{
   assert.deepEqual(cue.from,from);
   assert.deepEqual({x:cue.x,y:cue.y},target);
   assert.equal(nativeSkill('fire_ball').layers[0],'firehit-one');
+});
+
+test('new original arrows move from caster to target; Soul Strike reports resolved hit count',()=>{
+  class LoadedImage {complete=true;naturalWidth=72;}
+  const paint=new RoSkillVfx(LoadedImage),source={x:25,y:94},target={x:163,y:108};
+  const centers=[],rotations=[];
+  const ctx={save(){},restore(){},translate(x,y){centers.push({x,y});},rotate(a){rotations.push(a);},drawImage(){}};
+  assert.equal(paint.draw(ctx,'double_strafe',target,.075,.42,false,9,2,source),true);
+  assert.equal(centers.length,2);
+  assert.ok(centers.every(c=>c.x>source.x&&c.x<target.x));
+  assert.ok(rotations.every(a=>a<0));
+  const soul=nativeFxCue('soul_strike',source,target,4);
+  assert.equal(soul.hits,4);
+  assert.deepEqual(soul.from,source);
+  assert.equal(nativeSkill('coluceo_heal').recipient,true);
+  assert.ok(nativeSkill('high_sanctuary').ringScale>nativeSkill('coluceo_heal').ringScale);
 });

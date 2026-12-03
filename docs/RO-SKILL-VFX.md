@@ -92,3 +92,22 @@ definitions][effects], and [Cold Bolt flight and ring reference][bolts].
 [routes]: https://github.com/MrAntares/roBrowserLegacy/blob/master/src/DB/Skills/SkillEffect.js
 [effects]: https://github.com/MrAntares/roBrowserLegacy/blob/master/src/DB/Effects/EffectTable.js
 [bolts]: https://github.com/MrAntares/roBrowserLegacy/blob/master/src/Renderer/Effects/BoltRainSim.js
+
+## Projectile and advanced heal pass (fourth batch)
+
+**85 of 196 non-passive skills** now have a verified original-art route.
+Double Strafe, Arrow Shower, Arrow Repel, Focused Arrow Strike, Triangle
+Shot and Arrow Vulcan use the original flying-arrow sprite. Paths follow
+the caster and target; Arrow Shower fans across nearby cells and the
+other attacks retain their own projectile counts and timing. Soul Strike
+uses the original particle sprite, with one visual trail per resolved
+hit, capped for display only. Judex now uses the original Holy Hit
+component. The two advanced Heal variants use larger original healing
+ring layers on each healed character. None of these visual paths change
+who is hit, healing amounts or combat timing.
+
+References: [arrow projectile routing][projectile], [Soul Strike
+texture and trail][soul], and [advanced Heal definitions][routes].
+
+[projectile]: https://github.com/MrAntares/roBrowserLegacy/blob/master/src/DB/Effects/EffectTable.js
+[soul]: https://github.com/MrAntares/roBrowserLegacy/blob/master/src/DB/Effects/SoulStrikeEffect.js

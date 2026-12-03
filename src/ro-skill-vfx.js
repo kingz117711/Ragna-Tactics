@@ -19,7 +19,8 @@ export function nativeFxCue(id,caster,impact=null,hitCount=1){
     return {id,x:at.x,y:at.y,hits,duration:BOLT_TRAVEL+(hits-1)*BOLT_GAP+.47};
   }
   const duration=route.seconds??b.n/Math.max(1,b.fps);
-  return {id,x:at.x,y:at.y,duration,...(route.mode==='fireball'?{from:{x:caster.x,y:caster.y}}:{})};
+  const flight=['fireball','arrows','soul-strike'].includes(route.mode);
+  return {id,x:at.x,y:at.y,duration,...(flight?{from:{x:caster.x,y:caster.y},hits:clamp(Math.floor(hitCount)||1,1,8)}:{})};
 }
 
 export function nativeFrameAt(book,route,elapsed,eventId=0,reduced=false){
@@ -87,6 +88,30 @@ export class RoSkillVfx {
           if(phase<1)layer(hit,0,x+dx,y-8*camera,10+phase*12,camera,(1-phase)*.85,2.5);
         }else layer(hit,reduced?Math.min(2,b.n-1):Math.floor(since*b.fps+EPS),x+dx,y-9*camera,42,camera,reduced?clamp(1-t/.48,0,1):1);
       }
+    }else if((route.mode==='arrows'||route.mode==='soul-strike') && t<route.seconds){
+      const soul=route.mode==='soul-strike', start=from&&Math.hypot(from.x-x,from.y-y)>9
+        ? from : {x:x-74*camera,y:y-16*camera};
+      const count=reduced?1:(route.count??clamp(hits||1,1,8));
+      const flight=soul?.29:.19, gap=route.spread?.018:soul?.055:.047;
+      for(let i=0;i<count;i++){
+        const age=t-i*gap,targetX=x+(route.spread?(i-(count-1)/2)*6*camera:0);
+        const angle=Math.atan2(y-start.y,targetX-start.x);
+        if(!reduced && age>=0 && age<flight){
+          const trail=soul?4:1;
+          for(let j=trail-1;j>=0;j--){
+            const p=(age-j*.021)/flight;
+            if(p<0)continue;
+            const arc=Math.sin(p*Math.PI)*(soul?17+i*2:route.spread?34:5)*camera;
+            layer(route.book,0,start.x+(targetX-start.x)*p,start.y+(y-start.y)*p-16*camera-arc,
+              soul?25-j*3:33,camera,soul?1-j*.22:1,1,soul?0:angle-Math.PI/2);
+          }
+        }
+        const impact=age-(reduced?0:flight);
+        if(impact>=0 && impact<.19){
+          const alpha=(1-impact/.19)*(reduced?.7:.85);
+          layer(route.layers[0],0,targetX,y-16*camera,18+impact*34,camera,alpha,.52,angle);
+        }
+      }
     }else if(route.mode==='fireball' && t<route.seconds){
       const start=from&&Math.hypot(from.x-x,from.y-y)>10 ? from : {x:x-72*camera,y:y-25*camera};
       const angle=Math.atan2(y-start.y,x-start.x);
@@ -133,8 +158,9 @@ export class RoSkillVfx {
         // RO's Heal layers the original white ring texture and pok3 sparks.
         // Keep the target centered; adapt cylinder height to this camera.
         ctx.globalCompositeOperation=reduced?'source-over':'lighter';
+        const scale=route.ringScale??1;
         for(const [i,level] of [0,10,22].entries())
-          layer(route.book,0,x,y-(level+dwell*19)*camera,17+i*2,camera,.60*(1-phase*.65),2.6);
+          layer(route.book,0,x,y-(level+dwell*19)*camera*scale,(17+i*2)*scale,camera,.60*(1-phase*.65),2.6);
       }else{
         const b=NATIVE_BOOKS[route.book];
         layer(route.book,reduced?Math.floor(b.n/2):Math.floor(Math.max(0,t-.3)*b.fps+EPS),
@@ -159,7 +185,7 @@ export class RoSkillVfx {
   draw(ctx,id,point,elapsed,zoom,reduced=false,eventId=0,hits=1,from=null){
     const route=nativeSkill(id);
     if(!route)return false;
-    if(['fire-bolt','ice-bolt','fireball','heal','blessing','original-texture'].includes(route.mode))
+    if(['fire-bolt','ice-bolt','fireball','arrows','soul-strike','heal','blessing','original-texture'].includes(route.mode))
       return this.drawLayers(ctx,route,point,elapsed,zoom,reduced,eventId,hits,from);
     const b=NATIVE_BOOKS[route.book],index=nativeFrameAt(b,route,elapsed,eventId,reduced);
     if(index<0)return false;

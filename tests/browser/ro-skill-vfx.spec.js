@@ -87,3 +87,29 @@ test('additional Ragnarok skills draw a cold bolt and a distinct Meteor Storm at
   }
   expect(errors).toEqual([]);
 });
+
+test('guest can preview an actual original arrow projectile and the Soul Strike trail', async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/?skip-login=1&fx-preview=1');
+  const picker=page.getByRole('combobox',{name:'Original skill effect'});
+  await expect(picker).toBeVisible();
+  await page.evaluate(()=>{
+    const ctx=window.__ragnaDebug.renderer.ctx,draw=ctx.drawImage.bind(ctx);
+    window.projectilePositions=new Map();
+    ctx.drawImage=function(img,...args){
+      const key=img.src?.match(/\/(classic-arrow|soul-strike-trail)\.webp$/)?.[1];
+      if(key){
+        const m=ctx.getTransform();
+        if(!window.projectilePositions.has(key))window.projectilePositions.set(key,new Set());
+        window.projectilePositions.get(key).add(Math.round(key==='classic-arrow'?m.e:args[4]));
+      }
+      return draw(img,...args);
+    };
+  });
+  for(const [skill,book] of [['double_strafe','classic-arrow'],['soul_strike','soul-strike-trail']]){
+    await picker.selectOption(skill);
+    await page.waitForFunction(book=>window.__ragnaDebug.renderer.roSkillVfx.images.get(book)?.naturalWidth>0,book);
+    await page.getByRole('button',{name:'Play effect'}).click();
+    await page.waitForFunction(book=>window.projectilePositions.get(book)?.size>=3,book);
+  }
+});
