@@ -1,159 +1,106 @@
-/* The guild desk uses a print palette independent of the game's theme. */
-#login-screen, .login-loading {
-  --guild-ink:#222921; --guild-note:#55594a; --guild-paper:#f5efd9;
-  --guild-desk:#272f26; --guild-rule:#c5bea5; --guild-red:#9e392e;
-  color:var(--guild-ink);
-  background:var(--guild-desk);
+/* Vanguard title screen; this palette is scoped to the account overlays. */
+#login-screen,.login-loading {
+  --ink:#0c111a;--panel:#151e2d;--line:#485772;--text:#fff3da;
+  --muted:#c2cee0;--ember:#ff774e;--sky:#7ecaf1;
+  color:var(--text);background:var(--ink);
 }
 #login-screen {
-  position:fixed; inset:0; z-index:201; display:flex; flex-direction:column;
-  overflow:auto; overscroll-behavior:contain;
-  padding:clamp(12px,4vw,52px);
+  position:fixed;inset:0;z-index:201;display:flex;flex-direction:column;
+  overflow:auto;overscroll-behavior:contain;isolation:isolate;padding:clamp(9px,3.9vw,55px);
 }
-#login-screen[hidden], .login-loading[hidden] { display:none; }
+#login-screen[hidden],.login-loading[hidden]{display:none;}
+.login-backdrop {position:fixed;inset:0;z-index:-1;background:#0c111a;}
+.login-backdrop::before {content:"";position:absolute;inset:0;background:repeating-linear-gradient(123deg,#141b2900 0 39px,#8098c709 39px 40px);}
 .login-layout {
-  position:relative; width:min(100%,1032px); margin:auto;
-  display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
-  border:2px solid #e7dcc0; background:var(--guild-paper);
-  box-shadow:7px 7px 0 #171d16;
+  width:min(1200px,100%);margin:auto;display:grid;grid-template-columns:minmax(0,1.57fr) minmax(0,1fr);
+  border:1px solid #68738a;background:#111825;box-shadow:7px 7px 0 #060910;
 }
+#login-screen :is(h1,h2,p),.login-loading-gate :is(h1,p){margin:0;}
 .login-hero {
-  min-width:0; position:relative; padding:clamp(22px,3.5vw,47px);
-  background-color:#e8dcb9;
-  background-image:repeating-linear-gradient(0deg,#2b301507 0 1px,transparent 1px 5px);
-  border-inline-end:1px solid #bbb299;
+  min-height:622px;min-width:0;position:relative;isolation:isolate;display:flex;
+  flex-direction:column;justify-content:space-between;overflow:hidden;padding:30px clamp(22px,3.5vw,49px) 21px;
+  border-inline-end:1px solid var(--line);background:#202d44;
 }
-#login-screen :is(h1,h2,p,figure), .login-loading-slip :is(h1,p) { margin:0; }
-.login-kicker, .login-map figcaption, .login-map figcaption span {
-  font:700 11px/1.45 ui-monospace,'Courier New',monospace; letter-spacing:.085em;
+.gate-grid {
+  position:absolute;z-index:-3;inset:0;
+  background:linear-gradient(148deg,#1b273b 0 35%,#263c56 35% 59%,#18263b 59% 100%);
 }
-.login-edition { display:flex; gap:7px 16px; justify-content:space-between; flex-wrap:wrap; padding:0 0 9px; border-bottom:1px solid #8b866e; }
+.gate-grid::after {
+  content:"";position:absolute;inset:0;background:repeating-linear-gradient(120deg,transparent 0 58px,#e7edff11 58px 59px);
+  clip-path:polygon(0 24%,100% 0,100% 85%,0 100%);
+}
+.login-kicker,.gate-caption {
+  font:750 10px/1.5 ui-monospace,'Courier New',monospace;letter-spacing:.10em;color:var(--sky);
+}
+.gate-mast {position:relative;z-index:2;align-self:start;}
 .login-hero h1 {
-  padding-top:18px; color:#253027;
-  font:800 clamp(52px,7.3vw,102px)/.85 Georgia,serif; letter-spacing:-.088em;
+  color:var(--text);padding-top:13px;text-transform:uppercase;font:950 clamp(54px,8.9vw,111px)/.79 system-ui,sans-serif;
+  letter-spacing:-.086em;font-style:italic;text-shadow:4px 4px 0 #0c1320;
 }
-.login-hero h1 span { display:block; color:#a03a2e; }
-#login-screen .login-tagline {
-  margin:17px 0 18px; font:italic 600 clamp(18px,2.2vw,24px)/1.15 Georgia,serif;
+.login-hero h1 span {display:block;color:var(--ember);}
+#login-screen .gate-tagline {margin:13px 0 0;font-size:clamp(13px,1.3vw,17px);font-weight:650;color:#e5edfa;}
+.gate-stage {position:absolute;z-index:-1;inset:26% -3% 4% 2%;}
+.gate-slashes {position:absolute;inset:8% 0 -4%;width:100%;height:96%;transform-origin:60% 55%;animation:gate-sword-reveal .69s .24s both cubic-bezier(.1,.6,.2,1);}
+@keyframes gate-sword-reveal {from {opacity:0;transform:rotate(-13deg) scaleX(.21) scaleY(.35);}38%{opacity:1;}to{opacity:.92;transform:none;}}
+.gate-sprite {
+  position:absolute;bottom:0;max-width:58%;background-repeat:no-repeat;background-position:0 0;background-size:900% 100%;image-rendering:pixelated;
+  animation:gate-class-swing .85s .27s steps(8,end) both;filter:drop-shadow(9px 10px 0 #1016237d);
 }
-.login-map {
-  position:relative; border:1px solid #616654; background:#263a2d;
-  padding:5px 5px 0; box-shadow:3px 3px 0 #22292124;
+.gate-sprite-lead {width:54%;aspect-ratio:147/162;left:15%;bottom:1%;background-image:url('/assets/login/gate-lord-knight-swing.png');}
+.gate-sprite-rear {width:42%;aspect-ratio:128/110;left:51%;bottom:8%;background-image:url('/assets/login/gate-knight-swing.png');animation-delay:.45s;}
+@keyframes gate-class-swing {to{background-position:100% 0;}}
+.gate-caption {
+  position:relative;z-index:2;display:flex;justify-content:space-between;gap:12px;
+  padding-top:8px;border-top:1px solid #a9c3e278;color:#e5efff;
 }
-.login-map img {
-  display:block; width:100%; height:clamp(118px,20vw,216px);
-  object-fit:cover; object-position:center 45%; background:#425543;
-}
-.login-map figcaption { display:flex; gap:12px; padding:6px 3px; color:#ffedcc; }
-.login-map figcaption span { color:#d9ba83; }
-.login-margin {
-  display:flex; align-items:center; justify-content:flex-end; gap:6px; padding-top:11px;
-  color:#444b3c; font:italic 18px/1.25 Georgia,serif; transform:rotate(-2deg);
-}
-.login-card {
-  min-width:0; align-self:center; padding:clamp(24px,4.2vw,56px);
-  font:500 15px/1.5 system-ui,sans-serif;
-}
-.login-card-kicker { color:var(--guild-red); }
-#login-screen .login-card h2 {
-  margin:8px 0 5px; font:800 clamp(30px,4vw,44px)/1.02 Georgia,serif; letter-spacing:-.055em;
-  color:var(--guild-ink);
-}
-#login-screen .login-form-intro { color:var(--guild-note); margin-bottom:19px; }
-.login-tabs { display:flex; gap:5px; border-bottom:1px solid var(--guild-rule); }
-#login-screen button, .login-loading .recovery-actions button {
-  border-radius:0; text-transform:none; box-shadow:none; letter-spacing:normal;
-}
-#login-screen .login-tabs button {
-  padding:8px 13px; text-align:left; border:1px solid transparent; font-size:14px;
-  color:var(--guild-note); background:none; box-shadow:none; min-height:44px;
-}
-#login-screen .login-tabs button[aria-pressed="true"] {
-  border-color:var(--guild-rule); border-bottom-color:var(--guild-paper);
-  color:var(--guild-ink); background:#faf2d9; box-shadow:0 2px 0 #faf2d9;
-  font-weight:750;
-}
-#login-screen .login-preview-note {
-  margin:10px 0 0; padding:6px 9px; border-inline-start:3px solid #987235;
-  background:#eae0c0; color:#584727; font-size:12px;
-}
-[data-login-form] { display:grid; gap:13px; padding-top:14px; }
-.login-field { display:grid; gap:4px; color:var(--guild-ink); font-size:13px; font-weight:730; }
-.login-field small { color:var(--guild-note); font-weight:500; font-size:12px; line-height:1.25; }
-#login-screen .login-field input {
-  width:100%; min-width:0; min-height:44px; border:1px solid #857f69; border-radius:0;
-  background:#fffae9; color:var(--guild-ink); font:500 16px/1.25 system-ui,sans-serif;
-  padding:9px 11px; box-shadow:none;
-}
-.login-password { position:relative; display:block; }
-#login-screen .login-password input { padding-inline-end:71px; }
-#login-screen [data-login-password] {
-  position:absolute; inset-block:1px; right:1px; min-width:63px;
-  padding:0 8px; background:#fffae9; border:0; border-inline-start:1px solid #d8d1b9;
-  color:#3d4a36; font-size:12px; font-weight:750;
-}
-#login-screen .login-error { color:#87271d; font-size:13px; font-weight:650; }
-#login-screen .login-error:empty { display:none; }
+.gate-caption span:first-child {color:var(--sky);}
+.login-card {min-width:0;align-self:center;padding:clamp(22px,4vw,55px);color:var(--text);font:500 15px/1.48 system-ui,sans-serif;}
+.login-card-kicker {color:var(--ember);}
+#login-screen .login-card h2 {margin:7px 0 5px;color:var(--text);font:850 clamp(32px,3.9vw,49px)/1.05 system-ui,sans-serif;letter-spacing:-.055em;}
+#login-screen .login-form-intro {color:var(--muted);margin-bottom:20px;}
+#login-screen :is(button,input),.login-loading button {border-radius:2px;box-shadow:none;text-transform:none;letter-spacing:normal;}
+.login-tabs {display:grid;grid-template-columns:1fr 1fr;gap:10px;border-bottom:1px solid var(--line);}
+#login-screen .login-tabs button {border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font-weight:740;min-height:43px;text-align:left;padding-inline:4px;}
+#login-screen .login-tabs button[aria-pressed="true"] {border-bottom-color:var(--ember);color:var(--text);}
+#login-screen .login-preview-note {margin:9px 0 0;padding:6px 8px;border-inline-start:2px solid #7dc3ed;color:#d6e4f4;background:#223148;font-size:12px;}
+[data-login-form] {display:grid;gap:10px;padding-top:14px;}
+.login-field {display:grid;gap:4px;color:#e4eaf4;font-weight:720;font-size:13px;}
+.login-field small {font-weight:500;color:var(--muted);font-size:12px;}
+#login-screen .login-field input {width:100%;min-width:0;min-height:44px;border:1px solid var(--line);background:#0c1421;color:var(--text);font:500 16px/1.25 system-ui,sans-serif;padding:9px 10px;}
+.login-password {display:block;position:relative;}
+#login-screen .login-password input {padding-inline-end:66px;}
+#login-screen [data-login-password] {position:absolute;inset-block:1px;right:1px;min-width:58px;border:0;border-inline-start:1px solid var(--line);color:var(--sky);background:#1d2a3a;font-weight:750;font-size:12px;}
+#login-screen .login-error {color:#ffb5a0;font-size:13px;font-weight:670;}
+#login-screen .login-error:empty {display:none;}
 #login-screen .login-submit {
-  width:100%; display:flex; justify-content:space-between; align-items:center; min-height:47px; padding:10px 14px;
-  background:var(--guild-red); border:1px solid #72271e; color:#fff5e1;
-  font:750 15px/1.25 system-ui,sans-serif; box-shadow:2px 2px 0 #712c20;
+  min-height:48px;display:flex;align-items:center;justify-content:space-between;width:100%;margin-top:3px;
+  padding:9px 14px;background:var(--ember);color:#261712;font-weight:840;border:1px solid #ff977d;
 }
-#login-screen .login-submit:hover { background:#863027; }
-#login-screen button:disabled { opacity:.67; cursor:wait; }
-#login-screen :is(button,input):focus-visible, .login-loading button:focus-visible {
-  outline:2px solid #245643; outline-offset:2px;
+#login-screen .login-submit:hover {background:#ff9679;}
+#login-screen button:disabled {opacity:.7;cursor:wait;}
+#login-screen :is(button,input):focus-visible,.login-loading button:focus-visible {outline:2px solid var(--sky);outline-offset:2px;}
+#login-screen input[aria-invalid="true"] {border-color:var(--ember);}
+#login-screen .login-test-entry {margin-top:11px;background:none;border:0;padding:6px 0;color:var(--muted);font-size:12px;text-decoration:underline;}
+.login-loading-gate {width:min(100%,420px);padding:clamp(21px,6vw,37px);border:1px solid var(--line);background:var(--panel);box-shadow:5px 5px 0 #060b15;}
+.login-loading .login-kicker {color:var(--sky);text-align:left;}
+.login-loading h1 {color:var(--text);padding:8px 0;font:880 clamp(31px,7vw,48px)/1 system-ui,sans-serif;letter-spacing:-.068em;}
+.gate-loading-cut {display:block;width:min(180px,100%);height:63px;margin-top:9px;transform-origin:85% 25%;animation:gate-sword-reveal .42s both;}
+#loading-text {color:var(--muted);text-align:left;font:600 14px/1.45 system-ui,sans-serif;}
+.login-loading.loading-failed .gate-loading-cut {animation:none;}
+.login-loading .recovery-actions {flex-wrap:wrap;justify-content:center;}
+.login-loading .recovery-actions button {background:var(--panel);color:var(--text);border:1px solid var(--line);}
+@media(max-width:730px){
+ #login-screen{padding:8px;}
+ .login-layout{grid-template-columns:minmax(0,1fr);box-shadow:3px 3px 0 #060b15;}
+ .login-hero{min-height:238px;padding:15px 17px 8px;border-inline-end:0;border-bottom:1px solid var(--line);}
+ .login-hero h1{font-size:clamp(28px,9.4vw,59px);padding-top:9px;}
+ .login-hero h1 span {display:inline;}
+ #login-screen .gate-tagline{margin-top:7px;font-size:12px;}
+ .gate-stage{inset:29% 0 8% 0;}
+ .gate-sprite-lead{width:min(44%,175px);left:19%;bottom:0;}
+ .gate-sprite-rear{width:min(38%,141px);left:52%;bottom:5%;}
+ .gate-caption{font-size:8px;padding-top:5px;}
+ .login-card{padding:18px;}
+ #login-screen .login-form-intro{margin-bottom:11px;}
 }
-#login-screen input[aria-invalid="true"] { border-color:#9a3025; }
-#login-screen .login-test-entry { margin-top:13px; padding:5px 0; background:none; border:0; color:#4c5841; font-size:12px; text-decoration:underline; }
-
-.login-loading { isolation:isolate; }
-.login-loading-slip {
-  width:min(100%,410px); padding:clamp(20px,6vw,36px);
-  text-align:left; border:2px solid #d4caab;
-  background:var(--guild-paper); box-shadow:6px 6px 0 #171d16;
-}
-.login-loading .login-kicker { text-align:left; color:var(--guild-red); }
-.login-loading h1 {
-  color:var(--guild-ink); padding-top:8px;
-  font:800 clamp(30px,7vw,47px)/1.02 Georgia,serif; letter-spacing:-.055em;
-}
-#loading-text { text-align:left; color:#55594a; font:600 14px/1.4 system-ui,sans-serif; }
-.login-poring {
-  display:inline-block; flex:none; width:48px; height:48px;
-  background:url('/assets/login/poring-hop.png') left top / 192px 48px no-repeat;
-  image-rendering:pixelated;
-}
-.login-loading-route { position:relative; height:83px; margin:5px 0 7px; }
-.login-route-track {
-  position:absolute; left:22px; right:14px; bottom:18px;
-  border-bottom:2px dashed #8b8a69;
-}
-.login-route-destination {
-  width:12px; height:12px; position:absolute; right:8px; bottom:13px;
-  background:var(--guild-red); outline:2px solid var(--guild-paper); transform:rotate(45deg);
-}
-.login-loading-route .login-poring {
-  position:absolute; bottom:18px; left:0;
-  animation:guild-poring-hop .58s steps(4,end) infinite, guild-poring-route 3.5s steps(18,end) infinite;
-}
-@keyframes guild-poring-hop { to { background-position:-192px 0; } }
-@keyframes guild-poring-route { 0%,14% { left:0; } 86%,100% { left:calc(100% - 62px); } }
-.login-loading.loading-failed .login-poring { animation:none; }
-.login-loading .recovery-actions { flex-wrap:wrap; justify-content:center; }
-.login-loading .recovery-actions button { background:var(--guild-paper); color:var(--guild-ink); }
-@media (max-width:720px) {
-  #login-screen { padding:11px; }
-  .login-layout { grid-template-columns:minmax(0,1fr); box-shadow:4px 4px 0 #171d16; }
-  .login-hero { padding:17px 19px 14px; border-inline-end:0; border-bottom:1px solid var(--guild-rule); }
-  .login-hero h1 { font-size:clamp(35px,10vw,58px); padding-top:12px; line-height:.94; }
-  .login-hero h1 span { display:inline; }
-  #login-screen .login-tagline { font-size:16px; margin:7px 0 11px; }
-  .login-map img { height:clamp(55px,21vw,128px); }
-  .login-break,.login-margin { display:none; }
-  .login-card { padding:19px; }
-  #login-screen .login-form-intro { margin-bottom:10px; }
-}
-@media (prefers-reduced-motion:reduce) {
-  .login-loading-route .login-poring { animation:none; }
-}
+@media(prefers-reduced-motion:reduce){.gate-slashes,.gate-sprite,.gate-loading-cut{animation:none;}}
