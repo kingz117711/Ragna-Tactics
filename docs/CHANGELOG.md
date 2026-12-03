@@ -1,5 +1,9 @@
 # Changelog
 
+## Triple-density two-map preview
+
+- Try 198 mobs in West Prontera and Orc Village with better road coverage. See the [playtest results](HUNT-DENSITY-TRIPLE.md).
+
 ## West Prontera and Orc Village density trial
 
 - Build busier paths and larger hunt packs on two maps. See the [density trial results](HUNT-DENSITY-TRIAL.md).

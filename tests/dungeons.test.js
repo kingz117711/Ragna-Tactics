@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EXTRA_HUNT_PACKS,huntSlotCount,isDensityRoamer} from '../src/hunt-density.js';
+import {EXTRA_HUNT_PACKS,firstTripleSlot,huntSlotCount,isDensityRoamer} from '../src/hunt-density.js';
 import { EXPANSION_MAP_IDS, MAPS } from '../src/data.js';
 import { onFloor, clearFloorLine, routeStep } from '../src/dungeon-navigation.js';
 import { createGame, command, advance, tick, stats, settleOffline } from '../src/sim.js';
@@ -157,8 +157,8 @@ test('respawning hunt-pack mobs stay ordinary so their saves remain valid',()=>{
 test('density trial tops up only the two approved maps and preserves first-pass saves',()=>{
  for(const id of ['meadow-west','orc-village']){
   const map=MAPS[id],s=createGame(41),field=s.maps[id],existingSlots=EXTRA_HUNT_PACKS[id].length*2;
-  const added=field.monsters.filter(m=>m.huntPackSlot>=existingSlots);
-  assert.equal(field.monsters.length,66,id);
+  const added=field.monsters.filter(m=>m.huntPackSlot>=existingSlots&&m.huntPackSlot<firstTripleSlot(id));
+  assert.equal(field.monsters.length,198,id);
   assert.ok(field.monsters.filter(m=>!m.isElite&&!m.isMiniBoss&&!m.isFieldMvp).length>=60,id);
   assert.equal(added.filter(m=>!isDensityRoamer(id,m.huntPackSlot)).length,12);
   assert.equal(added.filter(m=>isDensityRoamer(id,m.huntPackSlot)).length,id==='meadow-west'?14:16);
@@ -175,7 +175,7 @@ test('density trial tops up only the two approved maps and preserves first-pass 
   const loaded=decodeSave(encodeSave(s)).state;
   assert.deepEqual(loaded.maps[id].monsters.slice(0,field.monsters.length),field.monsters);
   assert.deepEqual(loaded.inventory,s.inventory);
-  assert.equal(loaded.maps[id].monsters.length,66,id);
+  assert.equal(loaded.maps[id].monsters.length,198,id);
   assert.deepEqual(decodeSave(encodeSave(loaded)).state.maps[id].monsters,loaded.maps[id].monsters);
  }
 });
@@ -195,4 +195,36 @@ test('trial packs and roamers stay clear of the deployment gate',()=>{
    }
   }
  }
+});
+
+test('triple-density trial preserves the 66-mob save and only adds ordinary on-floor slots',()=>{
+ const s=createGame(41),ids=['meadow-west','orc-village'];
+ for(const id of ids){
+  const field=s.maps[id],gate=MAPS[id].deploy;
+  const extra=field.monsters.filter(m=>m.huntPackSlot>=firstTripleSlot(id));
+  assert.equal(extra.length,132,id);
+  assert.equal(extra.filter(m=>isDensityRoamer(id,m.huntPackSlot)).length,72,id);
+  assert.equal(new Set(extra.map(m=>m.huntPackSlot)).size,132,id);
+  for(const m of extra){
+   assert.ok(!m.isElite&&!m.isMiniBoss&&!m.isFieldMvp,id);
+   assert.ok(onFloor(id,m)&&Math.hypot(m.x-gate.x,m.y-gate.y)>=26,id);
+  }
+  field.monsters=field.monsters.filter(m=>!extra.includes(m));
+  assert.equal(field.monsters.length,66,id);
+  const previous=field.monsters.at(-1);
+  previous.hp=0;previous.rewarded=true;previous.respawn=3.4;
+ }
+ const raw=encodeSave(s);
+ assert.ok(raw.length<2_000_000);
+ const state=decodeSave(raw).state;
+ assert.deepEqual(state.inventory,s.inventory);
+ for(const id of ids){
+  const mobs=state.maps[id].monsters;
+  assert.equal(mobs.length,198,id);
+  assert.deepEqual(mobs.slice(0,66),s.maps[id].monsters,id);
+ }
+ for(const id of Object.keys(s.maps).filter(id=>!ids.includes(id))){
+  assert.deepEqual(state.maps[id].monsters,s.maps[id].monsters,id);
+ }
+ assert.deepEqual(decodeSave(encodeSave(state)).state.maps,state.maps);
 });

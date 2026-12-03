@@ -1,4 +1,4 @@
-import {DENSITY_TRIAL,EXTRA_HUNT_PACKS,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
+import {DENSITY_TRIAL,EXTRA_HUNT_PACKS,TRIPLE_DENSITY,firstTripleSlot,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION} from './native-section-save.js';
 import {NATIVE_WORLD_SCALE_VERSION} from './native-world-scale.js';
 import {AUTHORED_WORLD_SCALE_VERSION} from './authored-scale.js';
@@ -437,6 +437,7 @@ export function createGame(seed = 712711) {
   for (const map of Object.values(MAPS)) ensureHuntDensity(s,map);
   for (const itemId of ['knife','sword','bow','rod','mace','cotton_shirt','cotton_shirt','guard','guard','cap','cap','hood','hood','sandal','sandal','clip','clip']) addGearToBag(s,itemId);
   log(s, 'Your adventurers begin with two Novices. Deploy them together or explore them separately.');
+  ensureTripleDensity(s);
   return s;
 }
 export function populateField(s, map, gate = FIELD_MVP_SPAWN_GATE) {
@@ -564,6 +565,28 @@ export function ensureHuntDensity(s,map){
   }
   trial.roam.forEach((point,i)=>add(point,species[i%species.length]));
 
+}
+// Allocate the new slots last, retaining all IDs and state from the 66-mob
+// build while making save upgrades idempotent.
+export function ensureTripleDensity(s){
+  for(const [id,plan] of Object.entries(TRIPLE_DENSITY)){
+    const map=MAPS[id],field=s.maps[id];
+    const used=new Set(field.monsters.map(m=>m.huntPackSlot));
+    let slot=firstTripleSlot(id);
+    const add=([x,y],kind)=>{
+      const current=slot++;
+      if(used.has(current)||field.monsters.length>=mapMonsterLimit(id))return;
+      const point={x,y};
+      if(!onFloor(id,point)||distance(map.deploy,point)<26)return;
+      spawn(s,id,kind,point);
+      field.monsters.at(-1).huntPackSlot=current;
+    };
+    const {species}=map;
+    for(const [i,pack] of plan.packs.entries()){
+      pack.forEach((p,j)=>add(p,species[(i+Number(j===3))%species.length]));
+    }
+    plan.roam.forEach((p,i)=>add(p,species[i%species.length]));
+  }
 }
 export function log(s, message) {
   s.journal.unshift({ id: s.nextId++, time: s.time, message });

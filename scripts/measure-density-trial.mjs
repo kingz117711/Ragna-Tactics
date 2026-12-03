@@ -51,8 +51,11 @@ for(const id of ['meadow-west','orc-village']){
         order(s,"rally",{mapId:id,point:{x,y}});
       }
       let offFloor=0;
+      const tickTimes=[];
       for(let t=0;t<180/STEP;t++){
+        const then=performance.now();
         tick(s,STEP,{effects:false});
+        tickTimes.push(performance.now()-then);
         if(t%10===0)offFloor+=party.filter(c=>c.mapId===id && !onFloor(id,c)).length;
       }
       const xp=party.reduce((total,c)=>{
@@ -60,7 +63,8 @@ for(const id of ['meadow-west','orc-village']){
         for(let crossed=level;crossed<c.level;crossed++)earned+=baseNeed(crossed);
         return total+earned;
       },0);
-      results.runs.push({seed,zone,kills:s.milestones.enemiesDefeated??0,xp:round(xp),zeny:s.inventory.zeny-initial,
+      const p95Ms=round(tickTimes.sort((a,b)=>a-b)[Math.floor(tickTimes.length*.95)]);
+      results.runs.push({seed,zone,p95Ms,kills:s.milestones.enemiesDefeated??0,xp:round(xp),zeny:s.inventory.zeny-initial,
         materials:sum(s.inventory.materials),cards:sum(s.inventory.cards),survived:party.filter(c=>c.hp>0).length,offFloor});
     }
   }
