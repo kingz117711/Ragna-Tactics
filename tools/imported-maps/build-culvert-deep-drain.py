@@ -13,8 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 MAP, SOURCE = 'prontera-culvert-4f', 'prt_sewb4'
 from collections import deque
 
-# West entrance, southwest room, southeast room, centre sump.
-ANCHORS = [(24,141),(47,143),(150,150),(96,106)]
+# Southwest entrance, southwest room, southeast room, centre sump.
+ANCHORS = [(43,152),(47,143),(150,150),(96,106)]
 
 
 def routes(play, entry, targets):

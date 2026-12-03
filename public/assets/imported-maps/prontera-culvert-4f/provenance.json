@@ -1,6 +1,6 @@
 {
   "source": "prt_sewb4",
-  "sha256": "c4d9dafa6bead74ccd612798f4fac7a20438b09a0564a3de1410bd734cfebc15",
+  "sha256": "31da13b411804a3320374949382c58c5be77e898aba3f57f128c7667ac978d7b",
   "verifiedSourceFiles": [
     {
       "logicalPath": "maps/prt_sewb4/manifest.json",
@@ -72,8 +72,8 @@
   "worldScale": 1.5,
   "anchors": [
     [
-      24,
-      141
+      43,
+      152
     ],
     [
       47,

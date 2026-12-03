@@ -11,7 +11,7 @@ Wolf. The Golden Thief Bug encounter registry is unchanged.
   cells have been added.
 - Map width, depth, relief, and props are 150% of normalized scale. Hero and mob
   sprites, hunt radii, movement and combat tuning are unchanged.
-- The entry is beside the western channel at source cell (24,141). The Lower
+- The entry is in the southwest chamber at source cell (43,152), with room to dodge. The Lower
   Spillway, Valve Rotunda and Deep Sump hunt areas use (47,143), (150,150) and
   (96,106). The visual route lines follow the original floor in both directions.
 - Old saves are floor-snapped on 4F without relocating characters on other maps.

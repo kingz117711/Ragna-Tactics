@@ -222,7 +222,7 @@
     {
       "path": "src/imported-map-data.json",
       "bytes": 605345,
-      "sha256": "20827a7462e187d07de1d38b46eafe25398d746f0eb597a930c37a7c8df726f6"
+      "sha256": "7364204f1bb99d5c34aee65ac30cccf1bae02afaa889fd6bfbdacc8f551c8377"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/ground.bin",
@@ -372,12 +372,12 @@
     {
       "path": "public/assets/imported-maps/prontera-culvert-4f/provenance.json",
       "bytes": 2909,
-      "sha256": "382fe40db9dffb58c9270b3138e4676901e070c33e84532d1b77d2bfba628012"
+      "sha256": "d436691b0872a8318cafef031352fb47e88c4b696ca240b52597221d9deee293"
     },
     {
       "path": "public/assets/imported-maps/prontera-culvert-4f/scene.json",
-      "bytes": 149201,
-      "sha256": "dd0bb799cebbeb1d298d6fd954c70989fd1d01932c8e7ced223869ebe9a6bb00"
+      "bytes": 149079,
+      "sha256": "47898a4d34346a7cfb42e6f181de926d98c469f9a0c93f5e8754ae55e0eff596"
     },
     {
       "path": "public/assets/imported-maps/prontera-culvert-4f/tilecolor.png",
