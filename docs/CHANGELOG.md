@@ -7,6 +7,7 @@
 - Autosave is now every minute with a visible countdown, while safety saves on every order, on hide/close, and when a unit changes maps (retreat arrival, expedition, farm switch) are kept. Cloud saves sync on the minute tick, on Save now, and on logout; a failed sync stays local and retries next minute.
 - Added Pages `_headers` (security + cache) copied into `dist/` by the build. Cloud saves are per-account storage, not authoritative anti-cheat — see the limits in `docs/CLOUDFLARE.md`.
 - The dev server (`npm start`) now serves a same-origin in-memory `/api` account server so the cloud-only login flow can be exercised without a deployed Worker, including a dev-only seeded GM account (`gmtest`).
+- The Worker URL is now baked into the game (`window.__RAGNA_API__` in `index.html`) so the login screen auto-connects and players never type a backend address; the dev server overrides it to `/api` locally. A "Skip to game (test)" button on the login screen boots straight into the game with the synthetic test session — a testing convenience to be removed before shipping.
 
 ## 2026-11-30 — Field MVP safety foundation (not activated)
 

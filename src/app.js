@@ -3176,6 +3176,10 @@ async function start() {
     storage: localStorage,
     handlers: {
       onCloudSession: ({ username, token, isGm, apiBase }) => showGuildSelect({ mode: 'cloud', username, profileId: username.toLowerCase(), token, isGm, slot: 1, apiBase }),
+      // "Skip to game (test)" — testing convenience: boot straight into the
+      // world with the synthetic test session (legacy save keys), bypassing
+      // the account gate. Not a product path; remove before shipping.
+      onSkip: () => enterGame(testSession()),
     },
   });
 }

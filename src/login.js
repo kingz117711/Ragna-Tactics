@@ -88,12 +88,16 @@ export function renderLoginScreen(root, { storage, handlers = {} } = {}) {
           <label>API base
             <input name="apiBase" type="url" placeholder="/api or https://ragna-api.example.workers.dev" value="${esc(getApiBase(storage))}">
           </label>
-          <p class="tiny muted">Leave as <code>/api</code> when the Worker serves this site. Set it to your Worker URL after deploying <code>cloudflare/</code> — see <code>docs/CLOUDFLARE.md</code>.</p>
+          <p class="tiny muted">This is pre-filled with your deployed Worker URL. Only change it if you move the Worker to a different address — see <code>docs/CLOUDFLARE.md</code>.</p>
         </details>
       </form>
+      <div class="login-actions">
+        <button type="button" data-login-skip title="Skip the account gate and jump straight into the game. Testing convenience only.">Skip to game (test)</button>
+      </div>
       <p class="login-foot tiny muted">Cloud accounts only — register once and your guild saves follow you to any device. Saves every minute, plus on every order and when you leave.</p>
     `);
     root.querySelectorAll('[data-login-tab]').forEach(btn => btn.addEventListener('click', () => { tab = btn.dataset.loginTab; paint(); }));
+    root.querySelector('[data-login-skip]').addEventListener('click', () => handlers.onSkip?.());
     root.querySelector('[data-login-form]').addEventListener('submit', async event => {
       event.preventDefault();
       const form = event.currentTarget;
