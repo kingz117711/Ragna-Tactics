@@ -88,3 +88,61 @@ test('version 1 saves repair old Outer Hedge locations without moving units on o
  assert.deepEqual(decoded.inventory,state.inventory);
  assert.deepEqual(decodeSave(encodeSave(decoded)).state.characters,decoded.characters);
 });
+
+test('enlarges only the Outer Hedge world, with the same grid and aligned scene anchors', () => {
+ assert.equal(field.worldScale,1.5);
+ assert.equal(field.step,.9);
+ assert.deepEqual(map.bounds,field.bounds);
+ assert.deepEqual(scene.layout.relief.origin,field.origin);
+ assert.equal(scene.layout.relief.step,field.step);
+ assert.deepEqual(map.worldGate,{...field.entry,label:'Arrival Portal'});
+ assert.deepEqual(scene.layout.routes,provenance.connections.map(link=>link.landings.map(([x,y])=>
+   [x,y].map((v,i)=>+((field.origin[i]+v*field.step).toFixed(6))))));
+});
+
+test('all boardwalks share watertight corners and meet the native floor at their landings', () => {
+ const bytes=readFileSync(path+'ground.bin');
+ assert.equal(scene.deckVertices,provenance.deckMeshCells*6);
+ assert.ok(scene.deckDepthBias>0 && scene.deckDepthBias<.025);
+ const deckStart=bytes.length-scene.deckVertices*32;
+ const grid=(offset,axis)=>Math.round((bytes.readFloatLE(offset+axis*4)-field.origin[axis])/field.step+.5);
+ const xyz=offset=>[grid(offset,0),grid(offset,1),bytes.readFloatLE(offset+8)];
+ const quads=new Map(), decks=new Map(), deckCells=new Set();
+ for(let offset=0;offset<deckStart;offset+=3*32){
+  const vs=[0,32,64].map(i=>xyz(offset+i));
+  const xs=vs.map(v=>v[0]), ys=vs.map(v=>v[1]);
+  const x=Math.min(...xs),y=Math.min(...ys);
+  if(Math.max(...xs)-x!==2||Math.max(...ys)-y!==2)continue;
+  const key=x+','+y;
+  if(!quads.has(key))quads.set(key,[]);
+  quads.get(key).push(vs);
+ }
+ for(let offset=deckStart;offset<bytes.length;offset+=6*32){
+  const [x,y]=xyz(offset);
+  deckCells.add(x+','+y);
+  assert.equal(field.walk[y][x],'.','deck visuals must not imply a blocked crossing');
+  for(let i=0;i<6;i++){
+   const [cx,cy,z]=xyz(offset+i*32), key=cx+','+cy;
+   if(decks.has(key))assert.equal(decks.get(key),z);
+   decks.set(key,z);
+  }
+ }
+ assert.equal(deckCells.size,provenance.deckMeshCells);
+ const apronCells=new Set(provenance.deckAprons.map(p=>p.join(',')));
+ assert.equal(apronCells.size,provenance.deckMeshCells-provenance.connectorCells);
+ let welded=0;
+ for(const [key,z] of decks){
+  const [x,y]=key.split(',').map(Number), heights=[];
+  for(const cx of [x-1,x])for(const cy of [y-1,y]){
+   if(field.walk[cy]?.[cx]!=='.'||(deckCells.has(cx+','+cy)&&!apronCells.has(cx+','+cy)))continue;
+   for(const [a,b,c] of quads.get(2*Math.floor(cx/2)+','+2*Math.floor(cy/2))||[]){
+    const dx=b[0]-a[0], dy=b[1]-a[1], ex=c[0]-a[0], ey=c[1]-a[1];
+    const det=dx*ey-dy*ex, u=((x-a[0])*ey-(y-a[1])*ex)/det, v=(dx*(y-a[1])-dy*(x-a[0]))/det;
+    if(Math.min(u,v,1-u-v)>=0)heights.push((1-u-v)*a[2]+u*b[2]+v*c[2]);
+   }
+  }
+  if(heights.length){welded++;assert.ok(heights.some(h=>Math.abs(z-provenance.deckLift-h)<.0001),key+' has a gap');}
+ }
+ assert.equal(welded,provenance.weldedTerrainCorners);
+ assert.ok(welded>100);
+});

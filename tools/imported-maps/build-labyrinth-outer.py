@@ -16,6 +16,8 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCE, MAP = 'prt_maze01', 'labyrinth-outer'
 ARCHIVE_SHA = '7219e76164c3300b2a51da5ba845db714ed794d1e531003c39ad07ea755e42b8'
 DIR = 'source-assets/' + SOURCE + '/'
+WORLD_SCALE = 1.5
+DECK_LIFT = 0.4  # Avoid coplanar flicker on the two-tile apron.
 NEIGHBORS = ((1,0),(-1,0),(0,1),(0,-1))
 
 
@@ -118,7 +120,7 @@ def make_layout(native, relief):
             ix=min(range(len(skip)),key=lambda i:(abs(skip[i][1][0]-x)+abs(skip[i][1][1]-y),skip[i][0]))
             links.append(skip.pop(ix))
     def xy(u,v,axis): return (u,v) if axis==0 else (v,u)
-    bridge_cells={};routes=[]
+    bridge_cells={};aprons={};routes=[]
     for _,a,b,axis,left,right,v in links:
         one,two=xy(left,v,axis),xy(right,v,axis)
         z0=original_heights[one[1],one[0]];z1=original_heights[two[1],two[0]]
@@ -132,6 +134,13 @@ def make_layout(native, relief):
                 heights[y,x]=round(z0+(z1-z0)*t)
                 bridge_cells[x,y]=axis
                 added+=1
+        # Carry the same deck finish onto the first two walkable rows at
+        # either end, making its floor connection visible through the seam.
+        for u in (left-1, left, right, right+1):
+            for w in range(v-2, v+3):
+                x, y = xy(u, w, axis)
+                if native_room_floor[y, x]:
+                    aprons.setdefault((x, y), axis)
         routes.append({'from':a,'to':b,'landings':[one,two],'addedCells':added,'widthCells':5})
     if len(components(play))!=1: raise ValueError('Derived playable layout must be connected')
 
@@ -144,13 +153,42 @@ def make_layout(native, relief):
         return max((p for p in rooms[room] if away is None or (p[0]-away[0])**2+(p[1]-away[1])**2>=36),key=quality)
 
     arrival=seat((0,4),(19,179))
-    return play,heights,bridge_cells,routes,excluded,[
+    return play,heights,bridge_cells,aprons,routes,excluded,native_room_floor,[
         arrival,seat((0,4),(26,172),arrival),
         seat((1,1),(59,62)),seat((3,0),(139,18))
     ]
 
 
-def add_decks(dst, scene, heights, bridge_cells, nav):
+def terrain_corner_heights(terrain, nav, room_floor, deck_corners):
+    # Native terrain is made of 2x2-cell quads. Ignore vertical wall faces
+    # and sample only the quad underneath the walkable side of each seam.
+    step = nav['step']
+    origin = np.array(nav['origin']) - step / 2
+    quads = {}
+    for triangle in terrain.reshape(-1, 3, 8):
+        grid = np.rint((triangle[:, :2] - origin) / step).astype(int)
+        if not np.all(np.ptp(grid, axis=0) == 2):
+            continue
+        k = tuple(grid.min(axis=0))
+        quads.setdefault(k, []).append((grid, triangle[:, 2]))
+    out = {}
+    for x, y in deck_corners:
+        candidates = []
+        for cx in (x-1, x):
+            for cy in (y-1, y):
+                if not (0 <= cx < room_floor.shape[1] and 0 <= cy < room_floor.shape[0]
+                        and room_floor[cy, cx]):
+                    continue
+                for grid, zs in quads.get((cx//2*2, cy//2*2), ()):
+                    u, v = np.linalg.solve((grid[1:] - grid[0]).T, (x, y) - grid[0])
+                    if min(u, v, 1-u-v) >= -1e-6:
+                        candidates.append(float(zs[0] * (1-u-v) + zs[1] * u + zs[2] * v))
+        if candidates:
+            out[x, y] = candidates
+    return out
+
+
+def add_decks(dst, scene, heights, bridge_cells, aprons, nav, room_floor):
     terrain=np.fromfile(dst/'ground.bin',dtype='<f4').reshape(-1,8)
     atlas=Image.open(dst/'ground.webp').convert('RGBA')
     w,h=atlas.size
@@ -164,19 +202,44 @@ def add_decks(dst, scene, heights, bridge_cells, nav):
     terrain[:,3]*=w/(w+32)
     step=nav['step'];ox,oy=nav['origin'];out=[]
     points=((-1,-1),(1,-1),(1,1),(-1,-1),(1,1),(-1,1))
-    # Put each deck vertex at the mean of its adjacent derived cells.
-    # Shared edges therefore have the exact same height.
-    for (x,y),axis in sorted(bridge_cells.items()):
+    decking = {**aprons, **bridge_cells}
+    corners = {(x+dx, y+dy) for x, y in decking for dx in (0, 1) for dy in (0, 1)}
+    native_seams = terrain_corner_heights(terrain, nav, room_floor, corners)
+    deck_heights = {}
+    for x, y in corners:
+        adj = [heights[yy, xx] for xx in (x-1, x) for yy in (y-1, y)
+               if 0 <= xx < heights.shape[1] and 0 <= yy < heights.shape[0]]
+        nominal = sum(adj) / len(adj) / 10
+        native = native_seams.get((x, y))
+        deck_heights[x, y] = min(native, key=lambda z: (abs(z-nominal), z)) if native else nominal
+    # All incident deck triangles reuse the same corners. Sample the deck
+    # center on its triangle diagonal so moving units follow the deck surface.
+    for (x,y),axis in sorted(decking.items()):
+        if (x, y) in bridge_cells:
+            heights[y, x] = round(5 * (deck_heights[x, y] + deck_heights[x+1, y+1]))
         for dx,dy in points:
-            adj=[heights[yy,xx] for yy in (y,y+dy) for xx in (x,x+dx) if 0<=xx<200 and 0<=yy<200]
-            z=sum(adj)/len(adj)/10
+            z = deck_heights[x+(dx+1)//2, y+(dy+1)//2] + DECK_LIFT
             u,v=(dx,dy) if axis==0 else (dy,dx)
             out.append((ox+(x+dx*.5)*step,oy+(y+dy*.5)*step,z,
                         (w+1+(u+1)*14.5)/(w+32),1-(1+(v+1)*14.5)/h,1,.5,.5))
-    ground=np.concatenate([terrain,np.array(out,dtype='<f4')])
-    ground.tofile(dst/'ground.bin')
+    # An opaque source tile can cover a visible deck even when the nav grid
+    # forbids standing on that tile. Replace only quads fully covered by a
+    # bridge, never room tiles or the exposed sides of the bank.
+    triangles = terrain.reshape(-1, 3, 8)
+    grid = np.rint((triangles[:, :, :2] - (np.array(nav['origin']) - step / 2)) / step).astype(int)
+    whole_quads = np.all(np.ptp(grid, axis=1) == 2, axis=1)
+    keep = np.ones(len(triangles), dtype=bool)
+    for i in np.nonzero(whole_quads)[0]:
+        gx, gy = grid[i].min(axis=0)
+        if all((gx+dx, gy+dy) in bridge_cells for dx in (0, 1) for dy in (0, 1)):
+            z = min(deck_heights[gx+dx, gy+dy] for dx in (0, 1, 2) for dy in (0, 1, 2))
+            if float(triangles[i, :, 2].max()) >= z:
+                keep[i] = False
+    ground = np.concatenate([triangles[keep].reshape(-1, 8), np.array(out, dtype='<f4')])
     scene['groundVertices']=len(ground)
-    return ground,extended
+    scene['deckVertices']=len(out)
+    scene['deckDepthBias']=.020  # Native bank previously hid parts of the boardwalk centerline.
+    return ground,extended,len(native_seams),int((~keep).sum())
 
 
 def trim_starting_scenery(scene):
@@ -195,6 +258,35 @@ def trim_starting_scenery(scene):
         prop['height'] = max(40, prop['imageHeight'])
 
 
+def enlarge_world(scene, nav, ground):
+    # Rendered props, terrain and the walk grid share a coordinate scale.
+    # The original atlas pixels and all actor rendering stay unchanged.
+    def scaled(values):
+        return [round(v * WORLD_SCALE, 6) for v in values]
+    def point(p):
+        return dict(p, x=scaled([p['x']])[0], y=scaled([p['y']])[0])
+    nav['worldScale'] = WORLD_SCALE
+    nav['step'] = scaled([nav['step']])[0]
+    nav['origin'] = scaled(nav['origin'])
+    nav['bounds'] = {axis: v * WORLD_SCALE for axis, v in nav['bounds'].items()}
+    layout = scene['layout']
+    nav['entry'] = layout['entry'] = point(nav['entry'])
+    nav['zones'] = layout['landmarks'] = [point(z) for z in nav['zones']]
+    layout['routes'] = [[scaled(p) for p in route] for route in layout['routes']]
+    relief = layout['relief']
+    relief['step'] = nav['step']
+    relief['origin'] = nav['origin']
+    relief['extent'] = scaled(relief['extent'])
+    relief['tenths'] = [round(v * WORLD_SCALE) for v in relief['tenths']]
+    for p in scene['recipe']['objects']:
+        for key in ('x', 'y', 'width', 'height', 'imageHeight'):
+            p[key] *= WORLD_SCALE
+        p['offset'] = scaled(p['offset'])
+    if scene.get('water'):
+        scene['water']['height'] *= WORLD_SCALE
+    ground[:, :3] *= WORLD_SCALE
+
+
 def run(path):
     spec=importlib.util.spec_from_file_location('pilot',ROOT/'scripts/import_ragnago_maps.py')
     helper=importlib.util.module_from_spec(spec);spec.loader.exec_module(helper)
@@ -210,8 +302,7 @@ def run(path):
         scene=json.loads((dst/'scene.json').read_text())
         actual=json.loads((scratch/'src/imported-map-data.json').read_text())[MAP]
         layout=scene['layout']; relief=layout['relief']
-        walk,heights,decks,links,excluded,seats=make_layout(native,relief)
-        relief['tenths']=heights.ravel().tolist()
+        walk,heights,decks,aprons,links,excluded,room_floor,seats=make_layout(native,relief)
         actual['walk']=[''.join('.' if b else '#' for b in row) for row in walk]
         def world(p):return {'x':round(actual['origin'][0]+p[0]*actual['step'],6),
                              'y':round(actual['origin'][1]+p[1]*actual['step'],6)}
@@ -219,7 +310,10 @@ def run(path):
         actual['zones']=layout['landmarks']=[{**z,**world(p)} for z,p in zip(legacy['zones'],seats[1:])]
         layout['routes']=[[[v['x'],v['y']] for v in map(world,e['landings'])] for e in links]
         trim_starting_scenery(scene)
-        ground,atlas=add_decks(dst,scene,heights,decks,actual)
+        ground,atlas,seam_count,covered_triangles=add_decks(dst,scene,heights,decks,aprons,actual,room_floor)
+        relief['tenths']=heights.ravel().tolist()
+        enlarge_world(scene,actual,ground)
+        ground.astype('<f4', copy=False).tofile(dst/'ground.bin')
         overview,rect=helper.raster(ground[:,:6],atlas,resolution=min(1,640/((200+200)*22*actual['step'])))
         layout['rect']=rect
         overview.save(dst/'overview.webp',lossless=True,method=4)
@@ -230,6 +324,9 @@ def run(path):
            'verifiedPayloads':len(package['payloads']),'nativeWalkableCells':int(native.sum()),
            'nativeRoomCount':25,'excludedComponents':excluded,'connectorType':'authored-visible-boardwalks',
            'connectorCells':len(decks),'connections':links,'anchors':seats,
+           'worldScale':WORLD_SCALE,'weldedTerrainCorners':seam_count,
+           'deckMeshCells':len(decks)+len(aprons),'deckLift':round(DECK_LIFT*WORLD_SCALE,3),
+           'deckAprons':sorted(aprons),'coveredTerrainTriangles':covered_triangles,
            'connectedPlayableCells':int(walk.sum()),
            'notes':['All 25 native room floors retained; links are authored, not claimed as native warps.',
                     'Boundary strip and isolated cell retained in the source archive but excluded from play.',

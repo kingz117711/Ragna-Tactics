@@ -170,6 +170,7 @@ for(const [id,field] of Object.entries(dungeonFields)) {
 for(const [id,field] of Object.entries(importedFields)) {
   const map=MAPS[id];if(!map)continue;
   map.importedSource=field.source;map.deploy=field.entry;map.camp=field.entry;
+  if(field.worldScale)map.bounds=field.bounds;
   map.worldGate={...field.entry,label:id==='meadow'?'World Gate':'Arrival Portal'};
   map.zones=field.zones.map((zone,i)=>({...zone,kind:map.species[i%map.species.length]}));
 }

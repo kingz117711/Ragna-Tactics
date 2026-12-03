@@ -20,3 +20,7 @@ For playtesting, deploy a level-12 party, look for the first boardwalk from
 the entrance, cross it and return, and check visibility behind tall hedges.
 Repeat on a phone viewport. Load an older guild with a party assigned here
 and confirm the party resumes on walkable terrain.
+
+### Proportion and boardwalk pass
+
+The imported Outer Hedge is rendered at 150% of its original tile spacing and scenery dimensions. Its walk grid, relief, routes and map anchors scale together; adventurers, mobs, movement speed, and combat ranges keep their existing sizes and values. Boardwalk deck corners meet the existing terrain surface where they touch the walkable rooms. Short aprons extend the deck finish onto the rooms; the renderer draws the decks over the bank they cross so a dark terrain face cannot hide the planks. The 28 connections and all native room footprints are unchanged in source-grid coordinates.

@@ -219,13 +219,13 @@
     },
     {
       "path": "src/imported-map-data.json",
-      "bytes": 523475,
-      "sha256": "b0a833cbde21248a82ea334d84c5c5cf9b4ea28083978b7a2edaf2e864e78d26"
+      "bytes": 523479,
+      "sha256": "f157fede01605f19f68188760ba1fcafd5312c54e7285d633e611ed2e5ab36ba"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/ground.bin",
-      "bytes": 2259648,
-      "sha256": "ef6a24a11493cc47aa9867b99d605663556392c78237c4b609abb6969aedf55d"
+      "bytes": 2311104,
+      "sha256": "f4baf0d6a1bfad1e7b13a6b082ea2e9de14922ed342200550e02af8278009405"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/ground.webp",
@@ -259,23 +259,23 @@
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/overview.webp",
-      "bytes": 144306,
-      "sha256": "872e25f65f0e0af71d56cb73875c4e75ec3f8fa608b56abbc5e2b0ffe2c5bc3a"
+      "bytes": 144952,
+      "sha256": "0a9a57cadba558266b93793ad07522cb2a5e9942c03afaa6ea7424fb0c5179e2"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/preview.webp",
-      "bytes": 167706,
-      "sha256": "80e4b7c15b6dd07ebf7b04d5d4c486b17cf766b772ee45aee417c244da701e75"
+      "bytes": 168626,
+      "sha256": "06afa90cf6d4868f11bb92a4783a9c256c63b6194da9c01bdc1c01bdf8e65159"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/provenance.json",
-      "bytes": 10942,
-      "sha256": "d6a94f14db95284cf1c6e335a1c1aef04194efdbc01daac519a53ecb555c7b74"
+      "bytes": 27857,
+      "sha256": "0792756131dc39cbc5e8812b427d9ceefc58c00f57be7922a53ef5a3042cd87a"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/scene.json",
-      "bytes": 261883,
-      "sha256": "8dd4e8347fbdd1cca76427f8fcfced17263ff2715bc1e942f1bb2dc9e35b5cda"
+      "bytes": 266637,
+      "sha256": "e2d3fbac5622929b896e78fa42edec6b2105b4d23bab6fd26736d811211f4645"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/tilecolor.png",
