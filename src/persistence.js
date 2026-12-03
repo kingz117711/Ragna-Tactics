@@ -1,3 +1,4 @@
+import {NATIVE_SECTION_SAVE_VERSION,isNativeSection,migrateNativeSections} from './native-section-save.js';
 import {AUTHORED_WORLD_SCALE,AUTHORED_WORLD_SCALE_VERSION,scalePoint} from './authored-scale.js';
 import {runtimeImportedFields as importedFields, NATIVE_WORLD_EXPANSION, NATIVE_WORLD_SCALE_VERSION, NATIVE_WORLD_V1_UPGRADE} from './native-world-scale.js';
 import { FIELD_MVP_RESPAWN_SECONDS, FIELD_MVP_IDS, fieldMvpForMap } from './field-mvp.js';
@@ -480,6 +481,7 @@ export function validateState(s) {
     }
   }
   s.effects = []; // Transient effects never survive loading.
+  const previousAuthoredScale=s.authoredWorldScaleVersion!==undefined;
   valid(s.authoredWorldScaleVersion === undefined || s.authoredWorldScaleVersion === AUTHORED_WORLD_SCALE_VERSION);
   function migrateWorldCoordinates(factors){
     const move=(id,p,k)=>{
@@ -503,13 +505,18 @@ export function validateState(s) {
     }
   }
   if(s.authoredWorldScaleVersion===undefined){
-    migrateWorldCoordinates(AUTHORED_WORLD_SCALE);
+    migrateWorldCoordinates(Object.fromEntries(Object.entries(AUTHORED_WORLD_SCALE).filter(([id])=>!isNativeSection(id))));
     s.authoredWorldScaleVersion=AUTHORED_WORLD_SCALE_VERSION;
   }
   valid(s.nativeWorldScaleVersion===undefined || s.nativeWorldScaleVersion===1 || s.nativeWorldScaleVersion===NATIVE_WORLD_SCALE_VERSION);
   if(s.nativeWorldScaleVersion===undefined) migrateWorldCoordinates(NATIVE_WORLD_EXPANSION);
   if(s.nativeWorldScaleVersion===1) migrateWorldCoordinates(NATIVE_WORLD_V1_UPGRADE);
   s.nativeWorldScaleVersion=NATIVE_WORLD_SCALE_VERSION;
+  valid(s.nativeSectionSaveVersion===undefined||s.nativeSectionSaveVersion===NATIVE_SECTION_SAVE_VERSION);
+  if(s.nativeSectionSaveVersion===undefined){
+    migrateNativeSections(s,previousAuthoredScale,populatedOnLoad);
+    s.nativeSectionSaveVersion=NATIVE_SECTION_SAVE_VERSION;
+  }
   if(s.geometryVersion!==2) {
     for(const c of s.characters) if(c.mapId){
       Object.assign(c,snapToFloor(c.mapId,c));
