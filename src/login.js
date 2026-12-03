@@ -33,17 +33,17 @@ export function renderLoginScreen(root, { handlers = {}, allowTestSkip = false, 
     <div class="login-backdrop" aria-hidden="true"></div>
     <main class="login-layout" role="dialog" aria-modal="true" aria-labelledby="login-title" tabindex="-1">
       <section class="login-hero" aria-label="Ragna Tactics">
-        <div class="login-world-compass" aria-hidden="true"><span>✧</span></div>
-        <div class="login-hero-copy">
-          <p class="login-kicker"><span aria-hidden="true">✧</span> THE MIDGARD EXPEDITIONS</p>
-          <h1 id="login-title">Ragna Tactics</h1>
-          <p class="login-tagline">The road to Prontera<br> starts here.</p>
-          <p class="login-intro">Build your party. Venture beyond the city gates. Make a name for your guild.</p>
-        </div>
-        <p class="login-map-stamp"><span aria-hidden="true"></span> SOUTH PRONTERA <small>· RUNE-MIDGARTS</small></p>
+        <p class="login-kicker login-edition"><span>RUNE-MIDGARTS</span><span>FIELD POST / 01</span></p>
+        <h1 id="login-title">Ragna<span> Tactics</span></h1>
+        <p class="login-tagline">A field guide to adventures<br class="login-break"> outside the city walls.</p>
+        <figure class="login-map">
+          <img src="/assets/imported-maps/meadow/preview.webp" alt="Isometric pixel-art map of South Prontera">
+          <figcaption><span>FIG. 01</span> South Prontera</figcaption>
+        </figure>
+        <div class="login-margin"><span class="login-poring" aria-hidden="true"></span><span>Mind the Porings.</span></div>
       </section>
       <section class="login-card" aria-labelledby="login-form-title">
-        <p class="login-kicker login-card-kicker"><span aria-hidden="true">✦</span> ADVENTURER'S GATE</p>
+        <p class="login-kicker login-card-kicker">PRONTERA GUILD · FRONT DESK</p>
         <h2 id="login-form-title"></h2>
         <p class="login-form-intro" data-login-intro></p>
         <div class="login-tabs" role="group" aria-label="Account">
@@ -66,10 +66,10 @@ export function renderLoginScreen(root, { handlers = {}, allowTestSkip = false, 
 
   function paintForm() {
     const isRegister = mode === 'register';
-    root.querySelector('#login-form-title').textContent = isRegister ? 'Start your adventure' : 'Welcome back';
+    root.querySelector('#login-form-title').textContent = isRegister ? 'Join the guild' : 'Adventurer’s log';
     root.querySelector('[data-login-intro]').textContent = isRegister
-      ? 'Create an account to start your guild.'
-      : 'Sign in to rejoin your adventurers.';
+      ? 'Enter your details to start a new adventure.'
+      : 'Sign in to pick up where you left off.';
     for (const button of tabs) button.setAttribute('aria-pressed', String(button.dataset.loginTab === mode));
     form.innerHTML = `
       <label class="login-field">Username

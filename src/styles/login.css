@@ -1,300 +1,159 @@
-/* The gate is a separate, fixed cinematic palette. In-game theme selection
-   is unchanged and takes over after entering the expedition. */
+/* The guild desk uses a print palette independent of the game's theme. */
 #login-screen, .login-loading {
-  --gate-ink: #111b24;
-  --gate-slate: #22313b;
-  --gate-text: #fbf4e5;
-  --gate-subtle: #bac7c9;
-  --gate-gold: #f5d18b;
-  --gate-gilt: #a27a43;
-  color: var(--gate-text);
-  background-color: var(--gate-ink);
+  --guild-ink:#222921; --guild-note:#55594a; --guild-paper:#f5efd9;
+  --guild-desk:#272f26; --guild-rule:#c5bea5; --guild-red:#9e392e;
+  color:var(--guild-ink);
+  background:var(--guild-desk);
 }
 #login-screen {
-  position: fixed;
-  z-index: 201;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: clamp(14px, 5vw, 58px);
-  isolation: isolate;
+  position:fixed; inset:0; z-index:201; display:flex; flex-direction:column;
+  overflow:auto; overscroll-behavior:contain;
+  padding:clamp(12px,4vw,52px);
 }
-.login-backdrop {
-  position: fixed;
-  z-index: -1;
-  inset: 0;
-  background:
-    radial-gradient(ellipse at 18% 4%, #a6784040, transparent 52%),
-    linear-gradient(120deg, #142023d9, #142027f2 68%, #151b23f7),
-    url('/assets/imported-maps/meadow/preview.webp') center / cover;
-}
+#login-screen[hidden], .login-loading[hidden] { display:none; }
 .login-layout {
-  width: min(100%, 1080px);
-  min-height: 594px;
-  display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(340px, 1fr);
-  margin: auto;
-  overflow: clip;
-  border: 1px solid #c9aa7366;
-  border-radius: 25px;
-  box-shadow: 0 30px 90px #080d13bd, inset 0 0 0 1px #0005;
-  outline: none;
+  position:relative; width:min(100%,1032px); margin:auto;
+  display:grid; grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);
+  border:2px solid #e7dcc0; background:var(--guild-paper);
+  box-shadow:7px 7px 0 #171d16;
 }
 .login-hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 32px;
-  padding: clamp(27px, 5vw, 62px);
-  color: var(--gate-text);
-  background:
-    linear-gradient(17deg, #18241ff7 3%, #192b23c7 35%, #2b352d14 80%),
-    radial-gradient(ellipse at 18% 14%, #ffdf8e65 0%, transparent 59%),
-    url('/assets/imported-maps/meadow/preview.webp') 57% 53% / cover,
-    #455649;
+  min-width:0; position:relative; padding:clamp(22px,3.5vw,47px);
+  background-color:#e8dcb9;
+  background-image:repeating-linear-gradient(0deg,#2b301507 0 1px,transparent 1px 5px);
+  border-inline-end:1px solid #bbb299;
 }
-.login-hero::before {
-  content: '';
-  position: absolute;
-  inset: 13px;
-  z-index: -1;
-  border: 1px solid #f7df9f61;
-  border-radius: 15px 2px 2px 15px;
-  pointer-events: none;
+#login-screen :is(h1,h2,p,figure), .login-loading-slip :is(h1,p) { margin:0; }
+.login-kicker, .login-map figcaption, .login-map figcaption span {
+  font:700 11px/1.45 ui-monospace,'Courier New',monospace; letter-spacing:.085em;
 }
-.login-hero-copy { position: relative; }
-.login-kicker {
-  margin: 0 0 13px;
-  color: var(--gate-gold);
-  font: 700 .72rem / 1.5 var(--font-body, system-ui);
-  letter-spacing: .18em;
-}
-.login-kicker span { margin-right: 6px; }
+.login-edition { display:flex; gap:7px 16px; justify-content:space-between; flex-wrap:wrap; padding:0 0 9px; border-bottom:1px solid #8b866e; }
 .login-hero h1 {
-  margin: 0;
-  color: #fff6dc;
-  font-family: var(--font-display, Georgia, serif);
-  font-size: clamp(2.7rem, 5.3vw, 5.3rem);
-  line-height: .95;
-  font-weight: 700;
-  letter-spacing: -.043em;
-  text-wrap: balance;
-  text-shadow: 0 2px 2px #1e2519a8, 0 7px 23px #18241fcc;
+  padding-top:18px; color:#253027;
+  font:800 clamp(52px,7.3vw,102px)/.85 Georgia,serif; letter-spacing:-.088em;
 }
-.login-tagline {
-  margin: 20px 0 10px;
-  color: #f2dfb3;
-  font: 600 clamp(1.25rem, 2.4vw, 1.95rem) / 1.12 var(--font-display, Georgia, serif);
+.login-hero h1 span { display:block; color:#a03a2e; }
+#login-screen .login-tagline {
+  margin:17px 0 18px; font:italic 600 clamp(18px,2.2vw,24px)/1.15 Georgia,serif;
 }
-.login-intro {
-  max-width: 29ch;
-  margin: 0;
-  color: #e0e6d8;
-  font-size: .94rem;
-  line-height: 1.6;
+.login-map {
+  position:relative; border:1px solid #616654; background:#263a2d;
+  padding:5px 5px 0; box-shadow:3px 3px 0 #22292124;
 }
-.login-map-stamp {
-  align-self: flex-start;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0;
-  padding-top: 12px;
-  border-top: 1px solid #f1d59d5e;
-  color: #f1d599;
-  font-size: .65rem;
-  font-weight: 750;
-  letter-spacing: .13em;
+.login-map img {
+  display:block; width:100%; height:clamp(118px,20vw,216px);
+  object-fit:cover; object-position:center 45%; background:#425543;
 }
-.login-map-stamp span { width: 7px; height: 7px; margin-right: 2px; border: 1px solid #f1d599; rotate: 45deg; }
-.login-map-stamp small { color: #e4e9d8; font-size: inherit; }
-.login-world-compass {
-  position: absolute;
-  z-index: -1;
-  right: 12%;
-  top: 13%;
-  width: min(36%, 176px);
-  aspect-ratio: 1;
-  border: 1px solid #f4dda0ae;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 12px #ead49a15;
-  color: #fff0bc;
-  display: grid;
-  place-items: center;
-  opacity: .76;
+.login-map figcaption { display:flex; gap:12px; padding:6px 3px; color:#ffedcc; }
+.login-map figcaption span { color:#d9ba83; }
+.login-margin {
+  display:flex; align-items:center; justify-content:flex-end; gap:6px; padding-top:11px;
+  color:#444b3c; font:italic 18px/1.25 Georgia,serif; transform:rotate(-2deg);
 }
-.login-world-compass::before, .login-world-compass::after {
-  content: '';
-  position: absolute;
-  inset: 13%;
-  border: 1px solid #f4dda083;
-  border-radius: 50%;
-}
-.login-world-compass::after { inset: 5%; border-radius: 0; rotate: 45deg; scale: .84; }
-.login-world-compass span { font: 2.5rem / 1 Georgia, serif; }
 .login-card {
-  align-content: center;
-  min-width: 0;
-  padding: clamp(24px, 4vw, 50px);
-  border-left: 1px solid #c9aa7366;
-  background: linear-gradient(154deg, #263640, #1c2a35 44%, #14202b 100%);
+  min-width:0; align-self:center; padding:clamp(24px,4.2vw,56px);
+  font:500 15px/1.5 system-ui,sans-serif;
 }
-.login-card-kicker { margin-bottom: 9px; }
-.login-card h2 {
-  margin: 0;
-  color: var(--gate-text);
-  font: 700 clamp(1.7rem, 3vw, 2.55rem) / 1.05 var(--font-display, Georgia, serif);
-  letter-spacing: -.026em;
+.login-card-kicker { color:var(--guild-red); }
+#login-screen .login-card h2 {
+  margin:8px 0 5px; font:800 clamp(30px,4vw,44px)/1.02 Georgia,serif; letter-spacing:-.055em;
+  color:var(--guild-ink);
 }
-.login-form-intro { margin: 8px 0 20px; color: var(--gate-subtle); font-size: .88rem; }
-.login-tabs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 3px;
-  margin-bottom: 16px;
-  padding: 3px;
-  border-radius: 10px;
-  border: 1px solid #8297a13d;
-  background: #101b22;
+#login-screen .login-form-intro { color:var(--guild-note); margin-bottom:19px; }
+.login-tabs { display:flex; gap:5px; border-bottom:1px solid var(--guild-rule); }
+#login-screen button, .login-loading .recovery-actions button {
+  border-radius:0; text-transform:none; box-shadow:none; letter-spacing:normal;
 }
-.login-tabs button, .login-password button, .login-test-entry {
-  min-height: 41px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  color: var(--gate-subtle);
-  background: transparent;
-  font: 700 .84rem / 1.2 var(--font-body, system-ui);
-  cursor: pointer;
+#login-screen .login-tabs button {
+  padding:8px 13px; text-align:left; border:1px solid transparent; font-size:14px;
+  color:var(--guild-note); background:none; box-shadow:none; min-height:44px;
 }
-.login-tabs button[aria-pressed="true"] {
-  color: #ffdda0;
-  background: #5a4930;
-  border-color: #e1bd745c;
+#login-screen .login-tabs button[aria-pressed="true"] {
+  border-color:var(--guild-rule); border-bottom-color:var(--guild-paper);
+  color:var(--guild-ink); background:#faf2d9; box-shadow:0 2px 0 #faf2d9;
+  font-weight:750;
 }
-.login-tabs button:enabled:hover, .login-password button:enabled:hover, .login-test-entry:hover { color: #fff5db; }
-.login-preview-note {
-  margin: -4px 0 12px;
-  color: var(--gate-gold);
-  font-size: .75rem;
-  line-height: 1.35;
+#login-screen .login-preview-note {
+  margin:10px 0 0; padding:6px 9px; border-inline-start:3px solid #987235;
+  background:#eae0c0; color:#584727; font-size:12px;
 }
-.login-card form { display: grid; gap: 11px; }
-.login-field {
-  min-width: 0;
-  display: grid;
-  gap: 5px;
-  color: #f5ecdc;
-  font-weight: 650;
-  font-size: .82rem;
+[data-login-form] { display:grid; gap:13px; padding-top:14px; }
+.login-field { display:grid; gap:4px; color:var(--guild-ink); font-size:13px; font-weight:730; }
+.login-field small { color:var(--guild-note); font-weight:500; font-size:12px; line-height:1.25; }
+#login-screen .login-field input {
+  width:100%; min-width:0; min-height:44px; border:1px solid #857f69; border-radius:0;
+  background:#fffae9; color:var(--guild-ink); font:500 16px/1.25 system-ui,sans-serif;
+  padding:9px 11px; box-shadow:none;
 }
-.login-field small { color: var(--gate-subtle); font-weight: 450; font-size: .72rem; }
-.login-card input {
-  width: 100%;
-  min-width: 0;
-  min-height: 44px;
-  padding: 8px 12px;
-  border-radius: 8px;
-  border: 1px solid #8ba0a966;
-  background: #101b24;
-  color: var(--gate-text);
-  font: 400 1rem / 1.3 var(--font-body, system-ui);
+.login-password { position:relative; display:block; }
+#login-screen .login-password input { padding-inline-end:71px; }
+#login-screen [data-login-password] {
+  position:absolute; inset-block:1px; right:1px; min-width:63px;
+  padding:0 8px; background:#fffae9; border:0; border-inline-start:1px solid #d8d1b9;
+  color:#3d4a36; font-size:12px; font-weight:750;
 }
-.login-card input[aria-invalid="true"] { border-color: #ffb1ad; }
-.login-card :is(input, button):focus-visible { outline: 2px solid #ffe0a3; outline-offset: 2px; }
-.login-password { position: relative; display: block; }
-.login-password input { padding-right: 66px; }
-.login-password button {
-  position: absolute;
-  inset: 3px 3px 3px auto;
-  min-width: 54px;
-  min-height: 0;
-  padding-inline: 8px;
-  font-size: .74rem;
-  color: #ead4a7;
+#login-screen .login-error { color:#87271d; font-size:13px; font-weight:650; }
+#login-screen .login-error:empty { display:none; }
+#login-screen .login-submit {
+  width:100%; display:flex; justify-content:space-between; align-items:center; min-height:47px; padding:10px 14px;
+  background:var(--guild-red); border:1px solid #72271e; color:#fff5e1;
+  font:750 15px/1.25 system-ui,sans-serif; box-shadow:2px 2px 0 #712c20;
 }
-.login-error { margin: 0; color: #ffc0bb; font-size: .78rem; line-height: 1.4; }
-.login-error:empty { display: none; }
-.login-submit {
-  min-height: 47px;
-  padding: 8px 14px;
-  border: 1px solid #ffe0a5;
-  border-radius: 9px;
-  background: linear-gradient(135deg, #f9da9c, #d1a65e);
-  color: #252017;
-  box-shadow: 0 3px 14px #080d138c, inset 0 1px #fff7d585;
-  font: 800 .9rem / 1.2 var(--font-body, system-ui);
-  cursor: pointer;
+#login-screen .login-submit:hover { background:#863027; }
+#login-screen button:disabled { opacity:.67; cursor:wait; }
+#login-screen :is(button,input):focus-visible, .login-loading button:focus-visible {
+  outline:2px solid #245643; outline-offset:2px;
 }
-.login-submit span { margin-left: 7px; }
-.login-submit:enabled:hover { background: #ffdd9d; }
-.login-card button:disabled { opacity: .66; cursor: wait; }
-.login-test-entry { width: 100%; margin-top: 9px; font-size: .74rem; }
+#login-screen input[aria-invalid="true"] { border-color:#9a3025; }
+#login-screen .login-test-entry { margin-top:13px; padding:5px 0; background:none; border:0; color:#4c5841; font-size:12px; text-decoration:underline; }
 
-.login-loading {
-  z-index: 200;
-  isolation: isolate;
-  background:
-    linear-gradient(148deg, #101918b8, #14222af0 65%, #1c2a33f5),
-    url('/assets/imported-maps/meadow/preview.webp') center / cover,
-    var(--gate-ink);
+.login-loading { isolation:isolate; }
+.login-loading-slip {
+  width:min(100%,410px); padding:clamp(20px,6vw,36px);
+  text-align:left; border:2px solid #d4caab;
+  background:var(--guild-paper); box-shadow:6px 6px 0 #171d16;
 }
-.login-loading::before {
-  position: absolute;
-  z-index: -1;
-  content: '';
-  inset: 0;
-  background: radial-gradient(ellipse at 50% 36%, #d5aa6037, #a3bd7b16 26%, transparent 57%);
+.login-loading .login-kicker { text-align:left; color:var(--guild-red); }
+.login-loading h1 {
+  color:var(--guild-ink); padding-top:8px;
+  font:800 clamp(30px,7vw,47px)/1.02 Georgia,serif; letter-spacing:-.055em;
 }
-.login-loading .login-kicker { color: var(--gate-gold); margin: 12px 0 0; font-size: .72rem; letter-spacing: .22em; }
-.login-loading h1 { color: var(--gate-text); font: 700 clamp(2.1rem, 5vw, 3.5rem) / 1 var(--font-display, Georgia, serif); margin: 0; }
-.login-loading #loading-text { color: #e0ded1; margin: 0; }
-.login-loading-sigil {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: clamp(92px, 16vw, 132px);
-  aspect-ratio: 1;
-  border: 1px solid #ffdd9d71;
-  border-radius: 50%;
-  background-color: #879b6930;
-  box-shadow: inset 0 0 22px #efce8b35, 0 0 34px #ead39424;
+#loading-text { text-align:left; color:#55594a; font:600 14px/1.4 system-ui,sans-serif; }
+.login-poring {
+  display:inline-block; flex:none; width:48px; height:48px;
+  background:url('/assets/login/poring-hop.png') left top / 192px 48px no-repeat;
+  image-rendering:pixelated;
 }
-.login-loading-ring, .login-loading-orbit { position: absolute; }
-.login-loading-ring { inset: 13%; border: 1px solid #eac781b8; rotate: 45deg; animation: expedition-turn 14s linear infinite; }
-.login-loading-orbit { inset: -4%; border: 1px solid transparent; border-top-color: #ffdeb0; border-bottom-color: #d99e3b; border-radius: 50%; animation: expedition-orbit 3s linear infinite; }
-.login-loading-star { color: #fae0a5; font: 3.55rem / 1 Georgia, serif; animation: expedition-glow 2.7s ease-in-out infinite; }
-.login-loading-trail { width: min(47vw, 194px); height: 3px; overflow: hidden; border-radius: 99px; background: #d0b57a52; }
-.login-loading-trail span { display: block; width: 46%; height: 100%; background: linear-gradient(90deg, transparent, #ffe0a0, transparent); animation: expedition-trail 1.7s ease-in-out infinite; }
-.login-loading.loading-failed :is(.login-loading-ring, .login-loading-orbit, .login-loading-star, .login-loading-trail span) { animation: none; }
-.login-loading.loading-failed .login-loading-trail { visibility: hidden; }
-@keyframes expedition-turn { to { transform: rotate(360deg); } }
-@keyframes expedition-orbit { to { transform: rotate(360deg); } }
-@keyframes expedition-glow { 50% { opacity: .65; transform: scale(.87); } }
-@keyframes expedition-trail { from { transform: translateX(-100%); } to { transform: translateX(225%); } }
-
-.save-countdown { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 11px; }
-
-@media (max-width: 725px) {
-  #login-screen { padding: max(14px, env(safe-area-inset-top)) max(13px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(13px, env(safe-area-inset-left)); }
-  .login-layout { width: min(100%, 510px); min-height: 0; grid-template-columns: minmax(0, 1fr); flex-shrink: 0; border-radius: 16px; }
-  .login-hero { min-height: 153px; padding: 22px 23px; gap: 0; background-position: center, center, center 54%; }
-  .login-hero::before { inset: 7px; border-radius: 10px 10px 2px 2px; }
-  .login-hero h1 { font-size: clamp(2rem, 9vw, 3.75rem); }
-  .login-hero .login-kicker { margin-bottom: 7px; }
-  .login-tagline { margin: 9px 0 0; font-size: clamp(1rem, 4.6vw, 1.42rem); }
-  .login-tagline br, .login-intro, .login-map-stamp { display: none; }
-  .login-world-compass { top: 16%; right: 10%; width: min(20%, 86px); opacity: .47; }
-  .login-world-compass span { font-size: 1.4rem; }
-  .login-card { border-left: 0; border-top: 1px solid #c9aa7366; padding: 20px 20px 22px; }
-  .login-form-intro { margin-bottom: 14px; }
-  .login-tabs { margin-bottom: 13px; }
+.login-loading-route { position:relative; height:83px; margin:5px 0 7px; }
+.login-route-track {
+  position:absolute; left:22px; right:14px; bottom:18px;
+  border-bottom:2px dashed #8b8a69;
 }
-@media (prefers-reduced-motion: reduce) {
-  .login-loading :is(.login-loading-ring, .login-loading-orbit, .login-loading-star, .login-loading-trail span) { animation: none; }
+.login-route-destination {
+  width:12px; height:12px; position:absolute; right:8px; bottom:13px;
+  background:var(--guild-red); outline:2px solid var(--guild-paper); transform:rotate(45deg);
+}
+.login-loading-route .login-poring {
+  position:absolute; bottom:18px; left:0;
+  animation:guild-poring-hop .58s steps(4,end) infinite, guild-poring-route 3.5s steps(18,end) infinite;
+}
+@keyframes guild-poring-hop { to { background-position:-192px 0; } }
+@keyframes guild-poring-route { 0%,14% { left:0; } 86%,100% { left:calc(100% - 62px); } }
+.login-loading.loading-failed .login-poring { animation:none; }
+.login-loading .recovery-actions { flex-wrap:wrap; justify-content:center; }
+.login-loading .recovery-actions button { background:var(--guild-paper); color:var(--guild-ink); }
+@media (max-width:720px) {
+  #login-screen { padding:11px; }
+  .login-layout { grid-template-columns:minmax(0,1fr); box-shadow:4px 4px 0 #171d16; }
+  .login-hero { padding:17px 19px 14px; border-inline-end:0; border-bottom:1px solid var(--guild-rule); }
+  .login-hero h1 { font-size:clamp(35px,10vw,58px); padding-top:12px; line-height:.94; }
+  .login-hero h1 span { display:inline; }
+  #login-screen .login-tagline { font-size:16px; margin:7px 0 11px; }
+  .login-map img { height:clamp(55px,21vw,128px); }
+  .login-break,.login-margin { display:none; }
+  .login-card { padding:19px; }
+  #login-screen .login-form-intro { margin-bottom:10px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .login-loading-route .login-poring { animation:none; }
 }
