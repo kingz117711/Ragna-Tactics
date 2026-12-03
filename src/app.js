@@ -23,6 +23,7 @@ const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<'
 const number = value => Math.floor(value).toLocaleString();
 const duration = seconds => seconds >= 3600 ? `${(seconds / 3600).toFixed(1)}h` : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
 let state, renderer, sprites, ready = false, writable = false, settling = false, selected = new Set(['c1', 'c2']);
+let mapTransition = null;
 let hovered = null, orderMode = null, coachDismissed = false, saveError = false, hiddenAt = null;
 // Account + guild-slot session (see auth.js / login.js). `currentKeys`
 // points persistence at this account's slot; guests keep the legacy keys.
@@ -141,7 +142,7 @@ function error(message) { const el = $('modal-error'); if (modal.open && el) el.
 function closeModal() { modal.close(); }
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
 function issue(cmd, { close = false, quiet = false } = {}) {
-  if (!writable || settling) return false;
+  if (!writable || settling || (mapTransition && ['move', 'rally', 'focus'].includes(cmd.type))) return false;
   const ids = cmd.ids || [...selected];
   const message = command(state, { individual:ids.length === 1, ...cmd, ids });
   if (message) { error(message); return false; }
@@ -480,8 +481,19 @@ function openWorldGate() {
   $('map-destinations').querySelector('[data-map]')?.focus({ preventScroll: true });
   toast('The World Gate is open. Choose a destination.');
 }
+function setMapTransition(id) {
+  mapTransition = id;
+  const cover = $('map-transition');
+  cover.textContent = id ? `Loading ${MAPS[id].name}…` : '';
+  cover.hidden = !id;
+  document.body.classList.toggle('map-switching', Boolean(id));
+}
 function switchMap(id) {
-  if (!MAPS[id]) return;
+  if (!Object.hasOwn(MAPS, id)) return;
+  if (renderer.mapId !== id) {
+    pointer = null; minimapGesture = null; previewPointer = null; hovered = null;
+    setMapTransition(id);
+  }
   closeAutoBattle();
   activeMapRegion = null; mapRegionOpener = null; navSignature = '';
   renderer.mapId = id; syncAmbientMap(id); renderer.fit(); orderMode = null; renderUI();
@@ -2972,7 +2984,7 @@ function floorPointAt(x,y,pointerType){
 }
 canvas.addEventListener('contextmenu', event => event.preventDefault());
 canvas.addEventListener('pointerdown', event => {
-  if (!ready) return;
+  if (!ready || mapTransition) return;
   // One deliberate gesture at a time, bound to the pointer that started it: a
   // second finger or stray hover must never hijack or restart an active drag.
   if (pointer) return;
@@ -2986,7 +2998,7 @@ canvas.addEventListener('pointerdown', event => {
   canvas.focus({ preventScroll: true });
 });
 canvas.addEventListener('pointermove', event => {
-  if (!ready) return;
+  if (!ready || mapTransition) return;
   const r = canvas.getBoundingClientRect(), x = event.clientX - r.left, y = event.clientY - r.top;
   previewPointer = { x, y };
   hovered = renderer.hit(x, y)?.id || null;
@@ -2997,7 +3009,7 @@ canvas.addEventListener('pointermove', event => {
   }
 });
 canvas.addEventListener('pointerup', event => {
-  if (!pointer || pointer.id !== event.pointerId || !ready) return;
+  if (!pointer || pointer.id !== event.pointerId || !ready || mapTransition) return;
   const press = pointer; pointer = null;
   if (press.moved) return;
   const r = canvas.getBoundingClientRect(), x = event.clientX - r.left, y = event.clientY - r.top, hit = renderer.hit(x, y);
@@ -3030,6 +3042,7 @@ $('hunt-here').onclick = () => {
 };
 // Minimap: click or drag to jump the camera to a world point.
 $('expand-minimap').onclick = () => {
+  if (mapTransition) return;
   const map = MAPS[renderer.mapId];
   const rows = state.characters.map((c,index)=>`<button data-world-character="${c.id}"><strong>${index+1} · ${esc(c.name)}</strong><small>${c.mapId ? MAPS[c.mapId].name : 'Town'}</small></button>`).join('');
   showModal(map.name,`<canvas id="expanded-minimap" width="640" height="400" aria-label="Current map overview"></canvas><div class="atlas-roster">${rows}</div>`,'MAP NAVIGATION');
@@ -3043,7 +3056,7 @@ $('expand-minimap').onclick = () => {
 const minimap = $('minimap');
 let minimapGesture = null;
 const navigateMinimap = (canvas,event) => {
-  if (!ready) return;
+  if (!ready || mapTransition) return;
   const r = canvas.getBoundingClientRect();
   const mx = (event.clientX - r.left) * (canvas.width / r.width);
   const my = (event.clientY - r.top) * (canvas.height / r.height);
@@ -3055,7 +3068,7 @@ const navigateMinimap = (canvas,event) => {
   renderUI();
 };
 minimap.addEventListener('pointerdown', event => {
-  if (!ready || minimapGesture) return;
+  if (!ready || mapTransition || minimapGesture) return;
   minimapGesture = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false };
   try { minimap.setPointerCapture(event.pointerId); } catch { /* best-effort */ }
 });
@@ -3092,6 +3105,7 @@ window.addEventListener('pointercancel', event => {
 });
 window.addEventListener('blur', () => { pointer = null; minimapGesture = null; });
 $('find-unit').onclick = () => {
+  if (mapTransition) return;
   const onMap = state.characters.filter(c => c.mapId === renderer.mapId);
   if (!onMap.length) return toast('No adventurers are on this field.');
   const index = onMap.findIndex(c => selected.has(c.id));
@@ -3112,7 +3126,7 @@ $('stack-close').onclick = () => {
 // camera toward the cursor (the old cursor-anchored zoom read as camera drift
 // whenever the mouse was off-centre). The buttons and keyboard use the same
 // centre-anchored renderer.zoom with the same shared zoom limits.
-canvas.addEventListener('wheel', event => { if (!ready) return; event.preventDefault(); renderer.zoom(Math.exp(-event.deltaY * 0.001)); renderUI(); }, { passive: false });
+canvas.addEventListener('wheel', event => { if (!ready || mapTransition) return; event.preventDefault(); renderer.zoom(Math.exp(-event.deltaY * 0.001)); renderUI(); }, { passive: false });
 function closeAutoBattle({ focus = false } = {}) {
   const popover = $('auto-popover');
   if (!popover || popover.hidden) return;
@@ -3216,13 +3230,22 @@ function frame(now) {
   const mapSig = state.characters.map(c => c.mapId || '-').join('|');
   if (lastMapSig !== null && mapSig !== lastMapSig) persist();
   lastMapSig = mapSig;
-  const preview = orderMode === 'rally' && previewPointer ? renderer.world(previewPointer.x, previewPointer.y) : null;
-  renderer.autoBattlePreview = autoRangePreview();
-  renderer.draw(state, selected, hovered, accumulator, preview && { ...preview, radius: Number(radiusControl.value) }, elapsed);
-  if (now - lastMinimap >= 100) {
-    renderer.drawMinimap($('minimap'), state, selected);
-    if (modal.open && $('expanded-minimap')) renderer.drawMinimap($('expanded-minimap'),state,selected);
-    lastMinimap = now;
+  const art = renderer.fieldArt.current;
+  const fieldReady = !mapTransition || (art?.id === mapTransition && art.status !== 'loading');
+  if (fieldReady) {
+    const preview = orderMode === 'rally' && previewPointer ? renderer.world(previewPointer.x, previewPointer.y) : null;
+    renderer.autoBattlePreview = autoRangePreview();
+    renderer.draw(state, selected, hovered, accumulator, preview && { ...preview, radius: Number(radiusControl.value) }, elapsed);
+    if (mapTransition || now - lastMinimap >= 100) {
+      renderer.drawMinimap($('minimap'), state, selected);
+      if (modal.open && $('expanded-minimap')) renderer.drawMinimap($('expanded-minimap'),state,selected);
+      lastMinimap = now;
+    }
+    if (mapTransition) {
+      // Reveal only after both new canvases draw; failures keep the fallback.
+      setMapTransition(null);
+      if (art.status === 'fallback') toast('Full scenery could not load. Showing the simpler map.');
+    }
   }
   if (now - lastUI > 500) { renderUI(); lastUI = now; }
   updateSaveCountdown(now);

@@ -50,8 +50,21 @@ export function foregroundOpacity(rect, players, rest = 1) {
   return rest;
 }
 
+// Use an idle body anchored to the feet, never the bounds of a hop or swing.
+const heroOcclusionFrame={left:-27,top:-86,width:54,height:86};
+export function actorOcclusionRect(point, scale, monsterRecord) {
+  const idle=monsterRecord?.frames[monsterRecord.actions[0]?.frames[0]] ?? heroOcclusionFrame;
+  return {x:point.x+idle.left*scale,y:point.y+idle.top*scale,w:idle.width*scale,h:idle.height*scale};
+}
+
+export function stepForegroundOpacity(previous, target, elapsed) {
+  const duration=target<previous ? .10 : .24;
+  const delta=.77*Math.max(0,Math.min(1,elapsed/duration));
+  return previous<target ? Math.min(target,previous+delta) : Math.max(target,previous-delta);
+}
+
 export function pronteraFightSightlines(id) {
-  return id==='meadow'||id==='meadow-east'||id==='meadow-west';
+  return id==='meadow'||id==='meadow-east'||id==='meadow-west'||id==='prontera-culvert-2f';
 }
 
 function segmentDistance(x,y,a,b) {

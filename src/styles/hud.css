@@ -88,6 +88,25 @@ body.maps-collapsed {
   cursor: grab;
 }
 
+/* Do not show either old canvas while the destination is being assembled. */
+.battlefield .map-transition {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-content: center;
+  padding: 20px;
+  text-align: center;
+  font-weight: 600;
+  color: var(--text);
+  background: #192226;
+}
+.battlefield .map-transition[hidden] { display: none; }
+body.map-switching #battlefield,
+body.map-switching #terrain-surface,
+body.map-switching #minimap,
+body.map-switching #expanded-minimap { visibility: hidden; }
+
 /* Contextual In-World Overlays inside .battlefield */
 .boss-status {
   position: absolute;

@@ -1,3 +1,5 @@
+import {fieldRespawnDelay} from './field-respawn.js';
+import {AREA_HUNTS,DENSITY_TRIAL,EXTRA_HUNT_PACKS,TRIPLE_DENSITY,areaSlotPoint,firstAreaSlot,firstTripleSlot,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION} from './native-section-save.js';
 import {NATIVE_WORLD_SCALE_VERSION} from './native-world-scale.js';
 import {AUTHORED_WORLD_SCALE_VERSION} from './authored-scale.js';
@@ -431,8 +433,13 @@ export function createGame(seed = 712711) {
     milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0, legacyRosterLimit: 2, miniBossKills: 0, miniBossMaps: {}, mvpKills: 0, mvpMaps: {} }, journal: [], effects: [], bounties: [] };
   ensureRecords(s);
   for (const map of Object.values(MAPS)) populateField(s, map);
+  // Allocate bonuses after the base roster so unrelated fields retain their
+  // established monster IDs and deterministic simulation ordering.
+  for (const map of Object.values(MAPS)) ensureHuntDensity(s,map);
   for (const itemId of ['knife','sword','bow','rod','mace','cotton_shirt','cotton_shirt','guard','guard','cap','cap','hood','hood','sandal','sandal','clip','clip']) addGearToBag(s,itemId);
   log(s, 'Your adventurers begin with two Novices. Deploy them together or explore them separately.');
+  ensureTripleDensity(s);
+  ensureAreaDensity(s);
   return s;
 }
 export function populateField(s, map, gate = FIELD_MVP_SPAWN_GATE) {
@@ -503,6 +510,110 @@ export function ensureFieldPopulation(s, map) {
   // A legacy save that is topped up on a map whose encounter has since been
   // enabled also gains the MVP, once, without touching any existing monster.
   populateFieldMvps(s, map);
+}
+export function ensureHuntDensity(s,map){
+  const plan=EXTRA_HUNT_PACKS[map.id],field=s.maps[map.id];
+  if(!plan||!field||map.boss)return;
+  const species=map.species??[],zones=map.zones??[];
+  if(!species.length)return;
+  const used=new Set(field.monsters.map(m=>m.huntPackSlot));
+  const anchorFor=(key,i)=>{
+    const entry=map.deploy;
+    const ref=key==='trail'?entry:zones[key];
+    if(!ref)return null;
+    const candidates=[];
+    // Choose actual on-floor sites visible from the existing pocket, not
+    // random global cells or disconnected rooms.
+    for(const r of key==='trail'?[7,8,9,10,11]:[5.5,6.5,7.5,8.5,9.5]){
+      for(let j=0;j<16;j++){
+        const ang=(j+i*5)*Math.PI/8,p={x:ref.x+r*Math.cos(ang),y:ref.y+r*Math.sin(ang)};
+        if(!onFloor(map.id,p)||!clearFloorLine(map.id,ref,p))continue;
+        if(Math.hypot(p.x-entry.x,p.y-entry.y)<6.8)continue;
+        let clearance=0;
+        for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]])if(onFloor(map.id,{x:p.x+dx,y:p.y+dy}))clearance++;
+        if(clearance<3)continue;
+        const distance=Math.min(10,...field.monsters.map(m=>Math.hypot(m.spawnHome.x-p.x,m.spawnHome.y-p.y)));
+        if(distance>=2.5)candidates.push({p,score:distance*1.5+clearance});
+      }
+    }
+    return candidates.sort((a,b)=>b.score-a.score)[0]?.p;
+  };
+  for(const [i,key] of plan.entries()){
+    if(used.has(i*2)&&used.has(i*2+1))continue;
+    const spot=anchorFor(key,i);
+    if(!spot)continue;
+    for(let j=0;j<2;j++){
+      if(field.monsters.length>=mapMonsterLimit(map.id))return;
+      const slot=i*2+j;if(used.has(slot))continue;
+      const q={x:spot.x+(j===0?-.75:.75),y:spot.y};
+      const before=field.monsters.length;
+      spawn(s,map.id,species[(slot+i)%species.length],onFloor(map.id,q)&&clearFloorLine(map.id,spot,q)?q:spot);
+      field.monsters[before].huntPackSlot=slot;
+    }
+  }
+  const trial=DENSITY_TRIAL[map.id];
+  if(!trial)return;
+  let slot=plan.length*2;
+  const add=([x,y],kind)=>{
+    const current=slot++;
+    if(used.has(current)||field.monsters.length>=mapMonsterLimit(map.id))return;
+    const point={x,y};
+    if(!onFloor(map.id,point)||distance(map.deploy,point)<25)return;
+    spawn(s,map.id,kind,point);
+    field.monsters.at(-1).huntPackSlot=current;
+  };
+  for(const [i,pack] of trial.packs.entries()){
+    pack.forEach((point,j)=>add(point,j===3 ? species[(i+1)%species.length] : zones[i].kind));
+  }
+  trial.roam.forEach((point,i)=>add(point,species[i%species.length]));
+
+}
+// Allocate the new slots last, retaining all IDs and state from the 66-mob
+// build while making save upgrades idempotent.
+export function ensureTripleDensity(s){
+  for(const [id,plan] of Object.entries(TRIPLE_DENSITY)){
+    const map=MAPS[id],field=s.maps[id];
+    const used=new Set(field.monsters.map(m=>m.huntPackSlot));
+    let slot=firstTripleSlot(id);
+    const add=([x,y],kind)=>{
+      const current=slot++;
+      if(used.has(current)||field.monsters.length>=mapMonsterLimit(id))return;
+      const point={x,y};
+      if(!onFloor(id,point)||distance(map.deploy,point)<26)return;
+      spawn(s,id,kind,point);
+      field.monsters.at(-1).huntPackSlot=current;
+    };
+    const {species}=map;
+    for(const [i,pack] of plan.packs.entries()){
+      pack.forEach((p,j)=>add(p,species[(i+Number(j===3))%species.length]));
+    }
+    plan.roam.forEach((p,i)=>add(p,species[i%species.length]));
+  }
+}
+// Area slots use the packaged native-floor points. Their stable defaults
+// also let the save codec store compact records without dropping live state.
+export function areaMobDefaults(mapId,slot,id){
+  const position=areaSlotPoint(mapId,slot);
+  if(!position)return null;
+  const map=MAPS[mapId],index=slot-firstAreaSlot(mapId),plan=AREA_HUNTS[mapId];
+  const inPack=index<plan.firstRoamer;
+  const speciesIndex=inPack ? Math.floor(index/3)+Number(index%3===2) : index-plan.firstRoamer;
+  const kind=map.species[speciesIndex%map.species.length],[x,y]=position;
+  const unit={id,kind,mapId,x,y,home:{x,y},spawnHome:{x,y},hp:0,timer:1,respawn:0,targetId:null,statuses:{},stance:'idle',direction:0,attackFlash:0,huntPackSlot:slot,areaMob:true};
+  unit.hp=monsterMaxHp(unit);
+  return unit;
+}
+export function ensureAreaDensity(s){
+  for(const [mapId,plan] of Object.entries(AREA_HUNTS)){
+    const field=s.maps[mapId];
+    const known=new Set(field.monsters.map(m=>m.huntPackSlot));
+    const start=firstAreaSlot(mapId);
+    for(let i=0;i<plan.points.length;i++){
+      const slot=start+i;
+      if(known.has(slot)||field.monsters.length>=mapMonsterLimit(mapId))continue;
+      field.monsters.push(areaMobDefaults(mapId,slot,'m'+s.nextId++));
+    }
+  }
 }
 export function log(s, message) {
   s.journal.unshift({ id: s.nextId++, time: s.time, message });
@@ -1683,7 +1794,7 @@ function kill(s, m, killer) {
   }
   discoverRecords(s,{monster:m.kind});
   s.milestones.enemiesDefeated = (s.milestones.enemiesDefeated ?? 0) + 1;
-  m.hp = 0; m.rewarded = true; m.respawn = (m.isMiniBoss ? 22 : 6) + random(s) * (m.isMiniBoss ? 8 : 4);
+  m.hp = 0; m.rewarded = true; m.respawn = fieldRespawnDelay(m, random(s));
   for (const contract of s.bounties || []) {
     const bounty = BOUNTIES[contract.id];
     if (bounty?.target === m.kind && bounty.map === m.mapId && contract.kills < bounty.count) {
@@ -2400,7 +2511,7 @@ function wanderMonster(s, m, def, dt) {
     return;
   }
   const angle = ((id * 2.399963 + phase * 1.7) % (Math.PI * 2));
-  const wanderRadius = 1.8;
+  const wanderRadius = isDensityRoamer(m.mapId,m.huntPackSlot) ? 4.5 : 1.8;
   const point = snapToFloor(m.mapId, { x: home.x + Math.cos(angle) * wanderRadius, y: home.y + Math.sin(angle) * wanderRadius });
   move(m, point, def.speed * 0.6, dt);
 }
@@ -2441,7 +2552,7 @@ function tickMonster(s, map, m, dt) {
         ({ x: m.x, y: m.y } = snapToFloor(map.id, {
           x: origin.x + (r1 - 0.5) * 3, y: origin.y + (r2 - 0.5) * 3,
         }));
-        if (slotIndex >= 2 && ((r1 * 9973) % 1) < 0.16) m.isElite = true;
+        if (m.huntPackSlot===undefined && slotIndex >= 2 && ((r1 * 9973) % 1) < 0.16) m.isElite = true;
         else delete m.isElite;
       }
       m.home = { x: m.x, y: m.y };
@@ -2512,7 +2623,7 @@ function tickMonster(s, map, m, dt) {
   m.targetId = target?.id || null; m.stance = m.attackFlash > 0 ? 'attack' : 'idle';
   if (!target) {
     if (m.attackFlash > 1e-6) return;
-    if (!m.isFieldMvp && ((lostTarget && distance(m, home) > 0.2) || distance(m, home) > 2.5)) move(m, home, def.speed * (slowed ? 0.55 : 0.8), dt);
+    if (!m.isFieldMvp && ((lostTarget && distance(m, home) > 0.2) || distance(m, home) > (isDensityRoamer(m.mapId,m.huntPackSlot) ? 5 : 2.5))) move(m, home, def.speed * (slowed ? 0.55 : 0.8), dt);
     else wanderMonster(s, m, def, dt);
     return;
   }
@@ -2861,7 +2972,9 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
     for (const m of map.monsters) {
       if (suspendCombat && m.isFieldMvp) continue;
       if (occupied || m.hp<=0 || m.targetId || m.attackFlash || m.threatLock || Object.keys(m.statuses || {}).length) tickMonster(s,map,m,dt);
-      else if (!offline && Math.floor((s.time + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7) > Math.floor((s.time - dt + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7)) wanderMonster(s, m, MONSTERS[m.kind], 1);
+      // New area crowds stay near their spawn sites on unoccupied maps.
+      // Deployed adventurers, not the camera, activate their roaming.
+      else if (!m.areaMob && !offline && Math.floor((s.time + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7) > Math.floor((s.time - dt + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7)) wanderMonster(s, m, MONSTERS[m.kind], 1);
     }
   }
   if (!suspendCombat) { tickBoss(s, dt); tickPhreeoni(s, dt); tickBoss(s,dt,'thanatos-tower'); tickBoss(s,dt,'biolabs-3f'); tickFieldMvpTelegraphs(s, dt); }
