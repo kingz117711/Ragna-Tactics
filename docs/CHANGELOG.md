@@ -1,5 +1,9 @@
 # Changelog
 
+## West Prontera and Orc Village density trial
+
+- Build busier paths and larger hunt packs on two maps. See the [density trial results](HUNT-DENSITY-TRIAL.md).
+
 ## First larger-map spawn tuning
 
 - Add small packs to five quiet maps without changing respawn timers, levels, or loot tables. See [hunt density review](HUNT-DENSITY-FIRST-PASS.md).

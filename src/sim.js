@@ -1,4 +1,4 @@
-import {EXTRA_HUNT_PACKS} from './hunt-density.js';
+import {DENSITY_TRIAL,EXTRA_HUNT_PACKS,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION} from './native-section-save.js';
 import {NATIVE_WORLD_SCALE_VERSION} from './native-world-scale.js';
 import {AUTHORED_WORLD_SCALE_VERSION} from './authored-scale.js';
@@ -540,7 +540,7 @@ export function ensureHuntDensity(s,map){
     const spot=anchorFor(key,i);
     if(!spot)continue;
     for(let j=0;j<2;j++){
-      if(field.monsters.length>=40)return;
+      if(field.monsters.length>=mapMonsterLimit(map.id))return;
       const slot=i*2+j;if(used.has(slot))continue;
       const q={x:spot.x+(j===0?-.75:.75),y:spot.y};
       const before=field.monsters.length;
@@ -548,6 +548,22 @@ export function ensureHuntDensity(s,map){
       field.monsters[before].huntPackSlot=slot;
     }
   }
+  const trial=DENSITY_TRIAL[map.id];
+  if(!trial)return;
+  let slot=plan.length*2;
+  const add=([x,y],kind)=>{
+    const current=slot++;
+    if(used.has(current)||field.monsters.length>=mapMonsterLimit(map.id))return;
+    const point={x,y};
+    if(!onFloor(map.id,point)||distance(map.deploy,point)<25)return;
+    spawn(s,map.id,kind,point);
+    field.monsters.at(-1).huntPackSlot=current;
+  };
+  for(const [i,pack] of trial.packs.entries()){
+    pack.forEach((point,j)=>add(point,j===3 ? species[(i+1)%species.length] : zones[i].kind));
+  }
+  trial.roam.forEach((point,i)=>add(point,species[i%species.length]));
+
 }
 export function log(s, message) {
   s.journal.unshift({ id: s.nextId++, time: s.time, message });
@@ -2445,7 +2461,7 @@ function wanderMonster(s, m, def, dt) {
     return;
   }
   const angle = ((id * 2.399963 + phase * 1.7) % (Math.PI * 2));
-  const wanderRadius = 1.8;
+  const wanderRadius = isDensityRoamer(m.mapId,m.huntPackSlot) ? 4.5 : 1.8;
   const point = snapToFloor(m.mapId, { x: home.x + Math.cos(angle) * wanderRadius, y: home.y + Math.sin(angle) * wanderRadius });
   move(m, point, def.speed * 0.6, dt);
 }
@@ -2557,7 +2573,7 @@ function tickMonster(s, map, m, dt) {
   m.targetId = target?.id || null; m.stance = m.attackFlash > 0 ? 'attack' : 'idle';
   if (!target) {
     if (m.attackFlash > 1e-6) return;
-    if (!m.isFieldMvp && ((lostTarget && distance(m, home) > 0.2) || distance(m, home) > 2.5)) move(m, home, def.speed * (slowed ? 0.55 : 0.8), dt);
+    if (!m.isFieldMvp && ((lostTarget && distance(m, home) > 0.2) || distance(m, home) > (isDensityRoamer(m.mapId,m.huntPackSlot) ? 5 : 2.5))) move(m, home, def.speed * (slowed ? 0.55 : 0.8), dt);
     else wanderMonster(s, m, def, dt);
     return;
   }

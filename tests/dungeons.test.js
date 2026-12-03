@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {EXTRA_HUNT_PACKS} from '../src/hunt-density.js';
+import {EXTRA_HUNT_PACKS,huntSlotCount,isDensityRoamer} from '../src/hunt-density.js';
 import { EXPANSION_MAP_IDS, MAPS } from '../src/data.js';
 import { onFloor, clearFloorLine, routeStep } from '../src/dungeon-navigation.js';
 import { createGame, command, advance, tick, stats, settleOffline } from '../src/sim.js';
@@ -92,13 +92,13 @@ test('v1 guilds gain populated dungeon fields without rerolling the existing gui
   for(const id of EXPANSION_MAP_IDS){
     const monsters=loaded.maps[id].monsters,extras=monsters.filter(m=>m.huntPackSlot!==undefined);
     assert.equal(monsters.length-extras.length,MAPS[id].count);
-    assert.equal(extras.length,(EXTRA_HUNT_PACKS[id]?.length??0)*2);
+    assert.equal(extras.length,huntSlotCount(id));
   }
 });
 
 test('extra hunt packs add ordinary on-floor mobs and only top up a previous save once',()=>{
  const id='meadow-west',s=createGame(41),field=s.maps[id];
- const extra=field.monsters.filter(m=>m.huntPackSlot!==undefined);
+ const extra=field.monsters.filter(m=>m.huntPackSlot<EXTRA_HUNT_PACKS[id].length*2);
  assert.equal(extra.length,EXTRA_HUNT_PACKS[id].length*2);
  assert.equal(new Set(extra.map(m=>m.huntPackSlot)).size,extra.length);
  for(const m of extra){
@@ -108,9 +108,9 @@ test('extra hunt packs add ordinary on-floor mobs and only top up a previous sav
   assert.ok(Math.hypot(m.x-MAPS[id].deploy.x,m.y-MAPS[id].deploy.y)>6);
   assert.ok(!m.isElite&&!m.isMiniBoss&&!m.isFieldMvp);
  }
- field.monsters=field.monsters.filter(m=>m.huntPackSlot===undefined);
+ field.monsters=field.monsters.filter(m=>!extra.includes(m));
  const one=decodeSave(encodeSave(s)).state;
- assert.deepEqual(one.maps[id].monsters.filter(m=>m.huntPackSlot===undefined),field.monsters);
+ assert.deepEqual(one.maps[id].monsters.filter(m=>!(m.huntPackSlot<extra.length)),field.monsters);
  assert.equal(one.maps[id].monsters.length,field.monsters.length+extra.length);
  assert.deepEqual(one.inventory,s.inventory);
  assert.deepEqual(one.maps[id].monsters,decodeSave(encodeSave(one)).state.maps[id].monsters);
@@ -152,4 +152,47 @@ test('respawning hunt-pack mobs stay ordinary so their saves remain valid',()=>{
   }
  }
  assert.deepEqual(decodeSave(encodeSave(s)).state.maps[id],s.maps[id]);
+});
+
+test('density trial tops up only the two approved maps and preserves first-pass saves',()=>{
+ for(const id of ['meadow-west','orc-village']){
+  const map=MAPS[id],s=createGame(41),field=s.maps[id],existingSlots=EXTRA_HUNT_PACKS[id].length*2;
+  const added=field.monsters.filter(m=>m.huntPackSlot>=existingSlots);
+  assert.equal(field.monsters.length,66,id);
+  assert.ok(field.monsters.filter(m=>!m.isElite&&!m.isMiniBoss&&!m.isFieldMvp).length>=60,id);
+  assert.equal(added.filter(m=>!isDensityRoamer(id,m.huntPackSlot)).length,12);
+  assert.equal(added.filter(m=>isDensityRoamer(id,m.huntPackSlot)).length,id==='meadow-west'?14:16);
+  for(const m of added){
+   assert.ok(onFloor(id,m.spawnHome)&&map.species.includes(m.kind));
+   assert.ok(Math.hypot(m.x-map.deploy.x,m.y-map.deploy.y)>=25);
+   assert.ok(!m.isElite&&!m.isMiniBoss&&!m.isFieldMvp);
+   const next=routeStep(id,m,map.deploy);
+   assert.ok(Math.hypot(next.x-m.x,next.y-m.y)>.1 && clearFloorLine(id,m,next));
+  }
+  field.monsters=field.monsters.filter(m=>!added.includes(m));
+  const original=field.monsters[0];
+  original.hp=Math.max(1,original.hp-1);
+  const loaded=decodeSave(encodeSave(s)).state;
+  assert.deepEqual(loaded.maps[id].monsters.slice(0,field.monsters.length),field.monsters);
+  assert.deepEqual(loaded.inventory,s.inventory);
+  assert.equal(loaded.maps[id].monsters.length,66,id);
+  assert.deepEqual(decodeSave(encodeSave(loaded)).state.maps[id].monsters,loaded.maps[id].monsters);
+ }
+});
+
+test('trial packs and roamers stay clear of the deployment gate',()=>{
+ for(const id of ['meadow-west','orc-village']){
+  const s=createGame(41),point=MAPS[id].deploy,ids=s.characters.map(c=>c.id);
+  for(const c of s.characters){c.level=55;c.job='knight';c.hp=stats(c).hp;}
+  assert.equal(command(s,{type:'deploy',ids,mapId:id}),null);
+  assert.equal(command(s,{type:'hold',ids,mapId:id,point}),null);
+  const added=s.maps[id].monsters.filter(m=>m.huntPackSlot>=EXTRA_HUNT_PACKS[id].length*2);
+  for(let i=0;i<1200;i++){
+   tick(s);
+   if(i%10===0)for(const m of added){
+    assert.ok(!m.targetId,id);
+    assert.ok(Math.hypot(m.x-point.x,m.y-point.y)>15,id);
+   }
+  }
+ }
 });

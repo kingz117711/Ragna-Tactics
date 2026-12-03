@@ -1,4 +1,4 @@
-import {EXTRA_HUNT_PACKS} from './hunt-density.js';
+import {huntSlotCount,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION,isNativeSection,migrateNativeSections} from './native-section-save.js';
 import {AUTHORED_WORLD_SCALE,AUTHORED_WORLD_SCALE_VERSION,scalePoint} from './authored-scale.js';
 import {runtimeImportedFields as importedFields, NATIVE_WORLD_EXPANSION, NATIVE_WORLD_SCALE_VERSION, NATIVE_WORLD_V1_UPGRADE} from './native-world-scale.js';
@@ -265,7 +265,7 @@ export function validateState(s) {
   const monsterIds = new Set();
   for (const key of Object.keys(MAPS)) {
     if (['morroc','lair','payon',...EXPANSION_MAP_IDS].includes(key) && s.maps && !Object.hasOwn(s.maps, key)) continue;
-    const m = s.maps?.[key]; valid(m && m.id === key && Array.isArray(m.monsters) && m.monsters.length <= 40);
+    const m = s.maps?.[key]; valid(m && m.id === key && Array.isArray(m.monsters) && m.monsters.length <= mapMonsterLimit(key));
     valid(finite(m.bossTimer, -1, 100) && typeof m.bossDefeated === 'boolean');
     const mapField = mapBounds(key);
     valid(m.telegraph === null || (coordinate(m.telegraph, mapField) && finite(m.telegraph.radius, 0, 10) && finite(m.telegraph.remaining, -1, 10) && finite(m.telegraph.duration, 0.1, 10)));
@@ -279,7 +279,7 @@ export function validateState(s) {
     const huntSlots=new Set();
     for (const enemy of m.monsters) {
       if(enemy.huntPackSlot!==undefined){
-        const limit=(EXTRA_HUNT_PACKS[key]?.length??0)*2;
+        const limit=huntSlotCount(key);
         valid(Number.isInteger(enemy.huntPackSlot)&&enemy.huntPackSlot>=0&&enemy.huntPackSlot<limit);
         valid(!huntSlots.has(enemy.huntPackSlot)&&!enemy.isElite&&!enemy.isMiniBoss&&!enemy.isFieldMvp);
         huntSlots.add(enemy.huntPackSlot);
