@@ -489,10 +489,10 @@ export function validateState(s) {
     }
     s.geometryVersion=2;
   }
-  // Outer Hedge replaced an authored floor after imported-map version 1 shipped.
-  // Repair legacy positions on this map without relocating other fields.
-  const hedgeId = 'labyrinth-outer';
-  if (importedFields[hedgeId]) {
+  // Labyrinth floors replaced authored geometry after imported-map version 1.
+  // Repair old positions on these imported maps without relocating other fields.
+  for (const hedgeId of ['labyrinth-outer', 'labyrinth-2f']) {
+    if (!importedFields[hedgeId]) continue;
     for (const c of s.characters) if (c.mapId === hedgeId) {
       Object.assign(c, snapToFloor(hedgeId,c));
       c.home = snapToFloor(hedgeId,c.home);

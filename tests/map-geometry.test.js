@@ -1,10 +1,10 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import{MAPS}from'../src/data.js';import{createGame}from'../src/sim.js';import{encodeSave,decodeSave}from'../src/persistence.js';import{onFloor}from'../src/dungeon-navigation.js';
 const json=f=>JSON.parse(readFileSync(f,'utf8'));
-test('playable dimensions retain the PR25 baseline scale except the approved Outer Hedge expansion',()=>{
+test('playable dimensions retain the PR25 baseline scale except the approved Labyrinth expansions',()=>{
  const baseline=json('tools/world-art/pr25-map-baseline.json'),routes=new Set();
  for(const [id,map]of Object.entries(MAPS)){
-  const multiplier=id==='labyrinth-outer' ? 3 : 2;
+  const multiplier=['labyrinth-outer','labyrinth-2f'].includes(id) ? 3 : 2;
   assert.equal(map.bounds.x,baseline[id].bounds.x*multiplier,id+' width');
   assert.equal(map.bounds.y,baseline[id].bounds.y*multiplier,id+' height');
   assert.ok(onFloor(id,map.deploy),id+' portal');

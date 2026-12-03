@@ -1,0 +1,131 @@
+{
+  "source": "prt_maze02",
+  "sha256": "2e479a7a246b70717af7a5527c97e416143dcc94e34a23328e8fc4178b22fa51",
+  "verifiedSourceFiles": [
+    {
+      "logicalPath": "maps/prt_maze02/manifest.json",
+      "sha1": "b1bb2ff54d398c9e9c1fcb5c0f3ecf51fce1fda0",
+      "storedBytes": 49635
+    },
+    {
+      "logicalPath": "maps/prt_maze02/36cd1d828d708ff5ab6a/tileuv.bin",
+      "sha1": "f3732eb0ac69c4c8a59706e026a788ea470a1d12",
+      "storedBytes": 55368
+    },
+    {
+      "logicalPath": "maps/prt_maze02/36cd1d828d708ff5ab6a/tilecolor.bin",
+      "sha1": "4aa49b2db9497babf2950f781f9d0fee17b1c1dd",
+      "storedBytes": 1613
+    },
+    {
+      "logicalPath": "maps/prt_maze02/36cd1d828d708ff5ab6a/models.bin",
+      "sha1": "8af041659a74cc8d65f9c065667b730f60176850",
+      "storedBytes": 220004
+    },
+    {
+      "logicalPath": "maps/prt_maze02/36cd1d828d708ff5ab6a/models.png",
+      "sha1": "59f07b22dffffc1656e7df3d2a21fb86a0dd16f7",
+      "storedBytes": 1064945
+    },
+    {
+      "logicalPath": "maps/prt_maze02/36cd1d828d708ff5ab6a/terrain.bin",
+      "sha1": "b05e25ea68aefb8e5cfaf19d2ba9c4618b4337b0",
+      "storedBytes": 157952
+    },
+    {
+      "logicalPath": "maps/prt_maze02/36cd1d828d708ff5ab6a/lightuv.bin",
+      "sha1": "24ae7e8b8bb80f53e3d6596ddf4d751c25419535",
+      "storedBytes": 47624
+    },
+    {
+      "logicalPath": "maps/prt_maze02/36cd1d828d708ff5ab6a/lightmap.bin",
+      "sha1": "acfa0369548c98c4ec431b7599b48ce9f3a1ea42",
+      "storedBytes": 27403
+    },
+    {
+      "logicalPath": "maps/prt_maze02/36cd1d828d708ff5ab6a/height.bin",
+      "sha1": "d331fca5d6120d81402ac91b3f6e44327100c42d",
+      "storedBytes": 39935
+    },
+    {
+      "logicalPath": "maps/prt_maze02/36cd1d828d708ff5ab6a/walk.bin",
+      "sha1": "1062d6bd6f662492aafd4b15843291488ba6326a",
+      "storedBytes": 682
+    },
+    {
+      "logicalPath": "maps/prt_maze02/36cd1d828d708ff5ab6a/atlas.png",
+      "sha1": "a7e2682407beaa6391e34cc1734e20115a14dbc6",
+      "storedBytes": 640888
+    }
+  ],
+  "walkableSourceCells": 10303,
+  "connectedPlayableCells": 9504,
+  "worldCellSize": 0.96,
+  "notes": [
+    "Both main islands and the native wooden bridge use the original connected floor.",
+    "The detached bank remains in the source and terrain but is not populated or playable.",
+    "Terrain and scenery scale with navigation; actor sizes and gameplay stay unchanged."
+  ],
+  "release": "map-sources-v2",
+  "packageSha256": "7219e76164c3300b2a51da5ba845db714ed794d1e531003c39ad07ea755e42b8",
+  "verifiedPayloads": 12,
+  "worldScale": 1.5,
+  "nativeBridgeLandings": [
+    [
+      106,
+      74
+    ],
+    [
+      106,
+      126
+    ]
+  ],
+  "anchors": [
+    [
+      93,
+      151
+    ],
+    [
+      88,
+      167
+    ],
+    [
+      78,
+      43
+    ],
+    [
+      112,
+      38
+    ]
+  ],
+  "excludedComponents": [
+    {
+      "count": 400,
+      "bounds": [
+        [
+          8,
+          126
+        ],
+        [
+          25,
+          188
+        ]
+      ],
+      "reason": "disconnected peripheral bank; no native crossing"
+    },
+    {
+      "count": 399,
+      "bounds": [
+        [
+          0,
+          0
+        ],
+        [
+          199,
+          199
+        ]
+      ],
+      "reason": "outside-map boundary strip"
+    }
+  ]
+}

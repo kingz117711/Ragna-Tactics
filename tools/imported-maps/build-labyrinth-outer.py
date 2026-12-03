@@ -15,35 +15,37 @@ from PIL import Image, ImageDraw
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE, MAP = 'prt_maze01', 'labyrinth-outer'
 ARCHIVE_SHA = '7219e76164c3300b2a51da5ba845db714ed794d1e531003c39ad07ea755e42b8'
-DIR = 'source-assets/' + SOURCE + '/'
 WORLD_SCALE = 1.5
 DECK_LIFT = 0.4  # Avoid coplanar flicker on the two-tile apron.
 NEIGHBORS = ((1,0),(-1,0),(0,1),(0,-1))
 
 
-def checked_source(path, staged):
+def checked_source(path, staged, source=SOURCE):
+    directory = f'source-assets/{source}/'
     if hashlib.file_digest(path.open('rb'),'sha256').hexdigest()!=ARCHIVE_SHA:
         raise ValueError('Prontera package SHA-256 does not match the pinned release')
     with ZipFile(path) as original, ZipFile(staged,'w') as z:
-        package = json.loads(original.read(DIR+'package.json'))
-        if package['source'] != SOURCE:
+        package = json.loads(original.read(directory+'package.json'))
+        if package['source'] != source:
             raise ValueError('Wrong map package')
         for item in package['outputFiles']:
             name = item['path']
-            raw = original.read(DIR+name)
+            raw = original.read(directory+name)
             if len(raw)!=item['bytes'] or hashlib.sha256(raw).hexdigest()!=item['sha256']:
                 raise ValueError(f'Normalized source hash mismatch: {name}')
         entries = []
         for i,item in enumerate(package['payloads']):
             name = item['storedPath']
-            raw = original.read(DIR+name)
+            raw = original.read(directory+name)
             if len(raw)!=item['storedBytes'] or hashlib.sha1(raw).hexdigest()!=item['sha1']:
                 raise ValueError(f'Native payload hash mismatch: {name}')
             stored = str(i)+Path(name).suffix
             z.writestr(stored,raw)
             entries.append({**item,'storedPath':stored})
         z.writestr('export-index.json',json.dumps({'files':entries,'sourceVersion':'Rag-Map / map-sources-v2'}))
-        return package,np.frombuffer(original.read(DIR+'walk.bin'),np.uint8).reshape(200,200)==1
+        manifest = json.loads(original.read(directory+'native-manifest.json'))
+        shape = (manifest['height'], manifest['width'])
+        return package, np.frombuffer(original.read(directory+'walk.bin'), np.uint8).reshape(shape)==1
 
 
 def components(grid):

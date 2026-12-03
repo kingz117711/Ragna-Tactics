@@ -1049,5 +1049,13 @@
   "walls": [],
   "hide": [],
   "restore": {}
+ },
+ "labyrinth-2f": {
+  "trees": [],
+  "palms": [],
+  "standalone": [],
+  "walls": [],
+  "hide": [],
+  "restore": {}
  }
 }
