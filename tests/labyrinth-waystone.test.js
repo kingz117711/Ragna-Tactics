@@ -10,7 +10,9 @@ import data from '../src/imported-map-data.json' with {type:'json'};
 const id='labyrinth-2f', map=MAPS[id], field=data[id];
 const read=name=>JSON.parse(readFileSync('public/assets/imported-maps/labyrinth-2f/'+name));
 const p=read('provenance.json'), scene=read('scene.json');
-const point=([x,y])=>({x:field.origin[0]+x*field.step,y:field.origin[1]+y*field.step});
+import {runtimeImportedFields,expandImportedArt} from '../src/native-world-scale.js';
+const runtime=runtimeImportedFields[id];
+const point=([x,y])=>({x:runtime.origin[0]+x*runtime.step,y:runtime.origin[1]+y*runtime.step});
 const farm=()=>{
  const s=createGame(20261203);
  for(const c of s.characters)c.level=16;
@@ -22,10 +24,12 @@ test('native bridge joins two islands at the approved scale, without adding rout
  assert.equal(field.source,'prt_maze02');
  assert.equal(field.worldScale,1.5);
  assert.equal(field.step,.96);
- assert.deepEqual(map.bounds,field.bounds);
+ assert.deepEqual(map.bounds,runtime.bounds);
  assert.equal(field.walk.join('').replaceAll('#','').length,9504);
  assert.deepEqual(p.excludedComponents.map(c=>c.count),[400,399]);
- assert.deepEqual(scene.layout.entry,map.deploy);
+ assert.deepEqual(scene.layout.entry,field.entry);
+ const expanded=structuredClone(scene);expandImportedArt(id,expanded,new Float32Array());
+ assert.deepEqual(expanded.layout.entry,map.deploy);
  assert.deepEqual(p.nativeBridgeLandings,[[106,74],[106,126]]);
  assert.ok(clearFloorLine(id,...p.nativeBridgeLandings.map(point)));
  assert.deepEqual(map.levels,[16,22]);
@@ -34,13 +38,13 @@ test('native bridge joins two islands at the approved scale, without adding rout
   assert.ok(onFloor(id,zone));
   for(const [start,target] of [[map.deploy,zone],[zone,map.deploy]]){
    let x=start;
-   for(let n=0;n<100&&Math.hypot(x.x-target.x,x.y-target.y)>field.step;n++){
+   for(let n=0;n<100&&Math.hypot(x.x-target.x,x.y-target.y)>runtime.step;n++){
     const next=routeStep(id,x,target);
     assert.notDeepEqual(next,x,zone.label);
     assert.ok(clearFloorLine(id,x,next),zone.label);
     x=next;
    }
-   assert.ok(Math.hypot(x.x-target.x,x.y-target.y)<=field.step,zone.label);
+   assert.ok(Math.hypot(x.x-target.x,x.y-target.y)<=runtime.step,zone.label);
   }
  }
 });

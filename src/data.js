@@ -1,5 +1,5 @@
 import {scaleAuthoredField} from './authored-scale.js';
-import importedFields from './imported-map-data.json' with {type:'json'};
+import {runtimeImportedFields as importedFields, NATIVE_WORLD_EXPANSION} from './native-world-scale.js';
 import { FIELD_MONSTER_TUNING } from './monster-balance.js';
 import {REGIONAL_ENCOUNTERS, regionalLoot, regionalMonsters, regionalAffinities} from './regional-encounters.js';
 import { OVERHAUL_MAP_BY_ID } from './overhaul-content.js';
@@ -173,6 +173,9 @@ for(const [id,field] of Object.entries(importedFields)) {
   const map=MAPS[id];if(!map)continue;
   map.importedSource=field.source;map.deploy=field.entry;map.camp=field.entry;
   if(field.worldScale)map.bounds=field.bounds;
+  else if(NATIVE_WORLD_EXPANSION[id]){
+    const k=NATIVE_WORLD_EXPANSION[id];map.bounds={x:map.bounds.x*k,y:map.bounds.y*k};
+  }
   map.worldGate={...field.entry,label:id==='meadow'?'World Gate':'Arrival Portal'};
   map.zones=field.zones.map((zone,i)=>({...zone,kind:map.boss?map.retinue?.[i%map.retinue.length]:map.species[i%map.species.length]}));
   // Keep the original regional encounter tuning, but seat its dais on the native floor.

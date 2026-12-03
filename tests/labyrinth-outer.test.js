@@ -6,7 +6,8 @@ import {createGame,command,tick,advance} from '../src/sim.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
 import {onFloor,routeStep,clearFloorLine} from '../src/dungeon-navigation.js';
 import imported from '../src/imported-map-data.json' with {type:'json'};
-const id='labyrinth-outer',map=MAPS[id],field=imported[id];
+import {runtimeImportedFields,NATIVE_WORLD_EXPANSION} from '../src/native-world-scale.js';
+const id='labyrinth-outer',map=MAPS[id],baked=imported[id],field=runtimeImportedFields[id];
 const path='public/assets/imported-maps/'+id+'/';
 const read=f=>JSON.parse(readFileSync(path+f));
 const scene=read('scene.json'),provenance=read('provenance.json');
@@ -91,13 +92,14 @@ test('version 1 saves repair old Outer Hedge locations without moving units on o
 
 test('enlarges only the Outer Hedge world, with the same grid and aligned scene anchors', () => {
  assert.equal(field.worldScale,1.5);
- assert.equal(field.step,.9);
+ assert.equal(baked.step,.9);
+ assert.equal(field.step,baked.step*NATIVE_WORLD_EXPANSION[id]);
  assert.deepEqual(map.bounds,field.bounds);
- assert.deepEqual(scene.layout.relief.origin,field.origin);
- assert.equal(scene.layout.relief.step,field.step);
+ assert.deepEqual(scene.layout.relief.origin,baked.origin);
+ assert.equal(scene.layout.relief.step,baked.step);
  assert.deepEqual(map.worldGate,{...field.entry,label:'Arrival Portal'});
  assert.deepEqual(scene.layout.routes,provenance.connections.map(link=>link.landings.map(([x,y])=>
-   [x,y].map((v,i)=>+((field.origin[i]+v*field.step).toFixed(6))))));
+   [x,y].map((v,i)=>+((baked.origin[i]+v*baked.step).toFixed(6))))));
 });
 
 test('all boardwalks share watertight corners and meet the native floor at their landings', () => {
@@ -105,7 +107,7 @@ test('all boardwalks share watertight corners and meet the native floor at their
  assert.equal(scene.deckVertices,provenance.deckMeshCells*6);
  assert.ok(scene.deckDepthBias>0 && scene.deckDepthBias<.025);
  const deckStart=bytes.length-scene.deckVertices*32;
- const grid=(offset,axis)=>Math.round((bytes.readFloatLE(offset+axis*4)-field.origin[axis])/field.step+.5);
+ const grid=(offset,axis)=>Math.round((bytes.readFloatLE(offset+axis*4)-baked.origin[axis])/baked.step+.5);
  const xyz=offset=>[grid(offset,0),grid(offset,1),bytes.readFloatLE(offset+8)];
  const quads=new Map(), decks=new Map(), deckCells=new Set();
  for(let offset=0;offset<deckStart;offset+=3*32){

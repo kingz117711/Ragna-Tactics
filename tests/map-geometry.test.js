@@ -1,4 +1,5 @@
 import {AUTHORED_WORLD_SCALE,scalePoint,scaleAuthoredArt} from '../src/authored-scale.js';
+import {NATIVE_WORLD_EXPANSION} from '../src/native-world-scale.js';
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import{MAPS}from'../src/data.js';import{createGame}from'../src/sim.js';import{encodeSave,decodeSave}from'../src/persistence.js';import{onFloor}from'../src/dungeon-navigation.js';
 const json=f=>JSON.parse(readFileSync(f,'utf8'));
@@ -7,11 +8,11 @@ test('playable dimensions retain the PR25 baseline scale except the approved nat
  const baseline=json('tools/world-art/pr25-map-baseline.json'),routes=new Set();
  for(const [id,map]of Object.entries(MAPS)){
   const multiplier=['labyrinth-outer','labyrinth-2f','prontera-culvert-4f'].includes(id) ? 3 : reviewed[id] && map.importedSource ? 2*reviewed[id].scale : 2*(AUTHORED_WORLD_SCALE[id]??1);
-  assert.ok(Math.abs(map.bounds.x-baseline[id].bounds.x*multiplier)<1e-6,id+' width');
-  assert.ok(Math.abs(map.bounds.y-baseline[id].bounds.y*multiplier)<1e-6,id+' height');
+  assert.ok(Math.abs(map.bounds.x-baseline[id].bounds.x*multiplier*(NATIVE_WORLD_EXPANSION[id]??1))<1e-6,id+' width');
+  assert.ok(Math.abs(map.bounds.y-baseline[id].bounds.y*multiplier*(NATIVE_WORLD_EXPANSION[id]??1))<1e-6,id+' height');
   assert.ok(onFloor(id,map.deploy),id+' portal');
   const layout=map.importedSource?json('public/assets/imported-maps/'+id+'/scene.json').layout:json('public/assets/world-art/'+id+'/layout.json');
-  assert.deepEqual(AUTHORED_WORLD_SCALE[id]?scalePoint(layout.entry,AUTHORED_WORLD_SCALE[id]):layout.entry,map.deploy);
+  assert.deepEqual(scalePoint(layout.entry,AUTHORED_WORLD_SCALE[id]??NATIVE_WORLD_EXPANSION[id]??1),map.deploy);
   routes.add(JSON.stringify(layout.routes));
  }
  assert.equal(routes.size,81);

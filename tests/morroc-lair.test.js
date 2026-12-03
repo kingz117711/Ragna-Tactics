@@ -1,6 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {MAPS,STEP} from '../src/data.js';
+import {NATIVE_WORLD_EXPANSION} from '../src/native-world-scale.js';
 import {createGame,command,advance,tick,stats,settleOffline} from '../src/sim.js';
 import {onFloor,clearFloorLine,snapToFloor} from '../src/dungeon-navigation.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
@@ -20,7 +21,7 @@ test('native Phreeoni arena keeps the original boss, retinue and encounter lifec
  assert.equal(command(s,{type:'deploy',ids,mapId:id}),null);
  const field=s.maps[id],boss=field.monsters.find(e=>e.kind==='phreeoni');
  assert.deepEqual({x:boss.x,y:boss.y},snapToFloor(id,{x:0,y:0}));
- assert.ok(Math.hypot(boss.x,boss.y)<0.35);
+ assert.ok(Math.hypot(boss.x,boss.y)<0.35*(NATIVE_WORLD_EXPANSION[id]??1));
  assert.ok(field.monsters.every(e=>onFloor(id,e)));
  assert.ok(clearFloorLine(id,m.deploy,boss),'open center leaves a dodge lane');
  for(let i=0;i<Math.ceil(8.5/STEP);i++){

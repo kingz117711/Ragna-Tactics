@@ -5,7 +5,7 @@ import {FIELD_MVP_ENCOUNTERS} from '../src/field-mvp.js';
 import {createGame,command,tick,advance,stats,settleOffline,populateFieldMvps} from '../src/sim.js';
 import {onFloor,sameFloorRoom,routeStep} from '../src/dungeon-navigation.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
-import fields from '../src/imported-map-data.json' with {type:'json'};
+import {runtimeImportedFields as fields} from '../src/native-world-scale.js';
 
 test('Thanatos keeps his on-floor dais, retinue, Memory Seal and reset',()=>{
  const id='thanatos-tower', map=MAPS[id], ids=['c1','c2'],s=createGame(1807);

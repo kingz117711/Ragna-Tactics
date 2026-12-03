@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,statSync} from 'node:fs';
 import fields from '../src/imported-map-data.json' with {type:'json'};
+import {runtimeImportedFields,expandImportedArt,NATIVE_WORLD_EXPANSION} from '../src/native-world-scale.js';
 import {MAPS} from '../src/data.js';
 import {onFloor,clearFloorLine,routeStep} from '../src/dungeon-navigation.js';
 import {createGame,command,advance,settleOffline} from '../src/sim.js';
@@ -21,7 +22,7 @@ test('pilot source geometry and fixed-camera scenery are complete and destinatio
  }
 });
 test('native-resolution routes stay on the source floor and connect entrance to hunting pockets',()=>{
- for(const [id,field]of Object.entries(fields))for(const target of field.zones){
+ for(const [id,field]of Object.entries(runtimeImportedFields))for(const target of field.zones){
   let p={...field.entry};let travelled=0;
   for(let n=0;n<1500&&Math.hypot(p.x-target.x,p.y-target.y)>.1;n++){
    const q=routeStep(id,p,target);
@@ -41,8 +42,9 @@ test('native-resolution routes stay on the source floor and connect entrance to 
 test('height projection and click inversion agree at all imported entry and zone anchors',()=>{
  for(const id of Object.keys(fields)){
   const scene=json(root(id)+'scene.json'),renderer=Object.create(Renderer.prototype);
+  expandImportedArt(id,scene,new Float32Array());
   renderer.fieldArt={active:scene};
-  for(const point of [fields[id].entry,...fields[id].zones]){
+  for(const point of [runtimeImportedFields[id].entry,...runtimeImportedFields[id].zones]){
    const screen=renderer.surface(point.x,point.y),back=renderer.surfaceInverse(screen.x,screen.y);
    assert.ok(Math.hypot(back.x-point.x,back.y-point.y)<.03,`${id}: projection round trip`);
   }
@@ -60,7 +62,7 @@ test('legacy save migration repairs imported-floor positions once without changi
 test('blocked imported ground refuses a move and all initial imported spawns are walkable',()=>{
  const s=createGame();command(s,{type:'deploy',ids:['c1'],mapId:'meadow'});
  const before={x:s.characters[0].x,y:s.characters[0].y};
- assert.ok(command(s,{type:'move',ids:['c1'],point:{x:83,y:0}}));assert.deepEqual({x:s.characters[0].x,y:s.characters[0].y},before);
+ assert.ok(command(s,{type:'move',ids:['c1'],point:{x:83*NATIVE_WORLD_EXPANSION.meadow,y:0}}));assert.deepEqual({x:s.characters[0].x,y:s.characters[0].y},before);
  for(const id of Object.keys(fields))assert.ok(s.maps[id].monsters.every(m=>onFloor(id,m)));
 });
 test('imported fields preserve exact live/offline results with teams farming different maps',()=>{
@@ -68,4 +70,68 @@ test('imported fields preserve exact live/offline results with teams farming dif
  for(const s of [a,b]){command(s,{type:'deploy',ids:['c1'],mapId:'meadow'});command(s,{type:'deploy',ids:['c2'],mapId:'forest'});}
  advance(a,20,{effects:false});settleOffline(b,20);
  assert.deepEqual(a.characters,b.characters);assert.deepEqual(a.inventory,b.inventory);assert.deepEqual(a.maps,b.maps);
+});
+
+test('native scale migration keeps the same occupied cells and preserves progress exactly once',()=>{
+ const id='labyrinth-outer',raw=fields[id],runtime=runtimeImportedFields[id],k=NATIVE_WORLD_EXPANSION[id];
+ const game=createGame(1257),hero=game.characters[0];
+ delete game.nativeWorldScaleVersion;
+ const zone=raw.zones[0],enemy=game.maps[id].monsters[0];
+ Object.assign(hero,raw.entry,{mapId:id,home:{...raw.entry},farmCenter:{...zone},destination:{...zone}});
+ Object.assign(enemy,zone,{home:{...zone},spawnHome:{...zone}});
+ const restored=decodeSave(encodeSave(game)).state;
+ const spot=p=>({x:p.x,y:p.y});
+ const sameCell=(p,q)=>Math.hypot(p.x-q.x*k,p.y-q.y*k)<1e-6;
+ assert.equal(runtime.step,raw.step*k);
+ assert.equal(runtime.walk,raw.walk,'the walkable grid must not be regenerated or stretched');
+ for(const [p,q] of [[restored.characters[0],raw.entry],[restored.characters[0].farmCenter,zone],
+  [restored.characters[0].destination,zone],[restored.maps[id].monsters[0].spawnHome,zone]]){
+  assert.ok(sameCell(p,q));assert.ok(onFloor(id,p));
+ }
+ assert.deepEqual(spot(restored.characters[0]),runtime.entry);
+ assert.deepEqual(restored.inventory,game.inventory);
+ assert.deepEqual(restored.milestones,game.milestones);
+ const roundTrip=decodeSave(encodeSave(restored)).state;
+ assert.deepEqual(roundTrip.characters,restored.characters);
+ assert.deepEqual(roundTrip.maps[id].monsters,restored.maps[id].monsters);
+});
+
+test('a field populated while loading a very old save already uses the new coordinates',()=>{
+ const id='labyrinth-outer',current=createGame(4251);
+ delete current.maps[id];
+ const old=structuredClone(current);
+ delete old.nativeWorldScaleVersion;
+ const expected=decodeSave(encodeSave(current)).state.maps[id].monsters;
+ const actual=decodeSave(encodeSave(old)).state.maps[id].monsters;
+ assert.ok(actual.length>0);
+ assert.deepEqual(actual,expected);
+});
+
+test('only world positions and scenery scale; the native tiles and texture coordinates remain intact',()=>{
+ const ids=Object.keys(NATIVE_WORLD_EXPANSION);
+ assert.ok(ids.length>=50,'the earlier regions must all be addressed');
+ for(const id of ids){
+  const k=NATIVE_WORLD_EXPANSION[id],before=fields[id],after=runtimeImportedFields[id];
+  const art=json(root(id)+'scene.json'),old=structuredClone(art);
+  const ground=new Float32Array([20,30,-3,.25,.75,.5,.4,.6]);
+  const tail=ground.slice(3);
+  expandImportedArt(id,art,ground);
+  assert.equal(after.walk,before.walk,id);
+  assert.equal(after.portals,before.portals,id);
+  assert.equal(after.step,before.step*k,id);
+  assert.equal(art.layout.relief.step,old.layout.relief.step*k,id);
+  assert.deepEqual(art.layout.entry,after.entry,id);
+  assert.deepEqual(art.layout.landmarks,after.zones,id);
+  assert.deepEqual(ground.slice(3),tail,id);
+  assert.ok(Math.abs(ground[0]-20*k)<.0001&&Math.abs(ground[1]-30*k)<.0001&&Math.abs(ground[2]+3*k)<.0001,id);
+  for(const [i,o] of art.recipe.objects.entries()){
+   const raw=old.recipe.objects[i];
+   assert.deepEqual(o.sourceRect,raw.sourceRect,id);
+   assert.equal(o.imageHeight,raw.imageHeight*k,id);
+  }
+ }
+ for(const id of ['orc-village','meadow-west']){
+  assert.equal(fields[id].worldScale,3.6);
+  assert.equal(runtimeImportedFields[id],fields[id]);
+ }
 });

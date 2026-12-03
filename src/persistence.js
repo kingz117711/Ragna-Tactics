@@ -1,5 +1,5 @@
 import {AUTHORED_WORLD_SCALE,AUTHORED_WORLD_SCALE_VERSION,scalePoint} from './authored-scale.js';
-import importedFields from './imported-map-data.json' with {type:'json'};
+import {runtimeImportedFields as importedFields, NATIVE_WORLD_EXPANSION, NATIVE_WORLD_SCALE_VERSION} from './native-world-scale.js';
 import { FIELD_MVP_RESPAWN_SECONDS, FIELD_MVP_IDS, fieldMvpForMap } from './field-mvp.js';
 import { fieldMvpLedgerIsSane } from './field-mvp-rewards.js';
 import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
@@ -464,7 +464,11 @@ export function validateState(s) {
   if (s.mvpRewards !== undefined) valid(fieldMvpLedgerIsSane(s.mvpRewards, FIELD_MVP_IDS));
   valid(Array.isArray(s.journal) && s.journal.length <= 35 && s.journal.every(e => Number.isSafeInteger(e.id) && finite(e.time) && text(e.message, 500)));
   valid(s.nextId > Math.max(0, ...[...monsterIds, ...parties].map(id => Number(id.slice(1))), ...s.journal.map(e => e.id)));
-  for (const key of ['morroc','lair','payon',...EXPANSION_MAP_IDS]) if (!s.maps[key]) populateField(s, MAPS[key]);
+  const populatedOnLoad=new Set();
+  for (const key of ['morroc','lair','payon',...EXPANSION_MAP_IDS]) if (!s.maps[key]) {
+    populateField(s,MAPS[key]);
+    populatedOnLoad.add(key);
+  }
   for (const field of ['cards', 'socketed']) {
     if (s.inventory[field] === undefined) s.inventory[field] = {};
     const stock = s.inventory[field];
@@ -477,19 +481,19 @@ export function validateState(s) {
   }
   s.effects = []; // Transient effects never survive loading.
   valid(s.authoredWorldScaleVersion === undefined || s.authoredWorldScaleVersion === AUTHORED_WORLD_SCALE_VERSION);
-  if(s.authoredWorldScaleVersion===undefined){
+  function migrateWorldCoordinates(factors){
     const move=(id,p,k)=>{
       if(!p)return p;
       const scaled=scalePoint(p,k);
       return {...scaled,...snapToFloor(id,scaled)};
     };
     for(const c of s.characters){
-      const k=AUTHORED_WORLD_SCALE[c.mapId]; if(!k)continue;
+      const k=factors[c.mapId]; if(!k)continue;
       Object.assign(c,move(c.mapId,c,k));
       for(const key of ['home','destination','farmCenter'])if(c[key])c[key]=move(c.mapId,c[key],k);
     }
-    for(const [id,k] of Object.entries(AUTHORED_WORLD_SCALE)){
-      const field=s.maps[id]; if(!field)continue;
+    for(const [id,k] of Object.entries(factors)){
+      const field=s.maps[id]; if(!field||populatedOnLoad.has(id))continue;
       if(field.telegraph)field.telegraph=scalePoint(field.telegraph,k);
       for(const m of field.monsters){
         Object.assign(m,move(id,m,k));
@@ -497,7 +501,15 @@ export function validateState(s) {
         m.spawnHome=move(id,m.spawnHome,k);
       }
     }
+  }
+  if(s.authoredWorldScaleVersion===undefined){
+    migrateWorldCoordinates(AUTHORED_WORLD_SCALE);
     s.authoredWorldScaleVersion=AUTHORED_WORLD_SCALE_VERSION;
+  }
+  valid(s.nativeWorldScaleVersion===undefined || s.nativeWorldScaleVersion===NATIVE_WORLD_SCALE_VERSION);
+  if(s.nativeWorldScaleVersion===undefined){
+    migrateWorldCoordinates(NATIVE_WORLD_EXPANSION);
+    s.nativeWorldScaleVersion=NATIVE_WORLD_SCALE_VERSION;
   }
   if(s.geometryVersion!==2) {
     for(const c of s.characters) if(c.mapId){

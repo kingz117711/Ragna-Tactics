@@ -6,6 +6,7 @@ import {createGame,command,tick,advance} from '../src/sim.js';
 import {onFloor,clearFloorLine,routeStep} from '../src/dungeon-navigation.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
 import data from '../src/imported-map-data.json' with {type:'json'};
+import {runtimeImportedFields,expandImportedArt} from '../src/native-world-scale.js';
 import authored from '../src/dungeon-fields.json' with {type:'json'};
 import byalan from '../tools/imported-maps/byalan-mjolnir.json' with {type:'json'};
 import payon from '../tools/imported-maps/payon.json' with {type:'json'};
@@ -25,7 +26,7 @@ import rachel from '../tools/imported-maps/rachel-lighthalzen.json' with {type:'
 import west from '../tools/imported-maps/west-prontera.json' with {type:'json'};
 
 for (const config of [byalan,payon,alberta,morroc,ant,geffen,glast,juno,rachel,west]) for (const [id,cfg] of Object.entries(config.maps)) {
- const map=MAPS[id],field=data[id];
+ const map=MAPS[id],baked=data[id],field=runtimeImportedFields[id];
  const read=(name)=>JSON.parse(readFileSync('public/assets/imported-maps/'+id+'/'+name));
  const point=([x,y])=>({x:field.origin[0]+x*field.step,y:field.origin[1]+y*field.step});
  const farm=()=>{
@@ -37,11 +38,13 @@ for (const config of [byalan,payon,alberta,morroc,ant,geffen,glast,juno,rachel,w
  test(id+': verified native layout, preserved tuning and two-way routes',()=>{
   const scene=read('scene.json'),p=read('provenance.json');
   assert.equal(field.source,cfg.source);
-  assert.equal(field.worldScale,cfg.scale);
+  assert.equal(baked.worldScale,cfg.scale);
   assert.equal(p.packageSha256,config.sha256);
   assert.deepEqual(p.anchors,cfg.anchors);
   assert.equal(field.walk.join('').replaceAll('#','').length,cfg.roomCells?.reduce((sum,n)=>sum+n,0)??cfg.main);
   assert.deepEqual(p.excludedComponents.map(c=>c.count),cfg.excluded);
+  assert.deepEqual(scene.layout.entry,baked.entry);
+  expandImportedArt(id,scene,new Float32Array());
   assert.deepEqual(scene.layout.entry,map.deploy);
   assert.deepEqual(map.zones.map(z=>[z.label,z.r]),authored[id].zones.map(z=>[z.label,z.r]));
   assert.ok(scene.layout.routes.length>=map.zones.length);

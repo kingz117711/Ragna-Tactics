@@ -4,7 +4,7 @@ import { structureSprite } from './field-structures.js';
 import { buildTerrainMesh } from './terrain-mesh.js';
 import { elevation } from './elevation.js';
 import {pronteraVisualProfile,pronteraPropVisual,propVisualKey} from './prontera-visuals.js';
-import importedFields from './imported-map-data.json' with {type:'json'};
+import {runtimeImportedFields as importedFields, expandImportedArt, NATIVE_WORLD_EXPANSION} from './native-world-scale.js';
 
 export { elevation };
 const ROOT='/assets/world-art/';
@@ -58,7 +58,9 @@ export class FieldArt {
       const buffer=await response.arrayBuffer();
       if(buffer.byteLength!==meta.groundVertices*32)throw Error('Invalid imported ground buffer: '+id);
       const minimap=document.createElement('canvas');minimap.width=overview.width;minimap.height=overview.height;minimap.getContext('2d').drawImage(overview,0,0);
-      Object.assign(scene,meta,{sheets,groundImage,lightImage,tileImage,minimap,importedGround:new Float32Array(buffer),status:'ready'});
+      const importedGround=new Float32Array(buffer);
+      expandImportedArt(id,meta,importedGround);
+      Object.assign(scene,meta,{sheets,groundImage,lightImage,tileImage,minimap,importedGround,status:'ready'});
       scene.layout.hunts=meta.layout.landmarks;
     }).catch(error=>{scene.status='fallback';scene.error=String(error);});
     return scene.ready;
@@ -86,7 +88,8 @@ export function visibleProps(scene,surface,camera,width,height) {
     const style=pronteraPropVisual(profile,prop);
     if(style?.hide)continue;
     const sx=style?.scale.x??1,sy=style?.scale.y??1;
-    const position=style?.anchor?{x:style.anchor[0],y:style.anchor[1]}:prop;
+    const scale=prop.imported?(NATIVE_WORLD_EXPANSION[scene.id]??1):1;
+    const position=style?.anchor?{x:style.anchor[0]*scale,y:style.anchor[1]*scale}:prop;
     if(prop.imported){
       const relief=scene.layout.relief;
       const ix=Math.max(0,Math.min(relief.nx-1,Math.round((position.x-relief.origin[0])/relief.step)));

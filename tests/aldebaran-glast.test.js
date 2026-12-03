@@ -4,7 +4,7 @@ import {MAPS,STEP} from '../src/data.js';
 import {FIELD_MVP_ENCOUNTERS} from '../src/field-mvp.js';
 import {createGame,command,tick,populateFieldMvps} from '../src/sim.js';
 import {onFloor,sameFloorRoom,routeStep} from '../src/dungeon-navigation.js';
-import fields from '../src/imported-map-data.json' with {type:'json'};
+import {runtimeImportedFields as fields} from '../src/native-world-scale.js';
 import region from '../tools/imported-maps/aldebaran-glast.json' with {type:'json'};
 
 test('Clock Tower balcony uses both marked transitions without walking through walls',()=>{

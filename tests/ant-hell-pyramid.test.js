@@ -4,7 +4,7 @@ import {MAPS,STEP} from '../src/data.js';
 import {FIELD_MVP_ENCOUNTERS} from '../src/field-mvp.js';
 import {createGame,populateFieldMvps,command,tick} from '../src/sim.js';
 import {routeStep,onFloor,sameFloorRoom} from '../src/dungeon-navigation.js';
-import fields from '../src/imported-map-data.json' with {type:'json'};
+import {runtimeImportedFields as fields} from '../src/native-world-scale.js';
 import config from '../tools/imported-maps/ant-hell-pyramid.json' with {type:'json'};
 
 const sanctum='sphinx-sanctum';

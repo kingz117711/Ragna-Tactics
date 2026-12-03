@@ -1,5 +1,9 @@
 # Changelog
 
+## Environment proportions
+
+- Enlarge earlier native maps by region without resizing actors. Preserve walk cells, doors, combat reach and existing saves. See [map proportions](MAP-PROPORTIONS.md).
+
 ## Remaining destination layouts
 
 - Import native West Prontera. Enlarge the other seven remaining destinations while preserving the authored routes, separate encounters, and Culvert gate work. See [remaining map notes](REMAINING-DESTINATIONS.md).

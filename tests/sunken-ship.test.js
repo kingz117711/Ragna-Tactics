@@ -5,7 +5,7 @@ import {MAPS,STEP} from '../src/data.js';
 import {createGame, createFieldMvpFixture, command, tick, advance, stats} from '../src/sim.js';
 import {routeStep,onFloor,clearFloorLine,sameFloorRoom} from '../src/dungeon-navigation.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
-import data from '../src/imported-map-data.json' with {type:'json'};
+import {runtimeImportedFields as data} from '../src/native-world-scale.js';
 import config from '../tools/imported-maps/sunken-ship.json' with {type:'json'};
 
 function stateFor(id, level=40, seed=20261203) {

@@ -1,6 +1,6 @@
 import {scaleAuthoredField} from './authored-scale.js';
 import fields from './dungeon-fields.json' with {type:'json'};
-import importedFields from './imported-map-data.json' with {type:'json'};
+import {runtimeImportedFields as importedFields} from './native-world-scale.js';
 
 // Native imported cells retain their source resolution. All callers use world coordinates.
 const grids=new Map();
