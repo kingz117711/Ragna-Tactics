@@ -5,7 +5,8 @@
     "prontera-culvert": "prt_sewb1",
     "meadow-east": "prt_fild08",
     "labyrinth-outer": "prt_maze01",
-    "labyrinth-2f": "prt_maze02"
+    "labyrinth-2f": "prt_maze02",
+    "prontera-culvert-4f": "prt_sewb4"
   },
   "files": [
     {
@@ -220,8 +221,8 @@
     },
     {
       "path": "src/imported-map-data.json",
-      "bytes": 564411,
-      "sha256": "7d8634db9d9bde3759da9ed300ee388a18750d9dc045cdb8b538c03b499750ba"
+      "bytes": 605345,
+      "sha256": "20827a7462e187d07de1d38b46eafe25398d746f0eb597a930c37a7c8df726f6"
     },
     {
       "path": "public/assets/imported-maps/labyrinth-outer/ground.bin",
@@ -337,6 +338,51 @@
       "path": "public/assets/imported-maps/labyrinth-2f/tilecolor.png",
       "bytes": 3097,
       "sha256": "1ecddd950b12d11a8e2c6ebccda764638a530a2615cf6fe875dbc30a7ca3fa45"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/ground.bin",
+      "bytes": 1929216,
+      "sha256": "b22f5a9b016a98b2ebc925fb9d30bfb6bae258491f0ca1637b087839240f1280"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/ground.webp",
+      "bytes": 150320,
+      "sha256": "f312bb2efcfafa677548401c38a19351d592e0c7c0856d0ed16db87ff717beed"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/lighting.webp",
+      "bytes": 226640,
+      "sha256": "2dd7703ee7bfbd092a8928b05b6a753082744060512b9fec2e7384fcfc2db1e2"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/objects-0.webp",
+      "bytes": 1313088,
+      "sha256": "7e0c5f589bc1725916a7ae6dc44376ae5bcc209f8a9b5650c0a9a8eb9e4e4a08"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/overview.webp",
+      "bytes": 109084,
+      "sha256": "2681fb5a532a8ee1fbc1879cedca5801ed057dbbadc9bbfd1f6ce5d8844c1f17"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/preview.webp",
+      "bytes": 122216,
+      "sha256": "bca4d1f7c78b53fcad2a7545fb026f6ac8c0641383db80a7a72a7bccbf5b1992"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/provenance.json",
+      "bytes": 2909,
+      "sha256": "382fe40db9dffb58c9270b3138e4676901e070c33e84532d1b77d2bfba628012"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/scene.json",
+      "bytes": 149201,
+      "sha256": "dd0bb799cebbeb1d298d6fd954c70989fd1d01932c8e7ced223869ebe9a6bb00"
+    },
+    {
+      "path": "public/assets/imported-maps/prontera-culvert-4f/tilecolor.png",
+      "bytes": 306,
+      "sha256": "9770f627e9b491bc9672ed575f57f994ab1433e60edcb96ac8f9a7f91f8e7bec"
     }
   ]
 }

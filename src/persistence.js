@@ -489,20 +489,20 @@ export function validateState(s) {
     }
     s.geometryVersion=2;
   }
-  // Labyrinth floors replaced authored geometry after imported-map version 1.
+  // These floors replaced authored geometry after imported-map version 1.
   // Repair old positions on these imported maps without relocating other fields.
-  for (const hedgeId of ['labyrinth-outer', 'labyrinth-2f']) {
-    if (!importedFields[hedgeId]) continue;
-    for (const c of s.characters) if (c.mapId === hedgeId) {
-      Object.assign(c, snapToFloor(hedgeId,c));
-      c.home = snapToFloor(hedgeId,c.home);
-      if (c.destination) c.destination = snapToFloor(hedgeId,c.destination);
-      if (c.farmCenter) c.farmCenter = snapToFloor(hedgeId,c.farmCenter);
+  for (const importedId of ['labyrinth-outer', 'labyrinth-2f', 'prontera-culvert-4f']) {
+    if (!importedFields[importedId]) continue;
+    for (const c of s.characters) if (c.mapId === importedId) {
+      Object.assign(c, snapToFloor(importedId,c));
+      c.home = snapToFloor(importedId,c.home);
+      if (c.destination) c.destination = snapToFloor(importedId,c.destination);
+      if (c.farmCenter) c.farmCenter = snapToFloor(importedId,c.farmCenter);
     }
-    for (const enemy of s.maps[hedgeId]?.monsters ?? []) {
-      Object.assign(enemy, snapToFloor(hedgeId,enemy));
-      enemy.home = snapToFloor(hedgeId,enemy.home);
-      enemy.spawnHome = snapToFloor(hedgeId,enemy.spawnHome);
+    for (const enemy of s.maps[importedId]?.monsters ?? []) {
+      Object.assign(enemy, snapToFloor(importedId,enemy));
+      enemy.home = snapToFloor(importedId,enemy.home);
+      enemy.spawnHome = snapToFloor(importedId,enemy.spawnHome);
     }
   }
   valid(s.importedMapVersion === undefined || s.importedMapVersion === 1);
