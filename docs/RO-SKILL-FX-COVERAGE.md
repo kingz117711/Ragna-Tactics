@@ -2,7 +2,7 @@
 
 A routed skill uses a verified Ragnarok animation or a verified original component. A sample-only effect is not a playable skill. Passive skills are omitted because they do not cast.
 
-90 of 196 active skills have an original-art route.
+92 of 196 active skills have an original-art route.
 
 ## Original-art routes
 
@@ -27,9 +27,11 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Claymore Trap (`claymore_trap`)
 - Cold Bolt (`cold_bolt`)
 - Coluceo Heal (`coluceo_heal`)
+- Comet (`comet`, original client textures, adapted timing)
 - Counter Attack (`counter_attack`)
 - Crazy Uproar (`mc_loud`)
 - Crimson Fire Blossom (`ninja_fire`)
+- Cross Impact (`cross_impact`, original client textures, adapted timing)
 - Cure (`cure`)
 - Demonstration (`demonstration`)
 - Desperado (`gunslinger_desperado`)
@@ -114,10 +116,8 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Cast Cancel (`cast_cancel`)
 - Chain Combo (`chain_combo`)
 - Cloaking (`cloaking`)
-- Comet (`comet`)
 - Concentration (`concentration_knight`)
 - Counter Kick (`tk_counter`)
-- Cross Impact (`cross_impact`)
 - Dance of Vigour (`dance_of_vigour`)
 - Diamond Dust (`diamond_dust`)
 - Dispell (`dispell`)

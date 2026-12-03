@@ -682,6 +682,26 @@
       "size": 150,
       "maxWidth": 260,
       "blend": "additive"
+    },
+    "comet": {
+      "book": "comet-source-art",
+      "label": "Comet",
+      "anchor": "target",
+      "lift": 2,
+      "size": 186,
+      "maxWidth": 234,
+      "blend": "additive",
+      "art": "original-components"
+    },
+    "cross_impact": {
+      "book": "cross-impact-source-art",
+      "label": "Cross Impact",
+      "anchor": "target",
+      "lift": 2,
+      "size": 128,
+      "maxWidth": 206,
+      "blend": "additive",
+      "art": "original-components"
     }
   },
   "books": {
@@ -4082,9 +4102,6 @@
             "path": "data/texture/effect/endure.tga",
             "canonicalPath": "data/texture/effect/endure.tga",
             "blob": "d7d45a7178d7f831821e7f902de2608c079eeeb8",
-            "sha256": "9bb3cbec2fc6c429698abd9973b861378ac5c3bb7b2035ff/texture/effect/endure.tga",
-            "canonicalPath": "data/texture/effect/endure.tga",
-            "blob": "d7d45a7178d7f831821e7f902de2608c079eeeb8",
             "sha256": "9bb3cbec2fc6c429698abd9973b861378ac5c3bb7b2035ffd5d813306b61b903"
           }
         ]
@@ -4416,4 +4433,133 @@
           {
             "path": "data/texture/effect/lord_blast_d.bmp",
             "bytes": 196664,
-            "sha256": "1d50dd5096851ebc6fab4a8241cdb6fe2ce8c36e208fdf20737c
+            "sha256": "1d50dd5096851ebc6fab4a8241cdb6fe2ce8c36e208fdf20737c556671168bad",
+            "blob": "e9d8a10388508d2c83a6f56845093266b6966f56"
+          }
+        ]
+      },
+      "bytes": 434486,
+      "sha256": "6508bbca4a339af0fbece17dcdaf02f1223888e75b22f11c49a62439a7024213"
+    },
+    "comet-source-art": {
+      "file": "comet-source-art.webp",
+      "n": 31,
+      "cols": 7,
+      "rows": 5,
+      "w": 224,
+      "h": 224,
+      "fps": 24,
+      "u": 2,
+      "ox": 0.5,
+      "oy": 0.7455357142857143,
+      "origin": {
+        "url": "https://www.divine-pride.net/Gallery/GGH/2025-09-25",
+        "release": "GGH 2025-09-25 client patch",
+        "sha256": "b0730f33ec163683c8c9540787ab643bd4cc3034a2aea39219f60b8297c5ef7d",
+        "dependencies": [
+          {
+            "path": "new_comet/com_meteo_1.png",
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-09-25/data/texture/effect/new_comet/new_comet/com_meteo_1.png",
+            "bytes": 10734,
+            "sha256": "b0730f33ec163683c8c9540787ab643bd4cc3034a2aea39219f60b8297c5ef7d"
+          },
+          {
+            "path": "new_comet/com_bomb_1.png",
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-09-25/data/texture/effect/new_comet/new_comet/com_bomb_1.png",
+            "bytes": 18007,
+            "sha256": "d9dc91c962509ea67d40702964cbe4326bbf02185710c099a6ac0079bbd55e6e"
+          },
+          {
+            "path": "new_comet/com_glow_6.png",
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-09-25/data/texture/effect/new_comet/new_comet/com_glow_6.png",
+            "bytes": 19898,
+            "sha256": "5e0856b03e0e0d41ab09e52222f3784857d52f184b32e2f427a3f4b3d6acc12d"
+          },
+          {
+            "path": "new_comet_bottom/com_crack_1.png",
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-09-25/data/texture/effect/new_comet/new_comet_bottom/com_crack_1.png",
+            "bytes": 37068,
+            "sha256": "962115f5e2ec760f9296a6c448b61f4abb954052621cddbafa2ec7c0e4571352"
+          },
+          {
+            "path": "new_comet_bottom/com_circlewave_1.png",
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-09-25/data/texture/effect/new_comet/new_comet_bottom/com_circlewave_1.png",
+            "bytes": 20532,
+            "sha256": "1b6bee3486330605bfd7f7631b93c3f53cf57143b0ed4552d988fc862c227159"
+          },
+          {
+            "path": "new_comet_bottom/com_glow_4.png",
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-09-25/data/texture/effect/new_comet/new_comet_bottom/com_glow_4.png",
+            "bytes": 40092,
+            "sha256": "b3da595c138c4d62813174f91466812e7ba15d7ae7cea5e1079c0f087b4c93ed"
+          }
+        ]
+      },
+      "bytes": 429450,
+      "sha256": "4ee3e9dba372e6f970cb7d41879f7681f116f217d8ad6fe8cd002d9bbac6458c"
+    },
+    "cross-impact-source-art": {
+      "file": "cross-impact-source-art.webp",
+      "n": 20,
+      "cols": 5,
+      "rows": 4,
+      "w": 224,
+      "h": 184,
+      "fps": 24,
+      "u": 2,
+      "ox": 0.5,
+      "oy": 0.625,
+      "origin": {
+        "url": "https://www.divine-pride.net/Gallery/GGH/2025-08-14",
+        "release": "GGH 2025-08-14 client patch",
+        "sha256": "7b237959ef103b94a15fe70df31947282c286975201801293d9aaab617878d07",
+        "dependencies": [
+          {
+            "path": "new_crossimpact_target/cro_slash_00.png",
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-08-14/data/texture/effect/new_crossimpact/new_crossimpact_target/cro_slash_00.png",
+            "bytes": 8866,
+            "sha256": "7b237959ef103b94a15fe70df31947282c286975201801293d9aaab617878d07"
+          },
+          {
+            "path": "new_crossimpact_target/cro_slash_01.png",
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-08-14/data/texture/effect/new_crossimpact/new_crossimpact_target/cro_slash_01.png",
+            "bytes": 8925,
+            "sha256": "2c4ed6708654b41f419e47ace620717eb7d1a808ff4ca7c7711d554f73251c42"
+          },
+          {
+            "path": "new_crossimpact_target/cro_slash_02.png",
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-08-14/data/texture/effect/new_crossimpact/new_crossimpact_target/cro_slash_02.png",
+            "bytes": 7997,
+            "sha256": "7e660c0671b0ebb30027b4d8cb316500040e33b6da7f92e06977fec83901ad93"
+          },
+          {
+            "path": "new_crossimpact_target/cro_glow_02.png",
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-08-14/data/texture/effect/new_crossimpact/new_crossimpact_target/cro_glow_02.png",
+            "bytes": 15508,
+            "sha256": "f6ba9f42eb47c8261dbd7b88b1e7d0fe8dba72f1f96fe473af55d8237fc84d03"
+          },
+          {
+            "path": "new_crossimpact_target/cro_circle_00.png",
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-08-14/data/texture/effect/new_crossimpact/new_crossimpact_target/cro_circle_00.png",
+            "bytes": 13955,
+            "sha256": "97ab0d7f257a8bd77d841e107362ea744ffd20ee87023527d849a918fa81348d"
+          },
+          {
+            "path": "new_crossimpact_target/cro_particle_00.png",
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-08-14/data/texture/effect/new_crossimpact/new_crossimpact_target/cro_particle_00.png",
+            "bytes": 5098,
+            "sha256": "33fc8ab9630c6b7425e27fe81df15c2bd5868eea8ed437f67c00572db43d0c60"
+          },
+          {
+            "path": "new_crossimpact_line/line_red.png",
+            "url": "https://www.divine-pride.net/gallery_images/GGH/2025-08-14/data/texture/effect/new_crossimpact/new_crossimpact_line/line_red.png",
+            "bytes": 2807,
+            "sha256": "7451339ed73392d65169cc23ec3160e8ff81248d507b78599f22d4dde00f7abb"
+          }
+        ]
+      },
+      "bytes": 146122,
+      "sha256": "126600bf95d860b91926f415858bfcd95285e0bc01e34bb1b6a159d66d871af0"
+    }
+  }
+}

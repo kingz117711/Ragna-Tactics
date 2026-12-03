@@ -19,11 +19,18 @@ test('every native skill effect points to its selected original source-derived b
     const raw=readFileSync(new URL('../public/assets/ro-skill-fx/'+book.file,import.meta.url));
     assert.equal(raw.length,book.bytes,key);
     assert.equal(createHash('sha256').update(raw).digest('hex'),book.sha256,key);
-    assert.ok(book.origin.repo&&book.origin.commit&&book.origin.blob,key);
+    const origin=book.origin;
+    const releases={'2025-09-25':['new_comet',6],'2025-08-14':['new_crossimpact',7]};
+    const release=Object.entries(releases).find(([date])=>origin.url===`https://www.divine-pride.net/Gallery/GGH/${date}`);
+    const originalPatch=release&&origin.release===`GGH ${release[0]} client patch`&&
+      origin.dependencies?.length===release[1][1]&&origin.dependencies.every(source=>
+        source.url.startsWith(`https://www.divine-pride.net/gallery_images/GGH/${release[0]}/data/texture/effect/${release[1][0]}/`)&&
+        /^[a-f0-9]{64}$/.test(source.sha256)&&source.bytes>0);
+    assert.ok((origin.repo&&origin.commit&&origin.blob)||originalPatch,key);
     assert.ok(book.n>0&&book.n<=book.cols*book.rows,key);
   }
   assert.equal(nativeSkill('gun_fullbuster'),null,'shared legacy rapidShot does not borrow the Rapid Shower atlas');
-  assert.equal(nativeSkill('cross_impact'),null,'Cross Impact is not Ninja Cross Slash');
+  assert.equal(nativeSkill('cross_impact').book,'cross-impact-source-art','Cross Impact is not Ninja Cross Slash');
 });
 
 test('native sequences follow authored frame rates and respect cast anchors',()=>{
@@ -151,4 +158,15 @@ test('Rune Knight source art follows each action’s world anchor',()=>{
   assert.deepEqual({x:ignition.x,y:ignition.y},caster);
   assert.equal(NATIVE_BOOKS[NATIVE_SKILLS.dragon_breath.book].n,9);
   assert.equal(NATIVE_BOOKS[NATIVE_SKILLS.ignition_break.book].n,30);
+});
+
+
+test('Comet and Cross Impact are distinct target-side source effects',()=>{
+  const caster={x:1,y:2},target={x:4,y:7};
+  const comet=nativeFxCue('comet',caster,target);
+  const cross=nativeFxCue('cross_impact',caster,target);
+  assert.deepEqual({x:comet.x,y:comet.y},target);
+  assert.deepEqual({x:cross.x,y:cross.y},target);
+  assert.equal(comet.duration,31/24);
+  assert.equal(cross.duration,20/24);
 });
