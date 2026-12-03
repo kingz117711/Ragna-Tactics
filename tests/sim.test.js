@@ -560,8 +560,9 @@ test('prepared magic resolves each splash victim against its own affinity', () =
   c.targetId=fabre.id;
   assert.ok(command(s,{type:'attune',ids:['c1'],element:'fire'}));
   assert.equal(command(s,{type:'skill',ids:['c1']}),null);
-  assert.equal(400-poring.hp,Math.round(stats(c).atk*1.4*1.5));
-  assert.equal(400-fabre.hp,Math.round(stats(c).atk*2.4-MONSTERS.fabre.def));
+  // Each regular mob receives the field tempo bonus after its own affinity and defense.
+  assert.equal(400-poring.hp,Math.round(Math.round(stats(c).atk*1.4*1.5)*1.10));
+  assert.equal(400-fabre.hp,Math.round(Math.round(stats(c).atk*2.4-MONSTERS.fabre.def)*1.10));
   assert.equal(stats(c).skill,'Lightning Bolt');
 });
 
