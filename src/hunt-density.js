@@ -1,3 +1,5 @@
+import areaHunts from './area-hunt-plan.json' with {type:'json'};
+
 // Additional small packs on broad maps with observed quiet stretches.
 // "trail" is near, but not on top of, the entrance. Integer values refer to
 // the existing hunt pocket, and preserve all original monster assignments.
@@ -112,9 +114,15 @@ const ranges=Object.fromEntries(Object.entries(DENSITY_TRIAL).map(([id,trial])=>
   return [id,{firstRoamer,firstTripleSlot,firstTripleRoamer,end:firstTripleRoamer+extra.roam.length}];
 }));
 export const firstTripleSlot=id=>ranges[id]?.firstTripleSlot;
-export const huntSlotCount=id=>ranges[id]?.end??initialPackSlots(id);
-export const mapMonsterLimit=id=>TRIPLE_DENSITY[id] ? 200 : 40;
+const priorSlotCount=id=>ranges[id]?.end??initialPackSlots(id);
+export const AREA_HUNTS=Object.freeze(areaHunts);
+export const huntSlotCount=id=>priorSlotCount(id)+(AREA_HUNTS[id]?.points.length??0);
+export const firstAreaSlot=priorSlotCount;
+export const areaSlotPoint=(id,slot)=>AREA_HUNTS[id]?.points[slot-priorSlotCount(id)];
+export const mapMonsterLimit=id=>TRIPLE_DENSITY[id] ? 200 : 40+(AREA_HUNTS[id]?.points.length??0);
 export function isDensityRoamer(id,slot){
+  const area=AREA_HUNTS[id];
+  if(area && slot>=priorSlotCount(id)+area.firstRoamer && slot<huntSlotCount(id))return true;
   const r=ranges[id];
   return Boolean(r && ((slot>=r.firstRoamer && slot<r.firstTripleSlot) || (slot>=r.firstTripleRoamer && slot<r.end)));
 }

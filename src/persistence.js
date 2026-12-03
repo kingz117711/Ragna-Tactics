@@ -1,4 +1,4 @@
-import {huntSlotCount,mapMonsterLimit} from './hunt-density.js';
+import {areaSlotPoint,huntSlotCount,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION,isNativeSection,migrateNativeSections} from './native-section-save.js';
 import {AUTHORED_WORLD_SCALE,AUTHORED_WORLD_SCALE_VERSION,scalePoint} from './authored-scale.js';
 import {runtimeImportedFields as importedFields, NATIVE_WORLD_EXPANSION, NATIVE_WORLD_SCALE_VERSION, NATIVE_WORLD_V1_UPGRADE} from './native-world-scale.js';
@@ -8,7 +8,7 @@ import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
 import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
 import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
-import { availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
+import { availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, ensureAreaDensity, areaMobDefaults, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
 const validPet = pet => valid(pet && typeof pet === 'object' && typeof pet.uid === 'string' && /^p\d+$/.test(pet.uid) && PET_GRADES.includes(pet.grade) && PET_SPECIES.includes(pet.species));
@@ -278,6 +278,7 @@ export function validateState(s) {
     if (m.telegraph?.innerRadius !== undefined) valid(finite(m.telegraph.innerRadius, 0, m.telegraph.radius));
     const huntSlots=new Set();
     for (const enemy of m.monsters) {
+      valid((enemy.areaMob===true)===Boolean(areaSlotPoint(key,enemy.huntPackSlot)));
       if(enemy.huntPackSlot!==undefined){
         const limit=huntSlotCount(key);
         valid(Number.isInteger(enemy.huntPackSlot)&&enemy.huntPackSlot>=0&&enemy.huntPackSlot<limit);
@@ -597,15 +598,43 @@ export function validateState(s) {
   }
   advanceExpeditionGoals(s);
   ensureTripleDensity(s);
+  ensureAreaDensity(s);
   return s;
 }
+// The additional area mobs would nearly double the checkpoint. Keep their
+// order and IDs, storing only state which differs from their spawn defaults.
+function packAreaMob(mob){
+  if(mob.areaMob!==true)return mob;
+  const defaults=areaMobDefaults(mob.mapId,mob.huntPackSlot,mob.id);
+  if(!defaults)return mob;
+  const delta=Object.fromEntries(Object.entries(mob).filter(([k,v])=>
+    v!==defaults[k] && (typeof v!=='object'||JSON.stringify(v)!==JSON.stringify(defaults[k]))));
+  const id=Number(mob.id.slice(1));
+  return Object.keys(delta).length?[id,mob.huntPackSlot,delta]:[id,mob.huntPackSlot];
+}
+function unpackAreaMob(row,mapId){
+  if(!Array.isArray(row))return row;
+  const [id,slot,delta]=row;
+  valid((row.length===2||row.length===3)&&Number.isSafeInteger(id)&&id>0&&Number.isInteger(slot));
+  const defaults=areaMobDefaults(mapId,slot,'m'+id);
+  valid(defaults&&(delta===undefined||(delta&&typeof delta==='object'&&!Array.isArray(delta))));
+  if(delta)for(const key of ['id','mapId','kind','huntPackSlot','areaMob'])valid(!Object.hasOwn(delta,key));
+  return {...defaults,...delta};
+}
 export function encodeSave(state, now = Date.now()) {
-  return JSON.stringify({ format: 'ragna-tactics', version: VERSION, savedAt: now, state: { ...state, effects: [] } });
+  const maps=Object.fromEntries(Object.entries(state.maps).map(([id,m])=>
+    [id,{...m,monsters:m.monsters.map(packAreaMob)}]));
+  return JSON.stringify({ format: 'ragna-tactics', version: VERSION, savedAt: now, state: { ...state, maps, effects: [] } });
 }
 export function decodeSave(raw, now = Date.now()) {
   valid(typeof raw === 'string' && raw.length <= 2_000_000);
   const envelope = JSON.parse(raw);
   valid(envelope.format === 'ragna-tactics' && envelope.version === VERSION && finite(envelope.savedAt, 0, 1e15));
+  if(envelope.state?.maps&&typeof envelope.state.maps==='object'){
+    for(const [id,field] of Object.entries(envelope.state.maps)){
+      if(Object.hasOwn(MAPS,id)&&Array.isArray(field?.monsters))field.monsters=field.monsters.map(m=>unpackAreaMob(m,id));
+    }
+  }
   const state = validateState(envelope.state);
   // Records such as chat, friends, the guild profile and the collection are created lazily by commands.
   // Fill them in at load time so older saves never reach the UI with missing fields.

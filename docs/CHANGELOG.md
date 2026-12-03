@@ -1,5 +1,9 @@
 # Changelog
 
+## Size-based hunt rollout and smoother map switching
+
+- Scale field populations to walkable space, stabilize foreground fades near animated actors, and cover stale terrain while the selected map loads. See the [area-hunt playtest](AREA-HUNT-ROLLOUT.md).
+
 ## Triple-density two-map preview
 
 - Try 198 mobs in West Prontera and Orc Village with better road coverage. See the [playtest results](HUNT-DENSITY-TRIPLE.md).
