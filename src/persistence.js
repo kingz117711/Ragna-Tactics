@@ -8,7 +8,7 @@ import { fieldMvpLedgerIsSane } from './field-mvp-rewards.js';
 import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
 import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
-import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
+import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, previousBaseNeed, BASE_CURVE_VERSION, CARDS, MONSTERS, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
 import { availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, ensureAreaDensity, areaMobDefaults, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
@@ -67,6 +67,8 @@ export function validateState(s) {
   for (const contract of s.bounties) valid(own(BOUNTIES, contract.id) && Number.isInteger(contract.kills) && finite(contract.kills, 0, BOUNTIES[contract.id].count));
   valid(s.progressionVersion === undefined || s.progressionVersion === 1);
   const migrateProgression = s.progressionVersion === undefined;
+  valid(s.baseCurveVersion === undefined || s.baseCurveVersion === BASE_CURVE_VERSION);
+  const migrateBaseCurve = s.baseCurveVersion === undefined;
   valid(s.fieldMinibossVersion === undefined || s.fieldMinibossVersion === 1);
   const migrateFieldMinibosses = s.fieldMinibossVersion === undefined;
   const ids = new Set(), gearInstanceIds = new Set();
@@ -231,6 +233,10 @@ export function validateState(s) {
     if (migrateProgression) {
       c.exp = Math.min(1, c.exp / legacyBaseNeed(c.level)) * baseNeed(c.level);
       c.jobExp = Math.min(1, c.jobExp / legacyJobNeed(c.jobLevel)) * jobNeed(c.jobLevel, c.job);
+    } else if (migrateBaseCurve) {
+      // Preserve the percentage to the next level, not a stale raw number
+      // which could level up or put the character farther from the next level.
+      c.exp = Math.min(1,c.exp/previousBaseNeed(c.level))*baseNeed(c.level);
     }
     if (c.attributes !== undefined) {
       valid(c.attributes && typeof c.attributes === 'object' && !Array.isArray(c.attributes));
@@ -241,6 +247,7 @@ export function validateState(s) {
     valid(c.hp <= Math.max(30000, maxSt.hp * 2) && c.sp <= Math.max(12000, maxSt.sp * 2) && c.potions <= 1000);
   }
   if (migrateProgression) s.progressionVersion = 1;
+  s.baseCurveVersion = BASE_CURVE_VERSION;
   // Parties persist until disbanded, so an emptied party (no leader) is a valid record.
   valid(Array.isArray(s.parties) && s.parties.length <= 5);
   const parties = new Set();

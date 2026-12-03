@@ -1,5 +1,9 @@
 # Changelog
 
+## Recalibrate Base EXP after the map and spawn rollout
+
+- Match the projected 168-hour solo target using new combat samples. Keep Job EXP, party shares, and per-kill rewards unchanged. Older saves retain levels and the same percentage to the next level. See [the benchmark](balance/AREA-XP-RECALIBRATION.md).
+
 ## Faster regular respawns and longer miniboss cooldowns
 
 - Regular mobs and elites respawn in 3–6 seconds; field minibosses respawn after five minutes. MVP and dedicated boss rules are unchanged. Old saves keep any cooldown already in progress.

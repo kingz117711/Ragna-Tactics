@@ -353,12 +353,12 @@ test('4-slot auto-buff upkeep maintains multiple party buffs independently of of
 
 
 
-test('provisional progression targets the 168-hour budget from measured kill rates', async () => {
-  const {baseNeed,jobNeed}=await import('../src/data.js');
-  // The 168-hour goal is now calibrated against measured kill rates rather than
-  // the analytical 8-kills-a-minute assumption, so the budget is larger than the
-  // first uncalibrated curve. See docs/balance/SPECIES-TUNING-AND-EVIDENCE.md.
-  assert.equal(Array.from({length:149},(_,i)=>baseNeed(i+1)).reduce((a,b)=>a+b,0),342960270);
+test('Base EXP uses the measured 168-hour solo curve and keeps Job EXP budgets', async () => {
+  const {baseNeed,previousBaseNeed,jobNeed}=await import('../src/data.js');
+  const curve=Array.from({length:149},(_,i)=>baseNeed(i+1));
+  assert.ok(curve.every((xp,i)=>Number.isSafeInteger(xp)&&xp>(curve[i-1]??0)));
+  assert.equal(curve.reduce((a,b)=>a+b,0),376488059);
+  assert.equal(Array.from({length:149},(_,i)=>previousBaseNeed(i+1)).reduce((a,b)=>a+b,0),342960270);
   assert.equal(Array.from({length:39},(_,i)=>jobNeed(i+1,'swordsman')).reduce((a,b)=>a+b,0),67400);
   assert.ok(jobNeed(25,'knight')>jobNeed(25,'swordsman'));
   assert.ok(jobNeed(25,'runeKnight')>jobNeed(25,'knight'));
