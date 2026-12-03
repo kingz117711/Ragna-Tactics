@@ -110,6 +110,13 @@ def build_map(archive, scratch, map_id, config, release, source_hash, outer, leg
     scene['layout']['routes'] = [[list(world(p).values()) for p in route]
                                  for route in routes(selected,anchors[0],anchors[1:],
                                       {tuple(p['from']):tuple(p['to']) for p in portals})]
+    deck_models = config.get('fixedDeckModels', [])
+    if deck_models:
+        objects = scene['recipe']['objects']
+        if len(objects) != scene['sourceModelInstances'] or any(i < 0 or i >= len(objects) for i in deck_models):
+            raise ValueError(f'{map_id}: reviewed bridge meshes no longer match source indices')
+        for i in deck_models:
+            objects[i]['noOcclusionFade'] = True
     ground = np.fromfile(out/'ground.bin',dtype='<f4').reshape(-1,8)
     outer.enlarge_world(scene, actual, ground, scale)
     for portal in scene.get('portals',[]):
@@ -126,6 +133,8 @@ def build_map(archive, scratch, map_id, config, release, source_hash, outer, leg
     p.pop('exportFile',None)
     p['release'], p['packageSha256'] = release, source_hash
     p['verifiedPayloads'] = len(package['payloads'])
+    if deck_models:
+        p['fixedDeckModels'] = deck_models
     p['worldScale'] = scale
     p['worldCellSize'] = actual['step']
     p['anchors'] = anchors

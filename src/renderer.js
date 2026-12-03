@@ -631,7 +631,7 @@ export class Renderer {
       }
       if (entry.worldGate) { this.drawWorldGate(ctx, entry.worldGate, s.time + frameRemainder, z); continue; }
       if (entry.prop) {
-        const opacity=reveal?.length ? foregroundOpacity(foregroundRect(entry),reveal) : 1;
+        const opacity=reveal?.length && !entry.prop.noOcclusionFade ? foregroundOpacity(foregroundRect(entry),reveal) : 1;
         if(opacity<1){ctx.save();ctx.globalAlpha*=opacity;drawProp(ctx,entry);ctx.restore();}
         else drawProp(ctx,entry);
         continue;

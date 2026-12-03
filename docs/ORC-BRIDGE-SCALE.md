@@ -1,0 +1,18 @@
+# Orc Village scale proof
+
+This draft tests a 225% terrain and scenery scale in Orc Village, compared
+with 150% in the previous regional drafts. This makes the bridge 50% wider
+at the same camera zoom. The original mask, actor size, walk speed, combat
+radii, level bands, counts, and reward tuning are unchanged.
+
+The bridge had two distinct problems. It was too small next to adventurers,
+and the foreground cutaway meant to reveal actors behind trees was also
+fading the deck directly under them. Eight verified bridge model instances
+remain opaque. Tree and other scenery cutaways are unaffected. This rule is
+scoped to the native Orc Village deck; don't add other model indexes without
+reviewing the corresponding source and testing the walk lane.
+
+Apply the scale direction to other map layouts only with verified gameplay.
+One common starting scale does not supersede map-specific clearance or a
+bridge with an already broken floor. The new width does not imply changes
+to character or monster sprites.
