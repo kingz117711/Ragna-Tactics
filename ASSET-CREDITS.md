@@ -1,5 +1,20 @@
 # Existing artwork and provenance
 
+## Original Ragnarok skill effects
+
+Ten effect books are byte-identical to the owner's [Prontera Grind
+flipbooks](https://github.com/KzeR7/Prontera-Grind/tree/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/ro-fx)
+at `f47bf27`. Nine further books were baked from original client STR
+animations and their verified texture layers using the same
+[Prontera Grind baker](https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/tools/make_ro_fx.py).
+The raw inputs are pinned to the same original-client snapshot used by
+that project. The assets are converted playback sheets, not hand-painted
+skill effects and not a byte-exact playback of the original client.
+The [source manifest](src/ro-skill-vfx.json) records full commit IDs, blob
+hashes, raw texture dependencies for the newly baked sheets, and hashes of
+the shipped WebPs. Gravity and the respective rights holders retain
+ownership; this provenance does not establish redistribution rights.
+
 ## Owner-supplied imported map pilot
 
 South Prontera (`prt_fild08`), Payon Forest (`pay_fild01`) and Prontera Culvert

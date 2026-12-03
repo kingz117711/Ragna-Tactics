@@ -2746,3 +2746,21 @@ body.maps-collapsed .sidebar {
 .mvp-danger.is-engaged { border-color: var(--accent-soft); }
 .mvp-danger.is-engaged .mvp-danger-icon { color: var(--accent); }
 .mvp-danger.is-cooldown { opacity: 0.7; }
+
+/* Guest-only visual test surface; never shown in a live account session. */
+.battlefield .fx-playtest {
+  position: absolute;
+  z-index: 7;
+  left: 10px;
+  bottom: 12px;
+  max-width: calc(100% - 20px);
+  padding: 10px 12px;
+  color: var(--text);
+  background: #141e25eb;
+  border: 1px solid #69a9bf75;
+  border-radius: 9px;
+}
+.battlefield .fx-playtest[hidden] { display: none; }
+.fx-playtest-controls { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 5px; }
+.fx-playtest-controls select { max-width: 100%; min-width: 7rem; }
+.fx-playtest p { margin: 5px 0 0; }

@@ -1,5 +1,9 @@
 # Changelog
 
+## Original Ragnarok skill visuals and Prontera Grind crits
+
+- Use native-source animation sheets for 20 skills, with impact placement and a guest visual sampler. Match the red/gold basic and cyan skill-critical visuals without changing combat rolls. See [the VFX review](RO-SKILL-VFX.md).
+
 ## Faster regular respawns and longer miniboss cooldowns
 
 - Regular mobs and elites respawn in 3–6 seconds; field minibosses respawn after five minutes. MVP and dedicated boss rules are unchanged. Old saves keep any cooldown already in progress.
