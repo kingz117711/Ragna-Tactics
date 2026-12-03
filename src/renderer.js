@@ -40,7 +40,7 @@ const CHUNK_TIME_BUDGET_MS = 6; // ...and at most this many ms of terrain work p
 const OVERVIEW_SLICE_MS = 6;    // ms per animation frame spent upgrading the overview, off the draw path
 const EFFECT_LIFETIME = 1.1;
 const groundColor = mapId => biomeFor(mapId).ground;
-const EMPHASIZED_HITS = new Set(['critical', 'skill-hit', 'skill-critical', 'skill-total', 'boss-hit']);
+const EMPHASIZED_HITS = new Set(['critical', 'skill-hit', 'skill-critical', 'skill-slice', 'skill-combo', 'skill-total', 'boss-hit']);
 // [size, color] keeps the historical shape the rest of the renderer reads.
 const EFFECT_STYLES = {
   incoming: [15, '#ff9b8a'], 'boss-hit': [26, '#ff7a5c'], heal: [18, '#9bf08a'],
@@ -509,7 +509,7 @@ export class Renderer {
     const entities = this.fieldEntities(s).map(entry => ({ ...entry, position: this.entityPosition(entry.unit, previous, alpha) }));
     this.shake = 0;
     if (this.cameraShake && !this.reducedMotion.matches) {
-      const impact = s.effects.findLast(e => e.mapId === this.mapId && EMPHASIZED_HITS.has(e.kind) && !['skill-hit','skill-total'].includes(e.kind));
+      const impact = s.effects.findLast(e => e.mapId === this.mapId && EMPHASIZED_HITS.has(e.kind) && !['skill-hit','skill-slice','skill-combo','skill-total'].includes(e.kind));
       const age = impact ? EFFECT_LIFETIME - impact.life + frameRemainder : 1;
       const strength = impact?.kind === 'boss-hit' ? 5 : 2.5;
       if (age < 0.18) this.shake = Math.sin(age * 88) * strength * (1 - age / 0.18);
@@ -812,7 +812,7 @@ export class Renderer {
       // to play a flourish, so they must not respect the combat-text filter.
       const wholeLife=e.life0||EFFECT_LIFETIME, delay=e.delay??0;
       const lifetime=wholeLife-delay, elapsed=wholeLife-e.life+frameRemainder-delay;
-      if(elapsed<0)continue;
+      if(elapsed<0||(e.kind==='skill-combo'&&elapsed>=lifetime))continue;
       const age=clamp(elapsed,0,lifetime);
       if(e.kind==='meteor-impact'){this.drawMeteorStage(e,age,true);continue;}
       if (e.nativeFx) {

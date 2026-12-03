@@ -2,7 +2,7 @@
 
 A routed skill uses a verified Ragnarok animation or a verified original component. A sample-only effect is not a playable skill. Passive skills are omitted because they do not cast.
 
-85 of 196 active skills have an original-art route.
+88 of 196 active skills have an original-art route.
 
 ## Original-art routes
 
@@ -33,9 +33,12 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Cure (`cure`)
 - Demonstration (`demonstration`)
 - Desperado (`gunslinger_desperado`)
+- Detoxify (`detoxify`)
 - Devotion (`devotion`)
 - Double Strafe (`double_strafe`)
+- Enchant Poison (`enchant_poison`)
 - Endure (`endure`)
+- Envenom (`envenom`)
 - Fire Ball (`fire_ball`)
 - Fire Bolt (`fire_bolt`)
 - Fire Wall (`fire_wall`)
@@ -114,7 +117,6 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Counter Kick (`tk_counter`)
 - Cross Impact (`cross_impact`)
 - Dance of Vigour (`dance_of_vigour`)
-- Detoxify (`detoxify`)
 - Diamond Dust (`diamond_dust`)
 - Dispell (`dispell`)
 - Dissonance (`dissonance`)
@@ -123,9 +125,7 @@ A routed skill uses a verified Ragnarok animation or a verified original compone
 - Dragon Breath (`dragon_breath`)
 - Earth Drive (`earth_drive`)
 - Enchant Deadly Poison (`edp`)
-- Enchant Poison (`enchant_poison`)
 - Endow Blade (`endow_blade`)
-- Envenom (`envenom`)
 - Eske (`sl_eske`)
 - Falcon Assault (`falcon_assault`)
 - Feint Bomb (`feint_bomb`)

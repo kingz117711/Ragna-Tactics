@@ -125,6 +125,18 @@ export class RoSkillVfx {
       }
       const impact=t-(reduced?0:flight+.125),book=route.layers[0];
       if(impact>=0)layer(book,reduced?1:Math.floor(impact*NATIVE_BOOKS[book].fps),x,y-14*camera,46,camera,1);
+    }else if(route.mode==='poison-particles' && t<route.seconds){
+      ctx.globalCompositeOperation='lighter';
+      const count=reduced?4:10;
+      for(let i=0;i<count;i++){
+        const angle=i*2.399963+Number(eventId)%7;
+        const age=reduced?t:t-i*.020;
+        if(age<0||age>=.78)continue;
+        const stage=age/.78,r=5+i%4*4;
+        const fade=Math.min(1,age/.15,(.78-age)/.28);
+        layer(route.book,0,x+Math.cos(angle)*r*camera,y-(10+(reduced?12:44*stage)+Math.sin(angle)*r*.35)*camera,
+          24+(i%3)*3,camera,fade*.82);
+      }
     }else if(route.mode==='original-texture' && t<route.seconds){
       const phase=t/route.seconds, p=reduced?.3:phase;
       const alpha=(reduced?.68:Math.min(1,.18+phase*9)*(1-phase)**.8);
@@ -185,7 +197,7 @@ export class RoSkillVfx {
   draw(ctx,id,point,elapsed,zoom,reduced=false,eventId=0,hits=1,from=null){
     const route=nativeSkill(id);
     if(!route)return false;
-    if(['fire-bolt','ice-bolt','fireball','arrows','soul-strike','heal','blessing','original-texture'].includes(route.mode))
+    if(['fire-bolt','ice-bolt','fireball','arrows','soul-strike','heal','blessing','poison-particles','original-texture'].includes(route.mode))
       return this.drawLayers(ctx,route,point,elapsed,zoom,reduced,eventId,hits,from);
     const b=NATIVE_BOOKS[route.book],index=nativeFrameAt(b,route,elapsed,eventId,reduced);
     if(index<0)return false;

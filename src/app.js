@@ -17,7 +17,7 @@ import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js
 import { gmPanel } from './gm.js';
 import { getSession, setSession, clearSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudPutSave, cloudLogout } from './auth.js';
 import { renderLoginScreen, renderGuildSelect } from './login.js';
-import { METEOR_GAP, METEOR_FALL, SONIC_HIT_GAP, SONIC_HIT_LIFE, SONIC_TOTAL_GAP } from './meteor-storm.js';
+import { METEOR_GAP, METEOR_FALL, SONIC_HIT_GAP, SONIC_HIT_LIFE, SONIC_COMBO_FINAL_LIFE, SONIC_VISUAL_SLASHES } from './meteor-storm.js';
 import { mountGmConsole, gmActionFor } from './gm-console.js';
 import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateTabChange } from './ui-motion.js';
 
@@ -3343,8 +3343,13 @@ function mountFxPlaytest(){
       }
     }else if(id==='sonic_blow'){
       sample('fx',point,'',cue.duration,cue);
-      for(let i=0;i<6;i++)sample('skill-hit',point,'36',SONIC_HIT_LIFE,null,{delay:i*SONIC_HIT_GAP,lane:i%3-1});
-      sample('skill-total',point,'Total 216',1.1,null,{delay:5*SONIC_HIT_GAP+SONIC_TOTAL_GAP});
+      let running=0;
+      for(let i=0;i<SONIC_VISUAL_SLASHES;i++){
+        const damage=[26,28,26,28,26,28,26,28][i],delay=i*SONIC_HIT_GAP,final=i===SONIC_VISUAL_SLASHES-1;
+        running+=damage;
+        sample('skill-slice',point,String(damage),SONIC_HIT_LIFE,null,{delay,lane:i%3-1});
+        sample(final?'skill-total':'skill-combo',point,String(running),final?SONIC_COMBO_FINAL_LIFE:SONIC_HIT_GAP,null,{delay});
+      }
     }else sample('fx',point,'',cue.duration,cue);
     void combatAudio.unlock().then(()=>combatAudio.play(id));
     const route=NATIVE_SKILLS[id];

@@ -122,10 +122,16 @@ texture and trail][soul], and [advanced Heal definitions][routes].
   whether an enemy is still inside that local radius and on connected
   floor. All five overlapping strikes together preserve the previous full
   per-target damage budget; uncovered strikes do not transfer damage.
-- Sonic Blow now shows the slashes one by one and prints one final total.
+- Sonic Blow shows eight classic-style visual slashes and a running gold total. The last slash turns that running number into the final total without a label.
   Those numbers add up to actual HP lost. The final number is display-only
   and does not apply damage or rewards again.
 
 Both examples are selectable in the guest FX panel with sample numbers.
 Actual Meteor Storm behavior also runs through the combat engine and
 survives a valid save/load during the cast.
+
+This pass also routes Envenom, Enchant Poison, and Detoxify to their
+original client particle texture and distinct poison/cleansing tints.
+Sonic Blow's cumulative display follows the client implementation:
+[per-hit damage and final combo digit](https://github.com/MrAntares/roBrowserLegacy/blob/master/src/Engine/MapEngine/Entity.js#L1677-L1716).
+Meteor Storm retains separate landed strikes, not a cast-wide combo.

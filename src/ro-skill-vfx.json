@@ -642,6 +642,30 @@
       "recipient": true,
       "ringScale": 1.35,
       "art": "client healing rings"
+    },
+    "envenom": {
+      "book": "poison-particle",
+      "anchor": "target",
+      "label": "Envenom",
+      "art": "client particle texture",
+      "mode": "poison-particles",
+      "seconds": 1
+    },
+    "enchant_poison": {
+      "book": "poison-particle",
+      "anchor": "caster",
+      "label": "Enchant Poison",
+      "art": "client particle texture",
+      "mode": "poison-particles",
+      "seconds": 1
+    },
+    "detoxify": {
+      "book": "detox-particle",
+      "anchor": "caster",
+      "label": "Detoxify",
+      "art": "client particle texture",
+      "mode": "poison-particles",
+      "seconds": 1
     }
   },
   "books": {
@@ -3004,7 +3028,7 @@
       "sha256": "79dd0d398e2fe4b5b28b22967783dd288acd0999eb4847fbc69ff91907a074a0"
     },
     "vermilion": {
-      "file": "vermilion-cleaned.webp",
+      "file": "vermilion-rounded.webp",
       "n": 27,
       "cols": 5,
       "rows": 6,
@@ -3130,8 +3154,8 @@
           }
         ]
       },
-      "bytes": 174074,
-      "sha256": "1bf00e1e2adce6b21c40ae974cce40b52eaf867e66efecd6a75c8161ba053f28"
+      "bytes": 132306,
+      "sha256": "7d39f4d1dc1177794ba28143a1a7106865e15797b1442cab4b1aa69544a165d5"
     },
     "meteor-strike": {
       "file": "meteor-strike.webp",
@@ -4228,6 +4252,62 @@
       },
       "bytes": 1774,
       "sha256": "b28ff01e8072213db814a01e340c4c9aa0f90c19dc5bb802699ddc87546379b0"
+    },
+    "poison-particle": {
+      "file": "poison-particle.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 57,
+      "h": 58,
+      "fps": 10,
+      "u": 0.6444444444444445,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/pok1.tga",
+        "blob": "781de9e56c47f24779da1c0979025ec60438e678",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/pok1.tga",
+            "canonicalPath": "data/texture/effect/pok1.tga",
+            "blob": "781de9e56c47f24779da1c0979025ec60438e678",
+            "sha256": "4e49d27462e514ead1ad58d5601a5881f26d1ca8ccced1f86993547f7aa13025"
+          }
+        ]
+      },
+      "bytes": 2164,
+      "sha256": "c32d19a82e2a7a75366a83aee112c0ef569176f25e68bd0e83a0e2cdef7f8b14"
+    },
+    "detox-particle": {
+      "file": "detox-particle.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 57,
+      "h": 58,
+      "fps": 10,
+      "u": 0.6444444444444445,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/pok1.tga",
+        "blob": "781de9e56c47f24779da1c0979025ec60438e678",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/pok1.tga",
+            "canonicalPath": "data/texture/effect/pok1.tga",
+            "blob": "781de9e56c47f24779da1c0979025ec60438e678",
+            "sha256": "4e49d27462e514ead1ad58d5601a5881f26d1ca8ccced1f86993547f7aa13025"
+          }
+        ]
+      },
+      "bytes": 2166,
+      "sha256": "548c4fffaf1775a7852e8a7580e470d3e43a6abee2db3c1ba5b5ba509e128523"
     }
   }
 }

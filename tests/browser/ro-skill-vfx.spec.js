@@ -124,7 +124,7 @@ test('Lord of Vermilion uses additive art with no opaque frame edge',async({page
     const renderer=window.__ragnaDebug.renderer, img=renderer.roSkillVfx.images.get('vermilion');
     const c=document.createElement('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;
     const ctx=c.getContext('2d');ctx.drawImage(img,0,0);
-    let max=0, opaque=0;
+    let max=0, opaque=0, outer=0;
     for(let i=0;i<n;i++){
       const x=i%cols*w,y=Math.floor(i/cols)*h;
       const pix=ctx.getImageData(x,y,w,h).data;
@@ -132,6 +132,7 @@ test('Lord of Vermilion uses additive art with no opaque frame edge',async({page
       for(let v=0;v<h;v++)for(let u=0;u<w;u++){
         const a=pix[4*(v*w+u)+3]; opaque=Math.max(opaque,a);
         if(!u||!v||u===w-1||v===h-1)rim.push(a);
+        if(Math.hypot((u-(w-1)/2)/(w/2),(v-(h-1)/2)/(h/2))>=1)outer=Math.max(outer,a);
       }
       rim.sort((a,b)=>a-b);max=Math.max(max,rim[Math.floor(rim.length*.9)]);
     }
@@ -141,9 +142,10 @@ test('Lord of Vermilion uses additive art with no opaque frame edge',async({page
       if(source===img)window.roVermilionBlend=root.globalCompositeOperation;
       return draw(source,...args);
     };
-    return {max,opaque};
+    return {max,opaque,outer};
   });
   expect(stats.max).toBe(0);
+  expect(stats.outer).toBe(0);
   expect(stats.opaque).toBe(255);
   await page.getByRole('button',{name:'Play effect'}).click();
   await page.waitForFunction(()=>window.roVermilionBlend==='lighter');

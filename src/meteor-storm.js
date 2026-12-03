@@ -5,7 +5,7 @@ export const METEOR_GAP=.24;
 export const METEOR_FALL=.8;
 export const METEOR_RADIUS=3.7;
 export const SONIC_HIT_GAP=.13;
-export const SONIC_TOTAL_GAP=.50;
+export const SONIC_COMBO_FINAL_LIFE=1.05;
 export const SONIC_HIT_LIFE=.46;
 
 export function meteorLandingPoints(centre,caster,isValid) {
@@ -30,9 +30,9 @@ export function meteorDamageShare(fullDamage,index) {
   return Math.floor(fullDamage*(index+1)/METEOR_COUNT)-Math.floor(fullDamage*index/METEOR_COUNT);
 }
 
-// The six Sonic Blow slash marks are presentation. Existing skill resolution
+// The eight Sonic Blow slash marks are presentation. Existing skill resolution
 // still rolls and applies only its original one or two damage packets.
-export const SONIC_VISUAL_SLASHES=6;
+export const SONIC_VISUAL_SLASHES=8;
 export function sonicDamageShares(damage,pieces) {
   return Array.from({length:pieces},(_,i)=>
     Math.floor(damage*(i+1)/pieces)-Math.floor(damage*i/pieces)).filter(value=>value>0);

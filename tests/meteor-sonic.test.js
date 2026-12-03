@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createGame,command,stats,advance} from '../src/sim.js';
 import {encodeSave,decodeSave,validateState} from '../src/persistence.js';
 import {onFloor,clearFloorLine} from '../src/dungeon-navigation.js';
-import {METEOR_COUNT,METEOR_FALL,METEOR_GAP,METEOR_RADIUS,SONIC_HIT_GAP,SONIC_TOTAL_GAP,meteorDamageShare} from '../src/meteor-storm.js';
+import {METEOR_COUNT,METEOR_FALL,METEOR_GAP,METEOR_RADIUS,SONIC_HIT_GAP,SONIC_VISUAL_SLASHES,meteorDamageShare} from '../src/meteor-storm.js';
 
 function prep(job,skill,rank=10){
   const s=createGame(41),c=s.characters[0],mapId='meadow';
@@ -69,20 +69,27 @@ test('queued Meteor Storm survives save, reload and offline ticking without repl
   assert.throws(()=>validateState(malformed.s),/invalid/);
 });
 
-test('Sonic Blow popups match real landed hits and a delayed total never damages twice',()=>{
+test('Sonic Blow popups match real landed hits and a cumulative total never damages twice',()=>{
   const {s,c,a}=prep('assassin','sonic_blow');
   const hp=a.hp, sp=c.sp;
   s.seed=1;
   assert.equal(command(s,{type:'skill',ids:[c.id]}),null);
-  const hits=s.effects.filter(e=>e.kind==='skill-hit');
-  assert.equal(hits.length,6);
+  const hits=s.effects.filter(e=>e.kind==='skill-slice');
+  assert.equal(hits.length,SONIC_VISUAL_SLASHES);
   assert.ok(hits.every((e,i)=>Math.abs((e.delay??0)-i*SONIC_HIT_GAP)<1e-8));
   const summary=s.effects.filter(e=>e.kind==='skill-total');
   assert.equal(summary.length,1);
   const actual=hp-a.hp;
   assert.equal(actual,hits.reduce((sum,e)=>sum+Number(e.text),0));
-  assert.equal(summary[0].text,'Total '+actual);
-  assert.equal(summary[0].delay,(hits.length-1)*SONIC_HIT_GAP+SONIC_TOTAL_GAP);
+  assert.equal(summary[0].text,String(actual));
+  const combo=s.effects.filter(e=>['skill-combo','skill-total'].includes(e.kind));
+  let running=0;
+  assert.equal(combo.length,hits.length);
+  for(const [i,hit] of hits.entries()){
+    running+=Number(hit.text);
+    assert.equal(combo[i].text,String(running));
+    assert.equal(combo[i].delay??0,hit.delay??0);
+  }
   assert.ok(c.sp<sp);
   assert.ok(!s.effects.some(e=>e.kind==='skill-critical'),'display must not introduce skill critical rolls');
   advance(s,2,{effects:true});
@@ -93,10 +100,10 @@ test('Sonic Blow total does not count overkill or extra strikes after death',()=
   const {s,c,a}=prep('assassin','sonic_blow');
   a.hp=10;
   assert.equal(command(s,{type:'skill',ids:[c.id]}),null);
-  const slashes=s.effects.filter(e=>e.kind==='skill-hit');
-  assert.equal(slashes.length,3,'only the visually subdivided first roll landed');
+  const slashes=s.effects.filter(e=>e.kind==='skill-slice');
+  assert.equal(slashes.length,4,'only the visually subdivided first roll landed');
   assert.equal(slashes.reduce((sum,e)=>sum+Number(e.text),0),10);
-  assert.equal(s.effects.find(e=>e.kind==='skill-total').text,'Total 10');
+  assert.equal(s.effects.find(e=>e.kind==='skill-total').text,'10');
 });
 
 test('a mob walking into the last impact gets only that meteor damage',()=>{
@@ -115,15 +122,15 @@ test('a mob walking into the last impact gets only that meteor damage',()=>{
 });
 
 
-test('Sonic Blow shows six slash marks even at rank one, suppressing zero shares',()=>{
+test('Sonic Blow shows eight slash marks even at rank one, suppressing zero shares',()=>{
   for(const hp of [10000,2]){
     const {s,c,a}=prep('assassin','sonic_blow',1);
     a.hp=hp;
     assert.equal(command(s,{type:'skill',ids:[c.id]}),null);
-    const slashes=s.effects.filter(e=>e.kind==='skill-hit');
-    assert.equal(slashes.length,hp===2?2:6);
+    const slashes=s.effects.filter(e=>e.kind==='skill-slice');
+    assert.equal(slashes.length,hp===2?2:SONIC_VISUAL_SLASHES);
     assert.ok(slashes.every(e=>Number(e.text)>0));
     assert.equal(slashes.reduce((sum,e)=>sum+Number(e.text),0),hp-a.hp);
-    assert.equal(s.effects.find(e=>e.kind==='skill-total').text,'Total '+(hp-a.hp));
+    assert.equal(s.effects.find(e=>e.kind==='skill-total').text,String(hp-a.hp));
   }
 });

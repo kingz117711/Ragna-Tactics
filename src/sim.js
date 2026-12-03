@@ -1,4 +1,4 @@
-import {METEOR_GAP,METEOR_FALL,METEOR_RADIUS,SONIC_HIT_GAP,SONIC_TOTAL_GAP,SONIC_HIT_LIFE,SONIC_VISUAL_SLASHES,meteorDamageShare,meteorLandingPoints,sonicDamageShares} from './meteor-storm.js';
+import {METEOR_GAP,METEOR_FALL,METEOR_RADIUS,SONIC_HIT_GAP,SONIC_COMBO_FINAL_LIFE,SONIC_HIT_LIFE,SONIC_VISUAL_SLASHES,meteorDamageShare,meteorLandingPoints,sonicDamageShares} from './meteor-storm.js';
 import {nativeFxCue,nativeSkill} from './ro-skill-vfx.js';
 import {fieldRespawnDelay} from './field-respawn.js';
 import {AREA_HUNTS,DENSITY_TRIAL,EXTRA_HUNT_PACKS,TRIPLE_DENSITY,areaSlotPoint,firstAreaSlot,firstTripleSlot,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
@@ -2197,27 +2197,30 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const sonic=def.id==='sonic_blow';
   for (const m of victims) {
     let total=0;
-    let visibleSlashes=0;
+    const sonicShares=[];
     for (let hit = 0; hit < hits; hit++) {
       if (m.hp <= 0) break;
       const value = (power * skillValue(def, rank) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower) * affinityMultiplier(def.element, m.kind);
       const result=damage(s,c,m,value,st.range+(def.radius||0),'skill-hit',
-        sonic ? {actual:true,hideHit:true,presentation:{delay:visibleSlashes*SONIC_HIT_GAP,duration:SONIC_HIT_LIFE,lane:visibleSlashes%3-1}} : null);
+        sonic ? {actual:true,hideHit:true} : null);
       if (!result) break;
       if(sonic){
         const prior=Math.round(total);
         total+=result;
         const shares=Math.max(1,Math.floor((hit+1)*SONIC_VISUAL_SLASHES/hits)-Math.floor(hit*SONIC_VISUAL_SLASHES/hits));
-        for(const share of sonicDamageShares(Math.round(total)-prior,shares)){
-          effect(s,m.mapId,m.x,m.y,String(share),'skill-hit',null,null,null,
-            {delay:visibleSlashes*SONIC_HIT_GAP,duration:SONIC_HIT_LIFE,lane:visibleSlashes%3-1});
-          visibleSlashes++;
-        }
+        sonicShares.push(...sonicDamageShares(Math.round(total)-prior,shares));
       }
       landed++;
     }
-    if(sonic&&visibleSlashes)effect(s,m.mapId,m.x,m.y,'Total '+Math.round(total),'skill-total',null,null,null,
-      {delay:(visibleSlashes-1)*SONIC_HIT_GAP+SONIC_TOTAL_GAP});
+    let running=0;
+    for (const [index,share] of sonicShares.entries()) {
+      const delay=index*SONIC_HIT_GAP, final=index===sonicShares.length-1;
+      running+=share;
+      effect(s,m.mapId,m.x,m.y,String(share),'skill-slice',null,null,null,
+        {delay,duration:SONIC_HIT_LIFE,lane:index%3-1});
+      effect(s,m.mapId,m.x,m.y,String(running),final?'skill-total':'skill-combo',null,null,null,
+        {delay,duration:final?SONIC_COMBO_FINAL_LIFE:SONIC_HIT_GAP});
+    }
     if (m.hp <= 0) continue;
     applySkillStatus(s, c, def, m, rank);
     // Area and control skills hold the pack back; hard control buys real time.
