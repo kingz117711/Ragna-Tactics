@@ -114,7 +114,9 @@ function hubMarkup(activeId) {
   if (!activeId) return '';
   const group = HUB_GROUPS.find(entries => entries.some(([id]) => id === activeId));
   if (!group) return '';
-  return `<nav class="hub-tabs" aria-label="Hub sections">${group.map(([id, label]) => `<button type="button" data-hub-tab="${id}" ${id === activeId ? 'aria-current="page"' : ''}>${label}</button>`).join('')}</nav>`;
+  const journal = group === HUB_GROUPS[1];
+  const glyphs = {world:'⌖',atlas:'◇',guide:'◉',book:'▤',guild:'✦'};
+  return `<nav class="hub-tabs${journal ? ' journal-tabs' : ''}" aria-label="Hub sections">${group.map(([id, label]) => `<button type="button" data-hub-tab="${id}" ${id === activeId ? 'aria-current="page"' : ''}>${journal ? `<span class="journal-tab-glyph" aria-hidden="true">${glyphs[id]}</span>` : ''}<span>${label}</span></button>`).join('')}</nav>`;
 }
 function html(id, content) { const el = $(id); if (el && el.innerHTML !== content) el.innerHTML = content; }
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500); }
@@ -240,20 +242,26 @@ function atlasResults() {
   })).filter(region => region.destinations.length);
   const count = regions.reduce((total, region) => total + region.destinations.length, 0);
   $('atlas-browse').hidden = Boolean(query);
+  $('atlas-route-rail').hidden = Boolean(query) || !regions.length;
   $('atlas-results-count').textContent = count + (count === 1 ? ' destination' : ' destinations');
   const selectedRegion = regions.find(r => r.id === atlasRegion) || regions[0];
   if (selectedRegion) atlasRegion = selectedRegion.id;
-  html('atlas-browse', regions.map(r => `<button type="button" class="atlas-region-chip" data-atlas-region="${esc(r.id)}" aria-pressed="${r.id === atlasRegion}" style="--region-ink:${r.color}">${esc(r.name)} <small>${r.destinations.length}</small></button>`).join(''));
+  html('atlas-browse', regions.map(r => {
+    const routeNo = ATLAS_REGIONS.findIndex(region => region.id === r.id) + 1;
+    const low = Math.min(...r.destinations.map(map => map.min)), high = Math.max(...r.destinations.map(map => map.max));
+    return `<button type="button" class="atlas-region-chip" data-atlas-region="${esc(r.id)}" aria-pressed="${r.id === atlasRegion}" style="--region-ink:${r.color}"><span class="journal-route-no" aria-hidden="true">${String(routeNo).padStart(2,'0')}</span><span class="journal-route-label"><strong>${esc(r.name)}</strong><small>Lv. ${low}–${high} · ${r.destinations.length} ${r.destinations.length===1 ? 'field' : 'fields'}</small></span><span aria-hidden="true" class="journal-route-chevron">›</span></button>`;
+  }).join(''));
   html('atlas-results', selectedRegion ? (query ? regions : [selectedRegion]).map(selectedRegion => `
     <section class="atlas-region" style="--region-ink:${selectedRegion.color}" aria-labelledby="atlas-${selectedRegion.id}">
-      <header><h3 id="atlas-${selectedRegion.id}">${esc(selectedRegion.name)}</h3><p>${selectedRegion.destinations.length} destinations · Select a map to ${atlasFromDeployment ? 'choose it' : 'view it'}</p></header>
+      <header class="journal-region-heading"><div><span class="journal-eyebrow">REGION DOSSIER</span><h3 id="atlas-${selectedRegion.id}">${esc(selectedRegion.name)}</h3></div><span class="journal-region-total">${selectedRegion.destinations.length} ${selectedRegion.destinations.length===1 ? 'destination' : 'destinations'}</span></header>
       <div class="atlas-maps">${selectedRegion.destinations.map(map => {
         const live = MAPS[map.id], current = map.id === renderer.mapId;
         const countHere = state.characters.filter(c => c.mapId === map.id).length;
-        const content = `<img class="atlas-field-preview" src="${mapPreview(esc(map.id))}" loading="lazy" decoding="async" alt="">
-          <span class="atlas-map-meta"><span>${esc(map.type)} · Lv. ${map.min}–${map.max}</span><span class="atlas-status ${live ? 'is-live' : ''}">${current ? 'Viewing' : live ? 'Playable' : 'Planned'}</span></span>
+        const content = `<span class="journal-field-art"><img class="atlas-field-preview" src="${mapPreview(esc(map.id))}" loading="lazy" decoding="async" alt=""></span>
+          <span class="journal-field-copy"><span class="atlas-map-meta"><span>${esc(map.type)} · Lv. ${map.min}–${map.max}</span><span class="atlas-status ${live ? 'is-live' : ''}">${current ? 'Viewing' : live ? 'Open' : 'Planned'}</span></span>
           <strong class="atlas-map-title">${esc(map.name)}</strong><span class="atlas-map-note">${esc(map.note)}</span>
-          <span class="atlas-map-footer"><span>${countHere ? countHere + (countHere === 1 ? ' adventurer' : ' adventurers') : ''}</span><span>${atlasFromDeployment ? 'Choose map' : 'View field'} ↗</span></span>`;
+          ${countHere ? `<span class="journal-field-party">${countHere} ${countHere===1 ? 'adventurer' : 'adventurers'} here</span>` : ''}</span>
+          ${live ? `<span class="journal-field-action" aria-hidden="true"><span>${atlasFromDeployment ? 'Choose' : 'View'}</span> ↗</span>` : ''}`;
         return live ? `<button type="button" class="atlas-map ${current ? 'atlas-current' : ''}" data-atlas-destination="${esc(map.id)}" data-atlas-map="${esc(map.id)}" ${current ? 'aria-current="location"' : ''}>${content}</button>` : `<article class="atlas-map" data-atlas-destination="${esc(map.id)}">${content}</article>`;
       }).join('')}</div>
     </section>`).join('') : '<p class="atlas-empty">No destinations match. Try another search or level range.</p>');
@@ -274,7 +282,13 @@ function showAtlas(fromDeployment = false) {
   atlasRegion = regionForMap(fromDeployment ? deploymentDraft?.destination : renderer.mapId)?.id || ATLAS_REGIONS[0].id;
   atlasQuery = ''; atlasLevel = ''; atlasPlayable = false;
   const live = Object.keys(MAPS).length;
-  showModal('World atlas', `<div class="atlas-intro"><p>Find your next adventure across ${ATLAS_REGIONS.length} regions. Select a map to ${fromDeployment ? 'choose your destination' : 'view the field'}.</p><span>${live} playable maps</span></div>
+  const routeId = fromDeployment && MAPS[deploymentDraft?.destination] ? deploymentDraft.destination : renderer.mapId;
+  const route = MAPS[routeId], region = regionForMap(routeId);
+  showModal('World atlas', `<section class="journal-atlas-hero" aria-label="Current route">
+      <div class="journal-atlas-hero-copy"><span class="journal-eyebrow">${fromDeployment ? 'PROPOSED DEPLOYMENT' : 'CURRENT FIELD'} · ${esc(region?.name || 'World Atlas')}</span>
+      <h3>${esc(route.name)}</h3><p>${fromDeployment ? 'Choose a destination for this expedition.' : 'Browse a region and inspect a field. Viewing does not move your party.'}</p></div>
+      <img src="${mapPreview(routeId)}" alt="" decoding="async"><div class="journal-atlas-stamp" aria-label="Atlas coverage"><strong>${live}</strong><span>OPEN FIELDS</span></div>
+    </section>
     <div class="atlas-controls">
       <label class="atlas-search">Search <input id="atlas-search" type="search" placeholder="Map, monster or area" autocomplete="off"></label>
       <label>Recommended level <select id="atlas-level"><option value="">All levels</option>${ATLAS_LEVELS.map(([min, max], index) => `<option value="${index}">Lv. ${min}–${max}</option>`).join('')}</select></label>
@@ -282,7 +296,7 @@ function showAtlas(fromDeployment = false) {
       <span id="atlas-results-count" role="status"></span>
     </div>
     ${fromDeployment ? '<button type="button" class="atlas-back" data-atlas-back>← Back to deployment</button>' : ''}
-    <div class="atlas-layout"><nav id="atlas-browse" class="atlas-region-chips" aria-label="Map regions"></nav><div id="atlas-results"></div></div>`, 'EXPEDITION PLANNER', { hub: fromDeployment ? null : 'atlas' });
+    <div class="atlas-layout"><aside id="atlas-route-rail" class="journal-route-rail"><div class="journal-rail-head"><span class="journal-eyebrow">ROUTE INDEX</span><small>${ATLAS_REGIONS.length} regions</small></div><nav id="atlas-browse" class="atlas-region-chips" aria-label="Map regions"></nav></aside><div id="atlas-results"></div></div>`, 'EXPEDITION PLANNER', { hub: fromDeployment ? null : 'atlas' });
   modal.classList.add('atlas-dialog','world-hub-dialog');
   modal.scrollTop=0; $('modal-body').scrollTop=0;
   $('atlas-search').oninput = event => { atlasQuery = event.target.value; atlasResults(); };
@@ -1121,6 +1135,18 @@ function guildPanel() {
     <h3>Expedition Quest Chain</h3>${quest}${modalError}`, 'GUILD & PROGRESSION', { hub: 'guild' });
   $('guild-form').onsubmit = event => { event.preventDefault(); if (issue({ type: 'guild-rename', name: $('guild-name').value }, { quiet: true })) guildPanel(); };
 }
+// Shared visual frame for the Camp stations. The existing modal owns navigation,
+// keyboard focus and dismissal; workshop controls stay in their original forms.
+function campJournal(station, chapter, name, copy, icon, counts, body) {
+  return `<div class="camp-station camp-station--${esc(station)}"><header class="camp-banner">
+    <div class="camp-banner-main"><div class="camp-banner-emblem">${icon ? `<img src="${esc(icon)}" alt="" width="42" height="42">` : ''}</div>
+    <div><span class="camp-kicker">Camp journal <span aria-hidden="true">/</span> ${esc(chapter)}</span><h3>${esc(name)}</h3><p>${esc(copy)}</p></div></div>
+    <dl class="camp-ledger">${counts.map(([label,value,key])=>`<div><dt>${esc(label)}</dt><dd${key ? ` data-camp-count="${esc(key)}"` : ''}>${esc(value)}</dd></div>` ).join('')}</dl>
+    </header><div class="camp-station-body">${body}</div></div>`;
+}
+function campDeskHeading(code, name, note='') {
+  return `<header class="camp-desk-heading"><span class="camp-stamp">${esc(code)}</span><div><h3>${esc(name)}</h3>${note ? `<p>${esc(note)}</p>` : ''}</div></header>`;
+}
 // Native disclosure supports hover summaries, keyboard, and touch without
 // registering new transaction handlers or attaching tooltips to disabled actions.
 function itemPreview(name, icon, summary, notes=[]) {
@@ -1178,7 +1204,16 @@ function shop() {
   const sellBack = `<section class="shop-band shop-sellback"><h3>Sell back · ${Math.round(SELL_RATE * 100)}% of the buy price</h3><p class="tiny muted">Unworn equipment from shared storage. Set pieces and high-level gear sell for the same rule.</p>${sellRows}</section>`;
   const potions = `<section class="shop-band shop-potions"><h3>Red Potions · ${POTION_PRICE}z each</h3><p class="tiny muted">Each adventurer carries up to ${MAX_POTIONS}. Field enemies sometimes drop one for whoever lands the kill.</p><div class="shop-potion-grid">${state.characters.map(potionRow).join('')}</div></section>`;
   const bluePotions = `<section class="shop-band shop-potions"><h3>Shared Consumables</h3>${itemPreview(ITEMS.blue_potion.name,supplyIconPath(ITEMS.blue_potion.roId),`${number(state.inventory.items.blue_potion || 0)} in shared bag · ${number(BLUE_POTION_PRICE)}z each`,[`Restores ${ITEMS.blue_potion.amount} SP when the adventurer reaches their auto-use threshold.`])}<button type="button" data-buy-blue-potion ${state.inventory.zeny < BLUE_POTION_PRICE ? 'disabled' : ''}>Buy Blue Potion · ${BLUE_POTION_PRICE}z</button></section>`;
-  showModal('Camp merchant', `<p>Genuine Ragnarok Online equipment up to Base Lv. 80. Set pieces and higher-level gear are farmed from the field, not sold. Bought gear goes to shared storage and is equipped from an adventurer's sheet at camp.</p><p class="shop-purse">Zeny · ${number(state.inventory.zeny)}</p>${potions}${bluePotions}${sellBack}<div class="shop-tabs">${slots.map(slot => `<button data-shop-slot="${slot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(GEAR_SLOTS[slot])}</button>`).join('')}</div>${grid || '<p>No stock in this slot.</p>'}${modalError}`, 'TOWN · MERCHANT', { hub: 'merchant' });
+  const rack = groups.reduce((n, {items}) => n + items.length, 0);
+  const tabs = `<div class="shop-tabs" role="group" aria-label="Choose equipment rack">${slots.map(slot => `<button type="button" data-shop-slot="${slot}" aria-pressed="${slot === shopSlot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(GEAR_SLOTS[slot])}</button>`).join('')}</div>`;
+  const counter=`<div class="camp-desk camp-desk--merchant"><section class="camp-panel" aria-label="Equipment for sale">
+      ${campDeskHeading('01', 'Equipment racks', 'Inspect gear up to Base Lv. 80 before buying.')}${tabs}${grid || '<p>No stock in this slot.</p>'}</section>
+      <aside class="camp-trade-side"><section class="camp-panel">${campDeskHeading('02', 'Supply counter', 'Restock adventurers and the shared bag.')}${potions}${bluePotions}</section>
+      <section class="camp-panel">${campDeskHeading('03', 'Trade-in desk')}${sellBack}</section></aside></div>${modalError}`;
+  showModal('Camp merchant',campJournal('merchant','01 / TRADE','Provisioner’s Counter',
+    'Buy equipment for your guild, restock potions, or trade in unworn gear. Set pieces and higher-level gear come from the field.',
+    gearIconPath(GEAR_ITEMS.sword),[['Guild purse',`${number(state.inventory.zeny)}z`],['Items in rack',number(rack)],['Unworn gear',number(sellable.length)]],counter),
+    'CAMP STATION · MERCHANT', {hub:'merchant'});
 }
 const characterPages = [
   ['overview', 'Overview'], ['gear', 'Equipment'], ['skills', 'Skills'], ['stats', 'Stats'], ['job', 'Job path'],
@@ -1979,7 +2014,7 @@ function worldOverview(view = 'fields') {
       <div class="world-map-units"><p class="world-empty">No adventurers here</p></div>
     </section>`
   ).join('') + units : units;
-  showModal('World overview',`<div class="monitor-summary">
+  showModal('World overview',`<header class="journal-monitor-intro"><div><span class="journal-eyebrow">EXPEDITION WATCH</span><h3>Live orders &amp; field reports</h3></div><p>Viewing <strong>${esc(MAPS[renderer.mapId].name)}</strong></p></header><div class="monitor-summary">
       <div><small>Deployed</small><strong id="monitor-deployed"></strong></div>
       <div><small>Active Fields</small><strong id="monitor-active"></strong></div>
       <div><small>Needs Attention</small><strong id="monitor-alerts"></strong></div>
@@ -2128,7 +2163,7 @@ function bountyBoard({ refresh = false } = {}) {
       </div>
       <div class="bounty-rewards">
         <span class="bounty-reward-chip is-zeny">${number(bounty.zeny)} Zeny</span>
-        <span class="bounty-reward-chip">+ ${esc(EQUIPMENT[bounty.item].name)}</span>
+        <span class="bounty-reward-chip camp-contract-reward">${relicPreviewIcon(bounty.item) ? `<img src="${esc(relicPreviewIcon(bounty.item))}" alt="" width="18" height="18" loading="lazy">` : ''}+ ${esc(EQUIPMENT[bounty.item].name)}</span>
       </div>
       ${progressMarkup}
       <div class="detail-actions">${controls}</div>
@@ -2137,10 +2172,17 @@ function bountyBoard({ refresh = false } = {}) {
   if (refresh) {
     html('bounty-board', rows);
     html('bounty-slots-summary', slotPill);
+    const readyLedger=modal.querySelector('.camp-station--bounties [data-camp-count="claimable"]');
+    if (readyLedger) readyLedger.textContent=number((state.bounties||[]).filter(entry=>entry.kills >= BOUNTIES[entry.id].count).length);
     return;
   }
-  const body = `<div class="hub-lead-banner"><p>Hold up to ${MAX_CONTRACTS} hunting contracts simultaneously. Kills from any deployed adventurer or party count automatically — including offline expeditions.</p><div id="bounty-slots-summary" class="bounty-slots-pill">${slotPill}</div></div><div id="bounty-board" class="bounty-grid">${rows}</div>${modalError}`;
-  showModal('Bounty board', body, 'HUNTING CONTRACTS', { hub: 'bounties' });
+  const readyCount=(state.bounties||[]).filter(entry=>entry.kills >= BOUNTIES[entry.id].count).length;
+  const body=`<section class="camp-panel camp-contracts">${campDeskHeading('01','Posted Hunts','Kills from any deployed team count while a contract is held.')}
+    <div id="bounty-slots-summary" class="bounty-slots-pill">${slotPill}</div><div id="bounty-board" class="bounty-grid">${rows}</div></section>${modalError}`;
+  showModal('Bounty board',campJournal('bounties','04 / CONTRACTS','Contract Board',
+    'Accept a posted hunt, follow its progress, and claim the listed reward when the contract is complete.',
+    relicPreviewIcon('training'),[['Active contracts',`${held.size} / ${MAX_CONTRACTS}`],['Ready to claim',number(readyCount),'claimable'],['Posted hunts',number(Object.keys(BOUNTIES).length)]],body),
+    'CAMP STATION · HUNTING CONTRACTS', {hub:'bounties'});
 }
 
 function storage() {
@@ -2234,28 +2276,19 @@ function storage() {
     `<article class="vault-relic-card">${itemPreview(EQUIPMENT[id].name,relicPreviewIcon(id),`${number(count)} stored`,[EQUIPMENT[id].description,id === 'training' ? 'Starter weapon.' : `Refines with ${EQUIPMENT[id].refineMaterial || 'materials listed at camp'}.`])}</article>`
   ).join('')}</div>`;
 
-  showModal('Forge & Vault · The fruits of your adventures', `<div class="vault-kpi-grid">
-      <div class="hub-kpi-card is-zeny"><small>Guild Treasury</small><strong>${number(state.inventory.zeny)}z</strong></div>
-      <div class="hub-kpi-card is-accent"><small>Smithy Fee</small><strong>${hasBlacksmith ? '−50% Active' : 'Standard'}</strong></div>
-      <div class="hub-kpi-card"><small>Field Materials</small><strong>${number(totalMaterials)}</strong></div>
-      <div class="hub-kpi-card"><small>Stored Relics</small><strong>${number(totalRelics)}</strong></div>
-    </div>
-    <h3>Prontera Smithy · Craft Insignias</h3>
-    <p class="tiny muted">A Blacksmith resting at camp halves the Zeny fee. Crafted insignias can be refined and socketed at camp. Experimental long-term recipes are pending balance playtesting.</p>
-    ${recipes}
-    <h3>Field Miniboss Tokens · Experimental</h3>
-    <p class="tiny muted">Tokens are field-bound: a token earned in one region buys that region's band of armaments. Retired minibosses keep their fields' tokens alive through the field MVP encounter.</p>
-    ${tokenRows}${untouchedNote}
-    <h3>Field MVP Clears · Experimental</h3>
-    <p class="tiny muted">Each MVP pays one owner reward per cleared window, with a one-time first-clear bonus. Encounters are not enabled in normal play yet.</p>
-    ${mvpRows}
-    <h3>Gathered Field Materials</h3>
-    ${materialsMarkup}
-    <h3>Insignias &amp; MVP Relics</h3>
-    <p class="tiny muted">Field enemies can drop insignias, and Baphomet guarantees a Sanctuary relic.</p>
-    ${relicsMarkup}
-    <h3>Monster Cards</h3>
-    ${cardRows()}${modalError}`, 'PRONTERA FORGE & SHARED VAULT', { hub: 'storage' });
+  const workbench=`<div class="camp-desk camp-desk--forge"><section class="camp-panel" aria-label="Forge recipes">
+      ${campDeskHeading('01', 'Smithing Bench', 'Craft an insignia when its materials and Zeny fee are covered.')}
+      <p class="tiny muted">A Blacksmith resting at camp halves the Zeny fee. Crafted insignias can be refined and socketed at camp.</p>${recipes}</section>
+      <aside class="camp-panel" aria-label="Vault storage">${campDeskHeading('02', 'Vault Shelves', 'Field materials and relics held in shared storage.')}
+        <h4>Gathered Field Materials</h4>${materialsMarkup}<h4>Insignias &amp; MVP Relics</h4>${relicsMarkup}</aside></div>
+    <section class="camp-panel camp-archive">${campDeskHeading('03', 'Reward Ledger')}
+      <h4>Field Miniboss Tokens · Experimental</h4><p class="tiny muted">Tokens are field-bound. Retired minibosses keep their fields’ tokens through the field MVP encounter.</p>${tokenRows}${untouchedNote}
+      <h4>Field MVP Clears · Experimental</h4><p class="tiny muted">Each MVP pays one reward per cleared window and a one-time first-clear bonus. These encounters are not enabled in normal play yet.</p>${mvpRows}
+      <h4>Monster Cards</h4>${cardRows()}</section>${modalError}`;
+  showModal('Forge & Vault · The fruits of your adventures',campJournal('forge','03 / SMITHY','Prontera Smithy',
+    'Check your stores, compare recipe costs, and forge at the bench when every requirement is met.',
+    relicPreviewIcon('frontier_emblem'),[['Guild treasury',`${number(state.inventory.zeny)}z`],['Smithy fee',hasBlacksmith?'−50%':'Standard'],['Field materials',number(totalMaterials)],['Stored relics',number(totalRelics)]],workbench),
+    'CAMP STATION · FORGE & VAULT', {hub:'storage'});
 }
 function preferredSlotForCharacter(c, item) {
   if (!item) return 'weapon';
@@ -2333,12 +2366,12 @@ function bag() {
   const worn=activeChar ? Object.entries(activeChar.gear || {}).filter(([,instance])=>instance && GEAR_ITEMS[instance.itemId]).map(([slot,instance])=>
     itemPreview(gearInstanceTitle(instance),gearIconPath(GEAR_ITEMS[instance.itemId]),`Equipped · ${GEAR_SLOTS[slot] || slot}`,equipmentPreviewNotes(instance,`Worn by ${activeChar.name}; not for sale from shared storage.`))
   ).join('') : '';
-  showModal('Insignias & Relics', `<div class="bag-summary"><div><span>Zeny</span><strong>${number(state.inventory.zeny)} Zeny</strong></div><div><span>Stored Gear</span><strong>${allInstances.length} items</strong></div><div><span>Adventurers</span><strong>${state.characters.length} / 5</strong></div></div>
+  const packed=`
     ${charPicker}
     <div class="bag-grid">
-      <section class="bag-section bag-section-wide">
+      <section class="bag-section bag-section-wide camp-panel">
         <div class="bag-section-head">
-          <h3>Equipment Bag (${allInstances.length})</h3>
+          ${campDeskHeading('01','Equipment Lockers',`Equipment Bag · ${number(allInstances.length)} stored`)}
           <div class="bag-head-btns">
             <button type="button" class="bag-open-equipment" data-bag-equipment ${selectedUnits.length !== 1 && !activeChar ? 'disabled' : ''}>Manage ${esc(activeChar?.name || 'selected adventurer')}’s gear</button>
             <button type="button" data-modal-action="shop">Camp Merchant ↗</button>
@@ -2351,10 +2384,14 @@ function bag() {
         ${worn ? `<h4>Equipped by ${esc(activeChar.name)}</h4><div class="bag-worn-previews">${worn}</div>` : ''}
         ${storedGear || refinedGear ? `<h4>Insignias &amp; Relics</h4>${storedGear}${refinedGear}` : ''}
       </section>
-      <section class="bag-section"><h3>Consumables · Red Potions</h3><p>Buy at the camp merchant or find in the field; characters use potions automatically according to their tactics.</p>${potions}</section>
-      <section class="bag-section"><h3>Materials &amp; Refinement Ores</h3>${materials}<h4>Refinement ores</h4>${refineOres}<h4>Advanced ore exchange</h4>${refineExchanges}</section>
-      <section class="bag-section bag-section-wide"><h3>Monster Cards</h3><p class="tiny muted">Genuine 300×400 Ragnarok Online card illustrations. Socket cards into slotted weapons/armor on an adventurer’s Gear tab at camp.</p>${cardRows()}</section>
-    </div>${modalError}`, 'INVENTORY', { hub: 'bag' });
+      <section class="bag-section camp-panel">${campDeskHeading('02','Travel Supplies','Consumables · Red Potions')}<p>Buy at the camp merchant or find in the field; characters use potions automatically according to their tactics.</p>${potions}</section>
+      <section class="bag-section camp-panel">${campDeskHeading('03','Refinement Materials')}${materials}<h4>Refinement ores</h4>${refineOres}<h4>Advanced ore exchange</h4>${refineExchanges}</section>
+      <section class="bag-section bag-section-wide camp-panel">${campDeskHeading('04','Monster Cards')}<p class="tiny muted">Genuine 300×400 Ragnarok Online card illustrations. Socket cards into slotted weapons/armor on an adventurer’s Gear tab at camp.</p>${cardRows()}</section>
+    </div>${modalError}`;
+  showModal('Insignias & Relics',campJournal('bag','02 / QUARTERMASTER','Guild Quartermaster',
+    'Inspect gear, compare it against an adventurer’s loadout, and equip or refine items when they return to camp.',
+    gearIconPath(GEAR_ITEMS.cotton_shirt),[['Guild purse',`${number(state.inventory.zeny)}z`],['Stored gear',number(allInstances.length)],['Adventurers',`${state.characters.length} / 5`]],packed),
+    'CAMP STATION · GUILD BAG', {hub:'bag'});
 
 }
 function rename() {
@@ -3498,7 +3535,15 @@ async function enterGame(session) {
 
 async function start() {
   if (loginDemo && (loginParams.get('auth-preview') === '1' || loginParams.get('skip-login') !== '1')) { showLogin(); return; }
-  if (shouldSkipLogin(location.search)) { await enterGame(testSession()); return; }
+  if (shouldSkipLogin(location.search)) {
+    await enterGame(testSession());
+    if (ready && (previewHost || testLoginHost())) {
+      const panel=loginParams.get('ui-preview');
+      if (panel==='atlas') showAtlas();
+      if (panel==='camp') shop();
+    }
+    return;
+  }
   const session = getSession(localStorage);
   if (session?.mode === 'cloud' && session.token) {
     const accountRealm = accountCacheRealm(getApiBase());
