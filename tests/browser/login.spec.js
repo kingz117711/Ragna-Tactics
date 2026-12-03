@@ -31,6 +31,18 @@ test('cloud account registers, picks a guild slot, and enters the game', async (
   await page.screenshot({ path: 'artifacts/login-game.png' });
 });
 
+test('the skip-to-game button boots straight into the game for testing', async ({ page }) => {
+  await page.goto('/?login=1');
+  await expect(page.locator('#login-screen')).toBeVisible();
+  // The testing convenience button is present and labeled.
+  await expect(page.locator('[data-login-skip]')).toBeVisible();
+  await page.locator('[data-login-skip]').click();
+  // Skipping bypasses the account gate and enters the game with the
+  // synthetic test session (legacy save keys).
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 20000 });
+  await expect(page.locator('.character-card')).toHaveCount(2);
+});
+
 test('a normal account has no GM tools, the GM account does', async ({ page }) => {
   await page.goto('/?login=1');
   await expect(page.locator('#login-screen')).toBeVisible();

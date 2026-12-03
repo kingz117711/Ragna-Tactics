@@ -51,11 +51,16 @@ Note the Worker URL it prints, e.g.
 
 ## 3. Point the game at the Worker
 
-On the login screen, open **Backend URL (Cloudflare Worker)** and enter
-the Worker URL (or leave `/api` if you later serve the API from the
-same Pages project via Functions). The login screen probes `/health`
-and shows whether the cloud server is connected. The choice is saved
-on the device (`ragna-tactics:api-base`).
+The Worker URL is **baked into the game** in `index.html`
+(`window.__RAGNA_API__`), so the login screen auto-connects and players
+never type a backend address. To point the game at a Worker, edit that
+line in `index.html` to your Worker URL and redeploy (or leave it
+blank to use same-origin `/api` if the Worker serves the site).
+
+The login screen probes `/health` and shows whether the cloud server
+is connected. An advanced **Backend URL** field remains as an escape
+hatch for moving the Worker; the choice is saved on the device
+(`ragna-tactics:api-base`).
 
 Register an account, then check the **☁ Cloud server connected**
 message. Saves sync every minute (plus on every order, Save now, and
