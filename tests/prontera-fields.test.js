@@ -154,3 +154,35 @@ test('meadow-east spawns land on retained floor and the arrival is road-connecte
   assert.ok(Math.abs(prop.x)<=scene.layout.relief.extent[0]+2&&Math.abs(prop.y)<=scene.layout.relief.extent[1]+2);
  assert.ok(scene.recipe.objects.length>=100&&scene.recipe.objects.length<574,'section keeps a proper subset');
 });
+
+// meadow-west is an authored world-art field (roCode prt_fild07), not an imported
+// client map. It is a live, registered, playable map: its navigation grid comes from
+// src/dungeon-fields.json and its art from public/assets/world-art/meadow-west/.
+test('meadow-west is a live authored field with a reachable, on-floor hunt',()=>{
+ const map=MAPS['meadow-west'];
+ assert.equal(map.roCode,'prt_fild07');
+ assert.deepEqual(map.species,['rocker','pupa','lunatic']);
+ assert.deepEqual(map.levels,[2,5]);
+ assert.equal(map.zones.length,3);
+ // its authored grid (not an imported one) drives navigation
+ assert.ok(!fields['meadow-west'],'meadow-west is authored, not imported');
+ const authored=json('src/dungeon-fields.json')['meadow-west'];
+ assert.ok(authored,'meadow-west has an authored dungeon-fields row');
+ const anchors=[authored.deploy,...authored.zones];
+ for(const p of anchors)assert.ok(onFloor('meadow-west',p),'meadow-west anchor off floor');
+ // every hunting pocket is reachable from arrival without leaving the floor
+ const field=authored;
+ const walk=field.walk.map(row=>[...row].map(ch=>ch==='.'?1:0));
+ const seen=new Set([field.deploy.x+','+field.deploy.y]),queue=[field.deploy];
+ for(let i=0;i<queue.length;i++)for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+  const nx=queue[i].x+dx,ny=queue[i].y+dy,k=nx+','+ny;
+  if(walk[ny+field.bounds.y]?.[nx+field.bounds.x]&&!seen.has(k)){seen.add(k);queue.push({x:nx,y:ny});}
+ }
+ for(const z of field.zones)assert.ok(seen.has(z.x+','+z.y),`meadow-west ${z.label} unreachable`);
+ // spawns and runtime monsters land on the authored floor
+ const state=createGame();
+ assert.ok(state.maps['meadow-west'].monsters.every(m=>onFloor('meadow-west',m)));
+ // distinct from the other two task-01 fields: unique zone labels and source id
+ const westLabels=new Set(map.zones.map(z=>z.label));
+ assert.ok(![...westLabels].some(l=>['Prontera Gate','Poring Pasture','Fabre Orchard','Causeway Post','Canal Bank','Spore Terrace'].includes(l)),'meadow-west zones overlap another field');
+});

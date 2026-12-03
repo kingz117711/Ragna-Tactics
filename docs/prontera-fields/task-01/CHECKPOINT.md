@@ -5,7 +5,7 @@ Izlude Canal Causeway (`meadow-east`). Region `prontera`, all Field, from
 `kingz117711/Rag-Map` `tasks/task-01.md`.
 
 Each map is a separate checkpoint below. Every number comes from
-`node tools/check-prontera-fields.mjs meadow meadow-east` (machine copy:
+`node tools/check-prontera-fields.mjs meadow meadow-east meadow-west` (machine copy:
 `checks.json` in this folder) or `tools/imported-maps/prontera-adaptation.json`,
 both committed, so a reviewer can re-run them without a browser.
 
@@ -98,24 +98,64 @@ ground the window actually has (`Causeway Post`, `Canal Bank`, `Spore Terrace`),
 rewritten to match. A genuinely bridged section would need `prt_fild` sources that are
 not in the committed package.
 
-## Checkpoint 3 — `meadow-west` / West Prontera Cloverfield: **blocked, nothing shipped**
+## Checkpoint 3 — `meadow-west` / West Prontera Cloverfield (`prt_fild07`, LV 2–5)
 
-`prt_fild07` is not present in any reachable location:
+`meadow-west` **is a live, registered, playable field** — it is not blocked and
+something was shipped. An earlier note on this branch claimed "blocked, nothing
+shipped / metadata-only"; that was wrong and is corrected here. The map has shipped
+on `codex/foundation` for a while through the pre-existing **authored world-art**
+pipeline, which is a different path from the `imported-maps/` client-import pipeline
+used for `meadow` and `meadow-east`:
 
-* the `map-sources-v2` release assets (`release-assets.githubusercontent.com`,
-  `objects.githubusercontent.com`) are outside the sandbox network allowlist — every
-  download attempt reset, so the prontera package (48,414,286 bytes, pinned
-  `sha256 7219e761…`) could not be fetched or checksum-verified;
-* `git grep prt_fild07` across all seven branches of the game repo returns nothing, and
-  `/home/user/rag-map` has no `source-assets/` or `packages/` payload.
+* `src/overhaul-content.js` registers it (`roCode prt_fild07`, `rocker, pupa,
+  lunatic`, LV 2–5, `subtitle: Clover Crossroads · Rocker Terrace · Chrysalis Dell`);
+* `public/assets/world-art/meadow-west/` carries the authored scene (`layout.json`,
+  `surface.json`, `surface-mask.png`, `preview.webp`) with `roCode prt_fild07`;
+* `src/dungeon-fields.json` carries its play geometry (bounds 80 × 64 cells, deploy,
+  3 routes, 3 hunt zones), and `scripts/build-dungeon-fields.mjs --check` validates it
+  like the other 81 fields.
 
-The destination therefore stays as it was: metadata-only in `src/overhaul-content.js`
-(`rocker, pupa, lunatic`, LV 2–5) with no imported geometry, no `MAPS` scene and no
-fake source ID. Building it from `prt_fild08` under a different crop would have been a
-second authored variant pretending to be Cloverfield, so it was not done. To finish it:
-fetch `Ragna-Tactics-prontera.zip`, verify against `SHA256SUMS.txt`, then run
-`scripts/import_ragnago_maps.py` for `prt_fild07` and add an `adaptMeadowWest` mode
-beside the existing ones.
+What is genuinely unreachable is only the **native `prt_fild07` client payload
+bytes**: the `map-sources-v2` release asset bodies (`objects.githubusercontent.com`,
+`release-assets.githubusercontent.com`) sit outside the sandbox allowlist, so
+`scripts/import_ragnago_maps.py` — which needs the prontera ZIP to run — has no input
+here. Rag-Map's own record agrees the assets are *verified but not integrated*
+(`catalog/export-summary.json`: `prt_fild07`, 15 payloads, 715 instances, 74,716
+walkable). So the map ships as **authored world-art**, not as an exact-source client
+import; no fake native ID is attached and no unverified byte is fabricated.
+
+| fact | value |
+| --- | --- |
+| geometry | authored world-art (`public/assets/world-art/meadow-west/`), 161 × 129 cells |
+| floor cells | 17,870, one connected component |
+| arrival clearance | 3 units |
+| Clover Crossroads | openness 1.000, clearance 3 |
+| Rocker Terrace | openness 1.000, clearance 3 |
+| Chrysalis Dell | openness 0.959, clearance 3 |
+| navigation | every pocket reached from arrival, 0 off-floor steps, no stalls |
+| combat | 21 kills in 30 s for two Lv1 Novices, packs drift 1.8, 30-min offline in ~5.1 s |
+
+### Visibility fix on this branch
+
+A sightline pass over the authored props found one real defect: an `oak` at
+(16.6, 64.7), 19.3 depth units in front of the **Chrysalis Dell** hunting anchor,
+covered the actor's screen cell. It was re-placed to the nearest blocked cell that
+clears every anchor — (18.0, 65.0) — with its height unchanged. This is a single
+per-map prop move, not a global scale change: no renderer, camera, actor-scale or
+blanket multiplier edit is involved. `scripts/verify_world_art_sightlines.py` now
+reproduces the renderer's iso projection + prop width and fails if any tall prop
+covers an anchor, and it is wired into `npm run assets:verify`.
+
+`meadow-west-fit.webp`, `meadow-west-combat.webp`,
+`meadow-west-pocket-clover-crossroads.webp` are the live captures (captured with the
+same headless browser run as the other two fields, `glError 0`, no page errors).
+
+### To finish it as an exact-source import (optional, not required to ship)
+
+Fetch `Ragna-Tactics-prontera.zip` from the `map-sources-v2` release, verify it against
+`SHA256SUMS.txt`, then run `scripts/import_ragnago_maps.py` for `prt_fild07` and add an
+`adaptMeadowWest` mode beside the existing ones. That would replace the authored
+floor with the exact client ground; the map already ships and plays without it.
 
 ## Manifest / provenance state
 

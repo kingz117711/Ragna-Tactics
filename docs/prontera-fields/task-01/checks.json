@@ -1,25 +1,27 @@
 {
  "meadow": {
+  "geometry": "imported-native",
   "source": "prt_fild08",
   "variantCode": null,
   "bounds": "400x400",
+  "unitsPerCell": 0.32,
   "floorCells": 89501,
-  "arrivalClearanceCells": 9,
+  "arrivalClearanceUnits": 2.88,
   "zones": [
    {
     "label": "Prontera Gate",
-    "clearanceCells": 0,
+    "clearanceUnits": 0,
     "openness": 0.317
    },
    {
     "label": "Poring Pasture",
-    "clearanceCells": 6,
-    "openness": 0.984
+    "clearanceUnits": 1.92,
+    "openness": 0.986
    },
    {
     "label": "Fabre Orchard",
-    "clearanceCells": 6,
-    "openness": 0.712
+    "clearanceUnits": 1.92,
+    "openness": 0.702
    }
   ],
   "routes": [
@@ -54,30 +56,32 @@
    6
   ],
   "maxPackDrift": 1.8,
-  "offline30minMs": 3247,
+  "offline30minMs": 3333,
   "offlineZeny": 5262
  },
  "meadow-east": {
+  "geometry": "imported-native",
   "source": "prt_fild08",
   "variantCode": "prt_fild08e",
   "bounds": "201x272",
+  "unitsPerCell": 0.32,
   "floorCells": 35255,
-  "arrivalClearanceCells": 5,
+  "arrivalClearanceUnits": 1.6,
   "zones": [
    {
     "label": "Causeway Post",
-    "clearanceCells": 9,
-    "openness": 0.998
+    "clearanceUnits": 2.88,
+    "openness": 0.994
    },
    {
     "label": "Canal Bank",
-    "clearanceCells": 9,
-    "openness": 0.729
+    "clearanceUnits": 2.88,
+    "openness": 0.71
    },
    {
     "label": "Spore Terrace",
-    "clearanceCells": 3,
-    "openness": 0.938
+    "clearanceUnits": 0.96,
+    "openness": 0.928
    }
   ],
   "routes": [
@@ -112,7 +116,67 @@
    2
   ],
   "maxPackDrift": 1.8,
-  "offline30minMs": 1052,
+  "offline30minMs": 1081,
   "offlineZeny": 386
+ },
+ "meadow-west": {
+  "geometry": "authored-world-art",
+  "source": null,
+  "variantCode": null,
+  "bounds": "161x129",
+  "unitsPerCell": 1,
+  "floorCells": 17870,
+  "arrivalClearanceUnits": 3,
+  "zones": [
+   {
+    "label": "Clover Crossroads",
+    "clearanceUnits": 3,
+    "openness": 1
+   },
+   {
+    "label": "Rocker Terrace",
+    "clearanceUnits": 3,
+    "openness": 1
+   },
+   {
+    "label": "Chrysalis Dell",
+    "clearanceUnits": 3,
+    "openness": 0.959
+   }
+  ],
+  "routes": [
+   {
+    "to": "Clover Crossroads",
+    "decisions": 1,
+    "metres": 7.07,
+    "offFloor": 0,
+    "stalled": false,
+    "reached": true
+   },
+   {
+    "to": "Rocker Terrace",
+    "decisions": 1,
+    "metres": 82.76,
+    "offFloor": 0,
+    "stalled": false,
+    "reached": true
+   },
+   {
+    "to": "Chrysalis Dell",
+    "decisions": 1,
+    "metres": 91.27,
+    "offFloor": 0,
+    "stalled": false,
+    "reached": true
+   }
+  ],
+  "threeSecondKills": 21,
+  "heroLevels": [
+   4,
+   5
+  ],
+  "maxPackDrift": 1.8,
+  "offline30minMs": 5147,
+  "offlineZeny": 5375
  }
 }

@@ -17,7 +17,7 @@ try{
  browser=await chromium.launch(options);
  await mkdir('artifacts/prontera-fields',{recursive:true});
  const results=[];
- for(const [id,extra] of [['meadow',['fit','combat','anchor']],['meadow-east',['fit','combat','anchor','phone']]]){
+ for(const [id,extra] of [['meadow',['fit','combat','anchor']],['meadow-east',['fit','combat','anchor','phone']],['meadow-west',['fit','combat','anchor']]]){
   const state=createGame();command(state,{type:'deploy',ids:['c1','c2'],mapId:id});
   advance(state,12,{effects:false}); // deterministic early-combat seed for the frames
   // focus the close-up on whoever is actually fighting: the engaged hero, or the
@@ -59,7 +59,7 @@ try{
    // nearest tall scenery in one frame — the scale/visibility review shot.
    const info=await page.evaluate(id=>{
     const r=window.__ragnaDebug.renderer,scene=r.fieldArt.active;
-    const zone=scene.layout.landmarks[0];
+    const zone=scene.layout.hunts?.[0]||scene.layout.landmarks[0];
     const point=r.surface(zone.x,zone.y);
     r.camera={x:point.x,y:point.y,zoom:0.72};
     return {label:zone.label};
