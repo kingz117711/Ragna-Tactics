@@ -1063,5 +1063,10 @@
  "byalan-abyss": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
  "mjolnir-shaft": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
  "mjolnir-dead-pit": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
- "mjolnir-foundry": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}}
+ "mjolnir-foundry": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "forest-bamboo": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "forest-ridge": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "payon": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "payon-shrine": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}},
+ "payon-sanctum": {"trees":[],"palms":[],"standalone":[],"walls":[],"hide":[],"restore":{}}
 }
