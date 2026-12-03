@@ -1363,3 +1363,25 @@ test('MVP telegraph damage tracks boss attack while Sand Pact remains shareable'
     assert.equal(run(200,true),120);
   } finally { MONSTERS.phreeoni.atk=original; }
 });
+
+test('manual Move covers 18% more distance without changing farming travel speed',()=>{
+  const s=createGame();
+  deploy(s,'meadow',['c1']);
+  const c=s.characters[0];
+  for (const enemy of s.maps.meadow.monsters) {
+    Object.assign(enemy,{x:-14,y:-14,home:{x:-14,y:-14},targetId:null});
+  }
+  const start=snapToFloor('meadow',{x:6,y:4});
+  Object.assign(c,start,{order:'hold',oldX:start.x,oldY:start.y,targetId:null});
+  const target=snapToFloor('meadow',{x:start.x+7,y:start.y});
+  assert.equal(command(s,{type:'move',ids:['c1'],mapId:'meadow',point:target}),null);
+  const dt=.25;
+  const speed=stats(c).speed;
+  tick(s,dt);
+  const travel=Math.hypot(c.x-start.x,c.y-start.y);
+  assert.ok(Math.abs(travel-speed*1.18*dt)<1e-6,`manual distance ${travel}; speed ${speed}`);
+  Object.assign(c,start,{order:'farm',home:target,targetId:null,destination:null});
+  tick(s,dt);
+  const patrol=Math.hypot(c.x-start.x,c.y-start.y);
+  assert.ok(Math.abs(patrol-speed*dt)<1e-6,`farm distance ${patrol}; speed ${speed}`);
+});

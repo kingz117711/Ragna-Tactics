@@ -196,7 +196,7 @@ function program(gl) {
 export class TerrainSurface {
   constructor(canvas) {
     this.canvas=canvas;
-    this.gl=typeof WebGL2RenderingContext === 'undefined' ? null : canvas?.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:false,depth:true});
+    this.gl=typeof WebGL2RenderingContext === 'undefined' ? null : canvas?.getContext('webgl2',{alpha:true,antialias:false,preserveDrawingBuffer:false,depth:true});
     if(!this.gl) return;
     this.setup();
     canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();this.lost=true;this.active=null;});
@@ -281,7 +281,7 @@ export class TerrainSurface {
     const gl=this.gl, u=this.u, z=camera.zoom;
     const w=Math.max(1,Math.round(width*dpr)), h=Math.max(1,Math.round(height*dpr));
     if(this.canvas.width!==w || this.canvas.height!==h) {this.canvas.width=w;this.canvas.height=h;}
-    gl.viewport(0,0,w,h); gl.clearColor(.19,.26,.23,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.viewport(0,0,w,h); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
     gl.useProgram(this.program); gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
     // The imported pass shares this context and texture units with authored fields.
     gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D_ARRAY,this.materials);

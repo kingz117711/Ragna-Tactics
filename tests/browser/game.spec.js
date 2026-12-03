@@ -1252,8 +1252,10 @@ test('a common egg hatches at camp and the pet can be equipped to an adventurer'
   await boot(page);
   await page.locator('#pets-button').click();
   await expect(page.locator('#modal-title')).toHaveText('Pets & eggs');
+  await page.locator('[data-pet-panel="incubator"]').click();
   await page.locator('[data-egg-hatch="common"]').click();
   await expect.poll(async () => (await readSave(page)).inventory.pets.length).toBe(1);
+  await page.locator('[data-pet-panel="kennel"]').click();
   await page.locator('[data-pet-equip]').first().click();
   await expect.poll(async () => (await readSave(page)).characters[0].pet).not.toBeNull();
   expect(errors).toEqual([]);
@@ -1466,6 +1468,7 @@ test('symmetrical tactical glass frame, dual themes, slide-over sheet, and revam
   await page.locator('#modal [data-hub-tab="bounties"]').click();
   await expect(page.locator('.bounty-card').first()).toBeVisible();
   await page.locator('#modal [data-hub-tab="pets"]').click();
+  await page.locator('[data-pet-panel="incubator"]').click();
   await expect(page.locator('.pet-egg-card').first()).toBeVisible();
   await page.locator('#modal-close').click();
 

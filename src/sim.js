@@ -649,6 +649,20 @@ function activeMvp(s, mapId, character) {
     field?.monsters.some(m => m.isFieldMvp && m.hp > 0 && m.mvpParticipants?.includes(character?.id)));
 }
 
+const recallingFallen = c => c.hp <= 0 && c.status === 'down' && c.cast?.kind === 'retreat';
+
+export function recoveryOptions(s, c) {
+  if (!c || c.hp > 0) return null;
+  if (!c.mapId) return { atCamp: true };
+  const recallSeconds = recallingFallen(c) ? Math.max(1, Math.ceil(c.cast.remaining)) : 0;
+  const reviveSeconds = activeMvp(s, c.mapId, c) ? Math.max(0, Math.ceil((c.manualReviveReadyAt || 0) - s.time)) : 0;
+  const spell = SKILLS.resurrection;
+  const caster = !recallSeconds && partyMembers(s, c)
+    .filter(ally => canOrderResurrection(ally) && resurrectionTarget(s, ally, spell, { targetId:c.id }))
+    .sort((a, b) => distance(c, a) - distance(c, b) || a.id.localeCompare(b.id))[0];
+  return { atCamp:false, recallSeconds, reviveSeconds, casterId:caster?.id ?? null };
+}
+
 function restoreFallen(s, c, text = 'Revived!') {
   c.hp = Math.max(1, Math.ceil(stats(c).hp * MANUAL_REVIVE_HP_FRACTION));
   c.status = 'farming'; c.order = 'farm'; c.targetId = null; c.destination = null; c.cast = null;
@@ -668,7 +682,7 @@ function returnToCamp(s, c) {
   const origin = { x: c.x, y: c.y };
   c.cast = null;
   effect(s, mapId, origin.x, origin.y, 'Butterfly Wing', 'status', 'butterflyWing');
-  c.mapId = null; c.status = 'camp'; c.order = 'farm';
+  c.mapId = null; c.status = c.hp > 0 ? 'camp' : 'down'; c.order = 'farm';
   c.x = 0; c.y = 0; c.home = { x: 0, y: 0 };
   c.targetId = null; c.destination = null; c.cast = null; c.stance = 'idle';
   delete c.supportId;
@@ -685,6 +699,13 @@ function beginRetreat(s, c) {
   c.destination = null; c.targetId = null; c.attackFlash = 0;
   delete c.supportId;
   effect(s, c.mapId, c.x, c.y, 'Returning to town', 'cast');
+}
+function recallFallen(s, c) {
+  if (recallingFallen(c)) return;
+  beginRetreat(s, c);
+  // A fallen adventurer uses the same return timer without getting back up.
+  // The saved 'down' status distinguishes a recall from falling mid-cast.
+  c.status = 'down';
 }
 export function engaged(s, c) {
   return !!c.mapId && s.maps[c.mapId].monsters.some(m => m.hp > 0 && m.targetId === c.id);
@@ -760,7 +781,7 @@ function applyCommand(s, cmd) {
   const ids = cmd.type === 'deploy' && cmd.partyId ? s.characters.filter(c => c.partyId === cmd.partyId).map(c => c.id) : cmd.ids;
   const selected = s.characters.filter(c => ids?.includes(c.id));
   const individual = cmd.individual === true && selected.length === 1 &&
-    ['move','hold','focus','retreat','resume','rally'].includes(cmd.type);
+    ['move','hold','focus','retreat','resume','rally','recover'].includes(cmd.type);
   const units = individual ? selected : expandSelection(s, ids || []);
   // GM tools run through the same command boundary as normal orders so every
   // effect is validated, journaled and saved; the panel that calls them is only
@@ -1080,10 +1101,23 @@ function applyCommand(s, cmd) {
     if (selected.length !== 1 || !name) return 'Choose one character and enter a name.';
     selected[0].name = name; return null;
   }
+  if (cmd.type === 'recall-fallen') {
+    const fallen = selected.filter(c => c.hp <= 0 && c.mapId);
+    if (!fallen.length) return 'Select a defeated adventurer on a field to recall.';
+    for (const c of fallen) recallFallen(s, c);
+    return null;
+  }
+  if (cmd.type === 'resurrect-ally') {
+    const caster = selected.length === 1 ? selected[0] : null;
+    if (typeof cmd.targetId === 'string' && cmd.targetId.length > 0 && canOrderResurrection(caster) &&
+        castResurrection(s, caster, SKILLS.resurrection, cmd.targetId)) return null;
+    return 'Resurrection needs a standing Priest-line party member with a learned, ready skill, enough SP, and a clear path to that ally.';
+  }
   if (cmd.type === 'revive') {
     // Revival is deliberately individual, never expanded to unselected party members.
     const fallen = selected.filter(c => c.hp <= 0 && c.mapId);
     if (!fallen.length) return 'Select a defeated adventurer on a field to revive.';
+    if (fallen.some(recallingFallen)) return 'An adventurer is already being recalled to camp.';
     const ready = fallen.filter(c => !activeMvp(s, c.mapId, c) || (c.manualReviveReadyAt || 0) <= s.time);
     if (ready.length !== fallen.length) {
       const waiting = fallen.filter(c => !ready.includes(c));
@@ -1559,6 +1593,13 @@ function applyCommand(s, cmd) {
     if (!onFloor(scope,cmd.point)) return 'Choose walkable ground on this field.';
   }
   const deployed = units.filter(active);
+  if (!deployed.length && cmd.type === 'retreat') {
+    const fallen = selected.filter(c => c.hp <= 0 && c.mapId);
+    if (fallen.length) {
+      for (const c of fallen) recallFallen(s, c);
+      return null;
+    }
+  }
   if (!deployed.length) return 'Deploy your selection first.';
   if (cmd.type === 'focus' && !deployed.some(c => s.maps[c.mapId].monsters.some(m => m.id === cmd.targetId && m.hp > 0))) return 'Choose a living enemy on this map.';
   deployed.forEach((c, i) => {
@@ -2085,16 +2126,20 @@ function hasSkillBuffActive(v, skillId, now) {
 
 // Resurrection has its own saved absolute deadline. Unlike legacy catalog timers,
 // this clock advances with simulation time in both live and offline settlement.
-function resurrectionTarget(s, c, def, { ignoreSp = false } = {}) {
+function canOrderResurrection(c) {
+  return c && active(c) && !c.cast && c.cooldown <= 0 && !['move', 'retreat'].includes(c.order);
+}
+function resurrectionTarget(s, c, def, { ignoreSp = false, targetId = null } = {}) {
   if (!active(c) || !c.partyId || learnedRank(c, def.id) <= 0 || !canLearnSkill(c.job, def.id) ||
       (c.resurrectionReadyAt || 0) > s.time || (!ignoreSp && c.sp < def.sp)) return null;
   return partyMembers(s, c).filter(ally => ally !== c && ally.mapId === c.mapId && ally.hp <= 0 &&
+    !recallingFallen(ally) && (targetId === null || ally.id === targetId) &&
     distance(c, ally) <= def.radius && clearFloorLine(c.mapId, c, ally))
     .sort((a, b) => distance(c, a) - distance(c, b) || a.id.localeCompare(b.id))[0] || null;
 }
-function castResurrection(s, c, def) {
+function castResurrection(s, c, def, targetId = null) {
   if (c.cast || c.cooldown > 0) return false;
-  const ally = resurrectionTarget(s, c, def);
+  const ally = resurrectionTarget(s, c, def, { targetId });
   if (!ally) return false;
   c.sp -= def.sp;
   c.resurrectionReadyAt = s.time + def.cooldown;
@@ -2368,7 +2413,12 @@ function tickCharacter(s, c, dt) {
   const st = stats(c), tactics = effectiveTactics(c);
   if (!c.mapId) { c.stance = 'idle'; if (c.status !== 'down') { c.hp = Math.min(st.hp, c.hp + 12 * dt); c.sp = Math.min(st.sp, c.sp + 8 * dt); } return; }
   if (c.hp <= 0) {
-    if (c.status !== 'down') log(s, c.name + ' fell. Revive them in place.');
+    if (recallingFallen(c)) {
+      c.cast.remaining = Math.max(0, c.cast.remaining - dt);
+      if (c.cast.remaining <= 1e-6) returnToCamp(s, c);
+      return;
+    }
+    if (c.status !== 'down') log(s, c.name + ' fell. Choose Recovery on their roster card.');
     c.hp = 0; c.status = 'down'; c.targetId = null; c.destination = null; c.cast = null; c.stance = 'idle'; c.attackFlash = 0; return;
   }
   c.sp = Math.min(st.sp, c.sp + st.regen * dt);
@@ -2395,7 +2445,7 @@ function tickCharacter(s, c, dt) {
   if (c.order === 'move') {
     c.attackFlash = 0; // a direct movement order cancels the visual attack motion
     c.status = 'moving';
-    if (!c.destination || move(c, c.destination, st.speed, dt)) { c.order = 'hold'; c.home = { x: c.x, y: c.y }; c.destination = null; }
+    if (!c.destination || move(c, c.destination, st.speed * 1.18, dt)) { c.order = 'hold'; c.home = { x: c.x, y: c.y }; c.destination = null; }
     return;
   }
   const map = s.maps[c.mapId], role = roleOf(c), supported = supportedAlly(s,c);

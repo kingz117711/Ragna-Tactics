@@ -1,0 +1,48 @@
+/* Merchant, bag, and forge item disclosures. Keep actions outside the summary
+   so inspecting an item can't purchase, sell, equip, or refine it. */
+.item-preview { flex: 1; min-width: 0; text-align: left; }
+.item-preview > summary {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: .55rem; align-items: center; min-height: 40px; padding: .25rem .35rem;
+  border-radius: var(--radius-sm); cursor: pointer; list-style: none;
+}
+.item-preview > summary::-webkit-details-marker { display: none; }
+.item-preview > summary:hover, .item-preview > summary:focus-visible {
+  background: var(--surface-inset); outline: 1px solid var(--border-subtle);
+}
+.item-preview > summary .item-preview-icon, .item-preview-empty {
+  display: grid; place-items: center; width: 34px; height: 34px; padding: 2px;
+  image-rendering: pixelated; object-fit: contain; color: var(--muted);
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-xs); background: var(--surface-inset);
+}
+.item-preview-caption { min-width: 0; overflow-wrap: anywhere; }
+.item-preview-caption strong, .item-preview-caption small { display: block; }
+.item-preview-caption small, .item-fit-status { color: var(--muted); }
+.item-preview-chevron { color: var(--muted); line-height: 1; font-size: 1.2rem; }
+.item-preview[open] > summary .item-preview-chevron { transform: rotate(90deg); }
+.item-preview-notes {
+  margin: .15rem 0 .35rem; padding: .45rem .65rem;
+  border-left: 2px solid var(--border-subtle); color: var(--muted);
+  background: var(--surface-inset); overflow-wrap: anywhere;
+}
+.item-preview-notes p { margin: 0; font-size: .78rem; line-height: 1.5; }
+.item-preview-notes p + p { margin-top: .25rem; }
+.shop-item.item-preview-shop { grid-template-columns: minmax(0,1fr) auto; align-items: center; }
+.shop-item.item-preview-shop.locked { opacity: 1; }
+.item-preview-row > .item-preview, .bag-item-preview { flex: 1; min-width: 0; }
+.bag-worn-previews { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,190px),1fr)); gap: .35rem; }
+.bag-worn-previews .item-preview { border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
+.forge-recipe-head { flex-wrap: wrap; }
+.forge-recipe-head > .item-preview { flex-basis: 12rem; }
+.forge-ing-chip > .item-preview > summary { min-height: 32px; padding: 0; }
+.forge-ing-chip > .item-preview > summary .item-preview-icon, .forge-ing-chip .item-preview-empty { width: 21px; height: 21px; }
+.forge-recipe-footer > span { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 600px) {
+  .shop-item.item-preview-shop { grid-template-columns: minmax(0,1fr); }
+  .shop-item.item-preview-shop > button { width: 100%; }
+  .bag-gear-card, .item-preview-row { flex-wrap: wrap; }
+  .bag-item-preview, .item-preview-row > .item-preview { flex-basis: 100%; }
+  .bag-gear-actions { align-items: flex-start; max-width: 100%; }
+  .item-preview > summary { min-height: 44px; }
+  .forge-ing-chip > .item-preview > summary { min-height: 38px; }
+}
