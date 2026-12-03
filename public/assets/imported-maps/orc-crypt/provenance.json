@@ -1,0 +1,112 @@
+{
+  "source": "orcsdun01",
+  "sha256": "706c264a96cfafbb235f439a1b57959f51217eb1e7190879011d37d96a5c49cd",
+  "verifiedSourceFiles": [
+    {
+      "logicalPath": "maps/orcsdun01/manifest.json",
+      "sha1": "ee7272e1fd7d2aae0737a56187a8090cd7761e02",
+      "storedBytes": 26672
+    },
+    {
+      "logicalPath": "maps/orcsdun01/minimap.png",
+      "sha1": "28b2c24799da0b91153b116b9917794fa1e9b6d3",
+      "storedBytes": 13335
+    },
+    {
+      "logicalPath": "maps/orcsdun01/56fbf189eda2a029ef42/tileuv.bin",
+      "sha1": "0c12dce9640e5f3b7a2a1b7ce9c6e0b4d01fcffb",
+      "storedBytes": 77864
+    },
+    {
+      "logicalPath": "maps/orcsdun01/56fbf189eda2a029ef42/tilecolor.bin",
+      "sha1": "f6f2d94de127942be87ef31db024ca5df3c9ef7d",
+      "storedBytes": 189
+    },
+    {
+      "logicalPath": "maps/orcsdun01/56fbf189eda2a029ef42/models.bin",
+      "sha1": "dcf05570f2be1b064bba3f46b9602663dae0c2b8",
+      "storedBytes": 219327
+    },
+    {
+      "logicalPath": "maps/orcsdun01/56fbf189eda2a029ef42/models.png",
+      "sha1": "b537cae54a27edb0435ef066ad8a0b6ce169987a",
+      "storedBytes": 2529896
+    },
+    {
+      "logicalPath": "maps/orcsdun01/56fbf189eda2a029ef42/terrain.bin",
+      "sha1": "6b899f18968d95048f33a22d9a1db704526da93e",
+      "storedBytes": 196456
+    },
+    {
+      "logicalPath": "maps/orcsdun01/56fbf189eda2a029ef42/lightuv.bin",
+      "sha1": "de75275863433bd3f9c1891ee8cfeb256178b4ca",
+      "storedBytes": 81573
+    },
+    {
+      "logicalPath": "maps/orcsdun01/56fbf189eda2a029ef42/lightmap.bin",
+      "sha1": "32f858f180d04d72e986be4e8c38dd88bbd1690d",
+      "storedBytes": 255164
+    },
+    {
+      "logicalPath": "maps/orcsdun01/56fbf189eda2a029ef42/height.bin",
+      "sha1": "652f7ed6752cdf0e1bb5dd68dc7daa5a54791708",
+      "storedBytes": 40665
+    },
+    {
+      "logicalPath": "maps/orcsdun01/56fbf189eda2a029ef42/walk.bin",
+      "sha1": "b56f66dc05e4b89f77f41323e51306830b9b096d",
+      "storedBytes": 994
+    },
+    {
+      "logicalPath": "maps/orcsdun01/56fbf189eda2a029ef42/atlas.png",
+      "sha1": "304a62c922bdffb532f9dfaca29a7506595e1bfc",
+      "storedBytes": 335975
+    }
+  ],
+  "walkableSourceCells": 9755,
+  "connectedPlayableCells": 9356,
+  "worldCellSize": 0.9,
+  "notes": [
+    "Only the connected native floor is playable. No new bridges or channels were authored.",
+    "Hunt areas are seated in the native rooms with clear floor around them.",
+    "Terrain and scenery scale with navigation; actor sizes and gameplay tuning stay unchanged."
+  ],
+  "release": "map-sources-v2",
+  "packageSha256": "96f3d91668654dbb587442e76b38c7ab23ca7d98c6bd84c1dff609430411b5f5",
+  "verifiedPayloads": 13,
+  "worldScale": 1.5,
+  "anchors": [
+    [
+      65,
+      118
+    ],
+    [
+      77,
+      121
+    ],
+    [
+      63,
+      45
+    ],
+    [
+      145,
+      93
+    ]
+  ],
+  "excludedComponents": [
+    {
+      "count": 399,
+      "bounds": [
+        [
+          0,
+          0
+        ],
+        [
+          199,
+          199
+        ]
+      ],
+      "reason": "disconnected from the reviewed playable component"
+    }
+  ]
+}

@@ -1,4 +1,4 @@
-import {pronteraVisualProfile,foregroundOpacity} from './prontera-visuals.js';
+import {pronteraVisualProfile,foregroundOpacity,pronteraFightSightlines,actorOcclusionRect,stepForegroundOpacity} from './prontera-visuals.js';
 import { TerrainSurface } from './terrain-mesh.js';
 import { floorEdges } from './dungeon-navigation.js';
 import { FieldArt, elevation, visibleProps, foregroundRect, drawProp, drawGroundDetails, decorateOverview } from './world-art.js';
@@ -120,6 +120,7 @@ export class Renderer {
     this.width = 1000; this.height = 650; this.followId = null; this.grid = false;
     this.orderMarks = []; this.previousFrame = null; this.worldGatePulseAt = -Infinity;
     this.fieldArt = new FieldArt();
+    this.propOpacity = new WeakMap();
     this.terrainSurface = new TerrainSurface(canvas.ownerDocument?.getElementById('terrain-surface'));
     this.scenery = new Map(); this.overviews = new Map();
     this.combatText = 'all'; this.cameraShake = false; this.shake = 0;
@@ -155,6 +156,7 @@ export class Renderer {
     this.fieldArt.select(this.mapId);
     this.previousFrame = null;
     this.animations.clear();
+    this.propOpacity = new WeakMap();
     this.shake = 0;
     this.camera = { x: 0, y: 0, zoom: fitZoom(this.mapId, this.width, this.height) };
     this.fitZoomNow = this.camera.zoom;
@@ -596,7 +598,7 @@ export class Renderer {
       ellipse(ctx, h.x, h.y, radius * 22, radius * 11, '#efd38c18', '#ffdf92');
       ctx.restore();
     }
-    if (!meshVisible) this.drawScenery(ctx);
+    if (!meshVisible && !scene?.imported) this.drawScenery(ctx);
     const telegraph = map.telegraph;
     if (telegraph) {
       const p = this.surface(telegraph.x, telegraph.y), pulse = 0.24 + Math.sin((s.time + frameRemainder) * 10) * 0.08;
@@ -616,16 +618,33 @@ export class Renderer {
     const worldGate = MAPS[this.mapId].worldGate;
     entities.push(...foreground);
     if (worldGate) entities.push({ worldGate, position: worldGate });
+    for(const door of scene?.portals || [])entities.push({door,position:door.at});
     entities.sort((a, b) => a.position.x + a.position.y - b.position.x - b.position.y);
     this.hits = [];
-    const reveal = pronteraVisualProfile(this.mapId) ? [] : null;
+    const revealMobs = pronteraFightSightlines(this.mapId);
+    const reveal = (pronteraVisualProfile(this.mapId) || revealMobs) ? [] : null;
     const present = new Set();
     for (const entry of entities) {
+      if(entry.door){
+        const {x,y}=this.surface(entry.position.x,entry.position.y);
+        ctx.save();ctx.translate(x,y);
+        ctx.lineWidth=2;ctx.strokeStyle='#ffdca0';ctx.fillStyle='rgba(103,65,21,.7)';
+        ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(15,0);ctx.lineTo(0,10);ctx.lineTo(-15,0);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+        continue;
+      }
       if (entry.worldGate) { this.drawWorldGate(ctx, entry.worldGate, s.time + frameRemainder, z); continue; }
       if (entry.prop) {
-        const opacity=reveal?.length ? foregroundOpacity(foregroundRect(entry),reveal) : 1;
-        if(opacity<1){ctx.save();ctx.globalAlpha*=opacity;drawProp(ctx,entry);ctx.restore();}
-        else drawProp(ctx,entry);
+        const fadeTarget = reveal?.length && !entry.prop.noOcclusionFade
+          ? foregroundOpacity(foregroundRect(entry), reveal) : 1;
+        const previousOpacity = this.propOpacity.get(entry.prop) ?? 1;
+        const opacity = stepForegroundOpacity(previousOpacity, fadeTarget, elapsed);
+        if (opacity < 1) {
+          this.propOpacity.set(entry.prop, opacity);
+          ctx.save();ctx.globalAlpha*=opacity;drawProp(ctx,entry);ctx.restore();
+        } else {
+          if (previousOpacity < 1) this.propOpacity.delete(entry.prop);
+          drawProp(ctx,entry);
+        }
         continue;
       }
       const {unit:c,hero,position} = entry;
@@ -700,7 +719,10 @@ export class Renderer {
       }
       ctx.restore();
       if (frame) {
-        if(reveal && hero) reveal.push({x:p.x+frame.left,y:p.y+frame.top,w:frame.width,h:frame.height});
+        if (reveal && (hero || revealMobs)) {
+          const record = hero ? null : this.sprites.index.monsters[MONSTERS[c.kind].sprite];
+          reveal.push(actorOcclusionRect(p, unitScale, record));
+        }
         const halfWidth=Math.max(12,frame.width*z/2), halfHeight=Math.max(14,frame.height*z/2);
         this.hits.push({id:c.id,hero,x:screen.x+(frame.left+frame.width/2)*z,
           y:screen.y+(frame.top+frame.height/2)*z,halfWidth,halfHeight});

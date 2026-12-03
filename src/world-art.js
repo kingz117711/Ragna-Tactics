@@ -1,9 +1,10 @@
+import {scaleAuthoredArt} from './authored-scale.js';
 import {prepareModelViews} from './field-models.js';
 import { structureSprite } from './field-structures.js';
 import { buildTerrainMesh } from './terrain-mesh.js';
 import { elevation } from './elevation.js';
-import {pronteraVisualProfile,pronteraPropVisual,propVisualKey} from './prontera-visuals.js';
-import importedFields from './imported-map-data.json' with {type:'json'};
+import {pronteraVisualProfile,pronteraPropVisual,propVisualKey,prunePronteraCanopy} from './prontera-visuals.js';
+import {runtimeImportedFields as importedFields, expandImportedArt, NATIVE_WORLD_EXPANSION} from './native-world-scale.js';
 
 export { elevation };
 const ROOT='/assets/world-art/';
@@ -30,7 +31,8 @@ export class FieldArt {
     this.current=scene; this.scenes.set(id,scene);
     if(this.scenes.size>3) this.scenes.delete(this.scenes.keys().next().value);
     scene.ready=Promise.all([json(root+'layout.json'),json(root+'surface.json'),image(root+'surface-mask.png')])
-      .then(async ([layout,recipe,mask])=>{
+      .then(async ([rawLayout,rawRecipe,mask])=>{
+        const {layout,recipe}=scaleAuthoredArt(id,rawLayout,rawRecipe);
         const [materials,images,buildingMaterials,views]=await Promise.all([
           Promise.all(recipe.materials.map(key=>shared((key.includes('_')?'/assets/world-materials/':ROOT+'materials/')+key+'.webp'))),
           Promise.all([...new Set(recipe.objects.filter(p=>p.id).map(p=>p.id))].map(async id=>[id,await shared(ROOT+'props/'+id+'.webp')])),
@@ -56,7 +58,10 @@ export class FieldArt {
       const buffer=await response.arrayBuffer();
       if(buffer.byteLength!==meta.groundVertices*32)throw Error('Invalid imported ground buffer: '+id);
       const minimap=document.createElement('canvas');minimap.width=overview.width;minimap.height=overview.height;minimap.getContext('2d').drawImage(overview,0,0);
-      Object.assign(scene,meta,{sheets,groundImage,lightImage,tileImage,minimap,importedGround:new Float32Array(buffer),status:'ready'});
+      const importedGround=new Float32Array(buffer);
+      expandImportedArt(id,meta,importedGround);
+      meta.recipe.objects=prunePronteraCanopy(id,meta.layout,meta.recipe.objects,NATIVE_WORLD_EXPANSION[id]);
+      Object.assign(scene,meta,{sheets,groundImage,lightImage,tileImage,minimap,importedGround,status:'ready'});
       scene.layout.hunts=meta.layout.landmarks;
     }).catch(error=>{scene.status='fallback';scene.error=String(error);});
     return scene.ready;
@@ -84,7 +89,8 @@ export function visibleProps(scene,surface,camera,width,height) {
     const style=pronteraPropVisual(profile,prop);
     if(style?.hide)continue;
     const sx=style?.scale.x??1,sy=style?.scale.y??1;
-    const position=style?.anchor?{x:style.anchor[0],y:style.anchor[1]}:prop;
+    const scale=prop.imported?(NATIVE_WORLD_EXPANSION[scene.id]??1):1;
+    const position=style?.anchor?{x:style.anchor[0]*scale,y:style.anchor[1]*scale}:prop;
     if(prop.imported){
       const relief=scene.layout.relief;
       const ix=Math.max(0,Math.min(relief.nx-1,Math.round((position.x-relief.origin[0])/relief.step)));
@@ -149,7 +155,8 @@ export function drawGroundDetails(ctx,scene,visible,camera,width,height,dpr) {
     const foreground=[];
     for(const item of visible) {
       if(item.prop.height>38)drawProp(paint,item,true);
-      if((item.prop.height||0)>36 || item.structure)foreground.push(item);
+      // A reviewed walkable deck is floor, not foliage in front of the actor.
+      if(!item.prop.noOcclusionFade && ((item.prop.height||0)>36 || item.structure))foreground.push(item);
       else drawProp(paint,item);
     }
     scene.details={visible,img,dpr,foreground};

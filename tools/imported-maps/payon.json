@@ -1,0 +1,11 @@
+{
+  "release": "map-sources-v2",
+  "sha256": "c431fb51b6ab1817b0118460d62f2f6525177e3ea6d91b264790b8cbe2004b0c",
+  "maps": {
+    "forest-bamboo": {"source":"pay_fild08","scale":1.5,"main":43871,"excluded":[679],"anchors":[[70,226],[69,234],[129,165],[205,87]]},
+    "forest-ridge": {"source":"pay_fild10","scale":1.5,"main":66584,"excluded":[799],"anchors":[[57,220],[73,225],[146,250],[264,96]]},
+    "payon": {"source":"pay_dun00","scale":1.5,"main":7886,"excluded":[399],"anchors":[[27,35],[38,30],[133,132],[120,26]]},
+    "payon-shrine": {"source":"pay_dun02","scale":1.5,"main":18511,"excluded":[599],"anchors":[[49,153],[53,165],[136,97],[226,53]]},
+    "payon-sanctum": {"source":"pay_dun04","scale":1.5,"main":25431,"excluded":[519],"anchors":[[45,191],[60,198],[131,125],[167,80]]}
+  }
+}

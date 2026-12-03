@@ -1,7 +1,12 @@
+import {fieldRespawnDelay} from './field-respawn.js';
+import {AREA_HUNTS,DENSITY_TRIAL,EXTRA_HUNT_PACKS,TRIPLE_DENSITY,areaSlotPoint,firstAreaSlot,firstTripleSlot,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
+import {NATIVE_SECTION_SAVE_VERSION} from './native-section-save.js';
+import {NATIVE_WORLD_SCALE_VERSION} from './native-world-scale.js';
+import {AUTHORED_WORLD_SCALE_VERSION} from './authored-scale.js';
 import {fieldMvpAllows, FIELD_MVP_BY_MAP, FIELD_MVP_ENCOUNTERS, FIELD_MVP_RESPAWN_SECONDS, fieldMvpArtReady, fieldMvpForMap} from './field-mvp.js';
 import {fieldMvpPhase, fieldMvpRoamTarget, fieldMvpRoamPhaseFor, fieldMvpClampToTerritory, FIELD_MVP_ROAM_INTERVAL} from './field-mvp-lifecycle.js';
 import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger} from './field-mvp-rewards.js';
-import {clearFloorLine,onFloor,randomFloorCell,routeStep,snapToFloor} from './dungeon-navigation.js';
+import {clearFloorLine,onFloor,randomFloorCell,routeStep,sameFloorRoom,snapToFloor,snapToFloorInRoom} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
 import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
@@ -423,13 +428,18 @@ function ensureLeaders(s) {
   }
 }
 export function createGame(seed = 712711) {
-  const s = { version: VERSION, geometryVersion:2, importedMapVersion:1, populationVersion:1, bossBalanceVersion:1, progressionVersion:1, fieldBalanceVersion:2, fieldMinibossVersion:1, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
+  const s = { version: VERSION, geometryVersion:2, nativeSectionSaveVersion:NATIVE_SECTION_SAVE_VERSION, authoredWorldScaleVersion:AUTHORED_WORLD_SCALE_VERSION, nativeWorldScaleVersion:NATIVE_WORLD_SCALE_VERSION, importedMapVersion:1, populationVersion:1, bossBalanceVersion:1, progressionVersion:1, fieldBalanceVersion:2, fieldMinibossVersion:1, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
     parties: [], maps: {}, inventory: { zeny: 150, materials: {}, cards: {}, socketed: {}, minibossTokens: {}, items:{red_potion:0,blue_potion:0,phracon:0,emveretarcon:0,elunium:0,oridecon:0,bradium:0,carnium:0}, gear:{}, gearItems:[], equipment: Object.fromEntries(Object.keys(EQUIPMENT).filter(id => id !== 'training').map(id => [id, 0])) },
     milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0, legacyRosterLimit: 2, miniBossKills: 0, miniBossMaps: {}, mvpKills: 0, mvpMaps: {} }, journal: [], effects: [], bounties: [] };
   ensureRecords(s);
   for (const map of Object.values(MAPS)) populateField(s, map);
+  // Allocate bonuses after the base roster so unrelated fields retain their
+  // established monster IDs and deterministic simulation ordering.
+  for (const map of Object.values(MAPS)) ensureHuntDensity(s,map);
   for (const itemId of ['knife','sword','bow','rod','mace','cotton_shirt','cotton_shirt','guard','guard','cap','cap','hood','hood','sandal','sandal','clip','clip']) addGearToBag(s,itemId);
   log(s, 'Your adventurers begin with two Novices. Deploy them together or explore them separately.');
+  ensureTripleDensity(s);
+  ensureAreaDensity(s);
   return s;
 }
 export function populateField(s, map, gate = FIELD_MVP_SPAWN_GATE) {
@@ -440,7 +450,7 @@ export function populateField(s, map, gate = FIELD_MVP_SPAWN_GATE) {
   const bounds = mapBounds(map.id);
 
   if (map.boss) {
-    const bossPos = map.bossSpawn || { x: 0, y: 0 };
+    const bossPos = map.bossSpawn || map.importedBossSeat || { x: 0, y: 0 };
     spawn(s, map.id, map.monster, bossPos);
     const retinue = map.retinue || (map.species || []).slice(1);
     for (let i = 1; i < map.count && retinue.length; i++) {
@@ -500,6 +510,110 @@ export function ensureFieldPopulation(s, map) {
   // A legacy save that is topped up on a map whose encounter has since been
   // enabled also gains the MVP, once, without touching any existing monster.
   populateFieldMvps(s, map);
+}
+export function ensureHuntDensity(s,map){
+  const plan=EXTRA_HUNT_PACKS[map.id],field=s.maps[map.id];
+  if(!plan||!field||map.boss)return;
+  const species=map.species??[],zones=map.zones??[];
+  if(!species.length)return;
+  const used=new Set(field.monsters.map(m=>m.huntPackSlot));
+  const anchorFor=(key,i)=>{
+    const entry=map.deploy;
+    const ref=key==='trail'?entry:zones[key];
+    if(!ref)return null;
+    const candidates=[];
+    // Choose actual on-floor sites visible from the existing pocket, not
+    // random global cells or disconnected rooms.
+    for(const r of key==='trail'?[7,8,9,10,11]:[5.5,6.5,7.5,8.5,9.5]){
+      for(let j=0;j<16;j++){
+        const ang=(j+i*5)*Math.PI/8,p={x:ref.x+r*Math.cos(ang),y:ref.y+r*Math.sin(ang)};
+        if(!onFloor(map.id,p)||!clearFloorLine(map.id,ref,p))continue;
+        if(Math.hypot(p.x-entry.x,p.y-entry.y)<6.8)continue;
+        let clearance=0;
+        for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]])if(onFloor(map.id,{x:p.x+dx,y:p.y+dy}))clearance++;
+        if(clearance<3)continue;
+        const distance=Math.min(10,...field.monsters.map(m=>Math.hypot(m.spawnHome.x-p.x,m.spawnHome.y-p.y)));
+        if(distance>=2.5)candidates.push({p,score:distance*1.5+clearance});
+      }
+    }
+    return candidates.sort((a,b)=>b.score-a.score)[0]?.p;
+  };
+  for(const [i,key] of plan.entries()){
+    if(used.has(i*2)&&used.has(i*2+1))continue;
+    const spot=anchorFor(key,i);
+    if(!spot)continue;
+    for(let j=0;j<2;j++){
+      if(field.monsters.length>=mapMonsterLimit(map.id))return;
+      const slot=i*2+j;if(used.has(slot))continue;
+      const q={x:spot.x+(j===0?-.75:.75),y:spot.y};
+      const before=field.monsters.length;
+      spawn(s,map.id,species[(slot+i)%species.length],onFloor(map.id,q)&&clearFloorLine(map.id,spot,q)?q:spot);
+      field.monsters[before].huntPackSlot=slot;
+    }
+  }
+  const trial=DENSITY_TRIAL[map.id];
+  if(!trial)return;
+  let slot=plan.length*2;
+  const add=([x,y],kind)=>{
+    const current=slot++;
+    if(used.has(current)||field.monsters.length>=mapMonsterLimit(map.id))return;
+    const point={x,y};
+    if(!onFloor(map.id,point)||distance(map.deploy,point)<25)return;
+    spawn(s,map.id,kind,point);
+    field.monsters.at(-1).huntPackSlot=current;
+  };
+  for(const [i,pack] of trial.packs.entries()){
+    pack.forEach((point,j)=>add(point,j===3 ? species[(i+1)%species.length] : zones[i].kind));
+  }
+  trial.roam.forEach((point,i)=>add(point,species[i%species.length]));
+
+}
+// Allocate the new slots last, retaining all IDs and state from the 66-mob
+// build while making save upgrades idempotent.
+export function ensureTripleDensity(s){
+  for(const [id,plan] of Object.entries(TRIPLE_DENSITY)){
+    const map=MAPS[id],field=s.maps[id];
+    const used=new Set(field.monsters.map(m=>m.huntPackSlot));
+    let slot=firstTripleSlot(id);
+    const add=([x,y],kind)=>{
+      const current=slot++;
+      if(used.has(current)||field.monsters.length>=mapMonsterLimit(id))return;
+      const point={x,y};
+      if(!onFloor(id,point)||distance(map.deploy,point)<26)return;
+      spawn(s,id,kind,point);
+      field.monsters.at(-1).huntPackSlot=current;
+    };
+    const {species}=map;
+    for(const [i,pack] of plan.packs.entries()){
+      pack.forEach((p,j)=>add(p,species[(i+Number(j===3))%species.length]));
+    }
+    plan.roam.forEach((p,i)=>add(p,species[i%species.length]));
+  }
+}
+// Area slots use the packaged native-floor points. Their stable defaults
+// also let the save codec store compact records without dropping live state.
+export function areaMobDefaults(mapId,slot,id){
+  const position=areaSlotPoint(mapId,slot);
+  if(!position)return null;
+  const map=MAPS[mapId],index=slot-firstAreaSlot(mapId),plan=AREA_HUNTS[mapId];
+  const inPack=index<plan.firstRoamer;
+  const speciesIndex=inPack ? Math.floor(index/3)+Number(index%3===2) : index-plan.firstRoamer;
+  const kind=map.species[speciesIndex%map.species.length],[x,y]=position;
+  const unit={id,kind,mapId,x,y,home:{x,y},spawnHome:{x,y},hp:0,timer:1,respawn:0,targetId:null,statuses:{},stance:'idle',direction:0,attackFlash:0,huntPackSlot:slot,areaMob:true};
+  unit.hp=monsterMaxHp(unit);
+  return unit;
+}
+export function ensureAreaDensity(s){
+  for(const [mapId,plan] of Object.entries(AREA_HUNTS)){
+    const field=s.maps[mapId];
+    const known=new Set(field.monsters.map(m=>m.huntPackSlot));
+    const start=firstAreaSlot(mapId);
+    for(let i=0;i<plan.points.length;i++){
+      const slot=start+i;
+      if(known.has(slot)||field.monsters.length>=mapMonsterLimit(mapId))continue;
+      field.monsters.push(areaMobDefaults(mapId,slot,'m'+s.nextId++));
+    }
+  }
 }
 export function log(s, message) {
   s.journal.unshift({ id: s.nextId++, time: s.time, message });
@@ -1535,8 +1649,12 @@ function face(c, target) {
   c.direction = ((Math.round(Math.atan2(-sx, sy) / (Math.PI / 4)) % 8) + 8) % 8;
 }
 function move(c, target, speed, dt) {
-  const end=snapToFloor(c.mapId,target);
+  const end=c.kind ? snapToFloorInRoom(c.mapId,c,target) : snapToFloor(c.mapId,target);
   target=routeStep(c.mapId,c,end);
+  if(target.portalExit){
+    c.x=target.portalExit.x;c.y=target.portalExit.y;c.stance='idle';
+    return false; // Keep the original destination for the next movement tick.
+  }
   const final=target.x===end.x && target.y===end.y;
   const d = distance(c, target);
   if (d < 0.1 && final) { c.stance = 'idle'; return true; }
@@ -1676,7 +1794,7 @@ function kill(s, m, killer) {
   }
   discoverRecords(s,{monster:m.kind});
   s.milestones.enemiesDefeated = (s.milestones.enemiesDefeated ?? 0) + 1;
-  m.hp = 0; m.rewarded = true; m.respawn = (m.isMiniBoss ? 22 : 6) + random(s) * (m.isMiniBoss ? 8 : 4);
+  m.hp = 0; m.rewarded = true; m.respawn = fieldRespawnDelay(m, random(s));
   for (const contract of s.bounties || []) {
     const bounty = BOUNTIES[contract.id];
     if (bounty?.target === m.kind && bounty.map === m.mapId && contract.kills < bounty.count) {
@@ -1800,7 +1918,7 @@ export function canHealAllies(c) {
 function damage(s, c, m, value, attackRange, kind = 'hit') {
   // All damaging paths re-check reach at the point of resolution. Target locks are
   // intentions, not permission to deal damage across a map or through an overshoot.
-  if (!m || m.hp <= 0 || !c.mapId || c.mapId !== m.mapId || !fieldMvpAllows(m, c) || distance(c, m) > attackRange + 1e-6) return false;
+  if (!m || m.hp <= 0 || !c.mapId || c.mapId !== m.mapId || !fieldMvpAllows(m, c) || !sameFloorRoom(c.mapId,c,m) || distance(c, m) > attackRange + 1e-6) return false;
   if (!m.threatLock) m.targetId = c.id;
   const st = stats(c), mob = MONSTERS[m.kind];
   const mobFlee = Math.min(0.16, 0.025 + mob.speed * 0.008 + mob.def * 0.002);
@@ -1855,11 +1973,11 @@ function useTechnique(s,c,target,id,manual = false) {
   // cast needs something to use them on.
   if (!manual && !target && !['buff', 'heal'].includes(skill.type)) return false;
   if (!manual && skill.type === 'taunt' && !(target?.targetId && target.targetId !== c.id)) return false;
-  if (skill.type === 'taunt' && (!target || !fieldMvpAllows(target, c))) return false;
+  if (skill.type === 'taunt' && (!target || !fieldMvpAllows(target, c) || !sameFloorRoom(c.mapId,c,target))) return false;
   if (skill.type === 'taunt') target.threatLock = rank + 1;
   const map = s.maps[c.mapId], ally = supportedAlly(s,c);
   if (skill.type === 'buff' || skill.type === 'heal') {
-    const allies = (skill.type === 'heal' && (!canHealAllies(c) || skill.id === 'first_aid') ? [c] : partyMembers(s,c)).filter(a=>active(a) && a.mapId === c.mapId && distance(c,a) <= 8);
+    const allies = (skill.type === 'heal' && (!canHealAllies(c) || skill.id === 'first_aid') ? [c] : partyMembers(s,c)).filter(a=>active(a) && a.mapId === c.mapId && distance(c,a) <= 8 && sameFloorRoom(c.mapId,c,a));
     if (skill.type === 'buff') {
       if (!manual && (!target || allies.every(a=>a.buffTimer > 0))) return false;
       for (const a of allies) { a.buffTimer = 8 + rank; a.buffAtk = Math.max(a.buffAtk || 0,0.08 + rank * 0.04); recordSupport(s,c,a); }
@@ -1871,7 +1989,7 @@ function useTechnique(s,c,target,id,manual = false) {
       a.hp += heal; if (heal > 0) recordSupport(s,c,a); effect(s,c.mapId,a.x,a.y,'+'+Math.round(heal),'heal');
     }
   } else {
-    if (!target || target.mapId !== c.mapId || target.hp <= 0 || distance(c,target) > range) return false;
+    if (!target || target.mapId !== c.mapId || target.hp <= 0 || !sameFloorRoom(c.mapId,c,target) || distance(c,target) > range) return false;
     if (skill.type === 'taunt') {
       if (!manual && (!target.targetId || target.targetId === c.id)) return false;
       target.targetId = c.id;
@@ -1943,7 +2061,7 @@ function skillPowerBase(st, def, c) {
 }
 function skillVictims(s, c, def, centre, reach) {
   const map = s.maps[c.mapId];
-  const alive = map.monsters.filter(m => m.hp > 0 && fieldMvpAllows(m, c));
+  const alive = map.monsters.filter(m => m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m));
   if (def.shape === 'strike') return alive.filter(m => m === centre).slice(0, 1);
   const radius = def.radius || 2.6;
   const origin = def.range === 0 || def.shape === 'area' && def.radius >= 3.4 ? c : centre;
@@ -1997,7 +2115,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const centre = target || { x: c.x, y: c.y, mapId: c.mapId };
   if (def.shape === 'heal') {
     const allies = (!canHealAllies(c) || def.id === 'first_aid' ? [c] : partyMembers(s, c))
-      .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 6));
+      .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 6) && sameFloorRoom(c.mapId,c,v));
     const wounded = allies.filter(v => v.hp < stats(v).hp).sort((a, b) => a.hp / stats(a).hp - b.hp / stats(b).hp);
     // Acolyte-tier healing is single-target; promoted healers mend the party.
     const tier = JOBS[c.job]?.tier || 'novice';
@@ -2015,7 +2133,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   }
   if (def.shape === 'buff' || def.shape === 'summon') {
     const allies = (combatJob(c.job) === 'novice' ? [c] : partyMembers(s, c))
-      .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 4));
+      .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 4) && sameFloorRoom(c.mapId,c,v));
     if (!allies.length) return false;
     // Automatic casts refresh per distinct buff skill instead of spamming every cooldown.
     if (!manual && allies.every(v => hasSkillBuffActive(v, def.id, s.time))) return false;
@@ -2037,7 +2155,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     finishCast(s, c, def, rank, cost, 'idle');
     return true;
   }
-  if (!target || target.mapId !== c.mapId || target.hp <= 0) return false;
+  if (!target || target.mapId !== c.mapId || target.hp <= 0 || !sameFloorRoom(c.mapId,c,target)) return false;
   if (distance(c, target) > st.range + (def.range || 0) + (def.shape === 'area' ? (def.radius || 0) * 0.5 : 0)) return false;
   const victims = skillVictims(s, c, def, centre, st.range);
   if (!victims.length) return false;
@@ -2071,7 +2189,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if (!landed) return false;
   // Party-wide threat tools (Provoke / Endure / tank builds) pull the pack in.
   if (def.id === 'provoke' || def.shape === 'taunt' || st.build?.style === 'tank') {
-    for (const m of map.monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && distance(m, c) < 5) m.targetId = c.id;
+    for (const m of map.monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m) && distance(m, c) < 5) m.targetId = c.id;
   }
   finishCast(s, c, def, rank, cost, 'attack');
   return true;
@@ -2108,13 +2226,13 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     }
     if (def.shape === 'heal') {
       const allies = (!canHealAllies(c) || def.id === 'first_aid' ? [c] : partyMembers(s, c))
-        .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 6));
+        .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 6) && sameFloorRoom(c.mapId,c,v));
       if (allies.some(v => v.hp < stats(v).hp)) return { id, def, rank, cost };
       continue;
     }
     if (def.shape === 'buff' || def.shape === 'summon') {
       const allies = (combatJob(c.job) === 'novice' ? [c] : partyMembers(s, c))
-        .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 4));
+        .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 4) && sameFloorRoom(c.mapId,c,v));
       if (allies.length && (manual || !allies.every(v => hasSkillBuffActive(v, id, s.time)))) return { id, def, rank, cost };
       continue;
     }
@@ -2157,7 +2275,7 @@ function resolveSkill(s, c, target, manual = false) {
     return true;
   }
   if (job === 'novice' || (roleOf(c) === 'support' && !st.element)) {
-    const allies = !canHealAllies(c) ? [c] : partyMembers(s, c).filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= 8);
+    const allies = !canHealAllies(c) ? [c] : partyMembers(s, c).filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= 8 && sameFloorRoom(c.mapId,c,v));
     const healAt = effectiveTactics(c).healAt;
     const preferred = supportedAlly(s, c);
     const injured = allies.filter(v => v.hp < stats(v).hp * (manual ? 1 : healAt)).sort((a, b) => Number(b === preferred) - Number(a === preferred) || a.hp / stats(a).hp - b.hp / stats(b).hp)[0];
@@ -2197,7 +2315,7 @@ function resolveSkill(s, c, target, manual = false) {
         if (m.hp > 0 && (stagger || st.build?.style === 'control')) m.timer = Math.max(m.timer, rotation === 'trap-zone' || rotation === 'freeze-control' ? 3 : staggerTime);
       }
     }
-    if (job === 'swordsman' || st.build?.style === 'tank') for (const m of s.maps[c.mapId].monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && distance(m, c) < 5) m.targetId = c.id;
+    if (job === 'swordsman' || st.build?.style === 'tank') for (const m of s.maps[c.mapId].monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m) && distance(m, c) < 5) m.targetId = c.id;
   }
   c.sp -= st.cost; c.cooldown = st.cooldown; c.attackFlash = 0.5; c.stance = 'attack';
   effect(s, c.mapId, c.x, c.y, st.skill, 'skill', def?.fx || null); return true;
@@ -2214,6 +2332,7 @@ function tickSummon(s, c, target) {
 }
 
 function useSkill(s, c, target, manual = false) {
+  if(target && !sameFloorRoom(c.mapId,c,target))target=null;
   const st = stats(c);
   if (c.cast || c.cooldown > 0) return false;
   const hasRotation = !c.element && rotationSkills(c).length > 0;
@@ -2392,7 +2511,7 @@ function wanderMonster(s, m, def, dt) {
     return;
   }
   const angle = ((id * 2.399963 + phase * 1.7) % (Math.PI * 2));
-  const wanderRadius = 1.8;
+  const wanderRadius = isDensityRoamer(m.mapId,m.huntPackSlot) ? 4.5 : 1.8;
   const point = snapToFloor(m.mapId, { x: home.x + Math.cos(angle) * wanderRadius, y: home.y + Math.sin(angle) * wanderRadius });
   move(m, point, def.speed * 0.6, dt);
 }
@@ -2433,7 +2552,7 @@ function tickMonster(s, map, m, dt) {
         ({ x: m.x, y: m.y } = snapToFloor(map.id, {
           x: origin.x + (r1 - 0.5) * 3, y: origin.y + (r2 - 0.5) * 3,
         }));
-        if (slotIndex >= 2 && ((r1 * 9973) % 1) < 0.16) m.isElite = true;
+        if (m.huntPackSlot===undefined && slotIndex >= 2 && ((r1 * 9973) % 1) < 0.16) m.isElite = true;
         else delete m.isElite;
       }
       m.home = { x: m.x, y: m.y };
@@ -2459,7 +2578,7 @@ function tickMonster(s, map, m, dt) {
   if (hardControlled) { m.stance = 'idle'; return; }
   const profile = mobProfile(m, def, MAPS[map.id]);
   const home = m.home || m;
-  let target = s.characters.find(c => c.id === m.targetId && active(c) && c.mapId === map.id && fieldMvpAllows(m,c));
+  let target = s.characters.find(c => c.id === m.targetId && active(c) && c.mapId === map.id && fieldMvpAllows(m,c) && sameFloorRoom(map.id,m,c));
   if (target && !m.threatLock && (distance(target, home) > profile.leashRadius || distance(m, home) > profile.leashRadius)) target = null;
   if (m.isFieldMvp) {
     // Wipe and recovery, wired from fieldMvpWipe/fieldMvpLeave in the pure
@@ -2482,21 +2601,21 @@ function tickMonster(s, map, m, dt) {
   }
   if (m.isFieldMvp && !target) {
     // A participant must be near the boss; nonparticipants are never acquired.
-    target = s.characters.filter(c => active(c) && fieldMvpAllows(m,c) && distance(c,m) <= 18)
+    target = s.characters.filter(c => active(c) && fieldMvpAllows(m,c) && sameFloorRoom(map.id,m,c) && distance(c,m) <= 18)
       .sort((a,b) => distance(a,m) - distance(b,m))[0];
   }
   if (!m.isFieldMvp && !target && !profile.passive && distance(m, home) <= profile.leashRadius) {
     const nearby = s.characters.filter(c => active(c) && c.mapId === map.id
-      && distance(c, m) <= profile.aggroRadius && distance(c, home) <= profile.leashRadius);
+      && sameFloorRoom(map.id,m,c) && distance(c, m) <= profile.aggroRadius && distance(c, home) <= profile.leashRadius);
     target = nearby.sort((a, b) => Number(selectedBuild(b.job, b.buildId)?.style === 'tank') - Number(selectedBuild(a.job, a.buildId)?.style === 'tank') || distance(a, m) - distance(b, m))[0];
   }
   if (!m.isFieldMvp && !target && !profile.passive && distance(m, home) <= profile.leashRadius && profile.pack && profile.assistRadius > 0) {
     for (const packmate of map.monsters) {
-      if (packmate === m || packmate.hp <= 0 || !packmate.targetId || distance(packmate, m) > profile.assistRadius) continue;
+      if (packmate === m || packmate.hp <= 0 || !packmate.targetId || !sameFloorRoom(map.id,m,packmate) || distance(packmate, m) > profile.assistRadius) continue;
       const packProfile = mobProfile(packmate, MONSTERS[packmate.kind], MAPS[map.id]);
       if (packProfile.passive || packProfile.pack !== profile.pack) continue;
       const assisted = s.characters.find(c => c.id === packmate.targetId && active(c) && c.mapId === map.id
-        && distance(c, home) <= profile.leashRadius);
+        && sameFloorRoom(map.id,m,c) && distance(c, home) <= profile.leashRadius);
       if (assisted) { target = assisted; break; }
     }
   }
@@ -2504,7 +2623,7 @@ function tickMonster(s, map, m, dt) {
   m.targetId = target?.id || null; m.stance = m.attackFlash > 0 ? 'attack' : 'idle';
   if (!target) {
     if (m.attackFlash > 1e-6) return;
-    if (!m.isFieldMvp && ((lostTarget && distance(m, home) > 0.2) || distance(m, home) > 2.5)) move(m, home, def.speed * (slowed ? 0.55 : 0.8), dt);
+    if (!m.isFieldMvp && ((lostTarget && distance(m, home) > 0.2) || distance(m, home) > (isDensityRoamer(m.mapId,m.huntPackSlot) ? 5 : 2.5))) move(m, home, def.speed * (slowed ? 0.55 : 0.8), dt);
     else wanderMonster(s, m, def, dt);
     return;
   }
@@ -2607,7 +2726,7 @@ function tickFieldMvpTelegraphs(s, dt) {
     if (!enc || !map || map.boss) continue;
     const mvp = map.monsters.find(m => m.isFieldMvp && m.hp > 0);
     if (!mvp) { if (map.telegraph?.mvpId) map.telegraph = null; continue; }
-    const fighters = s.characters.filter(c => active(c) && c.mapId === mapId && mvp.mvpParticipants?.includes(c.id));
+    const fighters = s.characters.filter(c => active(c) && c.mapId === mapId && mvp.mvpParticipants?.includes(c.id) && sameFloorRoom(mapId,mvp,c));
     if (!fighters.length) { if (map.telegraph?.mvpId) map.telegraph = null; mvp.mvpChase = {}; continue; }
     // Movement is what answers the wind-up, so the wind-up has to land where the
     // party has stopped. Accumulate real per-tick displacement (characters do not
@@ -2625,7 +2744,7 @@ function tickFieldMvpTelegraphs(s, dt) {
       cast.remaining -= dt;
       if (cast.remaining <= 0) {
         const amount = Math.round(MONSTERS[enc.kind].atk * MVP_TELEGRAPH_DAMAGE);
-        const caught = fighters.filter(c => distance(c, cast) < cast.radius);
+        const caught = fighters.filter(c => sameFloorRoom(mapId,cast,c) && distance(c, cast) < cast.radius);
         for (const c of caught) {
           c.hp = Math.max(0, c.hp - amount);
           interruptCast(s, c);
@@ -2853,7 +2972,9 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
     for (const m of map.monsters) {
       if (suspendCombat && m.isFieldMvp) continue;
       if (occupied || m.hp<=0 || m.targetId || m.attackFlash || m.threatLock || Object.keys(m.statuses || {}).length) tickMonster(s,map,m,dt);
-      else if (!offline && Math.floor((s.time + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7) > Math.floor((s.time - dt + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7)) wanderMonster(s, m, MONSTERS[m.kind], 1);
+      // New area crowds stay near their spawn sites on unoccupied maps.
+      // Deployed adventurers, not the camera, activate their roaming.
+      else if (!m.areaMob && !offline && Math.floor((s.time + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7) > Math.floor((s.time - dt + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7)) wanderMonster(s, m, MONSTERS[m.kind], 1);
     }
   }
   if (!suspendCombat) { tickBoss(s, dt); tickPhreeoni(s, dt); tickBoss(s,dt,'thanatos-tower'); tickBoss(s,dt,'biolabs-3f'); tickFieldMvpTelegraphs(s, dt); }

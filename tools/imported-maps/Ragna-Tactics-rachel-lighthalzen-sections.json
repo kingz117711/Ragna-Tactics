@@ -1,0 +1,114 @@
+{
+  "release": "map-sources-v2",
+  "sha256": "d694f404214582bbc6d7351f959cefdcad836c0e2d6f4c3eca5552f45a4e35e0",
+  "maps": {
+    "biolabs-arcane": {
+      "source": "lhz_dun02",
+      "scale": 3.6,
+      "main": 45784,
+      "excluded": [
+        599
+      ],
+      "anchors": [
+        [
+          189,
+          117
+        ],
+        [
+          216,
+          99
+        ],
+        [
+          208,
+          52
+        ],
+        [
+          253,
+          67
+        ]
+      ],
+      "section": {
+        "cells": [
+          150,
+          6,
+          294,
+          150
+        ],
+        "walkable": 8820,
+        "variantCode": "lhz_dun02e"
+      }
+    },
+    "biolabs-vanguard": {
+      "source": "lhz_dun03",
+      "scale": 3.6,
+      "main": 19942,
+      "excluded": [
+        559
+      ],
+      "anchors": [
+        [
+          85,
+          108
+        ],
+        [
+          137,
+          100
+        ],
+        [
+          102,
+          72
+        ],
+        [
+          192,
+          76
+        ]
+      ],
+      "section": {
+        "cells": [
+          6,
+          6,
+          274,
+          140
+        ],
+        "walkable": 10190,
+        "variantCode": "lhz_dun03n"
+      }
+    },
+    "biolabs-crucible": {
+      "source": "lhz_dun03",
+      "scale": 3.6,
+      "main": 19942,
+      "excluded": [
+        559
+      ],
+      "anchors": [
+        [
+          114,
+          245
+        ],
+        [
+          139,
+          225
+        ],
+        [
+          96,
+          176
+        ],
+        [
+          192,
+          179
+        ]
+      ],
+      "section": {
+        "cells": [
+          6,
+          140,
+          274,
+          274
+        ],
+        "walkable": 9752,
+        "variantCode": "lhz_dun03s"
+      }
+    }
+  }
+}

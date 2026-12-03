@@ -1,5 +1,33 @@
 # Changelog
 
+## Faster regular respawns and longer miniboss cooldowns
+
+- Regular mobs and elites respawn in 3–6 seconds; field minibosses respawn after five minutes. MVP and dedicated boss rules are unchanged. Old saves keep any cooldown already in progress.
+
+## Size-based hunt rollout and smoother map switching
+
+- Scale field populations to walkable space, stabilize foreground fades near animated actors, and cover stale terrain while the selected map loads. See the [area-hunt playtest](AREA-HUNT-ROLLOUT.md).
+
+## Triple-density two-map preview
+
+- Try 198 mobs in West Prontera and Orc Village with better road coverage. See the [playtest results](HUNT-DENSITY-TRIPLE.md).
+
+## West Prontera and Orc Village density trial
+
+- Build busier paths and larger hunt packs on two maps. See the [density trial results](HUNT-DENSITY-TRIAL.md).
+
+## First larger-map spawn tuning
+
+- Add small packs to five quiet maps without changing respawn timers, levels, or loot tables. See [hunt density review](HUNT-DENSITY-FIRST-PASS.md).
+
+## Native Culvert Floodgate 2F
+
+- Import the connected RagnaGo sewer section with clear hunt sightlines, original models, and readable shallow water. See [native Culvert 2F](NATIVE-CULVERT-2F.md).
+
+## Verified RagnaGo replacements
+
+- Replace six authored scenes with terrain and model sprites from the verified RagnaGo release. Keep Labyrinth Forest compact and retain existing encounters. See [native sections](RAGNAGO-NATIVE-SECTIONS.md).
+
 ## 2026-12-03 — Culvert Floodgate 2F: floodgate off the hunt pocket
 
 - `prontera-culvert-2f` keeps its authored package, floor, routes, anchors, species,
@@ -20,6 +48,38 @@
   75 authored destinations, so non-WebGL 2 browsers show meadow scenery on this
   brick culvert. That is a shared-renderer decision. See
   [world-art/CULVERT-2F.md](world-art/CULVERT-2F.md).
+
+## Six authored map refreshes and field readability
+
+- Refresh six distinct maps, retune Juno and Nogg proportions, and open up Prontera hunt sightlines. See [map refresh details](DISTINCT-MAP-REFRESH.md).
+
+## Environment proportions
+
+- Enlarge earlier native maps by region without resizing actors. Preserve walk cells, doors, combat reach and existing saves. See [map proportions](MAP-PROPORTIONS.md).
+
+## Remaining destination layouts
+
+- Import native West Prontera. Enlarge the other seven remaining destinations while preserving the authored routes, separate encounters, and Culvert gate work. See [remaining map notes](REMAINING-DESTINATIONS.md).
+
+## Native Rachel and Lighthalzen maps
+
+- Import nine distinct source layouts at the larger environment scale, including the Eremes expedition. See [Rachel and Lighthalzen notes](RACHEL-LIGHTHALZEN-NATIVE.md).
+
+## Native Juno and Hugel maps
+
+- Import twelve maps at the larger environment scale, including both banks of Abyss Shore and the original Thanatos encounter. See [Juno and Hugel notes](JUNO-HUGEL-NATIVE.md).
+
+## Native Al De Baran and Glast Heim maps
+
+- Import six maps at the reviewed environment scale. Two marked doorways link the full native Clock Tower balcony to the main floor. See [Clock Tower and Glast Heim notes](ALDEBARAN-GLAST-NATIVE.md).
+
+## Native Geffen and Orc Valley maps
+
+- Import eight maps at the reviewed environment scale without changing actor sizes or progression. Orc Lord stays opt-in, and Orc Altar retains its distinct authored layout. See [Geffen and Orc Valley notes](GEFFEN-ORC-NATIVE.md).
+
+## Native Ant Hell, Pyramid and Sphinx maps
+
+- Import eight dungeon floors at the reviewed map scale, preserving actors and combat tuning. Sphinx Sanctum keeps both side corridors through four documented door arrows. The distinct authored Ant Hell Hive is unchanged. See [native dungeon notes](ANT-HELL-PYRAMID-NATIVE.md).
 
 ## 2026-12-02 — Login, guild slots, GM console, minute saves, Cloudflare setup
 

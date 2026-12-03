@@ -1,6 +1,7 @@
 """Generate full-diamond playable RO map layouts, walkable floor grids, and biome-pure surfaces
 for all 81 maps (27 Ragnarok Online themes × 3 maps each).
 """
+import argparse
 from collections import deque
 from hashlib import sha256
 import json
@@ -10,6 +11,7 @@ import random
 import re
 
 from PIL import Image, ImageDraw, ImageFilter
+from signature_maps import SIGNATURES, motif_mask
 
 ROOT = Path(__file__).resolve().parents[2]
 WORLD_ART = ROOT / 'public/assets/world-art'
@@ -583,7 +585,8 @@ def make_topology(m,rng):
 
 def build_world_package(m, topo):
     """Build layout.json, surface.json, and unique biome-pure surface-mask.png for one map."""
-    prof = clean_profile(BIOME_PROFILES[m['biome']], m['biome'])
+    signature = SIGNATURES.get(m['id'])
+    prof = clean_profile({**BIOME_PROFILES[m['biome']], **(signature or {})}, None if signature else m['biome'])
     seed_int = int.from_bytes(sha256(m['id'].encode()).digest()[:4], 'little')
     rng = random.Random(seed_int)
 
@@ -747,6 +750,16 @@ def build_world_package(m, topo):
     # Packed ground is even: flatten the wild drift under it.
     b_im=Image.fromarray(np.uint8(np.array(b_im).astype(np.float64)*(1-.50*stone_a)+140*.50*stone_a))
 
+    if signature:
+        # Stamp the new district floors into the actual renderer mask, never
+        # into the navigation grid. Keep channels non-walkable and untouched.
+        stamps = np.zeros_like(floor)
+        for z in topo['zones']:
+            stamps |= motif_mask(np, signature['motif'], xx, yy, z['x'], z['y'], min(z['r'],12))
+        stamps &= floor & (water_field<.1)
+        r_im=Image.fromarray(np.where(stamps,np.maximum(np.array(r_im),212),np.array(r_im)).astype(np.uint8))
+        b_im=Image.fromarray(np.where(stamps,164,np.array(b_im)).astype(np.uint8))
+
     # ---------------------------------------------------------------------
     # Soften borders only: a 1 px blur hides the pixel staircase without
     # erasing the authored edges.
@@ -875,7 +888,7 @@ def build_world_package(m, topo):
         # Applied only to destinations reviewed for it, because moving an anchor
         # also reshuffles that map's framing props; un-reviewed maps keep their
         # committed art untouched.
-        landmark_gate = m['id'] in LANDMARK_CLEAR_OF_HUNTS
+        landmark_gate = bool(signature) or m['id'] in LANDMARK_CLEAR_OF_HUNTS
 
         def near_hunt(px, py):
             return landmark_gate and any(
@@ -906,7 +919,7 @@ def build_world_package(m, topo):
                 # floor and outside every pocket. Only gated destinations do
                 # this, and only when the anchor would actually stand inside a
                 # pocket; elsewhere the anchor itself is kept, as before.
-                for step in range(1, 41) if near_hunt(ax, ay) else ():
+                for step in range(1, 71 if signature else 41) if signature or near_hunt(ax, ay) else ():
                     radius = step * 0.5
                     found = False
                     for k in range(16):
@@ -919,6 +932,8 @@ def build_world_package(m, topo):
                             break
                     if found:
                         break
+            if signature and not clear(best_x, best_y):
+                continue
             if len(landmarks_meta) < 3:
                 landmarks_meta.append({'name': lname, 'prop': lprop, 'x': round(best_x, 2), 'y': round(best_y, 2)})
             add_obj(lprop, best_x, best_y, lheight * (0.94 + 0.12 * rng.random()), min_dist=4.5, allow_walk=True)
@@ -1231,6 +1246,7 @@ def build_world_package(m, topo):
         'seed': seed_int & 0xFFFF,
         'green': prof['green'],
         'objects': objects,
+        **({'signature': signature['name']} if signature else {}),
     }
 
     out_dir = WORLD_ART / m['id']
@@ -1450,6 +1466,12 @@ def render_card(m, topo, prof, objects, ex, ey, mask, out_path):
 
 def main():
     maps = parse_overhaul_maps()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--map', action='append', choices=[m['id'] for m in maps],
+                        help='Regenerate only these art packages; keep navigation and catalog untouched')
+    args = parser.parse_args()
+    if args.map:
+        maps = [m for m in maps if m['id'] in args.map]
     dungeon_fields = {}
     catalog = []
 
@@ -1483,6 +1505,9 @@ def main():
                 'walk': topo['walk'],
             }
 
+    if args.map:
+        print(f'Rebuilt {len(maps)} requested world-art packages without rewriting navigation or catalog.')
+        return
     (WORLD_ART / 'catalog.json').write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     DUNGEON_FIELDS_OUT.write_text(json.dumps(dungeon_fields, separators=(',', ':')) + '\n', encoding='utf-8')
     print(f'Built {len(maps)} full-diamond RO world-art packages and {len(dungeon_fields)} dungeon-fields grids!')

@@ -15,7 +15,7 @@ const roofsAndWall = new Set(['bridge']);
 
 export function pronteraVisualProfile(id) { return profiles[id] || null; }
 export function propVisualKey(prop) {
-  return prop.imported ? `${prop.sheet}:${prop.sourceRect.join(':')}` : `${prop.id}:${prop.x}:${prop.y}`;
+  return prop.imported ? `${prop.sheet}:${prop.sourceRect.join(':')}` : prop.authoredKey ?? `${prop.id}:${prop.x}:${prop.y}`;
 }
 
 // Source identities and coordinates are kept in shipped data. This is a presentation
@@ -48,4 +48,46 @@ export function foregroundOpacity(rect, players, rest = 1) {
     if (width*height >= player.w*player.h*.16) return .23;
   }
   return rest;
+}
+
+// Use an idle body anchored to the feet, never the bounds of a hop or swing.
+const heroOcclusionFrame={left:-27,top:-86,width:54,height:86};
+export function actorOcclusionRect(point, scale, monsterRecord) {
+  const idle=monsterRecord?.frames[monsterRecord.actions[0]?.frames[0]] ?? heroOcclusionFrame;
+  return {x:point.x+idle.left*scale,y:point.y+idle.top*scale,w:idle.width*scale,h:idle.height*scale};
+}
+
+export function stepForegroundOpacity(previous, target, elapsed) {
+  const duration=target<previous ? .10 : .24;
+  const delta=.77*Math.max(0,Math.min(1,elapsed/duration));
+  return previous<target ? Math.min(target,previous+delta) : Math.max(target,previous-delta);
+}
+
+export function pronteraFightSightlines(id) {
+  return id==='meadow'||id==='meadow-east'||id==='meadow-west'||id==='prontera-culvert-2f';
+}
+
+function segmentDistance(x,y,a,b) {
+  const dx=b[0]-a[0],dy=b[1]-a[1];
+  const t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));
+  return Math.hypot(x-a[0]-t*dx,y-a[1]-t*dy);
+}
+
+// World-space pruning runs once at scene load. Keep recognizable grove
+// landmarks and tree lines elsewhere; never remove buildings or alter floor.
+export function prunePronteraCanopy(id,layout,objects,worldExpansion=1) {
+  const profile=pronteraVisualProfile(id);
+  if(!pronteraFightSightlines(id)||!profile?.trees.size)return objects;
+  const close=(p,d)=>Math.hypot(p.x-d.x,p.y-d.y);
+  return objects.filter(prop=>{
+    if(!prop.imported)return true;
+    const key=propVisualKey(prop);
+    if((!profile.trees.has(key)&&!profile.palms.has(key))||profile.groveLandmarks?.[key])return true;
+    const anchor=profile.restore?.[key];
+    const p=anchor?{x:anchor[0]*worldExpansion,y:anchor[1]*worldExpansion}:prop;
+    if(close(p,layout.entry)<8*worldExpansion)return false;
+    if(layout.landmarks.some(z=>close(p,z)<Math.max(9*worldExpansion,z.r||0)))return false;
+    const alongPath=layout.routes.some(path=>path.slice(1).some((b,i)=>segmentDistance(p.x,p.y,path[i],b)<4.5*worldExpansion));
+    return !alongPath || (prop.sourceRect[0]+prop.sourceRect[1]+prop.sheet)%3===0;
+  });
 }

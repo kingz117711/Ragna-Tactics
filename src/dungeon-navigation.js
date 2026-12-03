@@ -1,10 +1,11 @@
+import {scaleAuthoredField} from './authored-scale.js';
 import fields from './dungeon-fields.json' with {type:'json'};
-import importedFields from './imported-map-data.json' with {type:'json'};
+import {runtimeImportedFields as importedFields} from './native-world-scale.js';
 
 // Native imported cells retain their source resolution. All callers use world coordinates.
 const grids=new Map();
 function gridFor(id) {
-  const source=importedFields[id] || fields[id];
+  const source=importedFields[id] || (fields[id] && scaleAuthoredField(id,fields[id]));
   if(!source)return null;
   if(grids.has(id))return grids.get(id);
   const {walk,bounds}=source,width=walk[0].length,height=walk.length;
@@ -15,6 +16,31 @@ function gridFor(id) {
   }));
   if(!cells.length)throw Error('No walkable cells: '+id);
   const grid={bounds,walk,width,height,step,origin,cells,routes:new Map(),native:Boolean(source.step),paths:new Map()};
+  if(source.portals?.length){
+    grid.rooms=new Int16Array(width*height).fill(-1);
+    const queue=new Int32Array(grid.rooms.length);
+    let room=0;
+    for(const tile of cells){
+      if(grid.rooms[tile.index]>=0)continue;
+      let count=1;queue[0]=tile.index;grid.rooms[tile.index]=room;
+      for(let n=0;n<count;n++){
+        const k=queue[n],x=k%width,y=Math.floor(k/width);
+        for(const [dx,dy] of directions){
+          const nx=x+dx,ny=y+dy,next=index(grid,nx,ny);
+          if(open(grid,nx,ny)&&grid.rooms[next]===-1){grid.rooms[next]=room;queue[count++]=next;}
+        }
+      }
+      room++;
+    }
+    grid.doors=new Map();
+    grid.incomingDoors=new Map();
+    for(const portal of source.portals){
+      const from=index(grid,...portal.from), to=index(grid,...portal.to);
+      grid.doors.set(from,to);
+      const incoming=grid.incomingDoors.get(to) || [];
+      incoming.push(from);grid.incomingDoors.set(to,incoming);
+    }
+  }
   grids.set(id,grid);return grid;
 }
 const cell=(g,p)=>({x:Math.round((p.x-g.origin[0])/g.step),y:Math.round((p.y-g.origin[1])/g.step)});
@@ -22,6 +48,12 @@ const world=(g,x,y)=>({x:g.origin[0]+x*g.step,y:g.origin[1]+y*g.step});
 const open=(g,x,y)=>g.walk[y]?.[x]==='.';
 const index=(g,x,y)=>y*g.width+x;
 export function onFloor(id,p){const g=gridFor(id);if(!g)return true;const q=cell(g,p);return open(g,q.x,q.y);}
+// A door is a movement edge, never a combat line. Keep existing behavior on other maps.
+export function sameFloorRoom(id,a,b){
+  if(!importedFields[id]?.portals?.length)return true;
+  const g=gridFor(id),p=cell(g,a),q=cell(g,b);
+  return open(g,p.x,p.y)&&open(g,q.x,q.y)&&g.rooms[index(g,p.x,p.y)]===g.rooms[index(g,q.x,q.y)];
+}
 export function snapToFloor(id,p){
   if(onFloor(id,p))return p;
   const g=gridFor(id);let nearest,min=Infinity;
@@ -39,6 +71,20 @@ export function snapToFloor(id,p){
   }
   for(const q of g.cells){const d=(p.x-q.x)**2+(p.y-q.y)**2;if(d<min){min=d;nearest=q;}}
   return {x:nearest.x,y:nearest.y};
+}
+export function snapToFloorInRoom(id,from,target){
+  const floor=snapToFloor(id,target);
+  if(sameFloorRoom(id,from,floor))return floor;
+  const g=gridFor(id),a=cell(g,from);
+  if(!open(g,a.x,a.y))return floor;
+  const room=g.rooms[index(g,a.x,a.y)];
+  let best=from, cost=Infinity;
+  for(const candidate of g.cells){
+    if(g.rooms[candidate.index]!==room)continue;
+    const d=(candidate.x-target.x)**2+(candidate.y-target.y)**2;
+    if(d<cost){best=candidate;cost=d;}
+  }
+  return {x:best.x,y:best.y};
 }
 export function randomFloorCell(id,a,b,bounds={x:24,y:20}){
   const g=gridFor(id);
@@ -80,6 +126,9 @@ function routesTo(g,x,y){
   const parent=new Int32Array(g.width*g.height).fill(-1),queue=new Int32Array(parent.length);let count=1;queue[0]=goal;parent[goal]=goal;
   for(let n=0;n<count;n++){
     const current=queue[n],cx=current%g.width,cy=Math.floor(current/g.width);
+    for(const from of g.incomingDoors?.get(current) || []){
+      if(parent[from]===-1){parent[from]=current;queue[count++]=from;}
+    }
     for(const [dx,dy]of directions){const nx=cx+dx,ny=cy+dy,next=index(g,nx,ny);if(open(g,nx,ny)&&parent[next]===-1){parent[next]=current;queue[count++]=next;}}
   }
   if(g.routes.size>=12)g.routes.delete(g.routes.keys().next().value);
@@ -121,6 +170,23 @@ export function routeStep(id,from,target){
   const g=gridFor(id);if(!g)return target;
   const to=snapToFloor(id,target);if(clearFloorLine(id,from,to))return to;
   const dest=cell(g,to),start=cell(g,from);
+  if(g.doors && !sameFloorRoom(id, from, to)){
+    const parents=routesTo(g,dest.x,dest.y);
+    let cursor=index(g,start.x,start.y),corner=world(g,start.x,start.y);
+    while(parents[cursor]>=0&&parents[cursor]!==cursor){
+      const next=parents[cursor];
+      if(g.doors.get(cursor)===next){
+        // Walk to the entrance first; a teleport is not a clear line of sight.
+        if(cursor===index(g,start.x,start.y) && Math.hypot(from.x-corner.x,from.y-corner.y)<1e-6)
+          return {...corner,portalExit:world(g,next%g.width,Math.floor(next/g.width))};
+        break;
+      }
+      const p=world(g,next%g.width,Math.floor(next/g.width));
+      if(!clearFloorLine(id,from,p))break;
+      corner=p;cursor=next;
+    }
+    return corner;
+  }
   if(g.native){
     const path=nativePath(g,start,dest);let corner=world(g,start.x,start.y);
     for(let n=1;n<path.length;n++){const cursor=path[n],p=world(g,cursor%g.width,Math.floor(cursor/g.width));if(!clearFloorLine(id,from,p))break;corner=p;}
