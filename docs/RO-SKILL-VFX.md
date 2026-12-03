@@ -26,6 +26,27 @@ There is no “CRIT” chip. Cyan is a presentation route only: Ragna Tactics
 currently rolls crits on ordinary attacks, not active skills. This draft
 does not add a new crit roll or change combat values.
 
+## Early-class effects and SFX (second batch)
+
+- **Lightning Bolt** uses the original Lightning STR at the target.
+- **Fire Bolt** uses the six original flame textures and three native
+  fire-hit sheets, one visual impact per resolved hit, staggered at 200 ms.
+  The original flight and impact sounds play as a bounded pair per cast.
+- **Heal** layers the original white ring texture and sparkle sheets at
+  each recipient. **Blessing** combines its original sprite animation
+  with original sparkles, also at the recipient.
+- **Thunderstorm** is a guest sample only, using the original STR and WAV:
+  it is not currently a learnable skill in Ragna Tactics.
+
+Normal hits/criticals use an original sword swing and strike pair. The
+batch also uses original Heal, Blessing and Lightning Bolt impact sounds.
+The test selector plays each matching sample and includes a normal-attack
+button. Live audio is local to the currently viewed field, starts after
+a browser gesture, and has independent volume and mute controls in
+Settings. No hit chance, skill unlock, cooldown, EXP, or damage changed.
+See [client skill routing](https://github.com/MrAntares/roBrowserLegacy/blob/master/src/DB/Skills/SkillEffect.js#L2390-L2434)
+for the effect and sound reference.
+
 Open the test build with `?skip-login=1&fx-preview=1` in a fresh guest
 session to choose a skill or compare both crits. Visual samples don't do
 damage, add rewards, or turn on GM permissions. The sampler does not

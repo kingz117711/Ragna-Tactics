@@ -1,0 +1,54 @@
+{
+  "source": "Ragnarok Online client WAVs served by roBrowser GRF host; unmodified original bytes.",
+  "mappingRevision": "2f9a9d6cf5b04a8ac7a44077080772046e15bcb7",
+  "assets": [
+    {
+      "file": "attack_sword.wav",
+      "url": "https://grf.robrowser.com/data/wav/attack_sword.wav",
+      "sha256": "ab012146c9af9e5727550a2a4521cad25fdc5e7759c6f074a01a36391adda654",
+      "bytes": 10768
+    },
+    {
+      "file": "_hit_sword.wav",
+      "url": "https://grf.robrowser.com/data/wav/_hit_sword.wav",
+      "sha256": "1dfbdbd2f441b4dfda85282cc84b49407ea138f834d8a182ba1b15c9bcd98caa",
+      "bytes": 24866
+    },
+    {
+      "file": "_heal_effect.wav",
+      "url": "https://grf.robrowser.com/data/wav/_heal_effect.wav",
+      "sha256": "93128560287b03075f90cc34d820510b355065409d4a7cfa07f8bb6bfb0527ef",
+      "bytes": 59636
+    },
+    {
+      "file": "ef_blessing.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ef_blessing.wav",
+      "sha256": "44c0acf877ebd7c24a73252d73987ed0d515d249f6a7ba4d3fc78e778471386a",
+      "bytes": 66118
+    },
+    {
+      "file": "ef_firearrow1.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ef_firearrow1.wav",
+      "sha256": "4ea6c333110b01a48101def905bc83b9ddd9bccbb1d0424dacc7f26617ae2dbd",
+      "bytes": 28662
+    },
+    {
+      "file": "ef_firehit.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/ef_firehit.wav",
+      "sha256": "84cdfe52859fb4db52a0caebde2863e8084a3c07d815487c3d27fcc3f2020947",
+      "bytes": 34796
+    },
+    {
+      "file": "magician_thunderstorm.wav",
+      "url": "https://grf.robrowser.com/data/wav/effect/magician_thunderstorm.wav",
+      "sha256": "3309551037a6956612664bd8c87b9827d9e4722c901b7d81b4f519de2b0d6182",
+      "bytes": 42116
+    },
+    {
+      "file": "_hit_fist1.wav",
+      "url": "https://grf.robrowser.com/data/wav/_hit_fist1.wav",
+      "sha256": "9a188d3b22777d91b3e6e1460430fbe55e9f9bbe805d40944f18441e4bbff1a7",
+      "bytes": 11216
+    }
+  ]
+}

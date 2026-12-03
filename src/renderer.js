@@ -120,7 +120,7 @@ export class Renderer {
     this.orderMarks = []; this.previousFrame = null; this.worldGatePulseAt = -Infinity;
     this.fieldArt = new FieldArt();
     this.roSkillVfx = new RoSkillVfx();
-    this.roSkillVfx.warm(['provoke','fire_wall','angelus']);
+    this.roSkillVfx.warm(['provoke','fire_bolt','heal','blessing']);
     this.propOpacity = new WeakMap();
     this.terrainSurface = new TerrainSurface(canvas.ownerDocument?.getElementById('terrain-surface'));
     this.scenery = new Map(); this.overviews = new Map();
@@ -785,7 +785,7 @@ export class Renderer {
       if (e.nativeFx) {
         const p=this.screen(e.nativeFx);
         if(p.x>=-220 && p.x<=this.width+220 && p.y>=-100 && p.y<=this.height+220)
-          this.roSkillVfx.draw(ctx,e.nativeFx.id,p,age,z,reduced,e.id);
+          this.roSkillVfx.draw(ctx,e.nativeFx.id,p,age,z,reduced,e.id,e.nativeFx.hits);
         if(e.kind==='fx'||age>=EFFECT_LIFETIME)continue;
       }
       if (e.kind === 'fx') { if (e.fx) this.drawSkillFx(this.screen(e), e.fx, age * (EFFECT_LIFETIME / lifetime), z); continue; }

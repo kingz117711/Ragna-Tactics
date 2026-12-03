@@ -7,11 +7,12 @@ import {createGame,command,stats} from '../src/sim.js';
 import {NATIVE_BOOKS,NATIVE_SKILLS,nativeSkill,nativeFxCue,nativeFrameAt} from '../src/ro-skill-vfx.js';
 
 test('every native skill effect points to its selected original source-derived bytes',()=>{
-  assert.equal(Object.keys(NATIVE_SKILLS).length,20);
-  assert.equal(Object.keys(NATIVE_BOOKS).length,19);
+  assert.equal(Object.keys(NATIVE_SKILLS).length,27);
+  assert.equal(Object.keys(NATIVE_BOOKS).length,29);
   for(const [id,route] of Object.entries(NATIVE_SKILLS)){
-    assert.ok(SKILLS[id],id);
+    assert.ok(route.sampleOnly ? !SKILLS[id] : SKILLS[id],id);
     assert.ok(NATIVE_BOOKS[route.book],id);
+    assert.ok((route.layers??[]).every(book=>NATIVE_BOOKS[book]),id);
     assert.ok(['target','caster'].includes(route.anchor),id);
   }
   for(const [key,book] of Object.entries(NATIVE_BOOKS)){
@@ -56,4 +57,35 @@ test('an actual Shield Charge emits a native cue at the victim without adding sk
   assert.equal(e.nativeFx.y,target.y);
   assert.ok(s.effects.some(e=>e.kind==='skill-hit'));
   assert.ok(!s.effects.some(e=>e.kind==='skill-critical'));
+});
+
+test('Fire Bolt draws one timed native projectile per resolved hit without changing damage',()=>{
+  const s=createGame(41),c=s.characters[0];
+  Object.assign(c,{job:'mage',level:70,jobLevel:35,skills:{fire_bolt:8},activeSkills:['fire_bolt'],activeSkill:'fire_bolt',attributes:{dex:80,int:70}});
+  c.hp=stats(c).hp;c.sp=stats(c).sp;
+  assert.equal(command(s,{type:'deploy',ids:[c.id],mapId:'meadow'}),null);
+  const target=s.maps.meadow.monsters.find(m=>!m.isMiniBoss);
+  Object.assign(target,{x:c.x+0.7,y:c.y,hp:10000});
+  assert.equal(command(s,{type:'focus',ids:[c.id],targetId:target.id}),null);
+  assert.equal(command(s,{type:'skill',ids:[c.id]}),null);
+  const e=s.effects.find(e=>e.nativeFx?.id==='fire_bolt');
+  assert.ok(e);
+  assert.equal(e.nativeFx.hits,s.effects.filter(v=>v.kind==='skill-hit').length);
+  assert.equal(e.sound,'fire_bolt');
+  assert.ok(e.nativeFx.duration>.28);
+});
+
+test('Heal plays at the recipient, with one audio cue for the cast',()=>{
+  const s=createGame(42),[c,friend]=s.characters;
+  Object.assign(c,{job:'acolyte',level:60,jobLevel:35,skills:{heal:3},activeSkills:['heal'],activeSkill:'heal'});
+  c.hp=stats(c).hp;c.sp=stats(c).sp;
+  assert.equal(command(s,{type:'party',ids:[c.id,friend.id]}),null);
+  assert.equal(command(s,{type:'deploy',ids:[c.id,friend.id],mapId:'meadow'}),null);
+  friend.hp=1;
+  assert.equal(command(s,{type:'skill',ids:[c.id]}),null);
+  const e=s.effects.find(e=>e.nativeFx?.id==='heal');
+  assert.ok(e);
+  assert.deepEqual({x:e.nativeFx.x,y:e.nativeFx.y},{x:friend.x,y:friend.y});
+  assert.equal(s.effects.filter(t=>t.sound==='heal').length,1);
+  assert.ok(friend.hp>1);
 });

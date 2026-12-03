@@ -8,11 +8,16 @@ export const nativeSkill=id=>Object.hasOwn(NATIVE_SKILLS,id)?NATIVE_SKILLS[id]:n
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const EPS=1e-5;
 
-export function nativeFxCue(id,caster,impact=null){
+const BOLT_GAP=.20, BOLT_TRAVEL=.28;
+export function nativeFxCue(id,caster,impact=null,hitCount=1){
   const route=nativeSkill(id);
   if(!route)return null;
   const at=(route.anchor==='target'?impact:caster)||caster;
   const b=NATIVE_BOOKS[route.book];
+  if(route.mode==='fire-bolt'){
+    const hits=clamp(Math.floor(hitCount)||1,1,10);
+    return {id,x:at.x,y:at.y,hits,duration:BOLT_TRAVEL+(hits-1)*BOLT_GAP+.47};
+  }
   const duration=route.seconds??b.n/Math.max(1,b.fps);
   return {id,x:at.x,y:at.y,duration};
 }
@@ -39,11 +44,74 @@ export class RoSkillVfx {
     return img;
   }
   warm(ids=Object.keys(NATIVE_SKILLS)){
-    for(const id of ids){const route=nativeSkill(id);if(route)this.load(route.book);}
+    for(const id of ids){
+      const route=nativeSkill(id);if(!route)continue;
+      for(const book of [route.book,...(route.layers??[])])this.load(book);
+    }
   }
-  draw(ctx,id,point,elapsed,zoom,reduced=false,eventId=0){
+  layer(ctx,key,frame,x,y,height,camera,alpha=1,widthScale=1){
+    const b=NATIVE_BOOKS[key],img=this.load(key);
+    if(!img?.complete||!img.naturalWidth||!b||frame<0||frame>=b.n)return false;
+    const h=height*camera,w=h*b.w/b.h*widthScale;
+    ctx.globalAlpha=clamp(alpha,0,1);
+    ctx.drawImage(img,(frame%b.cols)*b.w,Math.floor(frame/b.cols)*b.h,b.w,b.h,x-w*b.ox,y-h*b.oy,w,h);
+    return true;
+  }
+  drawLayers(ctx,route,point,t,zoom,reduced,eventId,hits){
+    if(t<0)return false;
+    const camera=clamp(zoom/.42,.55,1.55),{x,y}=point;
+    let drew=false;
+    const layer=(...args)=>{drew=this.layer(ctx,...args)||drew;};
+    ctx.save();ctx.imageSmoothingEnabled=true;
+    if(route.mode==='fire-bolt'){
+      const count=reduced?1:clamp(Math.floor(hits)||1,1,10);
+      for(let i=0;i<count;i++){
+        const time=t-i*BOLT_GAP;
+        if(time<0)continue;
+        const dx=reduced?0:(i%2===0?-1:1)*(7+i%3*4)*camera;
+        if(time<BOLT_TRAVEL&&!reduced){
+          const f=Math.min(NATIVE_BOOKS[route.book].n-1,Math.floor(time/BOLT_TRAVEL*NATIVE_BOOKS[route.book].n));
+          layer(route.book,f,x+dx,y-(8+120*(1-time/BOLT_TRAVEL))*camera,53,camera);
+          continue;
+        }
+        const hit=route.layers[(Math.abs(eventId|0)+i)%route.layers.length];
+        const b=NATIVE_BOOKS[hit], since=Math.max(0,time-(reduced?0:BOLT_TRAVEL));
+        layer(hit,reduced?Math.min(2,b.n-1):Math.floor(since*b.fps+EPS),x+dx,y-9*camera,50,camera,reduced?clamp(1-t/.48,0,1):1);
+      }
+    }else if(t<route.seconds){
+      const phase=t/route.seconds,dwell=reduced?.43:phase;
+      if(route.mode==='heal'){
+        // RO's Heal layers the original white ring texture and pok3 sparks.
+        // Keep the target centered; adapt cylinder height to this camera.
+        ctx.globalCompositeOperation=reduced?'source-over':'lighter';
+        for(const [i,level] of [0,10,22].entries())
+          layer(route.book,0,x,y-(level+dwell*19)*camera,17+i*2,camera,.60*(1-phase*.65),2.6);
+      }else{
+        const b=NATIVE_BOOKS[route.book];
+        layer(route.book,reduced?Math.floor(b.n/2):Math.floor(Math.max(0,t-.3)*b.fps+EPS),
+          x,y-22*camera,67,camera,1);
+      }
+      if(!reduced){
+        ctx.globalCompositeOperation='lighter';
+        const spark=route.layers[0],count=14,offset=Number(eventId)%7;
+        for(let i=0;i<count;i++){
+          const age=t-(i%7)*.064;
+          if(age<0||age>.98)continue;
+          const theta=i*2.399963+offset,rad=9+(i%4)*6;
+          const opacity=Math.sin(Math.PI*age/.98)*.8;
+          layer(spark,0,x+Math.cos(theta)*rad*camera,y-(8+age*49+Math.sin(theta)*rad*.4)*camera,
+            7+(i%3)*3,camera,opacity);
+        }
+      }
+    }
+    ctx.restore();
+    return drew;
+  }
+  draw(ctx,id,point,elapsed,zoom,reduced=false,eventId=0,hits=1){
     const route=nativeSkill(id);
     if(!route)return false;
+    if(['fire-bolt','heal','blessing'].includes(route.mode))
+      return this.drawLayers(ctx,route,point,elapsed,zoom,reduced,eventId,hits);
     const b=NATIVE_BOOKS[route.book],index=nativeFrameAt(b,route,elapsed,eventId,reduced);
     if(index<0)return false;
     const img=this.load(route.book);

@@ -1,5 +1,9 @@
 # Changelog
 
+## Early-class original effects and combat audio
+
+- Add original Lightning Bolt, Fire Bolt, Heal and Blessing artwork in combat, a Thunderstorm sampler, and original skill and sword attack sounds. Add combat volume and mute.
+
 ## Original Ragnarok skill visuals and Prontera Grind crits
 
 - Use native-source animation sheets for 20 skills, with impact placement and a guest visual sampler. Match the red/gold basic and cyan skill-critical visuals without changing combat rolls. See [the VFX review](RO-SKILL-VFX.md).
