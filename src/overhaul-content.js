@@ -239,9 +239,12 @@ export const OVERHAUL_MAPS = [
   {
     id: 'meadow-east', region: 'prontera', theme: 'prontera-fields', variant: 2,
     name: 'Izlude Canal Causeway', roCode: 'prt_fild08e', type: 'Field', levels: [3, 6], color: '#84b589',
-    note: 'Stone canal bridges linking South Prontera to satellite port Izlude.',
-    subtitle: 'Izlude Stone Bridge · Canal Bend · Spore Bank',
-    species: ['poporing', 'chocho', 'spore'], miniBoss: 'angeling', count: 10, loot: LOOT_POOLS.novice,
+    note: 'A causeway camp, the open canal bank and a spore terrace where the south highway meets the Izlude waterline.',
+    subtitle: 'Causeway Post · Canal Bank · Spore Terrace',
+    // Encounter density is derived from the destination footprint by the shared
+    // fieldPopulation rule; this authored base keeps the 32x44 canal section at roughly
+    // one pack per 2k floor cells, the same density South Prontera plays at.
+    species: ['poporing', 'chocho', 'spore'], miniBoss: 'angeling', count: 4, loot: LOOT_POOLS.novice,
     archetype: 'twin_bridges', biome: 'prontera_meadow',
   },
 

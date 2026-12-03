@@ -1,0 +1,283 @@
+{
+ "adaptMeadow": {
+  "game": "meadow",
+  "addedCells": [
+   [
+    200,
+    136,
+    "corridor"
+   ],
+   [
+    200,
+    137,
+    "corridor"
+   ],
+   [
+    199,
+    137,
+    "corridor"
+   ],
+   [
+    179,
+    137,
+    "corridor"
+   ],
+   [
+    199,
+    136,
+    "corridor"
+   ],
+   [
+    179,
+    136,
+    "corridor"
+   ],
+   [
+    178,
+    136,
+    "corridor"
+   ],
+   [
+    169,
+    136,
+    "corridor"
+   ],
+   [
+    168,
+    136,
+    "corridor"
+   ],
+   [
+    231,
+    202,
+    "corridor"
+   ],
+   [
+    230,
+    212,
+    "corridor"
+   ],
+   [
+    230,
+    213,
+    "corridor"
+   ],
+   [
+    229,
+    213,
+    "corridor"
+   ],
+   [
+    230,
+    363,
+    "corridor"
+   ],
+   [
+    230,
+    364,
+    "corridor"
+   ],
+   [
+    230,
+    202,
+    "corridor"
+   ],
+   [
+    229,
+    212,
+    "corridor"
+   ],
+   [
+    231,
+    353,
+    "corridor"
+   ],
+   [
+    231,
+    354,
+    "corridor"
+   ],
+   [
+    231,
+    363,
+    "corridor"
+   ]
+  ],
+  "pocketFills": 0,
+  "corridorWidening": 20,
+  "movedObjects": [
+   {
+    "index": 470,
+    "from": [
+     1.075,
+     -31.552
+    ],
+    "to": [
+     -1.76,
+     -34.4
+    ],
+    "imageHeight": 75,
+    "frame": "meadow"
+   },
+   {
+    "index": 347,
+    "from": [
+     11.32,
+     55.573
+    ],
+    "to": [
+     13.28,
+     53.6
+    ],
+    "imageHeight": 75,
+    "frame": "meadow"
+   },
+   {
+    "index": 534,
+    "from": [
+     14.24,
+     57.848
+    ],
+    "to": [
+     15.2,
+     56.48
+    ],
+    "imageHeight": 139,
+    "frame": "meadow"
+   }
+  ],
+  "anchorReview": {
+   "opennessBefore": [
+    0.603,
+    0.427,
+    0.447,
+    0.646
+   ],
+   "Prontera GateNote": "no cell with clearance >= 2 inside the district window; anchor kept on the native road",
+   "Prontera Gate": {
+    "from": [
+     199,
+     101
+    ],
+    "to": [
+     199,
+     101
+    ],
+    "opennessFrom": 0.427,
+    "opennessTo": 0.427
+   },
+   "Poring Pasture": {
+    "from": [
+     16,
+     290
+    ],
+    "to": [
+     142,
+     177
+    ],
+    "opennessFrom": 0.447,
+    "opennessTo": 0.992
+   },
+   "Fabre OrchardNote": "no cell with clearance >= 2 inside the district window; anchor kept on the native road",
+   "Fabre Orchard": {
+    "from": [
+     231,
+     368
+    ],
+    "to": [
+     231,
+     368
+    ],
+    "opennessFrom": 0.646,
+    "opennessTo": 0.646
+   },
+   "opennessAfter": [
+    0.603,
+    0.427,
+    0.992,
+    0.646
+   ],
+   "route1": {
+    "cells": 21,
+    "minClearanceBefore": 1,
+    "minClearanceAfter": 1
+   },
+   "route2": {
+    "cells": 220,
+    "minClearanceBefore": 1,
+    "minClearanceAfter": 1
+   },
+   "route3": {
+    "cells": 322,
+    "minClearanceBefore": 1,
+    "minClearanceAfter": 1
+   }
+  },
+  "sightlineMoves": 3,
+  "baseHashes": {
+   "sceneJson": "521d0b5476420513b0541261b0d0a5dad116a721e06510c464aa924cc88054db",
+   "importedMapData": "7d0b3aedbf3e45f047578c95af1ed4ebd352649a08c0d95701f00faa1f160251"
+  }
+ },
+ "deriveMeadowEast": {
+  "game": "meadow-east",
+  "source": "prt_fild08",
+  "window": [
+   199,
+   400,
+   64,
+   336
+  ],
+  "playableCells": 35225,
+  "excludedSourceComponents": [
+   25
+  ],
+  "pockets": {
+   "entry": {
+    "cell": [
+     24,
+     18
+    ],
+    "label": "Izlude Causeway Approach",
+    "feature": "camp",
+    "openness": 0.74
+   },
+   "Causeway Post": {
+    "cell": [
+     54,
+     24
+    ],
+    "feature": "camp",
+    "openness": 0.92,
+    "cellsFromCamp": 31
+   },
+   "Canal Bank": {
+    "cell": [
+     134,
+     48
+    ],
+    "feature": "water",
+    "featureScore": 217,
+    "openness": 0.639
+   },
+   "Spore Terrace": {
+    "cell": [
+     57,
+     218
+    ],
+    "feature": "trees",
+    "featureScore": 9,
+    "openness": 0.917
+   }
+  },
+  "corridorWidening": 30,
+  "routesCarried": 2,
+  "playableCellsAfter": 35255,
+  "roadToWaterCells": 0,
+  "roadOverWaterCells": 0,
+  "waterCells": 5982,
+  "sightlineMoves": 2,
+  "objectsKept": 140,
+  "objectsReSnapped": 119
+ }
+}

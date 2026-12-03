@@ -2,13 +2,14 @@
   "sources": {
     "meadow": "prt_fild08",
     "forest": "pay_fild01",
-    "prontera-culvert": "prt_sewb1"
+    "prontera-culvert": "prt_sewb1",
+    "meadow-east": "prt_fild08"
   },
   "files": [
     {
       "path": "src/imported-map-data.json",
-      "bytes": 426721,
-      "sha256": "7d0b3aedbf3e45f047578c95af1ed4ebd352649a08c0d95701f00faa1f160251"
+      "bytes": 482542,
+      "sha256": "228e401f64cffe61f15e9bbaa8ee4ff0c50ae42ba9308d3caa596b3862e38c7f"
     },
     {
       "path": "public/assets/imported-maps/forest/ground.bin",
@@ -102,8 +103,8 @@
     },
     {
       "path": "public/assets/imported-maps/meadow/preview.webp",
-      "bytes": 231958,
-      "sha256": "d4d1f26984849e9006afbe9aa3098fcaa93f8db418f92823a1b9554abe3decaf"
+      "bytes": 232028,
+      "sha256": "513495a5d0ac1b049c84f65520b42214a7cbba1d966a8d6fc5ff7c2b897287de"
     },
     {
       "path": "public/assets/imported-maps/meadow/provenance.json",
@@ -112,13 +113,63 @@
     },
     {
       "path": "public/assets/imported-maps/meadow/scene.json",
-      "bytes": 673230,
-      "sha256": "521d0b5476420513b0541261b0d0a5dad116a721e06510c464aa924cc88054db"
+      "bytes": 673149,
+      "sha256": "a192b9d776061b69550f0f5d890356f307428652f9e5d71e036ffda9bdfdaf02"
     },
     {
       "path": "public/assets/imported-maps/meadow/tilecolor.png",
       "bytes": 6784,
       "sha256": "765f1833716d84c5842ff28e27f17417876de01b9ff88507305e423b8ea4a0aa"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-east/ground.bin",
+      "bytes": 2572032,
+      "sha256": "bd0782b6815ab9caccc1670e1c4bab39c168e5f67bec4f497e8513428d3d95eb"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-east/ground.webp",
+      "bytes": 1508056,
+      "sha256": "2290aedfcd1e182e5832d9e90c7e62e4f3ae37fec22603a782ad1d9d7f3bf690"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-east/lighting.webp",
+      "bytes": 65504,
+      "sha256": "f4c48bb4966bc3eb651f39576ca2a96b85c6996323e87371a8c064baa76d73ca"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-east/objects-0.webp",
+      "bytes": 2876952,
+      "sha256": "0f0335be0f82fb5e82eb84ee08039fb3f6d614a849dc09990431ceccd8e62524"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-east/objects-1.webp",
+      "bytes": 720482,
+      "sha256": "c69fde56913f99238b65e98e2f7b3b7e179843a70ef8a80c434b4b920cf55814"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-east/overview.webp",
+      "bytes": 225052,
+      "sha256": "bb7e683955220b39eb6d50650692ba1cdade34e605f476cf4ce0aaa3cce65935"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-east/preview.webp",
+      "bytes": 225406,
+      "sha256": "f113215f5a42e1fe9dba466c98890006aca658aa2a9df7e820c49d894722e18b"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-east/provenance.json",
+      "bytes": 4456,
+      "sha256": "deb0f3e80b36713a43f07c293fa51a1d6884f62633a572c61635e5a8881b282e"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-east/scene.json",
+      "bytes": 237172,
+      "sha256": "a686ddee180af2b3e12b3f5042a940cd4ba8c3e820517f92ea62a42e33718191"
+    },
+    {
+      "path": "public/assets/imported-maps/meadow-east/tilecolor.png",
+      "bytes": 2272,
+      "sha256": "2c0557c592f9ed24807f449982ced0c5f8688b6e02e5f9b4e4ba5aa12b3b92cb"
     },
     {
       "path": "public/assets/imported-maps/prontera-culvert/ground.bin",

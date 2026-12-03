@@ -2247,6 +2247,11 @@ function wanderMonster(s, m, def, dt) {
   const angle = ((id * 2.399963 + phase * 1.7) % (Math.PI * 2));
   const wanderRadius = m.isFieldMvp ? 9 : 1.8;
   const point = snapToFloor(m.mapId, { x: home.x + Math.cos(angle) * wanderRadius, y: home.y + Math.sin(angle) * wanderRadius });
+  // A roam step is a local shuffle, not an expedition: when the ideal cell is blocked
+  // and the nearest floor sits past the roam radius, following it would walk the pack
+  // off its anchor and turn a bounded idle animation into a cross-map route. Open
+  // ground snaps to itself, so this only fires where the floor forbids the step.
+  if (distance(point, home) > wanderRadius + 0.6) { m.stance = 'idle'; return; }
   move(m, point, def.speed * 0.6, dt);
 }
 function tickMonster(s, map, m, dt) {

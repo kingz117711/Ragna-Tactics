@@ -1,0 +1,72 @@
+{
+  "release": {
+    "repo": "kingz117711/Rag-Map",
+    "tag": "map-sources-v2",
+    "archive": "Ragna-Tactics-prontera.zip",
+    "sha256": "7219e76164c3300b2a51da5ba845db714ed794d1e531003c39ad07ea755e42b8",
+    "verification": "Pinned from Rag-Map catalog/package-index.json. The sandbox network allowlist cannot reach release-assets.githubusercontent.com, so the archive SHA256 could not be recomputed here; the committed derived package instead chains to the owner export recorded in each provenance.json and is checked offline by scripts/verify_imported_maps.py."
+  },
+  "adaptMeadow": {
+    "pocketRadiusCells": 37,
+    "pocketHeightBand": 2.0,
+    "pocketMinOpenness": 0.5,
+    "pocketTargetOpenness": 0.82,
+    "corridorClearanceTarget": 2,
+    "corridorHeightBand": 1.5,
+    "sightlineRadiusWorld": 3.2,
+    "sightlineTallPx": 45,
+    "moveSearchRadiusCells": 60
+  },
+  "deriveMeadowEast": {
+    "window": {
+      "x0": 199,
+      "x1": 400,
+      "y0": 64,
+      "y1": 336
+    },
+    "entrySeed": {
+      "cell": [
+        201,
+        81
+      ],
+      "label": "Izlude Causeway Approach",
+      "feature": "camp"
+    },
+    "zoneSeeds": [
+      {
+        "cell": [
+          373,
+          110
+        ],
+        "r": 12,
+        "label": "Canal Bank",
+        "feature": "water"
+      },
+      {
+        "cell": [
+          261,
+          290
+        ],
+        "r": 12,
+        "label": "Spore Terrace",
+        "feature": "trees"
+      }
+    ],
+    "zoneSnapRadiusCells": 46,
+    "opennessRadiusCells": 37,
+    "minAnchorClearance": 2,
+    "minAnchorGapCells": 60,
+    "routeNearCells": 5,
+    "featureRadiusCells": 22,
+    "anchorWindowCells": 26,
+    "minPocketOpenness": 0.62,
+    "minEntryOpenness": 0.4,
+    "campFloorRadiusCells": 20,
+    "campNearRoadCells": 34,
+    "arrivalPocket": {
+      "label": "Causeway Post",
+      "r": 12,
+      "maxCellsFromCamp": 34
+    }
+  }
+}

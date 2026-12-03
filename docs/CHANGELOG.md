@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-02 — Prontera field adaptation and the Izlude canal section (task-01)
+
+- `meadow` (South Prontera) keeps its native floor, scenery count and relief; its hunting pockets were re-registered onto ground the source leaves broad (Poring Pasture moved off an off-floor centre: pocket openness 0.447 → 0.992), one-cell route pinches on the arrival→pocket corridors were opened, and three tall sprites were re-placed out of the actor sightlines. No walkable terrain was invented: opening discs around the anchors was trialled, measured (offline settlement 3s → 150s, 56% fewer kills) and reverted.
+- Added `meadow-east` / Izlude Canal Causeway as an authored variant of the shared `prt_fild08` package (variant code `prt_fild08e`, no fake native ID): its own 201×272 canal frame, 35,255-cell floor in one component, 140 kept scenery instances, two carried roads and three pockets named after measured native features. The window has no bridge or causeway model and no walkable crossing cell, so none is claimed — the gap is recorded in `provenance.json` and the destination text was rewritten to match.
+- `meadow-west` (West Prontera Cloverfield, `prt_fild07`) is not shipped: the `map-sources-v2` release assets are outside the sandbox network allowlist and no `prt_fild07` payload exists in any reachable branch, so the destination keeps its metadata-only registry entry rather than getting a substituted crop.
+- A roam step whose snapped destination lies past the wander radius now idles instead of following a detour (`src/sim.js`), which keeps packs on their anchors on pinchy source floors; an hour of offline farming is unchanged on `meadow`, within 2% on `forest`, and settlement is faster. No renderer, camera or actor-scale change ships with this.
+- `tools/imported-maps/assets.json` now pins 43 files across 4 pilot maps, `tests/prontera-fields.test.js` locks the derived invariants, and `docs/prontera-fields/task-01/` holds the navigation/combat numbers with real gameplay captures. See `docs/IMPORTED-MAP-PILOT.md`.
+
 ## 2026-12-02 — Login, guild slots, GM console, minute saves, Cloudflare setup
 
 - Added a Prontera-Grind style login flow (account → guild slot → game): cloud accounts against a new Cloudflare Worker + D1 API (`cloudflare/`). The game is fully cloud — everyone registers a real account; there are no guest or device-local accounts. Each account has three guild slots with independent saves; old saves migrate without loss. See `docs/CLOUDFLARE.md` for Pages + Worker deployment.

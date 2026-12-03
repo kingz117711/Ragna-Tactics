@@ -1,0 +1,118 @@
+{
+ "meadow": {
+  "source": "prt_fild08",
+  "variantCode": null,
+  "bounds": "400x400",
+  "floorCells": 89501,
+  "arrivalClearanceCells": 9,
+  "zones": [
+   {
+    "label": "Prontera Gate",
+    "clearanceCells": 0,
+    "openness": 0.317
+   },
+   {
+    "label": "Poring Pasture",
+    "clearanceCells": 6,
+    "openness": 0.984
+   },
+   {
+    "label": "Fabre Orchard",
+    "clearanceCells": 6,
+    "openness": 0.712
+   }
+  ],
+  "routes": [
+   {
+    "to": "Prontera Gate",
+    "decisions": 1,
+    "metres": 6.4,
+    "offFloor": 0,
+    "stalled": false,
+    "reached": true
+   },
+   {
+    "to": "Poring Pasture",
+    "decisions": 8,
+    "metres": 35.73,
+    "offFloor": 0,
+    "stalled": false,
+    "reached": true
+   },
+   {
+    "to": "Fabre Orchard",
+    "decisions": 3,
+    "metres": 92.41,
+    "offFloor": 0,
+    "stalled": false,
+    "reached": true
+   }
+  ],
+  "threeSecondKills": 44,
+  "heroLevels": [
+   6,
+   6
+  ],
+  "maxPackDrift": 1.8,
+  "offline30minMs": 3247,
+  "offlineZeny": 5262
+ },
+ "meadow-east": {
+  "source": "prt_fild08",
+  "variantCode": "prt_fild08e",
+  "bounds": "201x272",
+  "floorCells": 35255,
+  "arrivalClearanceCells": 5,
+  "zones": [
+   {
+    "label": "Causeway Post",
+    "clearanceCells": 9,
+    "openness": 0.998
+   },
+   {
+    "label": "Canal Bank",
+    "clearanceCells": 9,
+    "openness": 0.729
+   },
+   {
+    "label": "Spore Terrace",
+    "clearanceCells": 3,
+    "openness": 0.938
+   }
+  ],
+  "routes": [
+   {
+    "to": "Causeway Post",
+    "decisions": 1,
+    "metres": 9.79,
+    "offFloor": 0,
+    "stalled": false,
+    "reached": true
+   },
+   {
+    "to": "Canal Bank",
+    "decisions": 2,
+    "metres": 36.49,
+    "offFloor": 0,
+    "stalled": false,
+    "reached": true
+   },
+   {
+    "to": "Spore Terrace",
+    "decisions": 3,
+    "metres": 64.87,
+    "offFloor": 0,
+    "stalled": false,
+    "reached": true
+   }
+  ],
+  "threeSecondKills": 6,
+  "heroLevels": [
+   5,
+   2
+  ],
+  "maxPackDrift": 1.8,
+  "offline30minMs": 1052,
+  "offlineZeny": 386
+ }
+}

@@ -1,0 +1,86 @@
+// task-01 evidence: navigation and combat checks for the assigned Prontera fields.
+// Runs the shipped simulation with the real (source-grid) navigation, so the numbers
+// below are what a player's auto-battle and click-to-move actually experience.
+//   node tools/check-prontera-fields.mjs [meadow meadow-east ...]
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createGame,command,advance,tick} from '../src/sim.js';
+import {MAPS} from '../src/data.js';
+import fields from '../src/imported-map-data.json' with {type:'json'};
+import {onFloor,snapToFloor,routeStep,clearFloorLine} from '../src/dungeon-navigation.js';
+
+const ids=process.argv.slice(2).filter(a=>!a.startsWith('-'));
+const targets=ids.length?ids:Object.keys(fields);
+const report={};
+for(const id of targets){
+ const field=fields[id],map=MAPS[id];
+ const cell=p=>({x:Math.round((p.x-field.origin[0])/field.step),y:Math.round((p.y-field.origin[1])/field.step)});
+ const walk=field.walk.map(row=>[...row].map(ch=>ch==='.'?1:0));
+ const opennessAt=p=>{const {x:cx,y:cy}=cell(p);const r=24;let inside=0,count=0;
+  for(let y=cy-r;y<=cy+r;y++)for(let x=cx-r;x<=cx+r;x++){if((y-cy)**2+(x-cx)**2>r*r)continue;count++;if(walk[y]?.[x])inside++;}
+  return count?inside/count:0;};
+ const floorCells=walk.flat().reduce((a,b)=>a+b,0);
+ // 1) entry and every hunting pocket stand on retained floor with a real margin
+ const anchors=[field.entry,...field.zones];
+ const pinch=anchors.map(p=>{
+  const {x,y}=cell(p);
+  for(let ring=1;ring<=9;ring++){
+   for(let dx=-ring;dx<=ring;dx++){const dy=ring-Math.abs(dx);
+    for(const yy of dy===0?[y]:[y-dy,y+dy])
+     if(!walk[yy]?.[x+dx])return ring-1;}}
+  return 9;
+ });
+ assert.ok(anchors.every(p=>onFloor(id,p)),'an anchor is off the imported floor');
+ // 2) every pocket is reachable from arrival and the walk never leaves the floor
+ const routes=[];
+ for(let i=1;i<anchors.length;i++){
+  // walk the agent exactly like the sim does (one visible corner per decision)
+  const goal=anchors[i];
+  let at={x:field.entry.x,y:field.entry.y},steps=0,offFloor=0,stalled=false;
+  while(Math.hypot(goal.x-at.x,goal.y-at.y)>field.step&&steps<4000){
+   const next=routeStep(id,at,goal);
+   if(next.x===at.x&&next.y===at.y){stalled=true;break;}
+   at=next;steps++;
+   if(!onFloor(id,at))offFloor++;
+  }
+  const reached=Math.hypot(goal.x-at.x,goal.y-at.y)<=field.step;
+  routes.push({to:goal.label,decisions:steps,metres:Math.round(Math.hypot(goal.x-field.entry.x,goal.y-field.entry.y)*100)/100,
+   offFloor,stalled,reached});
+  assert.ok(reached&&!stalled,`${id}: arrival cannot reach ${goal.label}`);
+  assert.equal(offFloor,0,`${id}: a route step left the floor`);
+ }
+ // 3) deterministic auto-battle: deploy, farm, and require the kill rate the map is
+ //    balanced for without touching any reward or level constant
+ const state=createGame(20261231);
+ command(state,{type:'deploy',ids:['c1','c2'],mapId:id});
+ const ticks=60*30; // 30 real seconds of combat
+ for(let i=0;i<ticks;i++)tick(state,0.1,{effects:false});
+ const kills=state.milestones.enemiesDefeated,levels=state.characters.map(c=>c.level);
+ assert.ok(kills>0,`${id}: no combat happened in 30s`);
+ assert.ok(state.characters.every(c=>onFloor(id,c)),`${id}: a hero left the floor`);
+ // 4) an untouched field keeps its packs on their anchors (wander leash, respawn drift)
+ const quiet=createGame(42);
+ const qmap=quiet.maps[id];
+ for(let i=0;i<600;i++)tick(quiet,0.1,{effects:false});
+ const drift=Math.max(...qmap.monsters.map(m=>Math.hypot(m.x-m.home.x,m.y-m.home.y)));
+ const offGround=qmap.monsters.filter(m=>!onFloor(id,m)).length;
+ assert.ok(drift<3,`${id}: packs drifted ${drift.toFixed(1)} from their anchor`);
+ assert.equal(offGround,0,`${id}: monsters left the floor`);
+ // 5) offline settlement stays inside the pacing budget the shared worker assumes
+ const away=createGame();command(away,{type:'deploy',ids:['c1','c2'],mapId:id});
+ const t0=Date.now();
+ advance(away,1800,{offline:true,effects:false});
+ const settleMs=Date.now()-t0;
+ assert.ok(settleMs<60000,`${id}: 30 minutes of offline farming took ${settleMs}ms`);
+ // 6) relief sampling agrees with the registered grid, so elevation lookups used by
+ //    clicks, sprites and navigation all address the same cell
+ const relief=JSON.parse(readFileSync(`public/assets/imported-maps/${id}/scene.json`,'utf8')).layout.relief;
+ assert.equal(relief.nx,field.walk[0].length);assert.equal(relief.ny,field.walk.length);
+ assert.equal(relief.step,field.step);assert.deepEqual(relief.origin,field.origin);
+ report[id]={source:field.source,variantCode:field.variantCode||null,bounds:`${field.walk[0].length}x${field.walk.length}`,
+  floorCells,arrivalClearanceCells:pinch[0],
+  zones:field.zones.map((z,i)=>({label:z.label,clearanceCells:pinch[i+1],openness:Math.round(opennessAt(z)*1000)/1000})),
+  routes,threeSecondKills:kills,heroLevels:levels,maxPackDrift:Math.round(drift*100)/100,
+  offline30minMs:settleMs,offlineZeny:away.inventory.zeny};
+}
+console.log(JSON.stringify(report,null,1));
