@@ -1,3 +1,4 @@
+import {MINIBOSS_RESPAWN_SECONDS} from './field-respawn.js';
 import {areaSlotPoint,huntSlotCount,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION,isNativeSection,migrateNativeSections} from './native-section-save.js';
 import {AUTHORED_WORLD_SCALE,AUTHORED_WORLD_SCALE_VERSION,scalePoint} from './authored-scale.js';
@@ -326,7 +327,8 @@ export function validateState(s) {
         valid(finite(enemy.hp, 0, Math.max(10000,oldMax)));
         enemy.hp = Math.min(monsterMaxHp(enemy), enemy.hp / oldMax * monsterMaxHp(enemy));
       }
-      const respawnCap = enemy.isFieldMvp ? Math.max(100, FIELD_MVP_RESPAWN_SECONDS) : 100;
+      const respawnCap = enemy.isFieldMvp ? Math.max(100, FIELD_MVP_RESPAWN_SECONDS) :
+        enemy.isMiniBoss ? MINIBOSS_RESPAWN_SECONDS : 100;
       valid(finite(enemy.hp, -10000, Math.max(10000, monsterMaxHp(enemy))) && finite(enemy.timer, -10, 100) && finite(enemy.respawn, -1, respawnCap));
       valid(enemy.threatLock === undefined || finite(enemy.threatLock,0,4));
       valid(enemy.targetId === null || ids.has(enemy.targetId));
@@ -521,8 +523,8 @@ export function validateState(s) {
   if(s.nativeWorldScaleVersion===undefined) migrateWorldCoordinates(NATIVE_WORLD_EXPANSION);
   if(s.nativeWorldScaleVersion===1) migrateWorldCoordinates(NATIVE_WORLD_V1_UPGRADE);
   s.nativeWorldScaleVersion=NATIVE_WORLD_SCALE_VERSION;
-  valid(s.nativeSectionSaveVersion===undefined||s.nativeSectionSaveVersion===NATIVE_SECTION_SAVE_VERSION);
-  if(s.nativeSectionSaveVersion===undefined){
+  valid(s.nativeSectionSaveVersion===undefined||(Number.isInteger(s.nativeSectionSaveVersion)&&s.nativeSectionSaveVersion>=1&&s.nativeSectionSaveVersion<=NATIVE_SECTION_SAVE_VERSION));
+  if((s.nativeSectionSaveVersion??0)<NATIVE_SECTION_SAVE_VERSION){
     migrateNativeSections(s,previousAuthoredScale,populatedOnLoad);
     s.nativeSectionSaveVersion=NATIVE_SECTION_SAVE_VERSION;
   }
@@ -612,14 +614,20 @@ function packAreaMob(mob){
   const id=Number(mob.id.slice(1));
   return Object.keys(delta).length?[id,mob.huntPackSlot,delta]:[id,mob.huntPackSlot];
 }
-function unpackAreaMob(row,mapId){
+function unpackAreaMob(row,mapId,revision){
   if(!Array.isArray(row))return row;
   const [id,slot,delta]=row;
   valid((row.length===2||row.length===3)&&Number.isSafeInteger(id)&&id>0&&Number.isInteger(slot));
   const defaults=areaMobDefaults(mapId,slot,'m'+id);
   valid(defaults&&(delta===undefined||(delta&&typeof delta==='object'&&!Array.isArray(delta))));
   if(delta)for(const key of ['id','mapId','kind','huntPackSlot','areaMob'])valid(!Object.hasOwn(delta,key));
-  return {...defaults,...delta};
+  const mob={...defaults,...delta};
+  if(mapId==='prontera-culvert-2f' && (revision??0)<2){
+    // This draft changed 2F's floor. Keep the slot and combat state, not
+    // positions referenced to the replaced authored geometry.
+    for(const key of ['x','y','home','spawnHome'])mob[key]=defaults[key];
+  }
+  return mob;
 }
 export function encodeSave(state, now = Date.now()) {
   const maps=Object.fromEntries(Object.entries(state.maps).map(([id,m])=>
@@ -632,7 +640,7 @@ export function decodeSave(raw, now = Date.now()) {
   valid(envelope.format === 'ragna-tactics' && envelope.version === VERSION && finite(envelope.savedAt, 0, 1e15));
   if(envelope.state?.maps&&typeof envelope.state.maps==='object'){
     for(const [id,field] of Object.entries(envelope.state.maps)){
-      if(Object.hasOwn(MAPS,id)&&Array.isArray(field?.monsters))field.monsters=field.monsters.map(m=>unpackAreaMob(m,id));
+      if(Object.hasOwn(MAPS,id)&&Array.isArray(field?.monsters))field.monsters=field.monsters.map(m=>unpackAreaMob(m,id,envelope.state.nativeSectionSaveVersion));
     }
   }
   const state = validateState(envelope.state);

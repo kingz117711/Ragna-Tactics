@@ -1,0 +1,20 @@
+{
+  "release": "map-sources-v2",
+  "sha256": "7219e76164c3300b2a51da5ba845db714ed794d1e531003c39ad07ea755e42b8",
+  "maps": {
+    "prontera-culvert-2f": {
+      "source": "prt_sewb2",
+      "scale": 3.6,
+      "waterOpacity": 0.48,
+      "main": 5272,
+      "excluded": [2383, 1620, 399],
+      "anchors": [[139, 75], [143, 68], [152, 103], [178, 127]],
+      "section": {
+        "cells": [126, 8, 194, 192],
+        "walkable": 5272,
+        "variantCode": "prt_sewb2",
+        "saveVersion": 2
+      }
+    }
+  }
+}

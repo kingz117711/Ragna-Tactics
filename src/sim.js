@@ -1,3 +1,4 @@
+import {fieldRespawnDelay} from './field-respawn.js';
 import {AREA_HUNTS,DENSITY_TRIAL,EXTRA_HUNT_PACKS,TRIPLE_DENSITY,areaSlotPoint,firstAreaSlot,firstTripleSlot,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION} from './native-section-save.js';
 import {NATIVE_WORLD_SCALE_VERSION} from './native-world-scale.js';
@@ -1793,7 +1794,7 @@ function kill(s, m, killer) {
   }
   discoverRecords(s,{monster:m.kind});
   s.milestones.enemiesDefeated = (s.milestones.enemiesDefeated ?? 0) + 1;
-  m.hp = 0; m.rewarded = true; m.respawn = (m.isMiniBoss ? 22 : 6) + random(s) * (m.isMiniBoss ? 8 : 4);
+  m.hp = 0; m.rewarded = true; m.respawn = fieldRespawnDelay(m, random(s));
   for (const contract of s.bounties || []) {
     const bounty = BOUNTIES[contract.id];
     if (bounty?.target === m.kind && bounty.map === m.mapId && contract.kills < bounty.count) {

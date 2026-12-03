@@ -125,6 +125,8 @@ def build_map(archive, scratch, map_id, config, release, source_hash, outer, leg
             if abs(p['x'])<=actual['bounds']['x'] and abs(p['y'])<=actual['bounds']['y']]
         scene['sourceModelInstances']=len(scene['recipe']['objects'])
         actual['section']=section['cells']
+        if 'saveVersion' in section:
+            actual['sectionSaveVersion']=section['saveVersion']
         actual['variantCode']=section['variantCode']
         if section.get('bossAnchor'):
             actual['bossAnchor']=True

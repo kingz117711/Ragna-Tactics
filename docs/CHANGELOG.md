@@ -1,5 +1,9 @@
 # Changelog
 
+## Faster regular respawns and longer miniboss cooldowns
+
+- Regular mobs and elites respawn in 3–6 seconds; field minibosses respawn after five minutes. MVP and dedicated boss rules are unchanged. Old saves keep any cooldown already in progress.
+
 ## Size-based hunt rollout and smoother map switching
 
 - Scale field populations to walkable space, stabilize foreground fades near animated actors, and cover stale terrain while the selected map loads. See the [area-hunt playtest](AREA-HUNT-ROLLOUT.md).
@@ -15,6 +19,10 @@
 ## First larger-map spawn tuning
 
 - Add small packs to five quiet maps without changing respawn timers, levels, or loot tables. See [hunt density review](HUNT-DENSITY-FIRST-PASS.md).
+
+## Native Culvert Floodgate 2F
+
+- Import the connected RagnaGo sewer section with clear hunt sightlines, original models, and readable shallow water. See [native Culvert 2F](NATIVE-CULVERT-2F.md).
 
 ## Verified RagnaGo replacements
 

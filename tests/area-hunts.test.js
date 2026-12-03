@@ -62,3 +62,18 @@ test('new area mobs do not pressure troops holding at the gate',()=>{
     }
   }
 });
+
+test('old packed Culvert 2F slots keep their cooldowns but take safe native homes',()=>{
+  const s=createGame(41),id='prontera-culvert-2f',gate=MAPS[id].deploy;
+  s.nativeSectionSaveVersion=1;
+  const mob=s.maps[id].monsters.find(m=>m.areaMob);
+  Object.assign(mob,{hp:0,respawn:2.25,rewarded:true,x:gate.x,y:gate.y,home:{...gate},spawnHome:{...gate}});
+  const loaded=decodeSave(encodeSave(s)).state;
+  const fixed=loaded.maps[id].monsters.find(m=>m.id===mob.id);
+  assert.equal(loaded.nativeSectionSaveVersion,2);
+  assert.equal(fixed.hp,0);assert.equal(fixed.respawn,2.25);
+  assert.equal(fixed.huntPackSlot,mob.huntPackSlot);
+  assert.ok(onFloor(id,fixed.spawnHome));
+  assert.ok(Math.hypot(fixed.x-gate.x,fixed.y-gate.y)>=26);
+  assert.deepEqual(decodeSave(encodeSave(loaded)).state.maps[id],loaded.maps[id]);
+});

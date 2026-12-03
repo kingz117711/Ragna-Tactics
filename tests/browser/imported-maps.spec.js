@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {ATLAS_REGIONS} from '../../src/atlas.js';
 
-test('imported fields and authored fields switch GPU passes without sharing stale textures',async({page})=>{
+test('native fields switch GPU passes without sharing stale textures',async({page})=>{
  test.setTimeout(90000);
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  await page.goto('/');await expect(page.locator('#loading')).toBeHidden({timeout:30000});
@@ -23,7 +23,7 @@ test('imported fields and authored fields switch GPU passes without sharing stal
    return {imported:Boolean(s.imported),error:g.gl.getError(),legacyWeightsBound:s.imported||g.gl.getParameter(g.gl.TEXTURE_BINDING_2D)===g.weights};
   });
   expect(probe.error).toBe(0);expect(probe.legacyWeightsBound).toBe(true);
-  expect(probe.imported).toBe(id!=='prontera-culvert-2f');
+  expect(probe.imported).toBe(true);
  }
  expect(errors).toEqual([]);
 });

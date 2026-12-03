@@ -1,4 +1,4 @@
-import {AUTHORED_WORLD_SCALE,scalePoint,scaleAuthoredArt} from '../src/authored-scale.js';
+import {AUTHORED_WORLD_SCALE,scalePoint,scaleAuthoredArt,scaleAuthoredField} from '../src/authored-scale.js';
 import {NATIVE_WORLD_EXPANSION,runtimeImportedFields} from '../src/native-world-scale.js';
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
 import{MAPS}from'../src/data.js';import{createGame}from'../src/sim.js';import{encodeSave,decodeSave}from'../src/persistence.js';import{onFloor}from'../src/dungeon-navigation.js';
@@ -41,6 +41,7 @@ test('v1 guild coordinates migrate onto the rebuilt floor once and preserve prog
 // on the notch between two lobes of the floor. Un-reviewed maps keep their
 // committed art, so this only asserts the destinations listed here.
 const LANDMARK_CLEAR_OF_HUNTS = ['prontera-culvert-2f'];
+const historicalFields=json('src/dungeon-fields.json');
 test('reviewed landmarks stand off the hunt pockets they frame', () => {
   for (const id of LANDMARK_CLEAR_OF_HUNTS) {
     const dir='public/assets/world-art/'+id+'/';
@@ -51,7 +52,9 @@ test('reviewed landmarks stand off the hunt pockets they frame', () => {
       for (const pocket of layout.hunts) {
         const distance = Math.hypot(point.x - pocket.x, point.y - pocket.y);
         assert.ok(distance >= pocket.r, `${id}: ${point.name} stands inside ${pocket.label}`);
-        assert.ok(!onFloor(id, { x: point.x, y: point.y }), `${id}: ${point.name} is drawn on walkable floor`);
+        const field=scaleAuthoredField(id,historicalFields[id]);
+        const x=Math.round((point.x-field.origin[0])/field.step),y=Math.round((point.y-field.origin[1])/field.step);
+        assert.notEqual(field.walk[y]?.[x],'.',`${id}: historical ${point.name} is drawn on walkable floor`);
       }
     }
   }
@@ -154,11 +157,73 @@ test('save from the authored Forge migrates on-floor without resetting its mobs,
  const m=s.maps[id].monsters[0];
  Object.assign(m,p,{home:p,spawnHome:p,hp:0,rewarded:true,respawn:4.5});
  const loaded=decodeSave(encodeSave(s)).state;
- assert.equal(loaded.nativeSectionSaveVersion,1);
+ assert.equal(loaded.nativeSectionSaveVersion,2);
  const c=loaded.characters[0],oldMob=loaded.maps[id].monsters[0];
  assert.ok(Math.hypot(c.x-MAPS[id].deploy.x,c.y-MAPS[id].deploy.y)<1e-5);
  for(const t of [c,c.home,c.destination,c.farmCenter,oldMob,oldMob.home,oldMob.spawnHome])assert.ok(onFloor(id,t));
  assert.deepEqual({id:oldMob.id,hp:oldMob.hp,respawn:oldMob.respawn,rewarded:oldMob.rewarded},{id:m.id,hp:0,respawn:4.5,rewarded:true});
  assert.deepEqual(loaded.inventory,s.inventory);assert.deepEqual(loaded.milestones,s.milestones);
  assert.deepEqual(decodeSave(encodeSave(loaded)).state.maps[id],loaded.maps[id]);
+});
+
+test('native Floodgate 2F keeps every hunt within one connected RagnaGo route',async()=>{
+ const id='prontera-culvert-2f',map=MAPS[id],f=runtimeImportedFields[id];
+ const {clearFloorLine,routeStep}=await import('../src/dungeon-navigation.js');
+ const {pronteraFightSightlines,foregroundOpacity}=await import('../src/prontera-visuals.js');
+ const root='public/assets/imported-maps/'+id+'/';
+ const proof=json(root+'provenance.json'),scene=json(root+'scene.json');
+ assert.equal(map.importedSource,'prt_sewb2');
+ assert.equal(proof.packageSha256,'7219e76164c3300b2a51da5ba845db714ed794d1e531003c39ad07ea755e42b8');
+ assert.equal(proof.connectedPlayableCells,5272);
+ assert.equal(f.walk.join('').replaceAll('#','').length,5272);
+ assert.equal(scene.recipe.objects.length,107);
+ assert.equal(f.portals,undefined);
+ assert.deepEqual(map.zones.map(({kind,...z})=>z.label),['Cistern Walk','Floodgate Basin','Valve Gallery']);
+ assert.ok(pronteraFightSightlines(id));
+ assert.ok(foregroundOpacity({x:0,y:0,w:30,h:50},[{x:3,y:2,w:16,h:16}])<.4);
+ for(const goal of map.zones){
+  let p=map.deploy;
+  for(let i=0;i<200&&Math.hypot(goal.x-p.x,goal.y-p.y)>.01;i++){
+   const q=routeStep(id,p,goal);
+   assert.ok(onFloor(id,q)&&!q.portalExit&&clearFloorLine(id,p,q),goal.label);
+   assert.notDeepEqual(p,q,goal.label);
+   p=q;
+  }
+  assert.ok(Math.hypot(goal.x-p.x,goal.y-p.y)<.01,goal.label);
+ }
+});
+
+test('a section-version-1 guild migrates only Culvert 2F and keeps prior native positions',()=>{
+ const s=createGame(75),id='prontera-culvert-2f',previous='biolabs-crucible';
+ s.nativeSectionSaveVersion=1;
+ s.milestones.expeditionStep=1;
+ const original=scalePoint(historicalFields[id].deploy,AUTHORED_WORLD_SCALE[id]);
+ const [a,b]=s.characters,spot=MAPS[previous].zones[0];
+ Object.assign(a,original,{mapId:id,home:original,farmCenter:original});
+ Object.assign(b,spot,{mapId:previous,home:spot,farmCenter:spot});
+ const m=s.maps[id].monsters[0];
+ Object.assign(m,original,{home:original,spawnHome:original,hp:0,rewarded:true,respawn:4.5});
+ const next=decodeSave(encodeSave(s)).state;
+ assert.equal(next.nativeSectionSaveVersion,2);
+ assert.deepEqual(next.characters[1],b);
+ assert.deepEqual(next.maps[previous],s.maps[previous]);
+ assert.ok(onFloor(id,next.characters[0]));
+ assert.ok(onFloor(id,next.maps[id].monsters[0].spawnHome));
+ assert.equal(next.maps[id].monsters[0].respawn,4.5);
+ assert.equal(next.maps[id].monsters[0].id,m.id);
+ assert.deepEqual(next.inventory,s.inventory);
+ assert.deepEqual(decodeSave(encodeSave(next)).state.characters,next.characters);
+});
+
+test('the native Floodgate supports level-appropriate live and offline farming',async()=>{
+ const {command,advance,settleOffline,stats}=await import('../src/sim.js');
+ const id='prontera-culvert-2f',s=createGame(702);
+ for(const c of s.characters){c.level=13;c.hp=stats(c).hp;}
+ assert.equal(command(s,{type:'deploy',ids:['c1','c2'],mapId:id}),null);
+ const copy=structuredClone(s);
+ advance(s,95,{effects:false});settleOffline(copy,95);
+ assert.ok(s.characters.every(c=>c.hp>0&&onFloor(id,c)));
+ assert.ok(s.characters.some(c=>c.kills>0));
+ assert.deepEqual(copy.characters.map(c=>c.kills),s.characters.map(c=>c.kills));
+ assert.deepEqual(copy.inventory,s.inventory);
 });

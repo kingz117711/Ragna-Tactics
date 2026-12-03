@@ -621,8 +621,8 @@ export class Renderer {
     for(const door of scene?.portals || [])entities.push({door,position:door.at});
     entities.sort((a, b) => a.position.x + a.position.y - b.position.x - b.position.y);
     this.hits = [];
-    const reveal = pronteraVisualProfile(this.mapId) ? [] : null;
-    const revealMobs = reveal && pronteraFightSightlines(this.mapId);
+    const revealMobs = pronteraFightSightlines(this.mapId);
+    const reveal = (pronteraVisualProfile(this.mapId) || revealMobs) ? [] : null;
     const present = new Set();
     for (const entry of entities) {
       if(entry.door){
