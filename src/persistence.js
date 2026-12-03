@@ -1,3 +1,4 @@
+import {EXTRA_HUNT_PACKS} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION,isNativeSection,migrateNativeSections} from './native-section-save.js';
 import {AUTHORED_WORLD_SCALE,AUTHORED_WORLD_SCALE_VERSION,scalePoint} from './authored-scale.js';
 import {runtimeImportedFields as importedFields, NATIVE_WORLD_EXPANSION, NATIVE_WORLD_SCALE_VERSION, NATIVE_WORLD_V1_UPGRADE} from './native-world-scale.js';
@@ -7,7 +8,7 @@ import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
 import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
 import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
-import { availablePoints, stats, populateField, ensureFieldPopulation, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
+import { availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
 const validPet = pet => valid(pet && typeof pet === 'object' && typeof pet.uid === 'string' && /^p\d+$/.test(pet.uid) && PET_GRADES.includes(pet.grade) && PET_SPECIES.includes(pet.species));
@@ -275,7 +276,14 @@ export function validateState(s) {
     // nothing (or against an unrelated monster).
     if (m.telegraph?.mvpId !== undefined) valid(m.monsters.some(e => e.id === m.telegraph.mvpId && e.isFieldMvp));
     if (m.telegraph?.innerRadius !== undefined) valid(finite(m.telegraph.innerRadius, 0, m.telegraph.radius));
+    const huntSlots=new Set();
     for (const enemy of m.monsters) {
+      if(enemy.huntPackSlot!==undefined){
+        const limit=(EXTRA_HUNT_PACKS[key]?.length??0)*2;
+        valid(Number.isInteger(enemy.huntPackSlot)&&enemy.huntPackSlot>=0&&enemy.huntPackSlot<limit);
+        valid(!huntSlots.has(enemy.huntPackSlot)&&!enemy.isElite&&!enemy.isMiniBoss&&!enemy.isFieldMvp);
+        huntSlots.add(enemy.huntPackSlot);
+      }
       valid(/^m\d+$/.test(enemy.id) && !monsterIds.has(enemy.id)); monsterIds.add(enemy.id);
       valid(own(MONSTERS, enemy.kind) && enemy.mapId === key && coordinate(enemy, mapField));
       if (enemy.home === undefined) enemy.home = { x: enemy.x, y: enemy.y };
@@ -567,6 +575,7 @@ export function validateState(s) {
     for (const map of Object.values(MAPS)) ensureFieldPopulation(s, map);
     s.populationVersion = 1;
   }
+  for(const map of Object.values(MAPS))ensureHuntDensity(s,map);
   if (migrateFieldMinibosses) {
     for (const [mapId, replacement] of Object.entries(FIELD_MINIBOSS_REPLACEMENTS)) {
       for (const enemy of s.maps[mapId].monsters) {

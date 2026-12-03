@@ -1,3 +1,4 @@
+import {EXTRA_HUNT_PACKS} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION} from './native-section-save.js';
 import {NATIVE_WORLD_SCALE_VERSION} from './native-world-scale.js';
 import {AUTHORED_WORLD_SCALE_VERSION} from './authored-scale.js';
@@ -431,6 +432,9 @@ export function createGame(seed = 712711) {
     milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0, legacyRosterLimit: 2, miniBossKills: 0, miniBossMaps: {}, mvpKills: 0, mvpMaps: {} }, journal: [], effects: [], bounties: [] };
   ensureRecords(s);
   for (const map of Object.values(MAPS)) populateField(s, map);
+  // Allocate bonuses after the base roster so unrelated fields retain their
+  // established monster IDs and deterministic simulation ordering.
+  for (const map of Object.values(MAPS)) ensureHuntDensity(s,map);
   for (const itemId of ['knife','sword','bow','rod','mace','cotton_shirt','cotton_shirt','guard','guard','cap','cap','hood','hood','sandal','sandal','clip','clip']) addGearToBag(s,itemId);
   log(s, 'Your adventurers begin with two Novices. Deploy them together or explore them separately.');
   return s;
@@ -503,6 +507,47 @@ export function ensureFieldPopulation(s, map) {
   // A legacy save that is topped up on a map whose encounter has since been
   // enabled also gains the MVP, once, without touching any existing monster.
   populateFieldMvps(s, map);
+}
+export function ensureHuntDensity(s,map){
+  const plan=EXTRA_HUNT_PACKS[map.id],field=s.maps[map.id];
+  if(!plan||!field||map.boss)return;
+  const species=map.species??[],zones=map.zones??[];
+  if(!species.length)return;
+  const used=new Set(field.monsters.map(m=>m.huntPackSlot));
+  const anchorFor=(key,i)=>{
+    const entry=map.deploy;
+    const ref=key==='trail'?entry:zones[key];
+    if(!ref)return null;
+    const candidates=[];
+    // Choose actual on-floor sites visible from the existing pocket, not
+    // random global cells or disconnected rooms.
+    for(const r of key==='trail'?[7,8,9,10,11]:[5.5,6.5,7.5,8.5,9.5]){
+      for(let j=0;j<16;j++){
+        const ang=(j+i*5)*Math.PI/8,p={x:ref.x+r*Math.cos(ang),y:ref.y+r*Math.sin(ang)};
+        if(!onFloor(map.id,p)||!clearFloorLine(map.id,ref,p))continue;
+        if(Math.hypot(p.x-entry.x,p.y-entry.y)<6.8)continue;
+        let clearance=0;
+        for(const [dx,dy] of [[1,0],[0,1],[-1,0],[0,-1]])if(onFloor(map.id,{x:p.x+dx,y:p.y+dy}))clearance++;
+        if(clearance<3)continue;
+        const distance=Math.min(10,...field.monsters.map(m=>Math.hypot(m.spawnHome.x-p.x,m.spawnHome.y-p.y)));
+        if(distance>=2.5)candidates.push({p,score:distance*1.5+clearance});
+      }
+    }
+    return candidates.sort((a,b)=>b.score-a.score)[0]?.p;
+  };
+  for(const [i,key] of plan.entries()){
+    if(used.has(i*2)&&used.has(i*2+1))continue;
+    const spot=anchorFor(key,i);
+    if(!spot)continue;
+    for(let j=0;j<2;j++){
+      if(field.monsters.length>=40)return;
+      const slot=i*2+j;if(used.has(slot))continue;
+      const q={x:spot.x+(j===0?-.75:.75),y:spot.y};
+      const before=field.monsters.length;
+      spawn(s,map.id,species[(slot+i)%species.length],onFloor(map.id,q)&&clearFloorLine(map.id,spot,q)?q:spot);
+      field.monsters[before].huntPackSlot=slot;
+    }
+  }
 }
 export function log(s, message) {
   s.journal.unshift({ id: s.nextId++, time: s.time, message });

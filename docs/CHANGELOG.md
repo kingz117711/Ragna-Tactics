@@ -1,5 +1,9 @@
 # Changelog
 
+## First larger-map spawn tuning
+
+- Add small packs to five quiet maps without changing respawn timers, levels, or loot tables. See [hunt density review](HUNT-DENSITY-FIRST-PASS.md).
+
 ## Verified RagnaGo replacements
 
 - Replace six authored scenes with terrain and model sprites from the verified RagnaGo release. Keep Labyrinth Forest compact and retain existing encounters. See [native sections](RAGNAGO-NATIVE-SECTIONS.md).

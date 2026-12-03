@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {EXTRA_HUNT_PACKS} from '../src/hunt-density.js';
 import { EXPANSION_MAP_IDS, MAPS } from '../src/data.js';
 import { onFloor, clearFloorLine, routeStep } from '../src/dungeon-navigation.js';
 import { createGame, command, advance, tick, stats, settleOffline } from '../src/sim.js';
@@ -88,5 +89,49 @@ test('v1 guilds gain populated dungeon fields without rerolling the existing gui
   assert.deepEqual(loaded.maps.meadow,state.maps.meadow);
   const ids=Object.values(loaded.maps).flatMap(field=>field.monsters.map(m=>m.id));
   assert.equal(ids.length,new Set(ids).size);
-  for(const id of EXPANSION_MAP_IDS) assert.equal(loaded.maps[id].monsters.length,MAPS[id].count);
+  for(const id of EXPANSION_MAP_IDS){
+    const monsters=loaded.maps[id].monsters,extras=monsters.filter(m=>m.huntPackSlot!==undefined);
+    assert.equal(monsters.length-extras.length,MAPS[id].count);
+    assert.equal(extras.length,(EXTRA_HUNT_PACKS[id]?.length??0)*2);
+  }
+});
+
+test('extra hunt packs add ordinary on-floor mobs and only top up a previous save once',()=>{
+ const id='meadow-west',s=createGame(41),field=s.maps[id];
+ const extra=field.monsters.filter(m=>m.huntPackSlot!==undefined);
+ assert.equal(extra.length,EXTRA_HUNT_PACKS[id].length*2);
+ assert.equal(new Set(extra.map(m=>m.huntPackSlot)).size,extra.length);
+ for(const m of extra){
+  const pocket=MAPS[id].zones[EXTRA_HUNT_PACKS[id][Math.floor(m.huntPackSlot/2)]];
+  assert.ok(MAPS[id].species.includes(m.kind));
+  assert.ok(onFloor(id,m)&&onFloor(id,m.spawnHome)&&clearFloorLine(id,pocket,m));
+  assert.ok(Math.hypot(m.x-MAPS[id].deploy.x,m.y-MAPS[id].deploy.y)>6);
+  assert.ok(!m.isElite&&!m.isMiniBoss&&!m.isFieldMvp);
+ }
+ field.monsters=field.monsters.filter(m=>m.huntPackSlot===undefined);
+ const one=decodeSave(encodeSave(s)).state;
+ assert.deepEqual(one.maps[id].monsters.filter(m=>m.huntPackSlot===undefined),field.monsters);
+ assert.equal(one.maps[id].monsters.length,field.monsters.length+extra.length);
+ assert.deepEqual(one.inventory,s.inventory);
+ assert.deepEqual(one.maps[id].monsters,decodeSave(encodeSave(one)).state.maps[id].monsters);
+ const ids=Object.values(one.maps).flatMap(m=>m.monsters.map(x=>x.id));
+ assert.equal(new Set(ids).size,ids.length);
+ assert.equal(one.maps.arena.monsters.length,MAPS.arena.count);
+});
+
+test('new hunt packs have the same live and offline combat outcomes at a matched level',()=>{
+ for(const id of ['meadow-west','orc-village','juno-field']){
+  const online=createGame(41),level=Math.round((MAPS[id].levels[0]+MAPS[id].levels[1])/2),ids=online.characters.map(c=>c.id);
+  for(const c of online.characters){
+   c.level=level;c.job=level<10?'novice':'knight';
+   c.hp=stats(c).hp;c.sp=stats(c).sp;
+  }
+  assert.equal(command(online,{type:'deploy',ids,mapId:id}),null);
+  const offline=structuredClone(online);
+  advance(online,90,{effects:false});settleOffline(offline,90);
+  assert.ok(online.characters.every(c=>onFloor(id,c)),id);
+  assert.ok(online.characters.reduce((n,c)=>n+c.kills,0)>0,id);
+  assert.deepEqual(online.inventory,offline.inventory,id);
+  assert.deepEqual(online.characters.map(c=>c.kills),offline.characters.map(c=>c.kills),id);
+ }
 });
