@@ -596,7 +596,7 @@ export class Renderer {
       ellipse(ctx, h.x, h.y, radius * 22, radius * 11, '#efd38c18', '#ffdf92');
       ctx.restore();
     }
-    if (!meshVisible) this.drawScenery(ctx);
+    if (!meshVisible && !scene?.imported) this.drawScenery(ctx);
     const telegraph = map.telegraph;
     if (telegraph) {
       const p = this.surface(telegraph.x, telegraph.y), pulse = 0.24 + Math.sin((s.time + frameRemainder) * 10) * 0.08;
