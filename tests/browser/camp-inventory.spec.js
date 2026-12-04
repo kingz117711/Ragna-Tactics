@@ -81,3 +81,32 @@ test('sell tab confirms the exact upgraded copy, destroys its socketed card, and
   await expect(page.locator('#trade-in-query')).toHaveValue('Archer Skeleton');
   await expect(page.locator('[data-merchant-mode="sell"]')).toHaveAttribute('aria-pressed','true');
 });
+
+test('a real refinement plays a timed strike and can be muted',async({page})=>{
+  await page.setViewportSize({width:1440,height:900});
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  const state=createGame(41);state.inventory.zeny=5000;state.inventory.items.phracon=3;
+  const knife=state.inventory.gearItems.find(i=>i.itemId==='knife').uid;
+  await page.addInitScript(save=>{
+    localStorage.setItem('ragna-tactics:save:v1',save);
+    window.forgeNotes=[];
+    const native=OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start=function(t){window.forgeNotes.push(t);return native.call(this,t);};
+  },encodeSave(state));
+  await page.goto('/?skip-login=1');
+  await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await page.locator('#bag-button').click();await page.locator('[data-bag-station=refining]').click();
+  await expect(page.locator('[data-refine-at-forge]')).toHaveCount(0);
+  await page.locator('[data-forge-item]').selectOption(knife);
+  const refine=page.locator('[data-refine-at-forge]');
+  await refine.click();
+  await expect(page.locator('[data-forge-result]')).toContainText('refined to +1');
+  await expect.poll(()=>page.evaluate(()=>window.forgeNotes.length)).toBe(5);
+  await expect(page.locator('.camp-forge-hammer')).toHaveCSS('animation-name','forge-strike');
+  await page.locator('[data-forge-sound]').uncheck();
+  await refine.click();
+  await expect(page.locator('[data-forge-result]')).toContainText('refined to +2');
+  expect(await page.evaluate(()=>window.forgeNotes.length)).toBe(5);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(page.locator('.camp-forge-hammer')).toHaveCSS('animation-name','none');
+});
