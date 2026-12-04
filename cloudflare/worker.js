@@ -1,3 +1,7 @@
+import { accountGuildRoute } from './account-guilds.js';
+import { guildPilotAccess } from './guild-access.js';
+import { guildChatRoute, purgeExpiredGuildMessages } from './guild-chat.js';
+import { accountSocialAllowed, accountSocialRoute, purgeExpiredWhispers } from './account-social.js';
 import { purgeExpiredWorldMessages, worldChatRoute } from './world-chat.js';
 // Ragna Tactics account + cloud-save API (Cloudflare Worker + D1).
 //
@@ -62,7 +66,18 @@ export const MAX_SLOTS = 3; // Legacy account compatibility.
 export const MAX_ENVELOPE_BYTES = 2_000_000;
 const GZIP_SAVE_CODEC='gzip-v1';
 const GZIP_ROW_PREFIX='rt-gzip-v1:';
-const allowsCompressedWrites=env=>env.SAVE_COMPRESSION===GZIP_SAVE_CODEC && typeof DecompressionStream==='function';
+// Codec opt-in is deliberately fail-closed and bound to the authenticated,
+// non-reusable D1 account ID (not a name, token, header, or request body).
+const allowsCompressedWrites=(env,user)=>{
+  if (env.SAVE_COMPRESSION!==GZIP_SAVE_CODEC || typeof DecompressionStream!=='function') return false;
+  const pilot=env.SAVE_COMPRESSION_PILOT_USER_ID, rollout=env.SAVE_COMPRESSION_ROLLOUT;
+  // Promotion is a distinct, explicit choice. Contradictory configuration
+  // must not expose the codec to everyone while a pilot is still configured.
+  if (rollout==='public') return pilot===undefined || pilot==='';
+  if (rollout!==undefined && rollout!=='' && rollout!=='pilot') return false;
+  return typeof pilot==='string' && /^[1-9][0-9]*$/.test(pilot) && Number.isSafeInteger(user?.id) &&
+    String(user.id)===pilot;
+};
 
 // Only consume bounded text from a versioned compressed row or request.
 // The write endpoint still authenticates and validates the unpacked envelope.
@@ -200,7 +215,12 @@ async function readJson(request) {
 
 export default {
   async scheduled(_event, env) {
-    if (env.DB && env.WORLD_CHAT_RETENTION === '1') await purgeExpiredWorldMessages(env.DB);
+    if (!env.DB) return;
+    const cleanups = [];
+    if (env.WORLD_CHAT_RETENTION === '1') cleanups.push(purgeExpiredWorldMessages(env.DB));
+    if (env.ACCOUNT_GUILD_RETENTION === '1') cleanups.push(purgeExpiredGuildMessages(env.DB));
+    if (env.ACCOUNT_SOCIAL_RETENTION === '1') cleanups.push(purgeExpiredWhispers(env.DB));
+    await Promise.all(cleanups);
   },
   async fetch(request, env) {
     const headers = corsHeaders(request, env);
@@ -216,6 +236,20 @@ export default {
       if (path === '/world-chat' && env.WORLD_CHAT_ENABLED === '1') {
         const user = await userForToken(db, bearerToken(request));
         return await worldChatRoute({request, url, db, user, json, headers});
+      }
+
+      if (path === '/guild' || path === '/guild/chat') {
+        const user = await userForToken(db, bearerToken(request));
+        const {allowed,pilotUserIds} = guildPilotAccess(env,user);
+        if (user && !allowed) return json({error:'Account guilds are not available.'},404,{...headers,'Cache-Control':'private, no-store'});
+        return path === '/guild/chat'
+          ? await guildChatRoute({request,db,user,json,headers})
+          : await accountGuildRoute(request,db,user,json,headers,{pilotUserIds});
+      }
+
+      if (path === '/social/friends' || path === '/social/whispers') {
+        const user = await userForToken(db, bearerToken(request));
+        return await accountSocialRoute({request,url,db,user,json,headers,env});
       }
 
       if (path === '/auth/register' && request.method === 'POST') {
@@ -271,7 +305,10 @@ export default {
         const user = await userForToken(db, bearerToken(request));
         if (!user) return json({ error: 'Not signed in.' }, 401, headers);
         const singlePlayer = await isSingleSaveAccount(db, user.id);
-        return json({ username: user.username, isGm: user.isGm === 1, ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}) }, 200, headers);
+        return json({ username: user.username, isGm: user.isGm === 1, ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}),
+          ...(guildPilotAccess(env,user).allowed ? {accountGuilds:true} : {}),
+          ...(accountSocialAllowed(env,user) ? {accountSocial:true} : {}),
+        }, 200, {...headers,'Cache-Control':'private, no-store'});
       }
 
       if (path === '/saves' && request.method === 'GET') {
@@ -307,7 +344,7 @@ export default {
           const input = await readJson(request);
           let envelope=input?.envelope, encoded=null;
           if(input?.codec!==undefined){
-            if(!allowsCompressedWrites(env)||input.codec!==GZIP_SAVE_CODEC){
+            if(!allowsCompressedWrites(env,user)||input.codec!==GZIP_SAVE_CODEC){
               return json({error:'Save encoding is not enabled.'},415,headers);
             }
             try{

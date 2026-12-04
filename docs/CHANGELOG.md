@@ -1,5 +1,11 @@
 # Changelog
 
+## Account social tools and smaller saves (disabled until enabled)
+
+- Add player guilds and membership-only Guild Chat without replacing the local roster.
+- Build account-based friend requests, blocking, and private friend-to-friend Whisper.
+- Test compact saves on disposable accounts before offering an explicit public rollout.
+
 ## Shared World Chat (off until enabled)
 
 - Connect the existing World tab to a signed-in shared feed. Keep local notes, Guild, Whisper, and existing saves separate.

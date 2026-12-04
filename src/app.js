@@ -1,3 +1,4 @@
+import { createAccountSocial } from './account-social.js';
 import { createWorldFeed, WORLD_SCROLLBACK } from './world-chat.js';
 import {createCloudSaveGuard,farmProgressKey,savedProgressKey} from './cloud-save-progress.js';
 import {createManualHotbar} from './manual-hotbar-ui.js';
@@ -19,7 +20,7 @@ import {onFloor,projectedFloorAt} from './dungeon-navigation.js';
 import { acknowledgePoint } from './feedback.js';
 import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js';
 import { gmPanel } from './gm.js';
-import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout, cloudWorldFeed, cloudWorldPost, cloudWorldRemove } from './auth.js';
+import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout, cloudWorldFeed, cloudWorldPost, cloudWorldRemove, cloudGuild, cloudGuildAction, cloudGuildChat, cloudGuildPost, cloudFriends, cloudFriendAction, cloudWhispers, cloudWhisperPost } from './auth.js';
 import { renderLoginScreen, renderLoginLoading, poringRouteMarkup } from './login.js';
 import { pickPlayerSave, saveEnvelopeTime } from './player-save.js';
 import { accountCacheRealm } from './account-config.js';
@@ -133,6 +134,44 @@ const chatUi = (() => {
     };
   } catch { return fallback; }
 })();
+let socialCapabilities = {accountGuilds:false,accountSocial:false}, showLocalSocial = false;
+function socialRequest(run) {
+  if (!ready || !currentSession?.token || currentSession.mode !== 'cloud') return Promise.reject(new Error('Sign in to continue.'));
+  return run(getApiBase(),currentSession.token);
+}
+const accountPanels = createAccountSocial({
+  guildMount:$('account-guild-mount'),
+  socialMount:$('account-social-mount'),
+  onOpenWhisper:()=>{ chatUi.tab='whisper'; showLocalSocial=false; saveChatUi(); chatKey=''; renderChat(); },
+  api:{
+    getGuild:()=>socialRequest((base,token)=>cloudGuild(base,token,worldNetwork)),
+    mutateGuild:(action,data)=>socialRequest((base,token)=>cloudGuildAction(base,token,action,data,worldNetwork)),
+    getGuildChat:()=>socialRequest((base,token)=>cloudGuildChat(base,token,worldNetwork)),
+    postGuildChat:text=>socialRequest((base,token)=>cloudGuildPost(base,token,text,worldNetwork)),
+    getFriends:()=>socialRequest((base,token)=>cloudFriends(base,token,worldNetwork)),
+    mutateFriends:(action,username)=>socialRequest((base,token)=>cloudFriendAction(base,token,action,username,worldNetwork)),
+    getWhispers:(username,before)=>socialRequest((base,token)=>cloudWhispers(base,token,username,before,worldNetwork)),
+    postWhisper:(username,text)=>socialRequest((base,token)=>cloudWhisperPost(base,token,username,text,worldNetwork)),
+  },
+});
+function accountChatOffered(tab=chatUi.tab) {
+  return !!(ready && currentSession?.mode === 'cloud' && currentSession.token &&
+    (tab === 'guild' ? socialCapabilities.accountGuilds :
+      (tab === 'friends' || tab === 'whisper') && socialCapabilities.accountSocial));
+}
+function syncAccountChat() {
+  const offered = accountChatOffered();
+  const active = offered && !showLocalSocial;
+  accountPanels.sync({username:ready && currentSession?.mode==='cloud' ? currentSession.username : '',
+    ...socialCapabilities, tab:active ? chatUi.tab : 'world', visible:active && !chatUi.minimized && !document.hidden});
+  return {offered,active};
+}
+function clearAccountChat() {
+  socialCapabilities = {accountGuilds:false,accountSocial:false};
+  showLocalSocial = false;
+  accountPanels.sync({username:'',...socialCapabilities,tab:'world',visible:false});
+}
+document.addEventListener('visibilitychange',syncAccountChat);
 function saveChatUi() {
   try { localStorage.setItem(CHAT_UI_KEY, JSON.stringify(chatUi)); }
   catch { /* Noncritical device preferences must not interrupt chat or gameplay. */ }
@@ -2801,6 +2840,7 @@ async function handleGmConsoleCommand(parsed) {
 async function logout() {
   if(releaseSaving) return;
   stopWorldChat();
+  clearAccountChat();
   persist();
   await syncCloudSave(true);
   if (currentSession?.mode === 'cloud' && currentSession.token) {
@@ -4034,6 +4074,7 @@ function showLogin(error = '') {
 
 async function enterGame(session) {
   stopWorldChat();
+  clearAccountChat();
   currentSession = session;
   negotiatedSaveCodec = null;
   cloudWriteAllowed = false;
@@ -4066,6 +4107,7 @@ async function enterGame(session) {
       currentSession = {...session, accountRealm, slot:chosen.slot, isGm:player?.isGm===true};
       negotiatedSaveCodec = player?.saveCodec ?? null;
       liveWorldChat = player?.worldChat === true;
+      socialCapabilities = {accountGuilds:player?.accountGuilds===true,accountSocial:player?.accountSocial===true};
       currentKeys = chosen.keys;
       setBrowserSession(currentSession);
       writable = await acquireWriter();
@@ -4176,10 +4218,25 @@ function renderChat() {
     button.tabIndex = on ? 0 : -1;
   });
   const world = chatUi.tab === 'world', friends = chatUi.tab === 'friends';
+  const {offered,active} = syncAccountChat();
+  const guildTab = box.querySelector('[data-chat-tab="guild"]');
+  if (guildTab) guildTab.textContent = socialCapabilities.accountGuilds ? 'Guild' : 'Team';
+  const localToggle = $('chat-local-toggle');
+  localToggle.hidden = !offered;
+  localToggle.textContent = active ? 'Local notes' : 'Back to account';
+  $('chat-log').hidden = active;
+  if (active) {
+    $('chat-channel-status').hidden = true;
+    $('chat-filters').hidden = true;
+    $('chat-form').hidden = true;
+    $('friend-form').hidden = true;
+    chatKey = '';
+    return;
+  }
   $('chat-channel-status').textContent = world
     ? liveWorldChat ? worldFeed.status : 'Local log · not shared with other players'
-    : '';
-  $('chat-channel-status').hidden = !world;
+    : offered ? 'Local notes in this save only · not sent to other players' : '';
+  $('chat-channel-status').hidden = !world && !offered;
   $('chat-text').placeholder = world && liveWorldChat ? 'Send a public World message…' : 'Message guild or world…';
   $('chat-send').disabled = world && liveWorldChat && sendingWorldMessage;
   $('chat-filters').hidden = !world;
@@ -4218,6 +4275,9 @@ function renderChat() {
   if (nearBottom) log.scrollTop = log.scrollHeight;
 }
 $('chat').addEventListener('click', event => {
+  if (event.target.closest('#chat-local-toggle') && accountChatOffered()) {
+    showLocalSocial = !showLocalSocial; chatKey = ''; renderChat(); return;
+  }
   const removal = event.target.closest('[data-world-remove]');
   if (removal && liveWorldChat && currentSession?.isGm) {
     const session = currentSession, id = Number(removal.dataset.worldRemove);
@@ -4233,9 +4293,10 @@ $('chat').addEventListener('click', event => {
   if (tab) {
     const order = ['world', 'whisper', 'guild', 'friends'];
     const prevIdx = order.indexOf(chatUi.tab), nextIdx = order.indexOf(tab.dataset.chatTab);
+    if (chatUi.tab !== tab.dataset.chatTab) showLocalSocial = false;
     chatUi.tab = tab.dataset.chatTab;
     saveChatUi(); chatKey = ''; renderChat(); worldFeed.poll();
-    if (!chatUi.minimized && prevIdx !== nextIdx) animateTabChange(chatUi.tab === 'friends' ? $('friend-form') : $('chat-log'), nextIdx > prevIdx ? 1 : -1);
+    if (!chatUi.minimized && prevIdx !== nextIdx) animateTabChange(accountChatOffered() ? $(chatUi.tab==='guild'?'account-guild-mount':'account-social-mount') : chatUi.tab === 'friends' ? $('friend-form') : $('chat-log'), nextIdx > prevIdx ? 1 : -1);
     return;
   }
   if (event.target.closest('#chat-size')) { chatUi.size = CHAT_SIZES[(CHAT_SIZES.indexOf(chatUi.size) + 1) % CHAT_SIZES.length]; saveChatUi(); renderChat(); return; }

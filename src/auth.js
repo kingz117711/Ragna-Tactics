@@ -255,6 +255,41 @@ export function cloudWorldRemove(apiBase, token, id, fetchImpl = null) {
   return apiJson(apiBase, '/world-chat?id=' + encodeURIComponent(id), {method:'DELETE', token, fetchImpl});
 }
 
+// Social transport uses the authenticated account API, not the character save.
+export function cloudGuild(apiBase, token, fetchImpl = null) {
+  return apiJson(apiBase, '/guild', {token, fetchImpl});
+}
+
+export function cloudGuildAction(apiBase, token, action, data = {}, fetchImpl = null) {
+  return apiJson(apiBase, '/guild', {method:'POST', token, body:{...data,action}, fetchImpl});
+}
+
+export function cloudGuildChat(apiBase, token, fetchImpl = null) {
+  return apiJson(apiBase, '/guild/chat', {token, fetchImpl});
+}
+
+export function cloudGuildPost(apiBase, token, text, fetchImpl = null) {
+  return apiJson(apiBase, '/guild/chat', {method:'POST', token, body:{text}, fetchImpl});
+}
+
+export function cloudFriends(apiBase, token, fetchImpl = null) {
+  return apiJson(apiBase, '/social/friends', {token, fetchImpl});
+}
+
+export function cloudFriendAction(apiBase, token, action, username, fetchImpl = null) {
+  return apiJson(apiBase, '/social/friends', {method:'POST', token, body:{action,username}, fetchImpl});
+}
+
+export function cloudWhispers(apiBase, token, username, before = null, fetchImpl = null) {
+  const params = new URLSearchParams({username});
+  if (Number.isSafeInteger(before) && before > 0) params.set('before', String(before));
+  return apiJson(apiBase, '/social/whispers?' + params.toString(), {token, fetchImpl});
+}
+
+export function cloudWhisperPost(apiBase, token, username, text, fetchImpl = null) {
+  return apiJson(apiBase, '/social/whispers', {method:'POST', token, body:{username,text}, fetchImpl});
+}
+
 export function cloudGetSave(apiBase, token, slot, fetchImpl) {
   return apiJson(apiBase, `/saves/${slot}`, { token, fetchImpl });
 }
