@@ -3,11 +3,12 @@ import assert from 'node:assert/strict';
 import { CARDS, MONSTERS, PLACED_CARDS } from '../src/data.js';
 import { activeCardCombos, command, createGame, stats } from '../src/sim.js';
 import { CARD_SIGNATURES, cardSignatureBonuses } from '../src/card-tuning.js';
+import {FIELD_CARDS, FIELD_CARD_SOURCES, FIELD_CARD_ALIASES, cardForMonster, fieldCardDropRoll} from '../src/field-card-expansion.js';
 
 const slot = (itemId, cards=[]) => ({uid:'g-fixture',itemId,refine:0,affixes:[],cards});
 
 test('five published signatures are on cards that drop, and fit the explicit buff budget', () => {
-  const ids = Object.keys(CARD_SIGNATURES);
+  const ids = Object.keys(CARD_SIGNATURES).filter(id=>!Object.hasOwn(FIELD_CARDS,id));
   assert.deepEqual(ids.sort(), ['mantis','mummy','peco','pupa','skeleton']);
   for (const id of ids) {
     assert.ok(PLACED_CARDS.includes(id));
@@ -67,4 +68,41 @@ test('duplicates do not activate new combos and socket rules are still enforced 
   assert.equal(state.inventory.cards.pupa,0);
   assert.deepEqual(c.gear.weapon.cards,['skeleton','scorpion','pupa']);
   assert.deepEqual(activeCardCombos(c).map(x=>x.id),['desert-hunt']);
+});
+
+test('97 new cards drop from placed species with distinct native art IDs', () => {
+  const ids=Object.keys(FIELD_CARDS);
+  assert.equal(ids.length,97);
+  assert.equal(new Set(ids.map(id=>CARDS[id].roId)).size,97);
+  for(const id of ids) {
+    assert.ok(PLACED_CARDS.includes(id),id);
+    assert.equal(CARDS[id].dropChance,.005,id);
+    if(FIELD_CARD_SOURCES[id]) assert.equal(FIELD_CARD_SOURCES[id].roId,CARDS[id].roId,id);
+    assert.ok(CARD_SIGNATURES[id],id);
+    assert.match(CARDS[id].description,/once per adventurer/);
+  }
+});
+test('new cards apply meaningful bonuses once across modern and legacy cards',()=>{
+  const c=createGame().characters[0], base=stats(c);
+  assert.equal(stats({...c,card:'poring'}).roAttributes.luk.total,base.roAttributes.luk.total+1);
+  assert.equal(stats({...c,card:'willow',gear:{weapon:slot('knife',['willow','willow'])}}).sp,base.sp+16);
+  assert.equal(stats({...c,card:'martin'}).def,base.def+2);
+  assert.equal(stats({...c,card:'marse'}).mdef,base.mdef+2);
+  assert.ok(Math.abs(stats({...c,card:'zombie'}).hpRegen-base.hpRegen-.12)<1e-10);
+  assert.ok(Math.abs(stats({...c,card:'poporing'}).regen-base.regen-.08)<1e-10);
+});
+test('a card-specific roll stays repeatable and finds rare drops without changing save RNG state',()=>{
+  const count=Array.from({length:20000},(_,i)=>fieldCardDropRoll(2585165764,'m'+(i+1))).filter(v=>v<.005).length;
+  assert.ok(count>=65&&count<=135,count);
+  assert.equal(fieldCardDropRoll(42,'m17'),fieldCardDropRoll(42,'m17'));
+});
+
+test('variant mobs share their native item rather than increasing card counts',()=>{
+  assert.equal(Object.keys(FIELD_CARD_ALIASES).length,4);
+  for (const [mob,id] of Object.entries(FIELD_CARD_ALIASES)) {
+    assert.ok(MONSTERS[mob]);
+    assert.equal(cardForMonster(mob),id);
+    assert.ok(PLACED_CARDS.includes(id),id);
+    assert.equal(Object.hasOwn(CARDS,mob),false);
+  }
 });

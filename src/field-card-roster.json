@@ -1,0 +1,1050 @@
+{
+  "aliases": {
+    "marineSphereOrb": "marineSphere",
+    "deviaceAbyss": "deviace",
+    "antlerScaraba": "hornScaraba",
+    "wreckSkeleton": "skeletonSoldier"
+  },
+  "cards": [
+    {
+      "id": "mastering",
+      "roItemId": 4197,
+      "cardName": "Mastering Card",
+      "nativeSlot": [
+        "Garment"
+      ],
+      "effect": {
+        "luk": 3,
+        "hp": 24
+      },
+      "effectText": "+3 LUK · +24 Max HP"
+    },
+    {
+      "id": "vagabondWolf",
+      "roItemId": 4183,
+      "cardName": "Vagabond Wolf Card",
+      "nativeSlot": [
+        "Garment"
+      ],
+      "effect": {
+        "str": 3,
+        "def": 2
+      },
+      "effectText": "+3 STR · +2 DEF"
+    },
+    {
+      "id": "dragonFly",
+      "roItemId": 4179,
+      "cardName": "Dragon Fly Card",
+      "nativeSlot": [
+        "Garment"
+      ],
+      "effect": {
+        "agi": 3,
+        "flee": 0.02
+      },
+      "effectText": "+3 AGI · +2 dodge chance (pp)"
+    },
+    {
+      "id": "baphometJr",
+      "roItemId": 4129,
+      "cardName": "Bapho Jr. Card",
+      "nativeSlot": [
+        "Garment"
+      ],
+      "effect": {
+        "agi": 3,
+        "crit": 0.005
+      },
+      "effectText": "+3 AGI · +0.5 crit chance (pp)"
+    },
+    {
+      "id": "stemWorm",
+      "roItemId": 4224,
+      "cardName": "Stem Worm Card",
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "effect": {
+        "agi": 1,
+        "hpRegen": 0.2
+      },
+      "effectText": "+1 AGI · +0.2 HP/sec"
+    },
+    {
+      "id": "sandman",
+      "roItemId": 4101,
+      "cardName": "Sandman Card",
+      "nativeSlot": [
+        "Armor"
+      ],
+      "effect": {
+        "def": 1
+      },
+      "effectText": "+1 DEF"
+    },
+    {
+      "id": "deleter",
+      "roItemId": 4158,
+      "cardName": "Sky Deleter Card",
+      "nativeSlot": [
+        "Armor"
+      ],
+      "effect": {
+        "hp": 45,
+        "hpRegen": 0.25
+      },
+      "effectText": "+45 Max HP · +0.25 HP/sec"
+    },
+    {
+      "id": "eclipse",
+      "roItemId": 4266,
+      "cardName": "Eclipse Card",
+      "nativeSlot": [
+        "Garment"
+      ],
+      "effect": {
+        "vit": 2,
+        "hpRegen": 0.25
+      },
+      "effectText": "+2 VIT · +0.25 HP/sec"
+    },
+    {
+      "id": "angeling",
+      "roItemId": 4054,
+      "cardName": "Angeling Card",
+      "nativeSlot": [
+        "Armor"
+      ],
+      "effect": {
+        "mdef": 7,
+        "hp": 35
+      },
+      "effectText": "+7 MDEF · +35 Max HP"
+    },
+    {
+      "id": "poisonSpore",
+      "roItemId": 4048,
+      "cardName": "Poison Spore Card",
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "effect": {
+        "atk": 2,
+        "mdef": 1
+      },
+      "effectText": "+2 ATK · +1 MDEF"
+    },
+    {
+      "id": "cramp",
+      "roItemId": 4296,
+      "cardName": "Cramp Card",
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "effect": {
+        "dex": 1,
+        "spRegen": 0.1
+      },
+      "effectText": "+1 DEX · +0.1 SP/sec"
+    },
+    {
+      "id": "ambernite",
+      "roItemId": 4032,
+      "cardName": "Ambernite Card",
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "effect": {
+        "def": 2
+      },
+      "effectText": "+2 DEF"
+    },
+    {
+      "id": "creamy",
+      "roItemId": 4040,
+      "cardName": "Creamy Card",
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "effect": {
+        "agi": 2,
+        "flee": 0.008
+      },
+      "effectText": "+2 AGI · +0.8 dodge chance (pp)"
+    },
+    {
+      "id": "yoyo",
+      "roItemId": 4051,
+      "cardName": "Yoyo Card",
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "effect": {
+        "flee": 0.02,
+        "agi": 1
+      },
+      "effectText": "+2 dodge chance (pp) · +1 AGI"
+    },
+    {
+      "id": "ghostring",
+      "roItemId": 4047,
+      "cardName": "Ghostring Card",
+      "nativeSlot": [
+        "Armor"
+      ],
+      "effect": {
+        "def": 7,
+        "hpRegen": -0.18
+      },
+      "effectText": "+7 DEF · -0.18 HP/sec"
+    },
+    {
+      "id": "kukre",
+      "roItemId": 4027,
+      "cardName": "Kukre Card",
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "effect": {
+        "agi": 2
+      },
+      "effectText": "+2 AGI"
+    },
+    {
+      "id": "marina",
+      "roItemId": 4055,
+      "cardName": "Marina Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "atk": 5
+      },
+      "effectText": "+5 ATK"
+    },
+    {
+      "id": "phen",
+      "roItemId": 4077,
+      "cardName": "Phen Card",
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "effect": {
+        "sp": 20,
+        "mdef": 2
+      },
+      "effectText": "+20 Max SP · +2 MDEF"
+    },
+    {
+      "id": "strouf",
+      "roItemId": 4111,
+      "cardName": "Strouf Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "matk": 6,
+        "sp": 10
+      },
+      "effectText": "+6 MATK · +10 Max SP"
+    },
+    {
+      "id": "arclouse",
+      "roItemId": 4240,
+      "cardName": "Arclouze Card",
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "effect": {
+        "def": 2,
+        "mdef": 3
+      },
+      "effectText": "+2 DEF · +3 MDEF"
+    },
+    {
+      "id": "wildRose",
+      "roItemId": 4257,
+      "cardName": "Wild Rose Card",
+      "nativeSlot": [
+        "Shoes"
+      ],
+      "effect": {
+        "agi": 2,
+        "flee": 0.02
+      },
+      "effectText": "+2 AGI · +2 dodge chance (pp)"
+    },
+    {
+      "id": "sohee",
+      "roItemId": 4100,
+      "cardName": "Sohee Card",
+      "nativeSlot": [
+        "Shoes"
+      ],
+      "effect": {
+        "sp": 26,
+        "spRegen": 0.12
+      },
+      "effectText": "+26 Max SP · +0.12 SP/sec"
+    },
+    {
+      "id": "kingDramoh",
+      "roItemId": 4524,
+      "cardName": "King Dramoh Card",
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "effect": {
+        "str": 2
+      },
+      "effectText": "+2 STR"
+    },
+    {
+      "id": "megalodon",
+      "roItemId": 4067,
+      "cardName": "Megalodon Card",
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "effect": {
+        "def": 1
+      },
+      "effectText": "+1 DEF"
+    },
+    {
+      "id": "sedora",
+      "roItemId": 4521,
+      "cardName": "Sedora Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "crit": 0.014,
+        "atk": 2
+      },
+      "effectText": "+1.4 crit chance (pp) · +2 ATK"
+    },
+    {
+      "id": "galapago",
+      "roItemId": 4152,
+      "cardName": "Galapago Card",
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "effect": {
+        "hpRegen": 0.22,
+        "spRegen": 0.08
+      },
+      "effectText": "+0.22 HP/sec · +0.08 SP/sec"
+    },
+    {
+      "id": "mobster",
+      "roItemId": 4317,
+      "cardName": "Mobster Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "atk": 4,
+        "crit": 0.02
+      },
+      "effectText": "+4 ATK · +2 crit chance (pp)"
+    },
+    {
+      "id": "permeter",
+      "roItemId": 4311,
+      "cardName": "Permeter Card",
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "effect": {
+        "def": 2,
+        "mdef": 4
+      },
+      "effectText": "+2 DEF · +4 MDEF"
+    },
+    {
+      "id": "wootan",
+      "roItemId": 4261,
+      "cardName": "Wootan Fighter Card",
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "effect": {
+        "def": 1
+      },
+      "effectText": "+1 DEF"
+    },
+    {
+      "id": "chungE",
+      "roItemId": 4373,
+      "cardName": "Green Maiden Card",
+      "nativeSlot": [
+        "Garment"
+      ],
+      "effect": {
+        "luk": 2,
+        "crit": 0.009
+      },
+      "effectText": "+2 LUK · +0.9 crit chance (pp)"
+    },
+    {
+      "id": "muka",
+      "roItemId": 4036,
+      "cardName": "Muka Card",
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "effect": {
+        "hpRegen": 0.28
+      },
+      "effectText": "+0.28 HP/sec"
+    },
+    {
+      "id": "desertWolf",
+      "roItemId": 4082,
+      "cardName": "Desert Wolf Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "atk": 5
+      },
+      "effectText": "+5 ATK"
+    },
+    {
+      "id": "hode",
+      "roItemId": 4081,
+      "cardName": "Hode Card",
+      "nativeSlot": [
+        "Garment"
+      ],
+      "effect": {
+        "flee": 0.018,
+        "mdef": 1
+      },
+      "effectText": "+1.8 dodge chance (pp) · +1 MDEF"
+    },
+    {
+      "id": "sidewinder",
+      "roItemId": 4117,
+      "cardName": "Sidewinder Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "agi": 2,
+        "atk": 3
+      },
+      "effectText": "+2 AGI · +3 ATK"
+    },
+    {
+      "id": "miGao",
+      "roItemId": 4231,
+      "cardName": "Mi Gao Card",
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "effect": {
+        "def": 4,
+        "hp": 18
+      },
+      "effectText": "+4 DEF · +18 Max HP"
+    },
+    {
+      "id": "grandPeco",
+      "roItemId": 4161,
+      "cardName": "Grand Peco Card",
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "effect": {
+        "luk": 2,
+        "hpRegen": 0.18
+      },
+      "effectText": "+2 LUK · +0.18 HP/sec"
+    },
+    {
+      "id": "andre",
+      "roItemId": 4043,
+      "cardName": "Andre Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "atk": 7
+      },
+      "effectText": "+7 ATK"
+    },
+    {
+      "id": "hornScaraba",
+      "roItemId": 4505,
+      "cardName": "Scaraba Card",
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "effect": {
+        "matk": 7,
+        "sp": -4
+      },
+      "effectText": "+7 MATK · -4 Max SP"
+    },
+    {
+      "id": "medusa",
+      "roItemId": 4124,
+      "cardName": "Medusa Card",
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "effect": {
+        "def": 4,
+        "mdef": 4
+      },
+      "effectText": "+4 DEF · +4 MDEF"
+    },
+    {
+      "id": "deviruchi",
+      "roItemId": 4122,
+      "cardName": "Deviruchi Card",
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "effect": {
+        "str": 1
+      },
+      "effectText": "+1 STR"
+    },
+    {
+      "id": "darkIllusion",
+      "roItemId": 4169,
+      "cardName": "Dark Illusion Card",
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "effect": {
+        "int": 3,
+        "sp": 15,
+        "hp": -25
+      },
+      "effectText": "+3 INT · +15 Max SP · -25 Max HP"
+    },
+    {
+      "id": "mystCase",
+      "roItemId": 4206,
+      "cardName": "Myst Case Card",
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "effect": {
+        "luk": 3,
+        "sp": 8
+      },
+      "effectText": "+3 LUK · +8 Max SP"
+    },
+    {
+      "id": "clock",
+      "roItemId": 4299,
+      "cardName": "Clock Card",
+      "nativeSlot": [
+        "Armor"
+      ],
+      "effect": {
+        "def": 4,
+        "hp": 25
+      },
+      "effectText": "+4 DEF · +25 Max HP"
+    },
+    {
+      "id": "rybio",
+      "roItemId": 4194,
+      "cardName": "Rybio Card",
+      "nativeSlot": [
+        "Armor"
+      ],
+      "effect": {
+        "def": 2,
+        "flee": 0.016
+      },
+      "effectText": "+2 DEF · +1.6 dodge chance (pp)"
+    },
+    {
+      "id": "phendark",
+      "roItemId": 4329,
+      "cardName": "Phendark Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "spRegen": 0.18,
+        "atk": 2
+      },
+      "effectText": "+0.18 SP/sec · +2 ATK"
+    },
+    {
+      "id": "draugr",
+      "roItemId": 4189,
+      "cardName": "Wraith Dead Card",
+      "nativeSlot": [
+        "Armor"
+      ],
+      "effect": {
+        "mdef": 4,
+        "hp": 23
+      },
+      "effectText": "+4 MDEF · +23 Max HP"
+    },
+    {
+      "id": "khalitzburg",
+      "roItemId": 4136,
+      "cardName": "Khalitzburg Card",
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "effect": {
+        "def": 5,
+        "mdef": 2
+      },
+      "effectText": "+5 DEF · +2 MDEF"
+    },
+    {
+      "id": "raydric",
+      "roItemId": 4133,
+      "cardName": "Raydric Card",
+      "nativeSlot": [
+        "Garment"
+      ],
+      "effect": {
+        "def": 5,
+        "hp": 22
+      },
+      "effectText": "+5 DEF · +22 Max HP"
+    },
+    {
+      "id": "mysteltainn",
+      "roItemId": 4207,
+      "cardName": "Mysteltainn Card",
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "effect": {
+        "atk": 5,
+        "hitScore": 6
+      },
+      "effectText": "+5 ATK · +6 HIT score"
+    },
+    {
+      "id": "harpy",
+      "roItemId": 4325,
+      "cardName": "Harpy Card",
+      "nativeSlot": [
+        "Garment"
+      ],
+      "effect": {
+        "def": 3,
+        "mdef": 3
+      },
+      "effectText": "+3 DEF · +3 MDEF"
+    },
+    {
+      "id": "cendrawasih",
+      "roItemId": 4517,
+      "cardName": "Cendrawasih Card",
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "effect": {
+        "int": 2
+      },
+      "effectText": "+2 INT"
+    },
+    {
+      "id": "bloodyKnight",
+      "roItemId": 4320,
+      "cardName": "Bloody Knight Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "matk": 5,
+        "crit": 0.008
+      },
+      "effectText": "+5 MATK · +0.8 crit chance (pp)"
+    },
+    {
+      "id": "skeggiold",
+      "roItemId": 4406,
+      "cardName": "Skeggiold Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "matk": 7,
+        "mdef": 3
+      },
+      "effectText": "+7 MATK · +3 MDEF"
+    },
+    {
+      "id": "lavaGolem",
+      "roItemId": 4184,
+      "cardName": "Lava Golem Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "atk": 5,
+        "def": 3
+      },
+      "effectText": "+5 ATK · +3 DEF"
+    },
+    {
+      "id": "magmaring",
+      "roItemId": 4432,
+      "cardName": "Magmaring Card",
+      "nativeSlot": [
+        "Garment"
+      ],
+      "effect": {
+        "atk": 5
+      },
+      "effectText": "+5 ATK"
+    },
+    {
+      "id": "fireImp",
+      "roItemId": 4433,
+      "cardName": "Imp Card",
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "effect": {
+        "int": 2,
+        "matk": 5
+      },
+      "effectText": "+2 INT · +5 MATK"
+    },
+    {
+      "id": "banaspaty",
+      "roItemId": 4518,
+      "cardName": "Banaspaty Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "matk": 5,
+        "spRegen": 0.1
+      },
+      "effectText": "+5 MATK · +0.1 SP/sec"
+    },
+    {
+      "id": "salamander",
+      "roItemId": 4429,
+      "cardName": "Salamander Card",
+      "nativeSlot": [
+        "Garment"
+      ],
+      "effect": {
+        "matk": 6,
+        "int": 2
+      },
+      "effectText": "+6 MATK · +2 INT"
+    },
+    {
+      "id": "kasa",
+      "roItemId": 4431,
+      "cardName": "Kasa Card",
+      "nativeSlot": [
+        "Garment"
+      ],
+      "effect": {
+        "matk": 4,
+        "sp": 18
+      },
+      "effectText": "+4 MATK · +18 Max SP"
+    },
+    {
+      "id": "acidus",
+      "roItemId": 4378,
+      "cardName": "Gold Acidus Card",
+      "nativeSlot": [
+        "Shoes"
+      ],
+      "effect": {
+        "hp": 38,
+        "sp": 18
+      },
+      "effectText": "+38 Max HP · +18 Max SP"
+    },
+    {
+      "id": "dameSentinel",
+      "roItemId": 4392,
+      "cardName": "Dame of Sentinel Card",
+      "nativeSlot": [
+        "Armor"
+      ],
+      "effect": {
+        "dex": 3,
+        "vit": 1
+      },
+      "effectText": "+3 DEX · +1 VIT"
+    },
+    {
+      "id": "baronessRetribution",
+      "roItemId": 4391,
+      "cardName": "Baroness of Retribution Card",
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "effect": {
+        "luk": 2,
+        "mdef": 3
+      },
+      "effectText": "+2 LUK · +3 MDEF"
+    },
+    {
+      "id": "dolorThanatos",
+      "roItemId": 4398,
+      "cardName": "Dolor of Thanatos Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "matk": 6,
+        "mdef": 2
+      },
+      "effectText": "+6 MATK · +2 MDEF"
+    },
+    {
+      "id": "maeroThanatos",
+      "roItemId": 4395,
+      "cardName": "Maero of Thanatos Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "atk": 5
+      },
+      "effectText": "+5 ATK"
+    },
+    {
+      "id": "desperoThanatos",
+      "roItemId": 4397,
+      "cardName": "Despero of Thanatos Card",
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "effect": {
+        "int": 3,
+        "sp": 15
+      },
+      "effectText": "+3 INT · +15 Max SP"
+    },
+    {
+      "id": "odiumThanatos",
+      "roItemId": 4396,
+      "cardName": "Odium of Thanatos Card",
+      "nativeSlot": [
+        "Shoes"
+      ],
+      "effect": {
+        "agi": 3,
+        "flee": 0.008
+      },
+      "effectText": "+3 AGI · +0.8 dodge chance (pp)"
+    },
+    {
+      "id": "siroma",
+      "roItemId": 4416,
+      "cardName": "Siroma Card",
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "effect": {
+        "int": 2,
+        "matk": 4
+      },
+      "effectText": "+2 INT · +4 MATK"
+    },
+    {
+      "id": "hatiiBabe",
+      "roItemId": 4323,
+      "cardName": "Hatii Babe Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "matk": 3,
+        "sp": 20
+      },
+      "effectText": "+3 MATK · +20 Max SP"
+    },
+    {
+      "id": "iceTitan",
+      "roItemId": 4417,
+      "cardName": "Ice Titan Card",
+      "nativeSlot": [
+        "Shoes"
+      ],
+      "effect": {
+        "vit": 2,
+        "def": 5
+      },
+      "effectText": "+2 VIT · +5 DEF"
+    },
+    {
+      "id": "aquaElemental",
+      "roItemId": 4443,
+      "cardName": "Aqua Elemental Card",
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "effect": {
+        "mdef": 5,
+        "sp": 12
+      },
+      "effectText": "+5 MDEF · +12 Max SP"
+    },
+    {
+      "id": "vanberk",
+      "roItemId": 4411,
+      "cardName": "Vanberk Card",
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "effect": {
+        "str": 2,
+        "crit": 0.02
+      },
+      "effectText": "+2 STR · +2 crit chance (pp)"
+    },
+    {
+      "id": "succubus",
+      "roItemId": 4218,
+      "cardName": "Succubus Card",
+      "nativeSlot": [
+        "Armor"
+      ],
+      "effect": {
+        "hp": 72,
+        "vit": -2,
+        "hpRegen": -0.12
+      },
+      "effectText": "+72 Max HP · -2 VIT · -0.12 HP/sec"
+    },
+    {
+      "id": "egni",
+      "roItemId": 4346,
+      "cardName": "Egnigem Cenia Card",
+      "nativeSlot": [
+        "Armor"
+      ],
+      "effect": {
+        "str": 3,
+        "int": 1
+      },
+      "effectText": "+3 STR · +1 INT"
+    },
+    {
+      "id": "seyren",
+      "roItemId": 4358,
+      "cardName": "Seyren Windsor Card",
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "effect": {
+        "str": 4,
+        "atk": 2
+      },
+      "effectText": "+4 STR · +2 ATK"
+    },
+    {
+      "id": "eremes",
+      "roItemId": 4360,
+      "cardName": "Eremes Guile Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "crit": 0.018,
+        "agi": 1
+      },
+      "effectText": "+1.8 crit chance (pp) · +1 AGI"
+    },
+    {
+      "id": "howard",
+      "roItemId": 4362,
+      "cardName": "Howard Alt-Eisen Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "hitScore": 8,
+        "agi": -1
+      },
+      "effectText": "+8 HIT score · -1 AGI"
+    },
+    {
+      "id": "kathryne",
+      "roItemId": 4366,
+      "cardName": "Kathryne Keyron Card",
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "effect": {
+        "matk": 5,
+        "int": 2
+      },
+      "effectText": "+5 MATK · +2 INT"
+    },
+    {
+      "id": "margaretha",
+      "roItemId": 4364,
+      "cardName": "Margaretha Sorin Card",
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "effect": {
+        "int": 1
+      },
+      "effectText": "+1 INT"
+    },
+    {
+      "id": "cecil",
+      "roItemId": 4368,
+      "cardName": "Cecil Damon Card",
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "effect": {
+        "agi": 4,
+        "hitScore": -4
+      },
+      "effectText": "+4 AGI · -4 HIT score"
+    }
+  ]
+}

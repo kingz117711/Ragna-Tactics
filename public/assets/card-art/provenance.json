@@ -16,6 +16,28 @@
       "pngBytes": 97825
     },
     {
+      "id": "acidus",
+      "roId": 4378,
+      "file": "acidus.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B0%C3%B1%C2%B5%C3%A5%C2%BE%C3%AE%C2%BD%C3%83%C2%B4%C3%B5%C2%BD%C2%BA.bmp",
+      "sourceKoreanName": "골드어시더스.bmp",
+      "sourceSha256": "159c87209c54085297bc2dca5f220b099af7d7eb2cba2e10ce04b6e1943bb9fa",
+      "sourceBytes": 121076,
+      "pngSha256": "45bde037ec0cff8dcca750d3130b3040fdcf9fa4cafa1569462545a2a32bd99d",
+      "pngBytes": 71410
+    },
+    {
+      "id": "ambernite",
+      "roId": 4032,
+      "file": "ambernite.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BE%C3%9A%C2%B9%C3%B6%C2%B3%C2%AA%C3%80%C3%8C%C3%86%C2%AE%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "앰버나이트카드.bmp",
+      "sourceSha256": "4c936ad8e7f4104c41ba9cea80db7e0a2024748224a41269fa2c0440a1f7176c",
+      "sourceBytes": 121076,
+      "pngSha256": "456a6d7d72ab372fb267f4a5b5bfe24d1ddae9a7a3ea8e6e2e17ca987ff2db37",
+      "pngBytes": 38538
+    },
+    {
       "id": "anacondaq",
       "roId": 4062,
       "file": "anacondaq.png",
@@ -25,6 +47,28 @@
       "sourceBytes": 121080,
       "pngSha256": "4ad38c3788b4dcd9dc5e3e0cd7c1554934b7bfdb94fc2d09d0b864eea81c0535",
       "pngBytes": 73732
+    },
+    {
+      "id": "andre",
+      "roId": 4043,
+      "file": "andre.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BE%C3%93%C2%B5%C3%A5%C2%B7%C2%B9%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "앙드레카드.bmp",
+      "sourceSha256": "92ddb9381de4c1b80ba09e8b96c32508625a6ccc29cc9ab05fb58a3e3bd323f5",
+      "sourceBytes": 121076,
+      "pngSha256": "d71662b177e1f96ddba82d0c88eb1d0bd1735d8d57ed102f902b0f348d61d88a",
+      "pngBytes": 51438
+    },
+    {
+      "id": "angeling",
+      "roId": 4054,
+      "file": "angeling.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BF%C2%A3%C3%81%C2%A9%C2%B8%C2%B5%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "엔젤링카드.bmp",
+      "sourceSha256": "5b64abadf66d32eb8a7c4642b630358b9fc935ccc6187fd19f69e2dbfba47ae2",
+      "sourceBytes": 121076,
+      "pngSha256": "0fc6586163b5d08cfbaf15028c80e5274247a4fce7ca97534340ceeae6ce0414",
+      "pngBytes": 24495
     },
     {
       "id": "anubis",
@@ -38,6 +82,105 @@
       "pngBytes": 87919
     },
     {
+      "id": "aquaElemental",
+      "roId": 4443,
+      "file": "aquaElemental.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BE%C3%86%C3%84%C3%AD%C2%BE%C3%86%C2%BF%C2%A4%C2%B7%C2%B9%C2%B8%C3%A0%C3%85%C2%BB%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "아쿠아엘레멘탈카드.bmp",
+      "sourceSha256": "06364cb60c0f1390a7bec57b4272cc554fdf10b51ec8c3a91e1bbf7f946bb915",
+      "sourceBytes": 121080,
+      "pngSha256": "2a2659e4903a96ebb898d5a32231e3f653e4f2a9cddfea953595e37143afdb16",
+      "pngBytes": 77230
+    },
+    {
+      "id": "arclouse",
+      "roId": 4240,
+      "file": "arclouse.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BE%C3%86%C3%85%C2%A9%C2%B6%C3%B3%C2%BF%C3%AC%C2%BD%C2%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "아크라우스카드.bmp",
+      "sourceSha256": "413fdda0c46e1018bd1525e78c519dea22732c2c46ea47cc93f8de2167c2f3ed",
+      "sourceBytes": 121076,
+      "pngSha256": "3bd5991ab3503fbc5eed0dde3e95d553ea3552705517fb2e9e8bac13f7c388c5",
+      "pngBytes": 49332
+    },
+    {
+      "id": "banaspaty",
+      "roId": 4518,
+      "file": "banaspaty.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B9%C3%99%C2%B3%C2%AA%C2%BD%C2%BA%C3%86%C3%84%C3%86%C2%BC%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "바나스파티카드.bmp",
+      "sourceSha256": "e529f7578f464a87a6206c647a8bcc43bda7fc2cfab4883101fa140540ad97b3",
+      "sourceBytes": 121080,
+      "pngSha256": "a11e21e74252e9119c776f0ab34c646bc872e1fb8ddf973338b08665ba42f695",
+      "pngBytes": 59534
+    },
+    {
+      "id": "baphometJr",
+      "roId": 4129,
+      "file": "baphometJr.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B9%C3%99%C3%86%C3%B7%C3%81%C3%96%C2%B4%C3%8F%C2%BE%C3%AE%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "바포주니어카드.bmp",
+      "sourceSha256": "3f2fc38d2fa489af6f1efe05da44c1e94dc160b51d6bde81e2706b65cc3cb21d",
+      "sourceBytes": 121076,
+      "pngSha256": "ba1a3f573c48825c034e0156782506cd963b861c0aea159f673386ac4ab7701d",
+      "pngBytes": 50231
+    },
+    {
+      "id": "baronessRetribution",
+      "roId": 4391,
+      "file": "baronessRetribution.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C3%85%C2%B9%C3%BA%C3%80%C3%87%C2%B4%C3%AB%C3%87%C3%A0%C3%80%C3%9A%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "신벌의대행자카드.bmp",
+      "sourceSha256": "7663774925c483a16f2d310c115e66b581f01e612527a5c52420fa2744bef5d8",
+      "sourceBytes": 121076,
+      "pngSha256": "5d197474b516a47ddd2baf71c3ad2400e1c36e3a992ba7b015c6005f0dcca866",
+      "pngBytes": 62116
+    },
+    {
+      "id": "bigfoot",
+      "roId": 4074,
+      "file": "bigfoot.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BA%C3%B2%C3%87%C2%B2%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "빅풋카드.bmp",
+      "sourceSha256": "c9b17292ed067d59c802ee413368845d62c49c86a8ba538227ef55227ec2719e",
+      "sourceBytes": 121076,
+      "pngSha256": "f97756e8dc5b5931140d8c633d99ca7330d98cd01b993754b2976d8362ec9912",
+      "pngBytes": 61054
+    },
+    {
+      "id": "bloodyKnight",
+      "roId": 4320,
+      "file": "bloodyKnight.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%87%C3%87%C2%BA%C3%BB%C3%80%C3%87%C2%B1%C3%A2%C2%BB%C3%A7%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "피빛의기사카드.bmp",
+      "sourceSha256": "293b521b3621b827e446a7acbb411a518f96e419effb992f479010530047189f",
+      "sourceBytes": 121076,
+      "pngSha256": "e12417a21d5097f00f69440c4c162b5d0d728dbcd2471c83e86974cf3e3fd320",
+      "pngBytes": 82943
+    },
+    {
+      "id": "cecil",
+      "roId": 4368,
+      "file": "cecil.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BC%C3%8E%C2%BD%C3%87%C2%B5%C3%B0%C2%B8%C3%95%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "셰실디먼카드.bmp",
+      "sourceSha256": "d40a94b0be15c5d1c1260ff188bcb61d9159e5fd7983364941bd579ff961959e",
+      "sourceBytes": 121076,
+      "pngSha256": "d7c9637c5d76667f29f9c9f2ee5d76ef3f04147cc9a665d4ff1040501db640f9",
+      "pngBytes": 59747
+    },
+    {
+      "id": "cendrawasih",
+      "roId": 4517,
+      "file": "cendrawasih.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BC%C2%BE%C2%B5%C3%A5%C2%B6%C3%B3%C2%BF%C3%8D%C2%BD%C3%83%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "센드라와시카드.bmp",
+      "sourceSha256": "6f3fd29822b7d0186132cbc6c993259aa8ab6b893148ec5c25067a04335767e6",
+      "sourceBytes": 121080,
+      "pngSha256": "37e3247293e0e4cd1eff991c66778cf9cd2d8635217e0d365ca2bb0c68228282",
+      "pngBytes": 47889
+    },
+    {
       "id": "chocho",
       "roId": 4009,
       "file": "chocho.png",
@@ -47,6 +190,28 @@
       "sourceBytes": 121076,
       "pngSha256": "5c769987318fc214c6285b5f538a94dd93a7736ced60f13a302b5f60d6fcbdba",
       "pngBytes": 67235
+    },
+    {
+      "id": "chungE",
+      "roId": 4373,
+      "file": "chungE.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%83%C2%BB%C3%80%C3%8C.bmp",
+      "sourceKoreanName": "청이.bmp",
+      "sourceSha256": "ffabfbeb114f8eb732eb3df988c701ca2c9a5bb9c3024052f0d995214f1f5a21",
+      "sourceBytes": 121076,
+      "pngSha256": "d14f284ea84d28042233bb87b21cc5c36737243e36270d200ad3bc549cf0a872",
+      "pngBytes": 68090
+    },
+    {
+      "id": "clock",
+      "roId": 4299,
+      "file": "clock.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%AC%C2%B6%C3%B4%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "클락카드.bmp",
+      "sourceSha256": "765fba8ec3b014d9e3de0b308ee0f434aa178aa4699fe660aec5566e4a2f062f",
+      "sourceBytes": 121076,
+      "pngSha256": "137397c52689c9ac3c3159ac1b92156542289a80a8ee67de4a3e0cf92da0633d",
+      "pngBytes": 71800
     },
     {
       "id": "crab",
@@ -60,6 +225,50 @@
       "pngBytes": 70485
     },
     {
+      "id": "cramp",
+      "roId": 4296,
+      "file": "cramp.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%A9%C2%B7%C2%A5%C3%87%C3%81%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "크램프카드.bmp",
+      "sourceSha256": "9a657aef08dd33b46277447c59a8129a4326fc63a21892bbdc51d64d65a2206f",
+      "sourceBytes": 121076,
+      "pngSha256": "03365b6d4c1c9adbed04a63189978382af3dab9d831da76dc94120e4832bbb17",
+      "pngBytes": 53297
+    },
+    {
+      "id": "creamy",
+      "roId": 4040,
+      "file": "creamy.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%A9%C2%B8%C2%AE%C2%B9%C3%8C%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "크리미카드.bmp",
+      "sourceSha256": "250843e6de6acd81d28e660fdcd12524a6fefc18fa23f04572e4a286ab72936e",
+      "sourceBytes": 121076,
+      "pngSha256": "797361792388917bc9f40ae765e6c86e62352d57a3d32ee41aba063fc9be9541",
+      "pngBytes": 64571
+    },
+    {
+      "id": "dameSentinel",
+      "roId": 4392,
+      "file": "dameSentinel.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B0%C2%A8%C2%BD%C3%83%C3%87%C3%8F%C2%B4%C3%82%C3%80%C3%9A%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "감시하는자카드.bmp",
+      "sourceSha256": "b3f63decb093439ba72c78bb3ff38637210640767f64832ecdcb0634ae5ec00c",
+      "sourceBytes": 121076,
+      "pngSha256": "0791ed98233280ac4b86e7b2f031ab2709df913b73b7430340f982a13e65f49c",
+      "pngBytes": 60702
+    },
+    {
+      "id": "darkIllusion",
+      "roId": 4169,
+      "file": "darkIllusion.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B4%C3%99%C3%85%C2%A9%C3%80%C3%8F%C2%B7%C3%A7%C3%81%C2%AF%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "다크일루젼카드.bmp",
+      "sourceSha256": "73bcac2d1ea5653d7ca3af7410e95a2313abe0688904c01313d50781841fc795",
+      "sourceBytes": 121076,
+      "pngSha256": "74c27458620085e96bfbeea640faa5a2ab2a5c409a8dee2d603ba3a14bd424b0",
+      "pngBytes": 61271
+    },
+    {
       "id": "darkLord",
       "roId": 4168,
       "file": "darkLord.png",
@@ -69,6 +278,39 @@
       "sourceBytes": 121076,
       "pngSha256": "9e79a0259eb81d06c7b2d8b512a541db9233aeaf63e086c67fa62226ed5a3738",
       "pngBytes": 116677
+    },
+    {
+      "id": "deleter",
+      "roId": 4158,
+      "file": "deleter.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B0%C3%B8%C3%81%C3%9F%C2%B5%C3%B4%C2%B8%C2%AE%C3%85%C3%8D%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "공중딜리터카드.bmp",
+      "sourceSha256": "2a94c6b09d371671724fd95e3616c4ca45cd437b5c231c603dbc6d2f9430c657",
+      "sourceBytes": 121076,
+      "pngSha256": "db3a253f12132e68742c2497c50f74b3731be017fb87d9328755b8abda45af06",
+      "pngBytes": 52322
+    },
+    {
+      "id": "desertWolf",
+      "roId": 4082,
+      "file": "desertWolf.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B5%C2%A5%C3%80%C3%BA%C3%86%C2%AE%C2%BF%C3%AF%C3%87%C3%81%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "데저트울프카드.bmp",
+      "sourceSha256": "388c3b84530eec150771831c278b942604911fce322db233ea66a8499dc02daf",
+      "sourceBytes": 121076,
+      "pngSha256": "d25bb8a811164b5a1625d4eb2581f9548a38cd0ef62aae13ded6cbd83417c7ed",
+      "pngBytes": 41572
+    },
+    {
+      "id": "desperoThanatos",
+      "roId": 4397,
+      "file": "desperoThanatos.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%B8%C2%B3%C2%AA%C3%85%C3%A4%C2%BD%C2%BA%C3%80%C3%87%C3%80%C3%BD%C2%B8%C3%81.bmp",
+      "sourceKoreanName": "타나토스의절망.bmp",
+      "sourceSha256": "3b3db57f472eea27684b996449fe8a76ea4e9c2dd87e2f2a70bc6395371b0a78",
+      "sourceBytes": 121076,
+      "pngSha256": "ccc60c68ab3c43d858a18429a7b9cea8a71cf6c81e67bd368cbd9f15a539352a",
+      "pngBytes": 66508
     },
     {
       "id": "detaleBoss",
@@ -93,6 +335,83 @@
       "pngBytes": 87111
     },
     {
+      "id": "deviruchi",
+      "roId": 4122,
+      "file": "deviruchi.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B5%C2%A5%C2%BA%C3%B1%C2%B7%C3%A7%C3%84%C2%A1%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "데비루치카드.bmp",
+      "sourceSha256": "1dafa6c35845aa09790301c56554332e5f35b43eb76f27b18fa7f63e2dd317d6",
+      "sourceBytes": 121076,
+      "pngSha256": "d585db191ae80fcf46e0e683236180e808ecbeabd49bc87d83e507f8d4fac1b7",
+      "pngBytes": 30374
+    },
+    {
+      "id": "dokebi",
+      "roId": 4098,
+      "file": "dokebi.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B5%C2%B5%C2%B1%C3%BA%C2%BA%C3%B1%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "도깨비카드.bmp",
+      "sourceSha256": "5f91c3aef2a66afad322f2f348fdf3d69db412f31a789ff839447abff1a82d55",
+      "sourceBytes": 121076,
+      "pngSha256": "041469449a77933f47ae151fae543ebfbf952d3793b115e255ac835a8c5542e1",
+      "pngBytes": 46580
+    },
+    {
+      "id": "dolorThanatos",
+      "roId": 4398,
+      "file": "dolorThanatos.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%B8%C2%B3%C2%AA%C3%85%C3%A4%C2%BD%C2%BA%C3%80%C3%87%C2%B0%C3%AD%C2%B3%C3%BA.bmp",
+      "sourceKoreanName": "타나토스의고뇌.bmp",
+      "sourceSha256": "f9708e2b3b01a3f14a3282fa4dc00a2c8cabf2abab46af84fb2b7d65680fb2e5",
+      "sourceBytes": 121076,
+      "pngSha256": "a1ead58b148b6c2f716284291a03fedaf566dae44e05250071005eef332e9638",
+      "pngBytes": 58891
+    },
+    {
+      "id": "dragonFly",
+      "roId": 4179,
+      "file": "dragonFly.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B5%C3%A5%C2%B7%C2%A1%C2%B0%C3%AF%C3%87%C3%83%C2%B6%C3%B3%C3%80%C3%8C%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "드래곤플라이카드.bmp",
+      "sourceSha256": "cead6d2d2bd98d7b3b50267d51c6dc210c65d0063d9d6b79a437eef4d5fddf66",
+      "sourceBytes": 121076,
+      "pngSha256": "eff0157093e831a4369ef1dcceca3cf84c0229af7eb10eee3f67c2fac5a02e92",
+      "pngBytes": 38495
+    },
+    {
+      "id": "draugr",
+      "roId": 4189,
+      "file": "draugr.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B7%C2%B9%C3%80%C3%8C%C2%BD%C2%BA%C2%B5%C2%A5%C2%B5%C3%A5%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "레이스데드카드.bmp",
+      "sourceSha256": "129c26b1b6556df2a8c2a2f058e4ce185d8271b205725661c18bb1bec09bed13",
+      "sourceBytes": 121076,
+      "pngSha256": "d0a6813ff5fd066546b639c992bc590aad23f0966f66cfcbf1cbd27617626e9a",
+      "pngBytes": 69216
+    },
+    {
+      "id": "drops",
+      "roId": 4004,
+      "file": "drops.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B5%C3%A5%C2%B7%C3%93%C3%87%C3%81%C2%BD%C2%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "드롭프스카드.bmp",
+      "sourceSha256": "4a9ef9da2b9e887bcff46e4cae851d3bc84b5aad31b4982572f91f7a567a7f2d",
+      "sourceBytes": 121076,
+      "pngSha256": "e44dec8bf85767906c48eeb2d4825044fe31cdfd15407e73de50b47b6147a483",
+      "pngBytes": 34464
+    },
+    {
+      "id": "eclipse",
+      "roId": 4266,
+      "file": "eclipse.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%80%C3%8C%C3%85%C2%AC%C2%B8%C2%B3%C2%BD%C2%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "이클립스카드.bmp",
+      "sourceSha256": "4afc11d2be3067296d848c0fcfcf28dfd8ea7891b5ed565a777bc9454b6b623d",
+      "sourceBytes": 121076,
+      "pngSha256": "571b542dc9451c5c9c77105b3d838e694a462e39447bbd07cf624c5ee42bcc8b",
+      "pngBytes": 50321
+    },
+    {
       "id": "eddga",
       "roId": 4123,
       "file": "eddga.png",
@@ -102,6 +421,39 @@
       "sourceBytes": 121076,
       "pngSha256": "4f03414c1d0803879b2583a8fd9e9bc64a042b95db51ddc5cf2befd964fe8e76",
       "pngBytes": 65849
+    },
+    {
+      "id": "egni",
+      "roId": 4346,
+      "file": "egni.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%80%C3%8C%C2%B1%C3%97%C2%B4%C3%8F%C3%81%C2%AA%C2%BC%C2%BC%C2%B4%C3%8F%C2%BE%C3%86%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "이그니젬세니아카드.bmp",
+      "sourceSha256": "5966446daad94e3c5ad891f35454c70103591dca6e48ca3756a9bf71d33bb829",
+      "sourceBytes": 121076,
+      "pngSha256": "8d3ab8b566f7501a0734007d20ebd5c795cf359b66714a4308a3ae174582208d",
+      "pngBytes": 67736
+    },
+    {
+      "id": "elderWillow",
+      "roId": 4052,
+      "file": "elderWillow.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BF%C2%A4%C2%B4%C3%B5%C3%80%C2%AA%C2%B7%C3%8E%C2%BF%C3%AC%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "엘더윌로우카드.bmp",
+      "sourceSha256": "e8d4af48a0f6b8a94d6661f2c4f3eee82a622c9aec9a72e815da01eb372406af",
+      "sourceBytes": 121076,
+      "pngSha256": "0588b1f6eaf34fd07c37e14396cdf02b61b939e83576cc515dfb687ec844fb26",
+      "pngBytes": 65271
+    },
+    {
+      "id": "eremes",
+      "roId": 4360,
+      "file": "eremes.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BF%C2%A1%C2%B7%C2%B9%C2%B8%C3%9E%C2%BD%C2%BA%C2%B0%C2%A1%C3%80%C3%8F%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "에레메스가일카드.bmp",
+      "sourceSha256": "5a03458ce7c245e11dee25846883f42af200846ce650034f43c66f0cde72cec2",
+      "sourceBytes": 121076,
+      "pngSha256": "05c90a2955efb004b220c78ec64753bacc3aa4ce7cf94dc9f19b8afda862ee76",
+      "pngBytes": 63265
     },
     {
       "id": "evilDruid",
@@ -115,6 +467,17 @@
       "pngBytes": 109068
     },
     {
+      "id": "fabre",
+      "roId": 4002,
+      "file": "fabre.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%86%C3%84%C2%BA%C3%AA%C2%B8%C2%A3%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "파브르카드.bmp",
+      "sourceSha256": "94e61da25a591c6a386c5510e1d66e210e7f564fdc5ed55158aec01e909a7726",
+      "sourceBytes": 121076,
+      "pngSha256": "97ca9193d19f5eab973cadd6a6c77e51243da122c3b95906cb7319b139f5b05d",
+      "pngBytes": 57790
+    },
+    {
       "id": "familiar",
       "roId": 4020,
       "file": "familiar.png",
@@ -124,6 +487,39 @@
       "sourceBytes": 121076,
       "pngSha256": "8ad24423adbdd779b9cc828c1848119b0c8cf9f598335a4e862ad478dc44dbd4",
       "pngBytes": 67934
+    },
+    {
+      "id": "fireImp",
+      "roId": 4433,
+      "file": "fireImp.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%80%C3%93%C3%87%C3%81%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "임프카드.bmp",
+      "sourceSha256": "430514f45f7b3c37300125c93df1b5762222023494bf53b73e0172d57c13e6bb",
+      "sourceBytes": 121080,
+      "pngSha256": "926a49c8ee447ccc0ff28cab42d4fef534cc928fb2525689f1515c69aef9f704",
+      "pngBytes": 61046
+    },
+    {
+      "id": "galapago",
+      "roId": 4152,
+      "file": "galapago.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B0%C2%A5%C2%B6%C3%B3%C3%86%C3%84%C2%B0%C3%AD%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "갈라파고카드.bmp",
+      "sourceSha256": "dca9149759eb0857b8cbc3117cd4d5a77cb14722b533ef78da67c492a4b0ccb6",
+      "sourceBytes": 121076,
+      "pngSha256": "d4b4b6b923c7a211e285997768fd500a6409fda22d0ec85b82d9091011004c27",
+      "pngBytes": 53674
+    },
+    {
+      "id": "ghostring",
+      "roId": 4047,
+      "file": "ghostring.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B0%C3%AD%C2%BD%C2%BA%C3%86%C2%AE%C2%B8%C2%B5%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "고스트링카드.bmp",
+      "sourceSha256": "2d45b2c0fdec809ee9f0c329b8839bb45d019a0e11fa3e7976c26ccca769d431",
+      "sourceBytes": 121076,
+      "pngSha256": "f22028564a595316357af7d9299e231d0efe9e127314603db2838ae27a3555a6",
+      "pngBytes": 35005
     },
     {
       "id": "ghoul",
@@ -148,6 +544,50 @@
       "pngBytes": 80510
     },
     {
+      "id": "grandPeco",
+      "roId": 4161,
+      "file": "grandPeco.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B1%C3%97%C2%B7%C2%A3%C2%B5%C3%A5%C3%86%C3%A4%C3%84%C3%9A%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "그랜드페코카드.bmp",
+      "sourceSha256": "104000d577bf648734d7acc7090873e38b6579c24842c70650fb8237f81d9c1e",
+      "sourceBytes": 121076,
+      "pngSha256": "e95844e0158d40c45d3473b2a8c7042427b1eb2dcb15517e0d354343762d05e2",
+      "pngBytes": 38758
+    },
+    {
+      "id": "harpy",
+      "roId": 4325,
+      "file": "harpy.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%87%C3%8F%C3%87%C3%87%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "하피카드.bmp",
+      "sourceSha256": "3502554310eaa0fd87d8149b0c9bf6d2da973022009b9453a3f48a00141aeed6",
+      "sourceBytes": 121076,
+      "pngSha256": "4fc627d025b4927892b400f6f9213fcbdeaca56003e11cfd25d77d970aa5bcdc",
+      "pngBytes": 48822
+    },
+    {
+      "id": "hatiiBabe",
+      "roId": 4323,
+      "file": "hatiiBabe.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%87%C3%8F%C3%86%C2%BC%C2%BA%C2%A3%C2%BA%C2%A3%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "하티베베카드.bmp",
+      "sourceSha256": "a04a99ed25ff4140e859b2c5cc3f77ddaaf777e8d5a6c9172706b8794bbec4d9",
+      "sourceBytes": 121076,
+      "pngSha256": "2ce09963b644a23d932976a3e9774b7015e2bf3e3816100ce3ea540ac6a4d416",
+      "pngBytes": 66384
+    },
+    {
+      "id": "hode",
+      "roId": 4081,
+      "file": "hode.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%88%C2%A3%C2%B5%C3%A5%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "호드카드.bmp",
+      "sourceSha256": "4eb67ff798dc7909dc68ddfe8f69af3784aa8c96ca13c646ffb3ba6763269bc9",
+      "sourceBytes": 121076,
+      "pngSha256": "f5b09f74fe920215ef3fee6a6265c5f815a443134760cdeb2a4283db0026e50d",
+      "pngBytes": 69063
+    },
+    {
       "id": "horn",
       "roId": 4045,
       "file": "horn.png",
@@ -159,6 +599,17 @@
       "pngBytes": 60989
     },
     {
+      "id": "hornScaraba",
+      "roId": 4505,
+      "file": "hornScaraba.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C2%BA%C3%84%C2%AB%C2%B6%C3%B3%C2%B9%C3%99%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "스카라바카드.bmp",
+      "sourceSha256": "17df731136030d3716f63d4682731dc34a775afb426d2259e365044e0ffdfbc1",
+      "sourceBytes": 121080,
+      "pngSha256": "215fa69affd5c770b2f85d726155adde7661d09be499c35fd6f24ac372a999df",
+      "pngBytes": 71653
+    },
+    {
       "id": "hornet",
       "roId": 4019,
       "file": "hornet.png",
@@ -168,6 +619,28 @@
       "sourceBytes": 121076,
       "pngSha256": "e778a6a283666c0aab82fce3302387aeb4ec9832098d61c862fff8520bf3dc79",
       "pngBytes": 79476
+    },
+    {
+      "id": "howard",
+      "roId": 4362,
+      "file": "howard.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%87%C3%8F%C2%BF%C3%B6%C2%B5%C3%A5%C2%BE%C3%8B%C3%86%C2%AE%C2%BE%C3%86%C3%80%C3%8C%C3%81%C2%A8%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "하워드알트아이젠카드.bmp",
+      "sourceSha256": "e44b0ebc4ec0bc18f36309e4b264424374946ebc0750c14a4012a7ca93164eb0",
+      "sourceBytes": 121076,
+      "pngSha256": "21bd76850b9812352bdaa843c8d0ef7b1008a3ab864ca57123baa5b964610100",
+      "pngBytes": 61596
+    },
+    {
+      "id": "iceTitan",
+      "roId": 4417,
+      "file": "iceTitan.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BE%C3%86%C3%80%C3%8C%C2%BD%C2%BA%C3%86%C2%BC%C3%85%C2%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "아이스티탄카드.bmp",
+      "sourceSha256": "0264e8e86c01a28cb4801e4bd83eec139bd4f550ae7d0af7c857b791882b5cb9",
+      "sourceBytes": 121080,
+      "pngSha256": "66c4ae7b98eff1f4ec37bbd910d35477a7d841cea8e54f7a1de3ec7049060623",
+      "pngBytes": 70605
     },
     {
       "id": "icon",
@@ -203,6 +676,72 @@
       "pngBytes": 49986
     },
     {
+      "id": "kasa",
+      "roId": 4431,
+      "file": "kasa.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%84%C2%AB%C2%BB%C3%A7%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "카사카드.bmp",
+      "sourceSha256": "15c09b05797d779762fdfcd05015993143ca339bb6746c11447b61158252c5cf",
+      "sourceBytes": 121080,
+      "pngSha256": "68f19a899960cd2465a7988cdfa58eee7fac00e4c1a6bab1576bea77c2d625ca",
+      "pngBytes": 59316
+    },
+    {
+      "id": "kathryne",
+      "roId": 4366,
+      "file": "kathryne.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%84%C2%AB%C3%86%C2%AE%C2%B8%C2%B0%C2%B4%C3%80%C3%84%C3%89%C3%80%C3%8C%C2%B7%C3%90%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "카트린느케이론카드.bmp",
+      "sourceSha256": "d2a401f600258c5f8ef858294e5f8dbb1615a58961023120d024033846bc62a0",
+      "sourceBytes": 121076,
+      "pngSha256": "69debd4892dda47f17642f043eee4b1cbe6ba4c8da1c52120c8bc251e0f35504",
+      "pngBytes": 69429
+    },
+    {
+      "id": "khalitzburg",
+      "roId": 4136,
+      "file": "khalitzburg.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C2%BA%C3%84%C3%8C%C2%B3%C2%AA%C3%80%C3%8C%C3%86%C2%AE%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "스켈나이트카드.bmp",
+      "sourceSha256": "5f29b3e51bf2c0093b56bfd923866f864d2286f1f36b78e26c8a5f4ccdb5cd2e",
+      "sourceBytes": 121080,
+      "pngSha256": "59ab82846681e6d4c7c8fa7da4de64632464ad2b47f59e54ea26d19e2233d214",
+      "pngBytes": 55356
+    },
+    {
+      "id": "kingDramoh",
+      "roId": 4524,
+      "file": "kingDramoh.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%B7%C2%B5%C3%A5%C2%B6%C3%B3%C2%B8%C3%B0%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "킹드라모카드.bmp",
+      "sourceSha256": "d73a28947bf0eef11a7ecae182c5dbf3bfb33d7854790606e5b8b271eecd1958",
+      "sourceBytes": 121080,
+      "pngSha256": "e09aad40b0dcbee6ce1858887f784b4effd865c7e18ecc697a52e5e58cdbc478",
+      "pngBytes": 62415
+    },
+    {
+      "id": "kukre",
+      "roId": 4027,
+      "file": "kukre.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%84%C3%AD%C3%85%C2%A9%C2%B7%C2%B9%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "쿠크레카드.bmp",
+      "sourceSha256": "18143320b7309f776986407ece6989d0b8a8638b4e05eea82ed1a87187dba741",
+      "sourceBytes": 121076,
+      "pngSha256": "ca1ad376e40d5e3b6b6be934aecf312a6dda1bcf5af990009c246fcae70ce9dd",
+      "pngBytes": 56317
+    },
+    {
+      "id": "lavaGolem",
+      "roId": 4184,
+      "file": "lavaGolem.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B6%C3%B3%C2%B9%C3%99%C2%B0%C3%B1%C2%B7%C2%BD%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "라바골렘카드.bmp",
+      "sourceSha256": "9b44c0ccb9c9a9c05dfe9438b7c46d9f1a5ddcdec81a8d02b1fb8584e47618ec",
+      "sourceBytes": 121076,
+      "pngSha256": "a23eb00d4ed9d0ac4f8db3017f7d3e71ecbb1a048c65097c8320b667f705cc5b",
+      "pngBytes": 61961
+    },
+    {
       "id": "liMeMangRyang",
       "roId": 4265,
       "file": "liMeMangRyang.png",
@@ -225,6 +764,28 @@
       "pngBytes": 77407
     },
     {
+      "id": "maeroThanatos",
+      "roId": 4395,
+      "file": "maeroThanatos.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%B8%C2%B3%C2%AA%C3%85%C3%A4%C2%BD%C2%BA%C3%80%C3%87%C2%BD%C2%BD%C3%87%C3%84.bmp",
+      "sourceKoreanName": "타나토스의슬픔.bmp",
+      "sourceSha256": "dd937d52bb7bec425cf23ad001aa4959f508c8a67ea772083bdadf19c97570b2",
+      "sourceBytes": 121076,
+      "pngSha256": "73ed88444a2b103f9eb12bf1463fc594063401e639412f7c5e111704a4f220d1",
+      "pngBytes": 64199
+    },
+    {
+      "id": "magmaring",
+      "roId": 4432,
+      "file": "magmaring.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B8%C2%B6%C2%B1%C3%97%C2%B8%C2%B6%C2%B8%C2%B5%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "마그마링카드.bmp",
+      "sourceSha256": "170bc913a644e704abbf700be5af3f33dd74bea5c3be3b702e1ea4415f69ab84",
+      "sourceBytes": 121080,
+      "pngSha256": "dc5a84727a04d9f27f5a36813a463f2e72e1b167610a7c84caa6ab1c4590ad33",
+      "pngBytes": 58729
+    },
+    {
       "id": "mantis",
       "roId": 4079,
       "file": "mantis.png",
@@ -234,6 +795,28 @@
       "sourceBytes": 121076,
       "pngSha256": "ac5705d013ebf5926fd76b7213f3adaf320b3929cff5b93fb95a62a9b70d4e3a",
       "pngBytes": 53066
+    },
+    {
+      "id": "margaretha",
+      "roId": 4364,
+      "file": "margaretha.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B8%C2%B6%C2%B0%C2%A1%C2%B7%C2%B9%C3%85%C2%B8%C2%BC%C3%92%C2%B8%C2%B0%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "마가레타소린카드.bmp",
+      "sourceSha256": "200d7311fe864dbcbb483967f25bf8c716e8b66e98221aa810528c8573ccea07",
+      "sourceBytes": 121076,
+      "pngSha256": "afd60d32b5c85ce0bb9c709f53b8158041ad6f61feb30357bd1874fc5e4bcbe5",
+      "pngBytes": 64629
+    },
+    {
+      "id": "marina",
+      "roId": 4055,
+      "file": "marina.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B8%C2%B6%C2%B8%C2%AE%C2%B3%C2%AA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "마리나카드.bmp",
+      "sourceSha256": "06c50fede1cf480f86d3aeef88a7a3dec4d5153133755bf8ad304c1761330218",
+      "sourceBytes": 121076,
+      "pngSha256": "4fa0aeeb10e36bc99494239584fe6e3ebb04378e60200d2dc694d478ad109547",
+      "pngBytes": 69598
     },
     {
       "id": "marineSphere",
@@ -258,6 +841,61 @@
       "pngBytes": 79218
     },
     {
+      "id": "marse",
+      "roId": 4095,
+      "file": "marse.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B8%C2%B6%C2%B8%C2%A3%C2%BD%C2%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "마르스카드.bmp",
+      "sourceSha256": "2afbc062cd7419e78c88298f3a9aab617e11169e9d73ef1eb223fa3c3d0e048a",
+      "sourceBytes": 121076,
+      "pngSha256": "8c09fb68dc87b2748bd131223ea574fedd184d46a1b20a0e2ebfbae4d564af5a",
+      "pngBytes": 47535
+    },
+    {
+      "id": "martin",
+      "roId": 4046,
+      "file": "martin.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B8%C2%B6%C2%B8%C2%A3%C3%86%C2%BE%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "마르틴카드.bmp",
+      "sourceSha256": "aa294250fb1d61b631729b3452db88b97216ad3360f8d65d3a69fd679b639f6d",
+      "sourceBytes": 121076,
+      "pngSha256": "bfc11ca2ac441c6f90ac7395a4c9dfe79b58df870c78e0ac59d5153419f98947",
+      "pngBytes": 50499
+    },
+    {
+      "id": "mastering",
+      "roId": 4197,
+      "file": "mastering.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B8%C2%B6%C2%BD%C2%BA%C3%85%C3%8D%C2%B8%C2%B5%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "마스터링카드.bmp",
+      "sourceSha256": "4115f3751412bc44eb1c4e659cb73e796d9c8b15508b4ea8127d1cc98e792c4a",
+      "sourceBytes": 121076,
+      "pngSha256": "f3088bc55daa0abe2fc0d4edc280f9b43c782bfcb1283a5fbd8a56a229a4169a",
+      "pngBytes": 42827
+    },
+    {
+      "id": "medusa",
+      "roId": 4124,
+      "file": "medusa.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B8%C3%9E%C2%B5%C3%8E%C2%BB%C3%A7%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "메두사카드.bmp",
+      "sourceSha256": "43369669492c145605f2666d8d54f61bc70d9cad18e8edc3f5f263b1ed80058e",
+      "sourceBytes": 121076,
+      "pngSha256": "7e4cd5e10b37490dcae1a13827710d5bf1c55a58630cab6daf7a08ea8a1445de",
+      "pngBytes": 45462
+    },
+    {
+      "id": "megalodon",
+      "roId": 4067,
+      "file": "megalodon.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B8%C3%9E%C2%B0%C2%A5%C2%B7%C3%8E%C2%B5%C2%B7%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "메갈로돈카드.bmp",
+      "sourceSha256": "11889394aa41a596886ca4c112f769179763f6912373bae6a91c4037238856e1",
+      "sourceBytes": 121076,
+      "pngSha256": "494ea7d3160e97b5a4e796610c8a40887b0ea48f9dc1693a13d64e4c74243684",
+      "pngBytes": 61581
+    },
+    {
       "id": "merman",
       "roId": 4199,
       "file": "merman.png",
@@ -280,6 +918,17 @@
       "pngBytes": 73362
     },
     {
+      "id": "miGao",
+      "roId": 4231,
+      "file": "miGao.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C3%84%C2%BE%C3%A7%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "식양카드.bmp",
+      "sourceSha256": "9ae728d1861176335508cab95b97690ae37164cd93833c8e76f748a6730a644d",
+      "sourceBytes": 121076,
+      "pngSha256": "170b781cf3460d25899cfd12d795d2f3d484e847b6fbc19539a3f71a29453688",
+      "pngBytes": 68041
+    },
+    {
       "id": "minorous",
       "roId": 4126,
       "file": "minorous.png",
@@ -291,6 +940,28 @@
       "pngBytes": 106668
     },
     {
+      "id": "mobster",
+      "roId": 4317,
+      "file": "mobster.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%86%C3%B8%C2%B7%C3%82%C2%B9%C3%A8%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "폭력배카드.bmp",
+      "sourceSha256": "702f3eed88d2ab756b2c3a6107556177535aab5958860c055b7108d99ff80fc2",
+      "sourceBytes": 121076,
+      "pngSha256": "a923612d1d3eacab098dd47a5614bc3e4eab8016b907fd471dde5a6c2cb1567f",
+      "pngBytes": 50817
+    },
+    {
+      "id": "muka",
+      "roId": 4036,
+      "file": "muka.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B9%C2%AB%C3%84%C2%AB%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "무카카드.bmp",
+      "sourceSha256": "dcbe7fe1f59c2edc2998ce1b35c4d0a5b053a39c6a0a82fb3626a1e8e65ea71b",
+      "sourceBytes": 121076,
+      "pngSha256": "01fd69494dc6fed213edaffbd77bb2acbe59b52579d6425988ef5efd24327dee",
+      "pngBytes": 57574
+    },
+    {
       "id": "mummy",
       "roId": 4106,
       "file": "mummy.png",
@@ -300,6 +971,28 @@
       "sourceBytes": 121076,
       "pngSha256": "e95641a8e516b6aa722c3dccd5cd3ae0d3e23eb4ceb8c725f2c1faf6d64e7bc8",
       "pngBytes": 87143
+    },
+    {
+      "id": "mystCase",
+      "roId": 4206,
+      "file": "mystCase.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B9%C3%8C%C2%BD%C2%BA%C3%86%C2%AE%C3%84%C3%89%C3%80%C3%8C%C2%BD%C2%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "미스트케이스카드.bmp",
+      "sourceSha256": "7a3c10bdc3d9800deaaefac014debe07dd3065ec80163cf89cd4725865d1facf",
+      "sourceBytes": 121076,
+      "pngSha256": "b6e0acadd8e22159dad477c594c88ddd7aa2d46e0c5d4ef5b3250b4fd8c3f163",
+      "pngBytes": 58952
+    },
+    {
+      "id": "mysteltainn",
+      "roId": 4207,
+      "file": "mysteltainn.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B9%C3%8C%C2%BD%C2%BA%C3%86%C2%BF%C3%85%C3%97%C3%80%C3%8E%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "미스틸테인카드.bmp",
+      "sourceSha256": "a061262e59d0fd030ccfcf6c0d0591b89a01ee412f7b20af7458d5e81f0df443",
+      "sourceBytes": 121076,
+      "pngSha256": "9a9e61c1d4fa2ee05471fefd62d3667abbdace36374e37a166fe0e4d86833172",
+      "pngBytes": 55638
     },
     {
       "id": "nineTail",
@@ -322,6 +1015,17 @@
       "sourceBytes": 121076,
       "pngSha256": "fd244089b0cdba96f525e48d34af9859202980fc9bc27479405a4a1e329d0c40",
       "pngBytes": 86596
+    },
+    {
+      "id": "odiumThanatos",
+      "roId": 4396,
+      "file": "odiumThanatos.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%B8%C2%B3%C2%AA%C2%B3%C3%AB%C2%BD%C2%BA%C3%80%C3%87%C3%81%C3%B5%C2%BF%C3%80.bmp",
+      "sourceKoreanName": "타나노스의증오.bmp",
+      "sourceSha256": "2ac31c7973f4f6c5eb8c2bb215a311c7cd8a9a69e2a7083fe6d010a936f16625",
+      "sourceBytes": 121076,
+      "pngSha256": "bbc17a2beae48bca6616aea5e6e84937dd0818e74cf50db80d0ba98d40e34f76",
+      "pngBytes": 67982
     },
     {
       "id": "orcArcher",
@@ -390,6 +1094,17 @@
       "pngBytes": 78443
     },
     {
+      "id": "permeter",
+      "roId": 4311,
+      "file": "permeter.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%86%C3%9B%C2%B8%C3%93%C3%85%C3%8D%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "퍼머터카드.bmp",
+      "sourceSha256": "297697f08c606d1e77746b0cae461d5675763f210c71c42d139a3721fb10e9cf",
+      "sourceBytes": 121076,
+      "pngSha256": "4a5c8add59082bca8ef2fd846383729d087c98f9c20b263de74d31808132ac8c",
+      "pngBytes": 58744
+    },
+    {
       "id": "petit",
       "roId": 4118,
       "file": "petit.png",
@@ -412,6 +1127,28 @@
       "pngBytes": 85740
     },
     {
+      "id": "phen",
+      "roId": 4077,
+      "file": "phen.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%88%C3%93%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "휀카드.bmp",
+      "sourceSha256": "4e67aa496a853301d64a77ffff87a15b8edbb86d7bc83c3070f1a7b10b1d6cbd",
+      "sourceBytes": 121076,
+      "pngSha256": "a45b361152f00fefc1c7878b3a1267a6de55ff7b821fbc8ba84b17537353df80",
+      "pngBytes": 37751
+    },
+    {
+      "id": "phendark",
+      "roId": 4329,
+      "file": "phendark.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%88%C3%93%C2%B4%C3%99%C2%B8%C2%A3%C3%85%C2%A9%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "휀다르크카드.bmp",
+      "sourceSha256": "e78edcfb5905f30a716fcc29bb0f021c7fce21a0fd5e9f73130a9ef0fc4d08a6",
+      "sourceBytes": 121076,
+      "pngSha256": "a361bb79cfa9b1f5ff25d95a87469e4f3d580f3cf376aa397265e516cf100f75",
+      "pngBytes": 67593
+    },
+    {
       "id": "phreeoni",
       "roId": 4121,
       "file": "phreeoni.png",
@@ -421,6 +1158,39 @@
       "sourceBytes": 121076,
       "pngSha256": "8c29243a5d26b1a04ff6ad14f1d08edfdf7ebd524558eb22f2b911f99933202f",
       "pngBytes": 60153
+    },
+    {
+      "id": "poisonSpore",
+      "roId": 4048,
+      "file": "poisonSpore.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%86%C3%B7%C2%BD%C2%BA%C3%86%C3%B7%C2%BE%C3%86%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "포스포아카드.bmp",
+      "sourceSha256": "416469fd483fb06175e0a974c38b54e3bdbc525b5b5185e9bee9e6fbdb80da94",
+      "sourceBytes": 121076,
+      "pngSha256": "7aeb02a29200b610bb4f73590b68e7af8bb8f434517b0320741479d79037c469",
+      "pngBytes": 58363
+    },
+    {
+      "id": "poporing",
+      "roId": 4033,
+      "file": "poporing.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%86%C3%B7%C3%86%C3%B7%C2%B8%C2%B5%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "포포링카드.bmp",
+      "sourceSha256": "6bb8d4f88333e2d67418fad10e0e6529cdd65e867cbfe926f360af4c381208b3",
+      "sourceBytes": 121076,
+      "pngSha256": "1b1e655de10e9b64481d90c43aefce7ae05e57caded06a21bc2fe2f3a6d265f3",
+      "pngBytes": 50635
+    },
+    {
+      "id": "poring",
+      "roId": 4001,
+      "file": "poring.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%86%C3%B7%C2%B8%C2%B5%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "포링카드.bmp",
+      "sourceSha256": "ff97b80ef1ed4598dd5c4c0dbd8f2506a334292d008dc4c4408b9cda8184cb37",
+      "sourceBytes": 121076,
+      "pngSha256": "efbdca245aa1262ae0cd08d454eb1c67dcb17f0807b1470aac1cf78f9936853c",
+      "pngBytes": 57170
     },
     {
       "id": "pupa",
@@ -434,6 +1204,61 @@
       "pngBytes": 74963
     },
     {
+      "id": "raydric",
+      "roId": 4133,
+      "file": "raydric.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B7%C2%B9%C3%80%C3%8C%C2%B5%C3%A5%C2%B8%C2%AF%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "레이드릭카드.bmp",
+      "sourceSha256": "19b04de21861c7fea0891de3da1a7d4ab2208dc133979a67d516fe1a6ccaec84",
+      "sourceBytes": 121076,
+      "pngSha256": "9e7729509c3beceefa839a86bfa0c062d1d86edb2178948c18c453212d38539e",
+      "pngBytes": 66743
+    },
+    {
+      "id": "rocker",
+      "roId": 4021,
+      "file": "rocker.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B7%C3%8E%C3%84%C2%BF%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "로커카드.bmp",
+      "sourceSha256": "194399eb6a82f4f3fbb053d56c79f3739bd58e78325497d5d469fc2a64e34ed1",
+      "sourceBytes": 121076,
+      "pngSha256": "8b9cc7a8430b2fdabe9eac680e05f5e7ed4e0591fdffa2953b2c26c947a3fc29",
+      "pngBytes": 57600
+    },
+    {
+      "id": "rybio",
+      "roId": 4194,
+      "file": "rybio.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B8%C2%AE%C2%BA%C3%B1%C2%BF%C3%80%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "리비오카드.bmp",
+      "sourceSha256": "79f53fa3a212ed29c2eb78ab9ce0e7c50d178df73dc5614f8b46c22661ffdb05",
+      "sourceBytes": 121076,
+      "pngSha256": "bfb9d4eaacaf930128be0e6c973b284a2bcc09aa0662afcc798412d0b465d614",
+      "pngBytes": 70679
+    },
+    {
+      "id": "salamander",
+      "roId": 4429,
+      "file": "salamander.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BB%C3%B8%C2%B7%C2%AF%C2%B8%C3%87%C2%B4%C3%B5%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "샐러맨더카드.bmp",
+      "sourceSha256": "2c7b437775499aecee61ebdae76c83164e3683eab3ad806cac83715ac67b77e3",
+      "sourceBytes": 121080,
+      "pngSha256": "a2eba54d619cf18a9defa295e9abea14c7288fcff3145c9f6e60ee6ec6cc961b",
+      "pngBytes": 52833
+    },
+    {
+      "id": "sandman",
+      "roId": 4101,
+      "file": "sandman.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BB%C3%B7%C2%B5%C3%A5%C2%B8%C3%87%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "샌드맨카드.bmp",
+      "sourceSha256": "0e853e8f95c1d8d7f10de5e18910734a7ad4993b055c73c7bc1ab1190536f854",
+      "sourceBytes": 121076,
+      "pngSha256": "921d2056f57a982576c1a27dc33c7d1b4886f576f27df83f28b31a1ae6f71656",
+      "pngBytes": 60858
+    },
+    {
       "id": "savage",
       "roId": 4078,
       "file": "savage.png",
@@ -443,6 +1268,17 @@
       "sourceBytes": 121076,
       "pngSha256": "460f480c88265299e9e373ef27fe056e3ff7a9dbba7687d65f6724ebe5aeb968",
       "pngBytes": 59721
+    },
+    {
+      "id": "savageBabe",
+      "roId": 4017,
+      "file": "savageBabe.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BB%C3%B5%C2%BA%C3%B1%C3%81%C3%B6%C2%BA%C2%A3%C2%BA%C2%A3%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "새비지베베카드.bmp",
+      "sourceSha256": "3680fa6dc8325a218d9e5b5ae573d008a97d3b5e0361750d5b8e4601a7b8219b",
+      "sourceBytes": 121076,
+      "pngSha256": "b48b87e774886e5a853bea905f7bc14fce3379a4a36bf3963fe3f519c87f8d46",
+      "pngBytes": 49360
     },
     {
       "id": "scorpion",
@@ -467,6 +1303,61 @@
       "pngBytes": 86868
     },
     {
+      "id": "sedora",
+      "roId": 4521,
+      "file": "sedora.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BC%C2%BC%C2%B5%C2%B5%C2%B6%C3%B3%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "세도라카드.bmp",
+      "sourceSha256": "967712cdfd9894c48a4a7921e1f1348fff0ed74d855b8b94e98167a4883bf9a1",
+      "sourceBytes": 121080,
+      "pngSha256": "cddedeeec19b3b237dd74c0bc6f9bf0c6a6c136af4fd8ec06377f3ed380b33f7",
+      "pngBytes": 58052
+    },
+    {
+      "id": "seyren",
+      "roId": 4358,
+      "file": "seyren.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BC%C2%BC%C3%80%C3%8C%C2%B7%C2%BB%C3%80%C2%A9%C3%80%C3%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "세이렌윈저카드.bmp",
+      "sourceSha256": "04eba1406da51613959007b34d12cd8354cdc38d50e705ee16fb85b913a80f7c",
+      "sourceBytes": 121076,
+      "pngSha256": "9f38b91514efc8ee606305d0b1122053192235b09f5a29ad84691273e5afdc21",
+      "pngBytes": 60143
+    },
+    {
+      "id": "sidewinder",
+      "roId": 4117,
+      "file": "sidewinder.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C3%96%C2%B5%C3%8E%C2%B9%C3%AC%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "쌍두뱀카드.bmp",
+      "sourceSha256": "c5a154e2ef96d8fd417cee974b7292a921884fd857b6b038db1f6c4070c6e389",
+      "sourceBytes": 121080,
+      "pngSha256": "6def0066570b0bcb58995cba2208cfe856ccab26f9371dbe8ec89dedd64ee597",
+      "pngBytes": 58654
+    },
+    {
+      "id": "siroma",
+      "roId": 4416,
+      "file": "siroma.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C3%83%C2%B7%C3%8E%C2%B8%C2%B6%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "시로마카드.bmp",
+      "sourceSha256": "9e27e1f4abbc8707b0d7b631cf30940a90c05719b02cf9e110ec88920250aa5f",
+      "sourceBytes": 121080,
+      "pngSha256": "5c6b0b9d830834c24af09e2fc28ebef91aca1327517c6c45915eea1327d300d0",
+      "pngBytes": 50188
+    },
+    {
+      "id": "skeggiold",
+      "roId": 4406,
+      "file": "skeggiold.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C2%BA%C3%84%C3%89%C2%B0%C3%B1%C3%86%C2%AE.bmp",
+      "sourceKoreanName": "스케골트.bmp",
+      "sourceSha256": "74dddfa6977b81fda1194835018954835651f56be2db68038168f5898f5d045d",
+      "sourceBytes": 121076,
+      "pngSha256": "1041e9005c50f13932c82628c376895639327512330cea1565d73d13becaae7b",
+      "pngBytes": 50382
+    },
+    {
       "id": "skeleton",
       "roId": 4094,
       "file": "skeleton.png",
@@ -489,6 +1380,28 @@
       "pngBytes": 75825
     },
     {
+      "id": "skeletonWorker",
+      "roId": 4092,
+      "file": "skeletonWorker.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C2%BA%C3%84%C3%8C%C2%BF%C3%B6%C3%84%C2%BF%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "스켈워커카드.bmp",
+      "sourceSha256": "b8e0a6d53bd915ba053818aaa17b5fcc208c2d2e3bc109c5d41fd242f1112330",
+      "sourceBytes": 121076,
+      "pngSha256": "941139ea8f7cdea06b2a350f74bbbb605c57e57cd1eca89266ceadb3802ef0db",
+      "pngBytes": 73963
+    },
+    {
+      "id": "smokie",
+      "roId": 4044,
+      "file": "smokie.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C2%BA%C2%B8%C3%B0%C3%85%C2%B0%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "스모키카드.bmp",
+      "sourceSha256": "cba1158fc6b19c5f8584bd951a50767aeb4aba44bf76646a51199e56fcd7cd17",
+      "sourceBytes": 121076,
+      "pngSha256": "baf34e6dae4fad2cd05475d731d4b3fa311aad19841631631051d7aebe0c8753",
+      "pngBytes": 54683
+    },
+    {
       "id": "snowier",
       "roId": 4415,
       "file": "snowier.png",
@@ -498,6 +1411,28 @@
       "sourceBytes": 121080,
       "pngSha256": "f91b00ccea52a81e70d7677742d14768398f8cbdaabc8e170bd94d2430b879e4",
       "pngBytes": 64547
+    },
+    {
+      "id": "sohee",
+      "roId": 4100,
+      "file": "sohee.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BC%C3%92%C3%88%C3%B1%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "소희카드.bmp",
+      "sourceSha256": "40bf48e6e70f13ca4680443641228bc1b4cfe154fd5960e376535a7421ec0968",
+      "sourceBytes": 121076,
+      "pngSha256": "89c16a8f2f5b1b43afb0aeefaf9b6872842f916ff23851881ce344eeae8a9409",
+      "pngBytes": 65798
+    },
+    {
+      "id": "spore",
+      "roId": 4022,
+      "file": "spore.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C2%BA%C3%86%C3%B7%C2%BE%C3%86%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "스포아카드.bmp",
+      "sourceSha256": "7f59dd0766ecc8d22620e5ca2e1d5cdbf56a1a2ce57845227cbad5adb7fe4718",
+      "sourceBytes": 121076,
+      "pngSha256": "887d69b2f8437561b06b0d334097a45f423cf3888096ca2a2d6f5b8319ca74af",
+      "pngBytes": 55359
     },
     {
       "id": "stalacticGolem",
@@ -522,6 +1457,61 @@
       "pngBytes": 88763
     },
     {
+      "id": "stemWorm",
+      "roId": 4224,
+      "file": "stemWorm.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C2%BA%C3%85%C3%9B%C2%BF%C3%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "스템웜카드.bmp",
+      "sourceSha256": "90d2d3c84fb2737b70993cc21778a0fbf5e37ef5fa867f1ce2830a7b2f4eda23",
+      "sourceBytes": 121076,
+      "pngSha256": "8bdfee42bf2409dd72315d1477db9a48a8ba3095d5c499596fd6bb1042682c8b",
+      "pngBytes": 59065
+    },
+    {
+      "id": "strouf",
+      "roId": 4111,
+      "file": "strouf.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C2%BA%C3%86%C2%AE%C2%B6%C3%B3%C2%BF%C3%AC%C3%87%C3%81%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "스트라우프카드.bmp",
+      "sourceSha256": "cefad8d13fd772b16189d006993eee54ca2ce67a61698eba7d2bfc631e77d9bb",
+      "sourceBytes": 121076,
+      "pngSha256": "0e7b2b8f96380451952483d7c7499154f5a98b3b27d871f40e87add4a513eaa9",
+      "pngBytes": 63598
+    },
+    {
+      "id": "succubus",
+      "roId": 4218,
+      "file": "succubus.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BC%C2%AD%C3%85%C2%A5%C2%B9%C3%B6%C2%BD%C2%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "서큐버스카드.bmp",
+      "sourceSha256": "68928947a8aefb0fc536060bd553abf19087d15f29a0825441ab8795cb0364e0",
+      "sourceBytes": 121076,
+      "pngSha256": "58cb7e0d2836cc23aabac49d545496f0abe263675b478f951c28edb4c12388cd",
+      "pngBytes": 51396
+    },
+    {
+      "id": "tarou",
+      "roId": 4028,
+      "file": "tarou.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%B8%C2%B7%C3%8E%C2%BF%C3%AC%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "타로우카드.bmp",
+      "sourceSha256": "1bac16badf5f339c0d5885229c1802fa99f072d4f825a7c9b87a9f8fb3f4f48d",
+      "sourceBytes": 121076,
+      "pngSha256": "b5c4d26aaaa6e9c53c6d022a910295d902bb90ad34fc8b65063eb5660c02cac3",
+      "pngBytes": 45177
+    },
+    {
+      "id": "thiefBug",
+      "roId": 4016,
+      "file": "thiefBug.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B5%C2%B5%C2%B5%C3%8F%C2%B9%C3%BA%C2%B7%C2%B9%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "도둑벌레카드.bmp",
+      "sourceSha256": "a45793b0fbd994cfc381e67d4d5e91ac249a6a0ddbcbb66643e646004ae000bd",
+      "sourceBytes": 121076,
+      "pngSha256": "3a8e3ebcb322b3cc93cbd4c5de22c95281f111add36dabd42751dead4b308b28",
+      "pngBytes": 57007
+    },
+    {
       "id": "tirfing",
       "roId": 4254,
       "file": "tirfing.png",
@@ -531,6 +1521,28 @@
       "sourceBytes": 121076,
       "pngSha256": "952a87e765039f55425444095258a228d0de7c73538c1ee81e28971b88799c5c",
       "pngBytes": 73918
+    },
+    {
+      "id": "vagabondWolf",
+      "roId": 4183,
+      "file": "vagabondWolf.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B6%C2%B0%C2%B5%C2%B9%C3%80%C3%8C%C2%B4%C3%81%C2%B4%C3%AB%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "떠돌이늑대카드.bmp",
+      "sourceSha256": "7141737e13cc93aba1141e6bcd88715b2fa06882086e605e4cb53805e8e7e06f",
+      "sourceBytes": 121076,
+      "pngSha256": "f273103c8de58d6f9ef879dc78823f7065480907dd3d5e7133cfb5c71f04b25c",
+      "pngBytes": 53053
+    },
+    {
+      "id": "vanberk",
+      "roId": 4411,
+      "file": "vanberk.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%86%C3%87%C2%BA%C2%A3%C2%B8%C2%A3%C3%85%C2%A9%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "판베르크카드.bmp",
+      "sourceSha256": "bb138104bd03a38b483a4968a20f3ca2def851241b7b92efb047f29a611893cb",
+      "sourceBytes": 121080,
+      "pngSha256": "54cfcf68b6d3f0cb7a6b1ca84925fddc6ea49d9ed94c639f32b677b1497dd4c5",
+      "pngBytes": 62418
     },
     {
       "id": "whisper",
@@ -544,6 +1556,28 @@
       "pngBytes": 69099
     },
     {
+      "id": "wildRose",
+      "roId": 4257,
+      "file": "wildRose.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BF%C3%8D%C3%80%C3%8F%C2%B5%C3%A5%C2%B7%C3%8E%C3%81%C3%AE%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "와일드로즈카드.bmp",
+      "sourceSha256": "60700d9a3b6b11be2efb09bc44b48ea78d5a1f0bddc3247078bcef7b62221307",
+      "sourceBytes": 121076,
+      "pngSha256": "a4132021b0822309032820f32eff4a79ab2075c97b28d421619577ed22ee3e44",
+      "pngBytes": 25153
+    },
+    {
+      "id": "willow",
+      "roId": 4010,
+      "file": "willow.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%80%C2%AA%C2%B7%C3%8E%C2%BF%C3%AC%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "윌로우카드.bmp",
+      "sourceSha256": "44040eebfab5c6a287cc5a0b0793803e2c439c2b1c7803de140752850121c2da",
+      "sourceBytes": 121076,
+      "pngSha256": "9c5f6b0f44cb33d0c2c302844338bec67228270fcdb4aae37df77bf4d6f72493",
+      "pngBytes": 65284
+    },
+    {
       "id": "wolf",
       "roId": 4029,
       "file": "wolf.png",
@@ -553,6 +1587,17 @@
       "sourceBytes": 121076,
       "pngSha256": "87ce13f2af67cf1569ab97e96d67d86b708a009cbf827fbe2664edad476c3d35",
       "pngBytes": 68881
+    },
+    {
+      "id": "wootan",
+      "roId": 4261,
+      "file": "wootan.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BF%C3%AC%C3%85%C2%BA%C3%86%C3%84%C3%80%C3%8C%C3%85%C3%8D%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "우탄파이터카드.bmp",
+      "sourceSha256": "8e04914ff06734f3378b1d80827f1d9802ebb85bef62acfa38d75830db6d880c",
+      "sourceBytes": 121076,
+      "pngSha256": "5965788c4a25787b0b1638156cbc9910435788313cfcaff5fedd92ed71f50efd",
+      "pngBytes": 60155
     },
     {
       "id": "wraith",
@@ -566,6 +1611,17 @@
       "pngBytes": 93492
     },
     {
+      "id": "yoyo",
+      "roId": 4051,
+      "file": "yoyo.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BF%C3%A4%C2%BF%C3%A4%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "요요카드.bmp",
+      "sourceSha256": "ec154f0a2ec6d15629d8ee24819e33dfb2cffcb186a3033090d42d0117a745f9",
+      "sourceBytes": 121076,
+      "pngSha256": "cee6c74fb4cc8465dd82425f1dc906120a33e36bb4eb0c179877395d272906cf",
+      "pngBytes": 60020
+    },
+    {
       "id": "zenorc",
       "roId": 4096,
       "file": "zenorc.png",
@@ -575,61 +1631,169 @@
       "sourceBytes": 121076,
       "pngSha256": "8713b796f4a4e42f0b07c959c12d358f8d0712103ca2aef3f0cf2cf0e7917c1c",
       "pngBytes": 92309
+    },
+    {
+      "id": "zombie",
+      "roId": 4038,
+      "file": "zombie.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%81%C2%BB%C2%BA%C3%B1%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "좀비카드.bmp",
+      "sourceSha256": "258123a22d1f57189997b0a991ef144cc80963bae50e0c01cf8940079ec79de6",
+      "sourceBytes": 121076,
+      "pngSha256": "5f7eb5067db474c9155257c62167b9f8a299e0beb89bd0ee7d6c1cd5f06894e0",
+      "pngBytes": 58877
     }
   ],
   "byCardId": {
     "abysmalKnight": "/assets/card-art/abysmalKnight.png",
+    "acidus": "/assets/card-art/acidus.png",
+    "ambernite": "/assets/card-art/ambernite.png",
     "anacondaq": "/assets/card-art/anacondaq.png",
+    "andre": "/assets/card-art/andre.png",
+    "angeling": "/assets/card-art/angeling.png",
     "anubis": "/assets/card-art/anubis.png",
+    "aquaElemental": "/assets/card-art/aquaElemental.png",
+    "arclouse": "/assets/card-art/arclouse.png",
+    "banaspaty": "/assets/card-art/banaspaty.png",
+    "baphometJr": "/assets/card-art/baphometJr.png",
+    "baronessRetribution": "/assets/card-art/baronessRetribution.png",
+    "bigfoot": "/assets/card-art/bigfoot.png",
+    "bloodyKnight": "/assets/card-art/bloodyKnight.png",
+    "cecil": "/assets/card-art/cecil.png",
+    "cendrawasih": "/assets/card-art/cendrawasih.png",
     "chocho": "/assets/card-art/chocho.png",
+    "chungE": "/assets/card-art/chungE.png",
+    "clock": "/assets/card-art/clock.png",
     "crab": "/assets/card-art/crab.png",
+    "cramp": "/assets/card-art/cramp.png",
+    "creamy": "/assets/card-art/creamy.png",
+    "dameSentinel": "/assets/card-art/dameSentinel.png",
+    "darkIllusion": "/assets/card-art/darkIllusion.png",
     "darkLord": "/assets/card-art/darkLord.png",
+    "deleter": "/assets/card-art/deleter.png",
+    "desertWolf": "/assets/card-art/desertWolf.png",
+    "desperoThanatos": "/assets/card-art/desperoThanatos.png",
     "detaleBoss": "/assets/card-art/detaleBoss.png",
     "deviace": "/assets/card-art/deviace.png",
+    "deviruchi": "/assets/card-art/deviruchi.png",
+    "dokebi": "/assets/card-art/dokebi.png",
+    "dolorThanatos": "/assets/card-art/dolorThanatos.png",
+    "dragonFly": "/assets/card-art/dragonFly.png",
+    "draugr": "/assets/card-art/draugr.png",
+    "drops": "/assets/card-art/drops.png",
+    "eclipse": "/assets/card-art/eclipse.png",
     "eddga": "/assets/card-art/eddga.png",
+    "egni": "/assets/card-art/egni.png",
+    "elderWillow": "/assets/card-art/elderWillow.png",
+    "eremes": "/assets/card-art/eremes.png",
     "evilDruid": "/assets/card-art/evilDruid.png",
+    "fabre": "/assets/card-art/fabre.png",
     "familiar": "/assets/card-art/familiar.png",
+    "fireImp": "/assets/card-art/fireImp.png",
+    "galapago": "/assets/card-art/galapago.png",
+    "ghostring": "/assets/card-art/ghostring.png",
     "ghoul": "/assets/card-art/ghoul.png",
     "goldenThiefBugBoss": "/assets/card-art/goldenThiefBugBoss.png",
+    "grandPeco": "/assets/card-art/grandPeco.png",
+    "harpy": "/assets/card-art/harpy.png",
+    "hatiiBabe": "/assets/card-art/hatiiBabe.png",
+    "hode": "/assets/card-art/hode.png",
     "horn": "/assets/card-art/horn.png",
+    "hornScaraba": "/assets/card-art/hornScaraba.png",
     "hornet": "/assets/card-art/hornet.png",
+    "howard": "/assets/card-art/howard.png",
+    "iceTitan": "/assets/card-art/iceTitan.png",
     "icon": "/assets/card-art/card-icon.png",
     "isis": "/assets/card-art/isis.png",
     "kapha": "/assets/card-art/kapha.png",
+    "kasa": "/assets/card-art/kasa.png",
+    "kathryne": "/assets/card-art/kathryne.png",
+    "khalitzburg": "/assets/card-art/khalitzburg.png",
+    "kingDramoh": "/assets/card-art/kingDramoh.png",
+    "kukre": "/assets/card-art/kukre.png",
+    "lavaGolem": "/assets/card-art/lavaGolem.png",
     "liMeMangRyang": "/assets/card-art/liMeMangRyang.png",
     "lunatic": "/assets/card-art/lunatic.png",
+    "maeroThanatos": "/assets/card-art/maeroThanatos.png",
+    "magmaring": "/assets/card-art/magmaring.png",
     "mantis": "/assets/card-art/mantis.png",
+    "margaretha": "/assets/card-art/margaretha.png",
+    "marina": "/assets/card-art/marina.png",
     "marineSphere": "/assets/card-art/marineSphere.png",
     "marionette": "/assets/card-art/marionette.png",
+    "marse": "/assets/card-art/marse.png",
+    "martin": "/assets/card-art/martin.png",
+    "mastering": "/assets/card-art/mastering.png",
+    "medusa": "/assets/card-art/medusa.png",
+    "megalodon": "/assets/card-art/megalodon.png",
     "merman": "/assets/card-art/merman.png",
     "metaller": "/assets/card-art/metaller.png",
+    "miGao": "/assets/card-art/miGao.png",
     "minorous": "/assets/card-art/minorous.png",
+    "mobster": "/assets/card-art/mobster.png",
+    "muka": "/assets/card-art/muka.png",
     "mummy": "/assets/card-art/mummy.png",
+    "mystCase": "/assets/card-art/mystCase.png",
+    "mysteltainn": "/assets/card-art/mysteltainn.png",
     "nineTail": "/assets/card-art/nineTail.png",
     "obeaune": "/assets/card-art/obeaune.png",
+    "odiumThanatos": "/assets/card-art/odiumThanatos.png",
     "orcArcher": "/assets/card-art/orcArcher.png",
     "orcLordBoss": "/assets/card-art/orcLordBoss.png",
     "orcWarrior": "/assets/card-art/orcWarrior.png",
     "osirisBoss": "/assets/card-art/osirisBoss.png",
     "pasana": "/assets/card-art/pasana.png",
     "peco": "/assets/card-art/peco.png",
+    "permeter": "/assets/card-art/permeter.png",
     "petit": "/assets/card-art/petit.png",
     "pharaohBoss": "/assets/card-art/pharaohBoss.png",
+    "phen": "/assets/card-art/phen.png",
+    "phendark": "/assets/card-art/phendark.png",
     "phreeoni": "/assets/card-art/phreeoni.png",
+    "poisonSpore": "/assets/card-art/poisonSpore.png",
+    "poporing": "/assets/card-art/poporing.png",
+    "poring": "/assets/card-art/poring.png",
     "pupa": "/assets/card-art/pupa.png",
+    "raydric": "/assets/card-art/raydric.png",
+    "rocker": "/assets/card-art/rocker.png",
+    "rybio": "/assets/card-art/rybio.png",
+    "salamander": "/assets/card-art/salamander.png",
+    "sandman": "/assets/card-art/sandman.png",
     "savage": "/assets/card-art/savage.png",
+    "savageBabe": "/assets/card-art/savageBabe.png",
     "scorpion": "/assets/card-art/scorpion.png",
     "seaOtter": "/assets/card-art/seaOtter.png",
+    "sedora": "/assets/card-art/sedora.png",
+    "seyren": "/assets/card-art/seyren.png",
+    "sidewinder": "/assets/card-art/sidewinder.png",
+    "siroma": "/assets/card-art/siroma.png",
+    "skeggiold": "/assets/card-art/skeggiold.png",
     "skeleton": "/assets/card-art/skeleton.png",
     "skeletonSoldier": "/assets/card-art/skeletonSoldier.png",
+    "skeletonWorker": "/assets/card-art/skeletonWorker.png",
+    "smokie": "/assets/card-art/smokie.png",
     "snowier": "/assets/card-art/snowier.png",
+    "sohee": "/assets/card-art/sohee.png",
+    "spore": "/assets/card-art/spore.png",
     "stalacticGolem": "/assets/card-art/stalacticGolem.png",
     "stapo": "/assets/card-art/stapo.png",
+    "stemWorm": "/assets/card-art/stemWorm.png",
+    "strouf": "/assets/card-art/strouf.png",
+    "succubus": "/assets/card-art/succubus.png",
+    "tarou": "/assets/card-art/tarou.png",
+    "thiefBug": "/assets/card-art/thiefBug.png",
     "tirfing": "/assets/card-art/tirfing.png",
+    "vagabondWolf": "/assets/card-art/vagabondWolf.png",
+    "vanberk": "/assets/card-art/vanberk.png",
     "whisper": "/assets/card-art/whisper.png",
+    "wildRose": "/assets/card-art/wildRose.png",
+    "willow": "/assets/card-art/willow.png",
     "wolf": "/assets/card-art/wolf.png",
+    "wootan": "/assets/card-art/wootan.png",
     "wraith": "/assets/card-art/wraith.png",
-    "zenorc": "/assets/card-art/zenorc.png"
+    "yoyo": "/assets/card-art/yoyo.png",
+    "zenorc": "/assets/card-art/zenorc.png",
+    "zombie": "/assets/card-art/zombie.png"
   },
   "supplyIcons": [
     {

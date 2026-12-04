@@ -1,3 +1,4 @@
+import {cardForMonster,fieldCardDropRoll} from './field-card-expansion.js';
 import { cardSignatureBonuses } from './card-tuning.js';
 import {fieldRespawnDelay} from './field-respawn.js';
 import {AREA_HUNTS,DENSITY_TRIAL,EXTRA_HUNT_PACKS,TRIPLE_DENSITY,areaSlotPoint,firstAreaSlot,firstTripleSlot,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
@@ -185,12 +186,16 @@ export function stats(c) {
   const pet = petBonus(c.pet);
   const combo = cardComboBonus(c);
   const gear = Object.values(c.gear || {}).map(instance => ({ instance, item:itemOfInstance(instance) })).filter(entry => entry.item);
-  const gearAttribute = key => gear.reduce((sum,{item}) => sum + (item[key] || 0),0);
+  const weaponEntry = c.gear?.weapon ? itemOfInstance(c.gear.weapon) : null;
+  const isRangedAtk = Boolean((weaponEntry?.kind && RANGED_WEAPON_KINDS.has(weaponEntry.kind))
+    || (!weaponEntry && RANGED_FAMILIES.has(job.family || c.job)));
+  const cardSignature = cardSignatureBonuses(wornCards(c), {ranged:isRangedAtk});
+  const gearAttribute = key => gear.reduce((sum,{item}) => sum + (item[key] || 0),cardSignature[key] || 0);
   const { str = 0, vit = 0, agi = 0, int = 0, dex = 0, luk = 0 } = c.attributes || {};
   const bonusStr = gearAttribute('str'), bonusVit = gearAttribute('vit'), bonusAgi = gearAttribute('agi');
   const bonusInt = gearAttribute('int'), bonusDex = gearAttribute('dex'), bonusLuk = gearAttribute('luk');
-  const totalStr = str + bonusStr, totalVit = vit + bonusVit, totalAgi = agi + bonusAgi;
-  const totalInt = int + bonusInt, totalDex = dex + bonusDex, totalLuk = luk + bonusLuk;
+  const totalStr = Math.max(0,str + bonusStr), totalVit = Math.max(0,vit + bonusVit), totalAgi = Math.max(0,agi + bonusAgi);
+  const totalInt = Math.max(0,int + bonusInt), totalDex = Math.max(0,dex + bonusDex), totalLuk = Math.max(0,luk + bonusLuk);
   const roStr = 1 + totalStr, roAgi = 1 + totalAgi, roVit = 1 + totalVit;
   const roInt = 1 + totalInt, roDex = 1 + totalDex, roLuk = 1 + totalLuk;
   const roAttributes = {
@@ -201,9 +206,6 @@ export function stats(c) {
     dex: { base: 1 + dex, bonus: bonusDex, total: roDex, nextCost: dex < ATTRIBUTE_CAP ? statRaiseCost(1 + dex) : null },
     luk: { base: 1 + luk, bonus: bonusLuk, total: roLuk, nextCost: luk < ATTRIBUTE_CAP ? statRaiseCost(1 + luk) : null },
   };
-  const weaponEntry = c.gear?.weapon ? itemOfInstance(c.gear.weapon) : null;
-  const isRangedAtk = Boolean((weaponEntry?.kind && RANGED_WEAPON_KINDS.has(weaponEntry.kind))
-    || (!weaponEntry && RANGED_FAMILIES.has(job.family || c.job)));
   const element = spellElement(c);
   const build = selectedBuild(c.job, c.buildId);
   const activeId = activeSkillId(c);
@@ -219,12 +221,11 @@ export function stats(c) {
   const refined = gear.map(({instance}) => refineBonuses(instance));
   const cardBonus = key => gear.reduce((sum,{instance})=>
     sum + (instance.cards || []).reduce((value,id)=>value + CARDS[id][key],0),0);
-  const cardSignature = cardSignatureBonuses(wornCards(c), {ranged:isRangedAtk});
   const gearAtk = pet.atk + (combo.atk || 0) + cardBonus('atk') + cardSignature.atk + gear.reduce((sum,{item},i) => sum + (item.atk || 0) + refined[i].atk,0) + affix('atk');
-  const gearMatk = gear.reduce((sum,{item},i) => sum + (item.matk || 0) + refined[i].matk,0) + affix('matk');
-  const gearDef = pet.def + (combo.def || 0) + cardBonus('def') + gear.reduce((sum,{item},i) => sum + (item.def || 0) + refined[i].def,0) + affix('def');
+  const gearMatk = (cardSignature.matk || 0) + gear.reduce((sum,{item},i) => sum + (item.matk || 0) + refined[i].matk,0) + affix('matk');
+  const gearDef = pet.def + (combo.def || 0) + cardBonus('def') + (cardSignature.def || 0) + gear.reduce((sum,{item},i) => sum + (item.def || 0) + refined[i].def,0) + affix('def');
   const extraHp = gear.reduce((sum,{item}) => sum + (item.hp || 0),0) + affix('hp') + cardSignature.hp + pet.hp + (combo.hp || 0);
-  const extraSp = gear.reduce((sum,{item}) => sum + (item.sp || 0),0) + affix('sp');
+  const extraSp = (cardSignature.sp || 0) + gear.reduce((sum,{item}) => sum + (item.sp || 0),0) + affix('sp');
   const gearRange = Math.max(1,...gear.map(({item}) => item.range || 1)) - 1;
   // Set bonuses from rAthena's own item combinations: flat stats add, percentages scale
   // the stat they name, and recovery points fold into regen (see scripts/build_gear_sets.py).
@@ -236,8 +237,8 @@ export function stats(c) {
   const fleeScore = Math.round((100 + c.level + roAgi + Math.floor(roLuk / 5) + setBonus('flee') + Math.round(passive.flee * 100)) * (1 + setBonus('fleePct') / 100));
   const perfectDodge = 1 + Math.floor(roLuk / 10);
   const hit = Math.max(0.65, Math.min(0.99, 0.94 + totalDex * 0.003 + totalLuk * 0.001 + (c.level - 1) * 0.0003 + passive.hit + cardSignature.hitChance));
-  const flee = Math.max(0.02, Math.min(0.65, (0.03 + totalAgi * 0.0045 + totalLuk * 0.001 + setBonus('flee') * 0.002 + passive.flee) * (1 + setBonus('fleePct') / 100)));
-  const crit = (totalLuk > 0 ? (1 + totalLuk * 0.3) / 100 : 0) + affix('crit') / 100 + passive.crit + setBonus('crit') / 100;
+  const flee = Math.max(0.02, Math.min(0.65, (0.03 + totalAgi * 0.0045 + totalLuk * 0.001 + setBonus('flee') * 0.002 + passive.flee + (cardSignature.flee || 0)) * (1 + setBonus('fleePct') / 100)));
+  const crit = (totalLuk > 0 ? (1 + totalLuk * 0.3) / 100 : 0) + affix('crit') / 100 + passive.crit + setBonus('crit') / 100 + (cardSignature.crit || 0);
 
   // RO Attack Speed (ASPD): 200 - interval * 50, capped at MAX_ASPD = 192 (0.16s / 6.25 hits/s).
   const baseAspd = 200 - job.interval * 50;
@@ -276,7 +277,7 @@ export function stats(c) {
   const hardDef = item.def + (c.refine || 0) + gearDef + setBonus('def') + (CARDS[c.card]?.def || 0);
   const def = Math.round((softDef + hardDef) * (1 + setBonus('defPct') / 100));
   const softMdef = totalInt + Math.floor(totalVit / 5) + Math.floor(totalDex / 5);
-  const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef');
+  const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef') + (cardSignature.mdef || 0);
   const mdef = softMdef + hardMdef;
 
   const baseHp = Math.round((job.hp + (c.level - 1) * 14 + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + setBonus('hpPct') / 100));
@@ -291,13 +292,13 @@ export function stats(c) {
     statusAtk, equipAtk, statusMatk, equipMatk, softDef, hardDef, softMdef, hardMdef,
     skillBonus:totalDex * 2 + affix('skill') + passive.skill,
     crit,
-    regen:0.9 + totalInt * 0.03 + passive.regen + setBonus('hpRegen') * 0.01 + setBonus('spRegen') * 0.02,
+    regen:0.9 + totalInt * 0.03 + passive.regen + setBonus('hpRegen') * 0.01 + setBonus('spRegen') * 0.02 + (cardSignature.spRegen || 0),
     // On-field HP recovery. There was none: a character on a field could only be
     // healed by a potion or a party healer, so a solo adventurer's HP only ever
     // went down. Scaled from max HP, because a flat number is meaningless once a
     // late character carries thousands of HP. See docs/balance/SPECIES-TUNING-
     // AND-EVIDENCE.md for the measured before/after.
-    hpRegen:Math.max(1.2, Math.round(baseHp * FIELD_HP_REGEN_PER_SECOND * 100) / 100),
+    hpRegen:Math.max(1.2, Math.round(baseHp * FIELD_HP_REGEN_PER_SECOND * 100) / 100) + (cardSignature.hpRegen || 0),
     skillPower:learnedSkillPower(c),
     hp:baseHp,
     atk, def, matk, mdef,
@@ -1841,11 +1842,14 @@ function kill(s, m, killer) {
     s.inventory.materials[refinedOre] = (s.inventory.materials[refinedOre] || 0) + 1;
     log(s, `${label} dropped ${refinedOre}.`);
   }
-  if (Object.hasOwn(CARDS, m.kind) && (m.kind === 'phreeoni' || random(s) < (def.cardChance ?? 0.06) * dropMult)) {
-    s.inventory.cards[m.kind] = (s.inventory.cards[m.kind] || 0) + 1;
-    discoverRecords(s,{card:m.kind});
-    log(s, CARDS[m.kind].name + ' discovered in ' + MAPS[m.mapId].name + '! Socket it into equipment at camp.');
-    effect(s, m.mapId, m.x, m.y, CARDS[m.kind].name, 'loot');
+  const cardId = cardForMonster(m.kind), card = Object.hasOwn(CARDS,cardId) ? CARDS[cardId] : null;
+  if (card && (m.kind === 'phreeoni' || (card.dropChance === undefined && cardId === m.kind
+      ? random(s) < (def.cardChance ?? 0.06) * dropMult
+      : fieldCardDropRoll(s.seed, m.id) < (card.dropChance ?? .005) * (m.isMiniBoss ? 2 : dropMult)))) {
+    s.inventory.cards[cardId] = (s.inventory.cards[cardId] || 0) + 1;
+    discoverRecords(s,{card:cardId});
+    log(s, card.name + ' discovered in ' + MAPS[m.mapId].name + '! Socket it into equipment at camp.');
+    effect(s, m.mapId, m.x, m.y, card.name, 'loot');
   }
   if (m.mapId === 'forest') s.milestones.forestKills++;
   if (MAPS[m.mapId].boss && m.kind===MAPS[m.mapId].monster) {
