@@ -489,10 +489,10 @@ test('Sand Pact follows the marked adventurer and shares damage only among nearb
 
   Object.assign(map.monsters[0], { x:14,y:14,timer:20 });
   map.telegraph = { x:14,y:14,radius:4,remaining:0.05,duration:3.5,markedId:a.id };
-  // Field HP regen may land in the same second as the shared damage, so the
-  // check is on the 90-point share, not on an exact integer.
-  const share = (c, before) => Math.abs(before - 90 - c.hp) < 0.02 || Math.abs(before - 90 + stats(c).hpRegen - c.hp) < 0.02;
-  tick(s); assert.ok(share(a, 200), `a took 90: ${a.hp}`); assert.ok(share(b, 200), `b shared it: ${b.hp}`);
+  // The shared attack uses actual encounter ATK; preserve the spatial rule.
+  const half = Math.ceil(monsterAtk(map.monsters[0])*1.2/2);
+  const share = (c, before) => Math.abs(before - half - c.hp) < 0.02 || Math.abs(before - half + stats(c).hpRegen - c.hp) < 0.02;
+  tick(s); assert.ok(share(a, 200), `a took its shared hit: ${a.hp}`); assert.ok(share(b, 200), `b shared it: ${b.hp}`);
   map.telegraph = {x:b.x,y:b.y,radius:4,remaining:0.05,duration:3.5,markedId:a.id};
   b.x = 10; b.y = 10;
   const bBefore = b.hp;
@@ -573,8 +573,8 @@ test('prepared magic resolves each splash victim against its own affinity', () =
   assert.ok(command(s,{type:'attune',ids:['c1'],element:'fire'}));
   assert.equal(command(s,{type:'skill',ids:['c1']}),null);
   // Each regular mob receives the field tempo bonus after its own affinity and defense.
-  assert.equal(400-poring.hp,Math.round(Math.round(stats(c).atk*1.4*1.5)*1.10));
-  assert.equal(400-fabre.hp,Math.round(Math.round(stats(c).atk*2.4-MONSTERS.fabre.def)*1.10));
+  assert.equal(400-poring.hp,Math.round(Math.round(stats(c).atk*1.4*1.5)*1.10)*PLAYER_DAMAGE_SCALE);
+  assert.equal(400-fabre.hp,Math.round(Math.round(stats(c).atk*2.4-MONSTERS.fabre.def)*1.10)*PLAYER_DAMAGE_SCALE);
   assert.equal(stats(c).skill,'Lightning Bolt');
 });
 

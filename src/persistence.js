@@ -1,4 +1,4 @@
-import { COMBAT_NUMBER_REVISION, baselineMonsterMaxHp } from './data.js';
+import { COMBAT_NUMBER_REVISION, baselineMonsterMaxHp, BASE_TEMPO_REVISION, previousTempoBaseNeed } from './data.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
 import {MINIBOSS_RESPAWN_SECONDS} from './field-respawn.js';
 import {areaSlotPoint,huntSlotCount,mapMonsterLimit} from './hunt-density.js';
@@ -69,6 +69,8 @@ export function validateState(s) {
   for (const contract of s.bounties) valid(own(BOUNTIES, contract.id) && Number.isInteger(contract.kills) && finite(contract.kills, 0, BOUNTIES[contract.id].count));
   valid(s.progressionVersion === undefined || s.progressionVersion === 1);
   const migrateProgression = s.progressionVersion === undefined;
+  valid(s.baseTempoRevision === undefined || s.baseTempoRevision === BASE_TEMPO_REVISION);
+  const migrateBaseTempo = s.baseTempoRevision === undefined;
   valid(s.fieldMinibossVersion === undefined || s.fieldMinibossVersion === 1);
   const migrateFieldMinibosses = s.fieldMinibossVersion === undefined;
   const ids = new Set(), gearInstanceIds = new Set();
@@ -244,6 +246,10 @@ export function validateState(s) {
     if (migrateProgression) {
       c.exp = Math.min(1, c.exp / legacyBaseNeed(c.level)) * baseNeed(c.level);
       c.jobExp = Math.min(1, c.jobExp / legacyJobNeed(c.jobLevel)) * jobNeed(c.jobLevel, c.job);
+    } else if (migrateBaseTempo && c.level < MAX_BASE_LEVEL) {
+      const previous = previousTempoBaseNeed(c.level), next = baseNeed(c.level);
+      // Keep the same fraction without erasing levels or affecting Job EXP.
+      if (previous !== next) c.exp *= next / previous;
     }
     if (c.attributes !== undefined) {
       valid(c.attributes && typeof c.attributes === 'object' && !Array.isArray(c.attributes));
@@ -254,6 +260,7 @@ export function validateState(s) {
     valid(c.hp <= Math.max(30000, maxSt.hp * 2) && c.sp <= Math.max(12000, maxSt.sp * 2) && c.potions <= 1000);
   }
   if (migrateProgression) s.progressionVersion = 1;
+  s.baseTempoRevision = BASE_TEMPO_REVISION;
   // Parties persist until disbanded, so an emptied party (no leader) is a valid record.
   valid(Array.isArray(s.parties) && s.parties.length <= 5);
   const parties = new Set();
