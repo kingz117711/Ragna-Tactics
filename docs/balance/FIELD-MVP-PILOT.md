@@ -68,3 +68,36 @@ a guest save. The final browser check changes only the frozen allowlist for
 its own page; it verifies full HP, passive behavior and the same boss ID after
 reload. The clear-reward browser test uses a short fixture; the separate
 full-HP probe above provides the fight timing.
+
+### Matched floor check and wider active-play screen
+
+Run the same two seeds with the same Lv 42 equipment and rotations on each
+floor. Figures below are hourly equivalents of five-minute samples: they
+compare routes but are not sustained-hour forecasts. Both solo and duo arms
+had zero downs.
+
+```sh
+PROGRESSION_XP=1 MATCHED_LEVEL=42 MAPS=pyramid-1f,pyramid-dungeon,pyramid-crypt,mjolnir-dead-pit SECONDS_TOTAL=300 SEEDS=41,5095 node tools/balance-research/regular-mob-pressure.mjs
+```
+
+| Map | Solo XP/h | Duo XP/h per character |
+| --- | ---: | ---: |
+| Pyramid Outer Maze 1F | 87,708 | 48,938 |
+| Pyramid Sarcophagus 3F | 499,428 | 311,490 |
+| Pyramid Royal Crypt 4F | 602,994 | 458,460 |
+| Mjolnir Dead Pit | 298,248 | 248,796 |
+
+Pyramid 3F delivered **6.4×** Pyramid 1F's duo EXP per character despite the
+duo killing fewer monsters on 3F in both seeds. The maps have overlapping
+Lv 42 eligibility. Pyramid 1F uses Familiar, Skeleton and Poporing with
+32/72/54 raw XP; 3F uses Mummy, Isis and Zombie at 535/639/75. The level
+display and eligibility adjustment does not rewrite species reward values.
+Prefer investigating 1F's local mob/reward mix before raising global XP;
+changing shared species would also affect their low-level maps.
+
+The same short screen across ten maps (omit MATCHED_LEVEL and MAPS to run the
+default set) had no downs, with a leading solo XP rate per character in all
+ten maps under this one composition. That does not justify buffing parties
+universally: the duo kills more and the output measures XP per character, not
+the party's total or carry value. These short samples do not validate 168
+credited hours or its active/offline split.
