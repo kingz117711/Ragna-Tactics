@@ -56,3 +56,7 @@ production activation.
 3. The legacy dedicated expeditions still use their previous reward rules;
    migrating them is a separate review, not part of this field-MVP fix. The
    local-owner save ledger is not an authoritative multiplayer economy.
+
+## Reconciliation with released card drops
+
+The two live card-award paths remain intact. One eligible Field MVP clear still rolls once per owner at the released 1% rate and persists through reload. The Golden Thief Bug regression covers both a drop and a miss with two eligible fighters. Existing Phreeoni coverage verifies a drop and a miss, not a guaranteed card. Normal play still cannot spawn Field MVPs.

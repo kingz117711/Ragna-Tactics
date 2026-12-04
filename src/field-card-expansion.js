@@ -24,10 +24,14 @@ for (const card of roster.cards) {
   const slotLabel = card.nativeSlot.map(slot=>slot.replace(/_/g,' ')).join(' / ') || 'Equipment';
   rows.push([card.id,card.roItemId,name,null,slotLabel,card.effect,card.effectText]);
 }
-export const FIELD_CARD_DROP_CHANCE = .005;
+export const CARD_DROP_CHANCE = Object.freeze({normal:.02,elite:.015,miniboss:.01,mvp:.01});
+export function encounterCardRate({isElite=false,isMiniBoss=false,isFieldMvp=false,isDedicatedBoss=false}={}) {
+  return isFieldMvp || isDedicatedBoss ? CARD_DROP_CHANCE.mvp
+    : isMiniBoss ? CARD_DROP_CHANCE.miniboss : isElite ? CARD_DROP_CHANCE.elite : CARD_DROP_CHANCE.normal;
+}
 export const FIELD_CARD_ALIASES = Object.freeze(roster.aliases);
 export const cardForMonster = id => Object.hasOwn(FIELD_CARD_ALIASES,id) ? FIELD_CARD_ALIASES[id] : id;
-export const FIELD_CARDS = Object.freeze(Object.fromEntries(rows.map(([id,roId,label,,slotLabel])=>[id,Object.freeze({name:label+' Card',roId,art:'/assets/card-art/'+id+'.png',icon:'/assets/card-art/card-icon.png',slotLabel,description:'Field card',atk:0,def:0,dropChance:FIELD_CARD_DROP_CHANCE})])));
+export const FIELD_CARDS = Object.freeze(Object.fromEntries(rows.map(([id,roId,label,,slotLabel])=>[id,Object.freeze({name:label+' Card',roId,art:'/assets/card-art/'+id+'.png',icon:'/assets/card-art/card-icon.png',slotLabel,description:'Field card',atk:0,def:0})])));
 export const FIELD_CARD_SIGNATURES = Object.freeze(Object.fromEntries(rows.map(([id,,,,,value,description])=>[id,Object.freeze({...value,description})])));
 export const FIELD_CARD_SOURCES = Object.freeze(Object.fromEntries(rows.filter(row=>row[3]).map(([id,roId,label,korean])=>[id,{roId,ko:korean+'카드.bmp',dir:'cardbmp',name:label+' Card'}])));
 export function fieldCardDropRoll(seed, monsterId) {

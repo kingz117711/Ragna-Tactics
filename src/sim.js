@@ -1,5 +1,5 @@
-import {cardForMonster,fieldCardDropRoll} from './field-card-expansion.js';
-import { cardSignatureBonuses } from './card-tuning.js';
+import {cardForMonster,encounterCardRate,FIELD_CARDS,fieldCardDropRoll} from './field-card-expansion.js';
+import {cardSignatureBonuses} from './card-tuning.js';
 import {fieldRespawnDelay} from './field-respawn.js';
 import {AREA_HUNTS,DENSITY_TRIAL,EXTRA_HUNT_PACKS,TRIPLE_DENSITY,areaSlotPoint,firstAreaSlot,firstTripleSlot,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION} from './native-section-save.js';
@@ -1728,6 +1728,22 @@ function recordSupport(s, caster, ally) {
 // actually contributed are eligible), a second payout inside the owner window
 // (the ledger denies it but still records the attempt), or a payout to nobody
 // (an empty eligible set records the attempt and pays nothing).
+function awardEncounterCard(s,m,{preserveLegacyDraw=false}={}) {
+  const cardId = cardForMonster(m.kind);
+  if (!Object.hasOwn(CARDS,cardId)) return null;
+  const card = CARDS[cardId], map = MAPS[m.mapId];
+  const isDedicatedBoss = Boolean(map?.boss && m.kind === map.monster);
+  const roll = fieldCardDropRoll(s.seed,m.id);
+  // Advance only the old legacy draw so non-card loot keeps its RNG stream.
+  if (preserveLegacyDraw && m.kind !== 'phreeoni' && cardId === m.kind && !Object.hasOwn(FIELD_CARDS,cardId)) random(s);
+  if (roll >= encounterCardRate({isElite:m.isElite,isMiniBoss:m.isMiniBoss,isFieldMvp:m.isFieldMvp,isDedicatedBoss})) return null;
+  s.inventory.cards[cardId] = (s.inventory.cards[cardId] || 0) + 1;
+  discoverRecords(s,{card:cardId});
+  log(s, card.name + ' discovered in ' + map.name + '! Socket it into equipment at camp.');
+  effect(s,m.mapId,m.x,m.y,card.name,'loot');
+  return cardId;
+}
+
 function settleFieldMvpPayout(s, m, { contributorLevels, roster = [] }) {
   const enc = fieldMvpForMap(m.mapId);
   if (!enc) return null;
@@ -1760,6 +1776,7 @@ function settleFieldMvpPayout(s, m, { contributorLevels, roster = [] }) {
   }
   // One roll per owner, not per character.
   const label = monsterLabel(m);
+  awardEncounterCard(s,m);
   const trophy = def?.material;
   if (trophy) s.inventory.materials[trophy] = (s.inventory.materials[trophy] || 0) + result.rolls;
   // Eddga inherits forest-ridge, whose stand-in miniboss was retired, so this is
@@ -1842,15 +1859,7 @@ function kill(s, m, killer) {
     s.inventory.materials[refinedOre] = (s.inventory.materials[refinedOre] || 0) + 1;
     log(s, `${label} dropped ${refinedOre}.`);
   }
-  const cardId = cardForMonster(m.kind), card = Object.hasOwn(CARDS,cardId) ? CARDS[cardId] : null;
-  if (card && (m.kind === 'phreeoni' || (card.dropChance === undefined && cardId === m.kind
-      ? random(s) < (def.cardChance ?? 0.06) * dropMult
-      : fieldCardDropRoll(s.seed, m.id) < (card.dropChance ?? .005) * (m.isMiniBoss ? 2 : dropMult)))) {
-    s.inventory.cards[cardId] = (s.inventory.cards[cardId] || 0) + 1;
-    discoverRecords(s,{card:cardId});
-    log(s, card.name + ' discovered in ' + MAPS[m.mapId].name + '! Socket it into equipment at camp.');
-    effect(s, m.mapId, m.x, m.y, card.name, 'loot');
-  }
+  awardEncounterCard(s,m,{preserveLegacyDraw:true});
   if (m.mapId === 'forest') s.milestones.forestKills++;
   if (MAPS[m.mapId].boss && m.kind===MAPS[m.mapId].monster) {
     const field=s.maps[m.mapId];
@@ -1865,7 +1874,7 @@ function kill(s, m, killer) {
   }
   if (m.kind === 'phreeoni') {
     s.maps.lair.bossDefeated = true; s.maps.lair.telegraph = null;
-    log(s, 'Phreeoni defeated! The MVP card is in shared storage.');
+    log(s, 'Phreeoni defeated!');
   }
   if (m.kind === 'baphomet') {
     s.milestones.bossKills++; s.inventory.equipment.sanctuary++; s.maps.arena.bossDefeated = true;
@@ -2377,6 +2386,13 @@ function interruptCast(s, c, force = false) {
 }
 function tickCharacter(s, c, dt) {
   c.attackFlash = Math.max(0, c.attackFlash - dt); c.cooldown = Math.max(0, c.cooldown - dt); c.attackTimer = Math.max(0, c.attackTimer - dt);
+  // Catalog and legacy techniques have separate cooldowns. Count down only
+  // while simulation time advances; never clear a timer on a click or reload.
+  if (c.skillTimers) for (const id of Object.keys(c.skillTimers)) {
+    const remaining=c.skillTimers[id]-dt;
+    if (Number.isFinite(remaining) && remaining>1e-6) c.skillTimers[id]=remaining;
+    else delete c.skillTimers[id];
+  }
   if (c.techniques) for (const id of Object.keys(c.techniques.timers)) c.techniques.timers[id] = Math.max(0,c.techniques.timers[id] - dt);
   c.buffTimer = Math.max(0, (c.buffTimer || 0) - dt); if (c.buffTimer <= 0) c.buffAtk = 0;
   const st = stats(c), tactics = effectiveTactics(c);
