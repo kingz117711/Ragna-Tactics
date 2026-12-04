@@ -233,3 +233,33 @@ test('the native Rainstorm, Feint Bomb, Earth Drive and Aqua assets draw in the 
   }
   expect(errors).toEqual([]);
 });
+
+test('corrected original no-projectile Arrow skills, Frost Nova, and Judex draw on a phone battlefield',async({page},info)=>{
+  await page.setViewportSize({width:390,height:844});
+  const errors=[]; page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/?skip-login=1&fx-preview=1');
+  await expect(page.locator('#fx-playtest')).toBeVisible();
+  await page.evaluate(()=>{
+    const ctx=window.__ragnaDebug.renderer.ctx,draw=ctx.drawImage.bind(ctx);
+    window.roExactBlits=new Set();
+    ctx.drawImage=function(source,...args){
+      if(source.src?.includes('/ro-skill-fx/'))window.roExactBlits.add(source.src.split('/').at(-1));
+      return draw(source,...args);
+    };
+  });
+  for(const [id,books] of [
+    ['charge_arrow',['archer-alpha-down','archer-alpha-center','mage-hit-pok3']],
+    ['arrow_repel',['archer-alpha-down','archer-alpha-center','mage-hit-pok3']],
+    ['frost_nova',['mage-frost-diver-ice']],
+    ['judex',['heal-ring','holy-light']],
+  ]){
+    await page.getByRole('combobox',{name:'Original skill effect'}).selectOption(id);
+    await page.waitForFunction(keys=>keys.every(k=>window.__ragnaDebug.renderer.roSkillVfx.images.get(k)?.naturalWidth>0),books);
+    await page.evaluate(()=>window.roExactBlits.clear());
+    await page.getByRole('button',{name:'Play effect'}).click();
+    await page.waitForFunction(keys=>keys.every(k=>window.roExactBlits.has(k+'.webp')),books);
+    expect(await page.evaluate(()=>[...window.roExactBlits])).not.toContain('classic-arrow.webp');
+    await page.screenshot({path:info.outputPath(id+'.png')});
+  }
+  expect(errors).toEqual([]);
+});

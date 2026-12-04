@@ -400,13 +400,12 @@
       "art": "original ice.tga on reconstructed spike geometry"
     },
     "frost_nova": {
-      "book": "ice-bolt",
+      "book": "mage-frost-diver-ice",
       "label": "Frost Nova",
       "anchor": "caster",
-      "mode": "original-texture",
-      "pose": "crystals",
-      "seconds": 0.55,
-      "art": "client texture"
+      "mode": "frost-nova",
+      "seconds": 0.6666666666666666,
+      "art": "original-components"
     },
     "bash": {
       "book": "classic-lens",
@@ -526,26 +525,34 @@
     "charge_arrow": {
       "label": "Charge Arrow",
       "anchor": "target",
-      "book": "classic-arrow",
-      "layers": [
-        "classic-lens"
-      ],
-      "art": "client projectile",
-      "mode": "arrows",
-      "seconds": 0.65,
-      "count": 1
+      "book": "mage-hit-pok3",
+      "art": "original-components",
+      "mode": "contact-spark",
+      "seconds": 0.3,
+      "cast": {
+        "book": "archer-alpha-down",
+        "mode": "archer-caster-flash",
+        "layers": [
+          "archer-alpha-center"
+        ],
+        "seconds": 1
+      }
     },
     "arrow_repel": {
       "label": "Arrow Repel",
       "anchor": "target",
-      "book": "classic-arrow",
-      "layers": [
-        "classic-lens"
-      ],
-      "art": "client projectile",
-      "mode": "arrows",
-      "seconds": 0.65,
-      "count": 1
+      "book": "mage-hit-pok3",
+      "art": "original-components",
+      "mode": "contact-spark",
+      "seconds": 0.3,
+      "cast": {
+        "book": "archer-alpha-down",
+        "mode": "archer-caster-flash",
+        "layers": [
+          "archer-alpha-center"
+        ],
+        "seconds": 1
+      }
     },
     "ac_owl": {
       "label": "Sharp Shooting",
@@ -635,8 +642,13 @@
     "judex": {
       "label": "Judex",
       "anchor": "target",
-      "book": "holy-light",
-      "art": "Holy Hit component"
+      "book": "heal-ring",
+      "art": "original-components",
+      "mode": "judex-cylinders",
+      "seconds": 1,
+      "layers": [
+        "holy-light"
+      ]
     },
     "coluceo_heal": {
       "label": "Coluceo Heal",
@@ -7577,6 +7589,60 @@
       },
       "bytes": 25596,
       "sha256": "8cae8ab5fa0356e9c3dfcedbc8b6fc28a824f9736a52a13d2f359eae8e1c2dc9"
+    },
+    "archer-alpha-down": {
+      "file": "archer-alpha-down.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 64,
+      "h": 64,
+      "fps": 1,
+      "u": 1,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/texture?file=alpha_down.tga",
+        "sha256": "ab3843b47fdf7c6492849570200fda7691940b9a7007d15f26721d509f71a52e",
+        "dependencies": [
+          {
+            "path": "alpha_down.tga",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=alpha_down.tga",
+            "sha256": "ab3843b47fdf7c6492849570200fda7691940b9a7007d15f26721d509f71a52e",
+            "bytes": 1379
+          }
+        ]
+      },
+      "bytes": 810,
+      "sha256": "e3ea372303d679c699c22ed22a27e6b5344106fb28a2086bee1ee8ebf1abe159"
+    },
+    "archer-alpha-center": {
+      "file": "archer-alpha-center.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 32,
+      "h": 32,
+      "fps": 1,
+      "u": 1,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/alpha_center.tga",
+        "blob": "822087c95e7fc9abf9e671a5c7734b70a7121503",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/alpha_center.tga",
+            "blob": "822087c95e7fc9abf9e671a5c7734b70a7121503",
+            "sha256": "faa164ba1256cfda6c1c20ef9cb241be6bb5f5cd9759d86801483252c541db51",
+            "bytes": 4140
+          }
+        ]
+      },
+      "bytes": 306,
+      "sha256": "38b1889b3399931fb2b94f25300ccb1059d776d8b7f1d887d341e65c4057fb1f"
     }
   }
 }

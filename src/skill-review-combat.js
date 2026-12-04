@@ -5,7 +5,9 @@ import {actorPoseForFx} from './skill-actor-presentation.js';
 
 const defaultJobs={sonic_blow:'assassin',meteor_storm:'wizard',blitz_beat:'hunter',falcon_assault:'sniper',
   envenom:'thief',th_throw_stone:'thief',sand_attack:'thief',hiding:'thief',
-  enchant_poison:'assassin',grimtooth:'assassin',edp:'assassinCross',soul_destroyer:'assassinCross',meteor_assault_cross:'assassinCross'};
+  enchant_poison:'assassin',grimtooth:'assassin',edp:'assassinCross',soul_destroyer:'assassinCross',meteor_assault_cross:'assassinCross',
+  charge_arrow:'archer',arrow_repel:'hunter',frost_nova:'wizard',judex:'archBishop',
+  cross_impact:'guillotineCross',rolling_cutter:'guillotineCross'};
 export const hasCombatReplay=id=>Object.hasOwn(defaultJobs,id);
 export const falconReplay=id=>id==='blitz_beat'||id==='falcon_assault';
 export const directionalAssassinReplay=id=>id==='grimtooth'||id==='soul_destroyer';
@@ -22,7 +24,7 @@ export function createCombatReplay(id,job,{reverseAim=false}={}){
   const m=state.maps[mapId].monsters.find(unit=>!unit.isElite&&!unit.isMiniBoss&&!unit.isFieldMvp&&!unit.areaMob);
   const directionCase=directionalAssassinReplay(id);
   const reversed=directionCase&&reverseAim;
-  const separation=id==='grimtooth'?3:id==='soul_destroyer'?1.65:1;
+  const separation=id==='grimtooth'?3:id==='soul_destroyer'?1.65:['charge_arrow','arrow_repel'].includes(id)?2.75:1;
   const casterStart={x:-80+(reversed?separation:-separation),y:-36};
   const targetStart={x:-80,y:-36};
   Object.assign(caster,{...casterStart,home:{...casterStart}});

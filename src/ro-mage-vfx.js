@@ -133,7 +133,20 @@ function frost({route,ctx,mark,load,x,y,t,camera,reduced,eventId,from}){
     mark(spike(ctx,img,x+Math.cos(a)*r,y+Math.sin(a)*r*.37,k,j,camera,true,reduced,eventId));
   }
 }
-const VISUAL={fireball:fire,'soul-strike':soul,'sight-orbit':sight,'frost-diver':frost};
+function frostNova({route,ctx,mark,load,x,y,t,camera,reduced,eventId}){
+  const img=load(route.book);
+  if(!img?.complete||!img.naturalWidth)return;
+  // WZ_FROSTNOVA invokes EF 28 on the caster: eight broad shards burst
+  // from the floor together, with no EF 27 travel line or Cold Bolt sprites.
+  ctx.globalCompositeOperation='source-over';
+  const count=reduced?4:8;
+  const shards=Array.from({length:count},(_,i)=>{
+    const a=i*TAU/count+(eventId|0)*.73,r=(5+(i%3)*3)*camera;
+    return {x:x+Math.cos(a)*r,y:y+Math.sin(a)*r*.46,i};
+  }).sort((a,b)=>a.y-b.y);
+  for(const shard of shards)mark(spike(ctx,img,shard.x,shard.y,t,shard.i,camera,true,reduced,eventId));
+}
+const VISUAL={fireball:fire,'soul-strike':soul,'sight-orbit':sight,'frost-diver':frost,'frost-nova':frostNova};
 export const isMageFxMode=mode=>Object.hasOwn(VISUAL,mode);
 export function drawMageFx(args){
   if(!isMageFxMode(args.route.mode))return false;

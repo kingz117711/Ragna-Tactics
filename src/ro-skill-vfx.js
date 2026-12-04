@@ -1,5 +1,6 @@
 // Asset-backed skill presentation. Casting, stats, crits and rewards do not
 // read this module; the cue only tells the renderer what to display.
+import {drawGroundContactFx,isGroundContactMode} from './ro-ground-contact-vfx.js';
 import atlas from './ro-skill-vfx.json' with {type:'json'};
 import {DOUBLE_STRAFE_TRAVEL,DOUBLE_STRAFE_HIT_GAP} from './double-strafe-timing.js';
 import {drawMageFx,isMageFxMode,soulFxDuration} from './ro-mage-vfx.js';
@@ -54,7 +55,7 @@ export class RoSkillVfx {
   warm(ids=Object.keys(NATIVE_SKILLS)){
     for(const id of ids){
       const route=nativeSkill(id);if(!route)continue;
-      for(const book of [route.book,route.cast?.book,...(route.layers??[])].filter(Boolean))this.load(book);
+      for(const book of [route.book,route.cast?.book,...(route.cast?.layers??[]),...(route.layers??[])].filter(Boolean))this.load(book);
     }
   }
   layer(ctx,key,frame,x,y,height,camera,alpha=1,widthScale=1,rotation=0){
@@ -75,7 +76,9 @@ export class RoSkillVfx {
     let drew=false;
     const layer=(...args)=>{drew=this.layer(ctx,...args)||drew;};
     ctx.save();ctx.imageSmoothingEnabled=true;
-    if(isAssassinFxMode(route.mode)){
+    if(isGroundContactMode(route.mode)){
+      drawGroundContactFx({route,ctx,books:NATIVE_BOOKS,layer,load:key=>this.load(key),mark:painted=>{drew=painted||drew;},x,y,t,camera,reduced,eventId,from});
+    }else if(isAssassinFxMode(route.mode)){
       drawAssassinFx({route,ctx,layer,load:key=>this.load(key),mark:painted=>{drew=painted||drew;},x,y,t,camera,reduced,eventId,from});
     }else if(isMageFxMode(route.mode)){
       drawMageFx({route,ctx,books:NATIVE_BOOKS,layer,load:key=>this.load(key),mark:painted=>{drew=painted||drew;},
@@ -297,7 +300,7 @@ export class RoSkillVfx {
     return Boolean(cast||hit);
   }
   drawSpriteRoute(ctx,route,point,elapsed,zoom,reduced,eventId,hits,from){
-    if(isAssassinFxMode(route.mode)||isMageFxMode(route.mode)||['fire-bolt','ice-bolt','fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm','arrow-shower','heal','blessing','poison-particles','original-texture','native-throw'].includes(route.mode))
+    if(isGroundContactMode(route.mode)||isAssassinFxMode(route.mode)||isMageFxMode(route.mode)||['fire-bolt','ice-bolt','fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm','arrow-shower','heal','blessing','poison-particles','original-texture','native-throw'].includes(route.mode))
       return this.drawLayers(ctx,route,point,elapsed,zoom,reduced,eventId,hits,from);
     const b=NATIVE_BOOKS[route.book],index=nativeFrameAt(b,route,elapsed,eventId,reduced);
     if(index<0)return false;

@@ -13,6 +13,10 @@ test('every native skill effect points to its selected original source-derived b
     assert.ok(route.sampleOnly ? !SKILLS[id] : SKILLS[id],id);
     assert.ok(NATIVE_BOOKS[route.book],id);
     assert.ok((route.layers??[]).every(book=>NATIVE_BOOKS[book]),id);
+    if(route.cast){
+      assert.ok(NATIVE_BOOKS[route.cast.book],id+' cast');
+      assert.ok((route.cast.layers??[]).every(book=>NATIVE_BOOKS[book]),id+' cast layers');
+    }
     assert.ok(['target','caster'].includes(route.anchor),id);
   }
   for(const [key,book] of Object.entries(NATIVE_BOOKS)){
@@ -337,4 +341,62 @@ test('Grimtooth dispatches textured floor horns along the path before the three-
   assert.ok(vfx.draw(ctx,'grimtooth',to,.16,.42,true,2,1,from));
   assert.equal(positions.length,6);
   assert.ok(positions.every(p=>p.x>140&&p.x<180));
+});
+
+test('Charge Arrow and Arrow Repel paint the original caster and contact effects without launching an arrow',()=>{
+  const caster={x:25,y:50},target={x:225,y:106},paint=new RoSkillVfx(),drawn=[];
+  const ctx={save(){},restore(){}};
+  paint.layer=(ctx,key,frame,x,y)=>{drawn.push({key,x,y});return true;};
+  for(const id of ['charge_arrow','arrow_repel']){
+    const cue=nativeFxCue(id,caster,target);
+    assert.deepEqual(cue.from,caster);assert.equal(cue.duration,1);
+    assert.deepEqual({x:cue.x,y:cue.y},target);
+    drawn.length=0;
+    assert.ok(paint.draw(ctx,id,target,.10,.42,false,1,1,caster));
+    assert.equal(drawn.filter(v=>v.key==='archer-alpha-down').length,1);
+    assert.equal(drawn.filter(v=>v.key==='archer-alpha-center').length,18);
+    assert.equal(drawn.filter(v=>v.key==='mage-hit-pok3').length,4);
+    assert.ok(drawn.every(v=>v.key==='mage-hit-pok3'?v.x>=target.x-30:v.x<=caster.x+58));
+    drawn.length=0;
+    assert.ok(paint.draw(ctx,id,target,.52,.42,false,1,1,caster));
+    assert.equal(drawn.filter(v=>v.key==='mage-hit-pok3').length,0);
+  }
+});
+
+test('Frost Nova emits eight original textured ground shards at the caster without a traveling line',()=>{
+  class ImageReady{complete=true;naturalWidth=128;naturalHeight=128;}
+  const c={x:160,y:150},target={x:480,y:250},paint=new RoSkillVfx(ImageReady),drawn=[];
+  const cue=nativeFxCue('frost_nova',c,target);
+  assert.deepEqual({x:cue.x,y:cue.y},c);
+  assert.equal(cue.from,undefined);
+  const ctx={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},
+    transform(a,b,d,e,x,y){drawn.push({x,y});},drawImage(img){assert.ok(img.src.endsWith('/mage-frost-diver-ice.webp'));}};
+  assert.ok(paint.draw(ctx,'frost_nova',cue,.33,.42,false,3));
+  assert.equal(drawn.length,16,'two visible textured facets on each of eight shards');
+  assert.ok(drawn.every(v=>Math.abs(v.x-c.x)<30&&v.y<c.y&&v.y>c.y-60));
+  drawn.length=0;
+  assert.ok(paint.draw(ctx,'frost_nova',cue,.33,.42,true,3));
+  assert.equal(drawn.length,8,'reduced motion preserves the burst with fewer facets');
+  assert.equal(paint.draw(ctx,'frost_nova',cue,.70,.42,false,3),false);
+});
+
+test('Judex shows three target-local original ring cylinders separately from Holy Hit',()=>{
+  class ImageReady{complete=true;naturalWidth=64;naturalHeight=64;}
+  const paint=new RoSkillVfx(ImageReady),fx=[],panels=[];
+  const ctx={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},
+    transform(a,b,c,d,x,y){panels.push({x,y});},
+    drawImage(img){assert.ok(img.src.endsWith('/heal-ring.webp'));}};
+  paint.layer=(ctx,key,frame,x,y)=>{fx.push({key,x,y});return true;};
+  const caster={x:54,y:147},target={x:240,y:160};
+  const cue=nativeFxCue('judex',caster,target);
+  assert.deepEqual({x:cue.x,y:cue.y},target);
+  assert.ok(paint.draw(ctx,'judex',cue,.24,.42,false));
+  assert.deepEqual(fx,[{key:'holy-light',x:target.x,y:target.y-9}]);
+  assert.ok(panels.length>=30);
+  assert.equal(new Set(panels.map(p=>Math.round((target.y-p.y-30)/20))).size,3);
+  assert.ok(panels.every(p=>Math.abs(p.x-target.x)<36));
+  fx.length=0;panels.length=0;
+  assert.ok(paint.draw(ctx,'judex',cue,.68,.42,false));
+  assert.equal(fx.length,0,'Holy Hit has finished while original cylinders persist');
+  assert.ok(panels.length>=30);
 });

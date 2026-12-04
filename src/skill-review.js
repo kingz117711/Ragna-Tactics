@@ -4,7 +4,7 @@ import {createCombatReplay,hasCombatReplay,falconReplay,directionalAssassinRepla
 import {Renderer} from './renderer.js';
 import {Sprites} from './sprites.js';
 import {MONSTERS} from './data.js';
-import {RoSkillVfx,nativeFxCue} from './ro-skill-vfx.js';
+import {RoSkillVfx,nativeFxCue,rollingCutterDirection} from './ro-skill-vfx.js';
 import {RoCombatAudio} from './ro-combat-audio.js';
 import {drawCustomSkillFx,warmSmithHammer} from './custom-skill-fx.js';
 import {previewWardrobe} from './skill-review-wardrobe.js';
@@ -19,7 +19,7 @@ const stage=$('stage'),ctx=stage.getContext('2d'),{width,height}=stage,zoom=.53;
 const demo=Object.assign(Object.create(Renderer.prototype),{ctx,width,height,roSkillVfx:vfx,camera:{zoom},reducedMotion:reduced,screen:p=>p});
 const falcons=new HunterCompanions();
 const targets=new Sprites();
-const assassinShowcase=id=>directionalAssassinReplay(id)||id==='meteor_assault_cross';
+const replayTargetArt=new Set(['grimtooth','soul_destroyer','meteor_assault_cross','charge_arrow','arrow_repel','frost_nova','judex','cross_impact','rolling_cutter']);
 let targetWarm;
 function warmPoring(){
   return targetWarm??=(async()=>{
@@ -33,6 +33,16 @@ function warmPoring(){
 const source={x:174,y:233},target={x:440,y:223};
 const landings=[target,{x:385,y:218},{x:454,y:178},{x:499,y:226},{x:421,y:258}];
 const params=new URLSearchParams(location.search);
+const featured=[
+  ['archer','charge_arrow','Charge Arrow'],
+  ['hunter','arrow_repel','Arrow Repel'],
+  ['wizard','frost_nova','Frost Nova'],
+  ['archBishop','judex','Judex'],
+  ['guillotineCross','rolling_cutter','Guillotine Cross'],
+];
+$('inherited').checked=params.get('inherited')!=='0';
+const featuredItem=(job,id,label)=>`<button type="button" data-review-jump="${id}" data-job="${job}">${label}</button>`;
+$('featured').innerHTML='<strong>Quick review</strong>'+featured.map(([job,id,label])=>featuredItem(job,id,label)).join('');
 let index=[],selected=null,raf=0,playEpoch=0,audioEpoch=0,wardrobeJob=null,drawAvatar=null;
 $('job').innerHTML=reviewJobs.map(job=>`<option value="${job.id}">${esc(job.name)}</option>`).join('');
 $('job').value=reviewJobs.some(j=>j.id===params.get('job'))?params.get('job'):'novice';
@@ -53,7 +63,7 @@ function base(elapsed=null,caster=source,victim=target,pose='attack',alpha=1,dir
   ctx.save();ctx.globalAlpha=alpha;
   drawAvatar?.(ctx,caster.x,caster.y,reduced.matches?null:elapsed,pose,direction);
   ctx.restore();
-  if(assassinShowcase(selected?.id)){
+  if(replayTargetArt.has(selected?.id)){
     ctx.save();
     ctx.translate(victim.x,victim.y);
     targets.monster(ctx,{kind:'poring',direction:direction===2?6:2,stance:'idle'},0,1.07);
@@ -87,10 +97,10 @@ function duration(row) {
   return nativeFxCue(row.id,source,target,row.definition?.hits||1)?.duration||row.custom?.duration||(reduced.matches ? .9 : .62);
 }
 async function warm(row) {
-  if(assassinShowcase(row?.id))await warmPoring();
+  if(replayTargetArt.has(row?.id))await warmPoring();
   if(row?.id==='smith_hammer')await warmSmithHammer()?.decode().catch(()=>{});
   if(!row?.native)return true;
-  const books=[row.native.book,row.native.cast?.book,...(row.native.layers||[])].filter(Boolean);
+  const books=[row.native.book,row.native.cast?.book,...(row.native.cast?.layers||[]),...(row.native.layers||[])].filter(Boolean);
   return (await Promise.all(books.map(async key=>{
     const img=vfx.load(key);
     if(!img)return false;
@@ -152,7 +162,9 @@ async function playEffect() {
       const scene=replay.sceneAt(age),pose=replay.poseAt(age);
       const looks=replay.actorFxAt(age,reduced.matches);
       const motion=looks.motion&&pose.motion==='attack'?'unarmed-'+looks.motion:pose.motion;
-      base(motion==='idle'?null:pose.clock,replay.casterPoint,replay.targetPoint,motion,looks.alpha,replay.direction);
+      const spin=row.id==='rolling_cutter'&&replay.events.find(event=>event.nativeFx?.id==='rolling_cutter');
+      const direction=spin?rollingCutterDirection(replay.direction,age-spin.at,reduced.matches):replay.direction;
+      base(motion==='idle'?null:pose.clock,replay.casterPoint,replay.targetPoint,motion,looks.alpha,direction);
       for(const cue of statusCues)if(cue.at<=age&&!heard.has(cue.id)){
         heard.add(cue.id);
         void unlocking.then(ready=>{if(ready&&playEpoch===ticket)void audio.play(cue.sound);});
@@ -202,7 +214,8 @@ function viewer(row){
   $('mode').hidden=!hasCombatReplay(row?.id);
   $('aim-control').hidden=!directionalAssassinReplay(row?.id);
   $('detail-control').hidden=row?.id!=='sonic_blow';
-  $('origin').textContent=row?(row.owner?.toUpperCase()||'OTHER RUNTIME CUE'):'';
+  const inherited=row?.definition?.job&&row.definition.job!==$('job').value;
+  $('origin').textContent=row?(inherited?'INHERITED · ':'')+(row.owner?.toUpperCase()||'OTHER RUNTIME CUE'):'';
   $('name').textContent=row?.name||'No matching skills';
   $('description').textContent=[row?.definition?.desc,row?.note].filter(Boolean).join(' ');
   $('coverage').innerHTML=row?badge(row.visual,row.native?.art==='original-components'?'Original art · adapted animation':coverageLabels.visual[row.visual])+' '+badge(row.audio,coverageLabels.audio[row.audio]):'';
@@ -221,12 +234,19 @@ function update(preferred=selected?.id,reset=false){
       if(!raf)base();
     });
   }
-  index=reviewSkillsForJob(job,$('inherited').checked);
+  const full=reviewSkillsForJob(job,true);
+  const own=r=>r.definition?.job===job;
+  const owned=full.filter(own).length, inherited=full.length-owned;
+  const classKit=full.some(r=>r.definition);
+  $('lineage').hidden=!classKit;
+  $('lineage').textContent=classKit?`${owned} class-specific · ${inherited} inherited`:'';
+  index=($('inherited').checked?full:reviewSkillsForJob(job,false))
+    .sort((a,b)=>Number(own(b))-Number(own(a)));
   const term=$('search').value.trim().toLowerCase();
   const list=index.filter(r=>(!term||`${r.name} ${r.id}`.toLowerCase().includes(term))&&(!$('gaps').checked||r.gap));
-  const row=list.find(r=>r.id===preferred)||list.find(r=>r.visual==='native')||list.find(r=>r.visual==='custom')||list[0]||null;
+  const row=list.find(r=>r.id===preferred)||list.find(r=>own(r)&&hasArt(r))||list.find(r=>hasArt(r))||list[0]||null;
   $('count').textContent=`${list.length} / ${index.length} skills · ${index.filter(r=>r.visual==='native').length} original art · ${index.filter(r=>r.visual==='custom').length} custom art`;
-  $('list').innerHTML=list.map(r=>`<li><button class="skill-row" type="button" data-review-skill="${esc(r.id)}" aria-pressed="${r.id===row?.id}"><span><strong>${esc(r.name)}</strong><small>${esc(r.owner||'Runtime cue')}</small></span><span class="code-tags">${badge(r.visual,'Art: '+words[r.visual])}${badge(r.audio,'Sound: '+words[r.audio])}</span></button></li>`).join('');
+  $('list').innerHTML=list.map(r=>`<li><button class="skill-row" type="button" data-review-skill="${esc(r.id)}" aria-pressed="${r.id===row?.id}"><span><strong>${esc(r.name)}</strong><small>${esc(r.owner||'Runtime cue')}${r.definition&&!own(r)?' · Inherited':''}</small></span><span class="code-tags">${badge(r.visual,'Art: '+words[r.visual])}${badge(r.audio,'Sound: '+words[r.audio])}</span></button></li>`).join('');
   if(reset)$('list').scrollTop=0;
   if(row?.id!==selected?.id||reset)viewer(row);
 }
@@ -236,6 +256,17 @@ $('list').addEventListener('click',event=>{
   if(!row)return;
   for(const b of $('list').querySelectorAll('[aria-pressed]'))b.setAttribute('aria-pressed',String(b===button));
   viewer(row);
+});
+$('featured').addEventListener('click',event=>{
+  const button=event.target.closest('[data-review-jump]');
+  if(!button)return;
+  $('job').value=button.dataset.job;
+  $('gaps').checked=false;$('search').value='';
+  update(button.dataset.reviewJump,true);
+  const url=new URL(location.href);
+  url.searchParams.set('job',button.dataset.job);
+  url.searchParams.set('skill',button.dataset.reviewJump);
+  history.replaceState(null,'',url);
 });
 $('job').onchange=()=>update(null,true);
 $('inherited').onchange=()=>update();

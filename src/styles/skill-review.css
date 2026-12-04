@@ -64,3 +64,12 @@ input[type=checkbox] {accent-color:#f3c583}
 
 .viewer .actions [hidden]{display:none}
 .badge[data-coverage=state]{color:#cde3f4;background:#253841;border-color:#7095ad}
+
+.review-featured { display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:0 0 12px;color:var(--gold); }
+.review-featured strong { font-size:.75rem;margin-inline-end:4px; }
+.review-featured button { min-height:35px;font-size:.78rem; }
+.review-lineage { color:var(--ink);font-size:.79rem;margin:1px 0 0; }
+@media(max-width:710px){
+  .review-lineage { grid-column:1/-1; }
+  .review-featured { margin-bottom:7px; }
+}
