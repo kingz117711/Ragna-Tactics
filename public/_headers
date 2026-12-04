@@ -16,3 +16,10 @@
 
 /index.html
   Cache-Control: no-cache
+
+/release.json
+  Cache-Control: no-store
+
+/release-refresh.json
+  Cache-Control: no-store
+  Clear-Site-Data: "cache"

@@ -81,7 +81,7 @@ test('missing account connection does not create or overwrite a cloud save',asyn
   const res=await request.post('/api/auth/register',{data:{username:'Offline1',password:secret,email:'offline@example.com'}});
   expect(res.status()).toBe(201);
   const {token}=await res.json();
-  await page.addInitScript(value=>localStorage.setItem('ragna-tactics:session',JSON.stringify(value)),
+  await page.addInitScript(value=>sessionStorage.setItem('ragna-tactics:session',JSON.stringify(value)),
     {mode:'cloud',username:'Offline1',profileId:'offline1',token,slot:1});
   await page.route('**/api/saves',route=>route.abort());
   await page.goto('/?login=1');
@@ -158,7 +158,7 @@ test('switching account servers does not send old tokens or reuse old save keys'
   });
   await page.addInitScript(()=>{
     window.__RAGNA_API__='https://accounts.example.test';
-    localStorage.setItem('ragna-tactics:session',JSON.stringify({
+    sessionStorage.setItem('ragna-tactics:session',JSON.stringify({
       mode:'cloud', username:'Traveler', profileId:'traveler', token:'previous-server-token',slot:1,
       accountRealm:'https://previous.example.test'
     }));
@@ -187,4 +187,36 @@ test('switching account servers does not send old tokens or reuse old save keys'
   }));
   expect(cache.old).toBe('keep-old-local-save');
   expect(cache.keys).toHaveLength(1);
+});
+
+
+test('legacy persistent credentials are ignored, reload stays signed in and a fresh tab requires sign-in',async({page,context})=>{
+  await page.addInitScript(()=>{
+    if(localStorage.getItem('session-regression-seeded'))return;
+    localStorage.setItem('session-regression-seeded','true');
+    localStorage.setItem('ragna-tactics:session',JSON.stringify({
+      mode:'cloud',username:'Traveler',profileId:'traveler',token:'legacy-test-bearer',slot:1
+    }));
+    localStorage.setItem('ragna-tactics:save:v1:traveler:1','existing checkpoint sentinel');
+  });
+  const credentials=[];
+  page.on('request',r=>{const auth=r.headers().authorization;if(auth)credentials.push(auth);});
+  await page.goto('/?login=1');
+  await expect(page.locator('#login-screen')).toBeVisible();
+  expect(await page.evaluate(()=>localStorage.getItem('ragna-tactics:session'))).toBeNull();
+  expect(credentials).toEqual([]);
+  await fill(page,'gmtest','gmtest123');
+  await page.locator('.login-submit').click();
+  await visibleGame(page);
+  expect(await page.evaluate(()=>Boolean(sessionStorage.getItem('ragna-tactics:session')))).toBe(true);
+  expect(await page.evaluate(()=>localStorage.getItem('ragna-tactics:session'))).toBeNull();
+  expect(credentials).not.toContain('Bearer legacy-test-bearer');
+  await page.reload();
+  await visibleGame(page);
+  const fresh=await context.newPage();
+  await fresh.goto('/?login=1');
+  await expect(fresh.locator('#login-screen')).toBeVisible();
+  expect(await fresh.evaluate(()=>sessionStorage.getItem('ragna-tactics:session'))).toBeNull();
+  expect(await fresh.evaluate(()=>localStorage.getItem('ragna-tactics:save:v1:traveler:1'))).toBe('existing checkpoint sentinel');
+  await fresh.close();
 });

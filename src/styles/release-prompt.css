@@ -1,0 +1,19 @@
+.release-prompt {
+  position: fixed;
+  inset: max(3.5rem, env(safe-area-inset-top)) .9rem auto auto;
+  z-index: 80;
+  width: min(23rem, calc(100vw - 1.8rem));
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: .45rem .65rem;
+  padding: .7rem .8rem;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  border-radius: 12px;
+  background: var(--panel, #20242c);
+  color: var(--text, #f4eee3);
+  box-shadow: 0 4px 22px #0006;
+}
+.release-prompt[hidden] { display: none; }
+.release-prompt p { margin: 0; grid-column: 1 / -1; line-height: 1.35; font-size: .86rem; }
+.release-prompt button { min-height: 34px; }
+.release-prompt button:last-child { justify-self: end; }

@@ -1,4 +1,6 @@
+import {createCloudSaveGuard,farmProgressKey,savedProgressKey} from './cloud-save-progress.js';
 import {createManualHotbar} from './manual-hotbar-ui.js';
+import {mountReleasePrompt} from './release-watch.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex} from './codex-index.js';
@@ -16,7 +18,7 @@ import {onFloor,projectedFloorAt} from './dungeon-navigation.js';
 import { acknowledgePoint } from './feedback.js';
 import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js';
 import { gmPanel } from './gm.js';
-import { getSession, setSession, clearSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout } from './auth.js';
+import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout } from './auth.js';
 import { renderLoginScreen, renderLoginLoading, poringRouteMarkup } from './login.js';
 import { pickPlayerSave, saveEnvelopeTime } from './player-save.js';
 import { accountCacheRealm } from './account-config.js';
@@ -29,12 +31,16 @@ const number = value => Math.floor(value).toLocaleString();
 const duration = seconds => seconds >= 3600 ? `${(seconds / 3600).toFixed(1)}h` : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
 let state, renderer, sprites, ready = false, writable = false, settling = false, selected = new Set(['c1', 'c2']);
 let mapTransition = null;
+let releaseSaving = false, stopReleasePrompt = () => {};
 let hovered = null, orderMode = null, coachDismissed = false, saveError = false, hiddenAt = null;
 let hiddenBudget = 0, resumeJob = false, resumeRetry = false;
 const hiddenNotices = new Set();
 // One player save per sign-in. Existing slots remain on disk and in cloud storage.
 let currentSession = null, currentKeys = saveKeysFor('guest', 1);
-let saveDirty = false, cloudSyncing = false, cloudWriteAllowed = false;
+let cloudSyncing = null, cloudWriteAllowed = false;
+let checkpointRevision = 0, cloudCheckpointRevision = -1, checkpointProgress = 0;
+let measuredFarmProgress = null;
+const cloudSaveGuard = createCloudSaveGuard(window);
 let gmConsole = null;
 let previewPointer = null;
 const radiusControl = $('hunt-radius');
@@ -208,10 +214,13 @@ modal.addEventListener('click',event=>{
 modal.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
 function issue(cmd, { close = false, quiet = false } = {}) {
+  if(releaseSaving) return false;
   if (!writable || settling || resumeJob || resumeRetry || document.hidden || (mapTransition && ['move', 'rally', 'focus'].includes(cmd.type))) return false;
+  const before = hasCloudProgress() ? savedProgressKey(state) : null;
   const ids = cmd.ids || [...selected];
   const message = command(state, { individual:ids.length === 1, ...cmd, ids });
   if (message) { error(message); return false; }
+  if (before !== null && before !== savedProgressKey(state)) noteCloudProgress(true);
   // Accepted movement/hunt orders pulse at their actual world destination —
   // deliberately distinct from the button press animation.
   if (cmd.point && ['move', 'rally'].includes(cmd.type)) renderer.pulseOrder(cmd.mapId || renderer.mapId, cmd.point, cmd.type);
@@ -223,38 +232,69 @@ function accountLabel() {
   if (!currentSession || currentSession.mode === 'test') return 'Saved on this device';
   return `Saved · ${currentSession.username}`;
 }
+function hasCloudProgress() {
+  return currentSession?.mode === 'cloud' && Boolean(currentSession.token) && !previewHost && !loginDemo;
+}
+function noteCloudProgress(explicit = false) {
+  if (!state || !hasCloudProgress()) return;
+  const measured = farmProgressKey(state);
+  if (explicit || (measuredFarmProgress !== null && measured !== measuredFarmProgress)) cloudSaveGuard.change();
+  measuredFarmProgress = measured;
+}
 function persist(checkpoint) {
-  if (!writable || !state || settling) return;
+  if (!writable || !state || settling) return false;
   // Closing a hidden tab must retain its last simulated checkpoint time.
+  noteCloudProgress();
   try {
     saveGame(localStorage, state, (typeof checkpoint === 'number' ? checkpoint : hiddenAt) ?? Date.now(), currentKeys);
-    saveError = false; saveDirty = true;
-    $('save-status').textContent = accountLabel();
+    saveError = false;
+    checkpointRevision++;
+    checkpointProgress = cloudSaveGuard.revision;
+    $('save-status').textContent = hasCloudProgress() && cloudSaveGuard.pending ? 'Saved on this device · cloud sync pending' : accountLabel();
     $('save-dot').style.background = '';
     lastSave = performance.now();
-  }
-  catch { if (!saveError) toast('Saving is unavailable. Export your save from Settings to keep your progress.'); saveError = true; $('save-status').textContent = 'Save unavailable — export your save'; $('save-dot').style.background = '#dfa18d'; }
-}
-// Cloud sync rides on the 1-minute autosave (and explicit Save now /
-// logout). Local saves still happen on every order, so a failed sync
-// never loses progress — it just stays local until the next minute.
-async function syncCloudSave(force = false) {
-  if (!currentSession || currentSession.mode !== 'cloud' || !currentSession.token || !state || !writable || !cloudWriteAllowed) return false;
-  if (!force && !saveDirty) return false;
-  if (cloudSyncing) return false;
-  cloudSyncing = true;
-  try {
-    const raw = localStorage.getItem(currentKeys.saveKey);
-    if (!raw) return false;
-    const envelope = JSON.parse(raw);
-    await cloudPutSave(getApiBase(localStorage), currentSession.token, currentSession.slot, envelope);
-    saveDirty = false;
-    $('save-status').textContent = accountLabel();
     return true;
-  } catch {
-    $('save-status').textContent = `${accountLabel()} · sync pending`;
-    return false;
-  } finally { cloudSyncing = false; }
+  }
+  catch { if (!saveError) toast('Saving is unavailable. Export your save from Settings to keep your progress.'); saveError = true; $('save-status').textContent = 'Save unavailable — export your save'; $('save-dot').style.background = '#dfa18d'; return false; }
+}
+function cloudReady() {
+  return currentSession?.mode === 'cloud' && currentSession.token && state && writable && cloudWriteAllowed;
+}
+function cloudCheckpointIsCurrent() {
+  return !saveError && cloudCheckpointRevision === checkpointRevision && !cloudSaveGuard.pending;
+}
+// One PUT per periodic/explicit save, never one per action or tab change.
+// An explicit flush waits for an older upload and can then send the latest local
+// checkpoint. An old response must not clear the warning for newer progress.
+async function syncCloudSave(force = false) {
+  if (!cloudReady() || saveError) return false;
+  while (cloudSyncing) {
+    if (!force) return false;
+    await cloudSyncing;
+  }
+  if (!cloudReady() || saveError) return false;
+  if (cloudCheckpointRevision === checkpointRevision) return cloudCheckpointIsCurrent();
+  const sentRevision = checkpointRevision, sentProgress = checkpointProgress;
+  const session = currentSession, keys = currentKeys;
+  const work = (async () => {
+    try {
+      const raw = localStorage.getItem(keys.saveKey);
+      if (!raw) return false;
+      const envelope = JSON.parse(raw);
+      const ack = await cloudPutSave(getApiBase(localStorage), session.token, session.slot, envelope);
+      if (session !== currentSession || keys !== currentKeys || ack?.ok !== true || ack.savedAt !== envelope.savedAt) return false;
+      cloudCheckpointRevision = sentRevision;
+      cloudSaveGuard.confirm(sentProgress);
+      $('save-status').textContent = cloudCheckpointIsCurrent() ? accountLabel() : `${accountLabel()} · sync pending`;
+      return cloudCheckpointIsCurrent();
+    } catch {
+      if (session === currentSession && keys === currentKeys) $('save-status').textContent = `${accountLabel()} · sync pending`;
+      return false;
+    }
+  })();
+  cloudSyncing = work;
+  try { return await work; }
+  finally { if (cloudSyncing === work) cloudSyncing = null; }
 }
 function updateSaveCountdown(now) {
   const el = $('save-countdown');
@@ -2735,12 +2775,14 @@ async function handleGmConsoleCommand(parsed) {
   return ok ? `Done: ${parsed.name}.` : 'Command failed — see the message above.';
 }
 async function logout() {
+  if(releaseSaving) return;
   persist();
   await syncCloudSave(true);
   if (currentSession?.mode === 'cloud' && currentSession.token) {
     await cloudLogout(getApiBase(localStorage), currentSession.token).catch(() => {});
   }
-  clearSession(localStorage);
+  cloudSaveGuard.enable(false); // Explicit sign-out already attempted a local and cloud save.
+  clearBrowserSession();
   location.reload();
 }
 function settings() {
@@ -3508,7 +3550,7 @@ $('import-file').onchange = async event => {
     if (file.size > 2_000_000) throw new Error('This file is too large to be a save.');
     const loaded = decodeSave(await file.text());
     showModal('Restore this save?', `<p>This replaces your current save with ${loaded.state.characters.length} adventurers and ${number(loaded.state.inventory.zeny)} Zeny. Export your current save first to keep a copy.</p><div class="modal-footer"><button data-modal-action="export">Export current save</button><button class="primary" id="confirm-import">Restore save</button></div>`);
-    $('confirm-import').onclick = async () => { closeModal(); state = loaded.state; selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
+    $('confirm-import').onclick = async () => { closeModal(); state = loaded.state; noteCloudProgress(true); selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
   } catch (err) { toast(err.message); }
 };
 let pointer = null, manualEnemyLock=null;
@@ -3820,14 +3862,17 @@ window.addEventListener('pagehide', persist);
 
 function frame(now) {
   requestAnimationFrame(frame);
+  if(releaseSaving){lastTime=now;return;}
   if (!ready || !state || document.hidden || settling || resumeJob || resumeRetry) { lastTime = now; return; }
   const elapsed = Math.min((now - lastTime) / 1000, 0.5);
   accumulator += elapsed; lastTime = now;
+  const advanced = accumulator >= STEP;
   while (accumulator >= STEP) {
     renderer.capturePositions(state);
     tick(state);
     accumulator -= STEP;
   }
+  if (advanced) noteCloudProgress();
   // Safety save when a unit changes maps (retreat arrival, expedition,
   // farm switch): meaningful progress lands between minute ticks.
   const mapSig = state.characters.map(c => c.mapId || '-').join('|');
@@ -3875,7 +3920,7 @@ function failure(message, recoverable = false) {
     div.append(retry);
     if (currentSession?.mode === 'cloud') {
       const signIn = document.createElement('button'); signIn.textContent = 'Back to sign in';
-      signIn.onclick = () => { clearSession(localStorage); location.reload(); };
+      signIn.onclick = () => { clearBrowserSession(); location.reload(); };
       div.append(signIn);
     }
     $('loading').append(div);
@@ -3897,6 +3942,45 @@ async function acquireWriter() {
     }).catch(() => resolve(false));
   });
 }
+function canSaveRelease() {
+  return ready && writable && !settling && !resumeJob && !resumeRetry && !document.hidden;
+}
+async function saveForRelease() {
+  if(releaseSaving||!canSaveRelease())return {ok:false};
+  releaseSaving=true;
+  const release=()=>{releaseSaving=false;};
+  let alarm;
+  try{
+    if(!persist())return {ok:false,release};
+    if(currentSession?.mode!=='cloud')return {ok:true,release};
+    // A hung sync must not lock the field indefinitely. The in-flight save may
+    // still finish; the player can retry once the account is reachable again.
+    const confirmed=await Promise.race([syncCloudSave(true),new Promise(resolve=>{
+      alarm=setTimeout(()=>resolve(false),9000);
+    })]);
+    return {ok:confirmed===true&&canSaveRelease(),release};
+  }catch{return {ok:false,release};}
+  finally{clearTimeout(alarm);}
+}
+function startReleasePrompt() {
+  stopReleasePrompt();
+  const revision=document.querySelector('meta[name="ragna-release"]')?.content;
+  // Demo-only stale revision exercises the real checkpoint/reload path
+  // without altering production behavior or touching a real player's save.
+  const demo=previewHost && currentSession?.mode==='test' && loginParams.get('update-preview')==='1';
+  stopReleasePrompt=mountReleasePrompt({
+    revision:demo ? (revision?.startsWith('0')?'1111111111111111':'0000000000000000') : revision,
+    banner:$('release-prompt'),isReady:canSaveRelease,saveForUpdate:saveForRelease,
+    navigate:url=>{
+      if(!canSaveRelease()||(currentSession?.mode==='cloud'&&!cloudCheckpointIsCurrent()))throw Error('Wait for the game to finish saving.');
+      if(demo){
+        const next=new URL(url);
+        next.searchParams.delete('update-preview');
+        location.replace(next.href);
+      }else location.replace(url);
+    },
+  });
+}
 function testLoginHost() {
   const host = location.hostname;
   return ['localhost','127.0.0.1','[::1]'].includes(host);
@@ -3907,6 +3991,7 @@ const previewHost = ['.ragna-t.pages.dev','.ragna-tactics.pages.dev']
 const loginDemo = previewHost || (testLoginHost() && loginParams.get('auth-preview') === '1');
 
 function showLogin(error = '') {
+  stopReleasePrompt();
   $('loading').hidden = true;
   renderLoginScreen($('login-screen'), {
     storage: localStorage, preview: loginDemo,
@@ -3928,7 +4013,7 @@ async function enterGame(session) {
   $('login-screen').hidden = true;
   const loading = $('loading');
   renderLoginLoading(loading, {phase: session.mode === 'cloud' ? 'Finding your save…' : 'Gathering your adventurers…'});
-  let localOnly = false;
+  let localOnly = false, acceptedCloudState = null;
   try {
     if (session.mode === 'cloud') {
       const api = getApiBase(localStorage);
@@ -3941,7 +4026,7 @@ async function enterGame(session) {
             player.username.toLowerCase() !== session.profileId) throw new Error('Save check unavailable.');
       } catch (err) {
         if (err.status === 401 || !session.token) {
-          clearSession(localStorage); currentSession = null;
+          clearBrowserSession(); currentSession = null;
           showLogin('Please sign in again to resume your adventure.');
           return;
         }
@@ -3953,7 +4038,7 @@ async function enterGame(session) {
         : named;
       currentSession = {...session, accountRealm, slot:chosen.slot, isGm:player?.isGm===true};
       currentKeys = chosen.keys;
-      setSession(localStorage,currentSession);
+      setBrowserSession(currentSession);
       writable = await acquireWriter();
       if (!writable) { failure('Your game is already open in another tab. Close that tab, then try again.'); return; }
 
@@ -3964,9 +4049,9 @@ async function enterGame(session) {
           const raw = JSON.stringify(cloud?.envelope);
           const remoteTime = saveEnvelopeTime(raw);
           if (remoteTime < 0) throw new Error('Could not read the saved game.');
+          acceptedCloudState = decodeSave(raw).state;
           if (saveEnvelopeTime(chosen.stored) < 0 || remoteTime > chosen.localTime) {
             // Check the complete save before touching any local checkpoint.
-            decodeSave(raw);
             if (chosen.localTime >= 0 && saveEnvelopeTime(chosen.stored) >= 0)
               localStorage.setItem(currentKeys.backupKey,chosen.stored);
             localStorage.setItem(currentKeys.saveKey,raw);
@@ -3981,7 +4066,7 @@ async function enterGame(session) {
     } else {
       // Preview/test profiles never touch the player's account or legacy saves
       // from another origin. Keep existing fixture keys for the regression suite.
-      setSession(localStorage, session); currentKeys = saveKeysFor(session.profileId, session.slot);
+      setBrowserSession(session); currentKeys = saveKeysFor(session.profileId, session.slot);
       writable = await acquireWriter();
       if (!writable) { failure('Your game is already open in another tab. Close that tab, then try again.'); return; }
     }
@@ -3996,14 +4081,18 @@ async function enterGame(session) {
     try { loaded = loadGame(localStorage, loadedAt, currentKeys); }
     catch (err) { failure(err.message, true); return; }
     state = loaded.state;
+    const unsyncedLocal = acceptedCloudState && savedProgressKey(acceptedCloudState) !== savedProgressKey(state);
+    noteCloudProgress(Boolean(unsyncedLocal));
     renderLoginLoading(loading, {phase:loaded.elapsed>0 ? 'Catching up on your adventure…' : 'Opening the expedition camp…'});
     syncAmbientMap(renderer.mapId);
     await Promise.all([settle(loaded.elapsed), renderer.fieldArt.select(renderer.mapId)]);
     ready = true; loading.hidden = true; renderUI();
+    cloudSaveGuard.enable(hasCloudProgress());
     if (document.hidden) markBackgroundCheckpoint(loadedAt); else persist();
     syncCloudSave(true);
     if (loaded.warning) toast(loaded.warning);
     if (localOnly) toast('Playing from your save on this device. Reload once your account is reachable to sync.');
+    startReleasePrompt();
     lastTime = performance.now(); requestAnimationFrame(frame);
   } catch (err) { ready = false; failure(err.message); console.error(err); }
 }
@@ -4011,7 +4100,7 @@ async function enterGame(session) {
 async function start() {
   if (loginDemo && (loginParams.get('auth-preview') === '1' || loginParams.get('skip-login') !== '1')) { showLogin(); return; }
   if (shouldSkipLogin(location.search)) { await enterGame(testSession()); return; }
-  const session = getSession(localStorage);
+  const session = getBrowserSession();
   if (session?.mode === 'cloud' && session.token) {
     const accountRealm = accountCacheRealm(getApiBase());
     if (accountRealm !== (session.accountRealm ?? null)) {

@@ -127,6 +127,34 @@ export function clearSession(storage) {
   try { storage.removeItem(SESSION_KEY); } catch { /* private mode */ }
 }
 
+// Browser authentication is scoped to one tab. Older builds stored bearer
+// tokens in persistent storage; purge only that legacy auth key, with no
+// token migration. Progress, backups and preferences stay in localStorage.
+function browserStorage(name) {
+  try { return globalThis[name]; } catch { return undefined; }
+}
+function browserSessionStores() {
+  return {tab:browserStorage('sessionStorage'),persistent:browserStorage('localStorage')};
+}
+export function getBrowserSession({tab,persistent}=browserSessionStores()) {
+  clearSession(persistent);
+  return getSession(tab);
+}
+export function setBrowserSession(session,{tab,persistent}=browserSessionStores()) {
+  clearSession(persistent);
+  // If this browser blocks storage, the signed-in page can still play with
+  // its in-memory auth state. A reload requires sign-in again.
+  try { return setSession(tab,session); }
+  catch {
+    const {apiBase: _oldOverride, ...clean} = session;
+    return clean;
+  }
+}
+export function clearBrowserSession({tab,persistent}=browserSessionStores()) {
+  clearSession(tab);
+  clearSession(persistent);
+}
+
 // Synthetic session for the automated browser suites that bypass the login
 // gate (shouldSkipLogin). Not a product path: no UI ever creates it, and it
 // keeps the legacy save keys so existing game tests boot unchanged.

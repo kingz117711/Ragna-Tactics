@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   validateUsername, validatePassword, validateEmail, profileIdFor, hashPassword, verifyPassword,
   cloudRegister, cloudGetSave,
-  getSession, setSession,
+  getSession, setSession, getBrowserSession, setBrowserSession, clearBrowserSession, SESSION_KEY,
   clearSession, testSession, getApiBase, shouldSkipLogin,
 } from '../src/auth.js';
 import {
@@ -153,4 +153,36 @@ test('legacy guild summaries read valid saves without writing a slot', () => {
   storage.setItem(saveKeysFor('aren', 1).saveKey, 'broken');
   assert.equal(guildSlotSummary(storage, 'aren', 1), null);
   assert.ok(encodeSave(createGame()).length > 0);
+});
+
+
+test('cloud browser sessions never carry forward the legacy local token or touch save keys', () => {
+  const tab=memory(), otherTab=memory(), persistent=memory(), stores={tab,persistent};
+  const old={mode:'cloud',username:'Traveler',profileId:'traveler',token:'old-token',slot:1};
+  const realmKeys=saveKeysFor('traveler',1,'https://accounts.example.test');
+  const saved=[[SAVE_KEY,'guest'],[BACKUP_KEY,'guestbackup'],[realmKeys.saveKey,'existing progress'],[realmKeys.backupKey,'existing backup']];
+  for(const [key,value] of saved) persistent.setItem(key,value);
+  setSession(persistent,old);
+  assert.equal(getBrowserSession(stores),null);
+  assert.equal(persistent.getItem(SESSION_KEY),null);
+  const next={...old,token:'new-token',accountRealm:'https://accounts.example.test',apiBase:'https://stale.example'};
+  setBrowserSession(next,stores);
+  assert.equal(getBrowserSession(stores)?.token,'new-token');
+  assert.equal(getBrowserSession(stores)?.accountRealm,next.accountRealm);
+  assert.equal(JSON.parse(tab.getItem(SESSION_KEY)).apiBase,undefined);
+  assert.equal(getBrowserSession({tab:otherTab,persistent}),null);
+  assert.equal(persistent.getItem(SESSION_KEY),null);
+  clearBrowserSession(stores);
+  assert.equal(getBrowserSession(stores),null);
+  for(const [key,value] of saved) assert.equal(persistent.getItem(key),value);
+});
+
+test('a storage-restricted tab never writes cloud authentication to persistent storage',()=>{
+  const persistent=memory();
+  const tab={getItem(){throw Error('blocked');},setItem(){throw Error('blocked');},removeItem(){throw Error('blocked');}};
+  const session={mode:'cloud',username:'Traveler',token:'in-memory-only',slot:1};
+  assert.equal(getBrowserSession({tab,persistent}),null);
+  assert.deepEqual(setBrowserSession(session,{tab,persistent}),session);
+  assert.equal(persistent.getItem(SESSION_KEY),null);
+  assert.doesNotThrow(()=>clearBrowserSession({tab,persistent}));
 });

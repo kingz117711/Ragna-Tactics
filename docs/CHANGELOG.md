@@ -1,5 +1,12 @@
 # Changelog
 
+## Sign-in, save protection and updates
+
+- Fresh game tabs sign in separately without clearing character saves.
+- Warn before closing a cloud game with progress that hasn't synced; keep the local checkpoint and minute save schedule.
+- Show a non-blocking update prompt. Save & reload checkpoints the game and confirms cloud saves before switching builds.
+
+
 ## Expedition UI and field combat update
 
 - Install the redesigned Atlas, World menu, Camp, Codex and character sheets, with Charcoal Glass and Clear Glass. Existing account, guild, potion, and save behavior stays in place.
