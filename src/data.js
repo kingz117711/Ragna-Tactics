@@ -285,6 +285,9 @@ for (const [id, definition] of Object.entries(RENEWAL_JOBS)) {
 const FAMILY_COMBAT_JOB = { knight:'knight', crusader:'crusader', wizard:'wizard', sage:'sage', hunter:'hunter', bard:'bard', dancer:'dancer', priest:'priest', monk:'monk', blacksmith:'blacksmith', alchemist:'alchemist', assassin:'assassin', rogue:'rogue' };
 export function combatJob(job) { return JOBS[job]?.combat || JOBS[job]?.mastery || FAMILY_COMBAT_JOB[JOBS[job]?.family] || job; }
 const CLASS_BUILD_VARIANTS = {
+  guillotineCross: [{ id:'gc-venom', name:'Venom Ambush', style:'frontline', rotation:'venom-ambush',
+    skills:['Venom Impression','Envenom','Grimtooth','Dark Illusion'],
+    skillIds:['venom_impression','envenom','grimtooth','dark_illusion'], resource:'SP' }],
   lordKnight: [{ id:'lk-sword', name:'Sword Berserker', style:'frontline', rotation:'bowling-bash',
     skills:['Two-Hand Quicken','Bowling Bash','Berserk'], resource:'SP' }],
   shadowChaser: [{ id:'sc-dagger', name:'Dagger Ambusher', style:'frontline', rotation:'debuff-control',

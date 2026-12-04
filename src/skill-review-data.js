@@ -7,6 +7,11 @@ import {customCombatAudioCatalog} from './custom-combat-audio.js';
 
 const fallbackVisuals=new Set(FX_IDS);
 const sourceNotes={
+  cart_remodeling:'Passive: strengthens Cart Tornado and Cart Cannon. No active effect or simulated cargo capacity.',
+  cart_tornado:'Three strikes around the Genetic. The ground arcs and upper wind are custom artwork, not the Ragnarok client’s animations.',
+  cart_boost:'Only the Genetic gains movement speed. The underfoot wind is custom, not original client art.',
+  echo_song:'The reference has a distinct original song but no standalone visual. Exact recording is not distributed.',
+  swing_dance:'Pink and white rises and an actor pulse are a Ragna Tactics vector adaptation of the reference, not the original texture. Exact recording is not distributed.',
   ninja_kagebunshin:'The Ragnarok skill is an actor shadow state; this Ragna variant has its own presentation.',
   cloaking:'The client reference changes actor state and plays the original Cloaking sound.',
   blitz_beat:'Combat replay shows the original falcon diving through the target and flying back.',
@@ -21,6 +26,8 @@ const sourceNotes={
   sight:'Uses the original five-frame sprite, orbiting and following the caster.',
   charge_arrow:'The checked Ragnarok reference shows a release flash and an impact. There is no separate flying arrow.',
   arrow_repel:'This shares the Charge Arrow release and impact in the checked reference, without a projectile between them.',
+  dark_illusion:'The real cast closes a clear ground gap, then strikes once. Existing fallback art, not a verified original skill animation.',
+  venom_impression:'The real cast applies Poison Vulnerable without weapon damage. The venom flourish uses existing fallback art.',
   cross_ripper_slasher:'Combat replay starts with a Rolling Cutter charge. The traveling blade reuses the current slash art while the original effect is still being sourced.',
   frost_nova:'Eight ice shards rise around the caster, reconstructed from the original ice texture.',
   judex:'Rising white rings play with the separate holy hit at the target.',
@@ -43,7 +50,7 @@ export function reviewSkill(id,definition=SKILLS[id]) {
   const visual=id==='edp'?'state':native?'native':custom?'custom':passive?'intrinsic':fallbackVisuals.has(definition?.fx)?'fallback':'missing';
   const audio=audioRoutes.hasBorrowedCombatAudio?.(id)?'borrowed':audioRoutes.hasOriginalCombatAudio(id)?'native':Object.hasOwn(customCombatAudioCatalog,id)?'custom':passive?'intrinsic':'missing';
   return {id,name:definition?.name||native?.label||soundRoutes[id]?.name||(id==='normal-attack'?'Normal attack':id.replaceAll('_',' ')),
-    owner:definition?JOBS[definition.job]?.name||definition.job:null,definition,native,custom,visual,audio,note:sourceNotes[id]??null,
+    owner:definition?[definition.job,...(definition.sharedJobs??[])].map(job=>JOBS[job]?.name||job).join(' / '):null,definition,native,custom,visual,audio,note:sourceNotes[id]??null,
     gap:visual==='fallback'||visual==='missing'||audio==='missing'};
 }
 export function reviewSkillsForJob(job,inherited=false) {

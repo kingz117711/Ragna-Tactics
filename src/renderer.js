@@ -1,3 +1,4 @@
+import {drawSwingDance} from './performer-fx.js';
 import {actorPoseForFx} from './skill-actor-presentation.js';
 import {isCompanionCue,HunterCompanions} from './hunter-companion.js';
 import {drawGroundSkillMarker} from './ground-skill-marker.js';
@@ -845,6 +846,12 @@ export class Renderer {
       const lifetime=wholeLife-delay, elapsed=wholeLife-e.life+frameRemainder-delay;
       if(elapsed<0||(e.kind==='skill-combo'&&elapsed>=lifetime))continue;
       const age=clamp(elapsed,0,lifetime);
+      if(e.fx==='swingDance'){
+        const dancer=characters.find(c=>c.id===e.actorFx?.id&&c.mapId===this.mapId);
+        const p=this.screen(dancer||e);
+        if(p.x>=-140&&p.x<=this.width+140&&p.y>=-100&&p.y<=this.height+140)
+          drawSwingDance(ctx,p,age,z,reduced);
+      }
       if(e.kind==='meteor-impact'){this.drawMeteorStage(e,age,true);continue;}
       if(e.customFx&&!isCompanionCue(e.customFx.id)){
         const p=this.screen(e.customFx),from=this.screen(e.customFx.from);
@@ -868,7 +875,7 @@ export class Renderer {
       if (point.x < -90 || point.x > this.width + 90 || point.y < -40 || point.y > this.height + 220) continue;
       if (e.kind !== 'loot' && (this.combatText === 'hidden' ||
         (this.combatText === 'highlights' && !emphasized && !['heal', 'skill', 'cast', 'danger'].includes(e.kind)))) continue;
-      if (e.fx) this.drawSkillFx(point, e.fx, age, z);
+      if (e.fx&&e.fx!=='swingDance') this.drawSkillFx(point, e.fx, age, z);
       if(e.hideActor&&age>=EFFECT_LIFETIME)continue;
       if(e.strikeActor&&age<.14&&!reduced&&this.impactDetail!==false){
         // Secondary sparks only on an existing contact; no extra hit events.
@@ -916,6 +923,7 @@ export class Renderer {
   // effect record and never touches the simulation.
   drawSkillFx(point, fx, age, z) {
     const ctx = this.ctx, reduced = this.reducedMotion.matches;
+    if(fx==='swingDance')return drawSwingDance(ctx,point,age,z,reduced);
     const t = clamp(age / (reduced ? 0.9 : 0.62), 0, 1);
     if (t >= 1) return;
     const color = flourishHex(fx, '#f2e6c8');

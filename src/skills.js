@@ -18,7 +18,7 @@ export const BUFF_SLOTS = 4;
 // Effect families the renderer can draw. Each skill's `fx` is one of these.
 export const FX_IDS = [
   'slash', 'pierce', 'burst', 'bolt', 'holy', 'heal', 'quake', 'gale', 'venom',
-  'frost', 'spark', 'guard', 'aura',
+  'frost', 'spark', 'guard', 'aura', 'swingDance',
   // Elemental and weapon-specific flourishes added with the full catalog.
   'fireBolt', 'iceBolt', 'lightningBolt', 'fireBall', 'firePillar', 'fireWall',
   'frostDiver', 'frostNova', 'stormGust', 'meteor', 'comet', 'jupitel', 'vermilion',

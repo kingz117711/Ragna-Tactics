@@ -1,3 +1,4 @@
+import {normalizePerformances} from './performance-support.js';
 import {METEOR_COUNT,METEOR_FALL,METEOR_GAP} from './meteor-storm.js';
 import {MINIBOSS_RESPAWN_SECONDS} from './field-respawn.js';
 import {areaSlotPoint,huntSlotCount,mapMonsterLimit} from './hunt-density.js';
@@ -197,6 +198,7 @@ export function validateState(s) {
     if (c.buffTimer === undefined) c.buffTimer = 0;
     if (c.buffAtk === undefined) c.buffAtk = 0;
     valid(finite(c.buffTimer, 0, 60) && finite(c.buffAtk, 0, 0.5));
+    normalizePerformances(c);
     valid(c.manualReviveReadyAt === undefined || finite(c.manualReviveReadyAt));
     valid(c.resurrectionReadyAt === undefined || finite(c.resurrectionReadyAt));
     if (c.cast === undefined) c.cast = null;

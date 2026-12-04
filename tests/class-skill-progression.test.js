@@ -111,3 +111,68 @@ test('Cross Ripper cannot spend nothing, gains damage from charges, and consumes
   assert.equal(replay.events.find(x=>x.sound==='cross_ripper_slasher').nativeFx.id,'soul_destroyer');
   assert.ok(createCombatReplay('aimed_bolt').damage>0);
 });
+
+test('both performer branches keep the same learnable Rainstorm, and preview its real cast',()=>{
+  for(const [job,existing,rank] of [['minstrel','clown_arrow',3],['wanderer','sorrow_dance',0]]){
+    const s=createGame(41),[c]=s.characters;
+    Object.assign(c,{job,jobLevel:45,skills:{[existing]:2,...(rank?{severe_rainstorm:rank}:{})},
+      activeSkill:existing,activeSkills:[existing]});
+    assert.equal(command(s,{type:'skill-learn',ids:[c.id],skillId:'severe_rainstorm'}),null);
+    c.activeSkill='severe_rainstorm';c.activeSkills=['severe_rainstorm',existing];
+    const r=decodeSave(encodeSave(s),Date.now()).state.characters[0];
+    assert.deepEqual(r.skills,{[existing]:2,severe_rainstorm:rank+1});
+    assert.deepEqual(r.activeSkills,['severe_rainstorm',existing]);
+    assert.ok(reviewSkillsForJob(job).some(row=>row.id==='severe_rainstorm'));
+    const replay=createCombatReplay('severe_rainstorm',job);
+    assert.ok(replay.damage>0);
+    assert.equal(replay.events.find(e=>e.sound==='severe_rainstorm').nativeFx.id,'severe_rainstorm');
+  }
+  assert.equal(defaultSkills('wanderer').activeSkill,'sorrow_dance');
+  assert.equal(canLearnSkill('gypsy','severe_rainstorm'),false);
+});
+
+test('Echo reduces incoming pressure through DEF, Swing speeds real intervals and movement; neither adds ATK',()=>{
+  const s=createGame(41),[minstrel,wanderer]=s.characters,mapId='meadow';
+  assert.equal(command(s,{type:'party',ids:[minstrel.id,wanderer.id],name:'Showtime'}),null);
+  for(const [c,job,skill] of [[minstrel,'minstrel','echo_song'],[wanderer,'wanderer','swing_dance']]){
+    Object.assign(c,{job,level:70,jobLevel:45,skills:{[skill]:5},activeSkills:[skill],activeSkill:skill,
+      autoBuffEnabled:false,tactics:{...c.tactics,autoSkill:false},attackTimer:60});
+    c.hp=stats(c).hp;c.sp=stats(c).sp;
+  }
+  assert.equal(command(s,{type:'deploy',ids:[minstrel.id,wanderer.id],mapId}),null);
+  Object.assign(minstrel,{x:-81,y:-36});Object.assign(wanderer,{x:-80,y:-36});
+  const originals=s.characters.map(stats);
+  assert.equal(command(s,{type:'skill',ids:[minstrel.id]}),null);
+  assert.equal(stats(wanderer).interval,originals[1].interval);
+  assert.equal(command(s,{type:'skill',ids:[wanderer.id]}),null);
+  for(const [i,c] of s.characters.entries()){
+    assert.ok(stats(c).def>originals[i].def);
+    assert.ok(stats(c).interval<originals[i].interval);
+    assert.ok(stats(c).speed>originals[i].speed);
+    assert.equal(stats(c).atk,originals[i].atk);
+  }
+  const loaded=decodeSave(encodeSave(s),Date.now()).state;
+  assert.ok(loaded.characters.every(c=>c.performances.echo_song&&c.performances.swing_dance));
+  assert.ok(s.effects.some(e=>e.text==='+DEF'));
+  assert.ok(!s.effects.some(e=>e.text==='+ATK'));
+  assert.equal(s.effects.filter(e=>e.fx==='swingDance').length,1);
+  assert.equal(s.effects.find(e=>e.fx==='swingDance').life0,1.5);
+  for(const c of loaded.characters){c.mapId=null;c.status='camp';c.order='idle';}
+  advance(loaded,24,{effects:false,idleMaps:new Set(Object.keys(s.maps))});
+  assert.ok(loaded.characters.every(c=>c.performances===undefined));
+  assert.equal(createCombatReplay('swing_dance').summary,'Swing Dance applied.');
+});
+
+test('procedural Swing Dance emits staggered pink and white rises and honors reduced motion',async()=>{
+  const {drawSwingDance}=await import('../src/performer-fx.js');
+  const frames=[];
+  const ctx={save(){},restore(){},translate(){},scale(){},beginPath(){},moveTo(){},
+    lineTo(){},closePath(){},fill(){frames.push(this.fillStyle);}};
+  assert.equal(drawSwingDance(ctx,{x:1,y:2},.1,.42),true);
+  assert.deepEqual([...new Set(frames)],['#fdf8ff']);
+  frames.length=0;drawSwingDance(ctx,{x:1,y:2},.61,.42);
+  assert.ok(frames.includes('#ff4c9b')&&frames.includes('#fff8fc'));
+  frames.length=0;drawSwingDance(ctx,{x:1,y:2},.61,.42,true);
+  assert.deepEqual(frames,Array(5).fill('#ffd6ec'));
+  assert.equal(drawSwingDance(ctx,{x:1,y:2},1.5,.42),false);
+});

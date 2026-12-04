@@ -1,3 +1,6 @@
+import {DARK_ILLUSION_CUE,darkIllusionLanding,venomExposureAtRank,venomMultiplier,VENOM_STATUS} from './gx-venom.js';
+import {SWING_DANCE_FX_SECONDS} from './performer-fx.js';
+import {isPerformance,performanceLabel,performancePower,applyPerformance,decayPerformances} from './performance-support.js';
 import {SOUL_DESTROYER_TRAVEL} from './ro-assassin-vfx.js';
 import {skillActorCue} from './skill-actor-presentation.js';
 import {companionCastCue,isCompanionCue} from './hunter-companion.js';
@@ -245,7 +248,8 @@ export function stats(c) {
 
   // RO Attack Speed (ASPD): 200 - interval * 50, capped at MAX_ASPD = 192 (0.16s / 6.25 hits/s).
   const baseAspd = 200 - job.interval * 50;
-  const speedPct = affix('speed') / 100 + passive.speed + setBonus('speed') / 100;
+  const swingDance = performancePower(c,'swing_dance');
+  const speedPct = affix('speed') / 100 + passive.speed + setBonus('speed') / 100 + swingDance;
   const rawAspd = baseAspd + totalAgi * 0.28 + totalDex * 0.07;
   const aspdExact = Math.min(MAX_ASPD, 200 - (200 - rawAspd) * Math.max(0.25, 1 - speedPct));
   const aspd = Math.min(MAX_ASPD, Math.round(aspdExact));
@@ -276,15 +280,16 @@ export function stats(c) {
   const matk = Math.round((statusMatk + equipMatk) * (1 + setBonus('matkPct') / 100));
 
   // RO Soft DEF + Hard DEF & Soft MDEF + Hard MDEF.
-  const softDef = job.def + Math.floor((c.level - 1) / 3) + Math.floor(totalVit / 2) + passive.def;
+  const baseSoftDef = job.def + Math.floor((c.level - 1) / 3) + Math.floor(totalVit / 2) + passive.def;
   const hardDef = item.def + (c.refine || 0) + gearDef + setBonus('def') + (CARDS[c.card]?.def || 0);
+  const softDef = baseSoftDef + Math.round((baseSoftDef+hardDef)*performancePower(c,'echo_song'));
   const def = Math.round((softDef + hardDef) * (1 + setBonus('defPct') / 100));
   const softMdef = totalInt + Math.floor(totalVit / 5) + Math.floor(totalDex / 5);
   const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef');
   const mdef = softMdef + hardMdef;
 
   const baseHp = Math.round((job.hp + (c.level - 1) * 14 + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + setBonus('hpPct') / 100));
-  return { ...job, speed: job.speed * 1.3, element, build, skill:spell,
+  return { ...job, speed: job.speed * 1.3 * (1 + cartBoostMoveBonus(c)) * (swingDance ? 1.03 + swingDance : 1), element, build, skill:spell,
     cost:learned ? learned.sp : job.cost, cooldown:learned ? learned.cooldown : job.cooldown,
     skillRank:learnedRankNow,
     skillFx:learned ? learned.fx : element ? ELEMENT_FX[element] || 'bolt' : null,
@@ -1411,7 +1416,7 @@ function applyCommand(s, cmd) {
       return null;
     }
     const build = selectedBuild(c.job, c.buildId);
-    const preferred = (build?.skills || []).filter(id => isActiveSkill(id) && !isBuffSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0);
+    const preferred = (build?.skillIds || build?.skills || []).filter(id => isActiveSkill(id) && !isBuffSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0);
     const allCombatActives = Object.keys(c.skills || {})
       .filter(id => isActiveSkill(id) && !isBuffSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0)
       .sort((a, b) => (jobTier(JOBS[SKILLS[b].job]) - jobTier(JOBS[SKILLS[a].job])) || (learnedRank(c, b) - learnedRank(c, a)) || ((SKILLS[b].sp || 0) - (SKILLS[a].sp || 0)));
@@ -2103,13 +2108,33 @@ function skillPowerBase(st, def, c) {
   const magical = def.element && def.element !== 'holy' && def.shape !== 'heal' && st.matk > st.atk * 0.9;
   return magical ? st.matk : st.atk;
 }
+const CART_BOOST_WINDOW = 18;
+function cartBoostMoveBonus(c) {
+  if (!c.mapId || c.hp <= 0 || c.order === 'retreat' || !canLearnSkill(c.job, 'cart_boost')) return 0;
+  const rank = learnedRank(c, 'cart_boost');
+  if (!rank) return 0;
+  // Reuse the existing saved cooldown clock; its last 10 seconds are recovery only.
+  return (c.skillTimers?.cart_boost || 0) > skillCooldownOf(SKILLS.cart_boost, rank) - CART_BOOST_WINDOW + 1e-6
+    ? (9 + 3 * rank) / 100 : 0;
+}
+function cartTornadoTarget(s, c, def, aimed) {
+  const pool = s.maps[c.mapId].monsters.filter(m => m.hp > 0 && fieldMvpAllows(m, c) &&
+    distance(c,m) <= def.radius + 1e-6 && clearFloorLine(c.mapId,c,m));
+  if (pool.includes(aimed)) return aimed;
+  return pool.sort((a,b)=>distance(c,a)-distance(c,b)||a.id.localeCompare(b.id))[0] || null;
+}
+function catalogCastReach(def, st) {
+  return st.range + (def.range || 0) + (def.shape === 'area' && def.id !== 'cart_cannon' ? (def.radius || 0) * 0.5 : 0);
+}
 function skillVictims(s, c, def, centre, reach) {
   const map = s.maps[c.mapId];
   const alive = map.monsters.filter(m => m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m));
   if (def.shape === 'strike') return alive.filter(m => m === centre).slice(0, 1);
   const radius = def.radius || 2.6;
-  const origin = def.range === 0 || def.shape === 'area' && def.radius >= 3.4 ? c : centre;
-  const pool = alive.filter(m => distance(m, origin) <= radius + (origin === c ? 0 : 0.4));
+  const origin = def.id === 'cart_cannon' ? centre : def.range === 0 || def.shape === 'area' && def.radius >= 3.4 ? c : centre;
+  const isCart = def.id === 'cart_tornado' || def.id === 'cart_cannon';
+  const pool = alive.filter(m => distance(m, origin) <= radius + (origin === c || isCart ? 0 : 0.4) &&
+    (!isCart || clearFloorLine(c.mapId,origin,m)));
   // Damage the intended target first, then everything close to it.
   pool.sort((a, b) => Number(b === centre) - Number(a === centre) || distance(a, centre) - distance(b, centre));
   return pool.slice(0, def.job === 'novice' ? 1 : AREA_TARGETS);
@@ -2122,6 +2147,7 @@ function applySkillStatus(s, c, def, m, rank) {
 }
 const activeBuffMap = new WeakMap();
 function hasSkillBuffActive(v, skillId, now) {
+  if(isPerformance(skillId))return performancePower(v,skillId)>0;
   if ((v.buffTimer || 0) <= 0) return false;
   const map = activeBuffMap.get(v);
   return map ? (map[skillId] || 0) > now : true;
@@ -2160,6 +2186,12 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const ripper=def.id==='cross_ripper_slasher';
   const ripperCharge=ripper?liveRollingCharge(s,c):0;
   if(ripper&&(!ripperCharge||!target||!clearFloorLine(c.mapId,c,target)))return false;
+  if (def.id === 'cart_boost') {
+    if (c.cast || !active(c) || c.order === 'retreat') return false;
+    finishCast(s, c, def, rank, cost, 'idle');
+    return true;
+  }
+  if (def.id === 'cart_tornado') target = cartTornadoTarget(s,c,def,target);
   const centre = target || { x: c.x, y: c.y, mapId: c.mapId };
   if (def.shape === 'heal') {
     const allies = (!canHealAllies(c) || def.id === 'first_aid' ? [c] : partyMembers(s, c))
@@ -2186,17 +2218,22 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     if (!allies.length) return false;
     // Automatic casts refresh per distinct buff skill instead of spamming every cooldown.
     if (!manual && allies.every(v => hasSkillBuffActive(v, def.id, s.time))) return false;
+    const performance=isPerformance(def.id);
     const duration = Math.min(60, 8 + rank * 2);
     const bonus = Math.min(0.5, skillValue(def, rank));
     for (const ally of allies) {
-      const rec = activeBuffMap.get(ally) || {};
-      rec[def.id] = s.time + duration;
-      activeBuffMap.set(ally, rec);
-      ally.buffTimer = Math.min(60, Math.max(ally.buffTimer || 0, duration));
-      ally.buffAtk = Math.min(0.5, Math.max(ally.buffAtk || 0, bonus));
+      if(performance){
+        applyPerformance(ally,def.id,rank,bonus);
+      }else{
+        const rec = activeBuffMap.get(ally) || {};
+        rec[def.id] = s.time + duration;
+        activeBuffMap.set(ally, rec);
+        ally.buffTimer = Math.min(60, Math.max(ally.buffTimer || 0, duration));
+        ally.buffAtk = Math.min(0.5, Math.max(ally.buffAtk || 0, bonus));
+      }
       recordSupport(s, c, ally);
       const native=nativeSkill(def.id)?.recipient ? nativeFxCue(def.id,c,ally) : null;
-      effect(s, c.mapId, ally.x, ally.y, '+ATK', 'skill', native||customSkillFx(def.id)?null:def.fx, native);
+      effect(s, c.mapId, ally.x, ally.y, performance?performanceLabel(def.id):'+ATK', 'skill', performance||native||customSkillFx(def.id)?null:def.fx, native);
     }
     if (def.shape === 'summon' && def.summon) {
       c.summon = { kind: def.summon, remaining: SUMMON_LIFETIME, power: 0.3 + rank * 0.06 };
@@ -2206,7 +2243,33 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     return true;
   }
   if (!target || target.mapId !== c.mapId || target.hp <= 0 || !sameFloorRoom(c.mapId,c,target)) return false;
-  if (distance(c, target) > st.range + (def.range || 0) + (def.shape === 'area' ? (def.radius || 0) * 0.5 : 0)) return false;
+  if(def.id==='dark_illusion'){
+    if(!fieldMvpAllows(target,c)||(!manual&&distance(c,target)<=st.range))return false;
+    const landing=darkIllusionLanding(c.mapId,c,target,st.range,rank);
+    if(!landing)return false;
+    const moved=distance(c,landing)>1e-6;
+    if(moved){
+      effect(s,c.mapId,c.x,c.y,'','fx','shadowCloak');
+      Object.assign(c,landing);
+    }
+    face(c,target);
+    const value=skillPowerBase(st,def,c)*skillValue(def,rank)+st.skillBonus+st.skillPower;
+    // Movement has already committed, so a normal miss still spends SP.
+    damage(s,c,target,value,st.range,'skill-hit',{origin:c,...(moved?{presentation:{delay:DARK_ILLUSION_CUE}}:{})});
+    finishCast(s,c,def,rank,cost,'attack',target);
+    return true;
+  }
+  if (def.id !== 'cart_tornado' && distance(c,target) > catalogCastReach(def,st)) return false;
+  if (def.id === 'cart_cannon' && !clearFloorLine(c.mapId,c,target)) return false;
+  if(def.id==='venom_impression'){
+    if(!fieldMvpAllows(target,c)||!clearFloorLine(c.mapId,c,target))return false;
+    const exposure=venomExposureAtRank(rank),previous=target.statuses?.[VENOM_STATUS];
+    if(!manual&&previous?.remaining>2&&previous.potency>=exposure.potency)return false;
+    face(c,target);
+    applyStatus(s,c,target,VENOM_STATUS,exposure.seconds,exposure.potency);
+    finishCast(s,c,def,rank,cost,'attack',target);
+    return true;
+  }
   if(def.id==='meteor_storm'){
     const raw=skillPowerBase(st,def,c)*skillValue(def,rank)+st.skillBonus+st.skillPower;
     const points=meteorLandingPoints(centre,c,p=>onFloor(c.mapId,p)&&sameFloorRoom(c.mapId,centre,p)&&clearFloorLine(c.mapId,centre,p));
@@ -2220,7 +2283,9 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const victims = skillVictims(s, c, def, centre, st.range);
   if (!victims.length) return false;
   const power = skillPowerBase(st, def, c);
-  const hits = skillHits(def, rank, def.maxRank);
+  const hits = def.id === 'cart_tornado' ? 3 : skillHits(def, rank, def.maxRank);
+  const remodelRank = def.id === 'cart_tornado' || def.id === 'cart_cannon' ? learnedRank(c, 'cart_remodeling') : 0;
+  const remodelBonus = remodelRank * (def.id === 'cart_tornado' ? .08 : .10);
   // A taunt drags attention onto the caster, like Provoke in RO.
   if (def.shape === 'taunt') {
     for (const m of victims) { m.targetId = c.id; m.threatLock = rank + 1; }
@@ -2240,14 +2305,17 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     for (let hit = 0; hit < hits; hit++) {
       if (m.hp <= 0) break;
       const pinnedBonus=def.id==='aimed_bolt'&&(m.statuses?.immobilize?.remaining>0||m.statuses?.freeze?.remaining>0) ? .45 : 0;
-      const value = (power * (skillValue(def, rank) + ripperCharge*0.26 + pinnedBonus) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower) * affinityMultiplier(def.element, m.kind);
+      const value = (power * (skillValue(def, rank) + ripperCharge*0.26 + pinnedBonus + remodelBonus) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower) * affinityMultiplier(def.element, m.kind) * venomMultiplier(m,def.element);
       const resolution=sonic?{}:null;
-      const hitReach=st.range+(def.shape==='strike' ? (def.range||0) : (def.radius||0));
+      const hitReach=def.id==='cart_tornado'||def.id==='cart_cannon' ? def.radius : st.range+(def.shape==='strike' ? (def.range||0) : (def.radius||0));
       const result=damage(s,c,m,value,hitReach,'skill-hit',
         sonic ? {actual:true,hideHit:true,resolution}
           : def.id==='th_throw_stone'?{hitPresentation:{delay:.2}}
           : (def.id==='soul_destroyer'||ripper)?{hitPresentation:{delay:SOUL_DESTROYER_TRAVEL}}
-          : wargImpact?{hitPresentation:{delay:wargImpact}}:null);
+          : wargImpact?{hitPresentation:{delay:wargImpact}}
+          : def.id==='cart_cannon'?{origin:centre}
+          : def.id==='cart_tornado'?{origin:c,hitPresentation:{delay:hit*.11}}
+          : null);
       if (!result) break;
       if(sonic){
         const prior=Math.round(total);
@@ -2277,7 +2345,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       m.timer = Math.max(m.timer, Math.min(3, Math.max(2, (def.statusTime || 2) * (1 + (rank - 1) * 0.06))));
     }
   }
-  if (!landed&&!ripper) return false;
+  if (!landed&&!ripper&&def.id!=='cart_tornado'&&def.id!=='cart_cannon') return false;
   if(def.id==='rolling_cutter'&&holdsKatar(c)){
     const count=Math.min(10,liveRollingCharge(s,c)+1);
     rollingCharge.set(c,{mapId:c.mapId,count,expires:s.time+30});
@@ -2304,7 +2372,8 @@ function finishCast(s, c, def, rank, cost, stance, impact = null, hits = 1) {
   const custom=route?null:customSkillFx(def.id);
   const at=(custom?.anchor==='target'?impact:c)||c;
   const customFx=custom?{id:def.id,x:at.x,y:at.y,from:{x:c.x,y:c.y},duration:custom.duration}:companionCastCue(def.id,c,impact);
-  effect(s, c.mapId, c.x, c.y, def.name, 'skill', route||native||customFx||def.id==='edp'?null:def.fx, native,def.id,{customFx,castMark,actorFx:skillActorCue(def.id,c.id),...(isCompanionCue(customFx?.id)?{duration:customFx.duration}:{}),...(def.id==='hiding'?{hideActor:c.id,duration:Math.min(60,8+rank*2)}:{})});
+  const feedbackAt=def.id==='venom_impression'&&impact?impact:c;
+  effect(s, c.mapId, feedbackAt.x, feedbackAt.y, def.name, 'skill', route||native||customFx||def.id==='edp'||def.id==='echo_song'?null:def.fx, native,def.id,{customFx,castMark,actorFx:skillActorCue(def.id,c.id),...(isCompanionCue(customFx?.id)?{duration:customFx.duration}:{}),...(def.id==='swing_dance'?{duration:SWING_DANCE_FX_SECONDS}:{}),...(def.id==='hiding'?{hideActor:c.id,duration:Math.min(60,8+rank*2)}:{})});
 }
 // The cast the AI should try next. Learned skills in the active slots come first,
 // then the build rotation's own family skills, then the legacy class rotation.
@@ -2313,7 +2382,7 @@ function rotationSkills(c) {
   if (!out.length && !(Array.isArray(c.activeSkills) && c.activeSkills.length === 0 && c.activeSkill === null)) {
     // No cast slotted: fall back to the build's suggested active skills that are learned.
     const build = selectedBuild(c.job, c.buildId);
-    for (const id of build?.skills || []) if (isActiveSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0) out.push(id);
+    for (const id of build?.skillIds || build?.skills || []) if (isActiveSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0) out.push(id);
   }
   return out;
 }
@@ -2324,6 +2393,11 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     if(id==='cross_ripper_slasher'&&(!liveRollingCharge(s,c)||!target||!clearFloorLine(c.mapId,c,target)))continue;
     const cost = skillCost(def, rank);
     if (c.sp < cost) continue;
+    if (def.id === 'cart_boost') return {id,def,rank,cost};
+    if (def.id === 'cart_tornado') {
+      if (cartTornadoTarget(s,c,def,target)) return {id,def,rank,cost};
+      continue;
+    }
     if (def.shape === 'revive') {
       if (resurrectionTarget(s, c, def)) return { id, def, rank, cost };
       continue;
@@ -2342,7 +2416,18 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     }
     if (!target && def.shape !== 'area') continue;
     if (!target || target.mapId !== c.mapId || target.hp <= 0) continue;
-    if (distance(c, target) > st.range + (def.range || 0) + (def.shape === 'area' ? (def.radius || 0) * 0.5 : 0)) continue;
+    if(id==='dark_illusion'){
+      if(fieldMvpAllows(target,c)&&(manual||distance(c,target)>st.range)&&darkIllusionLanding(c.mapId,c,target,st.range,rank))
+        return {id,def,rank,cost};
+      continue;
+    }
+    if(id==='venom_impression'){
+      if(!fieldMvpAllows(target,c)||!clearFloorLine(c.mapId,c,target))continue;
+      const previous=target.statuses?.[VENOM_STATUS];
+      if(!manual&&previous?.remaining>2&&previous.potency>=venomExposureAtRank(rank).potency)continue;
+    }
+    if (distance(c,target) > catalogCastReach(def,st) ||
+        (def.id === 'cart_cannon' && !clearFloorLine(c.mapId,c,target))) continue;
     return { id, def, rank, cost };
   }
   return null;
@@ -2369,8 +2454,8 @@ function resolveSkill(s, c, target, manual = false) {
     if (c.sp < 0) c.sp = 0;
     return true;
   }
-  // Do not turn a rejected charge-finisher into a generic class attack.
-  if(!st.element&&activeSkillId(c)==='cross_ripper_slasher')return false;
+  // Do not substitute a generic damaging cast when specific tactical casts fail.
+  if(!st.element&&['cross_ripper_slasher','dark_illusion','venom_impression','cart_tornado','cart_cannon','cart_boost'].includes(activeSkillId(c)))return false;
   if (!manual && st.castTime > 0 && c.sp < st.cost) return false;
   if (c.sp < st.cost) return false;
   if (c.cooldown > 0 && !manual) return false;
@@ -2476,6 +2561,7 @@ function tickCharacter(s, c, dt) {
   }
   if(!c.mapId||c.hp<=0)rollingCharge.delete(c);
   c.buffTimer = Math.max(0, (c.buffTimer || 0) - dt); if (c.buffTimer <= 0) c.buffAtk = 0;
+  decayPerformances(c,dt);
   const st = stats(c), tactics = effectiveTactics(c);
   if (!c.mapId) { c.stance = 'idle'; if (c.status !== 'down') { c.hp = Math.min(st.hp, c.hp + 12 * dt); c.sp = Math.min(st.sp, c.sp + 8 * dt); } return; }
   if (c.hp <= 0) {
@@ -2580,7 +2666,20 @@ function tickCharacter(s, c, dt) {
   // desired+0.45 can park melee units just outside reach, where both sides
   // stand frozen without ever resolving the attack.
   const closeTo = Math.min(desired + 0.45, st.range - 0.1);
-  if (!stationary && (d > closeTo || !clearFloorLine(c.mapId,c,target)) && (bossFocus || distance(target, anchor) <= leash)) { c.status = 'moving'; move(c, target, st.speed, dt); return; }
+  if (!stationary && (d > closeTo || !clearFloorLine(c.mapId,c,target)) && (bossFocus || distance(target, anchor) <= leash)) {
+    // Try the learned gap closer before normal pursuit; Hold never auto-dashes.
+    if(c.order!=='hold'&&!st.element&&tactics.autoSkill&&c.cooldown<=0&&d>st.range&&
+      rotationSkills(c).includes('dark_illusion')){
+      const rank=learnedRank(c,'dark_illusion');
+      if(rank>0&&castSkillDef(s,c,st,SKILLS.dark_illusion,rank,target)){
+        c.status='fighting';
+        return;
+      }
+    }
+    c.status='moving';
+    move(c,target,st.speed,dt);
+    return;
+  }
   if (!stationary && d < desired - 0.8 && role !== 'frontline') {
     const dx = c.x - target.x, dy = c.y - target.y, length = Math.hypot(dx, dy) || 1;
     const retreatPoint = { x: c.x + dx / length * Math.min(1.1, desired - d), y: c.y + dy / length * Math.min(1.1, desired - d) };
@@ -2674,12 +2773,13 @@ function tickMonster(s, map, m, dt) {
   const def = MONSTERS[m.kind];
   const atk = monsterAtk(m);
   let hardControlled = false, slowed = false;
+  const poisonMultiplier=venomMultiplier(m,'poison');
   for (const [key, activeStatus] of Object.entries(m.statuses || {})) {
     activeStatus.remaining -= dt;
     if (['poison', 'bleeding', 'burning'].includes(key) && activeStatus.potency > 0) {
       const contributor = s.characters.find(c => c.id === activeStatus.sourceId);
       if (contributor) recordContribution(m, contributor);
-      m.hp -= activeStatus.potency * dt;
+      m.hp -= activeStatus.potency * dt * (key==='poison'?poisonMultiplier:1);
       if (m.hp <= 0) { const source = s.characters.find(c => c.id === activeStatus.sourceId) || s.characters[0]; kill(s, m, source); return; }
     }
     if (['stun', 'freeze', 'stone'].includes(key) && activeStatus.remaining > 0) hardControlled = true;

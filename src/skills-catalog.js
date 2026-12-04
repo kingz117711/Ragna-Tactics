@@ -213,6 +213,8 @@ const raw = {
   soul_destroyer: defineSkill('soul_destroyer', { name: 'Soul Destroyer', job: 'assassinCross', maxRank: 10, unlock: [1, 6, 11, 16, 21, 26, 31, 36, 41, 46], sp: 22, cd: 8, power: 2, powerPer: 0.24, shape: 'strike', fx: 'soulBreaker', icon: 'soul', desc: 'A finishing strike that punishes a faltering enemy.' }),
   meteor_assault_cross: defineSkill('meteor_assault_cross', { name: 'Meteor Assault', job: 'assassinCross', maxRank: 10, unlock: [3, 8, 13, 18, 23, 28, 33, 38, 43, 48], sp: 20, cd: 6, power: 1.6, powerPer: 0.18, shape: 'area', radius: 3, fx: 'meteorCross', icon: 'impact', desc: 'A spinning assault that scatters a crowd.' }),
   edp: defineSkill('edp', { name: 'Enchant Deadly Poison', job: 'assassinCross', maxRank: 5, unlock: [10, 18, 26, 34, 42], sp: 26, cd: 20, shape: 'buff', power: 0.16, powerPer: 0.03, radius: 3, element: 'poison', fx: 'deadlyPoison', icon: 'poison', desc: 'Poison so potent it eats through anything.' }),
+  dark_illusion: defineSkill('dark_illusion', { name: 'Dark Illusion', job: 'guillotineCross', maxRank: 5, unlock: [3, 10, 17, 24, 31], prereq: [['cross_impact', 1]], sp: 14, cd: 9, power: 1, powerPer: 0, shape: 'strike', fx: 'backstab', icon: 'shadow', desc: 'Close 3–7 tiles as the skill ranks up, then strike once. Only works along a clear path.' }),
+  venom_impression: defineSkill('venom_impression', { name: 'Venom Impression', job: 'guillotineCross', maxRank: 5, unlock: [5, 12, 19, 26, 33], prereq: [['enchant_poison', 3]], sp: 14, cd: 11, power: 0, powerPer: 0, range: 3.5, shape: 'strike', status: 'venomExposure', fx: 'venom', icon: 'poison', desc: 'Mark one enemy for 8–16 seconds. Poison deals 10–30% more damage to it. The mark itself deals no damage.' }),
   cross_impact: defineSkill('cross_impact', { name: 'Cross Impact', job: 'guillotineCross', maxRank: 5, unlock: [1, 10, 20, 30, 40], prereq: [['sonic_blow', 10]], sp: 32, cd: 12, power: 2.6, powerPer: 0.35, shape: 'strike', status: 'bleeding', statusTime: 4, fx: 'crossImpact', icon: 'slash', desc: 'Two blades cross in a single blinding impact.' }),
   rolling_cutter: defineSkill('rolling_cutter', { name: 'Rolling Cutter', job: 'guillotineCross', maxRank: 5, unlock: [5, 12, 19, 26, 33], prereq: [['sonic_blow', 10]], sp: 28, cd: 9, power: 1.5, powerPer: 0.18, shape: 'area', radius: 3.4, status: 'bleeding', statusTime: 3, fx: 'rollingCutter', icon: 'spin', desc: 'Spin through the enemy line. A landed cast with a katar builds one charge for Cross Ripper Slasher.' }),
 
@@ -248,7 +250,9 @@ const raw = {
   apple_of_idun: defineSkill('apple_of_idun', { name: 'Apple of Idun', job: 'bard', maxRank: 10, unlock: [10, 14, 18, 22, 26, 30, 34, 38, 42, 46], sp: 20, cd: 20, shape: 'heal', power: 30, powerPer: 9, radius: 6, fx: 'idunApple', icon: 'apple', desc: 'An old song that restores the party’s health.' }),
   clown_arrow: defineSkill('clown_arrow', { name: 'Arrow Vulcan', job: 'clown', maxRank: 10, unlock: [1, 6, 11, 16, 21, 26, 31, 36, 41, 46], sp: 18, cd: 6, power: 2, powerPer: 0.22, hits: 3, shape: 'strike', fx: 'arrowVulcan', icon: 'arrow', desc: 'A perfected volley that never misses.' }),
   tarot_card: defineSkill('tarot_card', { name: 'Tarot Card of Fate', job: 'clown', maxRank: 5, unlock: [8, 16, 24, 32, 40], sp: 24, cd: 12, power: 1.7, powerPer: 0.22, shape: 'area', radius: 3.6, status: 'curse', statusTime: 4, fx: 'tarot', icon: 'card', desc: 'Draw a card and let fate strike the enemy.' }),
-  severe_rainstorm: defineSkill('severe_rainstorm', { name: 'Severe Rainstorm', job: 'minstrel', maxRank: 5, unlock: [1, 10, 20, 30, 40], sp: 32, cd: 12, power: 1.8, powerPer: 0.24, shape: 'area', radius: 4.4, fx: 'rainstorm', icon: 'storm', desc: 'Call down a storm of arrows and rain on the field.' }),
+  severe_rainstorm: defineSkill('severe_rainstorm', { name: 'Severe Rainstorm', job: 'minstrel', sharedJobs: ['wanderer'], maxRank: 5, unlock: [1, 10, 20, 30, 40], sp: 32, cd: 12, power: 1.8, powerPer: 0.24, shape: 'area', radius: 4.4, fx: 'rainstorm', icon: 'storm', desc: 'Call down a storm of arrows and rain on the field.' }),
+
+  echo_song: defineSkill('echo_song', { name:'Echo Song', job:'minstrel', maxRank:5, unlock:[6,14,22,30,38], sp:18, cd:19, shape:'buff', power:.08, powerPer:.04, radius:7, fx:'echoSong', icon:'note', desc:'Give nearby party members 8–24% physical DEF for 11–23 seconds. Does not raise ATK.' }),
 
   // Dancer
   dance_lesson: defineSkill('dance_lesson', { name: 'Dance Lesson', job: 'dancer', maxRank: 10, unlock: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19], shape: 'passive', passive: { matk: 3, sp: 6 }, icon: 'note', desc: 'Practice until every step carries power.' }),
@@ -259,6 +263,8 @@ const raw = {
   gypsy_card: defineSkill('gypsy_card', { name: 'Gypsy’s Kiss', job: 'gypsy', maxRank: 10, unlock: [1, 6, 11, 16, 21, 26, 31, 36, 41, 46], sp: 20, cd: 7, power: 1.9, powerPer: 0.2, shape: 'strike', status: 'stun', statusTime: 1.8, fx: 'gypsyKiss', icon: 'kiss', desc: 'A kiss that knocks a foe senseless.' }),
   sorrow_dance: defineSkill('sorrow_dance', { name: 'Sorrow Dance', job: 'wanderer', maxRank: 5, unlock: [1, 10, 20, 30, 40], sp: 30, cd: 12, power: 1.7, powerPer: 0.2, shape: 'area', radius: 4.2, status: 'curse', statusTime: 4, fx: 'sorrowDance', icon: 'dance', desc: 'A lament that saps the enemy’s will to fight.' }),
 
+  swing_dance: defineSkill('swing_dance', { name:'Swing Dance', job:'wanderer', maxRank:5, unlock:[6,14,22,30,38], sp:18, cd:19, shape:'buff', power:.07, powerPer:.02, radius:7, fx:'swingDance', icon:'dance', desc:'Nearby allies attack faster and move 10–18% faster for 11–23 seconds. Does not raise ATK.' }),
+
   // Alchemist
   learning_potion: defineSkill('learning_potion', { name: 'Learning Potion', job: 'alchemist', maxRank: 10, unlock: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19], shape: 'passive', passive: { hp: 18 }, icon: 'flask', desc: 'Every potion you brew works a little better.' }),
   acid_terror: defineSkill('acid_terror', { name: 'Acid Terror', job: 'alchemist', maxRank: 10, unlock: [1, 5, 9, 13, 17, 21, 25, 29, 33, 37], sp: 16, cd: 6, power: 1.6, powerPer: 0.18, shape: 'strike', status: 'poison', statusTime: 4, fx: 'acidSpray', icon: 'flask', desc: 'Hurl acid that eats through armour and flesh.' }),
@@ -267,7 +273,10 @@ const raw = {
   summon_flora: defineSkill('summon_flora', { name: 'Summon Flora', job: 'alchemist', maxRank: 5, unlock: [8, 14, 20, 26, 32], sp: 20, cd: 14, shape: 'summon', radius: 2, fx: 'summonFlora', summon: 'flora', icon: 'plant', desc: 'Grow a homunculus that fights beside you.' }),
   creator_acid: defineSkill('creator_acid', { name: 'Acid Demonstration', job: 'creator', maxRank: 10, unlock: [1, 6, 11, 16, 21, 26, 31, 36, 41, 46], sp: 24, cd: 8, power: 2, powerPer: 0.24, shape: 'strike', status: 'poison', statusTime: 5, fx: 'acidBomb', icon: 'flask', desc: 'A concentrated acid bomb that melts armour.' }),
   full_chemical_protection: defineSkill('full_chemical_protection', { name: 'Full Chemical Protection', job: 'creator', maxRank: 5, unlock: [8, 16, 24, 32, 40], sp: 26, cd: 16, shape: 'buff', power: 0.1, powerPer: 0.02, radius: 4.5, fx: 'chemicalProtection', icon: 'shield', desc: 'Protect the party’s gear from breakage.' }),
-  cart_cannon: defineSkill('cart_cannon', { name: 'Cart Cannon', job: 'genetic', maxRank: 5, unlock: [1, 10, 20, 30, 40], sp: 34, cd: 12, power: 2.1, powerPer: 0.26, shape: 'area', radius: 4, element: 'fire', fx: 'cartCannon', icon: 'cart', desc: 'Fire the cart’s cannon at the enemy line.' }),
+  cart_remodeling: defineSkill('cart_remodeling', { name: 'Cart Remodeling', job: 'genetic', maxRank: 5, unlock: [1, 2, 4, 10, 20], shape: 'passive', icon: 'cart', desc: 'Each rank strengthens Cart Tornado and Cart Cannon without changing other attacks.' }),
+  cart_tornado: defineSkill('cart_tornado', { name: 'Cart Tornado', job: 'genetic', maxRank: 10, unlock: [2, 5, 8, 12, 16, 20, 24, 29, 34, 40], prereq: [['cart_remodeling', 1]], sp: 18, spPer: 1, cd: 6.5, power: 1.0, powerPer: 0.10, hits: 3, shape: 'area', radius: 2.7, fx: 'cartSweep', icon: 'cart', desc: 'Three cart strikes against enemies immediately around you. Remodeling improves their damage.' }),
+  cart_boost: defineSkill('cart_boost', { name: 'Cart Boost', job: 'genetic', maxRank: 5, unlock: [6, 12, 20, 28, 36], prereq: [['cart_remodeling', 3]], sp: 18, cd: 28, shape: 'buff', power: 0, powerPer: 0, fx: 'windWalk', icon: 'cart', desc: 'Boost only your movement speed by 12–24% for 18 seconds. Does not increase ATK or attack speed.' }),
+  cart_cannon: defineSkill('cart_cannon', { name: 'Cart Cannon', job: 'genetic', maxRank: 5, unlock: [5, 10, 20, 30, 40], prereq: [['cart_remodeling', 2]], sp: 34, cd: 12, power: 2.1, powerPer: 0.26, shape: 'area', range: 4.5, radius: 4, element: 'fire', fx: 'cartCannon', icon: 'cart', desc: 'Fire a ranged shell that damages enemies around the target. Remodeling improves the shell’s damage.' }),
 
   // ==========================================================================
   // Expanded lines
@@ -448,6 +457,7 @@ export const SKILL_BUILDS = {
   ],
   guillotineCross: [
     { id: 'gc-impact', name: 'Cross Impact', style: 'frontline', rotation: 'hp-burst', skills: ['cross_impact', 'rolling_cutter'], lean: 'STR · AGI', blurb: 'Rolling Cutter in, Cross Impact out.' },
+    { id: 'gc-venom', name: 'Venom Ambush', style: 'frontline', rotation: 'venom-ambush', skills: ['venom_impression', 'envenom', 'grimtooth', 'dark_illusion'], lean: 'STR · AGI', blurb: 'Use Dark Illusion to close, then mark the target before applying poison.' },
     { id: 'gc-crit', name: 'Katar Storm', style: 'frontline', rotation: 'rapid-crit', skills: ['rolling_cutter', 'cross_ripper_slasher'], lean: 'AGI · LUK', blurb: 'Build Rolling Cutter charges, then spend them on Cross Ripper Slasher.' },
   ],
   rogue: [
@@ -484,7 +494,7 @@ export const SKILL_BUILDS = {
   ],
   minstrel: [
     { id: 'minstrel-storm', name: 'Rainstorm', style: 'ranged', rotation: 'arrow-volley', skills: ['severe_rainstorm', 'clown_arrow'], lean: 'DEX · INT', blurb: 'Rain arrows on everything, song on the way back.' },
-    { id: 'minstrel-song', name: 'Minstrel', style: 'support', rotation: 'party-enchant', skills: ['song_of_bravery', 'severe_rainstorm'], lean: 'INT · DEX', blurb: 'A concert the party survives because of.' },
+    { id: 'minstrel-song', name: 'Minstrel', style: 'support', rotation: 'party-enchant', skills: ['echo_song', 'song_of_bravery', 'severe_rainstorm'], lean: 'INT · DEX', blurb: 'Echo Song hardens the front line; Rainstorm covers the field.' },
   ],
   dancer: [
     { id: 'dancer-dance', name: 'Dance Support', style: 'support', rotation: 'party-enchant', skills: ['dance_of_vigour', 'focus_deadly'], lean: 'INT · DEX', blurb: 'Dance buffs for days.' },
@@ -495,8 +505,8 @@ export const SKILL_BUILDS = {
     { id: 'gypsy-dance', name: 'Dance Support', style: 'support', rotation: 'party-enchant', skills: ['dance_of_vigour', 'focus_deadly'], lean: 'INT · DEX', blurb: 'Support the party from the middle of the fight.' },
   ],
   wanderer: [
-    { id: 'wanderer-sorrow', name: 'Sorrow', style: 'control', rotation: 'debuff-control', skills: ['sorrow_dance', 'gypsy_card'], lean: 'INT · DEX', blurb: 'Curse everything, then finish with kisses.' },
-    { id: 'wanderer-dance', name: 'Wanderer', style: 'support', rotation: 'party-enchant', skills: ['dance_of_vigour', 'sorrow_dance'], lean: 'INT · VIT', blurb: 'Debuff and buff at the same time.' },
+    { id: 'wanderer-sorrow', name: 'Sorrow', style: 'control', rotation: 'debuff-control', skills: ['sorrow_dance', 'severe_rainstorm', 'gypsy_card'], lean: 'INT · DEX', blurb: 'Curse the pack, then blanket it with Rainstorm.' },
+    { id: 'wanderer-dance', name: 'Wanderer', style: 'support', rotation: 'party-enchant', skills: ['swing_dance', 'dance_of_vigour', 'sorrow_dance'], lean: 'INT · VIT', blurb: 'Swing Dance speeds attacks and movement; Sorrow weakens the pack.' },
   ],
   alchemist: [
     { id: 'alch-acid', name: 'Acid Bomber', style: 'ranged', rotation: 'rapid-poison', skills: ['acid_terror', 'demonstration'], lean: 'INT · DEX', blurb: 'Acid Terror the target, Demonstration the pack.' },
@@ -507,7 +517,7 @@ export const SKILL_BUILDS = {
     { id: 'creator-support', name: 'Chemical Guard', style: 'support', rotation: 'party-enchant', skills: ['full_chemical_protection', 'potion_pitcher'], lean: 'INT · VIT', blurb: 'Keep the party’s gear intact and their HP up.' },
   ],
   genetic: [
-    { id: 'genetic-cannon', name: 'Cart Cannon', style: 'ranged', rotation: 'mech-artillery', skills: ['cart_cannon', 'creator_acid'], lean: 'INT · DEX', blurb: 'Cart Cannon the field, acid the leftovers.' },
+    { id: 'genetic-cannon', name: 'Cart Cannon', style: 'ranged', rotation: 'mech-artillery', skills: ['cart_cannon', 'creator_acid', 'cart_tornado'], lean: 'INT · DEX', blurb: 'Cart Cannon the field, acid the leftovers.' },
     { id: 'genetic-support', name: 'Genetic Support', style: 'support', rotation: 'heal-buff-cleanse', skills: ['potion_pitcher', 'cart_cannon'], lean: 'INT · VIT', blurb: 'Support alchemy with artillery backup.' },
   ],
   superNovice: [

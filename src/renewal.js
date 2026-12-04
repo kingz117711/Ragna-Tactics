@@ -168,6 +168,7 @@ export const BUILD_FAMILIES = {
 
 export const STATUS_EFFECTS = {
   poison: { label: 'Poison', family: 'damage-over-time', refresh: 'strongest', control: false },
+  venomExposure: { label: 'Poison Vulnerable', family: 'poison-vulnerability', refresh: 'strongest', control: false },
   bleeding: { label: 'Bleeding', family: 'damage-over-time', refresh: 'strongest', control: false },
   stun: { label: 'Stun', family: 'hard-control', refresh: 'longest', control: true },
   freeze: { label: 'Frozen', family: 'hard-control', refresh: 'longest', control: true },

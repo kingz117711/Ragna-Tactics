@@ -1,3 +1,4 @@
+import {GENETIC_CART_FX,drawGeneticCartFx} from './genetic-cart-vfx.js';
 // Ragna Tactics custom skills only. Draws locally authored vector FX, not Ragnarok Online assets.
 const R=Object.freeze({
  meteor_assault:['Meteor Knee','target',.57],
@@ -22,6 +23,7 @@ const R=Object.freeze({
 });
 export const CUSTOM_SKILL_FX_IDS=Object.freeze(Object.keys(R));
 export function customSkillFx(id){
+ if(Object.hasOwn(GENETIC_CART_FX,id))return GENETIC_CART_FX[id];
  if(!Object.hasOwn(R,id))return null;
  const [label,anchor,duration]=R[id];
  return {label,anchor,duration,origin:'Custom'};
@@ -339,7 +341,8 @@ export function drawCustomSkillFx(ctx,id,{x,y,from,elapsed,camera=1,reduced=fals
   ctx.translate(x,y);ctx.scale(z,z);
   ctx.globalCompositeOperation='source-over';
   ctx.lineCap='round';ctx.lineJoin='round';
-  paint[id](ctx,drawP,a,fx,fy,reduced);
+  if(Object.hasOwn(GENETIC_CART_FX,id))drawGeneticCartFx(ctx,id,drawP,a,reduced);
+  else paint[id](ctx,drawP,a,fx,fy,reduced);
  } finally {ctx.restore();}
  return true;
 }

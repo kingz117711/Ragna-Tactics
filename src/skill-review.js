@@ -1,5 +1,6 @@
 import {reviewJobs,reviewSkillsForJob,coverageLabels} from './skill-review-data.js';
 import {HunterCompanions} from './hunter-companion.js';
+import {SWING_DANCE_FX_SECONDS} from './performer-fx.js';
 import {createCombatReplay,hasCombatReplay,companionReplay,directionalAssassinReplay} from './skill-review-combat.js';
 import {Renderer} from './renderer.js';
 import {Sprites} from './sprites.js';
@@ -98,6 +99,7 @@ function cast(row,elapsed,caster=source,victim=target) {
   }
 }
 function duration(row) {
+  if(row.id==='swing_dance')return SWING_DANCE_FX_SECONDS;
   if(row.id==='meteor_storm'&&row.native)return METEOR_FALL+.8+(METEOR_COUNT-1)*METEOR_GAP;
   return nativeFxCue(row.id,source,target,row.definition?.hits||1)?.duration||row.custom?.duration||(reduced.matches ? .9 : .62);
 }
@@ -169,7 +171,7 @@ async function playEffect() {
       const motion=looks.motion&&pose.motion==='attack'?'unarmed-'+looks.motion:pose.motion;
       const spin=row.id==='rolling_cutter'&&replay.events.find(event=>event.nativeFx?.id==='rolling_cutter');
       const direction=spin?rollingCutterDirection(replay.direction,age-spin.at,reduced.matches):replay.direction;
-      base(motion==='idle'?null:pose.clock,replay.casterPoint,replay.targetPoint,motion,looks.alpha,direction);
+      base(motion==='idle'?null:pose.clock,replay.casterPointAt?.(age,reduced.matches)??replay.casterPoint,replay.targetPoint,motion,looks.alpha,direction);
       for(const cue of statusCues)if(cue.at<=age&&!heard.has(cue.id)){
         heard.add(cue.id);
         void unlocking.then(ready=>{if(ready&&playEpoch===ticket)void audio.play(cue.sound);});
