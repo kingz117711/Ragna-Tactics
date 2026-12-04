@@ -1,3 +1,4 @@
+import { purgeExpiredWorldMessages, worldChatRoute } from './world-chat.js';
 // Ragna Tactics account + cloud-save API (Cloudflare Worker + D1).
 //
 // Deploy with:  wrangler d1 create ragna-tactics-db   (once)
@@ -198,6 +199,9 @@ async function readJson(request) {
 }
 
 export default {
+  async scheduled(_event, env) {
+    if (env.DB && env.WORLD_CHAT_RETENTION === '1') await purgeExpiredWorldMessages(env.DB);
+  },
   async fetch(request, env) {
     const headers = corsHeaders(request, env);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
@@ -208,6 +212,11 @@ export default {
 
     try {
       if (path === '/health' && request.method === 'GET') return json({ ok: true }, 200, headers);
+
+      if (path === '/world-chat' && env.WORLD_CHAT_ENABLED === '1') {
+        const user = await userForToken(db, bearerToken(request));
+        return await worldChatRoute({request, url, db, user, json, headers});
+      }
 
       if (path === '/auth/register' && request.method === 'POST') {
         const { username, password, email } = await readJson(request);
@@ -262,7 +271,7 @@ export default {
         const user = await userForToken(db, bearerToken(request));
         if (!user) return json({ error: 'Not signed in.' }, 401, headers);
         const singlePlayer = await isSingleSaveAccount(db, user.id);
-        return json({ username: user.username, isGm: user.isGm === 1, ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env) ? { saveCodec:GZIP_SAVE_CODEC } : {}) }, 200, headers);
+        return json({ username: user.username, isGm: user.isGm === 1, ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}) }, 200, headers);
       }
 
       if (path === '/saves' && request.method === 'GET') {

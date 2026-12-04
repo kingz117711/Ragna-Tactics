@@ -242,6 +242,19 @@ export function cloudListSaves(apiBase, token, fetchImpl) {
   return apiJson(apiBase, '/saves', { token, fetchImpl });
 }
 
+export function cloudWorldFeed(apiBase, token, after = 0, fetchImpl = null) {
+  const query = Number.isSafeInteger(after) && after > 0 ? '?after=' + after : '';
+  return apiJson(apiBase, '/world-chat' + query, {token, fetchImpl});
+}
+
+export function cloudWorldPost(apiBase, token, text, fetchImpl = null) {
+  return apiJson(apiBase, '/world-chat', {method:'POST', token, body:{text}, fetchImpl});
+}
+
+export function cloudWorldRemove(apiBase, token, id, fetchImpl = null) {
+  return apiJson(apiBase, '/world-chat?id=' + encodeURIComponent(id), {method:'DELETE', token, fetchImpl});
+}
+
 export function cloudGetSave(apiBase, token, slot, fetchImpl) {
   return apiJson(apiBase, `/saves/${slot}`, { token, fetchImpl });
 }

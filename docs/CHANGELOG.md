@@ -1,5 +1,9 @@
 # Changelog
 
+## Shared World Chat (off until enabled)
+
+- Connect the existing World tab to a signed-in shared feed. Keep local notes, Guild, Whisper, and existing saves separate.
+
 ## Sign-in, save protection and updates
 
 - Fresh game tabs sign in separately without clearing character saves.
