@@ -24,6 +24,7 @@
         <div class="checks">
           <label><input id="review-inherited" type="checkbox" checked> Include inherited skills</label>
           <label><input id="review-gaps" type="checkbox"> Show coverage gaps only</label>
+          <label><input id="review-matches-only" type="checkbox"> Only Prontera Grind matches</label>
         </div>
         <p id="review-lineage" class="review-lineage" hidden></p>
         <output id="review-count" role="status"></output>
@@ -42,7 +43,26 @@
         <label id="review-detail-control" hidden><input id="review-detail" type="checkbox" checked> Extra impact sparks</label>
         <label><input id="review-together" type="checkbox"> Include sound with effect</label>
       </div>
-      <div class="stage"><canvas id="review-stage" width="640" height="348" aria-label="Skill effect demonstration"></canvas></div>
+      <div class="review-stages">
+        <div><strong class="compare-side-name">A · Ragna Tactics</strong><div class="stage"><canvas id="review-stage" width="640" height="348" aria-label="Skill effect demonstration"></canvas></div></div>
+        <div id="review-prontera" hidden><strong class="compare-side-name">B · Prontera Grind</strong><div class="stage prontera-canvas"><canvas width="640" height="348" aria-label="Prontera Grind spell stage"></canvas></div></div>
+      </div>
+      <section class="review-ab" aria-label="Compare with Prontera Grind">
+        <h3>Compare effects</h3>
+        <p id="review-match"></p>
+        <div class="actions">
+          <button id="review-play-both" type="button" disabled>Play both</button>
+          <button id="review-play-prontera" type="button" disabled>Play Prontera Grind</button>
+          <button data-fx-choice="ragna" type="button" disabled>Keep Ragna</button>
+          <button data-fx-choice="prontera" type="button" disabled>Pick Prontera</button>
+          <button data-fx-choice="clear" type="button" disabled>Clear choice</button>
+        </div>
+        <label class="review-extra">More effects (no confirmed Ragna match)<select id="review-prontera-only"></select></label>
+        <p>Prontera Grind is a visual-only replay. Your picks stay in this browser until you copy them.</p>
+        <button id="review-copy-picks" type="button">Copy my choices</button>
+        <p id="review-pick-status" role="status"></p>
+        <textarea id="review-picks" rows="4" aria-label="Effect choices" readonly hidden></textarea>
+      </section>
       <p id="review-feedback" role="status">Choose a skill to view its presentation.</p>
     </section>
   </div>

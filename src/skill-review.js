@@ -1,3 +1,4 @@
+import {selectComparison,comparisonBackground,connectComparison,stopComparison,hasComparison} from './skill-review-compare.js';
 import {drawCometReleaseFloor} from './mage-release-fx.js';
 import {reviewJobs,reviewSkillsForJob,coverageLabels} from './skill-review-data.js';
 import {COUNTER_KICK_FX,drawCounterKickFloor,drawCounterKickUpper} from './source-timed-fx.js';
@@ -78,6 +79,7 @@ function base(elapsed=null,caster=source,victim=target,pose='attack',alpha=1,dir
     targets.monster(ctx,{kind:'poring',direction:direction===2?6:2,stance:'idle'},0,1.07);
     ctx.restore();
   }
+  comparisonBackground(stage);
 }
 const hasArt=row=>row&&['native','custom','fallback','state','companion','reuse','adapted'].includes(row.visual);
 const hasSound=row=>row&&['native','borrowed','custom','synthesized'].includes(row.audio);
@@ -137,7 +139,7 @@ async function playSound(row,unlock) {
   if(ticket===audioEpoch&&selected===row)
     feedback(success?`Playing ${words[row.audio].toLowerCase()} sound.`:'Sound did not play. Retry after the samples finish loading.');
 }
-async function playEffect() {
+async function playEffect(onReady) {
   const row=selected;
   if(!hasArt(row))return;
   const ticket=++playEpoch;
@@ -149,6 +151,7 @@ async function playEffect() {
   feedback('Loading effect…');
   if(!await warm(row)){
     if(ticket===playEpoch)feedback('The routed artwork did not load.');
+    if(onReady)throw Error('Ragna Tactics artwork did not load; use Play Prontera Grind to replay B alone.');
     return;
   }
   if(ticket!==playEpoch)return;
@@ -168,6 +171,7 @@ async function playEffect() {
   const end=replay?.end??duration(row),started=performance.now(),heard=new Set();
   const statusCues=playsStatus?replay?.events.filter(e=>e.sound==='blind-status')??[]:[];
   $('play').textContent='Replay effect';
+  onReady?.();
   function frame(now){
     if(ticket!==playEpoch)return;
     const age=(now-started)/1000;
@@ -214,6 +218,7 @@ async function playEffect() {
   raf=requestAnimationFrame(frame);
 }
 function playBasicAttack(){
+  stopComparison();
   if(!drawAvatar)return;
   stop();
   const ticket=playEpoch,startTime=performance.now();
@@ -233,7 +238,7 @@ function playBasicAttack(){
   raf=requestAnimationFrame(swing);
 }
 function viewer(row){
-  stop();selected=row;delete stage.dataset.replayMode;
+  stop();selected=row;selectComparison(row);delete stage.dataset.replayMode;
   $('mode').hidden=!hasCombatReplay(row?.id)||row?.visual==='companion';
   $('aim-control').hidden=!directionalAssassinReplay(row?.id);
   $('detail-control').hidden=row?.id!=='sonic_blow';
@@ -266,7 +271,7 @@ function update(preferred=selected?.id,reset=false){
   index=($('inherited').checked?full:reviewSkillsForJob(job,false))
     .sort((a,b)=>Number(own(b))-Number(own(a)));
   const term=$('search').value.trim().toLowerCase();
-  const list=index.filter(r=>(!term||`${r.name} ${r.id}`.toLowerCase().includes(term))&&(!$('gaps').checked||r.gap));
+  const list=index.filter(r=>(!term||`${r.name} ${r.id}`.toLowerCase().includes(term))&&(!$('gaps').checked||r.gap)&&(!$('matches-only').checked||hasComparison(r.id)));
   const row=list.find(r=>r.id===preferred)||list.find(r=>own(r)&&hasArt(r))||list.find(r=>hasArt(r))||list[0]||null;
   $('count').textContent=`${list.length} / ${index.length} skills · ${index.filter(r=>r.visual==='native').length} original art · ${index.filter(r=>r.visual==='custom').length} custom art`;
   $('list').innerHTML=list.map(r=>`<li><button class="skill-row" type="button" data-review-skill="${esc(r.id)}" aria-pressed="${r.id===row?.id}"><span><strong>${esc(r.name)}</strong><small>${esc(r.owner||'Runtime cue')}${r.definition&&!own(r)?' · Inherited':''}</small></span><span class="code-tags">${badge(r.visual,'Art: '+words[r.visual])}${badge(r.audio,'Sound: '+words[r.audio])}</span></button></li>`).join('');
@@ -284,7 +289,7 @@ $('featured').addEventListener('click',event=>{
   const button=event.target.closest('[data-review-jump]');
   if(!button)return;
   $('job').value=button.dataset.job;
-  $('gaps').checked=false;$('search').value='';
+  $('gaps').checked=false;$('matches-only').checked=false;$('search').value='';
   update(button.dataset.reviewJump,true);
   const url=new URL(location.href);
   url.searchParams.set('job',button.dataset.job);
@@ -294,8 +299,10 @@ $('featured').addEventListener('click',event=>{
 $('job').onchange=()=>update(null,true);
 $('inherited').onchange=()=>update();
 $('gaps').onchange=()=>update();
+$('matches-only').onchange=()=>update();
 $('search').oninput=()=>update();
-$('play').onclick=()=>void playEffect();
+$('play').onclick=()=>{stopComparison();void playEffect();};
+connectComparison(onReady=>playEffect(onReady),()=>{if(!raf)base();});
 $('swing').onclick=playBasicAttack;
 $('audio').onclick=()=>{if(hasSound(selected))void playSound(selected,audio.unlock());};
 update(params.get('skill'),true);
