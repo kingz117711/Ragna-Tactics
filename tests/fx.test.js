@@ -50,7 +50,10 @@ test('every skill catalog entry names a flourish the renderer knows', () => {
     assert.ok(FX_IDS.includes(def.fx), `${id} uses a known flourish (${def.fx})`);
     assert.ok(def.name && def.text, `${id} has readable copy`);
     assert.ok(def.maxRank >= 1 && def.unlock.length === def.maxRank);
-    assert.ok(def.sp > 0 && def.cooldown > 0);
+    // Warg Mastery is a summon toggle, not a paid attack.
+    if (id === 'warg_mastery') assert.equal(def.sp, 0);
+    else assert.ok(def.sp > 0, `${id} has a positive SP cost`);
+    assert.ok(def.cooldown > 0, `${id} has a positive cooldown`);
     assert.ok(['strike', 'area', 'heal', 'buff'].includes(def.kind));
     if (def.kind === 'area') assert.ok(def.radius > 0, `${id} area skills need a radius`);
   }

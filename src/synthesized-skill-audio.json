@@ -1,0 +1,482 @@
+{
+  "ac_owl": {
+    "description": "focused bow and precise stop",
+    "samples": [
+      {
+        "file": "synthesized/ac_owl.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "holy_light": {
+    "description": "small luminous pulse with three bright partials",
+    "samples": [
+      {
+        "file": "synthesized/holy_light.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "th_throw_stone": {
+    "description": "audible pebbled contact after the 200ms arc",
+    "samples": [
+      {
+        "file": "synthesized/th_throw_stone.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "pierce": {
+    "description": "lean steel shot through one target",
+    "samples": [
+      {
+        "file": "synthesized/pierce.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "rune_mastery": {
+    "description": "etched rune tick and short controlled burst",
+    "samples": [
+      {
+        "file": "synthesized/rune_mastery.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "shield_charge": {
+    "description": "armored rush followed by a broad rim clunk",
+    "samples": [
+      {
+        "file": "synthesized/shield_charge.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "divine_protection_crusader": {
+    "description": "upright open shield chord",
+    "samples": [
+      {
+        "file": "synthesized/divine_protection_crusader.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "devotion": {
+    "description": "soft joined-tone tether",
+    "samples": [
+      {
+        "file": "synthesized/devotion.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "basilica": {
+    "description": "low sanctuary chord and short dome resonance",
+    "samples": [
+      {
+        "file": "synthesized/basilica.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "comet": {
+    "description": "descending body, heavy landing and ember tail",
+    "samples": [
+      {
+        "file": "synthesized/comet.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "cast_cancel": {
+    "description": "brief rising cast cut sharply short",
+    "samples": [
+      {
+        "file": "synthesized/cast_cancel.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "dispell": {
+    "description": "descending seal breaking into two dry particles",
+    "samples": [
+      {
+        "file": "synthesized/dispell.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "magnetic_earth": {
+    "description": "low gathering field and gravel lock",
+    "samples": [
+      {
+        "file": "synthesized/magnetic_earth.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "double_casting": {
+    "description": "two paired arcane flicks, not extra damage events",
+    "samples": [
+      {
+        "file": "synthesized/double_casting.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "ankle_snare": {
+    "description": "corded setup and small spring closure",
+    "samples": [
+      {
+        "file": "synthesized/ankle_snare.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "aimed_bolt": {
+    "description": "bow tension, release and one defined impact",
+    "samples": [
+      {
+        "file": "synthesized/aimed_bolt.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "mado_gear": {
+    "description": "distinct servo engagement with a rail catch",
+    "samples": [
+      {
+        "file": "synthesized/mado_gear.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "dark_illusion": {
+    "description": "vanish and reappear accent followed by blade contact",
+    "samples": [
+      {
+        "file": "synthesized/dark_illusion.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "venom_impression": {
+    "description": "radioed low toxin fizz, no weapon hit",
+    "samples": [
+      {
+        "file": "synthesized/venom_impression.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "cross_impact": {
+    "description": "two rapid blade edges, no copied Sonic Blow",
+    "samples": [
+      {
+        "file": "synthesized/cross_impact.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "rolling_cutter": {
+    "description": "three close spinning steel slices",
+    "samples": [
+      {
+        "file": "synthesized/rolling_cutter.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "cross_ripper_slasher": {
+    "description": "charged blade release, travel low whistle and wide hit",
+    "samples": [
+      {
+        "file": "synthesized/cross_ripper_slasher.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "raid": {
+    "description": "cloth rush and muted smoke contact",
+    "samples": [
+      {
+        "file": "synthesized/raid.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "triangle_shot": {
+    "description": "three swift releases and closely staged contacts",
+    "samples": [
+      {
+        "file": "synthesized/triangle_shot.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "full_strip": {
+    "description": "three different small metal clasps unseating",
+    "samples": [
+      {
+        "file": "synthesized/full_strip.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "dissonance": {
+    "description": "deliberately clashing accord that resolves into noise",
+    "samples": [
+      {
+        "file": "synthesized/dissonance.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "tarot_card": {
+    "description": "paper flip and bright uncertain glint",
+    "samples": [
+      {
+        "file": "synthesized/tarot_card.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "echo_song": {
+    "description": "original gentle answering arpeggio, not the archived melody",
+    "samples": [
+      {
+        "file": "synthesized/echo_song.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "slinging_arrow": {
+    "description": "sweeping wrist release, light shaft impact",
+    "samples": [
+      {
+        "file": "synthesized/slinging_arrow.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "ugly_dance": {
+    "description": "off-beat heel shuffle with a rough flat accent",
+    "samples": [
+      {
+        "file": "synthesized/ugly_dance.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "swing_dance": {
+    "description": "original paired rhythmic accents following the bright rises",
+    "samples": [
+      {
+        "file": "synthesized/swing_dance.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "acid_terror": {
+    "description": "one light vial break and a compact acidic sizzle",
+    "samples": [
+      {
+        "file": "synthesized/acid_terror.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "demonstration": {
+    "description": "cork, flask contact and a wider crackling burn",
+    "samples": [
+      {
+        "file": "synthesized/demonstration.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "summon_flora": {
+    "description": "leafy unfolding with a low growth chime",
+    "samples": [
+      {
+        "file": "synthesized/summon_flora.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "cart_tornado": {
+    "description": "cart rattles through a turning air sweep",
+    "samples": [
+      {
+        "file": "synthesized/cart_tornado.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "cart_boost": {
+    "description": "wheel picks up speed in three spaced clicks",
+    "samples": [
+      {
+        "file": "synthesized/cart_boost.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "cart_cannon": {
+    "description": "cart recoil and short ranged burst",
+    "samples": [
+      {
+        "file": "synthesized/cart_cannon.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "tiger_knuckle": {
+    "description": "paired fast knuckle cuts and a palm strike, not Fury",
+    "samples": [
+      {
+        "file": "synthesized/tiger_knuckle.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "tk_kick": {
+    "description": "sharp kick release and heel contact",
+    "samples": [
+      {
+        "file": "synthesized/tk_kick.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "tk_roundhouse": {
+    "description": "wider circular whoosh and firm body impact",
+    "samples": [
+      {
+        "file": "synthesized/tk_roundhouse.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "gunslinger_pistol": {
+    "description": "isolated arcade attack burst with a dry mechanical tail",
+    "samples": [
+      {
+        "file": "synthesized/gunslinger_pistol.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "sn_bolt": {
+    "description": "uneven tiny bolt crackling up then dropping",
+    "samples": [
+      {
+        "file": "synthesized/sn_bolt.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "sn_heal": {
+    "description": "simple warm two-note recovery cue",
+    "samples": [
+      {
+        "file": "synthesized/sn_heal.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "gun_tracking": {
+    "description": "quiet aiming latch and deep precision burst",
+    "samples": [
+      {
+        "file": "synthesized/gun_tracking.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "ninja_kagebunshin": {
+    "description": "two soft mirror swaps and trailing air",
+    "samples": [
+      {
+        "file": "synthesized/ninja_kagebunshin.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "tk_counter": {
+    "description": "planted leg tick and rising heel return",
+    "samples": [
+      {
+        "file": "synthesized/tk_counter.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "sl_eske": {
+    "description": "low spirit bond with an upward warped close",
+    "samples": [
+      {
+        "file": "synthesized/sl_eske.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  },
+  "sr_soulcollect": {
+    "description": "three small spirit pulls drawn into lower resonance",
+    "samples": [
+      {
+        "file": "synthesized/sr_soulcollect.wav",
+        "delay": 0,
+        "gain": 0.67
+      }
+    ]
+  }
+}

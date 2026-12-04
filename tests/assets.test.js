@@ -58,7 +58,7 @@ test('native weapon overlays contain attack routes and match their body motions'
     const bodyEntry = pack[`base-${job}-${sex}`];
     const body = { metadata:JSON.parse(readFileSync(join(assets, 'wardrobe', 'classes', bodyEntry.meta), 'utf8')) };
     for (let direction = 0; direction < 8; direction++) {
-      const route = attackRoute(body, 'attack', direction, null, family);
+      const route = attackRoute(body, 'attack', direction, null, family, Number(job), sex);
       assert.ok(meta.actions[route], `${key} has matching overlay for ${route}`);
       assert.equal(meta.actions[route].frames.length, body.metadata.actions[route].frames.length, `${key}/${route} frame count`);
     }
@@ -76,7 +76,8 @@ test('the class pack is indexed and every listed file exists', () => {
   }
 });
 
-test('the merchant only stocks gear with a genuine item icon', () => {
+test('the merchant only stocks gear with a genuine item icon', async () => {
+  const { shopPrice } = await import('../src/sim.js');
   assert.ok(GEAR_SHOP.length >= 100, 'the merchant has a real catalog, not a token selection');
   for (const key of GEAR_SHOP) {
     const item = GEAR_ITEMS[key];
@@ -84,7 +85,7 @@ test('the merchant only stocks gear with a genuine item icon', () => {
     const icon = gearIconPath(item);
     assert.match(icon, /^\/assets\/equipment-icons\/\d+\.png$/, key);
     assert.ok(existsSync(join(assets, 'equipment-icons', icon.split('/').pop())), `${key} has its icon on disk`);
-    assert.ok((item.buy || 0) > 0, `${key} has a shop value`);
+    assert.ok(shopPrice(key) > 0, `${key} has a positive effective shop price`);
   }
   const slots = new Set(GEAR_SHOP.map(key => GEAR_ITEMS[key].slot));
   assert.ok(slots.size >= 6, 'the stock spans the equipment slots');

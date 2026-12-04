@@ -1931,6 +1931,118 @@
    "blob": "13706ed73633cac0ae78b01d0017d11e03cfe978",
    "sha256": "54bde9b9858a62d377c91ed3a9fec4a65bd0101d5a8e77d3d104472047663bda",
    "bytes": 7215
+  },
+  "weapon/\uc18c\uc6b8\ub9c1\ucee4_\ub0a8_1207.act": {
+   "repo": "rAthena-Thailand/ClientROThailand",
+   "path": "Client-2025-06-04/Pre-Renewal/data/sprite/\u00c0\u00ce\u00b0\u00a3\u00c1\u00b7/\u00bc\u00d2\u00bf\u00ef\u00b8\u00b5\u00c4\u00bf/\u00bc\u00d2\u00bf\u00ef\u00b8\u00b5\u00c4\u00bf_\u00b3\u00b2_1207.act",
+   "blob": "bb9690a902dcf4f665910152c1055610f250f014",
+   "sha256": "d5673d87d8d18752f3f78537aa0100f0deaff4238c6ebdd2b5a3d3d06d64a0e0",
+   "bytes": 42580
+  },
+  "weapon/\uc18c\uc6b8\ub9c1\ucee4_\ub0a8_1207.spr": {
+   "repo": "rAthena-Thailand/ClientROThailand",
+   "path": "Client-2025-06-04/Pre-Renewal/data/sprite/\u00c0\u00ce\u00b0\u00a3\u00c1\u00b7/\u00bc\u00d2\u00bf\u00ef\u00b8\u00b5\u00c4\u00bf/\u00bc\u00d2\u00bf\u00ef\u00b8\u00b5\u00c4\u00bf_\u00b3\u00b2_1207.spr",
+   "blob": "e039d25caed449c42ae01a63b1cfd54e401d7e3b",
+   "sha256": "b01550761449f967814ccfa440f8c21bf760774b1079b7828e9e49b1f3194a29",
+   "bytes": 2513
+  },
+  "weapon/\uc18c\uc6b8\ub9c1\ucee4_\ub0a8_1610.act": {
+   "repo": "rAthena-Thailand/ClientROThailand",
+   "path": "Client-2025-06-04/Pre-Renewal/data/sprite/\u00c0\u00ce\u00b0\u00a3\u00c1\u00b7/\u00bc\u00d2\u00bf\u00ef\u00b8\u00b5\u00c4\u00bf/\u00bc\u00d2\u00bf\u00ef\u00b8\u00b5\u00c4\u00bf_\u00b3\u00b2_1610.act",
+   "blob": "066d4fa262d0927ce83cd1f8fe24625aada5f3a6",
+   "sha256": "d6f528458d322b088ed33faf35a84b42b06607a37f388293bc36ba4fa7bcbdd1",
+   "bytes": 42900
+  },
+  "weapon/\uc18c\uc6b8\ub9c1\ucee4_\ub0a8_1610.spr": {
+   "repo": "rAthena-Thailand/ClientROThailand",
+   "path": "Client-2025-06-04/Pre-Renewal/data/sprite/\u00c0\u00ce\u00b0\u00a3\u00c1\u00b7/\u00bc\u00d2\u00bf\u00ef\u00b8\u00b5\u00c4\u00bf/\u00bc\u00d2\u00bf\u00ef\u00b8\u00b5\u00c4\u00bf_\u00b3\u00b2_1610.spr",
+   "blob": "3ba034d60908b2859d764dc3b934294a920a3ca0",
+   "sha256": "3f0bcfc4f6168809855f270afc5ef2cd358e3cfaa47aa69a3a9d803f1ef90492",
+   "bytes": 3557
+  },
+  "weapon/\uc18c\uc6b8\ub9c1\ucee4_\uc5ec_1207.act": {
+   "repo": "rAthena-Thailand/ClientROThailand",
+   "path": "Client-2025-06-04/Pre-Renewal/data/sprite/\u00c0\u00ce\u00b0\u00a3\u00c1\u00b7/\u00bc\u00d2\u00bf\u00ef\u00b8\u00b5\u00c4\u00bf/\u00bc\u00d2\u00bf\u00ef\u00b8\u00b5\u00c4\u00bf_\u00bf\u00a9_1207.act",
+   "blob": "a832f15413feb483cbc5b9c0a3e170bd0577b869",
+   "sha256": "af406833cb1bc3aca3a8333be2f945cdb60eacef7747e172b7d8a26a0962ba54",
+   "bytes": 41300
+  },
+  "weapon/\uc18c\uc6b8\ub9c1\ucee4_\uc5ec_1207.spr": {
+   "repo": "rAthena-Thailand/ClientROThailand",
+   "path": "Client-2025-06-04/Pre-Renewal/data/sprite/\u00c0\u00ce\u00b0\u00a3\u00c1\u00b7/\u00bc\u00d2\u00bf\u00ef\u00b8\u00b5\u00c4\u00bf/\u00bc\u00d2\u00bf\u00ef\u00b8\u00b5\u00c4\u00bf_\u00bf\u00a9_1207.spr",
+   "blob": "b79f263fbd780da994ca34d420beb7357fb6ee27",
+   "sha256": "287435f3e8818d8116568f60ac9b72ee1319dc130fe9a2754fcb58f591cb7679",
+   "bytes": 1934
+  },
+  "weapon/\uc18c\uc6b8\ub9c1\ucee4_\uc5ec_1610.act": {
+   "repo": "rAthena-Thailand/ClientROThailand",
+   "path": "Client-2025-06-04/Pre-Renewal/data/sprite/\u00c0\u00ce\u00b0\u00a3\u00c1\u00b7/\u00bc\u00d2\u00bf\u00ef\u00b8\u00b5\u00c4\u00bf/\u00bc\u00d2\u00bf\u00ef\u00b8\u00b5\u00c4\u00bf_\u00bf\u00a9_1610.act",
+   "blob": "c084a0da0a2f2723a0e1e4db25b0380a8ee1eda3",
+   "sha256": "2eb048630c2c17f50fcd77ed3f8a72e994019649808977e350c5499c934658a2",
+   "bytes": 42068
+  },
+  "weapon/\uc18c\uc6b8\ub9c1\ucee4_\uc5ec_1610.spr": {
+   "repo": "rAthena-Thailand/ClientROThailand",
+   "path": "Client-2025-06-04/Pre-Renewal/data/sprite/\u00c0\u00ce\u00b0\u00a3\u00c1\u00b7/\u00bc\u00d2\u00bf\u00ef\u00b8\u00b5\u00c4\u00bf/\u00bc\u00d2\u00bf\u00ef\u00b8\u00b5\u00c4\u00bf_\u00bf\u00a9_1610.spr",
+   "blob": "278cc0acef3747218cf2d3f6a61999f35927c8dd",
+   "sha256": "81037dee8482fec2ba8aced7fec21212245cb9a1d30d215af5dc577acce114a1",
+   "bytes": 3782
+  },
+  "weapon/\uc18c\uc6b8\ub9ac\ud37c_\ub0a8_1207.act": {
+   "repo": "rAthena-Thailand/ClientROThailand",
+   "path": "Client-2025-06-04/Pre-Renewal/data/sprite/\u00c0\u00ce\u00b0\u00a3\u00c1\u00b7/\u00bc\u00d2\u00bf\u00ef\u00b8\u00ae\u00c6\u00db/\u00bc\u00d2\u00bf\u00ef\u00b8\u00ae\u00c6\u00db_\u00b3\u00b2_1207.act",
+   "blob": "bb9690a902dcf4f665910152c1055610f250f014",
+   "sha256": "d5673d87d8d18752f3f78537aa0100f0deaff4238c6ebdd2b5a3d3d06d64a0e0",
+   "bytes": 42580
+  },
+  "weapon/\uc18c\uc6b8\ub9ac\ud37c_\ub0a8_1207.spr": {
+   "repo": "rAthena-Thailand/ClientROThailand",
+   "path": "Client-2025-06-04/Pre-Renewal/data/sprite/\u00c0\u00ce\u00b0\u00a3\u00c1\u00b7/\u00bc\u00d2\u00bf\u00ef\u00b8\u00ae\u00c6\u00db/\u00bc\u00d2\u00bf\u00ef\u00b8\u00ae\u00c6\u00db_\u00b3\u00b2_1207.spr",
+   "blob": "e039d25caed449c42ae01a63b1cfd54e401d7e3b",
+   "sha256": "b01550761449f967814ccfa440f8c21bf760774b1079b7828e9e49b1f3194a29",
+   "bytes": 2513
+  },
+  "weapon/\uc18c\uc6b8\ub9ac\ud37c_\ub0a8_1610.act": {
+   "repo": "rAthena-Thailand/ClientROThailand",
+   "path": "Client-2025-06-04/Pre-Renewal/data/sprite/\u00c0\u00ce\u00b0\u00a3\u00c1\u00b7/\u00bc\u00d2\u00bf\u00ef\u00b8\u00ae\u00c6\u00db/\u00bc\u00d2\u00bf\u00ef\u00b8\u00ae\u00c6\u00db_\u00b3\u00b2_1610.act",
+   "blob": "066d4fa262d0927ce83cd1f8fe24625aada5f3a6",
+   "sha256": "d6f528458d322b088ed33faf35a84b42b06607a37f388293bc36ba4fa7bcbdd1",
+   "bytes": 42900
+  },
+  "weapon/\uc18c\uc6b8\ub9ac\ud37c_\ub0a8_1610.spr": {
+   "repo": "rAthena-Thailand/ClientROThailand",
+   "path": "Client-2025-06-04/Pre-Renewal/data/sprite/\u00c0\u00ce\u00b0\u00a3\u00c1\u00b7/\u00bc\u00d2\u00bf\u00ef\u00b8\u00ae\u00c6\u00db/\u00bc\u00d2\u00bf\u00ef\u00b8\u00ae\u00c6\u00db_\u00b3\u00b2_1610.spr",
+   "blob": "3ba034d60908b2859d764dc3b934294a920a3ca0",
+   "sha256": "3f0bcfc4f6168809855f270afc5ef2cd358e3cfaa47aa69a3a9d803f1ef90492",
+   "bytes": 3557
+  },
+  "weapon/\uc18c\uc6b8\ub9ac\ud37c_\uc5ec_1207.act": {
+   "repo": "rAthena-Thailand/ClientROThailand",
+   "path": "Client-2025-06-04/Pre-Renewal/data/sprite/\u00c0\u00ce\u00b0\u00a3\u00c1\u00b7/\u00bc\u00d2\u00bf\u00ef\u00b8\u00ae\u00c6\u00db/\u00bc\u00d2\u00bf\u00ef\u00b8\u00ae\u00c6\u00db_\u00bf\u00a9_1207.act",
+   "blob": "a832f15413feb483cbc5b9c0a3e170bd0577b869",
+   "sha256": "af406833cb1bc3aca3a8333be2f945cdb60eacef7747e172b7d8a26a0962ba54",
+   "bytes": 41300
+  },
+  "weapon/\uc18c\uc6b8\ub9ac\ud37c_\uc5ec_1207.spr": {
+   "repo": "rAthena-Thailand/ClientROThailand",
+   "path": "Client-2025-06-04/Pre-Renewal/data/sprite/\u00c0\u00ce\u00b0\u00a3\u00c1\u00b7/\u00bc\u00d2\u00bf\u00ef\u00b8\u00ae\u00c6\u00db/\u00bc\u00d2\u00bf\u00ef\u00b8\u00ae\u00c6\u00db_\u00bf\u00a9_1207.spr",
+   "blob": "b79f263fbd780da994ca34d420beb7357fb6ee27",
+   "sha256": "287435f3e8818d8116568f60ac9b72ee1319dc130fe9a2754fcb58f591cb7679",
+   "bytes": 1934
+  },
+  "weapon/\uc18c\uc6b8\ub9ac\ud37c_\uc5ec_1610.act": {
+   "repo": "rAthena-Thailand/ClientROThailand",
+   "path": "Client-2025-06-04/Pre-Renewal/data/sprite/\u00c0\u00ce\u00b0\u00a3\u00c1\u00b7/\u00bc\u00d2\u00bf\u00ef\u00b8\u00ae\u00c6\u00db/\u00bc\u00d2\u00bf\u00ef\u00b8\u00ae\u00c6\u00db_\u00bf\u00a9_1610.act",
+   "blob": "c084a0da0a2f2723a0e1e4db25b0380a8ee1eda3",
+   "sha256": "2eb048630c2c17f50fcd77ed3f8a72e994019649808977e350c5499c934658a2",
+   "bytes": 42068
+  },
+  "weapon/\uc18c\uc6b8\ub9ac\ud37c_\uc5ec_1610.spr": {
+   "repo": "rAthena-Thailand/ClientROThailand",
+   "path": "Client-2025-06-04/Pre-Renewal/data/sprite/\u00c0\u00ce\u00b0\u00a3\u00c1\u00b7/\u00bc\u00d2\u00bf\u00ef\u00b8\u00ae\u00c6\u00db/\u00bc\u00d2\u00bf\u00ef\u00b8\u00ae\u00c6\u00db_\u00bf\u00a9_1610.spr",
+   "blob": "278cc0acef3747218cf2d3f6a61999f35927c8dd",
+   "sha256": "81037dee8482fec2ba8aced7fec21212245cb9a1d30d215af5dc577acce114a1",
+   "bytes": 3782
   }
  },
  "outputs": {
@@ -1950,6 +2062,7 @@
   "atlas-1565f9aaaa00cbc3a9b7.png": "1565f9aaaa00cbc3a9b7de24af6f9428c1db9bf54ffcae7eeff1465816a0b154",
   "atlas-16edbd0b125d0522403c.png": "16edbd0b125d0522403cb84e72d2c45031ef134a5c2e69f1190ddbaa6c6ffc34",
   "atlas-19338af7bf3aa99823d9.png": "19338af7bf3aa99823d9f27c0a584e33ee13b3a0164d27e862e85052bc202c92",
+  "atlas-19e3c37d12240cc94cad.png": "19e3c37d12240cc94cad2605e5114dd1fb93d22a0252c0ef9e5e6dcc2871c265",
   "atlas-1b54bb4703b2b4f54e32.png": "1b54bb4703b2b4f54e328e08b9f7fec896af406f1df3388fed3fa5564eab0ca5",
   "atlas-1fb087f810db834c2486.png": "1fb087f810db834c2486fa40479e44813a690b261789698c3eb94d99e38cb0ea",
   "atlas-270c1ed5860aa05c8d12.png": "270c1ed5860aa05c8d12dc9036e3018e4b8b91acac65c761e61732b7b8d1be69",
@@ -1990,6 +2103,7 @@
   "atlas-5e78e237f0ce48bd4a07.png": "5e78e237f0ce48bd4a0791734f68e285003b2a796ed32166cc1e78a8e24fe667",
   "atlas-5ea76e988ba35c4b3144.png": "5ea76e988ba35c4b314494b1b445a7bbdbf642abb95895015bb454244416050e",
   "atlas-5f2e71e47ed59cadb9d0.png": "5f2e71e47ed59cadb9d0d069c62b7610a4370e4b532b1bc0f4d89adb18e3d00a",
+  "atlas-5f738e851eb57722e996.png": "5f738e851eb57722e996ee3f8d3eaa4a36c262c23ec6f1875d62dffda518829c",
   "atlas-629af7f840bb64bd6d94.png": "629af7f840bb64bd6d9492051d11259dfa91b6acaf92831baf416d4c7eb9445d",
   "atlas-633eb74d196ffca83247.png": "633eb74d196ffca8324712c607ab4124484db66bb2739ffc1d8dbc6d846ee9b5",
   "atlas-636912fdb07987b22808.png": "636912fdb07987b2280827bdc19d2d3278e41860b00a7489feb6265bb54e7771",
@@ -2044,6 +2158,7 @@
   "atlas-b82d47a9a6e093795db1.png": "b82d47a9a6e093795db1f1d403fad066018a287f116a00b3fbe69499027d4f94",
   "atlas-b86d1cfff97e8d630e88.png": "b86d1cfff97e8d630e88be8f87a08bfea63acfe03fea43f43c72a8ee4f92551b",
   "atlas-b8d5ff71b6aed9632417.png": "b8d5ff71b6aed9632417b4db6a145942866e25d59a2e460a2c7b8ad0e15bbffb",
+  "atlas-bc014538dcbfabd09bef.png": "bc014538dcbfabd09bef419f954b94bd72a5b6c8449254a919a492a5a88ef4b1",
   "atlas-bd2249f61bf1c3a9455a.png": "bd2249f61bf1c3a9455a89508ea31c7a9d21c5bb7421ae0d8e2e06646a41763c",
   "atlas-bee07bed12e6b2bce453.png": "bee07bed12e6b2bce453fde156a64a3e103bb8b9d9c94b7c54a6726ff7ea685e",
   "atlas-c124ae1ae05b4e4934a7.png": "c124ae1ae05b4e4934a7939e75d625071dc5b0eb9e7340290fe366418dcd6652",
@@ -2083,6 +2198,7 @@
   "atlas-fd0b5a33ec8b6c7189fa.png": "fd0b5a33ec8b6c7189faf7d9773192aba957b6ae0918379af6e8f05b17b05227",
   "atlas-fe9b5b2383d19ff9e3a7.png": "fe9b5b2383d19ff9e3a78cdb69482d70d6d0963c2f5097aa2f8851dd34b44819",
   "atlas-fefb90e96999b68a80b1.png": "fefb90e96999b68a80b1d1c016d5d0db300db270d8a76e0fbf09db4f8756111a",
+  "atlas-ff732a50b89275683616.png": "ff732a50b8927568361678ce312d04873bbc68f5c24495104a758ac2a2349791",
   "poses-03566bb49b121f460767.json": "03566bb49b121f46076761bffcbae296ce739686121ed15d07203e9a45eaf631",
   "poses-045c71ffd0215e49b582.json": "045c71ffd0215e49b5821d85de052369908bf009f3d65359e3443081609043ce",
   "poses-045dfbb5210c11d95e93.json": "045dfbb5210c11d95e93b94e3ac52ff448e8e72e5d620db4332f892ec406f639",
@@ -2098,6 +2214,7 @@
   "poses-14e1c9d9c48e0b3a2368.json": "14e1c9d9c48e0b3a236824192ec3dad9bead826558bb55911c0e01d920ce7506",
   "poses-15835fec3e0aa8cbb281.json": "15835fec3e0aa8cbb281970f75ec3084fb2c6b615f87f85ed10b1af153cafec7",
   "poses-160ae7e7bfc6c7822048.json": "160ae7e7bfc6c7822048061043b07988da329639cb184a9957e0241e4b1c9975",
+  "poses-17035d65f5ca3f55474e.json": "17035d65f5ca3f55474e2ff804e5633f35d4d260a5a54a6b05eaea3d248ca354",
   "poses-17ab76b645527b51ac3b.json": "17ab76b645527b51ac3bab855f89d1e108c98666e6f0b9b42ee955b48a127063",
   "poses-1848fc2a807ddb8321e4.json": "1848fc2a807ddb8321e400242283273a52045e9d01441ee161659453aadde41c",
   "poses-1851214cc19337542a2c.json": "1851214cc19337542a2c97e880c1c5a0ae8400bea50b2d1b503ee7178a76505f",
@@ -2106,11 +2223,12 @@
   "poses-1a118795f8ef2efa6211.json": "1a118795f8ef2efa62115970873263567e4941bdf39223cd3292be08d4758c47",
   "poses-1a4194c4a734b80c5736.json": "1a4194c4a734b80c5736fc9ad0a078d8080aa5f4b8c08b124a113b6e8c238a40",
   "poses-1a5a73a06b5e27bd3917.json": "1a5a73a06b5e27bd391753390eda653425cebc30007bfa94c6a97c9a45995751",
-  "poses-1c122a0c33384eb9bcad.json": "1c122a0c33384eb9bcadf0db4886c1b5fdb3970f51b32c94eae2f01eeb7a45d9",
   "poses-1fd4bce10c84a3c83c05.json": "1fd4bce10c84a3c83c058c2361df85ef5c50f484cbcb99f96aadf0d553d2bace",
+  "poses-20534e1a09b20c7f98c5.json": "20534e1a09b20c7f98c54dd676ac1cfba1d56a39ddb4a831d8af6671635b7c3b",
   "poses-20b5597a967f3919c836.json": "20b5597a967f3919c836c96427505118ebeaf3c1b989296e620548637c92c740",
   "poses-2456dc5fe959023249a2.json": "2456dc5fe959023249a2e7e49ffcaca4b83f484cd3f572cd356f5dc08b0653db",
   "poses-25dea446b5d48f50720e.json": "25dea446b5d48f50720edef1d42a996ab7d226d92813d260ef5d7945bc5f52d5",
+  "poses-2776e4161f9cf1ada212.json": "2776e4161f9cf1ada2121b6a97073d122f7ea5493326de2130a1144ef2a5cbf1",
   "poses-283821af63457a37b19b.json": "283821af63457a37b19b7d11112c9d5829e768026f04327a02852bce56fd8504",
   "poses-284cedfdae33b254de1f.json": "284cedfdae33b254de1fc9df73b6f653a4b25378700bd4b9699cac0608824aed",
   "poses-28529fce65e24c2e48fb.json": "28529fce65e24c2e48fbf9055ed2d7633a8abe772976b238bb9ab0a30aa2dcbe",
@@ -2134,6 +2252,7 @@
   "poses-3d1ed880b79e4df3d08e.json": "3d1ed880b79e4df3d08e5bb78d0a1381620ede83eb13a98d32fa7e7f2c9368a1",
   "poses-44b0abbabc77b506884b.json": "44b0abbabc77b506884bd22fb8a2148a9c487444526153156e8132dc1c7614c2",
   "poses-453d9a828a7961bd268d.json": "453d9a828a7961bd268dffef8bd165494d38cc608c930837f681f831866e19f7",
+  "poses-469a234591e7506b39e0.json": "469a234591e7506b39e0032ffdbaab4f1838dba826ea7e9e1e26627ae60dc737",
   "poses-46aec43e50ca6daa8992.json": "46aec43e50ca6daa899285f1fa01454dc03de041e5a61ede4735c952298147d2",
   "poses-4a3c3a6d48018a76c6bd.json": "4a3c3a6d48018a76c6bdab8748f6f3142682e13ad331911eb7423f70e897ebfd",
   "poses-4a744ae2b062c80f4203.json": "4a744ae2b062c80f42035ae1c13fab3e88a2728303b099d7605bde9816ad66f4",
@@ -2159,7 +2278,6 @@
   "poses-6968b35a59b325c5c42f.json": "6968b35a59b325c5c42fb059d4dfa515f589af8c658794e19dcff9cd24daa973",
   "poses-69f16954a8195536efab.json": "69f16954a8195536efabe58b952a53ae7ad43d0651ed69d3c0fc98c3261a4cfe",
   "poses-6b3ff26720d6918156a9.json": "6b3ff26720d6918156a9b1b7d5b205d34a999474527a0f6deb863bd05d5f68d4",
-  "poses-6bdd4247a4b213624622.json": "6bdd4247a4b213624622c7dff7262124ec47adae42c0926622631f6fc03e072b",
   "poses-6f43ee117b1382f857d5.json": "6f43ee117b1382f857d5f9883edb8884c08ae9e9dac6376f13d77dda5f9ba6de",
   "poses-6f93c7c88057bad41861.json": "6f93c7c88057bad41861c0dac9c44e611be58cab5b8beaf0b0abb9099371f6bc",
   "poses-70354f3a7bb86c8d5d55.json": "70354f3a7bb86c8d5d551a6143894f2445b081f2a463c030483def619067079c",
@@ -2196,6 +2314,8 @@
   "poses-970bb9c1fb7ded65f6fb.json": "970bb9c1fb7ded65f6fbaeff9a553eb74a1c44b2b43e0e257928a4b1014f9f6c",
   "poses-978d69d3cfc90037d7c3.json": "978d69d3cfc90037d7c3495ffa79ccad266a340d94decefd2921b02855628ad7",
   "poses-97b061f7c74e8771cfe8.json": "97b061f7c74e8771cfe895695f9c6be9d94fc1b6a287ac71acd186b0c0ab9e3d",
+  "poses-98cc796fea1a0b78d43c.json": "98cc796fea1a0b78d43cab8fd7e3e74e7f8c8735688919945641aa146e51825d",
+  "poses-98e2df8fff9a5c6aea86.json": "98e2df8fff9a5c6aea8652c0e94491b568318a7081ba2ae170434a5e341282b7",
   "poses-9aa5d9408807c3b2ed51.json": "9aa5d9408807c3b2ed51dbd96f832f6ea4c4439fe2f11a21e6cdb5808cb826f5",
   "poses-9ab722d9a85dd361e3a9.json": "9ab722d9a85dd361e3a9ba2585c166fc9a4522fd39e5fd1c6909e4d18da75ac2",
   "poses-9bfabcd5ec4d1a3ff14b.json": "9bfabcd5ec4d1a3ff14b85a6dabb82053acbc92e96aa4b05eb23339c1c242a99",
@@ -2244,7 +2364,6 @@
   "poses-d0d12aefd3d0724f04b8.json": "d0d12aefd3d0724f04b83c1076e6ea93b187584af2eaefe18cd5394be19a6121",
   "poses-d240109932df59a1bc3f.json": "d240109932df59a1bc3fd846a679a9ddb95f04fe006483b6da114830c2f52d64",
   "poses-d31abf31dfaa0b0252f4.json": "d31abf31dfaa0b0252f4434b10ef31025ba8d5ca2fca6158b1f9530a0c1ef50b",
-  "poses-d40ec81d20eda2a701e9.json": "d40ec81d20eda2a701e991a328c45a6c9b068370cf5e78a28456203efd3b3e78",
   "poses-d4a83a0fb71fbdfba2b4.json": "d4a83a0fb71fbdfba2b4288d404e8a01258344f1605511db405e3a5fbaac85fa",
   "poses-d506404d4a235657e25b.json": "d506404d4a235657e25b84f68ed01c84c31bcad3874457595aeddf6f4e629138",
   "poses-d72560de9607cab97833.json": "d72560de9607cab97833edff6a7d7e8380ab2b3027f1f31527659fbba283aa43",
@@ -2253,6 +2372,7 @@
   "poses-d857ef51cbd4e0eaf892.json": "d857ef51cbd4e0eaf892d303c03661aa0cf435817014f831726567cb9fb47be0",
   "poses-d9e380265e9fd4614d92.json": "d9e380265e9fd4614d928d7244b895bf2ca9c37550673bb1927f38ee02849fa5",
   "poses-db4c8af1c9b6f8957127.json": "db4c8af1c9b6f89571278e3914a490d4324c4adee5965d08a4243f5609856c3e",
+  "poses-e00c4bea764233389052.json": "e00c4bea764233389052a439ef2f17974dc733f7900a1f71cfe19d03423520b3",
   "poses-e0288b064bfb1499db48.json": "e0288b064bfb1499db4860b4ceaf9bb0be5558b7c1ccba837720aeadc6e29b8c",
   "poses-e18dd5d13fd6207bddf5.json": "e18dd5d13fd6207bddf54349f4566ba7dfc74ea0b6e9a0804af565af1afee3e9",
   "poses-e3311a9c3f4c07ccf759.json": "e3311a9c3f4c07ccf75997f46df3825fa8d71dbf65e7f25e7dceb688921710cc",
@@ -2264,7 +2384,6 @@
   "poses-edb8767f4ed1b128603e.json": "edb8767f4ed1b128603e2e801d567aaf05da0dc8f417fe06c3785c1c8ee71d5a",
   "poses-edde904fa6a708c8f87a.json": "edde904fa6a708c8f87a17e47c949d6d428080a5ca2de39a4ddbe77e63eff26c",
   "poses-eeefa5251f2e27948e12.json": "eeefa5251f2e27948e1268054aff187e49e0b855db4834639870f2f8d4b55d1f",
-  "poses-ef0eef6540c50347c09c.json": "ef0eef6540c50347c09cbf401d177c7a3ded372ec41a8af343353b18158f776b",
   "poses-f0fd5b4c1af23865625b.json": "f0fd5b4c1af23865625b2853b671b9dfc233ddd2054a70eecfaaaba732f49df7",
   "poses-f3543c8400a0f13eac8f.json": "f3543c8400a0f13eac8f891a4f3ca4d2bf325ba941a47fa2bb150d84b766cdc7",
   "poses-f3604dabfe9021b85bdd.json": "f3604dabfe9021b85bdd0ea313febca193e0ed5ee1c9b3852ef71c772e2077ed",
@@ -3027,13 +3146,21 @@
    "meta": "poses-291ad2326d97dd3b4ee1.json",
    "image": "atlas-44de099773778ba190c2.png"
   },
-  "weapon-4049-f-mace": {
-   "meta": "poses-ef0eef6540c50347c09c.json",
-   "image": "atlas-bd2249f61bf1c3a9455a.png"
+  "weapon-4049-f-dagger": {
+   "meta": "poses-98cc796fea1a0b78d43c.json",
+   "image": "atlas-19e3c37d12240cc94cad.png"
   },
-  "weapon-4049-m-mace": {
-   "meta": "poses-1c122a0c33384eb9bcad.json",
-   "image": "atlas-44de099773778ba190c2.png"
+  "weapon-4049-f-rod": {
+   "meta": "poses-20534e1a09b20c7f98c5.json",
+   "image": "atlas-5f738e851eb57722e996.png"
+  },
+  "weapon-4049-m-dagger": {
+   "meta": "poses-e00c4bea764233389052.json",
+   "image": "atlas-ff732a50b89275683616.png"
+  },
+  "weapon-4049-m-rod": {
+   "meta": "poses-469a234591e7506b39e0.json",
+   "image": "atlas-bc014538dcbfabd09bef.png"
   },
   "weapon-4054-f-axe": {
    "meta": "poses-2c1677b5e0ca395be61c.json",
@@ -3419,13 +3546,21 @@
    "meta": "poses-03566bb49b121f460767.json",
    "image": "atlas-44de099773778ba190c2.png"
   },
-  "weapon-4240-f-mace": {
-   "meta": "poses-d40ec81d20eda2a701e9.json",
-   "image": "atlas-bd2249f61bf1c3a9455a.png"
+  "weapon-4240-f-dagger": {
+   "meta": "poses-98e2df8fff9a5c6aea86.json",
+   "image": "atlas-19e3c37d12240cc94cad.png"
   },
-  "weapon-4240-m-mace": {
-   "meta": "poses-6bdd4247a4b213624622.json",
-   "image": "atlas-44de099773778ba190c2.png"
+  "weapon-4240-f-rod": {
+   "meta": "poses-17035d65f5ca3f55474e.json",
+   "image": "atlas-5f738e851eb57722e996.png"
+  },
+  "weapon-4240-m-dagger": {
+   "meta": "poses-e00c4bea764233389052.json",
+   "image": "atlas-ff732a50b89275683616.png"
+  },
+  "weapon-4240-m-rod": {
+   "meta": "poses-2776e4161f9cf1ada212.json",
+   "image": "atlas-bc014538dcbfabd09bef.png"
   }
  }
 }

@@ -1,0 +1,74 @@
+// Player-facing recommendations for the real trainable kit. Skill names,
+// prerequisite ranks, and unlocks come from the gameplay catalog every time.
+import {classBuilds,SKILLS,canLearnSkill,isActiveSkill,isBuffSkill,skillUnlockLevel} from './data.js';
+
+const advice={
+  'se-burst':['Compatible melee kit','STR and VIT','Enter Solar Stance. Land Blaze Kick before using Solar Explosion on the pack.'],
+  'se-stellar':['Compatible melee kit','AGI and STR, with LUK for basics','Enter Stellar Stance and keep Falling Stars active. Mark the target with Flash Kick, then basic attack it.'],
+  'sl-link':['MATK rod or suitable melee weapon','INT and VIT','Use Soul Link to help the team, and Kaahi to convert your own SP into HP when ordinary hits land.'],
+  'sl-strike':['MATK rod','INT and DEX','Land Estun first, then spend the brief opening on Esma.'],
+  'sr-curse':['MATK rod','INT and VIT','Stay behind a frontline ally. Gather Soul Energy to feed them SP through Kaute, but stop casting it when your own HP is low.'],
+  'sr-drain':['MATK rod','INT and DEX','Gather Soul Energy, use Espa to open the chain, then spend souls on Eswhoo.'],
+
+  'priest-healer':['Rod or mace; shield if your equipment permits it','INT first, then DEX and VIT','Heal and protect the party between attacks. Trade solo kill speed for safer group farming.'],
+  'priest-exorcist':['MATK rod','INT first, then DEX and VIT','Stay behind the front line. Pair Magnus Exorcismus with an ally who keeps enemies in the area.'],
+  'priest-mace-battle':['An appropriate mace, with a shield when available','AGI and STR; add INT for healing and LUK for crit','Stay close and let basic swings carry your damage. Use Aspersio for Holy and reserve Heal for emergencies.'],
+  'ab-exorcist':['MATK rod or staff','INT first, then DEX and a little VIT','Use Adoramus on clusters and Judex between casts; train Meditatio to sustain the rotation.'],
+  'ab-covenant':['Rod and a shield, or your best healing weapon','INT, DEX, then VIT','Protect allies with Praefatio, save Highness Heal for one hurt target, and place Epiclesis where the party can stand.'],
+  'ab-duple':['Mace, not a ranged weapon','AGI and STR first; add INT for the magic half of Duple','Maintain Duple Light and swing up close. Keep Aspersio and an emergency heal, without treating the hybrid as a full healer.'],
+  'wl-tetra':['MATK staff or rod','INT, DEX and enough SP for the full setup','Put all four elemental summons on Auto-Buff. Rebuild the spheres after each Tetra, and use this for planned burst, not spam.'],
+  'wl-frost-pair':['MATK staff or rod','INT and VIT; add DEX for casting','Use Frost Misty before Jack Frost. This handles tight groups more comfortably than spending four preparatory slots on Tetra.'],
+  'sorc-poison':['MATK book or rod','INT and DEX','Start with Cloud Kill; spend poison with Poison Buster on a priority target. Earth Grave is a second area option.'],
+  'sorc-fist':['Dagger or another suitable melee weapon','INT for bolt damage, AGI for frequent swings','Train the elemental bolts, cast Spell Fist, then close to basic attack range. More sustained than repeated casting, but you have to stand near enemies.'],
+  'rk-blade':['Sword','STR and AGI, then INT to improve Enchant Blade','Keep Enchant Blade active when basic-attacking. Wind Cutter handles crowds and Sonic Wave reaches enemies outside melee range.'],
+  'rg-bastion':['Shield and a one-handed weapon','VIT and STR','Keep Prestige for sustained ordinary damage and Shield Press for interruptions. Do not stand in MVP warnings.'],
+  'rg-lancer':['Spear','STR and DEX','Line up Cannon Spear to hit multiple enemies; Overbrand covers enemies around you. More damage than Shield, but spends more SP.'],
+  'gc-ripper':['Katar','STR and AGI with LUK for crit','Land Rolling Cutter first, then spend its charges on Cross Ripper Slasher.'],
+  'gc-wound':['Katar or dagger','STR and AGI','Use Dark Illusion to close the gap, Dark Claw to expose a target, and Hallucination Walk against ordinary incoming attacks.'],
+  'sc-bow':['Bow','DEX and AGI','Use a ranged rotation led by Triangle Shot. Prefer targets you can keep at distance.'],
+  'sc-dagger-menace':['Dagger','STR and AGI','Fight up close to get Fatal Menace’s double strike. Use Manhole for control and Feint Bomb around packs.'],
+  'sura-dragon':['Mace or knuckle','STR and VIT','Build spheres with Rising Dragon, then choose Tiger Cannon for a targeted pack or Rampage Blaster around you. Watch Tiger Cannon’s HP cost.'],
+  'sura-rush':['Mace or knuckle','STR and AGI','Use Knuckle Arrow to close gaps and rely more on basic attacks between bursts than the sphere spender.'],
+  'mech-mado':['Equipment that fits Madogear play','STR and VIT','Train the license and activate Mado Gear before using Arm Cannon. Strong ranged pressure, but budget SP.'],
+  'mech-axe':['Axe','STR and AGI','Spin through close packs and use Axe Boomerang at range. The axe path is cheaper to sustain than Madogear.'],
+  'genetic-plant':['A weapon that fits Geneticist','STR and INT','Root ordinary enemies with Thorn Trap and time Spore Explosion when targets regroup. Safer spacing than a pure Cart build.'],
+  'genetic-cannon':['A weapon that fits Geneticist','STR and DEX','Train Cart Remodeling, use Cart Boost for movement, and line up Cart Cannon to hit tight packs.'],
+  'ranger-arrowstorm':['Bow','DEX and AGI','Use Arrow Storm for packs and Aimed Bolt for priority targets. Save No Limits for fights worth the SP.'],
+  'ranger-warg':['Bow, with Warg Mastery trained','DEX and LUK','Call your Warg before the fight. Use Warg Bite to hold targets and Warg Strike for added pressure.'],
+  'ranger-trapper':['Bow or compatible ranged kit','DEX and INT','Improve Trap Research and place Cluster Bomb on routes enemies will cross. Allow a moment for traps to arm.'],
+  'reb-desperado':['Revolver','DEX and LUK','Use Desperado and Fire Dance against close packs. Use basics between volleys if SP is low.'],
+  'reb-rifle':['Rifle','DEX and AGI','Use Mass Spiral and Anti-Material Blast on priority targets. More isolated target pressure than the revolver build.'],
+  'oboro-blade':['Huuma shuriken','DEX and AGI','Use Swirling Petal for a close group and Kunai Explosion for a ranged pack.'],
+  'kagerou-blade':['Dagger or Huuma shuriken, subject to skill requirements','DEX and AGI','Use explosive kunai at range and Kunai Splash close by.'],
+};
+function recommendOrder(job,ids){
+  const order=new Map(),visiting=new Set();
+  const add=(id,rank)=>{
+    if(visiting.has(id)||!SKILLS[id]||!canLearnSkill(job,id))return;
+    if((order.get(id)||0)>=rank)return;
+    visiting.add(id);
+    const def=SKILLS[id];
+    for(const [key,need] of def.prereq||[])add(key,need);
+    const option=def.prereqAny?.find(([key])=>canLearnSkill(job,key));
+    if(option)add(...option);
+    visiting.delete(id);order.set(id,Math.min(rank,def.maxRank));
+  };
+  for(const id of ids)add(id,1);
+  return [...order].map(([id,rank])=>({id,rank,name:SKILLS[id].name,unlock:skillUnlockLevel(id,rank)}));
+}
+export function playerBuildGuide(job,build) {
+  const runtime=classBuilds(job).find(x=>x.id===build.id);
+  const core=(runtime?.skillIds||build.skills||[]).filter(id=>SKILLS[id]&&canLearnSkill(job,id));
+  if(!core.length)return null;
+  const setup=(runtime?.setup||[]).filter(id=>SKILLS[id]&&canLearnSkill(job,id));
+  const [gear,stats,approach]=advice[build.id]||[];
+  const weapons=[...new Set(core.flatMap(id=>SKILLS[id].renewal?.weapon||SKILLS[id].weapons||[]))];
+  const titles=ids=>ids.map(id=>SKILLS[id].name);
+  return {
+    gear:gear||(weapons.length?weapons.join(' / '):'Any compatible weapon that suits this job.'),
+    stats:stats||build.lean||null,approach:approach||build.blurb||null,
+    rotation:titles(core.filter(id=>isActiveSkill(id)&&!isBuffSkill(id))),
+    buffs:titles([...new Set([...setup,...core.filter(isBuffSkill)])]),
+    training:recommendOrder(job,[...setup,...core])
+  };
+}

@@ -1,0 +1,239 @@
+{
+  "wl_frost_misty": {
+    "name": "frost-v2",
+    "seconds": 1.14,
+    "size": 295,
+    "stage": "caster"
+  },
+  "so_cloud_kill": {
+    "name": "cloud-v2",
+    "seconds": 1.55,
+    "size": 265,
+    "stage": "target"
+  },
+  "se_solar_explosion": {
+    "name": "solar-v2",
+    "seconds": 0.97,
+    "size": 280,
+    "stage": "caster"
+  },
+  "wl_summon_fire_ball": {
+    "name": "wl_summon_fire_ball",
+    "seconds": 0.82,
+    "size": 117,
+    "stage": "caster",
+    "span": 1
+  },
+  "wl_summon_water_ball": {
+    "name": "wl_summon_water_ball",
+    "seconds": 0.82,
+    "size": 117,
+    "stage": "caster",
+    "span": 1
+  },
+  "wl_summon_lightning_ball": {
+    "name": "wl_summon_lightning_ball",
+    "seconds": 0.82,
+    "size": 117,
+    "stage": "caster",
+    "span": 1
+  },
+  "wl_summon_stone": {
+    "name": "wl_summon_stone",
+    "seconds": 0.82,
+    "size": 117,
+    "stage": "caster",
+    "span": 1
+  },
+  "wl_hell_inferno": {
+    "name": "wl_hell_inferno",
+    "seconds": 0.95,
+    "size": 150,
+    "stage": "target",
+    "span": 1
+  },
+  "wl_earth_strain": {
+    "name": "wl_earth_strain",
+    "seconds": 1.06,
+    "size": 231,
+    "stage": "line",
+    "span": 0.71
+  },
+  "rg_shield_press": {
+    "name": "rg_shield_press",
+    "seconds": 0.65,
+    "size": 125,
+    "stage": "target",
+    "span": 1
+  },
+  "boost_knuckle": {
+    "name": "boost_knuckle",
+    "seconds": 0.72,
+    "size": 191,
+    "stage": "line",
+    "span": 0.71
+  },
+  "flame_launcher": {
+    "name": "flame_launcher",
+    "seconds": 0.83,
+    "size": 192,
+    "stage": "line",
+    "span": 0.71
+  },
+  "cold_slower": {
+    "name": "cold_slower",
+    "seconds": 0.88,
+    "size": 192,
+    "stage": "line",
+    "span": 0.71
+  },
+  "mado_repair": {
+    "name": "mado_repair",
+    "seconds": 0.94,
+    "size": 133,
+    "stage": "caster",
+    "span": 1
+  },
+  "warg_mastery": {
+    "name": "warg-mastery",
+    "seconds": 0.88,
+    "size": 203,
+    "stage": "caster",
+    "span": 1
+  },
+  "cart_tornado": {
+    "name": "cart-tornado",
+    "seconds": 1.05,
+    "size": 269,
+    "stage": "caster",
+    "span": 1
+  },
+  "gun_piercing_shot": {
+    "name": "piercing-shot",
+    "seconds": 0.72,
+    "size": 243,
+    "stage": "line",
+    "span": 0.51
+  },
+  "gun_dust": {
+    "name": "gun-dust",
+    "seconds": 0.73,
+    "size": 240,
+    "stage": "line",
+    "span": 0.51
+  },
+  "rl_mass_spiral": {
+    "name": "mass-spiral",
+    "seconds": 0.9,
+    "size": 260,
+    "stage": "line",
+    "span": 0.51
+  },
+  "rl_anti_material_blast": {
+    "name": "anti-material",
+    "seconds": 0.84,
+    "size": 263,
+    "stage": "line",
+    "span": 0.51
+  },
+  "nj_huuma": {
+    "name": "huuma",
+    "seconds": 0.98,
+    "size": 265,
+    "stage": "line",
+    "span": 0.51
+  },
+  "nj_ice_spear": {
+    "name": "ice-spear",
+    "seconds": 0.91,
+    "size": 263,
+    "stage": "line",
+    "span": 0.51
+  },
+  "nj_wind_blade": {
+    "name": "wind-blade",
+    "seconds": 0.9,
+    "size": 255,
+    "stage": "line",
+    "span": 0.51
+  },
+  "ko_kunai_splash": {
+    "name": "kunai-splash",
+    "seconds": 0.86,
+    "size": 262,
+    "stage": "caster",
+    "span": 1
+  },
+  "se_solar_stance": {
+    "name": "se_solar_stance",
+    "seconds": 0.78,
+    "size": 124,
+    "stage": "caster"
+  },
+  "se_blaze_kick": {
+    "name": "se_blaze_kick",
+    "seconds": 0.63,
+    "size": 132,
+    "stage": "target"
+  },
+  "se_stellar_stance": {
+    "name": "se_stellar_stance",
+    "seconds": 0.74,
+    "size": 128,
+    "stage": "caster"
+  },
+  "se_flash_kick": {
+    "name": "se_flash_kick",
+    "seconds": 0.59,
+    "size": 126,
+    "stage": "target"
+  },
+  "se_falling_stars": {
+    "name": "se_falling_stars",
+    "seconds": 0.76,
+    "size": 132,
+    "stage": "caster"
+  },
+  "sl_estun": {
+    "name": "sl_estun",
+    "seconds": 0.57,
+    "size": 116,
+    "stage": "target"
+  },
+  "sl_esma": {
+    "name": "sl_esma",
+    "seconds": 0.75,
+    "size": 118,
+    "stage": "target"
+  },
+  "sl_kaahi": {
+    "name": "sl_kaahi",
+    "seconds": 0.72,
+    "size": 120,
+    "stage": "caster"
+  },
+  "sre_soul_collection": {
+    "name": "sre_soul_collection",
+    "seconds": 0.84,
+    "size": 135,
+    "stage": "caster"
+  },
+  "sre_espa": {
+    "name": "sre_espa",
+    "seconds": 0.58,
+    "size": 123,
+    "stage": "target"
+  },
+  "sre_eswhoo": {
+    "name": "sre_eswhoo",
+    "seconds": 0.75,
+    "size": 152,
+    "stage": "target"
+  },
+  "sre_kaute": {
+    "name": "sre_kaute",
+    "seconds": 0.82,
+    "size": 126,
+    "stage": "target"
+  }
+}

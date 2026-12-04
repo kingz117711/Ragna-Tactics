@@ -1,3 +1,6 @@
+import {drawFieldRenewalFx,fieldRenewalFrame} from './renewal-field-fx.js';
+import {combatFeedbackText,drawSkillNames,suppressCombatFeedbackText} from './skill-name-popup.js';
+import {rangerTraps,wargPose} from './ranger-skills.js';
 import { FIELD_MVP_CONE_HALF_ANGLE, fieldMvpZones } from './field-mvp.js';
 import {pickCombatActors} from './combat-picking.js';
 import {pronteraVisualProfile,foregroundOpacity,pronteraFightSightlines,actorOcclusionRect,stepForegroundOpacity} from './prontera-visuals.js';
@@ -658,7 +661,21 @@ export class Renderer {
         ctx.restore();
       }
     }
+    for(const trap of rangerTraps(s)){
+      if(trap.mapId!==this.mapId)continue;
+      const p=this.surface(trap.x,trap.y),armed=s.time>=trap.armed;
+      const screen=this.screen(trap);
+      if(screen.x< -90||screen.x>this.width+90||screen.y< -90||screen.y>this.height+90)continue;
+      ctx.save();ctx.lineWidth=1.5/z;
+      ellipse(ctx,p.x,p.y,19,7,'#2d263acc',armed?'#ffc678':'#c196b4');
+      ellipse(ctx,p.x,p.y-3,9,4,armed?'#e48857':'#9f729b','#f5c5a5');
+      ctx.restore();
+    }
     const worldGate = MAPS[this.mapId].worldGate;
+    for(const entry of [...entities])if(entry.hero){
+      const pose=wargPose(entry.unit,s.time+frameRemainder);
+      if(pose)entities.push({warg:entry.unit,wargStance:pose.stance,position:pose});
+    }
     entities.push(...foreground);
     if (worldGate) entities.push({ worldGate, position: worldGate });
     for(const door of scene?.portals || [])entities.push({door,position:door.at});
@@ -667,7 +684,32 @@ export class Renderer {
     const revealMobs = pronteraFightSightlines(this.mapId);
     const reveal = (pronteraVisualProfile(this.mapId) || revealMobs) ? [] : null;
     const present = new Set();
+    const namePositions=s.effects.some(e=>e.mapId===this.mapId&&e.castName)?new Map():null;
+    for(const v of s.alchemicalFields||[]){
+      if(v.mapId!==this.mapId)continue;
+      const trap=v.skillId==='thorn_trap',target=trap?v:map.monsters.find(m=>m.id===v.targetId&&m.hp>0);
+      if(!target)continue;
+      const p=this.surface(target.x,target.y);
+      ctx.save();ctx.translate(p.x,p.y);
+      ctx.lineWidth=2/z;
+      if(trap){
+        ellipse(ctx,0,0,16,8,'#29491a6b','#d4b965');
+        ctx.strokeStyle='#e2d08c';ctx.beginPath();
+        for(let i=-2;i<=2;i++){ctx.moveTo(i*5-2,2);ctx.lineTo(i*5,-5);ctx.lineTo(i*5+2,2);}ctx.stroke();
+      }else{
+        ellipse(ctx,0,-32,8,5,'#3e6140b8','#d1f09a');
+        ctx.fillStyle='#e5f6ad';ctx.fillRect(-1,-35,3,4);
+      }
+      ctx.restore();
+    }
     for (const entry of entities) {
+      if(entry.warg){
+        const p=this.surface(entry.position.x,entry.position.y);
+        ctx.save();ctx.translate(p.x,p.y);
+        ellipse(ctx,0,0,15,6,'#14222e66','#d1e5a056');
+        this.sprites.monster(ctx,{kind:'wolf',direction:entry.warg.direction||0},(entry.wargStance==='attack'?entry.position.elapsed:s.time)*1000,.77,entry.wargStance);
+        ctx.restore();continue;
+      }
       if(entry.door){
         const {x,y}=this.surface(entry.position.x,entry.position.y);
         ctx.save();ctx.translate(x,y);
@@ -742,6 +784,7 @@ export class Renderer {
         : this.sprites.monster(ctx,c,ms,unitScale,stance);
       const idleHeight=hero ? 86 : this.sprites.index.monsters[MONSTERS[c.kind].sprite].idleHeight;
       const barY = -idleHeight*unitScale-6;
+      if(hero&&namePositions)namePositions.set(c.id,{x:screen.x,y:screen.y+(barY-12)*z-13});
       const maxHp = hero ? stats(c).hp : monsterMaxHp(c);
       if (hero || isLocked || hovered === c.id || isBossUnit || isMiniBossUnit || isEliteUnit || c.hp < maxHp) {
         const width = hero ? 43 : isBossUnit ? 82 : isMiniBossUnit ? 54 : isEliteUnit ? 44 : 36;
@@ -781,7 +824,7 @@ export class Renderer {
     this.drawZoneLabels(ctx, z);
     this.drawOrderMarks(ctx, now, z);
     ctx.restore();
-    this.drawCombatFeedback(s.effects, frameRemainder);
+    this.drawCombatFeedback(s.effects, frameRemainder, s.characters, namePositions);
   }
   drawWorldGate(ctx, gate, time, zoom) {
     const point = this.surface(gate.x, gate.y), reducedMotion = this.reducedMotion.matches;
@@ -817,13 +860,13 @@ export class Renderer {
     ctx.strokeText(gate.label || 'WORLD GATE', 0, -80); ctx.fillText(gate.label || 'WORLD GATE', 0, -80);
     ctx.restore();
   }
-  drawCombatFeedback(effects, frameRemainder) {
+  drawCombatFeedback(effects, frameRemainder, characters=[], namePositions=null) {
     const ctx = this.ctx, z = this.camera.zoom, reduced = this.reducedMotion.matches;
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     // Density guard: during big fights the cap keeps the newest two dozen text
     // effects (flourishes always play) so per-frame text cost stays bounded.
-    const textBudget = new Set(effects.filter(e => e.kind !== 'fx' && e.mapId === this.mapId).slice(-24));
+    const textBudget = new Set(effects.filter(e => e.kind !== 'fx' && !suppressCombatFeedbackText(e) && e.mapId === this.mapId).slice(-24));
     for (const e of effects) {
       if (e.mapId !== this.mapId) continue;
       // GM gallery effects carry their own lifetime and no text; they exist only
@@ -831,13 +874,20 @@ export class Renderer {
       const lifetime = e.life0 || EFFECT_LIFETIME;
       const age = clamp(lifetime - e.life + frameRemainder, 0, lifetime);
       if (e.kind === 'fx') { if (e.fx) this.drawSkillFx(this.screen(e), e.fx, age * (EFFECT_LIFETIME / lifetime), z); continue; }
-      if (!textBudget.has(e)) continue;
+      const frame=e.renewalFxId?fieldRenewalFrame(e,at=>this.screen(at),z,age,reduced):null;
+      const margin=300;
+      const visible=frame&&[frame.source,this.screen(e.renewalTarget)].some(p=>
+        p.x>=-margin&&p.x<=this.width+margin&&p.y>=-margin&&p.y<=this.height+margin);
+      const fieldArt=visible&&drawFieldRenewalFx(ctx,frame);
+      const quiet=suppressCombatFeedbackText(e);
+      if (!quiet&&!textBudget.has(e)) continue;
       const emphasized = EMPHASIZED_HITS.has(e.kind);
       const point = this.screen(e);
       if (point.x < -90 || point.x > this.width + 90 || point.y < -40 || point.y > this.height + 220) continue;
       if (e.kind !== 'loot' && (this.combatText === 'hidden' ||
         (this.combatText === 'highlights' && !emphasized && !['heal', 'skill', 'cast', 'danger'].includes(e.kind)))) continue;
-      if (e.fx) this.drawSkillFx(point, e.fx, age, z);
+      if (e.fx&&!fieldArt) this.drawSkillFx(point, e.fx, age, z);
+      if(quiet)continue;
       const [size, color] = EFFECT_STYLES[e.kind] || EFFECT_STYLES.hit;
       const extra = EFFECT_EXTRA[e.kind] || EFFECT_EXTRA.hit;
       // Ragnarok-style impact ring beneath an emphasized hit.
@@ -859,7 +909,8 @@ export class Renderer {
       ctx.font = `${extra.weight || 700} ${fontPx}px 'Segoe UI', system-ui, sans-serif`;
       ctx.lineWidth = emphasized ? 5 : 3.5;
       ctx.strokeStyle = extra.glow || '#101418';
-      ctx.strokeText(e.text, x, y); ctx.fillStyle = color; ctx.fillText(e.text, x, y);
+      const label=combatFeedbackText(e);
+      ctx.strokeText(label,x,y); ctx.fillStyle=color; ctx.fillText(label,x,y);
       // Critical hits get a small "CRIT" flag above the number, RO-style.
       if (extra.crit && !reduced) {
         const flagFade = clamp(1 - age / 0.55, 0, 1);
@@ -872,6 +923,7 @@ export class Renderer {
       ctx.globalAlpha = 1;
     }
     ctx.restore();
+    drawSkillNames(this,effects,frameRemainder,characters,namePositions);
   }
   // Ground-plane flourish beneath a skill hit. Pure presentation: it reads the
   // effect record and never touches the simulation.

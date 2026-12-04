@@ -1,0 +1,1137 @@
+import {combatFeedbackText,drawSkillNames,suppressCombatFeedbackText} from './skill-name-popup.js';
+import {drawCometReleaseFloor} from './mage-release-fx.js';
+import {drawSwingDance} from './performer-fx.js';
+import {actorPoseForFx} from './skill-actor-presentation.js';
+import {isCompanionCue,HunterCompanions} from './hunter-companion.js';
+import {COUNTER_KICK_FX,drawCounterKickFloor,drawCounterKickUpper} from './source-timed-fx.js';
+import {drawGroundSkillMarker} from './ground-skill-marker.js';
+import {METEOR_FALL} from './meteor-storm.js';
+import {drawCustomSkillFx} from './custom-skill-fx.js';
+import {RoSkillVfx,rollingCutterDirection} from './ro-skill-vfx.js';
+import { drawDamageFloat, isDamageFloat } from './damage-floats.js';
+import {pronteraVisualProfile,foregroundOpacity,pronteraFightSightlines,actorOcclusionRect,stepForegroundOpacity} from './prontera-visuals.js';
+import { TerrainSurface } from './terrain-mesh.js';
+import { floorEdges } from './dungeon-navigation.js';
+import { FieldArt, elevation, visibleProps, foregroundRect, drawProp, drawGroundDetails, decorateOverview } from './world-art.js';
+import { MAPS, MONSTERS, monsterMaxHp, monsterLabel, STEP, mapBounds } from './data.js';
+import { FX_COLORS, flourishHex, traceFlourish } from './fx.js';
+import { beltExtent, biomeFor, groundExtent, paintGround, propScale, sceneryFor } from './terrain.js';
+import { stats } from './sim.js';
+export const project = (x, y) => ({ x: (x - y) * 22, y: (x + y) * 11 });
+export const unproject = (x, y) => ({ x: (x / 22 + y / 11) / 2, y: (y / 11 - x / 22) / 2 });
+const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+// The painted field runs past the playable bounds so it never ends in a slab
+// edge; the camera and chunk grid use the same padded extent.
+const visual = mapId => groundExtent(mapId);
+export const FIELD_SPRITE_SCALE = 1.2;
+// Only attacks are bounded; native idle/walk actions need an unbounded clock.
+export function animationElapsedMs(stance, elapsedMs, swingMs) {
+  return stance === 'attack' ? Math.min(Math.max(0, elapsedMs), swingMs) : Math.max(0, elapsedMs);
+}
+// Keep visual recovery independent from the simulation's short damage flash.
+export function animationState(last, unit, now, swingMs, hero = false) {
+  const swungAgain = unit.stance === 'attack' && (!last || last.stance !== 'attack' ||
+    (unit.attackSwing || 0) !== last.swing || unit.attackFlash > last.flash + 1e-6);
+  let swungAt = swungAgain ? now : (last?.swungAt ?? -Infinity);
+  const moving = unit.stance === 'walk' || (hero && unit.order === 'move');
+  if (moving) swungAt = -Infinity;
+  const attackActive = !moving && (unit.stance === 'attack' || (now - swungAt) * 1000 < swingMs);
+  const drawStance = attackActive ? 'attack' : unit.stance === 'attack' ? 'idle' : unit.stance;
+  const started = last?.drawStance === drawStance ? last.started : now;
+  return { stance: unit.stance, drawStance, flash: unit.attackFlash,
+    swing: unit.attackSwing || 0, started, swungAt };
+}
+const CHUNK = 8;          // world units per cached terrain chunk
+const CHUNK_CACHE = 160;  // bounded cache; covers a full South Prontera view plus margin, ≈40 MB worst case
+const CHUNK_BUILD_BUDGET = 2;   // new chunks per frame at most; the overview underneath already looks like the map
+const CHUNK_TIME_BUDGET_MS = 6; // ...and at most this many ms of terrain work per frame, so panning never stalls
+const OVERVIEW_SLICE_MS = 6;    // ms per animation frame spent upgrading the overview, off the draw path
+const EFFECT_LIFETIME = 1.1;
+const groundColor = mapId => biomeFor(mapId).ground;
+const EMPHASIZED_HITS = new Set(['critical', 'skill-hit', 'skill-critical', 'skill-slice', 'skill-combo', 'skill-total', 'boss-hit']);
+// [size, color] keeps the historical shape the rest of the renderer reads.
+const EFFECT_STYLES = {
+  incoming: [15, '#ff9b8a'], 'boss-hit': [26, '#ff7a5c'], heal: [18, '#9bf08a'],
+  skill: [15, '#cfe8ff'], cast: [13, '#e3b8ff'], loot: [13, '#f2d38d'],
+  status: [12, '#c6daff'], danger: [15, '#ffc2a9'], miss: [14, '#9aa3ad'],
+};
+// Ragnarok-style flourish for each effect kind: a dark halo colour, a weight,
+// a "pop" overshoot on spawn, and a flag for centred skill-name banners.
+const EFFECT_EXTRA = {
+  hit:        { glow: '#241a12', weight: 750, pop: 0.16 },
+  incoming:   { glow: '#361208', weight: 700, pop: 0.2 },
+  'boss-hit': { glow: '#3a0e00', weight: 900, pop: 1.0 },
+  heal:       { glow: '#0f2a0c', weight: 800, pop: 0.3 },
+  skill:      { glow: '#0e2238', weight: 800, pop: 0.5, banner: true },
+  cast:       { glow: '#260f38', weight: 700, pop: 0.4, banner: true },
+  loot:       { glow: '#2a1f06', weight: 700, pop: 0.3 },
+  status:     { glow: '#101a2a', weight: 600 },
+  danger:     { glow: '#2a0e06', weight: 700 },
+  miss:       { glow: '#0e1216', weight: 700 },
+};
+
+// Shared with tests so click→world math always matches the live camera fit.
+// The fit frames the *playable* ground: the painted apron intentionally runs off
+// screen so the field fills the viewport like a real map instead of a diorama.
+// Fit and manual zoom share ONE range: on a phone (390×844) the fit sits near
+// the bottom of it, so with a separate higher manual minimum, zooming out from
+// Fit pushed the zoom back up — the reported camera drift. The 1.24 crop step
+// keeps taps inside the playable bounds on narrow viewports, where the map's
+// top tip would otherwise sit just outside the rectangle the sim accepts.
+export const ZOOM_MIN = 0.2, ZOOM_MAX = 1.8;
+export function fitZoom(mapId, width, height) {
+  const m = mapBounds(mapId);
+  const b = { x: m.x + 2.5, y: m.y + 2.5 };
+  const halfW = (b.x + b.y) * 22, halfH = (b.x + b.y) * 11;
+  const fit = Math.min((width - 24) / (halfW * 2 + 40), (height - 96) / (halfH * 2 + 52));
+  return clamp(fit * 1.24, ZOOM_MIN, ZOOM_MAX);
+}
+function polygon(ctx, points, fill, stroke) {
+  ctx.beginPath(); points.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+}
+function ellipse(ctx, x, y, rx, ry, color, stroke) {
+  ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  if (color) { ctx.fillStyle = color; ctx.fill(); } if (stroke) { ctx.strokeStyle = stroke; ctx.stroke(); }
+}
+function chunkSeed(mapId, cx, cy) {
+  let h = 2166136261;
+  for (let i = 0; i < mapId.length; i++) { h ^= mapId.charCodeAt(i); h = Math.imul(h, 16777619); }
+  h ^= (cx + 977) * 73856093 ^ (cy + 977) * 19349663;
+  h ^= h >>> 15; h = Math.imul(h, 2246822519); h ^= h >>> 13;
+  return (h >>> 0) || 1;
+}
+const rngFrom = seed => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+const segmentDistance = (px, py, ax, ay, bx, by) => {
+  const dx = bx - ax, dy = by - ay, len = dx * dx + dy * dy;
+  const t = len ? clamp(((px - ax) * dx + (py - ay) * dy) / len, 0, 1) : 0;
+  return Math.hypot(px - (ax + dx * t), py - (ay + dy * t));
+};
+function roadDistance(map, x, y) {
+  if (!map.road) return Infinity;
+  let best = Infinity;
+  for (const line of map.road) for (let i = 0; i < line.length - 1; i++) {
+    const [ax, ay] = line[i], [bx, by] = line[i + 1];
+    best = Math.min(best, segmentDistance(x, y, ax, ay, bx, by));
+  }
+  return best;
+}
+// The classic winding field road, kept for the older maps.
+function legacyRoadPoints() {
+  return [-17, -12, -5, 3, 10, 17].map((y, i) => project(Math.sin(i * 0.8) * 3, y));
+}
+
+export class Renderer {
+  constructor(canvas, sprites) {
+    this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.sprites = sprites;
+    this.camera = { x: 0, y: 0, zoom: 0.8 }; this.mapId = 'meadow'; this.terrain = new Map(); this.hits = []; this.animations = new Map();
+    this.width = 1000; this.height = 650; this.followId = null; this.grid = false;
+    this.orderMarks = []; this.previousFrame = null; this.worldGatePulseAt = -Infinity;
+    this.fieldArt = new FieldArt();
+    this.roSkillVfx = new RoSkillVfx();
+    this.hunterCompanions = new HunterCompanions();
+    this.roSkillVfx.warm(['provoke','fire_bolt','heal','blessing']);
+    this.propOpacity = new WeakMap();
+    this.terrainSurface = new TerrainSurface(canvas.ownerDocument?.getElementById('terrain-surface'));
+    this.scenery = new Map(); this.overviews = new Map();
+    this.combatText = 'all'; this.cameraShake = false; this.shake = 0;
+    // Scheduling state: the zoom gate below which the overview is drawn without
+    // building chunks, the chunks that must never be evicted (everything visible
+    // this frame), and the incremental overview upgrade job.
+    this.fitZoomNow = 0; this.protectedChunks = new Set();
+    this.overviewJob = null; this._pumpScheduled = false;
+    // Lightweight counters for tests and profiling: chunk builds/evictions and
+    // overview tiles assembled by the background upgrade.
+    this.probe = { chunksBuilt: 0, chunksEvicted: 0, overviewTiles: 0, overviewUpgrades: 0 };
+    this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    this._bgGradient = null; this._bgKey = '';
+    // Optional so the drawing maths stays usable without a DOM (tests, workers).
+    this.resizeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(() => this.resize()) : null;
+    this.resizeObserver?.observe(canvas);
+  }
+  resize() {
+    const r = this.canvas.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+    this.width = r.width; this.height = r.height; this.canvas.width = Math.round(r.width * dpr); this.canvas.height = Math.round(r.height * dpr);
+    this.dpr = dpr;
+    this._bgGradient = null;
+    // Track the fit zoom for the current viewport so the chunk gate follows it,
+    // but do NOT move the camera here. Re-fitting on resize (PR #11's auto-fit)
+    // yanked a manually positioned camera back to the map centre whenever the
+    // layout shifted — a panel opening or the mouse brushing a hover panel.
+    if (r.width > 0) this.fitZoomNow = fitZoom(this.mapId, r.width, r.height);
+    // Fit exactly once, on the first non-zero measurement. Every later resize
+    // preserves whatever camera the player positioned themselves.
+    if (!this.initialized && r.width > 0) { this.fit(); this.initialized = true; }
+  }
+  fit() {
+    this.fieldArt.select(this.mapId);
+    this.previousFrame = null;
+    this.animations.clear();
+    this.propOpacity = new WeakMap();
+    this.shake = 0;
+    this.camera = { x: 0, y: 0, zoom: fitZoom(this.mapId, this.width, this.height) };
+    this.fitZoomNow = this.camera.zoom;
+    this.followId = null;
+    // The overview is a property of the map, not the camera, so a fit never
+    // rebuilds it; it is already cached and the upgrade continues in background.
+  }
+  // Camera stays inside the visual diamond of the current map.
+  clampCamera() {
+    const b = visual(this.mapId);
+    this.camera.x = clamp(this.camera.x, -(b.x + b.y) * 22, (b.x + b.y) * 22);
+    this.camera.y = clamp(this.camera.y, -(b.x + b.y) * 11, (b.x + b.y) * 11);
+  }
+  centerOn(point) {
+    const b = mapBounds(this.mapId);
+    const p = this.surface(clamp(point.x, -b.x, b.x), clamp(point.y, -b.y, b.y));
+    this.camera.x = p.x; this.camera.y = p.y; this.followId = null;
+    this.clampCamera();
+  }
+  get groundRelief() {
+    if(this.fieldArt.active?.imported)return this.fieldArt.active.layout.relief;
+    return this.terrainSurface?.gl && !this.terrainSurface.lost ? this.fieldArt.active?.layout.relief : null;
+  }
+  surface(x, y) {
+    const p = project(x, y);
+    p.y -= elevation(this.groundRelief, x, y);
+    return p;
+  }
+  surfaceInverse(x, y) {
+    const relief = this.groundRelief;
+    let point = unproject(x, y);
+    if (relief) for (let i = 0; i < 32; i++) {
+      const next = unproject(x, y + elevation(relief, point.x, point.y));
+      if(Math.hypot(next.x-point.x,next.y-point.y)<1e-7){point=next;break;}
+      point=next;
+    }
+    return point;
+  }
+  screen(p) { const q = this.surface(p.x, p.y); return { x: this.width / 2 + (q.x - this.camera.x) * this.camera.zoom + this.shake, y: this.height / 2 + 20 + (q.y - this.camera.y) * this.camera.zoom }; }
+  world(x, y) { return this.surfaceInverse((x - this.width / 2 - this.shake) / this.camera.zoom + this.camera.x, (y - this.height / 2 - 20) / this.camera.zoom + this.camera.y); }
+  // Zoom around the given screen point (default: the viewport centre, so wheel
+  // and button zooms keep the centre of the view fixed on the same ground).
+  // The clamp uses the same ZOOM_MIN/ZOOM_MAX range as fitZoom, so a manual
+  // zoom can never push the camera back in after a Fit near the minimum.
+  zoom(delta, x = this.width / 2, y = this.height / 2) {
+    // Zooming is an explicit camera move: stop following a unit, otherwise the
+    // camera keeps blending toward it on the next frame and the map appears
+    // to follow the last clicked point instead of staying where zoom put it.
+    this.followId = null;
+    const before = this.world(x, y); this.camera.zoom = clamp(this.camera.zoom * delta, ZOOM_MIN, ZOOM_MAX);
+    const after = this.world(x, y), a = this.surface(before.x, before.y), b = this.surface(after.x, after.y);
+    this.camera.x += a.x - b.x; this.camera.y += a.y - b.y;
+    this.clampCamera();
+  }
+  pan(dx, dy) {
+    this.followId = null;
+    this.camera.x -= dx / this.camera.zoom; this.camera.y -= dy / this.camera.zoom;
+    this.clampCamera();
+  }
+  hit(x, y) { return [...this.hits].reverse().find(h => Math.abs(x-h.x)<=h.halfWidth && Math.abs(y-h.y)<=h.halfHeight); }
+  worldGateHit(x, y) {
+    const gate = MAPS[this.mapId]?.worldGate;
+    if (!gate) return false;
+    const point = this.screen(gate), z = this.camera.zoom;
+    const centerY = point.y - 34 * z;
+    return Math.abs(x - point.x) <= Math.max(25, 36 * z) && Math.abs(y - centerY) <= Math.max(30, 48 * z);
+  }
+  activateWorldGate() {
+    if (!MAPS[this.mapId]?.worldGate) return false;
+    this.worldGatePulseAt = performance.now();
+    return true;
+  }
+  // Brief world-space confirmation for an accepted Move / Hunt order. Distinct
+  // from the DOM press pulse: this marks the actual destination on the field.
+  pulseOrder(mapId, point, kind = 'move') {
+    this.orderMarks = this.orderMarks.filter(m => !(m.mapId === mapId && m.x === point.x && m.y === point.y));
+    this.orderMarks.push({ mapId, x: point.x, y: point.y, kind, started: performance.now() });
+    if (this.orderMarks.length > 12) this.orderMarks.shift();
+  }
+
+  /* ---------- chunked terrain ---------- */
+  chunkRect(mapId, cx, cy) {
+    const v = visual(mapId);
+    const x0 = cx * CHUNK, y0 = cy * CHUNK;
+    return { x0, y0, x1: x0 + CHUNK, y1: y0 + CHUNK, vx: v.x, vy: v.y };
+  }
+  chunkCanvas(mapId, cx, cy) {
+    const key = `${mapId}:${cx}:${cy}`;
+    const cached = this.terrain.get(key);
+    if (cached) return cached;
+    const start = performance.now();
+    const cv = this.renderChunk(mapId, cx, cy);
+    this.terrain.set(key, cv);
+    this.probe.chunksBuilt++;
+    const buildMs = performance.now() - start;
+    if (buildMs > (this.probe.longestBuildMs || 0)) this.probe.longestBuildMs = buildMs;
+    // Eviction is handled once per frame in draw(), where the visible set is
+    // known and can be protected — evicting here (FIFO on insert order)
+    // regularly dropped chunks that were about to be drawn again.
+    return cv;
+  }
+  // `scale` lets the overview upgrade reuse this exact painter at reduced
+  // resolution; `quality` trims the finest detail passes for those tiles.
+  renderChunk(mapId, cx, cy, scale = 1, quality = 1) {
+    const r = this.chunkRect(mapId, cx, cy);
+    const corners = [project(r.x0, r.y0), project(r.x1, r.y0), project(r.x1, r.y1), project(r.x0, r.y1)];
+    const minX = Math.floor(Math.min(...corners.map(p => p.x))), maxX = Math.ceil(Math.max(...corners.map(p => p.x)));
+    const minY = Math.floor(Math.min(...corners.map(p => p.y))), maxY = Math.ceil(Math.max(...corners.map(p => p.y)));
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.ceil((maxX - minX) * scale)); cv.height = Math.max(1, Math.ceil((maxY - minY) * scale));
+    const ctx = cv.getContext('2d');
+    ctx.scale(scale, scale);
+    ctx.translate(-minX, -minY);
+    // Paint only this chunk's world rect (plus a small margin for features
+    // that straddle the border). PR #11 painted the whole projected bounding
+    // box — roughly 9x the chunk's world area — on every chunk, which is
+    // the main source of the reported lag while panning / zooming. The
+    // painter is a pure function of world position, so neighbouring chunks
+    // still meet with no seam.
+    const area = { x0: r.x0 - 0.5, y0: r.y0 - 0.5, x1: r.x1 + 0.5, y1: r.y1 + 0.5 };
+    ctx.save();
+    polygon(ctx, corners, groundColor(mapId));
+    ctx.clip();
+    paintGround(ctx, mapId, this.sprites, area, quality);
+    ctx.restore();
+    cv._minX = minX; cv._minY = minY; cv._scale = scale;
+    return cv;
+  }
+  // The wide-zoom fallback: one painting of the whole field at a fraction of
+  // the detail, drawn over by detailed chunks as they arrive. Tier 0 is small
+  // enough to build inside the first frame; the sharper tier is assembled
+  // afterwards, a few tiles per animation frame inside a time budget, so the
+  // upgrade never runs inside the synchronous draw path (a whole-canvas
+  // rebuild blocked rendering for hundreds of ms — PR #11's cold-load stall).
+  // It is cached per map and never rebuilt on resize — rebuilding it on every
+  // resize (PR #11's auto-fit) was a major source of lag.
+  overviewGround() {
+    const id = this.mapId;
+    const cached = this.overviews.get(id);
+    if (cached) return cached;
+    const base = this.buildOverview(id, false);
+    this.overviews.set(id, base);
+    if (this.overviews.size > 3) this.overviews.delete(this.overviews.keys().next().value);
+    this.startOverviewUpgrade();
+    return base;
+  }
+  overviewGeometry(id, detailed) {
+    const ext = groundExtent(id);
+    const fog = biomeFor(id).fog;
+    const pad = 6;
+    const a = project(-ext.x - pad, -ext.y - pad), b = project(ext.x + pad, -ext.y - pad);
+    const c = project(ext.x + pad, ext.y + pad), d = project(-ext.x - pad, ext.y + pad);
+    const minX = Math.min(a.x, b.x, c.x, d.x), maxX = Math.max(a.x, b.x, c.x, d.x);
+    const minY = Math.min(a.y, b.y, c.y, d.y), maxY = Math.max(a.y, b.y, c.y, d.y);
+    const maxPx = detailed ? 900 : 480;
+    const scale = Math.min(detailed ? 0.16 : 0.08, maxPx / Math.max(maxX - minX, maxY - minY));
+    return { ext, fog, minX, minY, maxX, maxY, scale };
+  }
+  buildOverview(id, detailed) {
+    const g = this.overviewGeometry(id, detailed);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.ceil((g.maxX - g.minX) * g.scale));
+    canvas.height = Math.max(1, Math.ceil((g.maxY - g.minY) * g.scale));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = g.fog;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.scale(g.scale, g.scale);
+    ctx.translate(-g.minX, -g.minY);
+    polygon(ctx, [project(-g.ext.x, -g.ext.y), project(g.ext.x, -g.ext.y), project(g.ext.x, g.ext.y), project(-g.ext.x, g.ext.y)]);
+    ctx.clip();
+    paintGround(ctx, id, this.sprites, { x0: -g.ext.x, y0: -g.ext.y, x1: g.ext.x, y1: g.ext.y }, detailed ? 0.9 : 0.5);
+    return { canvas, minX: g.minX, minY: g.minY, scale: g.scale, tier: detailed ? 1 : 0 };
+  }
+  // Upgrade to the sharper tier: the same chunk painter, sliced on the chunk
+  // grid — but only over the playable belt. The wide painted apron is dense
+  // with border decoration (rocks, cliffs, trees), which makes full-extent
+  // tiles cost ~50 ms each; the apron is fog-transition terrain that the soft
+  // tier already renders well, so it keeps that painting (upscaled once here)
+  // and the upgrade spends its budget where the player actually looks. Tiles
+  // are blitted through the map-diamond clip; adjacent tiles overlap (each
+  // paints its chunk rect plus margin), and since the painter is a pure
+  // function of world position the overlaps composite to exactly the
+  // seamless field.
+  startOverviewUpgrade() {
+    const id = this.mapId;
+    const cached = this.overviews.get(id);
+    if (!cached || cached.tier >= 1 || this.overviewJob) return;
+    const g = this.overviewGeometry(id, true);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.ceil((g.maxX - g.minX) * g.scale));
+    canvas.height = Math.max(1, Math.ceil((g.maxY - g.minY) * g.scale));
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = g.fog;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(cached.canvas, 0, 0, canvas.width, canvas.height);
+    ctx.save();
+    polygon(ctx, [project(-g.ext.x, -g.ext.y), project(g.ext.x, -g.ext.y), project(g.ext.x, g.ext.y), project(-g.ext.x, g.ext.y)]);
+    ctx.clip();
+    const belt = beltExtent(id);
+    const tiles = [];
+    for (let cy = Math.floor(-belt.y / CHUNK); cy < Math.ceil(belt.y / CHUNK); cy++)
+      for (let cx = Math.floor(-belt.x / CHUNK); cx < Math.ceil(belt.x / CHUNK); cx++) tiles.push([cx, cy]);
+    this.overviewJob = { mapId: id, canvas, ctx, minX: g.minX, minY: g.minY, scale: g.scale, tiles, index: 0 };
+    this.scheduleOverviewPump();
+  }
+  scheduleOverviewPump() {
+    if (this._pumpScheduled || !this.overviewJob) return;
+    this._pumpScheduled = true;
+    requestAnimationFrame(() => { this._pumpScheduled = false; this.pumpOverviewJob(); });
+  }
+  pumpOverviewJob() {
+    const job = this.overviewJob;
+    if (!job) return;
+    // Switching maps abandons the old map's upgrade; its tier-0 overview
+    // stays cached and a fresh upgrade is scheduled when it is viewed again.
+    if (job.mapId !== this.mapId) { this.overviewJob = null; return; }
+    const start = performance.now();
+    while (job.index < job.tiles.length && performance.now() - start < OVERVIEW_SLICE_MS) {
+      const [cx, cy] = job.tiles[job.index++];
+      const tile = this.renderChunk(job.mapId, cx, cy, job.scale, 0.9);
+      // 1:1 pixel blit at the tile's rounded overview position; neighbouring
+      // tiles' bounding boxes overlap, so rounding can never open a gap.
+      job.ctx.drawImage(tile, Math.round((tile._minX - job.minX) * job.scale), Math.round((tile._minY - job.minY) * job.scale));
+      this.probe.overviewTiles++;
+    }
+    if (job.index >= job.tiles.length) {
+      this.overviews.set(job.mapId, { canvas: job.canvas, minX: job.minX, minY: job.minY, scale: job.scale, tier: 1 });
+      this.overviewJob = null;
+      this.probe.overviewUpgrades++;
+    } else {
+      this.scheduleOverviewPump();
+    }
+  }
+  visibleChunks() {
+    const corners = [this.world(0, 0), this.world(this.width, 0), this.world(this.width, this.height), this.world(0, this.height)];
+    const minX = Math.min(...corners.map(p => p.x)) - CHUNK, maxX = Math.max(...corners.map(p => p.x)) + CHUNK;
+    const minY = Math.min(...corners.map(p => p.y)) - CHUNK, maxY = Math.max(...corners.map(p => p.y)) + CHUNK;
+    const v = beltExtent(this.mapId);
+    const cx0 = Math.max(Math.floor(-v.x / CHUNK), Math.floor(minX / CHUNK));
+    const cx1 = Math.min(Math.ceil(v.x / CHUNK), Math.ceil(maxX / CHUNK));
+    const cy0 = Math.max(Math.floor(-v.y / CHUNK), Math.floor(minY / CHUNK));
+    const cy1 = Math.min(Math.ceil(v.y / CHUNK), Math.ceil(maxY / CHUNK));
+    const list = [];
+    for (let cy = cy0; cy <= cy1; cy++) for (let cx = cx0; cx <= cx1; cx++) list.push([cx, cy]);
+    return list;
+  }
+
+  drawLegacyGround(ctx, z) {
+    // The painted field, feathered at its far corners instead of cut square.
+    // The cheap tier draws immediately; the sharper tier is assembled a few
+    // tiles per frame in the background, so it never blocks input, panning
+    // or the first paint.
+    const ground = this.overviewGround();
+    ctx.drawImage(ground.canvas, ground.minX, ground.minY, ground.canvas.width / ground.scale, ground.canvas.height / ground.scale);
+    // Detailed chunks only once zoomed in enough for them to be visible: at
+    // fit zoom the cached overview already looks like the map, and building
+    // dozens of heavy chunks on every fit/pan was PR #11's main lag spike.
+    // Above the gate, visible chunks are prioritised (nearest the camera
+    // first) and built under two budgets — an elapsed-time budget per frame
+    // and a small count cap — while the overview stays underneath pending
+    // chunks. Already-built chunks keep drawing at any zoom, so zooming back
+    // out never pops the terrain away.
+    const gate = this.fitZoomNow || fitZoom(this.mapId, this.width, this.height);
+    const canBuild = z > gate + 1e-6;
+    const cameraCenter = unproject(this.camera.x, this.camera.y);
+    const proximity = ([x, y]) => Math.hypot((x + 0.5) * CHUNK - cameraCenter.x, (y + 0.5) * CHUNK - cameraCenter.y);
+    const chunks = this.visibleChunks().sort((a, b) => proximity(a) - proximity(b));
+    this.protectedChunks = new Set(chunks.map(([cx, cy]) => `${this.mapId}:${cx}:${cy}`));
+    const buildStart = performance.now();
+    let built = 0;
+    for (const [cx, cy] of chunks) {
+      const key = `${this.mapId}:${cx}:${cy}`;
+      let cv = this.terrain.get(key);
+      if (!cv && (!canBuild || built >= CHUNK_BUILD_BUDGET || performance.now() - buildStart >= CHUNK_TIME_BUDGET_MS)) continue;
+      if (!cv) { built++; cv = this.chunkCanvas(this.mapId, cx, cy); }
+      ctx.drawImage(cv, cv._minX, cv._minY, cv.width / (cv._scale || 1), cv.height / (cv._scale || 1));
+    }
+    // Evict only chunks outside the visible set: everything on screen (or in
+    // its margin) is protected, so panning cannot thrash the cache and the
+    // cache stays bounded without ever dropping a chunk that is on display.
+    while (this.terrain.size > CHUNK_CACHE) {
+      const victim = [...this.terrain.keys()].find(key => !this.protectedChunks.has(key));
+      if (!victim) break;
+      this.terrain.delete(victim);
+      this.probe.chunksEvicted++;
+    }
+  }
+
+  /* ---------- scenery props ---------- */
+  // Placement is authored in terrain.js, not stitched together per frame: a prop
+  // is either part of the map's composition or it does not exist. That keeps the
+  // field stable while panning and keeps decorative growth out of the roads.
+  sceneryList() {
+    if (this.scenery.has(this.mapId)) return this.scenery.get(this.mapId);
+    const terrain = this.sprites.index?.terrain;
+    if (!terrain) return [];
+    const props = sceneryFor(this.mapId).filter(p => terrain.props[p.id]);
+    this.scenery.set(this.mapId, props);
+    return props;
+  }
+  drawScenery(ctx) {
+    const terrain = this.sprites.index?.terrain;
+    if (!terrain) return;
+    const corners = [this.world(0, 0), this.world(this.width, 0), this.world(this.width, this.height), this.world(0, this.height)];
+    const minX = Math.min(...corners.map(p => p.x)) - 8, maxX = Math.max(...corners.map(p => p.x)) + 8;
+    const minY = Math.min(...corners.map(p => p.y)) - 8, maxY = Math.max(...corners.map(p => p.y)) + 8;
+    const props = this.sceneryList().filter(p => p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY);
+    for (const prop of props) {
+      const rec = terrain.props[prop.id], img = this.sprites.prop(prop.id);
+      if (!rec || !img) continue;
+      const p = project(prop.x, prop.y), scale = propScale(prop.id, prop.scale);
+      ctx.save();
+      if (prop.flip) {
+        ctx.translate(p.x, p.y);
+        ctx.scale(-1, 1);
+        ctx.drawImage(img, -rec.anchorX * scale, -rec.anchorY * scale, rec.w * scale, rec.h * scale);
+      } else {
+        ctx.drawImage(img, p.x - rec.anchorX * scale, p.y - rec.anchorY * scale, rec.w * scale, rec.h * scale);
+      }
+      ctx.restore();
+    }
+  }
+
+  fieldEntities(s) {
+    const heroes = s.characters.filter(c => c.mapId === this.mapId);
+    const monsters = s.maps[this.mapId].monsters.filter(m => m.hp > 0);
+    return [...heroes.map(unit => ({ unit, hero: true })), ...monsters.map(unit => ({ unit, hero: false }))];
+  }
+  capturePositions(s) {
+    const positions = new Map();
+    for (const { unit } of this.fieldEntities(s)) positions.set(unit.id, { x: unit.x, y: unit.y });
+    this.previousFrame = { state: s, map: this.mapId, time: s.time, positions };
+  }
+  entityPosition(unit, previous, alpha) {
+    const point = previous?.get(unit.id);
+    // Treat a redeployment or respawn as a jump rather than animating a sweep.
+    if (!point || Math.hypot(unit.x - point.x, unit.y - point.y) > 2) return unit;
+    return { x: point.x + (unit.x - point.x) * alpha, y: point.y + (unit.y - point.y) * alpha };
+  }
+
+  /* ---------- main draw ---------- */
+  draw(s, selected, hovered, frameRemainder = 0, huntPreview = null, elapsed = 0) {
+    const ctx = this.ctx, z = this.camera.zoom, map = s.maps[this.mapId], now = performance.now();
+    const snapshot = this.previousFrame;
+    const previous = snapshot?.state === s && snapshot.map === this.mapId && Math.abs(s.time - snapshot.time - STEP) < 1e-6
+      ? snapshot.positions : null;
+    const alpha = clamp(frameRemainder / STEP, 0, 1);
+    const entities = this.fieldEntities(s).map(entry => ({ ...entry, position: this.entityPosition(entry.unit, previous, alpha) }));
+    this.shake = 0;
+    if (this.cameraShake && !this.reducedMotion.matches) {
+      const impact = s.effects.findLast(e => e.mapId === this.mapId && EMPHASIZED_HITS.has(e.kind) && !['skill-hit','skill-slice','skill-combo','skill-total'].includes(e.kind));
+      const age = impact ? EFFECT_LIFETIME - impact.life + frameRemainder : 1;
+      const strength = impact?.kind === 'boss-hit' ? 5 : 2.5;
+      if (age < 0.18) this.shake = Math.sin(age * 88) * strength * (1 - age / 0.18);
+    }
+    if (this.followId) {
+      const followed = entities.find(entry => entry.hero && entry.unit.id === this.followId);
+      if (followed) {
+        const p = this.surface(followed.position.x, followed.position.y);
+        const blend = 1 - Math.exp(-5 * elapsed);
+        this.camera.x += (p.x - this.camera.x) * blend; this.camera.y += (p.y - this.camera.y) * blend;
+        this.clampCamera();
+      }
+    }
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const scene = this.fieldArt.active;
+    const meshVisible = scene && this.terrainSurface.render(scene,this.camera,this.width,this.height,this.dpr,
+      this.reducedMotion.matches ? 0 : s.time + frameRemainder,this.shake);
+    if (meshVisible && !scene.overviewReady) decorateOverview(scene);
+    if (meshVisible) ctx.clearRect(0,0,this.width,this.height);
+    else { ctx.fillStyle = biomeFor(this.mapId).fog; ctx.fillRect(0,0,this.width,this.height); }
+    ctx.save();
+    ctx.translate(this.width / 2 - this.camera.x * z + this.shake, this.height / 2 + 20 - this.camera.y * z);
+    ctx.scale(z, z);
+    if(!meshVisible){
+      if(scene?.imported)ctx.drawImage(scene.minimap,...scene.layout.rect);
+      else this.drawLegacyGround(ctx,z);
+    }
+    const scenery = meshVisible || scene?.imported ? visibleProps(scene,(x,y)=>this.surface(x,y),this.camera,this.width,this.height) : [];
+    const foreground = meshVisible || scene?.imported ? drawGroundDetails(ctx,scene,scenery,this.camera,this.width,this.height,this.dpr) : [];
+    const outline = this.grid && this.floorOutline();
+    if (outline) {
+      ctx.strokeStyle = '#fff1b2aa'; ctx.lineWidth = 1.5/z; ctx.stroke(outline);
+    } else if (this.grid) {
+      const gb = mapBounds(this.mapId);
+      ctx.strokeStyle = '#e7efd318'; ctx.lineWidth = 1 / z;
+      for (const axis of ['x','y']) {
+        const across = axis === 'x' ? gb.y : gb.x;
+        for (let i = -gb[axis]; i <= gb[axis]; i += 2) {
+          ctx.beginPath();
+          for (let j = -across; j <= across; j++) {
+            const p = axis === 'x' ? this.surface(i,j) : this.surface(j,i);
+            if (j === -across) ctx.moveTo(p.x,p.y); else ctx.lineTo(p.x,p.y);
+          }
+          ctx.stroke();
+        }
+      }
+    }
+    for (const c of s.characters.filter(c => c.mapId === this.mapId && selected.has(c.id))) {
+      const position = this.entityPosition(c, previous, alpha), p = this.surface(position.x, position.y);
+      if (c.farmRadius && c.order === 'farm') {
+        const h = this.surface(c.home.x, c.home.y);
+        ellipse(ctx, h.x, h.y, c.farmRadius * Math.SQRT2 * 22, c.farmRadius * Math.SQRT2 * 11, '#bfdfa212', '#d3e6b394');
+      }
+      if (c.destination) { const t = this.surface(c.destination.x, c.destination.y); ctx.setLineDash([5, 7]); ctx.strokeStyle = '#e8ca88aa'; ctx.lineWidth = 1.5 / z; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(t.x, t.y); ctx.stroke(); ctx.setLineDash([]); ellipse(ctx, t.x, t.y, 13, 6, '#e8ca8830', '#e8ca88'); }
+      if (c.order === 'hold') { const h = this.surface(c.home.x, c.home.y); ellipse(ctx, h.x, h.y, 95, 47, '#e8ca8808', '#e8ca8860'); }
+    }
+    // Live, non-modal auto-battle preview. The ring uses the same anchor and
+    // distance as the simulation and follows the interpolated sprite. Standing
+    // mode adds the smaller weapon reach circle at the adventurer's feet.
+    for (const area of this.autoBattlePreview || []) {
+      const unit = s.characters.find(c => c.id === area.characterId);
+      const position = unit ? this.entityPosition(unit, previous, alpha) : {x:area.x, y:area.y};
+      ctx.save(); ctx.lineWidth = 2 / z; ctx.setLineDash([6 / z, 4 / z]);
+      if (Number.isFinite(area.radius)) {
+        const points = Array.from({length:96}, (_, i) => {
+          const angle = i * Math.PI * 2 / 96;
+          return this.surface(position.x + Math.cos(angle) * area.radius, position.y + Math.sin(angle) * area.radius);
+        });
+        polygon(ctx, points, '#6bdac624', '#81f4d8');
+      } else {
+        const b = mapBounds(this.mapId);
+        polygon(ctx, [this.surface(-b.x,-b.y), this.surface(b.x,-b.y), this.surface(b.x,b.y), this.surface(-b.x,b.y)], '#6bdac618', '#81f4d8');
+        const floor = this.floorOutline();
+        if (floor) { ctx.strokeStyle = '#81f4d8'; ctx.stroke(floor); }
+      }
+      if (area.standing) {
+        const reach = Array.from({length:64}, (_, i) => {
+          const angle = i * Math.PI * 2 / 64;
+          return this.surface(position.x + Math.cos(angle) * area.attackRadius, position.y + Math.sin(angle) * area.attackRadius);
+        });
+        ctx.setLineDash([]); polygon(ctx, reach, '#f6d47730', '#ffe49d');
+      }
+      ctx.restore();
+    }
+    if (huntPreview && Math.abs(huntPreview.x) <= mapBounds(this.mapId).x && Math.abs(huntPreview.y) <= mapBounds(this.mapId).y) {
+      const h = this.surface(huntPreview.x, huntPreview.y), radius = huntPreview.radius * Math.SQRT2;
+      ctx.save(); ctx.lineWidth = 1.5 / z; ctx.setLineDash([6 / z, 4 / z]);
+      ellipse(ctx, h.x, h.y, radius * 22, radius * 11, '#efd38c18', '#ffdf92');
+      ctx.restore();
+    }
+    if (!meshVisible && !scene?.imported) this.drawScenery(ctx);
+    const telegraph = map.telegraph;
+    if (telegraph) {
+      const p = this.surface(telegraph.x, telegraph.y), pulse = 0.24 + Math.sin((s.time + frameRemainder) * 10) * 0.08;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(22 * Math.SQRT2, 11 * Math.SQRT2);
+      ctx.beginPath();
+      ctx.arc(0, 0, telegraph.radius, 0, Math.PI * 2);
+      if (telegraph.innerRadius) { ctx.moveTo(telegraph.innerRadius, 0); ctx.arc(0, 0, telegraph.innerRadius, 0, Math.PI * 2, true); }
+      ctx.fillStyle = telegraph.markedId ? 'rgba(111,205,224,.35)' : `rgba(246,96,78,${pulse + 0.12})`;
+      ctx.fill('evenodd');
+      ctx.lineWidth = 0.1 / z;
+      ctx.strokeStyle = telegraph.markedId ? '#c5f6ff' : '#ffd3ab';
+      ctx.stroke();
+      ctx.restore();
+    }
+    for(const e of s.effects){
+      const cometSource=e.nativeFx?.id==='comet'?e.nativeFx.from:null;
+      if(e.mapId!==this.mapId||(!e.castMark&&e.fx!==COUNTER_KICK_FX&&!cometSource))continue;
+      const age=(e.life0??EFFECT_LIFETIME)-e.life+frameRemainder;
+      if(cometSource)drawCometReleaseFloor(ctx,this.surface(cometSource.x,cometSource.y),age,clamp(z/.42,.55,1.55)/z,this.reducedMotion.matches);
+      if(e.castMark)drawGroundSkillMarker(ctx,e.castMark,age,(x,y)=>this.surface(x,y),z,this.reducedMotion.matches);
+      if(e.fx===COUNTER_KICK_FX)
+        drawCounterKickFloor(ctx,this.surface(e.x,e.y),age,clamp(z/.42,.55,1.55)/z,this.reducedMotion.matches);
+    }
+    const worldGate = MAPS[this.mapId].worldGate;
+    entities.push(...foreground);
+    if (worldGate) entities.push({ worldGate, position: worldGate });
+    for(const door of scene?.portals || [])entities.push({door,position:door.at});
+    entities.sort((a, b) => a.position.x + a.position.y - b.position.x - b.position.y);
+    this.hits = [];
+    const revealMobs = pronteraFightSightlines(this.mapId);
+    const reveal = (pronteraVisualProfile(this.mapId) || revealMobs) ? [] : null;
+    const spins=new Map(), repeatStrikes=new Map();
+    const hasActorFx=s.effects.some(e=>e.actorFx||e.hideActor);
+    if(!this.reducedMotion.matches)for(const e of s.effects){
+      if(e.mapId===this.mapId&&e.strikeActor){
+        const age=(e.life0??EFFECT_LIFETIME)-e.life+frameRemainder-(e.delay??0);
+        if(age>=0&&age<.13)repeatStrikes.set(e.strikeActor,age);
+      }
+      if(e.mapId===this.mapId&&e.nativeFx?.id==='rolling_cutter'&&e.nativeFx.casterId!=null){
+        const age=(e.life0??1.1)-e.life+frameRemainder;
+        if(age>=0&&age<e.nativeFx.duration)spins.set(e.nativeFx.casterId,age);
+      }
+    }
+    const present = new Set();
+    const namePositions=s.effects.some(e=>e.mapId===this.mapId&&e.castName)?new Map():null;
+    for (const entry of entities) {
+      if(entry.door){
+        const {x,y}=this.surface(entry.position.x,entry.position.y);
+        ctx.save();ctx.translate(x,y);
+        ctx.lineWidth=2;ctx.strokeStyle='#ffdca0';ctx.fillStyle='rgba(103,65,21,.7)';
+        ctx.beginPath();ctx.moveTo(0,-10);ctx.lineTo(15,0);ctx.lineTo(0,10);ctx.lineTo(-15,0);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore();
+        continue;
+      }
+      if (entry.worldGate) { this.drawWorldGate(ctx, entry.worldGate, s.time + frameRemainder, z); continue; }
+      if (entry.prop) {
+        const fadeTarget = reveal?.length && !entry.prop.noOcclusionFade
+          ? foregroundOpacity(foregroundRect(entry), reveal) : 1;
+        const previousOpacity = this.propOpacity.get(entry.prop) ?? 1;
+        const opacity = stepForegroundOpacity(previousOpacity, fadeTarget, elapsed);
+        if (opacity < 1) {
+          this.propOpacity.set(entry.prop, opacity);
+          ctx.save();ctx.globalAlpha*=opacity;drawProp(ctx,entry);ctx.restore();
+        } else {
+          if (previousOpacity < 1) this.propOpacity.delete(entry.prop);
+          drawProp(ctx,entry);
+        }
+        continue;
+      }
+      const {unit:c,hero,position} = entry;
+      present.add(c.id);
+      const p = this.surface(position.x, position.y), screen = this.screen(position), isSelected = hero && selected.has(c.id);
+      const isBossUnit = !hero && (Boolean(c.isFieldMvp) || (MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster));
+      const isMiniBossUnit = !hero && Boolean(c.isMiniBoss);
+      const isEliteUnit = !hero && Boolean(c.isElite);
+      ctx.save(); ctx.translate(p.x, p.y);
+      ellipse(ctx, 0, 1, hero ? 23 : isBossUnit ? 63 : isMiniBossUnit ? 36 : isEliteUnit ? 28 : 21, hero ? 10 : isBossUnit ? 28 : isMiniBossUnit ? 16 : isEliteUnit ? 12 : 9, '#0c201e45');
+      if (c.isFieldMvp) { ctx.lineWidth = 2.4 / z; ellipse(ctx, 0, 0, 46, 20, '#ff423333', '#ff9a7ddd'); }
+      else if (isMiniBossUnit) { ctx.lineWidth = 2.2 / z; ellipse(ctx, 0, 0, 34, 15, '#9d62ff26', '#deb8ffd8'); }
+      else if (isEliteUnit) { ctx.lineWidth = 1.9 / z; ellipse(ctx, 0, 0, 27, 12, '#ff684226', '#ffbe5cd4'); }
+      if (isSelected || hovered === c.id) { ctx.lineWidth = 2 / z; ellipse(ctx, 0, 0, hero ? 23 : 28, hero ? 10 : 12, isSelected ? '#e4cc8720' : '#e9866f18', hero ? '#edd79b' : '#e9866f'); }
+      // Render the class's authentic client death action. Until its lazy-loaded
+      // atlas arrives, retain the selectable marker rather than a fake pose.
+      if (hero && c.hp <= 0) {
+        const fallen = this.sprites.fallen(ctx, c, FIELD_SPRITE_SCALE);
+        ctx.font = `${12 / Math.max(z, 0.65)}px 'Segoe UI', sans-serif`; ctx.textAlign = 'center';
+        ctx.lineWidth = 3 / Math.max(z, 0.65); ctx.strokeStyle = '#102421ee';
+        const label = c.name + ' · Fallen';
+        const labelY = fallen ? Math.min(-18, fallen.top - 7) : -18;
+        ctx.strokeText(label, 0, labelY); ctx.fillStyle = '#ffe0c7'; ctx.fillText(label, 0, labelY);
+        if (!fallen) {
+          ctx.font = `${20 / Math.max(z, 0.65)}px sans-serif`;
+          ctx.strokeText('✚', 0, 4); ctx.fillStyle = '#ffd3bf'; ctx.fillText('✚', 0, 4);
+        }
+        ctx.restore();
+        this.hits.push(fallen ? {id:c.id,hero:true,x:screen.x+(fallen.left+fallen.width/2)*z,
+          y:screen.y+(fallen.top+fallen.height/2)*z,halfWidth:Math.max(16,fallen.width*z/2),halfHeight:Math.max(14,fallen.height*z/2)}
+          : {id:c.id,hero:true,x:screen.x,y:screen.y,halfWidth:24*z,halfHeight:22*z});
+        continue;
+      }
+      const last = this.animations.get(c.id);
+      // Use native action delays. Finish a swing while the unit is stationary,
+      // but never draw it over actual movement or a manual movement order.
+      const nowTime = s.time + frameRemainder;
+      const swingMs = hero ? this.sprites.attackMs(c) : this.sprites.monsterAttackMs(c);
+      const current = animationState(last, c, nowTime, swingMs, hero);
+      this.animations.set(c.id, current);
+      const repeat=hero&&c.stance!=='walk'&&c.order!=='move'?repeatStrikes.get(c.id):undefined;
+      const stance = repeat===undefined?current.drawStance:'attack';
+      const elapsedMs = Math.max(0, (nowTime - (stance === 'attack' ? current.swungAt : current.started)) * 1000);
+      const ms = repeat===undefined?animationElapsedMs(stance, elapsedMs, swingMs):Math.min(swingMs*.98,(.18+repeat/.13*.8)*swingMs);
+      const unitScale = hero ? FIELD_SPRITE_SCALE : FIELD_SPRITE_SCALE * (isBossUnit ? 1.24 : isMiniBossUnit ? 1.18 : isEliteUnit ? 1.12 : 1);
+      const facing=spins.has(c.id)?rollingCutterDirection(c.direction,spins.get(c.id)):c.direction;
+      ctx.save();
+      const actorFx=hero&&hasActorFx?actorPoseForFx(s.effects,c.id,this.mapId,frameRemainder,this.reducedMotion.matches):null;
+      if(actorFx)ctx.globalAlpha*=actorFx.alpha;
+      const shownStance=actorFx?.motion&&stance==='attack'?'unarmed-'+actorFx.motion:stance;
+      const frame = hero ? this.sprites.hero(ctx,c,ms,shownStance,facing,FIELD_SPRITE_SCALE)
+        : this.sprites.monster(ctx,c,ms,unitScale,stance);
+      ctx.restore();
+      const idleHeight=hero ? 86 : this.sprites.index.monsters[MONSTERS[c.kind].sprite].idleHeight;
+      const barY = -idleHeight*unitScale-6;
+      if(hero&&namePositions)namePositions.set(c.id,{x:screen.x,y:screen.y+(barY-12)*z-13});
+      const maxHp = hero ? stats(c).hp : monsterMaxHp(c);
+      if (hero || hovered === c.id || isBossUnit || isMiniBossUnit || isEliteUnit || c.hp < maxHp) {
+        const width = hero ? 43 : isBossUnit ? 82 : isMiniBossUnit ? 54 : isEliteUnit ? 44 : 36;
+        ctx.fillStyle = '#132525'; ctx.fillRect(-width / 2 - 1, barY - 1, width + 2, 6);
+        ctx.fillStyle = hero ? '#afc790' : isMiniBossUnit ? '#cf96ff' : isEliteUnit ? '#f2ae52' : '#d48b77';
+        ctx.fillRect(-width / 2, barY, width * Math.max(0, Math.min(1, c.hp / maxHp)), 4);
+      }
+      if (hero && c.cast) {
+        const progress = clamp((c.cast.total - c.cast.remaining + frameRemainder) / c.cast.total, 0, 1);
+        ctx.fillStyle = '#192936'; ctx.fillRect(-23, barY + 6, 46, 5);
+        ctx.fillStyle = '#b8e4ff'; ctx.fillRect(-22, barY + 7, 44 * progress, 3);
+        ctx.lineWidth = 1.5 / z;
+        ellipse(ctx, 0, 0, 24, 10, '#b9d6ff22', '#b8e4ffa0');
+      }
+      if (hero || hovered === c.id || c.isFieldMvp || isMiniBossUnit || isEliteUnit) {
+        ctx.font = `${11 / Math.max(z, 0.65)}px 'Segoe UI', sans-serif`; ctx.textAlign = 'center';
+        // Outline by double-stroke instead of shadowBlur: same readability at a
+        // fraction of the per-unit per-frame canvas cost.
+        ctx.lineWidth = 3 / Math.max(z, 0.65); ctx.strokeStyle = '#102421ee';
+        ctx.strokeText(hero ? c.name : monsterLabel(c), 0, barY - 7);
+        ctx.fillStyle = hero ? '#fff4d7' : isMiniBossUnit ? '#ecd4ff' : isEliteUnit ? '#ffe29a' : '#ead3bd';
+        ctx.fillText(hero ? c.name : monsterLabel(c), 0, barY - 7);
+        if (hero && c.partyId) { ctx.fillStyle = '#e0c48b'; ctx.fillRect(-3, 10, 6, 3); }
+      }
+      ctx.restore();
+      if (frame) {
+        if (reveal && (hero || revealMobs)) {
+          const record = hero ? null : this.sprites.index.monsters[MONSTERS[c.kind].sprite];
+          reveal.push(actorOcclusionRect(p, unitScale, record));
+        }
+        const halfWidth=Math.max(12,frame.width*z/2), halfHeight=Math.max(14,frame.height*z/2);
+        this.hits.push({id:c.id,hero,x:screen.x+(frame.left+frame.width/2)*z,
+          y:screen.y+(frame.top+frame.height/2)*z,halfWidth,halfHeight});
+      }
+    }
+    for (const id of this.animations.keys()) if (!present.has(id)) this.animations.delete(id);
+    this.drawZoneLabels(ctx, z);
+    this.drawOrderMarks(ctx, now, z);
+    ctx.restore();
+    this.drawMeteorFalls(s, frameRemainder);
+    this.hunterCompanions.draw(ctx,entities,s.effects,{mapId:this.mapId,screen:point=>this.screen(point),
+      zoom:z,time:s.time+frameRemainder,frameRemainder,reduced:this.reducedMotion.matches});
+    this.drawCombatFeedback(s.effects, frameRemainder, s.characters, namePositions);
+  }
+  drawWorldGate(ctx, gate, time, zoom) {
+    const point = this.surface(gate.x, gate.y), reducedMotion = this.reducedMotion.matches;
+    const pulse = reducedMotion ? 0.5 : 0.5 + Math.sin(time * 2.8) * 0.5;
+    const activationAge = (performance.now() - this.worldGatePulseAt) / 1000;
+    const activation = !reducedMotion && activationAge >= 0 && activationAge < 1.15 ? activationAge / 1.15 : null;
+    ctx.save();
+    ctx.translate(point.x, point.y);
+    if (activation !== null) {
+      const progress = activation * activation;
+      ctx.save(); ctx.globalAlpha = (1 - activation) * 0.8;
+      ellipse(ctx, 0, 2, 34 + progress * 96, 16 + progress * 48, null, '#b9faff');
+      ctx.translate(0, -34);
+      ellipse(ctx, 0, 0, 24 + progress * 54, 36 + progress * 34, null, '#8eefff');
+      ctx.restore();
+    }
+    ellipse(ctx, 0, 4, 43, 19, `rgba(63,207,227,${0.11 + pulse * 0.1})`, `rgba(159,244,252,${0.56 + pulse * 0.2})`);
+    ctx.save();
+    ctx.translate(0, -34);
+    ctx.beginPath(); ctx.ellipse(0, 0, 21, 33, 0, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(54,190,216,${0.1 + pulse * 0.07})`; ctx.fill();
+    ctx.lineWidth = 3; ctx.strokeStyle = `rgba(142,235,247,${0.62 + pulse * 0.24})`;
+    ctx.setLineDash([7, 4]); ctx.lineDashOffset = -time * 5; ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath(); ctx.ellipse(0, 0, 13, 25, 0, 0, Math.PI * 2);
+    ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(225,252,255,.78)'; ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-5, 17); ctx.bezierCurveTo(-11, 3, 10, -4, 4, -20);
+    ctx.lineWidth = 2; ctx.strokeStyle = `rgba(203,250,255,${0.42 + pulse * 0.32})`; ctx.stroke();
+    ctx.restore();
+    ctx.font = `750 ${12 / Math.max(zoom, 0.08)}px system-ui, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = 3 / Math.max(zoom, 0.08);
+    ctx.strokeStyle = 'rgba(12,27,34,.92)'; ctx.fillStyle = '#d9fbff';
+    ctx.strokeText(gate.label || 'WORLD GATE', 0, -80); ctx.fillText(gate.label || 'WORLD GATE', 0, -80);
+    ctx.restore();
+  }
+  drawMeteorFalls(state, remainder) {
+    for(const strike of state.meteorStrikes??[]){
+      if(strike.mapId!==this.mapId||!state.characters.some(c=>c.id===strike.casterId&&c.mapId===strike.mapId&&c.hp>0))continue;
+      const age=state.time+remainder-strike.at+METEOR_FALL;
+      if(age>=0&&age<METEOR_FALL)this.drawMeteorStage(strike,age,false);
+    }
+  }
+  drawMeteorStage(landing,age,impact) {
+    const {ctx}=this, p=this.screen(landing);
+    if(p.x<-150||p.x>this.width+150||p.y<-140||p.y>this.height+195)return;
+    const reduced=this.reducedMotion.matches, camera=clamp(this.camera.zoom/.42,.55,1.55);
+    // Landing darkens its own ground point before a projectile appears.
+    ctx.save();
+    if(!impact) {
+      ctx.globalAlpha=.42;
+      ellipse(ctx,p.x,p.y,11*camera,5*camera,'#5a241c','#fc925f');
+    }
+    const frame=(impact?8:0)+Math.floor(age*10+1e-6);
+    if(frame<16&&(!reduced||impact)){
+      const fpsFrame=reduced?9:frame;
+      // The actual fireball reaches the floor at frame 8. Use one anchor for
+      // the whole native sheet; the cast geometry and art never drift apart.
+      this.roSkillVfx.layer(ctx,'meteor-strike',fpsFrame,p.x,p.y-14*camera,93,camera,
+        reduced?clamp(1-age/.7,0,1):1);
+    }
+    ctx.restore();
+  }
+  drawCombatFeedback(effects, frameRemainder, characters=[], namePositions=null) {
+    const ctx = this.ctx, z = this.camera.zoom, reduced = this.reducedMotion.matches;
+    ctx.save();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
+    // Density guard: during big fights the cap keeps the newest two dozen text
+    // effects (flourishes always play) so per-frame text cost stays bounded.
+    const textBudget = new Set(effects.filter(e=>e.kind!=='fx'&&e.kind!=='meteor-impact'&&!suppressCombatFeedbackText(e)&&e.mapId===this.mapId&&
+      (e.life0||EFFECT_LIFETIME)-e.life+frameRemainder>=(e.delay??0)).slice(-24));
+    for (const e of effects) {
+      if (e.mapId !== this.mapId) continue;
+      // GM gallery effects carry their own lifetime and no text; they exist only
+      // to play a flourish, so they must not respect the combat-text filter.
+      const wholeLife=e.life0||EFFECT_LIFETIME, delay=e.delay??0;
+      const lifetime=wholeLife-delay, elapsed=wholeLife-e.life+frameRemainder-delay;
+      if(elapsed<0||(e.kind==='skill-combo'&&elapsed>=lifetime))continue;
+      const age=clamp(elapsed,0,lifetime);
+      if(e.fx==='swingDance'){
+        const dancer=characters.find(c=>c.id===e.actorFx?.id&&c.mapId===this.mapId);
+        const p=this.screen(dancer||e);
+        if(p.x>=-140&&p.x<=this.width+140&&p.y>=-100&&p.y<=this.height+140)
+          drawSwingDance(ctx,p,age,z,reduced);
+      }
+      if(e.fx===COUNTER_KICK_FX){
+        const p=this.screen(e);
+        if(p.x>=-140&&p.x<=this.width+140&&p.y>=-100&&p.y<=this.height+140)
+          drawCounterKickUpper(ctx,p,age,clamp(z/.42,.55,1.55),reduced);
+      }
+      if(e.kind==='meteor-impact'){this.drawMeteorStage(e,age,true);continue;}
+      if(e.customFx&&!isCompanionCue(e.customFx.id)){
+        const p=this.screen(e.customFx),from=this.screen(e.customFx.from);
+        if(p.x>=-220&&p.x<=this.width+220&&p.y>=-100&&p.y<=this.height+220)
+          drawCustomSkillFx(ctx,e.customFx.id,{...p,from,elapsed:age,camera:clamp(z/.42,.55,1.55),reduced});
+      }
+      if (e.nativeFx) {
+        // Sight is a caster-attached state animation, so it follows movement
+        // rather than orbiting the original tile for the entire visual duration.
+        const sightOwner=e.nativeFx.id==='sight'&&e.nativeFx.casterId!=null
+          ? characters.find(c=>c.id===e.nativeFx.casterId&&c.mapId===this.mapId) : null;
+        const p=this.screen(sightOwner||e.nativeFx);
+        if(p.x>=-220 && p.x<=this.width+220 && p.y>=-100 && p.y<=this.height+220)
+          this.roSkillVfx.draw(ctx,e.nativeFx.id,p,age,z,reduced,e.id,e.nativeFx.hits,(e.nativeFx.from??e.nativeFx.toward)?this.screen(e.nativeFx.from??e.nativeFx.toward):null);
+        if(e.kind==='fx'||age>=EFFECT_LIFETIME)continue;
+      }
+      if (e.kind === 'fx') { if (e.fx) this.drawSkillFx(this.screen(e), e.fx, age * (EFFECT_LIFETIME / lifetime), z); continue; }
+      const quiet=suppressCombatFeedbackText(e);
+      if (!quiet&&!textBudget.has(e)) continue;
+      const emphasized = EMPHASIZED_HITS.has(e.kind);
+      const point = this.screen(e);
+      if (point.x < -90 || point.x > this.width + 90 || point.y < -40 || point.y > this.height + 220) continue;
+      if (e.kind !== 'loot' && (this.combatText === 'hidden' ||
+        (this.combatText === 'highlights' && !emphasized && !['heal', 'skill', 'cast', 'danger'].includes(e.kind)))) continue;
+      if (e.fx&&e.fx!=='swingDance'&&e.fx!==COUNTER_KICK_FX) this.drawSkillFx(point, e.fx, age, z);
+      if(quiet)continue;
+      if(e.hideActor&&age>=EFFECT_LIFETIME)continue;
+      if(e.strikeActor&&age<.14&&!reduced&&this.impactDetail!==false){
+        // Secondary sparks only on an existing contact; no extra hit events.
+        const reach=6+70*age, y=point.y-18;
+        ctx.save();ctx.globalAlpha=.72*(1-age/.14);ctx.lineWidth=1.2;
+        ctx.strokeStyle=e.skillCrit?'#a1edf7':'#ffdfab';
+        ctx.beginPath();
+        for(let i=0;i<3;i++){
+          const theta=e.id*2.4+i*2.1,dx=Math.cos(theta)*reach,dy=Math.sin(theta)*reach*.65;
+          ctx.moveTo(point.x+dx*.58,y+dy*.58);ctx.lineTo(point.x+dx,y+dy);
+        }
+        ctx.stroke();ctx.restore();
+      }
+      if (isDamageFloat(e.kind)) {
+        drawDamageFloat(ctx, e, point, age, lifetime, z, reduced);
+        continue;
+      }
+      const [size, color] = EFFECT_STYLES[e.kind] || [17, '#ffffff'];
+      const extra = EFFECT_EXTRA[e.kind] || EFFECT_EXTRA.hit;
+      // Ragnarok-style impact ring beneath an emphasized hit.
+      if (emphasized && age < 0.24 && !reduced) {
+        const progress = age / 0.24, radius = (10 + progress * 24) * Math.max(z, 0.47);
+        ctx.globalAlpha = (1 - progress) * 0.7; ctx.lineWidth = 2;
+        ellipse(ctx, point.x, point.y - 11 * z, radius, radius * 0.5, null, color);
+      }
+      // Skill names and cast banners sit centred on the caster and ride a little
+      // higher; damage numbers scatter slightly and float up off the victim.
+      const isBanner = extra.banner;
+      const rise = reduced ? 0 : (isBanner ? 16 : 42) * Math.sqrt(age);
+      const pop = extra.pop && !reduced ? 1 + extra.pop * Math.max(0, 1 - age * 5) : 1;
+      const x = point.x + (isBanner ? 0 : e.lane!==undefined ? e.lane*22 : (e.id % 5 - 2) * (emphasized ? 9 : 13));
+      const yBase = point.y - 27 - 55 * z - (e.id % 3) * 7;
+      const y = yBase - (isBanner ? 28 + rise : rise);
+      ctx.globalAlpha = clamp(((e.nativeFx ? EFFECT_LIFETIME : lifetime) - age) * 4, 0, 1);
+      const fontPx = Math.max(8, Math.round(size * pop));
+      ctx.font = `${extra.weight || 700} ${fontPx}px 'Segoe UI', system-ui, sans-serif`;
+      ctx.lineWidth = emphasized ? 5 : 3.5;
+      ctx.strokeStyle = extra.glow || '#101418';
+      const label=combatFeedbackText(e);
+      ctx.strokeText(label,x,y); ctx.fillStyle=color; ctx.fillText(label,x,y);
+      ctx.globalAlpha = 1;
+    }
+    ctx.restore();
+    drawSkillNames(this,effects,frameRemainder,characters,namePositions);
+  }
+  // Ground-plane flourish beneath a skill hit. Pure presentation: it reads the
+  // effect record and never touches the simulation.
+  drawSkillFx(point, fx, age, z) {
+    const ctx = this.ctx, reduced = this.reducedMotion.matches;
+    if(fx==='swingDance')return drawSwingDance(ctx,point,age,z,reduced);
+    const t = clamp(age / (reduced ? 0.9 : 0.62), 0, 1);
+    if (t >= 1) return;
+    const color = flourishHex(fx, '#f2e6c8');
+    const s = clamp(z, 0.5, 1.15), grow = reduced ? 0.8 : t;
+    ctx.save();
+    ctx.translate(point.x, point.y - 12 * z);
+    // Squash to match the angled overhead camera's ground plane, then emit the
+    // shape. Kept in one helper so tools/fx-preview.mjs can render the same paths.
+    ctx.scale(s, s * 0.55);
+    this.traceSkillFx(ctx, fx, t, grow, 16 + grow * 46, (1 - t) * 0.92, s, color);
+    ctx.restore();
+  }
+  // Shapes one flourish on an already-transformed context. `alpha` is the fade.
+  // Archetypes and colours live in fx.js so the preview tool draws the same art.
+  traceSkillFx(ctx, fx, t, grow, r, alpha, s, color) {
+    traceFlourish(ctx, fx, t, grow, r, alpha, s, color);
+    ctx.globalAlpha = 1;
+  }
+  // Field labels are UI, not scenery: they are laid out in screen space so they
+  // keep a constant size and never blow up when the camera zooms in.
+  drawZoneLabels(ctx, z) {
+    const map = MAPS[this.mapId];
+    if (!map) return;
+    const entries = [];
+    if (map.camp) entries.push({ x: map.camp.x, y: map.camp.y - 2.6, text: map.campLabel || 'Town' });
+    for (const zone of map.zones || []) if (zone.label) entries.push({ x: zone.x, y: zone.y - zone.r * 0.62, text: zone.label });
+    if (!entries.length) return;
+    const screen = [];
+    for (const e of entries) {
+      const p = this.screen(e);
+      if (p.x < -140 || p.x > this.width + 140 || p.y < -40 || p.y > this.height + 40) continue;
+      screen.push({ ...p, text: e.text });
+    }
+    if (!screen.length) return;
+    ctx.save();
+    ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const placed = [];
+    for (const label of screen) {
+      ctx.font = '600 13px Georgia, serif';
+      const w = ctx.measureText(label.text).width;
+      const half = w/2 + 9;
+      if (this.hits.some(hit => Math.abs(label.x-hit.x) < half+hit.halfWidth &&
+        label.y+10 > hit.y-hit.halfHeight-20 && label.y-10 < hit.y+hit.halfHeight)) continue;
+      if (placed.some(other => Math.abs(label.x-other.x) < half+other.half && Math.abs(label.y-other.y)<22)) continue;
+      placed.push({x:label.x,y:label.y,half});
+      ctx.globalAlpha = 0.5;
+      ctx.fillStyle = '#0d1a17';
+      ctx.beginPath();
+      const rx = w / 2 + 9, ry = 10;
+      if (ctx.roundRect) ctx.roundRect(label.x - rx, label.y - ry, rx * 2, ry * 2, 9);
+      else ctx.rect(label.x - rx, label.y - ry, rx * 2, ry * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = 'rgba(244,235,206,.94)';
+      ctx.fillText(label.text, label.x, label.y + 0.5);
+    }
+    ctx.restore();
+  }
+  drawOrderMarks(ctx, now, z) {
+    this.orderMarks = this.orderMarks.filter(m => m.mapId === this.mapId && now - m.started < 900);
+    const reduced = this.reducedMotion.matches;
+    for (const mark of this.orderMarks) {
+      const age = (now - mark.started) / 900;
+      const p = this.surface(mark.x, mark.y);
+      ctx.save();
+      if (reduced) {
+        ctx.globalAlpha = 1;
+        ellipse(ctx, p.x, p.y, 26, 13, null, mark.kind === 'rally' ? '#ffdf92' : '#e8ca88');
+      } else {
+        const grow = 0.35 + age * 1.15;
+        ctx.globalAlpha = Math.max(0, 1 - age);
+        ctx.lineWidth = 2.5 / z;
+        ellipse(ctx, p.x, p.y, 26 * grow, 13 * grow, null, mark.kind === 'rally' ? '#ffdf92' : '#e8ca88');
+        ellipse(ctx, p.x, p.y, 9 * (1.6 - age * 0.5), 4.5 * (1.6 - age * 0.5), mark.kind === 'rally' ? '#ffdf9230' : '#e8ca8830');
+      }
+      ctx.restore();
+    }
+  }
+
+  /* ---------- minimap ---------- */
+  minimapTransform(canvas) {
+    const b = mapBounds(this.mapId);
+    const halfW = (b.x + b.y) * 22, halfH = (b.x + b.y) * 11;
+    const scale = Math.min((canvas.width - 14) / (halfW * 2), (canvas.height - 14) / (halfH * 2));
+    return { scale, offX: canvas.width / 2, offY: canvas.height / 2, b };
+  }
+  minimapToWorld(canvas, mx, my) {
+    const { scale, offX, offY } = this.minimapTransform(canvas);
+    return this.surfaceInverse((mx - offX) / scale, (my - offY) / scale);
+  }
+  // Hit-test a minimap click against roster markers so any adventurer on the
+  // field can be jumped to directly. Returns the character or null.
+  minimapCharacterAt(canvas, mx, my, s) {
+    const { scale, offX, offY } = this.minimapTransform(canvas);
+    let nearest = null, best = 9;
+    for (const c of s.characters) {
+      if (c.mapId !== this.mapId) continue;
+      const q = this.surface(c.x, c.y);
+      const d = Math.hypot(mx - (offX + q.x * scale), my - (offY + q.y * scale));
+      if (d < best) { best = d; nearest = c; }
+    }
+    return nearest;
+  }
+  floorOutline() {
+    const edges = floorEdges(this.mapId);
+    if (!edges) return null;
+    const relief = this.groundRelief;
+    if (this.floorPath?.id === this.mapId && this.floorPath.relief === relief) return this.floorPath.path;
+    const path = new Path2D();
+    for (const [x1,y1,x2,y2] of edges) {
+      const a = this.surface(x1,y1), b = this.surface(x2,y2);
+      path.moveTo(a.x,a.y); path.lineTo(b.x,b.y);
+    }
+    this.floorPath = {id:this.mapId,relief,path};
+    return path;
+  }
+  drawMinimap(canvas, s, selected) {
+    const ctx = canvas.getContext('2d');
+    const { scale, offX, offY, b } = this.minimapTransform(canvas);
+    const toMini = (x, y) => { const q = this.surface(x, y); return { x: offX + q.x * scale, y: offY + q.y * scale }; };
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const corners = [toMini(-b.x, -b.y), toMini(b.x, -b.y), toMini(b.x, b.y), toMini(-b.x, b.y)];
+    polygon(ctx, corners, '#0e1f1ddd', '#8aa47888');
+    ctx.save();
+    polygon(ctx, corners); ctx.clip();
+    const map = MAPS[this.mapId];
+    const scene = this.fieldArt.active;
+    if (scene?.minimap) {
+      const [rx,ry,rw,rh] = scene.layout.rect;
+      ctx.globalAlpha = .64;
+      ctx.drawImage(scene.minimap, offX+rx*scale, offY+ry*scale, rw*scale, rh*scale);
+      ctx.globalAlpha = 1;
+      for (const mark of scene.layout.landmarks) {
+        const p = toMini(mark.x,mark.y);
+        ctx.fillStyle = '#e3c58c'; ctx.fillRect(p.x-1,p.y-1,2,2);
+      }
+    }
+    const outline = canvas.width >= 600 && this.floorOutline();
+    if (outline) {
+      ctx.save(); ctx.translate(offX,offY); ctx.scale(scale,scale);
+      ctx.lineWidth = 1/scale; ctx.strokeStyle = '#f4e4aa9c'; ctx.stroke(outline);
+      ctx.restore();
+    }
+    for (const zone of map.zones || []) {
+      const c = toMini(zone.x, zone.y);
+      ellipse(ctx, c.x, c.y, zone.r * Math.SQRT2 * 22 * scale, zone.r * Math.SQRT2 * 11 * scale, zone.kind === 'poring' ? '#9ec97f2c' : '#c9d98f26');
+    }
+    if (!scene && map.road) {
+      ctx.strokeStyle = '#c9c29c99'; ctx.lineWidth = Math.max(1.5, 10 * scale); ctx.lineJoin = 'round';
+      for (const line of map.road) {
+        ctx.beginPath();
+        line.forEach(([x, y], i) => { const p = toMini(x, y); i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y); });
+        ctx.stroke();
+      }
+    }
+    if (map.camp) {
+      const c = toMini(map.camp.x, map.camp.y);
+      ctx.fillStyle = '#dec58e'; ctx.fillRect(c.x - 3, c.y - 3, 6, 6);
+      ctx.strokeStyle = '#142729'; ctx.lineWidth = 1; ctx.strokeRect(c.x - 3, c.y - 3, 6, 6);
+    }
+    // Visible camera footprint.
+    const view = [this.world(0, 0), this.world(this.width, 0), this.world(this.width, this.height), this.world(0, this.height)]
+      .map(p => toMini(p.x, p.y));
+    polygon(ctx, view, '#ffe9a314', '#f1d99d');
+    ctx.restore();
+    // Party markers.
+    for (const c of s.characters) {
+      if (c.mapId !== this.mapId) continue;
+      const p = toMini(c.x, c.y), st = stats(c), wounded = c.hp / st.hp <= 0.3;
+      ctx.beginPath(); ctx.arc(p.x, p.y, selected.has(c.id) ? 4.5 : 3.4, 0, Math.PI * 2);
+      ctx.fillStyle = wounded ? '#e08b76' : selected.has(c.id) ? '#ffd97a' : '#b8e986';
+      ctx.fill();
+      ctx.lineWidth = 1.4; ctx.strokeStyle = '#142729'; ctx.stroke();
+      if (selected.has(c.id)) { ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.strokeStyle = '#ffd97acc'; ctx.stroke(); }
+    }
+    if (canvas.width >= 600) {
+      ctx.font = 'bold 13px system-ui';
+      ctx.textAlign = 'center';
+      for (const [index,c] of s.characters.entries()) {
+        if (c.mapId !== this.mapId) continue;
+        const p = toMini(c.x,c.y);
+        ctx.fillStyle = '#102525'; ctx.fillRect(p.x - 10, p.y - 21, 20, 16);
+        ctx.fillStyle = '#f3d591'; ctx.fillText(index + 1, p.x, p.y - 8);
+      }
+    }
+    for (const m of s.maps[this.mapId].monsters.filter(m => m.hp > 0 && MAPS[this.mapId].boss)) {
+      const p = toMini(m.x, m.y);
+      ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fillStyle = '#e08b76'; ctx.fill();
+    }
+  }
+}

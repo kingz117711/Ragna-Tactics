@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Class build guides · Ragna Tactics</title>
+  <link rel="stylesheet" href="/src/styles/tokens.css">
+  <link rel="stylesheet" href="/src/styles/base.css">
+  <link rel="stylesheet" href="/src/styles/sheets.css">
+  <link rel="stylesheet" href="/src/styles/skill-review.css">
+  <link rel="stylesheet" href="/src/styles/class-build-guide.css">
+</head>
+<body class="class-build-guide-page">
+  <main>
+    <header>
+      <p class="eyebrow">Ragna Tactics · Field Journal</p>
+      <h1>Class build guides</h1>
+      <p>Choose a class to compare gear, training order, and rotations. This preview reads the same guide cards as the game and does not touch your save.</p>
+    </header>
+    <div class="class-build-toolbar">
+      <label>Character class <select id="build-guide-job"></select></label>
+      <a href="/src/skill-review?preset=renewal">New-skill FX comparison</a>
+    </div>
+    <section id="build-guide-results" aria-live="polite"></section>
+  </main>
+  <script type="module" src="/src/class-build-guide.js"></script>
+</body>
+</html>

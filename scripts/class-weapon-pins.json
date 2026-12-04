@@ -4548,5 +4548,205 @@
     "bytes": 30292
    }
   }
+ },
+ "소울리퍼_남_1207": {
+  "folder": "소울리퍼",
+  "sex": "남",
+  "view": 1207,
+  "kind": "Dagger",
+  "family": "dagger",
+  "files": {
+   "act": {
+    "path": "Client-2025-06-04/Pre-Renewal/data/sprite/ÀÎ°£Á·/¼Ò¿ï¸®ÆÛ/¼Ò¿ï¸®ÆÛ_³²_1207.act",
+    "repo": "rAthena-Thailand/ClientROThailand",
+    "ref": "6f91cbd1df3b94f3e4ea27c6eeb63a4b9f319e96",
+    "blob": "bb9690a902dcf4f665910152c1055610f250f014",
+    "bytes": 42580,
+    "sha256": "d5673d87d8d18752f3f78537aa0100f0deaff4238c6ebdd2b5a3d3d06d64a0e0"
+   },
+   "spr": {
+    "path": "Client-2025-06-04/Pre-Renewal/data/sprite/ÀÎ°£Á·/¼Ò¿ï¸®ÆÛ/¼Ò¿ï¸®ÆÛ_³²_1207.spr",
+    "repo": "rAthena-Thailand/ClientROThailand",
+    "ref": "6f91cbd1df3b94f3e4ea27c6eeb63a4b9f319e96",
+    "blob": "e039d25caed449c42ae01a63b1cfd54e401d7e3b",
+    "bytes": 2513,
+    "sha256": "b01550761449f967814ccfa440f8c21bf760774b1079b7828e9e49b1f3194a29"
+   }
+  }
+ },
+ "소울리퍼_남_1610": {
+  "folder": "소울리퍼",
+  "sex": "남",
+  "view": 1610,
+  "kind": "Rod",
+  "family": "rod",
+  "files": {
+   "act": {
+    "path": "Client-2025-06-04/Pre-Renewal/data/sprite/ÀÎ°£Á·/¼Ò¿ï¸®ÆÛ/¼Ò¿ï¸®ÆÛ_³²_1610.act",
+    "repo": "rAthena-Thailand/ClientROThailand",
+    "ref": "6f91cbd1df3b94f3e4ea27c6eeb63a4b9f319e96",
+    "blob": "066d4fa262d0927ce83cd1f8fe24625aada5f3a6",
+    "bytes": 42900,
+    "sha256": "d6f528458d322b088ed33faf35a84b42b06607a37f388293bc36ba4fa7bcbdd1"
+   },
+   "spr": {
+    "path": "Client-2025-06-04/Pre-Renewal/data/sprite/ÀÎ°£Á·/¼Ò¿ï¸®ÆÛ/¼Ò¿ï¸®ÆÛ_³²_1610.spr",
+    "repo": "rAthena-Thailand/ClientROThailand",
+    "ref": "6f91cbd1df3b94f3e4ea27c6eeb63a4b9f319e96",
+    "blob": "3ba034d60908b2859d764dc3b934294a920a3ca0",
+    "bytes": 3557,
+    "sha256": "3f0bcfc4f6168809855f270afc5ef2cd358e3cfaa47aa69a3a9d803f1ef90492"
+   }
+  }
+ },
+ "소울리퍼_여_1207": {
+  "folder": "소울리퍼",
+  "sex": "여",
+  "view": 1207,
+  "kind": "Dagger",
+  "family": "dagger",
+  "files": {
+   "act": {
+    "path": "Client-2025-06-04/Pre-Renewal/data/sprite/ÀÎ°£Á·/¼Ò¿ï¸®ÆÛ/¼Ò¿ï¸®ÆÛ_¿©_1207.act",
+    "repo": "rAthena-Thailand/ClientROThailand",
+    "ref": "6f91cbd1df3b94f3e4ea27c6eeb63a4b9f319e96",
+    "blob": "a832f15413feb483cbc5b9c0a3e170bd0577b869",
+    "bytes": 41300,
+    "sha256": "af406833cb1bc3aca3a8333be2f945cdb60eacef7747e172b7d8a26a0962ba54"
+   },
+   "spr": {
+    "path": "Client-2025-06-04/Pre-Renewal/data/sprite/ÀÎ°£Á·/¼Ò¿ï¸®ÆÛ/¼Ò¿ï¸®ÆÛ_¿©_1207.spr",
+    "repo": "rAthena-Thailand/ClientROThailand",
+    "ref": "6f91cbd1df3b94f3e4ea27c6eeb63a4b9f319e96",
+    "blob": "b79f263fbd780da994ca34d420beb7357fb6ee27",
+    "bytes": 1934,
+    "sha256": "287435f3e8818d8116568f60ac9b72ee1319dc130fe9a2754fcb58f591cb7679"
+   }
+  }
+ },
+ "소울리퍼_여_1610": {
+  "folder": "소울리퍼",
+  "sex": "여",
+  "view": 1610,
+  "kind": "Rod",
+  "family": "rod",
+  "files": {
+   "act": {
+    "path": "Client-2025-06-04/Pre-Renewal/data/sprite/ÀÎ°£Á·/¼Ò¿ï¸®ÆÛ/¼Ò¿ï¸®ÆÛ_¿©_1610.act",
+    "repo": "rAthena-Thailand/ClientROThailand",
+    "ref": "6f91cbd1df3b94f3e4ea27c6eeb63a4b9f319e96",
+    "blob": "c084a0da0a2f2723a0e1e4db25b0380a8ee1eda3",
+    "bytes": 42068,
+    "sha256": "2eb048630c2c17f50fcd77ed3f8a72e994019649808977e350c5499c934658a2"
+   },
+   "spr": {
+    "path": "Client-2025-06-04/Pre-Renewal/data/sprite/ÀÎ°£Á·/¼Ò¿ï¸®ÆÛ/¼Ò¿ï¸®ÆÛ_¿©_1610.spr",
+    "repo": "rAthena-Thailand/ClientROThailand",
+    "ref": "6f91cbd1df3b94f3e4ea27c6eeb63a4b9f319e96",
+    "blob": "278cc0acef3747218cf2d3f6a61999f35927c8dd",
+    "bytes": 3782,
+    "sha256": "81037dee8482fec2ba8aced7fec21212245cb9a1d30d215af5dc577acce114a1"
+   }
+  }
+ },
+ "소울링커_남_1207": {
+  "folder": "소울링커",
+  "sex": "남",
+  "view": 1207,
+  "kind": "Dagger",
+  "family": "dagger",
+  "files": {
+   "act": {
+    "path": "Client-2025-06-04/Pre-Renewal/data/sprite/ÀÎ°£Á·/¼Ò¿ï¸µÄ¿/¼Ò¿ï¸µÄ¿_³²_1207.act",
+    "repo": "rAthena-Thailand/ClientROThailand",
+    "ref": "6f91cbd1df3b94f3e4ea27c6eeb63a4b9f319e96",
+    "blob": "bb9690a902dcf4f665910152c1055610f250f014",
+    "bytes": 42580,
+    "sha256": "d5673d87d8d18752f3f78537aa0100f0deaff4238c6ebdd2b5a3d3d06d64a0e0"
+   },
+   "spr": {
+    "path": "Client-2025-06-04/Pre-Renewal/data/sprite/ÀÎ°£Á·/¼Ò¿ï¸µÄ¿/¼Ò¿ï¸µÄ¿_³²_1207.spr",
+    "repo": "rAthena-Thailand/ClientROThailand",
+    "ref": "6f91cbd1df3b94f3e4ea27c6eeb63a4b9f319e96",
+    "blob": "e039d25caed449c42ae01a63b1cfd54e401d7e3b",
+    "bytes": 2513,
+    "sha256": "b01550761449f967814ccfa440f8c21bf760774b1079b7828e9e49b1f3194a29"
+   }
+  }
+ },
+ "소울링커_남_1610": {
+  "folder": "소울링커",
+  "sex": "남",
+  "view": 1610,
+  "kind": "Rod",
+  "family": "rod",
+  "files": {
+   "act": {
+    "path": "Client-2025-06-04/Pre-Renewal/data/sprite/ÀÎ°£Á·/¼Ò¿ï¸µÄ¿/¼Ò¿ï¸µÄ¿_³²_1610.act",
+    "repo": "rAthena-Thailand/ClientROThailand",
+    "ref": "6f91cbd1df3b94f3e4ea27c6eeb63a4b9f319e96",
+    "blob": "066d4fa262d0927ce83cd1f8fe24625aada5f3a6",
+    "bytes": 42900,
+    "sha256": "d6f528458d322b088ed33faf35a84b42b06607a37f388293bc36ba4fa7bcbdd1"
+   },
+   "spr": {
+    "path": "Client-2025-06-04/Pre-Renewal/data/sprite/ÀÎ°£Á·/¼Ò¿ï¸µÄ¿/¼Ò¿ï¸µÄ¿_³²_1610.spr",
+    "repo": "rAthena-Thailand/ClientROThailand",
+    "ref": "6f91cbd1df3b94f3e4ea27c6eeb63a4b9f319e96",
+    "blob": "3ba034d60908b2859d764dc3b934294a920a3ca0",
+    "bytes": 3557,
+    "sha256": "3f0bcfc4f6168809855f270afc5ef2cd358e3cfaa47aa69a3a9d803f1ef90492"
+   }
+  }
+ },
+ "소울링커_여_1207": {
+  "folder": "소울링커",
+  "sex": "여",
+  "view": 1207,
+  "kind": "Dagger",
+  "family": "dagger",
+  "files": {
+   "act": {
+    "path": "Client-2025-06-04/Pre-Renewal/data/sprite/ÀÎ°£Á·/¼Ò¿ï¸µÄ¿/¼Ò¿ï¸µÄ¿_¿©_1207.act",
+    "repo": "rAthena-Thailand/ClientROThailand",
+    "ref": "6f91cbd1df3b94f3e4ea27c6eeb63a4b9f319e96",
+    "blob": "a832f15413feb483cbc5b9c0a3e170bd0577b869",
+    "bytes": 41300,
+    "sha256": "af406833cb1bc3aca3a8333be2f945cdb60eacef7747e172b7d8a26a0962ba54"
+   },
+   "spr": {
+    "path": "Client-2025-06-04/Pre-Renewal/data/sprite/ÀÎ°£Á·/¼Ò¿ï¸µÄ¿/¼Ò¿ï¸µÄ¿_¿©_1207.spr",
+    "repo": "rAthena-Thailand/ClientROThailand",
+    "ref": "6f91cbd1df3b94f3e4ea27c6eeb63a4b9f319e96",
+    "blob": "b79f263fbd780da994ca34d420beb7357fb6ee27",
+    "bytes": 1934,
+    "sha256": "287435f3e8818d8116568f60ac9b72ee1319dc130fe9a2754fcb58f591cb7679"
+   }
+  }
+ },
+ "소울링커_여_1610": {
+  "folder": "소울링커",
+  "sex": "여",
+  "view": 1610,
+  "kind": "Rod",
+  "family": "rod",
+  "files": {
+   "act": {
+    "path": "Client-2025-06-04/Pre-Renewal/data/sprite/ÀÎ°£Á·/¼Ò¿ï¸µÄ¿/¼Ò¿ï¸µÄ¿_¿©_1610.act",
+    "repo": "rAthena-Thailand/ClientROThailand",
+    "ref": "6f91cbd1df3b94f3e4ea27c6eeb63a4b9f319e96",
+    "blob": "c084a0da0a2f2723a0e1e4db25b0380a8ee1eda3",
+    "bytes": 42068,
+    "sha256": "2eb048630c2c17f50fcd77ed3f8a72e994019649808977e350c5499c934658a2"
+   },
+   "spr": {
+    "path": "Client-2025-06-04/Pre-Renewal/data/sprite/ÀÎ°£Á·/¼Ò¿ï¸µÄ¿/¼Ò¿ï¸µÄ¿_¿©_1610.spr",
+    "repo": "rAthena-Thailand/ClientROThailand",
+    "ref": "6f91cbd1df3b94f3e4ea27c6eeb63a4b9f319e96",
+    "blob": "278cc0acef3747218cf2d3f6a61999f35927c8dd",
+    "bytes": 3782,
+    "sha256": "81037dee8482fec2ba8aced7fec21212245cb9a1d30d215af5dc577acce114a1"
+   }
+  }
  }
 }

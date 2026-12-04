@@ -617,6 +617,16 @@
       "pngBytes": 491
     },
     {
+      "aegis": "gs_chainaction",
+      "file": "gs_chainaction.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/gs_chainaction.bmp",
+      "sourceRef": "880119b4aeec95a814d62e98c7673a728eeee8bf",
+      "sourceSha256": "584850c263afc8c5618308d3a1fc192a11985902ff6a01feb8da9eec7da6ab3b",
+      "sourceBytes": 1654,
+      "pngSha256": "c21bccf8bb94166fcd1c8eeb9d295e7f5a2dbcc6c1bc8e5bd82cb0e9f30dca06",
+      "pngBytes": 523
+    },
+    {
       "aegis": "gs_desperado",
       "file": "gs_desperado.png",
       "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/gs_desperado.bmp",
@@ -624,6 +634,16 @@
       "sourceBytes": 1654,
       "pngSha256": "373f57603cf2e82f361f95a5ce16846b4edc58b4c45bf85b39914164a97784dc",
       "pngBytes": 546
+    },
+    {
+      "aegis": "gs_dust",
+      "file": "gs_dust.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/gs_dust.bmp",
+      "sourceRef": "880119b4aeec95a814d62e98c7673a728eeee8bf",
+      "sourceSha256": "adf6ce27d95a8660f256e2e066b193007040542d93ae183365c86d80b66b0e3f",
+      "sourceBytes": 1654,
+      "pngSha256": "20d9d4a8b8fb5ca0430254d5fa5a7d734f762ce405d6cfc66556e50255353c96",
+      "pngBytes": 530
     },
     {
       "aegis": "gs_fullbuster",
@@ -642,6 +662,16 @@
       "sourceBytes": 1654,
       "pngSha256": "d796c910cf2ae35fb2c13cb7f0cdbd7e4d4b9067647b87bf19e420a35a71e5a3",
       "pngBytes": 533
+    },
+    {
+      "aegis": "gs_piercingshot",
+      "file": "gs_piercingshot.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/gs_piercingshot.bmp",
+      "sourceRef": "880119b4aeec95a814d62e98c7673a728eeee8bf",
+      "sourceSha256": "4b3be57f78a702ee648f93992d62b830220afb461d7f599d9c8b0660c4952df1",
+      "sourceBytes": 1654,
+      "pngSha256": "b9cb93b6de728ba78f7aa7d9ff50bc4ded0c48d177789758db475eae90852345",
+      "pngBytes": 546
     },
     {
       "aegis": "gs_rapidshower",
@@ -867,6 +897,26 @@
       "sourceBytes": 1654,
       "pngSha256": "9635aea814da7fe852a7ed136d68e34d7a17a9b441fd4ca446a896fbadefff20",
       "pngBytes": 336
+    },
+    {
+      "aegis": "ko_bakuretsu",
+      "file": "ko_bakuretsu.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/ko_bakuretsu.bmp",
+      "sourceRef": "880119b4aeec95a814d62e98c7673a728eeee8bf",
+      "sourceSha256": "f006eb10d16e9cae9a2cefeea1f7bc6401c78237873bdde478aa37ee045669b3",
+      "sourceBytes": 1654,
+      "pngSha256": "cbd4ad1f888617d07857cc59585bec7831c4d3ce649824682d7dfd18058dd92d",
+      "pngBytes": 565
+    },
+    {
+      "aegis": "ko_happokunai",
+      "file": "ko_happokunai.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/ko_happokunai.bmp",
+      "sourceRef": "880119b4aeec95a814d62e98c7673a728eeee8bf",
+      "sourceSha256": "cbf9c2ed59a58d634f1caf7e0b0a3a02df7f94d02211d96f48f0f1abee45f9bc",
+      "sourceBytes": 1654,
+      "pngSha256": "42d11b1d608bc2273ffd34b635092af959799d933ecc8bf3335159b46ad28e86",
+      "pngBytes": 526
     },
     {
       "aegis": "ko_huumaranka",
@@ -1193,6 +1243,36 @@
       "pngBytes": 549
     },
     {
+      "aegis": "nj_huujin",
+      "file": "nj_huujin.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/nj_huujin.bmp",
+      "sourceRef": "880119b4aeec95a814d62e98c7673a728eeee8bf",
+      "sourceSha256": "61976c418affb137107529d3842eac84077ad52c197dd5cfda954f09357d4ec9",
+      "sourceBytes": 1654,
+      "pngSha256": "8a3cff3171dd25670d59d019c1206b870ce206a0896980de75449e67cb5df0ac",
+      "pngBytes": 595
+    },
+    {
+      "aegis": "nj_huuma",
+      "file": "nj_huuma.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/nj_huuma.bmp",
+      "sourceRef": "880119b4aeec95a814d62e98c7673a728eeee8bf",
+      "sourceSha256": "484668495e3b4eb1590ac51ef8005a0aa83eec3bd6a290563485af53fd654e15",
+      "sourceBytes": 1654,
+      "pngSha256": "73156e738580bcf1bd52bdd47d5ba44eebd6c1f5b6281bde9f8439bb4fa87b2e",
+      "pngBytes": 537
+    },
+    {
+      "aegis": "nj_hyousensou",
+      "file": "nj_hyousensou.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/nj_hyousensou.bmp",
+      "sourceRef": "880119b4aeec95a814d62e98c7673a728eeee8bf",
+      "sourceSha256": "3d1772e74ee2a3ac130daa774a4b53409db360fc78d3a0fe37a9a0de7fc6c830",
+      "sourceBytes": 1654,
+      "pngSha256": "8c45a9090976e36401985bc6f25fad4cbcab2e5acf2380c91d497e8789392329",
+      "pngBytes": 563
+    },
+    {
       "aegis": "nj_hyousyouraku",
       "file": "nj_hyousyouraku.png",
       "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/nj_hyousyouraku.bmp",
@@ -1220,6 +1300,16 @@
       "pngBytes": 516
     },
     {
+      "aegis": "nj_ninpou",
+      "file": "nj_ninpou.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/nj_ninpou.bmp",
+      "sourceRef": "880119b4aeec95a814d62e98c7673a728eeee8bf",
+      "sourceSha256": "82c955757aa6af5e75c255bfa62225f828690743fcffd7124522c9126c0b493e",
+      "sourceBytes": 1654,
+      "pngSha256": "8437e902f34578bb6d02446ef96b2f3c4c6a81e42a3dbc5ba5553a406a4271d6",
+      "pngBytes": 576
+    },
+    {
       "aegis": "nj_raigekisai",
       "file": "nj_raigekisai.png",
       "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/nj_raigekisai.bmp",
@@ -1236,6 +1326,16 @@
       "sourceBytes": 1654,
       "pngSha256": "839735bdb2ed27cf68e0c20d256b862a352c1b7330b92da1e4d5a02986f14fdb",
       "pngBytes": 503
+    },
+    {
+      "aegis": "nj_tobidougu",
+      "file": "nj_tobidougu.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/nj_tobidougu.bmp",
+      "sourceRef": "880119b4aeec95a814d62e98c7673a728eeee8bf",
+      "sourceSha256": "86f53a0d9ed4bc8e626804c01abbe03b792ff80cc056a5a097cbcb4ea1144c0b",
+      "sourceBytes": 1654,
+      "pngSha256": "9bc0b375223870d60a46be57630e422d03247acf2d0379a7efa908a9ae695d7a",
+      "pngBytes": 540
     },
     {
       "aegis": "nv_basic",
@@ -1488,6 +1588,36 @@
       "sourceBytes": 1784,
       "pngSha256": "b1174357f392208b8db7d106f0eeaa243d4efd1679b7b2726a9bd409713c7cf3",
       "pngBytes": 498
+    },
+    {
+      "aegis": "rl_am_blast",
+      "file": "rl_am_blast.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/rl_am_blast.bmp",
+      "sourceRef": "880119b4aeec95a814d62e98c7673a728eeee8bf",
+      "sourceSha256": "847c0c8c6fa258a33e876d65c50f5be1e6ae67472e50f29b183e505b29562f63",
+      "sourceBytes": 1784,
+      "pngSha256": "823bb6beb5500d46986eb44a4962d4a11e73b84c8dcf41333a7d770a41635b46",
+      "pngBytes": 509
+    },
+    {
+      "aegis": "rl_firedance",
+      "file": "rl_firedance.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/rl_firedance.bmp",
+      "sourceRef": "880119b4aeec95a814d62e98c7673a728eeee8bf",
+      "sourceSha256": "e3ec888cdf05f6cb3265bf50299572fc101e034b1fb8b3f6aa7b9ee5aa807b24",
+      "sourceBytes": 1784,
+      "pngSha256": "3b0699749e39c5359eedc6a17fd093aa670c81efa31579996353e6cfaeb87251",
+      "pngBytes": 541
+    },
+    {
+      "aegis": "rl_mass_spiral",
+      "file": "rl_mass_spiral.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/item/rl_mass_spiral.bmp",
+      "sourceRef": "880119b4aeec95a814d62e98c7673a728eeee8bf",
+      "sourceSha256": "ca455925e576aadcf8810848f394b54104603362d2b064d46dcd2cd8aab9ced9",
+      "sourceBytes": 1784,
+      "pngSha256": "5a9fc7a460b3475cd3279a6a5edb60c5e6b0f4109503906d1d73e34a251aa58d",
+      "pngBytes": 475
     },
     {
       "aegis": "sa_advancedbook",
@@ -2134,8 +2264,11 @@
     "gospel": "pa_gospel",
     "grand_cross": "cr_grandcross",
     "grimtooth": "as_grimtooth",
+    "gun_chain_action": "gs_chainaction",
     "gun_coin": "gs_glittering",
+    "gun_dust": "gs_dust",
     "gun_fullbuster": "gs_fullbuster",
+    "gun_piercing_shot": "gs_piercingshot",
     "gun_tracking": "gs_tracking",
     "gunslinger_desperado": "gs_desperado",
     "gunslinger_pistol": "gs_singleaction",
@@ -2160,6 +2293,9 @@
     "jupitel_thunder": "wz_jupitel",
     "kagerou_shuriken": "ko_huumaranka",
     "katar_mastery": "as_katar",
+    "ko_kunai_explosion": "ko_bakuretsu",
+    "ko_kunai_splash": "ko_happokunai",
+    "ko_swirling_petal": "ko_huumaranka",
     "kyrie_eleison": "pr_kyrie",
     "land_mine": "ht_landmine",
     "learning_potion": "am_learningpotion",
@@ -2190,6 +2326,11 @@
     "ninja_kunai": "nj_kunai",
     "ninja_lightning": "nj_raigekisai",
     "ninja_shuriken": "nj_syuriken",
+    "nj_huuma": "nj_huuma",
+    "nj_ice_spear": "nj_hyousensou",
+    "nj_mastery": "nj_ninpou",
+    "nj_shuriken_training": "nj_tobidougu",
+    "nj_wind_blade": "nj_huujin",
     "novice_guard": "cr_autoguard",
     "novice_sword": "gn_training_sword",
     "oboro_dance": "ob_oborogensou",
@@ -2206,6 +2347,9 @@
     "raid": "rg_raid",
     "resurrection": "all_resurrection",
     "riding": "kn_riding",
+    "rl_anti_material_blast": "rl_am_blast",
+    "rl_fire_dance": "rl_firedance",
+    "rl_mass_spiral": "rl_mass_spiral",
     "rolling_cutter": "gc_rollingcutter",
     "rune_mastery": "rk_runemastery",
     "sacrifice_paladin": "pa_sacrifice",

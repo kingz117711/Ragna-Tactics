@@ -3,10 +3,12 @@
 import {
   ELEMENTS, SKILLS, JOBS, skillCatalog, jobSkills, skillUnlockLevel, learnedRank,
   learnedSkillPower, activeSkillId, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, skillMultiplier,
-  skillFamily, skillPoints, prereqMet, missingPrereqs, skillSp, skillCooldown,
+  skillFamily, skillPointsFor, prereqMet, missingPrereqs, skillSp, skillCooldown,
   jobTier, SKILL_BUILDS, STATUS, isActiveSkill, isBuffSkill, TACTIC_PRESETS,
 } from './data.js';
+import {playerBuildGuide} from './build-guides.js';
 import SKILL_ICON_MAP from './skill-icons.json' with { type: 'json' };
+import RENEWAL_ICON_REUSE from './renewal-icon-reuse.json' with { type: 'json' };
 
 // Plain-language names for every flourish the renderer can draw.
 export const FX_LABELS = {
@@ -84,7 +86,7 @@ export function skillGate(c, id) {
   const rank = learnedRank(c, id), maxed = rank >= def.maxRank;
   const next = rank + 1, need = skillUnlockLevel(id, next);
   const missing = missingPrereqs(c.skills, def);
-  const points = skillPoints(c.jobLevel ?? 1, c.skills);
+  const points = skillPointsFor(c);
   const locked = !maxed && c.jobLevel < need;
   const active = activeSlots(c).includes(id);
   const atCamp = !c.mapId && c.status !== 'down';
@@ -98,12 +100,21 @@ export function skillGate(c, id) {
 // Skill icons are the original Ragnarok Online client icons, imported as PNGs
 // by scripts/import_skill_icons.py and routed through src/skill-icons.json + index.json.
 export const SKILL_ICON_ROUTES = {};
+const reusedIcons=new Set();
 export function setSkillIconRoutes(routes = SKILL_ICON_MAP) {
   for (const key of Object.keys(SKILL_ICON_ROUTES)) delete SKILL_ICON_ROUTES[key];
+  reusedIcons.clear();
   const merged = { ...SKILL_ICON_MAP, ...(routes || {}) };
   for (const [id, file] of Object.entries(merged)) {
     if (SKILLS[id] && file) {
       SKILL_ICON_ROUTES[id] = file.startsWith('/') ? file : '/assets/skill-icons/' + file + '.png';
+    }
+  }
+  // These are real client assets reused for new skills whose exact icons have
+  // not been verified yet. An actual per-skill route always takes precedence.
+  for(const [id,donor] of Object.entries(RENEWAL_ICON_REUSE)){
+    if(SKILLS[id]&&!SKILL_ICON_ROUTES[id]&&SKILL_ICON_ROUTES[donor]){
+      SKILL_ICON_ROUTES[id]=SKILL_ICON_ROUTES[donor];reusedIcons.add(id);
     }
   }
 }
@@ -120,7 +131,7 @@ export function skillIcon(id, { size = 'sm', className = '' } = {}) {
   const art = SKILL_ICON_ROUTES[id];
   const tile = `<span class="skill-icon skill-icon-${esc(size)} ${className}" data-fx="${esc(fx)}" data-icon="${esc(def.icon)}" aria-hidden="true"></span>`;
   if (!art) return tile;
-  return `<span class="skill-icon skill-icon-${esc(size)} skill-icon-art ${className}" data-fx="${esc(fx)}" data-icon="${esc(def.icon)}" aria-hidden="true"><img src="${esc(art)}" alt="" width="24" height="24" loading="lazy" decoding="async"></span>`;
+  return `<span class="skill-icon skill-icon-${esc(size)} skill-icon-art ${className}"${reusedIcons.has(id)?' data-icon-source="reused"':''} data-fx="${esc(fx)}" data-icon="${esc(def.icon)}" aria-hidden="true"><img src="${esc(art)}" alt="" width="24" height="24" loading="lazy" decoding="async"></span>`;
 }
 
 const pips = (rank, max) => `<span class="skill-pips" aria-label="${rank} of ${max}">${Array.from({ length: Math.min(max, 10) }, (_, i) => `<i class="${i < rank ? 'on' : ''}"></i>`).join('')}${max > 10 ? `<b>${rank}/${max}</b>` : ''}</span>`;
@@ -183,9 +194,10 @@ export function skillTree(c) {
   if (!catalog.length) return '<p>No skills are available on this line yet.</p>';
   const groups = new Map();
   for (const [id, def] of catalog) {
-    const job = JOBS[def.job]?.name || def.job;
-    const tier = jobTier(JOBS[def.job]);
-    const key = `${tier}|${def.job}`;
+    const owner=def.sharedJobs?.includes(c.job)?c.job:def.job;
+    const job = JOBS[owner]?.name || owner;
+    const tier = jobTier(JOBS[owner]);
+    const key = `${tier}|${owner}`;
     if (!groups.has(key)) groups.set(key, { tier, job, lines: [] });
     groups.get(key).lines.push([id, def]);
   }
@@ -229,13 +241,31 @@ export function buildCards(job, activeOrChar = null) {
     const known = (build.skills || []).filter(id => SKILLS[id]);
     const leadActive = known.find(isActiveSkill);
     const isCurrent = (activeBuildId && activeBuildId === build.id) || (leadActive && slots[0] === leadActive);
-    return `<article class="build-card ${isCurrent ? 'is-selected' : ''}" data-build="${esc(build.id)}">
+    const guide=playerBuildGuide(job,build);
+    return `<div class="build-guide-card"><article class="build-card ${isCurrent ? 'is-selected' : ''}" data-build="${esc(build.id)}">
       <header><strong>${esc(build.name)}</strong><span class="tiny muted">${esc(build.style)}</span></header>
       <p>${esc(build.blurb || '')}</p>
       <div class="build-skills">${known.map(id => `<span class="build-skill-chip">${skillIcon(id)}<span>${esc(SKILLS[id].name)}</span></span>`).join('')}</div>
       ${build.lean ? `<small class="tiny muted">Lean · ${esc(build.lean)}</small>` : ''}
-    </article>`;
+    </article>
+    ${guide?buildGuideDetails(guide):''}</div>`;
   }).join('')}</div>`;
+}
+
+function buildGuideDetails(guide) {
+  const points=guide.training.map(({name,rank,unlock})=>`<li>${esc(name)} ${rank} <small>(Job Lv. ${unlock})</small></li>`).join('');
+  return `<details class="build-guide-details">
+    <summary>Player build guide</summary>
+    <dl>
+      <dt>Equipment</dt><dd>${esc(guide.gear)}</dd>
+      ${guide.stats?`<dt>Stats</dt><dd>${esc(guide.stats)}</dd>`:''}
+      <dt>Attack priority</dt><dd>${esc(guide.rotation.join(' → ')||'Basic attacks')}</dd>
+      ${guide.buffs.length?`<dt>Buff slots</dt><dd>${esc(guide.buffs.join(' · '))}</dd>`:''}
+    </dl>
+    ${guide.approach?`<p>${esc(guide.approach)}</p>`:''}
+    <small>Starter training order · prerequisites before the recommended skills. Finish higher ranks as your job levels allow.</small>
+    <ol>${points}</ol>
+  </details>`;
 }
 
 export function skillSummary(c) {

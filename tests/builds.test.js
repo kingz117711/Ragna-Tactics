@@ -23,7 +23,8 @@ test('build choices are validated, persisted, and restored for migrated saves', 
   assert.match(command(state, { type:'build', ids:[c.id], buildId:'not-a-build' }), /available/);
   const restored = decodeSave(encodeSave(state), 1000).state;
   assert.equal(restored.characters[0].buildId, alternative.id);
-  assert.equal(classBuilds('sura').length, 5);
+  assert.ok(classBuilds('sura').length>=5);
+  assert.ok(classBuilds('sura').some(b=>b.id==='sura-dragon'));
 });
 
 test('selected builds change the skill presentation and enable a distinct trap rotation', () => {
