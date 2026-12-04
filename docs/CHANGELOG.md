@@ -1,5 +1,12 @@
 # Changelog
 
+## Expedition UI and field combat update
+
+- Install the redesigned Atlas, World menu, Camp, Codex and character sheets, with Charcoal Glass and Clear Glass. Existing account, guild, potion, and save behavior stays in place.
+- Improve ordinary field damage and eligible skill recharge. Retain the live hotbar, targeting, and background farming; learned cooldowns tick only once and card odds are unchanged.
+- Fix Field MVP behavior and reward handling without enabling field MVPs. In matched level-40 Pyramid tests, trained party EXP rose 2.6%; starter party EXP fell 1.1%. Neither party went down.
+
+
 ## Manual combat controls playtest
 
 - Four active-character shortcuts (1–4) and a second row that expands upward (F1–F4). Learned skills can be bound separately from Auto-Combo, with a saved loadout per adventurer.

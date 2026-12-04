@@ -187,3 +187,21 @@ test('every registered map can carry exactly one encounter, on its own map', () 
     if (enc.kind) assert.ok(MONSTERS[enc.kind], `${id} resolves to a real species record`);
   }
 });
+
+test('legacy saved phase cannot pin Golden Thief Bug to one roaming destination', () => {
+  const s = createGame(43927);
+  const enc = FIELD_MVP_ENCOUNTERS.goldenThiefBug;
+  const mvp = createFieldMvpFixture(s, enc.id);
+  mvp.roamPhase = 0; // old saves wrote this once, then never advanced it
+  const zones = MAPS[enc.mapId].zones;
+  assert.notDeepEqual(fieldMvpRoamTarget(mvp, { zones, step: 0 }), fieldMvpRoamTarget(mvp, { zones, step: 1 }));
+  const visited = new Set();
+  for (let i = 0; i < 650; i++) {
+    tick(s);
+    assert.ok(onFloor(enc.mapId, mvp));
+    assert.equal(mvp.targetId, null);
+    if (i >= 290 && i % 20 === 0) visited.add(`${mvp.x.toFixed(1)},${mvp.y.toFixed(1)}`);
+  }
+  assert.ok(visited.size > 8, 'continues patrolling late in the encounter instead of stopping at its first destination');
+  assert.deepEqual(mvp.mvpParticipants, []);
+});

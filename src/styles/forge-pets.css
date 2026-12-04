@@ -1,0 +1,92 @@
+/* Authored camp icons, scoped to Forge/Vault and the pet egg incubator. */
+/* The station shortcuts scroll out with the rest of the dialog content. */
+.forge-jump {
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
+  padding:4px; margin:0 0 8px; background:var(--surface-modal);
+  border:1px solid var(--border-subtle); border-radius:7px;
+}
+.forge-jump button { min-height:36px; padding:3px 4px; font-size:11px; line-height:1.15; }
+.forge-jump button:focus-visible { outline-offset:-2px; }
+.camp-station--forge .camp-banner-emblem img { image-rendering:auto; }
+.camp-station--forge .camp-desk--forge { grid-template-columns:minmax(0,1.9fr) minmax(0,1fr); }
+.forge-station-heading {
+  --forge-station-ink:#e3ac7c;
+  gap:10px; border-block-end:1px solid color-mix(in srgb,var(--forge-station-ink) 28%,var(--border-subtle));
+  padding-block-end:9px;
+}
+.forge-station-heading--vault { --forge-station-ink:#a9dccc; }
+.forge-station-mark {
+  flex:0 0 43px; height:43px; display:grid; place-items:center;
+  border:1px solid color-mix(in srgb,var(--forge-station-ink) 50%,transparent);
+  background:color-mix(in srgb,var(--forge-station-ink) 13%,var(--surface-inset));
+  border-radius:9px;
+}
+.forge-station-mark img { object-fit:contain; }
+.forge-bench-note {
+  display:flex; flex-wrap:wrap; align-items:center; gap:4px 9px; margin:0 0 9px; padding:6px 8px;
+  border:1px solid var(--border-subtle); border-radius:6px; background:var(--surface-inset);
+  font-size:11px; color:var(--muted);
+}
+.forge-bench-note strong,.forge-recipe-status strong { color:var(--text-secondary); }
+.forge-recipe-status { display:grid; min-width:0; gap:2px; line-height:1.3; text-align:left; overflow-wrap:anywhere; font-size:11px; }
+.forge-recipe-status small { color:var(--muted); }
+.forge-recipe-card.is-craftable .forge-recipe-status strong { color:var(--green); }
+.camp-station--forge .forge-recipe-grid { margin-bottom:0; }
+.pet-sanctuary .pet-egg-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+.pet-sanctuary .pet-egg-card { align-items:stretch; text-align:left; min-width:0; gap:8px; }
+.sanctuary-egg-heading {
+  display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:4px 8px;
+  min-width:0; padding-block-end:7px; border-block-end:1px solid var(--border-subtle);
+}
+.sanctuary-egg-heading .pet-egg-art {
+  width:44px; height:47px; grid-row:auto; border-radius:8px; background:color-mix(in srgb,var(--egg-ink) 10%,var(--surface-inset));
+}
+.sanctuary-egg-heading .pet-egg-art img { display:block; width:43px; height:43px; }
+.sanctuary-egg-heading h4 {
+  margin:0 0 2px; color:var(--text); font:700 15px/1.15 var(--font-display); overflow-wrap:anywhere;
+}
+.sanctuary-egg-shell { color:var(--egg-ink); line-height:1.22; font-size:10px; }
+.sanctuary-egg-heading .pet-egg-stock { text-align:center; white-space:nowrap; }
+.pet-egg-card button:not(:disabled) { min-height:44px; }
+@media(max-width:680px) {
+  .forge-jump button { min-height:44px; }
+  .camp-station--forge .camp-desk--forge { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:520px) {
+  .sanctuary-egg-heading { grid-template-columns:auto minmax(0,1fr); }
+  .sanctuary-egg-heading .pet-egg-stock { grid-column:2; justify-self:start; }
+  .sanctuary-egg-heading .pet-egg-art { width:35px;height:39px; }
+  .sanctuary-egg-heading .pet-egg-art img { width:34px;height:34px; }
+  .pet-sanctuary .pet-egg-card { padding:8px; }
+}
+@media(max-width:350px) {
+  .pet-sanctuary .pet-egg-grid { grid-template-columns:minmax(0,1fr); }
+}
+
+/* The recipe area can be narrow even on desktop when Vault is beside it.
+   Size the recipe and ingredient grids to their own available space. */
+.camp-station--forge .forge-workbench { min-width:0; }
+.camp-station--forge .forge-recipe-grid {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,258px),1fr));
+}
+.forge-recipe-card { min-width:0; }
+.forge-recipe-card .forge-recipe-head {
+  display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:4px;
+}
+.forge-recipe-head .forge-price-pill { justify-self:start; margin-inline-start:40px; }
+.forge-recipe-card .forge-recipe-head > .item-preview > summary {
+  grid-template-columns:34px minmax(0,1fr) 10px; gap:6px; padding-inline:0;
+}
+.forge-recipe-card .forge-ingredients {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,122px),1fr));
+  align-items:start; gap:5px;
+}
+.forge-recipe-card .forge-ing-chip { display:block; min-width:0; padding:3px 5px; }
+.forge-ing-chip > .item-preview > summary {
+  grid-template-columns:21px minmax(0,1fr) 8px; gap:5px; padding-inline:0;
+}
+.forge-ing-chip .item-preview-icon,.forge-ing-chip .item-preview-empty { box-sizing:border-box; }
+.forge-ing-chip .item-preview-caption strong { overflow-wrap:break-word; line-height:1.2; }
+.forge-ing-chip .item-preview-chevron { font-size:.95rem; justify-self:center; }
+.forge-ing-chip .item-preview-notes { padding:.3rem .4rem; }
+.forge-ing-chip .item-preview-notes p { font-size:.68rem; }

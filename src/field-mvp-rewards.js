@@ -6,12 +6,9 @@
 // the EXP pool splits among eligible participants with the 20-level
 // protection. Loot and tokens are rolled per owner, not per character.
 //
-// This module is the policy only: pure, synchronous, no mutation, no RNG and no
-// clock of its own. Nothing in src/sim.js pays out from it yet, because field
-// MVPs do not spawn in a normal game and the encounter itself is unfinished.
-// Wiring payouts before the fight, its art and its telegraphs exist would make
-// an untested reward path live, which is exactly what the previous increment
-// refused to do.
+// This module is pure policy: no mutation, RNG or clock of its own. The
+// simulation passes deliberate contributors who are still on the field,
+// plus the highest meaningful contribution level for anti-carry.
 
 // Candidate window from the owner decision. Provisional, not a tuned value.
 export const FIELD_MVP_REWARD_COOLDOWN = 600;
@@ -58,6 +55,7 @@ export function resolveMvpPayout({
   encounterId, participants = [], now = 0, ledger = null,
   cooldown = FIELD_MVP_REWARD_COOLDOWN, expPool = FIELD_MVP_EXP_POOL,
   levelGuard = FIELD_MVP_EXP_LEVEL_GUARD, firstClearMult = FIELD_MVP_FIRST_CLEAR_MULT,
+  highestContributorLevel = 0,
 } = {}) {
   const at = clampInt(now, 0);
   const record = recordFor(ledger, encounterId);
@@ -78,7 +76,7 @@ export function resolveMvpPayout({
   }
 
   const guard = clampInt(levelGuard, 0);
-  const highest = present.reduce((max, c) => Math.max(max, clampInt(c.level, 1)), 0);
+  const highest = present.reduce((max, c) => Math.max(max, clampInt(c.level, 1)), clampInt(highestContributorLevel, 0));
   const eligible = present.filter(c => Math.abs(highest - clampInt(c.level, 1)) <= guard);
 
   const denial = status => ({

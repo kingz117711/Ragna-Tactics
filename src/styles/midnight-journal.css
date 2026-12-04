@@ -1,0 +1,119 @@
+/* A shared shell for every management hub. The content, not the frame, scrolls. */
+#modal.hub-dialog[open] {
+  box-sizing:border-box;
+  width:min(1000px,calc(100vw - 28px));
+  height:min(760px,88dvh);
+  max-height:88dvh;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+#modal.hub-dialog > :not(#modal-body) { flex:none; }
+#modal.hub-dialog #modal-body {
+  flex:1 1 auto;
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+#modal.hub-dialog #modal-close { min-width:44px; min-height:44px; }
+#modal.hub-dialog :is(button,input,select):focus-visible { outline:2px solid var(--accent); outline-offset:-3px; }
+
+:root[data-theme="dark"] #modal.hub-dialog[open] {
+  background:linear-gradient(157deg,#ffffff08,transparent 56%),rgba(20,20,21,.84);
+  border-color:var(--border-strong);
+  box-shadow:0 24px 66px #000b, inset 0 1px #ffffff11, inset 1px 0 #ffffff08;
+}
+:root[data-theme="dark"] #modal.hub-dialog::backdrop {
+  background:var(--backdrop-scrim);
+  backdrop-filter:blur(5px) saturate(.56);
+}
+:root[data-theme="dark"] #modal.hub-dialog #modal-title {
+  color:var(--text);
+  font:700 clamp(23px,3.7vw,36px)/1.1 var(--font-display);
+}
+:root[data-theme="dark"] #modal.hub-dialog #modal-eyebrow { color:var(--accent); }
+:root[data-theme="dark"] #modal.hub-dialog #modal-close {
+  color:var(--text);
+  background:var(--surface-card);
+  border:1px solid var(--border-strong);
+}
+:root[data-theme="dark"] #modal.hub-dialog .hub-tabs {
+  background:#0b0b0b61;
+  border:1px solid var(--border-subtle);
+}
+:root[data-theme="dark"] #modal.hub-dialog .hub-tabs button { color:var(--text-secondary); }
+:root[data-theme="dark"] #modal.hub-dialog .hub-tabs button[aria-current="page"] {
+  color:var(--text);
+  background:#ffffff0d;
+  border-color:#ffffff24;
+  box-shadow:inset 0 -2px #dcdcdc, inset 0 1px #ffffff0d;
+}
+
+.pet-sanctuary .sanctuary-hero { border-color:var(--border-strong); }
+.pet-sanctuary :is(.pet-companion-grid,.pet-egg-grid,.pet-merge-grid) {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));
+  gap:10px;
+}
+.pet-sanctuary .pet-companion-card {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:start;
+  padding:12px;
+}
+.pet-sanctuary .pet-companion-card > :is(button,.sanctuary-lock) { grid-column:2; justify-self:start; }
+.pet-sanctuary .sanctuary-kennel-layout { gap:12px; }
+.pet-sanctuary .sanctuary-kennel-collection { min-width:0; }
+.pet-sanctuary .sanctuary-pet-list { max-height:none; overflow:visible; grid-template-columns:minmax(0,1fr); }
+.sanctuary-pager {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  margin-block-start:8px;
+  font-variant-numeric:tabular-nums;
+  color:var(--text-secondary);
+}
+.sanctuary-pager button { min-width:44px; }
+.pet-sanctuary .sanctuary-pet-preview { min-width:0; border-color:var(--border-strong); }
+@media(max-width:720px) {
+  #modal.hub-dialog[open] { width:100%; height:86dvh; }
+}
+@media(max-width:570px) {
+  .pet-sanctuary .sanctuary-pet-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .pet-sanctuary .sanctuary-pet-option { flex-wrap:wrap; }
+  .pet-sanctuary .sanctuary-pet-option img { width:29px;height:29px; }
+}
+
+#login-screen, .login-loading {
+  --guild-ink:var(--midnight-journal-paper);
+  --guild-note:var(--midnight-journal-muted);
+  --guild-paper:var(--midnight-journal-card);
+  --guild-desk:var(--midnight-journal-shade);
+  --guild-rule:var(--midnight-journal-line);
+}
+#login-screen .login-layout, #login-screen .login-hero { border-color:var(--guild-rule); }
+#login-screen .login-hero { background-color:var(--midnight-journal-base); }
+#login-screen .login-kicker, #login-screen .login-hero h1 span { color:var(--midnight-journal-brass); }
+#login-screen .login-tabs button[aria-pressed="true"] { background:var(--midnight-journal-raised); }
+
+/* Glass breaks are structural: one quiet hairline, not colored gradients. */
+:root[data-theme="dark"] :is(.camp-panel,.journal-route-rail,.journal-monitor-intro,.sanctuary-hero) {
+  background:rgba(25,25,26,.7);
+  border-color:rgba(245,245,245,.18);
+}
+:root[data-theme="dark"] :is(.camp-banner .camp-kicker,.journal-eyebrow,.journal-field-action) { color:#cecdcb; }
+:root[data-theme="dark"] :is(.camp-banner h3,.journal-atlas-hero h3,.world-hub-dialog .atlas-map .atlas-map-title) { color:#f2f1ef; }
+:root[data-theme="dark"] :is(.camp-banner p,.journal-atlas-hero p,.world-hub-dialog .atlas-map .atlas-map-note) { color:#cecdcb; }
+:root[data-theme="dark"] .camp-banner::before {
+  background-image:linear-gradient(90deg,#111112 0%,#151516d9 41%,#17171865),url("/assets/imported-maps/meadow/preview.webp");
+}
+:root[data-theme="dark"] .camp-banner::after { border-color:#ffffff29; }
+:root[data-theme="dark"] .journal-atlas-hero::after {
+  background:linear-gradient(90deg,#111112 0%,#171718b5 38%,#17171819 100%),linear-gradient(0deg,#101011b0,transparent 74%);
+}
+:root[data-theme="dark"] :is(.hub-tabs,.sheet-tabs) button { transition:background-color 130ms,color 130ms,border-color 130ms; }
+@media(prefers-reduced-motion:reduce) {
+  :root[data-theme="dark"] :is(.hub-tabs,.sheet-tabs) button { transition:none; }
+}
