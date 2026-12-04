@@ -92,6 +92,42 @@ export function randomFloorCell(id,a,b,bounds={x:24,y:20}){
   const q=g.cells[Math.min(g.cells.length-1,Math.max(0,Math.floor(a*g.cells.length)))];
   return snapToFloor(id,{x:q.x+(((b*17)%1)-.5)*.55*g.step,y:q.y+(((b*53)%1)-.5)*.55*g.step});
 }
+// Cache the entrance-connected floor once. Native doors are directed, so only
+// retain cells that can both be reached from the entrance and walked back from.
+export function encounterFloorCells(id, entrance) {
+  const g=gridFor(id);
+  if(!g)return null;
+  const start=cell(g,snapToFloor(id,entrance)), first=index(g,start.x,start.y);
+  if(g.encounterEntry===first)return g.encounterFloor;
+  const outbound=new Uint8Array(g.width*g.height),queue=new Int32Array(outbound.length);
+  outbound[first]=1;queue[0]=first;
+  let count=1;
+  for(let n=0;n<count;n++){
+    const current=queue[n],x=current%g.width,y=Math.floor(current/g.width);
+    for(const [dx,dy] of directions){
+      const nx=x+dx,ny=y+dy,next=index(g,nx,ny);
+      if(open(g,nx,ny)&&!outbound[next]){outbound[next]=1;queue[count++]=next;}
+    }
+    const door=g.doors?.get(current);
+    if(door!==undefined&&outbound[door]===0&&open(g,door%g.width,Math.floor(door/g.width))){
+      outbound[door]=1;queue[count++]=door;
+    }
+  }
+  const inbound=g.incomingDoors?.size?routesTo(g,start.x,start.y):null;
+  const excluded=new Set();
+  for(const [from,to] of g.doors??[]){
+    for(const point of [from,to]){
+      const x=point%g.width,y=Math.floor(point/g.width);
+      const edge=Math.max(1,Math.ceil(1.5/g.step));
+      for(let dy=-edge;dy<=edge;dy++)for(let dx=-edge;dx<=edge;dx++){
+        if(open(g,x+dx,y+dy))excluded.add(index(g,x+dx,y+dy));
+      }
+    }
+  }
+  g.encounterEntry=first;
+  g.encounterFloor=g.cells.filter(p=>outbound[p.index]&&(!inbound||inbound[p.index]>=0)&&!excluded.has(p.index));
+  return g.encounterFloor;
+}
 // Supercover traversal in cell coordinates. Corner cutting remains blocked.
 export function clearFloorLine(id,a,b){
   const g=gridFor(id);if(!g)return true;

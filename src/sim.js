@@ -1,3 +1,4 @@
+import { rareEncounterPosition } from './rare-encounter-spawn.js';
 import { COMBAT_NUMBER_REVISION, PLAYER_DAMAGE_SCALE, baselineMonsterAtk, BASE_TEMPO_REVISION } from './data.js';
 import { fieldMvpTelegraphShape, fieldMvpZoneContains, fieldMvpZones, fieldMvpCastName } from './field-mvp.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
@@ -483,7 +484,9 @@ export function populateField(s, map, gate) {
       const inner = zones.at(-1) || { x: 0, y: -Math.round(bounds.y * 0.45), r: 8 };
       const ang = random(placementRng) * Math.PI * 2;
       const rad = 1.5 + random(placementRng) * Math.min(5, inner.r || 6);
-      spawn(s, map.id, map.miniBoss, { x: inner.x + Math.cos(ang) * rad, y: inner.y + Math.sin(ang) * rad }, { isMiniBoss: true });
+      const legacy = { x: inner.x + Math.cos(ang) * rad, y: inner.y + Math.sin(ang) * rad };
+      const position = rareEncounterPosition(map, placementRng.seed, i, s.maps[map.id].monsters);
+      spawn(s, map.id, map.miniBoss, position || legacy, { isMiniBoss: true });
       continue;
     }
     const kind = species[i % species.length];
@@ -491,7 +494,11 @@ export function populateField(s, map, gate) {
     // Small packs share an anchor. The first three use authored pockets;
     // subsequent packs use seeded walkable anchors across the field.
     const position = packPosition(map, i, placementRng);
-    spawn(s, map.id, kind, position, isElite ? { isElite: true } : undefined);
+    const elitePosition = isElite ? rareEncounterPosition(map, placementRng.seed, i, s.maps[map.id].monsters) : null;
+    spawn(s, map.id, kind, elitePosition || position, isElite ? { isElite: true } : undefined);
+    // Retain the ordinary slot anchor: if this elite next rolls as a normal
+    // monster it should still respawn in the original pocket.
+    if (elitePosition) s.maps[map.id].monsters.at(-1).spawnHome = snapToFloor(map.id, position);
   }
   // Explicit fixtures can include a nominated boss. Normal field generation
   // and save repair wait for an occupied live tick before admitting a pilot.
@@ -2833,6 +2840,12 @@ function tickMonster(s, map, m, dt) {
         }));
         if (m.huntPackSlot===undefined && slotIndex >= 2 && ((r1 * 9973) % 1) < 0.16) m.isElite = true;
         else delete m.isElite;
+      }
+      if(m.isMiniBoss||m.isElite){
+        // The same two combat RNG draws above still drive ordinary rolls.
+        // The location uses a local stream, so it cannot consume loot RNG.
+        const position=rareEncounterPosition(MAPS[map.id],s.seed,slotIndex,map.monsters,m);
+        if(position)({x:m.x,y:m.y}=position);
       }
       m.home = { x: m.x, y: m.y };
       m.hp = monsterMaxHp(m); m.rewarded = false; m.targetId = null; m.statuses = {}; delete m.contributors;
