@@ -62,3 +62,31 @@
 @media(max-width:350px) {
   .pet-sanctuary .pet-egg-grid { grid-template-columns:minmax(0,1fr); }
 }
+
+/* The recipe area can be narrow even on desktop when Vault is beside it.
+   Size the recipe and ingredient grids to their own available space. */
+.camp-station--forge .forge-workbench { min-width:0; }
+.camp-station--forge .forge-recipe-grid {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,258px),1fr));
+}
+.forge-recipe-card { min-width:0; }
+.forge-recipe-card .forge-recipe-head {
+  display:grid; grid-template-columns:minmax(0,1fr); align-items:start; gap:4px;
+}
+.forge-recipe-head .forge-price-pill { justify-self:start; margin-inline-start:40px; }
+.forge-recipe-card .forge-recipe-head > .item-preview > summary {
+  grid-template-columns:34px minmax(0,1fr) 10px; gap:6px; padding-inline:0;
+}
+.forge-recipe-card .forge-ingredients {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,122px),1fr));
+  align-items:start; gap:5px;
+}
+.forge-recipe-card .forge-ing-chip { display:block; min-width:0; padding:3px 5px; }
+.forge-ing-chip > .item-preview > summary {
+  grid-template-columns:21px minmax(0,1fr) 8px; gap:5px; padding-inline:0;
+}
+.forge-ing-chip .item-preview-icon,.forge-ing-chip .item-preview-empty { box-sizing:border-box; }
+.forge-ing-chip .item-preview-caption strong { overflow-wrap:break-word; line-height:1.2; }
+.forge-ing-chip .item-preview-chevron { font-size:.95rem; justify-self:center; }
+.forge-ing-chip .item-preview-notes { padding:.3rem .4rem; }
+.forge-ing-chip .item-preview-notes p { font-size:.68rem; }

@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createGame } from '../../src/sim.js';
-import { FORGE } from '../../src/data.js';
+import { BOUNTIES, FORGE } from '../../src/data.js';
 import { encodeSave } from '../../src/persistence.js';
 import { PET_GRADES } from '../../src/pets.js';
 
@@ -42,13 +42,29 @@ for (const [width,height] of [[1440,900],[390,844]]) {
     await expect(card).toContainText('Ready to forge');
     const body=modal.locator('#modal-body');
     expect(await body.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+    expect(await cards.evaluateAll(rows=>rows.every(row=> {
+      const edge = row.getBoundingClientRect();
+      return [...row.querySelectorAll('.forge-recipe-head summary, .forge-ing-chip summary')].every(summary=>{
+        const icon=summary.querySelector('.item-preview-icon,.item-preview-empty');
+        const copy=summary.querySelector('.item-preview-caption');
+        const glyph=summary.querySelector('.item-preview-chevron').getBoundingClientRect();
+        const i=icon.getBoundingClientRect(), c=copy.getBoundingClientRect();
+        return i.left>=edge.left && glyph.right<=edge.right && i.right<c.left && c.right<=glyph.left+1 &&
+          i.width===(summary.closest('.forge-ing-chip') ? 21 : 34) && i.height===i.width;
+      });
+    }))).toBe(true);
+    const ingredient=card.locator('.forge-ing-chip').first();
+    await ingredient.locator('summary').click();
+    await expect(ingredient.locator('.item-preview-notes')).toBeVisible();
+    await ingredient.locator('summary').click();
     await modal.screenshot({path:testInfo.outputPath('forge.png'),animations:'disabled'});
     const jump=modal.getByRole('navigation',{name:'Forge and Vault sections'});
     expect(await jump.evaluate(el=>getComputedStyle(el).position)).toBe('static');
+    await body.evaluate(el=>{el.scrollTop=0;});
     const scrollStart=(await jump.boundingBox()).y;
     await body.evaluate(el=>{el.scrollTop=500;});
     expect(await body.evaluate(el=>el.scrollTop)).toBeGreaterThan(250);
-    expect((await jump.boundingBox()).y).toBeLessThan(scrollStart-250);
+    await expect.poll(async()=> (await jump.boundingBox()).y).toBeLessThan(scrollStart-250);
     await jump.getByRole('button',{name:'Vault storage'}).click();
     await expect(vault).toBeFocused();
     await expect(vault.getByRole('heading',{name:'Vault storage'})).toBeInViewport();
@@ -74,3 +90,16 @@ for (const [width,height] of [[1440,900],[390,844]]) {
     await expect(incubator.locator('[data-egg-grade="common"]')).toContainText('1 carried');
   });
 }
+
+test('the battlefield bounty label is arrow-free before and after a completed contract', async ({page}) => {
+  const state=createGame();
+  state.bounties=[{id:'harvest',goal:BOUNTIES.harvest.count,kills:BOUNTIES.harvest.count}];
+  await page.addInitScript(save=>localStorage.setItem('ragna-tactics:save:v1',save),encodeSave(state));
+  await page.goto('/?skip-login=1');
+  await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  const button=page.locator('#bounty-button');
+  await expect(button).toHaveText('Claim 1 contract');
+  await button.click();
+  await page.locator('[data-bounty="claim"][data-id="harvest"]').click();
+  await expect(button).toHaveText('Bounties');
+});

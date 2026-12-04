@@ -1,5 +1,12 @@
 # Changelog
 
+## Camp and character UI follow-up (draft)
+
+- Keep Forge recipe icons, material counts, and disclosures inside a responsive grid; remove the arrow from the battlefield Bounties label.
+- Keep collection progress and unknown silhouettes in Discover, with a separate searchable and read-only item/card Index.
+- Align Overview, Equipment, Skills & Auto-Combo, Stats, and Job Path in one responsive character-sheet layout.
+- Document the [manual hotbar and party controls proposal](COMBAT-HUD-PROPOSAL.md) without affecting live gameplay.
+
 ## Faster regular respawns and longer miniboss cooldowns
 
 - Regular mobs and elites respawn in 3–6 seconds; field minibosses respawn after five minutes. MVP and dedicated boss rules are unchanged. Old saves keep any cooldown already in progress.

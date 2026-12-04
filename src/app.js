@@ -1,3 +1,4 @@
+import {codexIndexMarkup, mountCodexIndex} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import {attachAccountGuild} from './account-guild-ui.js';
 import { potionCarry } from './potions.js';
@@ -641,7 +642,7 @@ function renderUI() {
   const mapId = renderer.mapId, map = MAPS[mapId], units = selectedCharacters();
   const contracts = state.bounties || [];
   const ready = contracts.filter(c => c.kills >= bountyGoal(c)).length;
-  $('bounty-button').textContent = !contracts.length ? 'Bounties ↗' : ready ? `Claim ${ready} contract${ready > 1 ? 's' : ''} ↗` : `Contracts · ${contracts.length}/${MAX_CONTRACTS}`;
+  $('bounty-button').textContent = !contracts.length ? 'Bounties' : ready ? `Claim ${ready} contract${ready > 1 ? 's' : ''}` : `Contracts · ${contracts.length}/${MAX_CONTRACTS}`;
   if (modal.open && $('bounty-board')) bountyBoard({ refresh: true });
   renderFieldConsole(units.length === 1 ? units[0] : null);
   renderFieldRecovery(mapId);
@@ -988,29 +989,39 @@ function visibleMonsterIds(records) {
   return [...new Set([...PLACED_MONSTERS, ...Object.keys(records.monsters || {}).filter(id => MONSTERS[id] && records.monsters[id] > 0)])];
 }
 
-// The collection book: achievements to claim, bestiary stamps, 300x400 card binder, and gear index.
+// Discover remains a progress ledger. The separate Index is read-only reference.
+let codexMode = 'discover';
+const codexIndexView = {query:'', group:'all', page:0};
 function collectionBook(opts) {
-  if (opts !== true) codexSection = 'all';
+  if (opts !== true) { codexSection = 'all'; codexMode = 'discover'; }
   ensureRecords(state);
   const records = state.collection;
+  const modeSwitch = `<div class="codex-mode-switch" role="group" aria-label="Codex view">
+    <button type="button" data-codex-mode="discover" aria-pressed="${codexMode==='discover'}">Discover</button>
+    <button type="button" data-codex-mode="index" aria-pressed="${codexMode==='index'}">Index</button></div>`;
+  if (codexMode === 'index') {
+    showModal('Collection book', modeSwitch + codexIndexMarkup(records,codexIndexView), 'GUILD CODEX', {hub:'book'});
+    mountCodexIndex($('codex-index'), records, codexIndexView);
+    return;
+  }
   const allAch = achievementState(state);
   const claimedCount = allAch.filter(a => a.claimedAt !== null).length;
   const seenMonsters = PLACED_MONSTERS.filter(id => records.monsters[id]).length;
   const foundCards = PLACED_CARDS.filter(id => records.cards[id]).length;
   const totalGear = Object.keys(GEAR_ITEMS).length;
   const foundGearIds = Object.keys(records.items).filter(id => GEAR_ITEMS[id]);
-  const foundGear = Object.keys(records.items).length;
+  const foundGear = foundGearIds.length;
 
   const kpis = `<div class="codex-kpi-grid">
     <div class="hub-kpi-card is-zeny"><small>Trophies Claimed</small><strong>${claimedCount} / ${allAch.length}</strong><div class="progress"><i style="width:${Math.round(claimedCount / Math.max(1, allAch.length) * 100)}%"></i></div></div>
     <div class="hub-kpi-card is-accent"><small>Bestiary Recorded</small><strong>${seenMonsters} / ${PLACED_MONSTERS.length}</strong><div class="progress"><i style="width:${Math.round(seenMonsters / PLACED_MONSTERS.length * 100)}%"></i></div></div>
     <div class="hub-kpi-card is-accent"><small>Card Album</small><strong>${foundCards} / ${PLACED_CARDS.length}</strong><div class="progress"><i style="width:${Math.round(foundCards / PLACED_CARDS.length * 100)}%"></i></div></div>
-    <div class="hub-kpi-card"><small>Equipment Index</small><strong>${foundGear} / ${totalGear}</strong><div class="progress"><i style="width:${Math.round(foundGear / Math.max(1, totalGear) * 100)}%"></i></div></div>
+    <div class="hub-kpi-card"><small>Equipment Discovered</small><strong>${foundGear} / ${totalGear}</strong><div class="progress"><i style="width:${Math.round(foundGear / Math.max(1, totalGear) * 100)}%"></i></div></div>
   </div>`;
 
-  const subtabs = `<div class="codex-subtabs" role="tablist" aria-label="Codex sections">
+  const subtabs = `<div class="codex-subtabs" role="group" aria-label="Discovery sections">
     ${[['all', 'All Records'], ['trophies', `Achievements (${claimedCount}/${allAch.length})`], ['monsters', `Monsters (${seenMonsters}/${PLACED_MONSTERS.length})`], ['cards', `Cards (${foundCards}/${PLACED_CARDS.length})`], ['gear', `Equipment (${foundGear}/${totalGear})`]].map(([id, label]) =>
-      `<button type="button" class="codex-subtab ${codexSection === id ? 'is-on' : ''}" data-codex-tab="${id}">${esc(label)}</button>`
+      `<button type="button" class="codex-subtab ${codexSection === id ? 'is-on' : ''}" data-codex-tab="${id}" aria-pressed="${codexSection===id}">${esc(label)}</button>`
     ).join('')}
   </div>`;
 
@@ -1058,20 +1069,24 @@ function collectionBook(opts) {
     }).join('')}</div>
   </section>`;
 
-  const gearShowcase = foundGearIds.length
-    ? `<div class="codex-gear-strip">${foundGearIds.slice(0, 36).map(id => {
-        const item = GEAR_ITEMS[id], icon = gearIconPath(item);
-        return `<span class="codex-gear-chip">${icon ? `<img src="${esc(icon)}" alt="" loading="lazy">` : ''}${esc(item.name)}</span>`;
-      }).join('')}${foundGearIds.length > 36 ? `<span class="codex-gear-chip">+${foundGearIds.length - 36} more</span>` : ''}</div>`
-    : '<p class="tiny muted">Buy or farm equipment to populate your guild armory index.</p>';
+  const lockedGearIds = [];
+  for (const [id,item] of Object.entries(GEAR_ITEMS)) {
+    if(lockedGearIds.length>=8)break;
+    if(!records.items[id]&&gearIconPath(item))lockedGearIds.push(id);
+  }
+  const gearShowcase = `<div class="codex-gear-strip">${foundGearIds.slice(0, 36).map(id => {
+      const item = GEAR_ITEMS[id], icon = gearIconPath(item);
+      return `<span class="codex-gear-chip">${icon ? `<img src="${esc(icon)}" alt="" loading="lazy">` : ''}${esc(item.name)}</span>`;
+    }).join('')}${lockedGearIds.map(id=>`<span class="codex-gear-chip is-unseen"><img src="${esc(gearIconPath(GEAR_ITEMS[id]))}" alt="" loading="lazy">???</span>`).join('')}
+    ${foundGearIds.length > 36 ? `<span class="codex-gear-chip">+${foundGearIds.length - 36} discovered</span>` : ''}</div>`;
 
   const equipmentSec = `<section class="codex-section" ${codexSection !== 'all' && codexSection !== 'gear' ? 'hidden' : ''}>
-    <h3><span>Equipment Armory Index · ${foundGear} / ${totalGear}</span><small class="tiny muted">${foundGear} distinct equipment types discovered</small></h3>
+    <h3><span>Equipment Discovery · ${foundGear} / ${totalGear}</span><small class="tiny muted">Collected gear and shadowed entries</small></h3>
     ${gearShowcase}
   </section>`;
 
   showModal('Collection book', `<div class="hub-lead-banner"><p>Achievements award one-time Zeny bounties. Every defeated monster, dropped card, and acquired piece of Ragnarok gear is permanently stamped into your guild codex.</p></div>
-    ${kpis}${subtabs}${achievements}${monsters}${cards}${equipmentSec}${modalError}`, 'GUILD CODEX', { hub: 'book' });
+    ${modeSwitch}${kpis}${subtabs}${achievements}${monsters}${cards}${equipmentSec}${modalError}`, 'GUILD CODEX', { hub: 'book' });
 }
 
 // Preserve local browse/selection state while the existing pet commands persist game state.
@@ -1334,16 +1349,23 @@ function shop() {
   if (merchantMode === 'buy') mountPotionSupplies($('modal-body'),state,{stats,onCommand:cmd=>issue(cmd,{quiet:true}),onDone:shop});
 }
 const characterPages = [
-  ['overview', 'Overview'], ['gear', 'Equipment'], ['skills', 'Skills'], ['stats', 'Stats'], ['job', 'Job path'],
+  ['overview', 'Overview', '◈'], ['gear', 'Equipment', '⬡'], ['skills', 'Skills', '✦'],
+  ['stats', 'Stats', '▥'], ['job', 'Job Path', '⌁'],
 ];
 function showCharacterModal(page, c, title, content) {
-  const nav = characterPages.map(([id,label]) =>
-    `<button data-character-page="${id}" data-id="${c.id}" ${id === page ? 'aria-current="page"' : ''}>${label}</button>`
+  const activePage = modal.open && modal.classList.contains('character-dialog') &&
+    modal.dataset.page === page && modal.dataset.characterSheet === c.id &&
+    $('modal-title').textContent === title;
+  const scroll = activePage ? modal.querySelector('.sheet-page')?.scrollTop ?? 0 : 0;
+  const nav = characterPages.map(([id,label,icon]) =>
+    `<button type="button" data-character-page="${id}" data-id="${esc(c.id)}" ${id === page ? 'aria-current="page"' : ''}><span class="sheet-tab-icon" aria-hidden="true">${icon}</span><span>${label}</span></button>`
   ).join('');
-  showModal(title, `<nav class="sheet-tabs" aria-label="Character pages">${nav}</nav><div class="sheet-page">${content}</div>`, c.name + ' · ' + JOBS[c.job].name);
+  showModal(title, `<nav class="sheet-tabs character-sheet-tabs" aria-label="Character pages">${nav}</nav><div class="sheet-page" role="region" aria-labelledby="modal-title" tabindex="0">${content}</div>`,
+    `${c.name} · ${JOBS[c.job].name} · BASE ${c.level} / JOB ${c.jobLevel}`);
   modal.dataset.page = page;
+  modal.dataset.characterSheet = c.id;
   modal.classList.add('character-dialog');
-  modal.scrollTop = 0;
+  modal.querySelector('.sheet-page').scrollTop = scroll;
 }
 function updateCharacterVitals() {
   const c = selectedCharacters()[0], st = stats(c);
@@ -1396,13 +1418,20 @@ function characterSkills(c) {
   const points = skillPoints(c.jobLevel, c.skills);
   const rows = learnedSkillRows(c);
   const castInfo = roCastReadout(st);
-  showCharacterModal('skills', c, 'Skills & Auto-Combo', `<section class="sheet-profile">${active ? skillIcon(active.id, { size: 'lg' }) : ''}<div><span class="eyebrow">${slots.length ? 'PRIMARY COMBO LEAD' : 'CLASS SIGNATURE'}</span><h3>${esc(st.skill)}</h3><p>${st.cost} SP · ${st.cooldown}s cooldown · ${esc(castInfo.badge)}${active ? ' · Rank ' + learnedRank(c, activeSkillId(c)) : ''} · <strong>${points}</strong> skill pt${points === 1 ? '' : 's'} free</p></div></section>
-    ${comboPlanner(c, { autoId: 'sheet-auto-skill', targetSlot: selectedComboSlot, targetBuffSlot: selectedBuffSlot })}
-    ${active ? `<p>${esc(active.desc)}</p><p class="tiny muted">Flourish · ${esc(FX_LABELS[active.fx] || active.fx)}${active.element ? ' · ' + esc(ELEMENTS[active.element]?.name || active.element) : ''}${active.status ? ' · ' + esc(STATUS[active.status]?.label || active.status) : ''} · +${learnedSkillPower(c)} skill power</p>` : ''}
-    <h3>Skill tree · ${esc(JOBS[c.job].name)}</h3>${skillTree(c)}
-    <h3>Learned skills (Active &amp; Passive)</h3>${rows || '<p>No skill ranks learned yet. Train at camp from the character panel’s Skills page.</p>'}
-    <h3>Class build presets</h3><p>${build ? esc(build.name) + ' · ' + esc(build.style) : 'This job uses its signature skill.'}</p>${buildCards(c.job, c)}
-    <div class="detail-actions">${classBuilds(c.job).length > 1 ? '<button data-action="builds">Choose combat build</button>' : ''}${elemental ? '<button data-action="spellbook">Prepare spell</button>' : ''}</div>`);
+  const metrics = [['SP cost', st.cost], ['Cooldown', `${st.cooldown}s`],
+    ['Cast speed', castInfo.badge], ...(active ? [['Rank', learnedRank(c, active.id)]] : [])];
+  const identity = active ? `<p>${esc(active.desc)}</p>` : '';
+  showCharacterModal('skills', c, 'Skills & Auto-Combo', `<section class="sheet-skill-lead" aria-label="Current skill">
+    <div class="sheet-skill-identity">${active ? skillIcon(active.id, { size: 'lg' }) : ''}<div><span class="eyebrow">${slots.length ? 'PRIMARY COMBO LEAD' : 'CLASS SIGNATURE'}</span><h3>${esc(st.skill)}</h3>${identity}</div></div>
+    <div class="sheet-skill-points"><strong>${points}</strong><span>Skill point${points === 1 ? '' : 's'} free</span></div>
+    <dl class="sheet-skill-metrics">${metrics.map(([label,value])=>`<div><dt>${label}</dt><dd>${esc(value)}</dd></div>`).join('')}</dl>
+  </section>
+    <div class="sheet-combo">${comboPlanner(c, { autoId: 'sheet-auto-skill', targetSlot: selectedComboSlot, targetBuffSlot: selectedBuffSlot })}</div>
+    ${active ? `<p class="sheet-skill-flourish">Flourish · ${esc(FX_LABELS[active.fx] || active.fx)}${active.element ? ' · ' + esc(ELEMENTS[active.element]?.name || active.element) : ''}${active.status ? ' · ' + esc(STATUS[active.status]?.label || active.status) : ''} · +${learnedSkillPower(c)} skill power</p>` : ''}
+    <section class="sheet-skill-section" aria-labelledby="sheet-tree-title"><h3 id="sheet-tree-title">Skill tree · ${esc(JOBS[c.job].name)}</h3>${skillTree(c)}</section>
+    <section class="sheet-skill-section" aria-labelledby="sheet-learned-title"><h3 id="sheet-learned-title">Learned skills</h3>${rows || '<p>No skill ranks learned yet. Train at camp from the character panel’s Skills page.</p>'}</section>
+    <section class="sheet-skill-section" aria-labelledby="sheet-build-title"><h3 id="sheet-build-title">Class build presets</h3><p>${build ? esc(build.name) + ' · ' + esc(build.style) : 'This job uses its signature skill.'}</p>${buildCards(c.job, c)}
+    <div class="detail-actions">${classBuilds(c.job).length > 1 ? '<button data-action="builds">Choose combat build</button>' : ''}${elemental ? '<button data-action="spellbook">Prepare spell</button>' : ''}</div></section>`);
 }
 function openCharacterPage(page, id) {
   const c = state.characters.find(unit => unit.id === id);
@@ -1587,6 +1616,7 @@ function workspaceSkills(c) {
     ['passive', `Passives (${catalog.filter(([, d]) => d.shape === 'passive').length})`],
   ];
   return `<div class="workspace-section workspace-skills-body">
+    <div class="workspace-skill-actions"><button type="button" data-workspace-detail="skills">Open full skill sheet ↗</button></div>
     ${comboPlanner(c, { targetSlot: selectedComboSlot, targetBuffSlot: selectedBuffSlot })}
     <div class="skill-cast-banner ${castInfo.instant ? 'is-instant' : ''}">
       <div>
@@ -1608,7 +1638,6 @@ function workspaceSkills(c) {
       ${builds ? `<h4>Class Build Presets</h4>${builds}` : ''}
     </details>
     ${legacySlots}
-    <div class="workspace-footer-actions"><button type="button" data-workspace-detail="skills">Full skill sheet &amp; elemental spellbook ↗</button></div>
   </div>`;
 }
 function workspaceStats(c) {
@@ -3167,6 +3196,14 @@ document.addEventListener('click', event => {
       return;
     }
     if (issue({ type: 'build', ids: [c.id], buildId: build.dataset.build }, { quiet: true })) buildBook();
+    return;
+  }
+  const codexModeBtn = event.target.closest('[data-codex-mode]');
+  if (codexModeBtn) {
+    codexMode = codexModeBtn.dataset.codexMode;
+    collectionBook(true);
+    $('modal-body').scrollTop = 0;
+    modal.querySelector('[data-codex-mode][aria-pressed="true"]')?.focus({preventScroll:true});
     return;
   }
   const codexTabBtn = event.target.closest('[data-codex-tab]');
