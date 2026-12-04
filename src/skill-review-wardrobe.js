@@ -31,7 +31,13 @@ export async function previewWardrobe(job){
   try{
     const index=await (manifest??=read('/assets/index.json'));
     const sex='m',bodyKey=`base-${JOBS[job].native}-${sex}`;
-    if(sprites.index!==index)sprites.setWardrobeIndex(index);
+    if(sprites.index!==index){
+      // Use the lazy preview index on the same fields the game sprite loader
+      // uses. Calling a non-existent initializer silently hid every caster.
+      sprites.index=index;
+      sprites.weaponRecords=new Map(Object.entries(index.classWardrobe||{}).filter(([key])=>key.startsWith('weapon-')));
+      sprites.weaponLoads=new Map();
+    }
     await fetchRecord(index,bodyKey);
     const body=sprites.assets.get(bodyKey);
     if(!body)return null;

@@ -28,6 +28,7 @@ test('original Blender opt-in renders distinct decoded sheets on real combat and
     await expect(opt).toBeVisible();await expect(opt).toBeChecked();
     await page.locator('#review-play').click();
     const stage=page.locator('#review-stage');
+    await expect(stage).toHaveAttribute('data-wardrobe',job);
     await expect(stage).toHaveAttribute('data-replay-mode','combat');
     await expect(stage).toHaveAttribute('data-blender-fx',id);
     await expect.poll(()=>page.evaluate(()=>new Set(window.blenderFrames.map(f=>f.source.join(','))).size)).toBeGreaterThan(2);
