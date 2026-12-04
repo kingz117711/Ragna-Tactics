@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<title>Frontier insignia · compass</title>
+<path d="M8 9h32v26l-16 8-16-8Z" transform="translate(0 2)" fill="#151918" fill-opacity=".55"/>
+<path d="M8 9h32v26l-16 8-16-8Z" fill="#40615d" stroke="#a0d0bb" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M8 9h32v26l-16 8-16-8Z" transform="translate(3.6 3.6) scale(.85)" fill="none" stroke="#a0d0bb" stroke-opacity=".45" stroke-width="1"/>
+<path d="M24 12 27 21 36 24 27 27 24 36 21 27 12 24 21 21Z M24 21v6" fill="none" stroke="#181a23" stroke-opacity=".58" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M24 12 27 21 36 24 27 27 24 36 21 27 12 24 21 21Z M24 21v6" fill="none" stroke="#a0d0bb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

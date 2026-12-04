@@ -1,7 +1,7 @@
 /* Authored camp icons, scoped to Forge/Vault and the pet egg incubator. */
-/* The station shortcuts stay in the single modal scroller, not a second pane. */
+/* The station shortcuts scroll out with the rest of the dialog content. */
 .forge-jump {
-  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; position:sticky; top:0; z-index:3;
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px;
   padding:4px; margin:0 0 8px; background:var(--surface-modal);
   border:1px solid var(--border-subtle); border-radius:7px;
 }

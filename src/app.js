@@ -1,4 +1,4 @@
-import { refinementResult, playForgeCue } from './refinement-ui.js';
+import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import {attachAccountGuild} from './account-guild-ui.js';
 import { potionCarry } from './potions.js';
 import { potionSupplies, mountPotionSupplies } from './potions-ui.js';
@@ -126,7 +126,7 @@ function html(id, content) { const el = $(id); if (el && el.innerHTML !== conten
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500); }
 function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) {
   if (hub !== 'merchant') tradeConfirmUid = '';
-  if (hub !== 'bag') forgeResult = null;
+  if (hub !== 'bag') { forgeResult = null; stopForgeCue(); }
   closeAutoBattle();
   const wasOpen = modal.open;
   const prevHub = currentHubTab;
@@ -152,7 +152,7 @@ function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) 
 }
 function error(message) { const el = $('modal-error'); if (modal.open && el) el.textContent = message; else toast(message); }
 function closeModal() {
-  tradeConfirmUid = ''; forgeResult = null;
+  tradeConfirmUid = ''; forgeResult = null; stopForgeCue();
   if (!modal.open || modal.classList.contains('is-closing')) return;
   const opener=modalOpener, openerId=opener?.id;
   modalOpener=null; modalBackdropDown=false;
@@ -175,10 +175,10 @@ modal.addEventListener('pointerdown',event => {
 });
 modal.addEventListener('pointercancel',()=>{modalBackdropDown=false;});
 modal.addEventListener('change',event=>{
-  if(event.target.matches('[data-forge-sound]')){forgeSound=event.target.checked;return;}
-  if(event.target.matches('[data-forge-item]')){
-    bagInspectUid=event.target.value;forgeResult=null;bag();
-    modal.querySelector('[data-forge-item]')?.focus({preventScroll:true});return;
+  if(event.target.matches('[data-forge-sound]')){forgeSound=event.target.checked;if(!forgeSound)stopForgeCue();else primeForgeAudio();return;}
+  if(event.target.matches('[data-bag-sort]')){
+    bagOrder=event.target.value;bagPage=0;bag();
+    modal.querySelector('[data-bag-sort]')?.focus({preventScroll:true});return;
   }
   if(!event.target.matches('[data-bag-recipient]'))return;
   bagRecipientId=event.target.value;
@@ -1207,8 +1207,11 @@ function itemPreview(name, icon, summary, notes=[]) {
     <div class="item-preview-notes">${(visibleNotes.length ? visibleNotes : [summary || name]).map(line => `<p>${esc(line)}</p>`).join('')}</div></details>`;
 }
 function relicPreviewIcon(id) {
-  // Custom insignias share an authentic badge icon as a visual category marker.
-  const icons={training:1101,iron:1101,dune:2605,guard:2751,reliquary:2679,sanctuary:2754};
+  // The regional insignias are original game items with matching bespoke UI art.
+  if (id === 'guard' || (Object.hasOwn(FORGE, id) && id.endsWith('_emblem'))) {
+    return `/assets/camp-icons/insignias/${id.replace(/_emblem$/, '')}.svg`;
+  }
+  const icons={training:1101,iron:1101,dune:2605,reliquary:2679,sanctuary:2754};
   return gearIconPath({roId:icons[id] ?? 28356});
 }
 function equipmentPreviewNotes(instance, status) {
@@ -2436,7 +2439,7 @@ function storage() {
     if (!target) return;
     const body = $('modal-body');
     target.focus({preventScroll:true});
-    body.scrollTop += target.getBoundingClientRect().top - body.getBoundingClientRect().top - jump.offsetHeight - 6;
+    body.scrollTop += target.getBoundingClientRect().top - body.getBoundingClientRect().top - 6;
   });
 }
 function preferredSlotForCharacter(c, item) {
@@ -2484,9 +2487,47 @@ function bagItemPreview(c, uid) {
   const delta=blocked?'':`<div class="gear-delta">${workshopStats(stats(recipient),stats({...recipient,gear:{...recipient.gear,[slot]:instance}}))}</div>`;
   return details+`<div class="bag-equip-detail"><label for="bag-recipient">Equip on</label><select id="bag-recipient" data-bag-recipient aria-describedby="bag-equip-status"><option value="">Choose an adventurer</option>${choices}</select><button type="button" data-bag-equip-uid="${esc(instance.uid)}" ${blocked?'disabled':''}>Equip</button><p id="bag-equip-status" class="tiny muted" role="status">${esc(status)}</p>${delta}</div>`;
 }
-function bagItemSummary(instance, context) {
-  const title=gearInstanceTitle(instance),icon=gearIconPath(GEAR_ITEMS[instance.itemId]);
-  return `<button class="station-item-select" type="button" data-bag-inspect="${esc(instance.uid)}" aria-pressed="${instance.uid===bagInspectUid}" title="${esc(title)}">${icon ? `<img src="${esc(icon)}" alt="" width="30" height="30" loading="lazy">` : ''}<span><strong>${esc(title)}</strong><small>${esc(context)}</small></span></button>`;
+let forgePickerPage=0,forgeQuery='',bagOrder='slot';
+function gearRowCopy(instance){
+  const copy=String(instance.uid||'').match(/\d+$/)?.[0];
+  return copy?` · Copy #${copy}`:'';
+}
+function gearInstanceRow(instance,context,mode='bag') {
+  const item=GEAR_ITEMS[instance.itemId];
+  if(!item)return '';
+  const icon=gearIconPath(item);
+  const cards=(instance.cards||[]).filter(Boolean).map(id=>CARDS[id]?.name||id);
+  const sockets=item.slots?`Sockets ${cards.length}/${item.slots}${cards.length?` · ${cards.join(', ')}`:''}`:'No sockets';
+  const affixes=gearAffixText(instance);
+  const marker=mode==='forge'?'data-forge-pick':'data-bag-inspect';
+  return `<button class="station-item-select gear-instance-row" type="button" ${marker}="${esc(instance.uid)}" aria-pressed="${instance.uid===bagInspectUid}">
+    ${icon?`<img src="${esc(icon)}" alt="" width="30" height="30" loading="lazy">`:''}
+    <span class="gear-instance-content"><span class="gear-instance-heading"><strong>${esc(item.name)}</strong><span class="gear-instance-rank">${item.refineable?`+${instance.refine||0}`:'Not refinable'}</span></span>
+      <small>${esc(context+gearRowCopy(instance))}</small><span class="gear-instance-affixes">${esc(affixes||'No random bonuses')}</span><span class="gear-instance-sockets">${esc(sockets)}</span></span></button>`;
+}
+function availableForgeItems(c){
+  const worn=Object.values(c?.gear||{});
+  const available=[...worn,...(state.inventory.gearItems||[])].filter(it=>it&&GEAR_ITEMS[it.itemId]?.refineable&&it.refine<20);
+  return [...new Map(available.map(it=>[it.uid,it])).values()];
+}
+function forgePickerResults(c,choices=availableForgeItems(c)){
+  const worn=new Set(Object.values(c?.gear||{}).map(it=>it?.uid));
+  const terms=forgeQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches=choices.filter(it=>{
+    const item=GEAR_ITEMS[it.itemId];
+    const cards=(it.cards||[]).map(id=>CARDS[id]?.name||id).join(' ');
+    const text=`${item.name} ${item.kind} ${GEAR_SLOTS[item.slot]||''} +${it.refine||0} ${gearAffixText(it)} ${cards} ${gearRowCopy(it)}`.toLowerCase();
+    return terms.every(term=>text.includes(term));
+  });
+  const paged=stationPage(matches,forgePickerPage,'forge');
+  forgePickerPage=paged.page;
+  const rows=paged.rows.map(it=>gearInstanceRow(it,`${GEAR_SLOTS[GEAR_ITEMS[it.itemId].slot]} · ${worn.has(it.uid)?`Equipped by ${c.name}`:'In Personal Bag'}`,'forge')).join('');
+  return `<div class="gear-instance-list">${rows||'<p class="tiny muted">No refinable equipment matches.</p>'}</div>${matches.length>stationPageSize?paged.controls:''}`;
+}
+function forgePicker(c,choices) {
+  return `<section class="gear-forge-picker" aria-labelledby="forge-picker-label"><h4 id="forge-picker-label">Equipment to refine</h4>
+    <label class="forge-picker-search">Find gear<input type="search" id="forge-picker-query" placeholder="Name, bonus, rank or card" value="${esc(forgeQuery)}"></label>
+    <div id="forge-picker-results">${forgePickerResults(c,choices)}</div></section>`;
 }
 function forgePanel(c, canWork, choices) {
   const selected=choices.find(item=>item.uid===bagInspectUid);
@@ -2502,15 +2543,15 @@ function forgePanel(c, canWork, choices) {
   const hint=!canWork?'Refine with a recovered adventurer at camp.':!available?'Not enough Zeny or ore.':targetRank<=refineSafeLimit(base)?'Safe refinement.':selected.refine>=10?'Failure can lower the rank or break the item.':'Failure breaks the item.';
   return `<div class="camp-forge">
     <div class="camp-forge-stage" data-forge-outcome="${outcome}" aria-hidden="true">
-      <span class="camp-forge-glow"></span><span class="camp-forge-hammer"></span>
-      <span class="camp-forge-anvil"></span><span class="camp-forge-ring"></span>
+      <img class="camp-forge-anvil" src="/assets/forge-native/anvil.png" alt="">
+      <span class="camp-forge-hammer"><img src="/assets/forge-native/hammer.png" alt=""></span>
+      <img class="camp-forge-ring" src="/assets/forge-native/ring.png" alt="">
+      <img class="camp-forge-spark" src="/assets/forge-native/spark.png" alt=""><img class="camp-forge-spark camp-forge-spark--second" src="/assets/forge-native/spark.png" alt="">
       ${icon?`<img class="camp-forge-item" src="${esc(icon)}" width="34" height="34" alt="">`:''}
+      ${outcome?`<img class="camp-forge-banner" src="/assets/forge-native/${outcome==='success'?'success':'failed'}.png" alt="">`:''}
+      ${outcome==='broken'?'<img class="camp-forge-broken-back" src="/assets/forge-native/broken_back.png" alt=""><img class="camp-forge-broken-front" src="/assets/forge-native/broken_front.png" alt="">':''}
     </div>
-    <div class="camp-forge-controls"><label for="forge-item">Equipment to refine</label>
-      <select id="forge-item" data-forge-item ${choices.length?'':'disabled'}>
-        <option value="">${choices.length?'Choose equipment…':'No refinable equipment'}</option>
-        ${choices.map(it=>`<option value="${esc(it.uid)}" ${selected?.uid===it.uid?'selected':''}>${esc(gearInstanceTitle(it))} · ${Object.values(c?.gear||{}).some(gear=>gear?.uid===it.uid)?'Equipped':'Stored'}</option>`).join('')}
-      </select>
+    <div class="camp-forge-controls"><strong>${base?esc(gearInstanceTitle(selected)):'No equipment selected'}</strong>
       ${base?`<p class="camp-forge-facts"><strong>+${selected.refine} → +${targetRank}</strong><span>${chance}% success</span><span>${number(cost.zeny)}z</span><span>${cost.amount} ${esc(ITEMS[cost.material].name)} · ${number(ores)} owned</span></p>
         <small>${hint}</small><button type="button" class="primary" data-refine-at-forge="${esc(selected.uid)}" ${canWork&&available&&!lock?'':'disabled'}>Refine to +${targetRank}</button>`
         :'<small>Select a stored or equipped item to see its cost and odds.</small>'}
@@ -2543,15 +2584,16 @@ function bag() {
   });
 
   const wornItems=Object.values(activeChar?.gear || {}).filter(instance=>instance && GEAR_ITEMS[instance.itemId]);
-  const canRefine=instance=>GEAR_ITEMS[instance.itemId]?.refineable && instance.refine<20;
-  const refineChoices=[...new Map([...wornItems,...allInstances].filter(canRefine).map(it=>[it.uid,it])).values()];
-  const candidates=filteredInstances;
+  const refineChoices=availableForgeItems(activeChar);
+  const candidates=bagOrder==='rank'?[...filteredInstances].sort((a,b)=>(b.refine||0)-(a.refine||0)||GEAR_ITEMS[a.itemId].name.localeCompare(GEAR_ITEMS[b.itemId].name)):
+    bagOrder==='name'?[...filteredInstances].sort((a,b)=>GEAR_ITEMS[a.itemId].name.localeCompare(GEAR_ITEMS[b.itemId].name)||(b.refine||0)-(a.refine||0)):
+    filteredInstances;
   const paged=stationPage(candidates,bagPage,'bag'); bagPage=paged.page;
   const gearInstances=bagStation==='cards' ? '' : paged.rows.map(instance=>{
     const base=GEAR_ITEMS[instance.itemId];
     const equipped=wornItems.some(item=>item.uid===instance.uid);
     const context=`${GEAR_SLOTS[base.slot] || base.kind} · ${equipped ? 'Equipped' : 'In Personal Bag'}`;
-    return `<article class="inventory-row bag-gear-card"><div class="bag-item-preview">${bagItemSummary(instance,context)}</div></article>`;
+    return `<article class="inventory-row bag-gear-card"><div class="bag-item-preview">${gearInstanceRow(instance,context)}</div></article>`;
   }).join('') || '<p class="muted">No items in this view.</p>';
 
   const storedGear = Object.entries(state.inventory.equipment).filter(([id, count]) => id !== 'training' && count > 0)
@@ -2575,7 +2617,7 @@ function bag() {
     return `<div class="inventory-row">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : ''}<div><strong>${esc(name)}</strong><p>${ORE_INFO[name]?.description || 'Field crafting material.'}</p></div><span>×${number(state.inventory.materials[name] || 0)}</span></div>`;
   }).join('');
   const potions = bagStation==='travel' ? potionSupplies(state) : '';
-  const worn=wornItems.map(instance=>bagItemSummary(instance,`Equipped by ${activeChar.name}`)).join('');
+  const worn=wornItems.map(instance=>gearInstanceRow(instance,`Equipped by ${activeChar.name}`)).join('');
   const modes=[['equipment','Equipment'],['refining','Refining'],['travel','Travel Supply'],['cards','Owned Cards']];
   const modeLabel=modes.find(([key])=>key===bagStation)?.[1] || 'Equipment';
   const modeTabs=`<nav class="bag-slot-filters" aria-label="Personal Bag sections">${modes.map(([key,label])=>`<button type="button" class="bag-filter-pill ${bagStation===key?'is-on':''}" data-bag-station="${key}" aria-pressed="${bagStation===key}">${label}</button>`).join('')}</nav>`;
@@ -2593,19 +2635,20 @@ function bag() {
           </div>
         </div>
         ${bagStation==='equipment' ? `<div class="bag-slot-filters" role="group" aria-label="Filter bag by equipment slot">${slotFilters.map(([id,label,count])=>`<button type="button" class="bag-filter-pill ${bagSlotFilter===id?'is-on':''}" data-bag-slot-filter="${id}">${esc(label)} <span>${count}</span></button>`).join('')}</div>` : ''}
-        ${bagStation==='cards' ? `<p class="tiny muted">Loose cards only. Socket eligible gear from an adventurer’s Gear tab at camp.</p>${cardRows(null,{ownedOnly:true})}` : bagStation==='refining' ? forgePanel(activeChar,atCamp,refineChoices) : `
+        ${bagStation==='cards' ? `<p class="tiny muted">Loose cards only. Socket eligible gear from an adventurer’s Gear tab at camp.</p>${cardRows(null,{ownedOnly:true})}` : bagStation==='refining' ? `<div class="gear-forge-workbench">${forgePicker(activeChar,refineChoices)}${forgePanel(activeChar,atCamp,refineChoices)}</div>` : `
           <aside id="bag-item-preview" class="station-item-preview${bagStation==='equipment'?' bag-equip-preview':''}">${bagItemPreview(activeChar,bagInspectUid)}</aside>
-          ${gearInstances}${paged.controls}
+          ${bagStation==='equipment'?`<div class="bag-compare-bar"><p class="tiny muted">Compare bonuses, refine ranks, and sockets without opening each copy.</p><label>Sort by <select data-bag-sort><option value="slot" ${bagOrder==='slot'?'selected':''}>Bag order</option><option value="name" ${bagOrder==='name'?'selected':''}>Item name</option><option value="rank" ${bagOrder==='rank'?'selected':''}>Highest refine</option></select></label></div>`:''}<div class="bag-instance-list">${gearInstances}</div>${paged.controls}
           ${bagStation==='equipment' && worn ? `<h4>Equipped by ${esc(activeChar.name)}</h4><div class="bag-worn-previews">${worn}</div>` : ''}
           ${bagStation==='equipment' && (storedGear || refinedGear) ? `<h4>Insignias &amp; Relics</h4>${storedGear}${refinedGear}` : ''}`}
       </section>`}
-      ${bagStation==='refining' ? `<section class="bag-section bag-section-wide camp-panel">${campDeskHeading('02','Refinement Materials')}<div class="camp-forge-ores">${refineOres}</div><details><summary>Advanced ore exchange</summary>${refineExchanges}</details><details><summary>Field crafting materials</summary>${materials}</details></section>` : ''}
+      ${bagStation==='refining' ? `<section class="bag-section bag-section-wide camp-panel">${campDeskHeading('02','Refinement Materials')}<div class="camp-forge-ores">${refineOres}</div><div class="forge-material-groups"><section aria-label="Advanced ore exchange"><h4>Advanced ore exchange</h4>${refineExchanges}</section><section aria-label="Field crafting materials"><h4>Field crafting materials</h4><div class="forge-field-materials">${materials}</div></section></div></section>` : ''}
     </div>${modalError}`;
   showModal('Personal Bag',campJournal('bag','02 / QUARTERMASTER','Personal Bag',
     'Inspect your shared inventory, compare gear with an adventurer’s loadout, or refine at camp.',
     gearIconPath(GEAR_ITEMS.cotton_shirt),[['Personal Purse',`${number(state.inventory.zeny)}z`],['Stored gear',number(allInstances.length)],['Adventurers',`${state.characters.length} / 5`]],packed),
     'CAMP STATION · PERSONAL BAG', {hub:'bag'});
 
+  if(bagStation==='refining'&&forgeSound)primeForgeAudio();
   mountPotionSupplies($('modal-body'),state,{stats,onCommand:cmd=>issue(cmd,{quiet:true}),onDone:bag});
 }
 function rename() {
@@ -3137,17 +3180,26 @@ document.addEventListener('click', event => {
   if (rackInspect) { rackItem=rackInspect.dataset.rackInspect; revealStationPreview('rack-item-preview',shopRackPreview(rackItem),rackInspect,'[data-rack-inspect]'); return; }
   const bagInspect=event.target.closest('[data-bag-inspect]');
   if (bagInspect) { if(bagInspectUid!==bagInspect.dataset.bagInspect)bagRecipientId=''; bagInspectUid=bagInspect.dataset.bagInspect; revealStationPreview('bag-item-preview',bagItemPreview(bagActiveCharacter(),bagInspectUid),bagInspect,'[data-bag-inspect]'); return; }
+  const forgePick=event.target.closest('[data-forge-pick]');
+  if(forgePick){
+    if(bagStation!=='refining'||performance.now()<forgeLockUntil)return;
+    if(bagInspectUid!==forgePick.dataset.forgePick){bagInspectUid=forgePick.dataset.forgePick;forgeResult=null;bag();}
+    modal.querySelector('[data-forge-pick][aria-pressed="true"]')?.focus({preventScroll:true});return;
+  }
   const pageControl=event.target.closest('[data-station-page]');
   if (pageControl) {
     const page=Number(pageControl.dataset.page);
     if (!Number.isInteger(page) || page<0) return;
     if (pageControl.dataset.stationPage==='trade') { tradePage=page; tradeConfirmUid=''; html('trade-in-results',tradeInResults()); }
+    if (pageControl.dataset.stationPage==='forge') { forgePickerPage=page; html('forge-picker-results',forgePickerResults(bagActiveCharacter())); $('forge-picker-query')?.focus({preventScroll:true}); }
     if (pageControl.dataset.stationPage==='bag') { bagPage=page; bag(); }
     return;
   }
   const bagMode=event.target.closest('[data-bag-station]');
   if (bagMode && ['equipment','refining','travel','cards'].includes(bagMode.dataset.bagStation)) {
-    bagStation=bagMode.dataset.bagStation; bagPage=0; forgeResult=null; bag();
+    bagStation=bagMode.dataset.bagStation; bagPage=0; forgePickerPage=0; forgeQuery=''; forgeResult=null;
+    if(bagStation!=='refining') stopForgeCue();
+    bag();
     modal.querySelector('[data-bag-station][aria-pressed="true"]')?.focus({preventScroll:true});
     animateHubSection($('modal-body')); return;
   }
@@ -3231,11 +3283,11 @@ document.addEventListener('click', event => {
     const initial=before.refine,name=GEAR_ITEMS[before.itemId].name;
     if(!issue({type:'refine-gear',ids:[c.id],uid},{quiet:true}))return;
     forgeResult={...refinementResult(name,initial,find()?.refine),icon:gearIconPath(GEAR_ITEMS[before.itemId])};
-    if(forgeSound)playForgeCue(forgeResult.outcome);
-    const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?0:575;
+    if(forgeSound)void playForgeCue(forgeResult.outcome);
+    const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?0:750;
     forgeLockUntil=performance.now()+delay;
     bag();
-    (modal.querySelector('[data-refine-at-forge]:not(:disabled)')||modal.querySelector('[data-forge-item]:not(:disabled)'))?.focus({preventScroll:true});
+    (modal.querySelector('[data-refine-at-forge]:not(:disabled)')||modal.querySelector('[data-forge-pick][aria-pressed="true"]')||$('forge-picker-query'))?.focus({preventScroll:true});
     if(delay)setTimeout(()=>{
       if(!modal.open||currentHubTab!=='bag'||bagStation!=='refining'||performance.now()<forgeLockUntil)return;
       const button=modal.querySelector('[data-refine-at-forge]');
@@ -3261,7 +3313,7 @@ document.addEventListener('click', event => {
   }
   const equip = event.target.closest('[data-equip]'); if (equip && issue({ type: 'equip', item: equip.dataset.equip, card: equip.dataset.card || null, rank:Number(equip.dataset.rank) })) equipment();
   const bagChar = event.target.closest('[data-bag-char]');
-  if (bagChar) { forgeResult=null; setSelection(bagChar.dataset.bagChar); bagPage=0; bagInspectUid=''; bag(); return; }
+  if (bagChar) { forgeResult=null; forgePickerPage=0; forgeQuery=''; setSelection(bagChar.dataset.bagChar); bagPage=0; bagInspectUid=''; bag(); return; }
   const bagFilterBtn = event.target.closest('[data-bag-slot-filter]');
   if (bagFilterBtn) { bagSlotFilter = bagFilterBtn.dataset.bagSlotFilter; bagPage=0; bag(); return; }
   const bagEquipBtn = event.target.closest('[data-bag-equip-uid]');
@@ -3347,6 +3399,9 @@ document.addEventListener('focusout', event => {
   if ($('inspector').contains(event.target) && !$('inspector').contains(event.relatedTarget)) queueMicrotask(renderUI);
 });
 document.addEventListener('input', event => {
+  if(event.target.id==='forge-picker-query'){
+    forgeQuery=event.target.value;forgePickerPage=0;html('forge-picker-results',forgePickerResults(bagActiveCharacter()));return;
+  }
   if (event.target.id==='trade-in-query') {
     tradeQuery=event.target.value; tradePage=0; tradeConfirmUid=''; html('trade-in-results',tradeInResults()); return;
   }

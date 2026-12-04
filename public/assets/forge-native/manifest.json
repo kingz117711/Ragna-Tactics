@@ -1,0 +1,86 @@
+{
+  "source": "https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/",
+  "recordingProvenance": "Ragnarok Online client WAV recordings (linhan85/rAthenaCN_LeeClient@bc268afe2d9686a8d61c87d1821e0c75d1b6431d)",
+  "assets": [
+    {
+      "file": "anvil.png",
+      "source": "https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/refine-fx/anvil.png",
+      "sha256": "1dd2eeb1615f616901d9318cecb81da8ad00c3c3ff2dd257134d015208f92e8b",
+      "bytes": 770
+    },
+    {
+      "file": "broken_back.png",
+      "source": "https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/refine-fx/broken_back.png",
+      "sha256": "3d544e4b7c8d07175687ebc936a44230423eef153ec4bea7b984938c39919d41",
+      "bytes": 486
+    },
+    {
+      "file": "broken_front.png",
+      "source": "https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/refine-fx/broken_front.png",
+      "sha256": "69ebf15e3a4f9eb76288e0eb19dfd9012a201ef396f2bc487607409bce3efa22",
+      "bytes": 158
+    },
+    {
+      "file": "bs_refine_1.wav",
+      "source": "https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/audio/refine/bs_refine_1.wav",
+      "sha256": "d241b3cabcdab87353f63e2c8e9f6b8b2131bd3409b3d36b46117a8f68164df2",
+      "bytes": 7690,
+      "clientPath": "data/wav/effect/refine/bs_refine_1.wav",
+      "clientBlob": "d239f3c1862275f394022a41cab314462b6d2019"
+    },
+    {
+      "file": "bs_refine_2.wav",
+      "source": "https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/audio/refine/bs_refine_2.wav",
+      "sha256": "b70a666a1fd76b12cdeee30343b8d818ae47a30c3d6d568c4dc6b989f10d80c3",
+      "bytes": 7834,
+      "clientPath": "data/wav/effect/refine/bs_refine_2.wav",
+      "clientBlob": "9db39ffb7ee32cf30aa0a37f9335582a21945c07"
+    },
+    {
+      "file": "bs_refine_failed.wav",
+      "source": "https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/audio/refine/bs_refine_failed.wav",
+      "sha256": "9dd6478fa974553adb99493f001f637bee796ec5fed1265cb6bc588ee285d56d",
+      "bytes": 29514,
+      "clientPath": "data/wav/effect/refine/bs_refine_failed.wav",
+      "clientBlob": "c7f9750f59a9a41520f12bc8b474c0f31ba3d7f9"
+    },
+    {
+      "file": "bs_refine_success.wav",
+      "source": "https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/audio/refine/bs_refine_success.wav",
+      "sha256": "ff24c32cffe9e1be3981018544ec20788b117de6496e37dc620333dc5ba432b6",
+      "bytes": 64434,
+      "clientPath": "data/wav/effect/refine/bs_refine_success.wav",
+      "clientBlob": "30679dbca2208124d8003c882aa4fa215a40dcde"
+    },
+    {
+      "file": "failed.png",
+      "source": "https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/refine-fx/failed.png",
+      "sha256": "df81ff0b8c3e24392523fd91fa1ed4e7ec99d25c7ad6186dcb1f0d133fd257b3",
+      "bytes": 548
+    },
+    {
+      "file": "hammer.png",
+      "source": "https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/refine-fx/hammer.png",
+      "sha256": "dbcb8711a11686a1c121b9f2a59b98ad31e674619ec82dae2f7924503f0028b5",
+      "bytes": 978
+    },
+    {
+      "file": "ring.png",
+      "source": "https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/refine-fx/ring.png",
+      "sha256": "a8b4a562e450d56475d16484c8c5c903a757e7cf5fd990d9e8419551d643f4cb",
+      "bytes": 14986
+    },
+    {
+      "file": "spark.png",
+      "source": "https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/refine-fx/spark.png",
+      "sha256": "4d54081c1e1965b6d9dbf7795febcfb197ebf46ea8d1648bfce20a1c08edece3",
+      "bytes": 1692
+    },
+    {
+      "file": "success.png",
+      "source": "https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/refine-fx/success.png",
+      "sha256": "9bcb42db71737693c0ddffbba0f388bd275f3d901252d4e8ea4a0ba0d1ffe28f",
+      "bytes": 595
+    }
+  ]
+}

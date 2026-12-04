@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<title>Turtle insignia · turtle shell</title>
+<path d="M14 7h20l9 17-9 17H14L5 24Z" transform="translate(0 2)" fill="#151918" fill-opacity=".55"/>
+<path d="M14 7h20l9 17-9 17H14L5 24Z" fill="#4b776d" stroke="#bde1ba" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M14 7h20l9 17-9 17H14L5 24Z" transform="translate(3.6 3.6) scale(.85)" fill="none" stroke="#bde1ba" stroke-opacity=".45" stroke-width="1"/>
+<path d="M18 20 24 16 30 20 33 27 29 33H19l-4-6Zm6-4v9m9 2-9-2-9 2m9-2v8" fill="none" stroke="#181a23" stroke-opacity=".58" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M18 20 24 16 30 20 33 27 29 33H19l-4-6Zm6-4v9m9 2-9-2-9 2m9-2v8" fill="none" stroke="#bde1ba" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

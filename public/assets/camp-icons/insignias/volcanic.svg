@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<title>Volcanic insignia · erupting cone</title>
+<path d="M15 9h18l10 28-19 6-19-6Z" transform="translate(0 2)" fill="#151918" fill-opacity=".55"/>
+<path d="M15 9h18l10 28-19 6-19-6Z" fill="#904b42" stroke="#ffbf86" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M15 9h18l10 28-19 6-19-6Z" transform="translate(3.6 3.6) scale(.85)" fill="none" stroke="#ffbf86" stroke-opacity=".45" stroke-width="1"/>
+<path d="M13 34l8-15 4 3 3-3 7 15ZM23 28q3 5 4 6m-7-21 3 3m5-6-1 6" fill="none" stroke="#181a23" stroke-opacity=".58" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M13 34l8-15 4 3 3-3 7 15ZM23 28q3 5 4 6m-7-21 3 3m5-6-1 6" fill="none" stroke="#ffbf86" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

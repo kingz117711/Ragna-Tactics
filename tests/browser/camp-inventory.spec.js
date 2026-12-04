@@ -36,7 +36,7 @@ for (const width of [1440,390]) test(`Camp racks stay fixed and Personal Bag can
   await expect(page.locator('.ro-card-tile')).toHaveCount(1);
   await expect(page.locator('.ro-card-tile')).toContainText('Archer Skeleton Card');
   await page.locator('[data-bag-station="refining"]').click();
-  await page.locator('[data-forge-item]').selectOption(knife);
+  await page.locator(`[data-forge-pick="${knife}"]`).click();
   const refine=page.locator(`[data-refine-at-forge="${knife}"]`);
   await expect(page.locator('.camp-forge-facts')).toContainText('100%');
   await refine.click();
@@ -90,23 +90,23 @@ test('a real refinement plays a timed strike and can be muted',async({page})=>{
   await page.addInitScript(save=>{
     localStorage.setItem('ragna-tactics:save:v1',save);
     window.forgeNotes=[];
-    const native=OscillatorNode.prototype.start;
-    OscillatorNode.prototype.start=function(t){window.forgeNotes.push(t);return native.call(this,t);};
+    const native=AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start=function(t){window.forgeNotes.push(t);return native.call(this,t);};
   },encodeSave(state));
   await page.goto('/?skip-login=1');
   await expect(page.locator('#loading')).toBeHidden({timeout:20000});
   await page.locator('#bag-button').click();await page.locator('[data-bag-station=refining]').click();
   await expect(page.locator('[data-refine-at-forge]')).toHaveCount(0);
-  await page.locator('[data-forge-item]').selectOption(knife);
+  await page.locator(`[data-forge-pick="${knife}"]`).click();
   const refine=page.locator('[data-refine-at-forge]');
   await refine.click();
   await expect(page.locator('[data-forge-result]')).toContainText('refined to +1');
-  await expect.poll(()=>page.evaluate(()=>window.forgeNotes.length)).toBe(5);
-  await expect(page.locator('.camp-forge-hammer')).toHaveCSS('animation-name','forge-strike');
+  await expect.poll(()=>page.evaluate(()=>window.forgeNotes.length)).toBe(3);
+  await expect(page.locator('.camp-forge-hammer')).toHaveCSS('animation-name','native-forge-strike');
   await page.locator('[data-forge-sound]').uncheck();
   await refine.click();
   await expect(page.locator('[data-forge-result]')).toContainText('refined to +2');
-  expect(await page.evaluate(()=>window.forgeNotes.length)).toBe(5);
+  expect(await page.evaluate(()=>window.forgeNotes.length)).toBe(3);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(page.locator('.camp-forge-hammer')).toHaveCSS('animation-name','none');
 });

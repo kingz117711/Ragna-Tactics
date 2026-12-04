@@ -219,3 +219,12 @@ paths, hashes and generated output hashes are recorded in
 
 The Azure, Cobalt, Sapphire, and Royal SP bottles are original Ragna Tactics
 SVG interface art. The starter Blue Potion retains its existing item sprite.
+
+### Refining bench reference assets
+
+The anvil, hammer and result/spark graphics and four refinement WAVs in
+`public/assets/forge-native/` are unchanged files from the user's
+[Prontera Grind revision](https://github.com/KzeR7/Prontera-Grind/tree/f47bf27e3092c385ba050da1cdb2fde4176f5183)
+as requested. The archive's [sound manifest](https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/audio/refine/manifest.json)
+attributes the WAVs to the Ragnarok Online client. Our local manifest lists
+source paths and byte hashes. Provenance is not a new license grant.

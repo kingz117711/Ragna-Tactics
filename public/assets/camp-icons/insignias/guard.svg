@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48">
+<title>Guard insignia · vigilant shield</title>
+<path d="M6 12 24 5l18 7v12q0 11-18 19Q6 35 6 24Z" transform="translate(0 2)" fill="#151918" fill-opacity=".55"/>
+<path d="M6 12 24 5l18 7v12q0 11-18 19Q6 35 6 24Z" fill="#4c5e50" stroke="#e6d6a7" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M6 12 24 5l18 7v12q0 11-18 19Q6 35 6 24Z" transform="translate(3.6 3.6) scale(.85)" fill="none" stroke="#e6d6a7" stroke-opacity=".45" stroke-width="1"/>
+<path d="M24 15 33 19v5q0 7-9 11-9-4-9-11v-5Zm-4 10 3 3 6-6" fill="none" stroke="#181a23" stroke-opacity=".58" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M24 15 33 19v5q0 7-9 11-9-4-9-11v-5Zm-4 10 3 3 6-6" fill="none" stroke="#e6d6a7" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

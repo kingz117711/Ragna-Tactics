@@ -11,3 +11,26 @@
 .bag-travel-owner form label{display:grid;gap:3px;min-width:0}
 .bag-travel-owner form :is(input,select,button){box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding-inline:6px}
 .bag-travel-owner form button{white-space:normal}
+
+/* Item identity surfaces the actual per-copy stats instead of a title alone. */
+.camp-station .gear-instance-row{align-items:flex-start;min-block-size:59px;gap:7px;border:1px solid var(--border-subtle);border-radius:6px}
+.camp-station .gear-instance-row .gear-instance-content{display:grid;flex:1;min-width:0;gap:2px}
+.camp-station .gear-instance-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 7px}
+.camp-station .gear-instance-content :is(strong, small,span){overflow:visible;white-space:normal;overflow-wrap:anywhere}
+.camp-station .gear-instance-content :is(small,.gear-instance-affixes,.gear-instance-sockets){font-size:.68rem;line-height:1.25}
+.camp-station .gear-instance-rank{border:1px solid var(--border-subtle);padding:0 5px;border-radius:4px;font-size:.68rem;font-weight:750;color:var(--accent)}
+.camp-station .gear-instance-affixes{color:var(--accent)}
+.camp-station .gear-instance-sockets{color:var(--muted)}
+.camp-station .gear-forge-workbench{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;align-items:start}
+.camp-station .gear-forge-picker,.camp-station .gear-instance-list{min-width:0}
+.camp-station .gear-forge-picker h4{margin:0 0 6px}
+.camp-station .gear-instance-list,.camp-station .bag-instance-list{display:grid;gap:4px;min-width:0}
+.camp-station .bag-instance-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+.camp-station .bag-instance-list .bag-gear-card{min-width:0;display:block;padding:0;border:0;background:transparent;margin:0}
+.camp-station .forge-picker-search{display:grid;gap:3px;font-size:.75rem;margin-bottom:6px}
+.camp-station .forge-picker-search input{min-height:39px;width:100%}
+.camp-station .bag-compare-bar{display:flex;align-items:center;gap:5px 10px;justify-content:space-between;flex-wrap:wrap;margin:0 0 7px}
+.camp-station .bag-compare-bar p{margin:0}
+.camp-station .bag-compare-bar label{white-space:nowrap}
+.camp-station .bag-compare-bar select{min-height:36px}
+@media(max-width:680px){.camp-station .gear-forge-workbench,.camp-station .bag-instance-list{grid-template-columns:minmax(0,1fr)}}
