@@ -9,6 +9,9 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const EPS=1e-5;
 
 const BOLT_GAP=.20, BOLT_TRAVEL=.28;
+export function rollingCutterDirection(direction,elapsed,reduced=false){
+  return reduced||elapsed<0||elapsed>=.5?direction:(direction+Math.floor(elapsed*16)+1)%8;
+}
 export function nativeFxCue(id,caster,impact=null,hitCount=1){
   const route=nativeSkill(id);
   if(!route)return null;
@@ -19,8 +22,8 @@ export function nativeFxCue(id,caster,impact=null,hitCount=1){
     return {id,x:at.x,y:at.y,hits,duration:BOLT_TRAVEL+(hits-1)*BOLT_GAP+.47};
   }
   const duration=route.seconds??b.n/Math.max(1,b.fps);
-  const flight=['fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm'].includes(route.mode);
-  return {id,x:at.x,y:at.y,duration,...(flight?{from:{x:caster.x,y:caster.y},hits:clamp(Math.floor(hitCount)||1,1,8)}:{})};
+  const flight=['fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm','native-throw'].includes(route.mode);
+  return {id,x:at.x,y:at.y,duration,...(route.mode==='rolling-cut'&&caster.id!=null?{casterId:caster.id}:{}),...(route.mode==='facing-burst'&&impact?{toward:{x:impact.x,y:impact.y}}:{}),...(flight?{from:{x:caster.x,y:caster.y},hits:clamp(Math.floor(hitCount)||1,1,8)}:{})};
 }
 
 export function nativeFrameAt(book,route,elapsed,eventId=0,reduced=false){
@@ -112,6 +115,13 @@ export class RoSkillVfx {
           layer(route.layers[0],0,targetX,y-16*camera,18+impact*34,camera,alpha,.52,angle);
         }
       }
+    }else if(route.mode==='native-throw' && t<route.seconds){
+      const start=from&&Math.hypot(from.x-x,from.y-y)>6?from:{x:x-54*camera,y:y-3*camera};
+      const p=reduced?1:clamp(t/(route.seconds*.88),0,1);
+      const height=reduced?15:16+Math.sin(p*Math.PI)*23;
+      const opacity=reduced?.88:Math.min(1,(1-t/route.seconds)*7);
+      layer(route.book,0,start.x+(x-start.x)*p,start.y+(y-start.y)*p-height*camera,
+        route.size,camera,opacity,1,reduced?0:t*route.spin);
     }else if(route.mode==='rainstorm' && t<route.seconds){
       // The official attack unit contains one falling-arrow/burst sequence.
       // Reuse it across the rendered AoE; do not emit more simulation hits.
@@ -207,6 +217,14 @@ export class RoSkillVfx {
           const dx=i*10*(.35+p)*camera, angle=-Math.PI/2+i*.27;
           layer(route.book,0,x+dx,y-12*camera,(11+20*p)*(.94-Math.abs(i)*.12),camera,alpha,.8,angle);
         }
+      }else if(route.pose==='note'){
+        for(let i=0;i<(reduced?3:6);i++){
+          const age=(reduced?.45:phase)-i*.08;
+          if(age<=0)continue;
+          const angle=i*2.40+age*.75,r=19+age*18;
+          layer(route.book,0,x+Math.cos(angle)*r*camera,y+(Math.sin(angle)*r*.48-13-age*29)*camera,
+            16+age*3,camera,alpha*Math.min(1,age*9));
+        }
       }else if(route.pose==='spark'){
         const count=reduced?4:7;
         for(let i=0;i<count;i++){
@@ -252,7 +270,7 @@ export class RoSkillVfx {
   draw(ctx,id,point,elapsed,zoom,reduced=false,eventId=0,hits=1,from=null){
     const route=nativeSkill(id);
     if(!route)return false;
-    if(['fire-bolt','ice-bolt','fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm','heal','blessing','poison-particles','original-texture'].includes(route.mode))
+    if(['fire-bolt','ice-bolt','fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm','heal','blessing','poison-particles','original-texture','native-throw'].includes(route.mode))
       return this.drawLayers(ctx,route,point,elapsed,zoom,reduced,eventId,hits,from);
     const b=NATIVE_BOOKS[route.book],index=nativeFrameAt(b,route,elapsed,eventId,reduced);
     if(index<0)return false;
@@ -266,7 +284,11 @@ export class RoSkillVfx {
     if(route.blend==='additive')ctx.globalCompositeOperation='lighter';
     const duration=route.seconds??b.n/Math.max(1,b.fps);
     const still=route.mode==='card'||route.mode==='glyphs'||reduced;
-    ctx.globalAlpha=still?clamp((duration-elapsed)*5,0,1):1;
+    ctx.globalAlpha=still?clamp((duration-elapsed)*5,0,1)
+      : route.mode==='rolling-cut'?clamp((duration-elapsed)*9,0,1):1;
+    if(route.mode==='facing-burst'&&from?.x>point.x){
+      ctx.translate(point.x,0);ctx.scale(-1,1);ctx.translate(-point.x,0);
+    }
     const blit=(i,x,y,w,h)=>ctx.drawImage(img,(i%b.cols)*b.w,Math.floor(i/b.cols)*b.h,b.w,b.h,x,y,w,h);
     if(route.mode==='glyphs'){
       // PG's Asura book is six real, separate calligraphy textures, not

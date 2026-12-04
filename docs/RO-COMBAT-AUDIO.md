@@ -1,6 +1,6 @@
 # Original combat-audio coverage
 
-114 playable active skills currently have verified source-derived cast audio, plus the gallery-only Thunderstorm sample and the common sword swing and impact. See the [full gap list](RO-FX-REMAINING.md) for the 82 playable skills that still lack a verified original cue.
+The previous archive batch covered 114 playable active skills with source-derived cast audio, plus the gallery-only Thunderstorm sample and the common sword swing and impact. See the [full gap list](RO-FX-REMAINING.md) for the 82 playable skills that still lack a verified original cue.
 
 - Runtime tables: [existing core playback and routing](../src/ro-combat-audio.js), [added skill-to-client-effect/sample mapping](../src/ro-combat-audio-catalog.json).
 - [Asset manifest](../public/assets/ro-combat-audio/manifest.json) records the exact source WAV URLs, byte lengths and SHA-256 digests. Clips are stored locally. The original PCM recording is unchanged unless a bounded native excerpt is disclosed.
@@ -43,3 +43,5 @@ Additional routes use only WAVs attached to the original skill entries in the pi
 ## Additional client cast cues
 
 This batch adds 28 routes, including Wind Walker, Psychic Wave, Bash, Bowling Bash, Napalm Vulcan, and Full Buster. Shared native hit sounds are documented exactly as such. Gospel, Song of Bravery and Apple of Idun play their original 3.2-second openings with a short fade; their source and clip hashes are recorded. The guest gallery identifies skills with audio but no verified native artwork.
+
+For current original and custom coverage, see the [runtime audit](RO-FX-REMAINING.md). Custom recordings are separately generated and catalogued.

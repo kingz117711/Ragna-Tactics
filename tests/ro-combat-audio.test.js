@@ -17,7 +17,7 @@ test('combat recordings are verified client RIFF/WAVE files', () => {
     assert.equal(createHash('sha256').update(recording).digest('hex'), sha256);
     assert.match(url, /^https:\/\/(grf\.robrowser\.com\/data\/wav\/|assets\.latam-tools\.com\.br\/effect\/sound\?file=)/);
     if (transform) {
-      assert.ok(['gospel-ef370-intro.wav','song-of-bravery-ef288-intro.wav','apple-of-idun-ef289-intro.wav'].includes(file));
+      assert.ok(['gospel-ef370-intro.wav','song-of-bravery-ef288-intro.wav','apple-of-idun-ef289-intro.wav','focus-deadly-293-intro.wav'].includes(file));
       assert.match(sourceSha256, /^[a-f0-9]{64}$/);
       assert.deepEqual(transform, {kind:'excerpt',inSeconds:0,outSeconds:3.2,fadeOutSeconds:.35});
     }

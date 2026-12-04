@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex"><title>Class skill review · Ragna Tactics</title>
+  <link rel="stylesheet" href="/src/styles/skill-review.css">
+  <script type="module" src="/src/skill-review.js"></script>
+</head>
+<body>
+<main>
+  <header class="intro">
+    <a href="/">← Ragna Tactics</a>
+    <p class="kicker">FIELD JOURNAL · COMBAT STUDIO</p>
+    <h1>Class skill review</h1>
+    <p>Browse every class and replay its effects and sounds in one place. This preview does not sign in or touch saves.</p>
+    <details class="legend"><summary>What the badges mean</summary><p><strong>Original</strong> is sourced game art or audio. <strong>Custom</strong> is made for Ragna Tactics. <strong>Fallback</strong> is a shared game drawing. <strong>Missing</strong> means no route is wired. <strong>Passive</strong> needs no standalone cast.</p></details>
+  </header>
+  <div class="studio">
+    <section class="panel" aria-label="Choose a class and skill">
+      <div class="filters">
+        <label>Character class <select id="review-job"></select></label>
+        <label>Find a skill <input id="review-search" type="search" placeholder="Skill name"></label>
+        <div class="checks">
+          <label><input id="review-inherited" type="checkbox"> Include inherited skills</label>
+          <label><input id="review-gaps" type="checkbox"> Show coverage gaps only</label>
+        </div>
+        <output id="review-count" role="status"></output>
+      </div>
+      <ul id="review-list" aria-label="Skills"></ul>
+    </section>
+    <section class="panel viewer" aria-labelledby="review-name">
+      <p class="kicker" id="review-origin"></p><h2 id="review-name">Select a skill</h2>
+      <p id="review-description"></p><div id="review-coverage"></div>
+      <div class="actions">
+        <button id="review-play" type="button" disabled>Play effect</button>
+        <button id="review-audio" type="button" disabled>Play sound</button>
+        <label><input id="review-together" type="checkbox"> Include sound with effect</label>
+      </div>
+      <div class="stage"><canvas id="review-stage" width="640" height="348" aria-label="Skill effect demonstration"></canvas></div>
+      <p id="review-feedback" role="status">Choose a skill to view its presentation.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,159 @@
+import {reviewJobs,reviewSkillsForJob,coverageLabels} from './skill-review-data.js';
+import {Renderer} from './renderer.js';
+import {RoSkillVfx,nativeFxCue} from './ro-skill-vfx.js';
+import {RoCombatAudio} from './ro-combat-audio.js';
+import {drawCustomSkillFx} from './custom-skill-fx.js';
+import {previewWardrobe} from './skill-review-wardrobe.js';
+import {METEOR_COUNT,METEOR_FALL,METEOR_GAP} from './meteor-storm.js';
+
+const $=id=>document.getElementById('review-'+id);
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const badge=(type,label)=>`<span class="badge" data-coverage="${type}">${esc(label)}</span>`;
+const words={native:'Original',custom:'Custom',fallback:'Fallback',missing:'Missing',intrinsic:'Passive'};
+const vfx=new RoSkillVfx(), audio=new RoCombatAudio(), reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const stage=$('stage'),ctx=stage.getContext('2d'),{width,height}=stage,zoom=.53;
+const demo=Object.assign(Object.create(Renderer.prototype),{ctx,width,height,roSkillVfx:vfx,camera:{zoom},reducedMotion:reduced,screen:p=>p});
+const source={x:174,y:233},target={x:440,y:223};
+const landings=[target,{x:385,y:218},{x:454,y:178},{x:499,y:226},{x:421,y:258}];
+const params=new URLSearchParams(location.search);
+let index=[],selected=null,raf=0,playEpoch=0,audioEpoch=0,wardrobeJob=null,drawAvatar=null;
+$('job').innerHTML=reviewJobs.map(job=>`<option value="${job.id}">${esc(job.name)}</option>`).join('');
+$('job').value=reviewJobs.some(j=>j.id===params.get('job'))?params.get('job'):'novice';
+
+function base(elapsed=null) {
+  ctx.clearRect(0,0,width,height);
+  ctx.strokeStyle='#b9b18b30';ctx.lineWidth=1;
+  for(let i=-10;i<16;i++){
+    ctx.beginPath();ctx.moveTo(i*55,115);ctx.lineTo(i*55+340,height);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(i*55,115);ctx.lineTo(i*55-340,height);ctx.stroke();
+  }
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 14px Georgia';
+  for(const [node,label,color] of [[source,'CASTER','#88cabf'],[target,'TARGET','#f1bc81']]){
+    ctx.strokeStyle=color;ctx.fillStyle='#292b1b';ctx.lineWidth=2;
+    ctx.beginPath();ctx.ellipse(node.x,node.y,28,12,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle=color;ctx.fillText(label,node.x,node.y+32);
+  }
+  drawAvatar?.(ctx,source.x,source.y,reduced.matches?null:elapsed);
+}
+const hasArt=row=>row&&['native','custom','fallback'].includes(row.visual);
+const hasSound=row=>row&&['native','custom'].includes(row.audio);
+function cast(row,elapsed) {
+  const cue=nativeFxCue(row.id,source,target,row.definition?.hits||1);
+  if(row.id==='meteor_storm'&&cue){
+    for(let i=0;i<METEOR_COUNT;i++){
+      const age=elapsed-i*METEOR_GAP;
+      if(age>=0&&age<METEOR_FALL)demo.drawMeteorStage(landings[i%landings.length],age,false);
+      else if(age>=METEOR_FALL&&age<METEOR_FALL+.8)demo.drawMeteorStage(landings[i%landings.length],age-METEOR_FALL,true);
+    }
+  }else if(cue){
+    vfx.draw(ctx,row.id,cue,elapsed,zoom,reduced.matches,4,cue.hits,cue.from??cue.toward);
+  }else if(row.visual==='custom'){
+    const at=row.custom.anchor==='target'?target:source;
+    ctx.save();
+    drawCustomSkillFx(ctx,row.id,{...at,from:source,elapsed,camera:zoom/.42,reduced:reduced.matches});
+    ctx.restore();
+  }else if(row.visual==='fallback'){
+    const point=['heal','buff','summon','revive'].includes(row.definition.shape)?source:target;
+    demo.drawSkillFx(point,row.definition.fx,elapsed,.78);
+  }
+}
+function duration(row) {
+  if(row.id==='meteor_storm'&&row.native)return METEOR_FALL+.8+(METEOR_COUNT-1)*METEOR_GAP;
+  return nativeFxCue(row.id,source,target,row.definition?.hits||1)?.duration||row.custom?.duration||(reduced.matches ? .9 : .62);
+}
+async function warm(row) {
+  if(!row?.native)return true;
+  const books=[row.native.book,...(row.native.layers||[])];
+  return (await Promise.all(books.map(async key=>{
+    const img=vfx.load(key);
+    if(!img)return false;
+    try {await img.decode();return Boolean(img.naturalWidth);} catch {return false;}
+  }))).every(Boolean);
+}
+const feedback=value=>{$('feedback').textContent=value;};
+function stop(){
+  playEpoch++;audioEpoch++;
+  if(raf)cancelAnimationFrame(raf);
+  raf=0;audio.setMuted(true);
+}
+async function playSound(row,unlock) {
+  const ticket=++audioEpoch;
+  audio.setMuted(false);
+  if(!await unlock || ticket!==audioEpoch || selected!==row){
+    if(ticket===audioEpoch&&selected===row)feedback('Sound is blocked. Tap Play sound again to enable it.');
+    return;
+  }
+  const success=await audio.play(row.id);
+  if(ticket===audioEpoch&&selected===row)
+    feedback(success?`Playing ${words[row.audio].toLowerCase()} sound.`:'Sound did not play. Retry after the samples finish loading.');
+}
+async function playEffect() {
+  const row=selected;
+  if(!hasArt(row))return;
+  const ticket=++playEpoch;
+  if(raf)cancelAnimationFrame(raf);
+  const withSound=$('together').checked&&hasSound(row);
+  const unlocking=withSound?audio.unlock():null;
+  feedback('Loading effect…');
+  if(!await warm(row)){
+    if(ticket===playEpoch)feedback('The routed artwork did not load.');
+    return;
+  }
+  if(ticket!==playEpoch)return;
+  if(withSound)void playSound(row,unlocking);
+  else feedback(`Playing ${words[row.visual].toLowerCase()} effect.`);
+  const end=duration(row),started=performance.now();
+  $('play').textContent='Replay effect';
+  function frame(now){
+    if(ticket!==playEpoch)return;
+    const age=(now-started)/1000;
+    base(age<end?age:null);
+    if(age<end){cast(row,age);raf=requestAnimationFrame(frame);}
+    else {raf=0;if(!withSound)feedback('Finished. Replay to see it again.');}
+  }
+  raf=requestAnimationFrame(frame);
+}
+function viewer(row){
+  stop();selected=row;
+  $('origin').textContent=row?(row.owner?.toUpperCase()||'OTHER RUNTIME CUE'):'';
+  $('name').textContent=row?.name||'No matching skills';
+  $('description').textContent=[row?.definition?.desc,row?.note].filter(Boolean).join(' ');
+  $('coverage').innerHTML=row?badge(row.visual,row.native?.art==='original-components'?'Original art · adapted animation':coverageLabels.visual[row.visual])+' '+badge(row.audio,coverageLabels.audio[row.audio]):'';
+  $('play').disabled=!hasArt(row);$('audio').disabled=!hasSound(row);$('together').disabled=!(hasArt(row)&&hasSound(row));
+  $('play').textContent='Play effect';
+  feedback(!row?'Clear the filters to see more skills.':hasArt(row)||hasSound(row)?'Choose Play effect or Play sound.':row.visual==='intrinsic'?'Passive: there is no standalone cast to replay.':'No effect or sound is routed for this skill.');
+  base();void warm(row);
+}
+function update(preferred=selected?.id,reset=false){
+  const job=$('job').value;
+  if(job!==wardrobeJob){
+    wardrobeJob=job;drawAvatar=null;delete stage.dataset.wardrobe;
+    void previewWardrobe(job).then(draw=>{
+      if(wardrobeJob!==job||!draw)return;
+      drawAvatar=draw;stage.dataset.wardrobe=job;
+      if(!raf)base();
+    });
+  }
+  index=reviewSkillsForJob(job,$('inherited').checked);
+  const term=$('search').value.trim().toLowerCase();
+  const list=index.filter(r=>(!term||`${r.name} ${r.id}`.toLowerCase().includes(term))&&(!$('gaps').checked||r.gap));
+  const row=list.find(r=>r.id===preferred)||list.find(r=>r.visual==='native')||list.find(r=>r.visual==='custom')||list[0]||null;
+  $('count').textContent=`${list.length} / ${index.length} skills · ${index.filter(r=>r.visual==='native').length} original art · ${index.filter(r=>r.visual==='custom').length} custom art`;
+  $('list').innerHTML=list.map(r=>`<li><button class="skill-row" type="button" data-review-skill="${esc(r.id)}" aria-pressed="${r.id===row?.id}"><span><strong>${esc(r.name)}</strong><small>${esc(r.owner||'Runtime cue')}</small></span><span class="code-tags">${badge(r.visual,'Art: '+words[r.visual])}${badge(r.audio,'Sound: '+words[r.audio])}</span></button></li>`).join('');
+  if(reset)$('list').scrollTop=0;
+  if(row?.id!==selected?.id||reset)viewer(row);
+}
+$('list').addEventListener('click',event=>{
+  const button=event.target.closest('[data-review-skill]');
+  const row=button&&index.find(r=>r.id===button.dataset.reviewSkill);
+  if(!row)return;
+  for(const b of $('list').querySelectorAll('[aria-pressed]'))b.setAttribute('aria-pressed',String(b===button));
+  viewer(row);
+});
+$('job').onchange=()=>update(null,true);
+$('inherited').onchange=()=>update();
+$('gaps').onchange=()=>update();
+$('search').oninput=()=>update();
+$('play').onclick=()=>void playEffect();
+$('audio').onclick=()=>{if(hasSound(selected))void playSound(selected,audio.unlock());};
+update(params.get('skill'),true);

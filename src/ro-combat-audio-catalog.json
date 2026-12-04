@@ -969,17 +969,6 @@
       }
     ]
   },
-  "sh_beast": {
-    "skill": "SU_POWEROFFLOCK",
-    "samples": [
-      {
-        "file": "sh-beast-ef_su_powerofflock.wav",
-        "effectId": "ef_su_powerofflock",
-        "delay": 0,
-        "gain": 0.8
-      }
-    ]
-  },
   "shield_spell": {
     "skill": "LG_SHIELDSPELL",
     "samples": [
@@ -1221,6 +1210,212 @@
         "effectId": 389,
         "delay": 0,
         "gain": 0.8
+      }
+    ]
+  },
+  "joint_beat": {
+    "skill": "LK_JOINTBEAT",
+    "samples": [
+      {
+        "file": "joint-beat-400.wav",
+        "effectId": 400,
+        "delay": 0,
+        "gain": 0.8
+      }
+    ]
+  },
+  "hundred_spear": {
+    "skill": "RK_HUNDREDSPEAR",
+    "samples": [
+      {
+        "file": "hundred-spear-723.wav",
+        "effectId": 723,
+        "delay": 0,
+        "gain": 0.8
+      }
+    ]
+  },
+  "maximize_power": {
+    "skill": "BS_MAXIMIZE",
+    "samples": [
+      {
+        "file": "black_maximize_power_circle.wav",
+        "effectId": "maximize_power_sounds",
+        "delay": 0.001,
+        "gain": 0.72
+      },
+      {
+        "file": "black_maximize_power_sword.wav",
+        "effectId": "maximize_power_sounds",
+        "delay": 0.55,
+        "gain": 0.72
+      },
+      {
+        "file": "black_maximize_power_sword.wav",
+        "effectId": "maximize_power_sounds",
+        "delay": 0.7,
+        "gain": 0.7
+      },
+      {
+        "file": "black_maximize_power_sword_bic.wav",
+        "effectId": "maximize_power_sounds",
+        "delay": 0.95,
+        "gain": 0.78
+      }
+    ]
+  },
+  "melt_down": {
+    "skill": "WS_MELTDOWN",
+    "samples": [
+      {
+        "file": "black_overthrust.wav",
+        "effectId": 390,
+        "delay": 0,
+        "gain": 0.76
+      }
+    ]
+  },
+  "tk_tornado": {
+    "skill": "TK_STORMKICK",
+    "samples": [
+      {
+        "file": "tornado-kick-435.wav",
+        "effectId": 435,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "soul_link": {
+    "skill": "SL_SOULLINKER",
+    "samples": [
+      {
+        "file": "soul-link-503.wav",
+        "effectId": 503,
+        "delay": 0,
+        "gain": 0.79
+      }
+    ]
+  },
+  "focus_deadly": {
+    "skill": "DC_FORTUNEKISS",
+    "samples": [
+      {
+        "file": "focus-deadly-293-intro.wav",
+        "effectId": 293,
+        "delay": 0,
+        "gain": 0.7
+      }
+    ]
+  },
+  "sacrifice_paladin": {
+    "skill": "PA_SACRIFICE",
+    "samples": [
+      {
+        "file": "sacrifice-paladin-366.wav",
+        "effectId": 366,
+        "delay": 0,
+        "gain": 0.8
+      }
+    ]
+  },
+  "arrow_storm": {
+    "skill": "RA_ARROWSTORM",
+    "samples": [
+      {
+        "file": "arrowstorm.wav",
+        "effectId": 746,
+        "delay": 0,
+        "gain": 0.83
+      }
+    ]
+  },
+  "chain_lightning": {
+    "skill": "WL_CHAINLIGHTNING",
+    "samples": [
+      {
+        "file": "chainlight.wav",
+        "effectId": 734,
+        "delay": 0,
+        "gain": 0.83
+      }
+    ]
+  },
+  "feint_bomb": {
+    "skill": "SC_FEINTBOMB",
+    "samples": [
+      {
+        "file": "feintbomb.wav",
+        "effectId": "SC_FEINTBOMB",
+        "delay": 0,
+        "gain": 0.83
+      }
+    ]
+  },
+  "doram_heal": {
+    "skill": "SU_PURRING",
+    "samples": [
+      {
+        "file": "su_purring.wav",
+        "effectId": "SU_PURRING",
+        "delay": 0,
+        "gain": 0.75
+      }
+    ]
+  },
+  "clown_arrow": {
+    "skill": "CG_ARROWVULCAN",
+    "samples": [
+      {
+        "file": "arrow-vulcan-ef393.wav",
+        "effectId": 393,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "land_mine": {
+    "skill": "HT_LANDMINE",
+    "samples": [
+      {
+        "file": "wizard_fire_pillar_b.wav",
+        "effectId": 97,
+        "delay": 0,
+        "gain": 0.78
+      }
+    ]
+  },
+  "raging_trifecta": {
+    "skill": "MO_TRIPLEATTACK",
+    "samples": [
+      {
+        "file": "ef_hit2.wav",
+        "effectId": 329,
+        "delay": 0,
+        "gain": 0.83
+      },
+      {
+        "file": "ef_hit4.wav",
+        "effectId": 329,
+        "delay": 0.2,
+        "gain": 0.83
+      },
+      {
+        "file": "ef_hit2.wav",
+        "effectId": 329,
+        "delay": 0.4,
+        "gain": 0.83
+      }
+    ]
+  },
+  "endow_blade": {
+    "skill": "SA_FLAMELAUNCHER",
+    "samples": [
+      {
+        "file": "endow-fire-original.wav",
+        "effectId": 255,
+        "delay": 0,
+        "gain": 0.72
       }
     ]
   }

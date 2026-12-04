@@ -796,11 +796,12 @@
       "book": "rolling-cutter",
       "label": "Rolling Cutter",
       "anchor": "caster",
-      "lift": 5,
-      "size": 118,
-      "maxWidth": 166,
-      "blend": "additive",
-      "art": "original-components"
+      "lift": 8,
+      "size": 91,
+      "maxWidth": 128,
+      "art": "original-components",
+      "mode": "rolling-cut",
+      "seconds": 0.5
     },
     "gate_of_hell": {
       "book": "gate-of-hell-travel",
@@ -856,6 +857,173 @@
       "size": 80,
       "maxWidth": 110,
       "art": "original-client"
+    },
+    "gun_fullbuster": {
+      "book": "full-buster",
+      "label": "Full Buster",
+      "anchor": "caster",
+      "lift": 11,
+      "size": 82,
+      "maxWidth": 148,
+      "art": "original-client",
+      "mode": "facing-burst"
+    },
+    "chain_combo": {
+      "book": "chain-combo",
+      "label": "Chain Combo",
+      "anchor": "target",
+      "lift": 2,
+      "size": 99,
+      "maxWidth": 135,
+      "blend": "additive",
+      "art": "original-components"
+    },
+    "dissonance": {
+      "book": "dissonance",
+      "label": "Dissonance",
+      "anchor": "caster",
+      "lift": 1,
+      "size": 87,
+      "maxWidth": 135,
+      "blend": "additive",
+      "art": "original-components"
+    },
+    "ugly_dance": {
+      "book": "ugly-dance",
+      "label": "Ugly Dance",
+      "anchor": "caster",
+      "lift": 1,
+      "size": 87,
+      "maxWidth": 135,
+      "blend": "additive",
+      "art": "original-components"
+    },
+    "apple_of_idun": {
+      "book": "apple-of-idun",
+      "label": "Apple of Idun",
+      "anchor": "caster",
+      "lift": 1,
+      "size": 87,
+      "maxWidth": 135,
+      "blend": "additive",
+      "art": "original-components"
+    },
+    "gospel": {
+      "book": "gospel",
+      "label": "Gospel",
+      "anchor": "caster",
+      "lift": 1,
+      "size": 87,
+      "maxWidth": 135,
+      "blend": "additive",
+      "art": "original-components"
+    },
+    "fury": {
+      "book": "fury",
+      "label": "Fury",
+      "anchor": "caster",
+      "lift": 1,
+      "size": 87,
+      "maxWidth": 135,
+      "blend": "additive",
+      "art": "original-components"
+    },
+    "basilica": {
+      "book": "basilica",
+      "label": "Basilica",
+      "anchor": "caster",
+      "lift": 1,
+      "size": 87,
+      "maxWidth": 135,
+      "blend": "additive",
+      "art": "original-components"
+    },
+    "th_throw_stone": {
+      "book": "stone-native",
+      "label": "Throw Stone",
+      "anchor": "target",
+      "mode": "native-throw",
+      "seconds": 0.34,
+      "size": 23,
+      "spin": 5.1,
+      "art": "original-components"
+    },
+    "ninja_shuriken": {
+      "book": "shuriken-native",
+      "label": "Throw Shuriken",
+      "anchor": "target",
+      "mode": "native-throw",
+      "seconds": 0.3,
+      "size": 28,
+      "spin": 15,
+      "art": "original-components"
+    },
+    "ninja_kunai": {
+      "book": "kunai-native",
+      "label": "Throw Kunai",
+      "anchor": "target",
+      "mode": "native-throw",
+      "seconds": 0.29,
+      "size": 27,
+      "spin": 4.8,
+      "art": "original-components"
+    },
+    "acid_terror": {
+      "book": "acid-native",
+      "label": "Acid Terror",
+      "anchor": "target",
+      "mode": "native-throw",
+      "seconds": 0.37,
+      "size": 29,
+      "spin": 8,
+      "art": "original-components"
+    },
+    "raid": {
+      "book": "raid-native",
+      "label": "Raid",
+      "anchor": "caster",
+      "mode": "original-texture",
+      "pose": "spark",
+      "seconds": 0.56,
+      "art": "original-components"
+    },
+    "divine_protection_crusader": {
+      "book": "divine-protection-crusader",
+      "label": "Divine Protection",
+      "anchor": "target",
+      "mode": "original-texture",
+      "pose": "glint",
+      "seconds": 0.82,
+      "art": "original-components",
+      "recipient": true
+    },
+    "endow_blade": {
+      "book": "endow-blade",
+      "label": "Endow Blade",
+      "anchor": "target",
+      "mode": "original-texture",
+      "pose": "glint",
+      "seconds": 0.82,
+      "art": "original-components",
+      "recipient": true
+    },
+    "focus_deadly": {
+      "book": "focus-deadly",
+      "label": "Focus Deadly",
+      "anchor": "caster",
+      "mode": "original-texture",
+      "pose": "note",
+      "seconds": 0.82,
+      "art": "original-components"
+    },
+    "song_of_bravery": {
+      "book": "song-of-bravery",
+      "label": "Song of Bravery",
+      "anchor": "caster",
+      "mode": "original-texture",
+      "pose": "note",
+      "seconds": 0.82,
+      "art": "original-components"
     }
   },
   "books": {
@@ -6556,6 +6724,508 @@
       },
       "bytes": 446358,
       "sha256": "d4e72b3113f0f597dd9eb7d35124aa8c05334d775d663b519f5bf6c300d006a3"
+    },
+    "full-buster": {
+      "file": "full-buster.webp",
+      "n": 7,
+      "cols": 7,
+      "rows": 1,
+      "w": 162,
+      "h": 110,
+      "fps": 20,
+      "u": 1.222,
+      "ox": 0.772,
+      "oy": 0.618,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effects/sprites/eff_584/sprite.json",
+        "sha256": "e0fdcbdcd7b01e36291b79862a1f332ddf4e08622091301b1db62f68df70882b",
+        "dependencies": [
+          {
+            "path": "eff_584/sprite.json",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_584/sprite.json",
+            "sha256": "e0fdcbdcd7b01e36291b79862a1f332ddf4e08622091301b1db62f68df70882b",
+            "bytes": 330
+          },
+          {
+            "path": "eff_584/0.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_584/0.png",
+            "sha256": "55bcdca22b7a484665c51a84f3e8c04983bf4e24ee05ee0cb2c45658d1f07b78",
+            "bytes": 452
+          },
+          {
+            "path": "eff_584/1.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_584/1.png",
+            "sha256": "e4337ce929723a2edd63b2054be225a212665156421ecae9e5276b42ea5368c3",
+            "bytes": 1557
+          },
+          {
+            "path": "eff_584/2.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_584/2.png",
+            "sha256": "dbd0c854f9caec8fdbad9d3a66ccaace2fd86f30949383bfa5bd8ee821be765a",
+            "bytes": 2087
+          },
+          {
+            "path": "eff_584/3.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_584/3.png",
+            "sha256": "3d8c4847df33a0bb3211f1c4232d43481b5a0da1a0b10a69af7282c1ba44d6c1",
+            "bytes": 1811
+          },
+          {
+            "path": "eff_584/4.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_584/4.png",
+            "sha256": "405e524f1388de591d1042d931f4d9c080998626023b4721e4bc06674f5968bb",
+            "bytes": 1358
+          },
+          {
+            "path": "eff_584/5.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_584/5.png",
+            "sha256": "0ad7bfd74e6186adcc2176eccca1b6753aea1dce55218838539c620bb6a745f5",
+            "bytes": 670
+          },
+          {
+            "path": "eff_584/6.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_584/6.png",
+            "sha256": "717ab47638b3815bec08188ce9c07787f06d4363c34be258296eea5742bb4895",
+            "bytes": 673
+          }
+        ]
+      },
+      "bytes": 5110,
+      "sha256": "a0be56a308eac802faf342219a99a2da11d2bd16cc7b35fe6fe1e2aba1bcc609"
+    },
+    "chain-combo": {
+      "file": "chain-combo.webp",
+      "n": 23,
+      "cols": 8,
+      "rows": 3,
+      "w": 200,
+      "h": 150,
+      "fps": 30,
+      "u": 5.378,
+      "ox": 0.5,
+      "oy": 0.665,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/str?file=%EC%97%B0%ED%99%98",
+        "sha256": "f7a4b29025f68ff501f7f4412a1ebd14853c12a14458441bcca635868f9e12e1",
+        "dependencies": [
+          {
+            "path": "연환.str",
+            "url": "https://assets.latam-tools.com.br/effect/str?file=%EC%97%B0%ED%99%98",
+            "sha256": "f7a4b29025f68ff501f7f4412a1ebd14853c12a14458441bcca635868f9e12e1",
+            "bytes": 109804
+          },
+          {
+            "path": "pika02.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=pika02.bmp",
+            "sha256": "7ce24a120df81cf921f516a3f304cbd6d9831e13ea0c29f9dbb725ca7a8237b5",
+            "bytes": 2171
+          }
+        ]
+      },
+      "bytes": 42420,
+      "sha256": "6104d3c201717d75f52dc661f8d21ef7cf2768fcfdb8921dc96f07ccc3b3cb2d"
+    },
+    "stone-native": {
+      "file": "stone-native.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 24,
+      "h": 17,
+      "fps": 1,
+      "u": 0.189,
+      "ox": 0.5,
+      "oy": 0.412,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/texture?file=../%EC%9C%A0%EC%A0%80%EC%9D%B8%ED%84%B0%ED%8E%98%EC%9D%B4%EC%8A%A4/item/%EB%8F%8C.bmp",
+        "sha256": "317e2e0730ceb0f23202e190d9e6bf15e849b5073059a8d83187e54b6cfeccba",
+        "dependencies": [
+          {
+            "path": "../유저인터페이스/item/돌.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=../%EC%9C%A0%EC%A0%80%EC%9D%B8%ED%84%B0%ED%8E%98%EC%9D%B4%EC%8A%A4/item/%EB%8F%8C.bmp",
+            "sha256": "317e2e0730ceb0f23202e190d9e6bf15e849b5073059a8d83187e54b6cfeccba",
+            "bytes": 361
+          }
+        ]
+      },
+      "bytes": 226,
+      "sha256": "6e60c3c368726f9f31c95ac10f4e66363c09ff96a5dabfc8c2466c238e459dc0"
+    },
+    "acid-native": {
+      "file": "acid-native.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 20,
+      "h": 25,
+      "fps": 1,
+      "u": 0.278,
+      "ox": 0.5,
+      "oy": 0.52,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/texture?file=../%EC%9C%A0%EC%A0%80%EC%9D%B8%ED%84%B0%ED%8E%98%EC%9D%B4%EC%8A%A4/item/%EC%97%BC%EC%82%B0%EB%B3%91.bmp",
+        "sha256": "dabe22018002150b5b9950554caea0fd802e163a456fd2a8cee480ce25703a83",
+        "dependencies": [
+          {
+            "path": "../유저인터페이스/item/염산병.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=../%EC%9C%A0%EC%A0%80%EC%9D%B8%ED%84%B0%ED%8E%98%EC%9D%B4%EC%8A%A4/item/%EC%97%BC%EC%82%B0%EB%B3%91.bmp",
+            "sha256": "dabe22018002150b5b9950554caea0fd802e163a456fd2a8cee480ce25703a83",
+            "bytes": 438
+          }
+        ]
+      },
+      "bytes": 272,
+      "sha256": "d278f2addf29bb0ad8a3a0b9524f9a47cf0d3e467946295678a4e7960a645ff4"
+    },
+    "shuriken-native": {
+      "file": "shuriken-native.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 27,
+      "h": 28,
+      "fps": 1,
+      "u": 0.311,
+      "ox": 0.519,
+      "oy": 0.5,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/texture?file=../%EC%9C%A0%EC%A0%80%EC%9D%B8%ED%84%B0%ED%8E%98%EC%9D%B4%EC%8A%A4/item/%EC%88%98%EB%A6%AC%EA%B2%80.bmp",
+        "sha256": "ee7ba8d937782c96d9fe2cb83acc136dec0daecba277909dd9005175ecacfd0b",
+        "dependencies": [
+          {
+            "path": "../유저인터페이스/item/수리검.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=../%EC%9C%A0%EC%A0%80%EC%9D%B8%ED%84%B0%ED%8E%98%EC%9D%B4%EC%8A%A4/item/%EC%88%98%EB%A6%AC%EA%B2%80.bmp",
+            "sha256": "ee7ba8d937782c96d9fe2cb83acc136dec0daecba277909dd9005175ecacfd0b",
+            "bytes": 320
+          }
+        ]
+      },
+      "bytes": 216,
+      "sha256": "94f8be17b5d2aee99635754031d7036e417860f14633a8021782839cbfb7c9df"
+    },
+    "raid-native": {
+      "file": "raid-native.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 36,
+      "h": 132,
+      "fps": 1,
+      "u": 1.467,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/texture?file=lens1.tga",
+        "sha256": "bf10cb2ede53e3d029f4c73f03cde9e2d5172708fcd2fc0647ff2fdf1c2f8fb6",
+        "dependencies": [
+          {
+            "path": "lens1.tga",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=lens1.tga",
+            "sha256": "bf10cb2ede53e3d029f4c73f03cde9e2d5172708fcd2fc0647ff2fdf1c2f8fb6",
+            "bytes": 8080
+          }
+        ]
+      },
+      "bytes": 5618,
+      "sha256": "573da4a78f41b6c4b7e881767a49d32d29d4df516e35b7cd35f4298d5c4d25d7"
+    },
+    "kunai-native": {
+      "file": "kunai-native.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 27,
+      "h": 27,
+      "fps": 1,
+      "u": 0.3,
+      "ox": 0.481,
+      "oy": 0.481,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/texture?file=../%EC%9C%A0%EC%A0%80%EC%9D%B8%ED%84%B0%ED%8E%98%EC%9D%B4%EC%8A%A4/item/%EC%BF%A0%EB%82%98%EC%9D%B4_%EB%8F%85.bmp",
+        "sha256": "873e0eedf1969633fc9ff70f87579793a05559ec9ed3e1b1ec4b406b5e68ce34",
+        "dependencies": [
+          {
+            "path": "../유저인터페이스/item/쿠나이_독.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=../%EC%9C%A0%EC%A0%80%EC%9D%B8%ED%84%B0%ED%8E%98%EC%9D%B4%EC%8A%A4/item/%EC%BF%A0%EB%82%98%EC%9D%B4_%EB%8F%85.bmp",
+            "sha256": "873e0eedf1969633fc9ff70f87579793a05559ec9ed3e1b1ec4b406b5e68ce34",
+            "bytes": 404
+          }
+        ]
+      },
+      "bytes": 248,
+      "sha256": "7b53e5bca9b6f33015e343ce5efc7da23a305cb31d3633fd05936b2ef324f5fc"
+    },
+    "dissonance": {
+      "file": "dissonance.webp",
+      "n": 24,
+      "cols": 8,
+      "rows": 3,
+      "w": 87,
+      "h": 86,
+      "fps": 20,
+      "u": 0.956,
+      "ox": 0.506,
+      "oy": 0.488,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/texture?file=lens_w.bmp",
+        "sha256": "364e5bd5b2957f2fcdf62015a57ab9295d751258dd6a75f5fdc8caf343f6699f",
+        "dependencies": [
+          {
+            "path": "lens_w.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=lens_w.bmp",
+            "sha256": "364e5bd5b2957f2fcdf62015a57ab9295d751258dd6a75f5fdc8caf343f6699f",
+            "bytes": 7765
+          }
+        ]
+      },
+      "bytes": 27216,
+      "sha256": "b0e4ac193e904006602446e90d887ebcf8fcd22eb24c2fe3d6ae8a82873b88c2"
+    },
+    "ugly-dance": {
+      "file": "ugly-dance.webp",
+      "n": 24,
+      "cols": 8,
+      "rows": 3,
+      "w": 87,
+      "h": 86,
+      "fps": 20,
+      "u": 0.956,
+      "ox": 0.506,
+      "oy": 0.488,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/texture?file=lens_w.bmp",
+        "sha256": "364e5bd5b2957f2fcdf62015a57ab9295d751258dd6a75f5fdc8caf343f6699f",
+        "dependencies": [
+          {
+            "path": "lens_w.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=lens_w.bmp",
+            "sha256": "364e5bd5b2957f2fcdf62015a57ab9295d751258dd6a75f5fdc8caf343f6699f",
+            "bytes": 7765
+          }
+        ]
+      },
+      "bytes": 27120,
+      "sha256": "4c32e9b8585db60791175ea9d34ce0ddf2d19fb2b26dabf5f283841847800154"
+    },
+    "apple-of-idun": {
+      "file": "apple-of-idun.webp",
+      "n": 24,
+      "cols": 8,
+      "rows": 3,
+      "w": 89,
+      "h": 68,
+      "fps": 20,
+      "u": 0.756,
+      "ox": 0.506,
+      "oy": 0.485,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/texture?file=idun_apple.bmp",
+        "sha256": "17115148f3b1021e5cfe45ff5a6982a1a8f6ce9e74bcf60beaf3d2dc1a97c440",
+        "dependencies": [
+          {
+            "path": "idun_apple.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=idun_apple.bmp",
+            "sha256": "17115148f3b1021e5cfe45ff5a6982a1a8f6ce9e74bcf60beaf3d2dc1a97c440",
+            "bytes": 999
+          }
+        ]
+      },
+      "bytes": 7310,
+      "sha256": "a9feacb6f490b4aed9425476360ddc791dec74827404d6be5cb1ab98e35b7bb7"
+    },
+    "gospel": {
+      "file": "gospel.webp",
+      "n": 24,
+      "cols": 8,
+      "rows": 3,
+      "w": 98,
+      "h": 77,
+      "fps": 20,
+      "u": 0.856,
+      "ox": 0.5,
+      "oy": 0.494,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/texture?file=cross_old.bmp",
+        "sha256": "a916b88f1f5e9879baba5dc52c46aef876ee45d127a3bfbac0aa65efc78c3e81",
+        "dependencies": [
+          {
+            "path": "cross_old.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=cross_old.bmp",
+            "sha256": "a916b88f1f5e9879baba5dc52c46aef876ee45d127a3bfbac0aa65efc78c3e81",
+            "bytes": 705
+          }
+        ]
+      },
+      "bytes": 25160,
+      "sha256": "eff0c04be17010375118df9ccdf7219c84f02b3ec3c4faba31c6e06962f28919"
+    },
+    "fury": {
+      "file": "fury.webp",
+      "n": 30,
+      "cols": 8,
+      "rows": 4,
+      "w": 100,
+      "h": 71,
+      "fps": 20,
+      "u": 0.789,
+      "ox": 0.5,
+      "oy": 0.873,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/texture?file=ring_yellow.tga",
+        "sha256": "4626bdda03b261bae6dca7548c5745da384304a912ec9428e22d83a1aec79755",
+        "dependencies": [
+          {
+            "path": "ring_yellow.tga",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=ring_yellow.tga",
+            "sha256": "4626bdda03b261bae6dca7548c5745da384304a912ec9428e22d83a1aec79755",
+            "bytes": 9222
+          }
+        ]
+      },
+      "bytes": 157598,
+      "sha256": "6e8b287272ae7dbf37d3ce9b156e0faf20f3ded617c3d4f874200076743f5a3d"
+    },
+    "basilica": {
+      "file": "basilica.webp",
+      "n": 30,
+      "cols": 8,
+      "rows": 4,
+      "w": 124,
+      "h": 100,
+      "fps": 20,
+      "u": 1.111,
+      "ox": 0.5,
+      "oy": 0.84,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/texture?file=alpha_down.tga",
+        "sha256": "ab3843b47fdf7c6492849570200fda7691940b9a7007d15f26721d509f71a52e",
+        "dependencies": [
+          {
+            "path": "alpha_down.tga",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=alpha_down.tga",
+            "sha256": "ab3843b47fdf7c6492849570200fda7691940b9a7007d15f26721d509f71a52e",
+            "bytes": 1379
+          }
+        ]
+      },
+      "bytes": 26378,
+      "sha256": "3ba7a2ba4ce78136a1953186749679197b307e1b22f0004a4ea174fd93621a5b"
+    },
+    "divine-protection-crusader": {
+      "file": "divine-protection-crusader.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 81,
+      "h": 81,
+      "fps": 1,
+      "u": 1,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/str?file=providence",
+        "sha256": "d869a9a4c050dcec7c43430146e66d3d60218846f2301a994d31b0d27b37be69",
+        "dependencies": [
+          {
+            "path": "providence.str",
+            "url": "https://assets.latam-tools.com.br/effect/str?file=providence",
+            "bytes": 17274,
+            "sha256": "d869a9a4c050dcec7c43430146e66d3d60218846f2301a994d31b0d27b37be69"
+          },
+          {
+            "path": "providence.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=providence.bmp",
+            "bytes": 1986,
+            "sha256": "7bc056380ad2369e6772a0f032a0234896062fb07fbc341aa147945767f4f0cd"
+          }
+        ]
+      },
+      "bytes": 1430,
+      "sha256": "1f5b373484d58148b8519947c7a5f8ab24d28395d0ffc0f123af186cd8b8ca49"
+    },
+    "endow-blade": {
+      "file": "endow-blade.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 128,
+      "h": 128,
+      "fps": 1,
+      "u": 1,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/str?file=enc_fire",
+        "sha256": "f0aa79155944b14161c6ed25de474ddcdafab95cb5f443be6d52dc5273cf7f36",
+        "dependencies": [
+          {
+            "path": "enc_fire.str",
+            "url": "https://assets.latam-tools.com.br/effect/str?file=enc_fire",
+            "bytes": 11196,
+            "sha256": "f0aa79155944b14161c6ed25de474ddcdafab95cb5f443be6d52dc5273cf7f36"
+          },
+          {
+            "path": "invenom_ring.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=invenom_ring.bmp",
+            "bytes": 13654,
+            "sha256": "7f74bc8ac1cbe2bd32075e4ae6f902c24ce0b728ed8dfc2108a88138fcb2ed31"
+          }
+        ]
+      },
+      "bytes": 9516,
+      "sha256": "b069e8f6b48394bb3c05c9a3bbb53ba092f597a7504aa0925d46fe45ee5c5dd0"
+    },
+    "focus-deadly": {
+      "file": "focus-deadly.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 28,
+      "h": 25,
+      "fps": 1,
+      "u": 1,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/texture?file=heart_2.bmp",
+        "sha256": "ca0ddac3dde8350328e94559101268cc3d87540dc99b5c9f9aaf2c10048e6dcf",
+        "dependencies": [
+          {
+            "path": "heart_2.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=heart_2.bmp",
+            "bytes": 842,
+            "sha256": "ca0ddac3dde8350328e94559101268cc3d87540dc99b5c9f9aaf2c10048e6dcf"
+          }
+        ]
+      },
+      "bytes": 680,
+      "sha256": "c0508c5e4982100795838b2abc953087c99d567d7b9364a45b36ba6b5a7f373a"
+    },
+    "song-of-bravery": {
+      "file": "song-of-bravery.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 32,
+      "h": 32,
+      "fps": 1,
+      "u": 1,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/texture?file=spell_01.bmp",
+        "sha256": "900cb3c6b6067cde02814d7b98fc2983611ab735abc48c52f44acc56eacaffdb",
+        "dependencies": [
+          {
+            "path": "spell_01.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=spell_01.bmp",
+            "bytes": 172,
+            "sha256": "900cb3c6b6067cde02814d7b98fc2983611ab735abc48c52f44acc56eacaffdb"
+          }
+        ]
+      },
+      "bytes": 92,
+      "sha256": "ba2f1072de69eec1fd672f66469ab1c895e428e024d46eaf245839b10939aa0e"
     }
   }
 }

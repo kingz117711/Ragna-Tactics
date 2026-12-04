@@ -1,11 +1,12 @@
 // Local, browser-only sound for already resolved combat cues. The simulation
 // never loads or waits for audio, and effects from other maps are not replayed.
+import {customCombatAudioCatalog} from './custom-combat-audio.js';
 import verifiedSkills from './ro-combat-audio-catalog.json' with {type:'json'};
 
 const ASSET_ROOT = '/assets/ro-combat-audio/';
 const DEFAULT_VOLUME = 0.35;
 const NORMAL = 'normal-attack';
-const ALIASES = { heal_crusader: 'heal', blessing_priest: 'blessing' };
+const ALIASES = { heal_crusader: 'heal', blessing_priest: 'blessing', sn_magnum:'magnum_break' };
 const audioId = id => Object.hasOwn(ALIASES, id) ? ALIASES[id] : id;
 const CORE_SAMPLES = Object.freeze({
   [NORMAL]: [['attack_sword.wav', 0, .63], ['_hit_sword.wav', .045, .48]],
@@ -15,14 +16,20 @@ const CORE_SAMPLES = Object.freeze({
   heal: [['_heal_effect.wav', 0, .85]],
   blessing: [['ef_blessing.wav', 0, .9]],
 });
-const SAMPLES = Object.freeze({
+const ORIGINAL_SAMPLES = Object.freeze({
   ...Object.fromEntries(Object.entries(verifiedSkills).map(([id, {samples}]) =>
     [id, samples.map(({file, delay, gain}) => [file, delay, gain])])),
   ...CORE_SAMPLES,
 });
+const SAMPLES = Object.freeze({
+  ...Object.fromEntries(Object.entries(customCombatAudioCatalog).map(([id,{samples}])=>
+    [id,samples.map(({file,delay,gain})=>[file,delay,gain])])),
+  ...ORIGINAL_SAMPLES,
+});
+export const hasOriginalCombatAudio = id => Object.hasOwn(ORIGINAL_SAMPLES, audioId(id));
 const filesFor = routes => Object.freeze([...new Set(Object.values(routes).flat().map(([file]) => file))]);
 const coreFiles = filesFor(CORE_SAMPLES);
-export const combatAudioFiles = filesFor(SAMPLES);
+export const combatAudioFiles = filesFor(ORIGINAL_SAMPLES);
 export const hasCombatAudio = id => Object.hasOwn(SAMPLES, audioId(id));
 
 export function combatAudioCue(effect, mapId) {

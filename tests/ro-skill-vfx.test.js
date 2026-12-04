@@ -45,7 +45,7 @@ test('every native skill effect points to its selected original source-derived b
     assert.ok((origin.repo&&origin.commit&&origin.blob)||originalPatch||clientArchive,key);
     assert.ok(book.n>0&&book.n<=book.cols*book.rows,key);
   }
-  assert.equal(nativeSkill('gun_fullbuster'),null,'shared legacy rapidShot does not borrow the Rapid Shower atlas');
+  assert.equal(nativeSkill('gun_fullbuster').book,'full-buster','Full Buster retains its own native ACT');
   assert.equal(nativeSkill('cross_impact').book,'cross-impact-source-art','Cross Impact is not Ninja Cross Slash');
 });
 

@@ -2,7 +2,7 @@
 
 Verified original Ragnarok animations or source components, checked against all playable active skills. Passive and gallery-only effects are excluded. Original components may have timing or placement adapted for Ragna Tactics. The separate [visual and sound gap list](RO-FX-REMAINING.md) shows what is still missing.
 
-107 of 196 active skills have an original-art route.
+This is the archive baseline. See the [runtime audit](RO-FX-REMAINING.md) for current figures.
 
 ## Original-art routes
 

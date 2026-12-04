@@ -1,5 +1,6 @@
 import {METEOR_FALL} from './meteor-storm.js';
-import {RoSkillVfx} from './ro-skill-vfx.js';
+import {drawCustomSkillFx} from './custom-skill-fx.js';
+import {RoSkillVfx,rollingCutterDirection} from './ro-skill-vfx.js';
 import { drawDamageFloat, isDamageFloat } from './damage-floats.js';
 import {pronteraVisualProfile,foregroundOpacity,pronteraFightSightlines,actorOcclusionRect,stepForegroundOpacity} from './prontera-visuals.js';
 import { TerrainSurface } from './terrain-mesh.js';
@@ -625,6 +626,13 @@ export class Renderer {
     this.hits = [];
     const revealMobs = pronteraFightSightlines(this.mapId);
     const reveal = (pronteraVisualProfile(this.mapId) || revealMobs) ? [] : null;
+    const spins=new Map();
+    if(!this.reducedMotion.matches)for(const e of s.effects){
+      if(e.mapId===this.mapId&&e.nativeFx?.id==='rolling_cutter'&&e.nativeFx.casterId!=null){
+        const age=(e.life0??1.1)-e.life+frameRemainder;
+        if(age>=0&&age<e.nativeFx.duration)spins.set(e.nativeFx.casterId,age);
+      }
+    }
     const present = new Set();
     for (const entry of entities) {
       if(entry.door){
@@ -691,7 +699,8 @@ export class Renderer {
       const elapsedMs = Math.max(0, (nowTime - (stance === 'attack' ? current.swungAt : current.started)) * 1000);
       const ms = animationElapsedMs(stance, elapsedMs, swingMs);
       const unitScale = hero ? FIELD_SPRITE_SCALE : FIELD_SPRITE_SCALE * (isBossUnit ? 1.24 : isMiniBossUnit ? 1.18 : isEliteUnit ? 1.12 : 1);
-      const frame = hero ? this.sprites.hero(ctx,c,ms,stance,c.direction,FIELD_SPRITE_SCALE)
+      const facing=spins.has(c.id)?rollingCutterDirection(c.direction,spins.get(c.id)):c.direction;
+      const frame = hero ? this.sprites.hero(ctx,c,ms,stance,facing,FIELD_SPRITE_SCALE)
         : this.sprites.monster(ctx,c,ms,unitScale,stance);
       const idleHeight=hero ? 86 : this.sprites.index.monsters[MONSTERS[c.kind].sprite].idleHeight;
       const barY = -idleHeight*unitScale-6;
@@ -815,10 +824,15 @@ export class Renderer {
       if(elapsed<0||(e.kind==='skill-combo'&&elapsed>=lifetime))continue;
       const age=clamp(elapsed,0,lifetime);
       if(e.kind==='meteor-impact'){this.drawMeteorStage(e,age,true);continue;}
+      if(e.customFx){
+        const p=this.screen(e.customFx),from=this.screen(e.customFx.from);
+        if(p.x>=-220&&p.x<=this.width+220&&p.y>=-100&&p.y<=this.height+220)
+          drawCustomSkillFx(ctx,e.customFx.id,{...p,from,elapsed:age,camera:clamp(z/.42,.55,1.55),reduced});
+      }
       if (e.nativeFx) {
         const p=this.screen(e.nativeFx);
         if(p.x>=-220 && p.x<=this.width+220 && p.y>=-100 && p.y<=this.height+220)
-          this.roSkillVfx.draw(ctx,e.nativeFx.id,p,age,z,reduced,e.id,e.nativeFx.hits,e.nativeFx.from?this.screen(e.nativeFx.from):null);
+          this.roSkillVfx.draw(ctx,e.nativeFx.id,p,age,z,reduced,e.id,e.nativeFx.hits,(e.nativeFx.from??e.nativeFx.toward)?this.screen(e.nativeFx.from??e.nativeFx.toward):null);
         if(e.kind==='fx'||age>=EFFECT_LIFETIME)continue;
       }
       if (e.kind === 'fx') { if (e.fx) this.drawSkillFx(this.screen(e), e.fx, age * (EFFECT_LIFETIME / lifetime), z); continue; }

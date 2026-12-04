@@ -610,14 +610,6 @@
       "clientWav": "effect/sage_spell breake.wav"
     },
     {
-      "file": "sh-beast-ef_su_powerofflock.wav",
-      "bytes": 49134,
-      "sha256": "818390f93c776b27525626adeec4d3108675029d53dbe98f82c30d67937eaf6e",
-      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2Fsu_powerofflock",
-      "clientWav": "effect/su_powerofflock.wav",
-      "archive": "RagAssets GRF audio gateway"
-    },
-    {
       "file": "song-of-bravery-ef288-intro.wav",
       "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2F%C2%BA%C3%AA%C2%B6%C3%B3%C2%B1%C3%A2%C3%80%C3%87%20%C2%BD%C3%83",
       "sha256": "e43386308d8936646d305e718868a0e09effabe86e1b6128635c021aa391b4ab",
@@ -731,6 +723,134 @@
       "sha256": "bb665a23aa96c0afdc85e53ff950fb87034fce0b84e3759ee1a7a018cf799a00",
       "url": "https://grf.robrowser.com/data/wav/wug_strike.wav",
       "clientWav": "wug_strike.wav"
+    },
+    {
+      "file": "joint-beat-400.wav",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2F%C2%BA%C3%B1%C3%86%C2%AE%20%C3%81%C2%B6%C3%80%C3%8E%C3%86%C2%AE",
+      "clientWav": "effect/ºñÆ® Á¶ÀÎÆ®.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "bytes": 39800,
+      "sha256": "a0e9d625ee5d6500aac7bdc9c64a8c8802c840308a1ee70c19d295499e8b1ad7"
+    },
+    {
+      "file": "hundred-spear-723.wav",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=hundred",
+      "clientWav": "hundred.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "bytes": 27142,
+      "sha256": "cd1ca76738ca225e266c4a322ede50b45d87a6b781e79096aee2867be557b791"
+    },
+    {
+      "file": "black_maximize_power_circle.wav",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2Fblack_maximize_power_circle",
+      "clientWav": "effect/black_maximize_power_circle.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "bytes": 36048,
+      "sha256": "f97c1b5424599b0ad5b21153b47a9e64ded8a52f43fc5bfb092d984dbd805751"
+    },
+    {
+      "file": "black_maximize_power_sword.wav",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2Fblack_maximize_power_sword",
+      "clientWav": "effect/black_maximize_power_sword.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "bytes": 18864,
+      "sha256": "afe60778808b0917f3867a6618ed0140fd6e84824a3c30bcc04aecd6fa1c41a6"
+    },
+    {
+      "file": "black_maximize_power_sword_bic.wav",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2Fblack_maximize_power_sword_bic",
+      "clientWav": "effect/black_maximize_power_sword_bic.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "bytes": 31264,
+      "sha256": "fd178d34501243a2f92c4c2a49420802358730185de8aa0abbc57aafa7275c14"
+    },
+    {
+      "file": "tornado-kick-435.wav",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2FT_%ED%9A%8C%EC%98%A4%EB%A6%AC%EC%B0%A8%EA%B8%B0",
+      "clientWav": "effect/T_회오리차기.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "bytes": 32876,
+      "sha256": "79a60ad1ce55c13435cc88c39408d79ddbe2d2f7b0bbba8553918dffbfe39df0"
+    },
+    {
+      "file": "soul-link-503.wav",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2FT_%EC%BA%90%EC%8A%A4%ED%8C%85",
+      "clientWav": "effect/T_캐스팅.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "bytes": 147564,
+      "sha256": "10349d123743034f3b4b3911f9793da3e0d180bbc2a100f0ffcfd3831357a467"
+    },
+    {
+      "file": "focus-deadly-293-intro.wav",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2F%C3%87%C3%A0%C2%BF%C3%AE%C3%80%C3%87",
+      "clientWav": "effect/Çà¿îÀÇ.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "sourceSha256": "b7003971fc310cbe070897506a823c74a80efbc9a7433cfcd65e1c9c0e4ec939",
+      "sourceBytes": 1319044,
+      "transform": {
+        "kind": "excerpt",
+        "inSeconds": 0,
+        "outSeconds": 3.2,
+        "fadeOutSeconds": 0.35
+      },
+      "bytes": 141236,
+      "sha256": "356ff5309448c7740a7e97c75572482766d824b4b314397c4eaea54fcc15ee9f"
+    },
+    {
+      "file": "sacrifice-paladin-366.wav",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2F%EC%84%B8%ED%81%AC%EB%A6%AC%ED%8C%8C%EC%9D%B4%EC%8A%A4",
+      "clientWav": "effect/세크리파이스.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "bytes": 55556,
+      "sha256": "b958f83954ea03e235589ac9510e4923c121736a734cc33e0e6d322699725a0a"
+    },
+    {
+      "file": "arrowstorm.wav",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=arrowstorm",
+      "clientWav": "arrowstorm.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "bytes": 18828,
+      "sha256": "fb5360cdd638725db127efee1008187ccca0437abb92890e86e6401ac4e622b6"
+    },
+    {
+      "file": "chainlight.wav",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=chainlight",
+      "clientWav": "chainlight.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "bytes": 59400,
+      "sha256": "af9b4253861b2e7587cd889996961584b8ddac766c63f3e79e5bc1ab619ff106"
+    },
+    {
+      "file": "feintbomb.wav",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2Ffeintbomb",
+      "clientWav": "effect/feintbomb.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "bytes": 58306,
+      "sha256": "c29deb8fe22a98625a2ca0f8f17d5999eaa7740ca5d2287f96005f4d1d0a7666"
+    },
+    {
+      "file": "su_purring.wav",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=su_purring",
+      "clientWav": "su_purring.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "bytes": 68000,
+      "sha256": "7db893875f7dbf64ccd49084be94c56505ce1392ac6a18f020ba4dd2d9b823e1"
+    },
+    {
+      "file": "ef_hit4.wav",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2Fef_hit4",
+      "clientWav": "effect/ef_hit4.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "bytes": 15666,
+      "sha256": "e6d0c8bc98abcfbdb61cb805203e18e1bf92629b51f1002b72960052a7ac388a"
+    },
+    {
+      "file": "endow-fire-original.wav",
+      "bytes": 26686,
+      "sha256": "47d49f42c89ffdce0c31dbfe15c204267a1af03f5f7e6f8e70bf0e5213d82d32",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=_enemy_hit_wind1",
+      "clientWav": "_enemy_hit_wind1.wav",
+      "archive": "RagAssets GRF audio gateway"
     }
   ]
 }

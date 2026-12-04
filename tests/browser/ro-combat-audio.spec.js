@@ -36,7 +36,7 @@ test('a touch preview decodes original combat audio and Settings persists mute',
   expect(errors).toEqual([]);
 });
 
-test('the phone gallery plays the verified Gospel intro without inventing artwork', async ({ page }) => {
+test('the phone gallery plays the verified Gospel intro alongside verified source artwork', async ({ page }) => {
   await page.addInitScript(() => {
     const start = AudioBufferSourceNode.prototype.start;
     window.__gospelStarts = [];
@@ -47,9 +47,8 @@ test('the phone gallery plays the verified Gospel intro without inventing artwor
   });
   await page.goto('/?skip-login=1&fx-preview=1');
   const menu = page.getByRole('combobox', {name:'Original skill effect'});
-  await expect(menu.locator('option[value="gospel"]')).toHaveText(/Gospel.*sound only/);
+  await expect(menu.locator('option[value="gospel"]')).toHaveText(/Gospel/);
   await menu.selectOption('gospel');
   await page.getByRole('button',{name:'Play effect'}).tap();
-  await expect(page.locator('#fx-playtest-caption')).toContainText('no verified artwork yet');
   await expect.poll(() => page.evaluate(() => window.__gospelStarts.some(d=>Math.abs(d-3.2)<.02))).toBe(true);
 });

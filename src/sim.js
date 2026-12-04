@@ -1,4 +1,5 @@
 import {METEOR_GAP,METEOR_FALL,METEOR_RADIUS,SONIC_HIT_GAP,SONIC_COMBO_FINAL_LIFE,SONIC_HIT_LIFE,SONIC_VISUAL_SLASHES,meteorDamageShare,meteorLandingPoints,sonicDamageShares} from './meteor-storm.js';
+import {customSkillFx} from './custom-skill-fx.js';
 import {nativeFxCue,nativeSkill} from './ro-skill-vfx.js';
 import {fieldRespawnDelay} from './field-respawn.js';
 import {AREA_HUNTS,DENSITY_TRIAL,EXTRA_HUNT_PACKS,TRIPLE_DENSITY,areaSlotPoint,firstAreaSlot,firstTripleSlot,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
@@ -1671,10 +1672,10 @@ function move(c, target, speed, dt) {
 // Presentation-only record. `fx` names the flourish the renderer draws beneath
 // the floating text (see SKILLS[id].fx); nothing in the rules reads it back.
 function effect(s, mapId, x, y, text, kind = 'hit', fx = null, nativeFx = null, sound = null, presentation = null) {
-  const delay=presentation?.delay??0;
-  const life=delay+(presentation?.duration??(nativeFx ? Math.max(1.1,nativeFx.duration) : 1.1));
+  const delay=presentation?.delay??0, customFx=presentation?.customFx;
+  const life=delay+(presentation?.duration??(nativeFx||customFx ? Math.max(1.1,(nativeFx??customFx).duration) : 1.1));
   s.effects.push({ id: s.nextId++, mapId, x, y, text, kind, fx, life,
-    ...(nativeFx ? {nativeFx,life0:life} : {}), ...(sound ? {sound} : {}),
+    ...(nativeFx ? {nativeFx,life0:life} : {}), ...(customFx ? {customFx,life0:life} : {}), ...(sound ? {sound} : {}),
     ...(delay||presentation?.duration ? {delay,life0:life} : {}), ...(presentation?.lane === undefined ? {} : {lane:presentation.lane}),
     ...(presentation?.skillCrit ? {skillCrit:true} : {}) });
   if (s.effects.length > 70) s.effects.shift();
@@ -2169,7 +2170,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       ally.buffAtk = Math.min(0.5, Math.max(ally.buffAtk || 0, bonus));
       recordSupport(s, c, ally);
       const native=nativeSkill(def.id)?.recipient ? nativeFxCue(def.id,c,ally) : null;
-      effect(s, c.mapId, ally.x, ally.y, '+ATK', 'skill', native?null:def.fx, native);
+      effect(s, c.mapId, ally.x, ally.y, '+ATK', 'skill', native||customSkillFx(def.id)?null:def.fx, native);
     }
     if (def.shape === 'summon' && def.summon) {
       c.summon = { kind: def.summon, remaining: SUMMON_LIFETIME, power: 0.3 + rank * 0.06 };
@@ -2258,7 +2259,10 @@ function finishCast(s, c, def, rank, cost, stance, impact = null, hits = 1) {
   c.stance = stance;
   const route=nativeSkill(def.id);
   const native=route?.recipient||def.id==='meteor_storm'?null:nativeFxCue(def.id,c,impact,hits);
-  effect(s, c.mapId, c.x, c.y, def.name, 'skill', route?null:def.fx, native,def.id);
+  const custom=route?null:customSkillFx(def.id);
+  const at=(custom?.anchor==='target'?impact:c)||c;
+  const customFx=custom?{id:def.id,x:at.x,y:at.y,from:{x:c.x,y:c.y},duration:custom.duration}:null;
+  effect(s, c.mapId, c.x, c.y, def.name, 'skill', route||custom?null:def.fx, native,def.id,customFx?{customFx}:null);
 }
 // The cast the AI should try next. Learned skills in the active slots come first,
 // then the build rotation's own family skills, then the legacy class rotation.
@@ -2399,7 +2403,7 @@ function useSkill(s, c, target, manual = false) {
     if (ready) {
       c.cast = { remaining: st.castTime, total: st.castTime, targetId: target?.id || null, skill: ready.def.name };
       c.status = 'fighting'; c.stance = 'idle';
-      effect(s, c.mapId, c.x, c.y, 'Casting ' + ready.def.name, 'cast', nativeSkill(ready.def.id)?null:ready.def.fx);
+      effect(s, c.mapId, c.x, c.y, 'Casting ' + ready.def.name, 'cast', (nativeSkill(ready.def.id)||customSkillFx(ready.def.id))?null:ready.def.fx);
       return true;
     }
     const supportCast = roleOf(c) === 'support' && !st.element;
