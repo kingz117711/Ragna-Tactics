@@ -1,3 +1,4 @@
+import {createManualHotbar} from './manual-hotbar-ui.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
@@ -105,6 +106,16 @@ function saveChatUi() {
 $('atlas-count').textContent = ATLAS_SIZE + ' destinations';
 let toastTimer, accumulator = 0, lastTime = performance.now(), lastUI = 0, lastMinimap = 0, lastSave = performance.now(), inspectorKey = '', lastMapSig = null;
 const modal = $('modal');
+const manualActor=()=>state&&renderer?selectedCharacters().find(c=>c.mapId===renderer.mapId&&c.hp>0)??null:null;
+const manualHotbar=createManualHotbar({
+  state:()=>state,actor:manualActor,mapId:()=>renderer?.mapId,
+  canUse:()=>ready&&writable&&!settling&&!mapTransition&&!modal.open&&!workspaceOpen&&$('auto-popover').hidden,
+  issue,lockedEnemy:unit=>lockedEnemyFor(unit),rememberEnemy:(c,id)=>rememberManualEnemy(c,state.maps[c.mapId]?.monsters.find(m=>m.id===id)),notify:toast,refresh:renderUI,
+  clearOrder:()=>{orderMode=null;},
+  showAssign:(c,content)=>showModal('Manual skill shortcuts',content+modalError,c.name+' · HOTBAR'),
+});
+function consumeManualAim(point,enemy,hero){return manualHotbar.consume(point,enemy,hero);}
+
 const HUB_GROUPS = [
   [['merchant', 'Merchant'], ['bag', 'Guild Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
   [['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Guild']],
@@ -118,6 +129,7 @@ function hubMarkup(activeId) {
 function html(id, content) { const el = $(id); if (el && el.innerHTML !== content) el.innerHTML = content; }
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500); }
 function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) {
+  manualHotbar.cancel();
   closeAutoBattle();
   const wasOpen = modal.open;
   const prevHub = currentHubTab;
@@ -494,6 +506,7 @@ function setMapTransition(id) {
 function switchMap(id) {
   if (!Object.hasOwn(MAPS, id)) return;
   if (renderer.mapId !== id) {
+    manualHotbar.cancel();
     pointer = null; minimapGesture = null; previewPointer = null; hovered = null;
     setMapTransition(id);
   }
@@ -516,6 +529,7 @@ function renderUI() {
   $('bounty-button').textContent = !contracts.length ? 'Bounties ↗' : ready ? `Claim ${ready} contract${ready > 1 ? 's' : ''} ↗` : `Contracts · ${contracts.length}/${MAX_CONTRACTS}`;
   if (modal.open && $('bounty-board')) bountyBoard({ refresh: true });
   renderFieldConsole(units.length === 1 ? units[0] : null);
+  manualHotbar.render();
   $('location-count').textContent = Object.keys(MAPS).length + ' locations';
   if (modal.open && $('monitor-content')) updateMonitor();
   if (modal.open && $('character-vitals')) updateCharacterVitals();
@@ -545,7 +559,7 @@ function renderUI() {
   if (autoButton) autoButton.dataset.active = String(!!units.length && units.every(c => c.autoBattle?.enabled !== false));
   $('hunt-tools').hidden = orderMode !== 'rally';
   $('order-instruction').textContent = orderMode === 'rally' ? 'Tap the centre of your hunting area · Esc to cancel' : 'Choose a destination · Esc to cancel';
-  $('battlefield').style.cursor = orderMode ? 'crosshair' : hovered ? 'pointer' : 'grab';
+  $('battlefield').style.cursor = orderMode || manualHotbar.currentAim() ? 'crosshair' : hovered ? 'pointer' : 'grab';
   $('roster-count').textContent = `${state.characters.length} / 5`;
   const focusedPartyMember = document.activeElement?.matches('.party-member') ? document.activeElement.dataset.character : null;
   html('party-overview', partyCards());
@@ -1182,6 +1196,7 @@ function openCharacterPage(page, id) {
 }
 const workspacePages = [['overview','Overview'],['gear','Gear'],['skills','Skills'],['stats','Stats'],['jobs','Job']];
 function setWorkspace(open) {
+  if(open)manualHotbar.cancel();
   const panel = $('adventurer-panel');
   const wasOpen = workspaceOpen;
   workspaceOpen = open;
@@ -1352,6 +1367,7 @@ function workspaceSkills(c) {
     ['passive', `Passives (${catalog.filter(([, d]) => d.shape === 'passive').length})`],
   ];
   return `<div class="workspace-section workspace-skills-body">
+    <button type="button" class="workspace-manual-skills" data-workspace-detail="manual-hotbar">Edit manual skill shortcuts</button>
     ${comboPlanner(c, { targetSlot: selectedComboSlot, targetBuffSlot: selectedBuffSlot })}
     <div class="skill-cast-banner ${castInfo.instant ? 'is-instant' : ''}">
       <div>
@@ -2642,7 +2658,7 @@ document.addEventListener('click', event => {
       pendingJob=null;
       issue({type:'promote',ids:[c.id],job});
     } else if (data.workspaceTrain) issue({type:'technique-train',skillId:data.workspaceTrain,ids:[c.id]},{quiet:true});
-    else if (data.workspaceDetail) ({equipment,skills:()=>characterSkills(c),attributes,advance:()=>advanceJob(c.id),rename,builds:buildBook,spellbook})[data.workspaceDetail]();
+    else if (data.workspaceDetail) ({equipment,skills:()=>characterSkills(c),attributes,advance:()=>advanceJob(c.id),rename,builds:buildBook,spellbook,'manual-hotbar':()=>c&&manualHotbar.openEditor(c)})[data.workspaceDetail]();
     return;
   }
   const fieldOrderButton = event.target.closest('[data-individual-order]');
@@ -2976,7 +2992,32 @@ $('import-file').onchange = async event => {
     $('confirm-import').onclick = async () => { closeModal(); state = loaded.state; selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
   } catch (err) { toast(err.message); }
 };
-let pointer = null;
+let pointer = null, manualEnemyLock=null;
+
+// This UI lock is separate from the simulator's auto-picked target, so a
+// right-click move can clear chase state without clearing deliberate aim.
+function rememberManualEnemy(unit,enemy){
+  if(!unit||unit.hp<=0||!unit.mapId||unit.order==='retreat'||!enemy||enemy.hp<=0||
+      !state.characters.includes(unit)||!state.maps[unit.mapId]?.monsters.includes(enemy))return false;
+  if(manualEnemyLock?.state!==state||manualEnemyLock.mapId!==unit.mapId||manualEnemyLock.id!==enemy.id){
+    manualEnemyLock={id:enemy.id,mapId:unit.mapId,ids:new Set(),state};
+  }
+  manualEnemyLock.ids.add(unit.id);
+  return true;
+}
+function liveManualEnemy(){
+  const lock=manualEnemyLock;
+  if(!lock)return null;
+  const enemy=lock.state===state&&state.maps[lock.mapId]?.monsters.find(m=>m.id===lock.id&&m.hp>0);
+  if(!enemy)manualEnemyLock=null;
+  return enemy||null;
+}
+function lockedEnemyFor(unit){
+  const lock=manualEnemyLock;
+  if(!lock||!unit||unit.hp<=0||unit.mapId!==lock.mapId||unit.order==='retreat'||!lock.ids.has(unit.id))return null;
+  return liveManualEnemy();
+}
+
 const canvas = $('battlefield');
 function floorPointAt(x,y,pointerType){
   const raw=renderer.world(x,y),b=mapBounds(renderer.mapId);
@@ -2992,13 +3033,15 @@ canvas.addEventListener('pointerdown', event => {
   if (!ready || mapTransition) return;
   // One deliberate gesture at a time, bound to the pointer that started it: a
   // second finger or stray hover must never hijack or restart an active drag.
-  if (pointer) return;
+  if (pointer || ![0,2].includes(event.button)) return;
   pointer = { down: true, id: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, button: event.button, moved: false, shift: event.shiftKey };
   // Closing the tactics pane on pointerdown can resize the canvas before release.
   // Keep the floor the user pressed, rather than a newly shifted surface.
   const rect=canvas.getBoundingClientRect();
   pointer.floor=floorPointAt(event.clientX-rect.left,event.clientY-rect.top,event.pointerType);
   pointer.mapId=renderer.mapId;
+  pointer.slop=event.pointerType==='touch'?9:5;
+  if(event.button===0&&!orderMode)pointer.picks=renderer.pickActors(event.clientX-rect.left,event.clientY-rect.top,event.pointerType);
   try { canvas.setPointerCapture(event.pointerId); } catch { /* best-effort: the window handlers below still end the gesture */ }
   canvas.focus({ preventScroll: true });
 });
@@ -3008,7 +3051,7 @@ canvas.addEventListener('pointermove', event => {
   previewPointer = { x, y };
   hovered = renderer.hit(x, y)?.id || null;
   if (pointer?.down && pointer.id === event.pointerId && pointer.button === 0) {
-    if (Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY) > 5) pointer.moved = true;
+    if (Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY) > pointer.slop) pointer.moved = true;
     if (pointer.moved) renderer.pan(event.clientX - pointer.x, event.clientY - pointer.y);
     pointer.x = event.clientX; pointer.y = event.clientY;
   }
@@ -3016,18 +3059,42 @@ canvas.addEventListener('pointermove', event => {
 canvas.addEventListener('pointerup', event => {
   if (!pointer || pointer.id !== event.pointerId || !ready || mapTransition) return;
   const press = pointer; pointer = null;
-  if (press.moved) return;
-  const r = canvas.getBoundingClientRect(), x = event.clientX - r.left, y = event.clientY - r.top, hit = renderer.hit(x, y);
-  if (orderMode || event.button === 2) {
-    const p=press.mapId===renderer.mapId?press.floor:floorPointAt(x,y,event.pointerType);
+  if (press.moved||press.mapId!==renderer.mapId||press.button!==event.button||
+      Math.hypot(event.clientX-press.startX,event.clientY-press.startY)>press.slop) return;
+  const r = canvas.getBoundingClientRect(), x = event.clientX - r.left, y = event.clientY - r.top;
+  if(x<0||y<0||x>=r.width||y>=r.height)return;
+  const p=press.floor;
+  if (orderMode || press.button === 2) {
     const ids = state.characters.filter(c => selected.has(c.id) && c.mapId === renderer.mapId).map(c => c.id);
     if (issue({ type: orderMode || 'move', radius: Number(radiusControl.value), mapId: renderer.mapId, point: p, ids }, { quiet: true })) {
       acknowledgePoint(event);
       orderMode = null;
     }
-  } else if (renderer.worldGateHit(x, y)) openWorldGate();
-  else if (hit?.hero) setSelection(hit.id, press.shift || multiSelect);
-  else if (hit) { const ids = state.characters.filter(c => selected.has(c.id) && c.mapId === renderer.mapId).map(c => c.id); if (issue({ type: 'focus', targetId: hit.id, ids }, { quiet: true })) acknowledgePoint(event); }
+  } else {
+    // Keep a living actor that the visible pixels matched at press. It may
+    // have animated or moved out from under the short release gesture.
+    const monsters=state.maps[renderer.mapId]?.monsters||[];
+    const enemyFor=pick=>pick&&monsters.find(m=>m.id===pick.id&&m.hp>0);
+    const heroFor=pick=>pick&&state.characters.find(c=>c.id===pick.id&&c.mapId===renderer.mapId);
+    const release=renderer.pickActors(x,y,event.pointerType);
+    const enemy=enemyFor(press.picks?.enemy)||enemyFor(release.enemy);
+    const hero=heroFor(press.picks?.hero)||heroFor(release.hero);
+    const hit=(press.picks?.primary?.hero?heroFor(press.picks.primary):enemyFor(press.picks?.primary)) ||
+      (release.primary?.hero?heroFor(release.primary):enemyFor(release.primary));
+    if(consumeManualAim(p,enemy,hero)){renderUI();return;}
+    if (renderer.worldGateHit(x,y)) openWorldGate();
+    else if (hit && !monsters.includes(hit)) setSelection(hit.id,press.shift||multiSelect);
+    else if (hit) {
+      const owners=selectedCharacters().filter(c=>c.mapId===renderer.mapId&&c.hp>0&&c.order!=='retreat');
+      if(owners.length){
+        for(const c of owners)rememberManualEnemy(c,hit);
+        // An in-flight deliberate movement order must not be replaced by chase.
+        const ids=owners.filter(c=>c.order!=='move'||!c.destination).map(c=>c.id);
+        if(ids.length)issue({type:'focus',targetId:hit.id,ids},{quiet:true});
+        acknowledgePoint(event);
+      }
+    }
+  }
   renderUI();
 });
 canvas.addEventListener('pointerleave', () => { previewPointer = null; });
@@ -3143,6 +3210,7 @@ function closeAutoBattle({ focus = false } = {}) {
 function autoBattleDialog() {
   const popover = $('auto-popover');
   if (!popover.hidden) { closeAutoBattle({focus:true}); return; }
+  manualHotbar.cancel();
   const units = selectedCharacters();
   if (!units.length) return toast('Select adventurers first.');
   const settings = units[0].autoBattle || { enabled:true, target:'all', radius:32, wholeMap:false, standing:false };
@@ -3196,14 +3264,22 @@ function autoRangePreview() {
 }
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !$('auto-popover').hidden) { closeAutoBattle({focus:true}); event.preventDefault(); return; }
-  if (!ready || modal.open || event.ctrlKey || event.metaKey || event.altKey || ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName)) return;
+  if (!ready || modal.open || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
+      event.target?.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target?.tagName)) return;
+  if(!event.shiftKey&&manualHotbar.key(event)){event.preventDefault();return;}
   const key = event.key.toLowerCase();
   if (key === 'escape') {
+    if(manualHotbar.cancel()){event.preventDefault();renderUI();return;}
+    const actor=manualActor();
+    if(!workspaceOpen&&actor?.cast?.kind==='manual-skill'){
+      if(issue({type:'manual-skill-cancel',ids:[actor.id],mapId:renderer.mapId},{quiet:true}))event.preventDefault();
+      return;
+    }
     if (activeMapRegion) { closeMapRegion({ focus: true }); event.preventDefault(); return; }
     if (workspaceOpen) setWorkspace(false); else orderMode = null;
   }
   else if (key === 'c') { setWorkspace(!workspaceOpen); }
-  else if (key === 'm') orderMode = 'move';
+  else if (key === 'm') { manualHotbar.cancel();orderMode = 'move'; }
   else if (key === 'f') renderer.fit();
   else if (key === 'g') $('find-unit').click();
   else if (key === '+' || key === '=') renderer.zoom(1.15);
@@ -3239,7 +3315,16 @@ function frame(now) {
   const fieldReady = !mapTransition || (art?.id === mapTransition && art.status !== 'loading');
   if (fieldReady) {
     const preview = orderMode === 'rally' && previewPointer ? renderer.world(previewPointer.x, previewPointer.y) : null;
+    const aim=manualHotbar.currentAim();
+    renderer.manualGroundAim=aim?.mode==='ground'&&previewPointer
+      ? {point:renderer.world(previewPointer.x,previewPointer.y),radius:SKILLS[aim.skillId]?.radius||2.6} : null;
+    if(renderer.manualGroundAim&&!onFloor(renderer.mapId,renderer.manualGroundAim.point))renderer.manualGroundAim=null;
     renderer.autoBattlePreview = autoRangePreview();
+    // Check even if the owner is currently deselected, so a re-spawn using
+    // the same encounter ID cannot revive a previously dead lock.
+    const locked=liveManualEnemy();
+    renderer.lockedEnemyId=locked&&locked.mapId===renderer.mapId&&state.characters.some(c=>
+      selected.has(c.id)&&c.mapId===locked.mapId&&c.hp>0&&c.order!=='retreat'&&manualEnemyLock.ids.has(c.id))?locked.id:null;
     renderer.draw(state, selected, hovered, accumulator, preview && { ...preview, radius: Number(radiusControl.value) }, elapsed);
     if (mapTransition || now - lastMinimap >= 100) {
       renderer.drawMinimap($('minimap'), state, selected);

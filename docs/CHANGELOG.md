@@ -1,5 +1,11 @@
 # Changelog
 
+## Manual combat controls playtest
+
+- Four active-character shortcuts (1–4) and a second row that expands upward (F1–F4). Learned skills can be bound separately from Auto-Combo, with a saved loadout per adventurer.
+- Click a monster to lock it, or arm a skill and aim. Enemy and ally skills use the exact target; ground skills use the marked point; self skills cast directly. Esc cancels aim or a manual windup. Shortcuts do not trigger while typing.
+- Use visible sprite pixels and consistent tie-breaking for clustered actors. A target lock no longer interrupts an explicit Move order. Manual walking smooths unnecessary turns and shows its floor-checked route.
+
 ## Faster regular respawns and longer miniboss cooldowns
 
 - Regular mobs and elites respawn in 3–6 seconds; field minibosses respawn after five minutes. MVP and dedicated boss rules are unchanged. Old saves keep any cooldown already in progress.

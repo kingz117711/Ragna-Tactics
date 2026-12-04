@@ -246,7 +246,7 @@ export class Sprites {
     ctx.save(); ctx.scale(scale, scale); ctx.imageSmoothingEnabled = false;
     ctx.drawImage(frame.canvas, frame.left, frame.top);
     ctx.restore();
-    return {left:frame.left*scale, top:frame.top*scale, width:frame.canvas.width*scale, height:frame.canvas.height*scale};
+    return {left:frame.left*scale, top:frame.top*scale, width:frame.canvas.width*scale, height:frame.canvas.height*scale, sprite:{image:frame.canvas,x:0,y:0,width:frame.canvas.width,height:frame.canvas.height}};
   }
   // The death pose is the client's native ACT action 64 + direction. Load only
   // the outfits currently needed; callers retain an accessible marker until ready.
@@ -271,7 +271,7 @@ export class Sprites {
     const frame = this.heroFrame(job, c.sex, route, body, null, action.frames[0], null);
     ctx.save(); ctx.scale(scale, scale); ctx.imageSmoothingEnabled = false;
     ctx.drawImage(frame.canvas, frame.left, frame.top); ctx.restore();
-    return {left:frame.left*scale, top:frame.top*scale, width:frame.canvas.width*scale, height:frame.canvas.height*scale};
+    return {left:frame.left*scale, top:frame.top*scale, width:frame.canvas.width*scale, height:frame.canvas.height*scale, sprite:{image:frame.canvas,x:0,y:0,width:frame.canvas.width,height:frame.canvas.height}};
   }
   monsterAttackMs(mob) {
     const record = this.index?.monsters?.[MONSTERS[mob.kind]?.sprite];
@@ -301,7 +301,7 @@ export class Sprites {
     // Same pixel-to-world ratio for all imported monsters; do not normalize their heights.
     ctx.drawImage(atlas, frame.x, frame.y, frame.width, frame.height, frame.left * scale, frame.top * scale, frame.width * scale, frame.height * scale);
     ctx.restore();
-    return {left:frame.left*scale, top:frame.top*scale, width:frame.width*scale, height:frame.height*scale};
+    return {left:frame.left*scale, top:frame.top*scale, width:frame.width*scale, height:frame.height*scale, sprite:{image:atlas,x:frame.x,y:frame.y,width:frame.width,height:frame.height}};
   }
   portrait(c) {
     return this.cachedPortrait(c.job + c.sex, ctx => this.hero(ctx, c, 0, 'idle', 0, 1));

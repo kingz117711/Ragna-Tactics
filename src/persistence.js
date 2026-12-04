@@ -1,3 +1,4 @@
+import {manualHotbarSlots} from './manual-hotbar.js';
 import {MINIBOSS_RESPAWN_SECONDS} from './field-respawn.js';
 import {areaSlotPoint,huntSlotCount,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION,isNativeSection,migrateNativeSections} from './native-section-save.js';
@@ -9,7 +10,7 @@ import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
 import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
 import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, REGULAR_COMBAT_REVISION, priorMonsterMaxHp, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
-import { availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, ensureAreaDensity, areaMobDefaults, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
+import { manualSkillAim, availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, ensureAreaDensity, areaMobDefaults, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
 const validPet = pet => valid(pet && typeof pet === 'object' && typeof pet.uid === 'string' && /^p\d+$/.test(pet.uid) && PET_GRADES.includes(pet.grade) && PET_SPECIES.includes(pet.species));
@@ -167,6 +168,10 @@ export function validateState(s) {
       c.autoBuffs = [...new Set(c.autoBuffs.filter(id => typeof id === 'string' && isBuffSkill(id) && learnedActives.includes(id)))].slice(0, BUFF_SLOTS);
     }
     if (c.autoBuffEnabled !== undefined) valid(typeof c.autoBuffEnabled === 'boolean');
+    if(c.manualHotbar!==undefined){
+      valid(Array.isArray(c.manualHotbar)&&c.manualHotbar.length===8);
+      c.manualHotbar=manualHotbarSlots(c);
+    }
 
     if (c.buffTimer === undefined) c.buffTimer = 0;
     if (c.buffAtk === undefined) c.buffAtk = 0;
@@ -175,7 +180,14 @@ export function validateState(s) {
     valid(c.resurrectionReadyAt === undefined || finite(c.resurrectionReadyAt));
     if (c.cast === undefined) c.cast = null;
     valid(c.cast === null || (c.mapId && c.cast && finite(c.cast.remaining, 0, 10) && finite(c.cast.total, 0.01, 10) && text(c.cast.skill, 80) && (c.cast.targetId === null || /^m\d+$/.test(c.cast.targetId))));
-    if (c.cast?.kind !== undefined) valid(c.cast.kind === 'retreat' && c.order === 'retreat' && c.cast.targetId === null && c.cast.skill === 'Return to town');
+    if(c.cast?.kind==='manual-skill'){
+      const cast=c.cast, aim=manualSkillAim(c,cast.skillId), bounds=mapBounds(c.mapId);
+      valid(cast.mapId===c.mapId && c.order!=='retreat' && cast.remaining<=cast.total &&
+        aim && canLearnSkill(c.job,cast.skillId) && learnedRank(c,cast.skillId)>0 && cast.skill===SKILLS[cast.skillId]?.name);
+      valid(aim==='enemy'?typeof cast.targetId==='string':cast.targetId===null);
+      valid(aim==='ally'?typeof cast.allyId==='string'&&/^c[1-5]$/.test(cast.allyId):cast.allyId===undefined);
+      valid(aim==='ground'?cast.point&&finite(cast.point.x,-bounds.x,bounds.x)&&finite(cast.point.y,-bounds.y,bounds.y):cast.point===undefined);
+    }else if (c.cast?.kind !== undefined) valid(c.cast.kind === 'retreat' && c.order === 'retreat' && c.cast.targetId === null && c.cast.skill === 'Return to town');
     valid(c.refine === undefined || (Number.isInteger(c.refine) && finite(c.refine,0,REFINEMENT.length-1) && (!c.refine || c.equipment !== 'training')));
     valid(c.card == null || (c.equipment !== 'training' && own(CARDS, c.card)));
     // Schema-v1 saves predate per-character tactics; derive their settings from the saved preset.
