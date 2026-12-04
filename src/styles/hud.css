@@ -1810,6 +1810,10 @@ body.maps-collapsed .sidebar {
 .cat-friends .chat-tag { color: var(--chat-friends); }
 .cat-trade .chat-tag { color: var(--chat-trade); }
 
+.chat-channel-status { margin: 0 0 .25rem; padding-inline: .25rem; }
+.chat-line .chat-gm { color: #f7c957; font-weight: 750; }
+:root[data-theme="light"] .chat-line .chat-gm { color: #785600; }
+.chat-remove { font-size: .7em; padding: 0 .25em; margin-inline-start: .3em; }
 .chat-form,
 .friend-form {
   display: flex;

@@ -269,10 +269,11 @@
         <div class="chat-body">
           <div id="chat-filters" class="chat-filters" aria-label="Show in World"></div>
           <div id="chat-log" class="chat-log" aria-live="polite"></div>
+          <p id="chat-channel-status" class="chat-channel-status tiny muted" role="status"></p>
           <form id="chat-form" class="chat-form">
             <input id="chat-whisper-to" type="text" maxlength="20" placeholder="To…" autocomplete="off" hidden>
             <input id="chat-text" type="text" maxlength="200" placeholder="Message guild or world…" autocomplete="off" aria-label="Message">
-            <button class="primary" type="submit">Send</button>
+            <button class="primary" type="submit" id="chat-send">Send</button>
           </form>
           <form id="friend-form" class="friend-form" hidden>
             <div id="friend-list" class="friend-list"></div>

@@ -1,3 +1,4 @@
+import { createWorldFeed, WORLD_SCROLLBACK } from './world-chat.js';
 import {createCloudSaveGuard,farmProgressKey,savedProgressKey} from './cloud-save-progress.js';
 import {createManualHotbar} from './manual-hotbar-ui.js';
 import {mountReleasePrompt} from './release-watch.js';
@@ -18,7 +19,7 @@ import {onFloor,projectedFloorAt} from './dungeon-navigation.js';
 import { acknowledgePoint } from './feedback.js';
 import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js';
 import { gmPanel } from './gm.js';
-import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout } from './auth.js';
+import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout, cloudWorldFeed, cloudWorldPost, cloudWorldRemove } from './auth.js';
 import { renderLoginScreen, renderLoginLoading, poringRouteMarkup } from './login.js';
 import { pickPlayerSave, saveEnvelopeTime } from './player-save.js';
 import { accountCacheRealm } from './account-config.js';
@@ -92,7 +93,29 @@ function setUiTheme(next, { animate = true, persistPref = true } = {}) {
   return theme;
 }
 setUiTheme(displaySettings.theme, { animate: false, persistPref: false });
-// Chat layout and filters are per device, like display settings. Messages themselves live in the save.
+// Chat layout is per device. Local notes live in the save; the shared feed does not.
+let liveWorldChat = false, worldPollTimer = null, sendingWorldMessage = false;
+const worldNetwork = (url, options) => fetch(url, {...options, signal:AbortSignal.timeout(8000)});
+const worldFeed = createWorldFeed({
+  getContext: () => liveWorldChat && ready && currentSession?.token ? {
+    session:currentSession, visible:!document.hidden && !chatUi.minimized && chatUi.tab === 'world',
+  } : null,
+  read: ({session}, after) => cloudWorldFeed(getApiBase(), session.token, after, worldNetwork),
+  changed: () => renderChat(),
+});
+function stopWorldChat() {
+  liveWorldChat = false;
+  clearInterval(worldPollTimer); worldPollTimer = null;
+  sendingWorldMessage = false; worldFeed.reset();
+}
+function startWorldChat() {
+  if (!liveWorldChat || worldPollTimer !== null) return;
+  // The controller throttles network reads from the last actual request.
+  // A shorter scheduling tick avoids doubling the delay after reopening chat.
+  worldPollTimer = setInterval(() => worldFeed.poll(), 1000);
+  worldFeed.poll();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) worldFeed.poll(); });
 const CHAT_UI_KEY = 'ragna-tactics:chat-ui';
 const CHAT_CATEGORIES = [['drop', 'Drop logs'], ['whisper', 'Whispers'], ['guild', 'Team'], ['friends', 'Friends'], ['system', 'System'], ['trade', 'Trade']];
 const CHAT_LABELS = { world: 'World', whisper: 'Whisper', guild: 'Team', friends: 'Friend', system: 'System', trade: 'Trade', drop: 'Drop' };
@@ -2777,6 +2800,7 @@ async function handleGmConsoleCommand(parsed) {
 }
 async function logout() {
   if(releaseSaving) return;
+  stopWorldChat();
   persist();
   await syncCloudSave(true);
   if (currentSession?.mode === 'cloud' && currentSession.token) {
@@ -4009,6 +4033,7 @@ function showLogin(error = '') {
 }
 
 async function enterGame(session) {
+  stopWorldChat();
   currentSession = session;
   negotiatedSaveCodec = null;
   cloudWriteAllowed = false;
@@ -4040,6 +4065,7 @@ async function enterGame(session) {
         : named;
       currentSession = {...session, accountRealm, slot:chosen.slot, isGm:player?.isGm===true};
       negotiatedSaveCodec = player?.saveCodec ?? null;
+      liveWorldChat = player?.worldChat === true;
       currentKeys = chosen.keys;
       setBrowserSession(currentSession);
       writable = await acquireWriter();
@@ -4096,6 +4122,7 @@ async function enterGame(session) {
     if (loaded.warning) toast(loaded.warning);
     if (localOnly) toast('Playing from your save on this device. Reload once your account is reachable to sync.');
     startReleasePrompt();
+    startWorldChat();
     lastTime = performance.now(); requestAnimationFrame(frame);
   } catch (err) { ready = false; failure(err.message); console.error(err); }
 }
@@ -4149,6 +4176,12 @@ function renderChat() {
     button.tabIndex = on ? 0 : -1;
   });
   const world = chatUi.tab === 'world', friends = chatUi.tab === 'friends';
+  $('chat-channel-status').textContent = world
+    ? liveWorldChat ? worldFeed.status : 'Local log · not shared with other players'
+    : '';
+  $('chat-channel-status').hidden = !world;
+  $('chat-text').placeholder = world && liveWorldChat ? 'Send a public World message…' : 'Message guild or world…';
+  $('chat-send').disabled = world && liveWorldChat && sendingWorldMessage;
   $('chat-filters').hidden = !world;
   if (world) {
     const fKey = JSON.stringify(chatUi.hidden);
@@ -4162,36 +4195,57 @@ function renderChat() {
   $('friend-form').hidden = !friends;
   if (friends) html('friend-list', state.friends.length ? state.friends.map(name => `<span class="friend-chip">${esc(name)}</span>`).join('') : '<span class="tiny muted">No friends yet. Friends are kept in this save.</span>');
   if (chatUi.minimized) return;
-  const feed = chatFeed(chatUi.tab).slice(-60);
-  const key = [chatUi.tab, JSON.stringify(chatUi.hidden), feed.length, feed.at(-1)?.id ?? 0, state.friends.length].join('|');
+  const shared = world && liveWorldChat
+    ? worldFeed.messages.map(m => ({id:m.id, category:'world', live:true, gm:m.gm, from:m.sender, text:m.text}))
+    : [];
+  const localLimit = world ? WORLD_SCROLLBACK-shared.length : 60;
+  const feed = [...(localLimit > 0 ? chatFeed(chatUi.tab).slice(-localLimit) : []), ...shared];
+  const key = [chatUi.tab, JSON.stringify(chatUi.hidden), feed.length, feed.at(-1)?.id ?? 0, world ? worldFeed.version : 0, state.friends.length].join('|');
   if (key === chatKey) return;
   chatKey = key;
   const log = $('chat-log'), nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
   html('chat-log', feed.length ? feed.map(line => {
-    const label = CHAT_LABELS[line.category] || 'System';
-    const who = line.from ? `<b>${esc(line.from)}</b>${line.to ? ` → ${esc(line.to)}` : ''}: ` : '';
-    return `<p class="chat-line cat-${line.category}"><span class="chat-tag">${label}</span>${who}${esc(line.text)}</p>`;
+    const label = line.category === 'world' && !line.live ? 'Local' : CHAT_LABELS[line.category] || 'System';
+    const displayName = line.live && line.gm && line.from?.toLowerCase() === 'demonz' ? 'Demonz' : line.from;
+    const who = displayName
+      ? `<b${line.live && line.gm ? ' class="chat-gm"' : ''}>${line.live && line.gm ? '[GM] ' : ''}${esc(displayName)}</b>${line.to ? ` → ${esc(line.to)}` : ''}: `
+      : '';
+    const control = line.live && currentSession?.isGm
+      ? ` <button type="button" class="chat-remove" data-world-remove="${line.id}" aria-label="Remove World message">Remove</button>`
+      : '';
+    return `<p class="chat-line cat-${line.category}"><span class="chat-tag">${label}</span>${who}${esc(line.text)}${control}</p>`;
   }).join('') : '<p class="tiny muted">Nothing here yet. Drops, whispers and news show up as they happen.</p>');
   if (nearBottom) log.scrollTop = log.scrollHeight;
 }
 $('chat').addEventListener('click', event => {
+  const removal = event.target.closest('[data-world-remove]');
+  if (removal && liveWorldChat && currentSession?.isGm) {
+    const session = currentSession, id = Number(removal.dataset.worldRemove);
+    showModal('Remove this World message?', `<p>This removes the message from the shared channel.</p><div class="modal-footer"><button type="button" id="confirm-world-remove" class="danger-button">Remove message</button></div>`, 'WORLD CHAT');
+    $('confirm-world-remove').onclick = async () => {
+      const button = $('confirm-world-remove'); if (button) button.disabled = true;
+      try { await cloudWorldRemove(getApiBase(), session.token, id, worldNetwork); worldFeed.remove(id,session); closeModal(); }
+      catch (error) { if (button) button.disabled = false; toast(error.message); }
+    };
+    return;
+  }
   const tab = event.target.closest('[data-chat-tab]');
   if (tab) {
     const order = ['world', 'whisper', 'guild', 'friends'];
     const prevIdx = order.indexOf(chatUi.tab), nextIdx = order.indexOf(tab.dataset.chatTab);
     chatUi.tab = tab.dataset.chatTab;
-    saveChatUi(); chatKey = ''; renderChat();
+    saveChatUi(); chatKey = ''; renderChat(); worldFeed.poll();
     if (!chatUi.minimized && prevIdx !== nextIdx) animateTabChange(chatUi.tab === 'friends' ? $('friend-form') : $('chat-log'), nextIdx > prevIdx ? 1 : -1);
     return;
   }
   if (event.target.closest('#chat-size')) { chatUi.size = CHAT_SIZES[(CHAT_SIZES.indexOf(chatUi.size) + 1) % CHAT_SIZES.length]; saveChatUi(); renderChat(); return; }
   if (event.target.closest('#chat-restore')) {
-    chatUi.minimized = false; chatKey = ''; saveChatUi(); renderChat();
+    chatUi.minimized = false; chatKey = ''; saveChatUi(); renderChat(); worldFeed.poll();
     animatePanelOpen(document.querySelector('#chat .chat-body'), 'bottom');
     return;
   }
   if (event.target.closest('#chat-min')) {
-    chatUi.minimized = !chatUi.minimized; chatKey = ''; saveChatUi(); renderChat();
+    chatUi.minimized = !chatUi.minimized; chatKey = ''; saveChatUi(); renderChat(); worldFeed.poll();
     if (!chatUi.minimized) animatePanelOpen(document.querySelector('#chat .chat-body'), 'bottom');
   }
 });
@@ -4201,9 +4255,23 @@ $('chat').addEventListener('change', event => {
   chatUi.hidden[filter.dataset.chatFilter] = !filter.checked;
   saveChatUi(); chatKey = ''; renderChat();
 });
-$('chat-form').onsubmit = event => {
+$('chat-form').onsubmit = async event => {
   event.preventDefault();
-  const text = $('chat-text').value, target = $('chat-whisper-to').value;
+  const input = $('chat-text'), text = input.value, target = $('chat-whisper-to').value;
+  if (chatUi.tab === 'world' && liveWorldChat) {
+    const session = currentSession;
+    if (!session?.token || sendingWorldMessage || !text.trim()) return;
+    sendingWorldMessage = true; renderChat();
+    try {
+      const result = await cloudWorldPost(getApiBase(), session.token, text, worldNetwork);
+      if (!result?.message) throw new Error('World Chat did not confirm the message.');
+      if (currentSession !== session) return;
+      if (input.value === text) input.value = '';
+      worldFeed.add(result.message,session);
+    } catch (error) { if (currentSession === session) toast(error.message); }
+    finally { if (currentSession === session) { sendingWorldMessage = false; renderChat(); } }
+    return;
+  }
   if (issue({ type: 'chat-send', channel: chatUi.tab, text, target }, { quiet: true })) { $('chat-text').value = ''; chatKey = ''; renderChat(); }
 };
 $('friend-form').onsubmit = event => {
