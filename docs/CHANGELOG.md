@@ -793,3 +793,8 @@ nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usa
   Pet Kennel. Added tiered shared HP/SP stock and per-adventurer allotment.
 - Added account-based Player Guild separately from Personal Roster, behind a
   staging Worker/SQL migration. Rebalanced insignias and repeatable posted hunts.
+
+## Refinement bench and insignia preview
+
+- Align the equipment picker and forge bench, with a compact cost grid and default strike/result audio. Gameplay sound settings are a separate follow-up.
+- Preview 23 transparent insignia crops from the owner-supplied sheets: 22 silhouettes from the grey sheet and one circled star for Guard from the dark sheet. Individual 64×64 lossless WebP assets, no source sheets shipped.

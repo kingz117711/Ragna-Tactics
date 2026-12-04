@@ -29,7 +29,7 @@ for (const [width,height] of [[1440,900],[390,844]]) {
     const expected=Object.keys(FORGE).filter(id=>id.endsWith('_emblem')||id==='guard');
     await expect(insigniaArt).toHaveCount(expected.length);
     const paths=await insigniaArt.evaluateAll(nodes=>nodes.map(x=>x.getAttribute('src')));
-    expect(paths).toEqual(expected.map(id=>`/assets/camp-icons/insignias/${id.replace(/_emblem$/, '')}.svg`));
+    expect(paths).toEqual(expected.map(id=>`/assets/camp-icons/insignias/${id.replace(/_emblem$/, '')}.webp`));
     expect(new Set(paths).size).toBe(expected.length);
     const images=await page.evaluate(paths=>Promise.all(paths.map(src=>new Promise(resolve=>{
       const im=new Image();
@@ -37,7 +37,7 @@ for (const [width,height] of [[1440,900],[390,844]]) {
       im.onerror=()=>resolve(0);
       im.src=src;
     }))),paths);
-    expect(images).toEqual(expected.map(()=>48));
+    expect(images).toEqual(expected.map(()=>64));
     const card=cards.filter({hasText:'Frontier insignia'}).first();
     await expect(card).toContainText('Ready to forge');
     const body=modal.locator('#modal-body');
@@ -57,7 +57,7 @@ for (const [width,height] of [[1440,900],[390,844]]) {
     await card.getByRole('button',{name:'Forge',exact:true}).click();
     await expect.poll(async()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.inventory.equipment.frontier_emblem)).toBe(1);
     await expect(card).toContainText('Missing requirements');
-    await expect(vault.locator('img[src$="/insignias/frontier.svg"]')).toHaveCount(1);
+    await expect(vault.locator('img[src$="/insignias/frontier.webp"]')).toHaveCount(1);
 
     await modal.locator('[data-hub-tab="pets"]').click();
     await modal.getByRole('button',{name:'Incubator',exact:true}).click();

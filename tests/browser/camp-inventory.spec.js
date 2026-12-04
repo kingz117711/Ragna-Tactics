@@ -82,7 +82,7 @@ test('sell tab confirms the exact upgraded copy, destroys its socketed card, and
   await expect(page.locator('[data-merchant-mode="sell"]')).toHaveAttribute('aria-pressed','true');
 });
 
-test('a real refinement plays a timed strike and can be muted',async({page})=>{
+test('refinement plays both strikes and its outcome by default',async({page})=>{
   await page.setViewportSize({width:1440,height:900});
   await page.emulateMedia({reducedMotion:'no-preference'});
   const state=createGame(41);state.inventory.zeny=5000;state.inventory.items.phracon=3;
@@ -103,10 +103,10 @@ test('a real refinement plays a timed strike and can be muted',async({page})=>{
   await expect(page.locator('[data-forge-result]')).toContainText('refined to +1');
   await expect.poll(()=>page.evaluate(()=>window.forgeNotes.length)).toBe(3);
   await expect(page.locator('.camp-forge-hammer')).toHaveCSS('animation-name','native-forge-strike');
-  await page.locator('[data-forge-sound]').uncheck();
+  await expect(page.locator('[data-forge-sound]')).toHaveCount(0);
   await refine.click();
   await expect(page.locator('[data-forge-result]')).toContainText('refined to +2');
-  expect(await page.evaluate(()=>window.forgeNotes.length)).toBe(3);
+  await expect.poll(()=>page.evaluate(()=>window.forgeNotes.length)).toBe(6);
   await page.emulateMedia({reducedMotion:'reduce'});
   await expect(page.locator('.camp-forge-hammer')).toHaveCSS('animation-name','none');
 });

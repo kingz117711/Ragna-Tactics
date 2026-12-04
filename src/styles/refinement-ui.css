@@ -20,14 +20,19 @@
 @keyframes native-forge-ring{0%{opacity:0;scale:.72}25%{opacity:.85}100%{opacity:0;scale:1.24}}
 @keyframes native-forge-result{from{opacity:0;scale:.8}to{opacity:1;scale:1}}
 @keyframes native-forge-break{to{opacity:0}}
-.camp-forge-controls button{justify-self:start;min-height:42px}
-.camp-forge-facts{display:flex;flex-wrap:wrap;gap:5px;margin:0}
-.camp-forge-facts>*{padding:3px 7px;border-radius:5px;border:1px solid var(--border-subtle);font-size:.74rem}
+.camp-forge-controls button{min-height:42px}
+.camp-forge-item-name{overflow-wrap:anywhere}
+.camp-forge-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;margin:0;padding:1px;border-radius:var(--radius-xs);background:var(--border-subtle);overflow:hidden}
+.camp-forge-facts > div{display:grid;gap:3px;min-width:0;padding:7px 9px;background:var(--surface-raised,var(--surface-inset))}
+.camp-forge-facts dt{font-size:.68rem;color:var(--muted);overflow-wrap:anywhere}
+.camp-forge-facts dd{margin:0;font-size:.78rem;font-weight:700;overflow-wrap:anywhere}
+.camp-forge-facts > div:first-child dd{color:var(--accent)}
 .camp-forge-result{margin:0;min-height:1.3em;font-weight:700}
 .camp-forge-result[data-forge-result="success"]{color:var(--green,#b7f3cb)}
 .camp-forge-result:is([data-forge-result="broken"],[data-forge-result="downgraded"]){color:var(--danger,#ffc9b3)}
-.camp-forge-ores{display:grid;gap:5px;grid-template-columns:repeat(auto-fit,minmax(min(100%,125px),1fr))}
-.camp-forge-controls .camp-forge-sound{display:flex;align-items:center;gap:6px;font-size:.75rem}
+.camp-forge-ores{display:grid;gap:6px;grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr))}
+.camp-forge-ores>.inventory-row{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:6px;gap:5px;font-size:.75rem}
+.forge-material-groups>section{min-width:0;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:8px;background:var(--surface-inset)}
 .forge-material-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:13px;margin-top:11px}
 .forge-material-groups h4{margin:0 0 5px}
 .forge-field-materials{display:grid;gap:3px}

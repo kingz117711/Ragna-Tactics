@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 import {createGame,addGearToBag} from '../../src/sim.js';
 import {encodeSave} from '../../src/persistence.js';
-for(const width of [1440,390])test(`compare two copies and select the exact item to refine at ${width}px`,async({page})=>{
+for(const width of [1440,390])test(`compare two copies and select the exact item to refine at ${width}px`,async({page},testInfo)=>{
   await page.setViewportSize({width,height:900});
   await page.emulateMedia({reducedMotion:'reduce'});
   const fixture=createGame(41);
@@ -29,7 +29,9 @@ for(const width of [1440,390])test(`compare two copies and select the exact item
   await expect(pick).toHaveAttribute('data-forge-pick',rolled.uid);
   await pick.click();
   await expect(page.locator('[data-refine-at-forge]')).toHaveAttribute('data-refine-at-forge',rolled.uid);
-  await page.locator('[data-forge-sound]').uncheck();
+  await expect(page.locator('[data-forge-sound]')).toHaveCount(0);
+  await expect(page.locator('.camp-forge-facts dt')).toHaveText(['Refinement','Success chance','Cost','Phracon']);
+  await page.locator('#modal').screenshot({path:testInfo.outputPath('refining.png'),animations:'disabled'});
   await page.locator('[data-refine-at-forge]').click();
   await expect(page.locator('[data-forge-result]')).toContainText('refined to +4');
   const ranks=await page.evaluate(ids=>{const list=JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.inventory.gearItems;return ids.map(id=>list.find(v=>v.uid===id)?.refine);},[starter.uid,rolled.uid]);

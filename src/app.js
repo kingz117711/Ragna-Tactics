@@ -175,7 +175,6 @@ modal.addEventListener('pointerdown',event => {
 });
 modal.addEventListener('pointercancel',()=>{modalBackdropDown=false;});
 modal.addEventListener('change',event=>{
-  if(event.target.matches('[data-forge-sound]')){forgeSound=event.target.checked;if(!forgeSound)stopForgeCue();else primeForgeAudio();return;}
   if(event.target.matches('[data-bag-sort]')){
     bagOrder=event.target.value;bagPage=0;bag();
     modal.querySelector('[data-bag-sort]')?.focus({preventScroll:true});return;
@@ -1207,9 +1206,9 @@ function itemPreview(name, icon, summary, notes=[]) {
     <div class="item-preview-notes">${(visibleNotes.length ? visibleNotes : [summary || name]).map(line => `<p>${esc(line)}</p>`).join('')}</div></details>`;
 }
 function relicPreviewIcon(id) {
-  // The regional insignias are original game items with matching bespoke UI art.
+  // The regional insignias are original game items with matching artwork selected from the supplied sheets.
   if (id === 'guard' || (Object.hasOwn(FORGE, id) && id.endsWith('_emblem'))) {
-    return `/assets/camp-icons/insignias/${id.replace(/_emblem$/, '')}.svg`;
+    return `/assets/camp-icons/insignias/${id.replace(/_emblem$/, '')}.webp`;
   }
   const icons={training:1101,iron:1101,dune:2605,reliquary:2679,sanctuary:2754};
   return gearIconPath({roId:icons[id] ?? 28356});
@@ -1225,7 +1224,7 @@ function equipmentPreviewNotes(instance, status) {
 const stationPageSize = 8;
 let merchantMode = 'buy', tradeQuery = '', tradeSlot = '', tradePage = 0, tradeUid = '', tradeConfirmUid = '', rackItem = '', bagPage = 0, bagStation = 'equipment', bagInspectUid = '';
 let bagRecipientId="";
-let forgeResult=null, forgeSound=true, forgeLockUntil=0;
+let forgeResult=null, forgeLockUntil=0;
 function stationPage(rows, requested, key) {
   const pages=Math.max(1,Math.ceil(rows.length/stationPageSize));
   const page=Math.max(0,Math.min(requested,pages-1));
@@ -2541,7 +2540,8 @@ function forgePanel(c, canWork, choices) {
   const icon=(base&&gearIconPath(base))||forgeResult?.icon;
   const lock=performance.now()<forgeLockUntil;
   const hint=!canWork?'Refine with a recovered adventurer at camp.':!available?'Not enough Zeny or ore.':targetRank<=refineSafeLimit(base)?'Safe refinement.':selected.refine>=10?'Failure can lower the rank or break the item.':'Failure breaks the item.';
-  return `<div class="camp-forge">
+  return `<section class="camp-forge" aria-labelledby="camp-forge-title">
+    <h4 id="camp-forge-title">Forge bench</h4>
     <div class="camp-forge-stage" data-forge-outcome="${outcome}" aria-hidden="true">
       <img class="camp-forge-anvil" src="/assets/forge-native/anvil.png" alt="">
       <span class="camp-forge-hammer"><img src="/assets/forge-native/hammer.png" alt=""></span>
@@ -2551,13 +2551,12 @@ function forgePanel(c, canWork, choices) {
       ${outcome?`<img class="camp-forge-banner" src="/assets/forge-native/${outcome==='success'?'success':'failed'}.png" alt="">`:''}
       ${outcome==='broken'?'<img class="camp-forge-broken-back" src="/assets/forge-native/broken_back.png" alt=""><img class="camp-forge-broken-front" src="/assets/forge-native/broken_front.png" alt="">':''}
     </div>
-    <div class="camp-forge-controls"><strong>${base?esc(gearInstanceTitle(selected)):'No equipment selected'}</strong>
-      ${base?`<p class="camp-forge-facts"><strong>+${selected.refine} → +${targetRank}</strong><span>${chance}% success</span><span>${number(cost.zeny)}z</span><span>${cost.amount} ${esc(ITEMS[cost.material].name)} · ${number(ores)} owned</span></p>
+    <div class="camp-forge-controls"><strong class="camp-forge-item-name">${base?esc(gearInstanceTitle(selected)):'No equipment selected'}</strong>
+      ${base?`<dl class="camp-forge-facts"><div><dt>Refinement</dt><dd>+${selected.refine} → +${targetRank}</dd></div><div><dt>Success chance</dt><dd>${chance}%</dd></div><div><dt>Cost</dt><dd>${number(cost.zeny)}z</dd></div><div><dt>${esc(ITEMS[cost.material].name)}</dt><dd>${cost.amount} needed · ${number(ores)} owned</dd></div></dl>
         <small>${hint}</small><button type="button" class="primary" data-refine-at-forge="${esc(selected.uid)}" ${canWork&&available&&!lock?'':'disabled'}>Refine to +${targetRank}</button>`
         :'<small>Select a stored or equipped item to see its cost and odds.</small>'}
-      <label class="camp-forge-sound"><input type="checkbox" data-forge-sound ${forgeSound?'checked':''}> Refinement sound</label>
       <p class="camp-forge-result" data-forge-result="${outcome}" role="status">${esc(forgeResult?.message||'')}</p>
-    </div></div>`;
+    </div></section>`;
 }
 function bag() {
   const selectedUnits = selectedCharacters();
@@ -2648,7 +2647,7 @@ function bag() {
     gearIconPath(GEAR_ITEMS.cotton_shirt),[['Personal Purse',`${number(state.inventory.zeny)}z`],['Stored gear',number(allInstances.length)],['Adventurers',`${state.characters.length} / 5`]],packed),
     'CAMP STATION · PERSONAL BAG', {hub:'bag'});
 
-  if(bagStation==='refining'&&forgeSound)primeForgeAudio();
+  if(bagStation==='refining')primeForgeAudio();
   mountPotionSupplies($('modal-body'),state,{stats,onCommand:cmd=>issue(cmd,{quiet:true}),onDone:bag});
 }
 function rename() {
@@ -3283,7 +3282,7 @@ document.addEventListener('click', event => {
     const initial=before.refine,name=GEAR_ITEMS[before.itemId].name;
     if(!issue({type:'refine-gear',ids:[c.id],uid},{quiet:true}))return;
     forgeResult={...refinementResult(name,initial,find()?.refine),icon:gearIconPath(GEAR_ITEMS[before.itemId])};
-    if(forgeSound)void playForgeCue(forgeResult.outcome);
+    void playForgeCue(forgeResult.outcome);
     const delay=matchMedia('(prefers-reduced-motion: reduce)').matches?0:750;
     forgeLockUntil=performance.now()+delay;
     bag();

@@ -46,3 +46,8 @@
   .item-preview > summary { min-height: 44px; }
   .forge-ing-chip > .item-preview > summary { min-height: 38px; }
 }
+
+/* White, translucent emblem silhouettes need the same contrast on both glass themes. */
+img[src*="/camp-icons/insignias/"]{image-rendering:auto}
+.item-preview > summary img[src*="/camp-icons/insignias/"]{background:#2c3443;image-rendering:auto}
+img[src*="/camp-icons/insignias/"]:not(.item-preview-icon){filter:drop-shadow(0 0 1px #16202b)}
