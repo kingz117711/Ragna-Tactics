@@ -46,6 +46,7 @@ const preset=params.get('preset')==='selected'||renewalPicks;
 const renewal=params.get('preset')==='renewal'||renewalPicks;
 const scoped=preset||renewal;
 const allPickedClasses='all-selected';
+const revisedFloorFx=new Set(['wl_frost_misty','so_cloud_kill','se_solar_explosion']);
 const selectedRows=Object.keys(SELECTED_FX).map(id=>reviewSkill(id));
 const renewalEntries=new Map(renewalReviewEntries(SKILLS).map(entry=>[entry.id,entry]));
 const renewalRows=[...renewalEntries.keys()].map(id=>reviewSkill(id));
@@ -90,7 +91,7 @@ const featured=[
 $('inherited').checked=params.get('inherited')!=='0';
 const featuredItem=(job,id,label)=>`<button type="button" data-review-jump="${id}" data-job="${job}">${label}</button>`;
 $('featured').innerHTML='<strong>Quick review</strong>'+featured.map(([job,id,label])=>featuredItem(job,id,label)).join('');
-let index=[],selected=null,raf=0,playEpoch=0,audioEpoch=0,wardrobeJob=null,drawAvatar=null;
+let index=[],selected=null,raf=0,playEpoch=0,audioEpoch=0,wardrobeJob=null,drawAvatar=null,wardrobeReady=null;
 $('job').innerHTML=filterJobs.map(job=>`<option value="${job.id}">${esc(job.name)}</option>`).join('');
 $('job').value=filterJobs.some(j=>j.id===params.get('job'))?params.get('job'):scoped?allPickedClasses:'novice';
 
@@ -205,6 +206,7 @@ async function playEffect(onReady) {
     if(onReady)throw Error('Ragna Tactics artwork did not load; use Play Prontera Grind to replay B alone.');
     return;
   }
+  if(revisedFloorFx.has(row.id)&&renewal)await wardrobeReady;
   if(ticket!==playEpoch)return;
   if(withSound)void playSound(row,unlocking);
   else feedback(`Playing ${words[row.visual].toLowerCase()} effect.`);
@@ -240,7 +242,11 @@ async function playEffect(onReady) {
       const motion=looks.motion&&pose.motion==='attack'?'unarmed-'+looks.motion:pose.motion;
       const spin=row.id==='rolling_cutter'&&replay.events.find(event=>event.nativeFx?.id==='rolling_cutter');
       const direction=spin?rollingCutterDirection(replay.direction,age-spin.at,reduced.matches):replay.direction;
-      const ground=['tk_counter','comet'].includes(row.id)?()=>{
+      const floorSheet=sheet&&revisedFloorFx.has(row.id);
+      const artPoint=blender?.stage==='caster'?replay.casterPoint:release?replay.worldToStage(release):replay.targetPoint;
+      const renderSheet=()=>sheet&&drawRenewalBlenderFx(ctx,row.id,sheet,artPoint,age-release.at,reduced.matches,{from:replay.casterPoint,to:replay.targetPoint});
+      let renderedFloor=false;
+      const ground=floorSheet?()=>{renderedFloor=renderSheet();}:['tk_counter','comet'].includes(row.id)?()=>{
         for(const e of scene.effects){
           const clock=(e.life0??1.1)-e.life+Math.max(0,age-scene.time);
           if(e.fx===COUNTER_KICK_FX)drawCounterKickFloor(ctx,replay.worldToStage(e),clock,zoom/.42,reduced.matches);
@@ -262,8 +268,7 @@ async function playEffect(onReady) {
           falcons.draw(ctx,scene.characters.map(unit=>({hero:true,unit,position:unit})),scene.effects,
             {mapId:replay.mapId,screen:replay.worldToStage,zoom,time:age,frameRemainder:remainder,reduced:reduced.matches});
         }
-        const artPoint=blender?.stage==='caster'?replay.casterPoint:release?replay.worldToStage(release):replay.targetPoint;
-        if(sheet&&drawRenewalBlenderFx(ctx,row.id,sheet,artPoint,age-release.at,reduced.matches,{from:replay.casterPoint,to:replay.targetPoint}))
+        if(floorSheet?renderedFloor:renderSheet())
           stage.dataset.blenderFx=row.id;
         else delete stage.dataset.blenderFx;
         // Keep the stock damage/combat cues except for the replaced visual.
@@ -309,13 +314,14 @@ function playBasicAttack(){
   raf=requestAnimationFrame(swing);
 }
 function ensureWardrobe(job){
-  if(job===wardrobeJob)return;
+  if(job===wardrobeJob)return wardrobeReady;
   wardrobeJob=job;drawAvatar=null;$('swing').disabled=true;delete stage.dataset.wardrobe;
-  void previewWardrobe(job).then(draw=>{
+  wardrobeReady=previewWardrobe(job).then(draw=>{
     if(wardrobeJob!==job||!draw)return;
     drawAvatar=draw;stage.dataset.wardrobe=job;$('swing').disabled=false;
     if(!raf)base();
   });
+  return wardrobeReady;
 }
 function playChosen(){
   if(chosenVisual(selected)!=='prontera'){

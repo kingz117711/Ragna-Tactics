@@ -10,3 +10,5 @@ Rebuild with Blender 4.3+ and Python 3/Pillow. Individual scripts document argum
 - `batches/render-warlock-mado.py` and `batches/pack-warlock-mado.py`: Warlock orbs, Royal Guard contact and Madogear effects.
 - `batches/render-ranged.py` and `batches/pack-ranged.py`: Gunslinger, Rebellion, Ninja, Kagerou, Warg and Cart.
 - `batches/star-soul/render.py`, `clips.json` and `pack.py`: Star Emperor, Soul Linker and Soul Reaper. The optional Falling Stars proc study is separate from its enable cue and not wired into the cast preview.
+
+Frost Misty, Cloud Kill, and Solar Explosion were rebuilt after review. Their active sources are in `revision-2/`; each script documents the Blender invocation. Pass the directory holding numbered PNG frames and the desired WebP output to `revision-2/pack.py`. The versioned output names prevent older CDN/browser-cached atlases from appearing during the new review.

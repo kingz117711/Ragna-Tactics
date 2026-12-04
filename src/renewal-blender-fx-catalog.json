@@ -1,19 +1,19 @@
 {
   "wl_frost_misty": {
-    "name": "frost",
-    "seconds": 1.22,
+    "name": "frost-v2",
+    "seconds": 1.14,
     "size": 295,
     "stage": "caster"
   },
   "so_cloud_kill": {
-    "name": "cloud",
-    "seconds": 1.62,
+    "name": "cloud-v2",
+    "seconds": 1.55,
     "size": 265,
     "stage": "target"
   },
   "se_solar_explosion": {
-    "name": "solar",
-    "seconds": 1.05,
+    "name": "solar-v2",
+    "seconds": 0.97,
     "size": 280,
     "stage": "caster"
   },

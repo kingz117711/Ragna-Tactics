@@ -22,7 +22,7 @@ test('original Blender opt-in renders distinct decoded sheets on real combat and
       return draw.call(this,image,...p);
     };
   });
-  for(const [job,id,sheet] of [['warlock','wl_frost_misty','frost'],['sorcerer','so_cloud_kill','cloud'],['starEmperor','se_solar_explosion','solar']]){
+  for(const [job,id,sheet] of [['warlock','wl_frost_misty','frost-v2'],['sorcerer','so_cloud_kill','cloud-v2'],['starEmperor','se_solar_explosion','solar-v2']]){
     await page.goto('/src/skill-review.html?preset=renewal&job='+job+'&skill='+id);
     const opt=page.getByLabel('Use original Blender FX');
     await expect(opt).toBeVisible();await expect(opt).toBeChecked();
@@ -34,7 +34,7 @@ test('original Blender opt-in renders distinct decoded sheets on real combat and
     const calls=await page.evaluate(()=>window.blenderFrames);
     expect(calls.every(f=>f.url.endsWith('/'+sheet+'.webp'))).toBe(true);
     expect(Math.max(...calls.map(f=>f.changed))).toBeGreaterThan(15);
-    expect(calls.at(-1).dst[0]).toBeGreaterThan(sheet==='cloud'?220:0);
+    expect(calls.at(-1).dst[0]).toBeGreaterThan(sheet==='cloud-v2'?220:0);
     await expect(page.locator('#review-feedback')).toContainText('actual target HP removed');
     await expect(stage).not.toHaveAttribute('data-blender-fx',id);
   }

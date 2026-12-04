@@ -21,7 +21,7 @@ test('every unmatched active Renewal entry has one unique checked-in Blender she
     assert.ok(['caster','target','line'].includes(stage),id);
     const sheet=readFileSync(new URL('../public/assets/renewal-blender/'+name+'.webp',import.meta.url));
     assert.equal(sheet.toString('ascii',8,12),'WEBP');
-    assert.ok(sheet.length<200000,id);
+    assert.ok(sheet.length<225000,id);
   }
 });
 test('submitted visual choices preserve the 37 verified donor identities and five Tactics choices',()=>{

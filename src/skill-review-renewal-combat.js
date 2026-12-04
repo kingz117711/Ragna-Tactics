@@ -40,7 +40,11 @@ export function createRenewalCombatReplay(id) {
   const idleMaps=new Set(Object.keys(state.maps).filter(key=>key!==mapId));
   function advance(){tick(state,STEP,{idleMaps});}
   const basic=Boolean(skill.renewal.imbue);
-  const aim=manualSkillAim(caster,id), targetX=basic?1:id.startsWith('se_')?2:aim==='self'?3:6;
+  const aim=manualSkillAim(caster,id);
+  // A close-area demonstration should not stretch a nearby target across
+  // the entire stage. Keep its sprite inside the authored ground effect.
+  const closeArea=id==='wl_frost_misty'||id==='se_solar_explosion';
+  const targetX=basic?1:id==='wl_frost_misty'?2.2:id.startsWith('se_')?2:aim==='self'?3:6;
   const target={x:targetX,y:0};
   const secondary=id==='wl_tetra_vortex'?{x:7,y:0.6}:null;
   const enemies=state.maps[mapId].monsters=state.maps[mapId].monsters.slice(0,secondary?2:1);
@@ -93,7 +97,9 @@ export function createRenewalCombatReplay(id) {
   if(!observed.some(e=>e.sound===id||(e.kind==='skill'&&e.text===skill.name&&e.fx===skill.fx)))throw Error('No completed Renewal cast was observed.');
   const damage=before.reduce((sum,hp,i)=>sum+Math.max(0,hp-enemies[i].hp),0);
   const activeSummary=damage>0?Math.round(damage)+' actual target HP removed':skill.name+' completed';
-  const worldToStage=({x,y})=>({x:174+x*266/targetX-y*10,y:233-x*10/targetX+y*30});
+  const worldToStage=closeArea
+    ?({x,y})=>({x:238+39*x-10*y,y:233-5*x+30*y})
+    :({x,y})=>({x:174+x*266/targetX-y*10,y:233-x*10/targetX+y*30});
   const sceneAt=t=>scenes[Math.min(scenes.length-1,Math.max(0,Math.floor(t/STEP)))];
   return {mapId,end,events:observed,damage,summary:[...setup,activeSummary].join(' · ')+'.',
     sceneAt,worldToStage,casterPoint:worldToStage({x:0,y:0}),
