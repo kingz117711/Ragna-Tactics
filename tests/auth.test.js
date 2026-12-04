@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   validateUsername, validatePassword, validateEmail, profileIdFor, hashPassword, verifyPassword,
-  cloudRegister, cloudGetSave,
+  cloudRegister, cloudGetSave, cloudPutSave,
   getSession, setSession, getBrowserSession, setBrowserSession, clearBrowserSession, SESSION_KEY,
   clearSession, testSession, getApiBase, shouldSkipLogin,
 } from '../src/auth.js';
@@ -185,4 +185,37 @@ test('a storage-restricted tab never writes cloud authentication to persistent s
   assert.deepEqual(setBrowserSession(session,{tab,persistent}),session);
   assert.equal(persistent.getItem(SESSION_KEY),null);
   assert.doesNotThrow(()=>clearBrowserSession({tab,persistent}));
+});
+
+test('cloud saves negotiate gzip and only fall back after an explicit pre-write rejection', async () => {
+  const envelope = JSON.parse(encodeSave(createGame(19), 12345));
+  const seen = [];
+  let result = 200;
+  const fetchSave = async (_url, { body }) => {
+    seen.push(JSON.parse(body));
+    const status = result;
+    result = 200;
+    return Response.json(status === 200 ? { ok: true } : { error: 'test failure' }, { status });
+  };
+  const opts = { codec: 'gzip-v1' };
+  await cloudPutSave('/api', 'token', 1, envelope, fetchSave);
+  assert.deepEqual(seen.pop(), { envelope });
+
+  await cloudPutSave('/api', 'token', 1, envelope, fetchSave, opts);
+  const packed = seen.pop();
+  assert.equal(packed.codec, opts.codec);
+  assert.ok(packed.data.length < JSON.stringify(envelope).length / 4);
+  const content = new Blob([Buffer.from(packed.data, 'base64')]).stream();
+  assert.deepEqual(await new Response(content.pipeThrough(new DecompressionStream('gzip'))).json(), envelope);
+
+  result = 415;
+  await cloudPutSave('/api', 'token', 1, envelope, fetchSave, opts);
+  assert.equal(seen.length, 2);
+  assert.equal(seen[0].codec, opts.codec);
+  assert.deepEqual(seen[1], { envelope });
+  seen.length = 0;
+
+  result = 503;
+  await assert.rejects(cloudPutSave('/api', 'token', 1, envelope, fetchSave, opts), { status: 503 });
+  assert.equal(seen.length, 1);
 });

@@ -38,6 +38,7 @@ const hiddenNotices = new Set();
 // One player save per sign-in. Existing slots remain on disk and in cloud storage.
 let currentSession = null, currentKeys = saveKeysFor('guest', 1);
 let cloudSyncing = null, cloudWriteAllowed = false;
+let negotiatedSaveCodec = null;
 let checkpointRevision = 0, cloudCheckpointRevision = -1, checkpointProgress = 0;
 let measuredFarmProgress = null;
 const cloudSaveGuard = createCloudSaveGuard(window);
@@ -281,7 +282,7 @@ async function syncCloudSave(force = false) {
       const raw = localStorage.getItem(keys.saveKey);
       if (!raw) return false;
       const envelope = JSON.parse(raw);
-      const ack = await cloudPutSave(getApiBase(localStorage), session.token, session.slot, envelope);
+      const ack = await cloudPutSave(getApiBase(localStorage), session.token, session.slot, envelope, undefined, { codec: negotiatedSaveCodec });
       if (session !== currentSession || keys !== currentKeys || ack?.ok !== true || ack.savedAt !== envelope.savedAt) return false;
       cloudCheckpointRevision = sentRevision;
       cloudSaveGuard.confirm(sentProgress);
@@ -4009,6 +4010,7 @@ function showLogin(error = '') {
 
 async function enterGame(session) {
   currentSession = session;
+  negotiatedSaveCodec = null;
   cloudWriteAllowed = false;
   $('login-screen').hidden = true;
   const loading = $('loading');
@@ -4037,6 +4039,7 @@ async function enterGame(session) {
         ? pickPlayerSave(localStorage, session.profileId, listing.saves, session.slot, player.singlePlayer === true, accountRealm)
         : named;
       currentSession = {...session, accountRealm, slot:chosen.slot, isGm:player?.isGm===true};
+      negotiatedSaveCodec = player?.saveCodec ?? null;
       currentKeys = chosen.keys;
       setBrowserSession(currentSession);
       writable = await acquireWriter();

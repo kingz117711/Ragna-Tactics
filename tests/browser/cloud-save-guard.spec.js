@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import { gunzipSync } from 'node:zlib';
 const warned=page=>page.evaluate(()=>{
   const event=new Event('beforeunload',{cancelable:true});
   window.dispatchEvent(event);
@@ -61,4 +62,41 @@ test('local preview progress never installs a cloud close warning',async({page})
   await openGame(page);
   await acceptHunt(page);
   expect(await warned(page)).toBe(false);
+});
+
+test('confirmed compressed saves clear the unsynced warning and preserve progress', async ({page, request}) => {
+  const username = 'PackedSave11', password = 'compressed-example-88';
+  const registered = await request.post('/api/auth/register', {data: {username, password, email:'compressed@example.invalid'}});
+  expect(registered.status()).toBe(201);
+  const { token } = await registered.json();
+  const accepted = [];
+  await page.route('**/api/auth/me', async route => {
+    const response = await route.fetch();
+    await route.fulfill({response, json: {...await response.json(), saveCodec:'gzip-v1'}});
+  });
+  await page.route('**/api/saves/1', async route => {
+    if (route.request().method() !== 'PUT') return route.continue();
+    const { codec, data } = route.request().postDataJSON();
+    expect(codec).toBe('gzip-v1');
+    const envelope = JSON.parse(gunzipSync(Buffer.from(data, 'base64')).toString('utf8'));
+    const response = await route.fetch({postData: {envelope}});
+    expect(response.ok()).toBe(true);
+    accepted.push(envelope);
+    await route.fulfill({response});
+  });
+  await page.goto('/?login=1');
+  await page.locator('input[name="username"]').fill(username);
+  await page.locator('input[name="password"]').fill(password);
+  await page.locator('.login-submit').click();
+  await openGame(page);
+  await expect.poll(() => accepted.length).toBe(1);
+  await acceptHunt(page);
+  expect(await warned(page)).toBe(true);
+  const response = page.waitForResponse(r => r.url().endsWith('/api/saves/1') && r.request().method() === 'PUT');
+  await page.locator('#save-button').click();
+  expect((await response).ok()).toBe(true);
+  await expect.poll(() => warned(page)).toBe(false);
+  expect(accepted[1].state.bounties.at(0).id).toBe('harvest');
+  const saved = await request.get('/api/saves/1', {headers: {Authorization: `Bearer ${token}`}});
+  expect((await saved.json()).envelope).toEqual(accepted[1]);
 });

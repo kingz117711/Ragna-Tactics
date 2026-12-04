@@ -15,6 +15,7 @@
 // session record and talks to the auth API.
 
 import { accountApiForHost } from './account-config.js';
+import {encodeCloudEnvelope,GZIP_SAVE_CODEC} from './save-compression.js';
 
 export const SESSION_KEY = 'ragna-tactics:session';
 export const USERNAME_RE = /^[a-zA-Z0-9_-]{6,20}$/;
@@ -245,8 +246,20 @@ export function cloudGetSave(apiBase, token, slot, fetchImpl) {
   return apiJson(apiBase, `/saves/${slot}`, { token, fetchImpl });
 }
 
-export function cloudPutSave(apiBase, token, slot, envelope, fetchImpl) {
-  return apiJson(apiBase, `/saves/${slot}`, { method: 'PUT', token, body: { envelope }, fetchImpl });
+export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {codec} = {}) {
+  const put=body=>apiJson(apiBase,`/saves/${slot}`,{method:'PUT',token,body,fetchImpl});
+  if(codec===GZIP_SAVE_CODEC){
+    const encoded=await encodeCloudEnvelope(envelope);
+    if(encoded){
+      try{return await put(encoded);}
+      catch(error){
+        // Unsupported encoding is rejected before any write. Never retry a
+        // timed-out or otherwise uncertain compressed write as a plain one.
+        if(error.status!==415)throw error;
+      }
+    }
+  }
+  return put({envelope});
 }
 
 export function cloudDeleteSave(apiBase, token, slot, fetchImpl) {
