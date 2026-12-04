@@ -1457,5 +1457,17 @@
         "gain": 0.82
       }
     ]
+  },
+  "blind-status": {
+    "name": "Blind (status entry)",
+    "skill": "STATUS_BLIND",
+    "samples": [
+      {
+        "file": "_blind.wav",
+        "effectId": 334,
+        "delay": 0,
+        "gain": 0.72
+      }
+    ]
   }
 }

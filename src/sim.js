@@ -1,3 +1,4 @@
+import {skillActorCue} from './skill-actor-presentation.js';
 import {falconCastCue} from './hunter-companion.js';
 import {groundSkillMarker} from './ground-skill-marker.js';
 import {METEOR_GAP,METEOR_FALL,METEOR_RADIUS,SONIC_HIT_GAP,SONIC_COMBO_FINAL_LIFE,SONIC_HIT_LIFE,SONIC_VISUAL_SLASHES,meteorDamageShare,meteorLandingPoints,sonicDamageShares} from './meteor-storm.js';
@@ -1681,7 +1682,8 @@ function effect(s, mapId, x, y, text, kind = 'hit', fx = null, nativeFx = null, 
     ...(delay||presentation?.duration ? {delay,life0:life} : {}), ...(presentation?.lane === undefined ? {} : {lane:presentation.lane}),
     ...(presentation?.skillCrit ? {skillCrit:true} : {}), ...(presentation?.strikeActor ? {strikeActor:presentation.strikeActor} : {}),
     ...(presentation?.castMark ? {castMark:presentation.castMark} : {}),
-    ...(presentation?.hideActor ? {hideActor:presentation.hideActor} : {}) });
+    ...(presentation?.hideActor ? {hideActor:presentation.hideActor} : {}),
+    ...(presentation?.actorFx ? {actorFx:presentation.actorFx,life0:life} : {}) });
   if (s.effects.length > 70) {
     // Preserve active actor-attached states over the oldest expendable float.
     const old=s.effects.findIndex(e=>!e.hideActor&&e.nativeFx?.id!=='sight');
@@ -1955,11 +1957,11 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   const actual=Math.min(m.hp,dealt);
   recordContribution(m, c);
   m.hp -= dealt;
-  if(!options?.hideHit)effect(s,m.mapId,m.x,m.y,String(options?.actual ? Math.round(actual) : dealt),skillCrit?'skill-critical':kind,null,null,null,options?.presentation);
+  if(!options?.hideHit)effect(s,m.mapId,m.x,m.y,String(options?.actual ? Math.round(actual) : dealt),skillCrit?'skill-critical':kind,null,null,null,options?.hitPresentation??options?.presentation);
   if (m.hp <= 0) kill(s, m, c);
   return options?.actual ? actual : true;
 }
-function applyStatus(s, c, target, key, duration, potency = 0) {
+function applyStatus(s, c, target, key, duration, potency = 0, entrySound = null) {
   if (!STATUS[key] || !target || target.hp <= 0 || !fieldMvpAllows(target, c)) return;
   target.statuses ||= {};
   const current = target.statuses[key];
@@ -1972,7 +1974,7 @@ function applyStatus(s, c, target, key, duration, potency = 0) {
     }
   }
   target.statuses[key] = next;
-  effect(s, target.mapId, target.x, target.y, STATUS[key].label, 'status');
+  effect(s, target.mapId, target.x, target.y, STATUS[key].label, 'status', null, null, current ? null : entrySound);
 }
 function applyBuildStatus(s, c, target, rotation, element) {
   if (rotation === 'trap-zone') applyStatus(s, c, target, 'slow', 4);
@@ -2103,7 +2105,7 @@ function applySkillStatus(s, c, def, m, rank) {
   if (!def.status || m.hp <= 0) return;
   const time = (def.statusTime || 2) * (1 + (rank - 1) * 0.06);
   const power = def.statusPower ? def.statusPower * rank : 0;
-  applyStatus(s, c, m, def.status, time, power);
+  applyStatus(s, c, m, def.status, time, power, def.id==='sand_attack'?'blind-status':null);
 }
 const activeBuffMap = new WeakMap();
 function hasSkillBuffActive(v, skillId, now) {
@@ -2220,7 +2222,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       const value = (power * skillValue(def, rank) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower) * affinityMultiplier(def.element, m.kind);
       const resolution=sonic?{}:null;
       const result=damage(s,c,m,value,st.range+(def.radius||0),'skill-hit',
-        sonic ? {actual:true,hideHit:true,resolution} : null);
+        sonic ? {actual:true,hideHit:true,resolution} : def.id==='th_throw_stone'?{hitPresentation:{delay:.2}}:null);
       if (!result) break;
       if(sonic){
         const prior=Math.round(total);
@@ -2272,7 +2274,7 @@ function finishCast(s, c, def, rank, cost, stance, impact = null, hits = 1) {
   const custom=route?null:customSkillFx(def.id);
   const at=(custom?.anchor==='target'?impact:c)||c;
   const customFx=custom?{id:def.id,x:at.x,y:at.y,from:{x:c.x,y:c.y},duration:custom.duration}:falconCastCue(def.id,c,impact);
-  effect(s, c.mapId, c.x, c.y, def.name, 'skill', route||customFx?null:def.fx, native,def.id,{customFx,castMark,...(def.id==='hiding'?{hideActor:c.id,duration:Math.min(60,8+rank*2)}:{})});
+  effect(s, c.mapId, c.x, c.y, def.name, 'skill', route||customFx||def.id==='edp'?null:def.fx, native,def.id,{customFx,castMark,actorFx:skillActorCue(def.id,c.id),...(def.id==='hiding'?{hideActor:c.id,duration:Math.min(60,8+rank*2)}:{})});
 }
 // The cast the AI should try next. Learned skills in the active slots come first,
 // then the build rotation's own family skills, then the legacy class rotation.

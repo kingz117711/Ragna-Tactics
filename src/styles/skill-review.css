@@ -63,3 +63,4 @@ input[type=checkbox] {accent-color:#f3c583}
 }
 
 .viewer .actions [hidden]{display:none}
+.badge[data-coverage=state]{color:#cde3f4;background:#253841;border-color:#7095ad}

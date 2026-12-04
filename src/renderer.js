@@ -1,3 +1,4 @@
+import {actorPoseForFx} from './skill-actor-presentation.js';
 import {FALCON_FLIGHT_ID,HunterCompanions} from './hunter-companion.js';
 import {drawGroundSkillMarker} from './ground-skill-marker.js';
 import {METEOR_FALL} from './meteor-storm.js';
@@ -635,7 +636,7 @@ export class Renderer {
     const revealMobs = pronteraFightSightlines(this.mapId);
     const reveal = (pronteraVisualProfile(this.mapId) || revealMobs) ? [] : null;
     const spins=new Map(), repeatStrikes=new Map();
-    const hiddenActors=new Set(s.effects.filter(e=>e.mapId===this.mapId&&e.hideActor&&e.life>0).map(e=>e.hideActor));
+    const hasActorFx=s.effects.some(e=>e.actorFx||e.hideActor);
     if(!this.reducedMotion.matches)for(const e of s.effects){
       if(e.mapId===this.mapId&&e.strikeActor){
         const age=(e.life0??EFFECT_LIFETIME)-e.life+frameRemainder-(e.delay??0);
@@ -715,8 +716,10 @@ export class Renderer {
       const unitScale = hero ? FIELD_SPRITE_SCALE : FIELD_SPRITE_SCALE * (isBossUnit ? 1.24 : isMiniBossUnit ? 1.18 : isEliteUnit ? 1.12 : 1);
       const facing=spins.has(c.id)?rollingCutterDirection(c.direction,spins.get(c.id)):c.direction;
       ctx.save();
-      if(hero&&hiddenActors.has(c.id))ctx.globalAlpha*=.62;
-      const frame = hero ? this.sprites.hero(ctx,c,ms,stance,facing,FIELD_SPRITE_SCALE)
+      const actorFx=hero&&hasActorFx?actorPoseForFx(s.effects,c.id,this.mapId,frameRemainder,this.reducedMotion.matches):null;
+      if(actorFx)ctx.globalAlpha*=actorFx.alpha;
+      const shownStance=actorFx?.motion&&stance==='attack'?'unarmed-'+actorFx.motion:stance;
+      const frame = hero ? this.sprites.hero(ctx,c,ms,shownStance,facing,FIELD_SPRITE_SCALE)
         : this.sprites.monster(ctx,c,ms,unitScale,stance);
       ctx.restore();
       const idleHeight=hero ? 86 : this.sprites.index.monsters[MONSTERS[c.kind].sprite].idleHeight;

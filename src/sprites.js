@@ -51,6 +51,13 @@ function familyMotion(family) {
     shuriken:'aimed', staff:'swing' }[family] || 'swing';
 }
 export function attackRoute(body, stance, direction, kind, family = weaponFamily(kind)) {
+  if (['unarmed-fist','unarmed-swing'].includes(stance)){
+    const requested=stance.slice(8)+direction;
+    if(body?.metadata.actions?.[requested])return requested;
+    // Older wardrobe packs expose only their attack body track. Keep it, but
+    // never add a held weapon to a weapon-hidden client skill.
+    stance='attack';family=null;
+  }
   if (stance !== 'attack') return stance + direction;
   const motion = family ? familyMotion(family) : 'fist';
   for (const candidate of [motion, 'attack', 'swing', 'aimed', 'fist', 'thrust']) {
@@ -232,7 +239,7 @@ export class Sprites {
     // Attack actions resolve once and then hold their last frame; idle and walk
     // loop. This is what makes a Novice (and every other class) swing read as a
     // complete, single animation rather than a stuttering restart.
-    const loop = stance !== 'attack';
+    const loop = stance !== 'attack'&&!stance.startsWith('unarmed-');
     // The generated expanded-class idle holds the body on frame zero. Later
     // baked idle poses incorrectly advance only the head; use the aligned pose.
     const at = body.metadata.headBaked && stance === 'idle' ? 0 : attackFrameIndex(action.frames.length, action.delay, ms, loop);

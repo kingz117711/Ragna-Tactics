@@ -69,3 +69,22 @@ for(const [job,skill,width] of [['assassin','sonic_blow',390],['wizard','meteor_
     expect(errors).toEqual([]);
   });
 }
+
+test('Thief replays Hiding state and opts in to Blind status audio without advertising a Sand Attack cast clip',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/src/skill-review.html?job=thief&skill=hiding');
+  await expect(page.locator('#review-name')).toHaveText('Hiding');
+  await expect(page.locator('#review-stage')).toHaveAttribute('data-wardrobe','thief');
+  await page.locator('#review-play').click();
+  await expect(page.locator('#review-stage')).toHaveAttribute('data-replay-mode','combat');
+  await expect(page.locator('#review-feedback')).toContainText('Hiding applied.');
+  await page.locator('[data-review-skill=sand_attack]').click();
+  await expect(page.locator('#review-audio')).toBeDisabled();
+  await page.locator('#review-together').check();
+  const status=page.waitForResponse(r=>r.url().endsWith('/_blind.wav')&&r.ok());
+  await page.locator('#review-play').click();
+  await status;
+  await expect(page.locator('#review-feedback')).toContainText('343 actual target HP removed.');
+  expect(errors).toEqual([]);
+});

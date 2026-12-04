@@ -140,7 +140,7 @@ export class RoSkillVfx {
       }
     }else if(route.mode==='native-throw' && t<route.seconds){
       const start=from&&Math.hypot(from.x-x,from.y-y)>6?from:{x:x-54*camera,y:y-3*camera};
-      const p=reduced?1:clamp(t/(route.seconds*.88),0,1);
+      const p=reduced?1:clamp(t/(route.seconds*(route===NATIVE_SKILLS.th_throw_stone?1:.88)),0,1);
       const height=reduced?15:16+Math.sin(p*Math.PI)*23;
       const opacity=reduced?.88:Math.min(1,(1-t/route.seconds)*7);
       layer(route.book,0,start.x+(x-start.x)*p,start.y+(y-start.y)*p-height*camera,

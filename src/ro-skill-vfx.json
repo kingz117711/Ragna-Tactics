@@ -964,9 +964,9 @@
       "label": "Throw Stone",
       "anchor": "target",
       "mode": "native-throw",
-      "seconds": 0.34,
-      "size": 23,
-      "spin": 5.1,
+      "seconds": 0.2,
+      "size": 20,
+      "spin": 15.708,
       "art": "original-components"
     },
     "ninja_shuriken": {
@@ -6859,6 +6859,13 @@
     },
     "stone-native": {
       "file": "stone-native.webp",
+      "matchingClientArchive": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/蜡历牢磐其捞胶/item/倒.bmp",
+        "blob": "2681dccba282fd5c53a68cd6b2cad713f448dace81b",
+        "sha256": "83f45dd2d9514a241df325a1732bf33fef6fdcb0efe5550a2eab869012936f59"
+      },
       "n": 1,
       "cols": 1,
       "rows": 1,

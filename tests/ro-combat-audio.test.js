@@ -15,7 +15,8 @@ test('combat recordings are verified client RIFF/WAVE files', () => {
     assert.equal(recording.toString('ascii', 0, 4), 'RIFF');
     assert.equal(recording.toString('ascii', 8, 12), 'WAVE');
     assert.equal(createHash('sha256').update(recording).digest('hex'), sha256);
-    assert.match(url, /^https:\/\/(grf\.robrowser\.com\/data\/wav\/|assets\.latam-tools\.com\.br\/effect\/sound\?file=)/);
+    if(file==='_blind.wav')assert.equal(url,'https://raw.githubusercontent.com/linhan85/rAthenaCN_LeeClient/bc268afe2d9686a8d61c87d1821e0c75d1b6431d/data/wav/_blind.wav');
+    else assert.match(url, /^https:\/\/(grf\.robrowser\.com\/data\/wav\/|assets\.latam-tools\.com\.br\/effect\/sound\?file=)/);
     if (transform) {
       assert.ok(['gospel-ef370-intro.wav','song-of-bravery-ef288-intro.wav','apple-of-idun-ef289-intro.wav','focus-deadly-293-intro.wav'].includes(file));
       assert.match(sourceSha256, /^[a-f0-9]{64}$/);

@@ -11,7 +11,7 @@ import {METEOR_COUNT,METEOR_FALL,METEOR_GAP} from './meteor-storm.js';
 const $=id=>document.getElementById('review-'+id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const badge=(type,label)=>`<span class="badge" data-coverage="${type}">${esc(label)}</span>`;
-const words={native:'Original',borrowed:'Borrowed',custom:'Custom',fallback:'Fallback',missing:'Missing',intrinsic:'Passive'};
+const words={state:'Actor state',native:'Original',borrowed:'Borrowed',custom:'Custom',fallback:'Fallback',missing:'Missing',intrinsic:'Passive'};
 const vfx=new RoSkillVfx(), audio=new RoCombatAudio(), reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const stage=$('stage'),ctx=stage.getContext('2d'),{width,height}=stage,zoom=.53;
 const demo=Object.assign(Object.create(Renderer.prototype),{ctx,width,height,roSkillVfx:vfx,camera:{zoom},reducedMotion:reduced,screen:p=>p});
@@ -23,7 +23,7 @@ let index=[],selected=null,raf=0,playEpoch=0,audioEpoch=0,wardrobeJob=null,drawA
 $('job').innerHTML=reviewJobs.map(job=>`<option value="${job.id}">${esc(job.name)}</option>`).join('');
 $('job').value=reviewJobs.some(j=>j.id===params.get('job'))?params.get('job'):'novice';
 
-function base(elapsed=null,caster=source,victim=target,pose='attack') {
+function base(elapsed=null,caster=source,victim=target,pose='attack',alpha=1) {
   ctx.clearRect(0,0,width,height);
   ctx.strokeStyle='#b9b18b30';ctx.lineWidth=1;
   for(let i=-10;i<16;i++){
@@ -36,9 +36,11 @@ function base(elapsed=null,caster=source,victim=target,pose='attack') {
     ctx.beginPath();ctx.ellipse(node.x,node.y,28,12,0,0,Math.PI*2);ctx.fill();ctx.stroke();
     ctx.fillStyle=color;ctx.fillText(label,node.x,node.y+32);
   }
+  ctx.save();ctx.globalAlpha=alpha;
   drawAvatar?.(ctx,caster.x,caster.y,reduced.matches?null:elapsed,pose);
+  ctx.restore();
 }
-const hasArt=row=>row&&['native','custom','fallback'].includes(row.visual);
+const hasArt=row=>row&&['native','custom','fallback','state'].includes(row.visual);
 const hasSound=row=>row&&['native','borrowed','custom'].includes(row.audio);
 function cast(row,elapsed) {
   const cue=nativeFxCue(row.id,source,target,row.definition?.hits||1);
@@ -96,8 +98,10 @@ async function playEffect() {
   if(!hasArt(row))return;
   const ticket=++playEpoch;
   if(raf)cancelAnimationFrame(raf);
+  const playsStatus=row.id==='sand_attack'&&$('real').checked&&$('together').checked;
   const withSound=$('together').checked&&hasSound(row);
-  const unlocking=withSound?audio.unlock():null;
+  if(playsStatus)audio.setMuted(false);
+  const unlocking=withSound||playsStatus?audio.unlock():null;
   feedback('Loading effect…');
   if(!await warm(row)){
     if(ticket===playEpoch)feedback('The routed artwork did not load.');
@@ -112,14 +116,21 @@ async function playEffect() {
     catch(e){feedback('Combat replay unavailable: '+e.message);return;}
   }
   stage.dataset.replayMode=replay?'combat':'asset';
-  const end=replay?.end??duration(row),started=performance.now();
+  const end=replay?.end??duration(row),started=performance.now(),heard=new Set();
+  const statusCues=playsStatus?replay?.events.filter(e=>e.sound==='blind-status')??[]:[];
   $('play').textContent='Replay effect';
   function frame(now){
     if(ticket!==playEpoch)return;
     const age=(now-started)/1000;
     if(replay&&age<end){
       const scene=replay.sceneAt(age),pose=replay.poseAt(age);
-      base(pose.motion==='idle'?null:pose.clock,replay.casterPoint,replay.targetPoint,pose.motion);
+      const looks=replay.actorFxAt(age,reduced.matches);
+      const motion=looks.motion&&pose.motion==='attack'?'unarmed-'+looks.motion:pose.motion;
+      base(motion==='idle'?null:pose.clock,replay.casterPoint,replay.targetPoint,motion,looks.alpha);
+      for(const cue of statusCues)if(cue.at<=age&&!heard.has(cue.id)){
+        heard.add(cue.id);
+        void unlocking.then(ready=>{if(ready&&playEpoch===ticket)void audio.play(cue.sound);});
+      }
       const screen=demo.screen;
       demo.screen=replay.worldToStage;demo.mapId=replay.mapId;demo.combatText='all';demo.impactDetail=$('detail').checked;
       try {
@@ -134,9 +145,10 @@ async function playEffect() {
       raf=requestAnimationFrame(frame);return;
     }
     const pose=['heal','buff','summon','revive'].includes(row.definition?.shape)?'idle':'attack';
-    base(age<end?age:null,source,target,pose);
+    const alpha=row.visual==='state'&&!reduced.matches&&age>=0&&age<.5?1-.27*Math.sin(Math.PI*age/.5)**2:1;
+    base(age<end?age:null,source,target,pose,alpha);
     if(age<end){cast(row,age);raf=requestAnimationFrame(frame);}
-    else {raf=0;if(replay)feedback('Replay finished · '+Math.round(replay.damage)+' actual target HP removed.');else if(!withSound)feedback('Finished. Replay to see it again.');}
+    else {raf=0;if(replay)feedback('Replay finished · '+replay.summary);else if(!withSound)feedback('Finished. Replay to see it again.');}
   }
   raf=requestAnimationFrame(frame);
 }
@@ -148,7 +160,7 @@ function viewer(row){
   $('name').textContent=row?.name||'No matching skills';
   $('description').textContent=[row?.definition?.desc,row?.note].filter(Boolean).join(' ');
   $('coverage').innerHTML=row?badge(row.visual,row.native?.art==='original-components'?'Original art · adapted animation':coverageLabels.visual[row.visual])+' '+badge(row.audio,coverageLabels.audio[row.audio]):'';
-  $('play').disabled=!hasArt(row);$('audio').disabled=!hasSound(row);$('together').disabled=!(hasArt(row)&&hasSound(row));
+  $('play').disabled=!hasArt(row);$('audio').disabled=!hasSound(row);$('together').disabled=!(hasArt(row)&&(hasSound(row)||row?.id==='sand_attack'));
   $('play').textContent='Play effect';
   feedback(!row?'Clear the filters to see more skills.':hasArt(row)||hasSound(row)?hasCombatReplay(row.id)?'Replay the real combat sequence or switch to an isolated asset sample.':'Choose Play effect or Play sound for an isolated asset sample.':row.visual==='intrinsic'?'Passive: there is no standalone cast to replay.':'No effect or sound is routed for this skill.');
   base();void warm(row);

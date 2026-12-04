@@ -12,7 +12,11 @@ const sourceNotes={
   blitz_beat:'Combat replay shows the original falcon diving through the target and flying back.',
   falcon_assault:'Combat replay shows the original Sniper falcon on its out-and-back flight.',
   true_sight:'The client reference changes actor pose and plays an original sound.',
-  hiding:'The client reference triggers shared effects on entering and leaving hiding.',
+  hiding:'The replay shows the actual Hiding cast and the partly transparent caster.',
+  envenom:'The original poison sample plays with a weapon-hidden strike.',
+  th_throw_stone:'Original stone sprite and 200 ms flight. No dedicated sound is verified.',
+  sand_attack:'The original Blind cue plays only if the real hit newly inflicts Blind. The standalone sand art is a fallback.',
+  edp:'The client reference shows the caster blink, not a dedicated attack pose. The preview uses a soft opacity pulse.',
   sight:'Uses the original five-frame sprite, orbiting and following the caster.',
   meteor_assault:'Ragna Tactics uses a custom single-target flying knee here. Choose Assassin Cross to see the classic multi-direction slash.',
   meteor_assault_cross:'The original Assassin Cross Meteor Assault is shown here, distinct from the Assassin’s custom attack.',
@@ -28,7 +32,7 @@ const auxiliary=[...new Set([...Object.keys(NATIVE_SKILLS),...Object.keys(soundR
   .filter(id=>!Object.hasOwn(SKILLS,id)&&!['novice_sword','novice_guard','play_dead'].includes(id)).sort((a,b)=>a.localeCompare(b));
 export function reviewSkill(id,definition=SKILLS[id]) {
   const native=nativeSkill(id), custom=customSkillFx(id), passive=definition?.shape==='passive';
-  const visual=native?'native':custom?'custom':passive?'intrinsic':fallbackVisuals.has(definition?.fx)?'fallback':'missing';
+  const visual=id==='edp'?'state':native?'native':custom?'custom':passive?'intrinsic':fallbackVisuals.has(definition?.fx)?'fallback':'missing';
   const audio=audioRoutes.hasBorrowedCombatAudio?.(id)?'borrowed':audioRoutes.hasOriginalCombatAudio(id)?'native':Object.hasOwn(customCombatAudioCatalog,id)?'custom':passive?'intrinsic':'missing';
   return {id,name:definition?.name||native?.label||soundRoutes[id]?.name||(id==='normal-attack'?'Normal attack':id.replaceAll('_',' ')),
     owner:definition?JOBS[definition.job]?.name||definition.job:null,definition,native,custom,visual,audio,note:sourceNotes[id]??null,
@@ -41,6 +45,6 @@ export function reviewSkillsForJob(job,inherited=false) {
   return (inherited||!own.length?skillCatalog(job):own).map(([id,skill])=>reviewSkill(id,skill));
 }
 export const coverageLabels={
-  visual:{native:'Original art · routed',custom:'Custom art · routed',fallback:'Game fallback · no dedicated art',intrinsic:'Passive · no standalone visual',missing:'Missing · no routed visual'},
+  visual:{state:'Actor state · soft pulse adaptation',native:'Original art · routed',custom:'Custom art · routed',fallback:'Game fallback · no dedicated art',intrinsic:'Passive · no standalone visual',missing:'Missing · no routed visual'},
   audio:{native:'Original sound · routed',borrowed:'Borrowed original-client sound · not this skill’s own',custom:'Custom sound · routed',intrinsic:'Passive · no standalone sound',missing:'Missing · no routed sound'},
 };
