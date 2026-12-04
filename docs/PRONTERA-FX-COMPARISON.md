@@ -6,3 +6,5 @@ Source from [Prontera Grind f47bf27](https://github.com/KzeR7/Prontera-Grind/tre
 77 confirmed identity pairs across second, transcendent, third and relevant expanded classes. Different source job and alternative spell labels are disclosed. Titles are not assumed to be equivalents where the source changed the skill (e.g. Spiral Slash vs Spiral Pierce, Tiger Cannon vs Tiger Knuckle Fist). 59 selected Ragna skills lack a confirmed match; a separate dropdown previews 112 more Prontera Grind effects without creating a fake comparison. The matches and source-only skills represent a pinned snapshot and do not follow the live Prontera Grind site automatically.
 
 Picks are local to the review browser. Copy exports only explicit choices as plain text. A choice is not a game update.
+
+WebGL renders the layered reference where supported. A Canvas compatibility mode still uses the source 2D routines and projects the source's 3D materials, sprite sheets and geometry without requiring hardware WebGL; perspective can differ slightly.
