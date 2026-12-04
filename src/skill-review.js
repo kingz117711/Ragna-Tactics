@@ -1,3 +1,4 @@
+import {CLOUD_KILL_PREVIEW_LEAD,drawRenewalImpact} from './renewal-impact-preview.js';
 import {RENEWAL_BLENDER_FX,loadRenewalBlenderFx,drawRenewalBlenderFx} from './renewal-blender-fx.js';
 import {selectComparison,comparisonBackground,connectComparison,stopComparison,hasComparison,canPlayBoth,isPronteraOnly,replayComparison,playSelectedProntera} from './skill-review-compare.js';
 import {drawCometReleaseFloor} from './mage-release-fx.js';
@@ -177,7 +178,7 @@ const feedback=value=>{$('feedback').textContent=value;};
 function stop(){
   playEpoch++;audioEpoch++;
   if(raf)cancelAnimationFrame(raf);
-  raf=0;audio.setMuted(true);delete stage.dataset.blenderFx;
+  raf=0;audio.setMuted(true);delete stage.dataset.blenderFx;delete stage.dataset.blenderImpact;
 }
 async function playSound(row,unlock) {
   const ticket=++audioEpoch;
@@ -194,7 +195,7 @@ async function playEffect(onReady) {
   const row=selected;
   if(!hasArt(row))return;
   const ticket=++playEpoch;
-  delete stage.dataset.blenderFx;
+  delete stage.dataset.blenderFx;delete stage.dataset.blenderImpact;
   if(raf)cancelAnimationFrame(raf);
   const playsStatus=row.id==='sand_attack'&&$('real').checked&&$('together').checked;
   const withSound=$('together').checked&&hasSound(row);
@@ -208,8 +209,9 @@ async function playEffect(onReady) {
   }
   if(revisedFloorFx.has(row.id)&&renewal)await wardrobeReady;
   if(ticket!==playEpoch)return;
-  if(withSound)void playSound(row,unlocking);
-  else feedback(`Playing ${words[row.visual].toLowerCase()} effect.`);
+  const deferSound=hasBlender(row)&&$('blender').checked&&row.id==='so_cloud_kill'&&!reduced.matches;
+  if(withSound&&!deferSound)void playSound(row,unlocking);
+  else if(!withSound)feedback(`Playing ${words[row.visual].toLowerCase()} effect.`);
   let replay;
   const reverseAim=directionalAssassinReplay(row.id)&&$('reverse-aim').checked;
   const start=reverseAim?{x:width-source.x,y:source.y}:source;
@@ -229,24 +231,38 @@ async function playEffect(onReady) {
   if(wantsBlender&&!sheet)feedback('Blender FX not available. Playing the existing effect.');
   else if(sheet)feedback(replay?'Replaying actual combat with original Blender FX.':'Playing an isolated original Blender FX sample.');
   stage.dataset.replayMode=replay?'combat':'asset';
+  // Cloud Kill is instant in the simulation. Give only the preview opener a
+  // short lead-in; at replay clock zero the cloud, damage and cast sound land together.
+  const lead=sheet&&row.id==='so_cloud_kill'&&!reduced.matches?CLOUD_KILL_PREVIEW_LEAD:0;
+  let cueStarted=!withSound||!deferSound;
   const end=replay?.end??(blender?.seconds??duration(row)),started=performance.now(),heard=new Set();
   const statusCues=playsStatus?replay?.events.filter(e=>e.sound==='blind-status')??[]:[];
   replayLabel(true);
   onReady?.();
   function frame(now){
     if(ticket!==playEpoch)return;
-    const age=(now-started)/1000;
+    const age=(now-started)/1000-lead;
+    if(age>=0&&!cueStarted){cueStarted=true;void playSound(row,unlocking);}
+    const writeImpact=value=>{
+      if(value)stage.dataset.blenderImpact=value;
+      else delete stage.dataset.blenderImpact;
+    };
     if(replay&&age<end){
-      const scene=replay.sceneAt(age),pose=replay.poseAt(age);
-      const looks=replay.actorFxAt(age,reduced.matches);
+      const scene=replay.sceneAt(Math.max(0,age)),pose=age<0?{motion:'cast',clock:age+lead}:replay.poseAt(age);
+      const looks=replay.actorFxAt(Math.max(0,age),reduced.matches);
       const motion=looks.motion&&pose.motion==='attack'?'unarmed-'+looks.motion:pose.motion;
       const spin=row.id==='rolling_cutter'&&replay.events.find(event=>event.nativeFx?.id==='rolling_cutter');
       const direction=spin?rollingCutterDirection(replay.direction,age-spin.at,reduced.matches):replay.direction;
       const floorSheet=sheet&&revisedFloorFx.has(row.id);
       const artPoint=blender?.stage==='caster'?replay.casterPoint:release?replay.worldToStage(release):replay.targetPoint;
       const renderSheet=()=>sheet&&drawRenewalBlenderFx(ctx,row.id,sheet,artPoint,age-release.at,reduced.matches,{from:replay.casterPoint,to:replay.targetPoint});
-      let renderedFloor=false;
-      const ground=floorSheet?()=>{renderedFloor=renderSheet();}:['tk_counter','comet'].includes(row.id)?()=>{
+      const renderImpact=()=>drawRenewalImpact(ctx,row.id,{point:artPoint,from:caster,age:age-release.at,reduced:reduced.matches});
+      const caster=replay.casterPointAt?.(Math.max(0,age),reduced.matches)??replay.casterPoint;
+      let renderedFloor=false,impact=null;
+      const ground=floorSheet?()=>{
+        renderedFloor=renderSheet();
+        if(age>=release.at)impact=renderImpact();
+      }:['tk_counter','comet'].includes(row.id)?()=>{
         for(const e of scene.effects){
           const clock=(e.life0??1.1)-e.life+Math.max(0,age-scene.time);
           if(e.fx===COUNTER_KICK_FX)drawCounterKickFloor(ctx,replay.worldToStage(e),clock,zoom/.42,reduced.matches);
@@ -254,7 +270,10 @@ async function playEffect(onReady) {
             drawCometReleaseFloor(ctx,replay.worldToStage(e.nativeFx.from),clock,zoom/.42,reduced.matches);
         }
       }:null;
-      base(motion==='idle'?null:pose.clock,replay.casterPointAt?.(age,reduced.matches)??replay.casterPoint,replay.targetPoint,motion,looks.alpha,direction,ground,replay.secondaryPoint);
+      base(motion==='idle'?null:pose.clock,caster,replay.targetPoint,motion,looks.alpha,direction,ground,replay.secondaryPoint);
+      if(floorSheet&&age<release.at)impact=renderImpact();
+      writeImpact(impact);
+      if(age<0){raf=requestAnimationFrame(frame);return;}
       for(const cue of statusCues)if(cue.at<=age&&!heard.has(cue.id)){
         heard.add(cue.id);
         void unlocking.then(ready=>{if(ready&&playEpoch===ticket)void audio.play(cue.sound);});
@@ -278,15 +297,18 @@ async function playEffect(onReady) {
       raf=requestAnimationFrame(frame);return;
     }
     delete stage.dataset.blenderFx;
+    writeImpact(null);
     const pose=['heal','buff','summon','revive'].includes(row.definition?.shape)?'idle':'attack';
     const alpha=row.visual==='state'&&!reduced.matches&&age>=0&&age<.5?1-.27*Math.sin(Math.PI*age/.5)**2:1;
     const ground=age>=end?null:row.id==='tk_counter'?()=>drawCounterKickFloor(ctx,endPoint,age,zoom/.42,reduced.matches):
       row.id==='comet'?()=>drawCometReleaseFloor(ctx,start,age,zoom/.42,reduced.matches):null;
-    base(age<end?age:null,start,endPoint,pose,alpha,direction,ground);
+    base(age<end?Math.max(0,age):null,start,endPoint,age<0?'cast':pose,alpha,direction,ground);
     if(age<end){
-      if(sheet&&drawRenewalBlenderFx(ctx,row.id,sheet,blender.stage==='caster'?start:endPoint,age,reduced.matches,{from:start,to:endPoint}))
-        stage.dataset.blenderFx=row.id;
-      else cast(row,age,start,endPoint);
+      if(sheet){
+        const at=blender.stage==='caster'?start:endPoint;
+        if(drawRenewalBlenderFx(ctx,row.id,sheet,at,age,reduced.matches,{from:start,to:endPoint}))stage.dataset.blenderFx=row.id;
+        writeImpact(drawRenewalImpact(ctx,row.id,{point:at,from:start,age,reduced:reduced.matches}));
+      }else cast(row,age,start,endPoint);
       raf=requestAnimationFrame(frame);
     }
     else {raf=0;if(replay)feedback('Replay finished · '+replay.summary);else if(!withSound)feedback('Finished. Replay to see it again.');}
