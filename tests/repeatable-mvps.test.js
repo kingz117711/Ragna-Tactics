@@ -31,6 +31,15 @@ function defeat(s,id,m) {
   assert.equal(m.hp<=0,true,id);
   assert.equal(m.rewarded,true,id);
 }
+test('live Field MVP activation does not spend ordinary unit or loot IDs',()=>{
+  const s=createGame(1);
+  const before=s.nextId;
+  tick(s);
+  assert.equal(s.nextId,before);
+  const ids=fieldEncounters.map(enc=>s.maps[enc.mapId].monsters.find(m=>m.isFieldMvp).id);
+  assert.equal(new Set(ids).size,10);
+  assert.deepEqual(decodeSave(encodeSave(s)).state.maps[fieldEncounters[0].mapId].monsters.filter(m=>m.isFieldMvp).map(m=>m.id),ids.slice(0,1));
+});
 test('all ten production field MVPs have a distinct, persistent active-only timer on real defeats',()=>{
   const delays=[];
   for(const [index,enc] of fieldEncounters.entries()){

@@ -43,11 +43,11 @@ test('Thanatos keeps his on-floor dais, retinue, Memory Seal and reset',()=>{
 });
 
 for(const [name,id] of [['detardeurus','abyss-lake'],['ifrit','thor-volcano']]){
- test(name+' remains gated with a valid native summon location',()=>{
+ test(name+' spawns once at a valid native location',()=>{
   const map=MAPS[id],s=createGame(42);
   assert.equal(FIELD_MVP_ENCOUNTERS[name].mapId,id);
-  assert.deepEqual(populateFieldMvps(s,map),[]);
-  const [m]=populateFieldMvps(s,map,{enabled:[name]});
+  const [m]=populateFieldMvps(s,map);
+  assert.deepEqual(populateFieldMvps(s,map,{enabled:[name]}),[]);
   assert.equal(m.kind,FIELD_MVP_ENCOUNTERS[name].kind);
   assert.ok(onFloor(id,m));
   assert.equal(m.mvpParticipants.length,0);

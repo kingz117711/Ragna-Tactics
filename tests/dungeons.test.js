@@ -40,6 +40,7 @@ for (const id of EXPANSION_MAP_IDS) {
   }
   test(id + ' supports travel to hunt pockets and casting retreat from any floor', () => {
     const state = createGame(17), hero = state.characters[0], field = state.maps[id];
+    tick(state); // Complete first-active-tick MVP population before isolating movement.
     assert.equal(command(state,{type:'deploy',ids:[hero.id],mapId:id}),null);
     assert.ok(field.monsters.every(enemy => onFloor(id,enemy)));
     field.monsters = []; // Isolate the travel and retreat orders from combat.

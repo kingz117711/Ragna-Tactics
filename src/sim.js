@@ -3210,11 +3210,8 @@ function syncLiveFieldMvp(s, map, m) {
 // the value stays in the registry rather than being inlined at call sites.
 export const fieldMvpSpawnSeconds = () => FIELD_MVP_RESPAWN_SECONDS;
 
-// Test and research only. `createGame` never calls this: a field MVP exists in a
-// normal save only when an author asks for it explicitly. The encounter must be
-// art-ready, so the five registrations still waiting on authentic sprite packs
-// fail loudly here instead of silently rendering as a stand-in. Returns the
-// injected monster so a fixture can drive it.
+// Explicit fixture creation places an authentic encounter at a chosen point.
+// Ordinary solo play uses the encounter's native anchor on its first active tick.
 export function createFieldMvpFixture(s, encounterId, { at } = {}) {
   const enc = FIELD_MVP_ENCOUNTERS[encounterId];
   if (!enc) throw new Error(`Unknown field MVP encounter: ${encounterId}`);
@@ -3230,11 +3227,13 @@ export function createFieldMvpFixture(s, encounterId, { at } = {}) {
   return spawnFieldMvp(s, map, enc, pos);
 }
 
-// The single place an encounter becomes an instance. The test injector and the
-// (default-off) production gate both go through it, so an MVP spawned by a test
-// and one spawned by a save are the same object.
-function spawnFieldMvp(s, map, enc, pos) {
-  const unit = { id: 'm' + s.nextId++, kind: enc.kind, mapId: enc.mapId, x: pos.x, y: pos.y,
+// Rollout IDs must not consume the regular item/unit counter: ordinary farming
+// in the foreground and offline must produce exactly the same saved item IDs.
+const FIELD_MVP_UNIT_IDS = Object.freeze(Object.fromEntries(
+  Object.keys(FIELD_MVP_ENCOUNTERS).map((id, index) => [id, 'm0' + (index + 1)]),
+));
+function spawnFieldMvp(s, map, enc, pos, unitId) {
+  const unit = { id: unitId ?? ('m' + s.nextId++), kind: enc.kind, mapId: enc.mapId, x: pos.x, y: pos.y,
     home: { ...pos }, spawnHome: { ...pos }, hp: 1, timer: 1, respawn: 0, targetId: null,
     statuses: {}, stance: 'idle', direction: 0, attackFlash: 0, isFieldMvp: true,
     mvpParticipants: [], mvpContributors: {}, mvpPhase: 'roaming' };
@@ -3264,7 +3263,7 @@ export function populateFieldMvps(s, map, gate = FIELD_MVP_SPAWN_GATE) {
   // The innermost zone is where a boss belongs and where its roaming territory
   // is centred, so the spawn point is not an arbitrary cell of the field.
   const inner = (map.zones || []).at(-1) || map.bossSpawn || { x: 0, y: 0 };
-  const boss = spawnFieldMvp(s, field, enc, snapToFloor(map.id, { x: inner.x, y: inner.y }));
+  const boss = spawnFieldMvp(s, field, enc, snapToFloor(map.id, { x: inner.x, y: inner.y }), FIELD_MVP_UNIT_IDS[enc.id]);
   boss.mvpRolloutManaged = true;
   if (field.mvpWithdrawnCooldown > 0) {
     boss.hp = 0;
