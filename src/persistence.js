@@ -4,7 +4,7 @@ import {areaSlotPoint,huntSlotCount,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION,isNativeSection,migrateNativeSections} from './native-section-save.js';
 import {AUTHORED_WORLD_SCALE,AUTHORED_WORLD_SCALE_VERSION,scalePoint} from './authored-scale.js';
 import {runtimeImportedFields as importedFields, NATIVE_WORLD_EXPANSION, NATIVE_WORLD_SCALE_VERSION, NATIVE_WORLD_V1_UPGRADE} from './native-world-scale.js';
-import { FIELD_MVP_RESPAWN_SECONDS, FIELD_MVP_IDS, fieldMvpForMap } from './field-mvp.js';
+import { FIELD_MVP_RESPAWN_SECONDS, FIELD_MVP_IDS, fieldMvpForMap, fieldMvpTelegraphShape } from './field-mvp.js';
 import { fieldMvpLedgerIsSane } from './field-mvp-rewards.js';
 import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
 import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
@@ -291,9 +291,19 @@ export function validateState(s) {
     if (m.telegraph?.mvpFollowUp !== undefined) valid(m.telegraph.mvpId
       && fieldMvpForMap(key)?.followUp && m.telegraph.mvpFollowUp === true
       && m.telegraph.innerRadius === undefined && m.telegraph.mvpAngle === undefined);
-    if (m.telegraph?.mvpAngle !== undefined) valid(m.telegraph.mvpId
-      && fieldMvpForMap(key)?.pattern.shape === 'cone'
-      && finite(m.telegraph.mvpAngle, -Math.PI, Math.PI) && m.telegraph.innerRadius === undefined);
+    const cast = m.telegraph;
+    const enc = fieldMvpForMap(key);
+    const pattern = enc && cast?.mvpId ? fieldMvpTelegraphShape(enc, cast) : null;
+    if (cast?.mvpAngle !== undefined) valid(pattern && finite(cast.mvpAngle, -Math.PI, Math.PI) && cast.innerRadius === undefined);
+    if (cast?.mvpWidth !== undefined) valid(pattern?.shape === 'lane' && cast.mvpWidth === pattern.width && Number.isFinite(cast.mvpAngle));
+    if (cast?.mvpBeat !== undefined) valid(Number.isInteger(cast.mvpBeat) && cast.mvpBeat >= 2 && cast.mvpBeat <= (pattern?.pulses || 1));
+    if (cast?.mvpZones !== undefined) valid(['spread','meteor'].includes(pattern?.shape) && Array.isArray(cast.mvpZones) && cast.mvpZones.length <= 4
+      && cast.mvpZones.every(z=>coordinate(z,mapField) && z.radius === pattern.radius && Object.keys(z).every(k=>['x','y','radius'].includes(k))));
+    if (cast?.mvpMarkIds !== undefined) valid(pattern?.shape === 'spread' && Array.isArray(cast.mvpMarkIds)
+      && cast.mvpMarkIds.length === 1 + (cast.mvpZones?.length || 0)
+      && new Set(cast.mvpMarkIds).size === cast.mvpMarkIds.length && cast.mvpMarkIds.every(id=>ids.has(id)));
+    if (cast?.mvpGuarded !== undefined) valid(pattern?.shape === 'guard' && Array.isArray(cast.mvpGuarded)
+      && cast.mvpGuarded.length <= s.characters.length && new Set(cast.mvpGuarded).size === cast.mvpGuarded.length && cast.mvpGuarded.every(id=>ids.has(id)));
     if (m.telegraph?.innerRadius !== undefined) valid(finite(m.telegraph.innerRadius, 0, m.telegraph.radius));
     const huntSlots=new Set();
     for (const enemy of m.monsters) {

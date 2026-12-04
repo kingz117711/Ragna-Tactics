@@ -170,7 +170,7 @@ test('Drake’s ground warning does not damage through a solid divider on the sa
   advance(s, 0.1, { effects: true });
   assert.ok(a.hp < hpA, 'the ground attack lands on the open side');
   assert.equal(b.hp, hpB, 'the divider shields the other participant');
-  assert.ok(s.effects.some(e => e.text === 'Drowned Broadside lands'));
+  assert.ok(s.effects.some(e => e.text === 'Water Ball Volley lands'));
 });
 
 test('a committed cone hits forward, not behind or to the flank', () => {
@@ -200,7 +200,7 @@ for (const id of ['drake', 'osiris', 'darkLord']) {
     assert.ok(cast);
     assert.equal(cast.radius, enc.pattern.radius);
     assert.equal(cast.duration, enc.pattern.seconds);
-    assert.equal(Number.isFinite(cast.mvpAngle), enc.pattern.shape === 'cone');
+    assert.equal(Number.isFinite(cast.mvpAngle), ['cone','lane'].includes(enc.pattern.shape));
     assert.equal(cast.innerRadius, enc.pattern.innerRadius);
     assert.deepEqual(decodeSave(encodeSave(s)).state.maps[map.id].telegraph, cast);
 
@@ -210,7 +210,7 @@ for (const id of ['drake', 'osiris', 'darkLord']) {
       advance(s, 0.1, { effects: true });
       assert.equal(map.telegraph, null);
       assert.ok(a.hp >= hp);
-      assert.ok(s.effects.some(e => e.text === 'Gravefire interrupted'));
+      assert.ok(s.effects.some(e => e.text === 'Meteor Storm interrupted'));
     }
   });
 }
@@ -229,4 +229,72 @@ test('Gloom alternates a safe-center ring with a burst that forces leaving the m
   assert.equal(second?.mvpFollowUp, true);
   assert.equal(second.innerRadius, undefined);
   assert.equal(second.radius, enc.followUp.radius);
+});
+
+test('a water lane is narrow on the sides and extends forward', () => {
+  const cast = { x:0, y:0, radius:10, mvpAngle:0, mvpWidth:1.1 };
+  assert.ok(fieldMvpTelegraphContains(cast, { x:8, y:1 }));
+  assert.ok(!fieldMvpTelegraphContains(cast, { x:8, y:2 }));
+  assert.ok(!fieldMvpTelegraphContains(cast, { x:-1, y:0 }));
+});
+
+function workingField(id) {
+  const enc = FIELD_MVP_ENCOUNTERS[id];
+  const {s,a,b,map} = engagedParty(Math.max(40, MONSTERS[enc.kind].level), enc.mapId);
+  const boss = createFieldMvpFixture(s,id,{at:a});
+  map.monsters = [boss]; boss.timer = 90;
+  for (const c of [a,b]) {
+    c.tactics.autoSkill=false; c.autoBattle.enabled=false;
+    Object.assign(c,{x:a.x,y:a.y});
+  }
+  assert.equal(command(s,{type:'focus',ids:[a.id,b.id],targetId:boss.id}),null);
+  return {s,a,b,map,boss};
+}
+
+test('holding fire pauses the joined team and resumes focus as the shield ends', () => {
+  const {s,a,b,map,boss} = workingField('goldenThiefBug');
+  map.telegraph={x:boss.x,y:boss.y,radius:2.4,remaining:.35,duration:3.4,mvpId:boss.id,mvpFollowUp:true,mvpGuarded:[]};
+  assert.equal(command(s,{type:'mvp-hold',mapId:map.id}),null);
+  const hp=boss.hp;
+  advance(s,.2,{effects:false});
+  assert.equal(boss.hp,hp);
+  assert.ok([a,b].every(c=>c.order==='hold' && c.targetId===null));
+  advance(s,.4,{effects:false});
+  assert.equal(map.telegraph,null);
+  assert.ok([a,b].every(c=>c.order==='focus' && c.targetId===boss.id));
+});
+
+test('Reflect Shield really blocks close damage and rebounds once per attacker', () => {
+  const {s,a,map,boss} = workingField('goldenThiefBug');
+  const before=boss.hp;
+  map.telegraph={x:boss.x,y:boss.y,radius:2.4,remaining:3.35,duration:3.4,mvpId:boss.id,mvpFollowUp:true,mvpGuarded:[]};
+  advance(s,2,{effects:true});
+  assert.equal(boss.hp,before);
+  assert.ok(map.telegraph.mvpGuarded.includes(a.id));
+  assert.equal(new Set(map.telegraph.mvpGuarded).size,map.telegraph.mvpGuarded.length);
+});
+
+test('Earthquake shares each pulse with nearby allies, not a solo fighter', () => {
+  const hit = solo => {
+    const {s,a,b,map,boss} = workingField('ifrit');
+    if (solo) boss.mvpParticipants=[a.id];
+    for (const c of [a,b]) { c.order='hold'; c.targetId=null; c.home={x:c.x,y:c.y}; }
+    map.telegraph={x:a.x,y:a.y,radius:9,remaining:.01,duration:3,mvpId:boss.id};
+    const hp=a.hp;
+    advance(s,.1,{effects:true});
+    assert.equal(map.telegraph.mvpBeat,2);
+    return hp-a.hp;
+  };
+  assert.ok(hit(false)<hit(true)*.7);
+});
+
+test('manual counter orders do not enroll farmers or choose a position for the player', () => {
+  const {s,a,b,map,boss} = workingField('pharaoh');
+  boss.mvpParticipants=[a.id];
+  map.telegraph={x:boss.x,y:boss.y,radius:2.8,remaining:2.3,duration:3.1,mvpId:boss.id,mvpMarkIds:[a.id],mvpZones:[]};
+  assert.ok(command(s,{type:'mvp-move',mapId:map.id}));
+  const old=b.order;
+  assert.equal(command(s,{type:'mvp-move',mapId:map.id,point:{x:a.x,y:a.y}}),null);
+  assert.equal(a.order,'move');
+  assert.equal(b.order,old);
 });

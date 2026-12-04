@@ -156,9 +156,9 @@ for (const enc of Object.values(FIELD_MVP_ENCOUNTERS).filter(e => e.id !== 'gold
 }
 
 for (const [id, instruction] of [
-  ['drake', 'Step sideways out of the marked cone'],
+  ['drake', 'Sidestep the water lane'],
   ['osiris', 'Move into the clear center or beyond the outer ring'],
-  ['darkLord', 'Stun the boss to interrupt'],
+  ['darkLord', 'Stun to interrupt'],
 ]) {
   test(`${id} announces the correct counterplay during actual combat`, async ({ page }) => {
     const enc = FIELD_MVP_ENCOUNTERS[id], game = createGame();
@@ -177,5 +177,9 @@ for (const [id, instruction] of [
     await clickFieldMvp(page, m);
     await expect(page.locator('#mvp-danger')).toContainText(enc.warning, { timeout:12000 });
     await expect(page.locator('#mvp-danger')).toContainText(instruction);
+    const control = page.getByRole('button', { name:'Move team', exact:true });
+    await expect(control).toBeVisible();
+    await control.click();
+    await expect(control).toHaveAttribute('aria-pressed','true');
   });
 }

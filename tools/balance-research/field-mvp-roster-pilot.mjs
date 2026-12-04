@@ -35,7 +35,7 @@ for (const { id, mapId, kind } of Object.values(FIELD_MVP_ENCOUNTERS)) {
       let elapsed = 0, moves = 0, rings = 0, lowestHp = 1;
       const downs = new Set();
       const moving = new Set();
-      let handledCast;
+      let handledCast, handledBeat;
       while (elapsed < seconds && boss.hp > 0 && chars.some(c => c.hp > 0 && c.mapId === mapId)) {
         tick(s, STEP, { effects: false, idleMaps });
         elapsed += STEP;
@@ -44,10 +44,12 @@ for (const { id, mapId, kind } of Object.values(FIELD_MVP_ENCOUNTERS)) {
           lowestHp = Math.min(lowestHp, c.hp / stats(c).hp);
         }
         const cast = field.telegraph;
-        if (cast?.mvpId === boss.id && cast !== handledCast) {
-          handledCast = cast;
+        if (cast?.mvpId === boss.id && (cast !== handledCast || handledBeat !== cast.mvpBeat)
+            && (!cast.mvpMarkIds || cast.remaining <= 1.2 || !dodge)) {
+          handledCast = cast; handledBeat = cast.mvpBeat;
           rings++;
           if (!dodge) continue;
+          if (cast.mvpGuarded) { command(s,{type:'mvp-hold',mapId}); continue; }
           for (const c of chars.filter(c => c.mapId === mapId && c.hp > 0)) {
             if (!fieldMvpTelegraphContains(cast, c)) continue;
             const candidates = [snapToFloor(mapId, cast), ...[2.5, 4, 6, cast.radius + 2].flatMap(distance =>

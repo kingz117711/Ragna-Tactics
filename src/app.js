@@ -9,7 +9,7 @@ import {codexIndexMarkup, mountCodexIndex} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { petName, petSanctuaryMarkup } from './pets-ui.js';
-import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP, fieldMvpForMap, fieldMvpCastName } from './field-mvp.js';
+import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP, fieldMvpForMap, fieldMvpCastName, fieldMvpTelegraphHint, fieldMvpTelegraphShape } from './field-mvp.js';
 import { tokenExchangeBoard, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 import { fieldMvpRewardCooldownRemaining } from './field-mvp-rewards.js';
 
@@ -278,7 +278,7 @@ modal.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
 function issue(cmd, { close = false, quiet = false } = {}) {
   if(releaseSaving) return false;
-  if (!writable || settling || resumeJob || resumeRetry || document.hidden || (mapTransition && ['move', 'rally', 'focus'].includes(cmd.type))) return false;
+  if (!writable || settling || resumeJob || resumeRetry || document.hidden || (mapTransition && ['move', 'rally', 'focus', 'mvp-move', 'mvp-hold'].includes(cmd.type))) return false;
   const before = hasCloudProgress() ? savedProgressKey(state) : null;
   const ids = cmd.ids || [...selected];
   const message = command(state, { individual:ids.length === 1, ...cmd, ids });
@@ -286,7 +286,7 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   if (before !== null && before !== savedProgressKey(state)) noteCloudProgress(true);
   // Accepted movement/hunt orders pulse at their actual world destination —
   // deliberately distinct from the button press animation.
-  if (cmd.point && ['move', 'rally'].includes(cmd.type)) renderer.pulseOrder(cmd.mapId || renderer.mapId, cmd.point, cmd.type);
+  if (cmd.point && ['move', 'rally', 'mvp-move'].includes(cmd.type)) renderer.pulseOrder(cmd.mapId || renderer.mapId, cmd.point, cmd.type==='mvp-move'?'move':cmd.type);
   if (close) closeModal();
   if (!quiet) toast({ party: 'Party formed. Deploy it as one group from the Party section.', 'party-join': 'Adventurers joined the party.', disband: 'Party disbanded.', 'potion-buy': 'Red Potions bought.', split: 'Selected adventurers are now independent.', resume: 'Farming assignments resumed.', hold: 'Holding position. Nearby enemies will be engaged.', retreat: 'Returning to camp — casting for 3 seconds. Move to cancel.', recover: 'Rested and ready for the next expedition.', promote: 'Job advancement complete. Your adventurer is ready for a new path.', recruit: 'A new Novice joined your roster.' }[cmd.type] || 'Orders received.');
   persist(); renderUI(); renderWorkspace(); return true;
@@ -586,19 +586,17 @@ function renderFieldMvpDanger(mapId) {
   const danger = fieldMvpDanger(mapId);
   // Nothing spawned here means nothing to warn about, including a placement the
   // default-closed gate is deliberately holding back.
-  if (!danger?.present) { if (!node.hidden) node.hidden = true; return; }
+  if (!danger?.present) { if (!node.hidden) node.hidden = true; if (orderMode==='mvp-move') orderMode=null; return; }
   const here = state.characters.filter(c => c.mapId === mapId && c.hp > 0);
   const threat = fieldMvpThreatFor(danger, here);
   const pending = state.maps?.[mapId]?.telegraph;
   const cast = pending?.mvpId === danger.mvp.id ? pending : null;
+  if (!cast && orderMode==='mvp-move') orderMode=null;
   const tone = cast ? 'is-severe' : danger.defeated ? 'is-cooldown' : danger.engaged ? 'is-engaged' : `is-${threat}`;
   // The wind-up is the only thing in this fight that can actually kill a party,
   // so it takes over the banner while it is live. The zone itself is drawn on the
   // field by the renderer; this is the instruction.
-  const avoid = cast && Number.isFinite(cast.mvpAngle) ? 'Step sideways out of the marked cone.'
-    : cast?.innerRadius ? 'Move into the clear center or beyond the outer ring.'
-    : danger.enc.pattern.interruptible ? 'Stun the boss to interrupt, or move out of the marked circle.'
-    : 'Move your joined adventurers out of the ring.';
+  const avoid = cast ? fieldMvpTelegraphHint(danger.enc, cast) : '';
   const copy = cast
     ? `<strong>${esc(fieldMvpCastName(danger.enc, cast))} · ${esc(danger.enc.name)}</strong><span>${avoid} <span aria-hidden="true" data-mvp-countdown></span></span>`
     : danger.defeated
@@ -606,7 +604,12 @@ function renderFieldMvpDanger(mapId) {
     : danger.engaged
       ? `<strong>${esc(danger.enc.name)} engaged</strong><span>Lv. ${number(danger.level)}. Your party is joined to this fight.</span>`
       : `<strong>${esc(danger.enc.name)} roams this field</strong><span>Lv. ${number(danger.level)}${threat === 'severe' ? ' · far above this party, avoid it' : threat === 'risky' ? ' · a risky fight' : ''}. It will not attack unless you engage it. Select the MVP to join.</span>`;
-  const markup = `<span class="mvp-danger-icon" aria-hidden="true">${cast?.mvpId ? '!' : danger.defeated ? '◇' : danger.engaged ? '◆' : '⚠'}</span>${copy}`;
+  const joined = cast && here.some(c=>danger.mvp.mvpParticipants?.includes(c.id) && c.order!=='retreat');
+  const pattern = cast ? fieldMvpTelegraphShape(danger.enc,cast) : null;
+  const button = joined ? pattern.shape === 'guard'
+    ? '<button type="button" data-mvp-order="mvp-hold">Hold fire</button>'
+    : `<button type="button" data-mvp-order="mvp-move" aria-pressed="${orderMode==='mvp-move'}">${pattern.shape==='stack'?'Stack or exit':pattern.shape==='spread'?'Spread team':'Move team'}</button>` : '';
+  const markup = `<span class="mvp-danger-icon" aria-hidden="true">${cast?.mvpId ? '!' : danger.defeated ? '◇' : danger.engaged ? '◆' : '⚠'}</span>${copy}${button}`;
   node.className = `mvp-danger ${tone}`;
   // Only rewrite the DOM when the message actually changes, so the live region
   // does not re-announce on every simulation frame.
@@ -2981,6 +2984,12 @@ async function resumeHiddenProgress() {
 }
 
 document.addEventListener('click', event => {
+  const mvpOrder = event.target.closest('[data-mvp-order]');
+  if (mvpOrder && ready && renderer) {
+    if (mvpOrder.dataset.mvpOrder === 'mvp-hold') issue({ type:'mvp-hold', mapId:renderer.mapId }, { quiet:true });
+    else { orderMode = orderMode==='mvp-move' ? null : 'mvp-move'; renderUI(); }
+    return;
+  }
   const battlefieldNode = $('battlefield'), battlefieldRect = battlefieldNode?.getBoundingClientRect();
   const clickedWorldGate = !orderMode && event.target === battlefieldNode && battlefieldRect
     && renderer?.worldGateHit(event.clientX - battlefieldRect.left, event.clientY - battlefieldRect.top);

@@ -1,4 +1,4 @@
-import { fieldMvpTelegraphContains, fieldMvpCastName } from './field-mvp.js';
+import { fieldMvpTelegraphShape, fieldMvpZoneContains, fieldMvpZones, fieldMvpCastName } from './field-mvp.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
 import {cardForMonster,encounterCardRate,FIELD_CARDS,fieldCardDropRoll} from './field-card-expansion.js';
 import {cardSignatureBonuses} from './card-tuning.js';
@@ -757,6 +757,7 @@ export function forgePrice(s, item) {
   return Math.ceil(FORGE[item].zeny * (s.characters.some(c => combatJob(c.job) === 'blacksmith' && !c.mapId && c.hp > 0) ? 0.5 : 1));
 }
 function applyCommand(s, cmd) {
+  if (cmd.type === 'mvp-move' || cmd.type === 'mvp-hold') return queueMvpCounter(s,cmd);
   if(cmd.type==='manual-hotbar-slot')return setManualHotbarSlot(s,cmd);
   if(cmd.type==='manual-skill'||cmd.type==='manual-skill-cancel'){
     const c=Array.isArray(cmd.ids)&&cmd.ids.length===1?s.characters.find(v=>v.id===cmd.ids[0]):null;
@@ -1574,6 +1575,7 @@ function applyCommand(s, cmd) {
   if (!deployed.length) return 'Deploy your selection first.';
   if (cmd.type === 'focus' && !deployed.some(c => s.maps[c.mapId].monsters.some(m => m.id === cmd.targetId && m.hp > 0))) return 'Choose a living enemy on this map.';
   deployed.forEach((c, i) => {
+    mvpCounterOrders.delete(c);
     delete c.supportId;
     if (cmd.type === 'retreat') beginRetreat(s, c);
     else if (cmd.type === 'move') {
@@ -1668,6 +1670,49 @@ function face(c, target) {
 // The waypoints are derived state; retargeting or loading a save never needs
 // a route migration, and auto/monster pathing continues to use routeStep.
 const manualRoutes=new WeakMap();
+const mvpCounterOrders = new WeakMap();
+function queueMvpCounter(s, cmd) {
+  const field = s.maps[cmd.mapId];
+  const cast = field?.telegraph;
+  const boss = cast?.mvpId && field.monsters.find(m=>m.id===cast.mvpId && m.isFieldMvp && m.hp>0);
+  if (!boss) return 'There is no active MVP warning on this map.';
+  const fighters = s.characters.filter(c=>active(c) && c.mapId===field.id && c.order!=='retreat' && boss.mvpParticipants.includes(c.id));
+  if (!fighters.length) return 'Join the MVP fight first.';
+  const p = fieldMvpTelegraphShape(fieldMvpForMap(field.id),cast);
+  const hold = cmd.type === 'mvp-hold';
+  if (hold && p.shape !== 'guard') return 'This attack needs movement, not Hold fire.';
+  if (!hold && (!Number.isFinite(cmd.point?.x) || !Number.isFinite(cmd.point?.y) || !onFloor(field.id,cmd.point))) return 'Choose a destination on the walkable floor.';
+  for (const [i,c] of fighters.entries()) {
+    interruptCast(s,c,true);
+    delete c.supportId;
+    c.targetId = null;
+    if (hold) {
+      c.order = 'hold'; c.home = {x:c.x,y:c.y}; c.destination = null;
+    } else {
+      const angle = i * (Math.PI * 2 / fighters.length);
+      const spacing = p.shape === 'spread' && fighters.length > 1 ? 3.8 : 0.65;
+      const pt = { x:cmd.point.x+Math.cos(angle)*spacing, y:cmd.point.y+Math.sin(angle)*spacing };
+      c.order = 'move'; c.destination = snapToFloorInRoom(field.id,cmd.point,pt);
+    }
+    mvpCounterOrders.set(c, { mapId:field.id, bossId:boss.id });
+  }
+  return null;
+}
+function pendingMvpCounter(s,c) {
+  const order = mvpCounterOrders.get(c);
+  if (!order) return false;
+  const field = s.maps[order.mapId], boss = field?.monsters.find(m=>m.id===order.bossId);
+  if (!active(c) || c.mapId!==order.mapId || !boss?.mvpParticipants?.includes(c.id) || boss.hp<=0 || c.order==='retreat') {
+    mvpCounterOrders.delete(c);
+    return false;
+  }
+  if (field.telegraph?.mvpId === boss.id) return true;
+  if (c.order === 'move' && c.destination) return true;
+  mvpCounterOrders.delete(c);
+  c.order = 'focus'; c.targetId = boss.id;
+  return false;
+}
+
 export function remainingManualRoute(c){
   const plan=manualRoutes.get(c);
   if(c.order!=='move'||plan?.mapId!==c.mapId||plan?.destination!==c.destination||!plan?.points)return [];
@@ -1985,6 +2030,16 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   const mitigated = Math.max(1, Math.round(value - mob.def));
   const regular = options?.playerTempo !== false && ordinaryCombatTarget(m);
   const dealt = regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated;
+  const guard = m.isFieldMvp && s.maps[m.mapId].telegraph;
+  if (guard?.mvpId === m.id && guard?.mvpGuarded && distance(c,m) < guard.radius) {
+    if (!guard.mvpGuarded.includes(c.id)) {
+      guard.mvpGuarded.push(c.id);
+      const rebound = Math.min(c.hp - 1, dealt, Math.round(st.hp * 0.12));
+      if (rebound > 0) { c.hp -= rebound; effect(s, c.mapId, c.x, c.y, String(rebound), 'boss-hit'); }
+    }
+    effect(s, m.mapId, m.x, m.y, 'Shielded', 'danger');
+    return false;
+  }
   recordContribution(m, c);
   m.hp -= dealt; effect(s, m.mapId, m.x, m.y, String(dealt), kind);
   if (m.hp <= 0) kill(s, m, c);
@@ -2584,6 +2639,8 @@ function tickCharacter(s, c, dt) {
     if(error)effect(s,c.mapId,c.x,c.y,error,'danger');
     return;
   }
+  const counter = pendingMvpCounter(s,c);
+  if (counter && c.order === 'hold') { c.status = 'holding'; c.stance = 'idle'; return; }
   // Manual Move is an explicit short-lived order and always wins over automation.
   if (c.order === 'move') {
     c.attackFlash = 0; // a direct movement order cancels the visual attack motion
@@ -2941,7 +2998,15 @@ function tickFieldMvpTelegraphs(s, dt) {
     // waiting game; while engaged it settles into a steady cadence.
     const cast = map.telegraph;
     if (cast?.mvpId) {
-      if (enc.pattern.interruptible && mvp.statuses?.stun?.remaining > 0) {
+      const p = fieldMvpTelegraphShape(enc, cast);
+      if (p.shape === 'guard') { cast.x = mvp.x; cast.y = mvp.y; }
+      if (p.shape === 'spread' && cast.remaining > 1.2 && cast.mvpMarkIds) {
+        for (const [i, id] of cast.mvpMarkIds.entries()) {
+          const c = fighters.find(v=>v.id===id), zone = i === 0 ? cast : cast.mvpZones?.[i-1];
+          if (c && zone) { zone.x = c.x; zone.y = c.y; }
+        }
+      }
+      if (p.interruptible && mvp.statuses?.stun?.remaining > 0) {
         map.telegraph = null;
         mvp.mvpTelegraphTimer = MVP_TELEGRAPH_INTERVAL;
         effect(s, mapId, mvp.x, mvp.y, `${enc.warning} interrupted`, 'skill');
@@ -2949,18 +3014,38 @@ function tickFieldMvpTelegraphs(s, dt) {
       }
       cast.remaining -= dt;
       if (cast.remaining <= 0) {
-        const amount = Math.round(MONSTERS[enc.kind].atk * MVP_TELEGRAPH_DAMAGE);
-        const caught = fighters.filter(c => sameFloorRoom(mapId,cast,c) && fieldMvpTelegraphContains(cast,c) && clearFloorLine(mapId,cast,c));
-        for (const c of caught) {
+        if (p.shape === 'guard') { map.telegraph = null; continue; }
+        const zones = fieldMvpZones(cast);
+        const caught = fighters.map(c => ({ c, count: zones.filter(zone =>
+          sameFloorRoom(mapId,zone,c) && fieldMvpZoneContains(zone,c) && clearFloorLine(mapId,zone,c)).length
+        })).filter(({count}) => count > 0);
+        const base = MONSTERS[enc.kind].atk * MVP_TELEGRAPH_DAMAGE * (p.punish || 1) / (p.pulses || 1);
+        for (const {c,count} of caught) {
+          const share = p.shape === 'stack' ? caught.filter(v=>distance(v.c,c)<=3.2 && clearFloorLine(mapId,v.c,c)).length : 1;
+          const amount = Math.round(base * count / Math.max(1,share));
           c.hp = Math.max(0, c.hp - amount);
           recordContribution(mvp, c);
           interruptCast(s, c);
           effect(s, mapId, c.x, c.y, String(amount), 'boss-hit');
         }
-        // Standing inside the ring is the mistake; leaving it is the counterplay,
-        // so say so in the effect label rather than only in a log line.
+        if (p.charge && Number.isFinite(cast.mvpAngle)) {
+          // Follow the marked lane but stop at the last reachable position.
+          for (let d = 0.5; d <= cast.radius; d += 0.5) {
+            const next = { x: cast.x + Math.cos(cast.mvpAngle) * d, y: cast.y + Math.sin(cast.mvpAngle) * d };
+            if (!clearFloorLine(mapId,mvp,next)) break;
+            Object.assign(mvp,next);
+          }
+        }
         effect(s, mapId, cast.x, cast.y, caught.length ? `${fieldMvpCastName(enc, cast)} lands` : 'Evaded', 'danger');
-        map.telegraph = null;
+        if (p.fx) for (const zone of zones) effect(s,mapId,zone.x,zone.y,'','fx',p.fx);
+        if ((cast.mvpBeat || 1) < (p.pulses || 1)) {
+          cast.mvpBeat = (cast.mvpBeat || 1) + 1;
+          cast.remaining = cast.duration = p.beat;
+          if (p.sweep && Number.isFinite(cast.mvpAngle)) {
+            const next = cast.mvpAngle + p.sweep;
+            cast.mvpAngle = Math.atan2(Math.sin(next),Math.cos(next));
+          }
+        } else map.telegraph = null;
       }
       continue;
     }
@@ -2975,13 +3060,31 @@ function tickFieldMvpTelegraphs(s, dt) {
       .sort((a, b) => (a.moved - b.moved) || (b.share - a.share))[0].c;
     mvp.mvpChase = {};
     const useFollowUp = Boolean(enc.followUp && mvp.mvpUseFollowUp);
-    const { shape, radius, seconds, innerRadius } = useFollowUp ? enc.followUp : enc.pattern;
+    const { shape, radius, seconds, innerRadius, width } = useFollowUp ? enc.followUp : enc.pattern;
     if (enc.followUp) mvp.mvpUseFollowUp = !useFollowUp;
-    const anchor = shape === 'burst' ? target : mvp;
-    map.telegraph = { x: anchor.x, y: anchor.y, radius, remaining: seconds, duration: seconds, mvpId: mvp.id };
-    if (useFollowUp) map.telegraph.mvpFollowUp = true;
-    if (shape === 'ring') map.telegraph.innerRadius = innerRadius;
-    if (shape === 'cone') map.telegraph.mvpAngle = Math.atan2(target.y - anchor.y, target.x - anchor.x);
+    const anchor = ['burst','spread','meteor'].includes(shape) ? target : mvp;
+    const next = { x: anchor.x, y: anchor.y, radius, remaining: seconds, duration: seconds, mvpId: mvp.id };
+    if (useFollowUp) next.mvpFollowUp = true;
+    if (shape === 'ring') next.innerRadius = innerRadius;
+    if (shape === 'guard') {
+      next.mvpGuarded = [];
+      if (enc.followUp?.fx) effect(s,mapId,anchor.x,anchor.y,'','fx',enc.followUp.fx);
+    }
+    if (shape === 'cone' || shape === 'lane') next.mvpAngle = Math.atan2(target.y - anchor.y, target.x - anchor.x);
+    if (shape === 'lane') next.mvpWidth = width;
+    if (shape === 'spread') {
+      const others = fighters.filter(c=>c!==target);
+      next.mvpMarkIds = [target.id,...others.map(c=>c.id)];
+      next.mvpZones = others.map(c=>({x:c.x,y:c.y,radius}));
+    }
+    if (shape === 'meteor') {
+      const phase = Math.atan2(target.y - mvp.y, target.x - mvp.x);
+      next.mvpZones = [phase+1.2,phase-1.2].map(a=>({
+        ...snapToFloorInRoom(mapId, target, { x: target.x + Math.cos(a)*radius*1.9, y: target.y + Math.sin(a)*radius*1.9 }),
+        radius,
+      })).filter(z=>distance(z,target)>radius);
+    }
+    map.telegraph = next;
     mvp.mvpTelegraphTimer = MVP_TELEGRAPH_INTERVAL;
   }
 }
@@ -3061,6 +3164,7 @@ function suspendFieldMvp(s, map, m) {
   if (map.telegraph?.mvpId === m.id) map.telegraph = null;
   for (const c of s.characters) if (c.mapId === map.id) {
     delete c.mvpTrackX; delete c.mvpTrackY;
+    mvpCounterOrders.delete(c);
     if (c.cast?.targetId === m.id) c.cast = null;
     if (c.targetId === m.id) { c.targetId = null; if (c.order === 'focus') c.order = 'farm'; }
   }
