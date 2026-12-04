@@ -630,6 +630,17 @@ def swing_family(families):
     return None
 
 
+def native_attack_slots(act, start):
+    """Possible native attack actions for this positioned weapon, best choice first."""
+    def visible(action_index):
+        return action_index < len(act['actions']) and any(
+            layer['spr'] >= 0 and layer['sx'] and layer['sy'] and layer['color'][3]
+            for frame in act['actions'][action_index] for layer in frame['layers'])
+    alternatives = [offset for offset in (80, 88) if offset != start]
+    return [offset for offset in [start, *alternatives]
+            if any(visible(offset + direction) for direction in range(8))]
+
+
 def build_weapon(body_job, sprite_stem, sex, attack):
     """One weapon overlay: the client's own sprite for this body, on the body's origin.
 
@@ -642,6 +653,12 @@ def build_weapon(body_job, sprite_stem, sex, attack):
     held = (ro_sprite.read_act((CACHE / f'{key}.act').read_bytes()),
             *ro_sprite.read_spr((CACHE / f'{key}.spr').read_bytes()))
     body_act = ro_sprite.read_act((CACHE / f'body/{body_job}_{sex}.act').read_bytes())
+    # Most items use the family default; some original ACTs use attack 3 (88)
+    # for their entire weapon motion instead. An empty attack 2 is not evidence
+    # that the actor has no native held weapon.
+    usable = native_attack_slots(held[0], attack)
+    if usable:
+        attack = usable[0]
     atlas, actions = Atlas(), {}
     for direction in range(8):
         frames = body_act['actions'][attack + direction]
@@ -708,7 +725,11 @@ def build(class_ids=None):
             for family, sprite_stem in sorted(weapon_sets(stem, sex).items()):
                 attack = FAMILY_ATTACK[family]
                 wmeta, wsheet = build_weapon(job, sprite_stem, sex, attack)
-                assets[f'weapon-{job}-{sex}-{family}'] = add_record(files, wmeta, png(wsheet))
+                rec = add_record(files, wmeta, png(wsheet))
+                motion = next(iter(wmeta['actions'])).rstrip('01234567')
+                if motion != MOTION_SLOT[attack]:
+                    rec['motion'] = motion
+                assets[f'weapon-{job}-{sex}-{family}'] = rec
                 print(f'    weapon-{job}-{sex}-{family}  {wmeta["width"]}x{wmeta["height"]}')
     return files, assets, records, commit
 
@@ -729,14 +750,92 @@ def merge_index(assets):
     return kept
 
 
+
+def repair_empty_weapons():
+    """Rebuild empty weapon overlays only, using the already pinned raw sources."""
+    index, manifest, pins = read_json(INDEX), read_json(MANIFEST), weapon_pins_table()
+    changes, downloads = [], {}
+    for key, record in index['classWardrobe'].items():
+        if not key.startswith('weapon-'):
+            continue
+        original = read_json(OUT / record['meta'])
+        if any(original['poses']):
+            continue
+        _, job, sex, family = key.split('-', 3)
+        job = int(job)
+        race, male, female = CLASSES[job]
+        stem = weapon_sets(male if sex == 'm' else female, sex).get(family)
+        if not stem:
+            continue
+        changes.append((key, job, sex, family, stem))
+        body = f'body/{job}_{sex}.act'
+        downloads[body] = {**manifest['files'][body], 'ref': manifest['commit']}
+        for ext, source in pins[stem]['files'].items():
+            downloads[f'weapon/{stem}.{ext}'] = source
+
+    def exact(cache_and_source):
+        cache_name, source = cache_and_source
+        cache_path = CACHE / cache_name
+        checksum = source['sha256']
+        def valid(data):
+            return len(data) == source['bytes'] and digest(data) == checksum
+        if cache_path.exists() and valid(cache_path.read_bytes()):
+            return
+        for attempt in range(3):
+            try:
+                data = blob_file(source['repo'], source['blob']) if source.get('blob') else raw_file(source['repo'], source['ref'], source['path'])
+                if not valid(data):
+                    raise ValueError(f"source checksum mismatch: {cache_name}")
+                cache_path.parent.mkdir(parents=True, exist_ok=True)
+                cache_path.write_bytes(data)
+                return
+            except Exception as error:
+                if attempt == 2:
+                    raise RuntimeError(f'Cannot load {cache_name}: {error}') from error
+
+    with futures.ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(exact, downloads.items()))
+
+    files, count = {}, 0
+    for key, job, sex, family, stem in changes:
+        body_key = f'base-{job}-{sex}'
+        body_record = index['classWardrobe'][body_key]
+        body_routes = read_json(OUT / body_record['meta'])['actions']
+        meta, sheet = build_weapon(job, stem, sex, FAMILY_ATTACK[family])
+        if not any(meta['poses']) or any(
+            name not in body_routes or len(action['frames']) != len(body_routes[name]['frames'])
+            or action['delay'] != body_routes[name]['delay'] for name, action in meta['actions'].items()
+        ):
+            print(f'  {key}: no verified aligned held frames; kept unchanged')
+            continue
+        rec = add_record(files, meta, png(sheet))
+        rec['motion'] = next(iter(meta['actions'])).rstrip('01234567')
+        index['classWardrobe'][key] = rec
+        manifest['index'][key] = {'meta': rec['meta'], 'image': rec['image']}
+        count += 1
+        print(f"  {key}: {rec['motion']}")
+    for name, data in files.items():
+        path = OUT / name
+        if not path.exists():
+            path.write_bytes(data)
+        manifest['outputs'][name] = digest(data)
+    INDEX.write_text(json.dumps(index, separators=(',', ':')), encoding='utf-8')
+    MANIFEST.write_text(json.dumps(manifest, indent=1) + '\n', encoding='utf-8')
+    print(f'Repaired {count}/{len(changes)} empty native weapon atlases.')
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--verify', action='store_true')
+    parser.add_argument('--repair-empty-weapons', action='store_true')
     parser.add_argument('--sheet')
     parser.add_argument('--only', nargs='*', type=int)
     args = parser.parse_args()
     if args.verify:
         return verify()
+    if args.repair_empty_weapons:
+        return repair_empty_weapons()
     if args.sheet:
         return contact_sheet(args.sheet, args.only or [])
     files, assets, records, commit = build(set(args.only) if args.only else None)

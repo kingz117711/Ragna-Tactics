@@ -58,10 +58,21 @@ test('native weapon overlays contain attack routes and match their body motions'
     const bodyEntry = pack[`base-${job}-${sex}`];
     const body = { metadata:JSON.parse(readFileSync(join(assets, 'wardrobe', 'classes', bodyEntry.meta), 'utf8')) };
     for (let direction = 0; direction < 8; direction++) {
-      const route = attackRoute(body, 'attack', direction, null, family);
+      const route = attackRoute(body, 'attack', direction, null, family, entry.motion);
       assert.ok(meta.actions[route], `${key} has matching overlay for ${route}`);
       assert.equal(meta.actions[route].frames.length, body.metadata.actions[route].frames.length, `${key}/${route} frame count`);
+      assert.equal(meta.actions[route].delay, body.metadata.actions[route].delay, `${key}/${route} native cadence`);
     }
+  }
+});
+
+test('restored native non-default weapon motions really draw pixels', () => {
+  const pack = index.classWardrobe;
+  for (const key of ['weapon-4058-f-axe', 'weapon-4058-m-axe', 'weapon-16-m-rod', 'weapon-4211-m-dagger']) {
+    const entry = pack[key];
+    assert.equal(entry?.motion, 'aimed', key);
+    const meta = JSON.parse(readFileSync(join(assets, 'wardrobe', 'classes', entry.meta), 'utf8'));
+    assert.ok(Object.values(meta.actions).some(action=>action.frames.some(i=>meta.poses[i].length)), key);
   }
 });
 

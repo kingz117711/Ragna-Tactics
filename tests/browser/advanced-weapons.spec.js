@@ -91,3 +91,30 @@ test('class review loads the selected expansion weapon and respects left-facing 
   expect(draws).not.toContain('idle');
   expect(draws).not.toContain('unarmed');
 });
+
+test('Mechanic uses the restored original axe motion in a real field fight',async({page},info)=>{
+  await page.setViewportSize({width:390,height:844});
+  const s=createGame(617),[c]=s.characters;
+  expect(command(s,{type:'deploy',ids:[c.id],mapId:'meadow'})).toBeNull();
+  const enemy=s.maps.meadow.monsters[0];
+  s.maps.meadow.monsters=[enemy];
+  Object.assign(enemy,{hp:5000,x:0,y:0,timer:100,targetId:null});
+  Object.assign(c,{job:'mechanic',level:80,jobLevel:25,buildId:null,x:-1,y:0,home:{x:-1,y:0},order:'hold',status:'holding',targetId:null,attackTimer:2.6,skills:{},activeSkills:[],activeSkill:null,
+    tactics:{...c.tactics,autoSkill:false},autoBattle:{...c.autoBattle,radius:32}});
+  c.hp=stats(c).hp;c.sp=stats(c).sp;
+  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(s));
+  await page.goto('/?skip-login=1');
+  await expect(page.locator('#loading')).toBeHidden({timeout:25000});
+  await page.waitForFunction(()=>window.__ragnaDebug?.renderer?.sprites?.assets.has('weapon-4058-m-axe'));
+  await page.evaluate(()=>{
+    const sprites=window.__ragnaDebug.renderer.sprites,compose=sprites.heroFrame;
+    window.mechanicDraws=new Set();
+    sprites.heroFrame=function(job,sex,route,body,hair,bodyIndex,hairIndex,weapon,family){
+      if(job===4058&&weapon?.metadata.poses[weapon.index].some(p=>p[7]==='weapon'))window.mechanicDraws.add(`${family}:${route}`);
+      return compose.apply(this,arguments);
+    };
+  });
+  await page.waitForFunction(()=>[...window.mechanicDraws].some(v=>/^axe:aimed[0-7]$/.test(v)),null,{timeout:12000});
+  expect(await page.evaluate(()=>window.__ragnaDebug.renderer.sprites.index.classWardrobe['weapon-4058-m-axe'].motion)).toBe('aimed');
+  await page.screenshot({path:info.outputPath('native-mechanic-axe.png')});
+});

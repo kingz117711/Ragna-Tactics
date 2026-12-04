@@ -161,11 +161,17 @@ body, the class borrows its second job's kit exactly as the client does (Paladin
 Ministry → Bard, third jobs → their second job) and the runtime falls back along the same
 order per weapon type (a two-hander is carried as a sword, a katar as a dagger).
 `scripts/class-weapon-pins.json` is the tracked manifest: 182 weapon sets, each pinned by
-git blob id and SHA-256, with its source repository and raw path.
+git blob id and SHA-256, with its source repository and raw path. A number of original
+weapon ACT files put their art on a different attack slot than the family default.
+Their generated overlays keep that native slot and match the imported body's action
+frame counts and cadence. An empty idle/walk/skill layer is never filled with a
+fabricated weapon. The older bundled bodies have their own separate native attack
+weapon layer; weapon-hidden skill motions suppress that layer rather than drawing it.
 
 ```sh
 python3 scripts/import_class_sprites.py            # fetch (cached), rebuild the pack
 python3 scripts/import_class_sprites.py --verify   # offline hash + ground-line check
+python3 scripts/import_class_sprites.py --repair-empty-weapons # rebuild only previously empty overlays
 ```
 
 The pack ships idle, walk and attack, eight directions each, with the client's own frame

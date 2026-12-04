@@ -2276,7 +2276,69 @@
   "poses-fd795bd5e946483d7e55.json": "fd795bd5e946483d7e5500e524d3b58780e0c9f5394a6da6d6120f08419c2348",
   "poses-fe3c2cf5de1e82d39993.json": "fe3c2cf5de1e82d39993406aa28662d10ea0b66fa71ca2b4d11946908b84eaee",
   "poses-fe5ad0b8f100119b1541.json": "fe5ad0b8f100119b1541305549d02ae9e18d1dbcbda57062a988b1da504a70cc",
-  "poses-ff002d414cca6c95df7a.json": "ff002d414cca6c95df7ac8ea39d761a49db3992131359fbb44ced1f6d0faf693"
+  "poses-ff002d414cca6c95df7a.json": "ff002d414cca6c95df7ac8ea39d761a49db3992131359fbb44ced1f6d0faf693",
+  "poses-4369299f8282a2d5c447.json": "4369299f8282a2d5c4476138b6004e648cd4f9d19d96c6815f6d33aa8eb95fc5",
+  "atlas-af77bb0593529a5ca9d2.png": "af77bb0593529a5ca9d222fc5d962e99244a7282d9eda50f11daf67c6edbc65c",
+  "poses-41a7d8685fdb4253aa64.json": "41a7d8685fdb4253aa644d6b38850dcadaae03c94f088d936c5f83f145977e57",
+  "atlas-210efa5da36e6d0507ed.png": "210efa5da36e6d0507ed68d325b71b5acd4a03d65251f7080e620fb65b4e3e85",
+  "poses-33b0cf5261b851a9177b.json": "33b0cf5261b851a9177b0bd39387c5c51e65a4c17cc79570e5209131c05a1779",
+  "atlas-b2ceaf5aa94a5964a27e.png": "b2ceaf5aa94a5964a27e77b927ee6d291af356148cc29960b2d920d9722e80d2",
+  "poses-c8907f762a2075518dbd.json": "c8907f762a2075518dbd54730710f0af1135130f9459db278e53add645cfa54d",
+  "atlas-a0f353dfeb1eec007ae7.png": "a0f353dfeb1eec007ae739bd7a58a6740a652753089dbd69fd569b6747680dab",
+  "poses-87363dd9f4e2aeba3e7a.json": "87363dd9f4e2aeba3e7ac5ea55f5951a3feaa8366f74d279e26670866e18211f",
+  "atlas-642e34db3c9f40d45955.png": "642e34db3c9f40d45955728c00a598ce864209002c0d5ff87770729f5d121e9c",
+  "poses-d546b469ef67510302bb.json": "d546b469ef67510302bb454635b23e14426338d519aafe717eba0319198fc4f3",
+  "atlas-40fb272d21c5d1159bf6.png": "40fb272d21c5d1159bf615d97e575f6417fad072ba421e02837b75f6c601297f",
+  "poses-b3f4bdc067f66945f267.json": "b3f4bdc067f66945f267a964f16505c7fb33721efc3331efb380bccef67fec44",
+  "atlas-81bab96d1d7ccc009b12.png": "81bab96d1d7ccc009b12a4413b5a43eda318079b1e5779c528d128700e37bd58",
+  "poses-1237566d24ed80f6022b.json": "1237566d24ed80f6022b6feb06c66b21e7234853cfeb651fcbc862451de4c373",
+  "atlas-2d64fc123be11610812c.png": "2d64fc123be11610812cf406e902b1c4b35590bbc95c86c9bffdea0ce7addfae",
+  "poses-d516ca012a42809dfc40.json": "d516ca012a42809dfc408cc2a98862283680c4841eac6c34943ef4918852628f",
+  "atlas-f0b30a14c7a22ec9554f.png": "f0b30a14c7a22ec9554ff77dad01b97bc4c33534a2c564e5b2416265ebf45ff7",
+  "poses-0e812428094483194ca0.json": "0e812428094483194ca0ca678cb9f2d8f6eab1d7e67952540e964d69bd39b88d",
+  "atlas-1be679b84d99718aa76a.png": "1be679b84d99718aa76a8e6151fb8a1ad174efc63a7bd1a32813c17d66662f94",
+  "poses-e9d91c0e56f3e93d0afe.json": "e9d91c0e56f3e93d0afe9e5e5a8846465b266ae01143e270dcf7eba308a579f7",
+  "atlas-214d1bb27496eecf65a7.png": "214d1bb27496eecf65a740cbf1cdd235b9173dade464952ae7cec63f386a72c3",
+  "poses-8b802414c9e8daebfa28.json": "8b802414c9e8daebfa28ebaf1c21e3a175a0c015a022f326930ea6106fa5e00a",
+  "poses-e714f4ace84ea408ba87.json": "e714f4ace84ea408ba874927c2316024c16fead79a90116e37e3952b7349c746",
+  "poses-1bbcc20fa79f18eea15b.json": "1bbcc20fa79f18eea15b1008978c16060eb185c9e5ebb9ecb20ec3b46534899c",
+  "poses-34cecdb9df8f7895c326.json": "34cecdb9df8f7895c32645fb0e2d69ba06e20249fd107d89079a28c2275a25cc",
+  "poses-170dc3d6c270218ad8a6.json": "170dc3d6c270218ad8a61bb353d6c4a1b5bf2ef496dac7a069f6ebbdb6f68b06",
+  "poses-223b1bd205cf0a441690.json": "223b1bd205cf0a44169043e39dc82451527d9547d7dff4bcacc09745a1a99bda",
+  "poses-cb92659a2cdc21464676.json": "cb92659a2cdc2146467617b509cf79335ab099c1bbc0f6a895dc5d31160ed284",
+  "poses-4f80814cb52b11a0f072.json": "4f80814cb52b11a0f072ffa6c58b29c15b246806b7713b99247aaa2c71f123b4",
+  "poses-556ca586527423f9e260.json": "556ca586527423f9e260faca7020f3eaa844f0809c8b7781dc901a6461d2b83f",
+  "poses-79bcb1699d24d7bb8ae5.json": "79bcb1699d24d7bb8ae5320ea944240ddc0931f5b74e756456a401a5a3347642",
+  "poses-d3687181ed10d93ea2bc.json": "d3687181ed10d93ea2bcdcca19e5691e566d5b3455879acfcacaa208c8360ef0",
+  "atlas-32adf3089a15c96182bd.png": "32adf3089a15c96182bdf04b7b8e73fa28c8b9acf9d2849b34b1393e5379b3d9",
+  "poses-31a2e7e6a85b98a14a7f.json": "31a2e7e6a85b98a14a7f9b20e751bbf7812f2c6a023b92ad7a8aea0b67582035",
+  "atlas-046bd1339383f03e682e.png": "046bd1339383f03e682edc90740e6961532976f8fdc265dbbb31b439cb0016c0",
+  "poses-5a183ea370d6e1c69a39.json": "5a183ea370d6e1c69a39e1fdc9a04640189b0c1aeb174330a9cf85c9fb9137c9",
+  "atlas-8cfac6b719005074def9.png": "8cfac6b719005074def9cedf72e4341d56c6004438b86245f7d9051a78b98f91",
+  "poses-6b3580972b760def8e86.json": "6b3580972b760def8e868d589b4c02e70f3cd2c85e2be3e3ff3f57f657bb2abb",
+  "atlas-a918b061beee7430b608.png": "a918b061beee7430b6088ca06ff9683b09b00b072fa803e0310c8c056a3ebf87",
+  "poses-c0293cc5cef2b24d00f1.json": "c0293cc5cef2b24d00f169d1112a6552b212a9f1ec69bb2480d840caecb1c8d5",
+  "atlas-7444c216d8e26915e107.png": "7444c216d8e26915e1070e4c29eb78942d8bbc79861355495433bba61ddf10ce",
+  "poses-f8d7471ffa5a124b1224.json": "f8d7471ffa5a124b1224e54d7a6e853457915adaf0e6fede3dfbdbadc2978daa",
+  "atlas-4db88a032562889db032.png": "4db88a032562889db032d3982f7d4c2a3b64e86b49da009efdd08f7ed990c85e",
+  "poses-fcddd59bc35deb0e6ff2.json": "fcddd59bc35deb0e6ff2a7d9e2dd70d4963f7dfe29d141c0ba90876526378b30",
+  "atlas-9b047f17459d11aa56fd.png": "9b047f17459d11aa56fdaba1eda39b4de98f5b4ddea001dda0580d4e3d703774",
+  "poses-c5d35465987c786606dd.json": "c5d35465987c786606dd069bb2385fb0586314ce43a013ee5eba35bd76983afb",
+  "atlas-b32a2fc7ab56e7546346.png": "b32a2fc7ab56e7546346a1e1b694dc981ec6446f52e60287f79af5592ca2febb",
+  "poses-d60ca0139ef03c0d0611.json": "d60ca0139ef03c0d0611f66c1c9fed366e028c0f4536a23000cd28704905a62b",
+  "poses-f504fe55293927962dbf.json": "f504fe55293927962dbf465840b9a5349f77e232a5541056a47c49ab739f1acd",
+  "poses-225e5cd6ce3ea25639f9.json": "225e5cd6ce3ea25639f9e66ad5cb954b9e6e15356972456dfdbed54195ccdbbe",
+  "poses-120b8be2f346435be565.json": "120b8be2f346435be56506ca37a208256003e2170b244a0f4a298d1b911bf2d1",
+  "poses-1df49780d1ed551f6c6b.json": "1df49780d1ed551f6c6bf84ea168b635984d242df13231a189d5d7f4f6f70212",
+  "poses-4c4772ba4aa0259d259b.json": "4c4772ba4aa0259d259beb942375e444579e67ba5bc24a1c0d140f2c3355c70d",
+  "poses-962653abcc85ebc026a4.json": "962653abcc85ebc026a4ccb4363224f8ece3120201a68a78170a6f316ce4fea3",
+  "poses-7f3801e479f150a1c86d.json": "7f3801e479f150a1c86d812ca5ec73e245824929a46734e9a7a34837b8579747",
+  "poses-68d5eae35251dac4b848.json": "68d5eae35251dac4b8484120fee8401b6a09b38904c633a1810182f7214c78e7",
+  "poses-b6b118817ff1c936b34f.json": "b6b118817ff1c936b34f6c14080c384b552d7413d980ba6376452b6ee17dbca7",
+  "poses-b467d1f3250c1daed018.json": "b467d1f3250c1daed018b34e66883ec6658ae7f1f47fcea6a27e35a265a59cfe",
+  "atlas-5303cd69aabed14e80cc.png": "5303cd69aabed14e80cc17f6a3ba6604fe2bbbb6d2e08f1625d16eeb910dcef4",
+  "poses-737371fb70dc236ab744.json": "737371fb70dc236ab744680a4fb03b0010325686ed79897ac3a5753dbb4c16e9",
+  "atlas-3eed1bd06e96795e1596.png": "3eed1bd06e96795e1596e11607850a8a4b5320b84fe5102d63df7384a8c547f5"
  },
  "note": "Native Ragnarok Online client files, decoded and composited as the client does. Reuse does not grant ownership of the underlying artwork.",
  "repository": "devilm/costume-ro",
@@ -2676,12 +2738,12 @@
    "image": "atlas-ca099ebbaaa9ec5ac88c.png"
   },
   "weapon-16-f-rod": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-4369299f8282a2d5c447.json",
+   "image": "atlas-af77bb0593529a5ca9d2.png"
   },
   "weapon-16-f-staff": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-41a7d8685fdb4253aa64.json",
+   "image": "atlas-210efa5da36e6d0507ed.png"
   },
   "weapon-16-m-book": {
    "meta": "poses-edb8767f4ed1b128603e.json",
@@ -2692,12 +2754,12 @@
    "image": "atlas-44e125736b0995fab1b7.png"
   },
   "weapon-16-m-rod": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-33b0cf5261b851a9177b.json",
+   "image": "atlas-b2ceaf5aa94a5964a27e.png"
   },
   "weapon-16-m-staff": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-c8907f762a2075518dbd.json",
+   "image": "atlas-a0f353dfeb1eec007ae7.png"
   },
   "weapon-17-f-bow": {
    "meta": "poses-af1180f341d40443b4b1.json",
@@ -2724,36 +2786,36 @@
    "image": "atlas-06ed90d1f9ecb0f789ef.png"
   },
   "weapon-18-f-axe": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-87363dd9f4e2aeba3e7a.json",
+   "image": "atlas-642e34db3c9f40d45955.png"
   },
   "weapon-18-f-dagger": {
    "meta": "poses-7450b2f7b2bc343854cc.json",
    "image": "atlas-8515c2d222364af44a5b.png"
   },
   "weapon-18-f-mace": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-d546b469ef67510302bb.json",
+   "image": "atlas-40fb272d21c5d1159bf6.png"
   },
   "weapon-18-f-sword": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-b3f4bdc067f66945f267.json",
+   "image": "atlas-81bab96d1d7ccc009b12.png"
   },
   "weapon-18-m-axe": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-1237566d24ed80f6022b.json",
+   "image": "atlas-2d64fc123be11610812c.png"
   },
   "weapon-18-m-dagger": {
    "meta": "poses-e8483be0c192f0b539e3.json",
    "image": "atlas-dbae48bb911b0119f877.png"
   },
   "weapon-18-m-mace": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-d516ca012a42809dfc40.json",
+   "image": "atlas-f0b30a14c7a22ec9554f.png"
   },
   "weapon-18-m-sword": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-0e812428094483194ca0.json",
+   "image": "atlas-1be679b84d99718aa76a.png"
   },
   "weapon-19-f-bow": {
    "meta": "poses-2e49491dbdd84ce451cc.json",
@@ -2796,8 +2858,8 @@
    "image": "atlas-a9f108bb16e3833827ee.png"
   },
   "weapon-23-f-dagger": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-e9d91c0e56f3e93d0afe.json",
+   "image": "atlas-214d1bb27496eecf65a7.png"
   },
   "weapon-23-m-dagger": {
    "meta": "poses-82922a45a0e86f9b38a8.json",
@@ -2892,12 +2954,12 @@
    "image": "atlas-ca099ebbaaa9ec5ac88c.png"
   },
   "weapon-4017-f-rod": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-8b802414c9e8daebfa28.json",
+   "image": "atlas-af77bb0593529a5ca9d2.png"
   },
   "weapon-4017-f-staff": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-e714f4ace84ea408ba87.json",
+   "image": "atlas-210efa5da36e6d0507ed.png"
   },
   "weapon-4017-m-book": {
    "meta": "poses-7378559c120116586155.json",
@@ -2908,12 +2970,12 @@
    "image": "atlas-44e125736b0995fab1b7.png"
   },
   "weapon-4017-m-rod": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-1bbcc20fa79f18eea15b.json",
+   "image": "atlas-b2ceaf5aa94a5964a27e.png"
   },
   "weapon-4017-m-staff": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-34cecdb9df8f7895c326.json",
+   "image": "atlas-a0f353dfeb1eec007ae7.png"
   },
   "weapon-4018-f-bow": {
    "meta": "poses-af1180f341d40443b4b1.json",
@@ -2940,36 +3002,36 @@
    "image": "atlas-06ed90d1f9ecb0f789ef.png"
   },
   "weapon-4019-f-axe": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-170dc3d6c270218ad8a6.json",
+   "image": "atlas-642e34db3c9f40d45955.png"
   },
   "weapon-4019-f-dagger": {
    "meta": "poses-632fadcefee15b9f87a5.json",
    "image": "atlas-8515c2d222364af44a5b.png"
   },
   "weapon-4019-f-mace": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-223b1bd205cf0a441690.json",
+   "image": "atlas-40fb272d21c5d1159bf6.png"
   },
   "weapon-4019-f-sword": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-cb92659a2cdc21464676.json",
+   "image": "atlas-81bab96d1d7ccc009b12.png"
   },
   "weapon-4019-m-axe": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-4f80814cb52b11a0f072.json",
+   "image": "atlas-2d64fc123be11610812c.png"
   },
   "weapon-4019-m-dagger": {
    "meta": "poses-e8483be0c192f0b539e3.json",
    "image": "atlas-dbae48bb911b0119f877.png"
   },
   "weapon-4019-m-mace": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-556ca586527423f9e260.json",
+   "image": "atlas-f0b30a14c7a22ec9554f.png"
   },
   "weapon-4019-m-sword": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-79bcb1699d24d7bb8ae5.json",
+   "image": "atlas-1be679b84d99718aa76a.png"
   },
   "weapon-4020-f-bow": {
    "meta": "poses-2e49491dbdd84ce451cc.json",
@@ -3084,8 +3146,8 @@
    "image": "atlas-6691a2849359b622778e.png"
   },
   "weapon-4055-f-dagger": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-d3687181ed10d93ea2bc.json",
+   "image": "atlas-32adf3089a15c96182bd.png"
   },
   "weapon-4055-f-rod": {
    "meta": "poses-839ea4229d22323c8fa5.json",
@@ -3096,8 +3158,8 @@
    "image": "atlas-eeda2ddff78fce3ec6a8.png"
   },
   "weapon-4055-m-dagger": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-31a2e7e6a85b98a14a7f.json",
+   "image": "atlas-046bd1339383f03e682e.png"
   },
   "weapon-4055-m-rod": {
    "meta": "poses-6f93c7c88057bad41861.json",
@@ -3156,36 +3218,36 @@
    "image": "atlas-996658a37c90a75e2dd0.png"
   },
   "weapon-4058-f-axe": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-5a183ea370d6e1c69a39.json",
+   "image": "atlas-8cfac6b719005074def9.png"
   },
   "weapon-4058-f-dagger": {
    "meta": "poses-9c0f91ea1265db52156b.json",
    "image": "atlas-9cc7d5d668ca7769213f.png"
   },
   "weapon-4058-f-mace": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-6b3580972b760def8e86.json",
+   "image": "atlas-a918b061beee7430b608.png"
   },
   "weapon-4058-f-sword": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-c0293cc5cef2b24d00f1.json",
+   "image": "atlas-7444c216d8e26915e107.png"
   },
   "weapon-4058-m-axe": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-f8d7471ffa5a124b1224.json",
+   "image": "atlas-4db88a032562889db032.png"
   },
   "weapon-4058-m-dagger": {
    "meta": "poses-9ab722d9a85dd361e3a9.json",
    "image": "atlas-09080ec838a57c4703bb.png"
   },
   "weapon-4058-m-mace": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-fcddd59bc35deb0e6ff2.json",
+   "image": "atlas-9b047f17459d11aa56fd.png"
   },
   "weapon-4058-m-sword": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-c5d35465987c786606dd.json",
+   "image": "atlas-b32a2fc7ab56e7546346.png"
   },
   "weapon-4059-f-dagger": {
    "meta": "poses-7ea68c272214d9874372.json",
@@ -3260,12 +3322,12 @@
    "image": "atlas-ca099ebbaaa9ec5ac88c.png"
   },
   "weapon-4061-f-rod": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-d60ca0139ef03c0d0611.json",
+   "image": "atlas-af77bb0593529a5ca9d2.png"
   },
   "weapon-4061-f-staff": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-f504fe55293927962dbf.json",
+   "image": "atlas-210efa5da36e6d0507ed.png"
   },
   "weapon-4061-m-book": {
    "meta": "poses-56a4f2e7ffec26f1380d.json",
@@ -3276,12 +3338,12 @@
    "image": "atlas-44e125736b0995fab1b7.png"
   },
   "weapon-4061-m-rod": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-225e5cd6ce3ea25639f9.json",
+   "image": "atlas-b2ceaf5aa94a5964a27e.png"
   },
   "weapon-4061-m-staff": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-120b8be2f346435be565.json",
+   "image": "atlas-a0f353dfeb1eec007ae7.png"
   },
   "weapon-4062-f-bow": {
    "meta": "poses-2e49491dbdd84ce451cc.json",
@@ -3324,36 +3386,36 @@
    "image": "atlas-a9f108bb16e3833827ee.png"
   },
   "weapon-4064-f-axe": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-1df49780d1ed551f6c6b.json",
+   "image": "atlas-642e34db3c9f40d45955.png"
   },
   "weapon-4064-f-dagger": {
    "meta": "poses-978d69d3cfc90037d7c3.json",
    "image": "atlas-8515c2d222364af44a5b.png"
   },
   "weapon-4064-f-mace": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-4c4772ba4aa0259d259b.json",
+   "image": "atlas-40fb272d21c5d1159bf6.png"
   },
   "weapon-4064-f-sword": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-962653abcc85ebc026a4.json",
+   "image": "atlas-81bab96d1d7ccc009b12.png"
   },
   "weapon-4064-m-axe": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-7f3801e479f150a1c86d.json",
+   "image": "atlas-2d64fc123be11610812c.png"
   },
   "weapon-4064-m-dagger": {
    "meta": "poses-2d1caccacf7df006b726.json",
    "image": "atlas-dbae48bb911b0119f877.png"
   },
   "weapon-4064-m-mace": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-68d5eae35251dac4b848.json",
+   "image": "atlas-f0b30a14c7a22ec9554f.png"
   },
   "weapon-4064-m-sword": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-b6b118817ff1c936b34f.json",
+   "image": "atlas-1be679b84d99718aa76a.png"
   },
   "weapon-4065-f-bow": {
    "meta": "poses-46aec43e50ca6daa8992.json",
@@ -3392,12 +3454,12 @@
    "image": "atlas-629af7f840bb64bd6d94.png"
   },
   "weapon-4211-m-dagger": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-b467d1f3250c1daed018.json",
+   "image": "atlas-5303cd69aabed14e80cc.png"
   },
   "weapon-4212-f-dagger": {
-   "meta": "poses-ba32e686174ec45ddd78.json",
-   "image": "atlas-270c1ed5860aa05c8d12.png"
+   "meta": "poses-737371fb70dc236ab744.json",
+   "image": "atlas-3eed1bd06e96795e1596.png"
   },
   "weapon-4212-m-dagger": {
    "meta": "poses-1a118795f8ef2efa6211.json",
