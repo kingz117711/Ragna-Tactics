@@ -84,3 +84,42 @@ test('Golden Thief Bug guest fixture stays passive until field focus and records
   expect(saved.characters[0].mvpKills).toBe(1);
   expect(saved.characters[1].mvpKills).toBeUndefined();
 });
+
+test('a one-map pilot appears for an existing guest save exactly once after returning', async ({ page }) => {
+  const mapId = 'prontera-culvert-4f';
+  const s = createGame(823), c = s.characters[0];
+  expect(command(s, { type: 'deploy', ids: ['c1'], mapId })).toBeNull();
+  c.order = 'hold'; c.autoBattle.enabled = false; c.tactics.autoSkill = false;
+  c.home = { x: c.x, y: c.y };
+  // Override only the frozen rollout list in this browser, not the spawn or
+  // save logic. All other routes and production defaults stay unchanged.
+  await page.route('**/src/sim.js', async route => {
+    const response = await route.fetch();
+    const source = await response.text();
+    const pilot = source.replace('enabled: Object.freeze([]),', "enabled: Object.freeze(['goldenThiefBug']),");
+    expect(pilot).not.toBe(source);
+    await route.fulfill({ response, body: pilot });
+  });
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('ragna-tactics:save:v1'))
+      localStorage.setItem('ragna-tactics:save:v1', raw);
+  }, encodeSave(s));
+  await page.goto('/');
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 20000 });
+  await page.locator('#roster [data-character="c1"]').first().dblclick();
+  await expect(page.locator('#mvp-danger')).toContainText('Golden Thief Bug roams this field');
+  const saveAndRead = async () => {
+    await page.locator('#save-button').click();
+    return page.evaluate(id => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state
+      .maps[id].monsters.filter(mob => mob.isFieldMvp), mapId);
+  };
+  const first = await saveAndRead();
+  expect(first).toHaveLength(1);
+  expect(first[0].hp).toBeGreaterThan(1000);
+  expect(first[0].mvpParticipants).toEqual([]);
+  await page.reload();
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 20000 });
+  await page.locator('#roster [data-character="c1"]').first().dblclick();
+  await expect(page.locator('#mvp-danger')).toContainText('will not attack unless you engage it');
+  expect((await saveAndRead()).map(mob => mob.id)).toEqual([first[0].id]);
+});

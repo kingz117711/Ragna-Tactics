@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createGame, command, tick, advance, stats, createFieldMvpFixture,
-  FIELD_MVP_SPAWN_GATE, fieldMvpSpawnEnabled, populateFieldMvps, populateField, MVP_MANUAL_REVIVE_COOLDOWN,
+  FIELD_MVP_SPAWN_GATE, fieldMvpSpawnEnabled, populateFieldMvps, populateField, ensureFieldPopulation, prepareFieldMvpRollout, MVP_MANUAL_REVIVE_COOLDOWN,
 } from '../src/sim.js';
 import { MAPS, MONSTERS, monsterMaxHp, mapBounds } from '../src/data.js';
 import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP, fieldMvpForMap } from '../src/field-mvp.js';
@@ -204,4 +204,39 @@ test('legacy saved phase cannot pin Golden Thief Bug to one roaming destination'
   }
   assert.ok(visited.size > 8, 'continues patrolling late in the encounter instead of stopping at its first destination');
   assert.deepEqual(mvp.mvpParticipants, []);
+});
+
+test('a returning save gets a pilot boss once on a live occupied field, never during catch-up', () => {
+  const original = createGame(816);
+  const { mapId } = FIELD_MVP_ENCOUNTERS.goldenThiefBug;
+  assert.equal(command(original, { type: 'deploy', ids: ['c1', 'c2'], mapId }), null);
+  const { state: s } = decodeSave(encodeSave(original));
+  const gate = { enabled: ['goldenThiefBug'] };
+  const ordinary = structuredClone(s.maps[mapId].monsters);
+  prepareFieldMvpRollout(s, true, gate);
+  assert.deepEqual(s.maps[mapId].monsters, ordinary);
+  prepareFieldMvpRollout(s, false, gate);
+  const boss = s.maps[mapId].monsters.at(-1);
+  assert.equal(boss.isFieldMvp, true);
+  assert.deepEqual(boss.mvpParticipants, []);
+  assert.deepEqual(s.maps[mapId].monsters.slice(0, -1), ordinary);
+  prepareFieldMvpRollout(s, false, gate);
+  assert.equal(s.maps[mapId].monsters.filter(m => m.isFieldMvp).length, 1);
+  const restored = decodeSave(encodeSave(s)).state;
+  prepareFieldMvpRollout(restored, false, gate);
+  assert.deepEqual(restored.maps[mapId].monsters.filter(m => m.isFieldMvp).map(m => m.id), [boss.id]);
+});
+
+test('legacy population top-up never counts an MVP as an ordinary monster', () => {
+  const s = createGame(817);
+  const { mapId } = FIELD_MVP_ENCOUNTERS.goldenThiefBug;
+  const def = MAPS[mapId];
+  const field = s.maps[mapId];
+  field.monsters = field.monsters.slice(0, def.count - 1);
+  const [boss] = populateFieldMvps(s, def, { enabled: ['goldenThiefBug'] });
+  const before = structuredClone(field.monsters);
+  ensureFieldPopulation(s, def);
+  assert.equal(field.monsters.filter(m => !m.isFieldMvp).length, def.count);
+  assert.deepEqual(field.monsters.slice(0, -1), before);
+  assert.equal(field.monsters.find(m => m.isFieldMvp), boss);
 });

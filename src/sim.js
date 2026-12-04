@@ -446,7 +446,7 @@ export function createGame(seed = 712711) {
   ensureAreaDensity(s);
   return s;
 }
-export function populateField(s, map, gate = FIELD_MVP_SPAWN_GATE) {
+export function populateField(s, map, gate) {
   s.maps[map.id] = { id: map.id, monsters: [], telegraph: null, bossTimer: 8, bossDefeated: false, respawn: 0 };
   const zones = map.zones || [];
   // Adding or repopulating a region must not advance the guild's established combat RNG.
@@ -487,10 +487,9 @@ export function populateField(s, map, gate = FIELD_MVP_SPAWN_GATE) {
     const position = packPosition(map, i, placementRng);
     spawn(s, map.id, kind, position, isElite ? { isElite: true } : undefined);
   }
-  // A field MVP is additive to the ordinary population and is gated off by
-  // default: populateFieldMvps is a no-op unless the encounter is art-ready and
-  // explicitly enabled, so a normal game still spawns nothing.
-  populateFieldMvps(s, map, gate);
+  // Explicit fixtures can include a nominated boss. Normal field generation
+  // and save repair wait for an occupied live tick before admitting a pilot.
+  if (gate) populateFieldMvps(s, map, gate);
 }
 function packPosition(map, slot, rng) {
   const pack = Math.floor(slot / 2);
@@ -507,13 +506,10 @@ export function ensureFieldPopulation(s, map) {
   const field = s.maps[map.id];
   const rng = { seed: ((map.placementSeed || 0x5bd1e995) ^ 0x769ad143) >>> 0 };
   const species = map.species?.length ? map.species : [map.monster, map.alternateMonster].filter(Boolean);
-  while (field.monsters.length < map.count) {
-    const i = field.monsters.length;
+  const ordinaryCount = field.monsters.filter(m => !m.isFieldMvp).length;
+  for (let i = ordinaryCount; i < map.count; i++) {
     spawn(s, map.id, species[i % species.length], packPosition(map, i, rng));
   }
-  // A legacy save that is topped up on a map whose encounter has since been
-  // enabled also gains the MVP, once, without touching any existing monster.
-  populateFieldMvps(s, map);
 }
 export function ensureHuntDensity(s,map){
   const plan=EXTRA_HUNT_PACKS[map.id],field=s.maps[map.id];
@@ -3140,6 +3136,19 @@ export function populateFieldMvps(s, map, gate = FIELD_MVP_SPAWN_GATE) {
   return [spawnFieldMvp(s, field, enc, snapToFloor(map.id, { x: inner.x, y: inner.y }))];
 }
 
+// Existing saves may already be deployed on a field before a rollout. Admit
+// new encounters only on a live tick with a standing adventurer present, not
+// from the one-time population migration or a background settlement tick.
+export function prepareFieldMvpRollout(s, suspended, gate = FIELD_MVP_SPAWN_GATE) {
+  if (suspended || (!gate?.allArtReady && !gate?.enabled?.length)) return;
+  const visited = new Set();
+  for (const c of s.characters) {
+    if (!c.mapId || c.hp <= 0 || !fieldMvpForMap(c.mapId) || visited.has(c.mapId)) continue;
+    visited.add(c.mapId);
+    populateFieldMvps(s, MAPS[c.mapId], gate);
+  }
+}
+
 function prepareFieldMvps(s, suspendCombat) {
   for (const id of FIELD_MVP_MAP_IDS) {
     const map = s.maps[id];
@@ -3181,6 +3190,7 @@ function suspendBossExpeditions(s) {
 }
 export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, effects = true, idleMaps = null } = {}) {
   const suspendCombat = offline || activeTabCatchup;
+  prepareFieldMvpRollout(s, suspendCombat);
   prepareFieldMvps(s, suspendCombat);
   if (suspendCombat) suspendBossExpeditions(s);
   s.time += dt;
