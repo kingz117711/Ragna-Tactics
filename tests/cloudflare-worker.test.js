@@ -69,13 +69,13 @@ function memoryDb() {
   return { prepare, batch, _users: users, _saves: saves, _sessions: sessions, _registrations: registrations };
 }
 
-const call = (db, method, path, { body, token, codec } = {}) => worker.fetch(
+const call = (db, method, path, { body, token, codec, pilot } = {}) => worker.fetch(
   new Request(`https://api.test${path}`, {
     method,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   }),
-  { DB: db, ALLOWED_ORIGINS: '', SAVE_COMPRESSION: codec },
+  { DB: db, ALLOWED_ORIGINS: '', SAVE_COMPRESSION: codec, SAVE_COMPRESSION_PILOT_USER_ID: pilot },
 );
 
 test('Worker validation matches the client rules', () => {
@@ -252,21 +252,21 @@ test('additive SQLite migration is idempotent and leaves existing account, token
 });
 
 test('lossless compact saves replace the existing slot and are readable after disabling writes', async () => {
-  const db = memoryDb(), codec = 'gzip-v1';
+  const db = memoryDb(), codec = 'gzip-v1', pilot = '1';
   const { token } = await (await call(db, 'POST', '/auth/register', {
     body: { username: 'Compact1', password: 'secret123', email: 'test@example.org' },
   })).json();
   assert.equal((await (await call(db, 'GET', '/auth/me', { token })).json()).saveCodec, undefined);
-  assert.equal((await (await call(db, 'GET', '/auth/me', { token, codec })).json()).saveCodec, codec);
+  assert.equal((await (await call(db, 'GET', '/auth/me', { token, codec, pilot })).json()).saveCodec, codec);
 
   const state = { player: { name: '愛 🌙' }, inventory: [{ id: 'potion', quantity: 100 }], maps: Array(300).fill({ mob: 'poring', x: 11, y: 20 }) };
   const first = { format: 'ragna-tactics', version: 1, savedAt: 100, state };
   assert.equal((await call(db, 'PUT', '/saves/1', { token, body: { envelope: first } })).status, 200);
-  assert.deepEqual((await (await call(db, 'GET', '/saves/1', { token, codec })).json()).envelope, first);
+  assert.deepEqual((await (await call(db, 'GET', '/saves/1', { token, codec, pilot })).json()).envelope, first);
 
   const next = { ...first, savedAt: 200, state: { ...state, inventory: [{ id: 'kite_shield', quantity: 1, refine: 7, cards: ['poring'] }] } };
   const packed = await encodeCloudEnvelope(next);
-  assert.equal((await call(db, 'PUT', '/saves/1', { token, codec, body: packed })).status, 200);
+  assert.equal((await call(db, 'PUT', '/saves/1', { token, codec, pilot, body: packed })).status, 200);
   assert.equal(db._saves.size, 1);
   const saved = db._saves.get('1:1');
   assert.match(saved.envelope, /^rt-gzip-v1:/);
@@ -275,13 +275,13 @@ test('lossless compact saves replace the existing slot and are readable after di
 
   assert.equal((await call(db, 'PUT', '/saves/1', { token, body: packed })).status, 415);
   assert.equal(db._saves.get('1:1'), saved);
-  assert.equal((await call(db, 'PUT', '/saves/1', { token, codec, body: { envelope: first } })).status, 200);
+  assert.equal((await call(db, 'PUT', '/saves/1', { token, codec, pilot, body: { envelope: first } })).status, 200);
   assert.equal(db._saves.size, 1);
   assert.deepEqual((await (await call(db, 'GET', '/saves/1', { token })).json()).envelope, first);
 });
 
 test('Worker rejects invalid and oversized compressed saves without touching the last good save', async () => {
-  const db = memoryDb(), codec = 'gzip-v1';
+  const db = memoryDb(), codec = 'gzip-v1', pilot = '1';
   const { token } = await (await call(db, 'POST', '/auth/register', {
     body: { username: 'Compact2', password: 'secret123', email: 'test@example.org' },
   })).json();
@@ -295,8 +295,37 @@ test('Worker rejects invalid and oversized compressed saves without touching the
     [pack(JSON.stringify({ state: {} })), 400],
     [pack(JSON.stringify({ ...envelope, state: { large: '好'.repeat(680000) } })), 413],
   ]) {
-    assert.equal((await call(db, 'PUT', '/saves/1', { token, codec, body })).status, expected);
+    assert.equal((await call(db, 'PUT', '/saves/1', { token, codec, pilot, body })).status, expected);
     assert.equal(db._saves.get('1:1'), saved);
   }
-  assert.equal((await call(db, 'PUT', '/saves/1', { codec, body: pack(JSON.stringify(envelope)) })).status, 401);
+  assert.equal((await call(db, 'PUT', '/saves/1', { codec, pilot, body: pack(JSON.stringify(envelope)) })).status, 401);
+});
+
+
+test('compression requires the authenticated pilot ID on discovery and PUT, never the username or body', async () => {
+  const db=memoryDb(), codec='gzip-v1';
+  const register=async username=>(await call(db,'POST','/auth/register',{
+    body:{username,password:'secret123',email:'canary@example.org'},
+  })).json();
+  const {token:pilotToken}=await register('Pilot100');
+  const {token:otherToken}=await register('Pilot200');
+  const discover=async (token,pilot)=>(await (await call(db,'GET','/auth/me',{token,codec,pilot})).json()).saveCodec;
+  const envelope={format:'ragna-tactics',version:1,savedAt:500,state:{name:'Disposable',loot:Array(1200).fill('Poring')}};
+  const packed=await encodeCloudEnvelope(envelope);
+  assert.equal(packed.codec,codec);
+  for(const bad of [undefined,'','Pilot100','01','0','-1','1,2',1,'9007199254740992']){
+    assert.equal(await discover(pilotToken,bad),undefined);
+    assert.equal((await call(db,'PUT','/saves/1',{token:pilotToken,codec,pilot:bad,body:packed})).status,415);
+  }
+  assert.equal(await discover(pilotToken,'1'),codec);
+  assert.equal(await discover(otherToken,'1'),undefined);
+  assert.equal((await call(db,'PUT','/saves/1',{token:otherToken,codec,pilot:'1',body:{...packed,userId:1,username:'Pilot100'}})).status,415);
+  assert.equal(db._saves.size,0);
+  assert.equal((await call(db,'PUT','/saves/1',{token:pilotToken,codec,pilot:'1',body:packed})).status,200);
+  assert.match(db._saves.get('1:1').envelope,/^rt-gzip-v1:/);
+  assert.equal((await call(db,'PUT','/saves/1',{token:otherToken,codec,pilot:'1',body:{envelope}})).status,200);
+  assert.ok(db._saves.get('2:1').envelope.startsWith('{'));
+  assert.deepEqual((await (await call(db,'GET','/saves/1',{token:pilotToken})).json()).envelope,envelope);
+  assert.equal(await discover(pilotToken,'2'),undefined);
+  assert.equal(await discover(otherToken,'2'),codec);
 });

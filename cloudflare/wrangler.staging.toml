@@ -1,0 +1,15 @@
+# Isolated Cloudflare account/guild pilot. Never deploy this as ragna-tactics-api.
+name = "ragna-tactics-test-api"
+main = "worker.js"
+compatibility_date = "2026-01-01"
+workers_dev = true
+preview_urls = false
+keep_vars = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ragna-tactics-guild-staging"
+database_id = "40cadf18-403c-441e-8303-1a2ca5c8cd9f"
+
+[vars]
+ALLOWED_ORIGINS = ""

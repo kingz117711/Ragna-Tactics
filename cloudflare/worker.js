@@ -1,3 +1,4 @@
+import {accountGuildRoute} from './account-guilds.js';
 // Ragna Tactics account + cloud-save API (Cloudflare Worker + D1).
 //
 // Deploy with:  wrangler d1 create ragna-tactics-db   (once)
@@ -61,7 +62,14 @@ export const MAX_SLOTS = 3; // Legacy account compatibility.
 export const MAX_ENVELOPE_BYTES = 2_000_000;
 const GZIP_SAVE_CODEC='gzip-v1';
 const GZIP_ROW_PREFIX='rt-gzip-v1:';
-const allowsCompressedWrites=env=>env.SAVE_COMPRESSION===GZIP_SAVE_CODEC && typeof DecompressionStream==='function';
+// Codec opt-in is deliberately fail-closed and bound to the authenticated,
+// non-reusable D1 account ID (not a name, token, header, or request body).
+const allowsCompressedWrites=(env,user)=>{
+  const pilot=env.SAVE_COMPRESSION_PILOT_USER_ID;
+  return env.SAVE_COMPRESSION===GZIP_SAVE_CODEC && typeof DecompressionStream==='function' &&
+    typeof pilot==='string' && /^[1-9][0-9]*$/.test(pilot) && Number.isSafeInteger(user?.id) &&
+    String(user.id)===pilot;
+};
 
 // Only consume bounded text from a versioned compressed row or request.
 // The write endpoint still authenticates and validates the unpacked envelope.
@@ -209,6 +217,18 @@ export default {
     try {
       if (path === '/health' && request.method === 'GET') return json({ ok: true }, 200, headers);
 
+      if (path === '/guild') {
+        const user = await userForToken(db, bearerToken(request));
+        if (!user) return accountGuildRoute(request, db, null, json, headers);
+        const ids = String(env.ACCOUNT_GUILD_PILOT_USER_IDS || '').split(',')
+          .map(id => id.trim()).filter(id => /^[1-9]\d*$/.test(id) && Number.isSafeInteger(Number(id)));
+        const pilotUserIds = env.ACCOUNT_GUILD_ROLLOUT === 'public' ? null : new Set(ids.map(Number));
+        if (pilotUserIds && !pilotUserIds.has(user.id)) {
+          return json({error:'Account guilds are not available.'},404,{...headers,'Cache-Control':'no-store'});
+        }
+        return accountGuildRoute(request, db, user, json, headers, {pilotUserIds});
+      }
+
       if (path === '/auth/register' && request.method === 'POST') {
         const { username, password, email } = await readJson(request);
         const issue = validateUsername(username) || validatePassword(password) || validateEmail(email);
@@ -262,7 +282,7 @@ export default {
         const user = await userForToken(db, bearerToken(request));
         if (!user) return json({ error: 'Not signed in.' }, 401, headers);
         const singlePlayer = await isSingleSaveAccount(db, user.id);
-        return json({ username: user.username, isGm: user.isGm === 1, ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env) ? { saveCodec:GZIP_SAVE_CODEC } : {}) }, 200, headers);
+        return json({ username: user.username, isGm: user.isGm === 1, ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}) }, 200, headers);
       }
 
       if (path === '/saves' && request.method === 'GET') {
@@ -298,7 +318,7 @@ export default {
           const input = await readJson(request);
           let envelope=input?.envelope, encoded=null;
           if(input?.codec!==undefined){
-            if(!allowsCompressedWrites(env)||input.codec!==GZIP_SAVE_CODEC){
+            if(!allowsCompressedWrites(env,user)||input.codec!==GZIP_SAVE_CODEC){
               return json({error:'Save encoding is not enabled.'},415,headers);
             }
             try{
