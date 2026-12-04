@@ -1,12 +1,15 @@
 // Asset-backed skill presentation. Casting, stats, crits and rewards do not
 // read this module; the cue only tells the renderer what to display.
 import atlas from './ro-skill-vfx.json' with {type:'json'};
+import {DOUBLE_STRAFE_TRAVEL,DOUBLE_STRAFE_HIT_GAP} from './double-strafe-timing.js';
+import {drawMageFx,isMageFxMode,soulFxDuration} from './ro-mage-vfx.js';
 
 export const NATIVE_SKILLS=Object.freeze(atlas.skills);
 export const NATIVE_BOOKS=Object.freeze(atlas.books);
 export const nativeSkill=id=>Object.hasOwn(NATIVE_SKILLS,id)?NATIVE_SKILLS[id]:null;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
 const EPS=1e-5;
+const bookDuration=(route,b=NATIVE_BOOKS[route.book])=>route.seconds??b.n/Math.max(1,b.fps)/(route.rate??1);
 
 const BOLT_GAP=.20, BOLT_TRAVEL=.28;
 export function rollingCutterDirection(direction,elapsed,reduced=false){
@@ -21,18 +24,18 @@ export function nativeFxCue(id,caster,impact=null,hitCount=1){
     const hits=clamp(Math.floor(hitCount)||1,1,10);
     return {id,x:at.x,y:at.y,hits,duration:BOLT_TRAVEL+(hits-1)*BOLT_GAP+.47};
   }
-  const duration=route.seconds??b.n/Math.max(1,b.fps);
-  const flight=['fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm','native-throw'].includes(route.mode);
-  return {id,x:at.x,y:at.y,duration,...(route.mode==='rolling-cut'&&caster.id!=null?{casterId:caster.id}:{}),...(route.mode==='facing-burst'&&impact?{toward:{x:impact.x,y:impact.y}}:{}),...(flight?{from:{x:caster.x,y:caster.y},hits:clamp(Math.floor(hitCount)||1,1,8)}:{})};
+  const duration=route.mode==='soul-strike'?soulFxDuration(hitCount):Math.max(bookDuration(route,b),route.cast?bookDuration(route.cast):0);
+  const flight=['fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm','native-throw','frost-diver'].includes(route.mode);
+  return {id,x:at.x,y:at.y,duration,...(['rolling-cut','sight-orbit'].includes(route.mode)&&caster.id!=null?{casterId:caster.id}:{}),...(route.mode==='facing-burst'&&impact?{toward:{x:impact.x,y:impact.y}}:{}),...((flight||route.cast)?{from:{x:caster.x,y:caster.y}}:{}),...(flight?{hits:clamp(Math.floor(hitCount)||1,1,8)}:{})};
 }
 
 export function nativeFrameAt(book,route,elapsed,eventId=0,reduced=false){
-  const seconds=route.seconds??book.n/Math.max(1,book.fps);
+  const seconds=bookDuration(route,book);
   if(elapsed>=seconds||elapsed<0)return -1;
   if(route.mode==='card')return Math.abs(Number(eventId)||0)%book.n;
   if(route.mode==='glyphs')return reduced?book.n-1:Math.min(book.n-1,Math.floor(elapsed/.13));
   if(reduced)return Math.floor((book.n-1)*.44);
-  const at=Math.floor(elapsed*book.fps+EPS);
+  const at=Math.floor(elapsed*(route.rate??1)*book.fps+EPS);
   return route.loop ? at%book.n : Math.min(book.n-1,at);
 }
 
@@ -50,7 +53,7 @@ export class RoSkillVfx {
   warm(ids=Object.keys(NATIVE_SKILLS)){
     for(const id of ids){
       const route=nativeSkill(id);if(!route)continue;
-      for(const book of [route.book,...(route.layers??[])])this.load(book);
+      for(const book of [route.book,route.cast?.book,...(route.layers??[])].filter(Boolean))this.load(book);
     }
   }
   layer(ctx,key,frame,x,y,height,camera,alpha=1,widthScale=1,rotation=0){
@@ -71,7 +74,10 @@ export class RoSkillVfx {
     let drew=false;
     const layer=(...args)=>{drew=this.layer(ctx,...args)||drew;};
     ctx.save();ctx.imageSmoothingEnabled=true;
-    if(route.mode==='fire-bolt'||route.mode==='ice-bolt'){
+    if(isMageFxMode(route.mode)){
+      drawMageFx({route,ctx,books:NATIVE_BOOKS,layer,load:key=>this.load(key),mark:painted=>{drew=painted||drew;},
+        x,y,t,camera,reduced,eventId,hits,from});
+    }else if(route.mode==='fire-bolt'||route.mode==='ice-bolt'){
       const ice=route.mode==='ice-bolt';
       const count=reduced?1:clamp(Math.floor(hits)||1,1,10);
       for(let i=0;i<count;i++){
@@ -94,12 +100,14 @@ export class RoSkillVfx {
     }else if((route.mode==='arrows'||route.mode==='soul-strike') && t<route.seconds){
       const soul=route.mode==='soul-strike', start=from&&Math.hypot(from.x-x,from.y-y)>9
         ? from : {x:x-74*camera,y:y-16*camera};
-      const count=reduced?1:(route.count??clamp(hits||1,1,8));
-      const flight=soul?.29:.19, gap=route.spread?.018:soul?.055:.047;
+      const double=route===NATIVE_SKILLS.double_strafe;
+      const count=reduced?1:(double?Math.min(route.count,hits||route.count):(route.count??clamp(hits||1,1,8)));
+      const flight=double?DOUBLE_STRAFE_TRAVEL:soul?.29:.19;
+      const gap=double?DOUBLE_STRAFE_HIT_GAP:route.spread?.018:soul?.055:.047;
       for(let i=0;i<count;i++){
         const age=t-i*gap,targetX=x+(route.spread?(i-(count-1)/2)*6*camera:0);
         const angle=Math.atan2(y-start.y,targetX-start.x);
-        if(!reduced && age>=0 && age<flight){
+        if(!reduced && (!double||i===0) && age>=0 && age<flight){
           const trail=soul?4:1;
           for(let j=trail-1;j>=0;j--){
             const p=(age-j*.021)/flight;
@@ -113,6 +121,21 @@ export class RoSkillVfx {
         if(impact>=0 && impact<.19){
           const alpha=(1-impact/.19)*(reduced?.7:.85);
           layer(route.layers[0],0,targetX,y-16*camera,18+impact*34,camera,alpha,.52,angle);
+        }
+      }
+    }else if(route.mode==='arrow-shower' && t<route.seconds){
+      // The center and eight nearby tiles: the arrows fall toward each tile
+      // instead of flying as a fan from the bow. These marks are presentation only.
+      const offsets=reduced?[[0,0]]:[[0,0],[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
+      for(const [i,[u,v]] of offsets.entries()){
+        const age=t-i*.025, xx=x+(u-v)*18*camera, yy=y+(u+v)*8*camera;
+        if(age<0)continue;
+        if(!reduced&&age<.25){
+          const p=age/.25;
+          layer(route.book,0,xx-18*(1-p)*camera,yy-(14+95*(1-p))*camera,25,camera,1,1,.2);
+        }else{
+          const f=reduced?t:age-.25;
+          if(f<.18)layer(route.layers[0],0,xx,yy-7*camera,15+f*39,camera,(1-f/.18)*.71,.7);
         }
       }
     }else if(route.mode==='native-throw' && t<route.seconds){
@@ -177,19 +200,6 @@ export class RoSkillVfx {
         const frame=reduced?1:Math.floor((t-flight)*hit.fps+EPS);
         layer(impactBook,Math.min(hit.n-1,frame),x,y-18*camera,74,camera,1);
       }
-    }else if(route.mode==='fireball' && t<route.seconds){
-      const start=from&&Math.hypot(from.x-x,from.y-y)>10 ? from : {x:x-72*camera,y:y-25*camera};
-      const angle=Math.atan2(y-start.y,x-start.x);
-      const flight=.28;
-      if(!reduced)for(let i=0;i<4;i++){
-        const age=t-i*.063;
-        if(age<0||age>=flight)continue;
-        const p=age/flight,b=NATIVE_BOOKS[route.book];
-        layer(route.book,Math.min(b.n-1,Math.floor(p*b.n)),start.x+(x-start.x)*p,
-          start.y+(y-start.y)*p-18*camera,26,camera,1-i*.17,1,angle-Math.PI/2);
-      }
-      const impact=t-(reduced?0:flight+.125),book=route.layers[0];
-      if(impact>=0)layer(book,reduced?1:Math.floor(impact*NATIVE_BOOKS[book].fps),x,y-14*camera,46,camera,1);
     }else if(route.mode==='poison-particles' && t<route.seconds){
       ctx.globalCompositeOperation='lighter';
       const count=reduced?4:10;
@@ -212,6 +222,13 @@ export class RoSkillVfx {
           ctx.save();ctx.beginPath();ctx.arc(x,y-26*camera,(10+14*p)*camera,0,Math.PI*2);ctx.clip();
           layer(route.layers[0],0,x,y-26*camera,27+31*p,camera,alpha*.68);ctx.restore();
         }
+      }else if(route.pose==='heal-shimmer'){
+        for(let i=0;i<(reduced?2:5);i++){
+          const age=reduced?.35:t-i*.055;
+          if(age<0||age>.48)continue;
+          const direction=(i%2===0?1:-1), drift=direction*(8+i*2)*camera;
+          layer(route.book,0,x+drift,y-(8+age*65+i*2)*camera,9+(i%3)*3,camera,Math.sin(Math.PI*age/.48)*.8);
+        }
       }else if(route.pose==='crystals'){
         for(let i=-2;i<=2;i++){
           const dx=i*10*(.35+p)*camera, angle=-Math.PI/2+i*.27;
@@ -225,6 +242,8 @@ export class RoSkillVfx {
           layer(route.book,0,x+Math.cos(angle)*r*camera,y+(Math.sin(angle)*r*.48-13-age*29)*camera,
             16+age*3,camera,alpha*Math.min(1,age*9));
         }
+      }else if(route.pose==='single-hit'){
+        layer(route.book,0,x,y-24*camera,30+p*24,camera,alpha);
       }else if(route.pose==='spark'){
         const count=reduced?4:7;
         for(let i=0;i<count;i++){
@@ -248,7 +267,7 @@ export class RoSkillVfx {
           layer(route.book,0,x,y-(level+dwell*19)*camera*scale,(17+i*2)*scale,camera,.60*(1-phase*.65),2.6);
       }else{
         const b=NATIVE_BOOKS[route.book];
-        layer(route.book,reduced?Math.floor(b.n/2):Math.floor(Math.max(0,t-.3)*b.fps+EPS),
+        layer(route.book,reduced?Math.floor(b.n/2):Math.floor(Math.max(0,t-.16)*b.fps*1.48+EPS),
           x,y-22*camera,67,camera,1);
       }
       if(!reduced){
@@ -270,7 +289,12 @@ export class RoSkillVfx {
   draw(ctx,id,point,elapsed,zoom,reduced=false,eventId=0,hits=1,from=null){
     const route=nativeSkill(id);
     if(!route)return false;
-    if(['fire-bolt','ice-bolt','fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm','heal','blessing','poison-particles','original-texture','native-throw'].includes(route.mode))
+    const cast=route.cast&&from&&this.drawSpriteRoute(ctx,route.cast,from,elapsed,zoom,reduced,eventId);
+    const hit=this.drawSpriteRoute(ctx,route,point,elapsed,zoom,reduced,eventId,hits,from);
+    return Boolean(cast||hit);
+  }
+  drawSpriteRoute(ctx,route,point,elapsed,zoom,reduced,eventId,hits,from){
+    if(isMageFxMode(route.mode)||['fire-bolt','ice-bolt','fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm','arrow-shower','heal','blessing','poison-particles','original-texture','native-throw'].includes(route.mode))
       return this.drawLayers(ctx,route,point,elapsed,zoom,reduced,eventId,hits,from);
     const b=NATIVE_BOOKS[route.book],index=nativeFrameAt(b,route,elapsed,eventId,reduced);
     if(index<0)return false;
@@ -282,7 +306,7 @@ export class RoSkillVfx {
     // Sprite sheets already contain the source colours and alpha layers.
     ctx.imageSmoothingEnabled=true;
     if(route.blend==='additive')ctx.globalCompositeOperation='lighter';
-    const duration=route.seconds??b.n/Math.max(1,b.fps);
+    const duration=bookDuration(route,b);
     const still=route.mode==='card'||route.mode==='glyphs'||reduced;
     ctx.globalAlpha=still?clamp((duration-elapsed)*5,0,1)
       : route.mode==='rolling-cut'?clamp((duration-elapsed)*9,0,1):1;

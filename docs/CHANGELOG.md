@@ -792,3 +792,10 @@ Doubled all 81 playable dimensions, replaced the ring/grid templates with region
 
 Imported map input preserves the pressed floor through panel changes and resolves
 nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usable.
+
+## Verified source skill effects and combat replay preview
+
+- Use original Mage Sight, Frost Diver, Soul Strike and Fire Ball components with source-matched motion and impact timing. Double Strafe uses one flight and two matched impacts.
+- Preserve original audio samples for the three requested borrowed sound cues and for Thief. Speed up Blessing and Angelus together with their party effects, without duplicating audio.
+- Split Knight Pierce, Brandish Spear, and Bowling Bash into their verified native caster and target phases. Add native Falconry companions and Blitz Beat/Falcon Assault flight, plus a 4 KB Blender-rendered Smith Hammer with a single burst.
+- Keep Novice Basic Skill and First Aid, migrate builds/saves safely, and use caster-only healing visuals. Add presentation-only ground markers, Hiding opacity and fast Sonic Blow poses. No damage, loot, or balance changes apart from retiring the approved Novice skills.

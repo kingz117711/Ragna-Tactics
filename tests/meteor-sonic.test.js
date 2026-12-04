@@ -205,3 +205,30 @@ test('a critical Sonic total uses the cyan glyph row while a normal total stays 
     else globalThis.Image=before;
   }
 });
+
+test('Wizard ground marks use the actual caster-centered damage origin, without a second hit event',()=>{
+  for(const [id,radius] of [['storm_gust',4],['lord_of_vermilion',5]]){
+    const {s,c,a,b}=prep('wizard',id);
+    assert.equal(command(s,{type:'skill',ids:[c.id]}),null);
+    const cue=s.effects.find(e=>e.sound===id);
+    assert.deepEqual(cue.castMark,{id,x:c.x,y:c.y,radius});
+    assert.deepEqual([cue.nativeFx.x,cue.nativeFx.y],[c.x,c.y]);
+    assert.ok(a.hp<10000);
+    assert.equal(b.hp,10000);
+    assert.equal(s.effects.filter(e=>e.sound===id).length,1);
+  }
+});
+
+test('the two faster Acolyte buff visuals include each eligible ally and caster',()=>{
+  for(const id of ['blessing','angelus']){
+    const {s,c}=prep('acolyte',id);
+    const ally=s.characters[1];
+    assert.equal(command(s,{type:'deploy',ids:[ally.id],mapId:c.mapId}),null);
+    assert.equal(command(s,{type:'party',ids:[c.id,ally.id]}),null);
+    ally.x=c.x+1;ally.y=c.y+1;
+    assert.equal(command(s,{type:'skill',ids:[c.id]}),null);
+    const receivers=s.effects.filter(e=>e.nativeFx?.id===id);
+    assert.deepEqual(receivers.map(e=>[e.nativeFx.x,e.nativeFx.y]).sort(),[[c.x,c.y],[ally.x,ally.y]].sort());
+    assert.equal(s.effects.filter(e=>e.sound===id).length,1);
+  }
+});

@@ -156,9 +156,19 @@ test('new original arrows move from caster to target; Soul Strike reports resolv
   const centers=[],rotations=[];
   const ctx={save(){},restore(){},translate(x,y){centers.push({x,y});},rotate(a){rotations.push(a);},drawImage(){}};
   assert.equal(paint.draw(ctx,'double_strafe',target,.075,.42,false,9,2,source),true);
-  assert.equal(centers.length,2);
-  assert.ok(centers.every(c=>c.x>source.x&&c.x<target.x));
-  assert.ok(rotations.every(a=>a<0));
+  assert.equal(centers.length,1);
+  assert.ok(centers[0].x>source.x&&centers[0].x<target.x);
+  centers.length=0;
+  assert.equal(paint.draw(ctx,'double_strafe',target,.275,.42,false,9,2,source),true);
+  assert.equal(centers.length,1);
+  assert.equal(centers[0].x,target.x); // First contact, no repeated bow release.
+  centers.length=0;
+  paint.draw(ctx,'double_strafe',target,.418,.42,false,9,2,source);
+  assert.equal(centers.length,1);
+  assert.equal(centers[0].x,target.x); // Second contact exactly one stagger later.
+  centers.length=0;
+  paint.draw(ctx,'double_strafe',target,.418,.42,false,9,1,source);
+  assert.equal(centers.length,0); // No second impact if only one hit resolves.
   const soul=nativeFxCue('soul_strike',source,target,4);
   assert.equal(soul.hits,4);
   assert.deepEqual(soul.from,source);
@@ -249,4 +259,19 @@ test('new client sheets use the actual Rainstorm, Feint Bomb, Earth Drive and Aq
   const cue=nativeFxCue('severe_rainstorm',{x:3,y:7},{x:9,y:11});
   assert.deepEqual(cue,{id:'severe_rainstorm',x:9,y:11,duration:1.49,from:{x:3,y:7},hits:1});
   assert.deepEqual(nativeSkill('severe_rainstorm').layers,['severe-rainstorm-cast']);
+});
+
+test('Knight uses separate verified caster and target assets for all three audited strikes',()=>{
+  class Loaded {complete=true;naturalWidth=200;}
+  const paint=new RoSkillVfx(Loaded);
+  const source={x:44,y:80},target={x:172,y:98},calls=[];
+  const ctx={save(){},restore(){},translate(){},rotate(){},drawImage(img){calls.push(img.src);}};
+  for(const [id,cast,targetBook] of [['pierce','spear-pierce','earth-hit'],['brandish_spear','brandish-caster','brandish-spear'],['bowling_bash','bowling-caster','classic-lens']]){
+    const cue=nativeFxCue(id,source,target);
+    assert.deepEqual(cue.from,source);
+    assert.deepEqual([cue.x,cue.y],[target.x,target.y]);
+    calls.length=0;
+    paint.draw(ctx,id,target,.10,.42,false,1,1,source);
+    assert.deepEqual(calls.map(url=>url.split('/').at(-1)),[NATIVE_BOOKS[cast].file,NATIVE_BOOKS[targetBook].file]);
+  }
 });

@@ -1,3 +1,5 @@
+import {FALCON_FLIGHT_ID,HunterCompanions} from './hunter-companion.js';
+import {drawGroundSkillMarker} from './ground-skill-marker.js';
 import {METEOR_FALL} from './meteor-storm.js';
 import {drawCustomSkillFx} from './custom-skill-fx.js';
 import {RoSkillVfx,rollingCutterDirection} from './ro-skill-vfx.js';
@@ -122,6 +124,7 @@ export class Renderer {
     this.orderMarks = []; this.previousFrame = null; this.worldGatePulseAt = -Infinity;
     this.fieldArt = new FieldArt();
     this.roSkillVfx = new RoSkillVfx();
+    this.hunterCompanions = new HunterCompanions();
     this.roSkillVfx.warm(['provoke','fire_bolt','heal','blessing']);
     this.propOpacity = new WeakMap();
     this.terrainSurface = new TerrainSurface(canvas.ownerDocument?.getElementById('terrain-surface'));
@@ -618,6 +621,11 @@ export class Renderer {
       ctx.stroke();
       ctx.restore();
     }
+    for(const e of s.effects){
+      if(e.mapId!==this.mapId||!e.castMark)continue;
+      const age=(e.life0??EFFECT_LIFETIME)-e.life+frameRemainder;
+      drawGroundSkillMarker(ctx,e.castMark,age,(x,y)=>this.surface(x,y),z,this.reducedMotion.matches);
+    }
     const worldGate = MAPS[this.mapId].worldGate;
     entities.push(...foreground);
     if (worldGate) entities.push({ worldGate, position: worldGate });
@@ -626,8 +634,13 @@ export class Renderer {
     this.hits = [];
     const revealMobs = pronteraFightSightlines(this.mapId);
     const reveal = (pronteraVisualProfile(this.mapId) || revealMobs) ? [] : null;
-    const spins=new Map();
+    const spins=new Map(), repeatStrikes=new Map();
+    const hiddenActors=new Set(s.effects.filter(e=>e.mapId===this.mapId&&e.hideActor&&e.life>0).map(e=>e.hideActor));
     if(!this.reducedMotion.matches)for(const e of s.effects){
+      if(e.mapId===this.mapId&&e.strikeActor){
+        const age=(e.life0??EFFECT_LIFETIME)-e.life+frameRemainder-(e.delay??0);
+        if(age>=0&&age<.13)repeatStrikes.set(e.strikeActor,age);
+      }
       if(e.mapId===this.mapId&&e.nativeFx?.id==='rolling_cutter'&&e.nativeFx.casterId!=null){
         const age=(e.life0??1.1)-e.life+frameRemainder;
         if(age>=0&&age<e.nativeFx.duration)spins.set(e.nativeFx.casterId,age);
@@ -695,13 +708,17 @@ export class Renderer {
       const swingMs = hero ? this.sprites.attackMs(c) : this.sprites.monsterAttackMs(c);
       const current = animationState(last, c, nowTime, swingMs, hero);
       this.animations.set(c.id, current);
-      const stance = current.drawStance;
+      const repeat=hero&&c.stance!=='walk'&&c.order!=='move'?repeatStrikes.get(c.id):undefined;
+      const stance = repeat===undefined?current.drawStance:'attack';
       const elapsedMs = Math.max(0, (nowTime - (stance === 'attack' ? current.swungAt : current.started)) * 1000);
-      const ms = animationElapsedMs(stance, elapsedMs, swingMs);
+      const ms = repeat===undefined?animationElapsedMs(stance, elapsedMs, swingMs):Math.min(swingMs*.98,(.18+repeat/.13*.8)*swingMs);
       const unitScale = hero ? FIELD_SPRITE_SCALE : FIELD_SPRITE_SCALE * (isBossUnit ? 1.24 : isMiniBossUnit ? 1.18 : isEliteUnit ? 1.12 : 1);
       const facing=spins.has(c.id)?rollingCutterDirection(c.direction,spins.get(c.id)):c.direction;
+      ctx.save();
+      if(hero&&hiddenActors.has(c.id))ctx.globalAlpha*=.62;
       const frame = hero ? this.sprites.hero(ctx,c,ms,stance,facing,FIELD_SPRITE_SCALE)
         : this.sprites.monster(ctx,c,ms,unitScale,stance);
+      ctx.restore();
       const idleHeight=hero ? 86 : this.sprites.index.monsters[MONSTERS[c.kind].sprite].idleHeight;
       const barY = -idleHeight*unitScale-6;
       const maxHp = hero ? stats(c).hp : monsterMaxHp(c);
@@ -744,7 +761,9 @@ export class Renderer {
     this.drawOrderMarks(ctx, now, z);
     ctx.restore();
     this.drawMeteorFalls(s, frameRemainder);
-    this.drawCombatFeedback(s.effects, frameRemainder);
+    this.hunterCompanions.draw(ctx,entities,s.effects,{mapId:this.mapId,screen:point=>this.screen(point),
+      zoom:z,time:s.time+frameRemainder,frameRemainder,reduced:this.reducedMotion.matches});
+    this.drawCombatFeedback(s.effects, frameRemainder, s.characters);
   }
   drawWorldGate(ctx, gate, time, zoom) {
     const point = this.surface(gate.x, gate.y), reducedMotion = this.reducedMotion.matches;
@@ -807,7 +826,7 @@ export class Renderer {
     }
     ctx.restore();
   }
-  drawCombatFeedback(effects, frameRemainder) {
+  drawCombatFeedback(effects, frameRemainder, characters=[]) {
     const ctx = this.ctx, z = this.camera.zoom, reduced = this.reducedMotion.matches;
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
@@ -824,13 +843,17 @@ export class Renderer {
       if(elapsed<0||(e.kind==='skill-combo'&&elapsed>=lifetime))continue;
       const age=clamp(elapsed,0,lifetime);
       if(e.kind==='meteor-impact'){this.drawMeteorStage(e,age,true);continue;}
-      if(e.customFx){
+      if(e.customFx&&e.customFx.id!==FALCON_FLIGHT_ID){
         const p=this.screen(e.customFx),from=this.screen(e.customFx.from);
         if(p.x>=-220&&p.x<=this.width+220&&p.y>=-100&&p.y<=this.height+220)
           drawCustomSkillFx(ctx,e.customFx.id,{...p,from,elapsed:age,camera:clamp(z/.42,.55,1.55),reduced});
       }
       if (e.nativeFx) {
-        const p=this.screen(e.nativeFx);
+        // Sight is a caster-attached state animation, so it follows movement
+        // rather than orbiting the original tile for the entire visual duration.
+        const sightOwner=e.nativeFx.id==='sight'&&e.nativeFx.casterId!=null
+          ? characters.find(c=>c.id===e.nativeFx.casterId&&c.mapId===this.mapId) : null;
+        const p=this.screen(sightOwner||e.nativeFx);
         if(p.x>=-220 && p.x<=this.width+220 && p.y>=-100 && p.y<=this.height+220)
           this.roSkillVfx.draw(ctx,e.nativeFx.id,p,age,z,reduced,e.id,e.nativeFx.hits,(e.nativeFx.from??e.nativeFx.toward)?this.screen(e.nativeFx.from??e.nativeFx.toward):null);
         if(e.kind==='fx'||age>=EFFECT_LIFETIME)continue;
@@ -843,6 +866,19 @@ export class Renderer {
       if (e.kind !== 'loot' && (this.combatText === 'hidden' ||
         (this.combatText === 'highlights' && !emphasized && !['heal', 'skill', 'cast', 'danger'].includes(e.kind)))) continue;
       if (e.fx) this.drawSkillFx(point, e.fx, age, z);
+      if(e.hideActor&&age>=EFFECT_LIFETIME)continue;
+      if(e.strikeActor&&age<.14&&!reduced&&this.impactDetail!==false){
+        // Secondary sparks only on an existing contact; no extra hit events.
+        const reach=6+70*age, y=point.y-18;
+        ctx.save();ctx.globalAlpha=.72*(1-age/.14);ctx.lineWidth=1.2;
+        ctx.strokeStyle=e.skillCrit?'#a1edf7':'#ffdfab';
+        ctx.beginPath();
+        for(let i=0;i<3;i++){
+          const theta=e.id*2.4+i*2.1,dx=Math.cos(theta)*reach,dy=Math.sin(theta)*reach*.65;
+          ctx.moveTo(point.x+dx*.58,y+dy*.58);ctx.lineTo(point.x+dx,y+dy);
+        }
+        ctx.stroke();ctx.restore();
+      }
       if (isDamageFloat(e.kind)) {
         drawDamageFloat(ctx, e, point, age, lifetime, z, reduced);
         continue;

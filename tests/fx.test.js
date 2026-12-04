@@ -150,9 +150,10 @@ test('a minimap click resolves the nearest roster marker, then empty ground', ()
 test('the full catalog exposes per-class trees, prerequisites and build presets', async () => {
   const { JOBS, SKILL_BUILDS, skillUnlockLevel, prereqMet, skillPoints } = await import('../src/data.js');
   const { skillTree, buildCards, rotationStrip, skillIcon } = await import('../src/skills-ui.js');
-  // Every playable job has a tree of at least five trainable skills.
+  // Novice has only its two essentials; all promoted trees remain full.
   for (const job of Object.keys(JOBS)) {
-    assert.ok(skillCatalog(job).length >= 5, `${job} exposes a full skill tree`);
+    if(job==='novice')assert.deepEqual(skillCatalog(job).map(([id])=>id).sort(),['basic_skill','first_aid']);
+    else assert.ok(skillCatalog(job).length >= 5, `${job} exposes a full skill tree`);
   }
   // Sniper is the reference three-build class and each build names real skills.
   const sniper = SKILL_BUILDS.sniper.map(b => b.name.toLowerCase());

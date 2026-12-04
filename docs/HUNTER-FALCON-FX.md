@@ -1,0 +1,5 @@
+# Hunter and Sniper falcons
+
+The lossless sheets use the original Hunter and Sniper falcons indexed by the Ragnarok client. The originals, hashes, and exact pinned snapshot are recorded by `scripts/import_hunter_falcons.py`. The importer reuses `scripts/ro_sprite.py` to render and pack eight directions, eight idle frames, and the single glide pose per direction. The original binaries are not bundled.
+
+The [pinned client routing](https://github.com/MrAntares/roBrowserLegacy/blob/2f9a9d6cf5b04a8ac7a44077080772046e15bcb7/src/Engine/MapEngine/Entity.js) attaches the bird to its owner and routes Blitz Beat and Falcon Assault to a flight past the target. The [pinned walk animation](https://github.com/MrAntares/roBrowserLegacy/blob/2f9a9d6cf5b04a8ac7a44077080772046e15bcb7/src/Renderer/Entity/EntityWalk.js) supplies its glide and hold/return. Ragna Tactics adapts that travel to its camera and uses learned Falconry Mastery as the presentation gate. Skill targeting, damage, existing sound, and skill costs do not change. Reduced motion uses a stationary perch and a brief contact pose.

@@ -12,6 +12,9 @@ import {snapToFloor} from './dungeon-navigation.js';
 import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
 import { availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, ensureAreaDensity, areaMobDefaults, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
+// These preview-era Novice skills no longer exist. Repair only these exact IDs
+// before the normal skill/rotation validation, including old backup saves.
+const RETIRED_NOVICE_SKILLS = new Set(['novice_sword', 'novice_guard', 'play_dead']);
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
 const validPet = pet => valid(pet && typeof pet === 'object' && typeof pet.uid === 'string' && /^p\d+$/.test(pet.uid) && PET_GRADES.includes(pet.grade) && PET_SPECIES.includes(pet.species));
 
@@ -129,6 +132,12 @@ export function validateState(s) {
     const hadSkills = c.skills !== undefined;
     if (c.skills === undefined) c.skills = defaultSkills(c.job).skills;
     valid(c.skills && typeof c.skills === 'object' && !Array.isArray(c.skills));
+    const explicitlyCleared = hadSkills && Array.isArray(c.activeSkills) && c.activeSkills.length === 0 && c.activeSkill === null;
+    for (const id of RETIRED_NOVICE_SKILLS) {
+      delete c.skills[id];
+      if (c.skillTimers && typeof c.skillTimers === 'object') delete c.skillTimers[id];
+    }
+    if (RETIRED_NOVICE_SKILLS.has(c.activeSkill)) c.activeSkill = undefined;
     // Ranks left over from another job line are stale artifacts, not corruption:
     // drop them first so their (possibly impossible) rank never fails the check.
     c.skills = Object.fromEntries(Object.entries(c.skills).filter(([id]) => canLearnSkill(c.job, id) || !Object.hasOwn(SKILLS, id)));
@@ -144,7 +153,6 @@ export function validateState(s) {
     const learned = Object.keys(c.skills).filter(id => canLearnSkill(c.job, id) && learnedRank(c, id) > 0);
     const learnedActives = learned.filter(isActiveSkill);
     c.skills = Object.fromEntries(learned.map(id => [id, learnedRank(c, id)]));
-    const explicitlyCleared = hadSkills && Array.isArray(c.activeSkills) && c.activeSkills.length === 0 && c.activeSkill === null;
     // Slot casts: up to ACTIVE_SLOTS learned active skills fire in order.
     if (c.activeSkills === undefined) {
       const sig = signatureSkillId(c.job);

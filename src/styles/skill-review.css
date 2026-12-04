@@ -61,3 +61,5 @@ input[type=checkbox] {accent-color:#f3c583}
   .stage { margin-top:8px; }
   .viewer > .kicker { margin-top:0; }
 }
+
+.viewer .actions [hidden]{display:none}

@@ -1,0 +1,61 @@
+{
+  "cell": 128,
+  "origin": [
+    64,
+    64
+  ],
+  "jobs": {
+    "hunter": {
+      "path": "/assets/ro-companions/hunter-falcon.webp",
+      "sha256": "9bb39f20dd14702dc1741c1f38e51f68992c155a12b92f859f42754677ab0b0d",
+      "idleFrameDelayMs": [
+        100,
+        100,
+        100,
+        225,
+        100,
+        225,
+        100,
+        100
+      ],
+      "idleFrames": 8,
+      "glideRow": 8,
+      "sources": {
+        "spr": {
+          "url": "https://raw.githubusercontent.com/linhan85/rAthenaCN_LeeClient/bc268afe2d9686a8d61c87d1821e0c75d1b6431d/data/sprite/%E6%8D%9E%E8%92%B2%E9%A3%98/%E6%A6%82.spr",
+          "sha256": "dce42bfa285251f17b7bd05ad824cb5f9f329ebf62ac1f0eb7f082f2e788dfae"
+        },
+        "act": {
+          "url": "https://raw.githubusercontent.com/linhan85/rAthenaCN_LeeClient/bc268afe2d9686a8d61c87d1821e0c75d1b6431d/data/sprite/%E6%8D%9E%E8%92%B2%E9%A3%98/%E6%A6%82.act",
+          "sha256": "ac258085c313b566aa004a5a536a73578bd6a32033b7fb99331b2057dd83ad87"
+        }
+      }
+    },
+    "sniper": {
+      "path": "/assets/ro-companions/sniper-falcon.webp",
+      "sha256": "422c7aef99368aca1b0873909641bc1dcb73e6ce161b79daa7910242c5b377bf",
+      "idleFrameDelayMs": [
+        100,
+        100,
+        100,
+        225,
+        100,
+        225,
+        100,
+        100
+      ],
+      "idleFrames": 8,
+      "glideRow": 8,
+      "sources": {
+        "spr": {
+          "url": "https://raw.githubusercontent.com/linhan85/rAthenaCN_LeeClient/bc268afe2d9686a8d61c87d1821e0c75d1b6431d/data/sprite/%E6%8D%9E%E8%92%B2%E9%A3%98/%E6%A6%822.spr",
+          "sha256": "bb8e1419773b733e24ee26db3f646137885d3609dd78d4bd5a01d58d78af02f6"
+        },
+        "act": {
+          "url": "https://raw.githubusercontent.com/linhan85/rAthenaCN_LeeClient/bc268afe2d9686a8d61c87d1821e0c75d1b6431d/data/sprite/%E6%8D%9E%E8%92%B2%E9%A3%98/%E6%A6%822.act",
+          "sha256": "8de02b554a4f618376377cfedbbf16d4050228ffd356577ffd46e7708b3971c6"
+        }
+      }
+    }
+  }
+}

@@ -296,3 +296,20 @@ test('individual field rebalance preserves normal and elite health fractions onc
   const before=[a.hp,b.hp]; loaded=decodeSave(encodeSave(loaded)).state;
   assert.deepEqual([loaded.maps.meadow.monsters.find(m=>m.id===a.id).hp,loaded.maps.meadow.monsters.find(m=>m.id===b.id).hp],before);
 });
+
+test('retired Novice skills repair both an equipped rotation and a backup without dropping earned progress', () => {
+  const storage=memory(), state=createGame(76);
+  state.characters[0].level=8;state.characters[0].jobLevel=8;state.characters[0].kills=12;
+  const e=JSON.parse(encodeSave(state,1000));
+  Object.assign(e.state.characters[0],{skills:{first_aid:1,basic_skill:2,novice_sword:2,novice_guard:1,play_dead:1},activeSkill:'novice_sword',
+    activeSkills:['novice_sword','play_dead','first_aid'],autoBuffs:['novice_guard'],skillTimers:{novice_sword:2,first_aid:1}});
+  const raw=JSON.stringify(e);storage.setItem(SAVE_KEY,raw);
+  const now=loadGame(storage,1000).state.characters[0];
+  assert.deepEqual(now.skills,{first_aid:1,basic_skill:2});assert.deepEqual(now.activeSkills,['first_aid']);assert.equal(now.activeSkill,'first_aid');
+  assert.deepEqual(now.autoBuffs,[]);assert.deepEqual(now.skillTimers,{first_aid:1});
+  assert.deepEqual([now.level,now.jobLevel,now.kills],[8,8,12]);
+  storage.setItem(SAVE_KEY,'malformed');storage.setItem(BACKUP_KEY,raw);
+  assert.deepEqual(loadGame(storage,1000).state.characters[0],now);
+  e.state.characters[0].skills.invented_skill=1;
+  assert.throws(()=>decodeSave(JSON.stringify(e),1000));
+});

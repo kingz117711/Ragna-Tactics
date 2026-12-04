@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JOBS,SKILLS} from '../src/data.js';
 import {nativeSkill} from '../src/ro-skill-vfx.js';
-import {hasCombatAudio} from '../src/ro-combat-audio.js';
+import {hasBorrowedCombatAudio,hasCombatAudio,hasOriginalCombatAudio} from '../src/ro-combat-audio.js';
 import {customSkillFx} from '../src/custom-skill-fx.js';
 import {customCombatAudioCatalog} from '../src/custom-combat-audio.js';
 import {reviewJobs,reviewSkillsForJob,reviewSkill,AUXILIARY_JOB} from '../src/skill-review-data.js';
@@ -15,11 +15,14 @@ test('review includes the full learnable catalog and consumes runtime coverage',
     const row=reviewSkill(id);
     assert.equal(row.visual==='native',Boolean(nativeSkill(id)),id);
     assert.equal(row.visual==='custom',!nativeSkill(id)&&Boolean(customSkillFx(id)),id);
-    assert.equal(row.audio==='native',!Object.hasOwn(customCombatAudioCatalog,id)&&hasCombatAudio(id),id);
+    assert.equal(row.audio==='native',hasOriginalCombatAudio(id),id);
+    assert.equal(row.audio==='borrowed',hasBorrowedCombatAudio(id),id);
+    assert.equal(hasCombatAudio(id),['native','custom','borrowed'].includes(row.audio),id);
     assert.equal(row.audio==='custom',Object.hasOwn(customCombatAudioCatalog,id),id);
   }
 });
-test('missing, fallback, original and intrinsically silent rows remain distinct',()=>{
+test('missing, fallback, original, borrowed and intrinsically silent rows remain distinct',()=>{
+  for(const id of ['sm_bash_guard','napalm_beat','pushcart']) assert.equal(reviewSkill(id).audio,'borrowed',id);
   const passive=reviewSkill('review_test_passive',{shape:'passive',name:'Fixture',job:'novice'});
   assert.deepEqual([passive.visual,passive.audio,passive.gap],['intrinsic','intrinsic',false]);
   assert.equal(reviewSkill('meteor_storm').visual,'native');

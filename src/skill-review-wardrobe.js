@@ -36,12 +36,20 @@ export async function previewWardrobe(job){
     const body=sprites.assets.get(bodyKey);
     if(!body)return null;
     if(!body.metadata.headBaked)await fetchRecord(index,`hair-${sex}-2-0`);
-    return (ctx,x,y,elapsed=null)=>{
-      ctx.save();ctx.translate(x,y);
-      const c={job,sex};
-      if(elapsed===null||!sprites.hero(ctx,c,elapsed*1000,'attack',6,1.17))
-        sprites.hero(ctx,c,0,'idle',6,1.17);
-      ctx.restore();
+    return (ctx,x,y,elapsed=null,motion='attack')=>{
+      ctx.save();
+      try {
+        ctx.translate(x,y);
+        const c={job,sex};
+        // requestAnimationFrame can report a tick from just before the click’s
+        // performance.now(). A negative loop time would select idle frame -1.
+        const ms=Number.isFinite(elapsed)?Math.max(0,elapsed*1000):0;
+        const stance=elapsed===null?'idle':motion;
+        if(!sprites.hero(ctx,c,ms,stance,6,1.17)&&stance!=='idle')
+          sprites.hero(ctx,c,0,'idle',6,1.17);
+      } finally {
+        ctx.restore();
+      }
     };
   }catch{return null;}
 }

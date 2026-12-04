@@ -7,7 +7,14 @@ const ASSET_ROOT = '/assets/ro-combat-audio/';
 const DEFAULT_VOLUME = 0.35;
 const NORMAL = 'normal-attack';
 const ALIASES = { heal_crusader: 'heal', blessing_priest: 'blessing', sn_magnum:'magnum_break' };
+// Requested borrowings reuse original recordings but aren't native cues for these three skills.
+const BORROWED = Object.freeze({ sm_bash_guard:'endure', napalm_beat:'lightning_bolt', pushcart:'cart_revolution' });
 const audioId = id => Object.hasOwn(ALIASES, id) ? ALIASES[id] : id;
+export const hasBorrowedCombatAudio = id => Object.hasOwn(BORROWED, id);
+const playbackId = id => hasBorrowedCombatAudio(id) ? BORROWED[id] : id;
+// Keep the archived original WAVs intact; the review's faster buff visuals
+// use these playback rates at the same single resolved-cast start.
+const PLAYBACK_RATE = Object.freeze({ blessing:1.25, angelus:1.45 });
 const CORE_SAMPLES = Object.freeze({
   [NORMAL]: [['attack_sword.wav', 0, .63], ['_hit_sword.wav', .045, .48]],
   lightning_bolt: [['_hit_fist1.wav', 0, 1]],
@@ -18,7 +25,7 @@ const CORE_SAMPLES = Object.freeze({
 });
 const ORIGINAL_SAMPLES = Object.freeze({
   ...Object.fromEntries(Object.entries(verifiedSkills).map(([id, {samples}]) =>
-    [id, samples.map(({file, delay, gain}) => [file, delay, gain])])),
+    [id, samples.map(({file, delay, gain, hit}) => [file, delay, gain, hit])])),
   ...CORE_SAMPLES,
 });
 const SAMPLES = Object.freeze({
@@ -30,12 +37,14 @@ export const hasOriginalCombatAudio = id => Object.hasOwn(ORIGINAL_SAMPLES, audi
 const filesFor = routes => Object.freeze([...new Set(Object.values(routes).flat().map(([file]) => file))]);
 const coreFiles = filesFor(CORE_SAMPLES);
 export const combatAudioFiles = filesFor(ORIGINAL_SAMPLES);
-export const hasCombatAudio = id => Object.hasOwn(SAMPLES, audioId(id));
+export const hasCombatAudio = id => Object.hasOwn(SAMPLES, playbackId(audioId(id)));
 
 export function combatAudioCue(effect, mapId) {
   if (!mapId || effect.mapId !== mapId || effect.preview) return null;
   const cue = audioId(effect.sound ?? effect.nativeFx?.id);
-  if (cue && Object.hasOwn(SAMPLES, cue)) return cue;
+  // Recipient effects show the art on each ally; only the explicit cast plays these buffs.
+  if (effect.sound == null && (cue === 'blessing' || cue === 'angelus')) return null;
+  if (cue && hasCombatAudio(cue)) return cue;
   return effect.kind === 'hit' || effect.kind === 'critical' ? NORMAL : null;
 }
 
@@ -97,23 +106,25 @@ export class RoCombatAudio {
     return this.samples.get(file);
   }
 
-  async play(id) {
-    const cue = audioId(id);
+  async play(id, { hits = Infinity } = {}) {
+    const cue = audioId(id), route = playbackId(cue);
     const context = this.context;
-    if (!Object.hasOwn(SAMPLES, cue) || this.muted || !this.volume || context?.state !== 'running') return false;
+    if (!Object.hasOwn(SAMPLES, route) || this.muted || !this.volume || context?.state !== 'running') return false;
     const now = context.currentTime;
     if (now - (this.lastCue.get(cue) ?? -Infinity) < (cue === NORMAL ? .18 : .12)) return false;
     this.lastCue.set(cue, now);
-    const samples = await Promise.all(SAMPLES[cue].map(([file]) => this.load(file)));
+    const routeSamples = SAMPLES[route].filter(([, , , hit]) => hit == null || hit <= hits);
+    const samples = await Promise.all(routeSamples.map(([file]) => this.load(file)));
     if (this.muted || !this.volume || context.state !== 'running' || context.currentTime - now > .4) return false;
     let played = false;
     for (let i = 0; i < samples.length; i++) {
       if (!samples[i] || this.active >= (cue === NORMAL ? 4 : 6)) continue;
-      const [, delay, volume] = SAMPLES[cue][i];
+      const [, delay, volume] = routeSamples[i];
       let source, gain;
       try {
         source = context.createBufferSource();
         source.buffer = samples[i];
+        if (Object.hasOwn(PLAYBACK_RATE, route)) source.playbackRate.value = PLAYBACK_RATE[route];
         gain = context.createGain();
         gain.gain.value = volume;
         source.connect(gain);
@@ -133,16 +144,16 @@ export class RoCombatAudio {
       this.lastId = state.nextId - 1;
       return;
     }
-    const cues = new Set();
+    const cues = new Map();
     for (const effect of state.effects) {
       if (effect.preview || effect.id <= this.lastId) continue;
       this.lastId = effect.id;
       // Do not emit old effects during transition, catch-up, or focus recovery.
       if ((effect.life0 ?? 1.1) - effect.life > .24) continue;
       const cue = combatAudioCue(effect, mapId);
-      if (cue) cues.add(cue);
+      if (cue) cues.set(cue, Math.max(cues.get(cue) ?? 0, effect.nativeFx?.hits ?? Infinity));
     }
-    for (const cue of cues) if (cue !== NORMAL) void this.play(cue);
+    for (const [cue, hits] of cues) if (cue !== NORMAL) void this.play(cue, { hits });
     if (cues.has(NORMAL)) void this.play(NORMAL);
   }
 }

@@ -76,7 +76,9 @@
     "angelus": {
       "book": "angelus",
       "label": "Angelus",
-      "anchor": "caster"
+      "anchor": "target",
+      "rate": 1.45,
+      "recipient": true
     },
     "kyrie_eleison": {
       "book": "kyrie",
@@ -167,7 +169,7 @@
       "layers": [
         "blessing-spark"
       ],
-      "seconds": 2.4,
+      "seconds": 1.65,
       "recipient": true
     },
     "blessing_priest": {
@@ -178,7 +180,7 @@
       "layers": [
         "blessing-spark"
       ],
-      "seconds": 2.4,
+      "seconds": 1.65,
       "recipient": true
     },
     "improve_concentration": {
@@ -220,9 +222,13 @@
       "art": "client component"
     },
     "pierce": {
-      "book": "spear-pierce",
+      "book": "earth-hit",
       "label": "Pierce",
-      "anchor": "target"
+      "anchor": "target",
+      "cast": {
+        "book": "spear-pierce",
+        "lift": 15
+      }
     },
     "spear_stab": {
       "book": "spear-stab",
@@ -232,7 +238,13 @@
     "brandish_spear": {
       "book": "brandish-spear",
       "label": "Brandish Spear",
-      "anchor": "target"
+      "anchor": "target",
+      "cast": {
+        "book": "brandish-caster",
+        "lift": 15,
+        "seconds": 0.6333333333333333,
+        "blend": "additive"
+      }
     },
     "counter_attack": {
       "book": "auto-counter",
@@ -352,11 +364,15 @@
       "book": "fire-ball",
       "label": "Fire Ball",
       "anchor": "target",
-      "art": "client component",
+      "art": "original projectile with native Fire Hit variants",
       "mode": "fireball",
-      "seconds": 0.83,
+      "seconds": 0.99,
       "layers": [
-        "firehit-one"
+        "firehit-one",
+        "mage-firehit-two-three",
+        "mage-fireball-tinted",
+        "classic-lens",
+        "mage-hit-lens2"
       ]
     },
     "adrenaline_rush": {
@@ -376,13 +392,12 @@
       "art": "client ice projectile and ring"
     },
     "frost_diver": {
-      "book": "ice-bolt",
+      "book": "mage-frost-diver-ice",
       "label": "Frost Diver",
       "anchor": "target",
-      "mode": "original-texture",
-      "pose": "crystals",
-      "seconds": 0.55,
-      "art": "client texture"
+      "mode": "frost-diver",
+      "seconds": 1.18,
+      "art": "original ice.tga on reconstructed spike geometry"
     },
     "frost_nova": {
       "book": "ice-bolt",
@@ -416,9 +431,15 @@
       "label": "Bowling Bash",
       "anchor": "target",
       "mode": "original-texture",
-      "pose": "spark",
+      "pose": "single-hit",
       "seconds": 0.3,
-      "art": "client texture"
+      "art": "original-components",
+      "cast": {
+        "book": "bowling-caster",
+        "lift": 38,
+        "seconds": 0.25,
+        "blend": "additive"
+      }
     },
     "magnum_break": {
       "book": "magnum-ring",
@@ -437,8 +458,8 @@
       "label": "First Aid",
       "anchor": "caster",
       "mode": "original-texture",
-      "pose": "aura",
-      "seconds": 1.16,
+      "pose": "heal-shimmer",
+      "seconds": 0.72,
       "recipient": true,
       "art": "client texture"
     },
@@ -498,11 +519,9 @@
       "layers": [
         "classic-lens"
       ],
-      "art": "client projectile",
-      "mode": "arrows",
-      "seconds": 0.65,
-      "count": 8,
-      "spread": true
+      "art": "original-components",
+      "mode": "arrow-shower",
+      "seconds": 0.65
     },
     "charge_arrow": {
       "label": "Charge Arrow",
@@ -605,11 +624,13 @@
       "anchor": "target",
       "book": "soul-strike-trail",
       "layers": [
-        "classic-lens"
+        "classic-lens",
+        "mage-hit-pok3",
+        "mage-hit-lens2"
       ],
-      "art": "client soul trail",
+      "art": "original soul sprite and hit textures",
       "mode": "soul-strike",
-      "seconds": 0.91
+      "seconds": 2.166667
     },
     "judex": {
       "label": "Judex",
@@ -1024,6 +1045,17 @@
       "pose": "note",
       "seconds": 0.82,
       "art": "original-components"
+    },
+    "sight": {
+      "book": "mage-sight-flame",
+      "layers": [
+        "mage-sight-shadow"
+      ],
+      "label": "Sight",
+      "anchor": "caster",
+      "mode": "sight-orbit",
+      "seconds": 12.2,
+      "art": "original client flame and shadow"
     }
   },
   "books": {
@@ -7226,6 +7258,349 @@
       },
       "bytes": 92,
       "sha256": "ba2f1072de69eec1fd672f66469ab1c895e428e024d46eaf245839b10939aa0e"
+    },
+    "mage-sight-flame": {
+      "file": "mage-sight-flame.webp",
+      "n": 25,
+      "cols": 5,
+      "rows": 5,
+      "w": 33,
+      "h": 45,
+      "fps": 10.0,
+      "u": 0.5,
+      "ox": 0.45454545454545453,
+      "oy": 0.4444444444444444,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/sprite/捞蒲飘/sight.spr",
+        "blob": "0432631813d19f9760f6ee212c47759d49b44e23",
+        "dependencies": [
+          {
+            "path": "data/sprite/捞蒲飘/sight.spr",
+            "canonicalPath": "data/sprite/이팩트/sight.spr",
+            "blob": "0432631813d19f9760f6ee212c47759d49b44e23",
+            "sha256": "d79f747b03764066860ffcadc1d7c946de0ba31d54482bde318d82890108bdb5"
+          },
+          {
+            "path": "data/sprite/捞蒲飘/sight.act",
+            "canonicalPath": "data/sprite/이팩트/sight.act",
+            "blob": "9fd0b488068ca59035df387f3ec0bc00e39c2695",
+            "sha256": "a635b09abc5930fc74753ce8c4e67fc1422424921fd948ed45b73dcc372fdb64"
+          }
+        ]
+      },
+      "bytes": 10020,
+      "sha256": "0d88942253fc3002cbfd0bb70ffec4d20fde56480bc4ca8d2af4c281ee7c0597"
+    },
+    "mage-sight-shadow": {
+      "file": "mage-sight-shadow.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 35,
+      "h": 17,
+      "fps": 10.0,
+      "u": 0.189,
+      "ox": 0.5142857142857142,
+      "oy": 0.5294117647058824,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/sprite/shadow.spr",
+        "blob": "c086e9d74fbcde1db416f9db9a89e43208047096",
+        "dependencies": [
+          {
+            "path": "data/sprite/shadow.spr",
+            "canonicalPath": "data/sprite/shadow.spr",
+            "blob": "c086e9d74fbcde1db416f9db9a89e43208047096",
+            "sha256": "0dbb900969eda93bc64989fff90094513759b00eb75f5325dcbe1f8854c76acf"
+          },
+          {
+            "path": "data/sprite/shadow.act",
+            "canonicalPath": "data/sprite/shadow.act",
+            "blob": "764b6b5acfbb386808df929f83bc604de2a2b741",
+            "sha256": "87ec393360e9aba9b1b07ed416e305586675c8feec055446923b322826ce1062"
+          }
+        ]
+      },
+      "bytes": 84,
+      "sha256": "50669d86751c0d955f8d6c1141106d2e541532613bedbf6abe47fa9c35b6a80a"
+    },
+    "mage-frost-diver-ice": {
+      "file": "mage-frost-diver-ice.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 128,
+      "h": 128,
+      "fps": 1,
+      "u": 1.422,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/ice.tga",
+        "blob": "5c2740f7a988e58cc44ddeb3a581dd54fa46886c",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/ice.tga",
+            "canonicalPath": "data/texture/effect/ice.tga",
+            "blob": "5c2740f7a988e58cc44ddeb3a581dd54fa46886c",
+            "sha256": "8756d0777dfec4722f4012a66552f1663d371b4e4ee481222c017e50bd58577a"
+          }
+        ]
+      },
+      "bytes": 9896,
+      "sha256": "7882084ff197b03f085b57bbf52dc0e0a663babfe9330510c0de20e5eec290ca"
+    },
+    "mage-hit-pok3": {
+      "file": "mage-hit-pok3.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 65,
+      "h": 65,
+      "fps": 1,
+      "u": 0.722,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/pok3.tga",
+        "blob": "146d4826dfadf2e5900232474864a031c33a6edd",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/pok3.tga",
+            "canonicalPath": "data/texture/effect/pok3.tga",
+            "blob": "146d4826dfadf2e5900232474864a031c33a6edd",
+            "sha256": "1caab1bcfacc26e2fb0ccf7ead8b1e9a6ae140f739676d114ec3e9d8b912cec4"
+          }
+        ]
+      },
+      "bytes": 1490,
+      "sha256": "85233d95f7240af8352906c954d59cbe5ef417dd3754ae2bb85398959c8a1676"
+    },
+    "mage-hit-lens2": {
+      "file": "mage-hit-lens2.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 32,
+      "h": 128,
+      "fps": 1,
+      "u": 1.422,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/lens2.tga",
+        "blob": "a6436a8079b030ce0af93e5b79823a1840b9e4b3",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/lens2.tga",
+            "canonicalPath": "data/texture/effect/lens2.tga",
+            "blob": "a6436a8079b030ce0af93e5b79823a1840b9e4b3",
+            "sha256": "515b5170b6e55a25815b25cda6a97ac22b5bf925f38ba6fd793055b71d0c720c"
+          }
+        ]
+      },
+      "bytes": 5700,
+      "sha256": "e1ec2575124a31c9c9ba2af701373bccc0cbc59ffe629a08c19c9cea78338d08"
+    },
+    "mage-firehit-two-three": {
+      "file": "mage-firehit-two-three.webp",
+      "n": 9,
+      "cols": 5,
+      "rows": 2,
+      "w": 142,
+      "h": 150,
+      "fps": 20.0,
+      "u": 3.267,
+      "ox": 0.53,
+      "oy": 0.333,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/firehit2.str",
+        "blob": "6a14311c7c439252eacf4d80c54c148cd87ec7cc",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/firehit2.str",
+            "canonicalPath": "data/texture/effect/firehit2.str",
+            "blob": "6a14311c7c439252eacf4d80c54c148cd87ec7cc",
+            "sha256": "445ecb01d41f2e096c18b73961d71543526b443098ca5fe775a59ed7a00fa694"
+          },
+          {
+            "path": "data/texture/effect/firehit3.str",
+            "canonicalPath": "data/texture/effect/firehit3.str",
+            "blob": "6a14311c7c439252eacf4d80c54c148cd87ec7cc",
+            "sha256": "445ecb01d41f2e096c18b73961d71543526b443098ca5fe775a59ed7a00fa694"
+          },
+          {
+            "path": "data/texture/effect/firering.bmp",
+            "canonicalPath": "data/texture/effect/firering.bmp",
+            "blob": "88ef8b4ad1c3fec3a359ca3fa8831f60fc0f3f56",
+            "sha256": "3aa8e9f885c571c7028ebee4058f97d8a2ef60a26677fb23f6ecf7bc682191d9"
+          },
+          {
+            "path": "data/texture/effect/invenom_ring.bmp",
+            "canonicalPath": "data/texture/effect/invenom_ring.bmp",
+            "blob": "3d972a3df53f2aea5097d346fe201b5b2f42e98a",
+            "sha256": "a01fa17a7f8b5706790ac91fe05e06f5ea10fef6bfe2e71e81f473e41e5c8a40"
+          },
+          {
+            "path": "data/texture/effect/lens_r.bmp",
+            "canonicalPath": "data/texture/effect/lens_r.bmp",
+            "blob": "5d97502af284a63f68c1909377a4ad6e978c06d9",
+            "sha256": "4a745cd24e749c6c382348212b0d99f3b5c1224a259e2e629e3cee5242935072"
+          },
+          {
+            "path": "data/texture/effect/pokjuk_c.bmp",
+            "canonicalPath": "data/texture/effect/pokjuk_c.bmp",
+            "blob": "29613597aa70ab180d28c90882b9adcd3a87ae3a",
+            "sha256": "3c1ea06bfe7c7a29a4ad683831a20f1c2c33ebee4f5e46d36581dd09ce71b746"
+          }
+        ]
+      },
+      "bytes": 109916,
+      "sha256": "3ce765483eb2b01a6f69ac266426a0537bea5411942b592eacd8d7d86287cdd4"
+    },
+    "mage-fireball-tinted": {
+      "file": "mage-fireball-tinted.webp",
+      "n": 6,
+      "cols": 5,
+      "rows": 2,
+      "w": 20,
+      "h": 56,
+      "fps": 10,
+      "u": 0.622,
+      "ox": 0.5,
+      "oy": 0.196,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/sprite/捞蒲飘/fireball.spr",
+        "blob": "8af3bf92489bf428a3e162d318cf0ce5b6f3eb6e",
+        "dependencies": [
+          {
+            "path": "data/sprite/捞蒲飘/fireball.spr",
+            "canonicalPath": "data/sprite/이팩트/fireball.spr",
+            "blob": "8af3bf92489bf428a3e162d318cf0ce5b6f3eb6e",
+            "sha256": "4111a88f518dcb537b9745d585894367e914bee09e442956a56aaf44622e573d"
+          },
+          {
+            "path": "data/sprite/捞蒲飘/fireball.act",
+            "canonicalPath": "data/sprite/이팩트/fireball.act",
+            "blob": "4b1b41447c8be3ae4d9e9cdeea4f98b60f678b0e",
+            "sha256": "13d9315e3f5e6e85a7ccd2773e6f228144c4f7d6fac0f1849bdf052f683c981a"
+          }
+        ]
+      },
+      "bytes": 14752,
+      "sha256": "9b7fb871e59a3cd4b87806f3c2d975e14529203147e8a2fdc5a862dfb89cf3f3",
+      "colorTreatment": "original trailing RGB tint 246/199/76"
+    },
+    "brandish-caster": {
+      "file": "brandish-caster.webp",
+      "n": 13,
+      "cols": 5,
+      "rows": 3,
+      "w": 102,
+      "h": 150,
+      "fps": 20.0,
+      "u": 4.689,
+      "ox": 0.486,
+      "oy": 0.562,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/brandish2.str",
+        "blob": "787ac2c2b432098f0018b1c1492afe8b3f6e1586",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/brandish2.str",
+            "canonicalPath": "data/texture/effect/brandish2.str",
+            "blob": "787ac2c2b432098f0018b1c1492afe8b3f6e1586",
+            "sha256": "3942f8d478eac7080e143e9f1dd573ed5f5c493628ecc78f137775cfd158379e"
+          },
+          {
+            "path": "data/texture/effect/freeze_ice_part.bmp",
+            "canonicalPath": "data/texture/effect/freeze_ice_part.bmp",
+            "blob": "e4210905be7e96691bbcb843105b3ea960c1442e",
+            "sha256": "8fbf0b3900749f27a23ec3c1022d01ed7cc027705c3c25d10fe46bd00578c618"
+          },
+          {
+            "path": "data/texture/effect/lens_b.bmp",
+            "canonicalPath": "data/texture/effect/lens_b.bmp",
+            "blob": "85f05f14880a90ec5d898bcbc62cd110720538e3",
+            "sha256": "b12d5ea3bfbc51fcb9df32cb921b95466ebaa50ccb3f9c8c3ca8bb381d926c02"
+          },
+          {
+            "path": "data/texture/effect/ring_b.bmp",
+            "canonicalPath": "data/texture/effect/ring_b.bmp",
+            "blob": "39a2c0e7460ef89d5503bda011256988e6218f96",
+            "sha256": "bfb37c3a8c4bd309c2acb9e3d1c95a026307d342c0c1fb134ae721a356bd6932"
+          },
+          {
+            "path": "data/texture/effect/safeline.bmp",
+            "canonicalPath": "data/texture/effect/safeline.bmp",
+            "blob": "2f379315f502ced054e7e17bdcad98588c1758ba",
+            "sha256": "702a2bf806fbe87afb78ae34318ec86a37a65e04291eaf9199e78d1a9419f4ab"
+          }
+        ]
+      },
+      "bytes": 92720,
+      "sha256": "5bfaca40fdfa8d881692adc4f9f9b588cb418786d020f506d09b6b946fd1caee"
+    },
+    "bowling-caster": {
+      "file": "bowling-caster.webp",
+      "n": 5,
+      "cols": 5,
+      "rows": 1,
+      "w": 150,
+      "h": 127,
+      "fps": 20.0,
+      "u": 3.733,
+      "ox": 0.501,
+      "oy": 0.36,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/bowling.str",
+        "blob": "652abdbdca5980321aaf600685be6862c867c613",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/bowling.str",
+            "canonicalPath": "data/texture/effect/bowling.str",
+            "blob": "652abdbdca5980321aaf600685be6862c867c613",
+            "sha256": "59232adc5f7d94279d5136666b14e393853e303e9b4a4d68c6234ed5b5ab8c89"
+          },
+          {
+            "path": "data/texture/effect/shockwave_c.bmp",
+            "canonicalPath": "data/texture/effect/shockwave_c.bmp",
+            "blob": "30321d5d274c6c46710ce5ce2cdd713cddf338cf",
+            "sha256": "14142e8bffce698bcf781d129648740694a9750ea9bcf1cc6ca75c741e57055a"
+          },
+          {
+            "path": "data/texture/effect/shockwave_d.bmp",
+            "canonicalPath": "data/texture/effect/shockwave_d.bmp",
+            "blob": "3eeadc136901178ef7eb4ecbf4c68a6ad5ce3e86",
+            "sha256": "12d1df473aca24afe5bf3f31843b9764384000ff01323b02717ee6c7692bf5b7"
+          },
+          {
+            "path": "data/texture/effect/shockwave_e.bmp",
+            "canonicalPath": "data/texture/effect/shockwave_e.bmp",
+            "blob": "81eb1e797d03f45b898ac9f268c6159e019b3e70",
+            "sha256": "566234783e2474942ef34a7a98cc8ce40dfa7b33ac473953a2c4a8b1ca440032"
+          }
+        ]
+      },
+      "bytes": 38636,
+      "sha256": "3000c6f99116b2e0900bd5b18b959b1b3ab15a7b273458b28b3074d7df7b6f8f"
     }
   }
 }

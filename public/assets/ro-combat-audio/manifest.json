@@ -851,6 +851,30 @@
       "url": "https://assets.latam-tools.com.br/effect/sound?file=_enemy_hit_wind1",
       "clientWav": "_enemy_hit_wind1.wav",
       "archive": "RagAssets GRF audio gateway"
+    },
+    {
+      "file": "_poison.wav",
+      "bytes": 40564,
+      "sha256": "18a95d979613c12f59c15174a7faa966712df5adf5d1ee6f1d103b351afe07b3",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=_poison",
+      "clientWav": "_poison.wav",
+      "archive": "RagAssets GRF audio gateway"
+    },
+    {
+      "file": "attack_bow1.wav",
+      "bytes": 14214,
+      "sha256": "d06ce701dd7ee7af60ae638aa509985e7fdd24748939307a7fa114245a8fbb83",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=attack_bow1",
+      "clientWav": "attack_bow1.wav",
+      "archive": "RagAssets GRF audio gateway"
+    },
+    {
+      "file": "_hit_arrow.wav",
+      "bytes": 13360,
+      "sha256": "d3d1df59ef78251d4f4327a628c3f1a482ed1b70b072a4602fc8c2f3d5cacbe2",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=_hit_arrow",
+      "clientWav": "_hit_arrow.wav",
+      "archive": "RagAssets GRF audio gateway"
     }
   ]
 }

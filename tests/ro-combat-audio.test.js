@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import verifiedSkills from '../src/ro-combat-audio-catalog.json' with {type:'json'};
-import { combatAudioFiles, combatAudioCue, hasCombatAudio, RoCombatAudio } from '../src/ro-combat-audio.js';
+import { combatAudioFiles, combatAudioCue, hasBorrowedCombatAudio, hasCombatAudio, hasOriginalCombatAudio, RoCombatAudio } from '../src/ro-combat-audio.js';
 
 test('combat recordings are verified client RIFF/WAVE files', () => {
   const asset = name => new URL('../public/assets/ro-combat-audio/' + name, import.meta.url);
@@ -137,4 +137,75 @@ test('Gospel uses the verified EF370 intro and audio-only cast routing', () => {
     [['gospel-ef370-intro.wav',370]]);
   assert.equal(combatAudioCue({mapId:'field',kind:'skill',sound:'gospel'},'field'),'gospel');
   assert.equal(combatAudioCue({mapId:'field',kind:'skill',sound:'gospel',preview:true},'field'),null);
+});
+
+test('borrowed audio is playable without being mislabelled as native to the requested skills', async () => {
+  const started = [];
+  const node = () => ({ gain:{value:1}, connect(){}, disconnect(){} });
+  class Context {
+    currentTime = 4;
+    state = 'running';
+    createGain() { return node(); }
+    createBufferSource() { return {...node(), start() { started.push(this.buffer); }}; }
+    decodeAudioData(asset) { return asset; }
+  }
+  const audio = new RoCombatAudio({ AudioContextType:Context, fetchAsset:async url =>
+    ({ok:true, arrayBuffer:async() => url.split('/').at(-1)}) });
+  await audio.unlock();
+  const effect = {mapId:'field',kind:'skill'};
+  for (const [id, file] of Object.entries({
+    sm_bash_guard:'ef_endure.wav', napalm_beat:'_hit_fist1.wav', pushcart:'ef_magnumbreak.wav',
+  })) {
+    assert.equal(hasOriginalCombatAudio(id),false,id);
+    assert.equal(hasBorrowedCombatAudio(id),true,id);
+    assert.equal(hasCombatAudio(id),true,id);
+    assert.equal(combatAudioCue({...effect,sound:id},'field'),id);
+    assert.equal(await audio.play(id),true);
+    assert.equal(started.pop(),file);
+  }
+});
+
+test('Thief plays Poison, Detoxify and Hiding originals without fabricating unverified sounds', () => {
+  const files = id => verifiedSkills[id].samples.map(x=>x.file);
+  assert.deepEqual(files('envenom'),['_poison.wav']);
+  assert.deepEqual(files('detoxify'),['ef_detoxication.wav']);
+  assert.deepEqual(files('hiding'),['ef_bash.wav']);
+  for (const id of ['steal','double_attack','th_throw_stone','sand_attack'])
+    assert.equal(hasCombatAudio(id),false,id);
+});
+
+test('Double Strafe schedules the bow release once and omits the second impact if only one hit lands', async () => {
+  let now = 4;
+  const started = [];
+  const node = () => ({ gain:{value:1}, connect(){}, disconnect(){} });
+  class Context {
+    get currentTime() { return now; }
+    state = 'running';
+    createGain() { return node(); }
+    createBufferSource() { return {...node(), start(at) {
+      started.push([this.buffer,Number((at-now).toFixed(2))]);
+      queueMicrotask(()=>this.onended());
+    }}; }
+    decodeAudioData(asset) { return asset; }
+  }
+  const audio = new RoCombatAudio({AudioContextType:Context, fetchAsset:async url=>
+    ({ok:true,arrayBuffer:async()=>url.split('/').at(-1)})});
+  await audio.unlock();
+  assert.equal(await audio.play('double_strafe'),true);
+  const full=[
+    ['attack_bow1.wav',0],['ef_bash.wav',0],['_hit_arrow.wav',.19],['ef_hit2.wav',.19],['_hit_arrow.wav',.39],
+  ];
+  assert.deepEqual(started,full);
+  started.length=0;
+  now++;
+  assert.equal(await audio.play('double_strafe',{hits:1}),true);
+  assert.deepEqual(started,full.slice(0,4));
+});
+
+test('Blessing and Angelus audio only follow the explicit cast, not recipient artwork', () => {
+  for (const id of ['blessing','blessing_priest','angelus']) {
+    const fx={mapId:'field',kind:'skill',nativeFx:{id}};
+    assert.equal(combatAudioCue(fx,'field'),null);
+    assert.equal(combatAudioCue({...fx,sound:id},'field'),id==='blessing_priest'?'blessing':id);
+  }
 });

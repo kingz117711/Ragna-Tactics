@@ -9,7 +9,7 @@ const R=Object.freeze({
  doram_bite:['Pickypet Bite','target',.55],
  novice_sword:['Novice Swordplay','target',.48],
  novice_guard:['Novice Guard','caster',.66],
- smith_hammer:['Smith Hammer','target',.65],
+ smith_hammer:['Smith Hammer','target',.78],
  oboro_dance:['Veil Dance','target',.90],
  star_mark:['Star Mark','target',.82],
  solar_wrath:['Solar Wrath','target',.91],
@@ -185,16 +185,46 @@ function guard(c,p,a,fx,fy,r){
  line(c,[[-w*.57,y-3],[w*.57,y-3]],'#cee2ad',a*.9,1.3);
  ellipse(c,0,2,20+12*p,7+5*p,'#65abbb',a*.70,1.3);
 }
-function hammer(c,p,a,fx,fy,r){
- const hit=clamp((p-.21)*2.9),y=-60+38*clamp(p/.38),s=-10+4*hit;
- fill(c,[[s-10,y-9],[s+12,y-14],[s+19,y-4],[s+15,y+6],[s-8,y+10]],'#b87b4e',a*.56);
- line(c,[[s-10,y-9],[s+12,y-14],[s+19,y-4],[s+15,y+6],[s-8,y+10]],'#ffc387',a,1.7,true);
- line(c,[[s+3,y+4],[s+14,y+25]],'#ffe0a7',a,3.6);
- for(let i=0;i<(r?3:7);i++){
-  const q=(i*2.4),hx=Math.cos(q)*(3+hit*(14+(i%3)*7)),hy=Math.sin(q)*hit*11;
-  line(c,[[hx*.45,hy*.45],[hx*.68,hy*.67-3],[hx,hy]],'#f6a84a',a*hit,1.55);
+let hammerAtlas;
+export function warmSmithHammer(){
+ if(!hammerAtlas&&globalThis.Image){hammerAtlas=new Image();hammerAtlas.decoding='async';
+  hammerAtlas.src='/assets/custom-skill-fx/smith-hammer.webp';}
+ return hammerAtlas;
+}
+function hammer(c,p,a,fx,fy,reduced){
+ // One steel-head swing and one contact burst; the trail is not an extra hit.
+ const direction=Math.atan2(fy*.7,fx), spin=clamp(p/.66), swing=direction+spin*TAU*1.26;
+ const impact=clamp((p-.55)/.14),debris=clamp((p-.62)/.38);
+ const pos=(q,r)=>[Math.cos(q)*r,-18+Math.sin(q)*r*.46];
+ if(!reduced&&p<.73){
+  const trail=Array.from({length:11},(_,i)=>pos(swing-.98+i*.098,30+2*i/10));
+  line(c,trail,'#bf7838',a*.49,4.4);line(c,trail.slice(4),'#ffe5ad',a*.78,1.45);
  }
- glint(c,0,-5,3+hit*7,'#fff0c2',a*hit);
+ if(p<.84){
+  const q=reduced?direction+.7:swing,[x,y]=pos(q,28);
+  c.save();c.translate(x,y);c.rotate(reduced?.72:q+PI*.5);
+  const atlas=warmSmithHammer();
+  if(atlas?.complete&&atlas.naturalWidth){
+   c.globalAlpha=a;c.rotate(-PI*.25);c.drawImage(atlas,-28,-29,56,56);
+  }else{
+   // A small fallback while the 4 KB render decodes on the first cast.
+   line(c,[[0,22],[0,-7]],'#633c26',a,5.5);
+   line(c,[[.5,21],[.5,-7]],'#dbad75',a*.88,2);
+   const head=[[-13,-10],[-9,-16],[9,-16],[13,-10],[13,0],[9,5],[-9,5],[-13,0]];
+   fill(c,head,'#3c4651',a);line(c,head,'#e9cf9e',a,1.55,true);
+   line(c,[[-9,-13],[8,-13]],'#fff1ce',a*.82,1.3);
+  }
+  c.restore();
+ }
+ const hit=reduced?.65:impact*(1-debris);
+ if(hit<=0)return;
+ ellipse(c,0,-7,9+22*debris,4+5*debris,'#d38a49',a*hit*.68,1.55);
+ glint(c,0,-12,3+9*hit,'#fff0c6',a*hit);
+ for(let i=0;i<(reduced?3:7);i++){
+  const t=i*2.39996+.42,k=5+debris*(17+i%3*5);
+  const x=Math.cos(t)*k,y=-11+Math.sin(t)*k*.61-debris*6;
+  line(c,[[x*.7,-10+(y+10)*.70],[x,y]],i%3?'#ecaa5e':'#fff2bf',a*hit,1.25);
+ }
 }
 function veil(c,p,a,fx,fy,r){
  for(let j=0;j<(r?2:4);j++){

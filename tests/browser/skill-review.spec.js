@@ -52,3 +52,20 @@ test('approved custom look and audio play on mobile without labeling the route a
   await page.locator('#review-audio').click();
   await clip;
 });
+
+for(const [job,skill,width] of [['assassin','sonic_blow',390],['wizard','meteor_storm',1440],['hunter','blitz_beat',390]]){
+  test(`replays real ${skill} combat separately from the asset sample`,async({page})=>{
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.setViewportSize({width,height:900});
+    await page.goto(`/src/skill-review.html?job=${job}&skill=${skill}`);
+    const stage=page.locator('#review-stage');
+    await expect(stage).toHaveAttribute('data-wardrobe',job);
+    await page.locator('#review-play').click();
+    await expect(stage).toHaveAttribute('data-replay-mode','combat');
+    await expect(page.locator('#review-feedback')).toContainText(/actual target HP removed/,{timeout:8000});
+    await page.locator('#review-real').uncheck();
+    await page.locator('#review-play').click();
+    await expect(stage).toHaveAttribute('data-replay-mode','asset');
+    expect(errors).toEqual([]);
+  });
+}

@@ -52,3 +52,51 @@ test('the phone gallery plays the verified Gospel intro alongside verified sourc
   await page.getByRole('button',{name:'Play effect'}).tap();
   await expect.poll(() => page.evaluate(() => window.__gospelStarts.some(d=>Math.abs(d-3.2)<.02))).toBe(true);
 });
+
+test('the FX preview plays verified Thief clips and Double Strafe bow impacts at distinct times', async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    window.__correctedStarts = [];
+    AudioBufferSourceNode.prototype.start = function (when, ...args) {
+      window.__correctedStarts.push([this.buffer?.duration, when]);
+      return start.call(this, when, ...args);
+    };
+  });
+  await page.goto('/?skip-login=1&fx-preview=1');
+  const menu = page.getByRole('combobox', {name:'Original skill effect'});
+  async function play(id, duration) {
+    await menu.selectOption(id);
+    await page.getByRole('button',{name:'Play effect'}).tap();
+    await expect.poll(() => page.evaluate(sec => window.__correctedStarts.some(([d])=>Math.abs(d-sec)<.004),duration)).toBe(true);
+  }
+  await play('envenom',.917);
+  await play('hiding',.777);
+  await expect.poll(() => page.evaluate(async () => (await import('/src/ro-combat-audio.js')).combatAudio.active)).toBe(0);
+  await play('double_strafe',.319);
+  const arrows = await page.evaluate(() => window.__correctedStarts.filter(([d])=>Math.abs(d-.299)<.004).map(([,when])=>when));
+  expect(arrows).toHaveLength(2);
+  expect(arrows[1]-arrows[0]).toBeCloseTo(.20,2);
+});
+
+test('the touch preview starts original Acolyte buff samples once at their faster playback rates', async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    window.__acolyteStarts = [];
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      window.__acolyteStarts.push([this.buffer?.duration,this.playbackRate.value]);
+      return start.apply(this,args);
+    };
+  });
+  await page.goto('/?skip-login=1&fx-preview=1');
+  const menu = page.getByRole('combobox', {name:'Original skill effect'});
+  for (const id of ['blessing','angelus']) {
+    await menu.selectOption(id);
+    await page.getByRole('button',{name:'Play effect'}).tap();
+  }
+  await expect.poll(() => page.evaluate(() => window.__acolyteStarts)).toHaveLength(2);
+  const buffers = await page.evaluate(() => window.__acolyteStarts.sort((a,b)=>a[0]-b[0]));
+  expect(buffers[0][0]).toBeCloseTo(1.498,2);
+  expect(buffers[0][1]).toBeCloseTo(1.25,2);
+  expect(buffers[1][0]).toBeCloseTo(3.872,2);
+  expect(buffers[1][1]).toBeCloseTo(1.45,2);
+});

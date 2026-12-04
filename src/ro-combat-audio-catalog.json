@@ -345,10 +345,37 @@
     "skill": "AC_DOUBLE",
     "samples": [
       {
+        "file": "attack_bow1.wav",
+        "weaponEvent": "bow-release",
+        "delay": 0,
+        "gain": 0.6
+      },
+      {
         "file": "ef_bash.wav",
         "effectId": 16,
-        "delay": 0.0,
-        "gain": 0.82
+        "delay": 0,
+        "gain": 0.72
+      },
+      {
+        "file": "_hit_arrow.wav",
+        "weaponEvent": "bow-impact",
+        "hit": 1,
+        "delay": 0.19,
+        "gain": 0.78
+      },
+      {
+        "file": "ef_hit2.wav",
+        "effectId": 1,
+        "hit": 1,
+        "delay": 0.19,
+        "gain": 0.54
+      },
+      {
+        "file": "_hit_arrow.wav",
+        "weaponEvent": "bow-impact",
+        "hit": 2,
+        "delay": 0.39,
+        "gain": 0.78
       }
     ]
   },
@@ -411,9 +438,10 @@
     "skill": "TF_POISON",
     "samples": [
       {
-        "file": "ef_detoxication.wav",
+        "file": "_poison.wav",
         "effectId": 20,
-        "delay": 0.0,
+        "status": "poison",
+        "delay": 0,
         "gain": 0.82
       }
     ]
@@ -1416,6 +1444,17 @@
         "effectId": 255,
         "delay": 0,
         "gain": 0.72
+      }
+    ]
+  },
+  "hiding": {
+    "skill": "TF_HIDING",
+    "samples": [
+      {
+        "file": "ef_bash.wav",
+        "effectId": 16,
+        "delay": 0,
+        "gain": 0.82
       }
     ]
   }
