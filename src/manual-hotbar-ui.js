@@ -94,7 +94,10 @@ export function createManualHotbar({state,actor,mapId,canUse,issue,showAssign,lo
       $('manual-extra').innerHTML=row(ids.slice(4),4);
       slotsSignature=sig;
     }
-    $('manual-extra').hidden=!expanded;
+    root.dataset.expanded=String(expanded);
+    const extra=$('manual-extra-shell');
+    extra.inert=!expanded;
+    extra.setAttribute('aria-hidden',String(!expanded));
     $('manual-expand').setAttribute('aria-expanded',String(expanded));
     $('manual-expand').textContent=expanded?'Hide F1–F4':'Show F1–F4';
     $('manual-owner').textContent=c.name+' · Manual';

@@ -87,3 +87,39 @@ test.describe('phone shortcut bar',()=>{
     await expect(extra.getByRole('button',{name:'F2: Sight'})).toBeVisible();
   });
 });
+
+for(const width of [1440,390])test(`compact corner stays anchored as the extra row slides at ${width}px`,async({page},testInfo)=>{
+  await page.setViewportSize({width,height:900});
+  await boot(page);
+  const bar=page.locator('#manual-hotbar'),base=bar.locator('.manual-bar');
+  const field=await page.locator('section.battlefield').boundingBox();
+  const before=await base.boundingBox();
+  expect(field.x+field.width-before.x-before.width).toBeLessThanOrEqual(11);
+  expect(field.y+field.height-before.y-before.height).toBeLessThanOrEqual(9);
+  expect(before.width).toBeLessThanOrEqual(278);
+  const extra=bar.locator('#manual-extra-shell');
+  await expect(extra).toHaveAttribute('inert','');
+  const observed=await page.evaluate(async()=>{
+    const shelf=document.getElementById('manual-extra-shell');
+    document.getElementById('manual-expand').click();
+    // CSS transition objects report the actual duration, not a scripted delay.
+    await new Promise(requestAnimationFrame);
+    const grid=shelf.getAnimations().find(a=>a.transitionProperty==='grid-template-rows');
+    return {duration:grid?.effect.getTiming().duration, open:!shelf.inert,
+      delta:new DOMMatrixReadOnly(getComputedStyle(shelf).transform).m42};
+  });
+  expect(observed.duration).toBeGreaterThanOrEqual(400);
+  expect(observed.open).toBe(true);
+  expect(observed.delta).toBeGreaterThan(0);
+  await expect.poll(()=>extra.evaluate(e=>e.getAnimations().length)).toBe(0);
+  expect(await base.boundingBox()).toEqual(before);
+  expect((await extra.boundingBox()).y).toBeLessThan(before.y);
+  await page.screenshot({path:testInfo.outputPath('hotbar-right-expanded.png')});
+
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await bar.getByRole('button',{name:'Hide F1–F4'}).click();
+  await expect(extra).toBeHidden();
+  await expect(extra).toHaveAttribute('inert','');
+  expect(await extra.evaluate(e=>e.getAnimations().length)).toBe(0);
+  expect(await base.boundingBox()).toEqual(before);
+});

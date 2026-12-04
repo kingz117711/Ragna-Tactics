@@ -127,7 +127,11 @@
 
         <section id="manual-hotbar" class="manual-hotbar" aria-label="Manual skills" hidden>
           <p id="manual-hint" class="manual-hint" role="status" hidden></p>
-          <div id="manual-extra" class="manual-grid manual-extra" aria-label="Additional skill slots" hidden></div>
+          <div id="manual-extra-shell" class="manual-extra-shell" inert aria-hidden="true">
+            <div class="manual-extra-clip">
+              <div id="manual-extra" class="manual-grid manual-extra" role="group" aria-label="Additional skill slots"></div>
+            </div>
+          </div>
           <div class="manual-bar">
             <header><strong id="manual-owner"></strong><button id="manual-edit" type="button">Edit skills</button>
               <button id="manual-expand" type="button" aria-controls="manual-extra" aria-expanded="false">Show F1–F4</button></header>
