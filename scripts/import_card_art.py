@@ -16,11 +16,13 @@ import hashlib
 import json
 from pathlib import Path
 import shutil
+import struct
+import zlib
 import subprocess
 import urllib.parse
 import urllib.request
 
-from import_skill_icons import convert
+from import_skill_icons import convert, read_bmp
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / 'public' / 'assets' / 'card-art'
@@ -84,6 +86,29 @@ def fetch_api(endpoint, raw=False):
         return response.read()
 
 
+def indexed_png(width, height, rows):
+    """Encode the exact decoded RGBA colors without quantization."""
+    palette = {}
+    image = bytearray()
+    for row in rows:
+        image.append(0)
+        for x in range(0, len(row), 4):
+            color = bytes(row[x:x + 4])
+            idx = palette.setdefault(color, len(palette))
+            if idx > 255:
+                return None
+            image.append(idx)
+
+    def chunk(kind, payload):
+        body = kind + payload
+        return struct.pack('>I', len(payload)) + body + struct.pack('>I', zlib.crc32(body) & 0xFFFFFFFF)
+
+    alphas = bytes(c[3] for c in palette).rstrip(b'\xff')
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', width, height, 8, 3, 0, 0, 0))
+            + chunk(b'PLTE', b''.join(c[:3] for c in palette)) + (chunk(b'tRNS', alphas) if alphas else b'')
+            + chunk(b'IDAT', zlib.compress(image, 9)) + chunk(b'IEND', b''))
+
+
 def verify():
     manifest = json.loads(MANIFEST.read_text(encoding='utf-8'))
     for rec in manifest['cards']:
@@ -127,6 +152,10 @@ def main():
         blob_sha = sub_tree[garbled]
         source = fetch_api(f'repos/{REPO}/git/blobs/{blob_sha}', raw=True)
         png = convert(source)
+        if spec.get('indexed'):
+            smaller = indexed_png(*read_bmp(source))
+            if smaller and len(smaller) < len(png):
+                png = smaller
         out_name = 'card-icon.png' if key == 'icon' else f'{key}.png'
         (DEST / out_name).write_bytes(png)
         encoded_name = urllib.parse.quote(garbled.encode('utf-8'))

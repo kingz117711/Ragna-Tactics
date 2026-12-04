@@ -1,3 +1,5 @@
+import {FIELD_CARDS,cardForMonster} from './field-card-expansion.js';
+import { CARD_SIGNATURES } from './card-tuning.js';
 import {scaleAuthoredField} from './authored-scale.js';
 import {runtimeImportedFields as importedFields, NATIVE_WORLD_EXPANSION} from './native-world-scale.js';
 import { FIELD_MONSTER_TUNING } from './monster-balance.js';
@@ -507,8 +509,11 @@ export const CARDS = {
   scorpion: { name: 'Scorpion Card', roId: 4068, art: '/assets/card-art/scorpion.png', icon: '/assets/card-art/card-icon.png', slotLabel: 'Weapon', description: '+6 ATK', atk: 6, def: 0 },
   peco: { name: 'Peco Peco Card', roId: 4031, art: '/assets/card-art/peco.png', icon: '/assets/card-art/card-icon.png', slotLabel: 'Armor', description: '+4 DEF', atk: 0, def: 4 },
 };
-Object.assign(CARDS, ROSTER.cards);
-export const PLACED_CARDS = PLACED_MONSTERS.filter(id => CARDS[id] && !CARDS[id].staged && CARDS[id].art);
+Object.assign(CARDS, ROSTER.cards, FIELD_CARDS);
+for (const [id,signature] of Object.entries(CARD_SIGNATURES)) {
+  CARDS[id] = {...CARDS[id], description:`${CARDS[id].description} · Signature: ${signature.description} (once per adventurer)`};
+}
+export const PLACED_CARDS = [...new Set(PLACED_MONSTERS.map(cardForMonster))].filter(id => CARDS[id] && !CARDS[id].staged && CARDS[id].art);
 export const MATERIAL_RO_IDS = {
   Jellopy: 909,
   Fluff: 914,

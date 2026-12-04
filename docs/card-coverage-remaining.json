@@ -1,0 +1,416 @@
+{
+  "special": [
+    {
+      "id": "baphomet",
+      "name": "Baphomet",
+      "sprite": "1039",
+      "mini": false,
+      "boss": true,
+      "roMobId": 1039,
+      "roMobAegis": "BAPHOMET",
+      "roMobClass": "Boss",
+      "roItemId": 4147,
+      "roItemAegis": "Baphomet_Card",
+      "cardName": "Baphomet Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": true,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus bHit,-10;\nbonus bSplashRange,1;\n",
+      "artKorean": "바포메트카드.bmp",
+      "artBlob": "180cb2ab2f59ab20c1939d252a0e57f4fcce65f3",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B9%C3%99%C3%86%C3%B7%C2%B8%C3%9E%C3%86%C2%AE%C3%84%C2%AB%C2%B5%C3%A5.bmp"
+    },
+    {
+      "id": "bacsojin",
+      "name": "White Lady",
+      "sprite": "bacsojin",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1630,
+      "roMobAegis": "BACSOJIN_",
+      "roMobClass": "Boss",
+      "roItemId": 4372,
+      "roItemAegis": "Bacsojin_Card",
+      "cardName": "White Lady Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": true,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "officialEffect": "bonus bHealPower,30;\nbonus bUseSPrate,15;\n",
+      "artKorean": "백소진.bmp",
+      "artBlob": "00a0e8097e8401fabae747337f93c2f9d2d765a9",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B9%C3%A9%C2%BC%C3%92%C3%81%C3%B8.bmp"
+    },
+    {
+      "id": "ladyTanee",
+      "name": "Lady Tanee",
+      "sprite": "ladytanee",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1688,
+      "roMobAegis": "LADY_TANEE",
+      "roMobClass": "Boss",
+      "roItemId": 4376,
+      "roItemAegis": "Lady_Tanee_Card",
+      "cardName": "Lady Tanee Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": true,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Shoes"
+      ],
+      "officialEffect": "bonus bMaxHPrate,-40;\nbonus bMaxSPrate,50;\nbonus2 bAddMonsterDropItem,513,200;\nbonus2 bAddItemHealRate,513,100;\n",
+      "artKorean": "타니아가씨.bmp",
+      "artBlob": "6f553c1c21bf18eacc649de5a4d3c8c9ce80860f",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%B8%C2%B4%C3%8F%C2%BE%C3%86%C2%B0%C2%A1%C2%BE%C2%BE.bmp"
+    },
+    {
+      "id": "queenScaraba",
+      "name": "Scaraba Queen",
+      "sprite": "queen_scaraba",
+      "mini": true,
+      "boss": false,
+      "roMobId": 2087,
+      "roMobAegis": "QUEEN_SCARABA",
+      "roMobClass": "Boss",
+      "roItemId": 4507,
+      "roItemAegis": "Q_Scaraba_Card",
+      "cardName": "Queen Scaraba Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": true,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus2 bAddRace2,RC2_SCARABA,30;\nbonus2 bAddMonsterDropItem,12806,50;\n",
+      "artKorean": "여왕스카라바카드.bmp",
+      "artBlob": "0c0ad1ca50812dc5e88023ede86d8800a7144ac5",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BF%C2%A9%C2%BF%C3%95%C2%BD%C2%BA%C3%84%C2%AB%C2%B6%C3%B3%C2%B9%C3%99%C3%84%C2%AB%C2%B5%C3%A5.bmp"
+    },
+    {
+      "id": "doppelganger",
+      "name": "Doppelganger",
+      "sprite": "doppelganger",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1046,
+      "roMobAegis": "DOPPELGANGER",
+      "roMobClass": "Boss",
+      "roItemId": 4142,
+      "roItemAegis": "Doppelganger_Card",
+      "cardName": "Doppelganger Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": true,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus bAspdRate,10;\n",
+      "artKorean": "도플갱어카드.bmp",
+      "artBlob": "a33ff2389012369d371b430fcc287df50e6a637f",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B5%C2%B5%C3%87%C3%83%C2%B0%C2%BB%C2%BE%C3%AE%C3%84%C2%AB%C2%B5%C3%A5.bmp"
+    },
+    {
+      "id": "timeHolder",
+      "name": "Time Holder",
+      "sprite": "timeholder",
+      "mini": true,
+      "boss": false,
+      "roMobId": 3074,
+      "roMobAegis": "TIMEHOLDER",
+      "roMobClass": "Boss",
+      "roItemId": 4625,
+      "roItemAegis": "Timeholder_Card",
+      "cardName": "Time Holder Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": true,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus bMatkRate,20;\nbonus bUseSPrate,10;\n",
+      "artKorean": "타임홀더카드.bmp",
+      "artBlob": "1114666d6d3e9f1cc7eaccdc8c5bf28c7dab0fa6",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%B8%C3%80%C3%93%C3%88%C2%A6%C2%B4%C3%B5%C3%84%C2%AB%C2%B5%C3%A5.bmp"
+    },
+    {
+      "id": "beelzebub",
+      "name": "Beelzebub",
+      "sprite": "beelzebub",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1874,
+      "roMobAegis": "BEELZEBUB_",
+      "roMobClass": "Boss",
+      "roItemId": 4145,
+      "roItemAegis": "Berzebub_Card",
+      "cardName": "Berzebub Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": true,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "officialEffect": "bonus bVariableCastrate,-30;\n",
+      "artKorean": "베르제브브카드.bmp",
+      "artBlob": "0cc6d3633f382cd58adcc2e9186274bb442b783c",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BA%C2%A3%C2%B8%C2%A3%C3%81%C2%A6%C2%BA%C3%AA%C2%BA%C3%AA%C3%84%C2%AB%C2%B5%C3%A5.bmp"
+    },
+    {
+      "id": "stormKnight",
+      "name": "Stormy Knight",
+      "sprite": "stormknight",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1251,
+      "roMobAegis": "KNIGHT_OF_WINDSTORM",
+      "roMobClass": "Boss",
+      "roItemId": 4318,
+      "roItemAegis": "Knight_Windstorm_Card",
+      "cardName": "Stormy Knight Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": true,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus3 bAutoSpell,\"WZ_STORMGUST\",1,20;\nbonus2 bAddEff,Eff_Freeze,2000;\n",
+      "artKorean": "폭풍의기사카드.bmp",
+      "artBlob": "3c423b70addb4cf4a019a65519825904cee1913d",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%86%C3%B8%C3%87%C2%B3%C3%80%C3%87%C2%B1%C3%A2%C2%BB%C3%A7%C3%84%C2%AB%C2%B5%C3%A5.bmp"
+    },
+    {
+      "id": "thanatos",
+      "name": "Thanatos Phantom",
+      "sprite": "1708",
+      "mini": false,
+      "boss": true,
+      "roMobId": 1708,
+      "roMobAegis": "THANATOS",
+      "roMobClass": "Boss",
+      "roItemId": 4399,
+      "roItemAegis": "Thanatos_Card",
+      "cardName": "Memory of Thanatos Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": true,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus bDefRatioAtkClass,Class_All;\nbonus bSPDrainValue,-1;\nbonus bDef,-30;\nbonus bFlee,-30;\n",
+      "artKorean": "타나토스의기억카드.bmp",
+      "artBlob": "858a18d86f11855dc38cf988b63295412741b702",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%B8%C2%B3%C2%AA%C3%85%C3%A4%C2%BD%C2%BA%C3%80%C3%87%C2%B1%C3%A2%C2%BE%C3%AF%C3%84%C2%AB%C2%B5%C3%A5.bmp"
+    },
+    {
+      "id": "atroce",
+      "name": "Atroce",
+      "sprite": "atroce",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1785,
+      "roMobAegis": "ATROCE",
+      "roMobClass": "Boss",
+      "roItemId": 4425,
+      "roItemAegis": "Atroce_Card",
+      "cardName": "Atroce Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": true,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus bBaseAtk,25;\nautobonus \"{ bonus bAspdRate,100; }\",5,10000,0,\"{ specialeffect2 EF_POTION_BERSERK; }\";\n",
+      "artKorean": "아트로스카드.bmp",
+      "artBlob": "125c35227738767c4d778754e8b7af34db77fc1f",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BE%C3%86%C3%86%C2%AE%C2%B7%C3%8E%C2%BD%C2%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp"
+    },
+    {
+      "id": "hatii",
+      "name": "Hatii",
+      "sprite": "hatii",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1252,
+      "roMobAegis": "GARM",
+      "roMobClass": "Boss",
+      "roItemId": 4324,
+      "roItemAegis": "Garm_Card",
+      "cardName": "Hatii Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": true,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Armor"
+      ],
+      "officialEffect": "bonus2 bAddEffWhenHit,Eff_Freeze,5000;\n",
+      "artKorean": "하티카드.bmp",
+      "artBlob": "98dc2feeb7d49bb0e51de91cee120f694377e66c",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%87%C3%8F%C3%86%C2%BC%C3%84%C2%AB%C2%B5%C3%A5.bmp"
+    },
+    {
+      "id": "randgris",
+      "name": "Valkyrie Randgris",
+      "sprite": "randgris",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1751,
+      "roMobAegis": "RANDGRIS",
+      "roMobClass": "Boss",
+      "roItemId": 4407,
+      "roItemAegis": "Randgris_Card",
+      "cardName": "Randgris Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": true,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus bUnbreakableWeapon;\nbonus bAtkRate,10;\nbonus3 bAutoSpell,\"SA_DISPELL\",1,50;\n",
+      "artKorean": "란드그리스.bmp",
+      "artBlob": "f904c6f34596512d3a3ccdcc747343a992907b77",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B6%C3%B5%C2%B5%C3%A5%C2%B1%C3%97%C2%B8%C2%AE%C2%BD%C2%BA.bmp"
+    }
+  ],
+  "unresolved": [
+    {
+      "id": "rsx0806",
+      "name": "RSX-0806",
+      "sprite": "rsx0806",
+      "mini": true,
+      "boss": false,
+      "reason": "no exact species + card + table art joint match"
+    },
+    {
+      "id": "woodie",
+      "name": "Woodie",
+      "sprite": "woodie",
+      "mini": false,
+      "boss": false,
+      "reason": "custom/alias requires review"
+    },
+    {
+      "id": "wreckSkeleton",
+      "name": "Skeleton",
+      "sprite": "1076",
+      "mini": false,
+      "boss": false,
+      "reason": "custom/alias requires review"
+    },
+    {
+      "id": "corsairSpecter",
+      "name": "Corsair Specter",
+      "sprite": "1179",
+      "mini": true,
+      "boss": false,
+      "reason": "custom/alias requires review"
+    },
+    {
+      "id": "deviling",
+      "name": "Deviling",
+      "sprite": "1582",
+      "mini": true,
+      "boss": false,
+      "reason": "no exact species + card + table art joint match"
+    },
+    {
+      "id": "churchyardWraith",
+      "name": "Churchyard Wraith",
+      "sprite": "draugr",
+      "mini": true,
+      "boss": false,
+      "reason": "custom/alias requires review"
+    },
+    {
+      "id": "volcanoSalamander",
+      "name": "Volcano Salamander",
+      "sprite": "1831",
+      "mini": true,
+      "boss": false,
+      "reason": "custom/alias requires review"
+    },
+    {
+      "id": "ferus",
+      "name": "Ferus",
+      "sprite": "ferus",
+      "mini": false,
+      "boss": false,
+      "reason": "ambiguous native variants",
+      "candidates": [
+        "Green Ferus Card",
+        "Red Ferus Card"
+      ]
+    },
+    {
+      "id": "uzhas",
+      "name": "Uzhas",
+      "sprite": "uzhas",
+      "mini": false,
+      "boss": false,
+      "reason": "no exact species + card + table art joint match"
+    },
+    {
+      "id": "chancelSentinel",
+      "name": "Chancel Sentinel",
+      "sprite": "1700",
+      "mini": true,
+      "boss": false,
+      "reason": "custom/alias requires review"
+    },
+    {
+      "id": "vanilmirth",
+      "name": "Vanilmirth",
+      "sprite": "vanilmirth",
+      "mini": false,
+      "boss": false,
+      "reason": "no exact species + card + table art joint match"
+    },
+    {
+      "id": "naghtSieger",
+      "name": "Naght Sieger",
+      "sprite": "naght_sieger",
+      "mini": true,
+      "boss": false,
+      "reason": "no exact species + card + table art joint match"
+    },
+    {
+      "id": "eremesMvp",
+      "name": "Eremes Guile · Containment Commander",
+      "sprite": "1635",
+      "mini": false,
+      "boss": true,
+      "reason": "custom/alias requires review"
+    }
+  ]
+}

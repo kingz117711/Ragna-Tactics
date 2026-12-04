@@ -280,5 +280,684 @@
     "ko": "디타르데우르스카드.bmp",
     "dir": "cardbmp",
     "name": "Detardeurus Card"
+  },
+  "poring": {
+    "roId": 4001,
+    "ko": "포링카드.bmp",
+    "dir": "cardbmp",
+    "name": "Poring Card",
+    "indexed": true
+  },
+  "fabre": {
+    "roId": 4002,
+    "ko": "파브르카드.bmp",
+    "dir": "cardbmp",
+    "name": "Fabre Card",
+    "indexed": true
+  },
+  "drops": {
+    "roId": 4004,
+    "ko": "드롭프스카드.bmp",
+    "dir": "cardbmp",
+    "name": "Drops Card",
+    "indexed": true
+  },
+  "willow": {
+    "roId": 4010,
+    "ko": "윌로우카드.bmp",
+    "dir": "cardbmp",
+    "name": "Willow Card",
+    "indexed": true
+  },
+  "thiefBug": {
+    "roId": 4016,
+    "ko": "도둑벌레카드.bmp",
+    "dir": "cardbmp",
+    "name": "Thief Bug Card",
+    "indexed": true
+  },
+  "savageBabe": {
+    "roId": 4017,
+    "ko": "새비지베베카드.bmp",
+    "dir": "cardbmp",
+    "name": "Savage Babe Card",
+    "indexed": true
+  },
+  "rocker": {
+    "roId": 4021,
+    "ko": "로커카드.bmp",
+    "dir": "cardbmp",
+    "name": "Rocker Card",
+    "indexed": true
+  },
+  "spore": {
+    "roId": 4022,
+    "ko": "스포아카드.bmp",
+    "dir": "cardbmp",
+    "name": "Spore Card",
+    "indexed": true
+  },
+  "tarou": {
+    "roId": 4028,
+    "ko": "타로우카드.bmp",
+    "dir": "cardbmp",
+    "name": "Tarou Card",
+    "indexed": true
+  },
+  "poporing": {
+    "roId": 4033,
+    "ko": "포포링카드.bmp",
+    "dir": "cardbmp",
+    "name": "Poporing Card",
+    "indexed": true
+  },
+  "zombie": {
+    "roId": 4038,
+    "ko": "좀비카드.bmp",
+    "dir": "cardbmp",
+    "name": "Zombie Card",
+    "indexed": true
+  },
+  "smokie": {
+    "roId": 4044,
+    "ko": "스모키카드.bmp",
+    "dir": "cardbmp",
+    "name": "Smokie Card",
+    "indexed": true
+  },
+  "martin": {
+    "roId": 4046,
+    "ko": "마르틴카드.bmp",
+    "dir": "cardbmp",
+    "name": "Martin Card",
+    "indexed": true
+  },
+  "elderWillow": {
+    "roId": 4052,
+    "ko": "엘더윌로우카드.bmp",
+    "dir": "cardbmp",
+    "name": "Elder Willow Card",
+    "indexed": true
+  },
+  "bigfoot": {
+    "roId": 4074,
+    "ko": "빅풋카드.bmp",
+    "dir": "cardbmp",
+    "name": "Bigfoot Card",
+    "indexed": true
+  },
+  "skeletonWorker": {
+    "roId": 4092,
+    "ko": "스켈워커카드.bmp",
+    "dir": "cardbmp",
+    "name": "Skeleton Worker Card",
+    "indexed": true
+  },
+  "marse": {
+    "roId": 4095,
+    "ko": "마르스카드.bmp",
+    "dir": "cardbmp",
+    "name": "Marse Card",
+    "indexed": true
+  },
+  "dokebi": {
+    "roId": 4098,
+    "ko": "도깨비카드.bmp",
+    "dir": "cardbmp",
+    "name": "Dokebi Card",
+    "indexed": true
+  },
+  "baphometJr": {
+    "roId": 4129,
+    "name": "Bapho Jr. Card",
+    "ko": "바포주니어카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "stemWorm": {
+    "roId": 4224,
+    "name": "Stem Worm Card",
+    "ko": "스템웜카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "sandman": {
+    "roId": 4101,
+    "name": "Sandman Card",
+    "ko": "샌드맨카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "deleter": {
+    "roId": 4158,
+    "name": "Sky Deleter Card",
+    "ko": "공중딜리터카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "poisonSpore": {
+    "roId": 4048,
+    "name": "Poison Spore Card",
+    "ko": "포스포아카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "cramp": {
+    "roId": 4296,
+    "name": "Cramp Card",
+    "ko": "크램프카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "ambernite": {
+    "roId": 4032,
+    "name": "Ambernite Card",
+    "ko": "앰버나이트카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "creamy": {
+    "roId": 4040,
+    "name": "Creamy Card",
+    "ko": "크리미카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "yoyo": {
+    "roId": 4051,
+    "name": "Yoyo Card",
+    "ko": "요요카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "kukre": {
+    "roId": 4027,
+    "name": "Kukre Card",
+    "ko": "쿠크레카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "marina": {
+    "roId": 4055,
+    "name": "Marina Card",
+    "ko": "마리나카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "phen": {
+    "roId": 4077,
+    "name": "Phen Card",
+    "ko": "휀카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "arclouse": {
+    "roId": 4240,
+    "name": "Arclouze Card",
+    "ko": "아크라우스카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "sohee": {
+    "roId": 4100,
+    "name": "Sohee Card",
+    "ko": "소희카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "kingDramoh": {
+    "roId": 4524,
+    "name": "King Dramoh Card",
+    "ko": "킹드라모카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "megalodon": {
+    "roId": 4067,
+    "name": "Megalodon Card",
+    "ko": "메갈로돈카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "sedora": {
+    "roId": 4521,
+    "name": "Sedora Card",
+    "ko": "세도라카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "galapago": {
+    "roId": 4152,
+    "name": "Galapago Card",
+    "ko": "갈라파고카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "permeter": {
+    "roId": 4311,
+    "name": "Permeter Card",
+    "ko": "퍼머터카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "wootan": {
+    "roId": 4261,
+    "name": "Wootan Fighter Card",
+    "ko": "우탄파이터카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "chungE": {
+    "roId": 4373,
+    "name": "Green Maiden Card",
+    "ko": "청이.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "muka": {
+    "roId": 4036,
+    "name": "Muka Card",
+    "ko": "무카카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "desertWolf": {
+    "roId": 4082,
+    "name": "Desert Wolf Card",
+    "ko": "데저트울프카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "hode": {
+    "roId": 4081,
+    "name": "Hode Card",
+    "ko": "호드카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "sidewinder": {
+    "roId": 4117,
+    "name": "Sidewinder Card",
+    "ko": "쌍두뱀카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "miGao": {
+    "roId": 4231,
+    "name": "Mi Gao Card",
+    "ko": "식양카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "grandPeco": {
+    "roId": 4161,
+    "name": "Grand Peco Card",
+    "ko": "그랜드페코카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "andre": {
+    "roId": 4043,
+    "name": "Andre Card",
+    "ko": "앙드레카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "hornScaraba": {
+    "roId": 4505,
+    "name": "Scaraba Card",
+    "ko": "스카라바카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "deviruchi": {
+    "roId": 4122,
+    "name": "Deviruchi Card",
+    "ko": "데비루치카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "mystCase": {
+    "roId": 4206,
+    "name": "Myst Case Card",
+    "ko": "미스트케이스카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "clock": {
+    "roId": 4299,
+    "name": "Clock Card",
+    "ko": "클락카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "rybio": {
+    "roId": 4194,
+    "name": "Rybio Card",
+    "ko": "리비오카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "phendark": {
+    "roId": 4329,
+    "name": "Phendark Card",
+    "ko": "휀다르크카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "draugr": {
+    "roId": 4189,
+    "name": "Wraith Dead Card",
+    "ko": "레이스데드카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "khalitzburg": {
+    "roId": 4136,
+    "name": "Khalitzburg Card",
+    "ko": "스켈나이트카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "raydric": {
+    "roId": 4133,
+    "name": "Raydric Card",
+    "ko": "레이드릭카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "harpy": {
+    "roId": 4325,
+    "name": "Harpy Card",
+    "ko": "하피카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "cendrawasih": {
+    "roId": 4517,
+    "name": "Cendrawasih Card",
+    "ko": "센드라와시카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "bloodyKnight": {
+    "roId": 4320,
+    "name": "Bloody Knight Card",
+    "ko": "피빛의기사카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "lavaGolem": {
+    "roId": 4184,
+    "name": "Lava Golem Card",
+    "ko": "라바골렘카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "magmaring": {
+    "roId": 4432,
+    "name": "Magmaring Card",
+    "ko": "마그마링카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "fireImp": {
+    "roId": 4433,
+    "name": "Imp Card",
+    "ko": "임프카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "banaspaty": {
+    "roId": 4518,
+    "name": "Banaspaty Card",
+    "ko": "바나스파티카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "salamander": {
+    "roId": 4429,
+    "name": "Salamander Card",
+    "ko": "샐러맨더카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "kasa": {
+    "roId": 4431,
+    "name": "Kasa Card",
+    "ko": "카사카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "acidus": {
+    "roId": 4378,
+    "name": "Gold Acidus Card",
+    "ko": "골드어시더스.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "dameSentinel": {
+    "roId": 4392,
+    "name": "Dame of Sentinel Card",
+    "ko": "감시하는자카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "baronessRetribution": {
+    "roId": 4391,
+    "name": "Baroness of Retribution Card",
+    "ko": "신벌의대행자카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "dolorThanatos": {
+    "roId": 4398,
+    "name": "Dolor of Thanatos Card",
+    "ko": "타나토스의고뇌.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "maeroThanatos": {
+    "roId": 4395,
+    "name": "Maero of Thanatos Card",
+    "ko": "타나토스의슬픔.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "desperoThanatos": {
+    "roId": 4397,
+    "name": "Despero of Thanatos Card",
+    "ko": "타나토스의절망.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "odiumThanatos": {
+    "roId": 4396,
+    "name": "Odium of Thanatos Card",
+    "ko": "타나노스의증오.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "siroma": {
+    "roId": 4416,
+    "name": "Siroma Card",
+    "ko": "시로마카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "hatiiBabe": {
+    "roId": 4323,
+    "name": "Hatii Babe Card",
+    "ko": "하티베베카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "iceTitan": {
+    "roId": 4417,
+    "name": "Ice Titan Card",
+    "ko": "아이스티탄카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "aquaElemental": {
+    "roId": 4443,
+    "name": "Aqua Elemental Card",
+    "ko": "아쿠아엘레멘탈카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "vanberk": {
+    "roId": 4411,
+    "name": "Vanberk Card",
+    "ko": "판베르크카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "succubus": {
+    "roId": 4218,
+    "name": "Succubus Card",
+    "ko": "서큐버스카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "egni": {
+    "roId": 4346,
+    "name": "Egnigem Cenia Card",
+    "ko": "이그니젬세니아카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "seyren": {
+    "roId": 4358,
+    "name": "Seyren Windsor Card",
+    "ko": "세이렌윈저카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "eremes": {
+    "roId": 4360,
+    "name": "Eremes Guile Card",
+    "ko": "에레메스가일카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "howard": {
+    "roId": 4362,
+    "name": "Howard Alt-Eisen Card",
+    "ko": "하워드알트아이젠카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "kathryne": {
+    "roId": 4366,
+    "name": "Kathryne Keyron Card",
+    "ko": "카트린느케이론카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "margaretha": {
+    "roId": 4364,
+    "name": "Margaretha Sorin Card",
+    "ko": "마가레타소린카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "cecil": {
+    "roId": 4368,
+    "name": "Cecil Damon Card",
+    "ko": "셰실디먼카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "mastering": {
+    "roId": 4197,
+    "name": "Mastering Card",
+    "ko": "마스터링카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "vagabondWolf": {
+    "roId": 4183,
+    "name": "Vagabond Wolf Card",
+    "ko": "떠돌이늑대카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "dragonFly": {
+    "roId": 4179,
+    "name": "Dragon Fly Card",
+    "ko": "드래곤플라이카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "eclipse": {
+    "roId": 4266,
+    "name": "Eclipse Card",
+    "ko": "이클립스카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "angeling": {
+    "roId": 4054,
+    "name": "Angeling Card",
+    "ko": "엔젤링카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "ghostring": {
+    "roId": 4047,
+    "name": "Ghostring Card",
+    "ko": "고스트링카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "strouf": {
+    "roId": 4111,
+    "name": "Strouf Card",
+    "ko": "스트라우프카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "wildRose": {
+    "roId": 4257,
+    "name": "Wild Rose Card",
+    "ko": "와일드로즈카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "mobster": {
+    "roId": 4317,
+    "name": "Mobster Card",
+    "ko": "폭력배카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "medusa": {
+    "roId": 4124,
+    "name": "Medusa Card",
+    "ko": "메두사카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "darkIllusion": {
+    "roId": 4169,
+    "name": "Dark Illusion Card",
+    "ko": "다크일루젼카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "mysteltainn": {
+    "roId": 4207,
+    "name": "Mysteltainn Card",
+    "ko": "미스틸테인카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "skeggiold": {
+    "roId": 4406,
+    "name": "Skeggiold Card",
+    "ko": "스케골트.bmp",
+    "dir": "cardbmp",
+    "indexed": true
   }
 }
