@@ -40,7 +40,7 @@ test('regular damage and cooldown pilot does not leak into elite/miniboss damage
 
 test('two eligible Golden Thief Bug fighters share one real 1% card roll, stored exactly once',()=>{
   assert.deepEqual(FIELD_MVP_SPAWN_GATE.enabled,[]);
-  assert.equal(FIELD_MVP_SPAWN_GATE.allArtReady,false);
+  assert.equal(FIELD_MVP_SPAWN_GATE.allArtReady,true);
   const {s,a,b,ids}=pair(FIELD_MVP_ENCOUNTERS.goldenThiefBug.mapId);
   const boss=createFieldMvpFixture(s,'goldenThiefBug',{at:a});
   assert.equal(boss.kind,FIELD_MVP_ENCOUNTERS.goldenThiefBug.kind);

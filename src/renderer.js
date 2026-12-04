@@ -1,3 +1,4 @@
+import {drawFieldRenewalFx,fieldRenewalFrame} from './renewal-field-fx.js';
 import {combatFeedbackText,drawSkillNames,suppressCombatFeedbackText} from './skill-name-popup.js';
 import {rangerTraps,wargPose} from './ranger-skills.js';
 import { FIELD_MVP_CONE_HALF_ANGLE, fieldMvpZones } from './field-mvp.js';
@@ -873,6 +874,11 @@ export class Renderer {
       const lifetime = e.life0 || EFFECT_LIFETIME;
       const age = clamp(lifetime - e.life + frameRemainder, 0, lifetime);
       if (e.kind === 'fx') { if (e.fx) this.drawSkillFx(this.screen(e), e.fx, age * (EFFECT_LIFETIME / lifetime), z); continue; }
+      const frame=e.renewalFxId?fieldRenewalFrame(e,at=>this.screen(at),z,age,reduced):null;
+      const margin=300;
+      const visible=frame&&[frame.source,this.screen(e.renewalTarget)].some(p=>
+        p.x>=-margin&&p.x<=this.width+margin&&p.y>=-margin&&p.y<=this.height+margin);
+      const fieldArt=visible&&drawFieldRenewalFx(ctx,frame);
       const quiet=suppressCombatFeedbackText(e);
       if (!quiet&&!textBudget.has(e)) continue;
       const emphasized = EMPHASIZED_HITS.has(e.kind);
@@ -880,7 +886,7 @@ export class Renderer {
       if (point.x < -90 || point.x > this.width + 90 || point.y < -40 || point.y > this.height + 220) continue;
       if (e.kind !== 'loot' && (this.combatText === 'hidden' ||
         (this.combatText === 'highlights' && !emphasized && !['heal', 'skill', 'cast', 'danger'].includes(e.kind)))) continue;
-      if (e.fx) this.drawSkillFx(point, e.fx, age, z);
+      if (e.fx&&!fieldArt) this.drawSkillFx(point, e.fx, age, z);
       if(quiet)continue;
       const [size, color] = EFFECT_STYLES[e.kind] || EFFECT_STYLES.hit;
       const extra = EFFECT_EXTRA[e.kind] || EFFECT_EXTRA.hit;

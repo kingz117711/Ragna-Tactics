@@ -1,3 +1,4 @@
+import {combatAudio} from './ro-combat-audio.js';
 import { createAccountSocial } from './account-social.js';
 import { createWorldFeed, WORLD_SCROLLBACK } from './world-chat.js';
 import {createCloudSaveGuard,farmProgressKey,savedProgressKey} from './cloud-save-progress.js';
@@ -71,11 +72,18 @@ function readDisplaySettings() {
     return {
       combatText: ['all', 'highlights', 'hidden'].includes(saved?.combatText) ? saved.combatText : 'all',
       cameraShake: saved?.cameraShake === true,
+      combatSound: saved?.combatSound !== false,
       theme: normalizeTheme(saved?.theme),
     };
-  } catch { return { combatText: 'all', cameraShake: false, theme: 'dark' }; }
+  } catch { return { combatText: 'all', cameraShake: false, combatSound: true, theme: 'dark' }; }
 }
 const displaySettings = readDisplaySettings();
+combatAudio.setMuted(!displaySettings.combatSound);
+const unlockCombatAudio=()=>{
+  if(ready&&displaySettings.combatSound&&combatAudio.context?.state!=='running')void combatAudio.unlock();
+};
+document.addEventListener('pointerdown',unlockCombatAudio,{passive:true});
+document.addEventListener('keydown',unlockCombatAudio);
 function setUiTheme(next, { animate = true, persistPref = true } = {}) {
   const theme = applyTheme(next, { animate });
   displaySettings.theme = theme;
@@ -809,7 +817,7 @@ function renderUI() {
   const encounter = state.maps[mapId], bossKind = MAPS[mapId].monster;
   const boss = MAPS[mapId].boss && encounter.monsters.find(m => m.kind === bossKind);
   $('boss-status').hidden = !boss || !state.characters.some(c => c.mapId === mapId);
-  if (!$('boss-status').hidden) html('boss-status', `<div class="boss-name">${boss.hp > 0 ? MONSTERS[bossKind].name : 'Expedition cleared'}</div><div class="progress"><i style="width:${Math.max(0,boss.hp) / monsterMaxHp(boss) * 100}%"></i></div><p>${encounter.telegraph ? castWarning(encounter.telegraph) : boss.hp > 0 ? `${number(boss.hp)} / ${number(monsterMaxHp(boss))} HP · Real-time encounter` : 'Your reward is waiting in shared storage.'}</p>`);
+  if (!$('boss-status').hidden) html('boss-status', `<div class="boss-name">${boss.hp > 0 ? MONSTERS[bossKind].name : 'Expedition cleared'}</div><div class="progress"><i style="width:${Math.max(0,boss.hp) / monsterMaxHp(boss) * 100}%"></i></div><p>${encounter.telegraph ? castWarning(encounter.telegraph) : boss.hp > 0 ? `${number(boss.hp)} / ${number(monsterMaxHp(boss))} HP · Real-time encounter` : `Returns in ${duration(Math.ceil(encounter.bossRespawnRemaining || 0))} of active play. Rewards were added to storage.`}</p>`);
 }
 function castWarning(cast) {
   // A field MVP's telegraphed zone is written by the same channel as a dedicated
@@ -2876,10 +2884,17 @@ function settings() {
     </button>
   </div>
   <h3>Save data</h3>
-  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button><button data-modal-action="logout">Log out</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>T</b> · Retreat</span><span><b>1–4 / F1–F4</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>When the game tab is hidden or closed, ordinary farming is calculated on return from your last checkpoint, for up to four hours. It uses your teams’ actual combat rules, supplies, and tactics. Defeated characters stop earning; select one and choose Revive in the Party tab to revive in place for free. During MVP fights, manual revives have a provisional 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div>${gmAccount ? `<h3>Developer tools</h3><p>GM tools are a testing playground: a command console (top-bar GM button or <code>\`</code>) plus the full panel — max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are available because this account carries the GM flag.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM console' : 'Open GM tools'}</button></div>` : ''}
+  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button><button data-modal-action="logout">Log out</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label><label><input type="checkbox" id="combat-sound"> Combat sound</label></div><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>T</b> · Retreat</span><span><b>1–4 / F1–F4</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>When the game tab is hidden or closed, ordinary farming is calculated on return from your last checkpoint, for up to four hours. It uses your teams’ actual combat rules, supplies, and tactics. Defeated characters stop earning; select one and choose Revive in the Party tab to revive in place for free. During MVP fights, manual revives have a provisional 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div>${gmAccount ? `<h3>Developer tools</h3><p>GM tools are a testing playground: a command console (top-bar GM button or <code>\`</code>) plus the full panel — max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are available because this account carries the GM flag.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM console' : 'Open GM tools'}</button></div>` : ''}
   <h3>Start over</h3><button class="danger-button" data-modal-action="reset" style="padding:10px 15px">Start a new save…</button>`, 'SETTINGS & FIELD GUIDE');
   $('combat-text').value = displaySettings.combatText;
   $('combat-shake').checked = displaySettings.cameraShake;
+  $('combat-sound').checked = displaySettings.combatSound;
+  $('combat-sound').onchange=()=>{
+    displaySettings.combatSound=$('combat-sound').checked;
+    combatAudio.setMuted(!displaySettings.combatSound);
+    unlockCombatAudio();
+    try { localStorage.setItem(DISPLAY_KEY, JSON.stringify(displaySettings)); } catch {}
+  };
   const saveDisplay = () => {
     displaySettings.combatText = $('combat-text').value;
     displaySettings.cameraShake = $('combat-shake').checked;
@@ -3975,6 +3990,7 @@ function frame(now) {
     renderer.lockedEnemyId=locked&&locked.mapId===renderer.mapId&&state.characters.some(c=>
       selected.has(c.id)&&c.mapId===locked.mapId&&c.hp>0&&c.order!=='retreat'&&manualEnemyLock.ids.has(c.id))?locked.id:null;
     renderer.draw(state, selected, hovered, accumulator, preview && { ...preview, radius: Number(radiusControl.value) }, elapsed);
+    if(!mapTransition)combatAudio.observe(state,renderer.mapId);
     if (mapTransition || now - lastMinimap >= 100) {
       renderer.drawMinimap($('minimap'), state, selected);
       if (modal.open && $('expanded-minimap')) renderer.drawMinimap($('expanded-minimap'),state,selected);

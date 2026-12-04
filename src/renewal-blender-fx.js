@@ -1,11 +1,11 @@
-// Preview-only original sprite sheets rendered in Blender. Mechanics, timing
+// Original sprite sheets rendered in Blender. Mechanics, timing
 // of the actual cast, damage UI, and sound are still taken from the game.
 import routes from './renewal-blender-fx-catalog.json' with {type:'json'};
 export const RENEWAL_BLENDER_FX = Object.freeze(routes);
 const loaded=new Map();
 export async function loadRenewalBlenderFx(id) {
   const cue=RENEWAL_BLENDER_FX[id];
-  if(!cue)return null;
+  if(!cue||typeof Image!=='function')return null;
   if(!loaded.has(id)){
     const image=new Image();
     image.src='/assets/renewal-blender/'+cue.name+'.webp';

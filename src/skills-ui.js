@@ -8,6 +8,7 @@ import {
 } from './data.js';
 import {playerBuildGuide} from './build-guides.js';
 import SKILL_ICON_MAP from './skill-icons.json' with { type: 'json' };
+import RENEWAL_ICON_REUSE from './renewal-icon-reuse.json' with { type: 'json' };
 
 // Plain-language names for every flourish the renderer can draw.
 export const FX_LABELS = {
@@ -99,12 +100,21 @@ export function skillGate(c, id) {
 // Skill icons are the original Ragnarok Online client icons, imported as PNGs
 // by scripts/import_skill_icons.py and routed through src/skill-icons.json + index.json.
 export const SKILL_ICON_ROUTES = {};
+const reusedIcons=new Set();
 export function setSkillIconRoutes(routes = SKILL_ICON_MAP) {
   for (const key of Object.keys(SKILL_ICON_ROUTES)) delete SKILL_ICON_ROUTES[key];
+  reusedIcons.clear();
   const merged = { ...SKILL_ICON_MAP, ...(routes || {}) };
   for (const [id, file] of Object.entries(merged)) {
     if (SKILLS[id] && file) {
       SKILL_ICON_ROUTES[id] = file.startsWith('/') ? file : '/assets/skill-icons/' + file + '.png';
+    }
+  }
+  // These are real client assets reused for new skills whose exact icons have
+  // not been verified yet. An actual per-skill route always takes precedence.
+  for(const [id,donor] of Object.entries(RENEWAL_ICON_REUSE)){
+    if(SKILLS[id]&&!SKILL_ICON_ROUTES[id]&&SKILL_ICON_ROUTES[donor]){
+      SKILL_ICON_ROUTES[id]=SKILL_ICON_ROUTES[donor];reusedIcons.add(id);
     }
   }
 }
@@ -121,7 +131,7 @@ export function skillIcon(id, { size = 'sm', className = '' } = {}) {
   const art = SKILL_ICON_ROUTES[id];
   const tile = `<span class="skill-icon skill-icon-${esc(size)} ${className}" data-fx="${esc(fx)}" data-icon="${esc(def.icon)}" aria-hidden="true"></span>`;
   if (!art) return tile;
-  return `<span class="skill-icon skill-icon-${esc(size)} skill-icon-art ${className}" data-fx="${esc(fx)}" data-icon="${esc(def.icon)}" aria-hidden="true"><img src="${esc(art)}" alt="" width="24" height="24" loading="lazy" decoding="async"></span>`;
+  return `<span class="skill-icon skill-icon-${esc(size)} skill-icon-art ${className}"${reusedIcons.has(id)?' data-icon-source="reused"':''} data-fx="${esc(fx)}" data-icon="${esc(def.icon)}" aria-hidden="true"><img src="${esc(art)}" alt="" width="24" height="24" loading="lazy" decoding="async"></span>`;
 }
 
 const pips = (rank, max) => `<span class="skill-pips" aria-label="${rank} of ${max}">${Array.from({ length: Math.min(max, 10) }, (_, i) => `<i class="${i < rank ? 'on' : ''}"></i>`).join('')}${max > 10 ? `<b>${rank}/${max}</b>` : ''}</span>`;

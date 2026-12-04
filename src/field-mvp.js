@@ -1,9 +1,7 @@
 // Field MVP encounter registry.
 //
 // This module declares identities, placements and engagement consent rules.
-// All ten have authentic art and authored stats. Normal saves still have the
-// default-closed FIELD_MVP_SPAWN_GATE; art-ready fixtures and explicitly
-// enabled research encounters share the live simulation and reward code.
+// All ten authentic-art encounters share the live simulation and reward code.
 // Placements follow docs/balance/MVP-PLACEMENT-PROPOSAL.md. `roMap` records the
 // source Ragnarok map the placement is derived from; `placement` says whether
 // that is an exact match or an adaptation, because the versions disagree.
@@ -14,12 +12,19 @@ export function fieldMvpAllows(m, c) {
   return !m?.isFieldMvp || Boolean(c && c.mapId === m.mapId && m.mvpParticipants?.includes(c.id));
 }
 
-// Provisional respawn window for a defeated field MVP, in seconds. This is a
-// bounded local value chosen to sit above the rewarded-clear window so a kill
-// cannot be re-farmed for a second payout; it is NOT an observed Ragnarok
-// respawn timer and must be replaced by tuned, documented data.
-export const FIELD_MVP_RESPAWN_SECONDS = 900;
-
+// Both field and dedicated MVPs return after 15–45 minutes of active play.
+// The minimum remains above the owner-local field payout cooldown.
+export const FIELD_MVP_RESPAWN_SECONDS = 15 * 60;
+export const MVP_RESPAWN_MAX_SECONDS = 45 * 60;
+export function sampleMvpRespawn(seed, identity, defeatNumber) {
+  // Domain-separated deterministic draw; never advance the gameplay/loot RNG.
+  let n=((seed>>>0)^Math.imul(defeatNumber,0x9e3779b1)^0x75e369a1)>>>0;
+  for(const ch of identity)n=Math.imul(n^ch.charCodeAt(0),0x01000193);
+  n=Math.imul(n^(n>>>16),0x7feb352d);
+  n=Math.imul(n^(n>>>15),0x846ca68b);
+  const roll=((n^(n>>>16))>>>0)/0x100000000;
+  return FIELD_MVP_RESPAWN_SECONDS+Math.floor(roll*(MVP_RESPAWN_MAX_SECONDS-FIELD_MVP_RESPAWN_SECONDS+1));
+}
 export const FIELD_MVP_ENCOUNTERS = Object.freeze({
   goldenThiefBug: Object.freeze({
     id: 'goldenThiefBug', name: 'Golden Thief Bug', mapId: 'prontera-culvert-4f',

@@ -41,5 +41,5 @@ test('native Phreeoni arena keeps the original boss, retinue and encounter lifec
  advance(s,3);
  assert.ok(s.characters.every(c=>c.mapId===null));
  assert.equal(command(s,{type:'deploy',ids,mapId:id}),null);
- assert.equal(s.maps[id].bossDefeated,false);
+ assert.equal(s.maps[id].bossDefeated,true,'returning early does not bypass the respawn timer');
 });
