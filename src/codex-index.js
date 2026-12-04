@@ -1,0 +1,91 @@
+import {CARDS,EQUIPMENT,GEAR_ITEMS,GEAR_SLOTS,ITEMS,MONSTERS,ORE_INFO,PLACED_CARDS,PLACED_MONSTERS,gearIconPath,supplyIconPath} from './data.js';
+
+const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const normalize=value=>String(value??'').normalize('NFKD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').toLowerCase().trim();
+const pageSize=18;
+const placedCards=new Set(PLACED_CARDS);
+const gearLabels={atk:'ATK',matk:'MATK',def:'DEF',mdef:'MDEF',hp:'HP',sp:'SP',crit:'CRIT',range:'Range'};
+const gearDescription=item=>[
+  Object.entries(gearLabels).filter(([key])=>Number.isFinite(item[key])&&item[key]!==0).map(([key,label])=>`${item[key]} ${label}`).join(' · '),
+  [item.equipLevel&&`Base Lv. ${item.equipLevel}`,Number.isInteger(item.slots)&&`${item.slots} socket${item.slots===1?'':'s'}`,item.refineable&&'Refineable'].filter(x=>x!==false&&x!==undefined&&x!==0).join(' · '),
+].filter(Boolean).join(' / ');
+
+const materials=new Map();
+for (const id of PLACED_MONSTERS) {
+  const monster=MONSTERS[id];
+  if(!monster?.material) continue;
+  if(!materials.has(monster.material)) materials.set(monster.material,[]);
+  materials.get(monster.material).push(monster.name);
+}
+
+const entries=[
+  ...Object.entries(CARDS).map(([id,card])=>({id,group:'cards',name:card.name,kind:card.slotLabel||'Card',
+    icon:card.art||card.icon,art:Boolean(card.art),detail:card.description,
+    source:placedCards.has(id)&&MONSTERS[id]?`Field source: ${MONSTERS[id].name}`:null,available:placedCards.has(id)})),
+  ...Object.entries(GEAR_ITEMS).map(([id,item])=>({id,group:'items',name:item.name,kind:item.kind||GEAR_SLOTS[item.slot]||'Equipment',
+    icon:gearIconPath(item),detail:gearDescription(item),roId:item.roId,record:'items'})),
+  ...Object.entries(ITEMS).map(([id,item])=>({id,group:'items',name:item.name,kind:item.type?item.type[0].toUpperCase()+item.type.slice(1):'Supply',
+    icon:supplyIconPath(item.roId),detail:item.description||ORE_INFO[item.name]?.description||
+      (item.hp?`Restores ${item.hp} HP`:item.sp?`Restores ${item.sp} SP`:null),roId:item.roId})),
+  ...Object.entries(EQUIPMENT).map(([id,item])=>({id,group:'items',name:item.name,kind:'Relic',detail:item.description})),
+  ...[...materials].filter(([name])=>!Object.values(ITEMS).some(item=>item.name===name)).map(([name,sources])=>({id:name,group:'items',name,kind:'Field material',
+    icon:supplyIconPath(name),detail:'Crafting material',source:`Field source: ${sources.join(', ')}`})),
+].sort((a,b)=>a.name.localeCompare(b.name)||a.kind.localeCompare(b.kind)||a.id.localeCompare(b.id));
+for(const entry of entries) entry.search=normalize([entry.name,entry.kind,entry.roId,entry.id,entry.source].filter(Boolean).join(' '));
+
+export function codexIndexPage(query='', group='all', page=0) {
+  const tokens=normalize(query).split(' ').filter(Boolean);
+  const matches=entries.filter(entry=>(group==='all'||entry.group===group)&&tokens.every(token=>entry.search.includes(token)));
+  const pages=Math.ceil(matches.length/pageSize);
+  const current=Math.max(0,Math.min(pages-1,Math.floor(page)||0));
+  return {entries:matches.slice(current*pageSize,(current+1)*pageSize),total:matches.length,page:current,pages};
+}
+
+const groups=[['all','All'],['items','Items'],['cards','Cards']];
+function indexResults(records, view) {
+  const result=codexIndexPage(view.query,view.group,view.page);
+  view.page=result.page;
+  const tiles=result.entries.map(entry=>{
+    const isCard=entry.group==='cards';
+    const known=isCard?records.cards?.[entry.id]:entry.record?records[entry.record]?.[entry.id]:null;
+    return `<article class="codex-index-entry${entry.art?' has-card-art':''}">
+      <div class="codex-index-art">${entry.icon?`<img src="${esc(entry.icon)}" alt="" loading="lazy">`:'<span aria-hidden="true">◇</span>'}</div>
+      <div class="codex-index-info"><small>${esc(entry.kind)}</small><strong>${esc(entry.name)}</strong>
+        ${entry.detail?`<p>${esc(entry.detail)}</p>`:''}
+        ${entry.source?`<small>${esc(entry.source)}</small>`:''}
+        ${entry.roId?`<small>Item ID ${esc(entry.roId)}</small>`:''}
+        ${isCard&&!entry.available?'<small>Not in the current field drop list.</small>':''}
+        ${isCard||entry.record?`<span class="codex-index-status${known?' is-recorded':''}">${known?'Discovered':'Not discovered'}</span>`:''}</div></article>`;
+  }).join('');
+  return `<p class="codex-index-count" role="status">${result.total?`${result.page*pageSize+1}–${result.page*pageSize+result.entries.length} of ${result.total} entries`:'No entries match your search.'}</p>
+    ${tiles?`<div class="codex-index-results">${tiles}</div>`:''}
+    ${result.pages>1?`<nav class="codex-index-pages" aria-label="Reference index pages"><button type="button" data-codex-index-page="-1" ${result.page===0?'disabled':''}>Previous</button><span>Page ${result.page+1} of ${result.pages}</span><button type="button" data-codex-index-page="1" ${result.page+1>=result.pages?'disabled':''}>Next</button></nav>`:''}`;
+}
+
+export function codexIndexMarkup(records,view) {
+  return `<section class="codex-section codex-index" id="codex-index">
+    <h3><span>Item &amp; Card Index</span><small>Reference</small></h3>
+    <p class="codex-index-intro">Look up named items and cards, including ones you haven’t collected. Looking something up does not unlock it in Discover.</p>
+    <div class="codex-index-controls"><label for="codex-index-query">Find an item or card<input id="codex-index-query" type="search" value="${esc(view.query)}" placeholder="Try Scorpion Card or Oridecon" autocomplete="off"></label>
+      <div class="codex-index-filters" role="group" aria-label="Reference entry type">${groups.map(([id,label])=>`<button type="button" data-codex-index-group="${id}" aria-pressed="${view.group===id}">${label}</button>`).join('')}</div></div>
+    <div data-codex-index-results>${indexResults(records,view)}</div></section>`;
+}
+
+export function mountCodexIndex(root,records,view) {
+  const results=root.querySelector('[data-codex-index-results]');
+  const search=root.querySelector('#codex-index-query');
+  const render=()=>{results.innerHTML=indexResults(records,view);};
+  search.addEventListener('input',()=>{view.query=search.value;view.page=0;render();});
+  root.addEventListener('click',event=>{
+    const group=event.target.closest('[data-codex-index-group]');
+    if(group){
+      view.group=group.dataset.codexIndexGroup;view.page=0;
+      root.querySelectorAll('[data-codex-index-group]').forEach(button=>button.setAttribute('aria-pressed',String(button===group)));
+      render();return;
+    }
+    const button=event.target.closest('[data-codex-index-page]');
+    if(!button||button.disabled)return;
+    view.page+=Number(button.dataset.codexIndexPage);
+    render();search.focus({preventScroll:true});search.scrollIntoView({block:'nearest'});
+  });
+}

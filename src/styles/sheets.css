@@ -4881,3 +4881,180 @@ button.atlas-map:hover { transform:translateY(-2px); background-color:var(--surf
   .atlas-map-note { display:none; }
 }
 @media (prefers-reduced-motion:reduce) { button.atlas-map { transition:none; } }
+
+/* Character dossiers: one stable shell, one scroll surface, five focused views. */
+.character-dialog[open] {
+  --dossier-line: color-mix(in srgb, var(--info) 25%, var(--border-subtle));
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(920px, calc(100vw - 32px));
+  height: min(820px, 88dvh);
+  max-height: 88dvh;
+  overflow: hidden;
+  padding: 18px 22px 16px;
+  border-top-color: var(--dossier-line);
+}
+.character-dialog > :not(#modal-body) { flex: none; }
+.character-dialog > .modal-top { min-height: 36px; margin: 0; gap: 12px; }
+.character-dialog #modal-eyebrow { color: var(--info); }
+.character-dialog #modal-close { width: 36px; height: 36px; padding: 0; flex: none; }
+.character-dialog #modal-title { margin: 4px 0 12px; line-height: 1.12; }
+.character-dialog #modal-hub-tabs:empty { display: none; }
+.character-dialog #modal-body {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+}
+.character-dialog .character-sheet-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  flex: none;
+  gap: 4px;
+  padding: 4px;
+  margin: 0 0 12px;
+  border-color: var(--dossier-line);
+}
+.character-dialog .character-sheet-tabs button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 5px 3px;
+  min-width: 0;
+  font-size: 12px;
+}
+.character-dialog .sheet-tab-icon { font-size: 15px; line-height: 1; color: var(--info); }
+.character-dialog .character-sheet-tabs [aria-current] .sheet-tab-icon { color: inherit; }
+.character-dialog :is(.character-sheet-tabs button,.sheet-page):focus-visible {
+  outline: 2px solid var(--info);
+  outline-offset: -2px;
+}
+.character-dialog .sheet-page {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 1px 5px max(10px, env(safe-area-inset-bottom)) 1px;
+}
+.character-dialog .sheet-page > :first-child { margin-top: 0; }
+.character-dialog .sheet-page > :is(p,.sheet-gear-lead) {
+  padding: 10px 13px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+}
+.character-dialog .sheet-profile { border-color: var(--dossier-line); }
+.character-dialog .sheet-profile p, .character-dialog .sheet-gear-lead p { margin: 0; }
+.character-dialog .sheet-vitals > div { min-width: 0; overflow-wrap: anywhere; min-height: 64px; }
+.character-dialog .sheet-vitals dt { text-transform: uppercase; letter-spacing: .06em; }
+
+.character-dialog .sheet-skill-lead {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: center;
+  gap: 11px 14px;
+  padding: 13px;
+  margin-bottom: 12px;
+  border: 1px solid var(--dossier-line);
+  border-radius: var(--radius-md);
+  background: radial-gradient(ellipse at left top,var(--info-soft),transparent 84%),var(--surface-card);
+}
+.character-dialog .sheet-skill-identity { display: flex; align-items: center; min-width: 0; gap: 12px; }
+.character-dialog .sheet-skill-identity h3 { font-size: 21px; margin: 2px 0; }
+.character-dialog .sheet-skill-identity p { margin: 0; overflow-wrap: anywhere; }
+.character-dialog .sheet-skill-identity .skill-icon { width: 48px; height: 48px; }
+.character-dialog .skill-icon-art img { width: 100%; height: 100%; object-fit: contain; }
+.character-dialog .sheet-skill-points {
+  min-width: 76px;
+  text-align: center;
+  display: grid;
+  gap: 2px;
+  padding: 6px 9px;
+  border: 1px solid var(--dossier-line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-inset);
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+.character-dialog .sheet-skill-points strong { color: var(--info); font-size: 21px; line-height: 1; }
+.character-dialog .sheet-skill-metrics {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(108px,100%),1fr));
+  gap: 6px;
+  margin: 0;
+}
+.character-dialog .sheet-skill-metrics > div {
+  min-width: 0;
+  padding: 6px 8px;
+  background: var(--surface-inset);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+}
+.character-dialog .sheet-skill-metrics dt { color: var(--muted); font-size: 10px; }
+.character-dialog .sheet-skill-metrics dd { margin: 3px 0 0; color: var(--text); font-size: 12px; font-weight: 700; }
+.character-dialog .sheet-combo { display: grid; gap: 10px; }
+.character-dialog .combo-planner { margin: 0; padding: 11px; border-color: var(--dossier-line); }
+.character-dialog .combo-planner-head { margin-bottom: 8px; }
+.character-dialog .combo-planner-head strong { font-size: 14px; }
+.character-dialog .combo-planner-head p { margin: 2px 0 0; }
+.character-dialog .combo-planner-controls :is(button,label) { min-height: 32px; }
+.character-dialog .combo-slot-grid { gap: 7px; grid-auto-rows: 1fr; }
+.character-dialog .combo-slot-card { min-height: 70px; justify-content: center; }
+.character-dialog .combo-slot-pick { min-height: 31px; }
+.character-dialog .combo-slot-btns .icon-btn { min-width: 25px; height: 24px; }
+.character-dialog .combo-slot-info strong, .character-dialog .combo-slot-info small {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.character-dialog .sheet-skill-flourish { margin: 10px 0 0; }
+.character-dialog .sheet-skill-section {
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--surface-card);
+  padding: 10px 12px;
+  margin-top: 10px;
+}
+.character-dialog .sheet-skill-section > h3 { margin: 0 0 8px; }
+.character-dialog .skill-nodes { grid-template-columns: repeat(auto-fit,minmax(min(160px,100%),1fr)); }
+.character-dialog .detail-actions:empty { display: none; }
+.character-dialog .attribute-rows { display: grid; gap: 6px; margin-block: 10px; }
+.character-dialog .ro-stat-row {
+  align-items: center;
+  min-width: 0;
+  padding: 9px 11px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+}
+.character-dialog .stat-stepper { flex: none; }
+.character-dialog .choice-card { min-width: 0; overflow-wrap: anywhere; }
+.character-dialog .choice-card :is(p,strong) { line-height: 1.4; }
+@media (max-width: 720px) {
+  .character-dialog[open] {
+    width: 100%;
+    height: min(740px, 89dvh);
+    max-height: 89dvh;
+    padding: 10px 10px 10px;
+  }
+  .character-dialog .character-sheet-tabs button { flex-direction: column; min-height: 44px; gap: 2px; font-size: 10px; }
+  .character-dialog .sheet-page { scrollbar-gutter: auto; padding-right: 1px; }
+  .character-dialog .sheet-vitals { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .character-dialog .sheet-skill-lead { padding: 9px; gap: 8px; }
+  .character-dialog .sheet-skill-identity { gap: 8px; }
+  .character-dialog .sheet-skill-identity .skill-icon { width: 38px; height: 38px; }
+  .character-dialog .sheet-skill-points { min-width: 65px; padding-inline: 5px; }
+  .character-dialog .sheet-skill-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .character-dialog .combo-slot-card { padding-inline: 5px; }
+  .character-dialog .combo-slot-btns .icon-btn { min-width: 32px; height: 32px; }
+  .character-dialog .ro-stat-row { flex-wrap: wrap; }
+}
+/* Put the full-sheet entry above the long list where mobile chrome can obscure the footer. */
+.workspace-skill-actions { display:flex; justify-content:flex-end; margin-bottom:7px; }
+.workspace-skill-actions button { min-height:36px; }

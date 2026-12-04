@@ -1,3 +1,4 @@
+import { POTIONS, POTION_BANK_CAP, POTION_CARRY_CAP, potionCarry, migratePotionCarry } from './potions.js';
 import {MINIBOSS_RESPAWN_SECONDS} from './field-respawn.js';
 import {areaSlotPoint,huntSlotCount,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION,isNativeSection,migrateNativeSections} from './native-section-save.js';
@@ -8,7 +9,7 @@ import { fieldMvpLedgerIsSane } from './field-mvp-rewards.js';
 import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
 import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
-import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, REGULAR_COMBAT_REVISION, priorMonsterMaxHp, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
+import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, bountyGoal, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, REGULAR_COMBAT_REVISION, priorMonsterMaxHp, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
 import { availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, ensureAreaDensity, areaMobDefaults, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
@@ -64,7 +65,7 @@ export function validateState(s) {
   if (s.bounties === undefined) { s.bounties = s.bounty ? [s.bounty] : []; }
   delete s.bounty;
   valid(Array.isArray(s.bounties) && s.bounties.length <= 3 && new Set(s.bounties.map(b => b.id)).size === s.bounties.length);
-  for (const contract of s.bounties) valid(own(BOUNTIES, contract.id) && Number.isInteger(contract.kills) && finite(contract.kills, 0, BOUNTIES[contract.id].count));
+  for (const contract of s.bounties) valid(own(BOUNTIES, contract.id) && (contract.goal === undefined || contract.goal === BOUNTIES[contract.id].count) && Number.isInteger(contract.kills) && finite(contract.kills, 0, bountyGoal(contract)));
   valid(s.progressionVersion === undefined || s.progressionVersion === 1);
   const migrateProgression = s.progressionVersion === undefined;
   valid(s.fieldMinibossVersion === undefined || s.fieldMinibossVersion === 1);
@@ -361,7 +362,18 @@ export function validateState(s) {
   if(s.inventory.items===undefined)s.inventory.items={};
   valid(s.inventory.items&&typeof s.inventory.items==='object'&&!Array.isArray(s.inventory.items));
   for(const id of Object.keys(ITEMS))s.inventory.items[id]??=0;
-  for(const [id,count] of Object.entries(s.inventory.items))valid(own(ITEMS,id)&&Number.isSafeInteger(count)&&finite(count,0,10000));
+  for(const [id,count] of Object.entries(s.inventory.items))valid(own(ITEMS,id)&&Number.isSafeInteger(count)&&finite(count,0,own(POTIONS,id)?POTION_BANK_CAP:10000));
+  for(const c of s.characters) {
+    valid(Number.isSafeInteger(c.potions));
+    if(c.potionStock!==undefined) {
+      valid(c.potionStock&&typeof c.potionStock==='object'&&!Array.isArray(c.potionStock));
+      for(const [id,count] of Object.entries(c.potionStock))valid(id!=='red_potion'&&own(POTIONS,id)&&Number.isSafeInteger(count)&&finite(count,0,POTION_CARRY_CAP));
+      valid(potionCarry(c,'hp')<=POTION_CARRY_CAP&&potionCarry(c,'sp')<=POTION_CARRY_CAP);
+    }
+  }
+  migratePotionCarry(s);
+  valid(s.inventory.items.red_potion<=POTION_BANK_CAP);
+
   if(s.inventory.gear===undefined)s.inventory.gear={};
   valid(s.inventory.gear&&typeof s.inventory.gear==='object'&&!Array.isArray(s.inventory.gear));
   for(const [id,count] of Object.entries(s.inventory.gear))valid(own(GEAR_ITEMS,id)&&Number.isSafeInteger(count)&&finite(count,0,10000));
@@ -446,7 +458,7 @@ export function validateState(s) {
     const jobBefore = starters.length === 2 && starters.every(c => c.job !== 'novice');
     const partyBefore = s.parties.some(p => {
       const members = s.characters.filter(c => c.partyId === p.id);
-      return members.length >= 2 && members.every(c => c.potions >= 5);
+      return members.length >= 2 && members.every(c => potionCarry(c,'hp') >= 5);
     });
     let step = Number(deployedBefore);
     if (step >= 1 && readyBefore) step = 2;

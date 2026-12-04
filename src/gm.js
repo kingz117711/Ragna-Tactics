@@ -1,3 +1,4 @@
+import { POTION_CARRY_CAP, potionCarry } from './potions.js';
 // GM tools: a development playground for exercising everything the game can do
 // without grinding for it. Every function here is a *pure state mutation* — it
 // runs inside `command()` like any other order, so a GM action is validated,
@@ -79,7 +80,7 @@ export function grantMaterials(s) {
   return null;
 }
 export function restockPotions(s) {
-  for (const c of s.characters) c.potions = 100;
+  for (const c of s.characters) c.potions += Math.max(0, POTION_CARRY_CAP - potionCarry(c,'hp'));
   log(s, 'GM: every adventurer carries 100 potions.');
   return null;
 }

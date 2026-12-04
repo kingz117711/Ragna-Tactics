@@ -1,0 +1,50 @@
+import {test,expect} from '@playwright/test';
+import {createGame} from '../../src/sim.js';
+import {encodeSave} from '../../src/persistence.js';
+
+for(const width of [390,1440]){
+  test(`Codex keeps collection shadows and has a searchable reference at ${width}px`,async({page})=>{
+    const state=createGame();
+    state.collection.cards.skeleton=1;
+    const errors=[];page.on('pageerror',error=>errors.push(error.message));
+    await page.setViewportSize({width,height:900});
+    await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state));
+    await page.goto('/');
+    await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+    await page.locator('#book-button').click();
+    const modal=page.locator('#modal');
+    await expect(modal.getByRole('button',{name:'Discover',exact:true})).toHaveAttribute('aria-pressed','true');
+    await modal.locator('[data-codex-tab="cards"]').click();
+    const locked=modal.locator('.ro-card-tile.is-unfound').first();
+    await expect(locked).toBeVisible();
+    await expect(locked).toContainText('???');
+    await expect(modal.getByText('Archer Skeleton Card',{exact:true})).toBeVisible();
+    await expect(modal.getByText('Scorpion Card',{exact:true})).toHaveCount(0);
+    await modal.getByRole('button',{name:'Index',exact:true}).click();
+    const query=modal.getByRole('searchbox',{name:'Find an item or card'});
+    await expect(query).toBeVisible();
+    await expect(modal.locator('.codex-index-results')).toHaveCSS('display','grid');
+    await expect(modal.getByRole('status')).toContainText(/1–18 of \d+ entries/);
+    await modal.getByRole('button',{name:'Next',exact:true}).click();
+    await expect(modal.getByRole('status')).toContainText(/19–36 of \d+ entries/);
+    await query.fill('ScOrPiOn   CARD');
+    await expect(query).toBeFocused();
+    const poring=modal.locator('.codex-index-entry').filter({hasText:'Scorpion Card'});
+    await expect(poring.getByText('Scorpion Card',{exact:true})).toBeVisible();
+    await expect(poring).toContainText('Not discovered');
+    await expect(poring).toContainText('Field source: Scorpion');
+    await expect.poll(()=>poring.locator('img').evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
+    await modal.getByRole('button',{name:'Items',exact:true}).click();
+    await expect(modal.getByRole('status')).toHaveText('No entries match your search.');
+    await query.fill('oridecon');
+    await expect(modal.getByText('Oridecon',{exact:true})).toBeVisible();
+    await query.fill('Black Mithril Manteau');
+    await expect(modal.locator('.codex-index-entry').filter({hasText:'Item ID 480439'}).getByText('Black Mithril Manteau',{exact:true})).toBeVisible();
+    await query.fill('<img onerror="alert(1)">');
+    await expect(modal.getByRole('status')).toHaveText('No entries match your search.');
+    await modal.getByRole('button',{name:'Discover',exact:true}).click();
+    await expect(locked).toContainText('???');
+    await expect(modal.getByText('Scorpion Card',{exact:true})).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+}

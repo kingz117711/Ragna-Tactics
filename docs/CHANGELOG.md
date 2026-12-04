@@ -1,5 +1,12 @@
 # Changelog
 
+## Camp and character UI follow-up (draft)
+
+- Keep Forge recipe icons, material counts, and disclosures inside a responsive grid; remove the arrow from the battlefield Bounties label.
+- Keep collection progress and unknown silhouettes in Discover, with a separate searchable and read-only item/card Index.
+- Align Overview, Equipment, Skills & Auto-Combo, Stats, and Job Path in one responsive character-sheet layout.
+- Document the [manual hotbar and party controls proposal](COMBAT-HUD-PROPOSAL.md) without affecting live gameplay.
+
 ## Faster regular respawns and longer miniboss cooldowns
 
 - Regular mobs and elites respawn in 3–6 seconds; field minibosses respawn after five minutes. MVP and dedicated boss rules are unchanged. Old saves keep any cooldown already in progress.
@@ -784,3 +791,17 @@ Doubled all 81 playable dimensions, replaced the ring/grid templates with region
 
 Imported map input preserves the pressed floor through panel changes and resolves
 nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usable.
+
+## Midnight Journal review draft
+
+- Unified dark management colours and modal motion; removed the Atlas double
+  scroll and aligned Field Guide filters.
+- Added paged Camp and Personal Bag lists, a direct Refining view, and paged
+  Pet Kennel. Added tiered shared HP/SP stock and per-adventurer allotment.
+- Added account-based Player Guild separately from Personal Roster, behind a
+  staging Worker/SQL migration. Rebalanced insignias and repeatable posted hunts.
+
+## Refinement bench and insignia preview
+
+- Align the equipment picker and forge bench, with a compact cost grid and default strike/result audio. Gameplay sound settings are a separate follow-up.
+- Preview 23 transparent insignia crops from the owner-supplied sheets: 22 silhouettes from the grey sheet and one circled star for Guard from the dark sheet. Individual 64×64 lossless WebP assets, no source sheets shipped.

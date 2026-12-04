@@ -1,3 +1,4 @@
+import { POTIONS } from './potions.js';
 import {scaleAuthoredField} from './authored-scale.js';
 import {runtimeImportedFields as importedFields, NATIVE_WORLD_EXPANSION} from './native-world-scale.js';
 import { FIELD_MONSTER_TUNING } from './monster-balance.js';
@@ -309,28 +310,28 @@ export function jobChoices(job) {
   return Object.entries(JOBS).filter(([id, data]) => id !== 'novice' && (data.parent || 'novice') === job);
 }
 export const FORGE = {
-  frontier_emblem: { zeny:0, materials:{ Jellopy:28800, Resin:33600, 'Rotten Bandage':25000 } },
-  desert_emblem: { zeny:0, materials:{ 'Scorpion Tail':24000, 'Peco Feather':28000, 'Decayed Nail':24000 } },
-  scholar_emblem: { zeny:0, materials:{ 'Skel-Bone':26000, 'Insect Feeler':26000, 'Rat Tail':24000 } },
-  abyssal_emblem: { zeny:0, materials:{ 'Merman Spear Fragment':24000, 'Ancient Tooth':22000, Fin:26000 } },
-  spirit_emblem: { zeny:0, materials:{ 'Sticky Mucus':26000, 'Black Hair':24000, 'Little Evil Horn':22000 } },
-  palace_emblem: { zeny:0, materials:{ 'Spirit Token':24000, 'Wootan Bark':26000, 'Lotus Hairpin':22000 } },
-  scaraba_emblem: { zeny:0, materials:{ 'Scaraba Horn':24000, 'Scaraba Carapace':22000, 'Dry Sand':26000 } },
-  coastal_emblem: { zeny:0, materials:{ 'Squid Ink':24000, 'Mermaid Heart':26000, 'Crab Shell':22000 } },
-  woodland_emblem: { zeny:0, materials:{ 'Soft Fur':24000, 'Raccoon Leaf':26000, 'Mantis Scythe':22000 } },
-  highland_emblem: { zeny:0, materials:{ 'Mole Whiskers':24000, Lantern:24000, 'Wolf Claw':26000 } },
-  corsair_emblem: { zeny:0, materials:{ Fabric:26000, 'Rotten Scale':22000, 'Siren Locks':22000 } },
-  turtle_emblem: { zeny:0, materials:{ 'Turtle Shell':24000, 'Sea-Otter Fur':26000, 'Kapha Shell':22000 } },
-  pharaoh_emblem: { zeny:0, materials:{ 'Rotten Bandage':24000, 'Shining Scale':26000, 'Nose Ring':22000 } },
-  orc_emblem: { zeny:0, materials:{ 'Orcish Voucher':26000, 'Orc Fang':24000, 'Zenorc Fang':22000 } },
-  clockwork_emblem: { zeny:0, materials:{ 'Clock Hand':26000, 'Cursed Sword Fragment':22000, 'Piece of Cake':24000 } },
-  chivalry_emblem: { zeny:0, materials:{ Reins:24000, 'Chivalry Crest':24000, 'Phantom Shroud':26000 } },
-  skyward_emblem: { zeny:0, materials:{ 'Harpy Feather':26000, Stem:24000, 'Radiant Plume':22000 } },
-  volcanic_emblem: { zeny:0, materials:{ 'Burning Heart':26000, 'Flame Mane':24000, 'Lava Mantle':22000 } },
-  dragon_emblem: { zeny:0, materials:{ 'Dragon Scale':26000, Dragon_Canine:24000, 'Dragon Tooth':22000 } },
-  glacial_emblem: { zeny:0, materials:{ 'Ice Heart':24000, 'Ice Cubic':26000, 'Glacial Heart':22000 } },
-  sanctuary_emblem: { zeny:0, materials:{ 'White Mask':26000, 'Golden Ornament':24000, 'Black Feather':22000 } },
-  laboratory_emblem: { zeny:0, materials:{ 'Laboratory Permit':26000, 'Research Chart':24000, 'Spell Scroll':22000 } },
+  frontier_emblem: { zeny:0, materials:{ Jellopy:24, Resin:16, Fluff:12 } },
+  desert_emblem: { zeny:0, materials:{ 'Scorpion Tail':44, 'Peco Feather':26, 'Decayed Nail':20 } },
+  scholar_emblem: { zeny:0, materials:{ 'Skel-Bone':36, 'Insect Feeler':32, 'Rat Tail':28 } },
+  abyssal_emblem: { zeny:0, materials:{ 'Merman Spear Fragment':115, 'Ancient Tooth':90, Fin:100 } },
+  spirit_emblem: { zeny:0, materials:{ 'Sticky Mucus':120, 'Black Hair':130, 'Little Evil Horn':170 } },
+  palace_emblem: { zeny:0, materials:{ 'Spirit Token':180, 'Wootan Bark':220, 'Lotus Hairpin':180 } },
+  scaraba_emblem: { zeny:0, materials:{ 'Scaraba Horn':140, 'Scaraba Carapace':120, 'Dry Sand':100 } },
+  coastal_emblem: { zeny:0, materials:{ 'Squid Ink':85, 'Mermaid Heart':95, 'Crab Shell':60 } },
+  woodland_emblem: { zeny:0, materials:{ 'Soft Fur':48, 'Raccoon Leaf':62, 'Mantis Scythe':70 } },
+  highland_emblem: { zeny:0, materials:{ 'Mole Whiskers':100, Lantern:115, 'Wolf Claw':75 } },
+  corsair_emblem: { zeny:0, materials:{ Fabric:115, 'Rotten Scale':110, 'Siren Locks':100 } },
+  turtle_emblem: { zeny:0, materials:{ 'Turtle Shell':155, 'Sea-Otter Fur':150, 'Kapha Shell':130 } },
+  pharaoh_emblem: { zeny:0, materials:{ 'Rotten Bandage':230, 'Shining Scale':220, 'Nose Ring':220 } },
+  orc_emblem: { zeny:0, materials:{ 'Orcish Voucher':300, 'Orc Fang':280, 'Zenorc Fang':255 } },
+  clockwork_emblem: { zeny:0, materials:{ 'Clock Hand':370, 'Cursed Sword Fragment':360, 'Piece of Cake':320 } },
+  chivalry_emblem: { zeny:0, materials:{ Reins:450, 'Chivalry Crest':425, 'Phantom Shroud':400 } },
+  skyward_emblem: { zeny:0, materials:{ 'Harpy Feather':440, Stem:360, 'Radiant Plume':410 } },
+  volcanic_emblem: { zeny:0, materials:{ 'Burning Heart':460, 'Flame Mane':520, 'Lava Mantle':550 } },
+  dragon_emblem: { zeny:0, materials:{ 'Dragon Scale':640, Dragon_Canine:640, 'Dragon Tooth':420 } },
+  glacial_emblem: { zeny:0, materials:{ 'Ice Heart':480, 'Ice Cubic':480, 'Glacial Heart':525 } },
+  sanctuary_emblem: { zeny:0, materials:{ 'White Mask':650, 'Golden Ornament':660, 'Black Feather':590 } },
+  laboratory_emblem: { zeny:0, materials:{ 'Laboratory Permit':740, 'Research Chart':780, 'Spell Scroll':820 } },
   reliquary: { zeny:240, materials:{ 'Decayed Nail':8, 'Skel-Bone':5, 'Peco Feather':4 } },
   dune: { zeny: 180, materials: { 'Scorpion Tail': 8, 'Peco Feather': 5, Resin: 4 } },
   iron: { zeny: 75, materials: { Jellopy: 12, Resin: 3 } },
@@ -468,18 +469,26 @@ export function affinityMultiplier(element, kind) {
   return element === AFFINITIES[kind] ? 0.75 : 1;
 }
 export const BOUNTIES = {
-  sluice: { name:'Clear the intake', map:'prontera-culvert', target:'thiefBug', count:12, zeny:180, item:'guard' },
-  tide: { name:'Watch on the tide shelf', map:'byalan-dungeon', target:'obeaune', count:14, zeny:600, item:'guard' },
-  mine: { name:'Reopen the mine railway', map:'mjolnir-dead-pit', target:'skeletonWorker', count:16, zeny:850, item:'iron' },
-  crypt: { name: 'Silence the sentries', map:'payon', target:'skeleton', count:12, zeny:360, item:'guard' },
-  harvest: { name: 'Jellopy harvest', map: 'meadow', target: 'poring', count: 12, zeny: 70, item: 'iron' },
-  timber: { name: 'Willow patrol', map: 'forest', target: 'willow', count: 16, zeny: 160, item: 'guard' },
-  caravan: { name: 'Caravan escort', map: 'morroc', target: 'scorpion', count: 20, zeny: 420, item: 'iron' },
-  graves: { name: 'Clear the graves', map: 'payon', target: 'zombie', count: 15, zeny: 300, item: 'iron' },
-  porings: { name: 'Poring cull', map: 'meadow', target: 'poring', count: 30, zeny: 150, item: 'guard' },
-  herd: { name: 'Stray Peco herd', map: 'morroc', target: 'peco', count: 10, zeny: 260, item: 'iron' },
-  grove: { name: 'Willow grove', map: 'forest', target: 'willow', count: 30, zeny: 420, item: 'guard' },
+  sluice: { name:'Clear the intake', map:'prontera-culvert', target:'thiefBug', count:210, zeny:1300, legacyCount:12, legacyZeny:180, item:'guard' },
+  tide: { name:'Watch on the tide shelf', map:'byalan-dungeon', target:'obeaune', count:280, zeny:2750, legacyCount:14, legacyZeny:600, item:'guard' },
+  mine: { name:'Reopen the mine railway', map:'mjolnir-dead-pit', target:'skeletonWorker', count:300, zeny:3300, legacyCount:16, legacyZeny:850, item:'iron' },
+  crypt: { name: 'Silence the sentries', map:'payon', target:'skeleton', count:230, zeny:1600, legacyCount:12, legacyZeny:360, item:'guard' },
+  harvest: { name: 'Jellopy harvest', map: 'meadow', target: 'poring', count:200, zeny:900, legacyCount:12, legacyZeny:70, item: 'iron' },
+  timber: { name: 'Willow patrol', map: 'forest', target: 'willow', count:200, zeny:1100, legacyCount:16, legacyZeny:160, item: 'guard' },
+  caravan: { name: 'Caravan escort', map: 'morroc', target: 'scorpion', count:250, zeny:2100, legacyCount:20, legacyZeny:420, item: 'iron' },
+  graves: { name: 'Clear the graves', map: 'payon', target: 'zombie', count:220, zeny:1450, legacyCount:15, legacyZeny:300, item: 'iron' },
+  porings: { name: 'Poring cull', map: 'meadow', target: 'poring', count:260, zeny:1250, legacyCount:30, legacyZeny:150, item: 'guard' },
+  herd: { name: 'Stray Peco herd', map: 'morroc', target: 'peco', count:230, zeny:1950, legacyCount:10, legacyZeny:260, item: 'iron' },
+  grove: { name: 'Willow grove', map: 'forest', target: 'willow', count:260, zeny:1700, legacyCount:30, legacyZeny:420, item: 'guard' },
 };
+// Posted hunts accepted before rebalance have no goal. Honor their terms.
+export function bountyGoal(contract) {
+  return contract.goal ?? BOUNTIES[contract.id].legacyCount;
+}
+export function bountyZeny(contract) {
+  const bounty = BOUNTIES[contract.id];
+  return contract.goal === undefined ? bounty.legacyZeny : bounty.zeny;
+}
 export const ATTRIBUTES = {
   str: { name: 'Strength', short: 'STR', effect: 'Melee Status ATK & weapon mastery (secondary for ranged)' },
   agi: { name: 'Agility', short: 'AGI', effect: 'Attack Speed (ASPD up to 192) & FLEE evasion' },
@@ -548,28 +557,28 @@ export function gearVariant(key) {
   return { item, card:card || null, rank:rank === undefined ? 0 : Number(rank) };
 }
 export const EQUIPMENT = {
-  frontier_emblem: { name:'Frontier insignia', atk:20, def:8, refineMaterial:'Oridecon', description:'+20 ATK · +8 DEF · experimental long-term frontier recipe.' },
-  desert_emblem: { name:'Desert sentinel insignia', atk:10, def:20, refineMaterial:'Elunium', description:'+10 ATK · +20 DEF · experimental long-term desert recipe.' },
-  scholar_emblem: { name:'Scholar insignia', atk:4, matk:20, def:8, refineMaterial:'Oridecon', description:'+4 ATK · +20 MATK · +8 DEF · experimental long-term dungeon recipe.' },
-  abyssal_emblem: { name:'Abyssal current insignia', atk:10, matk:16, def:10, refineMaterial:'Oridecon', description:'+10 ATK · +16 MATK · +10 DEF · experimental Byalan recipe.' },
-  spirit_emblem: { name:'Spirit veil insignia', atk:6, matk:20, def:8, refineMaterial:'Oridecon', description:'+6 ATK · +20 MATK · +8 DEF · experimental spirit recipe.' },
-  palace_emblem: { name:'Turtle palace insignia', atk:8, matk:16, def:12, refineMaterial:'Elunium', description:'+8 ATK · +16 MATK · +12 DEF · experimental palace recipe.' },
-  scaraba_emblem: { name:'Scaraba insignia', atk:10, def:20, refineMaterial:'Elunium', description:'+10 ATK · +20 DEF · experimental hive recipe.' },
-  coastal_emblem: { name:'Coastal insignia', atk:14, matk:10, def:8, refineMaterial:'Oridecon', description:'+14 ATK · +10 MATK · +8 DEF · experimental coastal recipe.' },
-  woodland_emblem: { name:'Woodland insignia', atk:18, def:10, refineMaterial:'Oridecon', description:'+18 ATK · +10 DEF · experimental woodland recipe.' },
-  highland_emblem: { name:'Highland insignia', atk:12, def:18, refineMaterial:'Elunium', description:'+12 ATK · +18 DEF · experimental mountain recipe.' },
-  corsair_emblem: { name:'Corsair insignia', atk:20, def:8, refineMaterial:'Oridecon', description:'+20 ATK · +8 DEF · experimental shipwreck recipe.' },
-  turtle_emblem: { name:'Turtle isle insignia', atk:8, def:22, refineMaterial:'Elunium', description:'+8 ATK · +22 DEF · experimental island recipe.' },
-  pharaoh_emblem: { name:'Pharaoh insignia', atk:6, matk:18, def:10, refineMaterial:'Oridecon', description:'+6 ATK · +18 MATK · +10 DEF · experimental pyramid recipe.' },
-  orc_emblem: { name:'Orc warband insignia', atk:22, def:6, refineMaterial:'Oridecon', description:'+22 ATK · +6 DEF · experimental orc recipe.' },
-  clockwork_emblem: { name:'Clockwork insignia', atk:8, matk:18, def:10, refineMaterial:'Oridecon', description:'+8 ATK · +18 MATK · +10 DEF · experimental clock tower recipe.' },
-  chivalry_emblem: { name:'Chivalry insignia', atk:10, def:20, refineMaterial:'Elunium', description:'+10 ATK · +20 DEF · experimental Glast Heim recipe.' },
-  skyward_emblem: { name:'Skyward insignia', atk:20, def:8, refineMaterial:'Oridecon', description:'+20 ATK · +8 DEF · experimental highland recipe.' },
-  volcanic_emblem: { name:'Volcanic insignia', atk:22, def:6, refineMaterial:'Oridecon', description:'+22 ATK · +6 DEF · experimental volcano recipe.' },
-  dragon_emblem: { name:'Dragonward insignia', atk:12, def:18, refineMaterial:'Elunium', description:'+12 ATK · +18 DEF · experimental dragon recipe.' },
-  glacial_emblem: { name:'Glacial insignia', atk:8, matk:16, def:12, refineMaterial:'Elunium', description:'+8 ATK · +16 MATK · +12 DEF · experimental ice recipe.' },
-  sanctuary_emblem: { name:'Sanctuary insignia', atk:6, matk:20, def:8, refineMaterial:'Oridecon', description:'+6 ATK · +20 MATK · +8 DEF · experimental sanctuary recipe.' },
-  laboratory_emblem: { name:'Laboratory insignia', atk:10, matk:18, def:8, refineMaterial:'Oridecon', description:'+10 ATK · +18 MATK · +8 DEF · experimental laboratory recipe.' },
+  frontier_emblem: { name:'Frontier insignia', atk:8, matk:5, def:5, refineMaterial:'Oridecon', description:'+8 ATK · +5 MATK · +5 DEF' },
+  desert_emblem: { name:'Desert sentinel insignia', atk:9, matk:3, def:10, hp:30, refineMaterial:'Elunium', description:'+9 ATK · +3 MATK · +10 DEF · +30 Max HP' },
+  scholar_emblem: { name:'Scholar insignia', atk:5, matk:12, def:6, skill:4, refineMaterial:'Oridecon', description:'+5 ATK · +12 MATK · +6 DEF · +4 Skill Power' },
+  abyssal_emblem: { name:'Abyssal current insignia', atk:11, matk:20, def:10, skill:8, refineMaterial:'Oridecon', description:'+11 ATK · +20 MATK · +10 DEF · +8 Skill Power' },
+  spirit_emblem: { name:'Spirit veil insignia', atk:10, matk:25, def:12, skill:14, refineMaterial:'Oridecon', description:'+10 ATK · +25 MATK · +12 DEF · +14 Skill Power' },
+  palace_emblem: { name:'Turtle palace insignia', atk:12, matk:23, def:18, hp:75, skill:9, refineMaterial:'Elunium', description:'+12 ATK · +23 MATK · +18 DEF · +75 Max HP · +9 Skill Power' },
+  scaraba_emblem: { name:'Scaraba insignia', atk:13, matk:8, def:23, hp:90, refineMaterial:'Elunium', description:'+13 ATK · +8 MATK · +23 DEF · +90 Max HP' },
+  coastal_emblem: { name:'Coastal insignia', atk:14, matk:15, def:9, skill:6, refineMaterial:'Oridecon', description:'+14 ATK · +15 MATK · +9 DEF · +6 Skill Power' },
+  woodland_emblem: { name:'Woodland insignia', atk:14, matk:5, def:8, skill:3, refineMaterial:'Oridecon', description:'+14 ATK · +5 MATK · +8 DEF · +3 Skill Power' },
+  highland_emblem: { name:'Highland insignia', atk:17, matk:8, def:18, hp:45, refineMaterial:'Elunium', description:'+17 ATK · +8 MATK · +18 DEF · +45 Max HP' },
+  corsair_emblem: { name:'Corsair insignia', atk:21, matk:8, def:10, skill:8, refineMaterial:'Oridecon', description:'+21 ATK · +8 MATK · +10 DEF · +8 Skill Power' },
+  turtle_emblem: { name:'Turtle isle insignia', atk:12, matk:8, def:23, hp:100, refineMaterial:'Elunium', description:'+12 ATK · +8 MATK · +23 DEF · +100 Max HP' },
+  pharaoh_emblem: { name:'Pharaoh insignia', atk:12, matk:28, def:13, skill:12, refineMaterial:'Oridecon', description:'+12 ATK · +28 MATK · +13 DEF · +12 Skill Power' },
+  orc_emblem: { name:'Orc warband insignia', atk:31, matk:6, def:13, skill:10, refineMaterial:'Oridecon', description:'+31 ATK · +6 MATK · +13 DEF · +10 Skill Power' },
+  clockwork_emblem: { name:'Clockwork insignia', atk:23, matk:30, def:16, skill:15, refineMaterial:'Oridecon', description:'+23 ATK · +30 MATK · +16 DEF · +15 Skill Power' },
+  chivalry_emblem: { name:'Chivalry insignia', atk:24, matk:8, def:34, hp:170, refineMaterial:'Elunium', description:'+24 ATK · +8 MATK · +34 DEF · +170 Max HP' },
+  skyward_emblem: { name:'Skyward insignia', atk:34, matk:15, def:16, skill:15, refineMaterial:'Oridecon', description:'+34 ATK · +15 MATK · +16 DEF · +15 Skill Power' },
+  volcanic_emblem: { name:'Volcanic insignia', atk:46, matk:10, def:18, skill:16, refineMaterial:'Oridecon', description:'+46 ATK · +10 MATK · +18 DEF · +16 Skill Power' },
+  dragon_emblem: { name:'Dragonward insignia', atk:30, matk:18, def:38, hp:220, refineMaterial:'Elunium', description:'+30 ATK · +18 MATK · +38 DEF · +220 Max HP' },
+  glacial_emblem: { name:'Glacial insignia', atk:20, matk:42, def:24, hp:110, skill:14, refineMaterial:'Elunium', description:'+20 ATK · +42 MATK · +24 DEF · +110 Max HP · +14 Skill Power' },
+  sanctuary_emblem: { name:'Sanctuary insignia', atk:18, matk:48, def:24, hp:130, skill:20, refineMaterial:'Oridecon', description:'+18 ATK · +48 MATK · +24 DEF · +130 Max HP · +20 Skill Power' },
+  laboratory_emblem: { name:'Laboratory insignia', atk:34, matk:54, def:22, skill:25, refineMaterial:'Oridecon', description:'+34 ATK · +54 MATK · +22 DEF · +25 Skill Power' },
   reliquary: { name:'Payon reliquary', atk:3, def:6, refineMaterial:'Elunium', description:'+3 attack · +6 defense · a feather-bound ward from Payon Cave.' },
   dune: { name: 'Caravan brooch', atk: 6, def: 2, refineMaterial:'Oridecon', description: '+6 attack · +2 defense · forged from Sograt Desert and Payon Forest materials.' },
   training: { name: 'Training weapon', atk: 0, def: 0, description: 'A dependable first companion.' },
@@ -650,7 +659,7 @@ const NORMAL_REFINE_RATES = {1:[0,100,100,100,100,100,100,100,60,40,19],2:[0,100
 export function refineSafeLimit(item){return item?.slot==='weapon'?REFINE_SAFE_LIMIT[item.weaponLevel]??4:REFINE_SAFE_LIMIT.armor;}
 export function refineSuccessPercent(item,currentRefine){const target=currentRefine+1;if(!item?.refineable||target>20||target<1)return 0;if(target<=10)return NORMAL_REFINE_RATES[item.slot==='weapon'?item.weaponLevel:'armor']?.[target]??0;const level=item.slot==='weapon'?item.weaponLevel:'armor';if(target<=14)return level===4||level==='armor'?8:18;if(target<=18)return level===4||level==='armor'?7:17;return level===4||level==='armor'?5:15;}
 export function refineCost(item,currentRefine){if(currentRefine>=10)return{zeny:100000,material:item.slot==='weapon'?'bradium':'carnium',amount:1};if(item.slot!=='weapon')return{zeny:2000,material:'elunium',amount:1};const costs={1:[50,'phracon'],2:[200,'emveretarcon'],3:[5000,'oridecon'],4:[20000,'oridecon']};const[zeny,material]=costs[item.weaponLevel]||costs[4];return{zeny,material,amount:1};}
-export const ITEMS = { red_potion:{name:'Red Potion',type:'consumable',description:'Recover HP when used.',effect:'hp',amount:65,roId:501},blue_potion:{name:'Blue Potion',type:'consumable',description:'Recover SP when used.',effect:'sp',amount:45,roId:505},phracon:{name:'Phracon',type:'refining ore',roId:1010},emveretarcon:{name:'Emveretarcon',type:'refining ore',roId:1011},oridecon:{name:'Oridecon',type:'refining ore',roId:984},elunium:{name:'Elunium',type:'refining ore',roId:985},bradium:{name:'Bradium',type:'refining ore',roId:6224},carnium:{name:'Carnium',type:'refining ore',roId:6223}};
+export const ITEMS = { ...POTIONS,phracon:{name:'Phracon',type:'refining ore',roId:1010},emveretarcon:{name:'Emveretarcon',type:'refining ore',roId:1011},oridecon:{name:'Oridecon',type:'refining ore',roId:984},elunium:{name:'Elunium',type:'refining ore',roId:985},bradium:{name:'Bradium',type:'refining ore',roId:6224},carnium:{name:'Carnium',type:'refining ore',roId:6223}};
 // Field techniques are additional active skills. The existing class build
 // supplies slot one. Each eligible class keeps its techniques after promotion.
 export const FIRST_JOB_KIT = {

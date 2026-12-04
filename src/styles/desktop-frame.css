@@ -1,0 +1,92 @@
+/* Bring the desktop HUD into the neutral charcoal-glass family used by
+   Journal tabs. Only the perimeter chrome changes; leave the field and
+   its canvases out of the selectors, and leave light and compact HUDs alone. */
+@media (min-width: 921px) {
+  :root[data-theme="dark"] :is(.topbar,.sidebar,.navigator-panel,.roster-panel,.bottom-dock) {
+    --frame-rim:#b4c0c94c;
+    --frame-rim-lit:#dce5eb70;
+    --frame-shine:#eff7fd25;
+    --frame-panel:linear-gradient(154deg,#f3f7fd13,transparent 24%,transparent 64%,#dbe9f009 100%),
+      linear-gradient(180deg,#2f3338,#24282d 20%,#1d2126 70%,#25292e);
+    --frame-tray:linear-gradient(175deg,#eef5fa0f,#15181d36 60%,#0e111742);
+    --frame-chip:linear-gradient(175deg,#e3edf01b,#c4d2dd0c 52%,#0a0d1333 100%);
+    --frame-tab:linear-gradient(172deg,#e3eef339,#b9c7d115 74%,#94aec119);
+    --surface-card:#e3edf018;
+    --surface-card-hover:#e3eef32c;
+    --surface-card-active:var(--frame-tab);
+    --border-subtle:var(--frame-rim);
+    --border-strong:var(--frame-rim-lit);
+    --text-secondary:#dde4e9;
+    --muted:#bbc5cd;
+    background:var(--frame-panel);
+    border-color:var(--frame-rim);
+    box-shadow:inset 0 1px var(--frame-shine),inset 0 -1px #0d111883;
+  }
+
+  :root[data-theme="dark"] .topbar {
+    background:linear-gradient(168deg,#c8d9e223,transparent 25%,transparent 77%,#d6e4ed12),
+      linear-gradient(180deg,#34393d,#2b3035 47%,#20242a);
+    box-shadow:inset 0 1px #e6eff532,inset 0 -1px #101319a0,0 3px 12px #10141955;
+  }
+  :root[data-theme="dark"] .sidebar {
+    box-shadow:inset 1px 0 var(--frame-shine),inset -1px 0 #101319a0;
+  }
+  :root[data-theme="dark"] :is(.navigator-panel,.roster-panel) {
+    box-shadow:inset 1px 0 var(--frame-shine),inset 0 1px #eff7fd13;
+  }
+  :root[data-theme="dark"] .bottom-dock {
+    background:linear-gradient(165deg,#eff8ff14,transparent 22%,transparent 76%,#d8e7ee0d),
+      linear-gradient(180deg,#30353a,#272b31 39%,#1e2227);
+    box-shadow:inset 0 1px #eff7fd35,inset 0 -1px #151920bb,0 -3px 16px #11151b44;
+  }
+
+  :root[data-theme="dark"] :is(.topbar .hub-cluster,.bottom-dock .command-tabs,.navigator-panel .minimap-frame) {
+    background:var(--frame-tray);
+    border-color:var(--frame-rim);
+    box-shadow:inset 0 1px #e5eff522,inset 0 -1px #12182055;
+  }
+  :root[data-theme="dark"] :is(
+    .topbar .save-pill,.topbar .currency,.topbar .theme-toggle,.topbar .pod-toggle-btn,
+    .topbar .icon-button,.sidebar .rail-count,.roster-panel .roster-count,
+    .roster-panel .roster-selection .text-button,.bottom-dock .chat-tool,
+    .bottom-dock .command-buttons button,.bottom-dock #auto-battle
+  ) {
+    background:var(--frame-chip);
+    border-color:var(--frame-rim);
+    box-shadow:inset 0 1px #e4edf529;
+  }
+
+  :root[data-theme="dark"] :is(
+    .topbar .hub-cluster .text-button:hover,.topbar .hub-cluster .text-button[aria-expanded="true"],
+    .bottom-dock .command-tabs button[aria-selected="true"],.bottom-dock .chat-tabs button[aria-selected="true"],
+    .roster-panel .roster-selection .text-button[aria-pressed="true"],
+    .bottom-dock #auto-battle[aria-expanded="true"]
+  ) {
+    color:#f9fbfc;
+    background:var(--frame-tab);
+    box-shadow:inset 0 1px #eef5fa66,inset 0 -1px #c8dce360;
+  }
+
+  :root[data-theme="dark"] .sidebar .atlas-entry,
+  :root[data-theme="dark"] .roster-panel .character-card.selected:not(.low-health,.defeated) {
+    background:var(--frame-tab);
+    border-color:var(--frame-rim-lit);
+  }
+  :root[data-theme="dark"] .sidebar .map-region {
+    /* Preserve each region's genuine map thumbnail and geographic accent. */
+    background:linear-gradient(90deg,#202830f2 0%,#202931ca 51%,#20283055 100%),
+      var(--region-art) center 52% / cover;
+    border-color:#d5dfe853;
+    box-shadow:inset 0 1px #e3edf529;
+  }
+  :root[data-theme="dark"] .sidebar .map-region:is(:hover,[aria-expanded="true"]) {
+    background:linear-gradient(90deg,#2e3b42e8 0%,#283741c0 51%,#23303940 100%),
+      var(--region-art) center 52% / cover;
+    border-color:var(--region-ink);
+    box-shadow:inset 0 1px #e3edf55c;
+  }
+
+  :root[data-theme="dark"] :is(.topbar,.sidebar,.navigator-panel,.roster-panel,.bottom-dock) button:focus-visible {
+    outline-color:#dce9f2;
+  }
+}

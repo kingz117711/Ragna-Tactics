@@ -358,21 +358,25 @@ test('switching tabs suspends legacy boss fights and explains the return to camp
   expect(after.milestones.bossKills).toBe(before.milestones.bossKills);
   expect(after.journal.some(entry => /Away report/.test(entry.message))).toBe(false);
 });
-test('the guild bag exposes equipment, personal Red Potions, refinement ores, and camp restock', async ({ page }) => {
+test('the Personal Bag exposes equipment, potion stock, refinement ores, and camp restock', async ({ page }) => {
   const s = createGame(); s.inventory.zeny = 150;
   s.inventory.materials = { Emveretarcon: 2, Oridecon: 1, Elunium: 1 };
   s.inventory.equipment.iron = 1; s.characters[0].potions = 5;
   await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1', raw), encodeSave(s));
   await boot(page); await page.locator('#bag-button').click();
-  await expect(page.locator('#modal-title')).toHaveText('Insignias & Relics');
+  await expect(page.locator('#modal-title')).toHaveText('Personal Bag');
+
+  await expect(page.locator('[data-potion-controls]')).toContainText('Red Potion ×5');
+  await expect(page.locator('[data-bag-restock]')).toHaveCount(0);
+  await page.locator('[data-bag-station=refining]').click();
   await expect(page.locator('#modal')).toContainText('Oridecon');
   await expect(page.locator('#modal')).toContainText('Elunium');
-  await expect(page.locator('#modal')).toContainText('Red Potion · Aren');
-  await expect(page.locator('[data-bag-restock]')).toHaveCount(0);
   await page.locator('#modal-close').click();
   await page.locator('[data-action="merchant"]').click();
-  await page.locator('[data-shop-potion="c1"][data-quantity="1"]').click();
-  await expect.poll(async () => { const s = await readSave(page); return [s.characters[0].potions, s.inventory.zeny]; }).toEqual([6, 130]);
+  await page.getByRole('button', {name:'Buy to shared stock'}).click();
+  await expect.poll(async () => { const s = await readSave(page); return [s.characters[0].potions, s.inventory.items.red_potion, s.inventory.zeny]; }).toEqual([5, 1, 130]);
+  await page.locator('[data-potion-owner="c1"]').getByRole('button', {name:'Carry from shared stock'}).click();
+  await expect.poll(async () => { const s = await readSave(page); return [s.characters[0].potions, s.inventory.items.red_potion, s.inventory.zeny]; }).toEqual([6, 0, 130]);
   await page.locator('#modal-close').click();
   await page.locator('#bag-button').click();
   await page.locator('[data-bag-equipment]').click();
@@ -458,11 +462,11 @@ test('accept a guild contract and claim the completed hunt after reloading', asy
   await page.locator('[data-bounty="accept"][data-id="harvest"]').click();
   await expect(page.locator('[data-bounty="claim"][data-id="harvest"]')).toBeDisabled();
   await page.reload(); await page.locator('#bounty-button').click();
-  await expect(page.locator('[data-bounty-progress="harvest"]')).toHaveText('0 / 12');
+  await expect(page.locator('[data-bounty-progress="harvest"]')).toHaveText('0 / 200');
   await page.locator('#modal').screenshot({path:'artifacts/bounty-board.png'});
   await page.evaluate(() => {
     const key='ragna-tactics:save:v1', save=JSON.parse(localStorage.getItem(key));
-    save.state.bounties[0].kills=12;
+    save.state.bounties[0].kills=save.state.bounties[0].goal;
     sessionStorage.setItem('completed-hunt',JSON.stringify(save));
   });
   await page.addInitScript(() => {
@@ -1240,7 +1244,9 @@ test('collection book pays an achievement and the merchant buys back storage gea
   await page.locator('#modal-close').click();
   const before = (await readSave(page)).inventory.gearItems.length;
   await page.locator('[data-action="merchant"]').click();
-  await page.locator('[data-gear-sell]').first().click();
+  await page.locator('[data-merchant-mode="sell"]').click();
+  await page.locator('[data-trade-inspect]').first().click();
+  await page.locator('[data-gear-sell]').click();
   await expect.poll(async () => (await readSave(page)).inventory.gearItems.length).toBe(before - 1);
   expect(errors).toEqual([]);
 });
@@ -1285,6 +1291,7 @@ test('guild panel renames the guild, picks an empty logo slot, and shows the fir
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await boot(page);
   await page.locator('#guild-button').click();
+  await page.getByRole('button',{name:'Personal Roster'}).click();
   await expect(page.locator('#modal-title')).toHaveText('Roster');
   await page.locator('#guild-name').fill('Morning Hunters');
   await page.locator('#guild-form button[type="submit"]').click();
@@ -1461,7 +1468,7 @@ test('symmetrical tactical glass frame, dual themes, slide-over sheet, and revam
   await page.locator('[data-action="merchant"]').click();
   await expect(page.locator('#modal-title')).toHaveText('Camp merchant');
   await page.locator('#modal [data-hub-tab="bag"]').click();
-  await expect(page.locator('#modal-title')).toContainText('Insignias & Relics');
+  await expect(page.locator('#modal-title')).toContainText('Personal Bag');
   await page.locator('#modal [data-hub-tab="storage"]').click();
   await expect(page.locator('#modal-title')).toContainText('fruits of your adventures');
   await expect(page.locator('.forge-recipe-card').first()).toBeVisible();

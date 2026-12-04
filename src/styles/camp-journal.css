@@ -1,0 +1,153 @@
+/* Camp journal: ink, oiled wood, and brass. Scoped to the four Camp stations. */
+#modal[open]:has(.camp-station) {
+  color-scheme: dark;
+  --text:var(--midnight-journal-paper); --text-secondary:var(--midnight-journal-brass); --muted:var(--midnight-journal-muted);
+  --accent:var(--midnight-journal-brass); --accent-hover:var(--midnight-journal-brass); --gold:var(--midnight-journal-brass); --text-on-accent:#211912;
+  --border-subtle:var(--midnight-journal-line); --border-strong:var(--midnight-journal-line-lit); --border-accent:var(--midnight-journal-muted);
+  --surface-modal:#171a16; --surface-card:var(--midnight-journal-base); --surface-card-hover:var(--midnight-journal-card);
+  --surface-inset:#181b16; --surface-chip:var(--midnight-journal-card); --surface-slot:var(--midnight-journal-base); --surface-elevated:var(--midnight-journal-card);
+  --surface-glass:var(--midnight-journal-base); --surface-glass-strong:var(--midnight-journal-base); --surface-card-active:var(--midnight-journal-card);
+  --surface-header-tint:linear-gradient(160deg,var(--midnight-journal-card),#171a16);
+  --zeny-ink:var(--midnight-journal-brass); --glass-highlight:inset 0 1px 0 color-mix(in srgb, var(--midnight-journal-brass) 14.12%, transparent);
+  box-sizing:border-box; width:min(1060px,calc(100vw - 32px)); max-height:90dvh;
+  min-height:min(620px,90dvh); display:flex; flex-direction:column; overflow:hidden;
+  background:linear-gradient(145deg,var(--midnight-journal-base) 0,#171a16 43%,#141714 100%);
+  border:1px solid var(--midnight-journal-line-lit); color:var(--text); box-shadow:0 24px 90px #000a,inset 0 1px color-mix(in srgb, var(--midnight-journal-brass) 25.10%, transparent);
+}
+#modal:has(.camp-station) > :not(#modal-body) { flex:none; }
+#modal:has(.camp-station) #modal-body { flex:1 1 auto; min-height:0; overflow:auto; overscroll-behavior:contain; }
+#modal:has(.camp-station) #modal-close { min-height:44px; min-width:44px; }
+#modal:has(.camp-station) #modal-eyebrow { color:var(--midnight-journal-muted); letter-spacing:.16em; }
+#modal:has(.camp-station) #modal-title { color:var(--midnight-journal-paper); font:700 clamp(20px,3vw,30px)/1.14 var(--font-display); }
+#modal:has(.camp-station) .hub-tabs {
+  gap:4px; padding:4px; background:#171913; border:1px solid var(--midnight-journal-line); border-radius:8px;
+}
+#modal:has(.camp-station) .hub-tabs button { color:var(--midnight-journal-muted); border:1px solid transparent; min-height:42px; }
+#modal:has(.camp-station) .hub-tabs button[aria-current="page"] {
+  color:var(--midnight-journal-brass); border-color:var(--midnight-journal-line-lit); background:linear-gradient(var(--midnight-journal-raised),var(--midnight-journal-card)); box-shadow:inset 0 1px color-mix(in srgb, var(--midnight-journal-brass) 19.61%, transparent);
+}
+
+.camp-station { padding:2px 3px 12px; min-width:0; }
+.camp-banner {
+  position:relative; display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+  align-items:end; gap:16px; isolation:isolate; overflow:hidden; padding:24px;
+  min-height:156px; border:1px solid var(--midnight-journal-line-lit); border-radius:10px;
+  background:#22271c; box-shadow:inset 0 0 35px #0008,0 6px 18px #0004;
+}
+.camp-banner::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(90deg,#181c16 0%,color-mix(in srgb, var(--midnight-journal-base) 93.33%, transparent) 32%,#1c2119ac 65%,#1c211988),url("/assets/imported-maps/meadow/preview.webp") 70% 42%/cover no-repeat;
+}
+.camp-banner::after {
+  content:""; position:absolute; inset:5px; z-index:-1; border:1px solid color-mix(in srgb, var(--midnight-journal-brass) 26.27%, transparent);
+  border-radius:6px; pointer-events:none;
+}
+.camp-station--forge .camp-banner::before { background-image:linear-gradient(90deg,var(--midnight-journal-base),color-mix(in srgb, var(--midnight-journal-card) 93.73%, transparent) 45%,color-mix(in srgb, var(--midnight-journal-card) 67.45%, transparent)),url("/assets/imported-maps/meadow/preview.webp"); }
+.camp-station--bounties .camp-banner::before { background-image:linear-gradient(90deg,var(--midnight-journal-shade),color-mix(in srgb, var(--midnight-journal-card) 92.55%, transparent) 45%,color-mix(in srgb, var(--midnight-journal-card) 67.45%, transparent)),url("/assets/imported-maps/meadow/preview.webp"); }
+.camp-banner-main { display:flex; align-items:center; gap:15px; min-width:0; }
+.camp-banner-emblem {
+  flex:0 0 64px; height:64px; display:grid; place-items:center;
+  border:1px solid var(--midnight-journal-muted); border-radius:8px;
+  background:radial-gradient(circle at 44% 34%,var(--midnight-journal-raised),var(--midnight-journal-base) 75%);
+  box-shadow:0 3px 9px #0008,inset 0 0 0 3px var(--midnight-journal-base),inset 0 0 0 4px color-mix(in srgb, var(--midnight-journal-line-lit) 38.82%, transparent);
+}
+.camp-banner-emblem img,.camp-contract-reward img { image-rendering:pixelated; object-fit:contain; }
+.camp-kicker,.camp-stamp,.camp-ledger dt {
+  font-weight:700; font-size:10px; line-height:1.1; letter-spacing:.11em; text-transform:uppercase; color:var(--midnight-journal-muted);
+}
+.camp-kicker span { color:var(--midnight-journal-line-lit); padding-inline:3px; }
+.camp-banner h3 { margin:5px 0; color:var(--midnight-journal-paper); font:700 clamp(25px,3.7vw,42px)/1.03 var(--font-display); }
+.camp-banner p { margin:0; color:var(--midnight-journal-brass); font-size:13px; line-height:1.42; max-width:44ch; }
+.camp-ledger {
+  margin:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,92px),1fr));
+  gap:6px; align-items:stretch; font-variant-numeric:tabular-nums; min-width:0;
+}
+.camp-ledger div {
+  display:grid; align-content:center; gap:5px; min-width:0; padding:9px 8px; border:1px solid color-mix(in srgb, var(--midnight-journal-line-lit) 33.33%, transparent);
+  background:#181b15d9; border-radius:6px; box-shadow:inset 0 1px color-mix(in srgb, var(--midnight-journal-brass) 7.84%, transparent);
+}
+.camp-ledger dt { color:var(--midnight-journal-muted); font-size:9px; line-height:1.22; }
+.camp-ledger dd { margin:0; color:var(--midnight-journal-brass); font-weight:750; font-size:clamp(13px,1.85vw,19px); overflow-wrap:anywhere; }
+
+.camp-station-body { margin-top:12px; }
+.camp-desk { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:10px; align-items:start; }
+.camp-trade-side { display:grid; gap:10px; min-width:0; }
+.camp-panel {
+  min-width:0; padding:12px; border:1px solid var(--midnight-journal-line);
+  background:linear-gradient(145deg,var(--midnight-journal-card),#1d2019 54%);
+  border-radius:9px; box-shadow:inset 0 1px color-mix(in srgb, var(--midnight-journal-muted) 12.16%, transparent);
+}
+.camp-desk-heading { display:flex; align-items:center; gap:9px; margin:0 0 9px; }
+.camp-stamp {
+  display:grid; place-items:center; flex:0 0 31px; height:31px;
+  border:1px solid var(--midnight-journal-line-lit); border-radius:5px; background:var(--midnight-journal-card); color:var(--midnight-journal-brass);
+  font-variant-numeric:tabular-nums;
+}
+.camp-desk-heading h3 { margin:0; color:var(--midnight-journal-paper); font:700 19px/1.08 var(--font-display); }
+.camp-desk-heading p { margin:3px 0 0; color:var(--muted); font-size:11.5px; line-height:1.3; }
+.camp-archive { margin-top:10px; }
+.camp-panel h4 {
+  color:var(--midnight-journal-brass); margin:14px 0 6px; padding-bottom:4px;
+  border-bottom:1px solid var(--midnight-journal-line); font-weight:700;
+}
+
+.camp-station .shop-band,.camp-station .forge-recipe-grid { margin-bottom:9px; }
+.camp-station .shop-tabs { margin:0 0 8px; }
+.camp-station .shop-tabs button,.camp-station .bag-filter-pill {
+  text-transform:none; letter-spacing:normal; min-height:37px; color:var(--midnight-journal-brass); background:var(--midnight-journal-base);
+}
+.camp-station .shop-tabs button.is-on,.camp-station .bag-filter-pill.is-on {
+  color:var(--midnight-journal-brass); background:var(--midnight-journal-raised); border-color:var(--midnight-journal-muted);
+}
+.camp-station .shop-item.item-preview-shop,.camp-station .forge-recipe-card,
+.camp-station .bag-gear-card,.camp-station .vault-relic-card,.camp-station .vault-mat-tile {
+  border-color:var(--midnight-journal-line); background:linear-gradient(155deg,var(--midnight-journal-card),var(--midnight-journal-base));
+}
+.camp-station .shop-item.item-preview-shop { min-height:96px; }
+.camp-station .shop-item.locked > button { color:var(--midnight-journal-muted); }
+.camp-station .shop-potion {
+  grid-template-columns:minmax(0,1fr) auto auto; min-width:0; background:var(--midnight-journal-base);
+}
+.camp-trade-side .shop-potion > details { grid-column:1/-1; }
+.camp-trade-side .shop-potion > button { min-width:0; }
+.camp-trade-side .shop-potion-grid,.camp-trade-side .vault-material-grid { grid-template-columns:1fr; }
+.camp-station .item-preview > summary:focus-visible,.camp-station button:focus-visible {
+  outline:2px solid var(--midnight-journal-brass); outline-offset:2px;
+}
+.camp-station .bag-char-bar { margin-bottom:8px; border:1px solid var(--midnight-journal-line); background:var(--midnight-journal-base); border-radius:7px; }
+.camp-station .bag-section-head .camp-desk-heading { margin-bottom:0; }
+.camp-station .bag-gear-card { padding-inline:9px; }
+.camp-station .bag-head-btns button { min-height:38px; }
+.camp-station .forge-price-pill { color:var(--midnight-journal-brass); border-color:var(--midnight-journal-line-lit); background:var(--midnight-journal-card); }
+.camp-station .forge-recipe-card.is-craftable { border-color:var(--midnight-journal-line-lit); }
+.camp-station .vault-relic-grid,.camp-station .vault-material-grid { grid-template-columns:minmax(0,1fr); }
+.camp-contracts .bounty-slots-pill { margin:0 0 9px; }
+.camp-station .bounty-card {
+  border-color:var(--midnight-journal-line); background:linear-gradient(160deg,var(--midnight-journal-card),var(--midnight-journal-base));
+  box-shadow:0 3px 8px #0004,inset 0 1px color-mix(in srgb, var(--midnight-journal-brass) 12.94%, transparent);
+}
+.camp-station .bounty-card.is-active { border-color:var(--midnight-journal-muted); }
+.camp-contract-reward { display:inline-flex; align-items:center; gap:5px; }
+.camp-station .bounty-card .detail-actions button { min-height:40px; }
+
+@media(max-width:900px) {
+  .camp-station .shop-item.item-preview-shop { grid-template-columns:minmax(0,1fr); align-content:start; }
+  .camp-station .shop-item.item-preview-shop > button { justify-self:start; width:auto; }
+  .camp-banner { align-items:center; grid-template-columns:1fr; gap:12px; }
+}
+@media(max-width:680px) {
+  #modal[open]:has(.camp-station) { width:calc(100vw - 16px); max-height:94dvh; min-height:min(560px,94dvh); }
+  #modal:has(.camp-station) .hub-tabs { overflow:auto; scroll-padding-inline:4px; }
+  #modal:has(.camp-station) .hub-tabs button { min-height:44px; }
+  .camp-banner { padding:15px 12px; min-height:0; }
+  .camp-banner-main { gap:10px; align-items:flex-start; }
+  .camp-banner-emblem { flex-basis:44px; height:44px; }
+  .camp-banner-emblem img { width:30px; height:30px; }
+  .camp-banner p { font-size:12px; }
+  .camp-ledger { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .camp-desk,.camp-station .bag-grid,.camp-station .shop-grid,.camp-station .forge-recipe-grid,.camp-station .bounty-grid { grid-template-columns:minmax(0,1fr); }
+  .camp-panel { padding:9px; }
+  .camp-station .shop-item.item-preview-shop > button { justify-self:stretch; min-height:44px; }
+  .camp-station .shop-tabs button,.camp-station .bag-filter-pill,.camp-station .forge-recipe-footer button,.camp-station .bounty-card .detail-actions button { min-height:44px; }
+  .camp-station .bag-gear-actions button { min-height:44px; }
+}
