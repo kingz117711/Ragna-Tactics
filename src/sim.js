@@ -17,6 +17,7 @@ import * as GM from './gm.js';
 import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
+import { legacyFieldArmamentAvailable, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
 import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 
 
@@ -1862,6 +1863,15 @@ function settleFieldMvpPayout(s, m, { contributorLevels, roster = [] }) {
   // One roll per owner, not per character.
   const label = monsterLabel(m);
   awardEncounterCard(s,m);
+  // The card remains its own once-per-owner roll. An earned first clear
+  // also guarantees a regional boss gear roll; repeats are less generous.
+  const gearChance = fieldMvpGearChance(enc.id,result);
+  if (gearChance === 1 || (gearChance > 0 && random(s) < gearChance)) {
+    const pool = FIELD_MVP_GEAR_POOLS[enc.id];
+    const itemId = pool[Math.floor(random(s) * pool.length)];
+    const gear = addGearToBag(s,itemId,rollGearAffixes(s,itemId));
+    if (gear) log(s, `${label} awarded ${GEAR_ITEMS[itemId].name}.`);
+  }
   const trophy = def?.material;
   if (trophy) s.inventory.materials[trophy] = (s.inventory.materials[trophy] || 0) + result.rolls;
   // Eddga inherits forest-ridge, whose stand-in miniboss was retired, so this is
@@ -1934,7 +1944,15 @@ function kill(s, m, killer) {
     s.milestones.miniBossMaps[m.mapId] = (s.milestones.miniBossMaps[m.mapId] || 0) + 1;
     log(s, `${label} slain in ${MAPS[m.mapId].name}!`);
   }
-  if (random(s) < 0.035 * dropMult) { const item = random(s) < 0.6 ? 'iron' : 'guard'; s.inventory.equipment[item]++; log(s, `${label} dropped ${EQUIPMENT[item].name}.`); }
+  if (random(s) < 0.035 * dropMult) {
+    // Consume the unchanged legacy draw, even if the starter item is not
+    // offered at this field's level. Later loot and combat RNG stay intact.
+    const item = random(s) < 0.6 ? 'iron' : 'guard';
+    if (legacyFieldArmamentAvailable(m.mapId)) {
+      s.inventory.equipment[item]++;
+      log(s, `${label} dropped ${EQUIPMENT[item].name}.`);
+    }
+  }
   if (m.mapId === 'payon' && random(s) < (m.kind === 'skeleton' ? 0.35 : 0.15)) {
     s.inventory.materials.Emveretarcon = (s.inventory.materials.Emveretarcon || 0) + 1;
   }

@@ -11,6 +11,7 @@ const secs=Number(process.env.SECONDS_TOTAL||120);
 const seeds=(process.env.SEEDS??'41,5095').split(',').map(Number);
 const style=process.env.MAPS?.split(',');
 const reportXp=process.env.PROGRESSION_XP==='1';
+const reportDrops=process.env.DROP_METRICS==='1';
 const matchedLevel=Number(process.env.MATCHED_LEVEL);
 const maps=style&&Number.isInteger(matchedLevel)&&matchedLevel>=1&&matchedLevel<=150
  ?style.map(id=>[matchedLevel,id]):defaultMaps;
@@ -50,6 +51,7 @@ for(const [level,id] of maps){
   output.sample={kind:regular.kind,population:map.monsters.length,hp:monsterMaxHp(regular),atk:monsterAtk(regular)};
   if(mode==='duo'){const e=command(state,{type:'party',ids});if(e)throw Error(e);}
   const e=command(state,{type:'deploy',ids,mapId:id});if(e)throw Error(e);
+  const lootBefore=reportDrops?structuredClone(state.inventory):null;
   const xpBefore=reportXp?party.map(lifetimeXp):null;
   const idleMaps=new Set(Object.keys(MAPS).filter(key=>key!==id&&state.maps[key].monsters.every(m=>!m.isFieldMvp)));
   let min=1; const knockedOut=new Set();
@@ -58,7 +60,9 @@ for(const [level,id] of maps){
    for(const c of party)if(c.hp<=0)knockedOut.add(c.id);
    if(t%5===0)for(const c of party)min=Math.min(min,c.hp/stats(c).hp);
   }
-  output.runs.push({seed,mode,...(xpBefore?{xpPerChar:party.map((c,i)=>lifetimeXp(c)-xpBefore[i])}:{}),kills:state.milestones.enemiesDefeated??0,
+  const delta=(a,b)=>Object.fromEntries(Object.entries(a||{}).map(([k,v])=>[k,v-(b?.[k]||0)]).filter(([,v])=>v>0));
+  const loot=lootBefore?{cards:delta(state.inventory.cards,lootBefore.cards),materials:delta(state.inventory.materials,lootBefore.materials),newGear:(state.inventory.gearItems||[]).length-(lootBefore.gearItems||[]).length,legacyGear:delta(state.inventory.equipment,lootBefore.equipment),items:delta(state.inventory.items,lootBefore.items)}:null;
+  output.runs.push({seed,mode,...(loot?{loot}:{}),...(xpBefore?{xpPerChar:party.map((c,i)=>lifetimeXp(c)-xpBefore[i])}:{}),kills:state.milestones.enemiesDefeated??0,
     down:knockedOut.size,minHpPct:round(100*min),
     used:potions-party.reduce((n,c)=>n+c.potions,0),setups});
  }
