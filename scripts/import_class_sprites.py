@@ -116,6 +116,8 @@ FAMILY_ATTACK = {'sword': 80, 'twohand': 80, 'axe': 80, 'mace': 80, 'rod': 80, '
 CLOSED_FIST = 40                   # Monk/Champion/Sura punch: no weapon art in any client
 # ACT attack motions: 40 = attack1 (overhead swing), 80 = attack2 (one-handed swing and the
 # two-revolver stance), 88 = attack3 (bows, thrown weapons, the knuckle punch).
+SOUL_JOBS = {4049, 4240}
+SOUL_JOB_STEMS = {'소울링커', '소울리퍼'}
 FIST = {'몽크', '챔피온', '슈라'}
 AIMED = {'궁수', '헌터', '바드', '무희', '클라운', '집시', '민스트럴', '원더러', '건너', '리벨리온'}
 
@@ -467,7 +469,7 @@ WEAPON_BORROW = {
     '가드': '크루세이더', '로얄가드': '크루세이더', '룬나이트': '기사',
     '소서러': '세이지', '워록': '마법사', '제네릭': '연금술사', '슈라': '몽크',
     '쉐도우체이서': '로그', '길로틴크로스': '어세신', '아크비숍': '프리스트',
-    '미케닉': '제철공', '소울링커': '태권소년', 'kagerou': '닌자', 'oboro': '닌자',
+    '미케닉': '제철공', 'kagerou': '닌자', 'oboro': '닌자',
     '리벨리온': '건너',
 }
 # Bodies whose weapon set ships for one gender only, and take the other kit for the rest.
@@ -497,8 +499,12 @@ def weapon_family(kind):
     return KIND_FAMILY.get(kind)
 
 
-def attack_action(stem, family):
+def attack_action(stem, family, sex=None):
     """The motion a body swings on: one who holds a weapon uses that weapon's motion."""
+    # Exact selected native weapon ACT frames: Soul female rod uses attack3,
+    # male rod attack2; dagger uses the opposite motion.
+    if stem in SOUL_JOB_STEMS and family in ('rod', 'dagger') and sex:
+        return 88 if (family == 'rod') == (sex == 'f') else 80
     if family is None:
         return CLOSED_FIST if stem in FIST else (88 if stem in AIMED else 80)
     return FAMILY_ATTACK[family]
@@ -523,9 +529,9 @@ def shadow_for(sex):
 MOTION_SLOT = {40: 'fist', 52: 'thrust', 80: 'swing', 88: 'aimed'}
 
 
-def swing_motions(stem, family):
+def swing_motions(stem, family, sex=None):
     """The attack motions to bake for a body, in the order it prefers them."""
-    preferred = attack_action(stem, family)
+    preferred = attack_action(stem, family, sex)
     motions = [preferred]
     for other in ((80, 88, 40) if preferred != 40 else (40,)):
         if other != preferred and (other in (80, 88) or stem in FIST):
@@ -613,7 +619,7 @@ def build_job(job, stem, race, sex, shadow):
     families = weapon_sets(stem, sex)
     default = swing_family(families) or ('mace' if stem in FIST else None)
     (meta, sheet), _ = body_poses(body_act, body_indexed, body_rgba, head_act, head_indexed,
-                                  head_rgba, swing_motions(stem, default), shadow)
+                                  head_rgba, swing_motions(stem, default, sex), shadow)
     idle = [layer for layer in meta['poses'][meta['actions']['idle0']['frames'][0]]
             if meta['layers'][layer][7] in ('body', 'head')]
     height = max(meta['layers'][i][5] + meta['layers'][i][3] for i in idle) - \
@@ -653,9 +659,14 @@ def build_weapon(body_job, sprite_stem, sex, attack):
         for index, frame in enumerate(frames):
             base = ro_sprite.anchor_of(frame)
             weapon_frame = weapon_frames[min(index, len(weapon_frames) - 1)]
-            box = paint(weapon_frame, held[1], held[2],
-                        (base[0] - ro_sprite.anchor_of(weapon_frame)[0],
-                         base[1] - ro_sprite.anchor_of(weapon_frame)[1]))
+            attach = ro_sprite.anchor_of(weapon_frame)
+            # No declared weapon socket means body-local ACT coordinates,
+            # not a request to attach to the head. Isolate the corrected
+            # policy to the two specifically verified class-native sets.
+            socket = (base[0] - attach[0], base[1] - attach[1])
+            if body_job in SOUL_JOBS and attach == (0, 0):
+                socket = (0, 0)
+            box = paint(weapon_frame, held[1], held[2], socket)
             built.append([(atlas.add(box[0]), box[1], box[2], z['weapon'], 'weapon')] if box else [])
         actions[route] = {'delay': delay, 'frames': built}
     meta, sheet = finish(atlas, actions)
@@ -706,7 +717,7 @@ def build(class_ids=None):
                   f'{assets[f"base-{job}-{sex}"]["height"]}  '
                   f'{assets[f"base-{job}-{sex}"]["imageBytes"] // 1024} KiB')
             for family, sprite_stem in sorted(weapon_sets(stem, sex).items()):
-                attack = FAMILY_ATTACK[family]
+                attack = attack_action(stem, family, sex)
                 wmeta, wsheet = build_weapon(job, sprite_stem, sex, attack)
                 assets[f'weapon-{job}-{sex}-{family}'] = add_record(files, wmeta, png(wsheet))
                 print(f'    weapon-{job}-{sex}-{family}  {wmeta["width"]}x{wmeta["height"]}')
@@ -729,14 +740,66 @@ def merge_index(assets):
     return kept
 
 
+def update_soul_weapons():
+    """Regenerate only the four authentic Soul weapon pairs; keep existing bodies."""
+    provenance = read_json(MANIFEST)
+    index = read_json(INDEX)
+    assets = index['classWardrobe']
+    files, records = {}, []
+    pins = weapon_pins_table()
+    for job in sorted(SOUL_JOBS):
+        body_names = CLASSES[job][1:]
+        for sex, stem in zip(('m', 'f'), body_names):
+            body_name = f'body/{job}_{sex}.act'
+            body_source = provenance['files'][body_name]
+            records.append(dict(body_source, name=body_name, ref=provenance['commit']))
+            for family, weapon_stem in weapon_sets(stem, sex).items():
+                if family not in ('rod', 'dagger'):
+                    continue
+                for ext, source in pins[weapon_stem]['files'].items():
+                    records.append(dict(source, name=f'weapon/{weapon_stem}.{ext}'))
+    ensure(records)
+    for data in records:
+        payload = (CACHE / data['name']).read_bytes()
+        if digest(payload) != data['sha256']:
+            raise SystemExit('pinned Soul weapon/body mismatch: ' + data['name'])
+    for job in sorted(SOUL_JOBS):
+        for sex, stem in zip(('m','f'), CLASSES[job][1:]):
+            assets.pop(f'weapon-{job}-{sex}-mace', None)
+            for family, weapon_stem in sorted(weapon_sets(stem, sex).items()):
+                if family not in ('rod','dagger'):
+                    continue
+                meta, sheet = build_weapon(job, weapon_stem, sex, attack_action(stem,family,sex))
+                assets[f'weapon-{job}-{sex}-{family}'] = add_record(files, meta, png(sheet))
+    for name, payload in files.items():
+        (OUT / name).write_bytes(payload)
+    for r in records:
+        if r['name'].startswith('weapon/'):
+            provenance['files'][r['name']] = {k:r[k] for k in ('repo','path','blob','sha256','bytes')}
+    provenance['outputs'].update({name:digest(payload) for name,payload in files.items()})
+    kept = {a[k] for a in assets.values() for k in ('meta','image')}
+    for name in list(provenance['outputs']):
+        if name not in kept and (OUT/name).is_file():
+            (OUT/name).unlink()
+            del provenance['outputs'][name]
+    index['classWardrobe'] = dict(sorted(assets.items()))
+    INDEX.write_text(json.dumps(index,separators=(',',':')),encoding='utf-8')
+    provenance['outputs'] = dict(sorted(provenance['outputs'].items()))
+    provenance['index'] = {key:{'meta':row['meta'],'image':row['image']} for key,row in index['classWardrobe'].items()}
+    MANIFEST.write_text(json.dumps(provenance,indent=1)+'\n',encoding='utf-8')
+    print(f'Wrote {len(files)} Soul weapon assets ({sum(map(len,files.values())):,} bytes)')
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--verify', action='store_true')
     parser.add_argument('--sheet')
+    parser.add_argument('--soul-weapons-only',action='store_true')
     parser.add_argument('--only', nargs='*', type=int)
     args = parser.parse_args()
     if args.verify:
         return verify()
+    if args.soul_weapons_only:
+        return update_soul_weapons()
     if args.sheet:
         return contact_sheet(args.sheet, args.only or [])
     files, assets, records, commit = build(set(args.only) if args.only else None)

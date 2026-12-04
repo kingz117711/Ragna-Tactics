@@ -59,16 +59,16 @@ function ribbon(ctx,from,to,t,lane,palette,shape,tail=.30){
     // A gradient based on the segment trail rather than an opaque line.
     const [tx,ty]=pts[pts.length-1];
     const g=stops(ctx.createLinearGradient(tx===x?tx-.01:tx,ty,x,y),[0,palette[n].slice(0,7)+'00'],[1,palette[n]]);
-    stroke(ctx,pts,g,n===2?5:n===1?2.5:1.1);
+    stroke(ctx,pts,g,n===2?9:n===1?4.2:1.7);
   }
   if(shape==='knot'){
     const a=Math.atan2(y-py,x-px);
-    shell(ctx,x,y,6.5,4.0,a,a+TAU,palette[1],1.45);
-    shell(ctx,x,y,4.2,2.7,-a,-a+TAU,palette[0],1);
+    shell(ctx,x,y,9.0,6.0,a,a+TAU,palette[1],1.45);
+    shell(ctx,x,y,5.6,3.6,-a,-a+TAU,palette[0],1);
   }else if(shape==='hook'){
     ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(y-py,x-px));
     stroke(ctx,[[-10,4],[-5,4],[.7,-3],[8,0],[.3,2],[-4,1]],palette[0],1.65);ctx.restore();
-  }else if(shape==='soul')teardrop(ctx,x,y,5,palette[0],Math.atan2(y-py,x-px));
+  }else if(shape==='soul')teardrop(ctx,x,y,7.5,palette[0],Math.atan2(y-py,x-px));
   else diamond(ctx,x,y,shape==='bead'?4:3,palette[0]);
 }
 function drawDelivery(ctx,id,from,to,t,reduced){
@@ -164,19 +164,28 @@ function drawFallingEnable(ctx,p,t,a,reduced){
   }
 }
 function drawEstun(ctx,p,t,a){
-  const y=p.y-24;
-  ctx.globalAlpha=a*.84;
-  shell(ctx,p.x,y,11-6*t,4.8-1.8*t,.15,TAU+.15,'#8df2e5',1.6);
-  shell(ctx,p.x,y-2,8.7-4*t,5.0,-.47,4.24,'#7ed4fc',1.1);
-  disk(ctx,p.x,y,1.3,'#e2ffff');
+  const y=p.y-25;
+  ctx.globalAlpha=a*.93;cue(ctx,p.x,y,26+11*t,GHOST);
+  shell(ctx,p.x,y,13+15*t,7+8*t,.15,TAU+.15,'#8df2e5',2.7);
+  shell(ctx,p.x,y-3,10+9*t,7+6*t,-.47,4.24,'#7ed4fc',1.6);
+  shell(ctx,p.x,y-5,12+10*t,6+5*t,-.9,2.2,4.9,'#bafff8',1.7);
+  for(let i=0;i<4;i++){
+    const q=i*TAU/4+.4,r=12+12*t;
+    const x=p.x+Math.cos(q)*r,z=y+Math.sin(q)*r*.72;
+    star(ctx,x,z,3.8,'#befffb',4,q,true,.26);
+  }
+  disk(ctx,p.x,y,2.8,'#e2ffff');
 }
 function drawEsma(ctx,p,t,a,reduced){
   for(let j=0;j<3;j++){
     const q=(t-j*.14)/(.56+j*.06);
     if(q<0||q>1)continue;
     const x=p.x+(j-1)*(5+q*7),y=p.y-18-j*3+Math.sin(q*Math.PI)*3;
-    ctx.globalAlpha=a*(1-q)*.86;
-    teardrop(ctx,x,y,4+q*1.8,j===1?'#d4caff':'#a5f3ec',-.32+j*.36);
+    ctx.globalAlpha=a*(1-q*.78)*.9;
+    cue(ctx,x,y,12+13*q,GHOST);
+    teardrop(ctx,x,y,5.9+q*3.2,j===1?'#d4caff':'#a5f3ec',-.32+j*.36);
+    shell(ctx,x,y,6+13*q,4+5*q,(j-1)*.41,.20,3.7,j===1?'#bea8f5':'#68d9cf',1.9);
+    star(ctx,x+(j-1)*9,y-4,3+2*q,'#f4fffa',4,.33,true);
     if(!reduced)stroke(ctx,[[x-4,y+3],[x-7,y+4],[x-8,y+6]],'#5fb8d3',.85);
   }
 }
@@ -204,18 +213,25 @@ function drawCollection(ctx,p,t,a,reduced){
 function drawEspa(ctx,p,t,a,heading){
   const sign=Math.cos(heading)<0?-1:1,x=p.x,y=p.y-20;
   ctx.globalAlpha=a*.75;
-  stroke(ctx,[[x-9*sign,y+8],[x-5*sign,y+4],[x+3*sign,y-4],[x+9*sign,y-6]],'#e381b9',2.0);
+  cue(ctx,x,y,22+12*t,SOUL);
+  stroke(ctx,[[x-16*sign,y+11],[x-13*sign,y+1],[x-4*sign,y+6],[x+8*sign,y-11],[x+18*sign,y-14]],'#e381b9',3.2);
+  stroke(ctx,[[x-11*sign,y+10],[x-2*sign,y-2],[x+2*sign,y+1],[x+14*sign,y-10]],'#f4b9e9',1.8);
   ctx.globalAlpha=a*.63;
   shell(ctx,x,y,6+t*14,3+t*2,.35,3.35,'#a55db9',1.35);
   ctx.globalAlpha=a*.93;
   diamond(ctx,x+3*sign,y-1,2.5,'#ffe1f2');
 }
 function drawEswhoo(ctx,p,t,a,reduced){
-  const r=8+24*t, y=p.y-12-4*(1-t);
-  ctx.globalAlpha=a*.68;
+  const r=17+30*t, y=p.y-12-4*(1-t);
+  ctx.globalAlpha=a*.83;cue(ctx,p.x,y,34+10*t,SOUL);
+  for(let i=0;i<5;i++){
+    const q=i*TAU/5+.41;
+    star(ctx,p.x+Math.cos(q)*r*.68,y+Math.sin(q)*r*.68,4+4*t,'#f3b0ea',4,q,true,.28);
+  }
+  ctx.globalAlpha=a*.78;
   for(const sign of [-1,1]){
     const offset=sign*Math.PI*.5-.75+t*.55;
-    shell(ctx,p.x,y,13-5*t,7-3*t,offset,offset+1.86,sign<0?'#ec8ed6':'#ce9af5',2.0);
+    shell(ctx,p.x,y,19-5*t,11-3*t,offset,offset+1.86,sign<0?'#ec8ed6':'#ce9af5',2.0);
   }
   ctx.globalAlpha=a*.60;
   shell(ctx,p.x,p.y-2,r,r*.38,-.27,TAU-.27,'#b86abe',1.35);
@@ -226,8 +242,9 @@ function drawEswhoo(ctx,p,t,a,reduced){
   }
 }
 function drawKaute(ctx,p,t,a,reduced){
-  ctx.globalAlpha=a*.63;
-  shell(ctx,p.x,p.y-3,7+13*t,3+4*t,0,TAU,'#92c8f9',1.17);
+  ctx.globalAlpha=a*.82;
+  cue(ctx,p.x,p.y-18,21+8*t,GHOST);
+  shell(ctx,p.x,p.y-3,10+15*t,4+6*t,0,TAU,'#92c8f9',1.17);
   for(let j=0;j<3;j++){
     const h=8+j*3,x=p.x+(j-1)*6,y=p.y-9-j*4-(reduced?6:t*16);
     ctx.globalAlpha=a*(j===1?.92:.67);
@@ -257,6 +274,11 @@ export function drawStarSoulAccent(ctx,id,{point,from,to,age,reduced=false}={}){
     ctx.lineCap='round';ctx.lineJoin='round';
     if(stage==='delivery')drawDelivery(ctx,id,from,dest,clamp(1+age/elapsed),reduced);
     else{
+      // Scale around the actual target or caster, not around the canvas. This
+      // keeps the enlarged hit pinned on the same sprite/ground position.
+      const personal=PERSONAL.has(id)||id==='sre_kaute',pivotY=p.y-(personal?12:18);
+      const scale=reduced?1.24:personal?1.47:1.61;
+      ctx.translate(p.x,pivotY);ctx.scale(scale,scale);ctx.translate(-p.x,-pivotY);
       const u=clamp(n/IMPACT[id]),phase=reduced?.42:u;
       const a=clamp(.33+n*12)*clamp((1-u)*2.35)*(reduced?.72:.9);
       const heading=ready(from)&&ready(dest)?angle(from,dest):0;

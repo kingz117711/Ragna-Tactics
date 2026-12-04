@@ -25,7 +25,18 @@ function spellSeal(c,element,p,pal){
   // The four elemental summons gather upward and settle into the existing
   // persistent orb. They are non-damaging, never project toward the enemy.
   const r=37*(1-p*.58),y=-39-11*p;
-  c.translate(0,y);bloom(c,15+p*16,pal);
+  c.translate(0,y);bloom(c,19+p*16,pal);
+  // Each element throws a different capture outline around the new orb.
+  const outer=27+p*8;
+  for(let i=0;i<4;i++){
+    const a=i*tau/4+.31;
+    if(element==='earth')line(c,pal[1],2.1,pt(a-.25,outer),pt(a,outer+5),pt(a+.28,outer),pt(a+.49,outer));
+    else if(element==='bolt')line(c,pal[2],1.9,pt(a-.22,outer),pt(a,outer+5),pt(a+.11,outer-3),pt(a+.28,outer+2));
+    else{
+      c.strokeStyle=pal[1];c.lineWidth=element==='fire'?2.1:1.9;
+      c.beginPath();c.ellipse(0,2,outer,outer*.56,i*.67,a-.04,a+.68);c.stroke();
+    }
+  }
   if(element==='fire'){
     for(let i=0;i<5;i++){
       const a=i*tau/5+.7+p*1.8,[x,v]=pt(a,r,.78);
@@ -122,7 +133,7 @@ function call(c,p){
 }
 function repair(c,p){
   const pal=colors.repair,r=22+19*p;c.translate(0,-28);
-  bloom(c,43,pal);
+  bloom(c,47,pal);
   for(const a of [.25,2.34,4.44]){
     const points=[pt(a,r),pt(a+.39,r),pt(a+.69,r*.72),pt(a+1.02,r*.72)];
     line(c,pal[0],7,...points);line(c,pal[1],3,...points);
@@ -131,17 +142,49 @@ function repair(c,p){
   const d=8+4*p;poly(c,pal[2],[-d/3,-d],[d/3,-d],[d/3,-d/3],[d,-d/3],[d,d/3],[d/3,d/3],[d/3,d],[-d/3,d],[-d/3,d/3],[-d,d/3],[-d,-d/3],[-d/3,-d/3]);
 }
 const summons=Object.freeze({wl_summon_fire_ball:'fire',wl_summon_water_ball:'water',wl_summon_lightning_ball:'bolt',wl_summon_stone:'earth'});
+const lanes=['wl_earth_strain','flame_launcher','cold_slower'];
+function laneEndpoint(c,id,to,from,p){
+  c.save();c.translate(to.x,to.y-10);c.rotate(Math.atan2(to.y-from.y,to.x-from.x));
+  const pal=id==='wl_earth_strain'?colors.earth:id==='cold_slower'?colors.cold:colors.fire;
+  bloom(c,40+14*p,pal);
+  if(id==='wl_earth_strain'){
+    for(let i=-2;i<=2;i++){
+      const x=i*10,y=(i%2)*5;
+      poly(c,pal[0],[x-9,16+y],[x+3,-17-Math.abs(i)*5],[x+15,1+y],[x+4,14+y]);
+      line(c,pal[2],1.8,[x-6,12+y],[x+3,-17-Math.abs(i)*5],[x+13,y]);
+    }
+  }else if(id==='cold_slower'){
+    for(let i=0;i<6;i++){
+      const a=i*tau/6,r=(35+p*12)*(i%2?.78:1),u=pt(a,r,.80);
+      poly(c,i%2?pal[1]:pal[2],pt(a-.26,9),u,pt(a+.16,13));
+      line(c,pal[2],1.45,pt(a,r*.62,.8),pt(a+.03,r*1.14,.81));
+    }
+  }else{
+    for(let i=-2;i<=2;i++){
+      const x=7+Math.abs(i)*6,y=i*(12+4*p);
+      poly(c,i%2?pal[1]:pal[2],[-18,y*.37],[x,y-6],[x+23,y*1.27],[x+5,y+8]);
+    }
+  }
+  c.restore();
+}
 const ids=new Set([...Object.keys(summons),'wl_hell_inferno','wl_earth_strain','rg_shield_press','warg_mastery','flame_launcher','cold_slower','mado_repair']);
 export const ELEMENT_IMPACT_IDS=Object.freeze([...ids]);
 export function drawElementImpact(c,id,{point,from,to,age,reduced=false}){
-  if(!ids.has(id)||!point||!Number.isFinite(age)||age<0||age>=(reduced?.27:.43))return null;
+  if(!ids.has(id)||!point||!Number.isFinite(age)||age<0||age>=(reduced?.32:.55))return null;
   const p=reduced?.41:1-(1-clamp(age/.32))**3;
-  const alpha=(reduced?.64:1)*(1-clamp((age-.055)/(reduced?.22:.375)));
+  const alpha=(reduced?.69:1)*(1-clamp((age-.095)/(reduced?.23:.455)));
   c.save();c.globalAlpha*=alpha;c.lineJoin='round';c.lineCap='round';
-  if(['wl_earth_strain','flame_launcher','cold_slower'].includes(id)&&from&&to){
-    along(c,from,to,len=>id==='wl_earth_strain'?earth(c,p,len):blast(c,id==='cold_slower',p,len));
+  if(lanes.includes(id)&&from&&to){
+    laneEndpoint(c,id,to,from,p);
+    along(c,from,to,len=>{
+      c.scale(1,reduced?1.2:1.50);
+      if(id==='wl_earth_strain')earth(c,p,len);else blast(c,id==='cold_slower',p,len);
+    });
   }else{
     c.translate(point.x,point.y);
+    const support=id==='warg_mastery'||id==='mado_repair'||Object.hasOwn(summons,id);
+    const scale=support?1.25:1.53;
+    c.scale(scale,support?1.13:1.32);
     if(summons[id])spellSeal(c,summons[id],p,colors[summons[id]]);
     else if(id==='wl_hell_inferno')inferno(c,p);
     else if(id==='rg_shield_press')shield(c,p,from??{x:0,y:0},to??{x:1,y:0});

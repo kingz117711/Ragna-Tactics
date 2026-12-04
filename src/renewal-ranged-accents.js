@@ -6,16 +6,16 @@ export const RANGED_VISUAL_LEADS = Object.freeze({
 });
 
 const styles = {
-  boost_knuckle: ['#fff3c7','#db7330',.25],
-  cart_tornado: ['#fff1a0','#b38c52',.37],
-  gun_piercing_shot: ['#fff2bd','#fdad58',.21],
-  gun_dust: ['#fff3d1','#c69053',.24],
-  rl_mass_spiral: ['#edf7ff','#a787fc',.29],
-  rl_anti_material_blast: ['#fff8de','#ff6b45',.31],
-  nj_huuma: ['#f1fcff','#9aafd6',.25],
-  nj_ice_spear: ['#eaffff','#65d8fb',.35],
-  nj_wind_blade: ['#f2ffee','#81e0b0',.26],
-  ko_kunai_splash: ['#fbffe7','#d7ab71',.30],
+  boost_knuckle: ['#fff3c7','#db7330',.45],
+  cart_tornado: ['#fff1a0','#b38c52',.53],
+  gun_piercing_shot: ['#fff2bd','#fdad58',.40],
+  gun_dust: ['#fff3d1','#c69053',.42],
+  rl_mass_spiral: ['#edf7ff','#a787fc',.47],
+  rl_anti_material_blast: ['#fff8de','#ff6b45',.50],
+  nj_huuma: ['#f1fcff','#9aafd6',.45],
+  nj_ice_spear: ['#eaffff','#65d8fb',.51],
+  nj_wind_blade: ['#f2ffee','#81e0b0',.46],
+  ko_kunai_splash: ['#fbffe7','#d7ab71',.49],
 };
 
 export const RANGED_IMPACT_IDS=Object.freeze(Object.keys(styles));
@@ -78,6 +78,75 @@ function projectile(ctx,id,p) {
         shape(ctx,[[x-12,y],[x-4,y-2],[x+4,y],[x-4,y+2]],true);
       }
       break;
+  }
+}
+
+// Arrival visuals deliberately differ from the delivery silhouette: shell
+// rupture, tumble, ice crown, wind cross-cut, or a fan of planted knife marks.
+function arrival(ctx,id,p,light,shadow){
+  const dark=shadow+'00', g=ctx.createRadialGradient(0,0,1,0,0,37+19*p);
+  g.addColorStop(0,light+'aa');g.addColorStop(.27,shadow+'85');g.addColorStop(1,dark);
+  ctx.fillStyle=g;ctx.fillRect(-58,-58,116,116);
+  const e=.68+.32*p;
+  ctx.strokeStyle=shadow;ctx.lineWidth=2.8;
+  if(id==='rl_anti_material_blast'){
+    // The armor-sunder peak is larger than the actor and has its own dark
+    // center and flying fragments. Keep the compressed impact for several frames.
+    ctx.fillStyle='#312436';
+    shape(ctx,[[-21,0],[-11,-21],[4,-27],[17,-19],[28,-3],[18,21],[4,27],[-13,17]],true);
+    for(const side of [-1,1]){
+      ctx.fillStyle=shadow;
+      shape(ctx,[[-9,side*2],[14*e,side*12],[20*e,side*45],[29*e,side*21],[55*e,side*40],[31*e,side*5]],true);
+      ctx.lineWidth=3.2;
+      shape(ctx,[[-12,side*7],[1,side*26],[16,side*51],[22,side*39]]);
+      ctx.fillStyle=light;
+      shape(ctx,[[-1,side*2],[11*e,side*9],[18*e,side*34],[20*e,side*11]],true);
+      const drift=12*p;
+      for(let j=0;j<2;j++){
+        const x=31+j*12+drift,y=side*(37+j*7+drift);
+        ctx.fillStyle=j?light:shadow;
+        shape(ctx,[[x-7,y+side*2],[x+9,y-side*4],[x+2,y+side*6]],true);
+      }
+    }
+  }else if(id==='rl_mass_spiral'){
+    for(let j=0;j<3;j++)arc(ctx,(j-1)*12,0,13+18*p,19+j*5,.55+j*.72,.20+j,4.28+j);
+    ctx.fillStyle=light;
+    shape(ctx,[[-8,0],[0,-12],[13,0],[0,12]],true);
+  }else if(id==='nj_wind_blade'){
+    for(const sign of [-1,1]){
+      ctx.lineWidth=4.1;
+      arc(ctx,sign*4,0,33+16*p,13+7*p,sign*.75,-2.23,1.24);
+      ctx.strokeStyle=light;ctx.lineWidth=1.8;
+      arc(ctx,sign*4,-1,28+16*p,10+7*p,sign*.75,-1.91,1.15);
+      ctx.strokeStyle=shadow;
+    }
+  }else if(id==='nj_ice_spear'){
+    for(let i=-2;i<=2;i++){
+      const x=i*9;
+      ctx.fillStyle=i%2?light:shadow;
+      shape(ctx,[[x-7,7],[x+i*5,-14-Math.abs(i)*7-p*11],[x+5,-5],[x+8,9]],true);
+    }
+  }else if(id==='nj_huuma'){
+    ctx.strokeStyle=light;ctx.lineWidth=3;
+    for(let i=0;i<3;i++)arc(ctx,0,0,31+p*9,22+p*11,-.38,i*2.09+p, i*2.09+p+.95);
+  }else if(id==='ko_kunai_splash'){
+    for(let i=0;i<5;i++){
+      const a=i*2.399,e=16+p*28,x=Math.cos(a)*e,y=Math.sin(a)*e*.69;
+      ctx.fillStyle=i%2?shadow:light;
+      shape(ctx,[[x-6,y+3],[x+4,y-9],[x+9,y-12],[x+3,y-1]],true);
+    }
+  }else if(id==='cart_tornado'){
+    ctx.lineWidth=3.3;
+    for(let i=0;i<3;i++)arc(ctx,0,-3,44+12*p,20+7*p,.11,i*2.09+p,i*2.09+p+1.36);
+  }else{
+    const spokes=id==='gun_piercing_shot'?5:id==='gun_dust'?8:6;
+    for(let i=0;i<spokes;i++){
+      const a=(i+.35)*Math.PI*2/spokes,r=(i%2?26:33)*e;
+      const x=Math.cos(a)*r,y=Math.sin(a)*r;
+      ctx.fillStyle=i%2?shadow:light;
+      shape(ctx,[[x*.32-y*.12,y*.32+x*.12],[x,y],[x*.30+y*.12,y*.30-x*.12]],true);
+    }
+    if(id==='boost_knuckle')arc(ctx,0,1,22+13*p,24+14*p,0,-1.8,1.9);
   }
 }
 
@@ -152,18 +221,30 @@ export function drawRangedAccent(ctx,id,{point,from,to,age,reduced=false}={}) {
     ctx.save();
     ctx.translate(origin.x+dx*p,origin.y+dy*p-10);
     ctx.rotate(angle);
+    ctx.scale(1.22,1.33);
     ctx.globalAlpha*=Math.min(1,(p+.1)*4);
     ctx.strokeStyle=shadow; ctx.fillStyle=light; ctx.lineWidth=1.8; ctx.lineCap='round';
     projectile(ctx,id,p); ctx.restore();
     return 'delivery';
   }
   if (age>=duration) return null;
-  // Reduced motion keeps a stationary, softly fading impact; no spin or travel.
-  const p=reduced?0:age/duration, local=id==='gun_dust'?origin:(id==='cart_tornado'?origin:target);
+  const p=reduced?.42:1-(1-age/duration)**2;
+  const opacity=Math.min(reduced?.65:.96,(1-age/duration)*2.5);
+  const endpoint=id==='cart_tornado'?origin:target;
+  ctx.save();ctx.translate(endpoint.x,endpoint.y-(id==='cart_tornado'?1:19));
+  ctx.rotate(id==='cart_tornado'?0:angle);
+  ctx.scale(reduced?1:1.20,reduced?1:1.20);
+  ctx.globalAlpha*=opacity;
+  arrival(ctx,id,p,light,shadow);
+  ctx.restore();
+  // Keep the dust fan at the shooter; its clearly visible separate arrival
+  // remains at the real target. All other existing contact art layers over it.
+  const local=id==='gun_dust'?origin:endpoint;
   ctx.save(); ctx.translate(local.x,local.y-(id==='cart_tornado'?1:9));
   ctx.rotate(id==='cart_tornado'?0:angle);
-  ctx.globalAlpha*=Math.min(reduced?.66:.94,(1-age/duration)*2.1);
-  ctx.strokeStyle=shadow; ctx.fillStyle=light; ctx.lineWidth=reduced?1.4:1.85; ctx.lineCap='round';
-  contact(ctx,id,p,dx,dy); ctx.restore();
+  ctx.scale(1.34,1.40);
+  ctx.globalAlpha*=opacity;
+  ctx.strokeStyle=shadow;ctx.fillStyle=light;ctx.lineWidth=reduced?1.65:2.5;ctx.lineCap='round';
+  contact(ctx,id,p,dx,dy);ctx.restore();
   return 'impact';
 }

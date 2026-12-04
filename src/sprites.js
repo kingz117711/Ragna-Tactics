@@ -37,7 +37,7 @@ const TRAINING_FAMILY = {
       assassin:'katar', thief:'dagger', knight:'sword', swordsman:'sword',
       crusader:'sword', merchant:'axe', blacksmith:'axe', alchemist:'axe',
       gunslinger:'gun', rebellion:'gun', ninja:'dagger', kagerou:'dagger', oboro:'dagger',
-      novice:'dagger', superNovice:'dagger', monk:'knuckle', soulLinker:'mace', soulReaper:'mace',
+      novice:'dagger', superNovice:'dagger', monk:'knuckle', soulLinker:'rod', soulReaper:'rod',
     };
 export function weaponFamily(kind) { return WEAPON_FAMILIES[kind] || null; }
 // Which baked attack motion a body swings with. The class pack exports one route set per
@@ -51,9 +51,11 @@ function familyMotion(family) {
   return { spear:'aimed', bow:'aimed', gun:'aimed', book:'aimed', knuckle:'aimed',
     shuriken:'aimed', staff:'swing' }[family] || 'swing';
 }
-export function attackRoute(body, stance, direction, kind, family = weaponFamily(kind)) {
+const soulWeaponMotion=(job,sex,family)=>(job===4049||job===4240)&&['rod','dagger'].includes(family)
+  ? ((family==='rod')===(sex==='f')?'aimed':'swing') : null;
+export function attackRoute(body, stance, direction, kind, family = weaponFamily(kind), job = null, sex = null) {
   if (stance !== 'attack') return stance + direction;
-  const motion = family ? familyMotion(family) : 'fist';
+  const motion = soulWeaponMotion(job,sex,family) || (family ? familyMotion(family) : 'fist');
   for (const candidate of [motion, 'attack', 'swing', 'aimed', 'fist', 'thrust']) {
     if (body?.metadata.actions?.[candidate + direction]) return candidate + direction;
   }
@@ -209,7 +211,7 @@ export class Sprites {
     const key = `${job}:${c.sex}:${c.direction || 0}:${held || 'bare'}`;
     if (this.attackLengths.has(key)) return this.attackLengths.get(key);
     const body = this.assets.get(`base-${job}-${c.sex}`);
-    const action = body?.metadata.actions[attackRoute(body, 'attack', c.direction || 0, this.equipped(c)?.kind, held)];
+    const action = body?.metadata.actions[attackRoute(body, 'attack', c.direction || 0, this.equipped(c)?.kind, held, job, c.sex)];
     const ms = action ? action.frames.length * action.delay : 900;
     this.attackLengths.set(key, ms);
     return ms;
@@ -222,7 +224,7 @@ export class Sprites {
     const body = this.assets.get(`base-${job}-${c.sex}`), hair = this.assets.get(`hair-${c.sex}-2-0`);
     if (!body) return;
     const choice = stance === 'attack' ? this.weaponChoice(c, job) : null;
-    const route = attackRoute(body, stance, direction, this.equipped(c)?.kind, choice);
+    const route = attackRoute(body, stance, direction, this.equipped(c)?.kind, choice, job, c.sex);
     const action = body.metadata.actions[route];
     if (!action) return;
     // The class pack bakes the head into its own atlas, so those outfits need no hair route.
