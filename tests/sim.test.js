@@ -499,14 +499,26 @@ test('Sand Pact follows the marked adventurer and shares damage only among nearb
   tick(s); assert.equal(a.hp,0);
   assert.ok(b.hp >= bBefore, `b was out of range: ${b.hp}`);
 });
-test('Phreeoni pays one MVP card live, while leaving the fight offline gives no reward', () => {
-  const s = createGame(); promote(s,0,'mage'); promote(s,1,'archer'); deploy(s,'lair');
-  const offline = structuredClone(s);
-  settleOffline(offline,60); assert.ok(offline.characters.every(c => !c.mapId));
-  assert.equal(offline.inventory.cards.phreeoni,undefined);
-  s.maps.lair.monsters[0].hp = 1; advance(s,20);
-  assert.equal(s.inventory.cards.phreeoni,1); assert.ok(s.maps.lair.bossDefeated);
-  advance(s,20); assert.equal(s.inventory.cards.phreeoni,1);
+test('Phreeoni has both a deterministic live card success and miss, with no offline or replay award', () => {
+  const setup=createGame(31337), [a,b]=setup.characters;
+  Object.assign(a,{job:'swordsman',level:30,jobLevel:20,attributes:{luk:0},skills:{bash:5},autoSkill:false});
+  Object.assign(b,{job:'swordsman',level:30,jobLevel:20,autoSkill:false});
+  for (const c of [a,b]) {c.hp=stats(c).hp;c.sp=stats(c).sp;}
+  deploy(setup,'lair');
+  const off=structuredClone(setup);
+  settleOffline(off,60);
+  assert.ok(off.characters.every(c=>!c.mapId));
+  assert.equal(off.inventory.cards.phreeoni,undefined);
+  b.order='hold';b.attackTimer=100;
+  const map=setup.maps.lair,m=map.monsters.find(x=>x.kind==='phreeoni');
+  map.monsters=[m];Object.assign(m,{x:a.x,y:a.y,hp:1,timer:99});
+  for (const [id,field] of Object.entries(setup.maps)) if(id!=='lair') field.monsters=[];
+  command(setup,{type:'focus',ids:[a.id],mapId:'lair',targetId:m.id});a.attackTimer=0;
+  for (const [seed,expected] of [[0,0],[43,1]]) {
+    const s=structuredClone(setup);s.seed=seed;tick(s);
+    assert.ok(s.maps.lair.bossDefeated);assert.equal(s.inventory.cards.phreeoni||0,expected);
+    advance(s,4);assert.equal(s.inventory.cards.phreeoni||0,expected);
+  }
 });
 
 test('stat training spends earned points atomically and survives job advancement', () => {

@@ -1,0 +1,2395 @@
+{
+  "revision": "1c3305835acb7387463b9e1395c2b58082bc8a1b",
+  "artRevision": "880119b4aeec95a814d62e98c7673a728eeee8bf",
+  "cards": [
+    {
+      "id": "mastering",
+      "name": "Mastering",
+      "sprite": "1090",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1090,
+      "roMobAegis": "MASTERING",
+      "roMobClass": "Boss",
+      "roItemId": 4197,
+      "roItemAegis": "Mastering_Card",
+      "cardName": "Mastering Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Garment"
+      ],
+      "officialEffect": "bonus bLuk,1;\n",
+      "artKorean": "마스터링카드.bmp",
+      "artBlob": "b752f0195232af9d40ee76eb205a6dceafc65ea4",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B8%C2%B6%C2%BD%C2%BA%C3%85%C3%8D%C2%B8%C2%B5%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "luk": 3,
+        "hp": 24
+      },
+      "effectText": "+3 LUK · +24 Max HP"
+    },
+    {
+      "id": "vagabondWolf",
+      "name": "Vagabond Wolf",
+      "sprite": "vagabond_wolf",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1092,
+      "roMobAegis": "VAGABOND_WOLF",
+      "roMobClass": "Boss",
+      "roItemId": 4183,
+      "roItemAegis": "Vagabond_Wolf_Card",
+      "cardName": "Vagabond Wolf Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Garment"
+      ],
+      "officialEffect": "bonus bStr,1;\n",
+      "artKorean": "떠돌이늑대카드.bmp",
+      "artBlob": "020ebef15d46d95358c9fa6e185badb79b829a4a",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B6%C2%B0%C2%B5%C2%B9%C3%80%C3%8C%C2%B4%C3%81%C2%B4%C3%AB%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "str": 3,
+        "def": 2
+      },
+      "effectText": "+3 STR · +2 DEF"
+    },
+    {
+      "id": "dragonFly",
+      "name": "Dragon Fly",
+      "sprite": "dragonfly",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1091,
+      "roMobAegis": "DRAGON_FLY",
+      "roMobClass": "Boss",
+      "roItemId": 4179,
+      "roItemAegis": "Dragon_Fly_Card",
+      "cardName": "Dragon Fly Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Garment"
+      ],
+      "officialEffect": "bonus bAgi,1;\n",
+      "artKorean": "드래곤플라이카드.bmp",
+      "artBlob": "7f53a78436eb79b20dcb713d338480e7a6b5239c",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B5%C3%A5%C2%B7%C2%A1%C2%B0%C3%AF%C3%87%C3%83%C2%B6%C3%B3%C3%80%C3%8C%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "agi": 3,
+        "flee": 0.02
+      },
+      "effectText": "+3 AGI · +2 dodge chance (pp)"
+    },
+    {
+      "id": "baphometJr",
+      "name": "Baphomet Jr.",
+      "sprite": "1101",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1101,
+      "roMobAegis": "BAPHOMET_",
+      "roMobClass": "Normal",
+      "roItemId": 4129,
+      "roItemAegis": "Baphomet__Card",
+      "cardName": "Bapho Jr. Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Garment"
+      ],
+      "officialEffect": "bonus bAgi,3;\nbonus bCritical,1;\n",
+      "artKorean": "바포주니어카드.bmp",
+      "artBlob": "573c6812686a57ae2f84570017e35bfce484a9d2",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B9%C3%99%C3%86%C3%B7%C3%81%C3%96%C2%B4%C3%8F%C2%BE%C3%AE%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "agi": 3,
+        "crit": 0.005
+      },
+      "effectText": "+3 AGI · +0.5 crit chance (pp)"
+    },
+    {
+      "id": "stemWorm",
+      "name": "Stem Worm",
+      "sprite": "1215",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1215,
+      "roMobAegis": "STEM_WORM",
+      "roMobClass": "Normal",
+      "roItemId": 4224,
+      "roItemAegis": "Stem_Worm_Card",
+      "cardName": "Stem Worm Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "officialEffect": "bonus3 bAddMonsterDropItem,12032,RC_Brute,100;\n",
+      "artKorean": "스템웜카드.bmp",
+      "artBlob": "04f0feed593d22810f189c472dbe5912b6fb4653",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C2%BA%C3%85%C3%9B%C2%BF%C3%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "agi": 1,
+        "hpRegen": 0.2
+      },
+      "effectText": "+1 AGI · +0.2 HP/sec"
+    },
+    {
+      "id": "sandman",
+      "name": "Sandman",
+      "sprite": "1165",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1165,
+      "roMobAegis": "SAND_MAN",
+      "roMobClass": "Normal",
+      "roItemId": 4101,
+      "roItemAegis": "Sand_Man_Card",
+      "cardName": "Sandman Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Armor"
+      ],
+      "officialEffect": "bonus bDefEle,Ele_Earth;\nbonus bDef,1;\n",
+      "artKorean": "샌드맨카드.bmp",
+      "artBlob": "7723b7fe92f7ee83c7bed8e2628ece2c5d9df889",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BB%C3%B7%C2%B5%C3%A5%C2%B8%C3%87%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "def": 1
+      },
+      "effectText": "+1 DEF"
+    },
+    {
+      "id": "deleter",
+      "name": "Sky Deleter",
+      "sprite": "deleter",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1384,
+      "roMobAegis": "DELETER",
+      "roMobClass": "Normal",
+      "roItemId": 4158,
+      "roItemAegis": "Flying_Deleter_Card",
+      "cardName": "Sky Deleter Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Armor"
+      ],
+      "officialEffect": "bonus bNoRegen,1;\nbonus bHPGainValue,100;\n",
+      "artKorean": "공중딜리터카드.bmp",
+      "artBlob": "a9d37e525ee9e3d4a1fbbf7383225a1d6fb21151",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B0%C3%B8%C3%81%C3%9F%C2%B5%C3%B4%C2%B8%C2%AE%C3%85%C3%8D%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "hp": 45,
+        "hpRegen": 0.25
+      },
+      "effectText": "+45 Max HP · +0.25 HP/sec"
+    },
+    {
+      "id": "eclipse",
+      "name": "Eclipse",
+      "sprite": "eclipse",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1093,
+      "roMobAegis": "ECLIPSE",
+      "roMobClass": "Boss",
+      "roItemId": 4266,
+      "roItemAegis": "Eclipse_Card",
+      "cardName": "Eclipse Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Garment"
+      ],
+      "officialEffect": "bonus bVit,1;\n",
+      "artKorean": "이클립스카드.bmp",
+      "artBlob": "009dfc0122e4b251fa6c265f9e0abb758e4669ee",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%80%C3%8C%C3%85%C2%AC%C2%B8%C2%B3%C2%BD%C2%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "vit": 2,
+        "hpRegen": 0.25
+      },
+      "effectText": "+2 VIT · +0.25 HP/sec"
+    },
+    {
+      "id": "angeling",
+      "name": "Angeling",
+      "sprite": "1096",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1096,
+      "roMobAegis": "ANGELING",
+      "roMobClass": "Boss",
+      "roItemId": 4054,
+      "roItemAegis": "Angeling_Card",
+      "cardName": "Angeling Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Armor"
+      ],
+      "officialEffect": "bonus bDefEle,Ele_Holy;\n",
+      "artKorean": "엔젤링카드.bmp",
+      "artBlob": "04f105c57aad109e7d235b1bebb7f9585ddc2469",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BF%C2%A3%C3%81%C2%A9%C2%B8%C2%B5%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "mdef": 7,
+        "hp": 35
+      },
+      "effectText": "+7 MDEF · +35 Max HP"
+    },
+    {
+      "id": "poisonSpore",
+      "name": "Poison Spore",
+      "sprite": "1077",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1077,
+      "roMobAegis": "POISON_SPORE",
+      "roMobClass": "Normal",
+      "roItemId": 4048,
+      "roItemAegis": "Poison_Spore_Card",
+      "cardName": "Poison Spore Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "officialEffect": "skill \"TF_POISON\",3;\n",
+      "artKorean": "포스포아카드.bmp",
+      "artBlob": "a16f3e76f3eb984e11bee34320f1142c34887aba",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%86%C3%B7%C2%BD%C2%BA%C3%86%C3%B7%C2%BE%C3%86%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "atk": 2,
+        "mdef": 1
+      },
+      "effectText": "+2 ATK · +1 MDEF"
+    },
+    {
+      "id": "cramp",
+      "name": "Cramp",
+      "sprite": "cramp",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1209,
+      "roMobAegis": "CRAMP",
+      "roMobClass": "Normal",
+      "roItemId": 4296,
+      "roItemAegis": "Cramp_Card",
+      "cardName": "Cramp Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "officialEffect": "bonus2 bGetZenyNum,500,3;\n",
+      "artKorean": "크램프카드.bmp",
+      "artBlob": "285f1b7bf33a3a35092ab0c45646722ba4569096",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%A9%C2%B7%C2%A5%C3%87%C3%81%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "dex": 1,
+        "spRegen": 0.1
+      },
+      "effectText": "+1 DEX · +0.1 SP/sec"
+    },
+    {
+      "id": "ambernite",
+      "name": "Ambernite",
+      "sprite": "1094",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1094,
+      "roMobAegis": "AMBERNITE",
+      "roMobClass": "Normal",
+      "roItemId": 4032,
+      "roItemAegis": "Ambernite_Card",
+      "cardName": "Ambernite Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "officialEffect": "bonus bDef,2;\n",
+      "artKorean": "앰버나이트카드.bmp",
+      "artBlob": "78c9e93ddf0fb5a56e5bf218721102608f9cd8ad",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BE%C3%9A%C2%B9%C3%B6%C2%B3%C2%AA%C3%80%C3%8C%C3%86%C2%AE%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "def": 2
+      },
+      "effectText": "+2 DEF"
+    },
+    {
+      "id": "creamy",
+      "name": "Creamy",
+      "sprite": "creamy",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1018,
+      "roMobAegis": "CREAMY",
+      "roMobClass": "Normal",
+      "roItemId": 4040,
+      "roItemAegis": "Creamy_Card",
+      "cardName": "Creamy Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "officialEffect": "skill \"AL_TELEPORT\",1;\n",
+      "artKorean": "크리미카드.bmp",
+      "artBlob": "2be25c225d936d1c462e45eb10fd840a9f35b447",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%A9%C2%B8%C2%AE%C2%B9%C3%8C%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "agi": 2,
+        "flee": 0.008
+      },
+      "effectText": "+2 AGI · +0.8 dodge chance (pp)"
+    },
+    {
+      "id": "yoyo",
+      "name": "Yoyo",
+      "sprite": "1057",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1057,
+      "roMobAegis": "YOYO",
+      "roMobClass": "Normal",
+      "roItemId": 4051,
+      "roItemAegis": "Yoyo_Card",
+      "cardName": "Yoyo Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "officialEffect": "bonus bFlee2,5;\nbonus bAgi,1;\n",
+      "artKorean": "요요카드.bmp",
+      "artBlob": "04702565f23ba68b82107e5e9ff52f628d9a25e3",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BF%C3%A4%C2%BF%C3%A4%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "flee": 0.02,
+        "agi": 1
+      },
+      "effectText": "+2 dodge chance (pp) · +1 AGI"
+    },
+    {
+      "id": "ghostring",
+      "name": "Ghostring",
+      "sprite": "1120",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1120,
+      "roMobAegis": "GHOSTRING",
+      "roMobClass": "Boss",
+      "roItemId": 4047,
+      "roItemAegis": "Ghostring_Card",
+      "cardName": "Ghostring Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Armor"
+      ],
+      "officialEffect": "bonus bDefEle,Ele_Ghost;\nbonus bHPrecovRate,-25;\n",
+      "artKorean": "고스트링카드.bmp",
+      "artBlob": "91d2eea97df766ffecfe8d70fe561608e546e3f8",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B0%C3%AD%C2%BD%C2%BA%C3%86%C2%AE%C2%B8%C2%B5%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "def": 7,
+        "hpRegen": -0.18
+      },
+      "effectText": "+7 DEF · -0.18 HP/sec"
+    },
+    {
+      "id": "kukre",
+      "name": "Kukre",
+      "sprite": "1070",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1070,
+      "roMobAegis": "KUKRE",
+      "roMobClass": "Normal",
+      "roItemId": 4027,
+      "roItemAegis": "Kukre_Card",
+      "cardName": "Kukre Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "officialEffect": "bonus bAgi,2;\n",
+      "artKorean": "쿠크레카드.bmp",
+      "artBlob": "6b15043953ff2164bb0a217224c8fe2bd4371374",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%84%C3%AD%C3%85%C2%A9%C2%B7%C2%B9%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "agi": 2
+      },
+      "effectText": "+2 AGI"
+    },
+    {
+      "id": "marina",
+      "name": "Marina",
+      "sprite": "1141",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1141,
+      "roMobAegis": "MARINA",
+      "roMobClass": "Normal",
+      "roItemId": 4055,
+      "roItemAegis": "Marina_Card",
+      "cardName": "Marina Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus2 bAddEff,Eff_Freeze,500;\nbonus bBaseAtk,5;\n",
+      "artKorean": "마리나카드.bmp",
+      "artBlob": "b0a56c687455446f55ca004b021cf0c262d58504",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B8%C2%B6%C2%B8%C2%AE%C2%B3%C2%AA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "atk": 5
+      },
+      "effectText": "+5 ATK"
+    },
+    {
+      "id": "phen",
+      "name": "Phen",
+      "sprite": "phen",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1158,
+      "roMobAegis": "PHEN",
+      "roMobClass": "Normal",
+      "roItemId": 4077,
+      "roItemAegis": "Phen_Card",
+      "cardName": "Phen Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "officialEffect": "bonus bNoCastCancel;\nbonus bVariableCastrate,25;\n",
+      "artKorean": "휀카드.bmp",
+      "artBlob": "ec3499b1efae7ed134d7ab549c1bce3a8d7588f3",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%88%C3%93%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "sp": 20,
+        "mdef": 2
+      },
+      "effectText": "+20 Max SP · +2 MDEF"
+    },
+    {
+      "id": "strouf",
+      "name": "Strouf",
+      "sprite": "strouf",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1065,
+      "roMobAegis": "STROUF",
+      "roMobClass": "Normal",
+      "roItemId": 4111,
+      "roItemAegis": "Strouf_Card",
+      "cardName": "Strouf Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus2 bAddRace,RC_Demon,20;\n",
+      "artKorean": "스트라우프카드.bmp",
+      "artBlob": "44f1f43a998dc71fd32a96e2bddab02a2ca9195a",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C2%BA%C3%86%C2%AE%C2%B6%C3%B3%C2%BF%C3%AC%C3%87%C3%81%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "matk": 6,
+        "sp": 10
+      },
+      "effectText": "+6 MATK · +10 Max SP"
+    },
+    {
+      "id": "arclouse",
+      "name": "Arclouse",
+      "sprite": "arclouse",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1194,
+      "roMobAegis": "ARCLOUSE",
+      "roMobClass": "Normal",
+      "roItemId": 4240,
+      "roItemAegis": "Arclouse_Card",
+      "cardName": "Arclouze Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "officialEffect": "if (getrefine()<6) {\n   bonus bDef,2;\n   bonus bMdef,3;\n}\n",
+      "artKorean": "아크라우스카드.bmp",
+      "artBlob": "41f285fa154cd46f93d71eea724f110c7b66388c",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BE%C3%86%C3%85%C2%A9%C2%B6%C3%B3%C2%BF%C3%AC%C2%BD%C2%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "def": 2,
+        "mdef": 3
+      },
+      "effectText": "+2 DEF · +3 MDEF"
+    },
+    {
+      "id": "wildRose",
+      "name": "Wild Rose",
+      "sprite": "wildrose",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1261,
+      "roMobAegis": "WILD_ROSE",
+      "roMobClass": "Normal",
+      "roItemId": 4257,
+      "roItemAegis": "Wild_Rose_Card",
+      "cardName": "Wild Rose Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Shoes"
+      ],
+      "officialEffect": "bonus bAgi,1;\nif (BaseClass == Job_Thief)\n   bonus bFlee2,5;\n",
+      "artKorean": "와일드로즈카드.bmp",
+      "artBlob": "4dc8445b18a5d1b554383852129c31443695b5f5",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BF%C3%8D%C3%80%C3%8F%C2%B5%C3%A5%C2%B7%C3%8E%C3%81%C3%AE%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "agi": 2,
+        "flee": 0.02
+      },
+      "effectText": "+2 AGI · +2 dodge chance (pp)"
+    },
+    {
+      "id": "sohee",
+      "name": "Sohee",
+      "sprite": "1170",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1170,
+      "roMobAegis": "SOHEE",
+      "roMobClass": "Normal",
+      "roItemId": 4100,
+      "roItemAegis": "Sohee_Card",
+      "cardName": "Sohee Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Shoes"
+      ],
+      "officialEffect": "bonus bMaxSPrate,15;\nbonus bSPrecovRate,3;\n",
+      "artKorean": "소희카드.bmp",
+      "artBlob": "4eccbb00e2904a3bae9b4f47ca43790d065588ed",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BC%C3%92%C3%88%C3%B1%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "sp": 26,
+        "spRegen": 0.12
+      },
+      "effectText": "+26 Max SP · +0.12 SP/sec"
+    },
+    {
+      "id": "kingDramoh",
+      "name": " Baby Kraken",
+      "sprite": "kingdramoh",
+      "mini": false,
+      "boss": false,
+      "roMobId": 2198,
+      "roMobAegis": "KING_DRAMOH",
+      "roMobClass": "Boss",
+      "roItemId": 4524,
+      "roItemAegis": "King_Dramoh_Card",
+      "cardName": "King Dramoh Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "officialEffect": "bonus bStr,2;\nif (BaseClass == Job_Swordman)\n   bonus bStr,getrefine()/3;\n",
+      "artKorean": "킹드라모카드.bmp",
+      "artBlob": "483a8c724a653c651e1fb3453adf1d126b204196",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%B7%C2%B5%C3%A5%C2%B6%C3%B3%C2%B8%C3%B0%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "str": 2
+      },
+      "effectText": "+2 STR"
+    },
+    {
+      "id": "megalodon",
+      "name": "Megalodon",
+      "sprite": "megalodon",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1064,
+      "roMobAegis": "MEGALODON",
+      "roMobClass": "Normal",
+      "roItemId": 4067,
+      "roItemAegis": "Megalodon_Card",
+      "cardName": "Megalodon Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "officialEffect": "bonus2 bResEff,Eff_Freeze,2000;\nbonus bDef,1;\n",
+      "artKorean": "메갈로돈카드.bmp",
+      "artBlob": "bffb314a25e55abad695dbd8f8535ff37b5f217f",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B8%C3%9E%C2%B0%C2%A5%C2%B7%C3%8E%C2%B5%C2%B7%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "def": 1
+      },
+      "effectText": "+1 DEF"
+    },
+    {
+      "id": "sedora",
+      "name": "Sedora",
+      "sprite": "sedora",
+      "mini": false,
+      "boss": false,
+      "roMobId": 2204,
+      "roMobAegis": "SEDORA",
+      "roMobClass": "Normal",
+      "roItemId": 4521,
+      "roItemAegis": "Sedora_Card",
+      "cardName": "Sedora Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus bCritAtkRate,15;\n",
+      "artKorean": "세도라카드.bmp",
+      "artBlob": "1adff318d1f437de825f754c7e5de0712ac91cb4",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BC%C2%BC%C2%B5%C2%B5%C2%B6%C3%B3%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "crit": 0.014,
+        "atk": 2
+      },
+      "effectText": "+1.4 crit chance (pp) · +2 ATK"
+    },
+    {
+      "id": "galapago",
+      "name": "Galapago",
+      "sprite": "galapago",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1391,
+      "roMobAegis": "GALAPAGO",
+      "roMobClass": "Normal",
+      "roItemId": 4152,
+      "roItemAegis": "Galapago_Card",
+      "cardName": "Galapago Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "officialEffect": "bonus2 bAddItemGroupHealRate,IG_Juice,50;\nbonus3 bAddMonsterDropItem,531,RC_Insect,300;\nbonus3 bAddMonsterDropItem,532,RC_Insect,300;\nbonus3 bAddMonsterDropItem,534,RC_Insect,300;\n",
+      "artKorean": "갈라파고카드.bmp",
+      "artBlob": "681b0a2d191bef7f5b2c1b6724814e28f7e2219c",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B0%C2%A5%C2%B6%C3%B3%C3%86%C3%84%C2%B0%C3%AD%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "hpRegen": 0.22,
+        "spRegen": 0.08
+      },
+      "effectText": "+0.22 HP/sec · +0.08 SP/sec"
+    },
+    {
+      "id": "mobster",
+      "name": "Mobster",
+      "sprite": "mobster",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1313,
+      "roMobAegis": "MOBSTER",
+      "roMobClass": "Normal",
+      "roItemId": 4317,
+      "roItemAegis": "Mobster_Card",
+      "cardName": "Mobster Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus bCritAtkRate,15;\nif (BaseClass == Job_Thief)\n   bonus bCritical,4;\n",
+      "artKorean": "폭력배카드.bmp",
+      "artBlob": "d053be8be3d1a7a699c184dfd18c9bf1a136e69a",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%86%C3%B8%C2%B7%C3%82%C2%B9%C3%A8%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "atk": 4,
+        "crit": 0.02
+      },
+      "effectText": "+4 ATK · +2 crit chance (pp)"
+    },
+    {
+      "id": "permeter",
+      "name": "Permeter",
+      "sprite": "1314",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1314,
+      "roMobAegis": "PERMETER",
+      "roMobClass": "Normal",
+      "roItemId": 4311,
+      "roItemAegis": "Permeter_Card",
+      "cardName": "Permeter Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "officialEffect": "bonus2 bSubEle,Ele_Dark,15;\nbonus2 bSubEle,Ele_Undead,15;\n",
+      "artKorean": "퍼머터카드.bmp",
+      "artBlob": "52c31f2d4303beb9d99f3ed791caa89c1ee51233",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%86%C3%9B%C2%B8%C3%93%C3%85%C3%8D%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "def": 2,
+        "mdef": 4
+      },
+      "effectText": "+2 DEF · +4 MDEF"
+    },
+    {
+      "id": "wootan",
+      "name": "Wootan Fighter",
+      "sprite": "wootan",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1499,
+      "roMobAegis": "WOOTAN_FIGHTER",
+      "roMobClass": "Normal",
+      "roItemId": 4261,
+      "roItemAegis": "Wootan_Fighter_Card",
+      "cardName": "Wootan Fighter Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "officialEffect": "bonus bDef,1;\nbonus2 bResEff,Eff_Bleeding,2000;\n",
+      "artKorean": "우탄파이터카드.bmp",
+      "artBlob": "093a9a414f8b07e93abee45dcd4cf04859f5ddff",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BF%C3%AC%C3%85%C2%BA%C3%86%C3%84%C3%80%C3%8C%C3%85%C3%8D%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "def": 1
+      },
+      "effectText": "+1 DEF"
+    },
+    {
+      "id": "chungE",
+      "name": "Green Maiden",
+      "sprite": "chunge",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1631,
+      "roMobAegis": "CHUNG_E_",
+      "roMobClass": "Normal",
+      "roItemId": 4373,
+      "roItemAegis": "Chung_E_Card",
+      "cardName": "Green Maiden Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Garment"
+      ],
+      "officialEffect": ".@r = getrefine();\nbonus bLuk,.@r-5;\nbonus bCritical,min(.@r,10);\n",
+      "artKorean": "청이.bmp",
+      "artBlob": "a5430b03be0e1a7f7f2f1c94845665311199912a",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%83%C2%BB%C3%80%C3%8C.bmp",
+      "effect": {
+        "luk": 2,
+        "crit": 0.009
+      },
+      "effectText": "+2 LUK · +0.9 crit chance (pp)"
+    },
+    {
+      "id": "muka",
+      "name": "Muka",
+      "sprite": "1055",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1055,
+      "roMobAegis": "MUKA",
+      "roMobClass": "Normal",
+      "roItemId": 4036,
+      "roItemAegis": "Muka_Card",
+      "cardName": "Muka Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "officialEffect": "bonus bHPrecovRate,10;\n",
+      "artKorean": "무카카드.bmp",
+      "artBlob": "81feb7f0660f8a779094e195699d1d182da8b7c1",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B9%C2%AB%C3%84%C2%AB%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "hpRegen": 0.28
+      },
+      "effectText": "+0.28 HP/sec"
+    },
+    {
+      "id": "desertWolf",
+      "name": "Desert Wolf",
+      "sprite": "1106",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1106,
+      "roMobAegis": "DESERT_WOLF",
+      "roMobClass": "Normal",
+      "roItemId": 4082,
+      "roItemAegis": "Desert_Wolf_Card",
+      "cardName": "Desert Wolf Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus2 bAddSize,Size_Small,15;\nbonus bBaseAtk,5;\n",
+      "artKorean": "데저트울프카드.bmp",
+      "artBlob": "42e9dd3af8c654787b08ab65c33b52456a131238",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B5%C2%A5%C3%80%C3%BA%C3%86%C2%AE%C2%BF%C3%AF%C3%87%C3%81%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "atk": 5
+      },
+      "effectText": "+5 ATK"
+    },
+    {
+      "id": "hode",
+      "name": "Hode",
+      "sprite": "hode",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1127,
+      "roMobAegis": "HODE",
+      "roMobClass": "Normal",
+      "roItemId": 4081,
+      "roItemAegis": "Hode_Card",
+      "cardName": "Hode Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Garment"
+      ],
+      "officialEffect": "bonus2 bSubEle,Ele_Earth,30;\nbonus bFlee,5;\n",
+      "artKorean": "호드카드.bmp",
+      "artBlob": "74b0c3f46e34dafaf062f9df8b22c86a12566d30",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%88%C2%A3%C2%B5%C3%A5%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "flee": 0.018,
+        "mdef": 1
+      },
+      "effectText": "+1.8 dodge chance (pp) · +1 MDEF"
+    },
+    {
+      "id": "sidewinder",
+      "name": "Sidewinder",
+      "sprite": "sidewinder",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1037,
+      "roMobAegis": "SIDE_WINDER",
+      "roMobClass": "Normal",
+      "roItemId": 4117,
+      "roItemAegis": "Side_Winder_Card",
+      "cardName": "Sidewinder Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "skill \"TF_DOUBLE\",1;\n",
+      "artKorean": "쌍두뱀카드.bmp",
+      "artBlob": "21b0a6237c802cbe243b1ef4dff3c49afe6047b2",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C3%96%C2%B5%C3%8E%C2%B9%C3%AC%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "agi": 2,
+        "atk": 3
+      },
+      "effectText": "+2 AGI · +3 ATK"
+    },
+    {
+      "id": "miGao",
+      "name": "Mi Gao",
+      "sprite": "migao",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1516,
+      "roMobAegis": "INCREASE_SOIL",
+      "roMobClass": "Normal",
+      "roItemId": 4231,
+      "roItemAegis": "Increase_Soil_Card",
+      "cardName": "Mi Gao Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "officialEffect": "bonus2 bAddDefMonster,1285,50;\nbonus2 bAddDefMonster,1286,50;\nbonus2 bAddDefMonster,1287,50;\nbonus2 bAddDefMonster,1899,50;\nbonus2 bAddDefMonster,1900,50;\n",
+      "artKorean": "식양카드.bmp",
+      "artBlob": "59f8d5147a784baad966ae47f044b721dea42199",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C3%84%C2%BE%C3%A7%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "def": 4,
+        "hp": 18
+      },
+      "effectText": "+4 DEF · +18 Max HP"
+    },
+    {
+      "id": "grandPeco",
+      "name": "Grand Peco",
+      "sprite": "grand_peco",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1369,
+      "roMobAegis": "GRAND_PECO",
+      "roMobClass": "Normal",
+      "roItemId": 4161,
+      "roItemAegis": "Grand_Peco_Card",
+      "cardName": "Grand Peco Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "officialEffect": "bonus3 bAutoSpellWhenHit,\"PR_GLORIA\",1,50;\n",
+      "artKorean": "그랜드페코카드.bmp",
+      "artBlob": "d7f68d2164fca43d83f7362e98e87c6de053362b",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B1%C3%97%C2%B7%C2%A3%C2%B5%C3%A5%C3%86%C3%A4%C3%84%C3%9A%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "luk": 2,
+        "hpRegen": 0.18
+      },
+      "effectText": "+2 LUK · +0.18 HP/sec"
+    },
+    {
+      "id": "andre",
+      "name": "Andre",
+      "sprite": "1095",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1095,
+      "roMobAegis": "ANDRE",
+      "roMobClass": "Normal",
+      "roItemId": 4043,
+      "roItemAegis": "Andre_Card",
+      "cardName": "Andre Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus bBaseAtk,20;\n",
+      "artKorean": "앙드레카드.bmp",
+      "artBlob": "7c3dae281455e7d3f154b9a4a30dea2558619c3a",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BE%C3%93%C2%B5%C3%A5%C2%B7%C2%B9%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "atk": 7
+      },
+      "effectText": "+7 ATK"
+    },
+    {
+      "id": "hornScaraba",
+      "name": "Horn Scaraba",
+      "sprite": "horn_scaraba",
+      "mini": false,
+      "boss": false,
+      "roMobId": 2083,
+      "roMobAegis": "HORN_SCARABA",
+      "roMobClass": "Normal",
+      "roItemId": 4505,
+      "roItemAegis": "Scaraba_Card",
+      "cardName": "Scaraba Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "officialEffect": "bonus bMatk,20;\nbonus bMaxSPrate,-1;\n",
+      "artKorean": "스카라바카드.bmp",
+      "artBlob": "41ada2189574b062e840f303fbc40bef44c876d1",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C2%BA%C3%84%C2%AB%C2%B6%C3%B3%C2%B9%C3%99%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "matk": 7,
+        "sp": -4
+      },
+      "effectText": "+7 MATK · -4 Max SP"
+    },
+    {
+      "id": "medusa",
+      "name": "Medusa",
+      "sprite": "medusa",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1148,
+      "roMobAegis": "MEDUSA",
+      "roMobClass": "Normal",
+      "roItemId": 4124,
+      "roItemAegis": "Medusa_Card",
+      "cardName": "Medusa Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "officialEffect": "bonus2 bSubRace,RC_Demon,15;\nbonus2 bResEff,Eff_Stone,10000;\n",
+      "artKorean": "메두사카드.bmp",
+      "artBlob": "f3fea83acda6b65e0f5d29fe7611e5aeec611e29",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B8%C3%9E%C2%B5%C3%8E%C2%BB%C3%A7%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "def": 4,
+        "mdef": 4
+      },
+      "effectText": "+4 DEF · +4 MDEF"
+    },
+    {
+      "id": "deviruchi",
+      "name": "Deviruchi",
+      "sprite": "1109",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1109,
+      "roMobAegis": "DEVIRUCHI",
+      "roMobClass": "Normal",
+      "roItemId": 4122,
+      "roItemAegis": "Deviruchi_Card",
+      "cardName": "Deviruchi Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "officialEffect": "bonus bStr,1;\nbonus2 bResEff,Eff_Blind,10000;\n",
+      "artKorean": "데비루치카드.bmp",
+      "artBlob": "795937f1b70aaeca2f90927ee886ecaa5a291087",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B5%C2%A5%C2%BA%C3%B1%C2%B7%C3%A7%C3%84%C2%A1%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "str": 1
+      },
+      "effectText": "+1 STR"
+    },
+    {
+      "id": "darkIllusion",
+      "name": "Dark Illusion",
+      "sprite": "1302",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1302,
+      "roMobAegis": "DARK_ILLUSION",
+      "roMobClass": "Boss",
+      "roItemId": 4169,
+      "roItemAegis": "Dark_Illusion_Card",
+      "cardName": "Dark Illusion Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "officialEffect": "bonus bMaxHPrate,-10;\nbonus bMaxSPrate,-10;\nbonus bVariableCastrate,-10;\n",
+      "artKorean": "다크일루젼카드.bmp",
+      "artBlob": "fd154ea2fb54e2ddda1717f5cb231cc085461316",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B4%C3%99%C3%85%C2%A9%C3%80%C3%8F%C2%B7%C3%A7%C3%81%C2%AF%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "int": 3,
+        "sp": 15,
+        "hp": -25
+      },
+      "effectText": "+3 INT · +15 Max SP · -25 Max HP"
+    },
+    {
+      "id": "mystCase",
+      "name": "Myst Case",
+      "sprite": "mystcase",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1249,
+      "roMobAegis": "MYSTCASE",
+      "roMobClass": "Normal",
+      "roItemId": 4206,
+      "roItemAegis": "Mystcase_Card",
+      "cardName": "Myst Case Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "officialEffect": "bonus2 bAddMonsterDropItem,644,30;\n",
+      "artKorean": "미스트케이스카드.bmp",
+      "artBlob": "c06dec9d277af1a90e275cf1084ea8058dbacfce",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B9%C3%8C%C2%BD%C2%BA%C3%86%C2%AE%C3%84%C3%89%C3%80%C3%8C%C2%BD%C2%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "luk": 3,
+        "sp": 8
+      },
+      "effectText": "+3 LUK · +8 Max SP"
+    },
+    {
+      "id": "clock",
+      "name": "Clock",
+      "sprite": "1269",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1269,
+      "roMobAegis": "CLOCK",
+      "roMobClass": "Normal",
+      "roItemId": 4299,
+      "roItemAegis": "Clock_Card",
+      "cardName": "Clock Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Armor"
+      ],
+      "officialEffect": "bonus3 bAutoSpellWhenHit,\"CR_AUTOGUARD\",3+7*(getskilllv(\"CR_AUTOGUARD\") == 10),30;\n",
+      "artKorean": "클락카드.bmp",
+      "artBlob": "83462a5587332bb0413df0ffc1826b2926b183d3",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%AC%C2%B6%C3%B4%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "def": 4,
+        "hp": 25
+      },
+      "effectText": "+4 DEF · +25 Max HP"
+    },
+    {
+      "id": "rybio",
+      "name": "Rybio",
+      "sprite": "rybio",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1201,
+      "roMobAegis": "RYBIO",
+      "roMobClass": "Normal",
+      "roItemId": 4194,
+      "roItemAegis": "Rybio_Card",
+      "cardName": "Rybio Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Armor"
+      ],
+      "officialEffect": "bonus2 bAddEffWhenHit,Eff_Stun,300+600*(readparam(bDex)>=77);\n",
+      "artKorean": "리비오카드.bmp",
+      "artBlob": "7eb29a7b042ae8194cc9d1271124e68adb3ab8a8",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B8%C2%AE%C2%BA%C3%B1%C2%BF%C3%80%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "def": 2,
+        "flee": 0.016
+      },
+      "effectText": "+2 DEF · +1.6 dodge chance (pp)"
+    },
+    {
+      "id": "phendark",
+      "name": "Phendark",
+      "sprite": "phendark",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1202,
+      "roMobAegis": "PHENDARK",
+      "roMobClass": "Normal",
+      "roItemId": 4329,
+      "roItemAegis": "Phendark_Card",
+      "cardName": "Phendark Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus2 bSPGainRace,RC_DemiHuman,5;\nbonus2 bSPGainRace,RC_Player_Human,5;\n",
+      "artKorean": "휀다르크카드.bmp",
+      "artBlob": "ad976193cc550ab4b352df43cd6659d4aa821de9",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%88%C3%93%C2%B4%C3%99%C2%B8%C2%A3%C3%85%C2%A9%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "spRegen": 0.18,
+        "atk": 2
+      },
+      "effectText": "+0.18 SP/sec · +2 ATK"
+    },
+    {
+      "id": "draugr",
+      "name": "Wraith Dead",
+      "sprite": "draugr",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1291,
+      "roMobAegis": "WRAITH_DEAD",
+      "roMobClass": "Normal",
+      "roItemId": 4189,
+      "roItemAegis": "Wraith_Dead_Card",
+      "cardName": "Wraith Dead Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Armor"
+      ],
+      "officialEffect": "bonus2 bAddEffWhenHit,Eff_Curse,600;\n",
+      "artKorean": "레이스데드카드.bmp",
+      "artBlob": "e08dddfe343d1168a2320c3a16a8dc266a98f338",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B7%C2%B9%C3%80%C3%8C%C2%BD%C2%BA%C2%B5%C2%A5%C2%B5%C3%A5%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "mdef": 4,
+        "hp": 23
+      },
+      "effectText": "+4 MDEF · +23 Max HP"
+    },
+    {
+      "id": "khalitzburg",
+      "name": "Khalitzburg",
+      "sprite": "khalitzburg",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1132,
+      "roMobAegis": "KHALITZBURG",
+      "roMobClass": "Normal",
+      "roItemId": 4136,
+      "roItemAegis": "Khalitzburg_Card",
+      "cardName": "Khalitzburg Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "officialEffect": "bonus2 bSubRace,RC_Demon,30;\n",
+      "artKorean": "스켈나이트카드.bmp",
+      "artBlob": "48b4046e7063b0abb682cb280b91c0ebffa05900",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C2%BA%C3%84%C3%8C%C2%B3%C2%AA%C3%80%C3%8C%C3%86%C2%AE%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "def": 5,
+        "mdef": 2
+      },
+      "effectText": "+5 DEF · +2 MDEF"
+    },
+    {
+      "id": "raydric",
+      "name": "Raydric",
+      "sprite": "raydric",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1163,
+      "roMobAegis": "RAYDRIC",
+      "roMobClass": "Normal",
+      "roItemId": 4133,
+      "roItemAegis": "Daydric_Card",
+      "cardName": "Raydric Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Garment"
+      ],
+      "officialEffect": "bonus2 bSubEle,Ele_Neutral,20;\n",
+      "artKorean": "레이드릭카드.bmp",
+      "artBlob": "470bf2025759d3cf2b1bd6105c053361b529e9c3",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B7%C2%B9%C3%80%C3%8C%C2%B5%C3%A5%C2%B8%C2%AF%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "def": 5,
+        "hp": 22
+      },
+      "effectText": "+5 DEF · +22 Max HP"
+    },
+    {
+      "id": "mysteltainn",
+      "name": "Mysteltainn",
+      "sprite": "mysteltainn",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1203,
+      "roMobAegis": "MYSTELTAINN",
+      "roMobClass": "Boss",
+      "roItemId": 4207,
+      "roItemAegis": "Mysteltainn_Card",
+      "cardName": "Mysteltainn Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "officialEffect": "bonus2 bSubSize,Size_Small,25;\nbonus bDef,1;\n",
+      "artKorean": "미스틸테인카드.bmp",
+      "artBlob": "0a60799a4e682559dd08c1d9ccca399ca1de2fce",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B9%C3%8C%C2%BD%C2%BA%C3%86%C2%BF%C3%85%C3%97%C3%80%C3%8E%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "atk": 5,
+        "hitScore": 6
+      },
+      "effectText": "+5 ATK · +6 HIT score"
+    },
+    {
+      "id": "harpy",
+      "name": "Harpy",
+      "sprite": "1376",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1376,
+      "roMobAegis": "HARPY",
+      "roMobClass": "Normal",
+      "roItemId": 4325,
+      "roItemAegis": "Harpy_Card",
+      "cardName": "Harpy Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Garment"
+      ],
+      "officialEffect": "bonus2 bSubEle,Ele_Neutral,15;\nbonus2 bSkillAtk,\"MG_NAPALMBEAT\",5;\n",
+      "artKorean": "하피카드.bmp",
+      "artBlob": "541276e09a1022b2431fb5286caa80101a8b4b6a",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%87%C3%8F%C3%87%C3%87%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "def": 3,
+        "mdef": 3
+      },
+      "effectText": "+3 DEF · +3 MDEF"
+    },
+    {
+      "id": "cendrawasih",
+      "name": "Cendrawasih",
+      "sprite": "cendrawasih",
+      "mini": false,
+      "boss": false,
+      "roMobId": 2153,
+      "roMobAegis": "CENDRAWASIH",
+      "roMobClass": "Normal",
+      "roItemId": 4517,
+      "roItemAegis": "Cendrawasih_Card",
+      "cardName": "Cendrawasih Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "officialEffect": "bonus bInt,2;\nif (BaseClass == Job_Mage) {\n   bonus bInt,getrefine()/3;\n}\n",
+      "artKorean": "센드라와시카드.bmp",
+      "artBlob": "d89288ddef0145f611c6ee65c445fa9eafb91b9a",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BC%C2%BE%C2%B5%C3%A5%C2%B6%C3%B3%C2%BF%C3%8D%C2%BD%C3%83%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "int": 2
+      },
+      "effectText": "+2 INT"
+    },
+    {
+      "id": "bloodyKnight",
+      "name": "Bloody Knight",
+      "sprite": "1268",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1268,
+      "roMobAegis": "BLOODY_KNIGHT",
+      "roMobClass": "Normal",
+      "roItemId": 4320,
+      "roItemAegis": "Bloody_Knight_Card",
+      "cardName": "Bloody Knight Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus3 bAutoSpell,\"WZ_METEOR\",1,20;\n",
+      "artKorean": "피빛의기사카드.bmp",
+      "artBlob": "2d07fb3b83b709d9b2044b4e46e16d2358fb1613",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%87%C3%87%C2%BA%C3%BB%C3%80%C3%87%C2%B1%C3%A2%C2%BB%C3%A7%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "matk": 5,
+        "crit": 0.008
+      },
+      "effectText": "+5 MATK · +0.8 crit chance (pp)"
+    },
+    {
+      "id": "skeggiold",
+      "name": "Skeggiold",
+      "sprite": "skeggiold",
+      "mini": true,
+      "boss": false,
+      "roMobId": 1754,
+      "roMobAegis": "SKEGGIOLD",
+      "roMobClass": "Boss",
+      "roItemId": 4406,
+      "roItemAegis": "Skeggiold_Card",
+      "cardName": "Skeggiold Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus2 bMagicAddRace,RC_Demon,2;\n",
+      "artKorean": "스케골트.bmp",
+      "artBlob": "f21b402e223fd186a2a6fe77fcc36e8a1c266376",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C2%BA%C3%84%C3%89%C2%B0%C3%B1%C3%86%C2%AE.bmp",
+      "effect": {
+        "matk": 7,
+        "mdef": 3
+      },
+      "effectText": "+7 MATK · +3 MDEF"
+    },
+    {
+      "id": "lavaGolem",
+      "name": "Lava Golem",
+      "sprite": "1366",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1366,
+      "roMobAegis": "LAVA_GOLEM",
+      "roMobClass": "Normal",
+      "roItemId": 4184,
+      "roItemAegis": "Lava_Golem_Card",
+      "cardName": "Lava Golem Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus2 bAddRace2,RC2_Golem,30;\n",
+      "artKorean": "라바골렘카드.bmp",
+      "artBlob": "9ce15b5515e71ac17e5eb6d8e4a8cf3ae2a1bff7",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B6%C3%B3%C2%B9%C3%99%C2%B0%C3%B1%C2%B7%C2%BD%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "atk": 5,
+        "def": 3
+      },
+      "effectText": "+5 ATK · +3 DEF"
+    },
+    {
+      "id": "magmaring",
+      "name": "Magmaring",
+      "sprite": "1836",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1836,
+      "roMobAegis": "MAGMARING",
+      "roMobClass": "Normal",
+      "roItemId": 4432,
+      "roItemAegis": "Magmaring_Card",
+      "cardName": "Magmaring Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Garment"
+      ],
+      "officialEffect": "bonus bBaseAtk,5;\nbonus2 bAddEle,Ele_Earth,10;\nbonus2 bCriticalAddRace,RC_Brute,15;\nbonus2 bCriticalAddRace,RC_Player_Doram,15;\nbonus2 bCriticalAddRace,RC_Plant,15;\n",
+      "artKorean": "마그마링카드.bmp",
+      "artBlob": "06b39a268a5d7eea5221d918279fe198c2f735ec",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B8%C2%B6%C2%B1%C3%97%C2%B8%C2%B6%C2%B8%C2%B5%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "atk": 5
+      },
+      "effectText": "+5 ATK"
+    },
+    {
+      "id": "fireImp",
+      "name": "Imp",
+      "sprite": "1837",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1837,
+      "roMobAegis": "IMP",
+      "roMobClass": "Normal",
+      "roItemId": 4433,
+      "roItemAegis": "Imp_Card",
+      "cardName": "Imp Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "officialEffect": "bonus2 bSkillAtk,\"MG_FIREBOLT\",25;\nbonus2 bVariableCastrate,\"MG_FIREBOLT\",-25;\n",
+      "artKorean": "임프카드.bmp",
+      "artBlob": "95cae3c6ca573079559acfac8e5be42086468ede",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%80%C3%93%C3%87%C3%81%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "int": 2,
+        "matk": 5
+      },
+      "effectText": "+2 INT · +5 MATK"
+    },
+    {
+      "id": "banaspaty",
+      "name": "Banaspaty",
+      "sprite": "banaspaty",
+      "mini": false,
+      "boss": false,
+      "roMobId": 2154,
+      "roMobAegis": "BANASPATY",
+      "roMobClass": "Normal",
+      "roItemId": 4518,
+      "roItemAegis": "Banaspaty_Card",
+      "cardName": "Banaspaty Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus3 bAddEff,Eff_Burning,300,ATF_TARGET;\n",
+      "artKorean": "바나스파티카드.bmp",
+      "artBlob": "f1bad33bbe13e46e58ae7e1a9fecaff896e9440a",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B9%C3%99%C2%B3%C2%AA%C2%BD%C2%BA%C3%86%C3%84%C3%86%C2%BC%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "matk": 5,
+        "spRegen": 0.1
+      },
+      "effectText": "+5 MATK · +0.1 SP/sec"
+    },
+    {
+      "id": "salamander",
+      "name": "Salamander",
+      "sprite": "1831",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1831,
+      "roMobAegis": "SALAMANDER",
+      "roMobClass": "Boss",
+      "roItemId": 4429,
+      "roItemAegis": "Salamander_Card",
+      "cardName": "Salamander Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Garment"
+      ],
+      "officialEffect": "bonus2 bSkillAtk,\"WZ_FIREPILLAR\",40;\nbonus2 bSkillAtk,\"WZ_METEOR\",40;\n",
+      "artKorean": "샐러맨더카드.bmp",
+      "artBlob": "7ee14ff9e1d85cb90ab81111312176c1f742d8e2",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BB%C3%B8%C2%B7%C2%AF%C2%B8%C3%87%C2%B4%C3%B5%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "matk": 6,
+        "int": 2
+      },
+      "effectText": "+6 MATK · +2 INT"
+    },
+    {
+      "id": "kasa",
+      "name": "Kasa",
+      "sprite": "1833",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1833,
+      "roMobAegis": "KASA",
+      "roMobClass": "Boss",
+      "roItemId": 4431,
+      "roItemAegis": "Kasa_Card",
+      "cardName": "Kasa Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Garment"
+      ],
+      "officialEffect": "bonus3 bAutoSpell,\"MG_FIREBALL\",5,20;\nbonus3 bAutoSpell,\"MG_FIREBOLT\",5,20;\n",
+      "artKorean": "카사카드.bmp",
+      "artBlob": "7947c1d46001540fdb6008445e0b2d428578a02e",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%84%C2%AB%C2%BB%C3%A7%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "matk": 4,
+        "sp": 18
+      },
+      "effectText": "+4 MATK · +18 Max SP"
+    },
+    {
+      "id": "acidus",
+      "name": "Acidus",
+      "sprite": "1713",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1713,
+      "roMobAegis": "ACIDUS",
+      "roMobClass": "Normal",
+      "roItemId": 4378,
+      "roItemAegis": "Acidus_Card",
+      "cardName": "Gold Acidus Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Shoes"
+      ],
+      "officialEffect": "if (getrefine()<=4) {\n   bonus bMaxHPrate,8;\n   bonus bMaxSPrate,8;\n   bonus bHPrecovRate,5;\n   bonus bSPrecovRate,5;\n}\nelse {\n   bonus bMaxHPrate,4;\n   bonus bMaxSPrate,4;\n}\n",
+      "artKorean": "골드어시더스.bmp",
+      "artBlob": "4f72294876c4ba30c7b5138953e004223b32ac9f",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B0%C3%B1%C2%B5%C3%A5%C2%BE%C3%AE%C2%BD%C3%83%C2%B4%C3%B5%C2%BD%C2%BA.bmp",
+      "effect": {
+        "hp": 38,
+        "sp": 18
+      },
+      "effectText": "+38 Max HP · +18 Max SP"
+    },
+    {
+      "id": "dameSentinel",
+      "name": "Dame of Sentinel",
+      "sprite": "1700",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1700,
+      "roMobAegis": "OBSERVATION",
+      "roMobClass": "Boss",
+      "roItemId": 4392,
+      "roItemAegis": "Observation_Card",
+      "cardName": "Dame of Sentinel Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Armor"
+      ],
+      "officialEffect": "bonus bDex,readparam(bVit)/18;\n",
+      "artKorean": "감시하는자카드.bmp",
+      "artBlob": "05c5fad75a96c5c6c86c12e6f822003b1bfdff13",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B0%C2%A8%C2%BD%C3%83%C3%87%C3%8F%C2%B4%C3%82%C3%80%C3%9A%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "dex": 3,
+        "vit": 1
+      },
+      "effectText": "+3 DEX · +1 VIT"
+    },
+    {
+      "id": "baronessRetribution",
+      "name": "Baroness of Retribution",
+      "sprite": "1702",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1702,
+      "roMobAegis": "RETRIBUTION",
+      "roMobClass": "Boss",
+      "roItemId": 4391,
+      "roItemAegis": "Retribution_Card",
+      "cardName": "Baroness of Retribution Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "officialEffect": "bonus3 bAddMonsterDropItem,12068,RC_Angel,50;\n",
+      "artKorean": "신벌의대행자카드.bmp",
+      "artBlob": "c6e0b23341a37ec39c21b4d1be9c9201020ac2ef",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C3%85%C2%B9%C3%BA%C3%80%C3%87%C2%B4%C3%AB%C3%87%C3%A0%C3%80%C3%9A%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "luk": 2,
+        "mdef": 3
+      },
+      "effectText": "+2 LUK · +3 MDEF"
+    },
+    {
+      "id": "dolorThanatos",
+      "name": "Dolor of Thanatos",
+      "sprite": "1707",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1707,
+      "roMobAegis": "THA_DOLOR",
+      "roMobClass": "Boss",
+      "roItemId": 4398,
+      "roItemAegis": "Tha_Dolor_Card",
+      "cardName": "Dolor of Thanatos Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus2 bMagicAddRace,RC_Angel,10;\n",
+      "artKorean": "타나토스의고뇌.bmp",
+      "artBlob": "7cbebae19d5a74ecfb9ce07b890847886966e328",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%B8%C2%B3%C2%AA%C3%85%C3%A4%C2%BD%C2%BA%C3%80%C3%87%C2%B0%C3%AD%C2%B3%C3%BA.bmp",
+      "effect": {
+        "matk": 6,
+        "mdef": 2
+      },
+      "effectText": "+6 MATK · +2 MDEF"
+    },
+    {
+      "id": "maeroThanatos",
+      "name": "Maero of Thanatos",
+      "sprite": "1706",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1706,
+      "roMobAegis": "THA_MAERO",
+      "roMobClass": "Boss",
+      "roItemId": 4395,
+      "roItemAegis": "Tha_Maero_Card",
+      "cardName": "Maero of Thanatos Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus bBaseAtk,5;\nbonus3 bAutoSpell,\"AL_DECAGI\",3,50;\n",
+      "artKorean": "타나토스의슬픔.bmp",
+      "artBlob": "e554349da82a9d988a4d3e166afa8b73459feb05",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%B8%C2%B3%C2%AA%C3%85%C3%A4%C2%BD%C2%BA%C3%80%C3%87%C2%BD%C2%BD%C3%87%C3%84.bmp",
+      "effect": {
+        "atk": 5
+      },
+      "effectText": "+5 ATK"
+    },
+    {
+      "id": "desperoThanatos",
+      "name": "Despero of Thanatos",
+      "sprite": "1705",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1705,
+      "roMobAegis": "THA_DESPERO",
+      "roMobClass": "Boss",
+      "roItemId": 4397,
+      "roItemAegis": "Tha_Despero_Card",
+      "cardName": "Despero of Thanatos Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "officialEffect": "bonus bInt,getrefine()-6;\n",
+      "artKorean": "타나토스의절망.bmp",
+      "artBlob": "002ae261a110665f3756bd5d1101ef736ec42570",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%B8%C2%B3%C2%AA%C3%85%C3%A4%C2%BD%C2%BA%C3%80%C3%87%C3%80%C3%BD%C2%B8%C3%81.bmp",
+      "effect": {
+        "int": 3,
+        "sp": 15
+      },
+      "effectText": "+3 INT · +15 Max SP"
+    },
+    {
+      "id": "odiumThanatos",
+      "name": "Odium of Thanatos",
+      "sprite": "thanatos_odium",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1704,
+      "roMobAegis": "THA_ODIUM",
+      "roMobClass": "Boss",
+      "roItemId": 4396,
+      "roItemAegis": "Tha_Odium_Card",
+      "cardName": "Odium of Thanatos Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Shoes"
+      ],
+      "officialEffect": "bonus bAgi,getrefine()-5;\n",
+      "artKorean": "타나노스의증오.bmp",
+      "artBlob": "04e3fcf9762f12f4749d1d8db134054851e18912",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%B8%C2%B3%C2%AA%C2%B3%C3%AB%C2%BD%C2%BA%C3%80%C3%87%C3%81%C3%B5%C2%BF%C3%80.bmp",
+      "effect": {
+        "agi": 3,
+        "flee": 0.008
+      },
+      "effectText": "+3 AGI · +0.8 dodge chance (pp)"
+    },
+    {
+      "id": "siroma",
+      "name": "Siroma",
+      "sprite": "siroma",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1776,
+      "roMobAegis": "SIROMA",
+      "roMobClass": "Normal",
+      "roItemId": 4416,
+      "roItemAegis": "Siroma_Card",
+      "cardName": "Siroma Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Both_Accessory"
+      ],
+      "officialEffect": "bonus2 bSkillAtk,\"MG_COLDBOLT\",25;\nbonus2 bVariableCastrate,\"MG_COLDBOLT\",-25;\n",
+      "artKorean": "시로마카드.bmp",
+      "artBlob": "195d6c02db59464cf7f3a2df7e26431a496c9c52",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BD%C3%83%C2%B7%C3%8E%C2%B8%C2%B6%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "int": 2,
+        "matk": 4
+      },
+      "effectText": "+2 INT · +4 MATK"
+    },
+    {
+      "id": "hatiiBabe",
+      "name": "Garm Baby",
+      "sprite": "hatii_babe",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1515,
+      "roMobAegis": "GARM_BABY",
+      "roMobClass": "Normal",
+      "roItemId": 4323,
+      "roItemAegis": "Garm_Baby_Card",
+      "cardName": "Hatii Babe Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus3 bAutoSpell,\"MG_FROSTDIVER\",3,50;\n",
+      "artKorean": "하티베베카드.bmp",
+      "artBlob": "a1680048c3d580677bdb835b9eb03ede88fa2a04",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%87%C3%8F%C3%86%C2%BC%C2%BA%C2%A3%C2%BA%C2%A3%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "matk": 3,
+        "sp": 20
+      },
+      "effectText": "+3 MATK · +20 Max SP"
+    },
+    {
+      "id": "iceTitan",
+      "name": "Ice Titan",
+      "sprite": "icetitan",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1777,
+      "roMobAegis": "ICE_TITAN",
+      "roMobClass": "Normal",
+      "roItemId": 4417,
+      "roItemAegis": "Ice_Titan_Card",
+      "cardName": "Ice Titan Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Shoes"
+      ],
+      "officialEffect": "bonus bVit,2;\nautobonus2 \"{ bonus bDef,10; }\",3,10000,BF_WEAPON|BF_MAGIC,\"{ specialeffect2 EF_FREEZED; }\";\n",
+      "artKorean": "아이스티탄카드.bmp",
+      "artBlob": "5038dba723b860ba64a983d1ddd96e3c205f04de",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BE%C3%86%C3%80%C3%8C%C2%BD%C2%BA%C3%86%C2%BC%C3%85%C2%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "vit": 2,
+        "def": 5
+      },
+      "effectText": "+2 VIT · +5 DEF"
+    },
+    {
+      "id": "aquaElemental",
+      "name": "Aqua Elemental",
+      "sprite": "aqua_elemental",
+      "mini": false,
+      "boss": false,
+      "roMobId": 2016,
+      "roMobAegis": "AQUA_ELEMENTAL",
+      "roMobClass": "Normal",
+      "roItemId": 4443,
+      "roItemAegis": "Aqua_Elemental_Card",
+      "cardName": "Aqua Elemental Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Left_Hand"
+      ],
+      "officialEffect": "bonus2 bSubEle,Ele_Water,20;\nbonus2 bAddEle,Ele_Water,5;\n",
+      "artKorean": "아쿠아엘레멘탈카드.bmp",
+      "artBlob": "bb78fcdcb262bdf3b779fa57900fc8c1912a7c63",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BE%C3%86%C3%84%C3%AD%C2%BE%C3%86%C2%BF%C2%A4%C2%B7%C2%B9%C2%B8%C3%A0%C3%85%C2%BB%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "mdef": 5,
+        "sp": 12
+      },
+      "effectText": "+5 MDEF · +12 Max SP"
+    },
+    {
+      "id": "vanberk",
+      "name": "Vanberk",
+      "sprite": "1771",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1771,
+      "roMobAegis": "VANBERK",
+      "roMobClass": "Normal",
+      "roItemId": 4411,
+      "roItemAegis": "Vanberk_Card",
+      "cardName": "Vanberk Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "officialEffect": "bonus bStr,2;\nautobonus \"{ bonus bCritical,100; }\",5,5000,BF_NORMAL,\"{ specialeffect2 EF_ENHANCE; }\";\n",
+      "artKorean": "판베르크카드.bmp",
+      "artBlob": "a8c34152633d598825ecd2ff412a6b7045853d8b",
+      "artBytes": 121080,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%86%C3%87%C2%BA%C2%A3%C2%B8%C2%A3%C3%85%C2%A9%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "str": 2,
+        "crit": 0.02
+      },
+      "effectText": "+2 STR · +2 crit chance (pp)"
+    },
+    {
+      "id": "succubus",
+      "name": "Succubus",
+      "sprite": "succubus",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1370,
+      "roMobAegis": "SUCCUBUS",
+      "roMobClass": "Normal",
+      "roItemId": 4218,
+      "roItemAegis": "Succubus_Card",
+      "cardName": "Succubus Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Armor"
+      ],
+      "officialEffect": "bonus bVit,-3;\nbonus bHPrecovRate,-20;\nbonus bMaxHP,1000;\n",
+      "artKorean": "서큐버스카드.bmp",
+      "artBlob": "70d306486572f5eba2204e4be18cf5c29e56b2f5",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BC%C2%AD%C3%85%C2%A5%C2%B9%C3%B6%C2%BD%C2%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "hp": 72,
+        "vit": -2,
+        "hpRegen": -0.12
+      },
+      "effectText": "+72 Max HP · -2 VIT · -0.12 HP/sec"
+    },
+    {
+      "id": "egni",
+      "name": "Egnigem Cenia",
+      "sprite": "1652",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1652,
+      "roMobAegis": "YGNIZEM",
+      "roMobClass": "Normal",
+      "roItemId": 4346,
+      "roItemAegis": "Ygnizem_Card",
+      "cardName": "Egnigem Cenia Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Armor"
+      ],
+      "officialEffect": "bonus bStr,readparam(bInt)/18;\n",
+      "artKorean": "이그니젬세니아카드.bmp",
+      "artBlob": "e0670f1bdcc2403d17d9f0499ede7a96fe14fdcc",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%80%C3%8C%C2%B1%C3%97%C2%B4%C3%8F%C3%81%C2%AA%C2%BC%C2%BC%C2%B4%C3%8F%C2%BE%C3%86%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "str": 3,
+        "int": 1
+      },
+      "effectText": "+3 STR · +1 INT"
+    },
+    {
+      "id": "seyren",
+      "name": "Seyren Windsor",
+      "sprite": "1634",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1634,
+      "roMobAegis": "SEYREN",
+      "roMobClass": "Normal",
+      "roItemId": 4358,
+      "roItemAegis": "Seyren_Card",
+      "cardName": "Seyren Windsor Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "officialEffect": "bonus bStr,getrefine()-6;\n",
+      "artKorean": "세이렌윈저카드.bmp",
+      "artBlob": "ddf12bda70fd8e7e68d0416464cec05bebb737c0",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BC%C2%BC%C3%80%C3%8C%C2%B7%C2%BB%C3%80%C2%A9%C3%80%C3%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "str": 4,
+        "atk": 2
+      },
+      "effectText": "+4 STR · +2 ATK"
+    },
+    {
+      "id": "eremes",
+      "name": "Eremes Guile",
+      "sprite": "1635",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1635,
+      "roMobAegis": "EREMES",
+      "roMobClass": "Normal",
+      "roItemId": 4360,
+      "roItemAegis": "Eremes_Card",
+      "cardName": "Eremes Guile Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus2 bCriticalAddRace,RC_DemiHuman,10;\nbonus2 bCriticalAddRace,RC_Player_Human,10;\n",
+      "artKorean": "에레메스가일카드.bmp",
+      "artBlob": "3a47bdefdb529b3023bb733187ce00a3d621ca93",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BF%C2%A1%C2%B7%C2%B9%C2%B8%C3%9E%C2%BD%C2%BA%C2%B0%C2%A1%C3%80%C3%8F%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "crit": 0.018,
+        "agi": 1
+      },
+      "effectText": "+1.8 crit chance (pp) · +1 AGI"
+    },
+    {
+      "id": "howard",
+      "name": "Howard Alt-Eisen",
+      "sprite": "1636",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1636,
+      "roMobAegis": "HARWORD",
+      "roMobClass": "Normal",
+      "roItemId": 4362,
+      "roItemAegis": "Harword_Card",
+      "cardName": "Howard Alt-Eisen Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus bAspdRate,-5;\nbonus bHit,30;\n",
+      "artKorean": "하워드알트아이젠카드.bmp",
+      "artBlob": "2b2252731e14c9fbf254271a1be63df4da67e679",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%87%C3%8F%C2%BF%C3%B6%C2%B5%C3%A5%C2%BE%C3%8B%C3%86%C2%AE%C2%BE%C3%86%C3%80%C3%8C%C3%81%C2%A8%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "hitScore": 8,
+        "agi": -1
+      },
+      "effectText": "+8 HIT score · -1 AGI"
+    },
+    {
+      "id": "kathryne",
+      "name": "Kathryne Keyron",
+      "sprite": "1639",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1639,
+      "roMobAegis": "KATRINN",
+      "roMobClass": "Normal",
+      "roItemId": 4366,
+      "roItemAegis": "Katrinn_Card",
+      "cardName": "Kathryne Keyron Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "officialEffect": ".@r = getrefine();\nbonus bVariableCastrate,.@r*-1;\nif (.@r>=9) {\n   bonus bMatkRate,2;\n}\n",
+      "artKorean": "카트린느케이론카드.bmp",
+      "artBlob": "c41fb5a863b8c6461bfbb9db0114b022bdf8f39d",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%84%C2%AB%C3%86%C2%AE%C2%B8%C2%B0%C2%B4%C3%80%C3%84%C3%89%C3%80%C3%8C%C2%B7%C3%90%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "matk": 5,
+        "int": 2
+      },
+      "effectText": "+5 MATK · +2 INT"
+    },
+    {
+      "id": "margaretha",
+      "name": "Margaretha Sorin",
+      "sprite": "1637",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1637,
+      "roMobAegis": "MAGALETA",
+      "roMobClass": "Normal",
+      "roItemId": 4364,
+      "roItemAegis": "Magaleta_Card",
+      "cardName": "Margaretha Sorin Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Head_Low",
+        "Head_Mid",
+        "Head_Top"
+      ],
+      "officialEffect": "bonus bInt,1;\nbonus5 bAutoSpellWhenHit,\"PR_LEXDIVINA\",5,150,BF_MAGIC,1;\n",
+      "artKorean": "마가레타소린카드.bmp",
+      "artBlob": "b6bddeb86593717e1af47984d2b846ffa6c052e6",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B8%C2%B6%C2%B0%C2%A1%C2%B7%C2%B9%C3%85%C2%B8%C2%BC%C3%92%C2%B8%C2%B0%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "int": 1
+      },
+      "effectText": "+1 INT"
+    },
+    {
+      "id": "cecil",
+      "name": "Cecil Damon",
+      "sprite": "1638",
+      "mini": false,
+      "boss": false,
+      "roMobId": 1638,
+      "roMobAegis": "SHECIL",
+      "roMobClass": "Normal",
+      "roItemId": 4368,
+      "roItemAegis": "Shecil_Card",
+      "cardName": "Cecil Damon Card",
+      "officialWeight": 1,
+      "officialFraction": 0.0001,
+      "mvpEvidence": false,
+      "aliasOf": null,
+      "nativeSlot": [
+        "Right_Hand"
+      ],
+      "officialEffect": "bonus bAspdRate,5;\nbonus bHit,-30;\n",
+      "artKorean": "셰실디먼카드.bmp",
+      "artBlob": "3bd3b3ce8f719b347409d63fc7fa4216c4200e15",
+      "artBytes": 121076,
+      "artSource": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BC%C3%8E%C2%BD%C3%87%C2%B5%C3%B0%C2%B8%C3%95%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "effect": {
+        "agi": 4,
+        "hitScore": -4
+      },
+      "effectText": "+4 AGI · -4 HIT score"
+    }
+  ],
+  "aliases": {
+    "marineSphereOrb": "marineSphere",
+    "deviaceAbyss": "deviace",
+    "antlerScaraba": "hornScaraba",
+    "wreckSkeleton": "skeletonSoldier"
+  }
+}
