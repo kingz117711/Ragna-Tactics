@@ -2,9 +2,9 @@ import {nativeSkill} from './ro-skill-vfx.js';
 // Pure markup helpers for the skill surfaces. Kept out of app.js so the copy,
 // gate logic, tree layout and labels can be unit-tested without a DOM.
 import {
-  ELEMENTS, SKILLS, JOBS, skillCatalog, jobSkills, skillUnlockLevel, learnedRank,
+  ELEMENTS, SKILLS, JOBS, skillCatalog, jobSkills, skillUnlockLevel, learnedRank, canLearnSkill,
   learnedSkillPower, activeSkillId, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, skillMultiplier,
-  skillFamily, skillPoints, prereqMet, missingPrereqs, skillSp, skillCooldown,
+  skillFamily, skillPointsFor, prereqMet, missingPrereqs, skillSp, skillCooldown,
   jobTier, SKILL_BUILDS, STATUS, isActiveSkill, isBuffSkill, TACTIC_PRESETS,
 } from './data.js';
 import SKILL_ICON_MAP from './skill-icons.json' with { type: 'json' };
@@ -89,7 +89,7 @@ export function skillGate(c, id) {
   const rank = learnedRank(c, id), maxed = rank >= def.maxRank;
   const next = rank + 1, need = skillUnlockLevel(id, next);
   const missing = missingPrereqs(c.skills, def);
-  const points = skillPoints(c.jobLevel ?? 1, c.skills);
+  const points = skillPointsFor(c);
   const locked = !maxed && c.jobLevel < need;
   const active = activeSlots(c).includes(id);
   const atCamp = !c.mapId && c.status !== 'down';
@@ -231,7 +231,7 @@ export function buildCards(job, activeOrChar = null) {
   const slots = activeOrChar && typeof activeOrChar === 'object' ? activeSlots(activeOrChar) : [];
   const activeBuildId = typeof activeOrChar === 'string' ? activeOrChar : activeOrChar?.buildId || null;
   return `<div class="build-cards">${builds.map(build => {
-    const known = (build.skills || []).filter(id => SKILLS[id]);
+    const known = (build.skills || []).filter(id => canLearnSkill(job,id));
     const leadActive = known.find(isActiveSkill);
     const isCurrent = (activeBuildId && activeBuildId === build.id) || (leadActive && slots[0] === leadActive);
     return `<article class="build-card ${isCurrent ? 'is-selected' : ''}" data-build="${esc(build.id)}">

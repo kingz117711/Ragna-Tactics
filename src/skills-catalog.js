@@ -48,7 +48,7 @@ const raw = {
   double_strafe: defineSkill('double_strafe', { name: 'Double Strafe', job: 'archer', maxRank: 10, unlock: [1, 2, 3, 4, 5, 6, 8, 10, 12, 14], sp: 8, spPer: 1, cd: 3.5, power: 1.5, powerPer: 0.17, hits: 2, shape: 'strike', fx: 'arrowVolley', icon: 'arrow', desc: 'Two arrows loosed in the same breath.' }),
   arrow_shower: defineSkill('arrow_shower', { name: 'Arrow Shower', job: 'archer', maxRank: 10, unlock: [4, 6, 8, 10, 12, 14, 16, 18, 20, 22], sp: 12, spPer: 1, cd: 6, power: 1.1, powerPer: 0.1, shape: 'area', radius: 2.6, fx: 'arrowRain', icon: 'arrowRain', desc: 'Rain arrows over the target area.' }),
   improve_concentration: defineSkill('improve_concentration', { name: 'Improve Concentration', job: 'archer', maxRank: 10, unlock: [3, 5, 7, 9, 11, 13, 15, 17, 19, 21], sp: 12, cd: 14, shape: 'buff', power: 0.04, powerPer: 0.008, radius: 3.5, fx: 'concentration', icon: 'focus', desc: 'Steady breathing sharpens aim and damage.' }),
-  ac_owl: defineSkill('ac_owl', { name: 'Sharp Shooting', job: 'archer', maxRank: 5, unlock: [10, 14, 18, 22, 26], sp: 14, cd: 7, power: 2, powerPer: 0.22, shape: 'strike', fx: 'focusedArrow', icon: 'eye', desc: 'One shot taken with a held breath.' }),
+  ac_owl: defineSkill('ac_owl', { name: 'Steady Shot', job: 'archer', maxRank: 5, unlock: [10, 14, 18, 22, 26], sp: 14, cd: 7, power: 2, powerPer: 0.22, shape: 'strike', fx: 'focusedArrow', icon: 'eye', desc: 'One shot taken with a held breath.' }),
   charge_arrow: defineSkill('charge_arrow', { name: 'Charge Arrow', job: 'archer', maxRank: 1, unlock: [8], sp: 10, cd: 7, power: 1.9, shape: 'strike', status: 'stun', statusTime: 1.4, fx: 'arrowVolley', icon: 'arrow', desc: 'An arrow with enough force to knock a foe back.' }),
 
   // Acolyte
@@ -109,10 +109,10 @@ const raw = {
   // Crusader
   faith: defineSkill('faith', { name: 'Faith', job: 'crusader', maxRank: 10, unlock: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19], shape: 'passive', passive: { hp: 22, def: 1 }, icon: 'cross', desc: 'Deep faith bolsters health and defence.' }),
   shield_charge: defineSkill('shield_charge', { name: 'Shield Charge', job: 'crusader', maxRank: 5, unlock: [1, 4, 8, 12, 16], sp: 12, cd: 6, power: 1.7, powerPer: 0.2, shape: 'strike', status: 'stun', statusTime: 1.6, fx: 'shieldCharge', icon: 'shield', desc: 'Slam a foe with your shield and leave it reeling.' }),
-  smite: defineSkill('smite', { name: 'Smite', job: 'crusader', maxRank: 10, unlock: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20], prereq: [['faith', 1]], sp: 12, cd: 5, power: 1.5, powerPer: 0.14, shape: 'strike', element: 'holy', fx: 'smite', icon: 'holy', desc: 'A holy blow that punishes the undead.' }),
+  smite: defineSkill('smite', { name: 'Holy Cross', job: 'crusader', maxRank: 10, unlock: [2, 4, 6, 8, 10, 12, 14, 16, 18, 20], prereq: [['faith', 1]], sp: 12, cd: 5, power: 1.5, powerPer: 0.14, shape: 'strike', element: 'holy', fx: 'smite', icon: 'holy', desc: 'A holy blow that punishes the undead.' }),
   heal_crusader: defineSkill('heal_crusader', { name: 'Heal', job: 'crusader', maxRank: 10, unlock: [3, 5, 7, 9, 11, 13, 15, 17, 19, 21], sp: 14, spPer: 2, cd: 5, shape: 'heal', power: 34, powerPer: 10, radius: 5, fx: 'heal', icon: 'heal', desc: 'Channel faith into a burst of healing.' }),
   divine_protection_crusader: defineSkill('divine_protection_crusader', { name: 'Divine Protection', job: 'crusader', maxRank: 10, unlock: [5, 7, 9, 11, 13, 15, 17, 19, 21, 23], sp: 12, cd: 14, shape: 'buff', power: 0.04, powerPer: 0.008, radius: 4.5, fx: 'holyAura', icon: 'shield', desc: 'A holy ward shields the party from harm.' }),
-  grand_cross: defineSkill('grand_cross', { name: 'Grand Cross', job: 'crusader', maxRank: 10, unlock: [10, 12, 14, 16, 18, 20, 22, 24, 26, 28], prereq: [['faith', 5], ['holy_light', 1]], sp: 20, cd: 8, power: 1.5, powerPer: 0.18, shape: 'area', radius: 3.6, element: 'holy', fx: 'grandCross', icon: 'cross', desc: 'A colossal cross of light erupts around you.' }),
+  grand_cross: defineSkill('grand_cross', { name: 'Grand Cross', job: 'crusader', maxRank: 10, unlock: [10, 12, 14, 16, 18, 20, 22, 24, 26, 28], prereq: [['faith', 10], ['smite', 6]], sp: 20, cd: 8, power: 1.5, powerPer: 0.18, shape: 'area', radius: 3.6, element: 'holy', fx: 'grandCross', icon: 'cross', desc: 'A colossal cross of light erupts around you.' }),
 
   // Paladin / Royal Guard
   sacrifice_paladin: defineSkill('sacrifice_paladin', { name: 'Sacrifice', job: 'paladin', maxRank: 5, unlock: [1, 6, 12, 18, 24], prereq: [['faith', 5]], sp: 20, cd: 9, power: 1.8, powerPer: 0.25, shape: 'area', radius: 3, element: 'holy', fx: 'sacrifice', icon: 'holy', desc: 'Spend your own vigour to sear nearby foes with holy light.' }),
@@ -185,8 +185,10 @@ const raw = {
   falcon_assault: defineSkill('falcon_assault', { name: 'Falcon Assault', job: 'sniper', maxRank: 5, unlock: [1, 8, 16, 24, 32], prereq: [['blitz_beat', 5], ['steel_crow', 3]], sp: 22, cd: 8, power: 2.4, powerPer: 0.3, shape: 'strike', fx: 'falconAssault', icon: 'falcon', desc: 'The falcon strikes one target with everything it has.' }),
   focused_arrow_strike: defineSkill('focused_arrow_strike', { name: 'Focused Arrow Strike', job: 'sniper', maxRank: 5, unlock: [4, 11, 18, 25, 32], prereq: [['improve_concentration', 10], ['double_strafe', 5]], sp: 20, cd: 7, power: 2.1, powerPer: 0.28, shape: 'strike', fx: 'focusedArrow', icon: 'arrowRain', desc: 'One perfect shot that pierces a line of enemies.' }),
   wind_walk: defineSkill('wind_walk', { name: 'Wind Walker', job: 'sniper', maxRank: 10, unlock: [3, 8, 13, 18, 23, 28, 33, 38, 43, 48], sp: 18, cd: 20, shape: 'buff', power: 0.05, powerPer: 0.008, radius: 5, fx: 'windWalk', icon: 'wind', desc: 'The party moves like the wind.' }),
-  arrow_storm: defineSkill('arrow_storm', { name: 'Arrow Storm', job: 'ranger', maxRank: 5, unlock: [1, 10, 20, 30, 40], sp: 28, cd: 10, power: 1.6, powerPer: 0.2, shape: 'area', radius: 4.4, fx: 'arrowStorm', icon: 'arrowRain', desc: 'A storm of arrows falls on the whole field.' }),
-  warg_strike: defineSkill('warg_strike', { name: 'Warg Strike', job: 'ranger', maxRank: 5, unlock: [6, 13, 20, 27, 34], sp: 24, cd: 8, power: 1.9, powerPer: 0.22, shape: 'strike', status: 'bleeding', statusTime: 4, fx: 'wargStrike', icon: 'warg', desc: 'Your warg lunges and tears at a single foe.' }),
+  aimed_bolt: defineSkill('aimed_bolt', { name: 'Aimed Bolt', job: 'ranger', maxRank: 10, unlock: [1, 5, 9, 13, 17, 21, 25, 29, 33, 37], prereq: [['ankle_snare', 5]], sp: 19, cd: 5, power: 1.7, powerPer: 0.12, shape: 'strike', fx: 'focusedArrow', icon: 'arrow', desc: 'A precise arrow deals extra damage to a foe pinned by a snare or freeze.' }),
+  arrow_storm: defineSkill('arrow_storm', { name: 'Arrow Storm', job: 'ranger', maxRank: 5, unlock: [1, 10, 20, 30, 40], prereq: [['aimed_bolt', 5]], sp: 28, cd: 10, power: 1.6, powerPer: 0.2, shape: 'area', radius: 4.4, fx: 'arrowStorm', icon: 'arrowRain', desc: 'A storm of arrows falls on the whole field.' }),
+  warg_mastery: defineSkill('warg_mastery', { name: 'Warg Mastery', job: 'ranger', maxRank: 1, unlock: [1], shape: 'passive', icon: 'warg', desc: 'A Warg joins your Ranger permanently and can stand alongside your falcon. Rangers who already know Warg Strike keep their companion.' }),
+  warg_strike: defineSkill('warg_strike', { name: 'Warg Strike', job: 'ranger', maxRank: 5, unlock: [6, 13, 20, 27, 34], prereq: [['warg_mastery', 1]], sp: 24, cd: 8, power: 1.9, powerPer: 0.22, shape: 'strike', status: 'bleeding', statusTime: 4, fx: 'wargStrike', icon: 'warg', desc: 'Your warg lunges and tears at a single foe.' }),
 
   // Blacksmith
   weaponry_research: defineSkill('weaponry_research', { name: 'Weaponry Research', job: 'blacksmith', maxRank: 10, unlock: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19], shape: 'passive', passive: { atk: 3, hit: 0.004 }, icon: 'hammer', desc: 'Study every weapon until you know its weaknesses.' }),
@@ -196,8 +198,8 @@ const raw = {
   adrenaline_rush: defineSkill('adrenaline_rush', { name: 'Adrenaline Rush', job: 'blacksmith', maxRank: 5, unlock: [10, 15, 20, 25, 30], sp: 18, cd: 18, shape: 'buff', power: 0.08, powerPer: 0.015, radius: 4, fx: 'adrenaline', icon: 'rage', desc: 'Push the party past their limits.' }),
   weapon_perfection: defineSkill('weapon_perfection', { name: 'Weapon Perfection', job: 'blacksmith', maxRank: 5, unlock: [8, 13, 18, 23, 28], sp: 16, cd: 16, shape: 'buff', power: 0.06, powerPer: 0.01, radius: 4, fx: 'spark', icon: 'spark', desc: 'Keeps every weapon in the party striking true.' }),
   maximize_power: defineSkill('maximize_power', { name: 'Maximize Power', job: 'whitesmith', maxRank: 5, unlock: [1, 8, 16, 24, 32], sp: 20, cd: 14, shape: 'buff', power: 0.12, powerPer: 0.02, radius: 3.5, fx: 'maximize', icon: 'rage', desc: 'Every blow is a maximum-damage blow.' }),
-  cart_termination: defineSkill('cart_termination', { name: 'Cart Termination', job: 'whitesmith', maxRank: 10, unlock: [4, 10, 16, 22, 28, 34, 40, 46, 52, 58], sp: 24, cd: 9, power: 2, powerPer: 0.24, shape: 'area', radius: 3.2, status: 'stun', statusTime: 2, fx: 'cartTermination', icon: 'cart', desc: 'Drive the cart through the enemy at full speed.' }),
-  melt_down: defineSkill('melt_down', { name: 'Melt Down', job: 'whitesmith', maxRank: 10, unlock: [6, 12, 18, 24, 30, 36, 42, 48, 54, 60], sp: 18, cd: 10, power: 1.4, powerPer: 0.12, shape: 'strike', element: 'fire', status: 'burning', statusTime: 4, fx: 'meltDown', icon: 'fire', desc: 'Melt a foe’s armour away with forge heat.' }),
+  cart_termination: defineSkill('cart_termination', { name: 'Cart Termination', job: 'whitesmith', maxRank: 10, unlock: [4, 10, 16, 22, 28, 34, 40, 44, 47, 50], sp: 24, cd: 9, power: 2, powerPer: 0.24, shape: 'area', radius: 3.2, status: 'stun', statusTime: 2, fx: 'cartTermination', icon: 'cart', desc: 'Drive the cart through the enemy at full speed.' }),
+  melt_down: defineSkill('melt_down', { name: 'Melt Down', job: 'whitesmith', maxRank: 10, unlock: [6, 12, 18, 24, 30, 36, 42, 45, 48, 50], sp: 18, cd: 10, power: 1.4, powerPer: 0.12, shape: 'strike', element: 'fire', status: 'burning', statusTime: 4, fx: 'meltDown', icon: 'fire', desc: 'Melt a foe’s armour away with forge heat.' }),
   axe_mastery: defineSkill('axe_mastery', { name: 'Axe Mastery', job: 'mechanic', maxRank: 10, unlock: [1, 4, 7, 10, 13, 16, 19, 22, 25, 28], shape: 'passive', passive: { atk: 4 }, icon: 'axe', desc: 'Every axe you lift bites deeper.' }),
   mado_gear: defineSkill('mado_gear', { name: 'Mado Gear', job: 'mechanic', maxRank: 5, unlock: [1, 10, 20, 30, 40], sp: 32, cd: 16, power: 1.8, powerPer: 0.22, shape: 'area', radius: 4, element: 'earth', fx: 'madoGear', icon: 'mech', desc: 'Pilot a mado suit and fire its cannons.' }),
 
@@ -211,8 +213,10 @@ const raw = {
   soul_destroyer: defineSkill('soul_destroyer', { name: 'Soul Destroyer', job: 'assassinCross', maxRank: 10, unlock: [1, 6, 11, 16, 21, 26, 31, 36, 41, 46], sp: 22, cd: 8, power: 2, powerPer: 0.24, shape: 'strike', fx: 'soulBreaker', icon: 'soul', desc: 'A finishing strike that punishes a faltering enemy.' }),
   meteor_assault_cross: defineSkill('meteor_assault_cross', { name: 'Meteor Assault', job: 'assassinCross', maxRank: 10, unlock: [3, 8, 13, 18, 23, 28, 33, 38, 43, 48], sp: 20, cd: 6, power: 1.6, powerPer: 0.18, shape: 'area', radius: 3, fx: 'meteorCross', icon: 'impact', desc: 'A spinning assault that scatters a crowd.' }),
   edp: defineSkill('edp', { name: 'Enchant Deadly Poison', job: 'assassinCross', maxRank: 5, unlock: [10, 18, 26, 34, 42], sp: 26, cd: 20, shape: 'buff', power: 0.16, powerPer: 0.03, radius: 3, element: 'poison', fx: 'deadlyPoison', icon: 'poison', desc: 'Poison so potent it eats through anything.' }),
-  cross_impact: defineSkill('cross_impact', { name: 'Cross Impact', job: 'guillotineCross', maxRank: 5, unlock: [1, 10, 20, 30, 40], sp: 32, cd: 12, power: 2.6, powerPer: 0.35, shape: 'strike', status: 'bleeding', statusTime: 4, fx: 'crossImpact', icon: 'slash', desc: 'Two blades cross in a single blinding impact.' }),
-  rolling_cutter: defineSkill('rolling_cutter', { name: 'Rolling Cutter', job: 'guillotineCross', maxRank: 5, unlock: [5, 12, 19, 26, 33], sp: 28, cd: 9, power: 1.5, powerPer: 0.18, shape: 'area', radius: 3.4, status: 'bleeding', statusTime: 3, fx: 'rollingCutter', icon: 'spin', desc: 'Spin through the enemy line, blades extended.' }),
+  cross_impact: defineSkill('cross_impact', { name: 'Cross Impact', job: 'guillotineCross', maxRank: 5, unlock: [1, 10, 20, 30, 40], prereq: [['sonic_blow', 10]], sp: 32, cd: 12, power: 2.6, powerPer: 0.35, shape: 'strike', status: 'bleeding', statusTime: 4, fx: 'crossImpact', icon: 'slash', desc: 'Two blades cross in a single blinding impact.' }),
+  rolling_cutter: defineSkill('rolling_cutter', { name: 'Rolling Cutter', job: 'guillotineCross', maxRank: 5, unlock: [5, 12, 19, 26, 33], prereq: [['sonic_blow', 10]], sp: 28, cd: 9, power: 1.5, powerPer: 0.18, shape: 'area', radius: 3.4, status: 'bleeding', statusTime: 3, fx: 'rollingCutter', icon: 'spin', desc: 'Spin through the enemy line. A landed cast with a katar builds one charge for Cross Ripper Slasher.' }),
+
+  cross_ripper_slasher: defineSkill('cross_ripper_slasher', { name: 'Cross Ripper Slasher', job: 'guillotineCross', maxRank: 5, unlock: [9, 16, 23, 30, 37], prereq: [['rolling_cutter', 1]], sp: 24, cd: 5, power: 2.0, powerPer: 0.25, range: 4.8, shape: 'strike', fx: 'soulBreaker', icon: 'slash', desc: 'With a katar equipped, spend your Rolling Cutter charges on a ranged spinning blade. More charges hit harder.' }),
 
   // Rogue
   steal_coin: defineSkill('steal_coin', { name: 'Steal Coin', job: 'rogue', maxRank: 10, unlock: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19], sp: 8, cd: 7, power: 1.5, powerPer: 0.14, shape: 'strike', fx: 'coinStrike', icon: 'coin', desc: 'Cut the purse strings while you cut the target.' }),
@@ -347,7 +351,7 @@ export const SKILL_BUILDS = {
   ],
   knight: [
     { id: 'knight-lancer', name: 'Spear Lancer', style: 'tank', rotation: 'spear-line', skills: ['brandish_spear', 'pierce'], lean: 'STR · VIT', blurb: 'Brandish to gather, Pierce to punish.' },
-    { id: 'knight-berserker', name: 'Berserker', style: 'frontline', rotation: 'bowling-bash', skills: ['bowling_bash', 'concentration_knight'], lean: 'STR · AGI', blurb: 'Concentrate, then Bowling Bash through the line.' },
+    { id: 'knight-berserker', name: 'Berserker', style: 'frontline', rotation: 'bowling-bash', skills: ['two_hand_quicken', 'bowling_bash'], lean: 'STR · AGI', blurb: 'Swing faster, then Bowling Bash through the line.' },
   ],
   lordKnight: [
     { id: 'lk-lancer', name: 'Spiral Lancer', style: 'tank', rotation: 'spear-line', skills: ['spiral_pierce', 'brandish_spear'], lean: 'STR · VIT', blurb: 'Spiral Pierce the priority target while drawing aggro.' },
@@ -444,7 +448,7 @@ export const SKILL_BUILDS = {
   ],
   guillotineCross: [
     { id: 'gc-impact', name: 'Cross Impact', style: 'frontline', rotation: 'hp-burst', skills: ['cross_impact', 'rolling_cutter'], lean: 'STR · AGI', blurb: 'Rolling Cutter in, Cross Impact out.' },
-    { id: 'gc-crit', name: 'Katar Storm', style: 'frontline', rotation: 'rapid-crit', skills: ['rolling_cutter', 'cross_impact'], lean: 'AGI · LUK', blurb: 'Bleed everything, crit the survivors.' },
+    { id: 'gc-crit', name: 'Katar Storm', style: 'frontline', rotation: 'rapid-crit', skills: ['rolling_cutter', 'cross_ripper_slasher'], lean: 'AGI · LUK', blurb: 'Build Rolling Cutter charges, then spend them on Cross Ripper Slasher.' },
   ],
   rogue: [
     { id: 'rogue-bow', name: 'Bow Trickster', style: 'ranged', rotation: 'arrow-volley', skills: ['steal_coin', 'raid'], lean: 'DEX · AGI', blurb: 'Raid the pack blind, then out-range it.' },
@@ -507,8 +511,8 @@ export const SKILL_BUILDS = {
     { id: 'genetic-support', name: 'Genetic Support', style: 'support', rotation: 'heal-buff-cleanse', skills: ['potion_pitcher', 'cart_cannon'], lean: 'INT · VIT', blurb: 'Support alchemy with artillery backup.' },
   ],
   superNovice: [
-    { id: 'sn-generalist', name: 'Generalist', style: 'frontline', rotation: 'single-threat', skills: ['bash', 'fire_bolt'], lean: 'STR · INT', blurb: 'A little of everything, all at once.' },
-    { id: 'sn-survivor', name: 'Survivor', style: 'support', rotation: 'heal-buff-cleanse', skills: ['heal', 'first_aid'], lean: 'VIT · INT', blurb: 'Impossible to kill, hard to ignore.' },
+    { id: 'sn-generalist', name: 'Generalist', style: 'frontline', rotation: 'single-threat', skills: ['sn_magnum', 'sn_bolt'], lean: 'STR · INT', blurb: 'A little of everything, all at once.' },
+    { id: 'sn-survivor', name: 'Survivor', style: 'support', rotation: 'heal-buff-cleanse', skills: ['sn_heal', 'first_aid'], lean: 'VIT · INT', blurb: 'Impossible to kill, hard to ignore.' },
   ],
   taekwon: [
     { id: 'tk-kicks', name: 'Kick Rush', style: 'frontline', rotation: 'rapid-crit', skills: ['tk_kick', 'tk_tornado'], lean: 'STR · AGI', blurb: 'Kicks that never stop coming.' },
@@ -531,7 +535,7 @@ export const SKILL_BUILDS = {
     { id: 'kagerou-blade', name: 'Shadow Blade', style: 'ranged', rotation: 'arrow-volley', skills: ['ninja_kunai', 'ninja_ice'], lean: 'DEX · AGI', blurb: 'Physical shadow pressure with ice control.' },
   ],
   oboro: [
-    { id: 'oboro-illusion', name: 'Illusion', style: 'ranged', rotation: 'debuff-control', skills: ['ninja_ice', 'ninja_fire'], lean: 'INT · DEX', blurb: 'Illusions and elemental traps.' },
+    { id: 'oboro-illusion', name: 'Illusion', style: 'ranged', rotation: 'debuff-control', skills: ['oboro_dance', 'ninja_fire'], lean: 'INT · DEX', blurb: 'Veil Dance and fire ninjutsu.' },
     { id: 'oboro-blade', name: 'Oboro Blade', style: 'ranged', rotation: 'arrow-volley', skills: ['ninja_shuriken', 'ninja_fire'], lean: 'DEX · AGI', blurb: 'Fast blades with fire ninjutsu.' },
   ],
   gunslinger: [
@@ -544,18 +548,18 @@ export const SKILL_BUILDS = {
   ],
   soulLinker: [
     { id: 'sl-link', name: 'Soul Link', style: 'support', rotation: 'party-enchant', skills: ['soul_link'], lean: 'INT · DEX', blurb: 'Link the party and share the power.' },
-    { id: 'sl-strike', name: 'Soul Strike', style: 'ranged', rotation: 'elemental-chain', skills: ['soul_link', 'holy_light'], lean: 'INT · VIT', blurb: 'Support links with holy pressure.' },
+    { id: 'sl-strike', name: 'Soul Tactician', style: 'support', rotation: 'party-enchant', skills: ['soul_link', 'sl_eske'], lean: 'INT · VIT', blurb: 'Keep the party linked and ready to fight.' },
   ],
   soulReaper: [
-    { id: 'sr-curse', name: 'Soul Curse', style: 'support', rotation: 'debuff-control', skills: ['soul_link', 'soul_change'], lean: 'INT · DEX', blurb: 'Curse the enemy, link the party.' },
-    { id: 'sr-drain', name: 'Soul Drain', style: 'ranged', rotation: 'elemental-aoe', skills: ['soul_change', 'soul_link'], lean: 'INT · VIT', blurb: 'Drain souls to keep the party fighting.' },
+    { id: 'sr-curse', name: 'Soul Keeper', style: 'support', rotation: 'party-enchant', skills: ['soul_link', 'sr_soulcollect'], lean: 'INT · DEX', blurb: 'Collect souls and link the party.' },
+    { id: 'sr-drain', name: 'Soul Collector', style: 'support', rotation: 'party-enchant', skills: ['sr_soulcollect', 'sl_eske'], lean: 'INT · VIT', blurb: 'Collect souls and support the fight.' },
   ],
   doram: [
     { id: 'doram-pet', name: 'Pet Bond', style: 'support', rotation: 'heal-buff-cleanse', skills: ['doram_heal', 'doram_bite'], lean: 'INT · DEX', blurb: 'Heal with a purr, bite with a friend.' },
     { id: 'doram-bite', name: 'Beast Bite', style: 'frontline', rotation: 'single-threat', skills: ['doram_bite', 'doram_heal'], lean: 'DEX · VIT', blurb: 'Animal fury with self-sustain.' },
   ],
   spiritHandler: [
-    { id: 'sh-spirit', name: 'Spirit Handler', style: 'support', rotation: 'party-enchant', skills: ['soul_link', 'doram_heal'], lean: 'INT · DEX', blurb: 'Spirits that heal and empower.' },
+    { id: 'sh-spirit', name: 'Spirit Handler', style: 'support', rotation: 'party-enchant', skills: ['sh_mend', 'doram_heal'], lean: 'INT · DEX', blurb: 'Spirits that heal and empower.' },
     { id: 'sh-beast', name: 'Spirit Beast', style: 'frontline', rotation: 'single-threat', skills: ['doram_bite', 'doram_heal'], lean: 'DEX · VIT', blurb: 'A beast fuelled by spirits.' },
   ],
 };

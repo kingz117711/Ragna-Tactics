@@ -9,7 +9,7 @@ import { fieldMvpLedgerIsSane } from './field-mvp-rewards.js';
 import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
 import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
-import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
+import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, inheritedSkillPointCredit, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
 import { availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, ensureAreaDensity, areaMobDefaults, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 // These preview-era Novice skills no longer exist. Repair only these exact IDs
@@ -115,6 +115,16 @@ export function validateState(s) {
           }
         }
       }
+      // An older alternate-training path could write catalog-only IDs here.
+      // They were never valid field techniques and did not spend class points.
+      if(Array.isArray(slots)&&timers&&typeof timers==='object'&&!Array.isArray(timers)){
+        for(const [id,rank] of Object.entries(ranks)){
+          if(!own(SKILLS,id)||own(FIELD_SKILLS,id)||!canLearnSkill(c.job,id))continue;
+          valid(Number.isInteger(rank)&&finite(rank,1,SKILLS[id].maxRank));
+          delete ranks[id];delete timers[id];
+          for(let i=0;i<slots.length;i++)if(slots[i]?.id===id)slots[i]=null;
+        }
+      }
       for (const [id,rank] of Object.entries(ranks)) valid(fieldSkillAvailable(c.job,id) && Number.isInteger(rank) && finite(rank,1,FIELD_SKILLS[id].levels.length));
       valid(Array.isArray(slots) && slots.length === 2);
       const equipped = new Set();
@@ -127,10 +137,14 @@ export function validateState(s) {
     }
     if (c.buildId === undefined) c.buildId = defaultBuild(c.job);
     valid(c.buildId === null || classBuilds(c.job).some(build => build.id === c.buildId));
-    // Schema-v1 saves predate learnable skills: seed the class line's signature
-    // skill at rank 1 so every existing adventurer has a usable active skill.
+    // Pre-skill saves get an eligible starter, not an advanced cast whose
+    // requirements were never met. Walk only this job's own ancestry.
     const hadSkills = c.skills !== undefined;
-    if (c.skills === undefined) c.skills = defaultSkills(c.job).skills;
+    if (!hadSkills) {
+      let job=c.job, starter=defaultSkills(job);
+      while(!starter.activeSkill&&JOBS[job]?.parent){job=JOBS[job].parent;starter=defaultSkills(job);}
+      c.skills=starter.skills;
+    }
     valid(c.skills && typeof c.skills === 'object' && !Array.isArray(c.skills));
     const explicitlyCleared = hadSkills && Array.isArray(c.activeSkills) && c.activeSkills.length === 0 && c.activeSkill === null;
     for (const id of RETIRED_NOVICE_SKILLS) {
@@ -153,6 +167,9 @@ export function validateState(s) {
     const learned = Object.keys(c.skills).filter(id => canLearnSkill(c.job, id) && learnedRank(c, id) > 0);
     const learnedActives = learned.filter(isActiveSkill);
     c.skills = Object.fromEntries(learned.map(id => [id, learnedRank(c, id)]));
+    const ranksSpent = Object.values(c.skills).reduce((sum,rank)=>sum+rank,0);
+    c.skillPointCarry = Number.isInteger(c.skillPointCarry)
+      ? Math.max(0,Math.min(ranksSpent,c.skillPointCarry)) : inheritedSkillPointCredit(c);
     // Slot casts: up to ACTIVE_SLOTS learned active skills fire in order.
     if (c.activeSkills === undefined) {
       const sig = signatureSkillId(c.job);

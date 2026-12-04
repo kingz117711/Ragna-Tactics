@@ -1,6 +1,6 @@
 // Presentation only: authentic class-specific birds and Ranger Warg actors.
 // The simulation still resolves existing skill damage, costs and sound.
-import {activeSlots,learnedRank} from './data.js';
+import {learnedRank} from './data.js';
 import atlas from './hunter-falcon-atlas.json' with {type:'json'};
 
 export const FALCON_FLIGHT_ID='hunter-falcon-flight';
@@ -31,8 +31,14 @@ export function falconCastCue(skill,caster,target) {
     duration:returning+.31};
 }
 
+export function wargMastered(hero){
+  // Before Warg Mastery existed, learning Warg Strike already granted the
+  // companion. Honor those saved ranks without charging a skill point.
+  return hero?.job==='ranger'&&(learnedRank(hero,'warg_mastery')>0||learnedRank(hero,'warg_strike')>0);
+}
+
 export function wargCastCue(skill,caster,target) {
-  if(skill!=='warg_strike'||!target||caster?.job!=='ranger'||learnedRank(caster,'warg_strike')<=0)return null;
+  if(skill!=='warg_strike'||!target||!wargMastered(caster)||learnedRank(caster,'warg_strike')<=0)return null;
   const dx=target.x-caster.x,dy=target.y-caster.y,span=Math.hypot(dx,dy);
   // A Warg runs to one tile short and bites; unlike a falcon it does not fly past.
   const scale=span>1?1/span:0;
@@ -46,23 +52,22 @@ export function companionCastCue(skill,caster,target){
   return wargCastCue(skill,caster,target)||falconCastCue(skill,caster,target);
 }
 
-// A visual default, not a new skill gate: a current attack takes precedence
-// over the loadout preference. One rendered companion per adventurer.
-export function companionVariant(hero,cue=null){
-  if(!hero)return null;
-  if(cue?.id===WARG_FLIGHT_ID&&hero.job==='ranger')return 'ranger-warg';
-  if(cue?.id===FALCON_FLIGHT_ID&&falconMastered(hero))return variants[hero.job];
-  if(hero.job==='ranger'&&learnedRank(hero,'warg_strike')>0&&
-      (hero.companion==='warg'||hero.companion!=='falcon'&&
-       (hero.buildId==='ranger-warg'||activeSlots(hero).includes('warg_strike'))))return 'ranger-warg';
-  return falconMastered(hero)?variants[hero.job]:null;
+// Each learned mastery has an independent actor. Neither a selected build nor
+// casting one companion's skill may hide the other trained companion.
+export function companionVariants(hero){
+  const trained=[];
+  if(falconMastered(hero))trained.push({id:FALCON_FLIGHT_ID,variant:variants[hero.job]});
+  if(wargMastered(hero))trained.push({id:WARG_FLIGHT_ID,variant:'ranger-warg'});
+  return trained;
 }
 
 function wargRest(owner,facing,zoom){
   const a=facing*Math.PI/4;
-  return {x:owner.x+(Math.sin(a)*34+(Math.cos(a)>=0?18:-18))*zoom,
-    y:owner.y+(-Math.cos(a)*27+10)*zoom};
+  const side=facing>=1&&facing<=3?-1:1; // opposite the bird's shoulder
+  return {x:owner.x+(side*62+Math.sin(a)*14)*zoom,
+    y:owner.y+(-Math.cos(a)*19+13)*zoom};
 }
+
 export function wargPose(cue,age,owner,facing,screen,zoom,reduced=false,walking=false){
   const rest=wargRest(owner,facing,zoom);
   const standby={...rest,action:walking&&!reduced?'walk':'idle',direction:facing};
@@ -119,19 +124,22 @@ export function falconPose(cue,age,owner,facing,screen,zoom,reduced=false) {
 export class HunterCompanions {
   constructor(ImageType=globalThis.Image){ this.ImageType=ImageType; this.images=new Map(); }
   draw(context,entities,effects,{mapId,screen,zoom,time,frameRemainder=0,reduced=false}){
-    const owners=entities.filter(entry=>entry.hero&&entry.unit.hp>0&&entry.unit.mapId===mapId&&
-      (entry.unit.job==='ranger'||falconMastered(entry.unit)));
+    const owners=entities.filter(entry=>entry.hero&&entry.unit.hp>0&&entry.unit.mapId===mapId);
     if(!owners.length)return;
     const flights=new Map();
     for(const effect of effects){
       const cue=effect.customFx;
       if(effect.mapId!==mapId||!isCompanionCue(cue?.id))continue;
       const age=(effect.life0??cue.duration)-effect.life+frameRemainder-(effect.delay??0);
-      if(age>=0&&age<cue.duration)flights.set(cue.casterId,{cue,age});
+      if(age>=0&&age<cue.duration){
+        const byType=flights.get(cue.casterId)||new Map();
+        byType.set(cue.id,{cue,age});
+        flights.set(cue.casterId,byType);
+      }
     }
-    for(const {unit,position} of owners){
-      const {cue,age}=flights.get(unit.id)||{};
-      const variant=companionVariant(unit,cue),descriptor=atlas.jobs[variant];
+    for(const {unit,position} of owners)for(const {id,variant} of companionVariants(unit)){
+      const {cue,age}=flights.get(unit.id)?.get(id)||{};
+      const descriptor=atlas.jobs[variant];
       if(!descriptor)continue;
       let image=this.images.get(variant);
       if(!image&&this.ImageType){image=new this.ImageType();image.src=descriptor.path;this.images.set(variant,image);}

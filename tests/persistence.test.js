@@ -90,7 +90,8 @@ test('pre-skill saves receive the class line\'s signature skill and a usable act
   assert.equal(loaded.characters[0].activeSkill, 'pierce');
   assert.deepEqual(loaded.characters[0].skills, { pierce: 1 });
   assert.ok(loaded.characters[0].activeSkills.includes('pierce'));
-  assert.equal(loaded.characters[1].activeSkill, 'jupitel_thunder');
+  assert.equal(loaded.characters[1].activeSkill, 'cold_bolt');
+  assert.equal(loaded.characters[1].skills.jupitel_thunder,undefined);
   assert.equal(stats(loaded.characters[1]).hp > 0, true);
 });
 

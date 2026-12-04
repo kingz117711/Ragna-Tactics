@@ -140,9 +140,9 @@ export function makeSkillHelpers(catalog, jobs) {
     }
     return total;
   }
-  function signatureSkillId(job) {
-    const own = jobSkills(job).find(([id, def]) => def.shape !== 'passive' && skillUnlockLevel(id, 1) <= 1 && !def.prereq.length);
-    return own?.[0] || jobSkills(job).find(([, def]) => def.shape !== 'passive')?.[0] || null;
+  function signatureSkillId(job, known = {}) {
+    return jobSkills(job).find(([id, def]) =>
+      def.shape !== 'passive' && skillUnlockLevel(id, 1) <= 1 && prereqMet(known, def))?.[0] || null;
   }
   function defaultSkills(job) {
     const id = signatureSkillId(job);

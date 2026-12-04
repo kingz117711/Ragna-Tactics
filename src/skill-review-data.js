@@ -21,6 +21,7 @@ const sourceNotes={
   sight:'Uses the original five-frame sprite, orbiting and following the caster.',
   charge_arrow:'The checked Ragnarok reference shows a release flash and an impact. There is no separate flying arrow.',
   arrow_repel:'This shares the Charge Arrow release and impact in the checked reference, without a projectile between them.',
+  cross_ripper_slasher:'Combat replay starts with a Rolling Cutter charge. The traveling blade reuses the current slash art while the original effect is still being sourced.',
   frost_nova:'Eight ice shards rise around the caster, reconstructed from the original ice texture.',
   judex:'Rising white rings play with the separate holy hit at the target.',
   grimtooth:'The ground teeth travel from the caster to the target and finish with a closing bite. Reverse aim to check the other direction.',

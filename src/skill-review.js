@@ -19,7 +19,7 @@ const stage=$('stage'),ctx=stage.getContext('2d'),{width,height}=stage,zoom=.53;
 const demo=Object.assign(Object.create(Renderer.prototype),{ctx,width,height,roSkillVfx:vfx,camera:{zoom},reducedMotion:reduced,screen:p=>p});
 const falcons=new HunterCompanions();
 const targets=new Sprites();
-const replayTargetArt=new Set(['grimtooth','soul_destroyer','meteor_assault_cross','charge_arrow','arrow_repel','frost_nova','judex','cross_impact','rolling_cutter']);
+const replayTargetArt=new Set(['grimtooth','soul_destroyer','meteor_assault_cross','charge_arrow','arrow_repel','frost_nova','judex','cross_impact','rolling_cutter','cross_ripper_slasher']);
 let targetWarm;
 function warmPoring(){
   return targetWarm??=(async()=>{
@@ -34,6 +34,7 @@ const source={x:174,y:233},target={x:440,y:223};
 const landings=[target,{x:385,y:218},{x:454,y:178},{x:499,y:226},{x:421,y:258}];
 const params=new URLSearchParams(location.search);
 const featured=[
+  ['guillotineCross','cross_ripper_slasher','Cross Ripper Slasher'],
   ['assassinCross','meteor_assault_cross','Classic Meteor Assault'],
   ['thief','th_throw_stone','Throw Stone'],
   ['ranger','falcon_assault','Ranger’s Falcon'],

@@ -673,7 +673,7 @@ export {
   activeSlots, activeSkillList, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, learnedPassive, isActiveSkill, isBuffSkill,
   jobSkills, canLearnSkill, learnedRank, skillMultiplier, learnedSkillPower,
   activeSkillId, activeSkill, signatureSkillId, defaultSkills, skillSp,
-  skillCooldown, skillPower, rankValue, skillPoints, passiveBonus, prereqMet,
+  skillCooldown, skillPower, rankValue, skillPoints, skillPointsFor, inheritedSkillPointCredit, passiveBonus, prereqMet,
   missingPrereqs, buildRotation, jobChain, jobTier,
 } from './skills.js';
 

@@ -1,5 +1,10 @@
 # Changelog
 
+## Skill tree audit preview
+
+- Learned falcon and Warg companions keep following independently. Added Cross Ripper Slasher, Aimed Bolt and Warg Mastery.
+- Fixed class prerequisites, high-rank unlocks, promotion skill points and legacy save handling. Audited all 59 class rosters.
+
 ## Class and skill gallery follow-up
 
 - Throw Stone reaches beyond dagger swings. Meteor Knee and Assassin Cross Meteor Assault are named separately.

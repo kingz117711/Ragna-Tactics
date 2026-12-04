@@ -16,7 +16,7 @@ import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger} from './field-mvp-re
 import {clearFloorLine,onFloor,randomFloorCell,routeStep,sameFloorRoom,snapToFloor,snapToFloorInRoom} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
-import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
+import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPointsFor, inheritedSkillPointCredit, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
 import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
@@ -188,13 +188,14 @@ function cardComboBonus(c) {
 }
 export function stats(c) {
   const job = JOBS[c.job], item = EQUIPMENT[c.equipment] || EQUIPMENT.training;
+  const passive = learnedPassive(c.skills);
   const pet = petBonus(c.pet);
   const combo = cardComboBonus(c);
   const gear = Object.values(c.gear || {}).map(instance => ({ instance, item:itemOfInstance(instance) })).filter(entry => entry.item);
   const gearAttribute = key => gear.reduce((sum,{item}) => sum + (item[key] || 0),0);
   const { str = 0, vit = 0, agi = 0, int = 0, dex = 0, luk = 0 } = c.attributes || {};
   const bonusStr = gearAttribute('str'), bonusVit = gearAttribute('vit'), bonusAgi = gearAttribute('agi');
-  const bonusInt = gearAttribute('int'), bonusDex = gearAttribute('dex'), bonusLuk = gearAttribute('luk');
+  const bonusInt = gearAttribute('int'), bonusDex = gearAttribute('dex') + passive.dex, bonusLuk = gearAttribute('luk');
   const totalStr = str + bonusStr, totalVit = vit + bonusVit, totalAgi = agi + bonusAgi;
   const totalInt = int + bonusInt, totalDex = dex + bonusDex, totalLuk = luk + bonusLuk;
   const roStr = 1 + totalStr, roAgi = 1 + totalAgi, roVit = 1 + totalVit;
@@ -215,8 +216,6 @@ export function stats(c) {
   const activeId = activeSkillId(c);
   const learned = c.element ? null : activeSkill(c);
   const learnedRankNow = learned && activeId ? learnedRank(c, activeId) : 0;
-  // Passive skill ranks feed every derived stat below.
-  const passive = learnedPassive(c.skills);
   // A learned active skill replaces the signature name, SP cost and cooldown.
   // Elemental casters keep their prepared spell when explicitly attuned via Spellbook.
   const spell = c.element ? ELEMENTS[element][combatJob(c.job)] : learned ? learned.name : element ? ELEMENTS[element][combatJob(c.job)] : build?.style === 'support' ? job.skill : build?.skills?.at(-1) || job.skill;
@@ -316,7 +315,7 @@ export function character(id, name, sex = 'm') {
     direction: 0, stance: 'idle', status: 'camp', order: 'farm', destination: null, targetId: null,
     cooldown: 0, attackTimer: 0, attackFlash: 0, cast: null, potions: 10, tactic: 'safe', tactics: { ...TACTIC_PRESETS.safe, retreatAt: 0, spPotionAt: 0 }, autoBattle: { enabled: true, target: 'all', radius: 32, wholeMap: false, standing: false }, equipment: 'training', gear:{},
     assignment: 'balanced', buildId: null, buffTimer: 0, buffAtk: 0, kills: 0, earned: 0,
-    skills: { first_aid: 1 }, activeSkill: 'first_aid', activeSkills: ['first_aid'] };
+    skillPointCarry: 0, skills: { first_aid: 1 }, activeSkill: 'first_aid', activeSkills: ['first_aid'] };
 }
 function refreshGearCounts(s) {
   const counts = {};
@@ -1068,7 +1067,8 @@ function applyCommand(s, cmd) {
     const kept = keepsTraining
       ? Object.fromEntries(Object.entries(c.skills || {}).filter(([, rank]) => rank > 0))
       : Object.fromEntries(Object.entries(c.skills || {}).filter(([id, rank]) => canLearnSkill(cmd.job, id) && rank > 0));
-    const promoted = defaultSkills(cmd.job);
+    c.skillPointCarry = Object.values(kept).reduce((sum,rank)=>sum+rank,0);
+    const promoted = defaultSkills(cmd.job, kept);
     for (const [id, rank] of Object.entries(promoted.skills)) kept[id] = Math.max(kept[id] || 0, rank);
     c.skills = kept;
     const slots = (Array.isArray(c.activeSkills) ? c.activeSkills : []).filter(id => kept[id] && isActiveSkill(id));
@@ -1239,7 +1239,9 @@ function applyCommand(s, cmd) {
     const need = skillUnlockLevel(cmd.skillId, next);
     if (c.jobLevel < need) return def.name + ' rank ' + (next === 2 ? '2' : next) + ' unlocks at Job Lv. ' + need + '.';
     // One skill point per job level; each rank costs one point.
-    if (skillPoints(c.jobLevel ?? 1, c.skills) < 1) return 'No skill points left: earn more job levels at camp.';
+    if (skillPointsFor(c) < 1) return 'No skill points left: earn more job levels at camp.';
+    // Freeze the pre-migration ledger before an inherited rank can change it.
+    if(!Number.isInteger(c.skillPointCarry)) c.skillPointCarry=inheritedSkillPointCredit(c);
     c.skills = { ...(c.skills || {}), [cmd.skillId]: next };
     // Only active skills occupy combo slots; passives apply permanently.
     // Newly learned buff/summon skills also auto-seed into the dedicated Auto-Buff bar when open.
@@ -1519,11 +1521,11 @@ function applyCommand(s, cmd) {
       return entry && useTechnique(s,c,livingTarget(s,c),entry.id,true) ? null : 'Skill needs SP, a ready cooldown and a valid target.';
     }
     if (c.mapId || c.status === 'down') return 'Manage skill training at camp.';
-    if (!fieldSkillAvailable(c.job,cmd.skillId) && !canLearnSkill(c.job, cmd.skillId) && cmd.skillId !== null) return 'This class cannot use that skill.';
+    if (!(cmd.type==='technique-slot'&&cmd.skillId===null) && !fieldSkillAvailable(c.job,cmd.skillId)) return 'Train regular skills in the class skill tree.';
     const setup = c.techniques || { ranks:{}, slots:[null,null], timers:{} };
     if (cmd.type === 'technique-train') {
       const rank = setup.ranks[cmd.skillId] || 0;
-      const levels = FIELD_SKILLS[cmd.skillId]?.levels || SKILLS[cmd.skillId]?.unlock;
+      const levels = FIELD_SKILLS[cmd.skillId]?.levels;
       const level = levels?.[rank];
       if (level === undefined || c.jobLevel < level) return 'This skill rank is locked.';
       setup.ranks[cmd.skillId] = rank + 1;
@@ -2077,6 +2079,13 @@ const skillHits = (def, rank, maxRank) => {
   if (!def.hits || def.hits < 2) return 1;
   return Math.min(def.hits, 1 + Math.floor((rank - 1) * (def.hits - 1) / Math.max(1, maxRank - 1)));
 };
+// A short-lived combat resource, not an inventory item or a saved skill rank.
+const rollingCharge = new WeakMap();
+const holdsKatar = c => itemOfInstance(c.gear?.weapon)?.kind === 'Katar';
+function liveRollingCharge(s,c) {
+  const charge=rollingCharge.get(c);
+  return c.hp>0&&c.mapId&&holdsKatar(c)&&charge?.mapId===c.mapId&&charge.expires>s.time?charge.count:0;
+}
 const onCooldown = (c, id) => !LEGACY_TIMER_IDS.has(id) && (c.skillTimers?.[id] || 0) > 0;
 // Legacy field techniques track their own timers, so they never touch the
 // catalog cooldowns (their hotbar cooldown is separate, as it always was).
@@ -2148,6 +2157,9 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const map = s.maps[c.mapId];
   const cost = costOverride ?? skillCost(def, rank);
   if (c.sp < cost || onCooldown(c, def.id) || (def.shape === 'buff' || def.shape === 'heal' || def.shape === 'summon' ? false : c.cast)) return false;
+  const ripper=def.id==='cross_ripper_slasher';
+  const ripperCharge=ripper?liveRollingCharge(s,c):0;
+  if(ripper&&(!ripperCharge||!target||!clearFloorLine(c.mapId,c,target)))return false;
   const centre = target || { x: c.x, y: c.y, mapId: c.mapId };
   if (def.shape === 'heal') {
     const allies = (!canHealAllies(c) || def.id === 'first_aid' ? [c] : partyMembers(s, c))
@@ -2216,6 +2228,9 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     finishCast(s, c, def, rank, cost, 'attack', victims[0]);
     return true;
   }
+  // Spend on a committed ranged strike, even if its actual hit roll misses.
+  // Out-of-range, blocked, or uncharged attempts spend neither SP nor charges.
+  if(ripper)rollingCharge.delete(c);
   let landed = 0;
   const sonic=def.id==='sonic_blow';
   const wargImpact=def.id==='warg_strike' ? companionCastCue(def.id,c,centre)?.impact : null;
@@ -2224,13 +2239,14 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     const sonicShares=[];
     for (let hit = 0; hit < hits; hit++) {
       if (m.hp <= 0) break;
-      const value = (power * skillValue(def, rank) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower) * affinityMultiplier(def.element, m.kind);
+      const pinnedBonus=def.id==='aimed_bolt'&&(m.statuses?.immobilize?.remaining>0||m.statuses?.freeze?.remaining>0) ? .45 : 0;
+      const value = (power * (skillValue(def, rank) + ripperCharge*0.26 + pinnedBonus) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower) * affinityMultiplier(def.element, m.kind);
       const resolution=sonic?{}:null;
       const hitReach=st.range+(def.shape==='strike' ? (def.range||0) : (def.radius||0));
       const result=damage(s,c,m,value,hitReach,'skill-hit',
         sonic ? {actual:true,hideHit:true,resolution}
           : def.id==='th_throw_stone'?{hitPresentation:{delay:.2}}
-          : def.id==='soul_destroyer'?{hitPresentation:{delay:SOUL_DESTROYER_TRAVEL}}
+          : (def.id==='soul_destroyer'||ripper)?{hitPresentation:{delay:SOUL_DESTROYER_TRAVEL}}
           : wargImpact?{hitPresentation:{delay:wargImpact}}:null);
       if (!result) break;
       if(sonic){
@@ -2261,7 +2277,12 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       m.timer = Math.max(m.timer, Math.min(3, Math.max(2, (def.statusTime || 2) * (1 + (rank - 1) * 0.06))));
     }
   }
-  if (!landed) return false;
+  if (!landed&&!ripper) return false;
+  if(def.id==='rolling_cutter'&&holdsKatar(c)){
+    const count=Math.min(10,liveRollingCharge(s,c)+1);
+    rollingCharge.set(c,{mapId:c.mapId,count,expires:s.time+30});
+    effect(s,c.mapId,c.x,c.y,`Spin ${count}/10`,'skill');
+  }
   // Party-wide threat tools (Provoke / Endure / tank builds) pull the pack in.
   if (def.id === 'provoke' || def.shape === 'taunt' || st.build?.style === 'tank') {
     for (const m of map.monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m) && distance(m, c) < 5) m.targetId = c.id;
@@ -2278,12 +2299,12 @@ function finishCast(s, c, def, rank, cost, stance, impact = null, hits = 1) {
   c.stance = stance;
   const route=nativeSkill(def.id);
   const casterStorm=def.id==='storm_gust'||def.id==='lord_of_vermilion';
-  const native=route?.recipient||def.id==='meteor_storm'?null:nativeFxCue(def.id,c,casterStorm?c:impact,hits);
+  const native=route?.recipient||def.id==='meteor_storm'?null:nativeFxCue(def.id==='cross_ripper_slasher'?'soul_destroyer':def.id,c,casterStorm?c:impact,hits);
   const castMark=groundSkillMarker(def.id,casterStorm?c:impact,def.id==='meteor_storm'?METEOR_RADIUS:def.radius);
   const custom=route?null:customSkillFx(def.id);
   const at=(custom?.anchor==='target'?impact:c)||c;
   const customFx=custom?{id:def.id,x:at.x,y:at.y,from:{x:c.x,y:c.y},duration:custom.duration}:companionCastCue(def.id,c,impact);
-  effect(s, c.mapId, c.x, c.y, def.name, 'skill', route||customFx||def.id==='edp'?null:def.fx, native,def.id,{customFx,castMark,actorFx:skillActorCue(def.id,c.id),...(isCompanionCue(customFx?.id)?{duration:customFx.duration}:{}),...(def.id==='hiding'?{hideActor:c.id,duration:Math.min(60,8+rank*2)}:{})});
+  effect(s, c.mapId, c.x, c.y, def.name, 'skill', route||native||customFx||def.id==='edp'?null:def.fx, native,def.id,{customFx,castMark,actorFx:skillActorCue(def.id,c.id),...(isCompanionCue(customFx?.id)?{duration:customFx.duration}:{}),...(def.id==='hiding'?{hideActor:c.id,duration:Math.min(60,8+rank*2)}:{})});
 }
 // The cast the AI should try next. Learned skills in the active slots come first,
 // then the build rotation's own family skills, then the legacy class rotation.
@@ -2300,6 +2321,7 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
   for (const id of rotationSkills(c)) {
     const def = SKILLS[id], rank = learnedRank(c, id);
     if (!def || rank <= 0 || onCooldown(c, id)) continue;
+    if(id==='cross_ripper_slasher'&&(!liveRollingCharge(s,c)||!target||!clearFloorLine(c.mapId,c,target)))continue;
     const cost = skillCost(def, rank);
     if (c.sp < cost) continue;
     if (def.shape === 'revive') {
@@ -2347,6 +2369,8 @@ function resolveSkill(s, c, target, manual = false) {
     if (c.sp < 0) c.sp = 0;
     return true;
   }
+  // Do not turn a rejected charge-finisher into a generic class attack.
+  if(!st.element&&activeSkillId(c)==='cross_ripper_slasher')return false;
   if (!manual && st.castTime > 0 && c.sp < st.cost) return false;
   if (c.sp < st.cost) return false;
   if (c.cooldown > 0 && !manual) return false;
@@ -2446,6 +2470,11 @@ function interruptCast(s, c, force = false) {
 function tickCharacter(s, c, dt) {
   c.attackFlash = Math.max(0, c.attackFlash - dt); c.cooldown = Math.max(0, c.cooldown - dt); c.attackTimer = Math.max(0, c.attackTimer - dt);
   if (c.techniques) for (const id of Object.keys(c.techniques.timers)) c.techniques.timers[id] = Math.max(0,c.techniques.timers[id] - dt);
+  if(c.skillTimers)for(const id of Object.keys(c.skillTimers)){
+    const left=c.skillTimers[id]-dt;
+    if(left>1e-6)c.skillTimers[id]=left;else delete c.skillTimers[id];
+  }
+  if(!c.mapId||c.hp<=0)rollingCharge.delete(c);
   c.buffTimer = Math.max(0, (c.buffTimer || 0) - dt); if (c.buffTimer <= 0) c.buffAtk = 0;
   const st = stats(c), tactics = effectiveTactics(c);
   if (!c.mapId) { c.stance = 'idle'; if (c.status !== 'down') { c.hp = Math.min(st.hp, c.hp + 12 * dt); c.sp = Math.min(st.sp, c.sp + 8 * dt); } return; }

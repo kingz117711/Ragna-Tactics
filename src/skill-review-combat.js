@@ -3,21 +3,21 @@ import {createGame,command,stats,tick} from './sim.js';
 import {STEP,SKILLS} from './data.js';
 import {actorPoseForFx} from './skill-actor-presentation.js';
 
-const defaultJobs={sonic_blow:'assassin',meteor_storm:'wizard',blitz_beat:'hunter',falcon_assault:'sniper',warg_strike:'ranger',
+const defaultJobs={sonic_blow:'assassin',meteor_storm:'wizard',blitz_beat:'hunter',falcon_assault:'sniper',warg_strike:'ranger',aimed_bolt:'ranger',
   envenom:'thief',th_throw_stone:'thief',sand_attack:'thief',hiding:'thief',
   enchant_poison:'assassin',grimtooth:'assassin',edp:'assassinCross',soul_destroyer:'assassinCross',meteor_assault_cross:'assassinCross',
   charge_arrow:'archer',arrow_repel:'hunter',frost_nova:'wizard',judex:'archBishop',
-  cross_impact:'guillotineCross',rolling_cutter:'guillotineCross'};
+  cross_impact:'guillotineCross',rolling_cutter:'guillotineCross',cross_ripper_slasher:'guillotineCross'};
 export const hasCombatReplay=id=>Object.hasOwn(defaultJobs,id);
 export const falconReplay=id=>id==='blitz_beat'||id==='falcon_assault';
 export const companionReplay=id=>falconReplay(id)||id==='warg_strike';
-export const directionalAssassinReplay=id=>id==='grimtooth'||id==='soul_destroyer';
+export const directionalAssassinReplay=id=>['grimtooth','soul_destroyer','cross_ripper_slasher'].includes(id);
 
 export function createCombatReplay(id,job,{reverseAim=false}={}){
   if(!hasCombatReplay(id))return null;
   const mapId='meadow',state=createGame(id==='sonic_blow'?1:41),caster=state.characters[0];
   job||=defaultJobs[id];
-  Object.assign(caster,{job,level:70,jobLevel:45,skills:{[id]:SKILLS[id].maxRank,...(falconReplay(id)?{falconry_mastery:1}:{})},activeSkills:[id],activeSkill:id,
+  Object.assign(caster,{job,level:70,jobLevel:45,skills:{[id]:SKILLS[id].maxRank,...(job==='ranger'&&companionReplay(id)?{falconry_mastery:1,warg_mastery:1}:falconReplay(id)?{falconry_mastery:1}:{})},activeSkills:[id],activeSkill:id,
     tactics:{...caster.tactics,autoSkill:false},attackTimer:20});
   caster.hp=stats(caster).hp;caster.sp=stats(caster).sp;
   const deploy=command(state,{type:'deploy',ids:[caster.id],mapId});
@@ -25,12 +25,26 @@ export function createCombatReplay(id,job,{reverseAim=false}={}){
   const m=state.maps[mapId].monsters.find(unit=>!unit.isElite&&!unit.isMiniBoss&&!unit.isFieldMvp&&!unit.areaMob);
   const directionCase=directionalAssassinReplay(id);
   const reversed=directionCase&&reverseAim;
-  const separation=id==='grimtooth'?3:id==='soul_destroyer'?1.65:['charge_arrow','arrow_repel','warg_strike','falcon_assault'].includes(id)?2.75:id==='th_throw_stone'?3.0:1;
+  const separation=id==='cross_ripper_slasher'?3.7:id==='grimtooth'?3:id==='soul_destroyer'?1.65:['charge_arrow','arrow_repel','warg_strike','falcon_assault','aimed_bolt'].includes(id)?2.75:id==='th_throw_stone'?3.0:1;
   const casterStart={x:-80+(reversed?separation:-separation),y:-36};
   const targetStart={x:-80,y:-36};
   Object.assign(caster,{...casterStart,home:{...casterStart}});
   Object.assign(m,{...targetStart,home:{...targetStart},hp:10000,timer:70,statuses:{stun:{remaining:7,potency:0,sourceId:caster.id}}});
   state.maps[mapId].monsters=[m];state.effects=[];
+  if(id==='cross_ripper_slasher'){
+    caster.gear.weapon={itemId:'infiltrator_1267',refine:0,affixes:[],cards:[]};
+    caster.skills.rolling_cutter=1;
+    caster.activeSkills=['rolling_cutter'];caster.activeSkill='rolling_cutter';
+    caster.x=targetStart.x+(reversed?1:-1);
+    state.seed=41;
+    const preparatory=command(state,{type:'focus',ids:[caster.id],targetId:m.id})||command(state,{type:'skill',ids:[caster.id]});
+    if(preparatory)throw Error(preparatory);
+    for(let i=0;i<Math.ceil(.9/STEP);i++)tick(state,STEP);
+    Object.assign(caster,casterStart);
+    caster.activeSkills=[id];caster.activeSkill=id;
+    state.seed=0;state.effects=[];
+  }
+  if(id==='aimed_bolt')m.statuses.immobilize={remaining:4,potency:0,sourceId:caster.id};
   const before=m.hp;
   const rejection=command(state,{type:'focus',ids:[caster.id],targetId:m.id})||command(state,{type:'skill',ids:[caster.id]});
   if(rejection)throw Error(rejection);
@@ -41,7 +55,7 @@ export function createCombatReplay(id,job,{reverseAim=false}={}){
     const time=i*STEP;
     if(caster.attackSwing!==lastSwing){lastSwing=caster.attackSwing;swingStart=time;}
     for(const e of state.effects)if(!seen.has(e.id))seen.set(e.id,{...e,at:time+(e.delay??0)});
-    scenes.push({time:state.time,effects:state.effects.map(e=>({...e})),meteorStrikes:state.meteorStrikes?.map(e=>({...e})),
+    scenes.push({time,effects:state.effects.map(e=>({...e})),meteorStrikes:state.meteorStrikes?.map(e=>({...e})),
       characters:[{id:caster.id,mapId:caster.mapId,hp:caster.hp,x:caster.x,y:caster.y,direction:caster.direction,job:caster.job,skills:caster.skills,activeSkills:caster.activeSkills,buildId:caster.buildId}],
       cast:caster.cast?.remaining>0,swing:caster.attackFlash>0?time-swingStart:null});
     if(i<Math.ceil(end/STEP))tick(state,STEP,{idleMaps});
