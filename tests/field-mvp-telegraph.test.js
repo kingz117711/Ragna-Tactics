@@ -4,7 +4,7 @@ import {
   advance, command, createGame, createFieldMvpFixture, stats, autoAllocationPlan,
   MVP_TELEGRAPH_DAMAGE, MVP_TELEGRAPH_SECONDS,
 } from '../src/sim.js';
-import { MONSTERS } from '../src/data.js';
+import { MONSTERS, monsterAtk } from '../src/data.js';
 import { FIELD_MVP_ENCOUNTERS, fieldMvpTelegraphContains } from '../src/field-mvp.js';
 import { onFloor, sameFloorRoom, clearFloorLine } from '../src/dungeon-navigation.js';
 
@@ -91,7 +91,7 @@ test('leaving the ring avoids the hit and standing in it does not', () => {
       mvp.hp = Math.max(1, mvp.hp); // never let the party end the fight mid-test
       hits.push(...s.effects.filter(e => e.kind === 'boss-hit' && e.mapId === map.id));
     }
-    return { hits, amount: Math.round(MONSTERS.goldenThiefBugBoss.atk * MVP_TELEGRAPH_DAMAGE) };
+    return { hits, amount: Math.round(monsterAtk(mvp) * MVP_TELEGRAPH_DAMAGE) };
   };
   const stayed = run(false);
   const left = run(true);

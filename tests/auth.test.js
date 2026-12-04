@@ -132,10 +132,11 @@ test('slot saves are independent and legacy saves migrate once without overwriti
   assert.equal(loadGame(storage, 30000, saveKeysFor('aren', 2)).elapsed, 0);
 });
 
-test('production Pages uses the trusted external config; local development uses /api', () => {
+test('only the production Pages origin uses the live Worker', () => {
   const worker = 'https://ragna-tactics-api.kingz117711.workers.dev';
   assert.equal(accountApiForHost('ragna-t.pages.dev'), worker);
-  assert.equal(accountApiForHost('abcd1234.ragna-t.pages.dev'), worker);
+  assert.equal(accountApiForHost('abcd1234.ragna-t.pages.dev'), '/api');
+  assert.equal(accountApiForHost('codex-combat-number-scale.ragna-t.pages.dev'), '/api');
   assert.equal(accountApiForHost('127.0.0.1'), '/api');
   assert.equal(accountApiForHost(''), '/api');
   assert.equal(accountApiForHost('irrelevant.example'), '/api');

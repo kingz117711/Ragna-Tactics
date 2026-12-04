@@ -1,13 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { MONSTERS, REGULAR_COMBAT_REVISION, ELITE_ATK_MULT, priorMonsterMaxHp, monsterMaxHp, monsterAtk, monsterHitDamage } from '../src/data.js';
+import { MONSTERS, REGULAR_COMBAT_REVISION, COMBAT_NUMBER_REVISION, PLAYER_DAMAGE_SCALE, ELITE_ATK_MULT, baselineMonsterMaxHp, baselineMonsterAtk, monsterAtkScale, priorMonsterMaxHp, monsterMaxHp, monsterAtk, monsterHitDamage } from '../src/data.js';
 import { createGame } from '../src/sim.js';
 import { decodeSave, encodeSave } from '../src/persistence.js';
 
-test('normal fields gain pressure by level while starter attacks and special mobs are protected', () => {
+test('regional pressure is preserved under the new combat units', () => {
   const poring = {kind:'poring', mapId:'meadow'};
-  assert.equal(monsterAtk(poring), MONSTERS.poring.atk);
-  assert.equal(monsterHitDamage(poring, 5, 80), 1);
+  assert.equal(baselineMonsterAtk(poring), MONSTERS.poring.atk);
+  assert.ok(monsterAtk(poring) > baselineMonsterAtk(poring));
+  assert.equal(monsterHitDamage(poring, monsterAtk(poring), 80), 1);
   const orc = {kind:'orcWarrior', mapId:'orc-village'};
   const atk = monsterAtk(orc);
   assert.ok(monsterMaxHp(orc) > priorMonsterMaxHp(orc) * 1.2);
@@ -17,8 +18,10 @@ test('normal fields gain pressure by level while starter attacks and special mob
   assert.ok(monsterHitDamage(orc, atk, 135, .72, .8) < monsterHitDamage(orc, atk, 135));
   for (const variant of [{isElite:true}, {isMiniBoss:true}, {isFieldMvp:true}, {mapId:'lair'}, {mapId:undefined}]) {
     const m = {...orc, ...variant}, raw = MONSTERS[m.kind].atk;
-    assert.equal(monsterMaxHp(m), priorMonsterMaxHp(m));
-    assert.equal(monsterAtk(m), m.isElite ? Math.round(raw * ELITE_ATK_MULT) : raw);
+    assert.equal(baselineMonsterMaxHp(m), priorMonsterMaxHp(m));
+    assert.equal(monsterMaxHp(m), baselineMonsterMaxHp(m) * PLAYER_DAMAGE_SCALE);
+    assert.equal(baselineMonsterAtk(m), m.isElite ? Math.round(raw * ELITE_ATK_MULT) : raw);
+    assert.equal(monsterAtk(m), Math.round(baselineMonsterAtk(m) * monsterAtkScale(m)));
     assert.equal(monsterHitDamage(m, monsterAtk(m), 9999), 1);
   }
 });
@@ -49,4 +52,31 @@ test('live pre-retune saves preserve full, injured and dead HP and compact area 
   assert.equal(byId(loaded, dead).hp, 0);
   assert.equal(byId(loaded, dead).respawn, 3.5);
   assert.equal(byId(decodeSave(encodeSave(loaded, 123), 123).state, hurt).hp, byId(loaded, hurt).hp);
+});
+
+
+test('shipped compact saves migrate current HP proportionally, once, without touching player progression or inventory', () => {
+  const s = createGame(234), map = s.maps['clock-belfry'];
+  const [full, hurt, dead] = map.monsters.filter(m=>m.areaMob);
+  const elite = Object.values(s.maps).flatMap(f=>f.monsters).find(m=>m.isElite);
+  const boss = s.maps.arena.monsters[0];
+  const expectedRevision = COMBAT_NUMBER_REVISION;
+  // Emit the exact old-unit HP, including a compact row that omits full HP.
+  for (const field of Object.values(s.maps)) for (const m of field.monsters) m.hp = baselineMonsterMaxHp(m);
+  hurt.hp *= .31; elite.hp *= .6; boss.hp *= .45;
+  dead.hp=0; dead.respawn=4;
+  const envelope = JSON.parse(encodeSave(s,10));
+  delete envelope.state.combatNumberRevision;
+  const row = envelope.state.maps[map.id].monsters.findIndex(m=>Array.isArray(m)&&m[1]===full.huntPackSlot);
+  assert.ok(row >= 0);
+  envelope.state.maps[map.id].monsters[row] = [Number(full.id.slice(1)),full.huntPackSlot];
+  const migrated = decodeSave(JSON.stringify(envelope),10).state;
+  assert.equal(migrated.combatNumberRevision,expectedRevision);
+  const loaded = m=>migrated.maps[m.mapId].monsters.find(x=>x.id===m.id);
+  assert.equal(loaded(full).hp,monsterMaxHp(full));
+  for (const [m,fraction] of [[hurt,.31],[elite,.6],[boss,.45]]) assert.ok(Math.abs(loaded(m).hp / monsterMaxHp(m) - fraction) < 1e-10);
+  assert.equal(loaded(dead).hp,0); assert.equal(loaded(dead).respawn,4);
+  assert.deepEqual(migrated.characters,s.characters);
+  assert.deepEqual(migrated.inventory,s.inventory);
+  assert.deepEqual(decodeSave(encodeSave(migrated,10),10).state,migrated);
 });

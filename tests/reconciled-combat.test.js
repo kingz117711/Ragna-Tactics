@@ -95,3 +95,22 @@ test('catalog casts become available again when their own cooldown actually elap
   assert.ok(target.hp<before,'the second Bash actually lands');
   assert.equal(a.skillTimers.bash,3);
 });
+
+test('a real Bash subtracts the larger combat number and shows that same amount', () => {
+  const s=createGame(53), a=s.characters[0];
+  Object.assign(a,{job:'swordsman',level:30,jobLevel:20,skills:{bash:5},activeSkill:'bash',activeSkills:['bash'],attackTimer:100});
+  const st=stats(a); a.hp=st.hp; a.sp=st.sp; a.tactics.autoSkill=false;
+  assert.equal(st.combatAtk,st.atk*2);
+  assert.equal(command(s,{type:'deploy',ids:[a.id],mapId:'meadow'}),null);
+  const field=s.maps.meadow, target=field.monsters.find(m=>!m.isElite&&!m.isMiniBoss&&!m.areaMob);
+  assert.equal(target.kind,'poring');
+  // Retain the real species' defense, only extend the fixture so we can read
+  // the HP delta instead of losing it when kill() rounds the corpse to zero.
+  Object.assign(target,{x:a.x,y:a.y,hp:50000,timer:99});
+  field.monsters=[target];
+  assert.equal(command(s,{type:'focus',ids:[a.id],targetId:target.id}),null);
+  s.seed=0;
+  assert.equal(command(s,{type:'skill',ids:[a.id]}),null);
+  assert.equal(50000-target.hp,370);
+  assert.deepEqual(s.effects.filter(e=>e.kind==='skill-hit').map(e=>e.text),['370']);
+});

@@ -411,17 +411,38 @@ export function priorMonsterMaxHp(m) {
   const base = MONSTERS[m?.kind]?.hp || 1;
   return m?.isElite ? Math.round(base * ELITE_HP_MULT) : base;
 }
-export function monsterMaxHp(m) {
+export const COMBAT_NUMBER_REVISION = 1;
+export const PLAYER_DAMAGE_SCALE = 2;
+export function baselineMonsterMaxHp(m) {
   return Math.round(priorMonsterMaxHp(m) * regularPressure(m, 1, 1));
 }
-export function monsterAtk(m) {
+export function monsterMaxHp(m) {
+  return baselineMonsterMaxHp(m) * PLAYER_DAMAGE_SCALE;
+}
+export function baselineMonsterAtk(m) {
   const base = MONSTERS[m?.kind]?.atk || 1;
   return m?.isElite ? Math.round(base * ELITE_ATK_MULT) : Math.round(base * regularPressure(m, 2, 1));
+}
+// Enemies need more threat without doubling how quickly an adventurer falls.
+export function monsterAtkScale(m) {
+  if (MAPS[m?.mapId]?.boss && MONSTERS[m?.kind]?.mvp) return 1.12;
+  if (m?.isFieldMvp || MONSTERS[m?.kind]?.mvp) return 1.16;
+  if (m?.isMiniBoss) return 1.22;
+  if (m?.isElite) return 1.2;
+  return 1.12 + Math.min(1, Math.max(0, (monsterLevel(m) - 10) / 140)) * 0.23;
+}
+export function monsterAtk(m) {
+  return Math.max(1, Math.round(baselineMonsterAtk(m) * monsterAtkScale(m)));
 }
 export function monsterHitDamage(m, atk, defense, guard = 1, curse = 1) {
   // Flat DEF can otherwise reduce a mid/late ordinary hit to one damage.
   // Every other mitigation (tank guard, curse) still applies after DEF.
-  return Math.max(1, Math.round(Math.max(atk - defense, atk * regularPressure(m, 3, 0)) * guard * curse));
+  // Read legacy defense in its unchanged units; scale damage after mitigation
+  // so a bigger number does not also negate the player's defensive build.
+  const factor = monsterAtkScale(m), baseline = baselineMonsterAtk(m);
+  const baseAtk = atk === Math.max(1, Math.round(baseline * factor)) ? baseline : atk / factor;
+  const prior = Math.max(1, Math.round(Math.max(baseAtk - defense, baseAtk * regularPressure(m, 3, 0)) * guard * curse));
+  return Math.max(1, Math.round(prior * factor));
 }
 // Local field variants use the atlas challenge band for EXP eligibility and
 // normal-field combat pressure. Base species data and drops are not changed.

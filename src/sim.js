@@ -1,3 +1,4 @@
+import { COMBAT_NUMBER_REVISION, PLAYER_DAMAGE_SCALE, baselineMonsterAtk } from './data.js';
 import { fieldMvpTelegraphShape, fieldMvpZoneContains, fieldMvpZones, fieldMvpCastName } from './field-mvp.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
 import {cardForMonster,encounterCardRate,FIELD_CARDS,fieldCardDropRoll} from './field-card-expansion.js';
@@ -303,7 +304,10 @@ export function stats(c) {
     hpRegen:Math.max(1.2, Math.round(baseHp * FIELD_HP_REGEN_PER_SECOND * 100) / 100) + (cardSignature.hpRegen || 0),
     skillPower:learnedSkillPower(c),
     hp:baseHp,
+    // Raw formula inputs versus character-sheet attack in actual damage units.
     atk, def, matk, mdef,
+    combatAtk: atk * PLAYER_DAMAGE_SCALE, combatMatk: matk * PLAYER_DAMAGE_SCALE,
+    damageScale: PLAYER_DAMAGE_SCALE,
     blindRes:gear.reduce((sum,{item}) => sum + (item.blindRes || 0),0),
     sp:Math.round((45 + c.level * 4 + totalInt * 4 + extraSp + setBonus('sp') + passive.sp) * (1 + totalInt * 0.003 + setBonus('spPct') / 100)),
     range:job.range + gearRange + passive.range };
@@ -433,7 +437,7 @@ function ensureLeaders(s) {
   }
 }
 export function createGame(seed = 712711) {
-  const s = { version: VERSION, geometryVersion:2, nativeSectionSaveVersion:NATIVE_SECTION_SAVE_VERSION, authoredWorldScaleVersion:AUTHORED_WORLD_SCALE_VERSION, nativeWorldScaleVersion:NATIVE_WORLD_SCALE_VERSION, importedMapVersion:1, populationVersion:1, bossBalanceVersion:1, progressionVersion:1, fieldBalanceVersion:2, regularCombatRevision:REGULAR_COMBAT_REVISION, fieldMinibossVersion:1, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
+  const s = { version: VERSION, geometryVersion:2, nativeSectionSaveVersion:NATIVE_SECTION_SAVE_VERSION, authoredWorldScaleVersion:AUTHORED_WORLD_SCALE_VERSION, nativeWorldScaleVersion:NATIVE_WORLD_SCALE_VERSION, importedMapVersion:1, populationVersion:1, bossBalanceVersion:1, progressionVersion:1, fieldBalanceVersion:2, regularCombatRevision:REGULAR_COMBAT_REVISION, combatNumberRevision:COMBAT_NUMBER_REVISION, fieldMinibossVersion:1, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
     parties: [], maps: {}, inventory: { zeny: 150, materials: {}, cards: {}, socketed: {}, minibossTokens: {}, items:{red_potion:0,blue_potion:0,phracon:0,emveretarcon:0,elunium:0,oridecon:0,bradium:0,carnium:0}, gear:{}, gearItems:[], equipment: Object.fromEntries(Object.keys(EQUIPMENT).filter(id => id !== 'training').map(id => [id, 0])) },
     milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0, legacyRosterLimit: 2, miniBossKills: 0, miniBossMaps: {}, mvpKills: 0, mvpMaps: {} }, journal: [], effects: [], bounties: [] };
   ensureRecords(s);
@@ -2029,7 +2033,7 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   if (random(s) > hitChance) { effect(s, m.mapId, m.x, m.y, 'Miss', 'miss'); return false; }
   const mitigated = Math.max(1, Math.round(value - mob.def));
   const regular = options?.playerTempo !== false && ordinaryCombatTarget(m);
-  const dealt = regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated;
+  const dealt = (regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated) * PLAYER_DAMAGE_SCALE;
   const guard = m.isFieldMvp && s.maps[m.mapId].telegraph;
   if (guard?.mvpId === m.id && guard?.mvpGuarded && distance(c,m) < guard.radius) {
     if (!guard.mvpGuarded.includes(c.id)) {
@@ -2825,7 +2829,7 @@ function tickMonster(s, map, m, dt) {
     if (['poison', 'bleeding', 'burning'].includes(key) && activeStatus.potency > 0) {
       const contributor = s.characters.find(c => c.id === activeStatus.sourceId);
       if (contributor) recordContribution(m, contributor);
-      m.hp -= activeStatus.potency * dt;
+      m.hp -= activeStatus.potency * PLAYER_DAMAGE_SCALE * dt;
       if (m.hp <= 0) { const source = s.characters.find(c => c.id === activeStatus.sourceId) || s.characters[0]; kill(s, m, source); return; }
     }
     if (['stun', 'freeze', 'stone'].includes(key) && activeStatus.remaining > 0) hardControlled = true;
@@ -2909,7 +2913,7 @@ function tickMonster(s, map, m, dt) {
     const guard = selectedBuild(target.job, target.buildId)?.style === 'tank' ? 0.72 : 1;
     const accuracy = Object.hasOwn(m.statuses || {}, 'blind') || Object.hasOwn(m.statuses || {}, 'fear') ? 0.65 : 1;
     const curse = Object.hasOwn(m.statuses || {}, 'curse') ? 0.8 : 1;
-    const hitChance = Math.max(0.55, Math.min(0.99, 0.95 + atk * 0.001 - stats(target).flee)) * accuracy;
+    const hitChance = Math.max(0.55, Math.min(0.99, 0.95 + baselineMonsterAtk(m) * 0.001 - stats(target).flee)) * accuracy;
     if (random(s) <= hitChance) {
       const hit = monsterHitDamage(m, atk, stats(target).def, guard, curse);
       target.hp = Math.max(0, target.hp - hit);
@@ -2933,7 +2937,7 @@ function tickPhreeoni(s, dt) {
     cast.remaining -= dt;
     if (cast.remaining <= 0) {
       const inside = fighters.filter(c => distance(c, cast) < cast.radius);
-      const base = MONSTERS.phreeoni.atk;
+      const base = monsterAtk({ kind: 'phreeoni', mapId: map.id });
       const amount = marked ? Math.ceil(base * 1.2 / Math.max(1, inside.length)) : Math.round(base * 0.73);
       for (const c of inside) {
         c.hp = Math.max(0, c.hp - amount); interruptCast(s, c); effect(s, map.id, c.x, c.y, String(amount), 'boss-hit');
@@ -3019,7 +3023,7 @@ function tickFieldMvpTelegraphs(s, dt) {
         const caught = fighters.map(c => ({ c, count: zones.filter(zone =>
           sameFloorRoom(mapId,zone,c) && fieldMvpZoneContains(zone,c) && clearFloorLine(mapId,zone,c)).length
         })).filter(({count}) => count > 0);
-        const base = MONSTERS[enc.kind].atk * MVP_TELEGRAPH_DAMAGE * (p.punish || 1) / (p.pulses || 1);
+        const base = monsterAtk(mvp) * MVP_TELEGRAPH_DAMAGE * (p.punish || 1) / (p.pulses || 1);
         for (const {c,count} of caught) {
           const share = p.shape === 'stack' ? caught.filter(v=>distance(v.c,c)<=3.2 && clearFloorLine(mapId,v.c,c)).length : 1;
           const amount = Math.round(base * count / Math.max(1,share));
@@ -3105,7 +3109,7 @@ function tickBoss(s, dt, id='arena') {
     map.telegraph.remaining -= dt;
     if (map.telegraph.remaining <= 0) {
       const t = map.telegraph;
-      const hitDamage = Math.round(MONSTERS[kind].atk * (regional ? 1.45 : t.innerRadius ? 1.5 : 1.1));
+      const hitDamage = Math.round(monsterAtk(boss) * (regional ? 1.45 : t.innerRadius ? 1.5 : 1.1));
       for (const c of fighters) {
         const d = distance(c, t);
         if (d < (t.innerRadius || 0) || d >= t.radius) continue;

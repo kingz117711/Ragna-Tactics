@@ -809,7 +809,7 @@ function renderUI() {
   const encounter = state.maps[mapId], bossKind = MAPS[mapId].monster;
   const boss = MAPS[mapId].boss && encounter.monsters.find(m => m.kind === bossKind);
   $('boss-status').hidden = !boss || !state.characters.some(c => c.mapId === mapId);
-  if (!$('boss-status').hidden) html('boss-status', `<div class="boss-name">${boss.hp > 0 ? MONSTERS[bossKind].name : 'Expedition cleared'}</div><div class="progress"><i style="width:${Math.max(0,boss.hp) / MONSTERS[bossKind].hp * 100}%"></i></div><p>${encounter.telegraph ? castWarning(encounter.telegraph) : boss.hp > 0 ? `${number(boss.hp)} / ${number(MONSTERS[bossKind].hp)} HP · Real-time encounter` : 'Your reward is waiting in shared storage.'}</p>`);
+  if (!$('boss-status').hidden) html('boss-status', `<div class="boss-name">${boss.hp > 0 ? MONSTERS[bossKind].name : 'Expedition cleared'}</div><div class="progress"><i style="width:${Math.max(0,boss.hp) / monsterMaxHp(boss) * 100}%"></i></div><p>${encounter.telegraph ? castWarning(encounter.telegraph) : boss.hp > 0 ? `${number(boss.hp)} / ${number(monsterMaxHp(boss))} HP · Real-time encounter` : 'Your reward is waiting in shared storage.'}</p>`);
 }
 function castWarning(cast) {
   // A field MVP's telegraphed zone is written by the same channel as a dedicated
@@ -1730,8 +1730,8 @@ function workspaceStats(c) {
   const castInfo = roCastReadout(after);
   const subStats = [
     ['HP / SP', `${number(after.hp)} / ${number(after.sp)}`],
-    ['ATK', `${after.statusAtk} + ${after.equipAtk} (${after.atk})`],
-    ['MATK', `${after.statusMatk} + ${after.equipMatk} (${after.matk})`],
+    ['ATK', `${after.combatAtk} (base formula ×${after.damageScale})`],
+    ['MATK', `${after.combatMatk} (base formula ×${after.damageScale})`],
     ['DEF', `${after.softDef} + ${after.hardDef} (${after.def})`],
     ['MDEF', `${after.softMdef} + ${after.hardMdef} (${after.mdef})`],
     ['HIT / FLEE', `${after.hitScore} / ${after.fleeScore}+${after.perfectDodge}`],
@@ -1898,7 +1898,7 @@ function workspaceOverview(c) {
   const ready = c.jobLevel >= promotionLevel(c.job);
   const where = c.mapId ? `${MAPS[c.mapId].name} · ${worldActivity(c)}` : c.status === 'down' ? 'Defeated · recover at camp' : 'Town';
   return `<div class="workspace-section"><p>${jobLineage(c.job).join(' → ')}</p>
-    <div class="workspace-meter-list">${[['Base Lv.', c.level], ['Job Lv.', `${c.jobLevel} / ${job.jobLevelCap || (c.job === 'novice' ? 10 : 50)}`], ['Max HP', st.hp], ['Max SP', st.sp], ['ATK / DEF', `${st.atk} / ${st.def}`], ['Potions', `${c.potions} HP · ${state.inventory.items.blue_potion || 0} shared SP`]].map(([label, value]) => `<div><small>${label}</small><strong>${value}</strong></div>`).join('')}</div>
+    <div class="workspace-meter-list">${[['Base Lv.', c.level], ['Job Lv.', `${c.jobLevel} / ${job.jobLevelCap || (c.job === 'novice' ? 10 : 50)}`], ['Max HP', st.hp], ['Max SP', st.sp], ['ATK / DEF', `${st.combatAtk} / ${st.def}`], ['Potions', `${c.potions} HP · ${state.inventory.items.blue_potion || 0} shared SP`]].map(([label, value]) => `<div><small>${label}</small><strong>${value}</strong></div>`).join('')}</div>
     <div class="detail-row"><span>Base EXP</span><strong>${number(c.exp)} / ${baseNeed(c.level)}</strong></div><div class="progress"><i style="width:${Math.min(100, c.exp / baseNeed(c.level) * 100)}%"></i></div>
     <div class="detail-row"><span>Job EXP</span><strong>${ready ? 'Job change ready' : `${number(c.jobExp)} / ${jobNeed(c.jobLevel, c.job)}`}</strong></div><div class="progress"><i style="width:${Math.min(100, c.jobExp / jobNeed(c.jobLevel, c.job) * 100)}%"></i></div>
     <div class="detail-row"><span>Pet</span><strong>${c.pet ? esc(petName(c.pet)) : 'None'}</strong></div>
@@ -1981,8 +1981,8 @@ function attributes() {
     const castInfo = roCastReadout(st);
     $('modal-ro-substats').innerHTML = [
       ['HP / SP', `${number(st.hp)} / ${number(st.sp)}`],
-      ['ATK', `${st.statusAtk} + ${st.equipAtk} (${st.atk})`],
-      ['MATK', `${st.statusMatk} + ${st.equipMatk} (${st.matk})`],
+      ['ATK', `${st.combatAtk} (base formula ×${st.damageScale})`],
+      ['MATK', `${st.combatMatk} (base formula ×${st.damageScale})`],
       ['DEF', `${st.softDef} + ${st.hardDef} (${st.def})`],
       ['MDEF', `${st.softMdef} + ${st.hardMdef} (${st.mdef})`],
       ['HIT / FLEE', `${st.hitScore} / ${st.fleeScore}+${st.perfectDodge}`],
@@ -4169,11 +4169,16 @@ async function enterGame(session) {
     try { loaded = loadGame(localStorage, loadedAt, currentKeys); }
     catch (err) { failure(err.message, true); return; }
     state = loaded.state;
+    if (session.mode === 'test' && MAPS[session.previewMap]) renderer.mapId = session.previewMap;
     const unsyncedLocal = acceptedCloudState && savedProgressKey(acceptedCloudState) !== savedProgressKey(state);
     noteCloudProgress(Boolean(unsyncedLocal));
     renderLoginLoading(loading, {phase:loaded.elapsed>0 ? 'Catching up on your adventure…' : 'Opening the expedition camp…'});
     syncAmbientMap(renderer.mapId);
     await Promise.all([settle(loaded.elapsed), renderer.fieldArt.select(renderer.mapId)]);
+    if (session.mode === 'test' && session.previewMap) {
+      const lead = state.characters.find(c=>c.mapId===session.previewMap);
+      if (lead) renderer.centerOn(lead);
+    }
     ready = true; loading.hidden = true; renderUI();
     cloudSaveGuard.enable(hasCloudProgress());
     if (document.hidden) markBackgroundCheckpoint(loadedAt); else persist();
@@ -4187,6 +4192,17 @@ async function enterGame(session) {
 }
 
 async function start() {
+  const sample = loginParams.get('combat-sample');
+  if (sample && (previewHost || testLoginHost())) {
+    const { combatPlaytestSpec,buildCombatPlaytest }=await import('./combat-playtest.js');
+    const spec=combatPlaytestSpec(sample);
+    if (spec) {
+      const session={...testSession(),profileId:'combat-lab-'+sample,previewMap:spec.mapId};
+      const {saveKey}=saveKeysFor(session.profileId,session.slot);
+      if (!localStorage.getItem(saveKey)) localStorage.setItem(saveKey,encodeSave(buildCombatPlaytest(sample)));
+      await enterGame(session); return;
+    }
+  }
   if (loginDemo && (loginParams.get('auth-preview') === '1' || loginParams.get('skip-login') !== '1')) { showLogin(); return; }
   if (shouldSkipLogin(location.search)) { await enterGame(testSession()); return; }
   const session = getBrowserSession();

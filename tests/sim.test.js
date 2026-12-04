@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { autoAllocationPlan, availablePoints, createGame, command, advance, tick, gainExp, stats, settleOffline, rosterLimit, effectiveTactics, roleOf, advanceExpeditionGoals, canHeal, canHealAllies, character, sellPrice, ensureRecords, discoverRecords, addGearToBag, achievementState, guildState, GUILD_QUESTS, activeCardCombos } from '../src/sim.js';
 import { PET_GRADE_INFO } from '../src/pets.js';
-import { ATTRIBUTE_CAP, MAPS, monsterMaxHp, monsterAtk, monsterLabel, ELITE_REWARD_MULT } from '../src/data.js';
+import { ATTRIBUTE_CAP, MAPS, monsterMaxHp, monsterAtk, baselineMonsterMaxHp, baselineMonsterAtk, PLAYER_DAMAGE_SCALE, monsterAtkScale, monsterLabel, ELITE_REWARD_MULT } from '../src/data.js';
 import { OFFLINE_CAP, MONSTERS, mapBounds, SKILLS, CARDS, CARD_COMBOS } from '../src/data.js';
 const ids = ['c1', 'c2'];
 test('a marked hunt survives manual repositioning, resume and offline settlement', () => {
@@ -979,8 +979,9 @@ test('every field and dungeon spawns 3 RO species plus Elite and Mini-Boss varia
   const mini = meadow.find(m => m.isMiniBoss);
   assert.ok(mini && mini.kind === 'mastering' && monsterLabel(mini).startsWith('[Mini-Boss] Mastering'));
   const elite = meadow.find(m => m.isElite);
-  assert.ok(elite && monsterMaxHp(elite) === Math.round(MONSTERS[elite.kind].hp * 2.2));
-  assert.equal(monsterAtk(elite), Math.round(MONSTERS[elite.kind].atk * 1.35));
+  assert.ok(elite && monsterMaxHp(elite) === PLAYER_DAMAGE_SCALE * Math.round(MONSTERS[elite.kind].hp * 2.2));
+  assert.equal(baselineMonsterAtk(elite), Math.round(MONSTERS[elite.kind].atk * 1.35));
+  assert.equal(monsterAtk(elite), Math.round(baselineMonsterAtk(elite) * monsterAtkScale(elite)));
   assert.ok(monsterLabel(elite).startsWith('[Elite] '));
 
   // Verify 3x Zeny & EXP on Elite kill vs normal kill
@@ -1371,8 +1372,9 @@ test('MVP telegraph damage tracks boss attack while Sand Pact remains shareable'
       tick(s);
       return 5000-a.hp;
     }
-    assert.equal(run(100,false),120);
-    assert.equal(run(200,false),240);
-    assert.equal(run(200,true),120);
+    const factor = monsterAtkScale({kind:'phreeoni',mapId:'lair'});
+    assert.equal(run(100,false),Math.ceil(Math.round(100*factor)*1.2));
+    assert.equal(run(200,false),Math.ceil(Math.round(200*factor)*1.2));
+    assert.equal(run(200,true),Math.ceil(Math.round(200*factor)*.6));
   } finally { MONSTERS.phreeoni.atk=original; }
 });

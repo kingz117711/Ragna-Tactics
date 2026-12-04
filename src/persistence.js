@@ -1,3 +1,4 @@
+import { COMBAT_NUMBER_REVISION, baselineMonsterMaxHp } from './data.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
 import {MINIBOSS_RESPAWN_SECONDS} from './field-respawn.js';
 import {areaSlotPoint,huntSlotCount,mapMonsterLimit} from './hunt-density.js';
@@ -273,6 +274,9 @@ export function validateState(s) {
   const migrateSpeciesTuning = s.fieldBalanceVersion === 1;
   valid(s.regularCombatRevision === undefined || s.regularCombatRevision === REGULAR_COMBAT_REVISION);
   const migrateRegularCombat = s.regularCombatRevision === undefined;
+  valid(s.combatNumberRevision === undefined || s.combatNumberRevision === COMBAT_NUMBER_REVISION);
+  const migrateCombatNumbers = s.combatNumberRevision === undefined;
+  const hpForRevision = migrateCombatNumbers ? baselineMonsterMaxHp : monsterMaxHp;
   const monsterIds = new Set();
   for (const key of Object.keys(MAPS)) {
     if (['morroc','lair','payon',...EXPANSION_MAP_IDS].includes(key) && s.maps && !Object.hasOwn(s.maps, key)) continue;
@@ -351,21 +355,26 @@ export function validateState(s) {
       if (migrateBossBalance && MAPS[key].boss && MAPS[key].monster === enemy.kind && Object.hasOwn(oldBossMax, enemy.kind)) {
         const oldMax = oldBossMax[enemy.kind];
         valid(finite(enemy.hp, -10000, Math.max(10000, oldMax)));
-        if (enemy.hp > 0) enemy.hp = Math.min(monsterMaxHp(enemy), enemy.hp / oldMax * monsterMaxHp(enemy));
+        if (enemy.hp > 0) enemy.hp = Math.min(hpForRevision(enemy), enemy.hp / oldMax * hpForRevision(enemy));
       }
       if (migrateFieldBalance && FIELD_MONSTER_TUNING[enemy.kind] && enemy.hp > 0) {
         const oldMax = Math.round(FIELD_MONSTER_TUNING[enemy.kind].oldHp * (enemy.isElite ? ELITE_HP_MULT : 1));
         valid(finite(enemy.hp, 0, Math.max(10000,oldMax)));
-        const max = migrateRegularCombat ? priorMonsterMaxHp(enemy) : monsterMaxHp(enemy);
+        const max = migrateRegularCombat ? priorMonsterMaxHp(enemy) : hpForRevision(enemy);
         enemy.hp = Math.min(max, enemy.hp / oldMax * max);
       }
       if (migrateSpeciesTuning && enemy.hp > 0 && !enemy.isFieldMvp) {
-        const max = migrateRegularCombat ? priorMonsterMaxHp(enemy) : monsterMaxHp(enemy);
+        const max = migrateRegularCombat ? priorMonsterMaxHp(enemy) : hpForRevision(enemy);
         enemy.hp = Math.min(enemy.hp, max);
       }
       if (migrateRegularCombat && enemy.hp > 0) {
-        const oldMax = priorMonsterMaxHp(enemy), max = monsterMaxHp(enemy);
+        const oldMax = priorMonsterMaxHp(enemy), max = hpForRevision(enemy);
         if (oldMax !== max) enemy.hp = Math.min(1, enemy.hp / oldMax) * max;
+      }
+      if (migrateCombatNumbers && enemy.hp > 0) {
+        const previous = baselineMonsterMaxHp(enemy);
+        valid(finite(enemy.hp, 0, Math.max(10000, previous)));
+        enemy.hp = Math.min(1, enemy.hp / previous) * monsterMaxHp(enemy);
       }
       const respawnCap = enemy.isFieldMvp ? Math.max(100, FIELD_MVP_RESPAWN_SECONDS) :
         enemy.isMiniBoss ? MINIBOSS_RESPAWN_SECONDS : 100;
@@ -379,6 +388,7 @@ export function validateState(s) {
   s.bossBalanceVersion = 1;
   s.fieldBalanceVersion = 2;
   s.regularCombatRevision = REGULAR_COMBAT_REVISION;
+  s.combatNumberRevision = COMBAT_NUMBER_REVISION;
   for (const c of s.characters) if (c.cast?.targetId) valid(s.maps[c.mapId]?.monsters.some(m => m.id === c.cast.targetId));
   valid(s.inventory && finite(s.inventory.zeny) && s.inventory.materials && typeof s.inventory.materials === 'object' && !Array.isArray(s.inventory.materials));
   if (s.inventory.minibossTokens === undefined) s.inventory.minibossTokens = {};
@@ -646,7 +656,7 @@ function packAreaMob(mob){
   const id=Number(mob.id.slice(1));
   return Object.keys(delta).length?[id,mob.huntPackSlot,delta]:[id,mob.huntPackSlot];
 }
-function unpackAreaMob(row,mapId,revision,regularRevision){
+function unpackAreaMob(row,mapId,revision,regularRevision,combatNumberRevision){
   if(!Array.isArray(row))return row;
   const [id,slot,delta]=row;
   valid((row.length===2||row.length===3)&&Number.isSafeInteger(id)&&id>0&&Number.isInteger(slot));
@@ -656,6 +666,7 @@ function unpackAreaMob(row,mapId,revision,regularRevision){
   // Compact legacy rows omit HP when it equaled the old spawn default.
   // Expand using that default before validateState migrates the fraction.
   if(regularRevision===undefined)defaults.hp=priorMonsterMaxHp(defaults);
+  else if(combatNumberRevision===undefined)defaults.hp=baselineMonsterMaxHp(defaults);
   const mob={...defaults,...delta};
   if(mapId==='prontera-culvert-2f' && (revision??0)<2){
     // This draft changed 2F's floor. Keep the slot and combat state, not
@@ -675,7 +686,7 @@ export function decodeSave(raw, now = Date.now(), { fieldMvpGate } = {}) {
   valid(envelope.format === 'ragna-tactics' && envelope.version === VERSION && finite(envelope.savedAt, 0, 1e15));
   if(envelope.state?.maps&&typeof envelope.state.maps==='object'){
     for(const [id,field] of Object.entries(envelope.state.maps)){
-      if(Object.hasOwn(MAPS,id)&&Array.isArray(field?.monsters))field.monsters=field.monsters.map(m=>unpackAreaMob(m,id,envelope.state.nativeSectionSaveVersion,envelope.state.regularCombatRevision));
+      if(Object.hasOwn(MAPS,id)&&Array.isArray(field?.monsters))field.monsters=field.monsters.map(m=>unpackAreaMob(m,id,envelope.state.nativeSectionSaveVersion,envelope.state.regularCombatRevision,envelope.state.combatNumberRevision));
     }
   }
   const state = validateState(envelope.state);
