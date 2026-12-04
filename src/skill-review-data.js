@@ -7,6 +7,8 @@ import {customCombatAudioCatalog} from './custom-combat-audio.js';
 
 const fallbackVisuals=new Set(FX_IDS);
 const sourceNotes={
+  focused_arrow_strike:'Original client arrow and shared hit art. The caster-side violet preparation ring is new procedural art based on the reference, not its original texture.',
+  tk_counter:'New procedural floor flare and two-height heel slashes, adapted to the pinned native strike timing. No original animation or bitmap is distributed.',
   cart_remodeling:'Passive: strengthens Cart Tornado and Cart Cannon. No active effect or simulated cargo capacity.',
   cart_tornado:'Three strikes around the Genetic. The ground arcs and upper wind are custom artwork, not the Ragnarok client’s animations.',
   cart_boost:'Only the Genetic gains movement speed. The underfoot wind is custom, not original client art.',

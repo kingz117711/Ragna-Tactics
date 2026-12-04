@@ -573,9 +573,10 @@
       "layers": [
         "classic-lens"
       ],
-      "art": "client projectile",
+      "art": "original projectile; procedural cast adaptation",
       "mode": "arrows",
-      "seconds": 0.65,
+      "prep": "focused-ring",
+      "seconds": 0.83,
       "count": 1
     },
     "triangle_shot": {

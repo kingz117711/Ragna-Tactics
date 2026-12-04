@@ -1,6 +1,7 @@
 // Asset-backed skill presentation. Casting, stats, crits and rewards do not
 // read this module; the cue only tells the renderer what to display.
 import {drawGroundContactFx,isGroundContactMode} from './ro-ground-contact-vfx.js';
+import {drawFocusedArrowPrep,FOCUSED_ARROW_PREP,FOCUSED_ARROW_TRAVEL} from './source-timed-fx.js';
 import atlas from './ro-skill-vfx.json' with {type:'json'};
 import {DOUBLE_STRAFE_TRAVEL,DOUBLE_STRAFE_HIT_GAP} from './double-strafe-timing.js';
 import {drawMageFx,isMageFxMode,soulFxDuration} from './ro-mage-vfx.js';
@@ -104,14 +105,20 @@ export class RoSkillVfx {
         }else layer(hit,reduced?Math.min(2,b.n-1):Math.floor(since*b.fps+EPS),x+dx,y-9*camera,42,camera,reduced?clamp(1-t/.48,0,1):1);
       }
     }else if((route.mode==='arrows'||route.mode==='soul-strike') && t<route.seconds){
+      const focused=route.prep==='focused-ring';
+      if(focused&&t<FOCUSED_ARROW_PREP){
+        drew=drawFocusedArrowPrep(ctx,from,t,camera,reduced);
+        ctx.restore();
+        return drew;
+      }
       const soul=route.mode==='soul-strike', start=from&&Math.hypot(from.x-x,from.y-y)>9
         ? from : {x:x-74*camera,y:y-16*camera};
       const double=route===NATIVE_SKILLS.double_strafe;
       const count=reduced?1:(double?Math.min(route.count,hits||route.count):(route.count??clamp(hits||1,1,8)));
-      const flight=double?DOUBLE_STRAFE_TRAVEL:soul?.29:.19;
+      const flight=double?DOUBLE_STRAFE_TRAVEL:focused?FOCUSED_ARROW_TRAVEL:soul?.29:.19;
       const gap=double?DOUBLE_STRAFE_HIT_GAP:route.spread?.018:soul?.055:.047;
       for(let i=0;i<count;i++){
-        const age=t-i*gap,targetX=x+(route.spread?(i-(count-1)/2)*6*camera:0);
+        const age=t-(focused?FOCUSED_ARROW_PREP:0)-i*gap,targetX=x+(route.spread?(i-(count-1)/2)*6*camera:0);
         const angle=Math.atan2(y-start.y,targetX-start.x);
         if(!reduced && (!double||i===0) && age>=0 && age<flight){
           const trail=soul?4:1;
@@ -123,7 +130,7 @@ export class RoSkillVfx {
               soul?25-j*3:33,camera,soul?1-j*.22:1,1,soul?0:angle-Math.PI/2);
           }
         }
-        const impact=age-(reduced?0:flight);
+        const impact=age-(reduced&&!focused?0:flight);
         if(impact>=0 && impact<.19){
           const alpha=(1-impact/.19)*(reduced?.7:.85);
           layer(route.layers[0],0,targetX,y-16*camera,18+impact*34,camera,alpha,.52,angle);

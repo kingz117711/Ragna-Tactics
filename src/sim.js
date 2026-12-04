@@ -1,3 +1,4 @@
+import {COUNTER_KICK_FX,FOCUSED_ARROW_PREP,FOCUSED_ARROW_TRAVEL} from './source-timed-fx.js';
 import {DARK_ILLUSION_CUE,darkIllusionLanding,venomExposureAtRank,venomMultiplier,VENOM_STATUS} from './gx-venom.js';
 import {SWING_DANCE_FX_SECONDS} from './performer-fx.js';
 import {isPerformance,performanceLabel,performancePower,applyPerformance,decayPerformances} from './performance-support.js';
@@ -2311,6 +2312,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       const result=damage(s,c,m,value,hitReach,'skill-hit',
         sonic ? {actual:true,hideHit:true,resolution}
           : def.id==='th_throw_stone'?{hitPresentation:{delay:.2}}
+          : def.id==='focused_arrow_strike'?{hitPresentation:{delay:FOCUSED_ARROW_PREP+FOCUSED_ARROW_TRAVEL}}
           : (def.id==='soul_destroyer'||ripper)?{hitPresentation:{delay:SOUL_DESTROYER_TRAVEL}}
           : wargImpact?{hitPresentation:{delay:wargImpact}}
           : def.id==='cart_cannon'?{origin:centre}
@@ -2372,8 +2374,9 @@ function finishCast(s, c, def, rank, cost, stance, impact = null, hits = 1) {
   const custom=route?null:customSkillFx(def.id);
   const at=(custom?.anchor==='target'?impact:c)||c;
   const customFx=custom?{id:def.id,x:at.x,y:at.y,from:{x:c.x,y:c.y},duration:custom.duration}:companionCastCue(def.id,c,impact);
-  const feedbackAt=def.id==='venom_impression'&&impact?impact:c;
-  effect(s, c.mapId, feedbackAt.x, feedbackAt.y, def.name, 'skill', route||native||customFx||def.id==='edp'||def.id==='echo_song'?null:def.fx, native,def.id,{customFx,castMark,actorFx:skillActorCue(def.id,c.id),...(isCompanionCue(customFx?.id)?{duration:customFx.duration}:{}),...(def.id==='swing_dance'?{duration:SWING_DANCE_FX_SECONDS}:{}),...(def.id==='hiding'?{hideActor:c.id,duration:Math.min(60,8+rank*2)}:{})});
+  const feedbackAt=(def.id==='venom_impression'||def.id==='tk_counter')&&impact?impact:c;
+  const sharedFx=def.id==='tk_counter'?COUNTER_KICK_FX:def.fx;
+  effect(s, c.mapId, feedbackAt.x, feedbackAt.y, def.name, 'skill', route||native||customFx||def.id==='edp'||def.id==='echo_song'?null:sharedFx, native,def.id,{customFx,castMark,actorFx:skillActorCue(def.id,c.id),...(isCompanionCue(customFx?.id)?{duration:customFx.duration}:{}),...(def.id==='swing_dance'?{duration:SWING_DANCE_FX_SECONDS}:{}),...(def.id==='hiding'?{hideActor:c.id,duration:Math.min(60,8+rank*2)}:{})});
 }
 // The cast the AI should try next. Learned skills in the active slots come first,
 // then the build rotation's own family skills, then the legacy class rotation.

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {JOBS,SKILLS,SKILL_BUILDS,canLearnSkill,skillCatalog,skillPointsFor,defaultSkills} from '../src/data.js';
+import {JOBS,SKILLS,jobChoices,jobLineage,promotionRequirement,SKILL_BUILDS,canLearnSkill,skillCatalog,skillPointsFor,defaultSkills} from '../src/data.js';
 import {command,createGame,advance,stats} from '../src/sim.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 import {reviewSkillsForJob} from '../src/skill-review-data.js';
@@ -175,4 +175,49 @@ test('procedural Swing Dance emits staggered pink and white rises and honors red
   frames.length=0;drawSwingDance(ctx,{x:1,y:2},.61,.42,true);
   assert.deepEqual(frames,Array(5).fill('#ffd6ec'));
   assert.equal(drawSwingDance(ctx,{x:1,y:2},1.5,.42),false);
+});
+
+test('retired Doram choices are unavailable without invalidating existing skill lineage and saves', () => {
+  const s = createGame(38), [c] = s.characters;
+  const promote = job => command(s, { type: 'promote', ids: [c.id], job });
+  c.jobLevel = 10;
+  assert.ok(!jobChoices('novice').some(([id]) => id === 'doram' || id === 'spiritHandler'));
+  assert.deepEqual(jobChoices('doram'), []);
+  assert.match(promote('doram'), /available job path/);
+  assert.match(promote('spiritHandler'), /available job path/);
+  assert.equal(c.job, 'novice');
+  for (const job of ['doram', 'spiritHandler']) {
+    assert.equal(promotionRequirement(job).jobLevel, Infinity);
+    const skills = job === 'doram' ? { doram_bite: 2 } : { doram_bite: 2, sh_mend: 1 };
+    Object.assign(c, { job, level: 60, jobLevel: 45, skills, activeSkill: 'doram_bite', activeSkills: ['doram_bite'] });
+    assert.match(promote('spiritHandler'), /available job path/);
+    const restored = decodeSave(encodeSave(s), Date.now()).state;
+    const saved = restored.characters[0];
+    assert.equal(saved.job, job);
+    assert.equal(saved.level, 60);
+    assert.equal(saved.jobLevel, 45);
+    assert.equal(saved.activeSkill, 'doram_bite');
+    assert.deepEqual(saved.skills, skills);
+    assert.equal(command(restored, { type: 'skill-learn', ids: [saved.id], skillId: 'doram_bite' }), null);
+    assert.equal(saved.skills.doram_bite, 3);
+    if (job === 'spiritHandler') {
+      assert.equal(command(restored, { type: 'skill-learn', ids: [saved.id], skillId: 'sh_mend' }), null);
+      assert.equal(saved.skills.sh_mend, 2);
+    }
+  }
+});
+
+test('Rebellion remains a Gunslinger-only promotion at the existing game gate', () => {
+  const s = createGame(39), [c] = s.characters;
+  const promote = job => command(s, { type: 'promote', ids: [c.id], job });
+  assert.deepEqual(jobLineage('rebellion'), ['Novice', 'Gunslinger', 'Rebellion']);
+  assert.deepEqual(jobChoices('gunslinger').map(([id]) => id), ['rebellion']);
+  c.jobLevel = 10;
+  assert.match(promote('rebellion'), /available job path/);
+  assert.equal(promote('gunslinger'), null);
+  c.jobLevel = 39;
+  assert.match(promote('rebellion'), /Job Lv. 40/);
+  c.jobLevel = 40;
+  assert.equal(promote('rebellion'), null);
+  assert.equal(c.job, 'rebellion');
 });

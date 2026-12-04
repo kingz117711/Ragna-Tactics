@@ -1,6 +1,7 @@
 import {drawSwingDance} from './performer-fx.js';
 import {actorPoseForFx} from './skill-actor-presentation.js';
 import {isCompanionCue,HunterCompanions} from './hunter-companion.js';
+import {COUNTER_KICK_FX,drawCounterKickFloor,drawCounterKickUpper} from './source-timed-fx.js';
 import {drawGroundSkillMarker} from './ground-skill-marker.js';
 import {METEOR_FALL} from './meteor-storm.js';
 import {drawCustomSkillFx} from './custom-skill-fx.js';
@@ -624,9 +625,11 @@ export class Renderer {
       ctx.restore();
     }
     for(const e of s.effects){
-      if(e.mapId!==this.mapId||!e.castMark)continue;
+      if(e.mapId!==this.mapId||(!e.castMark&&e.fx!==COUNTER_KICK_FX))continue;
       const age=(e.life0??EFFECT_LIFETIME)-e.life+frameRemainder;
-      drawGroundSkillMarker(ctx,e.castMark,age,(x,y)=>this.surface(x,y),z,this.reducedMotion.matches);
+      if(e.castMark)drawGroundSkillMarker(ctx,e.castMark,age,(x,y)=>this.surface(x,y),z,this.reducedMotion.matches);
+      if(e.fx===COUNTER_KICK_FX)
+        drawCounterKickFloor(ctx,this.surface(e.x,e.y),age,clamp(z/.42,.55,1.55)/z,this.reducedMotion.matches);
     }
     const worldGate = MAPS[this.mapId].worldGate;
     entities.push(...foreground);
@@ -852,6 +855,11 @@ export class Renderer {
         if(p.x>=-140&&p.x<=this.width+140&&p.y>=-100&&p.y<=this.height+140)
           drawSwingDance(ctx,p,age,z,reduced);
       }
+      if(e.fx===COUNTER_KICK_FX){
+        const p=this.screen(e);
+        if(p.x>=-140&&p.x<=this.width+140&&p.y>=-100&&p.y<=this.height+140)
+          drawCounterKickUpper(ctx,p,age,clamp(z/.42,.55,1.55),reduced);
+      }
       if(e.kind==='meteor-impact'){this.drawMeteorStage(e,age,true);continue;}
       if(e.customFx&&!isCompanionCue(e.customFx.id)){
         const p=this.screen(e.customFx),from=this.screen(e.customFx.from);
@@ -875,7 +883,7 @@ export class Renderer {
       if (point.x < -90 || point.x > this.width + 90 || point.y < -40 || point.y > this.height + 220) continue;
       if (e.kind !== 'loot' && (this.combatText === 'hidden' ||
         (this.combatText === 'highlights' && !emphasized && !['heal', 'skill', 'cast', 'danger'].includes(e.kind)))) continue;
-      if (e.fx&&e.fx!=='swingDance') this.drawSkillFx(point, e.fx, age, z);
+      if (e.fx&&e.fx!=='swingDance'&&e.fx!==COUNTER_KICK_FX) this.drawSkillFx(point, e.fx, age, z);
       if(e.hideActor&&age>=EFFECT_LIFETIME)continue;
       if(e.strikeActor&&age<.14&&!reduced&&this.impactDetail!==false){
         // Secondary sparks only on an existing contact; no extra hit events.

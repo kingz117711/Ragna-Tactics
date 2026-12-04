@@ -300,6 +300,7 @@ export function classBuilds(job) {
 export function defaultBuild(job) { return classBuilds(job)[0]?.id || null; }
 export function selectedBuild(job, buildId) { return classBuilds(job).find(build => build.id === buildId) || classBuilds(job)[0] || null; }
 export function promotionRequirement(job) {
+  if (JOBS[job]?.legacyOnly) return { jobLevel:Infinity, baseLevel:Infinity };
   const tier = JOBS[job]?.tier;
   if (tier === 'novice') return { jobLevel:10, baseLevel:1 };
   if (tier === 'first' || tier === 'expanded') return { jobLevel:40, baseLevel:1 };
@@ -318,7 +319,8 @@ export function jobLineage(job) {
   return ['Novice', ...path];
 }
 export function jobChoices(job) {
-  return Object.entries(JOBS).filter(([id, data]) => id !== 'novice' && (data.parent || 'novice') === job);
+  // Legacy classes stay in JOBS for saved characters and their skill lineage.
+  return Object.entries(JOBS).filter(([id, data]) => id !== 'novice' && !data.legacyOnly && (data.parent || 'novice') === job);
 }
 export const FORGE = {
   frontier_emblem: { zeny:0, materials:{ Jellopy:28800, Resin:33600, 'Rotten Bandage':25000 } },

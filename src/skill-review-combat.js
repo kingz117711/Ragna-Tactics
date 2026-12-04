@@ -5,7 +5,7 @@ import {DARK_ILLUSION_CUE} from './gx-venom.js';
 import {performancePower} from './performance-support.js';
 import {actorPoseForFx} from './skill-actor-presentation.js';
 
-const defaultJobs={swing_dance:'wanderer',severe_rainstorm:'minstrel',sonic_blow:'assassin',meteor_storm:'wizard',blitz_beat:'hunter',falcon_assault:'sniper',warg_strike:'ranger',aimed_bolt:'ranger',
+const defaultJobs={focused_arrow_strike:'sniper',tk_counter:'taekwon',swing_dance:'wanderer',severe_rainstorm:'minstrel',sonic_blow:'assassin',meteor_storm:'wizard',blitz_beat:'hunter',falcon_assault:'sniper',warg_strike:'ranger',aimed_bolt:'ranger',
   envenom:'thief',th_throw_stone:'thief',sand_attack:'thief',hiding:'thief',
   enchant_poison:'assassin',grimtooth:'assassin',edp:'assassinCross',soul_destroyer:'assassinCross',meteor_assault_cross:'assassinCross',
   charge_arrow:'archer',arrow_repel:'hunter',frost_nova:'wizard',judex:'archBishop',
@@ -27,7 +27,7 @@ export function createCombatReplay(id,job,{reverseAim=false}={}){
   const m=state.maps[mapId].monsters.find(unit=>!unit.isElite&&!unit.isMiniBoss&&!unit.isFieldMvp&&!unit.areaMob);
   const directionCase=directionalAssassinReplay(id);
   const reversed=directionCase&&reverseAim;
-  const separation=id==='dark_illusion'?4.3:id==='venom_impression'?3:id==='cross_ripper_slasher'?3.7:id==='grimtooth'?3:id==='soul_destroyer'?1.65:['charge_arrow','arrow_repel','warg_strike','falcon_assault','aimed_bolt'].includes(id)?2.75:id==='th_throw_stone'?3.0:1;
+  const separation=id==='dark_illusion'?4.3:id==='venom_impression'?3:id==='cross_ripper_slasher'?3.7:id==='grimtooth'?3:id==='soul_destroyer'?1.65:['charge_arrow','arrow_repel','warg_strike','falcon_assault','aimed_bolt','focused_arrow_strike'].includes(id)?2.75:id==='th_throw_stone'?3.0:1;
   const casterStart={x:-80+(reversed?separation:-separation),y:-36};
   const targetStart={x:-80,y:-36};
   Object.assign(caster,{...casterStart,home:{...casterStart}});

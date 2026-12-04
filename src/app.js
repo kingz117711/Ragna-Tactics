@@ -1459,6 +1459,7 @@ function workspaceJobs(c) {
   const gate = promotionRequirement(c.job);
   const choices = jobChoices(c.job);
   const eligible = !c.mapId && c.status !== 'down' && c.jobLevel >= gate.jobLevel && c.level >= gate.baseLevel;
+  const legacy = JOBS[c.job].legacyOnly;
   const trailArr = jobTrail(c.job);
   const trail = new Set(trailArr);
   const nextIds = new Set(choices.map(([id]) => id));
@@ -1467,7 +1468,9 @@ function workspaceJobs(c) {
   collect(c.job);
 
   const jobPct = choices.length ? Math.min(100, Math.round((c.jobLevel / Math.max(1, gate.jobLevel)) * 100)) : 100;
-  const statusBadge = !choices.length
+  const statusBadge = legacy
+    ? '<span class="job-gate-pill is-max">Legacy Class</span>'
+    : !choices.length
     ? '<span class="job-gate-pill is-max">Final Advancement</span>'
     : eligible
       ? '<span class="job-gate-pill is-ready">Ready at Camp</span>'
@@ -1479,7 +1482,7 @@ function workspaceJobs(c) {
     <img class="job-banner-sprite" src="${sprites.portrait(c)}" alt="" width="44" height="44">
     <div class="job-banner-copy">
       <div class="job-banner-top"><strong>${esc(jobLineage(c.job).join(' → '))}</strong>${statusBadge}</div>
-      <small>${choices.length ? `Next promotion at Job Lv. ${gate.jobLevel}${gate.baseLevel > 1 ? ` & Base Lv. ${gate.baseLevel}` : ''} (at camp). Equipment & compatible skills carry over.` : 'This adventurer has mastered the pinnacle of their job lineage.'}</small>
+      <small>${choices.length ? `Next promotion at Job Lv. ${gate.jobLevel}${gate.baseLevel > 1 ? ` & Base Lv. ${gate.baseLevel}` : ''} (at camp). Equipment & compatible skills carry over.` : legacy ? 'This class is closed to new promotions. This adventurer can still play and train as before.' : 'This adventurer has mastered the pinnacle of their job lineage.'}</small>
       ${choices.length ? `<div class="progress job-gate-bar"><i style="width:${jobPct}%"></i></div>` : ''}
     </div>
   </div>`;
@@ -1528,7 +1531,11 @@ function workspaceJobs(c) {
   // Promoted adventurer: render only their own First-Job family branch instead of all 11 families.
   const familyRoot = trailArr[1] || c.job;
   const node = id => {
-    const kids = (id === 'novice' ? [[familyRoot, JOBS[familyRoot]]] : jobChoices(id)).map(([kid]) => node(kid)).join('');
+    // Show walked ancestors and the current class even if they are no longer promotion choices.
+    const childIds = id === 'novice' ? [familyRoot] : jobChoices(id).map(([kid]) => kid);
+    const walked = trailArr[trailArr.indexOf(id) + 1];
+    if (trail.has(id) && walked && !childIds.includes(walked)) childIds.push(walked);
+    const kids = childIds.map(node).join('');
     const isCurrent = id === c.job, isPrevious = trail.has(id) && !isCurrent;
     const isNext = nextIds.has(id), isFuture = futureIds.has(id) && !isNext;
     const state = isCurrent ? 'is-current' : isPrevious ? 'is-previous' : isNext ? 'is-next' : isFuture ? 'is-future' : 'is-other';
@@ -1617,7 +1624,7 @@ function advanceJob(id = [...selected][0]) {
   selected = new Set([c.id]);
   const choices = jobChoices(c.job), gate = promotionLevel(c.job), first = c.job === 'novice';
   if (!choices.length) {
-    showCharacterModal('job', c, JOBS[c.job].name, `<div class="milestone-note">${jobLineage(c.job).join(' → ')}</div><h3>${JOBS[c.job].skill}</h3><p>${JOBS[c.job].description}</p>`, 'TRANSCENDENT JOB');
+    showCharacterModal('job', c, JOBS[c.job].name, `<div class="milestone-note">${jobLineage(c.job).join(' → ')}</div><h3>${JOBS[c.job].skill}</h3><p>${JOBS[c.job].description}</p>`, JOBS[c.job].legacyOnly ? 'LEGACY CLASS' : 'JOB LINEAGE');
     return;
   }
   showCharacterModal('job', c, first ? 'Choose a new beginning.' : 'Advance your calling.', `<p>${esc(c.name)} · ${JOBS[c.job].name} · Job Lv. ${c.jobLevel} / ${gate}</p><p>Return to camp at Job Lv. ${gate}${promotionRequirement(c.job).baseLevel > 1 ? ` and Base Lv. ${promotionRequirement(c.job).baseLevel}` : ''} to advance. Keep your equipment. Your new job begins at Job Lv. 1.</p><form id="job-form"><div class="modal-grid">${choices.map(([key, job]) => `<label class="choice-card"><input type="radio" name="job" value="${key}" required><img class="job-preview" src="${sprites.portrait({ ...c, job: key })}" alt=""><span class="tiny"> ${job.role}</span><strong>${job.name}</strong><p>${job.description}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>Each adventurer chooses independently.</span><button type="submit" class="primary" ${c.jobLevel < gate || c.level < promotionRequirement(c.job).baseLevel || c.mapId || c.status === 'down' ? 'disabled' : ''}>Choose job <span>✧</span></button></div></form>`, first ? 'NOVICE → FIRST JOB' : (JOBS[c.job].parent ? 'SECOND JOB → TRANSCENDENT' : 'FIRST JOB → SECOND JOB'));

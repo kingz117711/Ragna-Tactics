@@ -43,8 +43,8 @@ export const RENEWAL_JOBS = {
   rebellion: { parent: 'gunslinger', family: 'gunslinger', tier: 'expandedThird', name: 'Rebellion', native: 4215, role: 'ranged', identity: 'firearm-specialist', description: 'Weapon-mode swapping, ammunition, and broad firearm combos.' },
   starEmperor: { parent: 'starGladiator', family: 'starGladiator', tier: 'expandedThird', name: 'Star Emperor', native: 4239, role: 'frontline', identity: 'solar-lunar-stellar', description: 'Solar, Lunar, and Stellar maps unleash explosive kick chains.' },
   soulReaper: { parent: 'soulLinker', family: 'soulLinker', tier: 'expandedThird', name: 'Soul Reaper', native: 4240, role: 'support', identity: 'spirit-support', description: 'Soul energy, links, and curse-based magical support.' },
-  doram: { parent: 'novice', family: 'doram', tier: 'expanded', name: 'Summoner (Doram)', native: 4218, role: 'support', identity: 'summoner', description: 'A small Summoner who blends animal magic, healing, and summoned power.' },
-  spiritHandler: { parent: 'doram', family: 'doram', tier: 'expandedSecond', name: 'Spirit Handler', native: 4308, role: 'support', identity: 'summoner', description: 'An advanced Doram supporting allies with powerful animal spirits.' },
+  doram: { parent: 'novice', family: 'doram', legacyOnly: true, tier: 'expanded', name: 'Summoner (Doram)', native: 4218, role: 'support', identity: 'summoner', description: 'A small Summoner who blends animal magic, healing, and summoned power.' },
+  spiritHandler: { parent: 'doram', family: 'doram', legacyOnly: true, tier: 'expandedSecond', name: 'Spirit Handler', native: 4308, role: 'support', identity: 'summoner', description: 'An advanced Doram supporting allies with powerful animal spirits.' },
 };
 
 const ROLES = {

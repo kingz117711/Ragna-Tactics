@@ -1,4 +1,5 @@
 import {reviewJobs,reviewSkillsForJob,coverageLabels} from './skill-review-data.js';
+import {COUNTER_KICK_FX,drawCounterKickFloor,drawCounterKickUpper} from './source-timed-fx.js';
 import {HunterCompanions} from './hunter-companion.js';
 import {SWING_DANCE_FX_SECONDS} from './performer-fx.js';
 import {createCombatReplay,hasCombatReplay,companionReplay,directionalAssassinReplay} from './skill-review-combat.js';
@@ -20,7 +21,7 @@ const stage=$('stage'),ctx=stage.getContext('2d'),{width,height}=stage,zoom=.53;
 const demo=Object.assign(Object.create(Renderer.prototype),{ctx,width,height,roSkillVfx:vfx,camera:{zoom},reducedMotion:reduced,screen:p=>p});
 const falcons=new HunterCompanions();
 const targets=new Sprites();
-const replayTargetArt=new Set(['grimtooth','soul_destroyer','meteor_assault_cross','charge_arrow','arrow_repel','frost_nova','judex','cross_impact','rolling_cutter','cross_ripper_slasher']);
+const replayTargetArt=new Set(['focused_arrow_strike','tk_counter','grimtooth','soul_destroyer','meteor_assault_cross','charge_arrow','arrow_repel','frost_nova','judex','cross_impact','rolling_cutter','cross_ripper_slasher']);
 let targetWarm;
 function warmPoring(){
   return targetWarm??=(async()=>{
@@ -53,7 +54,7 @@ let index=[],selected=null,raf=0,playEpoch=0,audioEpoch=0,wardrobeJob=null,drawA
 $('job').innerHTML=reviewJobs.map(job=>`<option value="${job.id}">${esc(job.name)}</option>`).join('');
 $('job').value=reviewJobs.some(j=>j.id===params.get('job'))?params.get('job'):'novice';
 
-function base(elapsed=null,caster=source,victim=target,pose='attack',alpha=1,direction=6) {
+function base(elapsed=null,caster=source,victim=target,pose='attack',alpha=1,direction=6,ground=null){
   ctx.clearRect(0,0,width,height);
   ctx.strokeStyle='#b9b18b30';ctx.lineWidth=1;
   for(let i=-10;i<16;i++){
@@ -66,6 +67,7 @@ function base(elapsed=null,caster=source,victim=target,pose='attack',alpha=1,dir
     ctx.beginPath();ctx.ellipse(node.x,node.y,28,12,0,0,Math.PI*2);ctx.fill();ctx.stroke();
     ctx.fillStyle=color;ctx.fillText(label,node.x,node.y+32);
   }
+  ground?.();
   ctx.save();ctx.globalAlpha=alpha;
   drawAvatar?.(ctx,caster.x,caster.y,reduced.matches?null:elapsed,pose,direction);
   ctx.restore();
@@ -86,6 +88,8 @@ function cast(row,elapsed,caster=source,victim=target) {
       if(age>=0&&age<METEOR_FALL)demo.drawMeteorStage(landings[i%landings.length],age,false);
       else if(age>=METEOR_FALL&&age<METEOR_FALL+.8)demo.drawMeteorStage(landings[i%landings.length],age-METEOR_FALL,true);
     }
+  }else if(row.id==='tk_counter'){
+    drawCounterKickUpper(ctx,victim,elapsed,zoom/.42,reduced.matches);
   }else if(cue){
     vfx.draw(ctx,row.id,cue,elapsed,zoom,reduced.matches,4,cue.hits,cue.from??cue.toward);
   }else if(row.visual==='custom'){
@@ -171,7 +175,13 @@ async function playEffect() {
       const motion=looks.motion&&pose.motion==='attack'?'unarmed-'+looks.motion:pose.motion;
       const spin=row.id==='rolling_cutter'&&replay.events.find(event=>event.nativeFx?.id==='rolling_cutter');
       const direction=spin?rollingCutterDirection(replay.direction,age-spin.at,reduced.matches):replay.direction;
-      base(motion==='idle'?null:pose.clock,replay.casterPointAt?.(age,reduced.matches)??replay.casterPoint,replay.targetPoint,motion,looks.alpha,direction);
+      const ground=row.id==='tk_counter'?()=>{
+        for(const e of scene.effects)if(e.fx===COUNTER_KICK_FX){
+          const clock=(e.life0??1.1)-e.life+Math.max(0,age-scene.time);
+          drawCounterKickFloor(ctx,replay.worldToStage(e),clock,zoom/.42,reduced.matches);
+        }
+      }:null;
+      base(motion==='idle'?null:pose.clock,replay.casterPointAt?.(age,reduced.matches)??replay.casterPoint,replay.targetPoint,motion,looks.alpha,direction,ground);
       for(const cue of statusCues)if(cue.at<=age&&!heard.has(cue.id)){
         heard.add(cue.id);
         void unlocking.then(ready=>{if(ready&&playEpoch===ticket)void audio.play(cue.sound);});
@@ -191,7 +201,8 @@ async function playEffect() {
     }
     const pose=['heal','buff','summon','revive'].includes(row.definition?.shape)?'idle':'attack';
     const alpha=row.visual==='state'&&!reduced.matches&&age>=0&&age<.5?1-.27*Math.sin(Math.PI*age/.5)**2:1;
-    base(age<end?age:null,start,endPoint,pose,alpha,direction);
+    const ground=row.id==='tk_counter'&&age<end?()=>drawCounterKickFloor(ctx,endPoint,age,zoom/.42,reduced.matches):null;
+    base(age<end?age:null,start,endPoint,pose,alpha,direction,ground);
     if(age<end){cast(row,age,start,endPoint);raf=requestAnimationFrame(frame);}
     else {raf=0;if(replay)feedback('Replay finished · '+replay.summary);else if(!withSound)feedback('Finished. Replay to see it again.');}
   }
