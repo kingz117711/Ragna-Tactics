@@ -13,7 +13,7 @@ const defaultJobs={comet:'warlock',diamond_dust:'sorcerer',psychic_wave:'sorcere
   cross_impact:'guillotineCross',rolling_cutter:'guillotineCross',cross_ripper_slasher:'guillotineCross',dark_illusion:'guillotineCross',venom_impression:'guillotineCross'};
 export const hasCombatReplay=id=>Object.hasOwn(defaultJobs,id)||hasRenewalCombatReplay(id);
 export const falconReplay=id=>id==='blitz_beat'||id==='falcon_assault';
-export const companionReplay=id=>falconReplay(id)||id==='warg_strike';
+export const companionReplay=id=>falconReplay(id)||id==='warg_strike'||id==='warg_mastery';
 export const directionalAssassinReplay=id=>['grimtooth','soul_destroyer','cross_ripper_slasher','dark_illusion'].includes(id);
 
 export function createCombatReplay(id,job,{reverseAim=false}={}){

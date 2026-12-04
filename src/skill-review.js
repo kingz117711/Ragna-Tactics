@@ -1,4 +1,4 @@
-import {CLOUD_KILL_PREVIEW_LEAD,drawRenewalImpact} from './renewal-impact-preview.js';
+import {RENEWAL_IMPACT_IDS,renewalImpactLead,paintRenewalImpact} from './renewal-impact-router.js';
 import {RENEWAL_BLENDER_FX,loadRenewalBlenderFx,drawRenewalBlenderFx} from './renewal-blender-fx.js';
 import {selectComparison,comparisonBackground,connectComparison,stopComparison,hasComparison,canPlayBoth,isPronteraOnly,replayComparison,playSelectedProntera} from './skill-review-compare.js';
 import {drawCometReleaseFloor} from './mage-release-fx.js';
@@ -45,6 +45,7 @@ const params=new URLSearchParams(location.search);
 const renewalPicks=params.get('preset')==='renewal-selected';
 const preset=params.get('preset')==='selected'||renewalPicks;
 const renewal=params.get('preset')==='renewal'||renewalPicks;
+const remainingBatch=renewal&&!renewalPicks&&params.get('batch')==='remaining';
 const scoped=preset||renewal;
 const allPickedClasses='all-selected';
 const revisedFloorFx=new Set(['wl_frost_misty','so_cloud_kill','se_solar_explosion']);
@@ -52,7 +53,9 @@ const selectedRows=Object.keys(SELECTED_FX).map(id=>reviewSkill(id));
 const renewalEntries=new Map(renewalReviewEntries(SKILLS).map(entry=>[entry.id,entry]));
 const renewalRows=[...renewalEntries.keys()].map(id=>reviewSkill(id));
 const reviewedRenewalRows=renewalRows.filter(row=>Object.hasOwn(RENEWAL_FX_PICKS,row.id));
-const scopedRows=renewalPicks?reviewedRenewalRows:renewal?renewalRows:selectedRows;
+const remainingIds=new Set(RENEWAL_IMPACT_IDS.filter(id=>!revisedFloorFx.has(id)));
+const remainingRows=renewalRows.filter(row=>remainingIds.has(row.id)&&!renewalEntries.get(row.id)?.match&&row.definition.shape!=='passive');
+const scopedRows=remainingBatch?remainingRows:renewalPicks?reviewedRenewalRows:renewal?renewalRows:selectedRows;
 const scopedJobs=new Set(scopedRows.map(row=>row.definition.job));
 const filterJobs=scoped?[{id:allPickedClasses,name:renewal?'All new Renewal classes':'All selected classes'},...reviewJobs.filter(job=>scopedJobs.has(job.id))]:reviewJobs;
 const chosenVisual=row=>renewalPicks?RENEWAL_FX_PICKS[row?.id]:preset?SELECTED_FX[row?.id]:null;
@@ -67,11 +70,13 @@ if (renewalPicks) {
   $('preset-summary').textContent=grindCount+' Prontera visuals · '+(reviewedRenewalRows.length-grindCount)+' Ragna visuals · Ragna sound unchanged';
 }
 $('renewal-link').hidden=!renewal&&!renewalRows.length;
+$('renewal-remaining-link').hidden=!renewal||renewalPicks||!remainingRows.length;
 $('renewal-summary').hidden=!renewal||renewalPicks;
-if(renewal)$('renewal-summary').textContent=renewalRows.length
+if(remainingBatch)$('renewal-summary').textContent=`${remainingRows.length} refreshed effects to review. The three approved examples and all Prontera choices are separate.`;
+else if(renewal)$('renewal-summary').textContent=renewalRows.length
   ?'New integrated skills only. Compare exact identities; previous picks are separate.'
   :'No new Renewal skills have been integrated into this preview yet.';
-$(renewalPicks?'renewal-picks-link':renewal?'renewal-link':preset?'selected-link':'compare-link').setAttribute('aria-current','page');
+$(remainingBatch?'renewal-remaining-link':renewalPicks?'renewal-picks-link':renewal?'renewal-link':preset?'selected-link':'compare-link').setAttribute('aria-current','page');
 if(preset){
   $('prontera-status').removeAttribute('aria-hidden');
   $('prontera-status').setAttribute('role','status');
@@ -96,7 +101,7 @@ let index=[],selected=null,raf=0,playEpoch=0,audioEpoch=0,wardrobeJob=null,drawA
 $('job').innerHTML=filterJobs.map(job=>`<option value="${job.id}">${esc(job.name)}</option>`).join('');
 $('job').value=filterJobs.some(j=>j.id===params.get('job'))?params.get('job'):scoped?allPickedClasses:'novice';
 
-function base(elapsed=null,caster=source,victim=target,pose='attack',alpha=1,direction=6,ground=null,secondary=null){
+function base(elapsed=null,caster=source,victim=target,pose='attack',alpha=1,direction=6,ground=null,secondary=null,allyArt=null){
   ctx.clearRect(0,0,width,height);
   ctx.strokeStyle='#b9b18b30';ctx.lineWidth=1;
   for(let i=-10;i<16;i++){
@@ -104,7 +109,7 @@ function base(elapsed=null,caster=source,victim=target,pose='attack',alpha=1,dir
     ctx.beginPath();ctx.moveTo(i*55,115);ctx.lineTo(i*55-340,height);ctx.stroke();
   }
   ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold 14px Georgia';
-  for(const [node,label,color] of [[caster,'CASTER','#88cabf'],[victim,'TARGET','#f1bc81']]){
+  for(const [node,label,color] of [[caster,'CASTER','#88cabf'],[victim,allyArt?'ALLY':'TARGET','#f1bc81']]){
     ctx.strokeStyle=color;ctx.fillStyle='#292b1b';ctx.lineWidth=2;
     ctx.beginPath();ctx.ellipse(node.x,node.y,28,12,0,0,Math.PI*2);ctx.fill();ctx.stroke();
     ctx.fillStyle=color;ctx.fillText(label,node.x,node.y+32);
@@ -114,10 +119,14 @@ function base(elapsed=null,caster=source,victim=target,pose='attack',alpha=1,dir
   drawAvatar?.(ctx,caster.x,caster.y,reduced.matches?null:elapsed,pose,direction);
   ctx.restore();
   if(selected){
-    ctx.save();
-    ctx.translate(victim.x,victim.y);
-    targets.monster(ctx,{kind:'poring',direction:direction===2?6:2,stance:'idle'},0,1.07);
-    ctx.restore();
+    stage.dataset.targetArt=allyArt?'ally':'poring';
+    if(allyArt)allyArt(ctx,victim.x,victim.y,null,'idle',direction===2?6:2);
+    else{
+      ctx.save();
+      ctx.translate(victim.x,victim.y);
+      targets.monster(ctx,{kind:'poring',direction:direction===2?6:2,stance:'idle'},0,1.07);
+      ctx.restore();
+    }
     if(secondary){
       ctx.save();
       ctx.translate(secondary.x,secondary.y);
@@ -207,11 +216,10 @@ async function playEffect(onReady) {
     if(onReady)throw Error('Ragna Tactics artwork did not load; use Play Prontera Grind to replay B alone.');
     return;
   }
-  if(revisedFloorFx.has(row.id)&&renewal)await wardrobeReady;
+  const wantsBlender=hasBlender(row)&&$('blender').checked;
+  if(wantsBlender)await wardrobeReady;
   if(ticket!==playEpoch)return;
-  const deferSound=hasBlender(row)&&$('blender').checked&&row.id==='so_cloud_kill'&&!reduced.matches;
-  if(withSound&&!deferSound)void playSound(row,unlocking);
-  else if(!withSound)feedback(`Playing ${words[row.visual].toLowerCase()} effect.`);
+  if(!withSound)feedback(`Playing ${words[row.visual].toLowerCase()} effect.`);
   let replay;
   const reverseAim=directionalAssassinReplay(row.id)&&$('reverse-aim').checked;
   const start=reverseAim?{x:width-source.x,y:source.y}:source;
@@ -222,19 +230,31 @@ async function playEffect(onReady) {
     try{replay=createCombatReplay(row.id,casterJob(row),{reverseAim});}
     catch(e){feedback('Combat replay unavailable: '+e.message);return;}
   }
-  const wantsBlender=hasBlender(row)&&$('blender').checked;
   // The completed skill event supplies the actual self or targeted center.
   const release=wantsBlender&&replay?.events.find(e=>e.kind==='skill'&&e.text===row.definition.name);
   const sheet=wantsBlender&&(release||!replay)?await loadRenewalBlenderFx(row.id):null;
   const blender=sheet?RENEWAL_BLENDER_FX[row.id]:null;
+  const allyArt=replay?.allyJob?await previewWardrobe(replay.allyJob):null;
   if(ticket!==playEpoch)return;
   if(wantsBlender&&!sheet)feedback('Blender FX not available. Playing the existing effect.');
   else if(sheet)feedback(replay?'Replaying actual combat with original Blender FX.':'Playing an isolated original Blender FX sample.');
   stage.dataset.replayMode=replay?'combat':'asset';
-  // Cloud Kill is instant in the simulation. Give only the preview opener a
-  // short lead-in; at replay clock zero the cloud, damage and cast sound land together.
-  const lead=sheet&&row.id==='so_cloud_kill'&&!reduced.matches?CLOUD_KILL_PREVIEW_LEAD:0;
-  let cueStarted=!withSound||!deferSound;
+  // Ground and target scopes use the actual emitter when it is recorded at
+  // impact; some targeted casts announce from the caster, so use the real
+  // replay target rather than putting their contact flash at the caster.
+  const from=replay?.casterPointAt?.(release?.at??0,reduced.matches)??replay?.casterPoint??start;
+  const targetPoint=replay?.targetPoint??endPoint;
+  const releasePoint=release?replay.worldToStage(release):null;
+  const awayFromCaster=releasePoint&&Math.hypot(releasePoint.x-from.x,releasePoint.y-from.y)>1;
+  const at=blender?.stage==='caster'?from:blender?.stage==='target'&&awayFromCaster?releasePoint:targetPoint;
+  const path={point:at,from,to:blender?.stage==='target'?at:targetPoint};
+  const releaseAt=release?.at??0;
+  const delivery=sheet&&!reduced.matches?renewalImpactLead(row.id,path):0;
+  // A natural wind-up can host a travelling accent. An instant cast only
+  // gets a visual preroll; its real replay frame, hit, sheet and audio stay together.
+  const lead=Math.max(0,delivery-releaseAt);
+  const soundAt=delivery>0?releaseAt:0;
+  let cueStarted=!withSound;
   const end=replay?.end??(blender?.seconds??duration(row)),started=performance.now(),heard=new Set();
   const statusCues=playsStatus?replay?.events.filter(e=>e.sound==='blind-status')??[]:[];
   replayLabel(true);
@@ -242,7 +262,7 @@ async function playEffect(onReady) {
   function frame(now){
     if(ticket!==playEpoch)return;
     const age=(now-started)/1000-lead;
-    if(age>=0&&!cueStarted){cueStarted=true;void playSound(row,unlocking);}
+    if(age>=soundAt&&!cueStarted){cueStarted=true;void playSound(row,unlocking);}
     const writeImpact=value=>{
       if(value)stage.dataset.blenderImpact=value;
       else delete stage.dataset.blenderImpact;
@@ -254,14 +274,13 @@ async function playEffect(onReady) {
       const spin=row.id==='rolling_cutter'&&replay.events.find(event=>event.nativeFx?.id==='rolling_cutter');
       const direction=spin?rollingCutterDirection(replay.direction,age-spin.at,reduced.matches):replay.direction;
       const floorSheet=sheet&&revisedFloorFx.has(row.id);
-      const artPoint=blender?.stage==='caster'?replay.casterPoint:release?replay.worldToStage(release):replay.targetPoint;
-      const renderSheet=()=>sheet&&drawRenewalBlenderFx(ctx,row.id,sheet,artPoint,age-release.at,reduced.matches,{from:replay.casterPoint,to:replay.targetPoint});
-      const renderImpact=()=>drawRenewalImpact(ctx,row.id,{point:artPoint,from:caster,age:age-release.at,reduced:reduced.matches});
+      const renderSheet=()=>sheet&&drawRenewalBlenderFx(ctx,row.id,sheet,at,age-releaseAt,reduced.matches,path);
+      const renderImpact=()=>sheet&&paintRenewalImpact(ctx,row.id,{...path,age:age-releaseAt,reduced:reduced.matches});
       const caster=replay.casterPointAt?.(Math.max(0,age),reduced.matches)??replay.casterPoint;
       let renderedFloor=false,impact=null;
       const ground=floorSheet?()=>{
         renderedFloor=renderSheet();
-        if(age>=release.at)impact=renderImpact();
+        if(age>=releaseAt)impact=renderImpact();
       }:['tk_counter','comet'].includes(row.id)?()=>{
         for(const e of scene.effects){
           const clock=(e.life0??1.1)-e.life+Math.max(0,age-scene.time);
@@ -270,8 +289,8 @@ async function playEffect(onReady) {
             drawCometReleaseFloor(ctx,replay.worldToStage(e.nativeFx.from),clock,zoom/.42,reduced.matches);
         }
       }:null;
-      base(motion==='idle'?null:pose.clock,caster,replay.targetPoint,motion,looks.alpha,direction,ground,replay.secondaryPoint);
-      if(floorSheet&&age<release.at)impact=renderImpact();
+      base(motion==='idle'?null:pose.clock,caster,replay.targetPoint,motion,looks.alpha,direction,ground,replay.secondaryPoint,allyArt);
+      if(!floorSheet||age<releaseAt)impact=renderImpact();
       writeImpact(impact);
       if(age<0){raf=requestAnimationFrame(frame);return;}
       for(const cue of statusCues)if(cue.at<=age&&!heard.has(cue.id)){
@@ -302,16 +321,15 @@ async function playEffect(onReady) {
     const alpha=row.visual==='state'&&!reduced.matches&&age>=0&&age<.5?1-.27*Math.sin(Math.PI*age/.5)**2:1;
     const ground=age>=end?null:row.id==='tk_counter'?()=>drawCounterKickFloor(ctx,endPoint,age,zoom/.42,reduced.matches):
       row.id==='comet'?()=>drawCometReleaseFloor(ctx,start,age,zoom/.42,reduced.matches):null;
-    base(age<end?Math.max(0,age):null,start,endPoint,age<0?'cast':pose,alpha,direction,ground);
+    base(age<end?Math.max(0,age):null,start,endPoint,age<0?'cast':pose,alpha,direction,ground,null,allyArt);
     if(age<end){
       if(sheet){
-        const at=blender.stage==='caster'?start:endPoint;
-        if(drawRenewalBlenderFx(ctx,row.id,sheet,at,age,reduced.matches,{from:start,to:endPoint}))stage.dataset.blenderFx=row.id;
-        writeImpact(drawRenewalImpact(ctx,row.id,{point:at,from:start,age,reduced:reduced.matches}));
+        if(drawRenewalBlenderFx(ctx,row.id,sheet,at,age,reduced.matches,path))stage.dataset.blenderFx=row.id;
+        writeImpact(paintRenewalImpact(ctx,row.id,{...path,age,reduced:reduced.matches}));
       }else cast(row,age,start,endPoint);
       raf=requestAnimationFrame(frame);
     }
-    else {raf=0;if(replay)feedback('Replay finished · '+replay.summary);else if(!withSound)feedback('Finished. Replay to see it again.');}
+    else {raf=0;if(replay)feedback('Replay finished · '+replay.summary);else if(sheet)feedback('Isolated visual sample finished. No combat was simulated.');else if(!withSound)feedback('Finished. Replay to see it again.');}
   }
   raf=requestAnimationFrame(frame);
 }
@@ -411,7 +429,7 @@ function update(preferred=selected?.id,reset=false){
     const list=index.filter(r=>!term||`${r.name} ${r.owner} ${r.id}`.toLowerCase().includes(term));
     const row=list.find(r=>r.id===preferred)||list[0]||null;
     $('lineage').hidden=true;
-    $('count').textContent=`${list.length} of ${scopedRows.length} ${renewal&&!renewalPicks?'new Renewal skills':'selected skills'}`;
+    $('count').textContent=`${list.length} of ${scopedRows.length} ${remainingBatch?'refreshed effects':renewal&&!renewalPicks?'new Renewal skills':'selected skills'}`;
     renderList(list,row,r=>{
       if(renewal&&!renewalPicks)return renewalEntries.get(r.id)?.match
         ?badge('prontera','Exact match'):hasBlender(r)?badge('custom','Original Blender FX'):badge('missing','No verified match');
