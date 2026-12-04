@@ -23,7 +23,6 @@ const stage=$('stage'),ctx=stage.getContext('2d'),{width,height}=stage,zoom=.53;
 const demo=Object.assign(Object.create(Renderer.prototype),{ctx,width,height,roSkillVfx:vfx,camera:{zoom},reducedMotion:reduced,screen:p=>p});
 const falcons=new HunterCompanions();
 const targets=new Sprites();
-const replayTargetArt=new Set(['comet','diamond_dust','psychic_wave','focused_arrow_strike','tk_counter','grimtooth','soul_destroyer','meteor_assault_cross','charge_arrow','arrow_repel','frost_nova','judex','cross_impact','rolling_cutter','cross_ripper_slasher']);
 let targetWarm;
 function warmPoring(){
   return targetWarm??=(async()=>{
@@ -73,7 +72,7 @@ function base(elapsed=null,caster=source,victim=target,pose='attack',alpha=1,dir
   ctx.save();ctx.globalAlpha=alpha;
   drawAvatar?.(ctx,caster.x,caster.y,reduced.matches?null:elapsed,pose,direction);
   ctx.restore();
-  if(replayTargetArt.has(selected?.id)){
+  if(selected){
     ctx.save();
     ctx.translate(victim.x,victim.y);
     targets.monster(ctx,{kind:'poring',direction:direction===2?6:2,stance:'idle'},0,1.07);
@@ -111,7 +110,7 @@ function duration(row) {
   return nativeFxCue(row.visual==='reuse'?'soul_destroyer':row.id,source,target,row.definition?.hits||1)?.duration||row.custom?.duration||(reduced.matches ? .9 : .62);
 }
 async function warm(row) {
-  if(replayTargetArt.has(row?.id))await warmPoring();
+  if(row)await warmPoring();
   if(row?.id==='smith_hammer')await warmSmithHammer()?.decode().catch(()=>{});
   const route=row?.visual==='reuse'?nativeSkill('soul_destroyer'):row?.native;
   if(!route)return true;

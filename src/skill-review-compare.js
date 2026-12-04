@@ -2,7 +2,7 @@ import {MATCHES,UNMATCHED,PRONTERA_ONLY} from './preview/prontera/matches.js';
 const side=document.querySelector('#review-prontera');
 const board=document.querySelector('.review-stages');
 const box=side.querySelector('.prontera-canvas');
-const bg=side.querySelector('canvas');
+const bg=side.querySelector('canvas').getContext('2d');
 const caption=document.querySelector('#review-match');
 const choices=[...document.querySelectorAll('[data-fx-choice]')];
 const extras=document.querySelector('#review-prontera-only');
@@ -47,10 +47,15 @@ export function stopComparison(){
   if(frame)cancelAnimationFrame(frame);
   frame=0;
   delete box.dataset.rendered;
+  delete box.dataset.effectActive;
   player?.clear();
 }
 function background(stage){
-  if(!side.hidden)bg.getContext('2d').drawImage(stage,0,0,W,H);
+  if(side.hidden)return;
+  // The stage is transparent. Copy a single fresh backdrop, not every past
+  // frame: source-over by itself leaves the previous actors and grid behind.
+  bg.clearRect(0,0,W,H);
+  bg.drawImage(stage,0,0,W,H);
 }
 export {background as comparisonBackground};
 function loadScript(url){
@@ -177,13 +182,21 @@ async function play(replay){
       start??=now;last??=now;
       if(neutral){
         for(let n=0;n<12;n++)p.draw(.04);
+        box.dataset.effectActive='true';
         box.dataset.rendered='true'; frame=0; pickStatus.textContent='Reduced motion: showing one preview frame.';
         return;
       }
       p.draw(Math.min(.067,(now-last)/1000));last=now;
+      box.dataset.effectActive='true';
       box.dataset.rendered='true';
       if(now-start<duration*1000)frame=requestAnimationFrame(tick);
-      else{frame=0;pickStatus.textContent='Replay finished'+fallback+'.';}
+      else{
+        // A throttled tab can reach the wall-clock end before all FX ages
+        // expire. Never leave a frozen layer on top of the clean backdrop.
+        p.clear();
+        delete box.dataset.effectActive;
+        frame=0;pickStatus.textContent='Replay finished'+fallback+'.';
+      }
     }
     frame=requestAnimationFrame(tick);
     };
