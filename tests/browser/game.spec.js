@@ -326,7 +326,8 @@ test('switching tabs suspends legacy boss fights and explains the return to camp
   }
   expect(command(s, { type: 'deploy', ids: ['c1', 'c2'], mapId: 'arena' })).toBeNull();
   const boss=s.maps.arena.monsters.find(m=>m.kind==='baphomet');
-  boss.hp=1;boss.targetId='c1';boss.statuses={burning:{remaining:4,potency:100,sourceId:'c1'}};boss.contributors={c1:1};
+  // Leave room for a normal foreground frame between boot and hiding the tab.
+  boss.hp=1200;boss.targetId='c1';boss.statuses={burning:{remaining:4,potency:100,sourceId:'c1'}};boss.contributors={c1:1};
   s.maps.arena.telegraph={x:s.characters[0].x,y:s.characters[0].y,radius:8,remaining:.1,duration:2};
   s.maps.arena.bossTimer=0;
   s.characters[0].cast={remaining:.5,total:1,targetId:boss.id,skill:'Bash'};

@@ -1,3 +1,4 @@
+import {pickCombatActors} from './combat-picking.js';
 import {pronteraVisualProfile,foregroundOpacity,pronteraFightSightlines,actorOcclusionRect,stepForegroundOpacity} from './prontera-visuals.js';
 import { TerrainSurface } from './terrain-mesh.js';
 import { floorEdges } from './dungeon-navigation.js';
@@ -5,7 +6,7 @@ import { FieldArt, elevation, visibleProps, foregroundRect, drawProp, drawGround
 import { MAPS, MONSTERS, monsterMaxHp, monsterLabel, STEP, mapBounds } from './data.js';
 import { FX_COLORS, flourishHex, traceFlourish } from './fx.js';
 import { beltExtent, biomeFor, groundExtent, paintGround, propScale, sceneryFor } from './terrain.js';
-import { stats } from './sim.js';
+import { remainingManualRoute, stats } from './sim.js';
 export const project = (x, y) => ({ x: (x - y) * 22, y: (x + y) * 11 });
 export const unproject = (x, y) => ({ x: (x / 22 + y / 11) / 2, y: (y / 11 - x / 22) / 2 });
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -216,7 +217,8 @@ export class Renderer {
     this.camera.x -= dx / this.camera.zoom; this.camera.y -= dy / this.camera.zoom;
     this.clampCamera();
   }
-  hit(x, y) { return [...this.hits].reverse().find(h => Math.abs(x-h.x)<=h.halfWidth && Math.abs(y-h.y)<=h.halfHeight); }
+  pickActors(x,y,pointerType) { return pickCombatActors(this.hits,x,y,pointerType); }
+  hit(x,y,pointerType) { return this.pickActors(x,y,pointerType).primary; }
   worldGateHit(x, y) {
     const gate = MAPS[this.mapId]?.worldGate;
     if (!gate) return false;
@@ -561,8 +563,26 @@ export class Renderer {
         const h = this.surface(c.home.x, c.home.y);
         ellipse(ctx, h.x, h.y, c.farmRadius * Math.SQRT2 * 22, c.farmRadius * Math.SQRT2 * 11, '#bfdfa212', '#d3e6b394');
       }
-      if (c.destination) { const t = this.surface(c.destination.x, c.destination.y); ctx.setLineDash([5, 7]); ctx.strokeStyle = '#e8ca88aa'; ctx.lineWidth = 1.5 / z; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(t.x, t.y); ctx.stroke(); ctx.setLineDash([]); ellipse(ctx, t.x, t.y, 13, 6, '#e8ca8830', '#e8ca88'); }
+      if (c.destination) {
+        const t=this.surface(c.destination.x,c.destination.y),route=remainingManualRoute(c);
+        if(route.length) {
+          ctx.save();ctx.setLineDash([6/z,5/z]);ctx.strokeStyle='#e8ca88bc';ctx.lineWidth=1.5/z;ctx.lineJoin='round';
+          ctx.beginPath();ctx.moveTo(p.x,p.y);
+          for(const point of route){const leg=this.surface(point.x,point.y);ctx.lineTo(leg.x,leg.y);}
+          ctx.stroke();ctx.restore();
+        }
+        ellipse(ctx,t.x,t.y,13,6,'#e8ca8830','#e8ca88');
+      }
       if (c.order === 'hold') { const h = this.surface(c.home.x, c.home.y); ellipse(ctx, h.x, h.y, 95, 47, '#e8ca8808', '#e8ca8860'); }
+    }
+    if(this.manualGroundAim?.point){
+      const {point,radius}=this.manualGroundAim;
+      const points=Array.from({length:32},(_,i)=>{
+        const a=i*Math.PI/16;
+        return this.surface(point.x+Math.cos(a)*radius,point.y+Math.sin(a)*radius);
+      });
+      ctx.save();ctx.lineWidth=2/z;ctx.setLineDash([5/z,3/z]);
+      polygon(ctx,points,'#b2eaff26','#cbf3ff');ctx.restore();
     }
     // Live, non-modal auto-battle preview. The ring uses the same anchor and
     // distance as the simulation and follows the interpolated sprite. Standing
@@ -653,12 +673,18 @@ export class Renderer {
       const isBossUnit = !hero && (Boolean(c.isFieldMvp) || (MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster));
       const isMiniBossUnit = !hero && Boolean(c.isMiniBoss);
       const isEliteUnit = !hero && Boolean(c.isElite);
+      const isLocked = !hero && this.lockedEnemyId === c.id;
       ctx.save(); ctx.translate(p.x, p.y);
       ellipse(ctx, 0, 1, hero ? 23 : isBossUnit ? 63 : isMiniBossUnit ? 36 : isEliteUnit ? 28 : 21, hero ? 10 : isBossUnit ? 28 : isMiniBossUnit ? 16 : isEliteUnit ? 12 : 9, '#0c201e45');
       if (c.isFieldMvp) { ctx.lineWidth = 2.4 / z; ellipse(ctx, 0, 0, 46, 20, '#ff423333', '#ff9a7ddd'); }
       else if (isMiniBossUnit) { ctx.lineWidth = 2.2 / z; ellipse(ctx, 0, 0, 34, 15, '#9d62ff26', '#deb8ffd8'); }
       else if (isEliteUnit) { ctx.lineWidth = 1.9 / z; ellipse(ctx, 0, 0, 27, 12, '#ff684226', '#ffbe5cd4'); }
       if (isSelected || hovered === c.id) { ctx.lineWidth = 2 / z; ellipse(ctx, 0, 0, hero ? 23 : 28, hero ? 10 : 12, isSelected ? '#e4cc8720' : '#e9866f18', hero ? '#edd79b' : '#e9866f'); }
+      if (isLocked) {
+        const w=isBossUnit?57:isMiniBossUnit?40:29,h=isBossUnit?25:isMiniBossUnit?17:12;
+        ctx.lineWidth=4/z;ellipse(ctx,0,0,w,h,'#dca03d32','#201427db');
+        ctx.lineWidth=2/z;ellipse(ctx,0,0,w,h,null,'#ffc56a');
+      }
       // Render the class's authentic client death action. Until its lazy-loaded
       // atlas arrives, retain the selectable marker rather than a fake pose.
       if (hero && c.hp <= 0) {
@@ -674,7 +700,7 @@ export class Renderer {
         }
         ctx.restore();
         this.hits.push(fallen ? {id:c.id,hero:true,x:screen.x+(fallen.left+fallen.width/2)*z,
-          y:screen.y+(fallen.top+fallen.height/2)*z,halfWidth:Math.max(16,fallen.width*z/2),halfHeight:Math.max(14,fallen.height*z/2)}
+          y:screen.y+(fallen.top+fallen.height/2)*z,halfWidth:Math.max(16,fallen.width*z/2),halfHeight:Math.max(14,fallen.height*z/2),frameHalfWidth:fallen.width*z/2,frameHalfHeight:fallen.height*z/2,sprite:fallen.sprite}
           : {id:c.id,hero:true,x:screen.x,y:screen.y,halfWidth:24*z,halfHeight:22*z});
         continue;
       }
@@ -694,7 +720,7 @@ export class Renderer {
       const idleHeight=hero ? 86 : this.sprites.index.monsters[MONSTERS[c.kind].sprite].idleHeight;
       const barY = -idleHeight*unitScale-6;
       const maxHp = hero ? stats(c).hp : monsterMaxHp(c);
-      if (hero || hovered === c.id || isBossUnit || isMiniBossUnit || isEliteUnit || c.hp < maxHp) {
+      if (hero || isLocked || hovered === c.id || isBossUnit || isMiniBossUnit || isEliteUnit || c.hp < maxHp) {
         const width = hero ? 43 : isBossUnit ? 82 : isMiniBossUnit ? 54 : isEliteUnit ? 44 : 36;
         ctx.fillStyle = '#132525'; ctx.fillRect(-width / 2 - 1, barY - 1, width + 2, 6);
         ctx.fillStyle = hero ? '#afc790' : isMiniBossUnit ? '#cf96ff' : isEliteUnit ? '#f2ae52' : '#d48b77';
@@ -707,7 +733,7 @@ export class Renderer {
         ctx.lineWidth = 1.5 / z;
         ellipse(ctx, 0, 0, 24, 10, '#b9d6ff22', '#b8e4ffa0');
       }
-      if (hero || hovered === c.id || c.isFieldMvp || isMiniBossUnit || isEliteUnit) {
+      if (hero || isLocked || hovered === c.id || c.isFieldMvp || isMiniBossUnit || isEliteUnit) {
         ctx.font = `${11 / Math.max(z, 0.65)}px 'Segoe UI', sans-serif`; ctx.textAlign = 'center';
         // Outline by double-stroke instead of shadowBlur: same readability at a
         // fraction of the per-unit per-frame canvas cost.
@@ -725,7 +751,7 @@ export class Renderer {
         }
         const halfWidth=Math.max(12,frame.width*z/2), halfHeight=Math.max(14,frame.height*z/2);
         this.hits.push({id:c.id,hero,x:screen.x+(frame.left+frame.width/2)*z,
-          y:screen.y+(frame.top+frame.height/2)*z,halfWidth,halfHeight});
+          y:screen.y+(frame.top+frame.height/2)*z,halfWidth,halfHeight,frameHalfWidth:frame.width*z/2,frameHalfHeight:frame.height*z/2,sprite:frame.sprite});
       }
     }
     for (const id of this.animations.keys()) if (!present.has(id)) this.animations.delete(id);

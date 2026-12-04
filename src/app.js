@@ -1,4 +1,5 @@
-import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
+import {createManualHotbar} from './manual-hotbar-ui.js';
+import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
@@ -27,6 +28,8 @@ const duration = seconds => seconds >= 3600 ? `${(seconds / 3600).toFixed(1)}h` 
 let state, renderer, sprites, ready = false, writable = false, settling = false, selected = new Set(['c1', 'c2']);
 let mapTransition = null;
 let hovered = null, orderMode = null, coachDismissed = false, saveError = false, hiddenAt = null;
+let hiddenBudget = 0, resumeJob = false, resumeRetry = false;
+const hiddenNotices = new Set();
 // One player save per sign-in. Existing slots remain on disk and in cloud storage.
 let currentSession = null, currentKeys = saveKeysFor('guest', 1);
 let saveDirty = false, cloudSyncing = false, cloudWriteAllowed = false;
@@ -105,6 +108,16 @@ function saveChatUi() {
 $('atlas-count').textContent = ATLAS_SIZE + ' destinations';
 let toastTimer, accumulator = 0, lastTime = performance.now(), lastUI = 0, lastMinimap = 0, lastSave = performance.now(), inspectorKey = '', lastMapSig = null;
 const modal = $('modal');
+const manualActor=()=>state&&renderer?selectedCharacters().find(c=>c.mapId===renderer.mapId&&c.hp>0)??null:null;
+const manualHotbar=createManualHotbar({
+  state:()=>state,actor:manualActor,mapId:()=>renderer?.mapId,
+  canUse:()=>ready&&writable&&!settling&&!mapTransition&&!modal.open&&!workspaceOpen&&$('auto-popover').hidden,
+  issue,lockedEnemy:unit=>lockedEnemyFor(unit),rememberEnemy:(c,id)=>rememberManualEnemy(c,state.maps[c.mapId]?.monsters.find(m=>m.id===id)),notify:toast,refresh:renderUI,
+  clearOrder:()=>{orderMode=null;},
+  showAssign:(c,content)=>showModal('Manual skill shortcuts',content+modalError,c.name+' · HOTBAR'),
+});
+function consumeManualAim(point,enemy,hero){return manualHotbar.consume(point,enemy,hero);}
+
 const HUB_GROUPS = [
   [['merchant', 'Merchant'], ['bag', 'Guild Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
   [['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Guild']],
@@ -118,6 +131,7 @@ function hubMarkup(activeId) {
 function html(id, content) { const el = $(id); if (el && el.innerHTML !== content) el.innerHTML = content; }
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500); }
 function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) {
+  manualHotbar.cancel();
   closeAutoBattle();
   const wasOpen = modal.open;
   const prevHub = currentHubTab;
@@ -143,7 +157,7 @@ function error(message) { const el = $('modal-error'); if (modal.open && el) el.
 function closeModal() { modal.close(); }
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
 function issue(cmd, { close = false, quiet = false } = {}) {
-  if (!writable || settling || (mapTransition && ['move', 'rally', 'focus'].includes(cmd.type))) return false;
+  if (!writable || settling || resumeJob || resumeRetry || document.hidden || (mapTransition && ['move', 'rally', 'focus'].includes(cmd.type))) return false;
   const ids = cmd.ids || [...selected];
   const message = command(state, { individual:ids.length === 1, ...cmd, ids });
   if (message) { error(message); return false; }
@@ -158,11 +172,11 @@ function accountLabel() {
   if (!currentSession || currentSession.mode === 'test') return 'Saved on this device';
   return `Saved · ${currentSession.username}`;
 }
-function persist() {
+function persist(checkpoint) {
   if (!writable || !state || settling) return;
   // Closing a hidden tab must retain its last simulated checkpoint time.
   try {
-    saveGame(localStorage, state, hiddenAt || Date.now(), currentKeys);
+    saveGame(localStorage, state, (typeof checkpoint === 'number' ? checkpoint : hiddenAt) ?? Date.now(), currentKeys);
     saveError = false; saveDirty = true;
     $('save-status').textContent = accountLabel();
     $('save-dot').style.background = '';
@@ -494,6 +508,7 @@ function setMapTransition(id) {
 function switchMap(id) {
   if (!Object.hasOwn(MAPS, id)) return;
   if (renderer.mapId !== id) {
+    manualHotbar.cancel();
     pointer = null; minimapGesture = null; previewPointer = null; hovered = null;
     setMapTransition(id);
   }
@@ -516,6 +531,7 @@ function renderUI() {
   $('bounty-button').textContent = !contracts.length ? 'Bounties ↗' : ready ? `Claim ${ready} contract${ready > 1 ? 's' : ''} ↗` : `Contracts · ${contracts.length}/${MAX_CONTRACTS}`;
   if (modal.open && $('bounty-board')) bountyBoard({ refresh: true });
   renderFieldConsole(units.length === 1 ? units[0] : null);
+  manualHotbar.render();
   $('location-count').textContent = Object.keys(MAPS).length + ' locations';
   if (modal.open && $('monitor-content')) updateMonitor();
   if (modal.open && $('character-vitals')) updateCharacterVitals();
@@ -545,7 +561,7 @@ function renderUI() {
   if (autoButton) autoButton.dataset.active = String(!!units.length && units.every(c => c.autoBattle?.enabled !== false));
   $('hunt-tools').hidden = orderMode !== 'rally';
   $('order-instruction').textContent = orderMode === 'rally' ? 'Tap the centre of your hunting area · Esc to cancel' : 'Choose a destination · Esc to cancel';
-  $('battlefield').style.cursor = orderMode ? 'crosshair' : hovered ? 'pointer' : 'grab';
+  $('battlefield').style.cursor = orderMode || manualHotbar.currentAim() ? 'crosshair' : hovered ? 'pointer' : 'grab';
   $('roster-count').textContent = `${state.characters.length} / 5`;
   const focusedPartyMember = document.activeElement?.matches('.party-member') ? document.activeElement.dataset.character : null;
   html('party-overview', partyCards());
@@ -1182,6 +1198,7 @@ function openCharacterPage(page, id) {
 }
 const workspacePages = [['overview','Overview'],['gear','Gear'],['skills','Skills'],['stats','Stats'],['jobs','Job']];
 function setWorkspace(open) {
+  if(open)manualHotbar.cancel();
   const panel = $('adventurer-panel');
   const wasOpen = workspaceOpen;
   workspaceOpen = open;
@@ -1352,6 +1369,7 @@ function workspaceSkills(c) {
     ['passive', `Passives (${catalog.filter(([, d]) => d.shape === 'passive').length})`],
   ];
   return `<div class="workspace-section workspace-skills-body">
+    <button type="button" class="workspace-manual-skills" data-workspace-detail="manual-hotbar">Edit manual skill shortcuts</button>
     ${comboPlanner(c, { targetSlot: selectedComboSlot, targetBuffSlot: selectedBuffSlot })}
     <div class="skill-cast-banner ${castInfo.instant ? 'is-instant' : ''}">
       <div>
@@ -2386,7 +2404,7 @@ function settings() {
     </button>
   </div>
   <h3>Save data</h3>
-  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button><button data-modal-action="logout">Log out</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning; select one and choose Revive in the Party tab to revive in place for free. During MVP fights, manual revives have a provisional 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div>${gmAccount ? `<h3>Developer tools</h3><p>GM tools are a testing playground: a command console (top-bar GM button or <code>\`</code>) plus the full panel — max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are available because this account carries the GM flag.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM console' : 'Open GM tools'}</button></div>` : ''}
+  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button><button data-modal-action="logout">Log out</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>T</b> · Retreat</span><span><b>1–4 / F1–F4</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>When the game tab is hidden or closed, ordinary farming is calculated on return from your last checkpoint, for up to four hours. It uses your teams’ actual combat rules, supplies, and tactics. Defeated characters stop earning; select one and choose Revive in the Party tab to revive in place for free. During MVP fights, manual revives have a provisional 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div>${gmAccount ? `<h3>Developer tools</h3><p>GM tools are a testing playground: a command console (top-bar GM button or <code>\`</code>) plus the full panel — max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are available because this account carries the GM flag.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM console' : 'Open GM tools'}</button></div>` : ''}
   <h3>Start over</h3><button class="danger-button" data-modal-action="reset" style="padding:10px 15px">Start a new save…</button>`, 'SETTINGS & FIELD GUIDE');
   $('combat-text').value = displaySettings.combatText;
   $('combat-shake').checked = displaySettings.cameraShake;
@@ -2405,26 +2423,92 @@ function offlineReport(report) {
   $('continue-adventure').onclick = closeModal;
 }
 async function settle(elapsed, { activeTab = false } = {}) {
-  if (elapsed < 2) return;
-  const bossExpeditionWasActive = activeTab && state.characters.some(c => MAPS[c.mapId]?.boss);
-  settling = true; ready = false;
-  if (!activeTab) { $('loading').hidden = false; $('loading-text').textContent = 'Your adventurers are reporting in…'; }
-  const worker = new Worker('/src/offline-worker.js', { type: 'module' });
+  if (elapsed < 2) return null;
+  settling = true;
+  let worker;
   try {
+    worker = new Worker('/src/offline-worker.js', { type: 'module' });
     const result = await new Promise((resolve, reject) => {
-      worker.onmessage = ({ data }) => data.error ? reject(new Error(data.error)) : resolve(data);
-      worker.onerror = () => reject(new Error('Expedition catch-up could not be calculated. Your saved checkpoint is unchanged.'));
+      const unavailable = () => reject(new Error('Expedition catch-up could not be calculated.'));
+      worker.onmessage = ({ data }) => data.error ? unavailable() : resolve(data);
+      worker.onerror = unavailable;
+      worker.onmessageerror = unavailable;
       worker.postMessage({ state, elapsed, mode: activeTab ? 'active-tab' : 'offline' });
     });
-    state = result.state; settling = false; persist();
+    state = result.state;
     if (!activeTab && elapsed >= 30) offlineReport(result.report);
-    if (activeTab) {
-      const notices = [];
-      if (bossExpeditionWasActive) notices.push('Boss expeditions returned to camp while the tab was hidden.');
-      if (result.capped) notices.push('Background catch-up reached the four-hour safety limit.');
-      if (notices.length) toast(notices.join(' '));
+    return result;
+  } finally { worker?.terminate(); settling = false; }
+}
+function markBackgroundCheckpoint(now) {
+  if (hiddenAt !== null) return;
+  hiddenAt = now;
+  hiddenBudget = OFFLINE_CAP;
+  persist();
+}
+function offerResumeRetry() {
+  const loading = $('loading');
+  renderLoginLoading(loading, { phase:'Could not catch up. Your last saved checkpoint is unchanged.' });
+  loading.setAttribute('aria-busy','false');
+  loading.classList.add('loading-failed');
+  const actions = document.createElement('div'); actions.className = 'recovery-actions';
+  const retry = document.createElement('button'); retry.textContent = 'Retry catch-up';
+  actions.append(retry); loading.append(actions);
+  retry.onclick = () => {
+    actions.remove(); loading.hidden = true; resumeRetry = false;
+    void resumeHiddenProgress();
+  };
+  retry.focus();
+}
+function showBackgroundProgress() {
+  if (document.hidden || $('background-progress')) return;
+  const status = document.createElement('div');
+  status.id = 'background-progress'; status.className = 'toast';
+  status.setAttribute('role','status');
+  status.textContent = 'Catching up on farming…';
+  document.body.append(status);
+}
+async function resumeHiddenProgress() {
+  if (!ready || !writable || document.hidden || resumeJob || resumeRetry || hiddenAt === null) return;
+  resumeJob = true;
+  const progressTimer = setTimeout(showBackgroundProgress, 300);
+  let appliedThrough = null, saved = false;
+  try {
+    // Snapshot each batch's end before posting it. A second hide/show while the
+    // worker is running never clears this cursor or earns the same time twice.
+    while (!document.hidden && hiddenAt !== null) {
+      const through = Math.max(hiddenAt, Date.now()), elapsed = (through-hiddenAt)/1000;
+      if (elapsed < 2 || hiddenBudget < 2) {
+        if (elapsed >= 2 && hiddenBudget < 2) hiddenNotices.add('Background catch-up reached the four-hour safety limit.');
+        hiddenAt = null;
+        persist(through);
+        saved = true;
+        break;
+      }
+      const seconds = Math.min(elapsed,hiddenBudget);
+      const hasBossExpedition = state.characters.some(c => MAPS[c.mapId]?.boss);
+      $('save-status').textContent = 'Catching up on farming…';
+      const result = await settle(seconds, { activeTab:true });
+      if (hasBossExpedition) hiddenNotices.add('Boss expeditions returned to camp while the tab was hidden.');
+      if (seconds < elapsed) hiddenNotices.add('Background catch-up reached the four-hour safety limit.');
+      appliedThrough = through;
+      hiddenAt = through;
+      hiddenBudget = Math.max(0,hiddenBudget - result.seconds);
     }
-  } finally { worker.terminate(); settling = false; ready = true; lastTime = performance.now(); accumulator = 0; $('loading').hidden = true; }
+  } catch {
+    // Do not resume normal ticks/saves on an older state with a new timestamp.
+    // Keep the original pending cursor and retry that exact unpaid interval.
+    resumeRetry = true;
+  } finally {
+    if (appliedThrough !== null && !saved) persist(appliedThrough);
+    clearTimeout(progressTimer); $('background-progress')?.remove();
+    resumeJob = false;
+    lastTime = performance.now(); accumulator = 0;
+  }
+  if (document.hidden) return;
+  if (resumeRetry) { offerResumeRetry(); return; }
+  renderUI();
+  if (hiddenNotices.size) { toast([...hiddenNotices].join(' ')); hiddenNotices.clear(); }
 }
 
 document.addEventListener('click', event => {
@@ -2642,7 +2726,7 @@ document.addEventListener('click', event => {
       pendingJob=null;
       issue({type:'promote',ids:[c.id],job});
     } else if (data.workspaceTrain) issue({type:'technique-train',skillId:data.workspaceTrain,ids:[c.id]},{quiet:true});
-    else if (data.workspaceDetail) ({equipment,skills:()=>characterSkills(c),attributes,advance:()=>advanceJob(c.id),rename,builds:buildBook,spellbook})[data.workspaceDetail]();
+    else if (data.workspaceDetail) ({equipment,skills:()=>characterSkills(c),attributes,advance:()=>advanceJob(c.id),rename,builds:buildBook,spellbook,'manual-hotbar':()=>c&&manualHotbar.openEditor(c)})[data.workspaceDetail]();
     return;
   }
   const fieldOrderButton = event.target.closest('[data-individual-order]');
@@ -2976,7 +3060,32 @@ $('import-file').onchange = async event => {
     $('confirm-import').onclick = async () => { closeModal(); state = loaded.state; selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
   } catch (err) { toast(err.message); }
 };
-let pointer = null;
+let pointer = null, manualEnemyLock=null;
+
+// This UI lock is separate from the simulator's auto-picked target, so a
+// right-click move can clear chase state without clearing deliberate aim.
+function rememberManualEnemy(unit,enemy){
+  if(!unit||unit.hp<=0||!unit.mapId||unit.order==='retreat'||!enemy||enemy.hp<=0||
+      !state.characters.includes(unit)||!state.maps[unit.mapId]?.monsters.includes(enemy))return false;
+  if(manualEnemyLock?.state!==state||manualEnemyLock.mapId!==unit.mapId||manualEnemyLock.id!==enemy.id){
+    manualEnemyLock={id:enemy.id,mapId:unit.mapId,ids:new Set(),state};
+  }
+  manualEnemyLock.ids.add(unit.id);
+  return true;
+}
+function liveManualEnemy(){
+  const lock=manualEnemyLock;
+  if(!lock)return null;
+  const enemy=lock.state===state&&state.maps[lock.mapId]?.monsters.find(m=>m.id===lock.id&&m.hp>0);
+  if(!enemy)manualEnemyLock=null;
+  return enemy||null;
+}
+function lockedEnemyFor(unit){
+  const lock=manualEnemyLock;
+  if(!lock||!unit||unit.hp<=0||unit.mapId!==lock.mapId||unit.order==='retreat'||!lock.ids.has(unit.id))return null;
+  return liveManualEnemy();
+}
+
 const canvas = $('battlefield');
 function floorPointAt(x,y,pointerType){
   const raw=renderer.world(x,y),b=mapBounds(renderer.mapId);
@@ -2992,13 +3101,15 @@ canvas.addEventListener('pointerdown', event => {
   if (!ready || mapTransition) return;
   // One deliberate gesture at a time, bound to the pointer that started it: a
   // second finger or stray hover must never hijack or restart an active drag.
-  if (pointer) return;
+  if (pointer || ![0,2].includes(event.button)) return;
   pointer = { down: true, id: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY, button: event.button, moved: false, shift: event.shiftKey };
   // Closing the tactics pane on pointerdown can resize the canvas before release.
   // Keep the floor the user pressed, rather than a newly shifted surface.
   const rect=canvas.getBoundingClientRect();
   pointer.floor=floorPointAt(event.clientX-rect.left,event.clientY-rect.top,event.pointerType);
   pointer.mapId=renderer.mapId;
+  pointer.slop=event.pointerType==='touch'?9:5;
+  if(event.button===0&&!orderMode)pointer.picks=renderer.pickActors(event.clientX-rect.left,event.clientY-rect.top,event.pointerType);
   try { canvas.setPointerCapture(event.pointerId); } catch { /* best-effort: the window handlers below still end the gesture */ }
   canvas.focus({ preventScroll: true });
 });
@@ -3008,7 +3119,7 @@ canvas.addEventListener('pointermove', event => {
   previewPointer = { x, y };
   hovered = renderer.hit(x, y)?.id || null;
   if (pointer?.down && pointer.id === event.pointerId && pointer.button === 0) {
-    if (Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY) > 5) pointer.moved = true;
+    if (Math.hypot(event.clientX - pointer.startX, event.clientY - pointer.startY) > pointer.slop) pointer.moved = true;
     if (pointer.moved) renderer.pan(event.clientX - pointer.x, event.clientY - pointer.y);
     pointer.x = event.clientX; pointer.y = event.clientY;
   }
@@ -3016,18 +3127,42 @@ canvas.addEventListener('pointermove', event => {
 canvas.addEventListener('pointerup', event => {
   if (!pointer || pointer.id !== event.pointerId || !ready || mapTransition) return;
   const press = pointer; pointer = null;
-  if (press.moved) return;
-  const r = canvas.getBoundingClientRect(), x = event.clientX - r.left, y = event.clientY - r.top, hit = renderer.hit(x, y);
-  if (orderMode || event.button === 2) {
-    const p=press.mapId===renderer.mapId?press.floor:floorPointAt(x,y,event.pointerType);
+  if (press.moved||press.mapId!==renderer.mapId||press.button!==event.button||
+      Math.hypot(event.clientX-press.startX,event.clientY-press.startY)>press.slop) return;
+  const r = canvas.getBoundingClientRect(), x = event.clientX - r.left, y = event.clientY - r.top;
+  if(x<0||y<0||x>=r.width||y>=r.height)return;
+  const p=press.floor;
+  if (orderMode || press.button === 2) {
     const ids = state.characters.filter(c => selected.has(c.id) && c.mapId === renderer.mapId).map(c => c.id);
     if (issue({ type: orderMode || 'move', radius: Number(radiusControl.value), mapId: renderer.mapId, point: p, ids }, { quiet: true })) {
       acknowledgePoint(event);
       orderMode = null;
     }
-  } else if (renderer.worldGateHit(x, y)) openWorldGate();
-  else if (hit?.hero) setSelection(hit.id, press.shift || multiSelect);
-  else if (hit) { const ids = state.characters.filter(c => selected.has(c.id) && c.mapId === renderer.mapId).map(c => c.id); if (issue({ type: 'focus', targetId: hit.id, ids }, { quiet: true })) acknowledgePoint(event); }
+  } else {
+    // Keep a living actor that the visible pixels matched at press. It may
+    // have animated or moved out from under the short release gesture.
+    const monsters=state.maps[renderer.mapId]?.monsters||[];
+    const enemyFor=pick=>pick&&monsters.find(m=>m.id===pick.id&&m.hp>0);
+    const heroFor=pick=>pick&&state.characters.find(c=>c.id===pick.id&&c.mapId===renderer.mapId);
+    const release=renderer.pickActors(x,y,event.pointerType);
+    const enemy=enemyFor(press.picks?.enemy)||enemyFor(release.enemy);
+    const hero=heroFor(press.picks?.hero)||heroFor(release.hero);
+    const hit=(press.picks?.primary?.hero?heroFor(press.picks.primary):enemyFor(press.picks?.primary)) ||
+      (release.primary?.hero?heroFor(release.primary):enemyFor(release.primary));
+    if(consumeManualAim(p,enemy,hero)){renderUI();return;}
+    if (renderer.worldGateHit(x,y)) openWorldGate();
+    else if (hit && !monsters.includes(hit)) setSelection(hit.id,press.shift||multiSelect);
+    else if (hit) {
+      const owners=selectedCharacters().filter(c=>c.mapId===renderer.mapId&&c.hp>0&&c.order!=='retreat');
+      if(owners.length){
+        for(const c of owners)rememberManualEnemy(c,hit);
+        // An in-flight deliberate movement order must not be replaced by chase.
+        const ids=owners.filter(c=>c.order!=='move'||!c.destination).map(c=>c.id);
+        if(ids.length)issue({type:'focus',targetId:hit.id,ids},{quiet:true});
+        acknowledgePoint(event);
+      }
+    }
+  }
   renderUI();
 });
 canvas.addEventListener('pointerleave', () => { previewPointer = null; });
@@ -3143,6 +3278,7 @@ function closeAutoBattle({ focus = false } = {}) {
 function autoBattleDialog() {
   const popover = $('auto-popover');
   if (!popover.hidden) { closeAutoBattle({focus:true}); return; }
+  manualHotbar.cancel();
   const units = selectedCharacters();
   if (!units.length) return toast('Select adventurers first.');
   const settings = units[0].autoBattle || { enabled:true, target:'all', radius:32, wholeMap:false, standing:false };
@@ -3196,14 +3332,22 @@ function autoRangePreview() {
 }
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !$('auto-popover').hidden) { closeAutoBattle({focus:true}); event.preventDefault(); return; }
-  if (!ready || modal.open || event.ctrlKey || event.metaKey || event.altKey || ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target.tagName)) return;
+  if (!ready || modal.open || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
+      event.target?.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target?.tagName)) return;
+  if(!event.shiftKey&&manualHotbar.key(event)){event.preventDefault();return;}
   const key = event.key.toLowerCase();
   if (key === 'escape') {
+    if(manualHotbar.cancel()){event.preventDefault();renderUI();return;}
+    const actor=manualActor();
+    if(!workspaceOpen&&actor?.cast?.kind==='manual-skill'){
+      if(issue({type:'manual-skill-cancel',ids:[actor.id],mapId:renderer.mapId},{quiet:true}))event.preventDefault();
+      return;
+    }
     if (activeMapRegion) { closeMapRegion({ focus: true }); event.preventDefault(); return; }
     if (workspaceOpen) setWorkspace(false); else orderMode = null;
   }
   else if (key === 'c') { setWorkspace(!workspaceOpen); }
-  else if (key === 'm') orderMode = 'move';
+  else if (key === 'm') { manualHotbar.cancel();orderMode = 'move'; }
   else if (key === 'f') renderer.fit();
   else if (key === 'g') $('find-unit').click();
   else if (key === '+' || key === '=') renderer.zoom(1.15);
@@ -3214,15 +3358,18 @@ document.addEventListener('keydown', event => {
   else return;
   event.preventDefault(); renderUI();
 });
-document.addEventListener('visibilitychange', async () => {
-  if (!state || !writable || settling) return;
-  if (document.hidden) { hiddenAt = Date.now(); persist(); }
-  else if (hiddenAt) { const elapsed = (Date.now() - hiddenAt) / 1000; hiddenAt = null; try { await settle(elapsed, { activeTab: true }); renderUI(); } catch (err) { toast(err.message); } lastTime = performance.now(); }
+document.addEventListener('visibilitychange', () => {
+  if (!ready || !state || !writable) return;
+  if (document.hidden) markBackgroundCheckpoint(Date.now());
+  else if (resumeRetry) { if (!$('loading').querySelector('.recovery-actions')) offerResumeRetry(); }
+  else if (resumeJob) showBackgroundProgress();
+  else void resumeHiddenProgress();
 });
 window.addEventListener('pagehide', persist);
+
 function frame(now) {
   requestAnimationFrame(frame);
-  if (!ready || !state || document.hidden || settling) { lastTime = now; return; }
+  if (!ready || !state || document.hidden || settling || resumeJob || resumeRetry) { lastTime = now; return; }
   const elapsed = Math.min((now - lastTime) / 1000, 0.5);
   accumulator += elapsed; lastTime = now;
   while (accumulator >= STEP) {
@@ -3239,7 +3386,16 @@ function frame(now) {
   const fieldReady = !mapTransition || (art?.id === mapTransition && art.status !== 'loading');
   if (fieldReady) {
     const preview = orderMode === 'rally' && previewPointer ? renderer.world(previewPointer.x, previewPointer.y) : null;
+    const aim=manualHotbar.currentAim();
+    renderer.manualGroundAim=aim?.mode==='ground'&&previewPointer
+      ? {point:renderer.world(previewPointer.x,previewPointer.y),radius:SKILLS[aim.skillId]?.radius||2.6} : null;
+    if(renderer.manualGroundAim&&!onFloor(renderer.mapId,renderer.manualGroundAim.point))renderer.manualGroundAim=null;
     renderer.autoBattlePreview = autoRangePreview();
+    // Check even if the owner is currently deselected, so a re-spawn using
+    // the same encounter ID cannot revive a previously dead lock.
+    const locked=liveManualEnemy();
+    renderer.lockedEnemyId=locked&&locked.mapId===renderer.mapId&&state.characters.some(c=>
+      selected.has(c.id)&&c.mapId===locked.mapId&&c.hp>0&&c.order!=='retreat'&&manualEnemyLock.ids.has(c.id))?locked.id:null;
     renderer.draw(state, selected, hovered, accumulator, preview && { ...preview, radius: Number(radiusControl.value) }, elapsed);
     if (mapTransition || now - lastMinimap >= 100) {
       renderer.drawMinimap($('minimap'), state, selected);
@@ -3385,13 +3541,16 @@ async function enterGame(session) {
     renderer = new Renderer(canvas, sprites); Object.assign(renderer, displaySettings);
     window.__ragnaDebug = { renderer };
     let loaded;
-    try { loaded = loadGame(localStorage, Date.now(), currentKeys); }
+    const loadedAt = Date.now();
+    try { loaded = loadGame(localStorage, loadedAt, currentKeys); }
     catch (err) { failure(err.message, true); return; }
     state = loaded.state;
     renderLoginLoading(loading, {phase:loaded.elapsed>0 ? 'Catching up on your adventure…' : 'Opening the expedition camp…'});
     syncAmbientMap(renderer.mapId);
     await Promise.all([settle(loaded.elapsed), renderer.fieldArt.select(renderer.mapId)]);
-    ready = true; loading.hidden = true; renderUI(); persist(); syncCloudSave(true);
+    ready = true; loading.hidden = true; renderUI();
+    if (document.hidden) markBackgroundCheckpoint(loadedAt); else persist();
+    syncCloudSave(true);
     if (loaded.warning) toast(loaded.warning);
     if (localOnly) toast('Playing from your save on this device. Reload once your account is reachable to sync.');
     lastTime = performance.now(); requestAnimationFrame(frame);

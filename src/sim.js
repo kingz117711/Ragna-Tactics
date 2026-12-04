@@ -1,3 +1,4 @@
+import {manualHotbarSlots} from './manual-hotbar.js';
 import {cardForMonster,encounterCardRate,FIELD_CARDS,fieldCardDropRoll} from './field-card-expansion.js';
 import {cardSignatureBonuses} from './card-tuning.js';
 import {fieldRespawnDelay} from './field-respawn.js';
@@ -8,7 +9,7 @@ import {AUTHORED_WORLD_SCALE_VERSION} from './authored-scale.js';
 import {fieldMvpAllows, FIELD_MVP_BY_MAP, FIELD_MVP_ENCOUNTERS, FIELD_MVP_RESPAWN_SECONDS, fieldMvpArtReady, fieldMvpForMap} from './field-mvp.js';
 import {fieldMvpPhase, fieldMvpRoamTarget, fieldMvpRoamPhaseFor, fieldMvpClampToTerritory, FIELD_MVP_ROAM_INTERVAL} from './field-mvp-lifecycle.js';
 import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger} from './field-mvp-rewards.js';
-import {clearFloorLine,onFloor,randomFloorCell,routeStep,sameFloorRoom,snapToFloor,snapToFloorInRoom} from './dungeon-navigation.js';
+import {clearFloorLine,onFloor,randomFloorCell,routeStep,planManualRoute,sameFloorRoom,snapToFloor,snapToFloorInRoom} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
 import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
@@ -759,6 +760,17 @@ export function forgePrice(s, item) {
   return Math.ceil(FORGE[item].zeny * (s.characters.some(c => combatJob(c.job) === 'blacksmith' && !c.mapId && c.hp > 0) ? 0.5 : 1));
 }
 function applyCommand(s, cmd) {
+  if(cmd.type==='manual-hotbar-slot')return setManualHotbarSlot(s,cmd);
+  if(cmd.type==='manual-skill'||cmd.type==='manual-skill-cancel'){
+    const c=Array.isArray(cmd.ids)&&cmd.ids.length===1?s.characters.find(v=>v.id===cmd.ids[0]):null;
+    if(typeof cmd.mapId!=='string')return 'Choose the field where you want to cast.';
+    if(cmd.type==='manual-skill-cancel'){
+      if(!c||c.mapId!==cmd.mapId||c.cast?.kind!=='manual-skill')return 'There is no pending manual cast to cancel.';
+      interruptCast(s,c);
+      return null;
+    }
+    return resolveManualSkill(s,c,cmd);
+  }
   // Deploying a party sends all of its members at once: the party is the unit of the order.
   const ids = cmd.type === 'deploy' && cmd.partyId ? s.characters.filter(c => c.partyId === cmd.partyId).map(c => c.id) : cmd.ids;
   const selected = s.characters.filter(c => ids?.includes(c.id));
@@ -1651,11 +1663,38 @@ function face(c, target) {
   // Native RO actions run counterclockwise from south.
   c.direction = ((Math.round(Math.atan2(-sx, sy) / (Math.PI / 4)) % 8) + 8) % 8;
 }
-function move(c, target, speed, dt) {
+// The waypoints are derived state; retargeting or loading a save never needs
+// a route migration, and auto/monster pathing continues to use routeStep.
+const manualRoutes=new WeakMap();
+export function remainingManualRoute(c){
+  const plan=manualRoutes.get(c);
+  if(c.order!=='move'||plan?.mapId!==c.mapId||plan?.destination!==c.destination||!plan?.points)return [];
+  const remaining=[];
+  for(let i=plan.index;i<plan.points.length;i++){
+    const point=plan.points[i];
+    remaining.push(point);
+    if(point.portalExit)break;
+  }
+  return remaining;
+}
+function manualWaypoint(c,end) {
+  let plan=manualRoutes.get(c);
+  if(plan?.destination!==c.destination||plan?.mapId!==c.mapId){
+    plan={destination:c.destination,mapId:c.mapId,points:planManualRoute(c.mapId,c,end),index:0};
+    manualRoutes.set(c,plan);
+  }
+  const points=plan.points;
+  if(!points)return null;
+  while(plan.index<points.length-1&&!points[plan.index].portalExit&&distance(c,points[plan.index])<1e-6)plan.index++;
+  return points[plan.index];
+}
+function move(c, target, speed, dt, manual = false) {
   const end=c.kind ? snapToFloorInRoom(c.mapId,c,target) : snapToFloor(c.mapId,target);
-  target=routeStep(c.mapId,c,end);
+  const point=manual ? manualWaypoint(c,end) : null;
+  target=point||routeStep(c.mapId,c,end);
   if(target.portalExit){
     c.x=target.portalExit.x;c.y=target.portalExit.y;c.stance='idle';
+    if (point) manualRoutes.get(c).index++;
     return false; // Keep the original destination for the next movement tick.
   }
   const final=target.x===end.x && target.y===end.y;
@@ -1930,10 +1969,12 @@ export function canHeal(c) {
 export function canHealAllies(c) {
   return skillCatalog(c.job).some(([id]) => SKILLS[id]?.shape === 'heal' && id !== 'first_aid');
 }
-function damage(s, c, m, value, attackRange, kind = 'hit') {
+function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   // All damaging paths re-check reach at the point of resolution. Target locks are
   // intentions, not permission to deal damage across a map or through an overshoot.
-  if (!m || m.hp <= 0 || !c.mapId || c.mapId !== m.mapId || !fieldMvpAllows(m, c) || !sameFloorRoom(c.mapId,c,m) || distance(c, m) > attackRange + 1e-6) return false;
+  const origin=options?.origin??c;
+  if (!m || m.hp <= 0 || !c.mapId || c.mapId !== m.mapId || !fieldMvpAllows(m, c) || !sameFloorRoom(c.mapId,origin,m) ||
+      distance(origin,m)>attackRange+1e-6 || (options?.origin&&!clearFloorLine(c.mapId,origin,m))) return false;
   if (!m.threatLock) m.targetId = c.id;
   const st = stats(c), mob = MONSTERS[m.kind];
   const mobFlee = Math.min(0.16, 0.025 + mob.speed * 0.008 + mob.def * 0.002);
@@ -1970,7 +2011,7 @@ function applyBuildStatus(s, c, target, rotation, element) {
 }
 function useTechnique(s,c,target,id,manual = false) {
   const skill = FIELD_SKILLS[id], rank = c.techniques?.ranks[id];
-  if (!skill || !rank || c.cast || (c.techniques.timers[id] || 0) > 0 || c.sp < skill.sp) return false;
+  if (!skill || !rank || c.cast || onCooldown(c,id) || (c.techniques.timers[id] || 0) > 0 || c.sp < skill.sp) return false;
   // Every technique now fires through the catalog cast so a hotbar skill and a
   // trained skill share cooldowns, statuses, variance and flourish reporting.
   const def = SKILLS[id];
@@ -2057,12 +2098,14 @@ const skillHits = (def, rank, maxRank) => {
   if (!def.hits || def.hits < 2) return 1;
   return Math.min(def.hits, 1 + Math.floor((rank - 1) * (def.hits - 1) / Math.max(1, maxRank - 1)));
 };
-const onCooldown = (c, id) => !LEGACY_TIMER_IDS.has(id) && (c.skillTimers?.[id] || 0) > 0;
+const onCooldown = (c, id) => (c.skillTimers?.[id] || 0) > 1e-6;
 // Legacy field techniques track their own timers, so they never touch the
 // catalog cooldowns (their hotbar cooldown is separate, as it always was).
 const LEGACY_TIMER_IDS = new Set(Object.keys(FIELD_SKILLS));
 export function startCooldown(c, id, seconds) {
-  if (LEGACY_TIMER_IDS.has(id)) return;
+  if (!LEGACY_TIMER_IDS.has(id))setSkillTimer(c,id,seconds);
+}
+function setSkillTimer(c,id,seconds) {
   c.skillTimers ||= {};
   c.skillTimers[id] = Math.max(c.skillTimers[id] || 0, seconds);
 }
@@ -2074,13 +2117,14 @@ function skillPowerBase(st, def, c) {
   const magical = def.element && def.element !== 'holy' && def.shape !== 'heal' && st.matk > st.atk * 0.9;
   return magical ? st.matk : st.atk;
 }
-function skillVictims(s, c, def, centre, reach) {
+function skillVictims(s, c, def, centre, reach, direct = null) {
   const map = s.maps[c.mapId];
   const alive = map.monsters.filter(m => m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m));
   if (def.shape === 'strike') return alive.filter(m => m === centre).slice(0, 1);
   const radius = def.radius || 2.6;
-  const origin = def.range === 0 || def.shape === 'area' && def.radius >= 3.4 ? c : centre;
-  const pool = alive.filter(m => distance(m, origin) <= radius + (origin === c ? 0 : 0.4));
+  const origin = direct?.ground ? centre : def.range === 0 || def.shape === 'area' && def.radius >= 3.4 ? c : centre;
+  const pool = alive.filter(m => distance(m, origin) <= radius + (origin === c ? 0 : 0.4) &&
+    (!direct||clearFloorLine(c.mapId,origin,m)));
   // Damage the intended target first, then everything close to it.
   pool.sort((a, b) => Number(b === centre) - Number(a === centre) || distance(a, centre) - distance(b, centre));
   return pool.slice(0, def.job === 'novice' ? 1 : AREA_TARGETS);
@@ -2107,9 +2151,9 @@ function resurrectionTarget(s, c, def, { ignoreSp = false } = {}) {
     distance(c, ally) <= def.radius && clearFloorLine(c.mapId, c, ally))
     .sort((a, b) => distance(c, a) - distance(c, b) || a.id.localeCompare(b.id))[0] || null;
 }
-function castResurrection(s, c, def) {
+function castResurrection(s, c, def, preferredAlly=null) {
   if (c.cast || c.cooldown > 0) return false;
-  const ally = resurrectionTarget(s, c, def);
+  const ally = preferredAlly||resurrectionTarget(s, c, def);
   if (!ally) return false;
   c.sp -= def.sp;
   c.resurrectionReadyAt = s.time + def.cooldown;
@@ -2121,16 +2165,125 @@ function castResurrection(s, c, def) {
   log(s, `${c.name} resurrected ${ally.name}.`);
   return true;
 }
+function healCandidates(s,c,def,direct) {
+  return (!canHealAllies(c)||def.id==='first_aid'?[c]:partyMembers(s,c)).filter(v=>
+    active(v)&&v.mapId===c.mapId&&distance(v,c)<=(def.radius||6)&&sameFloorRoom(c.mapId,c,v)&&
+    (!direct||clearFloorLine(c.mapId,c,v)));
+}
+// Direct hotbar intents are deliberately separate from the auto rotation. A
+// manual aim never rewrites a character/party's selected enemy or move order.
+const PARTY_HEALS = new Set(['sanctuary','high_sanctuary','coluceo_heal','apple_of_idun']);
+const POINT_SKILLS = new Set(['meteor_storm']);
+const skillReach = (st,def) => st.range+(def.range||0)+(def.shape==='area'?(def.radius||0)*.5:0);
+
+export function manualSkillAim(c, id) {
+  const def=Object.hasOwn(SKILLS,id)?SKILLS[id]:null;
+  if(!def||!isActiveSkill(id))return null;
+  if(def.shape==='ground'||POINT_SKILLS.has(id))return 'ground';
+  if(def.shape==='revive')return 'ally';
+  if(def.shape==='heal')return id==='first_aid'||!canHealAllies(c)||PARTY_HEALS.has(id)?'self':'ally';
+  if(def.shape==='buff'||def.shape==='summon')return 'self';
+  return 'enemy';
+}
+export function manualSkillCooldown(s,c,id) {
+  return Math.max(0,c?.skillTimers?.[id]||0,c?.techniques?.timers?.[id]||0,
+    id==='resurrection'?(c?.resurrectionReadyAt||0)-s.time:0);
+}
+export function manualSkillReadyError(s,c,id,mapId=c?.mapId) {
+  const def=Object.hasOwn(SKILLS,id)?SKILLS[id]:null;
+  if(!c||!active(c)||c.mapId!==mapId||!s.maps[mapId])return 'Choose a living adventurer on this field.';
+  if(!def||!canLearnSkill(c.job,id)||!isActiveSkill(id)||!learnedRank(c,id)||!manualHotbarSlots(c).includes(id))
+    return 'Equip a learned active skill in the manual hotbar first.';
+  if(c.order==='retreat')return 'Finish returning to camp first.';
+  if(c.cast)return 'This adventurer is already casting.';
+  if(manualSkillCooldown(s,c,id)>1e-6)return `${def.name} is on cooldown.`;
+  if((c.cooldown||0)>1e-6)return 'Wait briefly before casting again.';
+  if(c.sp<skillCost(def,learnedRank(c,id)))return 'Not enough SP.';
+  return null;
+}
+
+function setManualHotbarSlot(s,{ids,slot,skillId}) {
+  const c=Array.isArray(ids)&&ids.length===1?s.characters.find(v=>v.id===ids[0]):null;
+  if(!c)return 'Choose one adventurer for the manual hotbar.';
+  if(!Number.isInteger(slot)||slot<0||slot>=8)return 'Choose a valid hotbar slot.';
+  if(skillId!==null&&(typeof skillId!=='string'||!Object.hasOwn(SKILLS,skillId)||!isActiveSkill(skillId)||
+      !canLearnSkill(c.job,skillId)||!learnedRank(c,skillId)))return 'Choose a learned active skill.';
+  const slots=manualHotbarSlots(c).slice();
+  if(skillId!==null){
+    const prior=slots.indexOf(skillId);
+    if(prior>=0)slots[prior]=null;
+  }
+  slots[slot]=skillId;
+  c.manualHotbar=slots;
+  return null;
+}
+
+function manualAimError(s,c,def,aim,order,st) {
+  const {targetId,allyId,point:where}=order;
+  const selected=Number(targetId!=null)+Number(allyId!=null)+Number(where!=null);
+  if(selected!==(aim==='self'?0:1))return {error:'Choose one valid target for this skill.'};
+  if(aim==='self'){
+    if(def.shape==='heal'&&!healCandidates(s,c,def,true).some(v=>v.hp<stats(v).hp))return {error:'No valid ally is missing HP.'};
+    return {};
+  }
+  let target;
+  if(aim==='enemy'){
+    if(typeof targetId!=='string')return {error:'Choose a living enemy.'};
+    target=s.maps[c.mapId].monsters.find(m=>m.id===targetId&&m.hp>0&&m.mapId===c.mapId&&fieldMvpAllows(m,c));
+    if(!target)return {error:'Choose a living enemy on this field.'};
+  }else if(aim==='ally'){
+    if(typeof allyId!=='string')return {error:'Choose an eligible ally.'};
+    target=partyMembers(s,c).find(v=>v.id===allyId&&v.mapId===c.mapId);
+    if(def.shape==='revive'){
+      if(!target||target===c||target.hp>0)return {error:'Choose a fallen party member.'};
+    }else if(!target||!active(target)||target.hp>=stats(target).hp)return {error:'Choose a living ally that is missing HP.'};
+  }else{
+    if(!point(where,c.mapId)||!onFloor(c.mapId,where))return {error:'Choose walkable ground for this skill.'};
+    target={x:where.x,y:where.y,mapId:c.mapId};
+  }
+  const reach=aim==='ally'?(def.radius||6):skillReach(st,def);
+  if(distance(c,target)>reach+1e-6)return {error:'Target is out of range.'};
+  if(!onFloor(c.mapId,target)||!sameFloorRoom(c.mapId,c,target)||!clearFloorLine(c.mapId,c,target))
+    return {error:'There is no clear line to the target.'};
+  return {target};
+}
+
+function resolveManualSkill(s,c,order,schedule=true) {
+  const {skillId:id,mapId}=order,blocked=manualSkillReadyError(s,c,id,mapId);
+  if(blocked)return blocked;
+  const st=stats(c),def=SKILLS[id],rank=learnedRank(c,id),aim=manualSkillAim(c,id);
+  const {error,target}=manualAimError(s,c,def,aim,order,st);
+  if(error)return error;
+  const duration=Math.max(def.cast||0,st.castTime||0);
+  if(schedule&&duration>1e-6){
+    if(target&&distance(c,target)>1e-6)face(c,target);
+    c.cast={kind:'manual-skill',mapId,skillId:id,skill:def.name,remaining:duration,total:duration,
+      targetId:aim==='enemy'?target.id:null,
+      ...(aim==='ally'?{allyId:target.id}:aim==='ground'?{point:{x:target.x,y:target.y}}:{})};
+    c.stance='idle';
+    effect(s,mapId,c.x,c.y,'Casting '+def.name,'cast',def.fx);
+    return null;
+  }
+  if(!castSkillDef(s,c,st,def,rank,aim==='enemy'?target:null,true,null,
+    {ground:aim==='ground'?target:null,ally:aim==='ally'?target:null}))
+    return 'The skill could not resolve on that target.';
+  if(target&&distance(c,target)>1e-6)face(c,target);
+  // Legacy techniques still store their own timers, but the catalog hotbar
+  // always tracks its actual selected skill; a prior manual cast cannot be
+  // bypassed by firing the same overlapping legacy technique or the rotation.
+  if(def.shape!=='revive')setSkillTimer(c,id,skillCooldownOf(def,rank));
+  return null;
+}
+
 // One cast of one skill, whatever its shape. Returns true when something landed.
-function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride = null) {
-  if (def.shape === 'revive') return castResurrection(s, c, def);
+function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride = null, direct = null) {
+  if (def.shape === 'revive') return castResurrection(s, c, def, direct?.ally);
   const map = s.maps[c.mapId];
   const cost = costOverride ?? skillCost(def, rank);
   if (c.sp < cost || onCooldown(c, def.id) || (def.shape === 'buff' || def.shape === 'heal' || def.shape === 'summon' ? false : c.cast)) return false;
-  const centre = target || { x: c.x, y: c.y, mapId: c.mapId };
+  const centre = direct?.ground || target || { x: c.x, y: c.y, mapId: c.mapId };
   if (def.shape === 'heal') {
-    const allies = (!canHealAllies(c) || def.id === 'first_aid' ? [c] : partyMembers(s, c))
-      .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 6) && sameFloorRoom(c.mapId,c,v));
+    const allies = direct?.ally?[direct.ally]:healCandidates(s,c,def,!!direct);
     const wounded = allies.filter(v => v.hp < stats(v).hp).sort((a, b) => a.hp / stats(a).hp - b.hp / stats(b).hp);
     // Acolyte-tier healing is single-target; promoted healers mend the party.
     const tier = JOBS[c.job]?.tier || 'novice';
@@ -2170,10 +2323,10 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     finishCast(s, c, def, rank, cost, 'idle');
     return true;
   }
-  if (!target || target.mapId !== c.mapId || target.hp <= 0 || !sameFloorRoom(c.mapId,c,target)) return false;
-  if (distance(c, target) > st.range + (def.range || 0) + (def.shape === 'area' ? (def.radius || 0) * 0.5 : 0)) return false;
-  const victims = skillVictims(s, c, def, centre, st.range);
-  if (!victims.length) return false;
+  if (!direct?.ground && (!target || target.mapId !== c.mapId || target.hp <= 0 || !sameFloorRoom(c.mapId,c,target))) return false;
+  if (distance(c, centre) > skillReach(st,def) + (direct?1e-6:0)) return false;
+  const victims = skillVictims(s, c, def, centre, st.range,direct);
+  if (!victims.length&&!direct?.ground) return false;
   const power = skillPowerBase(st, def, c);
   const hits = skillHits(def, rank, def.maxRank);
   // A taunt drags attention onto the caster, like Provoke in RO.
@@ -2188,7 +2341,8 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     for (let hit = 0; hit < hits; hit++) {
       if (m.hp <= 0) break;
       const value = (power * skillValue(def, rank) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower) * affinityMultiplier(def.element, m.kind);
-      if (!damage(s, c, m, value, st.range + (def.radius || 0), 'skill-hit')) break;
+      const ground=direct?.ground;
+      if (!damage(s,c,m,value,ground?(def.radius||2.6)+.4:st.range+(def.radius||0),'skill-hit',ground?{origin:centre}:null)) break;
       landed++;
     }
     if (m.hp <= 0) continue;
@@ -2201,22 +2355,23 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       m.timer = Math.max(m.timer, Math.min(3, Math.max(2, (def.statusTime || 2) * (1 + (rank - 1) * 0.06))));
     }
   }
-  if (!landed) return false;
+  if (!landed&&!direct) return false;
   // Party-wide threat tools (Provoke / Endure / tank builds) pull the pack in.
   if (def.id === 'provoke' || def.shape === 'taunt' || st.build?.style === 'tank') {
     for (const m of map.monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m) && distance(m, c) < 5) m.targetId = c.id;
   }
-  finishCast(s, c, def, rank, cost, 'attack');
+  finishCast(s, c, def, rank, cost, 'attack',direct?.ground);
   return true;
 }
-function finishCast(s, c, def, rank, cost, stance) {
+function finishCast(s, c, def, rank, cost, stance, impact=null) {
   c.sp -= cost;
   startCooldown(c, def.id, skillCooldownOf(def, rank));
   // Global cast delay: one cast per ~0.8s even when several skills are ready.
   c.cooldown = Math.max(c.cooldown, 0.8);
   if (def.shape !== 'buff' && def.shape !== 'heal') { c.attackFlash = 0.5; swing(c); }
   c.stance = stance;
-  effect(s, c.mapId, c.x, c.y, def.name, 'skill', def.fx);
+  const at=impact||c;
+  effect(s,c.mapId,at.x,at.y,def.name,'skill',def.fx);
 }
 // The cast the AI should try next. Learned skills in the active slots come first,
 // then the build rotation's own family skills, then the legacy class rotation.
@@ -2379,6 +2534,10 @@ function interruptCast(s, c, force = false) {
 function tickCharacter(s, c, dt) {
   c.attackFlash = Math.max(0, c.attackFlash - dt); c.cooldown = Math.max(0, c.cooldown - dt); c.attackTimer = Math.max(0, c.attackTimer - dt);
   if (c.techniques) for (const id of Object.keys(c.techniques.timers)) c.techniques.timers[id] = Math.max(0,c.techniques.timers[id] - dt);
+  if(c.skillTimers)for(const id of Object.keys(c.skillTimers)){
+    const left=c.skillTimers[id]-dt;
+    if(left>1e-6)c.skillTimers[id]=left;else delete c.skillTimers[id];
+  }
   c.buffTimer = Math.max(0, (c.buffTimer || 0) - dt); if (c.buffTimer <= 0) c.buffAtk = 0;
   const st = stats(c), tactics = effectiveTactics(c);
   if (!c.mapId) { c.stance = 'idle'; if (c.status !== 'down') { c.hp = Math.min(st.hp, c.hp + 12 * dt); c.sp = Math.min(st.sp, c.sp + 8 * dt); } return; }
@@ -2406,11 +2565,22 @@ function tickCharacter(s, c, dt) {
     if (c.cast.remaining <= 1e-6) returnToCamp(s, c);
     return;
   }
+  // Deliberate spell windup suspends an existing Move without changing its
+  // destination. A new explicit order can still interrupt it.
+  if(c.cast?.kind==='manual-skill'){
+    c.cast.remaining=Math.max(0,c.cast.remaining-dt);
+    if(c.cast.remaining>1e-6)return;
+    const cast=c.cast;
+    c.cast=null;
+    const error=resolveManualSkill(s,c,cast,false);
+    if(error)effect(s,c.mapId,c.x,c.y,error,'danger');
+    return;
+  }
   // Manual Move is an explicit short-lived order and always wins over automation.
   if (c.order === 'move') {
     c.attackFlash = 0; // a direct movement order cancels the visual attack motion
     c.status = 'moving';
-    if (!c.destination || move(c, c.destination, st.speed, dt)) { c.order = 'hold'; c.home = { x: c.x, y: c.y }; c.destination = null; }
+    if (!c.destination || move(c, c.destination, st.speed, dt, true)) { manualRoutes.delete(c); c.order = 'hold'; c.home = { x: c.x, y: c.y }; c.destination = null; }
     return;
   }
   const map = s.maps[c.mapId], role = roleOf(c), supported = supportedAlly(s,c);
@@ -2419,7 +2589,7 @@ function tickCharacter(s, c, dt) {
   if (c.cast) {
     c.cast.remaining = Math.max(0, c.cast.remaining - dt);
     if (c.cast.remaining > 1e-6) return;
-    const { targetId } = c.cast;
+    const {targetId}=c.cast;
     c.cast = null;
     const target = map.monsters.find(m => m.id === targetId && m.hp > 0);
     if (resolveSkill(s, c, target)) return;

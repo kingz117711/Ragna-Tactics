@@ -198,6 +198,65 @@ export function routeStep(id,from,target){
   return corner;
 }
 
+// Manual walking keeps the normal pathfinder's topology, but commits to
+// visibility-checked straight legs instead of changing corners on every tick.
+const SMOOTH_LOOKAHEAD_CELLS=64;
+export function planManualRoute(id,from,target) {
+  const to=snapToFloor(id,target),g=gridFor(id);
+  if(!g)return [to];
+  const start=cell(g,from),dest=cell(g,to);
+  if(!open(g,start.x,start.y))return null;
+  const visible=(a,b)=>sameFloorRoom(id,a,b)&&clearFloorLine(id,a,b);
+  if(visible(from,to))return [to];
+  const first=index(g,start.x,start.y),goal=index(g,dest.x,dest.y);
+  const stepWorld=n=>world(g,n%g.width,Math.floor(n/g.width));
+  const usesDoors=g.doors&&!sameFloorRoom(id,from,to);
+  let path;
+  if(g.native&&!usesDoors)path=nativePath(g,start,dest);
+  else {
+    const parents=routesTo(g,dest.x,dest.y);
+    if(parents[first]<0)return null;
+    path=[first];
+    while(path.at(-1)!==goal)path.push(parents[path.at(-1)]);
+  }
+  if(!path.length)return null;
+
+  const waypoints=[];
+  let at=from,leg=[];
+  const flush=()=>{
+    for(let i=0;i<leg.length;){
+      let j=leg.length-1;
+      // Try the leg endpoint first, then look back over a bounded window to
+      // skip short blind patches that otherwise produce zig-zags near walls.
+      if(!visible(at,leg[j])){
+        j=Math.min(j-1,i+SMOOTH_LOOKAHEAD_CELLS);
+        while(j>=i&&!visible(at,leg[j]))j--;
+      }
+      if(j<i)return false;
+      at=leg[j];
+      waypoints.push(at);
+      i=j+1;
+    }
+    leg=[];
+    return true;
+  };
+
+  for(let i=0;i<path.length;i++){
+    const n=path[i],next=path[i+1],point=stepWorld(n);
+    leg.push(point);
+    if(next!==undefined&&g.doors?.get(n)===next){
+      if(!flush())return null;
+      // This exact directed edge is a teleport, never a sightline shortcut.
+      const portalExit=stepWorld(next);
+      waypoints.push({...point,portalExit});
+      at=portalExit;
+    }
+  }
+  leg.push(to);
+  if(!flush())return null;
+  return waypoints;
+}
+
 // Picking steep imported terrain can have several height intersections. Resolve a
 // blocked inverse against visible floor centres in screen space, only on clicks.
 export function projectedFloorAt(id, project, target, radius) {
