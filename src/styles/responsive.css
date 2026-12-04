@@ -803,3 +803,11 @@
   .chat-box { width: clamp(190px, 28%, 270px); min-width: 0; }
   .command-deck { padding-left: 8px; padding-right: 8px; }
 }
+
+/* The phone sheet includes its own adventurer switcher. Keep the separate
+   bottom roster strip from covering the sheet's bottom controls. */
+@media (max-width: 680px) {
+  body:has(#adventurer-panel:not([hidden])) .roster-panel {
+    visibility: hidden;
+  }
+}

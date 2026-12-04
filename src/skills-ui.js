@@ -6,6 +6,7 @@ import {
   skillFamily, skillPointsFor, prereqMet, missingPrereqs, skillSp, skillCooldown,
   jobTier, SKILL_BUILDS, STATUS, isActiveSkill, isBuffSkill, TACTIC_PRESETS,
 } from './data.js';
+import {playerBuildGuide} from './build-guides.js';
 import SKILL_ICON_MAP from './skill-icons.json' with { type: 'json' };
 
 // Plain-language names for every flourish the renderer can draw.
@@ -230,13 +231,31 @@ export function buildCards(job, activeOrChar = null) {
     const known = (build.skills || []).filter(id => SKILLS[id]);
     const leadActive = known.find(isActiveSkill);
     const isCurrent = (activeBuildId && activeBuildId === build.id) || (leadActive && slots[0] === leadActive);
-    return `<article class="build-card ${isCurrent ? 'is-selected' : ''}" data-build="${esc(build.id)}">
+    const guide=playerBuildGuide(job,build);
+    return `<div class="build-guide-card"><article class="build-card ${isCurrent ? 'is-selected' : ''}" data-build="${esc(build.id)}">
       <header><strong>${esc(build.name)}</strong><span class="tiny muted">${esc(build.style)}</span></header>
       <p>${esc(build.blurb || '')}</p>
       <div class="build-skills">${known.map(id => `<span class="build-skill-chip">${skillIcon(id)}<span>${esc(SKILLS[id].name)}</span></span>`).join('')}</div>
       ${build.lean ? `<small class="tiny muted">Lean · ${esc(build.lean)}</small>` : ''}
-    </article>`;
+    </article>
+    ${guide?buildGuideDetails(guide):''}</div>`;
   }).join('')}</div>`;
+}
+
+function buildGuideDetails(guide) {
+  const points=guide.training.map(({name,rank,unlock})=>`<li>${esc(name)} ${rank} <small>(Job Lv. ${unlock})</small></li>`).join('');
+  return `<details class="build-guide-details">
+    <summary>Player build guide</summary>
+    <dl>
+      <dt>Equipment</dt><dd>${esc(guide.gear)}</dd>
+      ${guide.stats?`<dt>Stats</dt><dd>${esc(guide.stats)}</dd>`:''}
+      <dt>Attack priority</dt><dd>${esc(guide.rotation.join(' → ')||'Basic attacks')}</dd>
+      ${guide.buffs.length?`<dt>Buff slots</dt><dd>${esc(guide.buffs.join(' · '))}</dd>`:''}
+    </dl>
+    ${guide.approach?`<p>${esc(guide.approach)}</p>`:''}
+    <small>Starter training order · prerequisites before the recommended skills. Finish higher ranks as your job levels allow.</small>
+    <ol>${points}</ol>
+  </details>`;
 }
 
 export function skillSummary(c) {

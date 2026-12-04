@@ -5058,3 +5058,13 @@ button.atlas-map:hover { transform:translateY(-2px); background-color:var(--surf
 /* Put the full-sheet entry above the long list where mobile chrome can obscure the footer. */
 .workspace-skill-actions { display:flex; justify-content:flex-end; margin-bottom:7px; }
 .workspace-skill-actions button { min-height:36px; }
+
+/* A build's explanatory guide is deliberately outside the clickable preset
+   card, so reading a training route does not apply it. */
+.build-guide-card { min-width: 0; }
+.build-guide-details { padding: .6rem .8rem; font-size: .85rem; line-height: 1.5; }
+.build-guide-details summary { cursor: pointer; font-weight: 650; }
+.build-guide-details dl { margin: .65rem 0; }
+.build-guide-details dt { font-weight: 650; }
+.build-guide-details dd { margin: 0 0 .5rem; }
+.build-guide-details ol { padding-inline-start: 1.35rem; }
