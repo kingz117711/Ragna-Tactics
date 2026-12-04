@@ -12,17 +12,50 @@ for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
     await expect(modal.locator('#modal-title')).toHaveText('World atlas');
     const regions=modal.locator('[data-atlas-region]');
     const coordinates=await regions.evaluateAll(nodes=>nodes.slice(0,2).map(n=>({x:n.getBoundingClientRect().x,y:n.getBoundingClientRect().y})));
-    expect(coordinates[0].x).toBe(coordinates[1].x);
-    expect(coordinates[1].y).toBeGreaterThan(coordinates[0].y);
-    const shell=await modal.boundingBox();
+    if (viewport.width > 640) {
+      expect(coordinates[0].x).toBe(coordinates[1].x);
+      expect(coordinates[1].y).toBeGreaterThan(coordinates[0].y);
+    } else {
+      expect(coordinates[0].y).toBe(coordinates[1].y);
+      expect(coordinates[1].x).toBeGreaterThan(coordinates[0].x);
+    }
+    const scrollOwners = await modal.evaluate(el => [el, ...el.querySelectorAll('*')]
+      .filter(node => /^(auto|scroll|overlay)$/.test(getComputedStyle(node).overflowY)
+        && node.scrollHeight > node.clientHeight + 1)
+      .map(node => node.id));
+    expect(scrollOwners).toEqual(['modal-body']);
+    const shellHeight=await modal.evaluate(el=>el.offsetHeight);
     await regions.last().click();
     await expect(regions.last()).toHaveAttribute('aria-pressed','true');
+    if (viewport.width <= 640) {
+      await expect(modal.locator('.journal-region-heading h3')).toBeFocused();
+      await expect(modal.getByRole('button',{name:'Change region'})).toBeInViewport();
+      await modal.getByRole('button',{name:'Change region'}).click();
+      await expect(regions.last()).toBeFocused();
+    }
     await modal.locator('#modal-body').evaluate(el=>{el.scrollTop=el.scrollHeight;});
     await expect(close).toBeInViewport();
     for(const tab of ['world','guide','book','guild','atlas']){
       await modal.locator(`[data-hub-tab="${tab}"]`).click();
       await expect(modal.locator(`[data-hub-tab="${tab}"]`)).toHaveAttribute('aria-current','page');
-      expect((await modal.boundingBox()).height).toBeCloseTo(shell.height,0);
+      if (tab === 'guide') {
+        const search=modal.getByRole('searchbox',{name:'Search'});
+        const element=modal.getByRole('combobox',{name:'Element',exact:true});
+        const a=await search.boundingBox(), b=await element.boundingBox();
+        expect(a.y).toBeCloseTo(b.y, 0);
+        expect(a.height).toEqual(b.height);
+        expect(a.x+a.width).toBeLessThan(b.x);
+        await search.fill('Poring');
+        await expect(modal.locator('.guide-card h3').filter({hasText:/^Poring$/})).toHaveCount(1);
+        const options=await element.locator('option').evaluateAll(nodes=>nodes.map(e=>e.value));
+        const other=options.find(value=>value!=='all'&&value!=='water');
+        await element.selectOption(other);
+        await expect(element).toHaveValue(other);
+        await expect(search).toHaveValue('Poring');
+        await search.fill('no such monster xyz');
+        await expect(modal.getByRole('status').filter({hasText:'0 monsters'})).toBeVisible();
+      }
+      expect(await modal.evaluate(el=>el.offsetHeight)).toBe(shellHeight);
       await expect(close).toBeInViewport();
     }
     await page.keyboard.press('Escape');

@@ -24,6 +24,7 @@ test('roster milestone UI shows hunt progress instead of MVP requirements', asyn
   await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(s));
   await page.goto('/'); await expect(page.locator('#loading')).toBeHidden({timeout:20000});
   await page.locator('#guild-button').click();
+  await page.getByRole('button',{name:'Personal Roster'}).click();
   const milestones=page.locator('.guild-milestone-grid');
   await expect(milestones).toContainText('35 / 35');
   await expect(milestones).toContainText('Defeat 5 field minibosses');

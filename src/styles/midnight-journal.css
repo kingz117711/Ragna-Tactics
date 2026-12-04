@@ -1,0 +1,94 @@
+/* A shared shell for every management hub. The content, not the frame, scrolls. */
+#modal.hub-dialog[open] {
+  box-sizing:border-box;
+  width:min(1000px,calc(100vw - 28px));
+  height:min(760px,88dvh);
+  max-height:88dvh;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+#modal.hub-dialog > :not(#modal-body) { flex:none; }
+#modal.hub-dialog #modal-body {
+  flex:1 1 auto;
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+#modal.hub-dialog #modal-close { min-width:44px; min-height:44px; }
+#modal.hub-dialog :is(button,input,select):focus-visible { outline:2px solid var(--accent); outline-offset:-3px; }
+
+:root[data-theme="dark"] #modal.hub-dialog[open] {
+  background:var(--surface-header-tint),var(--surface-modal);
+  border-color:var(--border-strong);
+}
+:root[data-theme="dark"] #modal.hub-dialog #modal-title {
+  color:var(--text);
+  font:700 clamp(23px,3.7vw,36px)/1.1 var(--font-display);
+}
+:root[data-theme="dark"] #modal.hub-dialog #modal-eyebrow { color:var(--accent); }
+:root[data-theme="dark"] #modal.hub-dialog #modal-close {
+  color:var(--text);
+  background:var(--surface-card);
+  border:1px solid var(--border-strong);
+}
+:root[data-theme="dark"] #modal.hub-dialog .hub-tabs {
+  background:var(--surface-inset);
+  border:1px solid var(--border-subtle);
+}
+:root[data-theme="dark"] #modal.hub-dialog .hub-tabs button { color:var(--text-secondary); }
+:root[data-theme="dark"] #modal.hub-dialog .hub-tabs button[aria-current="page"] {
+  color:var(--text-on-accent);
+  background:var(--accent);
+  border-color:var(--accent);
+  box-shadow:none;
+}
+
+.pet-sanctuary .sanctuary-hero { border-color:var(--border-strong); }
+.pet-sanctuary :is(.pet-companion-grid,.pet-egg-grid,.pet-merge-grid) {
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));
+  gap:10px;
+}
+.pet-sanctuary .pet-companion-card {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  align-items:start;
+  padding:12px;
+}
+.pet-sanctuary .pet-companion-card > :is(button,.sanctuary-lock) { grid-column:2; justify-self:start; }
+.pet-sanctuary .sanctuary-kennel-layout { gap:12px; }
+.pet-sanctuary .sanctuary-kennel-collection { min-width:0; }
+.pet-sanctuary .sanctuary-pet-list { max-height:none; overflow:visible; grid-template-columns:minmax(0,1fr); }
+.sanctuary-pager {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:6px;
+  margin-block-start:8px;
+  font-variant-numeric:tabular-nums;
+  color:var(--text-secondary);
+}
+.sanctuary-pager button { min-width:44px; }
+.pet-sanctuary .sanctuary-pet-preview { min-width:0; border-color:var(--border-strong); }
+@media(max-width:720px) {
+  #modal.hub-dialog[open] { width:100%; height:86dvh; }
+}
+@media(max-width:570px) {
+  .pet-sanctuary .sanctuary-pet-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .pet-sanctuary .sanctuary-pet-option { flex-wrap:wrap; }
+  .pet-sanctuary .sanctuary-pet-option img { width:29px;height:29px; }
+}
+
+#login-screen, .login-loading {
+  --guild-ink:var(--midnight-journal-paper);
+  --guild-note:var(--midnight-journal-muted);
+  --guild-paper:var(--midnight-journal-card);
+  --guild-desk:var(--midnight-journal-shade);
+  --guild-rule:var(--midnight-journal-line);
+}
+#login-screen .login-layout, #login-screen .login-hero { border-color:var(--guild-rule); }
+#login-screen .login-hero { background-color:var(--midnight-journal-base); }
+#login-screen .login-kicker, #login-screen .login-hero h1 span { color:var(--midnight-journal-brass); }
+#login-screen .login-tabs button[aria-pressed="true"] { background:var(--midnight-journal-raised); }

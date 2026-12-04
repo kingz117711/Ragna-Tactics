@@ -784,3 +784,12 @@ Doubled all 81 playable dimensions, replaced the ring/grid templates with region
 
 Imported map input preserves the pressed floor through panel changes and resolves
 nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usable.
+
+## Midnight Journal review draft
+
+- Unified dark management colours and modal motion; removed the Atlas double
+  scroll and aligned Field Guide filters.
+- Added paged Camp and Personal Bag lists, a direct Refining view, and paged
+  Pet Kennel. Added tiered shared HP/SP stock and per-adventurer allotment.
+- Added account-based Player Guild separately from Personal Roster, behind a
+  staging Worker/SQL migration. Rebalanced insignias and repeatable posted hunts.

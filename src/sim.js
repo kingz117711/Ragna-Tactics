@@ -1,3 +1,4 @@
+import { POTIONS, POTION_CARRY_CAP, potionCarry, potionOrder, takePotion } from './potions.js';
 import {fieldRespawnDelay} from './field-respawn.js';
 import {AREA_HUNTS,DENSITY_TRIAL,EXTRA_HUNT_PACKS,TRIPLE_DENSITY,areaSlotPoint,firstAreaSlot,firstTripleSlot,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION} from './native-section-save.js';
@@ -9,7 +10,7 @@ import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger} from './field-mvp-re
 import {clearFloorLine,onFloor,randomFloorCell,routeStep,sameFloorRoom,snapToFloor,snapToFloorInRoom} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
-import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
+import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, bountyGoal, bountyZeny, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
 import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
@@ -221,7 +222,7 @@ export function stats(c) {
   const gearAtk = pet.atk + (combo.atk || 0) + cardBonus('atk') + gear.reduce((sum,{item},i) => sum + (item.atk || 0) + refined[i].atk,0) + affix('atk');
   const gearMatk = gear.reduce((sum,{item},i) => sum + (item.matk || 0) + refined[i].matk,0) + affix('matk');
   const gearDef = pet.def + (combo.def || 0) + cardBonus('def') + gear.reduce((sum,{item},i) => sum + (item.def || 0) + refined[i].def,0) + affix('def');
-  const extraHp = gear.reduce((sum,{item}) => sum + (item.hp || 0),0) + affix('hp') + pet.hp + (combo.hp || 0);
+  const extraHp = (item.hp || 0) + gear.reduce((sum,{item}) => sum + (item.hp || 0),0) + affix('hp') + pet.hp + (combo.hp || 0);
   const extraSp = gear.reduce((sum,{item}) => sum + (item.sp || 0),0) + affix('sp');
   const gearRange = Math.max(1,...gear.map(({item}) => item.range || 1)) - 1;
   // Set bonuses from rAthena's own item combinations: flat stats add, percentages scale
@@ -287,7 +288,7 @@ export function stats(c) {
     aspd, aspdExact, maxAspd: MAX_ASPD, interval,
     roAttributes, isRangedAtk,
     statusAtk, equipAtk, statusMatk, equipMatk, softDef, hardDef, softMdef, hardMdef,
-    skillBonus:totalDex * 2 + affix('skill') + passive.skill,
+    skillBonus:totalDex * 2 + affix('skill') + passive.skill + (item.skill || 0),
     crit,
     regen:0.9 + totalInt * 0.03 + passive.regen + setBonus('hpRegen') * 0.01 + setBonus('spRegen') * 0.02,
     // On-field HP recovery. There was none: a character on a field could only be
@@ -429,7 +430,7 @@ function ensureLeaders(s) {
 }
 export function createGame(seed = 712711) {
   const s = { version: VERSION, geometryVersion:2, nativeSectionSaveVersion:NATIVE_SECTION_SAVE_VERSION, authoredWorldScaleVersion:AUTHORED_WORLD_SCALE_VERSION, nativeWorldScaleVersion:NATIVE_WORLD_SCALE_VERSION, importedMapVersion:1, populationVersion:1, bossBalanceVersion:1, progressionVersion:1, fieldBalanceVersion:2, regularCombatRevision:REGULAR_COMBAT_REVISION, fieldMinibossVersion:1, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
-    parties: [], maps: {}, inventory: { zeny: 150, materials: {}, cards: {}, socketed: {}, minibossTokens: {}, items:{red_potion:0,blue_potion:0,phracon:0,emveretarcon:0,elunium:0,oridecon:0,bradium:0,carnium:0}, gear:{}, gearItems:[], equipment: Object.fromEntries(Object.keys(EQUIPMENT).filter(id => id !== 'training').map(id => [id, 0])) },
+    parties: [], maps: {}, inventory: { zeny: 150, materials: {}, cards: {}, socketed: {}, minibossTokens: {}, items:{...Object.fromEntries(Object.keys(POTIONS).map(id=>[id,0])),phracon:0,emveretarcon:0,elunium:0,oridecon:0,bradium:0,carnium:0}, gear:{}, gearItems:[], equipment: Object.fromEntries(Object.keys(EQUIPMENT).filter(id => id !== 'training').map(id => [id, 0])) },
     milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0, legacyRosterLimit: 2, miniBossKills: 0, miniBossMaps: {}, mvpKills: 0, mvpMaps: {} }, journal: [], effects: [], bounties: [] };
   ensureRecords(s);
   for (const map of Object.values(MAPS)) populateField(s, map);
@@ -725,7 +726,7 @@ export function advanceExpeditionGoals(s) {
   const jobChosen = starters.length === 2 && starters.every(c => c.job !== 'novice');
   const prepared = s.parties.some(p => {
     const members = s.characters.filter(c => c.partyId === p.id);
-    return members.length >= 2 && members.every(c => c.potions >= 5);
+    return members.length >= 2 && members.every(c => potionCarry(c,'hp') >= 5);
   });
   const completed = [
     starters.length === 2 && starters.every(c => !!c.mapId),
@@ -829,7 +830,7 @@ function applyCommand(s, cmd) {
     if (!Object.hasOwn(BOUNTIES,cmd.id)) return 'Choose one available contract.';
     if (s.bounties.some(b => b.id === cmd.id)) return 'You already hold that contract.';
     if (s.bounties.length >= MAX_CONTRACTS) return `You can hold ${MAX_CONTRACTS} contracts at once.`;
-    s.bounties.push({ id:cmd.id, kills:0 }); log(s,'Accepted ' + BOUNTIES[cmd.id].name + '.'); return null;
+    s.bounties.push({ id:cmd.id, kills:0, goal:BOUNTIES[cmd.id].count }); log(s,'Accepted ' + BOUNTIES[cmd.id].name + '.'); return null;
   }
   if (cmd.type === 'bounty-claim' || cmd.type === 'bounty-abandon') {
     ensureRecords(s);
@@ -837,11 +838,12 @@ function applyCommand(s, cmd) {
     if (index < 0) return 'This contract is no longer active.';
     const contract = s.bounties[index], bounty = BOUNTIES[cmd.id];
     if (cmd.type === 'bounty-claim') {
-      if (contract.kills < bounty.count) return 'Complete the hunt to claim the bounty.';
-      s.inventory.zeny += bounty.zeny;
+      if (contract.kills < bountyGoal(contract)) return 'Complete the hunt to claim the bounty.';
+      const zeny = bountyZeny(contract);
+      s.inventory.zeny += zeny;
       s.inventory.equipment[bounty.item]++;
       s.milestones.bountiesClaimed = (s.milestones.bountiesClaimed ?? 0) + 1;
-      log(s,'Bounty paid: ' + bounty.zeny + ' Zeny and ' + EQUIPMENT[bounty.item].name + '.');
+      log(s,'Bounty paid: ' + zeny + ' Zeny and ' + EQUIPMENT[bounty.item].name + '.');
     }
     s.bounties.splice(index, 1); return null;
   }
@@ -1010,6 +1012,7 @@ function applyCommand(s, cmd) {
     s.parties = s.parties.filter(p => p !== party);
     log(s, party.name + ' disbanded.'); return null;
   }
+  if (cmd.type === 'buy-potion-stock' || cmd.type === 'move-potion-stock') return potionOrder(s, cmd);
   if (!selected.length) return 'Select at least one adventurer.';
   if (cmd.type === 'party') {
     if (selected.length < 2) return 'Select at least two characters to form a party.';
@@ -1140,7 +1143,7 @@ function applyCommand(s, cmd) {
     const quantity = cmd.quantity === undefined ? 1 : cmd.quantity;
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_POTIONS) return `Buy between one and ${MAX_POTIONS} potions at a time.`;
     if (selected.some(c => c.mapId || c.status === 'down')) return 'Buy potions at camp with recovered adventurers.';
-    const plan = selected.map(c => ({ c, count: Math.max(0, Math.min(quantity, MAX_POTIONS - c.potions)) }));
+    const plan = selected.map(c => ({ c, count: Math.max(0, Math.min(quantity, Math.min(MAX_POTIONS - c.potions, POTION_CARRY_CAP-potionCarry(c,'hp')))) }));
     const cost = plan.reduce((total, entry) => total + entry.count * POTION_PRICE, 0);
     if (!cost) return 'Everyone selected already carries ten potions.';
     if (s.inventory.zeny < cost) return `The merchant wants ${cost} Zeny for those potions.`;
@@ -1838,9 +1841,9 @@ function kill(s, m, killer) {
   m.hp = 0; m.rewarded = true; m.respawn = fieldRespawnDelay(m, random(s));
   for (const contract of s.bounties || []) {
     const bounty = BOUNTIES[contract.id];
-    if (bounty?.target === m.kind && bounty.map === m.mapId && contract.kills < bounty.count) {
+    if (bounty?.target === m.kind && bounty.map === m.mapId && contract.kills < bountyGoal(contract)) {
       contract.kills++;
-      if (contract.kills === bounty.count) log(s, bounty.name + ' complete. Claim your reward at the bounty board.');
+      if (contract.kills === bountyGoal(contract)) log(s, bounty.name + ' complete. Claim your reward at the bounty board.');
     }
   }
   const def = MONSTERS[m.kind];
@@ -1923,7 +1926,7 @@ function kill(s, m, killer) {
     log(s,`${label} dropped ${ITEMS[metal].name}.`);
   }
   // Red Potions are found on the field, rolled after every other drop so earlier seeded outcomes hold.
-  if (random(s) < POTION_FIND_CHANCE && killer.potions < MAX_POTIONS && killer.hp > 0) {
+  if (random(s) < POTION_FIND_CHANCE && killer.potions < MAX_POTIONS && potionCarry(killer,'hp') < POTION_CARRY_CAP && killer.hp > 0) {
     killer.potions++; effect(s, m.mapId, killer.x, killer.y, '+Red Potion', 'loot');
   }
   // Eggs roll last so every earlier seeded outcome is unchanged.
@@ -2429,11 +2432,14 @@ function tickCharacter(s, c, dt) {
   // A potion is a fraction of the character's own pool, with the old flat 65 as
   // a floor. At Lv 1 that is the shipped 65 HP; at a late level it is a real
   // heal instead of 2% of the bar.
-  if (c.hp < st.hp * tactics.potionAt && c.potions > 0) {
-    c.hp = Math.min(st.hp, c.hp + Math.max(65, Math.round(st.hp * POTION_HEAL_FRACTION)));
-    c.potions--; effect(s, c.mapId, c.x, c.y, '+Potion', 'heal');
+  if (c.hp < st.hp * tactics.potionAt) {
+    const potion=takePotion(c,'hp',st.hp,c.hp);
+    if(potion){ c.hp=Math.min(st.hp,c.hp+potion.amount); effect(s,c.mapId,c.x,c.y,'+Potion','heal'); }
   }
-  if (c.sp < st.sp * tactics.spPotionAt && (s.inventory.items.blue_potion || 0) > 0) { c.sp = Math.min(st.sp, c.sp + ITEMS.blue_potion.amount); s.inventory.items.blue_potion--; effect(s, c.mapId, c.x, c.y, '+SP Potion', 'heal'); }
+  if (c.sp < st.sp * tactics.spPotionAt) {
+    const potion=takePotion(c,'sp',st.sp,c.sp);
+    if(potion){ c.sp=Math.min(st.sp,c.sp+potion.amount); effect(s,c.mapId,c.x,c.y,'+SP Potion','heal'); }
+  }
   // Manual and safety retreats use the same visible, deterministic return cast.
   if (c.order === 'retreat' || (c.hp / st.hp < tactics.retreatAt && c.order !== 'move')) {
     if (c.cast?.kind !== 'retreat') beginRetreat(s, c);
@@ -3048,7 +3054,7 @@ export function settleOffline(s, elapsedSeconds) {
   const seconds = Math.min(OFFLINE_CAP, Math.max(0, Number.isFinite(elapsedSeconds) ? elapsedSeconds : 0));
   const before = { zeny: s.inventory.zeny, kills: s.milestones.enemiesDefeated ?? 0,
     cards: { ...s.inventory.cards }, materials: { ...s.inventory.materials }, equipment: { ...s.inventory.equipment },
-    levels: s.characters.map(c => ({ id: c.id, level: c.level, jobLevel: c.jobLevel, potions: c.potions })) };
+    levels: s.characters.map(c => ({ id: c.id, level: c.level, jobLevel: c.jobLevel, potions: potionCarry(c,'hp'), spPotions:potionCarry(c,'sp') })) };
   // Even zero-duration settlement must end any in-progress MVP or dedicated
   // boss fight before characters, threats or telegraphs can tick.
   prepareFieldMvps(s, true);
@@ -3061,7 +3067,7 @@ export function settleOffline(s, elapsedSeconds) {
       .filter(drop => drop.count > 0),
     characters: s.characters.map(c => ({ name: c.name, levels: c.level - before.levels.find(v => v.id === c.id).level,
       jobLevels: c.jobLevel - before.levels.find(v => v.id === c.id).jobLevel,
-      potions: before.levels.find(v => v.id === c.id).potions - c.potions, status: c.status })) };
+      potions: before.levels.find(v => v.id === c.id).potions - potionCarry(c,'hp'), spPotions:before.levels.find(v => v.id === c.id).spPotions - potionCarry(c,'sp'), status: c.status })) };
   if (seconds >= 30) log(s, `Away report: ${report.kills} kills, ${report.zeny} Zeny earned.`);
   return report;
 }

@@ -1,0 +1,27 @@
+import {test,expect} from '@playwright/test';
+import {createGame} from '../../src/sim.js';
+import {encodeSave} from '../../src/persistence.js';
+test.use({viewport:{width:390,height:844},hasTouch:true});
+test('buy shared stock and assign personal carry through the camp and bag screens',async({page})=>{
+  const state=createGame(); state.inventory.zeny=50000;
+  state.characters[0].potions=0; state.characters[0].level=150;
+  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state));
+  await page.goto('/?skip-login=1');
+  await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await page.locator('[data-action="merchant"]').first().tap();
+  const buy=page.locator('[data-potion-form="buy"]');
+  await buy.getByLabel('Buy to shared stock').selectOption('royal_hp_potion');
+  await buy.getByLabel('Quantity').fill('30');
+  await expect(buy.getByRole('status')).toContainText('16,500 Zeny total');
+  await buy.getByRole('button',{name:'Buy to shared stock'}).tap();
+  await page.locator('#modal-close').tap();
+  await page.locator('#bag-button').tap();
+  const carry=page.locator('[data-potion-owner="c1"]');
+  await carry.getByLabel('Potion for Aren').selectOption('royal_hp_potion');
+  await expect(carry.getByRole('status')).toContainText('30 shared');
+  await carry.getByLabel('Quantity').fill('20');
+  await carry.getByRole('button',{name:'Carry from shared stock'}).tap();
+  await expect(page.locator('[data-potion-controls]')).toContainText('20 / 100 HP');
+  await carry.getByLabel('Potion for Aren').selectOption('royal_hp_potion');
+  await expect(carry.getByRole('status')).toContainText('10 shared');
+});

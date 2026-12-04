@@ -10,7 +10,7 @@ export function prefersReducedMotion() {
 }
 
 const THEME_META_COLORS = {
-  dark: '#1f2833',
+  dark: '#121922',
   light: '#cdd8e4',
 };
 

@@ -528,15 +528,22 @@ test('stat training spends earned points atomically and survives job advancement
   assert.equal(stats(c).crit, after.crit);
 });
 
-test('bounties count subsequent matching field kills offline and pay a single claim', () => {
+test('bounties count subsequent matching field kills offline and pay a single claim', async () => {
+  const {BOUNTIES}=await import('../src/data.js');
+  const {encodeSave,decodeSave}=await import('../src/persistence.js');
   const s = createGame(), accept = id => command(s,{type:'bounty-accept',id});
   promote(s,0,'mage'); deploy(s,'forest',['c1']); assert.equal(accept('harvest'),null);
   assert.equal(accept('timber'),null); settleOffline(s,40); assert.equal(s.bounties.find(b=>b.id==='harvest').kills,0); assert.ok(s.bounties.find(b=>b.id==='timber').kills>0);
+  const hunt=s.bounties.find(b=>b.id==='harvest');
+  assert.equal(hunt.goal,BOUNTIES.harvest.count);
+  hunt.kills=hunt.goal-1;
+  assert.ok(command(s,{type:'bounty-claim',id:'harvest'}));
+  assert.equal(decodeSave(encodeSave(s)).state.bounties.find(b=>b.id==='harvest').kills,hunt.goal-1);
   deploy(s,'meadow',['c2']); settleOffline(s,600);
-  assert.equal(s.bounties.find(b=>b.id==='harvest').kills,12);
+  assert.equal(s.bounties.find(b=>b.id==='harvest').kills,BOUNTIES.harvest.count);
   const {zeny,equipment} = s.inventory, oldIron = equipment.iron;
   assert.equal(command(s,{type:'bounty-claim',id:'harvest'}),null);
-  assert.equal(s.inventory.zeny,zeny+70); assert.equal(equipment.iron,oldIron+1);
+  assert.equal(s.inventory.zeny,zeny+BOUNTIES.harvest.zeny); assert.equal(equipment.iron,oldIron+1);
   assert.ok(command(s,{type:'bounty-claim',id:'harvest'}));
   assert.equal(accept('harvest'),null); assert.equal(s.bounties.find(b=>b.id==='harvest').kills,0);
 });
@@ -1055,7 +1062,7 @@ test('auto-battle validates, filters monsters and range, and leaves manual focus
   tick(s); assert.equal(c.targetId, poring.id, 'manual focus ignores the auto filter');
 });
 
-test('SP auto potions use actual shared Blue Potion stock with validated purchases', () => {
+test('SP auto potions use only carried Blue Potion stock with validated purchases', () => {
   const s = createGame();
   assert.ok(command(s, {type:'blue-potion-buy', ids:['c1'], quantity:0}));
   assert.ok(command(s, {type:'blue-potion-buy', ids:['c1'], quantity:2}));
@@ -1063,17 +1070,19 @@ test('SP auto potions use actual shared Blue Potion stock with validated purchas
   assert.equal(s.inventory.zeny, 50); assert.equal(s.inventory.items.blue_potion, 1);
   assert.ok(command(s, {type:'tactic-config', ids:['c1'], key:'spPotionAt', value:1}));
   assert.equal(command(s, {type:'tactic-config', ids:['c1'], key:'spPotionAt', value:0.5}), null);
+  assert.equal(command(s,{type:'move-potion-stock',potion:'blue_potion',owner:'c1',direction:'carry',quantity:1}),null);
   deploy(s, 'meadow', ['c1']);
   const c = s.characters[0]; c.sp = 0; c.tactics.autoSkill = false;
-  tick(s); assert.equal(s.inventory.items.blue_potion, 0); assert.ok(c.sp > 40);
+  tick(s); assert.equal(c.potionStock.blue_potion, undefined); assert.ok(c.sp > 40);
+  s.inventory.items.blue_potion = 1;
   c.sp = 0; tick(s); assert.ok(c.sp < 1, 'empty stock does not restore SP');
 });
 
-test('auto-battle species and shared SP potion rules agree during offline settlement', () => {
+test('auto-battle species and carried SP potion rules agree during offline settlement', () => {
   const live = createGame(84); deploy(live, 'meadow', ['c1']);
   const c = live.characters[0];
   c.sp = 0; c.tactics.spPotionAt = 0.5; c.tactics.autoSkill = false;
-  live.inventory.items.blue_potion = 2;
+  c.potionStock = {blue_potion:2};
   command(live, {type:'auto-battle', ids:['c1'], enabled:true, target:'fabre', radius:12, wholeMap:true});
   const offline = structuredClone(live);
   advance(live, 5, {effects:false}); settleOffline(offline, 5);
@@ -1249,7 +1258,7 @@ test('field miniboss hunts unlock roster slots without MVP kills and count disti
 });
 
 test('experimental insignias forge atomically, equip, affect stats and persist', async () => {
-  const {FORGE}=await import('../src/data.js');
+  const {FORGE,EQUIPMENT}=await import('../src/data.js');
   const {encodeSave,decodeSave}=await import('../src/persistence.js');
   for (const item of Object.keys(FORGE).filter(id=>id.endsWith('_emblem'))) {
     const s=createGame(), c=s.characters[0], ingredients=FORGE[item].materials;
@@ -1265,7 +1274,10 @@ test('experimental insignias forge atomically, equip, affect stats and persist',
     assert.equal(command(s,{type:'equip',ids:['c1'],item}),null);
     const after=stats(c);
     assert.ok(after.atk>start.atk); assert.ok(after.def>start.def);
-    if (item==='scholar_emblem') assert.equal(after.matk-start.matk,20);
+    const reward=EQUIPMENT[item];
+    assert.equal(after.matk-start.matk,reward.matk || 0);
+    assert.equal(after.skillBonus-start.skillBonus,reward.skill || 0);
+    assert.equal(after.hp-start.hp,reward.hp || 0);
     const loaded=decodeSave(encodeSave(s)).state;
     assert.equal(loaded.characters[0].equipment,item); assert.equal(stats(loaded.characters[0]).atk,after.atk);
   }
@@ -1384,4 +1396,19 @@ test('manual Move covers 18% more distance without changing farming travel speed
   tick(s,dt);
   const patrol=Math.hypot(c.x-start.x,c.y-start.y);
   assert.ok(Math.abs(patrol-speed*dt)<1e-6,`farm distance ${patrol}; speed ${speed}`);
+});
+
+test('posted hunts preserve saved legacy contract terms and lengthen only new hunts', async () => {
+  const {BOUNTIES,bountyGoal,bountyZeny}=await import('../src/data.js');
+  const {encodeSave,decodeSave}=await import('../src/persistence.js');
+  assert.ok(Object.values(BOUNTIES).every(b=>b.count>=200 && b.count<=300));
+  const old=createGame(); old.bounties=[{id:'harvest',kills:12}];
+  const restored=decodeSave(encodeSave(old)).state;
+  assert.equal(bountyGoal(restored.bounties[0]),12);
+  assert.equal(bountyZeny(restored.bounties[0]),70);
+  assert.equal(command(restored,{type:'bounty-claim',id:'harvest'}),null);
+  assert.equal(restored.inventory.zeny,old.inventory.zeny+70);
+  assert.equal(command(restored,{type:'bounty-accept',id:'harvest'}),null);
+  assert.equal(bountyGoal(restored.bounties[0]),200);
+  assert.equal(restored.bounties[0].kills,0);
 });

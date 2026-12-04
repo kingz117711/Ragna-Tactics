@@ -1,5 +1,8 @@
-import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
-import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos, recoveryOptions } from './sim.js';
+import {attachAccountGuild} from './account-guild-ui.js';
+import { potionCarry } from './potions.js';
+import { potionSupplies, mountPotionSupplies } from './potions-ui.js';
+import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, bountyGoal, bountyZeny, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
+import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos, recoveryOptions } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { petName, petSanctuaryMarkup } from './pets-ui.js';
 import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP } from './field-mvp.js';
@@ -18,7 +21,7 @@ import { renderLoginScreen, renderLoginLoading, poringRouteMarkup } from './logi
 import { pickPlayerSave, saveEnvelopeTime } from './player-save.js';
 import { accountCacheRealm } from './account-config.js';
 import { mountGmConsole, gmActionFor } from './gm-console.js';
-import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateTabChange } from './ui-motion.js';
+import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateDialogClose, animateTabChange } from './ui-motion.js';
 
 const $ = id => document.getElementById(id);
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -72,7 +75,7 @@ function setUiTheme(next, { animate = true, persistPref = true } = {}) {
       ? 'Active: RO Frosted Glass · Click for Slate Mist Glass'
       : 'Active: Slate Mist Glass · Click for RO Frosted Glass';
   }
-  if (label) label.textContent = theme === 'light' ? 'RO Frosted' : 'Slate Glass';
+  if (label) label.textContent = theme === 'light' ? 'RO Frosted' : 'Midnight Journal';
   if (persistPref) {
     try { localStorage.setItem(DISPLAY_KEY, JSON.stringify(displaySettings)); }
     catch { /* Noncritical device preference */ }
@@ -107,7 +110,7 @@ let toastTimer, accumulator = 0, lastTime = performance.now(), lastUI = 0, lastM
 const modal = $('modal');
 let modalOpener = null, modalBackdropDown = false;
 const HUB_GROUPS = [
-  [['merchant', 'Merchant'], ['bag', 'Guild Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
+  [['merchant', 'Merchant'], ['bag', 'Personal Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
   [['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Guild']],
 ];
 function hubMarkup(activeId) {
@@ -138,7 +141,7 @@ function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) 
   delete modal.dataset.page;
   if (!wasOpen) {
     modal.showModal();
-    if (!modal.classList.contains('world-hub-dialog')) animateDialogOpen(modal);
+    animateDialogOpen(modal);
   } else if (hub && prevHub && hub !== prevHub) {
     const group = HUB_GROUPS.find(entries => entries.some(([id]) => id === hub));
     const prevIdx = group ? group.findIndex(([id]) => id === prevHub) : -1;
@@ -150,14 +153,16 @@ function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) 
 }
 function error(message) { const el = $('modal-error'); if (modal.open && el) el.textContent = message; else toast(message); }
 function closeModal() {
-  if (!modal.open) return;
+  if (!modal.open || modal.classList.contains('is-closing')) return;
   const opener=modalOpener, openerId=opener?.id;
   modalOpener=null; modalBackdropDown=false;
-  modal.close();
-  queueMicrotask(() => {
-    if (modal.open) return;
-    const target=opener?.isConnected?opener:(openerId&&$(openerId));
-    if(target&&target!==document.body&&!modal.contains(target))target.focus({preventScroll:true});
+  animateDialogClose(modal, () => {
+    modal.close();
+    queueMicrotask(() => {
+      if (modal.open) return;
+      const target=opener?.isConnected?opener:(openerId&&$(openerId));
+      if(target&&target!==document.body&&!modal.contains(target))target.focus({preventScroll:true});
+    });
   });
 }
 function outsideModal(event) {
@@ -166,7 +171,7 @@ function outsideModal(event) {
   return event.clientX<left||event.clientX>=right||event.clientY<top||event.clientY>=bottom;
 }
 modal.addEventListener('pointerdown',event => {
-  modalBackdropDown=event.button===0&&modal.classList.contains('world-hub-dialog')&&outsideModal(event);
+  modalBackdropDown=event.button===0&&modal.classList.contains('hub-dialog')&&outsideModal(event);
 });
 modal.addEventListener('pointercancel',()=>{modalBackdropDown=false;});
 modal.addEventListener('click',event=>{
@@ -253,7 +258,7 @@ function atlasResults() {
   }).join(''));
   html('atlas-results', selectedRegion ? (query ? regions : [selectedRegion]).map(selectedRegion => `
     <section class="atlas-region" style="--region-ink:${selectedRegion.color}" aria-labelledby="atlas-${selectedRegion.id}">
-      <header class="journal-region-heading"><div><span class="journal-eyebrow">REGION DOSSIER</span><h3 id="atlas-${selectedRegion.id}">${esc(selectedRegion.name)}</h3></div><span class="journal-region-total">${selectedRegion.destinations.length} ${selectedRegion.destinations.length===1 ? 'destination' : 'destinations'}</span></header>
+      <header class="journal-region-heading"><div><span class="journal-eyebrow">REGION DOSSIER</span><h3 id="atlas-${selectedRegion.id}" tabindex="-1">${esc(selectedRegion.name)}</h3></div><div class="journal-region-tools"><span class="journal-region-total">${selectedRegion.destinations.length} ${selectedRegion.destinations.length===1 ? 'destination' : 'destinations'}</span>${query ? '' : '<button type="button" class="journal-region-return" id="atlas-region-return">Change region</button>'}</div></header>
       <div class="atlas-maps">${selectedRegion.destinations.map(map => {
         const live = MAPS[map.id], current = map.id === renderer.mapId;
         const countHere = state.characters.filter(c => c.mapId === map.id).length;
@@ -269,13 +274,26 @@ function atlasResults() {
     const button = event.target.closest('[data-atlas-region]');
     if (button) {
       atlasRegion=button.dataset.atlasRegion;
-      const regionRail=$('atlas-browse'), railPosition=regionRail.scrollTop;
       atlasResults();
-      $('modal-body').scrollTop=0;
-      regionRail.scrollTop=railPosition;
-      regionRail.querySelector(`[data-atlas-region="${atlasRegion}"]`)?.focus({preventScroll:true});
+      const active = $('atlas-browse').querySelector('[aria-pressed="true"]');
+      const heading = $('atlas-results').querySelector('h3');
+      if (heading && window.matchMedia('(max-width:640px)').matches) {
+        heading.focus({ preventScroll: true });
+        scrollAtlasTo(heading.closest('.journal-region-heading'));
+      } else {
+        active?.focus({ preventScroll: true });
+      }
     }
   };
+  const changeRegion = $('atlas-region-return');
+  if (changeRegion) changeRegion.onclick = () => {
+    $('atlas-browse').querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+    scrollAtlasTo($('atlas-route-rail'));
+  };
+}
+function scrollAtlasTo(target) {
+  const body = $('modal-body'), controls = body.querySelector('.atlas-controls');
+  body.scrollTop += target.getBoundingClientRect().top - body.getBoundingClientRect().top - controls.offsetHeight - 8;
 }
 function showAtlas(fromDeployment = false) {
   atlasFromDeployment = fromDeployment;
@@ -612,7 +630,7 @@ function renderUI() {
   if (!state || !renderer) return;
   const mapId = renderer.mapId, map = MAPS[mapId], units = selectedCharacters();
   const contracts = state.bounties || [];
-  const ready = contracts.filter(c => c.kills >= BOUNTIES[c.id].count).length;
+  const ready = contracts.filter(c => c.kills >= bountyGoal(c)).length;
   $('bounty-button').textContent = !contracts.length ? 'Bounties ↗' : ready ? `Claim ${ready} contract${ready > 1 ? 's' : ''} ↗` : `Contracts · ${contracts.length}/${MAX_CONTRACTS}`;
   if (modal.open && $('bounty-board')) bountyBoard({ refresh: true });
   renderFieldConsole(units.length === 1 ? units[0] : null);
@@ -718,7 +736,7 @@ function tacticsMarkup(c) {
   const t = effectiveTactics(c);
   const range = (key, label, min, max, step, help) => `<label class="tactics-setting"><span>${label}<output>${Math.round(t[key] * 100)}%</output></span><input type="range" data-tactics-key="${key}" min="${min}" max="${max}" step="${step}" value="${Math.round(t[key] * 100)}" aria-label="${label}"><small>${help}</small></label>`;
   return `<details class="tactics-details" data-character-id="${esc(c.id)}" ${tacticsExpanded ? 'open' : ''}><summary>Auto potions</summary>
-    ${range('potionAt', 'HP potion below', 0, 95, 5, `Uses a carried Red Potion · ${c.potions} available · 0% disables.`)}
+    ${range('potionAt', 'HP potion below', 0, 95, 5, `Uses a carried Red Potion · ${potionCarry(c,'hp')} available · 0% disables.`)}
     ${range('spPotionAt', 'SP potion below', 0, 95, 5, `Uses a Blue Potion from the shared bag · ${state.inventory.items.blue_potion || 0} available · 0% disables.`)}
   </details>`;
 }
@@ -730,10 +748,10 @@ function renderInspector(units) {
   if (previousDetails?.open && units.length === 1 && previousDetails.dataset.characterId === units[0].id) {
     const c = units[0], st = stats(c), party = partyOf(state, c);
     const where = c.mapId ? `${MAPS[c.mapId].name} · ${worldActivity(c)}` : c.status === 'down' ? 'Defeated · recover at camp' : 'Town';
-    const values = [where, `${Math.ceil(c.hp)}/${st.hp} · ${Math.floor(c.sp)}/${st.sp}`, `${c.potions} / ${MAX_POTIONS}`, party ? `${party.name} · ${isLeader(state,c) ? 'Leader' : 'Follower'}` : 'Solo'];
+    const values = [where, `${Math.ceil(c.hp)}/${st.hp} · ${Math.floor(c.sp)}/${st.sp}`, `${potionCarry(c,'hp')} HP · ${potionCarry(c,'sp')} SP`, party ? `${party.name} · ${isLeader(state,c) ? 'Leader' : 'Follower'}` : 'Solo'];
     $('inspector').querySelectorAll('.detail-row strong').forEach((node, i) => { if (values[i] !== undefined && node.textContent !== values[i]) node.textContent = values[i]; });
     const notes = previousDetails.querySelectorAll('.tactics-setting small');
-    if (notes[0]) notes[0].textContent = `Uses a carried Red Potion · ${c.potions} available · 0% disables.`;
+    if (notes[0]) notes[0].textContent = `Uses a carried Red Potion · ${potionCarry(c,'hp')} available · 0% disables.`;
     if (notes[1]) notes[1].textContent = `Uses a Blue Potion from the shared bag · ${state.inventory.items.blue_potion || 0} available · 0% disables.`;
     return;
   }
@@ -742,7 +760,7 @@ function renderInspector(units) {
   if (!units.length) {
     content = '<div class="inspector-title">Choose your adventurer.</div><p>Select a portrait to monitor its status and tactics here. Stats, skills and job path open on the character sheet: right-click a portrait.</p>';
   } else if (units.length > 1) {
-    const potions = units.reduce((n, c) => n + c.potions, 0);
+    const potions = units.reduce((n, c) => n + potionCarry(c,'hp'), 0);
     content = `<div class="inspector-title">${units.length} adventurers selected</div><p>Select one adventurer to adjust their auto-potion thresholds.</p><div class="detail-row"><span>Carried HP potions</span><strong>${potions}</strong></div><div class="detail-row"><span>Shared SP potions</span><strong>${state.inventory.items.blue_potion || 0}</strong></div>`;
   } else {
     const c = units[0], st = stats(c), party = partyOf(state, c);
@@ -750,7 +768,7 @@ function renderInspector(units) {
     content = `<div class="inspector-title">${esc(c.name)} <span class="tiny muted">${JOBS[c.job].name} · ${ROLE_LABELS[JOB_ROLES[c.job]]}</span></div>`
       + `<div class="detail-row"><span>Status</span><strong>${esc(where)}</strong></div>`
       + `<div class="detail-row"><span>HP / SP</span><strong>${Math.ceil(c.hp)}/${st.hp} · ${Math.floor(c.sp)}/${st.sp}</strong></div>`
-      + `<div class="detail-row"><span>Potions</span><strong>${c.potions} / ${MAX_POTIONS}</strong></div>`
+      + `<div class="detail-row"><span>Potions</span><strong>${potionCarry(c,'hp')} HP · ${potionCarry(c,'sp')} SP</strong></div>`
       + `<div class="detail-row"><span>Party</span><strong>${party ? `${esc(party.name)} · ${isLeader(state, c) ? 'Leader' : 'Follower'}` : 'Solo'}</strong></div>`
       + tacticsMarkup(c)
       + `<div class="detail-actions"><button data-action="sheet">Character sheet ↗</button>${party && !isLeader(state, c) ? '<button data-action="leader" title="Make this adventurer the party leader">Lead party</button>' : ''}</div>`
@@ -1066,9 +1084,14 @@ function petsModal({ restoreFocus = false } = {}) {
   view.addEventListener('click', event => {
     const section = event.target.closest('[data-pet-panel]');
     const preview = event.target.closest('[data-pet-preview]');
+    const pager = event.target.closest('[data-pet-page]');
     if (section) {
       petSanctuary.panel = section.dataset.petPanel;
       refresh('[data-pet-panel][aria-pressed="true"]');
+    } else if (pager) {
+      petSanctuary.page = Number(pager.dataset.petPage);
+      petSanctuary.pet = null;
+      refresh('[data-pet-preview][aria-pressed="true"]');
     } else if (preview) {
       petSanctuary.pet = preview.dataset.petPreview;
       refresh('[data-pet-preview][aria-pressed="true"]');
@@ -1077,6 +1100,7 @@ function petsModal({ restoreFocus = false } = {}) {
   view.addEventListener('change', event => {
     if (event.target.id === 'pet-grade-filter') {
       petSanctuary.grade = event.target.value;
+      petSanctuary.page = 0;
       refresh('#pet-grade-filter');
     } else if (event.target.id === 'pet-owner') {
       petSanctuary.owner = event.target.value;
@@ -1086,6 +1110,19 @@ function petsModal({ restoreFocus = false } = {}) {
 }
 
 // The guild profile: heraldic emblem, roster name, slot unlock milestones, members, and expedition quest chain.
+function guildSections(current) {
+  return `<nav class="sheet-tabs" aria-label="Guild and roster">
+    <button type="button" data-guild-section="guild" aria-pressed="${current === 'guild'}">Player Guild</button>
+    <button type="button" data-guild-section="roster" aria-pressed="${current === 'roster'}">Personal Roster</button>
+  </nav>`;
+}
+function playerGuildPanel() {
+  showModal('Player Guild', `${guildSections('guild')}<section class="guild-quest" aria-label="Account guild"><h3>Adventurers across accounts</h3><div id="account-guild-panel"></div></section>`, 'SOCIAL · GUILD', {hub:'guild'});
+  const token=currentSession?.mode==='cloud' ? currentSession.token : null;
+  attachAccountGuild($('account-guild-panel'),{
+    apiBase:getApiBase(localStorage), token, isCurrent:()=>modal.open&&currentSession?.token===token,
+  });
+}
 function guildPanel() {
   const g = guildState(state);
   const activeCrest = GUILD_CRESTS[g.logo];
@@ -1113,11 +1150,11 @@ function guildPanel() {
       </div>`
     : '<div class="guild-quest"><span class="eyebrow">EXPEDITION QUESTS COMPLETE</span><h3>Hall of Legends</h3><p>Every guild expedition stage has been conquered by your roster.</p></div>';
 
-  showModal('Roster', `<div class="guild-hero-banner">
+  showModal('Roster', `${guildSections('roster')}<div class="guild-hero-banner">
       <div class="guild-logo-frame" title="${esc(activeCrest ? activeCrest[0] : 'Default Guild Shield')}">${activeCrest ? activeCrest[1] : DEFAULT_GUILD_CREST_SVG}</div>
       <div>
         <form id="guild-form" class="guild-form">
-          <label class="form-label" for="guild-name">Guild &amp; Roster Name · ${esc(activeCrest ? activeCrest[0] : 'Uncrested Hall')}</label>
+          <label class="form-label" for="guild-name">Adventurer Roster Name · ${esc(activeCrest ? activeCrest[0] : 'Uncrested Hall')}</label>
           <div class="guild-name-row"><input id="guild-name" maxlength="24" value="${esc(g.name)}"><button type="submit" class="primary">Save name</button></div>
         </form>
       </div>
@@ -1128,11 +1165,11 @@ function guildPanel() {
       <div class="hub-kpi-card"><small>Active Parties</small><strong>${state.parties.length} / ${MAX_PARTIES}</strong></div>
       <div class="hub-kpi-card is-zeny"><small>Enemies Defeated</small><strong>${number(state.milestones.enemiesDefeated || 0)}</strong></div>
     </div>
-    <div class="guild-crest-head"><h3>Heraldic Guild Crests</h3>${g.logo ? '<button type="button" data-guild-logo="">Clear logo</button>' : '<span class="tiny muted">Select an emblem for your hall</span>'}</div>
+    <div class="guild-crest-head"><h3>Personal Roster Crests</h3>${g.logo ? '<button type="button" data-guild-logo="">Clear logo</button>' : '<span class="tiny muted">Select an emblem for your hall</span>'}</div>
     <div class="guild-logo-grid">${slots}</div>
     <h3>Roster Slot Milestones</h3>${rosterMilestoneMarkup()}
-    <h3>Guild Members</h3>${members}
-    <h3>Expedition Quest Chain</h3>${quest}${modalError}`, 'GUILD & PROGRESSION', { hub: 'guild' });
+    <h3>Adventurers in your roster</h3>${members}
+    <h3>Expedition Quest Chain</h3>${quest}${modalError}`, 'ROSTER & PROGRESSION', { hub: 'guild' });
   $('guild-form').onsubmit = event => { event.preventDefault(); if (issue({ type: 'guild-rename', name: $('guild-name').value }, { quiet: true })) guildPanel(); };
 }
 // Shared visual frame for the Camp stations. The existing modal owns navigation,
@@ -1170,12 +1207,48 @@ function equipmentPreviewNotes(instance, status) {
     inlaid.length ? `Socketed: ${inlaid.join(', ')}` : '',
     item.refineable ? `Refinement: +${instance.refine || 0}${instance.refine >= 20 ? ' (maximum)' : ''}` : 'Not refinable',status];
 }
-function potionRow(c) {
-  const room = Math.max(0, MAX_POTIONS - c.potions), ready = !c.mapId && c.status !== 'down';
-  const can = ready && room > 0 && state.inventory.zeny >= POTION_PRICE;
-  return `<div class="shop-potion">${itemPreview(`Red Potion · ${c.name}`,supplyIconPath(ITEMS.red_potion.roId),`${c.potions} of ${MAX_POTIONS} carried`,[`Restores ${ITEMS.red_potion.amount} HP. ${number(POTION_PRICE)} Zeny each.`,ready ? 'Available at camp.' : 'Recover at camp to purchase.'])}`
-    + `<button data-shop-potion="${c.id}" data-quantity="1" ${can ? '' : 'disabled'}>+1 · ${POTION_PRICE}z</button>`
-    + `<button data-shop-potion="${c.id}" data-quantity="${MAX_POTIONS}" ${can ? '' : 'disabled'}>Fill · ${room * POTION_PRICE}z</button></div>`;
+const stationPageSize = 8;
+let tradeQuery = '', tradePage = 0, rackItem = '', bagPage = 0, bagStation = 'equipment', bagInspectUid = '';
+function stationPage(rows, requested, key) {
+  const pages=Math.max(1,Math.ceil(rows.length/stationPageSize));
+  const page=Math.max(0,Math.min(requested,pages-1));
+  const start=page*stationPageSize;
+  return {page,rows:rows.slice(start,start+stationPageSize),
+    controls:`<nav class="station-pages" aria-label="Item pages"><button type="button" data-station-page="${key}" data-page="${page-1}" ${page===0?'disabled':''}>Previous</button><span>${rows.length ? `${start+1}–${Math.min(start+stationPageSize,rows.length)} of ${number(rows.length)}` : 'No items'}</span><button type="button" data-station-page="${key}" data-page="${page+1}" ${page+1>=pages?'disabled':''}>Next</button></nav>`};
+}
+function stationPreview(title, icon, notes, extra = '') {
+  return `<div class="station-preview-heading">${icon ? `<img src="${esc(icon)}" alt="" width="29" height="29">` : ''}<strong>${esc(title)}</strong></div>
+    <div class="station-preview-notes">${notes.filter(Boolean).map(note=>`<p>${esc(note)}</p>`).join('')}${extra}</div>`;
+}
+function revealStationPreview(id, content, chosen, selector) {
+  html(id,content);
+  for (const button of modal.querySelectorAll(selector)) button.setAttribute('aria-pressed',String(button===chosen));
+  if (window.matchMedia('(max-width:680px)').matches) $(id)?.scrollIntoView({block:'nearest'});
+}
+function shopRackPreview(key) {
+  const item=GEAR_ITEMS[key];
+  if (!item) return stationPreview('Item details',null,['Select a piece of equipment to compare before buying.']);
+  const price=shopPrice(key), fit=state.characters.filter(c=>!c.mapId&&canEquipGear(c.job,key,c.level));
+  return stationPreview(item.name,gearIconPath(item),[
+    gearBaseDetails(item).replace(/ · Buy [^·]+(?= · |$)/,''),
+    `Price: ${number(price)} Zeny · ${fit.length ? `Fits at camp: ${fit.map(c=>c.name).join(', ')}` : 'No eligible adventurer at camp.'}`,
+    state.inventory.zeny < price ? `Need ${number(price-state.inventory.zeny)} more Zeny.` : ''
+  ],gearSetLines(item));
+}
+function tradeInResults() {
+  const stock=state.inventory.gearItems || [];
+  const terms=tradeQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const filtered=stock.filter(instance=>{
+    const item=GEAR_ITEMS[instance.itemId];
+    const text=item ? `${gearInstanceTitle(instance)} ${item.kind} ${GEAR_SLOTS[item.slot]||item.slot}`.toLowerCase() : instance.itemId.toLowerCase();
+    return terms.every(term=>text.includes(term));
+  });
+  const paged=stationPage(filtered,tradePage,'trade'); tradePage=paged.page;
+  const rows=paged.rows.map(instance=>{
+    const item=GEAR_ITEMS[instance.itemId],price=sellPrice(instance.itemId);
+    return `<div class="inventory-row item-preview-row">${itemPreview(item ? gearInstanceTitle(instance) : instance.itemId,gearIconPath(item),`Unworn · ${number(price)} Zeny`,equipmentPreviewNotes(instance,'This copy is unworn and can be sold.'))}<button data-gear-sell="${esc(instance.uid)}">Sell · ${number(price)}z</button></div>`;
+  }).join('');
+  return `${rows || `<p class="tiny muted">${stock.length ? 'No equipment matches this search.' : 'Nothing in your bag to sell.'}</p>`}${paged.controls}`;
 }
 function shop() {
   const slots = [...new Set(GEAR_SHOP.map(key => GEAR_ITEMS[key]?.slot).filter(Boolean))];
@@ -1186,34 +1259,33 @@ function shop() {
     const key = Object.keys(GEAR_ITEMS).find(id => GEAR_ITEMS[id] === item); // shop keys are item ids
     const fits = eligible.filter(c => canEquipGear(c.job, key, c.level));
     const owned = (state.inventory.gearItems || []).filter(instance => instance.itemId === key).length;
-    const fitText = fits.length ? 'Fits at camp: '+fits.map(c=>c.name).join(', ')+'.' : 'No adventurer at camp can equip this yet.';
     const price = shopPrice(key), canBuy = fits.length && state.inventory.zeny >= price;
-    return `<article class="shop-item item-preview-shop ${fits.length ? '' : 'locked'}">
-      <div class="shop-body">${itemPreview(item.name,gearIconPath(item),`${shopPriceLabel(key)} · ${owned} in shared bag`,[gearBaseDetails(item),fitText,state.inventory.zeny < price ? `Need ${number(price-state.inventory.zeny)} more Zeny.` : 'In merchant stock.'])}<small class="item-fit-status">${esc(fitText)}</small>${gearSetLines(item)}</div>
+    return `<article class="shop-item item-preview-shop camp-rack-item ${fits.length ? '' : 'locked'}">
+      <button class="station-item-select" type="button" data-rack-inspect="${esc(key)}" aria-pressed="${key===rackItem}" title="${esc(item.name)}">
+        ${gearIconPath(item) ? `<img src="${esc(gearIconPath(item))}" alt="" width="30" height="30" loading="lazy">` : ''}
+        <span><strong>${esc(item.name)}</strong><small>${owned} stored · ${fits.length ? 'Fits at camp' : 'Not eligible'}</small></span>
+      </button>
       <button data-shop-buy="${esc(key)}" ${canBuy ? '' : 'disabled'}>Buy · ${shopPriceLabel(key)}</button>
     </article>`;
   };
+  if (!groups.some(group=>group.items.includes(GEAR_ITEMS[rackItem]))) rackItem='';
   const grid = groups.map(({ band, items }) => `<section class="shop-band"><h3>${esc(band[2])}</h3><div class="shop-grid">${items.map(row).join('')}</div></section>`).join('');
-  const sellable = (state.inventory.gearItems || []);
-  const sellRows = sellable.length
-    ? sellable.map(instance => {
-        const item=GEAR_ITEMS[instance.itemId],price=sellPrice(instance.itemId);
-        return `<div class="inventory-row item-preview-row">${itemPreview(item ? gearInstanceTitle(instance) : instance.itemId,gearIconPath(item),`Unworn · ${number(price)} Zeny`,equipmentPreviewNotes(instance,'This copy is in shared storage and can be sold.'))}<button data-gear-sell="${esc(instance.uid)}">Sell · ${number(price)}z</button></div>`;
-      }).join('')
-    : '<p class="tiny muted">Nothing in shared storage to sell.</p>';
-  const sellBack = `<section class="shop-band shop-sellback"><h3>Sell back · ${Math.round(SELL_RATE * 100)}% of the buy price</h3><p class="tiny muted">Unworn equipment from shared storage. Set pieces and high-level gear sell for the same rule.</p>${sellRows}</section>`;
-  const potions = `<section class="shop-band shop-potions"><h3>Red Potions · ${POTION_PRICE}z each</h3><p class="tiny muted">Each adventurer carries up to ${MAX_POTIONS}. Field enemies sometimes drop one for whoever lands the kill.</p><div class="shop-potion-grid">${state.characters.map(potionRow).join('')}</div></section>`;
-  const bluePotions = `<section class="shop-band shop-potions"><h3>Shared Consumables</h3>${itemPreview(ITEMS.blue_potion.name,supplyIconPath(ITEMS.blue_potion.roId),`${number(state.inventory.items.blue_potion || 0)} in shared bag · ${number(BLUE_POTION_PRICE)}z each`,[`Restores ${ITEMS.blue_potion.amount} SP when the adventurer reaches their auto-use threshold.`])}<button type="button" data-buy-blue-potion ${state.inventory.zeny < BLUE_POTION_PRICE ? 'disabled' : ''}>Buy Blue Potion · ${BLUE_POTION_PRICE}z</button></section>`;
+  const sellable = state.inventory.gearItems || [];
+  const sellBack = `<section class="shop-band shop-sellback"><h3>Sell back · ${Math.round(SELL_RATE * 100)}% of the buy price</h3>
+    <label class="trade-search">Search unworn gear<input id="trade-in-query" type="search" placeholder="Name or equipment slot" value="${esc(tradeQuery)}"></label>
+    <div id="trade-in-results">${tradeInResults()}</div></section>`;
+  const potions = potionSupplies(state,{buy:true});
   const rack = groups.reduce((n, {items}) => n + items.length, 0);
   const tabs = `<div class="shop-tabs" role="group" aria-label="Choose equipment rack">${slots.map(slot => `<button type="button" data-shop-slot="${slot}" aria-pressed="${slot === shopSlot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(GEAR_SLOTS[slot])}</button>`).join('')}</div>`;
   const counter=`<div class="camp-desk camp-desk--merchant"><section class="camp-panel" aria-label="Equipment for sale">
-      ${campDeskHeading('01', 'Equipment racks', 'Inspect gear up to Base Lv. 80 before buying.')}${tabs}${grid || '<p>No stock in this slot.</p>'}</section>
-      <aside class="camp-trade-side"><section class="camp-panel">${campDeskHeading('02', 'Supply counter', 'Restock adventurers and the shared bag.')}${potions}${bluePotions}</section>
+      ${campDeskHeading('01', 'Equipment racks', 'Inspect gear up to Base Lv. 80 before buying.')}${tabs}<aside id="rack-item-preview" class="station-item-preview" aria-live="polite">${shopRackPreview(rackItem)}</aside>${grid || '<p>No stock in this slot.</p>'}</section>
+      <aside class="camp-trade-side"><section class="camp-panel">${campDeskHeading('02', 'Supply counter', 'Restock adventurers and the shared bag.')}${potions}</section>
       <section class="camp-panel">${campDeskHeading('03', 'Trade-in desk')}${sellBack}</section></aside></div>${modalError}`;
   showModal('Camp merchant',campJournal('merchant','01 / TRADE','Provisioner’s Counter',
     'Buy equipment for your guild, restock potions, or trade in unworn gear. Set pieces and higher-level gear come from the field.',
-    gearIconPath(GEAR_ITEMS.sword),[['Guild purse',`${number(state.inventory.zeny)}z`],['Items in rack',number(rack)],['Unworn gear',number(sellable.length)]],counter),
+    gearIconPath(GEAR_ITEMS.sword),[['Personal Purse',`${number(state.inventory.zeny)}z`],['Items in rack',number(rack)],['Unworn gear',number(sellable.length)]],counter),
     'CAMP STATION · MERCHANT', {hub:'merchant'});
+  mountPotionSupplies($('modal-body'),state,{stats,onCommand:cmd=>issue(cmd,{quiet:true}),onDone:shop});
 }
 const characterPages = [
   ['overview', 'Overview'], ['gear', 'Equipment'], ['skills', 'Skills'], ['stats', 'Stats'], ['job', 'Job path'],
@@ -1230,7 +1302,7 @@ function showCharacterModal(page, c, title, content) {
 function updateCharacterVitals() {
   const c = selectedCharacters()[0], st = stats(c);
   const vitals = { health:`${Math.ceil(c.hp)} / ${st.hp}`, spirit:`${Math.floor(c.sp)} / ${st.sp}`,
-    level:`${c.level} / ${c.jobLevel}`, field:c.mapId ? MAPS[c.mapId].name : 'Town', status:worldActivity(c), potions:c.potions };
+    level:`${c.level} / ${c.jobLevel}`, field:c.mapId ? MAPS[c.mapId].name : 'Town', status:worldActivity(c), potions:potionCarry(c,'hp') };
   for (const node of $('character-vitals').querySelectorAll('[data-vital]')) {
     node.textContent = vitals[node.dataset.vital];
   }
@@ -1669,7 +1741,7 @@ function workspaceOverview(c) {
   const ready = c.jobLevel >= promotionLevel(c.job);
   const where = c.mapId ? `${MAPS[c.mapId].name} · ${worldActivity(c)}` : c.status === 'down' ? 'Defeated · recover at camp' : 'Town';
   return `<div class="workspace-section"><p>${jobLineage(c.job).join(' → ')}</p>
-    <div class="workspace-meter-list">${[['Base Lv.', c.level], ['Job Lv.', `${c.jobLevel} / ${job.jobLevelCap || (c.job === 'novice' ? 10 : 50)}`], ['Max HP', st.hp], ['Max SP', st.sp], ['ATK / DEF', `${st.atk} / ${st.def}`], ['Potions', `${c.potions} / ${MAX_POTIONS}`]].map(([label, value]) => `<div><small>${label}</small><strong>${value}</strong></div>`).join('')}</div>
+    <div class="workspace-meter-list">${[['Base Lv.', c.level], ['Job Lv.', `${c.jobLevel} / ${job.jobLevelCap || (c.job === 'novice' ? 10 : 50)}`], ['Max HP', st.hp], ['Max SP', st.sp], ['ATK / DEF', `${st.atk} / ${st.def}`], ['Potions', `${potionCarry(c,'hp')} HP · ${potionCarry(c,'sp')} SP`]].map(([label, value]) => `<div><small>${label}</small><strong>${value}</strong></div>`).join('')}</div>
     <div class="detail-row"><span>Base EXP</span><strong>${number(c.exp)} / ${baseNeed(c.level)}</strong></div><div class="progress"><i style="width:${Math.min(100, c.exp / baseNeed(c.level) * 100)}%"></i></div>
     <div class="detail-row"><span>Job EXP</span><strong>${ready ? 'Job change ready' : `${number(c.jobExp)} / ${jobNeed(c.jobLevel, c.job)}`}</strong></div><div class="progress"><i style="width:${Math.min(100, c.jobExp / jobNeed(c.jobLevel, c.job) * 100)}%"></i></div>
     <div class="detail-row"><span>Pet</span><strong>${c.pet ? esc(petName(c.pet)) : 'None'}</strong></div>
@@ -1812,7 +1884,7 @@ function equipment() {
   const materialIcon = material ? supplyIconPath(material) : null;
   const workshop = c.equipment === 'training' ? '<p class="tiny muted">Equip a crafted or boss insignia to unlock insignia refinement &amp; card socketing.</p>' : cost
     ? `<div class="inventory-row">${materialIcon ? `<img class="gear-icon" src="${esc(materialIcon)}" alt="" width="24" height="24">` : ''}<div><strong>Refine to +${rank+1}</strong><p>+2 ATK · +1 DEF · ${ore}/${cost.ore} ${material} · ${cost.zeny} Zeny</p><p>${rank < 3 ? 'Emveretarcon comes from Payon undead.' : `${material} drops in Payon Cave; weapon gear uses Oridecon and defensive gear uses Elunium.`}</p></div><button data-refine="${rank+1}" ${c.mapId || ore < cost.ore || state.inventory.zeny < cost.zeny ? 'disabled' : ''}>Refine</button></div>` : '<p>Maximum refinement · +10 ATK and +5 DEF</p>';
-  showCharacterModal('gear', c, `${c.name}’s equipment`, `<div class="sheet-gear-lead"><p>Equip genuine Ragnarok Online weapons, armor, headgear, and accessories in ${esc(c.name)}’s 8 equipment slots at camp, or visit the <button type="button" class="inline-link-btn" data-modal-action="shop">Camp Merchant ↗</button> and <button type="button" class="inline-link-btn" data-open-bag>Insignias &amp; Relics ↗</button>.</p></div>
+  showCharacterModal('gear', c, `${c.name}’s equipment`, `<div class="sheet-gear-lead"><p>Equip genuine Ragnarok Online weapons, armor, headgear, and accessories in ${esc(c.name)}’s 8 equipment slots at camp, or visit the <button type="button" class="inline-link-btn" data-modal-action="shop">Camp Merchant ↗</button> and <button type="button" class="inline-link-btn"  data-open-bag>Personal Bag ↗</button>.</p></div>
     <h3>Character Equipment Slots (8-Slot Loadout)</h3>${gearLoadout(c)}
     <div class="relic-divider"><h3>Insignia &amp; Relic Slot</h3><p class="tiny muted">Passive emblem carried alongside your 8 Renewal equipment slots (forged from field materials or dropped by MVPs).</p></div>
     ${stock}
@@ -1870,8 +1942,10 @@ function gearSetSummary(c) {
   };
   return `<section class="gear-sets"><h4>Gear sets</h4>${active.map(set => row(set, true)).join('')}${partial.map(set => row(set, false)).join('')}</section>`;
 }
-function cardRows(character) {
-  return `<div class="ro-card-grid">${visibleCardIds(character).map(id => [id, CARDS[id]]).map(([id, card]) => {
+function cardRows(character, {ownedOnly=false} = {}) {
+  const ids = visibleCardIds(character).filter(id=>!ownedOnly || (state.inventory.cards[id] || 0)>0);
+  if (ownedOnly && !ids.length) return '<p class="muted">No loose cards in your bag yet. Visit the Codex to browse all cards.</p>';
+  return `<div class="ro-card-grid">${ids.map(id => [id, CARDS[id]]).map(([id, card]) => {
     const count = state.inventory.cards[id] || 0;
     const habitat = Object.values(MAPS).filter(map => map.monster === id || map.alternateMonster === id || map.miniBoss === id || map.species?.includes(id) || map.retinue?.includes(id) || map.zones?.some(zone => zone.kind === id)).map(map => map.name).join(', ');
     const socketed = character?.card === id;
@@ -1923,7 +1997,7 @@ function takeGoalAction() {
   } else if (step === 3) {
     const party = state.parties.find(p => state.characters.filter(c => c.partyId === p.id).length >= 2);
     if (!party) partyCreate();
-    else if (state.characters.filter(c => c.partyId === party.id).some(c => c.potions < 5)) shop();
+    else if (state.characters.filter(c => c.partyId === party.id).some(c => potionCarry(c,'hp') < 5)) shop();
     else deployment(renderer.mapId, party.id);
   } else if (step === 4) {
     const party = state.parties.find(p => state.characters.filter(c => c.partyId === p.id).length >= 2);
@@ -1941,7 +2015,7 @@ function characterAlerts(c) {
   const alerts = [];
   if (c.status === 'down') alerts.push(c.mapId ? 'Defeated · choose Recovery' : 'Defeated · recover at camp');
   if (c.mapId && c.hp / stats(c).hp <= 0.3) alerts.push('Low health');
-  if (c.mapId && c.potions <= 2) alerts.push(c.potions ? 'Supplies running low' : 'No potions remaining');
+  if (c.mapId && potionCarry(c,'hp') <= 2) alerts.push(potionCarry(c,'hp') ? 'Supplies running low' : 'No potions remaining');
   if (c.jobLevel >= promotionLevel(c.job)) alerts.push('Job advancement available');
   return alerts;
 }
@@ -1984,7 +2058,7 @@ function updateMonitor() {
       location:c.mapId ? MAPS[c.mapId].name : 'Town',
       status:[worldActivity(c), c.mapId ? assignmentName(c) : null, party ? party.name : 'Independent'].filter(Boolean).join(' · '),
       hp:`HP ${Math.ceil(c.hp)}/${st.hp}`, sp:`SP ${Math.floor(c.sp)}/${st.sp}`,
-      potions:`${c.potions} potions`, kills:`${number(c.kills)} kills`, warnings:warnings.join(' · ') };
+      potions:`${potionCarry(c,'hp')} potions`, kills:`${number(c.kills)} kills`, warnings:warnings.join(' · ') };
     for (const [key,value] of Object.entries(readouts)) {
       const node = row.querySelector('[data-monitor-' + key + ']');
       if (node && node.textContent !== value) node.textContent = value;
@@ -2049,7 +2123,7 @@ function renderFieldGuideCards() {
   const habitats = Object.fromEntries(PLACED_MONSTERS.map(id => [id, Object.values(MAPS).find(map =>
     map.monster === id || map.alternateMonster === id || map.miniBoss === id || map.species?.includes(id) || map.retinue?.includes(id) || map.zones?.some(zone => zone.kind === id))?.id || 'meadow']));
   const query = guideSearchQuery.trim().toLowerCase();
-  const cards = Object.entries(habitats).filter(([id, mapId]) => {
+  const results = Object.entries(habitats).filter(([id, mapId]) => {
     const mob = MONSTERS[id], element = AFFINITIES[id] || 'neutral';
     if (guideElementFilter !== 'all' && element !== guideElementFilter) return false;
     if (query) {
@@ -2057,7 +2131,8 @@ function renderFieldGuideCards() {
       if (!hay.includes(query)) return false;
     }
     return true;
-  }).map(([id, mapId]) => {
+  });
+  const cards = results.map(([id, mapId]) => {
     const mob = MONSTERS[id], element = AFFINITIES[id] || 'neutral', weak = Object.values(ELEMENTS).find(e => e.beats === element);
     const elemLabel = ELEMENTS[element]?.name || ELEMENT_NAMES[element] || 'Neutral';
     const isMvp = MAPS[mapId].boss && MAPS[mapId].monster === id;
@@ -2096,30 +2171,38 @@ function renderFieldGuideCards() {
       </div>
     </section>`;
   }).join('');
-  return cards || '<p class="muted">No field monsters match this filter.</p>';
+  return { cards: cards || '<p class="muted">No field monsters match these filters.</p>', count: results.length };
 }
 
-function fieldGuide(opts) {
-  if (opts !== true) {
-    guideElementFilter = 'all';
-    guideSearchQuery = '';
-  }
+function updateFieldGuideResults() {
+  const {cards, count} = renderFieldGuideCards();
+  html('guide-grid', cards);
+  const summary = `${count} ${count === 1 ? 'monster' : 'monsters'}`;
+  if ($('guide-results-count').textContent !== summary) $('guide-results-count').textContent = summary;
+}
+
+function fieldGuide() {
+  guideElementFilter = 'all';
+  guideSearchQuery = '';
   const presentElements = new Set(PLACED_MONSTERS.map(id => AFFINITIES[id] || 'neutral'));
-  const elemOptions = [['all', 'All'], ...Object.entries(ELEMENT_NAMES).filter(([id]) => presentElements.has(id))];
-  const toolbar = `<div class="guide-toolbar">
-    <input type="search" id="guide-search" class="guide-search-input" placeholder="Search monster, map, drop…" aria-label="Search monsters" value="${esc(guideSearchQuery)}">
-    <div class="guide-elem-pills" role="group" aria-label="Filter by monster element">
-      ${elemOptions.map(([id, label]) => `<button type="button" class="guide-elem-pill ${guideElementFilter === id ? 'is-on' : ''}" data-guide-elem="${id}">${label}</button>`).join('')}
-    </div>
-  </div>`;
-  showModal('Monster field guide', `${toolbar}<div id="guide-grid" class="guide-grid">${renderFieldGuideCards()}</div>`, 'BESTIARY ARCHIVES', { hub: 'guide' });
-  const searchEl = $('guide-search');
-  if (searchEl) {
-    searchEl.oninput = e => {
-      guideSearchQuery = e.target.value;
-      html('guide-grid', renderFieldGuideCards());
-    };
-  }
+  const elemOptions = [['all', 'All elements'], ...Object.entries(ELEMENT_NAMES).filter(([id]) => presentElements.has(id))];
+  const toolbar = `<section class="journal-guide-filters" aria-label="Field guide filters">
+    <label for="guide-search">Search <input type="search" id="guide-search" placeholder="Monster, map, or drop" autocomplete="off"></label>
+    <label for="guide-element">Element <select id="guide-element">
+      ${elemOptions.map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}
+    </select></label>
+    <span id="guide-results-count" role="status"></span>
+  </section>`;
+  showModal('Monster field guide', `${toolbar}<div id="guide-grid" class="guide-grid"></div>`, 'BESTIARY ARCHIVES', { hub: 'guide' });
+  $('guide-search').oninput = event => {
+    guideSearchQuery = event.target.value;
+    updateFieldGuideResults();
+  };
+  $('guide-element').onchange = event => {
+    guideElementFilter = event.target.value;
+    updateFieldGuideResults();
+  };
+  updateFieldGuideResults();
 }
 
 // The guild board: up to three contracts at once. Kills from any team count while they are held.
@@ -2129,22 +2212,23 @@ function bountyBoard({ refresh = false } = {}) {
   const pips = Array.from({ length: MAX_CONTRACTS }, (_, idx) => {
     const entry = (state.bounties || [])[idx];
     if (!entry) return '<i></i>';
-    const done = entry.kills >= BOUNTIES[entry.id].count;
+    const done = entry.kills >= bountyGoal(entry);
     return `<i class="${done ? 'is-ready' : 'is-filled'}"></i>`;
   }).join('');
   const slotPill = `<span class="bounty-slot-pips" aria-hidden="true">${pips}</span><span>Active Contracts · ${held.size} / ${MAX_CONTRACTS}</span>`;
 
   const rows = Object.entries(BOUNTIES).map(([id, bounty]) => {
     const contract = held.get(id);
-    const claimable = contract && contract.kills >= bounty.count;
-    const pct = contract ? Math.min(100, Math.round(contract.kills / bounty.count * 100)) : 0;
+    const goal = contract ? bountyGoal(contract) : bounty.count;
+    const claimable = contract && contract.kills >= goal;
+    const pct = contract ? Math.min(100, Math.round(contract.kills / goal * 100)) : 0;
     const statusBadge = claimable
       ? '<span class="bounty-status-badge is-ready">Ready to claim</span>'
       : contract
         ? '<span class="bounty-status-badge is-active">Active hunt</span>'
         : '<span class="bounty-status-badge">Open contract</span>';
     const progressMarkup = contract
-      ? `<div class="bounty-progress-block"><div class="bounty-progress-meta"><span>Hunt progress</span><strong data-bounty-progress="${id}">${contract.kills} / ${bounty.count}</strong></div><div class="progress"><i style="width:${pct}%"></i></div></div>`
+      ? `<div class="bounty-progress-block"><div class="bounty-progress-meta"><span>Hunt progress</span><strong data-bounty-progress="${id}">${number(contract.kills)} / ${number(goal)}</strong></div><div class="progress"><i style="width:${pct}%"></i></div></div>`
       : '';
     const controls = contract
       ? `<button class="${claimable ? 'primary' : ''}" data-bounty="claim" data-id="${id}" ${claimable ? '' : 'disabled'}>Claim reward</button><button data-bounty="abandon" data-id="${id}">Abandon</button>`
@@ -2158,11 +2242,11 @@ function bountyBoard({ refresh = false } = {}) {
         </div>
         <div class="bounty-card-copy">
           <h3>${esc(bounty.name)}</h3>
-          <p>Defeat ${bounty.count} × ${esc(MONSTERS[bounty.target].name)}</p>
+          <p>Defeat ${number(goal)} × ${esc(MONSTERS[bounty.target].name)}</p>
         </div>
       </div>
       <div class="bounty-rewards">
-        <span class="bounty-reward-chip is-zeny">${number(bounty.zeny)} Zeny</span>
+        <span class="bounty-reward-chip is-zeny">${number(contract ? bountyZeny(contract) : bounty.zeny)} Zeny</span>
         <span class="bounty-reward-chip camp-contract-reward">${relicPreviewIcon(bounty.item) ? `<img src="${esc(relicPreviewIcon(bounty.item))}" alt="" width="18" height="18" loading="lazy">` : ''}+ ${esc(EQUIPMENT[bounty.item].name)}</span>
       </div>
       ${progressMarkup}
@@ -2173,11 +2257,11 @@ function bountyBoard({ refresh = false } = {}) {
     html('bounty-board', rows);
     html('bounty-slots-summary', slotPill);
     const readyLedger=modal.querySelector('.camp-station--bounties [data-camp-count="claimable"]');
-    if (readyLedger) readyLedger.textContent=number((state.bounties||[]).filter(entry=>entry.kills >= BOUNTIES[entry.id].count).length);
+    if (readyLedger) readyLedger.textContent=number((state.bounties||[]).filter(entry=>entry.kills >= bountyGoal(entry)).length);
     return;
   }
-  const readyCount=(state.bounties||[]).filter(entry=>entry.kills >= BOUNTIES[entry.id].count).length;
-  const body=`<section class="camp-panel camp-contracts">${campDeskHeading('01','Posted Hunts','Kills from any deployed team count while a contract is held.')}
+  const readyCount=(state.bounties||[]).filter(entry=>entry.kills >= bountyGoal(entry)).length;
+  const body=`<section class="camp-panel camp-contracts">${campDeskHeading('01','Posted Hunts','Kills of the listed monster on the listed map count from any deployed team, even offline.')}
     <div id="bounty-slots-summary" class="bounty-slots-pill">${slotPill}</div><div id="bounty-board" class="bounty-grid">${rows}</div></section>${modalError}`;
   showModal('Bounty board',campJournal('bounties','04 / CONTRACTS','Contract Board',
     'Accept a posted hunt, follow its progress, and claim the listed reward when the contract is complete.',
@@ -2297,10 +2381,30 @@ function preferredSlotForCharacter(c, item) {
   if (!c?.gear?.accessory2) return 'accessory2';
   return 'accessory1';
 }
+function bagActiveCharacter() {
+  const units=selectedCharacters();
+  return units.length===1 ? units[0] : state.characters[0];
+}
+function bagInspectedItem(c, uid) {
+  return (state.inventory.gearItems || []).find(item=>item.uid===uid) || Object.values(c?.gear || {}).find(item=>item?.uid===uid);
+}
+function bagItemPreview(c, uid) {
+  const instance=bagInspectedItem(c,uid);
+  if (!instance) return stationPreview('Item details',null,['Select an item to check its stats, sockets and refinement.']);
+  const equipped=Object.values(c?.gear || {}).some(item=>item?.uid===uid);
+  const item=GEAR_ITEMS[instance.itemId];
+  const details=stationPreview(gearInstanceTitle(instance),gearIconPath(item),equipmentPreviewNotes(instance,equipped ? `Equipped by ${c.name}.` : 'In the Personal Bag.'));
+  if (equipped || !c || !canEquipGear(c.job,instance.itemId,c.level) || bagStation!=='equipment') return details;
+  return details+`<div class="gear-delta">${workshopStats(stats(c),stats({...c,gear:{...c.gear,[preferredSlotForCharacter(c,item)]:instance}}))}</div>`;
+}
+function bagItemSummary(instance, context) {
+  const title=gearInstanceTitle(instance),icon=gearIconPath(GEAR_ITEMS[instance.itemId]);
+  return `<button class="station-item-select" type="button" data-bag-inspect="${esc(instance.uid)}" aria-pressed="${instance.uid===bagInspectUid}" title="${esc(title)}">${icon ? `<img src="${esc(icon)}" alt="" width="30" height="30" loading="lazy">` : ''}<span><strong>${esc(title)}</strong><small>${esc(context)}</small></span></button>`;
+}
 function bag() {
   const selectedUnits = selectedCharacters();
-  const activeChar = selectedUnits.length === 1 ? selectedUnits[0] : state.characters[0];
-  const before = activeChar ? stats(activeChar) : null;
+  const activeChar = bagActiveCharacter();
+  const atCamp = activeChar && !activeChar.mapId && activeChar.status !== 'down';
   const charPicker = `<div class="bag-char-bar"><span class="eyebrow">INSPECT &amp; EQUIP FOR</span><div class="bag-char-pills">${state.characters.map(unit => `<button type="button" class="bag-char-pill ${activeChar?.id === unit.id ? 'is-active' : ''}" data-bag-char="${unit.id}"><img src="${sprites.portrait(unit)}" alt="" width="22" height="22"><span>${esc(unit.name)} <small>${esc(JOBS[unit.job].name)} Lv.${unit.level}</small></span></button>`).join('')}</div></div>`;
 
   const allInstances = state.inventory.gearItems || [];
@@ -2321,23 +2425,20 @@ function bag() {
     return slot === bagSlotFilter;
   });
 
-  const gearInstances = filteredInstances.map(instance => {
-    const base = GEAR_ITEMS[instance.itemId];
-    const icon = gearIconPath(base);
-    const targetSlot = preferredSlotForCharacter(activeChar, base);
-    const canWear = activeChar && canEquipGear(activeChar.job, instance.itemId, activeChar.level);
-    const atCamp = activeChar && !activeChar.mapId && activeChar.status !== 'down';
-    const deltaMarkup = activeChar && before && canWear
-      ? `<div class="gear-delta">${workshopStats(before, stats({ ...activeChar, gear: { ...activeChar.gear, [targetSlot]: instance } }))}</div>`
-      : !canWear && activeChar ? `<small class="muted">Requires eligible job${base.equipLevel ? ` & Base Lv.${base.equipLevel}+` : ''}</small>` : '';
-    return `<article class="inventory-row bag-gear-card">
-      <div class="bag-item-preview">${itemPreview(gearInstanceTitle(instance),icon,`${GEAR_SLOTS[base.slot] || base.kind} · In shared bag`,equipmentPreviewNotes(instance,!atCamp ? 'Return to camp to equip or refine.' : !canWear ? 'This adventurer does not meet the job or level requirements.' : 'Can be equipped from camp.'))}${deltaMarkup}</div>
-      <div class="bag-gear-actions">
-        ${activeChar ? `<button type="button" data-bag-equip-uid="${esc(instance.uid)}" data-bag-slot="${esc(targetSlot)}" ${!atCamp || !canWear ? 'disabled' : ''}>Equip on ${esc(activeChar.name)}</button>` : ''}
-        ${refineAction(instance, !atCamp)}
-      </div>
-    </article>`;
-  }).join('') || '<p class="muted">No equipment instances match this slot filter. Buy genuine RO gear at the Camp Merchant or farm field monsters.</p>';
+  const wornItems=Object.values(activeChar?.gear || {}).filter(instance=>instance && GEAR_ITEMS[instance.itemId]);
+  const canRefine=instance=>GEAR_ITEMS[instance.itemId]?.refineable && instance.refine<20;
+  const candidates=bagStation==='refining' ? [...wornItems,...allInstances].filter(canRefine) : filteredInstances;
+  const paged=stationPage(candidates,bagPage,'bag'); bagPage=paged.page;
+  const gearInstances=bagStation==='cards' ? '' : paged.rows.map(instance=>{
+    const base=GEAR_ITEMS[instance.itemId];
+    const targetSlot=preferredSlotForCharacter(activeChar,base);
+    const canWear=activeChar && canEquipGear(activeChar.job,instance.itemId,activeChar.level);
+    const equipped=wornItems.some(item=>item.uid===instance.uid);
+    const context=`${GEAR_SLOTS[base.slot] || base.kind} · ${equipped ? 'Equipped' : 'In Personal Bag'}`;
+    return `<article class="inventory-row bag-gear-card"><div class="bag-item-preview">${bagItemSummary(instance,context)}</div><div class="bag-gear-actions">
+      ${bagStation==='refining' ? refineAction(instance,!atCamp) : activeChar ? `<button type="button" data-bag-equip-uid="${esc(instance.uid)}" data-bag-slot="${esc(targetSlot)}" ${!atCamp || !canWear ? 'disabled' : ''}>Equip on ${esc(activeChar.name)}</button>` : ''}
+    </div></article>`;
+  }).join('') || '<p class="muted">No items in this view.</p>';
 
   const storedGear = Object.entries(state.inventory.equipment).filter(([id, count]) => id !== 'training' && count > 0)
     .map(([id, count]) => `<div class="inventory-row item-preview-row">${itemPreview(EQUIPMENT[id].name,relicPreviewIcon(id),`${number(count)} stored`,[EQUIPMENT[id].description])}</div>`).join('');
@@ -2359,40 +2460,39 @@ function bag() {
     const icon = supplyIconPath(name);
     return `<div class="inventory-row">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : ''}<div><strong>${esc(name)}</strong><p>${ORE_INFO[name]?.description || 'Field crafting material.'}</p></div><span>×${number(state.inventory.materials[name] || 0)}</span></div>`;
   }).join('');
-  const redPotionIcon = supplyIconPath(ITEMS.red_potion.roId);
-  const potions = state.characters.map(c => {
-    return `<div class="inventory-row">${redPotionIcon ? `<img class="gear-icon" src="${esc(redPotionIcon)}" alt="" width="24" height="24">` : ''}<div><strong>Red Potion · ${esc(c.name)}</strong><p>${number(c.potions)} carried · auto-use restores 65 HP.</p></div><span>${c.mapId ? 'In the field' : 'At camp'}</span></div>`;
-  }).join('');
-  const worn=activeChar ? Object.entries(activeChar.gear || {}).filter(([,instance])=>instance && GEAR_ITEMS[instance.itemId]).map(([slot,instance])=>
-    itemPreview(gearInstanceTitle(instance),gearIconPath(GEAR_ITEMS[instance.itemId]),`Equipped · ${GEAR_SLOTS[slot] || slot}`,equipmentPreviewNotes(instance,`Worn by ${activeChar.name}; not for sale from shared storage.`))
-  ).join('') : '';
+  const potions = potionSupplies(state,{owners:activeChar?[activeChar]:state.characters});
+  const worn=wornItems.map(instance=>bagItemSummary(instance,`Equipped by ${activeChar.name}`)).join('');
+  const modes=[['equipment','Equipment'],['refining','Refining'],['cards','Owned Cards']];
+  const modeLabel=modes.find(([key])=>key===bagStation)?.[1] || 'Equipment';
+  const modeTabs=`<nav class="bag-slot-filters" aria-label="Personal Bag sections">${modes.map(([key,label])=>`<button type="button" class="bag-filter-pill ${bagStation===key?'is-on':''}" data-bag-station="${key}" aria-pressed="${bagStation===key}">${label}</button>`).join('')}</nav>`;
   const packed=`
     ${charPicker}
+    ${modeTabs}
     <div class="bag-grid">
       <section class="bag-section bag-section-wide camp-panel">
         <div class="bag-section-head">
-          ${campDeskHeading('01','Equipment Lockers',`Equipment Bag · ${number(allInstances.length)} stored`)}
+          ${campDeskHeading('01',modeLabel,bagStation==='refining' ? 'Refine equipped or stored gear at camp' : `Personal Bag · ${number(allInstances.length)} stored`)}
           <div class="bag-head-btns">
             <button type="button" class="bag-open-equipment" data-bag-equipment ${selectedUnits.length !== 1 && !activeChar ? 'disabled' : ''}>Manage ${esc(activeChar?.name || 'selected adventurer')}’s gear</button>
             <button type="button" data-modal-action="shop">Camp Merchant ↗</button>
           </div>
         </div>
-        <div class="bag-slot-filters" role="group" aria-label="Filter bag by equipment slot">
-          ${slotFilters.map(([id, label, count]) => `<button type="button" class="bag-filter-pill ${bagSlotFilter === id ? 'is-on' : ''}" data-bag-slot-filter="${id}">${esc(label)} <span>${count}</span></button>`).join('')}
-        </div>
-        ${gearInstances}
-        ${worn ? `<h4>Equipped by ${esc(activeChar.name)}</h4><div class="bag-worn-previews">${worn}</div>` : ''}
-        ${storedGear || refinedGear ? `<h4>Insignias &amp; Relics</h4>${storedGear}${refinedGear}` : ''}
+        ${bagStation==='equipment' ? `<div class="bag-slot-filters" role="group" aria-label="Filter bag by equipment slot">${slotFilters.map(([id,label,count])=>`<button type="button" class="bag-filter-pill ${bagSlotFilter===id?'is-on':''}" data-bag-slot-filter="${id}">${esc(label)} <span>${count}</span></button>`).join('')}</div>` : ''}
+        ${bagStation==='cards' ? `<p class="tiny muted">Loose cards only. Socket eligible gear from an adventurer’s Gear tab at camp.</p>${cardRows(null,{ownedOnly:true})}` : `
+          <aside id="bag-item-preview" class="station-item-preview" aria-live="polite">${bagItemPreview(activeChar,bagInspectUid)}</aside>
+          ${gearInstances}${paged.controls}
+          ${bagStation==='equipment' && worn ? `<h4>Equipped by ${esc(activeChar.name)}</h4><div class="bag-worn-previews">${worn}</div>` : ''}
+          ${bagStation==='equipment' && (storedGear || refinedGear) ? `<h4>Insignias &amp; Relics</h4>${storedGear}${refinedGear}` : ''}`}
       </section>
-      <section class="bag-section camp-panel">${campDeskHeading('02','Travel Supplies','Consumables · Red Potions')}<p>Buy at the camp merchant or find in the field; characters use potions automatically according to their tactics.</p>${potions}</section>
-      <section class="bag-section camp-panel">${campDeskHeading('03','Refinement Materials')}${materials}<h4>Refinement ores</h4>${refineOres}<h4>Advanced ore exchange</h4>${refineExchanges}</section>
-      <section class="bag-section bag-section-wide camp-panel">${campDeskHeading('04','Monster Cards')}<p class="tiny muted">Genuine 300×400 Ragnarok Online card illustrations. Socket cards into slotted weapons/armor on an adventurer’s Gear tab at camp.</p>${cardRows()}</section>
+      ${bagStation==='equipment' ? `<section class="bag-section camp-panel">${campDeskHeading('02','Travel Supplies','Shared stock · Personal carry')}<p>Buy at the camp merchant or find in the field; characters use potions automatically according to their tactics.</p>${potions}</section>` : ''}
+      ${bagStation==='refining' ? `<section class="bag-section bag-section-wide camp-panel">${campDeskHeading('02','Refinement Materials')}${materials}<h4>Refinement ores</h4>${refineOres}<h4>Advanced ore exchange</h4>${refineExchanges}</section>` : ''}
     </div>${modalError}`;
-  showModal('Insignias & Relics',campJournal('bag','02 / QUARTERMASTER','Guild Quartermaster',
-    'Inspect gear, compare it against an adventurer’s loadout, and equip or refine items when they return to camp.',
-    gearIconPath(GEAR_ITEMS.cotton_shirt),[['Guild purse',`${number(state.inventory.zeny)}z`],['Stored gear',number(allInstances.length)],['Adventurers',`${state.characters.length} / 5`]],packed),
-    'CAMP STATION · GUILD BAG', {hub:'bag'});
+  showModal('Personal Bag',campJournal('bag','02 / QUARTERMASTER','Personal Bag',
+    'Inspect your shared inventory, compare gear with an adventurer’s loadout, or refine at camp.',
+    gearIconPath(GEAR_ITEMS.cotton_shirt),[['Personal Purse',`${number(state.inventory.zeny)}z`],['Stored gear',number(allInstances.length)],['Adventurers',`${state.characters.length} / 5`]],packed),
+    'CAMP STATION · PERSONAL BAG', {hub:'bag'});
 
+  mountPotionSupplies($('modal-body'),state,{stats,onCommand:cmd=>issue(cmd,{quiet:true}),onDone:bag});
 }
 function rename() {
   const c = selectedCharacters()[0]; if (!c || selected.size !== 1) return toast('Choose one adventurer to rename.');
@@ -2521,7 +2621,7 @@ function settings() {
   $('combat-shake').onchange = saveDisplay;
 }
 function offlineReport(report) {
-  showModal('Welcome back, leader.', `<p>Your adventurers kept their assignments while you were away.${report.capped ? ' The four-hour limit was applied.' : ''} Boss expeditions require active play and returned to camp.</p><div class="report-stats"><div class="report-stat"><strong>${duration(report.seconds)}</strong><span>FARMING TIME</span></div><div class="report-stat"><strong>${number(report.kills)}</strong><span>ENEMIES DEFEATED</span></div><div class="report-stat"><strong>${number(report.zeny)}</strong><span>ZENY EARNED</span></div></div>${report.loot.length ? `<h3>Loot brought back</h3>${report.loot.map(drop => `<div class="inventory-row">${esc(drop.name)}<span>×${number(drop.count)}</span></div>`).join('')}` : ''}${report.characters.map(c => `<div class="inventory-row"><div>${esc(c.name)}<p>${c.levels ? `+${c.levels} Base levels · ` : ''}${c.jobLevels ? `+${c.jobLevels} Job levels · ` : ''}${c.potions} potions used</p></div><span>${c.status === 'down' ? 'Needs recovery' : c.status === 'camp' ? 'At camp' : 'On assignment'}</span></div>`).join('')}<div class="modal-footer"><button class="primary" id="continue-adventure">Continue adventure <span>↗</span></button></div>`, 'EXPEDITION REPORT');
+  showModal('Welcome back, leader.', `<p>Your adventurers kept their assignments while you were away.${report.capped ? ' The four-hour limit was applied.' : ''} Boss expeditions require active play and returned to camp.</p><div class="report-stats"><div class="report-stat"><strong>${duration(report.seconds)}</strong><span>FARMING TIME</span></div><div class="report-stat"><strong>${number(report.kills)}</strong><span>ENEMIES DEFEATED</span></div><div class="report-stat"><strong>${number(report.zeny)}</strong><span>ZENY EARNED</span></div></div>${report.loot.length ? `<h3>Loot brought back</h3>${report.loot.map(drop => `<div class="inventory-row">${esc(drop.name)}<span>×${number(drop.count)}</span></div>`).join('')}` : ''}${report.characters.map(c => `<div class="inventory-row"><div>${esc(c.name)}<p>${c.levels ? `+${c.levels} Base levels · ` : ''}${c.jobLevels ? `+${c.jobLevels} Job levels · ` : ''}${Math.max(0,c.potions)} HP · ${Math.max(0,c.spPotions||0)} SP potions used</p></div><span>${c.status === 'down' ? 'Needs recovery' : c.status === 'camp' ? 'At camp' : 'On assignment'}</span></div>`).join('')}<div class="modal-footer"><button class="primary" id="continue-adventure">Continue adventure <span>↗</span></button></div>`, 'EXPEDITION REPORT');
   $('continue-adventure').onclick = closeModal;
 }
 async function settle(elapsed, { activeTab = false } = {}) {
@@ -2691,7 +2791,7 @@ document.addEventListener('click', event => {
   const hubTab = event.target.closest('[data-hub-tab]');
   if (hubTab) {
     const target = hubTab.dataset.hubTab;
-    const routes = { merchant: shop, bag, storage, bounties: bountyBoard, pets: petsModal, world: () => worldOverview(), atlas: () => showAtlas(false), guide: fieldGuide, book: collectionBook, guild: guildPanel };
+    const routes = { merchant: shop, bag, storage, bounties: bountyBoard, pets: petsModal, world: () => worldOverview(), atlas: () => showAtlas(false), guide: fieldGuide, book: collectionBook, guild: playerGuildPanel };
     routes[target]?.();
     return;
   }
@@ -2736,7 +2836,8 @@ document.addEventListener('click', event => {
     } else if (data.refineGear) {
       issue({type:'refine-gear',uid:data.refineGear,ids:[c.id]},{quiet:true});
     } else if ('workspaceBag' in data) {
-      bagSlotFilter = workspaceSlot === 'accessory2' ? 'accessory1' : (['headMid','headLow'].includes(workspaceSlot) ? 'headTop' : workspaceSlot);
+      bagStation = 'equipment'; bagPage = 0;
+      bagSlotFilter = workspaceSlot === 'accessory2' ? 'accessory1' : (['headMid','headLow','headTop'].includes(workspaceSlot) ? 'head' : workspaceSlot);
       bag();
     } else if ('workspaceShop' in data) {
       shopSlot = workspaceSlot === 'accessory2' ? 'accessory1' : workspaceSlot;
@@ -2838,12 +2939,6 @@ document.addEventListener('click', event => {
     if (changed) animateTabChange($(commandTab === 'party' ? 'pane-party' : 'pane-orders'), commandTab === 'party' ? 1 : -1);
     return;
   }
-  const shopPotion = event.target.closest('[data-shop-potion]');
-  if (shopPotion) {
-    const id = shopPotion.dataset.shopPotion, quantity = Number(shopPotion.dataset.quantity);
-    if (issue({ type: 'potion-buy', ids: [id], quantity }, { quiet: true })) { toast('Red Potions bought.'); shop(); }
-    return;
-  }
   if (event.target.closest('[data-auto-cancel]')) { closeAutoBattle({focus:true}); return; }
   const stand = event.target.closest('[data-auto-standing]');
   if (stand) { stand.setAttribute('aria-pressed', String(stand.getAttribute('aria-pressed') !== 'true')); return; }
@@ -2853,10 +2948,6 @@ document.addEventListener('click', event => {
       radius:Number($('auto-range').value), wholeMap:$('auto-whole-map').checked,
       standing:$('auto-standing').getAttribute('aria-pressed') === 'true' };
     if (issue(cmd, {quiet:true})) { closeAutoBattle({focus:true}); toast(cmd.enabled ? 'Auto-battle settings applied.' : 'Auto-battle targeting off.'); }
-    return;
-  }
-  if (event.target.closest('[data-buy-blue-potion]')) {
-    if (issue({type:'blue-potion-buy', quantity:1}, {quiet:true})) { shop(); toast('Blue Potion added to the shared bag.'); }
     return;
   }
   const action = event.target.closest('[data-action]')?.dataset.action;
@@ -2922,16 +3013,37 @@ document.addEventListener('click', event => {
     if (issue({ type: 'build', ids: [c.id], buildId: build.dataset.build }, { quiet: true })) buildBook();
     return;
   }
-  const guideElemBtn = event.target.closest('[data-guide-elem]');
-  if (guideElemBtn) { guideElementFilter = guideElemBtn.dataset.guideElem; fieldGuide(true); return; }
   const codexTabBtn = event.target.closest('[data-codex-tab]');
   if (codexTabBtn) { codexSection = codexTabBtn.dataset.codexTab; collectionBook(true); return; }
   const field = event.target.closest('[data-guide-map]');
   if (field) { closeModal(); switchMap(field.dataset.guideMap); }
   const bounty = event.target.closest('[data-bounty]');
   if (bounty && issue({type:'bounty-' + bounty.dataset.bounty,id:bounty.dataset.id},{quiet:true})) bountyBoard();
+  const rackInspect=event.target.closest('[data-rack-inspect]');
+  if (rackInspect) { rackItem=rackInspect.dataset.rackInspect; revealStationPreview('rack-item-preview',shopRackPreview(rackItem),rackInspect,'[data-rack-inspect]'); return; }
+  const bagInspect=event.target.closest('[data-bag-inspect]');
+  if (bagInspect) { bagInspectUid=bagInspect.dataset.bagInspect; revealStationPreview('bag-item-preview',bagItemPreview(bagActiveCharacter(),bagInspectUid),bagInspect,'[data-bag-inspect]'); return; }
+  const pageControl=event.target.closest('[data-station-page]');
+  if (pageControl) {
+    const page=Number(pageControl.dataset.page);
+    if (!Number.isInteger(page) || page<0) return;
+    if (pageControl.dataset.stationPage==='trade') { tradePage=page; html('trade-in-results',tradeInResults()); }
+    if (pageControl.dataset.stationPage==='bag') { bagPage=page; bag(); }
+    return;
+  }
+  const bagMode=event.target.closest('[data-bag-station]');
+  if (bagMode && ['equipment','refining','cards'].includes(bagMode.dataset.bagStation)) {
+    bagStation=bagMode.dataset.bagStation; bagPage=0; bag(); return;
+  }
   const shopSlotButton = event.target.closest('[data-shop-slot]');
   if (shopSlotButton) { shopSlot = shopSlotButton.dataset.shopSlot; shop(); }
+  const guildSection = event.target.closest('[data-guild-section]');
+  if (guildSection) {
+    (guildSection.dataset.guildSection === 'roster' ? guildPanel : playerGuildPanel)();
+    $('modal-body').scrollTop=0;
+    modal.querySelector('[data-guild-section][aria-pressed="true"]')?.focus({preventScroll:true});
+    return;
+  }
   const guildLogo = event.target.closest('[data-guild-logo]');
   if (guildLogo && issue({ type: 'guild-logo', logo: guildLogo.dataset.guildLogo || null }, { quiet: true })) { guildPanel(); return; }
   if (event.target.closest('[data-guild-quest-claim]') && issue({ type: 'guild-quest-claim' }, { quiet: true })) { toast('Expedition reward claimed.'); guildPanel(); return; }
@@ -2978,9 +3090,9 @@ document.addEventListener('click', event => {
   }
   const equip = event.target.closest('[data-equip]'); if (equip && issue({ type: 'equip', item: equip.dataset.equip, card: equip.dataset.card || null, rank:Number(equip.dataset.rank) })) equipment();
   const bagChar = event.target.closest('[data-bag-char]');
-  if (bagChar) { setSelection(bagChar.dataset.bagChar); bag(); return; }
+  if (bagChar) { setSelection(bagChar.dataset.bagChar); bagPage=0; bagInspectUid=''; bag(); return; }
   const bagFilterBtn = event.target.closest('[data-bag-slot-filter]');
-  if (bagFilterBtn) { bagSlotFilter = bagFilterBtn.dataset.bagSlotFilter; bag(); return; }
+  if (bagFilterBtn) { bagSlotFilter = bagFilterBtn.dataset.bagSlotFilter; bagPage=0; bag(); return; }
   const bagEquipBtn = event.target.closest('[data-bag-equip-uid]');
   if (bagEquipBtn) {
     const uid = bagEquipBtn.dataset.bagEquipUid, slot = bagEquipBtn.dataset.bagSlot;
@@ -2998,7 +3110,7 @@ document.addEventListener('click', event => {
   if (event.target.closest('[data-open-bag]')) { bag(); return; }
   if (event.target.closest('[data-bag-equipment]')) {
     if (selectedCharacters().length !== 1 && state.characters[0]) setSelection(state.characters[0].id);
-    closeModal(); equipment(); return;
+    equipment(); return;
   }
 
   const modalAction = event.target.closest('[data-modal-action]')?.dataset.modalAction;
@@ -3062,6 +3174,9 @@ document.addEventListener('focusout', event => {
   if ($('inspector').contains(event.target) && !$('inspector').contains(event.relatedTarget)) queueMicrotask(renderUI);
 });
 document.addEventListener('input', event => {
+  if (event.target.id==='trade-in-query') {
+    tradeQuery=event.target.value; tradePage=0; html('trade-in-results',tradeInResults()); return;
+  }
   const key = event.target.dataset.tacticsKey;
   if (key && key !== 'autoSkill') event.target.parentElement.querySelector('output').value = event.target.value + '%';
   if (event.target.id === 'auto-range') $('auto-range-output').value = event.target.value + ' units';
@@ -3096,7 +3211,7 @@ if ($('sidebar-toggle')) {
 }
 $('gm-button').hidden = !gmEnabled;
 $('gm-button').onclick = openGmConsole;
-$('recruit-button').onclick = recruit; $('settings-button').onclick = settings; $('bag-button').onclick = bag; $('guide-button').onclick = fieldGuide; $('bounty-button').onclick = bountyBoard; $('book-button').onclick = collectionBook; $('pets-button').onclick = petsModal; $('guild-button').onclick = guildPanel; $('storage-button').onclick = storage; $('world-button').onclick = () => worldOverview();
+$('recruit-button').onclick = recruit; $('settings-button').onclick = settings; $('bag-button').onclick = bag; $('guide-button').onclick = fieldGuide; $('bounty-button').onclick = bountyBoard; $('book-button').onclick = collectionBook; $('pets-button').onclick = petsModal; $('guild-button').onclick = playerGuildPanel; $('storage-button').onclick = storage; $('world-button').onclick = () => worldOverview();
 $('modal-close').onclick = closeModal;
 $('save-button').onclick = async () => { persist(); await syncCloudSave(true); toast(saveError ? 'Export your save to preserve progress.' : 'Saved.'); };
 $('zoom-in').onclick = () => { renderer.zoom(1.18); renderUI(); }; $('zoom-out').onclick = () => { renderer.zoom(1 / 1.18); renderUI(); };

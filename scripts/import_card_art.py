@@ -47,6 +47,9 @@ CARDS_SOURCE.update(json.loads((ROOT / 'scripts/roster-card-sources.json').read_
 # Genuine RO 24x24 icons for consumables, refinement ores, and monster drops
 SUPPLY_ICONS = {
     501: 'Red Potion',
+    502: 'Orange Potion',
+    503: 'Yellow Potion',
+    504: 'White Potion',
     505: 'Blue Potion',
     984: 'Oridecon',
     985: 'Elunium',

@@ -642,6 +642,33 @@
       "pngBytes": 409
     },
     {
+      "roId": 502,
+      "name": "Orange Potion",
+      "file": "502.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/502.png",
+      "pngSha256": "91957ebce49a216f9a0f872a2aa8e157d38950889c1efd13d5f52378889f04b7",
+      "pngBytes": 420
+    },
+    {
+      "roId": 503,
+      "name": "Yellow Potion",
+      "file": "503.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/503.png",
+      "pngSha256": "1b3d3ec588cec7f6049beebb5cae42769d66882635fc0191e84c4ac14cad93a4",
+      "pngBytes": 436
+    },
+    {
+      "roId": 504,
+      "name": "White Potion",
+      "file": "504.png",
+      "repository": "nadesh52/ragnarok-asset",
+      "source": "icon/504.png",
+      "pngSha256": "8aee4042a41181179344e551580de3225fee5e79278ee2f0f06dd970f7b25419",
+      "pngBytes": 427
+    },
+    {
       "roId": 505,
       "name": "Blue Potion",
       "file": "505.png",
@@ -803,6 +830,9 @@
     "1015": "/assets/item-icons/1015.png",
     "6223": "/assets/item-icons/6223.png",
     "6224": "/assets/item-icons/6224.png",
-    "7101": "/assets/item-icons/7101.png"
+    "7101": "/assets/item-icons/7101.png",
+    "502": "/assets/item-icons/502.png",
+    "503": "/assets/item-icons/503.png",
+    "504": "/assets/item-icons/504.png"
   }
 }

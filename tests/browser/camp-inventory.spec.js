@@ -1,0 +1,48 @@
+import {test,expect} from '@playwright/test';
+import {createGame} from '../../src/sim.js';
+import {encodeSave} from '../../src/persistence.js';
+
+for (const width of [1440,390]) test(`Camp racks stay fixed and Personal Bag can refine on a ${width}px viewport`,async({page})=>{
+  await page.setViewportSize({width,height:844});
+  const fixture=createGame(41); fixture.inventory.zeny=300;fixture.inventory.items.phracon=3;fixture.inventory.cards.skeleton=1;
+  const knife=fixture.inventory.gearItems.find(item=>item.itemId==='knife').uid;
+  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(fixture));
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  if(width<=390) await page.getByRole('button',{name:'Open camp merchant'}).click();
+  else await page.locator('[data-action="merchant"]').click();
+  await expect(page.getByText('Personal Purse',{exact:true})).toBeVisible();
+  const cards=page.locator('.camp-rack-item');
+  const heights=()=>cards.evaluateAll(items=>[...new Set(items.map(item=>item.offsetHeight))]);
+  const sizes=await heights();expect(sizes).toHaveLength(1);
+  await cards.first().locator('[data-rack-inspect]').click();
+  await expect(page.locator('#rack-item-preview')).toContainText('Price:');
+  expect(await heights()).toEqual(sizes);
+  const trades=page.locator('#trade-in-results [data-gear-sell]');
+  await expect(trades).toHaveCount(8);
+  await page.locator('#trade-in-results [data-station-page="trade"]').last().click();
+  await expect(page.locator('#trade-in-results .station-pages span')).toContainText('9–');
+  await page.locator('#trade-in-query').fill('Cotton Shirt');
+  await expect(trades).toHaveCount(2);
+  await page.locator('#trade-in-query').fill('unmatched piece');
+  await expect(page.locator('#trade-in-results')).toContainText('No equipment matches');
+  await page.locator('#modal [data-hub-tab="bag"]').click();
+  await expect(page.locator('#modal-title')).toHaveText('Personal Bag');
+  await expect(page.locator('.bag-gear-card')).toHaveCount(8);
+  await page.locator(`[data-bag-inspect="${knife}"]`).click();
+  await expect(page.locator('#bag-item-preview')).toContainText('Refinement: +0');
+  await page.locator('[data-bag-station="cards"]').click();
+  await expect(page.locator('.ro-card-tile')).toHaveCount(1);
+  await expect(page.locator('.ro-card-tile')).toContainText('Archer Skeleton Card');
+  await page.locator('[data-bag-station="refining"]').click();
+  const refine=page.locator(`[data-refine-gear="${knife}"]`);
+  await expect(refine).toContainText('100%');await refine.click();
+  const read=()=>page.evaluate(uid=>{
+    const s=JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state;
+    return [s.inventory.zeny,s.inventory.items.phracon,s.inventory.gearItems.find(item=>item.uid===uid).refine];
+  },knife);
+  await expect.poll(read).toEqual([250,2,1]);
+  await expect(page.locator('[data-bag-station="refining"]')).toHaveAttribute('aria-pressed','true');
+  expect(await page.locator('#modal-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  expect(errors).toEqual([]);
+});

@@ -1,3 +1,5 @@
+import {accountGuildRoute} from './account-guilds.js';
+
 // Ragna Tactics account + cloud-save API (Cloudflare Worker + D1).
 //
 // Deploy with:  wrangler d1 create ragna-tactics-db   (once)
@@ -176,6 +178,11 @@ export default {
 
     try {
       if (path === '/health' && request.method === 'GET') return json({ ok: true }, 200, headers);
+
+      if (path === '/guild') {
+        const user = await userForToken(db, bearerToken(request));
+        return accountGuildRoute(request, db, user, json, headers);
+      }
 
       if (path === '/auth/register' && request.method === 'POST') {
         const { username, password, email } = await readJson(request);

@@ -6,6 +6,7 @@ const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
 const number = value => Number(value).toLocaleString();
 const GRADES = { common:'var(--text-secondary)', rare:'var(--green)', epic:'var(--accent)', legendary:'var(--zeny-ink)' };
 const EGG = '<svg viewBox="0 0 24 28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5C7.2 2.5 3.5 10 3.5 16.5 3.5 22 7.3 25.5 12 25.5s8.5-3.5 8.5-9C20.5 10 16.8 2.5 12 2.5z"/><path d="M6.5 15l3-2 2.5 2.5 2.8-2.5 2.7 2"/></svg>';
+const PETS_PER_PAGE = 8;
 const PANELS = [['companions','Companions'],['kennel','Kennel'],['incubator','Incubator'],['fusion','Fusion']];
 const options = (entries, selected) => entries.map(([value,label]) =>
   `<option value="${esc(value)}" ${value === selected ? 'selected' : ''}>${esc(label)}</option>`).join('');
@@ -24,7 +25,10 @@ export function petSanctuaryMarkup(state, sprites, selection) {
   const atCamp = characters.filter(c => !c.mapId);
   const owner = atCamp.find(c => c.id === selection.owner) || atCamp[0];
   const eligible = pets.filter(p => grade === 'all' || p.grade === grade);
-  const selected = eligible.find(p => p.uid === selection.pet) || eligible[0];
+  const pageCount = Math.max(1, Math.ceil(eligible.length / PETS_PER_PAGE));
+  const page = Math.min(pageCount - 1, Math.max(0, Math.trunc(Number(selection.page)) || 0));
+  const visible = eligible.slice(page * PETS_PER_PAGE, (page + 1) * PETS_PER_PAGE);
+  const selected = visible.find(p => p.uid === selection.pet) || visible[0];
   const bonded = characters.filter(c => c.pet);
   const totalEggs = PET_GRADES.reduce((acc,g) => acc + (eggs[g] || 0),0);
   const art = (pet, opts='') => `<img src="${esc(sprites.monsterPortrait(pet.species))}" alt="" ${opts}>`;
@@ -48,11 +52,17 @@ export function petSanctuaryMarkup(state, sprites, selection) {
       <span class="tiny muted">${number(eligible.length)} / ${number(pets.length)} in kennel</span>
     </div>
     ${pets.length ? (eligible.length ? `<div class="sanctuary-kennel-layout">
-      <div class="sanctuary-pet-list" role="group" aria-label="Stored companions">${eligible.map(pet=>`
+      <div class="sanctuary-kennel-collection"><div class="sanctuary-pet-list" role="group" aria-label="Stored companions">${visible.map(pet=>`
         <button type="button" class="sanctuary-pet-option" data-pet-preview="${esc(pet.uid)}" aria-pressed="${pet===selected}">
           ${art(pet,'loading="lazy"')}
           <span><strong>${esc(speciesName(pet))}</strong><small>${esc(PET_GRADE_INFO[pet.grade].name)}</small></span>
         </button>`).join('')}</div>
+        ${pageCount > 1 ? `<nav class="sanctuary-pager" aria-label="Kennel pages">
+          <button type="button" data-pet-page="${page - 1}" ${page === 0 ? 'disabled' : ''} aria-label="Previous kennel page">‹</button>
+          <span>Page ${page + 1} of ${pageCount}</span>
+          <button type="button" data-pet-page="${page + 1}" ${page === pageCount - 1 ? 'disabled' : ''} aria-label="Next kennel page">›</button>
+        </nav>` : ''}
+      </div>
       <article class="sanctuary-pet-preview" aria-label="Selected companion">
         <div class="sanctuary-preview-art">${art(selected)}</div>
         <h4>${esc(petName(selected))}</h4>
