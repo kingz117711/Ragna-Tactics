@@ -1,0 +1,343 @@
+{
+  "origin": "ragna-tactics-synthesized-skill-cues",
+  "sourceInputs": [],
+  "sampleRate": 22050,
+  "assets": [
+    {
+      "skill": "ac_owl",
+      "file": "ac_owl.wav",
+      "bytes": 12612,
+      "sha256": "b93597409d5e9278d52b81b90778015a12100fd40fb93ea87e18bd5d14e0a9cd",
+      "durationSeconds": 0.284989
+    },
+    {
+      "skill": "holy_light",
+      "file": "holy_light.wav",
+      "bytes": 27606,
+      "sha256": "3bff510ca4f4512495a252a88d63213622bab5ed6019a98ab15bb376fc805b69",
+      "durationSeconds": 0.624989
+    },
+    {
+      "skill": "th_throw_stone",
+      "file": "th_throw_stone.wav",
+      "bytes": 16582,
+      "sha256": "043809939b8d561432fadc0d35447b9563d340c1a6b59e743c89f1f607e0d15d",
+      "durationSeconds": 0.375011
+    },
+    {
+      "skill": "pierce",
+      "file": "pierce.wav",
+      "bytes": 13274,
+      "sha256": "2cf7337ffd7b67e3b503212dacf1046f8dd34ae59f181a97793753acf4291926",
+      "durationSeconds": 0.3
+    },
+    {
+      "skill": "rune_mastery",
+      "file": "rune_mastery.wav",
+      "bytes": 22756,
+      "sha256": "ac41acd98fa9aa71a3c42c2c9a18598af6f2f8f593a13d907b9c61d98b771586",
+      "durationSeconds": 0.515011
+    },
+    {
+      "skill": "shield_charge",
+      "file": "shield_charge.wav",
+      "bytes": 16140,
+      "sha256": "35ac0ce6a554c9a33d4c13c0fcb1cdf7393bc499f4eb0e514769bc36366fe706",
+      "durationSeconds": 0.364989
+    },
+    {
+      "skill": "divine_protection_crusader",
+      "file": "divine_protection_crusader.wav",
+      "bytes": 29238,
+      "sha256": "f53aacfa131cc596339386611c27180541cd5700beb658bd8cfa411ba1f8ba94",
+      "durationSeconds": 0.661995
+    },
+    {
+      "skill": "devotion",
+      "file": "devotion.wav",
+      "bytes": 38190,
+      "sha256": "df993098d4b2c020e4cfe0ee46d5a0c9fc51ca01f42ea644666df60c57c0c962",
+      "durationSeconds": 0.864989
+    },
+    {
+      "skill": "basilica",
+      "file": "basilica.wav",
+      "bytes": 39954,
+      "sha256": "787dae6ec5a269d24668bcf3dc1b33cffb403ed6903d2e3c33af1ef70b7fe9b2",
+      "durationSeconds": 0.904989
+    },
+    {
+      "skill": "comet",
+      "file": "comet.wav",
+      "bytes": 35986,
+      "sha256": "41a8c088cb591f70d8bedee87f8a5577d2c15096a82204cafff5a729196dffc5",
+      "durationSeconds": 0.815011
+    },
+    {
+      "skill": "cast_cancel",
+      "file": "cast_cancel.wav",
+      "bytes": 10672,
+      "sha256": "c699ae2187847a388f529fd0a2a3b0805b052ddd4433019e1525cbd811fee287",
+      "durationSeconds": 0.240998
+    },
+    {
+      "skill": "dispell",
+      "file": "dispell.wav",
+      "bytes": 18080,
+      "sha256": "ada53b280a7bda2fe78b028c049e3aae47c7847f6008010e56f0a5f068a277e9",
+      "durationSeconds": 0.40898
+    },
+    {
+      "skill": "magnetic_earth",
+      "file": "magnetic_earth.wav",
+      "bytes": 23196,
+      "sha256": "01fd322ec2ff1b329b48baf8154e896e049a4972e7343083917a73552996529a",
+      "durationSeconds": 0.524989
+    },
+    {
+      "skill": "double_casting",
+      "file": "double_casting.wav",
+      "bytes": 20992,
+      "sha256": "ff8e4e3cf4e3376acb17b3ec800349f94e31763493778a9c1c11e4910f2ae229",
+      "durationSeconds": 0.475011
+    },
+    {
+      "skill": "ankle_snare",
+      "file": "ankle_snare.wav",
+      "bytes": 12084,
+      "sha256": "cf1a2d9630c1f6c4a41b56fcec876f2fdbb1fcbead4af5c6433168dae81d76a3",
+      "durationSeconds": 0.273016
+    },
+    {
+      "skill": "aimed_bolt",
+      "file": "aimed_bolt.wav",
+      "bytes": 17022,
+      "sha256": "5c4ca69cf8430561904de9f1670d6e01d3afca81a25cbceac83d98981510c64c",
+      "durationSeconds": 0.384989
+    },
+    {
+      "skill": "mado_gear",
+      "file": "mado_gear.wav",
+      "bytes": 21874,
+      "sha256": "48ac622d6f3f291fece4024be1fd4c1b032bf9b87cbda6f66ecb154eaa1f66b1",
+      "durationSeconds": 0.495011
+    },
+    {
+      "skill": "dark_illusion",
+      "file": "dark_illusion.wav",
+      "bytes": 13494,
+      "sha256": "2c3b4ae97fa05c92cd903d8fc573fc48b2f8f4e9685ba7e5f17ba26a0d3577de",
+      "durationSeconds": 0.304989
+    },
+    {
+      "skill": "venom_impression",
+      "file": "venom_impression.wav",
+      "bytes": 18786,
+      "sha256": "33958ef1eafca68fc244f67fef14b195f53136118d07f67751a7aa4529f065c8",
+      "durationSeconds": 0.424989
+    },
+    {
+      "skill": "cross_impact",
+      "file": "cross_impact.wav",
+      "bytes": 13362,
+      "sha256": "22c83c8cc0c8c3f9278c17a23ea3794cfa215b03b74cedd381363f772c73e7cb",
+      "durationSeconds": 0.301995
+    },
+    {
+      "skill": "rolling_cutter",
+      "file": "rolling_cutter.wav",
+      "bytes": 17772,
+      "sha256": "f19ec14eaef3d0edb23a0ab41618f0d61ecee1b52ab8acb67102a428566753c1",
+      "durationSeconds": 0.401995
+    },
+    {
+      "skill": "cross_ripper_slasher",
+      "file": "cross_ripper_slasher.wav",
+      "bytes": 26636,
+      "sha256": "162e2337bdb58ea75de66bd45de6b7d00be98d88efa06fb81d106c1aaa8620ed",
+      "durationSeconds": 0.602993
+    },
+    {
+      "skill": "raid",
+      "file": "raid.wav",
+      "bytes": 16802,
+      "sha256": "9252df9f4f7fd64e22a6af6751bad2279fcc6acd9b19811c77a670b2add698a0",
+      "durationSeconds": 0.38
+    },
+    {
+      "skill": "triangle_shot",
+      "file": "triangle_shot.wav",
+      "bytes": 20198,
+      "sha256": "eeebb6b4143a86ff099a87965ed02064da886c6ff7ebd788b22aae3ec38b1ec7",
+      "durationSeconds": 0.457007
+    },
+    {
+      "skill": "full_strip",
+      "file": "full_strip.wav",
+      "bytes": 17816,
+      "sha256": "02c4a8aadedd38518dd9e841427fc6cfa1bc135f487e8acaeb6da660fb39d00d",
+      "durationSeconds": 0.402993
+    },
+    {
+      "skill": "dissonance",
+      "file": "dissonance.wav",
+      "bytes": 20550,
+      "sha256": "72f9c26caf81392442300c40993c13b1e316678a52f1550d3a09aede393357e2",
+      "durationSeconds": 0.464989
+    },
+    {
+      "skill": "tarot_card",
+      "file": "tarot_card.wav",
+      "bytes": 25842,
+      "sha256": "a829b6911aaf7d3c54bd204915d1cf1d8786b9570f8183e9fb0743d105237008",
+      "durationSeconds": 0.584989
+    },
+    {
+      "skill": "echo_song",
+      "file": "echo_song.wav",
+      "bytes": 32458,
+      "sha256": "2c3f2f14369152cd8298c48772c89a33e891361fbae844731b650553d7adacc8",
+      "durationSeconds": 0.735011
+    },
+    {
+      "skill": "slinging_arrow",
+      "file": "slinging_arrow.wav",
+      "bytes": 17022,
+      "sha256": "8f2be6e82dca2b2a990049cb702f3f6dd5bdf099cf3328a9078c4bd43d5a69c2",
+      "durationSeconds": 0.384989
+    },
+    {
+      "skill": "ugly_dance",
+      "file": "ugly_dance.wav",
+      "bytes": 25842,
+      "sha256": "69b8163a00476439c19ae493b917f17ac4e6e851e373014a7edcb082c19f9761",
+      "durationSeconds": 0.584989
+    },
+    {
+      "skill": "swing_dance",
+      "file": "swing_dance.wav",
+      "bytes": 39072,
+      "sha256": "08bffce4064760be56e57ca35e667315279e5d5304d1c48acc114f28fc872424",
+      "durationSeconds": 0.884989
+    },
+    {
+      "skill": "acid_terror",
+      "file": "acid_terror.wav",
+      "bytes": 26064,
+      "sha256": "7e7688fe652cca54b97d4b2be4329d3ed374045ad7848e174fea3a4bdfeac653",
+      "durationSeconds": 0.590023
+    },
+    {
+      "skill": "demonstration",
+      "file": "demonstration.wav",
+      "bytes": 33340,
+      "sha256": "16127d6ca7d6f3bb46c15971c677f2a3de5db39f066ddbb3cdceeb63bfdfd38b",
+      "durationSeconds": 0.755011
+    },
+    {
+      "skill": "summon_flora",
+      "file": "summon_flora.wav",
+      "bytes": 31576,
+      "sha256": "05cda13c906448f939d50d6549f97dc84f8e0b626e86e73e36135723b5751909",
+      "durationSeconds": 0.715011
+    },
+    {
+      "skill": "cart_tornado",
+      "file": "cart_tornado.wav",
+      "bytes": 22756,
+      "sha256": "7afca95243f67bd97b815b7244218c882050a44d0769285359b05ae1f646ae6a",
+      "durationSeconds": 0.515011
+    },
+    {
+      "skill": "cart_boost",
+      "file": "cart_boost.wav",
+      "bytes": 22006,
+      "sha256": "9a598c64bd2d0c5d9835938f0b5cb815d01103fd5135c80a76d3aa610633ea19",
+      "durationSeconds": 0.498005
+    },
+    {
+      "skill": "cart_cannon",
+      "file": "cart_cannon.wav",
+      "bytes": 22976,
+      "sha256": "cbceb8951c897741018d8dad79f9a0646e4828c2e17a7a99e76760e4c6ebff2a",
+      "durationSeconds": 0.52
+    },
+    {
+      "skill": "tiger_knuckle",
+      "file": "tiger_knuckle.wav",
+      "bytes": 17904,
+      "sha256": "e4386baa402850036ac96226c0de745c1bb4629039f3bce7ae63f4aca667e87e",
+      "durationSeconds": 0.404989
+    },
+    {
+      "skill": "tk_kick",
+      "file": "tk_kick.wav",
+      "bytes": 13186,
+      "sha256": "399d7f51ab4b1ecfffe1a3d8e45dd807c0e86a97415ca5fe1170ab54f520e005",
+      "durationSeconds": 0.298005
+    },
+    {
+      "skill": "tk_roundhouse",
+      "file": "tk_roundhouse.wav",
+      "bytes": 16626,
+      "sha256": "38e7cc0dcd729b1935b0823e4cc83651a603666e238f21197f029bc49520a2c9",
+      "durationSeconds": 0.376009
+    },
+    {
+      "skill": "gunslinger_pistol",
+      "file": "gunslinger_pistol.wav",
+      "bytes": 11290,
+      "sha256": "0c989db0157e81c3d9c1260a9fb914961020966a6c441f81dd2d6d8c8db970a5",
+      "durationSeconds": 0.255011
+    },
+    {
+      "skill": "sn_bolt",
+      "file": "sn_bolt.wav",
+      "bytes": 16140,
+      "sha256": "3293ba95c24678affb7e543379dba184c4c614463756bffc5ae64ed264fd0f14",
+      "durationSeconds": 0.364989
+    },
+    {
+      "skill": "sn_heal",
+      "file": "sn_heal.wav",
+      "bytes": 23064,
+      "sha256": "990a7984a604476e2526854b6113760b823fbf2b3259d6eef17f9ceb0e3b6ec1",
+      "durationSeconds": 0.521995
+    },
+    {
+      "skill": "gun_tracking",
+      "file": "gun_tracking.wav",
+      "bytes": 28930,
+      "sha256": "65a87eab9905e62781c8d96d0b2579f81637a572addf0db4f4d2aacf3d71e6a2",
+      "durationSeconds": 0.655011
+    },
+    {
+      "skill": "ninja_kagebunshin",
+      "file": "ninja_kagebunshin.wav",
+      "bytes": 21874,
+      "sha256": "4ea497c9de6fa8bd0ee857fff3b66c91b2c1ac4298a8c74764f03b225307de89",
+      "durationSeconds": 0.495011
+    },
+    {
+      "skill": "tk_counter",
+      "file": "tk_counter.wav",
+      "bytes": 17596,
+      "sha256": "cd0eb2c6549299aa4bec9d48f4f1a23f0cf887d4e164282ea1f214b838828e85",
+      "durationSeconds": 0.398005
+    },
+    {
+      "skill": "sl_eske",
+      "file": "sl_eske.wav",
+      "bytes": 23372,
+      "sha256": "80acd8d17a9ccaf108f11de9af77d37ba0d74158ae019ced06164451ae1e1059",
+      "durationSeconds": 0.52898
+    },
+    {
+      "skill": "sr_soulcollect",
+      "file": "sr_soulcollect.wav",
+      "bytes": 35104,
+      "sha256": "a962415d59d76b7f502910ad034bc059a1eb9b742eadf0900ed966b6ea852eda",
+      "durationSeconds": 0.795011
+    }
+  ]
+}

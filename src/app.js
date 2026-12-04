@@ -1,4 +1,4 @@
-import { combatAudio, hasCombatAudio } from './ro-combat-audio.js';
+import { combatAudio, hasCombatAudio, hasBorrowedCombatAudio, hasOriginalCombatAudio, hasSynthesizedCombatAudio } from './ro-combat-audio.js';
 import {NATIVE_SKILLS,nativeFxCue} from './ro-skill-vfx.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
@@ -3349,7 +3349,8 @@ function mountFxPlaytest(){
     reset();
     if(!cue){
       if(!hasCombatAudio(id))return;
-      caption.textContent=(SKILLS[id]?.name??id)+' · original client audio; no verified artwork yet.';
+      const source=hasBorrowedCombatAudio(id)?'borrowed client audio':hasOriginalCombatAudio(id)?'original client audio':hasSynthesizedCombatAudio(id)?'synthesized Ragna Tactics audio':'custom Ragna Tactics audio';
+      caption.textContent=(SKILLS[id]?.name??id)+' · '+source+'; no verified artwork yet.';
       void combatAudio.unlock().then(()=>combatAudio.play(id));
       return;
     }

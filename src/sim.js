@@ -2210,7 +2210,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       const native=nativeSkill(def.id)?.recipient ? nativeFxCue(def.id,c,ally) : null;
       effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal', native?null:def.fx, native);
     }
-    finishCast(s, c, def, rank, cost, def.id === 'first_aid' ? 'idle' : 'attack');
+    finishCast(s, c, def, rank, cost, def.id === 'first_aid' ? 'idle' : 'attack', def.id==='potion_pitcher'?recipients[0]:null);
     return true;
   }
   if (def.shape === 'buff' || def.shape === 'summon') {

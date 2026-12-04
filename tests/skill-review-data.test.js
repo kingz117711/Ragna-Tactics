@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JOBS,SKILLS} from '../src/data.js';
 import {nativeSkill} from '../src/ro-skill-vfx.js';
-import {hasBorrowedCombatAudio,hasCombatAudio,hasOriginalCombatAudio} from '../src/ro-combat-audio.js';
+import {hasBorrowedCombatAudio,hasCombatAudio,hasOriginalCombatAudio,hasSynthesizedCombatAudio} from '../src/ro-combat-audio.js';
 import {customSkillFx} from '../src/custom-skill-fx.js';
 import {customCombatAudioCatalog} from '../src/custom-combat-audio.js';
 import {reviewJobs,reviewSkillsForJob,reviewSkill,AUXILIARY_JOB} from '../src/skill-review-data.js';
@@ -13,12 +13,17 @@ test('review includes the full learnable catalog and consumes runtime coverage',
   assert.deepEqual([...new Set(classes.flatMap(x=>reviewSkillsForJob(x.id,true).map(row=>row.id)))].sort(),Object.keys(SKILLS).sort());
   for(const id of Object.keys(SKILLS)){
     const row=reviewSkill(id);
-    assert.equal(row.visual==='native',Boolean(nativeSkill(id)),id);
-    assert.equal(row.visual==='custom',!nativeSkill(id)&&Boolean(customSkillFx(id)),id);
+    const distinct={blitz_beat:'companion',falcon_assault:'companion',warg_strike:'companion',cross_ripper_slasher:'reuse',swing_dance:'adapted',tk_counter:'adapted',edp:'state'}[id];
+    if(distinct) assert.equal(row.visual,distinct,id);
+    else if(nativeSkill(id)) assert.equal(row.visual,'native',id);
+    else if(customSkillFx(id)) assert.equal(row.visual,'custom',id);
+    else assert.equal(row.visual,'intrinsic',id);
+    assert.equal(row.gap,false,id);
     assert.equal(row.audio==='native',hasOriginalCombatAudio(id),id);
     assert.equal(row.audio==='borrowed',hasBorrowedCombatAudio(id),id);
-    assert.equal(hasCombatAudio(id),['native','custom','borrowed'].includes(row.audio),id);
+    assert.equal(hasCombatAudio(id),['native','custom','borrowed','synthesized'].includes(row.audio),id);
     assert.equal(row.audio==='custom',Object.hasOwn(customCombatAudioCatalog,id),id);
+    assert.equal(row.audio==='synthesized',hasSynthesizedCombatAudio(id),id);
   }
 });
 test('missing, fallback, original, borrowed and intrinsically silent rows remain distinct',()=>{
@@ -45,7 +50,8 @@ test('custom visuals and audio agree on every explicitly authored game-only skil
     assert.equal(hasCombatAudio(id),true);
   }
   for(const id of ['comet','cross_impact','cart_cannon']){
-    assert.equal(reviewSkill(id).audio,'missing');
-    assert.equal(hasCombatAudio(id),false);
+    assert.equal(reviewSkill(id).audio,'synthesized');
+    assert.equal(hasOriginalCombatAudio(id),false);
+    assert.equal(hasCombatAudio(id),true);
   }
 });

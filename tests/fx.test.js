@@ -1,3 +1,4 @@
+import {customSkillFx} from '../src/custom-skill-fx.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MAPS, SKILLS, FX_IDS } from '../src/data.js';
@@ -47,7 +48,7 @@ test('the starting World Gate has a hittable target and a distinct activation pu
 test('every skill catalog entry names a flourish the renderer knows', () => {
   assert.ok(FX_IDS.length >= Object.keys(SKILLS).reduce((set, id) => set.add(SKILLS[id].fx), new Set()).size);
   for (const [id, def] of Object.entries(SKILLS)) {
-    assert.ok(FX_IDS.includes(def.fx), `${id} uses a known flourish (${def.fx})`);
+    assert.ok(FX_IDS.includes(def.fx)||customSkillFx(id), `${id} uses a known flourish (${def.fx})`);
     assert.ok(def.name && def.text, `${id} has readable copy`);
     assert.ok(def.maxRank >= 1 && def.unlock.length === def.maxRank);
     assert.ok(def.sp > 0 && def.cooldown > 0);

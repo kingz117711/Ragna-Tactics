@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import verifiedSkills from '../src/ro-combat-audio-catalog.json' with {type:'json'};
-import { combatAudioFiles, combatAudioCue, hasBorrowedCombatAudio, hasCombatAudio, hasOriginalCombatAudio, RoCombatAudio } from '../src/ro-combat-audio.js';
+import { combatAudioFiles, combatAudioCue, hasBorrowedCombatAudio, hasCombatAudio, hasOriginalCombatAudio, hasSynthesizedCombatAudio, RoCombatAudio } from '../src/ro-combat-audio.js';
 
 test('combat recordings are verified client RIFF/WAVE files', () => {
   const asset = name => new URL('../public/assets/ro-combat-audio/' + name, import.meta.url);
@@ -61,8 +61,11 @@ test('advanced skill audio uses the original mapped client cues, not look-alike 
   assert.equal(verifiedSkills.sonic_blow.samples[1].legacy, true);
   for (const sound of ['dragon_breath','ignition_break','sonic_blow'])
     assert.equal(combatAudioCue({mapId:'field',kind:'skill',sound},'field'),sound);
-  for (const sound of ['comet','cross_impact'])
-    assert.equal(combatAudioCue({mapId:'field',kind:'skill',sound},'field'),null);
+  for (const sound of ['comet','cross_impact']) {
+    assert.equal(hasOriginalCombatAudio(sound),false);
+    assert.equal(hasSynthesizedCombatAudio(sound),true);
+    assert.equal(combatAudioCue({mapId:'field',kind:'skill',sound},'field'),sound);
+  }
 });
 
 test('observe drains effects once, even when offscreen or transitioning', () => {
@@ -171,7 +174,7 @@ test('Thief plays Poison, Detoxify and Hiding originals without fabricating unve
   assert.deepEqual(files('envenom'),['_poison.wav']);
   assert.deepEqual(files('detoxify'),['ef_detoxication.wav']);
   assert.deepEqual(files('hiding'),['ef_bash.wav']);
-  for (const id of ['steal','double_attack','th_throw_stone','sand_attack'])
+  for (const id of ['steal','double_attack','sand_attack'])
     assert.equal(hasCombatAudio(id),false,id);
 });
 
@@ -208,5 +211,46 @@ test('Blessing and Angelus audio only follow the explicit cast, not recipient ar
     const fx={mapId:'field',kind:'skill',nativeFx:{id}};
     assert.equal(combatAudioCue(fx,'field'),null);
     assert.equal(combatAudioCue({...fx,sound:id},'field'),id==='blessing_priest'?'blessing':id);
+  }
+});
+
+test('the full active roster distinguishes synthesized cues, shared originals, borrowings and contextual Blind', async () => {
+  const {SKILLS,isActiveSkill}=await import('../src/data.js');
+  const {reviewSkill}=await import('../src/skill-review-data.js');
+  const catalog=(await import('../src/synthesized-skill-audio.json',{with:{type:'json'}})).default;
+  const audioRoot=new URL('../public/assets/ro-combat-audio/synthesized/',import.meta.url);
+  const manifest=JSON.parse(readFileSync(new URL('manifest.json',audioRoot)));
+  assert.deepEqual(manifest.sourceInputs,[]);
+  assert.deepEqual(Object.keys(catalog),manifest.assets.map(a=>a.skill));
+  assert.equal(new Set(manifest.assets.map(a=>a.sha256)).size,manifest.assets.length);
+  for(const {skill,file,bytes,sha256,durationSeconds} of manifest.assets){
+    assert.ok(isActiveSkill(skill),skill);
+    assert.equal(hasSynthesizedCombatAudio(skill),true,skill);
+    assert.equal(hasOriginalCombatAudio(skill),false,skill);
+    assert.equal(reviewSkill(skill).audio,'synthesized',skill);
+    const wav=readFileSync(new URL(file,audioRoot));
+    assert.equal(wav.length,bytes);
+    assert.equal(createHash('sha256').update(wav).digest('hex'),sha256);
+    assert.equal(wav.toString('ascii',0,4),'RIFF');
+    assert.equal(wav.toString('ascii',8,12),'WAVE');
+    assert.equal(wav.readUInt32LE(24),manifest.sampleRate);
+    assert.ok(durationSeconds>=.18&&durationSeconds<1.15,skill);
+    let peak=0;
+    for(let i=44;i+1<wav.length;i+=2)peak=Math.max(peak,Math.abs(wav.readInt16LE(i)));
+    assert.ok(peak>6000&&peak<=23000,skill);
+  }
+  const active=Object.keys(SKILLS).filter(isActiveSkill);
+  assert.deepEqual(active.filter(id=>!hasCombatAudio(id)),['sand_attack']);
+  assert.equal(reviewSkill('sand_attack').audio,'contextual');
+  assert.equal(combatAudioCue({mapId:'field',kind:'skill',sound:'blind-status'},'field'),'blind-status');
+  for(const [id,sample,effectId] of [['arrow_shower','ef_hit2.wav',1],['spear_stab','_enemy_hit_normal1.wav',150]]){
+    assert.equal(hasOriginalCombatAudio(id),true,id);
+    assert.equal(verifiedSkills[id].samples[0].file,sample);
+    assert.equal(verifiedSkills[id].samples[0].effectId,effectId);
+  }
+  for(const id of ['song_of_bravery','high_sanctuary']){
+    assert.equal(hasBorrowedCombatAudio(id),true,id);
+    assert.equal(hasOriginalCombatAudio(id),false,id);
+    assert.equal(hasCombatAudio(id),true,id);
   }
 });

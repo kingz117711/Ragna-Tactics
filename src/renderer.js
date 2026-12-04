@@ -1,3 +1,4 @@
+import {drawCometReleaseFloor} from './mage-release-fx.js';
 import {drawSwingDance} from './performer-fx.js';
 import {actorPoseForFx} from './skill-actor-presentation.js';
 import {isCompanionCue,HunterCompanions} from './hunter-companion.js';
@@ -625,8 +626,10 @@ export class Renderer {
       ctx.restore();
     }
     for(const e of s.effects){
-      if(e.mapId!==this.mapId||(!e.castMark&&e.fx!==COUNTER_KICK_FX))continue;
+      const cometSource=e.nativeFx?.id==='comet'?e.nativeFx.from:null;
+      if(e.mapId!==this.mapId||(!e.castMark&&e.fx!==COUNTER_KICK_FX&&!cometSource))continue;
       const age=(e.life0??EFFECT_LIFETIME)-e.life+frameRemainder;
+      if(cometSource)drawCometReleaseFloor(ctx,this.surface(cometSource.x,cometSource.y),age,clamp(z/.42,.55,1.55)/z,this.reducedMotion.matches);
       if(e.castMark)drawGroundSkillMarker(ctx,e.castMark,age,(x,y)=>this.surface(x,y),z,this.reducedMotion.matches);
       if(e.fx===COUNTER_KICK_FX)
         drawCounterKickFloor(ctx,this.surface(e.x,e.y),age,clamp(z/.42,.55,1.55)/z,this.reducedMotion.matches);

@@ -27,7 +27,8 @@ test('Sand Attack plays the original Blind clip only as a status, not as a dedic
   assert.equal(blind[0].text,'Blind');
   assert.equal(combatAudioCue(blind[0],r.mapId),'blind-status');
   assert.equal(hasOriginalCombatAudio('sand_attack'),false);
-  assert.equal(reviewSkill('sand_attack').visual,'fallback');
+  assert.equal(reviewSkill('sand_attack').visual,'custom');
+  assert.equal(reviewSkill('sand_attack').audio,'contextual');
 });
 
 test('Thief and Assassin replay separate weapon-hidden attack and nonattacking actor states',()=>{

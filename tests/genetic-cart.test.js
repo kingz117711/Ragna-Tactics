@@ -87,7 +87,7 @@ test('Boost changes actual movement only, and its window survives save and reloa
 test('Cart FX is distinctly custom, draws in normal/reduced modes, and expires',()=>{
   for(const id of ['cart_tornado','cart_boost']){
     const row=reviewSkill(id);
-    assert.equal(row.visual,'custom');assert.equal(row.audio,'missing');
+    assert.equal(row.visual,'custom');assert.equal(row.audio,'synthesized');
     for(const reduced of [false,true]){
       const shapes=[];const ctx={save(){},restore(){},translate(){},scale(){},beginPath(){},moveTo(){},lineTo(){},ellipse(){},stroke(){shapes.push(1);}};
       const props={x:10,y:20,elapsed:.22,camera:1,reduced};

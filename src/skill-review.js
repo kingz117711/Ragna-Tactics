@@ -1,3 +1,4 @@
+import {drawCometReleaseFloor} from './mage-release-fx.js';
 import {reviewJobs,reviewSkillsForJob,coverageLabels} from './skill-review-data.js';
 import {COUNTER_KICK_FX,drawCounterKickFloor,drawCounterKickUpper} from './source-timed-fx.js';
 import {HunterCompanions} from './hunter-companion.js';
@@ -6,7 +7,7 @@ import {createCombatReplay,hasCombatReplay,companionReplay,directionalAssassinRe
 import {Renderer} from './renderer.js';
 import {Sprites} from './sprites.js';
 import {MONSTERS} from './data.js';
-import {RoSkillVfx,nativeFxCue,rollingCutterDirection} from './ro-skill-vfx.js';
+import {RoSkillVfx,nativeFxCue,nativeSkill,rollingCutterDirection} from './ro-skill-vfx.js';
 import {RoCombatAudio} from './ro-combat-audio.js';
 import {drawCustomSkillFx,warmSmithHammer} from './custom-skill-fx.js';
 import {previewWardrobe} from './skill-review-wardrobe.js';
@@ -15,13 +16,13 @@ import {METEOR_COUNT,METEOR_FALL,METEOR_GAP} from './meteor-storm.js';
 const $=id=>document.getElementById('review-'+id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const badge=(type,label)=>`<span class="badge" data-coverage="${type}">${esc(label)}</span>`;
-const words={state:'Actor state',native:'Original',borrowed:'Borrowed',custom:'Custom',fallback:'Fallback',missing:'Missing',intrinsic:'Passive'};
+const words={state:'Actor state',companion:'Companion',reuse:'Reused',adapted:'Adapted',native:'Original',borrowed:'Borrowed',custom:'Custom',synthesized:'Synthesized',contextual:'On status',fallback:'Fallback',missing:'Missing',intrinsic:'Passive'};
 const vfx=new RoSkillVfx(), audio=new RoCombatAudio(), reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const stage=$('stage'),ctx=stage.getContext('2d'),{width,height}=stage,zoom=.53;
 const demo=Object.assign(Object.create(Renderer.prototype),{ctx,width,height,roSkillVfx:vfx,camera:{zoom},reducedMotion:reduced,screen:p=>p});
 const falcons=new HunterCompanions();
 const targets=new Sprites();
-const replayTargetArt=new Set(['focused_arrow_strike','tk_counter','grimtooth','soul_destroyer','meteor_assault_cross','charge_arrow','arrow_repel','frost_nova','judex','cross_impact','rolling_cutter','cross_ripper_slasher']);
+const replayTargetArt=new Set(['comet','diamond_dust','psychic_wave','focused_arrow_strike','tk_counter','grimtooth','soul_destroyer','meteor_assault_cross','charge_arrow','arrow_repel','frost_nova','judex','cross_impact','rolling_cutter','cross_ripper_slasher']);
 let targetWarm;
 function warmPoring(){
   return targetWarm??=(async()=>{
@@ -78,10 +79,10 @@ function base(elapsed=null,caster=source,victim=target,pose='attack',alpha=1,dir
     ctx.restore();
   }
 }
-const hasArt=row=>row&&['native','custom','fallback','state'].includes(row.visual);
-const hasSound=row=>row&&['native','borrowed','custom'].includes(row.audio);
+const hasArt=row=>row&&['native','custom','fallback','state','companion','reuse','adapted'].includes(row.visual);
+const hasSound=row=>row&&['native','borrowed','custom','synthesized'].includes(row.audio);
 function cast(row,elapsed,caster=source,victim=target) {
-  const cue=nativeFxCue(row.id,caster,victim,row.definition?.hits||1);
+  const cue=nativeFxCue(row.visual==='reuse'?'soul_destroyer':row.id,caster,victim,row.definition?.hits||1);
   if(row.id==='meteor_storm'&&cue){
     for(let i=0;i<METEOR_COUNT;i++){
       const age=elapsed-i*METEOR_GAP;
@@ -91,13 +92,13 @@ function cast(row,elapsed,caster=source,victim=target) {
   }else if(row.id==='tk_counter'){
     drawCounterKickUpper(ctx,victim,elapsed,zoom/.42,reduced.matches);
   }else if(cue){
-    vfx.draw(ctx,row.id,cue,elapsed,zoom,reduced.matches,4,cue.hits,cue.from??cue.toward);
+    vfx.draw(ctx,cue.id,cue,elapsed,zoom,reduced.matches,4,cue.hits,cue.from??cue.toward);
   }else if(row.visual==='custom'){
-    const at=row.custom.anchor==='target'?target:source;
+    const at=row.custom.anchor==='target'?victim:caster;
     ctx.save();
-    drawCustomSkillFx(ctx,row.id,{...at,from:source,elapsed,camera:zoom/.42,reduced:reduced.matches});
+    drawCustomSkillFx(ctx,row.id,{...at,from:caster,elapsed,camera:zoom/.42,reduced:reduced.matches});
     ctx.restore();
-  }else if(row.visual==='fallback'){
+  }else if(row.visual==='fallback'||row.visual==='adapted'){
     const point=['heal','buff','summon','revive'].includes(row.definition.shape)?source:target;
     demo.drawSkillFx(point,row.definition.fx,elapsed,.78);
   }
@@ -105,13 +106,14 @@ function cast(row,elapsed,caster=source,victim=target) {
 function duration(row) {
   if(row.id==='swing_dance')return SWING_DANCE_FX_SECONDS;
   if(row.id==='meteor_storm'&&row.native)return METEOR_FALL+.8+(METEOR_COUNT-1)*METEOR_GAP;
-  return nativeFxCue(row.id,source,target,row.definition?.hits||1)?.duration||row.custom?.duration||(reduced.matches ? .9 : .62);
+  return nativeFxCue(row.visual==='reuse'?'soul_destroyer':row.id,source,target,row.definition?.hits||1)?.duration||row.custom?.duration||(reduced.matches ? .9 : .62);
 }
 async function warm(row) {
   if(replayTargetArt.has(row?.id))await warmPoring();
   if(row?.id==='smith_hammer')await warmSmithHammer()?.decode().catch(()=>{});
-  if(!row?.native)return true;
-  const books=[row.native.book,row.native.cast?.book,...(row.native.cast?.layers||[]),...(row.native.layers||[])].filter(Boolean);
+  const route=row?.visual==='reuse'?nativeSkill('soul_destroyer'):row?.native;
+  if(!route)return true;
+  const books=[route.book,route.cast?.book,...(route.cast?.layers||[]),...(route.layers||[])].filter(Boolean);
   return (await Promise.all(books.map(async key=>{
     const img=vfx.load(key);
     if(!img)return false;
@@ -158,7 +160,7 @@ async function playEffect() {
   const endPoint=reverseAim?{x:width-target.x,y:target.y}:target;
   const direction=reverseAim?2:6;
   stage.dataset.aim=reverseAim?'left':'right';
-  if($('real').checked&&hasCombatReplay(row.id)){
+  if((row.visual==='companion'||$('real').checked)&&hasCombatReplay(row.id)){
     try{replay=createCombatReplay(row.id,$('job').value,{reverseAim});}
     catch(e){feedback('Combat replay unavailable: '+e.message);return;}
   }
@@ -175,10 +177,12 @@ async function playEffect() {
       const motion=looks.motion&&pose.motion==='attack'?'unarmed-'+looks.motion:pose.motion;
       const spin=row.id==='rolling_cutter'&&replay.events.find(event=>event.nativeFx?.id==='rolling_cutter');
       const direction=spin?rollingCutterDirection(replay.direction,age-spin.at,reduced.matches):replay.direction;
-      const ground=row.id==='tk_counter'?()=>{
-        for(const e of scene.effects)if(e.fx===COUNTER_KICK_FX){
+      const ground=['tk_counter','comet'].includes(row.id)?()=>{
+        for(const e of scene.effects){
           const clock=(e.life0??1.1)-e.life+Math.max(0,age-scene.time);
-          drawCounterKickFloor(ctx,replay.worldToStage(e),clock,zoom/.42,reduced.matches);
+          if(e.fx===COUNTER_KICK_FX)drawCounterKickFloor(ctx,replay.worldToStage(e),clock,zoom/.42,reduced.matches);
+          if(e.nativeFx?.id==='comet'&&e.nativeFx.from)
+            drawCometReleaseFloor(ctx,replay.worldToStage(e.nativeFx.from),clock,zoom/.42,reduced.matches);
         }
       }:null;
       base(motion==='idle'?null:pose.clock,replay.casterPointAt?.(age,reduced.matches)??replay.casterPoint,replay.targetPoint,motion,looks.alpha,direction,ground);
@@ -201,7 +205,8 @@ async function playEffect() {
     }
     const pose=['heal','buff','summon','revive'].includes(row.definition?.shape)?'idle':'attack';
     const alpha=row.visual==='state'&&!reduced.matches&&age>=0&&age<.5?1-.27*Math.sin(Math.PI*age/.5)**2:1;
-    const ground=row.id==='tk_counter'&&age<end?()=>drawCounterKickFloor(ctx,endPoint,age,zoom/.42,reduced.matches):null;
+    const ground=age>=end?null:row.id==='tk_counter'?()=>drawCounterKickFloor(ctx,endPoint,age,zoom/.42,reduced.matches):
+      row.id==='comet'?()=>drawCometReleaseFloor(ctx,start,age,zoom/.42,reduced.matches):null;
     base(age<end?age:null,start,endPoint,pose,alpha,direction,ground);
     if(age<end){cast(row,age,start,endPoint);raf=requestAnimationFrame(frame);}
     else {raf=0;if(replay)feedback('Replay finished · '+replay.summary);else if(!withSound)feedback('Finished. Replay to see it again.');}
@@ -229,7 +234,7 @@ function playBasicAttack(){
 }
 function viewer(row){
   stop();selected=row;delete stage.dataset.replayMode;
-  $('mode').hidden=!hasCombatReplay(row?.id);
+  $('mode').hidden=!hasCombatReplay(row?.id)||row?.visual==='companion';
   $('aim-control').hidden=!directionalAssassinReplay(row?.id);
   $('detail-control').hidden=row?.id!=='sonic_blow';
   const inherited=row?.definition?.job&&row.definition.job!==$('job').value;
@@ -239,7 +244,7 @@ function viewer(row){
   $('coverage').innerHTML=row?badge(row.visual,row.native?.art==='original-components'?'Original art · adapted animation':coverageLabels.visual[row.visual])+' '+badge(row.audio,coverageLabels.audio[row.audio]):'';
   $('play').disabled=!hasArt(row);$('audio').disabled=!hasSound(row);$('together').disabled=!(hasArt(row)&&(hasSound(row)||row?.id==='sand_attack'));
   $('play').textContent='Play effect';
-  feedback(!row?'Clear the filters to see more skills.':hasArt(row)||hasSound(row)?hasCombatReplay(row.id)?'Replay the real combat sequence or switch to an isolated asset sample.':'Choose Play effect or Play sound for an isolated asset sample.':row.visual==='intrinsic'?'Passive: there is no standalone cast to replay.':'No effect or sound is routed for this skill.');
+  feedback(!row?'Clear the filters to see more skills.':hasArt(row)||hasSound(row)?row.visual==='companion'?'Replay to see the companion in its actual combat sequence.':hasCombatReplay(row.id)?'Replay the real combat sequence or switch to an isolated asset sample.':'Choose Play effect or Play sound for an isolated asset sample.':row.visual==='intrinsic'?'Passive: there is no standalone cast to replay.':'No effect or sound is routed for this skill.');
   base();void warm(row).then(()=>{if(!raf&&selected===row)base();});
 }
 function update(preferred=selected?.id,reset=false){

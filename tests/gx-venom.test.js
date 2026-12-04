@@ -94,7 +94,7 @@ test('Venom Impression applies poison-only vulnerability without direct damage o
   assert.equal(venomMultiplier(m,'poison'),1.3);
   for(const e of ['fire','water','neutral','bleeding',null])assert.equal(venomMultiplier(m,e),1,e);
   const effect=s.effects.find(e=>e.sound==='venom_impression');
-  assert.equal(effect.fx,'venom');assert.equal(effect.x,m.x);assert.equal(effect.nativeFx,undefined);
+  assert.equal(effect.fx,null);assert.equal(effect.customFx?.id,'venom_impression');assert.equal(effect.x,m.x);assert.equal(effect.nativeFx,undefined);
   const decoded=decodeSave(encodeSave(s)).state.maps.meadow.monsters.find(e=>e.id===m.id);
   assert.deepEqual(decoded.statuses[VENOM_STATUS],m.statuses[VENOM_STATUS]);
 });
@@ -135,5 +135,5 @@ test('actual gallery replays show the gap close and report the zero-damage mark'
   assert.ok(distance(lunge.targetPoint,lunge.casterPointAt(.2))<110);
   const mark=createCombatReplay('venom_impression');
   assert.equal(mark.damage,0);assert.match(mark.summary,/Poison Vulnerable applied/);
-  assert.ok(mark.events.some(e=>e.fx==='venom'&&!e.nativeFx));
+  assert.ok(mark.events.some(e=>e.customFx?.id==='venom_impression'&&!e.nativeFx));
 });

@@ -1,14 +1,17 @@
 // Local, browser-only sound for already resolved combat cues. The simulation
 // never loads or waits for audio, and effects from other maps are not replayed.
 import {customCombatAudioCatalog} from './custom-combat-audio.js';
+import synthesizedSkills from './synthesized-skill-audio.json' with {type:'json'};
 import verifiedSkills from './ro-combat-audio-catalog.json' with {type:'json'};
 
 const ASSET_ROOT = '/assets/ro-combat-audio/';
 const DEFAULT_VOLUME = 0.35;
 const NORMAL = 'normal-attack';
 const ALIASES = { heal_crusader: 'heal', blessing_priest: 'blessing', sn_magnum:'magnum_break' };
-// Requested borrowings reuse original recordings but aren't native cues for these three skills.
-const BORROWED = Object.freeze({ sm_bash_guard:'endure', napalm_beat:'lightning_bolt', pushcart:'cart_revolution' });
+// Borrowings reuse original recordings but aren't native cues for these destination skills.
+// The two self-mapped entries keep their archived catalog route while marking source identity.
+const BORROWED = Object.freeze({ sm_bash_guard:'endure', napalm_beat:'lightning_bolt', pushcart:'cart_revolution',
+  song_of_bravery:'song_of_bravery',high_sanctuary:'high_sanctuary' });
 const audioId = id => Object.hasOwn(ALIASES, id) ? ALIASES[id] : id;
 export const hasBorrowedCombatAudio = id => Object.hasOwn(BORROWED, id);
 const playbackId = id => hasBorrowedCombatAudio(id) ? BORROWED[id] : id;
@@ -29,11 +32,14 @@ const ORIGINAL_SAMPLES = Object.freeze({
   ...CORE_SAMPLES,
 });
 const SAMPLES = Object.freeze({
+  ...Object.fromEntries(Object.entries(synthesizedSkills).map(([id,{samples}])=>
+    [id,samples.map(({file,delay,gain})=>[file,delay,gain])])),
   ...Object.fromEntries(Object.entries(customCombatAudioCatalog).map(([id,{samples}])=>
     [id,samples.map(({file,delay,gain})=>[file,delay,gain])])),
   ...ORIGINAL_SAMPLES,
 });
-export const hasOriginalCombatAudio = id => Object.hasOwn(ORIGINAL_SAMPLES, audioId(id));
+export const hasSynthesizedCombatAudio = id => Object.hasOwn(synthesizedSkills,id);
+export const hasOriginalCombatAudio = id => !hasBorrowedCombatAudio(id)&&Object.hasOwn(ORIGINAL_SAMPLES, audioId(id));
 const filesFor = routes => Object.freeze([...new Set(Object.values(routes).flat().map(([file]) => file))]);
 const coreFiles = filesFor(CORE_SAMPLES);
 export const combatAudioFiles = filesFor(ORIGINAL_SAMPLES);

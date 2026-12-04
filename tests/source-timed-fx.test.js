@@ -58,6 +58,6 @@ test('real casts keep the original arrow and switch Counter Kick to the procedur
   assert.equal(cast.nativeFx,undefined);
   assert.deepEqual(b.worldToStage(cast),b.targetPoint);
   assert.match(reviewSkill('focused_arrow_strike').note,/procedural art/);
-  assert.equal(reviewSkill('tk_counter').visual,'fallback');
+  assert.equal(reviewSkill('tk_counter').visual,'adapted');
   assert.match(reviewSkill('tk_counter').note,/No original animation or bitmap/);
 });

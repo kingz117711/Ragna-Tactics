@@ -43,6 +43,14 @@
       }
     ]
   },
+  "arrow_shower": {
+    "skill": "AC_SHOWER",
+    "samples": [{"file":"ef_hit2.wav","effectId":1,"delay":0.25,"gain":0.70}]
+  },
+  "spear_stab": {
+    "skill": "KN_SPEARSTAB",
+    "samples": [{"file":"_enemy_hit_normal1.wav","effectId":150,"delay":0,"gain":0.78}]
+  },
   "arrow_repel": {
     "skill": "AC_CHARGEARROW",
     "samples": [
@@ -1172,17 +1180,6 @@
         "effectId": 271,
         "delay": 0.0,
         "gain": 0.82
-      }
-    ]
-  },
-  "tiger_knuckle": {
-    "skill": "CH_TIGERFIST",
-    "samples": [
-      {
-        "file": "fury-ef261.wav",
-        "effectId": 377,
-        "delay": 0,
-        "gain": 0.78
       }
     ]
   },

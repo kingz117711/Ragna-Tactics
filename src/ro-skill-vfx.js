@@ -2,6 +2,7 @@
 // read this module; the cue only tells the renderer what to display.
 import {drawGroundContactFx,isGroundContactMode} from './ro-ground-contact-vfx.js';
 import {drawFocusedArrowPrep,FOCUSED_ARROW_PREP,FOCUSED_ARROW_TRAVEL} from './source-timed-fx.js';
+import {drawMageRelease,MAGE_RELEASE_SECONDS} from './mage-release-fx.js';
 import atlas from './ro-skill-vfx.json' with {type:'json'};
 import {DOUBLE_STRAFE_TRAVEL,DOUBLE_STRAFE_HIT_GAP} from './double-strafe-timing.js';
 import {drawMageFx,isMageFxMode,soulFxDuration} from './ro-mage-vfx.js';
@@ -27,9 +28,9 @@ export function nativeFxCue(id,caster,impact=null,hitCount=1){
     const hits=clamp(Math.floor(hitCount)||1,1,10);
     return {id,x:at.x,y:at.y,hits,duration:BOLT_TRAVEL+(hits-1)*BOLT_GAP+.47};
   }
-  const duration=route.mode==='soul-strike'?soulFxDuration(hitCount):Math.max(bookDuration(route,b),route.cast?bookDuration(route.cast):0);
+  const duration=route.mode==='soul-strike'?soulFxDuration(hitCount):Math.max(bookDuration(route,b),route.cast?bookDuration(route.cast):0,MAGE_RELEASE_SECONDS[id]??0);
   const flight=assassinFxTravels(route.mode)||['fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm','native-throw','frost-diver'].includes(route.mode);
-  return {id,x:at.x,y:at.y,duration,...(['rolling-cut','sight-orbit'].includes(route.mode)&&caster.id!=null?{casterId:caster.id}:{}),...(route.mode==='facing-burst'&&impact?{toward:{x:impact.x,y:impact.y}}:{}),...((flight||route.cast)?{from:{x:caster.x,y:caster.y}}:{}),...(flight?{hits:clamp(Math.floor(hitCount)||1,1,8)}:{})};
+  return {id,x:at.x,y:at.y,duration,...(['rolling-cut','sight-orbit'].includes(route.mode)&&caster.id!=null?{casterId:caster.id}:{}),...(route.mode==='facing-burst'&&impact?{toward:{x:impact.x,y:impact.y}}:{}),...((flight||route.cast||Object.hasOwn(MAGE_RELEASE_SECONDS,id))?{from:{x:caster.x,y:caster.y}}:{}),...(flight?{hits:clamp(Math.floor(hitCount)||1,1,8)}:{})};
 }
 
 export function nativeFrameAt(book,route,elapsed,eventId=0,reduced=false){
@@ -302,9 +303,10 @@ export class RoSkillVfx {
   draw(ctx,id,point,elapsed,zoom,reduced=false,eventId=0,hits=1,from=null){
     const route=nativeSkill(id);
     if(!route)return false;
+    const release=drawMageRelease(ctx,id,from,elapsed,clamp(zoom/.42,.55,1.55),reduced);
     const cast=route.cast&&from&&this.drawSpriteRoute(ctx,route.cast,from,elapsed,zoom,reduced,eventId);
     const hit=this.drawSpriteRoute(ctx,route,point,elapsed,zoom,reduced,eventId,hits,from);
-    return Boolean(cast||hit);
+    return Boolean(release||cast||hit);
   }
   drawSpriteRoute(ctx,route,point,elapsed,zoom,reduced,eventId,hits,from){
     if(isGroundContactMode(route.mode)||isAssassinFxMode(route.mode)||isMageFxMode(route.mode)||['fire-bolt','ice-bolt','fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm','arrow-shower','heal','blessing','poison-particles','original-texture','native-throw'].includes(route.mode))

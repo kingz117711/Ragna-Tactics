@@ -7,7 +7,7 @@ for(const width of [1440,390])test(`merged FX are selectable and replay from the
   page.on('request',request=>{if(/\/(api|auth)\//.test(request.url()))accountRequests.push(request.url());});
   const stage=page.locator('#review-stage'), name=page.locator('#review-name');
   const play=page.locator('#review-play'), feedback=page.locator('#review-feedback');
-  const pick=id=>page.locator(`[data-review-skill="${id}"]`).click();
+  const pick=async id=>{await page.locator(`[data-review-skill="${id}"]`).click();await expect(stage).not.toHaveAttribute('data-replay-mode','combat');};
   await page.goto('/src/skill-review.html?job=guillotineCross&skill=venom_impression');
   await expect(name).toHaveText('Venom Impression');
   await expect(stage).toHaveAttribute('data-wardrobe','guillotineCross');
@@ -38,7 +38,12 @@ for(const width of [1440,390])test(`merged FX are selectable and replay from the
   await expect(stage).toHaveAttribute('data-wardrobe','minstrel');
   await pick('echo_song');
   await expect(page.locator('#review-description')).toContainText('no standalone visual');
-  await expect(page.locator('#review-audio')).toBeDisabled();
+  await expect(page.locator('#review-coverage')).toContainText('Synthesized');
+  await expect(page.locator('#review-coverage')).toContainText('Custom art');
+  const clip=page.waitForResponse(r=>r.url().endsWith('/synthesized/echo_song.wav')&&r.ok());
+  await page.locator('#review-audio').click();
+  await clip;
+  await expect(page.locator('#review-feedback')).toContainText('Playing synthesized sound');
   await pick('severe_rainstorm');
   await play.click();
   await expect(stage).toHaveAttribute('data-replay-mode','combat');

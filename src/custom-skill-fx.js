@@ -1,3 +1,4 @@
+import {GAP_VISUALS,drawGapVisual} from './ro-gap-vfx.js';
 import {GENETIC_CART_FX,drawGeneticCartFx} from './genetic-cart-vfx.js';
 // Ragna Tactics custom skills only. Draws locally authored vector FX, not Ragnarok Online assets.
 const R=Object.freeze({
@@ -24,6 +25,7 @@ const R=Object.freeze({
 export const CUSTOM_SKILL_FX_IDS=Object.freeze(Object.keys(R));
 export function customSkillFx(id){
  if(Object.hasOwn(GENETIC_CART_FX,id))return GENETIC_CART_FX[id];
+ if(Object.hasOwn(GAP_VISUALS,id))return GAP_VISUALS[id];
  if(!Object.hasOwn(R,id))return null;
  const [label,anchor,duration]=R[id];
  return {label,anchor,duration,origin:'Custom'};
@@ -342,6 +344,7 @@ export function drawCustomSkillFx(ctx,id,{x,y,from,elapsed,camera=1,reduced=fals
   ctx.globalCompositeOperation='source-over';
   ctx.lineCap='round';ctx.lineJoin='round';
   if(Object.hasOwn(GENETIC_CART_FX,id))drawGeneticCartFx(ctx,id,drawP,a,reduced);
+  else if(Object.hasOwn(GAP_VISUALS,id))drawGapVisual(ctx,id,drawP,a,fx,fy,reduced);
   else paint[id](ctx,drawP,a,fx,fy,reduced);
  } finally {ctx.restore();}
  return true;
