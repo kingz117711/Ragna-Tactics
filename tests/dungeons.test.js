@@ -33,8 +33,8 @@ for (const id of EXPANSION_MAP_IDS) {
       advance(s,3);
       assert.ok(s.characters.every(c=>c.mapId===null && c.status==='camp'));
       assert.equal(command(s,{type:'deploy',ids,mapId:id}),null);
-      assert.equal(s.maps[id].bossDefeated,false);
-      assert.ok(s.maps[id].monsters[0].hp>0);
+      assert.equal(s.maps[id].bossDefeated,true,'returning early does not bypass the respawn timer');
+      assert.equal(s.maps[id].monsters[0].hp,0);
     });
     continue;
   }

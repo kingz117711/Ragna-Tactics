@@ -39,7 +39,7 @@ test('Thanatos keeps his on-floor dais, retinue, Memory Seal and reset',()=>{
  advance(s,4);
  assert.ok(s.characters.every(c=>c.mapId===null));
  assert.equal(command(s,{type:'deploy',ids,mapId:id}),null);
- assert.equal(s.maps[id].bossDefeated,false);
+ assert.equal(s.maps[id].bossDefeated,true,'returning early does not bypass the respawn timer');
 });
 
 for(const [name,id] of [['detardeurus','abyss-lake'],['ifrit','thor-volcano']]){

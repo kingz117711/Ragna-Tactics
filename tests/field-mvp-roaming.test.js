@@ -123,23 +123,22 @@ test('a full wipe keeps the roster and revive deadlines, and the boss walks home
 });
 
 // ---------------------------------------------------------------------------
-// Production spawn gate. Default off is a promise the roadmap makes, so it gets
-// an explicit test rather than relying on "nobody called it".
+// Production rollout verifies authored art and stays off during load/offline.
 // ---------------------------------------------------------------------------
 
-test('the production spawn gate is closed by default and cannot admit art-less encounters', () => {
+test('the production rollout opens authored encounters but cannot admit art-less encounters', () => {
   assert.deepEqual([...FIELD_MVP_SPAWN_GATE.enabled], []);
-  assert.equal(FIELD_MVP_SPAWN_GATE.allArtReady, false);
+  assert.equal(FIELD_MVP_SPAWN_GATE.allArtReady, true);
   for (const id of FIELD_MVP_IDS) {
     const enc = FIELD_MVP_ENCOUNTERS[id];
-    assert.equal(fieldMvpSpawnEnabled(enc), false, `${id} does not spawn by default`);
+    assert.equal(fieldMvpSpawnEnabled(enc), true, id);
   }
   // A blocked encounter cannot be enabled by naming it: art is a hard gate.
   for (const id of FIELD_MVP_IDS.filter(id => !FIELD_MVP_ENCOUNTERS[id].artReady)) {
     assert.equal(fieldMvpSpawnEnabled(FIELD_MVP_ENCOUNTERS[id], { enabled: [id], allArtReady: true }), false,
       `${id} has no authentic art and must refuse to spawn`);
   }
-  // Nor does a fresh game contain one, on any registered map.
+  // Save initialization alone does not put bosses into offline combat.
   const s = createGame(51515);
   for (const enc of Object.values(FIELD_MVP_ENCOUNTERS)) {
     assert.equal(s.maps[enc.mapId].monsters.some(m => m.isFieldMvp), false, enc.id);
@@ -283,7 +282,7 @@ test('withdrawing a living rollout clears focus and warning without deleting ear
   assert.equal(command(s, { type: 'focus', ids: [c.id], targetId: boss.id }), null);
   field.telegraph = { x: c.x, y: c.y, radius: 4, remaining: 1, duration: 2, mvpId: boss.id };
   s.mvpRewards = { version: 1, bosses: { [id]: { attempts: 1, rewardedKills: 1, rewardedAt: 0, firstClearDone: true } } };
-  const loaded = decodeSave(encodeSave(s)).state;
+  const loaded = decodeSave(encodeSave(s), undefined, {fieldMvpGate:{enabled:[]}}).state;
   assert.equal(loaded.maps[mapId].telegraph, null);
   assert.equal(loaded.maps[mapId].monsters.some(m => m.isFieldMvp), false);
   assert.equal(loaded.characters[0].order, 'farm');
@@ -300,7 +299,7 @@ test('a withdrawn corpse resumes its exact cooldown, not a fresh rewarding spawn
   prepareFieldMvpRollout(s, false, gate);
   const field = s.maps[mapId], boss = field.monsters.at(-1);
   Object.assign(boss, { hp: 0, respawn: 147.5, mvpPhase: 'cooldown' });
-  const withdrawn = decodeSave(encodeSave(s)).state;
+  const withdrawn = decodeSave(encodeSave(s), undefined, {fieldMvpGate:{enabled:[]}}).state;
   assert.equal(withdrawn.maps[mapId].mvpWithdrawnCooldown, 147.5);
   assert.equal(withdrawn.maps[mapId].monsters.some(m => m.isFieldMvp), false);
   settleOffline(withdrawn, 15);
