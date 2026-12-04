@@ -999,8 +999,12 @@ function collectionBook(opts) {
   const modeSwitch = `<div class="codex-mode-switch" role="group" aria-label="Codex view">
     <button type="button" data-codex-mode="discover" aria-pressed="${codexMode==='discover'}">Discover</button>
     <button type="button" data-codex-mode="index" aria-pressed="${codexMode==='index'}">Index</button></div>`;
+  const showCodex = content => showModal('Collection book', `<div class="codex-shell">
+    <div class="hub-lead-banner"><p>Discoveries record your adventures. Use the Index to look up any item or card without unlocking it.</p></div>
+    ${modeSwitch}<div class="codex-view">${content}</div>
+  </div>`, 'GUILD CODEX', {hub:'book'});
   if (codexMode === 'index') {
-    showModal('Collection book', modeSwitch + codexIndexMarkup(records,codexIndexView), 'GUILD CODEX', {hub:'book'});
+    showCodex(codexIndexMarkup(records,codexIndexView));
     mountCodexIndex($('codex-index'), records, codexIndexView);
     return;
   }
@@ -1085,8 +1089,7 @@ function collectionBook(opts) {
     ${gearShowcase}
   </section>`;
 
-  showModal('Collection book', `<div class="hub-lead-banner"><p>Achievements award one-time Zeny bounties. Every defeated monster, dropped card, and acquired piece of Ragnarok gear is permanently stamped into your guild codex.</p></div>
-    ${modeSwitch}${kpis}${subtabs}${achievements}${monsters}${cards}${equipmentSec}${modalError}`, 'GUILD CODEX', { hub: 'book' });
+  showCodex(`${kpis}${subtabs}${achievements}${monsters}${cards}${equipmentSec}${modalError}`);
 }
 
 // Preserve local browse/selection state while the existing pet commands persist game state.
@@ -3202,7 +3205,6 @@ document.addEventListener('click', event => {
   if (codexModeBtn) {
     codexMode = codexModeBtn.dataset.codexMode;
     collectionBook(true);
-    $('modal-body').scrollTop = 0;
     modal.querySelector('[data-codex-mode][aria-pressed="true"]')?.focus({preventScroll:true});
     return;
   }

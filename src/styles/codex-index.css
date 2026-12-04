@@ -1,3 +1,21 @@
+/* Give both Codex modes the same viewport; only their contents scroll. */
+#modal.hub-dialog #modal-body:has(> .codex-shell) {
+  overflow:hidden;
+  scrollbar-gutter:auto;
+}
+.codex-shell {
+  display:grid;
+  grid-template-rows:auto auto minmax(0,1fr);
+  block-size:100%;
+  min-inline-size:0;
+}
+.codex-view {
+  min-block-size:0;
+  min-inline-size:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
 /* Named reference intentionally lives beside, not inside, collection progress. */
 .codex-mode-switch { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
 .codex-mode-switch button, .codex-index-filters button, .codex-index-pages button { min-height:44px; padding-inline:14px; }
@@ -9,7 +27,7 @@
 .codex-index-controls input { width:100%; min-height:44px; padding:8px 12px; color:var(--text); background:var(--panel-raised,var(--panel)); border:1px solid var(--line); border-radius:8px; }
 .codex-index-filters,.codex-index-pages { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .codex-index-count { margin:10px 0; }
-.codex-index-results { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); gap:8px; }
+.codex-index-results { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr)); gap:8px; }
 .codex-index-entry { display:grid; grid-template-columns:42px minmax(0,1fr); gap:9px; padding:9px; align-items:start; min-width:0; border:1px solid var(--line); border-radius:8px; background:var(--panel-raised,var(--panel)); }
 .codex-index-art { display:grid; place-items:center; width:42px; min-height:40px; }
 .codex-index-art img { width:32px; height:32px; object-fit:contain; }
