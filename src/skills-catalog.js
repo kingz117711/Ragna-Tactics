@@ -12,12 +12,14 @@
 // `fx` is the visual: see FX_LIBRARY in renderer.js. Builds group the skills a
 // player would actually combine (Sniper: trap / auto-attack / falcon).
 import { defineSkill } from './skillcore.js';
+import {RENEWAL_STAR_SOUL} from './renewal-star-soul.js';
 import {RENEWAL_ADVANCED_PHYSICAL} from './renewal-advanced-physical.js';
 import {RENEWAL_ADVANCED_MAGIC} from './renewal-advanced-magic.js';
 
 const raw = {
   ...RENEWAL_ADVANCED_MAGIC,
   ...RENEWAL_ADVANCED_PHYSICAL,
+  ...RENEWAL_STAR_SOUL,
   // ==========================================================================
   // First jobs
   // ==========================================================================
@@ -591,12 +593,12 @@ export const SKILL_BUILDS = {
     { id: 'tk-spin', name: 'Spin Master', style: 'frontline', rotation: 'single-threat', skills: ['tk_tornado','tk_flying','tk_roundhouse'], lean: 'AGI · STR', blurb: 'Hit clusters with wide kicks and stun survivors at close range.' },
   ],
   starGladiator: [
-    { id: 'sg-solar', name: 'Solar', style: 'frontline', rotation: 'rapid-crit', skills: ['solar_wrath', 'star_mark'], lean: 'STR · AGI', blurb: 'Sun-marked kicks with solar fire.' },
-    { id: 'sg-mark', name: 'Star Mark', style: 'frontline', rotation: 'hp-burst', skills: ['star_mark', 'solar_wrath'], lean: 'AGI · VIT', blurb: 'Mark the target, then finish it with the stars.' },
+    { id: 'sg-solar', name: 'Solar', style: 'frontline', rotation: 'rapid-crit', skills: ['solar_wrath', 'sg_nova', 'tk_tornado'], lean: 'STR · AGI', blurb: 'Use wide Solar Wrath, Nova and Tornado hits against dense packs.' },
+    { id: 'sg-mark', name: 'Star Mark', style: 'frontline', rotation: 'hp-burst', skills: ['star_mark', 'tk_counter', 'tk_kick'], lean: 'AGI · VIT', blurb: 'Focus one target with the star strike and quick counters.' },
   ],
   starEmperor: [
-    { id: 'se-stellar', name: 'Stellar', style: 'frontline', rotation: 'rapid-crit', skills: ['star_mark', 'solar_wrath'], lean: 'STR · AGI', blurb: 'Explosive kick chains under three constellations.' },
-    { id: 'se-burst', name: 'Nova Kick', style: 'frontline', rotation: 'hp-burst', skills: ['solar_wrath', 'star_mark'], lean: 'AGI · LUK', blurb: 'One perfect kick to end it.' },
+    {id:'se-burst',name:'Solar Detonation',style:'frontline',rotation:'hp-burst',skills:['se_solar_stance','se_solar_explosion','se_blaze_kick'],lean:'STR · VIT',blurb:'Enter Solar Stance, use Blaze Kick, then detonate a pack with Solar Explosion.'},
+    {id:'se-stellar',name:'Falling Stars',style:'frontline',rotation:'rapid-crit',skills:['se_stellar_stance','se_falling_stars','se_flash_kick'],lean:'AGI · STR · LUK',blurb:'Enter Stellar Stance, mark a target, and use quick basic attacks to call falling stars.'},
   ],
   ninja: [
     { id: 'ninja-shuriken', name: 'Shuriken', style: 'ranged', rotation: 'arrow-volley', skills: ['ninja_shuriken', 'ninja_kunai'], lean: 'DEX · AGI', blurb: 'Blades from nowhere, never in the same place twice.' },
@@ -621,12 +623,12 @@ export const SKILL_BUILDS = {
     { id: 'reb-rifle', name: 'Rifleman', style: 'ranged', rotation: 'rapid-crit', skills: ['rl_anti_material_blast', 'rl_mass_spiral', 'gun_piercing_shot'], lean: 'DEX · AGI', blurb: 'Equip a rifle and focus armored targets.' },
   ],
   soulLinker: [
-    { id: 'sl-link', name: 'Soul Link', style: 'support', rotation: 'party-enchant', skills: ['soul_link'], lean: 'INT · DEX', blurb: 'Link the party and share the power.' },
-    { id: 'sl-strike', name: 'Soul Strike', style: 'ranged', rotation: 'elemental-chain', skills: ['soul_link', 'holy_light'], lean: 'INT · VIT', blurb: 'Support links with holy pressure.' },
+    { id: 'sl-link', name: 'Soul Link', style: 'support', rotation: 'party-enchant', skills: ['soul_link','sl_kaahi','sl_kaina'], lean: 'INT · VIT', blurb: 'Buff the party and use Kaahi to sustain your own HP while taking hits.' },
+    { id: 'sl-strike', name: 'Soul Strike', style: 'ranged', rotation: 'elemental-chain', skills: ['sl_esma','sl_estun'], lean: 'INT · DEX', blurb: 'Use Estun to open a chain, then finish it with Esma.' },
   ],
   soulReaper: [
-    { id: 'sr-curse', name: 'Soul Curse', style: 'support', rotation: 'debuff-control', skills: ['soul_link', 'soul_change'], lean: 'INT · DEX', blurb: 'Curse the enemy, link the party.' },
-    { id: 'sr-drain', name: 'Soul Drain', style: 'ranged', rotation: 'elemental-aoe', skills: ['soul_change', 'soul_link'], lean: 'INT · VIT', blurb: 'Drain souls to keep the party fighting.' },
+    { id: 'sr-curse', name: 'Soul Curse', style: 'support', rotation: 'debuff-control', skills: ['sre_soul_collection','sre_soul_energy_research','sre_kaute','soul_link'], lean: 'INT · VIT', blurb: 'Collect soul energy and share SP with a teammate through Kaute.' },
+    { id: 'sr-drain', name: 'Soul Drain', style: 'ranged', rotation: 'elemental-aoe', skills: ['sre_soul_collection','sre_soul_energy_research','sre_eswhoo','sre_espa'], lean: 'INT · DEX', blurb: 'Collect souls and chain Espa into Eswhoo for target-centered spirit damage.' },
   ],
   doram: [
     { id: 'doram-pet', name: 'Pet Bond', style: 'support', rotation: 'heal-buff-cleanse', skills: ['doram_heal', 'doram_bite'], lean: 'INT · DEX', blurb: 'Heal with a purr, bite with a friend.' },

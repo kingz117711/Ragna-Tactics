@@ -286,7 +286,7 @@ for (const [id, definition] of Object.entries(RENEWAL_JOBS)) {
 }
 const FAMILY_COMBAT_JOB = { knight:'knight', crusader:'crusader', wizard:'wizard', sage:'sage', hunter:'hunter', bard:'bard', dancer:'dancer', priest:'priest', monk:'monk', blacksmith:'blacksmith', alchemist:'alchemist', assassin:'assassin', rogue:'rogue' };
 export function combatJob(job) { return JOBS[job]?.combat || JOBS[job]?.mastery || FAMILY_COMBAT_JOB[JOBS[job]?.family] || job; }
-const RENEWAL_PLAYABLE_PRESETS=new Set(['rk-blade','rg-lancer','rg-bastion','wl-tetra','wl-frost-pair','sorc-poison','sorc-fist','gc-ripper','gc-wound','sc-dagger-menace','sc-bow','sura-dragon','sura-rush','mech-mado','mech-axe','genetic-plant','genetic-cannon','genetic-support','reb-desperado','reb-rifle','kagerou-ice','kagerou-blade','oboro-illusion','oboro-blade','ninja-shuriken','ninja-element','gun-pistol','gun-rifle','gun-shotgun','sn-generalist','sn-survivor','tk-kicks','tk-spin']);
+const RENEWAL_PLAYABLE_PRESETS=new Set(['rk-blade','rg-lancer','rg-bastion','wl-tetra','wl-frost-pair','sorc-poison','sorc-fist','gc-ripper','gc-wound','sc-dagger-menace','sc-bow','sura-dragon','sura-rush','mech-mado','mech-axe','genetic-plant','genetic-cannon','genetic-support','reb-desperado','reb-rifle','kagerou-ice','kagerou-blade','oboro-illusion','oboro-blade','ninja-shuriken','ninja-element','gun-pistol','gun-rifle','gun-shotgun','sn-generalist','sn-survivor','tk-kicks','tk-spin','sg-solar','sg-mark','se-burst','se-stellar','sl-link','sl-strike','sr-curse','sr-drain']);
 export function classBuilds(job) {
   const existing=CLASS_BUILDS[JOBS[job]?.family] || CLASS_BUILDS[job] || [];
   const own=SKILL_BUILDS[job]?.filter(b=>RENEWAL_PLAYABLE_PRESETS.has(b.id)||b.rotation==='ro-support')||[];

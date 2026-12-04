@@ -8,14 +8,20 @@ const replaySet=new Set([...orbs,
   'wl_soul_expansion','wl_crimson_rock','wl_frost_misty','wl_jack_frost','wl_tetra_vortex',
   'wl_hell_inferno','wl_earth_strain',
   'so_earth_grave','so_varetyr_spear','so_poison_buster','so_spell_fist','so_cloud_kill',
-  'rk_sonic_wave','rk_wind_cutter','rk_enchant_blade']);
+  'rk_sonic_wave','rk_wind_cutter','rk_enchant_blade',
+  'se_blaze_kick','se_solar_explosion','se_flash_kick','sl_estun','sl_esma','sre_espa','sre_eswhoo']);
 export const hasRenewalCombatReplay=id=>typeof sim.manualSkillAim==='function'&&replaySet.has(id)&&Boolean(SKILLS[id]?.renewal);
 
 export function createRenewalCombatReplay(id) {
   if(!hasRenewalCombatReplay(id))return null;
   const {createGame,command,stats,tick,manualSkillAim}=sim;
   const skill=SKILLS[id],mapId='meadow',state=createGame(42),caster=state.characters[0];
-  const learned={[id]:skill.maxRank};
+  const setupSpells={
+    se_blaze_kick:['se_solar_stance'],se_solar_explosion:['se_solar_stance','se_blaze_kick'],
+    se_flash_kick:['se_stellar_stance'],sl_esma:['sl_estun'],
+    sre_espa:['sre_soul_collection'],sre_eswhoo:['sre_soul_collection','sre_espa']
+  }[id]||[];
+  const learned={...Object.fromEntries(setupSpells.map(key=>[key,SKILLS[key].maxRank])),[id]:skill.maxRank};
   if(id==='wl_tetra_vortex')for(const orb of orbs)learned[orb]=1;
   if(id==='wl_jack_frost')learned.wl_frost_misty=3;
   if(id==='so_poison_buster')learned.so_cloud_kill=4;
@@ -34,7 +40,7 @@ export function createRenewalCombatReplay(id) {
   const idleMaps=new Set(Object.keys(state.maps).filter(key=>key!==mapId));
   function advance(){tick(state,STEP,{idleMaps});}
   const basic=Boolean(skill.renewal.imbue);
-  const aim=manualSkillAim(caster,id), targetX=basic?1:aim==='self'?3:6;
+  const aim=manualSkillAim(caster,id), targetX=basic?1:id.startsWith('se_')?2:aim==='self'?3:6;
   const target={x:targetX,y:0};
   const secondary=id==='wl_tetra_vortex'?{x:7,y:0.6}:null;
   const enemies=state.maps[mapId].monsters=state.maps[mapId].monsters.slice(0,secondary?2:1);
@@ -61,6 +67,8 @@ export function createRenewalCombatReplay(id) {
   if(id==='wl_tetra_vortex'){for(const orb of orbs)cast(orb,true);setup.push('Four preparatory spheres cast');}
   if(id==='wl_jack_frost'){cast('wl_frost_misty',true);setup.push('Frost Misty cast before Jack Frost');}
   if(id==='so_poison_buster'){cast('so_cloud_kill',true);setup.push('Cloud Kill cast before Poison Buster');}
+  for(const key of setupSpells)cast(key,true);
+  if(setupSpells.length)setup.push('Setup: '+setupSpells.map(key=>SKILLS[key].name).join(' → '));
   if(basic)setup.push('Self-buff followed by a real basic hit');
   const before=enemies.map(enemy=>enemy.hp);
   state.effects=[];

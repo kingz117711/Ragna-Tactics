@@ -272,7 +272,9 @@ export function stats(c) {
     : totalStr * 2 + Math.floor(totalDex / 5) + Math.floor(totalLuk / 3) + Math.floor(roStr / 10) ** 2;
   const statusAtk = job.atk + (c.level - 1) * 2 + statusAtkDelta + passive.atk;
   const equipAtk = item.atk + 2 * (c.refine || 0) + gearAtk + setBonus('atk') + (CARDS[c.card]?.atk || 0);
-  const atk = Math.round((statusAtk + equipAtk) * (1 + (c.buffAtk || 0)) * (1 + setBonus('atkPct') / 100));
+  const astral=RENEWAL_BATTLE_STATE.get(c), astralStance=astral?.mapId===c.mapId?astral.stance:null;
+  const solar = astralStance?.name === 'solar' ? 0.035 + 0.015 * astralStance.rank : 0;
+  const atk = Math.round((statusAtk + equipAtk) * (1 + (c.buffAtk || 0) + solar) * (1 + setBonus('atkPct') / 100));
 
   // RO Status MATK + Equip MATK.
   const statusMatkDelta = Math.floor(totalInt * 2 + Math.floor(totalInt / 2) + Math.floor(totalDex / 5) + Math.floor(totalLuk / 3) + Math.floor(roInt / 10) ** 2);
@@ -300,6 +302,7 @@ export function stats(c) {
     aspdExact: swingHaste?Math.min(MAX_ASPD,200-(200-aspdExact)/(1+swingHaste)):aspdExact, maxAspd: MAX_ASPD,
     interval: swingHaste?Math.max((200-MAX_ASPD)/50,interval/(1+swingHaste)):interval,
     roAttributes, isRangedAtk,
+    stellarInterval:astralStance?.name==='stellar'?1-(.045+.015*astralStance.rank):1,
     statusAtk, equipAtk, statusMatk, equipMatk, softDef, hardDef, softMdef, hardMdef,
     skillBonus:totalDex * 2 + affix('skill') + passive.skill,
     crit,
@@ -2345,6 +2348,12 @@ function renewalWeapon(c){
 function renewalReadyError(s,c,def,target=null) {
   const r=def.renewal;
   if(!r)return null;
+  if(r.stanceNeeded && renewalState(c).stance?.name!==r.stanceNeeded)
+    return 'Enter '+r.stanceNeeded+' stance first.';
+  if(r.consumeTrigger && !(renewalState(c).trigger?.name===r.consumeTrigger && renewalState(c).trigger.until>s.time))
+    return 'Land '+(r.consumeTrigger==='solar-kick'?'Blaze Kick':r.consumeTrigger==='esma'?'Estun':'Espa')+' first.';
+  if(r.spendSoul && !((renewalState(c).soul?.count||0)>=r.spendSoul))
+    return 'Collect more Soul Energy first.';
   if(r.weapon && !r.weapon.includes(renewalWeapon(c)))
     return 'Equip a '+r.weapon.join(' or ')+' to cast '+def.name+'.';
   if(r.shield && !itemOfInstance(c.gear?.shield))return 'Equip a shield to cast '+def.name+'.';
@@ -2435,7 +2444,7 @@ export function manualSkillAim(c, id) {
   if(!def||!isActiveSkill(id))return null;
   if((def.renewal?.origin||def.areaOrigin)==='self')return 'self';
   if(def.shape==='ground'||POINT_SKILLS.has(id))return 'ground';
-  if(def.shape==='revive')return 'ally';
+  if(def.shape==='revive'||def.renewal?.allySp)return 'ally';
   if(SELF_SWEEPS.has(id))return 'self';
   if(def.shape==='heal')return id==='first_aid'||id==='mado_repair'||!canHealAllies(c)||PARTY_HEALS.has(id)?'self':'ally';
   if(def.shape==='buff'||def.shape==='summon')return 'self';
@@ -2497,6 +2506,8 @@ function manualAimError(s,c,def,aim,order,st) {
     target=partyMembers(s,c).find(v=>v.id===allyId&&v.mapId===c.mapId);
     if(def.shape==='revive'){
       if(!target||target===c||target.hp>0)return {error:'Choose a fallen party member.'};
+    }else if(def.renewal?.allySp){
+      if(!target||target===c||!active(target)||target.sp>=stats(target).sp)return {error:'Choose an ally who needs SP.'};
     }else if(!target||!active(target)||target.hp>=stats(target).hp)return {error:'Choose a living ally that is missing HP.'};
   }else{
     if(!point(where,c.mapId)||!onFloor(c.mapId,where))return {error:'Choose walkable ground for this skill.'};
@@ -2610,13 +2621,25 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if(SELF_SWEEPS.has(def.id))target=selfSweepTarget(s,c,def,target);
   const rule=def.renewal, self=(rule?.origin||def.areaOrigin)==='self';
   if(renewalReadyError(s,c,def,target))return false;
-  if(rule?.orb || rule?.imbue || rule?.personal){
+  if(rule?.orb || rule?.imbue || rule?.personal || rule?.stance){
     const state=renewalState(c);
-    if(rule.orb){
+    if(rule.stance){
+      if(!manual && state.stance)return false;
+      state.stance={name:rule.stance,rank};
+      state.fallingStars=null;
+      state.trigger=null;
+    }else if(rule.orb){
       if(!manual && state.orbs[rule.orb]>s.time+5)return false;
       state.orbs[rule.orb]=s.time+50+rank*10;
     }else if(rule.personal){
-      if(rule.personal==='spheres'){
+      if(rule.personal==='falling-stars'){
+        if(!manual&&state.fallingStars?.until>s.time)return false;
+        state.fallingStars={rank,until:s.time+13};
+      }else if(rule.personal==='soul-collection'){
+        if(!manual&&state.soul?.until>s.time+2)return false;
+        const interval=8-rank*.45, cap=5+learnedRank(c,'sre_soul_energy_research')*3;
+        state.soul={count:Math.min(cap,Math.max(state.soul?.count||0,3)),cap,interval,next:s.time+interval,until:s.time+26};
+      }else if(rule.personal==='spheres'){
         if(!manual && state.spheres?.until>s.time && state.spheres.count>=3)return false;
         state.spheres={until:s.time+26,count:3+rank};
       }else{
@@ -2631,6 +2654,20 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     return true;
   }
   const centre = self ? c : direct?.ground || target || { x: c.x, y: c.y, mapId: c.mapId };
+  if(rule?.allySp){
+    const recipient=direct?.ally||partyMembers(s,c).filter(v=>v!==c&&active(v)&&v.mapId===c.mapId&&
+      distance(c,v)<=def.radius&&sameFloorRoom(c.mapId,c,v)&&clearFloorLine(c.mapId,c,v)&&v.sp<stats(v).sp*.67)
+      .sort((a,b)=>a.sp/stats(a).sp-b.sp/stats(b).sp)[0];
+    if(!recipient)return false;
+    const amount=Math.min(stats(recipient).sp-recipient.sp, Math.round(stats(recipient).sp*(.10+rank*.035)));
+    if(!(amount>0))return false;
+    renewalState(c).soul.count-=rule.spendSoul;c.hp-=Math.ceil(st.hp*rule.hpCost);
+    recipient.sp+=amount;
+    recordSupport(s,c,recipient);
+    effect(s,c.mapId,recipient.x,recipient.y,'+'+amount+' SP','heal',def.fx);
+    finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct});
+    return true;
+  }
   if(def.id==='epiclesis')return castEpiclesis(s,c,def,rank,cost,direct);
   if(['duple_light','praefatio','swing_dance'].includes(def.id))return applyUniqueSupportBuff(s,c,def,rank,cost,manual,direct);
   if(def.id==='gloomy_day'){
@@ -2741,6 +2778,8 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const cutterPower=rule?.spendCutter?1+renewalState(c).cutter.count*.14:1;
   if(rule?.spendCutter)renewalState(c).cutter=null;
   if(rule?.spendSphere)renewalState(c).spheres.count-=rule.spendSphere;
+  if(rule?.spendSoul)renewalState(c).soul.count-=rule.spendSoul;
+  if(rule?.consumeTrigger)renewalState(c).trigger=null;
   if(rule?.hpCost)c.hp-=Math.ceil(st.hp*rule.hpCost);
   for (const m of victims) {
     if(RANGER_ARCHERY_SKILLS.has(def.id)||RANGER_TRAP_SKILLS.has(def.id)||wargSkill(def.id)){
@@ -2824,7 +2863,8 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     const state=renewalState(c), previous=state.cutter?.until>s.time?state.cutter.count:0;
     state.cutter={until:s.time+30,count:Math.min(10,previous+1)};
   }
-  if (!landed&&!direct&&!rule?.consumeOrbs&&!rule?.spendSphere&&!rule?.spendCutter&&!SHOP_SKILLS.has(def.id)) return false;
+  if(landed && rule?.trigger)renewalState(c).trigger={name:rule.trigger,until:s.time+7};
+  if (!landed&&!direct&&!rule?.consumeOrbs&&!rule?.spendSphere&&!rule?.spendCutter&&!rule?.consumeTrigger&&!rule?.spendSoul&&!SHOP_SKILLS.has(def.id)) return false;
   // Party-wide threat tools (Provoke / Endure / tank builds) pull the pack in.
   if (def.id === 'provoke' || def.shape === 'taunt' || st.build?.style === 'tank') {
     for (const m of map.monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m) && distance(m, c) < 5) m.targetId = c.id;
@@ -2862,6 +2902,15 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
   for (const id of rotationSkills(c)) {
     const def = SKILLS[id], rank = learnedRank(c, id);
     if (!def || rank <= 0 || onCooldown(c, id) || renewalReadyError(s,c,def,target)||rangerSkillError(c,id)||(!manual&&id==='warg_mastery'&&(wargPresent(c)||c.wargSummoned===false))||(!manual&&id==='unlimit'&&(!target||c.rangerUnlimit>0))) continue;
+    if(def.renewal?.stance && renewalState(c).stance)continue;
+    if(def.renewal?.personal==='falling-stars' && renewalState(c).fallingStars?.until>s.time)continue;
+    if(def.renewal?.personal==='soul-collection' && renewalState(c).soul?.until>s.time+2)continue;
+    if(def.renewal?.allySp){
+      if(c.sp<skillCost(def,rank))continue;
+      if(partyMembers(s,c).some(v=>v!==c&&active(v)&&v.mapId===c.mapId&&distance(c,v)<=def.radius&&sameFloorRoom(c.mapId,c,v)&&clearFloorLine(c.mapId,c,v)&&v.sp<stats(v).sp*.67))
+        return {id,def,rank,cost:skillCost(def,rank)};
+      continue;
+    }
     if(def.renewal?.orb && renewalState(c).orbs[def.renewal.orb]>s.time+5)continue;
     if(def.renewal?.personal==='spheres' && renewalState(c).spheres?.until>s.time && renewalState(c).spheres.count>=3)continue;
     if(def.renewal?.personal && renewalState(c).guard?.type===def.renewal.personal && renewalState(c).guard.until>s.time)continue;
@@ -3035,6 +3084,11 @@ function interruptCast(s, c, force = false) {
 function tickCharacter(s, c, dt) {
   const renewalStateOnEntry=RENEWAL_BATTLE_STATE.get(c);
   if(renewalStateOnEntry && renewalStateOnEntry.mapId!==c.mapId)RENEWAL_BATTLE_STATE.delete(c);
+  else if(renewalStateOnEntry?.soul?.until>s.time && c.hp>0 && c.mapId && renewalStateOnEntry.soul.next<=s.time){
+    const pool=renewalStateOnEntry.soul;
+    pool.count=Math.min(pool.cap,pool.count+1);
+    pool.next=s.time+pool.interval;
+  }
   c.attackFlash = Math.max(0, c.attackFlash - dt); c.cooldown = Math.max(0, c.cooldown - dt); c.attackTimer = Math.max(0, c.attackTimer - dt);
   // Catalog and legacy techniques have separate cooldowns. Count down only
   // while simulation time advances; never clear a timer on a click or reload.
@@ -3191,12 +3245,21 @@ function tickCharacter(s, c, dt) {
   if (!resurrectionPending && tactics.autoSkill) useAutoSkill(s, c, target);
   if (c.cast || c.attackFlash > 1e-6) return;
   if (target.hp > 0 && c.attackTimer <= 0 && target.mapId === c.mapId && distance(c, target) <= st.range) {
-    c.attackTimer = st.interval; c.attackFlash = Math.min(0.3, st.interval); c.stance = 'attack'; swing(c);
+    c.attackTimer = st.interval*st.stellarInterval; c.attackFlash = Math.min(0.3, c.attackTimer); c.stance = 'attack'; swing(c);
     const critical = st.crit > 0 && random(s) < st.crit;
     const autoMultiplier = st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1;
     const infusion=imbuedBasicAttack(s,c,st,target);
     const landed=damage(s,c,target,(st.atk*autoMultiplier*(.9+random(s)*.2)+(infusion?.amount||0))*(critical?1.5:1),st.range,critical?'critical':'hit');
     if(landed && infusion)infusion.imbue.hits--;
+    const astral=RENEWAL_BATTLE_STATE.get(c);
+    if(landed&&target.hp>0&&astral?.stance?.name==='stellar'&&astral.fallingStars?.until>s.time&&
+      target.statuses?.stellarMark?.sourceId===c.id&&target.statuses.stellarMark.remaining>0&&
+      random(s)<.18+.018*astral.fallingStars.rank){
+      const victims=map.monsters.filter(m=>m.hp>0&&fieldMvpAllows(m,c)&&distance(target,m)<=2.35&&
+        sameFloorRoom(c.mapId,target,m)&&clearFloorLine(c.mapId,target,m)).slice(0,AREA_TARGETS);
+      for(const m of victims)damage(s,c,m,st.atk*(.45+astral.fallingStars.rank*.10),2.35,'skill-hit',{origin:target,magic:false});
+      effect(s,c.mapId,target.x,target.y,'Falling Stars','skill','starMark');
+    }
     const duple=supportTimed(c,'duple_light');
     if(landed&&duple&&!st.isRangedAtk&&target.hp>0&&random(s)<.13+duple.rank*.025){
       const value=(duple.magic?st.matk:st.atk)*(.44+duple.rank*.045)*affinityMultiplier('holy',target.kind);
@@ -3388,6 +3451,10 @@ function tickMonster(s, map, m, dt) {
       if(hit<rawHit)effect(s,target.mapId,target.x,target.y,'Shielded','status');
       if(hit<=0){m.stance='attack';m.attackFlash=.4;swing(m);return;}
       target.hp = Math.max(0, target.hp - hit);
+      if(target.hp>0&&personal?.type==='kaahi'&&target.sp>=3){
+        const restore=Math.min(stats(target).hp-target.hp,Math.ceil(hit*(.24+personal.rank*.045)));
+        if(restore>0){target.sp-=3;target.hp+=restore;effect(s,target.mapId,target.x,target.y,'+'+restore,'heal','soulLink');}
+      }
       recordContribution(m, target);
       effect(s, target.mapId, target.x, target.y, String(hit), 'incoming');
       interruptCast(s, target);

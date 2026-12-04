@@ -78,7 +78,11 @@ export const RENEWAL_REVIEW_IDS = Object.freeze([
   "nj_wind_blade",
   "ko_kunai_explosion",
   "ko_kunai_splash",
-  "ko_swirling_petal"
+  "ko_swirling_petal",
+  "se_solar_stance", "se_blaze_kick", "se_solar_explosion",
+  "se_stellar_stance", "se_flash_kick", "se_falling_stars",
+  "sl_estun", "sl_esma", "sl_kaahi",
+  "sre_soul_collection", "sre_soul_energy_research", "sre_espa", "sre_eswhoo", "sre_kaute"
 ]);
 
 // Identity pairs verified in Prontera Grind index.html, revision

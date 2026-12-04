@@ -14,6 +14,7 @@ import {drawCustomSkillFx,warmSmithHammer} from './custom-skill-fx.js';
 import {previewWardrobe} from './skill-review-wardrobe.js';
 import {renewalReviewEntries} from './skill-review-renewal.js';
 import {SELECTED_FX} from './skill-review-preset.js';
+import {RENEWAL_FX_PICKS} from './skill-review-renewal-picks.js';
 import {MATCHES} from './preview/prontera/matches.js';
 import {METEOR_COUNT,METEOR_FALL,METEOR_GAP} from './meteor-storm.js';
 
@@ -39,28 +40,35 @@ function warmPoring(){
 const source={x:174,y:233},target={x:440,y:223};
 const landings=[target,{x:385,y:218},{x:454,y:178},{x:499,y:226},{x:421,y:258}];
 const params=new URLSearchParams(location.search);
-const preset=params.get('preset')==='selected';
-const renewal=params.get('preset')==='renewal';
+const renewalPicks=params.get('preset')==='renewal-selected';
+const preset=params.get('preset')==='selected'||renewalPicks;
+const renewal=params.get('preset')==='renewal'||renewalPicks;
 const scoped=preset||renewal;
 const allPickedClasses='all-selected';
 const selectedRows=Object.keys(SELECTED_FX).map(id=>reviewSkill(id));
 const renewalEntries=new Map(renewalReviewEntries(SKILLS).map(entry=>[entry.id,entry]));
 const renewalRows=[...renewalEntries.keys()].map(id=>reviewSkill(id));
-const scopedRows=renewal?renewalRows:selectedRows;
+const reviewedRenewalRows=renewalRows.filter(row=>Object.hasOwn(RENEWAL_FX_PICKS,row.id));
+const scopedRows=renewalPicks?reviewedRenewalRows:renewal?renewalRows:selectedRows;
 const scopedJobs=new Set(scopedRows.map(row=>row.definition.job));
 const filterJobs=scoped?[{id:allPickedClasses,name:renewal?'All new Renewal classes':'All selected classes'},...reviewJobs.filter(job=>scopedJobs.has(job.id))]:reviewJobs;
-const chosenVisual=row=>preset?SELECTED_FX[row?.id]:null;
+const chosenVisual=row=>renewalPicks?RENEWAL_FX_PICKS[row?.id]:preset?SELECTED_FX[row?.id]:null;
 const casterJob=row=> $('job').value===allPickedClasses ? row?.definition?.job??'novice' : $('job').value;
 for(const id of ['featured','ab-filters','swing'])$(id).hidden=scoped;
 $('ab-controls').hidden=preset;
 $('donor-extras').hidden=renewal;
 $('preset-summary').hidden=!preset;
+$('renewal-picks-link').hidden=!reviewedRenewalRows.length;
+if (renewalPicks) {
+  const grindCount=reviewedRenewalRows.filter(row=>chosenVisual(row)==='prontera').length;
+  $('preset-summary').textContent=grindCount+' Prontera visuals · '+(reviewedRenewalRows.length-grindCount)+' Ragna visuals · Ragna sound unchanged';
+}
 $('renewal-link').hidden=!renewal&&!renewalRows.length;
-$('renewal-summary').hidden=!renewal;
+$('renewal-summary').hidden=!renewal||renewalPicks;
 if(renewal)$('renewal-summary').textContent=renewalRows.length
   ?'New integrated skills only. Compare exact identities; previous picks are separate.'
   :'No new Renewal skills have been integrated into this preview yet.';
-$(renewal?'renewal-link':preset?'selected-link':'compare-link').setAttribute('aria-current','page');
+$(renewalPicks?'renewal-picks-link':renewal?'renewal-link':preset?'selected-link':'compare-link').setAttribute('aria-current','page');
 if(preset){
   $('prontera-status').removeAttribute('aria-hidden');
   $('prontera-status').setAttribute('role','status');
@@ -304,12 +312,17 @@ function playChosen(){
   });
 }
 function viewer(row){
-  const source=chosenVisual(row), donor=source==='prontera'?MATCHES[row.id]:null;
+  const source=chosenVisual(row), donor=source==='prontera'?(renewalPicks?renewalEntries.get(row.id)?.match:MATCHES[row.id]):null;
   stop();selected=row;selectComparison(row,source,renewal?(renewalEntries.get(row?.id)??{match:null}):null);delete stage.dataset.replayMode;
   const job=casterJob(row);
   ensureWardrobe(job);
   if(row){
     const priorGallery='https://codex-early-fx-and-sounds.ragna-t.pages.dev/src/skill-review';
+    if(renewal){
+      $('renewal-link').href='?'+new URLSearchParams({preset:'renewal',skill:row.id});
+      $('renewal-picks-link').href=Object.hasOwn(RENEWAL_FX_PICKS,row.id)
+        ?'?'+new URLSearchParams({preset:'renewal-selected',skill:row.id}):'?preset=renewal-selected';
+    }
     $('compare-link').href=renewal?priorGallery:'?'+new URLSearchParams({job,skill:row.id});
     $('selected-link').href=renewal?priorGallery+'?preset=selected&v=8306e32':Object.hasOwn(SELECTED_FX,row.id)
       ?'?'+new URLSearchParams({preset:'selected',skill:row.id}):'?preset=selected';
@@ -320,7 +333,7 @@ function viewer(row){
   const inherited=row?.definition?.job&&row.definition.job!==casterJob(row);
   $('origin').textContent=row?(inherited?'INHERITED · ':'')+(row.owner?.toUpperCase()||'OTHER RUNTIME CUE'):'';
   $('name').textContent=row?.name||'No matching skills';
-  const replayNotice=renewal&&row&&!hasCombatReplay(row.id)?'Visual sample only; this skill has no gameplay replay in the gallery yet.':null;
+  const replayNotice=renewal&&row&&!donor&&!hasCombatReplay(row.id)?'Visual sample only; this skill has no gameplay replay in the gallery yet.':null;
   $('description').textContent=[row?.definition?.desc,donor?null:row?.note,replayNotice].filter(Boolean).join(' ');
   const chosenBadge = donor ? badge('prontera','Chosen · Prontera Grind / '+donor.name)
     : source === 'ragna' ? badge('native','Chosen · Ragna Tactics')+' ' : '';
@@ -342,9 +355,9 @@ function update(preferred=selected?.id,reset=false){
     const list=index.filter(r=>!term||`${r.name} ${r.owner} ${r.id}`.toLowerCase().includes(term));
     const row=list.find(r=>r.id===preferred)||list[0]||null;
     $('lineage').hidden=true;
-    $('count').textContent=`${list.length} of ${scopedRows.length} ${renewal?'new Renewal skills':'selected skills'}`;
+    $('count').textContent=`${list.length} of ${scopedRows.length} ${renewal&&!renewalPicks?'new Renewal skills':'selected skills'}`;
     renderList(list,row,r=>{
-      if(renewal)return renewalEntries.get(r.id)?.match
+      if(renewal&&!renewalPicks)return renewalEntries.get(r.id)?.match
         ?badge('prontera','Exact match'):badge('missing','No verified match');
       return badge(chosenVisual(r)==='prontera'?'prontera':'native',chosenVisual(r)==='prontera'?'Prontera visual':'Ragna visual');
     });

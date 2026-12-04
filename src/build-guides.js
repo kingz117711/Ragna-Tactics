@@ -3,6 +3,13 @@
 import {classBuilds,SKILLS,canLearnSkill,isActiveSkill,isBuffSkill,skillUnlockLevel} from './data.js';
 
 const advice={
+  'se-burst':['Compatible melee kit','STR and VIT','Enter Solar Stance. Land Blaze Kick before using Solar Explosion on the pack.'],
+  'se-stellar':['Compatible melee kit','AGI and STR, with LUK for basics','Enter Stellar Stance and keep Falling Stars active. Mark the target with Flash Kick, then basic attack it.'],
+  'sl-link':['MATK rod or suitable melee weapon','INT and VIT','Use Soul Link to help the team, and Kaahi to convert your own SP into HP when ordinary hits land.'],
+  'sl-strike':['MATK rod','INT and DEX','Land Estun first, then spend the brief opening on Esma.'],
+  'sr-curse':['MATK rod','INT and VIT','Stay behind a frontline ally. Gather Soul Energy to feed them SP through Kaute, but stop casting it when your own HP is low.'],
+  'sr-drain':['MATK rod','INT and DEX','Gather Soul Energy, use Espa to open the chain, then spend souls on Eswhoo.'],
+
   'priest-healer':['Rod or mace; shield if your equipment permits it','INT first, then DEX and VIT','Heal and protect the party between attacks. Trade solo kill speed for safer group farming.'],
   'priest-exorcist':['MATK rod','INT first, then DEX and VIT','Stay behind the front line. Pair Magnus Exorcismus with an ally who keeps enemies in the area.'],
   'priest-mace-battle':['An appropriate mace, with a shield when available','AGI and STR; add INT for healing and LUK for crit','Stay close and let basic swings carry your damage. Use Aspersio for Holy and reserve Heal for emergencies.'],

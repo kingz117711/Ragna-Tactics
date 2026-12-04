@@ -171,6 +171,7 @@ export const STATUS_EFFECTS = {
   bleeding: { label: 'Bleeding', family: 'damage-over-time', refresh: 'strongest', control: false },
   stun: { label: 'Stun', family: 'hard-control', refresh: 'longest', control: true },
   exposed: { label: 'Exposed', family: 'physical-vulnerability', refresh: 'longest', control: false },
+  stellarMark: { label: 'Star Marked', family: 'combo-mark', refresh: 'longest', control: false },
   frostbite: { label: 'Frostbitten', family: 'combo-mark', refresh: 'longest', control: false },
   freeze: { label: 'Frozen', family: 'hard-control', refresh: 'longest', control: true },
   stone: { label: 'Stone Curse', family: 'hard-control', refresh: 'longest', control: true },
