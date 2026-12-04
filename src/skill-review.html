@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex"><title>Class skill review · Ragna Tactics</title>
+  <link rel="stylesheet" href="/src/styles/skill-review.css">
+  <script type="module" src="/src/skill-review.js"></script>
+</head>
+<body>
+<main>
+  <header class="intro">
+    <a href="/">← Ragna Tactics</a>
+    <p class="kicker">FIELD JOURNAL · COMBAT STUDIO</p>
+    <h1>Class skill review</h1>
+    <p>Browse every class and replay its effects and sounds in one place. This preview does not sign in or touch saves.</p>
+    <details class="legend"><summary>What the badges mean</summary><p><strong>Original</strong> is sourced game art or audio. <strong>Borrowed</strong> is an original sound used for a different skill. <strong>Custom</strong> is made for Ragna Tactics. <strong>Synthesized</strong> is newly made audio, not a recording from Ragnarok Online. <strong>On status</strong> plays only when the hit applies that status. <strong>Companion</strong> is shown in combat replay. <strong>Reused</strong> and <strong>Adapted</strong> mark non-identical presentations. <strong>Fallback</strong> is a shared game drawing. <strong>Missing</strong> means no route is wired. <strong>Passive</strong> needs no standalone cast.</p></details>
+  </header>
+  <nav id="review-view-switcher" class="review-featured" aria-label="FX review mode">
+    <a id="review-selected-link" href="?preset=selected">Review my 74 choices</a>
+    <a id="review-renewal-link" href="?preset=renewal" hidden>New Renewal skills</a>
+    <a id="review-compare-link" href="?job=rebellion&amp;skill=gunslinger_desperado">Full A/B comparison</a>
+    <span id="review-renewal-summary" hidden></span>
+    <span id="review-preset-summary" hidden>46 Prontera visuals · 28 Ragna visuals · Ragna sound unchanged</span>
+  </nav>
+  <nav id="review-featured" class="review-featured" aria-label="Latest effects to review"></nav>
+  <div class="studio">
+    <section class="panel" aria-label="Choose a class and skill">
+      <div class="filters">
+        <label>Character class <select id="review-job"></select></label>
+        <label>Find a skill <input id="review-search" type="search" placeholder="Skill name"></label>
+        <div id="review-ab-filters" class="checks">
+          <label><input id="review-inherited" type="checkbox" checked> Include inherited skills</label>
+          <label><input id="review-gaps" type="checkbox"> Show coverage gaps only</label>
+          <label><input id="review-matches-only" type="checkbox"> Only Prontera Grind matches</label>
+        </div>
+        <p id="review-lineage" class="review-lineage" hidden></p>
+        <output id="review-count" role="status"></output>
+      </div>
+      <ul id="review-list" aria-label="Skills"></ul>
+    </section>
+    <section class="panel viewer" aria-labelledby="review-name">
+      <p class="kicker" id="review-origin"></p><h2 id="review-name">Select a skill</h2>
+      <p id="review-description"></p><div id="review-coverage"></div>
+      <div class="actions">
+        <label id="review-mode" hidden><input id="review-real" type="checkbox" checked> Replay actual combat</label>
+        <button id="review-play" type="button" disabled>Play effect</button>
+        <button id="review-swing" type="button" disabled>Preview basic attack</button>
+        <button id="review-audio" type="button" disabled>Play sound</button>
+        <label id="review-aim-control" hidden><input id="review-reverse-aim" type="checkbox"> Reverse aim</label>
+        <label id="review-detail-control" hidden><input id="review-detail" type="checkbox" checked> Extra impact sparks</label>
+        <label><input id="review-together" type="checkbox"> Include sound with effect</label>
+      </div>
+      <div class="review-stages">
+        <div id="review-ragna"><strong class="compare-side-name">A · Ragna Tactics</strong><div class="stage"><canvas id="review-stage" width="640" height="348" aria-label="Skill effect demonstration"></canvas></div></div>
+        <div id="review-prontera" hidden><strong class="compare-side-name">B · Prontera Grind</strong><div class="stage prontera-canvas"><canvas width="640" height="348" aria-label="Prontera Grind spell stage"></canvas><span id="review-prontera-status" class="prontera-status" aria-hidden="true"></span></div></div>
+      </div>
+      <section id="review-ab-controls" class="review-ab" aria-label="Compare with Prontera Grind">
+        <h3>Compare effects</h3>
+        <p id="review-match"></p>
+        <div class="actions">
+          <button id="review-play-both" type="button" disabled>Play both</button>
+          <button id="review-play-prontera" type="button" disabled>Play Prontera Grind</button>
+          <button data-fx-choice="ragna" type="button" disabled>Keep Ragna</button>
+          <button data-fx-choice="prontera" type="button" disabled>Pick Prontera</button>
+          <button data-fx-choice="clear" type="button" disabled>Clear choice</button>
+        </div>
+        <label id="review-donor-extras" class="review-extra">More effects (no confirmed Ragna match)<select id="review-prontera-only"></select></label>
+        <p>Prontera Grind is a visual-only replay. Your picks stay in this browser until you copy them.</p>
+        <button id="review-copy-picks" type="button">Copy my choices</button>
+        <p id="review-pick-status" role="status"></p>
+        <textarea id="review-picks" rows="4" aria-label="Effect choices" readonly hidden></textarea>
+      </section>
+      <p id="review-feedback" role="status">Choose a skill to view its presentation.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>

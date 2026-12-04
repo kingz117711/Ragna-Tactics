@@ -8,7 +8,7 @@ import { OVERHAUL_MAP_BY_ID } from './overhaul-content.js';
 import { setTokenLevelResolver } from './miniboss-tokens.js';
 import destinationLevels from './destination-levels.json' with {type:'json'};
 import dungeonFields from './dungeon-fields.json' with {type:'json'};
-import { SKILLS } from './skills-catalog.js';
+import { SKILLS, SKILL_BUILDS } from './skills-catalog.js';
 import { canLearnSkill as canLearnSkillFor } from './skills.js';
 import { RENEWAL_JOBS, BUILD_FAMILIES, STATUS_EFFECTS } from './renewal.js';
 // Generated from rAthena's renewal item database by scripts/build_gear_catalog.py.
@@ -286,7 +286,17 @@ for (const [id, definition] of Object.entries(RENEWAL_JOBS)) {
 }
 const FAMILY_COMBAT_JOB = { knight:'knight', crusader:'crusader', wizard:'wizard', sage:'sage', hunter:'hunter', bard:'bard', dancer:'dancer', priest:'priest', monk:'monk', blacksmith:'blacksmith', alchemist:'alchemist', assassin:'assassin', rogue:'rogue' };
 export function combatJob(job) { return JOBS[job]?.combat || JOBS[job]?.mastery || FAMILY_COMBAT_JOB[JOBS[job]?.family] || job; }
-export function classBuilds(job) { return CLASS_BUILDS[JOBS[job]?.family] || CLASS_BUILDS[job] || []; }
+const RENEWAL_PLAYABLE_PRESETS=new Set(['rk-blade','rg-lancer','rg-bastion','wl-tetra','wl-frost-pair','sorc-poison','sorc-fist','gc-ripper','gc-wound','sc-dagger-menace','sc-bow','sura-dragon','sura-rush','mech-mado','mech-axe','genetic-plant','genetic-cannon','genetic-support','reb-desperado','reb-rifle','kagerou-ice','kagerou-blade','oboro-illusion','oboro-blade','ninja-shuriken','ninja-element','gun-pistol','gun-rifle','gun-shotgun','sn-generalist','sn-survivor','tk-kicks','tk-spin']);
+export function classBuilds(job) {
+  const existing=CLASS_BUILDS[JOBS[job]?.family] || CLASS_BUILDS[job] || [];
+  const own=SKILL_BUILDS[job]?.filter(b=>RENEWAL_PLAYABLE_PRESETS.has(b.id)||b.rotation==='ro-support')||[];
+  if(!own.length)return existing;
+  return [...existing,...own.filter(b=>!existing.some(old=>old.id===b.id)).map(b=>({
+    ...b,resource:'SP',skillIds:b.skills,setup:b.id==='wl-tetra'
+      ?['wl_summon_fire_ball','wl_summon_water_ball','wl_summon_lightning_ball','wl_summon_stone']:[],
+    skills:b.skills.map(id=>SKILLS[id]?.name||id),
+  }))];
+}
 export function defaultBuild(job) { return classBuilds(job)[0]?.id || null; }
 export function selectedBuild(job, buildId) { return classBuilds(job).find(build => build.id === buildId) || classBuilds(job)[0] || null; }
 export function promotionRequirement(job) {
@@ -635,7 +645,8 @@ export const GEAR_ITEMS = {
 // Keys stay stable because saves store item ids.
 const CATALOG = typeof GEAR_CATALOG === 'object' ? GEAR_CATALOG : {};
 export const GEAR_ITEMS_CORE = { ...GEAR_ITEMS };
-export const GEAR_SHOP = Array.isArray(GEAR_SHOP_KEYS) ? GEAR_SHOP_KEYS : Object.keys(CATALOG);
+const EXPANDED_MERCHANT_WEAPONS=['novice_revolver_13116','novice_rifle_13180','novice_shotgun_13181','paradise_ninja_punishment_shuriken_650010'];
+export const GEAR_SHOP = [...new Set([...(Array.isArray(GEAR_SHOP_KEYS) ? GEAR_SHOP_KEYS : Object.keys(CATALOG)),...EXPANDED_MERCHANT_WEAPONS])];
 for (const [roId, item] of Object.entries(CATALOG)) {
   const key = item.key || ('ro_' + roId);
   if (GEAR_ITEMS[key]) continue;
@@ -681,6 +692,7 @@ export const ITEMS = { red_potion:{name:'Red Potion',type:'consumable',descripti
 // supplies slot one. Each eligible class keeps its techniques after promotion.
 export const FIRST_JOB_KIT = {
   swordsman:'sword', archer:'bow', mage:'rod', acolyte:'mace', merchant:'mace', thief:'knife',
+  gunslinger:'novice_revolver_13116', ninja:'knife',
 };
 // Hotbar "field skills" are the classic first-job techniques, drawn from the
 // learnable catalog so there is one source of truth for costs and effects.
@@ -718,7 +730,7 @@ export {
   activeSlots, activeSkillList, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, learnedPassive, isActiveSkill, isBuffSkill,
   jobSkills, canLearnSkill, learnedRank, skillMultiplier, learnedSkillPower,
   activeSkillId, activeSkill, signatureSkillId, defaultSkills, skillSp,
-  skillCooldown, skillPower, rankValue, skillPoints, passiveBonus, prereqMet,
+  skillCooldown, skillPower, rankValue, skillPoints, skillPointsFor, inheritedSkillPointCredit, passiveBonus, prereqMet,
   missingPrereqs, buildRotation, jobChain, jobTier,
 } from './skills.js';
 

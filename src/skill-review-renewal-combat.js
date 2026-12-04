@@ -1,0 +1,98 @@
+// Review-only starting fixtures for verified Renewal gameplay. No skill
+// mechanics, damage formulas, or status application live in this module.
+import * as sim from './sim.js';
+import {SKILLS,STEP} from './data.js';
+
+const orbs=['wl_summon_fire_ball','wl_summon_water_ball','wl_summon_lightning_ball','wl_summon_stone'];
+const replaySet=new Set([...orbs,
+  'wl_soul_expansion','wl_crimson_rock','wl_frost_misty','wl_jack_frost','wl_tetra_vortex',
+  'wl_hell_inferno','wl_earth_strain',
+  'so_earth_grave','so_varetyr_spear','so_poison_buster','so_spell_fist','so_cloud_kill',
+  'rk_sonic_wave','rk_wind_cutter','rk_enchant_blade']);
+export const hasRenewalCombatReplay=id=>typeof sim.manualSkillAim==='function'&&replaySet.has(id)&&Boolean(SKILLS[id]?.renewal);
+
+export function createRenewalCombatReplay(id) {
+  if(!hasRenewalCombatReplay(id))return null;
+  const {createGame,command,stats,tick,manualSkillAim}=sim;
+  const skill=SKILLS[id],mapId='meadow',state=createGame(42),caster=state.characters[0];
+  const learned={[id]:skill.maxRank};
+  if(id==='wl_tetra_vortex')for(const orb of orbs)learned[orb]=1;
+  if(id==='wl_jack_frost')learned.wl_frost_misty=3;
+  if(id==='so_poison_buster')learned.so_cloud_kill=4;
+  if(id==='so_spell_fist')Object.assign(learned,{fire_bolt:4,cold_bolt:4,lightning_bolt:4});
+  Object.assign(caster,{job:skill.job,jobLevel:70,level:130,skills:learned,activeSkills:[],activeSkill:null,
+    manualHotbar:Array(8).fill(null),attributes:{int:85,dex:75},autoBuffEnabled:false,attackTimer:90});
+  function dispatch(action){
+    const error=command(state,{ids:[caster.id],...action});
+    if(error)throw Error(error);
+  }
+  dispatch({type:'deploy',mapId});
+  Object.assign(caster,{x:0,y:0,order:'hold',home:{x:0,y:0}});
+  caster.tactics={...caster.tactics,autoSkill:false,retreatAt:0,potionAt:0,spPotionAt:0};
+  caster.autoBattle={...caster.autoBattle,enabled:false};
+  caster.hp=stats(caster).hp;
+  const idleMaps=new Set(Object.keys(state.maps).filter(key=>key!==mapId));
+  function advance(){tick(state,STEP,{idleMaps});}
+  const basic=Boolean(skill.renewal.imbue);
+  const aim=manualSkillAim(caster,id), targetX=basic?1:aim==='self'?3:6;
+  const target={x:targetX,y:0};
+  const secondary=id==='wl_tetra_vortex'?{x:7,y:0.6}:null;
+  const enemies=state.maps[mapId].monsters=state.maps[mapId].monsters.slice(0,secondary?2:1);
+  const hp=80000;
+  for(const [i,m] of enemies.entries()){
+    const point=i===0?target:secondary;
+    Object.assign(m,{kind:'poring',...point,hp,home:{...point},timer:180,stopped:180});
+    delete m.isElite;delete m.isMiniBoss;
+  }
+  function cast(key,complete=false){
+    const aim=manualSkillAim(caster,key);
+    const targeting=aim==='ground'?{point:target}:aim==='enemy'?{targetId:enemies[0].id}:{};
+    // Between separately staged casts, skip only the shared action delay.
+    // Orb/condition state, the per-skill timers and the hit are all real.
+    caster.cooldown=0;caster.attackFlash=0;caster.sp=stats(caster).sp;
+    dispatch({type:'manual-hotbar-slot',slot:0,skillId:key});
+    dispatch({type:'manual-skill',mapId,skillId:key,...targeting});
+    if(complete){
+      for(let i=0;i<100&&caster.cast?.kind==='manual-skill';i++)advance();
+      if(caster.cast?.kind==='manual-skill')throw Error('Setup cast did not finish.');
+    }
+  }
+  const setup=[];
+  if(id==='wl_tetra_vortex'){for(const orb of orbs)cast(orb,true);setup.push('Four preparatory spheres cast');}
+  if(id==='wl_jack_frost'){cast('wl_frost_misty',true);setup.push('Frost Misty cast before Jack Frost');}
+  if(id==='so_poison_buster'){cast('so_cloud_kill',true);setup.push('Cloud Kill cast before Poison Buster');}
+  if(basic)setup.push('Self-buff followed by a real basic hit');
+  const before=enemies.map(enemy=>enemy.hp);
+  state.effects=[];
+  cast(id);
+  const end=3.1, scenes=[], events=new Map();
+  let basicStarted=false, lastSwing=0, swingTime=0;
+  for(let i=0;i<=Math.ceil(end/STEP);i++){
+    const time=i*STEP;
+    if(basic&&!basicStarted&&time>=.45&&!caster.cast){
+      caster.attackTimer=0;caster.attackFlash=0;caster.cooldown=0;
+      dispatch({type:'focus',targetId:enemies[0].id});
+      basicStarted=true;
+    }
+    if(caster.attackSwing!==lastSwing){lastSwing=caster.attackSwing;swingTime=time;}
+    for(const e of state.effects)if(!events.has(e.id))events.set(e.id,{...e,at:time+(e.delay??0)});
+    scenes.push({time,effects:state.effects.map(e=>({...e})),
+      characters:[{id:caster.id,mapId,hp:caster.hp,x:caster.x,y:caster.y,job:caster.job,skills:caster.skills}],
+      cast:caster.cast?.remaining>0,swing:caster.attackFlash>0?time-swingTime:null});
+    if(i<Math.ceil(end/STEP))advance();
+  }
+  const observed=[...events.values()];
+  if(!observed.some(e=>e.sound===id||(e.kind==='skill'&&e.text===skill.name&&e.fx===skill.fx)))throw Error('No completed Renewal cast was observed.');
+  const damage=before.reduce((sum,hp,i)=>sum+Math.max(0,hp-enemies[i].hp),0);
+  const activeSummary=damage>0?Math.round(damage)+' actual target HP removed':skill.name+' completed';
+  const worldToStage=({x,y})=>({x:174+x*266/targetX-y*10,y:233-x*10/targetX+y*30});
+  const sceneAt=t=>scenes[Math.min(scenes.length-1,Math.max(0,Math.floor(t/STEP)))];
+  return {mapId,end,events:observed,damage,summary:[...setup,activeSummary].join(' · ')+'.',
+    sceneAt,worldToStage,casterPoint:worldToStage({x:0,y:0}),
+    targetPoint:worldToStage(target),secondaryPoint:secondary?worldToStage(secondary):null,direction:6,
+    actorFxAt(){return {alpha:1};},
+    poseAt(t){
+      const scene=sceneAt(t);
+      return scene.cast?{motion:'cast',clock:t}:scene.swing===null?{motion:'idle',clock:0}:{motion:'attack',clock:scene.swing};
+    }};
+}

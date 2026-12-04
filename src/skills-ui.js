@@ -3,7 +3,7 @@
 import {
   ELEMENTS, SKILLS, JOBS, skillCatalog, jobSkills, skillUnlockLevel, learnedRank,
   learnedSkillPower, activeSkillId, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, skillMultiplier,
-  skillFamily, skillPoints, prereqMet, missingPrereqs, skillSp, skillCooldown,
+  skillFamily, skillPointsFor, prereqMet, missingPrereqs, skillSp, skillCooldown,
   jobTier, SKILL_BUILDS, STATUS, isActiveSkill, isBuffSkill, TACTIC_PRESETS,
 } from './data.js';
 import SKILL_ICON_MAP from './skill-icons.json' with { type: 'json' };
@@ -84,7 +84,7 @@ export function skillGate(c, id) {
   const rank = learnedRank(c, id), maxed = rank >= def.maxRank;
   const next = rank + 1, need = skillUnlockLevel(id, next);
   const missing = missingPrereqs(c.skills, def);
-  const points = skillPoints(c.jobLevel ?? 1, c.skills);
+  const points = skillPointsFor(c);
   const locked = !maxed && c.jobLevel < need;
   const active = activeSlots(c).includes(id);
   const atCamp = !c.mapId && c.status !== 'down';
@@ -183,9 +183,10 @@ export function skillTree(c) {
   if (!catalog.length) return '<p>No skills are available on this line yet.</p>';
   const groups = new Map();
   for (const [id, def] of catalog) {
-    const job = JOBS[def.job]?.name || def.job;
-    const tier = jobTier(JOBS[def.job]);
-    const key = `${tier}|${def.job}`;
+    const owner=def.sharedJobs?.includes(c.job)?c.job:def.job;
+    const job = JOBS[owner]?.name || owner;
+    const tier = jobTier(JOBS[owner]);
+    const key = `${tier}|${owner}`;
     if (!groups.has(key)) groups.set(key, { tier, job, lines: [] });
     groups.get(key).lines.push([id, def]);
   }

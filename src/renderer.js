@@ -1,3 +1,4 @@
+import {rangerTraps,wargPose} from './ranger-skills.js';
 import { FIELD_MVP_CONE_HALF_ANGLE, fieldMvpZones } from './field-mvp.js';
 import {pickCombatActors} from './combat-picking.js';
 import {pronteraVisualProfile,foregroundOpacity,pronteraFightSightlines,actorOcclusionRect,stepForegroundOpacity} from './prontera-visuals.js';
@@ -658,7 +659,21 @@ export class Renderer {
         ctx.restore();
       }
     }
+    for(const trap of rangerTraps(s)){
+      if(trap.mapId!==this.mapId)continue;
+      const p=this.surface(trap.x,trap.y),armed=s.time>=trap.armed;
+      const screen=this.screen(trap);
+      if(screen.x< -90||screen.x>this.width+90||screen.y< -90||screen.y>this.height+90)continue;
+      ctx.save();ctx.lineWidth=1.5/z;
+      ellipse(ctx,p.x,p.y,19,7,'#2d263acc',armed?'#ffc678':'#c196b4');
+      ellipse(ctx,p.x,p.y-3,9,4,armed?'#e48857':'#9f729b','#f5c5a5');
+      ctx.restore();
+    }
     const worldGate = MAPS[this.mapId].worldGate;
+    for(const entry of [...entities])if(entry.hero){
+      const pose=wargPose(entry.unit,s.time+frameRemainder);
+      if(pose)entities.push({warg:entry.unit,wargStance:pose.stance,position:pose});
+    }
     entities.push(...foreground);
     if (worldGate) entities.push({ worldGate, position: worldGate });
     for(const door of scene?.portals || [])entities.push({door,position:door.at});
@@ -667,7 +682,31 @@ export class Renderer {
     const revealMobs = pronteraFightSightlines(this.mapId);
     const reveal = (pronteraVisualProfile(this.mapId) || revealMobs) ? [] : null;
     const present = new Set();
+    for(const v of s.alchemicalFields||[]){
+      if(v.mapId!==this.mapId)continue;
+      const trap=v.skillId==='thorn_trap',target=trap?v:map.monsters.find(m=>m.id===v.targetId&&m.hp>0);
+      if(!target)continue;
+      const p=this.surface(target.x,target.y);
+      ctx.save();ctx.translate(p.x,p.y);
+      ctx.lineWidth=2/z;
+      if(trap){
+        ellipse(ctx,0,0,16,8,'#29491a6b','#d4b965');
+        ctx.strokeStyle='#e2d08c';ctx.beginPath();
+        for(let i=-2;i<=2;i++){ctx.moveTo(i*5-2,2);ctx.lineTo(i*5,-5);ctx.lineTo(i*5+2,2);}ctx.stroke();
+      }else{
+        ellipse(ctx,0,-32,8,5,'#3e6140b8','#d1f09a');
+        ctx.fillStyle='#e5f6ad';ctx.fillRect(-1,-35,3,4);
+      }
+      ctx.restore();
+    }
     for (const entry of entities) {
+      if(entry.warg){
+        const p=this.surface(entry.position.x,entry.position.y);
+        ctx.save();ctx.translate(p.x,p.y);
+        ellipse(ctx,0,0,15,6,'#14222e66','#d1e5a056');
+        this.sprites.monster(ctx,{kind:'wolf',direction:entry.warg.direction||0},(entry.wargStance==='attack'?entry.position.elapsed:s.time)*1000,.77,entry.wargStance);
+        ctx.restore();continue;
+      }
       if(entry.door){
         const {x,y}=this.surface(entry.position.x,entry.position.y);
         ctx.save();ctx.translate(x,y);

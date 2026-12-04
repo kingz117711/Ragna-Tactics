@@ -104,6 +104,7 @@ export function changeJob(s, c, job) {
   const promoted = defaultKit(job);
   for (const [id, rank] of Object.entries(promoted)) kept[id] = Math.max(kept[id] || 0, rank);
   c.skills = kept;
+  delete c.skillPointCarry;
   c.activeSkills = Object.keys(kept).filter(id => SKILLS[id]?.shape !== 'passive').slice(0, 6);
   c.activeSkill = c.activeSkills[0] || null;
   if (Array.isArray(c.autoBuffs)) {
@@ -149,6 +150,7 @@ export function learnEverySkill(c) {
 }
 export function resetSkills(c) {
   c.skills = defaultKit(c.job);
+  c.skillPointCarry=0;
   c.activeSkills = Object.keys(c.skills);
   c.activeSkill = c.activeSkills[0] || null;
   if (Array.isArray(c.autoBuffs)) c.autoBuffs = [];
@@ -218,6 +220,7 @@ function recruitCharacter(s, id) {
   copy.id = id; copy.name = names[(Number(id.slice(1)) - 1) % names.length];
   copy.job = 'novice'; copy.level = 1; copy.exp = 0; copy.jobLevel = 1; copy.jobExp = 0;
   copy.mapId = null; copy.partyId = null; copy.status = 'camp'; copy.order = 'farm';
+  copy.skillPointCarry=0;
   copy.skills = defaultKit('novice'); copy.activeSkills = Object.keys(copy.skills); copy.activeSkill = copy.activeSkills[0] || null;
   copy.attributes = {}; copy.gear = {}; copy.kills = 0; copy.earned = 0;
   copy.hp = stats(copy).hp; copy.sp = stats(copy).sp;

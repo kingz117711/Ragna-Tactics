@@ -222,3 +222,16 @@ The anvil, hammer and result/spark graphics and four refinement WAVs in
 as requested. The archive's [sound manifest](https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/audio/refine/manifest.json)
 attributes the WAVs to the Ragnarok Online client. Our local manifest lists
 source paths and byte hashes. Provenance is not a new license grant.
+
+### Renewal comparison gallery (preview only)
+
+The gallery reuses the documented native FX and audio from the existing review
+branch, with source pins in `src/ro-skill-vfx.json`,
+`public/assets/ro-combat-audio/manifest.json`, and
+`src/hunter-falcon-atlas.json`. Its comparison runtime, local materials and
+five auxiliary sprites are drawn from the owner's
+[Prontera Grind revision f47bf27](https://github.com/KzeR7/Prontera-Grind/tree/f47bf27e3092c385ba050da1cdb2fde4176f5183).
+Tactics combat replays read this branch's real skill and sim code. The gallery
+does not route game combat effects, alter the earlier 74 picks, or touch saves.
+Underlying third-party art and sounds remain the property of their respective
+rights holders; listing sources does not grant redistribution rights.

@@ -109,6 +109,18 @@ export function activeSkillId(c) {
 export function activeSkillList(c) { return activeSlots(c).map(id => SKILLS[id]).filter(Boolean); }
 export function activeSkill(c) { return SKILLS[activeSkillId(c)] || null; }
 
+// Already-trained ranks survive promotion without spending the new job's points.
+// Older saves did not keep this snapshot; credit inherited ranks once on load.
+export function inheritedSkillPointCredit(c) {
+  return Object.keys(c?.skills||{}).reduce((sum,id)=>sum+(
+    SKILLS[id]?.job!==c.job&&canLearnSkill(c.job,id) ? learnedRank(c,id) : 0),0);
+}
+export function skillPointsFor(c) {
+  const spent=Object.keys(c?.skills||{}).reduce((sum,id)=>sum+learnedRank(c,id),0);
+  const inherited=Number.isInteger(c?.skillPointCarry)
+    ? Math.max(0,Math.min(spent,c.skillPointCarry)) : inheritedSkillPointCredit(c);
+  return Math.max(0,(c?.jobLevel??1)-spent+inherited);
+}
 export function learnedSkillPower(c) {
   let total = 0;
   for (const id of Object.keys(c?.skills || {})) total += learnedRank(c, id) * 2;

@@ -10,7 +10,7 @@ import { fieldMvpLedgerIsSane } from './field-mvp-rewards.js';
 import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
 import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
-import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, REGULAR_COMBAT_REVISION, priorMonsterMaxHp, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
+import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, inheritedSkillPointCredit, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, REGULAR_COMBAT_REVISION, priorMonsterMaxHp, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
 import { manualSkillAim, availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, ensureAreaDensity, areaMobDefaults, createGame, advanceExpeditionGoals, withdrawDisabledFieldMvps, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
@@ -147,6 +147,9 @@ export function validateState(s) {
     const learned = Object.keys(c.skills).filter(id => canLearnSkill(c.job, id) && learnedRank(c, id) > 0);
     const learnedActives = learned.filter(isActiveSkill);
     c.skills = Object.fromEntries(learned.map(id => [id, learnedRank(c, id)]));
+    const ranksSpent=Object.values(c.skills).reduce((sum,rank)=>sum+rank,0);
+    c.skillPointCarry=Number.isInteger(c.skillPointCarry)
+      ? Math.max(0,Math.min(ranksSpent,c.skillPointCarry)) : inheritedSkillPointCredit(c);
     const explicitlyCleared = hadSkills && Array.isArray(c.activeSkills) && c.activeSkills.length === 0 && c.activeSkill === null;
     // Slot casts: up to ACTIVE_SLOTS learned active skills fire in order.
     if (c.activeSkills === undefined) {
@@ -179,10 +182,15 @@ export function validateState(s) {
     if (c.buffTimer === undefined) c.buffTimer = 0;
     if (c.buffAtk === undefined) c.buffAtk = 0;
     valid(finite(c.buffTimer, 0, 60) && finite(c.buffAtk, 0, 0.5));
+    if(c.wargSummoned!==undefined){
+      if(c.job!=='ranger'||(!learnedRank(c,'warg_mastery')&&!learnedRank(c,'warg_strike'))||typeof c.wargSummoned!=='boolean')delete c.wargSummoned;
+    }
+    if(c.rangerUnlimit!==undefined&&(!Number.isFinite(c.rangerUnlimit)||c.rangerUnlimit<=0||c.rangerUnlimit>12||c.job!=='ranger'||!learnedRank(c,'unlimit')||!c.mapId||c.hp<=0))delete c.rangerUnlimit;
     valid(c.manualReviveReadyAt === undefined || finite(c.manualReviveReadyAt));
     valid(c.resurrectionReadyAt === undefined || finite(c.resurrectionReadyAt));
     if (c.cast === undefined) c.cast = null;
     valid(c.cast === null || (c.mapId && c.cast && finite(c.cast.remaining, 0, 10) && finite(c.cast.total, 0.01, 10) && text(c.cast.skill, 80) && (c.cast.targetId === null || /^m\d+$/.test(c.cast.targetId))));
+    if(c.cast?.kind==='manual-skill'&&c.cast.skillId==='gunslinger_desperado'&&c.cast.targetId!==null) c.cast=null;
     if(c.cast?.kind==='manual-skill'){
       const cast=c.cast, aim=manualSkillAim(c,cast.skillId), bounds=mapBounds(c.mapId);
       valid(cast.mapId===c.mapId && c.order!=='retreat' && cast.remaining<=cast.total &&
@@ -190,6 +198,8 @@ export function validateState(s) {
       valid(aim==='enemy'?typeof cast.targetId==='string':cast.targetId===null);
       valid(aim==='ally'?typeof cast.allyId==='string'&&/^c[1-5]$/.test(cast.allyId):cast.allyId===undefined);
       valid(aim==='ground'?cast.point&&finite(cast.point.x,-bounds.x,bounds.x)&&finite(cast.point.y,-bounds.y,bounds.y):cast.point===undefined);
+    }else if(c.cast?.kind==='ranger-aimed-bolt'){
+      valid(c.job==='ranger'&&learnedRank(c,'aimed_bolt')>0&&c.cast.skill==='Aimed Bolt'&&c.cast.total===1&&c.cast.remaining<=1&&typeof c.cast.targetId==='string');
     }else if (c.cast?.kind !== undefined) valid(c.cast.kind === 'retreat' && c.order === 'retreat' && c.cast.targetId === null && c.cast.skill === 'Return to town');
     valid(c.refine === undefined || (Number.isInteger(c.refine) && finite(c.refine,0,REFINEMENT.length-1) && (!c.refine || c.equipment !== 'training')));
     valid(c.card == null || (c.equipment !== 'training' && own(CARDS, c.card)));
@@ -646,6 +656,18 @@ export function validateState(s) {
       }
     }
     s.fieldMinibossVersion = 1;
+  }
+  if(s.alchemicalFields!==undefined){
+    // Older saves simply have no pending fields. Drop malformed or expired
+    // transient records instead of rejecting the player's entire checkpoint.
+    s.alchemicalFields=(Array.isArray(s.alchemicalFields)?s.alchemicalFields:[]).slice(0,10).filter(v=>{
+      if(!v||!['thorn_trap','spore_explosion'].includes(v.skillId)||!own(MAPS,v.mapId)||
+        !Number.isInteger(v.rank)||!finite(v.rank,1,SKILLS[v.skillId].maxRank)||!finite(v.at,s.time,s.time+10.1))return false;
+      const c=s.characters.find(unit=>unit.id===v.casterId);
+      return c?.mapId===v.mapId&&c.hp>0&&canLearnSkill(c.job,v.skillId)&&learnedRank(c,v.skillId)>=v.rank&&
+        (v.skillId==='thorn_trap'?coordinate(v,mapBounds(v.mapId)):typeof v.targetId==='string'&&/^m\d+$/.test(v.targetId));
+    }).map(v=>({skillId:v.skillId,rank:v.rank,at:v.at,mapId:v.mapId,casterId:v.casterId,
+      ...(v.skillId==='thorn_trap'?{x:v.x,y:v.y}:{targetId:v.targetId})}));
   }
   advanceExpeditionGoals(s);
   ensureTripleDensity(s);

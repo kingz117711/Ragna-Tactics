@@ -1,0 +1,1470 @@
+{
+  "adrenaline_rush": {
+    "skill": "BS_ADRENALINE",
+    "samples": [
+      {
+        "file": "black_adrenalinerush_b.wav",
+        "effectId": 98,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "angelus": {
+    "skill": "AL_ANGELUS",
+    "samples": [
+      {
+        "file": "ef_angelus.wav",
+        "effectId": 41,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "apple_of_idun": {
+    "skill": "BA_APPLEIDUN",
+    "samples": [
+      {
+        "file": "apple-of-idun-ef289-intro.wav",
+        "effectId": 289,
+        "delay": 0,
+        "gain": 0.7
+      }
+    ]
+  },
+  "aqua_benedicta": {
+    "skill": "AL_HOLYWATER",
+    "samples": [
+      {
+        "file": "ef_aqua.wav",
+        "effectId": 39,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "arrow_shower": {
+    "skill": "AC_SHOWER",
+    "samples": [{"file":"ef_hit2.wav","effectId":1,"delay":0.25,"gain":0.70}]
+  },
+  "spear_stab": {
+    "skill": "KN_SPEARSTAB",
+    "samples": [{"file":"_enemy_hit_normal1.wav","effectId":150,"delay":0,"gain":0.78}]
+  },
+  "arrow_repel": {
+    "skill": "AC_CHARGEARROW",
+    "samples": [
+      {
+        "file": "ef_bash.wav",
+        "effectId": 16,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "arrow_vulcan": {
+    "skill": "CG_ARROWVULCAN",
+    "samples": [
+      {
+        "file": "arrow-vulcan-ef393.wav",
+        "effectId": 393,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "aspen": {
+    "skill": "PR_ASPERSIO",
+    "samples": [
+      {
+        "file": "priest_aspersio.wav",
+        "effectId": 86,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "assumptio": {
+    "skill": "HP_ASSUMPTIO",
+    "samples": [
+      {
+        "file": "assumptio-ef440.wav",
+        "effectId": 440,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "asura_strike": {
+    "skill": "MO_EXTREMITYFIST",
+    "samples": [
+      {
+        "file": "asura-strike-ef266.wav",
+        "effectId": 266,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "back_stab": {
+    "skill": "RG_BACKSTAP",
+    "samples": [
+      {
+        "file": "rog-back-stab.wav",
+        "effectId": 275,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "bash": {
+    "skill": "SM_BASH",
+    "samples": [
+      {
+        "file": "ef_hit2.wav",
+        "effectId": 1,
+        "delay": 0,
+        "gain": 0.87
+      }
+    ]
+  },
+  "berserk": {
+    "skill": "LK_BERSERK",
+    "samples": [
+      {
+        "file": "berserk-ef368.wav",
+        "effectId": 368,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "blitz_beat": {
+    "skill": "HT_BLITZBEAT",
+    "samples": [
+      {
+        "file": "hunter_blitzbeat.wav",
+        "effectId": 115,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "bowling_bash": {
+    "skill": "KN_BOWLINGBASH",
+    "samples": [
+      {
+        "file": "_enemy_hit_normal1.wav",
+        "effectId": 149,
+        "delay": 0,
+        "gain": 0.62
+      },
+      {
+        "file": "ef_hit2.wav",
+        "effectId": 1,
+        "delay": 0.095,
+        "gain": 0.81
+      }
+    ]
+  },
+  "brandish_spear": {
+    "skill": "KN_BRANDISHSPEAR",
+    "samples": [
+      {
+        "file": "knight_brandish_spear.wav",
+        "effectId": 70,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "cart_revolution": {
+    "skill": "MC_CARTREVOLUTION",
+    "samples": [
+      {
+        "file": "ef_magnumbreak.wav",
+        "effectId": 170,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "cart_termination": {
+    "skill": "WS_CARTTERMINATION",
+    "samples": [
+      {
+        "file": "wizard_fire_pillar_b.wav",
+        "effectId": 518,
+        "delay": 0,
+        "gain": 0.83
+      }
+    ]
+  },
+  "chain_combo": {
+    "skill": "MO_CHAINCOMBO",
+    "samples": [
+      {
+        "file": "chain-combo-273.wav",
+        "effectId": 273,
+        "delay": 0,
+        "gain": 0.8
+      }
+    ]
+  },
+  "charge_arrow": {
+    "skill": "AC_CHARGEARROW",
+    "samples": [
+      {
+        "file": "ef_bash.wav",
+        "effectId": 16,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "claymore_trap": {
+    "skill": "HT_CLAYMORETRAP",
+    "samples": [
+      {
+        "file": "hunter_claymoretrap.wav",
+        "effectId": 107,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "cloaking": {
+    "skill": "AS_CLOAKING",
+    "samples": [
+      {
+        "file": "assasin_cloaking.wav",
+        "effectId": 120,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "cold_bolt": {
+    "skill": "MG_COLDBOLT",
+    "samples": [
+      {
+        "file": "ef_icearrow1.wav",
+        "effectId": 26,
+        "delay": 0.0,
+        "gain": 0.82
+      },
+      {
+        "file": "_hit_fist1.wav",
+        "effectId": 51,
+        "delay": 0.2,
+        "gain": 0.66
+      }
+    ]
+  },
+  "coluceo_heal": {
+    "skill": "AB_CHEAL",
+    "samples": [
+      {
+        "file": "_heal_effect.wav",
+        "effectId": 313,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "concentration_knight": {
+    "skill": "LK_CONCENTRATION",
+    "samples": [
+      {
+        "file": "knight_twohandquicken.wav",
+        "effectId": 369,
+        "delay": 0,
+        "gain": 0.78
+      }
+    ]
+  },
+  "counter_attack": {
+    "skill": "KN_AUTOCOUNTER",
+    "samples": [
+      {
+        "file": "knight_autocounter.wav",
+        "effectId": 131,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "creator_acid": {
+    "skill": "CR_ACIDDEMONSTRATION",
+    "samples": [
+      {
+        "file": "ef_firewall.wav",
+        "effectId": 537,
+        "delay": 0,
+        "gain": 0.78
+      }
+    ]
+  },
+  "cure": {
+    "skill": "AL_CURE",
+    "samples": [
+      {
+        "file": "acolyte_cure.wav",
+        "effectId": 66,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "detoxify": {
+    "skill": "TF_DETOXIFY",
+    "samples": [
+      {
+        "file": "ef_detoxication.wav",
+        "effectId": 21,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "diamond_dust": {
+    "skill": "SO_DIAMONDDUST",
+    "samples": [
+      {
+        "file": "wl_jackfrost.wav",
+        "effectId": 928,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "doram_silvervine": {
+    "skill": "SU_SVG_SPIRIT",
+    "samples": [
+      {
+        "file": "doram-silvervine-ef_su_svg_spirit.wav",
+        "effectId": "ef_su_svg_spirit",
+        "delay": 0,
+        "gain": 0.8
+      }
+    ]
+  },
+  "double_strafe": {
+    "skill": "AC_DOUBLE",
+    "samples": [
+      {
+        "file": "attack_bow1.wav",
+        "weaponEvent": "bow-release",
+        "delay": 0,
+        "gain": 0.6
+      },
+      {
+        "file": "ef_bash.wav",
+        "effectId": 16,
+        "delay": 0,
+        "gain": 0.72
+      },
+      {
+        "file": "_hit_arrow.wav",
+        "weaponEvent": "bow-impact",
+        "hit": 1,
+        "delay": 0.19,
+        "gain": 0.78
+      },
+      {
+        "file": "ef_hit2.wav",
+        "effectId": 1,
+        "hit": 1,
+        "delay": 0.19,
+        "gain": 0.54
+      },
+      {
+        "file": "_hit_arrow.wav",
+        "weaponEvent": "bow-impact",
+        "hit": 2,
+        "delay": 0.39,
+        "gain": 0.78
+      }
+    ]
+  },
+  "dragon_breath": {
+    "skill": "RK_DRAGONBREATH",
+    "samples": [
+      {
+        "file": "dragon_breath.wav",
+        "effectId": 587,
+        "delay": 0,
+        "gain": 0.83
+      }
+    ]
+  },
+  "earth_drive": {
+    "skill": "LG_EARTHDRIVE",
+    "samples": [
+      {
+        "file": "lg_earthdrive.wav",
+        "effectId": "ef_earthdrive",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "edp": {
+    "skill": "ASC_EDP",
+    "samples": [
+      {
+        "file": "assasin_cloaking.wav",
+        "effectId": 493,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "enchant_poison": {
+    "skill": "AS_ENCHANTPOISON",
+    "samples": [
+      {
+        "file": "ef_detoxication.wav",
+        "effectId": 20,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "endure": {
+    "skill": "SM_ENDURE",
+    "samples": [
+      {
+        "file": "ef_endure.wav",
+        "effectId": 11,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "envenom": {
+    "skill": "TF_POISON",
+    "samples": [
+      {
+        "file": "_poison.wav",
+        "effectId": 20,
+        "status": "poison",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "falcon_assault": {
+    "skill": "SN_FALCONASSAULT",
+    "samples": [
+      {
+        "file": "hunter_blitzbeat.wav",
+        "effectId": 387,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "fire_ball": {
+    "skill": "MG_FIREBALL",
+    "samples": [
+      {
+        "file": "ef_fireball.wav",
+        "effectId": 24,
+        "delay": 0.0,
+        "gain": 0.82
+      },
+      {
+        "file": "ef_firehit.wav",
+        "effectId": 49,
+        "delay": 0.22,
+        "gain": 0.66
+      }
+    ]
+  },
+  "fire_wall": {
+    "skill": "MG_FIREWALL",
+    "samples": [
+      {
+        "file": "ef_firewall.wav",
+        "effectId": 25,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "first_aid": {
+    "skill": "NV_FIRSTAID",
+    "samples": [
+      {
+        "file": "_heal_effect.wav",
+        "effectId": 309,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "focused_arrow_strike": {
+    "skill": "SN_SHARPSHOOTING",
+    "samples": [
+      {
+        "file": "focused-arrow-strike-ef388.wav",
+        "effectId": 388,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "frost_diver": {
+    "skill": "MG_FROSTDIVER",
+    "samples": [
+      {
+        "file": "ef_frostdiver2.wav",
+        "effectId": 28,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "frost_nova": {
+    "skill": "WZ_FROSTNOVA",
+    "samples": [
+      {
+        "file": "ef_frostdiver2.wav",
+        "effectId": 28,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "full_chemical_protection": {
+    "skill": "CR_FULLPROTECTION",
+    "samples": [
+      {
+        "file": "apocalips_attack.wav",
+        "effectId": 300,
+        "delay": 0,
+        "gain": 0.78
+      }
+    ]
+  },
+  "fury": {
+    "skill": "MO_EXPLOSIONSPIRITS",
+    "samples": [
+      {
+        "file": "fury-ef261.wav",
+        "effectId": 261,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "gate_of_hell": {
+    "skill": "SR_GATEOFHELL",
+    "samples": [
+      {
+        "file": "sr_gateofhell.wav",
+        "effectId": "ef_gateofhell",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "gloria": {
+    "skill": "PR_GLORIA",
+    "samples": [
+      {
+        "file": "priest_gloria.wav",
+        "effectId": 75,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "gospel": {
+    "skill": "PA_GOSPEL",
+    "samples": [
+      {
+        "file": "gospel-ef370-intro.wav",
+        "effectId": 370,
+        "delay": 0,
+        "gain": 0.7
+      }
+    ]
+  },
+  "grand_cross": {
+    "skill": "CR_GRANDCROSS",
+    "samples": [
+      {
+        "file": "cru_grand-cross.wav",
+        "effectId": 226,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "grimtooth": {
+    "skill": "AS_GRIMTOOTH",
+    "samples": [
+      {
+        "file": "ef_frostdiver.wav",
+        "effectId": 123,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "gun_fullbuster": {
+    "skill": "GS_FULLBUSTER",
+    "samples": [
+      {
+        "file": "full-buster-584.wav",
+        "effectId": 584,
+        "delay": 0,
+        "gain": 0.84
+      }
+    ]
+  },
+  "gunslinger_desperado": {
+    "skill": "GS_DESPERADO",
+    "samples": [
+      {
+        "file": "gunslinger-desperado-ef637.wav",
+        "effectId": 637,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "gunslinger_rapid": {
+    "skill": "GS_RAPIDSHOWER",
+    "samples": [
+      {
+        "file": "gunslinger-rapid-ef643.wav",
+        "effectId": 643,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "hammer_fall": {
+    "skill": "BS_HAMMERFALL",
+    "samples": [
+      {
+        "file": "black_hammerfall.wav",
+        "effectId": 102,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "head_crush": {
+    "skill": "LK_HEADCRUSH",
+    "samples": [
+      {
+        "file": "head-crush-ef399.wav",
+        "effectId": 399,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "high_sanctuary": {
+    "skill": "AB_HIGHNESSHEAL",
+    "samples": [
+      {
+        "file": "_heal_effect.wav",
+        "effectId": 325,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "ignition_break": {
+    "skill": "RK_IGNITIONBREAK",
+    "samples": [
+      {
+        "file": "wl_jackfrost.wav",
+        "effectId": 722,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "improve_concentration": {
+    "skill": "AC_CONCENTRATION",
+    "samples": [
+      {
+        "file": "ac_concentration.wav",
+        "effectId": 153,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "increase_agi": {
+    "skill": "AL_INCAGI",
+    "samples": [
+      {
+        "file": "ef_incagility.wav",
+        "effectId": 37,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "investigate": {
+    "skill": "MO_INVESTIGATE",
+    "samples": [
+      {
+        "file": "investigate-ef267.wav",
+        "effectId": 267,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "judex": {
+    "skill": "AB_JUDEX",
+    "samples": [
+      {
+        "file": "ab_judex.wav",
+        "effectId": 718,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "jupitel_thunder": {
+    "skill": "WZ_JUPITEL",
+    "samples": [
+      {
+        "file": "hunter_shockwavetrap.wav",
+        "effectId": 93,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "kyrie_eleison": {
+    "skill": "PR_KYRIE",
+    "samples": [
+      {
+        "file": "priest_kyrie_eleison_a.wav",
+        "effectId": 112,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "lex_divina": {
+    "skill": "PR_LEXDIVINA",
+    "samples": [
+      {
+        "file": "priest_lexdivina.wav",
+        "effectId": 87,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "lord_of_vermilion": {
+    "skill": "WZ_VERMILION",
+    "samples": [
+      {
+        "file": "wizard_fire_ivy.wav",
+        "effectId": 90,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "magnum_break": {
+    "skill": "SM_MAGNUM",
+    "samples": [
+      {
+        "file": "ef_magnumbreak.wav",
+        "effectId": 17,
+        "delay": 0.0,
+        "gain": 0.82
+      },
+      {
+        "file": "ef_firehit.wav",
+        "effectId": 49,
+        "delay": 0.16,
+        "gain": 0.66
+      }
+    ]
+  },
+  "magnus_exorcismus": {
+    "skill": "PR_MAGNUS",
+    "samples": [
+      {
+        "file": "priest_magnus.wav",
+        "effectId": 113,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "mammonite": {
+    "skill": "MC_MAMMONITE",
+    "samples": [
+      {
+        "file": "ef_coin2.wav",
+        "effectId": 10,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "manhole": {
+    "skill": "SC_MANHOLE",
+    "samples": [
+      {
+        "file": "dimension.wav",
+        "effectId": 822,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "mc_loud": {
+    "skill": "MC_LOUD",
+    "samples": [
+      {
+        "file": "mc-loud-ef311.wav",
+        "effectId": 311,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "meteor_assault_cross": {
+    "skill": "ASC_METEORASSAULT",
+    "samples": [
+      {
+        "file": "meteor-assault-409.wav",
+        "effectId": 409,
+        "delay": 0,
+        "gain": 0.8
+      }
+    ]
+  },
+  "meteor_storm": {
+    "skill": "WZ_METEOR",
+    "samples": [
+      {
+        "file": "wizard_meteor.wav",
+        "effectId": 92,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "mystical_amplification": {
+    "skill": "HW_MAGICPOWER",
+    "samples": [
+      {
+        "file": "mystical-amplification-ef_magicpower.wav",
+        "effectId": "ef_magicpower",
+        "delay": 0,
+        "gain": 0.8
+      }
+    ]
+  },
+  "napalm_vulcan": {
+    "skill": "HW_NAPALMVULCAN",
+    "samples": [
+      {
+        "file": "ef_napalmbeat.wav",
+        "effectId": 401,
+        "delay": 0,
+        "gain": 0.83
+      }
+    ]
+  },
+  "ninja_fire": {
+    "skill": "NJ_KOUENKA",
+    "samples": [
+      {
+        "file": "ef_firearrow1.wav",
+        "effectId": 618,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "ninja_kunai": {
+    "skill": "NJ_KUNAI",
+    "samples": [
+      {
+        "file": "ninja-shuriken-613.wav",
+        "effectId": 614,
+        "delay": 0,
+        "gain": 0.8
+      }
+    ]
+  },
+  "ninja_lightning": {
+    "skill": "NJ_RAIGEKISAI",
+    "samples": [
+      {
+        "file": "ef_thunderstorm.wav",
+        "effectId": 622,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "ninja_shuriken": {
+    "skill": "NJ_SYURIKEN",
+    "samples": [
+      {
+        "file": "ninja-shuriken-613.wav",
+        "effectId": 613,
+        "delay": 0,
+        "gain": 0.8
+      }
+    ]
+  },
+  "potion_pitcher": {
+    "skill": "AM_POTIONPITCHER",
+    "samples": [
+      {
+        "file": "apocalips_attack.wav",
+        "effectId": 299,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "power_thrust": {
+    "skill": "BS_OVERTHRUST",
+    "samples": [
+      {
+        "file": "black_overthrust.wav",
+        "effectId": 128,
+        "delay": 0,
+        "gain": 0.78
+      }
+    ]
+  },
+  "provoke": {
+    "skill": "SM_PROVOKE",
+    "samples": [
+      {
+        "file": "swordman_provoke.wav",
+        "effectId": 67,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "psychic_wave": {
+    "skill": "SO_PSYCHIC_WAVE",
+    "samples": [
+      {
+        "file": "psychic-wave-922.wav",
+        "effectId": 922,
+        "delay": 0,
+        "gain": 0.8
+      }
+    ]
+  },
+  "resurrection": {
+    "skill": "ALL_RESURRECTION",
+    "samples": [
+      {
+        "file": "priest_resurrection.wav",
+        "effectId": 77,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "sanctuary": {
+    "skill": "PR_SANCTUARY",
+    "samples": [
+      {
+        "file": "priest_sanctuary.wav",
+        "effectId": 83,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "severe_rainstorm": {
+    "skill": "WM_SEVERE_RAINSTORM",
+    "samples": [
+      {
+        "file": "rainstorm.wav",
+        "effectId": 857,
+        "delay": 0,
+        "gain": 0.78
+      }
+    ]
+  },
+  "shield_spell": {
+    "skill": "LG_SHIELDSPELL",
+    "samples": [
+      {
+        "file": "lg_shieldspell.wav",
+        "effectId": "ef_shieldspell",
+        "delay": 0,
+        "gain": 0.78
+      }
+    ]
+  },
+  "sight": {
+    "skill": "MG_SIGHT",
+    "samples": [
+      {
+        "file": "ef_sight.wav",
+        "effectId": 22,
+        "delay": 0,
+        "gain": 0.78
+      }
+    ]
+  },
+  "skid_trap": {
+    "skill": "HT_SKIDTRAP",
+    "samples": [
+      {
+        "file": "hunter_skidtrap.wav",
+        "effectId": 69,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "smite": {
+    "skill": "CR_HOLYCROSS",
+    "samples": [
+      {
+        "file": "cru_holy-cross.wav",
+        "effectId": 245,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "song_of_bravery": {
+    "skill": "BA_POEMBRAGI",
+    "samples": [
+      {
+        "file": "song-of-bravery-ef288-intro.wav",
+        "effectId": 288,
+        "delay": 0,
+        "gain": 0.7
+      }
+    ]
+  },
+  "sonic_blow": {
+    "skill": "AS_SONICBLOW",
+    "samples": [
+      {
+        "file": "ef_stonecurse.wav",
+        "effectId": 121,
+        "delay": 0,
+        "gain": 0.68
+      },
+      {
+        "file": "assasin_sonicblow.wav",
+        "effectId": 122,
+        "delay": 0.15,
+        "gain": 0.82,
+        "legacy": true
+      }
+    ]
+  },
+  "soul_change": {
+    "skill": "PF_SOULCHANGE",
+    "samples": [
+      {
+        "file": "soul-change-ef384.wav",
+        "effectId": 384,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "soul_destroyer": {
+    "skill": "ASC_BREAKER",
+    "samples": [
+      {
+        "file": "soul-destroyer-ef361.wav",
+        "effectId": 361,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "soul_strike": {
+    "skill": "MG_SOULSTRIKE",
+    "samples": [
+      {
+        "file": "ef_soulstrike.wav",
+        "effectId": 15,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "spell_breaker": {
+    "skill": "SA_SPELLBREAKER",
+    "samples": [
+      {
+        "file": "sage_spell-breake.wav",
+        "effectId": 234,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "spiral_pierce": {
+    "skill": "LK_SPIRALPIERCE",
+    "samples": [
+      {
+        "file": "permeter_attack.wav",
+        "effectId": 339,
+        "delay": 0,
+        "gain": 0.72
+      },
+      {
+        "file": "ef_magnumbreak.wav",
+        "effectId": 339,
+        "delay": 0.14,
+        "gain": 0.7
+      }
+    ]
+  },
+  "steal_coin": {
+    "skill": "RG_STEALCOIN",
+    "samples": [
+      {
+        "file": "rog_steal-coin.wav",
+        "effectId": 274,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "stone_spike": {
+    "skill": "WZ_EARTHSPIKE",
+    "samples": [
+      {
+        "file": "wizard_earthspike.wav",
+        "effectId": 79,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "storm_gust": {
+    "skill": "WZ_STORMGUST",
+    "samples": [
+      {
+        "file": "wizard_stormgust.wav",
+        "effectId": 89,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "strip_armor": {
+    "skill": "RG_STRIPARMOR",
+    "samples": [
+      {
+        "file": "strip-armor-ef271.wav",
+        "effectId": 271,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "tk_flying": {
+    "skill": "TK_JUMPKICK",
+    "samples": [
+      {
+        "file": "tk-flying-ef457.wav",
+        "effectId": 457,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "true_sight": {
+    "skill": "SN_SIGHT",
+    "samples": [
+      {
+        "file": "hunter_detecting.wav",
+        "effectId": 386,
+        "delay": 0,
+        "gain": 0.78
+      }
+    ]
+  },
+  "warg_strike": {
+    "skill": "RA_WUGSTRIKE",
+    "samples": [
+      {
+        "file": "wug_strike.wav",
+        "effectId": "ef_wugstrike",
+        "delay": 0,
+        "gain": 0.78
+      }
+    ]
+  },
+  "weapon_perfection": {
+    "skill": "BS_WEAPONPERFECT",
+    "samples": [
+      {
+        "file": "black_weapon_perfection.wav",
+        "effectId": 103,
+        "delay": 0.0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "wind_walk": {
+    "skill": "SN_WINDWALK",
+    "samples": [
+      {
+        "file": "wind-walk-389.wav",
+        "effectId": 389,
+        "delay": 0,
+        "gain": 0.8
+      }
+    ]
+  },
+  "joint_beat": {
+    "skill": "LK_JOINTBEAT",
+    "samples": [
+      {
+        "file": "joint-beat-400.wav",
+        "effectId": 400,
+        "delay": 0,
+        "gain": 0.8
+      }
+    ]
+  },
+  "hundred_spear": {
+    "skill": "RK_HUNDREDSPEAR",
+    "samples": [
+      {
+        "file": "hundred-spear-723.wav",
+        "effectId": 723,
+        "delay": 0,
+        "gain": 0.8
+      }
+    ]
+  },
+  "maximize_power": {
+    "skill": "BS_MAXIMIZE",
+    "samples": [
+      {
+        "file": "black_maximize_power_circle.wav",
+        "effectId": "maximize_power_sounds",
+        "delay": 0.001,
+        "gain": 0.72
+      },
+      {
+        "file": "black_maximize_power_sword.wav",
+        "effectId": "maximize_power_sounds",
+        "delay": 0.55,
+        "gain": 0.72
+      },
+      {
+        "file": "black_maximize_power_sword.wav",
+        "effectId": "maximize_power_sounds",
+        "delay": 0.7,
+        "gain": 0.7
+      },
+      {
+        "file": "black_maximize_power_sword_bic.wav",
+        "effectId": "maximize_power_sounds",
+        "delay": 0.95,
+        "gain": 0.78
+      }
+    ]
+  },
+  "melt_down": {
+    "skill": "WS_MELTDOWN",
+    "samples": [
+      {
+        "file": "black_overthrust.wav",
+        "effectId": 390,
+        "delay": 0,
+        "gain": 0.76
+      }
+    ]
+  },
+  "tk_tornado": {
+    "skill": "TK_STORMKICK",
+    "samples": [
+      {
+        "file": "tornado-kick-435.wav",
+        "effectId": 435,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "soul_link": {
+    "skill": "SL_SOULLINKER",
+    "samples": [
+      {
+        "file": "soul-link-503.wav",
+        "effectId": 503,
+        "delay": 0,
+        "gain": 0.79
+      }
+    ]
+  },
+  "focus_deadly": {
+    "skill": "DC_FORTUNEKISS",
+    "samples": [
+      {
+        "file": "focus-deadly-293-intro.wav",
+        "effectId": 293,
+        "delay": 0,
+        "gain": 0.7
+      }
+    ]
+  },
+  "sacrifice_paladin": {
+    "skill": "PA_SACRIFICE",
+    "samples": [
+      {
+        "file": "sacrifice-paladin-366.wav",
+        "effectId": 366,
+        "delay": 0,
+        "gain": 0.8
+      }
+    ]
+  },
+  "arrow_storm": {
+    "skill": "RA_ARROWSTORM",
+    "samples": [
+      {
+        "file": "arrowstorm.wav",
+        "effectId": 746,
+        "delay": 0,
+        "gain": 0.83
+      }
+    ]
+  },
+  "chain_lightning": {
+    "skill": "WL_CHAINLIGHTNING",
+    "samples": [
+      {
+        "file": "chainlight.wav",
+        "effectId": 734,
+        "delay": 0,
+        "gain": 0.83
+      }
+    ]
+  },
+  "feint_bomb": {
+    "skill": "SC_FEINTBOMB",
+    "samples": [
+      {
+        "file": "feintbomb.wav",
+        "effectId": "SC_FEINTBOMB",
+        "delay": 0,
+        "gain": 0.83
+      }
+    ]
+  },
+  "doram_heal": {
+    "skill": "SU_PURRING",
+    "samples": [
+      {
+        "file": "su_purring.wav",
+        "effectId": "SU_PURRING",
+        "delay": 0,
+        "gain": 0.75
+      }
+    ]
+  },
+  "clown_arrow": {
+    "skill": "CG_ARROWVULCAN",
+    "samples": [
+      {
+        "file": "arrow-vulcan-ef393.wav",
+        "effectId": 393,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "land_mine": {
+    "skill": "HT_LANDMINE",
+    "samples": [
+      {
+        "file": "wizard_fire_pillar_b.wav",
+        "effectId": 97,
+        "delay": 0,
+        "gain": 0.78
+      }
+    ]
+  },
+  "raging_trifecta": {
+    "skill": "MO_TRIPLEATTACK",
+    "samples": [
+      {
+        "file": "ef_hit2.wav",
+        "effectId": 329,
+        "delay": 0,
+        "gain": 0.83
+      },
+      {
+        "file": "ef_hit4.wav",
+        "effectId": 329,
+        "delay": 0.2,
+        "gain": 0.83
+      },
+      {
+        "file": "ef_hit2.wav",
+        "effectId": 329,
+        "delay": 0.4,
+        "gain": 0.83
+      }
+    ]
+  },
+  "endow_blade": {
+    "skill": "SA_FLAMELAUNCHER",
+    "samples": [
+      {
+        "file": "endow-fire-original.wav",
+        "effectId": 255,
+        "delay": 0,
+        "gain": 0.72
+      }
+    ]
+  },
+  "hiding": {
+    "skill": "TF_HIDING",
+    "samples": [
+      {
+        "file": "ef_bash.wav",
+        "effectId": 16,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "blind-status": {
+    "name": "Blind (status entry)",
+    "skill": "STATUS_BLIND",
+    "samples": [
+      {
+        "file": "_blind.wav",
+        "effectId": 334,
+        "delay": 0,
+        "gain": 0.72
+      }
+    ]
+  }
+}

@@ -1,0 +1,211 @@
+{
+  "meteor_assault": {
+    "source": "custom",
+    "description": "air sweep with close flying-knee contact",
+    "samples": [
+      {
+        "file": "custom/meteor_assault.wav",
+        "delay": 0,
+        "gain": 0.76
+      }
+    ]
+  },
+  "ninja_ice": {
+    "source": "custom",
+    "description": "crystalline ascending weave and ice scatter",
+    "samples": [
+      {
+        "file": "custom/ninja_ice.wav",
+        "delay": 0,
+        "gain": 0.73
+      }
+    ]
+  },
+  "gypsy_card": {
+    "source": "custom",
+    "description": "quick flutter into paired dizzy-chime accents",
+    "samples": [
+      {
+        "file": "custom/gypsy_card.wav",
+        "delay": 0,
+        "gain": 0.72
+      }
+    ]
+  },
+  "sl_kaina": {
+    "source": "custom",
+    "description": "soft rising spirit resonance",
+    "samples": [
+      {
+        "file": "custom/sl_kaina.wav",
+        "delay": 0,
+        "gain": 0.77
+      }
+    ]
+  },
+  "se_union": {
+    "source": "custom",
+    "description": "astral converge, low pulse, and harmonized star bloom",
+    "samples": [
+      {
+        "file": "custom/se_union.wav",
+        "delay": 0,
+        "gain": 0.77
+      }
+    ]
+  },
+  "kagerou_shuriken": {
+    "source": "custom",
+    "description": "three staggered shadow blade passes",
+    "samples": [
+      {
+        "file": "custom/kagerou_shuriken.wav",
+        "delay": 0,
+        "gain": 0.75
+      }
+    ]
+  },
+  "doram_bite": {
+    "source": "custom",
+    "description": "nimble chirp, air snap and softened chomp",
+    "samples": [
+      {
+        "file": "custom/doram_bite.wav",
+        "delay": 0,
+        "gain": 0.75
+      }
+    ]
+  },
+  "novice_sword": {
+    "source": "custom",
+    "description": "short practice-blade sweep and point of contact",
+    "samples": [
+      {
+        "file": "custom/novice_sword.wav",
+        "delay": 0,
+        "gain": 0.75
+      }
+    ]
+  },
+  "novice_guard": {
+    "source": "custom",
+    "description": "wooden block and compact guard resonance",
+    "samples": [
+      {
+        "file": "custom/novice_guard.wav",
+        "delay": 0,
+        "gain": 0.75
+      }
+    ]
+  },
+  "smith_hammer": {
+    "source": "custom",
+    "description": "hammer windup and three ringing metal partials",
+    "samples": [
+      {
+        "file": "custom/smith_hammer.wav",
+        "delay": 0,
+        "gain": 0.76
+      }
+    ]
+  },
+  "oboro_dance": {
+    "source": "custom",
+    "description": "layered silk air passes with veiled glints",
+    "samples": [
+      {
+        "file": "custom/oboro_dance.wav",
+        "delay": 0,
+        "gain": 0.74
+      }
+    ]
+  },
+  "star_mark": {
+    "source": "custom",
+    "description": "focused star-stamp ping",
+    "samples": [
+      {
+        "file": "custom/star_mark.wav",
+        "delay": 0,
+        "gain": 0.75
+      }
+    ]
+  },
+  "solar_wrath": {
+    "source": "custom",
+    "description": "surging flare windup and warm crack",
+    "samples": [
+      {
+        "file": "custom/solar_wrath.wav",
+        "delay": 0,
+        "gain": 0.78
+      }
+    ]
+  },
+  "sg_nova": {
+    "source": "custom",
+    "description": "close kick hit and quickly spreading astral rim",
+    "samples": [
+      {
+        "file": "custom/sg_nova.wav",
+        "delay": 0,
+        "gain": 0.77
+      }
+    ]
+  },
+  "doram_tail": {
+    "source": "custom",
+    "description": "quick curled tail swing and whip snap",
+    "samples": [
+      {
+        "file": "custom/doram_tail.wav",
+        "delay": 0,
+        "gain": 0.75
+      }
+    ]
+  },
+  "sh_beast": {
+    "source": "custom",
+    "description": "gravelly spectral surge and low rush impact",
+    "samples": [
+      {
+        "file": "custom/sh_beast.wav",
+        "delay": 0,
+        "gain": 0.76
+      }
+    ]
+  },
+  "sh_mend": {
+    "source": "custom",
+    "description": "soft joined restoration chords and bright resolve",
+    "samples": [
+      {
+        "file": "custom/sh_mend.wav",
+        "delay": 0,
+        "gain": 0.73
+      }
+    ]
+  },
+  "dance_of_vigour": {
+    "source": "custom",
+    "description": "three rising dance steps with bright party accents",
+    "samples": [
+      {
+        "file": "custom/dance_of_vigour.wav",
+        "delay": 0,
+        "gain": 0.75
+      }
+    ]
+  },
+  "sorrow_dance": {
+    "source": "custom",
+    "description": "descending minor-turn dance and low curse bloom",
+    "samples": [
+      {
+        "file": "custom/sorrow_dance.wav",
+        "delay": 0,
+        "gain": 0.74
+      }
+    ]
+  }
+}
