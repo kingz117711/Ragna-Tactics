@@ -21,7 +21,7 @@ import { renderLoginScreen, renderLoginLoading, poringRouteMarkup } from './logi
 import { pickPlayerSave, saveEnvelopeTime } from './player-save.js';
 import { accountCacheRealm } from './account-config.js';
 import { mountGmConsole, gmActionFor } from './gm-console.js';
-import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateDialogClose, animateTabChange } from './ui-motion.js';
+import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateDialogClose, animateHubSection, animateTabChange } from './ui-motion.js';
 
 const $ = id => document.getElementById(id);
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -75,7 +75,7 @@ function setUiTheme(next, { animate = true, persistPref = true } = {}) {
       ? 'Active: RO Frosted Glass · Click for Slate Mist Glass'
       : 'Active: Slate Mist Glass · Click for RO Frosted Glass';
   }
-  if (label) label.textContent = theme === 'light' ? 'RO Frosted' : 'Midnight Journal';
+  if (label) label.textContent = theme === 'light' ? 'RO Frosted' : 'Charcoal Glass';
   if (persistPref) {
     try { localStorage.setItem(DISPLAY_KEY, JSON.stringify(displaySettings)); }
     catch { /* Noncritical device preference */ }
@@ -143,12 +143,8 @@ function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) 
     modal.showModal();
     animateDialogOpen(modal);
   } else if (hub && prevHub && hub !== prevHub) {
-    const group = HUB_GROUPS.find(entries => entries.some(([id]) => id === hub));
-    const prevIdx = group ? group.findIndex(([id]) => id === prevHub) : -1;
-    const nextIdx = group ? group.findIndex(([id]) => id === hub) : -1;
-    if (modal.classList.contains('world-hub-dialog')) {
-      modal.querySelector('[data-hub-tab][aria-current="page"]')?.focus({preventScroll:true});
-    } else animateTabChange(body, nextIdx >= prevIdx ? 1 : -1);
+    modal.querySelector('[data-hub-tab][aria-current="page"]')?.focus({preventScroll:true});
+    animateHubSection(body);
   }
 }
 function error(message) { const el = $('modal-error'); if (modal.open && el) el.textContent = message; else toast(message); }
@@ -1088,6 +1084,7 @@ function petsModal({ restoreFocus = false } = {}) {
     if (section) {
       petSanctuary.panel = section.dataset.petPanel;
       refresh('[data-pet-panel][aria-pressed="true"]');
+      animateHubSection($('modal-body'));
     } else if (pager) {
       petSanctuary.page = Number(pager.dataset.petPage);
       petSanctuary.pet = null;
@@ -3033,7 +3030,9 @@ document.addEventListener('click', event => {
   }
   const bagMode=event.target.closest('[data-bag-station]');
   if (bagMode && ['equipment','refining','cards'].includes(bagMode.dataset.bagStation)) {
-    bagStation=bagMode.dataset.bagStation; bagPage=0; bag(); return;
+    bagStation=bagMode.dataset.bagStation; bagPage=0; bag();
+    modal.querySelector('[data-bag-station][aria-pressed="true"]')?.focus({preventScroll:true});
+    animateHubSection($('modal-body')); return;
   }
   const shopSlotButton = event.target.closest('[data-shop-slot]');
   if (shopSlotButton) { shopSlot = shopSlotButton.dataset.shopSlot; shop(); }

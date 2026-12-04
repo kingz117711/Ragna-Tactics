@@ -1,6 +1,6 @@
 /* ============================================================================
-   Ragna Tactics — Midnight Journal & Frosted Glass Design Tokens
-   1) dark  : "Midnight Journal" — ink-blue surfaces and brass wayfinding
+   Ragna Tactics — Charcoal Glass & Frosted Glass Design Tokens
+   1) dark  : "Charcoal Glass" — neutral smoke glass with silver edge lines
    2) light : "RO Frosted Glass" — airy translucent mist-white + soft steel-cerulean
    ============================================================================ */
 
@@ -18,29 +18,27 @@
   --radius-pill: 999px;
 
   /* Frosted Gunmetal Slate Glass Blur */
-  --glass-blur: blur(12px);
-  --glass-blur-heavy: blur(14px);
+  --glass-blur: blur(14px) saturate(.65);
+  --glass-blur-heavy: blur(20px) saturate(.64);
 
   /* Core Gunmetal Slate Grey-Blue Glass Surfaces (inspired by Colbo & Modular Slate Bento) */
-  --bg: #121922;
-  --ambient-opacity: 0.44;
-  --ambient-filter: blur(42px) saturate(118%) brightness(0.78);
-  --ambient-tint: radial-gradient(110% 85% at 50% 42%, rgba(172, 196, 222, 0.16) 0%, transparent 64%),
-    radial-gradient(120% 90% at 14% 0%, rgba(154, 184, 214, 0.14) 0%, transparent 56%),
-    radial-gradient(100% 85% at 88% 100%, rgba(92, 118, 146, 0.14) 0%, transparent 58%);
+  --bg: #0e0e0f;
+  --ambient-opacity: .35;
+  --ambient-filter: blur(38px) saturate(48%) brightness(.48);
+  --ambient-tint: linear-gradient(155deg,#ffffff0d,transparent 47%,#0007);
 
-  --surface-glass: rgba(21,30,41,.88);
-  --surface-glass-strong: rgba(24,34,46,.94);
-  --surface-elevated: #243041;
-  --surface-modal: #19222e;
-  --surface-card: #222e3d;
-  --surface-card-hover: #29384a;
-  --surface-card-active: linear-gradient(135deg,#374052,#263444);
-  --surface-inset: #141d28;
-  --surface-slot: #1b2633;
-  --surface-chip: #263444;
-  --surface-header-tint: linear-gradient(145deg,#253141,#19222e 68%);
-  --backdrop-scrim: rgba(9,13,19,.74);
+  --surface-glass: rgba(18,18,19,.76);
+  --surface-glass-strong: rgba(22,22,23,.86);
+  --surface-elevated: rgba(32,32,33,.94);
+  --surface-modal: rgba(21,21,22,.89);
+  --surface-card: rgba(255,255,255,.043);
+  --surface-card-hover: rgba(255,255,255,.08);
+  --surface-card-active: rgba(255,255,255,.11);
+  --surface-inset: rgba(0,0,0,.28);
+  --surface-slot: rgba(255,255,255,.048);
+  --surface-chip: rgba(255,255,255,.078);
+  --surface-header-tint: linear-gradient(163deg,#ffffff07 0%,transparent 46%);
+  --backdrop-scrim: rgba(7,7,8,.54);
 
   /* Legacy Variable Aliases */
   --panel: var(--surface-glass-strong);
@@ -48,26 +46,26 @@
   --line: var(--border-subtle);
 
   /* Crisp Luminous Silver-White Rim Borders & Soft Slate Shadows */
-  --border-subtle: #39485a;
-  --border-strong: #617087;
-  --border-accent: #bc9a61;
-  --border-Slot: #405064;
-  --glass-highlight: inset 0 1px 0 #ffffff12;
+  --border-subtle: rgba(240,240,242,.135);
+  --border-strong: rgba(240,240,242,.25);
+  --border-accent: rgba(242,242,244,.66);
+  --border-Slot: rgba(245,245,245,.16);
+  --glass-highlight: inset 0 1px #ffffff12;
   --shadow-pod: 0 12px 32px rgba(10, 15, 22, 0.36), 0 2px 8px rgba(10, 15, 22, 0.22);
   --shadow-modal: 0 28px 72px rgba(8, 13, 20, 0.50), 0 4px 16px rgba(8, 13, 20, 0.28);
 
   /* Porcelain-White & Pewter-Slate Text Hierarchy */
-  --text: #f3ede1;
-  --text-secondary: #d0d9e4;
-  --muted: #aab9cb;
-  --text-on-accent: #211912;
+  --text: #eeedeb;
+  --text-secondary: #d2d1d0;
+  --muted: #aaa9a8;
+  --text-on-accent: #171717;
 
   /* Porcelain-Silver Primary Pills + Cool Ice-Steel Tactical Accents */
-  --gold: #edc584;
-  --accent: #edc584;
-  --accent-hover: #ffdc9e;
-  --accent-soft: rgba(237,197,132,.14);
-  --accent-glow: rgba(237,197,132,.21);
+  --gold: #deddd9;
+  --accent: #deddd9;
+  --accent-hover: #f8f7f3;
+  --accent-soft: rgba(245,243,240,.105);
+  --accent-glow: rgba(245,243,240,.13);
   --info: #9fc7ec;
   --info-soft: rgba(158, 197, 236, 0.16);
   --green: #5ed69c;
@@ -86,17 +84,17 @@
   --boss-bar: linear-gradient(90deg, #dc5c5c, #f49a82);
 
   /* Toast, Coach & Order Banners */
-  --toast-bg: #182330;
-  --toast-text: #f3ede1;
-  --toast-border: #7f6b50;
-  --order-bg: #edc584;
-  --order-text: #211912;
+  --toast-bg: rgba(24,24,25,.96);
+  --toast-text: #efeeec;
+  --toast-border: #626161;
+  --order-bg: #e4e3e0;
+  --order-text: #171717;
   --placard-shadow: 0 2px 12px rgba(12, 18, 26, 0.62);
 
   /* Feedback Pulse & Scrollbar */
-  --pulse-border: #edc584;
-  --pulse-fill: rgba(237,197,132,.2);
-  --scrollbar-thumb: #566880;
+  --pulse-border: #efeeed;
+  --pulse-fill: #ffffff1b;
+  --scrollbar-thumb: #606060;
 
   /* Chat Category Colors */
   --chat-drop: #edd492;
@@ -196,13 +194,13 @@
 
 /* Ink range shared by the illustrated login, Field Journal and Camp. */
 :root {
-  --midnight-journal-shade:#111923;
-  --midnight-journal-base:#192330;
-  --midnight-journal-card:#222e3d;
-  --midnight-journal-raised:#2b3a4c;
-  --midnight-journal-line:#47576a;
-  --midnight-journal-line-lit:#79869a;
-  --midnight-journal-muted:#b3c1d1;
-  --midnight-journal-brass:#edc584;
-  --midnight-journal-paper:#f7eddb;
+  --midnight-journal-shade:#0c0c0d;
+  --midnight-journal-base:#181819;
+  --midnight-journal-card:#242425;
+  --midnight-journal-raised:#303031;
+  --midnight-journal-line:#49494b;
+  --midnight-journal-line-lit:#777779;
+  --midnight-journal-muted:#bfbebd;
+  --midnight-journal-brass:#d9d8d5;
+  --midnight-journal-paper:#eeedeb;
 }

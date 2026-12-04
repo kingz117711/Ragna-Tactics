@@ -37,3 +37,19 @@ test('reduced motion closes a hub without animation', async ({page})=>{
   await modal.locator('#modal-close').click();
   await expect(modal).toBeHidden();
 });
+
+test('charcoal glass uses a neutral translucent surface and animates the content only', async ({page})=>{
+  await page.goto('/?skip-login=1&ui-preview=atlas');
+  const modal=page.locator('#modal');
+  await expect(modal).toBeVisible();
+  expect(await modal.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgba(20, 20, 21, 0.84)');
+  expect(await modal.evaluate(el=>getComputedStyle(el).backdropFilter)).toContain('blur(20px)');
+  const geometry=await modal.evaluate(el=>[el.offsetWidth,el.offsetHeight]);
+  const animation=await page.evaluate(async()=>{
+    const modal=document.querySelector('#modal');
+    modal.querySelector('[data-hub-tab="world"]').click();
+    return modal.querySelector('#modal-body').getAnimations().map(a=>a.effect.getTiming().duration);
+  });
+  expect(animation).toContain(135);
+  expect(await modal.evaluate(el=>[el.offsetWidth,el.offsetHeight])).toEqual(geometry);
+});

@@ -10,7 +10,7 @@ export function prefersReducedMotion() {
 }
 
 const THEME_META_COLORS = {
-  dark: '#121922',
+  dark: '#0e0e0f',
   light: '#cdd8e4',
 };
 
@@ -189,4 +189,16 @@ export function animateTabChange(pane, direction = 1) {
   );
   activeAnimations.set(pane, anim);
   anim.finished?.then(() => { if (activeAnimations.get(pane) === anim) activeAnimations.delete(pane); }, () => {});
+}
+
+// A small content transition only: the scroll frame and its focus stay put.
+export function animateHubSection(el) {
+  if (!canAnimateElement(el)) return;
+  cancelActive(el);
+  const anim = el.animate(
+    [{opacity:.78,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],
+    {duration:135,easing:'cubic-bezier(.2,.7,.2,1)'}
+  );
+  activeAnimations.set(el,anim);
+  anim.finished?.then(()=>{if(activeAnimations.get(el)===anim)activeAnimations.delete(el);},()=>{});
 }
