@@ -1,0 +1,29 @@
+.camp-forge{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:12px;align-items:start}
+.camp-forge-stage{height:166px;isolation:isolate;position:relative;overflow:hidden;border-radius:8px;border:1px solid var(--border-subtle);background:radial-gradient(ellipse at 50% 70%,#614632dc,#17212af2 65%);contain:paint}
+.camp-forge-glow{position:absolute;left:32%;bottom:21%;width:36%;height:38%;border-radius:50%;background:radial-gradient(#ffc175b8,#ff99573b 45%,transparent 73%);filter:blur(5px)}
+.camp-forge-anvil{position:absolute;left:calc(50% - 48px);bottom:31px;width:96px;height:35px;background:linear-gradient(180deg,#b9c7d6,#46505f 56%,#263543);clip-path:polygon(0 0,100% 0,88% 32%,68% 49%,65% 72%,84% 85%,84% 100%,16% 100%,16% 84%,38% 70%,36% 42%,8% 25%)}
+.camp-forge-hammer{position:absolute;z-index:2;width:16px;height:52px;left:calc(50% + 28px);top:22px;background:linear-gradient(90deg,#ae7c52,#65432d);border-radius:4px;transform:rotate(36deg);transform-origin:50% 88%}
+.camp-forge-hammer::before{position:absolute;content:"";width:44px;height:18px;left:-15px;top:-8px;border-radius:4px;background:linear-gradient(#cfdbe4,#4e606d);box-shadow:inset 0 1px #d5e5ed}
+.camp-forge-item{position:absolute;z-index:1;left:calc(50% - 17px);bottom:64px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 2px 2px #0c0d16)}
+.camp-forge-ring{position:absolute;width:112px;height:84px;left:calc(50% - 56px);bottom:33px;border:1px solid transparent;border-radius:50%;opacity:0;pointer-events:none}
+.camp-forge-stage[data-forge-outcome]:not([data-forge-outcome=""]) .camp-forge-hammer{animation:forge-strike .38s ease-out both}
+.camp-forge-stage[data-forge-outcome]:not([data-forge-outcome=""]) .camp-forge-glow{animation:forge-glow .58s ease-out both}
+.camp-forge-stage[data-forge-outcome="success"] .camp-forge-ring{border-color:#ffe1a3;box-shadow:0 0 18px #ffe0a983;animation:forge-ring .33s .20s ease-out both}
+.camp-forge-stage[data-forge-outcome="broken"] .camp-forge-item{animation:forge-break .30s .23s ease-in both}
+.camp-forge-stage:is([data-forge-outcome="downgraded"],[data-forge-outcome="unchanged"]) .camp-forge-ring{border-color:#ff9e88;animation:forge-ring .32s .20s ease-out both}
+@keyframes forge-strike{0%{transform:rotate(38deg)} 39%{transform:rotate(102deg) translateY(12px)} 63%{transform:rotate(73deg)} 100%{transform:rotate(38deg)}}
+@keyframes forge-glow{0%,100%{opacity:.7}40%{opacity:1;transform:scale(1.55)}}
+@keyframes forge-ring{0%{opacity:0;transform:scale(.5)}35%{opacity:1}100%{opacity:0;transform:scale(1.27)}}
+@keyframes forge-break{0%{opacity:1}100%{opacity:0;transform:translate(5px,9px) rotate(22deg)}}
+.camp-forge-controls{display:grid;gap:7px;min-width:0}
+.camp-forge-controls select{width:100%;min-width:0;min-height:42px}
+.camp-forge-controls button{justify-self:start;min-height:42px}
+.camp-forge-facts{display:flex;flex-wrap:wrap;gap:5px;margin:0}
+.camp-forge-facts>*{padding:3px 7px;border-radius:5px;border:1px solid var(--border-subtle);font-size:.74rem}
+.camp-forge-result{margin:0;min-height:1.3em;font-weight:700}
+.camp-forge-result[data-forge-result="success"]{color:var(--green,#b7f3cb)}
+.camp-forge-result:is([data-forge-result="broken"],[data-forge-result="downgraded"]){color:var(--danger,#ffc9b3)}
+.camp-forge-ores{display:grid;gap:5px;grid-template-columns:repeat(auto-fit,minmax(min(100%,128px),1fr))}
+.camp-forge-controls .camp-forge-sound{display:flex;align-items:center;gap:6px;font-size:.75rem}
+@media(max-width:680px){.camp-forge{grid-template-columns:minmax(0,1fr)}.camp-forge-stage{height:147px}}
+@media(prefers-reduced-motion: reduce){.camp-forge-stage[data-forge-outcome] *{animation:none!important}}

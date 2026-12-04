@@ -384,6 +384,9 @@ export function discoverRecords(s,{monster,item,card}={}) {
 }
 // Merchant sell-back pays half the price the merchant charges for the same piece.
 export const SELL_RATE = 0.5;
+export function gearSaleNeedsConfirmation(instance) {
+  return Boolean(instance?.refine > 0 || instance?.cards?.some(Boolean) || instance?.affixes?.length);
+}
 export function sellPrice(itemId) {
   const price=shopPrice(itemId);
   return Number.isFinite(price) ? Math.floor(price*SELL_RATE) : 0;
@@ -973,6 +976,8 @@ function applyCommand(s, cmd) {
     const index = (s.inventory.gearItems || []).findIndex(v => v.uid === cmd.uid);
     if (index < 0) return 'That equipment is not in shared storage.';
     const instance = s.inventory.gearItems[index], price = sellPrice(instance.itemId);
+    if (s.characters.some(c => Object.values(c.gear || {}).some(item => item?.uid === instance.uid))) return 'Unequip that item before selling it.';
+    if (gearSaleNeedsConfirmation(instance) && cmd.confirmLoss !== true) return 'Confirm that the item and attached upgrades will be permanently lost.';
     s.inventory.gearItems.splice(index, 1); refreshGearCounts(s);
     s.inventory.zeny += price;
     log(s, `Sold ${GEAR_ITEMS[instance.itemId].name} to the merchant for ${price} Zeny.`);

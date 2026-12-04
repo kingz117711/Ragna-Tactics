@@ -2,6 +2,8 @@
    Symmetrical Tactical Glass Frame — Grounded Perimeter Architecture
    ============================================================================ */
 
+@import "./desktop-frame.css";
+
 :root {
   --top-bar-h: 46px;
   --rail-w: 256px;

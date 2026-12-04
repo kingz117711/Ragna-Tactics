@@ -214,3 +214,8 @@ paths, hashes and generated output hashes are recorded in
 `public/assets/fallen/provenance.json`. The original 19 body pins are in
 `scripts/fallen-original-pins.json`. Run `python3 scripts/import_fallen_sprites.py
 --verify` for an offline integrity and complete-roster check.
+
+### Camp supply icons
+
+The Azure, Cobalt, Sapphire, and Royal SP bottles are original Ragna Tactics
+SVG interface art. The starter Blue Potion retains its existing item sprite.

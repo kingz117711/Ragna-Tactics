@@ -53,3 +53,19 @@
   .camp-station .shop-item.camp-rack-item > button[data-shop-buy] { min-height:44px; }
   .camp-station .station-pages button { min-height:44px; }
 }
+
+/* Merchant trade-in: one stable detail panel for owned instances. */
+.camp-merchant-modes { margin-bottom: 12px; }
+.camp-trade-filters, .camp-trade-results { display: grid; gap: 12px; }
+.camp-trade-filters { grid-template-columns: minmax(0, 1fr) minmax(9rem, auto); }
+.camp-trade-results { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+.camp-trade-list { display: grid; gap: 5px; min-width: 0; }
+.camp-trade-item { width: 100%; min-width: 0; text-align: start; }
+.camp-trade-item[aria-pressed="true"] { outline: 1px solid currentColor; outline-offset: -2px; }
+.camp-trade-warning { margin: 8px 0; padding: 8px; border: 1px solid currentColor; border-radius: 4px; font-weight: 650; }
+@media (max-width: 680px) {
+  .camp-trade-filters, .camp-trade-results { grid-template-columns: minmax(0, 1fr); }
+  .camp-trade-results > aside { grid-row: 1; }
+}
+
+.camp-station #trade-in-preview{block-size:auto;min-block-size:158px;overflow:visible}

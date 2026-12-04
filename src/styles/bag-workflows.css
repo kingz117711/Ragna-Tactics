@@ -1,0 +1,13 @@
+.camp-station .station-item-preview.bag-equip-preview{block-size:auto;min-block-size:125px;overflow:visible}
+.camp-station .bag-equip-detail{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;margin-block-start:10px}
+.bag-equip-detail label,.bag-equip-detail p,.bag-equip-detail .gear-delta{grid-column:1/-1}
+.bag-equip-detail select,.bag-equip-detail button{min-inline-size:0;min-block-size:40px}
+.bag-equip-detail p{margin:0}
+.bag-travel-controls,.bag-travel-bank,.bag-travel-owners{display:grid;gap:8px;min-width:0}
+.bag-travel-bank,.bag-travel-owners{grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr))}
+.bag-travel-controls h4,.bag-travel-owner h5{margin:0}
+.bag-travel-owner form{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:6px}
+.bag-travel-owner form p{grid-column:1/-1;margin:0}
+.bag-travel-owner form label{display:grid;gap:3px;min-width:0}
+.bag-travel-owner form :is(input,select,button){box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding-inline:6px}
+.bag-travel-owner form button{white-space:normal}

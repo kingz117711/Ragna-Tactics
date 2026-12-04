@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {createGame} from '../../src/sim.js';
+import {createGame,sellPrice} from '../../src/sim.js';
 import {encodeSave} from '../../src/persistence.js';
 
 for (const width of [1440,390]) test(`Camp racks stay fixed and Personal Bag can refine on a ${width}px viewport`,async({page})=>{
@@ -18,14 +18,15 @@ for (const width of [1440,390]) test(`Camp racks stay fixed and Personal Bag can
   await cards.first().locator('[data-rack-inspect]').click();
   await expect(page.locator('#rack-item-preview')).toContainText('Price:');
   expect(await heights()).toEqual(sizes);
-  const trades=page.locator('#trade-in-results [data-gear-sell]');
+  await page.locator('[data-merchant-mode="sell"]').click();
+  const trades=page.locator('#trade-in-results [data-trade-inspect]');
   await expect(trades).toHaveCount(8);
   await page.locator('#trade-in-results [data-station-page="trade"]').last().click();
   await expect(page.locator('#trade-in-results .station-pages span')).toContainText('9–');
   await page.locator('#trade-in-query').fill('Cotton Shirt');
   await expect(trades).toHaveCount(2);
   await page.locator('#trade-in-query').fill('unmatched piece');
-  await expect(page.locator('#trade-in-results')).toContainText('No equipment matches');
+  await expect(page.locator('#trade-in-results')).toContainText('No unworn equipment matches');
   await page.locator('#modal [data-hub-tab="bag"]').click();
   await expect(page.locator('#modal-title')).toHaveText('Personal Bag');
   await expect(page.locator('.bag-gear-card')).toHaveCount(8);
@@ -35,8 +36,11 @@ for (const width of [1440,390]) test(`Camp racks stay fixed and Personal Bag can
   await expect(page.locator('.ro-card-tile')).toHaveCount(1);
   await expect(page.locator('.ro-card-tile')).toContainText('Archer Skeleton Card');
   await page.locator('[data-bag-station="refining"]').click();
-  const refine=page.locator(`[data-refine-gear="${knife}"]`);
-  await expect(refine).toContainText('100%');await refine.click();
+  await page.locator('[data-forge-item]').selectOption(knife);
+  const refine=page.locator(`[data-refine-at-forge="${knife}"]`);
+  await expect(page.locator('.camp-forge-facts')).toContainText('100%');
+  await refine.click();
+  await expect(page.locator('[data-forge-result]')).toContainText('refined to +1');
   const read=()=>page.evaluate(uid=>{
     const s=JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state;
     return [s.inventory.zeny,s.inventory.items.phracon,s.inventory.gearItems.find(item=>item.uid===uid).refine];
@@ -45,4 +49,35 @@ for (const width of [1440,390]) test(`Camp racks stay fixed and Personal Bag can
   await expect(page.locator('[data-bag-station="refining"]')).toHaveAttribute('aria-pressed','true');
   expect(await page.locator('#modal-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   expect(errors).toEqual([]);
+});
+
+test('sell tab confirms the exact upgraded copy, destroys its socketed card, and retains the filter',async({page})=>{
+  const fixture=createGame(41);
+  const item=fixture.inventory.gearItems.find(v=>v.itemId==='knife');
+  item.refine=1; item.cards=['skeleton'];
+  const before=fixture.inventory.zeny, uid=item.uid;
+  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(fixture));
+  await page.goto('/');await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await page.locator('[data-action="merchant"]').click();
+  await page.locator('[data-merchant-mode="sell"]').click();
+  await page.locator('#trade-in-slot').selectOption('weapon');
+  await page.locator('#trade-in-query').fill('Archer Skeleton');
+  await expect(page.locator('[data-trade-inspect]')).toHaveCount(1);
+  await page.locator('[data-trade-inspect]').click();
+  const details=page.locator('#trade-in-preview');
+  await expect(details).toContainText('Refinement: +1');
+  await expect(details).toContainText('Socketed: Archer Skeleton Card');
+  await expect(details).toContainText('will be destroyed');
+  const snapshot=()=>page.evaluate(id=>{
+    const s=JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state;
+    return [s.inventory.gearItems.some(v=>v.uid===id),s.inventory.zeny,s.inventory.cards.skeleton ?? 0];
+  },uid);
+  await details.getByRole('button',{name:/Review sale/}).click();
+  await details.getByRole('button',{name:'Cancel'}).click();
+  expect(await snapshot()).toEqual([true,before,0]);
+  await details.getByRole('button',{name:/Review sale/}).click();
+  await details.getByRole('button',{name:/Confirm sale/}).click();
+  await expect.poll(snapshot).toEqual([false,before+sellPrice(item.itemId),0]);
+  await expect(page.locator('#trade-in-query')).toHaveValue('Archer Skeleton');
+  await expect(page.locator('[data-merchant-mode="sell"]')).toHaveAttribute('aria-pressed','true');
 });

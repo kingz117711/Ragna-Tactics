@@ -1412,3 +1412,22 @@ test('posted hunts preserve saved legacy contract terms and lengthen only new hu
   assert.equal(bountyGoal(restored.bounties[0]),200);
   assert.equal(restored.bounties[0].kills,0);
 });
+
+test('merchant trade-in refuses unconfirmed upgrades and equipped copies; confirmed sales do not recover cards', () => {
+  const s=createGame(), c=s.characters[0], card='skeleton';
+  const [safe, risky, worn]=s.inventory.gearItems.filter(v=>v.itemId==='knife').slice(0,3).concat(s.inventory.gearItems.filter(v=>v.itemId!=='knife'));
+  risky.refine=2; risky.cards=[card];
+  const before=s.inventory.zeny, cardCount=s.inventory.cards[card];
+  assert.match(command(s,{type:'gear-sell',uid:risky.uid}),/permanently lost/);
+  assert.match(command(s,{type:'gear-sell',uid:risky.uid,confirmLoss:'yes'}),/permanently lost/);
+  assert.equal(s.inventory.zeny,before);
+  assert.ok(s.inventory.gearItems.includes(risky));
+  c.gear.weapon=worn;
+  assert.match(command(s,{type:'gear-sell',uid:worn.uid,confirmLoss:true}),/Unequip/);
+  assert.equal(c.gear.weapon,worn);
+  assert.equal(command(s,{type:'gear-sell',uid:risky.uid,confirmLoss:true}),null);
+  assert.equal(s.inventory.zeny,before+sellPrice(risky.itemId));
+  assert.equal(s.inventory.cards[card],cardCount);
+  assert.ok(s.inventory.gearItems.includes(safe));
+  assert.ok(!s.inventory.gearItems.includes(risky));
+});

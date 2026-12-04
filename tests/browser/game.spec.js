@@ -1244,7 +1244,9 @@ test('collection book pays an achievement and the merchant buys back storage gea
   await page.locator('#modal-close').click();
   const before = (await readSave(page)).inventory.gearItems.length;
   await page.locator('[data-action="merchant"]').click();
-  await page.locator('[data-gear-sell]').first().click();
+  await page.locator('[data-merchant-mode="sell"]').click();
+  await page.locator('[data-trade-inspect]').first().click();
+  await page.locator('[data-gear-sell]').click();
   await expect.poll(async () => (await readSave(page)).inventory.gearItems.length).toBe(before - 1);
   expect(errors).toEqual([]);
 });
