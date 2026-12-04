@@ -10,7 +10,7 @@ import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
 import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
 import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, REGULAR_COMBAT_REVISION, priorMonsterMaxHp, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
-import { manualSkillAim, availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, ensureAreaDensity, areaMobDefaults, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
+import { manualSkillAim, availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, ensureAreaDensity, areaMobDefaults, createGame, advanceExpeditionGoals, withdrawDisabledFieldMvps, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
 const validPet = pet => valid(pet && typeof pet === 'object' && typeof pet.uid === 'string' && /^p\d+$/.test(pet.uid) && PET_GRADES.includes(pet.grade) && PET_SPECIES.includes(pet.species));
@@ -280,6 +280,8 @@ export function validateState(s) {
     valid(finite(m.bossTimer, -1, 100) && typeof m.bossDefeated === 'boolean');
     const mapField = mapBounds(key);
     valid(m.telegraph === null || (coordinate(m.telegraph, mapField) && finite(m.telegraph.radius, 0, 10) && finite(m.telegraph.remaining, -1, 10) && finite(m.telegraph.duration, 0.1, 10)));
+    if (m.mvpWithdrawnCooldown !== undefined) valid(fieldMvpForMap(key) && finite(m.mvpWithdrawnCooldown, 0, FIELD_MVP_RESPAWN_SECONDS) && m.mvpWithdrawnCooldown > 0
+      && !m.monsters.some(e => e.isFieldMvp));
     if (m.lastGather !== undefined) valid(key === 'lair' && typeof m.lastGather === 'boolean');
     if (m.telegraph?.markedId !== undefined) valid(key === 'lair' && ids.has(m.telegraph.markedId));
     // Field MVPs share the telegraph channel, so the id it carries has to be a
@@ -311,6 +313,7 @@ export function validateState(s) {
       for (const [status, record] of Object.entries(enemy.statuses)) valid(own(STATUS, status) && record && finite(record.remaining, 0, 30) && finite(record.potency, 0, 100) && ids.has(record.sourceId));
       valid((enemy.isElite === undefined || typeof enemy.isElite === 'boolean') && (enemy.isMiniBoss === undefined || typeof enemy.isMiniBoss === 'boolean'));
       valid(enemy.isFieldMvp === undefined || enemy.isFieldMvp === true);
+      valid(enemy.mvpRolloutManaged === undefined || (enemy.isFieldMvp && enemy.mvpRolloutManaged === true));
       if (enemy.isFieldMvp) {
         const enc = fieldMvpForMap(key);
         valid(enc !== null && enc.kind === enemy.kind && !enemy.isElite && !enemy.isMiniBoss);
@@ -648,7 +651,7 @@ export function encodeSave(state, now = Date.now()) {
     [id,{...m,monsters:m.monsters.map(packAreaMob)}]));
   return JSON.stringify({ format: 'ragna-tactics', version: VERSION, savedAt: now, state: { ...state, maps, effects: [] } });
 }
-export function decodeSave(raw, now = Date.now()) {
+export function decodeSave(raw, now = Date.now(), { fieldMvpGate } = {}) {
   valid(typeof raw === 'string' && raw.length <= 2_000_000);
   const envelope = JSON.parse(raw);
   valid(envelope.format === 'ragna-tactics' && envelope.version === VERSION && finite(envelope.savedAt, 0, 1e15));
@@ -658,6 +661,7 @@ export function decodeSave(raw, now = Date.now()) {
     }
   }
   const state = validateState(envelope.state);
+  withdrawDisabledFieldMvps(state, fieldMvpGate);
   // Records such as chat, friends, the guild profile and the collection are created lazily by commands.
   // Fill them in at load time so older saves never reach the UI with missing fields.
   ensureRecords(state);

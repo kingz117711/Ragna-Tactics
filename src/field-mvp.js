@@ -23,6 +23,7 @@ export const FIELD_MVP_RESPAWN_SECONDS = 900;
 export const FIELD_MVP_ENCOUNTERS = Object.freeze({
   goldenThiefBug: Object.freeze({
     id: 'goldenThiefBug', name: 'Golden Thief Bug', mapId: 'prontera-culvert-4f',
+    warning: 'Gilded Quake',
     roMap: 'prt_sewb4', placement: 'exact', element: 'neutral',
     // The normal Culvert species pool already contains `thiefBug`. That is a
     // different species, so it is not a duplicate boss, but the encounter must
@@ -33,6 +34,7 @@ export const FIELD_MVP_ENCOUNTERS = Object.freeze({
   }),
   eddga: Object.freeze({
     id: 'eddga', name: 'Eddga', mapId: 'forest-ridge',
+    warning: 'Tiger Flame',
     roMap: 'pay_fild10', placement: 'varies', element: 'fire',
     kind: 'eddgaBoss', artReady: true, sprite: 'eddga', sourceLabel: 'native RO mob atlas',
     // Foothill Bigfoot is retired here, so this encounter inherits the field's
@@ -46,12 +48,14 @@ export const FIELD_MVP_ENCOUNTERS = Object.freeze({
   }),
   drake: Object.freeze({
     id: 'drake', name: 'Drake', mapId: 'sunken-captain',
+    warning: 'Drowned Broadside',
     roMap: 'treasure02', placement: 'exact', element: 'water',
     kind: 'drake', artReady: true, sprite: 'drake', sourceLabel: 'native RO mob atlas',
     notes: 'RO Sunken Ship 2, also Origin\u2019s Sunken Ship. The field keeps Corsair Specter as its token miniboss.',
   }),
   osiris: Object.freeze({
     id: 'osiris', name: 'Osiris', mapId: 'pyramid-dungeon',
+    warning: 'Tomb Seal',
     roMap: 'moc_pryd04', placement: 'exact', element: 'ghost',
     kind: 'osirisBoss', artReady: true, sprite: 'osiris',
     sourceLabel: 'Korean client mirror (Althaeas/Data.grf) · osiris',
@@ -59,6 +63,7 @@ export const FIELD_MVP_ENCOUNTERS = Object.freeze({
   }),
   pharaoh: Object.freeze({
     id: 'pharaoh', name: 'Pharaoh', mapId: 'sphinx-sanctum',
+    warning: 'Scarab Eclipse',
     roMap: 'in_sphinx5', placement: 'exact', element: 'undead',
     kind: 'pharaohBoss', artReady: true, sprite: 'pharaoh',
     sourceLabel: 'Korean client mirror (Althaeas/Data.grf) · pharaoh',
@@ -66,6 +71,7 @@ export const FIELD_MVP_ENCOUNTERS = Object.freeze({
   }),
   orcLord: Object.freeze({
     id: 'orcLord', name: 'Orc Lord', mapId: 'orc-village',
+    warning: 'Warlord Stomp',
     roMap: 'gef_fild10', placement: 'exact', element: 'earth',
     kind: 'orcLordBoss', artReady: true, sprite: 'orc_lord',
     sourceLabel: 'Korean client mirror (Althaeas/Data.grf) · orc_lord',
@@ -73,18 +79,21 @@ export const FIELD_MVP_ENCOUNTERS = Object.freeze({
   }),
   darkLord: Object.freeze({
     id: 'darkLord', name: 'Dark Lord', mapId: 'glast-churchyard',
+    warning: 'Gravefire',
     roMap: 'gl_chyard', placement: 'exact', element: 'undead',
     kind: 'darkLord', artReady: true, sprite: '1272', sourceLabel: 'native RO mob atlas',
     notes: 'Churchyard, not gl_church. The field keeps Churchyard Wraith as its token miniboss.',
   }),
   ifrit: Object.freeze({
     id: 'ifrit', name: 'Ifrit', mapId: 'thor-volcano',
+    warning: 'Magma Eruption',
     roMap: 'thor_v03', placement: 'exact', element: 'fire',
     kind: 'ifrit', artReady: true, sprite: '1832', sourceLabel: 'native RO mob atlas',
     notes: 'Thor Volcano 3. The field keeps Volcano Salamander as its token miniboss.',
   }),
   detardeurus: Object.freeze({
     id: 'detardeurus', name: 'Detardeurus', mapId: 'abyss-lake',
+    warning: 'Abyssal Breaker',
     roMap: 'abyss_03', placement: 'exact', element: 'water',
     kind: 'detaleBoss', artReady: true, sprite: 'detale',
     sourceLabel: 'Korean client mirror (Althaeas/Data.grf) · detale',
@@ -92,6 +101,7 @@ export const FIELD_MVP_ENCOUNTERS = Object.freeze({
   }),
   gloomUnderNight: Object.freeze({
     id: 'gloomUnderNight', name: 'Gloom Under Night', mapId: 'rachel-inner',
+    warning: 'Nightfall',
     roMap: 'ra_san05', placement: 'exact', element: 'shadow',
     kind: 'gloomUnderNight', artReady: true, sprite: 'gloom', sourceLabel: 'native RO mob atlas',
     notes: 'Rachel Sanctuary 5. The field keeps Chancel Sentinel as its token miniboss.',

@@ -9,7 +9,7 @@ import {codexIndexMarkup, mountCodexIndex} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { petName, petSanctuaryMarkup } from './pets-ui.js';
-import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP } from './field-mvp.js';
+import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP, fieldMvpForMap } from './field-mvp.js';
 import { tokenExchangeBoard, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 import { fieldMvpRewardCooldownRemaining } from './field-mvp-rewards.js';
 
@@ -497,7 +497,7 @@ let navSignature = '', navRegionSignature = '', navStates = new Map();
 // The panel shows this before a party is sent, and the field banner repeats it
 // while they are standing there.
 function fieldMvpDanger(mapId) {
-  const enc = FIELD_MVP_ENCOUNTERS[Object.keys(FIELD_MVP_ENCOUNTERS).find(id => FIELD_MVP_ENCOUNTERS[id].mapId === mapId)];
+  const enc = fieldMvpForMap(mapId);
   if (!enc) return null;
   const field = state.maps[mapId];
   const mvp = field?.monsters?.find(monster => monster.isFieldMvp);
@@ -589,23 +589,27 @@ function renderFieldMvpDanger(mapId) {
   if (!danger?.present) { if (!node.hidden) node.hidden = true; return; }
   const here = state.characters.filter(c => c.mapId === mapId && c.hp > 0);
   const threat = fieldMvpThreatFor(danger, here);
-  const cast = state.maps?.[mapId]?.telegraph;
-  const tone = cast?.mvpId ? 'is-severe' : danger.defeated ? 'is-cooldown' : danger.engaged ? 'is-engaged' : `is-${threat}`;
+  const pending = state.maps?.[mapId]?.telegraph;
+  const cast = pending?.mvpId === danger.mvp.id ? pending : null;
+  const tone = cast ? 'is-severe' : danger.defeated ? 'is-cooldown' : danger.engaged ? 'is-engaged' : `is-${threat}`;
   // The wind-up is the only thing in this fight that can actually kill a party,
   // so it takes over the banner while it is live. The zone itself is drawn on the
   // field by the renderer; this is the instruction.
-  const copy = cast?.mvpId
-    ? `<strong>${esc(danger.enc.name)} is winding up</strong><span>Leave the marked ring — ${Math.max(0, cast.remaining).toFixed(1)}s. Standing in it takes ${Math.round((MONSTERS[danger.enc.kind]?.atk || 0) * 2.4)} damage.</span>`
+  const copy = cast
+    ? `<strong>${esc(danger.enc.warning)} · ${esc(danger.enc.name)}</strong><span>Move your joined adventurers out of the ring. <span aria-hidden="true" data-mvp-countdown></span></span>`
     : danger.defeated
-    ? `<strong>${esc(danger.enc.name)} is down</strong><span>Returns in ${number(danger.respawn)}s. The field farms normally until then.</span>`
+    ? `<strong>${esc(danger.enc.name)} is down</strong><span>Field farming is open. <span aria-hidden="true" data-mvp-countdown></span></span>`
     : danger.engaged
       ? `<strong>${esc(danger.enc.name)} engaged</strong><span>Lv. ${number(danger.level)}. Your party is joined to this fight.</span>`
-      : `<strong>${esc(danger.enc.name)} roams this field</strong><span>Lv. ${number(danger.level)}${threat === 'severe' ? ' · far above this party, avoid it' : threat === 'risky' ? ' · a risky fight' : ''}. It will not attack unless you engage it.</span>`;
+      : `<strong>${esc(danger.enc.name)} roams this field</strong><span>Lv. ${number(danger.level)}${threat === 'severe' ? ' · far above this party, avoid it' : threat === 'risky' ? ' · a risky fight' : ''}. It will not attack unless you engage it. Select the MVP to join.</span>`;
   const markup = `<span class="mvp-danger-icon" aria-hidden="true">${cast?.mvpId ? '!' : danger.defeated ? '◇' : danger.engaged ? '◆' : '⚠'}</span>${copy}`;
   node.className = `mvp-danger ${tone}`;
   // Only rewrite the DOM when the message actually changes, so the live region
   // does not re-announce on every simulation frame.
   if (node.dataset.signature !== markup) { node.innerHTML = markup; node.dataset.signature = markup; }
+  const countdown = node.querySelector('[data-mvp-countdown]');
+  const nextCountdown = cast ? `${Math.max(0, cast.remaining).toFixed(1)}s` : `Returns in ${number(danger.respawn)}s.`;
+  if (countdown && countdown.textContent !== nextCountdown) countdown.textContent = nextCountdown;
   if (node.hidden) node.hidden = false;
 }
 

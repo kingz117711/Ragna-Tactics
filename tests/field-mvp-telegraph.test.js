@@ -6,6 +6,7 @@ import {
 } from '../src/sim.js';
 import { MONSTERS } from '../src/data.js';
 import { FIELD_MVP_ENCOUNTERS } from '../src/field-mvp.js';
+import { onFloor, sameFloorRoom, clearFloorLine } from '../src/dungeon-navigation.js';
 
 // Field MVP telegraphs: the counterplay the activation memo said was missing.
 // These tests pin the three properties that make it counterplay rather than
@@ -148,4 +149,26 @@ test('the telegraph rides the existing boss channel, so saves validate it', asyn
   const loaded = decodeSave(encodeSave(s)).state;
   const reloaded = loaded.maps['prontera-culvert-4f'].telegraph;
   assert.ok(reloaded === null || reloaded.mvpId === mvp.id || reloaded.mvpId === undefined);
+});
+
+test('Drake’s ground warning does not damage through a solid divider on the same map', () => {
+  const { s, a, b, map } = engagedParty(58, 'sunken-captain');
+  const origin = { x: -26.5, y: -41.2 }, blocked = { x: -23.7, y: -41.2 };
+  assert.ok(onFloor(map.id, origin) && onFloor(map.id, blocked));
+  assert.ok(sameFloorRoom(map.id, origin, blocked));
+  assert.equal(clearFloorLine(map.id, origin, blocked), false);
+  const boss = createFieldMvpFixture(s, 'drake', { at: origin });
+  map.monsters = [boss]; boss.timer = 90;
+  assert.equal(command(s, { type: 'focus', ids: [a.id, b.id], targetId: boss.id }), null);
+  for (const [c, pt] of [[a, origin], [b, blocked]]) {
+    Object.assign(c, pt, { order: 'hold', home: { ...pt }, targetId: null });
+    c.autoBattle.enabled = false;
+    c.tactics.autoSkill = false;
+  }
+  map.telegraph = { ...origin, radius: 4.2, remaining: 0.01, duration: 2.6, mvpId: boss.id };
+  const hpA = a.hp, hpB = b.hp;
+  advance(s, 0.1, { effects: true });
+  assert.ok(a.hp < hpA, 'the ground attack lands on the open side');
+  assert.equal(b.hp, hpB, 'the divider shields the other participant');
+  assert.ok(s.effects.some(e => e.text === 'Drowned Broadside lands'));
 });

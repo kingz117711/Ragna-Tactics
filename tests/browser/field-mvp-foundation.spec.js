@@ -3,6 +3,7 @@ import {createGame,command,createFieldMvpFixture} from '../../src/sim.js';
 import {MAPS,MONSTERS} from '../../src/data.js';
 import {clearFloorLine,snapToFloor} from '../../src/dungeon-navigation.js';
 import {encodeSave} from '../../src/persistence.js';
+import {FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS} from '../../src/field-mvp.js';
 
 // Start the fixture away from the arrival marker and both hitboxes. Clicking an
 // occupied world gate deliberately opens the gate, rather than engaging a boss.
@@ -123,3 +124,33 @@ test('a one-map pilot appears for an existing guest save exactly once after retu
   await expect(page.locator('#mvp-danger')).toContainText('will not attack unless you engage it');
   expect((await saveAndRead()).map(mob => mob.id)).toEqual([first[0].id]);
 });
+
+for (const enc of Object.values(FIELD_MVP_ENCOUNTERS).filter(e => e.id !== 'goldenThiefBug')) {
+  test(`${enc.name} joins the field roster without automatically pulling the guest`, async ({ page }) => {
+    const game = createGame(551), c = game.characters[0];
+    expect(command(game, { type: 'deploy', ids: [c.id], mapId: enc.mapId })).toBeNull();
+    Object.assign(c, { order: 'hold', home: { x: c.x, y: c.y } });
+    c.autoBattle.enabled = false;
+    await page.route('**/src/sim.js', async route => {
+      const response = await route.fetch();
+      const source = await response.text();
+      const pilot = source.replace('enabled: Object.freeze([]),', `enabled: Object.freeze(${JSON.stringify(FIELD_MVP_IDS)}),`);
+      expect(pilot).not.toBe(source);
+      await route.fulfill({ response, body: pilot });
+    });
+    await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1', raw), encodeSave(game));
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto('/');
+    await expect(page.locator('#loading')).toBeHidden({ timeout: 20000 });
+    await page.locator('#roster [data-character="c1"]').first().dblclick();
+    await expect(page.locator('#mvp-danger')).toContainText(`${enc.name} roams this field`);
+    await expect(page.locator('#mvp-danger')).toContainText('Select the MVP to join');
+    await page.locator('#save-button').click();
+    const bosses = await page.evaluate(id => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state
+      .maps[id].monsters.filter(m => m.isFieldMvp), enc.mapId);
+    expect(bosses).toHaveLength(1);
+    expect(bosses[0]).toMatchObject({ kind: enc.kind, mvpParticipants: [], targetId: null });
+    expect(errors).toEqual([]);
+  });
+}

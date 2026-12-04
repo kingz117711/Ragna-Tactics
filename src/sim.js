@@ -2904,7 +2904,7 @@ function tickPhreeoni(s, dt) {
 // the renderer, the HUD cast warning and the save validator already understand
 // it. Two properties matter more than the damage:
 //
-//   * It is avoidable. The zone is painted for MOVING_MVP_TELEGRAPH_SECONDS and a
+//   * It is avoidable. The zone is painted for MVP_TELEGRAPH_SECONDS and a
 //     player who leaves it takes nothing, so the mechanic rewards paying
 //     attention instead of gear.
 //   * It only ever touches participants. A bystander farming the same field is
@@ -2942,7 +2942,7 @@ function tickFieldMvpTelegraphs(s, dt) {
       cast.remaining -= dt;
       if (cast.remaining <= 0) {
         const amount = Math.round(MONSTERS[enc.kind].atk * MVP_TELEGRAPH_DAMAGE);
-        const caught = fighters.filter(c => sameFloorRoom(mapId,cast,c) && distance(c, cast) < cast.radius);
+        const caught = fighters.filter(c => sameFloorRoom(mapId,cast,c) && distance(c, cast) < cast.radius && clearFloorLine(mapId,cast,c));
         for (const c of caught) {
           c.hp = Math.max(0, c.hp - amount);
           recordContribution(mvp, c);
@@ -2951,7 +2951,7 @@ function tickFieldMvpTelegraphs(s, dt) {
         }
         // Standing inside the ring is the mistake; leaving it is the counterplay,
         // so say so in the effect label rather than only in a log line.
-        effect(s, mapId, cast.x, cast.y, caught.length ? `${enc.name} lands` : 'Evaded', 'danger');
+        effect(s, mapId, cast.x, cast.y, caught.length ? `${enc.warning} lands` : 'Evaded', 'danger');
         map.telegraph = null;
       }
       continue;
@@ -3133,7 +3133,30 @@ export function populateFieldMvps(s, map, gate = FIELD_MVP_SPAWN_GATE) {
   // The innermost zone is where a boss belongs and where its roaming territory
   // is centred, so the spawn point is not an arbitrary cell of the field.
   const inner = (map.zones || []).at(-1) || map.bossSpawn || { x: 0, y: 0 };
-  return [spawnFieldMvp(s, field, enc, snapToFloor(map.id, { x: inner.x, y: inner.y }))];
+  const boss = spawnFieldMvp(s, field, enc, snapToFloor(map.id, { x: inner.x, y: inner.y }));
+  boss.mvpRolloutManaged = true;
+  if (field.mvpWithdrawnCooldown > 0) {
+    boss.hp = 0;
+    boss.respawn = field.mvpWithdrawnCooldown;
+    boss.mvpPhase = 'cooldown';
+  }
+  delete field.mvpWithdrawnCooldown;
+  return [boss];
+}
+
+// Run once when loading a validated save. Withdrawing a rollout ends only
+// those encounters, not their earned loot, history or remaining dead timer.
+// Fixture spawns on research builds are not controlled by the release list.
+export function withdrawDisabledFieldMvps(s, gate = FIELD_MVP_SPAWN_GATE) {
+  for (const mapId of FIELD_MVP_MAP_IDS) {
+    if (fieldMvpSpawnEnabled(fieldMvpForMap(mapId), gate)) continue;
+    const map = s.maps[mapId];
+    const boss = map?.monsters.find(m => m.isFieldMvp && m.mvpRolloutManaged);
+    if (!boss) continue;
+    if (boss.hp <= 0 && boss.respawn > 0) map.mvpWithdrawnCooldown = boss.respawn;
+    suspendFieldMvp(s, map, boss);
+    map.monsters = map.monsters.filter(m => m !== boss);
+  }
 }
 
 // Existing saves may already be deployed on a field before a rollout. Admit
@@ -3143,7 +3166,7 @@ export function prepareFieldMvpRollout(s, suspended, gate = FIELD_MVP_SPAWN_GATE
   if (suspended || (!gate?.allArtReady && !gate?.enabled?.length)) return;
   const visited = new Set();
   for (const c of s.characters) {
-    if (!c.mapId || c.hp <= 0 || !fieldMvpForMap(c.mapId) || visited.has(c.mapId)) continue;
+    if (!active(c) || !fieldMvpForMap(c.mapId) || visited.has(c.mapId)) continue;
     visited.add(c.mapId);
     populateFieldMvps(s, MAPS[c.mapId], gate);
   }
