@@ -571,3 +571,94 @@ test('forest-ridge: Eddga owns the field and Foothill Bigfoot is retired, not er
   assert.ok(MONSTERS.foothillBigfoot.hp > 0);
   assert.equal(MONSTERS.foothillBigfoot.material, MONSTERS.eddgaBoss.material, 'same legacy trophy');
 });
+
+test('background suspension clears cast state, then live play requires fresh consent and saves an engaged refocus', () => {
+  const ctx = arena(), { s, m, map, a } = ctx;
+  assert.equal(command(s, { type:'focus', ids:['c1'], targetId:m.id }), null);
+  m.mvpContributors = { c1:30 }; m.contributors = { c1:30 };
+  m.mvpChase = { c1:50 }; m.mvpTelegraphTimer = 0.1;
+  map.telegraph = { x:a.x, y:a.y, mvpId:m.id, radius:4.2, duration:2.6, remaining:2.5 };
+  const hp = a.hp;
+  tick(s, 0.1, { activeTabCatchup:true });
+  assert.equal(m.mvpPhase, 'suspended');
+  assert.deepEqual(m.mvpParticipants, []);
+  assert.deepEqual(m.mvpContributors, {});
+  assert.deepEqual(m.mvpChase, {});
+  assert.equal(map.telegraph, null);
+  assert.equal(m.mvpTelegraphTimer, undefined);
+  assert.ok(a.hp >= hp, 'background time does not finish a cast');
+  tick(s);
+  assert.equal(m.mvpPhase, 'roaming');
+  assert.equal(m.targetId, null);
+  assert.equal(command(s, { type:'focus', ids:['c1'], targetId:m.id }), null);
+  assert.equal(m.mvpPhase, 'engaged');
+  const restored = decodeSave(encodeSave(s)).state.maps[map.id].monsters.find(x => x.id === m.id);
+  assert.equal(restored.mvpPhase, 'engaged');
+  assert.deepEqual(restored.mvpParticipants, ['c1']);
+});
+
+test('a returning party member is not opted in automatically after a three-second retreat', () => {
+  const ctx = arena(), { s, m, map, a } = ctx, b = s.characters[1];
+  assert.equal(command(s, { type:'focus', ids:['c1', 'c2'], targetId:m.id }), null);
+  m.hp = Math.floor(m.hp / 2);
+  const wounded = m.hp;
+  assert.equal(command(s, { type:'retreat', ids:['c2'], individual:true }), null);
+  advance(s, 3.2);
+  assert.equal(b.mapId, null);
+  assert.deepEqual(m.mvpParticipants, ['c1']);
+  assert.equal(m.hp, wounded, 'the remaining fighter retains the partial encounter');
+  assert.equal(command(s, { type:'deploy', ids:['c2'], mapId:map.id }), null);
+  tick(s);
+  assert.equal(b.mapId, map.id);
+  assert.equal(fieldMvpAllows(m, b), false);
+  assert.equal(fieldMvpAllows(m, a), true);
+  assert.equal(command(s, { type:'focus', ids:['c2'], individual:true, targetId:m.id }), null);
+  assert.deepEqual(m.mvpParticipants, ['c1','c2']);
+});
+
+test('a joined noncontributor shares neither MVP kill credit nor first-clear EXP', () => {
+  const ctx = arena(), { s, m, a } = ctx, observer = s.characters[1];
+  assert.equal(command(s, { type:'focus', ids:['c1','c2'], targetId:m.id }), null);
+  const before = observer.exp;
+  observer.order = 'hold'; observer.targetId = null; observer.attackTimer = 100;
+  m.hp = 1; a.attackTimer = 0;
+  for (let i = 0; i < 40 && !m.rewarded; i++) tick(s);
+  assert.equal(m.rewarded, true);
+  assert.equal(a.mvpKills, 1);
+  assert.equal(observer.mvpKills, undefined);
+  assert.equal(observer.exp, before);
+  assert.equal(s.mvpRewards.bosses.ifrit.rewardedKills, 1);
+});
+
+test('a high contributor cannot bypass the anti-carry guard by retreating before the kill', () => {
+  const ctx = arena(), { s, m, a } = ctx, high = s.characters[1];
+  high.level = 90;
+  assert.equal(command(s, { type:'focus', ids:['c1', 'c2'], targetId:m.id }), null);
+  m.mvpContributors = { c2:90 }; m.contributors = { c2:90 }; // earlier measured hit
+  assert.equal(command(s, { type:'retreat', ids:['c2'], individual:true }), null);
+  advance(s, 3.2);
+  assert.deepEqual(m.mvpParticipants, ['c1']);
+  const before = structuredClone(s.inventory);
+  m.hp = 1; a.attackTimer = 0;
+  for (let i = 0; i < 40 && !m.rewarded; i++) tick(s);
+  assert.equal(m.rewarded, true);
+  const result = s.mvpRewards.bosses.ifrit;
+  assert.equal(result.attempts, 1, 'attempt is retained without a payout');
+  assert.equal(result.rewardedKills, 0);
+  assert.equal(result.firstClearDone, false);
+  assert.deepEqual(s.inventory, before);
+});
+
+test('a field MVP returns to its authentic spawn anchor on live respawn', () => {
+  const ctx = arena(), { s, m, map } = ctx;
+  killMvp(ctx);
+  m.x += 8;
+  m.respawn = 0.05;
+  tick(s);
+  assert.equal(m.hp, monsterMaxHp(m));
+  assert.deepEqual({ x:m.x, y:m.y }, m.spawnHome);
+  assert.deepEqual(m.home, m.spawnHome);
+  assert.equal(m.mvpPhase, 'roaming');
+  assert.deepEqual(m.mvpParticipants, []);
+  assert.equal(map.telegraph, null);
+});

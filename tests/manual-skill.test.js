@@ -199,7 +199,21 @@ test('overlapping legacy-technique IDs receive and expire cooldowns for manual c
   c.techniques.timers.fire_ball=0;
   assert.equal(cast('fire_ball',{targetId:mobs[0].id}),null);
   land();
-  assert.equal(manualSkillCooldown(s,c,'fire_ball'),SKILLS.fire_ball.cooldown);
-  for(let i=0;i<Math.ceil((SKILLS.fire_ball.cooldown+.4)/STEP);i++)tick(s,STEP);
+  const cooldown = manualSkillCooldown(s,c,'fire_ball');
+  assert.equal(cooldown,4.3,'the landed manual hit uses the same regular-mob modifier');
+  for(let i=0;i<Math.floor((cooldown-.1)/STEP);i++)tick(s,STEP);
+  assert.ok(manualSkillCooldown(s,c,'fire_ball')>0,'the catalog timer must not decrement twice');
+  for(let i=0;i<2;i++)tick(s,STEP);
   assert.equal(manualSkillCooldown(s,c,'fire_ball'),0);
+});
+
+
+test('empty manual ground casts keep the normal skill timer rather than gaining free field tempo',()=>{
+  const {s,c,cast,equip,land}=arrange('mage',{fire_wall:1});
+  s.maps.meadow.monsters=[];
+  assert.equal(equip(0,'fire_wall'),null);
+  assert.equal(cast('fire_wall',{point:{x:c.x,y:c.y}}),null);
+  land();
+  assert.equal(manualSkillCooldown(s,c,'fire_wall'),SKILLS.fire_wall.cooldown);
+  assert.equal(c.cooldown,.8);
 });

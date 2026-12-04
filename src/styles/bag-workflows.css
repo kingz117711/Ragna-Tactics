@@ -1,0 +1,42 @@
+.camp-station .station-item-preview.bag-equip-preview{block-size:auto;min-block-size:125px;overflow:visible}
+.camp-station .bag-equip-detail{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;margin-block-start:10px}
+.bag-equip-detail label,.bag-equip-detail p,.bag-equip-detail .gear-delta{grid-column:1/-1}
+.bag-equip-detail select,.bag-equip-detail button{min-inline-size:0;min-block-size:40px}
+.bag-equip-detail p{margin:0}
+.bag-travel-controls,.bag-travel-bank,.bag-travel-owners{display:grid;gap:8px;min-width:0}
+.bag-travel-bank,.bag-travel-owners{grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr))}
+.bag-travel-controls h4,.bag-travel-owner h5{margin:0}
+.bag-travel-owner form{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:6px}
+.bag-travel-owner form p{grid-column:1/-1;margin:0}
+.bag-travel-owner form label{display:grid;gap:3px;min-width:0}
+.bag-travel-owner form :is(input,select,button){box-sizing:border-box;width:100%;min-width:0;min-height:42px;padding-inline:6px}
+.bag-travel-owner form button{white-space:normal}
+
+/* Item identity surfaces the actual per-copy stats instead of a title alone. */
+.camp-station .gear-instance-row{align-items:flex-start;min-block-size:59px;gap:7px;border:1px solid var(--border-subtle);border-radius:6px}
+.camp-station .gear-instance-row .gear-instance-content{display:grid;flex:1;min-width:0;gap:2px}
+.camp-station .gear-instance-heading{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 7px}
+.camp-station .gear-instance-content :is(strong, small,span){overflow:visible;white-space:normal;overflow-wrap:anywhere}
+.camp-station .gear-instance-content :is(small,.gear-instance-affixes,.gear-instance-sockets){font-size:.68rem;line-height:1.25}
+.camp-station .gear-instance-rank{border:1px solid var(--border-subtle);padding:0 5px;border-radius:4px;font-size:.68rem;font-weight:750;color:var(--accent)}
+.camp-station .gear-instance-affixes{color:var(--accent)}
+.camp-station .gear-instance-sockets{color:var(--muted)}
+.camp-station .gear-forge-workbench{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+.camp-station .gear-forge-picker,.camp-station .gear-instance-list{min-width:0}
+.camp-station :is(.gear-forge-picker,.camp-forge){min-width:0;padding:12px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);background:var(--surface-inset)}
+.camp-station :is(.gear-forge-picker,.camp-forge) h4{margin:0;font-size:.88rem}
+.camp-station .gear-forge-picker{display:grid;gap:9px;container-type:inline-size}
+.camp-station .gear-forge-picker .gear-instance-list{gap:6px}
+.camp-station .gear-forge-picker .gear-instance-row{min-width:0;height:100%;padding:8px;text-align:left}
+.camp-station .gear-forge-picker .gear-instance-row[aria-pressed="true"]{box-shadow:inset 3px 0 var(--accent)}
+@container (min-width:430px){.camp-station .gear-forge-picker .gear-instance-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.camp-station .gear-instance-list,.camp-station .bag-instance-list{display:grid;gap:4px;min-width:0}
+.camp-station .bag-instance-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+.camp-station .bag-instance-list .bag-gear-card{min-width:0;display:block;padding:0;border:0;background:transparent;margin:0}
+.camp-station .forge-picker-search{display:grid;gap:3px;font-size:.75rem}
+.camp-station .forge-picker-search input{min-height:39px;width:100%}
+.camp-station .bag-compare-bar{display:flex;align-items:center;gap:5px 10px;justify-content:space-between;flex-wrap:wrap;margin:0 0 7px}
+.camp-station .bag-compare-bar p{margin:0}
+.camp-station .bag-compare-bar label{white-space:nowrap}
+.camp-station .bag-compare-bar select{min-height:36px}
+@media(max-width:680px){.camp-station .gear-forge-workbench,.camp-station .bag-instance-list{grid-template-columns:minmax(0,1fr)}}

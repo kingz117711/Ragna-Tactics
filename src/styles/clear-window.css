@@ -1,0 +1,234 @@
+/* Two management-hub glass materials. One backdrop-filter layer each, with
+   modest reflections and readable ink. No gameplay, HUD, or login rules. */
+:root[data-theme="light"] {
+  --clear-ink:#f6fcff;
+  --clear-note:#dfebf3;
+  --clear-rim:#e1f4ffaf;
+  --clear-line:#e2f6ff51;
+  --clear-card:#10202956;
+  --clear-inset:#10202973;
+  --clear-highlight:#f0faff55;
+  --clear-etch:0 1px 2px #0b1721,0 1px 7px #0b1723e3;
+  --journal-glass-pane:linear-gradient(167deg,#f8fdff14 0%,#e3f4fc04 49%,#121b221b 100%);
+  --journal-glass-blur:blur(2.2px) saturate(1.07);
+  --journal-glass-scrim:#0d1c2670;
+  --journal-glass-rail:linear-gradient(#e8f6ff07,#07111822);
+  --journal-glass-selected:linear-gradient(174deg,#d5f5ff35,#b7e4fb03 60%,#83c8f31d);
+  --journal-glass-reflection:
+    linear-gradient(138deg,transparent 9%,#f1fcff21 12%,#eaf8ff10 21%,transparent 29%,transparent 68%,#c9e6ff15 76%,transparent 82%),
+    linear-gradient(180deg,#f0faff18,transparent 5%,transparent 94%,#9ccfff12);
+  --journal-glass-bevel:inset 0 1px #f3fcffde,inset 0 -1px #8cc9f2bd;
+  --journal-glass-glint:#b9e8ff24;
+  --journal-glass-hero:#0c1723;
+  --journal-glass-fallback:#13242e;
+}
+:root[data-theme="dark"] {
+  --clear-ink:#f4f5f3;
+  --clear-note:#e2e6e4;
+  --clear-rim:#c3d4da61;
+  --clear-line:#d7dfdf48;
+  --clear-card:#1a202449;
+  --clear-inset:#13191da6;
+  --clear-highlight:#eef5f32b;
+  --clear-etch:0 1px 3px #0b1013,0 1px 7px #0b1013d9;
+  --journal-glass-pane:linear-gradient(150deg,#e0e9ee12,transparent 38%),#16191da0;
+  --journal-glass-blur:blur(7px) saturate(.58);
+  --journal-glass-scrim:#11161b40;
+  --journal-glass-rail:#13171c1c;
+  --journal-glass-selected:linear-gradient(173deg,#e6edeb2a,#d4dddd08 75%);
+  --journal-glass-reflection:linear-gradient(167deg,#d3e3e714,transparent 28%,transparent 78%,#c6d9dc0b);
+  --journal-glass-bevel:inset 0 1px #e7eced66,inset 0 -1px #cbd7d682;
+  --journal-glass-glint:#d4e1e324;
+  --journal-glass-hero:#111719;
+  --journal-glass-fallback:#22272b;
+}
+:root[data-theme] #modal.hub-dialog[open] {
+  color-scheme:dark;
+  --text:var(--clear-ink);
+  --text-secondary:var(--clear-note);
+  --muted:var(--clear-note);
+  --accent:var(--clear-ink);
+  --accent-hover:var(--clear-ink);
+  --gold:var(--clear-note);
+  --text-on-accent:#122330;
+  --zeny-ink:var(--clear-ink);
+  --green:#adf5d3;
+  --warning:#ffe0a2;
+  --danger:#ffc3c2;
+  --border-subtle:var(--clear-line);
+  --border-strong:var(--clear-rim);
+  --border-accent:var(--clear-rim);
+  --surface-glass:#0e1d263c;
+  --surface-glass-strong:var(--clear-card);
+  --surface-modal:transparent;
+  --surface-card:var(--clear-card);
+  --surface-card-hover:var(--journal-glass-glint);
+  --surface-card-active:var(--journal-glass-glint);
+  --surface-inset:var(--clear-inset);
+  --surface-elevated:#1529358c;
+  --surface-slot:#1526315e;
+  --surface-chip:#16303b50;
+  --surface-header-tint:none;
+  /* The Journal and Camp consume these aliases on their secondary panels. */
+  --midnight-journal-shade:var(--clear-inset);
+  --midnight-journal-base:var(--clear-card);
+  --midnight-journal-card:var(--clear-card);
+  --midnight-journal-raised:var(--journal-glass-glint);
+  --midnight-journal-line:var(--clear-line);
+  --midnight-journal-line-lit:var(--clear-rim);
+  --midnight-journal-muted:var(--clear-note);
+  --midnight-journal-brass:var(--clear-note);
+  --midnight-journal-paper:var(--clear-ink);
+  --journal-paper:var(--clear-card);
+  --journal-panel:var(--clear-card);
+  --journal-deep:var(--clear-inset);
+  isolation:isolate;
+  color:var(--text);
+  background:var(--journal-glass-pane);
+  border:1px solid var(--clear-rim);
+  box-shadow:0 15px 40px #080f1552,inset 0 0 0 1px #e6f4ff40,
+    inset -1px -1px #0c202e8a,inset 0 0 15px #d7efff24;
+  backdrop-filter:var(--journal-glass-blur);
+  text-shadow:var(--clear-etch);
+}
+:root[data-theme] #modal.hub-dialog[open]::before {
+  content:"";
+  position:absolute;
+  inset:1px;
+  border-radius:inherit;
+  pointer-events:none;
+  z-index:-1;
+  background:var(--journal-glass-reflection);
+}
+:root[data-theme] #modal.hub-dialog::backdrop {
+  /* Preserve the underlying scene; darken enough for engraved white labels. */
+  background:var(--journal-glass-scrim);
+  backdrop-filter:none;
+}
+:root[data-theme] #modal.hub-dialog :is(#modal-title,#modal-eyebrow) {
+  color:var(--clear-ink);
+  text-shadow:var(--clear-etch);
+}
+:root[data-theme] #modal.hub-dialog #modal-close {
+  color:var(--clear-ink);
+  border:1px solid var(--clear-line);
+  background:#12212933;
+  text-shadow:var(--clear-etch);
+}
+:root[data-theme] #modal.hub-dialog :is(.hub-tabs,.journal-tabs) {
+  background:var(--journal-glass-rail);
+  border-color:var(--clear-line);
+  box-shadow:inset 0 1px var(--clear-highlight),inset 0 -1px #0a192258;
+  backdrop-filter:none;
+}
+:root[data-theme] #modal.hub-dialog :is(.hub-tabs,.journal-tabs) button {
+  color:var(--clear-ink);
+  background:transparent;
+  text-shadow:var(--clear-etch);
+}
+:root[data-theme] #modal.hub-dialog :is(.hub-tabs,.journal-tabs) button[aria-current="page"] {
+  color:#f3fbff;
+  border-color:var(--clear-rim);
+  background:var(--journal-glass-selected);
+  box-shadow:var(--journal-glass-bevel);
+}
+:root[data-theme] #modal.hub-dialog :is(.hub-tabs,.journal-tabs) button:not([aria-current]):hover {
+  background:var(--journal-glass-glint);
+}
+:root[data-theme] #modal.hub-dialog :is(button,input,select,textarea,summary):focus-visible {
+  outline:2px solid #e8f8ff;
+  outline-offset:-3px;
+}
+:root[data-theme] #modal.hub-dialog :is(button,input,select,textarea,summary) {
+  color:var(--text);
+  text-shadow:var(--clear-etch);
+}
+:root[data-theme] #modal.hub-dialog :is(input:not([type="checkbox"]):not([type="range"]),select,textarea) {
+  background:var(--clear-inset);
+  border-color:var(--clear-line);
+  color:var(--clear-ink);
+}
+:root[data-theme] #modal.hub-dialog input::placeholder {
+  color:var(--clear-note);
+  opacity:.84;
+}
+:root[data-theme] #modal.hub-dialog .station-preview-heading {
+  color:var(--clear-ink);
+}
+:root[data-theme] #modal.hub-dialog :is(select,select option) { color-scheme:dark; }
+:root[data-theme] #modal.hub-dialog select option { background:#1b2d38; color:#f6fcff; }
+:root[data-theme] #modal.hub-dialog .primary {
+  color:var(--clear-ink);
+  border-color:var(--clear-rim);
+  background:var(--journal-glass-selected);
+  text-shadow:var(--clear-etch);
+}
+:root[data-theme] #modal.hub-dialog :is(
+  .camp-panel,.journal-route-rail,.journal-monitor-intro,.atlas-controls,
+  .journal-guide-filters,.atlas-map,.hub-lead-banner,.sanctuary-hero,
+  .camp-ledger div,.camp-station .bounty-card,.camp-station .forge-recipe-card,
+  .camp-station .shop-item.item-preview-shop,.camp-station .bag-gear-card,
+  .camp-station .vault-relic-card,.camp-station .vault-mat-tile,.camp-station .station-item-preview
+) {
+  background:var(--clear-card);
+  border-color:var(--clear-line);
+  box-shadow:inset 0 1px #e0f5ff33;
+}
+:root[data-theme] #modal.hub-dialog :is(.journal-atlas-hero,.camp-banner) {
+  border-color:var(--clear-line);
+  background-color:#13273085;
+  box-shadow:0 6px 15px #080f1544,inset 0 1px #e0f5ff49;
+}
+:root[data-theme] #modal.hub-dialog .journal-atlas-hero img { opacity:.94; }
+:root[data-theme] #modal.hub-dialog .journal-atlas-hero::after {
+  background:linear-gradient(90deg,color-mix(in srgb,var(--journal-glass-hero) 89%,transparent) 0%, color-mix(in srgb,var(--journal-glass-hero) 57%,transparent) 41%,transparent 83%),
+    linear-gradient(0deg,color-mix(in srgb,var(--journal-glass-hero) 49%,transparent),transparent 76%);
+}
+:root[data-theme] #modal.hub-dialog .camp-banner::before {
+  background-image:linear-gradient(90deg,color-mix(in srgb,var(--journal-glass-hero) 89%,transparent) 0%,color-mix(in srgb,var(--journal-glass-hero) 77%,transparent) 41%, color-mix(in srgb,var(--journal-glass-hero) 16%,transparent) 100%),
+    url("/assets/imported-maps/meadow/preview.webp");
+}
+:root[data-theme] #modal.hub-dialog .camp-banner::after { border-color:#e0f5ff46; }
+:root[data-theme] #modal.hub-dialog .camp-banner-emblem {
+  background:linear-gradient(145deg,#a7e1ff28,#15273165);
+  border-color:var(--clear-rim);
+  box-shadow:inset 0 1px #e6f6ff62;
+}
+:root[data-theme] #modal.hub-dialog :is(
+  .atlas-region-chip[aria-pressed="true"],.atlas-current,.atlas-map:hover,
+  .camp-station .shop-tabs button.is-on,.camp-station .bag-filter-pill.is-on,
+  .camp-station .station-item-select[aria-pressed="true"],.camp-station .station-item-select:hover
+) {
+  background:var(--journal-glass-glint);
+  border-color:var(--clear-rim);
+  box-shadow:inset 0 1px #f0faff68;
+}
+:root[data-theme] #modal.hub-dialog .atlas-status.is-live {
+  color:#dcffef;
+  background:#112e3c9e;
+  border-color:#b5ead6a3;
+}
+/* Neutral v4 uses a softer polished edge rather than the v5 icy bevel. */
+:root[data-theme="dark"] #modal.hub-dialog[open] {
+  box-shadow:0 22px 64px #0008,inset 0 1px #e0e9ee4d;
+}
+:root[data-theme="dark"] #modal.hub-dialog .camp-banner-emblem {
+  background:linear-gradient(145deg,#e6edeb24,#191f2465);
+}
+@media (prefers-contrast:more), (prefers-reduced-transparency:reduce) {
+  :root[data-theme] #modal.hub-dialog[open] {
+    background:var(--journal-glass-fallback);
+    backdrop-filter:none;
+    border-color:#e5f7ff;
+  }
+  :root[data-theme] #modal.hub-dialog[open]::before { display:none; }
+}
+@media (forced-colors:active) {
+  :root[data-theme] #modal.hub-dialog[open] {
+    background:Canvas;
+    border-color:CanvasText;
+    text-shadow:none;
+    backdrop-filter:none;
+  }
+  :root[data-theme] #modal.hub-dialog[open]::before { display:none; }
+}

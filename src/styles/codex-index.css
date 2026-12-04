@@ -1,0 +1,43 @@
+/* Give both Codex modes the same viewport; only their contents scroll. */
+#modal.hub-dialog #modal-body:has(> .codex-shell) {
+  overflow:hidden;
+  scrollbar-gutter:auto;
+}
+.codex-shell {
+  display:grid;
+  grid-template-rows:auto auto minmax(0,1fr);
+  block-size:100%;
+  min-inline-size:0;
+}
+.codex-view {
+  min-block-size:0;
+  min-inline-size:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+/* Named reference intentionally lives beside, not inside, collection progress. */
+.codex-mode-switch { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.codex-mode-switch button, .codex-index-filters button, .codex-index-pages button { min-height:44px; padding-inline:14px; }
+.codex-mode-switch [aria-pressed="true"],.codex-index-filters [aria-pressed="true"] { border-color:var(--accent); box-shadow:inset 0 -2px var(--accent); }
+.codex-index { color:var(--text); }
+.codex-index h3 small,.codex-index-intro,.codex-index-count,.codex-index-info small,.codex-index-pages span { color:var(--muted); }
+.codex-index-controls { display:flex; gap:10px; flex-wrap:wrap; align-items:end; margin:12px 0; }
+.codex-index-controls label { display:grid; flex:1 1 250px; gap:4px; min-width:0; font-weight:600; font-size:.86rem; }
+.codex-index-controls input { width:100%; min-height:44px; padding:8px 12px; color:var(--text); background:var(--panel-raised,var(--panel)); border:1px solid var(--line); border-radius:8px; }
+.codex-index-filters,.codex-index-pages { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
+.codex-index-count { margin:10px 0; }
+.codex-index-results { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr)); gap:8px; }
+.codex-index-entry { display:grid; grid-template-columns:42px minmax(0,1fr); gap:9px; padding:9px; align-items:start; min-width:0; border:1px solid var(--line); border-radius:8px; background:var(--panel-raised,var(--panel)); }
+.codex-index-art { display:grid; place-items:center; width:42px; min-height:40px; }
+.codex-index-art img { width:32px; height:32px; object-fit:contain; }
+.codex-index-entry.has-card-art .codex-index-art img { width:40px; height:54px; object-fit:contain; }
+.codex-index-info { display:grid; gap:3px; min-width:0; overflow-wrap:anywhere; }
+.codex-index-info p { margin:0; font-size:.83rem; }
+.codex-index-status { font-size:.76rem; color:var(--muted); }
+.codex-index-status.is-recorded { color:var(--accent); }
+.codex-index-pages { justify-content:center; margin-top:14px; }
+.codex-gear-chip.is-unseen img { filter:brightness(0) opacity(.3); }
+html[data-theme="light"] .codex-gear-chip.is-unseen img { filter:brightness(0.15) opacity(.24); }
+.codex-section .ro-card-tile.is-unfound .ro-card-frame img { filter:brightness(0) opacity(.65); }
+html[data-theme="light"] .codex-section .ro-card-tile.is-unfound .ro-card-frame img { filter:brightness(0.15) opacity(.6); }

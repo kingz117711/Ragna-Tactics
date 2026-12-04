@@ -1,0 +1,25 @@
+import {test,expect} from '@playwright/test';
+import {createGame} from '../../src/sim.js';
+import {encodeSave} from '../../src/persistence.js';
+for(const width of [1440,390])test(`pick gear before choosing its wearer at ${width}px`,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  const fixture=createGame(41);
+  const knife=fixture.inventory.gearItems.find(item=>item.itemId==='knife').uid;
+  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(fixture));
+  await page.goto('/?skip-login=1');
+  await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await page.locator('#bag-button').click();
+  await page.locator(`[data-bag-inspect="${knife}"]`).click();
+  const equip=page.locator('[data-bag-equip-uid]');
+  await expect(page.locator('[data-bag-char]')).toHaveCount(0);
+  await expect(equip).toBeDisabled();
+  await page.locator('[data-bag-recipient]').selectOption('c2');
+  await expect(equip).toBeEnabled();
+  await equip.click();
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters.find(c=>c.id==='c2').gear.weapon.uid)).toBe(knife);
+  await expect(page.locator('#bag-item-preview')).toContainText('Equipped by Lyra');
+  await page.locator('[data-bag-station=travel]').click();
+  const travel=page.locator('.bag-travel-supplies');
+  expect(await travel.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await expect(page.locator('[data-potion-owner]')).toHaveCount(2);
+});
