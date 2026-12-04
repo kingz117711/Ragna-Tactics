@@ -2,7 +2,7 @@
 
 Verified original Ragnarok animations or source components, checked against all playable active skills. Passive and gallery-only effects are excluded. Original components may have timing or placement adapted for Ragna Tactics. The separate [visual and sound gap list](RO-FX-REMAINING.md) shows what is still missing.
 
-103 of 196 active skills have an original-art route.
+107 of 196 active skills have an original-art route.
 
 ## Original-art routes
 
@@ -110,13 +110,20 @@ Verified original Ragnarok animations or source components, checked against all 
 - Triangle Shot (`triangle_shot`)
 - Weapon Perfection (`weapon_perfection`)
 
+- Aqua Benedicta (`aqua_benedicta`) · verified original client sequence
+
+- Earth Drive (`earth_drive`) · verified original client sequence
+
+- Feint Bomb (`feint_bomb`) · verified original client sequence
+
+- Severe Rainstorm (`severe_rainstorm`) · verified original client sequence
+
 ## Still using the existing presentation
 
 - Acid Demonstration (`creator_acid`)
 - Acid Terror (`acid_terror`)
 - Ankle Snare (`ankle_snare`)
 - Apple of Idun (`apple_of_idun`)
-- Aqua Benedicta (`aqua_benedicta`)
 - Back Stab (`back_stab`)
 - Basilica (`basilica`)
 - Berserk (`berserk`)
@@ -131,12 +138,10 @@ Verified original Ragnarok animations or source components, checked against all 
 - Dissonance (`dissonance`)
 - Divine Protection (`divine_protection_crusader`)
 - Double Casting (`double_casting`)
-- Earth Drive (`earth_drive`)
 - Enchant Deadly Poison (`edp`)
 - Endow Blade (`endow_blade`)
 - Eske (`sl_eske`)
 - Falcon Assault (`falcon_assault`)
-- Feint Bomb (`feint_bomb`)
 - Flying Kick (`tk_flying`)
 - Focus Deadly (`focus_deadly`)
 - Frost Weave (`ninja_ice`)
@@ -172,7 +177,6 @@ Verified original Ragnarok animations or source components, checked against all 
 - Rune Mastery (`rune_mastery`)
 - Sacrifice (`sacrifice_paladin`)
 - Sand Attack (`sand_attack`)
-- Severe Rainstorm (`severe_rainstorm`)
 - Shadow Clone (`ninja_kagebunshin`)
 - Shadow Shuriken (`kagerou_shuriken`)
 - Shield Spell (`shield_spell`)

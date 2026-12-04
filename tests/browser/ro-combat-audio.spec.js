@@ -35,3 +35,21 @@ test('a touch preview decodes original combat audio and Settings persists mute',
   await expect(page.getByLabel('Mute combat sound effects')).toBeChecked();
   expect(errors).toEqual([]);
 });
+
+test('the phone gallery plays the verified Gospel intro without inventing artwork', async ({ page }) => {
+  await page.addInitScript(() => {
+    const start = AudioBufferSourceNode.prototype.start;
+    window.__gospelStarts = [];
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      window.__gospelStarts.push(this.buffer?.duration);
+      return start.apply(this,args);
+    };
+  });
+  await page.goto('/?skip-login=1&fx-preview=1');
+  const menu = page.getByRole('combobox', {name:'Original skill effect'});
+  await expect(menu.locator('option[value="gospel"]')).toHaveText(/Gospel.*sound only/);
+  await menu.selectOption('gospel');
+  await page.getByRole('button',{name:'Play effect'}).tap();
+  await expect(page.locator('#fx-playtest-caption')).toContainText('no verified artwork yet');
+  await expect.poll(() => page.evaluate(() => window.__gospelStarts.some(d=>Math.abs(d-3.2)<.02))).toBe(true);
+});

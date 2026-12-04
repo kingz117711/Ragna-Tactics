@@ -1,4 +1,4 @@
-import { combatAudio } from './ro-combat-audio.js';
+import { combatAudio, hasCombatAudio } from './ro-combat-audio.js';
 import {NATIVE_SKILLS,nativeFxCue} from './ro-skill-vfx.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
@@ -3316,8 +3316,15 @@ function mountFxPlaytest(){
   if(!enabled)return;
   coachDismissed=true;
   const select=$('fx-playtest-skill'),caption=$('fx-playtest-caption');
-  select.replaceChildren(...Object.entries(NATIVE_SKILLS).sort((a,b)=>a[1].label.localeCompare(b[1].label))
-    .map(([id,route])=>new Option(route.label+(route.sampleOnly?' (sample only)':''),id)));
+  const choices = new Map(Object.entries(NATIVE_SKILLS).map(([id,route]) =>
+    [id, route.label+(route.sampleOnly?' (sample only)':'')]));
+  for (const [id,skill] of Object.entries(SKILLS)) {
+    if (!choices.has(id) && isActiveSkill(id) && hasCombatAudio(id)) {
+      choices.set(id, skill.name+' (sound only)');
+    }
+  }
+  select.replaceChildren(...[...choices].sort((a,b)=>a[1].localeCompare(b[1]))
+    .map(([id,label])=>new Option(label,id)));
   select.value='fire_bolt';
   renderer.roSkillVfx.warm([select.value]);
   select.addEventListener('change',()=>renderer.roSkillVfx.warm([select.value]));
@@ -3332,8 +3339,13 @@ function mountFxPlaytest(){
   $('fx-playtest-play').onclick=()=>{
     if(!ready||mapTransition)return;
     const point=view(.50,.56),id=select.value,cue=nativeFxCue(id,point,point,5);
-    if(!cue)return;
     reset();
+    if(!cue){
+      if(!hasCombatAudio(id))return;
+      caption.textContent=(SKILLS[id]?.name??id)+' · original client audio; no verified artwork yet.';
+      void combatAudio.unlock().then(()=>combatAudio.play(id));
+      return;
+    }
     if(id==='meteor_storm'){
       const spots=[[.50,.56],[.44,.51],[.56,.51],[.43,.61],[.57,.61]];
       for(const [i,[x,y]] of spots.entries()){

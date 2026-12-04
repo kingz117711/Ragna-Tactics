@@ -38,7 +38,11 @@ test('every native skill effect points to its selected original source-derived b
       origin.dependencies?.length===release[2]&&origin.dependencies.every(source=>
         source.url.startsWith(`https://www.divine-pride.net/gallery_images/GGH/${release[0]}/data/texture/effect/${release[1]}/`)&&
         /^[a-f0-9]{64}$/.test(source.sha256)&&source.bytes>0);
-    assert.ok((origin.repo&&origin.commit&&origin.blob)||originalPatch,key);
+    const clientArchive=origin.url?.startsWith('https://assets.latam-tools.com.br/') &&
+      /^[a-f0-9]{64}$/.test(origin.sha256) && origin.dependencies?.length>0 &&
+      origin.dependencies.every(source=>source.url?.startsWith('https://assets.latam-tools.com.br/')
+        && /^[a-f0-9]{64}$/.test(source.sha256));
+    assert.ok((origin.repo&&origin.commit&&origin.blob)||originalPatch||clientArchive,key);
     assert.ok(book.n>0&&book.n<=book.cols*book.rows,key);
   }
   assert.equal(nativeSkill('gun_fullbuster'),null,'shared legacy rapidShot does not borrow the Rapid Shower atlas');
@@ -230,4 +234,19 @@ test('Cart Cannon and Gate of Hell render separate windup, travel, and impact st
     assert.equal(paint.draw(ctx,id,target,.21,.42,true,0,1,caster),true);
     assert.ok(calls.at(-1).endsWith(stem+'-impact.webp'));
   }
+});
+
+test('new client sheets use the actual Rainstorm, Feint Bomb, Earth Drive and Aqua routes',()=>{
+  for(const [id,key,anchor] of [
+    ['severe_rainstorm','severe-rainstorm','target'],['feint_bomb','feint-bomb','target'],
+    ['earth_drive','earth-drive','target'],['aqua_benedicta','aqua-benedicta','caster'],
+  ]){
+    const route=nativeSkill(id);
+    assert.equal(route.book,key);
+    assert.equal(route.anchor,anchor);
+    assert.ok(NATIVE_BOOKS[key].origin.dependencies.length>0);
+  }
+  const cue=nativeFxCue('severe_rainstorm',{x:3,y:7},{x:9,y:11});
+  assert.deepEqual(cue,{id:'severe_rainstorm',x:9,y:11,duration:1.49,from:{x:3,y:7},hits:1});
+  assert.deepEqual(nativeSkill('severe_rainstorm').layers,['severe-rainstorm-cast']);
 });

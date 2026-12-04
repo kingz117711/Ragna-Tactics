@@ -157,3 +157,7 @@ numbers. A critical hit's slices are cyan and the running total becomes
 cyan once it includes a crit. Meteor Storm rolls per real target hit at
 the impact, using that impact's damage share. No extra hit is generated
 by the display and Meteor Storm still has no cast-wide total.
+
+## Native client archive sequences
+
+Severe Rainstorm, Feint Bomb, Earth Drive and Aqua Benedicta use original client animation data and textures from the [RagAssets client archive](https://github.com/adsonpleal/ragassets). The manifest records source and atlas hashes. Rainstorm plays the native cast plus repeats the original falling-arrow and burst across the visible area, without changing damage.

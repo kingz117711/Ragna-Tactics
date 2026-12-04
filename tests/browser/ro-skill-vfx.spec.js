@@ -202,3 +202,33 @@ test('new client texture routes render on a phone-sized battlefield',async({page
     await page.waitForFunction(keys=>keys.every(key=>window.phasesSeen?.has(key+'.webp')),keys);
   }
 });
+
+test('the native Rainstorm, Feint Bomb, Earth Drive and Aqua assets draw in the phone gallery',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/?skip-login=1&fx-preview=1');
+  const picker=page.getByRole('combobox',{name:'Original skill effect'});
+  await expect(picker).toBeVisible();
+  await page.evaluate(()=>{
+    const ctx=window.__ragnaDebug.renderer.ctx,draw=ctx.drawImage.bind(ctx);
+    window.originalVfx=new Map();
+    ctx.drawImage=function(source,...args){
+      const key=source.src?.match(/\/ro-skill-fx\/([^/]+)\.webp$/)?.[1];
+      if(key) {
+        if(!window.originalVfx.has(key))window.originalVfx.set(key,new Set());
+        window.originalVfx.get(key).add(args.slice(0,2).join('/'));
+      }
+      return draw(source,...args);
+    };
+  });
+  for(const [id,books] of [
+    ['severe_rainstorm',['severe-rainstorm','severe-rainstorm-cast']],
+    ['feint_bomb',['feint-bomb']],['earth_drive',['earth-drive']],['aqua_benedicta',['aqua-benedicta']],
+  ]){
+    await picker.selectOption(id);
+    await page.waitForFunction(books=>books.every(key=>window.__ragnaDebug.renderer.roSkillVfx.images.get(key)?.naturalWidth>0),books);
+    await page.getByRole('button',{name:'Play effect'}).click();
+    await page.waitForFunction(books=>books.every(key=>(window.originalVfx.get(key)?.size??0)>=3),books);
+  }
+  expect(errors).toEqual([]);
+});

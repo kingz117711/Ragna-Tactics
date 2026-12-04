@@ -19,7 +19,7 @@ export function nativeFxCue(id,caster,impact=null,hitCount=1){
     return {id,x:at.x,y:at.y,hits,duration:BOLT_TRAVEL+(hits-1)*BOLT_GAP+.47};
   }
   const duration=route.seconds??b.n/Math.max(1,b.fps);
-  const flight=['fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell'].includes(route.mode);
+  const flight=['fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm'].includes(route.mode);
   return {id,x:at.x,y:at.y,duration,...(flight?{from:{x:caster.x,y:caster.y},hits:clamp(Math.floor(hitCount)||1,1,8)}:{})};
 }
 
@@ -110,6 +110,24 @@ export class RoSkillVfx {
         if(impact>=0 && impact<.19){
           const alpha=(1-impact/.19)*(reduced?.7:.85);
           layer(route.layers[0],0,targetX,y-16*camera,18+impact*34,camera,alpha,.52,angle);
+        }
+      }
+    }else if(route.mode==='rainstorm' && t<route.seconds){
+      // The official attack unit contains one falling-arrow/burst sequence.
+      // Reuse it across the rendered AoE; do not emit more simulation hits.
+      const attack=NATIVE_BOOKS[route.book],castKey=route.layers[0],cast=NATIVE_BOOKS[castKey];
+      ctx.globalCompositeOperation=reduced?'source-over':'lighter';
+      if(reduced){
+        layer(route.book,Math.floor(attack.n*.62),x,y,158,camera,.85);
+      }else{
+        const source=from??{x:x-48*camera,y:y+16*camera};
+        const f=Math.floor(t*cast.fps+EPS);
+        if(f<cast.n)layer(castKey,f,source.x,source.y,108,camera,.9);
+        for(const [i,[dx,dy]] of [[0,0],[-34,8],[31,2],[-20,-19],[20,17]].entries()){
+          const age=t-.22-i*.135;
+          if(age<0)continue;
+          const at=Math.floor(age*attack.fps+EPS);
+          if(at<attack.n)layer(route.book,at,x+dx*camera,y+dy*camera,156,camera,1);
         }
       }
     }else if((route.mode==='cart-cannon'||route.mode==='gate-of-hell') && t<route.seconds){
@@ -234,7 +252,7 @@ export class RoSkillVfx {
   draw(ctx,id,point,elapsed,zoom,reduced=false,eventId=0,hits=1,from=null){
     const route=nativeSkill(id);
     if(!route)return false;
-    if(['fire-bolt','ice-bolt','fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','heal','blessing','poison-particles','original-texture'].includes(route.mode))
+    if(['fire-bolt','ice-bolt','fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm','heal','blessing','poison-particles','original-texture'].includes(route.mode))
       return this.drawLayers(ctx,route,point,elapsed,zoom,reduced,eventId,hits,from);
     const b=NATIVE_BOOKS[route.book],index=nativeFrameAt(b,route,elapsed,eventId,reduced);
     if(index<0)return false;

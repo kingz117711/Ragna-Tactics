@@ -813,6 +813,49 @@
       "mode": "gate-of-hell",
       "seconds": 0.9,
       "art": "original-components"
+    },
+    "severe_rainstorm": {
+      "book": "severe-rainstorm",
+      "label": "Severe Rainstorm",
+      "anchor": "target",
+      "lift": 0,
+      "size": 194,
+      "maxWidth": 154,
+      "art": "original-client",
+      "blend": "additive",
+      "layers": [
+        "severe-rainstorm-cast"
+      ],
+      "mode": "rainstorm",
+      "seconds": 1.49
+    },
+    "feint_bomb": {
+      "book": "feint-bomb",
+      "label": "Feint Bomb",
+      "anchor": "target",
+      "lift": 0,
+      "size": 112,
+      "maxWidth": 143,
+      "art": "original-client",
+      "blend": "additive"
+    },
+    "earth_drive": {
+      "book": "earth-drive",
+      "label": "Earth Drive",
+      "anchor": "target",
+      "lift": 0,
+      "size": 126,
+      "maxWidth": 201,
+      "art": "original-client"
+    },
+    "aqua_benedicta": {
+      "book": "aqua-benedicta",
+      "label": "Aqua Benedicta",
+      "anchor": "caster",
+      "lift": 0,
+      "size": 80,
+      "maxWidth": 110,
+      "art": "original-client"
     }
   },
   "books": {
@@ -5325,6 +5368,1194 @@
       },
       "bytes": 175870,
       "sha256": "26c998540121abfd35f261e71f7e70fb770e20f2cf1ddcc64f56f060c5d90be7"
+    },
+    "severe-rainstorm": {
+      "file": "severe-rainstorm.webp",
+      "n": 18,
+      "cols": 7,
+      "rows": 3,
+      "w": 57,
+      "h": 230,
+      "fps": 30.0,
+      "u": 7.144,
+      "ox": 0.468,
+      "oy": 0.936,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/str?file=new_severerainstorm/new_severerainstorm/new_severerainstorm",
+        "sha256": "7d1dc118c1da036a4f12211e06ea645a0be6563878825840adc3814e84ca2367",
+        "dependencies": [
+          {
+            "path": "new_severerainstorm/new_severerainstorm/new_severerainstorm.str",
+            "url": "https://assets.latam-tools.com.br/effect/str?file=new_severerainstorm/new_severerainstorm/new_severerainstorm",
+            "bytes": 3479,
+            "sha256": "7d1dc118c1da036a4f12211e06ea645a0be6563878825840adc3814e84ca2367",
+            "representation": "parsed STR JSON"
+          },
+          {
+            "path": "new_severerainstorm/new_severerainstorm/sev_arrow_00.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_severerainstorm/new_severerainstorm/sev_arrow_00.bmp",
+            "bytes": 22786,
+            "sha256": "4e4b4cab2fd232ca5ff9fa6c8b17cc9c3b0d7faa6c21b33a1bc06d17d53fcaa8",
+            "size": [
+              64,
+              256
+            ]
+          },
+          {
+            "path": "new_severerainstorm/new_severerainstorm/sev_arrow_01.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_severerainstorm/new_severerainstorm/sev_arrow_01.bmp",
+            "bytes": 22962,
+            "sha256": "65e6f3bf49fa734e635aa4608919f51e17d41d1d03f9e4f9ef59d6e517abe160",
+            "size": [
+              64,
+              256
+            ]
+          },
+          {
+            "path": "new_severerainstorm/new_severerainstorm/sev_arrow_02.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_severerainstorm/new_severerainstorm/sev_arrow_02.bmp",
+            "bytes": 24037,
+            "sha256": "1a37c497ec134c608eda3799faf1aa21af62b9b558463348674a47f61fcfbd19",
+            "size": [
+              64,
+              256
+            ]
+          },
+          {
+            "path": "new_severerainstorm/new_severerainstorm/sev_arrow_03.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_severerainstorm/new_severerainstorm/sev_arrow_03.bmp",
+            "bytes": 23685,
+            "sha256": "fff05c2c03b4223aa13c99a89927edc7d904e00b303cdfc007f3550cee2ea822",
+            "size": [
+              64,
+              256
+            ]
+          },
+          {
+            "path": "new_severerainstorm/new_severerainstorm/sev_bomb_00.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_severerainstorm/new_severerainstorm/sev_bomb_00.bmp",
+            "bytes": 9907,
+            "sha256": "e9b9a1cd4b83a8713c7aa9d4f17fd76e2991752bcdd67db54305a16c7bd8e621",
+            "size": [
+              128,
+              128
+            ]
+          },
+          {
+            "path": "new_severerainstorm/new_severerainstorm/sev_bomb_01.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_severerainstorm/new_severerainstorm/sev_bomb_01.bmp",
+            "bytes": 15295,
+            "sha256": "3292fd3a176c04e0996c93c3d716ad7217ce819ca9e9eeb7b1b0b41ff7bf5116",
+            "size": [
+              128,
+              128
+            ]
+          },
+          {
+            "path": "new_severerainstorm/new_severerainstorm/sev_bomb_02.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_severerainstorm/new_severerainstorm/sev_bomb_02.bmp",
+            "bytes": 16299,
+            "sha256": "10dcae52f80de54add604e144d97e4655d97e1f9412467a34bd71601a128ce04",
+            "size": [
+              128,
+              128
+            ]
+          },
+          {
+            "path": "new_severerainstorm/new_severerainstorm/sev_bomb_03.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_severerainstorm/new_severerainstorm/sev_bomb_03.bmp",
+            "bytes": 17441,
+            "sha256": "9b75934b4c4c5bd73134bda61c1b5499074af6b296a619dad00c985d02ec51fd",
+            "size": [
+              128,
+              128
+            ]
+          },
+          {
+            "path": "new_severerainstorm/new_severerainstorm/sev_bomb_04.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_severerainstorm/new_severerainstorm/sev_bomb_04.bmp",
+            "bytes": 12347,
+            "sha256": "a9dc1dee12ddecfa0aa2c1b3061904938032ed90ee8a840ec70ac917cc70c9e6",
+            "size": [
+              128,
+              128
+            ]
+          }
+        ]
+      },
+      "bytes": 41362,
+      "sha256": "62e00d6b95e8711760fcef9b2b99e80fc3723506b7a52dcf9a31d9d82b3b7b56"
+    },
+    "severe-rainstorm-cast": {
+      "file": "severe-rainstorm-cast.webp",
+      "n": 17,
+      "cols": 7,
+      "rows": 3,
+      "w": 95,
+      "h": 230,
+      "fps": 20.0,
+      "u": 7.0,
+      "ox": 0.504,
+      "oy": 0.994,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/str?file=new_severerainstorm/new_severerainstorm_cast/new_severerainstorm_cast",
+        "sha256": "d79936e2aacee1575698e5c70e9f5adb6342cc74274d76d3c9f65ef7a3ca0134",
+        "dependencies": [
+          {
+            "path": "new_severerainstorm/new_severerainstorm_cast/new_severerainstorm_cast.str",
+            "url": "https://assets.latam-tools.com.br/effect/str?file=new_severerainstorm/new_severerainstorm_cast/new_severerainstorm_cast",
+            "bytes": 8106,
+            "sha256": "d79936e2aacee1575698e5c70e9f5adb6342cc74274d76d3c9f65ef7a3ca0134",
+            "representation": "parsed STR JSON"
+          },
+          {
+            "path": "new_severerainstorm/new_severerainstorm_cast/arrowup_00.tga",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_severerainstorm/new_severerainstorm_cast/arrowup_00.tga",
+            "bytes": 5652,
+            "sha256": "e130fa7a34cd809dcf377bc20e949f30f9b9e5a864e5b5f9aff9f1d200e4de1a",
+            "size": [
+              64,
+              512
+            ]
+          },
+          {
+            "path": "new_severerainstorm/new_severerainstorm_cast/arrowup_01.tga",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_severerainstorm/new_severerainstorm_cast/arrowup_01.tga",
+            "bytes": 6687,
+            "sha256": "b88bdc27dd4df691a8df7cab8bf7d03de2429d72518f7b9c34b902eacb90371a",
+            "size": [
+              64,
+              512
+            ]
+          },
+          {
+            "path": "new_severerainstorm/new_severerainstorm_cast/arrowup_02.tga",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_severerainstorm/new_severerainstorm_cast/arrowup_02.tga",
+            "bytes": 8278,
+            "sha256": "eecd0c148abbec1af6c157137600f1f21e77800f840a614df22b4a0e1a14db1a",
+            "size": [
+              64,
+              512
+            ]
+          },
+          {
+            "path": "new_severerainstorm/new_severerainstorm_cast/light_00.tga",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_severerainstorm/new_severerainstorm_cast/light_00.tga",
+            "bytes": 10132,
+            "sha256": "85be744b5f58f1f2d8dd2deafc7a9660502d9e67942003309d5f4177a77c71b8",
+            "size": [
+              128,
+              128
+            ]
+          },
+          {
+            "path": "new_severerainstorm/new_severerainstorm_cast/light_01.tga",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_severerainstorm/new_severerainstorm_cast/light_01.tga",
+            "bytes": 12162,
+            "sha256": "260186770a5aef4e40bdd664095a5fab5825c790e39949b258ba17c524bfbb58",
+            "size": [
+              128,
+              128
+            ]
+          },
+          {
+            "path": "new_severerainstorm/new_severerainstorm_cast/light_02.tga",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_severerainstorm/new_severerainstorm_cast/light_02.tga",
+            "bytes": 10090,
+            "sha256": "b427ab86625e1fd43d650b9421d0c84532ebd08f6263997a389e6782c5fc265a",
+            "size": [
+              128,
+              128
+            ]
+          },
+          {
+            "path": "new_severerainstorm/new_severerainstorm_cast/light_03.tga",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_severerainstorm/new_severerainstorm_cast/light_03.tga",
+            "bytes": 9454,
+            "sha256": "a063ad45cb3c3f5259108ab504161f713a442885771604cc2f5c1714f7cf9f8c",
+            "size": [
+              128,
+              128
+            ]
+          }
+        ]
+      },
+      "bytes": 54160,
+      "sha256": "1d6cfdffd42b4d1bd86fbbafffdf263f43efcfe23b4b1078bbcd16063d01847b"
+    },
+    "feint-bomb": {
+      "file": "feint-bomb.webp",
+      "n": 15,
+      "cols": 7,
+      "rows": 3,
+      "w": 110,
+      "h": 230,
+      "fps": 30.0,
+      "u": 7.489,
+      "ox": 0.489,
+      "oy": 0.754,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/str?file=new_peintbomb/new_peintbomb_bottom/new_peintbomb_bottom",
+        "sha256": "fd99db191dff81e4cfd4ab62f7b2b182d4a0de5a928e7472f9656272194ad870",
+        "dependencies": [
+          {
+            "path": "new_peintbomb/new_peintbomb_bottom/new_peintbomb_bottom.str",
+            "url": "https://assets.latam-tools.com.br/effect/str?file=new_peintbomb/new_peintbomb_bottom/new_peintbomb_bottom",
+            "bytes": 2457,
+            "sha256": "fd99db191dff81e4cfd4ab62f7b2b182d4a0de5a928e7472f9656272194ad870",
+            "representation": "parsed STR JSON"
+          },
+          {
+            "path": "new_peintbomb/new_peintbomb_bottom/pnt_circle_01.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_peintbomb/new_peintbomb_bottom/pnt_circle_01.bmp",
+            "bytes": 9730,
+            "sha256": "e3a16bae39c5e9e68d3dcc5ad8a2acce95fb57c774ef43ece45749707a1e4ef8",
+            "size": [
+              128,
+              128
+            ]
+          },
+          {
+            "path": "new_peintbomb/new_peintbomb_bottom/pnt_ex_base.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_peintbomb/new_peintbomb_bottom/pnt_ex_base.bmp",
+            "bytes": 28424,
+            "sha256": "d6c6ad3df05181c70b4c30492f35a8163f6ed21807edefdd0b92d8d37f43b41f",
+            "size": [
+              128,
+              108
+            ]
+          },
+          {
+            "path": "new_peintbomb/new_peintbomb/new_peintbomb.str",
+            "url": "https://assets.latam-tools.com.br/effect/str?file=new_peintbomb/new_peintbomb/new_peintbomb",
+            "bytes": 3873,
+            "sha256": "e6ca0f95dc465fb92bd8c3ea543aa5d70bacf30ef3fee4b7a006226a1424b1b9",
+            "representation": "parsed STR JSON"
+          },
+          {
+            "path": "new_peintbomb/new_peintbomb/pnt_ex_01.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_peintbomb/new_peintbomb/pnt_ex_01.bmp",
+            "bytes": 27767,
+            "sha256": "c9bff4b5ae7b45ca006b24780e6647ed8d28a50b99ba458887be06af75be0bc5",
+            "size": [
+              156,
+              128
+            ]
+          },
+          {
+            "path": "new_peintbomb/new_peintbomb/pnt_light_01.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_peintbomb/new_peintbomb/pnt_light_01.bmp",
+            "bytes": 37021,
+            "sha256": "20e36af28b7d8b65e00f0ae3d657e246a0e34b07445f69824ac40a971bbfee83",
+            "size": [
+              128,
+              256
+            ]
+          },
+          {
+            "path": "new_peintbomb/new_peintbomb/pnt_light_02.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_peintbomb/new_peintbomb/pnt_light_02.bmp",
+            "bytes": 17986,
+            "sha256": "c6acd847bb3a3c322051024c0fa8941eac61b1d1d99dec59b5ab4e09ccc391a3",
+            "size": [
+              64,
+              256
+            ]
+          },
+          {
+            "path": "new_peintbomb/new_peintbomb/pnt_particle_01.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_peintbomb/new_peintbomb/pnt_particle_01.bmp",
+            "bytes": 1086,
+            "sha256": "1fff5a28630d81324c1c563c247a98411e58f53a9e88449340af4c58756e589f",
+            "size": [
+              128,
+              128
+            ]
+          }
+        ]
+      },
+      "bytes": 191740,
+      "sha256": "334d35dbb571f4ba85dac7d3c490d1456713f6f58dca825946e526ef3d1054fb"
+    },
+    "earth-drive": {
+      "file": "earth-drive.webp",
+      "n": 43,
+      "cols": 7,
+      "rows": 7,
+      "w": 230,
+      "h": 157,
+      "fps": 20.0,
+      "u": 4.289,
+      "ox": 0.523,
+      "oy": 0.554,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effect/str?file=new_earthdrive/new_earthdrive_bottom/new_earthdrive_bottom",
+        "sha256": "a23203c8c5c6af47560de04d57aa0122f8ce1f6c31781288f7211807bafbf963",
+        "dependencies": [
+          {
+            "path": "new_earthdrive/new_earthdrive_bottom/new_earthdrive_bottom.str",
+            "url": "https://assets.latam-tools.com.br/effect/str?file=new_earthdrive/new_earthdrive_bottom/new_earthdrive_bottom",
+            "bytes": 3262,
+            "sha256": "a23203c8c5c6af47560de04d57aa0122f8ce1f6c31781288f7211807bafbf963",
+            "representation": "parsed STR JSON"
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive_bottom/ear_crater.tga",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive_bottom/ear_crater.tga",
+            "bytes": 105966,
+            "sha256": "70b7305a4e38d96605e52611c29d2b2f892a31443d4c9c25bec262b4e52f038e",
+            "size": [
+              256,
+              256
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive_bottom/ear_crater_00.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive_bottom/ear_crater_00.bmp",
+            "bytes": 38312,
+            "sha256": "9667a7772d87e592c5ea76662a76dbf2336629986ec0edc915ce5d18e2e628be",
+            "size": [
+              256,
+              256
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive_bottom/ear_crater_light.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive_bottom/ear_crater_light.bmp",
+            "bytes": 9435,
+            "sha256": "fc3a6992eb7ecf0dfa45dc4734bfd0c418ffeeca0ef03f8594d022c21d17370f",
+            "size": [
+              128,
+              128
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/new_earthdrive.str",
+            "url": "https://assets.latam-tools.com.br/effect/str?file=new_earthdrive/new_earthdrive/new_earthdrive",
+            "bytes": 59251,
+            "sha256": "596aa886a52d1d84adabcecd920ee815164f844b3fe5edb287dbfa0a54945d7a",
+            "representation": "parsed STR JSON"
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_glow_b.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_glow_b.bmp",
+            "bytes": 12154,
+            "sha256": "4eaaab516d16ef875b5befadaa96ff99ed9aaccbb075facdfdbea9b7969f9356",
+            "size": [
+              128,
+              128
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_landing_f_00.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_landing_f_00.bmp",
+            "bytes": 1441,
+            "sha256": "d4ac39fe9d870eabd6b9e701e91b6a15eaf3984309fcc508ceb7f1b77e40ccef",
+            "size": [
+              128,
+              40
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_landing_f_01.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_landing_f_01.bmp",
+            "bytes": 2641,
+            "sha256": "198d337775c0dca47116996d11d70aae811911810dec9703550c3228c4f7df5b",
+            "size": [
+              128,
+              40
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_landing_f_02.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_landing_f_02.bmp",
+            "bytes": 3354,
+            "sha256": "3a1a37268779c8d8795bccdbd4481523141d27af0949f0d3fde2fee7cf7e0615",
+            "size": [
+              128,
+              40
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_landing_f_03.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_landing_f_03.bmp",
+            "bytes": 2226,
+            "sha256": "6380dfc9dc936e33b5f44d1653b1cc75614c91f6188c0f5bd373d843e15164ad",
+            "size": [
+              128,
+              40
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_landing_f_04.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_landing_f_04.bmp",
+            "bytes": 1278,
+            "sha256": "d3f0359a3ad9d980ed47ed359d28960f9f4ef97f014388728534d7c741e4d96a",
+            "size": [
+              128,
+              40
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_rock_00.tga",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_rock_00.tga",
+            "bytes": 3952,
+            "sha256": "5de6d3194d4a463a8ceca262a7fd5d9ae1de51a577967cfc2bf18a4a9165c3b6",
+            "size": [
+              28,
+              44
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_rock_01.tga",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_rock_01.tga",
+            "bytes": 4620,
+            "sha256": "078390efecc180cb21ceda6c6264d0a4d33ad1e5e700cce0647ca6db10c35d43",
+            "size": [
+              40,
+              40
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_rock_02.tga",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_rock_02.tga",
+            "bytes": 6451,
+            "sha256": "982a02b69b84e0fb095d576100928636cd5d16462032061891457babce319f7b",
+            "size": [
+              40,
+              60
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_rock_p.tga",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_rock_p.tga",
+            "bytes": 1315,
+            "sha256": "6f2748a46c7a3277f2ca59c7c1b6a8eef3df89b134f2b7737baba6922041a404",
+            "size": [
+              20,
+              20
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_sand_00.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_sand_00.bmp",
+            "bytes": 8273,
+            "sha256": "ff1a62f9040cf80e558d002696ba735691742631da03edf138febe4b07871c0d",
+            "size": [
+              80,
+              80
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_sand_01.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_sand_01.bmp",
+            "bytes": 8364,
+            "sha256": "4abe07e90335447e8afdcafc9db04c4d061855ec2de92e0a99b2917adca86277",
+            "size": [
+              80,
+              80
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_sand_02.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_sand_02.bmp",
+            "bytes": 7317,
+            "sha256": "6edea01a0069361dfb9399cc40e1224d15201e4e11a9bfe0e40848c9c05ee9b7",
+            "size": [
+              80,
+              80
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_sand_03.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_sand_03.bmp",
+            "bytes": 5880,
+            "sha256": "57ff959ce46e53d7e7e9b9712dddb0b4fd5755b3a07c60e8d37791cb1d43d50d",
+            "size": [
+              80,
+              80
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_sand_04.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_sand_04.bmp",
+            "bytes": 2854,
+            "sha256": "47ea45a4635fbaaa8337b67797dfd122a39fbb6c9e4373ca148387f3f17b7367",
+            "size": [
+              80,
+              80
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_00.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_00.bmp",
+            "bytes": 2847,
+            "sha256": "6be4c5d76f1b04758f2f7197c1c2fb1f56d587a3baab12cab0ef18b6b46779f3",
+            "size": [
+              100,
+              126
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_01.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_01.bmp",
+            "bytes": 3712,
+            "sha256": "b295a2528e79bcdbb73eea44c4fe85148f61f3dc9d39d97bfecdd0f80b3f1a7f",
+            "size": [
+              100,
+              126
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_02.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_02.bmp",
+            "bytes": 4399,
+            "sha256": "37a0170067034f9d01ec6881d385f5f1d57e78992d2c93968bfd9718f6192ae3",
+            "size": [
+              100,
+              126
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_03.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_03.bmp",
+            "bytes": 4485,
+            "sha256": "4fb20ddbe48a325fd85cca76b99dcf7890de1c8a3c5089f5bf5585fabbcc1b3b",
+            "size": [
+              100,
+              126
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_04.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_04.bmp",
+            "bytes": 4406,
+            "sha256": "3ba55b1e1cf158911062616ff891ff91f9b7f1cb951c86d34f74763b5cb2cc6a",
+            "size": [
+              100,
+              126
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_05.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_05.bmp",
+            "bytes": 4291,
+            "sha256": "fbb1b8abd7f99929c541be980fd78c64fa72872ea7640666c4b7628496cab0fe",
+            "size": [
+              100,
+              126
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_06.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_06.bmp",
+            "bytes": 4043,
+            "sha256": "e75eacc41415e9f24cab9480d0bf2251ae9f1c5561ab575ecb2841e468a49ef2",
+            "size": [
+              100,
+              126
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_07.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_07.bmp",
+            "bytes": 2843,
+            "sha256": "caf2c00b07c65e052b6cef37412f440a55d499b21a4299da713904f0358ea1f7",
+            "size": [
+              100,
+              126
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_08.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_08.bmp",
+            "bytes": 1651,
+            "sha256": "ea8ae7a4926cac2dc198ba2c0e5f71a6d2d63fe5058238bd9c326e41ac736b40",
+            "size": [
+              100,
+              126
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_a_00.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_a_00.bmp",
+            "bytes": 3751,
+            "sha256": "4a5914093a6d0ed0d46a0f05429069d1627894f7921c8e67197ec645d69ff4b4",
+            "size": [
+              80,
+              80
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_a_01.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_a_01.bmp",
+            "bytes": 3877,
+            "sha256": "0fbabc4319a9c4cb6da12147b84d54663442c66f255dff53f27c79ddba243f25",
+            "size": [
+              80,
+              80
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_a_02.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_a_02.bmp",
+            "bytes": 3936,
+            "sha256": "74e4ae31cab03eab59970a2ce80570ded8738d393b04ab3d32b7ebe0ffc0243f",
+            "size": [
+              80,
+              80
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_a_03.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_a_03.bmp",
+            "bytes": 3966,
+            "sha256": "74380573947933d9b39ca5864a246a8d41cf79256dc5c76bcc4b2d4418433cff",
+            "size": [
+              80,
+              80
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_a_04.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_a_04.bmp",
+            "bytes": 3959,
+            "sha256": "aa67b385097f3aefd06483b9d7f746b104e930742b4eade6205e01a975eb8e17",
+            "size": [
+              80,
+              80
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_a_05.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_a_05.bmp",
+            "bytes": 3860,
+            "sha256": "dc25bafe908f9350be43f44d10bda4871ea280f5a45fb48d896ad8756e86c867",
+            "size": [
+              80,
+              80
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_a_06.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_a_06.bmp",
+            "bytes": 3692,
+            "sha256": "bb48fea7f87249a06f82b20a077e4d38a927d00f130730e6c6b1367aa4925a71",
+            "size": [
+              80,
+              80
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_a_07.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_a_07.bmp",
+            "bytes": 3617,
+            "sha256": "53b023f9983f5a94b85f770bd2248a706cd3ef4157c825b552a7522adefd1521",
+            "size": [
+              80,
+              80
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_a_08.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_a_08.bmp",
+            "bytes": 3401,
+            "sha256": "c84cc013f521353232771b0a12b5ae603a829691dc7521c1727fed7517b8061e",
+            "size": [
+              80,
+              80
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_a_09.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_a_09.bmp",
+            "bytes": 3281,
+            "sha256": "c006427c851c368c0a7bac1642893a8e964f0b3c331a5fba5d6ab28e429d7554",
+            "size": [
+              80,
+              80
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_a_10.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_a_10.bmp",
+            "bytes": 2949,
+            "sha256": "a1706fee717f7a683d7a13d48e1067979885e2bb02092ef4ce66e896a268839b",
+            "size": [
+              80,
+              80
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_smoke_a_11.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_smoke_a_11.bmp",
+            "bytes": 2639,
+            "sha256": "eec3ca948fec18779c6859447088078bb3632b823234288f00522fb11c41dc62",
+            "size": [
+              80,
+              80
+            ]
+          },
+          {
+            "path": "new_earthdrive/new_earthdrive/ear_spark.bmp",
+            "url": "https://assets.latam-tools.com.br/effect/texture?file=new_earthdrive/new_earthdrive/ear_spark.bmp",
+            "bytes": 803,
+            "sha256": "9b7cfb56eb8eab355598a42780c96f6e27de2a5c93ce969e78febde054271976",
+            "size": [
+              64,
+              32
+            ]
+          }
+        ]
+      },
+      "bytes": 1087560,
+      "sha256": "6dbc6e17c26b89136c51bea6b24fa7abdea36bf236661e2aa336d1285c58c2d8"
+    },
+    "aqua-benedicta": {
+      "file": "aqua-benedicta.webp",
+      "n": 42,
+      "cols": 7,
+      "rows": 6,
+      "w": 222,
+      "h": 230,
+      "fps": 40,
+      "u": 6.044,
+      "ox": 0.492,
+      "oy": 0.5,
+      "origin": {
+        "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/sprite.json",
+        "sha256": "0a0d5fb13b786c44a1e08a691738c3a5af6235597a275cc32d7d1a13f6f82269",
+        "dependencies": [
+          {
+            "path": "eff_39/sprite.json",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/sprite.json",
+            "bytes": 1871,
+            "sha256": "0a0d5fb13b786c44a1e08a691738c3a5af6235597a275cc32d7d1a13f6f82269"
+          },
+          {
+            "path": "0.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/0.png",
+            "bytes": 49516,
+            "sha256": "76b65508d90c495fa66c2ed43b76b36ff2202131c7a7898e9d63f7edceb09a54",
+            "size": [
+              589,
+              622
+            ]
+          },
+          {
+            "path": "1.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/1.png",
+            "bytes": 57378,
+            "sha256": "6804a39ba9b54c51aea9d75460dc51dc182487e40641c2df585365a5c3e3af69",
+            "size": [
+              580,
+              580
+            ]
+          },
+          {
+            "path": "2.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/2.png",
+            "bytes": 62270,
+            "sha256": "29ce052a49bbdacc846b862b0baaff218d5a0a0f7c8356468faf15fe8de073a3",
+            "size": [
+              563,
+              566
+            ]
+          },
+          {
+            "path": "3.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/3.png",
+            "bytes": 63354,
+            "sha256": "d278836bef3e8cca9b0d5cdd9795eef80e326700acf158a033d7b3e5ce2f6cfe",
+            "size": [
+              539,
+              545
+            ]
+          },
+          {
+            "path": "4.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/4.png",
+            "bytes": 63450,
+            "sha256": "d3db6d6c6edd73776a9bdaffb3500b49eaade1642ad30ae0d9a27255e0885512",
+            "size": [
+              509,
+              517
+            ]
+          },
+          {
+            "path": "5.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/5.png",
+            "bytes": 61416,
+            "sha256": "241eeaaa2aa1e5b18887dedf0d1510d0ea0e754620ca43fd3cfda3dd91afecda",
+            "size": [
+              471,
+              483
+            ]
+          },
+          {
+            "path": "6.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/6.png",
+            "bytes": 60703,
+            "sha256": "a1d948074e95ff5ba184f0a72c18298dffcb3eb807d08a697845a8cfc90d94cd",
+            "size": [
+              429,
+              456
+            ]
+          },
+          {
+            "path": "7.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/7.png",
+            "bytes": 52001,
+            "sha256": "cba3b57620a3567277a8c6e865e44eee4f15b15e9c62a8e9a5a1663452823997",
+            "size": [
+              380,
+              430
+            ]
+          },
+          {
+            "path": "8.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/8.png",
+            "bytes": 54500,
+            "sha256": "242b38a1079874e660faffb51a59e22284689b067285f0c247bd621dfc428eb6",
+            "size": [
+              363,
+              397
+            ]
+          },
+          {
+            "path": "9.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/9.png",
+            "bytes": 58335,
+            "sha256": "3f03d584ac7ae70a20615cd95df6c62731aa71081cc5997fdde85e9e8bc45424",
+            "size": [
+              354,
+              360
+            ]
+          },
+          {
+            "path": "10.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/10.png",
+            "bytes": 59703,
+            "sha256": "3ee8d3e58fe55aef8dcd7407df2a1a4e07dd9af5ce7b4c6bf46d5a23b39a8094",
+            "size": [
+              339,
+              329
+            ]
+          },
+          {
+            "path": "11.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/11.png",
+            "bytes": 58483,
+            "sha256": "6a25fcda9711536b03fcde7c08b09ffd639ba84b60dd9c04b3bd0d0f71686323",
+            "size": [
+              319,
+              309
+            ]
+          },
+          {
+            "path": "12.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/12.png",
+            "bytes": 53209,
+            "sha256": "cd550c0328bc530b614281ac31ac8f167bb7583bbd2190245190837c60c14966",
+            "size": [
+              285,
+              274
+            ]
+          },
+          {
+            "path": "13.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/13.png",
+            "bytes": 42722,
+            "sha256": "e4661d7181031b7516b52e13daca8ee5614caa7bb75ffb8fdf450111df0ab3a3",
+            "size": [
+              250,
+              237
+            ]
+          },
+          {
+            "path": "14.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/14.png",
+            "bytes": 29712,
+            "sha256": "b46515b7ab690643cf8c35b937883ba32f33518c342601dbe8c8940335f7751d",
+            "size": [
+              214,
+              194
+            ]
+          },
+          {
+            "path": "15.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/15.png",
+            "bytes": 21902,
+            "sha256": "f48f5ac72f16a5814000c61d70fe3f231fe2957a0733bd6b27d817bee1f2f827",
+            "size": [
+              186,
+              170
+            ]
+          },
+          {
+            "path": "16.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/16.png",
+            "bytes": 23260,
+            "sha256": "0d37389218ab90afcc5853ff780c01eb3f250631d289f40d2f02528f8f543498",
+            "size": [
+              222,
+              222
+            ]
+          },
+          {
+            "path": "17.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/17.png",
+            "bytes": 27045,
+            "sha256": "c63a64cb97dfbce6fd4dfc5ac3b65072543a4fbfa01a8f6616c96316e60f1108",
+            "size": [
+              248,
+              248
+            ]
+          },
+          {
+            "path": "18.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/18.png",
+            "bytes": 31876,
+            "sha256": "b5091a9317c70a5566afa13cb7255c85d69f047f635dfe367b15c87c2f81602c",
+            "size": [
+              232,
+              258
+            ]
+          },
+          {
+            "path": "19.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/19.png",
+            "bytes": 25376,
+            "sha256": "10ae2bae8605bde3d2812877054a3dd98cb2ed4c1a7065c1008fc332314af9a1",
+            "size": [
+              209,
+              223
+            ]
+          },
+          {
+            "path": "20.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/20.png",
+            "bytes": 20617,
+            "sha256": "68618cfc2f9a5586d96117f4025549788754e9ea334c8c893ac9b7351dc457e9",
+            "size": [
+              189,
+              188
+            ]
+          },
+          {
+            "path": "21.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/21.png",
+            "bytes": 21903,
+            "sha256": "160d4ceeb99ca9f4a85e17e9f13348ed4fb1a937d9ddefd8982d9f3f80107e00",
+            "size": [
+              186,
+              170
+            ]
+          },
+          {
+            "path": "22.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/22.png",
+            "bytes": 18825,
+            "sha256": "19a67834f47b2443d7101c4e543b727ff4b6ff0fbaf04990cbd9d118797483b5",
+            "size": [
+              184,
+              184
+            ]
+          },
+          {
+            "path": "23.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/23.png",
+            "bytes": 15455,
+            "sha256": "e82d81061cac3755a28d15fda3216086f5471788a15bad39b30e1a085e465de5",
+            "size": [
+              155,
+              157
+            ]
+          },
+          {
+            "path": "24.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/24.png",
+            "bytes": 20227,
+            "sha256": "390b3902ce818d5e926e809ad4954cbe54a82bf704f2bef848a1fea4788b0bea",
+            "size": [
+              204,
+              204
+            ]
+          },
+          {
+            "path": "25.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/25.png",
+            "bytes": 28245,
+            "sha256": "a91e2dcf327a033067634f41bfe482c35b81bf9fdae3d4ceff8fbd5a5ece70f8",
+            "size": [
+              220,
+              204
+            ]
+          },
+          {
+            "path": "26.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/26.png",
+            "bytes": 35208,
+            "sha256": "7eab661e11d5953d2fa65cddf92f596871b959df3f42ddc80f197f2d0373d883",
+            "size": [
+              259,
+              242
+            ]
+          },
+          {
+            "path": "27.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/27.png",
+            "bytes": 29567,
+            "sha256": "edb15c9727ba33b0e9c534ccf05646a2190935dd9bbe3c18a5d1764d248d4b03",
+            "size": [
+              231,
+              215
+            ]
+          },
+          {
+            "path": "28.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/28.png",
+            "bytes": 20272,
+            "sha256": "c9c0017f87265bd45a6e0ae81c87af25229ff5f5e09fde4c9ff5a6628854dbcb",
+            "size": [
+              186,
+              170
+            ]
+          },
+          {
+            "path": "29.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/29.png",
+            "bytes": 9570,
+            "sha256": "a8e508e113a3c78acc9186e8508a6d357d2e4a11a44b231fe94807d33cad2eb9",
+            "size": [
+              141,
+              130
+            ]
+          },
+          {
+            "path": "30.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/30.png",
+            "bytes": 19356,
+            "sha256": "38fe040189442333c296361cd694e0b0654b308bd3261e3541137ade9c593233",
+            "size": [
+              206,
+              206
+            ]
+          },
+          {
+            "path": "31.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/31.png",
+            "bytes": 36758,
+            "sha256": "982af8a05941dd9ac8ac4be767bc8b2f6d276a4ff37187126db4b0d58de8de14",
+            "size": [
+              284,
+              284
+            ]
+          },
+          {
+            "path": "32.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/32.png",
+            "bytes": 51226,
+            "sha256": "9b61fb7f54bd428dd78756b803df1ff189f90b0c5973691b48ba1e469ba8688f",
+            "size": [
+              356,
+              356
+            ]
+          },
+          {
+            "path": "33.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/33.png",
+            "bytes": 63871,
+            "sha256": "9c5fc35b50dbdc23d2d43f16e44fe7617a98bfa38e63df6fe8ce8ff54d377e38",
+            "size": [
+              427,
+              410
+            ]
+          },
+          {
+            "path": "34.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/34.png",
+            "bytes": 36071,
+            "sha256": "acae156beba68c0aa680a0733d0381564c6289b219c1adf40f46ceeaa0f1d9fe",
+            "size": [
+              479,
+              450
+            ]
+          },
+          {
+            "path": "35.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/35.png",
+            "bytes": 323,
+            "sha256": "c8fcf704208d2fa30f06af34d629e8e8c256630c6766103ad19a89adb9dde629",
+            "size": [
+              27,
+              40
+            ]
+          },
+          {
+            "path": "36.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/36.png",
+            "bytes": 321,
+            "sha256": "b7ed474c8200aab659a22be16895cc123cc9bae85f64029302e133f9ce2786f5",
+            "size": [
+              24,
+              36
+            ]
+          },
+          {
+            "path": "37.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/37.png",
+            "bytes": 316,
+            "sha256": "f52033022583547feaab39003a80c1ceaeb42dd9483c2128707748ca98c31d48",
+            "size": [
+              24,
+              36
+            ]
+          },
+          {
+            "path": "38.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/38.png",
+            "bytes": 315,
+            "sha256": "30a16756f386fb9b95104c7b9f9445110356f64286e667d46b44be3496bce82d",
+            "size": [
+              26,
+              40
+            ]
+          },
+          {
+            "path": "39.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/39.png",
+            "bytes": 317,
+            "sha256": "6b758cd7c8cf8857c12d846099d752b288cca24f2571113a68758811efbf2f96",
+            "size": [
+              28,
+              42
+            ]
+          },
+          {
+            "path": "40.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/40.png",
+            "bytes": 330,
+            "sha256": "74b87a2f023e58a29b2b30d70e20c8efb30429674fa472fb321c0fe20fe650f8",
+            "size": [
+              30,
+              44
+            ]
+          },
+          {
+            "path": "41.png",
+            "url": "https://assets.latam-tools.com.br/effects/sprites/eff_39/41.png",
+            "bytes": 330,
+            "sha256": "74b87a2f023e58a29b2b30d70e20c8efb30429674fa472fb321c0fe20fe650f8",
+            "size": [
+              30,
+              44
+            ]
+          }
+        ]
+      },
+      "bytes": 446358,
+      "sha256": "d4e72b3113f0f597dd9eb7d35124aa8c05334d775d663b519f5bf6c300d006a3"
     }
   }
 }

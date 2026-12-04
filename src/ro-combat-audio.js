@@ -23,6 +23,7 @@ const SAMPLES = Object.freeze({
 const filesFor = routes => Object.freeze([...new Set(Object.values(routes).flat().map(([file]) => file))]);
 const coreFiles = filesFor(CORE_SAMPLES);
 export const combatAudioFiles = filesFor(SAMPLES);
+export const hasCombatAudio = id => Object.hasOwn(SAMPLES, audioId(id));
 
 export function combatAudioCue(effect, mapId) {
   if (!mapId || effect.mapId !== mapId || effect.preview) return null;

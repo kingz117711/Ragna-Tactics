@@ -3,19 +3,24 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import verifiedSkills from '../src/ro-combat-audio-catalog.json' with {type:'json'};
-import { combatAudioFiles, combatAudioCue, RoCombatAudio } from '../src/ro-combat-audio.js';
+import { combatAudioFiles, combatAudioCue, hasCombatAudio, RoCombatAudio } from '../src/ro-combat-audio.js';
 
-test('combat recordings are unchanged original RIFF/WAVE files', () => {
+test('combat recordings are verified client RIFF/WAVE files', () => {
   const asset = name => new URL('../public/assets/ro-combat-audio/' + name, import.meta.url);
   const manifest = JSON.parse(readFileSync(asset('manifest.json')));
   assert.deepEqual(manifest.assets.map(x => x.file).sort(), [...combatAudioFiles].sort());
-  for (const { file, bytes, sha256, url } of manifest.assets) {
+  for (const { file, bytes, sha256, url, sourceSha256, transform } of manifest.assets) {
     const recording = readFileSync(asset(file));
     assert.equal(recording.length, bytes);
     assert.equal(recording.toString('ascii', 0, 4), 'RIFF');
     assert.equal(recording.toString('ascii', 8, 12), 'WAVE');
     assert.equal(createHash('sha256').update(recording).digest('hex'), sha256);
-    assert.match(url, /^https:\/\/grf\.robrowser\.com\/data\/wav\//);
+    assert.match(url, /^https:\/\/(grf\.robrowser\.com\/data\/wav\/|assets\.latam-tools\.com\.br\/effect\/sound\?file=)/);
+    if (transform) {
+      assert.ok(['gospel-ef370-intro.wav','song-of-bravery-ef288-intro.wav','apple-of-idun-ef289-intro.wav'].includes(file));
+      assert.match(sourceSha256, /^[a-f0-9]{64}$/);
+      assert.deepEqual(transform, {kind:'excerpt',inSeconds:0,outSeconds:3.2,fadeOutSeconds:.35});
+    }
   }
 });
 
@@ -28,7 +33,7 @@ test('live Audio cues follow the viewed field and exclude skill damage duplicate
   assert.equal(combatAudioCue({...effect, kind:'skill', nativeFx:{id:'heal'}}, 'field'), 'heal');
   assert.equal(combatAudioCue({...effect, kind:'skill', sound:'heal_crusader'}, 'field'), 'heal');
   assert.equal(combatAudioCue({...effect, kind:'skill', sound:'blessing_priest'}, 'field'), 'blessing');
-  assert.equal(combatAudioCue({...effect, kind:'skill', sound:'bash'}, 'field'), null);
+  assert.equal(combatAudioCue({...effect, kind:'skill', sound:'no-verified-clip'}, 'field'), null);
   assert.equal(combatAudioCue({...effect, preview: true}, 'field'), null);
   assert.equal(combatAudioCue(effect, 'another-field'), null);
 });
@@ -123,4 +128,13 @@ test('archived cast cues resolve to explicit client effect IDs even when clips a
     assert.deepEqual(verifiedSkills[skill].samples.map(x=>[x.file,x.effectId]),[[file,effectId]]);
     assert.equal(combatAudioCue({...effect,sound:skill},'field'),skill);
   }
+});
+
+test('Gospel uses the verified EF370 intro and audio-only cast routing', () => {
+  assert.equal(hasCombatAudio('gospel'),true);
+  assert.equal(hasCombatAudio('no-verified-clip'),false);
+  assert.deepEqual(verifiedSkills.gospel.samples.map(({file,effectId})=>[file,effectId]),
+    [['gospel-ef370-intro.wav',370]]);
+  assert.equal(combatAudioCue({mapId:'field',kind:'skill',sound:'gospel'},'field'),'gospel');
+  assert.equal(combatAudioCue({mapId:'field',kind:'skill',sound:'gospel',preview:true},'field'),null);
 });
