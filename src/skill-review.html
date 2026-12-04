@@ -15,13 +15,18 @@
     <p>Browse every class and replay its effects and sounds in one place. This preview does not sign in or touch saves.</p>
     <details class="legend"><summary>What the badges mean</summary><p><strong>Original</strong> is sourced game art or audio. <strong>Borrowed</strong> is an original sound used for a different skill. <strong>Custom</strong> is made for Ragna Tactics. <strong>Synthesized</strong> is newly made audio, not a recording from Ragnarok Online. <strong>On status</strong> plays only when the hit applies that status. <strong>Companion</strong> is shown in combat replay. <strong>Reused</strong> and <strong>Adapted</strong> mark non-identical presentations. <strong>Fallback</strong> is a shared game drawing. <strong>Missing</strong> means no route is wired. <strong>Passive</strong> needs no standalone cast.</p></details>
   </header>
+  <nav id="review-view-switcher" class="review-featured" aria-label="FX review mode">
+    <a id="review-selected-link" href="?preset=selected">Review my 74 choices</a>
+    <a id="review-compare-link" href="?job=rebellion&amp;skill=gunslinger_desperado">Full A/B comparison</a>
+    <span id="review-preset-summary" hidden>46 Prontera visuals · 28 Ragna visuals · Ragna sound unchanged</span>
+  </nav>
   <nav id="review-featured" class="review-featured" aria-label="Latest effects to review"></nav>
   <div class="studio">
     <section class="panel" aria-label="Choose a class and skill">
       <div class="filters">
         <label>Character class <select id="review-job"></select></label>
         <label>Find a skill <input id="review-search" type="search" placeholder="Skill name"></label>
-        <div class="checks">
+        <div id="review-ab-filters" class="checks">
           <label><input id="review-inherited" type="checkbox" checked> Include inherited skills</label>
           <label><input id="review-gaps" type="checkbox"> Show coverage gaps only</label>
           <label><input id="review-matches-only" type="checkbox"> Only Prontera Grind matches</label>
@@ -44,10 +49,10 @@
         <label><input id="review-together" type="checkbox"> Include sound with effect</label>
       </div>
       <div class="review-stages">
-        <div><strong class="compare-side-name">A · Ragna Tactics</strong><div class="stage"><canvas id="review-stage" width="640" height="348" aria-label="Skill effect demonstration"></canvas></div></div>
+        <div id="review-ragna"><strong class="compare-side-name">A · Ragna Tactics</strong><div class="stage"><canvas id="review-stage" width="640" height="348" aria-label="Skill effect demonstration"></canvas></div></div>
         <div id="review-prontera" hidden><strong class="compare-side-name">B · Prontera Grind</strong><div class="stage prontera-canvas"><canvas width="640" height="348" aria-label="Prontera Grind spell stage"></canvas><span id="review-prontera-status" class="prontera-status" aria-hidden="true"></span></div></div>
       </div>
-      <section class="review-ab" aria-label="Compare with Prontera Grind">
+      <section id="review-ab-controls" class="review-ab" aria-label="Compare with Prontera Grind">
         <h3>Compare effects</h3>
         <p id="review-match"></p>
         <div class="actions">

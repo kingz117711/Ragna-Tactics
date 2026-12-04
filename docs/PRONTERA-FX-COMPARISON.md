@@ -8,3 +8,9 @@ Source from [Prontera Grind f47bf27](https://github.com/KzeR7/Prontera-Grind/tre
 Picks are local to the review browser. Copy exports only explicit choices as plain text. A choice is not a game update.
 
 WebGL renders the layered reference where supported. A Canvas compatibility mode still uses the source 2D routines and projects the source's 3D materials, sprite sheets and geometry without requiring hardware WebGL; perspective can differ slightly.
+
+## Submitted choices preset
+
+Open `/src/skill-review.html?preset=selected` (or **Review my 74 choices** in the gallery). The preset is pinned by skill ID: 46 Prontera Grind visuals and 28 unchanged Ragna Tactics visuals. It shows one chosen stage, with class and search filters. **Include sound with effect** still uses the existing Ragna Tactics audio route on either stage. **Full A/B comparison** preserves the earlier tools and the browser's separate local choices.
+
+This mode does not modify live combat, skills, damage, sounds, unselected effects, or account data. Classical Meteor Assault is the Assassin Cross match, not the separate custom knee.

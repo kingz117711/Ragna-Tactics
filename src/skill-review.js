@@ -1,6 +1,6 @@
-import {selectComparison,comparisonBackground,connectComparison,stopComparison,hasComparison,canPlayBoth,isPronteraOnly,replayComparison} from './skill-review-compare.js';
+import {selectComparison,comparisonBackground,connectComparison,stopComparison,hasComparison,canPlayBoth,isPronteraOnly,replayComparison,playSelectedProntera} from './skill-review-compare.js';
 import {drawCometReleaseFloor} from './mage-release-fx.js';
-import {reviewJobs,reviewSkillsForJob,coverageLabels} from './skill-review-data.js';
+import {reviewJobs,reviewSkill,reviewSkillsForJob,coverageLabels} from './skill-review-data.js';
 import {COUNTER_KICK_FX,drawCounterKickFloor,drawCounterKickUpper} from './source-timed-fx.js';
 import {HunterCompanions} from './hunter-companion.js';
 import {SWING_DANCE_FX_SECONDS} from './performer-fx.js';
@@ -12,6 +12,8 @@ import {RoSkillVfx,nativeFxCue,nativeSkill,rollingCutterDirection} from './ro-sk
 import {RoCombatAudio} from './ro-combat-audio.js';
 import {drawCustomSkillFx,warmSmithHammer} from './custom-skill-fx.js';
 import {previewWardrobe} from './skill-review-wardrobe.js';
+import {SELECTED_FX} from './skill-review-preset.js';
+import {MATCHES} from './preview/prontera/matches.js';
 import {METEOR_COUNT,METEOR_FALL,METEOR_GAP} from './meteor-storm.js';
 
 const $=id=>document.getElementById('review-'+id);
@@ -36,6 +38,21 @@ function warmPoring(){
 const source={x:174,y:233},target={x:440,y:223};
 const landings=[target,{x:385,y:218},{x:454,y:178},{x:499,y:226},{x:421,y:258}];
 const params=new URLSearchParams(location.search);
+const preset=params.get('preset')==='selected';
+const allPickedClasses='all-selected';
+const selectedRows=Object.keys(SELECTED_FX).map(id=>reviewSkill(id));
+const pickedJobs=new Set(selectedRows.map(row=>row.definition.job));
+const filterJobs=preset?[{id:allPickedClasses,name:'All selected classes'},...reviewJobs.filter(job=>pickedJobs.has(job.id))]:reviewJobs;
+const chosenVisual=row=>preset?SELECTED_FX[row?.id]:null;
+const casterJob=row=> $('job').value===allPickedClasses ? row?.definition?.job??'novice' : $('job').value;
+for(const id of ['featured','ab-filters','ab-controls','swing'])$(id).hidden=preset;
+$('preset-summary').hidden=!preset;
+$(preset?'selected-link':'compare-link').setAttribute('aria-current','page');
+if(preset){
+  $('prontera-status').removeAttribute('aria-hidden');
+  $('prontera-status').setAttribute('role','status');
+  document.querySelector('.viewer').dataset.selected='true';
+}
 const featured=[
   ['guillotineCross','cross_ripper_slasher','Cross Ripper Slasher'],
   ['assassinCross','meteor_assault_cross','Classic Meteor Assault'],
@@ -52,8 +69,8 @@ $('inherited').checked=params.get('inherited')!=='0';
 const featuredItem=(job,id,label)=>`<button type="button" data-review-jump="${id}" data-job="${job}">${label}</button>`;
 $('featured').innerHTML='<strong>Quick review</strong>'+featured.map(([job,id,label])=>featuredItem(job,id,label)).join('');
 let index=[],selected=null,raf=0,playEpoch=0,audioEpoch=0,wardrobeJob=null,drawAvatar=null;
-$('job').innerHTML=reviewJobs.map(job=>`<option value="${job.id}">${esc(job.name)}</option>`).join('');
-$('job').value=reviewJobs.some(j=>j.id===params.get('job'))?params.get('job'):'novice';
+$('job').innerHTML=filterJobs.map(job=>`<option value="${job.id}">${esc(job.name)}</option>`).join('');
+$('job').value=filterJobs.some(j=>j.id===params.get('job'))?params.get('job'):preset?allPickedClasses:'novice';
 
 function base(elapsed=null,caster=source,victim=target,pose='attack',alpha=1,direction=6,ground=null){
   ctx.clearRect(0,0,width,height);
@@ -81,8 +98,8 @@ function base(elapsed=null,caster=source,victim=target,pose='attack',alpha=1,dir
   comparisonBackground(stage);
 }
 function replayLabel(replaying=false){
-  $('play').textContent=(replaying?'Replay ':'Play ')+(canPlayBoth()?'both effects':isPronteraOnly()?'Prontera effect':'effect');
-  $('play').disabled=!isPronteraOnly()&&!hasArt(selected);
+  $('play').textContent=(replaying?'Replay ':'Play ')+(preset?'chosen effect':canPlayBoth()?'both effects':isPronteraOnly()?'Prontera effect':'effect');
+  $('play').disabled=chosenVisual(selected)!=='prontera'&&!isPronteraOnly()&&!hasArt(selected);
 }
 const hasArt=row=>row&&['native','custom','fallback','state','companion','reuse','adapted'].includes(row.visual);
 const hasSound=row=>row&&['native','borrowed','custom','synthesized'].includes(row.audio);
@@ -167,7 +184,7 @@ async function playEffect(onReady) {
   const direction=reverseAim?2:6;
   stage.dataset.aim=reverseAim?'left':'right';
   if((row.visual==='companion'||$('real').checked)&&hasCombatReplay(row.id)){
-    try{replay=createCombatReplay(row.id,$('job').value,{reverseAim});}
+    try{replay=createCombatReplay(row.id,casterJob(row),{reverseAim});}
     catch(e){feedback('Combat replay unavailable: '+e.message);return;}
   }
   stage.dataset.replayMode=replay?'combat':'asset';
@@ -240,31 +257,74 @@ function playBasicAttack(){
   }
   raf=requestAnimationFrame(swing);
 }
+function ensureWardrobe(job){
+  if(job===wardrobeJob)return;
+  wardrobeJob=job;drawAvatar=null;$('swing').disabled=true;delete stage.dataset.wardrobe;
+  void previewWardrobe(job).then(draw=>{
+    if(wardrobeJob!==job||!draw)return;
+    drawAvatar=draw;stage.dataset.wardrobe=job;$('swing').disabled=false;
+    if(!raf)base();
+  });
+}
+function playChosen(){
+  if(chosenVisual(selected)!=='prontera'){
+    stopComparison();
+    void playEffect();
+    return;
+  }
+  const row=selected;
+  stop();
+  replayLabel(true);
+  const unlocking=$('together').checked&&hasSound(row)?audio.unlock():null;
+  feedback('Loading chosen visual…');
+  void playSelectedProntera(()=>{
+    if(selected!==row)return;
+    if(unlocking)void playSound(row,unlocking);
+    else feedback('Showing your chosen Prontera Grind visual. Ragna Tactics sound is unchanged.');
+  });
+}
 function viewer(row){
-  stop();selected=row;selectComparison(row);delete stage.dataset.replayMode;
-  $('mode').hidden=!hasCombatReplay(row?.id)||row?.visual==='companion';
-  $('aim-control').hidden=!directionalAssassinReplay(row?.id);
-  $('detail-control').hidden=row?.id!=='sonic_blow';
-  const inherited=row?.definition?.job&&row.definition.job!==$('job').value;
+  const source=chosenVisual(row), donor=source==='prontera'?MATCHES[row.id]:null;
+  stop();selected=row;selectComparison(row,source);delete stage.dataset.replayMode;
+  const job=casterJob(row);
+  ensureWardrobe(job);
+  if(row){
+    $('compare-link').href='?'+new URLSearchParams({job,skill:row.id});
+    $('selected-link').href=Object.hasOwn(SELECTED_FX,row.id)
+      ?'?'+new URLSearchParams({preset:'selected',skill:row.id}):'?preset=selected';
+  }
+  $('mode').hidden=Boolean(donor)||!hasCombatReplay(row?.id)||row?.visual==='companion';
+  $('aim-control').hidden=Boolean(donor)||!directionalAssassinReplay(row?.id);
+  $('detail-control').hidden=Boolean(donor)||row?.id!=='sonic_blow';
+  const inherited=row?.definition?.job&&row.definition.job!==casterJob(row);
   $('origin').textContent=row?(inherited?'INHERITED · ':'')+(row.owner?.toUpperCase()||'OTHER RUNTIME CUE'):'';
   $('name').textContent=row?.name||'No matching skills';
-  $('description').textContent=[row?.definition?.desc,row?.note].filter(Boolean).join(' ');
-  $('coverage').innerHTML=row?badge(row.visual,row.native?.art==='original-components'?'Original art · adapted animation':coverageLabels.visual[row.visual])+' '+badge(row.audio,coverageLabels.audio[row.audio]):'';
-  $('play').disabled=!hasArt(row);$('audio').disabled=!hasSound(row);$('together').disabled=!(hasArt(row)&&(hasSound(row)||row?.id==='sand_attack'));
+  $('description').textContent=[row?.definition?.desc,donor?null:row?.note].filter(Boolean).join(' ');
+  const chosenBadge = donor ? badge('prontera','Chosen · Prontera Grind / '+donor.name)
+    : source === 'ragna' ? badge('native','Chosen · Ragna Tactics')+' ' : '';
+  const artBadge=donor?'':row ? badge(row.visual,row.native?.art==='original-components'?'Original art · adapted animation':coverageLabels.visual[row.visual])+' ':'';
+  $('coverage').innerHTML=row?chosenBadge+artBadge+badge(row.audio,coverageLabels.audio[row.audio]):'';
+  $('audio').disabled=!hasSound(row);$('together').disabled=!((donor||hasArt(row))&&(hasSound(row)||row?.id==='sand_attack'));
   replayLabel();
-  feedback(!row?'Clear the filters to see more skills.':hasArt(row)||hasSound(row)?row.visual==='companion'?'Replay to see the companion in its actual combat sequence.':hasCombatReplay(row.id)?'Replay the real combat sequence or switch to an isolated asset sample.':'Choose Play effect or Play sound for an isolated asset sample.':row.visual==='intrinsic'?'Passive: there is no standalone cast to replay.':'No effect or sound is routed for this skill.');
+  feedback(!row?'Clear the filters to see more skills.':source?'Play the chosen visual. The sound is the existing Ragna Tactics cue.':hasArt(row)||hasSound(row)?row.visual==='companion'?'Replay to see the companion in its actual combat sequence.':hasCombatReplay(row.id)?'Replay the real combat sequence or switch to an isolated asset sample.':'Choose Play effect or Play sound for an isolated asset sample.':row.visual==='intrinsic'?'Passive: there is no standalone cast to replay.':'No effect or sound is routed for this skill.');
   stage.dataset.aim='right';
-  base();void warm(row).then(()=>{if(!raf&&selected===row)base();});
+  base();
+  // Donor mode does not require A's effect sheets, only the shared actor/target.
+  void (donor?warmPoring():warm(row)).then(()=>{if(!raf&&selected===row)base();});
 }
 function update(preferred=selected?.id,reset=false){
   const job=$('job').value;
-  if(job!==wardrobeJob){
-    wardrobeJob=job;drawAvatar=null;$('swing').disabled=true;delete stage.dataset.wardrobe;
-    void previewWardrobe(job).then(draw=>{
-      if(wardrobeJob!==job||!draw)return;
-      drawAvatar=draw;stage.dataset.wardrobe=job;$('swing').disabled=false;
-      if(!raf)base();
-    });
+  if(preset){
+    index=selectedRows.filter(row=>job===allPickedClasses||row.definition.job===job);
+    const term=$('search').value.trim().toLowerCase();
+    const list=index.filter(r=>!term||`${r.name} ${r.owner} ${r.id}`.toLowerCase().includes(term));
+    const row=list.find(r=>r.id===preferred)||list[0]||null;
+    $('lineage').hidden=true;
+    $('count').textContent=`${list.length} of ${Object.keys(SELECTED_FX).length} selected skills`;
+    renderList(list,row,r=>badge(chosenVisual(r)==='prontera'?'prontera':'native',chosenVisual(r)==='prontera'?'Prontera visual':'Ragna visual'));
+    if(reset)$('list').scrollTop=0;
+    if(row?.id!==selected?.id||reset)viewer(row);
+    return;
   }
   const full=reviewSkillsForJob(job,true);
   const own=r=>r.definition?.job===job;
@@ -278,9 +338,12 @@ function update(preferred=selected?.id,reset=false){
   const list=index.filter(r=>(!term||`${r.name} ${r.id}`.toLowerCase().includes(term))&&(!$('gaps').checked||r.gap)&&(!$('matches-only').checked||hasComparison(r.id)));
   const row=list.find(r=>r.id===preferred)||list.find(r=>own(r)&&hasArt(r))||list.find(r=>hasArt(r))||list[0]||null;
   $('count').textContent=`${list.length} / ${index.length} skills · ${index.filter(r=>r.visual==='native').length} original art · ${index.filter(r=>r.visual==='custom').length} custom art`;
-  $('list').innerHTML=list.map(r=>`<li><button class="skill-row" type="button" data-review-skill="${esc(r.id)}" aria-pressed="${r.id===row?.id}"><span><strong>${esc(r.name)}</strong><small>${esc(r.owner||'Runtime cue')}${r.definition&&!own(r)?' · Inherited':''}</small></span><span class="code-tags">${badge(r.visual,'Art: '+words[r.visual])}${badge(r.audio,'Sound: '+words[r.audio])}</span></button></li>`).join('');
+  renderList(list,row,r=>badge(r.visual,'Art: '+words[r.visual])+badge(r.audio,'Sound: '+words[r.audio]),own);
   if(reset)$('list').scrollTop=0;
   if(row?.id!==selected?.id||reset)viewer(row);
+}
+function renderList(list,row,badges,own=()=>true){
+  $('list').innerHTML=list.map(r=>`<li><button class="skill-row" type="button" data-review-skill="${esc(r.id)}" aria-pressed="${r.id===row?.id}"><span><strong>${esc(r.name)}</strong><small>${esc(r.owner||'Runtime cue')}${r.definition&&!own(r)?' · Inherited':''}</small></span><span class="code-tags">${badges(r)}</span></button></li>`).join('');
 }
 $('list').addEventListener('click',event=>{
   const button=event.target.closest('[data-review-skill]');
@@ -305,7 +368,7 @@ $('inherited').onchange=()=>update();
 $('gaps').onchange=()=>update();
 $('matches-only').onchange=()=>update();
 $('search').oninput=()=>update();
-$('play').onclick=()=>{if(replayComparison(playEffect)){replayLabel(true);return;}stopComparison();void playEffect();};
+$('play').onclick=()=>{if(preset){playChosen();return;}if(replayComparison(playEffect)){replayLabel(true);return;}stopComparison();void playEffect();};
 connectComparison(playEffect,()=>{replayLabel();if(!raf)base();});
 $('swing').onclick=playBasicAttack;
 $('audio').onclick=()=>{if(hasSound(selected))void playSound(selected,audio.unlock());};

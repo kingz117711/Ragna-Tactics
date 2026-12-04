@@ -121,3 +121,48 @@ test('a failed Ragna asset does not stop the matched Prontera effect',async({pag
   await expect(page.locator('.prontera-canvas')).toHaveAttribute('data-prontera-skill','gs_desp');
   await expect(page.locator('.prontera-canvas')).toHaveAttribute('data-effect-active','true');
 });
+
+test('submitted preset plays only the chosen visual and keeps Ragna sound and existing A/B choices',async({page})=>{
+  const existing={'grimtooth':{choice:'ragna',skill:'Grimtooth',prontera:'Grimtooth'}};
+  await page.addInitScript(picks=>{
+    const key='rt-skill-fx-prontera-compare-v1';
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(picks));
+  },existing);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const requests=[];
+  page.on('request',r=>requests.push(r.url()));
+  await page.goto('/src/skill-review.html?preset=selected');
+  await expect(page.locator('#review-count')).toHaveText('74 of 74 selected skills');
+  await expect(page.locator('#review-list button')).toHaveCount(74);
+  await expect(page.locator('#review-name')).toHaveText('Desperado');
+  await expect(page.locator('#review-preset-summary')).toContainText('46 Prontera visuals · 28 Ragna visuals');
+  await expect(page.locator('#review-ragna')).toBeHidden();
+  await expect(page.locator('#review-prontera')).toBeVisible();
+  await expect(page.locator('#review-stage')).toHaveAttribute('data-target-art','poring');
+  await expect(page.locator('#review-stage')).toHaveAttribute('data-wardrobe','rebellion');
+
+  await page.locator('#review-together').check();
+  await page.locator('#review-play').click();
+  const b=page.locator('.prontera-canvas');
+  await expect(b).toHaveAttribute('data-prontera-skill','gs_desp');
+  await expect(b).toHaveAttribute('data-effect-active','true');
+  await expect.poll(()=>requests.some(url=>url.endsWith('/assets/ro-combat-audio/gunslinger-desperado-ef637.wav'))).toBe(true);
+  await expect(page.locator('#review-stage')).not.toHaveAttribute('data-replay-mode',/asset|combat/);
+  const shown=await b.screenshot();
+  const masked=await b.screenshot({style:'.prontera-canvas canvas:not(:first-child){visibility:hidden!important}'});
+  expect(shown.equals(masked)).toBe(false);
+
+  await page.locator('#review-search').fill('Grimtooth');
+  await expect(page.locator('#review-name')).toHaveText('Grimtooth');
+  await expect(page.locator('#review-prontera')).toBeHidden();
+  await expect(page.locator('#review-ragna')).toBeVisible();
+  await page.locator('#review-play').click();
+  await expect(page.locator('#review-stage')).toHaveAttribute('data-replay-mode','combat');
+
+  await page.locator('#review-compare-link').click();
+  await expect(page.locator('#review-name')).toHaveText('Grimtooth');
+  await expect(page.locator('#review-ragna')).toBeVisible();
+  await expect(page.locator('#review-prontera')).toBeVisible();
+  await expect(page.getByRole('button',{name:'Keep Ragna',exact:true})).toHaveAttribute('aria-pressed','true');
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('rt-skill-fx-prontera-compare-v1')))).toEqual(existing);
+});

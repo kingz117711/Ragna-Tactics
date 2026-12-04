@@ -91,3 +91,12 @@ input[type=checkbox] {accent-color:#f3c583}
 .review-ab [aria-pressed=true] {background:#493822;border-color:var(--gold)}
 #review-picks {width:100%;margin-top:8px;background:var(--paper);color:var(--ink);font:inherit}
 @media(max-width:710px) {.review-stages.has-comparison {grid-template-columns:minmax(0,1fr)}}
+
+#review-view-switcher {margin:0 0 10px;gap:8px}
+#review-view-switcher a {display:inline-block;border:1px solid #89714e;border-radius:6px;padding:6px 9px;color:var(--ink);text-decoration:none}
+#review-view-switcher a[aria-current="page"] {background:#493822;border-color:var(--gold)}
+#review-preset-summary {font-size:.8rem;color:var(--soft)}
+.viewer[data-selected] .compare-side-name {font-size:.82rem}
+
+#review-featured[hidden],#review-ab-filters[hidden]{display:none}
+.badge[data-coverage=prontera]{color:#ccece9;background:#203d3d;border-color:#6da6a2}

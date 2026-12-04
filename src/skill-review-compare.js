@@ -1,5 +1,6 @@
 import {MATCHES,UNMATCHED,PRONTERA_ONLY} from './preview/prontera/matches.js';
 const side=document.querySelector('#review-prontera');
+const aSide=document.querySelector('#review-ragna');
 const board=document.querySelector('.review-stages');
 const box=side.querySelector('.prontera-canvas');
 const bg=side.querySelector('canvas').getContext('2d');
@@ -31,29 +32,35 @@ function showStage(state,message,announce=true){
 }
 let picks={};
 try {picks=JSON.parse(localStorage.getItem(fileKey)||'{}')||{};} catch {}
-let row, option, player, loading, frame=0,ticket=0;
+let row, selectedVisual, option, player, loading, frame=0,ticket=0;
 const W=640,H=348;
 extras.add(new Option('Browse unmatched Prontera Grind skills…',''));
 for(const v of PRONTERA_ONLY)extras.add(new Option(v.job+' · '+v.name,v.id));
 
 function update(){
-  const extra=PRONTERA_ONLY.find(x=>x.id===extras.value);
-  option=extra||MATCHES[row?.id]||null;
-  board.classList.toggle('has-comparison',Boolean(option));
+  const extra=!selectedVisual&&PRONTERA_ONLY.find(x=>x.id===extras.value);
+  option=selectedVisual==='ragna'?null:extra||MATCHES[row?.id]||null;
+  board.classList.toggle('has-comparison',Boolean(option)&&!selectedVisual);
+  if(aSide){
+    aSide.hidden=selectedVisual==='prontera';
+    aSide.querySelector('.compare-side-name').textContent=selectedVisual?'Chosen visual · Ragna Tactics':'A · Ragna Tactics';
+  }
+  side.querySelector('.compare-side-name').textContent=selectedVisual?'Chosen visual · Prontera Grind':'B · Prontera Grind';
   side.hidden=!option;
   caption.textContent=extra?'Prontera Grind only · '+extra.job+' / '+extra.name:
     option?'Prontera Grind match · '+option.job+' / '+option.name+(option.kind==='same name'?'':' ('+option.kind+')'):
     missing.has(row?.id)?'No confirmed match in Prontera Grind for this skill.':'Comparisons cover second jobs, transcendent jobs and third jobs.';
-  both.disabled=!option||Boolean(extra);
+  both.disabled=!option||Boolean(extra)||Boolean(selectedVisual);
   button.disabled=!option;
   for(const b of choices){
     b.disabled=!option||Boolean(extra)||!row;
     b.setAttribute('aria-pressed',String(picks[row?.id]?.choice===b.dataset.fxChoice));
   }
 }
-export function selectComparison(selected){
+export function selectComparison(selected,source=null){
   stopComparison();
   row=selected;
+  selectedVisual=source;
   extras.value='';
   update();
 }
@@ -190,7 +197,10 @@ async function ready(){
   });
   return loading;
 }
-async function play(replay){
+export function playSelectedProntera(onDraw){
+  if(selectedVisual==='prontera')return play(undefined,onDraw);
+}
+async function play(replay,onDraw){
   if(!option)return;
   stopComparison();
   const playTicket=ticket, effect=option;
@@ -236,6 +246,7 @@ async function play(replay){
             }
             box.dataset.effectActive='true';
             box.dataset.rendered='true';
+            if(first)onDraw?.();
             if(neutral){
               frame=0;
               showStage('ready','Reduced motion: showing one preview frame.');
