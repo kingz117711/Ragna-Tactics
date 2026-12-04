@@ -82,6 +82,8 @@ input[type=checkbox] {accent-color:#f3c583}
 .prontera-canvas canvas {width:100%;height:100%;position:absolute;inset:0;pointer-events:none}
 /* Hide donor FX layers between casts, including the donor’s own idle aura. */
 .prontera-canvas:not([data-effect-active]) canvas:not(:first-child) {visibility:hidden}
+.prontera-status {position:absolute;z-index:1;inset:auto 8px 7px;justify-self:start;padding:3px 7px;max-width:calc(100% - 16px);border-radius:5px;background:#18231ee8;color:#fff2d4;font-size:.7rem;line-height:1.3;pointer-events:none}
+.prontera-status[data-state=error] {background:#4a2522;color:#ffe5dc}
 .review-ab {margin-top:12px;padding:10px;border:1px solid var(--line);border-radius:8px}
 .review-ab h3,.review-ab p {margin:0 0 5px}
 .review-ab p,.review-extra {font-size:.8rem;color:var(--soft)}

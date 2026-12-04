@@ -48,7 +48,9 @@ test('Desperado replaces the transparent backdrop instead of accumulating previo
     });
   });
   const both=page.getByRole('button',{name:'Play both',exact:true});
-  await both.click();
+  const primary=page.locator('#review-play');
+  await expect(primary).toHaveText('Play both effects');
+  await primary.click();
   await expect(bStage).toHaveAttribute('data-rendered','true',{timeout:18000});
   await expect(bStage).toHaveAttribute('data-prontera-skill','gs_desp');
   await expect.poll(visibleFx).toBe(true);
@@ -85,4 +87,37 @@ test('Desperado replaces the transparent backdrop instead of accumulating previo
   await expect(page.locator('#review-pick-status')).toContainText('Replay finished');
   await expect.poll(visibleFx).toBe(false);
   await expect.poll(backdropMatchesA).toBe(true);
+});
+
+test('first primary click visibly plays Prontera despite cold loading and blocked donor hosts',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.route(/^https:\/\/raw\.githubusercontent\.com\//,route=>route.abort());
+  let release;
+  const wait=new Promise(resolve=>{release=resolve;});
+  await page.route('**/src/preview/prontera/three-r128.min.js',async route=>{await wait;await route.continue();});
+  await page.goto('/src/skill-review.html?job=rebellion&skill=gunslinger_desperado');
+  await expect(page.locator('#review-stage')).toHaveAttribute('data-wardrobe','rebellion');
+  await expect(page.locator('#review-stage')).toHaveAttribute('data-target-art','poring');
+  const primary=page.locator('#review-play'), stage=page.locator('.prontera-canvas');
+  await expect(primary).toHaveText('Play both effects');
+  await primary.click();
+  try{await expect(stage.locator('.prontera-status')).toContainText('Loading Prontera Grind effect');}
+  finally{release();}
+  await expect(stage).toHaveAttribute('data-prontera-skill','gs_desp');
+  await expect(stage.locator('.prontera-status')).toContainText('showing one preview frame');
+  await expect(page.locator('#review-feedback')).toContainText('Finished');
+  const withFx=await stage.screenshot();
+  // Assert the actual composited B panel differs from the same scene with only
+  // its effect canvases masked, not merely that an offscreen buffer drew.
+  const masked=await stage.screenshot({style:'.prontera-canvas canvas:not(:first-child){visibility:hidden!important}'});
+  expect(withFx.equals(masked)).toBe(false);
+});
+
+test('a failed Ragna asset does not stop the matched Prontera effect',async({page})=>{
+  await page.route('**/assets/ro-skill-fx/**',route=>route.abort());
+  await page.goto('/src/skill-review.html?job=rebellion&skill=gunslinger_desperado');
+  await page.locator('#review-play').click();
+  await expect(page.locator('#review-feedback')).toContainText('artwork did not load');
+  await expect(page.locator('.prontera-canvas')).toHaveAttribute('data-prontera-skill','gs_desp');
+  await expect(page.locator('.prontera-canvas')).toHaveAttribute('data-effect-active','true');
 });

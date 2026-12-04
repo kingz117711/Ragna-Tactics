@@ -1,4 +1,4 @@
-import {selectComparison,comparisonBackground,connectComparison,stopComparison,hasComparison} from './skill-review-compare.js';
+import {selectComparison,comparisonBackground,connectComparison,stopComparison,hasComparison,canPlayBoth,isPronteraOnly,replayComparison} from './skill-review-compare.js';
 import {drawCometReleaseFloor} from './mage-release-fx.js';
 import {reviewJobs,reviewSkillsForJob,coverageLabels} from './skill-review-data.js';
 import {COUNTER_KICK_FX,drawCounterKickFloor,drawCounterKickUpper} from './source-timed-fx.js';
@@ -79,6 +79,10 @@ function base(elapsed=null,caster=source,victim=target,pose='attack',alpha=1,dir
     ctx.restore();
   }
   comparisonBackground(stage);
+}
+function replayLabel(replaying=false){
+  $('play').textContent=(replaying?'Replay ':'Play ')+(canPlayBoth()?'both effects':isPronteraOnly()?'Prontera effect':'effect');
+  $('play').disabled=!isPronteraOnly()&&!hasArt(selected);
 }
 const hasArt=row=>row&&['native','custom','fallback','state','companion','reuse','adapted'].includes(row.visual);
 const hasSound=row=>row&&['native','borrowed','custom','synthesized'].includes(row.audio);
@@ -169,7 +173,7 @@ async function playEffect(onReady) {
   stage.dataset.replayMode=replay?'combat':'asset';
   const end=replay?.end??duration(row),started=performance.now(),heard=new Set();
   const statusCues=playsStatus?replay?.events.filter(e=>e.sound==='blind-status')??[]:[];
-  $('play').textContent='Replay effect';
+  replayLabel(true);
   onReady?.();
   function frame(now){
     if(ticket!==playEpoch)return;
@@ -247,8 +251,9 @@ function viewer(row){
   $('description').textContent=[row?.definition?.desc,row?.note].filter(Boolean).join(' ');
   $('coverage').innerHTML=row?badge(row.visual,row.native?.art==='original-components'?'Original art · adapted animation':coverageLabels.visual[row.visual])+' '+badge(row.audio,coverageLabels.audio[row.audio]):'';
   $('play').disabled=!hasArt(row);$('audio').disabled=!hasSound(row);$('together').disabled=!(hasArt(row)&&(hasSound(row)||row?.id==='sand_attack'));
-  $('play').textContent='Play effect';
+  replayLabel();
   feedback(!row?'Clear the filters to see more skills.':hasArt(row)||hasSound(row)?row.visual==='companion'?'Replay to see the companion in its actual combat sequence.':hasCombatReplay(row.id)?'Replay the real combat sequence or switch to an isolated asset sample.':'Choose Play effect or Play sound for an isolated asset sample.':row.visual==='intrinsic'?'Passive: there is no standalone cast to replay.':'No effect or sound is routed for this skill.');
+  stage.dataset.aim='right';
   base();void warm(row).then(()=>{if(!raf&&selected===row)base();});
 }
 function update(preferred=selected?.id,reset=false){
@@ -300,8 +305,8 @@ $('inherited').onchange=()=>update();
 $('gaps').onchange=()=>update();
 $('matches-only').onchange=()=>update();
 $('search').oninput=()=>update();
-$('play').onclick=()=>{stopComparison();void playEffect();};
-connectComparison(onReady=>playEffect(onReady),()=>{if(!raf)base();});
+$('play').onclick=()=>{if(replayComparison(playEffect)){replayLabel(true);return;}stopComparison();void playEffect();};
+connectComparison(playEffect,()=>{replayLabel();if(!raf)base();});
 $('swing').onclick=playBasicAttack;
 $('audio').onclick=()=>{if(hasSound(selected))void playSound(selected,audio.unlock());};
 update(params.get('skill'),true);

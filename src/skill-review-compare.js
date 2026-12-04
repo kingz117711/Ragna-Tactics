@@ -10,10 +10,25 @@ const button=document.querySelector('#review-play-prontera');
 const both=document.querySelector('#review-play-both');
 const copy=document.querySelector('#review-copy-picks');
 const pickStatus=document.querySelector('#review-pick-status');
+const stageStatus=document.querySelector('#review-prontera-status');
 const answer=document.querySelector('#review-picks');
 const fileKey='rt-skill-fx-prontera-compare-v1';
 const missing=new Set(UNMATCHED);
 export const hasComparison=id=>Object.hasOwn(MATCHES,id);
+export const canPlayBoth=()=>!both.disabled;
+export const isPronteraOnly=()=>Boolean(option&&extras.value);
+export function replayComparison(replay){
+  if(!option)return false;
+  void play(canPlayBoth()?replay:undefined);
+  return true;
+}
+function showStage(state,message,announce=true){
+  if(stageStatus){
+    stageStatus.dataset.state=state;
+    stageStatus.textContent=message;
+  }
+  if(announce)pickStatus.textContent=message;
+}
 let picks={};
 try {picks=JSON.parse(localStorage.getItem(fileKey)||'{}')||{};} catch {}
 let row, option, player, loading, frame=0,ticket=0;
@@ -48,7 +63,9 @@ export function stopComparison(){
   frame=0;
   delete box.dataset.rendered;
   delete box.dataset.effectActive;
-  player?.clear();
+  delete box.dataset.pronteraSkill;
+  try{player?.clear();}catch{/* A fresh replay can still recover. */}
+  showStage('idle','Ready · play to see the effect.',false);
 }
 function background(stage){
   if(side.hidden)return;
@@ -135,20 +152,29 @@ async function ready(){
     canvas.width=W;canvas.height=H;canvas.setAttribute('aria-hidden','true');
     box.append(canvas);
     let render;
+    const useCanvas=()=>{
+      if(box.dataset.graphics==='canvas')return;
+      const backup=document.createElement('canvas');
+      backup.width=W;backup.height=H;backup.setAttribute('aria-hidden','true');
+      const ctx=backup.getContext('2d');
+      if(!ctx)throw Error('No compatible graphics canvas is available.');
+      canvas.replaceWith(backup);
+      render=canvasRender(T,scene,project,ctx);
+      box.dataset.graphics='canvas';
+    };
     try{
       const settings={alpha:true,premultipliedAlpha:true,antialias:true};
       const context=canvas.getContext('webgl2',settings)||canvas.getContext('webgl',settings);
       if(!context)throw Error('WebGL unavailable');
       const gfx=new T.WebGLRenderer({canvas,context,...settings});
       gfx.setSize(W,H,false);
-      render=()=>gfx.render(scene,cam);
+      render=()=>{
+        if(context.isContextLost()){useCanvas();render();return;}
+        gfx.render(scene,cam);
+      };
       box.dataset.graphics='webgl';
     }catch{
-      const backup=document.createElement('canvas');
-      backup.width=W;backup.height=H;backup.setAttribute('aria-hidden','true');
-      canvas.replaceWith(backup);
-      render=canvasRender(T,scene,project,backup.getContext('2d'));
-      box.dataset.graphics='canvas';
+      useCanvas();
     }
     const r=createPronteraRuntime({THREE:T,scene,cam,pl,project,width:W,height:H,overlay:node=>box.append(node)});
     return player={warm:id=>r.warm(id),
@@ -156,56 +182,95 @@ async function ready(){
       draw(dt){r.frame(dt);render();},
       clear(){r.clear();render();}
     };
-  })().catch(e=>{loading=null;throw e;});
+  })().catch(e=>{
+    loading=null;
+    delete box.dataset.graphics;
+    [...box.querySelectorAll('canvas')].slice(1).forEach(layer=>layer.remove());
+    throw e;
+  });
   return loading;
 }
 async function play(replay){
   if(!option)return;
   stopComparison();
   const playTicket=ticket, effect=option;
-  pickStatus.textContent='Loading Prontera Grind effect…';
+  const current=()=>ticket===playTicket;
+  showStage('loading','Loading Prontera Grind effect…');
+  let p, timeout, started=false, playFallback;
+  const fail=e=>{
+    if(!current())return;
+    if(frame)cancelAnimationFrame(frame);
+    frame=0;
+    delete box.dataset.effectActive;
+    showStage('error','Prontera Grind could not play: '+e.message+' Reload the preview if this persists.');
+  };
+  const graphics=()=>box.dataset.graphics==='canvas'?' · 2D compatibility mode':'';
   try{
-    const p=await ready();
-    if(ticket!==playTicket)return;
+    p=await Promise.race([ready(),new Promise((_,reject)=>{
+      timeout=setTimeout(()=>reject(Error('The effect took too long to load.')),12000);
+    })]);
+    clearTimeout(timeout);
+    if(!current())return;
     p.warm(effect.id);
     const neutral=matchMedia('(prefers-reduced-motion: reduce)').matches;
     const begin=()=>{
-    if(ticket!==playTicket)return;
-    const duration=p.begin(effect.id,Boolean(document.querySelector('#review-reverse-aim')?.checked));
-    if(!duration)throw Error('No production effect route for this skill.');
-    box.dataset.pronteraSkill=effect.id;
-    const fallback=box.dataset.graphics==='canvas'?' · 2D compatibility mode':'';
-    pickStatus.textContent='Playing '+effect.name+fallback+'.';
-    let start,last;
-    function tick(now){
-      if(ticket!==playTicket)return;
-      start??=now;last??=now;
-      if(neutral){
-        for(let n=0;n<12;n++)p.draw(.04);
-        box.dataset.effectActive='true';
-        box.dataset.rendered='true'; frame=0; pickStatus.textContent='Reduced motion: showing one preview frame.';
-        return;
-      }
-      p.draw(Math.min(.067,(now-last)/1000));last=now;
-      box.dataset.effectActive='true';
-      box.dataset.rendered='true';
-      if(now-start<duration*1000)frame=requestAnimationFrame(tick);
-      else{
-        // A throttled tab can reach the wall-clock end before all FX ages
-        // expire. Never leave a frozen layer on top of the clean backdrop.
-        p.clear();
-        delete box.dataset.effectActive;
-        frame=0;pickStatus.textContent='Replay finished'+fallback+'.';
-      }
-    }
-    frame=requestAnimationFrame(tick);
+      if(!current()||started)return;
+      started=true;
+      try{
+        // Follow the actual shared backdrop instead of a stale, hidden toggle.
+        const duration=p.begin(effect.id,document.querySelector('#review-stage')?.dataset.aim==='left');
+        if(!duration)throw Error('No effect is mapped for this skill.');
+        box.dataset.pronteraSkill=effect.id;
+        let last,elapsed=0;
+        function tick(now){
+          if(!current())return;
+          try{
+            const first=last===undefined;
+            const dt=first?1/60:Math.min(.12,(now-last)/1000);
+            last=now;
+            if(neutral){
+              for(let n=0;n<12;n++)p.draw(.04);
+            }else{
+              p.draw(dt);
+              elapsed+=dt;
+            }
+            box.dataset.effectActive='true';
+            box.dataset.rendered='true';
+            if(neutral){
+              frame=0;
+              showStage('ready','Reduced motion: showing one preview frame.');
+            }else if(elapsed<duration){
+              if(first)showStage('playing','Playing '+effect.name+graphics()+'.');
+              frame=requestAnimationFrame(tick);
+            }else{
+              p.clear();
+              delete box.dataset.effectActive;
+              frame=0;
+              showStage('ready','Replay finished'+graphics()+'.');
+            }
+          }catch(e){fail(e);}
+        }
+        frame=requestAnimationFrame(tick);
+      }catch(e){fail(e);}
     };
-    if(replay)await replay(begin);else begin();
-  }catch(e){if(ticket===playTicket)pickStatus.textContent='Prontera Grind preview unavailable: '+e.message;}
+    if(replay){
+      // Usually both start together. A failed or stalled Ragna warm-up must not
+      // leave an otherwise healthy Prontera canvas blank.
+      playFallback=setTimeout(begin,1250);
+      try{await replay(begin);}catch{/* A reports its own failure. */}
+    }
+    begin();
+  }catch(e){
+    fail(e);
+    if(replay&&!p&&current())void replay().catch(()=>{});
+  }finally{
+    clearTimeout(timeout);
+    clearTimeout(playFallback);
+  }
 }
 export function connectComparison(replay, redraw){
   button.onclick=()=>void play();
-  both.onclick=()=>void play(replay);
+  both.onclick=()=>replayComparison(replay);
   extras.onchange=()=>{stopComparison();update();redraw();};
   for(const b of choices)b.onclick=()=>{
     if(b.disabled||!row)return;
