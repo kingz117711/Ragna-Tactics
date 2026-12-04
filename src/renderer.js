@@ -1,3 +1,4 @@
+import { FIELD_MVP_CONE_HALF_ANGLE, fieldMvpZones } from './field-mvp.js';
 import {pickCombatActors} from './combat-picking.js';
 import {pronteraVisualProfile,foregroundOpacity,pronteraFightSightlines,actorOcclusionRect,stepForegroundOpacity} from './prontera-visuals.js';
 import { TerrainSurface } from './terrain-mesh.js';
@@ -621,19 +622,41 @@ export class Renderer {
     if (!meshVisible && !scene?.imported) this.drawScenery(ctx);
     const telegraph = map.telegraph;
     if (telegraph) {
-      const p = this.surface(telegraph.x, telegraph.y), pulse = 0.24 + Math.sin((s.time + frameRemainder) * 10) * 0.08;
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      ctx.scale(22 * Math.SQRT2, 11 * Math.SQRT2);
-      ctx.beginPath();
-      ctx.arc(0, 0, telegraph.radius, 0, Math.PI * 2);
-      if (telegraph.innerRadius) { ctx.moveTo(telegraph.innerRadius, 0); ctx.arc(0, 0, telegraph.innerRadius, 0, Math.PI * 2, true); }
-      ctx.fillStyle = telegraph.markedId ? 'rgba(111,205,224,.35)' : `rgba(246,96,78,${pulse + 0.12})`;
-      ctx.fill('evenodd');
-      ctx.lineWidth = 0.1 / z;
-      ctx.strokeStyle = telegraph.markedId ? '#c5f6ff' : '#ffd3ab';
-      ctx.stroke();
-      ctx.restore();
+      const pulse = 0.24 + Math.sin((s.time + frameRemainder) * 10) * 0.08;
+      for (const zone of fieldMvpZones(telegraph)) {
+        const p = this.surface(zone.x, zone.y);
+        const blue = telegraph.markedId || telegraph.mvpGuarded || zone.mvpWidth === 1.15;
+        ctx.save();
+        ctx.beginPath();
+        if (Number.isFinite(zone.mvpWidth)) {
+          const a = zone.mvpAngle, ux = Math.cos(a), uy = Math.sin(a);
+          const corners = [[0,-zone.mvpWidth],[zone.radius,-zone.mvpWidth],[zone.radius,zone.mvpWidth],[0,zone.mvpWidth]];
+          for (const [j,[along,cross]] of corners.entries()) {
+            const q = this.surface(zone.x + ux*along - uy*cross, zone.y + uy*along + ux*cross);
+            if (j) ctx.lineTo(q.x,q.y); else ctx.moveTo(q.x,q.y);
+          }
+          ctx.closePath();
+        } else if (Number.isFinite(zone.mvpAngle)) {
+          ctx.moveTo(p.x, p.y);
+          for (let i = 0; i <= 20; i++) {
+            const a = zone.mvpAngle + FIELD_MVP_CONE_HALF_ANGLE * (i / 10 - 1);
+            const q = this.surface(zone.x + Math.cos(a) * zone.radius, zone.y + Math.sin(a) * zone.radius);
+            ctx.lineTo(q.x, q.y);
+          }
+          ctx.closePath();
+        } else {
+          ctx.translate(p.x, p.y);
+          ctx.scale(22 * Math.SQRT2, 11 * Math.SQRT2);
+          ctx.arc(0, 0, zone.radius, 0, Math.PI * 2);
+          if (zone.innerRadius) { ctx.moveTo(zone.innerRadius, 0); ctx.arc(0, 0, zone.innerRadius, 0, Math.PI * 2, true); }
+        }
+        ctx.fillStyle = blue ? 'rgba(111,205,224,.35)' : `rgba(246,96,78,${pulse + 0.12})`;
+        ctx.fill('evenodd');
+        ctx.lineWidth = (Number.isFinite(zone.mvpAngle) ? 2.2 : 0.1) / z;
+        ctx.strokeStyle = blue ? '#c5f6ff' : '#ffd3ab';
+        ctx.stroke();
+        ctx.restore();
+      }
     }
     const worldGate = MAPS[this.mapId].worldGate;
     entities.push(...foreground);

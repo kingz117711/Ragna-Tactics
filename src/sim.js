@@ -1,3 +1,5 @@
+import { COMBAT_NUMBER_REVISION, PLAYER_DAMAGE_SCALE, baselineMonsterAtk, BASE_TEMPO_REVISION } from './data.js';
+import { fieldMvpTelegraphShape, fieldMvpZoneContains, fieldMvpZones, fieldMvpCastName } from './field-mvp.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
 import {cardForMonster,encounterCardRate,FIELD_CARDS,fieldCardDropRoll} from './field-card-expansion.js';
 import {cardSignatureBonuses} from './card-tuning.js';
@@ -15,6 +17,7 @@ import * as GM from './gm.js';
 import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
+import { legacyFieldArmamentAvailable, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
 import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 
 
@@ -302,7 +305,10 @@ export function stats(c) {
     hpRegen:Math.max(1.2, Math.round(baseHp * FIELD_HP_REGEN_PER_SECOND * 100) / 100) + (cardSignature.hpRegen || 0),
     skillPower:learnedSkillPower(c),
     hp:baseHp,
+    // Raw formula inputs versus character-sheet attack in actual damage units.
     atk, def, matk, mdef,
+    combatAtk: atk * PLAYER_DAMAGE_SCALE, combatMatk: matk * PLAYER_DAMAGE_SCALE,
+    damageScale: PLAYER_DAMAGE_SCALE,
     blindRes:gear.reduce((sum,{item}) => sum + (item.blindRes || 0),0),
     sp:Math.round((45 + c.level * 4 + totalInt * 4 + extraSp + setBonus('sp') + passive.sp) * (1 + totalInt * 0.003 + setBonus('spPct') / 100)),
     range:job.range + gearRange + passive.range };
@@ -432,7 +438,7 @@ function ensureLeaders(s) {
   }
 }
 export function createGame(seed = 712711) {
-  const s = { version: VERSION, geometryVersion:2, nativeSectionSaveVersion:NATIVE_SECTION_SAVE_VERSION, authoredWorldScaleVersion:AUTHORED_WORLD_SCALE_VERSION, nativeWorldScaleVersion:NATIVE_WORLD_SCALE_VERSION, importedMapVersion:1, populationVersion:1, bossBalanceVersion:1, progressionVersion:1, fieldBalanceVersion:2, regularCombatRevision:REGULAR_COMBAT_REVISION, fieldMinibossVersion:1, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
+  const s = { version: VERSION, geometryVersion:2, nativeSectionSaveVersion:NATIVE_SECTION_SAVE_VERSION, authoredWorldScaleVersion:AUTHORED_WORLD_SCALE_VERSION, nativeWorldScaleVersion:NATIVE_WORLD_SCALE_VERSION, importedMapVersion:1, populationVersion:1, bossBalanceVersion:1, progressionVersion:1, baseTempoRevision:BASE_TEMPO_REVISION, fieldBalanceVersion:2, regularCombatRevision:REGULAR_COMBAT_REVISION, combatNumberRevision:COMBAT_NUMBER_REVISION, fieldMinibossVersion:1, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
     parties: [], maps: {}, inventory: { zeny: 150, materials: {}, cards: {}, socketed: {}, minibossTokens: {}, items:{red_potion:0,blue_potion:0,phracon:0,emveretarcon:0,elunium:0,oridecon:0,bradium:0,carnium:0}, gear:{}, gearItems:[], equipment: Object.fromEntries(Object.keys(EQUIPMENT).filter(id => id !== 'training').map(id => [id, 0])) },
     milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0, legacyRosterLimit: 2, miniBossKills: 0, miniBossMaps: {}, mvpKills: 0, mvpMaps: {} }, journal: [], effects: [], bounties: [] };
   ensureRecords(s);
@@ -446,7 +452,7 @@ export function createGame(seed = 712711) {
   ensureAreaDensity(s);
   return s;
 }
-export function populateField(s, map, gate = FIELD_MVP_SPAWN_GATE) {
+export function populateField(s, map, gate) {
   s.maps[map.id] = { id: map.id, monsters: [], telegraph: null, bossTimer: 8, bossDefeated: false, respawn: 0 };
   const zones = map.zones || [];
   // Adding or repopulating a region must not advance the guild's established combat RNG.
@@ -487,10 +493,9 @@ export function populateField(s, map, gate = FIELD_MVP_SPAWN_GATE) {
     const position = packPosition(map, i, placementRng);
     spawn(s, map.id, kind, position, isElite ? { isElite: true } : undefined);
   }
-  // A field MVP is additive to the ordinary population and is gated off by
-  // default: populateFieldMvps is a no-op unless the encounter is art-ready and
-  // explicitly enabled, so a normal game still spawns nothing.
-  populateFieldMvps(s, map, gate);
+  // Explicit fixtures can include a nominated boss. Normal field generation
+  // and save repair wait for an occupied live tick before admitting a pilot.
+  if (gate) populateFieldMvps(s, map, gate);
 }
 function packPosition(map, slot, rng) {
   const pack = Math.floor(slot / 2);
@@ -507,13 +512,10 @@ export function ensureFieldPopulation(s, map) {
   const field = s.maps[map.id];
   const rng = { seed: ((map.placementSeed || 0x5bd1e995) ^ 0x769ad143) >>> 0 };
   const species = map.species?.length ? map.species : [map.monster, map.alternateMonster].filter(Boolean);
-  while (field.monsters.length < map.count) {
-    const i = field.monsters.length;
+  const ordinaryCount = field.monsters.filter(m => !m.isFieldMvp).length;
+  for (let i = ordinaryCount; i < map.count; i++) {
     spawn(s, map.id, species[i % species.length], packPosition(map, i, rng));
   }
-  // A legacy save that is topped up on a map whose encounter has since been
-  // enabled also gains the MVP, once, without touching any existing monster.
-  populateFieldMvps(s, map);
 }
 export function ensureHuntDensity(s,map){
   const plan=EXTRA_HUNT_PACKS[map.id],field=s.maps[map.id];
@@ -760,6 +762,7 @@ export function forgePrice(s, item) {
   return Math.ceil(FORGE[item].zeny * (s.characters.some(c => combatJob(c.job) === 'blacksmith' && !c.mapId && c.hp > 0) ? 0.5 : 1));
 }
 function applyCommand(s, cmd) {
+  if (cmd.type === 'mvp-move' || cmd.type === 'mvp-hold') return queueMvpCounter(s,cmd);
   if(cmd.type==='manual-hotbar-slot')return setManualHotbarSlot(s,cmd);
   if(cmd.type==='manual-skill'||cmd.type==='manual-skill-cancel'){
     const c=Array.isArray(cmd.ids)&&cmd.ids.length===1?s.characters.find(v=>v.id===cmd.ids[0]):null;
@@ -1577,6 +1580,7 @@ function applyCommand(s, cmd) {
   if (!deployed.length) return 'Deploy your selection first.';
   if (cmd.type === 'focus' && !deployed.some(c => s.maps[c.mapId].monsters.some(m => m.id === cmd.targetId && m.hp > 0))) return 'Choose a living enemy on this map.';
   deployed.forEach((c, i) => {
+    mvpCounterOrders.delete(c);
     delete c.supportId;
     if (cmd.type === 'retreat') beginRetreat(s, c);
     else if (cmd.type === 'move') {
@@ -1671,6 +1675,49 @@ function face(c, target) {
 // The waypoints are derived state; retargeting or loading a save never needs
 // a route migration, and auto/monster pathing continues to use routeStep.
 const manualRoutes=new WeakMap();
+const mvpCounterOrders = new WeakMap();
+function queueMvpCounter(s, cmd) {
+  const field = s.maps[cmd.mapId];
+  const cast = field?.telegraph;
+  const boss = cast?.mvpId && field.monsters.find(m=>m.id===cast.mvpId && m.isFieldMvp && m.hp>0);
+  if (!boss) return 'There is no active MVP warning on this map.';
+  const fighters = s.characters.filter(c=>active(c) && c.mapId===field.id && c.order!=='retreat' && boss.mvpParticipants.includes(c.id));
+  if (!fighters.length) return 'Join the MVP fight first.';
+  const p = fieldMvpTelegraphShape(fieldMvpForMap(field.id),cast);
+  const hold = cmd.type === 'mvp-hold';
+  if (hold && p.shape !== 'guard') return 'This attack needs movement, not Hold fire.';
+  if (!hold && (!Number.isFinite(cmd.point?.x) || !Number.isFinite(cmd.point?.y) || !onFloor(field.id,cmd.point))) return 'Choose a destination on the walkable floor.';
+  for (const [i,c] of fighters.entries()) {
+    interruptCast(s,c,true);
+    delete c.supportId;
+    c.targetId = null;
+    if (hold) {
+      c.order = 'hold'; c.home = {x:c.x,y:c.y}; c.destination = null;
+    } else {
+      const angle = i * (Math.PI * 2 / fighters.length);
+      const spacing = p.shape === 'spread' && fighters.length > 1 ? 3.8 : 0.65;
+      const pt = { x:cmd.point.x+Math.cos(angle)*spacing, y:cmd.point.y+Math.sin(angle)*spacing };
+      c.order = 'move'; c.destination = snapToFloorInRoom(field.id,cmd.point,pt);
+    }
+    mvpCounterOrders.set(c, { mapId:field.id, bossId:boss.id });
+  }
+  return null;
+}
+function pendingMvpCounter(s,c) {
+  const order = mvpCounterOrders.get(c);
+  if (!order) return false;
+  const field = s.maps[order.mapId], boss = field?.monsters.find(m=>m.id===order.bossId);
+  if (!active(c) || c.mapId!==order.mapId || !boss?.mvpParticipants?.includes(c.id) || boss.hp<=0 || c.order==='retreat') {
+    mvpCounterOrders.delete(c);
+    return false;
+  }
+  if (field.telegraph?.mvpId === boss.id) return true;
+  if (c.order === 'move' && c.destination) return true;
+  mvpCounterOrders.delete(c);
+  c.order = 'focus'; c.targetId = boss.id;
+  return false;
+}
+
 export function remainingManualRoute(c){
   const plan=manualRoutes.get(c);
   if(c.order!=='move'||plan?.mapId!==c.mapId||plan?.destination!==c.destination||!plan?.points)return [];
@@ -1816,6 +1863,15 @@ function settleFieldMvpPayout(s, m, { contributorLevels, roster = [] }) {
   // One roll per owner, not per character.
   const label = monsterLabel(m);
   awardEncounterCard(s,m);
+  // The card remains its own once-per-owner roll. An earned first clear
+  // also guarantees a regional boss gear roll; repeats are less generous.
+  const gearChance = fieldMvpGearChance(enc.id,result);
+  if (gearChance === 1 || (gearChance > 0 && random(s) < gearChance)) {
+    const pool = FIELD_MVP_GEAR_POOLS[enc.id];
+    const itemId = pool[Math.floor(random(s) * pool.length)];
+    const gear = addGearToBag(s,itemId,rollGearAffixes(s,itemId));
+    if (gear) log(s, `${label} awarded ${GEAR_ITEMS[itemId].name}.`);
+  }
   const trophy = def?.material;
   if (trophy) s.inventory.materials[trophy] = (s.inventory.materials[trophy] || 0) + result.rolls;
   // Eddga inherits forest-ridge, whose stand-in miniboss was retired, so this is
@@ -1888,7 +1944,15 @@ function kill(s, m, killer) {
     s.milestones.miniBossMaps[m.mapId] = (s.milestones.miniBossMaps[m.mapId] || 0) + 1;
     log(s, `${label} slain in ${MAPS[m.mapId].name}!`);
   }
-  if (random(s) < 0.035 * dropMult) { const item = random(s) < 0.6 ? 'iron' : 'guard'; s.inventory.equipment[item]++; log(s, `${label} dropped ${EQUIPMENT[item].name}.`); }
+  if (random(s) < 0.035 * dropMult) {
+    // Consume the unchanged legacy draw, even if the starter item is not
+    // offered at this field's level. Later loot and combat RNG stay intact.
+    const item = random(s) < 0.6 ? 'iron' : 'guard';
+    if (legacyFieldArmamentAvailable(m.mapId)) {
+      s.inventory.equipment[item]++;
+      log(s, `${label} dropped ${EQUIPMENT[item].name}.`);
+    }
+  }
   if (m.mapId === 'payon' && random(s) < (m.kind === 'skeleton' ? 0.35 : 0.15)) {
     s.inventory.materials.Emveretarcon = (s.inventory.materials.Emveretarcon || 0) + 1;
   }
@@ -1987,7 +2051,17 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   if (random(s) > hitChance) { effect(s, m.mapId, m.x, m.y, 'Miss', 'miss'); return false; }
   const mitigated = Math.max(1, Math.round(value - mob.def));
   const regular = options?.playerTempo !== false && ordinaryCombatTarget(m);
-  const dealt = regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated;
+  const dealt = (regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated) * PLAYER_DAMAGE_SCALE;
+  const guard = m.isFieldMvp && s.maps[m.mapId].telegraph;
+  if (guard?.mvpId === m.id && guard?.mvpGuarded && distance(c,m) < guard.radius) {
+    if (!guard.mvpGuarded.includes(c.id)) {
+      guard.mvpGuarded.push(c.id);
+      const rebound = Math.min(c.hp - 1, dealt, Math.round(st.hp * 0.12));
+      if (rebound > 0) { c.hp -= rebound; effect(s, c.mapId, c.x, c.y, String(rebound), 'boss-hit'); }
+    }
+    effect(s, m.mapId, m.x, m.y, 'Shielded', 'danger');
+    return false;
+  }
   recordContribution(m, c);
   m.hp -= dealt; effect(s, m.mapId, m.x, m.y, String(dealt), kind);
   if (m.hp <= 0) kill(s, m, c);
@@ -2587,6 +2661,8 @@ function tickCharacter(s, c, dt) {
     if(error)effect(s,c.mapId,c.x,c.y,error,'danger');
     return;
   }
+  const counter = pendingMvpCounter(s,c);
+  if (counter && c.order === 'hold') { c.status = 'holding'; c.stance = 'idle'; return; }
   // Manual Move is an explicit short-lived order and always wins over automation.
   if (c.order === 'move') {
     c.attackFlash = 0; // a direct movement order cancels the visual attack motion
@@ -2730,6 +2806,7 @@ function tickMonster(s, map, m, dt) {
         const spawn = snapToFloor(map.id, m.spawnHome || m.home || m);
         m.x = spawn.x; m.y = spawn.y; m.home = { x: m.x, y: m.y };
         m.hp = monsterMaxHp(m); m.rewarded = false; m.respawn = 0; m.mvpPhase = 'roaming';
+        delete m.mvpUseFollowUp;
         m.mvpParticipants = []; m.targetId = null; m.statuses = {}; m.mvpChase = {};
         delete m.contributors; delete m.mvpTelegraphTimer;
         // A returning MVP starts a fresh, unrewarded attempt rather than
@@ -2770,7 +2847,7 @@ function tickMonster(s, map, m, dt) {
     if (['poison', 'bleeding', 'burning'].includes(key) && activeStatus.potency > 0) {
       const contributor = s.characters.find(c => c.id === activeStatus.sourceId);
       if (contributor) recordContribution(m, contributor);
-      m.hp -= activeStatus.potency * dt;
+      m.hp -= activeStatus.potency * PLAYER_DAMAGE_SCALE * dt;
       if (m.hp <= 0) { const source = s.characters.find(c => c.id === activeStatus.sourceId) || s.characters[0]; kill(s, m, source); return; }
     }
     if (['stun', 'freeze', 'stone'].includes(key) && activeStatus.remaining > 0) hardControlled = true;
@@ -2854,7 +2931,7 @@ function tickMonster(s, map, m, dt) {
     const guard = selectedBuild(target.job, target.buildId)?.style === 'tank' ? 0.72 : 1;
     const accuracy = Object.hasOwn(m.statuses || {}, 'blind') || Object.hasOwn(m.statuses || {}, 'fear') ? 0.65 : 1;
     const curse = Object.hasOwn(m.statuses || {}, 'curse') ? 0.8 : 1;
-    const hitChance = Math.max(0.55, Math.min(0.99, 0.95 + atk * 0.001 - stats(target).flee)) * accuracy;
+    const hitChance = Math.max(0.55, Math.min(0.99, 0.95 + baselineMonsterAtk(m) * 0.001 - stats(target).flee)) * accuracy;
     if (random(s) <= hitChance) {
       const hit = monsterHitDamage(m, atk, stats(target).def, guard, curse);
       target.hp = Math.max(0, target.hp - hit);
@@ -2878,7 +2955,7 @@ function tickPhreeoni(s, dt) {
     cast.remaining -= dt;
     if (cast.remaining <= 0) {
       const inside = fighters.filter(c => distance(c, cast) < cast.radius);
-      const base = MONSTERS.phreeoni.atk;
+      const base = monsterAtk({ kind: 'phreeoni', mapId: map.id });
       const amount = marked ? Math.ceil(base * 1.2 / Math.max(1, inside.length)) : Math.round(base * 0.73);
       for (const c of inside) {
         c.hp = Math.max(0, c.hp - amount); interruptCast(s, c); effect(s, map.id, c.x, c.y, String(amount), 'boss-hit');
@@ -2908,7 +2985,7 @@ function tickPhreeoni(s, dt) {
 // the renderer, the HUD cast warning and the save validator already understand
 // it. Two properties matter more than the damage:
 //
-//   * It is avoidable. The zone is painted for MOVING_MVP_TELEGRAPH_SECONDS and a
+//   * It is avoidable. The zone is painted for MVP_TELEGRAPH_SECONDS and a
 //     player who leaves it takes nothing, so the mechanic rewards paying
 //     attention instead of gear.
 //   * It only ever touches participants. A bystander farming the same field is
@@ -2943,20 +3020,54 @@ function tickFieldMvpTelegraphs(s, dt) {
     // waiting game; while engaged it settles into a steady cadence.
     const cast = map.telegraph;
     if (cast?.mvpId) {
+      const p = fieldMvpTelegraphShape(enc, cast);
+      if (p.shape === 'guard') { cast.x = mvp.x; cast.y = mvp.y; }
+      if (p.shape === 'spread' && cast.remaining > 1.2 && cast.mvpMarkIds) {
+        for (const [i, id] of cast.mvpMarkIds.entries()) {
+          const c = fighters.find(v=>v.id===id), zone = i === 0 ? cast : cast.mvpZones?.[i-1];
+          if (c && zone) { zone.x = c.x; zone.y = c.y; }
+        }
+      }
+      if (p.interruptible && mvp.statuses?.stun?.remaining > 0) {
+        map.telegraph = null;
+        mvp.mvpTelegraphTimer = MVP_TELEGRAPH_INTERVAL;
+        effect(s, mapId, mvp.x, mvp.y, `${enc.warning} interrupted`, 'skill');
+        continue;
+      }
       cast.remaining -= dt;
       if (cast.remaining <= 0) {
-        const amount = Math.round(MONSTERS[enc.kind].atk * MVP_TELEGRAPH_DAMAGE);
-        const caught = fighters.filter(c => sameFloorRoom(mapId,cast,c) && distance(c, cast) < cast.radius);
-        for (const c of caught) {
+        if (p.shape === 'guard') { map.telegraph = null; continue; }
+        const zones = fieldMvpZones(cast);
+        const caught = fighters.map(c => ({ c, count: zones.filter(zone =>
+          sameFloorRoom(mapId,zone,c) && fieldMvpZoneContains(zone,c) && clearFloorLine(mapId,zone,c)).length
+        })).filter(({count}) => count > 0);
+        const base = monsterAtk(mvp) * MVP_TELEGRAPH_DAMAGE * (p.punish || 1) / (p.pulses || 1);
+        for (const {c,count} of caught) {
+          const share = p.shape === 'stack' ? caught.filter(v=>distance(v.c,c)<=3.2 && clearFloorLine(mapId,v.c,c)).length : 1;
+          const amount = Math.round(base * count / Math.max(1,share));
           c.hp = Math.max(0, c.hp - amount);
           recordContribution(mvp, c);
           interruptCast(s, c);
           effect(s, mapId, c.x, c.y, String(amount), 'boss-hit');
         }
-        // Standing inside the ring is the mistake; leaving it is the counterplay,
-        // so say so in the effect label rather than only in a log line.
-        effect(s, mapId, cast.x, cast.y, caught.length ? `${enc.name} lands` : 'Evaded', 'danger');
-        map.telegraph = null;
+        if (p.charge && Number.isFinite(cast.mvpAngle)) {
+          // Follow the marked lane but stop at the last reachable position.
+          for (let d = 0.5; d <= cast.radius; d += 0.5) {
+            const next = { x: cast.x + Math.cos(cast.mvpAngle) * d, y: cast.y + Math.sin(cast.mvpAngle) * d };
+            if (!clearFloorLine(mapId,mvp,next)) break;
+            Object.assign(mvp,next);
+          }
+        }
+        effect(s, mapId, cast.x, cast.y, caught.length ? `${fieldMvpCastName(enc, cast)} lands` : 'Evaded', 'danger');
+        if (p.fx) for (const zone of zones) effect(s,mapId,zone.x,zone.y,'','fx',p.fx);
+        if ((cast.mvpBeat || 1) < (p.pulses || 1)) {
+          cast.mvpBeat = (cast.mvpBeat || 1) + 1;
+          cast.remaining = cast.duration = p.beat;
+          if (p.sweep && Number.isFinite(cast.mvpAngle)) {
+            const next = cast.mvpAngle + p.sweep;
+            cast.mvpAngle = Math.atan2(Math.sin(next),Math.cos(next));
+          }
+        } else map.telegraph = null;
       }
       continue;
     }
@@ -2970,8 +3081,32 @@ function tickFieldMvpTelegraphs(s, dt) {
       .map(c => ({ c, moved: chase[c.id] || 0, share: c.hp / Math.max(1, stats(c).hp) }))
       .sort((a, b) => (a.moved - b.moved) || (b.share - a.share))[0].c;
     mvp.mvpChase = {};
-    map.telegraph = { x: target.x, y: target.y, radius: MVP_TELEGRAPH_RADIUS,
-      remaining: MVP_TELEGRAPH_SECONDS, duration: MVP_TELEGRAPH_SECONDS, mvpId: mvp.id };
+    const useFollowUp = Boolean(enc.followUp && mvp.mvpUseFollowUp);
+    const { shape, radius, seconds, innerRadius, width } = useFollowUp ? enc.followUp : enc.pattern;
+    if (enc.followUp) mvp.mvpUseFollowUp = !useFollowUp;
+    const anchor = ['burst','spread','meteor'].includes(shape) ? target : mvp;
+    const next = { x: anchor.x, y: anchor.y, radius, remaining: seconds, duration: seconds, mvpId: mvp.id };
+    if (useFollowUp) next.mvpFollowUp = true;
+    if (shape === 'ring') next.innerRadius = innerRadius;
+    if (shape === 'guard') {
+      next.mvpGuarded = [];
+      if (enc.followUp?.fx) effect(s,mapId,anchor.x,anchor.y,'','fx',enc.followUp.fx);
+    }
+    if (shape === 'cone' || shape === 'lane') next.mvpAngle = Math.atan2(target.y - anchor.y, target.x - anchor.x);
+    if (shape === 'lane') next.mvpWidth = width;
+    if (shape === 'spread') {
+      const others = fighters.filter(c=>c!==target);
+      next.mvpMarkIds = [target.id,...others.map(c=>c.id)];
+      next.mvpZones = others.map(c=>({x:c.x,y:c.y,radius}));
+    }
+    if (shape === 'meteor') {
+      const phase = Math.atan2(target.y - mvp.y, target.x - mvp.x);
+      next.mvpZones = [phase+1.2,phase-1.2].map(a=>({
+        ...snapToFloorInRoom(mapId, target, { x: target.x + Math.cos(a)*radius*1.9, y: target.y + Math.sin(a)*radius*1.9 }),
+        radius,
+      })).filter(z=>distance(z,target)>radius);
+    }
+    map.telegraph = next;
     mvp.mvpTelegraphTimer = MVP_TELEGRAPH_INTERVAL;
   }
 }
@@ -2992,7 +3127,7 @@ function tickBoss(s, dt, id='arena') {
     map.telegraph.remaining -= dt;
     if (map.telegraph.remaining <= 0) {
       const t = map.telegraph;
-      const hitDamage = Math.round(MONSTERS[kind].atk * (regional ? 1.45 : t.innerRadius ? 1.5 : 1.1));
+      const hitDamage = Math.round(monsterAtk(boss) * (regional ? 1.45 : t.innerRadius ? 1.5 : 1.1));
       for (const c of fighters) {
         const d = distance(c, t);
         if (d < (t.innerRadius || 0) || d >= t.radius) continue;
@@ -3047,10 +3182,11 @@ function suspendFieldMvp(s, map, m) {
   else if (m.respawn > 0) m.mvpPhase = 'cooldown';
   m.mvpParticipants = []; m.targetId = null; m.statuses = {}; m.attackFlash = 0; m.stance = 'idle';
   m.mvpContributors = {}; m.mvpChase = {};
-  delete m.contributors; delete m.threatLock; delete m.mvpTelegraphTimer;
+  delete m.contributors; delete m.threatLock; delete m.mvpTelegraphTimer; delete m.mvpUseFollowUp;
   if (map.telegraph?.mvpId === m.id) map.telegraph = null;
   for (const c of s.characters) if (c.mapId === map.id) {
     delete c.mvpTrackX; delete c.mvpTrackY;
+    mvpCounterOrders.delete(c);
     if (c.cast?.targetId === m.id) c.cast = null;
     if (c.targetId === m.id) { c.targetId = null; if (c.order === 'focus') c.order = 'farm'; }
   }
@@ -3137,7 +3273,43 @@ export function populateFieldMvps(s, map, gate = FIELD_MVP_SPAWN_GATE) {
   // The innermost zone is where a boss belongs and where its roaming territory
   // is centred, so the spawn point is not an arbitrary cell of the field.
   const inner = (map.zones || []).at(-1) || map.bossSpawn || { x: 0, y: 0 };
-  return [spawnFieldMvp(s, field, enc, snapToFloor(map.id, { x: inner.x, y: inner.y }))];
+  const boss = spawnFieldMvp(s, field, enc, snapToFloor(map.id, { x: inner.x, y: inner.y }));
+  boss.mvpRolloutManaged = true;
+  if (field.mvpWithdrawnCooldown > 0) {
+    boss.hp = 0;
+    boss.respawn = field.mvpWithdrawnCooldown;
+    boss.mvpPhase = 'cooldown';
+  }
+  delete field.mvpWithdrawnCooldown;
+  return [boss];
+}
+
+// Run once when loading a validated save. Withdrawing a rollout ends only
+// those encounters, not their earned loot, history or remaining dead timer.
+// Fixture spawns on research builds are not controlled by the release list.
+export function withdrawDisabledFieldMvps(s, gate = FIELD_MVP_SPAWN_GATE) {
+  for (const mapId of FIELD_MVP_MAP_IDS) {
+    if (fieldMvpSpawnEnabled(fieldMvpForMap(mapId), gate)) continue;
+    const map = s.maps[mapId];
+    const boss = map?.monsters.find(m => m.isFieldMvp && m.mvpRolloutManaged);
+    if (!boss) continue;
+    if (boss.hp <= 0 && boss.respawn > 0) map.mvpWithdrawnCooldown = boss.respawn;
+    suspendFieldMvp(s, map, boss);
+    map.monsters = map.monsters.filter(m => m !== boss);
+  }
+}
+
+// Existing saves may already be deployed on a field before a rollout. Admit
+// new encounters only on a live tick with a standing adventurer present, not
+// from the one-time population migration or a background settlement tick.
+export function prepareFieldMvpRollout(s, suspended, gate = FIELD_MVP_SPAWN_GATE) {
+  if (suspended || (!gate?.allArtReady && !gate?.enabled?.length)) return;
+  const visited = new Set();
+  for (const c of s.characters) {
+    if (!active(c) || !fieldMvpForMap(c.mapId) || visited.has(c.mapId)) continue;
+    visited.add(c.mapId);
+    populateFieldMvps(s, MAPS[c.mapId], gate);
+  }
 }
 
 function prepareFieldMvps(s, suspendCombat) {
@@ -3181,6 +3353,7 @@ function suspendBossExpeditions(s) {
 }
 export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, effects = true, idleMaps = null } = {}) {
   const suspendCombat = offline || activeTabCatchup;
+  prepareFieldMvpRollout(s, suspendCombat);
   prepareFieldMvps(s, suspendCombat);
   if (suspendCombat) suspendBossExpeditions(s);
   s.time += dt;

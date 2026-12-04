@@ -1,7 +1,7 @@
 // Production MVP baseline probe: synthetic parties, no player commands or dodging.
 // Defaults to one seed and the in-game boss values; override MAPS, SIZES, SEEDS, FIGHT_LIMIT.
 import {createGame,character,command,advance,stats,autoAllocationPlan,canEquipGear} from '../../src/sim.js';
-import {MONSTERS,MAPS,defaultSkills} from '../../src/data.js';
+import {MONSTERS,MAPS,defaultSkills,monsterMaxHp,monsterAtk} from '../../src/data.js';
 const specs=[
  {map:'arena',level:60,hp:80000,atk:85,jobs:['knight','hunter','priest','wizard','crusader']},
  {map:'lair',level:75,hp:130000,atk:115,jobs:['knight','hunter','priest','wizard','crusader']},
@@ -21,9 +21,11 @@ for(const mode of ['current']) for(const spec of specs.filter(x=>!process.env.MA
   c.gear={};for(const [slot,itemId] of Object.entries({weapon,armor:'cotton_shirt',shield:'guard',garment:'hood',footwear:'sandal'}))if(canEquipGear(job,itemId,spec.level))c.gear[slot]={itemId,refine:4,cards:[],affixes:[]};c.hp=stats(c).hp;c.sp=stats(c).sp;
  }
  const ids=s.characters.map(c=>c.id);let err=command(s,{type:'party',ids});if(err)throw Error(err);err=command(s,{type:'deploy',ids,mapId:spec.map});if(err)throw Error(err);
+ const unit=s.maps[spec.map].monsters.find(m=>m.kind===MAPS[spec.map].monster);
+ const hp=monsterMaxHp(unit), atk=monsterAtk(unit);
  let elapsed=0,firstHit=null;while(elapsed<Number(process.env.FIGHT_LIMIT||240)&&!s.maps[spec.map].bossDefeated&&s.characters.some(c=>c.mapId===spec.map && c.hp>0)){
-  advance(s,1,{effects:false});elapsed++;let b=s.maps[spec.map].monsters.find(m=>m.kind===MAPS[spec.map].monster);if(firstHit===null&&b&&b.hp<boss.hp)firstHit=elapsed;
+  advance(s,1,{effects:false});elapsed++;let b=s.maps[spec.map].monsters.find(m=>m.kind===MAPS[spec.map].monster);if(firstHit===null&&b&&b.hp<hp)firstHit=elapsed;
  }
  const b=s.maps[spec.map].monsters.find(m=>m.kind===MAPS[spec.map].monster);
- console.log(JSON.stringify({mode,map:spec.map,level:spec.level,n,seed,hp:boss.hp,atk:boss.atk,elapsed,firstHit,fromFirstHit:firstHit===null?null:elapsed-firstHit,defeated:s.maps[spec.map].bossDefeated,bossHp:Math.max(0,b?.hp??0),down:s.characters.filter(c=>c.status==='down').length,survivors:s.characters.filter(c=>c.hp>0).length}));
+ console.log(JSON.stringify({mode,map:spec.map,level:spec.level,n,seed,hp,atk,elapsed,firstHit,fromFirstHit:firstHit===null?null:elapsed-firstHit,defeated:s.maps[spec.map].bossDefeated,bossHp:Math.max(0,b?.hp??0),down:s.characters.filter(c=>c.status==='down').length,survivors:s.characters.filter(c=>c.hp>0).length}));
 }

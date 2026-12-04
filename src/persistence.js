@@ -1,16 +1,17 @@
+import { COMBAT_NUMBER_REVISION, baselineMonsterMaxHp, BASE_TEMPO_REVISION, previousTempoBaseNeed } from './data.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
 import {MINIBOSS_RESPAWN_SECONDS} from './field-respawn.js';
 import {areaSlotPoint,huntSlotCount,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION,isNativeSection,migrateNativeSections} from './native-section-save.js';
 import {AUTHORED_WORLD_SCALE,AUTHORED_WORLD_SCALE_VERSION,scalePoint} from './authored-scale.js';
 import {runtimeImportedFields as importedFields, NATIVE_WORLD_EXPANSION, NATIVE_WORLD_SCALE_VERSION, NATIVE_WORLD_V1_UPGRADE} from './native-world-scale.js';
-import { FIELD_MVP_RESPAWN_SECONDS, FIELD_MVP_IDS, fieldMvpForMap } from './field-mvp.js';
+import { FIELD_MVP_RESPAWN_SECONDS, FIELD_MVP_IDS, fieldMvpForMap, fieldMvpTelegraphShape } from './field-mvp.js';
 import { fieldMvpLedgerIsSane } from './field-mvp-rewards.js';
 import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
 import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
 import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, skillPoints, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, REGULAR_COMBAT_REVISION, priorMonsterMaxHp, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
-import { manualSkillAim, availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, ensureAreaDensity, areaMobDefaults, createGame, advanceExpeditionGoals, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
+import { manualSkillAim, availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, ensureAreaDensity, areaMobDefaults, createGame, advanceExpeditionGoals, withdrawDisabledFieldMvps, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
 const validPet = pet => valid(pet && typeof pet === 'object' && typeof pet.uid === 'string' && /^p\d+$/.test(pet.uid) && PET_GRADES.includes(pet.grade) && PET_SPECIES.includes(pet.species));
@@ -68,6 +69,8 @@ export function validateState(s) {
   for (const contract of s.bounties) valid(own(BOUNTIES, contract.id) && Number.isInteger(contract.kills) && finite(contract.kills, 0, BOUNTIES[contract.id].count));
   valid(s.progressionVersion === undefined || s.progressionVersion === 1);
   const migrateProgression = s.progressionVersion === undefined;
+  valid(s.baseTempoRevision === undefined || s.baseTempoRevision === BASE_TEMPO_REVISION);
+  const migrateBaseTempo = s.baseTempoRevision === undefined;
   valid(s.fieldMinibossVersion === undefined || s.fieldMinibossVersion === 1);
   const migrateFieldMinibosses = s.fieldMinibossVersion === undefined;
   const ids = new Set(), gearInstanceIds = new Set();
@@ -243,6 +246,10 @@ export function validateState(s) {
     if (migrateProgression) {
       c.exp = Math.min(1, c.exp / legacyBaseNeed(c.level)) * baseNeed(c.level);
       c.jobExp = Math.min(1, c.jobExp / legacyJobNeed(c.jobLevel)) * jobNeed(c.jobLevel, c.job);
+    } else if (migrateBaseTempo && c.level < MAX_BASE_LEVEL) {
+      const previous = previousTempoBaseNeed(c.level), next = baseNeed(c.level);
+      // Keep the same fraction without erasing levels or affecting Job EXP.
+      if (previous !== next) c.exp *= next / previous;
     }
     if (c.attributes !== undefined) {
       valid(c.attributes && typeof c.attributes === 'object' && !Array.isArray(c.attributes));
@@ -253,6 +260,7 @@ export function validateState(s) {
     valid(c.hp <= Math.max(30000, maxSt.hp * 2) && c.sp <= Math.max(12000, maxSt.sp * 2) && c.potions <= 1000);
   }
   if (migrateProgression) s.progressionVersion = 1;
+  s.baseTempoRevision = BASE_TEMPO_REVISION;
   // Parties persist until disbanded, so an emptied party (no leader) is a valid record.
   valid(Array.isArray(s.parties) && s.parties.length <= 5);
   const parties = new Set();
@@ -273,6 +281,9 @@ export function validateState(s) {
   const migrateSpeciesTuning = s.fieldBalanceVersion === 1;
   valid(s.regularCombatRevision === undefined || s.regularCombatRevision === REGULAR_COMBAT_REVISION);
   const migrateRegularCombat = s.regularCombatRevision === undefined;
+  valid(s.combatNumberRevision === undefined || s.combatNumberRevision === COMBAT_NUMBER_REVISION);
+  const migrateCombatNumbers = s.combatNumberRevision === undefined;
+  const hpForRevision = migrateCombatNumbers ? baselineMonsterMaxHp : monsterMaxHp;
   const monsterIds = new Set();
   for (const key of Object.keys(MAPS)) {
     if (['morroc','lair','payon',...EXPANSION_MAP_IDS].includes(key) && s.maps && !Object.hasOwn(s.maps, key)) continue;
@@ -280,12 +291,30 @@ export function validateState(s) {
     valid(finite(m.bossTimer, -1, 100) && typeof m.bossDefeated === 'boolean');
     const mapField = mapBounds(key);
     valid(m.telegraph === null || (coordinate(m.telegraph, mapField) && finite(m.telegraph.radius, 0, 10) && finite(m.telegraph.remaining, -1, 10) && finite(m.telegraph.duration, 0.1, 10)));
+    if (m.mvpWithdrawnCooldown !== undefined) valid(fieldMvpForMap(key) && finite(m.mvpWithdrawnCooldown, 0, FIELD_MVP_RESPAWN_SECONDS) && m.mvpWithdrawnCooldown > 0
+      && !m.monsters.some(e => e.isFieldMvp));
     if (m.lastGather !== undefined) valid(key === 'lair' && typeof m.lastGather === 'boolean');
     if (m.telegraph?.markedId !== undefined) valid(key === 'lair' && ids.has(m.telegraph.markedId));
     // Field MVPs share the telegraph channel, so the id it carries has to be a
     // real enemy on this map or a reloaded save could resolve a cast against
     // nothing (or against an unrelated monster).
     if (m.telegraph?.mvpId !== undefined) valid(m.monsters.some(e => e.id === m.telegraph.mvpId && e.isFieldMvp));
+    if (m.telegraph?.mvpFollowUp !== undefined) valid(m.telegraph.mvpId
+      && fieldMvpForMap(key)?.followUp && m.telegraph.mvpFollowUp === true
+      && m.telegraph.innerRadius === undefined && m.telegraph.mvpAngle === undefined);
+    const cast = m.telegraph;
+    const enc = fieldMvpForMap(key);
+    const pattern = enc && cast?.mvpId ? fieldMvpTelegraphShape(enc, cast) : null;
+    if (cast?.mvpAngle !== undefined) valid(pattern && finite(cast.mvpAngle, -Math.PI, Math.PI) && cast.innerRadius === undefined);
+    if (cast?.mvpWidth !== undefined) valid(pattern?.shape === 'lane' && cast.mvpWidth === pattern.width && Number.isFinite(cast.mvpAngle));
+    if (cast?.mvpBeat !== undefined) valid(Number.isInteger(cast.mvpBeat) && cast.mvpBeat >= 2 && cast.mvpBeat <= (pattern?.pulses || 1));
+    if (cast?.mvpZones !== undefined) valid(['spread','meteor'].includes(pattern?.shape) && Array.isArray(cast.mvpZones) && cast.mvpZones.length <= 4
+      && cast.mvpZones.every(z=>coordinate(z,mapField) && z.radius === pattern.radius && Object.keys(z).every(k=>['x','y','radius'].includes(k))));
+    if (cast?.mvpMarkIds !== undefined) valid(pattern?.shape === 'spread' && Array.isArray(cast.mvpMarkIds)
+      && cast.mvpMarkIds.length === 1 + (cast.mvpZones?.length || 0)
+      && new Set(cast.mvpMarkIds).size === cast.mvpMarkIds.length && cast.mvpMarkIds.every(id=>ids.has(id)));
+    if (cast?.mvpGuarded !== undefined) valid(pattern?.shape === 'guard' && Array.isArray(cast.mvpGuarded)
+      && cast.mvpGuarded.length <= s.characters.length && new Set(cast.mvpGuarded).size === cast.mvpGuarded.length && cast.mvpGuarded.every(id=>ids.has(id)));
     if (m.telegraph?.innerRadius !== undefined) valid(finite(m.telegraph.innerRadius, 0, m.telegraph.radius));
     const huntSlots=new Set();
     for (const enemy of m.monsters) {
@@ -311,6 +340,9 @@ export function validateState(s) {
       for (const [status, record] of Object.entries(enemy.statuses)) valid(own(STATUS, status) && record && finite(record.remaining, 0, 30) && finite(record.potency, 0, 100) && ids.has(record.sourceId));
       valid((enemy.isElite === undefined || typeof enemy.isElite === 'boolean') && (enemy.isMiniBoss === undefined || typeof enemy.isMiniBoss === 'boolean'));
       valid(enemy.isFieldMvp === undefined || enemy.isFieldMvp === true);
+      valid(enemy.mvpUseFollowUp === undefined || (enemy.isFieldMvp
+        && fieldMvpForMap(key)?.followUp && typeof enemy.mvpUseFollowUp === 'boolean'));
+      valid(enemy.mvpRolloutManaged === undefined || (enemy.isFieldMvp && enemy.mvpRolloutManaged === true));
       if (enemy.isFieldMvp) {
         const enc = fieldMvpForMap(key);
         valid(enc !== null && enc.kind === enemy.kind && !enemy.isElite && !enemy.isMiniBoss);
@@ -330,21 +362,26 @@ export function validateState(s) {
       if (migrateBossBalance && MAPS[key].boss && MAPS[key].monster === enemy.kind && Object.hasOwn(oldBossMax, enemy.kind)) {
         const oldMax = oldBossMax[enemy.kind];
         valid(finite(enemy.hp, -10000, Math.max(10000, oldMax)));
-        if (enemy.hp > 0) enemy.hp = Math.min(monsterMaxHp(enemy), enemy.hp / oldMax * monsterMaxHp(enemy));
+        if (enemy.hp > 0) enemy.hp = Math.min(hpForRevision(enemy), enemy.hp / oldMax * hpForRevision(enemy));
       }
       if (migrateFieldBalance && FIELD_MONSTER_TUNING[enemy.kind] && enemy.hp > 0) {
         const oldMax = Math.round(FIELD_MONSTER_TUNING[enemy.kind].oldHp * (enemy.isElite ? ELITE_HP_MULT : 1));
         valid(finite(enemy.hp, 0, Math.max(10000,oldMax)));
-        const max = migrateRegularCombat ? priorMonsterMaxHp(enemy) : monsterMaxHp(enemy);
+        const max = migrateRegularCombat ? priorMonsterMaxHp(enemy) : hpForRevision(enemy);
         enemy.hp = Math.min(max, enemy.hp / oldMax * max);
       }
       if (migrateSpeciesTuning && enemy.hp > 0 && !enemy.isFieldMvp) {
-        const max = migrateRegularCombat ? priorMonsterMaxHp(enemy) : monsterMaxHp(enemy);
+        const max = migrateRegularCombat ? priorMonsterMaxHp(enemy) : hpForRevision(enemy);
         enemy.hp = Math.min(enemy.hp, max);
       }
       if (migrateRegularCombat && enemy.hp > 0) {
-        const oldMax = priorMonsterMaxHp(enemy), max = monsterMaxHp(enemy);
+        const oldMax = priorMonsterMaxHp(enemy), max = hpForRevision(enemy);
         if (oldMax !== max) enemy.hp = Math.min(1, enemy.hp / oldMax) * max;
+      }
+      if (migrateCombatNumbers && enemy.hp > 0) {
+        const previous = baselineMonsterMaxHp(enemy);
+        valid(finite(enemy.hp, 0, Math.max(10000, previous)));
+        enemy.hp = Math.min(1, enemy.hp / previous) * monsterMaxHp(enemy);
       }
       const respawnCap = enemy.isFieldMvp ? Math.max(100, FIELD_MVP_RESPAWN_SECONDS) :
         enemy.isMiniBoss ? MINIBOSS_RESPAWN_SECONDS : 100;
@@ -358,6 +395,7 @@ export function validateState(s) {
   s.bossBalanceVersion = 1;
   s.fieldBalanceVersion = 2;
   s.regularCombatRevision = REGULAR_COMBAT_REVISION;
+  s.combatNumberRevision = COMBAT_NUMBER_REVISION;
   for (const c of s.characters) if (c.cast?.targetId) valid(s.maps[c.mapId]?.monsters.some(m => m.id === c.cast.targetId));
   valid(s.inventory && finite(s.inventory.zeny) && s.inventory.materials && typeof s.inventory.materials === 'object' && !Array.isArray(s.inventory.materials));
   if (s.inventory.minibossTokens === undefined) s.inventory.minibossTokens = {};
@@ -625,7 +663,7 @@ function packAreaMob(mob){
   const id=Number(mob.id.slice(1));
   return Object.keys(delta).length?[id,mob.huntPackSlot,delta]:[id,mob.huntPackSlot];
 }
-function unpackAreaMob(row,mapId,revision,regularRevision){
+function unpackAreaMob(row,mapId,revision,regularRevision,combatNumberRevision){
   if(!Array.isArray(row))return row;
   const [id,slot,delta]=row;
   valid((row.length===2||row.length===3)&&Number.isSafeInteger(id)&&id>0&&Number.isInteger(slot));
@@ -635,6 +673,7 @@ function unpackAreaMob(row,mapId,revision,regularRevision){
   // Compact legacy rows omit HP when it equaled the old spawn default.
   // Expand using that default before validateState migrates the fraction.
   if(regularRevision===undefined)defaults.hp=priorMonsterMaxHp(defaults);
+  else if(combatNumberRevision===undefined)defaults.hp=baselineMonsterMaxHp(defaults);
   const mob={...defaults,...delta};
   if(mapId==='prontera-culvert-2f' && (revision??0)<2){
     // This draft changed 2F's floor. Keep the slot and combat state, not
@@ -648,16 +687,17 @@ export function encodeSave(state, now = Date.now()) {
     [id,{...m,monsters:m.monsters.map(packAreaMob)}]));
   return JSON.stringify({ format: 'ragna-tactics', version: VERSION, savedAt: now, state: { ...state, maps, effects: [] } });
 }
-export function decodeSave(raw, now = Date.now()) {
+export function decodeSave(raw, now = Date.now(), { fieldMvpGate } = {}) {
   valid(typeof raw === 'string' && raw.length <= 2_000_000);
   const envelope = JSON.parse(raw);
   valid(envelope.format === 'ragna-tactics' && envelope.version === VERSION && finite(envelope.savedAt, 0, 1e15));
   if(envelope.state?.maps&&typeof envelope.state.maps==='object'){
     for(const [id,field] of Object.entries(envelope.state.maps)){
-      if(Object.hasOwn(MAPS,id)&&Array.isArray(field?.monsters))field.monsters=field.monsters.map(m=>unpackAreaMob(m,id,envelope.state.nativeSectionSaveVersion,envelope.state.regularCombatRevision));
+      if(Object.hasOwn(MAPS,id)&&Array.isArray(field?.monsters))field.monsters=field.monsters.map(m=>unpackAreaMob(m,id,envelope.state.nativeSectionSaveVersion,envelope.state.regularCombatRevision,envelope.state.combatNumberRevision));
     }
   }
   const state = validateState(envelope.state);
+  withdrawDisabledFieldMvps(state, fieldMvpGate);
   // Records such as chat, friends, the guild profile and the collection are created lazily by commands.
   // Fill them in at load time so older saves never reach the UI with missing fields.
   ensureRecords(state);

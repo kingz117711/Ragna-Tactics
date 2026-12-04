@@ -9,7 +9,7 @@ import {codexIndexMarkup, mountCodexIndex} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { petName, petSanctuaryMarkup } from './pets-ui.js';
-import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP } from './field-mvp.js';
+import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP, fieldMvpForMap, fieldMvpCastName, fieldMvpTelegraphHint, fieldMvpTelegraphShape } from './field-mvp.js';
 import { tokenExchangeBoard, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 import { fieldMvpRewardCooldownRemaining } from './field-mvp-rewards.js';
 
@@ -278,7 +278,7 @@ modal.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
 function issue(cmd, { close = false, quiet = false } = {}) {
   if(releaseSaving) return false;
-  if (!writable || settling || resumeJob || resumeRetry || document.hidden || (mapTransition && ['move', 'rally', 'focus'].includes(cmd.type))) return false;
+  if (!writable || settling || resumeJob || resumeRetry || document.hidden || (mapTransition && ['move', 'rally', 'focus', 'mvp-move', 'mvp-hold'].includes(cmd.type))) return false;
   const before = hasCloudProgress() ? savedProgressKey(state) : null;
   const ids = cmd.ids || [...selected];
   const message = command(state, { individual:ids.length === 1, ...cmd, ids });
@@ -286,7 +286,7 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   if (before !== null && before !== savedProgressKey(state)) noteCloudProgress(true);
   // Accepted movement/hunt orders pulse at their actual world destination —
   // deliberately distinct from the button press animation.
-  if (cmd.point && ['move', 'rally'].includes(cmd.type)) renderer.pulseOrder(cmd.mapId || renderer.mapId, cmd.point, cmd.type);
+  if (cmd.point && ['move', 'rally', 'mvp-move'].includes(cmd.type)) renderer.pulseOrder(cmd.mapId || renderer.mapId, cmd.point, cmd.type==='mvp-move'?'move':cmd.type);
   if (close) closeModal();
   if (!quiet) toast({ party: 'Party formed. Deploy it as one group from the Party section.', 'party-join': 'Adventurers joined the party.', disband: 'Party disbanded.', 'potion-buy': 'Red Potions bought.', split: 'Selected adventurers are now independent.', resume: 'Farming assignments resumed.', hold: 'Holding position. Nearby enemies will be engaged.', retreat: 'Returning to camp — casting for 3 seconds. Move to cancel.', recover: 'Rested and ready for the next expedition.', promote: 'Job advancement complete. Your adventurer is ready for a new path.', recruit: 'A new Novice joined your roster.' }[cmd.type] || 'Orders received.');
   persist(); renderUI(); renderWorkspace(); return true;
@@ -497,7 +497,7 @@ let navSignature = '', navRegionSignature = '', navStates = new Map();
 // The panel shows this before a party is sent, and the field banner repeats it
 // while they are standing there.
 function fieldMvpDanger(mapId) {
-  const enc = FIELD_MVP_ENCOUNTERS[Object.keys(FIELD_MVP_ENCOUNTERS).find(id => FIELD_MVP_ENCOUNTERS[id].mapId === mapId)];
+  const enc = fieldMvpForMap(mapId);
   if (!enc) return null;
   const field = state.maps[mapId];
   const mvp = field?.monsters?.find(monster => monster.isFieldMvp);
@@ -586,26 +586,37 @@ function renderFieldMvpDanger(mapId) {
   const danger = fieldMvpDanger(mapId);
   // Nothing spawned here means nothing to warn about, including a placement the
   // default-closed gate is deliberately holding back.
-  if (!danger?.present) { if (!node.hidden) node.hidden = true; return; }
+  if (!danger?.present) { if (!node.hidden) node.hidden = true; if (orderMode==='mvp-move') orderMode=null; return; }
   const here = state.characters.filter(c => c.mapId === mapId && c.hp > 0);
   const threat = fieldMvpThreatFor(danger, here);
-  const cast = state.maps?.[mapId]?.telegraph;
-  const tone = cast?.mvpId ? 'is-severe' : danger.defeated ? 'is-cooldown' : danger.engaged ? 'is-engaged' : `is-${threat}`;
+  const pending = state.maps?.[mapId]?.telegraph;
+  const cast = pending?.mvpId === danger.mvp.id ? pending : null;
+  if (!cast && orderMode==='mvp-move') orderMode=null;
+  const tone = cast ? 'is-severe' : danger.defeated ? 'is-cooldown' : danger.engaged ? 'is-engaged' : `is-${threat}`;
   // The wind-up is the only thing in this fight that can actually kill a party,
   // so it takes over the banner while it is live. The zone itself is drawn on the
   // field by the renderer; this is the instruction.
-  const copy = cast?.mvpId
-    ? `<strong>${esc(danger.enc.name)} is winding up</strong><span>Leave the marked ring — ${Math.max(0, cast.remaining).toFixed(1)}s. Standing in it takes ${Math.round((MONSTERS[danger.enc.kind]?.atk || 0) * 2.4)} damage.</span>`
+  const avoid = cast ? fieldMvpTelegraphHint(danger.enc, cast) : '';
+  const copy = cast
+    ? `<strong>${esc(fieldMvpCastName(danger.enc, cast))} · ${esc(danger.enc.name)}</strong><span>${avoid} <span aria-hidden="true" data-mvp-countdown></span></span>`
     : danger.defeated
-    ? `<strong>${esc(danger.enc.name)} is down</strong><span>Returns in ${number(danger.respawn)}s. The field farms normally until then.</span>`
+    ? `<strong>${esc(danger.enc.name)} is down</strong><span>Field farming is open. <span aria-hidden="true" data-mvp-countdown></span></span>`
     : danger.engaged
       ? `<strong>${esc(danger.enc.name)} engaged</strong><span>Lv. ${number(danger.level)}. Your party is joined to this fight.</span>`
-      : `<strong>${esc(danger.enc.name)} roams this field</strong><span>Lv. ${number(danger.level)}${threat === 'severe' ? ' · far above this party, avoid it' : threat === 'risky' ? ' · a risky fight' : ''}. It will not attack unless you engage it.</span>`;
-  const markup = `<span class="mvp-danger-icon" aria-hidden="true">${cast?.mvpId ? '!' : danger.defeated ? '◇' : danger.engaged ? '◆' : '⚠'}</span>${copy}`;
+      : `<strong>${esc(danger.enc.name)} roams this field</strong><span>Lv. ${number(danger.level)}${threat === 'severe' ? ' · far above this party, avoid it' : threat === 'risky' ? ' · a risky fight' : ''}. It will not attack unless you engage it. Select the MVP to join.</span>`;
+  const joined = cast && here.some(c=>danger.mvp.mvpParticipants?.includes(c.id) && c.order!=='retreat');
+  const pattern = cast ? fieldMvpTelegraphShape(danger.enc,cast) : null;
+  const button = joined ? pattern.shape === 'guard'
+    ? '<button type="button" data-mvp-order="mvp-hold">Hold fire</button>'
+    : `<button type="button" data-mvp-order="mvp-move" aria-pressed="${orderMode==='mvp-move'}">${pattern.shape==='stack'?'Stack or exit':pattern.shape==='spread'?'Spread team':'Move team'}</button>` : '';
+  const markup = `<span class="mvp-danger-icon" aria-hidden="true">${cast?.mvpId ? '!' : danger.defeated ? '◇' : danger.engaged ? '◆' : '⚠'}</span>${copy}${button}`;
   node.className = `mvp-danger ${tone}`;
   // Only rewrite the DOM when the message actually changes, so the live region
   // does not re-announce on every simulation frame.
   if (node.dataset.signature !== markup) { node.innerHTML = markup; node.dataset.signature = markup; }
+  const countdown = node.querySelector('[data-mvp-countdown]');
+  const nextCountdown = cast ? `${Math.max(0, cast.remaining).toFixed(1)}s` : `Returns in ${number(danger.respawn)}s.`;
+  if (countdown && countdown.textContent !== nextCountdown) countdown.textContent = nextCountdown;
   if (node.hidden) node.hidden = false;
 }
 
@@ -798,7 +809,7 @@ function renderUI() {
   const encounter = state.maps[mapId], bossKind = MAPS[mapId].monster;
   const boss = MAPS[mapId].boss && encounter.monsters.find(m => m.kind === bossKind);
   $('boss-status').hidden = !boss || !state.characters.some(c => c.mapId === mapId);
-  if (!$('boss-status').hidden) html('boss-status', `<div class="boss-name">${boss.hp > 0 ? MONSTERS[bossKind].name : 'Expedition cleared'}</div><div class="progress"><i style="width:${Math.max(0,boss.hp) / MONSTERS[bossKind].hp * 100}%"></i></div><p>${encounter.telegraph ? castWarning(encounter.telegraph) : boss.hp > 0 ? `${number(boss.hp)} / ${number(MONSTERS[bossKind].hp)} HP · Real-time encounter` : 'Your reward is waiting in shared storage.'}</p>`);
+  if (!$('boss-status').hidden) html('boss-status', `<div class="boss-name">${boss.hp > 0 ? MONSTERS[bossKind].name : 'Expedition cleared'}</div><div class="progress"><i style="width:${Math.max(0,boss.hp) / monsterMaxHp(boss) * 100}%"></i></div><p>${encounter.telegraph ? castWarning(encounter.telegraph) : boss.hp > 0 ? `${number(boss.hp)} / ${number(monsterMaxHp(boss))} HP · Real-time encounter` : 'Your reward is waiting in shared storage.'}</p>`);
 }
 function castWarning(cast) {
   // A field MVP's telegraphed zone is written by the same channel as a dedicated
@@ -1719,8 +1730,8 @@ function workspaceStats(c) {
   const castInfo = roCastReadout(after);
   const subStats = [
     ['HP / SP', `${number(after.hp)} / ${number(after.sp)}`],
-    ['ATK', `${after.statusAtk} + ${after.equipAtk} (${after.atk})`],
-    ['MATK', `${after.statusMatk} + ${after.equipMatk} (${after.matk})`],
+    ['ATK', `${after.combatAtk} (base formula ×${after.damageScale})`],
+    ['MATK', `${after.combatMatk} (base formula ×${after.damageScale})`],
     ['DEF', `${after.softDef} + ${after.hardDef} (${after.def})`],
     ['MDEF', `${after.softMdef} + ${after.hardMdef} (${after.mdef})`],
     ['HIT / FLEE', `${after.hitScore} / ${after.fleeScore}+${after.perfectDodge}`],
@@ -1887,7 +1898,7 @@ function workspaceOverview(c) {
   const ready = c.jobLevel >= promotionLevel(c.job);
   const where = c.mapId ? `${MAPS[c.mapId].name} · ${worldActivity(c)}` : c.status === 'down' ? 'Defeated · recover at camp' : 'Town';
   return `<div class="workspace-section"><p>${jobLineage(c.job).join(' → ')}</p>
-    <div class="workspace-meter-list">${[['Base Lv.', c.level], ['Job Lv.', `${c.jobLevel} / ${job.jobLevelCap || (c.job === 'novice' ? 10 : 50)}`], ['Max HP', st.hp], ['Max SP', st.sp], ['ATK / DEF', `${st.atk} / ${st.def}`], ['Potions', `${c.potions} HP · ${state.inventory.items.blue_potion || 0} shared SP`]].map(([label, value]) => `<div><small>${label}</small><strong>${value}</strong></div>`).join('')}</div>
+    <div class="workspace-meter-list">${[['Base Lv.', c.level], ['Job Lv.', `${c.jobLevel} / ${job.jobLevelCap || (c.job === 'novice' ? 10 : 50)}`], ['Max HP', st.hp], ['Max SP', st.sp], ['ATK / DEF', `${st.combatAtk} / ${st.def}`], ['Potions', `${c.potions} HP · ${state.inventory.items.blue_potion || 0} shared SP`]].map(([label, value]) => `<div><small>${label}</small><strong>${value}</strong></div>`).join('')}</div>
     <div class="detail-row"><span>Base EXP</span><strong>${number(c.exp)} / ${baseNeed(c.level)}</strong></div><div class="progress"><i style="width:${Math.min(100, c.exp / baseNeed(c.level) * 100)}%"></i></div>
     <div class="detail-row"><span>Job EXP</span><strong>${ready ? 'Job change ready' : `${number(c.jobExp)} / ${jobNeed(c.jobLevel, c.job)}`}</strong></div><div class="progress"><i style="width:${Math.min(100, c.jobExp / jobNeed(c.jobLevel, c.job) * 100)}%"></i></div>
     <div class="detail-row"><span>Pet</span><strong>${c.pet ? esc(petName(c.pet)) : 'None'}</strong></div>
@@ -1970,8 +1981,8 @@ function attributes() {
     const castInfo = roCastReadout(st);
     $('modal-ro-substats').innerHTML = [
       ['HP / SP', `${number(st.hp)} / ${number(st.sp)}`],
-      ['ATK', `${st.statusAtk} + ${st.equipAtk} (${st.atk})`],
-      ['MATK', `${st.statusMatk} + ${st.equipMatk} (${st.matk})`],
+      ['ATK', `${st.combatAtk} (base formula ×${st.damageScale})`],
+      ['MATK', `${st.combatMatk} (base formula ×${st.damageScale})`],
       ['DEF', `${st.softDef} + ${st.hardDef} (${st.def})`],
       ['MDEF', `${st.softMdef} + ${st.hardMdef} (${st.mdef})`],
       ['HIT / FLEE', `${st.hitScore} / ${st.fleeScore}+${st.perfectDodge}`],
@@ -2973,6 +2984,12 @@ async function resumeHiddenProgress() {
 }
 
 document.addEventListener('click', event => {
+  const mvpOrder = event.target.closest('[data-mvp-order]');
+  if (mvpOrder && ready && renderer) {
+    if (mvpOrder.dataset.mvpOrder === 'mvp-hold') issue({ type:'mvp-hold', mapId:renderer.mapId }, { quiet:true });
+    else { orderMode = orderMode==='mvp-move' ? null : 'mvp-move'; renderUI(); }
+    return;
+  }
   const battlefieldNode = $('battlefield'), battlefieldRect = battlefieldNode?.getBoundingClientRect();
   const clickedWorldGate = !orderMode && event.target === battlefieldNode && battlefieldRect
     && renderer?.worldGateHit(event.clientX - battlefieldRect.left, event.clientY - battlefieldRect.top);
@@ -4152,11 +4169,16 @@ async function enterGame(session) {
     try { loaded = loadGame(localStorage, loadedAt, currentKeys); }
     catch (err) { failure(err.message, true); return; }
     state = loaded.state;
+    if (session.mode === 'test' && MAPS[session.previewMap]) renderer.mapId = session.previewMap;
     const unsyncedLocal = acceptedCloudState && savedProgressKey(acceptedCloudState) !== savedProgressKey(state);
     noteCloudProgress(Boolean(unsyncedLocal));
     renderLoginLoading(loading, {phase:loaded.elapsed>0 ? 'Catching up on your adventure…' : 'Opening the expedition camp…'});
     syncAmbientMap(renderer.mapId);
     await Promise.all([settle(loaded.elapsed), renderer.fieldArt.select(renderer.mapId)]);
+    if (session.mode === 'test' && session.previewMap) {
+      const lead = state.characters.find(c=>c.mapId===session.previewMap);
+      if (lead) renderer.centerOn(lead);
+    }
     ready = true; loading.hidden = true; renderUI();
     cloudSaveGuard.enable(hasCloudProgress());
     if (document.hidden) markBackgroundCheckpoint(loadedAt); else persist();
@@ -4170,6 +4192,17 @@ async function enterGame(session) {
 }
 
 async function start() {
+  const sample = loginParams.get('combat-sample');
+  if (sample && (previewHost || testLoginHost())) {
+    const { combatPlaytestSpec,buildCombatPlaytest }=await import('./combat-playtest.js');
+    const spec=combatPlaytestSpec(sample);
+    if (spec) {
+      const session={...testSession(),profileId:'combat-lab-'+sample,previewMap:spec.mapId};
+      const {saveKey}=saveKeysFor(session.profileId,session.slot);
+      if (!localStorage.getItem(saveKey)) localStorage.setItem(saveKey,encodeSave(buildCombatPlaytest(sample)));
+      await enterGame(session); return;
+    }
+  }
   if (loginDemo && (loginParams.get('auth-preview') === '1' || loginParams.get('skip-login') !== '1')) { showLogin(); return; }
   if (shouldSkipLogin(location.search)) { await enterGame(testSession()); return; }
   const session = getBrowserSession();

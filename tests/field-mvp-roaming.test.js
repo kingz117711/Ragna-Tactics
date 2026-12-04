@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createGame, command, tick, advance, stats, createFieldMvpFixture,
-  FIELD_MVP_SPAWN_GATE, fieldMvpSpawnEnabled, populateFieldMvps, populateField, MVP_MANUAL_REVIVE_COOLDOWN,
+  FIELD_MVP_SPAWN_GATE, fieldMvpSpawnEnabled, populateFieldMvps, populateField, ensureFieldPopulation, prepareFieldMvpRollout, settleOffline, MVP_MANUAL_REVIVE_COOLDOWN,
 } from '../src/sim.js';
 import { MAPS, MONSTERS, monsterMaxHp, mapBounds } from '../src/data.js';
 import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP, fieldMvpForMap } from '../src/field-mvp.js';
@@ -162,7 +162,7 @@ test('an explicitly enabled encounter spawns once, additively, and survives a re
   populateField(s, MAPS[enc.mapId], { enabled: [enc.id] });
   assert.equal(map.monsters.filter(m => m.isFieldMvp).length, 1);
   // The instance round-trips, phase included.
-  const restored = decodeSave(encodeSave(s)).state;
+  const restored = decodeSave(encodeSave(s), undefined, { fieldMvpGate: { enabled: [enc.id] } }).state;
   const back = restored.maps[enc.mapId].monsters.filter(m => m.isFieldMvp);
   assert.equal(back.length, 1);
   assert.equal(fieldMvpPhase(back[0]), 'roaming');
@@ -204,4 +204,112 @@ test('legacy saved phase cannot pin Golden Thief Bug to one roaming destination'
   }
   assert.ok(visited.size > 8, 'continues patrolling late in the encounter instead of stopping at its first destination');
   assert.deepEqual(mvp.mvpParticipants, []);
+});
+
+test('a returning save gets a pilot boss once on a live occupied field, never during catch-up', () => {
+  const original = createGame(816);
+  const { mapId } = FIELD_MVP_ENCOUNTERS.goldenThiefBug;
+  assert.equal(command(original, { type: 'deploy', ids: ['c1', 'c2'], mapId }), null);
+  const { state: s } = decodeSave(encodeSave(original));
+  const gate = { enabled: ['goldenThiefBug'] };
+  const ordinary = structuredClone(s.maps[mapId].monsters);
+  prepareFieldMvpRollout(s, true, gate);
+  assert.deepEqual(s.maps[mapId].monsters, ordinary);
+  prepareFieldMvpRollout(s, false, gate);
+  const boss = s.maps[mapId].monsters.at(-1);
+  assert.equal(boss.isFieldMvp, true);
+  assert.deepEqual(boss.mvpParticipants, []);
+  assert.deepEqual(s.maps[mapId].monsters.slice(0, -1), ordinary);
+  prepareFieldMvpRollout(s, false, gate);
+  assert.equal(s.maps[mapId].monsters.filter(m => m.isFieldMvp).length, 1);
+  const restored = decodeSave(encodeSave(s), undefined, { fieldMvpGate: gate }).state;
+  prepareFieldMvpRollout(restored, false, gate);
+  assert.deepEqual(restored.maps[mapId].monsters.filter(m => m.isFieldMvp).map(m => m.id), [boss.id]);
+});
+
+test('legacy population top-up never counts an MVP as an ordinary monster', () => {
+  const s = createGame(817);
+  const { mapId } = FIELD_MVP_ENCOUNTERS.goldenThiefBug;
+  const def = MAPS[mapId];
+  const field = s.maps[mapId];
+  field.monsters = field.monsters.slice(0, def.count - 1);
+  const [boss] = populateFieldMvps(s, def, { enabled: ['goldenThiefBug'] });
+  const before = structuredClone(field.monsters);
+  ensureFieldPopulation(s, def);
+  assert.equal(field.monsters.filter(m => !m.isFieldMvp).length, def.count);
+  assert.deepEqual(field.monsters.slice(0, -1), before);
+  assert.equal(field.monsters.find(m => m.isFieldMvp), boss);
+});
+
+test('the full allowlist admits all ten real placements without enrolling ordinary farmers', () => {
+  const gate = { enabled: FIELD_MVP_IDS };
+  const names = new Set();
+  for (const id of FIELD_MVP_IDS) {
+    const enc = FIELD_MVP_ENCOUNTERS[id], s = createGame(94), c = s.characters[0];
+    assert.ok(enc.warning);
+    assert.equal(names.has(enc.warning), false);
+    names.add(enc.warning);
+    assert.equal(command(s, { type: 'deploy', ids: [c.id], mapId: enc.mapId }), null);
+    const field = s.maps[enc.mapId];
+    const before = field.monsters.length;
+    prepareFieldMvpRollout(s, false, gate);
+    prepareFieldMvpRollout(s, false, gate);
+    const boss = field.monsters.at(-1);
+    assert.equal(field.monsters.length, before + 1, id);
+    assert.equal(boss.kind, enc.kind);
+    assert.ok(onFloor(enc.mapId, boss));
+    tick(s);
+    assert.deepEqual(boss.mvpParticipants, []);
+    assert.equal(boss.targetId, null);
+    assert.equal(field.telegraph?.mvpId, undefined);
+    assert.equal(command(s, { type: 'focus', ids: [c.id], targetId: boss.id }), null);
+    assert.deepEqual(boss.mvpParticipants, [c.id]);
+    const loaded = decodeSave(encodeSave(s), undefined, { fieldMvpGate: gate }).state;
+    settleOffline(loaded, 0);
+    const back = loaded.maps[enc.mapId].monsters.find(m => m.id === boss.id);
+    assert.equal(back.hp, monsterMaxHp(back));
+    assert.deepEqual(back.mvpParticipants, []);
+    assert.equal(loaded.maps[enc.mapId].telegraph, null);
+  }
+});
+
+test('withdrawing a living rollout clears focus and warning without deleting earned records', () => {
+  const s = createGame(95), c = s.characters[0];
+  const { id, mapId } = FIELD_MVP_ENCOUNTERS.goldenThiefBug;
+  const gate = { enabled: [id] };
+  assert.equal(command(s, { type: 'deploy', ids: [c.id], mapId }), null);
+  prepareFieldMvpRollout(s, false, gate);
+  const field = s.maps[mapId], boss = field.monsters.at(-1);
+  assert.equal(command(s, { type: 'focus', ids: [c.id], targetId: boss.id }), null);
+  field.telegraph = { x: c.x, y: c.y, radius: 4, remaining: 1, duration: 2, mvpId: boss.id };
+  s.mvpRewards = { version: 1, bosses: { [id]: { attempts: 1, rewardedKills: 1, rewardedAt: 0, firstClearDone: true } } };
+  const loaded = decodeSave(encodeSave(s)).state;
+  assert.equal(loaded.maps[mapId].telegraph, null);
+  assert.equal(loaded.maps[mapId].monsters.some(m => m.isFieldMvp), false);
+  assert.equal(loaded.characters[0].order, 'farm');
+  assert.equal(loaded.characters[0].targetId, null);
+  assert.deepEqual(loaded.mvpRewards, s.mvpRewards);
+  assert.deepEqual(loaded.inventory, s.inventory);
+});
+
+test('a withdrawn corpse resumes its exact cooldown, not a fresh rewarding spawn', () => {
+  const s = createGame(96), c = s.characters[0];
+  const { id, mapId } = FIELD_MVP_ENCOUNTERS.goldenThiefBug;
+  const gate = { enabled: [id] };
+  assert.equal(command(s, { type: 'deploy', ids: [c.id], mapId }), null);
+  prepareFieldMvpRollout(s, false, gate);
+  const field = s.maps[mapId], boss = field.monsters.at(-1);
+  Object.assign(boss, { hp: 0, respawn: 147.5, mvpPhase: 'cooldown' });
+  const withdrawn = decodeSave(encodeSave(s)).state;
+  assert.equal(withdrawn.maps[mapId].mvpWithdrawnCooldown, 147.5);
+  assert.equal(withdrawn.maps[mapId].monsters.some(m => m.isFieldMvp), false);
+  settleOffline(withdrawn, 15);
+  const loaded = decodeSave(encodeSave(withdrawn), undefined, { fieldMvpGate: gate }).state;
+  assert.equal(loaded.maps[mapId].monsters.some(m => m.isFieldMvp), false, 'load is not a live tick');
+  prepareFieldMvpRollout(loaded, false, gate);
+  const back = loaded.maps[mapId].monsters.find(m => m.isFieldMvp);
+  assert.equal(back.hp, 0);
+  assert.equal(back.respawn, 147.5);
+  assert.equal(back.mvpPhase, 'cooldown');
+  assert.equal(loaded.maps[mapId].mvpWithdrawnCooldown, undefined);
 });

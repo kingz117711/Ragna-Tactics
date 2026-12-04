@@ -2787,3 +2787,18 @@ body.maps-collapsed .sidebar {
 }
 .field-recovery .fallen-recovery-trigger { min-height: 27px; padding: 2px 8px; }
 .recovery-actions { flex-wrap: wrap; }
+.mvp-danger [data-mvp-order] {
+  margin-inline-start: auto;
+  flex-shrink: 0;
+  padding: 6px 9px;
+  min-height: 34px;
+  border: 1px solid var(--warning-soft);
+  color: var(--text);
+  border-radius: 6px;
+  font-size: 11px;
+  background: var(--panel-2);
+}
+.mvp-danger [data-mvp-order][aria-pressed="true"] {
+  border-color: var(--warning);
+  color: var(--warning);
+}

@@ -411,17 +411,38 @@ export function priorMonsterMaxHp(m) {
   const base = MONSTERS[m?.kind]?.hp || 1;
   return m?.isElite ? Math.round(base * ELITE_HP_MULT) : base;
 }
-export function monsterMaxHp(m) {
+export const COMBAT_NUMBER_REVISION = 1;
+export const PLAYER_DAMAGE_SCALE = 2;
+export function baselineMonsterMaxHp(m) {
   return Math.round(priorMonsterMaxHp(m) * regularPressure(m, 1, 1));
 }
-export function monsterAtk(m) {
+export function monsterMaxHp(m) {
+  return baselineMonsterMaxHp(m) * PLAYER_DAMAGE_SCALE;
+}
+export function baselineMonsterAtk(m) {
   const base = MONSTERS[m?.kind]?.atk || 1;
   return m?.isElite ? Math.round(base * ELITE_ATK_MULT) : Math.round(base * regularPressure(m, 2, 1));
+}
+// Enemies need more threat without doubling how quickly an adventurer falls.
+export function monsterAtkScale(m) {
+  if (MAPS[m?.mapId]?.boss && MONSTERS[m?.kind]?.mvp) return 1.12;
+  if (m?.isFieldMvp || MONSTERS[m?.kind]?.mvp) return 1.16;
+  if (m?.isMiniBoss) return 1.22;
+  if (m?.isElite) return 1.2;
+  return 1.12 + Math.min(1, Math.max(0, (monsterLevel(m) - 10) / 140)) * 0.23;
+}
+export function monsterAtk(m) {
+  return Math.max(1, Math.round(baselineMonsterAtk(m) * monsterAtkScale(m)));
 }
 export function monsterHitDamage(m, atk, defense, guard = 1, curse = 1) {
   // Flat DEF can otherwise reduce a mid/late ordinary hit to one damage.
   // Every other mitigation (tank guard, curse) still applies after DEF.
-  return Math.max(1, Math.round(Math.max(atk - defense, atk * regularPressure(m, 3, 0)) * guard * curse));
+  // Read legacy defense in its unchanged units; scale damage after mitigation
+  // so a bigger number does not also negate the player's defensive build.
+  const factor = monsterAtkScale(m), baseline = baselineMonsterAtk(m);
+  const baseAtk = atk === Math.max(1, Math.round(baseline * factor)) ? baseline : atk / factor;
+  const prior = Math.max(1, Math.round(Math.max(baseAtk - defense, baseAtk * regularPressure(m, 3, 0)) * guard * curse));
+  return Math.max(1, Math.round(prior * factor));
 }
 // Local field variants use the atlas challenge band for EXP eligibility and
 // normal-field combat pressure. Base species data and drops are not changed.
@@ -757,7 +778,7 @@ function rawProgressionMinutes(level) {
 // 0.6 is chosen so the *measured party* rate lands on the owner's target: a
 // two-character party needs ~171 credited active hours to Lv 150 (the goal is
 // ~168), and a solo character ~144 because its measured kill rate is higher.
-// Those two numbers are the reason this is a judgement call: a single multiplier
+// Those two historical numbers are the reason this is a judgement call: a single multiplier
 // cannot put both on 168. Party was chosen as the anchor because it is the
 // intended way to play and the slower of the two, so a solo player cannot
 // undershoot the goal by much.
@@ -767,10 +788,21 @@ export const legacyBaseNeed = level => (level < 100
   ? 24 + level * 18
   : (24 + 99 * 18) + (level - 99) * 45 + (level - 99) ** 2 * 2);
 export const legacyJobNeed = level => 8 + level * 3;
-export const baseNeed = level => {
+export const previousTempoBaseNeed = level => {
   const l=Math.max(1,Math.min(149,Math.floor(level)));
   return Math.round(8*Math.max(10,Math.round(l**1.66))*rawProgressionMinutes(l)*PROGRESSION_SCALE);
 };
+// Lv 1–79 keep the existing thresholds. Lv 80–99 gradually enter the
+// measured late-game adjustment, avoiding a discontinuity near promotion.
+// The anchor is a typical trained Knight/Priest-line duo, half active and
+// half credited offline. Boss drops, per-kill XP and Job EXP are unchanged.
+export const BASE_TEMPO_REVISION = 1;
+export const LATE_BASE_XP_FACTOR = .764;
+export function baseTempoMultiplier(level) {
+  const weight = Math.min(1,Math.max(0,(Math.floor(level)-79)/20));
+  return 1 - (1 - LATE_BASE_XP_FACTOR) * weight;
+}
+export const baseNeed = level => Math.round(previousTempoBaseNeed(level) * baseTempoMultiplier(level));
 // Independent tier budgets preserve early Novice access and provide separate
 // promotion pacing. These are provisional and need real class playtesting.
 const JOB_BUDGETS = {first:67400,expanded:67400,second:2510000,expandedSecond:2510000,transcendent:9460000,third:60400000,expandedThird:60400000};

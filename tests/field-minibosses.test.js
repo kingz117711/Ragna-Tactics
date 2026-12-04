@@ -37,7 +37,7 @@ test('legacy replacement migrates living/dead minibosses once without consuming 
   const ref={};
   for (const [i,[mapId,r]] of entries.entries()) {
     const m=s.maps[mapId].monsters.find(m=>m.isMiniBoss);
-    m.kind=r.previous; m.hp=i===1?0:MONSTERS[r.previous].hp*.4; m.respawn=i===1?12:0;
+    m.kind=r.previous; m.hp=i===1?0:monsterMaxHp(m)*.4; m.respawn=i===1?12:0;
     m.rewarded=i===1; m.targetId='c1';m.contributors={c1:1};m.statuses={burning:{remaining:2,potency:1,sourceId:'c1'}};
     ref[mapId]={id:m.id,x:m.x,y:m.y};
   }

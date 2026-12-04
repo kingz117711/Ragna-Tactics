@@ -3,6 +3,7 @@ import {createGame,command,createFieldMvpFixture} from '../../src/sim.js';
 import {MAPS,MONSTERS} from '../../src/data.js';
 import {clearFloorLine,snapToFloor} from '../../src/dungeon-navigation.js';
 import {encodeSave} from '../../src/persistence.js';
+import {FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS} from '../../src/field-mvp.js';
 
 // Start the fixture away from the arrival marker and both hitboxes. Clicking an
 // occupied world gate deliberately opens the gate, rather than engaging a boss.
@@ -84,3 +85,101 @@ test('Golden Thief Bug guest fixture stays passive until field focus and records
   expect(saved.characters[0].mvpKills).toBe(1);
   expect(saved.characters[1].mvpKills).toBeUndefined();
 });
+
+test('a one-map pilot appears for an existing guest save exactly once after returning', async ({ page }) => {
+  const mapId = 'prontera-culvert-4f';
+  const s = createGame(823), c = s.characters[0];
+  expect(command(s, { type: 'deploy', ids: ['c1'], mapId })).toBeNull();
+  c.order = 'hold'; c.autoBattle.enabled = false; c.tactics.autoSkill = false;
+  c.home = { x: c.x, y: c.y };
+  // Override only the frozen rollout list in this browser, not the spawn or
+  // save logic. All other routes and production defaults stay unchanged.
+  await page.route('**/src/sim.js', async route => {
+    const response = await route.fetch();
+    const source = await response.text();
+    const pilot = source.replace('enabled: Object.freeze([]),', "enabled: Object.freeze(['goldenThiefBug']),");
+    expect(pilot).not.toBe(source);
+    await route.fulfill({ response, body: pilot });
+  });
+  await page.addInitScript(raw => {
+    if (!localStorage.getItem('ragna-tactics:save:v1'))
+      localStorage.setItem('ragna-tactics:save:v1', raw);
+  }, encodeSave(s));
+  await page.goto('/');
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 20000 });
+  await page.locator('#roster [data-character="c1"]').first().dblclick();
+  await expect(page.locator('#mvp-danger')).toContainText('Golden Thief Bug roams this field');
+  const saveAndRead = async () => {
+    await page.locator('#save-button').click();
+    return page.evaluate(id => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state
+      .maps[id].monsters.filter(mob => mob.isFieldMvp), mapId);
+  };
+  const first = await saveAndRead();
+  expect(first).toHaveLength(1);
+  expect(first[0].hp).toBeGreaterThan(1000);
+  expect(first[0].mvpParticipants).toEqual([]);
+  await page.reload();
+  await expect(page.locator('#loading')).toBeHidden({ timeout: 20000 });
+  await page.locator('#roster [data-character="c1"]').first().dblclick();
+  await expect(page.locator('#mvp-danger')).toContainText('will not attack unless you engage it');
+  expect((await saveAndRead()).map(mob => mob.id)).toEqual([first[0].id]);
+});
+
+for (const enc of Object.values(FIELD_MVP_ENCOUNTERS).filter(e => e.id !== 'goldenThiefBug')) {
+  test(`${enc.name} joins the field roster without automatically pulling the guest`, async ({ page }) => {
+    const game = createGame(551), c = game.characters[0];
+    expect(command(game, { type: 'deploy', ids: [c.id], mapId: enc.mapId })).toBeNull();
+    Object.assign(c, { order: 'hold', home: { x: c.x, y: c.y } });
+    c.autoBattle.enabled = false;
+    await page.route('**/src/sim.js', async route => {
+      const response = await route.fetch();
+      const source = await response.text();
+      const pilot = source.replace('enabled: Object.freeze([]),', `enabled: Object.freeze(${JSON.stringify(FIELD_MVP_IDS)}),`);
+      expect(pilot).not.toBe(source);
+      await route.fulfill({ response, body: pilot });
+    });
+    await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1', raw), encodeSave(game));
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    await page.goto('/');
+    await expect(page.locator('#loading')).toBeHidden({ timeout: 20000 });
+    await page.locator('#roster [data-character="c1"]').first().dblclick();
+    await expect(page.locator('#mvp-danger')).toContainText(`${enc.name} roams this field`);
+    await expect(page.locator('#mvp-danger')).toContainText('Select the MVP to join');
+    await page.locator('#save-button').click();
+    const bosses = await page.evaluate(id => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state
+      .maps[id].monsters.filter(m => m.isFieldMvp), enc.mapId);
+    expect(bosses).toHaveLength(1);
+    expect(bosses[0]).toMatchObject({ kind: enc.kind, mvpParticipants: [], targetId: null });
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const [id, instruction] of [
+  ['drake', 'Sidestep the water lane'],
+  ['osiris', 'Move into the clear center or beyond the outer ring'],
+  ['darkLord', 'Stun to interrupt'],
+]) {
+  test(`${id} announces the correct counterplay during actual combat`, async ({ page }) => {
+    const enc = FIELD_MVP_ENCOUNTERS[id], game = createGame();
+    const c = game.characters[0];
+    c.level = Math.max(40, MONSTERS[enc.kind].level);
+    c.autoBattle.enabled = false; c.tactics.autoSkill = false;
+    expect(command(game, { type:'deploy', ids:[c.id], mapId:enc.mapId })).toBeNull();
+    const m = createFieldMvpFixture(game, id, { at:setFixturePosition(c) });
+    m.timer = 90;
+    game.maps[enc.mapId].monsters = [m];
+    await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1', raw), encodeSave(game));
+    await page.goto('/');
+    await expect(page.locator('#loading')).toBeHidden({ timeout:20000 });
+    await page.locator('#roster [data-character="c1"]').first().dblclick();
+    await expect(page.locator('#mvp-danger')).toContainText(enc.name);
+    await clickFieldMvp(page, m);
+    await expect(page.locator('#mvp-danger')).toContainText(enc.warning, { timeout:12000 });
+    await expect(page.locator('#mvp-danger')).toContainText(instruction);
+    const control = page.getByRole('button', { name:'Move team', exact:true });
+    await expect(control).toBeVisible();
+    await control.click();
+    await expect(control).toHaveAttribute('aria-pressed','true');
+  });
+}
