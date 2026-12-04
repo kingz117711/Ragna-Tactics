@@ -1,5 +1,5 @@
 import {createManualHotbar} from './manual-hotbar-ui.js';
-import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
+import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
@@ -28,6 +28,8 @@ const duration = seconds => seconds >= 3600 ? `${(seconds / 3600).toFixed(1)}h` 
 let state, renderer, sprites, ready = false, writable = false, settling = false, selected = new Set(['c1', 'c2']);
 let mapTransition = null;
 let hovered = null, orderMode = null, coachDismissed = false, saveError = false, hiddenAt = null;
+let hiddenBudget = 0, resumeJob = false, resumeRetry = false;
+const hiddenNotices = new Set();
 // One player save per sign-in. Existing slots remain on disk and in cloud storage.
 let currentSession = null, currentKeys = saveKeysFor('guest', 1);
 let saveDirty = false, cloudSyncing = false, cloudWriteAllowed = false;
@@ -155,7 +157,7 @@ function error(message) { const el = $('modal-error'); if (modal.open && el) el.
 function closeModal() { modal.close(); }
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
 function issue(cmd, { close = false, quiet = false } = {}) {
-  if (!writable || settling || (mapTransition && ['move', 'rally', 'focus'].includes(cmd.type))) return false;
+  if (!writable || settling || resumeJob || resumeRetry || document.hidden || (mapTransition && ['move', 'rally', 'focus'].includes(cmd.type))) return false;
   const ids = cmd.ids || [...selected];
   const message = command(state, { individual:ids.length === 1, ...cmd, ids });
   if (message) { error(message); return false; }
@@ -170,11 +172,11 @@ function accountLabel() {
   if (!currentSession || currentSession.mode === 'test') return 'Saved on this device';
   return `Saved · ${currentSession.username}`;
 }
-function persist() {
+function persist(checkpoint) {
   if (!writable || !state || settling) return;
   // Closing a hidden tab must retain its last simulated checkpoint time.
   try {
-    saveGame(localStorage, state, hiddenAt || Date.now(), currentKeys);
+    saveGame(localStorage, state, (typeof checkpoint === 'number' ? checkpoint : hiddenAt) ?? Date.now(), currentKeys);
     saveError = false; saveDirty = true;
     $('save-status').textContent = accountLabel();
     $('save-dot').style.background = '';
@@ -2402,7 +2404,7 @@ function settings() {
     </button>
   </div>
   <h3>Save data</h3>
-  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button><button data-modal-action="logout">Log out</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning; select one and choose Revive in the Party tab to revive in place for free. During MVP fights, manual revives have a provisional 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div>${gmAccount ? `<h3>Developer tools</h3><p>GM tools are a testing playground: a command console (top-bar GM button or <code>\`</code>) plus the full panel — max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are available because this account carries the GM flag.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM console' : 'Open GM tools'}</button></div>` : ''}
+  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button><button data-modal-action="logout">Log out</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>T</b> · Retreat</span><span><b>1–4 / F1–F4</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>When the game tab is hidden or closed, ordinary farming is calculated on return from your last checkpoint, for up to four hours. It uses your teams’ actual combat rules, supplies, and tactics. Defeated characters stop earning; select one and choose Revive in the Party tab to revive in place for free. During MVP fights, manual revives have a provisional 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div>${gmAccount ? `<h3>Developer tools</h3><p>GM tools are a testing playground: a command console (top-bar GM button or <code>\`</code>) plus the full panel — max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are available because this account carries the GM flag.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM console' : 'Open GM tools'}</button></div>` : ''}
   <h3>Start over</h3><button class="danger-button" data-modal-action="reset" style="padding:10px 15px">Start a new save…</button>`, 'SETTINGS & FIELD GUIDE');
   $('combat-text').value = displaySettings.combatText;
   $('combat-shake').checked = displaySettings.cameraShake;
@@ -2421,26 +2423,92 @@ function offlineReport(report) {
   $('continue-adventure').onclick = closeModal;
 }
 async function settle(elapsed, { activeTab = false } = {}) {
-  if (elapsed < 2) return;
-  const bossExpeditionWasActive = activeTab && state.characters.some(c => MAPS[c.mapId]?.boss);
-  settling = true; ready = false;
-  if (!activeTab) { $('loading').hidden = false; $('loading-text').textContent = 'Your adventurers are reporting in…'; }
-  const worker = new Worker('/src/offline-worker.js', { type: 'module' });
+  if (elapsed < 2) return null;
+  settling = true;
+  let worker;
   try {
+    worker = new Worker('/src/offline-worker.js', { type: 'module' });
     const result = await new Promise((resolve, reject) => {
-      worker.onmessage = ({ data }) => data.error ? reject(new Error(data.error)) : resolve(data);
-      worker.onerror = () => reject(new Error('Expedition catch-up could not be calculated. Your saved checkpoint is unchanged.'));
+      const unavailable = () => reject(new Error('Expedition catch-up could not be calculated.'));
+      worker.onmessage = ({ data }) => data.error ? unavailable() : resolve(data);
+      worker.onerror = unavailable;
+      worker.onmessageerror = unavailable;
       worker.postMessage({ state, elapsed, mode: activeTab ? 'active-tab' : 'offline' });
     });
-    state = result.state; settling = false; persist();
+    state = result.state;
     if (!activeTab && elapsed >= 30) offlineReport(result.report);
-    if (activeTab) {
-      const notices = [];
-      if (bossExpeditionWasActive) notices.push('Boss expeditions returned to camp while the tab was hidden.');
-      if (result.capped) notices.push('Background catch-up reached the four-hour safety limit.');
-      if (notices.length) toast(notices.join(' '));
+    return result;
+  } finally { worker?.terminate(); settling = false; }
+}
+function markBackgroundCheckpoint(now) {
+  if (hiddenAt !== null) return;
+  hiddenAt = now;
+  hiddenBudget = OFFLINE_CAP;
+  persist();
+}
+function offerResumeRetry() {
+  const loading = $('loading');
+  renderLoginLoading(loading, { phase:'Could not catch up. Your last saved checkpoint is unchanged.' });
+  loading.setAttribute('aria-busy','false');
+  loading.classList.add('loading-failed');
+  const actions = document.createElement('div'); actions.className = 'recovery-actions';
+  const retry = document.createElement('button'); retry.textContent = 'Retry catch-up';
+  actions.append(retry); loading.append(actions);
+  retry.onclick = () => {
+    actions.remove(); loading.hidden = true; resumeRetry = false;
+    void resumeHiddenProgress();
+  };
+  retry.focus();
+}
+function showBackgroundProgress() {
+  if (document.hidden || $('background-progress')) return;
+  const status = document.createElement('div');
+  status.id = 'background-progress'; status.className = 'toast';
+  status.setAttribute('role','status');
+  status.textContent = 'Catching up on farming…';
+  document.body.append(status);
+}
+async function resumeHiddenProgress() {
+  if (!ready || !writable || document.hidden || resumeJob || resumeRetry || hiddenAt === null) return;
+  resumeJob = true;
+  const progressTimer = setTimeout(showBackgroundProgress, 300);
+  let appliedThrough = null, saved = false;
+  try {
+    // Snapshot each batch's end before posting it. A second hide/show while the
+    // worker is running never clears this cursor or earns the same time twice.
+    while (!document.hidden && hiddenAt !== null) {
+      const through = Math.max(hiddenAt, Date.now()), elapsed = (through-hiddenAt)/1000;
+      if (elapsed < 2 || hiddenBudget < 2) {
+        if (elapsed >= 2 && hiddenBudget < 2) hiddenNotices.add('Background catch-up reached the four-hour safety limit.');
+        hiddenAt = null;
+        persist(through);
+        saved = true;
+        break;
+      }
+      const seconds = Math.min(elapsed,hiddenBudget);
+      const hasBossExpedition = state.characters.some(c => MAPS[c.mapId]?.boss);
+      $('save-status').textContent = 'Catching up on farming…';
+      const result = await settle(seconds, { activeTab:true });
+      if (hasBossExpedition) hiddenNotices.add('Boss expeditions returned to camp while the tab was hidden.');
+      if (seconds < elapsed) hiddenNotices.add('Background catch-up reached the four-hour safety limit.');
+      appliedThrough = through;
+      hiddenAt = through;
+      hiddenBudget = Math.max(0,hiddenBudget - result.seconds);
     }
-  } finally { worker.terminate(); settling = false; ready = true; lastTime = performance.now(); accumulator = 0; $('loading').hidden = true; }
+  } catch {
+    // Do not resume normal ticks/saves on an older state with a new timestamp.
+    // Keep the original pending cursor and retry that exact unpaid interval.
+    resumeRetry = true;
+  } finally {
+    if (appliedThrough !== null && !saved) persist(appliedThrough);
+    clearTimeout(progressTimer); $('background-progress')?.remove();
+    resumeJob = false;
+    lastTime = performance.now(); accumulator = 0;
+  }
+  if (document.hidden) return;
+  if (resumeRetry) { offerResumeRetry(); return; }
+  renderUI();
+  if (hiddenNotices.size) { toast([...hiddenNotices].join(' ')); hiddenNotices.clear(); }
 }
 
 document.addEventListener('click', event => {
@@ -3290,15 +3358,18 @@ document.addEventListener('keydown', event => {
   else return;
   event.preventDefault(); renderUI();
 });
-document.addEventListener('visibilitychange', async () => {
-  if (!state || !writable || settling) return;
-  if (document.hidden) { hiddenAt = Date.now(); persist(); }
-  else if (hiddenAt) { const elapsed = (Date.now() - hiddenAt) / 1000; hiddenAt = null; try { await settle(elapsed, { activeTab: true }); renderUI(); } catch (err) { toast(err.message); } lastTime = performance.now(); }
+document.addEventListener('visibilitychange', () => {
+  if (!ready || !state || !writable) return;
+  if (document.hidden) markBackgroundCheckpoint(Date.now());
+  else if (resumeRetry) { if (!$('loading').querySelector('.recovery-actions')) offerResumeRetry(); }
+  else if (resumeJob) showBackgroundProgress();
+  else void resumeHiddenProgress();
 });
 window.addEventListener('pagehide', persist);
+
 function frame(now) {
   requestAnimationFrame(frame);
-  if (!ready || !state || document.hidden || settling) { lastTime = now; return; }
+  if (!ready || !state || document.hidden || settling || resumeJob || resumeRetry) { lastTime = now; return; }
   const elapsed = Math.min((now - lastTime) / 1000, 0.5);
   accumulator += elapsed; lastTime = now;
   while (accumulator >= STEP) {
@@ -3470,13 +3541,16 @@ async function enterGame(session) {
     renderer = new Renderer(canvas, sprites); Object.assign(renderer, displaySettings);
     window.__ragnaDebug = { renderer };
     let loaded;
-    try { loaded = loadGame(localStorage, Date.now(), currentKeys); }
+    const loadedAt = Date.now();
+    try { loaded = loadGame(localStorage, loadedAt, currentKeys); }
     catch (err) { failure(err.message, true); return; }
     state = loaded.state;
     renderLoginLoading(loading, {phase:loaded.elapsed>0 ? 'Catching up on your adventure…' : 'Opening the expedition camp…'});
     syncAmbientMap(renderer.mapId);
     await Promise.all([settle(loaded.elapsed), renderer.fieldArt.select(renderer.mapId)]);
-    ready = true; loading.hidden = true; renderUI(); persist(); syncCloudSave(true);
+    ready = true; loading.hidden = true; renderUI();
+    if (document.hidden) markBackgroundCheckpoint(loadedAt); else persist();
+    syncCloudSave(true);
     if (loaded.warning) toast(loaded.warning);
     if (localOnly) toast('Playing from your save on this device. Reload once your account is reachable to sync.');
     lastTime = performance.now(); requestAnimationFrame(frame);
