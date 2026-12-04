@@ -1,3 +1,4 @@
+import { fieldMvpTelegraphContains, fieldMvpCastName } from './field-mvp.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
 import {cardForMonster,encounterCardRate,FIELD_CARDS,fieldCardDropRoll} from './field-card-expansion.js';
 import {cardSignatureBonuses} from './card-tuning.js';
@@ -2726,6 +2727,7 @@ function tickMonster(s, map, m, dt) {
         const spawn = snapToFloor(map.id, m.spawnHome || m.home || m);
         m.x = spawn.x; m.y = spawn.y; m.home = { x: m.x, y: m.y };
         m.hp = monsterMaxHp(m); m.rewarded = false; m.respawn = 0; m.mvpPhase = 'roaming';
+        delete m.mvpUseFollowUp;
         m.mvpParticipants = []; m.targetId = null; m.statuses = {}; m.mvpChase = {};
         delete m.contributors; delete m.mvpTelegraphTimer;
         // A returning MVP starts a fresh, unrewarded attempt rather than
@@ -2939,10 +2941,16 @@ function tickFieldMvpTelegraphs(s, dt) {
     // waiting game; while engaged it settles into a steady cadence.
     const cast = map.telegraph;
     if (cast?.mvpId) {
+      if (enc.pattern.interruptible && mvp.statuses?.stun?.remaining > 0) {
+        map.telegraph = null;
+        mvp.mvpTelegraphTimer = MVP_TELEGRAPH_INTERVAL;
+        effect(s, mapId, mvp.x, mvp.y, `${enc.warning} interrupted`, 'skill');
+        continue;
+      }
       cast.remaining -= dt;
       if (cast.remaining <= 0) {
         const amount = Math.round(MONSTERS[enc.kind].atk * MVP_TELEGRAPH_DAMAGE);
-        const caught = fighters.filter(c => sameFloorRoom(mapId,cast,c) && distance(c, cast) < cast.radius && clearFloorLine(mapId,cast,c));
+        const caught = fighters.filter(c => sameFloorRoom(mapId,cast,c) && fieldMvpTelegraphContains(cast,c) && clearFloorLine(mapId,cast,c));
         for (const c of caught) {
           c.hp = Math.max(0, c.hp - amount);
           recordContribution(mvp, c);
@@ -2951,7 +2959,7 @@ function tickFieldMvpTelegraphs(s, dt) {
         }
         // Standing inside the ring is the mistake; leaving it is the counterplay,
         // so say so in the effect label rather than only in a log line.
-        effect(s, mapId, cast.x, cast.y, caught.length ? `${enc.warning} lands` : 'Evaded', 'danger');
+        effect(s, mapId, cast.x, cast.y, caught.length ? `${fieldMvpCastName(enc, cast)} lands` : 'Evaded', 'danger');
         map.telegraph = null;
       }
       continue;
@@ -2966,8 +2974,14 @@ function tickFieldMvpTelegraphs(s, dt) {
       .map(c => ({ c, moved: chase[c.id] || 0, share: c.hp / Math.max(1, stats(c).hp) }))
       .sort((a, b) => (a.moved - b.moved) || (b.share - a.share))[0].c;
     mvp.mvpChase = {};
-    map.telegraph = { x: target.x, y: target.y, radius: MVP_TELEGRAPH_RADIUS,
-      remaining: MVP_TELEGRAPH_SECONDS, duration: MVP_TELEGRAPH_SECONDS, mvpId: mvp.id };
+    const useFollowUp = Boolean(enc.followUp && mvp.mvpUseFollowUp);
+    const { shape, radius, seconds, innerRadius } = useFollowUp ? enc.followUp : enc.pattern;
+    if (enc.followUp) mvp.mvpUseFollowUp = !useFollowUp;
+    const anchor = shape === 'burst' ? target : mvp;
+    map.telegraph = { x: anchor.x, y: anchor.y, radius, remaining: seconds, duration: seconds, mvpId: mvp.id };
+    if (useFollowUp) map.telegraph.mvpFollowUp = true;
+    if (shape === 'ring') map.telegraph.innerRadius = innerRadius;
+    if (shape === 'cone') map.telegraph.mvpAngle = Math.atan2(target.y - anchor.y, target.x - anchor.x);
     mvp.mvpTelegraphTimer = MVP_TELEGRAPH_INTERVAL;
   }
 }
@@ -3043,7 +3057,7 @@ function suspendFieldMvp(s, map, m) {
   else if (m.respawn > 0) m.mvpPhase = 'cooldown';
   m.mvpParticipants = []; m.targetId = null; m.statuses = {}; m.attackFlash = 0; m.stance = 'idle';
   m.mvpContributors = {}; m.mvpChase = {};
-  delete m.contributors; delete m.threatLock; delete m.mvpTelegraphTimer;
+  delete m.contributors; delete m.threatLock; delete m.mvpTelegraphTimer; delete m.mvpUseFollowUp;
   if (map.telegraph?.mvpId === m.id) map.telegraph = null;
   for (const c of s.characters) if (c.mapId === map.id) {
     delete c.mvpTrackX; delete c.mvpTrackY;

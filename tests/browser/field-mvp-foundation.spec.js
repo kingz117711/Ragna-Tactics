@@ -154,3 +154,28 @@ for (const enc of Object.values(FIELD_MVP_ENCOUNTERS).filter(e => e.id !== 'gold
     expect(errors).toEqual([]);
   });
 }
+
+for (const [id, instruction] of [
+  ['drake', 'Step sideways out of the marked cone'],
+  ['osiris', 'Move into the clear center or beyond the outer ring'],
+  ['darkLord', 'Stun the boss to interrupt'],
+]) {
+  test(`${id} announces the correct counterplay during actual combat`, async ({ page }) => {
+    const enc = FIELD_MVP_ENCOUNTERS[id], game = createGame();
+    const c = game.characters[0];
+    c.level = Math.max(40, MONSTERS[enc.kind].level);
+    c.autoBattle.enabled = false; c.tactics.autoSkill = false;
+    expect(command(game, { type:'deploy', ids:[c.id], mapId:enc.mapId })).toBeNull();
+    const m = createFieldMvpFixture(game, id, { at:setFixturePosition(c) });
+    m.timer = 90;
+    game.maps[enc.mapId].monsters = [m];
+    await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1', raw), encodeSave(game));
+    await page.goto('/');
+    await expect(page.locator('#loading')).toBeHidden({ timeout:20000 });
+    await page.locator('#roster [data-character="c1"]').first().dblclick();
+    await expect(page.locator('#mvp-danger')).toContainText(enc.name);
+    await clickFieldMvp(page, m);
+    await expect(page.locator('#mvp-danger')).toContainText(enc.warning, { timeout:12000 });
+    await expect(page.locator('#mvp-danger')).toContainText(instruction);
+  });
+}

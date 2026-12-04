@@ -23,7 +23,7 @@ export const FIELD_MVP_RESPAWN_SECONDS = 900;
 export const FIELD_MVP_ENCOUNTERS = Object.freeze({
   goldenThiefBug: Object.freeze({
     id: 'goldenThiefBug', name: 'Golden Thief Bug', mapId: 'prontera-culvert-4f',
-    warning: 'Gilded Quake',
+    warning: 'Gilded Quake', pattern: Object.freeze({ shape: 'burst', radius: 4.2, seconds: 2.6 }),
     roMap: 'prt_sewb4', placement: 'exact', element: 'neutral',
     // The normal Culvert species pool already contains `thiefBug`. That is a
     // different species, so it is not a duplicate boss, but the encounter must
@@ -34,7 +34,7 @@ export const FIELD_MVP_ENCOUNTERS = Object.freeze({
   }),
   eddga: Object.freeze({
     id: 'eddga', name: 'Eddga', mapId: 'forest-ridge',
-    warning: 'Tiger Flame',
+    warning: 'Tiger Flame', pattern: Object.freeze({ shape: 'cone', radius: 8, seconds: 2.8 }),
     roMap: 'pay_fild10', placement: 'varies', element: 'fire',
     kind: 'eddgaBoss', artReady: true, sprite: 'eddga', sourceLabel: 'native RO mob atlas',
     // Foothill Bigfoot is retired here, so this encounter inherits the field's
@@ -48,14 +48,14 @@ export const FIELD_MVP_ENCOUNTERS = Object.freeze({
   }),
   drake: Object.freeze({
     id: 'drake', name: 'Drake', mapId: 'sunken-captain',
-    warning: 'Drowned Broadside',
+    warning: 'Drowned Broadside', pattern: Object.freeze({ shape: 'cone', radius: 8.5, seconds: 3 }),
     roMap: 'treasure02', placement: 'exact', element: 'water',
     kind: 'drake', artReady: true, sprite: 'drake', sourceLabel: 'native RO mob atlas',
     notes: 'RO Sunken Ship 2, also Origin\u2019s Sunken Ship. The field keeps Corsair Specter as its token miniboss.',
   }),
   osiris: Object.freeze({
     id: 'osiris', name: 'Osiris', mapId: 'pyramid-dungeon',
-    warning: 'Tomb Seal',
+    warning: 'Tomb Seal', pattern: Object.freeze({ shape: 'ring', radius: 6, seconds: 3, innerRadius: 2.2 }),
     roMap: 'moc_pryd04', placement: 'exact', element: 'ghost',
     kind: 'osirisBoss', artReady: true, sprite: 'osiris',
     sourceLabel: 'Korean client mirror (Althaeas/Data.grf) · osiris',
@@ -63,7 +63,7 @@ export const FIELD_MVP_ENCOUNTERS = Object.freeze({
   }),
   pharaoh: Object.freeze({
     id: 'pharaoh', name: 'Pharaoh', mapId: 'sphinx-sanctum',
-    warning: 'Scarab Eclipse',
+    warning: 'Scarab Eclipse', pattern: Object.freeze({ shape: 'ring', radius: 6.5, seconds: 3, innerRadius: 2.4 }),
     roMap: 'in_sphinx5', placement: 'exact', element: 'undead',
     kind: 'pharaohBoss', artReady: true, sprite: 'pharaoh',
     sourceLabel: 'Korean client mirror (Althaeas/Data.grf) · pharaoh',
@@ -71,7 +71,7 @@ export const FIELD_MVP_ENCOUNTERS = Object.freeze({
   }),
   orcLord: Object.freeze({
     id: 'orcLord', name: 'Orc Lord', mapId: 'orc-village',
-    warning: 'Warlord Stomp',
+    warning: 'Warlord Stomp', pattern: Object.freeze({ shape: 'burst', radius: 5, seconds: 2.8 }),
     roMap: 'gef_fild10', placement: 'exact', element: 'earth',
     kind: 'orcLordBoss', artReady: true, sprite: 'orc_lord',
     sourceLabel: 'Korean client mirror (Althaeas/Data.grf) · orc_lord',
@@ -79,21 +79,21 @@ export const FIELD_MVP_ENCOUNTERS = Object.freeze({
   }),
   darkLord: Object.freeze({
     id: 'darkLord', name: 'Dark Lord', mapId: 'glast-churchyard',
-    warning: 'Gravefire',
+    warning: 'Gravefire', pattern: Object.freeze({ shape: 'burst', radius: 4.8, seconds: 3.2, interruptible: true }),
     roMap: 'gl_chyard', placement: 'exact', element: 'undead',
     kind: 'darkLord', artReady: true, sprite: '1272', sourceLabel: 'native RO mob atlas',
     notes: 'Churchyard, not gl_church. The field keeps Churchyard Wraith as its token miniboss.',
   }),
   ifrit: Object.freeze({
     id: 'ifrit', name: 'Ifrit', mapId: 'thor-volcano',
-    warning: 'Magma Eruption',
+    warning: 'Magma Eruption', pattern: Object.freeze({ shape: 'burst', radius: 5.2, seconds: 2.8 }),
     roMap: 'thor_v03', placement: 'exact', element: 'fire',
     kind: 'ifrit', artReady: true, sprite: '1832', sourceLabel: 'native RO mob atlas',
     notes: 'Thor Volcano 3. The field keeps Volcano Salamander as its token miniboss.',
   }),
   detardeurus: Object.freeze({
     id: 'detardeurus', name: 'Detardeurus', mapId: 'abyss-lake',
-    warning: 'Abyssal Breaker',
+    warning: 'Abyssal Breaker', pattern: Object.freeze({ shape: 'cone', radius: 9, seconds: 3.2 }),
     roMap: 'abyss_03', placement: 'exact', element: 'water',
     kind: 'detaleBoss', artReady: true, sprite: 'detale',
     sourceLabel: 'Korean client mirror (Althaeas/Data.grf) · detale',
@@ -101,12 +101,28 @@ export const FIELD_MVP_ENCOUNTERS = Object.freeze({
   }),
   gloomUnderNight: Object.freeze({
     id: 'gloomUnderNight', name: 'Gloom Under Night', mapId: 'rachel-inner',
-    warning: 'Nightfall',
+    warning: 'Nightfall', pattern: Object.freeze({ shape: 'ring', radius: 7, seconds: 3.3, innerRadius: 2.5 }),
+    followUp: Object.freeze({ warning: 'Blackout', shape: 'burst', radius: 5.1, seconds: 2.9 }),
     roMap: 'ra_san05', placement: 'exact', element: 'shadow',
     kind: 'gloomUnderNight', artReady: true, sprite: 'gloom', sourceLabel: 'native RO mob atlas',
     notes: 'Rachel Sanctuary 5. The field keeps Chancel Sentinel as its token miniboss.',
   }),
 });
+
+// The same world-space wedge is used by combat and the renderer. No tracking
+// during wind-up: the marked direction is committed when the cast begins.
+export const FIELD_MVP_CONE_HALF_ANGLE = Math.PI / 4;
+export function fieldMvpCastName(enc, cast) {
+  return enc.followUp && cast.mvpFollowUp ? enc.followUp.warning : enc.warning;
+}
+export function fieldMvpTelegraphContains(cast, point) {
+  const dx = point.x - cast.x, dy = point.y - cast.y;
+  const distance = Math.hypot(dx, dy);
+  if (distance >= cast.radius || distance < (cast.innerRadius || 0)) return false;
+  if (!Number.isFinite(cast.mvpAngle)) return true;
+  const theta = Math.atan2(dy, dx) - cast.mvpAngle;
+  return distance < 1e-8 || Math.abs(Math.atan2(Math.sin(theta), Math.cos(theta))) <= FIELD_MVP_CONE_HALF_ANGLE;
+}
 
 export const FIELD_MVP_IDS = Object.freeze(Object.keys(FIELD_MVP_ENCOUNTERS));
 

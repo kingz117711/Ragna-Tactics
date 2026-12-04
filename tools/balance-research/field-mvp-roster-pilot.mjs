@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { createGame, command, prepareFieldMvpRollout, tick, stats, autoAllocationPlan } from '../../src/sim.js';
 import { defaultSkills, MAPS, MONSTERS, monsterMaxHp, STEP } from '../../src/data.js';
-import { FIELD_MVP_ENCOUNTERS } from '../../src/field-mvp.js';
+import { FIELD_MVP_ENCOUNTERS, fieldMvpTelegraphContains } from '../../src/field-mvp.js';
 import { snapToFloor } from '../../src/dungeon-navigation.js';
 
 const selected = new Set((process.env.MVPS || '').split(',').filter(Boolean));
@@ -49,11 +49,12 @@ for (const { id, mapId, kind } of Object.values(FIELD_MVP_ENCOUNTERS)) {
           rings++;
           if (!dodge) continue;
           for (const c of chars.filter(c => c.mapId === mapId && c.hp > 0)) {
-            if (Math.hypot(c.x - cast.x, c.y - cast.y) >= cast.radius) continue;
-            const candidates = Array.from({ length: 12 }, (_, i) => {
-              const a = i * Math.PI / 6;
-              return snapToFloor(mapId, { x: cast.x + Math.cos(a) * (cast.radius + 2), y: cast.y + Math.sin(a) * (cast.radius + 2) });
-            }).filter(p => Math.hypot(p.x - cast.x, p.y - cast.y) > cast.radius + 0.3);
+            if (!fieldMvpTelegraphContains(cast, c)) continue;
+            const candidates = [snapToFloor(mapId, cast), ...[2.5, 4, 6, cast.radius + 2].flatMap(distance =>
+              Array.from({ length: 12 }, (_, i) => {
+                const a = i * Math.PI / 6;
+                return snapToFloor(mapId, { x: c.x + Math.cos(a) * distance, y: c.y + Math.sin(a) * distance });
+              }))].filter(p => !fieldMvpTelegraphContains(cast, p));
             candidates.sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
             if (candidates.length && !command(s, { type: 'move', ids: [c.id], point: candidates[0] })) {
               moving.add(c.id); moves++;

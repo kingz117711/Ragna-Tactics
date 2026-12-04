@@ -1,3 +1,4 @@
+import { FIELD_MVP_CONE_HALF_ANGLE } from './field-mvp.js';
 import {pickCombatActors} from './combat-picking.js';
 import {pronteraVisualProfile,foregroundOpacity,pronteraFightSightlines,actorOcclusionRect,stepForegroundOpacity} from './prontera-visuals.js';
 import { TerrainSurface } from './terrain-mesh.js';
@@ -628,9 +629,22 @@ export class Renderer {
       ctx.beginPath();
       ctx.arc(0, 0, telegraph.radius, 0, Math.PI * 2);
       if (telegraph.innerRadius) { ctx.moveTo(telegraph.innerRadius, 0); ctx.arc(0, 0, telegraph.innerRadius, 0, Math.PI * 2, true); }
+      if (Number.isFinite(telegraph.mvpAngle)) {
+        // Project each world point; the camera and actual walkable floor own the angle.
+        ctx.restore();
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        for (let i = 0; i <= 20; i++) {
+          const a = telegraph.mvpAngle + FIELD_MVP_CONE_HALF_ANGLE * (i / 10 - 1);
+          const q = this.surface(telegraph.x + Math.cos(a) * telegraph.radius, telegraph.y + Math.sin(a) * telegraph.radius);
+          ctx.lineTo(q.x, q.y);
+        }
+        ctx.closePath();
+      }
       ctx.fillStyle = telegraph.markedId ? 'rgba(111,205,224,.35)' : `rgba(246,96,78,${pulse + 0.12})`;
       ctx.fill('evenodd');
-      ctx.lineWidth = 0.1 / z;
+      ctx.lineWidth = (Number.isFinite(telegraph.mvpAngle) ? 2.2 : 0.1) / z;
       ctx.strokeStyle = telegraph.markedId ? '#c5f6ff' : '#ffd3ab';
       ctx.stroke();
       ctx.restore();

@@ -48,3 +48,31 @@ expeditions are not withdrawn.
    agreed card rates until a replacement is explicitly chosen.
 3. Only then calibrate the level 1–150 EXP curve to 168 credited hours.
    Pyramid 1F remains diagnostic evidence only and has not been retuned.
+
+## Tactical skill follow-up
+
+The [original balance roadmap](BUILD-ROADMAP.md#remaining-in-dependency-order) specifies
+readable attacks with a response beyond ordinary attacks and HP scaling.
+This pass keeps the baseline damage formula but adds locked attack geometry,
+skill-specific escape instructions, and an interruption opportunity.
+
+| MVP | Signature | Response |
+| --- | --- | --- |
+| Golden Thief Bug | Gilded Quake | Leave the marked ground. |
+| Eddga | Tiger Flame | Step sideways/out of the locked frontal cone. |
+| Drake | Drowned Broadside | Dodge the ship-deck cone; walls block the hit. |
+| Osiris | Tomb Seal | Take the safe center or move outside the outer ring. |
+| Pharaoh | Scarab Eclipse | Take the clear center or move beyond the wider ring. |
+| Orc Lord | Warlord Stomp | Step out of the wider ground burst. |
+| Dark Lord | Gravefire | Stun to interrupt, or move out of the cast circle. |
+| Ifrit | Magma Eruption | Move off the marked ground; the cast does not follow you. |
+| Detardeurus | Abyssal Breaker | Move out of the locked frontal cone. |
+| Gloom Under Night | Nightfall / Blackout | Alternate inside/outside ring positioning with leaving a marked burst. |
+
+The visual shapes and actual damage checks share the same geometry. Tests
+check the safe center and cone flank, saving and reloading a committed cast,
+alternation, stun interruption, and the browser's cue in real fights. These
+moves are Ragna Tactics encounter designs, not claims of retail Ragnarok
+boss behavior. The upcoming stats pass will test whether enough builds
+actually need to respond; one successful synthetic fight is not approval of
+difficulty, drops or EXP.

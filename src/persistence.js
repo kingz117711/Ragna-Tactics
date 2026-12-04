@@ -288,6 +288,12 @@ export function validateState(s) {
     // real enemy on this map or a reloaded save could resolve a cast against
     // nothing (or against an unrelated monster).
     if (m.telegraph?.mvpId !== undefined) valid(m.monsters.some(e => e.id === m.telegraph.mvpId && e.isFieldMvp));
+    if (m.telegraph?.mvpFollowUp !== undefined) valid(m.telegraph.mvpId
+      && fieldMvpForMap(key)?.followUp && m.telegraph.mvpFollowUp === true
+      && m.telegraph.innerRadius === undefined && m.telegraph.mvpAngle === undefined);
+    if (m.telegraph?.mvpAngle !== undefined) valid(m.telegraph.mvpId
+      && fieldMvpForMap(key)?.pattern.shape === 'cone'
+      && finite(m.telegraph.mvpAngle, -Math.PI, Math.PI) && m.telegraph.innerRadius === undefined);
     if (m.telegraph?.innerRadius !== undefined) valid(finite(m.telegraph.innerRadius, 0, m.telegraph.radius));
     const huntSlots=new Set();
     for (const enemy of m.monsters) {
@@ -313,6 +319,8 @@ export function validateState(s) {
       for (const [status, record] of Object.entries(enemy.statuses)) valid(own(STATUS, status) && record && finite(record.remaining, 0, 30) && finite(record.potency, 0, 100) && ids.has(record.sourceId));
       valid((enemy.isElite === undefined || typeof enemy.isElite === 'boolean') && (enemy.isMiniBoss === undefined || typeof enemy.isMiniBoss === 'boolean'));
       valid(enemy.isFieldMvp === undefined || enemy.isFieldMvp === true);
+      valid(enemy.mvpUseFollowUp === undefined || (enemy.isFieldMvp
+        && fieldMvpForMap(key)?.followUp && typeof enemy.mvpUseFollowUp === 'boolean'));
       valid(enemy.mvpRolloutManaged === undefined || (enemy.isFieldMvp && enemy.mvpRolloutManaged === true));
       if (enemy.isFieldMvp) {
         const enc = fieldMvpForMap(key);

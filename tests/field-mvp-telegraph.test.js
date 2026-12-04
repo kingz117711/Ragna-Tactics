@@ -5,7 +5,7 @@ import {
   MVP_TELEGRAPH_DAMAGE, MVP_TELEGRAPH_SECONDS,
 } from '../src/sim.js';
 import { MONSTERS } from '../src/data.js';
-import { FIELD_MVP_ENCOUNTERS } from '../src/field-mvp.js';
+import { FIELD_MVP_ENCOUNTERS, fieldMvpTelegraphContains } from '../src/field-mvp.js';
 import { onFloor, sameFloorRoom, clearFloorLine } from '../src/dungeon-navigation.js';
 
 // Field MVP telegraphs: the counterplay the activation memo said was missing.
@@ -171,4 +171,62 @@ test('Drake’s ground warning does not damage through a solid divider on the sa
   assert.ok(a.hp < hpA, 'the ground attack lands on the open side');
   assert.equal(b.hp, hpB, 'the divider shields the other participant');
   assert.ok(s.effects.some(e => e.text === 'Drowned Broadside lands'));
+});
+
+test('a committed cone hits forward, not behind or to the flank', () => {
+  const cast = { x: 0, y: 0, radius: 8, mvpAngle: Math.PI / 2 };
+  assert.equal(fieldMvpTelegraphContains(cast, { x: 0, y: 5 }), true);
+  assert.equal(fieldMvpTelegraphContains(cast, { x: 0, y: -5 }), false);
+  assert.equal(fieldMvpTelegraphContains(cast, { x: 5, y: 0 }), false);
+  assert.equal(fieldMvpTelegraphContains(cast, { x: 0, y: 8 }), false);
+});
+
+test('an annular attack leaves actual safe ground both in its center and outside', () => {
+  const cast = { x: 0, y: 0, radius: 7, innerRadius: 2.5 };
+  assert.equal(fieldMvpTelegraphContains(cast, { x: 0, y: 0 }), false);
+  assert.equal(fieldMvpTelegraphContains(cast, { x: 0, y: 4 }), true);
+  assert.equal(fieldMvpTelegraphContains(cast, { x: 0, y: 7 }), false);
+});
+
+for (const id of ['drake', 'osiris', 'darkLord']) {
+  test(`${id} uses its configured shape and saves the cast without changing the geometry`, async () => {
+    const { encodeSave, decodeSave } = await import('../src/persistence.js');
+    const enc = FIELD_MVP_ENCOUNTERS[id];
+    const { s, a, b, map } = engagedParty(90, enc.mapId);
+    const boss = createFieldMvpFixture(s, id, { at: a });
+    map.monsters = [boss];
+    assert.equal(command(s, { type: 'focus', ids: [a.id, b.id], targetId: boss.id }), null);
+    const cast = untilTelegraph(s, map)?.cast;
+    assert.ok(cast);
+    assert.equal(cast.radius, enc.pattern.radius);
+    assert.equal(cast.duration, enc.pattern.seconds);
+    assert.equal(Number.isFinite(cast.mvpAngle), enc.pattern.shape === 'cone');
+    assert.equal(cast.innerRadius, enc.pattern.innerRadius);
+    assert.deepEqual(decodeSave(encodeSave(s)).state.maps[map.id].telegraph, cast);
+
+    const hp = a.hp;
+    if (enc.pattern.interruptible) {
+      boss.statuses.stun = { remaining: 1, potency: 0, sourceId: a.id };
+      advance(s, 0.1, { effects: true });
+      assert.equal(map.telegraph, null);
+      assert.ok(a.hp >= hp);
+      assert.ok(s.effects.some(e => e.text === 'Gravefire interrupted'));
+    }
+  });
+}
+
+test('Gloom alternates a safe-center ring with a burst that forces leaving the mark', () => {
+  const enc = FIELD_MVP_ENCOUNTERS.gloomUnderNight;
+  const { s, a, b, map } = engagedParty(126, enc.mapId);
+  const boss = createFieldMvpFixture(s, enc.id, { at: a });
+  map.monsters = [boss]; boss.timer = 90;
+  assert.equal(command(s, { type: 'focus', ids: [a.id, b.id], targetId: boss.id }), null);
+  const first = untilTelegraph(s, map)?.cast;
+  assert.ok(first?.innerRadius > 0);
+  assert.equal(first.mvpFollowUp, undefined);
+  advance(s, 4, { effects: false });
+  const second = untilTelegraph(s, map)?.cast;
+  assert.equal(second?.mvpFollowUp, true);
+  assert.equal(second.innerRadius, undefined);
+  assert.equal(second.radius, enc.followUp.radius);
 });

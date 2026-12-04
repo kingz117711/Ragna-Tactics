@@ -9,7 +9,7 @@ import {codexIndexMarkup, mountCodexIndex} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { petName, petSanctuaryMarkup } from './pets-ui.js';
-import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP, fieldMvpForMap } from './field-mvp.js';
+import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP, fieldMvpForMap, fieldMvpCastName } from './field-mvp.js';
 import { tokenExchangeBoard, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 import { fieldMvpRewardCooldownRemaining } from './field-mvp-rewards.js';
 
@@ -595,8 +595,12 @@ function renderFieldMvpDanger(mapId) {
   // The wind-up is the only thing in this fight that can actually kill a party,
   // so it takes over the banner while it is live. The zone itself is drawn on the
   // field by the renderer; this is the instruction.
+  const avoid = cast && Number.isFinite(cast.mvpAngle) ? 'Step sideways out of the marked cone.'
+    : cast?.innerRadius ? 'Move into the clear center or beyond the outer ring.'
+    : danger.enc.pattern.interruptible ? 'Stun the boss to interrupt, or move out of the marked circle.'
+    : 'Move your joined adventurers out of the ring.';
   const copy = cast
-    ? `<strong>${esc(danger.enc.warning)} · ${esc(danger.enc.name)}</strong><span>Move your joined adventurers out of the ring. <span aria-hidden="true" data-mvp-countdown></span></span>`
+    ? `<strong>${esc(fieldMvpCastName(danger.enc, cast))} · ${esc(danger.enc.name)}</strong><span>${avoid} <span aria-hidden="true" data-mvp-countdown></span></span>`
     : danger.defeated
     ? `<strong>${esc(danger.enc.name)} is down</strong><span>Field farming is open. <span aria-hidden="true" data-mvp-countdown></span></span>`
     : danger.engaged
