@@ -23,3 +23,14 @@ test('a player can read the Battle Priest guide without switching builds',async 
   await expect(guide).toContainText('Starter training order');
   expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).state.characters[0].buildId,key)).toBe('ab-exorcist');
 });
+
+test('read-only class guide preview opens without signing in or changing a save',async ({page})=>{
+  await page.goto('/src/class-build-guide.html?job=archBishop');
+  await expect(page.getByRole('heading',{name:'Class build guides'})).toBeVisible();
+  const card=page.locator('.build-guide-card:has([data-build="ab-duple"])');
+  await card.locator('summary').click();
+  await expect(card.locator('.build-guide-details')).toContainText('Duple Light');
+  await page.getByLabel('Character class').selectOption('warlock');
+  await expect(page.locator('[data-build="wl-tetra"]')).toBeVisible();
+  expect(await page.evaluate(()=>Object.keys(localStorage).length)).toBe(0);
+});

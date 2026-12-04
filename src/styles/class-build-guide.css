@@ -1,0 +1,24 @@
+body.class-build-guide-page {
+  height: auto;
+  min-height: 100dvh;
+  overflow: auto;
+}
+.class-build-guide-page main {
+  width: min(100% - 2rem, 960px);
+  margin: 2rem auto;
+}
+.class-build-guide-page h1 { margin: .25em 0; }
+.class-build-guide-page header > p:last-child { max-width: 66ch; }
+.class-build-toolbar {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 1.4rem 0;
+}
+.class-build-toolbar label { display: grid; gap: .25rem; }
+.class-build-toolbar select { min-width: 12rem; padding: .45rem; }
+.class-build-guide-page .build-cards { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.class-build-guide-page .build-card { cursor: default; }
+.class-build-guide-page .build-guide-details { white-space: normal; }
