@@ -1931,6 +1931,34 @@
    "blob": "13706ed73633cac0ae78b01d0017d11e03cfe978",
    "sha256": "54bde9b9858a62d377c91ed3a9fec4a65bd0101d5a8e77d3d104472047663bda",
    "bytes": 7215
+  },
+  "weapon/\uc5b4\uc138\uc2e0_\ub0a8_\uce74\ud0c0\ub974_\uce74\ud0c0\ub974.spr": {
+   "repo": "linhan85/rAthenaCN_LeeClient",
+   "path": "data/sprite/\u7262\u57c3\u7ec3/\u7ee2\u6280\u811a/\u7ee2\u6280\u811a_\u5de2_\u58a8\u9e25\u798f_\u58a8\u9e25\u798f.spr",
+   "blob": "e0592657dcc76764d780acb746bc22b4c83bf8cf",
+   "sha256": "de029afc45fb2dd587b9d928cb2df5d1e5c6a61ebd000941c0b2e03d47f7ed86",
+   "bytes": 7196
+  },
+  "weapon/\uc5b4\uc138\uc2e0_\ub0a8_\uce74\ud0c0\ub974_\uce74\ud0c0\ub974.act": {
+   "repo": "linhan85/rAthenaCN_LeeClient",
+   "path": "data/sprite/\u7262\u57c3\u7ec3/\u7ee2\u6280\u811a/\u7ee2\u6280\u811a_\u5de2_\u58a8\u9e25\u798f_\u58a8\u9e25\u798f.act",
+   "blob": "f5d243f3ad0741ea1eb82eb2a95692b80fc5733f",
+   "sha256": "a9717848de0147918af1a9db520476b4a2869c71f9f47caf3dd0c719b4e81231",
+   "bytes": 37332
+  },
+  "weapon/\uc5b4\uc138\uc2e0_\uc5ec_\uce74\ud0c0\ub974_\uce74\ud0c0\ub974.spr": {
+   "repo": "linhan85/rAthenaCN_LeeClient",
+   "path": "data/sprite/\u7262\u57c3\u7ec3/\u7ee2\u6280\u811a/\u7ee2\u6280\u811a_\u54af_\u58a8\u9e25\u798f_\u58a8\u9e25\u798f.spr",
+   "blob": "708aec7e192cf8692dce050bcb66c0229ced3652",
+   "sha256": "f0a3ebc43d1f400aa8ad3cd36c5c56f393c99c85b17055b9da9de14d19c3226c",
+   "bytes": 12974
+  },
+  "weapon/\uc5b4\uc138\uc2e0_\uc5ec_\uce74\ud0c0\ub974_\uce74\ud0c0\ub974.act": {
+   "repo": "linhan85/rAthenaCN_LeeClient",
+   "path": "data/sprite/\u7262\u57c3\u7ec3/\u7ee2\u6280\u811a/\u7ee2\u6280\u811a_\u54af_\u58a8\u9e25\u798f_\u58a8\u9e25\u798f.act",
+   "blob": "de396e99d5fc0dc7e2ad7aee4d67576967069380",
+   "sha256": "c58cc1606b7138aadd19c9ad2a77f5c2a791e651ad1ff69a277f0a3393502c7c",
+   "bytes": 37332
   }
  },
  "outputs": {
@@ -2338,7 +2366,11 @@
   "poses-b467d1f3250c1daed018.json": "b467d1f3250c1daed018b34e66883ec6658ae7f1f47fcea6a27e35a265a59cfe",
   "atlas-5303cd69aabed14e80cc.png": "5303cd69aabed14e80cc17f6a3ba6604fe2bbbb6d2e08f1625d16eeb910dcef4",
   "poses-737371fb70dc236ab744.json": "737371fb70dc236ab744680a4fb03b0010325686ed79897ac3a5753dbb4c16e9",
-  "atlas-3eed1bd06e96795e1596.png": "3eed1bd06e96795e1596e11607850a8a4b5320b84fe5102d63df7384a8c547f5"
+  "atlas-3eed1bd06e96795e1596.png": "3eed1bd06e96795e1596e11607850a8a4b5320b84fe5102d63df7384a8c547f5",
+  "poses-d382bb95f0f26f53ec42.json": "d382bb95f0f26f53ec42cf343d57d86231bd34098f6d331db8386e4d2a2c82c1",
+  "atlas-01d653d4bd35b6aae976.png": "01d653d4bd35b6aae976aba43f3b99a108e5946bb5f0f8d241401656196ec6d0",
+  "poses-1522d2c0a0c02c252f6d.json": "1522d2c0a0c02c252f6d83e7d2945bf256f0e303a84a29b13fd2490dcd070083",
+  "atlas-4875a23d80ff4bfa9ffc.png": "4875a23d80ff4bfa9ffc9ac95070c34eb78940107b0e4e1f0d30e93d58ca8d2a"
  },
  "note": "Native Ragnarok Online client files, decoded and composited as the client does. Reuse does not grant ownership of the underlying artwork.",
  "repository": "devilm/costume-ro",
@@ -3089,14 +3121,6 @@
    "meta": "poses-291ad2326d97dd3b4ee1.json",
    "image": "atlas-44de099773778ba190c2.png"
   },
-  "weapon-4049-f-mace": {
-   "meta": "poses-ef0eef6540c50347c09c.json",
-   "image": "atlas-bd2249f61bf1c3a9455a.png"
-  },
-  "weapon-4049-m-mace": {
-   "meta": "poses-1c122a0c33384eb9bcad.json",
-   "image": "atlas-44de099773778ba190c2.png"
-  },
   "weapon-4054-f-axe": {
    "meta": "poses-2c1677b5e0ca395be61c.json",
    "image": "atlas-e279ccb12d4db0d5b3fa.png"
@@ -3488,6 +3512,14 @@
   "weapon-4240-m-mace": {
    "meta": "poses-6bdd4247a4b213624622.json",
    "image": "atlas-44de099773778ba190c2.png"
+  },
+  "weapon-4059-m-katar": {
+   "meta": "poses-d382bb95f0f26f53ec42.json",
+   "image": "atlas-01d653d4bd35b6aae976.png"
+  },
+  "weapon-4059-f-katar": {
+   "meta": "poses-1522d2c0a0c02c252f6d.json",
+   "image": "atlas-4875a23d80ff4bfa9ffc.png"
   }
  }
 }

@@ -12,6 +12,7 @@ test('Throw Stone reuses the archive-verified rock and shows damage as the 200 m
   const hit=r.events.find(e=>e.kind==='skill-hit'||e.kind==='skill-critical');
   assert.equal(nativeSkill('th_throw_stone').book,'stone-native');
   assert.equal(cast.nativeFx.duration,.2);
+  assert.ok(cast.nativeFx.x-cast.nativeFx.from.x>=3, 'casts from beyond dagger range');
   assert.equal(hit.at-cast.at,.2);
   assert.equal(r.damage,Number(hit.text));
   assert.equal(hasOriginalCombatAudio('th_throw_stone'),false);

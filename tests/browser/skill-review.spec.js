@@ -40,7 +40,7 @@ test('routed audio fetch is opt-in and no account API is accessed',async({page})
 test('approved custom look and audio play on mobile without labeling the route as original',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto('/src/skill-review.html?job=assassin&skill=meteor_assault');
-  await expect(page.locator('#review-name')).toHaveText('Meteor Assault');
+  await expect(page.locator('#review-name')).toHaveText('Meteor Knee');
   await expect(page.locator('#review-coverage')).toContainText('Custom art');
   await expect(page.locator('#review-coverage')).toContainText('Custom sound');
   const canvas=page.locator('#review-stage');
@@ -87,4 +87,12 @@ test('Thief replays Hiding state and opts in to Blind status audio without adver
   await status;
   await expect(page.locator('#review-feedback')).toContainText('343 actual target HP removed.');
   expect(errors).toEqual([]);
+});
+
+test('the quick review distinguishes classic Meteor Assault from the custom Meteor Knee', async({page})=>{
+  await page.goto('/src/skill-review.html?job=assassin&skill=meteor_assault');
+  await expect(page.locator('#review-name')).toHaveText('Meteor Knee');
+  await page.getByRole('button',{name:'Classic Meteor Assault',exact:true}).click();
+  await expect(page.locator('#review-name')).toHaveText('Meteor Assault');
+  await expect(page.locator('#review-coverage')).toContainText('Original');
 });

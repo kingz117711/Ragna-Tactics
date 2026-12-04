@@ -56,6 +56,98 @@
           "sha256": "8de02b554a4f618376377cfedbbf16d4050228ffd356577ffd46e7708b3971c6"
         }
       }
+    },
+    "ranger": {
+      "path": "/assets/ro-companions/ranger-falcon.webp",
+      "sha256": "9133ec6d5a637abcd085123c3df3c1161359d2ff89006f346dfd654767da1a66",
+      "idleFrameDelayMs": [
+        100,
+        100,
+        100,
+        225,
+        100,
+        225,
+        100,
+        100
+      ],
+      "idleFrames": 8,
+      "glideRow": 8,
+      "sources": {
+        "spr": {
+          "url": "https://raw.githubusercontent.com/linhan85/rAthenaCN_LeeClient/bc268afe2d9686a8d61c87d1821e0c75d1b6431d/data/sprite/%E6%8D%9E%E8%92%B2%E9%A3%98/owl.spr",
+          "sha256": "b447d7808d17b92e9a72f98a5c031e59508f026db88e90026d7e774bbb154a1b"
+        },
+        "act": {
+          "url": "https://raw.githubusercontent.com/linhan85/rAthenaCN_LeeClient/bc268afe2d9686a8d61c87d1821e0c75d1b6431d/data/sprite/%E6%8D%9E%E8%92%B2%E9%A3%98/owl.act",
+          "sha256": "e7db2292f526f9a9baf5896c7aeb69b56ac2f018c1564cf4e6ec761a1cf1b6ff"
+        }
+      }
+    },
+    "ranger-warg": {
+      "path": "/assets/ro-companions/ranger-warg.webp",
+      "sha256": "efdbad0c5308e008fa0547c079cafd75c1c4eac904865efb5070cb4987447e39",
+      "cell": [
+        240,
+        136
+      ],
+      "origin": [
+        120,
+        122
+      ],
+      "motions": {
+        "idle": {
+          "row": 0,
+          "frames": 6,
+          "frameDelayMs": [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200
+          ]
+        },
+        "walk": {
+          "row": 6,
+          "frames": 6,
+          "frameDelayMs": [
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200,
+            200
+          ]
+        },
+        "attack": {
+          "row": 12,
+          "frames": 10,
+          "frameDelayMs": [
+            200,
+            200,
+            100,
+            100,
+            100,
+            100,
+            200,
+            200
+          ]
+        }
+      },
+      "sources": {
+        "spr": {
+          "url": "https://raw.githubusercontent.com/linhan85/rAthenaCN_LeeClient/bc268afe2d9686a8d61c87d1821e0c75d1b6431d/data/sprite/%E9%98%81%E8%83%B6%E7%A3%90/%E5%86%B5%E5%BC%8A.spr",
+          "sha256": "939b2c8b2e96ac5d2a475c4cce0d3f129764426bea163f18c51b6e12104feaae"
+        },
+        "act": {
+          "url": "https://raw.githubusercontent.com/linhan85/rAthenaCN_LeeClient/bc268afe2d9686a8d61c87d1821e0c75d1b6431d/data/sprite/%E9%98%81%E8%83%B6%E7%A3%90/%E5%86%B5%E5%BC%8A.act",
+          "sha256": "c3a3930ad716bcb8392128e280ba0b1e810fb8ddb80bc10ca90c53a61a25d5d2"
+        }
+      }
     }
   }
 }

@@ -36,7 +36,7 @@ const TRAINING_FAMILY = {
       assassin:'katar', thief:'dagger', knight:'sword', swordsman:'sword',
       crusader:'sword', merchant:'axe', blacksmith:'axe', alchemist:'axe',
       gunslinger:'gun', rebellion:'gun', ninja:'dagger', kagerou:'dagger', oboro:'dagger',
-      novice:'dagger', superNovice:'dagger', monk:'knuckle', soulLinker:'mace', soulReaper:'mace',
+      novice:'dagger', superNovice:'dagger', monk:'knuckle', soulReaper:'mace',
     };
 export function weaponFamily(kind) { return WEAPON_FAMILIES[kind] || null; }
 // Which baked attack motion a body swings with. The class pack exports one route set per

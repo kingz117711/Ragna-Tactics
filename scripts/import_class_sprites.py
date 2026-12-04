@@ -461,13 +461,13 @@ WEAPON_BORROW = {
     '팔라딘': '크루세이더', '프로페서': '세이지', '크리에이터': '연금술사', '챔피온': '몽크',
     '스토커': '로그', '쉐도우체이서': '로그', '클라운': '바드', '집시': '무희',
     '민스트럴': '바드', '원더러': '무희', '권성': '태권소년', '성제': '태권소년',
-    '소울리퍼': '소울링커', '레인져': '헌터',
+    '소울리퍼': '태권소년', '레인져': '헌터',
     # Third jobs keep the same weapon family in the client; their bodies ship no weapon
     # art of their own, so they hold the second job's kit rather than going empty-handed.
     '가드': '크루세이더', '로얄가드': '크루세이더', '룬나이트': '기사',
     '소서러': '세이지', '워록': '마법사', '제네릭': '연금술사', '슈라': '몽크',
     '쉐도우체이서': '로그', '길로틴크로스': '어세신', '아크비숍': '프리스트',
-    '미케닉': '제철공', '소울링커': '태권소년', 'kagerou': '닌자', 'oboro': '닌자',
+    '미케닉': '제철공', 'kagerou': '닌자', 'oboro': '닌자',
     '리벨리온': '건너',
 }
 # Bodies whose weapon set ships for one gender only, and take the other kit for the rest.
@@ -670,9 +670,13 @@ def build_weapon(body_job, sprite_stem, sex, attack):
         for index, frame in enumerate(frames):
             base = ro_sprite.anchor_of(frame)
             weapon_frame = weapon_frames[min(index, len(weapon_frames) - 1)]
-            box = paint(weapon_frame, held[1], held[2],
-                        (base[0] - ro_sprite.anchor_of(weapon_frame)[0],
-                         base[1] - ro_sprite.anchor_of(weapon_frame)[1]))
+            # Verified original weapon ACT coordinates can be relative to the
+            # entity origin. They must not receive the offset for hats/hair.
+            # See roBrowserLegacy EntityRender.js (weapon is rendered as main).
+            attach = (0, 0) if record.get('origin') == 'entity' else (
+                base[0] - ro_sprite.anchor_of(weapon_frame)[0],
+                base[1] - ro_sprite.anchor_of(weapon_frame)[1])
+            box = paint(weapon_frame, held[1], held[2], attach)
             built.append([(atlas.add(box[0]), box[1], box[2], z['weapon'], 'weapon')] if box else [])
         actions[route] = {'delay': delay, 'frames': built}
     meta, sheet = finish(atlas, actions)
@@ -825,10 +829,54 @@ def repair_empty_weapons():
     return 0
 
 
+
+def add_verified_weapon_sets():
+    """Add explicitly visual-checked client weapon families to existing bodies."""
+    index, manifest, pins = read_json(INDEX), read_json(MANIFEST), weapon_pins_table()
+    additions = [('4059', sex, 'katar', f'어세신_{SEX_DIR[sex]}_카타르_카타르')
+                 for sex in ('m', 'f')]
+    records = {}
+    for job, sex, _, stem in additions:
+        body = f'body/{job}_{sex}.act'
+        records[body] = {**manifest['files'][body], 'ref': manifest['commit'], 'name': body}
+        for ext, source in pins[stem]['files'].items():
+            key = f'weapon/{stem}.{ext}'
+            records[key] = {**source, 'name':key}
+    ensure(list(records.values()))
+    for name, record in records.items():
+        raw = (CACHE / name).read_bytes()
+        if digest(raw) != record['sha256'] or len(raw) != record['bytes']:
+            raise ValueError(f"Source failed checksum verification: {name}")
+        manifest['files'][name] = {k:record[k] for k in ('repo', 'path', 'blob', 'sha256', 'bytes')}
+    files = {}
+    for job, sex, family, stem in additions:
+        key = f'weapon-{job}-{sex}-{family}'
+        body = index['classWardrobe'][f'base-{job}-{sex}']
+        body_routes = read_json(OUT / body['meta'])['actions']
+        meta, sheet = build_weapon(job, stem, sex, FAMILY_ATTACK[family])
+        assert all(any(meta['poses'][i] for i in a['frames']) for a in meta['actions'].values()), key
+        assert all(name in body_routes and len(a['frames']) == len(body_routes[name]['frames'])
+                   and a['delay'] == body_routes[name]['delay'] for name, a in meta['actions'].items()), key
+        record = add_record(files, meta, png(sheet))
+        record['motion'] = next(iter(meta['actions'])).rstrip('01234567')
+        index['classWardrobe'][key] = record
+        manifest['index'][key] = {'meta': record['meta'], 'image': record['image']}
+        print(f"  {key}: {record['motion']}")
+    for name, data in files.items():
+        path = OUT / name
+        if not path.exists():
+            path.write_bytes(data)
+        manifest['outputs'][name] = digest(data)
+    INDEX.write_text(json.dumps(index, separators=(',', ':')), encoding='utf-8')
+    MANIFEST.write_text(json.dumps(manifest, indent=1) + '\n', encoding='utf-8')
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--verify', action='store_true')
     parser.add_argument('--repair-empty-weapons', action='store_true')
+    parser.add_argument('--add-verified-weapons', action='store_true')
     parser.add_argument('--sheet')
     parser.add_argument('--only', nargs='*', type=int)
     args = parser.parse_args()
@@ -836,6 +884,8 @@ def main():
         return verify()
     if args.repair_empty_weapons:
         return repair_empty_weapons()
+    if args.add_verified_weapons:
+        return add_verified_weapon_sets()
     if args.sheet:
         return contact_sheet(args.sheet, args.only or [])
     files, assets, records, commit = build(set(args.only) if args.only else None)

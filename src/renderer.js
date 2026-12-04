@@ -1,5 +1,5 @@
 import {actorPoseForFx} from './skill-actor-presentation.js';
-import {FALCON_FLIGHT_ID,HunterCompanions} from './hunter-companion.js';
+import {isCompanionCue,HunterCompanions} from './hunter-companion.js';
 import {drawGroundSkillMarker} from './ground-skill-marker.js';
 import {METEOR_FALL} from './meteor-storm.js';
 import {drawCustomSkillFx} from './custom-skill-fx.js';
@@ -846,7 +846,7 @@ export class Renderer {
       if(elapsed<0||(e.kind==='skill-combo'&&elapsed>=lifetime))continue;
       const age=clamp(elapsed,0,lifetime);
       if(e.kind==='meteor-impact'){this.drawMeteorStage(e,age,true);continue;}
-      if(e.customFx&&e.customFx.id!==FALCON_FLIGHT_ID){
+      if(e.customFx&&!isCompanionCue(e.customFx.id)){
         const p=this.screen(e.customFx),from=this.screen(e.customFx.from);
         if(p.x>=-220&&p.x<=this.width+220&&p.y>=-100&&p.y<=this.height+220)
           drawCustomSkillFx(ctx,e.customFx.id,{...p,from,elapsed:age,camera:clamp(z/.42,.55,1.55),reduced});

@@ -165,13 +165,19 @@ git blob id and SHA-256, with its source repository and raw path. A number of or
 weapon ACT files put their art on a different attack slot than the family default.
 Their generated overlays keep that native slot and match the imported body's action
 frame counts and cadence. An empty idle/walk/skill layer is never filled with a
-fabricated weapon. The older bundled bodies have their own separate native attack
+fabricated weapon. Guillotine Cross uses the pinned dual-Katar family sheet from the
+Assassin client set (both sprite sexes), composed on native GX attack 3; not a specific
+equipment item's skin. The source ACT stores the weapon at entity origin, as in
+[the reference client renderer](https://github.com/MrAntares/roBrowserLegacy/blob/2f9a9d6cf5b04a8ac7a44077080772046e15bcb7/src/Renderer/Entity/EntityRender.js#L458-L465);
+the head attachment adjustment must not be applied. Soul Linker's detached borrowed
+mace was removed pending verified class-specific art. The older bundled bodies have their own separate native attack
 weapon layer; weapon-hidden skill motions suppress that layer rather than drawing it.
 
 ```sh
 python3 scripts/import_class_sprites.py            # fetch (cached), rebuild the pack
 python3 scripts/import_class_sprites.py --verify   # offline hash + ground-line check
 python3 scripts/import_class_sprites.py --repair-empty-weapons # rebuild only previously empty overlays
+python3 scripts/import_class_sprites.py --add-verified-weapons # add verified family sheets
 ```
 
 The pack ships idle, walk and attack, eight directions each, with the client's own frame
@@ -253,3 +259,10 @@ paths, hashes and generated output hashes are recorded in
 `public/assets/fallen/provenance.json`. The original 19 body pins are in
 `scripts/fallen-original-pins.json`. Run `python3 scripts/import_fallen_sprites.py
 --verify` for an offline integrity and complete-roster check.
+
+### Ranger companions
+
+The Ranger owl and Warg use lossless atlases baked from the original Ranger
+`owl` and `워그` SPR/ACT pairs. Their source URLs and byte hashes are pinned in
+`src/hunter-falcon-atlas.json` and `scripts/import_hunter_falcons.py`. Warg Strike
+uses the native attack pose rather than a separate painted wolf effect.

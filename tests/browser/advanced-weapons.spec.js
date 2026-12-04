@@ -17,7 +17,7 @@ for (const width of [1440,390]) test(`native weapons render on real Assassin Cro
   await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(s));
   await page.goto('/?skip-login=1');
   await expect(page.locator('#loading')).toBeHidden({timeout:25000});
-  await page.waitForFunction(()=>window.__ragnaDebug?.renderer?.sprites?.assets.has('weapon-4059-f-dagger'));
+  await page.waitForFunction(()=>window.__ragnaDebug?.renderer?.sprites?.assets.has('weapon-4059-f-katar'));
   const initial=await page.evaluate(()=>{
     const rd=window.__ragnaDebug.renderer, sprites=rd.sprites;
     window.weaponFrames={};window.sampledMoves={};
@@ -40,7 +40,7 @@ for (const width of [1440,390]) test(`native weapons render on real Assassin Cro
   expect(initial).toBe('meadow');
   await page.waitForFunction(()=>{
     const a=window.weaponFrames.assassinCross,b=window.weaponFrames.guillotineCross;
-    return a&&b&&[...a].some(v=>v.startsWith('baked:'))&&[...b].some(v=>v.startsWith('overlay:dagger:'));
+    return a&&b&&[...a].some(v=>v.startsWith('baked:'))&&[...b].some(v=>v.startsWith('overlay:katar:aimed'));
   },null,{timeout:14000});
   const results=await page.evaluate(()=>Object.fromEntries(Object.entries(window.weaponFrames).map(([k,v])=>[k,[...v]])));
   expect(results.assassinCross).not.toContain('unexpected idle overlay');
@@ -72,7 +72,7 @@ test('class review loads the selected expansion weapon and respects left-facing 
     const {previewWardrobe}=await import('/src/skill-review-wardrobe.js');
     const draw=await previewWardrobe('guillotineCross');
     const response=await fetch('/assets/index.json');const i=await response.json();
-    const wanted=i.classWardrobe['weapon-4059-m-dagger'].image;
+    const wanted=i.classWardrobe['weapon-4059-m-katar'].image;
     const canvas=document.createElement('canvas');const ctx=canvas.getContext('2d');
     const original=CanvasRenderingContext2D.prototype.drawImage,seen=[];
     let phase='';

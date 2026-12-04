@@ -3,13 +3,14 @@ import {createGame,command,stats,tick} from './sim.js';
 import {STEP,SKILLS} from './data.js';
 import {actorPoseForFx} from './skill-actor-presentation.js';
 
-const defaultJobs={sonic_blow:'assassin',meteor_storm:'wizard',blitz_beat:'hunter',falcon_assault:'sniper',
+const defaultJobs={sonic_blow:'assassin',meteor_storm:'wizard',blitz_beat:'hunter',falcon_assault:'sniper',warg_strike:'ranger',
   envenom:'thief',th_throw_stone:'thief',sand_attack:'thief',hiding:'thief',
   enchant_poison:'assassin',grimtooth:'assassin',edp:'assassinCross',soul_destroyer:'assassinCross',meteor_assault_cross:'assassinCross',
   charge_arrow:'archer',arrow_repel:'hunter',frost_nova:'wizard',judex:'archBishop',
   cross_impact:'guillotineCross',rolling_cutter:'guillotineCross'};
 export const hasCombatReplay=id=>Object.hasOwn(defaultJobs,id);
 export const falconReplay=id=>id==='blitz_beat'||id==='falcon_assault';
+export const companionReplay=id=>falconReplay(id)||id==='warg_strike';
 export const directionalAssassinReplay=id=>id==='grimtooth'||id==='soul_destroyer';
 
 export function createCombatReplay(id,job,{reverseAim=false}={}){
@@ -24,7 +25,7 @@ export function createCombatReplay(id,job,{reverseAim=false}={}){
   const m=state.maps[mapId].monsters.find(unit=>!unit.isElite&&!unit.isMiniBoss&&!unit.isFieldMvp&&!unit.areaMob);
   const directionCase=directionalAssassinReplay(id);
   const reversed=directionCase&&reverseAim;
-  const separation=id==='grimtooth'?3:id==='soul_destroyer'?1.65:['charge_arrow','arrow_repel'].includes(id)?2.75:1;
+  const separation=id==='grimtooth'?3:id==='soul_destroyer'?1.65:['charge_arrow','arrow_repel','warg_strike','falcon_assault'].includes(id)?2.75:id==='th_throw_stone'?3.0:1;
   const casterStart={x:-80+(reversed?separation:-separation),y:-36};
   const targetStart={x:-80,y:-36};
   Object.assign(caster,{...casterStart,home:{...casterStart}});
@@ -41,7 +42,7 @@ export function createCombatReplay(id,job,{reverseAim=false}={}){
     if(caster.attackSwing!==lastSwing){lastSwing=caster.attackSwing;swingStart=time;}
     for(const e of state.effects)if(!seen.has(e.id))seen.set(e.id,{...e,at:time+(e.delay??0)});
     scenes.push({time:state.time,effects:state.effects.map(e=>({...e})),meteorStrikes:state.meteorStrikes?.map(e=>({...e})),
-      characters:[{id:caster.id,mapId:caster.mapId,hp:caster.hp,x:caster.x,y:caster.y,direction:caster.direction,job:caster.job,skills:caster.skills}],
+      characters:[{id:caster.id,mapId:caster.mapId,hp:caster.hp,x:caster.x,y:caster.y,direction:caster.direction,job:caster.job,skills:caster.skills,activeSkills:caster.activeSkills,buildId:caster.buildId}],
       cast:caster.cast?.remaining>0,swing:caster.attackFlash>0?time-swingStart:null});
     if(i<Math.ceil(end/STEP))tick(state,STEP,{idleMaps});
   }

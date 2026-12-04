@@ -200,3 +200,30 @@ test('every job and sex has all eight authentic native fallen action directions'
     for(let dir=0;dir<8;dir++) assert.equal(meta.actions[`dead${dir}`]?.frames.length,1,`${key} dir ${dir}`);
   }
 });
+
+
+test('Soul Linker omits the misaligned borrowed weapon but keeps both original bodies', async () => {
+  const { Sprites } = await import('../src/sprites.js');
+  const sprites=new Sprites();
+  sprites.setWardrobeIndex(index);
+  for(const sex of ['m','f']){
+    assert.ok(index.classWardrobe[`base-4049-${sex}`]);
+    assert.equal(index.classWardrobe[`weapon-4049-${sex}-mace`],undefined);
+    assert.equal(sprites.weaponChoice({job:'soulLinker',sex},4049),null);
+  }
+});
+
+
+test('Guillotine Cross defaults to visible original dual katars, not dagger fallback', async () => {
+  const { Sprites } = await import('../src/sprites.js');
+  const sprites=new Sprites();
+  sprites.setWardrobeIndex(index);
+  for(const sex of ['m','f']){
+    const key=`weapon-4059-${sex}-katar`;
+    assert.equal(sprites.weaponChoice({job:'guillotineCross',sex},4059),'katar');
+    const route=index.classWardrobe[key];
+    assert.equal(route.motion,'aimed');
+    const meta=JSON.parse(readFileSync(join(assets,'wardrobe','classes',route.meta),'utf8'));
+    assert.ok(Object.values(meta.actions).every(action=>action.frames.some(i=>meta.poses[i].length)));
+  }
+});

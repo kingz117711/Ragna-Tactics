@@ -1,6 +1,6 @@
 import {SOUL_DESTROYER_TRAVEL} from './ro-assassin-vfx.js';
 import {skillActorCue} from './skill-actor-presentation.js';
-import {falconCastCue} from './hunter-companion.js';
+import {companionCastCue,isCompanionCue} from './hunter-companion.js';
 import {groundSkillMarker} from './ground-skill-marker.js';
 import {METEOR_GAP,METEOR_FALL,METEOR_RADIUS,SONIC_HIT_GAP,SONIC_COMBO_FINAL_LIFE,SONIC_HIT_LIFE,SONIC_VISUAL_SLASHES,meteorDamageShare,meteorLandingPoints,sonicDamageShares} from './meteor-storm.js';
 import {customSkillFx} from './custom-skill-fx.js';
@@ -308,7 +308,7 @@ export function stats(c) {
     atk, def, matk, mdef,
     blindRes:gear.reduce((sum,{item}) => sum + (item.blindRes || 0),0),
     sp:Math.round((45 + c.level * 4 + totalInt * 4 + extraSp + setBonus('sp') + passive.sp) * (1 + totalInt * 0.003 + setBonus('spPct') / 100)),
-    range:job.range + gearRange + passive.range };
+    range:(c.job==='shadowChaser'&&weaponEntry?.kind==='Dagger' ? 1.9 : job.range) + gearRange + passive.range };
 }
 export function character(id, name, sex = 'm') {
   return { id, ownerId: 'local-player', name, sex, job: 'novice', level: 1, exp: 0, jobLevel: 1, jobExp: 0,
@@ -415,7 +415,10 @@ export function effectiveTactics(c) {
   const preset = TACTIC_PRESETS[c.tactic] || TACTIC_PRESETS.safe;
   return { ...preset, spPotionAt: 0, ...(c.tactics || {}) };
 }
-export function roleOf(c) { return JOB_ROLES[c.job] || 'frontline'; }
+export function roleOf(c) {
+  if(c.job==='shadowChaser'&&itemOfInstance(c.gear?.weapon)?.kind==='Dagger') return 'frontline';
+  return JOB_ROLES[c.job] || 'frontline';
+}
 export function partyOf(s, c) { return c.partyId ? s.parties.find(p => p.id === c.partyId) || null : null; }
 export function leaderOf(s, c) { const p = partyOf(s, c); return p ? s.characters.find(v => v.id === p.leaderId) || null : null; }
 export function isLeader(s, c) { const p = partyOf(s, c); return !!p && p.leaderId === c.id; }
@@ -2215,6 +2218,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   }
   let landed = 0;
   const sonic=def.id==='sonic_blow';
+  const wargImpact=def.id==='warg_strike' ? companionCastCue(def.id,c,centre)?.impact : null;
   for (const m of victims) {
     let total=0;
     const sonicShares=[];
@@ -2222,10 +2226,12 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       if (m.hp <= 0) break;
       const value = (power * skillValue(def, rank) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower) * affinityMultiplier(def.element, m.kind);
       const resolution=sonic?{}:null;
-      const result=damage(s,c,m,value,st.range+(def.radius||0),'skill-hit',
+      const hitReach=st.range+(def.shape==='strike' ? (def.range||0) : (def.radius||0));
+      const result=damage(s,c,m,value,hitReach,'skill-hit',
         sonic ? {actual:true,hideHit:true,resolution}
           : def.id==='th_throw_stone'?{hitPresentation:{delay:.2}}
-          : def.id==='soul_destroyer'?{hitPresentation:{delay:SOUL_DESTROYER_TRAVEL}}:null);
+          : def.id==='soul_destroyer'?{hitPresentation:{delay:SOUL_DESTROYER_TRAVEL}}
+          : wargImpact?{hitPresentation:{delay:wargImpact}}:null);
       if (!result) break;
       if(sonic){
         const prior=Math.round(total);
@@ -2276,8 +2282,8 @@ function finishCast(s, c, def, rank, cost, stance, impact = null, hits = 1) {
   const castMark=groundSkillMarker(def.id,casterStorm?c:impact,def.id==='meteor_storm'?METEOR_RADIUS:def.radius);
   const custom=route?null:customSkillFx(def.id);
   const at=(custom?.anchor==='target'?impact:c)||c;
-  const customFx=custom?{id:def.id,x:at.x,y:at.y,from:{x:c.x,y:c.y},duration:custom.duration}:falconCastCue(def.id,c,impact);
-  effect(s, c.mapId, c.x, c.y, def.name, 'skill', route||customFx||def.id==='edp'?null:def.fx, native,def.id,{customFx,castMark,actorFx:skillActorCue(def.id,c.id),...(def.id==='hiding'?{hideActor:c.id,duration:Math.min(60,8+rank*2)}:{})});
+  const customFx=custom?{id:def.id,x:at.x,y:at.y,from:{x:c.x,y:c.y},duration:custom.duration}:companionCastCue(def.id,c,impact);
+  effect(s, c.mapId, c.x, c.y, def.name, 'skill', route||customFx||def.id==='edp'?null:def.fx, native,def.id,{customFx,castMark,actorFx:skillActorCue(def.id,c.id),...(isCompanionCue(customFx?.id)?{duration:customFx.duration}:{}),...(def.id==='hiding'?{hideActor:c.id,duration:Math.min(60,8+rank*2)}:{})});
 }
 // The cast the AI should try next. Learned skills in the active slots come first,
 // then the build rotation's own family skills, then the legacy class rotation.

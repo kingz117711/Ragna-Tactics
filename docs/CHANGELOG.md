@@ -1,5 +1,11 @@
 # Changelog
 
+## Class and skill gallery follow-up
+
+- Throw Stone reaches beyond dagger swings. Meteor Knee and Assassin Cross Meteor Assault are named separately.
+- Added explicit Lord Knight sword and Shadow Chaser dagger builds; a drawn dagger now fights at melee reach on Shadow Chaser.
+- Use native Ranger owl and Warg art, draw dual katars on Guillotine Cross, and remove Soul Linker’s misaligned club.
+
 ## Assassin effects and class weapon preview (draft)
 
 - Recreated Grimtooth's running teeth and closing bite, Assassin Cross Meteor Assault's outward slashes, and Soul Destroyer's aimed wave using [original client textures](RO-ASSASSIN-FX-PROVENANCE.md). No skill rules changed.

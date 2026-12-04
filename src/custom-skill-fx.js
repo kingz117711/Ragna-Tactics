@@ -1,6 +1,6 @@
 // Ragna Tactics custom skills only. Draws locally authored vector FX, not Ragnarok Online assets.
 const R=Object.freeze({
- meteor_assault:['Meteor Assault','target',.57],
+ meteor_assault:['Meteor Knee','target',.57],
  ninja_ice:['Frost Weave','target',.95],
  gypsy_card:['Gypsy’s Kiss','target',.73],
  sl_kaina:['Kaina','caster',.96],

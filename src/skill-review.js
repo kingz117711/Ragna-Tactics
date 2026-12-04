@@ -1,6 +1,6 @@
 import {reviewJobs,reviewSkillsForJob,coverageLabels} from './skill-review-data.js';
 import {HunterCompanions} from './hunter-companion.js';
-import {createCombatReplay,hasCombatReplay,falconReplay,directionalAssassinReplay} from './skill-review-combat.js';
+import {createCombatReplay,hasCombatReplay,companionReplay,directionalAssassinReplay} from './skill-review-combat.js';
 import {Renderer} from './renderer.js';
 import {Sprites} from './sprites.js';
 import {MONSTERS} from './data.js';
@@ -34,6 +34,10 @@ const source={x:174,y:233},target={x:440,y:223};
 const landings=[target,{x:385,y:218},{x:454,y:178},{x:499,y:226},{x:421,y:258}];
 const params=new URLSearchParams(location.search);
 const featured=[
+  ['assassinCross','meteor_assault_cross','Classic Meteor Assault'],
+  ['thief','th_throw_stone','Throw Stone'],
+  ['ranger','falcon_assault','Ranger’s Falcon'],
+  ['ranger','warg_strike','Warg Strike'],
   ['archer','charge_arrow','Charge Arrow'],
   ['hunter','arrow_repel','Arrow Repel'],
   ['wizard','frost_nova','Frost Nova'],
@@ -174,7 +178,7 @@ async function playEffect() {
       try {
         const remainder=Math.max(0,age-scene.time);
         demo.drawMeteorFalls(scene,remainder);
-        if(falconReplay(row.id)){
+        if(companionReplay(row.id)){
           falcons.draw(ctx,scene.characters.map(unit=>({hero:true,unit,position:unit})),scene.effects,
             {mapId:replay.mapId,screen:replay.worldToStage,zoom,time:age,frameRemainder:remainder,reduced:reduced.matches});
         }
