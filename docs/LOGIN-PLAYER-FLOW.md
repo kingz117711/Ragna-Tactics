@@ -32,3 +32,19 @@ this app. Any optional account and save migration is a separate operation.
 Create the schema and apply the additive registration migration before the
 updated Worker is deployed. Verify the Worker and the chosen rollover before
 merging the production Pages client. See [Cloudflare setup](CLOUDFLARE.md).
+
+
+## Browser sign-in lifetime
+
+Sign-in is remembered only within the current tab. Refreshing that tab keeps
+the current session; opening a fresh tab or browser session asks for sign-in.
+The first visit after this update discards the obsolete persistently stored
+sign-in token without changing local saves, backups, or cloud progress.
+
+Browsers can restore a previous tab's session during crash recovery, “continue
+where you left off,” or reopening/duplicating tabs. A child window with an opener
+can also start with a separate copy of the opener's session storage. The site
+cannot reliably distinguish these restored browser sessions from an ordinary
+reload. Use **Sign out** on a shared device rather than relying on closing or
+restoring a tab. See [browser tab session behavior](https://developer.mozilla.org/en-US/docs/Web/API/Window/sessionStorage)
+and the [HTML Web Storage standard](https://html.spec.whatwg.org/multipage/webstorage.html#the-sessionstorage-attribute).

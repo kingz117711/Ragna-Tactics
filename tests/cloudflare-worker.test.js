@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
+import { encodeCloudEnvelope } from '../src/save-compression.js';
 import worker, {
   validateUsername, validatePassword, validateEmail, parseSlot, hashPassword, verifyPassword, corsHeaders,
 } from '../cloudflare/worker.js';
@@ -67,13 +69,13 @@ function memoryDb() {
   return { prepare, batch, _users: users, _saves: saves, _sessions: sessions, _registrations: registrations };
 }
 
-const call = (db, method, path, { body, token } = {}) => worker.fetch(
+const call = (db, method, path, { body, token, codec } = {}) => worker.fetch(
   new Request(`https://api.test${path}`, {
     method,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   }),
-  { DB: db, ALLOWED_ORIGINS: '' },
+  { DB: db, ALLOWED_ORIGINS: '', SAVE_COMPRESSION: codec },
 );
 
 test('Worker validation matches the client rules', () => {
@@ -247,4 +249,54 @@ test('additive SQLite migration is idempotent and leaves existing account, token
   assert.equal((await call(db, 'PUT', '/saves/2', { token, body: { envelope } })).status, 400);
   assert.equal((await call(db, 'PUT', '/saves/1', { token, body: { envelope } })).status, 200);
   assert.deepEqual(Object.keys((await (await call(db, 'GET', '/saves', { token })).json()).saves), ['1']);
+});
+
+test('lossless compact saves replace the existing slot and are readable after disabling writes', async () => {
+  const db = memoryDb(), codec = 'gzip-v1';
+  const { token } = await (await call(db, 'POST', '/auth/register', {
+    body: { username: 'Compact1', password: 'secret123', email: 'test@example.org' },
+  })).json();
+  assert.equal((await (await call(db, 'GET', '/auth/me', { token })).json()).saveCodec, undefined);
+  assert.equal((await (await call(db, 'GET', '/auth/me', { token, codec })).json()).saveCodec, codec);
+
+  const state = { player: { name: '愛 🌙' }, inventory: [{ id: 'potion', quantity: 100 }], maps: Array(300).fill({ mob: 'poring', x: 11, y: 20 }) };
+  const first = { format: 'ragna-tactics', version: 1, savedAt: 100, state };
+  assert.equal((await call(db, 'PUT', '/saves/1', { token, body: { envelope: first } })).status, 200);
+  assert.deepEqual((await (await call(db, 'GET', '/saves/1', { token, codec })).json()).envelope, first);
+
+  const next = { ...first, savedAt: 200, state: { ...state, inventory: [{ id: 'kite_shield', quantity: 1, refine: 7, cards: ['poring'] }] } };
+  const packed = await encodeCloudEnvelope(next);
+  assert.equal((await call(db, 'PUT', '/saves/1', { token, codec, body: packed })).status, 200);
+  assert.equal(db._saves.size, 1);
+  const saved = db._saves.get('1:1');
+  assert.match(saved.envelope, /^rt-gzip-v1:/);
+  assert.ok(saved.envelope.length < JSON.stringify(first).length / 2);
+  assert.deepEqual(await (await call(db, 'GET', '/saves/1', { token })).json(), { envelope: next, savedAt: 200 });
+
+  assert.equal((await call(db, 'PUT', '/saves/1', { token, body: packed })).status, 415);
+  assert.equal(db._saves.get('1:1'), saved);
+  assert.equal((await call(db, 'PUT', '/saves/1', { token, codec, body: { envelope: first } })).status, 200);
+  assert.equal(db._saves.size, 1);
+  assert.deepEqual((await (await call(db, 'GET', '/saves/1', { token })).json()).envelope, first);
+});
+
+test('Worker rejects invalid and oversized compressed saves without touching the last good save', async () => {
+  const db = memoryDb(), codec = 'gzip-v1';
+  const { token } = await (await call(db, 'POST', '/auth/register', {
+    body: { username: 'Compact2', password: 'secret123', email: 'test@example.org' },
+  })).json();
+  const envelope = { format: 'ragna-tactics', version: 1, savedAt: 300, state: { level: 42 } };
+  assert.equal((await call(db, 'PUT', '/saves/1', { token, body: { envelope } })).status, 200);
+  const saved = db._saves.get('1:1');
+  const pack = data => ({ codec, data: gzipSync(data).toString('base64') });
+  for (const [body, expected] of [
+    [{ codec, data: 'not base64' }, 400],
+    [{ codec, data: 'AAAAAAAAAAAA' }, 400],
+    [pack(JSON.stringify({ state: {} })), 400],
+    [pack(JSON.stringify({ ...envelope, state: { large: '好'.repeat(680000) } })), 413],
+  ]) {
+    assert.equal((await call(db, 'PUT', '/saves/1', { token, codec, body })).status, expected);
+    assert.equal(db._saves.get('1:1'), saved);
+  }
+  assert.equal((await call(db, 'PUT', '/saves/1', { codec, body: pack(JSON.stringify(envelope)) })).status, 401);
 });

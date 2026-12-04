@@ -127,3 +127,23 @@ synthetic test session; add `?login=1` to force the login screen.
 
 Passwords use PBKDF2-HMAC-SHA256 (100k iterations, 16-byte salt) on
 both client and Worker. Sessions are 30-day bearer tokens.
+
+### Smaller cloud saves (opt-in)
+
+Cloud sync still updates the latest snapshot for the same player and slot; it
+does not append inventory history. Gzip changes the bytes uploaded and stored,
+not the autosave schedule, row count, local saves, or save exports. The Worker
+stores the versioned gzip payload in the existing `saves.envelope` text column.
+Both old JSON rows and compact rows load as the same JSON envelope. A row is
+replaced on the next normal compressed save, not by a bulk migration.
+
+Release safely: first deploy and verify the Worker with compact writes disabled.
+In a separate test Worker and D1 database, set `SAVE_COMPRESSION=gzip-v1`,
+then test a fresh sign-in, a save after changing inventory, and restoring it on a
+second browser. Check Worker CPU and D1 metrics. The client only sends compressed
+saves when the Worker advertises support, and browsers without the compression
+API continue to send plain JSON.
+
+To roll back after enabling, remove the flag and retain a Worker version that
+can **read** compact saves. Do not deploy a version that only reads plain JSON
+while any compact rows might exist. No SQL change or cleanup is required.

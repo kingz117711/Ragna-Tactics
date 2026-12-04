@@ -15,6 +15,7 @@
 // session record and talks to the auth API.
 
 import { accountApiForHost } from './account-config.js';
+import {encodeCloudEnvelope,GZIP_SAVE_CODEC} from './save-compression.js';
 
 export const SESSION_KEY = 'ragna-tactics:session';
 export const USERNAME_RE = /^[a-zA-Z0-9_-]{6,20}$/;
@@ -127,6 +128,34 @@ export function clearSession(storage) {
   try { storage.removeItem(SESSION_KEY); } catch { /* private mode */ }
 }
 
+// Browser authentication is scoped to one tab. Older builds stored bearer
+// tokens in persistent storage; purge only that legacy auth key, with no
+// token migration. Progress, backups and preferences stay in localStorage.
+function browserStorage(name) {
+  try { return globalThis[name]; } catch { return undefined; }
+}
+function browserSessionStores() {
+  return {tab:browserStorage('sessionStorage'),persistent:browserStorage('localStorage')};
+}
+export function getBrowserSession({tab,persistent}=browserSessionStores()) {
+  clearSession(persistent);
+  return getSession(tab);
+}
+export function setBrowserSession(session,{tab,persistent}=browserSessionStores()) {
+  clearSession(persistent);
+  // If this browser blocks storage, the signed-in page can still play with
+  // its in-memory auth state. A reload requires sign-in again.
+  try { return setSession(tab,session); }
+  catch {
+    const {apiBase: _oldOverride, ...clean} = session;
+    return clean;
+  }
+}
+export function clearBrowserSession({tab,persistent}=browserSessionStores()) {
+  clearSession(tab);
+  clearSession(persistent);
+}
+
 // Synthetic session for the automated browser suites that bypass the login
 // gate (shouldSkipLogin). Not a product path: no UI ever creates it, and it
 // keeps the legacy save keys so existing game tests boot unchanged.
@@ -217,8 +246,20 @@ export function cloudGetSave(apiBase, token, slot, fetchImpl) {
   return apiJson(apiBase, `/saves/${slot}`, { token, fetchImpl });
 }
 
-export function cloudPutSave(apiBase, token, slot, envelope, fetchImpl) {
-  return apiJson(apiBase, `/saves/${slot}`, { method: 'PUT', token, body: { envelope }, fetchImpl });
+export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {codec} = {}) {
+  const put=body=>apiJson(apiBase,`/saves/${slot}`,{method:'PUT',token,body,fetchImpl});
+  if(codec===GZIP_SAVE_CODEC){
+    const encoded=await encodeCloudEnvelope(envelope);
+    if(encoded){
+      try{return await put(encoded);}
+      catch(error){
+        // Unsupported encoding is rejected before any write. Never retry a
+        // timed-out or otherwise uncertain compressed write as a plain one.
+        if(error.status!==415)throw error;
+      }
+    }
+  }
+  return put({envelope});
 }
 
 export function cloudDeleteSave(apiBase, token, slot, fetchImpl) {

@@ -1,4 +1,5 @@
-import { cp, mkdir, rm } from 'node:fs/promises';
+import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { randomBytes } from 'node:crypto';
 import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -6,7 +7,14 @@ const output = resolve(root, 'dist');
 if (output !== root + sep + 'dist') throw new Error('Refusing to clean a path outside the project build directory.');
 await rm(output, { recursive: true, force: true });
 await mkdir(output);
-await cp(resolve(root, 'index.html'), resolve(output, 'index.html'));
+const commit = process.env.CF_PAGES_COMMIT_SHA || '';
+const revision = /^[a-f0-9]{12,64}$/.test(commit) ? commit : randomBytes(16).toString('hex');
+const template = await readFile(resolve(root, 'index.html'), 'utf8');
+if(!template.includes('__RAGNA_RELEASE__'))throw new Error('Missing release marker in index.html.');
+await writeFile(resolve(output, 'index.html'), template.replace('__RAGNA_RELEASE__',revision));
+for(const name of ['release.json','release-refresh.json']){
+  await writeFile(resolve(output,name),JSON.stringify({revision})+'\n');
+}
 await cp(resolve(root, 'public/_headers'), resolve(output, '_headers'));
 await cp(resolve(root, 'src'), resolve(output, 'src'), { recursive: true });
 await cp(resolve(root, 'public/assets'), resolve(output, 'assets'), { recursive: true,

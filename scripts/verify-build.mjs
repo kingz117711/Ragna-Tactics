@@ -6,10 +6,15 @@ import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 const root = resolve('dist');
 const files = await readdir(root);
-assert.deepEqual(files.sort(), ['ASSET-CREDITS.md','_headers','assets','docs','index.html','licenses','src'].sort());
+assert.deepEqual(files.sort(), ['ASSET-CREDITS.md','_headers','assets','docs','index.html','licenses','release.json','release-refresh.json','src'].sort());
 assert.ok((await readFile(resolve(root,'_headers'),'utf8')).includes('Content-Security-Policy'));
 assert.ok((await readdir(resolve(root,'licenses'))).includes('rathena-GPL-3.0.txt'));
 assert.ok((await readFile(resolve(root,'docs/RENEWAL-SYSTEM.md'),'utf8')).includes('iRO Renewal'));
+const release=JSON.parse(await readFile(resolve(root,'release.json'),'utf8'));
+assert.match(release.revision,/^[a-f0-9]{12,64}$/);
+assert.deepEqual(JSON.parse(await readFile(resolve(root,'release-refresh.json'),'utf8')),release);
+assert.ok((await readFile(resolve(root,'index.html'),'utf8')).includes('name="ragna-release" content="'+release.revision+'"'));
+assert.match(await readFile(resolve(root,'_headers'),'utf8'),/\/release-refresh\.json\s+Cache-Control: no-store\s+Clear-Site-Data: "cache"/);
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
 const server = createServer(async (req, res) => {
   try {

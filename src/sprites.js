@@ -1,4 +1,5 @@
 import { JOBS, MONSTERS, PLACED_MONSTERS, GEAR_ITEMS, combatJob } from './data.js';
+import {validReleaseId} from './release-watch.js';
 const image = src => new Promise((resolve, reject) => {
   const im = new Image(); im.onload = () => resolve(im); im.onerror = () => reject(new Error('Could not load sprite: ' + src)); im.src = src;
 });
@@ -63,7 +64,10 @@ export class Sprites {
   constructor() { this.assets = new Map(); this.portraits = new Map(); this.heroFrames = new Map();
     this.attackLengths = new Map(); this.index = null; }
   async init() {
-    this.index = await json('/assets/index.json');
+    // Stable asset manifests used to be cached as immutable. A different
+    // deployment gets a new manifest URL even if the old one is still cached.
+    const release=globalThis.document?.querySelector('meta[name="ragna-release"]')?.content;
+    this.index = await json(validReleaseId(release)?`/assets/index.json?build=${release}`:'/assets/index.json');
     await Promise.all(Object.entries(this.index.wardrobe).map(async ([key, rec]) => {
       const [metadata, atlas] = await Promise.all([json('/assets/wardrobe/' + rec.meta), image('/assets/wardrobe/' + rec.image)]);
       // V2 permits either inline poses or a shared layer table. Preserve both.

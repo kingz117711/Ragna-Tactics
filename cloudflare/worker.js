@@ -59,6 +59,38 @@ export function validateEmail(email) {
 
 export const MAX_SLOTS = 3; // Legacy account compatibility.
 export const MAX_ENVELOPE_BYTES = 2_000_000;
+const GZIP_SAVE_CODEC='gzip-v1';
+const GZIP_ROW_PREFIX='rt-gzip-v1:';
+const allowsCompressedWrites=env=>env.SAVE_COMPRESSION===GZIP_SAVE_CODEC && typeof DecompressionStream==='function';
+
+// Only consume bounded text from a versioned compressed row or request.
+// The write endpoint still authenticates and validates the unpacked envelope.
+async function decodeSaveData(data) {
+  if(typeof data!=='string'||data.length<12||data.length%4!==0||
+     data.length>Math.ceil(MAX_ENVELOPE_BYTES/3)*4||
+     !/^[A-Za-z0-9+/]+={0,2}$/.test(data))throw new TypeError('Invalid save encoding.');
+  const binary=atob(data), bytes=new Uint8Array(binary.length);
+  for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+  const reader=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader();
+  const utf8=new TextDecoder('utf-8',{fatal:true});
+  let length=0;const parts=[];
+  try{
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      length+=value.byteLength;
+      if(length>MAX_ENVELOPE_BYTES){await reader.cancel();throw new RangeError('Save is too large.');}
+      parts.push(utf8.decode(value,{stream:true}));
+    }
+    return parts.join('')+utf8.decode();
+  }finally{reader.releaseLock();}
+}
+
+async function readStoredEnvelope(raw){
+  if(raw.startsWith(GZIP_ROW_PREFIX))return JSON.parse(await decodeSaveData(raw.slice(GZIP_ROW_PREFIX.length)));
+  return JSON.parse(raw);
+}
+
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function parseSlot(raw) {
@@ -230,7 +262,7 @@ export default {
         const user = await userForToken(db, bearerToken(request));
         if (!user) return json({ error: 'Not signed in.' }, 401, headers);
         const singlePlayer = await isSingleSaveAccount(db, user.id);
-        return json({ username: user.username, isGm: user.isGm === 1, ...(singlePlayer ? { singlePlayer } : {}) }, 200, headers);
+        return json({ username: user.username, isGm: user.isGm === 1, ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env) ? { saveCodec:GZIP_SAVE_CODEC } : {}) }, 200, headers);
       }
 
       if (path === '/saves' && request.method === 'GET') {
@@ -259,20 +291,37 @@ export default {
           const row = await db.prepare('SELECT envelope, saved_at AS savedAt FROM saves WHERE user_id = ? AND slot = ?')
             .bind(user.id, slot).first();
           if (!row) return json({ error: 'No save in that slot.' }, 404, headers);
-          return json({ envelope: JSON.parse(row.envelope), savedAt: row.savedAt }, 200, headers);
+          try{return json({ envelope: await readStoredEnvelope(row.envelope), savedAt: row.savedAt }, 200, headers);}
+          catch{return json({error:'Could not read this saved game. Your save has not been overwritten.'},500,headers);}
         }
         if (request.method === 'PUT') {
-          const { envelope } = await readJson(request);
+          const input = await readJson(request);
+          let envelope=input?.envelope, encoded=null;
+          if(input?.codec!==undefined){
+            if(!allowsCompressedWrites(env)||input.codec!==GZIP_SAVE_CODEC){
+              return json({error:'Save encoding is not enabled.'},415,headers);
+            }
+            try{
+              envelope=JSON.parse(await decodeSaveData(input.data));
+              encoded=GZIP_ROW_PREFIX+input.data;
+            }catch(error){
+              return error instanceof RangeError
+                ? json({error:'Save is too large.'},413,headers)
+                : json({error:'Invalid compressed save.'},400,headers);
+            }
+          }
           if (!envelope || envelope.format !== 'ragna-tactics' || !envelope.state) {
             return json({ error: 'Invalid save envelope.' }, 400, headers);
           }
           const raw = JSON.stringify(envelope);
-          if (raw.length > MAX_ENVELOPE_BYTES) return json({ error: 'Save is too large.' }, 413, headers);
+          const bytes = new TextEncoder().encode(raw).byteLength;
+          if (bytes > MAX_ENVELOPE_BYTES) return json({ error: 'Save is too large.' }, 413, headers);
+          const stored=encoded&&encoded.length<bytes ? encoded : raw;
           const now = Date.now();
           await db.prepare(
             `INSERT INTO saves (user_id, slot, envelope, saved_at, updated_at) VALUES (?, ?, ?, ?, ?)
              ON CONFLICT(user_id, slot) DO UPDATE SET envelope = excluded.envelope, saved_at = excluded.saved_at, updated_at = excluded.updated_at`
-          ).bind(user.id, slot, raw, envelope.savedAt || now, now).run();
+          ).bind(user.id, slot, stored, envelope.savedAt || now, now).run();
           return json({ ok: true, savedAt: envelope.savedAt || now }, 200, headers);
         }
         if (request.method === 'DELETE') {
