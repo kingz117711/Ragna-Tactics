@@ -29,12 +29,13 @@ function fixture(encounterId = 'eddga') {
   return {s,map,m,normal,a:s.characters[0],b:s.characters[1]};
 }
 
-test('production game does not activate incomplete field MVP prototypes',()=>{
+test('all ten field bosses join active production play without offline spawning',()=>{
   const s=createGame();
+  tick(s,.2,{offline:true});
   assert.equal(Object.values(s.maps).flatMap(map=>map.monsters).filter(m=>m.isFieldMvp).length,0);
-  // Every registered map, including the newly placed ones, stays clean.
+  tick(s);
   for(const enc of Object.values(FIELD_MVP_ENCOUNTERS))
-    assert.equal(s.maps[enc.mapId].monsters.some(m=>m.isFieldMvp),false,enc.id);
+    assert.equal(s.maps[enc.mapId].monsters.filter(m=>m.isFieldMvp&&m.kind===enc.kind).length,1,enc.id);
 });
 
 test('ordinary farming, AoE, tank threat and taunts do not engage a nearby roaming MVP',()=>{

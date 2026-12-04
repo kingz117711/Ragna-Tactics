@@ -41,15 +41,15 @@ test('Eremes keeps his on-floor containment dais, retinue, interrupt and reset',
  advance(s,4);
  assert.ok(s.characters.every(c=>c.mapId===null));
  assert.equal(command(s,{type:'deploy',ids,mapId:id}),null);
- assert.equal(s.maps[id].bossDefeated,false);
+ assert.equal(s.maps[id].bossDefeated,true,'returning early does not bypass the respawn timer');
 });
 
 for(const [name,id] of [['gloomUnderNight','rachel-inner']]){
- test(name+' remains gated with a valid native summon location',()=>{
+ test(name+' spawns once at a valid native location',()=>{
   const map=MAPS[id],s=createGame(42);
   assert.equal(FIELD_MVP_ENCOUNTERS[name].mapId,id);
-  assert.deepEqual(populateFieldMvps(s,map),[]);
-  const [m]=populateFieldMvps(s,map,{enabled:[name]});
+  const [m]=populateFieldMvps(s,map);
+  assert.deepEqual(populateFieldMvps(s,map,{enabled:[name]}),[]);
   assert.equal(m.kind,FIELD_MVP_ENCOUNTERS[name].kind);
   assert.ok(onFloor(id,m));
   assert.equal(m.mvpParticipants.length,0);

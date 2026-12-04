@@ -8,7 +8,7 @@ import {AREA_HUNTS,DENSITY_TRIAL,EXTRA_HUNT_PACKS,TRIPLE_DENSITY,areaSlotPoint,f
 import {NATIVE_SECTION_SAVE_VERSION} from './native-section-save.js';
 import {NATIVE_WORLD_SCALE_VERSION} from './native-world-scale.js';
 import {AUTHORED_WORLD_SCALE_VERSION} from './authored-scale.js';
-import {fieldMvpAllows, FIELD_MVP_BY_MAP, FIELD_MVP_ENCOUNTERS, FIELD_MVP_RESPAWN_SECONDS, fieldMvpArtReady, fieldMvpForMap} from './field-mvp.js';
+import {fieldMvpAllows, FIELD_MVP_BY_MAP, FIELD_MVP_ENCOUNTERS, FIELD_MVP_RESPAWN_SECONDS, sampleMvpRespawn, fieldMvpArtReady, fieldMvpForMap} from './field-mvp.js';
 import {fieldMvpPhase, fieldMvpRoamTarget, fieldMvpRoamPhaseFor, fieldMvpClampToTerritory, FIELD_MVP_ROAM_INTERVAL} from './field-mvp-lifecycle.js';
 import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger} from './field-mvp-rewards.js';
 import {clearFloorLine,onFloor,randomFloorCell,routeStep,planManualRoute,sameFloorRoom,snapToFloor,snapToFloorInRoom} from './dungeon-navigation.js';
@@ -405,7 +405,7 @@ export const ACHIEVEMENTS = [
   { id:'hunter-250', name:'Veteran of the fields', text:'Defeat 250 monsters.', reward:1000, done:s=>achievementKills(s)>=250 },
   { id:'contract-done', name:'Contract kept', text:'Claim a bounty.', reward:200, done:s=>(s.milestones.bountiesClaimed??0)>=1 },
   { id:'first-boss', name:'Sanctuary breaker', text:'Defeat Baphomet.', reward:500, done:s=>s.milestones.bossKills>=1 },
-  { id:'mvp-slayer', name:'Desert victor', text:'Defeat Phreeoni.', reward:500, done:s=>Boolean(s.maps?.lair?.bossDefeated) },
+  { id:'mvp-slayer', name:'Desert victor', text:'Defeat Phreeoni.', reward:500, done:s=>Boolean(s.maps?.lair?.bossFirstClear||s.maps?.lair?.bossDefeated) },
   { id:'collector-5', name:'Curious eye', text:'Record five kinds of monster in the book.', reward:200, done:s=>distinctMonsters(s)>=5 },
   { id:'collector-all', name:'Complete bestiary', text:'Record every kind of monster in the book.', reward:800, done:s=>PLACED_MONSTERS.every(id => (s.collection?.monsters?.[id] || 0) > 0) },
   { id:'first-card', name:'Card collector', text:'Find your first card.', reward:300, done:s=>Object.keys(s.collection?.cards||{}).length>=1 },
@@ -453,7 +453,10 @@ export function createGame(seed = 712711) {
   return s;
 }
 export function populateField(s, map, gate) {
-  s.maps[map.id] = { id: map.id, monsters: [], telegraph: null, bossTimer: 8, bossDefeated: false, respawn: 0 };
+  const prior=s.maps[map.id], firstClear=map.boss&&(prior?.bossFirstClear||prior?.bossDefeated);
+  s.maps[map.id] = { id: map.id, monsters: [], telegraph: null, bossTimer: 8, bossDefeated: false, respawn: 0,
+    ...(firstClear ? {bossFirstClear:true} : {}),
+    ...(prior?.mvpDefeatCount ? {mvpDefeatCount:prior.mvpDefeatCount} : {}) };
   const zones = map.zones || [];
   // Adding or repopulating a region must not advance the guild's established combat RNG.
   const placementRng = { seed: ((s.seed ^ (map.placementSeed || 0x5bd1e995)) >>> 0) || 1 };
@@ -1042,15 +1045,16 @@ function applyCommand(s, cmd) {
     if (units.some(c => c.order === 'retreat')) return 'Wait for the return cast to finish.';
     if (units.some(c => engaged(s, c))) return 'Use Retreat to leave an active fight.';
     if (MAPS[cmd.mapId].boss && units.filter(c => c.job !== 'novice').length < 2) return 'Bring at least two adventurers who have chosen their first job.';
-    if (MAPS[cmd.mapId].boss && !s.characters.some(c => c.mapId === cmd.mapId)) resetArena(s, cmd.mapId);
+    if (MAPS[cmd.mapId].boss && !s.maps[cmd.mapId].bossDefeated && !s.characters.some(c => c.mapId === cmd.mapId))
+      resetArena(s, cmd.mapId);
     const arrival = MAPS[cmd.mapId].deploy || { x: -5, y: 8 };
     units.forEach((c, i) => { delete c.supportId; c.mapId = cmd.mapId; c.x = arrival.x + i * 1.6; c.y = arrival.y + i % 2; ({x:c.x,y:c.y}=snapToFloor(c.mapId,c)); c.home = { x: c.x, y: c.y };
       delete c.farmRadius;
       delete c.farmCenter;
       c.status = 'farming'; c.order = 'farm'; c.destination = null; c.targetId = null;
       const destination=MAPS[cmd.mapId];
-      if (destination.bossSpawn) {
-        c.order='focus'; c.targetId=s.maps[cmd.mapId].monsters.find(m=>m.kind===destination.monster)?.id ?? null;
+      if (destination.bossSpawn && !s.maps[cmd.mapId].bossDefeated) {
+        c.order='focus'; c.targetId=s.maps[cmd.mapId].monsters.find(m=>m.kind===destination.monster&&m.hp>0)?.id ?? null;
       } else if(destination.zones?.length && distance(arrival,destination.zones[0])>12) {
         const {x,y}=destination.zones[0]; c.home={x,y};
       }
@@ -1891,6 +1895,12 @@ function settleFieldMvpPayout(s, m, { contributorLevels, roster = [] }) {
   return result;
 }
 
+function sampleMvpDefeat(s,m) {
+  const field=s.maps[m.mapId];
+  field.mvpDefeatCount=(field.mvpDefeatCount??0)+1;
+  return sampleMvpRespawn(s.seed,m.mapId+':'+m.kind,field.mvpDefeatCount);
+}
+
 function kill(s, m, killer) {
   if (m.rewarded) return;
   // A field MVP never pays ordinary farming drops or legacy boss rewards.
@@ -1901,13 +1911,19 @@ function kill(s, m, killer) {
       id, Math.max(Number.isFinite(level) ? level : 0, m.contributors?.[id] || 0),
     ]));
     const roster = [...(m.mvpParticipants || [])];
-    m.hp = 0; m.rewarded = true; m.respawn = FIELD_MVP_RESPAWN_SECONDS; m.mvpPhase = 'cooldown';
+    m.hp = 0; m.rewarded = true; m.respawn = sampleMvpDefeat(s,m); m.mvpPhase = 'cooldown';
     m.mvpParticipants = []; m.targetId = null; m.statuses = {}; m.stance = 'idle'; m.attackFlash = 0;
     delete m.contributors; delete m.threatLock;
     m.mvpContributors = {};
+    if (s.maps[m.mapId].telegraph?.mvpId===m.id) s.maps[m.mapId].telegraph=null;
     settleFieldMvpPayout(s, m, { contributorLevels, roster });
     return;
   }
+  const mapDef=MAPS[m.mapId], mapState=s.maps[m.mapId];
+  const expeditionBoss=mapDef.boss&&m.kind===mapDef.monster;
+  const firstExpeditionClear=expeditionBoss&&!mapState.bossFirstClear&&!mapState.bossDefeated;
+  const bossDelay=expeditionBoss
+    ? sampleMvpDefeat(s,m) : 0;
   discoverRecords(s,{monster:m.kind});
   s.milestones.enemiesDefeated = (s.milestones.enemiesDefeated ?? 0) + 1;
   m.hp = 0; m.rewarded = true; m.respawn = fieldRespawnDelay(m, random(s));
@@ -1964,28 +1980,25 @@ function kill(s, m, killer) {
   }
   awardEncounterCard(s,m,{preserveLegacyDraw:true});
   if (m.mapId === 'forest') s.milestones.forestKills++;
-  if (MAPS[m.mapId].boss && m.kind===MAPS[m.mapId].monster) {
-    const field=s.maps[m.mapId];
-    field.bossDefeated=true; field.telegraph=null;
+  if (expeditionBoss) {
+    const field=mapState;
+    field.bossDefeated=true; field.bossFirstClear=true; field.bossRespawnRemaining=bossDelay; field.telegraph=null;
+    delete field.lastGather;
     for (const sub of field.monsters) {
       if (sub.hp > 0) { sub.hp = 0; sub.rewarded = true; }
     }
-    if (MAPS[m.mapId].bossSpawn) {
+    if (firstExpeditionClear && mapDef.bossSpawn) {
       s.inventory.materials.Elunium=(s.inventory.materials.Elunium || 0)+1;
       log(s,def.name+' defeated! Your party recovered Elunium.');
     }
   }
-  if (m.kind === 'phreeoni') {
-    s.maps.lair.bossDefeated = true; s.maps.lair.telegraph = null;
-    log(s, 'Phreeoni defeated!');
-  }
-  if (m.kind === 'baphomet') {
-    s.milestones.bossKills++; s.inventory.equipment.sanctuary++; s.maps.arena.bossDefeated = true;
-    s.maps.arena.telegraph = null;
+  if (expeditionBoss && m.kind === 'phreeoni') log(s, 'Phreeoni defeated!');
+  if (firstExpeditionClear && m.kind === 'baphomet') {
+    s.milestones.bossKills++; s.inventory.equipment.sanctuary++;
     log(s, 'Baphomet defeated! A Sanctuary relic is in storage. Check your milestones.');
   }
   // New gear and refine drops are rolled after legacy drops to preserve their seeded outcomes.
-  if (random(s) < 0.035 * dropMult || (MAPS[m.mapId].bossSpawn && m.kind === MAPS[m.mapId].monster)) {
+  if (random(s) < 0.035 * dropMult || (firstExpeditionClear && mapDef.bossSpawn)) {
     const pools={meadow:['knife','cotton_shirt','cap','sandal'],forest:['bow','muffler','boots','circlet'],morroc:['mace','adventurer_suit','hood','clip'],payon:['rod','silk_robe','buckler','glove'],
       'prontera-culvert':['knife','buckler','boots','hood'],
       'byalan-dungeon':['rod','silk_robe','circlet','glove'],
@@ -2795,26 +2808,7 @@ function tickMonster(s, map, m, dt) {
   m.attackFlash = Math.max(0, m.attackFlash - dt);
   if (m.hp <= 0) {
     if (MAPS[map.id].boss) return;
-    if (m.isFieldMvp) {
-      // Only a genuine defeat counts down. A suspended MVP must not resurrect
-      // itself while the tab is hidden or offline settlement is running.
-      // A running timer is the truth: a live MVP is restored to full by
-      // suspension before it can ever reach here, so a dead one with a timer is a
-      // genuine defeat and must count down.
-      m.respawn -= dt;
-      if (m.respawn <= 0) {
-        const spawn = snapToFloor(map.id, m.spawnHome || m.home || m);
-        m.x = spawn.x; m.y = spawn.y; m.home = { x: m.x, y: m.y };
-        m.hp = monsterMaxHp(m); m.rewarded = false; m.respawn = 0; m.mvpPhase = 'roaming';
-        delete m.mvpUseFollowUp;
-        m.mvpParticipants = []; m.targetId = null; m.statuses = {}; m.mvpChase = {};
-        delete m.contributors; delete m.mvpTelegraphTimer;
-        // A returning MVP starts a fresh, unrewarded attempt rather than
-        // inheriting the contribution ledger of the fight that killed it.
-        m.mvpContributors = {};
-      }
-      return;
-    }
+    if (m.isFieldMvp) return; // MVP cooldowns use the active-only clock.
     m.respawn -= dt;
     if (m.respawn <= 0) {
       const r1 = random(s), r2 = random(s);
@@ -3216,11 +3210,8 @@ function syncLiveFieldMvp(s, map, m) {
 // the value stays in the registry rather than being inlined at call sites.
 export const fieldMvpSpawnSeconds = () => FIELD_MVP_RESPAWN_SECONDS;
 
-// Test and research only. `createGame` never calls this: a field MVP exists in a
-// normal save only when an author asks for it explicitly. The encounter must be
-// art-ready, so the five registrations still waiting on authentic sprite packs
-// fail loudly here instead of silently rendering as a stand-in. Returns the
-// injected monster so a fixture can drive it.
+// Explicit fixture creation places an authentic encounter at a chosen point.
+// Ordinary solo play uses the encounter's native anchor on its first active tick.
 export function createFieldMvpFixture(s, encounterId, { at } = {}) {
   const enc = FIELD_MVP_ENCOUNTERS[encounterId];
   if (!enc) throw new Error(`Unknown field MVP encounter: ${encounterId}`);
@@ -3236,11 +3227,13 @@ export function createFieldMvpFixture(s, encounterId, { at } = {}) {
   return spawnFieldMvp(s, map, enc, pos);
 }
 
-// The single place an encounter becomes an instance. The test injector and the
-// (default-off) production gate both go through it, so an MVP spawned by a test
-// and one spawned by a save are the same object.
-function spawnFieldMvp(s, map, enc, pos) {
-  const unit = { id: 'm' + s.nextId++, kind: enc.kind, mapId: enc.mapId, x: pos.x, y: pos.y,
+// Rollout IDs must not consume the regular item/unit counter: ordinary farming
+// in the foreground and offline must produce exactly the same saved item IDs.
+const FIELD_MVP_UNIT_IDS = Object.freeze(Object.fromEntries(
+  Object.keys(FIELD_MVP_ENCOUNTERS).map((id, index) => [id, 'm0' + (index + 1)]),
+));
+function spawnFieldMvp(s, map, enc, pos, unitId) {
+  const unit = { id: unitId ?? ('m' + s.nextId++), kind: enc.kind, mapId: enc.mapId, x: pos.x, y: pos.y,
     home: { ...pos }, spawnHome: { ...pos }, hp: 1, timer: 1, respawn: 0, targetId: null,
     statuses: {}, stance: 'idle', direction: 0, attackFlash: 0, isFieldMvp: true,
     mvpParticipants: [], mvpContributors: {}, mvpPhase: 'roaming' };
@@ -3249,12 +3242,10 @@ function spawnFieldMvp(s, map, enc, pos) {
   return unit;
 }
 
-// Production spawn gate. DEFAULT OFF. All ten have art, stats and a shared
-// telegraph; an explicit rollout decision still gates each encounter. This
-// registry switch is not needed for fixtures or research runs.
+// Authored, consent-only encounters are live in solo play.
 export const FIELD_MVP_SPAWN_GATE = Object.freeze({
   enabled: Object.freeze([]),
-  allArtReady: false,
+  allArtReady: true,
 });
 
 export function fieldMvpSpawnEnabled(enc, gate = FIELD_MVP_SPAWN_GATE) {
@@ -3262,8 +3253,7 @@ export function fieldMvpSpawnEnabled(enc, gate = FIELD_MVP_SPAWN_GATE) {
   return gate?.allArtReady === true || (gate?.enabled || []).includes(enc?.id);
 }
 
-// Additive: never removes or rewrites an ordinary monster. With the gate closed
-// (the default) this does nothing at all.
+// Additive: never removes or rewrites an ordinary monster.
 export function populateFieldMvps(s, map, gate = FIELD_MVP_SPAWN_GATE) {
   const field = s.maps[map.id];
   if (!field) return [];
@@ -3273,7 +3263,7 @@ export function populateFieldMvps(s, map, gate = FIELD_MVP_SPAWN_GATE) {
   // The innermost zone is where a boss belongs and where its roaming territory
   // is centred, so the spawn point is not an arbitrary cell of the field.
   const inner = (map.zones || []).at(-1) || map.bossSpawn || { x: 0, y: 0 };
-  const boss = spawnFieldMvp(s, field, enc, snapToFloor(map.id, { x: inner.x, y: inner.y }));
+  const boss = spawnFieldMvp(s, field, enc, snapToFloor(map.id, { x: inner.x, y: inner.y }), FIELD_MVP_UNIT_IDS[enc.id]);
   boss.mvpRolloutManaged = true;
   if (field.mvpWithdrawnCooldown > 0) {
     boss.hp = 0;
@@ -3302,14 +3292,50 @@ export function withdrawDisabledFieldMvps(s, gate = FIELD_MVP_SPAWN_GATE) {
 // Existing saves may already be deployed on a field before a rollout. Admit
 // new encounters only on a live tick with a standing adventurer present, not
 // from the one-time population migration or a background settlement tick.
+const releasedMvpStates=new WeakSet();
 export function prepareFieldMvpRollout(s, suspended, gate = FIELD_MVP_SPAWN_GATE) {
   if (suspended || (!gate?.allArtReady && !gate?.enabled?.length)) return;
+  if (gate===FIELD_MVP_SPAWN_GATE) {
+    if (releasedMvpStates.has(s)) return;
+    for (const id of FIELD_MVP_MAP_IDS) populateFieldMvps(s,MAPS[id],gate);
+    releasedMvpStates.add(s);
+    return;
+  }
   const visited = new Set();
   for (const c of s.characters) {
     if (!active(c) || !fieldMvpForMap(c.mapId) || visited.has(c.mapId)) continue;
     visited.add(c.mapId);
     populateFieldMvps(s, MAPS[c.mapId], gate);
   }
+}
+
+function tickMvpRespawns(s,dt) {
+  let revived=null;
+  for (const id of FIELD_MVP_MAP_IDS) {
+    const field=s.maps[id], boss=field?.monsters.find(m=>m.isFieldMvp);
+    if (!boss||boss.hp>0||(boss.mvpPhase!=='cooldown'&&!(boss.respawn>0))) continue;
+    boss.respawn=Math.max(0,boss.respawn-dt);
+    if (boss.respawn>1e-7) continue;
+    const spawn=snapToFloor(id,boss.spawnHome||boss.home||boss);
+    boss.x=spawn.x; boss.y=spawn.y; boss.home={...spawn};
+    boss.hp=monsterMaxHp(boss); boss.rewarded=false; boss.respawn=0; boss.mvpPhase='roaming';
+    boss.mvpParticipants=[]; boss.targetId=null; boss.statuses={}; boss.mvpChase={}; boss.mvpContributors={};
+    boss.stance='idle'; boss.attackFlash=0;
+    delete boss.contributors; delete boss.threatLock; delete boss.mvpTelegraphTimer; delete boss.mvpUseFollowUp;
+    (revived??=new Set()).add(boss);
+  }
+  for (const id of ['arena','lair','thanatos-tower','biolabs-3f']) {
+    const field=s.maps[id];
+    if (!field?.bossDefeated) continue;
+    // Old cleared saves have no sampled timer to spend. Reopen them upon
+    // active entry, then use the regular sampled cooldown for future defeats.
+    if (!field.mvpDefeatCount && !s.characters.some(c=>active(c)&&c.mapId===id)) continue;
+    field.bossFirstClear=true;
+    field.bossRespawnRemaining=Math.max(0,(field.bossRespawnRemaining??0)-dt);
+    if (field.bossRespawnRemaining>1e-7) continue;
+    populateField(s,MAPS[id]); // Fresh retinue, authored HP, no stale threat/cast.
+  }
+  return revived;
 }
 
 function prepareFieldMvps(s, suspendCombat) {
@@ -3356,6 +3382,7 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
   prepareFieldMvpRollout(s, suspendCombat);
   prepareFieldMvps(s, suspendCombat);
   if (suspendCombat) suspendBossExpeditions(s);
+  const revived = suspendCombat ? null : tickMvpRespawns(s,dt);
   s.time += dt;
   if (effects) { for (const e of s.effects) e.life -= dt; s.effects = s.effects.filter(e => e.life > 0); } else s.effects = [];
   ensureLeaders(s);
@@ -3367,7 +3394,7 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
     // combat RNG; stagger their work over the fixed-step second.
     const occupied=s.characters.some(c=>c.mapId===map.id);
     for (const m of map.monsters) {
-      if (suspendCombat && m.isFieldMvp) continue;
+      if ((suspendCombat && m.isFieldMvp) || revived?.has(m)) continue;
       if (occupied || m.hp<=0 || m.targetId || m.attackFlash || m.threatLock || Object.keys(m.statuses || {}).length) tickMonster(s,map,m,dt);
       // New area crowds stay near their spawn sites on unoccupied maps.
       // Deployed adventurers, not the camera, activate their roaming.

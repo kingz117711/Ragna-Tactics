@@ -5,7 +5,7 @@ import {areaSlotPoint,huntSlotCount,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION,isNativeSection,migrateNativeSections} from './native-section-save.js';
 import {AUTHORED_WORLD_SCALE,AUTHORED_WORLD_SCALE_VERSION,scalePoint} from './authored-scale.js';
 import {runtimeImportedFields as importedFields, NATIVE_WORLD_EXPANSION, NATIVE_WORLD_SCALE_VERSION, NATIVE_WORLD_V1_UPGRADE} from './native-world-scale.js';
-import { FIELD_MVP_RESPAWN_SECONDS, FIELD_MVP_IDS, fieldMvpForMap, fieldMvpTelegraphShape } from './field-mvp.js';
+import { MVP_RESPAWN_MAX_SECONDS, FIELD_MVP_IDS, fieldMvpForMap, fieldMvpTelegraphShape } from './field-mvp.js';
 import { fieldMvpLedgerIsSane } from './field-mvp-rewards.js';
 import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
 import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
@@ -289,9 +289,19 @@ export function validateState(s) {
     if (['morroc','lair','payon',...EXPANSION_MAP_IDS].includes(key) && s.maps && !Object.hasOwn(s.maps, key)) continue;
     const m = s.maps?.[key]; valid(m && m.id === key && Array.isArray(m.monsters) && m.monsters.length <= mapMonsterLimit(key));
     valid(finite(m.bossTimer, -1, 100) && typeof m.bossDefeated === 'boolean');
+    if (m.mvpDefeatCount !== undefined) valid((MAPS[key].boss || fieldMvpForMap(key)) &&
+      Number.isSafeInteger(m.mvpDefeatCount) && m.mvpDefeatCount>0);
+    if (m.bossFirstClear !== undefined) valid(MAPS[key].boss && m.bossFirstClear===true);
+    if (m.bossRespawnRemaining !== undefined) valid(MAPS[key].boss && m.bossDefeated &&
+      m.bossFirstClear===true && finite(m.bossRespawnRemaining,0,MVP_RESPAWN_MAX_SECONDS));
+    // Legacy clears remain clears for achievements and one-time rewards.
+    // They become available again only on the next active entry.
+    if (MAPS[key].boss && m.bossDefeated && m.bossFirstClear===undefined) {
+      m.bossFirstClear=true; m.bossRespawnRemaining=0;
+    }
     const mapField = mapBounds(key);
     valid(m.telegraph === null || (coordinate(m.telegraph, mapField) && finite(m.telegraph.radius, 0, 10) && finite(m.telegraph.remaining, -1, 10) && finite(m.telegraph.duration, 0.1, 10)));
-    if (m.mvpWithdrawnCooldown !== undefined) valid(fieldMvpForMap(key) && finite(m.mvpWithdrawnCooldown, 0, FIELD_MVP_RESPAWN_SECONDS) && m.mvpWithdrawnCooldown > 0
+    if (m.mvpWithdrawnCooldown !== undefined) valid(fieldMvpForMap(key) && finite(m.mvpWithdrawnCooldown, 0, MVP_RESPAWN_MAX_SECONDS) && m.mvpWithdrawnCooldown > 0
       && !m.monsters.some(e => e.isFieldMvp));
     if (m.lastGather !== undefined) valid(key === 'lair' && typeof m.lastGather === 'boolean');
     if (m.telegraph?.markedId !== undefined) valid(key === 'lair' && ids.has(m.telegraph.markedId));
@@ -383,7 +393,7 @@ export function validateState(s) {
         valid(finite(enemy.hp, 0, Math.max(10000, previous)));
         enemy.hp = Math.min(1, enemy.hp / previous) * monsterMaxHp(enemy);
       }
-      const respawnCap = enemy.isFieldMvp ? Math.max(100, FIELD_MVP_RESPAWN_SECONDS) :
+      const respawnCap = enemy.isFieldMvp ? Math.max(100, MVP_RESPAWN_MAX_SECONDS) :
         enemy.isMiniBoss ? MINIBOSS_RESPAWN_SECONDS : 100;
       valid(finite(enemy.hp, -10000, Math.max(10000, monsterMaxHp(enemy))) && finite(enemy.timer, -10, 100) && finite(enemy.respawn, -1, respawnCap));
       valid(enemy.threatLock === undefined || finite(enemy.threatLock,0,4));

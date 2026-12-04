@@ -1,9 +1,9 @@
 import {test,expect} from '@playwright/test';
-import {createGame,command,createFieldMvpFixture} from '../../src/sim.js';
+import {createGame,command,createFieldMvpFixture,stats} from '../../src/sim.js';
 import {MAPS,MONSTERS} from '../../src/data.js';
 import {clearFloorLine,snapToFloor} from '../../src/dungeon-navigation.js';
 import {encodeSave} from '../../src/persistence.js';
-import {FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS} from '../../src/field-mvp.js';
+import {FIELD_MVP_ENCOUNTERS} from '../../src/field-mvp.js';
 
 // Start the fixture away from the arrival marker and both hitboxes. Clicking an
 // occupied world gate deliberately opens the gate, rather than engaging a boss.
@@ -66,7 +66,9 @@ test('injected prototype is drawn, manually focusable and absent from automatic 
 
 test('Golden Thief Bug guest fixture stays passive until field focus and records one first clear', async ({page}) => {
   const s = createGame(), mapId = 'prontera-culvert-4f', c = s.characters[0];
-  c.level = 40; c.autoBattle.enabled = false; c.tactics.autoSkill = false;
+  Object.assign(c,{level:40,job:'mage',jobLevel:20,skills:{fire_bolt:5}});
+  c.hp=stats(c).hp; c.sp=stats(c).sp;
+  c.autoBattle.enabled=false; c.tactics.autoSkill=false; c.tactics.retreatAt=0;
   expect(command(s, { type:'deploy', ids:['c1'], mapId })).toBeNull();
   const m = createFieldMvpFixture(s, 'goldenThiefBug', { at:setFixturePosition(c) });
   m.hp = 1; m.timer = 99; // Short, explicit test exercise; not normal balance.
@@ -86,21 +88,12 @@ test('Golden Thief Bug guest fixture stays passive until field focus and records
   expect(saved.characters[1].mvpKills).toBeUndefined();
 });
 
-test('a one-map pilot appears for an existing guest save exactly once after returning', async ({ page }) => {
+test('live Golden Thief Bug appears for an existing guest save exactly once after returning', async ({ page }) => {
   const mapId = 'prontera-culvert-4f';
   const s = createGame(823), c = s.characters[0];
   expect(command(s, { type: 'deploy', ids: ['c1'], mapId })).toBeNull();
   c.order = 'hold'; c.autoBattle.enabled = false; c.tactics.autoSkill = false;
   c.home = { x: c.x, y: c.y };
-  // Override only the frozen rollout list in this browser, not the spawn or
-  // save logic. All other routes and production defaults stay unchanged.
-  await page.route('**/src/sim.js', async route => {
-    const response = await route.fetch();
-    const source = await response.text();
-    const pilot = source.replace('enabled: Object.freeze([]),', "enabled: Object.freeze(['goldenThiefBug']),");
-    expect(pilot).not.toBe(source);
-    await route.fulfill({ response, body: pilot });
-  });
   await page.addInitScript(raw => {
     if (!localStorage.getItem('ragna-tactics:save:v1'))
       localStorage.setItem('ragna-tactics:save:v1', raw);
@@ -131,13 +124,6 @@ for (const enc of Object.values(FIELD_MVP_ENCOUNTERS).filter(e => e.id !== 'gold
     expect(command(game, { type: 'deploy', ids: [c.id], mapId: enc.mapId })).toBeNull();
     Object.assign(c, { order: 'hold', home: { x: c.x, y: c.y } });
     c.autoBattle.enabled = false;
-    await page.route('**/src/sim.js', async route => {
-      const response = await route.fetch();
-      const source = await response.text();
-      const pilot = source.replace('enabled: Object.freeze([]),', `enabled: Object.freeze(${JSON.stringify(FIELD_MVP_IDS)}),`);
-      expect(pilot).not.toBe(source);
-      await route.fulfill({ response, body: pilot });
-    });
     await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1', raw), encodeSave(game));
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
@@ -183,3 +169,25 @@ for (const [id, instruction] of [
     await expect(control).toHaveAttribute('aria-pressed','true');
   });
 }
+test('dedicated expedition shows the saved cooldown instead of resetting when opened',async({page})=>{
+  const s=createGame(727),id='arena';
+  for(const c of s.characters){
+    Object.assign(c,{job:'swordsman',jobLevel:20,level:80});
+    c.hp=stats(c).hp; c.sp=stats(c).sp;
+  }
+  expect(command(s,{type:'deploy',ids:['c1','c2'],mapId:id})).toBeNull();
+  const arena=s.maps[id];
+  Object.assign(arena,{bossDefeated:true,bossFirstClear:true,bossRespawnRemaining:600,mvpDefeatCount:1});
+  for(const mob of arena.monsters)Object.assign(mob,{hp:0,rewarded:true});
+  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(s));
+  await page.goto('/');
+  await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await page.locator('#roster [data-character="c1"]').first().dblclick();
+  await expect(page.locator('#boss-status')).toContainText('Expedition cleared');
+  await expect(page.locator('#boss-status')).toContainText('of active play');
+  await page.locator('#save-button').click();
+  const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.maps.arena);
+  expect(saved.bossDefeated).toBe(true);
+  expect(saved.bossRespawnRemaining).toBeGreaterThan(590);
+  expect(saved.mvpDefeatCount).toBe(1);
+});
