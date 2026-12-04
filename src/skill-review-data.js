@@ -59,9 +59,10 @@ const auxiliary=[...new Set([...Object.keys(NATIVE_SKILLS),...Object.keys(soundR
 export function reviewSkill(id,definition=SKILLS[id]) {
   const native=nativeSkill(id), custom=customSkillFx(id), passive=definition?.shape==='passive';
   const visual=id==='edp'?'state':companionVisuals.has(id)?'companion':id==='cross_ripper_slasher'?'reuse':['swing_dance','tk_counter'].includes(id)?'adapted':native?'native':custom?'custom':passive?'intrinsic':fallbackVisuals.has(definition?.fx)?'fallback':'missing';
+  const reuse=audioRoutes.classLineCombatAudioRoute?.(id);
   const audio=audioRoutes.hasBorrowedCombatAudio?.(id)?'borrowed':audioRoutes.hasOriginalCombatAudio(id)?'native':Object.hasOwn(customCombatAudioCatalog,id)?'custom':audioRoutes.hasSynthesizedCombatAudio(id)?'synthesized':id==='sand_attack'?'contextual':passive?'intrinsic':'missing';
   return {id,name:definition?.name||native?.label||soundRoutes[id]?.name||(id==='normal-attack'?'Normal attack':id.replaceAll('_',' ')),
-    owner:definition?[definition.job,...(definition.sharedJobs??[])].map(job=>JOBS[job]?.name||job).join(' / '):null,definition,native,custom,visual,audio,note:sourceNotes[id]??null,
+    owner:definition?[definition.job,...(definition.sharedJobs??[])].map(job=>JOBS[job]?.name||job).join(' / '):null,definition,native,custom,visual,audio,reusedClassSound:reuse ? {name:SKILLS[reuse.donor]?.name||reuse.donor,job:JOBS[reuse.donorJob]?.name||reuse.donorJob,source:reuse.source}:null,note:sourceNotes[id]??null,
     gap:visual==='fallback'||visual==='missing'||audio==='missing'};
 }
 export function reviewSkillsForJob(job,inherited=false) {

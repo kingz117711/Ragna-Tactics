@@ -2,6 +2,7 @@
 // never loads or waits for audio, and effects from other maps are not replayed.
 import {customCombatAudioCatalog} from './custom-combat-audio.js';
 import synthesizedSkills from './synthesized-skill-audio.json' with {type:'json'};
+import classLineSkills from './renewal-class-audio.json' with {type:'json'};
 import verifiedSkills from './ro-combat-audio-catalog.json' with {type:'json'};
 
 const ASSET_ROOT = '/assets/ro-combat-audio/';
@@ -13,8 +14,7 @@ const ALIASES = { heal_crusader: 'heal', blessing_priest: 'blessing', sn_magnum:
 const BORROWED = Object.freeze({ sm_bash_guard:'endure', napalm_beat:'lightning_bolt', pushcart:'cart_revolution',
   song_of_bravery:'song_of_bravery',high_sanctuary:'high_sanctuary' });
 const audioId = id => Object.hasOwn(ALIASES, id) ? ALIASES[id] : id;
-export const hasBorrowedCombatAudio = id => Object.hasOwn(BORROWED, id);
-const playbackId = id => hasBorrowedCombatAudio(id) ? BORROWED[id] : id;
+const playbackId = id => Object.hasOwn(BORROWED, id) ? BORROWED[id] : id;
 // Keep the archived original WAVs intact; the review's faster buff visuals
 // use these playback rates at the same single resolved-cast start.
 const PLAYBACK_RATE = Object.freeze({ blessing:1.25, angelus:1.45 });
@@ -31,13 +31,30 @@ const ORIGINAL_SAMPLES = Object.freeze({
     [id, samples.map(({file, delay, gain, hit}) => [file, delay, gain, hit])])),
   ...CORE_SAMPLES,
 });
-const SAMPLES = Object.freeze({
+const DIRECT_SAMPLES = Object.freeze({
   ...Object.fromEntries(Object.entries(synthesizedSkills).map(([id,{samples}])=>
     [id,samples.map(({file,delay,gain})=>[file,delay,gain])])),
   ...Object.fromEntries(Object.entries(customCombatAudioCatalog).map(([id,{samples}])=>
     [id,samples.map(({file,delay,gain})=>[file,delay,gain])])),
   ...ORIGINAL_SAMPLES,
 });
+// Curated class-line audio reuse. Only direct existing donors are eligible;
+// no passive/global fallback, recursive aliases, or override of an existing route.
+const CLASS_LINE_AUDIO = Object.freeze(Object.fromEntries(Object.entries(classLineSkills).flatMap(([id, {job,donor,donorJob,file,gain}])=>{
+  const key=audioId(donor);
+  if (Object.hasOwn(DIRECT_SAMPLES,audioId(id)) || Object.hasOwn(BORROWED,id) || Object.hasOwn(BORROWED,key)) return [];
+  const samples=(DIRECT_SAMPLES[key]??[]).filter(([clip])=>!file||file===clip)
+    .map(([clip,delay,volume])=>Object.freeze([clip,delay,volume*gain]));
+  if (!samples.length) return [];
+  const source=Object.hasOwn(ORIGINAL_SAMPLES,key)?'native':Object.hasOwn(customCombatAudioCatalog,key)?'custom':'synthesized';
+  return [[id,Object.freeze({job,donor,donorJob,source,scope:job===donorJob?'same-job':'inherited',samples:Object.freeze(samples)})]];
+})));
+const SAMPLES = Object.freeze({
+  ...Object.fromEntries(Object.entries(CLASS_LINE_AUDIO).map(([id,{samples}])=>[id,samples])),
+  ...DIRECT_SAMPLES,
+});
+export const classLineCombatAudioRoute = id => Object.hasOwn(CLASS_LINE_AUDIO,id)?CLASS_LINE_AUDIO[id]:null;
+export const hasBorrowedCombatAudio = id => Object.hasOwn(BORROWED,id)||Boolean(classLineCombatAudioRoute(id));
 export const hasSynthesizedCombatAudio = id => Object.hasOwn(synthesizedSkills,id);
 export const hasOriginalCombatAudio = id => !hasBorrowedCombatAudio(id)&&Object.hasOwn(ORIGINAL_SAMPLES, audioId(id));
 const filesFor = routes => Object.freeze([...new Set(Object.values(routes).flat().map(([file]) => file))]);
@@ -48,6 +65,9 @@ export const hasCombatAudio = id => Object.hasOwn(SAMPLES, playbackId(audioId(id
 export function combatAudioCue(effect, mapId) {
   if (!mapId || effect.mapId !== mapId || effect.preview) return null;
   const cue = audioId(effect.sound ?? effect.nativeFx?.id);
+  // Reused audio is a cast cue only. Recipient artwork, successive hits and
+  // procs must not replay a donor just because they carry a matching effect ID.
+  if (classLineCombatAudioRoute(cue) && (effect.kind !== 'skill' || effect.sound == null)) return null;
   // Recipient effects show the art on each ally; only the explicit cast plays these buffs.
   if (effect.sound == null && (cue === 'blessing' || cue === 'angelus')) return null;
   if (cue && hasCombatAudio(cue)) return cue;

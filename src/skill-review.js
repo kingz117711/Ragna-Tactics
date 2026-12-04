@@ -1,3 +1,4 @@
+import {RENEWAL_BLENDER_FX,loadRenewalBlenderFx,drawRenewalBlenderFx} from './renewal-blender-fx.js';
 import {selectComparison,comparisonBackground,connectComparison,stopComparison,hasComparison,canPlayBoth,isPronteraOnly,replayComparison,playSelectedProntera} from './skill-review-compare.js';
 import {drawCometReleaseFloor} from './mage-release-fx.js';
 import {reviewJobs,reviewSkill,reviewSkillsForJob,coverageLabels} from './skill-review-data.js';
@@ -128,7 +129,8 @@ function replayLabel(replaying=false){
   $('play').textContent=(replaying?'Replay ':'Play ')+(preset?'chosen effect':canPlayBoth()?'both effects':isPronteraOnly()?'Prontera effect':'effect');
   $('play').disabled=chosenVisual(selected)!=='prontera'&&!isPronteraOnly()&&!hasArt(selected);
 }
-const hasArt=row=>row&&(['native','custom','fallback','state','companion','reuse','adapted'].includes(row.visual)
+const hasBlender=row=>Boolean(renewal&&row&&Object.hasOwn(RENEWAL_BLENDER_FX,row.id));
+const hasArt=row=>row&&(hasBlender(row)||['native','custom','fallback','state','companion','reuse','adapted'].includes(row.visual)
   || (renewal&&$('real').checked&&hasCombatReplay(row.id)));
 const hasSound=row=>row&&['native','borrowed','custom','synthesized'].includes(row.audio);
 function cast(row,elapsed,caster=source,victim=target) {
@@ -174,7 +176,7 @@ const feedback=value=>{$('feedback').textContent=value;};
 function stop(){
   playEpoch++;audioEpoch++;
   if(raf)cancelAnimationFrame(raf);
-  raf=0;audio.setMuted(true);
+  raf=0;audio.setMuted(true);delete stage.dataset.blenderFx;
 }
 async function playSound(row,unlock) {
   const ticket=++audioEpoch;
@@ -191,6 +193,7 @@ async function playEffect(onReady) {
   const row=selected;
   if(!hasArt(row))return;
   const ticket=++playEpoch;
+  delete stage.dataset.blenderFx;
   if(raf)cancelAnimationFrame(raf);
   const playsStatus=row.id==='sand_attack'&&$('real').checked&&$('together').checked;
   const withSound=$('together').checked&&hasSound(row);
@@ -215,8 +218,16 @@ async function playEffect(onReady) {
     try{replay=createCombatReplay(row.id,casterJob(row),{reverseAim});}
     catch(e){feedback('Combat replay unavailable: '+e.message);return;}
   }
+  const wantsBlender=hasBlender(row)&&$('blender').checked;
+  // The completed skill event supplies the actual self or targeted center.
+  const release=wantsBlender&&replay?.events.find(e=>e.kind==='skill'&&e.text===row.definition.name);
+  const sheet=wantsBlender&&(release||!replay)?await loadRenewalBlenderFx(row.id):null;
+  const blender=sheet?RENEWAL_BLENDER_FX[row.id]:null;
+  if(ticket!==playEpoch)return;
+  if(wantsBlender&&!sheet)feedback('Blender FX not available. Playing the existing effect.');
+  else if(sheet)feedback(replay?'Replaying actual combat with original Blender FX.':'Playing an isolated original Blender FX sample.');
   stage.dataset.replayMode=replay?'combat':'asset';
-  const end=replay?.end??duration(row),started=performance.now(),heard=new Set();
+  const end=replay?.end??(blender?.seconds??duration(row)),started=performance.now(),heard=new Set();
   const statusCues=playsStatus?replay?.events.filter(e=>e.sound==='blind-status')??[]:[];
   replayLabel(true);
   onReady?.();
@@ -251,16 +262,28 @@ async function playEffect(onReady) {
           falcons.draw(ctx,scene.characters.map(unit=>({hero:true,unit,position:unit})),scene.effects,
             {mapId:replay.mapId,screen:replay.worldToStage,zoom,time:age,frameRemainder:remainder,reduced:reduced.matches});
         }
-        demo.drawCombatFeedback(scene.effects,remainder,scene.characters);
+        const artPoint=blender?.stage==='caster'?replay.casterPoint:release?replay.worldToStage(release):replay.targetPoint;
+        if(sheet&&drawRenewalBlenderFx(ctx,row.id,sheet,artPoint,age-release.at,reduced.matches,{from:replay.casterPoint,to:replay.targetPoint}))
+          stage.dataset.blenderFx=row.id;
+        else delete stage.dataset.blenderFx;
+        // Keep the stock damage/combat cues except for the replaced visual.
+        const effects=sheet?scene.effects.map(e=>e.fx===row.definition.fx?{...e,fx:null}:e):scene.effects;
+        demo.drawCombatFeedback(effects,remainder,scene.characters);
       } finally {demo.screen=screen;}
       raf=requestAnimationFrame(frame);return;
     }
+    delete stage.dataset.blenderFx;
     const pose=['heal','buff','summon','revive'].includes(row.definition?.shape)?'idle':'attack';
     const alpha=row.visual==='state'&&!reduced.matches&&age>=0&&age<.5?1-.27*Math.sin(Math.PI*age/.5)**2:1;
     const ground=age>=end?null:row.id==='tk_counter'?()=>drawCounterKickFloor(ctx,endPoint,age,zoom/.42,reduced.matches):
       row.id==='comet'?()=>drawCometReleaseFloor(ctx,start,age,zoom/.42,reduced.matches):null;
     base(age<end?age:null,start,endPoint,pose,alpha,direction,ground);
-    if(age<end){cast(row,age,start,endPoint);raf=requestAnimationFrame(frame);}
+    if(age<end){
+      if(sheet&&drawRenewalBlenderFx(ctx,row.id,sheet,blender.stage==='caster'?start:endPoint,age,reduced.matches,{from:start,to:endPoint}))
+        stage.dataset.blenderFx=row.id;
+      else cast(row,age,start,endPoint);
+      raf=requestAnimationFrame(frame);
+    }
     else {raf=0;if(replay)feedback('Replay finished · '+replay.summary);else if(!withSound)feedback('Finished. Replay to see it again.');}
   }
   raf=requestAnimationFrame(frame);
@@ -328,6 +351,7 @@ function viewer(row){
       ?'?'+new URLSearchParams({preset:'selected',skill:row.id}):'?preset=selected';
   }
   $('mode').hidden=Boolean(donor)||!hasCombatReplay(row?.id)||row?.visual==='companion';
+  $('blender-control').hidden=!hasBlender(row)||Boolean(donor);
   $('aim-control').hidden=Boolean(donor)||!directionalAssassinReplay(row?.id);
   $('detail-control').hidden=Boolean(donor)||row?.id!=='sonic_blow';
   const inherited=row?.definition?.job&&row.definition.job!==casterJob(row);
@@ -338,7 +362,11 @@ function viewer(row){
   const chosenBadge = donor ? badge('prontera','Chosen · Prontera Grind / '+donor.name)
     : source === 'ragna' ? badge('native','Chosen · Ragna Tactics')+' ' : '';
   const artBadge=donor?'':row ? badge(row.visual,row.native?.art==='original-components'?'Original art · adapted animation':coverageLabels.visual[row.visual])+' ':'';
-  $('coverage').innerHTML=row?chosenBadge+artBadge+badge(row.audio,coverageLabels.audio[row.audio]):'';
+  const customBadge=hasBlender(row)?badge('custom','Original Blender FX available')+' ':'';
+  const audioLabel=row?.reusedClassSound
+    ?'Reused class sound · '+row.reusedClassSound.name+' ('+row.reusedClassSound.job+')'
+    :coverageLabels.audio[row?.audio];
+  $('coverage').innerHTML=row?chosenBadge+customBadge+artBadge+badge(row.audio,audioLabel):'';
   $('audio').disabled=!hasSound(row);$('together').disabled=!((donor||hasArt(row))&&(hasSound(row)||row?.id==='sand_attack'));
   replayLabel();
   feedback(!row?'Clear the filters to see more skills.':source?'Play the chosen visual. The sound is the existing Ragna Tactics cue.':hasArt(row)||hasSound(row)?row.visual==='companion'?'Replay to see the companion in its actual combat sequence.':hasCombatReplay(row.id)?'Replay the real combat sequence or switch to an isolated asset sample.':'Choose Play effect or Play sound for an isolated asset sample.':row.visual==='intrinsic'?'Passive: there is no standalone cast to replay.':'No effect or sound is routed for this skill.');
@@ -358,7 +386,7 @@ function update(preferred=selected?.id,reset=false){
     $('count').textContent=`${list.length} of ${scopedRows.length} ${renewal&&!renewalPicks?'new Renewal skills':'selected skills'}`;
     renderList(list,row,r=>{
       if(renewal&&!renewalPicks)return renewalEntries.get(r.id)?.match
-        ?badge('prontera','Exact match'):badge('missing','No verified match');
+        ?badge('prontera','Exact match'):hasBlender(r)?badge('custom','Original Blender FX'):badge('missing','No verified match');
       return badge(chosenVisual(r)==='prontera'?'prontera':'native',chosenVisual(r)==='prontera'?'Prontera visual':'Ragna visual');
     });
     if(reset)$('list').scrollTop=0;
@@ -404,7 +432,10 @@ $('featured').addEventListener('click',event=>{
 });
 $('job').onchange=()=>update(null,true);
 $('inherited').onchange=()=>update();
-if(renewal)$('real').onchange=()=>replayLabel();
+if(renewal)$('real').onchange=()=>{
+  $('blender-control').hidden=!hasBlender(selected);
+  replayLabel();
+};
 $('gaps').onchange=()=>update();
 $('matches-only').onchange=()=>update();
 $('search').oninput=()=>update();

@@ -1,3 +1,4 @@
+import {combatFeedbackText,drawSkillNames,suppressCombatFeedbackText} from './skill-name-popup.js';
 import {drawCometReleaseFloor} from './mage-release-fx.js';
 import {drawSwingDance} from './performer-fx.js';
 import {actorPoseForFx} from './skill-actor-presentation.js';
@@ -655,6 +656,7 @@ export class Renderer {
       }
     }
     const present = new Set();
+    const namePositions=s.effects.some(e=>e.mapId===this.mapId&&e.castName)?new Map():null;
     for (const entry of entities) {
       if(entry.door){
         const {x,y}=this.surface(entry.position.x,entry.position.y);
@@ -731,6 +733,7 @@ export class Renderer {
       ctx.restore();
       const idleHeight=hero ? 86 : this.sprites.index.monsters[MONSTERS[c.kind].sprite].idleHeight;
       const barY = -idleHeight*unitScale-6;
+      if(hero&&namePositions)namePositions.set(c.id,{x:screen.x,y:screen.y+(barY-12)*z-13});
       const maxHp = hero ? stats(c).hp : monsterMaxHp(c);
       if (hero || hovered === c.id || isBossUnit || isMiniBossUnit || isEliteUnit || c.hp < maxHp) {
         const width = hero ? 43 : isBossUnit ? 82 : isMiniBossUnit ? 54 : isEliteUnit ? 44 : 36;
@@ -773,7 +776,7 @@ export class Renderer {
     this.drawMeteorFalls(s, frameRemainder);
     this.hunterCompanions.draw(ctx,entities,s.effects,{mapId:this.mapId,screen:point=>this.screen(point),
       zoom:z,time:s.time+frameRemainder,frameRemainder,reduced:this.reducedMotion.matches});
-    this.drawCombatFeedback(s.effects, frameRemainder, s.characters);
+    this.drawCombatFeedback(s.effects, frameRemainder, s.characters, namePositions);
   }
   drawWorldGate(ctx, gate, time, zoom) {
     const point = this.surface(gate.x, gate.y), reducedMotion = this.reducedMotion.matches;
@@ -836,13 +839,13 @@ export class Renderer {
     }
     ctx.restore();
   }
-  drawCombatFeedback(effects, frameRemainder, characters=[]) {
+  drawCombatFeedback(effects, frameRemainder, characters=[], namePositions=null) {
     const ctx = this.ctx, z = this.camera.zoom, reduced = this.reducedMotion.matches;
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     // Density guard: during big fights the cap keeps the newest two dozen text
     // effects (flourishes always play) so per-frame text cost stays bounded.
-    const textBudget = new Set(effects.filter(e=>e.kind!=='fx'&&e.kind!=='meteor-impact'&&e.mapId===this.mapId&&
+    const textBudget = new Set(effects.filter(e=>e.kind!=='fx'&&e.kind!=='meteor-impact'&&!suppressCombatFeedbackText(e)&&e.mapId===this.mapId&&
       (e.life0||EFFECT_LIFETIME)-e.life+frameRemainder>=(e.delay??0)).slice(-24));
     for (const e of effects) {
       if (e.mapId !== this.mapId) continue;
@@ -880,13 +883,15 @@ export class Renderer {
         if(e.kind==='fx'||age>=EFFECT_LIFETIME)continue;
       }
       if (e.kind === 'fx') { if (e.fx) this.drawSkillFx(this.screen(e), e.fx, age * (EFFECT_LIFETIME / lifetime), z); continue; }
-      if (!textBudget.has(e)) continue;
+      const quiet=suppressCombatFeedbackText(e);
+      if (!quiet&&!textBudget.has(e)) continue;
       const emphasized = EMPHASIZED_HITS.has(e.kind);
       const point = this.screen(e);
       if (point.x < -90 || point.x > this.width + 90 || point.y < -40 || point.y > this.height + 220) continue;
       if (e.kind !== 'loot' && (this.combatText === 'hidden' ||
         (this.combatText === 'highlights' && !emphasized && !['heal', 'skill', 'cast', 'danger'].includes(e.kind)))) continue;
       if (e.fx&&e.fx!=='swingDance'&&e.fx!==COUNTER_KICK_FX) this.drawSkillFx(point, e.fx, age, z);
+      if(quiet)continue;
       if(e.hideActor&&age>=EFFECT_LIFETIME)continue;
       if(e.strikeActor&&age<.14&&!reduced&&this.impactDetail!==false){
         // Secondary sparks only on an existing contact; no extra hit events.
@@ -925,10 +930,12 @@ export class Renderer {
       ctx.font = `${extra.weight || 700} ${fontPx}px 'Segoe UI', system-ui, sans-serif`;
       ctx.lineWidth = emphasized ? 5 : 3.5;
       ctx.strokeStyle = extra.glow || '#101418';
-      ctx.strokeText(e.text, x, y); ctx.fillStyle = color; ctx.fillText(e.text, x, y);
+      const label=combatFeedbackText(e);
+      ctx.strokeText(label,x,y); ctx.fillStyle=color; ctx.fillText(label,x,y);
       ctx.globalAlpha = 1;
     }
     ctx.restore();
+    drawSkillNames(this,effects,frameRemainder,characters,namePositions);
   }
   // Ground-plane flourish beneath a skill hit. Pure presentation: it reads the
   // effect record and never touches the simulation.

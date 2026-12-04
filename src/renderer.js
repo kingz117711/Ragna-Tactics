@@ -1,3 +1,4 @@
+import {combatFeedbackText,drawSkillNames,suppressCombatFeedbackText} from './skill-name-popup.js';
 import {rangerTraps,wargPose} from './ranger-skills.js';
 import { FIELD_MVP_CONE_HALF_ANGLE, fieldMvpZones } from './field-mvp.js';
 import {pickCombatActors} from './combat-picking.js';
@@ -682,6 +683,7 @@ export class Renderer {
     const revealMobs = pronteraFightSightlines(this.mapId);
     const reveal = (pronteraVisualProfile(this.mapId) || revealMobs) ? [] : null;
     const present = new Set();
+    const namePositions=s.effects.some(e=>e.mapId===this.mapId&&e.castName)?new Map():null;
     for(const v of s.alchemicalFields||[]){
       if(v.mapId!==this.mapId)continue;
       const trap=v.skillId==='thorn_trap',target=trap?v:map.monsters.find(m=>m.id===v.targetId&&m.hp>0);
@@ -781,6 +783,7 @@ export class Renderer {
         : this.sprites.monster(ctx,c,ms,unitScale,stance);
       const idleHeight=hero ? 86 : this.sprites.index.monsters[MONSTERS[c.kind].sprite].idleHeight;
       const barY = -idleHeight*unitScale-6;
+      if(hero&&namePositions)namePositions.set(c.id,{x:screen.x,y:screen.y+(barY-12)*z-13});
       const maxHp = hero ? stats(c).hp : monsterMaxHp(c);
       if (hero || isLocked || hovered === c.id || isBossUnit || isMiniBossUnit || isEliteUnit || c.hp < maxHp) {
         const width = hero ? 43 : isBossUnit ? 82 : isMiniBossUnit ? 54 : isEliteUnit ? 44 : 36;
@@ -820,7 +823,7 @@ export class Renderer {
     this.drawZoneLabels(ctx, z);
     this.drawOrderMarks(ctx, now, z);
     ctx.restore();
-    this.drawCombatFeedback(s.effects, frameRemainder);
+    this.drawCombatFeedback(s.effects, frameRemainder, s.characters, namePositions);
   }
   drawWorldGate(ctx, gate, time, zoom) {
     const point = this.surface(gate.x, gate.y), reducedMotion = this.reducedMotion.matches;
@@ -856,13 +859,13 @@ export class Renderer {
     ctx.strokeText(gate.label || 'WORLD GATE', 0, -80); ctx.fillText(gate.label || 'WORLD GATE', 0, -80);
     ctx.restore();
   }
-  drawCombatFeedback(effects, frameRemainder) {
+  drawCombatFeedback(effects, frameRemainder, characters=[], namePositions=null) {
     const ctx = this.ctx, z = this.camera.zoom, reduced = this.reducedMotion.matches;
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     // Density guard: during big fights the cap keeps the newest two dozen text
     // effects (flourishes always play) so per-frame text cost stays bounded.
-    const textBudget = new Set(effects.filter(e => e.kind !== 'fx' && e.mapId === this.mapId).slice(-24));
+    const textBudget = new Set(effects.filter(e => e.kind !== 'fx' && !suppressCombatFeedbackText(e) && e.mapId === this.mapId).slice(-24));
     for (const e of effects) {
       if (e.mapId !== this.mapId) continue;
       // GM gallery effects carry their own lifetime and no text; they exist only
@@ -870,13 +873,15 @@ export class Renderer {
       const lifetime = e.life0 || EFFECT_LIFETIME;
       const age = clamp(lifetime - e.life + frameRemainder, 0, lifetime);
       if (e.kind === 'fx') { if (e.fx) this.drawSkillFx(this.screen(e), e.fx, age * (EFFECT_LIFETIME / lifetime), z); continue; }
-      if (!textBudget.has(e)) continue;
+      const quiet=suppressCombatFeedbackText(e);
+      if (!quiet&&!textBudget.has(e)) continue;
       const emphasized = EMPHASIZED_HITS.has(e.kind);
       const point = this.screen(e);
       if (point.x < -90 || point.x > this.width + 90 || point.y < -40 || point.y > this.height + 220) continue;
       if (e.kind !== 'loot' && (this.combatText === 'hidden' ||
         (this.combatText === 'highlights' && !emphasized && !['heal', 'skill', 'cast', 'danger'].includes(e.kind)))) continue;
       if (e.fx) this.drawSkillFx(point, e.fx, age, z);
+      if(quiet)continue;
       const [size, color] = EFFECT_STYLES[e.kind] || EFFECT_STYLES.hit;
       const extra = EFFECT_EXTRA[e.kind] || EFFECT_EXTRA.hit;
       // Ragnarok-style impact ring beneath an emphasized hit.
@@ -898,7 +903,8 @@ export class Renderer {
       ctx.font = `${extra.weight || 700} ${fontPx}px 'Segoe UI', system-ui, sans-serif`;
       ctx.lineWidth = emphasized ? 5 : 3.5;
       ctx.strokeStyle = extra.glow || '#101418';
-      ctx.strokeText(e.text, x, y); ctx.fillStyle = color; ctx.fillText(e.text, x, y);
+      const label=combatFeedbackText(e);
+      ctx.strokeText(label,x,y); ctx.fillStyle=color; ctx.fillText(label,x,y);
       // Critical hits get a small "CRIT" flag above the number, RO-style.
       if (extra.crit && !reduced) {
         const flagFade = clamp(1 - age / 0.55, 0, 1);
@@ -911,6 +917,7 @@ export class Renderer {
       ctx.globalAlpha = 1;
     }
     ctx.restore();
+    drawSkillNames(this,effects,frameRemainder,characters,namePositions);
   }
   // Ground-plane flourish beneath a skill hit. Pure presentation: it reads the
   // effect record and never touches the simulation.

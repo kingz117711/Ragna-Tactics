@@ -1795,10 +1795,19 @@ function move(c, target, speed, dt, manual = false) {
 }
 // Presentation-only record. `fx` names the flourish the renderer draws beneath
 // the floating text (see SKILLS[id].fx); nothing in the rules reads it back.
-function effect(s, mapId, x, y, text, kind = 'hit', fx = null) {
-  s.effects.push({ id: s.nextId++, mapId, x, y, text, kind, fx, life: 1.1 });
+function effect(s, mapId, x, y, text, kind = 'hit', fx = null, presentation = null) {
+  s.effects.push({ id: s.nextId++, mapId, x, y, text, kind, fx, life: 1.1, ...presentation });
   if (s.effects.length > 70) s.effects.shift();
 }
+// Presentation metadata only: the existing cast event keeps its ID and
+// impact position for effects, consumers and deterministic replay.
+function committedCast(s,c,label,fx=null,at=c){
+  for(const e of s.effects)if(e.pendingCast===c.id)e.suppressText=true;
+  const title=Object.hasOwn(SKILLS,label)?SKILLS[label].name:label;
+  effect(s,c.mapId,at.x,at.y,label,'skill',fx,{castName:{casterId:c.id,x:c.x,y:c.y,label:title}});
+}
+const QUIET_SKILL_FX=Object.freeze({suppressText:true});
+
 export function gainExp(s, c, exp, jobExp) {
   const previousJobLevel = c.jobLevel;
   c.exp += exp; c.jobExp += jobExp;
@@ -2181,7 +2190,7 @@ function useTechnique(s,c,target,id,manual = false) {
     }
   }
   c.sp -= skill.sp; c.techniques.timers[id] = skill.time; c.attackFlash = 0.5; c.stance = 'attack';
-  effect(s,c.mapId,c.x,c.y,skill.name,'skill');
+  committedCast(s,c,skill.name);
   return true;
 }
 function tryAutoBuffs(s, c) {
@@ -2295,7 +2304,7 @@ function tickAlchemicalFields(s,suspendBossCombat){
         applySkillStatus(s,c,def,match,v.rank);
         applyStatus(s,c,match,'bleeding',3,Math.max(1,Math.round(power*.08)));
       }
-      effect(s,v.mapId,v.x,v.y,'Thorn Trap sprung','skill','ankleSnare');
+      effect(s,v.mapId,v.x,v.y,'Thorn Trap sprung','skill','ankleSnare',QUIET_SKILL_FX);
     }else{
       const target=map.monsters.find(m=>m.id===v.targetId&&m.hp>0&&fieldMvpAllows(m,c));
       if(!target||suspendBossCombat&&target.isFieldMvp)continue;
@@ -2308,7 +2317,7 @@ function tickAlchemicalFields(s,suspendBossCombat){
       const packet=power/Math.SQRT2;
       for(const m of victims)for(let i=0;i<2&&m.hp>0;i++)
         damage(s,c,m,packet,def.radius,'skill-hit',{origin:target});
-      effect(s,v.mapId,target.x,target.y,'Spore burst','skill','summonFlora');
+      effect(s,v.mapId,target.x,target.y,'Spore burst','skill','summonFlora',QUIET_SKILL_FX);
     }
   }
 }
@@ -2418,7 +2427,7 @@ function castResurrection(s, c, def, preferredAlly=null) {
   c.attackFlash = 0.5; c.stance = 'attack'; swing(c);
   restoreFallen(s, ally, 'Resurrection!');
   for (const member of partyMembers(s, c)) if (active(member) && member.mapId === c.mapId) recordSupport(s, c, member);
-  effect(s, c.mapId, c.x, c.y, def.name, 'skill', def.fx);
+  committedCast(s,c,def.name,def.fx);
   log(s, `${c.name} resurrected ${ally.name}.`);
   return true;
 }
@@ -2535,7 +2544,7 @@ function resolveManualSkill(s,c,order,schedule=true) {
       targetId:aim==='enemy'?target.id:null,
       ...(aim==='ally'?{allyId:target.id}:aim==='ground'?{point:{x:target.x,y:target.y}}:{})};
     c.stance='idle';
-    effect(s,mapId,c.x,c.y,'Casting '+def.name,'cast',def.fx);
+    effect(s,mapId,c.x,c.y,'Casting '+def.name,'cast',def.fx,{pendingCast:c.id});
     return null;
   }
   if(!castSkillDef(s,c,st,def,rank,aim==='enemy'?target:null,true,null,
@@ -2568,7 +2577,7 @@ function applyUniqueSupportBuff(s,c,def,rank,cost,manual,direct){
       if(!old||old.hp<=hp)setSupportTimed(ally,def.id,{remaining:18+rank,hp,hits:2+rank});
     }
     recordSupport(s,c,ally);
-    if(ally!==c)effect(s,c.mapId,ally.x,ally.y,def.name,'skill',def.fx);
+    if(ally!==c)effect(s,c.mapId,ally.x,ally.y,def.name,'skill',def.fx,QUIET_SKILL_FX);
   }
   finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct});return true;
 }
@@ -2736,7 +2745,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     }
     if (def.shape === 'summon' && def.summon) {
       c.summon = { kind: def.summon, remaining: SUMMON_LIFETIME, power: 0.3 + rank * 0.06 };
-      effect(s, c.mapId, c.x, c.y, 'Summoned!', 'skill', def.fx);
+      effect(s, c.mapId, c.x, c.y, 'Summoned!', 'skill', def.fx, QUIET_SKILL_FX);
     }
     finishCast(s, c, def, rank, cost, 'idle', {manualCatalog:!!direct});
     return true;
@@ -2885,7 +2894,7 @@ function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false
   if (def.shape !== 'buff' && def.shape !== 'heal') { c.attackFlash = 0.5; swing(c); }
   c.stance = stance;
   const at=impact||c;
-  effect(s,c.mapId,at.x,at.y,def.name,'skill',fxOverride);
+  committedCast(s,c,def.name,fxOverride,at);
 }
 // The cast the AI should try next. Learned skills in the active slots come first,
 // then the build rotation's own family skills, then the legacy class rotation.
@@ -3033,7 +3042,7 @@ function resolveSkill(s, c, target, manual = false) {
     if (job === 'swordsman' || st.build?.style === 'tank') for (const m of s.maps[c.mapId].monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m) && distance(m, c) < 5) m.targetId = c.id;
   }
   c.sp -= st.cost; c.cooldown = st.cooldown; c.attackFlash = 0.5; c.stance = 'attack';
-  effect(s, c.mapId, c.x, c.y, st.skill, 'skill', def?.fx || null); return true;
+  committedCast(s,c,st.skill,def?.fx||null); return true;
 }
 const allysSpCap = ally => stats(ally).sp;
 // Summons tick: the falcon/warg/homunculus adds chip damage while it is out.
@@ -3043,7 +3052,7 @@ function tickSummon(s, c, target) {
   if (c.summon.remaining <= 0) { c.summon = null; return; }
   if (!target || target.hp <= 0) return;
   if (!damage(s, c, target, stats(c).atk * c.summon.power, stats(c).range + 1, 'skill-hit', {playerTempo:false})) return;
-  effect(s, c.mapId, target.x, target.y, 'Summon', 'skill', 'falconAssault');
+  effect(s, c.mapId, target.x, target.y, 'Summon', 'skill', 'falconAssault', QUIET_SKILL_FX);
 }
 
 function useSkill(s, c, target, manual = false) {
@@ -3062,7 +3071,7 @@ function useSkill(s, c, target, manual = false) {
     if (ready) {
       c.cast = { remaining: st.castTime, total: st.castTime, targetId: target?.id || null, skill: ready.def.name };
       c.status = 'fighting'; c.stance = 'idle';
-      effect(s, c.mapId, c.x, c.y, 'Casting ' + ready.def.name, 'cast', ready.def.fx);
+      effect(s, c.mapId, c.x, c.y, 'Casting ' + ready.def.name, 'cast', ready.def.fx,{pendingCast:c.id});
       return true;
     }
     const supportCast = roleOf(c) === 'support' && !st.element;
@@ -3070,7 +3079,7 @@ function useSkill(s, c, target, manual = false) {
     if (!supportCast && (!target || distance(c, target) > st.range)) return false;
     c.cast = { remaining: st.castTime, total: st.castTime, targetId: target?.id || null, skill: st.skill };
     c.status = 'fighting'; c.stance = 'idle';
-    effect(s, c.mapId, c.x, c.y, 'Casting ' + st.skill, 'cast', st.skillFx);
+    effect(s, c.mapId, c.x, c.y, 'Casting ' + st.skill, 'cast', st.skillFx,{pendingCast:c.id});
     return true;
   }
   return resolveSkill(s, c, target, manual);
@@ -3258,13 +3267,13 @@ function tickCharacter(s, c, dt) {
       const victims=map.monsters.filter(m=>m.hp>0&&fieldMvpAllows(m,c)&&distance(target,m)<=2.35&&
         sameFloorRoom(c.mapId,target,m)&&clearFloorLine(c.mapId,target,m)).slice(0,AREA_TARGETS);
       for(const m of victims)damage(s,c,m,st.atk*(.45+astral.fallingStars.rank*.10),2.35,'skill-hit',{origin:target,magic:false});
-      effect(s,c.mapId,target.x,target.y,'Falling Stars','skill','starMark');
+      effect(s,c.mapId,target.x,target.y,'Falling Stars','skill','starMark',QUIET_SKILL_FX);
     }
     const duple=supportTimed(c,'duple_light');
     if(landed&&duple&&!st.isRangedAtk&&target.hp>0&&random(s)<.13+duple.rank*.025){
       const value=(duple.magic?st.matk:st.atk)*(.44+duple.rank*.045)*affinityMultiplier('holy',target.kind);
       duple.magic=!duple.magic;
-      if(damage(s,c,target,value,st.range,'skill-hit',{magic:!duple.magic}))effect(s,c.mapId,target.x,target.y,'Duple Light','skill','aspersio');
+      if(damage(s,c,target,value,st.range,'skill-hit',{magic:!duple.magic}))effect(s,c.mapId,target.x,target.y,'Duple Light','skill','aspersio',QUIET_SKILL_FX);
     }
     const chainRank=learnedRank(c,'gun_chain_action');
     if(landed && target.hp>0 && chainRank && expandedWeaponKinds(c,GEAR_ITEMS)==='Revolver' && random(s)<chainRank*.03)
@@ -3889,7 +3898,7 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
     const candidates=s.maps[trap.mapId].monsters.filter(m=>m.hp>0&&(!suspendCombat||!m.isFieldMvp)&&
       fieldMvpAllows(m,owner)&&distance(trap,m)<=2.9&&sameFloorRoom(trap.mapId,trap,m)&&clearFloorLine(trap.mapId,trap,m));
     if(!candidates.some(m=>distance(trap,m)<=1.35))return true;
-    effect(s,trap.mapId,trap.x,trap.y,'Cluster Bomb','skill','landMine');
+    effect(s,trap.mapId,trap.x,trap.y,'Cluster Bomb','skill','landMine',QUIET_SKILL_FX);
     candidates.sort((a,b)=>distance(trap,a)-distance(trap,b));
     for(const m of candidates.slice(0,AREA_TARGETS))damage(s,owner,m,trap.power,2.9,'skill-hit',{origin:trap,skillId:'cluster_bomb'});
     return false;

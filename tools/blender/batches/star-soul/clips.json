@@ -1,0 +1,15 @@
+[
+  {"id":"se_solar_stance","name":"Solar Stance","anchor":"caster","seconds":0.78,"size":124,"state":"Solar enable accent; persistent stance marker external"},
+  {"id":"se_blaze_kick","name":"Blaze Kick","anchor":"target","seconds":0.63,"size":132,"state":"Facing-directed heel bloom at contact, no caster-wide blast"},
+  {"id":"se_stellar_stance","name":"Stellar Stance","anchor":"caster","seconds":0.74,"size":128,"state":"Stellar enable accent; persistent stance marker external"},
+  {"id":"se_flash_kick","name":"Flash Kick","anchor":"target","seconds":0.59,"size":126,"state":"Short floor heel flash and raised target mark preview; persistent mark external"},
+  {"id":"se_falling_stars","name":"Falling Stars (enable)","anchor":"caster","seconds":0.76,"size":132,"state":"Enable accent only; no impact on initial cast"},
+  {"id":"se_falling_stars_proc","name":"Falling Stars (marked proc)","anchor":"target","seconds":0.82,"size":154,"auxiliary":true,"state":"One descending star; actual marked basic-attack proc only"},
+  {"id":"sl_estun","name":"Estun","anchor":"target","seconds":0.57,"size":116,"state":"Spirit knot contact then head-height constriction; optional separate moving entrance via engine"},
+  {"id":"sl_esma","name":"Esma","anchor":"target","seconds":0.75,"size":118,"state":"Three compact same-target follow-up tails"},
+  {"id":"sl_kaahi","name":"Kaahi","anchor":"caster","seconds":0.72,"size":120,"state":"Enable accent only; restorative return remains an actual-hit-only separate event"},
+  {"id":"sre_soul_collection","name":"Soul Collection","anchor":"caster","seconds":0.84,"size":135,"state":"Three starter soul pips; ongoing charges/state external"},
+  {"id":"sre_espa","name":"Espa","anchor":"target","seconds":0.58,"size":123,"state":"Single hooked spear, target contact; can use game facing for left/right"},
+  {"id":"sre_eswhoo","name":"Eswhoo","anchor":"target","seconds":0.75,"size":152,"state":"Two closing halves form one target-local iris and floor fan"},
+  {"id":"sre_kaute","name":"Kaute","anchor":"target","seconds":0.82,"size":126,"state":"Recipient SP bars and transferred energy; route to ally, never generic caster heal"}
+]
