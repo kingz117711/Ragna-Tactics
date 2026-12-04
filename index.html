@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="/src/styles/codex-index.css">
   <link rel="stylesheet" href="/src/styles/manual-hotbar.css">
   <link rel="stylesheet" href="/src/styles/release-prompt.css">
+  <link rel="stylesheet" href="/src/styles/account-social.css">
   <script type="module" src="/src/app.js"></script>
 </head>
 <body>
@@ -268,6 +269,9 @@
         </header>
         <div class="chat-body">
           <div id="chat-filters" class="chat-filters" aria-label="Show in World"></div>
+          <button type="button" id="chat-local-toggle" class="chat-tool" hidden>Local notes</button>
+          <div id="account-guild-mount" hidden></div>
+          <div id="account-social-mount" hidden></div>
           <div id="chat-log" class="chat-log" aria-live="polite"></div>
           <p id="chat-channel-status" class="chat-channel-status tiny muted" role="status"></p>
           <form id="chat-form" class="chat-form">

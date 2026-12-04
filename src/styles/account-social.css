@@ -1,0 +1,65 @@
+/* Account surfaces share the existing chat dock, but never its World log. */
+.account-social[hidden] { display: none !important; }
+.account-social {
+  display: grid;
+  align-content: start;
+  align-items: start;
+  min-height: 0;
+  min-width: 0;
+  max-height: inherit;
+  overflow: auto;
+  padding: .3rem .4rem;
+  gap: .4rem;
+  color: inherit;
+  font-size: .83rem;
+  scrollbar-width: thin;
+}
+.account-social * { box-sizing: border-box; min-width: 0; }
+.account-social .social-title,
+.account-social .social-guild-top,
+.account-social .social-select {
+  display: flex; flex-wrap: wrap; gap: .28rem .7rem; align-items: center; justify-content: space-between;
+}
+.account-social .social-title { padding-bottom: .3rem; border-bottom: 1px solid #b79d653d; }
+.account-social .social-title strong { color: #efd59e; font-size: .94rem; }
+.account-social small { color: #c9b99a; }
+.account-social h4 { margin: .35rem 0 .15rem; color: #e8cea2; }
+.account-social .social-form { display: flex; flex-wrap: wrap; align-items: stretch; gap: .35rem; margin: .26rem 0; }
+.account-social .social-form input { flex: 1 1 10rem; padding: .38rem .48rem; }
+.account-social input, .account-social select {
+  color: inherit; border: 1px solid #a28e645e; border-radius: .25rem; background: #261f19; font: inherit;
+}
+.account-social select { flex: 1; padding: .38rem .45rem; }
+.account-social button {
+  padding: .34rem .48rem; border: 1px solid #a28e646b; border-radius: .25rem;
+  color: #f9e7c5; background: #4e3829; font: inherit; cursor: pointer;
+}
+.account-social button:hover { background: #634633; }
+.account-social button:focus-visible, .account-social input:focus-visible, .account-social select:focus-visible {
+  outline: 2px solid #f3c982; outline-offset: 1px;
+}
+.account-social .social-subtle { background: transparent; }
+.account-social .social-status { color: #e9c47f; margin: 0; }
+.account-social .social-status:empty { display: none; }
+.account-social .social-empty { margin: .34rem 0; color: #c9b99a; }
+.account-social .social-list,
+.account-social .social-messages { list-style: none; padding: 0; margin: 0; display: grid; gap: .15rem; }
+.account-social .social-list li {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .28rem .45rem;
+  border-bottom: 1px solid #b79d6530; padding: .2rem 0;
+}
+.account-social .social-actions { display: flex; flex-wrap: wrap; gap: .22rem; }
+.account-social .social-feed {
+  min-height: 2rem; max-height: 8rem; overflow: auto; padding: .25rem .32rem;
+  border: 1px solid #b79d653a; border-radius: .24rem; scrollbar-width: thin;
+}
+.account-social .social-messages li div { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem; }
+.account-social .social-messages li p { overflow-wrap: anywhere; white-space: pre-wrap; margin: .07rem 0 .28rem; }
+.account-social time { color: #c8b9a0; font-size: .7rem; }
+.account-social details.social-manage { margin-top: .25rem; }
+.account-social details.social-manage summary { color: #e0c28d; cursor: pointer; padding: .28rem 0; }
+@media (max-width: 540px) {
+  .account-social { padding-inline: .28rem; }
+  .account-social button { min-height: 34px; }
+  .account-social .social-feed { max-height: 7rem; }
+}

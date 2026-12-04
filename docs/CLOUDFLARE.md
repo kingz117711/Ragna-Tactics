@@ -138,9 +138,26 @@ Both old JSON rows and compact rows load as the same JSON envelope. A row is
 replaced on the next normal compressed save, not by a bulk migration.
 
 Release safely: first deploy and verify the Worker with compact writes disabled.
-In a separate test Worker and D1 database, set `SAVE_COMPRESSION=gzip-v1`,
-then test a fresh sign-in, a save after changing inventory, and restoring it on a
-second browser. Check Worker CPU and D1 metrics. The client only sends compressed
+In a separate test Worker and D1 database, create one dedicated disposable
+account. Set both `SAVE_COMPRESSION=gzip-v1` and
+`SAVE_COMPRESSION_PILOT_USER_ID="<disposable account's D1 users.id>"`.
+Use the canonical positive decimal ID as a string, not the username. The
+Worker checks it against the signed-in account both when advertising the
+codec and when accepting compressed writes; missing, malformed or mismatched
+IDs leave compressed writes unavailable. Leave both variables unset in
+production until the operator authorizes a pilot. Optionally set
+`SAVE_COMPRESSION_ROLLOUT=pilot` to document the choice; an unset rollout
+variable also accepts the exact configured pilot ID. To opt the pilot out,
+remove either variable while keeping the current decoder deployed.
+
+Only after explicit approval to enable for every account, keep
+`SAVE_COMPRESSION=gzip-v1`, set `SAVE_COMPRESSION_ROLLOUT=public`, and remove
+`SAVE_COMPRESSION_PILOT_USER_ID`. The rollout flag alone is insufficient;
+a mistyped rollout or simultaneous public and pilot configuration disables
+compression. Rollback is removing the codec flag, not replacing the decoder.
+
+For the isolated test, verify a fresh sign-in, save after changing inventory,
+and restore on a second browser. Check Worker CPU and D1 metrics. The client only sends compressed
 saves when the Worker advertises support, and browsers without the compression
 API continue to send plain JSON.
 
