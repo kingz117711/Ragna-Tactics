@@ -1,3 +1,4 @@
+import {SOUL_DESTROYER_TRAVEL} from './ro-assassin-vfx.js';
 import {skillActorCue} from './skill-actor-presentation.js';
 import {falconCastCue} from './hunter-companion.js';
 import {groundSkillMarker} from './ground-skill-marker.js';
@@ -2222,7 +2223,9 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       const value = (power * skillValue(def, rank) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower) * affinityMultiplier(def.element, m.kind);
       const resolution=sonic?{}:null;
       const result=damage(s,c,m,value,st.range+(def.radius||0),'skill-hit',
-        sonic ? {actual:true,hideHit:true,resolution} : def.id==='th_throw_stone'?{hitPresentation:{delay:.2}}:null);
+        sonic ? {actual:true,hideHit:true,resolution}
+          : def.id==='th_throw_stone'?{hitPresentation:{delay:.2}}
+          : def.id==='soul_destroyer'?{hitPresentation:{delay:SOUL_DESTROYER_TRAVEL}}:null);
       if (!result) break;
       if(sonic){
         const prior=Math.round(total);

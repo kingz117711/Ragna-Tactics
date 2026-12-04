@@ -151,14 +151,15 @@ test('Lord of Vermilion uses additive art with no opaque frame edge',async({page
   await page.waitForFunction(()=>window.roVermilionBlend==='lighter');
 });
 
-test('Jupitel Thunder, Soul Destroyer, and Grimtooth render their original source art', async ({page})=>{
+test('Jupitel Thunder and the Assassin skills render their original source art', async ({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.goto('/?skip-login=1&fx-preview=1');
   await expect(page.locator('#fx-playtest')).toBeVisible();
   const effects={
     jupitel_thunder:['jupitel-orb','jupitel-impact'],
-    soul_destroyer:['soul-destroyer'],
-    grimtooth:['grimtooth'],
+    soul_destroyer:['assassin-purpleslash'],
+    meteor_assault_cross:['assassin-purpleslash'],
+    grimtooth:['assassin-stone'],
   };
   for(const [id,keys] of Object.entries(effects)){
     await page.getByRole('combobox',{name:'Original skill effect'}).selectOption(id);

@@ -5,11 +5,12 @@ import {actorPoseForFx} from './skill-actor-presentation.js';
 
 const defaultJobs={sonic_blow:'assassin',meteor_storm:'wizard',blitz_beat:'hunter',falcon_assault:'sniper',
   envenom:'thief',th_throw_stone:'thief',sand_attack:'thief',hiding:'thief',
-  enchant_poison:'assassin',edp:'assassinCross',meteor_assault_cross:'assassinCross'};
+  enchant_poison:'assassin',grimtooth:'assassin',edp:'assassinCross',soul_destroyer:'assassinCross',meteor_assault_cross:'assassinCross'};
 export const hasCombatReplay=id=>Object.hasOwn(defaultJobs,id);
 export const falconReplay=id=>id==='blitz_beat'||id==='falcon_assault';
+export const directionalAssassinReplay=id=>id==='grimtooth'||id==='soul_destroyer';
 
-export function createCombatReplay(id,job){
+export function createCombatReplay(id,job,{reverseAim=false}={}){
   if(!hasCombatReplay(id))return null;
   const mapId='meadow',state=createGame(id==='sonic_blow'?1:41),caster=state.characters[0];
   job||=defaultJobs[id];
@@ -19,8 +20,13 @@ export function createCombatReplay(id,job){
   const deploy=command(state,{type:'deploy',ids:[caster.id],mapId});
   if(deploy)throw Error(deploy);
   const m=state.maps[mapId].monsters.find(unit=>!unit.isElite&&!unit.isMiniBoss&&!unit.isFieldMvp&&!unit.areaMob);
-  Object.assign(caster,{x:-81,y:-36,home:{x:-81,y:-36}});
-  Object.assign(m,{x:-80,y:-36,home:{x:-80,y:-36},hp:10000,timer:70,statuses:{stun:{remaining:7,potency:0,sourceId:caster.id}}});
+  const directionCase=directionalAssassinReplay(id);
+  const reversed=directionCase&&reverseAim;
+  const separation=id==='grimtooth'?3:id==='soul_destroyer'?1.65:1;
+  const casterStart={x:-80+(reversed?separation:-separation),y:-36};
+  const targetStart={x:-80,y:-36};
+  Object.assign(caster,{...casterStart,home:{...casterStart}});
+  Object.assign(m,{...targetStart,home:{...targetStart},hp:10000,timer:70,statuses:{stun:{remaining:7,potency:0,sourceId:caster.id}}});
   state.maps[mapId].monsters=[m];state.effects=[];
   const before=m.hp;
   const rejection=command(state,{type:'focus',ids:[caster.id],targetId:m.id})||command(state,{type:'skill',ids:[caster.id]});
@@ -41,13 +47,16 @@ export function createCombatReplay(id,job){
   const appliedBuff=caster.buffTimer>0&&SKILLS[id].shape==='buff';
   if(!events.some(e=>e.sound===id))throw Error('No completed cast was observed.');
   const slices=events.filter(e=>e.kind==='skill-slice');
-  const worldToStage=({x,y})=>({x:440+(x+80)*67-(y+36)*24,y:223-(x+80)*10+(y+36)*26});
+  const targetStageX=reversed?200:id==='meteor_assault_cross'?390:440;
+  const pitch=id==='soul_destroyer'?118:67;
+  const worldToStage=({x,y})=>({x:targetStageX+(x-targetStart.x)*pitch-(y-targetStart.y)*24,
+    y:223-(x-targetStart.x)*10+(y-targetStart.y)*26});
   const sceneAt=elapsed=>scenes[Math.min(scenes.length-1,Math.max(0,Math.floor(elapsed/STEP)))];
   const damage=before-m.hp;
   const summary=appliedBuff?(id==='hiding'?'Hiding applied.':SKILLS[id].name+' applied.'):Math.round(damage)+' actual target HP removed.';
-  return {mapId,end,events,damage,summary,sceneAt,worldToStage,casterPoint:worldToStage({x:-81,y:-36}),
+  return {mapId,end,events,damage,summary,sceneAt,worldToStage,casterPoint:worldToStage(casterStart),direction:reversed?2:6,
     actorFxAt(elapsed,reduced=false){const scene=sceneAt(elapsed);return actorPoseForFx(scene.effects,caster.id,mapId,Math.max(0,elapsed-scene.time),reduced);},
-    targetPoint:worldToStage({x:-80,y:-36}),poseAt(elapsed){
+    targetPoint:worldToStage(targetStart),poseAt(elapsed){
       const scene=sceneAt(elapsed);
       if(scene.cast)return{motion:'cast',clock:elapsed};
       const hit=id==='sonic_blow'&&slices.findLast(e=>e.at<=elapsed);

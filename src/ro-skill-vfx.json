@@ -743,14 +743,12 @@
       "blend": "additive"
     },
     "meteor_assault_cross": {
-      "book": "meteor-assault",
+      "book": "assassin-purpleslash",
       "label": "Meteor Assault",
       "anchor": "caster",
-      "lift": 4,
-      "size": 149,
-      "maxWidth": 209,
-      "blend": "additive",
-      "art": "original-components"
+      "art": "original-components",
+      "mode": "meteor-cross-radial",
+      "seconds": 0.5
     },
     "jupitel_thunder": {
       "book": "jupitel-orb",
@@ -764,22 +762,20 @@
       "art": "original-components"
     },
     "soul_destroyer": {
-      "book": "soul-destroyer",
+      "book": "assassin-purpleslash",
       "label": "Soul Destroyer",
       "anchor": "target",
-      "lift": 22,
-      "size": 82,
-      "blend": "additive",
-      "art": "original-components"
+      "art": "original-components",
+      "mode": "soul-destroyer-wave",
+      "seconds": 0.5
     },
     "grimtooth": {
-      "book": "grimtooth",
+      "book": "assassin-stone",
       "label": "Grimtooth",
       "anchor": "target",
-      "lift": 12,
-      "size": 94,
-      "blend": "additive",
-      "art": "original-components"
+      "art": "original-components",
+      "mode": "grimtooth-trail",
+      "seconds": 1.26
     },
     "cart_cannon": {
       "book": "cart-cannon-travel",
@@ -5031,33 +5027,6 @@
       "bytes": 196976,
       "sha256": "11bcc2eb4894a6bacb6a4670c71577a76953cba13ec33bc7495ee77cae1f0cd3"
     },
-    "meteor-assault": {
-      "file": "meteor-assault.webp",
-      "n": 15,
-      "cols": 5,
-      "rows": 3,
-      "w": 192,
-      "h": 174,
-      "fps": 30,
-      "u": 2,
-      "ox": 0.5,
-      "oy": 0.6206896551724138,
-      "origin": {
-        "repo": "linhan85/rAthenaCN_LeeClient",
-        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
-        "path": "data/texture/effect/purpleslash.tga",
-        "blob": "f77e0d811449b5b5a7c1d94f2780169bc254d7c0",
-        "dependencies": [
-          {
-            "path": "data/texture/effect/purpleslash.tga",
-            "blob": "f77e0d811449b5b5a7c1d94f2780169bc254d7c0",
-            "sha256": "a21cb15eb77b5fc6873afa2350effc756ca5120b8372c80a5be46ceed4ad9ac1"
-          }
-        ]
-      },
-      "bytes": 201696,
-      "sha256": "cb4af696139f13f0b6fc52a88a28f34475ad6319814b57d953a6e6da3b812e64"
-    },
     "jupitel-orb": {
       "file": "jupitel-orb.webp",
       "n": 6,
@@ -5179,62 +5148,6 @@
       },
       "bytes": 74678,
       "sha256": "24430ad04f081ec79e78c9b61205f883e87574d78469a48771381c68eb135ace"
-    },
-    "soul-destroyer": {
-      "file": "soul-destroyer.webp",
-      "n": 15,
-      "cols": 6,
-      "rows": 3,
-      "w": 126,
-      "h": 84,
-      "fps": 30,
-      "u": 1,
-      "ox": 0.5,
-      "oy": 0.5,
-      "origin": {
-        "repo": "linhan85/rAthenaCN_LeeClient",
-        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
-        "path": "data/texture/effect/purpleslash.tga",
-        "blob": "f77e0d811449b5b5a7c1d94f2780169bc254d7c0",
-        "dependencies": [
-          {
-            "path": "data/texture/effect/purpleslash.tga",
-            "blob": "f77e0d811449b5b5a7c1d94f2780169bc254d7c0",
-            "sha256": "a21cb15eb77b5fc6873afa2350effc756ca5120b8372c80a5be46ceed4ad9ac1",
-            "bytes": 65580
-          }
-        ]
-      },
-      "bytes": 73422,
-      "sha256": "02832262da906f3a483bd20ed753d900390c5c5ad47caac374db7a1355354fb3"
-    },
-    "grimtooth": {
-      "file": "grimtooth.webp",
-      "n": 21,
-      "cols": 6,
-      "rows": 4,
-      "w": 124,
-      "h": 102,
-      "fps": 30,
-      "u": 1,
-      "ox": 0.5,
-      "oy": 0.5,
-      "origin": {
-        "repo": "linhan85/rAthenaCN_LeeClient",
-        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
-        "path": "data/texture/effect/stone.bmp",
-        "blob": "eefa30146b54a8b26b51efd0ac54af40e8ecd15d",
-        "dependencies": [
-          {
-            "path": "data/texture/effect/stone.bmp",
-            "blob": "eefa30146b54a8b26b51efd0ac54af40e8ecd15d",
-            "sha256": "5b7dca8f98e24fdf86fef59e75719eb4bb9e99181fd1195b441c5b6a8d50c8fb",
-            "bytes": 49208
-          }
-        ]
-      },
-      "bytes": 78140,
-      "sha256": "e5401cf6612cb30fa06394cb212d3276427e6cd3af04fc10a1906373294c4ade"
     },
     "cart-cannon-travel": {
       "file": "cart-cannon-travel.webp",
@@ -7608,6 +7521,62 @@
       },
       "bytes": 38636,
       "sha256": "3000c6f99116b2e0900bd5b18b959b1b3ab15a7b273458b28b3074d7df7b6f8f"
+    },
+    "assassin-purpleslash": {
+      "file": "assassin-purpleslash.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 128,
+      "h": 128,
+      "fps": 1,
+      "u": 1,
+      "ox": 0.31,
+      "oy": 0.5,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/purpleslash.tga",
+        "blob": "f77e0d811449b5b5a7c1d94f2780169bc254d7c0",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/purpleslash.tga",
+            "blob": "f77e0d811449b5b5a7c1d94f2780169bc254d7c0",
+            "sha256": "a21cb15eb77b5fc6873afa2350effc756ca5120b8372c80a5be46ceed4ad9ac1",
+            "bytes": 65580
+          }
+        ]
+      },
+      "bytes": 14130,
+      "sha256": "4cff271fac61047654c832a30d9e1b914343460af5559e30e055f8a9b4e5c8bf"
+    },
+    "assassin-stone": {
+      "file": "assassin-stone.webp",
+      "n": 1,
+      "cols": 1,
+      "rows": 1,
+      "w": 128,
+      "h": 128,
+      "fps": 1,
+      "u": 1,
+      "ox": 0.5,
+      "oy": 0.5,
+      "origin": {
+        "repo": "linhan85/rAthenaCN_LeeClient",
+        "commit": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+        "path": "data/texture/effect/stone.bmp",
+        "blob": "eefa30146b54a8b26b51efd0ac54af40e8ecd15d",
+        "dependencies": [
+          {
+            "path": "data/texture/effect/stone.bmp",
+            "blob": "eefa30146b54a8b26b51efd0ac54af40e8ecd15d",
+            "sha256": "5b7dca8f98e24fdf86fef59e75719eb4bb9e99181fd1195b441c5b6a8d50c8fb",
+            "bytes": 49208
+          }
+        ]
+      },
+      "bytes": 25596,
+      "sha256": "8cae8ab5fa0356e9c3dfcedbc8b6fc28a824f9736a52a13d2f359eae8e1c2dc9"
     }
   }
 }

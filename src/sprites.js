@@ -68,9 +68,15 @@ export function attackRoute(body, stance, direction, kind, family = weaponFamily
 
 export class Sprites {
   constructor() { this.assets = new Map(); this.portraits = new Map(); this.heroFrames = new Map();
-    this.attackLengths = new Map(); this.index = null; }
+    this.attackLengths = new Map(); this.index = null; this.weaponLoads = new Map();
+    this.weaponRecords = new Map(); }
+  setWardrobeIndex(index) {
+    this.index = index;
+    this.weaponRecords = new Map(Object.entries(index.classWardrobe || {})
+      .filter(([key]) => key.startsWith('weapon-')));
+  }
   async init() {
-    this.index = await json('/assets/index.json');
+    this.setWardrobeIndex(await json('/assets/index.json'));
     await Promise.all(Object.entries(this.index.wardrobe).map(async ([key, rec]) => {
       const [metadata, atlas] = await Promise.all([json('/assets/wardrobe/' + rec.meta), image('/assets/wardrobe/' + rec.image)]);
       // V2 permits either inline poses or a shared layer table. Preserve both.
@@ -81,17 +87,14 @@ export class Sprites {
     // format and its own directory, so a missing pack simply falls back to the parent job.
     // Weapon overlays share the directory and are loaded on first use: a scene only ever
     // shows a handful of weapon types, and there are dozens of them.
-    const weapons = [];
     await Promise.all(Object.entries(this.index.classWardrobe || {}).map(async ([key, rec]) => {
-      if (key.startsWith('weapon-')) { weapons.push([key, rec]); return; }
+      if (key.startsWith('weapon-')) return;
       const [metadata, atlas] = await Promise.all([json('/assets/wardrobe/classes/' + rec.meta), image('/assets/wardrobe/classes/' + rec.image)]);
       if (metadata.layers) metadata.poses = metadata.poses.map(pose => pose.map(i => metadata.layers[i]));
       this.assets.set(key, { metadata, atlas });
     }));
     this.fallenRecords = new Map(Object.entries((await json('/assets/fallen/catalog.json')).assets));
     this.fallenLoads = new Map();
-    this.weaponRecords = new Map(weapons);
-    this.weaponLoads = new Map();
     this.dungeonMobs=await json('/assets/dungeon-mobs/catalog.json');
     Object.assign(this.index.monsters,this.dungeonMobs);
     this.monsterLoads = new Map();
@@ -149,15 +152,18 @@ export class Sprites {
     }
     return null;
   }
-  heroFrame(job, sex, route, body, hair, bodyIndex, hairIndex, weapon = null, weaponFamily = null) {
-    const cacheKey = `${job}/${sex}/${route}/${weaponFamily || 'bare'}/${bodyIndex}/${hairIndex}`;
+  heroFrame(job, sex, route, body, hair, bodyIndex, hairIndex, weapon = null, weaponFamily = null, hideWeapon = false) {
+    // Older bundled bodies include a native weapon layer on their attack track.
+    // A weapon-hidden skill must not reuse the ordinary attack's composite.
+    const cacheKey = `${job}/${sex}/${route}/${hideWeapon ? 'hidden' : weaponFamily || 'bare'}/${bodyIndex}/${hairIndex}`;
     const cached = this.heroFrames.get(cacheKey);
     if (cached) {
       this.heroFrames.delete(cacheKey); this.heroFrames.set(cacheKey, cached);
       return cached;
     }
     const anchor = this.index.anchor;
-    const layers = [...body.metadata.poses[bodyIndex].map(layer => [layer, body.atlas]),
+    const layers = [...body.metadata.poses[bodyIndex]
+      .filter(layer => !hideWeapon || layer[7] !== 'weapon').map(layer => [layer, body.atlas]),
       ...(hairIndex === null ? [] : hair.metadata.poses[hairIndex].map(layer => [layer, hair.atlas])),
       ...(weapon ? weapon.metadata.poses[weapon.index].map(layer => [layer, weapon.atlas]) : [])]
       .sort((a, b) => a[0][6] - b[0][6]);
@@ -198,7 +204,7 @@ export class Sprites {
     if (!family) return null;
     const key = `weapon-${job}-${c.sex}-${family}`;
     if (this.assets.has(key)) return family;
-    this.weapon(job, c.sex, family).catch(() => {});
+    if (!this.weaponLoads.has(key)) this.weapon(job, c.sex, family).catch(() => {});
     return null;
   }
   // Native action duration: combat timing stays in the simulation; the renderer
@@ -233,7 +239,11 @@ export class Sprites {
     if (!body.metadata.headBaked && !head) return;
     // The client draws a held weapon only on the attack motion, so the overlay is
     // attack-only; the body swings on that weapon's motion (see `weaponMotion`).
-    const family = stance === 'attack' ? this.heldFamily(c, job) : null;
+    const hideWeapon = stance.startsWith('unarmed-');
+    // Warm this visible actor's one overlay before an attack starts, but leave
+    // authentic idle and walking frames weaponless.
+    const loadedFamily = hideWeapon ? null : this.heldFamily(c, job);
+    const family = stance === 'attack' ? loadedFamily : null;
     const overlay = family ? this.assets.get(`weapon-${job}-${c.sex}-${family}`) : null;
     const swing = overlay?.metadata.actions[route];
     // Attack actions resolve once and then hold their last frame; idle and walk
@@ -249,7 +259,7 @@ export class Sprites {
     const frame = this.heroFrame(job, c.sex, route, body, hair, action.frames[at],
       head ? head.frames[headAt] : null,
       swing ? { metadata: overlay.metadata, atlas: overlay.atlas, index: swing.frames[weaponAt] } : null,
-      swing ? family : null);
+      swing ? family : null, hideWeapon);
     ctx.save(); ctx.scale(scale, scale); ctx.imageSmoothingEnabled = false;
     ctx.drawImage(frame.canvas, frame.left, frame.top);
     ctx.restore();

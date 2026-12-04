@@ -1,5 +1,10 @@
 # Changelog
 
+## Assassin effects and class weapon preview (draft)
+
+- Recreated Grimtooth's running teeth and closing bite, Assassin Cross Meteor Assault's outward slashes, and Soul Destroyer's aimed wave using [original client textures](RO-ASSASSIN-FX-PROVENANCE.md). No skill rules changed.
+- The class studio now replays those casts, can reverse the directional casts, and can preview a basic attack separately. Corrected weapon-layer loading without putting weapons on native idle or sheath poses.
+
 ## Early-class original effects and combat audio
 
 - Add original Lightning Bolt, Fire Bolt, Heal and Blessing artwork in combat, a Thunderstorm sampler, and original skill and sword attack sounds. Add combat volume and mute.

@@ -3,6 +3,7 @@
 import atlas from './ro-skill-vfx.json' with {type:'json'};
 import {DOUBLE_STRAFE_TRAVEL,DOUBLE_STRAFE_HIT_GAP} from './double-strafe-timing.js';
 import {drawMageFx,isMageFxMode,soulFxDuration} from './ro-mage-vfx.js';
+import {assassinFxTravels,drawAssassinFx,isAssassinFxMode} from './ro-assassin-vfx.js';
 
 export const NATIVE_SKILLS=Object.freeze(atlas.skills);
 export const NATIVE_BOOKS=Object.freeze(atlas.books);
@@ -25,7 +26,7 @@ export function nativeFxCue(id,caster,impact=null,hitCount=1){
     return {id,x:at.x,y:at.y,hits,duration:BOLT_TRAVEL+(hits-1)*BOLT_GAP+.47};
   }
   const duration=route.mode==='soul-strike'?soulFxDuration(hitCount):Math.max(bookDuration(route,b),route.cast?bookDuration(route.cast):0);
-  const flight=['fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm','native-throw','frost-diver'].includes(route.mode);
+  const flight=assassinFxTravels(route.mode)||['fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm','native-throw','frost-diver'].includes(route.mode);
   return {id,x:at.x,y:at.y,duration,...(['rolling-cut','sight-orbit'].includes(route.mode)&&caster.id!=null?{casterId:caster.id}:{}),...(route.mode==='facing-burst'&&impact?{toward:{x:impact.x,y:impact.y}}:{}),...((flight||route.cast)?{from:{x:caster.x,y:caster.y}}:{}),...(flight?{hits:clamp(Math.floor(hitCount)||1,1,8)}:{})};
 }
 
@@ -74,7 +75,9 @@ export class RoSkillVfx {
     let drew=false;
     const layer=(...args)=>{drew=this.layer(ctx,...args)||drew;};
     ctx.save();ctx.imageSmoothingEnabled=true;
-    if(isMageFxMode(route.mode)){
+    if(isAssassinFxMode(route.mode)){
+      drawAssassinFx({route,ctx,layer,load:key=>this.load(key),mark:painted=>{drew=painted||drew;},x,y,t,camera,reduced,eventId,from});
+    }else if(isMageFxMode(route.mode)){
       drawMageFx({route,ctx,books:NATIVE_BOOKS,layer,load:key=>this.load(key),mark:painted=>{drew=painted||drew;},
         x,y,t,camera,reduced,eventId,hits,from});
     }else if(route.mode==='fire-bolt'||route.mode==='ice-bolt'){
@@ -294,7 +297,7 @@ export class RoSkillVfx {
     return Boolean(cast||hit);
   }
   drawSpriteRoute(ctx,route,point,elapsed,zoom,reduced,eventId,hits,from){
-    if(isMageFxMode(route.mode)||['fire-bolt','ice-bolt','fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm','arrow-shower','heal','blessing','poison-particles','original-texture','native-throw'].includes(route.mode))
+    if(isAssassinFxMode(route.mode)||isMageFxMode(route.mode)||['fire-bolt','ice-bolt','fireball','arrows','soul-strike','jupitel','cart-cannon','gate-of-hell','rainstorm','arrow-shower','heal','blessing','poison-particles','original-texture','native-throw'].includes(route.mode))
       return this.drawLayers(ctx,route,point,elapsed,zoom,reduced,eventId,hits,from);
     const b=NATIVE_BOOKS[route.book],index=nativeFrameAt(b,route,elapsed,eventId,reduced);
     if(index<0)return false;

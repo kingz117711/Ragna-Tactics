@@ -31,22 +31,24 @@ export async function previewWardrobe(job){
   try{
     const index=await (manifest??=read('/assets/index.json'));
     const sex='m',bodyKey=`base-${JOBS[job].native}-${sex}`;
-    sprites.index=index;
+    if(sprites.index!==index)sprites.setWardrobeIndex(index);
     await fetchRecord(index,bodyKey);
     const body=sprites.assets.get(bodyKey);
     if(!body)return null;
     if(!body.metadata.headBaked)await fetchRecord(index,`hair-${sex}-2-0`);
-    return (ctx,x,y,elapsed=null,motion='attack')=>{
+    const c={job,sex}, native=JOBS[job].native;
+    const family=sprites.weaponChoice(c,native);
+    if(family)await sprites.weapon(native,sex,family).catch(()=>null);
+    return (ctx,x,y,elapsed=null,motion='attack',direction=6)=>{
       ctx.save();
       try {
         ctx.translate(x,y);
-        const c={job,sex};
         // requestAnimationFrame can report a tick from just before the click’s
         // performance.now(). A negative loop time would select idle frame -1.
         const ms=Number.isFinite(elapsed)?Math.max(0,elapsed*1000):0;
         const stance=elapsed===null?'idle':motion;
-        if(!sprites.hero(ctx,c,ms,stance,6,1.17)&&stance!=='idle')
-          sprites.hero(ctx,c,0,'idle',6,1.17);
+        if(!sprites.hero(ctx,c,ms,stance,direction,1.17)&&stance!=='idle')
+          sprites.hero(ctx,c,0,'idle',direction,1.17);
       } finally {
         ctx.restore();
       }

@@ -275,3 +275,66 @@ test('Knight uses separate verified caster and target assets for all three audit
     assert.deepEqual(calls.map(url=>url.split('/').at(-1)),[NATIVE_BOOKS[cast].file,NATIVE_BOOKS[targetBook].file]);
   }
 });
+
+test('Assassin cue roles preserve the targeted native strikes and the separate local flying knee',()=>{
+  const caster={x:2,y:3},target={x:7,y:6};
+  for(const id of ['grimtooth','soul_destroyer']){
+    const {x,y,from}=nativeFxCue(id,caster,target);
+    assert.deepEqual({x,y},target,id);
+    assert.deepEqual(from,caster,id);
+  }
+  for(const {x,y,from} of [nativeFxCue('meteor_assault_cross',caster,target)]){
+    assert.deepEqual({x,y},caster);
+    assert.equal(from,undefined);
+  }
+  assert.equal(nativeFxCue('meteor_assault',caster,target),null);
+});
+
+test('Soul Destroyer follows the caster-to-target axis and reverses its native crescent',()=>{
+  class LoadedImage {complete=true;naturalWidth=128;}
+  const vfx=new RoSkillVfx(LoadedImage),calls=[];
+  vfx.layer=(ctx,key,frame,x,y,height,camera,alpha,w,angle)=>{calls.push({x,y,angle});return true;};
+  const ctx={save(){},restore(){}};
+  for(const [from,to] of [[{x:40,y:40},{x:160,y:80}],[{x:160,y:80},{x:40,y:40}]]){
+    calls.length=0;
+    for(const time of [.035,.25,.38])assert.ok(vfx.draw(ctx,'soul_destroyer',to,time,.42,false,1,1,from));
+    const dir=Math.atan2(to.y-from.y,to.x-from.x);
+    assert.equal(calls[0].angle,dir-Math.PI);
+    assert.ok(Math.abs(calls[0].x-from.x)<Math.abs(calls[0].x-to.x));
+    assert.ok(Math.abs(calls[1].x-to.x)<Math.abs(calls[1].x-from.x));
+    assert.equal(calls[2].x,to.x);
+    assert.equal(calls[2].y,to.y-17);
+  }
+});
+
+test('Assassin Cross Meteor Assault draws eight symmetric slashes expanding from the caster',()=>{
+  const vfx=new RoSkillVfx(),positions=[];
+  vfx.layer=(ctx,key,frame,x,y)=>{positions.push({x,y});return true;};
+  for(const elapsed of [.1,.3]){
+    const ctx={save(){},restore(){}};
+    assert.ok(vfx.draw(ctx,'meteor_assault_cross',{x:100,y:90},elapsed,.42,false));
+  }
+  for(const positionsAtTime of [positions.slice(0,8),positions.slice(8)]){
+    assert.equal(positionsAtTime.length,8);
+    assert.equal(Math.round(positionsAtTime.reduce((n,p)=>n+p.x,0)/8),100);
+    assert.equal(Math.round(positionsAtTime.reduce((n,p)=>n+p.y,0)/8),78);
+  }
+  assert.ok(positions[8].x>positions[0].x);
+});
+
+test('Grimtooth dispatches textured floor horns along the path before the three-part closing bite',()=>{
+  class LoadedImage {complete=true;naturalWidth=128;naturalHeight=128;}
+  const vfx=new RoSkillVfx(LoadedImage),positions=[];
+  const ctx={save(){},restore(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},clip(){},
+    transform(a,b,c,d,x,y){positions.push({x,y});},drawImage(){}};
+  const from={x:40,y:80},to={x:160,y:112};
+  assert.ok(vfx.draw(ctx,'grimtooth',to,.12,.42,false,2,1,from));
+  assert.ok(positions.every(p=>p.x<100));
+  positions.length=0;
+  assert.ok(vfx.draw(ctx,'grimtooth',to,.57,.42,false,2,1,from));
+  assert.equal(positions.filter(p=>p.x>145).length>=6,true);
+  positions.length=0;
+  assert.ok(vfx.draw(ctx,'grimtooth',to,.16,.42,true,2,1,from));
+  assert.equal(positions.length,6);
+  assert.ok(positions.every(p=>p.x>140&&p.x<180));
+});

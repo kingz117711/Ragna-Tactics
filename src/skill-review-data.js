@@ -18,8 +18,10 @@ const sourceNotes={
   sand_attack:'The original Blind cue plays only if the real hit newly inflicts Blind. The standalone sand art is a fallback.',
   edp:'The client reference shows the caster blink, not a dedicated attack pose. The preview uses a soft opacity pulse.',
   sight:'Uses the original five-frame sprite, orbiting and following the caster.',
-  meteor_assault:'Ragna Tactics uses a custom single-target flying knee here. Choose Assassin Cross to see the classic multi-direction slash.',
-  meteor_assault_cross:'The original Assassin Cross Meteor Assault is shown here, distinct from the Assassin’s custom attack.',
+  grimtooth:'The ground teeth travel from the caster to the target and finish with a closing bite. Reverse aim to check the other direction.',
+  meteor_assault:'This is the Ragna Tactics-only flying knee. For the classic circular slashes, choose Assassin Cross → Meteor Assault.',
+  meteor_assault_cross:'The classic Meteor Assault sends slashes outward around the Assassin Cross, not just at the target.',
+  soul_destroyer:'The slash wave leaves the caster and travels toward the target. Reverse aim to compare both directions.',
   spiral_pierce:'The reference uses an actor flash before casting. Its original sound is routed.',
   creator_acid:'The reference uses a quake. Acid Terror’s bottle is not the same effect.',
 };
