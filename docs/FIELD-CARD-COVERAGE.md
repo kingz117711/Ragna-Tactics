@@ -22,3 +22,6 @@ separates true MVP reward candidates and uncertain/custom identities. Existing F
 The 97 new illustrations stay 300×400 PNGs. An exact indexed palette keeps
 the same decoded RGBA bytes and reduced this batch from 7,373,488 to 5,540,710
 bytes (24.9% smaller). Legacy assets are not recompressed by this pass.
+
+The shared runtime asset index is serialized without indentation; this keeps
+its parsed values identical while avoiding a payload size regression.
