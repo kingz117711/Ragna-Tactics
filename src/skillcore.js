@@ -22,6 +22,13 @@ export function defineSkill(id, row) {
     id,
     name: row.name,
     job: row.job,
+    sharedJobs: row.sharedJobs ?? [],
+    weapons: row.weapons ?? [],
+    areaOrigin: row.areaOrigin ?? null,
+    reach: row.reach ?? null,
+    magic: Boolean(row.magic),
+    armorPierce: row.armorPierce ?? 0,
+    knockback: row.knockback ?? 0,
     maxRank,
     unlock,
     prereq: row.prereq ?? [],
@@ -90,17 +97,17 @@ export function makeSkillHelpers(catalog, jobs) {
   function skillCatalog(job) {
     const chain = chainOf(job);
     return Object.entries(catalog)
-      .filter(([, def]) => chain.includes(def.job))
+      .filter(([, def]) => chain.includes(def.job) || def.sharedJobs?.some(owner=>chain.includes(owner)))
       .sort((a, b) => tier(a[1].job) - tier(b[1].job) || a[1].unlock[0] - b[1].unlock[0] || (a[1].maxRank - b[1].maxRank) || a[1].name.localeCompare(b[1].name));
   }
   // The skills authored for this exact job — the ones a fresh promotion opens.
   function jobSkills(job) {
-    return Object.entries(catalog).filter(([, def]) => def.job === job)
+    return Object.entries(catalog).filter(([, def]) => def.job === job || def.sharedJobs?.includes(job))
       .sort((a, b) => a[1].unlock[0] - b[1].unlock[0] || a[1].name.localeCompare(b[1].name));
   }
   function canLearnSkill(job, id) {
     const def = catalog[id];
-    return !!def && chainOf(job).includes(def.job);
+    return !!def && chainOf(job).some(owner=>owner===def.job || def.sharedJobs?.includes(owner));
   }
   function skillUnlockLevel(id, rank) {
     const def = catalog[id];
@@ -142,7 +149,8 @@ export function makeSkillHelpers(catalog, jobs) {
   }
   function signatureSkillId(job) {
     const own = jobSkills(job).find(([id, def]) => def.shape !== 'passive' && skillUnlockLevel(id, 1) <= 1 && !def.prereq.length);
-    return own?.[0] || jobSkills(job).find(([, def]) => def.shape !== 'passive')?.[0] || null;
+    if (job==='rebellion') return own?.[0] || null; // keep inherited training; no free advanced prerequisite bypass
+    return own?.[0] || jobSkills(job).find(([, def]) => def.shape !== 'passive' && !def.sharedJobs?.length)?.[0] || null;
   }
   function defaultSkills(job) {
     const id = signatureSkillId(job);

@@ -1,3 +1,4 @@
+import {expandedWeaponReady,expandedWeaponKinds,expandedDamageScale} from './expanded-combat.js';
 import { COMBAT_NUMBER_REVISION, PLAYER_DAMAGE_SCALE, baselineMonsterAtk, BASE_TEMPO_REVISION } from './data.js';
 import { fieldMvpTelegraphShape, fieldMvpZoneContains, fieldMvpZones, fieldMvpCastName } from './field-mvp.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
@@ -2049,7 +2050,7 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   const mobFlee = Math.min(0.16, 0.025 + mob.speed * 0.008 + mob.def * 0.002);
   const hitChance = Math.max(0.62, Math.min(0.99, st.hit - mobFlee));
   if (random(s) > hitChance) { effect(s, m.mapId, m.x, m.y, 'Miss', 'miss'); return false; }
-  const mitigated = Math.max(1, Math.round(value - mob.def));
+  const mitigated = Math.max(1, Math.round(value - mob.def * (1-(options?.armorPierce||0))));
   const regular = options?.playerTempo !== false && ordinaryCombatTarget(m);
   const dealt = (regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated) * PLAYER_DAMAGE_SCALE;
   const guard = m.isFieldMvp && s.maps[m.mapId].telegraph;
@@ -2192,6 +2193,7 @@ function setSkillTimer(c,id,seconds) {
 }
 // Which power the skill rolls with: magic skills scale with MATK.
 function skillPowerBase(st, def, c) {
+  if(def.magic)return st.matk;
   // Only spellcasters roll magic power; a Knight's elemental skill still uses ATK.
   const caster = c ? ['mage','wizard','highWizard','warlock','sage','professor','sorcerer','priest','highPriest','archBishop'].includes(combatJob(c.job)) : false;
   if (!caster) return st.atk;
@@ -2203,7 +2205,7 @@ function skillVictims(s, c, def, centre, reach, direct = null) {
   const alive = map.monsters.filter(m => m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m));
   if (def.shape === 'strike') return alive.filter(m => m === centre).slice(0, 1);
   const radius = def.radius || 2.6;
-  const origin = direct?.ground ? centre : def.range === 0 || def.shape === 'area' && def.radius >= 3.4 ? c : centre;
+  const origin = direct?.ground || def.areaOrigin==='target' ? centre : def.areaOrigin==='self' || def.range === 0 || def.shape === 'area' && def.radius >= 3.4 ? c : centre;
   const pool = alive.filter(m => distance(m, origin) <= radius + (origin === c ? 0 : 0.4) &&
     (!direct||clearFloorLine(c.mapId,origin,m)));
   // Damage the intended target first, then everything close to it.
@@ -2255,11 +2257,12 @@ function healCandidates(s,c,def,direct) {
 // manual aim never rewrites a character/party's selected enemy or move order.
 const PARTY_HEALS = new Set(['sanctuary','high_sanctuary','coluceo_heal','apple_of_idun']);
 const POINT_SKILLS = new Set(['meteor_storm']);
-const skillReach = (st,def) => st.range+(def.range||0)+(def.shape==='area'?(def.radius||0)*.5:0);
+const skillReach = (st,def) => def.areaOrigin==='self' ? def.radius : def.reach ?? (st.range+(def.range||0)+(def.shape==='area'?(def.radius||0)*.5:0));
 
 export function manualSkillAim(c, id) {
   const def=Object.hasOwn(SKILLS,id)?SKILLS[id]:null;
   if(!def||!isActiveSkill(id))return null;
+  if(def.areaOrigin==='self')return 'self';
   if(def.shape==='ground'||POINT_SKILLS.has(id))return 'ground';
   if(def.shape==='revive')return 'ally';
   if(def.shape==='heal')return id==='first_aid'||!canHealAllies(c)||PARTY_HEALS.has(id)?'self':'ally';
@@ -2275,6 +2278,7 @@ export function manualSkillReadyError(s,c,id,mapId=c?.mapId) {
   if(!c||!active(c)||c.mapId!==mapId||!s.maps[mapId])return 'Choose a living adventurer on this field.';
   if(!def||!canLearnSkill(c.job,id)||!isActiveSkill(id)||!learnedRank(c,id)||!manualHotbarSlots(c).includes(id))
     return 'Equip a learned active skill in the manual hotbar first.';
+  if(!expandedWeaponReady(def,expandedWeaponKinds(c,GEAR_ITEMS)))return `Equip a ${def.weapons.join(' or ')} to use ${def.name}.`;
   if(c.order==='retreat')return 'Finish returning to camp first.';
   if(c.cast)return 'This adventurer is already casting.';
   if(manualSkillCooldown(s,c,id)>1e-6)return `${def.name} is on cooldown.`;
@@ -2354,11 +2358,12 @@ function resolveManualSkill(s,c,order,schedule=true) {
 
 // One cast of one skill, whatever its shape. Returns true when something landed.
 function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride = null, direct = null) {
+  if (!expandedWeaponReady(def,expandedWeaponKinds(c,GEAR_ITEMS)))return false;
   if (def.shape === 'revive') return castResurrection(s, c, def, direct?.ally);
   const map = s.maps[c.mapId];
   const cost = costOverride ?? skillCost(def, rank);
   if (c.sp < cost || onCooldown(c, def.id) || (def.shape === 'buff' || def.shape === 'heal' || def.shape === 'summon' ? false : c.cast)) return false;
-  const centre = direct?.ground || target || { x: c.x, y: c.y, mapId: c.mapId };
+  const centre = def.areaOrigin==='self' ? c : (direct?.ground || target || { x: c.x, y: c.y, mapId: c.mapId });
   if (def.shape === 'heal') {
     const allies = direct?.ally?[direct.ally]:healCandidates(s,c,def,!!direct);
     const wounded = allies.filter(v => v.hp < stats(v).hp).sort((a, b) => a.hp / stats(a).hp - b.hp / stats(b).hp);
@@ -2400,7 +2405,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     finishCast(s, c, def, rank, cost, 'idle', {manualCatalog:!!direct});
     return true;
   }
-  if (!direct?.ground && (!target || target.mapId !== c.mapId || target.hp <= 0 || !sameFloorRoom(c.mapId,c,target))) return false;
+  if (def.areaOrigin!=='self' && !direct?.ground && (!target || target.mapId !== c.mapId || target.hp <= 0 || !sameFloorRoom(c.mapId,c,target))) return false;
   if (distance(c, centre) > skillReach(st,def) + (direct?1e-6:0)) return false;
   const victims = skillVictims(s, c, def, centre, st.range,direct);
   if (!victims.length&&!direct?.ground) return false;
@@ -2417,9 +2422,19 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   for (const m of victims) {
     for (let hit = 0; hit < hits; hit++) {
       if (m.hp <= 0) break;
-      const value = (power * skillValue(def, rank) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower) * affinityMultiplier(def.element, m.kind);
-      const ground=direct?.ground;
-      if (!damage(s,c,m,value,ground?(def.radius||2.6)+.4:st.range+(def.radius||0),'skill-hit',ground?{origin:centre}:null)) break;
+      const trained=id=>learnedRank(c,id);
+      const bonus=expandedDamageScale(def.id,rank,trained,MONSTERS[m.kind]);
+      const value = (power * skillValue(def, rank) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) * bonus + st.skillBonus + st.skillPower) * affinityMultiplier(def.element, m.kind);
+      const ground=direct?.ground||def.areaOrigin==='target';
+      const hitRange=ground?(def.radius||2.6)+.4:def.reach??(st.range+(def.radius||0)+(def.weapons?.length ? def.range||0 : 0));
+      if (!damage(s,c,m,value,hitRange,'skill-hit',ground||def.armorPierce?{...(ground?{origin:centre}:{}),armorPierce:def.armorPierce}:null)) break;
+      if (def.knockback && m.hp>0 && ordinaryCombatTarget(m)) {
+        const d=distance(c,m);
+        if(d>.05) {
+          const next={x:m.x+(m.x-c.x)/d*def.knockback,y:m.y+(m.y-c.y)/d*def.knockback};
+          if(onFloor(c.mapId,next)&&sameFloorRoom(c.mapId,m,next)&&clearFloorLine(c.mapId,m,next)) {m.x=next.x;m.y=next.y;}
+        }
+      }
       landed++;
     }
     if (m.hp <= 0) continue;
@@ -2438,7 +2453,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     for (const m of map.monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m) && distance(m, c) < 5) m.targetId = c.id;
   }
   const fieldTempo = landed > 0 && pacedDamageSkill(def) && victims.every(ordinaryCombatTarget);
-  finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground,fieldTempo,manualCatalog:!!direct});
+  finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground||(def.areaOrigin==='target'?centre:null),fieldTempo,manualCatalog:!!direct});
   return true;
 }
 function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false,manualCatalog=false}={}) {
@@ -2471,7 +2486,7 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     const def = SKILLS[id], rank = learnedRank(c, id);
     if (!def || rank <= 0 || onCooldown(c, id)) continue;
     const cost = skillCost(def, rank);
-    if (c.sp < cost) continue;
+    if (c.sp < cost || !expandedWeaponReady(def,expandedWeaponKinds(c,GEAR_ITEMS))) continue;
     if (def.shape === 'revive') {
       if (resurrectionTarget(s, c, def)) return { id, def, rank, cost };
       continue;
@@ -2490,7 +2505,7 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     }
     if (!target && def.shape !== 'area') continue;
     if (!target || target.mapId !== c.mapId || target.hp <= 0) continue;
-    if (distance(c, target) > st.range + (def.range || 0) + (def.shape === 'area' ? (def.radius || 0) * 0.5 : 0)) continue;
+    if (distance(c, target) > skillReach(st,def)) continue;
     return { id, def, rank, cost };
   }
   return null;
@@ -2758,7 +2773,10 @@ function tickCharacter(s, c, dt) {
     c.attackTimer = st.interval; c.attackFlash = Math.min(0.3, st.interval); c.stance = 'attack'; swing(c);
     const critical = st.crit > 0 && random(s) < st.crit;
     const autoMultiplier = st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1;
-    damage(s, c, target, st.atk * autoMultiplier * (0.9 + random(s) * 0.2) * (critical ? 1.5 : 1), st.range, critical ? 'critical' : 'hit');
+    const landed=damage(s, c, target, st.atk * autoMultiplier * (0.9 + random(s) * 0.2) * (critical ? 1.5 : 1), st.range, critical ? 'critical' : 'hit');
+    const chainRank=learnedRank(c,'gun_chain_action');
+    if(landed && target.hp>0 && chainRank && expandedWeaponKinds(c,GEAR_ITEMS)==='Revolver' && random(s)<chainRank*.03)
+      damage(s,c,target,st.atk*autoMultiplier*.83,st.range,'hit');
   }
 }
 // Deterministic, bounded roaming around a monster's home; no combat RNG draws.

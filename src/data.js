@@ -635,7 +635,8 @@ export const GEAR_ITEMS = {
 // Keys stay stable because saves store item ids.
 const CATALOG = typeof GEAR_CATALOG === 'object' ? GEAR_CATALOG : {};
 export const GEAR_ITEMS_CORE = { ...GEAR_ITEMS };
-export const GEAR_SHOP = Array.isArray(GEAR_SHOP_KEYS) ? GEAR_SHOP_KEYS : Object.keys(CATALOG);
+const EXPANDED_MERCHANT_WEAPONS=['novice_revolver_13116','novice_rifle_13180','novice_shotgun_13181','paradise_ninja_punishment_shuriken_650010'];
+export const GEAR_SHOP = [...new Set([...(Array.isArray(GEAR_SHOP_KEYS) ? GEAR_SHOP_KEYS : Object.keys(CATALOG)),...EXPANDED_MERCHANT_WEAPONS])];
 for (const [roId, item] of Object.entries(CATALOG)) {
   const key = item.key || ('ro_' + roId);
   if (GEAR_ITEMS[key]) continue;
@@ -681,6 +682,7 @@ export const ITEMS = { red_potion:{name:'Red Potion',type:'consumable',descripti
 // supplies slot one. Each eligible class keeps its techniques after promotion.
 export const FIRST_JOB_KIT = {
   swordsman:'sword', archer:'bow', mage:'rod', acolyte:'mace', merchant:'mace', thief:'knife',
+  gunslinger:'novice_revolver_13116', ninja:'knife',
 };
 // Hotbar "field skills" are the classic first-job techniques, drawn from the
 // learnable catalog so there is one source of truth for costs and effects.

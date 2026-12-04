@@ -183,6 +183,7 @@ export function validateState(s) {
     valid(c.resurrectionReadyAt === undefined || finite(c.resurrectionReadyAt));
     if (c.cast === undefined) c.cast = null;
     valid(c.cast === null || (c.mapId && c.cast && finite(c.cast.remaining, 0, 10) && finite(c.cast.total, 0.01, 10) && text(c.cast.skill, 80) && (c.cast.targetId === null || /^m\d+$/.test(c.cast.targetId))));
+    if(c.cast?.kind==='manual-skill'&&c.cast.skillId==='gunslinger_desperado'&&c.cast.targetId!==null) c.cast=null;
     if(c.cast?.kind==='manual-skill'){
       const cast=c.cast, aim=manualSkillAim(c,cast.skillId), bounds=mapBounds(c.mapId);
       valid(cast.mapId===c.mapId && c.order!=='retreat' && cast.remaining<=cast.total &&
