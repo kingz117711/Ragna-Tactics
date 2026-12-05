@@ -1,41 +1,44 @@
 /* Music lives in the main HUD, never behind the minimap. */
 .soundtrack-widget {
-  --music-accent:#d8bb7a;
-  --music-ink:#f0e5c8;
-  --music-muted:#c0b7a1;
-  --music-base:#171e25;
-  --music-raised:#242e37;
-  --music-border:#6c624b;
+  --music-accent:var(--accent);
+  --music-ink:var(--text);
+  --music-muted:var(--text-secondary);
+  --music-base:var(--surface-elevated);
+  --music-raised:var(--surface-card-hover);
+  --music-border:var(--border-subtle);
   flex:0 0 auto;position:relative;font-family:var(--font-sans);
   color:var(--music-ink);
 }
-:root[data-theme="light"] .soundtrack-widget {
-  --music-accent:#865918;--music-ink:#282220;--music-muted:#62564a;
-  --music-base:#fff7e9;--music-raised:#f3e5d1;--music-border:#ab956e;
-}
 .soundtrack-dock {
-  display:flex;align-items:stretch;height:34px;border:1px solid var(--music-border);
-  border-radius:9px;background:var(--music-base);overflow:hidden;
+  display:flex;align-items:stretch;height:28px;border:1px solid var(--music-border);
+  border-radius:var(--radius-xs);background:var(--surface-inset);overflow:hidden;
 }
 .soundtrack-widget button {cursor:pointer;color:var(--music-ink);}
 .soundtrack-dock button {border:0;background:transparent;margin:0;padding:0;border-radius:0;min-height:0;}
 .soundtrack-dock button:hover:not(:disabled) {background:var(--music-raised);}
 .soundtrack-dock button:focus-visible {outline:2px solid var(--music-accent);outline-offset:-2px;}
 .soundtrack-dock .soundtrack-quick {
-  width:34px;color:var(--music-accent);border-right:1px solid var(--music-border);
-  font-size:13px;font-weight:700;flex:0 0 auto;
+  width:29px;color:var(--music-accent);border-right:1px solid var(--music-border);
+  font-size:14px;font-weight:700;flex:0 0 auto;display:grid;place-items:center;
 }
 .soundtrack-dock .soundtrack-open {display:flex;align-items:center;gap:7px;padding:0 8px;text-align:left;white-space:nowrap;}
 .soundtrack-open-copy {display:grid;gap:1px;min-width:0;}
-.soundtrack-open strong {font-size:11px;line-height:1.1;}
-.soundtrack-open small {font-size:9px;line-height:1.2;color:var(--music-muted);max-width:90px;overflow:hidden;text-overflow:ellipsis;}
+.soundtrack-open strong {font-size:10px;line-height:1.1;}
+.soundtrack-open small {font-size:9px;line-height:1.1;color:var(--music-muted);width:82px;overflow:hidden;text-overflow:ellipsis;}
 .soundtrack-chevron {color:var(--music-accent);font-size:15px;line-height:1;}
-.soundtrack-widget[data-playing="true"] .soundtrack-quick {background:var(--music-raised);}
+.soundtrack-widget[data-playing="true"] .soundtrack-quick {background:var(--accent-soft);}
+.soundtrack-widget[data-muted="true"] .soundtrack-quick {color:var(--music-muted);}
+[data-bgm-quick-icon] {position:relative;line-height:1;}
+[data-bgm-quick-icon].is-muted::after {
+  content:"";position:absolute;left:-3px;right:-3px;top:50%;height:1px;
+  background:currentColor;transform:rotate(-45deg);
+}
 .soundtrack-player[hidden],.soundtrack-player [hidden] {display:none!important;}
 .soundtrack-player {
   position:absolute;z-index:5;top:calc(100% + 8px);right:0;width:min(304px,calc(100vw - 18px));
   box-sizing:border-box;padding:13px;display:grid;gap:11px;
-  background:var(--music-base);border:1px solid var(--music-border);border-radius:13px;
+  background:var(--surface-header-tint),var(--surface-glass-strong);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--music-border);border-radius:13px;
   box-shadow:0 12px 32px #0007;font-size:12px;text-align:left;
 }
 .soundtrack-hero {display:flex;align-items:center;gap:10px;min-width:0;}
@@ -46,15 +49,15 @@
 .soundtrack-head-copy strong {font-size:15px;line-height:1.2;overflow-wrap:anywhere;}
 .soundtrack-head-copy small,.soundtrack-status {color:var(--music-muted);line-height:1.3;}
 .soundtrack-kicker {text-transform:uppercase;font-size:8px;letter-spacing:.08em;font-weight:700;}
-.soundtrack-player button,.soundtrack-player select {border:1px solid var(--music-border);border-radius:7px;background:var(--music-raised);color:var(--music-ink);min-height:34px;padding:4px 8px;}
+.soundtrack-player button {border:1px solid var(--music-border);border-radius:7px;background:var(--music-raised);color:var(--music-ink);min-height:34px;padding:4px 8px;}
 .soundtrack-player button:disabled,.soundtrack-dock button:disabled {opacity:.5;cursor:default;}
-.soundtrack-player :is(button,select,input):focus-visible {outline:2px solid var(--music-accent);outline-offset:2px;}
+.soundtrack-player :is(button,input):focus-visible {outline:2px solid var(--music-accent);outline-offset:2px;}
 .soundtrack-player .soundtrack-close {min-width:34px;font-size:18px;align-self:start;}
 .soundtrack-transport {display:flex;gap:6px;}
 .soundtrack-transport button {min-width:36px;flex:0 0 auto;}
-.soundtrack-transport [data-bgm-play] {flex:1;background:var(--music-accent);color:var(--music-base);font-weight:700;}
-.soundtrack-setting,.soundtrack-level {display:grid;grid-template-columns:65px minmax(0,1fr);align-items:center;gap:8px;}
-.soundtrack-setting select,.soundtrack-level input {width:100%;min-width:0;}
+.soundtrack-transport [data-bgm-play] {flex:1;font-weight:700;}
+.soundtrack-level {display:grid;grid-template-columns:65px minmax(0,1fr);align-items:center;gap:8px;}
+.soundtrack-level input {width:100%;min-width:0;}
 .soundtrack-level {grid-template-columns:65px minmax(0,1fr) 36px;}
 .soundtrack-level input {accent-color:var(--music-accent);}
 .soundtrack-level output {color:var(--music-muted);font-variant-numeric:tabular-nums;text-align:right;}
@@ -63,13 +66,13 @@
   .soundtrack-open small {display:none;}
 }
 @media(max-width:680px) {
-  .soundtrack-dock {height:32px;border-radius:8px;}
-  .soundtrack-dock .soundtrack-quick {width:31px;}
+  .soundtrack-dock {border-radius:var(--radius-xs);}
+  .soundtrack-dock .soundtrack-quick {width:26px;}
   .soundtrack-dock .soundtrack-open {gap:2px;padding:0 5px;}
   .soundtrack-open strong {font-size:10px;}
   .soundtrack-player {position:fixed;top:calc(var(--top-bar-h,40px) + 7px);right:max(8px,env(safe-area-inset-right));}
   #login-music-host .soundtrack-player {top:max(54px,calc(env(safe-area-inset-top) + 40px));}
-  .soundtrack-player button,.soundtrack-player select {min-height:38px;}
+  .soundtrack-player button {min-height:38px;}
 }
 /* Keep the existing save control and Settings reachable on narrow phones. */
 @media(max-width:460px) {
@@ -77,5 +80,6 @@
   .topbar:has(.soundtrack-widget) .save-countdown {display:none;}
 }
 @media(max-width:348px) {
-  .topbar .soundtrack-dock .soundtrack-quick {display:none;}
+  .topbar .soundtrack-open .soundtrack-open-copy {display:none;}
+  .topbar .soundtrack-dock .soundtrack-open {padding-inline:5px;}
 }

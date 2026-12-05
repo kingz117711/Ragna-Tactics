@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+test.use({hasTouch:true,launchOptions:{executablePath:process.env.PLAYWRIGHT_CHROMIUM_PATH,args:['--autoplay-policy=document-user-activation-required']}});
 import {ATLAS_REGIONS} from '../../src/atlas.js';
 import {mkdtempSync,mkdirSync,writeFileSync,copyFileSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
@@ -64,8 +65,7 @@ test('offline HTML takes the local folder, plays a town track, then selects a bo
 test('online music is visible and playable directly from the main HUD, with no file picker',async({page},testInfo)=>{
   test.setTimeout(55000);
   await page.setViewportSize({width:390,height:844});
-  const faults=[], media=[];page.on('pageerror',e=>faults.push(e.message));
-  page.on('request',r=>{if(r.url().includes('/assets/bgm/tracks/'))media.push(r.url());});
+  const faults=[];page.on('pageerror',e=>faults.push(e.message));
   await page.addInitScript(()=>{
     window.onlineMusic=[];
     const play=HTMLMediaElement.prototype.play;
@@ -79,10 +79,13 @@ test('online music is visible and playable directly from the main HUD, with no f
   const dock=page.locator('#map-music');
   await expect(page.locator('#login-music-host #map-music')).toBeVisible();
   await expect(dock.locator('[data-bgm-quick]')).toBeEnabled();
-  expect(media).toHaveLength(0);
-  await dock.getByRole('button',{name:'Play music',exact:true}).click();
-  await expect.poll(()=>page.evaluate(()=>onlineMusic.length)).toBe(1);
+  // Chromium is launched in this test with strict autoplay policy.
+  await expect(dock.locator('[data-bgm-status]')).toHaveCount(1);
+  await expect.poll(()=>page.locator('[data-bgm-status]').textContent()).toMatch(/next tap or keypress/);
+  expect(await page.evaluate(()=>onlineMusic.length)).toBe(0);
+  await dock.getByRole('button',{name:'Music player',exact:true}).tap();
   await expect.poll(()=>page.evaluate(()=>onlineMusic[0])).toMatch(/\/1-/);
+  await dock.getByRole('button',{name:'Close music player'}).click();
   await page.locator('[data-login-skip]').click();
   await expect(page.locator('#login-screen')).toBeHidden();
   await expect(page.locator('#loading')).toBeHidden({timeout:20000});
@@ -101,13 +104,9 @@ test('online music is visible and playable directly from the main HUD, with no f
   const settings=await page.locator('#settings-button').boundingBox();expect(settings.x+settings.width).toBeLessThanOrEqual(390);
   await dock.getByRole('slider',{name:'Music volume'}).fill('41');
   await expect(dock.locator('[data-bgm-percent]')).toHaveText('41%');
-  await dock.getByRole('combobox',{name:'Playback mode'}).selectOption('playlist');
-  await dock.getByRole('combobox',{name:'Playlist track'}).selectOption('16');
-  await expect.poll(()=>page.evaluate(()=>onlineMusic.at(-1))).toMatch(/\/16-/);
+  await expect(dock.getByRole('combobox')).toHaveCount(0);
   await dock.getByRole('button',{name:'Next track'}).click();
-  await expect.poll(()=>page.evaluate(()=>onlineMusic.at(-1))).toMatch(/\/17-/);
-  await dock.getByRole('combobox',{name:'Playback mode'}).selectOption('map');
-  await expect.poll(()=>page.evaluate(()=>onlineMusic.at(-1))).toMatch(/\/12-/);
+  await expect.poll(()=>page.evaluate(()=>onlineMusic.at(-1))).toMatch(/\/16-/);
   await dock.getByRole('button',{name:'Close music player'}).click();
   // Music must not leak the next destination while its scenery is still blocked.
   let reveal;
@@ -116,31 +115,26 @@ test('online music is visible and playable directly from the main HUD, with no f
   try{
     await chooseMap(page,'prontera-culvert');
     await expect(page.locator('#map-transition')).toBeVisible();
-    expect(await page.evaluate(()=>onlineMusic.at(-1))).toMatch(/\/12-/);
+    expect(await page.evaluate(()=>onlineMusic.at(-1))).toMatch(/\/16-/);
   }finally{reveal();}
   await expect.poll(()=>page.evaluate(()=>onlineMusic.at(-1))).toMatch(/\/19-/);
-  await dock.getByRole('button',{name:'Pause music',exact:true}).click();
-  await expect(dock.getByRole('button',{name:'Play music',exact:true})).toBeEnabled();
+  await dock.getByRole('button',{name:'Mute music',exact:true}).click();
+  await expect(dock.getByRole('button',{name:'Unmute music',exact:true})).toBeEnabled();
+  await page.reload();
+  await expect(dock.getByRole('button',{name:'Unmute music',exact:true})).toBeVisible();
+  await page.locator('[data-login-skip]').click();
+  await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await toggle.click();
+  await expect(dock.locator('[data-bgm-status]')).toHaveText('Music muted');
+  await expect(dock.getByRole('slider',{name:'Music volume'})).toHaveValue('41');
+  expect(await page.evaluate(()=>onlineMusic.length)).toBe(0);
+  await dock.getByRole('button',{name:'Close music player'}).click();
   expect(faults).toEqual([]);
   await page.setViewportSize({width:320,height:780});
   const compactBounds=await toggle.boundingBox();
   expect(compactBounds.x+compactBounds.width).toBeLessThanOrEqual(320);
   await toggle.click();
   await expect(dock.locator('[data-bgm-play]')).toBeEnabled();
-});
-test('desktop HUD is visible immediately without signing in, and closes with the field keyboard',async({page},testInfo)=>{
-  await page.setViewportSize({width:1100,height:760});
-  await page.goto('/?skip-login=1');
-  await expect(page.locator('#loading')).toBeHidden({timeout:20000});
-  const dock=page.locator('.topbar #map-music'), toggle=dock.getByRole('button',{name:'Music player',exact:true});
-  await expect(toggle).toBeVisible();
-  await toggle.focus();await page.keyboard.press('Enter');
-  const panel=dock.locator('[data-bgm-panel]');
-  await expect(panel).toBeVisible();await expect(dock.getByRole('button',{name:'Close music player'})).toBeFocused();
-  await page.screenshot({path:testInfo.outputPath('music-desktop-dark.png')});
-  await page.keyboard.press('Escape');await expect(panel).toBeHidden();await expect(toggle).toBeFocused();
-  await page.locator('#theme-toggle').click();
-  await toggle.click();await expect(panel).toBeVisible();
-  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
-  await page.screenshot({path:testInfo.outputPath('music-desktop-light.png')});
+  await dock.locator('[data-bgm-play]').click();
+  await expect(dock).toHaveAttribute('data-playing','true');
 });

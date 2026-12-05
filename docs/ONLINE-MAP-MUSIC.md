@@ -1,14 +1,15 @@
 # Online map music
 
-Use Music in the top game HUD or press its adjacent Play button. No folder
-selection or download is required. The game reads /map-music.json at startup.
-After the player presses Play, MP3s stream as ordinary same-origin media requests. The game does not
-download an entire library or load MP3s before the player opts in. Volume,
-pause, map-following and playlist remain independent of combat sounds. The
-Title track (ID 1) plays during sign-in and loading; the incoming map track
-starts when the map is revealed. Missing maps are silent rather than being
-assigned a guessed track. Local folder import is available only in the separate
-standalone developer preview, not in the game.
+Music is on by default. The game reads the same-origin /map-music.json
+catalog, then streams only the requested track. If the browser blocks audible
+autoplay, the first tap or gameplay keypress starts it. The top HUD has a
+dedicated Mute/Unmute button and a Music panel for volume and Next track.
+Mute and volume are saved on this device separately from game saves and combat
+sound. Title (ID 1) plays during sign-in and loading. The assigned map track
+starts when the map is revealed; Next track skips for this visit only and the
+next map follows its own assignment again. Maps without an assigned track are
+silent until a track is chosen explicitly. The separate standalone developer
+preview retains local test-file support; the game does not use a folder.
 
 ## Populate a licensed release
 
