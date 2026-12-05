@@ -164,3 +164,46 @@ API continue to send plain JSON.
 To roll back after enabling, remove the flag and retain a Worker version that
 can **read** compact saves. Do not deploy a version that only reads plain JSON
 while any compact rows might exist. No SQL change or cleanup is required.
+
+## Forward-only card-save capability (Worker first)
+
+This Worker can be released with the existing frontend unchanged. The public
+`/health?cardSaveProtocol=1` response reports `saveCheckpointProtocol: 1` and
+`cardSaveProtocol: 1`; this is deployment evidence, not client negotiation.
+The frontend must negotiate via authenticated
+`/auth/me?cardSaveProtocol=1`, then send
+`cardSaveProtocol=1` on checkpoint reads and `cardSaveProtocol: 1` plus the
+expected checkpoint on a PUT or DELETE. Normal authenticated account and
+checkpoint protections still apply. Unmarked rows keep their existing
+plain/compressed storage format and legacy API behavior.
+
+There is no D1 schema or configuration change. The first save containing
+ranked stock/sockets, an album or deck, or a party's active deck is atomically
+stored with a sticky `rt-card-v1:` prefix in the same envelope column. Old
+clients cannot read, write, or delete that marked slot. The same CAS statement
+keeps the marker if a capable client later withdraws every card. Unsupported future
+card-row prefixes fail closed for both v1 and legacy clients; compression
+policy remains independent. Keep the existing explicit CAS behavior even when
+the global save-conflict flag is off.
+
+Release the Worker by itself first; verify both capabilities and an authorized
+disposable-account cross-device matrix. Do not enable ranked/album/deck actions
+until the frontend integrates negotiation, current-checkpoint confirmation, and
+the compatible browser storage path. After any marked row is written, do not
+restore an older Worker or frontend that cannot read that content. Fix forward.
+
+The cloud marker cannot stop an already loaded old browser from writing its
+legacy local backup after a local-only restore. Before enabling protected card
+actions, the frontend must durably isolate protected primary/backup and overflow
+copies under a versioned key that an old writer never touches, while using the
+same logical account/slot writer lock. Once a protected device copy exists,
+reconciliation must not silently prefer or upload a legacy fallback. Keep
+unconfirmed changes/export available without replacing either protected copy.
+
+This Worker does not activate any new reward IDs. If a future release adds IDs
+that an earlier protocol-1 reader cannot parse, add an explicit newer capability
+or coordinate the supported reader before those IDs can ever enter a save.
+Cover minted, socketed, escrowed, and collected copies in the marker policy;
+guard loot generation in both the foreground and offline simulation, not
+only menu buttons. Do not ship reward activation merely because the original
+rank/album/deck capability is present.
