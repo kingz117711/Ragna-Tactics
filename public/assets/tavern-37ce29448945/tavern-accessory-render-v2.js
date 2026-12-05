@@ -8,7 +8,7 @@
   if(!requested){
    requested=true;
    const script=document.createElement('script');
-   script.src='./tavern-accessory-bank-v1.js';
+   script.src='./tavern-accessory-bank-v2.js';
    script.addEventListener('load',onReady,{once:true});
    document.head.append(script);
   }

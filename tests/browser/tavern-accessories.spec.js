@@ -62,14 +62,17 @@ for(const width of [1440,390])test('Tavern composes verified native accessories 
  for(const degrees of [0,45,90,135,180,225,270,315]){
   await rotate(degrees);
   const draw=await canvas.getAttribute('data-native-accessories');
-  expect(draw).not.toContain('sorcererCape');
-  if(draw.includes('guest-1:classicHat+hexGlasses+orange')){front=true;break;}
+  expect(draw).toMatch(/guest-1:[^,]*sorcererCape/);
+  if(draw.includes('guest-1:classicHat+hexGlasses+orange+sorcererCape'))front=true;
  }
  expect(front).toBe(true);
+ await rotate(180);
  await page.screenshot({path:'artifacts/browser/tavern-accessories-seated-'+width+'.png'});
  await picker.selectOption('guest-1');
  await expect(canvas).toHaveAttribute('data-controlled-id','guest-1');
  await expect(canvas).toBeFocused();
+ await expect(canvas).toHaveAttribute('data-pose','sit');
+ await expect(canvas).toHaveAttribute('data-native-accessories',/guest-1:[^,]*sorcererCape/);
  await page.keyboard.down('a');
  await expect(canvas).toHaveAttribute('data-pose','walk');
  await expect(canvas).toHaveAttribute('data-native-accessories',/guest-1:[^,]*sorcererCape/);
@@ -88,7 +91,7 @@ for(const width of [1440,390])test('Tavern composes verified native accessories 
  await expect(canvas).toHaveAttribute('data-controlled-id','guest-1');
  await expect(canvas).not.toHaveAttribute('data-native-accessories',/guest-1:[^,]*classicHat/);
  await expect(canvas).toHaveAttribute('data-native-accessories',/guest-2:classicHat/);
- expect(roomRequests.filter(url=>new URL(url).pathname.endsWith('/tavern-accessory-bank-v1.js'))).toHaveLength(1);
+ expect(roomRequests.filter(url=>new URL(url).pathname.endsWith('/tavern-accessory-bank-v2.js'))).toHaveLength(1);
  expect(roomRequests.some(url=>/classicHat|hexGlasses|orange|sorcererCape/.test(url))).toBe(false);
  expect(errors).toEqual([]);
 });
