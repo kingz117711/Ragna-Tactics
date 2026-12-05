@@ -68,11 +68,13 @@ test('signed-in update will not reload until the cloud checkpoint is acknowledge
   await expect.poll(()=>puts).toBeGreaterThan(0);
   fail=true;
   await banner.getByRole('button',{name:'Save & reload',exact:true}).click();
-  await expect(banner).toContainText('Could not confirm your save.');
+  await expect(banner).toContainText('the cloud did not confirm');
+  await expect(banner.getByRole('button',{name:'Download backup'})).toBeVisible();
+  await expect(banner.getByRole('button',{name:'Reload from browser save'})).toBeVisible();
   expect(new URL(page.url()).searchParams.has('build')).toBe(false);
   expect(paths).not.toContain('/release-refresh.json');
   fail=false;
-  await banner.getByRole('button',{name:'Save & reload',exact:true}).click();
+  await banner.getByRole('button',{name:'Retry save & reload',exact:true}).click();
   await expect(page).toHaveURL(new RegExp('build='+next));
   await expect(page.locator('#login-screen')).toBeHidden();
   await expect(page.locator('.character-card')).toHaveCount(2);
