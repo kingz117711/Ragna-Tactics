@@ -1,0 +1,293 @@
+{
+  "version": 1,
+  "tracks": [
+    {
+      "id": 1,
+      "url": "/assets/bgm/tracks/1-c570271dd5a9.mp3",
+      "title": "Title"
+    },
+    {
+      "id": 3,
+      "url": "/assets/bgm/tracks/3-7a67f772062b.mp3",
+      "title": "Peaceful Forest"
+    },
+    {
+      "id": 5,
+      "url": "/assets/bgm/tracks/5-38b70bc226f0.mp3",
+      "title": "Tread on the ground"
+    },
+    {
+      "id": 6,
+      "url": "/assets/bgm/tracks/6-d54629b6c6cb.mp3",
+      "title": "Risk your life"
+    },
+    {
+      "id": 8,
+      "url": "/assets/bgm/tracks/8-93841c38b5fa.mp3",
+      "title": "Theme of Prontera"
+    },
+    {
+      "id": 12,
+      "url": "/assets/bgm/tracks/12-814a84846037.mp3",
+      "title": "Streamside"
+    },
+    {
+      "id": 16,
+      "url": "/assets/bgm/tracks/16-fc057c4b4559.mp3",
+      "title": "Labyrinth"
+    },
+    {
+      "id": 17,
+      "url": "/assets/bgm/tracks/17-25111ce5628a.mp3",
+      "title": "Tresure Hunter"
+    },
+    {
+      "id": 19,
+      "url": "/assets/bgm/tracks/19-8b06764baae3.mp3",
+      "title": "Under the ground"
+    },
+    {
+      "id": 20,
+      "url": "/assets/bgm/tracks/20-2ccad4636512.mp3",
+      "title": "Ancient groover"
+    },
+    {
+      "id": 21,
+      "url": "/assets/bgm/tracks/21-18e3b8c4c688.mp3",
+      "title": "Through the tower"
+    },
+    {
+      "id": 22,
+      "url": "/assets/bgm/tracks/22-27aa738d7ccf.mp3",
+      "title": "Backattack!!"
+    },
+    {
+      "id": 24,
+      "url": "/assets/bgm/tracks/24-b41dfc0938fa.mp3",
+      "title": "Desert"
+    },
+    {
+      "id": 27,
+      "url": "/assets/bgm/tracks/27-0b9a218a1ec2.mp3",
+      "title": "Dreamer's Dream"
+    },
+    {
+      "id": 29,
+      "url": "/assets/bgm/tracks/29-c1503d44672a.mp3",
+      "title": "Be Nice 'n Easy"
+    },
+    {
+      "id": 35,
+      "url": "/assets/bgm/tracks/35-9422d9e871cd.mp3",
+      "title": "TeMPoison"
+    },
+    {
+      "id": 36,
+      "url": "/assets/bgm/tracks/36-e602413c1364.mp3",
+      "title": "Nano East"
+    },
+    {
+      "id": 37,
+      "url": "/assets/bgm/tracks/37-0499a0d9a624.mp3",
+      "title": "TeMPorsche"
+    },
+    {
+      "id": 38,
+      "url": "/assets/bgm/tracks/38-5af5ef1cf738.mp3",
+      "title": "Hamatan"
+    },
+    {
+      "id": 40,
+      "url": "/assets/bgm/tracks/40-26d46bfdcb3e.mp3",
+      "title": "Fear..."
+    },
+    {
+      "id": 44,
+      "url": "/assets/bgm/tracks/44-76bd73a8ec20.mp3",
+      "title": "TeMP it Up"
+    },
+    {
+      "id": 45,
+      "url": "/assets/bgm/tracks/45-db46e65d9a0d.mp3",
+      "title": "Don't Piss me Off"
+    },
+    {
+      "id": 46,
+      "url": "/assets/bgm/tracks/46-f4b075463718.mp3",
+      "title": "An Ant-lion's Pit"
+    },
+    {
+      "id": 47,
+      "url": "/assets/bgm/tracks/47-03c5813e4759.mp3",
+      "title": "Welcome Mr. Hwang"
+    },
+    {
+      "id": 48,
+      "url": "/assets/bgm/tracks/48-069e02272aed.mp3",
+      "title": "Help Yourself"
+    },
+    {
+      "id": 49,
+      "url": "/assets/bgm/tracks/49-bcc9f7c55547.mp3",
+      "title": "Watery Grave"
+    },
+    {
+      "id": 50,
+      "url": "/assets/bgm/tracks/50-20b3ce04df6f.mp3",
+      "title": "Out of Curiosity"
+    },
+    {
+      "id": 52,
+      "url": "/assets/bgm/tracks/52-a1e49515b8d0.mp3",
+      "title": "Ready~"
+    },
+    {
+      "id": 60,
+      "url": "/assets/bgm/tracks/60-1ceb0ca24daa.mp3",
+      "title": "Aeon"
+    },
+    {
+      "id": 61,
+      "url": "/assets/bgm/tracks/61-89999d3e59e2.mp3",
+      "title": "Zingaro"
+    },
+    {
+      "id": 64,
+      "url": "/assets/bgm/tracks/64-fd0496932b52.mp3",
+      "title": "One Fine Day"
+    },
+    {
+      "id": 65,
+      "url": "/assets/bgm/tracks/65-3be5ec4b6035.mp3",
+      "title": "Into the Abyss"
+    },
+    {
+      "id": 72,
+      "url": "/assets/bgm/tracks/72-a4021a191afb.mp3",
+      "title": "Big Guys Love This"
+    },
+    {
+      "id": 92,
+      "url": "/assets/bgm/tracks/92-f1ff8d3442b0.mp3",
+      "title": "Naive Rave"
+    },
+    {
+      "id": 95,
+      "url": "/assets/bgm/tracks/95-ffe8a84003c6.mp3",
+      "title": "Underneath The Temple"
+    },
+    {
+      "id": 96,
+      "url": "/assets/bgm/tracks/96-e6633b248fd2.mp3",
+      "title": "Yetit Petit"
+    },
+    {
+      "id": 98,
+      "url": "/assets/bgm/tracks/98-32fb7bc2cd2c.mp3",
+      "title": "Top Hoppy"
+    },
+    {
+      "id": 99,
+      "url": "/assets/bgm/tracks/99-a8ccb69158cc.mp3",
+      "title": "Uncanny Lake"
+    },
+    {
+      "id": 100,
+      "url": "/assets/bgm/tracks/100-fd900c6a66f1.mp3",
+      "title": "Abyss"
+    },
+    {
+      "id": 106,
+      "url": "/assets/bgm/tracks/106-72096c27e23c.mp3",
+      "title": "Sleeping Volcano"
+    },
+    {
+      "id": 107,
+      "url": "/assets/bgm/tracks/107-7ae18a8dc943.mp3",
+      "title": "Seven Days Seven Nights"
+    },
+    {
+      "id": 108,
+      "url": "/assets/bgm/tracks/108-443c32879ed4.mp3",
+      "title": "Angelica"
+    }
+  ],
+  "maps": {
+    "abyss_02": 100,
+    "abyss_03": 100,
+    "alb2trea": 52,
+    "alde_dun04": 61,
+    "anthell01": 46,
+    "anthell02": 46,
+    "c_tower1": 60,
+    "c_tower3": 60,
+    "gef_dun00": 21,
+    "gef_dun01": 21,
+    "gef_dun02": 50,
+    "gef_fild03": 35,
+    "gef_fild10": 35,
+    "gef_fild14": 64,
+    "gl_chyard": 40,
+    "gl_knt02": 44,
+    "gl_prison": 40,
+    "hu_fild04": 72,
+    "hu_fild05": 99,
+    "ice_dun02": 96,
+    "ice_dun03": 96,
+    "in_sphinx2": 38,
+    "in_sphinx4": 38,
+    "in_sphinx5": 38,
+    "iz_dun01": 29,
+    "iz_dun02": 29,
+    "iz_dun04": 49,
+    "lhz_dun01": 92,
+    "lhz_dun02": 92,
+    "lhz_dun03": 92,
+    "mag_dun01": 6,
+    "mag_dun02": 6,
+    "mjo_dun01": 27,
+    "mjo_dun02": 27,
+    "mjo_dun03": 27,
+    "moc_fild01": 24,
+    "moc_fild07": 24,
+    "moc_fild11": 37,
+    "moc_fild16": 45,
+    "moc_fild17": 37,
+    "moc_fild18": 37,
+    "moc_pryd01": 22,
+    "moc_pryd03": 22,
+    "moc_pryd04": 22,
+    "orcsdun01": 48,
+    "orcsdun02": 48,
+    "pay_dun00": 20,
+    "pay_dun02": 20,
+    "pay_dun04": 47,
+    "pay_fild01": 3,
+    "pay_fild08": 3,
+    "pay_fild10": 36,
+    "prontera": 8,
+    "prt_fild07": 5,
+    "prt_fild08": 12,
+    "prt_maze01": 16,
+    "prt_maze02": 16,
+    "prt_maze03": 16,
+    "prt_sewb1": 19,
+    "prt_sewb2": 19,
+    "prt_sewb4": 19,
+    "ra_fild01": 98,
+    "ra_san01": 95,
+    "ra_san03": 95,
+    "ra_san05": 95,
+    "tha_t04": 107,
+    "tha_t08": 108,
+    "tha_t12": 108,
+    "thor_v03": 106,
+    "treasure01": 17,
+    "treasure02": 17,
+    "tur_dun01": 65,
+    "tur_dun02": 65,
+    "tur_dun03": 65,
+    "yuno_fild03": 72,
+    "yuno_fild06": 72
+  }
+}

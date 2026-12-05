@@ -7,9 +7,9 @@ import { validateUsername, validatePassword, validateEmail } from '../src/auth.j
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const port = Number(process.env.PORT || 5173);
-const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+const mime = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.mp3': 'audio/mpeg', '.png': 'image/png', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 
-const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors *";
+const CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors *";
 
 // ---------------------------------------------------------------------------
 // Dev account API (same-origin /api/*)
@@ -213,15 +213,15 @@ http.createServer(async (req, res) => {
     let path = decodeURIComponent(url.pathname);
     if (path.split('/').some(part => part.startsWith('.'))) { res.writeHead(403); res.end(); return; }
     if (path === '/') path = '/index.html';
-    if (!['/index.html', '/src/', '/assets/'].some(prefix => path === prefix || (prefix.endsWith('/') && path.startsWith(prefix)))) { res.writeHead(404); res.end(); return; }
-    const base = path.startsWith('/assets/') ? resolve(root, 'public') : root;
+    if (!['/index.html', '/map-music.json', '/src/', '/assets/'].some(prefix => path === prefix || (prefix.endsWith('/') && path.startsWith(prefix)))) { res.writeHead(404); res.end(); return; }
+    const base = (path.startsWith('/assets/') || path==='/map-music.json') ? resolve(root, 'public') : root;
     const file = resolve(base, '.' + path);
     if (!file.startsWith(base + sep) || !(await stat(file)).isFile()) { res.writeHead(404); res.end(); return; }
     let body = await readFile(file);
     // In dev, override the baked-in Worker URL with the same-origin /api dev
     // account server so local registration/login (and the dev-seeded GM
     // account) work without a deployed Worker.
-    res.writeHead(200, { 'Content-Type': mime[extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache',
+    res.writeHead(200, { 'Content-Type': mime[extname(file)] || 'application/octet-stream', 'Cache-Control': path==='/map-music.json'?'no-store':'no-cache',
       'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': CSP });
     res.end(req.method === 'HEAD' ? undefined : body);
   } catch { res.writeHead(404); res.end('Not found'); }

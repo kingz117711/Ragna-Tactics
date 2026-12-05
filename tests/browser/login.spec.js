@@ -33,15 +33,25 @@ test('register validates credentials, shows the loading scene, and enters one fr
   await page.locator('.login-submit').click();
   await expect(page.locator('[data-login-error]')).not.toBeEmpty();
   await page.locator('input[name="email"]').fill('demo@example.com');
-  await page.route('**/api/saves',async route=>{
-    await new Promise(r=>setTimeout(r,600)); await route.continue();
-  });
-  await page.screenshot({path:'artifacts/login-register-mobile.png'});
-  await page.locator('.login-submit').click();
-  await expect(page.locator('#loading')).toBeVisible();
-  await expect(page.locator('#loading-text')).not.toBeEmpty();
-  await page.screenshot({path:'artifacts/login-loading-mobile.png'});
-  await visibleGame(page);
+  let releaseSave, releaseSprites;
+  const savesPending=new Promise(resolve=>{releaseSave=resolve;});
+  const spritesPending=new Promise(resolve=>{releaseSprites=resolve;});
+  await page.route('**/api/saves',async route=>{await savesPending;await route.continue();});
+  await page.route('**/assets/index.json',async route=>{await spritesPending;await route.continue();});
+  try {
+    await page.screenshot({path:'artifacts/login-register-mobile.png'});
+    await page.locator('.login-submit').click();
+    const progress=page.getByRole('progressbar',{name:'Game loading progress'});
+    await expect(progress).toBeVisible();
+    await expect(progress).toHaveJSProperty('value',0);
+    releaseSave();
+    await expect(progress).toHaveJSProperty('value',25);
+    await expect(page.locator('#loading [data-loading-percent]')).toHaveText('25%');
+    await page.screenshot({path:'artifacts/login-loading-mobile.png'});
+    releaseSprites();
+    await visibleGame(page);
+    await expect(progress).toBeHidden();
+  } finally { releaseSave(); releaseSprites(); }
   await expect(page.getByText('Choose your guild')).toHaveCount(0);
   await expect(page.locator('#gm-button')).toBeHidden();
   expect(await page.evaluate(()=>localStorage.getItem('ragna-tactics:save:v1:tester11:1')!==null)).toBe(true);
@@ -87,6 +97,7 @@ test('missing account connection does not create or overwrite a cloud save',asyn
   await page.goto('/?login=1');
   await expect(page.getByText('Could not check your saved game. Your progress has not been changed.')).toBeVisible();
   await expect(page.getByRole('button',{name:'Try again'})).toBeVisible();
+  await expect(page.locator('#loading progress')).toBeHidden();
   expect(await page.evaluate(()=>localStorage.getItem('ragna-tactics:save:v1:offline1:1'))).toBeNull();
 });
 
