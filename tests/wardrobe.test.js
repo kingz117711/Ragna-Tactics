@@ -30,8 +30,30 @@ test('invalid cosmetics cannot alter slots, sexes, or unsupported class routes',
  assert.equal(supportsWardrobe(0),true);
  assert.equal(supportsWardrobe(4054),true);
  c.job='doram';assert.match(change(s,c,{hairStyle:5,hairDye:1}),/does not support/);
- c.job='novice';c.mapId='meadow';assert.match(change(s,c,{hairStyle:5,hairDye:1}),/Camp/);
- c.mapId=null;c.hp=0;assert.match(change(s,c,{hairStyle:5,hairDye:1}),/Camp/);
+ c.job='novice';
+ for(const mapId of ['meadow',null]){
+  c.mapId=mapId;c.hp=0;
+  assert.match(change(s,c,{hairStyle:5,hairDye:1}),/Camp/);
+  assert.equal(c.appearance,undefined);
+ }
+});
+test('field wardrobe saves fitted looks without redeploying or changing the adventurer’s combat',()=>{
+ const s=createGame(72),[c,other]=s.characters;
+ assert.equal(command(s,{type:'deploy',ids:[c.id,other.id],mapId:'meadow'}),null);
+ const before=structuredClone(c),beforeStats=stats(c),beforeGear=structuredClone(s.inventory);
+ const appearance={hairStyle:5,hairDye:1,accessories:{Head:'halo'}};
+ assert.equal(change(s,c,appearance),null);
+ assert.deepEqual(c.appearance,appearance);
+ const {appearance:_,...rest}=c;
+ assert.deepEqual(rest,before);
+ assert.deepEqual(stats(c),beforeStats);
+ assert.deepEqual(s.inventory,beforeGear);
+ assert.equal(other.appearance,undefined);
+ const saved=decodeSave(encodeSave(s)).state.characters.find(x=>x.id===c.id);
+ assert.equal(saved.mapId,'meadow');
+ assert.deepEqual(saved.appearance,appearance);
+ assert.match(change(s,c,{...appearance,accessories:{Head:'wings'}}),/slot/);
+ assert.deepEqual(c.appearance,appearance);
 });
 test('old saves gain no extra cosmetic data; invalid optional data cannot break a save',()=>{
  const s=createGame(5);
@@ -106,8 +128,12 @@ test('free accessories save, clear, and never change money, gear or stats',()=>{
 test('optional donor accessories retain their hashes, fit the supported slots, and stay cosmetic',()=>{
  const read=path=>readFileSync(new URL('../public/assets/cosmetic-wardrobe/'+path,import.meta.url));
  const core=JSON.parse(read('catalog.json')).assets, extra=JSON.parse(read('extra-accessories-v1.json')).assets;
- assert.equal(Object.keys(extra).length,96);
- assert.deepEqual(Object.values(FREE_ACCESSORIES).map(x=>Object.keys(x).length),[14,15,10,16]);
+ const equipKeys=Object.values(FREE_ACCESSORIES).flatMap(items=>Object.keys(items));
+ assert.equal(new Set(equipKeys).size,equipKeys.length,'each cosmetic has one primary slot');
+ const expected=new Set(equipKeys.flatMap(id=>['m','f'].map(sex=>'piece-'+id+'-'+sex)));
+ const declared=new Set([...Object.keys(core).filter(key=>key.startsWith('piece-')),...Object.keys(extra)]);
+ assert.deepEqual(declared,expected,'both model assets for every offered piece and no unregistered records');
+ for(const key of Object.keys(extra))assert.ok(!Object.hasOwn(core,key),key);
  const all={...core,...extra}, verified=new Set();
  const state=createGame(22),c=state.characters[0],before=stats(c);
  for(const [slot,items] of Object.entries(FREE_ACCESSORIES))for(const id of Object.keys(items)){

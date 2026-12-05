@@ -1,3 +1,4 @@
+import {FieldFirstAidVfx} from './first-aid-fx.js';
 import {PronteraFieldFx,pronteraFieldFrame} from './prontera-field-fx.js';
 import {drawFieldRenewalFx,fieldRenewalFrame} from './renewal-field-fx.js';
 import {combatFeedbackText,drawSkillNames,suppressCombatFeedbackText} from './skill-name-popup.js';
@@ -884,7 +885,11 @@ export class Renderer {
         p.x>=-margin&&p.x<=this.width+margin&&p.y>=-margin&&p.y<=this.height+margin);
       const donor=pronteraFieldFrame(e,at=>this.screen(at),age,z,reduced);
       const onScreen=donor&&[donor.from,donor.to].some(p=>p.x>=-margin&&p.x<=this.width+margin&&p.y>=-margin&&p.y<=this.height+margin);
-      const fieldArt=(visible&&drawFieldRenewalFx(ctx,frame))||(onScreen&&this.pronteraField?.draw(ctx,donor));
+      const firstAidPoint=e.firstAidFx?this.screen(characters.find(c=>c.id===e.castName?.casterId&&c.mapId===e.mapId)||e):null;
+      const aidVisible=firstAidPoint&&firstAidPoint.x>=-margin&&firstAidPoint.x<=this.width+margin&&firstAidPoint.y>=-margin&&firstAidPoint.y<=this.height+margin;
+      if(aidVisible&&!this.firstAidVfx)this.firstAidVfx=new FieldFirstAidVfx();
+      const fieldArt=(visible&&drawFieldRenewalFx(ctx,frame))||(onScreen&&this.pronteraField?.draw(ctx,donor))
+        ||(aidVisible&&this.firstAidVfx.draw(ctx,firstAidPoint,age,z,reduced));
       const quiet=suppressCombatFeedbackText(e);
       if (!quiet&&!textBudget.has(e)) continue;
       const emphasized = EMPHASIZED_HITS.has(e.kind);

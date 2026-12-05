@@ -64,7 +64,7 @@ export function setWardrobeHair(state, cmd, jobFor) {
   const c=Array.isArray(cmd.ids)&&cmd.ids.length===1&&state.characters.find(x=>x.id===cmd.ids[0]);
   if(!c||c.ownerId!==state.ownerId)return 'Choose one adventurer.';
   if(!supportsWardrobe(jobFor(c.job)))return 'This class does not support hair changes yet.';
-  if(c.mapId||c.hp<=0)return 'Bring this adventurer back to Camp to change their look.';
+  if(c.hp<=0)return 'Recover this adventurer at Camp before changing their look.';
   const requested=cmd.appearance;
   if(!validHair(requested)||!supportsHairVariant(jobFor(c.job),c.sex,requested.hairStyle,requested.hairDye)||Object.keys(requested).some(k=>!['hairStyle','hairDye','accessories','outfitDye'].includes(k)))return 'Choose an available hairstyle and dye.';
   if(Object.hasOwn(requested,'accessories')){

@@ -60,6 +60,29 @@ const coordinate = (v, bounds) => v && finite(v.x, -(bounds?.x ?? 30), bounds?.x
 const own = (o, key) => typeof key === 'string' && Object.hasOwn(o, key);
 const valid = condition => { if (!condition) throw new Error('This save is invalid or uses an unsupported format.'); };
 
+// Specific IDs from older catalogs; unknown skill IDs still invalidate a save.
+const RETIRED_NOVICE_RANKS=Object.freeze({novice_sword:5,novice_guard:5,play_dead:1});
+const RETIRED_NOVICE_CASTS=new Set(['Novice Swordplay','Novice Guard','Play Dead']);
+function clearRetiredNoviceSkills(c) {
+  let removed=0;
+  for(const [id,cap] of Object.entries(RETIRED_NOVICE_RANKS)){
+    if(own(c.skills,id)){
+      const rank=c.skills[id];
+      if(Number.isInteger(rank)&&rank>0&&rank<=cap)removed+=rank;
+      delete c.skills[id];
+    }
+    if(c.skillTimers&&typeof c.skillTimers==='object')delete c.skillTimers[id];
+  }
+  // Novice ranks were paid from their job's total. Promoted characters may
+  // already have used carried credit for the same ranks: remove that credit
+  // first rather than duplicating points. Loading again has nothing to refund.
+  if(removed&&Number.isInteger(c.skillPointCarry)){
+    c.skillPointCarry=c.job==='novice'?0:Math.max(0,c.skillPointCarry-removed);
+  }
+  if(own(RETIRED_NOVICE_RANKS,c.activeSkill))c.activeSkill=undefined;
+  if(c.cast&&(own(RETIRED_NOVICE_RANKS,c.cast.skillId)||RETIRED_NOVICE_CASTS.has(c.cast.skill)))c.cast=null;
+}
+
 export function validateState(s) {
   valid(s && s.version === VERSION && s.ownerId === 'local-player');
   valid(Number.isInteger(s.seed) && finite(s.seed, 0, 4294967295) && finite(s.time) && Number.isSafeInteger(s.nextId) && s.nextId > 0);
@@ -138,6 +161,7 @@ export function validateState(s) {
     const hadSkills = c.skills !== undefined;
     if (c.skills === undefined) c.skills = defaultSkills(c.job).skills;
     valid(c.skills && typeof c.skills === 'object' && !Array.isArray(c.skills));
+    clearRetiredNoviceSkills(c);
     // Ranks left over from another job line are stale artifacts, not corruption:
     // drop them first so their (possibly impossible) rank never fails the check.
     c.skills = Object.fromEntries(Object.entries(c.skills).filter(([id]) => canLearnSkill(c.job, id) || !Object.hasOwn(SKILLS, id)));
@@ -733,8 +757,10 @@ export function encodeSave(state, now = Date.now()) {
     [id,{...m,monsters:m.monsters.map(packAreaMob)}]));
   return JSON.stringify({ format: 'ragna-tactics', version: VERSION, savedAt: now, state: { ...state, maps, effects: [] } });
 }
+export const MAX_SAVE_CHARACTERS = 2_000_000;
+export const isSaveStorageQuotaError = error => error?.name === 'QuotaExceededError' || error?.name === 'NS_ERROR_DOM_QUOTA_REACHED';
 export function decodeSave(raw, now = Date.now(), { fieldMvpGate } = {}) {
-  valid(typeof raw === 'string' && raw.length <= 2_000_000);
+  valid(typeof raw === 'string' && raw.length <= MAX_SAVE_CHARACTERS);
   const envelope = JSON.parse(raw);
   valid(envelope.format === 'ragna-tactics' && envelope.version === VERSION && finite(envelope.savedAt, 0, 1e15));
   if(envelope.state?.maps&&typeof envelope.state.maps==='object'){
@@ -771,6 +797,6 @@ export function saveGame(storage, state, now = Date.now(), keys = null) {
   // Never mark an unreadable checkpoint as saved or displace the recoverable pair.
   decodeSave(snapshot, now);
   const previous = storage.getItem(saveKey);
-  if (previous) { try { decodeSave(previous, now); storage.setItem(backupKey, previous); } catch { /* Do not overwrite a good backup with corrupt data. */ } }
   storage.setItem(saveKey, snapshot);
+  if (previous) { try { decodeSave(previous, now); storage.setItem(backupKey, previous); } catch { /* Keep the existing backup if it cannot safely be replaced. */ } }
 }

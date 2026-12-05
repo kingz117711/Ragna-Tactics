@@ -24,3 +24,15 @@ test('the versioned reload stays in the same game without discarding URL context
   assert.equal(url.hash,'#camp');
   assert.throws(()=>updatedLocation(url.href,'not-a-version'));
 });
+
+test('a stalled save is bounded without cancelling the uncertain operation', async () => {
+  const {waitForExitStep,exitSaveMessage}=await import('../src/release-watch.js');
+  let completed;
+  const inFlight=new Promise(resolve=>{completed=resolve;});
+  assert.equal(await waitForExitStep(()=>inFlight,10),false);
+  completed(true);
+  assert.equal(await waitForExitStep(()=>inFlight,20),true);
+  assert.equal(await waitForExitStep(()=>Promise.reject(new Error('fixture')),20),false);
+  assert.match(exitSaveMessage({localSaved:true,reason:'conflict'}),/Saved in this browser/);
+  assert.match(exitSaveMessage({reason:'local-failed'}),/did not save/);
+});
