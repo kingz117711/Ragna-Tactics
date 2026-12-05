@@ -53,12 +53,30 @@ seed-dependent, and isn't a drop-rate estimator from one quick run.
 - The 55-second Abyss Lake probe (seed 23, corrected weapon/Auto-Buff
   fixtures) recorded 10 kills with Frost Control, seven with Elemental
   Vortex (four actual Tetra casts after summoning all four orbs) and four
-  with Comet Fall. The one terrain/seed is a reason to check Comet's
-  placement, effective reach and complementary cast frequency, not a
-  general Warlock multiplier. Sorcerer Spell Fist killed 13 with known
+  with Comet Fall before the targeting fix below. Sorcerer Spell Fist killed 13 with known
   bolts and short-range weapon, Poison Burst eight and Diamond Dust six.
   This does not count control contribution or turn support into a pure DPS
   competition.
 - Global mob HP, ATK, drop rates, respawn, EXP, and live event gates are
   unchanged. Do multi-seed gear-paired runs and repeatable MVP/loot
   validation before retuning long-horizon progression.
+
+## Targeted Warlock correction
+
+Both Comet and Chain Lightning were using the caster-centered AOE fallback.
+In the common ranged position (~4.6 units away), Chain Lightning's 4-unit
+circle couldn't reach the locked target. Separately, the legacy class fallback
+could show another "Comet" while the real Comet timer was still active, because
+it used the first slotted spell's label. The refined rotation anchors both
+spells to the target and uses their real timers. Nothing changes their rank
+multipliers, SP costs, cooldowns, elemental types, or reach checks.
+
+Matched Lv120 Warlock, no cards/refines/potions, same seeds 23/77/95:
+- Abyss Lake, 90 seconds: 7/8/7 to **13/11/13 kills**, confirmed skill hit
+  events 10/12/11 to **24/21/24**; largest hit effectively stayed 7.1k.
+- Orc Lord, 150 seconds, fixed Priest partner and warning reactions:
+  **45/47/47% → 51/59/55%** boss HP removed. No downs or false clears.
+- All candidate samples cast real Comet and Chain Lightning. In the
+  regression scenario, both damage the locked pack (not an unrelated
+  enemy just behind the caster), and neither timer can be bypassed with
+  a legacy fallback under the same name.

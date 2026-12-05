@@ -3019,7 +3019,9 @@ function resolveSkill(s, c, target, manual = false) {
     if (c.sp < 0) c.sp = 0;
     return true;
   }
-  if(!c.element && rotationSkills(c).some(id=>SKILLS[id]?.renewal))return false;
+  // These learned rotations must not borrow the old class fallback (which
+  // can use the first slotted spell's title while ignoring its own timer).
+  if(!c.element && rotationSkills(c).some(id=>SKILLS[id]?.renewal||id==='comet'||id==='chain_lightning'))return false;
   // These explicit builds use their real learned actions, not the generic fallback buff/strike.
   if(!c.element&&st.build?.rotation==='ro-support')return false;
   if(!st.element&&SHOP_SKILLS.has(activeSkillId(c)))return false;
