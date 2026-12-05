@@ -33,15 +33,14 @@ import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animat
 
 const $ = id => document.getElementById(id);
 const mapMusicRoot = $('map-music'), mapMusicHome = mapMusicRoot?.parentElement;
-const mapMusic = mapMusicRoot ? mountMapMusic(mapMusicRoot,{maps:MAPS,storage:localStorage,online:true}) : null;
+const mapMusic = mapMusicRoot ? mountMapMusic(mapMusicRoot,{maps:MAPS,storage:localStorage}) : null;
 function moveMusicToLogin(onLogin) {
   if(!mapMusicRoot)return;
   const host=$('login-music-host');
   const parent=onLogin?host:mapMusicHome;
   if(!parent)return;
   if(mapMusicRoot.parentElement!==parent) {
-    const toggle=mapMusicRoot.querySelector('[data-bgm-open]');
-    if(toggle?.getAttribute('aria-expanded')==='true')toggle.click();
+    mapMusic?.closePanel();
     parent.append(mapMusicRoot);
   }
 
