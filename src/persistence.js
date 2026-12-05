@@ -719,7 +719,7 @@ function unpackAreaMob(row,mapId,revision,regularRevision,combatNumberRevision){
   // Compact legacy rows omit HP when it equaled the old spawn default.
   // Expand using that default before validateState migrates the fraction.
   if(regularRevision===undefined)defaults.hp=priorMonsterMaxHp(defaults);
-  else if(combatNumberRevision===undefined)defaults.hp=baselineMonsterMaxHp(defaults);
+  else defaults.hp=baselineMonsterMaxHp(defaults)*combatNumberScaleFor(combatNumberRevision);
   const mob={...defaults,...delta};
   if(mapId==='prontera-culvert-2f' && (revision??0)<2){
     // This draft changed 2F's floor. Keep the slot and combat state, not

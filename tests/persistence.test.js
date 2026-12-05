@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createGame, command, advance } from '../src/sim.js';
 import { SAVE_KEY, BACKUP_KEY, encodeSave, decodeSave, saveGame, loadGame } from '../src/persistence.js';
 import { stats } from '../src/sim.js';
-import { MAPS } from '../src/data.js';
+import { MAPS, baselineMonsterMaxHp, combatNumberScaleFor, monsterMaxHp, COMBAT_NUMBER_REVISION } from '../src/data.js';
 const memory = () => { const map = new Map(); return { getItem: k => map.get(k) ?? null, setItem: (k, v) => map.set(k, v), removeItem: k => map.delete(k) }; };
 test('save round-trip preserves farming assignments, parties, ownership, and progression', () => {
   const s = createGame(); command(s, { type: 'party', ids: ['c1', 'c2'] }); command(s, { type: 'deploy', ids: ['c1'], mapId: 'meadow' }); advance(s, 15);
@@ -317,4 +317,27 @@ test('a missing primary and unreadable backup preserve the checkpoint for export
   assert.throws(() => loadGame(storage), /Export/);
   assert.equal(storage.getItem(BACKUP_KEY), 'unreadable');
   assert.equal(storage.getItem(SAVE_KEY), null);
+});
+
+
+test('revision-one compact mob rows restore their historical HP before migrating combat numbers', () => {
+  const state = createGame();
+  const full = state.maps['juno-field'].monsters.find(m => m.areaMob && m.kind === 'cendrawasih');
+  const injured = state.maps['juno-field'].monsters.find(m => m.areaMob && m.kind === 'cendrawasih' && m.id !== full.id);
+  assert.ok(monsterMaxHp(full) > 10_000, 'fixture must exceed the previous absolute validator floor');
+  const packed = JSON.parse(encodeSave(state, 10_000));
+  const [fullRow, injuredRow] = [full, injured].map(mob=>packed.state.maps['juno-field'].monsters.find(row=>Array.isArray(row)&&row[0]===Number(mob.id.slice(1))));
+  assert.equal(fullRow.length, 2, 'untouched mobs omit explicit HP');
+  assert.equal(injuredRow.length, 2);
+  packed.state.combatNumberRevision = 1;
+  const previousScale = combatNumberScaleFor(1);
+  for(const map of Object.values(packed.state.maps))for(const enemy of map.monsters)
+    if(!Array.isArray(enemy)&&enemy.hp>0)enemy.hp=Math.min(enemy.hp,baselineMonsterMaxHp(enemy)*previousScale);
+  injuredRow.push({hp: baselineMonsterMaxHp(injured)*previousScale/2});
+  const loaded = decodeSave(JSON.stringify(packed), 10_000);
+  const mobs = loaded.state.maps['juno-field'].monsters;
+  assert.equal(mobs.find(m=>m.id===full.id).hp, monsterMaxHp(full));
+  assert.equal(mobs.find(m=>m.id===injured.id).hp, monsterMaxHp(injured)/2);
+  assert.equal(loaded.state.combatNumberRevision, COMBAT_NUMBER_REVISION);
+  assert.equal(loaded.state.characters.length, state.characters.length);
 });
