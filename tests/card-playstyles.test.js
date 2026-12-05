@@ -164,5 +164,5 @@ test('Orc Lord reflects melee monster damage without relying on an unset runtime
  tick(s,STEP,{idleMaps:new Set(Object.keys(MAPS).filter(map=>map!==id))});
  const hit=hp-c.hp;
  assert.ok(hit>=5,`incoming damage: ${hit}`);
- assert.equal(800-m.hp,Math.floor(hit*.2));
+ assert.equal(800-m.hp,Math.floor(hit*.2*.85));
 });

@@ -1,3 +1,4 @@
+import {effectiveCardSaveKeys} from './card-save-namespace.js';
 // Older accounts may have several saved guilds. The new one-player flow
 // resumes their latest cloud save (or latest local save when no cloud save
 // exists) and leaves the other guilds untouched. Old records are not merged.
@@ -12,10 +13,11 @@ export function saveEnvelopeTime(raw) {
   } catch { return -1; }
 }
 
-export function pickPlayerSave(storage, profileId, cloudSaves, preferredSlot = 1, singlePlayer = false, accountRealm = null) {
+export function pickPlayerSave(storage, profileId, cloudSaves, preferredSlot = 1, singlePlayer = false, accountRealm = null, protectedNamespace=false) {
   const cacheProfile = accountRealm ? `realm:${encodeURIComponent(accountRealm)}:${profileId}` : profileId;
   const entries = Array.from({length: singlePlayer ? 1 : MAX_GUILD_SLOTS}, (_,i)=>{
-    const slot=i+1, keys=saveKeysFor(cacheProfile,slot);
+    const slot=i+1, legacyKeys=saveKeysFor(cacheProfile,slot);
+    const keys=protectedNamespace?effectiveCardSaveKeys(storage,legacyKeys):legacyKeys;
     const stored=storage.getItem(keys.saveKey), backup=storage.getItem(keys.backupKey);
     const localTime=Math.max(saveEnvelopeTime(stored),saveEnvelopeTime(backup));
     const cloud=cloudSaves?.[slot];
@@ -26,12 +28,15 @@ export function pickPlayerSave(storage, profileId, cloudSaves, preferredSlot = 1
     .filter(e=>newestValidLocal(storage,e.keys));
   held.sort((a,b)=>b.localTime-a.localTime||tie(a,b));
   if (held.length) return held[0];
+  const protectedLocal=entries.filter(e=>e.keys.legacySaveKey);
+  const protectedPreferred=protectedLocal.find(e=>e.slot===preferredSlot);
+  if(protectedPreferred&&!protectedPreferred.cloud)return protectedPreferred;
   const eligible=entries.filter(e=>e.cloud);
   if(eligible.length){
     eligible.sort((a,b)=>(b.cloud.savedAt??0)-(a.cloud.savedAt??0)||tie(a,b));
     return eligible[0];
   }
-  const local=entries.filter(e=>e.stored||e.backup);
+  const local=protectedLocal.length?protectedLocal:entries.filter(e=>e.stored||e.backup);
   local.sort((a,b)=>b.localTime-a.localTime||tie(a,b));
   return local[0]??entries[0];
 }

@@ -1,9 +1,10 @@
+import {rankedCardDescription} from './card-description.js';
 import {bossCardDamageReadout,ORDINARY_DAMAGE_CAP_PCT,ORDINARY_RESISTANCE_CAP_PCT} from './ordinary-card-effects.js';
 
 export function stackingCapsMarkup(){
  return `<section class="codex-section" aria-labelledby="card-caps-heading">
   <h3><span id="card-caps-heading">Stacking &amp; Caps</span><small>Cards</small></h3>
-  <div class="inventory-row"><div><strong>Ordinary card damage: +${ORDINARY_DAMAGE_CAP_PCT}% per hit</strong><p>Add the bonuses that match the attack and target, then apply the cap. Two Abysmal Knight Cards grant +50% on paper, but +${ORDINARY_DAMAGE_CAP_PCT}% applies to physical hits against MVPs and minibosses.</p></div></div>
+  <div class="inventory-row"><div><strong>Ordinary card damage: +${ORDINARY_DAMAGE_CAP_PCT}% per hit</strong><p>Add the bonuses that match the attack and target, then apply the cap. Two 0★ Abysmal Knight Cards grant +42.5% on paper, but +${ORDINARY_DAMAGE_CAP_PCT}% applies to physical hits against MVPs and minibosses.</p></div></div>
   <div class="inventory-row"><div><strong>Ordinary card resistance: ${ORDINARY_RESISTANCE_CAP_PCT}%</strong><p>Resistances that match an incoming hit add up to this limit. That is separate from defense and MVP card effects.</p></div></div>
   <div class="inventory-row"><div><strong>MVP card signatures are separate</strong><p>The same MVP signature applies once per adventurer. These effects are separate from the ordinary damage and resistance caps.</p></div></div>
   <div class="inventory-row"><div><strong>Check your build</strong><p>Character → Stats shows what your boss-targeting ordinary cards add before and after the cap. Other bonuses depend on the element, race, size, or skill involved.</p></div></div>
@@ -45,7 +46,7 @@ const cardSource=id=>{
 };
 const entries=[
   ...Object.entries(CARDS).map(([id,card])=>({id,group:'cards',name:card.name,kind:card.mvp?`MVP · ${CARD_PLAYSTYLES[id]?.role||'Card'}`:card.slotLabel||'Card',roId:card.roId,
-    icon:card.art||card.icon,art:Boolean(card.art),detail:card.description,
+    icon:card.art||card.icon,art:Boolean(card.art),detail:'0★ · '+rankedCardDescription(card,id,0),
     source:cardSource(id),available:placedCards.has(id)})),
   ...Object.entries(GEAR_ITEMS).map(([id,item])=>({id,group:'items',name:item.name,kind:item.kind||GEAR_SLOTS[item.slot]||'Equipment',
     icon:gearIconPath(item),detail:gearDescription(item),roId:item.roId,record:'items'})),

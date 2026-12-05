@@ -1,3 +1,4 @@
+import {cardStarMultiplier} from './card-stars.js';
 // rAthena Renewal card meanings, adapted to Tactics without copying item scripts.
 // Complete static and conditional regular-card mapping is shared with the Codex.
 const mvp=(role,effect)=>({mvp:true,role,effect});
@@ -12,7 +13,25 @@ export const CARD_PLAYSTYLES=Object.freeze({
   detaleBoss:mvp('Land protection','Take 25% less damage from magical ground patterns, but lose 20 MDEF. No full immunity.'),
 });
 const empty=Object.freeze({});
-export const cardBattleEffects=ids=>ids.length?Object.fromEntries([...new Set(ids)].filter(id=>Object.hasOwn(CARD_PLAYSTYLES,id)).map(id=>[id,true])):empty;
-export const cardPhysicalEvasionFactor=(cards,magic)=>cards.phreeoni&&!magic ? .25:1;
-export function cardSpCost(cards,cost){if(cost<=0)return cost;return Math.ceil(cost*(cards.pharaohBoss ? .7 :1)*(cards.goldenThiefBugBoss?1.5:1));}
-export const mvpGroundFactor=(cards,magic)=>magic?Math.min(cards.goldenThiefBugBoss ? .6 :1,cards.detaleBoss ? .75 :1):1;
+export const cardBattleEffects=(ids,bestStars=null)=>ids.length?Object.fromEntries([...new Set(ids)].filter(id=>Object.hasOwn(CARD_PLAYSTYLES,id)).map(id=>[id,bestStars?cardStarMultiplier(bestStars.get(id)||0):1])):empty;
+export const cardPhysicalEvasionFactor=(cards,magic)=>!magic ? 1-Math.min(1,.75*(cards.phreeoni||0)):1;
+export function cardSpCost(cards,cost){
+  if(cost<=0)return cost;
+  return Math.ceil(cost*(1-.3*(cards.pharaohBoss||0))*(1+.5*(cards.goldenThiefBugBoss||0)));
+}
+export const mvpGroundFactor=(cards,magic)=>magic?1-Math.max(.4*(cards.goldenThiefBugBoss||0),.25*(cards.detaleBoss||0)):1;
+export function rankedMvpDescription(id,stars){
+ const multiplier=cardStarMultiplier(stars);
+ const v=n=>Number((n*multiplier).toFixed(3));
+ switch(id){
+  case 'phreeoni':return `Ignore ${Math.min(100,v(75))}% of monster evasion on physical attacks and skills.`;
+  case 'goldenThiefBugBoss':return `Take ${v(40)}% less magical MVP pattern damage; skills cost ${v(50)}% more SP.`;
+  case 'pharaohBoss':return `Catalog skills cost ${v(30)}% less SP. Does not discount resurrection.`;
+  case 'eddga':return `Move ${v(12)}% faster while deployed; lose 25% Max HP.`;
+  case 'osirisBoss':return CARD_PLAYSTYLES[id].effect;
+  case 'orcLordBoss':return `Return ${v(20)}% of ordinary melee strike damage.`;
+  case 'darkLord':return `${v(10)}% chance on an ordinary hit to answer with Meteor Storm (8-second cooldown).`;
+  case 'detaleBoss':return `Take ${v(25)}% less damage from magical ground patterns; lose 20 MDEF.`;
+  default:return '';
+ }
+}

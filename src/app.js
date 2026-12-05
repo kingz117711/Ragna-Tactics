@@ -1,6 +1,11 @@
+import {rankedCardDescription} from './card-description.js';
+import {CARD_SAVE_PROTOCOL,hasProtectedCardProgress,isCardSaveMutation} from './card-save-protocol.js';
+import {cardCloudOptions,effectiveCardSaveKeys,protectedCardSaveKeys,writerSaveKey,isProtectedCardSave,seedCardSave,supportsCardSave,cardMutationDigest,cardMutationMetaKey,resolveCardMutationIntent} from './card-save-namespace.js';
 import { statAllocationReview } from './stat-allocation-review.js';
 import {bulkGearProtection, equippedGearIds, gearSaleLocked, quoteBulkGearSale} from './trade-in.js';
 import {cardForMonster,encounterCardRate} from './field-card-expansion.js';
+import {cardAlbumMarkup} from './card-album-ui.js';
+import {cardStarLabel, cardUpgradeQuote, looseCardStacks} from './card-stars.js';
 import {learnedBuildPreset} from './build-guides.js';
 import {characterGearSlots,hasDaggerOffhandSlot,OFFHAND_DAGGER_SLOT,OFFHAND_DAGGER_LABEL,isDaggerGear,gearItemFor} from './data.js';
 import {wardrobeMarkup,mountWardrobe} from './wardrobe-ui.js';
@@ -300,7 +305,7 @@ function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) 
 }
 function error(message) { const el = $('modal-error'); if (modal.open && el) el.textContent = message; else toast(message); }
 function closeModal() {
-  if((leaveSaving&&modal.dataset.page==='leave')||cloudResolution?.busy)return;
+  if((leaveSaving&&modal.dataset.page==='leave')||cloudResolution?.busy||cardCommitPending)return;
   if(cloudResolution&&modal.dataset.page==='cloud-resolution'){cloudResolution=null;releaseSaving=false;}
   tradeConfirmUid = ''; resetBulkSale(); autoGearReview=null; statReview=null; forgeResult = null; stopForgeCue();
   if (!modal.open || modal.classList.contains('is-closing')) return;
@@ -341,7 +346,13 @@ modal.addEventListener('click',event=>{
 });
 modal.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
+let cardSaveCapable=false, cardCommitPending=false, cardSlotEmptyConfirmed=false, cardCommitNeedsReload=false;
+const cardProfileOptions={cardSaveProtocol:CARD_SAVE_PROTOCOL};
+const cardReadOptions=(capable,checkpoint)=>({checkpoint,cardSaveProtocol:capable?CARD_SAVE_PROTOCOL:undefined});
+const allowCardMutation=()=>!cardCommitNeedsReload&&hasCloudProgress()&&isProtectedCardSave(currentKeys)&&cardSaveCapable&&cloudConflictGuard&&cloudWriteAllowed&&!cloudConflict&&(cloudToken!==null||cardSlotEmptyConfirmed);
 function issue(cmd, { close = false, quiet = false } = {}) {
+  if(cardCommitNeedsReload)return false;
+  if(isCardSaveMutation(cmd.type))return false; // These use commitCardChange(), never the ordinary browser-first path.
   if(releaseSaving) return false;
   if (!writable || settling || resumeJob || resumeRetry || document.hidden || (mapTransition && ['move', 'rally', 'focus', 'mvp-move', 'mvp-hold'].includes(cmd.type))) return false;
   const before = hasCloudProgress() ? savedProgressKey(state) : null;
@@ -367,7 +378,7 @@ function noteCloudProgress(explicit = false) {
   measuredFarmProgress = measured;
 }
 function persist(checkpoint) {
-  if (!writable || !state || settling) return false;
+  if (!writable || !state || settling || cardCommitPending || cardCommitNeedsReload || (!isProtectedCardSave(currentKeys)&&hasProtectedCardProgress(state))) return false;
   // Closing a hidden tab must retain its last simulated checkpoint time.
   noteCloudProgress();
   try {
@@ -394,7 +405,90 @@ function persist(checkpoint) {
   }
 }
 function cloudReady() {
-  return currentSession?.mode === 'cloud' && currentSession.token && state && writable && cloudWriteAllowed && !cloudConflict;
+  return !cardCommitNeedsReload && currentSession?.mode === 'cloud' && currentSession.token && state && writable && cloudWriteAllowed && !cloudConflict && (!isProtectedCardSave(currentKeys)||cloudToken!==null||cardSlotEmptyConfirmed) && Boolean(cardCloudOptions(currentKeys,cardSaveCapable,cloudConflictGuard,cloudToken));
+}
+// Album mutations and duplicate consumption are committed only after the
+// compatible endpoint acknowledges the same CAS version and reads it back.
+function clearCardMutationIntent(keys) {
+  try { localStorage.removeItem(cardMutationMetaKey(keys)); }
+  catch { /* Preserve the marker for recovery when cleanup is unavailable. */ }
+}
+async function commitCardChange(cmd) {
+  if(!isCardSaveMutation(cmd.type)||!allowCardMutation()||!canSaveRelease()||releaseSaving||cloudSyncing||exitSyncAttempt){
+    error('Wait for cloud sync, then try again.');
+    return false;
+  }
+  const session=currentSession, keys=currentKeys, before=state, api=getApiBase(), checkpoint=cloudToken;
+  const options=cardCloudOptions(keys,cardSaveCapable,true,checkpoint);
+  if(!options)return false;
+  releaseSaving=true;
+  cardCommitPending=true;
+  let attempted=false, acknowledged=false;
+  try {
+    const staged=structuredClone(before);
+    const problem=command(staged,cmd);
+    if(problem){error(problem);return false;}
+    const raw=encodeSave(staged), verified=decodeSave(raw);
+    const payload=JSON.parse(raw);
+    if(savedProgressKey(staged)===savedProgressKey(before))return true;
+    const digest=await cardMutationDigest(raw);
+    const marker=JSON.stringify({expectedCheckpoint:checkpoint,digest,nonce:crypto.randomUUID()});
+    // Read back the tiny intent before making the request. A quota failure
+    // cannot leave an untraceable browser-side replay or partial local spend.
+    localStorage.setItem(cardMutationMetaKey(keys),marker);
+    if(localStorage.getItem(cardMutationMetaKey(keys))!==marker)throw new Error('Pending card checkpoint not durable.');
+    modal.setAttribute('aria-busy','true');
+    toast('Saving card changes to the cloud…');
+    attempted=true;
+    const ack=await cloudPutSave(api,session.token,session.slot,payload,cloudReviewFetch,{codec:negotiatedSaveCodec,...options});
+    if(ack?.ok!==true||ack.savedAt!==payload.savedAt||!Number.isSafeInteger(ack.checkpoint)
+      ||ack.checkpoint<=Number(checkpoint))throw new Error('Invalid cloud acknowledgement.');
+    acknowledged=true;
+    const read=await cloudGetSave(api,session.token,session.slot,cloudReviewFetch,cardReadOptions(true,true));
+    const remote=decodeSave(JSON.stringify(read.envelope));
+    if(read.checkpoint!==ack.checkpoint||remote.savedAt!==payload.savedAt
+      ||await cardMutationDigest(JSON.stringify(read.envelope))!==digest
+      ||savedProgressKey(remote.state)!==savedProgressKey(verified.state))throw new Error('Cloud readback did not match.');
+    if(session!==currentSession||keys!==currentKeys||state!==before)return false;
+    // Durable identical cloud state is already verified; local quota failure
+    // cannot discard it. Publish only now, never from an uncertain request.
+    state=staged;
+    cardCommitPending=false;
+    cloudToken=read.checkpoint;
+    cardSlotEmptyConfirmed=false;
+    rememberCloudCheckpoint(localStorage,keys,cloudToken);
+    noteCloudProgress(true);
+    if(persist())clearCardMutationIntent(keys);
+    else {checkpointRevision++;checkpointProgress=cloudSaveGuard.revision;cardCommitNeedsReload=true;}
+    cloudCheckpointRevision=checkpointRevision;
+    cloudOnlyAckRevision=checkpointRevision;
+    cloudSaveGuard.confirm(checkpointProgress);
+    clearUnconfirmedExit(savedDevice,keys);
+    $('save-status').textContent='Cloud save confirmed';
+    renderUI();renderWorkspace();
+    return true;
+  } catch (cause) {
+    if(attempted&&session===currentSession&&keys===currentKeys){
+      // An uncertain response might have committed, so don't retry from
+      // the older memory snapshot or tell the player the action failed.
+      const definitelyRejected=!acknowledged&&[400,401,403,404,409,413,415,428].includes(cause?.status);
+      if(definitelyRejected) clearCardMutationIntent(keys);
+      else cardCommitNeedsReload=true; // Keep the intent; do not overwrite the confirmed prior checkpoint.
+      cloudConflict=true;
+      cloudWriteAllowed=false;
+      $('save-status').textContent='Cloud sync paused · reload to verify card changes';
+      error('The card change could not be confirmed. Reload to check the cloud before trying again.');
+    }else {
+      clearCardMutationIntent(keys);
+      error('The card change could not be prepared. Nothing was sent.');
+    }
+    return false;
+  } finally {
+    releaseSaving=false;
+    cardCommitPending=false;
+    modal.removeAttribute('aria-busy');
+    if(document.hidden&&hiddenAt===null){hiddenAt=Date.now();hiddenBudget=OFFLINE_CAP;}
+  }
 }
 function cloudCheckpointIsCurrent() {
   return (!saveError || cloudOnlyAckRevision === checkpointRevision) && cloudCheckpointRevision === checkpointRevision && !cloudSaveGuard.pending;
@@ -417,9 +511,11 @@ async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
       const raw = verifiedMemorySnapshot ?? localStorage.getItem(keys.saveKey);
       if (!raw) return false;
       const envelope = JSON.parse(raw);
-      const ack = await cloudPutSave(getApiBase(localStorage), session.token, session.slot, envelope, undefined, { codec: negotiatedSaveCodec, expectedCheckpoint:cloudConflictGuard?cloudToken:undefined });
+      const options=cardCloudOptions(keys,cardSaveCapable,cloudConflictGuard,cloudToken);
+      if(!options||(!isProtectedCardSave(keys)&&hasProtectedCardProgress(envelope.state)))return false;
+      const ack = await cloudPutSave(getApiBase(localStorage), session.token, session.slot, envelope, undefined, { codec: negotiatedSaveCodec, ...options });
       if (session !== currentSession || keys !== currentKeys || ack?.ok !== true || ack.savedAt !== envelope.savedAt) return false;
-      if(cloudConflictGuard){if(!Number.isSafeInteger(ack.checkpoint)||ack.checkpoint<=0)return false;cloudToken=ack.checkpoint;rememberCloudCheckpoint(localStorage,keys,cloudToken);}
+      if(cloudConflictGuard){if(!Number.isSafeInteger(ack.checkpoint)||ack.checkpoint<=0)return false;cloudToken=ack.checkpoint;cardSlotEmptyConfirmed=false;rememberCloudCheckpoint(localStorage,keys,cloudToken);}
       cloudCheckpointRevision = sentRevision;
       cloudOnlyAckRevision = verifiedMemorySnapshot ? sentRevision : -1;
       cloudSaveGuard.confirm(sentProgress);
@@ -430,7 +526,7 @@ async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
       return cloudCheckpointIsCurrent();
     } catch (error) {
       if (session === currentSession && keys === currentKeys) {
-        if(error?.status===409||error?.status===428){
+        if(error?.status===409||error?.status===428||(isProtectedCardSave(keys)&&error?.status===404)){
           cloudConflict=true;
           $('save-status').textContent=verifiedMemorySnapshot?'Cloud sync paused · download backup':'Saved locally · cloud sync paused';
           toast('Cloud sync paused. Download a backup from Settings before reloading.');
@@ -1201,9 +1297,12 @@ const DEFAULT_GUILD_CREST_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="cu
 
 // Retired encounters must not hide records or cards a player already earned.
 // They remain outside current-placement completion totals until placed again.
+function looseCardTotal(id) {
+  return looseCardStacks(state.inventory,id).reduce((total,stack) => total + stack.count,0);
+}
 function visibleCardIds(character = null) {
-  const extras = [...Object.keys(state.inventory.cards || {}), ...Object.keys(state.collection?.cards || {}), character?.card]
-    .filter(id => id && CARDS[id]?.art && ((state.inventory.cards[id] || 0) > 0 || state.collection?.cards?.[id] || character?.card === id));
+  const extras = [...Object.keys(state.inventory.cards || {}), ...Object.keys(state.inventory.rankedCards || {}), ...Object.keys(state.collection?.cards || {}), character?.card]
+    .filter(id => id && CARDS[id]?.art && (looseCardTotal(id) > 0 || state.collection?.cards?.[id] || character?.card === id));
   return [...new Set([...PLACED_CARDS, ...extras])];
 }
 function visibleMonsterIds(records) {
@@ -1211,7 +1310,7 @@ function visibleMonsterIds(records) {
 }
 
 // Discover remains a progress ledger. The separate Index is read-only reference.
-let codexMode = 'discover';
+let codexMode = 'discover', cardAlbumTab='deposits';
 const codexIndexView = {query:'', group:'all', page:0};
 function collectionBook(opts) {
   if (opts !== true) { codexSection = 'all'; codexMode = 'discover'; }
@@ -1220,12 +1319,18 @@ function collectionBook(opts) {
   const modeSwitch = `<div class="codex-mode-switch" role="group" aria-label="Codex view">
     <button type="button" data-codex-mode="discover" aria-pressed="${codexMode==='discover'}">Discover</button>
     <button type="button" data-codex-mode="index" aria-pressed="${codexMode==='index'}">Index</button>
-    <button type="button" data-codex-mode="caps" aria-pressed="${codexMode==='caps'}">Stacking &amp; Caps</button></div>`;
+    <button type="button" data-codex-mode="caps" aria-pressed="${codexMode==='caps'}">Stacking &amp; Caps</button>
+<button type="button" data-codex-mode="album" aria-pressed="${codexMode==='album'}">Card Album</button></div>`;
+
   const showCodex = content => showModal('Collection book', `<div class="codex-shell">
     <div class="hub-lead-banner"><p>Discoveries record your adventures. Use the Index to look up any item or card without unlocking it.</p></div>
     ${modeSwitch}<div class="codex-view">${content}</div>
   </div>`, 'GUILD CODEX', {hub:'book'});
   if (codexMode === 'caps') { showCodex(stackingCapsMarkup()); return; }
+  if (codexMode === 'album') {
+    showCodex(allowCardMutation()?cardAlbumMarkup(state,cardAlbumTab,esc)+modalError:'<p class="muted">Connect to cloud save to manage Card Album and Decks. Existing collection progress is kept.</p>');
+    return;
+  }
   if (codexMode === 'index') {
     showCodex(codexIndexMarkup(records,codexIndexView));
     mountCodexIndex($('codex-index'), records, codexIndexView);
@@ -1242,7 +1347,7 @@ function collectionBook(opts) {
   const kpis = `<div class="codex-kpi-grid">
     <div class="hub-kpi-card is-zeny"><small>Trophies Claimed</small><strong>${claimedCount} / ${allAch.length}</strong><div class="progress"><i style="width:${Math.round(claimedCount / Math.max(1, allAch.length) * 100)}%"></i></div></div>
     <div class="hub-kpi-card is-accent"><small>Bestiary Recorded</small><strong>${seenMonsters} / ${PLACED_MONSTERS.length}</strong><div class="progress"><i style="width:${Math.round(seenMonsters / PLACED_MONSTERS.length * 100)}%"></i></div></div>
-    <div class="hub-kpi-card is-accent"><small>Card Album</small><strong>${foundCards} / ${PLACED_CARDS.length}</strong><div class="progress"><i style="width:${Math.round(foundCards / PLACED_CARDS.length * 100)}%"></i></div></div>
+    <div class="hub-kpi-card is-accent"><small>Cards Discovered</small><strong>${foundCards} / ${PLACED_CARDS.length}</strong><div class="progress"><i style="width:${Math.round(foundCards / PLACED_CARDS.length * 100)}%"></i></div></div>
     <div class="hub-kpi-card"><small>Equipment Discovered</small><strong>${foundGear} / ${totalGear}</strong><div class="progress"><i style="width:${Math.round(foundGear / Math.max(1, totalGear) * 100)}%"></i></div></div>
   </div>`;
 
@@ -1282,7 +1387,7 @@ function collectionBook(opts) {
   const cards = `<section class="codex-section" ${codexSection !== 'all' && codexSection !== 'cards' ? 'hidden' : ''}>
     <h3><span>Cards · ${foundCards} / ${PLACED_CARDS.length}</span><small class="tiny muted">300×400 RO card binder</small></h3>
     <div class="ro-card-grid">${visibleCardIds().map(id => [id, CARDS[id]]).map(([id, card]) => {
-      const hasFound = Boolean(records.cards[id]), loose = state.inventory.cards[id] || 0;
+      const hasFound = Boolean(records.cards[id]), loose = looseCardTotal(id);
       return `<article class="ro-card-tile ${hasFound ? 'is-owned' : 'is-unfound'}">
         <div class="ro-card-frame">
           <img src="${esc(card.art)}" alt="${hasFound ? esc(card.name) : 'Undiscovered card'}" loading="lazy">
@@ -1290,7 +1395,7 @@ function collectionBook(opts) {
         </div>
         <div class="ro-card-meta">
           <div class="ro-card-title-row"><img class="gear-icon" src="${esc(card.icon)}" alt="" width="18" height="18"><strong>${hasFound ? esc(card.name) : '???'}</strong></div>
-          <p>${hasFound ? esc(card.description) : 'Not yet found in the field.'}</p>
+          <p>${hasFound ? esc(cardStarEffectText(id,0)) : 'Not yet found in the field.'}</p>
         </div>
       </article>`;
     }).join('')}</div>
@@ -1444,7 +1549,7 @@ function relicPreviewIcon(id) {
 function equipmentPreviewNotes(instance, status) {
   const item=GEAR_ITEMS[instance.itemId];
   if (!item) return [status];
-  const inlaid=(instance.cards || []).filter(Boolean).map(id=>CARDS[id]?.name).filter(Boolean);
+  const inlaid=(instance.cards || []).map((id,index)=>CARDS[id] ? cardSocketLabel(id,instance.cardStars?.[index] || 0) : '').filter(Boolean);
   return [gearBaseDetails(item), gearAffixText(instance),
     inlaid.length ? `Socketed: ${inlaid.join(', ')}` : '',
     item.refineable ? `Refinement: +${instance.refine || 0}${instance.refine >= 20 ? ' (maximum)' : ''}` : 'Not refinable',status];
@@ -1870,11 +1975,14 @@ function workspaceGear(c) {
 
   const capacity = currentItem ? currentItem.slots : 0;
   const cards = current?.cards || [];
-  const looseCards = visibleCardIds(c).map(id => [id, CARDS[id]]).filter(([id]) => state.inventory.cards[id] > 0);
+  const looseCards = visibleCardIds(c).flatMap(id => looseCardStacks(state.inventory,id).map(stack=>({id,...stack})));
   const socketControls = capacity ? `<div class="gear-socket-strip">
     <div class="gear-socket-head"><span>Card Sockets · <strong>${cards.length}/${capacity}</strong></span>${!cards.length && !looseCards.length ? '<small class="muted">Farm cards in Payon Cave / Morroc</small>' : ''}</div>
-    ${cards.length ? `<div class="gear-socket-pills">${cards.map((id, index) => `<span class="socket-chip is-filled"><img src="${esc(CARDS[id]?.icon || '')}" alt="" width="14" height="14"><strong>${esc(CARDS[id]?.name || id)}</strong><small>${esc(CARDS[id]?.description || '')}</small><button type="button" data-workspace-unsocket="${index}" ${c.mapId ? 'disabled' : ''}>✕</button></span>`).join('')}</div>` : ''}
-    ${cards.length < capacity && looseCards.length ? `<div class="gear-socket-pills">${looseCards.map(([id, card]) => `<div class="socket-chip"><img src="${esc(card.icon || card.art)}" alt="" width="16" height="16"><div><strong>${esc(card.name)} ×${state.inventory.cards[id]}</strong><small>${esc(card.description)}</small></div><button type="button" data-workspace-socket="${id}" ${c.mapId ? 'disabled' : ''}>Socket</button></div>`).join('')}</div>` : ''}
+    ${cards.length ? `<div class="gear-socket-pills">${cards.map((id, index) => {
+      const stars = current.cardStars?.[index] || 0;
+      return `<span class="socket-chip is-filled"><img src="${esc(CARDS[id]?.icon || '')}" alt="" width="14" height="14"><strong>${esc(cardSocketLabel(id,stars))}</strong><small>${esc(cardStarEffectText(id,stars))}</small><button type="button" data-workspace-unsocket="${index}" aria-label="Remove ${esc(cardSocketLabel(id,stars))}" ${c.mapId ? 'disabled' : ''}>✕</button></span>`;
+    }).join('')}</div>` : ''}
+    ${cards.length < capacity && looseCards.length ? `<div class="gear-socket-pills">${looseCards.map(({id,stars,count}) => `<div class="socket-chip"><img src="${esc(CARDS[id].icon || CARDS[id].art)}" alt="" width="16" height="16"><div><strong>${esc(cardSocketLabel(id,stars))} ×${number(count)}</strong><small>${esc(cardStarEffectText(id,stars))}</small></div><button type="button" data-workspace-socket="${id}" data-card-stars="${stars}" ${c.mapId ? 'disabled' : ''}>Socket</button></div>`).join('')}</div>` : ''}
   </div>` : '';
 
   const equippedBar = current && currentItem ? `<article class="gear-inspector-bar is-equipped">
@@ -2284,14 +2392,14 @@ function attributes() {
 }
 function equipment() {
   const c = selectedCharacters()[0]; if (!c || selected.size !== 1) return toast('Select one adventurer to manage equipment.');
-  const items = Object.keys(EQUIPMENT).map(id => ({ id, card: null, rank:0, count: state.inventory.equipment[id] || 0 }));
-  for (const [key, count] of Object.entries(state.inventory.socketed)) {
-    if (count > 0) { const {item:id,card,rank} = gearVariant(key); items.push({id,card,rank,count}); }
+  const items = Object.keys(EQUIPMENT).map(id => ({ id, card:null, rank:0, cardStars:0, count:state.inventory.equipment[id] || 0 }));
+  for (const [key, count] of Object.entries({...state.inventory.socketed,...state.inventory.rankedSocketed})) {
+    if (count > 0) { const {item:id,card,rank,cardStars} = gearVariant(key); items.push({id,card,rank,cardStars,count}); }
   }
-  const equipped = c.card ? CARDS[c.card].name : 'Empty socket';
-  const stock = items.map(({ id, card, rank, count }) => {
-    const worn = c.equipment === id && (c.card || null) === card && (c.refine || 0) === rank;
-    return `<div class="inventory-row"><div><strong>${rank ? '+' + rank + ' ' : ''}${EQUIPMENT[id].name}${card ? ' · ' + CARDS[card].name : ''}</strong><p>${EQUIPMENT[id].description}</p></div><button data-equip="${id}" data-rank="${rank}" data-card="${card || ''}" ${c.mapId || worn || (id !== 'training' && !count) ? 'disabled' : ''}>${worn ? 'Equipped' : id === 'training' ? 'Equip' : 'Equip · ' + count}</button></div>`;
+  const equipped = c.card ? esc(cardSocketLabel(c.card,c.cardStars || 0)) : 'Empty socket';
+  const stock = items.map(({ id, card, rank, cardStars, count }) => {
+    const worn = c.equipment === id && (c.card || null) === card && (c.cardStars || 0) === cardStars && (c.refine || 0) === rank;
+    return `<div class="inventory-row"><div><strong>${rank ? '+' + rank + ' ' : ''}${EQUIPMENT[id].name}${card ? ' · ' + esc(cardSocketLabel(card,cardStars)) : ''}</strong><p>${EQUIPMENT[id].description}</p></div><button data-equip="${id}" data-rank="${rank}" data-card="${card || ''}" data-card-stars="${cardStars}" ${c.mapId || worn || (id !== 'training' && !count) ? 'disabled' : ''}>${worn ? 'Equipped' : id === 'training' ? 'Equip' : 'Equip · ' + count}</button></div>`;
   }).join('');
   const rank = c.refine || 0, cost = REFINEMENT[rank+1];
   const material = cost && (cost.material || EQUIPMENT[c.equipment].refineMaterial);
@@ -2334,7 +2442,7 @@ function gearLoadout(c) {
       const deltaMarkup = worn ? '' : `<div class="gear-delta">${workshopStats(before, stats({ ...c, gear: { ...c.gear, [slot]: instance } }))}</div>`;
       return `<div class="gear-choice">${gearIconPath(base)?`<img class="gear-icon" src="${esc(gearIconPath(base))}" alt="" width="24" height="24" loading="lazy">`:''}<div><strong>${esc(gearInstanceTitle(instance))}</strong><small>${esc(gearBaseDetails(base))}${gearAffixText(instance)?` · ${esc(gearAffixText(instance))}`:''}</small>${deltaMarkup}${refineAction(instance,c.mapId||worn)}</div><button data-gear-equip="${instance.itemId}" data-gear-uid="${esc(instance.uid)}" data-slot="${slot}" ${c.mapId||worn?'disabled':''}>${worn?'Worn':'Equip'}</button></div>`;
     }).join('');
-    const cardTags = (equipped?.cards || []).map(cid => `<span class="card-pill"><img src="${esc(CARDS[cid]?.icon || '')}" alt="" width="14" height="14"> ${esc(CARDS[cid]?.name || cid)}</span>`).join(' ');
+    const cardTags = (equipped?.cards || []).map((cid,index) => `<span class="card-pill"><img src="${esc(CARDS[cid]?.icon || '')}" alt="" width="14" height="14"> ${esc(cardSocketLabel(cid,equipped.cardStars?.[index] || 0))}</span>`).join(' ');
     return `<section class="gear-slot"><div class="gear-slot-heading"><span class="eyebrow">${esc(label)}</span>${item&&gearIconPath(item)?`<img class="gear-icon" src="${esc(gearIconPath(item))}" alt="" width="24" height="24" loading="lazy">`:''}<strong>${equipped?esc(gearInstanceTitle(equipped)):'Empty'}</strong>${item?`<span class="gear-stat-line">${esc(gearBaseDetails(item))}${gearAffixText(equipped)?` · ${esc(gearAffixText(equipped))}`:''}</span>${cardTags}${refineAction(equipped,c.mapId)}<button class="text-button" data-gear-unequip="${slot}" ${c.mapId?'disabled':''}>Unequip</button>`:''}</div><div class="gear-choices">${rows||'<p class="muted">No eligible bag items for this slot.</p>'}</div></section>`;
   }).join('')}${gearSetSummary(c)}</div>`;
 }
@@ -2356,23 +2464,44 @@ function gearSetSummary(c) {
   };
   return `<section class="gear-sets"><h4>Gear sets</h4>${active.map(set => row(set, true)).join('')}${partial.map(set => row(set, false)).join('')}</section>`;
 }
+function cardSocketLabel(id,stars) {
+  return `${CARDS[id]?.name || id} · ${cardStarLabel(stars)}`;
+}
+function cardStarEffectText(id,stars) { return rankedCardDescription(CARDS[id],id,stars); }
+function cardUpgradeControls(id,stars) {
+  if(!allowCardMutation())return '<small class="muted">Connect to cloud save to upgrade.</small>';
+  const quote = cardUpgradeQuote(state.inventory,id,stars);
+  if (!quote) return '<small class="muted">Maximum rank</small>';
+  const {ready,next,cost,available} = quote, material = `${cost} extra 0★ ${cost === 1 ? 'copy' : 'copies'}`;
+  return `<details class="card-star-upgrade">
+    <summary>Upgrade to ${cardStarLabel(next)} · ${material}</summary>
+    <p><strong>${cardStarLabel(stars)}:</strong> ${esc(cardStarEffectText(id,stars))}</p>
+    <p><strong>${cardStarLabel(next)}:</strong> ${esc(cardStarEffectText(id,next))}</p>
+    <small class="muted">Upgrades one loose ${cardStarLabel(stars)} copy and uses ${material} of this card (${number(available)} available). Socketed cards and combo bonuses stay unchanged.</small>
+    <button type="button" data-card-upgrade="${esc(id)}" data-card-stars="${stars}" ${ready ? '' : 'disabled'}>Confirm ${cardStarLabel(next)}</button>
+  </details>`;
+}
 function cardRows(character, {ownedOnly=false} = {}) {
-  const ids = visibleCardIds(character).filter(id=>!ownedOnly || (state.inventory.cards[id] || 0)>0);
+  const ids = visibleCardIds(character).filter(id=>!ownedOnly || looseCardTotal(id)>0);
   if (ownedOnly && !ids.length) return '<p class="muted">No loose cards in your bag yet. Visit the Codex to browse all cards.</p>';
-  return `<div class="ro-card-grid">${ids.map(id => [id, CARDS[id]]).map(([id, card]) => {
-    const count = state.inventory.cards[id] || 0;
+  return `<div class="ro-card-grid${ownedOnly ? ' card-star-grid' : ''}">${ids.map(id => [id,CARDS[id]]).map(([id,card]) => {
+    const stacks = looseCardStacks(state.inventory,id), count = stacks.reduce((sum,stack)=>sum+stack.count,0);
     const habitat = Object.values(MAPS).filter(map => map.monster === id || map.alternateMonster === id || map.miniBoss === id || map.species?.includes(id) || map.retinue?.includes(id) || map.zones?.some(zone => zone.kind === id)).map(map => map.name).join(', ');
     const socketed = character?.card === id;
     return `<article class="ro-card-tile ${count > 0 ? 'is-owned' : 'is-empty'} ${socketed ? 'is-socketed' : ''}">
       <div class="ro-card-frame">
         <img src="${esc(card.art)}" alt="${esc(card.name)} illustration" loading="lazy">
-        <span class="ro-card-qty">${count} loose</span>
+        <span class="ro-card-qty">${number(count)} loose</span>
       </div>
       <div class="ro-card-meta">
         <div class="ro-card-title-row"><img class="gear-icon" src="${esc(card.icon)}" alt="" width="18" height="18"><strong>${esc(card.name)}</strong></div>
-        <p>${esc(card.description)}</p>
-        <small class="muted">${esc(habitat)} · RO #${card.roId}</small>
-        ${character ? `<button data-socket="${id}" ${!count || character.mapId || socketed || character.equipment === 'training' ? 'disabled' : ''}>${socketed ? 'Socketed' : 'Socket'}</button>` : ''}
+        ${stacks.length ? `<div class="card-star-stacks">${stacks.map(({stars,count}) => {
+          const equipped = socketed && (character.cardStars || 0) === stars;
+          return `<div class="card-star-stack"><strong>${cardStarLabel(stars)} · ×${number(count)}</strong><p>${esc(cardStarEffectText(id,stars))}</p>
+          ${ownedOnly ? cardUpgradeControls(id,stars) : ''}
+          ${character ? `<button type="button" data-socket="${esc(id)}" data-card-stars="${stars}" ${character.mapId || equipped || character.equipment === 'training' ? 'disabled' : ''}>${equipped ? 'Socketed' : 'Socket ' + cardStarLabel(stars)}</button>` : ''}</div>`;
+        }).join('')}</div>` : `<p>${esc(cardStarEffectText(id,socketed ? character.cardStars || 0 : 0))}</p>`}
+        ${habitat ? `<small class="muted">${esc(habitat)}</small>` : ''}
       </div>
     </article>`;
   }).join('')}</div>`;
@@ -2873,7 +3002,7 @@ function gearInstanceRow(instance,context,mode='bag') {
   const item=GEAR_ITEMS[instance.itemId];
   if(!item)return '';
   const icon=gearIconPath(item);
-  const cards=(instance.cards||[]).filter(Boolean).map(id=>CARDS[id]?.name||id);
+  const cards=(instance.cards||[]).map((id,index)=>cardSocketLabel(id,instance.cardStars?.[index] || 0));
   const sockets=item.slots?`Sockets ${cards.length}/${item.slots}${cards.length?` · ${cards.join(', ')}`:''}`:'No sockets';
   const affixes=gearAffixText(instance);
   const marker=mode==='forge'?'data-forge-pick':'data-bag-inspect';
@@ -2975,9 +3104,9 @@ function bag() {
 
   const storedGear = Object.entries(state.inventory.equipment).filter(([id, count]) => id !== 'training' && count > 0)
     .map(([id, count]) => `<div class="inventory-row item-preview-row">${itemPreview(EQUIPMENT[id].name,relicPreviewIcon(id),`${number(count)} stored`,[EQUIPMENT[id].description])}</div>`).join('');
-  const refinedGear = Object.entries(state.inventory.socketed).filter(([, count]) => count > 0).map(([key, count]) => {
-    const { item, card, rank } = gearVariant(key);
-    return `<div class="inventory-row item-preview-row">${itemPreview(`${rank ? '+' + rank + ' ' : ''}${EQUIPMENT[item].name}`,relicPreviewIcon(item),`${number(count)} stored${card ? ` · ${CARDS[card].name}` : ''}`,[EQUIPMENT[item].description,rank ? `Refinement: +${rank}` : '',card ? `Socketed: ${CARDS[card].name}` : ''])}</div>`;
+  const refinedGear = Object.entries({...state.inventory.socketed,...state.inventory.rankedSocketed}).filter(([, count]) => count > 0).map(([key, count]) => {
+    const { item, card, rank, cardStars } = gearVariant(key);
+    return `<div class="inventory-row item-preview-row">${itemPreview(`${rank ? '+' + rank + ' ' : ''}${EQUIPMENT[item].name}`,relicPreviewIcon(item),`${number(count)} stored${card ? ` · ${cardSocketLabel(card,cardStars)}` : ''}`,[EQUIPMENT[item].description,rank ? `Refinement: +${rank}` : '',card ? `Socketed: ${cardSocketLabel(card,cardStars)}` : ''])}</div>`;
   }).join('');
 
   const refineOres = ['phracon', 'emveretarcon', 'oridecon', 'elunium', 'bradium', 'carnium'].map(id => {
@@ -3012,7 +3141,7 @@ function bag() {
           </div>
         </div>
         ${bagStation==='equipment' ? `<div class="bag-slot-filters" role="group" aria-label="Filter bag by equipment slot">${slotFilters.map(([id,label,count])=>`<button type="button" class="bag-filter-pill ${bagSlotFilter===id?'is-on':''}" data-bag-slot-filter="${id}">${esc(label)} <span>${count}</span></button>`).join('')}</div>` : ''}
-        ${bagStation==='cards' ? `<p class="tiny muted">Loose cards only. Socket eligible gear from an adventurer’s Gear tab at camp.</p>${cardRows(null,{ownedOnly:true})}` : bagStation==='refining' ? `<div class="gear-forge-workbench">${forgePicker(activeChar,refineChoices)}${forgePanel(activeChar,atCamp,refineChoices)}</div>` : `
+        ${bagStation==='cards' ? `<p class="tiny muted">Upgrade loose cards from 0★ to 3★ using same-card duplicates. Socket eligible gear from an adventurer’s Gear tab at camp.</p>${cardRows(null,{ownedOnly:true})}` : bagStation==='refining' ? `<div class="gear-forge-workbench">${forgePicker(activeChar,refineChoices)}${forgePanel(activeChar,atCamp,refineChoices)}</div>` : `
           <aside id="bag-item-preview" class="station-item-preview${bagStation==='equipment'?' bag-equip-preview':''}">${bagItemPreview(activeChar,bagInspectUid)}</aside>
           ${bagStation==='equipment'?`<div class="bag-compare-bar"><p class="tiny muted">Compare bonuses, refine ranks, and sockets without opening each copy.</p><label>Sort by <select data-bag-sort><option value="slot" ${bagOrder==='slot'?'selected':''}>Bag order</option><option value="name" ${bagOrder==='name'?'selected':''}>Item name</option><option value="rank" ${bagOrder==='rank'?'selected':''}>Highest refine</option></select></label></div>`:''}<div class="bag-instance-list">${gearInstances}</div>${paged.controls}
           ${bagStation==='equipment' && worn ? `<h4>Equipped by ${esc(activeChar.name)}</h4><div class="bag-worn-previews">${worn}</div>` : ''}
@@ -3168,6 +3297,7 @@ function closeCloudReview(){
   showLeaveDialog({reason:'conflict',localSaved:durableOnDevice()});
 }
 async function openCloudReview(){
+  if(cardCommitNeedsReload){error('Reload to verify the pending card change before comparing saves.');return;}
   if(releaseSaving||!canSaveRelease()||!hasCloudProgress()||cloudSyncing||exitSyncAttempt){toast('Wait for the current save or catch-up to finish, then compare.');return;}
   const session=currentSession, key=currentKeys, api=getApiBase();
   releaseSaving=true;
@@ -3177,11 +3307,12 @@ async function openCloudReview(){
   try {
     review.rawDevice=encodeSave(state,hiddenAt??Date.now());
     review.device=decodeSave(review.rawDevice);
-    const profile=await cloudMe(api,session.token,cloudReviewFetch);
+    const profile=await cloudMe(api,session.token,cloudReviewFetch,cardProfileOptions);
     if(cloudResolution!==review||session!==currentSession||key!==currentKeys)return;
-    if(profile?.username?.toLowerCase()!==session.profileId||!supportsSaveCheckpoint(profile))
+    if(profile?.username?.toLowerCase()!==session.profileId||!supportsSaveCheckpoint(profile)||(isProtectedCardSave(key)&&!supportsCardSave(profile)))
       throw new Error('The secure cloud-save check is unavailable. Neither save was changed.');
-    const result=await cloudGetSave(api,session.token,session.slot,cloudReviewFetch,{checkpoint:true});
+    if(supportsCardSave(profile)&&!isProtectedCardSave(key))throw new Error('Reload before comparing saves so the card-compatible browser checkpoint can be verified.');
+    const result=await cloudGetSave(api,session.token,session.slot,cloudReviewFetch,cardReadOptions(supportsCardSave(profile),true));
     if(cloudResolution!==review||session!==currentSession||key!==currentKeys)return;
     if(!Number.isSafeInteger(result?.checkpoint)||result.checkpoint<=0)
       throw new Error('Could not verify the current cloud save. Neither save was changed.');
@@ -3189,6 +3320,7 @@ async function openCloudReview(){
     review.remote=decodeSave(review.rawRemote);
     review.checkpoint=result.checkpoint;
     review.codec=profile.saveCodec;
+    review.cardCapable=supportsCardSave(profile);
     renderCloudReview(review);
   } catch(error){
     if(cloudResolution===review)renderCloudReview(review,error?.status?'Could not read the cloud save. Neither copy was changed.':error.message);
@@ -3223,19 +3355,21 @@ async function commitCloudReview(){
     $('save-resolution-status').textContent='Updating the cloud copy…';
     noteCloudProgress();
     const coveredProgress=cloudSaveGuard.revision;
+    const options=cardCloudOptions(review.key,review.cardCapable,true,review.checkpoint);
+    if(!options||(!isProtectedCardSave(review.key)&&hasProtectedCardProgress(envelope.state)))throw new Error('A compatible cloud save is required.');
     attempted=true;
-    const ack=await cloudPutSave(api,session.token,session.slot,envelope,cloudReviewFetch,{codec:review.codec,expectedCheckpoint:review.checkpoint});
+    const ack=await cloudPutSave(api,session.token,session.slot,envelope,cloudReviewFetch,{codec:review.codec,...options});
     if(ack?.ok!==true||ack.savedAt!==envelope.savedAt||!Number.isSafeInteger(ack.checkpoint)||ack.checkpoint<=review.checkpoint){
       throw new Error('Cloud confirmation was incomplete. Compare again before trying another write.');
     }
-    const saved=await cloudGetSave(api,session.token,session.slot,cloudReviewFetch,{checkpoint:true});
+    const saved=await cloudGetSave(api,session.token,session.slot,cloudReviewFetch,cardReadOptions(review.cardCapable,true));
     const verified=decodeSave(JSON.stringify(saved.envelope));
     if(saved.checkpoint!==ack.checkpoint||verified.savedAt!==envelope.savedAt||
        savedProgressKey(verified.state)!==savedProgressKey(review.device.state))
       throw new Error('Could not verify that version in the cloud. Compare again before trying another write.');
     if(cloudResolution!==review||session!==currentSession||review.key!==currentKeys)return;
     noteCloudProgress();
-    cloudConflict=false;cloudConflictGuard=true;cloudToken=saved.checkpoint;cloudWriteAllowed=true;
+    cloudConflict=false;cloudConflictGuard=true;cloudToken=saved.checkpoint;cloudWriteAllowed=true;cardSaveCapable=review.cardCapable;
     negotiatedSaveCodec=review.codec??null;
     rememberCloudCheckpoint(savedDevice,currentKeys,cloudToken);
     latest=savedProgressKey(state)===savedProgressKey(review.device.state);
@@ -3721,7 +3855,7 @@ document.addEventListener('click', event => {
       shop();
     } else if (data.workspaceSocket || data.workspaceUnsocket !== undefined) {
       const instance=c.gear?.[workspaceSlot];
-      if(instance) issue({type:'gear-card',uid:instance.uid,card:data.workspaceSocket || null,index:Number(data.workspaceUnsocket),ids:[c.id]},{quiet:true});
+      if(instance) issue({type:'gear-card',uid:instance.uid,card:data.workspaceSocket || null,cardStars:Number(data.cardStars || 0),index:Number(data.workspaceUnsocket),ids:[c.id]},{quiet:true});
     } else if (data.workspaceStat) {
       const key=data.workspaceStat;
       statDraft[key]=(statDraft[key] || 0) + Number(data.delta);
@@ -3875,7 +4009,7 @@ document.addEventListener('click', event => {
   const refine = event.target.closest('[data-refine]');
   if (refine && issue({ type:'refine',rank:Number(refine.dataset.refine) },{quiet:true})) equipment();
   const socket = event.target.closest('[data-socket]');
-  if (socket && issue({ type: 'socket', card: socket.dataset.socket || null }, { quiet: true })) equipment();
+  if (socket && issue({ type: 'socket', card: socket.dataset.socket || null, cardStars:Number(socket.dataset.cardStars || 0) }, { quiet: true })) equipment();
   const attune = event.target.closest('[data-attune]');
   if (attune && issue({ type:'attune',element:attune.dataset.attune },{quiet:true})) spellbook();
   const build = event.target.closest('[data-build]');
@@ -3912,6 +4046,26 @@ document.addEventListener('click', event => {
     modal.querySelector('[data-codex-mode][aria-pressed="true"]')?.focus({preventScroll:true});
     return;
   }
+  const albumTabBtn = event.target.closest('[data-album-tab]');
+  if (albumTabBtn && codexMode==='album') {
+    cardAlbumTab=albumTabBtn.dataset.albumTab; collectionBook(true);
+    modal.querySelector('[data-album-tab][aria-pressed="true"]')?.focus({preventScroll:true});
+    return;
+  }
+  const albumAction = event.target.closest('[data-album-action]');
+  if (albumAction && codexMode==='album') {
+    const {albumAction:type,card,deck,party}=albumAction.dataset, line=albumAction.closest('[data-album-line]');
+    const stars=Number(line?.querySelector('[data-album-rank]')?.value ?? -1);
+    const partyId=party || line?.querySelector('[data-album-party]')?.value;
+    const scroll=modal.scrollTop, bodyScroll=$('modal-body').scrollTop;
+    void commitCardChange({type:'album-'+type,card,deckId:deck||null,stars,partyId}).then(ok=>{
+      if(!ok||!modal.open||currentHubTab!=='book'||codexMode!=='album')return;
+      collectionBook(true);
+      modal.querySelector('[data-album-heading]')?.focus({preventScroll:true});
+      modal.scrollTop=scroll; $('modal-body').scrollTop=bodyScroll;
+    });
+    return;
+  }
   const codexTabBtn = event.target.closest('[data-codex-tab]');
   if (codexTabBtn) { codexSection = codexTabBtn.dataset.codexTab; collectionBook(true); return; }
   const field = event.target.closest('[data-guide-map]');
@@ -3935,6 +4089,22 @@ document.addEventListener('click', event => {
     if (pageControl.dataset.stationPage==='trade') { tradePage=page; tradeConfirmUid=''; html('trade-in-results',tradeInResults()); }
     if (pageControl.dataset.stationPage==='forge') { forgePickerPage=page; html('forge-picker-results',forgePickerResults(bagActiveCharacter())); $('forge-picker-query')?.focus({preventScroll:true}); }
     if (pageControl.dataset.stationPage==='bag') { bagPage=page; bag(); }
+    return;
+  }
+  const cardUpgrade=event.target.closest('[data-card-upgrade]');
+  if (cardUpgrade) {
+    if (!modal.open || bagStation !== 'cards' || cardUpgrade.disabled || !cardUpgrade.closest('details')?.open) return;
+    const card = cardUpgrade.dataset.cardUpgrade, stars = Number(cardUpgrade.dataset.cardStars);
+    const previous = $('modal-body')?.scrollTop;
+    void commitCardChange({type:'card-upgrade',card,stars,confirm:true}).then(ok=>{
+      if(!ok)return;
+      if(modal.open&&bagStation==='cards') {
+        bag();
+        const scroller=$('modal-body');
+        if(scroller&&previous!==undefined)scroller.scrollTop=previous;
+      }
+      toast(`Upgraded ${CARDS[card].name} to ${cardStarLabel(stars + 1)}.`);
+    });
     return;
   }
   const bagMode=event.target.closest('[data-bag-station]');
@@ -4097,7 +4267,7 @@ document.addEventListener('click', event => {
       bag();
     }
   }
-  const equip = event.target.closest('[data-equip]'); if (equip && issue({ type: 'equip', item: equip.dataset.equip, card: equip.dataset.card || null, rank:Number(equip.dataset.rank) })) equipment();
+  const equip = event.target.closest('[data-equip]'); if (equip && issue({ type: 'equip', item: equip.dataset.equip, card: equip.dataset.card || null, cardStars:Number(equip.dataset.cardStars || 0), rank:Number(equip.dataset.rank) })) equipment();
   const bagChar = event.target.closest('[data-bag-char]');
   if (bagChar) { forgeResult=null; forgePickerPage=0; forgeQuery=''; setSelection(bagChar.dataset.bagChar); bagPage=0; bagInspectUid=''; bag(); return; }
   const bagFilterBtn = event.target.closest('[data-bag-slot-filter]');
@@ -4302,8 +4472,9 @@ $('import-file').onchange = async event => {
   try {
     if (file.size > 2_000_000) throw new Error('This file is too large to be a save.');
     const loaded = decodeSave(await file.text());
+    if(hasProtectedCardProgress(loaded.state)&&!allowCardMutation())throw new Error('This backup requires a verified card-compatible cloud save.');
     showModal('Restore this save?', `<p>This replaces your current save with ${loaded.state.characters.length} adventurers and ${number(loaded.state.inventory.zeny)} Zeny. Export your current save first to keep a copy.</p><div class="modal-footer"><button data-modal-action="export">Export current save</button><button class="primary" id="confirm-import">Restore save</button></div>`);
-    $('confirm-import').onclick = async () => { closeModal(); state = loaded.state; noteCloudProgress(true); selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
+    $('confirm-import').onclick = async () => { if(releaseSaving||(hasProtectedCardProgress(loaded.state)&&!allowCardMutation()))return; closeModal(); state = loaded.state; noteCloudProgress(true); selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
   } catch (err) { toast(err.message); }
 };
 let pointer = null, manualEnemyLock=null;
@@ -4605,7 +4776,7 @@ document.addEventListener('keydown', event => {
   event.preventDefault(); renderUI();
 });
 document.addEventListener('visibilitychange', () => {
-  if (!ready || !state || !writable) return;
+  if (!ready || !state || !writable || cardCommitPending || cardCommitNeedsReload) return;
   if (document.hidden) markBackgroundCheckpoint(Date.now());
   else if (resumeRetry) { if (!$('loading').querySelector('.recovery-actions')) offerResumeRetry(); }
   else if (resumeJob) showBackgroundProgress();
@@ -4615,7 +4786,7 @@ window.addEventListener('pagehide', persist);
 
 function frame(now) {
   requestAnimationFrame(frame);
-  if(releaseSaving){lastTime=now;return;}
+  if(releaseSaving||cardCommitNeedsReload){lastTime=now;return;}
   if (!ready || !state || document.hidden || settling || resumeJob || resumeRetry) { lastTime = now; return; }
   const elapsed = Math.min((now - lastTime) / 1000, 0.5);
   accumulator += elapsed; lastTime = now;
@@ -4669,7 +4840,7 @@ function frame(now) {
   if (now - lastSave >= AUTOSAVE_INTERVAL_MS) scheduledSave();
 }
 async function resetLocalCheckpoint(){
-  if(!writable)return;
+  if(!writable||isProtectedCardSave(currentKeys))return;
   try {await overflowSaves.remove(currentKeys.saveKey);}catch{
     toast('Could not clear the device checkpoint. No browser copy was removed.');
     return;
@@ -4699,13 +4870,13 @@ function failure(message, recoverable = false) {
     const div = document.createElement('div'); div.className = 'recovery-actions';
     const exportButton = document.createElement('button'); exportButton.textContent = 'Export unreadable save'; exportButton.onclick = () => download(savedDevice.getItem(currentKeys.saveKey) ?? savedDevice.getItem(currentKeys.backupKey) ?? '', 'ragna-tactics-recovery.json');
     const reset = document.createElement('button'); reset.textContent = 'Start a new save'; reset.onclick = () => { if (confirm('Replace the unreadable local save? Export it first if you want to keep it.')) { void resetLocalCheckpoint(); } };
-    div.append(exportButton, reset); $('loading').append(div);
+    div.append(exportButton); if(!isProtectedCardSave(currentKeys))div.append(reset); $('loading').append(div);
   }
 }
 async function acquireWriter() {
   if (!navigator.locks) throw new Error('This browser cannot safely coordinate saves. Open the game in a current Chrome, Edge, Firefox, or Safari browser on localhost or HTTPS.');
   return new Promise(resolve => {
-    navigator.locks.request(`ragna-tactics:guild-writer:${currentKeys.saveKey}`, { ifAvailable: true }, async lock => {
+    navigator.locks.request(`ragna-tactics:guild-writer:${writerSaveKey(currentKeys)}`, { ifAvailable: true }, async lock => {
       if (!lock) { resolve(false); return; }
       resolve(true);
       await new Promise(() => {}); // Browser releases the lock when this tab closes.
@@ -4716,15 +4887,17 @@ function canSaveRelease() {
   return ready && writable && !settling && !resumeJob && !resumeRetry && !document.hidden;
 }
 async function tryConfirmCloudAfterReconnect(verifiedMemorySnapshot=null) {
+  if(cardCommitNeedsReload)return false;
   const session=currentSession, keys=currentKeys;
   if(session?.mode!=='cloud'||!session.token)return false;
   const api=getApiBase();
-  const [listing,profile]=await Promise.all([cloudListSaves(api,session.token),cloudMe(api,session.token)]);
+  const [listing,profile]=await Promise.all([cloudListSaves(api,session.token),cloudMe(api,session.token,undefined,cardProfileOptions)]);
   if(session!==currentSession||keys!==currentKeys||profile?.username?.toLowerCase()!==session.profileId
     ||(session.slot!==1&&profile.singlePlayer)||!listing?.saves||typeof listing.saves!=='object'||Array.isArray(listing.saves))return false;
-  const guarded=supportsSaveCheckpoint(profile);
+  const guarded=supportsSaveCheckpoint(profile), capable=isProtectedCardSave(keys)&&supportsCardSave(profile);
+  if(isProtectedCardSave(keys)&&(!capable||(!listing.saves[session.slot]&&!cardSlotEmptyConfirmed)))return false;
   const remote=listing.saves[session.slot]
-    ? await cloudGetSave(api,session.token,session.slot,undefined,{checkpoint:guarded})
+    ? await cloudGetSave(api,session.token,session.slot,undefined,cardReadOptions(capable,guarded))
     : null;
   if(session!==currentSession||keys!==currentKeys)return false;
   const raw=verifiedMemorySnapshot??localStorage.getItem(keys.saveKey);
@@ -4734,7 +4907,7 @@ async function tryConfirmCloudAfterReconnect(verifiedMemorySnapshot=null) {
   });
   if(retry.kind==='write'){
     negotiatedSaveCodec=profile.saveCodec??null;
-    cloudConflictGuard=true;cloudToken=retry.checkpoint;cloudConflict=false;cloudWriteAllowed=true;
+    cloudConflictGuard=true;cloudToken=retry.checkpoint;cloudConflict=false;cloudWriteAllowed=true;cardSaveCapable=capable;
     return syncCloudSave(true,verifiedMemorySnapshot);
   }
   if(retry.kind==='conflict'){cloudConflict=true;return false;}
@@ -4857,7 +5030,7 @@ async function enterGame(session) {
   clearAccountChat();
   currentSession = session;
   negotiatedSaveCodec = null;
-  cloudConflictGuard=false;cloudToken=null;cloudConflict=false;
+  cloudConflictGuard=false;cloudToken=null;cloudConflict=false;cardSaveCapable=false;cardSlotEmptyConfirmed=false;cardCommitNeedsReload=false;
   cloudWriteAllowed = false;
   $('login-screen').hidden = true;
   const loading = $('loading');
@@ -4868,12 +5041,12 @@ async function enterGame(session) {
       const api = getApiBase(localStorage);
       const accountRealm = accountCacheRealm(api);
       const cacheProfile=accountRealm?`realm:${encodeURIComponent(accountRealm)}:${session.profileId}`:session.profileId;
-      const checkpointKeys=[1,2,3].map(slot=>saveKeysFor(cacheProfile,slot).saveKey);
+      const checkpointKeys=[1,2,3].flatMap(slot=>{const k=saveKeysFor(cacheProfile,slot);return [k.saveKey,protectedCardSaveKeys(k).saveKey];});
       await overflowSaves.prime(checkpointKeys).catch(()=>{});
-      const named = pickPlayerSave(savedDevice, session.profileId, null, session.slot, false, accountRealm);
+      const named = pickPlayerSave(savedDevice, session.profileId, null, session.slot, false, accountRealm,true);
       let listing, player;
       try {
-        [listing, player] = await Promise.all([cloudListSaves(api, session.token), cloudMe(api, session.token)]);
+        [listing, player] = await Promise.all([cloudListSaves(api, session.token), cloudMe(api, session.token,undefined,cardProfileOptions)]);
         if (!listing?.saves || typeof listing.saves !== 'object' || Array.isArray(listing.saves) || !player?.username ||
             player.username.toLowerCase() !== session.profileId) throw new Error('Save check unavailable.');
       } catch (err) {
@@ -4885,12 +5058,13 @@ async function enterGame(session) {
         if (named.localTime < 0) throw new Error('Could not check your saved game. Your progress has not been changed.');
         localOnly = true;
       }
-      const chosen = player
-        ? pickPlayerSave(savedDevice, session.profileId, listing.saves, session.slot, player.singlePlayer === true, accountRealm)
+      let chosen = player
+        ? pickPlayerSave(savedDevice, session.profileId, listing.saves, session.slot, player.singlePlayer === true, accountRealm,true)
         : named;
       currentSession = {...session, accountRealm, slot:chosen.slot, isGm:player?.isGm===true};
       negotiatedSaveCodec = player?.saveCodec ?? null;
       cloudConflictGuard = supportsSaveCheckpoint(player);
+      cardSaveCapable=supportsCardSave(player);
       liveWorldChat = player?.worldChat === true;
       socialCapabilities = {accountGuilds:player?.accountGuilds===true,accountSocial:player?.accountSocial===true};
       currentKeys = chosen.keys;
@@ -4900,16 +5074,82 @@ async function enterGame(session) {
 
       // Re-read after winning the same writer lock used by ordinary saves.
       await overflowSaves.prime([currentKeys.saveKey]).catch(()=>{});
-      const heldLocal = unconfirmedExitHeld(savedDevice,currentKeys) && retainUnconfirmedLocal(savedDevice,currentKeys);
+      const legacy=saveKeysFor(cacheProfile,chosen.slot);
+      currentKeys=effectiveCardSaveKeys(savedDevice,legacy);
+      chosen={...chosen,keys:currentKeys};
+      const existingProtected=isProtectedCardSave(currentKeys);
+      if(existingProtected&&!cardSaveCapable){
+        if(chosen.localTime<0)throw new Error('A compatible cloud save is required. No progress was changed.');
+        localOnly=true;
+      }
+      function openProtectedNamespace(raw, checkpoint) {
+        if(isProtectedCardSave(currentKeys))return true;
+        const keys=seedCardSave(localStorage,legacy,raw,{validate:decodeSave,checkpoint,held:unconfirmedExitHeld(savedDevice,legacy)});
+        if(!keys)return false;
+        currentKeys=keys;
+        chosen={...chosen,keys,localTime:JSON.parse(raw).savedAt};
+        return true;
+      }
+      if(!localOnly&&cardSaveCapable&&!isProtectedCardSave(currentKeys)) {
+        // Revalidate the freshest ordinary checkpoint while holding the legacy
+        // writer lock. A valid backup may legitimately be the freshest copy.
+        const candidates=[savedDevice.getItem(legacy.saveKey),savedDevice.getItem(legacy.backupKey)].flatMap(raw=>{
+          try{return [{raw,at:decodeSave(raw).savedAt}];}catch{return [];}
+        }).sort((a,b)=>b.at-a.at);
+        const previous=Number(savedDevice.getItem(checkpointLineageKey(legacy)))||null;
+        if(candidates.length&&!openProtectedNamespace(candidates[0].raw,previous)){
+          // Continue ordinary play only through a fresh legacy read, which
+          // rejects a marked cloud row. Never expose actionable rank controls.
+          if(isProtectedCardSave(effectiveCardSaveKeys(savedDevice,legacy)))throw new Error('Could not verify protected browser storage.');
+          cardSaveCapable=false;
+        }
+      }
+      if(!localOnly&&cardSaveCapable&&!chosen.cloud){
+        if(existingProtected||savedDevice.getItem(checkpointLineageKey(legacy))){
+          // A missing/rolled-back endpoint or listing is never permission to
+          // recreate a previously protected lineage at a null checkpoint.
+          if(chosen.localTime<0)throw new Error('Could not verify your existing cloud save. Nothing was overwritten.');
+          localOnly=true;cloudConflict=true;
+        }else cardSlotEmptyConfirmed=true;
+      }
+      const pendingMeta=isProtectedCardSave(currentKeys)?localStorage.getItem(cardMutationMetaKey(currentKeys)):null;
+      if(pendingMeta&&(localOnly||!chosen.cloud)){
+        failure('Connect to your cloud save to verify a pending card change. No progress was overwritten.',true);return;
+      }
+      let heldLocal = !pendingMeta && unconfirmedExitHeld(savedDevice,currentKeys) && retainUnconfirmedLocal(savedDevice,currentKeys);
       if (heldLocal && !chosen.cloud) { localOnly=true;cloudConflict=true; }
       if (!localOnly && chosen.cloud) {
         try {
-          const cloud = await cloudGetSave(api, session.token, chosen.slot, undefined, {checkpoint:cloudConflictGuard});
+          const cloud = await cloudGetSave(api, session.token, chosen.slot, undefined, cardReadOptions(cardSaveCapable,cloudConflictGuard));
           if(cloudConflictGuard&&(!Number.isSafeInteger(cloud?.checkpoint)||cloud.checkpoint<=0))throw new Error('Cloud checkpoint missing.');
           const rawCloud=JSON.stringify(cloud?.envelope);
+          if(cardSaveCapable&&!isProtectedCardSave(currentKeys)&&!openProtectedNamespace(rawCloud,cloud.checkpoint))
+            throw new Error('There is not enough browser storage to protect your cloud save.');
+          let recoveredIntent=false;
+          if(pendingMeta){
+            const remote=decodeSave(rawCloud);
+            const resolution=resolveCardMutationIntent(JSON.parse(pendingMeta),await cardMutationDigest(rawCloud),cloud.checkpoint);
+            if(resolution==='unresolved')throw new Error('The pending card change could not be verified.');
+            if(resolution==='committed'){
+              // The protected cloud version holds the precise staged progress,
+              // including all prior pending local changes. Keep the old device
+              // bytes as a protected backup and install only the verified result.
+              const prior=savedDevice.getItem(currentKeys.saveKey);
+              if(prior)try{decodeSave(prior);localStorage.setItem(currentKeys.backupKey,prior);}catch{}
+              localStorage.setItem(currentKeys.saveKey,rawCloud);
+              if(localStorage.getItem(currentKeys.saveKey)!==rawCloud)throw new Error('Could not verify the protected checkpoint.');
+              clearUnconfirmedExit(savedDevice,currentKeys);
+              acceptedCloudState=remote.state;
+              recoveredIntent=true;
+            } else {
+              heldLocal=unconfirmedExitHeld(savedDevice,currentKeys)&&retainUnconfirmedLocal(savedDevice,currentKeys);
+            }
+            clearCardMutationIntent(currentKeys);
+          }
           const fenced = cloudConflictGuard && localStorage.getItem(checkpointLineageKey(currentKeys))===String(cloud.checkpoint);
-          const retained = heldLocal && reconcileUnconfirmedExit(savedDevice,currentKeys,rawCloud);
-          if ((retained&&!fenced) || (cloudConflictGuard&&checkpointDiverged(savedDevice,chosen,rawCloud,cloud.checkpoint))){
+          const retained = !recoveredIntent && heldLocal && reconcileUnconfirmedExit(savedDevice,currentKeys,rawCloud);
+          if(recoveredIntent){cloudToken=cloud.checkpoint;rememberCloudCheckpoint(localStorage,currentKeys,cloudToken);}
+          else if ((retained&&!fenced) || (cloudConflictGuard&&checkpointDiverged(savedDevice,chosen,rawCloud,cloud.checkpoint))){
             cloudConflict=true;
             localOnly=true;
           } else {
@@ -4930,8 +5170,9 @@ async function enterGame(session) {
               rememberCloudCheckpoint(localStorage,currentKeys,cloudToken);
             }
           }
-        } catch {
-          if (chosen.localTime < 0) throw new Error('Could not open your saved game. Your progress has not been changed.');
+        } catch (e) {
+          if(pendingMeta){failure('Could not verify your pending card change. Reload once the cloud is reachable. No progress was overwritten.',true);return;}
+          if (chosen.localTime < 0 || e?.status===428) throw new Error('Could not open your saved game safely. Your progress has not been changed.');
           localOnly = true;
         }
       }
@@ -4957,6 +5198,12 @@ async function enterGame(session) {
     try { loaded = cloudMemoryLoad ?? loadGame(savedDevice, loadedAt, currentKeys); }
     catch (err) { failure(err.message, true); return; }
     state = loaded.state;
+    if(currentSession.mode==='cloud' && !localOnly && cardSaveCapable && !isProtectedCardSave(currentKeys)){
+      const keys=seedCardSave(localStorage,currentKeys,encodeSave(state,loadedAt),{validate:decodeSave,checkpoint:null});
+      if(keys)currentKeys=keys;
+      else if(isProtectedCardSave(effectiveCardSaveKeys(savedDevice,currentKeys)))throw new Error('Could not verify protected browser storage.');
+      else cardSaveCapable=false;
+    }
     loadCharacterAttackAudio();
     if(cloudConflict)toast('This device and the cloud have different progress. Cloud sync is paused; export your local save from Settings.');
     if (session.mode === 'test' && MAPS[session.previewMap]) renderer.mapId = session.previewMap;

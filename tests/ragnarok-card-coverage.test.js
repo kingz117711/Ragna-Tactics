@@ -22,21 +22,21 @@ test('original race, ranged and resistance close equivalents use the matching at
  const base=c(), plant=MONSTER_CARD_TRAITS.poring;
  assert.equal(plant.race,'plant');
  const scorpion=ordinaryCardProfile({...base,card:'scorpion'});
- assert.equal(normalAttackFactor(scorpion,plant),1.20);
+ assert.equal(normalAttackFactor(scorpion,plant),1.17);
  assert.equal(normalAttackFactor(scorpion,{...plant,magic:true}),1);
  assert.equal(normalAttackFactor(scorpion,{...plant,race:'demon'}),1);
  const ranged=ordinaryCardProfile({...base,card:'skeleton'});
- assert.equal(normalAttackFactor(ranged,{ranged:true}),1.10);
+ assert.equal(normalAttackFactor(ranged,{ranged:true}),1.085);
  assert.equal(normalAttackFactor(ranged,{ranged:false}),1);
  const raydric=ordinaryCardProfile({...base,card:'raydric'});
- assert.equal(normalIncomingFactor(raydric,{element:'neutral'}),.8);
+ assert.equal(normalIncomingFactor(raydric,{element:'neutral'}),.83);
  assert.equal(normalIncomingFactor(raydric,{element:'fire'}),1);
 });
 test('refine conditions read the equipped item rather than the adventurer level',()=>{
  const base=c(), socket=(refine)=>({...base,gear:{weapon:{itemId:'knife',refine,cards:['nineTail']}}});
- assert.equal(stats(socket(8)).roAttributes.agi.bonus,2);
+ assert.equal(stats(socket(8)).roAttributes.agi.bonus,1.7);
  assert.equal(ordinaryCardProfile(socket(8)).stats.fleeScore,undefined);
- assert.equal(ordinaryCardProfile(socket(9)).stats.fleeScore,20);
+ assert.equal(ordinaryCardProfile(socket(9)).stats.fleeScore,17);
 });
 
 test('card text labels inactive targets and uses Tactics terminology',()=>{
@@ -50,7 +50,7 @@ test('card text labels inactive targets and uses Tactics terminology',()=>{
  for(const card of Object.values(CARDS))assert.doesNotMatch(card.description,/vs [0-9]+|Playerhuman|Playerdoram|Ragnarok/);
 });
 test('Abysmal Knight adds matching bonuses before applying the ordinary damage cap',()=>{
- for(const [count,multiplier] of [[0,1],[1,1.25],[2,1.35],[3,1.35],[4,1.35]]){
+ for(const [count,multiplier] of [[0,1],[1,1.2125],[2,1.35],[3,1.35],[4,1.35]]){
   const profile=ordinaryCardProfile({...c(),card:null,gear:{weapon:{cards:Array(count).fill('abysmalKnight')}}});
   assert.equal(normalAttackFactor(profile,{boss:true}),multiplier);
   assert.equal(normalAttackFactor(profile,{boss:false}),1);

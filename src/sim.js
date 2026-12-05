@@ -3,6 +3,7 @@ import { equippedGearIds, gearSaleLocked, quoteBulkGearSale, MAX_TRADE_BALANCE }
 import {cleanEnum,ordinaryCardProfile,ownNormalCard,normalAttackFactor,normalIncomingFactor,normalSkillCastFactor,normalCritByRace,nativeCardStatus,normalKillSp,normalHealItemFactor,cardSkillId} from './ordinary-card-effects.js';
 import {MONSTER_CARD_TRAITS} from './card-monster-traits.js';
 import {cardBattleEffects,cardPhysicalEvasionFactor,cardSpCost,mvpGroundFactor} from './card-playstyles.js';
+import {applyAlbumCommand, characterAlbumBonuses, syncCardAlbum} from './card-album.js';
 import {approvedPronteraFx,PRONTERA_FX_WINDOW} from './prontera-fx-selections.js';
 import renewalFieldFx from './renewal-blender-fx-catalog.json' with {type:'json'};
 import {supportTimed,setSupportTimed,tickSupportTimed,absorbPraefatio,TARGET_AOE_SUPPORT,DIRECT_MAGIC_SUPPORT,BATTLE_PRIEST_BUILDS} from './support-ro-skills.js';
@@ -15,6 +16,7 @@ import {setWardrobeHair} from './wardrobe.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
 import {cardForMonster,encounterCardRate,FIELD_CARDS,fieldCardDropRoll} from './field-card-expansion.js';
 import {cardSignatureBonuses} from './card-tuning.js';
+import {addLooseCard, cardStarLabel, cardUpgradeQuote, looseCardCount, scaledCardEffect, validCardStars} from './card-stars.js';
 import {fieldRespawnDelay} from './field-respawn.js';
 import {AREA_HUNTS,DENSITY_TRIAL,EXTRA_HUNT_PACKS,TRIPLE_DENSITY,areaSlotPoint,firstAreaSlot,firstTripleSlot,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION} from './native-section-save.js';
@@ -184,9 +186,25 @@ export function activeGearSets(c) {
   }));
 }
 // Cards worn anywhere on the adventurer: socketed on gear pieces, or in the legacy single slot.
+const unrankedCardSet=new Map();
+function highestCardStars(c){
+  let best=null;
+  for(const [slot,instance] of Object.entries(c.gear||{})){
+    if(slot===OFFHAND_DAGGER_SLOT&&!dualDaggersEquipped(c))continue;
+    instance?.cardStars?.forEach((stars,index)=>{
+      const id=instance.cards?.[index];
+      if(id&&stars>(best?.get(id)||0))(best ||= new Map()).set(id,stars);
+    });
+  }
+  if(c.card&&c.cardStars>(best?.get(c.card)||0))(best ||= new Map()).set(c.card,c.cardStars);
+  return best??unrankedCardSet;
+}
 export function wornCards(c) {
   const cards = [];
-  for (const instance of Object.values(c.gear || {})) for (const id of instance?.cards || []) cards.push(id);
+  for (const [slot,instance] of Object.entries(c.gear||{})) {
+    if(slot===OFFHAND_DAGGER_SLOT&&!dualDaggersEquipped(c))continue;
+    for(const id of instance?.cards||[])cards.push(id);
+  }
   if (c.card) cards.push(c.card);
   return cards;
 }
@@ -203,16 +221,17 @@ function cardComboBonus(c) {
 export function stats(c) {
   const job = JOBS[c.job], item = EQUIPMENT[c.equipment] || EQUIPMENT.training;
   const pet = petBonus(c.pet);
-  const combo = cardComboBonus(c);
+  const combo = cardComboBonus(c), album=characterAlbumBonuses(c);
   const gear = Object.entries(c.gear || {}).filter(([slot])=>slot!==OFFHAND_DAGGER_SLOT||dualDaggersEquipped(c))
     .map(([slot,instance])=>({slot,instance,item:itemOfInstance(instance)})).filter(entry=>entry.item);
   const weaponEntry = c.gear?.weapon ? itemOfInstance(c.gear.weapon) : null;
   const isRangedAtk = Boolean((weaponEntry?.kind && RANGED_WEAPON_KINDS.has(weaponEntry.kind))
     || (!weaponEntry && RANGED_FAMILIES.has(job.family || c.job)));
   const wornCardIds = wornCards(c);
-  const cardPlaystyles=cardBattleEffects(wornCardIds);
+  const bestStars=highestCardStars(c);
+  const cardPlaystyles=cardBattleEffects(wornCardIds,bestStars);
   const ordinary=ordinaryCardProfile(c), ob=ordinary.stats;
-  const cardSignature = cardSignatureBonuses(wornCardIds.filter(id=>!ownNormalCard(id)), {ranged:isRangedAtk});
+  const cardSignature = cardSignatureBonuses(wornCardIds.filter(id=>!ownNormalCard(id)), {ranged:isRangedAtk,bestStars});
   for(const [key,value] of Object.entries(ob))cardSignature[key]=(cardSignature[key]||0)+value;
   cardSignature.hitChance=(cardSignature.hitChance||0)+(ob.hitScore||0)*.002;
   cardSignature.flee=(cardSignature.flee||0)+(ob.fleeScore||0)*.002;
@@ -247,7 +266,7 @@ export function stats(c) {
   const affix = key => affixes.filter(a => GEAR_AFFIXES[a.id]?.stat === key).reduce((sum,a) => sum + a.value,0);
   const refined = gear.map(({instance}) => refineBonuses(instance));
   const cardBonus = key => gear.reduce((sum,{instance})=>
-    sum + (instance.cards || []).reduce((value,id)=>value + (ownNormalCard(id)?0:CARDS[id][key]),0),0);
+    sum + (instance.cards || []).reduce((value,id,index)=>value + (ownNormalCard(id)?0:scaledCardEffect(CARDS[id][key],instance.cardStars?.[index])),0),0);
   const gearAtk = pet.atk + (combo.atk || 0) + cardBonus('atk') + cardSignature.atk
     + gear.reduce((sum,{slot,item,instance},i)=>{
       const raw=(item.atk||0)+refined[i].atk+(instance.affixes||[]).filter(a=>GEAR_AFFIXES[a.id]?.stat==='atk').reduce((n,a)=>n+a.value,0);
@@ -264,7 +283,7 @@ export function stats(c) {
   const setBonus = key => sets.reduce((sum, set) => sum + (set.bonus[key] || 0), 0);
 
   // RO HIT / FLEE / Perfect Dodge / CRIT
-  const hitScore = 175 + c.level + roDex + Math.floor(roLuk / 3) + Math.round(passive.hit * 100) + cardSignature.hitScore + (cardPlaystyles.phreeoni?100:0);
+  const hitScore = 175 + c.level + roDex + Math.floor(roLuk / 3) + Math.round(passive.hit * 100) + cardSignature.hitScore + Math.round(100*(cardPlaystyles.phreeoni||0));
   const fleeScore = Math.round((100 + c.level + roAgi + Math.floor(roLuk / 5) + setBonus('flee') + Math.round(passive.flee * 100)) * (1 + setBonus('fleePct') / 100));
   const perfectDodge = 1 + Math.floor(roLuk / 10) + (ob.perfectDodge||0);
   const hit = Math.max(0.65, Math.min(0.99, 0.94 + totalDex * 0.003 + totalLuk * 0.001 + (c.level - 1) * 0.0003 + passive.hit + cardSignature.hitChance));
@@ -273,7 +292,7 @@ export function stats(c) {
 
   // RO Attack Speed (ASPD): 200 - interval * 50, capped at MAX_ASPD = 192 (0.16s / 6.25 hits/s).
   const baseAspd = 200 - job.interval * 50;
-  const speedPct = affix('speed') / 100 + passive.speed + (setBonus('speed')+(ob.speedPct||0)) / 100;
+  const speedPct = affix('speed') / 100 + passive.speed + (setBonus('speed')+album.speed+(ob.speedPct||0)) / 100;
   const rawAspd = baseAspd + totalAgi * 0.28 + totalDex * 0.07;
   const aspdExact = Math.min(MAX_ASPD, 200 - (200 - rawAspd) * Math.max(0.25, 1 - speedPct));
   const aspd = Math.min(MAX_ASPD, Math.round(aspdExact));
@@ -294,7 +313,7 @@ export function stats(c) {
     ? totalDex * 2 + Math.floor(totalStr / 5) + Math.floor(totalLuk / 3) + Math.floor(roDex / 10) ** 2
     : totalStr * 2 + Math.floor(totalDex / 5) + Math.floor(totalLuk / 3) + Math.floor(roStr / 10) ** 2;
   const statusAtk = job.atk + (c.level - 1) * 2 + statusAtkDelta + passive.atk;
-  const equipAtk = item.atk + 2 * (c.refine || 0) + gearAtk + setBonus('atk') + (!ownNormalCard(c.card)?CARDS[c.card]?.atk||0:0);
+  const equipAtk = item.atk + 2 * (c.refine || 0) + gearAtk + setBonus('atk') + album.atk + (!ownNormalCard(c.card)?scaledCardEffect(CARDS[c.card]?.atk,c.cardStars):0);
   const astral=RENEWAL_BATTLE_STATE.get(c), astralStance=astral?.mapId===c.mapId?astral.stance:null;
   const solar = astralStance?.name === 'solar' ? 0.035 + 0.015 * astralStance.rank : 0;
   const atk = Math.round((statusAtk + equipAtk) * (1 + (c.buffAtk || 0) + solar) * (1 + setBonus('atkPct') / 100));
@@ -302,20 +321,20 @@ export function stats(c) {
   // RO Status MATK + Equip MATK.
   const statusMatkDelta = Math.floor(totalInt * 2 + Math.floor(totalInt / 2) + Math.floor(totalDex / 5) + Math.floor(totalLuk / 3) + Math.floor(roInt / 10) ** 2);
   const statusMatk = job.atk + (c.level - 1) * 2 + statusMatkDelta + passive.matk;
-  const equipMatk = (item.matk || 0) + gearMatk + setBonus('matk');
+  const equipMatk = (item.matk || 0) + gearMatk + setBonus('matk') + album.matk;
   const matk = Math.round((statusMatk + equipMatk) * (1 + (setBonus('matkPct')+(ob.matkPct||0)) / 100));
 
   // RO Soft DEF + Hard DEF & Soft MDEF + Hard MDEF.
   const softDef = job.def + Math.floor((c.level - 1) / 3) + Math.floor(totalVit / 2) + passive.def;
-  const hardDef = item.def + (c.refine || 0) + gearDef + setBonus('def') + (!ownNormalCard(c.card)?CARDS[c.card]?.def||0:0);
+  const hardDef = item.def + (c.refine || 0) + gearDef + setBonus('def') + album.guard + (!ownNormalCard(c.card)?scaledCardEffect(CARDS[c.card]?.def,c.cardStars):0);
   const def = Math.round((softDef + hardDef) * (1 + setBonus('defPct') / 100) * (unlimitFactor(c)>0?.7:1));
   const softMdef = totalInt + Math.floor(totalVit / 5) + Math.floor(totalDex / 5);
-  const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef') + (cardSignature.mdef || 0);
+  const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef') + (cardSignature.mdef || 0) + album.guard;
   const mdef = softMdef + hardMdef - (cardPlaystyles.detaleBoss?20:0);
 
   const baseHp = Math.max(1,Math.round((job.hp + (c.level - 1) * 14 + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + (setBonus('hpPct')+(ob.hpPct||0)) / 100)*(cardPlaystyles.eddga ? .75:1)));
   const swingHaste=supportTimed(c,'swing_dance')?.haste||0;
-  return { ...job, speed: job.speed * 1.3 * (1+swingHaste+merchantMoveBonus(c)+(cardPlaystyles.eddga&&c.mapId? .12:0)), element, build, skill:spell,
+  return { ...job, speed: job.speed * 1.3 * (1+swingHaste+merchantMoveBonus(c)+(c.mapId? .12*(cardPlaystyles.eddga||0):0)), element, build, skill:spell,
     cost:learned ? learned.sp : job.cost, cooldown:learned ? learned.cooldown : job.cooldown,
     skillRank:learnedRankNow,
     skillFx:learned ? learned.fx : element ? ELEMENT_FX[element] || 'bolt' : null,
@@ -332,7 +351,7 @@ export function stats(c) {
     criticalHitMultiplier:1.5 * (1 + (setBonus('critDamagePct')+(ob.critDamagePct||0)) / 100),
     skillCritChance:setBonus('skillCritPct') / 100,
     cardPlaystyles, ordinary,
-    magicDamageMultiplier:1 + setBonus('magicDamagePct') / 100,
+    magicDamageMultiplier:1 + (setBonus('magicDamagePct')+album.magic) / 100,
     regen:(ob.regenMask&2)?0:Math.max(0,(0.9+totalInt*.03+passive.regen+setBonus('hpRegen')*.01+setBonus('spRegen')*.02+(cardSignature.spRegen||0))*(1+(ob.spRegenPct||0)/100)),
     // On-field HP recovery. There was none: a character on a field could only be
     // healed by a potion or a party healer, so a solo adventurer's HP only ever
@@ -341,7 +360,7 @@ export function stats(c) {
     // AND-EVIDENCE.md for the measured before/after.
     hpRegen:(ob.regenMask&1)?0:Math.max(0,(Math.max(1.2,Math.round(baseHp*FIELD_HP_REGEN_PER_SECOND*100)/100)+(cardSignature.hpRegen||0))*(1+(ob.hpRegenPct||0)/100)),
     skillPower:learnedSkillPower(c),
-    healingMultiplier:1 + setBonus('healPct') / 100,
+    healingMultiplier:1 + (setBonus('healPct') + album.healing) / 100,
     hp:baseHp,
     // Raw formula inputs versus character-sheet attack in actual damage units.
     atk, def, matk, mdef,
@@ -804,8 +823,13 @@ export function advanceExpeditionGoals(s) {
 export const autoGearPlan = (state,character) => previewAutoGear(state,character,
   {canEquipGear,stats,refineBonuses,activeGearSets,activeCardCombos});
 export function command(s, cmd) {
-  const result = applyCommand(s, cmd);
-  if (result === null) advanceExpeditionGoals(s);
+  syncCardAlbum(s);
+  const isAlbum=['album-deposit','album-withdraw','album-assign','album-unassign','album-deploy'].includes(cmd.type);
+  const result = isAlbum ? applyAlbumCommand(s, cmd) : applyCommand(s, cmd);
+  if (result === null) {
+    syncCardAlbum(s);
+    advanceExpeditionGoals(s);
+  }
   return result;
 }
 // Merchant price. The client price is the base, but dozens of endgame pieces are listed
@@ -829,6 +853,19 @@ export function forgePrice(s, item) {
   return Math.ceil(FORGE[item].zeny * (s.characters.some(c => combatJob(c.job) === 'blacksmith' && !c.mapId && c.hp > 0) ? 0.5 : 1));
 }
 function applyCommand(s, cmd) {
+  if (cmd.type === 'card-upgrade') {
+    const {card, stars} = cmd;
+    if (!Object.hasOwn(CARDS,card)) return 'Choose a card to upgrade.';
+    const quote = cardUpgradeQuote(s.inventory,card,stars);
+    if (!quote) return 'Choose a card below the maximum star rank.';
+    if (cmd.confirm !== true) return 'Review and confirm the card upgrade first.';
+    if (!quote.ready) return `Upgrade needs a loose ${cardStarLabel(stars)} copy and ${quote.cost} extra 0★ duplicate${quote.cost === 1 ? '' : 's'}.`;
+    addLooseCard(s.inventory,card,stars,-1);
+    addLooseCard(s.inventory,card,0,-quote.cost);
+    addLooseCard(s.inventory,card,quote.next);
+    log(s,`Upgraded ${CARDS[card].name} to ${cardStarLabel(quote.next)}.`);
+    return null;
+  }
   if(cmd.type==='wardrobe-hair')return setWardrobeHair(s,cmd,job=>JOBS[job]?.native);
   if (cmd.type === 'mvp-move' || cmd.type === 'mvp-hold') return queueMvpCounter(s,cmd);
   if(cmd.type==='manual-hotbar-slot')return setManualHotbarSlot(s,cmd);
@@ -1064,6 +1101,7 @@ function applyCommand(s, cmd) {
     const instance = s.inventory.gearItems[index], price = sellPrice(instance.itemId);
     if (equippedGearIds(s).has(instance.uid)) return 'Equipped items cannot be sold.';
     if (gearSaleLocked(instance)) return 'Unlock that equipment before selling it.';
+    if (instance.cardStars?.some(Boolean) && cmd.confirmLoss !== true) return 'Confirm the sale of equipment that has an upgraded card.';
     if (s.inventory.zeny + price > MAX_TRADE_BALANCE) return 'That sale would exceed the Zeny limit.';
     ensureRecords(s);
     s.inventory.gearItems.splice(index, 1); refreshGearCounts(s);
@@ -1249,21 +1287,30 @@ function applyCommand(s, cmd) {
     if (selected.length !== 1 || !Object.hasOwn(EQUIPMENT, cmd.item)) return 'Choose one character and an item.';
     const c = selected[0];
     if (c.mapId) return 'Change equipment at camp.';
-    const card = cmd.card ?? null;
+    const card = cmd.card ?? null, cardStars = cmd.cardStars ?? 0;
+    if (!validCardStars(cardStars) || (!card && cardStars)) return 'Unknown card star rank.';
     if (card !== null && (!Object.hasOwn(CARDS, card) || cmd.item === 'training')) return 'Unknown socketed item.';
     const rank = cmd.rank === undefined ? 0 : cmd.rank;
     if (!Number.isInteger(rank) || rank < 0 || rank >= REFINEMENT.length || (rank && cmd.item === 'training')) return 'Invalid refinement rank.';
-    if (c.equipment === cmd.item && (c.card || null) === card && (c.refine || 0) === rank) return null;
-    const stock = card || rank ? s.inventory.socketed : s.inventory.equipment;
-    const key = gearKey(cmd.item,card,rank);
+    if (c.equipment === cmd.item && (c.card || null) === card && (c.cardStars || 0) === cardStars && (c.refine || 0) === rank) return null;
+    const stock = cardStars ? s.inventory.rankedSocketed || {} : card || rank ? s.inventory.socketed : s.inventory.equipment;
+    const key = gearKey(cmd.item,card,rank,cardStars);
     if (cmd.item !== 'training' && !(stock[key] > 0)) return 'That item is not in storage.';
     if (c.equipment !== 'training') {
-      const oldStock = c.card || c.refine ? s.inventory.socketed : s.inventory.equipment;
-      const oldKey = gearKey(c.equipment,c.card,c.refine);
+      const oldStock = c.cardStars ? (s.inventory.rankedSocketed ||= {}) : c.card || c.refine ? s.inventory.socketed : s.inventory.equipment;
+      const oldKey = gearKey(c.equipment,c.card,c.refine,c.cardStars);
       oldStock[oldKey] = (oldStock[oldKey] || 0) + 1;
     }
-    if (cmd.item !== 'training') stock[key]--;
-    c.equipment = cmd.item; c.card = card; c.refine = rank; c.hp = Math.min(c.hp, stats(c).hp); return null;
+    if (cmd.item !== 'training') {
+      stock[key]--;
+      if (cardStars && stock[key] === 0) {
+        delete stock[key];
+        if (!Object.keys(stock).length) delete s.inventory.rankedSocketed;
+      }
+    }
+    c.equipment = cmd.item; c.card = card; c.refine = rank;
+    if (cardStars) c.cardStars = cardStars; else delete c.cardStars;
+    const max = stats(c); c.hp = Math.min(c.hp,max.hp); c.sp = Math.min(c.sp,max.sp); return null;
   }
   if (cmd.type === 'refine') {
     const c = selected[0], rank = (c.refine || 0) + 1, cost = REFINEMENT[rank];
@@ -1318,16 +1365,21 @@ function applyCommand(s, cmd) {
     const instance = Object.values(selected[0].gear || {}).find(item=>item.uid === cmd.uid);
     const item = itemOfInstance(instance);
     if (!item?.slots) return 'Equip an item with card sockets first.';
-    const cards = instance.cards || [];
+    const cards = instance.cards || [], ranks = instance.cardStars || cards.map(() => 0);
+    const stars = cmd.cardStars ?? 0;
+    if (!validCardStars(stars)) return 'Unknown card star rank.';
     if (cmd.card === null) {
       if (!Number.isInteger(cmd.index) || cmd.index < 0 || cmd.index >= cards.length) return 'Choose a socketed card.';
-      const [removed] = cards.splice(cmd.index,1);
-      s.inventory.cards[removed] = (s.inventory.cards[removed] || 0) + 1;
+      const [removed] = cards.splice(cmd.index,1), [removedStars] = ranks.splice(cmd.index,1);
+      addLooseCard(s.inventory,removed,removedStars);
     } else {
-      if (!Object.hasOwn(CARDS,cmd.card) || !s.inventory.cards[cmd.card] || cards.length >= item.slots) return 'A loose card and an open socket are required.';
-      s.inventory.cards[cmd.card]--; cards.push(cmd.card);
+      if (!Object.hasOwn(CARDS,cmd.card) || !looseCardCount(s.inventory,cmd.card,stars) || cards.length >= item.slots) return 'A loose card and an open socket are required.';
+      addLooseCard(s.inventory,cmd.card,stars,-1); cards.push(cmd.card); ranks.push(stars);
     }
     instance.cards = cards;
+    if (ranks.some(Boolean)) instance.cardStars = ranks; else delete instance.cardStars;
+    const c = selected[0], max = stats(c);
+    c.hp = Math.min(c.hp,max.hp); c.sp = Math.min(c.sp,max.sp);
     return null;
   }
   if (cmd.type === 'refine-gear') {
@@ -1344,7 +1396,7 @@ function applyCommand(s, cmd) {
     if(random(s)*100<chance){instance.refine++;log(s,`${c.name} refined ${item.name} to +${instance.refine} (${chance}% chance).`);}
     else if(instance.refine>=10&&random(s)>=0.2){const previous=instance.refine;instance.refine=Math.max(0,instance.refine-3);log(s,`Refining failed. ${item.name} fell from +${previous} to +${instance.refine}.`);}
     else {
-      for (const card of instance.cards || []) s.inventory.cards[card] = (s.inventory.cards[card] || 0) + 1;
+      (instance.cards || []).forEach((card,index) => addLooseCard(s.inventory,card,instance.cardStars?.[index] || 0));
       if (bagIndex >= 0) s.inventory.gearItems.splice(bagIndex,1);
       else delete c.gear[worn];
       returnInvalidOffhand(s,c);
@@ -1606,13 +1658,17 @@ function applyCommand(s, cmd) {
     log(s, `${c.name} trained +${totalRaises} base stats (${totalCost} status pts).`); return null;
   }
   if (cmd.type === 'socket') {
-    const c = selected[0], card = cmd.card;
+    const c = selected[0], card = cmd.card, stars = cmd.cardStars ?? 0;
     if (selected.length !== 1 || c.mapId || c.equipment === 'training') return 'Equip a field armament or insignia at camp.';
-    if (card !== null && (!Object.hasOwn(CARDS, card) || !(s.inventory.cards[card] > 0))) return 'That card is unavailable.';
-    if (card === (c.card || null)) return 'Socket already has that configuration.';
-    if (c.card) s.inventory.cards[c.card] = (s.inventory.cards[c.card] || 0) + 1;
-    if (card) s.inventory.cards[card]--;
-    c.card = card; return null;
+    if (!validCardStars(stars) || (!card && stars)) return 'Unknown card star rank.';
+    if (card !== null && (!Object.hasOwn(CARDS,card) || !looseCardCount(s.inventory,card,stars))) return 'That card is unavailable.';
+    if (card === (c.card || null) && stars === (c.cardStars || 0)) return 'Socket already has that configuration.';
+    if (c.card) addLooseCard(s.inventory,c.card,c.cardStars || 0);
+    if (card) addLooseCard(s.inventory,card,stars,-1);
+    c.card = card;
+    if (stars) c.cardStars = stars; else delete c.cardStars;
+    const max = stats(c); c.hp = Math.min(c.hp,max.hp); c.sp = Math.min(c.sp,max.sp);
+    return null;
   }
   if (cmd.type === 'tactic') {
     if (!Object.hasOwn(TACTICS, cmd.tactic)) return 'Unknown tactic.';
@@ -2322,7 +2378,7 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
 function applyCardOnHit(s,c,m,profile,when){
   if(m.isFieldMvp||MAPS[m.mapId]?.boss||m.isMiniBoss)return;
   for(const {kind,args:[a,b,z]} of profile.rules){
-    if(when==='hit'&&kind==='proc.onHitChance1000'&&a==='PR_GLORIA'&&random(s)<.05){
+    if(when==='hit'&&kind==='proc.onHitChance1000'&&a==='PR_GLORIA'&&random(s)<Math.min(.12,z/1000)){
       startCooldown(c,CARD_GLORIA_TIMER,5);
       committedCast(s,c,'Gloria','gloria',c);
     }
@@ -2830,7 +2886,7 @@ function pulseEpiclesis(s,c,dt){
 }
 
 // One cast of one skill, whatever its shape. Returns true when something landed.
-const effectiveSkillCost=(c,def,rank)=>def.shape==='revive'?skillCost(def,rank):cardSpCost(cardBattleEffects(wornCards(c)),skillCost(def,rank));
+const effectiveSkillCost=(c,def,rank)=>def.shape==='revive'?skillCost(def,rank):cardSpCost(cardBattleEffects(wornCards(c),highestCardStars(c)),skillCost(def,rank));
 
 function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride = null, direct = null) {
   if (!expandedWeaponReady(def,expandedWeaponKinds(c,GEAR_ITEMS)))return false;
@@ -3697,10 +3753,10 @@ function tickMonster(s, map, m, dt) {
       if(target.hp>0&&m.hp>0&&fieldMvpAllows(m,target)){applyCardOnHit(s,target,m,dst.ordinary,'hit');}
       if(target.hp>0 && m.hp>0 && fieldMvpAllows(m,target)){
         if(dst.cardPlaystyles.orcLordBoss&&!profile.ranged){
-          const reflected=Math.floor(hit*.2);
+          const reflected=Math.floor(hit*.2*dst.cardPlaystyles.orcLordBoss);
           if(reflected>0){recordContribution(m,target);m.hp-=reflected;effect(s,m.mapId,m.x,m.y,String(reflected),'skill-hit');if(m.hp<=0)kill(s,m,target);}
         }
-        if(m.hp>0&&dst.cardPlaystyles.darkLord&&!onCooldown(target,CARD_PROC_TIMER)&&random(s)<.1){
+        if(m.hp>0&&dst.cardPlaystyles.darkLord&&!onCooldown(target,CARD_PROC_TIMER)&&random(s)<.1*dst.cardPlaystyles.darkLord){
           startCooldown(target,CARD_PROC_TIMER,8);
           committedCast(s,target,'Meteor Storm','meteor',m);
           const victims=map.monsters.filter(v=>v.hp>0&&fieldMvpAllows(v,target)&&distance(m,v)<=2.5&&sameFloorRoom(m.mapId,m,v)&&clearFloorLine(m.mapId,m,v)).slice(0,4);
@@ -4153,6 +4209,7 @@ function suspendBossExpeditions(s) {
   for (const [id, map] of Object.entries(MAPS)) if (map.boss) suspendDedicatedBoss(s, id);
 }
 export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, effects = true, idleMaps = null } = {}) {
+  syncCardAlbum(s);
   const suspendCombat = offline || activeTabCatchup;
   prepareFieldMvpRollout(s, suspendCombat);
   prepareFieldMvps(s, suspendCombat);

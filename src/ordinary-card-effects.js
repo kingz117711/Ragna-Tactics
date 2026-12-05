@@ -1,3 +1,4 @@
+import {scaledCardEffect} from './card-stars.js';
 import TABLE from './regular-cards-runtime.json' with {type:'json'};
 export const ORDINARY_DAMAGE_CAP_PCT=35;
 export const ORDINARY_RESISTANCE_CAP_PCT=55;
@@ -17,11 +18,11 @@ const flatRules={
 const statDisplay={healPct:'% ally healing',travelPct:'% return-to-camp cast time',movingGuardPct:'% less damage while moving without a target',followUpPct:'% chance of a follow-up normal strike',guardChance:'% chance to guard an ordinary physical strike',str:'STR',agi:'AGI',vit:'VIT',int:'INT',dex:'DEX',luk:'LUK',atk:'ATK',matk:'MATK',def:'DEF',mdef:'MDEF',hp:'Max HP',sp:'Max SP',hitScore:'HIT',fleeScore:'FLEE',perfectDodge:'Perfect Dodge',critPct:'% crit chance',hpPct:'% Max HP',spPct:'% Max SP',speedPct:'% attack speed',critDamagePct:'% crit damage',hpRegenPct:'% HP recovery',spRegenPct:'% SP recovery',matkPct:'% MATK',castPct:'% cast time',killHp:' HP on kill'};
 export const normalIds=()=>Object.keys(TABLE.cards??TABLE);
 const cardRow=id=>(TABLE.cards??TABLE)[id];
-const cardsIn=c=>[...Object.values(c.gear||{}).flatMap(g=>(g?.cards||[]).map(id=>[id,g.refine||0])),...(c.card?[[c.card,0]]:[])];
+const cardsIn=c=>[...Object.values(c.gear||{}).flatMap(g=>(g?.cards||[]).map((id,index)=>[id,g.refine||0,g.cardStars?.[index]||0])),...(c.card?[[c.card,0,c.cardStars||0]]:[])];
 const matchedRefine=(r,ref)=>r.conditional?.minRefine!=null?ref>=r.conditional.minRefine:r.conditional?.maxRefine!=null?ref<=r.conditional.maxRefine:true;
 const jobFamilies={thief:['thief','assassin','assassinCross','guillotineCross','rogue','stalker','shadowChaser'],mage:['mage','wizard','highWizard','warlock','sage','scholar','sorcerer'],swordsman:['swordsman','knight','lordKnight','runeKnight','crusader','paladin','royalGuard']};
-function specialStats(id,ref,c,s){
- const add=(k,n)=>{if(n)s[k]=(s[k]||0)+n;};
+function specialStats(id,ref,c,s,stars){
+ const add=(k,n)=>{if(n)s[k]=(s[k]||0)+scaledCardEffect(n,stars);};
  const job=Object.keys(jobFamilies).find(k=>jobFamilies[k].includes(c.job));
  if(id==='nineTail'){add('agi',2);if(ref>=9)add('fleeScore',20);}
  if(id==='kapha'&&ref<6)add('mdef',8);
@@ -39,23 +40,36 @@ function specialStats(id,ref,c,s){
  if(id==='seyren')add('str',ref-6);
  if(id==='kathryne'){add('castPct',-ref);if(ref>=9)add('matkPct',2);}
 }
+// Scale only numeric magnitudes in explicitly supported runtime actions.
+// Do not scale IDs, refine gates, skill levels or economy/drop tables.
+function rankedRule(r,stars){
+ const args=r.args;
+ const pos=/^(target\.|incoming\.|skill\.damagePctById|items\.healPctByItem|onKill\.spByRace)/.test(r.kind)?1
+   : /^status\./.test(r.kind)?1
+   : /^proc\./.test(r.kind)?2
+   : ['rates.rangedPhysicalDamagePct','rates.incomingRangedPhysicalResistancePct'].includes(r.kind)?0
+   : r.kind==='rates.variableCastTimePct'&&args.length===2?1:-1;
+ if(pos<0||!Number.isFinite(args[pos]))return r;
+ return {...r,args:args.map((v,i)=>i===pos?scaledCardEffect(v,stars):v)};
+}
+const scaledFlat=(field,a,stars)=>scaledCardEffect(field==='hp'?Math.round(a*.22):field==='sp'?Math.round(a*.55):field==='killHp'?Math.round(a*.30):a,stars);
 export function ordinaryCardProfile(c){
  const entries=cardsIn(c).filter(([id])=>cardRow(id));
  if(!entries.length)return empty;
  const key=[c.job,c.attributes?.vit||0,c.attributes?.int||0,c.attributes?.dex||0,...entries.map(x=>x.join(':')).sort()].join('/');
  if(cache.has(key))return cache.get(key);
  const stats={},rules=[];
- for(const [id,refine] of entries){
-   specialStats(id,refine,c,stats);
-   if(id==='rybio')rules.push({kind:'status.onHitChance10000',args:['Eff_Stun',(c.attributes?.dex||0)>=77?900:300]});
+ for(const [id,refine,stars] of entries){
+   specialStats(id,refine,c,stats,stars);
+   if(id==='rybio')rules.push({kind:'status.onHitChance10000',args:['Eff_Stun',scaledCardEffect((c.attributes?.dex||0)>=77?900:300,stars)]});
    for(const r of (cardRow(id).rules||[])){
      if(!matchedRefine(r,refine))continue;
      const [a,b]=r.args, field=flatRules[r.kind];
      if(field&&r.args.length===1&&Number.isFinite(a)){
-      const value=field==='hp'?Math.round(a*.22):field==='sp'?Math.round(a*.55):field==='killHp'?Math.round(a*.30):a;
+      const value=field==='regenMask'||field==='noCastCancel'||field==='killZeny'?a:scaledFlat(field,a,stars);
       if(field==='regenMask')stats[field]=(stats[field]||0)|value;
       else stats[field]=(stats[field]||0)+value;
-     }else rules.push(r);
+     }else rules.push(rankedRule(r,stars));
    }
  }
  if(cache.size>=512)cache.delete(cache.keys().next().value);
@@ -105,14 +119,37 @@ const upper=x=>typeof x==='string'?x.charAt(0).toUpperCase()+x.slice(1):String(x
 const inactiveMonsterTargets={1266:'Aster',1285:'Archer Guardian',1286:'Knight Guardian',1287:'Soldier Guardian',1899:'Sword Guardian',1900:'Archer Guardian'};
 const playerOnlyTarget=x=>x==='playerhuman'||x==='playerdoram';
 const skillLabel=id=>cardSkillId(id).split('_').map(upper).join(' ');
-export function ordinaryCardDetail(id){
+function rankedSpecialNotes(id,stars,fallback){
+ if(stars===undefined)return fallback;
+ const v=n=>String(scaledCardEffect(n,stars));
+ switch(id){
+  case 'nineTail':return [`+${v(2)} AGI; +${v(20)} FLEE at refine +9 and above.`];
+  case 'kapha':return [`+${v(8)} MDEF below refine +6.`];
+  case 'arclouse':return [`+${v(2)} DEF and +${v(3)} MDEF below refine +6.`];
+  case 'wildRose':return [`+${v(1)} AGI; Thief jobs also gain +${v(5)} Perfect Dodge.`];
+  case 'kingDramoh':return [`+${v(2)} STR; Swordsman jobs also gain +${v(1)} STR per three refine levels.`];
+  case 'mobster':return [`+${v(15)}% crit damage; Thief jobs also gain +${v(4)} points of crit chance.`];
+  case 'chungE':return [`LUK changes by (refine minus 5) × ${v(1)}; +${v(1)} point of crit chance per refine, up to +${v(10)} points.`];
+  case 'rybio':return [`${v(3)}% chance to stun an ordinary attacker; ${v(9)}% with at least 77 invested DEX.`];
+  case 'cendrawasih':return [`+${v(2)} INT; Mage jobs also gain +${v(1)} INT per three refine levels.`];
+  case 'acidus':return [`At refine +4 or below: +${v(8)}% Max HP and SP, +${v(5)}% natural recovery. Otherwise +${v(4)}% Max HP and SP.`];
+  case 'dameSentinel':return [`+${v(1)} DEX per 18 invested VIT.`];
+  case 'desperoThanatos':return [`INT changes by (refine minus 6) × ${v(1)}.`];
+  case 'odiumThanatos':return [`AGI changes by (refine minus 5) × ${v(1)}.`];
+  case 'egni':return [`+${v(1)} STR per 18 invested INT.`];
+  case 'seyren':return [`STR changes by (refine minus 6) × ${v(1)}.`];
+  case 'kathryne':return [`Casting time falls by ${v(1)}% per refine. At +9 and above, gain +${v(2)}% MATK.`];
+  default:return fallback;
+ }
+}
+export function ordinaryCardDetail(id,stars=undefined){
  const row=cardRow(id);if(!row)return null;
  const recognized=[],drops=new Map();
- for(const {kind,args:[a,b,c]} of row.rules||[]){
+ for(const {kind,args:[a,b,c]} of (row.rules||[]).map(r=>(stars===undefined?r:rankedRule(r,stars)))){
   const raw=cleanEnum(a), x=upper(raw);
   if(playerOnlyTarget(raw))continue;
   if(kind==='incoming.monsterDefenseBonusById')continue;
-  if(statDisplay[flatRules[kind]]&&b===undefined){const label=statDisplay[flatRules[kind]],shown=flatRules[kind]==='hp'?Math.round(a*.22):flatRules[kind]==='sp'?Math.round(a*.55):flatRules[kind]==='killHp'?Math.round(a*.3):a;recognized.push(signed(shown)+(label.startsWith('%')?label:' '+label));}
+  if(statDisplay[flatRules[kind]]&&b===undefined){const label=statDisplay[flatRules[kind]],shown=stars===undefined?(flatRules[kind]==='hp'?Math.round(a*.22):flatRules[kind]==='sp'?Math.round(a*.55):flatRules[kind]==='killHp'?Math.round(a*.3):a):scaledFlat(flatRules[kind],a,stars);recognized.push(signed(shown)+(label.startsWith('%')?label:' '+label));}
   else if(kind==='rates.rangedPhysicalDamagePct')recognized.push(signed(a)+'% ranged physical damage');
   else if(kind==='rates.incomingRangedPhysicalResistancePct')recognized.push(signed(a)+'% ranged resistance');
   else if(kind==='armorElement')recognized.push(x+' armor: elemental resistance and weakness');
@@ -126,7 +163,7 @@ export function ordinaryCardDetail(id){
   else if(kind==='status.onHitChance10000'&&nativeCardStatus(a))recognized.push(Math.min(12,b/100)+'% chance to inflict '+x.toLowerCase()+' when struck');
   else if((kind==='proc.onAttackChance1000'||kind==='proc.onHitChance1000')&&cardSkillId(a))recognized.push(Math.min(12,c/10)+'% chance to trigger '+skillLabel(a)+(kind==='proc.onAttackChance1000'?' on a landed normal attack against an ordinary monster':' when hit by an ordinary monster')+' (5s cooldown)');
   else if(kind==='items.healPctByItem'&&a===501)recognized.push(signed(b)+'% Red Potion healing');
-  else if(kind==='proc.onHitChance1000'&&a==='PR_GLORIA')recognized.push('5% chance on being hit to gain +6% crit chance for 5s');
+  else if(kind==='proc.onHitChance1000'&&a==='PR_GLORIA')recognized.push(Math.min(12,c/10)+'% chance on being hit to gain +6% crit chance for 5s');
   else if(kind==='onKill.itemDrop'){
    const reward=a===644?'25 Zeny':a>=12000||a===532?'a Blue Potion':'a Red Potion';
    const label=(c===undefined?b:c)/100+'% chance per roll to find '+reward+' on '+(c===undefined?'ordinary defeats':upper(cleanEnum(b))+' defeats');
@@ -143,5 +180,5 @@ export function ordinaryCardDetail(id){
   const names=[...new Set(defenses.map(r=>inactiveMonsterTargets[r.args[0]]||'its designated target'))];
   recognized.push(signed(defenses[0].args[1])+'% resistance against '+names.join(', ')+' (not currently in Ragna Tactics)');
  }
- return {effect:[...recognized,...(row.appliedNotes||[])].join(' · '),native:row.semantic||row.summary||row.nativeText||'',slot:row.nativeSlot,unsupported:row.unmapped||[]};
+ return {effect:[...recognized,...rankedSpecialNotes(id,stars,row.appliedNotes||[])].join(' · '),native:row.semantic||row.summary||row.nativeText||'',slot:row.nativeSlot,unsupported:row.unmapped||[]};
 }
