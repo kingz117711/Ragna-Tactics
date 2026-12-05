@@ -8,6 +8,7 @@ import { createAccountSocial } from './account-social.js';
 import { createWorldFeed, WORLD_SCROLLBACK } from './world-chat.js';
 import {createCloudSaveGuard,farmProgressKey,savedProgressKey} from './cloud-save-progress.js';
 import {createManualHotbar} from './manual-hotbar-ui.js';
+import { collectGearWorkbench, gearCopyCount, GEAR_GROUPS_PER_PAGE, GEAR_ROLLS_PER_PAGE, invalidateGearWorkbench, newGearFilters } from './gear-workbench.js';
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
@@ -33,7 +34,7 @@ import { pickPlayerSave, acceptCloudCheckpoint, checkpointDiverged, rememberClou
   checkpointLineageKey, cloudLoadWithoutBrowserWrite, planCloudSaveRetry, holdUnconfirmedExit, clearUnconfirmedExit, unconfirmedExitHeld, retainUnconfirmedLocal, reconcileUnconfirmedExit } from './player-save.js';
 import { accountCacheRealm } from './account-config.js';
 import { mountGmConsole, gmActionFor } from './gm-console.js';
-import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateDialogClose, animateHubSection, animateTabChange } from './ui-motion.js';
+import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateDialogClose, animateHubSection, animateTabChange, prefersReducedMotion } from './ui-motion.js';
 
 const $ = id => document.getElementById(id);
 const mapMusicRoot = $('map-music'), mapMusicHome = mapMusicRoot?.parentElement;
@@ -82,6 +83,7 @@ radiusControl.value = String(DEFAULT_HUNT_RADIUS);
 let pendingJob = null, statDraft = {};
 let workspacePage = 'overview', workspaceSlot = 'weapon', workspaceOpen = false, inspectedId;
 let selectedComboSlot = null, selectedBuffSlot = null, gearBagMode = 'slot', skillFilterMode = 'all';
+let workspaceGearFilters=newGearFilters(), workspaceTabEpoch=0;
 let multiSelect = false, tacticsExpanded = false, goalsExpanded = false, commandTab = 'orders';
 let bagSlotFilter = 'all', currentHubTab = null;
 let guideElementFilter = 'all', guideSearchQuery = '', codexSection = 'all';
@@ -336,6 +338,7 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   // deliberately distinct from the button press animation.
   if (cmd.point && ['move', 'rally', 'mvp-move'].includes(cmd.type)) renderer.pulseOrder(cmd.mapId || renderer.mapId, cmd.point, cmd.type==='mvp-move'?'move':cmd.type);
   if (close) closeModal();
+  if (/^(gear-|refine-gear)/.test(cmd.type)) invalidateGearWorkbench();
   if (!quiet) toast({ party: 'Party formed. Deploy it as one group from the Party section.', 'party-join': 'Adventurers joined the party.', disband: 'Party disbanded.', 'potion-buy': 'Red Potions bought.', split: 'Selected adventurers are now independent.', resume: 'Farming assignments resumed.', hold: 'Holding position. Nearby enemies will be engaged.', retreat: 'Returning to camp — casting for 3 seconds. Move to cancel.', recover: 'Rested and ready for the next expedition.', promote: 'Job advancement complete. Your adventurer is ready for a new path.', recruit: 'A new Novice joined your roster.' }[cmd.type] || 'Orders received.');
   persist(); renderUI(); renderWorkspace(); return true;
 }
@@ -1650,11 +1653,12 @@ function setWorkspace(open) {
   if(open)manualHotbar.cancel();
   const panel = $('adventurer-panel');
   const wasOpen = workspaceOpen;
+  if(!open)workspaceTabEpoch++;
   workspaceOpen = open;
   if (open) {
     delete panel.dataset.closing;
     panel.style.pointerEvents = '';
-    panel.hidden = false;
+    if(wasOpen)panel.hidden = false;
     const c = selectedCharacters()[0];
     if (selected.size !== 1) setSelection(c?.id || state.characters[0].id);
     renderWorkspace();
@@ -1688,26 +1692,69 @@ function workshopStats(before, after) {
   }
   return parts.join('') || '<span>No change in primary combat stats</span>';
 }
-function gearTileCard(c, before, instance, targetSlot, useWorkspaceEquip = false) {
-  const base = GEAR_ITEMS[instance.itemId];
-  const icon = gearIconPath(base);
-  const deltaMarkup = workshopStats(before, stats({ ...c, gear: { ...c.gear, [targetSlot]: instance } }));
-  const attr = useWorkspaceEquip
-    ? `data-workspace-equip="${esc(instance.uid)}" data-equip-slot="${esc(targetSlot)}"`
-    : `data-equip-any="${esc(instance.uid)}" data-equip-slot="${esc(targetSlot)}"`;
-  return `<article class="gear-tile-card">
-    <div class="gear-tile-top">
-      ${icon ? `<img class="gear-icon gear-icon-lg" src="${esc(icon)}" alt="" width="28" height="28">` : '<span class="gear-icon-placeholder"></span>'}
-      <div class="gear-tile-copy">
-        <strong>${esc(gearInstanceTitle(instance))}</strong>
-        <small>${esc((targetSlot===OFFHAND_DAGGER_SLOT?OFFHAND_DAGGER_LABEL:GEAR_SLOTS[targetSlot]))} · ${esc(gearCompactSummary(base))}${gearAffixText(instance) ? ` · ${esc(gearAffixText(instance))}` : ''}</small>
-      </div>
+function gearWorkbenchIcon(item) {
+  const src=gearIconPath(item);
+  return src?`<img class="gear-icon" src="${esc(src)}" width="26" height="26" alt="" loading="lazy">`:'<span class="gear-workbench-placeholder" aria-hidden="true"></span>';
+}
+const cleanGearName=(item,instance)=>item?`${instance?.refine?'+'+instance.refine+' ':''}${item.name}`:'Empty';
+const gearSlotLabel=(slot)=>slot===OFFHAND_DAGGER_SLOT?OFFHAND_DAGGER_LABEL:GEAR_SLOTS[slot]||'Equipment';
+function gearWorkbenchPager(key,title,page,total,size) {
+  if(total<=size)return '';
+  const pages=Math.ceil(total/size);
+  return `<nav class="gear-workbench-pager" aria-label="${title}"><button type="button" data-gear-page="${key}" data-step="-1" ${page===0?'disabled':''}>Previous</button><small>${title} ${page*size+1}–${Math.min((page+1)*size,total)} of ${total}</small><button type="button" data-gear-page="${key}" data-step="1" ${page>=pages-1?'disabled':''}>Next</button></nav>`;
+}
+function gearWorkbenchComparison(c, before, selected) {
+  if(!selected)return '';
+  const {item,instance,target}=selected;
+  const currently=c.gear?.[target], oldItem=gearItemFor(currently);
+  const gear={...c.gear,[target]:instance};
+  if(target==='shield'||(target==='weapon'&&!isDaggerGear(item)))delete gear.offhand;
+  const after=stats({...c,gear});
+  const sets=gearSetLines(item);
+  const cards=instance.cards||[];
+  return `<section class="gear-workbench-compare" aria-label="Compare selected equipment">
+    <div class="gear-compare-head"><span class="eyebrow">Compare · ${esc(gearSlotLabel(target))}</span>
+    <button class="primary" type="button" data-workspace-equip="${esc(instance.uid)}" data-equip-slot="${esc(target)}" ${c.mapId||c.status==='down'?'disabled':''}>${c.mapId?'Equip at camp':c.status==='down'?'Revive to equip':'Equip selected'}</button></div>
+    <div class="gear-compare-pair"><div><small>Equipped</small><strong>${esc(cleanGearName(oldItem,currently))}</strong></div><div><small>Selected</small><strong>${esc(cleanGearName(item,instance))}</strong></div></div>
+    <div class="gear-delta">${workshopStats(before,after)}</div>
+    <small class="gear-workbench-muted">${cards.length}/${item.slots||0} card slots used${cards.length?' · '+cards.map(id=>esc(CARDS[id]?.name||id)).join(', '):''}</small>${sets?`<details class="gear-compare-sets"><summary>Selected item set details</summary>${sets}</details>`:''}
+  </section>`;
+}
+function gearWorkbenchMarkup(c,before,view) {
+  const {groups,open,rolls,selection,unavailable}=view;
+  const label=gearSlotLabel(workspaceSlot);
+  const role=view.build?.name||JOBS[c.job].name;
+  const groupHead=g=>`${gearWorkbenchIcon(g.item)}<span><strong>${esc(g.item.name)}</strong><small>${esc(gearSlotLabel(g.target))}${g.item.kind?' · '+esc(g.item.kind):''}</small></span><b>${gearCopyCount(g.rows.length)}</b>`;
+  const roll=(row,index)=>{
+    const {instance,item,chips}=row;
+    return `<button type="button" class="gear-workbench-roll" data-gear-roll="${esc(instance.uid)}" aria-pressed="${selection?.instance.uid===instance.uid}">
+      <span><strong>${instance.refine?'+'+instance.refine+' · ':''}Roll ${view.rollPage*GEAR_ROLLS_PER_PAGE+index+1}</strong><small>${(instance.cards||[]).length}/${item.slots||0} card slots used</small></span>
+      <span class="gear-workbench-chips">${chips.length?chips.map(chip=>`<i>${esc(chip)}</i>`).join(''):'<small>Base stats</small>'}</span></button>`;
+  };
+  const rendered=groups.map(g=>`<section class="gear-workbench-group">
+    <button type="button" class="gear-workbench-group-head" data-gear-group="${esc(g.key)}" aria-expanded="${g===open}">${groupHead(g)}<i aria-hidden="true">⌄</i></button>
+    ${g===open?`<div class="gear-workbench-rolls">${rolls.map(roll).join('')}</div>${gearWorkbenchPager('rollPage','Rolls',view.rollPage,g.rows.length,GEAR_ROLLS_PER_PAGE)}`:''}
+  </section>`).join('');
+  return `<section class="gear-workbench" aria-label="Equipment workbench">
+    <div class="gear-bag-toolbar"><div class="gear-bag-tabs" role="group" aria-label="Equipment scope">
+      <button type="button" class="gear-bag-tab" data-gear-bag-mode="slot" aria-pressed="${gearBagMode==='slot'}">${esc(label)}</button>
+      <button type="button" class="gear-bag-tab" data-gear-bag-mode="all" aria-pressed="${gearBagMode==='all'}">All gear</button>
+    </div><button type="button" class="text-button" data-workspace-detail="equipment">Relic &amp; Full Sheet ↗</button></div>
+    <div class="gear-workbench-searchbar">
+      <label>Search gear<input type="search" maxlength="90" id="workspace-gear-query" value="${esc(workspaceGearFilters.query)}" placeholder="Name, roll or card"></label>
+      <label>Item type<select id="workspace-gear-type"><option value="">Any type</option>${view.kinds.map(k=>`<option value="${esc(k)}" ${k===view.kind?'selected':''}>${esc(k)}</option>`).join('')}</select></label>
     </div>
-    <div class="gear-tile-foot">
-      <div class="gear-delta">${deltaMarkup}</div>
-      <button type="button" ${attr} ${c.mapId ? 'disabled' : ''}>Equip</button>
-    </div>
-  </article>`;
+    <small class="gear-workbench-muted" role="status">${view.count} matching · ${view.blockedCount} not wearable</small>
+    <small class="gear-workbench-muted">Best fit for ${esc(role)} first. Compatible weapons, useful stats and refinement rank higher. Expand an item to compare its rolls.</small>
+    ${gearWorkbenchComparison(c,before,selection)}
+    <div class="gear-workbench-groups">${rendered||'<p class="gear-empty-bag">No wearable matches for these filters.</p>'}</div>
+    ${gearWorkbenchPager('groupPage','Item groups',view.groupPage,view.groupCount,GEAR_GROUPS_PER_PAGE)}
+    ${view.blockedCount?`<section class="gear-workbench-blocked" aria-label="Gear this character cannot wear">
+      <h4>Not wearable · ${view.blockedCount}</h4>
+      ${unavailable.map(g=>`<div class="gear-workbench-blocked-row">${groupHead(g)}<small>${esc(g.rows[0].reason)}</small></div>`).join('')}
+      ${gearWorkbenchPager('blockedPage','Not wearable groups',view.blockedPage,view.blockedGroupCount,GEAR_GROUPS_PER_PAGE)}
+    </section>`:''}
+  </section>`;
 }
 
 function workspaceGear(c) {
@@ -1735,10 +1782,7 @@ function workspaceGear(c) {
     </figure>
     <div>${slots.slice(4).map(slotButton).join('')}</div></div>`;
 
-  const wearableAll = (state.inventory.gearItems || []).filter(instance => GEAR_ITEMS[instance.itemId] && canEquipGear(c.job, instance.itemId, c.level) && !Object.values(c.gear || {}).some(w => w?.uid === instance.uid));
-  const offhandMissingMain=workspaceSlot===OFFHAND_DAGGER_SLOT&&!canPairDagger(c,gearItemFor(c.gear?.weapon));
-  const candidates = offhandMissingMain?[]:wearableAll.filter(instance => gearFitsSlot(GEAR_ITEMS[instance.itemId], workspaceSlot));
-  const otherWearable = wearableAll.filter(instance => !gearFitsSlot(GEAR_ITEMS[instance.itemId], workspaceSlot));
+  const view=collectGearWorkbench(c,state.inventory.gearItems,{slot:workspaceSlot,scope:gearBagMode,...workspaceGearFilters});
 
   const capacity = currentItem ? currentItem.slots : 0;
   const cards = current?.cards || [];
@@ -1760,15 +1804,6 @@ function workspaceGear(c) {
     <div class="gear-inline-actions">${refineAction(current, Boolean(c.mapId))}<button type="button" data-workspace-unequip ${c.mapId ? 'disabled' : ''}>Unequip</button></div>
   </article>` : `<div class="gear-inspector-bar is-empty"><span><strong>${esc(characterGearSlots(c.job)[workspaceSlot])}</strong> · Empty slot</span>${workspaceSlot===OFFHAND_DAGGER_SLOT?'<small>Requires two daggers and no shield. The off-hand contributes half its weapon ATK.</small>':'<button type="button" data-workspace-shop>Buy at Merchant ↗</button>'}</div>`;
 
-  const showAll = gearBagMode === 'all' || (!candidates.length && otherWearable.length > 0);
-  const displayed = showAll
-    ? wearableAll.map(instance => {
-        const base = GEAR_ITEMS[instance.itemId];
-        const target = gearFitsSlot(base, workspaceSlot) ? workspaceSlot : (base.slot.startsWith('accessory') ? (!c.gear?.accessory1 ? 'accessory1' : !c.gear?.accessory2 ? 'accessory2' : base.slot) : base.slot);
-        return gearTileCard(c, before, instance, target, gearFitsSlot(base, workspaceSlot));
-      }).join('')
-    : candidates.map(instance => gearTileCard(c, before, instance, workspaceSlot, true)).join('');
-
   const activeSets = activeGearSets(c);
   const setBlock = gearSetSummary(c);
   const setDrawer = setBlock ? `<details class="gear-sets-drawer" ${activeSets.length ? 'open' : ''}><summary>Equipment Set Bonuses${activeSets.length ? ` · ${activeSets.length} active` : ''}</summary>${setBlock}</details>` : '';
@@ -1777,17 +1812,7 @@ function workspaceGear(c) {
     ${c.mapId ? '<p class="camp-notice">Return to camp to swap, refine, or socket equipment.</p>' : ''}
     ${equippedBar}
     ${socketControls}
-    <section class="workspace-equipment">
-      <div class="gear-bag-toolbar">
-        <div class="gear-bag-tabs" role="group" aria-label="Filter wearable bag equipment">
-          <button type="button" class="gear-bag-tab ${!showAll ? 'is-on' : ''}" data-gear-bag-mode="slot">${esc(characterGearSlots(c.job)[workspaceSlot])} (${candidates.length})</button>
-          <button type="button" class="gear-bag-tab ${showAll ? 'is-on' : ''}" data-gear-bag-mode="all">All Wearable (${wearableAll.length})</button>
-        </div>
-        <button type="button" class="text-button" data-workspace-detail="equipment">Relic &amp; Full Sheet ↗</button>
-      </div>
-      ${!candidates.length && gearBagMode === 'slot' && otherWearable.length ? `<p class="tiny muted gear-fallback-note">No ${esc(characterGearSlots(c.job)[workspaceSlot].toLowerCase())} in bag — showing ${otherWearable.length} wearable item${otherWearable.length === 1 ? '' : 's'} for other slots:</p>` : ''}
-      ${displayed ? `<div class="gear-bag-grid">${displayed}</div>` : `<p class="gear-empty-bag">No wearable gear in bag for ${esc(JOBS[c.job].name)} Lv.${c.level}. Visit the Camp Merchant or farm field drops.</p>`}
-    </section>
+    ${gearWorkbenchMarkup(c,before,view)}
     ${setDrawer}
   </div>`;
 }
@@ -2039,7 +2064,7 @@ function renderWorkspace() {
   if (!workspaceOpen) return;
   const c = selectedCharacters()[0];
   if (!c || selected.size !== 1) { setWorkspace(false); return; }
-  if (inspectedId !== c.id) { statDraft = {}; pendingJob = null; selectedComboSlot = null; selectedBuffSlot = null; inspectedId = c.id; $('workspace-content').scrollTop = 0; }
+  if (inspectedId !== c.id) { workspaceGearFilters=newGearFilters(); statDraft = {}; pendingJob = null; selectedComboSlot = null; selectedBuffSlot = null; inspectedId = c.id; $('workspace-content').scrollTop = 0; }
   if ($('workspace-switcher')) {
     html('workspace-switcher', state.characters.map(unit =>
       `<button type="button" class="workspace-hero-pill ${unit.id === c.id ? 'is-active' : ''}" data-workspace-hero="${unit.id}" aria-pressed="${unit.id === c.id}"><img src="${sprites.portrait(unit)}" alt="" width="20" height="20"><span>${esc(unit.name)}</span></button>`
@@ -3486,19 +3511,43 @@ document.addEventListener('click', event => {
       return;
     }
     if (data.workspacePage) {
-      const prevIdx = workspacePages.findIndex(([id]) => id === workspacePage);
-      const nextIdx = workspacePages.findIndex(([id]) => id === data.workspacePage);
-      workspacePage=data.workspacePage; selectedComboSlot=null; selectedBuffSlot=null; renderWorkspace(); $('workspace-content').scrollTop=0;
-      if (prevIdx !== nextIdx) animateTabChange($('workspace-content'), nextIdx > prevIdx ? 1 : -1);
-      $('workspace-tabs').querySelector('[aria-current]')?.focus({preventScroll:true});
+      const next=data.workspacePage, pane=$('workspace-content');
+      const prevIdx=workspacePages.findIndex(([id])=>id===workspacePage);
+      const nextIdx=workspacePages.findIndex(([id])=>id===next);
+      const direction=nextIdx>prevIdx?1:-1, epoch=++workspaceTabEpoch;
+      const change=()=>{
+        if(epoch!==workspaceTabEpoch||!workspaceOpen)return;
+        workspacePage=next; selectedComboSlot=null; selectedBuffSlot=null; renderWorkspace(); pane.scrollTop=0;
+        if(prevIdx!==nextIdx)animateTabChange(pane,direction);
+        $('workspace-tabs').querySelector('[aria-current]')?.focus({preventScroll:true});
+      };
+      if(next!==workspacePage&&(next==='gear'||workspacePage==='gear')&&!prefersReducedMotion()&&typeof pane.animate==='function'){
+        const leaving=pane.animate([{opacity:1,transform:'translate3d(0,0,0)'},{opacity:.18,transform:`translate3d(${-direction*8}px,0,0)`}],{duration:135,easing:'ease-in'});
+        leaving.finished.then(change,()=>{});
+      }else change();
     } else if (data.gearBagMode) {
-      gearBagMode = data.gearBagMode;
+      gearBagMode=data.gearBagMode; workspaceGearFilters=newGearFilters(); renderWorkspace();
+      $('workspace-content').querySelector('[data-gear-bag-mode][aria-pressed="true"]')?.focus({preventScroll:true});
+    } else if (data.gearGroup) {
+      workspaceGearFilters.open=ws.getAttribute('aria-expanded')==='true'?false:data.gearGroup; workspaceGearFilters.item=null; workspaceGearFilters.rollPage=0; renderWorkspace();
+      [...$('workspace-content').querySelectorAll('[data-gear-group]')].find(el=>el.dataset.gearGroup===data.gearGroup)?.focus({preventScroll:true});
+    } else if (data.gearRoll) {
+      workspaceGearFilters.item=data.gearRoll; renderWorkspace();
+      $('workspace-content').querySelector('[data-gear-roll][aria-pressed="true"]')?.focus({preventScroll:true});
+    } else if (data.gearPage) {
+      const key=data.gearPage;
+      if(!['groupPage','rollPage','blockedPage'].includes(key))return;
+      workspaceGearFilters[key]=Math.max(0,workspaceGearFilters[key]+Number(data.step));
+      if(key==='groupPage'){workspaceGearFilters.open=false;workspaceGearFilters.rollPage=0;}
+      if(key!=='blockedPage')workspaceGearFilters.item=null;
       renderWorkspace();
+      const controls=[...$('workspace-content').querySelectorAll('[data-gear-page]')].filter(el=>el.dataset.gearPage===key&&!el.disabled);
+      (controls.find(el=>el.dataset.step===data.step)||controls[0])?.focus({preventScroll:true});
     } else if (data.skillFilter) {
       skillFilterMode = data.skillFilter;
       renderWorkspace();
     } else if (data.workspaceSlot) {
-      workspaceSlot=data.workspaceSlot; gearBagMode='slot'; renderWorkspace();
+      workspaceSlot=data.workspaceSlot; gearBagMode='slot'; workspaceGearFilters=newGearFilters(); renderWorkspace();
       $('workspace-content').querySelector(`[data-workspace-slot="${workspaceSlot}"]`)?.focus({preventScroll:true});
     } else if ('workspaceUnequip' in data) issue({type:'gear-unequip',slot:workspaceSlot,ids:[c.id]},{quiet:true});
     else if (data.workspaceEquip) {
@@ -3907,6 +3956,10 @@ document.addEventListener('click', event => {
   if (modalAction === 'reset-confirm') { void resetLocalCheckpoint(); }
 });
 document.addEventListener('change', event => {
+  if(event.target.id==='workspace-gear-type') {
+    workspaceGearFilters={...newGearFilters(),query:workspaceGearFilters.query,kind:event.target.value}; renderWorkspace();
+    $('workspace-gear-type')?.focus({preventScroll:true});return;
+  }
   if (event.target.id === 'trade-in-slot') {
     tradeSlot = event.target.value; tradePage = 0; tradeConfirmUid = '';
     html('trade-in-results', tradeInResults()); return;
@@ -3953,6 +4006,11 @@ document.addEventListener('focusout', event => {
   if ($('inspector').contains(event.target) && !$('inspector').contains(event.relatedTarget)) queueMicrotask(renderUI);
 });
 document.addEventListener('input', event => {
+  if(event.target.id==='workspace-gear-query'){
+    const {value,selectionStart,selectionEnd}=event.target;
+    workspaceGearFilters={...newGearFilters(),kind:workspaceGearFilters.kind,query:value}; renderWorkspace();
+    const search=$('workspace-gear-query');search?.focus({preventScroll:true});search?.setSelectionRange(selectionStart,selectionEnd);return;
+  }
   if(event.target.id==='forge-picker-query'){
     forgeQuery=event.target.value;forgePickerPage=0;html('forge-picker-results',forgePickerResults(bagActiveCharacter()));return;
   }
