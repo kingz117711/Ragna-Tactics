@@ -95,7 +95,8 @@ function rosterView(input){
  const seen=new Set();
  return (Array.isArray(input)?input:[]).filter(x=>x&&x.id!==null&&x.id!==undefined).map(x=>({
    id:String(x.id).slice(0,60),name:String(x.name??'Adventurer').slice(0,40),
-   job:String(x.job??'Adventurer').slice(0,40),sex:x.sex==='f'?'f':'m',outfitDye:Number.isInteger(x.outfitDye)?x.outfitDye:0}))
+   job:String(x.job??'Adventurer').slice(0,40),sex:x.sex==='f'?'f':'m',outfitDye:Number.isInteger(x.outfitDye)?x.outfitDye:0,
+   hairStyle:Number.isInteger(x.hairStyle)&&x.hairStyle>0&&x.hairStyle<=42?x.hairStyle:0,hairDye:Number.isInteger(x.hairDye)&&x.hairDye>=0&&x.hairDye<=8?x.hairDye:-1}))
   .filter(u=>{if(!u.id||seen.has(u.id))return false;seen.add(u.id);return true;});
 }
 const order=[0,6,12,3,9,16,2,8,11,4,7,10,13,14,15,17,1,5,18];
@@ -506,8 +507,15 @@ function drawUnit(unit) {
   const t=mode==='walk'?Math.floor((unit.elapsed??0)/record.ms):0;
   const row=record.rows[t%record.rows.length];
   frame=[face*tw,row*th,tw,th];img=selected.img;
-  const tinted=dyedTile(selected,unit.job+':'+unit.sex,unit.outfitDye,face,row);
-  if(tinted){frame=[0,0,tw,th];img=tinted;unit.nativeDye=unit.outfitDye;}
+  const key=unit.job+':'+unit.sex;
+  const hair=mode==='sit'&&globalThis.tavernSeatedHair?.(selected,key,unit,face,row,()=>{repaint=true;});
+  if(hair){
+   frame=[0,0,tw,th];img=hair.tile;unit.nativeHair=unit.hairStyle+':'+unit.hairDye;
+   if(hair.dyed)unit.nativeDye=unit.outfitDye;
+  }else{
+   const tinted=dyedTile(selected,key,unit.outfitDye,face,row);
+   if(tinted){frame=[0,0,tw,th];img=tinted;unit.nativeDye=unit.outfitDye;}
+  }
  }
  if(!Array.isArray(frame)||frame.length<4)return false;
  const [sx,sy,sw,sh]=frame;
@@ -589,6 +597,7 @@ function paint(time){
  if(!drawBanter(units,time)){delete canvas.dataset.banter;delete canvas.dataset.banterEmote;}
  canvas.dataset.painted=String(n);
  canvas.dataset.nativeOutfits=units.map(u=>u.nativeOutfit||'novice-fallback').join(',');
+ canvas.dataset.nativeHair=units.filter(u=>u.nativeHair).map(u=>u.id+':'+u.nativeHair).join(',');
  canvas.dataset.nativeDyes=units.filter(u=>u.nativeDye).map(u=>u.id+':'+u.nativeDye).join(',');
 }
 let lastAmbientPaint=0;

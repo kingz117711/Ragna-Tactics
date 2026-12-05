@@ -1,16 +1,25 @@
 import {JOBS} from './data.js';
+import {supportsHairVariant, hairAppearance} from './wardrobe.js';
 import {outfitDye} from './outfit-dyes.js';
 
 const CHANNEL = 'ragna-tavern-roster-v1';
+// These are the exact detached body routes in the fixed seated bank.
+const seatedHairJobs=new Set(['novice','swordsman','mage','archer','acolyte','merchant','thief',
+  'knight','priest','wizard','blacksmith','hunter','assassin']);
 export function tavernRoster(characters) {
   return (Array.isArray(characters) ? characters : []).slice(0, 64).map((record,i) => {
-    const dye=outfitDye(record?.appearance,JOBS[record?.job]?.native);
+    const native=JOBS[record?.job]?.native, sex=record?.sex === 'f' ? 'f' : 'm';
+    const dye=outfitDye(record?.appearance,native);
+    const hair=hairAppearance(record?.appearance);
+    const seatedHair=seatedHairJobs.has(record?.job)&&(hair.hairStyle!==2||hair.hairDye!==0)
+      && supportsHairVariant(native,sex,hair.hairStyle,hair.hairDye);
     return {
       id: `guest-${i+1}`,
       name:String(record?.name ?? 'Adventurer').slice(0,64),
       job:String(record?.job ?? 'novice').slice(0,48),
-      sex: record?.sex === 'f' ? 'f' : 'm',
-      // Send one exact cosmetic ID, not appearance, equipment or save data.
+      sex,
+      // Send validated IDs, not appearance, equipment, or save data.
+      ...(seatedHair?hair:{}),
       ...(dye?{outfitDye:dye}:{}),
     };
   });
@@ -69,7 +78,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
       iframe.setAttribute('sandbox','allow-scripts');
       iframe.referrerPolicy='no-referrer';
       iframe.inert=true;
-      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=3';
+      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=5';
       view.hidden=false;
       document.body.classList.add('tavern-map-open');
       slot.replaceChildren(iframe);exit.focus({preventScroll:true});
