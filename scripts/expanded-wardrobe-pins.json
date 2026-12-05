@@ -1,0 +1,775 @@
+{
+  "donorRevision": "f66606f948108ce0facc2c885a7f8c5807c859a8",
+  "exact": {
+    "m-2.act": {
+      "path": "data/sprite/인간족/머리통/남/2_남.act",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%B3%C2%B2/2_%C2%B3%C2%B2.act",
+      "bytes": 61044,
+      "sha256": "904afd5ddac10b756362f2e86c6cb9a80f71d53d7006a306b625ba102d38cdcb",
+      "header": "41430402"
+    },
+    "m-2.spr": {
+      "path": "data/sprite/인간족/머리통/남/2_남.spr",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%B3%C2%B2/2_%C2%B3%C2%B2.spr",
+      "bytes": 8505,
+      "sha256": "02d968e6b889f565b68c66dbec7f6290da8982cdb44a12febe47ef8361e3a18d",
+      "header": "53500102"
+    },
+    "m-2-0.pal": {
+      "path": "data/palette/머리/머리2_남_0.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%B3%C2%B2_0.pal",
+      "bytes": 1024,
+      "sha256": "5bb0d26e536820efb6d83818b38908e9abd6b422d9b6a23bed6493f37d3793c8",
+      "header": "c8f8d300"
+    },
+    "m-2-1.pal": {
+      "path": "data/palette/머리/머리2_남_1.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%B3%C2%B2_1.pal",
+      "bytes": 1024,
+      "sha256": "79bbde8eb668e91001134c33da1f14f74237ce2d6d4694aa21ce71a38804ed5d",
+      "header": "c8f8d300"
+    },
+    "m-2-2.pal": {
+      "path": "data/palette/머리/머리2_남_2.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%B3%C2%B2_2.pal",
+      "bytes": 1024,
+      "sha256": "d7b88d238f021cbb3b5fd5b3b02118f178e1c65bda4146ed2c4042f121fc5aae",
+      "header": "c8f8d300"
+    },
+    "m-2-3.pal": {
+      "path": "data/palette/머리/머리2_남_3.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%B3%C2%B2_3.pal",
+      "bytes": 1024,
+      "sha256": "aea8bfdbfcc768b60c5b868771b7ed01882615d06174ddafbf8629ac27296c2a",
+      "header": "c8f8d300"
+    },
+    "m-2-4.pal": {
+      "path": "data/palette/머리/머리2_남_4.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%B3%C2%B2_4.pal",
+      "bytes": 1024,
+      "sha256": "35f84f371e5735f130b258462769f354c5ad6555489c712d0e08048a00e06947",
+      "header": "c8f8d300"
+    },
+    "m-2-5.pal": {
+      "path": "data/palette/머리/머리2_남_5.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%B3%C2%B2_5.pal",
+      "bytes": 1024,
+      "sha256": "04500724158c46027e5e5f3bd917aa545fc7346c84c64b7bec4fabf1075583e6",
+      "header": "c8f8d300"
+    },
+    "m-2-6.pal": {
+      "path": "data/palette/머리/머리2_남_6.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%B3%C2%B2_6.pal",
+      "bytes": 1024,
+      "sha256": "a472c0e968cb0b65f4e926f8765419ca53a1a36e2edf6f9998889694d8c25573",
+      "header": "c8f8d300"
+    },
+    "m-2-7.pal": {
+      "path": "data/palette/머리/머리2_남_7.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%B3%C2%B2_7.pal",
+      "bytes": 1024,
+      "sha256": "3c40f24dc99cbf44cb0b907544c4a455d9d32fa495cd5fcffa8eeb43cac48773",
+      "header": "c8f8d300"
+    },
+    "m-2-8.pal": {
+      "path": "data/palette/머리/머리2_남_8.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%B3%C2%B2_8.pal",
+      "bytes": 1024,
+      "sha256": "5bb0d26e536820efb6d83818b38908e9abd6b422d9b6a23bed6493f37d3793c8",
+      "header": "c8f8d300"
+    },
+    "f-2.act": {
+      "path": "data/sprite/인간족/머리통/여/2_여.act",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%BF%C2%A9/2_%C2%BF%C2%A9.act",
+      "bytes": 61044,
+      "sha256": "0c352f65bc9a0ba40afbfdfd5eb3093ad560194108e468c98a907ba916ba146b",
+      "header": "41430402"
+    },
+    "f-2.spr": {
+      "path": "data/sprite/인간족/머리통/여/2_여.spr",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%BF%C2%A9/2_%C2%BF%C2%A9.spr",
+      "bytes": 9777,
+      "sha256": "724113660894be3145e251e07f72a5d6da161d581a02d1c6debd98ea82950cb2",
+      "header": "53500102"
+    },
+    "f-2-0.pal": {
+      "path": "data/palette/머리/머리2_여_0.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%BF%C2%A9_0.pal",
+      "bytes": 1024,
+      "sha256": "00f7400751551f43e3cd655055cef0542eab2f7a1a0da50ccc5dc0bfa79b61a8",
+      "header": "c8f8d300"
+    },
+    "f-2-1.pal": {
+      "path": "data/palette/머리/머리2_여_1.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%BF%C2%A9_1.pal",
+      "bytes": 1024,
+      "sha256": "21e5b114843619ae34347e6de8c236536ef8edf1d5a96d38b603cc184c7a5b47",
+      "header": "c8f8d300"
+    },
+    "f-2-2.pal": {
+      "path": "data/palette/머리/머리2_여_2.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%BF%C2%A9_2.pal",
+      "bytes": 1024,
+      "sha256": "615b68c75ff7b30c6930a456f8a14c1857471c7473e175832d58d9aba16d2ee4",
+      "header": "c8f8d300"
+    },
+    "f-2-3.pal": {
+      "path": "data/palette/머리/머리2_여_3.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%BF%C2%A9_3.pal",
+      "bytes": 1024,
+      "sha256": "62b3fdb11d2faac60a1b4561bf2cf8401db2f94201542f63b0acab59e92e78d8",
+      "header": "c8f8d300"
+    },
+    "f-2-4.pal": {
+      "path": "data/palette/머리/머리2_여_4.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%BF%C2%A9_4.pal",
+      "bytes": 1024,
+      "sha256": "2ba38f6dc73fa70ba49aea028597aaf81036742543853170f6fd9696846bf9b2",
+      "header": "c8f8d300"
+    },
+    "f-2-5.pal": {
+      "path": "data/palette/머리/머리2_여_5.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%BF%C2%A9_5.pal",
+      "bytes": 1024,
+      "sha256": "5190568f088d60251a0c1d833017fc96bb8e64598127ee2ae89a8af554f07f5f",
+      "header": "c8f8d300"
+    },
+    "f-2-6.pal": {
+      "path": "data/palette/머리/머리2_여_6.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%BF%C2%A9_6.pal",
+      "bytes": 1024,
+      "sha256": "d6b3c6505c43303e9dee338dc9f07e76ab019c642883f79745ac1e05df397493",
+      "header": "c8f8d300"
+    },
+    "f-2-7.pal": {
+      "path": "data/palette/머리/머리2_여_7.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%BF%C2%A9_7.pal",
+      "bytes": 1024,
+      "sha256": "6947f189f5df45b040f11e7cd489c647daef4ba3752f24805241c6a07560a72a",
+      "header": "c8f8d300"
+    },
+    "f-2-8.pal": {
+      "path": "data/palette/머리/머리2_여_8.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE2_%C2%BF%C2%A9_8.pal",
+      "bytes": 1024,
+      "sha256": "00f7400751551f43e3cd655055cef0542eab2f7a1a0da50ccc5dc0bfa79b61a8",
+      "header": "c8f8d300"
+    },
+    "m-5.act": {
+      "path": "data/sprite/인간족/머리통/남/5_남.act",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%B3%C2%B2/5_%C2%B3%C2%B2.act",
+      "bytes": 61044,
+      "sha256": "268618182bea6ce2ce3b25b83b76afd5a4b742503a52eb39768058fcfaf1489c",
+      "header": "41430402"
+    },
+    "m-5.spr": {
+      "path": "data/sprite/인간족/머리통/남/5_남.spr",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%B3%C2%B2/5_%C2%B3%C2%B2.spr",
+      "bytes": 8103,
+      "sha256": "19a7f90c9b4dee35eef70f17d15f9ff1051156ed52db4aa4271cb8d9ceafd2ce",
+      "header": "53500102"
+    },
+    "m-5-0.pal": {
+      "path": "data/palette/머리/머리5_남_0.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%B3%C2%B2_0.pal",
+      "bytes": 1024,
+      "sha256": "12ca1fb10daff0936d949a51d77ba25c9b8beb94adbb52fd79c51df5478de0da",
+      "header": "c8f8d300"
+    },
+    "m-5-1.pal": {
+      "path": "data/palette/머리/머리5_남_1.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%B3%C2%B2_1.pal",
+      "bytes": 1024,
+      "sha256": "5bb0d26e536820efb6d83818b38908e9abd6b422d9b6a23bed6493f37d3793c8",
+      "header": "c8f8d300"
+    },
+    "m-5-2.pal": {
+      "path": "data/palette/머리/머리5_남_2.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%B3%C2%B2_2.pal",
+      "bytes": 1024,
+      "sha256": "145b2c077479e04c84f7e81080deb1740199e755f0cc1b3d4aaff322be7bcf49",
+      "header": "c8f8d300"
+    },
+    "m-5-3.pal": {
+      "path": "data/palette/머리/머리5_남_3.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%B3%C2%B2_3.pal",
+      "bytes": 1024,
+      "sha256": "d48541ac1972c2f19890f7dd5eab3d4da0aed9314c6d24ba490e6ae0eb1925c1",
+      "header": "c8f8d300"
+    },
+    "m-5-4.pal": {
+      "path": "data/palette/머리/머리5_남_4.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%B3%C2%B2_4.pal",
+      "bytes": 1024,
+      "sha256": "7aecbf92229e9bf1c20964c52669e5d0654b97d75e58e1082854e3a1347b6c55",
+      "header": "c8f8d300"
+    },
+    "m-5-5.pal": {
+      "path": "data/palette/머리/머리5_남_5.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%B3%C2%B2_5.pal",
+      "bytes": 1024,
+      "sha256": "17d035703569f971be32096b1eb759a5f668c287e8c2120fe2a213b5a47092ab",
+      "header": "c8f8d300"
+    },
+    "m-5-6.pal": {
+      "path": "data/palette/머리/머리5_남_6.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%B3%C2%B2_6.pal",
+      "bytes": 1024,
+      "sha256": "951e385a385454cc8d58c6797864f1e15c39e3f171a963fd037db4e7da526313",
+      "header": "c8f8d300"
+    },
+    "m-5-7.pal": {
+      "path": "data/palette/머리/머리5_남_7.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%B3%C2%B2_7.pal",
+      "bytes": 1024,
+      "sha256": "348178ff43441ee86497c149fc8d6a5b905c1a17739b9be2274814ae4856231c",
+      "header": "c8f8d300"
+    },
+    "m-5-8.pal": {
+      "path": "data/palette/머리/머리5_남_8.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%B3%C2%B2_8.pal",
+      "bytes": 1024,
+      "sha256": "12ca1fb10daff0936d949a51d77ba25c9b8beb94adbb52fd79c51df5478de0da",
+      "header": "c8f8d300"
+    },
+    "f-5.act": {
+      "path": "data/sprite/인간족/머리통/여/5_여.act",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%BF%C2%A9/5_%C2%BF%C2%A9.act",
+      "bytes": 61044,
+      "sha256": "9e9206bf92aaad8137f04f5c084bb0f763a489934321122f3b777ff012dd3370",
+      "header": "41430402"
+    },
+    "f-5.spr": {
+      "path": "data/sprite/인간족/머리통/여/5_여.spr",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%BF%C2%A9/5_%C2%BF%C2%A9.spr",
+      "bytes": 10067,
+      "sha256": "2bae384f20f23b54a2c9697e2b8f98d4d01d1162a3ceff7b2c12834b376b3f34",
+      "header": "53500102"
+    },
+    "f-5-0.pal": {
+      "path": "data/palette/머리/머리5_여_0.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%BF%C2%A9_0.pal",
+      "bytes": 1024,
+      "sha256": "0cd57c671f25d81f324edf83303a93f283a917f7bb513ac20fbff8dd685ff41e",
+      "header": "c8f8d300"
+    },
+    "f-5-1.pal": {
+      "path": "data/palette/머리/머리5_여_1.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%BF%C2%A9_1.pal",
+      "bytes": 1024,
+      "sha256": "7d1ce75e5d9af04774f6e370c5e363cbf0edd13c1d7c327f9d35a86491f87d42",
+      "header": "c8f8d300"
+    },
+    "f-5-2.pal": {
+      "path": "data/palette/머리/머리5_여_2.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%BF%C2%A9_2.pal",
+      "bytes": 1024,
+      "sha256": "695c471006298fcebc712542a632212ca1bd4a735da6c704c63ad701df325ade",
+      "header": "c8f8d300"
+    },
+    "f-5-3.pal": {
+      "path": "data/palette/머리/머리5_여_3.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%BF%C2%A9_3.pal",
+      "bytes": 1024,
+      "sha256": "0b0cbc6ce0cda6fdfd500ce0f36d96401913a7ef4eaceaa11e238ffe2d82a419",
+      "header": "c8f8d300"
+    },
+    "f-5-4.pal": {
+      "path": "data/palette/머리/머리5_여_4.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%BF%C2%A9_4.pal",
+      "bytes": 1024,
+      "sha256": "72e0577018c0d7728c04e0c1f6f5da5e5d7e2161b79517ec8807127ec34e1e5b",
+      "header": "c8f8d300"
+    },
+    "f-5-5.pal": {
+      "path": "data/palette/머리/머리5_여_5.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%BF%C2%A9_5.pal",
+      "bytes": 1024,
+      "sha256": "b54f3465549c6f9e0f8e0af48256d28e33589d13ccfcbbeab3a082eff9e85375",
+      "header": "c8f8d300"
+    },
+    "f-5-6.pal": {
+      "path": "data/palette/머리/머리5_여_6.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%BF%C2%A9_6.pal",
+      "bytes": 1024,
+      "sha256": "90ad752f59fd1d9ca9cb1f8ec459f73da7d52683462c0e90cf2da677e843373b",
+      "header": "c8f8d300"
+    },
+    "f-5-7.pal": {
+      "path": "data/palette/머리/머리5_여_7.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%BF%C2%A9_7.pal",
+      "bytes": 1024,
+      "sha256": "5bb0d26e536820efb6d83818b38908e9abd6b422d9b6a23bed6493f37d3793c8",
+      "header": "c8f8d300"
+    },
+    "f-5-8.pal": {
+      "path": "data/palette/머리/머리5_여_8.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE5_%C2%BF%C2%A9_8.pal",
+      "bytes": 1024,
+      "sha256": "0cd57c671f25d81f324edf83303a93f283a917f7bb513ac20fbff8dd685ff41e",
+      "header": "c8f8d300"
+    },
+    "m-12.act": {
+      "path": "data/sprite/인간족/머리통/남/12_남.act",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%B3%C2%B2/12_%C2%B3%C2%B2.act",
+      "bytes": 61044,
+      "sha256": "badb57d97b4d39f7d39485e500c666fa9c07b144fad7b0d7b0d282d7eec0d66e",
+      "header": "41430402"
+    },
+    "m-12.spr": {
+      "path": "data/sprite/인간족/머리통/남/12_남.spr",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%B3%C2%B2/12_%C2%B3%C2%B2.spr",
+      "bytes": 8289,
+      "sha256": "4d46e2896bd92290289e77c792ca50239d5dafac2c54f027b27789e6ff34b0e5",
+      "header": "53500102"
+    },
+    "m-12-0.pal": {
+      "path": "data/palette/머리/머리12_남_0.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%B3%C2%B2_0.pal",
+      "bytes": 1024,
+      "sha256": "100397085669ded9671481532c3196585fb14451018da08fc26c55a86e2a02f7",
+      "header": "c8f8d300"
+    },
+    "m-12-1.pal": {
+      "path": "data/palette/머리/머리12_남_1.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%B3%C2%B2_1.pal",
+      "bytes": 1024,
+      "sha256": "4fbf89398f30ed8e0ed447332ee7c57b37b149edd9a108b22aad3170e65c5c26",
+      "header": "c8f8d300"
+    },
+    "m-12-2.pal": {
+      "path": "data/palette/머리/머리12_남_2.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%B3%C2%B2_2.pal",
+      "bytes": 1024,
+      "sha256": "e3f594b505dc9a2934a15853f1fe1e5e2d655898baedf6db9c610327c558d436",
+      "header": "c8f8d300"
+    },
+    "m-12-3.pal": {
+      "path": "data/palette/머리/머리12_남_3.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%B3%C2%B2_3.pal",
+      "bytes": 1024,
+      "sha256": "ae1fbd3bafe9685993c792142bfb8ea889c174e394863ea1da34d39c99dd06f2",
+      "header": "c8f8d300"
+    },
+    "m-12-4.pal": {
+      "path": "data/palette/머리/머리12_남_4.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%B3%C2%B2_4.pal",
+      "bytes": 1024,
+      "sha256": "2293b5158bda1ef6848782fc6ca8b58a021e8037df2bbfbcad4b2d69594bf074",
+      "header": "c8f8d300"
+    },
+    "m-12-5.pal": {
+      "path": "data/palette/머리/머리12_남_5.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%B3%C2%B2_5.pal",
+      "bytes": 1024,
+      "sha256": "322a005a33cb22dee39b1a9fc0db5f8adc842f9e0f311a99bae05c9fd09eaa66",
+      "header": "c8f8d300"
+    },
+    "m-12-6.pal": {
+      "path": "data/palette/머리/머리12_남_6.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%B3%C2%B2_6.pal",
+      "bytes": 1024,
+      "sha256": "d4a5b7313e0a006b8c67927e2b2b0c220edb56e439539f02e87c82150521767a",
+      "header": "c8f8d300"
+    },
+    "m-12-7.pal": {
+      "path": "data/palette/머리/머리12_남_7.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%B3%C2%B2_7.pal",
+      "bytes": 1024,
+      "sha256": "7d2115d00f6d3f7e0613b8addcf22c3a63dcc052be9f37a5cb62e37db58fd971",
+      "header": "c8f8d300"
+    },
+    "m-12-8.pal": {
+      "path": "data/palette/머리/머리12_남_8.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%B3%C2%B2_8.pal",
+      "bytes": 1024,
+      "sha256": "100397085669ded9671481532c3196585fb14451018da08fc26c55a86e2a02f7",
+      "header": "c8f8d300"
+    },
+    "f-12.act": {
+      "path": "data/sprite/인간족/머리통/여/12_여.act",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%BF%C2%A9/12_%C2%BF%C2%A9.act",
+      "bytes": 61044,
+      "sha256": "bc4385c391efca3f22f3ae83e8f9b7cc0f478e35bad53d377e89000839a05ce3",
+      "header": "41430402"
+    },
+    "f-12.spr": {
+      "path": "data/sprite/인간족/머리통/여/12_여.spr",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%BF%C2%A9/12_%C2%BF%C2%A9.spr",
+      "bytes": 10668,
+      "sha256": "d4c1f244d92a6e1052b2604d718cbcf072483c288226102f7e45f23fea1eed53",
+      "header": "53500102"
+    },
+    "f-12-0.pal": {
+      "path": "data/palette/머리/머리12_여_0.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%BF%C2%A9_0.pal",
+      "bytes": 1024,
+      "sha256": "c4b52883736ec5fcf5c782df259d7aee715a038ff08f4c905f76bff7e186e468",
+      "header": "c8f8d300"
+    },
+    "f-12-1.pal": {
+      "path": "data/palette/머리/머리12_여_1.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%BF%C2%A9_1.pal",
+      "bytes": 1024,
+      "sha256": "7d2115d00f6d3f7e0613b8addcf22c3a63dcc052be9f37a5cb62e37db58fd971",
+      "header": "c8f8d300"
+    },
+    "f-12-2.pal": {
+      "path": "data/palette/머리/머리12_여_2.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%BF%C2%A9_2.pal",
+      "bytes": 1024,
+      "sha256": "9384670325a05cd4d5a46ba37d83a25da393945134aaa7359ccc7d3669b928ee",
+      "header": "c8f8d300"
+    },
+    "f-12-3.pal": {
+      "path": "data/palette/머리/머리12_여_3.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%BF%C2%A9_3.pal",
+      "bytes": 1024,
+      "sha256": "1e62dbaa93cf2f403d323520cecd2cabab24106c09690917eb0c21af733aceaf",
+      "header": "c8f8d300"
+    },
+    "f-12-4.pal": {
+      "path": "data/palette/머리/머리12_여_4.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%BF%C2%A9_4.pal",
+      "bytes": 1024,
+      "sha256": "4414895fbed6370674de750c33a5e9c73a7e559da085a23ae9d637395083a8a5",
+      "header": "c8f8d300"
+    },
+    "f-12-5.pal": {
+      "path": "data/palette/머리/머리12_여_5.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%BF%C2%A9_5.pal",
+      "bytes": 1024,
+      "sha256": "4e9d31f11ee3733c2dd16ad458fe459fff0174c30ca020a765e2c594b202c39e",
+      "header": "c8f8d300"
+    },
+    "f-12-6.pal": {
+      "path": "data/palette/머리/머리12_여_6.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%BF%C2%A9_6.pal",
+      "bytes": 1024,
+      "sha256": "e35f857949e4ce73b378b36a61e3ba1a552f62edd3ee1d4be225be4aa2cca660",
+      "header": "c8f8d300"
+    },
+    "f-12-7.pal": {
+      "path": "data/palette/머리/머리12_여_7.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%BF%C2%A9_7.pal",
+      "bytes": 1024,
+      "sha256": "28d01143aa0454cc50699fe9a5eca2e172c79da766f126f5228c821ecc35a086",
+      "header": "c8f8d300"
+    },
+    "f-12-8.pal": {
+      "path": "data/palette/머리/머리12_여_8.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE12_%C2%BF%C2%A9_8.pal",
+      "bytes": 1024,
+      "sha256": "c4b52883736ec5fcf5c782df259d7aee715a038ff08f4c905f76bff7e186e468",
+      "header": "c8f8d300"
+    },
+    "m-17.act": {
+      "path": "data/sprite/인간족/머리통/남/17_남.act",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%B3%C2%B2/17_%C2%B3%C2%B2.act",
+      "bytes": 61044,
+      "sha256": "0544682bb997e19746fb7ec899939b02c5c4dcf1bf0df83af1f074370d94d9af",
+      "header": "41430402"
+    },
+    "m-17.spr": {
+      "path": "data/sprite/인간족/머리통/남/17_남.spr",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%B3%C2%B2/17_%C2%B3%C2%B2.spr",
+      "bytes": 7899,
+      "sha256": "8351627de28e6d6cd5e6fdb447d115faa263f4a5fb60955c0ac79ed54c163d97",
+      "header": "53500102"
+    },
+    "m-17-0.pal": {
+      "path": "data/palette/머리/머리17_남_0.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%B3%C2%B2_0.pal",
+      "bytes": 1024,
+      "sha256": "f52ff0e0983f92f8570c066683d471fbe244ac75ce3c026c84972102bff5aadb",
+      "header": "c8f8d300"
+    },
+    "m-17-1.pal": {
+      "path": "data/palette/머리/머리17_남_1.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%B3%C2%B2_1.pal",
+      "bytes": 1024,
+      "sha256": "92e8af527f0e22836d5d6902a7b2bd85013011d01d330cd59da674584ee5fe98",
+      "header": "c8f8d300"
+    },
+    "m-17-2.pal": {
+      "path": "data/palette/머리/머리17_남_2.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%B3%C2%B2_2.pal",
+      "bytes": 1024,
+      "sha256": "4f13b631719e1b8e01166148790b6c50a97edf1659705e6f022da7fa4a1f8236",
+      "header": "c8f8d300"
+    },
+    "m-17-3.pal": {
+      "path": "data/palette/머리/머리17_남_3.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%B3%C2%B2_3.pal",
+      "bytes": 1024,
+      "sha256": "96cb4309240d5a011b523083f4a0f9a693dcb4e380502152fdd77a863d62faa4",
+      "header": "c8f8d300"
+    },
+    "m-17-4.pal": {
+      "path": "data/palette/머리/머리17_남_4.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%B3%C2%B2_4.pal",
+      "bytes": 1024,
+      "sha256": "ab29e6e38b1ed3cf916ef980be531df123ecf66dadfd19971840b65b2aa91c95",
+      "header": "c8f8d300"
+    },
+    "m-17-5.pal": {
+      "path": "data/palette/머리/머리17_남_5.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%B3%C2%B2_5.pal",
+      "bytes": 1024,
+      "sha256": "a530f8c9fa0b58ae505740bec225d4f8e90c6b2918e934394e7c372fd7977a5f",
+      "header": "c8f8d300"
+    },
+    "m-17-6.pal": {
+      "path": "data/palette/머리/머리17_남_6.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%B3%C2%B2_6.pal",
+      "bytes": 1024,
+      "sha256": "108b4ea11532b3ae1d686793c9320877e7f6144147c23047bd80ce14c87629d6",
+      "header": "c8f8d300"
+    },
+    "m-17-7.pal": {
+      "path": "data/palette/머리/머리17_남_7.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%B3%C2%B2_7.pal",
+      "bytes": 1024,
+      "sha256": "d2f6c59c27749eff26a9bd571f95ab47f0013b14a404a5d74713d48926ff4688",
+      "header": "c8f8d300"
+    },
+    "m-17-8.pal": {
+      "path": "data/palette/머리/머리17_남_8.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%B3%C2%B2_8.pal",
+      "bytes": 1024,
+      "sha256": "f52ff0e0983f92f8570c066683d471fbe244ac75ce3c026c84972102bff5aadb",
+      "header": "c8f8d300"
+    },
+    "f-17.act": {
+      "path": "data/sprite/인간족/머리통/여/17_여.act",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%BF%C2%A9/17_%C2%BF%C2%A9.act",
+      "bytes": 61044,
+      "sha256": "010b1a0cb6a1832c7a4a4da97f722a2973106cca0f4e095a3b7025ed5eef274d",
+      "header": "41430402"
+    },
+    "f-17.spr": {
+      "path": "data/sprite/인간족/머리통/여/17_여.spr",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%BF%C2%A9/17_%C2%BF%C2%A9.spr",
+      "bytes": 9318,
+      "sha256": "dca4df573e610c62ca918c260b2b9248ac5af42b67d9ccd11d815ac6b79a2cb8",
+      "header": "53500102"
+    },
+    "f-17-0.pal": {
+      "path": "data/palette/머리/머리17_여_0.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%BF%C2%A9_0.pal",
+      "bytes": 1024,
+      "sha256": "92855516b6fe5d76e9ee57cb2fa3716579af66d55b59637f2aaf91f824d897cd",
+      "header": "c8f8d300"
+    },
+    "f-17-1.pal": {
+      "path": "data/palette/머리/머리17_여_1.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%BF%C2%A9_1.pal",
+      "bytes": 1024,
+      "sha256": "ce770b68b5f26182822be1fb67ed0e76d0606a4c54cb7397ab4a94d9972a21fa",
+      "header": "c8f8d300"
+    },
+    "f-17-2.pal": {
+      "path": "data/palette/머리/머리17_여_2.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%BF%C2%A9_2.pal",
+      "bytes": 1024,
+      "sha256": "f62ea0e9ba51a3e1f1d0628899020c56bd3e86b2cf7bc21e0c053e22f5d2a273",
+      "header": "c8f8d300"
+    },
+    "f-17-3.pal": {
+      "path": "data/palette/머리/머리17_여_3.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%BF%C2%A9_3.pal",
+      "bytes": 1024,
+      "sha256": "4294e660b25825bb2700aab13ce8df82529277a08217f19afc290caaf7f10bb1",
+      "header": "c8f8d300"
+    },
+    "f-17-4.pal": {
+      "path": "data/palette/머리/머리17_여_4.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%BF%C2%A9_4.pal",
+      "bytes": 1024,
+      "sha256": "2952da3e1b4a7c3663b7934f716453a62e755839c1ec2394951ef62e9c8f1a58",
+      "header": "c8f8d300"
+    },
+    "f-17-5.pal": {
+      "path": "data/palette/머리/머리17_여_5.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%BF%C2%A9_5.pal",
+      "bytes": 1024,
+      "sha256": "92e8af527f0e22836d5d6902a7b2bd85013011d01d330cd59da674584ee5fe98",
+      "header": "c8f8d300"
+    },
+    "f-17-6.pal": {
+      "path": "data/palette/머리/머리17_여_6.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%BF%C2%A9_6.pal",
+      "bytes": 1024,
+      "sha256": "9a88c33e2b363b47e9b5564f71aed0b25c99d8c6d63f46bec7f3ca97c9070d53",
+      "header": "c8f8d300"
+    },
+    "f-17-7.pal": {
+      "path": "data/palette/머리/머리17_여_7.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%BF%C2%A9_7.pal",
+      "bytes": 1024,
+      "sha256": "c2e568ad3227747aad3b2f4fa44c4c45c0d8cac26fb075c174f1ac269ce32fd5",
+      "header": "c8f8d300"
+    },
+    "f-17-8.pal": {
+      "path": "data/palette/머리/머리17_여_8.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE17_%C2%BF%C2%A9_8.pal",
+      "bytes": 1024,
+      "sha256": "92855516b6fe5d76e9ee57cb2fa3716579af66d55b59637f2aaf91f824d897cd",
+      "header": "c8f8d300"
+    },
+    "m-24.act": {
+      "path": "data/sprite/인간족/머리통/남/24_남.act",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%B3%C2%B2/24_%C2%B3%C2%B2.act",
+      "bytes": 68340,
+      "sha256": "bb56bb7c7577874abbd7612a9d186757fb90b6eb74a28857e415fd5bd6b9266e",
+      "header": "41430502"
+    },
+    "m-24.spr": {
+      "path": "data/sprite/인간족/머리통/남/24_남.spr",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%B3%C2%B2/24_%C2%B3%C2%B2.spr",
+      "bytes": 8609,
+      "sha256": "bfea7f769b65f83bde8808f3e6ef8a58c3398bc0f77544792eb69a4aeb47fcdc",
+      "header": "53500102"
+    },
+    "m-24-0.pal": {
+      "path": "data/palette/머리/머리24_남_0.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%B3%C2%B2_0.pal",
+      "bytes": 1024,
+      "sha256": "399a9441ed1fbdce99c42bb94f0bd6f0902104dc1ef8fe61e40e633732d8b29b",
+      "header": "c8f8d300"
+    },
+    "m-24-1.pal": {
+      "path": "data/palette/머리/머리24_남_1.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%B3%C2%B2_1.pal",
+      "bytes": 1024,
+      "sha256": "56457dcc3a4e47fee4f28c33697638489a9f179036b5c93e85e81e17e4669221",
+      "header": "c8f8d300"
+    },
+    "m-24-2.pal": {
+      "path": "data/palette/머리/머리24_남_2.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%B3%C2%B2_2.pal",
+      "bytes": 1024,
+      "sha256": "310ebb2563f2cf494ccced94a2b6889b3a250170f70de1f7d2fed039d9291954",
+      "header": "c8f8d300"
+    },
+    "m-24-3.pal": {
+      "path": "data/palette/머리/머리24_남_3.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%B3%C2%B2_3.pal",
+      "bytes": 1024,
+      "sha256": "d6f2667c3512a13879b5dece084b63ded982b3335096935647be96cbf047ec22",
+      "header": "c8f8d300"
+    },
+    "m-24-4.pal": {
+      "path": "data/palette/머리/머리24_남_4.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%B3%C2%B2_4.pal",
+      "bytes": 1024,
+      "sha256": "e1b31136eec02078f67de8b927ea8ed864e48db553fb56ec9ec4d8c5878f64b6",
+      "header": "c8f8d300"
+    },
+    "m-24-5.pal": {
+      "path": "data/palette/머리/머리24_남_5.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%B3%C2%B2_5.pal",
+      "bytes": 1024,
+      "sha256": "7d2115d00f6d3f7e0613b8addcf22c3a63dcc052be9f37a5cb62e37db58fd971",
+      "header": "c8f8d300"
+    },
+    "m-24-6.pal": {
+      "path": "data/palette/머리/머리24_남_6.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%B3%C2%B2_6.pal",
+      "bytes": 1024,
+      "sha256": "01c2bf5973cfb1f909149c4ec08112cb91ac7d5752c0b43ca15e89c8f9c2f6c5",
+      "header": "c8f8d300"
+    },
+    "m-24-7.pal": {
+      "path": "data/palette/머리/머리24_남_7.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%B3%C2%B2_7.pal",
+      "bytes": 1024,
+      "sha256": "559b7cc47557a1cc4cb2cf939b5509ab3531f6345b6775f9520b5e4372aa0cfa",
+      "header": "c8f8d300"
+    },
+    "m-24-8.pal": {
+      "path": "data/palette/머리/머리24_남_8.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%B3%C2%B2_8.pal",
+      "bytes": 1024,
+      "sha256": "399a9441ed1fbdce99c42bb94f0bd6f0902104dc1ef8fe61e40e633732d8b29b",
+      "header": "c8f8d300"
+    },
+    "f-24.act": {
+      "path": "data/sprite/인간족/머리통/여/24_여.act",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%BF%C2%A9/24_%C2%BF%C2%A9.act",
+      "bytes": 68340,
+      "sha256": "0a4c723bc9cdff7423698ef79a56977052f1e61bee79edbbacf29548fcee59c0",
+      "header": "41430502"
+    },
+    "f-24.spr": {
+      "path": "data/sprite/인간족/머리통/여/24_여.spr",
+      "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B8%C3%93%C2%B8%C2%AE%C3%85%C3%AB/%C2%BF%C2%A9/24_%C2%BF%C2%A9.spr",
+      "bytes": 10491,
+      "sha256": "856a83f5feb45e6829b77a7a0a24d9b2b8d3de4b85c85e5731f1fedf94e9e73f",
+      "header": "53500102"
+    },
+    "f-24-0.pal": {
+      "path": "data/palette/머리/머리24_여_0.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%BF%C2%A9_0.pal",
+      "bytes": 1024,
+      "sha256": "d243f0dc48a9b21cf9e1c0562fd9a7ba7ddf852acc80aab8288e5144be873b82",
+      "header": "b6bdac00"
+    },
+    "f-24-1.pal": {
+      "path": "data/palette/머리/머리24_여_1.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%BF%C2%A9_1.pal",
+      "bytes": 1024,
+      "sha256": "44b6a2373bb926b5fcd3ddb640118c3caefba3b03f115eb1e2f68e149030154e",
+      "header": "b6bdac00"
+    },
+    "f-24-2.pal": {
+      "path": "data/palette/머리/머리24_여_2.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%BF%C2%A9_2.pal",
+      "bytes": 1024,
+      "sha256": "56c3223109542ad2508f757389132c5d090323df0dd5f6196d97bfe1fa2547fd",
+      "header": "b6bdac00"
+    },
+    "f-24-3.pal": {
+      "path": "data/palette/머리/머리24_여_3.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%BF%C2%A9_3.pal",
+      "bytes": 1024,
+      "sha256": "c02c345bbb47b9613a712a5f46e5ffd486130b048fbd5b42bd0bafa43b91c29a",
+      "header": "b6bdac00"
+    },
+    "f-24-4.pal": {
+      "path": "data/palette/머리/머리24_여_4.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%BF%C2%A9_4.pal",
+      "bytes": 1024,
+      "sha256": "6d37ad2ab495d7dfe6af0153e2fb1be4592fb4f03618f0b5525d2ef5a9d49e00",
+      "header": "b6bdac00"
+    },
+    "f-24-5.pal": {
+      "path": "data/palette/머리/머리24_여_5.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%BF%C2%A9_5.pal",
+      "bytes": 1024,
+      "sha256": "4a738112bdf45a20eb3b97e71898ac364d81e215bc56653ed5bf149c420933f8",
+      "header": "b6bdac00"
+    },
+    "f-24-6.pal": {
+      "path": "data/palette/머리/머리24_여_6.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%BF%C2%A9_6.pal",
+      "bytes": 1024,
+      "sha256": "2c90de316234a5ce6f92d2a0fb4076f3579f082c2a548d2dc4e27276c51ac041",
+      "header": "b6bdac00"
+    },
+    "f-24-7.pal": {
+      "path": "data/palette/머리/머리24_여_7.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%BF%C2%A9_7.pal",
+      "bytes": 1024,
+      "sha256": "6ae845c60b89882217d62441b034a7ed7e309e077c2ae38008647492b8c78eff",
+      "header": "b6bdac00"
+    },
+    "f-24-8.pal": {
+      "path": "data/palette/머리/머리24_여_8.pal",
+      "url": "https://grf.robrowser.com/data/palette/%C2%B8%C3%93%C2%B8%C2%AE/%C2%B8%C3%93%C2%B8%C2%AE24_%C2%BF%C2%A9_8.pal",
+      "bytes": 1024,
+      "sha256": "d243f0dc48a9b21cf9e1c0562fd9a7ba7ddf852acc80aab8288e5144be873b82",
+      "header": "b6bdac00"
+    }
+  }
+}

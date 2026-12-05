@@ -37,5 +37,5 @@ export function savedProgressKey(state) {
     state.bounties,state.achievements,state.guild,state.friends,state.collection,state.mvpRewards,
     state.characters.map(c=>[c.id,c.name,c.job,c.attributes,c.skills,c.techniques?.slots,c.techniques?.ranks,
       c.manualHotbar,c.activeSkills,c.autoBuffs,c.autoBuffEnabled,c.buildId,c.element,c.assignment,c.tactics,
-      c.autoBattle,c.gear,c.equipment,c.card,c.refine,c.pet,c.order,c.home,c.destination,c.farmCenter,c.farmRadius])]);
+      c.autoBattle,c.appearance,c.gear,c.equipment,c.card,c.refine,c.pet,c.order,c.home,c.destination,c.farmCenter,c.farmRadius])]);
 }

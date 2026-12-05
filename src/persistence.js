@@ -1,4 +1,5 @@
 import { COMBAT_NUMBER_REVISION, baselineMonsterMaxHp, BASE_TEMPO_REVISION, previousTempoBaseNeed } from './data.js';
+import {validHair,savedAppearance} from './wardrobe.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
 import {MINIBOSS_RESPAWN_SECONDS} from './field-respawn.js';
 import {areaSlotPoint,huntSlotCount,mapMonsterLimit} from './hunt-density.js';
@@ -178,6 +179,10 @@ export function validateState(s) {
       c.autoBuffs = [...new Set(c.autoBuffs.filter(id => typeof id === 'string' && isBuffSkill(id) && learnedActives.includes(id)))].slice(0, BUFF_SLOTS);
     }
     if (c.autoBuffEnabled !== undefined) valid(typeof c.autoBuffEnabled === 'boolean');
+    if(c.appearance!==undefined){
+      if(validHair(c.appearance))c.appearance=savedAppearance(c.appearance,JOBS[c.job]?.native);
+      else delete c.appearance; // Bad optional cosmetic data must not discard the rest of a save.
+    }
     if(c.manualHotbar!==undefined){
       valid(Array.isArray(c.manualHotbar)&&c.manualHotbar.length===8);
       c.manualHotbar=manualHotbarSlots(c);

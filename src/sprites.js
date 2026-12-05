@@ -1,4 +1,7 @@
 import { JOBS, MONSTERS, PLACED_MONSTERS, GEAR_ITEMS, combatJob } from './data.js';
+import {accessoryLayerIds,hairLayerId,supportsWardrobe,supportsWardrobeAccessories} from './wardrobe.js';
+import {expandedWardrobeModel,expandedWardrobeLayer as expandedLayer} from './expanded-wardrobe.js';
+import {outfitDye,outfitPalette,recolourOutfitPixels} from './outfit-dyes.js';
 import {validReleaseId} from './release-watch.js';
 const image = src => new Promise((resolve, reject) => {
   const im = new Image(); im.onload = () => resolve(im); im.onerror = () => reject(new Error('Could not load sprite: ' + src)); im.src = src;
@@ -66,7 +69,7 @@ export function attackRoute(body, stance, direction, kind, family = weaponFamily
 
 export class Sprites {
   constructor() { this.assets = new Map(); this.portraits = new Map(); this.heroFrames = new Map();
-    this.attackLengths = new Map(); this.index = null; }
+    this.attackLengths = new Map(); this.index = null; this.cosmeticLayers=new Map(); this.cosmeticLoads=new Map(); this.cosmeticErrors=new Set(); this.expandedHairLoads=new Map(); this.expandedHairAtlases=new Map(); this.expandedHairErrors=new Set(); }
   async init() {
     // Stable asset manifests used to be cached as immutable. A different
     // deployment gets a new manifest URL even if the old one is still cached.
@@ -150,17 +153,67 @@ export class Sprites {
     }
     return null;
   }
-  heroFrame(job, sex, route, body, hair, bodyIndex, hairIndex, weapon = null, weaponFamily = null) {
-    const cacheKey = `${job}/${sex}/${route}/${weaponFamily || 'bare'}/${bodyIndex}/${hairIndex}`;
+  async wardrobeLayer(id,{retry=false}={}) {
+    if(this.assets.has(id))return this.assets.get(id);
+    if(this.cosmeticLayers.has(id)){
+      const layer=this.cosmeticLayers.get(id);
+      this.cosmeticLayers.delete(id);this.cosmeticLayers.set(id,layer);
+      return layer;
+    }
+    if(this.cosmeticLoads.has(id))return this.cosmeticLoads.get(id);
+    if(this.cosmeticErrors.has(id)&&!retry)throw Error('Costume layer is unavailable.');
+    const pending=(async()=>{
+      const release=globalThis.document?.querySelector('meta[name="ragna-release"]')?.content;
+      const path='/assets/cosmetic-wardrobe/';
+      if(!this.cosmeticCatalog)this.cosmeticCatalog=json(path+'catalog.json'+(validReleaseId(release)?'?build='+release:''))
+        .catch(error=>{this.cosmeticCatalog=null;throw error;});
+      const catalog=await this.cosmeticCatalog;
+      const rec=Object.hasOwn(catalog.assets??{},id)?catalog.assets[id]:null;
+      if(!rec||!/^poses-[a-f0-9]{20}\.json$/.test(rec.meta)||!/^atlas-[a-f0-9]{20}\.png$/.test(rec.image))
+        throw Error('Unrecognized costume layer.');
+      const [metadata,atlas]=await Promise.all([json(path+rec.meta),image(path+rec.image)]);
+      if(metadata.layers)metadata.poses=metadata.poses.map(pose=>pose.map(i=>metadata.layers[i]));
+      const layer={metadata,atlas,id};
+      this.cosmeticErrors.delete(id);this.cosmeticLayers.set(id,layer);
+      // The 14 available accessory assets stay hot; hair variants remain bounded.
+      const hairIds=[...this.cosmeticLayers.keys()].filter(key=>key.startsWith('hair-'));
+      if(hairIds.length>24)this.cosmeticLayers.delete(hairIds[0]);
+      return layer;
+    })().catch(error=>{this.cosmeticErrors.add(id);throw error;}).finally(()=>this.cosmeticLoads.delete(id));
+    this.cosmeticLoads.set(id,pending);
+    return pending;
+  }
+  async expandedWardrobeLayer(id,{retry=false}={}){
+    const v=expandedWardrobeModel(id);
+    if(!v)throw Error('Unrecognized expanded hairstyle.');
+    if(v.style==='2-0')return {id,atlas:null};
+    if(this.expandedHairAtlases.has(v.sex))return {id,atlas:this.expandedHairAtlases.get(v.sex)};
+    if(this.expandedHairErrors.has(v.sex)&&!retry)throw Error('Expanded hair art is unavailable.');
+    if(!this.expandedHairLoads.has(v.sex)){
+      const work=image('/assets/cosmetic-wardrobe/'+v.model.atlas)
+        .then(atlas=>{this.expandedHairErrors.delete(v.sex);this.expandedHairAtlases.set(v.sex,atlas);return atlas;})
+        .catch(error=>{this.expandedHairErrors.add(v.sex);throw error;})
+        .finally(()=>this.expandedHairLoads.delete(v.sex));
+      this.expandedHairLoads.set(v.sex,work);
+    }
+    return {id,atlas:await this.expandedHairLoads.get(v.sex)};
+  }
+  heroFrame(job, sex, route, body, hair, bodyIndex, hairIndex, weapon = null, weaponFamily = null, hairKey = '', accessories = [], detachedHead = null, dye = 0) {
+    const bodyKey='base-'+job+'-'+sex;
+    const pin=(this.index.wardrobe?.[bodyKey]||this.index.classWardrobe?.[bodyKey])?.image;
+    const palette=dye?outfitPalette(job,sex,pin,dye):null;
+    const cacheKey = [job,sex,route,weaponFamily??'bare',bodyIndex,hairIndex,hairKey,palette?dye:0,...accessories.map(p=>p.id+':'+p.index)].join('/');
     const cached = this.heroFrames.get(cacheKey);
     if (cached) {
       this.heroFrames.delete(cacheKey); this.heroFrames.set(cacheKey, cached);
       return cached;
     }
     const anchor = this.index.anchor;
-    const layers = [...body.metadata.poses[bodyIndex].map(layer => [layer, body.atlas]),
+    const layers = [...body.metadata.poses[bodyIndex].filter(layer=>!detachedHead||layer[7]!=='head').map(layer => [layer, body.atlas]),
+      ...(detachedHead?[[detachedHead.layer,detachedHead.atlas]]:[]),
       ...(hairIndex === null ? [] : hair.metadata.poses[hairIndex].map(layer => [layer, hair.atlas])),
-      ...(weapon ? weapon.metadata.poses[weapon.index].map(layer => [layer, weapon.atlas]) : [])]
+      ...(weapon ? weapon.metadata.poses[weapon.index].map(layer => [layer, weapon.atlas]) : []),
+      ...accessories.flatMap(p=>p.metadata.poses[p.index].map(layer=>[layer,p.atlas]))]
       .sort((a, b) => a[0][6] - b[0][6]);
     const left = Math.floor(Math.min(...layers.map(([p]) => p[4] - anchor[0])));
     const top = Math.floor(Math.min(...layers.map(([p]) => p[5] - anchor[1])));
@@ -168,7 +221,17 @@ export class Sprites {
     const bottom = Math.ceil(Math.max(...layers.map(([p]) => p[5] - anchor[1] + p[3])));
     const canvas = document.createElement('canvas'); canvas.width = right - left; canvas.height = bottom - top;
     const ctx = canvas.getContext('2d'); ctx.imageSmoothingEnabled = false;
-    for (const [p, atlas] of layers) ctx.drawImage(atlas, p[0], p[1], p[2], p[3], p[4] - anchor[0] - left, p[5] - anchor[1] - top, p[2], p[3]);
+    for (const [p, atlas] of layers) {
+      const [x,y,w,h,u,v]=p, dx=u-anchor[0]-left, dy=v-anchor[1]-top;
+      if(palette&&atlas===body.atlas&&p[7]==='body'){
+        const tile=document.createElement('canvas');tile.width=w;tile.height=h;
+        const tint=tile.getContext('2d',{willReadFrequently:true});
+        tint.drawImage(atlas,x,y,w,h,0,0,w,h);
+        const pixels=tint.getImageData(0,0,w,h);
+        recolourOutfitPixels(pixels.data,palette);tint.putImageData(pixels,0,0);
+        ctx.drawImage(tile,dx,dy);
+      }else ctx.drawImage(atlas,x,y,w,h,dx,dy,w,h);
+    }
     const frame = { canvas, left, top };
     this.heroFrames.set(cacheKey, frame);
     if (this.heroFrames.size > 128) this.heroFrames.delete(this.heroFrames.keys().next().value);
@@ -218,13 +281,22 @@ export class Sprites {
     this.attackLengths.set(key, ms);
     return ms;
   }
-  hero(ctx, c, ms, stance = c.stance, direction = c.direction, scale = 0.7) {
+  hero(ctx, c, ms, stance = c.stance, direction = c.direction, scale = 0.7, tryOn = null) {
     // Fall back to the nearest imported ancestor outfit; this is a placeholder, not a claim that the ancestor is the new job's authentic sprite.
     let visualClass = c.job;
     while (visualClass && !this.assets.has(`base-${JOBS[visualClass]?.native}-${c.sex}`)) visualClass = JOBS[visualClass]?.parent;
     const job = JOBS[visualClass || 'novice'].native;
-    const body = this.assets.get(`base-${job}-${c.sex}`), hair = this.assets.get(`hair-${c.sex}-2-0`);
+    const body = this.assets.get('base-'+job+'-'+c.sex);
     if (!body) return;
+    const defaultHair=hairLayerId(c.sex);
+    let hairKey=defaultHair, hair=this.assets.get(defaultHair);
+    if(supportsWardrobe(job)&&!body.metadata.headBaked){
+      const requested=tryOn?.hairKey??hairLayerId(c.sex,c.appearance);
+      const chosen=tryOn?.head??this.cosmeticLayers.get(requested);
+      if(chosen){hair=chosen;hairKey=requested;}
+      else if(requested!==defaultHair&&!this.cosmeticErrors.has(requested)&&!this.cosmeticLoads.has(requested))
+        void this.wardrobeLayer(requested).catch(()=>{});
+    }
     const choice = stance === 'attack' ? this.weaponChoice(c, job) : null;
     const route = attackRoute(body, stance, direction, this.equipped(c)?.kind, choice, job, c.sex);
     const action = body.metadata.actions[route];
@@ -247,10 +319,29 @@ export class Sprites {
     // The original wardrobe routes are composed frame-by-frame, not separate clocks.
     const headAt = head ? Math.min(at, head.frames.length - 1) : 0;
     const weaponAt = swing ? Math.min(at, swing.frames.length - 1) : 0;
+    const savedPieces=supportsWardrobeAccessories(job)&&!tryOn?accessoryLayerIds(c.sex,c.appearance).flatMap(id=>{
+      const item=this.cosmeticLayers.get(id);
+      if(item)return [item];
+      if(!this.cosmeticErrors.has(id)&&!this.cosmeticLoads.has(id))void this.wardrobeLayer(id).catch(()=>{});
+      return [];
+    }):[];
+    const pieces=supportsWardrobeAccessories(job)?(tryOn?.accessories??savedPieces).flatMap(p=>{
+      const a=p.metadata.actions[job+':'+route];
+      return a?[{...p,index:a.frames[Math.min(at,a.frames.length-1)]}]:[];
+    }):[];
+    let detachedHead=null;
+    if(body.metadata.headBaked&&supportsWardrobe(job)){
+      const requested=tryOn?.hairKey??hairLayerId(c.sex,c.appearance);
+      const look=tryOn?.head?.id===requested?tryOn.head:{id:requested,atlas:this.expandedHairAtlases.get(c.sex)};
+      detachedHead=expandedLayer({job,sex:c.sex,record:this.index?.classWardrobe?.['base-'+job+'-'+c.sex],body,route,frame:at,bodyIndex:action.frames[at],look});
+      if(detachedHead) hairKey=requested+':'+at;
+      else if(requested!==defaultHair&&!look.atlas&&!this.expandedHairLoads.has(c.sex)&&!this.expandedHairErrors.has(c.sex))
+        void this.expandedWardrobeLayer(requested).catch(()=>{});
+    }
     const frame = this.heroFrame(job, c.sex, route, body, hair, action.frames[at],
       head ? head.frames[headAt] : null,
       swing ? { metadata: overlay.metadata, atlas: overlay.atlas, index: swing.frames[weaponAt] } : null,
-      swing ? family : null);
+      swing ? family : null,hairKey,pieces,detachedHead,outfitDye(tryOn??c.appearance,job));
     ctx.save(); ctx.scale(scale, scale); ctx.imageSmoothingEnabled = false;
     ctx.drawImage(frame.canvas, frame.left, frame.top);
     ctx.restore();
@@ -312,7 +403,7 @@ export class Sprites {
     return {left:frame.left*scale, top:frame.top*scale, width:frame.width*scale, height:frame.height*scale, sprite:{image:atlas,x:frame.x,y:frame.y,width:frame.width,height:frame.height}};
   }
   portrait(c) {
-    return this.cachedPortrait(c.job + c.sex, ctx => this.hero(ctx, c, 0, 'idle', 0, 1));
+    return this.cachedPortrait(c.job + c.sex + ':' + outfitDye(c.appearance,JOBS[c.job]?.native), ctx => this.hero(ctx, c, 0, 'idle', 0, 1));
   }
   monsterPortrait(kind) {
     const id=MONSTERS[kind].sprite;

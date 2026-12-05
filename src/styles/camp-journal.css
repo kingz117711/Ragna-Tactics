@@ -151,3 +151,21 @@
   .camp-station .shop-tabs button,.camp-station .bag-filter-pill,.camp-station .forge-recipe-footer button,.camp-station .bounty-card .detail-actions button { min-height:44px; }
   .camp-station .bag-gear-actions button { min-height:44px; }
 }
+
+/* Account-private room; independent of the field renderer and modal stack. */
+#tavern-button[hidden] { display:none; }
+.private-tavern { position:fixed; width:min(1120px,96vw); max-width:100%; max-height:96dvh;
+  padding:0; border:1px solid #836d53; border-radius:12px; background:#211d1d; color:#f4e5d3; }
+.private-tavern::backdrop { background:#181315d9; }
+.private-tavern > header { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px; }
+.private-tavern h2 { margin:0; font:700 20px Georgia,serif; }
+.private-tavern header button { min-height:40px; }
+.private-tavern iframe { display:block; border:0; width:100%; height:min(82dvh,920px); }
+.private-tavern > p { margin:4px 12px; }
+
+.private-tavern [data-tavern-frame] {position:relative;}
+.private-tavern > p:not([hidden]) + [data-tavern-frame]::after {
+  content:''; position:absolute; inset:0; background:#211d1d;
+}
+
+.private-tavern header .tavern-tools {display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
