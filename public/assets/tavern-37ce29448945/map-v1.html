@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'">
+<title>Tavern map</title>
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#19181a}
+main{display:grid;place-items:center;width:100%;height:100%;container-type:size}
+canvas{display:block;width:100%;width:min(100cqw,109.091cqh);height:auto;aspect-ratio:12/11;touch-action:manipulation}
+canvas:focus-visible{outline:2px solid #f9d799;outline-offset:-2px}
+canvas[data-rotating]{cursor:grabbing}
+</style>
+</head>
+<body>
+<main><canvas id="canvas" tabindex="0" aria-label="Tavern map"></canvas></main>
+<div hidden inert>
+  <input id="camera-angle" type="range" min="34" max="52" step="1" value="44"><output id="camera-value"></output>
+  <input id="camera-orbit" type="range" min="0" max="359" value="0"><output id="orbit-value"></output>
+  <input id="camera-zoom" type="range" min="100" max="220" value="100"><output id="zoom-value"></output>
+  <button id="reset-camera" type="button"></button>
+  <select id="visitor-outfit"></select><select id="seats"></select>
+  <button id="sit" type="button"></button><button id="stand" type="button"></button><button id="reset" type="button"></button>
+  <h2 id="roster-heading"></h2><p id="status"></p><p id="demo-note"></p><div id="roster"></div>
+</div>
+<script src="./room.js" defer></script>
+<script src="./bridge.js" defer></script>
+</body></html>

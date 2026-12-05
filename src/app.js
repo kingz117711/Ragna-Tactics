@@ -213,7 +213,7 @@ const gearSaleNeedsConfirmation = item => Boolean(item?.refine>0||item?.cards?.s
 const manualActor=()=>state&&renderer?selectedCharacters().find(c=>c.mapId===renderer.mapId&&c.hp>0)??null:null;
 const manualHotbar=createManualHotbar({
   state:()=>state,actor:manualActor,mapId:()=>renderer?.mapId,
-  canUse:()=>ready&&writable&&!settling&&!mapTransition&&!modal.open&&!workspaceOpen&&$('auto-popover').hidden,
+  canUse:()=>ready&&writable&&!settling&&!mapTransition&&!tavern?.open&&!modal.open&&!workspaceOpen&&$('auto-popover').hidden,
   issue,lockedEnemy:unit=>lockedEnemyFor(unit),rememberEnemy:(c,id)=>rememberManualEnemy(c,state.maps[c.mapId]?.monsters.find(m=>m.id===id)),notify:toast,refresh:renderUI,
   clearOrder:()=>{orderMode=null;},
   showAssign:(c,content)=>showModal('Manual skill shortcuts',content+modalError,c.name+' · HOTBAR'),
@@ -740,6 +740,7 @@ function setMapTransition(id) {
 }
 function switchMap(id) {
   if (!Object.hasOwn(MAPS, id)) return;
+  tavern?.close({ restoreFocus: false });
   if (renderer.mapId !== id) {
     manualHotbar.cancel();
     pointer = null; minimapGesture = null; previewPointer = null; hovered = null;
@@ -3355,8 +3356,10 @@ document.addEventListener('click', event => {
       const trigger=event.target.closest('button');
       import('./tavern.js').then(({createTavern})=>{
         if(!ready||!state||currentSession?.mode!=='cloud')return;
-        tavern??=createTavern(()=>state?.characters,{onWardrobe:showTavernWardrobe});
-        manualHotbar.cancel();closeAutoBattle();tavern.show(trigger);
+        tavern??=createTavern($('tavern-map'),()=>state?.characters,{onWardrobe:showTavernWardrobe});
+        manualHotbar.cancel();closeAutoBattle();setWorkspace(false);
+        pointer=null;minimapGesture=null;previewPointer=null;hovered=null;orderMode=null;
+        closeMapRegion();tavern.show(trigger);
       }).catch(()=>toast('The Tavern could not open. Try again.'));
     }
     else if (action === 'party-new') partyCreate();
