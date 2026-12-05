@@ -33,6 +33,7 @@ export function setLoadingProgress(root, percent) {
   const meter = root.querySelector('.loading-progress');
   if (!meter) return;
   meter.hidden = percent == null;
+  root.querySelector('.login-loading-route')?.style.setProperty('--route-progress', `${percent ?? 0}%`);
   if (meter.hidden) return;
   meter.querySelector('progress').value = percent;
   meter.querySelector('[data-loading-percent]').textContent = `${percent}%`;

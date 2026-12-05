@@ -127,8 +127,19 @@
 .login-loading-route { position:relative; height:83px; margin:5px 0 7px; }
 .login-route-track {
   position:absolute; left:22px; right:14px; bottom:18px;
-  border-bottom:2px dashed #877763;
+  block-size:4px;
+  --route-dash:linear-gradient(to right, currentColor 0 67%, transparent 67%);
+  color:#948371;
+  background:var(--route-dash) left center/10px 100% repeat-x;
 }
+.login-route-track::after {
+  content:"";
+  position:absolute; inset:0;
+  color:#f0ae75;
+  background:var(--route-dash) left center/10px 100% repeat-x;
+  clip-path:inset(0 calc(100% - var(--route-progress, 0%)) 0 0);
+}
+.map-transition .login-route-track { color:#7d7064; }
 .login-route-destination {
   width:12px; height:12px; position:absolute; right:8px; bottom:13px;
   background:var(--guild-red); outline:2px solid var(--guild-paper); transform:rotate(45deg);
@@ -203,24 +214,21 @@
   #login-screen .journal-portrait { grid-column:2; grid-row:1 / 4; width:min(100%,160px); margin:0 0 0 auto; align-self:center; }
 }
 
-/* Shared by the login slip and the battlefield transition. The Poring
-   is decorative; only the native progress element indicates completion. */
+/* The dashed floor is the visible meter; keep one native progress
+   element for assistive technology and show its value beside the phase. */
+.loading-caption { display:flex; justify-content:space-between; align-items:baseline; gap:10px; text-align:left; }
+.loading-caption :is(#loading-text,#map-transition-text) { margin:0; }
 .loading-progress {
-  display:grid; grid-template-columns:minmax(0,1fr) 3.2ch; align-items:center;
-  gap:9px; margin:0 0 9px;
-  color:#5f4629; font:700 13px/1 system-ui,sans-serif; font-variant-numeric:tabular-nums;
+  flex:none; color:#ffd6a5; font:700 14px/1.4 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums; text-align:right;
 }
 .loading-progress[hidden] { display:none; }
 .loading-progress progress {
-  appearance:none; inline-size:100%; block-size:9px; margin:0;
-  background:#e6d5b9; border:1px solid #8d7657; border-radius:8px; overflow:hidden;
-  color:#97482e;
+  position:absolute; width:1px; height:1px; overflow:hidden;
+  clip-path:inset(50%); white-space:nowrap;
 }
-.loading-progress progress::-webkit-progress-bar { background:transparent; }
-.loading-progress progress::-webkit-progress-value { background:currentColor; }
-.loading-progress progress::-moz-progress-bar { background:currentColor; }
-.map-transition .loading-progress { color:#f4ead5; }
-.map-transition .loading-progress progress { color:#e29b5c; background:#473b30; }
 @media (forced-colors: active) {
-  .loading-progress progress { appearance:auto; }
+  .login-route-track,.login-route-track::after { forced-color-adjust:none; }
+  .login-route-track { color:GrayText; }
+  .login-route-track::after { color:Highlight; }
 }
