@@ -122,6 +122,9 @@ export function exitSaveMessage(result) {
     case 'busy': return 'The game is still catching up. Stay here and try again in a moment.';
     case 'local-failed': return 'This browser did not save the latest progress. Download a backup while this tab is still open.';
     case 'conflict': return 'Saved in this browser. Cloud sync is paused to protect a different checkpoint.';
+    case 'local-full': return 'Browser storage is full and a cloud save has not been confirmed. Download a backup or retry.';
+    case 'snapshot-too-large': return 'This checkpoint exceeds the save size limit. Download a backup before leaving.';
+    case 'snapshot-invalid': return 'The latest checkpoint failed validation. Download a backup before leaving.';
     case 'pending': return 'Saved in this browser. Cloud save is still pending. You can retry or download a backup.';
     default: return result?.localSaved
       ? 'Saved in this browser, but the cloud did not confirm. Retry or download a backup.'
