@@ -28,6 +28,21 @@
   }
   return null;
  }
+ const fittedIds=Object.freeze({"assassinSkullMask":31118,"fourSoulDualSwords":480361,"twinEdge":480433,"samuraiTwinSword":480581,"dragonWing":480408,"wingsOfUriel":20509});
+ const requestedFitted=new Set();
+ function getFitted(name,onReady){
+  const value=globalThis.tavernFittedCostumes?.[name];
+  if(value)return value;
+  if(!requestedFitted.has(name)){
+   requestedFitted.add(name);
+   const script=document.createElement('script');
+   script.src='./tavern-costume-'+fittedIds[name]+'.js';
+   script.addEventListener('load',onReady,{once:true});
+   script.addEventListener('error',()=>{requestedFitted.delete(name);script.remove();},{once:true});
+   document.head.append(script);
+  }
+  return null;
+ }
  const images=new WeakMap();
  function getBank(onReady){
   if(globalThis.tavernAccessoryBank)return globalThis.tavernAccessoryBank;
@@ -50,12 +65,13 @@
   for(const name of unit.accessories){
    const useSelected=selectedNames.has(name);
    const useBatch=batchNames.has(name);
-   const active=useBatch?batch:useSelected?additions:bank;
+   const useFitted=Object.hasOwn(fittedIds,name);
+   const active=useFitted?getFitted(name,onReady):useBatch?batch:useSelected?additions:bank;
    if(!active||active.bodyPins[key]!==selected.data.sha256)continue;
    const rec=active.pieces[unit.sex+':'+name];
    const i=rec?.actors[key]?.[frame];
    if(!Number.isInteger(i))continue;
-   const sheet=useBatch||useSelected?active:rec;
+   const sheet=useFitted||useBatch||useSelected?active:rec;
    if(!images.has(sheet)){
     const img=new Image();img.onload=onReady;img.src=sheet.src;images.set(sheet,img);
    }
