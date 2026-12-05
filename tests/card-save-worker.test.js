@@ -11,9 +11,10 @@ const prefix='rt-card-v1:';
 const envelope=(n=100,state={inventory:{cards:{poring:1}}})=>({format:'ragna-tactics',version:1,savedAt:n,state});
 const ranked=()=>({inventory:{cards:{poring:1},rankedCards:{poring:{1:1}}}});
 const snapshot=(row)=>[row.envelope,row.saved_at,row.updated_at];
+const protectedPath='/save-protocol/v1/slots/';
 const guard={cardSaveProtocol:CARD_SAVE_PROTOCOL};
 
-function fixture(t,flags={}){
+function fixture(t,flags={},transport=worker){
   const sqlite=new DatabaseSync(':memory:');
   t.after(()=>sqlite.close());
   sqlite.exec(readFileSync(new URL('../cloudflare/schema.sql',import.meta.url),'utf8'));
@@ -40,14 +41,14 @@ function fixture(t,flags={}){
     const headers={};
     if(index!==null)headers.Authorization='Bearer '+sessions[index];
     if(body!==undefined)headers['Content-Type']='application/json';
-    const response=await worker.fetch(new Request('https://local.invalid'+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)}),env);
+    const response=await transport.fetch(new Request('https://local.invalid'+path,{method,headers,body:body===undefined?undefined:JSON.stringify(body)}),env);
     return {status:response.status,headers:response.headers,json:await response.json()};
   }
   function put(slot,index,save,options={}){
-    return request('PUT','/saves/'+slot,index,{envelope:save,...options});
+    return request('PUT',(options.cardSaveProtocol===CARD_SAVE_PROTOCOL?protectedPath:'/saves/')+slot,index,{envelope:save,...options});
   }
   function get(slot,index,capable=false){
-    return request('GET','/saves/'+slot+'?checkpoint=1'+(capable?'&cardSaveProtocol='+CARD_SAVE_PROTOCOL:''),index);
+    return request('GET',(capable?protectedPath:'/saves/')+slot+'?checkpoint=1'+(capable?'&cardSaveProtocol='+CARD_SAVE_PROTOCOL:''),index);
   }
   return {row,all,request,put,get,seedFuture};
 }
@@ -57,7 +58,7 @@ test('new Worker advertises both capabilities while preserving unmarked legacy b
   const health=await f.request('GET','/health?cardSaveProtocol=1',null);
   assert.equal(health.status,200);
   assert.equal(health.headers.get('cache-control'),'no-store');
-  assert.deepEqual(health.json,{ok:true,saveCheckpointProtocol:1,cardSaveProtocol:CARD_SAVE_PROTOCOL});
+  assert.deepEqual(health.json,{ok:true,saveCheckpointProtocol:1,cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1});
   assert.deepEqual((await f.request('GET','/health',null)).json,{ok:true,saveCheckpointProtocol:1});
   assert.equal((await f.request('GET','/auth/me')).json.cardSaveProtocol,undefined);
   const me=await f.request('GET','/auth/me?cardSaveProtocol=1');
@@ -66,6 +67,7 @@ test('new Worker advertises both capabilities while preserving unmarked legacy b
   assert.equal((await f.request('GET','/health?cardSaveProtocol=2',null)).json.cardSaveProtocol,undefined);
   assert.equal(me.json.saveCheckpointProtocol,1);
   assert.equal(me.json.cardSaveProtocol,CARD_SAVE_PROTOCOL);
+  assert.equal(me.json.cardSaveRouteProtocol,1);
   const stock=envelope();
   assert.deepEqual((await f.put(1,0,stock)).json,{ok:true,savedAt:100});
   assert.equal(f.row().envelope,JSON.stringify(stock));
@@ -99,7 +101,7 @@ test('atomic marker blocks old readers, blind/current/stale writes and deletes a
   assert.equal((await f.put(1,0,envelope(200))).status,428);
   assert.equal((await f.put(1,0,envelope(201),{expectedCheckpoint:first[2]})).status,409);
   assert.equal((await f.put(1,0,envelope(202),{expectedCheckpoint:first[2]-1})).status,409);
-  assert.equal((await f.request('DELETE','/saves/1',1,{...guard,expectedCheckpoint:first[2]-1})).status,409);
+  assert.equal((await f.request('DELETE',protectedPath+'1',1,{...guard,expectedCheckpoint:first[2]-1})).status,409);
   assert.equal((await f.put(1,2,envelope(203),{...guard,expectedCheckpoint:first[2]-1})).status,409);
   assert.deepEqual(snapshot(f.row()),first);
   const read=await f.get(1,1,true);
@@ -113,10 +115,10 @@ test('atomic marker blocks old readers, blind/current/stale writes and deletes a
   assert.equal(f.all(),1);
   const marked=snapshot(f.row());
   assert.equal((await f.put(1,2,stock,{...guard,expectedCheckpoint:first[2]})).status,409);
-  assert.equal((await f.request('DELETE','/saves/1',2,{...guard,expectedCheckpoint:first[2]})).status,409);
+  assert.equal((await f.request('DELETE',protectedPath+'1',2,{...guard,expectedCheckpoint:first[2]})).status,409);
   assert.equal((await f.get(1,0)).status,428);
   assert.deepEqual(snapshot(f.row()),marked);
-  assert.equal((await f.request('DELETE','/saves/1',1,{...guard,expectedCheckpoint:update.json.checkpoint})).status,200);
+  assert.equal((await f.request('DELETE',protectedPath+'1',1,{...guard,expectedCheckpoint:update.json.checkpoint})).status,200);
   assert.equal(f.all(),0);
 });
 
@@ -132,17 +134,17 @@ test('compressed unmarked rows retain the codec and bytes; marked compressed CAS
   assert.deepEqual(oldRead.json.envelope,old);
   const freshData=compressed(fresh);
   assert.equal((await f.request('PUT','/saves/1',0,{...freshData,expectedCheckpoint:oldRead.json.checkpoint})).status,428);
-  const write=await f.request('PUT','/saves/1',1,{...freshData,...guard,expectedCheckpoint:oldRead.json.checkpoint});
+  const write=await f.request('PUT',protectedPath+'1',1,{...freshData,...guard,expectedCheckpoint:oldRead.json.checkpoint});
   assert.equal(write.status,200);
   assert.equal(f.row().envelope,prefix+'rt-gzip-v1:'+freshData.data);
   assert.deepEqual((await f.get(1,2,true)).json.envelope,fresh);
   const data=snapshot(f.row());
   assert.equal((await f.get(1,0)).status,428);
   assert.equal((await f.request('PUT','/saves/1',0,{...oldData,expectedCheckpoint:write.json.checkpoint})).status,409);
-  assert.equal((await f.request('PUT','/saves/1',2,{...oldData,...guard,expectedCheckpoint:oldRead.json.checkpoint})).status,409);
+  assert.equal((await f.request('PUT',protectedPath+'1',2,{...oldData,...guard,expectedCheckpoint:oldRead.json.checkpoint})).status,409);
   assert.equal((await f.request('DELETE','/saves/1',0)).status,428);
   assert.deepEqual(snapshot(f.row()),data);
-  assert.equal((await f.request('PUT','/saves/1',2,{...oldData,...guard,expectedCheckpoint:write.json.checkpoint})).status,200);
+  assert.equal((await f.request('PUT',protectedPath+'1',2,{...oldData,...guard,expectedCheckpoint:write.json.checkpoint})).status,200);
   assert.equal(f.row().envelope,prefix+'rt-gzip-v1:'+oldData.data);
 });
 
@@ -208,7 +210,33 @@ test('an unsupported future row version cannot be read, replaced, or deleted by 
   assert.equal((await f.put(1,1,envelope(203),{...guard,expectedCheckpoint:300})).status,428);
   assert.equal((await f.put(1,1,envelope(204),{cardSaveProtocol:2,expectedCheckpoint:300})).status,428);
   assert.equal((await f.request('DELETE','/saves/1',0)).status,428);
-  assert.equal((await f.request('DELETE','/saves/1',1,{...guard,expectedCheckpoint:300})).status,428);
+  assert.equal((await f.request('DELETE',protectedPath+'1',1,{...guard,expectedCheckpoint:300})).status,428);
   assert.equal((await f.request('DELETE','/saves/1',1,{cardSaveProtocol:2,expectedCheckpoint:300})).status,428);
   assert.deepEqual(snapshot(f.row()),original);
+});
+
+test('protected requests cannot fall back to the ordinary save route',async t=>{
+  const f=fixture(t);
+  const baseline=await f.put(1,0,envelope());
+  assert.equal(baseline.status,200);
+  const prior=snapshot(f.row());
+  assert.equal((await f.request('GET','/saves/1?checkpoint=1&cardSaveProtocol=1',1)).status,428);
+  assert.equal((await f.request('PUT','/saves/1',1,{...guard,envelope:envelope(201),expectedCheckpoint:prior[2]})).status,428);
+  assert.equal((await f.request('DELETE','/saves/1',1,{...guard,expectedCheckpoint:prior[2]})).status,428);
+  assert.equal((await f.request('GET',protectedPath+'1?checkpoint=1',0)).status,428);
+  assert.equal((await f.request('PUT',protectedPath+'1',0,{envelope:envelope(201),expectedCheckpoint:prior[2]})).status,428);
+  assert.equal((await f.request('DELETE',protectedPath+'1',0,{expectedCheckpoint:prior[2]})).status,428);
+  assert.deepEqual(snapshot(f.row()),prior);
+});
+
+test('exact pre-guard Worker treats protected reads and mutations as unknown routes', {skip:!process.env.CARD_OLD_WORKER_URL}, async t=>{
+  const {default:priorWorker}=await import(process.env.CARD_OLD_WORKER_URL);
+  const f=fixture(t,{},priorWorker);
+  assert.equal((await f.put(1,0,envelope())).status,200);
+  const prior=snapshot(f.row());
+  assert.equal((await f.request('GET','/auth/me?cardSaveProtocol=1')).json.cardSaveRouteProtocol,undefined);
+  assert.equal((await f.get(1,0,true)).status,404);
+  assert.equal((await f.put(1,0,envelope(201,ranked()),{...guard,expectedCheckpoint:prior[2]})).status,404);
+  assert.equal((await f.request('DELETE',protectedPath+'1',0,{...guard,expectedCheckpoint:prior[2]})).status,404);
+  assert.deepEqual(snapshot(f.row()),prior);
 });
