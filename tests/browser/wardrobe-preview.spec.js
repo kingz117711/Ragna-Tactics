@@ -14,6 +14,7 @@ for(const width of [1440,390])test('Wardrobe visibly paints the pictured Novice 
    return cb(timestamp);
   });
  });
+ const optionalRequests=[];page.on('request',r=>{if(/cosmetic-hair\/|extra-accessories-v1/.test(r.url()))optionalRequests.push(r.url());});
  const paletteRequests=[];page.on('request',r=>{if(r.url().includes('outfit-dye-tables.json'))paletteRequests.push(r.url());});
  const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack);});
  const roomRequests=[];page.on('request',r=>{if(/\/assets\/tavern-[a-f\d]+\//.test(r.url()))roomRequests.push(r.url());});
@@ -24,7 +25,7 @@ for(const width of [1440,390])test('Wardrobe visibly paints the pictured Novice 
  expect(roomRequests).toEqual([]);
  const envelope=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)),SAVE);
  Object.assign(envelope.state.characters[0],{job:'novice',sex:'m',name:'Aren',appearance:{hairStyle:17,hairDye:5}});
- Object.assign(envelope.state.characters[1],{job:'mage',sex:'f',name:'Tavern Mage'});
+ Object.assign(envelope.state.characters[1],{job:'runeKnight',sex:'f',name:'Tavern Knight'});
  envelope.savedAt=Date.now();
  const user='tavernqa'+width+Date.now().toString().slice(-5);
  const secret='TavernQaOnly123!';
@@ -75,5 +76,30 @@ for(const width of [1440,390])test('Wardrobe visibly paints the pictured Novice 
    await page.getByRole('button',{name:'Turn character right'}).click();
    await expect.poll(pixels).toBeGreaterThan(400);
  }
+ await expect(page.locator('[data-hair-style] option')).toHaveCount(20);
+ await expect(page.locator('[data-look-piece="Head"] option')).toHaveCount(13);
+ await expect(page.locator('[data-look-piece="Face"] option')).toHaveCount(13);
+ await expect(page.locator('[data-look-piece="Mouth"] option')).toHaveCount(11);
+ await expect(page.locator('[data-look-piece="Back"] option')).toHaveCount(17);
+ expect(optionalRequests).toEqual([]);
+ await page.locator('[data-hair-style]').selectOption('7');
+ await expect.poll(()=>optionalRequests.filter(u=>u.includes('/cosmetic-hair/catalog.json')).length).toBe(1);
+ await expect(page.locator('[data-look-status]')).toContainText('Preview first');
+ await expect.poll(pixels).toBeGreaterThan(400);
+ await page.locator('[data-look-piece="Head"]').selectOption('freyaCrown');
+ await expect.poll(()=>optionalRequests.filter(u=>u.includes('extra-accessories-v1')).length).toBe(1);
+ await expect(page.getByRole('button',{name:'Apply look'})).toBeEnabled();
+ await page.getByRole('button',{name:'Apply look'}).click();
+ await expect(page.locator('[data-look-status]')).toContainText('Look saved for Aren');
+ const rival=page.locator('[data-look-character] option').filter({hasText:'Tavern Knight'});
+ await page.locator('[data-look-character]').selectOption(await rival.getAttribute('value'));
+ await expect(page.locator('[data-hair-style] option')).toHaveCount(20);
+ await expect(page.locator('[data-look-piece="Head"]')).toBeDisabled();
+ await page.locator('[data-hair-style]').selectOption('4');
+ await expect(page.locator('[data-look-status]')).toContainText('Preview first');
+ await expect.poll(pixels).toBeGreaterThan(400);
+ expect(optionalRequests.some(u=>u.includes('fit-expanded')) || optionalRequests.some(u=>u.includes('fit-'))).toBe(true);
+ await page.getByRole('button',{name:'Apply look'}).click();
+ await expect(page.locator('[data-look-status]')).toContainText('Look saved for Tavern Knight');
  expect(errors).toEqual([]);
 });

@@ -1,11 +1,12 @@
 import { JOBS, MONSTERS, PLACED_MONSTERS, GEAR_ITEMS, combatJob } from './data.js';
-import {accessoryLayerIds,hairLayerId,supportsWardrobe,supportsWardrobeAccessories} from './wardrobe.js';
+import {accessoryLayerIds,hairLayerId,isAdditionalHairLayer,supportsWardrobe,supportsWardrobeAccessories} from './wardrobe.js';
 import {expandedWardrobeModel,expandedWardrobeLayer as expandedLayer} from './expanded-wardrobe.js';
 import {outfitDye,outfitPalette,recolourOutfitPixels} from './outfit-dyes.js';
 import {validReleaseId} from './release-watch.js';
 const image = src => new Promise((resolve, reject) => {
   const im = new Image(); im.onload = () => resolve(im); im.onerror = () => reject(new Error('Could not load sprite: ' + src)); im.src = src;
 });
+const CORE_WARDROBE_PIECES = /^(?:piece-(?:halo|catEars|ribbon|glasses|mask|flower|wings)-[mf])$/;
 const json = async src => { const r = await fetch(src); if (!r.ok) throw new Error('Missing asset: ' + src); return r.json(); };
 // Frame index for one attack action playing at `ms`. Attack actions resolve and
 // then hold their final frame instead of looping, so the recovery poses are
@@ -164,10 +165,14 @@ export class Sprites {
     if(this.cosmeticErrors.has(id)&&!retry)throw Error('Costume layer is unavailable.');
     const pending=(async()=>{
       const release=globalThis.document?.querySelector('meta[name="ragna-release"]')?.content;
-      const path='/assets/cosmetic-wardrobe/';
-      if(!this.cosmeticCatalog)this.cosmeticCatalog=json(path+'catalog.json'+(validReleaseId(release)?'?build='+release:''))
-        .catch(error=>{this.cosmeticCatalog=null;throw error;});
-      const catalog=await this.cosmeticCatalog;
+      const extraHair=isAdditionalHairLayer(id);
+      const path=extraHair?'/assets/cosmetic-hair/':'/assets/cosmetic-wardrobe/';
+      const extraPiece=id.startsWith('piece-')&&!CORE_WARDROBE_PIECES.test(id);
+      const catalogKey=extraHair?'additionalHairCatalog':extraPiece?'additionalPieceCatalog':'cosmeticCatalog';
+      const manifest=extraPiece?'extra-accessories-v1.json':'catalog.json';
+      if(!this[catalogKey])this[catalogKey]=json(path+manifest+(validReleaseId(release)?'?build='+release:''))
+        .catch(error=>{this[catalogKey]=null;throw error;});
+      const catalog=await this[catalogKey];
       const rec=Object.hasOwn(catalog.assets??{},id)?catalog.assets[id]:null;
       if(!rec||!/^poses-[a-f0-9]{20}\.json$/.test(rec.meta)||!/^atlas-[a-f0-9]{20}\.png$/.test(rec.image))
         throw Error('Unrecognized costume layer.');
@@ -186,7 +191,7 @@ export class Sprites {
       const [metadata,atlas]=await Promise.all([poses,image(path+rec.image)]);
       const layer={metadata,atlas,id};
       this.cosmeticErrors.delete(id);this.cosmeticLayers.set(id,layer);
-      // The 14 available accessory assets stay hot; hair variants remain bounded.
+      // Keep selected accessories hot; bound the number of recent hair variants.
       const hairIds=[...this.cosmeticLayers.keys()].filter(key=>key.startsWith('hair-'));
       if(hairIds.length>24)this.cosmeticLayers.delete(hairIds[0]);
       return layer;
@@ -198,16 +203,18 @@ export class Sprites {
     const v=expandedWardrobeModel(id);
     if(!v)throw Error('Unrecognized expanded hairstyle.');
     if(v.style==='2-0')return {id,atlas:null};
-    if(this.expandedHairAtlases.has(v.sex))return {id,atlas:this.expandedHairAtlases.get(v.sex)};
-    if(this.expandedHairErrors.has(v.sex)&&!retry)throw Error('Expanded hair art is unavailable.');
-    if(!this.expandedHairLoads.has(v.sex)){
-      const work=image('/assets/cosmetic-wardrobe/'+v.model.atlas)
-        .then(atlas=>{this.expandedHairErrors.delete(v.sex);this.expandedHairAtlases.set(v.sex,atlas);return atlas;})
-        .catch(error=>{this.expandedHairErrors.add(v.sex);throw error;})
-        .finally(()=>this.expandedHairLoads.delete(v.sex));
-      this.expandedHairLoads.set(v.sex,work);
+    const key=v.model.atlas;
+    if(this.expandedHairAtlases.has(key))return {id,...this.expandedHairAtlases.get(key)};
+    if(this.expandedHairErrors.has(key)&&!retry)throw Error('Expanded hair art is unavailable.');
+    if(!this.expandedHairLoads.has(key)){
+      const path=v.model.fit?'/assets/cosmetic-hair/':'/assets/cosmetic-wardrobe/';
+      const work=Promise.all([image(path+key),v.model.fit?json(path+v.model.fit):v.model])
+        .then(([atlas,model])=>{const data={atlas,model};this.expandedHairErrors.delete(key);this.expandedHairAtlases.set(key,data);return data;})
+        .catch(error=>{this.expandedHairErrors.add(key);throw error;})
+        .finally(()=>this.expandedHairLoads.delete(key));
+      this.expandedHairLoads.set(key,work);
     }
-    return {id,atlas:await this.expandedHairLoads.get(v.sex)};
+    return {id,...await this.expandedHairLoads.get(key)};
   }
   heroFrame(job, sex, route, body, hair, bodyIndex, hairIndex, weapon = null, weaponFamily = null, hairKey = '', accessories = [], detachedHead = null, dye = 0) {
     const bodyKey='base-'+job+'-'+sex;
@@ -343,10 +350,12 @@ export class Sprites {
     let detachedHead=null;
     if(body.metadata.headBaked&&supportsWardrobe(job)){
       const requested=tryOn?.hairKey??hairLayerId(c.sex,c.appearance);
-      const look=tryOn?.head?.id===requested?tryOn.head:{id:requested,atlas:this.expandedHairAtlases.get(c.sex)};
+      const variant=expandedWardrobeModel(requested);
+      const atlasKey=variant?.model.atlas;
+      const look=tryOn?.head?.id===requested?tryOn.head:{id:requested,...this.expandedHairAtlases.get(atlasKey)};
       detachedHead=expandedLayer({job,sex:c.sex,record:this.index?.classWardrobe?.['base-'+job+'-'+c.sex],body,route,frame:at,bodyIndex:action.frames[at],look});
       if(detachedHead) hairKey=requested+':'+at;
-      else if(requested!==defaultHair&&!look.atlas&&!this.expandedHairLoads.has(c.sex)&&!this.expandedHairErrors.has(c.sex))
+      else if(atlasKey&&requested!==defaultHair&&!look.atlas&&!this.expandedHairLoads.has(atlasKey)&&!this.expandedHairErrors.has(atlasKey))
         void this.expandedWardrobeLayer(requested).catch(()=>{});
     }
     const frame = this.heroFrame(job, c.sex, route, body, hair, action.frames[at],
