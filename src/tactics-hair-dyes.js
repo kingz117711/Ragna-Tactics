@@ -1,15 +1,17 @@
 import proof from './tactics-hair-source-colors.json' with {type:'json'};
 
 export const CUSTOM_HAIR_DYES=Object.freeze([
-  [9,'Blue-Black'],[10,'Ash Silver'],[11,'Deep Teal'],[12,'Ember Red'],[13,'Midnight Violet'],
+  [14,'Black'],[15,'White'],[16,'Blonde'],[17,'Red'],[18,'Blue'],[19,'Green'],[20,'Purple'],
 ].map(Object.freeze));
-// RGB ramps are original Ragna Tactics colours, not original-client palettes.
+// A single solid hue per dye. Preserve the source sprite's light and shadow.
 const ramps={
-  9:[[6,8,16],[36,62,96],[112,167,225]],
-  10:[[12,14,22],[160,166,180],[252,252,255]],
-  11:[[4,20,19],[22,126,108],[109,237,197]],
-  12:[[23,4,11],[184,55,35],[255,178,99]],
-  13:[[12,7,31],[101,47,165],[213,133,249]],
+  14:[[6,6,6],[24,24,24],[58,58,58]],
+  15:[[157,157,157],[221,221,221],[255,255,255]],
+  16:[[67,45,8],[224,166,58],[255,230,165]],
+  17:[[61,8,8],[191,27,27],[255,133,133]],
+  18:[[9,24,77],[26,75,208],[136,169,255]],
+  19:[[6,53,24],[17,151,67],[131,232,165]],
+  20:[[35,11,60],[108,32,178],[203,149,255]],
 };
 
 // RRGGBBAA, same integer implementation for field sprites and Tavern palette tables.

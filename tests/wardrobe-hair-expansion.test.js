@@ -21,7 +21,7 @@ test('both models have their own exact 20 style list across the 57 verified huma
     assert.equal(styles.length,20);
     for(const style of styles){
       const dyes=hairDyesFor(native,sex,style);
-      assert.ok(dyes.length>=6&&dyes.length<=14);
+      assert.ok(dyes.length>=6&&dyes.length<=16);
       assert.equal(dyes.length,new Set(dyes).size);
       for(const dye of DYES)assert.equal(supportsHairVariant(native,sex,style,dye),true);
     }

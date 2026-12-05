@@ -10,6 +10,7 @@ export const isAdditionalHairLayer = id => {
   return Boolean(match && !baseHairstyles.includes(Number(match[1])));
 };
 export const DYES = Object.freeze([0, 1, 2, 3, 4, 5, 6, 7, 8,...CUSTOM_HAIR_DYES.map(row=>row[0])]);
+const retiredPreviewDye=dye=>Number.isInteger(dye)&&dye>=9&&dye<=13;
 export const ORIGINAL_HAIR = Object.freeze({hairStyle:2, hairDye:0});
 const layeredJobs = new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,4008,4009,4010,4011,4012,4013]);
 export const supportsWardrobeAccessories = native => layeredJobs.has(native);
@@ -51,9 +52,9 @@ export function savedAppearance(look,job) {
 }
 export const accessoryLayerIds=(sex,look)=>Object.values(accessoryAppearance(look)).map(id=>'piece-'+id+'-'+sex);
 export const validHair = look => Boolean(look && typeof look === 'object' &&
-  HAIRSTYLES.includes(look.hairStyle) && DYES.includes(look.hairDye));
+  HAIRSTYLES.includes(look.hairStyle) && (DYES.includes(look.hairDye)||retiredPreviewDye(look.hairDye)));
 export const hairAppearance = look => validHair(look)
-  ? {hairStyle:look.hairStyle,hairDye:look.hairDye} : {...ORIGINAL_HAIR};
+  ? {hairStyle:look.hairStyle,hairDye:retiredPreviewDye(look.hairDye)?0:look.hairDye} : {...ORIGINAL_HAIR};
 export const hairLayerId = (sex, look) => {
   const {hairStyle,hairDye}=hairAppearance(look);
   return Object.hasOwn(hairChoices.layered[sex] ?? {},hairStyle)

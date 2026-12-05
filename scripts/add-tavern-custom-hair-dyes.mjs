@@ -11,6 +11,7 @@ let changed=0;
 for(const [key,head] of Object.entries(bank.heads)){
  const native=head.dyes.slice(0,9);
  if(native.length!==9||native.some(p=>p.length!==native[0].length))throw Error('Unverified native palette '+key);
+ head.dyes=[...native];
  for(const [dye] of CUSTOM_HAIR_DYES){
   // Signatures identical across all original colours are fixed face/detail pixels.
   head.dyes[dye]=native[3].map((rgba,i)=>{

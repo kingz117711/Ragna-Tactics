@@ -3,7 +3,10 @@ import {OUTFIT_DYES,outfitDye,supportsOutfitDye,loadOutfitDyes} from './outfit-d
 const text = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const opts = (list,label)=>list.map((v,i)=>'<option value="'+text(v)+'">'+text(label(v,i))+'</option>').join('');
 import {CUSTOM_HAIR_DYES} from './tactics-hair-dyes.js';
-const HAIR_COLOURS=['Original colour','Honey Blonde','Dusty Mauve','Chestnut','Leaf Green','Periwinkle','Pearl','Cocoa','Coral',...CUSTOM_HAIR_DYES.map(row=>row[1])];
+const HAIR_COLOURS=Object.assign(
+  ['Original colour','Honey Blonde','Dusty Mauve','Chestnut','Leaf Green','Periwinkle','Pearl','Cocoa','Coral'],
+  Object.fromEntries(CUSTOM_HAIR_DYES),
+);
 export function wardrobeMarkup(characters) {
  return '<div id="camp-wardrobe" class="camp-wardrobe"><p class="wardrobe-intro">Try a new look on any adventurer. Hair, outfit dyes and fitted accessories are free and never change combat stats.</p>'+
   '<div class="wardrobe-layout"><div class="wardrobe-stage"><strong data-look-name></strong>'+
@@ -68,10 +71,8 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
  }
  function refreshHairDyes(preferred=Number(dye.value)){
   const choices=hairDyesFor(nativeFor(c.job),c.sex,Number(style.value));
-  const exact=Number.isInteger(preferred)&&preferred>=0&&preferred<HAIR_COLOURS.length;
-  const added=choices.filter(v=>v>8);
-  dye.innerHTML=opts(choices.filter(v=>v<=8),v=>HAIR_COLOURS[v])
-    +(added.length?'<optgroup label="Ragna Tactics colours">'+opts(added,v=>HAIR_COLOURS[v])+'</optgroup>':'');
+  const exact=Number.isInteger(preferred)&&Object.hasOwn(HAIR_COLOURS,preferred);
+  dye.innerHTML=opts(choices,v=>HAIR_COLOURS[v]);
   // A previously saved duplicate palette still retains its stable numeric ID.
   if(exact&&!choices.includes(preferred))dye.innerHTML+='<option value="'+preferred+'" hidden>'+text(HAIR_COLOURS[preferred])+'</option>';
   dye.value=String(exact?preferred:choices[0]);

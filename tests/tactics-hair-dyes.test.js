@@ -6,13 +6,13 @@ import {supportsHairVariant,hairDyesFor,hairStylesFor,hairLayerId} from '../src/
 import {expandedWardrobeModel} from '../src/expanded-wardrobe.js';
 import {CUSTOM_HAIR_DYES,nativeHairSourceId,transformHairRgba,customHairPalette,recolourHairPixels} from '../src/tactics-hair-dyes.js';
 
-test('five selectable original hair palettes preserve Classic IDs and match both fitted body paths',()=>{
+test('seven selectable solid hair palettes preserve Classic IDs and match both fitted body paths',()=>{
  const ids=CUSTOM_HAIR_DYES.map(row=>row[0]);
- assert.deepEqual(ids,[9,10,11,12,13]);
+ assert.deepEqual(ids,[14,15,16,17,18,19,20]);
  for(const job of [0,4054])for(const sex of ['m','f']){
   assert.equal(hairStylesFor(job,sex).length,20);
   for(const style of hairStylesFor(job,sex)){
-   assert.deepEqual(hairDyesFor(job,sex,style).slice(-5),ids);
+   assert.deepEqual(hairDyesFor(job,sex,style).slice(-7),ids);
    for(const dye of ids){
     const id=hairLayerId(sex,{hairStyle:style,hairDye:dye});
     assert(supportsHairVariant(job,sex,style,dye));
@@ -28,19 +28,20 @@ test('five selectable original hair palettes preserve Classic IDs and match both
  assert(!supportsHairVariant(4218,'m',42,9));
  assert(!supportsHairVariant(0,'bogus',42,9));
  assert(!supportsHairVariant(0,'f',7,9));
- assert(!supportsHairVariant(0,'f',42,14));
+ assert(!supportsHairVariant(0,'f',42,21));
+ assert(!supportsHairVariant(0,'f',42,9));
 });
 
-test('exact colour selector transforms only hair entries, preserves alpha and has five distinct shade ramps',()=>{
+test('exact colour selector transforms only hair entries, preserves alpha and has seven distinct shade ramps',()=>{
  const src=0x8e596d8b;
  const colors=CUSTOM_HAIR_DYES.map(([id])=>transformHairRgba(src,id));
- assert.equal(new Set(colors).size,5);
+ assert.equal(new Set(colors).size,7);
  assert(colors.every(x=>(x&255)===(src&255)));
  assert.equal(transformHairRgba(src,4),src);
- assert.equal(transformHairRgba(0x8e596d00,12),0x8e596d00);
+ assert.equal(transformHairRgba(0x8e596d00,17),0x8e596d00);
  for(const sex of ['m','f'])for(const style of hairStylesFor(0,sex)){
   const sets=CUSTOM_HAIR_DYES.map(([id])=>customHairPalette('hair-'+sex+'-'+style+'-'+id));
-  assert.equal(new Set(sets.map(m=>JSON.stringify([...m]))).size,5);
+  assert.equal(new Set(sets.map(m=>JSON.stringify([...m]))).size,7);
   for(const [from,to] of sets[0]){
    let fixed=0xdeadbe;while(sets[0].has(fixed))fixed++;
    const pack=(color,alpha)=>[color>>>16,color>>>8&255,color&255,alpha];
@@ -62,4 +63,10 @@ test('original dyes persist across save roundtrip on layered and baked classes w
   assert.deepEqual(stats(c),oldStats);assert.equal(JSON.stringify(c.gear),oldGear);
   assert.deepEqual(decodeSave(encodeSave(state)).state.characters[0].appearance,appearance);
  }
+});
+
+test('retired preview colours restore the hairstyle and other saved cosmetics',()=>{
+ const state=createGame(24), c=state.characters[0];
+ c.appearance={hairStyle:42,hairDye:11,outfitDye:1,accessories:{Head:'classicHat'}};
+ assert.deepEqual(decodeSave(encodeSave(state)).state.characters[0].appearance,{...c.appearance,hairDye:0});
 });
