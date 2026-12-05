@@ -1,3 +1,4 @@
+import {characterGearSlots,hasDaggerOffhandSlot,OFFHAND_DAGGER_SLOT,OFFHAND_DAGGER_LABEL,isDaggerGear,gearItemFor} from './data.js';
 import {wardrobeMarkup,mountWardrobe} from './wardrobe-ui.js';
 import {mountMapMusic} from './map-music-panel.js';
 import {TITLE_MUSIC_SCENE} from './map-music.js';
@@ -1625,7 +1626,7 @@ function gearTileCard(c, before, instance, targetSlot, useWorkspaceEquip = false
       ${icon ? `<img class="gear-icon gear-icon-lg" src="${esc(icon)}" alt="" width="28" height="28">` : '<span class="gear-icon-placeholder"></span>'}
       <div class="gear-tile-copy">
         <strong>${esc(gearInstanceTitle(instance))}</strong>
-        <small>${esc(GEAR_SLOTS[targetSlot])} · ${esc(gearCompactSummary(base))}${gearAffixText(instance) ? ` · ${esc(gearAffixText(instance))}` : ''}</small>
+        <small>${esc((targetSlot===OFFHAND_DAGGER_SLOT?OFFHAND_DAGGER_LABEL:GEAR_SLOTS[targetSlot]))} · ${esc(gearCompactSummary(base))}${gearAffixText(instance) ? ` · ${esc(gearAffixText(instance))}` : ''}</small>
       </div>
     </div>
     <div class="gear-tile-foot">
@@ -1636,6 +1637,7 @@ function gearTileCard(c, before, instance, targetSlot, useWorkspaceEquip = false
 }
 
 function workspaceGear(c) {
+  if(!Object.hasOwn(characterGearSlots(c.job),workspaceSlot))workspaceSlot='weapon';
   const current = c.gear?.[workspaceSlot], currentItem = current ? GEAR_ITEMS[current.itemId] : null, before = stats(c);
   const slotButton = ([id,label]) => {
     const instance = c.gear?.[id];
@@ -1647,7 +1649,7 @@ function workspaceGear(c) {
       <span class="paperdoll-slot-copy"><small>${esc(label)}${eligibleCount ? ` · <em>+${eligibleCount}</em>` : ''}</small><strong>${instance ? esc(gearInstanceTitle(instance)) : 'Empty'}</strong></span>
     </button>`;
   };
-  const slots = Object.entries(GEAR_SLOTS);
+  const slots = Object.entries(characterGearSlots(c.job));
   const paperDoll = `<div class="workspace-gear"><div>${slots.slice(0,4).map(slotButton).join('')}</div>
     <figure class="workspace-doll">
       <img alt="" src="${sprites.portrait(c)}">
@@ -1660,7 +1662,8 @@ function workspaceGear(c) {
     <div>${slots.slice(4).map(slotButton).join('')}</div></div>`;
 
   const wearableAll = (state.inventory.gearItems || []).filter(instance => GEAR_ITEMS[instance.itemId] && canEquipGear(c.job, instance.itemId, c.level) && !Object.values(c.gear || {}).some(w => w?.uid === instance.uid));
-  const candidates = wearableAll.filter(instance => gearFitsSlot(GEAR_ITEMS[instance.itemId], workspaceSlot));
+  const offhandMissingMain=workspaceSlot===OFFHAND_DAGGER_SLOT&&!canPairDagger(c,gearItemFor(c.gear?.weapon));
+  const candidates = offhandMissingMain?[]:wearableAll.filter(instance => gearFitsSlot(GEAR_ITEMS[instance.itemId], workspaceSlot));
   const otherWearable = wearableAll.filter(instance => !gearFitsSlot(GEAR_ITEMS[instance.itemId], workspaceSlot));
 
   const capacity = currentItem ? currentItem.slots : 0;
@@ -1676,12 +1679,12 @@ function workspaceGear(c) {
     <div class="gear-inspector-main">
       ${gearIconPath(currentItem) ? `<img class="gear-icon gear-icon-lg" src="${esc(gearIconPath(currentItem))}" alt="" width="28" height="28">` : ''}
       <div>
-        <div class="gear-title-row"><span class="eyebrow">${esc(GEAR_SLOTS[workspaceSlot])}</span><strong>${esc(gearInstanceTitle(current))}</strong></div>
+        <div class="gear-title-row"><span class="eyebrow">${esc(characterGearSlots(c.job)[workspaceSlot])}</span><strong>${esc(gearInstanceTitle(current))}</strong></div>
         <p class="gear-base-stats">${esc(gearCompactSummary(currentItem))}${gearAffixText(current) ? ` · ${esc(gearAffixText(current))}` : ''}</p>
       </div>
     </div>
     <div class="gear-inline-actions">${refineAction(current, Boolean(c.mapId))}<button type="button" data-workspace-unequip ${c.mapId ? 'disabled' : ''}>Unequip</button></div>
-  </article>` : `<div class="gear-inspector-bar is-empty"><span><strong>${esc(GEAR_SLOTS[workspaceSlot])}</strong> · Empty slot</span><button type="button" data-workspace-shop>Buy at Merchant ↗</button></div>`;
+  </article>` : `<div class="gear-inspector-bar is-empty"><span><strong>${esc(characterGearSlots(c.job)[workspaceSlot])}</strong> · Empty slot</span>${workspaceSlot===OFFHAND_DAGGER_SLOT?'<small>Requires two daggers and no shield. The off-hand contributes half its weapon ATK.</small>':'<button type="button" data-workspace-shop>Buy at Merchant ↗</button>'}</div>`;
 
   const showAll = gearBagMode === 'all' || (!candidates.length && otherWearable.length > 0);
   const displayed = showAll
@@ -1703,12 +1706,12 @@ function workspaceGear(c) {
     <section class="workspace-equipment">
       <div class="gear-bag-toolbar">
         <div class="gear-bag-tabs" role="group" aria-label="Filter wearable bag equipment">
-          <button type="button" class="gear-bag-tab ${!showAll ? 'is-on' : ''}" data-gear-bag-mode="slot">${esc(GEAR_SLOTS[workspaceSlot])} (${candidates.length})</button>
+          <button type="button" class="gear-bag-tab ${!showAll ? 'is-on' : ''}" data-gear-bag-mode="slot">${esc(characterGearSlots(c.job)[workspaceSlot])} (${candidates.length})</button>
           <button type="button" class="gear-bag-tab ${showAll ? 'is-on' : ''}" data-gear-bag-mode="all">All Wearable (${wearableAll.length})</button>
         </div>
         <button type="button" class="text-button" data-workspace-detail="equipment">Relic &amp; Full Sheet ↗</button>
       </div>
-      ${!candidates.length && gearBagMode === 'slot' && otherWearable.length ? `<p class="tiny muted gear-fallback-note">No ${esc(GEAR_SLOTS[workspaceSlot].toLowerCase())} in bag — showing ${otherWearable.length} wearable item${otherWearable.length === 1 ? '' : 's'} for other slots:</p>` : ''}
+      ${!candidates.length && gearBagMode === 'slot' && otherWearable.length ? `<p class="tiny muted gear-fallback-note">No ${esc(characterGearSlots(c.job)[workspaceSlot].toLowerCase())} in bag — showing ${otherWearable.length} wearable item${otherWearable.length === 1 ? '' : 's'} for other slots:</p>` : ''}
       ${displayed ? `<div class="gear-bag-grid">${displayed}</div>` : `<p class="gear-empty-bag">No wearable gear in bag for ${esc(JOBS[c.job].name)} Lv.${c.level}. Visit the Camp Merchant or farm field drops.</p>`}
     </section>
     ${setDrawer}
@@ -2087,8 +2090,8 @@ function equipment() {
   const materialIcon = material ? supplyIconPath(material) : null;
   const workshop = c.equipment === 'training' ? '<p class="tiny muted">Equip a crafted or boss insignia to unlock insignia refinement &amp; card socketing.</p>' : cost
     ? `<div class="inventory-row">${materialIcon ? `<img class="gear-icon" src="${esc(materialIcon)}" alt="" width="24" height="24">` : ''}<div><strong>Refine to +${rank+1}</strong><p>+2 ATK · +1 DEF · ${ore}/${cost.ore} ${material} · ${cost.zeny} Zeny</p><p>${rank < 3 ? 'Emveretarcon comes from Payon undead.' : `${material} drops in Payon Cave; weapon gear uses Oridecon and defensive gear uses Elunium.`}</p></div><button data-refine="${rank+1}" ${c.mapId || ore < cost.ore || state.inventory.zeny < cost.zeny ? 'disabled' : ''}>Refine</button></div>` : '<p>Maximum refinement · +10 ATK and +5 DEF</p>';
-  showCharacterModal('gear', c, `${c.name}’s equipment`, `<div class="sheet-gear-lead"><p>Equip genuine Ragnarok Online weapons, armor, headgear, and accessories in ${esc(c.name)}’s 8 equipment slots at camp, or visit the <button type="button" class="inline-link-btn" data-modal-action="shop">Camp Merchant ↗</button> and <button type="button" class="inline-link-btn"  data-open-bag>Personal Bag ↗</button>.</p></div>
-    <h3>Character Equipment Slots (8-Slot Loadout)</h3>${gearLoadout(c)}
+  showCharacterModal('gear', c, `${c.name}’s equipment`, `<div class="sheet-gear-lead"><p>Equip genuine Ragnarok Online weapons, armor, headgear, and accessories in ${esc(c.name)}’s equipment slots at camp, or visit the <button type="button" class="inline-link-btn" data-modal-action="shop">Camp Merchant ↗</button> and <button type="button" class="inline-link-btn"  data-open-bag>Personal Bag ↗</button>.</p></div>
+    <h3>Character Equipment Slots</h3>${gearLoadout(c)}
     <div class="relic-divider"><h3>Insignia &amp; Relic Slot</h3><p class="tiny muted">Passive emblem carried alongside your 8 Renewal equipment slots (forged from field materials or dropped by MVPs).</p></div>
     ${stock}
     <h3>${rank ? '+' + rank + ' ' : ''}${EQUIPMENT[c.equipment].name} · ${c.equipment === 'training' ? 'No socket' : equipped}</h3>
@@ -2114,7 +2117,7 @@ function refineAction(instance,disabled=false) {
 function gearLoadout(c) {
   c.gear ||= {};
   const before = stats(c);
-  return `<div class="gear-sheet">${Object.entries(GEAR_SLOTS).map(([slot,label])=>{
+  return `<div class="gear-sheet">${Object.entries(characterGearSlots(c.job)).map(([slot,label])=>{
     const equipped=c.gear[slot],item=equipped?GEAR_ITEMS[equipped.itemId]:null;
     const bag=(state.inventory.gearItems||[]).filter(instance=>gearFitsSlot(GEAR_ITEMS[instance.itemId],slot)&&canEquipGear(c.job,instance.itemId,c.level));
     const rows=bag.map(instance=>{
@@ -2618,6 +2621,7 @@ function bagInspectedItem(c, uid) {
   const owners=bagStation==='equipment' ? state.characters : [c];
   return (state.inventory.gearItems||[]).find(item=>item.uid===uid) || owners.flatMap(owner=>Object.values(owner?.gear||{})).find(item=>item?.uid===uid);
 }
+const canPairDagger = (c,item) => hasDaggerOffhandSlot(c?.job)&&isDaggerGear(item)&&isDaggerGear(gearItemFor(c.gear?.weapon))&&!c.gear?.shield;
 function bagEquipEligibility(c, instance) {
   if (!c) return 'Choose an adventurer.';
   if (c.status==='down') return 'Needs to recover.';
@@ -2646,7 +2650,7 @@ function bagItemPreview(c, uid) {
   const replaced=recipient?.gear?.[slot];
   const status=blocked||`${GEAR_SLOTS[slot]} · ${replaced?`Replaces ${gearInstanceTitle(replaced)}; current gear returns to the bag.`:'Empty slot.'}`;
   const delta=blocked?'':`<div class="gear-delta">${workshopStats(stats(recipient),stats({...recipient,gear:{...recipient.gear,[slot]:instance}}))}</div>`;
-  return details+`<div class="bag-equip-detail"><label for="bag-recipient">Equip on</label><select id="bag-recipient" data-bag-recipient aria-describedby="bag-equip-status"><option value="">Choose an adventurer</option>${choices}</select><button type="button" data-bag-equip-uid="${esc(instance.uid)}" ${blocked?'disabled':''}>Equip</button><p id="bag-equip-status" class="tiny muted" role="status">${esc(status)}</p>${delta}</div>`;
+  return details+`<div class="bag-equip-detail"><label for="bag-recipient">Equip on</label><select id="bag-recipient" data-bag-recipient aria-describedby="bag-equip-status"><option value="">Choose an adventurer</option>${choices}</select><button type="button" data-bag-equip-uid="${esc(instance.uid)}" ${blocked?'disabled':''}>Equip</button>${!blocked&&canPairDagger(recipient,item)?`<button type="button" data-bag-equip-uid="${esc(instance.uid)}" data-bag-equip-slot="${OFFHAND_DAGGER_SLOT}">Equip off hand</button>`:''}<p id="bag-equip-status" class="tiny muted" role="status">${esc(status)}</p>${delta}</div>`;
 }
 let forgePickerPage=0,forgeQuery='',bagOrder='slot';
 function gearRowCopy(instance){
@@ -3573,7 +3577,9 @@ document.addEventListener('click', event => {
     const instance=(state.inventory.gearItems||[]).find(i=>i.uid===bagEquipBtn.dataset.bagEquipUid);
     const recipient=state.characters.find(c=>c.id===bagRecipientId);
     if(!instance || bagEquipEligibility(recipient,instance))return;
-    const slot=preferredSlotForCharacter(recipient,GEAR_ITEMS[instance.itemId]);
+    const item=GEAR_ITEMS[instance.itemId], offhand=bagEquipBtn.dataset.bagEquipSlot===OFFHAND_DAGGER_SLOT;
+    if(offhand&&!canPairDagger(recipient,item))return;
+    const slot=offhand?OFFHAND_DAGGER_SLOT:preferredSlotForCharacter(recipient,item);
     if(issue({type:'gear-equip',ids:[recipient.id],slot,item:instance.itemId,uid:instance.uid},{quiet:true})){
       bagRecipientId='';bag();
       toast(`Equipped ${gearInstanceTitle(instance)} on ${recipient.name}.`);

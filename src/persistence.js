@@ -1,3 +1,4 @@
+import {characterGearSlots,dualDaggersEquipped,OFFHAND_DAGGER_SLOT} from './data.js';
 import { COMBAT_NUMBER_REVISION, baselineMonsterMaxHp, BASE_TEMPO_REVISION, previousTempoBaseNeed } from './data.js';
 import {validHair,savedAppearance} from './wardrobe.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
@@ -12,7 +13,7 @@ import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
 import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
 import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, inheritedSkillPointCredit, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, REGULAR_COMBAT_REVISION, priorMonsterMaxHp, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
-import { manualSkillAim, availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, ensureAreaDensity, areaMobDefaults, createGame, advanceExpeditionGoals, withdrawDisabledFieldMvps, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
+import { canEquipGear, manualSkillAim, availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, ensureAreaDensity, areaMobDefaults, createGame, advanceExpeditionGoals, withdrawDisabledFieldMvps, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
 const validPet = pet => valid(pet && typeof pet === 'object' && typeof pet.uid === 'string' && /^p\d+$/.test(pet.uid) && PET_GRADES.includes(pet.grade) && PET_SPECIES.includes(pet.species));
@@ -83,7 +84,7 @@ export function validateState(s) {
     if(c.gear===undefined)c.gear={};
     valid(c.gear&&typeof c.gear==='object'&&!Array.isArray(c.gear));
     for(const [slot,saved] of Object.entries(c.gear)){
-      valid(own(GEAR_SLOTS,slot));
+      valid(own(characterGearSlots(c.job),slot));
       if(typeof saved==='string')c.gear[slot]={uid:`legacy_${c.id}_${slot}`,itemId:saved,refine:0,affixes:[]};
       const instance=c.gear[slot],item=GEAR_ITEMS[instance?.itemId];
       valid(item&&gearFitsSlot(item,slot)&&typeof instance.uid==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(instance.uid)&&!gearInstanceIds.has(instance.uid));
@@ -96,6 +97,10 @@ export function validateState(s) {
         valid(affix&&own(GEAR_AFFIXES,affix.id)&&!seenAffixes.has(affix.id)&&GEAR_AFFIXES[affix.id].slots.includes(item.slot));seenAffixes.add(affix.id);
         valid(Number.isInteger(affix.value)&&finite(affix.value,GEAR_AFFIXES[affix.id].min,GEAR_AFFIXES[affix.id].max));
       }
+    }
+    if(c.gear.offhand){
+      valid(dualDaggersEquipped(c));
+      for(const slot of ['weapon',OFFHAND_DAGGER_SLOT])valid(canEquipGear(c.job,c.gear[slot].itemId,c.level));
     }
     if (c.techniques !== undefined) {
       const {ranks,slots,timers} = c.techniques || {};

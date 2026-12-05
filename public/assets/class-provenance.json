@@ -2587,7 +2587,11 @@
   "poses-71f128b7057fb49d6d9c.json": "71f128b7057fb49d6d9cda14a1f61f2d77e65d2c52a41f606f230fdb3cb96a9a",
   "atlas-6d568a2b316cc1305577.png": "6d568a2b316cc1305577cfb6e0c0b85124361aa497309c7f9d91b372a4745639",
   "poses-75b71284e3791d057aeb.json": "75b71284e3791d057aebd95c92c86fef6dfe148f1da6f50e793748919c089c45",
-  "atlas-0bb1995f85001044e24b.png": "0bb1995f85001044e24b37c1818419603125f3b158e325229c14b1770e9bc700"
+  "atlas-0bb1995f85001044e24b.png": "0bb1995f85001044e24b37c1818419603125f3b158e325229c14b1770e9bc700",
+  "poses-217d8e112f579fc048ff.json": "217d8e112f579fc048ff8fc5dd72a7cc27057e76449240452b8ccb53f5e03cab",
+  "atlas-5e875c9c9e11e770021d.png": "5e875c9c9e11e770021d69b37f7b88da9514571d1767db9dabcdf7df8e8f2977",
+  "poses-1f122aeaffb1e2382bb7.json": "1f122aeaffb1e2382bb715e60ddd9ec05d595c296ce5ae71e937d07be46e910b",
+  "atlas-83d0b81ccca34e684b41.png": "83d0b81ccca34e684b4160aa6e9d291f928ffc20225504a903fa5ed9360ecc7f"
  },
  "note": "Native Ragnarok Online client files, decoded and composited as the client does. Reuse does not grant ownership of the underlying artwork.",
  "repository": "devilm/costume-ro",
@@ -3877,7 +3881,25 @@
    "imageBytes": 3570,
    "width": 512,
    "height": 45
+  },
+  "weapon-4059-m-pairedDagger": {
+   "meta": "poses-217d8e112f579fc048ff.json",
+   "image": "atlas-5e875c9c9e11e770021d.png"
+  },
+  "weapon-4059-f-pairedDagger": {
+   "meta": "poses-1f122aeaffb1e2382bb7.json",
+   "image": "atlas-83d0b81ccca34e684b41.png"
   }
  },
- "heldWeaponSourceReference": "https://github.com/MrAntares/roBrowserLegacy/tree/2f9a9d6cf5b04a8ac7a44077080772046e15bcb7/src/DB/Jobs"
+ "heldWeaponSourceReference": "https://github.com/MrAntares/roBrowserLegacy/tree/2f9a9d6cf5b04a8ac7a44077080772046e15bcb7/src/DB/Jobs",
+ "gxPairedDaggerSourceSha256": {
+  "m-body_\ub0a8.act": "3cfdf0de5cd99afe91722676c699a194244d889f63735454d7b26d3738e41b49",
+  "m-body_\ub0a8.spr": "5a99a634fbe3205f2397dab0e7532615f890c31f327774a013c8eb6d0258f476",
+  "m-\uae38\ub85c\ud2f4\ud06c\ub85c\uc2a4_\ub0a8_\ub2e8\uac80_\ub2e8\uac80.act": "88855c9926061a81433721164b0f5de02fed1af4e325ccb13ff2082ebfebb7e9",
+  "m-\uae38\ub85c\ud2f4\ud06c\ub85c\uc2a4_\ub0a8_\ub2e8\uac80_\ub2e8\uac80.spr": "7c515f294eea2b227c8f73a2edfc9a1ca6ae0f01b5275ed2211e63dc5612f31a",
+  "f-body_\uc5ec.act": "5f46519d57f7e58b34e378a6e71ed10cb0606c0c5c15613a21dc65c331bf974e",
+  "f-body_\uc5ec.spr": "94e2894a686cf79d14e4dfe9f41a5648bd824922169465db241c15ca3114d3f0",
+  "f-\uae38\ub85c\ud2f4\ud06c\ub85c\uc2a4_\uc5ec_\ub2e8\uac80_\ub2e8\uac80.act": "7646b8e42f9ad63843d23b705dfee281a5e05d88336efb5d34ec3442c59dd859",
+  "f-\uae38\ub85c\ud2f4\ud06c\ub85c\uc2a4_\uc5ec_\ub2e8\uac80_\ub2e8\uac80.spr": "03651b631d844a4945526a808a004e99868de6906e7c3c1bc0e190faa9891cf0"
+ }
 }

@@ -620,7 +620,20 @@ export const EQUIPMENT = {
 };
 // Curated Renewal equipment records; item base values are sourced from the pinned rAthena data snapshot.
 export const GEAR_SLOTS = { weapon:'Weapon', armor:'Armor', shield:'Shield', head:'Headgear', garment:'Garment', footwear:'Footwear', accessory1:'Accessory I', accessory2:'Accessory II' };
-export function gearFitsSlot(item, slot) { return item?.slot === slot || (item?.slot?.startsWith('accessory') && slot?.startsWith('accessory')); }
+export const OFFHAND_DAGGER_SLOT='offhand';
+export const OFFHAND_DAGGER_LABEL='Off-hand dagger';
+export const hasDaggerOffhandSlot=job=>job==='guillotineCross';
+export const characterGearSlots=job=>hasDaggerOffhandSlot(job)
+  ? {...GEAR_SLOTS,[OFFHAND_DAGGER_SLOT]:OFFHAND_DAGGER_LABEL} : GEAR_SLOTS;
+export const gearItemFor=instance=>GEAR_ITEMS[typeof instance==='string'?instance:instance?.itemId];
+export const isDaggerGear=item=>item?.slot==='weapon'&&item.kind==='Dagger';
+export function dualDaggersEquipped(c) {
+  return hasDaggerOffhandSlot(c?.job)&&!c.gear?.shield&&isDaggerGear(gearItemFor(c.gear?.weapon))&&isDaggerGear(gearItemFor(c.gear?.offhand));
+}
+export function gearFitsSlot(item, slot) {
+  return item?.slot === slot || (slot===OFFHAND_DAGGER_SLOT&&isDaggerGear(item))
+    || (item?.slot?.startsWith('accessory') && slot?.startsWith('accessory'));
+}
 export const GEAR_ITEMS = {
   knife:{name:'Knife',roId:1201,slot:'weapon',kind:'Dagger',atk:17,weaponLevel:1,range:1,slots:3,weight:40,buy:50,equipLevel:1,refineable:true,classes:['novice','swordsman','mage','archer','merchant','thief','alchemist','assassin','blacksmith','crusader','knight','rogue','hunter','bard','dancer','ninja','kagerou','oboro','soul_linker']},
   sword:{name:'Sword',roId:1101,slot:'weapon',kind:'One-Handed Sword',atk:25,weaponLevel:1,range:1,slots:3,weight:50,buy:100,equipLevel:2,refineable:true,classes:['novice','swordsman','knight','crusader','merchant','thief']},
