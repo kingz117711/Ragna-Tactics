@@ -21,3 +21,25 @@
  .wardrobe-stage canvas {width:min(100%,205px)}
  .wardrobe-camera :is(button,select),.wardrobe-actions button {min-height:40px}
 }
+
+/* Compact sprite tiles keep the choices scannable without loading full character layers. */
+.camp-wardrobe [hidden]{display:none!important}
+.wardrobe-picker-label{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:12px;font-weight:650;color:var(--text-secondary);margin:0;min-height:17px}
+.wardrobe-picker-label output{color:var(--text);text-align:right;overflow-wrap:anywhere}
+.wardrobe-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:5px;min-width:0}
+.wardrobe-grid:empty{display:none}
+.wardrobe-tile{display:grid;place-items:center;min-width:0;width:100%;height:44px;padding:1px;border:1px solid var(--border-subtle);border-radius:7px;background:var(--surface-inset);color:var(--text-secondary);cursor:pointer}
+.wardrobe-tile:is(:hover,[aria-pressed="true"]){border-color:var(--accent);background:var(--accent-soft);color:var(--text)}
+.wardrobe-tile[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--accent)}
+.wardrobe-tile:focus-visible,.wardrobe-slot-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.wardrobe-tile-art{width:36px;height:36px;display:grid;place-items:center;pointer-events:none}
+.wardrobe-tile-sprite{width:40px;height:40px;background-image:url('/assets/cosmetic-wardrobe/wardrobe-picker.webp');image-rendering:pixelated;background-repeat:no-repeat}
+.wardrobe-tile-swatch{width:26px;height:26px;border:1px solid #94919a;border-radius:50%;box-shadow:inset 0 0 0 2px #16161c45}
+.wardrobe-tile-art img{width:36px;height:36px;object-fit:contain;image-rendering:pixelated}
+.wardrobe-tile-empty{font-size:23px}
+.wardrobe-slot-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.wardrobe-slot-tabs button{min-width:0;min-height:36px;padding:4px 2px;border-radius:6px;border:1px solid var(--border-subtle);background:var(--surface-inset);color:var(--text-secondary);font-size:12px}
+.wardrobe-slot-tabs button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--text)}
+@media(max-width:620px){.wardrobe-grid{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}}
+
+.wardrobe-tile-reference{border-style:dashed}.wardrobe-options [data-piece-reference]{justify-self:start;font-size:12px}

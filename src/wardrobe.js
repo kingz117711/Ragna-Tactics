@@ -1,6 +1,7 @@
 import {expandedWardrobeModel,hasExpandedWardrobe} from './expanded-wardrobe.js';
 import hairChoices from './wardrobe-hair-choices.json' with {type:'json'};
 import {outfitDye} from './outfit-dyes.js';
+import {CUSTOM_HAIR_DYES,customDyesForHair} from './tactics-hair-dyes.js';
 // Cosmetics are not equipment and never affect a character's stats.
 const baseHairstyles = [2, 5, 12, 17, 24];
 export const HAIRSTYLES = Object.freeze([...new Set(Object.values(hairChoices.layered).flatMap(model=>Object.keys(model).map(Number)))].sort((a,b)=>a-b));
@@ -8,7 +9,8 @@ export const isAdditionalHairLayer = id => {
   const match=/^hair-[mf]-(\d+)-[0-8]$/.exec(id);
   return Boolean(match && !baseHairstyles.includes(Number(match[1])));
 };
-export const DYES = Object.freeze([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+export const DYES = Object.freeze([0, 1, 2, 3, 4, 5, 6, 7, 8,...CUSTOM_HAIR_DYES.map(row=>row[0])]);
+const retiredPreviewDye=dye=>Number.isInteger(dye)&&dye>=9&&dye<=13;
 export const ORIGINAL_HAIR = Object.freeze({hairStyle:2, hairDye:0});
 const layeredJobs = new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,4008,4009,4010,4011,4012,4013]);
 export const supportsWardrobeAccessories = native => layeredJobs.has(native);
@@ -16,9 +18,14 @@ export const supportsWardrobe = native => layeredJobs.has(native)||hasExpandedWa
 const fittedHair = (native,sex) => layeredJobs.has(native) ? hairChoices.layered[sex]
   : hasExpandedWardrobe(native) ? hairChoices.baked[sex] : null;
 export const hairStylesFor = (native,sex) => Object.keys(fittedHair(native,sex) ?? {}).map(Number);
-export const hairDyesFor = (native,sex,style) => [...(fittedHair(native,sex)?.[style] ?? [])];
+export function hairDyesFor(native,sex,style) {
+  const nativeDyes=fittedHair(native,sex)?.[style];
+  if(!nativeDyes)return [];
+  return [...nativeDyes,...customDyesForHair(sex,style)];
+}
 export function supportsHairVariant(native,sex,style,dye) {
   if(!DYES.includes(dye) || !HAIRSTYLES.includes(style) || !['m','f'].includes(sex))return false;
+  if(dye>8&&!hairDyesFor(native,sex,style).includes(dye))return false;
   // The picker omits exact duplicate dyes; the original numeric IDs stay valid.
   if(layeredJobs.has(native))return Object.hasOwn(hairChoices.layered[sex],style);
   return hasExpandedWardrobe(native)&&Boolean(expandedWardrobeModel('hair-'+sex+'-'+style+'-'+dye));
@@ -26,7 +33,7 @@ export function supportsHairVariant(native,sex,style,dye) {
 
 export const FREE_ACCESSORIES = Object.freeze({
   Head: Object.freeze({"halo":"Angel halo","catEars":"Cat ears","ribbon":"Ribbon","freyaCrown":"Freya crown","umbrellaHat":"Umbrella hat","classicHat":"Classic hat","redBeret":"Red beret","blackRibbon":"Black tail ribbon","aquaBunny":"Aqua bunny ears","foxEars":"Fox ears and bells","dragonHelm":"Dragon Helm","goldDragonHelm":"Gold Dragonhelm"}),
-  Face: Object.freeze({"glasses":"Glasses","sunglasses":"Sunglasses","mask":"Mask","elvenGlasses":"Elven sunglasses","elfEars":"Elf ears","darkElfEars":"Dark elf ears","phantomMask":"Phantom mask","bandagedEye":"Bandaged eyepatch","heartPatch":"Heart eyepatch","hexGlasses":"Hexagon glasses","gozarianMask":"Gozarian Mask","demonMask":"Demon Mask"}),
+  Face: Object.freeze({"glasses":"Glasses","sunglasses":"Sunglasses","mask":"Mask","elvenGlasses":"Elven sunglasses","elfEars":"Elf ears","darkElfEars":"Dark elf ears","phantomMask":"Phantom mask","bandagedEye":"Bandaged eyepatch","heartPatch":"Heart eyepatch","hexGlasses":"Hexagon glasses","gozarianMask":"Gozarian Mask","demonMask":"Demon Mask","blackThunder":"Black Thunder"}),
   Mouth: Object.freeze({"flower":"Flower","leaf":"Leaf","orange":"Orange slice","hankie":"Handkerchief","strawberry":"Strawberry","chocoStick":"Chocolate stick","pokerCard":"Poker card","redPencil":"Red pencil","frozenRose":"Frozen rose","poringLetter":"Poring letter"}),
   Back: Object.freeze({"wings":"Archangel wings","mechanicWings":"Mechanical wings","blueCupidWings":"Blue Cupid wings","angelFeathers":"Angel feathers","twilightWings":"Light and darkness wings","ribbonWings":"Ribboned angel wings","leticiaWings":"Leticia wings","sandalphonWings":"Sandalphon wings","fairyEden":"Fairy of Eden","mysteryWings":"Mystery wings","evilScythe":"Evil Scythe","bearBag":"Bear Bag","shuriken":"Shuriken","poisonSpider":"Poison Spider","mainspringScrew":"Mainspring Screw","sorcererCape":"Sorcerer Cape"}),
 });
@@ -45,9 +52,9 @@ export function savedAppearance(look,job) {
 }
 export const accessoryLayerIds=(sex,look)=>Object.values(accessoryAppearance(look)).map(id=>'piece-'+id+'-'+sex);
 export const validHair = look => Boolean(look && typeof look === 'object' &&
-  HAIRSTYLES.includes(look.hairStyle) && DYES.includes(look.hairDye));
+  HAIRSTYLES.includes(look.hairStyle) && (DYES.includes(look.hairDye)||retiredPreviewDye(look.hairDye)));
 export const hairAppearance = look => validHair(look)
-  ? {hairStyle:look.hairStyle,hairDye:look.hairDye} : {...ORIGINAL_HAIR};
+  ? {hairStyle:look.hairStyle,hairDye:retiredPreviewDye(look.hairDye)?0:look.hairDye} : {...ORIGINAL_HAIR};
 export const hairLayerId = (sex, look) => {
   const {hairStyle,hairDye}=hairAppearance(look);
   return Object.hasOwn(hairChoices.layered[sex] ?? {},hairStyle)

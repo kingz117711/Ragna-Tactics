@@ -20,10 +20,13 @@ canvas[data-rotating]{cursor:grabbing}
   <input id="camera-orbit" type="range" min="0" max="359" value="0"><output id="orbit-value"></output>
   <input id="camera-zoom" type="range" min="100" max="220" value="100"><output id="zoom-value"></output>
   <button id="reset-camera" type="button"></button>
-  <select id="visitor-outfit"></select><select id="seats"></select>
+  <select id="seats"></select>
   <button id="sit" type="button"></button><button id="stand" type="button"></button><button id="reset" type="button"></button>
   <h2 id="roster-heading"></h2><p id="status"></p><p id="demo-note"></p><div id="roster"></div>
 </div>
-<script src="./room.js?viewport=2" defer></script>
-<script src="./bridge.js" defer></script>
+<script src="./outfit-dye-proof.js" defer></script>
+<script src="./tavern-accessory-render-v2.js" defer></script>
+<script src="./seated-hair-render-v2.js?poses=4" defer></script>
+<script src="./room.js?viewport=7" defer></script>
+<script src="./bridge.js?scene=2" defer></script>
 </body></html>

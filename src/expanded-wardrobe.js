@@ -1,5 +1,6 @@
 import proof from './wardrobe-expanded.json' with { type:'json' };
 import choices from './wardrobe-hair-choices.json' with { type:'json' };
+import {nativeHairSourceId} from './tactics-hair-dyes.js';
 
 // The compiled proof binds the exact baked class atlas and routes to native ACT
 // neck coordinates. If a future outfit changes, keep its original head instead.
@@ -7,7 +8,7 @@ export function hasExpandedWardrobe(job){
   return Boolean(proof.bodies['base-'+job+'-m']&&proof.bodies['base-'+job+'-f']);
 }
 export function expandedWardrobeModel(id){
-  const match=/^hair-([mf])-(\d+-\d+)$/.exec(id);
+  const match=/^hair-([mf])-(\d+-\d+)$/.exec(nativeHairSourceId(id));
   if(!match)return null;
   const [,sex,style]=match, model=proof.models[sex];
   if(style==='2-0'||model.variants[style])return {sex,style,model};
