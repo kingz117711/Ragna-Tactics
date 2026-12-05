@@ -341,3 +341,14 @@ test('revision-one compact mob rows restore their historical HP before migrating
   assert.equal(loaded.state.combatNumberRevision, COMBAT_NUMBER_REVISION);
   assert.equal(loaded.state.characters.length, state.characters.length);
 });
+
+
+test('local autosave rejects a broken new checkpoint before touching either good save',()=>{
+ const storage=memory(),good=createGame();
+ saveGame(storage,good,10_000);saveGame(storage,good,20_000);
+ const before=[storage.getItem(SAVE_KEY),storage.getItem(BACKUP_KEY)];
+ const corrupt=structuredClone(good);corrupt.characters[0].job='unavailable-job';
+ assert.throws(()=>saveGame(storage,corrupt,30_000),/invalid|unsupported/);
+ assert.deepEqual([storage.getItem(SAVE_KEY),storage.getItem(BACKUP_KEY)],before);
+ assert.equal(loadGame(storage,40_000).savedAt,20_000);
+});

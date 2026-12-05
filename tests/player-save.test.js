@@ -1,7 +1,8 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {pickPlayerSave,saveEnvelopeTime} from '../src/player-save.js';
-import {saveKeysFor} from '../src/persistence.js';
+import {pickPlayerSave,saveEnvelopeTime,checkpointDiverged,rememberCloudCheckpoint} from '../src/player-save.js';
+import {createGame} from '../src/sim.js';
+import {saveKeysFor,encodeSave} from '../src/persistence.js';
 import {accountCacheRealm} from '../src/account-config.js';
 
 function fixture(values={}){
@@ -77,4 +78,20 @@ test('a newer good backup beats an older cloud save even when the primary looks 
   acceptCloudCheckpoint(storage,pickPlayerSave(storage,'legacy',{1:{savedAt:150}}),encodeSave(remote,150),1000);
   assert.equal(storage.getItem(keys.saveKey),good);
   assert.equal(storage.getItem(keys.backupKey),good);
+});
+
+
+test('restart cannot adopt a different cloud revision over newer divergent local progress',()=>{
+  const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)};
+  const keys=saveKeysFor('legacy',1),cloud=createGame(),local=createGame();
+  const cloudRaw=encodeSave(cloud,10_000);
+  local.inventory.zeny+=50;
+  const localRaw=encodeSave(local,12_000);
+  storage.setItem(keys.saveKey,localRaw);
+  rememberCloudCheckpoint(storage,keys,100);
+  assert.equal(checkpointDiverged(storage,{keys},cloudRaw,101,13_000),true);
+  assert.equal(checkpointDiverged(storage,{keys},cloudRaw,100,13_000),false);
+  assert.equal(storage.getItem(keys.saveKey),localRaw);
+  storage.setItem(keys.saveKey,encodeSave(cloud,12_000));
+  assert.equal(checkpointDiverged(storage,{keys},cloudRaw,101,13_000),false,'same progress differs only by timestamp');
 });

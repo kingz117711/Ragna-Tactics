@@ -767,7 +767,10 @@ export function loadGame(storage, now = Date.now(), keys = null) {
 export function saveGame(storage, state, now = Date.now(), keys = null) {
   const saveKey = keys?.saveKey || SAVE_KEY;
   const backupKey = keys?.backupKey || BACKUP_KEY;
+  const snapshot = encodeSave(state, now);
+  // Never mark an unreadable checkpoint as saved or displace the recoverable pair.
+  decodeSave(snapshot, now);
   const previous = storage.getItem(saveKey);
   if (previous) { try { decodeSave(previous, now); storage.setItem(backupKey, previous); } catch { /* Do not overwrite a good backup with corrupt data. */ } }
-  storage.setItem(saveKey, encodeSave(state, now));
+  storage.setItem(saveKey, snapshot);
 }

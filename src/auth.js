@@ -290,12 +290,12 @@ export function cloudWhisperPost(apiBase, token, username, text, fetchImpl = nul
   return apiJson(apiBase, '/social/whispers', {method:'POST', token, body:{username,text}, fetchImpl});
 }
 
-export function cloudGetSave(apiBase, token, slot, fetchImpl) {
-  return apiJson(apiBase, `/saves/${slot}`, { token, fetchImpl });
+export function cloudGetSave(apiBase, token, slot, fetchImpl, {checkpoint=false}={}) {
+  return apiJson(apiBase, `/saves/${slot}`+(checkpoint?'?checkpoint=1':''), { token, fetchImpl });
 }
 
-export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {codec} = {}) {
-  const put=body=>apiJson(apiBase,`/saves/${slot}`,{method:'PUT',token,body,fetchImpl});
+export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {codec,expectedCheckpoint} = {}) {
+  const put=body=>apiJson(apiBase,`/saves/${slot}`,{method:'PUT',token,body:expectedCheckpoint===undefined?body:{...body,expectedCheckpoint},fetchImpl});
   if(codec===GZIP_SAVE_CODEC){
     const encoded=await encodeCloudEnvelope(envelope);
     if(encoded){
