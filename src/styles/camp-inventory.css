@@ -69,3 +69,27 @@
 }
 
 .camp-station #trade-in-preview{block-size:auto;min-block-size:158px;overflow:visible}
+
+/* Bulk sale stays in the trade-in desk, with no extra scrolling panel. */
+.camp-trade-modes{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:10px}
+.camp-trade-modes [aria-pressed="true"]{background:var(--accent-soft);border-color:var(--border-accent)}
+.camp-trade-filters:has(#trade-in-availability){grid-template-columns:minmax(0,1.4fr) repeat(2,minmax(0,1fr))}
+#trade-bulk-tools{grid-column:1/-1;min-width:0}
+.camp-bulk-toolbar{background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:10px;display:grid;gap:8px}
+.camp-bulk-toolbar-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px}
+.camp-bulk-toolbar-top p{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0}
+.camp-bulk-toolbar small,.camp-bulk-toolbar-top p span{color:var(--text-secondary)}
+.camp-bulk-toolbar .detail-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0}
+.camp-bulk-toolbar button,.camp-trade-modes button{min-height:36px}
+.camp-bulk-confirm{border:1px solid var(--border-strong);border-radius:var(--radius-xs);padding:8px 10px}
+.camp-bulk-confirm p{margin:0 0 8px}
+.camp-bulk-row{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:stretch;min-width:0}
+.camp-bulk-check{display:grid;place-items:center;min-height:44px;cursor:pointer}
+.camp-bulk-check:has(input:disabled){cursor:not-allowed;opacity:.65}
+.camp-bulk-check input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+@media(max-width:760px){
+  .camp-trade-filters:has(#trade-in-availability){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .camp-trade-filters:has(#trade-in-availability)>:first-child{grid-column:1/-1}
+  #trade-bulk-tools ~ .camp-trade-list{grid-row:2}
+  #trade-bulk-tools ~ .station-item-preview{grid-row:3}
+}
