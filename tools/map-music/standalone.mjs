@@ -4,7 +4,8 @@ const root=new URL('../../',import.meta.url);
 const read=p=>readFile(new URL(p,root),'utf8');
 const controller=(await read('src/map-music.js')).replace(/^export /gm,'');
 const panel=(await read('src/map-music-panel.js')).replace(/^import[^\n]*\n/,'').replace(/^export /gm,'');
-const css=await read('src/styles/map-music.css');
+const offline=await read('tools/map-music/offline-panel.js');
+const css='';
 const maps=JSON.stringify(Object.fromEntries([...Object.values(MAPS),{id:'prontera',name:'Prontera city',roCode:'prontera'}].map(m=>
   [m.id,{id:m.id,name:m.name,roCode:m.roCode,importedSource:m.importedSource}]))).replace(/</g,'\\u003c');
 const html=`<!doctype html><html lang="en"><meta charset="utf-8">
@@ -21,7 +22,9 @@ select,button,input{font:inherit}
 button,select{max-width:100%;padding:4px 8px;border-radius:5px;border:1px solid #567371;background:#233d3b;color:#edf8f7}
 main > label{display:grid;gap:4px;margin-bottom:14px}
 #preview{margin-top:10px}
-#preview .bgm-panel{position:static;width:auto;padding:12px;font-size:15px}
+#preview .bgm-panel{position:static;width:auto;padding:12px;font-size:15px;background:#152727;border:1px solid #55716d;border-radius:8px}
+#preview .bgm-panel:not([hidden]){display:grid;gap:9px}
+.bgm-heading,.bgm-actions,.bgm-panel label{display:flex;gap:8px;align-items:center;justify-content:space-between}
 #preview .bgm-button,#preview [data-bgm-close]{display:none}
 #preview .bgm-panel small{font-size:13px}
 </style>
@@ -31,10 +34,11 @@ main > label{display:grid;gap:4px;margin-bottom:14px}
 <script>
 ${controller}
 ${panel}
+${offline}
 const maps=${maps};
 let prefs;
 try{prefs=localStorage;}catch{}
-const player=mountMapMusic(document.getElementById('preview'),{maps,storage:prefs});
+const player=mountOfflineMapMusic(document.getElementById('preview'),{maps,storage:prefs});
 const select=document.getElementById('destination');
 select.add(new Option('Login screen',TITLE_MUSIC_SCENE));
 for(const map of Object.values(maps))select.add(new Option(map.name,map.id));

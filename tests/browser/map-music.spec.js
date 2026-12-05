@@ -35,46 +35,6 @@ async function observeMedia(page){
     };
   });
 }
-test('game BGM waits until the selected map is revealed before switching tracks',async({page})=>{
-  test.setTimeout(55000);
-  await page.setViewportSize({width:390,height:844});
-  await observeMedia(page);
-  const faults=[];page.on('pageerror',e=>faults.push(e.message));
-  await page.goto('/?auth-preview=1');
-  await expect(page.locator('#login-screen')).toBeVisible();
-  await page.getByRole('button',{name:'Music player',exact:true}).click();
-  await page.locator('[data-bgm-files]').setInputFiles(folder);
-  const status=page.locator('[data-bgm-status]');
-  await expect(status).toContainText('Title · Login screen');
-  expect(await page.evaluate(()=>musicStarts.length)).toBe(0);
-  await page.locator('[data-bgm-play]').click();
-  await expect.poll(()=>page.evaluate(()=>musicStarts.length)).toBe(1);
-  await page.getByRole('button',{name:'Close music player'}).click();
-  await page.locator('[data-login-skip]').click();
-  await expect(page.locator('#login-screen')).toBeHidden();
-  await expect(page.locator('#loading')).toBeHidden({timeout:20000});
-  await expect.poll(()=>page.evaluate(()=>musicStarts.length)).toBe(2);
-  await page.getByRole('button',{name:'Music player',exact:true}).click();
-  await expect(status).toContainText('Track 12');
-  await page.getByRole('button',{name:'Close music player'}).click();
-  let resume;
-  const gate=new Promise(r=>{resume=r;});
-  await page.route('**/imported-maps/prontera-culvert/scene.json',async route=>{await gate;await route.continue();});
-  try{
-    await chooseMap(page,'prontera-culvert');
-    await expect(page.locator('#map-transition')).toBeVisible();
-    expect(await page.evaluate(()=>musicStarts.length)).toBe(2);
-    resume();
-    await expect(page.locator('#map-transition')).toBeHidden({timeout:20000});
-    await expect.poll(()=>page.evaluate(()=>musicStarts.length)).toBe(3);
-    await page.getByRole('button',{name:'Music player',exact:true}).click();
-    await expect(status).toContainText('Track 19');
-    expect(await status.evaluate(node=>{
-      const box=node.parentElement.getBoundingClientRect();return box.left>=0&&box.right<=innerWidth;
-    })).toBe(true);
-    expect(faults).toEqual([]);
-  }finally{resume();}
-});
 test('offline HTML takes the local folder, plays a town track, then selects a boss-map track',async({page})=>{
   const preview=join(root,'preview.html');
   execFileSync(process.execPath,['tools/map-music/standalone.mjs',preview]);
@@ -100,48 +60,87 @@ test('offline HTML takes the local folder, plays a town track, then selects a bo
   expect(external).toEqual([]);expect(faults).toEqual([]);
 });
 
-test('mobile app streams Title then map tracks without a local folder',async({page})=>{
+
+test('online music is visible and playable directly from the main HUD, with no file picker',async({page},testInfo)=>{
   test.setTimeout(55000);
   await page.setViewportSize({width:390,height:844});
+  const faults=[], media=[];page.on('pageerror',e=>faults.push(e.message));
+  page.on('request',r=>{if(r.url().includes('/assets/bgm/tracks/'))media.push(r.url());});
   await page.addInitScript(()=>{
-    window.hostedStarts=[];
-    const native=HTMLMediaElement.prototype.play;
+    window.onlineMusic=[];
+    const play=HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play=function(){
-      const result=native.call(this);
-      if(this.src.includes('/assets/bgm/tracks/'))result.then(()=>window.hostedStarts.push(new URL(this.src).pathname.split('/').at(-1)),()=>{});
+      const result=play.call(this), path=new URL(this.src,location.href).pathname;
+      if(path.startsWith('/assets/bgm/tracks/'))result.then(()=>onlineMusic.push(path),()=>{});
       return result;
     };
   });
-  const faults=[], mediaRequests=[];page.on('pageerror',e=>faults.push(e.message));
-  page.on('request',r=>{if(r.url().includes('/assets/bgm/tracks/'))mediaRequests.push(r.url());});
-  await page.route('**/map-music.json',route=>route.fulfill({json:{
-    version:1,tracks:[1,12,19].map(id=>({id,url:'/assets/bgm/tracks/'+id+'.mp3'})),
-    maps:{prt_fild08:12,prt_sewb1:19},
-  }}));
-  const tone=fileURLToPath(new URL('./fixtures/bgm-test-tone.mp3',import.meta.url));
-  await page.route('**/assets/bgm/tracks/*.mp3',route=>route.fulfill({path:tone,contentType:'audio/mpeg'}));
   await page.goto('/?auth-preview=1');
-  await page.getByRole('button',{name:'Music player',exact:true}).click();
-  const status=page.locator('[data-bgm-status]');
-  await expect(status).toContainText('Title · Login screen');
-  await expect(page.locator('[data-bgm-source]')).toContainText('Streaming online');
-  expect(mediaRequests).toHaveLength(0);
-  await page.locator('[data-bgm-play]').click();
-  await expect.poll(()=>page.evaluate(()=>hostedStarts)).toEqual(['1.mp3']);
-  await page.getByRole('button',{name:'Close music player'}).click();
+  const dock=page.locator('#map-music');
+  await expect(page.locator('#login-music-host #map-music')).toBeVisible();
+  await expect(dock.locator('[data-bgm-quick]')).toBeEnabled();
+  expect(media).toHaveLength(0);
+  await dock.getByRole('button',{name:'Play music',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>onlineMusic.length)).toBe(1);
+  await expect.poll(()=>page.evaluate(()=>onlineMusic[0])).toMatch(/\/1-/);
   await page.locator('[data-login-skip]').click();
+  await expect(page.locator('#login-screen')).toBeHidden();
   await expect(page.locator('#loading')).toBeHidden({timeout:20000});
-  await expect.poll(()=>page.evaluate(()=>hostedStarts)).toEqual(['1.mp3','12.mp3']);
-  await chooseMap(page,'prontera-culvert');
-  await expect.poll(()=>page.evaluate(()=>hostedStarts)).toEqual(['1.mp3','12.mp3','19.mp3']);
-  await page.getByRole('button',{name:'Music player',exact:true}).click();
-  await expect(status).toContainText('Track 19');
-  await page.locator('[data-bgm-play]').click();
-  await expect(page.locator('[data-bgm-play]')).toHaveText('Play');
-  await page.locator('[data-bgm-files]').setInputFiles(folder);
-  await expect(page.locator('[data-bgm-online]')).toBeVisible();
-  await expect(page.locator('[data-bgm-source]')).toContainText('Local files');
-  await page.locator('[data-bgm-online]').click();
-  await expect(page.locator('[data-bgm-source]')).toContainText('Streaming online');
+  await expect.poll(()=>page.evaluate(()=>onlineMusic.at(-1))).toMatch(/\/12-/);
+  const toggle=page.locator('.topbar #map-music').getByRole('button',{name:'Music player',exact:true});
+  await expect(toggle).toBeVisible();
+  await toggle.click();
+  await expect(dock.locator('[data-bgm-title]')).toHaveText('Streamside');
+  await expect(dock.locator('[data-bgm-status]')).toHaveText('Playing online');
+  expect(await dock.locator('input[type=file]').count()).toBe(0);
+  await expect(dock).not.toContainText(/folder/i);
+  const rect=await dock.locator('[data-bgm-panel]').boundingBox();
+  expect(rect.x).toBeGreaterThanOrEqual(0);expect(rect.x+rect.width).toBeLessThanOrEqual(390);
+  await page.screenshot({path:testInfo.outputPath('music-mobile-dark.png')});
+  const dockBounds=await dock.boundingBox();expect(dockBounds.x+dockBounds.width).toBeLessThanOrEqual(390);
+  const settings=await page.locator('#settings-button').boundingBox();expect(settings.x+settings.width).toBeLessThanOrEqual(390);
+  await dock.getByRole('slider',{name:'Music volume'}).fill('41');
+  await expect(dock.locator('[data-bgm-percent]')).toHaveText('41%');
+  await dock.getByRole('combobox',{name:'Playback mode'}).selectOption('playlist');
+  await dock.getByRole('combobox',{name:'Playlist track'}).selectOption('16');
+  await expect.poll(()=>page.evaluate(()=>onlineMusic.at(-1))).toMatch(/\/16-/);
+  await dock.getByRole('button',{name:'Next track'}).click();
+  await expect.poll(()=>page.evaluate(()=>onlineMusic.at(-1))).toMatch(/\/17-/);
+  await dock.getByRole('combobox',{name:'Playback mode'}).selectOption('map');
+  await expect.poll(()=>page.evaluate(()=>onlineMusic.at(-1))).toMatch(/\/12-/);
+  await dock.getByRole('button',{name:'Close music player'}).click();
+  // Music must not leak the next destination while its scenery is still blocked.
+  let reveal;
+  const gate=new Promise(resolve=>{reveal=resolve;});
+  await page.route('**/imported-maps/prontera-culvert/scene.json',async route=>{await gate;await route.continue();});
+  try{
+    await chooseMap(page,'prontera-culvert');
+    await expect(page.locator('#map-transition')).toBeVisible();
+    expect(await page.evaluate(()=>onlineMusic.at(-1))).toMatch(/\/12-/);
+  }finally{reveal();}
+  await expect.poll(()=>page.evaluate(()=>onlineMusic.at(-1))).toMatch(/\/19-/);
+  await dock.getByRole('button',{name:'Pause music',exact:true}).click();
+  await expect(dock.getByRole('button',{name:'Play music',exact:true})).toBeEnabled();
   expect(faults).toEqual([]);
+  await page.setViewportSize({width:320,height:780});
+  const compactBounds=await toggle.boundingBox();
+  expect(compactBounds.x+compactBounds.width).toBeLessThanOrEqual(320);
+  await toggle.click();
+  await expect(dock.locator('[data-bgm-play]')).toBeEnabled();
+});
+test('desktop HUD is visible immediately without signing in, and closes with the field keyboard',async({page},testInfo)=>{
+  await page.setViewportSize({width:1100,height:760});
+  await page.goto('/?skip-login=1');
+  await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  const dock=page.locator('.topbar #map-music'), toggle=dock.getByRole('button',{name:'Music player',exact:true});
+  await expect(toggle).toBeVisible();
+  await toggle.focus();await page.keyboard.press('Enter');
+  const panel=dock.locator('[data-bgm-panel]');
+  await expect(panel).toBeVisible();await expect(dock.getByRole('button',{name:'Close music player'})).toBeFocused();
+  await page.screenshot({path:testInfo.outputPath('music-desktop-dark.png')});
+  await page.keyboard.press('Escape');await expect(panel).toBeHidden();await expect(toggle).toBeFocused();
+  await page.locator('#theme-toggle').click();
+  await toggle.click();await expect(panel).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  await page.screenshot({path:testInfo.outputPath('music-desktop-light.png')});
 });

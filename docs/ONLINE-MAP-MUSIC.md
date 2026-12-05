@@ -1,18 +1,20 @@
 # Online map music
 
-The game reads /map-music.json at startup. After the player presses
-Play, MP3s stream as ordinary same-origin media requests. The game does not
+Use Music in the top game HUD or press its adjacent Play button. No folder
+selection or download is required. The game reads /map-music.json at startup.
+After the player presses Play, MP3s stream as ordinary same-origin media requests. The game does not
 download an entire library or load MP3s before the player opts in. Volume,
 pause, map-following and playlist remain independent of combat sounds. The
 Title track (ID 1) plays during sign-in and loading; the incoming map track
 starts when the map is revealed. Missing maps are silent rather than being
-assigned a guessed track. Local folder import remains available privately.
+assigned a guessed track. Local folder import is available only in the separate
+standalone developer preview, not in the game.
 
 ## Populate a licensed release
 
 Do not upload installed RagnaGo audio or hotlink its service without the
-rights holder's public-streaming permission. This repository ships an empty
-manifest. Populate it only with files cleared for redistribution/streaming.
+rights holder's public-streaming permission. Add new tracks only when they are
+cleared for redistribution and streaming.
 
 Host cleared tracks on the game's existing origin under /assets/bgm/tracks/.
 Static Pages assets can use public/assets/bgm/tracks/; an operator-controlled
