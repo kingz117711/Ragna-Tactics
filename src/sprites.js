@@ -8,6 +8,7 @@ import {nativeHairSourceId,customHairPalette,recolourHairPixels} from './tactics
 const image = src => new Promise((resolve, reject) => {
   const im = new Image(); im.onload = () => resolve(im); im.onerror = () => reject(new Error('Could not load sprite: ' + src)); im.src = src;
 });
+const cosmeticMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 const CORE_WARDROBE_PIECES = /^(?:piece-(?:halo|catEars|ribbon|glasses|mask|flower|wings)-[mf])$/;
 const json = async src => { const r = await fetch(src); if (!r.ok) throw new Error('Missing asset: ' + src); return r.json(); };
 // Frame index for one attack action playing at `ms`. Attack actions resolve and
@@ -307,7 +308,7 @@ export class Sprites {
     this.attackLengths.set(key, ms);
     return ms;
   }
-  hero(ctx, c, ms, stance = c.stance, direction = c.direction, scale = 0.7, tryOn = null) {
+  hero(ctx, c, ms, stance = c.stance, direction = c.direction, scale = 0.7, tryOn = null, cosmeticTime = ms) {
     // Fall back to the nearest imported ancestor outfit; this is a placeholder, not a claim that the ancestor is the new job's authentic sprite.
     let visualClass = c.job;
     while (visualClass && !this.assets.has(`base-${JOBS[visualClass]?.native}-${c.sex}`)) visualClass = JOBS[visualClass]?.parent;
@@ -354,7 +355,7 @@ export class Sprites {
     }):[];
     const pieces=supportsWardrobeAccessories(job)?(tryOn?.accessories??savedPieces).flatMap(p=>{
       const a=p.metadata.actions[job+':'+route];
-      const index=accessoryPose(p.metadata,a,at,ms);
+      const index=accessoryPose(p.metadata,a,at,cosmeticMotion?.matches?0:cosmeticTime);
       return index==null?[]:[{...p,index}];
     }):[];
     let detachedHead=null;

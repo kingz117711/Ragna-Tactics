@@ -166,7 +166,7 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
    ctx.save();ctx.translate(160,210);
    // The animation frame timestamp can precede an input handler or a layer's load callback.
    const ms=reduced.matches?0:Math.max(0,now-time)%(stance==='attack'?1600:4800);
-   sprites.hero(ctx,c,ms,stance,direction,2,layers?{...layers,outfitDye:Number(outfit.value)}:null);
+   sprites.hero(ctx,c,ms,stance,direction,2,layers?{...layers,outfitDye:Number(outfit.value)}:null,now);
    ctx.restore();
   }
   requestAnimationFrame(paint);
