@@ -83,7 +83,7 @@ for(const width of [1440,390])test('Tavern composes verified native accessories 
  await page.getByRole('button',{name:'Wardrobe',exact:true}).click();
  const choice=page.locator('[data-look-piece="Head"]');
  await expect(choice).toHaveValue('classicHat');
- await choice.selectOption('none');
+ await page.locator('[data-piece-grid] [data-value="none"]').click();
  await expect(page.getByRole('button',{name:'Apply look'})).toBeEnabled();
  await page.getByRole('button',{name:'Apply look'}).click();
  await expect(page.locator('[data-look-status]')).toContainText('Look saved');

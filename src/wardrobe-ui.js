@@ -58,6 +58,7 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
   get('[data-picker-piece-name]').textContent=referencePick?referencePick.name+' · '+costumeSlotText(referencePick)+' · Preview only':labelFor(fields());
   reference.hidden=!referencePick;
   if(referencePick)reference.href=costumeReference(referencePick,nativeFor(c.job),c.sex);else reference.removeAttribute('href');
+  refreshButton();
  }
  function initHair(){
   chooseHair=wireWardrobeTiles(get('[data-style-grid]'),optionRows(style).map(o=>({...o,tile:wardrobeTile('hair-'+c.sex+'-'+o.value+'-0'),alternate:'✦'})),{selected:style.value,legend:'Hairstyle',onPick:value=>{if(style.value!==value){style.value=value;style.onchange();}}});
@@ -83,7 +84,7 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
   initPieces();syncPicker();
  };
  chooseOutfit=wireWardrobeTiles(get('[data-outfit-grid]'),optionRows(outfit).map(o=>({...o,colour:outfitSwatch(Number(o.value))})),{selected:outfit.value,legend:'Outfit dye',onPick:value=>{if(outfit.value!==value){outfit.value=value;outfit.onchange();}}});
- const readyToApply=()=>supported&&layers&&!c.mapId&&c.hp>0;
+ const readyToApply=()=>supported&&!referencePick&&layers&&!c.mapId&&c.hp>0;
  function refreshButton(){apply.disabled=!readyToApply();}
  async function load() {
   const seq=++sequence;

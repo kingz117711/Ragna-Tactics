@@ -90,7 +90,7 @@ for(const width of [1440,390])test('Tavern renders saved native seated hair and 
  const choose=page.locator('[data-outfit-dye]');
  await expect(choose.locator('option')).toHaveCount(10);
  await choose.selectOption('12');
- await page.locator('[data-hair-dye]').selectOption('3');
+ await page.locator('[data-dye-grid] [data-value="3"]').click();
  await expect(page.getByRole('button',{name:'Apply look'})).toBeEnabled();
  await page.getByRole('button',{name:'Apply look'}).click();
  await expect(page.locator('[data-look-status]')).toContainText('Look saved');

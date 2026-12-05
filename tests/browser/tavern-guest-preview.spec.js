@@ -12,6 +12,11 @@ for (const width of [1440,390]) test('Tavern guest preview opens without an acco
   await expect(page.locator('[data-tavern-status]')).toBeHidden({timeout:30000});
   await page.getByRole('button',{name:'Wardrobe',exact:true}).click();
   await expect(page.locator('#modal-eyebrow')).toHaveText('TAVERN FITTING ROOM');
+  await page.locator('[data-piece-grid] [data-value="ref-19598"]').click();
+  await expect(page.locator('[data-picker-piece-name]')).toHaveText('Wondering Wolf Helm · Head · Preview only');
+  await expect(page.getByRole('button',{name:'Apply look'})).toBeDisabled();
+  await page.getByRole('button',{name:'Face',exact:true}).click();
+  await expect(page.locator('[data-piece-grid] [data-value="ref-19598"]')).toHaveCount(0);
   expect(accountCalls).toEqual([]);
 });
 
@@ -28,10 +33,10 @@ test('a new hair dye persists in the room and on the controlled actor',async({pa
  await expect(canvas).toHaveAttribute('data-actor-ids','guest-1,guest-2');
  expect(bank).toHaveLength(0);
  await page.getByRole('button',{name:'Wardrobe',exact:true}).click();
- await page.locator('[data-hair-style]').selectOption('42');
+ await page.locator('[data-style-grid] [data-value="42"]').click();
  await expect(page.locator('[data-hair-dye] optgroup')).toHaveCount(0);
  await expect(page.locator('[data-hair-dye] option').filter({hasText:/^(Black|White|Blonde|Red|Blue|Green|Purple)$/})).toHaveCount(7);
- await page.locator('[data-hair-dye]').selectOption({label:'Blue'});
+ await page.getByRole('button',{name:'Blue',exact:true}).click();
  await page.getByRole('button',{name:'Apply look'}).click();
  await expect(page.locator('[data-look-status]')).toContainText('Look saved');
  await page.locator('#modal-close').click();
