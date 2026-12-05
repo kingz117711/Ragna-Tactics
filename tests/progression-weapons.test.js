@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {JOBS,classBuilds,gearIconPath,GEAR_ITEMS,GEAR_SHOP,SKILLS,jobChoices} from '../src/data.js';
 import {canEquipGear,command,createGame,shopPrice,stats} from '../src/sim.js';
-import {Sprites,weaponFamily} from '../src/sprites.js';
+import {Sprites,attackRoute,weaponFamily} from '../src/sprites.js';
 import {PROGRESSION_WEAPONS,PROGRESSION_WEAPON_PRESET_FAMILIES as PRESETS} from '../src/progression-weapons.js';
 
 const reachable = new Set(['novice']);
@@ -102,6 +102,23 @@ test('Bard and Clown use their matched male instrument frames; unsupported perfo
       const actual=renderer.weaponChoice({job,sex,gear:{weapon:{itemId:key(family,140)}}},id);
       const expected=family==='whip' && sex==='f'?'whip':['bard','clown'].includes(job)&&sex==='m'?'instrument':null;
       assert.equal(actual,expected,`${job}/${sex}`);
+    }
+  }
+});
+
+
+test('Super Novice swords and rods select their exact native attack in both bodies',()=>{
+  const index=JSON.parse(readFileSync(new URL('../public/assets/index.json',import.meta.url)));
+  const renderer=new Sprites();
+  renderer.weaponRecords=new Map(Object.entries(index.classWardrobe));
+  for(const sex of ['m','f']){
+    const bodyEntry=index.classWardrobe[`base-23-${sex}`];
+    const body={metadata:JSON.parse(readFileSync(new URL(`../public/assets/wardrobe/classes/${bodyEntry.meta}`,import.meta.url)))};
+    for(const family of ['sword','rod']){
+      const itemId=key(family,140), kind=GEAR_ITEMS[itemId].kind;
+      assert.equal(renderer.weaponChoice({job:'superNovice',sex,gear:{weapon:{itemId}}},23),family);
+      for(let direction=0;direction<8;direction++)
+        assert.equal(attackRoute(body,'attack',direction,kind,family,23,sex),(sex==='m'?'aimed':'swing')+direction);
     }
   }
 });

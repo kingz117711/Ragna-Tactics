@@ -2059,6 +2059,70 @@
    "blob": "9012e6c73fda6db48c1f29fb9b3fda36a4b0822e",
    "sha256": "dab61ffa07341a8ae344a0d0262e9fb37d42d9af33298f2d9276333844c66cc1",
    "bytes": 10149
+  },
+  "weapon/\uc288\ud37c\ub178\ube44\uc2a4_\uc5ec_\uac80.act": {
+   "path": "data/sprite/\u7262\u57c3\u7ec3/\u9171\u6b3a\u7574\u539a\u80f6/\u9171\u6b3a\u7574\u539a\u80f6_\u54af_\u516b.act",
+   "blob": "4e1c759e1cf3c593c6e67097826f5d67c708fd74",
+   "sha256": "3d4aff443790d7ae71b15936a050e3fa1ec69a3d21c156db7c00fa06fe888e9a",
+   "bytes": 31572,
+   "repo": "linhan85/rAthenaCN_LeeClient",
+   "ref": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d"
+  },
+  "weapon/\uc288\ud37c\ub178\ube44\uc2a4_\uc5ec_\uac80.spr": {
+   "path": "data/sprite/\u7262\u57c3\u7ec3/\u9171\u6b3a\u7574\u539a\u80f6/\u9171\u6b3a\u7574\u539a\u80f6_\u54af_\u516b.spr",
+   "blob": "02b7ee41d662d68801a4b4ad31c5f621fe31e734",
+   "sha256": "06dbcef7028b341f336b05713569ec424573044e6bf2252622184276d29a9e7b",
+   "bytes": 2434,
+   "repo": "linhan85/rAthenaCN_LeeClient",
+   "ref": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d"
+  },
+  "weapon/\uc288\ud37c\ub178\ube44\uc2a4_\uc5ec_\ub86f\ub4dc.act": {
+   "path": "data/sprite/\u7262\u57c3\u7ec3/\u9171\u6b3a\u7574\u539a\u80f6/\u9171\u6b3a\u7574\u539a\u80f6_\u54af_\u5429\u975b.act",
+   "blob": "d308d9ba190e7409161c99e2c99a224d8b13bc05",
+   "sha256": "1b009f699586f70eabedd89d7c29b09b437e5cbd55605ecb248ac17974d832f1",
+   "bytes": 31572,
+   "repo": "linhan85/rAthenaCN_LeeClient",
+   "ref": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d"
+  },
+  "weapon/\uc288\ud37c\ub178\ube44\uc2a4_\uc5ec_\ub86f\ub4dc.spr": {
+   "path": "data/sprite/\u7262\u57c3\u7ec3/\u9171\u6b3a\u7574\u539a\u80f6/\u9171\u6b3a\u7574\u539a\u80f6_\u54af_\u5429\u975b.spr",
+   "blob": "02f890e3eda60b84e563cd1748666485a919a7df",
+   "sha256": "387bd63bc4e597e7148b9516afb2c9ec61ec8e71a1e9013e0cbe0e7256b69276",
+   "bytes": 2742,
+   "repo": "linhan85/rAthenaCN_LeeClient",
+   "ref": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d"
+  },
+  "weapon/\uc288\ud37c\ub178\ube44\uc2a4_\ub0a8_\uac80.act": {
+   "path": "data/sprite/\u7262\u57c3\u7ec3/\u9171\u6b3a\u7574\u539a\u80f6/\u9171\u6b3a\u7574\u539a\u80f6_\u5de2_\u516b.act",
+   "blob": "11e16f09d6fda8072250743070be8379dc49c794",
+   "sha256": "f8ad9fdd8cbefa2df37293b4b3fef58f177fa95efcbce4fc139162f9f57c9ae8",
+   "bytes": 32212,
+   "repo": "linhan85/rAthenaCN_LeeClient",
+   "ref": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d"
+  },
+  "weapon/\uc288\ud37c\ub178\ube44\uc2a4_\ub0a8_\uac80.spr": {
+   "path": "data/sprite/\u7262\u57c3\u7ec3/\u9171\u6b3a\u7574\u539a\u80f6/\u9171\u6b3a\u7574\u539a\u80f6_\u5de2_\u516b.spr",
+   "blob": "eeacd962fc696337e33c114c4fac2e979f697f43",
+   "sha256": "197d8822d6b1ccc5f406d3178ee150ecd5468270f94baa04065b07e81c0ef265",
+   "bytes": 3150,
+   "repo": "linhan85/rAthenaCN_LeeClient",
+   "ref": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d"
+  },
+  "weapon/\uc288\ud37c\ub178\ube44\uc2a4_\ub0a8_\ub86f\ub4dc.act": {
+   "path": "data/sprite/\u7262\u57c3\u7ec3/\u9171\u6b3a\u7574\u539a\u80f6/\u9171\u6b3a\u7574\u539a\u80f6_\u5de2_\u5429\u975b.act",
+   "blob": "e673267bf9ffb0b8910e86bed827ca92606e5249",
+   "sha256": "3ecd9bdfded5099636c2cd98e326414addd7aa568bcd59a0cecb28787ae9c6f8",
+   "bytes": 32212,
+   "repo": "linhan85/rAthenaCN_LeeClient",
+   "ref": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d"
+  },
+  "weapon/\uc288\ud37c\ub178\ube44\uc2a4_\ub0a8_\ub86f\ub4dc.spr": {
+   "path": "data/sprite/\u7262\u57c3\u7ec3/\u9171\u6b3a\u7574\u539a\u80f6/\u9171\u6b3a\u7574\u539a\u80f6_\u5de2_\u5429\u975b.spr",
+   "blob": "291513c0d44acfb5e8ee69f99a2c3379ef93bb8b",
+   "sha256": "d75c774908607742d2a09543bd63bfe9f6f5b480715cac9b6d333148e4c45591",
+   "bytes": 4089,
+   "repo": "linhan85/rAthenaCN_LeeClient",
+   "ref": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d"
   }
  },
  "outputs": {
@@ -2413,7 +2477,15 @@
   "poses-fe5ad0b8f100119b1541.json": "fe5ad0b8f100119b1541305549d02ae9e18d1dbcbda57062a988b1da504a70cc",
   "poses-ff002d414cca6c95df7a.json": "ff002d414cca6c95df7ac8ea39d761a49db3992131359fbb44ced1f6d0faf693",
   "poses-d492acbda214a957aaac.json": "d492acbda214a957aaacb5093c94e920321b25edf2a0413239981715b8531fb4",
-  "atlas-5485cb92a915d9f64900.png": "5485cb92a915d9f6490025b04cb53b25985e22d5409286d208314876f7d63e11"
+  "atlas-5485cb92a915d9f64900.png": "5485cb92a915d9f6490025b04cb53b25985e22d5409286d208314876f7d63e11",
+  "poses-e90750db5d15ec3573bb.json": "e90750db5d15ec3573bb804d9a126c2b43040c3af8a321f397338738bac1cc14",
+  "atlas-9f1a1b5c28f23c9fa629.png": "9f1a1b5c28f23c9fa6295016a049b886b63aa2c8bc5174ce0d044e96e4e218e5",
+  "poses-2ce609c7f0d575503529.json": "2ce609c7f0d5755035291079110ceafe418a4625d453a59b05fa0287ec4b3be9",
+  "atlas-04f42288bb4541164900.png": "04f42288bb4541164900811222e4ba90f7a310dd2ecba2461704bb6bab0f5378",
+  "poses-f4d8cd7312c14ef43e07.json": "f4d8cd7312c14ef43e072d4c4f301f929ea841de790a5319973c0b670611a92c",
+  "atlas-87179588fa1c98c39c28.png": "87179588fa1c98c39c288559560c879cb9195e046b5dd5eede132eb8a83e61c1",
+  "poses-a6adaac6f0d8f99dc3ca.json": "a6adaac6f0d8f99dc3ca30cc1dcb826fb119ca304b1e958f83094b385bd34aa9",
+  "atlas-a30258c1c8f0a6797908.png": "a30258c1c8f0a679790809af2752670e384deb5e6d25f927924c758c22d02798"
  },
  "note": "Native Ragnarok Online client files, decoded and composited as the client does. Reuse does not grant ownership of the underlying artwork.",
  "repository": "devilm/costume-ro",
@@ -2940,9 +3012,25 @@
    "meta": "poses-ba32e686174ec45ddd78.json",
    "image": "atlas-270c1ed5860aa05c8d12.png"
   },
+  "weapon-23-f-rod": {
+   "meta": "poses-a6adaac6f0d8f99dc3ca.json",
+   "image": "atlas-a30258c1c8f0a6797908.png"
+  },
+  "weapon-23-f-sword": {
+   "meta": "poses-f4d8cd7312c14ef43e07.json",
+   "image": "atlas-87179588fa1c98c39c28.png"
+  },
   "weapon-23-m-dagger": {
    "meta": "poses-82922a45a0e86f9b38a8.json",
    "image": "atlas-27dff193b57575ee6fad.png"
+  },
+  "weapon-23-m-rod": {
+   "meta": "poses-2ce609c7f0d575503529.json",
+   "image": "atlas-04f42288bb4541164900.png"
+  },
+  "weapon-23-m-sword": {
+   "meta": "poses-e90750db5d15ec3573bb.json",
+   "image": "atlas-9f1a1b5c28f23c9fa629.png"
   },
   "weapon-24-f-gun": {
    "meta": "poses-cb65d0a17b04e78a5e4b.json",
