@@ -57,13 +57,13 @@ for(const width of [1440,390])test('Wardrobe visibly paints the pictured Novice 
  expect(paletteRequests).toEqual([]);
  const outfit=page.locator('[data-outfit-dye]');
  await expect(outfit.locator('option[value="110"]')).toHaveText('Solid Charcoal');
- await outfit.selectOption('110');
+ await page.locator('[data-outfit-grid] [data-value="110"]').click();
  await expect.poll(()=>paletteRequests.length).toBe(1);
  await expect(page.locator('[data-hair-dye] option[value="5"]')).toHaveText('Periwinkle');
  const catalog=await (await request.get('/assets/cosmetic-wardrobe/catalog.json')).json();
  const image=catalog.assets['hair-m-24-5'].image;
  await page.route('**/assets/cosmetic-wardrobe/'+image,route=>route.abort(),{times:1});
- await page.locator('[data-hair-style]').selectOption('24');
+ await page.locator('[data-style-grid] [data-value="24"]').click();
  const retry=page.getByRole('button',{name:'Retry preview'});
  await expect(retry).toBeVisible();
  await retry.click();
@@ -77,16 +77,16 @@ for(const width of [1440,390])test('Wardrobe visibly paints the pictured Novice 
    await expect.poll(pixels).toBeGreaterThan(400);
  }
  await expect(page.locator('[data-hair-style] option')).toHaveCount(20);
- await expect(page.locator('[data-look-piece="Head"] option')).toHaveCount(13);
- await expect(page.locator('[data-look-piece="Face"] option')).toHaveCount(13);
+ await expect(page.locator('[data-look-piece="Head"] option')).toHaveCount(15);
+ await expect(page.locator('[data-look-piece="Face"] option')).toHaveCount(16);
  await expect(page.locator('[data-look-piece="Mouth"] option')).toHaveCount(11);
  await expect(page.locator('[data-look-piece="Back"] option')).toHaveCount(17);
  expect(optionalRequests).toEqual([]);
- await page.locator('[data-hair-style]').selectOption('7');
+ await page.locator('[data-style-grid] [data-value="7"]').click();
  await expect.poll(()=>optionalRequests.filter(u=>u.includes('/cosmetic-hair/catalog.json')).length).toBe(1);
  await expect(page.locator('[data-look-status]')).toContainText('Preview first');
  await expect.poll(pixels).toBeGreaterThan(400);
- await page.locator('[data-look-piece="Head"]').selectOption('freyaCrown');
+ await page.locator('[data-piece-grid] [data-value="freyaCrown"]').click();
  await expect.poll(()=>optionalRequests.filter(u=>u.includes('extra-accessories-v1')).length).toBe(1);
  await expect(page.getByRole('button',{name:'Apply look'})).toBeEnabled();
  await page.getByRole('button',{name:'Apply look'}).click();
@@ -95,7 +95,7 @@ for(const width of [1440,390])test('Wardrobe visibly paints the pictured Novice 
  await page.locator('[data-look-character]').selectOption(await rival.getAttribute('value'));
  await expect(page.locator('[data-hair-style] option')).toHaveCount(20);
  await expect(page.locator('[data-look-piece="Head"]')).toBeDisabled();
- await page.locator('[data-hair-style]').selectOption('4');
+ await page.locator('[data-style-grid] [data-value="4"]').click();
  await expect(page.locator('[data-look-status]')).toContainText('Preview first');
  await expect.poll(pixels).toBeGreaterThan(400);
  expect(optionalRequests.some(u=>u.includes('fit-expanded')) || optionalRequests.some(u=>u.includes('fit-'))).toBe(true);

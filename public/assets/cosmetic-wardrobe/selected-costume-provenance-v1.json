@@ -1,0 +1,52 @@
+{
+  "sourceAssetHost": "https://grf.robrowser.com/",
+  "lookupSource": "https://github.com/zackdreaver/ROenglishRE/tree/master/Ragnarok/data/luafiles514/lua%20files/datainfo",
+  "fieldFit": "Exact head alpha silhouette re-anchors native accessory ACT layers to 19 jobs, both models; all idle, walk and attack routes.",
+  "tavernFit": "Native idle, walk and sit frames use the pinned detached head anchors for 13 jobs, both models.",
+  "items": [
+    {
+      "itemId": 19765,
+      "viewId": 158,
+      "slot": "Face",
+      "sourceAssets": {
+        "남.act": "b5b14d29907e848d75fed1335fe05f46fc3788874f31bc1f75d92db853f66175",
+        "남.spr": "483dc0790815425f461711d5ab26aea813382e8685612e1dfab2f52d936a305f",
+        "여.act": "c24d48e4a6b7584c03ba0f75c377f7a37b25f691ccc5bd6906a7c48154a0c2d1",
+        "여.spr": "483dc0790815425f461711d5ab26aea813382e8685612e1dfab2f52d936a305f"
+      }
+    },
+    {
+      "itemId": 19621,
+      "viewId": 152,
+      "slot": "Face",
+      "sourceAssets": {
+        "남.act": "62ba20ae7f618380acecd44828adddcf266f8593d1ef88b8246ae64bacc3ad9d",
+        "남.spr": "ab29eacf42e5fb4677fb2cd438bf5d6a6583767d31ce32b1ee8fd1d341f1878f",
+        "여.act": "9d500de86cb27183091242a072a41eb7552630f6c9421b310d7d7bed4c08066d",
+        "여.spr": "32b64db9a165b48a72f42e5f85cdf392b5f2072e482fbe1a7d7c628a902a2e7e"
+      }
+    },
+    {
+      "itemId": 19549,
+      "viewId": 41,
+      "slot": "Head",
+      "sourceAssets": {
+        "남.act": "7bd32f007dc620fb088cd56c859b65dbaf0a101814d166e50008bed8f63908d3",
+        "남.spr": "663d38a0d2232cf2c9c8724577bdd9f9839694a991bb82789677bc2e226d0808",
+        "여.act": "35048ca3ab4a9942e5969c6f6e643718dfdd9032f0082be58db5a0f29b9757ca",
+        "여.spr": "34e83f04f4daf74536919a88b648b960ff8bfc048d43115e92410f28ebf97e69"
+      }
+    },
+    {
+      "itemId": 19598,
+      "viewId": 490,
+      "slot": "Head",
+      "sourceAssets": {
+        "남.act": "81b4d11e42429ae6282a1f1705a29b73a265d39071fba7520f05a471ba072678",
+        "남.spr": "b7fec9e4e6219f7d2e49eae4d9eaba59b60d7cfba5c4910d655e373b039fd302",
+        "여.act": "86d5446bc686720707bd517ed3796c0443841bc6f00c587be352240bd98b1e5b",
+        "여.spr": "b7fec9e4e6219f7d2e49eae4d9eaba59b60d7cfba5c4910d655e373b039fd302"
+      }
+    }
+  ]
+}

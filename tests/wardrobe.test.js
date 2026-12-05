@@ -25,7 +25,7 @@ test('hair changes save per adventurer and leave stats and gear unchanged',()=>{
 });
 test('invalid cosmetics cannot alter slots, sexes, or unsupported class routes',()=>{
  const s=createGame(12),c=s.characters[0];
- for(const appearance of [{hairStyle:999,hairDye:0},{hairStyle:2,hairDye:9},{hairStyle:5,hairDye:1,headwear:'halo'},{hairStyle:5,hairDye:1,sex:'f'}])assert.ok(change(s,c,appearance));
+ for(const appearance of [{hairStyle:999,hairDye:0},{hairStyle:2,hairDye:21},{hairStyle:2,hairDye:9},{hairStyle:5,hairDye:1,headwear:'halo'},{hairStyle:5,hairDye:1,sex:'f'}])assert.ok(change(s,c,appearance));
  assert.equal(c.appearance,undefined);
  assert.equal(supportsWardrobe(0),true);
  assert.equal(supportsWardrobe(4054),true);
@@ -106,8 +106,8 @@ test('free accessories save, clear, and never change money, gear or stats',()=>{
 test('optional donor accessories retain their hashes, fit the supported slots, and stay cosmetic',()=>{
  const read=path=>readFileSync(new URL('../public/assets/cosmetic-wardrobe/'+path,import.meta.url));
  const core=JSON.parse(read('catalog.json')).assets, extra=JSON.parse(read('extra-accessories-v1.json')).assets;
- assert.equal(Object.keys(extra).length,86);
- assert.deepEqual(Object.values(FREE_ACCESSORIES).map(x=>Object.keys(x).length),[12,12,10,16]);
+ assert.equal(Object.keys(extra).length,96);
+ assert.deepEqual(Object.values(FREE_ACCESSORIES).map(x=>Object.keys(x).length),[14,15,10,16]);
  const all={...core,...extra}, verified=new Set();
  const state=createGame(22),c=state.characters[0],before=stats(c);
  for(const [slot,items] of Object.entries(FREE_ACCESSORIES))for(const id of Object.keys(items)){

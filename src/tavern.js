@@ -1,11 +1,32 @@
+import {JOBS} from './data.js';
+import {supportsHairVariant, hairAppearance, accessoryAppearance} from './wardrobe.js';
+import {outfitDye} from './outfit-dyes.js';
+
 const CHANNEL = 'ragna-tavern-roster-v1';
-export function tavernRoster(characters) {
-  return (Array.isArray(characters) ? characters : []).slice(0, 64).map((record,i) => ({
-    id: `guest-${i+1}`,
-    name:String(record?.name ?? 'Adventurer').slice(0,64),
-    job:String(record?.job ?? 'novice').slice(0,48),
-    sex: record?.sex === 'f' ? 'f' : 'm',
-  }));
+// These are the exact detached body routes in the fixed seated bank.
+const seatedHairJobs=new Set(['novice','swordsman','mage','archer','acolyte','merchant','thief',
+  'knight','priest','wizard','blacksmith','hunter','assassin']);
+export function tavernRoster(characters,guestId=(_,i)=>'guest-'+(i+1)) {
+  return (Array.isArray(characters) ? characters : []).slice(0, 64).map((record,i) => {
+    const native=JOBS[record?.job]?.native, sex=record?.sex === 'f' ? 'f' : 'm';
+    const dye=outfitDye(record?.appearance,native);
+    const hair=hairAppearance(record?.appearance);
+    const seatedHair=seatedHairJobs.has(record?.job)&&(hair.hairStyle!==2||hair.hairDye!==0)
+      && supportsHairVariant(native,sex,hair.hairStyle,hair.hairDye);
+    const accessories=seatedHairJobs.has(record?.job)
+      ? Object.entries(accessoryAppearance(record?.appearance)).filter(([slot,id])=>slot!=='Back'||id==='sorcererCape'||id==='himmelmezSword').map(([,id])=>id)
+      : [];
+    return {
+      id: guestId(record,i),
+      name:String(record?.name ?? 'Adventurer').slice(0,64),
+      job:String(record?.job ?? 'novice').slice(0,48),
+      sex,
+      // Send validated IDs, not appearance, equipment, or save data.
+      ...(seatedHair?hair:{}),
+      ...(accessories.length?{accessories}:{}),
+      ...(dye?{outfitDye:dye}:{}),
+    };
+  });
 }
 
 export function createTavern(view,getCharacters,{onWardrobe}={}) {
@@ -18,14 +39,61 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
   const status=view.querySelector('[data-tavern-status]');
   const exit=view.querySelector('[data-tavern-exit]');
   const wardrobe=view.querySelector('[data-tavern-wardrobe]');
+  const rosterPanel=document.querySelector('.roster-panel')??view;
+  const controls=document.createElement('section');
+  controls.className='tavern-roster-controls';
+  controls.hidden=true;
+  controls.innerHTML='<label for="tavern-control"><span>Private Tavern</span><strong>Adventurer roster</strong></label>'
+    +'<select id="tavern-control" aria-describedby="tavern-control-status" disabled></select>'
+    +'<p id="tavern-control-status" role="status">Choose an adventurer to control.</p>';
+  rosterPanel.append(controls);
+  const picker=controls.querySelector('select'), pickerStatus=controls.querySelector('p');
+  function setPickerStatus(){
+    pickerStatus.textContent=picker.value?'Controlling '+picker.selectedOptions[0].textContent+'.'
+      :picker.options.length>1?'Choose an adventurer to control.':'No adventurers in the Tavern.';
+  }
+  function resetPicker(){
+    picker.replaceChildren(new Option('Spectate / choose adventurer',''));
+    picker.disabled=true;
+    pickerStatus.textContent='Opening the Tavern.';
+  }
+  picker.addEventListener('change',()=>{
+    if(!iframe||view.hidden||picker.disabled)return;
+    iframe.contentWindow?.postMessage({channel:CHANNEL,type:'control',id:picker.value||null},'*');
+    setPickerStatus();
+  });
   wardrobe.hidden=typeof onWardrobe!=='function';
   wardrobe.addEventListener('click',()=>{if(!view.hidden)onWardrobe?.();});
-  let opener, iframe, timer;
+  let opener, iframe, timer, rosterTimer, sentRoster, guestOptions='', guestSequence=0;
+  const guestHandles=new Map();
+  function guestId(record,index){
+    const key=typeof record?.id==='string'||typeof record?.id==='number'?record.id:'index:'+index;
+    if(!guestHandles.has(key))guestHandles.set(key,'guest-'+(++guestSequence));
+    return guestHandles.get(key);
+  }
+  function syncRoster(){
+    if(!iframe||view.hidden)return;
+    const guests=tavernRoster(getCharacters(),guestId);
+    const signature=JSON.stringify(guests);
+    if(signature===sentRoster)return;
+    sentRoster=signature;
+    const options=guests.map(g=>[g.id,g.name]), choices=JSON.stringify(options);
+    if(choices!==guestOptions){
+      guestOptions=choices;
+      const current=picker.value;
+      picker.replaceChildren(new Option('Spectate / choose adventurer',''),
+        ...options.map(([id,name])=>new Option(name,id)));
+      if(guests.some(g=>g.id===current))picker.value=current;
+    }
+    picker.disabled=iframe.inert||!guests.length;
+    setPickerStatus();
+    iframe.contentWindow?.postMessage({channel:CHANNEL,type:'roster',guests},'*');
+  }
   function close({restoreFocus=true}={}){
     if(view.hidden)return;
-    clearTimeout(timer);view.hidden=true;
+    clearTimeout(timer);clearInterval(rosterTimer);rosterTimer=null;sentRoster=null;view.hidden=true;
     document.body.classList.remove('tavern-map-open');
-    slot.replaceChildren();iframe=null;
+    controls.hidden=true;resetPicker();guestOptions='';slot.replaceChildren();iframe=null;guestHandles.clear();guestSequence=0;
     opener?.removeAttribute('aria-current');
     if(restoreFocus&&opener?.isConnected)opener.focus({preventScroll:true});
     opener=null;
@@ -33,10 +101,11 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
   window.addEventListener('message',ev=>{
     if(view.hidden||!iframe||ev.source!==iframe.contentWindow||ev.origin!=='null'||ev.data?.channel!==CHANNEL)return;
     if(ev.data.type==='ready'){
-      iframe.contentWindow.postMessage({channel:CHANNEL,type:'roster',guests:tavernRoster(getCharacters())},'*');
+      syncRoster();
+      if(!rosterTimer)rosterTimer=setInterval(syncRoster,500);
     } else if(ev.data.type==='roster-applied'){
-      clearTimeout(timer);status.hidden=true;iframe.inert=false;
-    }
+      clearTimeout(timer);status.hidden=true;iframe.inert=false;picker.disabled=picker.options.length<2;
+    } else if(ev.data.type==='exit')close();
   });
   exit.addEventListener('click',()=>close());
   return {
@@ -47,12 +116,13 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
       opener=trigger;
       opener?.setAttribute('aria-current','location');
       status.hidden=false;status.textContent='Opening the Tavern…';
+      resetPicker();controls.hidden=false;
       iframe=document.createElement('iframe');
       iframe.title='Tavern map';
       iframe.setAttribute('sandbox','allow-scripts');
       iframe.referrerPolicy='no-referrer';
       iframe.inert=true;
-      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=2';
+      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=8&costumeBatch=1';
       view.hidden=false;
       document.body.classList.add('tavern-map-open');
       slot.replaceChildren(iframe);exit.focus({preventScroll:true});
