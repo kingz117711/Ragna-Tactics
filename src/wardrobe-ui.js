@@ -2,6 +2,7 @@ import {HAIRSTYLES,DYES,ORIGINAL_HAIR,FREE_ACCESSORIES,accessoryAppearance,acces
 import {OUTFIT_DYES,outfitDye,supportsOutfitDye,loadOutfitDyes} from './outfit-dyes.js';
 const text = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const opts = (list,label)=>list.map((v,i)=>'<option value="'+text(v)+'">'+text(label(v,i))+'</option>').join('');
+const HAIR_COLOURS=['Original colour','Honey Blonde','Dusty Mauve','Chestnut','Leaf Green','Periwinkle','Pearl','Cocoa','Original colour'];
 export function wardrobeMarkup(characters) {
  return '<div id="camp-wardrobe" class="camp-wardrobe"><p class="wardrobe-intro">Try a new look on any adventurer. Hair, outfit dyes and fitted accessories are free and never change combat stats.</p>'+
   '<div class="wardrobe-layout"><div class="wardrobe-stage"><strong data-look-name></strong>'+
@@ -12,12 +13,12 @@ export function wardrobeMarkup(characters) {
   '<div class="wardrobe-options"><label>Adventurer<select data-look-character>'+opts(characters.map(c=>c.id),id=>characters.find(c=>c.id===id).name)+'</select></label>'+
   '<fieldset data-look-fields><legend>Hair</legend><div class="wardrobe-fields">'+
   '<label>Hairstyle<select data-hair-style>'+opts(HAIRSTYLES,(v,i)=>i===0?'Original style':'Style '+(i+1))+'</select></label>'+
-  '<label>Dye<select data-hair-dye>'+opts(DYES,v=>v===0?'Original colour':'Dye '+v)+'</select></label>'+
+  '<label>Dye<select data-hair-dye>'+opts(DYES,v=>HAIR_COLOURS[v]).replace('<option value="8">','<option value="8" hidden>')+'</select></label>'+
   '</div></fieldset><fieldset data-outfit-fields hidden><legend>Outfit <small>Free</small></legend><div class="wardrobe-fields">'+
-  '<label>Outfit dye<select data-outfit-dye>'+opts(OUTFIT_DYES.map(([id])=>id),id=>id===0?'Original outfit':(id===110?'10 ALT':String(id).padStart(2,'0'))+' · '+OUTFIT_DYES.find(row=>row[0]===id)[1])+'</select></label>'+
+  '<label>Outfit dye<select data-outfit-dye>'+opts(OUTFIT_DYES.map(([id])=>id),id=>OUTFIT_DYES.find(row=>row[0]===id)[1])+'</select></label>'+
   '</div></fieldset><fieldset data-look-accessories><legend>Accessories <small>Free</small></legend><div class="wardrobe-fields">'+
   Object.entries(FREE_ACCESSORIES).map(([slot,items])=>'<label>'+slot+'<select data-look-piece="'+slot+'" aria-label="'+slot+' accessory">'+opts(['none',...Object.keys(items)],key=>items[key]??'None')+'</select></label>').join('')+
-  '</div></fieldset><p data-look-status class="wardrobe-note" role="status"></p>'+
+  '</div></fieldset><p data-look-status class="wardrobe-note" role="status"></p><button type="button" data-look-retry hidden>Retry preview</button>'+
   '<div class="wardrobe-actions"><button type="button" data-look-reset>Reset preview</button><button type="button" class="primary" data-look-apply>Apply look</button></div></div></div></div>';
 }
 export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobName,onApply}) {
@@ -25,7 +26,7 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
  const get=s=>root.querySelector(s), cv=get('canvas'), ctx=cv.getContext('2d');
  const roster=get('[data-look-character]'), style=get('[data-hair-style]'), dye=get('[data-hair-dye]');
  const pieces=[...root.querySelectorAll('[data-look-piece]')], apply=get('[data-look-apply]');
- const status=get('[data-look-status]'), outfit=get('[data-outfit-dye]');
+ const status=get('[data-look-status]'), outfit=get('[data-outfit-dye]'), retry=get('[data-look-retry]');
  let c, supported, layers, direction=0, stance='idle', sequence=0, time=performance.now(), dirty=true, last=-1;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const hair=()=>({hairStyle:Number(style.value),hairDye:Number(dye.value)});
@@ -39,6 +40,7 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
  function refreshButton(){apply.disabled=!readyToApply();}
  async function load() {
   const seq=++sequence;
+  retry.hidden=true;
   if(!supported){
    layers=null;dirty=true;refreshButton();
    status.textContent='This outfit keeps its original look until its separate hair layers are ready.';
@@ -51,15 +53,16 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
    const list=accessoryLayerIds(c.sex,{accessories:choices()});
    const piecesSupported=supportsWardrobeAccessories(nativeFor(c.job));
    const headPromise=piecesSupported?sprites.wardrobeLayer(hairKey,{retry:true}):sprites.expandedWardrobeLayer(hairKey,{retry:true});
-   const [head,_,...accessories]=await Promise.all([headPromise,supportsOutfitDye(nativeFor(c.job))?loadOutfitDyes():null,...list.map(id=>sprites.wardrobeLayer(id,{retry:true}))]);
+   const [head,_,...accessories]=await Promise.all([headPromise,Number(outfit.value)&&supportsOutfitDye(nativeFor(c.job))?loadOutfitDyes():null,...list.map(id=>sprites.wardrobeLayer(id,{retry:true}))]);
    if(!root.isConnected||seq!==sequence)return;
    layers={head,accessories,hairKey};dirty=true;time=performance.now();
-   status.textContent=c.mapId||c.hp<=0?'Try looks now. Return to Camp and recover to save your look.':
+   status.textContent=c.hp<=0?'Preview only. Recover at Camp before applying a look.':c.mapId?'Preview only while deployed. Return to Camp to apply.':
      piecesSupported||supportsOutfitDye(nativeFor(c.job))?'Preview first, then save this free look.':'Hair is available. Accessories are not yet fitted for this outfit.';
    refreshButton();
   } catch {
    if(seq!==sequence||!root.isConnected)return;
-   status.textContent='That look could not load. Change an option to retry. Your saved look is unchanged.';
+   status.textContent='That look could not load. Your saved look is unchanged.';
+   retry.hidden=false;
   }
  }
  function selectCharacter(){
@@ -80,7 +83,8 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
  }
  roster.value=characters.some(x=>x.id===preferred)?preferred:characters[0]?.id;
  roster.onchange=selectCharacter;
- outfit.onchange=()=>{dirty=true;};
+ retry.onclick=()=>void load();
+ outfit.onchange=()=>void load();
  for(const field of [style,dye,...pieces])field.onchange=()=>void load();
  for(const btn of root.querySelectorAll('[data-turn]'))btn.onclick=()=>{direction=(direction+Number(btn.dataset.turn)+8)%8;dirty=true;};
  get('[data-pose]').onchange=e=>{stance=e.target.value;time=performance.now();dirty=true;};
@@ -99,7 +103,8 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
    dirty=false;last=now;
    ctx.clearRect(0,0,cv.width,cv.height);
    ctx.save();ctx.translate(160,210);
-   const ms=reduced.matches?0:(now-time)%(stance==='attack'?1600:4800);
+   // The animation frame timestamp can precede an input handler or a layer's load callback.
+   const ms=reduced.matches?0:Math.max(0,now-time)%(stance==='attack'?1600:4800);
    sprites.hero(ctx,c,ms,stance,direction,2,layers?{...layers,outfitDye:Number(outfit.value)}:null);
    ctx.restore();
   }

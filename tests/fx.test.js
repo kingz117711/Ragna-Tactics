@@ -235,6 +235,7 @@ test('every class plays a complete attack action and returns to idle', async () 
   assert.equal(attackFrameIndex(frames.length, 100, 99999), 8);
   // Idle/walk still loop.
   assert.equal(attackFrameIndex(frames.length, 100, 900, true), 0);
+  assert.equal(attackFrameIndex(frames.length, 100, -16, true), 0);
   // Every job has an imported outfit (directly or through its ancestors) and a
   // non-zero attack window the renderer can hold the pose for.
   const seen = new Set();
