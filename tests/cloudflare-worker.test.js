@@ -19,16 +19,26 @@ function memoryDb() {
       first: async () => {
         if(sql.includes('INSERT INTO saves')&&sql.includes('RETURNING')){
           const [userId,slot,envelope,savedAt,updatedAt]=args,key=`${userId}:${slot}`;
-          if(saves.has(key))return null;
-          saves.set(key,{userId,slot,envelope,savedAt,updatedAt});
-          return {checkpoint:updatedAt};
+          const old=saves.get(key);
+          if (old && (sql.includes('DO NOTHING') || old.envelope.startsWith('rt-card-v1:'))) return null;
+          const checkpoint=old?Math.max(old.updatedAt+1,updatedAt):updatedAt;
+          saves.set(key,{userId,slot,envelope,savedAt,updatedAt:checkpoint});
+          return {checkpoint};
         }
         if(sql.includes('UPDATE saves')&&sql.includes('RETURNING')){
-          const [envelope,savedAt,now,userId,slot,expected]=args,key=`${userId}:${slot}`,old=saves.get(key);
+          const capable=sql.includes('CASE WHEN');
+          const [envelope,savedAt,now,userId,slot,expected]=capable?args.slice(1):args,key=`${userId}:${slot}`,old=saves.get(key);
           if(!old||old.updatedAt!==expected)return null;
+          const protectedSave=old.envelope.startsWith('rt-card-v1:');
+          if(protectedSave&&!capable)return null;
           const updatedAt=Math.max(now,old.updatedAt+1);
-          saves.set(key,{userId,slot,envelope,savedAt,updatedAt});
+          saves.set(key,{userId,slot,envelope:protectedSave?args[0]:envelope,savedAt,updatedAt});
           return {checkpoint:updatedAt};
+        }
+        if (sql.startsWith('DELETE FROM saves')) {
+          const [userId,slot,expected]=args, key=`${userId}:${slot}`, old=saves.get(key);
+          if(!old || (expected===undefined?old.envelope.startsWith('rt-card-v1:'):old.updatedAt!==expected))return null;
+          saves.delete(key);return {slot};
         }
         if (sql.includes('FROM sessions')) {
           const s = sessions.get(args[0]);
@@ -142,7 +152,7 @@ test('register, login, me, and save round-trip through the Worker', async () => 
   assert.equal(signedIn.username, 'Aren_1');
   assert.equal('email' in signedIn, false);
 
-  assert.deepEqual(await (await call(db, 'GET', '/auth/me', { token })).json(), { ...profile, singlePlayer: true });
+  assert.deepEqual(await (await call(db, 'GET', '/auth/me', { token })).json(), { ...profile, singlePlayer: true, cardSaveProtocol:1 });
   assert.equal((await call(db, 'GET', '/auth/me')).status, 401);
 
   const envelope = { format: 'ragna-tactics', version: 1, savedAt: 12345, state: { seed: 1 } };
@@ -250,7 +260,7 @@ test('additive SQLite migration is idempotent and leaves existing account, token
   sqlite.exec(load('registration.sql'));
   sqlite.exec(load('registration.sql'));
   const legacy = await call(db, 'GET', '/auth/me', { token: 'old-token' });
-  assert.deepEqual(await legacy.json(), { username: 'Aren', isGm: true });
+  assert.deepEqual(await legacy.json(), { username: 'Aren', isGm: true, cardSaveProtocol:1 });
   const preserved = await call(db, 'GET', '/saves/3', { token: 'old-token' });
   assert.deepEqual((await preserved.json()).envelope, envelope);
 
@@ -414,4 +424,84 @@ test('delayed cloud snapshot cannot override another device even with a later cl
   assert.equal(current.checkpoint,winning.checkpoint);
   assert.equal(current.envelope.state.seed,2);
   assert.equal((await send(106,4,current.checkpoint)).status,200);
+});
+
+test('ranked cloud checkpoints block stale clients atomically in real SQLite, even with the global guard disabled', async t => {
+  let DatabaseSync;
+  try { ({DatabaseSync}=await import('node:sqlite')); }
+  catch { t.skip('node:sqlite is unavailable on this Node version'); return; }
+  const sqlite=new DatabaseSync(':memory:');
+  t.after(()=>sqlite.close());
+  for(const file of ['schema.sql','registration.sql'])
+    sqlite.exec(readFileSync(new URL('../cloudflare/'+file,import.meta.url),'utf8'));
+  sqlite.prepare('INSERT INTO users (id,username,password_hash,salt,created_at) VALUES (1,?,?,?,0)').run('RankTest','test','test');
+  for(const token of ['tab-a','tab-b','tab-legacy','tab-old-cas'])
+    sqlite.prepare('INSERT INTO sessions (token,user_id,created_at,expires_at) VALUES (?,1,0,?)').run(token,Date.now()+60000);
+
+  const db={prepare:sql=>({bind:(...args)=>({
+    first:()=>sqlite.prepare(sql).get(...args), all:()=>({results:sqlite.prepare(sql).all(...args)}),
+    run:()=>sqlite.prepare(sql).run(...args),
+  })})};
+  const path='/saves/1', modern=path+'?checkpoint=1&cardSaveProtocol=1';
+  const envelope=(savedAt,state)=>({format:'ragna-tactics',version:1,savedAt,state});
+  const ordinary=envelope(100,{seed:1}), ranked=envelope(110,{
+    seed:2, inventory:{rankedCards:{pupa:{2:1}},cardAlbum:{deposits:{fabre:0},decks:{meadow:{poring:0}}}},
+    characters:[{card:'pupa',cardStars:3}], parties:[{cardDeck:'meadow'}],
+    maps:{meadow:{monsters:Array(1200).fill({kind:'poring',hp:36})}},
+  });
+  const read=(token,url=modern,options={})=>call(db,'GET',url,{token,...options});
+  const put=(token,body,options={})=>call(db,'PUT',path,{token,body,...options});
+  const row=()=>sqlite.prepare('SELECT envelope,saved_at,updated_at FROM saves WHERE user_id=1 AND slot=1').get();
+  const a='tab-a', b='tab-b', legacy='tab-legacy', oldCas='tab-old-cas';
+  const oldPatch=envelope(999999,{seed:999});
+
+  assert.equal((await (await read(a,'/auth/me')).json()).cardSaveProtocol,1);
+  assert.equal((await put(legacy,{envelope:ordinary})).status,200);
+  const pre=(await (await read(a)).json()).checkpoint;
+  assert.equal((await put(legacy,{envelope:ordinary})).status,200);
+  const base=(await (await read(a)).json()).checkpoint;
+  assert.ok(base>pre,'the blind legacy upsert advances checkpoint even within one clock tick');
+  assert.equal((await (await read(b)).json()).checkpoint,base);
+  assert.equal((await put(legacy,{envelope:ranked,expectedCheckpoint:base})).status,428);
+  assert.equal((await put(a,{envelope:ranked,cardSaveProtocol:'1',expectedCheckpoint:base})).status,428);
+  assert.equal((await put(a,{envelope:ranked,cardSaveProtocol:1})).status,428);
+  assert.equal((await put(b,{envelope:ranked,cardSaveProtocol:1,expectedCheckpoint:pre})).status,409);
+  const commit=await put(a,{envelope:ranked,cardSaveProtocol:1,expectedCheckpoint:base});
+  assert.equal(commit.status,200);
+  const {checkpoint}=await commit.json();
+  assert.match(row().envelope,/^rt-card-v1:\{/);
+  const protectedRow=row();
+
+  const rival=await Promise.all([
+    put(b,{envelope:oldPatch,cardSaveProtocol:1,expectedCheckpoint:base}),
+    put(legacy,{envelope:oldPatch}),
+    put(oldCas,{envelope:oldPatch,expectedCheckpoint:checkpoint},{guard:'1'}),
+    call(db,'DELETE',path,{token:legacy}),
+    call(db,'DELETE',path,{token:oldCas,guard:'1'}),
+  ]);
+  assert.deepEqual(rival.map(r=>r.status),[409,428,409,428,428]);
+  assert.deepEqual(row(),protectedRow,'none of the stale operations replaced protected progress');
+  assert.equal((await read(legacy,path)).status,428);
+  assert.equal((await read(oldCas,path+'?checkpoint=1',{guard:'1'})).status,428);
+  assert.deepEqual(await (await read(b)).json(),{envelope:ranked,savedAt:ranked.savedAt,checkpoint});
+  assert.equal((await call(db,'DELETE',path,{token:b,body:{cardSaveProtocol:1,expectedCheckpoint:base}})).status,409);
+
+  const packed=await encodeCloudEnvelope(ranked);
+  assert.equal(packed.codec,'gzip-v1');
+  const gzipWrite=await put(a,{...packed,cardSaveProtocol:1,expectedCheckpoint:checkpoint},{codec:'gzip-v1',rollout:'public'});
+  assert.equal(gzipWrite.status,200);
+  const compact=(await gzipWrite.json()).checkpoint;
+  assert.match(row().envelope,/^rt-card-v1:rt-gzip-v1:/);
+  // Reading the newer format does not depend on compression still being enabled.
+  assert.deepEqual((await (await read(a)).json()).envelope,ranked);
+
+  const cleared=envelope(120,{seed:3,inventory:{cardAlbum:{deposits:{},decks:{}}}});
+  const clean=await put(a,{envelope:cleared,cardSaveProtocol:1,expectedCheckpoint:compact});
+  assert.equal(clean.status,200);
+  const latest=(await clean.json()).checkpoint;
+  assert.match(row().envelope,/^rt-card-v1:/,'the protection survives returning the last ranked copy/deposit');
+  assert.deepEqual((await (await read(a)).json()).envelope,cleared);
+  assert.equal((await put(legacy,{envelope:oldPatch})).status,428);
+  assert.equal((await call(db,'DELETE',path,{token:a,body:{cardSaveProtocol:1,expectedCheckpoint:latest}})).status,200);
+  assert.equal((await read(a)).status,404);
 });

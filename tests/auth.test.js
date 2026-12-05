@@ -220,3 +220,20 @@ test('cloud saves negotiate gzip and only fall back after an explicit pre-write 
   await assert.rejects(cloudPutSave('/api', 'token', 1, envelope, fetchSave, opts), { status: 503 });
   assert.equal(seen.length, 1);
 });
+
+test('card-capable saves negotiate reads and include both revision and protocol on compression fallback', async () => {
+  const seen=[];
+  const stub=async (url,{method,body})=>{
+    seen.push({url,method,body:body && JSON.parse(body)});
+    if(seen.length===2)return Response.json({error:'Encoding is not enabled'},{status:415});
+    return Response.json({ok:true});
+  };
+  const envelope=JSON.parse(encodeSave(createGame(19),12345));
+  const flags={cardSaveProtocol:1,expectedCheckpoint:300};
+  await cloudGetSave('/api','token',1,stub,{checkpoint:true,cardSaveProtocol:1});
+  await cloudPutSave('/api','token',1,envelope,stub,{...flags,codec:'gzip-v1'});
+  assert.match(seen[0].url,/\/saves\/1\?checkpoint=1&cardSaveProtocol=1$/);
+  assert.equal(seen[1].body.codec,'gzip-v1');
+  assert.deepEqual({cardSaveProtocol:seen[1].body.cardSaveProtocol,expectedCheckpoint:seen[1].body.expectedCheckpoint},flags);
+  assert.deepEqual(seen[2].body,{envelope,...flags});
+});

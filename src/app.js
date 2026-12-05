@@ -1,3 +1,4 @@
+import {CARD_SAVE_PROTOCOL,hasProtectedCardProgress,isCardSaveMutation} from './card-save-protocol.js';
 import {cardAlbumMarkup} from './card-album-ui.js';
 import {cardStarLabel, cardUpgradeQuote, looseCardStacks} from './card-stars.js';
 import {cardEffectLines} from './card-tuning.js';
@@ -63,7 +64,7 @@ const hiddenNotices = new Set();
 // One player save per sign-in. Existing slots remain on disk and in cloud storage.
 let currentSession = null, currentKeys = saveKeysFor('guest', 1);
 let cloudSyncing = null, cloudWriteAllowed = false;
-let negotiatedSaveCodec = null, cloudConflictGuard = false, cloudToken = null, cloudConflict = false;
+let negotiatedSaveCodec = null, cloudConflictGuard = false, cloudToken = null, cloudConflict = false, cloudCardProtocol = false;
 let checkpointRevision = 0, cloudCheckpointRevision = -1, checkpointProgress = 0;
 let measuredFarmProgress = null;
 const cloudSaveGuard = createCloudSaveGuard(window);
@@ -316,6 +317,10 @@ modal.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
 function issue(cmd, { close = false, quiet = false } = {}) {
   if(releaseSaving) return false;
+  if (currentSession?.mode === 'cloud' && isCardSaveMutation(cmd.type) && (!cloudCardProtocol || !cloudWriteAllowed || cloudConflict)) {
+    error('Reconnect and reload the game before changing ranked cards, deposits, or decks. Your card stock is unchanged.');
+    return false;
+  }
   if (!writable || settling || resumeJob || resumeRetry || document.hidden || (mapTransition && ['move', 'rally', 'focus', 'mvp-move', 'mvp-hold'].includes(cmd.type))) return false;
   const before = hasCloudProgress() ? savedProgressKey(state) : null;
   const ids = cmd.ids || [...selected];
@@ -382,7 +387,16 @@ async function syncCloudSave(force = false) {
       const raw = localStorage.getItem(keys.saveKey);
       if (!raw) return false;
       const envelope = JSON.parse(raw);
-      const ack = await cloudPutSave(getApiBase(localStorage), session.token, session.slot, envelope, undefined, { codec: negotiatedSaveCodec, expectedCheckpoint:cloudConflictGuard?cloudToken:undefined });
+      if (!cloudCardProtocol && hasProtectedCardProgress(envelope.state)) {
+        cloudConflict = true;
+        $('save-status').textContent='Saved locally · cloud sync paused';
+        toast('This server is not ready for ranked cards yet. Your local save is untouched.');
+        return false;
+      }
+      const ack = await cloudPutSave(getApiBase(localStorage), session.token, session.slot, envelope, undefined, {
+        codec:negotiatedSaveCodec, expectedCheckpoint:cloudConflictGuard?cloudToken:undefined,
+        cardSaveProtocol:cloudCardProtocol?CARD_SAVE_PROTOCOL:undefined,
+      });
       if (session !== currentSession || keys !== currentKeys || ack?.ok !== true || ack.savedAt !== envelope.savedAt) return false;
       if(cloudConflictGuard){if(!Number.isSafeInteger(ack.checkpoint)||ack.checkpoint<=0)return false;cloudToken=ack.checkpoint;rememberCloudCheckpoint(localStorage,keys,cloudToken);}
       cloudCheckpointRevision = sentRevision;
@@ -4254,7 +4268,7 @@ async function enterGame(session) {
   clearAccountChat();
   currentSession = session;
   negotiatedSaveCodec = null;
-  cloudConflictGuard=false;cloudToken=null;cloudConflict=false;
+  cloudConflictGuard=false;cloudToken=null;cloudConflict=false;cloudCardProtocol=false;
   cloudWriteAllowed = false;
   $('login-screen').hidden = true;
   const loading = $('loading');
@@ -4284,7 +4298,8 @@ async function enterGame(session) {
         : named;
       currentSession = {...session, accountRealm, slot:chosen.slot, isGm:player?.isGm===true};
       negotiatedSaveCodec = player?.saveCodec ?? null;
-      cloudConflictGuard = player?.saveConflictGuard===true;
+      cloudCardProtocol = player?.cardSaveProtocol === CARD_SAVE_PROTOCOL;
+      cloudConflictGuard = cloudCardProtocol || player?.saveConflictGuard===true;
       liveWorldChat = player?.worldChat === true;
       socialCapabilities = {accountGuilds:player?.accountGuilds===true,accountSocial:player?.accountSocial===true};
       currentKeys = chosen.keys;
@@ -4294,7 +4309,7 @@ async function enterGame(session) {
 
       if (!localOnly && chosen.cloud) {
         try {
-          const cloud = await cloudGetSave(api, session.token, chosen.slot, undefined, {checkpoint:cloudConflictGuard});
+          const cloud = await cloudGetSave(api, session.token, chosen.slot, undefined, {checkpoint:cloudConflictGuard,cardSaveProtocol:cloudCardProtocol?CARD_SAVE_PROTOCOL:undefined});
           if(cloudConflictGuard&&(!Number.isSafeInteger(cloud?.checkpoint)||cloud.checkpoint<=0))throw new Error('Cloud checkpoint missing.');
           const rawCloud=JSON.stringify(cloud?.envelope);
           if(cloudConflictGuard&&checkpointDiverged(localStorage,chosen,rawCloud,cloud.checkpoint)){

@@ -65,6 +65,30 @@ D1, not returned by profiles and not verified or used to send mail.
 Note the Worker URL it prints, e.g.
 `https://ragna-tactics-api.yourname.workers.dev`.
 
+### Production rollout: card stars, Codex deposits, and decks
+
+Deploy the compatible accounts Worker **before** deploying Pages with the card
+features. Verify the authenticated `GET /auth/me` advertises `cardSaveProtocol: 1`.
+No D1 schema change or new environment variable is required. Clients that support
+the protocol read the server checkpoint and use it on each write, independently
+of the older opt-in `SAVE_CONFLICT_GUARD` setting. Until the Worker advertises
+support, the game blocks cloud card mutations and will not upload locally imported
+ranked/Album/Deck data.
+
+A save that uses these features is marked in-place on its first successful sync.
+An old client cannot read, overwrite, or delete a marked slot, even if it presents
+the current checkpoint; a newer client with a stale checkpoint must reload as well.
+Slots that have never used these features still accept the existing client/API.
+Once set, the flag survives withdrawing the last card or undeploying the last deck.
+The marker works with plain and compressed saves without adding another D1 row.
+
+Before exposing the feature, test two independent sessions against a disposable
+account: retain a pre-update tab, synchronize a ranked/deposited card in the latest
+game, and verify the old tab cannot sync or replace it; reload the second latest tab
+to recover after a normal checkpoint conflict. Verify the winning save can reopen.
+Do not roll the Worker back to a version that predates the marker after any marked
+save has been written. Keep the compatible Worker in place and fix forward.
+
 ## 3. Point the game at the Worker
 
 The account endpoint comes from the external `src/account-config.js` module,
