@@ -290,12 +290,17 @@ export function cloudWhisperPost(apiBase, token, username, text, fetchImpl = nul
   return apiJson(apiBase, '/social/whispers', {method:'POST', token, body:{username,text}, fetchImpl});
 }
 
-export function cloudGetSave(apiBase, token, slot, fetchImpl, {checkpoint=false}={}) {
-  return apiJson(apiBase, `/saves/${slot}`+(checkpoint?'?checkpoint=1':''), { token, fetchImpl });
+export function cloudGetSave(apiBase, token, slot, fetchImpl, {checkpoint=false,cardSaveProtocol}={}) {
+  const query = new URLSearchParams();
+  if (checkpoint) query.set('checkpoint','1');
+  if (cardSaveProtocol !== undefined) query.set('cardSaveProtocol',String(cardSaveProtocol));
+  return apiJson(apiBase, `/saves/${slot}`+(query.size?'?'+query:''), { token, fetchImpl });
 }
 
-export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {codec,expectedCheckpoint} = {}) {
-  const put=body=>apiJson(apiBase,`/saves/${slot}`,{method:'PUT',token,body:expectedCheckpoint===undefined?body:{...body,expectedCheckpoint},fetchImpl});
+export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {codec,expectedCheckpoint,cardSaveProtocol} = {}) {
+  const put=body=>apiJson(apiBase,`/saves/${slot}`,{method:'PUT',token,body:{...body,
+    ...(expectedCheckpoint===undefined?{}:{expectedCheckpoint}), ...(cardSaveProtocol===undefined?{}:{cardSaveProtocol}),
+  },fetchImpl});
   if(codec===GZIP_SAVE_CODEC){
     const encoded=await encodeCloudEnvelope(envelope);
     if(encoded){
@@ -310,8 +315,9 @@ export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {c
   return put({envelope});
 }
 
-export function cloudDeleteSave(apiBase, token, slot, fetchImpl) {
-  return apiJson(apiBase, `/saves/${slot}`, { method: 'DELETE', token, fetchImpl });
+export function cloudDeleteSave(apiBase, token, slot, fetchImpl, {expectedCheckpoint,cardSaveProtocol}={}) {
+  const body = cardSaveProtocol === undefined ? undefined : {cardSaveProtocol,expectedCheckpoint};
+  return apiJson(apiBase, `/saves/${slot}`, { method:'DELETE', token, fetchImpl, body });
 }
 
 // Probe whether a Worker is actually deployed at apiBase.
