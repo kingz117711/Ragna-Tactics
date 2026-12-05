@@ -6,11 +6,11 @@ import {createGame,populateFieldMvps} from '../src/sim.js';
 import {onFloor,clearFloorLine,routeStep} from '../src/dungeon-navigation.js';
 import fields from '../src/imported-map-data.json' with {type:'json'};
 
-test('native Orc Village retains the opt-in Orc Lord encounter, away from arrival',()=>{
+test('native Orc Village places the active Orc Lord encounter away from arrival',()=>{
  const map=MAPS['orc-village'], game=createGame(42);
  assert.equal(FIELD_MVP_ENCOUNTERS.orcLord.mapId,map.id);
- assert.deepEqual(populateFieldMvps(game,map),[]);
- const [boss]=populateFieldMvps(game,map,{enabled:['orcLord']});
+ assert.deepEqual(populateFieldMvps(game,map,{enabled:[]}),[]);
+ const [boss]=populateFieldMvps(game,map);
  assert.equal(boss.kind,FIELD_MVP_ENCOUNTERS.orcLord.kind);
  assert.equal(boss.mvpParticipants.length,0);
  const pocket=map.zones.at(-1);

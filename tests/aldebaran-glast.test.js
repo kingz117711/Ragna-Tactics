@@ -29,11 +29,11 @@ test('Clock Tower balcony uses both marked transitions without walking through w
  }
 });
 
-test('Dark Lord remains gated, with a valid spawn on native Churchyard ground',()=>{
+test('Dark Lord respects spawn settings and has a valid spawn on native Churchyard ground',()=>{
  const map=MAPS['glast-churchyard'],s=createGame(42);
  assert.equal(FIELD_MVP_ENCOUNTERS.darkLord.mapId,map.id);
- assert.deepEqual(populateFieldMvps(s,map),[]);
- const [m]=populateFieldMvps(s,map,{enabled:['darkLord']});
+ assert.deepEqual(populateFieldMvps(s,map,{enabled:[]}),[]);
+ const [m]=populateFieldMvps(s,map);
  const p=map.zones.at(-1);
  assert.ok(onFloor(map.id,m));
  assert.ok(Math.hypot(m.x-p.x,m.y-p.y)<fields[map.id].step);

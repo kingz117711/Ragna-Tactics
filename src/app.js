@@ -25,7 +25,7 @@ import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js
 import { gmPanel } from './gm.js';
 import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout, cloudWorldFeed, cloudWorldPost, cloudWorldRemove, cloudGuild, cloudGuildAction, cloudGuildChat, cloudGuildPost, cloudFriends, cloudFriendAction, cloudWhispers, cloudWhisperPost } from './auth.js';
 import { renderLoginScreen, renderLoginLoading, poringRouteMarkup, setLoadingProgress } from './login.js';
-import { pickPlayerSave, saveEnvelopeTime } from './player-save.js';
+import { pickPlayerSave, acceptCloudCheckpoint } from './player-save.js';
 import { accountCacheRealm } from './account-config.js';
 import { mountGmConsole, gmActionFor } from './gm-console.js';
 import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateDialogClose, animateHubSection, animateTabChange } from './ui-motion.js';
@@ -4063,7 +4063,7 @@ function failure(message, recoverable = false) {
   }
   if (recoverable) {
     const div = document.createElement('div'); div.className = 'recovery-actions';
-    const exportButton = document.createElement('button'); exportButton.textContent = 'Export unreadable save'; exportButton.onclick = () => download(localStorage.getItem(currentKeys.saveKey) || '', 'ragna-tactics-recovery.json');
+    const exportButton = document.createElement('button'); exportButton.textContent = 'Export unreadable save'; exportButton.onclick = () => download(localStorage.getItem(currentKeys.saveKey) ?? localStorage.getItem(currentKeys.backupKey) ?? '', 'ragna-tactics-recovery.json');
     const reset = document.createElement('button'); reset.textContent = 'Start a new save'; reset.onclick = () => { if (confirm('Replace the unreadable local save? Export it first if you want to keep it.')) { localStorage.removeItem(currentKeys.saveKey); localStorage.removeItem(currentKeys.backupKey); location.reload(); } };
     div.append(exportButton, reset); $('loading').append(div);
   }
@@ -4186,20 +4186,10 @@ async function enterGame(session) {
       writable = await acquireWriter();
       if (!writable) { failure('Your game is already open in another tab. Close that tab, then try again.'); return; }
 
-      if (!chosen.stored && chosen.backup) localStorage.setItem(currentKeys.saveKey,chosen.backup);
       if (!localOnly && chosen.cloud) {
         try {
           const cloud = await cloudGetSave(api, session.token, chosen.slot);
-          const raw = JSON.stringify(cloud?.envelope);
-          const remoteTime = saveEnvelopeTime(raw);
-          if (remoteTime < 0) throw new Error('Could not read the saved game.');
-          acceptedCloudState = decodeSave(raw).state;
-          if (saveEnvelopeTime(chosen.stored) < 0 || remoteTime > chosen.localTime) {
-            // Check the complete save before touching any local checkpoint.
-            if (chosen.localTime >= 0 && saveEnvelopeTime(chosen.stored) >= 0)
-              localStorage.setItem(currentKeys.backupKey,chosen.stored);
-            localStorage.setItem(currentKeys.saveKey,raw);
-          }
+          acceptedCloudState = acceptCloudCheckpoint(localStorage, chosen, JSON.stringify(cloud?.envelope));
         } catch {
           if (chosen.localTime < 0) throw new Error('Could not open your saved game. Your progress has not been changed.');
           localOnly = true;

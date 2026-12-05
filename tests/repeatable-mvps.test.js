@@ -50,12 +50,14 @@ test('all ten production field MVPs have a distinct, persistent active-only time
     assert.deepEqual(m.mvpParticipants,[]);
     defeat(s,enc.mapId,m);
     assert.equal(m.mvpPhase,'cooldown');
+    assert.equal(s.collection.monsters[m.kind],1,'the defeated boss is recorded in the bestiary');
     assert.equal(s.maps[enc.mapId].mvpDefeatCount,1);
     assert.ok(m.respawn>=FIELD_MVP_RESPAWN_SECONDS && m.respawn<=MVP_RESPAWN_MAX_SECONDS);
     delays.push(m.respawn);
     const restored=decodeSave(encodeSave(s)).state;
     const back=restored.maps[enc.mapId].monsters.find(b=>b.id===m.id);
     assert.equal(back.respawn,m.respawn);
+    assert.equal(restored.collection.monsters[m.kind],1);
     tick(restored,1,{offline:true});tick(restored,1,{activeTabCatchup:true});
     assert.equal(back.respawn,m.respawn);
     tick(restored);
@@ -66,6 +68,9 @@ test('all ten production field MVPs have a distinct, persistent active-only time
     assert.equal(back.hp,monsterMaxHp(back));
     assert.deepEqual(back.mvpParticipants,[]);
     assert.equal(back.rewarded,false);
+    assert.equal(restored.collection.monsters[m.kind],1,'respawning does not record a defeat');
+    defeat(restored,enc.mapId,back);
+    assert.equal(restored.collection.monsters[m.kind],2);
   }
   assert.ok(new Set(delays).size>8,'same gameplay seed and timestamp still give independent boss delays');
 });

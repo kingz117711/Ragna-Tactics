@@ -1958,6 +1958,9 @@ function kill(s, m, killer) {
   if (m.rewarded) return;
   // A field MVP never pays ordinary farming drops or legacy boss rewards.
   if (m.isFieldMvp) {
+    // Field MVPs use their own kill milestones and payout, but belong in the
+    // same bestiary as any other real monster defeat.
+    discoverRecords(s,{monster:m.kind});
     // Matches fieldMvpDefeat in src/field-mvp-lifecycle.js: cooldown is the only
     // route back, and the timer is the registry's, not a hardcoded constant.
     const contributorLevels = Object.fromEntries(Object.entries(m.mvpContributors || {}).map(([id, level]) => [

@@ -743,15 +743,16 @@ export function loadGame(storage, now = Date.now(), keys = null) {
   const saveKey = keys?.saveKey || SAVE_KEY;
   const backupKey = keys?.backupKey || BACKUP_KEY;
   const raw = storage.getItem(saveKey);
-  if (!raw) return { state: createGame(), elapsed: 0, fresh: true };
-  try { return decodeSave(raw, now); }
-  catch (error) {
-    const backup = storage.getItem(backupKey);
-    if (backup) {
-      try { return { ...decodeSave(backup, now), warning: 'The latest save could not be read. Your previous checkpoint was restored.' }; } catch { /* Preserve both files; let the player choose recovery. */ }
-    }
-    throw new Error('Your save could not be read. Export it from the recovery screen before starting a new save.', { cause: error });
+  let error;
+  if (raw !== null) {
+    try { return decodeSave(raw, now); } catch (err) { error = err; }
   }
+  const backup = storage.getItem(backupKey);
+  if (backup !== null) {
+    try { return { ...decodeSave(backup, now), warning: 'The latest save could not be read. Your previous checkpoint was restored.' }; } catch (err) { error ||= err; }
+  }
+  if (!error) return { state: createGame(), elapsed: 0, fresh: true };
+  throw new Error('Your save could not be read. Export it from the recovery screen before starting a new save.', { cause:error });
 }
 export function saveGame(storage, state, now = Date.now(), keys = null) {
   const saveKey = keys?.saveKey || SAVE_KEY;
