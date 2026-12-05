@@ -1,26 +1,30 @@
 /* The skill tray is the upper-right lip of the bottom command deck, not
    a separate battlefield overlay. Keep the deck's fixed height unchanged. */
 .manual-hotbar {
-  --skill-deck-surface:var(--frame-panel,var(--surface-header-tint),var(--surface-glass-strong));
   position:absolute;z-index:3;inset-inline-end:0;bottom:calc(100% - 1px);
   width:min(278px,100%);display:grid;gap:0;pointer-events:none;
 }
 .manual-hotbar [hidden],.manual-hotbar[hidden] { display:none; }
-.manual-bar,.manual-extra,.manual-hint {
-  border:1px solid var(--border-subtle);
-  background:var(--skill-deck-surface);
-  backdrop-filter:var(--glass-blur);
-  box-shadow:var(--glass-highlight);
+/* The battlefield shows through the shelf and its gaps; individual controls
+   retain their existing themed surfaces for readable icons and labels. */
+.manual-bar { padding:4px 6px 5px; }
+.manual-hotbar button { pointer-events:auto; }
+.manual-hint {
+  border:1px solid var(--border-subtle);border-radius:var(--radius-sm);
+  background:var(--surface-elevated);box-shadow:var(--glass-highlight);
 }
-.manual-bar {
-  border-bottom:0;border-radius:var(--radius-md) var(--radius-md) 0 0;
-  padding:4px 6px 5px;pointer-events:auto;
+.manual-hotbar[data-mode="hidden"] { width:auto;max-width:100%; }
+.manual-hotbar[data-mode="hidden"] .manual-bar { padding:0; }
+.manual-hotbar[data-mode="hidden"] .manual-extra-shell { display:none; }
+.manual-hotbar[data-mode="hidden"] .manual-bar header {
+  display:flex;justify-content:flex-end;padding:0;margin:0;
 }
-.manual-extra {border-radius:var(--radius-sm) var(--radius-sm) 0 0;}
-.manual-hint {border-radius:var(--radius-sm);}
-/* Keep the battlefield's order instructions clear of whichever shelf is open. */
-body:has(.manual-hotbar:not([hidden])) .order-hint {bottom:95px;}
-body:has(.manual-hotbar[data-expanded="true"]:not([hidden])) .order-hint {bottom:144px;}
+.manual-hotbar[data-mode="hidden"] #manual-expand {
+  border-radius:var(--radius-sm) var(--radius-sm) 0 0;
+}
+/* Keep battlefield instructions clear only of rows that are actually open. */
+body:has(.manual-hotbar[data-mode="compact"]:not([hidden])) .order-hint {bottom:95px;}
+body:has(.manual-hotbar[data-mode="expanded"]:not([hidden])) .order-hint {bottom:144px;}
 /* Animate only the optional shelf. The primary keys never move. */
 .manual-extra-shell {
   display:grid;grid-template-rows:0fr;opacity:0;transform:translateY(8px);visibility:hidden;
@@ -28,7 +32,7 @@ body:has(.manual-hotbar[data-expanded="true"]:not([hidden])) .order-hint {bottom
     transform 460ms cubic-bezier(.2,.72,.28,1),opacity 330ms ease,
     visibility 0s linear 460ms;
 }
-.manual-hotbar[data-expanded="true"] .manual-extra-shell {
+.manual-hotbar[data-mode="expanded"] .manual-extra-shell {
   grid-template-rows:1fr;opacity:1;transform:translateY(0);visibility:visible;
   transition-delay:0s;
 }
@@ -40,10 +44,10 @@ body:has(.manual-hotbar[data-expanded="true"]:not([hidden])) .order-hint {bottom
   display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px;align-items:center;
   margin:0 0 4px;padding-inline-start:4px;
 }
-#manual-owner { color:var(--text);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+#manual-owner { color:var(--text);text-shadow:0 1px 3px var(--surface-elevated);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
 .manual-bar header button { min-height:29px;font-size:10px;padding:3px 7px;white-space:nowrap; }
 .manual-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px; }
-.manual-extra { padding:5px;pointer-events:auto; }
+.manual-extra { padding:5px; }
 .manual-slot {
   min-width:0;min-height:42px;position:relative;display:grid;justify-items:center;align-content:center;
   grid-template-columns:minmax(0,1fr);gap:1px;padding:3px 3px 4px;background:var(--frame-chip,var(--surface-slot));

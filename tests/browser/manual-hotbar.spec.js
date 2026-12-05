@@ -88,7 +88,7 @@ test.describe('phone shortcut bar',()=>{
   });
 });
 
-for(const width of [1440,390])test(`the themed dock joins the bottom bar and stays steady as the extra row slides at ${width}px`,async({page},testInfo)=>{
+for(const width of [1440,390])test(`the transparent Quick Skill dock stays anchored through all three modes at ${width}px`,async({page},testInfo)=>{
   await page.setViewportSize({width,height:900});
   await boot(page);
   const bar=page.locator('#manual-hotbar'),base=bar.locator('.manual-bar');
@@ -99,10 +99,12 @@ for(const width of [1440,390])test(`the themed dock joins the bottom bar and sta
   expect(Math.abs(deck.x+deck.width-before.x-before.width)).toBeLessThanOrEqual(1);
   expect(Math.abs(deck.y-before.y-before.height)).toBeLessThanOrEqual(1);
   expect(before.width).toBeLessThanOrEqual(278);
-  const dark=await base.evaluate(e=>getComputedStyle(e).background);
+  await expect(base).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+  await expect(base).toHaveCSS('background-image','none');
+  await expect(base).toHaveCSS('backdrop-filter','none');
   await page.locator('#theme-toggle').evaluate(e=>e.click());
   await expect(page.locator('html')).toHaveAttribute('data-theme','light');
-  await expect.poll(()=>base.evaluate(e=>getComputedStyle(e).background)).not.toBe(dark);
+  await expect(base).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
   expect(await base.boundingBox()).toEqual(before);
   const extra=bar.locator('#manual-extra-shell');
   await expect(extra).toHaveAttribute('inert','');
@@ -124,9 +126,24 @@ for(const width of [1440,390])test(`the themed dock joins the bottom bar and sta
   await page.screenshot({path:testInfo.outputPath('hotbar-right-expanded.png')});
 
   await page.emulateMedia({reducedMotion:'reduce'});
-  await bar.getByRole('button',{name:'Hide F1–F4'}).click();
+  await bar.getByRole('button',{name:'Hide Quick Skill'}).click();
+  await expect(bar).toHaveAttribute('data-mode','hidden');
   await expect(extra).toBeHidden();
   await expect(extra).toHaveAttribute('inert','');
+  await expect(bar.locator('#manual-major')).toBeHidden();
+  await expect(bar.getByRole('button',{name:'Edit skills'})).toHaveCount(0);
+  const restore=bar.getByRole('button',{name:'Show Quick Skill'});
+  await expect(restore).toBeFocused();
+  await expect(restore).toBeVisible();
+  expect((await restore.boundingBox()).width).toBeLessThan(before.width/2);
+  await page.keyboard.press('F1');
+  await expect(bar.locator('#manual-hint')).toContainText('Fire Wall · Choose a point on the ground');
+  await page.keyboard.press('Escape');
+  await expect(bar.locator('#manual-hint')).toBeHidden();
   expect(await extra.evaluate(e=>e.getAnimations().length)).toBe(0);
+  await restore.click();
+  await expect(bar).toHaveAttribute('data-mode','compact');
+  await expect(bar.locator('#manual-major')).toBeVisible();
+  await expect(extra).toBeHidden();
   expect(await base.boundingBox()).toEqual(before);
 });

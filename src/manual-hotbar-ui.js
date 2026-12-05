@@ -9,7 +9,9 @@ const prompts={ground:'Choose a point on the ground',ally:'Choose an adventurer'
 export function createManualHotbar({state,actor,mapId,canUse,issue,showAssign,lockedEnemy,rememberEnemy,notify,refresh,clearOrder}){
   const $=id=>document.getElementById(id);
   const root=$('manual-hotbar');
-  let expanded=false,aim=null,slotsSignature='';
+  let mode='compact',aim=null,slotsSignature='';
+  const labels={hidden:'Show Quick Skill',compact:'Show F1–F4',expanded:'Hide Quick Skill'};
+  const nextMode={hidden:'compact',compact:'expanded',expanded:'hidden'};
   const cancel=()=>{const had=Boolean(aim);aim=null;return had;};
   const currentAim=()=>{
     const c=actor();
@@ -94,13 +96,16 @@ export function createManualHotbar({state,actor,mapId,canUse,issue,showAssign,lo
       $('manual-extra').innerHTML=row(ids.slice(4),4);
       slotsSignature=sig;
     }
-    root.dataset.expanded=String(expanded);
+    root.dataset.mode=mode;
+    const expanded=mode==='expanded',collapsed=mode==='hidden';
     const extra=$('manual-extra-shell');
     extra.inert=!expanded;
     extra.setAttribute('aria-hidden',String(!expanded));
-    $('manual-expand').setAttribute('aria-expanded',String(expanded));
-    $('manual-expand').textContent=expanded?'Hide F1–F4':'Show F1–F4';
-    $('manual-owner').textContent=c.name+' · Manual';
+    $('manual-major').hidden=collapsed;
+    $('manual-edit').hidden=collapsed;
+    $('manual-owner').hidden=collapsed;
+    $('manual-expand').textContent=labels[mode];
+    $('manual-owner').textContent=c.name+' · Quick Skill';
     for(const b of root.querySelectorAll('[data-manual-slot]')){
       const i=Number(b.dataset.manualSlot),id=ids[i],badge=b.querySelector('.manual-slot-cooldown');
       const cooldown=id?manualSkillCooldown(s,c,id):0;
@@ -113,7 +118,7 @@ export function createManualHotbar({state,actor,mapId,canUse,issue,showAssign,lo
     }
     const target=lockedEnemy(c), text=pending?`${SKILLS[pending.skillId].name} · ${prompts[pending.mode]} · Esc to cancel`
       :c.cast?.kind==='manual-skill'?`Casting ${c.cast.skill} · Esc to cancel`
-      :target?`Target: ${MONSTERS[target.kind]?.name||'Monster'}`:'';
+      :target&&mode!=='hidden'?`Target: ${MONSTERS[target.kind]?.name||'Monster'}`:'';
     const hint=$('manual-hint');
     if(hint.textContent!==text)hint.textContent=text;
     hint.hidden=!text;
@@ -121,7 +126,7 @@ export function createManualHotbar({state,actor,mapId,canUse,issue,showAssign,lo
   root.addEventListener('click',event=>{
     const b=event.target.closest('button');
     if(!b)return;
-    if(b.id==='manual-expand'){expanded=!expanded;render();}
+    if(b.id==='manual-expand'){mode=nextMode[mode];render();}
     else if(b.id==='manual-edit'){const c=actor();if(c&&canUse())assign(c);}
     else if(Object.hasOwn(b.dataset,'manualSlot'))slot(Number(b.dataset.manualSlot),{pointer:true});
   });

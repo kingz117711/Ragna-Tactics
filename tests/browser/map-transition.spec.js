@@ -32,12 +32,15 @@ test('slow switches mask stale art and adopt only the latest destination',async(
     const progress=cover.getByRole('progressbar',{name:'Map loading progress'});
     await expect(progress).toHaveJSProperty('value',50);
     await expect(cover.locator('[data-loading-percent]')).toHaveText('50%');
+    await expect(cover.locator('.login-route-track')).toHaveCSS('--route-progress','50%');
     const travel=cover.locator('.login-poring-travel');
     await expect(travel).toBeVisible();
     await expect(travel).toHaveCSS('animation-name','journal-route');
     await expect(travel.locator('.login-poring')).toHaveCSS('background-image',/poring-hop[.]png/);
     await page.emulateMedia({reducedMotion:'reduce'});
     await expect(travel).toHaveCSS('animation-name','none');
+    await expect(cover.locator('.login-route-track')).toHaveCSS('--route-progress','50%');
+    await cover.screenshot({ path:'artifacts/map-loading-route-mobile.png' });
     await page.emulateMedia({reducedMotion:'no-preference'});
     for(const id of ['battlefield','terrain-surface','minimap'])await expect(page.locator('#'+id)).toBeHidden();
     await page.waitForFunction(()=>window.__ragnaDebug.renderer.previousFrame?.state);

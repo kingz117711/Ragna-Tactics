@@ -48,11 +48,13 @@
         <span class="login-poring-travel"><span class="login-poring-hop"><span class="login-poring"></span></span></span>
         <span class="login-route-destination"></span>
       </div>
-      <div class="loading-progress">
-        <progress max="100" value="0" aria-label="Game loading progress" aria-describedby="loading-text"></progress>
-        <span data-loading-percent aria-hidden="true">0%</span>
+      <div class="loading-caption">
+        <p id="loading-text" role="status" aria-live="polite">Gathering your adventurers…</p>
+        <div class="loading-progress">
+          <progress max="100" value="0" aria-label="Game loading progress" aria-describedby="loading-text"></progress>
+          <span data-loading-percent aria-hidden="true">0%</span>
+        </div>
       </div>
-      <p id="loading-text" role="status" aria-live="polite">Gathering your adventurers…</p>
     </div>
   </div>
 
@@ -141,11 +143,13 @@
         <div id="map-transition" class="map-transition" hidden>
           <div class="map-transition-card">
             <div id="map-transition-route" aria-hidden="true"></div>
-            <div class="loading-progress">
-              <progress max="100" value="0" aria-label="Map loading progress" aria-describedby="map-transition-text"></progress>
-              <span data-loading-percent aria-hidden="true">0%</span>
+            <div class="loading-caption">
+              <p id="map-transition-text" role="status" aria-live="polite"></p>
+              <div class="loading-progress">
+                <progress max="100" value="0" aria-label="Map loading progress" aria-describedby="map-transition-text"></progress>
+                <span data-loading-percent aria-hidden="true">0%</span>
+              </div>
             </div>
-            <p id="map-transition-text" role="status" aria-live="polite"></p>
           </div>
         </div>
         <div id="boss-status" class="boss-status" hidden></div>
@@ -289,7 +293,7 @@
       </section>
 
       <section class="command-deck" aria-label="Character commands">
-        <section id="manual-hotbar" class="manual-hotbar" aria-label="Manual skills" hidden>
+        <section id="manual-hotbar" class="manual-hotbar" aria-label="Quick Skill" data-mode="compact" hidden>
           <p id="manual-hint" class="manual-hint" role="status" hidden></p>
           <div id="manual-extra-shell" class="manual-extra-shell" inert aria-hidden="true">
             <div class="manual-extra-clip">
@@ -298,7 +302,7 @@
           </div>
           <div class="manual-bar">
             <header><strong id="manual-owner"></strong><button id="manual-edit" type="button">Edit skills</button>
-              <button id="manual-expand" type="button" aria-controls="manual-extra" aria-expanded="false">Show F1–F4</button></header>
+              <button id="manual-expand" type="button" aria-controls="manual-major manual-extra-shell">Show F1–F4</button></header>
             <div id="manual-major" class="manual-grid" aria-label="Primary skill slots"></div>
           </div>
         </section>
