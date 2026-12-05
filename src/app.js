@@ -1,3 +1,4 @@
+import {wardrobeMarkup,mountWardrobe} from './wardrobe-ui.js';
 import {mountMapMusic} from './map-music-panel.js';
 import {TITLE_MUSIC_SCENE} from './map-music.js';
 import {combatAudio} from './ro-combat-audio.js';
@@ -204,6 +205,7 @@ function saveChatUi() {
 $('atlas-count').textContent = ATLAS_SIZE + ' destinations';
 let toastTimer, accumulator = 0, lastTime = performance.now(), lastUI = 0, lastMinimap = 0, lastSave = performance.now(), inspectorKey = '', lastMapSig = null;
 const modal = $('modal');
+let tavern;
 // Display live contracts and guard sensitive trade-ins without changing the simulation.
 const bountyGoal = entry => BOUNTIES[entry.id]?.count ?? 0;
 const bountyZeny = entry => BOUNTIES[entry.id]?.zeny ?? 0;
@@ -223,6 +225,13 @@ const HUB_GROUPS = [
   [['merchant', 'Merchant'], ['bag', 'Personal Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
   [['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Guild']],
 ];
+function showTavernWardrobe() {
+  if(!state?.characters.length||!sprites||!tavern?.open)return;
+  showModal('Wardrobe',wardrobeMarkup(state.characters)+modalError,'TAVERN FITTING ROOM');
+  mountWardrobe($('camp-wardrobe'),{characters:state.characters,preferred:selectedCharacters()[0]?.id,
+    sprites,nativeFor:job=>JOBS[job]?.native,jobName:job=>JOBS[job]?.name??job,
+    onApply:(id,appearance)=>issue({type:'wardrobe-hair',ids:[id],appearance},{quiet:true})});
+}
 function hubMarkup(activeId) {
   if (!activeId) return '';
   const group = HUB_GROUPS.find(entries => entries.some(([id]) => id === activeId));
@@ -757,6 +766,7 @@ function renderUI() {
   renderFieldConsole(units.length === 1 ? units[0] : null);
   manualHotbar.render();
   $('location-count').textContent = Object.keys(MAPS).length + ' locations';
+  $('tavern-button').hidden=currentSession?.mode!=='cloud';
   if (modal.open && $('monitor-content')) updateMonitor();
   if (modal.open && $('character-vitals')) updateCharacterVitals();
   $('zeny').textContent = number(state.inventory.zeny);
@@ -2891,6 +2901,7 @@ async function handleGmConsoleCommand(parsed) {
 }
 async function logout() {
   if(releaseSaving) return;
+  tavern?.close();
   stopWorldChat();
   clearAccountChat();
   persist();
@@ -3340,6 +3351,14 @@ document.addEventListener('click', event => {
   if (action) {
     if (action === 'deploy') deployment();
     else if (action === 'merchant') shop();
+    else if (action === 'open-tavern' && currentSession?.mode==='cloud' && ready && state) {
+      const trigger=event.target.closest('button');
+      import('./tavern.js').then(({createTavern})=>{
+        if(!ready||!state||currentSession?.mode!=='cloud')return;
+        tavern??=createTavern(()=>state?.characters,{onWardrobe:showTavernWardrobe});
+        manualHotbar.cancel();closeAutoBattle();tavern.show(trigger);
+      }).catch(()=>toast('The Tavern could not open. Try again.'));
+    }
     else if (action === 'party-new') partyCreate();
     else if (action === 'sheet') { commandTab = 'orders'; renderCommandDeck(); setWorkspace(true); }
     else if (action === 'job-notice') {
@@ -3957,7 +3976,7 @@ function autoRangePreview() {
 }
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !$('auto-popover').hidden) { closeAutoBattle({focus:true}); event.preventDefault(); return; }
-  if (!ready || modal.open || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
+  if (!ready || modal.open || tavern?.open || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
       event.target?.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(event.target?.tagName)) return;
   if(!event.shiftKey&&manualHotbar.key(event)){event.preventDefault();return;}
   const key = event.key.toLowerCase();

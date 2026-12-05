@@ -240,3 +240,14 @@ renderer reuses the local materials and Canvas rendering from the approved
 flipbooks. The saved Ragna choices, combat rules, and Ragna sounds are unchanged.
 Underlying third-party art and sounds remain the property of their respective
 rights holders; listing sources does not grant redistribution rights.
+
+## Tavern and cosmetic Wardrobe
+
+The Tavern uses the previously reviewed Eden Guild Quarters room export,
+with derived scenery, tables, seating and camera data, and verified native
+resting sprite poses. Original sources remain the respective rights holders'
+artwork. Field Wardrobe dyes are per-body colour lookup tables generated from
+the existing pinned native atlases; the default artwork remains intact.
+Cosmetic hairstyle and accessory pack provenance is recorded in
+public/assets/cosmetic-wardrobe/catalog.json and the Wardrobe import scripts.
+No new license or ownership is asserted.

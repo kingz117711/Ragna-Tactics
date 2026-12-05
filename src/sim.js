@@ -6,6 +6,7 @@ import { COMBAT_NUMBER_REVISION, PLAYER_DAMAGE_SCALE, baselineMonsterAtk, BASE_T
 import { fieldMvpTelegraphShape, fieldMvpZoneContains, fieldMvpZones, fieldMvpCastName } from './field-mvp.js';
 import {RENEWAL_BATTLE_STATE, TETRA_ELEMENTS, renewalState} from './renewal-advanced-magic.js';
 import {RANGER_ARCHERY_SKILLS,RANGER_TRAP_SKILLS,wargSkill,wargPresent,aimedBoltStrikes,trapTraining,wargTeeth,unlimitFactor,placeRangerTrap,stepRangerTraps,cueWargLunge} from './ranger-skills.js';
+import {setWardrobeHair} from './wardrobe.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
 import {cardForMonster,encounterCardRate,FIELD_CARDS,fieldCardDropRoll} from './field-card-expansion.js';
 import {cardSignatureBonuses} from './card-tuning.js';
@@ -794,6 +795,7 @@ export function forgePrice(s, item) {
   return Math.ceil(FORGE[item].zeny * (s.characters.some(c => combatJob(c.job) === 'blacksmith' && !c.mapId && c.hp > 0) ? 0.5 : 1));
 }
 function applyCommand(s, cmd) {
+  if(cmd.type==='wardrobe-hair')return setWardrobeHair(s,cmd,job=>JOBS[job]?.native);
   if (cmd.type === 'mvp-move' || cmd.type === 'mvp-hold') return queueMvpCounter(s,cmd);
   if(cmd.type==='manual-hotbar-slot')return setManualHotbarSlot(s,cmd);
   if(cmd.type==='manual-skill'||cmd.type==='manual-skill-cancel'){

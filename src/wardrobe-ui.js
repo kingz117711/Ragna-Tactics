@@ -1,0 +1,109 @@
+import {HAIRSTYLES,DYES,ORIGINAL_HAIR,FREE_ACCESSORIES,accessoryAppearance,accessoryLayerIds,hairAppearance,hairLayerId,supportsWardrobe,supportsWardrobeAccessories} from './wardrobe.js';
+import {OUTFIT_DYES,outfitDye,supportsOutfitDye,loadOutfitDyes} from './outfit-dyes.js';
+const text = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const opts = (list,label)=>list.map((v,i)=>'<option value="'+text(v)+'">'+text(label(v,i))+'</option>').join('');
+export function wardrobeMarkup(characters) {
+ return '<div id="camp-wardrobe" class="camp-wardrobe"><p class="wardrobe-intro">Try a new look on any adventurer. Hair, outfit dyes and fitted accessories are free and never change combat stats.</p>'+
+  '<div class="wardrobe-layout"><div class="wardrobe-stage"><strong data-look-name></strong>'+
+  '<canvas width="320" height="290" aria-label="Live character appearance preview" role="img"></canvas>'+
+  '<div class="wardrobe-camera"><button type="button" data-turn="-1" aria-label="Turn character left">&lsaquo;</button>'+
+  '<select data-pose aria-label="Preview pose"><option value="idle">Stand</option><option value="walk">Walk</option><option value="attack">Attack</option></select>'+
+  '<button type="button" data-turn="1" aria-label="Turn character right">&rsaquo;</button></div></div>'+
+  '<div class="wardrobe-options"><label>Adventurer<select data-look-character>'+opts(characters.map(c=>c.id),id=>characters.find(c=>c.id===id).name)+'</select></label>'+
+  '<fieldset data-look-fields><legend>Hair</legend><div class="wardrobe-fields">'+
+  '<label>Hairstyle<select data-hair-style>'+opts(HAIRSTYLES,(v,i)=>i===0?'Original style':'Style '+(i+1))+'</select></label>'+
+  '<label>Dye<select data-hair-dye>'+opts(DYES,v=>v===0?'Original colour':'Dye '+v)+'</select></label>'+
+  '</div></fieldset><fieldset data-outfit-fields hidden><legend>Outfit <small>Free</small></legend><div class="wardrobe-fields">'+
+  '<label>Outfit dye<select data-outfit-dye>'+opts(OUTFIT_DYES.map(([id])=>id),id=>id===0?'Original outfit':(id===110?'10 ALT':String(id).padStart(2,'0'))+' · '+OUTFIT_DYES.find(row=>row[0]===id)[1])+'</select></label>'+
+  '</div></fieldset><fieldset data-look-accessories><legend>Accessories <small>Free</small></legend><div class="wardrobe-fields">'+
+  Object.entries(FREE_ACCESSORIES).map(([slot,items])=>'<label>'+slot+'<select data-look-piece="'+slot+'" aria-label="'+slot+' accessory">'+opts(['none',...Object.keys(items)],key=>items[key]??'None')+'</select></label>').join('')+
+  '</div></fieldset><p data-look-status class="wardrobe-note" role="status"></p>'+
+  '<div class="wardrobe-actions"><button type="button" data-look-reset>Reset preview</button><button type="button" class="primary" data-look-apply>Apply look</button></div></div></div></div>';
+}
+export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobName,onApply}) {
+ if(!root)return;
+ const get=s=>root.querySelector(s), cv=get('canvas'), ctx=cv.getContext('2d');
+ const roster=get('[data-look-character]'), style=get('[data-hair-style]'), dye=get('[data-hair-dye]');
+ const pieces=[...root.querySelectorAll('[data-look-piece]')], apply=get('[data-look-apply]');
+ const status=get('[data-look-status]'), outfit=get('[data-outfit-dye]');
+ let c, supported, layers, direction=0, stance='idle', sequence=0, time=performance.now(), dirty=true, last=-1;
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ const hair=()=>({hairStyle:Number(style.value),hairDye:Number(dye.value)});
+ const choices=()=>Object.fromEntries(pieces.filter(e=>e.value!=='none').map(e=>[e.dataset.lookPiece,e.value]));
+ const look=()=>{
+   const job=nativeFor(c.job);
+   return {...hair(),...(supportsWardrobeAccessories(job)?{accessories:choices()}:{}),
+     ...(supportsOutfitDye(job)?{outfitDye:Number(outfit.value)}:{})};
+ };
+ const readyToApply=()=>supported&&layers&&!c.mapId&&c.hp>0;
+ function refreshButton(){apply.disabled=!readyToApply();}
+ async function load() {
+  const seq=++sequence;
+  if(!supported){
+   layers=null;dirty=true;refreshButton();
+   status.textContent='This outfit keeps its original look until its separate hair layers are ready.';
+   return;
+  }
+  layers=null;refreshButton();
+  status.textContent='Loading native sprite layers...';
+  try {
+   const hairKey=hairLayerId(c.sex,hair());
+   const list=accessoryLayerIds(c.sex,{accessories:choices()});
+   const piecesSupported=supportsWardrobeAccessories(nativeFor(c.job));
+   const headPromise=piecesSupported?sprites.wardrobeLayer(hairKey,{retry:true}):sprites.expandedWardrobeLayer(hairKey,{retry:true});
+   const [head,_,...accessories]=await Promise.all([headPromise,supportsOutfitDye(nativeFor(c.job))?loadOutfitDyes():null,...list.map(id=>sprites.wardrobeLayer(id,{retry:true}))]);
+   if(!root.isConnected||seq!==sequence)return;
+   layers={head,accessories,hairKey};dirty=true;time=performance.now();
+   status.textContent=c.mapId||c.hp<=0?'Try looks now. Return to Camp and recover to save your look.':
+     piecesSupported||supportsOutfitDye(nativeFor(c.job))?'Preview first, then save this free look.':'Hair is available. Accessories are not yet fitted for this outfit.';
+   refreshButton();
+  } catch {
+   if(seq!==sequence||!root.isConnected)return;
+   status.textContent='That look could not load. Change an option to retry. Your saved look is unchanged.';
+  }
+ }
+ function selectCharacter(){
+  c=characters.find(u=>u.id===roster.value)??characters[0];
+  if(!c)return;
+  supported=supportsWardrobe(nativeFor(c.job));
+  const current=hairAppearance(c.appearance);
+  style.value=current.hairStyle;dye.value=current.hairDye;
+  const job=nativeFor(c.job), canDye=supportsOutfitDye(job);
+  get('[data-outfit-fields]').hidden=!canDye;
+  outfit.disabled=!canDye;outfit.value=String(outfitDye(c.appearance,job));
+  const savedPieces=supportsWardrobeAccessories(nativeFor(c.job))?accessoryAppearance(c.appearance):{};
+  for(const select of pieces)select.value=savedPieces[select.dataset.lookPiece]??'none';
+  get('[data-look-fields]').disabled=!supported;
+  get('[data-look-accessories]').disabled=!supportsWardrobeAccessories(nativeFor(c.job));
+  get('[data-look-name]').textContent=c.name+' / '+jobName(c.job);
+  dirty=true;void load();
+ }
+ roster.value=characters.some(x=>x.id===preferred)?preferred:characters[0]?.id;
+ roster.onchange=selectCharacter;
+ outfit.onchange=()=>{dirty=true;};
+ for(const field of [style,dye,...pieces])field.onchange=()=>void load();
+ for(const btn of root.querySelectorAll('[data-turn]'))btn.onclick=()=>{direction=(direction+Number(btn.dataset.turn)+8)%8;dirty=true;};
+ get('[data-pose]').onchange=e=>{stance=e.target.value;time=performance.now();dirty=true;};
+ get('[data-look-reset]').onclick=()=>{
+  style.value=ORIGINAL_HAIR.hairStyle;dye.value=ORIGINAL_HAIR.hairDye;outfit.value='0';
+  for(const select of pieces)select.value='none';
+  void load();
+ };
+ apply.onclick=()=>{
+  if(!readyToApply())return;
+  if(onApply(c.id,look()))status.textContent='Look saved for '+c.name+'.';
+ };
+ function paint(now) {
+  if(!root.isConnected)return;
+  if(c&&(dirty||(!reduced.matches&&now-last>64))){
+   dirty=false;last=now;
+   ctx.clearRect(0,0,cv.width,cv.height);
+   ctx.save();ctx.translate(160,210);
+   const ms=reduced.matches?0:(now-time)%(stance==='attack'?1600:4800);
+   sprites.hero(ctx,c,ms,stance,direction,2,layers?{...layers,outfitDye:Number(outfit.value)}:null);
+   ctx.restore();
+  }
+  requestAnimationFrame(paint);
+ }
+ selectCharacter();requestAnimationFrame(paint);
+}
