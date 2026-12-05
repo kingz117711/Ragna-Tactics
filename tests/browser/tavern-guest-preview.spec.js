@@ -12,11 +12,11 @@ for (const width of [1440,390]) test('Tavern guest preview opens without an acco
   await expect(page.locator('[data-tavern-status]')).toBeHidden({timeout:30000});
   await page.getByRole('button',{name:'Wardrobe',exact:true}).click();
   await expect(page.locator('#modal-eyebrow')).toHaveText('TAVERN FITTING ROOM');
-  await page.locator('[data-piece-grid] [data-value="ref-19598"]').click();
-  await expect(page.locator('[data-picker-piece-name]')).toHaveText('Wondering Wolf Helm · Head · Preview only');
+  await page.locator('[data-piece-grid] [data-value="ref-31205"]').click();
+  await expect(page.locator('[data-picker-piece-name]')).toHaveText("Big Orc Hero's Helmet · Head · Preview only");
   await expect(page.getByRole('button',{name:'Apply look'})).toBeDisabled();
   await page.getByRole('button',{name:'Face',exact:true}).click();
-  await expect(page.locator('[data-piece-grid] [data-value="ref-19598"]')).toHaveCount(0);
+  await expect(page.locator('[data-piece-grid] [data-value="ref-31205"]')).toHaveCount(0);
   expect(accountCalls).toEqual([]);
 });
 

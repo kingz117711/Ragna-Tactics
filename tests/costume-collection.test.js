@@ -26,7 +26,7 @@ test('all reference links use the source, not a dummy sprite',()=>{
  assert.equal(costumeReference({},7,'m'),'');
 });
 test('only exact matched pieces can be applied',()=>{
- assert.equal(list.filter(x=>x.equippedKey).length,2);
+ assert.equal(list.filter(x=>x.equippedKey).length,6);
  assert.ok(FREE_ACCESSORIES.Back[pick(20541).equippedKey]);
  assert.ok(FREE_ACCESSORIES.Face[pick(400149).equippedKey]);
  const markup=wardrobeMarkup([{id:1,name:'Novice'}]);

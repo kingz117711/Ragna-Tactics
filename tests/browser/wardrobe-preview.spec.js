@@ -77,8 +77,8 @@ for(const width of [1440,390])test('Wardrobe visibly paints the pictured Novice 
    await expect.poll(pixels).toBeGreaterThan(400);
  }
  await expect(page.locator('[data-hair-style] option')).toHaveCount(20);
- await expect(page.locator('[data-look-piece="Head"] option')).toHaveCount(13);
- await expect(page.locator('[data-look-piece="Face"] option')).toHaveCount(14);
+ await expect(page.locator('[data-look-piece="Head"] option')).toHaveCount(15);
+ await expect(page.locator('[data-look-piece="Face"] option')).toHaveCount(16);
  await expect(page.locator('[data-look-piece="Mouth"] option')).toHaveCount(11);
  await expect(page.locator('[data-look-piece="Back"] option')).toHaveCount(17);
  expect(optionalRequests).toEqual([]);
