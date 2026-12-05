@@ -1,3 +1,4 @@
+import {bulkGearProtection, equippedGearIds, gearSaleLocked, quoteBulkGearSale} from './trade-in.js';
 import {learnedBuildPreset} from './build-guides.js';
 import {characterGearSlots,hasDaggerOffhandSlot,OFFHAND_DAGGER_SLOT,OFFHAND_DAGGER_LABEL,isDaggerGear,gearItemFor} from './data.js';
 import {wardrobeMarkup,mountWardrobe} from './wardrobe-ui.js';
@@ -287,7 +288,7 @@ function error(message) { const el = $('modal-error'); if (modal.open && el) el.
 function closeModal() {
   if((leaveSaving&&modal.dataset.page==='leave')||cloudResolution?.busy)return;
   if(cloudResolution&&modal.dataset.page==='cloud-resolution'){cloudResolution=null;releaseSaving=false;}
-  tradeConfirmUid = ''; forgeResult = null; stopForgeCue();
+  tradeConfirmUid = ''; resetBulkSale(); forgeResult = null; stopForgeCue();
   if (!modal.open || modal.classList.contains('is-closing')) return;
   const opener=modalOpener, openerId=opener?.id;
   modalOpener=null; modalBackdropDown=false;
@@ -1434,6 +1435,9 @@ function equipmentPreviewNotes(instance, status) {
 }
 const stationPageSize = 8;
 let merchantMode = 'buy', tradeQuery = '', tradeSlot = '', tradePage = 0, tradeUid = '', tradeConfirmUid = '', rackItem = '', bagPage = 0, bagStation = 'equipment', bagInspectUid = '';
+let tradeBulk = false, tradeAvailability = '', tradeReview = null;
+const tradeSelection = new Set();
+function resetBulkSale() { tradeSelection.clear(); tradeReview = null; }
 let bagRecipientId="";
 let forgeResult=null, forgeLockUntil=0;
 function stationPage(rows, requested, key) {
@@ -1462,28 +1466,53 @@ function shopRackPreview(key) {
     state.inventory.zeny < price ? `Need ${number(price-state.inventory.zeny)} more Zeny.` : ''
   ],gearSetLines(item));
 }
-function tradeInResults() {
+function tradeInMatches() {
   const stock = state.inventory.gearItems || [];
   const terms = tradeQuery.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const worn = equippedGearIds(state), protection = new Map();
   const filtered = stock.filter(instance => {
     const item = GEAR_ITEMS[instance.itemId];
     if (!item || (tradeSlot && item.slot !== tradeSlot)) return false;
+    const reason = bulkGearProtection(instance, worn);
+    protection.set(instance.uid, reason);
+    if (tradeBulk && ((tradeAvailability === 'sellable' && reason) || (tradeAvailability === 'protected' && !reason))) return false;
     const cards = (instance.cards || []).map(card => CARDS[card]?.name || '').join(' ');
-    const text = `${gearInstanceTitle(instance)} ${item.kind} ${GEAR_SLOTS[item.slot] || item.slot} ${cards}`.toLowerCase();
+    const text = `${gearInstanceTitle(instance)} ${item.kind} ${GEAR_SLOTS[item.slot] || item.slot} ${cards} ${reason}`.toLowerCase();
     return terms.every(term => text.includes(term));
   });
+  return {stock,filtered,protection};
+}
+function bulkSaleToolbar(filtered,protection) {
+  const selectables = filtered.filter(item => !protection.get(item.uid));
+  const allSelected = selectables.length > 0 && selectables.every(item => tradeSelection.has(item.uid));
+  const quote = tradeSelection.size ? quoteBulkGearSale(state,[...tradeSelection],sellPrice) : null;
+  return `<section class="camp-bulk-toolbar" aria-label="Bulk sale controls">
+    <div class="camp-bulk-toolbar-top"><p role="status"><strong>${number(tradeSelection.size)} selected</strong><span>${quote?.error?'Review selection':number(quote?.total||0)+' Zeny'}</span></p>
+      <div class="detail-actions"><button type="button" data-trade-bulk="all" ${allSelected||!selectables.length||tradeReview?'disabled':''}>Select all filtered (${number(selectables.length)})</button>
+      <button type="button" data-trade-bulk="clear" ${!tradeSelection.size?'disabled':''}>Clear selection</button></div></div>
+    ${tradeReview?`<div class="camp-bulk-confirm" role="group" aria-label="Confirm bulk sale"><p><strong>Sell ${number(tradeReview.uids.length)} items for ${number(tradeReview.total)} Zeny?</strong><br>Sold items and their random stat bonuses can’t be recovered.</p>
+      <div class="detail-actions"><button type="button" class="primary danger-button" data-trade-bulk="confirm">Confirm bulk sale</button><button type="button" data-trade-bulk="cancel">Cancel</button></div></div>`:
+      `<div class="detail-actions"><button type="button" class="primary" data-trade-bulk="review" ${!quote||quote.error?'disabled':''}>Review sale</button><small>${quote?.error?esc(quote.error):'Select all includes every matching page. Changing filters clears your selection.'}</small></div>`}
+    </section>`;
+}
+function tradeInResults() {
+  const {stock,filtered,protection} = tradeInMatches();
   const paged = stationPage(filtered, tradePage, 'trade');
   tradePage = paged.page;
   if (!filtered.some(instance => instance.uid === tradeUid)) { tradeUid = ''; tradeConfirmUid = ''; }
   const selected = stock.find(instance => instance.uid === tradeUid);
   const rows = paged.rows.map(instance => {
-    const item = GEAR_ITEMS[instance.itemId], price = sellPrice(instance.itemId), icon = gearIconPath(item);
-    return `<button type="button" class="station-item-select camp-trade-item" data-trade-inspect="${esc(instance.uid)}" aria-pressed="${instance.uid === tradeUid}">
+    const item = GEAR_ITEMS[instance.itemId], price = sellPrice(instance.itemId), icon = gearIconPath(item), uid = esc(instance.uid);
+    const reason = protection.get(instance.uid);
+    const inspect = `<button type="button" class="station-item-select camp-trade-item" data-trade-inspect="${uid}" aria-pressed="${instance.uid === tradeUid}">
       ${icon ? `<img src="${esc(icon)}" alt="" width="30" height="30" loading="lazy">` : ''}
-      <span><strong>${esc(gearInstanceTitle(instance))}</strong><small>${number(price)}z${gearSaleNeedsConfirmation(instance) ? ' · Upgraded' : ''}</small></span>
-    </button>`;
+      <span><strong>${esc(gearInstanceTitle(instance))}</strong><small>${number(price)}z${reason ? ' · '+esc(reason) : gearSaleNeedsConfirmation(instance) ? ' · Rolled' : ''}</small></span>
+      </button>`;
+    if (!tradeBulk) return inspect;
+    return `<div class="camp-bulk-row"><label class="camp-bulk-check"><input type="checkbox" data-trade-check="${uid}" aria-label="${esc(gearInstanceTitle(instance))}${reason?' · '+esc(reason):''}" ${tradeSelection.has(instance.uid)?'checked':''} ${reason||tradeReview?'disabled':''}></label>${inspect}</div>`;
   }).join('');
-  return `<div class="camp-trade-list">${rows || `<p class="tiny muted">${stock.length ? 'No unworn equipment matches these filters.' : 'No unworn equipment in your Personal Bag.'}</p>`}${paged.controls}</div>
+  return `${tradeBulk?`<div id="trade-bulk-tools">${bulkSaleToolbar(filtered,protection)}</div>`:''}
+    <div class="camp-trade-list">${rows || `<p class="tiny muted">${stock.length ? 'No unworn equipment matches these filters.' : 'No unworn equipment in your Personal Bag.'}</p>`}${paged.controls}</div>
     <aside id="trade-in-preview" class="station-item-preview" aria-label="Selected equipment details">${tradeInPreview(selected)}</aside>`;
 }
 function tradeInPreview(instance) {
@@ -1493,19 +1522,27 @@ function tradeInPreview(instance) {
   const uid = esc(instance.uid);
   const warning = [(instance.cards || []).some(Boolean) ? 'Socketed cards will be destroyed, not returned to your bag.' : '',
     instance.refine > 0 ? 'Refinement will be lost.' : '', instance.affixes?.length ? 'Item bonuses will be lost.' : ''].filter(Boolean).join(' ');
-  return stationPreview(gearInstanceTitle(instance), gearIconPath(item), equipmentPreviewNotes(instance, `Seller receives ${number(price)} Zeny.`),
+  const locked = gearSaleLocked(instance);
+  const protection = bulkGearProtection(instance,equippedGearIds(state));
+  const lockControl = `<button type="button" data-trade-lock="${uid}" title="Prevent merchant sales without affecting equipping or refining" aria-pressed="${locked}">${locked?'Unlock equipment':'Lock equipment'}</button>`;
+  const notes = equipmentPreviewNotes(instance, `Seller receives ${number(price)} Zeny.`);
+  if (tradeBulk || locked || protection === 'Equipped') return stationPreview(gearInstanceTitle(instance), gearIconPath(item), notes,
+    `<p class="tiny muted">${protection?'Protected: '+esc(protection):'Eligible for bulk sale.'}</p><div class="detail-actions">${lockControl}</div>`);
+  return stationPreview(gearInstanceTitle(instance), gearIconPath(item), notes,
     `${risky ? `<p class="camp-trade-warning">${esc(warning)}</p>` : ''}
      <div class="detail-actions">${confirming
        ? `<button type="button" class="primary" data-gear-sell="${uid}" data-trade-confirm="true">Confirm sale · ${number(price)}z</button><button type="button" data-trade-cancel>Cancel</button>`
-       : `<button type="button" class="primary" data-gear-sell="${uid}">${risky ? 'Review sale' : 'Sell'} · ${number(price)}z</button>`}</div>`);
+       : `<button type="button" class="primary" data-gear-sell="${uid}">${risky ? 'Review sale' : 'Sell'} · ${number(price)}z</button>`}${lockControl}</div>`);
 }
 function tradeInDesk() {
   const slots = Object.entries(GEAR_SLOTS).filter(([slot]) => (state.inventory.gearItems || []).some(v => GEAR_ITEMS[v.itemId]?.slot === slot));
   if (tradeSlot && !slots.some(([slot]) => slot === tradeSlot)) tradeSlot = '';
   return `<section class="camp-panel shop-sellback" aria-label="Sell unworn gear">
     ${campDeskHeading('01', 'Trade-in desk', `Sell unworn gear from the Personal Bag at ${Math.round(SELL_RATE * 100)}% of the normal buy price. Equipped items cannot be sold.`)}
-    <div class="camp-trade-filters"><label class="trade-search">Search gear<input id="trade-in-query" type="search" placeholder="Name, slot or socketed card" value="${esc(tradeQuery)}"></label>
-    <label class="trade-search">Equipment slot<select id="trade-in-slot"><option value="">All slots</option>${slots.map(([slot,label]) => `<option value="${esc(slot)}" ${slot === tradeSlot ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label></div>
+    <div class="camp-trade-modes" role="group" aria-label="Sale mode"><button type="button" data-trade-mode="single" aria-pressed="${!tradeBulk}">Single item</button><button type="button" data-trade-mode="bulk" aria-pressed="${tradeBulk}">Bulk sell</button></div>
+    <div class="camp-trade-filters"><label class="trade-search">Search gear<input id="trade-in-query" type="search" placeholder="Name, slot or card" maxlength="90" value="${esc(tradeQuery)}"></label>
+    <label class="trade-search">Equipment slot<select id="trade-in-slot"><option value="">All slots</option>${slots.map(([slot,label]) => `<option value="${esc(slot)}" ${slot === tradeSlot ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label>
+    ${tradeBulk?`<label class="trade-search">Protection<select id="trade-in-availability"><option value="">All gear</option><option value="sellable" ${tradeAvailability==='sellable'?'selected':''}>Can bulk sell</option><option value="protected" ${tradeAvailability==='protected'?'selected':''}>Protected</option></select></label>`:''}</div>
     <div id="trade-in-results" class="camp-trade-results">${tradeInResults()}</div></section>`;
 }
 function potionRow(c) {
@@ -3490,6 +3527,7 @@ document.addEventListener('click', event => {
   const hubTab = event.target.closest('[data-hub-tab]');
   if (hubTab) {
     const target = hubTab.dataset.hubTab;
+    if (target !== 'merchant') resetBulkSale();
     const routes = { merchant: shop, bag, storage, bounties: bountyBoard, pets: petsModal, world: () => worldOverview(), atlas: () => showAtlas(false), guide: fieldGuide, book: collectionBook, guild: guildPanel };
     routes[target]?.();
     return;
@@ -3822,8 +3860,57 @@ document.addEventListener('click', event => {
   const merchantSection = event.target.closest('[data-merchant-mode]');
   if (merchantSection) {
     merchantMode = merchantSection.dataset.merchantMode === 'sell' ? 'sell' : 'buy';
-    tradeConfirmUid = ''; shop();
+    tradeConfirmUid = ''; resetBulkSale(); shop();
     modal.querySelector('[data-merchant-mode][aria-pressed="true"]')?.focus({preventScroll:true}); return;
+  }
+  const tradeMode = event.target.closest('[data-trade-mode]');
+  if (tradeMode) {
+    tradeBulk = tradeMode.dataset.tradeMode === 'bulk';
+    tradeConfirmUid = ''; tradePage = 0; resetBulkSale(); shop();
+    modal.querySelector('[data-trade-mode][aria-pressed="true"]')?.focus({preventScroll:true}); return;
+  }
+  const tradeBulkAction = event.target.closest('[data-trade-bulk]');
+  if (tradeBulkAction && tradeBulk) {
+    let focus = 'review';
+    switch (tradeBulkAction.dataset.tradeBulk) {
+      case 'all': {
+        if (tradeReview) return;
+        const {filtered,protection} = tradeInMatches();
+        for (const item of filtered) if (!protection.get(item.uid)) tradeSelection.add(item.uid);
+        break;
+      }
+      case 'clear': resetBulkSale(); focus = 'all'; break;
+      case 'review': {
+        const uids = [...tradeSelection], quote = quoteBulkGearSale(state,uids,sellPrice);
+        if (tradeReview || quote.error) return;
+        tradeReview = {uids, total:quote.total}; focus = 'cancel';
+        break;
+      }
+      case 'cancel': tradeReview = null; break;
+      case 'confirm': {
+        if (!tradeReview) return;
+        const {uids,total} = tradeReview;
+        tradeReview = null;
+        if (issue({type:'gear-sell-bulk',uids,expectedZeny:total},{quiet:true})) {
+          resetBulkSale(); shop(); $('trade-in-query')?.focus({preventScroll:true});
+          toast(`Sold ${number(uids.length)} items for ${number(total)} Zeny.`); return;
+        }
+        break;
+      }
+    }
+    html('trade-in-results',tradeInResults());
+    modal.querySelector(`[data-trade-bulk="${focus}"]:not(:disabled)`)?.focus({preventScroll:true}); return;
+  }
+  const tradeLock = event.target.closest('[data-trade-lock]');
+  if (tradeLock) {
+    const uid = tradeLock.dataset.tradeLock;
+    const item = state.inventory.gearItems.find(v => v.uid === uid);
+    if (item && issue({type:'gear-sale-lock',uid,locked:!gearSaleLocked(item)},{quiet:true})) {
+      tradeSelection.delete(uid); tradeReview = null; tradeConfirmUid = '';
+      html('trade-in-results',tradeInResults());
+      modal.querySelector('[data-trade-lock]')?.focus({preventScroll:true});
+    }
+    return;
   }
   const tradeInspect = event.target.closest('[data-trade-inspect]');
   if (tradeInspect) {
@@ -3960,8 +4047,18 @@ document.addEventListener('change', event => {
     workspaceGearFilters={...newGearFilters(),query:workspaceGearFilters.query,kind:event.target.value}; renderWorkspace();
     $('workspace-gear-type')?.focus({preventScroll:true});return;
   }
-  if (event.target.id === 'trade-in-slot') {
-    tradeSlot = event.target.value; tradePage = 0; tradeConfirmUid = '';
+  if (event.target.matches('[data-trade-check]') && tradeBulk && !tradeReview) {
+    const uid = event.target.dataset.tradeCheck;
+    const item = state.inventory.gearItems.find(v=>v.uid===uid);
+    if (!item || bulkGearProtection(item,equippedGearIds(state))) return;
+    if (event.target.checked) tradeSelection.add(uid); else tradeSelection.delete(uid);
+    const {filtered,protection} = tradeInMatches();
+    html('trade-bulk-tools',bulkSaleToolbar(filtered,protection)); return;
+  }
+  if (event.target.id === 'trade-in-slot' || event.target.id === 'trade-in-availability') {
+    if(event.target.id === 'trade-in-slot') tradeSlot = event.target.value;
+    else tradeAvailability = event.target.value;
+    tradePage = 0; tradeConfirmUid = ''; resetBulkSale();
     html('trade-in-results', tradeInResults()); return;
   }
   const control = event.target;
@@ -4015,7 +4112,7 @@ document.addEventListener('input', event => {
     forgeQuery=event.target.value;forgePickerPage=0;html('forge-picker-results',forgePickerResults(bagActiveCharacter()));return;
   }
   if (event.target.id==='trade-in-query') {
-    tradeQuery=event.target.value; tradePage=0; tradeConfirmUid=''; html('trade-in-results',tradeInResults()); return;
+    tradeQuery=event.target.value; tradePage=0; tradeConfirmUid=''; resetBulkSale(); html('trade-in-results',tradeInResults()); return;
   }
   const key = event.target.dataset.tacticsKey;
   if (key && key !== 'autoSkill') event.target.parentElement.querySelector('output').value = event.target.value + '%';

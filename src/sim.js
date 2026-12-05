@@ -1,3 +1,4 @@
+import { equippedGearIds, gearSaleLocked, quoteBulkGearSale, MAX_TRADE_BALANCE } from './trade-in.js';
 import {approvedPronteraFx,PRONTERA_FX_WINDOW} from './prontera-fx-selections.js';
 import renewalFieldFx from './renewal-blender-fx-catalog.json' with {type:'json'};
 import {supportTimed,setSupportTimed,tickSupportTimed,absorbPraefatio,TARGET_AOE_SUPPORT,DIRECT_MAGIC_SUPPORT,BATTLE_PRIEST_BUILDS} from './support-ro-skills.js';
@@ -1023,11 +1024,31 @@ function applyCommand(s, cmd) {
     log(s, `Three ${PET_GRADE_INFO[cmd.grade].name} pets merged into a ${PET_GRADE_INFO[next].name} ${MONSTERS[species].name}.`);
     return null;
   }
+  if (cmd.type === 'gear-sale-lock') {
+    const item = (s.inventory.gearItems || []).find(v => v.uid === cmd.uid);
+    if (!item || typeof cmd.locked !== 'boolean') return 'Choose an unworn item in your bag.';
+    if (cmd.locked) item.saleLocked = true;
+    else delete item.saleLocked;
+    return null;
+  }
+  if (cmd.type === 'gear-sell-bulk') {
+    const quote = quoteBulkGearSale(s, cmd.uids, sellPrice);
+    if (quote.error) return quote.error;
+    if (cmd.expectedZeny !== quote.total) return 'The sale quote changed. Review it again. Nothing was sold.';
+    s.inventory.gearItems = s.inventory.gearItems.filter(item => !quote.requested.has(item.uid));
+    refreshGearCounts(s);
+    s.inventory.zeny += quote.total;
+    log(s, `Sold ${quote.count} pieces of equipment to the merchant for ${quote.total} Zeny.`);
+    return null;
+  }
   if (cmd.type === 'gear-sell') {
-    ensureRecords(s);
     const index = (s.inventory.gearItems || []).findIndex(v => v.uid === cmd.uid);
     if (index < 0) return 'That equipment is not in shared storage.';
     const instance = s.inventory.gearItems[index], price = sellPrice(instance.itemId);
+    if (equippedGearIds(s).has(instance.uid)) return 'Equipped items cannot be sold.';
+    if (gearSaleLocked(instance)) return 'Unlock that equipment before selling it.';
+    if (s.inventory.zeny + price > MAX_TRADE_BALANCE) return 'That sale would exceed the Zeny limit.';
+    ensureRecords(s);
     s.inventory.gearItems.splice(index, 1); refreshGearCounts(s);
     s.inventory.zeny += price;
     log(s, `Sold ${GEAR_ITEMS[instance.itemId].name} to the merchant for ${price} Zeny.`);

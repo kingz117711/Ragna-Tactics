@@ -112,6 +112,7 @@ export function validateState(s) {
       const instance=c.gear[slot],item=GEAR_ITEMS[instance?.itemId];
       valid(item&&gearFitsSlot(item,slot)&&typeof instance.uid==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(instance.uid)&&!gearInstanceIds.has(instance.uid));
       gearInstanceIds.add(instance.uid);instance.refine??=0;instance.affixes??=[];
+      valid(instance.saleLocked === undefined || typeof instance.saleLocked === 'boolean');
       valid(Number.isInteger(instance.refine)&&finite(instance.refine,0,20)&&(instance.refine===0||item.refineable));
       valid(Array.isArray(instance.affixes)&&instance.affixes.length<=3);
     valid(instance.cards === undefined || (Array.isArray(instance.cards) && instance.cards.length <= item.slots && instance.cards.every(id=>own(CARDS,id))));
@@ -485,6 +486,7 @@ export function validateState(s) {
     const item=GEAR_ITEMS[instance?.itemId];
     valid(item&&typeof instance.uid==='string'&&/^[a-zA-Z0-9_-]{1,48}$/.test(instance.uid)&&!gearInstanceIds.has(instance.uid));
     gearInstanceIds.add(instance.uid);instance.refine??=0;instance.affixes??=[];
+    valid(instance.saleLocked === undefined || typeof instance.saleLocked === 'boolean');
     valid(Number.isInteger(instance.refine)&&finite(instance.refine,0,20)&&(instance.refine===0||item.refineable));
     valid(Array.isArray(instance.affixes)&&instance.affixes.length<=3);
     valid(instance.cards === undefined || (Array.isArray(instance.cards) && instance.cards.length <= item.slots && instance.cards.every(id=>own(CARDS,id))));
