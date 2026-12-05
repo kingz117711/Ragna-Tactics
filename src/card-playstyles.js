@@ -7,7 +7,7 @@ export const CARD_PLAYSTYLES=Object.freeze({
   goldenThiefBugBoss:mvp('Spell guard','Take 40% less damage from magical MVP patterns, but skills cost 50% more SP.'),
   pharaohBoss:mvp('Mana conservation','Catalog skills cost 30% less SP. Does not discount resurrection.'),
   baphomet:mvp('Cleave','Landed normal attacks splash up to three nearby enemies for 30% damage. Hit chance is reduced by 5 percentage points.'),
-  eddga:mvp('Endure','Move 12% faster while deployed, at the cost of 25% Max HP. Movement speed stands in for Ragnarok’s no-flinch effect.'),
+  eddga:mvp('Endure','Move 12% faster while deployed, at the cost of 25% Max HP.'),
   osirisBoss:mvp('Full restoration','Revive with full HP and SP. This does not revive you or bypass revival cooldowns.'),
   orcLordBoss:mvp('Melee reflection','Return 20% of ordinary melee strike damage to the attacker.'),
   darkLord:mvp('Meteor retaliation','Ordinary monster strikes have a 10% chance to trigger a Meteor Storm counter. 8-second cooldown.'),

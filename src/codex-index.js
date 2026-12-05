@@ -1,4 +1,3 @@
-import {ordinaryCardDetail} from './ordinary-card-effects.js';
 import {FIELD_MVP_ENCOUNTERS} from './field-mvp.js';
 import {cardForMonster} from './field-card-expansion.js';
 import {CARD_PLAYSTYLES} from './card-playstyles.js';
@@ -30,7 +29,7 @@ const cardSource=id=>{
 };
 const entries=[
   ...Object.entries(CARDS).map(([id,card])=>({id,group:'cards',name:card.name,kind:card.mvp?`MVP · ${CARD_PLAYSTYLES[id]?.role||'Card'}`:card.slotLabel||'Card',roId:card.roId,
-    icon:card.art||card.icon,art:Boolean(card.art),detail:card.description,original:ordinaryCardDetail(id)?.native,
+    icon:card.art||card.icon,art:Boolean(card.art),detail:card.description,
     source:cardSource(id),available:placedCards.has(id)})),
   ...Object.entries(GEAR_ITEMS).map(([id,item])=>({id,group:'items',name:item.name,kind:item.kind||GEAR_SLOTS[item.slot]||'Equipment',
     icon:gearIconPath(item),detail:gearDescription(item),roId:item.roId,record:'items'})),
@@ -62,9 +61,8 @@ function indexResults(records, view) {
       <div class="codex-index-art">${entry.icon?`<img src="${esc(entry.icon)}" alt="" loading="lazy">`:'<span aria-hidden="true">◇</span>'}</div>
       <div class="codex-index-info"><small>${esc(entry.kind)}</small><strong>${esc(entry.name)}</strong>
         ${entry.detail?`<p>${esc(entry.detail)}</p>`:''}
-        ${entry.original?`<small>Ragnarok reference: ${esc(entry.original)}</small>`:''}
         ${entry.source?`<small>${esc(entry.source)}</small>`:''}
-        ${entry.roId?`<small>Item ID ${esc(entry.roId)}</small>`:''}
+        ${!isCard&&entry.roId?`<small>Item ID ${esc(entry.roId)}</small>`:''}
         ${isCard&&!entry.available?'<small>Not in the current field drop list.</small>':''}
         ${isCard||entry.record?`<span class="codex-index-status${known?' is-recorded':''}">${known?'Discovered':'Not discovered'}</span>`:''}</div></article>`;
   }).join('');

@@ -1,4 +1,5 @@
 import TABLE from './regular-cards-runtime.json' with {type:'json'};
+const ORDINARY_DAMAGE_CAP_PCT=35;
 const empty=Object.freeze({rules:[],stats:{}});
 const cache=new Map();
 export const cleanEnum=x=>typeof x==='string'?(x.replace(/^(RC2|RC|Ele|Size|Class|Eff|IG)_/,'').toLowerCase().replace(/_/g,'').replace(/^dark$/,'shadow').replace(/^demihuman$/,'human')):x;
@@ -71,7 +72,7 @@ export function normalAttackFactor(profile,{magic,ranged,element,race,size,monst
   if(kind==='rates.rangedPhysicalDamagePct'&&ranged)sum+=a;
   if((kind==='target.physicalDamageByRace'&&race===cmp)||(kind==='target.physicalDamageByElement'&&element===cmp)||(kind==='target.physicalDamageBySize'&&size===cmp)||(kind==='target.physicalDamageByMonsterId'&&monsterId===a)||(kind==='target.physicalDamageByGroup'&&group===cmp)||(kind==='target.physicalDamageByBossClass'&&((boss&&cmp==='boss')||(!boss&&cmp==='normal'))))sum+=b;
  }
- return Math.max(.55,1+Math.min(.35,sum/100));
+ return Math.max(.55,1+Math.min(ORDINARY_DAMAGE_CAP_PCT,sum)/100);
 }
 export const normalCritByRace=(profile,race)=>profile.rules.reduce((n,r)=>n+(r.kind==='target.critChanceByRace'&&cleanEnum(r.args[0])===race?r.args[1]/100:0),0);
 export function normalIncomingFactor(profile,{ranged,element,race,size,monsterId,beats}){
@@ -94,29 +95,47 @@ export function normalHealItemFactor(profile,roId){
 }
 const signed=x=>x>=0?'+'+x:String(x);
 const upper=x=>typeof x==='string'?x.charAt(0).toUpperCase()+x.slice(1):String(x);
+// Named targets aren't currently spawned in Ragna Tactics.
+const inactiveMonsterTargets={1266:'Aster',1285:'Archer Guardian',1286:'Knight Guardian',1287:'Soldier Guardian',1899:'Sword Guardian',1900:'Archer Guardian'};
+const playerOnlyTarget=x=>x==='playerhuman'||x==='playerdoram';
+const skillLabel=id=>cardSkillId(id).split('_').map(upper).join(' ');
 export function ordinaryCardDetail(id){
  const row=cardRow(id);if(!row)return null;
- const recognized=[];
+ const recognized=[],drops=new Map();
  for(const {kind,args:[a,b,c]} of row.rules||[]){
-  const x=upper(cleanEnum(a));
+  const raw=cleanEnum(a), x=upper(raw);
+  if(playerOnlyTarget(raw))continue;
+  if(kind==='incoming.monsterDefenseBonusById')continue;
   if(statDisplay[flatRules[kind]]&&b===undefined){const label=statDisplay[flatRules[kind]],shown=flatRules[kind]==='hp'?Math.round(a*.22):flatRules[kind]==='sp'?Math.round(a*.55):flatRules[kind]==='killHp'?Math.round(a*.3):a;recognized.push(signed(shown)+(label.startsWith('%')?label:' '+label));}
   else if(kind==='rates.rangedPhysicalDamagePct')recognized.push(signed(a)+'% ranged physical damage');
   else if(kind==='rates.incomingRangedPhysicalResistancePct')recognized.push(signed(a)+'% ranged resistance');
   else if(kind==='armorElement')recognized.push(x+' armor: elemental resistance and weakness');
+  else if(kind==='target.physicalDamageByBossClass'&&raw==='boss')recognized.push(signed(b)+'% physical damage against MVPs and minibosses. Stacks additively, up to +'+ORDINARY_DAMAGE_CAP_PCT+'% total from ordinary card damage bonuses.');
+  else if(kind==='target.physicalDamageByMonsterId')recognized.push(signed(b)+'% physical damage against '+(inactiveMonsterTargets[a]||'its designated target')+' (not currently in Ragna Tactics)');
   else if(kind.startsWith('target.physicalDamageBy')||kind==='target.magicDamageByRace')recognized.push(signed(b)+'% '+(kind.includes('magic')?'magic':'physical')+' damage vs '+x);
-  else if(kind.startsWith('incoming.resistanceBy')||kind==='incoming.monsterDefenseBonusById')recognized.push(signed(b)+'% resistance vs '+x);
+  else if(kind.startsWith('incoming.resistanceBy'))recognized.push(signed(b)+'% resistance vs '+x);
   else if(kind==='target.critChanceByRace')recognized.push(signed(b)+'% crit chance vs '+x);
-  else if(kind==='skill.damagePctById'&&cardSkillId(a))recognized.push(signed(b)+'% '+upper(cardSkillId(a).replace(/_/g,' '))+' damage');
+  else if(kind==='skill.damagePctById'&&cardSkillId(a))recognized.push(signed(b)+'% '+skillLabel(a)+' damage'+(b>ORDINARY_DAMAGE_CAP_PCT?' (effective cap: +'+ORDINARY_DAMAGE_CAP_PCT+'%)':''));
   else if(kind==='status.onAttackChance10000'&&nativeCardStatus(a))recognized.push(Math.min(12,b/100)+'% normal attack chance to inflict '+x.toLowerCase());
   else if(kind==='status.onHitChance10000'&&nativeCardStatus(a))recognized.push(Math.min(12,b/100)+'% chance to inflict '+x.toLowerCase()+' when struck');
-  else if((kind==='proc.onAttackChance1000'||kind==='proc.onHitChance1000')&&cardSkillId(a))recognized.push(Math.min(12,c/10)+'% '+upper(cardSkillId(a).replace(/_/g,' '))+' counter chance');
+  else if((kind==='proc.onAttackChance1000'||kind==='proc.onHitChance1000')&&cardSkillId(a))recognized.push(Math.min(12,c/10)+'% chance to trigger '+skillLabel(a)+(kind==='proc.onAttackChance1000'?' on a landed normal attack against an ordinary monster':' when hit by an ordinary monster')+' (5s cooldown)');
   else if(kind==='items.healPctByItem'&&a===501)recognized.push(signed(b)+'% Red Potion healing');
   else if(kind==='proc.onHitChance1000'&&a==='PR_GLORIA')recognized.push('5% chance on being hit to gain +6% crit chance for 5s');
-  else if(kind==='onKill.itemDrop')recognized.push((c===undefined?b:c)/100+'% on '+(c===undefined?'ordinary kills':upper(cleanEnum(b))+' kills')+' to find '+(a===644?'a small Zeny pouch':a>=12000||a===532?'a Blue Potion':'a Red Potion')+' (Tactics substitute)');
-  else if(kind==='onKill.zeny')recognized.push('Chance to recover a small amount of Zeny on ordinary defeats');
+  else if(kind==='onKill.itemDrop'){
+   const reward=a===644?'25 Zeny':a>=12000||a===532?'a Blue Potion':'a Red Potion';
+   const label=(c===undefined?b:c)/100+'% chance per roll to find '+reward+' on '+(c===undefined?'ordinary defeats':upper(cleanEnum(b))+' defeats');
+   drops.set(label,(drops.get(label)||0)+1);
+  }
+  else if(kind==='onKill.zeny')recognized.push(b+'% chance to gain 1–'+Math.min(100,a)+' Zeny on ordinary defeats');
   else if(kind==='onKill.spByRace')recognized.push(signed(b)+' SP on '+x+' kill');
   else if(kind==='flags.regenMask')recognized.push(a&1?'No natural HP recovery':'No natural SP recovery');
   else if(kind==='flags.noCastCancel')recognized.push('Ordinary monster hits do not interrupt your casting');
+ }
+ for(const [label,rolls] of drops)recognized.push(label+(rolls>1?' ('+rolls+' separate rolls)':''));
+ const defenses=(row.rules||[]).filter(r=>r.kind==='incoming.monsterDefenseBonusById');
+ if(defenses.length){
+  const names=[...new Set(defenses.map(r=>inactiveMonsterTargets[r.args[0]]||'its designated target'))];
+  recognized.push(signed(defenses[0].args[1])+'% resistance against '+names.join(', ')+' (not currently in Ragna Tactics)');
  }
  return {effect:[...recognized,...(row.appliedNotes||[])].join(' · '),native:row.semantic||row.summary||row.nativeText||'',slot:row.nativeSlot,unsupported:row.unmapped||[]};
 }

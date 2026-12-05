@@ -15,7 +15,16 @@ test('new boss card art, build effect, and correct eligible drop show in the mob
   await page.locator('#codex-index-query').fill('Assassin Cross Eremes');
   const eremes=page.locator('.codex-index-entry').filter({hasText:'Assassin Cross Eremes Card'});
   await expect(eremes).toContainText('Cloaking');
-  await expect(eremes).toContainText('4359');
+  await expect(eremes).not.toContainText('Item ID');
   await expect.poll(()=>eremes.locator('img').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+  await page.locator('#codex-index-query').fill('Crab Card');
+  const crab=page.locator('.codex-index-entry').filter({hasText:'Crab Card'});
+  await expect(crab).toContainText('+30% physical damage against Aster');
+  await expect(crab).toContainText('not currently in Ragna Tactics');
+  await expect(crab).not.toContainText('1266');
+  await expect(crab).not.toContainText('Ragnarok');
+  await expect(crab).not.toContainText('Item ID');
+  await page.locator('#codex-index-query').fill('Abysmal Knight Card');
+  await expect(page.locator('.codex-index-entry')).toContainText('+35% total');
   expect(errors).toEqual([]);
 });

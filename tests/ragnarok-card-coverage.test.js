@@ -38,3 +38,22 @@ test('refine conditions read the equipped item rather than the adventurer level'
  assert.equal(ordinaryCardProfile(socket(8)).stats.fleeScore,undefined);
  assert.equal(ordinaryCardProfile(socket(9)).stats.fleeScore,20);
 });
+
+test('card text labels inactive targets and uses Tactics terminology',()=>{
+ assert.match(CARDS.crab.description,/\+5 ATK.*\+30% physical damage against Aster.*not currently in Ragna Tactics/);
+ assert.match(CARDS.miGao.description,/Archer Guardian.*Sword Guardian.*not currently in Ragna Tactics/);
+ assert.match(CARDS.abysmalKnight.description,/MVPs and minibosses.*\+35%/);
+ assert.match(CARDS.salamander.description,/Fire Pillar damage .*effective cap: \+35%/);
+ assert.match(CARDS.seaOtter.description,/2 separate rolls/);
+ assert.match(CARDS.hatiiBabe.description,/landed normal attack/);
+ assert.match(CARDS.cramp.description,/3% chance to gain 1.100 Zeny/);
+ for(const card of Object.values(CARDS))assert.doesNotMatch(card.description,/vs [0-9]+|Playerhuman|Playerdoram|Ragnarok/);
+});
+test('Abysmal Knight adds matching bonuses before applying the ordinary damage cap',()=>{
+ for(const [count,multiplier] of [[0,1],[1,1.25],[2,1.35],[3,1.35],[4,1.35]]){
+  const profile=ordinaryCardProfile({...c(),card:null,gear:{weapon:{cards:Array(count).fill('abysmalKnight')}}});
+  assert.equal(normalAttackFactor(profile,{boss:true}),multiplier);
+  assert.equal(normalAttackFactor(profile,{boss:false}),1);
+  assert.equal(normalAttackFactor(profile,{boss:true,magic:true}),1);
+ }
+});
