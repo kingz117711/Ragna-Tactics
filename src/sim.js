@@ -1,3 +1,4 @@
+import {cardBattleEffects,cardPhysicalEvasionFactor,cardAttackFactor,cardHealFactor,cardSpCost,cardIncomingFactor} from './card-playstyles.js';
 import {approvedPronteraFx,PRONTERA_FX_WINDOW} from './prontera-fx-selections.js';
 import renewalFieldFx from './renewal-blender-fx-catalog.json' with {type:'json'};
 import {supportTimed,setSupportTimed,tickSupportTimed,absorbPraefatio,TARGET_AOE_SUPPORT,DIRECT_MAGIC_SUPPORT,BATTLE_PRIEST_BUILDS} from './support-ro-skills.js';
@@ -204,7 +205,8 @@ export function stats(c) {
   const weaponEntry = c.gear?.weapon ? itemOfInstance(c.gear.weapon) : null;
   const isRangedAtk = Boolean((weaponEntry?.kind && RANGED_WEAPON_KINDS.has(weaponEntry.kind))
     || (!weaponEntry && RANGED_FAMILIES.has(job.family || c.job)));
-  const cardSignature = cardSignatureBonuses(wornCards(c), {ranged:isRangedAtk});
+  const wornCardIds = wornCards(c);
+  const cardSignature = cardSignatureBonuses(wornCardIds, {ranged:isRangedAtk});
   const gearAttribute = key => gear.reduce((sum,{item}) => sum + (item[key] || 0),cardSignature[key] || 0);
   const { str = 0, vit = 0, agi = 0, int = 0, dex = 0, luk = 0 } = c.attributes || {};
   const bonusStr = gearAttribute('str'), bonusVit = gearAttribute('vit'), bonusAgi = gearAttribute('agi');
@@ -319,6 +321,7 @@ export function stats(c) {
     crit,
     criticalHitMultiplier:1.5 * (1 + setBonus('critDamagePct') / 100),
     skillCritChance:setBonus('skillCritPct') / 100,
+    cardPlaystyles:cardBattleEffects(wornCardIds),
     magicDamageMultiplier:1 + setBonus('magicDamagePct') / 100,
     regen:0.9 + totalInt * 0.03 + passive.regen + setBonus('hpRegen') * 0.01 + setBonus('spRegen') * 0.02 + (cardSignature.spRegen || 0),
     // On-field HP recovery. There was none: a character on a field could only be
@@ -2186,18 +2189,21 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   if (!m.threatLock) m.targetId = c.id;
   const st = stats(c), mob = MONSTERS[m.kind];
   const mobFlee = Math.min(0.16, 0.025 + mob.speed * 0.008 + mob.def * 0.002);
-  const hitChance = Math.max(0.62, Math.min(0.99, st.hit - mobFlee + (options?.bonusHit || 0)));
+  const inferredMagic=kind==='skill-hit' && ['mage','wizard','sage','priest'].includes(combatJob(c.job));
+  const magicPower=options?.magicPower??options?.magic??inferredMagic;
+  const attackSkill=kind==='skill-hit'&&options?.playerTempo!==false;
+  const hitChance = Math.max(0.62, Math.min(0.99, st.hit - mobFlee*cardPhysicalEvasionFactor(st.cardPlaystyles,attackSkill,magicPower) + (options?.bonusHit || 0)));
   if (random(s) > hitChance) { effect(s, m.mapId, m.x, m.y, 'Miss', 'miss'); return false; }
   const archery=kind==='hit'||kind==='critical'||RANGER_ARCHERY_SKILLS.has(options?.skillId);
   const boost=archery&&rangerUsesBow(c)?unlimitFactor(c):0;
-  const inferredMagic=kind==='skill-hit' && ['mage','wizard','sage','priest'].includes(combatJob(c.job));
   const exposure=m.statuses?.exposed?.remaining>0 && !(options?.magic??inferredMagic);
   // Keep skill crits opt-in via the paired accessories. Unchanged loadouts
   // consume no extra RNG. A missed hit never rolls a critical.
   const skillCrit=kind==='skill-hit' && options?.skillCrit!==false &&
     st.skillCritChance>0 && random(s)<st.skillCritChance;
-  const magicPower=options?.magicPower??options?.magic??inferredMagic;
-  const output=value*(magicPower?st.magicDamageMultiplier:1)*(skillCrit?st.criticalHitMultiplier:1);
+  const useCardDamage = attackSkill&&Object.keys(st.cardPlaystyles).length;
+  const playstyleFactor=useCardDamage?cardAttackFactor(st.cardPlaystyles,{skill:attackSkill,magic:magicPower,enemyHp:m.hp,maxEnemyHp:monsterMaxHp(m),actorHp:c.hp,maxActorHp:st.hp,statuses:m.statuses}):1;
+  const output=value*(magicPower?st.magicDamageMultiplier:1)*(skillCrit?st.criticalHitMultiplier:1)*playstyleFactor;
   const mitigated = Math.max(1, Math.round(output*(exposure?1.25:1)*(1+boost) - mob.def*(1-(options?.armorPierce||0))));
   const regular = options?.playerTempo !== false && ordinaryCombatTarget(m);
   const dealt = (regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated) * PLAYER_DAMAGE_SCALE;
@@ -2578,7 +2584,7 @@ export function manualSkillReadyError(s,c,id,mapId=c?.mapId) {
   if(c.cast)return 'This adventurer is already casting.';
   if(manualSkillCooldown(s,c,id)>1e-6)return `${def.name} is on cooldown.`;
   if((c.cooldown||0)>1e-6)return 'Wait briefly before casting again.';
-  if(c.sp<skillCost(def,learnedRank(c,id)))return 'Not enough SP.';
+  if(c.sp<effectiveSkillCost(c,def,learnedRank(c,id)))return 'Not enough SP.';
   return renewalReadyError(s,c,def);
 }
 
@@ -2708,11 +2714,13 @@ function pulseEpiclesis(s,c,dt){
 }
 
 // One cast of one skill, whatever its shape. Returns true when something landed.
+const effectiveSkillCost=(c,def,rank)=>def.shape==='revive'?skillCost(def,rank):cardSpCost(cardBattleEffects(wornCards(c)),skillCost(def,rank));
+
 function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride = null, direct = null) {
   if (!expandedWeaponReady(def,expandedWeaponKinds(c,GEAR_ITEMS)))return false;
   if (def.shape === 'revive') return castResurrection(s, c, def, direct?.ally);
   const map = s.maps[c.mapId];
-  const cost = costOverride ?? skillCost(def, rank);
+  const cost = costOverride ?? effectiveSkillCost(c,def,rank);
   if (c.sp < cost || onCooldown(c, def.id) || (def.shape === 'buff' || def.shape === 'heal' || def.shape === 'summon' ? false : c.cast)) return false;
   if(rangerSkillError(c,def.id))return false;
   if(merchantSkillBlock(c,def.id))return false;
@@ -2819,7 +2827,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     const recipients = wholeParty && def.id!=='highness_heal' ? wounded : wounded.slice(0, 1);
     if (!recipients.length) return false;
     for (const ally of recipients) {
-      const amount = Math.min(stats(ally).hp - ally.hp, (skillValue(def, rank) + c.level * 4 + st.skillBonus + st.skillPower) * st.healingMultiplier);
+      const amount = Math.min(stats(ally).hp - ally.hp, (skillValue(def, rank) + c.level * 4 + st.skillBonus + st.skillPower) * st.healingMultiplier * cardHealFactor(st.cardPlaystyles,ally.id===c.id,ally.hp,stats(ally).hp));
       ally.hp += amount;
       if (amount > 0) recordSupport(s, c, ally);
       effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal', def.fx);
@@ -3017,16 +3025,16 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     if(def.renewal?.personal==='falling-stars' && renewalState(c).fallingStars?.until>s.time)continue;
     if(def.renewal?.personal==='soul-collection' && renewalState(c).soul?.until>s.time+2)continue;
     if(def.renewal?.allySp){
-      if(c.sp<skillCost(def,rank))continue;
+      if(c.sp<effectiveSkillCost(c,def,rank))continue;
       if(partyMembers(s,c).some(v=>v!==c&&active(v)&&v.mapId===c.mapId&&distance(c,v)<=def.radius&&sameFloorRoom(c.mapId,c,v)&&clearFloorLine(c.mapId,c,v)&&v.sp<stats(v).sp*.67))
-        return {id,def,rank,cost:skillCost(def,rank)};
+        return {id,def,rank,cost:effectiveSkillCost(c,def,rank)};
       continue;
     }
     if(def.renewal?.orb && renewalState(c).orbs[def.renewal.orb]>s.time+5)continue;
     if(def.renewal?.personal==='spheres' && renewalState(c).spheres?.until>s.time && renewalState(c).spheres.count>=3)continue;
     if(def.renewal?.personal && renewalState(c).guard?.type===def.renewal.personal && renewalState(c).guard.until>s.time)continue;
     if(def.renewal?.imbue && renewalState(c).imbue?.until>s.time && renewalState(c).imbue?.hits>0)continue;
-    const cost = skillCost(def, rank);
+    const cost = effectiveSkillCost(c,def,rank);
     if (c.sp < cost || merchantSkillBlock(c,id) || !expandedWeaponReady(def,expandedWeaponKinds(c,GEAR_ITEMS))) continue;
     if(def.id==='epiclesis'){
       if(supportAllies(s,c,c,def.radius,{fallen:true}).some(v=>v.hp<stats(v).hp*.72||v.sp<stats(v).sp*.4))return {id,def,rank,cost};
@@ -3540,7 +3548,8 @@ function tickMonster(s, map, m, dt) {
     const curse = Object.hasOwn(m.statuses || {}, 'curse') ? 0.8 : 1;
     const hitChance = Math.max(0.55, Math.min(0.99, 0.95 + baselineMonsterAtk(m) * 0.001 - stats(target).flee - (personal?.type==='hallucination' ? .08+personal.rank*.025 : 0))) * accuracy;
     if (random(s) <= hitChance) {
-      const rawHit=monsterHitDamage(m,atk,stats(target).def,guard,curse);
+      const dst=stats(target);
+      const rawHit=Math.max(1,Math.round(monsterHitDamage(m,atk,dst.def,guard,curse)*cardIncomingFactor(dst.cardPlaystyles,target.cast)));
       const hit=absorbPraefatio(target,rawHit);
       if(hit<rawHit)effect(s,target.mapId,target.x,target.y,'Shielded','status');
       if(hit<=0){m.stance='attack';m.attackFlash=.4;swing(m);return;}

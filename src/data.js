@@ -1,3 +1,4 @@
+import {CARD_PLAYSTYLES} from './card-playstyles.js';
 import {FIELD_CARDS,cardForMonster} from './field-card-expansion.js';
 import { CARD_SIGNATURES } from './card-tuning.js';
 import {scaleAuthoredField} from './authored-scale.js';
@@ -551,6 +552,10 @@ export const CARDS = {
 Object.assign(CARDS, ROSTER.cards, FIELD_CARDS);
 for (const [id,signature] of Object.entries(CARD_SIGNATURES)) {
   CARDS[id] = {...CARDS[id], description:`${CARDS[id].description} · Signature: ${signature.description} (once per adventurer)`};
+}
+for (const [id,preset] of Object.entries(CARD_PLAYSTYLES)) {
+  if (CARDS[id]) CARDS[id] = {...CARDS[id], ...(preset.mvp?{mvp:true}:{}),
+    description:`${CARDS[id].description} · ${preset.mvp?'MVP':'Playstyle'} · ${preset.role}: ${preset.effect} (once per adventurer)`};
 }
 export const PLACED_CARDS = [...new Set(PLACED_MONSTERS.map(cardForMonster))].filter(id => CARDS[id] && !CARDS[id].staged && CARDS[id].art);
 export const MATERIAL_RO_IDS = {
