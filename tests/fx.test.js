@@ -287,7 +287,7 @@ test('GM tools reach every gated system without producing an invalid save', asyn
   const { createGame, command, availablePoints, totalStatPoints, spentStatPoints } = await import('../src/sim.js');
   const { validateState } = await import('../src/persistence.js');
   const GM = await import('../src/gm.js');
-  const { JOBS, SKILLS, FX_IDS } = await import('../src/data.js');
+  const { JOBS, SKILLS, FX_IDS, jobIsSelectable } = await import('../src/data.js');
   const s = createGame(), c = s.characters[0];
 
   // Max level reaches Base Lv. 150 and spends RO progressive status points cleanly.
@@ -346,10 +346,10 @@ test('GM tools reach every gated system without producing an invalid save', asyn
   assert.equal(s.effects.length, 0);
   assert.match(command(s, { type: 'gm', action: 'nonsense' }), /Unknown GM action/);
 
-  // The panel markup renders and offers every class.
+  // Render all available classes, while allowing retired class saves to load.
   const html = GM.gmPanel({ characters: s.characters, selectedId: 'c1', mapId: 'meadow', mapName: 'South Prontera', zeny: s.inventory.zeny, fxCount: FX_IDS.length });
   for (const action of ['max-level', 'change-job', 'learn-all', 'fx-all', 'hide']) assert.match(html, new RegExp(`data-gm="${action}"`));
-  for (const job of Object.keys(JOBS)) assert.match(GM.jobOptions(), new RegExp(`value="${job}"`));
+  for (const job of Object.keys(JOBS).filter(jobIsSelectable)) assert.match(GM.jobOptions(), new RegExp(`value="${job}"`));
   assert.equal((GM.jobOptions('sniper').match(/value="sniper" selected/g) || []).length, 1);
 
   // Everything above still validates as a save.

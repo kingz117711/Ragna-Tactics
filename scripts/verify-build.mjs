@@ -6,16 +6,19 @@ import assert from 'node:assert/strict';
 import { chromium } from '@playwright/test';
 const root = resolve('dist');
 const files = await readdir(root);
-assert.deepEqual(files.sort(), ['ASSET-CREDITS.md','_headers','assets','docs','index.html','licenses','release.json','release-refresh.json','src'].sort());
+assert.deepEqual(files.sort(), ['ASSET-CREDITS.md','_headers','assets','docs','index.html','licenses','map-music.json','release.json','release-refresh.json','src'].sort());
 assert.ok((await readFile(resolve(root,'_headers'),'utf8')).includes('Content-Security-Policy'));
 assert.ok((await readdir(resolve(root,'licenses'))).includes('rathena-GPL-3.0.txt'));
 assert.ok((await readFile(resolve(root,'docs/RENEWAL-SYSTEM.md'),'utf8')).includes('iRO Renewal'));
+const music=JSON.parse(await readFile(resolve(root,'map-music.json'),'utf8'));
+assert.equal(music.version,1);
+assert.ok(music.tracks.length>0 && music.tracks.every(track=>track.url.startsWith('/assets/bgm/tracks/')));
 const release=JSON.parse(await readFile(resolve(root,'release.json'),'utf8'));
 assert.match(release.revision,/^[a-f0-9]{12,64}$/);
 assert.deepEqual(JSON.parse(await readFile(resolve(root,'release-refresh.json'),'utf8')),release);
 assert.ok((await readFile(resolve(root,'index.html'),'utf8')).includes('name="ragna-release" content="'+release.revision+'"'));
 assert.match(await readFile(resolve(root,'_headers'),'utf8'),/\/release-refresh\.json\s+Cache-Control: no-store\s+Clear-Site-Data: "cache"/);
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webp': 'image/webp', '.mp3': 'audio/mpeg' };
 const server = createServer(async (req, res) => {
   try {
     const pathname = new URL(req.url, 'http://127.0.0.1').pathname;
@@ -30,7 +33,7 @@ try {
   browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM_PATH ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM_PATH } : {});
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const failures = []; page.on('pageerror', e => failures.push(e.message)); page.on('response', r => { if (r.status() >= 400) failures.push(`${r.status()} ${r.url()}`); });
-  await page.goto(`http://127.0.0.1:${server.address().port}`);
+  await page.goto(`http://127.0.0.1:${server.address().port}/?skip-login=1`);
   await page.waitForFunction(() => document.getElementById('loading').hidden);
   assert.equal(await page.locator('.character-card').count(), 2);
   assert.deepEqual(failures, []);
