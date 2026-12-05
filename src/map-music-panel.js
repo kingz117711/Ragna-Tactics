@@ -81,7 +81,7 @@ export function mountMapMusic(root,{maps,storage,window=globalThis,options={}}){
   const prefs=preferences(storage);
   root.classList.add('soundtrack-widget');
   root.innerHTML=`<div class="soundtrack-dock">
-    <button type="button" class="soundtrack-quick" data-bgm-quick aria-label="Play music" title="Play music" disabled><span data-bgm-quick-icon aria-hidden="true">▶</span></button>
+    <button type="button" class="soundtrack-quick" data-bgm-quick aria-label="Mute music" title="Mute music"><span data-bgm-quick-icon aria-hidden="true">♫</span></button>
     <button type="button" class="soundtrack-open" data-bgm-open aria-expanded="false" aria-controls="soundtrack-player" aria-label="Music player" title="Music player">
       <span class="soundtrack-open-copy"><strong>Music</strong><small data-bgm-dock-track>Online soundtrack</small></span><span class="soundtrack-chevron" aria-hidden="true">⌄</span>
     </button>
@@ -93,85 +93,86 @@ export function mountMapMusic(root,{maps,storage,window=globalThis,options={}}){
     </header>
     <small class="soundtrack-status" data-bgm-status role="status"></small>
     <div class="soundtrack-transport">
-      <button type="button" data-bgm-prev aria-label="Previous track" title="Previous track">⏮</button>
-      <button type="button" data-bgm-play>Play</button>
-      <button type="button" data-bgm-next aria-label="Next track" title="Next track">⏭</button>
+      <button type="button" data-bgm-play>Mute</button>
+      <button type="button" data-bgm-next aria-label="Next track">Next track <span aria-hidden="true">›</span></button>
       <button type="button" data-bgm-retry hidden>Retry</button>
     </div>
-    <label data-bgm-mode-row class="soundtrack-setting"><span>Playback</span><select data-bgm-mode aria-label="Playback mode"><option value="map">Follow map</option><option value="playlist">Browse tracks</option></select></label>
-    <label data-bgm-track-row class="soundtrack-setting" hidden><span>Track</span><select data-bgm-track aria-label="Playlist track"></select></label>
     <label class="soundtrack-level"><span>Volume</span><input type="range" data-bgm-volume min="0" max="100" aria-label="Music volume"><output data-bgm-percent>28%</output></label>
   </section>`;
   const get=s=>root.querySelector('[data-bgm-'+s+']');
-  let catalog=null, requesting=false, unavailable=false, optionKey='';
+  let catalog=null, requesting=false, unavailable=false, muted=prefs.muted===true;
   const titleFor=id=>catalog?.names.get(id)??starterTitles[id]??'Track '+id;
   const write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
   function render(state){
     const id=state.playing??state.loading??state.selected;
-    const onTitle=state.mapId===TITLE_MUSIC_SCENE, playlist=!onTitle&&state.mode==='playlist';
+    const onTitle=state.mapId===TITLE_MUSIC_SCENE;
     const title=id&&catalog?.tracks.has(id)?titleFor(id):'Online soundtrack';
-    const scene=onTitle?'Title screen':playlist?'Playlist':maps[state.mapId]?.name??'Follow your map';
-    const label=state.enabled?'Pause music':'Play music';
+    const scene=onTitle?'Title screen':maps[state.mapId]?.name??'Follows your map';
+    const label=muted?'Unmute music':'Mute music';
     root.dataset.playing=String(!!state.playing);
-    write(get('quick-icon'),state.enabled?'Ⅱ':'▶');
+    root.dataset.muted=String(muted);
+    get('quick-icon').classList.toggle('is-muted',muted);
     get('quick').setAttribute('aria-label',label);
     get('quick').title=label;
     write(get('dock-track'),title);
     write(get('title'),title);
     write(get('scene'),scene);
-    const status=state.error||(requesting?'Connecting to online soundtrack…':unavailable?'Soundtrack could not load. Try again.':
-      state.loading?'Loading track…':state.playing?'Playing online':!catalog?.tracks.has(state.selected)?'No track for this screen or map.':
-      state.enabled?'Waiting to play…':'Press Play to start streaming.');
+    const status=muted?'Music muted':state.error||(requesting?'Connecting to online soundtrack…':unavailable?'Soundtrack could not load. Try again.':
+      state.blocked?'Starts with your next tap or keypress.':state.loading?'Loading track…':state.playing?'Playing online':
+      !catalog?.tracks.has(state.selected)?'No track for this screen or map.':'Waiting to play…');
     write(get('status'),status);
-    const playable=state.enabled||catalog?.tracks.has(state.selected);
-    get('quick').disabled=get('play').disabled=!playable;
-    write(get('play'),state.enabled?'Pause':'Play');
-    get('retry').hidden=!unavailable;
-    get('mode-row').hidden=onTitle;
-    get('prev').hidden=get('next').hidden=onTitle;
-    get('prev').disabled=get('next').disabled=!playlist||state.count<2;
-    get('track-row').hidden=!playlist;
-    get('mode').value=state.mode;
+    write(get('play'),muted?'Unmute':'Mute');
+    get('retry').hidden=muted||(!unavailable&&!state.error);
+    get('next').hidden=onTitle;
+    get('next').disabled=state.count<3;
     const volume=Math.round(state.volume*100);
     get('volume').value=volume;
     write(get('percent'),volume+'%');
-    const key=state.ids.join(',');
-    if(key!==optionKey){
-      optionKey=key;const select=get('track');select.replaceChildren();
-      for(const value of state.ids){const el=root.ownerDocument.createElement('option');el.value=value;el.textContent=titleFor(value);select.append(el);}
-    }
-    get('track').value=state.selected??'';
   }
-  const player=createMapMusic({...options,initialMode:prefs.mode,initialVolume:prefs.volume,
+  const player=createMapMusic({...options,followMap:true,initialEnabled:!muted,fadeMs:0,initialVolume:prefs.volume,
     trackFor:id=>catalog?mapMusicId(catalog.table,maps[id]??(id==='prontera-square'?{id:'prontera'}:null)):null,onChange:render});
   function save(){
-    const {volume,mode}=player.snapshot();
-    try{storage?.setItem('ragna-tactics:map-music:v1',JSON.stringify({volume,mode}));}catch{}
+    const {volume}=player.snapshot();
+    try{storage?.setItem('ragna-tactics:map-music:v1',JSON.stringify({volume,muted}));}catch{}
   }
   async function connect(){
     if(requesting||catalog)return;
     requesting=true;unavailable=false;render(player.snapshot());
     try{catalog=await loadHostedMapMusic(window.fetch.bind(window));}catch{}
     requesting=false;unavailable=!catalog;
-    if(catalog)player.setTracks(catalog.tracks);
+    if(catalog)void player.setTracks(catalog.tracks);
     else render(player.snapshot());
   }
   function open(show,focus=false){
     get('panel').hidden=!show;get('open').setAttribute('aria-expanded',String(show));
     if(focus)get(show?'close':'open').focus({preventScroll:true});
   }
-  function toggle(){return player.snapshot().enabled?player.pause():player.play();}
+  function toggle(){
+    muted=!muted;save();
+    if(muted)player.pause();
+    else if(unavailable){void connect();void player.play();}
+    else void player.play();
+  }
+  // Media autoplay policy can reject the initial play() without changing the
+  // user's preference. Retry directly within a real activation, never on a timer.
+  const resumeFromGesture=e=>{
+    if(!e.isTrusted||muted||!player.snapshot().blocked)return;
+    if(e.type==='keydown'&&(e.repeat||['Escape','Shift','Control','Alt','Meta','Tab'].includes(e.key)))return;
+    if(e.target?.closest?.('[data-bgm-quick],[data-bgm-play],[data-bgm-next]'))return;
+    void player.play();
+  };
+  root.ownerDocument.addEventListener('click',resumeFromGesture,true);
+  root.ownerDocument.addEventListener('keydown',resumeFromGesture,true);
+  window.addEventListener('pagehide',()=>player.pause());
+  window.addEventListener('pageshow',e=>{if(e.persisted&&!muted)void player.play();});
   get('open').onclick=e=>open(get('panel').hidden,e.detail===0);
   get('close').onclick=()=>open(false,true);
   root.addEventListener('keydown',e=>{if(e.key==='Escape'&&!get('panel').hidden){e.preventDefault();e.stopPropagation();open(false,true);}});
   root.ownerDocument.addEventListener('pointerdown',e=>{if(!get('panel').hidden&&!root.contains(e.target))open(false);});
   player.closePanel=()=>open(false);
   get('quick').onclick=get('play').onclick=()=>void toggle();
-  get('retry').onclick=()=>void connect();
-  get('mode').onchange=e=>{void player.setMode(e.target.value);save();};
-  get('track').onchange=e=>{void player.choose(e.target.value);save();};
+  get('retry').onclick=()=>void (unavailable?connect():player.play());
   get('volume').oninput=e=>{player.setVolume(Number(e.target.value)/100);save();};
-  get('prev').onclick=()=>void player.step(-1);
   get('next').onclick=()=>void player.step(1);
   void connect();
   return player;

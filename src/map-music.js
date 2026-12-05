@@ -19,17 +19,17 @@ export function createMapMusic({
   url=file=>URL.createObjectURL(file), revoke=src=>URL.revokeObjectURL(src),
   now=()=>performance.now(), repeat=(fn)=>setInterval(fn,32), cancel=clearInterval,
   trackFor=()=>null, onChange=()=>{}, initialVolume=.28, initialMode='map',
-  fadeMs=450,
+  fadeMs=450, followMap=false, initialEnabled=false,
 }={}) {
   let tracks=new Map(), mapId=null, mode=initialMode==='playlist'?'playlist':'map';
   let volume=Number.isFinite(initialVolume)?Math.max(0,Math.min(1,initialVolume)):.28;
-  let playlistId=null, active=null, fading=null, pending=null, timer=null, version=0, enabled=false, error='';
+  let playlistId=null, active=null, fading=null, pending=null, timer=null, version=0, enabled=initialEnabled, error='', blocked=false, manualId=null;
   const titleScene=()=>mapId===TITLE_MUSIC_SCENE;
   const loops=()=>titleScene()||mode==='map';
-  const currentId=()=>titleScene()?TITLE_MUSIC_TRACK:mode==='map'?musicTrackId(trackFor(mapId)):playlistId;
+  const currentId=()=>titleScene()?TITLE_MUSIC_TRACK:followMap?(manualId??musicTrackId(trackFor(mapId))):mode==='map'?musicTrackId(trackFor(mapId)):playlistId;
   const trackList=()=>[...tracks.keys()];
   const snapshot=()=>({mapId,mode,volume,count:tracks.size,selected:currentId(),
-    playing:enabled&&!active?.node.paused?active?.id??null:null,loading:pending?.id??null,enabled,error,ids:trackList()});
+    playing:enabled&&!active?.node.paused?active?.id??null:null,loading:pending?.id??null,enabled,error,blocked,ids:trackList()});
   const emit=()=>onChange(snapshot());
   const dispose=slot=>{
     if(!slot)return;
@@ -59,6 +59,10 @@ export function createMapMusic({
       if(f>=1)stopFade();
     });
   }
+  function playFailure(reason){
+    blocked=followMap&&reason?.name==='NotAllowedError';
+    if(!blocked){error='Could not play this track. Try again.';if(!followMap)enabled=false;}
+  }
   async function refresh(){
     const id=currentId();
     if(!enabled){emit();return false;}
@@ -70,14 +74,14 @@ export function createMapMusic({
       if(incumbent.node.paused){
         const request=++version;
         try{await incumbent.node.play();}
-        catch{if(version===request){enabled=false;error='Could not resume this track. Try Play again.';} }
+        catch(reason){if(version===request)playFailure(reason);}
         if(version!==request)return false;
       }
       emit();return enabled;
     }
     if(pending?.id===id){pending.node.loop=loops();emit();return false;}
     const request=++version;
-    dispose(pending);pending=null;error='';
+    dispose(pending);pending=null;error='';blocked=false;
     const source=tracks.get(id), local=typeof source!=='string';
     const node=audio(), src=local?url(source):source;
     const slot={node,src,id,gain:0,local};
@@ -86,14 +90,14 @@ export function createMapMusic({
     node.onended=()=>{if(active===slot&&!loops()&&enabled)void step(1);};
     node.onerror=()=>{
       if(active!==slot)return;
-      clear();enabled=false;error='This MP3 could not play. Choose another track.';emit();
+      clear();if(!followMap)enabled=false;error='This MP3 could not play. Choose another track.';emit();
     };
     emit();
     try {await node.play();}
-    catch {
+    catch(reason) {
       if(version!==request)return false;
-      dispose(slot);pending=null;error='Could not start this track. Try Play again.';
-      enabled=false;active?.node.pause();
+      dispose(slot);pending=null;playFailure(reason);
+      if(!followMap)active?.node.pause();
       emit();return false;
     }
     if(version!==request)return false;
@@ -107,24 +111,26 @@ export function createMapMusic({
     clear();error='';tracks=new Map(entries);
     const mapped=musicTrackId(trackFor(mapId));
     playlistId=tracks.has(mapped)?mapped:trackList().find(id=>id!==TITLE_MUSIC_TRACK)??trackList()[0]??null;
+    if(followMap)return refresh();
     enabled=false;emit();
   }
   function step(direction) {
-    const ids=trackList();
-    if(!ids.length)return false;
-    const current=ids.indexOf(playlistId);
+    const ids=followMap?trackList().filter(id=>id!==TITLE_MUSIC_TRACK):trackList();
+    if(!ids.length||followMap&&titleScene())return false;
+    const current=ids.indexOf(followMap?currentId():playlistId);
+    if(followMap){manualId=ids[(current+direction+ids.length)%ids.length];return refresh();}
     playlistId=ids[(Math.max(0,current)+direction+ids.length)%ids.length];
     return refresh();
   }
-  return {snapshot,setFiles(files){setTracks(indexLocalMusic(files));},setTracks,showMap(id){if(id===mapId)return;const wasTitle=titleScene();mapId=id;if(wasTitle||loops())return refresh();emit();},
+  return {snapshot,setFiles(files){setTracks(indexLocalMusic(files));},setTracks,showMap(id){if(id===mapId)return;const wasTitle=titleScene();mapId=id;manualId=null;if(followMap||wasTitle||loops())return refresh();emit();},
     setMode(value){mode=value==='playlist'?'playlist':'map';
       if(mode==='playlist'&&!playlistId)playlistId=active?.id??trackList()[0]??null;
       return refresh();
     },
     choose(id){const track=musicTrackId(id); if(!tracks.has(track))return false;
       playlistId=track;mode='playlist';return refresh();},
-    resync:refresh, play(){enabled=true;error='';return refresh();},
-    pause(){enabled=false;error='';version++;stopFade();dispose(pending);pending=null;active?.node.pause();emit();},
+    resync:refresh, play(){enabled=true;error='';blocked=false;return refresh();},
+    pause(){enabled=false;blocked=false;error='';version++;stopFade();dispose(pending);pending=null;active?.node.pause();emit();},
     setVolume(v){if(Number.isFinite(v)){volume=Math.max(0,Math.min(1,v));mix();emit();}},
     step, destroy(){enabled=false;clear();tracks.clear();}};
 }

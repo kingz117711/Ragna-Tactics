@@ -1,0 +1,25 @@
+import {test,expect} from '@playwright/test';
+test.use({launchOptions:{executablePath:process.env.PLAYWRIGHT_CHROMIUM_PATH,args:['--autoplay-policy=no-user-gesture-required']}});
+test('desktop HUD is visible immediately without signing in, and closes with the field keyboard',async({page},testInfo)=>{
+  await page.setViewportSize({width:1280,height:820});
+  await page.goto('/?skip-login=1');
+  await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  const dock=page.locator('.topbar #map-music'), toggle=dock.getByRole('button',{name:'Music player',exact:true});
+  await expect(toggle).toBeVisible();
+  await expect(dock).toHaveAttribute('data-playing','true',{timeout:15000});
+  const settings=await page.locator('#settings-button').boundingBox();
+  const bounds=await dock.boundingBox();
+  expect(Math.abs(bounds.y-settings.y)).toBeLessThanOrEqual(1);
+  expect(bounds.x+bounds.width).toBeLessThanOrEqual(settings.x);
+  await toggle.focus();await page.keyboard.press('Enter');
+  const panel=dock.locator('[data-bgm-panel]');
+  await expect(panel).toBeVisible();await expect(panel).toHaveCSS('backdrop-filter','blur(16px)');
+  const rect=await panel.boundingBox();expect(rect.x).toBeGreaterThanOrEqual(0);expect(rect.x+rect.width).toBeLessThanOrEqual(1280);
+  await expect(dock.getByRole('button',{name:'Close music player'})).toBeFocused();
+  await page.screenshot({path:testInfo.outputPath('music-desktop-dark.png')});
+  await page.keyboard.press('Escape');await expect(panel).toBeHidden();await expect(toggle).toBeFocused();
+  await page.locator('#theme-toggle').click();
+  await toggle.click();await expect(panel).toBeVisible();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  await page.screenshot({path:testInfo.outputPath('music-desktop-light.png')});
+});

@@ -80,3 +80,49 @@ test('Title loops in either mode then restores map music or the selected playlis
     p.destroy();
   }
 });
+
+test('online soundtrack defaults on, skips only until a map change, and never restarts unchanged music',async()=>{
+  const nodes=[];
+  const player=createMapMusic({followMap:true,initialEnabled:true,fadeMs:0,trackFor:id=>({field:'12',nearby:'12',dungeon:'19'})[id],
+    audio:()=>{const node={paused:true,play(){this.paused=false;return Promise.resolve();},pause(){this.paused=true;},removeAttribute(){},load(){}};
+      nodes.push(node);return node;}});
+  player.showMap('field');
+  await player.setTracks([['1','/title.mp3'],['12','/field.mp3'],['16','/next.mp3'],['19','/dungeon.mp3']]);
+  assert.equal(player.snapshot().playing,'12');
+  await player.showMap('nearby');
+  assert.equal(nodes.length,1);
+  await player.step(1);
+  assert.equal(player.snapshot().playing,'16');
+  assert.equal(nodes[0].paused,true);
+  assert.equal(nodes[0].volume,0.28);
+  await player.showMap('nearby');
+  assert.equal(player.snapshot().playing,'16');
+  await player.showMap('dungeon');
+  assert.equal(player.snapshot().playing,'19');
+  assert.equal(nodes[1].paused,true);
+  player.pause();
+  await player.showMap('field');
+  assert.equal(nodes.length,3);
+  assert.equal(player.snapshot().playing,null);
+  await player.play();
+  assert.equal(player.snapshot().playing,'12');
+});
+
+test('autoplay denial does not disable soundtrack; gesture retry starts current map',async()=>{
+  let allow=false;
+  const nodes=[];
+  const player=createMapMusic({followMap:true,initialEnabled:true,fadeMs:0,trackFor:()=>12,
+    audio:()=>{const node={paused:true,play(){if(!allow)return Promise.reject(new DOMException('No activation','NotAllowedError'));
+      this.paused=false;return Promise.resolve();},pause(){this.paused=true;},removeAttribute(){},load(){}};
+      nodes.push(node);return node;}});
+  player.showMap('field');
+  await player.setTracks([['12','/field.mp3']]);
+  assert.equal(player.snapshot().enabled,true);
+  assert.equal(player.snapshot().blocked,true);
+  assert.equal(player.snapshot().playing,null);
+  allow=true;
+  await player.play();
+  assert.equal(player.snapshot().blocked,false);
+  assert.equal(player.snapshot().playing,'12');
+  assert.equal(nodes[0].paused,true);
+});
