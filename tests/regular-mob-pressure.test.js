@@ -80,3 +80,16 @@ test('shipped compact saves migrate current HP proportionally, once, without tou
   assert.deepEqual(migrated.inventory,s.inventory);
   assert.deepEqual(decodeSave(encodeSave(migrated,10),10).state,migrated);
 });
+
+test('revision 1 live saves migrate halfway-damaged elites and bosses to the 3× units once',()=>{
+ const s=createGame(24);
+ const elite=s.maps['abyss-lake'].monsters.find(m=>m.isElite),boss=s.maps['biolabs-3f'].monsters[0];
+ for(const map of Object.values(s.maps))for(const m of map.monsters)m.hp=baselineMonsterMaxHp(m)*2;
+ for(const m of [elite,boss])m.hp*=.57;
+ s.combatNumberRevision=1;
+ const back=decodeSave(encodeSave(s)).state;
+ assert.equal(back.combatNumberRevision,2);
+ for(const m of [elite,boss])assert.ok(Math.abs(back.maps[m.mapId].monsters.find(n=>n.id===m.id).hp/monsterMaxHp(m)-.57)<1e-10);
+ assert.deepEqual(back.inventory,s.inventory);
+ assert.deepEqual(decodeSave(encodeSave(back)).state,back);
+});

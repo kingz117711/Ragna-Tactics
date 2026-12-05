@@ -2159,6 +2159,20 @@ export function canHeal(c) {
 export function canHealAllies(c) {
   return skillCatalog(c.job).some(([id]) => SKILLS[id]?.shape === 'heal' && id !== 'first_aid');
 }
+// Dagger and katar specialists lead sustained attacks through equipped
+// weapon pressure, without scaling all of their burst casts as well.
+function assassinSustain(c,st) {
+  if(!['assassin','assassinCross','guillotineCross'].includes(c.job)||
+      !['Dagger','Katar'].includes(itemOfInstance(c.gear?.weapon)?.kind))return 1;
+  return st.build?.id==='gc-sustain'?1.34:c.job==='guillotineCross'?1.23:1.16;
+}
+function suraMvpBurst(c,def,m,st) {
+  const boss=m.isFieldMvp||(MAPS[m.mapId]?.boss&&MAPS[m.mapId].monster===m.kind);
+  if(c.job!=='sura'||def.id!=='asura_strike'||!boss)return 1;
+  // Reserve SP before the finisher: emptying the bar on filler casts
+  // buys cadence but not the strongest opening blow.
+  return 1.35+0.85*Math.min(1,Math.max(0,c.sp/Math.max(1,st.sp)));
+}
 const ordinaryCombatTarget = m => !!m && !m.isMiniBoss && !m.isFieldMvp && !m.isElite && !MAPS[m.mapId]?.boss;
 const pacedDamageSkill = def => ['strike','area','ground'].includes(def.shape) && !STATUS[def.status]?.control;
 const fieldTempoCooldown = seconds => Math.round(Math.max(seconds * 0.86, seconds - 0.9) * 10) / 10;
@@ -2926,7 +2940,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     for (let hit = 0; hit < hits; hit++) {
       if (m.hp <= 0) break;
       const marked=rule?.bonusStatus && m.statuses?.[rule.bonusStatus]?.remaining>0;
-      const bonus=expandedDamageScale(def.id,rank,id=>learnedRank(c,id),MONSTERS[m.kind]);
+      const bonus=expandedDamageScale(def.id,rank,id=>learnedRank(c,id),MONSTERS[m.kind])*suraMvpBurst(c,def,m,st);
       const value = (power * skillValue(def, rank) * (1+chorus*.18) * bonus * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower)
         * affinityMultiplier(rule?.hitElements?.[hit]??def.element,m.kind) * (marked?rule.bonusMultiplier:1) * cutterPower;
       const burst=direct?.ground || (rule?.origin==='target' && def.shape!=='strike') || TARGET_AOE_SUPPORT.has(def.id) || def.areaOrigin==='target';
@@ -3346,7 +3360,7 @@ function tickCharacter(s, c, dt) {
   if (target.hp > 0 && c.attackTimer <= 0 && target.mapId === c.mapId && distance(c, target) <= st.range) {
     c.attackTimer = st.interval*st.stellarInterval; c.attackFlash = Math.min(0.3, c.attackTimer); c.stance = 'attack'; swing(c);
     const critical = st.crit > 0 && random(s) < st.crit;
-    const autoMultiplier = st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1;
+    const autoMultiplier = assassinSustain(c,st) * (st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1);
     const infusion=imbuedBasicAttack(s,c,st,target);
     const landed=damage(s,c,target,(st.atk*autoMultiplier*(.9+random(s)*.2)+(infusion?.amount||0)*st.magicDamageMultiplier)*(critical?st.criticalHitMultiplier:1),st.range,critical?'critical':'hit');
     if(landed && infusion)infusion.imbue.hits--;

@@ -514,6 +514,7 @@ export const SKILL_BUILDS = {
     { id: 'ac-meteor', name: 'Meteor Cross', style: 'frontline', rotation: 'rapid-crit', skills: ['meteor_assault_cross', 'edp'], lean: 'AGI · LUK', blurb: 'Spin through the pack with poisoned blades.' },
   ],
   guillotineCross: [
+    {id:'gc-sustain',name:'Venom Blades',style:'frontline',rotation:'rapid-crit',skills:['edp','gc_hallucination_walk','gc_dark_claw','cross_impact'],lean:'AGI · STR · LUK',blurb:'Maintain poison and dodge windows; strike steadily between bursts. Daggers or a katar.'},
     { id: 'gc-impact', name: 'Cross Impact', style: 'frontline', rotation: 'hp-burst', skills: ['cross_impact', 'rolling_cutter'], lean: 'STR · AGI', blurb: 'Rolling Cutter in, Cross Impact out.' },
     { id: 'gc-crit', name: 'Katar Storm', style: 'frontline', rotation: 'rapid-crit', skills: ['rolling_cutter', 'cross_impact'], lean: 'AGI · LUK', blurb: 'Bleed everything, crit the survivors.' },
     {id:'gc-ripper',name:'Katar Ripper',style:'frontline',rotation:'rapid-crit',skills:['cross_ripper_slasher','rolling_cutter'],lean:'STR · AGI · LUK',blurb:'Spin near the pack to build katar charges, then throw a ranged finishing slash.'},
@@ -541,6 +542,7 @@ export const SKILL_BUILDS = {
     { id: 'champ-combo', name: 'Chain Master', style: 'frontline', rotation: 'animal-combo', skills: ['chain_combo', 'fury'], lean: 'STR · AGI', blurb: 'Endless combos with spirit on tap.' },
   ],
   sura: [
+    {id:'sura-asura',name:'MVP Finisher',style:'frontline',rotation:'ro-support',skills:['asura_strike','fury','sr_knuckle_arrow'],lean:'STR · VIT · INT',blurb:'Save SP for Asura’s strongest MVP hit, not a whole-field rotation.'},
     { id: 'sura-tiger', name: 'Tiger Knuckle', style: 'frontline', rotation: 'spirit-finisher', skills: ['tiger_knuckle', 'gate_of_hell'], lean: 'STR · VIT', blurb: 'Drain with Tiger Knuckle, finish with Gate of Hell.' },
     { id: 'sura-tank', name: 'Spirit Tank', style: 'tank', rotation: 'guard-taunt', skills: ['gate_of_hell', 'tiger_knuckle'], lean: 'VIT · STR', blurb: 'Hold the line and open hell on the crowd.' },
     {id:'sura-dragon',name:'Rising Dragon',style:'frontline',rotation:'spirit-finisher',skills:['sr_tiger_cannon','sr_rampage_blaster','sr_rising_dragon','sr_knuckle_arrow'],lean:'STR · VIT',blurb:'Build spirit spheres with Rising Dragon and spend them on Tiger Cannon or a point-blank blast.'},

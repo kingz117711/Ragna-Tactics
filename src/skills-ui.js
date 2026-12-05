@@ -239,7 +239,7 @@ export function buildCards(job, activeOrChar = null) {
   const activeBuildId = typeof activeOrChar === 'string' ? activeOrChar : activeOrChar?.buildId || null;
   return `<div class="build-cards">${builds.map(build => {
     const known = (build.skills || []).filter(id => SKILLS[id]);
-    const leadActive = known.find(isActiveSkill);
+    const leadActive = known.find(id=>isActiveSkill(id)&&!isBuffSkill(id));
     const isCurrent = (activeBuildId && activeBuildId === build.id) || (leadActive && slots[0] === leadActive);
     const guide=playerBuildGuide(job,build);
     return `<div class="build-guide-card"><article class="build-card ${isCurrent ? 'is-selected' : ''}" data-build="${esc(build.id)}">

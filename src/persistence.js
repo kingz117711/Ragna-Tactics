@@ -1,5 +1,5 @@
 import {characterGearSlots,dualDaggersEquipped,OFFHAND_DAGGER_SLOT} from './data.js';
-import { COMBAT_NUMBER_REVISION, baselineMonsterMaxHp, BASE_TEMPO_REVISION, previousTempoBaseNeed } from './data.js';
+import { COMBAT_NUMBER_REVISION, combatNumberScaleFor, baselineMonsterMaxHp, BASE_TEMPO_REVISION, previousTempoBaseNeed } from './data.js';
 import {validHair,savedAppearance} from './wardrobe.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
 import {MINIBOSS_RESPAWN_SECONDS} from './field-respawn.js';
@@ -305,9 +305,9 @@ export function validateState(s) {
   const migrateSpeciesTuning = s.fieldBalanceVersion === 1;
   valid(s.regularCombatRevision === undefined || s.regularCombatRevision === REGULAR_COMBAT_REVISION);
   const migrateRegularCombat = s.regularCombatRevision === undefined;
-  valid(s.combatNumberRevision === undefined || s.combatNumberRevision === COMBAT_NUMBER_REVISION);
-  const migrateCombatNumbers = s.combatNumberRevision === undefined;
-  const hpForRevision = migrateCombatNumbers ? baselineMonsterMaxHp : monsterMaxHp;
+  valid(s.combatNumberRevision === undefined || s.combatNumberRevision === 1 || s.combatNumberRevision === COMBAT_NUMBER_REVISION);
+  const migrateCombatNumbers = s.combatNumberRevision !== COMBAT_NUMBER_REVISION;
+  const hpForRevision = enemy=>baselineMonsterMaxHp(enemy)*combatNumberScaleFor(s.combatNumberRevision);
   const monsterIds = new Set();
   for (const key of Object.keys(MAPS)) {
     if (['morroc','lair','payon',...EXPANSION_MAP_IDS].includes(key) && s.maps && !Object.hasOwn(s.maps, key)) continue;
@@ -413,7 +413,7 @@ export function validateState(s) {
         if (oldMax !== max) enemy.hp = Math.min(1, enemy.hp / oldMax) * max;
       }
       if (migrateCombatNumbers && enemy.hp > 0) {
-        const previous = baselineMonsterMaxHp(enemy);
+        const previous = hpForRevision(enemy);
         valid(finite(enemy.hp, 0, Math.max(10000, previous)));
         enemy.hp = Math.min(1, enemy.hp / previous) * monsterMaxHp(enemy);
       }

@@ -1,3 +1,4 @@
+import {learnedBuildPreset} from './build-guides.js';
 import {characterGearSlots,hasDaggerOffhandSlot,OFFHAND_DAGGER_SLOT,OFFHAND_DAGGER_LABEL,isDaggerGear,gearItemFor} from './data.js';
 import {wardrobeMarkup,mountWardrobe} from './wardrobe-ui.js';
 import {mountMapMusic} from './map-music-panel.js';
@@ -3407,15 +3408,18 @@ document.addEventListener('click', event => {
     if (build.classList.contains('build-card')) {
       const preset = buildsFor(c.job).find(b => b.id === build.dataset.build);
       if (preset) {
+        if(c.mapId||c.status==='down'){toast('Return to camp with a recovered adventurer to load a build.');return;}
         const match = classBuilds(c.job).find(b => b.id === preset.id) || classBuilds(c.job).find(b => b.style === preset.style);
         if (match && c.buildId !== match.id && !c.mapId && c.status !== 'down') {
           issue({ type: 'build', ids: [c.id], buildId: match.id }, { quiet: true });
         }
-        const learnedFromPreset = (preset.skills || []).filter(id => isActiveSkill(id) && learnedRank(c, id) > 0);
-        if (learnedFromPreset.length) {
-          issue({ type: 'skill-preset', ids: [c.id], skills: [...learnedFromPreset, ...activeSlots(c)] }, { quiet: true });
+        const loadout=learnedBuildPreset(c,preset);
+        if (loadout.active.length||loadout.buffs.length) {
+          issue({type:'skill-preset',ids:[c.id],skills:loadout.active},{quiet:true});
+          issue({type:'skill-buff-preset',ids:[c.id],buffs:loadout.buffs},{quiet:true});
+          if(loadout.buffs.length)issue({type:'skill-buff-toggle',ids:[c.id],value:true},{quiet:true});
         } else {
-          toast(`Learn an active skill from ${preset.name} at camp to load its combo.`);
+          toast(`Train a cast or buff from ${preset.name} at camp to load it.`);
         }
         if (modal.open && modal.dataset.page === 'skills') characterSkills(c); else renderWorkspace();
       }

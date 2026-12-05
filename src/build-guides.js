@@ -1,6 +1,6 @@
 // Player-facing recommendations for the real trainable kit. Skill names,
 // prerequisite ranks, and unlocks come from the gameplay catalog every time.
-import {classBuilds,SKILLS,canLearnSkill,isActiveSkill,isBuffSkill,skillUnlockLevel,skillCatalog,ACTIVE_SLOTS,BUFF_SLOTS} from './data.js';
+import {classBuilds,SKILLS,canLearnSkill,isActiveSkill,isBuffSkill,skillUnlockLevel,skillCatalog,learnedRank,ACTIVE_SLOTS,BUFF_SLOTS} from './data.js';
 import { PROGRESSION_WEAPONS, PROGRESSION_WEAPON_PRESET_FAMILIES } from './progression-weapons.js';
 import { PROGRESSION_SETS } from './progression-sets.js';
 
@@ -39,6 +39,8 @@ const advice={
   'rk-blade':['Sword','STR and AGI, then INT to improve Enchant Blade','Keep Enchant Blade active when basic-attacking. Wind Cutter handles crowds and Sonic Wave reaches enemies outside melee range.'],
   'rg-bastion':['Shield and a one-handed weapon','VIT and STR','Keep Prestige for sustained ordinary damage and Shield Press for interruptions. Do not stand in MVP warnings.'],
   'rg-lancer':['Spear','STR and DEX','Line up Cannon Spear to hit multiple enemies; Overbrand covers enemies around you. More damage than Shield, but spends more SP.'],
+  'gc-sustain':['Dagger or katar; use the weapon that fits your other chosen skills','AGI and STR first, then LUK','Keep Enchant Deadly Poison and Hallucination Walk active. Let basic attacks carry steady damage. Dark Claw opens a physical burst window; Cross Impact is the fallback spender.'],
+  'sura-asura':['Mace or knuckle','STR first; VIT for survival and INT for SP','Keep Fury active. Start MVP openings at high SP, then use Asura Strike before spending on Knuckle Arrow. Move out of dangerous warnings; save your burst for after them.'],
   'gc-ripper':['Katar','STR and AGI with LUK for crit','Land Rolling Cutter first, then spend its charges on Cross Ripper Slasher.'],
   'gc-wound':['Katar or dagger','STR and AGI','Use Dark Illusion to close the gap, Dark Claw to expose a target, and Hallucination Walk against ordinary incoming attacks.'],
   'sc-bow':['Bow','DEX and AGI','Use a ranged rotation led by Triangle Shot. Prefer targets you can keep at distance.'],
@@ -81,7 +83,7 @@ function gearProgression(build) {
   const set=PROGRESSION_SETS.find(v=>v.id===`progression_140_${role}`);
   return `${weapon?.name || 'Unarmed'} + ${set.name} (three pieces). Bosses and elites are the main source; normal mobs rarely drop pieces. Use fields with a recommended maximum of Lv. 85–109, 110–134, or 135+ for the three tiers.`;
 }
-export function playerBuildGuide(job,build) {
+function buildPlan(job,build) {
   const runtime=classBuilds(job).find(x=>x.id===build.id);
   // Older preparation presets list titles rather than IDs. Resolve titles
   // through this job's actual catalog, not an unscoped global name match.
@@ -89,13 +91,21 @@ export function playerBuildGuide(job,build) {
   const resolve=value=>SKILLS[value]?value:catalog.find(([,def])=>def.name===value)?.[0];
   const core=[...new Set((build.skills?.length?build.skills:runtime?.skillIds||[])
     .map(resolve).filter(id=>id&&canLearnSkill(job,id)))];
-  if(!core.length)return null;
   const setup=(runtime?.setup||[]).filter(id=>SKILLS[id]&&canLearnSkill(job,id));
+  return {runtime,core,setup,active:core.filter(id=>isActiveSkill(id)&&!isBuffSkill(id)),
+    buffSkills:[...new Set([...setup,...core.filter(isBuffSkill)])]};
+}
+export function learnedBuildPreset(c,build) {
+  const {active,buffSkills}=buildPlan(c.job,build);
+  const learned=id=>learnedRank(c,id)>0;
+  return {active:active.filter(learned).slice(0,ACTIVE_SLOTS),buffs:buffSkills.filter(learned).slice(0,BUFF_SLOTS)};
+}
+export function playerBuildGuide(job,build) {
+  const {runtime,core,setup,active,buffSkills}=buildPlan(job,build);
+  if(!core.length)return null;
   const [gear,stats,approach]=advice[build.id]||[];
   const weapons=[...new Set(core.flatMap(id=>SKILLS[id].renewal?.weapon||SKILLS[id].weapons||[]))];
   const titles=ids=>ids.map(id=>SKILLS[id].name);
-  const active=core.filter(id=>isActiveSkill(id)&&!isBuffSkill(id));
-  const buffSkills=[...new Set([...setup,...core.filter(isBuffSkill)])];
   return {
     gear:gear||(weapons.length?weapons.join(' / '):'Any compatible weapon that suits this job.'),
     gearProgression:gearProgression(runtime||build),
