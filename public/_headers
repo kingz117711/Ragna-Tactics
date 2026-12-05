@@ -26,3 +26,6 @@
 
 /map-music.json
   Cache-Control: no-store
+
+/assets/cosmetic-wardrobe/atlas-773b75376a3b64c64dd3.png
+  Access-Control-Allow-Origin: *
