@@ -6,7 +6,7 @@ const CHANNEL = 'ragna-tavern-roster-v1';
 // These are the exact detached body routes in the fixed seated bank.
 const seatedHairJobs=new Set(['novice','swordsman','mage','archer','acolyte','merchant','thief',
   'knight','priest','wizard','blacksmith','hunter','assassin']);
-const seatedBackAccessories=new Set(["sorcererCape","himmelmezSword","fourSoulDualSwords","twinEdge","samuraiTwinSword","dragonWing","wingsOfUriel","blueMoonLoliRuri","himmelmezSpear","bookOfSkulls"]);
+const seatedBackAccessories=new Set(["sorcererCape","himmelmezSword","fourSoulDualSwords","twinEdge","samuraiTwinSword","dragonWing","wingsOfUriel","blueMoonLoliRuri","himmelmezSpear","bookOfSkulls","archangelMovingWings"]);
 export function tavernRoster(characters,guestId=(_,i)=>'guest-'+(i+1)) {
   return (Array.isArray(characters) ? characters : []).slice(0, 64).map((record,i) => {
     const native=JOBS[record?.job]?.native, sex=record?.sex === 'f' ? 'f' : 'm';
@@ -123,7 +123,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
       iframe.setAttribute('sandbox','allow-scripts');
       iframe.referrerPolicy='no-referrer';
       iframe.inert=true;
-      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=8&costumeBatch=12';
+      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=8&costumeBatch=13';
       view.hidden=false;
       document.body.classList.add('tavern-map-open');
       slot.replaceChildren(iframe);exit.focus({preventScroll:true});
