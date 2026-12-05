@@ -1,3 +1,4 @@
+import {normalAttackFactor} from '../src/ordinary-card-effects.js';
 import {snapToFloor} from '../src/dungeon-navigation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -469,7 +470,9 @@ test('socketed duplicates can be stored, transferred and unsocketed independentl
   for (const c of [a,b]) assert.equal(act(c,'equip',{item:'iron'}), null);
   const atk = stats(a).atk;
   assert.equal(act(a,'socket',{card:'scorpion'}), null);
-  assert.equal(stats(a).atk, atk + 6); assert.equal(stats(b).atk, atk);
+  assert.equal(stats(a).atk,atk); assert.equal(stats(b).atk,atk);
+  assert.equal(normalAttackFactor(stats(a).ordinary,{race:'plant'}),1.2);
+  assert.equal(normalAttackFactor(stats(b).ordinary,{race:'plant'}),1);
   assert.equal(act(a,'equip',{item:'training'}), null);
   assert.equal(inv.socketed['iron/scorpion'], 1);
   assert.equal(act(b,'equip',{item:'iron',card:'scorpion'}), null);
@@ -711,10 +714,12 @@ test('equipment cards survive transfers and keep their effects on the worn insta
   const equip=id=>command(s,{type:'gear-equip',ids:[id],slot:'weapon',uid:'test_knife',item:'knife'});
   const socket=(id,card)=>command(s,{type:'gear-card',ids:[id],uid:'test_knife',card,index:0});
   assert.equal(equip(a.id),null); const atk=stats(a).atk;
-  assert.equal(socket(a.id,'scorpion'),null); assert.ok(stats(a).atk>atk);
+  assert.equal(socket(a.id,'scorpion'),null); assert.equal(stats(a).atk,atk);
+  assert.equal(normalAttackFactor(stats(a).ordinary,{race:'plant'}),1.2);
   assert.equal(command(s,{type:'gear-unequip',ids:[a.id],slot:'weapon'}),null);
   assert.deepEqual(decodeSave(encodeSave(s)).state.inventory.gearItems[0].cards,['scorpion']);
   assert.equal(equip(b.id),null); assert.deepEqual(b.gear.weapon.cards,['scorpion']);
+  assert.equal(normalAttackFactor(stats(b).ordinary,{race:'plant'}),1.2);
   assert.equal(socket(b.id,null),null); assert.equal(s.inventory.cards.scorpion,1);
 });
 

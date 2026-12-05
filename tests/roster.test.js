@@ -6,11 +6,13 @@ import { ATLAS_REGIONS, ATLAS_SIZE } from '../src/atlas.js';
 import { MAPS, MONSTERS, CARDS, PLACED_MONSTERS, PLACED_CARDS, AFFINITIES, GEAR_ITEMS, GEAR_SETS } from '../src/data.js';
 import { createGame, command, tick, stats, achievementState, canHealAllies } from '../src/sim.js';
 import { encodeSave, decodeSave } from '../src/persistence.js';
+import {FIELD_MVP_ENCOUNTERS} from '../src/field-mvp.js';
 import {cardForMonster} from '../src/field-card-expansion.js';
 import { Sprites } from '../src/sprites.js';
 
 const roster = JSON.parse(readFileSync('src/roster.json'));
 const index = JSON.parse(readFileSync('public/assets/index.json'));
+const obtainableSources=[...PLACED_MONSTERS,...Object.values(FIELD_MVP_ENCOUNTERS).map(e=>e.kind)];
 const live = ['zombie', 'skeleton', 'phreeoni', 'scorpion', 'peco', 'poring', 'fabre', 'willow', 'baphomet'];
 
 test('generated roster and documentation are current and retain candidate lists for 21 regional destinations', () => {
@@ -20,7 +22,7 @@ test('generated roster and documentation are current and retain candidate lists 
   assert.equal(Object.keys(MAPS).length, ATLAS_SIZE);
   assert.equal(Object.keys(roster.monsters).length, 47);
   assert.ok(Object.keys(roster.monsters).every(id=>MONSTERS[id]));
-  assert.equal(Object.keys(CARDS).length, 148);
+  assert.equal(Object.keys(CARDS).length, 154);
   const unplaced = ATLAS_REGIONS.flatMap(region => region.destinations).filter(map => Object.hasOwn(roster.destinations,map.id));
   assert.equal(unplaced.length, 21);
   assert.deepEqual(Object.keys(roster.destinations).sort(), unplaced.map(map => map.id).sort());
@@ -40,7 +42,7 @@ test('every staged monster has native art, a native illustrated card, affinity, 
   const mvpProvenance = JSON.parse(readFileSync('public/assets/dungeon-mobs/field-mvp-provenance.json'));
   const catalog = JSON.parse(readFileSync('public/assets/dungeon-mobs/catalog.json'));
   for (const [id, mob] of Object.entries(roster.monsters)) {
-    assert.equal(PLACED_CARDS.includes(id),PLACED_MONSTERS.some(monsterId=>cardForMonster(monsterId)===id),id);
+    assert.equal(PLACED_CARDS.includes(id),obtainableSources.some(monsterId=>cardForMonster(monsterId)===id),id);
     if (mob.role === 'mvp') {
       assert.ok(mvpProvenance.outputs[mob.sprite], id);
       assert.ok(mvpProvenance.sources[mob.sprite].spriteSha256, id);
@@ -76,7 +78,7 @@ test('every staged monster has native art, a native illustrated card, affinity, 
 
 test('adding staging data creates no new spawns and does not make the bestiary unattainable', () => {
   assert.ok(live.every(id=>PLACED_MONSTERS.includes(id)));
-  assert.deepEqual(PLACED_CARDS,[...new Set(PLACED_MONSTERS.map(cardForMonster))].filter(id=>CARDS[id]?.art));
+  assert.deepEqual(PLACED_CARDS,[...new Set(obtainableSources.map(cardForMonster))].filter(id=>CARDS[id]?.art));
   const s = createGame();
   assert.deepEqual([...new Set(Object.values(s.maps).flatMap(map => map.monsters.map(mob => mob.kind)))].sort(), [...PLACED_MONSTERS].sort());
   s.collection.monsters = Object.fromEntries(Object.keys(roster.monsters).map(id => [id, 100]));

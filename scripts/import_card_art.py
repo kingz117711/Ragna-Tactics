@@ -44,7 +44,7 @@ CARDS_SOURCE = {
 }
 
 # Explicit native illustration mappings for the staged monster roster.
-CARDS_SOURCE.update(json.loads((ROOT / 'scripts/roster-card-sources.json').read_text()))
+CARDS_SOURCE.update(json.loads((ROOT / 'scripts/roster-card-sources.json').read_text(encoding='utf-8')))
 
 # Genuine RO 24x24 icons for consumables, refinement ores, and monster drops
 SUPPLY_ICONS = {

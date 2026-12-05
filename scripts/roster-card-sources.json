@@ -959,5 +959,41 @@
     "ko": "스케골트.bmp",
     "dir": "cardbmp",
     "indexed": true
+  },
+  "baphomet": {
+    "roId": 4147,
+    "ko": "바포메트카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "drake": {
+    "roId": 4137,
+    "ko": "드레이크카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "eremesMvp": {
+    "roId": 4359,
+    "ko": "어쌔신크로스카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "gloomUnderNight": {
+    "roId": 4408,
+    "ko": "글룸언더나이트카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "ifrit": {
+    "roId": 4430,
+    "ko": "이프리트카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
+  },
+  "thanatos": {
+    "roId": 4399,
+    "ko": "타나토스의기억카드.bmp",
+    "dir": "cardbmp",
+    "indexed": true
   }
 }
