@@ -38,6 +38,8 @@
     <p role="status" data-release-message></p>
     <button class="primary" type="button" data-release-apply>Save &amp; reload</button>
     <button type="button" data-release-later>Later</button>
+    <button type="button" data-release-export hidden>Download backup</button>
+    <button type="button" data-release-reload-local hidden>Reload from browser save</button>
   </aside>
   <div id="loading" class="loading login-loading">
     <div class="login-loading-slip">
@@ -95,7 +97,6 @@
         <span id="save-dot" class="status-dot"></span>
         <span id="save-status" class="save-status-text">Saved on this device</span>
         <span id="save-countdown" class="save-countdown" title="Next automatic save (every minute). Orders and leaving the tab also save immediately."></span>
-        <button id="save-button" type="button" title="Save now" aria-label="Save now">↻</button>
       </div>
       <span class="currency" title="Personal Purse">
         <span class="coin">Z</span>

@@ -757,8 +757,10 @@ export function encodeSave(state, now = Date.now()) {
     [id,{...m,monsters:m.monsters.map(packAreaMob)}]));
   return JSON.stringify({ format: 'ragna-tactics', version: VERSION, savedAt: now, state: { ...state, maps, effects: [] } });
 }
+export const MAX_SAVE_CHARACTERS = 2_000_000;
+export const isSaveStorageQuotaError = error => error?.name === 'QuotaExceededError' || error?.name === 'NS_ERROR_DOM_QUOTA_REACHED';
 export function decodeSave(raw, now = Date.now(), { fieldMvpGate } = {}) {
-  valid(typeof raw === 'string' && raw.length <= 2_000_000);
+  valid(typeof raw === 'string' && raw.length <= MAX_SAVE_CHARACTERS);
   const envelope = JSON.parse(raw);
   valid(envelope.format === 'ragna-tactics' && envelope.version === VERSION && finite(envelope.savedAt, 0, 1e15));
   if(envelope.state?.maps&&typeof envelope.state.maps==='object'){
@@ -795,6 +797,6 @@ export function saveGame(storage, state, now = Date.now(), keys = null) {
   // Never mark an unreadable checkpoint as saved or displace the recoverable pair.
   decodeSave(snapshot, now);
   const previous = storage.getItem(saveKey);
-  if (previous) { try { decodeSave(previous, now); storage.setItem(backupKey, previous); } catch { /* Do not overwrite a good backup with corrupt data. */ } }
   storage.setItem(saveKey, snapshot);
+  if (previous) { try { decodeSave(previous, now); storage.setItem(backupKey, previous); } catch { /* Keep the existing backup if it cannot safely be replaced. */ } }
 }

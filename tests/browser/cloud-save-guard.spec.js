@@ -50,8 +50,13 @@ test('older cloud responses cannot dismiss a newer progress warning; latest ack 
   expect(native.type()).toBe('beforeunload');
   await native.dismiss();
   const newResponse=page.waitForResponse(r=>r.url().endsWith('/api/saves/1')&&r.request().method()==='PUT');
-  await page.locator('#save-button').click();
+  await expect(page.locator('#save-button')).toHaveCount(0);
+  await page.locator('#settings-button').click();
+  await expect(page.getByRole('button',{name:'Save now',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Leave game',exact:true}).click();
+  await page.getByRole('button',{name:'Save & leave',exact:true}).click();
   expect((await newResponse).ok()).toBe(true);
+  await expect(page.locator('#login-screen')).toBeVisible();
   await expect.poll(()=>warned(page)).toBe(false);
   expect(initial[0].state.bounties).toEqual([]);
   expect(initial[1].state.bounties.at(0).id).toBe('harvest');
@@ -93,7 +98,11 @@ test('confirmed compressed saves clear the unsynced warning and preserve progres
   await acceptHunt(page);
   expect(await warned(page)).toBe(true);
   const response = page.waitForResponse(r => r.url().endsWith('/api/saves/1') && r.request().method() === 'PUT');
-  await page.locator('#save-button').click();
+  await expect(page.locator('#save-button')).toHaveCount(0);
+  await page.locator('#settings-button').click();
+  await expect(page.getByRole('button',{name:'Save now',exact:true})).toHaveCount(0);
+  await page.getByRole('button',{name:'Leave game',exact:true}).click();
+  await page.getByRole('button',{name:'Save & leave',exact:true}).click();
   expect((await response).ok()).toBe(true);
   await expect.poll(() => warned(page)).toBe(false);
   expect(accepted[1].state.bounties.at(0).id).toBe('harvest');

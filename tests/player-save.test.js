@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {pickPlayerSave,saveEnvelopeTime,checkpointDiverged,rememberCloudCheckpoint} from '../src/player-save.js';
+import { pickPlayerSave,saveEnvelopeTime,checkpointDiverged,rememberCloudCheckpoint,holdUnconfirmedExit,unconfirmedExitHeld,retainUnconfirmedLocal,reconcileUnconfirmedExit } from '../src/player-save.js';
 import {createGame} from '../src/sim.js';
 import {saveKeysFor,encodeSave} from '../src/persistence.js';
 import {accountCacheRealm} from '../src/account-config.js';
@@ -94,4 +94,30 @@ test('restart cannot adopt a different cloud revision over newer divergent local
   assert.equal(storage.getItem(keys.saveKey),localRaw);
   storage.setItem(keys.saveKey,encodeSave(cloud,12_000));
   assert.equal(checkpointDiverged(storage,{keys},cloudRaw,101,13_000),false,'same progress differs only by timestamp');
+});
+
+test('an unconfirmed browser checkpoint survives a newer-timestamp cloud save and another slot', () => {
+  const first=createGame(42), remote=createGame(43);
+  first.characters[0].name='Browser Progress'; first.inventory.zeny=9999;
+  remote.characters[0].name='Old Cloud'; remote.inventory.zeny=500;
+  const map=new Map(), storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:k=>map.delete(k)};
+  const name='save-pilot',realm='https://api.example.invalid';
+  const {keys}=pickPlayerSave(storage,name,null,1,false,realm);
+  // Model a pagehide checkpoint or another local disk snapshot with a later
+  // timestamp. Hold eligibility is scoped, not tied to that timestamp.
+  const earlier=encodeSave(remote,100), retained=encodeSave(first,101), staleCloud=encodeSave(remote,200);
+  storage.setItem(keys.saveKey,earlier); storage.setItem(keys.backupKey,retained);
+  assert.equal(holdUnconfirmedExit(storage,keys),true);
+  const picked=pickPlayerSave(storage,name,{1:{savedAt:200},2:{savedAt:210}},1,false,realm);
+  assert.deepEqual(picked.keys,keys);
+  assert.notEqual(pickPlayerSave(storage,name,{1:{savedAt:200},2:{savedAt:210}},1,false,'other-realm').slot,1);
+  assert.equal(retainUnconfirmedLocal(storage,keys,220),true);
+  assert.equal(storage.getItem(keys.saveKey),retained);
+  assert.equal(storage.getItem(keys.backupKey),retained);
+  assert.equal(reconcileUnconfirmedExit(storage,keys,staleCloud,220),true);
+  assert.equal(storage.getItem(keys.saveKey),retained);
+  assert.equal(unconfirmedExitHeld(storage,keys),true);
+  assert.equal(reconcileUnconfirmedExit(storage,keys,encodeSave(first,205),220),false);
+  assert.equal(unconfirmedExitHeld(storage,keys),false);
+  assert.equal(storage.getItem(keys.saveKey),retained);
 });
