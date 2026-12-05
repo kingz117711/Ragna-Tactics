@@ -1,8 +1,8 @@
-import {HAIRSTYLES,DYES,ORIGINAL_HAIR,FREE_ACCESSORIES,accessoryAppearance,accessoryLayerIds,hairAppearance,hairLayerId,supportsWardrobe,supportsWardrobeAccessories} from './wardrobe.js';
+import {hairStylesFor,hairDyesFor,ORIGINAL_HAIR,FREE_ACCESSORIES,accessoryAppearance,accessoryLayerIds,hairAppearance,hairLayerId,supportsWardrobe,supportsWardrobeAccessories} from './wardrobe.js';
 import {OUTFIT_DYES,outfitDye,supportsOutfitDye,loadOutfitDyes} from './outfit-dyes.js';
 const text = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const opts = (list,label)=>list.map((v,i)=>'<option value="'+text(v)+'">'+text(label(v,i))+'</option>').join('');
-const HAIR_COLOURS=['Original colour','Honey Blonde','Dusty Mauve','Chestnut','Leaf Green','Periwinkle','Pearl','Cocoa','Original colour'];
+const HAIR_COLOURS=['Original colour','Honey Blonde','Dusty Mauve','Chestnut','Leaf Green','Periwinkle','Pearl','Cocoa','Coral'];
 export function wardrobeMarkup(characters) {
  return '<div id="camp-wardrobe" class="camp-wardrobe"><p class="wardrobe-intro">Try a new look on any adventurer. Hair, outfit dyes and fitted accessories are free and never change combat stats.</p>'+
   '<div class="wardrobe-layout"><div class="wardrobe-stage"><strong data-look-name></strong>'+
@@ -12,8 +12,8 @@ export function wardrobeMarkup(characters) {
   '<button type="button" data-turn="1" aria-label="Turn character right">&rsaquo;</button></div></div>'+
   '<div class="wardrobe-options"><label>Adventurer<select data-look-character>'+opts(characters.map(c=>c.id),id=>characters.find(c=>c.id===id).name)+'</select></label>'+
   '<fieldset data-look-fields><legend>Hair</legend><div class="wardrobe-fields">'+
-  '<label>Hairstyle<select data-hair-style>'+opts(HAIRSTYLES,(v,i)=>i===0?'Original style':'Style '+(i+1))+'</select></label>'+
-  '<label>Dye<select data-hair-dye>'+opts(DYES,v=>HAIR_COLOURS[v]).replace('<option value="8">','<option value="8" hidden>')+'</select></label>'+
+  '<label>Hairstyle<select data-hair-style></select></label>'+
+  '<label>Dye<select data-hair-dye></select></label>'+
   '</div></fieldset><fieldset data-outfit-fields hidden><legend>Outfit <small>Free</small></legend><div class="wardrobe-fields">'+
   '<label>Outfit dye<select data-outfit-dye>'+opts(OUTFIT_DYES.map(([id])=>id),id=>OUTFIT_DYES.find(row=>row[0]===id)[1])+'</select></label>'+
   '</div></fieldset><fieldset data-look-accessories><legend>Accessories <small>Free</small></legend><div class="wardrobe-fields">'+
@@ -65,12 +65,23 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
    retry.hidden=false;
   }
  }
+ function refreshHairDyes(preferred=Number(dye.value)){
+  const choices=hairDyesFor(nativeFor(c.job),c.sex,Number(style.value));
+  const exact=Number.isInteger(preferred)&&preferred>=0&&preferred<HAIR_COLOURS.length;
+  dye.innerHTML=opts(choices,v=>HAIR_COLOURS[v]??'Colour '+v);
+  // A previously saved duplicate palette still retains its stable numeric ID.
+  if(exact&&!choices.includes(preferred))dye.innerHTML+='<option value="'+preferred+'" hidden>'+text(HAIR_COLOURS[preferred])+'</option>';
+  dye.value=String(exact?preferred:choices[0]);
+ }
  function selectCharacter(){
   c=characters.find(u=>u.id===roster.value)??characters[0];
   if(!c)return;
   supported=supportsWardrobe(nativeFor(c.job));
   const current=hairAppearance(c.appearance);
-  style.value=current.hairStyle;dye.value=current.hairDye;
+  const styles=hairStylesFor(nativeFor(c.job),c.sex);
+  style.innerHTML=opts(styles,id=>id===ORIGINAL_HAIR.hairStyle?'Original style':'Style '+id);
+  style.value=String(styles.includes(current.hairStyle)?current.hairStyle:styles[0]);
+  refreshHairDyes(current.hairDye);
   const job=nativeFor(c.job), canDye=supportsOutfitDye(job);
   get('[data-outfit-fields]').hidden=!canDye;
   outfit.disabled=!canDye;outfit.value=String(outfitDye(c.appearance,job));
@@ -85,11 +96,12 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
  roster.onchange=selectCharacter;
  retry.onclick=()=>void load();
  outfit.onchange=()=>void load();
- for(const field of [style,dye,...pieces])field.onchange=()=>void load();
+ style.onchange=()=>{refreshHairDyes();void load();};
+ for(const field of [dye,...pieces])field.onchange=()=>void load();
  for(const btn of root.querySelectorAll('[data-turn]'))btn.onclick=()=>{direction=(direction+Number(btn.dataset.turn)+8)%8;dirty=true;};
  get('[data-pose]').onchange=e=>{stance=e.target.value;time=performance.now();dirty=true;};
  get('[data-look-reset]').onclick=()=>{
-  style.value=ORIGINAL_HAIR.hairStyle;dye.value=ORIGINAL_HAIR.hairDye;outfit.value='0';
+  style.value=ORIGINAL_HAIR.hairStyle;refreshHairDyes(ORIGINAL_HAIR.hairDye);outfit.value='0';
   for(const select of pieces)select.value='none';
   void load();
  };

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createGame,command,stats} from '../src/sim.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
 import {savedProgressKey} from '../src/cloud-save-progress.js';
-import {supportsWardrobe,supportsWardrobeAccessories} from '../src/wardrobe.js';
+import {FREE_ACCESSORIES,supportsWardrobe,supportsWardrobeAccessories} from '../src/wardrobe.js';
 import {expandedWardrobeLayer} from '../src/expanded-wardrobe.js';
 import proof from '../src/wardrobe-expanded.json' with {type:'json'};
 import {readFileSync} from 'node:fs';
@@ -101,4 +101,30 @@ test('free accessories save, clear, and never change money, gear or stats',()=>{
  assert.equal(c.appearance,undefined);
  c.job='runeKnight';
  assert.match(change(s,c,{hairStyle:2,hairDye:0,accessories:{Head:'halo'}}),/not fitted/);
+});
+
+test('optional donor accessories retain their hashes, fit the supported slots, and stay cosmetic',()=>{
+ const read=path=>readFileSync(new URL('../public/assets/cosmetic-wardrobe/'+path,import.meta.url));
+ const core=JSON.parse(read('catalog.json')).assets, extra=JSON.parse(read('extra-accessories-v1.json')).assets;
+ assert.equal(Object.keys(extra).length,86);
+ assert.deepEqual(Object.values(FREE_ACCESSORIES).map(x=>Object.keys(x).length),[12,12,10,16]);
+ const all={...core,...extra}, verified=new Set();
+ const state=createGame(22),c=state.characters[0],before=stats(c);
+ for(const [slot,items] of Object.entries(FREE_ACCESSORIES))for(const id of Object.keys(items)){
+  for(const sex of ['m','f']){
+   const key='piece-'+id+'-'+sex, rec=all[key];
+   assert.ok(rec,key);
+   for(const kind of ['meta','image']){
+    if(!verified.has(rec[kind])){
+     const raw=read(rec[kind]);
+     assert.equal(raw.length,rec[kind+'Bytes']);
+     assert.equal(createHash('sha256').update(raw).digest('hex'),rec[kind+'Sha256']);
+     verified.add(rec[kind]);
+    }
+   }
+  }
+  assert.equal(change(state,c,{hairStyle:2,hairDye:0,accessories:{[slot]:id}}),null);
+  assert.deepEqual(c.appearance.accessories,{[slot]:id});
+ }
+ assert.deepEqual(stats(c),before);
 });
