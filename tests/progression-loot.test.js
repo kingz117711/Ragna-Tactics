@@ -76,3 +76,22 @@ test('late dedicated expedition boss guarantees one tier item on its first clear
   assert.equal(s.maps[mapId].bossDefeated,true);
   assert.deepEqual(dropItems(s).map(g=>GEAR_ITEMS[g.itemId].equipLevel),[140]);
 });
+test('merchant sell ceiling is inclusive at exactly Lv. 80 and rejects imported higher gear too',()=>{
+  const s=createGame(81),c=s.characters[0],item='staff_of_destruction_2000';
+  Object.assign(c,{job:'wizard',level:79});s.inventory.zeny=1e6;
+  assert.equal(GEAR_ITEMS[item].equipLevel,80);
+  assert.ok(GEAR_SHOP.includes(item));
+  assert.match(command(s,{type:'gear-buy',id:c.id,item}),/can equip/);
+  assert.equal(s.inventory.zeny,1e6);
+  c.level=80;
+  assert.equal(command(s,{type:'gear-buy',id:c.id,item}),null);
+  const balance=s.inventory.zeny;
+  c.level=150;
+  const high=Object.keys(GEAR_ITEMS).filter(id=>(GEAR_ITEMS[id].equipLevel||0)>80);
+  assert.ok(high.some(id=>!id.startsWith('progression_')));
+  for(const item of high){
+    assert.ok(!GEAR_SHOP.includes(item),item);
+    assert.match(command(s,{type:'gear-buy',id:c.id,item}),/drops in combat/,item);
+  }
+  assert.equal(s.inventory.zeny,balance);
+});
