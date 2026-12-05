@@ -3,19 +3,19 @@ import assert from 'node:assert/strict';
 import {COSTUME_COLLECTION as list,costumeById as pick,costumeReference,costumeSlotText,accessoryPose} from '../src/costume-collection.js';
 import {FREE_ACCESSORIES} from '../src/wardrobe.js';
 import {wardrobeMarkup} from '../src/wardrobe-ui.js';
-test('all 52 explicitly selected references are unique and have legal slots',()=>{
+test('all 52 explicitly selected references are unique and have one legal slot',()=>{
  assert.equal(list.length,52);
  assert.equal(new Set(list.map(x=>x.id)).size,52);
- assert.ok(list.every(x=>x.slots.every(s=>s in FREE_ACCESSORIES)));
+ assert.ok(list.every(x=>x.slots.length===1&&x.slots[0] in FREE_ACCESSORIES));
 });
-test('corrected slots include secondary occupancy and separate garment effects',()=>{
- assert.equal(costumeSlotText(pick(31205)),'Head + Face');
- assert.deepEqual(pick(31118).slots,['Face','Mouth']);
+test('multi-position source costumes use one primary Tactics slot',()=>{
+ assert.equal(costumeSlotText(pick(31205)),'Head');
+ assert.deepEqual(pick(31118).slots,['Face']);
  assert.deepEqual(pick(410363).slots,['Face']);
  assert.deepEqual(pick(410201).slots,['Back']);
  assert.deepEqual(pick(31978).slots,['Head']);
- assert.deepEqual(pick(440018).slots,['Head','Face','Mouth']);
- assert.deepEqual(pick(19598).slots,['Head','Face']);
+ assert.deepEqual(pick(440018).slots,['Head']);
+ assert.deepEqual(pick(19598).slots,['Head']);
  assert.deepEqual(pick(420152).slots,['Mouth']);
  assert.deepEqual(pick(480469).slots,['Mouth']);
 });
