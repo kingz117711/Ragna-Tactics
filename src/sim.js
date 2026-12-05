@@ -1,3 +1,4 @@
+import {applyAlbumCommand, characterAlbumBonuses, syncCardAlbum} from './card-album.js';
 import {approvedPronteraFx,PRONTERA_FX_WINDOW} from './prontera-fx-selections.js';
 import renewalFieldFx from './renewal-blender-fx-catalog.json' with {type:'json'};
 import {supportTimed,setSupportTimed,tickSupportTimed,absorbPraefatio,TARGET_AOE_SUPPORT,DIRECT_MAGIC_SUPPORT,BATTLE_PRIEST_BUILDS} from './support-ro-skills.js';
@@ -199,7 +200,7 @@ function cardComboBonus(c) {
 export function stats(c) {
   const job = JOBS[c.job], item = EQUIPMENT[c.equipment] || EQUIPMENT.training;
   const pet = petBonus(c.pet);
-  const combo = cardComboBonus(c);
+  const combo = cardComboBonus(c), album=characterAlbumBonuses(c);
   const gear = Object.entries(c.gear || {}).filter(([slot])=>slot!==OFFHAND_DAGGER_SLOT||dualDaggersEquipped(c))
     .map(([slot,instance])=>({slot,instance,item:itemOfInstance(instance)})).filter(entry=>entry.item);
   const weaponEntry = c.gear?.weapon ? itemOfInstance(c.gear.weapon) : null;
@@ -270,7 +271,7 @@ export function stats(c) {
 
   // RO Attack Speed (ASPD): 200 - interval * 50, capped at MAX_ASPD = 192 (0.16s / 6.25 hits/s).
   const baseAspd = 200 - job.interval * 50;
-  const speedPct = affix('speed') / 100 + passive.speed + setBonus('speed') / 100;
+  const speedPct = affix('speed') / 100 + passive.speed + (setBonus('speed') + album.speed) / 100;
   const rawAspd = baseAspd + totalAgi * 0.28 + totalDex * 0.07;
   const aspdExact = Math.min(MAX_ASPD, 200 - (200 - rawAspd) * Math.max(0.25, 1 - speedPct));
   const aspd = Math.min(MAX_ASPD, Math.round(aspdExact));
@@ -291,7 +292,7 @@ export function stats(c) {
     ? totalDex * 2 + Math.floor(totalStr / 5) + Math.floor(totalLuk / 3) + Math.floor(roDex / 10) ** 2
     : totalStr * 2 + Math.floor(totalDex / 5) + Math.floor(totalLuk / 3) + Math.floor(roStr / 10) ** 2;
   const statusAtk = job.atk + (c.level - 1) * 2 + statusAtkDelta + passive.atk;
-  const equipAtk = item.atk + 2 * (c.refine || 0) + gearAtk + setBonus('atk') + scaledCardEffect(CARDS[c.card]?.atk,c.cardStars);
+  const equipAtk = item.atk + 2 * (c.refine || 0) + gearAtk + setBonus('atk') + album.atk + scaledCardEffect(CARDS[c.card]?.atk,c.cardStars);
   const astral=RENEWAL_BATTLE_STATE.get(c), astralStance=astral?.mapId===c.mapId?astral.stance:null;
   const solar = astralStance?.name === 'solar' ? 0.035 + 0.015 * astralStance.rank : 0;
   const atk = Math.round((statusAtk + equipAtk) * (1 + (c.buffAtk || 0) + solar) * (1 + setBonus('atkPct') / 100));
@@ -299,15 +300,15 @@ export function stats(c) {
   // RO Status MATK + Equip MATK.
   const statusMatkDelta = Math.floor(totalInt * 2 + Math.floor(totalInt / 2) + Math.floor(totalDex / 5) + Math.floor(totalLuk / 3) + Math.floor(roInt / 10) ** 2);
   const statusMatk = job.atk + (c.level - 1) * 2 + statusMatkDelta + passive.matk;
-  const equipMatk = (item.matk || 0) + gearMatk + setBonus('matk');
+  const equipMatk = (item.matk || 0) + gearMatk + setBonus('matk') + album.matk;
   const matk = Math.round((statusMatk + equipMatk) * (1 + setBonus('matkPct') / 100));
 
   // RO Soft DEF + Hard DEF & Soft MDEF + Hard MDEF.
   const softDef = job.def + Math.floor((c.level - 1) / 3) + Math.floor(totalVit / 2) + passive.def;
-  const hardDef = item.def + (c.refine || 0) + gearDef + setBonus('def') + scaledCardEffect(CARDS[c.card]?.def,c.cardStars);
+  const hardDef = item.def + (c.refine || 0) + gearDef + setBonus('def') + album.guard + scaledCardEffect(CARDS[c.card]?.def,c.cardStars);
   const def = Math.round((softDef + hardDef) * (1 + setBonus('defPct') / 100) * (unlimitFactor(c)>0?.7:1));
   const softMdef = totalInt + Math.floor(totalVit / 5) + Math.floor(totalDex / 5);
-  const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef') + (cardSignature.mdef || 0);
+  const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef') + (cardSignature.mdef || 0) + album.guard;
   const mdef = softMdef + hardMdef;
 
   const baseHp = Math.round((job.hp + (c.level - 1) * 14 + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + setBonus('hpPct') / 100));
@@ -328,7 +329,7 @@ export function stats(c) {
     crit,
     criticalHitMultiplier:1.5 * (1 + setBonus('critDamagePct') / 100),
     skillCritChance:setBonus('skillCritPct') / 100,
-    magicDamageMultiplier:1 + setBonus('magicDamagePct') / 100,
+    magicDamageMultiplier:1 + (setBonus('magicDamagePct') + album.magic) / 100,
     regen:0.9 + totalInt * 0.03 + passive.regen + setBonus('hpRegen') * 0.01 + setBonus('spRegen') * 0.02 + (cardSignature.spRegen || 0),
     // On-field HP recovery. There was none: a character on a field could only be
     // healed by a potion or a party healer, so a solo adventurer's HP only ever
@@ -337,7 +338,7 @@ export function stats(c) {
     // AND-EVIDENCE.md for the measured before/after.
     hpRegen:Math.max(1.2, Math.round(baseHp * FIELD_HP_REGEN_PER_SECOND * 100) / 100) + (cardSignature.hpRegen || 0),
     skillPower:learnedSkillPower(c),
-    healingMultiplier:1 + setBonus('healPct') / 100,
+    healingMultiplier:1 + (setBonus('healPct') + album.healing) / 100,
     hp:baseHp,
     // Raw formula inputs versus character-sheet attack in actual damage units.
     atk, def, matk, mdef,
@@ -795,8 +796,13 @@ export function advanceExpeditionGoals(s) {
   return step;
 }
 export function command(s, cmd) {
-  const result = applyCommand(s, cmd);
-  if (result === null) advanceExpeditionGoals(s);
+  syncCardAlbum(s);
+  const isAlbum=['album-deposit','album-withdraw','album-assign','album-unassign','album-deploy'].includes(cmd.type);
+  const result = isAlbum ? applyAlbumCommand(s, cmd) : applyCommand(s, cmd);
+  if (result === null) {
+    syncCardAlbum(s);
+    advanceExpeditionGoals(s);
+  }
   return result;
 }
 // Merchant price. The client price is the base, but dozens of endgame pieces are listed
@@ -4039,6 +4045,7 @@ function suspendBossExpeditions(s) {
   for (const [id, map] of Object.entries(MAPS)) if (map.boss) suspendDedicatedBoss(s, id);
 }
 export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, effects = true, idleMaps = null } = {}) {
+  syncCardAlbum(s);
   const suspendCombat = offline || activeTabCatchup;
   prepareFieldMvpRollout(s, suspendCombat);
   prepareFieldMvps(s, suspendCombat);

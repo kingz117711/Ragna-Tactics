@@ -1,3 +1,4 @@
+import {cardAlbumMarkup} from './card-album-ui.js';
 import {cardStarLabel, cardUpgradeQuote, looseCardStacks} from './card-stars.js';
 import {cardEffectLines} from './card-tuning.js';
 import {learnedBuildPreset} from './build-guides.js';
@@ -1132,7 +1133,7 @@ function visibleMonsterIds(records) {
 }
 
 // Discover remains a progress ledger. The separate Index is read-only reference.
-let codexMode = 'discover';
+let codexMode = 'discover', cardAlbumTab='deposits';
 const codexIndexView = {query:'', group:'all', page:0};
 function collectionBook(opts) {
   if (opts !== true) { codexSection = 'all'; codexMode = 'discover'; }
@@ -1140,11 +1141,16 @@ function collectionBook(opts) {
   const records = state.collection;
   const modeSwitch = `<div class="codex-mode-switch" role="group" aria-label="Codex view">
     <button type="button" data-codex-mode="discover" aria-pressed="${codexMode==='discover'}">Discover</button>
-    <button type="button" data-codex-mode="index" aria-pressed="${codexMode==='index'}">Index</button></div>`;
+    <button type="button" data-codex-mode="index" aria-pressed="${codexMode==='index'}">Index</button>
+    <button type="button" data-codex-mode="album" aria-pressed="${codexMode==='album'}">Card Album</button></div>`;
   const showCodex = content => showModal('Collection book', `<div class="codex-shell">
     <div class="hub-lead-banner"><p>Discoveries record your adventures. Use the Index to look up any item or card without unlocking it.</p></div>
     ${modeSwitch}<div class="codex-view">${content}</div>
   </div>`, 'GUILD CODEX', {hub:'book'});
+  if (codexMode === 'album') {
+    showCodex(cardAlbumMarkup(state,cardAlbumTab,esc)+modalError);
+    return;
+  }
   if (codexMode === 'index') {
     showCodex(codexIndexMarkup(records,codexIndexView));
     mountCodexIndex($('codex-index'), records, codexIndexView);
@@ -1161,7 +1167,7 @@ function collectionBook(opts) {
   const kpis = `<div class="codex-kpi-grid">
     <div class="hub-kpi-card is-zeny"><small>Trophies Claimed</small><strong>${claimedCount} / ${allAch.length}</strong><div class="progress"><i style="width:${Math.round(claimedCount / Math.max(1, allAch.length) * 100)}%"></i></div></div>
     <div class="hub-kpi-card is-accent"><small>Bestiary Recorded</small><strong>${seenMonsters} / ${PLACED_MONSTERS.length}</strong><div class="progress"><i style="width:${Math.round(seenMonsters / PLACED_MONSTERS.length * 100)}%"></i></div></div>
-    <div class="hub-kpi-card is-accent"><small>Card Album</small><strong>${foundCards} / ${PLACED_CARDS.length}</strong><div class="progress"><i style="width:${Math.round(foundCards / PLACED_CARDS.length * 100)}%"></i></div></div>
+    <div class="hub-kpi-card is-accent"><small>Cards Discovered</small><strong>${foundCards} / ${PLACED_CARDS.length}</strong><div class="progress"><i style="width:${Math.round(foundCards / PLACED_CARDS.length * 100)}%"></i></div></div>
     <div class="hub-kpi-card"><small>Equipment Discovered</small><strong>${foundGear} / ${totalGear}</strong><div class="progress"><i style="width:${Math.round(foundGear / Math.max(1, totalGear) * 100)}%"></i></div></div>
   </div>`;
 
@@ -3470,6 +3476,25 @@ document.addEventListener('click', event => {
     codexMode = codexModeBtn.dataset.codexMode;
     collectionBook(true);
     modal.querySelector('[data-codex-mode][aria-pressed="true"]')?.focus({preventScroll:true});
+    return;
+  }
+  const albumTabBtn = event.target.closest('[data-album-tab]');
+  if (albumTabBtn && codexMode==='album') {
+    cardAlbumTab=albumTabBtn.dataset.albumTab; collectionBook(true);
+    modal.querySelector('[data-album-tab][aria-pressed="true"]')?.focus({preventScroll:true});
+    return;
+  }
+  const albumAction = event.target.closest('[data-album-action]');
+  if (albumAction && codexMode==='album') {
+    const {albumAction:type,card,deck,party}=albumAction.dataset, line=albumAction.closest('[data-album-line]');
+    const stars=Number(line?.querySelector('[data-album-rank]')?.value ?? -1);
+    const partyId=party || line?.querySelector('[data-album-party]')?.value;
+    const scroll=modal.scrollTop, bodyScroll=$('modal-body').scrollTop;
+    if (issue({type:'album-'+type,card,deckId:deck||null,stars,partyId},{quiet:true})) {
+      collectionBook(true);
+      modal.querySelector('[data-album-heading]')?.focus({preventScroll:true});
+      modal.scrollTop=scroll; $('modal-body').scrollTop=bodyScroll;
+    }
     return;
   }
   const codexTabBtn = event.target.closest('[data-codex-tab]');
