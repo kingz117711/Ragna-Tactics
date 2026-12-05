@@ -1,5 +1,5 @@
 import {JOBS} from './data.js';
-import {supportsHairVariant, hairAppearance} from './wardrobe.js';
+import {supportsHairVariant, hairAppearance, accessoryAppearance} from './wardrobe.js';
 import {outfitDye} from './outfit-dyes.js';
 
 const CHANNEL = 'ragna-tavern-roster-v1';
@@ -13,6 +13,9 @@ export function tavernRoster(characters,guestId=(_,i)=>'guest-'+(i+1)) {
     const hair=hairAppearance(record?.appearance);
     const seatedHair=seatedHairJobs.has(record?.job)&&(hair.hairStyle!==2||hair.hairDye!==0)
       && supportsHairVariant(native,sex,hair.hairStyle,hair.hairDye);
+    const accessories=seatedHairJobs.has(record?.job)
+      ? Object.entries(accessoryAppearance(record?.appearance)).filter(([slot,id])=>slot!=='Back'||id==='sorcererCape').map(([,id])=>id)
+      : [];
     return {
       id: guestId(record,i),
       name:String(record?.name ?? 'Adventurer').slice(0,64),
@@ -20,6 +23,7 @@ export function tavernRoster(characters,guestId=(_,i)=>'guest-'+(i+1)) {
       sex,
       // Send validated IDs, not appearance, equipment, or save data.
       ...(seatedHair?hair:{}),
+      ...(accessories.length?{accessories}:{}),
       ...(dye?{outfitDye:dye}:{}),
     };
   });
@@ -118,7 +122,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
       iframe.setAttribute('sandbox','allow-scripts');
       iframe.referrerPolicy='no-referrer';
       iframe.inert=true;
-      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=6';
+      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=7';
       view.hidden=false;
       document.body.classList.add('tavern-map-open');
       slot.replaceChildren(iframe);exit.focus({preventScroll:true});

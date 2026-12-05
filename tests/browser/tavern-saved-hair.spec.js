@@ -46,7 +46,7 @@ for(const width of [1440,390])test('Tavern renders saved native seated hair and 
  const roomBody=frame.locator('body');
  const payload=await roomBody.evaluate(()=>window.testTavernPayload);
  expect(Object.keys(payload).sort()).toEqual(['channel','guests','type']);
- expect(payload.guests.map(g=>Object.keys(g).sort())).toEqual([['hairDye','hairStyle','id','job','name','outfitDye','sex'],['hairDye','hairStyle','id','job','name','outfitDye','sex']]);
+ expect(payload.guests.map(g=>Object.keys(g).sort())).toEqual([['accessories','hairDye','hairStyle','id','job','name','outfitDye','sex'],['hairDye','hairStyle','id','job','name','outfitDye','sex']]);
  expect(payload.guests.map(g=>g.hairDye)).toEqual([1,6]);
  expect(payload.guests.map(g=>g.outfitDye)).toEqual([110,1]);
  await expect(canvas).toHaveAttribute('data-native-dyes',/guest-1:110/);

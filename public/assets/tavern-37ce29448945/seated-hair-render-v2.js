@@ -19,15 +19,18 @@
   return img.complete&&img.naturalWidth>0?img:null;
  };
  globalThis.tavernSeatedHair=(selected,key,unit,face,row,onReady)=>{
-  if(!Number.isInteger(unit.hairStyle)||unit.hairStyle<=0||!Number.isInteger(unit.hairDye)||unit.hairDye<0)return null;
+  const accessory=globalThis.tavernAccessories?.(selected,key,unit,face,row,onReady);
+  const styled=Number.isInteger(unit.hairStyle)&&unit.hairStyle>0&&
+    Number.isInteger(unit.hairDye)&&unit.hairDye>=0;
+  if(!styled&&!accessory)return null;
   const bank=globalThis.tavernSeatedHairBank;
   if(!bank){loadBank(onReady);return null;}
-  const body=bank.bodies[key],head=bank.heads[unit.sex+':'+unit.hairStyle];
-  const colors=head?.dyes[unit.hairDye];
-  if(!body||!colors||selected.data.sha256!==body.pin)return null;
+  const body=bank.bodies[key],native=styled?bank.heads[unit.sex+':'+unit.hairStyle]:null;
+  const colors=native?.dyes[unit.hairDye], head=colors?native:accessory?.stock;
+  if(!body||!head||selected.data.sha256!==body.pin)return null;
   const i=body.rows[row*8+face];
   if(!Number.isInteger(i))return null;
-  const id=[key,unit.hairStyle,unit.hairDye,unit.outfitDye,i].join(':');
+  const id=[key,unit.hairStyle,unit.hairDye,unit.outfitDye,i,accessory?.names.join(',')??''].join(':');
   if(tiles.has(id))return tiles.get(id);
   const b=image(body,onReady),h=image(head,onReady);
   if(!b||!h)return null;
@@ -50,20 +53,31 @@
   }
   const index=body.headRefs?.[i]??i;
   const [hx,hy,hw,hh,hl,ht]=head.tiles[index],[ax,ay]=body.attach[i],[dx,dy]=head.attach[index];
-  const headTile=document.createElement('canvas');headTile.width=hw;headTile.height=hh;
-  const layer=headTile.getContext('2d',{willReadFrequently:true});
-  layer.drawImage(h,hx,hy,hw,hh,0,0,hw,hh);
-  const bitmap=layer.getImageData(0,0,hw,hh),data=bitmap.data;
-  for(let j=0;j<data.length;j+=4){
-   if(!data[j+3])continue;
-   const rgba=colors[((data[j]<<8)|data[j+1])-1];
-   if(rgba===undefined)return null;
-   data[j]=rgba>>>24;data[j+1]=(rgba>>>16)&255;data[j+2]=(rgba>>>8)&255;data[j+3]=rgba&255;
+  let headImage=h,headX=hx,headY=hy;
+  if(colors){
+   const headTile=document.createElement('canvas');headTile.width=hw;headTile.height=hh;
+   const layer=headTile.getContext('2d',{willReadFrequently:true});
+   layer.drawImage(h,hx,hy,hw,hh,0,0,hw,hh);
+   const bitmap=layer.getImageData(0,0,hw,hh),data=bitmap.data;
+   for(let j=0;j<data.length;j+=4){
+    if(!data[j+3])continue;
+    const rgba=colors[((data[j]<<8)|data[j+1])-1];
+    if(rgba===undefined)return null;
+    data[j]=rgba>>>24;data[j+1]=(rgba>>>16)&255;data[j+2]=(rgba>>>8)&255;data[j+3]=rgba&255;
+   }
+   layer.putImageData(bitmap,0,0);
+   headImage=headTile;headX=0;headY=0;
   }
-  layer.putImageData(bitmap,0,0);
-  ctx.drawImage(headTile,ax+dx+hl,ay+dy+ht);
+  if(accessory){
+   ctx.globalCompositeOperation='destination-over';
+   accessory.draw(ctx,0);
+   ctx.globalCompositeOperation='source-over';
+   accessory.draw(ctx,1);
+  }
+  ctx.drawImage(headImage,headX,headY,hw,hh,ax+dx+hl,ay+dy+ht,hw,hh);
+  accessory?.draw(ctx,2);
   if(tiles.size>=48)tiles.delete(tiles.keys().next().value);
-  const result={tile,dyed};tiles.set(id,result);
+  const result={tile,dyed,styled:Boolean(colors),pieces:accessory?.names};tiles.set(id,result);
   return result;
  };
 })();

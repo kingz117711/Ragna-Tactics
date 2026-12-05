@@ -96,6 +96,7 @@ function rosterView(input){
  return (Array.isArray(input)?input:[]).filter(x=>x&&x.id!==null&&x.id!==undefined).map(x=>({
    id:String(x.id).slice(0,60),name:String(x.name??'Adventurer').slice(0,40),
    job:String(x.job??'Adventurer').slice(0,40),sex:x.sex==='f'?'f':'m',outfitDye:Number.isInteger(x.outfitDye)?x.outfitDye:0,
+   accessories:Array.isArray(x.accessories)?x.accessories.slice(0,4).filter(id=>typeof id==='string'&&/^[a-zA-Z]{2,20}$/.test(id)):[],
    hairStyle:Number.isInteger(x.hairStyle)&&x.hairStyle>0&&x.hairStyle<=42?x.hairStyle:0,hairDye:Number.isInteger(x.hairDye)&&x.hairDye>=0&&x.hairDye<=13?x.hairDye:-1}))
   .filter(u=>{if(!u.id||seen.has(u.id))return false;seen.add(u.id);return true;});
 }
@@ -555,7 +556,9 @@ function drawUnit(unit) {
   const key=unit.job+':'+unit.sex;
   const hair=globalThis.tavernSeatedHair?.(selected,key,unit,face,row,()=>{repaint=true;});
   if(hair){
-   frame=[0,0,tw,th];img=hair.tile;unit.nativeHair=unit.hairStyle+':'+unit.hairDye;
+   frame=[0,0,tw,th];img=hair.tile;
+   if(hair.styled)unit.nativeHair=unit.hairStyle+':'+unit.hairDye;
+   if(hair.pieces?.length)unit.nativeAccessories=hair.pieces.join('+');
    if(hair.dyed)unit.nativeDye=unit.outfitDye;
   }else{
    const tinted=dyedTile(selected,key,unit.outfitDye,face,row);
@@ -647,6 +650,7 @@ function paint(time){
  canvas.dataset.painted=String(n);
  canvas.dataset.nativeOutfits=units.map(u=>u.nativeOutfit||'novice-fallback').join(',');
  canvas.dataset.nativeHair=units.filter(u=>u.nativeHair).map(u=>u.id+':'+u.nativeHair).join(',');
+ canvas.dataset.nativeAccessories=units.filter(u=>u.nativeAccessories).map(u=>u.id+':'+u.nativeAccessories).join(',');
  canvas.dataset.nativeDyes=units.filter(u=>u.nativeDye).map(u=>u.id+':'+u.nativeDye).join(',');
 }
 function clearOfGuests(a,b,time){
