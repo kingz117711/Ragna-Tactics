@@ -8,7 +8,8 @@ test('both GX sprites draw the paired attack in all directions without replacing
     const s=new Sprites(),idx=await (await fetch('/assets/index.json')).json();
     s.index=idx;s.weaponRecords=new Map(Object.entries(idx.classWardrobe));s.weaponLoads=new Map();
     const c=document.createElement('canvas');c.id='gx-native-pair';c.width=1024;c.height=570;
-    document.body.replaceChildren(c);
+    c.style.cssText='position:fixed;inset:0;z-index:2147483647;pointer-events:none';
+    document.body.append(c);
     const g=c.getContext('2d');g.fillStyle='#233647';g.fillRect(0,0,c.width,c.height);
     const rows=[];
     for (const [row,sex] of ['m','f'].entries()) {
