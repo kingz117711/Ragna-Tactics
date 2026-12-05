@@ -169,13 +169,15 @@ while any compact rows might exist. No SQL change or cleanup is required.
 
 This Worker can be released with the existing frontend unchanged. The public
 `/health?cardSaveProtocol=1` response reports `saveCheckpointProtocol: 1` and
-`cardSaveProtocol: 1`; this is deployment evidence, not client negotiation.
-The frontend must negotiate via authenticated
-`/auth/me?cardSaveProtocol=1`, then send
+`cardSaveProtocol: 1` and `cardSaveRouteProtocol: 1`; this is deployment evidence,
+not client negotiation. The frontend must establish those versions via
+authenticated `/auth/me?cardSaveProtocol=1`, then use only
+`/save-protocol/v1/slots/:slot` for protected GET/PUT/DELETE. Send
 `cardSaveProtocol=1` on checkpoint reads and `cardSaveProtocol: 1` plus the
-expected checkpoint on a PUT or DELETE. Normal authenticated account and
-checkpoint protections still apply. Unmarked rows keep their existing
-plain/compressed storage format and legacy API behavior.
+expected checkpoint on a PUT or DELETE. Do not fall back to `/saves/:slot`:
+an older Worker returns 404 on the versioned path without touching data.
+Normal authenticated account and checkpoint protections still apply.
+Unmarked rows keep legacy API behavior and plain/compressed storage.
 
 There is no D1 schema or configuration change. The first save containing
 ranked stock/sockets, an album or deck, or a party's active deck is atomically

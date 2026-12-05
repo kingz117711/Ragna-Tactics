@@ -249,7 +249,7 @@ export default {
 
     try {
       if (path === '/health' && request.method === 'GET') {
-        return json({ok:true,saveCheckpointProtocol:1,...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL}:{})},200,{...headers,'Cache-Control':'no-store'});
+        return json({ok:true,saveCheckpointProtocol:1,...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{})},200,{...headers,'Cache-Control':'no-store'});
       }
 
       if (path === '/world-chat' && env.WORLD_CHAT_ENABLED === '1') {
@@ -324,7 +324,7 @@ export default {
         const user = await userForToken(db, bearerToken(request));
         if (!user) return json({ error: 'Not signed in.' }, 401, headers);
         const singlePlayer = await isSingleSaveAccount(db, user.id);
-        return json({ username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1, ...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL}:{}), ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
+        return json({ username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1, ...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{}), ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
           ...(guildPilotAccess(env,user).allowed ? {accountGuilds:true} : {}),
           ...(accountSocialAllowed(env,user) ? {accountSocial:true} : {}),
         }, 200, {...headers,'Cache-Control':'private, no-store'});
@@ -343,7 +343,10 @@ export default {
         return json({ saves }, 200, headers);
       }
 
-      const saveMatch = path.match(/^\/saves\/(\d+)$/);
+      // A missing/rolled-back Worker must return 404 for protected requests,
+      // not accept them as legacy writes with an ignored JSON capability.
+      const cardSaveMatch=path.match(/^\/save-protocol\/v1\/slots\/(\d+)$/);
+      const saveMatch=cardSaveMatch || path.match(/^\/saves\/(\d+)$/);
       if (saveMatch) {
         const slot = parseSlot(saveMatch[1]);
         if (!slot) return json({ error: 'Slot must be 1–3.' }, 400, headers);
@@ -356,15 +359,15 @@ export default {
           const row = await db.prepare('SELECT envelope, saved_at AS savedAt, updated_at AS checkpoint FROM saves WHERE user_id = ? AND slot = ?')
             .bind(user.id, slot).first();
           if (!row) return json({ error: 'No save in that slot.' }, 404, headers);
-          const capable=cardProtocolRequested(url);
-          if((url.searchParams.has('cardSaveProtocol')&&!capable)||(cardRow(row.envelope)&&(!capable||!currentCardRow(row.envelope))))
+          const capable=Boolean(cardSaveMatch)&&cardProtocolRequested(url);
+          if(((cardSaveMatch||url.searchParams.has('cardSaveProtocol'))&&!capable)||(cardRow(row.envelope)&&(!capable||!currentCardRow(row.envelope))))
             return json({error:CARD_RELOAD},428,{...headers,'Cache-Control':'private, no-store'});
           try{return json({ envelope: await readStoredEnvelope(row.envelope), savedAt: row.savedAt, ...(url.searchParams.get('checkpoint')==='1' ? {checkpoint:row.checkpoint} : {}) }, 200, {...headers,'Cache-Control':'private, no-store'});}
           catch{return json({error:'Could not read this saved game. Your save has not been overwritten.'},500,headers);}
         }
         if (request.method === 'PUT') {
           const input = await readJson(request);
-          if(unsupportedCardRequest(input))return json({error:CARD_RELOAD},428,headers);
+          if(unsupportedCardRequest(input)||Boolean(cardSaveMatch)!==cardProtocolOn(input))return json({error:CARD_RELOAD},428,headers);
           let envelope=input?.envelope, encoded=null;
           if(input?.codec!==undefined){
             if(!allowsCompressedWrites(env,user)||input.codec!==GZIP_SAVE_CODEC){
@@ -442,7 +445,7 @@ export default {
         }
         if (request.method === 'DELETE') {
           const input=await readJson(request);
-          if(unsupportedCardRequest(input))return json({error:CARD_RELOAD},428,headers);
+          if(unsupportedCardRequest(input)||Boolean(cardSaveMatch)!==cardProtocolOn(input))return json({error:CARD_RELOAD},428,headers);
           if(cardProtocolOn(input)){
             const expected=input.expectedCheckpoint;
             if(!Number.isSafeInteger(expected)||expected<=0)return json({error:'Invalid cloud checkpoint.'},400,headers);
