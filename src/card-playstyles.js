@@ -1,53 +1,28 @@
-// First card-effects playtest. Existing card IDs, socket rules and loot stay unchanged.
-export const CARD_PLAYSTYLES = Object.freeze({
-  phreeoni:{mvp:true,role:'Precision',effect:'Physical attack skills ignore 60% of monster evasion. Basic attacks are unchanged.'},
-  goldenThiefBugBoss:{mvp:true,role:'Cast protection',effect:'Take 18% less damage from ordinary monster strikes while casting. Does not protect against boss telegraphs.'},
-  osirisBoss:{mvp:true,role:'Finisher',effect:'Attack skills deal 12% more damage to a target below 30% HP.'},
-  pharaohBoss:{mvp:true,role:'SP efficiency',effect:'Skill casts cost 15% less SP, rounded up. Does not discount resurrection or legacy field shortcuts.'},
-  orcLordBoss:{mvp:true,role:'Frontline burst',effect:'Physical attack skills deal 14% more damage while you are below 45% HP.'},
-  darkLord:{mvp:true,role:'Burning combos',effect:'Magic attack skills deal 12% more damage to burning targets.'},
-  detaleBoss:{mvp:true,role:'Emergency healer',effect:'Direct heals are 18% stronger on allies below 35% HP. Not for self-heals.'},
-  baphomet:{mvp:true,role:'Pack breaker',effect:'Physical area attack skills deal 10% more damage when the cast catches at least three enemies.'},
-  drake:{mvp:true,role:'Water specialist',effect:'Water attack skills deal 15% more damage against non-Water targets.'},
-  eddga:{mvp:true,role:'Healthy frontline',effect:'Monster strikes deal 12% less damage while you have at least 75% HP. Does not protect against boss telegraphs.'},
-  eremesMvp:{mvp:true,role:'Venom combo',effect:'Physical attack skills deal 12% more damage to poisoned targets.'},
-  gloomUnderNight:{mvp:true,role:'Holy and Shadow hunter',effect:'Attack skills deal 13% more damage against Holy or Shadow monsters.'},
-  ifrit:{mvp:true,role:'Fire caster',effect:'Fire attack skills cost 25% less SP, rounded up. Does not stack with Pharaoh.'},
-  thanatos:{mvp:true,role:'Armor breaker',effect:'Physical attack skills bypass 35% of monster DEF before other armor-piercing effects.'},
-  obeaune:{role:'Party healing',effect:'Direct heals on other adventurers are 6% stronger.'},
-  elderWillow:{role:'Spell damage',effect:'Magic attack skills deal 4% more damage.'},
-  skeletonWorker:{role:'Physical skills',effect:'Physical attack skills deal 4% more damage.'},
-  evilDruid:{role:'Crowd-control combos',effect:'Attack skills deal 5% more damage to a target that is stunned or frozen.'},
-  marse:{role:'Elemental combos',effect:'Magic attack skills deal 5% more damage to frozen targets.'},
+// rAthena Renewal card meanings, adapted to Tactics without copying item scripts.
+// Complete static and conditional regular-card mapping is shared with the Codex.
+const mvp=(role,effect)=>({mvp:true,role,effect});
+export const CARD_PLAYSTYLES=Object.freeze({
+  drake:mvp('Size mastery','Physical attacks and physical skills deal 12% more damage. Tactics has no size penalties.'),
+  phreeoni:mvp('True aim','Physical hits and physical skills ignore 75% of monster evasion.'),
+  goldenThiefBugBoss:mvp('Spell guard','Take 40% less damage from magical MVP patterns, but skills cost 50% more SP.'),
+  pharaohBoss:mvp('Mana conservation','Catalog skills cost 30% less SP. Does not discount resurrection.'),
+  baphomet:mvp('Cleave','Landed normal attacks splash up to three nearby enemies for 30% damage. Hit chance is reduced by 5 percentage points.'),
+  eddga:mvp('Endure','Move 12% faster while deployed, at the cost of 25% Max HP. Movement speed stands in for Ragnarok’s no-flinch effect.'),
+  osirisBoss:mvp('Full restoration','Revive with full HP and SP. This does not revive you or bypass revival cooldowns.'),
+  orcLordBoss:mvp('Melee reflection','Return 20% of ordinary melee strike damage to the attacker.'),
+  darkLord:mvp('Meteor retaliation','Ordinary monster strikes have a 10% chance to trigger a Meteor Storm counter. 8-second cooldown.'),
+  eremesMvp:mvp('Cloaking','While manually moving without an attack target, ordinary strikes from monsters deal 25% less damage.'),
+  detaleBoss:mvp('Land protection','Take 25% less damage from magical ground patterns, but lose 20 MDEF. No full immunity.'),
+  thanatos:mvp('Armor inversion','Physical damage gains 60% of the target’s DEF before mitigation. Lose 30 DEF and 6 percentage points of dodge. Landed physical attacks cost 1 SP.'),
+  gloomUnderNight:mvp('Holy and Shadow hunter','Physical attack damage against Holy/Shadow targets or Angel/Demon monsters increases by 25%.'),
+  ifrit:mvp('Earthquake retaliation','Gain ATK, HIT and CRIT based on job level. Ordinary strikes have a 1% chance to trigger an Earthquake counter.'),
 });
-export function cardBattleEffects(ids) {
-  return Object.fromEntries([...new Set(ids)].filter(id=>Object.hasOwn(CARD_PLAYSTYLES,id)).map(id=>[id,true]));
-}
-export const cardPhysicalEvasionFactor=(cards,skill,magic)=>cards.phreeoni&&skill&&!magic?0.4:1;
-export const cardIncomingFactor=(cards,casting,hp,maxHp)=>Math.min(
-  cards.goldenThiefBugBoss&&casting?.kind!=='retreat'&&casting?.remaining>0 ? .82 : 1,
-  cards.eddga&&hp>=maxHp*.75 ? .88 : 1
-);
-export const cardDefenseFactor=(cards,skill,magic)=>cards.thanatos&&skill&&!magic ? .65 : 1;
-export const cardSpCost=(cards,cost,element,attack)=>cost<=0?cost:Math.ceil(cost*(cards.ifrit&&attack&&element==='fire' ? .75 : cards.pharaohBoss ? .85 : 1));
-export function cardHealFactor(cards,self,recipientHp,maxHp) {
-  if(self)return 1;
-  return 1+(cards.obeaune?0.06:0)+(cards.detaleBoss&&recipientHp<maxHp*.35?0.18:0);
-}
-export function cardAttackFactor(cards,{skill,magic,enemyHp,maxEnemyHp,actorHp,maxActorHp,statuses,element,targetElement,areaCount}) {
-  if(!skill)return 1;
-  const has=id=>statuses?.[id]?.remaining>0;
-  let bonus=0;
-  if(cards.osirisBoss&&enemyHp<maxEnemyHp*.30)bonus+=.12;
-  if(cards.orcLordBoss&&!magic&&actorHp<maxActorHp*.45)bonus+=.14;
-  if(cards.darkLord&&magic&&has('burning'))bonus+=.12;
-  if(cards.elderWillow&&magic)bonus+=.04;
-  if(cards.skeletonWorker&&!magic)bonus+=.04;
-  if(cards.evilDruid&&(has('stun')||has('freeze')))bonus+=.05;
-  if(cards.marse&&magic&&has('freeze'))bonus+=.05;
-  if(cards.baphomet&&!magic&&areaCount>=3)bonus+=.10;
-  if(cards.drake&&element==='water'&&targetElement!=='water')bonus+=.15;
-  if(cards.eremesMvp&&!magic&&has('poison'))bonus+=.12;
-  if(cards.gloomUnderNight&&['holy','shadow'].includes(targetElement))bonus+=.13;
-  return 1+Math.min(bonus,.22);
+const empty=Object.freeze({});
+export const cardBattleEffects=ids=>ids.length?Object.fromEntries([...new Set(ids)].filter(id=>Object.hasOwn(CARD_PLAYSTYLES,id)).map(id=>[id,true])):empty;
+export const cardPhysicalEvasionFactor=(cards,magic)=>cards.phreeoni&&!magic ? .25:1;
+export function cardSpCost(cards,cost){if(cost<=0)return cost;return Math.ceil(cost*(cards.pharaohBoss ? .7 :1)*(cards.goldenThiefBugBoss?1.5:1));}
+export const mvpGroundFactor=(cards,magic)=>magic?Math.min(cards.goldenThiefBugBoss ? .6 :1,cards.detaleBoss ? .75 :1):1;
+export function cardAttackFactor(cards,{magic,targetElement,race}){
+  if(magic)return 1;
+  return 1+Math.min(.30,(cards.drake ? .12 :0)+(cards.gloomUnderNight&&(['holy','shadow'].includes(targetElement)||['angel','demon'].includes(race)) ? .25 :0));
 }

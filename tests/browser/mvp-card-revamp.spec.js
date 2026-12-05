@@ -9,12 +9,12 @@ test('new boss card art, build effect, and correct eligible drop show in the mob
   await page.setViewportSize({width:390,height:850});
   await page.locator('#codex-index-query').fill('Eddga Card');
   const eddga=page.locator('.codex-index-entry').filter({hasText:'Eddga Card'});
-  await expect(eddga).toContainText('Healthy frontline');
+  await expect(eddga).toContainText('Endure');
   await expect(eddga).toContainText('1% on eligible defeats');
   await expect(eddga).not.toContainText('Not in the current field drop list');
   await page.locator('#codex-index-query').fill('Assassin Cross Eremes');
   const eremes=page.locator('.codex-index-entry').filter({hasText:'Assassin Cross Eremes Card'});
-  await expect(eremes).toContainText('Venom combo');
+  await expect(eremes).toContainText('Cloaking');
   await expect(eremes).toContainText('4359');
   await expect.poll(()=>eremes.locator('img').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
   expect(errors).toEqual([]);

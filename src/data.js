@@ -1,3 +1,4 @@
+import {ordinaryCardDetail,normalIds} from './ordinary-card-effects.js';
 import {FIELD_MVP_ENCOUNTERS} from './field-mvp.js';
 import {CARD_PLAYSTYLES} from './card-playstyles.js';
 import {FIELD_CARDS,cardForMonster,NEW_MVP_CARDS} from './field-card-expansion.js';
@@ -561,6 +562,12 @@ for (const [id,signature] of Object.entries(CARD_SIGNATURES)) {
 for (const [id,preset] of Object.entries(CARD_PLAYSTYLES)) {
   if (CARDS[id]) CARDS[id] = {...CARDS[id], ...(preset.mvp?{mvp:true}:{}),
     description:`${CARDS[id].description} · ${preset.mvp?'Boss effect':'Playstyle'} · ${preset.role}: ${preset.effect} (once per adventurer)`};
+}
+for(const id of normalIds()){
+  if(!CARDS[id])continue;
+  const detail=ordinaryCardDetail(id);
+  if(!detail.effect)continue;
+  CARDS[id]={...CARDS[id],atk:0,def:0,description:detail.effect,slotLabel:Array.isArray(detail.slot)?[...new Set(detail.slot.map(slot=>slot.replace(/^Head_.*/, 'Headgear').replace(/^Both_Accessory$/, 'Accessory').replace(/^Right_Hand$/, 'Weapon').replace(/^Left_Hand$/, 'Shield').replace(/^Shoes$/, 'Footgear').replace(/_/g, ' ')))].join(' / '):CARDS[id].slotLabel};
 }
 export const PLACED_CARDS = [...new Set([...PLACED_MONSTERS,...Object.values(FIELD_MVP_ENCOUNTERS).map(e=>e.kind)].map(cardForMonster))].filter(id => CARDS[id] && !CARDS[id].staged && CARDS[id].art);
 export const MATERIAL_RO_IDS = {

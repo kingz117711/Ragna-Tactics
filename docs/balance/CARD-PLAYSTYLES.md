@@ -1,23 +1,31 @@
-# MVP card revamp
+# Ragnarok-inspired card revamp
 
-The old seven available MVP cards were only ATK/DEF. All 14 now have distinct
-effects. Six new illustrations use the pinned client and lossless conversion.
-The field Eddga now drops the already existing Eddga Card. MVP Assassin Cross
-Eremes (4359) and ordinary Eremes (4360) are separate. In the Codex Index,
-players see the actual boss map and 1% drop rate on eligible MVP defeats.
+Catalog baseline: rAthena Renewal at `1c3305835acb7387463b9e1395c2b58082bc8a1b`.
+Original effect reference: [item_db_etc.yml](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/db/re/item_db_etc.yml).
+Matched race and size labels: [mob_db.yml](https://github.com/rathena/rathena/blob/1c3305835acb7387463b9e1395c2b58082bc8a1b/db/re/mob_db.yml).
 
-Five regular cards also gain casting, healing, physical-skill or status-combo
-effects. Unchanged: already-earned card IDs, existing stats and socket rules,
-save format, loot RNG sequence and existing drop rates. Other regular cards
-and the old flat-stat card combos are outside this pass.
+All 154 existing preview cards have Ragnarok-based combat or utility effects:
+14 MVP, and 140 regular/elite entries (137 obtainable). The Codex separates the
+actual Tactics effect from the source reference. Four custom/ambiguous monsters
+use the existing Tactics element and have no inferred native race or size.
+Native sizes can scope card bonuses only; Tactics does not acquire RO weapon
+size penalties.
 
-New effects apply once per distinct card per adventurer, not per socket.
-Conditional added skill damage caps at +22%, SP discounts do not stack, and
-damage reduction does not protect against boss telegraphs.
+## Examples and limits
 
-Matched gear tests confirm Baphomet helps a physical area attack in a pack,
-Ifrit is more efficient for Fire Bolt while Drake improves Cold Bolt damage,
-and Obeaune beats Detardeurus on routine ally heals while Detardeurus is
-stronger on critically wounded allies. All seven new sources were defeated in
-tests with winning or losing 1% rolls and each win paid exactly one card.
-The mobile Codex test checks genuine art, effect text, and source.
+- Drake removes weapon-size penalties in Ragnarok. Tactics substitutes +12%
+  physical damage, including skills; no doubling and no bonus to magic.
+- Pharaoh keeps -30% catalog SP cost. GTB turns full magic immunity into 40%
+  mitigation for tagged magical MVP patterns and retains a scaled SP downside.
+- Osiris restores both bars on a normal revive. Baphomet splashes normal
+  attacks with an accuracy penalty; Orc Lord reflects ordinary melee strikes.
+- Archer Skeleton is ranged physical damage, Scorpion targets Plant monsters,
+  and refine-based cards read the actual item refinement.
+- Grants for skills unavailable as covenants in Tactics use explicit themed
+  alternatives such as a proc or safer movement; the original granted spell
+  is referenced but is not taught. Existing Tactics supplies stand in for
+  unsupported monster-only consumables. Untranslated secondary clauses
+  (such as status resistances the player combat model lacks) are not applied.
+- Existing IDs, card sockets, native art, save format, and card drop rates stay
+  unchanged. Applying more than one copy of an MVP does not stack its special
+  effect. Define no new PvP or real-world systems.
