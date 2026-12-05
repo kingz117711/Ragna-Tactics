@@ -19,7 +19,7 @@
   return img.complete&&img.naturalWidth>0?img:null;
  };
  globalThis.tavernSeatedHair=(selected,key,unit,face,row,onReady)=>{
-  if(!Number.isInteger(unit.hairStyle)||!Number.isInteger(unit.hairDye))return null;
+  if(!Number.isInteger(unit.hairStyle)||unit.hairStyle<=0||!Number.isInteger(unit.hairDye)||unit.hairDye<0)return null;
   const bank=globalThis.tavernSeatedHairBank;
   if(!bank){loadBank(onReady);return null;}
   const body=bank.bodies[key],head=bank.heads[unit.sex+':'+unit.hairStyle];

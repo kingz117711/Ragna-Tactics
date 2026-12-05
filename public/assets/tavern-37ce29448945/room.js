@@ -96,7 +96,7 @@ function rosterView(input){
  return (Array.isArray(input)?input:[]).filter(x=>x&&x.id!==null&&x.id!==undefined).map(x=>({
    id:String(x.id).slice(0,60),name:String(x.name??'Adventurer').slice(0,40),
    job:String(x.job??'Adventurer').slice(0,40),sex:x.sex==='f'?'f':'m',outfitDye:Number.isInteger(x.outfitDye)?x.outfitDye:0,
-   hairStyle:Number.isInteger(x.hairStyle)&&x.hairStyle>0&&x.hairStyle<=42?x.hairStyle:0,hairDye:Number.isInteger(x.hairDye)&&x.hairDye>=0&&x.hairDye<=8?x.hairDye:-1}))
+   hairStyle:Number.isInteger(x.hairStyle)&&x.hairStyle>0&&x.hairStyle<=42?x.hairStyle:0,hairDye:Number.isInteger(x.hairDye)&&x.hairDye>=0&&x.hairDye<=13?x.hairDye:-1}))
   .filter(u=>{if(!u.id||seen.has(u.id))return false;seen.add(u.id);return true;});
 }
 const order=[0,6,12,3,9,16,2,8,11,4,7,10,13,14,15,17,1,5,18];

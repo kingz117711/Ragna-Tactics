@@ -59,12 +59,12 @@ for(const width of [1440,390])test('Tavern renders saved native seated hair and 
   return {
    styles:Object.keys(heads).length,
    palettes:Object.values(heads).reduce((n,h)=>n+h.dyes.length,0),
-   poses:Object.values(heads).every(h=>h.tiles.length===24),
+   poses:Object.values(heads).every(h=>h.tiles.length===112),
    bodies:Object.keys(bodies).length,
-   bodyRows:Object.values(bodies).every(b=>Object.keys(b.rows).length===24)
+   bodyRows:Object.values(bodies).every(b=>Object.keys(b.rows).length>24&&b.headRefs.length===Object.keys(b.rows).length)
   };
  });
- expect(runtime).toEqual({styles:40,palettes:360,poses:true,bodies:26,bodyRows:true});
+ expect(runtime).toEqual({styles:40,palettes:560,poses:true,bodies:26,bodyRows:true});
  expect(roomRequests.filter(u=>new URL(u).pathname.endsWith('/room.js')).length).toBe(1);
  const boundary=await page.locator('.battlefield').boundingBox();
  const room=await iframe.boundingBox();
@@ -133,7 +133,7 @@ for(const width of [1440,390])test('Tavern renders saved native seated hair and 
  if(width===390){
   // Reject the optional bank on a fresh load: the room must keep native default
   // heads and saved outfit dyes rather than lose guests or block navigation.
-  await page.route('**/seated-hair-bank-v2.js',route=>route.abort());
+  await page.route('**/seated-hair-bank-v2.js*',route=>route.abort());
   await page.reload();
   await expect(page.locator('#loading')).toBeHidden({timeout:45000});
   await open.click();
