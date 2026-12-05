@@ -1,3 +1,4 @@
+import {cardForMonster,encounterCardRate} from './field-card-expansion.js';
 import {learnedBuildPreset} from './build-guides.js';
 import {characterGearSlots,hasDaggerOffhandSlot,OFFHAND_DAGGER_SLOT,OFFHAND_DAGGER_LABEL,isDaggerGear,gearItemFor} from './data.js';
 import {wardrobeMarkup,mountWardrobe} from './wardrobe-ui.js';
@@ -2328,12 +2329,14 @@ function renderFieldGuideCards() {
   ensureRecords(state);
   const habitats = Object.fromEntries(PLACED_MONSTERS.map(id => [id, Object.values(MAPS).find(map =>
     map.monster === id || map.alternateMonster === id || map.miniBoss === id || map.species?.includes(id) || map.retinue?.includes(id) || map.zones?.some(zone => zone.kind === id))?.id || 'meadow']));
+  const fieldBosses=Object.fromEntries(Object.values(FIELD_MVP_ENCOUNTERS).map(e=>[e.kind,e.mapId]));
+  Object.assign(habitats,fieldBosses);
   const query = guideSearchQuery.trim().toLowerCase();
   const results = Object.entries(habitats).filter(([id, mapId]) => {
     const mob = MONSTERS[id], element = AFFINITIES[id] || 'neutral';
     if (guideElementFilter !== 'all' && element !== guideElementFilter) return false;
     if (query) {
-      const hay = `${mob.name} ${MAPS[mapId].name} ${mob.material || ''} ${CARDS[id]?.name || ''}`.toLowerCase();
+      const hay = `${mob.name} ${MAPS[mapId].name} ${mob.material || ''} ${CARDS[cardForMonster(id)]?.name || ''}`.toLowerCase();
       if (!hay.includes(query)) return false;
     }
     return true;
@@ -2341,11 +2344,12 @@ function renderFieldGuideCards() {
   const cards = results.map(([id, mapId]) => {
     const mob = MONSTERS[id], element = AFFINITIES[id] || 'neutral', weak = Object.values(ELEMENTS).find(e => e.beats === element);
     const elemLabel = ELEMENTS[element]?.name || ELEMENT_NAMES[element] || 'Neutral';
-    const isMvp = MAPS[mapId].boss && MAPS[mapId].monster === id;
+    const isFieldMvp=Object.hasOwn(fieldBosses,id);
+    const isMvp = isFieldMvp || (MAPS[mapId].boss && MAPS[mapId].monster === id);
     const map = MAPS[mapId];
-    const entry = {kind:id,mapId,isMiniBoss:map.miniBoss===id && !map.species?.includes(id)};
+    const entry = {kind:id,mapId,isFieldMvp,isMiniBoss:map.miniBoss===id && !map.species?.includes(id)};
     const matIcon = mob.material ? supplyIconPath(mob.material) : null;
-    const dropCard = PLACED_CARDS.includes(id) ? CARDS[id] : null;
+    const dropId=cardForMonster(id),dropCard = PLACED_CARDS.includes(dropId) ? CARDS[dropId] : null;
     const seen = state.collection?.monsters?.[id] || 0;
     return `<section class="bounty-entry guide-card ${isMvp ? 'is-mvp' : ''}">
       <div class="guide-card-top">
@@ -2369,7 +2373,7 @@ function renderFieldGuideCards() {
       </div>
       <div class="guide-drops">
         <div class="guide-drop-line">${matIcon ? `<img src="${esc(matIcon)}" alt="">` : ''}<span>Material · <strong>${esc(mob.material)}</strong></span></div>
-        ${dropCard ? `<div class="guide-drop-line"><img src="${esc(dropCard.icon)}" alt=""><span>${esc(dropCard.name)} (${esc(dropCard.description)})</span></div>` : ''}
+        ${dropCard ? `<div class="guide-drop-line"><img src="${esc(dropCard.icon)}" alt=""><span>${esc(dropCard.name)}${isMvp?' · '+(encounterCardRate({isFieldMvp,isDedicatedBoss:!isFieldMvp})*100)+'% on eligible defeats':''} (${esc(dropCard.description)})</span></div>` : ''}
       </div>
       <div class="guide-footer">
         <span class="guide-kill-stamp">${seen ? `${number(seen)} defeated` : 'Unrecorded'}</span>

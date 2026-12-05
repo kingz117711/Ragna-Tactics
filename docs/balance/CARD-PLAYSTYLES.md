@@ -1,27 +1,23 @@
-# Card playstyles: first playtest
+# MVP card revamp
 
-## Audit of the live base
+The old seven available MVP cards were only ATK/DEF. All 14 now have distinct
+effects. Six new illustrations use the pinned client and lossless conversion.
+The field Eddga now drops the already existing Eddga Card. MVP Assassin Cross
+Eremes (4359) and ordinary Eremes (4360) are separate. In the Codex Index,
+players see the actual boss map and 1% drop rate on eligible MVP defeats.
 
-138 distinct placed cards cover 140 of 164 placed monster species; reused native
-variant cards explain why card and species totals differ. The 148 catalog entries
-also include entries not on the placed-drop list. Seven of 14 MVPs have card
-entries. All seven existing MVP cards were flat ATK/DEF before this pass.
+Five regular cards also gain casting, healing, physical-skill or status-combo
+effects. Unchanged: already-earned card IDs, existing stats and socket rules,
+save format, loot RNG sequence and existing drop rates. Other regular cards
+and the old flat-stat card combos are outside this pass.
 
-Missing MVP cards: Baphomet, Drake, Eddga, Eremes MVP, Gloom Under Night, Ifrit and
-Thanatos. Treat Eremes MVP and ordinary Eremes as distinct drops. Add verified
-card art and distinct effects for these before a full rollout. Normal/elite
-coverage and old ATK-only combos still need a second pass.
+New effects apply once per distinct card per adventurer, not per socket.
+Conditional added skill damage caps at +22%, SP discounts do not stack, and
+damage reduction does not protect against boss telegraphs.
 
-## Playtest
-
-Each new MVP effect is unique per adventurer (including legacy sockets and GX
-offhand). The five ordinary-card examples support casting, healing, physical
-skills or status combos. Existing card IDs, art, save format, preexisting stats
-and combos, and drop rates stay unchanged. Total added attack-skill multiplier
-from this pass is capped at +22%. No new RNG draw, immunity, extra attack packet,
-or bypass of a boss's field warning. Pharaoh discounts core casts only; pay
-and readiness use the same rounded-up cost.
-
-Test at equal gear on a physical combo build, a caster and an ally healer before
-changing current card stats or widening the drop pool. Old descriptive slot
-labels are not newly enforced, so existing gear remains legal.
+Matched gear tests confirm Baphomet helps a physical area attack in a pack,
+Ifrit is more efficient for Fire Bolt while Drake improves Cold Bolt damage,
+and Obeaune beats Detardeurus on routine ally heals while Detardeurus is
+stronger on critically wounded allies. All seven new sources were defeated in
+tests with winning or losing 1% rolls and each win paid exactly one card.
+The mobile Codex test checks genuine art, effect text, and source.

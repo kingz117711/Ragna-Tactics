@@ -1,15 +1,15 @@
-import {cardBattleEffects,cardPhysicalEvasionFactor,cardAttackFactor,cardHealFactor,cardSpCost,cardIncomingFactor} from './card-playstyles.js';
+import {cardBattleEffects,cardPhysicalEvasionFactor,cardAttackFactor,cardHealFactor,cardSpCost,cardIncomingFactor,cardDefenseFactor} from './card-playstyles.js';
 import {approvedPronteraFx,PRONTERA_FX_WINDOW} from './prontera-fx-selections.js';
 import renewalFieldFx from './renewal-blender-fx-catalog.json' with {type:'json'};
 import {supportTimed,setSupportTimed,tickSupportTimed,absorbPraefatio,TARGET_AOE_SUPPORT,DIRECT_MAGIC_SUPPORT,BATTLE_PRIEST_BUILDS} from './support-ro-skills.js';
 import {expandedWeaponReady,expandedWeaponKinds,expandedDamageScale} from './expanded-combat.js';
-import { COMBAT_NUMBER_REVISION, PLAYER_DAMAGE_SCALE, baselineMonsterAtk, BASE_TEMPO_REVISION } from './data.js';
+import { COMBAT_NUMBER_REVISION, PLAYER_DAMAGE_SCALE, baselineMonsterAtk, BASE_TEMPO_REVISION, AFFINITIES } from './data.js';
 import { fieldMvpTelegraphShape, fieldMvpZoneContains, fieldMvpZones, fieldMvpCastName } from './field-mvp.js';
 import {RENEWAL_BATTLE_STATE, TETRA_ELEMENTS, renewalState} from './renewal-advanced-magic.js';
 import {RANGER_ARCHERY_SKILLS,RANGER_TRAP_SKILLS,wargSkill,wargPresent,aimedBoltStrikes,trapTraining,wargTeeth,unlimitFactor,placeRangerTrap,stepRangerTraps,cueWargLunge} from './ranger-skills.js';
 import {setWardrobeHair} from './wardrobe.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
-import {cardForMonster,encounterCardRate,FIELD_CARDS,fieldCardDropRoll} from './field-card-expansion.js';
+import {cardForMonster,encounterCardRate,FIELD_CARDS,fieldCardDropRoll,NEW_MVP_CARDS} from './field-card-expansion.js';
 import {cardSignatureBonuses} from './card-tuning.js';
 import {fieldRespawnDelay} from './field-respawn.js';
 import {AREA_HUNTS,DENSITY_TRIAL,EXTRA_HUNT_PACKS,TRIPLE_DENSITY,areaSlotPoint,firstAreaSlot,firstTripleSlot,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
@@ -1920,7 +1920,7 @@ function awardEncounterCard(s,m,{preserveLegacyDraw=false}={}) {
   const isDedicatedBoss = Boolean(map?.boss && m.kind === map.monster);
   const roll = fieldCardDropRoll(s.seed,m.id);
   // Advance only the old legacy draw so non-card loot keeps its RNG stream.
-  if (preserveLegacyDraw && m.kind !== 'phreeoni' && cardId === m.kind && !Object.hasOwn(FIELD_CARDS,cardId)) random(s);
+  if (preserveLegacyDraw && m.kind !== 'phreeoni' && cardId === m.kind && !Object.hasOwn(FIELD_CARDS,cardId) && !Object.hasOwn(NEW_MVP_CARDS,cardId)) random(s);
   if (roll >= encounterCardRate({isElite:m.isElite,isMiniBoss:m.isMiniBoss,isFieldMvp:m.isFieldMvp,isDedicatedBoss})) return null;
   s.inventory.cards[cardId] = (s.inventory.cards[cardId] || 0) + 1;
   discoverRecords(s,{card:cardId});
@@ -2202,9 +2202,9 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   const skillCrit=kind==='skill-hit' && options?.skillCrit!==false &&
     st.skillCritChance>0 && random(s)<st.skillCritChance;
   const useCardDamage = attackSkill&&Object.keys(st.cardPlaystyles).length;
-  const playstyleFactor=useCardDamage?cardAttackFactor(st.cardPlaystyles,{skill:attackSkill,magic:magicPower,enemyHp:m.hp,maxEnemyHp:monsterMaxHp(m),actorHp:c.hp,maxActorHp:st.hp,statuses:m.statuses}):1;
+  const playstyleFactor=useCardDamage?cardAttackFactor(st.cardPlaystyles,{skill:attackSkill,magic:magicPower,enemyHp:m.hp,maxEnemyHp:monsterMaxHp(m),actorHp:c.hp,maxActorHp:st.hp,statuses:m.statuses,element:options?.element,targetElement:AFFINITIES[m.kind],areaCount:options?.areaCount}):1;
   const output=value*(magicPower?st.magicDamageMultiplier:1)*(skillCrit?st.criticalHitMultiplier:1)*playstyleFactor;
-  const mitigated = Math.max(1, Math.round(output*(exposure?1.25:1)*(1+boost) - mob.def*(1-(options?.armorPierce||0))));
+  const mitigated = Math.max(1, Math.round(output*(exposure?1.25:1)*(1+boost) - mob.def*(1-(options?.armorPierce||0))*cardDefenseFactor(st.cardPlaystyles,attackSkill,magicPower)));
   const regular = options?.playerTempo !== false && ordinaryCombatTarget(m);
   const dealt = (regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated) * PLAYER_DAMAGE_SCALE;
   const guard = m.isFieldMvp && s.maps[m.mapId].telegraph;
@@ -2406,7 +2406,7 @@ function tickAlchemicalFields(s,suspendBossCombat){
       if(s.time>=v.at||!onFloor(v.mapId,v))continue;
       const match=map.monsters.find(m=>m.hp>0&&ordinaryCombatTarget(m)&&distance(v,m)<=def.radius&&clearFloorLine(v.mapId,v,m));
       if(!match){s.alchemicalFields.push(v);continue;}
-      const hit=damage(s,c,match,power,def.radius,'skill-hit',{origin:v,magicPower});
+      const hit=damage(s,c,match,power,def.radius,'skill-hit',{origin:v,magicPower,element:def.element});
       if(hit&&match.hp>0){
         applySkillStatus(s,c,def,match,v.rank);
         applyStatus(s,c,match,'bleeding',3,Math.max(1,Math.round(power*.08)));
@@ -2423,7 +2423,7 @@ function tickAlchemicalFields(s,suspendBossCombat){
       // avoid doubling the entire coefficient merely for the extra strike.
       const packet=power/Math.SQRT2;
       for(const m of victims)for(let i=0;i<2&&m.hp>0;i++)
-        damage(s,c,m,packet,def.radius,'skill-hit',{origin:target,magicPower});
+        damage(s,c,m,packet,def.radius,'skill-hit',{origin:target,magicPower,element:def.element,areaCount:victims.length});
       effect(s,v.mapId,target.x,target.y,'Spore burst','skill','summonFlora',QUIET_SKILL_FX);
     }
   }
@@ -2714,7 +2714,7 @@ function pulseEpiclesis(s,c,dt){
 }
 
 // One cast of one skill, whatever its shape. Returns true when something landed.
-const effectiveSkillCost=(c,def,rank)=>def.shape==='revive'?skillCost(def,rank):cardSpCost(cardBattleEffects(wornCards(c)),skillCost(def,rank));
+const effectiveSkillCost=(c,def,rank)=>def.shape==='revive'?skillCost(def,rank):cardSpCost(cardBattleEffects(wornCards(c)),skillCost(def,rank),def.element,['strike','area','ground'].includes(def.shape));
 
 function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride = null, direct = null) {
   if (!expandedWeaponReady(def,expandedWeaponKinds(c,GEAR_ITEMS)))return false;
@@ -2913,7 +2913,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
         : power * skillValue(def, rank) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower + rangerBonus) * affinityMultiplier(def.element,m.kind);
       const ground=direct?.ground;
       const range=ground?(def.radius||2.6)+.4:st.range+(def.radius||0)+(RANGER_TRAP_SKILLS.has(def.id)?trapTraining(c)*.12:0);
-      const hitLanded=damage(s,c,m,value,range,'skill-hit',{skillId:def.id,magicPower,...(ground?{origin:centre}:{})});
+      const hitLanded=damage(s,c,m,value,range,'skill-hit',{skillId:def.id,magicPower,element:def.element,areaCount:def.shape==='area'||def.shape==='ground'?victims.length:0,...(ground?{origin:centre}:{})});
       if(!hitLanded){if(def.id==='aimed_bolt')continue;break;}
       landed++;targetHits++;
       if(wargSkill(def.id))cueWargLunge(c,m,s.time);
@@ -2935,7 +2935,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       const reach=aimed||isSweep?def.radius:ground?(def.radius||2.6)+.4:
         SHOP_SKILLS.has(def.id)?skillReach(st,def,c):st.range+(def.radius||0);
       const bonusHit=remod*.009+(AXE_SKILLS.has(def.id)?learnedRank(c,'axe_mastery')*.005:0);
-      if (!damage(s,c,m,value,reach,'skill-hit',origin?{origin,bonusHit,magicPower}:{magicPower})) {
+      if (!damage(s,c,m,value,reach,'skill-hit',{magicPower,element:def.element,areaCount:def.shape==='area'||def.shape==='ground'?victims.length:0,...(origin?{origin,bonusHit}:{})})) {
         if(isSweep)continue;
         break;
       }
@@ -2954,7 +2954,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       const burst=direct?.ground || (rule?.origin==='target' && def.shape!=='strike') || TARGET_AOE_SUPPORT.has(def.id) || def.areaOrigin==='target';
       const reach=burst?(def.radius||2.6)+.4:rule||def.reach!=null||def.id==='metallic_sound'?skillReach(st,def,c):st.range+(def.radius||0)+(def.weapons?.length?def.range||0:0);
       const damageOpts=burst?{origin:centre,magic:def.magic||rule?.scale==='matk'||DIRECT_MAGIC_SUPPORT.has(def.id),armorPierce:def.armorPierce,magicPower}:rule||def.armorPierce?{...(rule?{origin:c}:{}),magic:def.magic||rule?.scale==='matk',armorPierce:def.armorPierce,magicPower}:{magicPower};
-      if (!damage(s,c,m,value,reach,'skill-hit',damageOpts)){
+      if (!damage(s,c,m,value,reach,'skill-hit',{...damageOpts,element:rule?.hitElements?.[hit]??def.element,areaCount:def.shape==='area'||def.shape==='ground'?victims.length:0})){
         if(rule?.hitElements||def.id==='metallic_sound')continue;
         break;
       }
@@ -3549,7 +3549,7 @@ function tickMonster(s, map, m, dt) {
     const hitChance = Math.max(0.55, Math.min(0.99, 0.95 + baselineMonsterAtk(m) * 0.001 - stats(target).flee - (personal?.type==='hallucination' ? .08+personal.rank*.025 : 0))) * accuracy;
     if (random(s) <= hitChance) {
       const dst=stats(target);
-      const rawHit=Math.max(1,Math.round(monsterHitDamage(m,atk,dst.def,guard,curse)*cardIncomingFactor(dst.cardPlaystyles,target.cast)));
+      const rawHit=Math.max(1,Math.round(monsterHitDamage(m,atk,dst.def,guard,curse)*cardIncomingFactor(dst.cardPlaystyles,target.cast,target.hp,dst.hp)));
       const hit=absorbPraefatio(target,rawHit);
       if(hit<rawHit)effect(s,target.mapId,target.x,target.y,'Shielded','status');
       if(hit<=0){m.stance='attack';m.attackFlash=.4;swing(m);return;}

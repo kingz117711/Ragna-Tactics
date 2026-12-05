@@ -1,0 +1,21 @@
+import {test,expect} from '@playwright/test';
+test('new boss card art, build effect, and correct eligible drop show in the mobile Codex',async({page})=>{
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.setViewportSize({width:1200,height:900});
+  await page.goto('/?skip-login=1');
+  await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await page.getByRole('button',{name:'Codex',exact:true}).click();
+  await page.getByRole('button',{name:'Index',exact:true}).click();
+  await page.setViewportSize({width:390,height:850});
+  await page.locator('#codex-index-query').fill('Eddga Card');
+  const eddga=page.locator('.codex-index-entry').filter({hasText:'Eddga Card'});
+  await expect(eddga).toContainText('Healthy frontline');
+  await expect(eddga).toContainText('1% on eligible defeats');
+  await expect(eddga).not.toContainText('Not in the current field drop list');
+  await page.locator('#codex-index-query').fill('Assassin Cross Eremes');
+  const eremes=page.locator('.codex-index-entry').filter({hasText:'Assassin Cross Eremes Card'});
+  await expect(eremes).toContainText('Venom combo');
+  await expect(eremes).toContainText('4359');
+  await expect.poll(()=>eremes.locator('img').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+  expect(errors).toEqual([]);
+});

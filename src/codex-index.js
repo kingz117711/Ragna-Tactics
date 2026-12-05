@@ -1,4 +1,7 @@
-import {CARDS,EQUIPMENT,GEAR_ITEMS,GEAR_SLOTS,ITEMS,MONSTERS,ORE_INFO,PLACED_CARDS,PLACED_MONSTERS,gearIconPath,supplyIconPath} from './data.js';
+import {FIELD_MVP_ENCOUNTERS} from './field-mvp.js';
+import {cardForMonster} from './field-card-expansion.js';
+import {CARD_PLAYSTYLES} from './card-playstyles.js';
+import {CARDS,EQUIPMENT,GEAR_ITEMS,GEAR_SLOTS,ITEMS,MAPS,MONSTERS,ORE_INFO,PLACED_CARDS,PLACED_MONSTERS,gearIconPath,supplyIconPath} from './data.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normalize=value=>String(value??'').normalize('NFKD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').toLowerCase().trim();
@@ -18,10 +21,16 @@ for (const id of PLACED_MONSTERS) {
   materials.get(monster.material).push(monster.name);
 }
 
+const fieldBossByCard=new Map(Object.values(FIELD_MVP_ENCOUNTERS).map(e=>[cardForMonster(e.kind),e]));
+const cardSource=id=>{
+  const boss=fieldBossByCard.get(id), dedicated=Object.values(MAPS).find(m=>m.boss&&m.monster===id);
+  if(boss||dedicated)return `MVP source: ${(boss&&MAPS[boss.mapId]?.name)||dedicated?.name} · 1% on eligible defeats`;
+  return placedCards.has(id)&&MONSTERS[id]?`Field source: ${MONSTERS[id].name}`:null;
+};
 const entries=[
-  ...Object.entries(CARDS).map(([id,card])=>({id,group:'cards',name:card.name,kind:card.slotLabel||'Card',
+  ...Object.entries(CARDS).map(([id,card])=>({id,group:'cards',name:card.name,kind:card.mvp?`MVP · ${CARD_PLAYSTYLES[id]?.role||'Card'}`:card.slotLabel||'Card',roId:card.roId,
     icon:card.art||card.icon,art:Boolean(card.art),detail:card.description,
-    source:placedCards.has(id)&&MONSTERS[id]?`Field source: ${MONSTERS[id].name}`:null,available:placedCards.has(id)})),
+    source:cardSource(id),available:placedCards.has(id)})),
   ...Object.entries(GEAR_ITEMS).map(([id,item])=>({id,group:'items',name:item.name,kind:item.kind||GEAR_SLOTS[item.slot]||'Equipment',
     icon:gearIconPath(item),detail:gearDescription(item),roId:item.roId,record:'items'})),
   ...Object.entries(ITEMS).map(([id,item])=>({id,group:'items',name:item.name,kind:item.type?item.type[0].toUpperCase()+item.type.slice(1):'Supply',
