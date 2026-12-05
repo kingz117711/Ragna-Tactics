@@ -19,7 +19,7 @@ import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP, fieldMvpForMap, 
 import { tokenExchangeBoard, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 import { fieldMvpRewardCooldownRemaining } from './field-mvp-rewards.js';
 
-import { SAVE_KEY, BACKUP_KEY, AUTOSAVE_INTERVAL_MS, saveKeysFor, loadGame, saveGame, encodeSave, decodeSave } from './persistence.js';
+import { SAVE_KEY, BACKUP_KEY, AUTOSAVE_INTERVAL_MS, saveKeysFor, loadGame, saveGame, encodeSave, decodeSave, MAX_SAVE_CHARACTERS, isSaveStorageQuotaError } from './persistence.js';
 import { Sprites } from './sprites.js';
 import { Renderer } from './renderer.js';
 import {onFloor,projectedFloorAt} from './dungeon-navigation.js';
@@ -29,7 +29,7 @@ import { gmPanel } from './gm.js';
 import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout, cloudWorldFeed, cloudWorldPost, cloudWorldRemove, cloudGuild, cloudGuildAction, cloudGuildChat, cloudGuildPost, cloudFriends, cloudFriendAction, cloudWhispers, cloudWhisperPost } from './auth.js';
 import { renderLoginScreen, renderLoginLoading, poringRouteMarkup, setLoadingProgress } from './login.js';
 import { pickPlayerSave, acceptCloudCheckpoint, checkpointDiverged, rememberCloudCheckpoint,
-  checkpointLineageKey, holdUnconfirmedExit, clearUnconfirmedExit, unconfirmedExitHeld, retainUnconfirmedLocal, reconcileUnconfirmedExit } from './player-save.js';
+  checkpointLineageKey, cloudLoadWithoutBrowserWrite, holdUnconfirmedExit, clearUnconfirmedExit, unconfirmedExitHeld, retainUnconfirmedLocal, reconcileUnconfirmedExit } from './player-save.js';
 import { accountCacheRealm } from './account-config.js';
 import { mountGmConsole, gmActionFor } from './gm-console.js';
 import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateDialogClose, animateHubSection, animateTabChange } from './ui-motion.js';
@@ -56,6 +56,7 @@ let state, renderer, sprites, ready = false, writable = false, settling = false,
 let mapTransition = null;
 let releaseSaving = false, stopReleasePrompt = () => {}, leaveSaving = false, exitSyncAttempt = null;
 const LEAVE_NOTICE_KEY = 'ragna-tactics:leave-notice';
+let cloudOnlyAckRevision = -1, localSaveFailure = 'local-failed';
 let hovered = null, orderMode = null, coachDismissed = false, saveError = false, hiddenAt = null;
 let hiddenBudget = 0, resumeJob = false, resumeRetry = false;
 const hiddenNotices = new Set();
@@ -355,47 +356,58 @@ function persist(checkpoint) {
     lastSave = performance.now();
     return true;
   }
-  catch { lastSave=performance.now(); if (!saveError) toast('Saving is unavailable. Export your save from Settings to keep your progress.'); saveError = true; $('save-status').textContent = 'Save unavailable — export your save'; $('save-dot').style.background = '#dfa18d'; return false; }
+  catch (error) {
+    localSaveFailure=isSaveStorageQuotaError(error)?'local-full':'local-failed';
+    lastSave=performance.now();
+    if (!saveError) toast(exitSaveMessage({reason:localSaveFailure}));
+    saveError=true;
+    $('save-status').textContent=localSaveFailure==='local-full'?'Browser storage full':'Browser save failed · download backup';
+    $('save-dot').style.background='#dfa18d';
+    return false;
+  }
 }
 function cloudReady() {
   return currentSession?.mode === 'cloud' && currentSession.token && state && writable && cloudWriteAllowed && !cloudConflict;
 }
 function cloudCheckpointIsCurrent() {
-  return !saveError && cloudCheckpointRevision === checkpointRevision && !cloudSaveGuard.pending;
+  return (!saveError || cloudOnlyAckRevision === checkpointRevision) && cloudCheckpointRevision === checkpointRevision && !cloudSaveGuard.pending;
 }
 // One PUT per periodic/explicit save, never one per action or tab change.
 // An explicit flush waits for an older upload and can then send the latest local
 // checkpoint. An old response must not clear the warning for newer progress.
-async function syncCloudSave(force = false) {
-  if (!cloudReady() || saveError) return false;
+async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
+  if (!cloudReady() || (saveError&&!verifiedMemorySnapshot)) return false;
   while (cloudSyncing) {
     if (!force) return false;
     await cloudSyncing;
   }
-  if (!cloudReady() || saveError) return false;
+  if (!cloudReady() || (saveError&&!verifiedMemorySnapshot)) return false;
   if (cloudCheckpointRevision === checkpointRevision) return cloudCheckpointIsCurrent();
   const sentRevision = checkpointRevision, sentProgress = checkpointProgress;
   const session = currentSession, keys = currentKeys;
   const work = (async () => {
     try {
-      const raw = localStorage.getItem(keys.saveKey);
+      const raw = verifiedMemorySnapshot ?? localStorage.getItem(keys.saveKey);
       if (!raw) return false;
       const envelope = JSON.parse(raw);
       const ack = await cloudPutSave(getApiBase(localStorage), session.token, session.slot, envelope, undefined, { codec: negotiatedSaveCodec, expectedCheckpoint:cloudConflictGuard?cloudToken:undefined });
       if (session !== currentSession || keys !== currentKeys || ack?.ok !== true || ack.savedAt !== envelope.savedAt) return false;
       if(cloudConflictGuard){if(!Number.isSafeInteger(ack.checkpoint)||ack.checkpoint<=0)return false;cloudToken=ack.checkpoint;rememberCloudCheckpoint(localStorage,keys,cloudToken);}
       cloudCheckpointRevision = sentRevision;
+      cloudOnlyAckRevision = verifiedMemorySnapshot ? sentRevision : -1;
       cloudSaveGuard.confirm(sentProgress);
       if(cloudCheckpointIsCurrent())clearUnconfirmedExit(localStorage,keys);
-      $('save-status').textContent = cloudCheckpointIsCurrent() ? 'Cloud save confirmed' : 'Saved in this browser · cloud sync pending';
+      $('save-status').textContent = cloudCheckpointIsCurrent()
+        ? verifiedMemorySnapshot?'Cloud save confirmed · no browser copy':'Cloud save confirmed'
+        : verifiedMemorySnapshot?'An earlier cloud save was confirmed · latest progress is pending':'Saved in this browser · cloud sync pending';
       return cloudCheckpointIsCurrent();
     } catch (error) {
       if (session === currentSession && keys === currentKeys) {
         if(error?.status===409||error?.status===428){
           cloudConflict=true;
-          $('save-status').textContent='Saved locally · cloud sync paused';
-          toast('Cloud sync paused. Export your local save from Settings before reloading.');
-        } else $('save-status').textContent = 'Saved in this browser · cloud sync pending';
+          $('save-status').textContent=verifiedMemorySnapshot?'Cloud sync paused · download backup':'Saved locally · cloud sync paused';
+          toast('Cloud sync paused. Download a backup from Settings before reloading.');
+        } else $('save-status').textContent=verifiedMemorySnapshot?'Cloud save not confirmed · download backup':'Saved in this browser · cloud sync pending';
       }
       return false;
     }
@@ -403,6 +415,24 @@ async function syncCloudSave(force = false) {
   cloudSyncing = work;
   try { return await work; }
   finally { if (cloudSyncing === work) cloudSyncing = null; }
+}
+// A validated in-memory snapshot is only created for the existing periodic
+// account save or an explicit exit. It is never uploaded for every action.
+function prepareMemoryCloudSnapshot() {
+  try {
+    const raw=encodeSave(state,hiddenAt??Date.now());
+    if(raw.length>MAX_SAVE_CHARACTERS)return {reason:'snapshot-too-large'};
+    decodeSave(raw);
+    checkpointRevision++;
+    checkpointProgress=cloudSaveGuard.revision;
+    return {raw};
+  } catch { return {reason:'snapshot-invalid'}; }
+}
+function scheduledSave() {
+  if(persist()){void syncCloudSave();return;}
+  if(!cloudReady()||cloudSyncing||exitSyncAttempt)return;
+  const snapshot=prepareMemoryCloudSnapshot();
+  if(snapshot.raw)void syncCloudSave(false,snapshot.raw);
 }
 function updateSaveCountdown(now) {
   const el = $('save-countdown');
@@ -2985,7 +3015,7 @@ async function leaveGame(anyway=false) {
       navigating=true;
     }else{
       result=await saveForRelease();
-      if(result.ok){await finishLeave({confirmed:true,localSaved:true});navigating=true;}
+      if(result.ok){await finishLeave({confirmed:true,localSaved:result.localSaved});navigating=true;}
     }
   }catch{
     result={...result,reason:'unconfirmed'};
@@ -4150,7 +4180,7 @@ function frame(now) {
   }
   if (now - lastUI > 500) { renderUI(); lastUI = now; }
   updateSaveCountdown(now);
-  if (now - lastSave >= AUTOSAVE_INTERVAL_MS) { persist(); syncCloudSave(); }
+  if (now - lastSave >= AUTOSAVE_INTERVAL_MS) scheduledSave();
 }
 function failure(message, recoverable = false) {
   $('login-screen').hidden = true;
@@ -4238,25 +4268,34 @@ async function saveForRelease() {
     // Re-use an earlier timed-out flush; a Retry must not schedule a second
     // uncertain write. If progress changed, the normal dirty guard will
     // withhold confirmation and the next retry can save the new checkpoint.
-    if(!exitSyncAttempt&&!persist())return {ok:false,reason:'local-failed',release};
+    let verifiedMemorySnapshot=null;
+    if(!exitSyncAttempt&&!persist()){
+      if(!cloudReady())return {ok:false,reason:localSaveFailure,release};
+      // Local storage is not a prerequisite for an explicitly requested cloud
+      // exit save. Still validate exactly what would be sent, and only use the
+      // existing authenticated, non-conflicting writer for this slot.
+      const snapshot=prepareMemoryCloudSnapshot();
+      if(!snapshot.raw)return {ok:false,reason:snapshot.reason,release};
+      verifiedMemorySnapshot=snapshot.raw;
+    }
     if(currentSession?.mode!=='cloud')return {ok:true,localSaved:true,release};
     noteCloudProgress();
     if(!exitSyncAttempt){
-      const attempt=Promise.resolve().then(()=>cloudReady()?syncCloudSave(true):tryConfirmCloudAfterReconnect()).catch(()=>false);
+      const attempt=Promise.resolve().then(()=>cloudReady()?syncCloudSave(true,verifiedMemorySnapshot):tryConfirmCloudAfterReconnect()).catch(()=>false);
       exitSyncAttempt=attempt;
       void attempt.finally(()=>{if(exitSyncAttempt===attempt)exitSyncAttempt=null;}).catch(()=>{});
     }
     const attempt=exitSyncAttempt;
     const confirmed=await waitForExitStep(()=>attempt,9000);
     const ok=confirmed===true&&canSaveRelease()&&cloudCheckpointIsCurrent();
-    return {ok,localSaved:!saveError,release,reason:cloudConflict?'conflict':exitSyncAttempt?'pending':'unconfirmed'};
+    return {ok,localSaved:!saveError,release,reason:cloudConflict?'conflict':saveError?localSaveFailure:exitSyncAttempt?'pending':'unconfirmed'};
   }catch{return {ok:false,localSaved:false,reason:'unconfirmed',release};}
 }
 function saveForLocalReload() {
   if(releaseSaving||!canSaveRelease())return {ok:false,reason:'busy'};
   releaseSaving=true;
   const release=()=>{releaseSaving=false;};
-  if(!persist())return {ok:false,reason:'local-failed',release};
+  if(!persist())return {ok:false,reason:localSaveFailure,release};
   if(currentSession?.mode==='cloud'&&!holdUnconfirmedExit(localStorage,currentKeys))
     return {ok:false,localSaved:true,reason:'unconfirmed',release};
   return {ok:true,localSaved:true,loadedLocally:true,release};
@@ -4325,7 +4364,7 @@ async function enterGame(session) {
   $('login-screen').hidden = true;
   const loading = $('loading');
   renderLoginLoading(loading, {percent:0, phase: session.mode === 'cloud' ? 'Finding your save…' : 'Gathering your adventurers…'});
-  let localOnly = false, acceptedCloudState = null;
+  let localOnly = false, acceptedCloudState = null, cloudMemoryLoad = null;
   try {
     if (session.mode === 'cloud') {
       const api = getApiBase(localStorage);
@@ -4373,7 +4412,16 @@ async function enterGame(session) {
           } else {
             // Compare-and-write covers a known unchanged cloud lineage. Keep
             // its unsynced local successor even if client clocks disagree.
-            acceptedCloudState = retained ? decodeSave(rawCloud).state : acceptCloudCheckpoint(localStorage, chosen, rawCloud);
+            try {
+              acceptedCloudState = retained ? decodeSave(rawCloud).state : acceptCloudCheckpoint(localStorage, chosen, rawCloud);
+            } catch (error) {
+              // The server can have the only newest confirmed copy when the
+              // browser is full. Load that verified copy without silently
+              // falling back to a stale local checkpoint after a failed write.
+              cloudMemoryLoad=cloudLoadWithoutBrowserWrite(localStorage,currentKeys,rawCloud,error);
+              acceptedCloudState=cloudMemoryLoad.remoteState;
+              if(cloudMemoryLoad.divergent){cloudConflict=true;localOnly=true;}
+            }
             if(cloudConflictGuard){
               cloudToken=cloud.checkpoint;
               rememberCloudCheckpoint(localStorage,currentKeys,cloudToken);
@@ -4402,7 +4450,7 @@ async function enterGame(session) {
     renderLoginLoading(loading, {percent:50, phase:'Opening your save…'});
     let loaded;
     const loadedAt = Date.now();
-    try { loaded = loadGame(localStorage, loadedAt, currentKeys); }
+    try { loaded = cloudMemoryLoad ?? loadGame(localStorage, loadedAt, currentKeys); }
     catch (err) { failure(err.message, true); return; }
     state = loaded.state;
     if(cloudConflict)toast('This device and the cloud have different progress. Cloud sync is paused; export your local save from Settings.');

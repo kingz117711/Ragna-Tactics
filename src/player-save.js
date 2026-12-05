@@ -2,7 +2,7 @@
 // resumes their latest cloud save (or latest local save when no cloud save
 // exists) and leaves the other guilds untouched. Old records are not merged.
 import {savedProgressKey} from './cloud-save-progress.js';
-import { MAX_GUILD_SLOTS, saveKeysFor, decodeSave } from './persistence.js';
+import { MAX_GUILD_SLOTS, saveKeysFor, decodeSave, isSaveStorageQuotaError } from './persistence.js';
 
 export function saveEnvelopeTime(raw) {
   try {
@@ -57,6 +57,20 @@ export function acceptCloudCheckpoint(storage, chosen, raw, now = Date.now()) {
     storage.setItem(chosen.keys.saveKey, raw);
   }
   return remote.state;
+}
+
+// Only invoked when the normal, fully validated cloud reconciliation could
+// not store its result. It never removes or overwrites a browser checkpoint.
+export function cloudLoadWithoutBrowserWrite(storage, keys, raw, error, now=Date.now()) {
+  if (!isSaveStorageQuotaError(error)) throw error;
+  const remote=decodeSave(raw,now);
+  const local=newestValidLocal(storage,keys,now);
+  const loaded=local&&local.savedAt>=remote.savedAt ? local : remote;
+  return {
+    state:loaded.state, elapsed:loaded.elapsed, savedAt:loaded.savedAt,
+    remoteState:remote.state,
+    divergent:loaded!==remote&&savedProgressKey(loaded.state)!==savedProgressKey(remote.state),
+  };
 }
 
 export const checkpointLineageKey = keys => keys.saveKey+':cloud-checkpoint';
