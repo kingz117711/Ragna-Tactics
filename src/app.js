@@ -9,7 +9,7 @@ import { createWorldFeed, WORLD_SCROLLBACK } from './world-chat.js';
 import {createCloudSaveGuard,farmProgressKey,savedProgressKey} from './cloud-save-progress.js';
 import {createManualHotbar} from './manual-hotbar-ui.js';
 import {mountReleasePrompt} from './release-watch.js';
-import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
+import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
@@ -226,9 +226,10 @@ const HUB_GROUPS = [
   [['merchant', 'Merchant'], ['bag', 'Personal Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
   [['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Guild']],
 ];
-function showTavernWardrobe() {
-  if(!state?.characters.length||!sprites||!tavern?.open)return;
-  showModal('Wardrobe',wardrobeMarkup(state.characters)+modalError,'TAVERN FITTING ROOM');
+function showWardrobe() {
+  if(!state?.characters.length||!sprites)return;
+  showModal('Wardrobe',wardrobeMarkup(state.characters)+modalError,
+    tavern?.open?'TAVERN FITTING ROOM':'CHARACTER APPEARANCE');
   mountWardrobe($('camp-wardrobe'),{characters:state.characters,preferred:selectedCharacters()[0]?.id,
     sprites,nativeFor:job=>JOBS[job]?.native,jobName:job=>JOBS[job]?.name??job,
     onApply:(id,appearance)=>issue({type:'wardrobe-hair',ids:[id],appearance},{quiet:true})});
@@ -1550,7 +1551,7 @@ function characterSkills(c) {
   const elemental = st.element || JOB_ROLES[c.job] === 'support';
   const active = SKILLS[activeSkillId(c)];
   const slots = activeSlots(c);
-  const points = skillPoints(c.jobLevel, c.skills);
+  const points = skillPointsFor(c);
   const rows = learnedSkillRows(c);
   const castInfo = roCastReadout(st);
   const metrics = [['SP cost', st.cost], ['Cooldown', `${st.cooldown}s`],
@@ -1564,7 +1565,7 @@ function characterSkills(c) {
     <div class="sheet-combo">${comboPlanner(c, { autoId: 'sheet-auto-skill', targetSlot: selectedComboSlot, targetBuffSlot: selectedBuffSlot })}</div>
     ${active ? `<p class="sheet-skill-flourish">Flourish · ${esc(FX_LABELS[active.fx] || active.fx)}${active.element ? ' · ' + esc(ELEMENTS[active.element]?.name || active.element) : ''}${active.status ? ' · ' + esc(STATUS[active.status]?.label || active.status) : ''} · +${learnedSkillPower(c)} skill power</p>` : ''}
     <section class="sheet-skill-section" aria-labelledby="sheet-tree-title"><h3 id="sheet-tree-title">Skill tree · ${esc(JOBS[c.job].name)}</h3>${skillTree(c)}</section>
-    <section class="sheet-skill-section" aria-labelledby="sheet-learned-title"><h3 id="sheet-learned-title">Learned skills</h3>${rows || '<p>No skill ranks learned yet. Train at camp from the character panel’s Skills page.</p>'}</section>
+    <section class="sheet-skill-section" aria-labelledby="sheet-learned-title"><h3 id="sheet-learned-title">Learned skills</h3>${rows || '<p>No skill ranks learned yet. Train from the character panel’s Skills page.</p>'}</section>
     <section class="sheet-skill-section" aria-labelledby="sheet-build-title"><h3 id="sheet-build-title">Class build presets</h3><p>${build ? esc(build.name) + ' · ' + esc(build.style) : 'This job uses its signature skill.'}</p>${buildCards(c.job, c)}
     <div class="detail-actions">${classBuilds(c.job).length > 1 ? '<button data-action="builds">Choose combat build</button>' : ''}${elemental ? '<button data-action="spellbook">Prepare spell</button>' : ''}</div></section>`);
 }
@@ -1728,7 +1729,7 @@ function workspaceGear(c) {
 function workspaceSkills(c) {
   const st = stats(c), atCamp = !c.mapId && c.status !== 'down';
   const active = SKILLS[activeSkillId(c)];
-  const points = skillPoints(c.jobLevel, c.skills);
+  const points = skillPointsFor(c);
   const catalog = skillCatalog(c.job);
   const filteredCatalog = catalog.filter(([id, def]) => {
     if (skillFilterMode === 'passive') return def.shape === 'passive';
@@ -1780,7 +1781,7 @@ function workspaceSkills(c) {
   </div>`;
 }
 function workspaceStats(c) {
-  const before = stats(c), planned = { ...c.attributes }, atCamp = !c.mapId && c.status !== 'down';
+  const before = stats(c), planned = { ...c.attributes }, canTrain = c.status !== 'down';
   for (const [key, value] of Object.entries(statDraft)) planned[key] = (planned[key] || 0) + value;
   const remaining = availablePoints({ ...c, attributes: planned });
   const after = stats({ ...c, attributes: planned });
@@ -1804,7 +1805,7 @@ function workspaceStats(c) {
     </div>
     <div class="workspace-meter-list ro-substats-grid">${subStats.map(([label, value]) => `<div><small>${esc(label)}</small><strong>${esc(value)}</strong></div>`).join('')}</div>
     <p class="tiny muted">${esc(castInfo.detail)}</p>
-    ${atCamp ? '' : '<p class="camp-notice">Return to camp to allocate status points.</p>'}
+    ${canTrain ? '' : '<p class="camp-notice">Recover before allocating status points.</p>'}
     ${Object.entries(ATTRIBUTES).map(([id, attr]) => {
       const added = planned[id] || 0;
       const ro = after.roAttributes[id];
@@ -1817,16 +1818,16 @@ function workspaceStats(c) {
           <p>${esc(attr.effect)}</p>
         </div>
         <div class="workspace-stepper">
-          <button data-workspace-stat="${id}" data-delta="-1" aria-label="Remove pending ${id.toUpperCase()}" ${atCamp && statDraft[id] ? '' : 'disabled'}>−</button>
-          <button data-workspace-stat="${id}" data-delta="1" aria-label="Add ${id.toUpperCase()}" ${atCamp && added < ATTRIBUTE_CAP && remaining >= cost1 ? '' : 'disabled'}>+</button>
-          <button data-workspace-stat="${id}" data-delta="${maxStep5 || 5}" class="step-five" aria-label="Add 5 ${id.toUpperCase()}" title="Raise by up to 5 (${cost5 === Infinity ? 'MAX' : cost5 + ' pts'})" ${atCamp && maxStep5 > 0 && remaining >= cost5 ? '' : 'disabled'}>+5</button>
+          <button data-workspace-stat="${id}" data-delta="-1" aria-label="Remove pending ${id.toUpperCase()}" ${canTrain && statDraft[id] ? '' : 'disabled'}>−</button>
+          <button data-workspace-stat="${id}" data-delta="1" aria-label="Add ${id.toUpperCase()}" ${canTrain && added < ATTRIBUTE_CAP && remaining >= cost1 ? '' : 'disabled'}>+</button>
+          <button data-workspace-stat="${id}" data-delta="${maxStep5 || 5}" class="step-five" aria-label="Add 5 ${id.toUpperCase()}" title="Raise by up to 5 (${cost5 === Infinity ? 'MAX' : cost5 + ' pts'})" ${canTrain && maxStep5 > 0 && remaining >= cost5 ? '' : 'disabled'}>+5</button>
         </div>
       </div>`;
     }).join('')}
     <div class="gear-delta">${workshopStats(before, after)}</div>
     <div class="workspace-stat-actions">
-      <button data-workspace-apply-stats class="primary" ${atCamp && Object.keys(statDraft).length ? '' : 'disabled'}>Apply stat points</button>
-      <button data-workspace-auto-allocate ${atCamp && remaining > 0 ? '' : 'disabled'} title="Spend remaining points following ${esc(selectedBuild(c.job, c.buildId)?.name || 'the selected')} build">Auto-allocate · ${esc(selectedBuild(c.job, c.buildId)?.name || 'Build')}</button>
+      <button data-workspace-apply-stats class="primary" ${canTrain && Object.keys(statDraft).length ? '' : 'disabled'}>Apply stat points</button>
+      <button data-workspace-auto-allocate ${canTrain && remaining > 0 ? '' : 'disabled'} title="Spend remaining points following ${esc(selectedBuild(c.job, c.buildId)?.name || 'the selected')} build">Auto-allocate · ${esc(selectedBuild(c.job, c.buildId)?.name || 'Build')}</button>
       ${Object.keys(statDraft).length ? '<button type="button" data-workspace-reset-stats>Reset draft</button>' : ''}
     </div>
   </div>`;
@@ -1852,7 +1853,9 @@ function branchPreviewChain(jobId) {
 function workspaceJobs(c) {
   const gate = promotionRequirement(c.job);
   const choices = jobChoices(c.job);
-  const eligible = !c.mapId && c.status !== 'down' && c.jobLevel >= gate.jobLevel && c.level >= gate.baseLevel;
+  const busy = c.cast?.kind === 'retreat';
+  const meetsLevels = c.jobLevel >= gate.jobLevel && c.level >= gate.baseLevel;
+  const eligible = c.status !== 'down' && !busy && meetsLevels;
   const trailArr = jobTrail(c.job);
   const trail = new Set(trailArr);
   const nextIds = new Set(choices.map(([id]) => id));
@@ -1864,16 +1867,16 @@ function workspaceJobs(c) {
   const statusBadge = !choices.length
     ? '<span class="job-gate-pill is-max">Final Advancement</span>'
     : eligible
-      ? '<span class="job-gate-pill is-ready">Ready at Camp</span>'
-      : c.jobLevel >= gate.jobLevel && c.level >= gate.baseLevel && c.mapId
-        ? '<span class="job-gate-pill is-camp">Return to Camp</span>'
+      ? '<span class="job-gate-pill is-ready">Ready to Advance</span>'
+      : meetsLevels
+        ? `<span class="job-gate-pill is-camp">${busy ? 'Finish or cancel retreat' : 'Recover to advance'}</span>`
         : `<span class="job-gate-pill">Job Lv. ${c.jobLevel}/${gate.jobLevel}${gate.baseLevel > 1 ? ` · Base ${c.level}/${gate.baseLevel}` : ''}</span>`;
 
   const banner = `<div class="job-progress-banner">
     <img class="job-banner-sprite" src="${sprites.portrait(c)}" alt="" width="44" height="44">
     <div class="job-banner-copy">
       <div class="job-banner-top"><strong>${esc(jobLineage(c.job).join(' → '))}</strong>${statusBadge}</div>
-      <small>${choices.length ? `Next promotion at Job Lv. ${gate.jobLevel}${gate.baseLevel > 1 ? ` & Base Lv. ${gate.baseLevel}` : ''} (at camp). Equipment & compatible skills carry over.` : 'This adventurer has mastered the pinnacle of their job lineage.'}</small>
+      <small>${choices.length ? `Next promotion at Job Lv. ${gate.jobLevel}${gate.baseLevel > 1 ? ` & Base Lv. ${gate.baseLevel}` : ''}. Equipment & compatible skills carry over.` : 'This adventurer has mastered the pinnacle of their job lineage.'}</small>
       ${choices.length ? `<div class="progress job-gate-bar"><i style="width:${jobPct}%"></i></div>` : ''}
     </div>
   </div>`;
@@ -1955,6 +1958,7 @@ function workspaceOverview(c) {
   const ready = c.jobLevel >= promotionLevel(c.job);
   const where = c.mapId ? `${MAPS[c.mapId].name} · ${worldActivity(c)}` : c.status === 'down' ? 'Defeated · recover at camp' : 'Town';
   return `<div class="workspace-section"><p>${jobLineage(c.job).join(' → ')}</p>
+    <div class="workspace-actions"><button type="button" data-workspace-detail="wardrobe" aria-haspopup="dialog">Wardrobe</button></div>
     <div class="workspace-meter-list">${[['Base Lv.', c.level], ['Job Lv.', `${c.jobLevel} / ${job.jobLevelCap || (c.job === 'novice' ? 10 : 50)}`], ['Max HP', st.hp], ['Max SP', st.sp], ['ATK / DEF', `${st.combatAtk} / ${st.def}`], ['Potions', `${c.potions} HP · ${state.inventory.items.blue_potion || 0} shared SP`]].map(([label, value]) => `<div><small>${label}</small><strong>${value}</strong></div>`).join('')}</div>
     <div class="detail-row"><span>Base EXP</span><strong>${number(c.exp)} / ${baseNeed(c.level)}</strong></div><div class="progress"><i style="width:${Math.min(100, c.exp / baseNeed(c.level) * 100)}%"></i></div>
     <div class="detail-row"><span>Job EXP</span><strong>${ready ? 'Job change ready' : `${number(c.jobExp)} / ${jobNeed(c.jobLevel, c.job)}`}</strong></div><div class="progress"><i style="width:${Math.min(100, c.jobExp / jobNeed(c.jobLevel, c.job) * 100)}%"></i></div>
@@ -2014,7 +2018,7 @@ function advanceJob(id = [...selected][0]) {
     showCharacterModal('job', c, JOBS[c.job].name, `<div class="milestone-note">${jobLineage(c.job).join(' → ')}</div><h3>${JOBS[c.job].skill}</h3><p>${JOBS[c.job].description}</p>`, 'TRANSCENDENT JOB');
     return;
   }
-  showCharacterModal('job', c, first ? 'Choose a new beginning.' : 'Advance your calling.', `<p>${esc(c.name)} · ${JOBS[c.job].name} · Job Lv. ${c.jobLevel} / ${gate}</p><p>Return to camp at Job Lv. ${gate}${promotionRequirement(c.job).baseLevel > 1 ? ` and Base Lv. ${promotionRequirement(c.job).baseLevel}` : ''} to advance. Keep your equipment. Your new job begins at Job Lv. 1.</p><form id="job-form"><div class="modal-grid">${choices.map(([key, job]) => `<label class="choice-card"><input type="radio" name="job" value="${key}" required><img class="job-preview" src="${sprites.portrait({ ...c, job: key })}" alt=""><span class="tiny"> ${job.role}</span><strong>${job.name}</strong><p>${job.description}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>Each adventurer chooses independently.</span><button type="submit" class="primary" ${c.jobLevel < gate || c.level < promotionRequirement(c.job).baseLevel || c.mapId || c.status === 'down' ? 'disabled' : ''}>Choose job <span>✧</span></button></div></form>`, first ? 'NOVICE → FIRST JOB' : (JOBS[c.job].parent ? 'SECOND JOB → TRANSCENDENT' : 'FIRST JOB → SECOND JOB'));
+  showCharacterModal('job', c, first ? 'Choose a new beginning.' : 'Advance your calling.', `<p>${esc(c.name)} · ${JOBS[c.job].name} · Job Lv. ${c.jobLevel} / ${gate}</p><p>Reach Job Lv. ${gate}${promotionRequirement(c.job).baseLevel > 1 ? ` and Base Lv. ${promotionRequirement(c.job).baseLevel}` : ''} to advance. Keep your equipment. Your new job begins at Job Lv. 1.</p><form id="job-form"><div class="modal-grid">${choices.map(([key, job]) => `<label class="choice-card"><input type="radio" name="job" value="${key}" required><img class="job-preview" src="${sprites.portrait({ ...c, job: key })}" alt=""><span class="tiny"> ${job.role}</span><strong>${job.name}</strong><p>${job.description}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>Each adventurer chooses independently.</span><button type="submit" class="primary" ${c.jobLevel < gate || c.level < promotionRequirement(c.job).baseLevel || c.status === 'down' || c.cast?.kind === 'retreat' ? 'disabled' : ''}>Choose job <span>✧</span></button></div></form>`, first ? 'NOVICE → FIRST JOB' : (JOBS[c.job].parent ? 'SECOND JOB → TRANSCENDENT' : 'FIRST JOB → SECOND JOB'));
   $('job-form').onsubmit = event => { event.preventDefault(); const job = new FormData(event.currentTarget).get('job'); issue({ type: 'promote', job, ids: [c.id] }, { close: true }); };
 }
 function recruit() {
@@ -2056,16 +2060,16 @@ function attributes() {
     for (const button of $('modal-body').querySelectorAll('[data-stat]')) {
       const id = button.dataset.stat, val = planned[id] || 0, step = Number(button.dataset.step);
       if (step < 0) {
-        button.disabled = !!c.mapId || !draft[id];
+        button.disabled = c.status === 'down' || !draft[id];
       } else {
         const effStep = Math.min(step, ATTRIBUTE_CAP - val);
         const cost = effStep > 0 ? statRangeCost(val, effStep) : Infinity;
-        button.disabled = !!c.mapId || effStep <= 0 || remaining < cost;
+        button.disabled = c.status === 'down' || effStep <= 0 || remaining < cost;
       }
     }
     $('stat-remaining').textContent = remaining + ' points available';
     $('stat-preview').textContent = `${st.hp} HP · ${st.sp} SP · ${st.atk} ATK · ${st.matk} MATK · ${st.def} DEF · ${st.mdef} MDEF · ASPD ${st.aspd}/${MAX_ASPD} (${st.interval.toFixed(2)}s) · ${castInfo.badge} · ${Math.round(st.crit * 100)}% crit`;
-    $('train-stats').disabled = !!c.mapId || !Object.keys(draft).length;
+    $('train-stats').disabled = c.status === 'down' || !Object.keys(draft).length;
   };
   for (const button of $('modal-body').querySelectorAll('[data-stat]')) button.onclick = () => {
     const id = button.dataset.stat, step = Number(button.dataset.step);
@@ -2077,7 +2081,7 @@ function attributes() {
     refresh();
   };
   $('train-stats').onclick = () => {
-    if (issue({type:'allocate', ids:[c.id], points:draft}, {close:true, quiet:true})) toast(c.name + ' trained at camp.');
+    if (issue({type:'allocate', ids:[c.id], points:draft}, {close:true, quiet:true})) toast(c.name + ' trained attributes.');
   };
   refresh();
 }
@@ -2179,7 +2183,7 @@ function cardRows(character, {ownedOnly=false} = {}) {
 const EXPEDITION_GOALS = [
   'Deploy both starting Novices',
   'Reach Novice Job Lv. 10 with both',
-  'Choose both first jobs at camp',
+  'Choose both first jobs',
   'Form a party and carry 5+ potions each',
   'Defeat 35 enemies in Payon Forest',
   'Recruit the third Novice',
@@ -2205,8 +2209,8 @@ function takeGoalAction() {
     if (deployed) { selected = new Set(starters.map(c => c.id)); switchMap(deployed.mapId); }
     else { selected = new Set(['c1', 'c2']); deployment(); }
   } else if (step === 2) {
-    const ready = starters.find(c => c.job === 'novice' && c.jobLevel >= 10);
-    if (ready && !ready.mapId) advanceJob(ready.id); else toast('Return to camp to choose a first job.');
+    const ready = starters.find(c => c.job === 'novice' && c.jobLevel >= 10 && c.status !== 'down' && c.cast?.kind !== 'retreat');
+    if (ready) advanceJob(ready.id); else toast('A living Novice at Job Lv. 10 can choose a first job.');
   } else if (step === 3) {
     const party = state.parties.find(p => state.characters.filter(c => c.partyId === p.id).length >= 2);
     if (!party) partyCreate();
@@ -3276,7 +3280,7 @@ document.addEventListener('click', event => {
       pendingJob=null;
       issue({type:'promote',ids:[c.id],job});
     } else if (data.workspaceTrain) issue({type:'technique-train',skillId:data.workspaceTrain,ids:[c.id]},{quiet:true});
-    else if (data.workspaceDetail) ({equipment,skills:()=>characterSkills(c),attributes,advance:()=>advanceJob(c.id),rename,builds:buildBook,spellbook,'manual-hotbar':()=>c&&manualHotbar.openEditor(c)})[data.workspaceDetail]();
+    else if (data.workspaceDetail) ({equipment,skills:()=>characterSkills(c),attributes,advance:()=>advanceJob(c.id),rename,builds:buildBook,spellbook,wardrobe:showWardrobe,'manual-hotbar':()=>c&&manualHotbar.openEditor(c)})[data.workspaceDetail]();
     return;
   }
   const fieldOrderButton = event.target.closest('[data-individual-order]');
@@ -3367,7 +3371,7 @@ document.addEventListener('click', event => {
       const trigger=event.target.closest('button');
       import('./tavern.js').then(({createTavern})=>{
         if(!ready||!state||!canEnterTavern())return;
-        tavern??=createTavern($('tavern-map'),()=>state?.characters,{onWardrobe:showTavernWardrobe});
+        tavern??=createTavern($('tavern-map'),()=>state?.characters,{onWardrobe:showWardrobe});
         manualHotbar.cancel();closeAutoBattle();setWorkspace(false);
         pointer=null;minimapGesture=null;previewPointer=null;hovered=null;orderMode=null;
         closeMapRegion();tavern.show(trigger);

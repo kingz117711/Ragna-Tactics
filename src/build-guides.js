@@ -5,7 +5,7 @@ import { PROGRESSION_WEAPONS, PROGRESSION_WEAPON_PRESET_FAMILIES } from './progr
 import { PROGRESSION_SETS } from './progression-sets.js';
 
 const advice={
-  'novice-swing':['Knife or Sword you can equip','STR and VIT','Use Novice Swordplay on your current target. Keep First Aid available while learning the controls.'],
+  'novice-swing':['Knife or Sword you can equip','STR and VIT','Use basic attacks on your current target. Train Basic Skill and keep First Aid ready to recover your own HP.'],
   'mage-bolts':['MATK rod','INT, then DEX','Train bolts of different elements. Put the bolt that matches the current monster’s weakness first; use a cheaper bolt while your bigger spells recover.'],
   'swordsman-vanguard':['Sword and a shield if your weapon allows one','STR and VIT','Use Bash for direct damage. Provoke helps protect an ally but is not another damage button.'],
   'rk-breath':['Durable melee weapon and armor','VIT first, then STR','Use Dragon Breath on a pack; reserve Ignition Break for enemies that close in. Move out of warnings even with high HP.'],

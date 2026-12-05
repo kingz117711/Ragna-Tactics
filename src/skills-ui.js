@@ -93,7 +93,7 @@ export function skillGate(c, id) {
   return {
     def, rank, next, need, maxed, locked, active, atCamp, missing, points,
     prereqOk: missing.length === 0,
-    canLearn: atCamp && !maxed && !locked && missing.length === 0 && points > 0,
+    canLearn: c.status !== 'down' && !maxed && !locked && missing.length === 0 && points > 0,
   };
 }
 
@@ -166,7 +166,7 @@ export function skillRow(c, id) {
   ].filter(Boolean).join(' · ');
   const reason = missing.length ? `Needs ${esc(missing.join(', '))}`
     : locked ? `Rank ${next} at Job Lv. ${need}` : maxed ? 'All ranks learned'
-    : points <= 0 ? 'No skill points' : atCamp ? '' : 'Train at camp';
+    : points <= 0 ? 'No skill points' : c.status === 'down' ? 'Recover before training' : '';
   return `<article class="workspace-item skill-row ${isPassive ? 'is-passive' : ''} ${active ? 'skill-active' : ''} ${slotted || buffSlotted ? 'is-slotted' : ''}" data-skill="${esc(id)}">
     ${skillIcon(id, { size: 'md' })}
     <div class="skill-row-body">

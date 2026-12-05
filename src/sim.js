@@ -1122,14 +1122,14 @@ function applyCommand(s, cmd) {
   if (cmd.type === 'promote') {
     if (selected.length !== 1) return 'Choose one Novice to advance.';
     const c = selected[0];
-    if (c.mapId) return 'Return to camp to choose a job.';
-    if (c.status === 'down') return 'Recover at camp before advancing.';
+    if (c.status === 'down') return 'Recover this adventurer before advancing.';
+    if (c.cast?.kind === 'retreat') return 'Finish or cancel retreat before advancing.';
     if (!jobChoices(c.job).some(([id]) => id === cmd.job)) return 'Choose an available job path.';
     const requirement = promotionRequirement(c.job);
     if (c.jobLevel < requirement.jobLevel) return 'Reach Job Lv. ' + requirement.jobLevel + ' first.';
     if (c.level < requirement.baseLevel) return 'Reach Base Lv. ' + requirement.baseLevel + ' first.';
     const starter = c.job === 'novice' && FIRST_JOB_KIT[cmd.job];
-    const previous = c.job;
+    const previousVitals = c.mapId ? stats(c) : null;
     c.job = cmd.job; c.jobLevel = 1; c.jobExp = 0; c.buildId = defaultBuild(cmd.job);
     // Skills keep their ranks across a promotion as long as the job line still
     // teaches them (Swordsman → Knight keeps Bash), exactly like RO. Ranks the new
@@ -1148,7 +1148,19 @@ function applyCommand(s, cmd) {
     c.activeSkill = c.activeSkills[0] || null;
     if (Array.isArray(c.autoBuffs)) c.autoBuffs = c.autoBuffs.filter(id => kept[id] && isBuffSkill(id)).slice(0, BUFF_SLOTS);
     c.skillTimers = {}; c.summon = null;
-    c.hp = stats(c).hp; c.sp = stats(c).sp;
+    if (previousVitals) {
+      // Changing job in a field preserves health and SP ratios rather than
+      // functioning as a free mid-fight full heal. Cancel any former cast.
+      c.cast = null;
+      c.stance = 'idle';
+      if (returnInvalidOffhand(s,c)) refreshGearCounts(s);
+      const changed=stats(c);
+      c.hp=Math.max(1,Math.min(changed.hp,changed.hp*c.hp/previousVitals.hp));
+      c.sp=Math.min(changed.sp,changed.sp*c.sp/previousVitals.sp);
+    } else {
+      const changed=stats(c);
+      c.hp=changed.hp;c.sp=changed.sp;
+    }
     log(s, c.name + ' became a ' + JOBS[c.job].name + '!');
     if (starter) {
       addGearToBag(s,starter);
@@ -1313,7 +1325,7 @@ function applyCommand(s, cmd) {
   if (cmd.type === 'skill-learn') {
     const c = selected[0];
     if (selected.length !== 1) return 'Select one adventurer to train skills.';
-    if (c.mapId || c.status === 'down') return 'Train skills at camp on a recovered adventurer.';
+    if (c.status === 'down') return 'Recover this adventurer before training skills.';
     const def = SKILLS[cmd.skillId];
     if (!def || !canLearnSkill(c.job, cmd.skillId)) return 'Choose a skill from this class line.';
     const rank = learnedRank(c, cmd.skillId);
@@ -1325,7 +1337,7 @@ function applyCommand(s, cmd) {
     const need = skillUnlockLevel(cmd.skillId, next);
     if (c.jobLevel < need) return def.name + ' rank ' + (next === 2 ? '2' : next) + ' unlocks at Job Lv. ' + need + '.';
     // One skill point per job level; each rank costs one point.
-    if (skillPointsFor(c) < 1) return 'No skill points left: earn more job levels at camp.';
+    if (skillPointsFor(c) < 1) return 'No skill points left: earn more job levels.';
     if(!Number.isInteger(c.skillPointCarry))c.skillPointCarry=inheritedSkillPointCredit(c);
     if(cmd.skillId==='warg_mastery'&&wargPresent(c))c.wargSummoned=true;
     c.skills = { ...(c.skills || {}), [cmd.skillId]: next };
@@ -1521,7 +1533,8 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'allocate') {
     const c = selected[0], additions = cmd.points;
-    if (selected.length !== 1 || c.mapId || !additions || typeof additions !== 'object' || Array.isArray(additions)) return 'Train one adventurer at camp.';
+    if (selected.length !== 1 || !additions || typeof additions !== 'object' || Array.isArray(additions)) return 'Select one adventurer to train attributes.';
+    if (c.status === 'down') return 'Recover this adventurer before training attributes.';
     const draft = { ...c.attributes };
     let totalRaises = 0, totalCost = 0;
     for (const [id, amount] of Object.entries(additions)) {
@@ -1534,7 +1547,7 @@ function applyCommand(s, cmd) {
     }
     if (!totalRaises || totalCost > availablePoints(c)) return 'Choose an allocation within your available status points.';
     c.attributes = draft;
-    log(s, `${c.name} trained +${totalRaises} base stats (${totalCost} status pts) at camp.`); return null;
+    log(s, `${c.name} trained +${totalRaises} base stats (${totalCost} status pts).`); return null;
   }
   if (cmd.type === 'socket') {
     const c = selected[0], card = cmd.card;
@@ -1854,6 +1867,7 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at){
   const cue=skillId&&Object.hasOwn(renewalFieldFx,skillId)?renewalFieldFx[skillId]:null;
   const life=cue?Math.max(1.1,cue.seconds+.25):1.1;
   const presentation={castName:{casterId:c.id,x:c.x,y:c.y,label:title}};
+  if(skillId==='first_aid')presentation.firstAidFx=true;
   if(cue)Object.assign(presentation,{renewalFxId:skillId,sound:skillId,renewalTarget:{x:visualAt.x,y:visualAt.y},life,life0:life});
   if(!cue&&approvedPronteraFx(skillId))Object.assign(presentation,{
     pronteraFxId:skillId,pronteraTarget:{x:visualAt.x,y:visualAt.y},life:PRONTERA_FX_WINDOW,life0:PRONTERA_FX_WINDOW
@@ -1874,7 +1888,7 @@ export function gainExp(s, c, exp, jobExp) {
   while (c.jobLevel < cap && c.jobExp >= jobNeed(c.jobLevel, c.job)) { c.jobExp -= jobNeed(c.jobLevel, c.job); c.jobLevel++; }
   if (c.jobLevel >= cap) c.jobExp = Math.min(c.jobExp, jobNeed(cap, c.job));
   if (c.job === 'novice' && previousJobLevel < 10 && c.jobLevel === 10) {
-    log(s, c.name + ' can now choose a first job in town.');
+    log(s, c.name + ' can now choose a first job.');
   }
 }
 // Per-encounter owner-local contribution ledger. It follows the monster through
@@ -2822,9 +2836,9 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       const amount = Math.min(stats(ally).hp - ally.hp, (skillValue(def, rank) + c.level * 4 + st.skillBonus + st.skillPower) * st.healingMultiplier);
       ally.hp += amount;
       if (amount > 0) recordSupport(s, c, ally);
-      effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal', def.fx);
+      effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal', def.id==='first_aid'?null:def.fx);
     }
-    finishCast(s, c, def, rank, cost, 'attack', {manualCatalog:!!direct,presentationTarget:recipients[0]});
+    finishCast(s, c, def, rank, cost, def.id==='first_aid'?'idle':'attack', {manualCatalog:!!direct,presentationTarget:recipients[0]});
     return true;
   }
   if (def.shape === 'buff' || def.shape === 'summon') {
@@ -3087,7 +3101,7 @@ function resolveSkill(s, c, target, manual = false) {
   }
   // These learned rotations must not borrow the old class fallback (which
   // can use the first slotted spell's title while ignoring its own timer).
-  if(!c.element && rotationSkills(c).some(id=>SKILLS[id]?.renewal||id==='comet'||id==='chain_lightning'))return false;
+  if(c.job==='novice'||!c.element && rotationSkills(c).some(id=>SKILLS[id]?.renewal||id==='comet'||id==='chain_lightning'))return false;
   // These explicit builds use their real learned actions, not the generic fallback buff/strike.
   if(!c.element&&st.build?.rotation==='ro-support')return false;
   if(!st.element&&SHOP_SKILLS.has(activeSkillId(c)))return false;
@@ -3102,7 +3116,7 @@ function resolveSkill(s, c, target, manual = false) {
   if (!st.element && def && rotationSkills(c).length === 0 && castSkillDef(s, c, st, def, rank, target, manual)) {
     return true;
   }
-  if (job === 'novice' || (roleOf(c) === 'support' && !st.element)) {
+  if (roleOf(c) === 'support' && !st.element) {
     const allies = !canHealAllies(c) ? [c] : partyMembers(s, c).filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= 8 && sameFloorRoom(c.mapId,c,v));
     const healAt = effectiveTactics(c).healAt;
     const preferred = supportedAlly(s, c);
@@ -3113,7 +3127,7 @@ function resolveSkill(s, c, target, manual = false) {
     } else {
       const recipients = job === 'priest' || st.build?.style === 'support' ? allies.filter(a => a.hp < stats(a).hp) : [injured];
       for (const ally of recipients) {
-        const amount = Math.min(stats(ally).hp - ally.hp, ((job === 'novice' ? 28 : 45 + c.level * 5) + st.skillBonus) * st.healingMultiplier);
+        const amount = Math.min(stats(ally).hp - ally.hp, (45 + c.level * 5 + st.skillBonus) * st.healingMultiplier);
         if (['highPriest', 'archBishop'].includes(c.job)) ally.sp = Math.min(stats(ally).sp, allysSpCap(ally));
         ally.hp += amount; if (amount > 0) recordSupport(s,c,ally); effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal');
       }

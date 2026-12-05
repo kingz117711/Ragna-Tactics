@@ -133,11 +133,11 @@ test('an emptied party cannot be deployed', () => {
   command(s, { type: 'split', ids }); assert.equal(s.parties[0].leaderId, null);
   assert.match(command(s, { type: 'deploy', partyId, mapId: 'meadow' }), /no members/);
 });
-test('Novices must earn Job Lv. 10 and be at camp to choose a first job', () => {
+test('Novices must earn Job Lv. 10, then may choose their first job in the field', () => {
   const s = createGame(); assert.match(command(s, { type: 'promote', ids: ['c1'], job: 'mage' }), /Lv. 10/);
   gainExp(s, s.characters[0], 50, 1000); deploy(s, 'meadow', ['c1']);
-  assert.match(command(s, { type: 'promote', ids: ['c1'], job: 'mage' }), /camp/);
-  s.characters[0].mapId = null; assert.equal(command(s, { type: 'promote', ids: ['c1'], job: 'mage' }), null);
+  assert.equal(command(s, { type: 'promote', ids: ['c1'], job: 'mage' }), null);
+  assert.equal(s.characters[0].mapId, 'meadow');
   assert.equal(s.characters[0].job, 'mage'); assert.equal(s.characters[1].job, 'novice'); assert.equal(s.characters[0].jobLevel, 1);
 });
 test('all six first jobs can advance and farm using original stable job IDs', () => {
