@@ -93,7 +93,7 @@ test('gated firearm, Huuma, spear and Katar paths have their real family, not ge
 });
 const kindLabel=family=>`${family} derives ranged DEX attack, not melee STR`;
 
-test('Bard and Clown use their matched male instrument frames; unsupported performers never borrow a bow',()=>{
+test('Bard, Clown and Minstrel use their matched male instrument frames; unsupported performers never borrow a bow',()=>{
   const index=JSON.parse(readFileSync(new URL('../public/assets/index.json',import.meta.url)));
   const renderer=new Sprites();
   renderer.weaponRecords=new Map(Object.entries(index.classWardrobe));
@@ -102,7 +102,7 @@ test('Bard and Clown use their matched male instrument frames; unsupported perfo
     const family=['bard','clown','minstrel'].includes(job)?'lute':'whip';
     for(const sex of ['m','f']){
       const actual=renderer.weaponChoice({job,sex,gear:{weapon:{itemId:key(family,140)}}},id);
-      const expected=family==='whip' && sex==='f'?'whip':['bard','clown'].includes(job)&&sex==='m'?'instrument':null;
+      const expected=family==='whip' && sex==='f'?'whip':['bard','clown','minstrel'].includes(job)&&sex==='m'?'instrument':null;
       assert.equal(actual,expected,`${job}/${sex}`);
     }
   }

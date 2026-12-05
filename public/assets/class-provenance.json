@@ -1293,14 +1293,18 @@
    "path": "data/sprite/\u7262\u57c3\u7ec3/\u80ba\u5f0a/\u80ba\u5f0a_\u5de2_1710.act",
    "blob": "2986da14faf325f546dc4be983b8c0ccd855a045",
    "sha256": "18481e5c5bb020954653bd026360a1881da2b1727efbc12da1caa1287e4439eb",
-   "bytes": 42772
+   "bytes": 42772,
+   "ref": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+   "url": "https://api.github.com/repos/linhan85/rAthenaCN_LeeClient/git/blobs/2986da14faf325f546dc4be983b8c0ccd855a045"
   },
   "weapon/\ub85c\uadf8_\ub0a8_1710.spr": {
    "repo": "linhan85/rAthenaCN_LeeClient",
    "path": "data/sprite/\u7262\u57c3\u7ec3/\u80ba\u5f0a/\u80ba\u5f0a_\u5de2_1710.spr",
    "blob": "78f495a02338832c1a1647d0a87354a8febfb524",
    "sha256": "0793725fdf89b6da236b59d8dda16b56f5935d87070686d5263ef90c4b77af8c",
-   "bytes": 3501
+   "bytes": 3501,
+   "ref": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+   "url": "https://api.github.com/repos/linhan85/rAthenaCN_LeeClient/git/blobs/78f495a02338832c1a1647d0a87354a8febfb524"
   },
   "weapon/\ub85c\uadf8_\uc5ec_1119.act": {
    "repo": "linhan85/rAthenaCN_LeeClient",
@@ -2123,6 +2127,90 @@
    "bytes": 4089,
    "repo": "linhan85/rAthenaCN_LeeClient",
    "ref": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d"
+  },
+  "weapon/kagerou_\ub0a8_\uc218\ub9ac\uac80.act": {
+   "path": "data/sprite/\uc778\uac04\uc871/kagerou/kagerou_\ub0a8_\uc218\ub9ac\uac80.act",
+   "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/kagerou/kagerou_%C2%B3%C2%B2_%C2%BC%C3%B6%C2%B8%C2%AE%C2%B0%C3%8B.act",
+   "repo": "grf.robrowser.com",
+   "sha256": "6cedb6077e93b5768b9273e68dbad2a0440992161b3295150164d15a03e2ec4f",
+   "bytes": 42900
+  },
+  "weapon/kagerou_\ub0a8_\uc218\ub9ac\uac80.spr": {
+   "path": "data/sprite/\uc778\uac04\uc871/kagerou/kagerou_\ub0a8_\uc218\ub9ac\uac80.spr",
+   "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/kagerou/kagerou_%C2%B3%C2%B2_%C2%BC%C3%B6%C2%B8%C2%AE%C2%B0%C3%8B.spr",
+   "repo": "grf.robrowser.com",
+   "sha256": "22b0f11b51e38fb69296bd4bb3639f9ca342254f828e863d5f52a72e9dacbf00",
+   "bytes": 9371
+  },
+  "weapon/oboro_\uc5ec_\uc218\ub9ac\uac80.act": {
+   "path": "data/sprite/\uc778\uac04\uc871/oboro/oboro_\uc5ec_\uc218\ub9ac\uac80.act",
+   "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/oboro/oboro_%C2%BF%C2%A9_%C2%BC%C3%B6%C2%B8%C2%AE%C2%B0%C3%8B.act",
+   "repo": "grf.robrowser.com",
+   "sha256": "4aa0faee003d030f28c0bc11880ffce981d3599ce91d7a7f478b94c96fb2403e",
+   "bytes": 42324
+  },
+  "weapon/oboro_\uc5ec_\uc218\ub9ac\uac80.spr": {
+   "path": "data/sprite/\uc778\uac04\uc871/oboro/oboro_\uc5ec_\uc218\ub9ac\uac80.spr",
+   "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/oboro/oboro_%C2%BF%C2%A9_%C2%BC%C3%B6%C2%B8%C2%AE%C2%B0%C3%8B.spr",
+   "repo": "grf.robrowser.com",
+   "sha256": "873d6dbc4330b390593a49f526053afc94b75c3ad49b12a0f3d94aabec6f64b5",
+   "bytes": 7558
+  },
+  "weapon/\ub2cc\uc790_\ub0a8_\uc218\ub9ac\uac80.act": {
+   "path": "data/sprite/\uc778\uac04\uc871/\ub2cc\uc790/\ub2cc\uc790_\ub0a8_\uc218\ub9ac\uac80.act",
+   "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B4%C3%91%C3%80%C3%9A/%C2%B4%C3%91%C3%80%C3%9A_%C2%B3%C2%B2_%C2%BC%C3%B6%C2%B8%C2%AE%C2%B0%C3%8B.act",
+   "repo": "grf.robrowser.com",
+   "sha256": "8dfc63661f5bd29d150759b00d9140518d2e8b1c96d003e6932f1340194e4e3e",
+   "bytes": 42772
+  },
+  "weapon/\ub2cc\uc790_\ub0a8_\uc218\ub9ac\uac80.spr": {
+   "path": "data/sprite/\uc778\uac04\uc871/\ub2cc\uc790/\ub2cc\uc790_\ub0a8_\uc218\ub9ac\uac80.spr",
+   "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B4%C3%91%C3%80%C3%9A/%C2%B4%C3%91%C3%80%C3%9A_%C2%B3%C2%B2_%C2%BC%C3%B6%C2%B8%C2%AE%C2%B0%C3%8B.spr",
+   "repo": "grf.robrowser.com",
+   "sha256": "efab3e39d2e5eab5b5ef30e40bca0760d80d7e859eb8f6cf6b0cd14f02c2de27",
+   "bytes": 8260
+  },
+  "weapon/\ub2cc\uc790_\uc5ec_\uc218\ub9ac\uac80.act": {
+   "path": "data/sprite/\uc778\uac04\uc871/\ub2cc\uc790/\ub2cc\uc790_\uc5ec_\uc218\ub9ac\uac80.act",
+   "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B4%C3%91%C3%80%C3%9A/%C2%B4%C3%91%C3%80%C3%9A_%C2%BF%C2%A9_%C2%BC%C3%B6%C2%B8%C2%AE%C2%B0%C3%8B.act",
+   "repo": "grf.robrowser.com",
+   "sha256": "e0a86fe318f18a6f3f0e7f5b5d491b31e874c6683102696805830ff2a35f314a",
+   "bytes": 42772
+  },
+  "weapon/\ub2cc\uc790_\uc5ec_\uc218\ub9ac\uac80.spr": {
+   "path": "data/sprite/\uc778\uac04\uc871/\ub2cc\uc790/\ub2cc\uc790_\uc5ec_\uc218\ub9ac\uac80.spr",
+   "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%B4%C3%91%C3%80%C3%9A/%C2%B4%C3%91%C3%80%C3%9A_%C2%BF%C2%A9_%C2%BC%C3%B6%C2%B8%C2%AE%C2%B0%C3%8B.spr",
+   "repo": "grf.robrowser.com",
+   "sha256": "ff369a288a64de00a4731aaaa5375d24b5872afd9e9c3e253e6ca8422b18d4c9",
+   "bytes": 5207
+  },
+  "weapon/\uc5b4\uc138\uc2e0_\ub0a8_\uce74\ud0c0\ub974_\uce74\ud0c0\ub974.act": {
+   "path": "data/sprite/\uc778\uac04\uc871/\uc5b4\uc138\uc2e0/\uc5b4\uc138\uc2e0_\ub0a8_\uce74\ud0c0\ub974_\uce74\ud0c0\ub974.act",
+   "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%BE%C3%AE%C2%BC%C2%BC%C2%BD%C3%85/%C2%BE%C3%AE%C2%BC%C2%BC%C2%BD%C3%85_%C2%B3%C2%B2_%C3%84%C2%AB%C3%85%C2%B8%C2%B8%C2%A3_%C3%84%C2%AB%C3%85%C2%B8%C2%B8%C2%A3.act",
+   "repo": "grf.robrowser.com",
+   "sha256": "a9717848de0147918af1a9db520476b4a2869c71f9f47caf3dd0c719b4e81231",
+   "bytes": 37332
+  },
+  "weapon/\uc5b4\uc138\uc2e0_\ub0a8_\uce74\ud0c0\ub974_\uce74\ud0c0\ub974.spr": {
+   "path": "data/sprite/\uc778\uac04\uc871/\uc5b4\uc138\uc2e0/\uc5b4\uc138\uc2e0_\ub0a8_\uce74\ud0c0\ub974_\uce74\ud0c0\ub974.spr",
+   "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%BE%C3%AE%C2%BC%C2%BC%C2%BD%C3%85/%C2%BE%C3%AE%C2%BC%C2%BC%C2%BD%C3%85_%C2%B3%C2%B2_%C3%84%C2%AB%C3%85%C2%B8%C2%B8%C2%A3_%C3%84%C2%AB%C3%85%C2%B8%C2%B8%C2%A3.spr",
+   "repo": "grf.robrowser.com",
+   "sha256": "de029afc45fb2dd587b9d928cb2df5d1e5c6a61ebd000941c0b2e03d47f7ed86",
+   "bytes": 7196
+  },
+  "weapon/\uc5b4\uc138\uc2e0_\uc5ec_\uce74\ud0c0\ub974_\uce74\ud0c0\ub974.act": {
+   "path": "data/sprite/\uc778\uac04\uc871/\uc5b4\uc138\uc2e0/\uc5b4\uc138\uc2e0_\uc5ec_\uce74\ud0c0\ub974_\uce74\ud0c0\ub974.act",
+   "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%BE%C3%AE%C2%BC%C2%BC%C2%BD%C3%85/%C2%BE%C3%AE%C2%BC%C2%BC%C2%BD%C3%85_%C2%BF%C2%A9_%C3%84%C2%AB%C3%85%C2%B8%C2%B8%C2%A3_%C3%84%C2%AB%C3%85%C2%B8%C2%B8%C2%A3.act",
+   "repo": "grf.robrowser.com",
+   "sha256": "c58cc1606b7138aadd19c9ad2a77f5c2a791e651ad1ff69a277f0a3393502c7c",
+   "bytes": 37332
+  },
+  "weapon/\uc5b4\uc138\uc2e0_\uc5ec_\uce74\ud0c0\ub974_\uce74\ud0c0\ub974.spr": {
+   "path": "data/sprite/\uc778\uac04\uc871/\uc5b4\uc138\uc2e0/\uc5b4\uc138\uc2e0_\uc5ec_\uce74\ud0c0\ub974_\uce74\ud0c0\ub974.spr",
+   "url": "https://grf.robrowser.com/data/sprite/%C3%80%C3%8E%C2%B0%C2%A3%C3%81%C2%B7/%C2%BE%C3%AE%C2%BC%C2%BC%C2%BD%C3%85/%C2%BE%C3%AE%C2%BC%C2%BC%C2%BD%C3%85_%C2%BF%C2%A9_%C3%84%C2%AB%C3%85%C2%B8%C2%B8%C2%A3_%C3%84%C2%AB%C3%85%C2%B8%C2%B8%C2%A3.spr",
+   "repo": "grf.robrowser.com",
+   "sha256": "f0a3ebc43d1f400aa8ad3cd36c5c56f393c99c85b17055b9da9de14d19c3226c",
+   "bytes": 12974
   }
  },
  "outputs": {
@@ -2485,7 +2573,21 @@
   "poses-f4d8cd7312c14ef43e07.json": "f4d8cd7312c14ef43e072d4c4f301f929ea841de790a5319973c0b670611a92c",
   "atlas-87179588fa1c98c39c28.png": "87179588fa1c98c39c288559560c879cb9195e046b5dd5eede132eb8a83e61c1",
   "poses-a6adaac6f0d8f99dc3ca.json": "a6adaac6f0d8f99dc3ca30cc1dcb826fb119ca304b1e958f83094b385bd34aa9",
-  "atlas-a30258c1c8f0a6797908.png": "a30258c1c8f0a679790809af2752670e384deb5e6d25f927924c758c22d02798"
+  "atlas-a30258c1c8f0a6797908.png": "a30258c1c8f0a679790809af2752670e384deb5e6d25f927924c758c22d02798",
+  "poses-1d979eb6636ce1ae10dc.json": "1d979eb6636ce1ae10dc6204e3d774c9ff7ffdbe40fa36eef736c311599fa167",
+  "atlas-39f4a8074eacf108748f.png": "39f4a8074eacf108748f0ee29ae91945c79e0603fec11e4f5aa4b15a74c87036",
+  "poses-13ee8cbdca13947ce324.json": "13ee8cbdca13947ce324dba876c2bca48a9c74f3e4b8fc8fa4848ef7e92135df",
+  "atlas-e292dcec0592ef91872d.png": "e292dcec0592ef91872dc10febc1daf42e90178bf8f11dc66113b3f98a0e41ab",
+  "poses-1522d2c0a0c02c252f6d.json": "1522d2c0a0c02c252f6d83e7d2945bf256f0e303a84a29b13fd2490dcd070083",
+  "atlas-4875a23d80ff4bfa9ffc.png": "4875a23d80ff4bfa9ffc9ac95070c34eb78940107b0e4e1f0d30e93d58ca8d2a",
+  "poses-d382bb95f0f26f53ec42.json": "d382bb95f0f26f53ec42cf343d57d86231bd34098f6d331db8386e4d2a2c82c1",
+  "atlas-01d653d4bd35b6aae976.png": "01d653d4bd35b6aae976aba43f3b99a108e5946bb5f0f8d241401656196ec6d0",
+  "poses-a9de0102085158454369.json": "a9de0102085158454369382ef0ddc3f6b516017eccbb0800079155dae93c4942",
+  "poses-e325dc1fbffa95329179.json": "e325dc1fbffa953291798c9493a9837440d2c2673637524594067b750700d7f5",
+  "poses-71f128b7057fb49d6d9c.json": "71f128b7057fb49d6d9cda14a1f61f2d77e65d2c52a41f606f230fdb3cb96a9a",
+  "atlas-6d568a2b316cc1305577.png": "6d568a2b316cc1305577cfb6e0c0b85124361aa497309c7f9d91b372a4745639",
+  "poses-75b71284e3791d057aeb.json": "75b71284e3791d057aebd95c92c86fef6dfe148f1da6f50e793748919c089c45",
+  "atlas-0bb1995f85001044e24b.png": "0bb1995f85001044e24b37c1818419603125f3b158e325229c14b1770e9bc700"
  },
  "note": "Native Ragnarok Online client files, decoded and composited as the client does. Reuse does not grant ownership of the underlying artwork.",
  "repository": "devilm/costume-ro",
@@ -3675,6 +3777,107 @@
   "weapon-4240-m-rod": {
    "meta": "poses-2776e4161f9cf1ada212.json",
    "image": "atlas-bc014538dcbfabd09bef.png"
+  },
+  "weapon-25-f-shuriken": {
+   "meta": "poses-1d979eb6636ce1ae10dc.json",
+   "metaSha256": "1d979eb6636ce1ae10dc6204e3d774c9ff7ffdbe40fa36eef736c311599fa167",
+   "metaBytes": 1669,
+   "image": "atlas-39f4a8074eacf108748f.png",
+   "imageSha256": "39f4a8074eacf108748f0ee29ae91945c79e0603fec11e4f5aa4b15a74c87036",
+   "imageBytes": 2840,
+   "width": 512,
+   "height": 41
+  },
+  "weapon-25-m-shuriken": {
+   "meta": "poses-13ee8cbdca13947ce324.json",
+   "metaSha256": "13ee8cbdca13947ce324dba876c2bca48a9c74f3e4b8fc8fa4848ef7e92135df",
+   "metaBytes": 1700,
+   "image": "atlas-e292dcec0592ef91872d.png",
+   "imageSha256": "e292dcec0592ef91872dc10febc1daf42e90178bf8f11dc66113b3f98a0e41ab",
+   "imageBytes": 6144,
+   "width": 512,
+   "height": 65
+  },
+  "weapon-4059-f-katar": {
+   "meta": "poses-1522d2c0a0c02c252f6d.json",
+   "metaSha256": "1522d2c0a0c02c252f6d83e7d2945bf256f0e303a84a29b13fd2490dcd070083",
+   "metaBytes": 1880,
+   "image": "atlas-4875a23d80ff4bfa9ffc.png",
+   "imageSha256": "4875a23d80ff4bfa9ffc9ac95070c34eb78940107b0e4e1f0d30e93d58ca8d2a",
+   "imageBytes": 4805,
+   "width": 512,
+   "height": 137
+  },
+  "weapon-4059-m-katar": {
+   "meta": "poses-d382bb95f0f26f53ec42.json",
+   "metaSha256": "d382bb95f0f26f53ec42cf343d57d86231bd34098f6d331db8386e4d2a2c82c1",
+   "metaBytes": 1607,
+   "image": "atlas-01d653d4bd35b6aae976.png",
+   "imageSha256": "01d653d4bd35b6aae976aba43f3b99a108e5946bb5f0f8d241401656196ec6d0",
+   "imageBytes": 3382,
+   "width": 512,
+   "height": 105
+  },
+  "weapon-4062-m-instrument": {
+   "meta": "poses-a9de0102085158454369.json",
+   "metaSha256": "a9de0102085158454369382ef0ddc3f6b516017eccbb0800079155dae93c4942",
+   "metaBytes": 1892,
+   "image": "atlas-5485cb92a915d9f64900.png",
+   "imageSha256": "5485cb92a915d9f6490025b04cb53b25985e22d5409286d208314876f7d63e11",
+   "imageBytes": 5607,
+   "width": 512,
+   "height": 102
+  },
+  "weapon-4065-m-bow": {
+   "meta": "poses-e325dc1fbffa95329179.json",
+   "metaSha256": "e325dc1fbffa953291798c9493a9837440d2c2673637524594067b750700d7f5",
+   "metaBytes": 1515,
+   "image": "atlas-b8d5ff71b6aed9632417.png",
+   "imageSha256": "b8d5ff71b6aed9632417b4db6a145942866e25d59a2e460a2c7b8ad0e15bbffb",
+   "imageBytes": 2150,
+   "width": 512,
+   "height": 68
+  },
+  "weapon-4211-f-shuriken": {
+   "meta": "poses-71f128b7057fb49d6d9c.json",
+   "metaSha256": "71f128b7057fb49d6d9cda14a1f61f2d77e65d2c52a41f606f230fdb3cb96a9a",
+   "metaBytes": 1768,
+   "image": "atlas-6d568a2b316cc1305577.png",
+   "imageSha256": "6d568a2b316cc1305577cfb6e0c0b85124361aa497309c7f9d91b372a4745639",
+   "imageBytes": 3570,
+   "width": 512,
+   "height": 45
+  },
+  "weapon-4211-m-shuriken": {
+   "meta": "poses-75b71284e3791d057aeb.json",
+   "metaSha256": "75b71284e3791d057aebd95c92c86fef6dfe148f1da6f50e793748919c089c45",
+   "metaBytes": 1702,
+   "image": "atlas-0bb1995f85001044e24b.png",
+   "imageSha256": "0bb1995f85001044e24b37c1818419603125f3b158e325229c14b1770e9bc700",
+   "imageBytes": 6979,
+   "width": 512,
+   "height": 104
+  },
+  "weapon-4212-f-shuriken": {
+   "meta": "poses-71f128b7057fb49d6d9c.json",
+   "metaSha256": "71f128b7057fb49d6d9cda14a1f61f2d77e65d2c52a41f606f230fdb3cb96a9a",
+   "metaBytes": 1768,
+   "image": "atlas-6d568a2b316cc1305577.png",
+   "imageSha256": "6d568a2b316cc1305577cfb6e0c0b85124361aa497309c7f9d91b372a4745639",
+   "imageBytes": 3570,
+   "width": 512,
+   "height": 45
+  },
+  "weapon-4212-m-shuriken": {
+   "meta": "poses-71f128b7057fb49d6d9c.json",
+   "metaSha256": "71f128b7057fb49d6d9cda14a1f61f2d77e65d2c52a41f606f230fdb3cb96a9a",
+   "metaBytes": 1768,
+   "image": "atlas-6d568a2b316cc1305577.png",
+   "imageSha256": "6d568a2b316cc1305577cfb6e0c0b85124361aa497309c7f9d91b372a4745639",
+   "imageBytes": 3570,
+   "width": 512,
+   "height": 45
   }
- }
+ },
+ "heldWeaponSourceReference": "https://github.com/MrAntares/roBrowserLegacy/tree/2f9a9d6cf5b04a8ac7a44077080772046e15bcb7/src/DB/Jobs"
 }

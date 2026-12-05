@@ -56,7 +56,8 @@ const soulWeaponMotion=(job,sex,family)=>(job===4049||job===4240)&&['rod','dagge
 export function attackRoute(body, stance, direction, kind, family = weaponFamily(kind), job = null, sex = null) {
   if (stance !== 'attack') return stance + direction;
   const nativeNoviceMotion = job === 23 && sex === 'm' && ['sword','rod'].includes(family) ? 'aimed' : null;
-  const motion = nativeNoviceMotion || soulWeaponMotion(job,sex,family) || (family ? familyMotion(family) : 'fist');
+  const nativeGxKatarMotion = job === 4059 && family === 'katar' ? 'aimed' : null;
+  const motion = nativeGxKatarMotion || nativeNoviceMotion || soulWeaponMotion(job,sex,family) || (family ? familyMotion(family) : 'fist');
   for (const candidate of [motion, 'attack', 'swing', 'aimed', 'fist', 'thrust']) {
     if (body?.metadata.actions?.[candidate + direction]) return candidate + direction;
   }
