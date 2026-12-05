@@ -3306,9 +3306,11 @@ function tickCharacter(s, c, dt) {
     c.order === 'farm' ? (c.farmCenter ? (c.farmRadius || DEFAULT_HUNT_RADIUS) : Infinity) : 20;
   const anchor = supported || c.home;
   const targetKind = auto.target.startsWith('elite:') ? auto.target.slice(6) : auto.target;
+  const inWeaponReach = m => m?.mapId === c.mapId && distance(c,m) <= st.range &&
+    sameFloorRoom(c.mapId,c,m) && clearFloorLine(c.mapId,c,m);
   const allowed = m => m && m.hp > 0 && !m.isFieldMvp && (targetKind === 'all' || m.kind === targetKind) &&
     (!auto.target.startsWith('elite:') || m.isElite) && distance(m, area) <= area.radius && distance(m, anchor) <= leash &&
-    (!stationary || (distance(c,m) <= st.range && clearFloorLine(c.mapId,c,m)));
+    (!stationary || inWeaponReach(m));
   const bossFocus = manualFocus && ((MAPS[c.mapId].boss && target?.kind === MAPS[c.mapId].monster) || (target?.isFieldMvp && fieldMvpAllows(target,c)));
   if (target?.isFieldMvp && !bossFocus) target = null;
   if (manualFocus) {
@@ -3318,11 +3320,16 @@ function tickCharacter(s, c, dt) {
     const assisted = auto.enabled && c.order === 'farm' && (supported || pref === 'leader') && leader
       ? map.monsters.find(m => m.id === leader.targetId && allowed(m)) : null;
     if (assisted) target = assisted;
-    if (!target && auto.enabled) {
+    const readyForBasic = c.attackTimer <= 0;
+    if (auto.enabled && (!target || (readyForBasic && !inWeaponReach(target)))) {
       const candidates = map.monsters.filter(allowed);
-      if (pref === 'lowest') candidates.sort((a, b) => a.hp - b.hp || distance(c, a) - distance(c, b));
-      else candidates.sort((a, b) => distance(c, a) - distance(c, b));
-      target = candidates[0] || null;
+      // If we can attack now, don't chase an unshootable lock while an
+      // eligible target in this room already offers a clear shot.
+      const reachable = readyForBasic ? candidates.filter(inWeaponReach) : [];
+      const choices = reachable.length ? reachable : target ? [] : candidates;
+      if (pref === 'lowest') choices.sort((a, b) => a.hp - b.hp || distance(c, a) - distance(c, b));
+      else choices.sort((a, b) => distance(c, a) - distance(c, b));
+      target = choices[0] || target || null;
     }
   }
   // Supports keep formation when there's no useful enemy nearby; they don't orbit or chase a retreating leader.
@@ -3334,8 +3341,11 @@ function tickCharacter(s, c, dt) {
   }
   c.targetId = target.id;
   const d = distance(c, target);
+  // A ready attack outranks spacing. Otherwise a close opponent can keep
+  // a ranged unit kiting every frame without ever firing.
+  const attackNow = c.attackTimer <= 0 && inWeaponReach(target);
   let desired = role === 'frontline' ? Math.max(1.25, st.range - 0.25) : Math.min(st.range * 0.78, role === 'support' ? 3.5 : st.range - 0.5);
-  if (!stationary && role === 'support' && leader && distance(c, leader) > 8 && d > desired) {
+  if (!stationary && !attackNow && role === 'support' && leader && distance(c, leader) > 8 && d > desired) {
     // Move partway toward the engagement, then reassess next step rather than chase continuously.
     const toward = distance(c, leader) > 5.5 ? leader : target;
     c.status = 'moving'; move(c, toward, st.speed, dt); return;
@@ -3344,8 +3354,8 @@ function tickCharacter(s, c, dt) {
   // desired+0.45 can park melee units just outside reach, where both sides
   // stand frozen without ever resolving the attack.
   const closeTo = Math.min(desired + 0.45, st.range - 0.1);
-  if (!stationary && (d > closeTo || !clearFloorLine(c.mapId,c,target)) && (bossFocus || distance(target, anchor) <= leash)) { c.status = 'moving'; move(c, target, st.speed, dt); return; }
-  if (!stationary && d < desired - 0.8 && role !== 'frontline') {
+  if (!stationary && !attackNow && (d > closeTo || !clearFloorLine(c.mapId,c,target)) && (bossFocus || distance(target, anchor) <= leash)) { c.status = 'moving'; move(c, target, st.speed, dt); return; }
+  if (!stationary && !attackNow && d < desired - 0.8 && role !== 'frontline') {
     const dx = c.x - target.x, dy = c.y - target.y, length = Math.hypot(dx, dy) || 1;
     const retreatPoint = { x: c.x + dx / length * Math.min(1.1, desired - d), y: c.y + dy / length * Math.min(1.1, desired - d) };
     const before = { x: c.x, y: c.y };
@@ -3357,7 +3367,7 @@ function tickCharacter(s, c, dt) {
   c.status = 'fighting'; c.stance = c.attackFlash > 0 ? 'attack' : 'idle'; face(c, target);
   if (!resurrectionPending && tactics.autoSkill) useAutoSkill(s, c, target);
   if (c.cast || c.attackFlash > 1e-6) return;
-  if (target.hp > 0 && c.attackTimer <= 0 && target.mapId === c.mapId && distance(c, target) <= st.range) {
+  if (target.hp > 0 && c.attackTimer <= 0 && inWeaponReach(target)) {
     c.attackTimer = st.interval*st.stellarInterval; c.attackFlash = Math.min(0.3, c.attackTimer); c.stance = 'attack'; swing(c);
     const critical = st.crit > 0 && random(s) < st.crit;
     const autoMultiplier = assassinSustain(c,st) * (st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1);
