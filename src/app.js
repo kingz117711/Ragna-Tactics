@@ -768,7 +768,7 @@ function renderUI() {
   renderFieldConsole(units.length === 1 ? units[0] : null);
   manualHotbar.render();
   $('location-count').textContent = Object.keys(MAPS).length + ' locations';
-  $('tavern-button').hidden=currentSession?.mode!=='cloud';
+  $('tavern-button').hidden=!canEnterTavern();
   if (modal.open && $('monitor-content')) updateMonitor();
   if (modal.open && $('character-vitals')) updateCharacterVitals();
   $('zeny').textContent = number(state.inventory.zeny);
@@ -3356,10 +3356,10 @@ document.addEventListener('click', event => {
   if (action) {
     if (action === 'deploy') deployment();
     else if (action === 'merchant') shop();
-    else if (action === 'open-tavern' && currentSession?.mode==='cloud' && ready && state) {
+    else if (action === 'open-tavern' && canEnterTavern() && ready && state) {
       const trigger=event.target.closest('button');
       import('./tavern.js').then(({createTavern})=>{
-        if(!ready||!state||currentSession?.mode!=='cloud')return;
+        if(!ready||!state||!canEnterTavern())return;
         tavern??=createTavern($('tavern-map'),()=>state?.characters,{onWardrobe:showTavernWardrobe});
         manualHotbar.cancel();closeAutoBattle();setWorkspace(false);
         pointer=null;minimapGesture=null;previewPointer=null;hovered=null;orderMode=null;
@@ -4154,6 +4154,12 @@ const loginParams = new URLSearchParams(location.search);
 const previewHost = ['.ragna-t.pages.dev','.ragna-tactics.pages.dev']
   .some(suffix=>location.hostname.endsWith(suffix));
 const loginDemo = previewHost || (testLoginHost() && loginParams.get('auth-preview') === '1');
+const tavernGuestPreview = (previewHost || (testLoginHost() && navigator.webdriver)) &&
+  loginParams.get('tavern-preview') === '1';
+function canEnterTavern() {
+  return currentSession?.mode === 'cloud' ||
+    (tavernGuestPreview && currentSession?.mode === 'test');
+}
 
 function showLogin(error = '') {
   stopReleasePrompt();
