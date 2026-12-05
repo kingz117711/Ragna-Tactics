@@ -231,7 +231,7 @@ export default {
     const path = url.pathname.replace(/\/+$/, '') || '/';
 
     try {
-      if (path === '/health' && request.method === 'GET') return json({ ok: true }, 200, headers);
+      if (path === '/health' && request.method === 'GET') return json({ ok: true, saveCheckpointProtocol:1 }, 200, headers);
 
       if (path === '/world-chat' && env.WORLD_CHAT_ENABLED === '1') {
         const user = await userForToken(db, bearerToken(request));
@@ -305,7 +305,7 @@ export default {
         const user = await userForToken(db, bearerToken(request));
         if (!user) return json({ error: 'Not signed in.' }, 401, headers);
         const singlePlayer = await isSingleSaveAccount(db, user.id);
-        return json({ username: user.username, isGm: user.isGm === 1, ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
+        return json({ username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1, ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
           ...(guildPilotAccess(env,user).allowed ? {accountGuilds:true} : {}),
           ...(accountSocialAllowed(env,user) ? {accountSocial:true} : {}),
         }, 200, {...headers,'Cache-Control':'private, no-store'});
@@ -337,7 +337,7 @@ export default {
           const row = await db.prepare('SELECT envelope, saved_at AS savedAt, updated_at AS checkpoint FROM saves WHERE user_id = ? AND slot = ?')
             .bind(user.id, slot).first();
           if (!row) return json({ error: 'No save in that slot.' }, 404, headers);
-          try{return json({ envelope: await readStoredEnvelope(row.envelope), savedAt: row.savedAt, ...(env.SAVE_CONFLICT_GUARD === '1' && url.searchParams.get('checkpoint')==='1' ? {checkpoint:row.checkpoint} : {}) }, 200, {...headers,'Cache-Control':'private, no-store'});}
+          try{return json({ envelope: await readStoredEnvelope(row.envelope), savedAt: row.savedAt, ...(url.searchParams.get('checkpoint')==='1' ? {checkpoint:row.checkpoint} : {}) }, 200, {...headers,'Cache-Control':'private, no-store'});}
           catch{return json({error:'Could not read this saved game. Your save has not been overwritten.'},500,headers);}
         }
         if (request.method === 'PUT') {
@@ -364,7 +364,7 @@ export default {
           if (bytes > MAX_ENVELOPE_BYTES) return json({ error: 'Save is too large.' }, 413, headers);
           const stored=encoded&&encoded.length<bytes ? encoded : raw;
           const now = Date.now();
-          if(env.SAVE_CONFLICT_GUARD==='1'){
+          if(env.SAVE_CONFLICT_GUARD==='1'||(input&&Object.hasOwn(input,'expectedCheckpoint'))){
             if(!input || !Object.hasOwn(input,'expectedCheckpoint'))
               return json({error:'Reload the game before syncing your cloud save.'},428,headers);
             const expected=input.expectedCheckpoint;
@@ -380,7 +380,7 @@ export default {
           }
           await db.prepare(
             `INSERT INTO saves (user_id, slot, envelope, saved_at, updated_at) VALUES (?, ?, ?, ?, ?)
-             ON CONFLICT(user_id, slot) DO UPDATE SET envelope = excluded.envelope, saved_at = excluded.saved_at, updated_at = excluded.updated_at`
+             ON CONFLICT(user_id, slot) DO UPDATE SET envelope = excluded.envelope, saved_at = excluded.saved_at, updated_at = MAX(saves.updated_at+1,excluded.updated_at)`
           ).bind(user.id, slot, stored, envelope.savedAt || now, now).run();
           return json({ ok: true, savedAt: envelope.savedAt || now }, 200, headers);
         }
@@ -398,3 +398,4 @@ export default {
     }
   },
 };
+
