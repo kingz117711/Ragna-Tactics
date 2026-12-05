@@ -2,6 +2,7 @@
 // its pinned data images are reused for every outfit in the private room.
 (() => {
  let requested=false,requestedSelected=false;
+ const cosmeticMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  const selectedNames=new Set(['angelWingEars','evilWingEars','majesticGoat','wanderingWolfHelm']);
  function getSelected(onReady){
   if(globalThis.tavernSelectedCostumes)return globalThis.tavernSelectedCostumes;
@@ -28,7 +29,7 @@
   }
   return null;
  }
- const fittedIds=Object.freeze({"assassinSkullMask":31118,"fourSoulDualSwords":480361,"twinEdge":480433,"samuraiTwinSword":480581,"dragonWing":480408,"wingsOfUriel":20509,"aliceDoll":19716,"afterlifeGuideCap":400749,"tenGallonFlameHat":19934,"droopingPo":400744,"droopingShifu":400747,"droopingTigress":400746,"droopingToothless":400914,"blueMoonLoliRuri":480393,"himmelmezSpear":480611,"guardianOfSunHelma":20443,"helmOfGalaxia":440018,"bigOrcHeroHelmet":31205,"batStole":31121,"shamansHat":401513,"eremesScarf":20405,"blackEremesScarf":31057});
+ const fittedIds=Object.freeze({"assassinSkullMask":31118,"fourSoulDualSwords":480361,"twinEdge":480433,"samuraiTwinSword":480581,"dragonWing":480408,"wingsOfUriel":20509,"aliceDoll":19716,"afterlifeGuideCap":400749,"tenGallonFlameHat":19934,"droopingPo":400744,"droopingShifu":400747,"droopingTigress":400746,"droopingToothless":400914,"blueMoonLoliRuri":480393,"himmelmezSpear":480611,"guardianOfSunHelma":20443,"helmOfGalaxia":440018,"bigOrcHeroHelmet":31205,"batStole":31121,"shamansHat":401513,"eremesScarf":20405,"blackEremesScarf":31057,"auraOfTornado":31803,"darkAura":20132});
  const requestedFitted=new Set();
  function getFitted(name,onReady){
   const value=globalThis.tavernFittedCostumes?.[name];
@@ -61,7 +62,8 @@
   const additions=unit.accessories.some(name=>selectedNames.has(name))?getSelected(onReady):null;
   if(!bank||bank.bodyPins[key]!==selected.data.sha256)return null;
   const batch=unit.accessories.some(name=>batchNames.has(name))?getBatch(onReady):null;
-  const layers=[],names=[],frame=row*8+face;
+  const layers=[],names=[],stamps=[],frame=row*8+face;
+  const cosmeticTime=cosmeticMotion?.matches?0:performance.now();
   for(const name of unit.accessories){
    const useSelected=selectedNames.has(name);
    const useBatch=batchNames.has(name);
@@ -69,7 +71,9 @@
    const active=useFitted?getFitted(name,onReady):useBatch?batch:useSelected?additions:bank;
    if(!active||active.bodyPins[key]!==selected.data.sha256)continue;
    const rec=active.pieces[unit.sex+':'+name];
-   const i=rec?.actors[key]?.[frame];
+   const pinned=rec?.actors[key]?.[frame];
+   const track=rec?.clock==='independent'?active.phaseTracks?.[pinned]:null;
+   const i=rec?.clock==='independent'?(track?track[1][Math.floor(cosmeticTime/track[0])%track[1].length]:null):pinned;
    if(!Number.isInteger(i))continue;
    const sheet=useFitted||useBatch||useSelected?active:rec;
    if(!images.has(sheet)){
@@ -77,14 +81,14 @@
    }
    const img=images.get(sheet);
    if(!img.complete||!img.naturalWidth)continue;
-   names.push(name);
+   names.push(name); stamps.push(name+':'+i);
    for(const layer of active.layers[i])layers.push({img,layer});
   }
   if(!layers.length)return null;
   layers.sort((u,v)=>u.layer[7]-v.layer[7]);
   const bounds=layers.reduce(([l,t,r,b],{layer:[,,w,h,x,y]})=>
    [Math.min(l,x),Math.min(t,y),Math.max(r,x+w),Math.max(b,y+h)],[0,0,0,0]);
-  return {names,bounds,stock:bank.stockHeads[unit.sex],draw(ctx,stage){
+  return {names,bounds,cacheKey:stamps.join(','),stock:bank.stockHeads[unit.sex],draw(ctx,stage){
    for(const {img,layer:[x,y,w,h,dx,dy,z]} of stage===0?[...layers].reverse():layers){
     if(z===stage)ctx.drawImage(img,x,y,w,h,dx,dy,w,h);
    }

@@ -30,8 +30,8 @@
   if(!body||!head||selected.data.sha256!==body.pin)return null;
   const i=body.rows[row*8+face];
   if(!Number.isInteger(i))return null;
-  const id=[key,unit.hairStyle,unit.hairDye,unit.outfitDye,i,accessory?.names.join(',')??''].join(':');
-  if(tiles.has(id))return tiles.get(id);
+  const id=[key,unit.hairStyle,unit.hairDye,unit.outfitDye,i,accessory?.cacheKey??''].join(':');
+  if(tiles.has(id)){const cached=tiles.get(id);tiles.delete(id);tiles.set(id,cached);return cached;}
   const b=image(body,onReady),h=image(head,onReady);
   if(!b||!h)return null;
   const [w,height]=selected.data.tile, tile=document.createElement('canvas');
