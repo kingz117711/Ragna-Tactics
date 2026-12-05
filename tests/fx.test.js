@@ -300,7 +300,7 @@ test('GM tools reach every gated system without producing an invalid save', asyn
 
   // A GM class change clamps the job level to the new class's cap and seeds the
   // line's own training, including ancestor skills.
-  for (const job of ['runeKnight', 'sniper', 'doram', 'novice']) {
+  for (const job of ['runeKnight', 'sniper', 'gunslinger', 'novice']) {
     assert.equal(command(s, { type: 'gm', action: 'change-job', ids: ['c1'], job }), null);
     assert.equal(c.job, job);
     assert.ok(c.jobLevel <= (JOBS[job].jobLevelCap || 10), `${job} job level within cap`);
