@@ -223,7 +223,8 @@ function tickWalk(position, route, velocity, seconds, options = {}) {
 }
 
 async function createOrbitRenderer(assets) {
- const canvas=document.createElement('canvas'), w=canvas.width=assets.width,h=canvas.height=assets.height;
+ const canvas=document.createElement('canvas');
+ let w=0,h=0,rgba,depth;
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,preserveDrawingBuffer:true});
  if(!gl)throw Error('WebGL 2 is unavailable. Use the earlier fixed-direction preview or enable browser graphics acceleration.');
  const vs=`#version 300 es
@@ -304,7 +305,6 @@ async function createOrbitRenderer(assets) {
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
   if(img)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
-  else gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,w,h);
   return t;
  };
  const meshes=await Promise.all(assets.meshes.map(async ({coords,tex},kind)=>{
@@ -318,14 +318,26 @@ async function createOrbitRenderer(assets) {
  }));
  gl.bindVertexArray(null);
  const fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
- for(let i=0;i<2;i++)gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,texture(),0);
- const z=gl.createRenderbuffer();gl.bindRenderbuffer(gl.RENDERBUFFER,z);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);
- gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,z);
- gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
- if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Camera buffers could not start.');
+ const targets=[texture(),texture()];
+ const z=gl.createRenderbuffer();
+ function resize(width,height){
+  if(w===width&&h===height)return;
+  w=canvas.width=width;h=canvas.height=height;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+  for(const [i,t] of targets.entries()){
+   gl.bindTexture(gl.TEXTURE_2D,t);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0+i,gl.TEXTURE_2D,t,0);
+  }
+  gl.bindRenderbuffer(gl.RENDERBUFFER,z);
+  gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,z);
+  gl.drawBuffers([gl.COLOR_ATTACHMENT0,gl.COLOR_ATTACHMENT1]);
+  if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Camera buffers could not start.');
+  rgba=new Uint8Array(w*h*4);depth=new Uint8Array(w*h);
+ }
  gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.DITHER);
- const rgba=new Uint8Array(w*h*4), depth=new Uint8Array(w*h);
- return {canvas,draw({yaw,pitch,center,scale,offset}){
+ return {canvas,resize,draw({yaw,pitch,center,scale,offset}){
   const c=Math.cos(yaw),s=Math.sin(yaw),p=Math.sin(pitch),q=Math.cos(pitch);
   gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.viewport(0,0,w,h);
   gl.clearBufferfv(gl.COLOR,0,[25/255,24/255,26/255,1]);
@@ -348,7 +360,9 @@ async function createOrbitRenderer(assets) {
 }
 const $=id=>document.getElementById(id),canvas=$('canvas'),ctx=canvas.getContext('2d',{alpha:false});
 let camera,view,scene;
-const w=canvas.width=ASSETS.width,h=canvas.height=ASSETS.height;
+let w=canvas.width=ASSETS.width,h=canvas.height=ASSETS.height;
+const fillViewport=canvas.hasAttribute('data-fill-viewport');
+let viewportScale=1;
 const actors=new Image();
 const classCache=new Map();
 let visitorJob='novice:m';
@@ -573,7 +587,25 @@ function canvasPoint(e){
 const angleInput=$('camera-angle'), orbitInput=$('camera-orbit'), zoomInput=$('camera-zoom');
 const defaultAngle=44, baseYaw=-2.58;
 let angle=defaultAngle,orbit=0,zoom=1,cameraDrag=null,cameraQueued=false;
-const origin=[w*.5,h*.515];let framing=[...origin];
+let origin=[w*.5,h*.515],framing=[...origin];
+function syncViewport(){
+ if(fillViewport){
+  const {width,height}=canvas.getBoundingClientRect();
+  if(width&&height){
+   // Match real panel aspect without stretching; cap GPU readback on large/high-DPI displays.
+   const density=Math.min(devicePixelRatio||1,1.5,Math.sqrt(1_650_000/width/height),1920/width,1920/height);
+   const nw=Math.max(1,Math.round(width*density)),nh=Math.max(1,Math.round(height*density));
+   if(nw!==w||nh!==h){
+    const fit=Math.min(nw/ASSETS.width,nh/ASSETS.height);
+    const next=[nw*.5,nh*.515],ratio=fit/viewportScale;
+    framing=framing.map((coordinate,i)=>next[i]+(coordinate-origin[i])*ratio);
+    origin=next;viewportScale=fit;
+    w=canvas.width=nw;h=canvas.height=nh;
+   }
+  }
+ }
+ roomRenderer.resize(w,h);
+}
 function applyCamera(pitch=angle,yaw=orbit){
  angle=Math.max(34,Math.min(52,Number(pitch)));
  orbit=((Number(yaw)%360)+360)%360;
@@ -590,7 +622,8 @@ function applyCamera(pitch=angle,yaw=orbit){
  cameraQueued=true;
  requestAnimationFrame(()=>{
   cameraQueued=false;
-  camera={yaw:baseYaw+orbit*Math.PI/180,pitch:angle*Math.PI/180,scale:23.5*zoom,zoom,
+  syncViewport();
+  camera={yaw:baseYaw+orbit*Math.PI/180,pitch:angle*Math.PI/180,scale:23.5*zoom*viewportScale,zoom:zoom*viewportScale,
    center:[130,1.6,172],offset:[...framing],depthMin:-30,depthStep:.25};
   view=cameraFor(camera);scene=roomRenderer.canvas;depth=roomRenderer.draw(camera);
   canvas.dataset.cameraAngle=angle.toFixed(0);
@@ -681,6 +714,11 @@ window.tavern=Object.freeze({
   await new Promise(resolve=>requestAnimationFrame(resolve));
   angleInput.disabled=orbitInput.disabled=zoomInput.disabled=$('reset-camera').disabled=false;
   ready=true;updateRoster();reset();requestAnimationFrame(advance);
+  if(fillViewport){
+   const update=()=>applyCamera();
+   new ResizeObserver(update).observe(canvas);
+   window.addEventListener('resize',update);
+  }
  }catch(error){actions(error.message||'Native preview assets could not load.');}
 })();
 

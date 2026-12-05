@@ -17,12 +17,6 @@ for(const width of [1440,390])test('Wardrobe visibly paints the pictured Novice 
  const paletteRequests=[];page.on('request',r=>{if(r.url().includes('outfit-dye-tables.json'))paletteRequests.push(r.url());});
  const errors=[];page.on('pageerror',e=>{errors.push(e.message);console.log(e.stack);});
  const roomRequests=[];page.on('request',r=>{if(/\/assets\/tavern-[a-f\d]+\//.test(r.url()))roomRequests.push(r.url());});
- await page.addInitScript(()=>{
-  if(top===window)return;
-  window.addEventListener('message',e=>{
-   if(e.data?.channel==='ragna-tavern-roster-v1'&&e.data?.type==='roster')window.testTavernPayload=e.data;
-  });
- });
  await page.goto('/?skip-login=1');
  await expect(page.locator('#loading')).toBeHidden({timeout:45000});
  const open=page.getByRole('button',{name:'Tavern',exact:true});
@@ -48,34 +42,6 @@ for(const width of [1440,390])test('Wardrobe visibly paints the pictured Novice 
  await expect(page.locator('#map-list + #tavern-button')).toBeVisible();
  expect(roomRequests).toEqual([]);
  await open.click();
- const iframe=page.locator('.private-tavern iframe');
- await expect(iframe).toHaveAttribute('sandbox','allow-scripts');
- const frame=page.frameLocator('.private-tavern iframe'), canvas=frame.locator('#canvas');
- await expect(canvas).toHaveAttribute('data-guest-count','2',{timeout:30000});
- await expect(page.locator('[data-tavern-status]')).toBeHidden({timeout:30000});
- await expect(frame.locator('#roster')).toContainText('Aren');
- const roomBody=frame.locator('body');
- const payload=await roomBody.evaluate(()=>window.testTavernPayload);
- expect(Object.keys(payload).sort()).toEqual(['channel','guests','type']);
- expect(payload.guests.map(g=>Object.keys(g).sort())).toEqual([['id','job','name','sex'],['id','job','name','sex']]);
- expect(roomRequests.filter(u=>u.endsWith('room.js')).length).toBe(1);
- const boundary=await page.locator('.battlefield').boundingBox();
- const room=await iframe.boundingBox();
- expect(room).toEqual(boundary);
- await expect(page.getByRole('region',{name:'Tavern',exact:true})).toBeVisible();
- await expect(page.locator('dialog.private-tavern')).toHaveCount(0);
- await expect(page.locator('#battlefield')).toBeHidden();
- await expect(page.locator('.navigator-panel .view-tools')).toBeHidden();
- await expect(page.locator('.command-deck')).toBeHidden();
- await expect(frame.locator('#camera-angle')).toBeHidden();
- await expect(frame.locator('#reset')).toBeHidden();
- await expect(frame.locator('#seats')).toBeHidden();
- await expect(roomBody).not.toContainText(/WASD|Return to entrance|Camera tilt|tap a floor/i);
- await expect(canvas).toBeVisible();
- const scene=await canvas.boundingBox();
- expect(scene.width).toBeGreaterThan(room.width * (width === 390 ? .9 : .6));
- expect(scene.height).toBeLessThanOrEqual(room.height + 1);
- await page.screenshot({path:'artifacts/browser/tavern-map-'+width+'.png'});
  const ward=page.getByRole('button',{name:'Wardrobe',exact:true});
  await ward.click();
  await expect(page.getByRole('dialog',{name:'Wardrobe'})).toBeVisible();

@@ -47,7 +47,7 @@ for(const width of [1440,390])test('Signed-in Tavern opens the real room and sav
  const payload=await roomBody.evaluate(()=>window.testTavernPayload);
  expect(Object.keys(payload).sort()).toEqual(['channel','guests','type']);
  expect(payload.guests.map(g=>Object.keys(g).sort())).toEqual([['id','job','name','sex'],['id','job','name','sex']]);
- expect(roomRequests.filter(u=>u.endsWith('room.js')).length).toBe(1);
+ expect(roomRequests.filter(u=>new URL(u).pathname.endsWith('/room.js')).length).toBe(1);
  await frame.locator('#seats').selectOption('bar-2');
  await frame.locator('#sit').click();
  await expect(canvas).toHaveAttribute('data-active-seat','bar-2',{timeout:14000});
