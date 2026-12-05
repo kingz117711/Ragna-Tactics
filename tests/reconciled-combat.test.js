@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createGame,createFieldMvpFixture,command,stats,random,advance,FIELD_MVP_SPAWN_GATE} from '../src/sim.js';
 import {FIELD_MVP_ENCOUNTERS} from '../src/field-mvp.js';
 import {cardForMonster,fieldCardDropRoll} from '../src/field-card-expansion.js';
+import {PLAYER_DAMAGE_SCALE} from '../src/data.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 
 function pair(mapId) {
@@ -31,7 +32,7 @@ function firstBash(targetKind) {
 
 test('regular damage and cooldown pilot does not leak into elite/miniboss damage or SP costs',()=>{
   const normal=firstBash('regular'), elite=firstBash('elite'), mini=firstBash('miniboss');
-  assert.equal(normal.damage,Math.round(elite.damage*1.1));
+  assert.equal(normal.damage,Math.round(elite.damage/PLAYER_DAMAGE_SCALE*1.1)*PLAYER_DAMAGE_SCALE);
   assert.deepEqual(elite,mini);
   assert.equal(normal.sp,elite.sp);
   assert.deepEqual([normal.cooldown,elite.cooldown],[3,3.5]);
@@ -100,7 +101,7 @@ test('a real Bash subtracts the larger combat number and shows that same amount'
   const s=createGame(53), a=s.characters[0];
   Object.assign(a,{job:'swordsman',level:30,jobLevel:20,skills:{bash:5},activeSkill:'bash',activeSkills:['bash'],attackTimer:100});
   const st=stats(a); a.hp=st.hp; a.sp=st.sp; a.tactics.autoSkill=false;
-  assert.equal(st.combatAtk,st.atk*2);
+  assert.equal(st.combatAtk,st.atk*PLAYER_DAMAGE_SCALE);
   assert.equal(command(s,{type:'deploy',ids:[a.id],mapId:'meadow'}),null);
   const field=s.maps.meadow, target=field.monsters.find(m=>!m.isElite&&!m.isMiniBoss&&!m.areaMob);
   assert.equal(target.kind,'poring');
@@ -111,6 +112,6 @@ test('a real Bash subtracts the larger combat number and shows that same amount'
   assert.equal(command(s,{type:'focus',ids:[a.id],targetId:target.id}),null);
   s.seed=0;
   assert.equal(command(s,{type:'skill',ids:[a.id]}),null);
-  assert.equal(50000-target.hp,370);
-  assert.deepEqual(s.effects.filter(e=>e.kind==='skill-hit').map(e=>e.text),['370']);
+  assert.equal(50000-target.hp,185*PLAYER_DAMAGE_SCALE);
+  assert.deepEqual(s.effects.filter(e=>e.kind==='skill-hit').map(e=>e.text),[String(185*PLAYER_DAMAGE_SCALE)]);
 });

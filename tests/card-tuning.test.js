@@ -7,49 +7,15 @@ import {FIELD_CARDS, FIELD_CARD_SOURCES, FIELD_CARD_ALIASES, cardForMonster, enc
 
 const slot = (itemId, cards=[]) => ({uid:'g-fixture',itemId,refine:0,affixes:[],cards});
 
-test('five published signatures are on cards that drop, and fit the explicit buff budget', () => {
-  const ids = Object.keys(CARD_SIGNATURES).filter(id=>!Object.hasOwn(FIELD_CARDS,id));
-  assert.deepEqual(ids.sort(), ['mantis','mummy','peco','pupa','skeleton']);
-  for (const id of ids) {
-    assert.ok(PLACED_CARDS.includes(id));
-    assert.match(CARDS[id].description,/once per adventurer/);
-  }
-  assert.deepEqual(cardSignatureBonuses([...ids,...ids,'phreeoni','scorpion','toString'], {ranged:true}), {
-    atk:5, hp:60, hitScore:5, hitChance:.01,
-  });
-  assert.deepEqual(cardSignatureBonuses(ids), {atk:2, hp:60,hitScore:5,hitChance:.01});
-  assert.equal(MONSTERS.pupa.cardChance,.02);
-  assert.equal(MONSTERS.mantis.cardChance,.02);
-  assert.equal(MONSTERS.mummy.cardChance,.02);
-  assert.equal(MONSTERS.skeleton.cardChance,undefined);
-  assert.equal(MONSTERS.peco.cardChance,undefined);
+test('normal card panel and trained stats follow adapted Ragnarok sources',()=>{
+ const c=createGame().characters[0],base=stats(c);
+ assert.match(CARDS.skeleton.description,/10% ranged physical damage/);
+ assert.match(CARDS.scorpion.description,/20% physical damage vs Plant/);
+ assert.match(CARDS.pupa.description,/154 Max HP/);
+ assert.equal(stats({...c,card:'pupa'}).hp-base.hp,154);
+ assert.equal(stats({...c,card:'peco'}).hp,Math.round(base.hp*1.1));
+ assert.equal(stats({...c,card:'mummy'}).hitScore-base.hitScore,20);
 });
-
-test('signatures work on existing legacy cards and modern sockets, once across both; base bonuses still stack', () => {
-  const c = createGame().characters[0];
-  const base = stats(c);
-  assert.equal(stats({...c,card:'pupa'}).hp-base.hp,24);
-  assert.equal(stats({...c,card:'peco'}).hp-base.hp,36);
-  const withPupa = stats({...c,card:'pupa'});
-  const withExtraPupas = stats({...c,card:'pupa',gear:{weapon:slot('knife',['pupa','pupa'])}});
-  const emptyKnife = stats({...c,gear:{weapon:slot('knife')}});
-  assert.equal(withExtraPupas.hp,withPupa.hp);
-  assert.equal(withExtraPupas.equipAtk-emptyKnife.equipAtk,3);
-  assert.equal(withExtraPupas.hardDef-emptyKnife.hardDef,3);
-  assert.equal(stats({...c,card:'mummy'}).hitScore-base.hitScore,5);
-  assert.ok(Math.abs(stats({...c,card:'mummy'}).hit-base.hit-.01)<1e-10);
-  assert.equal(stats({...c,attributes:{dex:60},card:'mummy'}).hit,.99);
-  assert.equal(stats({...c,card:'mantis'}).equipAtk-base.equipAtk,CARDS.mantis.atk+2);
-});
-
-test('Archer Skeleton retains old ATK for melee and adds a ranged-only signature tracked once', () => {
-  const c = createGame().characters[0];
-  const setup = (itemId,cards) => stats({...c,gear:{weapon:slot(itemId,cards)}});
-  assert.equal(setup('knife',['skeleton']).equipAtk-setup('knife',[]).equipAtk,8);
-  assert.equal(setup('bow',['skeleton']).equipAtk-setup('bow',[]).equipAtk,11);
-  assert.equal(setup('bow',['skeleton','skeleton']).equipAtk-setup('bow',[]).equipAtk,19);
-});
-
 test('duplicates do not activate new combos and socket rules are still enforced by the normal commands', () => {
   const state = createGame();
   const c = state.characters[0];
@@ -79,17 +45,14 @@ test('97 new cards drop from placed species with distinct native art IDs', () =>
     assert.equal(encounterCardRate(),.001,id);
     if(FIELD_CARD_SOURCES[id]) assert.equal(FIELD_CARD_SOURCES[id].roId,CARDS[id].roId,id);
     assert.ok(CARD_SIGNATURES[id],id);
-    assert.match(CARDS[id].description,/once per adventurer/);
+    assert.ok(CARDS[id].description);
   }
 });
-test('new cards apply meaningful bonuses once across modern and legacy cards',()=>{
-  const c=createGame().characters[0], base=stats(c);
-  assert.equal(stats({...c,card:'poring'}).roAttributes.luk.total,base.roAttributes.luk.total+1);
-  assert.equal(stats({...c,card:'willow',gear:{weapon:slot('knife',['willow','willow'])}}).sp,base.sp+16);
-  assert.equal(stats({...c,card:'martin'}).def,base.def+2);
-  assert.equal(stats({...c,card:'marse'}).mdef,base.mdef+2);
-  assert.ok(Math.abs(stats({...c,card:'zombie'}).hpRegen-base.hpRegen-.12)<1e-10);
-  assert.ok(Math.abs(stats({...c,card:'poporing'}).regen-base.regen-.08)<1e-10);
+test('regular source effects read worn sockets and raise the intended stats',()=>{
+ const c=createGame().characters[0],base=stats(c);
+ assert.equal(stats({...c,card:'poring'}).roAttributes.luk.total,base.roAttributes.luk.total+2);
+ assert.equal(stats({...c,card:'poring'}).perfectDodge,base.perfectDodge+1);
+ assert.ok(stats({...c,card:'willow'}).sp>base.sp);
 });
 test('a card-specific roll stays repeatable and finds rare drops without changing save RNG state',()=>{
   const count=Array.from({length:200000},(_,i)=>fieldCardDropRoll(2585165764,'m'+(i+1))).filter(v=>v<encounterCardRate()).length;

@@ -1,0 +1,63 @@
+import {test,expect} from '@playwright/test';
+test('existing boss card art, build effect, and correct eligible drop show in the mobile Codex',async({page})=>{
+  const errors=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.setViewportSize({width:1200,height:900});
+  await page.goto('/?skip-login=1');
+  await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await page.getByRole('button',{name:'Codex',exact:true}).click();
+  await page.getByRole('button',{name:'Index',exact:true}).click();
+  await page.setViewportSize({width:390,height:850});
+  await page.locator('#codex-index-query').fill('Eddga Card');
+  const eddga=page.locator('.codex-index-entry').filter({hasText:'Eddga Card'});
+  await expect(eddga).toContainText('Endure');
+  await expect(eddga).toContainText('1% on eligible defeats');
+  await expect(eddga).not.toContainText('Not in the current field drop list');
+  await page.locator('#codex-index-query').fill('Pharaoh Card');
+  const pharaoh=page.locator('.codex-index-entry').filter({hasText:'Pharaoh Card'});
+  await expect(pharaoh).toContainText('Mana conservation');
+  await expect(pharaoh).not.toContainText('Item ID');
+  await expect.poll(()=>pharaoh.locator('img').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+  await page.locator('#codex-index-query').fill('Drake Card');
+  await expect(page.locator('.codex-index-entry').filter({hasText:'Drake Card'})).toHaveCount(0);
+  await page.locator('#codex-index-query').fill('Crab Card');
+  const crab=page.locator('.codex-index-entry').filter({hasText:'Crab Card'});
+  await expect(crab).toContainText('+30% physical damage against Aster');
+  await expect(crab).toContainText('not currently in Ragna Tactics');
+  await expect(crab).not.toContainText('1266');
+  await expect(crab).not.toContainText('Ragnarok');
+  await expect(crab).not.toContainText('Item ID');
+  await page.locator('#codex-index-query').fill('Abysmal Knight Card');
+  await expect(page.locator('.codex-index-entry')).toContainText('+35% total');
+  expect(errors).toEqual([]);
+});
+
+test('Codex explains caps and Stats shows the equipped bonus before and after the cap',async({page})=>{
+ await page.goto('/?skip-login=1');
+ await expect(page.locator('#loading')).toBeHidden({timeout:24000});
+ const fixture=await page.evaluate(async()=>{
+  const key='ragna-tactics:save:v1', save=JSON.parse(localStorage.getItem(key));
+  const c=save.state.characters[0];
+  c.gear.weapon={itemId:'knife',uid:'qa-card-readout-knife',refine:0,cards:['abysmalKnight','abysmalKnight']};
+  save.savedAt=Date.now();
+  const {decodeSave}=await import('/src/persistence.js');
+  const fixture=JSON.stringify(save);
+  if(decodeSave(fixture).state.characters[0].gear.weapon.cards.length!==2)throw Error('Invalid card fixture');
+  return fixture;
+ });
+ await page.addInitScript(value=>{
+  localStorage.setItem('ragna-tactics:save:v1',value);
+  localStorage.setItem('ragna-tactics:backup:v1',value);
+ },fixture);
+ await page.reload();
+ await expect(page.locator('#loading')).toBeHidden({timeout:24000});
+ await page.locator('.card-sheet-trigger').first().click();
+ await page.getByRole('button',{name:'Stats',exact:true}).click();
+ const values=page.locator('[data-boss-card-damage]');
+ await expect(values).toContainText('+50% from boss-targeting cards');
+ await expect(values).toContainText('+35% active');
+ await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:'Codex',exact:true}).click();
+ await page.getByRole('button',{name:'Stacking & Caps',exact:true}).click();
+ await expect(page.locator('#card-caps-heading')).toBeVisible();
+ await expect(page.getByText('Ordinary card resistance: 55%',{exact:true})).toBeVisible();
+});
