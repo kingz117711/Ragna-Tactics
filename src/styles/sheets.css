@@ -5068,3 +5068,31 @@ button.atlas-map:hover { transform:translateY(-2px); background-color:var(--surf
 .build-guide-details dt { font-weight: 650; }
 .build-guide-details dd { margin: 0 0 .5rem; }
 .build-guide-details ol { padding-inline-start: 1.35rem; }
+
+.character-attack-settings {
+  min-inline-size:0;
+  margin:12px 0 0;
+  padding:12px;
+  border:1px solid var(--border-subtle);
+  border-radius:var(--radius-sm);
+  color:var(--text);
+}
+.character-attack-settings legend {
+  padding-inline:6px;
+  font-weight:700;
+}
+.character-attack-settings p { margin:0 0 8px; color:var(--text-secondary); }
+.character-attack-settings label {
+  display:flex;
+  align-items:center;
+  gap:7px;
+  min-block-size:32px;
+  overflow-wrap:anywhere;
+}
+.character-attack-settings input { flex:none; accent-color:var(--accent); }
+.character-attack-roster {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,9rem),1fr));
+  gap:0 12px;
+  margin-block-start:6px;
+}
