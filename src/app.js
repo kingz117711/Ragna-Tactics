@@ -1,3 +1,4 @@
+import { statAllocationReview } from './stat-allocation-review.js';
 import {bulkGearProtection, equippedGearIds, gearSaleLocked, quoteBulkGearSale} from './trade-in.js';
 import {learnedBuildPreset} from './build-guides.js';
 import {characterGearSlots,hasDaggerOffhandSlot,OFFHAND_DAGGER_SLOT,OFFHAND_DAGGER_LABEL,isDaggerGear,gearItemFor} from './data.js';
@@ -13,7 +14,7 @@ import { collectGearWorkbench, gearCopyCount, GEAR_GROUPS_PER_PAGE, GEAR_ROLLS_P
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
-import { autoGearPlan, autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
+import { autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
@@ -81,7 +82,7 @@ let previewPointer = null;
 const radiusControl = $('hunt-radius');
 for (const radius of HUNT_RADII) radiusControl.add(new Option(String(radius), String(radius)));
 radiusControl.value = String(DEFAULT_HUNT_RADIUS);
-let pendingJob = null, statDraft = {};
+let pendingJob = null, statDraft = {}, statReview = null;
 let workspacePage = 'overview', workspaceSlot = 'weapon', workspaceOpen = false, inspectedId;
 let selectedComboSlot = null, selectedBuffSlot = null, gearBagMode = 'slot', skillFilterMode = 'all';
 let workspaceGearFilters=newGearFilters(), workspaceTabEpoch=0, autoGearReview=null;
@@ -258,6 +259,7 @@ function hubMarkup(activeId) {
 function html(id, content) { const el = $(id); if (el && el.innerHTML !== content) el.innerHTML = content; }
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500); }
 function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) {
+  statReview = null;
   manualHotbar.cancel();
   if (hub !== 'merchant') tradeConfirmUid = '';
   if (hub !== 'bag') { forgeResult = null; stopForgeCue(); }
@@ -288,7 +290,7 @@ function error(message) { const el = $('modal-error'); if (modal.open && el) el.
 function closeModal() {
   if((leaveSaving&&modal.dataset.page==='leave')||cloudResolution?.busy)return;
   if(cloudResolution&&modal.dataset.page==='cloud-resolution'){cloudResolution=null;releaseSaving=false;}
-  tradeConfirmUid = ''; resetBulkSale(); autoGearReview=null; forgeResult = null; stopForgeCue();
+  tradeConfirmUid = ''; resetBulkSale(); autoGearReview=null; statReview=null; forgeResult = null; stopForgeCue();
   if (!modal.open || modal.classList.contains('is-closing')) return;
   const opener=modalOpener, openerId=opener?.id;
   modalOpener=null; modalBackdropDown=false;
@@ -1939,6 +1941,26 @@ function workspaceSkills(c) {
     ${legacySlots}
   </div>`;
 }
+function openStatAllocationReview(c) {
+  const review = statAllocationReview(c, statDraft);
+  if (!review) { toast('No status points can be allocated right now.'); return; }
+  const rows = review.rows.map(row => `<article class="auto-gear-row" data-stat-review-row="${row.id}">
+    <div class="auto-gear-row-title"><strong>${ATTRIBUTES[row.id].short} · ${row.before} → ${row.after} (+${row.after - row.before})</strong><small>${row.cost} pts</small></div>
+    ${row.manual ? `<small>${row.manual} from your draft · ${row.automatic} from Auto-allocate</small>` : ''}
+    </article>`).join('');
+  showModal('Review stat allocation', `<section class="auto-gear-review" aria-label="Stat allocation preview">
+    <div class="auto-gear-summary"><strong>${esc(c.name)} · ${esc(review.buildName || JOBS[c.job].name)}</strong>
+    <p>Base stats only, before gear and buffs. No points are spent until you confirm.</p>
+    <p><strong>${review.cost} pts to spend</strong> · ${review.remaining} of ${review.available} pts remaining</p></div>
+    ${rows}
+    ${modalError}
+    <footer class="modal-footer"><button type="button" data-modal-action="stat-review-cancel">Cancel</button>
+    <button type="button" class="primary" data-modal-action="stat-review-confirm">Confirm allocation</button></footer>
+    </section>`, 'CHARACTER · STATS');
+  modal.dataset.page = 'stat-review';
+  statReview = review;
+  modal.querySelector('[data-modal-action="stat-review-cancel"]')?.focus({preventScroll:true});
+}
 function workspaceStats(c) {
   const before = stats(c), planned = { ...c.attributes }, canTrain = c.status !== 'down';
   for (const [key, value] of Object.entries(statDraft)) planned[key] = (planned[key] || 0) + value;
@@ -1986,7 +2008,7 @@ function workspaceStats(c) {
     <div class="gear-delta">${workshopStats(before, after)}</div>
     <div class="workspace-stat-actions">
       <button data-workspace-apply-stats class="primary" ${canTrain && Object.keys(statDraft).length ? '' : 'disabled'}>Apply stat points</button>
-      <button data-workspace-auto-allocate ${canTrain && remaining > 0 ? '' : 'disabled'} title="Spend remaining points following ${esc(selectedBuild(c.job, c.buildId)?.name || 'the selected')} build">Auto-allocate · ${esc(selectedBuild(c.job, c.buildId)?.name || 'Build')}</button>
+      <button data-workspace-auto-allocate ${canTrain && remaining > 0 ? '' : 'disabled'} title="Review planned status points following ${esc(selectedBuild(c.job, c.buildId)?.name || 'the selected')} build">Auto-allocate · ${esc(selectedBuild(c.job, c.buildId)?.name || 'Build')}</button>
       ${Object.keys(statDraft).length ? '<button type="button" data-workspace-reset-stats>Reset draft</button>' : ''}
     </div>
   </div>`;
@@ -3648,16 +3670,7 @@ document.addEventListener('click', event => {
       const control=$('workspace-content').querySelector(`[data-workspace-stat="${key}"][data-delta="${data.delta}"]`);
       if (control && !control.disabled) control.focus({preventScroll:true});
     } else if ('workspaceAutoAllocate' in data) {
-      // Spend every remaining point along the selected build's priority, on top of any pending draft.
-      const previous = statDraft, planned = { ...c.attributes };
-      for (const [key, value] of Object.entries(statDraft)) planned[key] = (planned[key] || 0) + value;
-      const plan = autoAllocationPlan({ ...c, attributes: planned });
-      const points = { ...statDraft };
-      for (const [key, value] of Object.entries(plan)) points[key] = (points[key] || 0) + value;
-      if (!Object.keys(points).length) { toast('No status points left to allocate.'); return; }
-      statDraft = {};
-      if (!issue({type:'allocate',ids:[c.id],points},{quiet:true})) { statDraft = previous; renderWorkspace(); }
-      else toast('Status points allocated to the ' + (selectedBuild(c.job, c.buildId)?.name || 'selected') + ' build.');
+      openStatAllocationReview(c);
     } else if ('workspaceResetStats' in data) {
       statDraft={}; renderWorkspace();
     } else if ('workspaceApplyStats' in data) {
@@ -4050,6 +4063,30 @@ document.addEventListener('click', event => {
   }
 
   const modalAction = event.target.closest('[data-modal-action]')?.dataset.modalAction;
+  if (modalAction === 'stat-review-cancel') { closeModal(); return; }
+  if (modalAction === 'stat-review-confirm') {
+    const shown = statReview;
+    statReview = null; // consume before issuing anything, including a second click
+    const button = event.target.closest('button');
+    if (button) button.disabled = true;
+    const c = selectedCharacters()[0];
+    const current = workspaceOpen && workspacePage === 'stats' && selected.size === 1
+      ? statAllocationReview(c, statDraft) : null;
+    if (modal.dataset.page !== 'stat-review' || !shown || current?.key !== shown.key) {
+      error('The adventurer’s stats, build, or available points changed. Close this and review again.');
+      return;
+    }
+    const previous = statDraft;
+    statDraft = {};
+    if (issue({type:'allocate',ids:[c.id],points:shown.points},{quiet:true,close:true})) {
+      toast(`Spent ${shown.cost} status points on the ${shown.buildName || 'selected'} build.`);
+    } else {
+      statDraft = previous;
+      renderWorkspace();
+      if (!$('modal-error')?.textContent) error('Could not allocate points. Close this and try again.');
+    }
+    return;
+  }
   if (modalAction === 'auto-gear-cancel') { closeModal(); return; }
   if (modalAction === 'auto-gear-confirm') {
     const review=autoGearReview;
