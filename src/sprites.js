@@ -22,13 +22,13 @@ const WEAPON_FAMILIES = {
   'Spear': 'spear', 'One-Handed Spear': 'spear', 'Two-Handed Spear': 'spear',
   'One-Handed Axe': 'axe', 'Two-Handed Axe': 'axe', 'Mace': 'mace', 'Rod': 'rod',
   'Two-Handed Rod': 'staff', 'Book': 'book', 'Katar': 'katar', 'Knuckle': 'knuckle',
-  'Bow': 'bow', 'Whip': 'whip', 'Instrument': 'instrument',
+  'Bow': 'bow', 'Whip': 'whip', 'Instrument': 'instrument', 'Musical Instrument': 'instrument',
   'Revolver': 'gun', 'Rifle': 'gun', 'Gatling Gun': 'gun', 'Shotgun': 'gun',
   'Grenade Launcher': 'gun', 'Huuma Shuriken': 'shuriken',
 };
 const WEAPON_FALLBACK = {
   twohand: ['sword'], staff: ['rod'], katar: ['dagger'], book: ['rod'], spear: ['axe'],
-  shuriken: ['dagger'], knuckle: ['mace'], whip: ['bow'], instrument: ['bow'],
+  shuriken: ['dagger'], knuckle: ['mace'], whip: [], instrument: [],
   axe: ['mace'], mace: ['sword'], gun: [],
 };
 const TRAINING_FAMILY = {

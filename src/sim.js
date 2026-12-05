@@ -19,7 +19,7 @@ import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger} from './field-mvp-re
 import {clearFloorLine,onFloor,randomFloorCell,routeStep,planManualRoute,sameFloorRoom,snapToFloor,snapToFloorInRoom} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
-import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPointsFor, inheritedSkillPointCredit, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
+import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPointsFor, inheritedSkillPointCredit, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, gearSetPieceId, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
 import { legacyFieldArmamentAvailable, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
@@ -165,7 +165,8 @@ export function compare(left, op, right) {
 export function activeGearSets(c) {
   const gear = Object.values(c.gear || {}).map(instance => ({ instance, item: itemOfInstance(instance) }))
     .filter(entry => entry.item);
-  const pieces = gear.map(({ item }) => String(item.roId));
+  const pieces = gear.filter(({instance, item}) => !item.setPieceId || canEquipGear(c.job, instance.itemId, c.level))
+    .map(({ item }) => gearSetPieceId(item)).filter(Boolean);
   return gearSetOf(pieces).filter(set => (set.requires || []).every(rule => {
     if (rule.on === 'BaseLevel') return compare(c.level || 1, rule.op, rule.value);
     if (rule.on !== 'Refine') return false;
@@ -307,6 +308,9 @@ export function stats(c) {
     statusAtk, equipAtk, statusMatk, equipMatk, softDef, hardDef, softMdef, hardMdef,
     skillBonus:totalDex * 2 + affix('skill') + passive.skill,
     crit,
+    criticalHitMultiplier:1.5 * (1 + setBonus('critDamagePct') / 100),
+    skillCritChance:setBonus('skillCritPct') / 100,
+    magicDamageMultiplier:1 + setBonus('magicDamagePct') / 100,
     regen:0.9 + totalInt * 0.03 + passive.regen + setBonus('hpRegen') * 0.01 + setBonus('spRegen') * 0.02 + (cardSignature.spRegen || 0),
     // On-field HP recovery. There was none: a character on a field could only be
     // healed by a potion or a party healer, so a solo adventurer's HP only ever
@@ -315,6 +319,7 @@ export function stats(c) {
     // AND-EVIDENCE.md for the measured before/after.
     hpRegen:Math.max(1.2, Math.round(baseHp * FIELD_HP_REGEN_PER_SECOND * 100) / 100) + (cardSignature.hpRegen || 0),
     skillPower:learnedSkillPower(c),
+    healingMultiplier:1 + setBonus('healPct') / 100,
     hp:baseHp,
     // Raw formula inputs versus character-sheet attack in actual damage units.
     atk, def, matk, mdef,
@@ -772,6 +777,7 @@ export function command(s, cmd) {
 export function shopPrice(itemId) {
   const item = GEAR_ITEMS[itemId];
   if (!item) return Infinity;
+  if (item.progressionPrice > 0) return item.progressionPrice;
   const listed = item.buy || 0;
   const power = (item.atk || 0) + (item.matk || 0) + (item.def || 0) + (item.mdef || 0) * 2;
   const level = Math.max(1, item.equipLevel || 1);
@@ -1012,9 +1018,9 @@ function applyCommand(s, cmd) {
     if (!GEAR_SHOP.includes(cmd.item)) return 'That equipment is not on the merchant\u2019s list.';
     const price = shopPrice(cmd.item);
     if (s.inventory.zeny < price) return `The merchant wants ${price} Zeny for that.`;
-    const buyer = s.characters.find(c => c.id === cmd.id) || s.characters[0];
-    if (!buyer) return 'No adventurer can carry that yet.';
-    if (!canEquipGear(buyer.job, cmd.item, buyer.level)) return 'None of your adventurers can equip that yet.';
+    const buyer = cmd.id ? s.characters.find(c => c.id === cmd.id)
+      : s.characters.find(c => !c.mapId && canEquipGear(c.job, cmd.item, c.level));
+    if (!buyer || buyer.mapId || !canEquipGear(buyer.job, cmd.item, buyer.level)) return 'None of your adventurers can equip that yet.';
     s.inventory.zeny -= price;
     const instance = addGearToBag(s, cmd.item);
     log(s, `Bought ${item.name} for ${price} Zeny.`);
@@ -2113,7 +2119,13 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   const boost=archery&&rangerUsesBow(c)?unlimitFactor(c):0;
   const inferredMagic=kind==='skill-hit' && ['mage','wizard','sage','priest'].includes(combatJob(c.job));
   const exposure=m.statuses?.exposed?.remaining>0 && !(options?.magic??inferredMagic);
-  const mitigated = Math.max(1, Math.round(value*(exposure?1.25:1)*(1+boost) - mob.def*(1-(options?.armorPierce||0))));
+  // Keep skill crits opt-in via the paired accessories. Unchanged loadouts
+  // consume no extra RNG. A missed hit never rolls a critical.
+  const skillCrit=kind==='skill-hit' && options?.skillCrit!==false &&
+    st.skillCritChance>0 && random(s)<st.skillCritChance;
+  const magicPower=options?.magicPower??options?.magic??inferredMagic;
+  const output=value*(magicPower?st.magicDamageMultiplier:1)*(skillCrit?st.criticalHitMultiplier:1);
+  const mitigated = Math.max(1, Math.round(output*(exposure?1.25:1)*(1+boost) - mob.def*(1-(options?.armorPierce||0))));
   const regular = options?.playerTempo !== false && ordinaryCombatTarget(m);
   const dealt = (regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated) * PLAYER_DAMAGE_SCALE;
   const guard = m.isFieldMvp && s.maps[m.mapId].telegraph;
@@ -2127,7 +2139,7 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
     return false;
   }
   recordContribution(m, c);
-  m.hp -= dealt; effect(s, m.mapId, m.x, m.y, String(dealt), kind);
+  m.hp -= dealt; effect(s, m.mapId, m.x, m.y, String(dealt), kind,null,skillCrit?{skillCrit:true}:null);
   if (m.hp <= 0) kill(s, m, c);
   return true;
 }
@@ -2199,9 +2211,10 @@ function useTechnique(s,c,target,id,manual = false) {
       const centre = ['magnum','cart'].includes(id) ? c : target;
       const victims = skill.radius ? map.monsters.filter(m=>m.hp > 0 && distance(m,centre) <= skill.radius) : [target];
       for (const m of victims) {
-        const power = skill.element && combatJob(c.job) === 'mage' ? st.matk : st.atk;
+        const magicPower = Boolean(skill.element && combatJob(c.job) === 'mage');
+        const power = magicPower ? st.matk : st.atk;
         if (damage(s,c,m,(power * (skill.power + rank * 0.18) + st.skillBonus) * affinityMultiplier(skill.element,m.kind),
-          centre === c ? skill.radius : range + (skill.radius || 0), 'skill-hit') && skill.status && m.hp > 0) {
+          centre === c ? skill.radius : range + (skill.radius || 0), 'skill-hit',{magicPower}) && skill.status && m.hp > 0) {
           applyStatus(s,c,m,skill.status,1.5 + rank * 0.5,2 + rank);
         }
       }
@@ -2255,15 +2268,12 @@ function setSkillTimer(c,id,seconds) {
   c.skillTimers[id] = Math.max(c.skillTimers[id] || 0, seconds);
 }
 // Which power the skill rolls with: magic skills scale with MATK.
-function skillPowerBase(st, def, c) {
-  if(def.magic)return st.matk;
-  if(DIRECT_MAGIC_SUPPORT.has(def.id)||(st.build?.id==='ab-exorcist'&&['judex','magnus_exorcismus'].includes(def.id)))return st.matk;
+function skillUsesMagic(st, def, c) {
+  if(def.magic||def.renewal?.scale==='matk')return true;
+  if(DIRECT_MAGIC_SUPPORT.has(def.id)||(st.build?.id==='ab-exorcist'&&['judex','magnus_exorcismus'].includes(def.id)))return true;
   // Only spellcasters roll magic power; a Knight's elemental skill still uses ATK.
   const caster = c ? ['mage','wizard','highWizard','warlock','sage','professor','sorcerer','priest','highPriest','archBishop'].includes(combatJob(c.job)) : false;
-  if (def.renewal?.scale==='matk') return st.matk;
-  if (!caster) return st.atk;
-  const magical = def.element && def.element !== 'holy' && def.shape !== 'heal' && st.matk > st.atk * 0.9;
-  return magical ? st.matk : st.atk;
+  return caster && Boolean(def.element && def.element !== 'holy' && def.shape !== 'heal' && st.matk > st.atk * 0.9);
 }
 const AXE_SKILLS=new Set(['axe_boomerang','axe_tornado','power_swing']);
 const MADO_SKILLS=new Set(['boost_knuckle','vulcan_arm','flame_launcher','cold_slower','arm_cannon','mado_repair']);
@@ -2312,12 +2322,12 @@ function tickAlchemicalFields(s,suspendBossCombat){
     const c=s.characters.find(unit=>unit.id===v.casterId),map=s.maps[v.mapId],def=SKILLS[v.skillId];
     if(!c||!def||!active(c)||c.mapId!==v.mapId||c.order==='retreat'||!map||
       !canLearnSkill(c.job,v.skillId)||learnedRank(c,v.skillId)<v.rank||suspendBossCombat&&MAPS[v.mapId].boss)continue;
-    const st=stats(c),power=skillPowerBase(st,def,c)*skillValue(def,v.rank)+st.skillBonus+st.skillPower;
+    const st=stats(c),magicPower=skillUsesMagic(st,def,c),power=(magicPower?st.matk:st.atk)*skillValue(def,v.rank)+st.skillBonus+st.skillPower;
     if(v.skillId==='thorn_trap'){
       if(s.time>=v.at||!onFloor(v.mapId,v))continue;
       const match=map.monsters.find(m=>m.hp>0&&ordinaryCombatTarget(m)&&distance(v,m)<=def.radius&&clearFloorLine(v.mapId,v,m));
       if(!match){s.alchemicalFields.push(v);continue;}
-      const hit=damage(s,c,match,power,def.radius,'skill-hit',{origin:v});
+      const hit=damage(s,c,match,power,def.radius,'skill-hit',{origin:v,magicPower});
       if(hit&&match.hp>0){
         applySkillStatus(s,c,def,match,v.rank);
         applyStatus(s,c,match,'bleeding',3,Math.max(1,Math.round(power*.08)));
@@ -2334,7 +2344,7 @@ function tickAlchemicalFields(s,suspendBossCombat){
       // avoid doubling the entire coefficient merely for the extra strike.
       const packet=power/Math.SQRT2;
       for(const m of victims)for(let i=0;i<2&&m.hp>0;i++)
-        damage(s,c,m,packet,def.radius,'skill-hit',{origin:target});
+        damage(s,c,m,packet,def.radius,'skill-hit',{origin:target,magicPower});
       effect(s,v.mapId,target.x,target.y,'Spore burst','skill','summonFlora',QUIET_SKILL_FX);
     }
   }
@@ -2736,7 +2746,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     const recipients = wholeParty && def.id!=='highness_heal' ? wounded : wounded.slice(0, 1);
     if (!recipients.length) return false;
     for (const ally of recipients) {
-      const amount = Math.min(stats(ally).hp - ally.hp, skillValue(def, rank) + c.level * 4 + st.skillBonus + st.skillPower);
+      const amount = Math.min(stats(ally).hp - ally.hp, (skillValue(def, rank) + c.level * 4 + st.skillBonus + st.skillPower) * st.healingMultiplier);
       ally.hp += amount;
       if (amount > 0) recordSupport(s, c, ally);
       effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal', def.fx);
@@ -2788,7 +2798,8 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   }
   const victims = skillVictims(s, c, def, centre, skillReach(st,def,c),direct,rank);
   if (!victims.length&&!direct?.ground) return false;
-  const power = skillPowerBase(st, def, c);
+  const magicPower=skillUsesMagic(st,def,c);
+  const power = magicPower ? st.matk : st.atk;
   const hits = def.id==='aimed_bolt'?aimedBoltStrikes(centre.kind,random(s)):SELF_SWEEPS.has(def.id)?def.hits: rule?.hitElements?.length || rule?.fixedHits ||
     (def.id==='metallic_sound'?2:rule?.daggerDouble&&renewalWeapon(c)==='dagger'?2:skillHits(def,rank,def.maxRank));
   const remod=['cart_tornado','cart_cannon'].includes(def.id)?learnedRank(c,'cart_remodeling'):0;
@@ -2821,7 +2832,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
         : power * skillValue(def, rank) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower + rangerBonus) * affinityMultiplier(def.element,m.kind);
       const ground=direct?.ground;
       const range=ground?(def.radius||2.6)+.4:st.range+(def.radius||0)+(RANGER_TRAP_SKILLS.has(def.id)?trapTraining(c)*.12:0);
-      const hitLanded=damage(s,c,m,value,range,'skill-hit',{skillId:def.id,...(ground?{origin:centre}:{})});
+      const hitLanded=damage(s,c,m,value,range,'skill-hit',{skillId:def.id,magicPower,...(ground?{origin:centre}:{})});
       if(!hitLanded){if(def.id==='aimed_bolt')continue;break;}
       landed++;targetHits++;
       if(wargSkill(def.id))cueWargLunge(c,m,s.time);
@@ -2843,7 +2854,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       const reach=aimed||isSweep?def.radius:ground?(def.radius||2.6)+.4:
         SHOP_SKILLS.has(def.id)?skillReach(st,def,c):st.range+(def.radius||0);
       const bonusHit=remod*.009+(AXE_SKILLS.has(def.id)?learnedRank(c,'axe_mastery')*.005:0);
-      if (!damage(s,c,m,value,reach,'skill-hit',origin?{origin,bonusHit}:null)) {
+      if (!damage(s,c,m,value,reach,'skill-hit',origin?{origin,bonusHit,magicPower}:{magicPower})) {
         if(isSweep)continue;
         break;
       }
@@ -2861,7 +2872,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
         * affinityMultiplier(rule?.hitElements?.[hit]??def.element,m.kind) * (marked?rule.bonusMultiplier:1) * cutterPower;
       const burst=direct?.ground || (rule?.origin==='target' && def.shape!=='strike') || TARGET_AOE_SUPPORT.has(def.id) || def.areaOrigin==='target';
       const reach=burst?(def.radius||2.6)+.4:rule||def.reach!=null||def.id==='metallic_sound'?skillReach(st,def,c):st.range+(def.radius||0)+(def.weapons?.length?def.range||0:0);
-      const damageOpts=burst?{origin:centre,magic:def.magic||rule?.scale==='matk'||DIRECT_MAGIC_SUPPORT.has(def.id),armorPierce:def.armorPierce}:rule||def.armorPierce?{...(rule?{origin:c}:{}),magic:def.magic||rule?.scale==='matk',armorPierce:def.armorPierce}:null;
+      const damageOpts=burst?{origin:centre,magic:def.magic||rule?.scale==='matk'||DIRECT_MAGIC_SUPPORT.has(def.id),armorPierce:def.armorPierce,magicPower}:rule||def.armorPierce?{...(rule?{origin:c}:{}),magic:def.magic||rule?.scale==='matk',armorPierce:def.armorPierce,magicPower}:{magicPower};
       if (!damage(s,c,m,value,reach,'skill-hit',damageOpts)){
         if(rule?.hitElements||def.id==='metallic_sound')continue;
         break;
@@ -3027,7 +3038,7 @@ function resolveSkill(s, c, target, manual = false) {
     } else {
       const recipients = job === 'priest' || st.build?.style === 'support' ? allies.filter(a => a.hp < stats(a).hp) : [injured];
       for (const ally of recipients) {
-        const amount = Math.min(stats(ally).hp - ally.hp, (job === 'novice' ? 28 : 45 + c.level * 5) + st.skillBonus);
+        const amount = Math.min(stats(ally).hp - ally.hp, ((job === 'novice' ? 28 : 45 + c.level * 5) + st.skillBonus) * st.healingMultiplier);
         if (['highPriest', 'archBishop'].includes(c.job)) ally.sp = Math.min(stats(ally).sp, allysSpCap(ally));
         ally.hp += amount; if (amount > 0) recordSupport(s,c,ally); effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal');
       }
@@ -3069,7 +3080,7 @@ function tickSummon(s, c, target) {
   c.summon.remaining -= 1;
   if (c.summon.remaining <= 0) { c.summon = null; return; }
   if (!target || target.hp <= 0) return;
-  if (!damage(s, c, target, stats(c).atk * c.summon.power, stats(c).range + 1, 'skill-hit', {playerTempo:false})) return;
+  if (!damage(s, c, target, stats(c).atk * c.summon.power, stats(c).range + 1, 'skill-hit', {playerTempo:false,skillCrit:false,magicPower:false})) return;
   effect(s, c.mapId, target.x, target.y, 'Summon', 'skill', 'falconAssault', QUIET_SKILL_FX);
 }
 
@@ -3276,7 +3287,7 @@ function tickCharacter(s, c, dt) {
     const critical = st.crit > 0 && random(s) < st.crit;
     const autoMultiplier = st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1;
     const infusion=imbuedBasicAttack(s,c,st,target);
-    const landed=damage(s,c,target,(st.atk*autoMultiplier*(.9+random(s)*.2)+(infusion?.amount||0))*(critical?1.5:1),st.range,critical?'critical':'hit');
+    const landed=damage(s,c,target,(st.atk*autoMultiplier*(.9+random(s)*.2)+(infusion?.amount||0)*st.magicDamageMultiplier)*(critical?st.criticalHitMultiplier:1),st.range,critical?'critical':'hit');
     if(landed && infusion)infusion.imbue.hits--;
     const astral=RENEWAL_BATTLE_STATE.get(c);
     if(landed&&target.hp>0&&astral?.stance?.name==='stellar'&&astral.fallingStars?.until>s.time&&

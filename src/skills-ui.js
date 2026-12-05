@@ -258,6 +258,7 @@ function buildGuideDetails(guide) {
     <summary>Player build guide</summary>
     <dl>
       <dt>Equipment</dt><dd>${esc(guide.gear)}</dd>
+      ${guide.gearProgression?`<dt>Lv. 140 equipment</dt><dd>${esc(guide.gearProgression)}</dd>`: ''}
       ${guide.stats?`<dt>Stats</dt><dd>${esc(guide.stats)}</dd>`:''}
       <dt>Attack priority</dt><dd>${esc(guide.rotation.join(' → ')||'Basic attacks')}</dd>
       ${guide.buffs.length?`<dt>Buff slots</dt><dd>${esc(guide.buffs.join(' · '))}</dd>`:''}

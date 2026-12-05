@@ -13,6 +13,9 @@ test('Priest has caster, healer, and mace paths with different player guidance',
   const html=buildCards('archBishop');
   assert.match(html,/<\/article>\s*<details class="build-guide-details">/);
   assert.match(html,/Attack priority/);
+  assert.match(g('ab-exorcist').gearProgression,/Spellweave/);
+  assert.match(g('ab-covenant').gearProgression,/Dawnkeeper/);
+  assert.match(g('ab-duple').gearProgression,/Ironwind/);
 });
 
 test('Tetra training and Auto-Buff advice is built from real skill rows',()=>{

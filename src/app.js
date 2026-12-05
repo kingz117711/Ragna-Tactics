@@ -6,7 +6,7 @@ import { createWorldFeed, WORLD_SCROLLBACK } from './world-chat.js';
 import {createCloudSaveGuard,farmProgressKey,savedProgressKey} from './cloud-save-progress.js';
 import {createManualHotbar} from './manual-hotbar-ui.js';
 import {mountReleasePrompt} from './release-watch.js';
-import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
+import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
@@ -1009,18 +1009,23 @@ function deployment(destinationId = renderer.mapId, partyId = null) {
 // The camp merchant sells a curated slice of the real Ragnarok Online equipment
 // catalog (src/gear-catalog.json + src/gear-shop.json); every row shows the
 // client's own item icon.
-let shopSlot = 'weapon';
+let shopSlot = 'weapon', shopFitOnly = false;
 function shopPriceLabel(key) { return number(shopPrice(key)) + 'z'; }
 // Set bonuses come out of rAthena's combo scripts as flat stats and percentages; show them
 // with the same names the item lines use so the added value is readable at a glance.
 const SET_STAT_LABELS = { atk: 'ATK', matk: 'MATK', def: 'DEF', mdef: 'MDEF', hp: 'Max HP', sp: 'Max SP',
-  flee: 'Flee', hit: 'HIT', crit: 'Crit', speed: 'ASPD', str: 'STR', agi: 'AGI', vit: 'VIT', int: 'INT',
-  dex: 'DEX', luk: 'LUK', hpRegen: 'HP recovery', spRegen: 'SP recovery', atkPct: 'ATK', matkPct: 'MATK',
+  flee: 'Flee', hit: 'HIT', crit: 'Crit', critDamagePct: 'Critical damage', skillCritPct: 'Skill crit chance', magicDamagePct: 'Magic damage', speed: 'ASPD', str: 'STR', agi: 'AGI', vit: 'VIT', int: 'INT',
+  dex: 'DEX', luk: 'LUK', hpRegen: 'HP recovery', spRegen: 'SP recovery', healPct: 'Direct healing', atkPct: 'ATK', matkPct: 'MATK',
   defPct: 'DEF', mdefPct: 'MDEF', hpPct: 'Max HP', spPct: 'Max SP', fleePct: 'Flee', critPct: 'Crit',
   speedPct: 'ASPD', aspdPct: 'ASPD', hitPct: 'HIT' };
 function setBonusText(set) {
-  return Object.entries(set.bonus || {}).map(([key, value]) =>
-    `${SET_STAT_LABELS[key] || key} ${key.endsWith('Pct') ? `+${value}%` : `${value > 0 ? '+' : ''}${value}`}`).join(' · ');
+  return Object.entries(set.bonus || {}).map(([key, value]) => {
+    if (set.progression && key === 'speed') return `Attack interval −${value}%`;
+    if (set.progression && key === 'spRegen') return `SP recovery +${(value * .02).toFixed(2)}/s`;
+    if (set.accessoryPair && key === 'crit') return `Basic crit chance +${value}%`;
+    if (set.progression && key === 'crit') return `Crit chance +${value}%`;
+    return `${SET_STAT_LABELS[key] || key} ${key.endsWith('Pct') ? `+${value}%` : `${value > 0 ? '+' : ''}${value}`}`;
+  }).join(' · ');
 }
 // Upstream grants some effects this game has no model for (elemental resistance, perfect
 // dodge, cast delay). Say so next to the modelled part rather than dropping it silently.
@@ -1035,20 +1040,26 @@ function setGatesText(set) {
     : `Base Lv. ${rule.op}${rule.value}`).join(' · ');
 }
 // One line per set an item belongs to, naming the other pieces it needs.
+function gearSetPieceName(id) {
+  return GEAR_ITEMS[id]?.name || Object.values(GEAR_ITEMS).find(item => String(item.roId) === id)?.name || `#${id}`;
+}
 function gearSetLines(item) {
-  return gearSetsFor(item?.roId).map(set => {
-    const others = set.items.filter(id => String(id) !== String(item.roId))
-      .map(id => GEAR_ITEMS[Object.keys(GEAR_ITEMS).find(key => GEAR_ITEMS[key].roId === Number(id))]?.name || `#${id}`);
-    return `<small class="set-line">Set: ${esc(set.name)} — needs ${esc(others.join(', '))} · ${esc(setBonusText(set))}${setUnmodelledText(set) ? ` ${esc(setUnmodelledText(set))}` : ''}${setGatesText(set) ? ` (${esc(setGatesText(set))})` : ''}</small>`;
+  const piece = gearSetPieceId(item);
+  return gearSetsFor(piece).map(set => {
+    const others = set.items.filter(id => id !== piece).map(gearSetPieceName);
+    return `<small class="set-line">Set: ${esc(set.name)} — needs ${esc(others.join(', '))}${set.accessoryPair ? ' (either accessory slot)' : ''} · ${esc(setBonusText(set))}${setUnmodelledText(set) ? ` ${esc(setUnmodelledText(set))}` : ''}${setGatesText(set) ? ` (${esc(setGatesText(set))})` : ''}</small>`;
   }).join('');
 }
 // The stock is a curated cross-section of the whole game, from starter knives to
 // endgame armour, so it is grouped into the same level bands the curation used
 // instead of one long list where the cheap and the 70+ gear sit side by side.
-const SHOP_BANDS = [[0, 15, 'Base Lv. 1–15'], [16, 40, 'Base Lv. 16–40'], [41, 70, 'Base Lv. 41–70'], [71, 999, 'Base Lv. 71+']];
+const SHOP_BANDS = [[0, 15, 'Base Lv. 1–15'], [16, 40, 'Base Lv. 16–40'], [41, 70, 'Base Lv. 41–70'], [71, 89, 'Base Lv. 71–89'], [90, 114, 'Base Lv. 90–114'], [115, 139, 'Base Lv. 115–139'], [140, 150, 'Base Lv. 140–150']];
 function shopBand(item) { return SHOP_BANDS.findIndex(([low, high]) => (item.equipLevel || 0) >= low && (item.equipLevel || 0) <= high); }
 function shopStock() {
-  const stock = GEAR_SHOP.map(key => GEAR_ITEMS[key]).filter(item => item && item.slot === shopSlot);
+  const eligible = shopFitOnly ? state.characters.filter(c => !c.mapId) : null;
+  const stock = GEAR_SHOP.filter(key => gearFitsSlot(GEAR_ITEMS[key], shopSlot)
+    && (!eligible || eligible.some(c => canEquipGear(c.job, key, c.level))))
+    .map(key => GEAR_ITEMS[key]);
   return SHOP_BANDS.map((band, index) => ({ band, items: stock.filter(item => shopBand(item) === index) }))
     .filter(group => group.items.length);
 }
@@ -1419,7 +1430,8 @@ function potionRow(c) {
     + `<button data-shop-potion="${c.id}" data-quantity="${MAX_POTIONS}" ${can ? '' : 'disabled'}>Fill · ${room * POTION_PRICE}z</button></div>`;
 }
 function shop() {
-  const slots = [...new Set(GEAR_SHOP.map(key => GEAR_ITEMS[key]?.slot).filter(Boolean))];
+  const slots = [...new Set(GEAR_SHOP.map(key => GEAR_ITEMS[key]?.slot).filter(Boolean)
+    .map(slot => slot.startsWith('accessory') ? 'accessory1' : slot))];
   if (!slots.includes(shopSlot)) shopSlot = slots[0] || 'weapon';
   const groups = shopStock();
   const eligible = state.characters.filter(c => !c.mapId);
@@ -1442,15 +1454,15 @@ function shop() {
   const potions = `<section class="shop-band shop-potions"><h3>Red Potions · ${POTION_PRICE}z each</h3><p class="tiny muted">Each adventurer carries up to ${MAX_POTIONS}. Field enemies sometimes drop one for whoever lands the kill.</p><div class="shop-potion-grid">${state.characters.map(potionRow).join('')}</div></section>`;
   const bluePotions = `<section class="shop-band shop-potions"><h3>Blue Potions · ${BLUE_POTION_PRICE}z each</h3><p class="tiny muted">Shared bag: ${state.inventory.items.blue_potion || 0}. Auto-use restores 45 SP when an adventurer is below their threshold.</p><button type="button" data-buy-blue-potion ${state.inventory.zeny < BLUE_POTION_PRICE ? 'disabled' : ''}>Buy Blue Potion · ${BLUE_POTION_PRICE}z</button></section>`;
   const rack = groups.reduce((n, {items}) => n + items.length, 0);
-  const tabs = `<div class="shop-tabs" role="group" aria-label="Choose equipment rack">${slots.map(slot => `<button type="button" data-shop-slot="${slot}" aria-pressed="${slot === shopSlot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(GEAR_SLOTS[slot])}</button>`).join('')}</div>`;
+  const tabs = `<div class="shop-tabs" role="group" aria-label="Choose equipment rack">${slots.map(slot => `<button type="button" data-shop-slot="${slot}" aria-pressed="${slot === shopSlot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(slot === 'accessory1' ? 'Accessories' : GEAR_SLOTS[slot])}</button>`).join('')}</div><div class="shop-tabs"><button type="button" data-shop-fit-filter aria-pressed="${shopFitOnly}" class="${shopFitOnly ? 'is-on' : ''}">Only gear my party can equip</button></div>`;
   const modes = `<div class="shop-tabs camp-merchant-modes" role="group" aria-label="Merchant section">${[['buy','Buy'],['sell','Sell']].map(([mode,label]) => `<button type="button" data-merchant-mode="${mode}" aria-pressed="${merchantMode === mode}" class="${merchantMode === mode ? 'is-on' : ''}">${label}</button>`).join('')}</div>`;
   const buyCounter=`<div class="camp-desk camp-desk--merchant"><section class="camp-panel" aria-label="Equipment for sale">
-      ${campDeskHeading('01', 'Equipment racks', 'Inspect gear up to Base Lv. 80 before buying.')}${tabs}<aside id="rack-item-preview" class="station-item-preview" aria-live="polite">${shopRackPreview(rackItem)}</aside>${grid || '<p>No stock in this slot.</p>'}</section>
+      ${campDeskHeading('01', 'Equipment racks', 'Inspect equipment and set pieces through Base Lv. 150.')}${tabs}<aside id="rack-item-preview" class="station-item-preview" aria-live="polite">${shopRackPreview(rackItem)}</aside>${grid || (shopFitOnly ? '<p>No gear in this slot fits an adventurer at camp.</p>' : '<p>No stock in this slot.</p>')}</section>
       <aside class="camp-trade-side"><section class="camp-panel">${campDeskHeading('02', 'Supply counter', 'Restock adventurers and the shared bag.')}${potions}${bluePotions}</section>
       </aside></div>`;
   const counter = modes + (merchantMode === 'sell' ? tradeInDesk() : buyCounter) + modalError;
   showModal('Camp merchant',campJournal('merchant','01 / TRADE','Provisioner’s Counter',
-    'Buy equipment for your guild, restock potions, or trade in unworn gear. Set pieces and higher-level gear come from the field.',
+    'Buy gear for your adventurers, restock potions, or trade in unworn equipment. Imported rare sets still come from the field.',
     gearIconPath(GEAR_ITEMS.sword),[['Personal Purse',`${number(state.inventory.zeny)}z`],['Items in rack',number(rack)],['Unworn gear',number(sellable.length)]],counter),
     'CAMP STATION · MERCHANT', {hub:'merchant'});
 }
@@ -2081,7 +2093,7 @@ function gearInstanceTitle(instance) {
 }
 function gearBaseDetails(item) {
   const fields=item.slot==='weapon'?[`ATK ${item.atk||0}`,item.matk?`MATK ${item.matk}`:'',`Weapon Lv.${item.weaponLevel}`,`Range ${item.range||1}`,`${item.slots} slot${item.slots===1?'':'s'}`]:[`DEF ${item.def||0}`,`Armor Lv.${item.armorLevel}`,`${item.slots} slot${item.slots===1?'':'s'}`];
-  for(const [key,label] of [['str','STR'],['agi','AGI'],['vit','VIT'],['int','INT'],['dex','DEX'],['luk','LUK'],['mdef','MDEF'],['sp','SP']])if(item[key])fields.push(`${label} +${item[key]}`);
+  for(const [key,label] of [['str','STR'],['agi','AGI'],['vit','VIT'],['int','INT'],['dex','DEX'],['luk','LUK'],['mdef','MDEF'],['hp','HP'],['sp','SP']])if(item[key])fields.push(`${label} +${item[key]}`);
   if(item.blindRes)fields.push(`Blind Resist ${item.blindRes}%`);
   fields.push(`Weight ${item.weight}`,`Buy ${number(item.buy)}z`);if(item.equipLevel)fields.push(`Base Lv.${item.equipLevel}+`);fields.push(item.refineable?'Refineable':'Not refineable');return fields.filter(Boolean).join(' · ');
 }
@@ -2110,18 +2122,17 @@ function gearLoadout(c) {
 // place this game grants a bonus for wearing a *combination*, so it must be visible.
 function gearSetSummary(c) {
   const active = activeGearSets(c);
-  const partial = GEAR_SETS.filter(set => !active.includes(set)
+  const partial = ALL_GEAR_SETS.filter(set => !active.includes(set)
     && Object.keys(c.gear || {}).some(slot => set.slots.includes(slot)
-      && set.items.includes(String(GEAR_ITEMS[c.gear[slot]?.itemId]?.roId))));
+      && set.items.includes(gearSetPieceId(GEAR_ITEMS[c.gear[slot]?.itemId]))));
   if (!active.length && !partial.length) return '';
   const row = (set, done) => {
-    const missing = set.items.filter(id => String(id) !== String(0)).map(id => {
-      const key = Object.keys(GEAR_ITEMS).find(k => GEAR_ITEMS[k].roId === Number(id));
-      return GEAR_ITEMS[key]?.name || `#${id}`;
-    });
+    const worn = new Set(Object.values(c.gear || {}).map(instance => gearSetPieceId(GEAR_ITEMS[instance?.itemId])));
+    const count = set.items.filter(id => worn.has(id)).length;
+    const missing = set.items.filter(id => !worn.has(id)).map(gearSetPieceName);
     return `<div class="gear-set ${done ? 'is-active' : ''}"><strong>${esc(set.name)}</strong>
-      <small>${done ? 'Active' : 'Incomplete'} · ${esc(setBonusText(set))}${setUnmodelledText(set) ? ` · ${esc(setUnmodelledText(set))}` : ''}${setGatesText(set) ? ` · ${esc(setGatesText(set))}` : ''}</small>
-      <small>${missing.map(name => `<span>${esc(name)}</span>`).join(' + ')}</small></div>`;
+      <small>${done ? 'Active' : `${count}/${set.items.length} worn${missing.length ? '' : ' · requirement not met'}`} · ${esc(setBonusText(set))}${setUnmodelledText(set) ? ` · ${esc(setUnmodelledText(set))}` : ''}${setGatesText(set) ? ` · ${esc(setGatesText(set))}` : ''}</small>
+      ${missing.length ? `<small>Missing: ${esc(missing.join(', '))}</small>` : ''}</div>`;
   };
   return `<section class="gear-sets"><h4>Gear sets</h4>${active.map(set => row(set, true)).join('')}${partial.map(set => row(set, false)).join('')}</section>`;
 }
@@ -2580,10 +2591,16 @@ function storage() {
 }
 function preferredSlotForCharacter(c, item) {
   if (!item) return 'weapon';
-  if (item.slot !== 'accessory1') return item.slot;
-  if (!c?.gear?.accessory1) return 'accessory1';
-  if (!c?.gear?.accessory2) return 'accessory2';
-  return 'accessory1';
+  if (!item.slot.startsWith('accessory')) return item.slot;
+  const other = item.slot === 'accessory1' ? 'accessory2' : 'accessory1';
+  const pair = gearSetsFor(gearSetPieceId(item)).find(set => set.accessoryPair);
+  if (pair) {
+    const partner = pair.items.find(id => id !== item.setPieceId);
+    if (c?.gear?.[item.slot]?.itemId === partner) return other;
+  }
+  if (!c?.gear?.[item.slot]) return item.slot;
+  if (!c?.gear?.[other]) return other;
+  return item.slot;
 }
 function bagActiveCharacter() {
   const units=selectedCharacters();
@@ -2609,7 +2626,7 @@ function bagItemPreview(c, uid) {
   const owners=bagStation==='equipment' ? state.characters : [c];
   const owner=owners.find(unit=>Object.values(unit?.gear||{}).some(item=>item?.uid===uid));
   const item=GEAR_ITEMS[instance.itemId];
-  const details=stationPreview(gearInstanceTitle(instance),gearIconPath(item),equipmentPreviewNotes(instance,owner ? `Equipped by ${owner.name}.` : 'In the Personal Bag.'));
+  const details=stationPreview(gearInstanceTitle(instance),gearIconPath(item),equipmentPreviewNotes(instance,owner ? `Equipped by ${owner.name}.` : 'In the Personal Bag.'),gearSetLines(item));
   if(owner||!item||bagStation!=='equipment')return details;
   const recipient=state.characters.find(unit=>unit.id===bagRecipientId);
   const blocked=bagEquipEligibility(recipient,instance);
@@ -3424,6 +3441,8 @@ document.addEventListener('click', event => {
     modal.querySelector('[data-bag-station][aria-pressed="true"]')?.focus({preventScroll:true});
     animateHubSection($('modal-body')); return;
   }
+  const shopFitButton = event.target.closest('[data-shop-fit-filter]');
+  if (shopFitButton) { shopFitOnly = !shopFitOnly; shop(); modal.querySelector('[data-shop-fit-filter]')?.focus({preventScroll:true}); return; }
   const shopSlotButton = event.target.closest('[data-shop-slot]');
   if (shopSlotButton) { shopSlot = shopSlotButton.dataset.shopSlot; shop(); }
   const guildLogo = event.target.closest('[data-guild-logo]');

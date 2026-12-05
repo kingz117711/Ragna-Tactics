@@ -16,6 +16,8 @@ import GEAR_CATALOG from './gear-catalog.json' with { type: 'json' };
 import GEAR_SHOP_KEYS from './gear-shop.json' with { type: 'json' };
 // Generated from rAthena's item combination database by scripts/build_gear_sets.py.
 import GEAR_SET_DATA from './gear-sets.json' with { type: 'json' };
+import { PROGRESSION_ARMOR_ITEMS, PROGRESSION_SETS } from './progression-sets.js';
+import { PROGRESSION_WEAPONS, PROGRESSION_WEAPON_SHOP } from './progression-weapons.js';
 import ROSTER from './roster.json' with { type: 'json' };
 
 export const HUNT_RADII = [3, 6, 10];
@@ -646,7 +648,7 @@ export const GEAR_ITEMS = {
 const CATALOG = typeof GEAR_CATALOG === 'object' ? GEAR_CATALOG : {};
 export const GEAR_ITEMS_CORE = { ...GEAR_ITEMS };
 const EXPANDED_MERCHANT_WEAPONS=['novice_revolver_13116','novice_rifle_13180','novice_shotgun_13181','paradise_ninja_punishment_shuriken_650010'];
-export const GEAR_SHOP = [...new Set([...(Array.isArray(GEAR_SHOP_KEYS) ? GEAR_SHOP_KEYS : Object.keys(CATALOG)),...EXPANDED_MERCHANT_WEAPONS])];
+export const GEAR_SHOP = [...new Set([...(Array.isArray(GEAR_SHOP_KEYS) ? GEAR_SHOP_KEYS : Object.keys(CATALOG)),...EXPANDED_MERCHANT_WEAPONS,...Object.keys(PROGRESSION_ARMOR_ITEMS),...PROGRESSION_WEAPON_SHOP])];
 for (const [roId, item] of Object.entries(CATALOG)) {
   const key = item.key || ('ro_' + roId);
   if (GEAR_ITEMS[key]) continue;
@@ -654,13 +656,16 @@ for (const [roId, item] of Object.entries(CATALOG)) {
   delete entry.key;
   GEAR_ITEMS[key] = entry;
 }
+Object.assign(GEAR_ITEMS, PROGRESSION_ARMOR_ITEMS, PROGRESSION_WEAPONS);
 // Gear sets: real Ragnarok Online item combinations (rAthena `item_combos.yml`), kept only
 // when every piece is in this game's catalog and no two pieces share a slot. The bonus
 // numbers are translated from the upstream `bonus` script by scripts/build_gear_sets.py.
 export const GEAR_SETS = Array.isArray(GEAR_SET_DATA?.sets) ? GEAR_SET_DATA.sets : [];
-const SET_BY_ID = new Map(GEAR_SETS.map(set => [set.id, set]));
+export const ALL_GEAR_SETS = [...GEAR_SETS, ...PROGRESSION_SETS];
+export const gearSetPieceId = item => item?.setPieceId ?? (item?.roId ? String(item.roId) : null);
+const SET_BY_ID = new Map(ALL_GEAR_SETS.map(set => [set.id, set]));
 const SET_BY_PIECE = new Map();
-for (const set of GEAR_SETS) {
+for (const set of ALL_GEAR_SETS) {
   for (const item of set.items) {
     if (!SET_BY_PIECE.has(item)) SET_BY_PIECE.set(item, []);
     SET_BY_PIECE.get(item).push(set);
@@ -668,13 +673,14 @@ for (const set of GEAR_SETS) {
 }
 export function gearSetOf(pieces) {
   const worn = new Set(pieces.map(String));
-  return GEAR_SETS.filter(set => set.items.every(item => worn.has(item)));
+  return ALL_GEAR_SETS.filter(set => set.items.every(item => worn.has(item)));
 }
 export function gearSetsFor(itemId) { return SET_BY_PIECE.get(String(itemId)) || []; }
 export function gearSet(id) { return SET_BY_ID.get(id) || null; }
 export function gearIconPath(item) {
-  if (!item?.roId) return null;
-  return '/assets/equipment-icons/' + item.roId + '.png';
+  if (item?.iconPath) return item.iconPath;
+  const iconId = item?.iconRoId ?? item?.roId;
+  return iconId ? '/assets/equipment-icons/' + iconId + '.png' : null;
 }
 export const GEAR_AFFIXES = {
   mighty:{name:'Mighty',stat:'atk',min:2,max:8,slots:['weapon']},arcane:{name:'Arcane',stat:'matk',min:3,max:10,slots:['weapon','accessory1','accessory2']},

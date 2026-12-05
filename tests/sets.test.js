@@ -129,10 +129,10 @@ test('set pieces are farmed: the merchant refuses them and the bag equips them',
     'the bonus leaves with the set');
 });
 
-test('the merchant stops at Base Lv. 80 and never stocks a set piece', () => {
+test('legacy merchant stock stops at Base Lv. 80 and excludes imported set pieces', () => {
   const pieces = new Set(GEAR_SETS.flatMap(set => set.items.map(roId => pieceKey(roId))));
   for (const key of GEAR_SHOP) {
-    assert.ok((GEAR_ITEMS[key].equipLevel || 0) <= 80, `${key} is at most Base Lv. 80`);
+    assert.ok(GEAR_ITEMS[key].progressionPrice > 0 || (GEAR_ITEMS[key].equipLevel || 0) <= 80, `${key} is at most Base Lv. 80`);
     assert.ok(!pieces.has(key), `${key} is a set piece, which is farmed`);
   }
   const s = createGame(20261128);

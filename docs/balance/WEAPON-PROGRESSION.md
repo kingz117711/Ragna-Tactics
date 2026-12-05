@@ -1,0 +1,15 @@
+# Merchant weapon progression through Base Lv. 150
+
+26 distinct weapon lines with purchasable Base Lv. 90, 115, and 140 stages (9,000 / 17,000 / 30,000 Zeny). Another 28 items bridge low/mid-level gaps (400–4,700 Zeny). The merchant and equipment rules use real class and level checks. No MVP, refine, or random-drop requirement. These are curated Ragna Tactics stats, not item-database originals. Existing equipment, character saves, skills, and drop tables were not modified by the weapon data.
+
+Dagger versus spell-dagger, casting staff versus SP/sockets on a rod, caster versus physical Foxtail, and the different firearm and performer families give different stat/role choices. Taekwon's three presets are intentionally unarmed and use applicable role armor instead. The Star line can take a martial book. Build coverage does not mean kill speed or progression tuning is individually certified.
+
+`node --test tests/progression-weapons.test.js` runs actual purchase/equip commands on all 185 weapon-using job/preset rows across the three stages and checks each applicable stage's class/level gate, stat contribution, price, native family naming, and real PNG reference. Three Taekwon presets are separate. At least one preset is represented for all 59 reachable classes (Novice has a default single row because it has no preset selector).
+
+## Ragnarok art
+
+All 106 listings use genuine Ragnarok Online client item PNGs from the existing asset pack, selecting an appropriate same-family reference; a new item label is not an assertion of a new official Ragnarok item. Two exact original PNGs, #1905 Lute and #1952 Whip, add 846 bytes combined; see `public/assets/equipment-icons/provenance.json` for the pinned source and SHA‑256 checksums. No generated art is used.
+
+The running hero uses the existing class weapon-attack sprites, which are separate from the inventory PNGs. Where available these are native to the rendered family, not necessarily a unique model for every merchant tier. Run `node tools/balance-research/audit-progression-weapons.mjs` for every class/preset and both body choices: distinguishes native family, an existing alternate sprite, and no loaded equipment overlay. No weapon-appearance claim is made for an alternate or missing overlay. This checks native overlay selection, not sprites baked into the oldest body sheets. Current basic-attack data uses DEX for musical instruments and whips; the runtime maps both native musical kind names to the instrument family.
+
+Exact male Bard and Clown instrument attack overlays use the original Bard family asset, pinned and rebuilt by `python scripts/import_performer_weapons.py`. All 72 frames of the eight-direction attack route match the original body attachment anchors and timing for both jobs, so the two jobs share one 7.5 KB payload. Minstrel differs in socket positions, and native cross-sex instrument/whip cases aren't available; the renderer does not substitute an unrelated bow in these cases. The existing native female Dancer/Gypsy/Wanderer whip path stays intact.

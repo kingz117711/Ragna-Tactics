@@ -2043,6 +2043,22 @@
    "blob": "278cc0acef3747218cf2d3f6a61999f35927c8dd",
    "sha256": "81037dee8482fec2ba8aced7fec21212245cb9a1d30d215af5dc577acce114a1",
    "bytes": 3782
+  },
+  "weapon/\ubc14\ub4dc_\ub0a8_\uc545\uae30.act": {
+   "repo": "linhan85/rAthenaCN_LeeClient",
+   "ref": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+   "path": "data/sprite/\u7262\u57c3\u7ec3/\u5b98\u975b/\u5b98\u975b_\u5de2_\u53a9\u6241.act",
+   "blob": "eb815bc8cf411542ca6cfd9d4e90195ed4aa83db",
+   "sha256": "880df65bb1745c067c29a3119a374fbf79b1fcca19b860797bc784d30f950f2d",
+   "bytes": 42900
+  },
+  "weapon/\ubc14\ub4dc_\ub0a8_\uc545\uae30.spr": {
+   "repo": "linhan85/rAthenaCN_LeeClient",
+   "ref": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+   "path": "data/sprite/\u7262\u57c3\u7ec3/\u5b98\u975b/\u5b98\u975b_\u5de2_\u53a9\u6241.spr",
+   "blob": "9012e6c73fda6db48c1f29fb9b3fda36a4b0822e",
+   "sha256": "dab61ffa07341a8ae344a0d0262e9fb37d42d9af33298f2d9276333844c66cc1",
+   "bytes": 10149
   }
  },
  "outputs": {
@@ -2395,7 +2411,9 @@
   "poses-fd795bd5e946483d7e55.json": "fd795bd5e946483d7e5500e524d3b58780e0c9f5394a6da6d6120f08419c2348",
   "poses-fe3c2cf5de1e82d39993.json": "fe3c2cf5de1e82d39993406aa28662d10ea0b66fa71ca2b4d11946908b84eaee",
   "poses-fe5ad0b8f100119b1541.json": "fe5ad0b8f100119b1541305549d02ae9e18d1dbcbda57062a988b1da504a70cc",
-  "poses-ff002d414cca6c95df7a.json": "ff002d414cca6c95df7ac8ea39d761a49db3992131359fbb44ced1f6d0faf693"
+  "poses-ff002d414cca6c95df7a.json": "ff002d414cca6c95df7ac8ea39d761a49db3992131359fbb44ced1f6d0faf693",
+  "poses-d492acbda214a957aaac.json": "d492acbda214a957aaacb5093c94e920321b25edf2a0413239981715b8531fb4",
+  "atlas-5485cb92a915d9f64900.png": "5485cb92a915d9f6490025b04cb53b25985e22d5409286d208314876f7d63e11"
  },
  "note": "Native Ragnarok Online client files, decoded and composited as the client does. Reuse does not grant ownership of the underlying artwork.",
  "repository": "devilm/costume-ro",
@@ -2894,6 +2912,10 @@
    "meta": "poses-3b6a7a93307182ab1f23.json",
    "image": "atlas-a9f108bb16e3833827ee.png"
   },
+  "weapon-19-m-instrument": {
+   "meta": "poses-d492acbda214a957aaac.json",
+   "image": "atlas-5485cb92a915d9f64900.png"
+  },
   "weapon-20-f-bow": {
    "meta": "poses-2e49491dbdd84ce451cc.json",
    "image": "atlas-69d4a27f6bfdff6c79d5.png"
@@ -3109,6 +3131,10 @@
   "weapon-4020-m-dagger": {
    "meta": "poses-3b6a7a93307182ab1f23.json",
    "image": "atlas-a9f108bb16e3833827ee.png"
+  },
+  "weapon-4020-m-instrument": {
+   "meta": "poses-d492acbda214a957aaac.json",
+   "image": "atlas-5485cb92a915d9f64900.png"
   },
   "weapon-4021-f-bow": {
    "meta": "poses-2e49491dbdd84ce451cc.json",

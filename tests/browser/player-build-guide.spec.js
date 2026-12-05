@@ -21,6 +21,7 @@ test('a player can read the Battle Priest guide without switching builds',async 
   await expect(guide).toHaveAttribute('open','');
   await expect(guide).toContainText('Mace, not a ranged weapon');
   await expect(guide).toContainText('Starter training order');
+  await expect(guide).toContainText('Exalted Hallowed Mace + Exalted Ironwind');
   expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).state.characters[0].buildId,key)).toBe('ab-exorcist');
 });
 

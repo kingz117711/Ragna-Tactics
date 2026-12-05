@@ -1,6 +1,8 @@
 // Player-facing recommendations for the real trainable kit. Skill names,
 // prerequisite ranks, and unlocks come from the gameplay catalog every time.
 import {classBuilds,SKILLS,canLearnSkill,isActiveSkill,isBuffSkill,skillUnlockLevel} from './data.js';
+import { PROGRESSION_WEAPONS, PROGRESSION_WEAPON_PRESET_FAMILIES } from './progression-weapons.js';
+import { PROGRESSION_SETS } from './progression-sets.js';
 
 const advice={
   'se-burst':['Compatible melee kit','STR and VIT','Enter Solar Stance. Land Blaze Kick before using Solar Explosion on the pack.'],
@@ -56,6 +58,15 @@ function recommendOrder(job,ids){
   for(const id of ids)add(id,1);
   return [...order].map(([id,rank])=>({id,rank,name:SKILLS[id].name,unlock:skillUnlockLevel(id,rank)}));
 }
+function gearProgression(build) {
+  const family=PROGRESSION_WEAPON_PRESET_FAMILIES[build.id];
+  if(!family) return null;
+  const weapon=PROGRESSION_WEAPONS[`progression_${family}_140`];
+  const role=build.style==='support'?'support':build.style==='tank'?'guard'
+    :family==='hybridmace'?'strike':(weapon?.matk||0)>(weapon?.atk||0)?'arcane':weapon?.range>=4?'ranged':'strike';
+  const set=PROGRESSION_SETS.find(v=>v.id===`progression_140_${role}`);
+  return `${weapon?.name || 'Unarmed'} + ${set.name} (three pieces). Earlier tiers are sold at Lv. 90 and 115.`;
+}
 export function playerBuildGuide(job,build) {
   const runtime=classBuilds(job).find(x=>x.id===build.id);
   const core=(runtime?.skillIds||build.skills||[]).filter(id=>SKILLS[id]&&canLearnSkill(job,id));
@@ -66,6 +77,7 @@ export function playerBuildGuide(job,build) {
   const titles=ids=>ids.map(id=>SKILLS[id].name);
   return {
     gear:gear||(weapons.length?weapons.join(' / '):'Any compatible weapon that suits this job.'),
+    gearProgression:gearProgression(runtime||build),
     stats:stats||build.lean||null,approach:approach||build.blurb||null,
     rotation:titles(core.filter(id=>isActiveSkill(id)&&!isBuffSkill(id))),
     buffs:titles([...new Set([...setup,...core.filter(isBuffSkill)])]),
