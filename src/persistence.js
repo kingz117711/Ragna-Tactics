@@ -1,3 +1,4 @@
+import {validateCardAlbum, syncCardAlbum} from './card-album.js';
 import {MAX_CARD_STARS, validCardStars} from './card-stars.js';
 import {characterGearSlots,dualDaggersEquipped,OFFHAND_DAGGER_SLOT} from './data.js';
 import { COMBAT_NUMBER_REVISION, combatNumberScaleFor, baselineMonsterMaxHp, BASE_TEMPO_REVISION, previousTempoBaseNeed } from './data.js';
@@ -599,6 +600,8 @@ export function validateState(s) {
       }
     }
   }
+  valid(validateCardAlbum(s));
+  syncCardAlbum(s);
   s.effects = []; // Transient effects never survive loading.
   const previousAuthoredScale=s.authoredWorldScaleVersion!==undefined;
   valid(s.authoredWorldScaleVersion === undefined || s.authoredWorldScaleVersion === AUTHORED_WORLD_SCALE_VERSION);
