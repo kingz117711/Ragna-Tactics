@@ -6,6 +6,7 @@ const CHANNEL = 'ragna-tavern-roster-v1';
 // These are the exact detached body routes in the fixed seated bank.
 const seatedHairJobs=new Set(['novice','swordsman','mage','archer','acolyte','merchant','thief',
   'knight','priest','wizard','blacksmith','hunter','assassin']);
+const seatedBackAccessories=new Set(["sorcererCape","himmelmezSword","fourSoulDualSwords","twinEdge","samuraiTwinSword","dragonWing","wingsOfUriel"]);
 export function tavernRoster(characters,guestId=(_,i)=>'guest-'+(i+1)) {
   return (Array.isArray(characters) ? characters : []).slice(0, 64).map((record,i) => {
     const native=JOBS[record?.job]?.native, sex=record?.sex === 'f' ? 'f' : 'm';
@@ -14,7 +15,7 @@ export function tavernRoster(characters,guestId=(_,i)=>'guest-'+(i+1)) {
     const seatedHair=seatedHairJobs.has(record?.job)&&(hair.hairStyle!==2||hair.hairDye!==0)
       && supportsHairVariant(native,sex,hair.hairStyle,hair.hairDye);
     const accessories=seatedHairJobs.has(record?.job)
-      ? Object.entries(accessoryAppearance(record?.appearance)).filter(([slot,id])=>slot!=='Back'||id==='sorcererCape'||id==='himmelmezSword').map(([,id])=>id)
+      ? Object.entries(accessoryAppearance(record?.appearance)).filter(([slot,id])=>slot!=='Back'||seatedBackAccessories.has(id)).map(([,id])=>id)
       : [];
     return {
       id: guestId(record,i),

@@ -5,6 +5,9 @@
   width:min(278px,100%);display:grid;gap:0;pointer-events:none;
 }
 .manual-hotbar [hidden],.manual-hotbar[hidden] { display:none; }
+/* This translucent sheet shares the field with the tray. Suppress the
+   tray's paint while the sheet is open, without changing its saved mode. */
+body:has(#adventurer-panel:not([hidden])) #manual-hotbar { display:none; }
 /* The battlefield shows through the shelf and its gaps; individual controls
    retain their existing themed surfaces for readable icons and labels. */
 .manual-bar { padding:4px 6px 5px; }
