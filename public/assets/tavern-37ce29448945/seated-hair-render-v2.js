@@ -35,21 +35,25 @@
   const b=image(body,onReady),h=image(head,onReady);
   if(!b||!h)return null;
   const [w,height]=selected.data.tile, tile=document.createElement('canvas');
-  tile.width=w;tile.height=height;
+  const [left,top,right,bottom]=accessory?.bounds??[0,0,w,height];
+  const origin=[-left,-top];
+  tile.width=Math.max(w,right)-left;
+  tile.height=Math.max(height,bottom)-top;
   const ctx=tile.getContext('2d',{willReadFrequently:true});
   const [bx,by,bw,bh,bl,bt]=body.tiles[i];
+  ctx.translate(...origin);
   ctx.drawImage(b,bx,by,bw,bh,bl,bt,bw,bh);
   const dyed=unit.outfitDye>0&&Object.hasOwn(body.dyes,unit.outfitDye);
   if(dyed){
    const rgb=new Map(body.colors.map((c,n)=>[Number(c),body.dyes[unit.outfitDye][n]]));
-   const bitmap=ctx.getImageData(bl,bt,bw,bh),data=bitmap.data;
+   const bitmap=ctx.getImageData(bl+origin[0],bt+origin[1],bw,bh),data=bitmap.data;
    for(let n=0;n<data.length;n+=4){
     if(!data[n+3])continue;
     const c=rgb.get((data[n]<<16)|(data[n+1]<<8)|data[n+2]);
     if(c===undefined)continue;
     data[n]=c>>>16;data[n+1]=(c>>>8)&255;data[n+2]=c&255;
    }
-   ctx.putImageData(bitmap,bl,bt);
+   ctx.putImageData(bitmap,bl+origin[0],bt+origin[1]);
   }
   const index=body.headRefs?.[i]??i;
   const [hx,hy,hw,hh,hl,ht]=head.tiles[index],[ax,ay]=body.attach[i],[dx,dy]=head.attach[index];
@@ -77,7 +81,7 @@
   ctx.drawImage(headImage,headX,headY,hw,hh,ax+dx+hl,ay+dy+ht,hw,hh);
   accessory?.draw(ctx,2);
   if(tiles.size>=48)tiles.delete(tiles.keys().next().value);
-  const result={tile,dyed,styled:Boolean(colors),pieces:accessory?.names};tiles.set(id,result);
+  const result={tile,origin,dyed,styled:Boolean(colors),pieces:accessory?.names};tiles.set(id,result);
   return result;
  };
 })();

@@ -28,7 +28,7 @@
   }
   return null;
  }
- const fittedIds=Object.freeze({"assassinSkullMask":31118,"fourSoulDualSwords":480361,"twinEdge":480433,"samuraiTwinSword":480581,"dragonWing":480408,"wingsOfUriel":20509,"aliceDoll":19716,"afterlifeGuideCap":400749,"tenGallonFlameHat":19934,"droopingPo":400744,"droopingShifu":400747,"droopingTigress":400746,"droopingToothless":400914});
+ const fittedIds=Object.freeze({"assassinSkullMask":31118,"fourSoulDualSwords":480361,"twinEdge":480433,"samuraiTwinSword":480581,"dragonWing":480408,"wingsOfUriel":20509,"aliceDoll":19716,"afterlifeGuideCap":400749,"tenGallonFlameHat":19934,"droopingPo":400744,"droopingShifu":400747,"droopingTigress":400746,"droopingToothless":400914,"blueMoonLoliRuri":480393,"himmelmezSpear":480611});
  const requestedFitted=new Set();
  function getFitted(name,onReady){
   const value=globalThis.tavernFittedCostumes?.[name];
@@ -82,7 +82,9 @@
   }
   if(!layers.length)return null;
   layers.sort((u,v)=>u.layer[7]-v.layer[7]);
-  return {names,stock:bank.stockHeads[unit.sex],draw(ctx,stage){
+  const bounds=layers.reduce(([l,t,r,b],{layer:[,,w,h,x,y]})=>
+   [Math.min(l,x),Math.min(t,y),Math.max(r,x+w),Math.max(b,y+h)],[0,0,0,0]);
+  return {names,bounds,stock:bank.stockHeads[unit.sex],draw(ctx,stage){
    for(const {img,layer:[x,y,w,h,dx,dy,z]} of stage===0?[...layers].reverse():layers){
     if(z===stage)ctx.drawImage(img,x,y,w,h,dx,dy,w,h);
    }
