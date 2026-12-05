@@ -100,3 +100,51 @@ test('confirmed compressed saves clear the unsynced warning and preserve progres
   const saved = await request.get('/api/saves/1', {headers: {Authorization: `Bearer ${token}`}});
   expect((await saved.json()).envelope).toEqual(accepted[1]);
 });
+
+test('a device with only its previous checkpoint restores progress at the real game entry',async({page})=>{
+  const {createGame}=await import('../../src/sim.js');
+  const {encodeSave}=await import('../../src/persistence.js');
+  const game=createGame(88);
+  game.characters[0].name='Recovered Aster';
+  game.inventory.zeny=4321;
+  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:backup:v1',raw),encodeSave(game));
+  await page.goto('/?skip-login=1');
+  await openGame(page);
+  await expect(page.locator('.character-card').filter({hasText:'Recovered Aster'})).toHaveCount(1);
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.inventory.zeny)).toBe(4321);
+});
+
+test('cloud recovery ignores a corrupt local timestamp and opens the newer valid checkpoint on mobile',async({page})=>{
+  const {createGame}=await import('../../src/sim.js');
+  const {encodeSave,saveKeysFor}=await import('../../src/persistence.js');
+  await page.setViewportSize({width:390,height:844});
+  const username='RecoveryPilot', game=createGame(91);
+  game.characters[0].name='Local Backup';
+  const now=Date.now(), backup=encodeSave(game,now-30000);
+  const corrupt=JSON.parse(encodeSave(game,now-1000));
+  corrupt.state.characters[0].level=0;
+  game.characters[0].name='Recovered Cloud';
+  const remote=JSON.parse(encodeSave(game,now-20000));
+  const keys=saveKeysFor(username,1);
+  await page.addInitScript(({keys,corrupt,backup})=>{
+    localStorage.setItem(keys.saveKey,corrupt);
+    localStorage.setItem(keys.backupKey,backup);
+  },{keys,corrupt:JSON.stringify(corrupt),backup});
+  await page.route('**/api/**',route=>{
+    const path=new URL(route.request().url()).pathname;
+    const method=route.request().method();
+    const ok=json=>route.fulfill({json});
+    if(path==='/api/auth/login')return ok({username,token:'mock-token'});
+    if(path==='/api/auth/me')return ok({username,singlePlayer:true});
+    if(path==='/api/saves')return ok({saves:{1:{savedAt:remote.savedAt}}});
+    if(path==='/api/saves/1')return ok(method==='GET'?{envelope:remote}:{ok:true});
+    return route.fulfill({status:404,json:{error:'fixture-only'}});
+  });
+  await page.goto('/?login=1');
+  await page.locator('input[name="username"]').fill(username);
+  await page.locator('input[name="password"]').fill('fixture-checkpoint-55');
+  await page.locator('.login-submit').click();
+  await openGame(page);
+  await expect(page.locator('.character-card').filter({hasText:'Recovered Cloud'})).toHaveCount(1);
+  await expect.poll(()=>page.evaluate(id=>JSON.parse(localStorage.getItem(id)).state.characters[0].name,keys.saveKey)).toBe('Recovered Cloud');
+});

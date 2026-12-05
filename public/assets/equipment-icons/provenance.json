@@ -4194,6 +4194,24 @@
       "source": "icon/650017.png",
       "pngSha256": "01f39c1280875c192fd1506cca1f6cb20220c0e1955406ff6679b6c8f63f0eb5",
       "pngBytes": 531
+    },
+    {
+      "roId": 1905,
+      "file": "1905.png",
+      "name": "Lute",
+      "source": "icon/1905.png",
+      "sourceRef": "6c39ee31639c2fbc8c3eea7bcfaf614dd44f8317",
+      "pngSha256": "25152fb624bcfa72013245662d8dbab51a3318ee95cace338d0bac11758a8244",
+      "pngBytes": 438
+    },
+    {
+      "roId": 1952,
+      "file": "1952.png",
+      "name": "Whip",
+      "source": "icon/1952.png",
+      "sourceRef": "6c39ee31639c2fbc8c3eea7bcfaf614dd44f8317",
+      "pngSha256": "705bd4a706a14ca465d0cdd65b73f2708ed3c3cff3e62ba0380427c93210e150",
+      "pngBytes": 408
     }
   ]
 }

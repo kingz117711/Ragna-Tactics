@@ -69,7 +69,11 @@ test('imported fields preserve exact live/offline results with teams farming dif
  const a=createGame(42),b=createGame(42);
  for(const s of [a,b]){command(s,{type:'deploy',ids:['c1'],mapId:'meadow'});command(s,{type:'deploy',ids:['c2'],mapId:'forest'});}
  advance(a,20,{effects:false});settleOffline(b,20);
- assert.deepEqual(a.characters,b.characters);assert.deepEqual(a.inventory,b.inventory);assert.deepEqual(a.maps,b.maps);
+ assert.deepEqual(a.characters,b.characters);assert.deepEqual(a.inventory,b.inventory);const withoutLiveOnlyMvp = maps => Object.fromEntries(Object.entries(maps).map(([id, map]) =>
+    [id, {...map, monsters:map.monsters.filter(m=>!m.isFieldMvp)}]));
+  assert.ok(Object.values(a.maps).some(map=>map.monsters.some(m=>m.isFieldMvp)), 'the active world spawns field MVPs');
+  assert.ok(!Object.values(b.maps).some(map=>map.monsters.some(m=>m.isFieldMvp)), 'offline catch-up does not spawn field MVPs');
+  assert.deepEqual(withoutLiveOnlyMvp(a.maps), b.maps);
 });
 
 test('native scale migration keeps the same occupied cells and preserves progress exactly once',()=>{

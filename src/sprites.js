@@ -22,13 +22,13 @@ const WEAPON_FAMILIES = {
   'Spear': 'spear', 'One-Handed Spear': 'spear', 'Two-Handed Spear': 'spear',
   'One-Handed Axe': 'axe', 'Two-Handed Axe': 'axe', 'Mace': 'mace', 'Rod': 'rod',
   'Two-Handed Rod': 'staff', 'Book': 'book', 'Katar': 'katar', 'Knuckle': 'knuckle',
-  'Bow': 'bow', 'Whip': 'whip', 'Instrument': 'instrument',
+  'Bow': 'bow', 'Whip': 'whip', 'Instrument': 'instrument', 'Musical Instrument': 'instrument',
   'Revolver': 'gun', 'Rifle': 'gun', 'Gatling Gun': 'gun', 'Shotgun': 'gun',
   'Grenade Launcher': 'gun', 'Huuma Shuriken': 'shuriken',
 };
 const WEAPON_FALLBACK = {
   twohand: ['sword'], staff: ['rod'], katar: ['dagger'], book: ['rod'], spear: ['axe'],
-  shuriken: ['dagger'], knuckle: ['mace'], whip: ['bow'], instrument: ['bow'],
+  shuriken: ['dagger'], knuckle: ['mace'], whip: [], instrument: [],
   axe: ['mace'], mace: ['sword'], gun: [],
 };
 const TRAINING_FAMILY = {
@@ -55,7 +55,9 @@ const soulWeaponMotion=(job,sex,family)=>(job===4049||job===4240)&&['rod','dagge
   ? ((family==='rod')===(sex==='f')?'aimed':'swing') : null;
 export function attackRoute(body, stance, direction, kind, family = weaponFamily(kind), job = null, sex = null) {
   if (stance !== 'attack') return stance + direction;
-  const motion = soulWeaponMotion(job,sex,family) || (family ? familyMotion(family) : 'fist');
+  const nativeNoviceMotion = job === 23 && sex === 'm' && ['sword','rod'].includes(family) ? 'aimed' : null;
+  const nativeGxKatarMotion = job === 4059 && family === 'katar' ? 'aimed' : null;
+  const motion = nativeGxKatarMotion || nativeNoviceMotion || soulWeaponMotion(job,sex,family) || (family ? familyMotion(family) : 'fist');
   for (const candidate of [motion, 'attack', 'swing', 'aimed', 'fist', 'thrust']) {
     if (body?.metadata.actions?.[candidate + direction]) return candidate + direction;
   }

@@ -1,8 +1,24 @@
 // Player-facing recommendations for the real trainable kit. Skill names,
 // prerequisite ranks, and unlocks come from the gameplay catalog every time.
-import {classBuilds,SKILLS,canLearnSkill,isActiveSkill,isBuffSkill,skillUnlockLevel} from './data.js';
+import {classBuilds,SKILLS,canLearnSkill,isActiveSkill,isBuffSkill,skillUnlockLevel,skillCatalog,ACTIVE_SLOTS,BUFF_SLOTS} from './data.js';
+import { PROGRESSION_WEAPONS, PROGRESSION_WEAPON_PRESET_FAMILIES } from './progression-weapons.js';
+import { PROGRESSION_SETS } from './progression-sets.js';
 
 const advice={
+  'novice-swing':['Knife or Sword you can equip','STR and VIT','Use Novice Swordplay on your current target. Keep First Aid available while learning the controls.'],
+  'mage-bolts':['MATK rod','INT, then DEX','Train bolts of different elements. Put the bolt that matches the current monster’s weakness first; use a cheaper bolt while your bigger spells recover.'],
+  'swordsman-vanguard':['Sword and a shield if your weapon allows one','STR and VIT','Use Bash for direct damage. Provoke helps protect an ally but is not another damage button.'],
+  'rk-breath':['Durable melee weapon and armor','VIT first, then STR','Use Dragon Breath on a pack; reserve Ignition Break for enemies that close in. Move out of warnings even with high HP.'],
+  'wl-comet':['MATK rod or staff','INT then DEX','Open on a tightly grouped pack with Comet. Use Chain Lightning between big casts; carry a cheaper spell for longer hunts.'],
+  'sorc-ice':['MATK book or rod','INT and DEX','Slow groups with Diamond Dust, then place Psychic Wave where they will stay. Save SP by not opening with both against lone weak enemies.'],
+  'hunter-falcon':['Bow','DEX and LUK','Use Blitz Beat on the mob or pack you are focusing. Steel Crow is passive and does not use a cast slot.'],
+  'minstrel-echo':['A compatible ranged weapon','INT and DEX','Use Metallic Sound for a priority enemy; place Great Echo on a pack. A nearby Minstrel or Wanderer strengthens Great Echo.'],
+  'wanderer-swing':['A compatible ranged weapon','AGI and INT','Keep Swing Dance active for allies; use Reverberation or Great Echo against clustered targets. Party support is part of the build, not a solo DPS loss to correct.'],
+  'genetic-support':['A compatible weapon; prioritize survivability','INT and VIT','Use Potion Pitcher on an injured teammate. Use Cart Cannon when nobody needs healing, and stay near the group.'],
+  'gun-rifle':['Rifle, not a revolver','DEX and AGI','Place the piercing shot first for armored targets. Keep Tracking in rotation for fights that give you time to aim.'],
+  'gun-shotgun':['Shotgun','DEX and VIT','Keep Dust handy when enemies close in. Use Full Buster against a durable priority target.'],
+  'doram-pet':['A compatible Foxtail weapon','INT and DEX','Use your heal when the party is injured, and use Pickypet Bite for an enemy in reach.'],
+  'sh-spirit':['A compatible Foxtail weapon','INT and DEX','Keep Soul Link and healing available in a party; slot a trained attack such as Pickypet Bite for solo play.'],
   'se-burst':['Compatible melee kit','STR and VIT','Enter Solar Stance. Land Blaze Kick before using Solar Explosion on the pack.'],
   'se-stellar':['Compatible melee kit','AGI and STR, with LUK for basics','Enter Stellar Stance and keep Falling Stars active. Mark the target with Flash Kick, then basic attack it.'],
   'sl-link':['MATK rod or suitable melee weapon','INT and VIT','Use Soul Link to help the team, and Kaahi to convert your own SP into HP when ordinary hits land.'],
@@ -56,19 +72,38 @@ function recommendOrder(job,ids){
   for(const id of ids)add(id,1);
   return [...order].map(([id,rank])=>({id,rank,name:SKILLS[id].name,unlock:skillUnlockLevel(id,rank)}));
 }
+function gearProgression(build) {
+  const family=PROGRESSION_WEAPON_PRESET_FAMILIES[build.id];
+  if(!family) return null;
+  const weapon=PROGRESSION_WEAPONS[`progression_${family}_140`];
+  const role=build.style==='support'?'support':build.style==='tank'?'guard'
+    :family==='hybridmace'?'strike':(weapon?.matk||0)>(weapon?.atk||0)?'arcane':weapon?.range>=4?'ranged':'strike';
+  const set=PROGRESSION_SETS.find(v=>v.id===`progression_140_${role}`);
+  return `${weapon?.name || 'Unarmed'} + ${set.name} (three pieces). Bosses and elites are the main source; normal mobs rarely drop pieces. Use fields with a recommended maximum of Lv. 85–109, 110–134, or 135+ for the three tiers.`;
+}
 export function playerBuildGuide(job,build) {
   const runtime=classBuilds(job).find(x=>x.id===build.id);
-  const core=(runtime?.skillIds||build.skills||[]).filter(id=>SKILLS[id]&&canLearnSkill(job,id));
+  // Older preparation presets list titles rather than IDs. Resolve titles
+  // through this job's actual catalog, not an unscoped global name match.
+  const catalog=skillCatalog(job);
+  const resolve=value=>SKILLS[value]?value:catalog.find(([,def])=>def.name===value)?.[0];
+  const core=[...new Set((build.skills?.length?build.skills:runtime?.skillIds||[])
+    .map(resolve).filter(id=>id&&canLearnSkill(job,id)))];
   if(!core.length)return null;
   const setup=(runtime?.setup||[]).filter(id=>SKILLS[id]&&canLearnSkill(job,id));
   const [gear,stats,approach]=advice[build.id]||[];
   const weapons=[...new Set(core.flatMap(id=>SKILLS[id].renewal?.weapon||SKILLS[id].weapons||[]))];
   const titles=ids=>ids.map(id=>SKILLS[id].name);
+  const active=core.filter(id=>isActiveSkill(id)&&!isBuffSkill(id));
+  const buffSkills=[...new Set([...setup,...core.filter(isBuffSkill)])];
   return {
     gear:gear||(weapons.length?weapons.join(' / '):'Any compatible weapon that suits this job.'),
+    gearProgression:gearProgression(runtime||build),
     stats:stats||build.lean||null,approach:approach||build.blurb||null,
-    rotation:titles(core.filter(id=>isActiveSkill(id)&&!isBuffSkill(id))),
-    buffs:titles([...new Set([...setup,...core.filter(isBuffSkill)])]),
+    rotation:titles(active.slice(0,ACTIVE_SLOTS)),
+    buffs:titles(buffSkills.slice(0,BUFF_SLOTS)),
+    alternate:titles([...active.slice(ACTIVE_SLOTS),...buffSkills.slice(BUFF_SLOTS)]),
+    passives:titles(core.filter(id=>!isActiveSkill(id))),
     training:recommendOrder(job,[...setup,...core])
   };
 }

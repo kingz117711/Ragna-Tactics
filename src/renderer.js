@@ -1,3 +1,4 @@
+import {PronteraFieldFx,pronteraFieldFrame} from './prontera-field-fx.js';
 import {drawFieldRenewalFx,fieldRenewalFrame} from './renewal-field-fx.js';
 import {combatFeedbackText,drawSkillNames,suppressCombatFeedbackText} from './skill-name-popup.js';
 import {rangerTraps,wargPose} from './ranger-skills.js';
@@ -45,7 +46,7 @@ const groundColor = mapId => biomeFor(mapId).ground;
 const EMPHASIZED_HITS = new Set(['critical', 'skill-hit', 'boss-hit']);
 // [size, color] keeps the historical shape the rest of the renderer reads.
 const EFFECT_STYLES = {
-  hit: [17, '#ffffff'], critical: [30, '#ffd24a'], 'skill-hit': [22, '#7fd4ff'],
+  hit: [17, '#ffffff'], critical: [30, '#ffd24a'], 'skill-critical': [30, '#75efff'], 'skill-hit': [22, '#7fd4ff'],
   incoming: [15, '#ff9b8a'], 'boss-hit': [26, '#ff7a5c'], heal: [18, '#9bf08a'],
   skill: [15, '#cfe8ff'], cast: [13, '#e3b8ff'], loot: [13, '#f2d38d'],
   status: [12, '#c6daff'], danger: [15, '#ffc2a9'], miss: [14, '#9aa3ad'],
@@ -55,6 +56,7 @@ const EFFECT_STYLES = {
 const EFFECT_EXTRA = {
   hit:        { glow: '#241a12', weight: 750, pop: 0.16 },
   critical:   { glow: '#4a1600', weight: 900, pop: 1.0, crit: true },
+  'skill-critical': { glow:'#0a2636', weight:900, pop:1.0, crit:true, flag:'#75efff' },
   'skill-hit':{ glow: '#0a2636', weight: 800, pop: 0.5 },
   incoming:   { glow: '#361208', weight: 700, pop: 0.2 },
   'boss-hit': { glow: '#3a0e00', weight: 900, pop: 1.0 },
@@ -866,6 +868,8 @@ export class Renderer {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     // Density guard: during big fights the cap keeps the newest two dozen text
     // effects (flourishes always play) so per-frame text cost stays bounded.
+    if(effects.some(e=>e.pronteraFxId&&e.mapId===this.mapId)&&!this.pronteraField)this.pronteraField=new PronteraFieldFx();
+    this.pronteraField?.beginFrame(effects,this.mapId);
     const textBudget = new Set(effects.filter(e => e.kind !== 'fx' && !suppressCombatFeedbackText(e) && e.mapId === this.mapId).slice(-24));
     for (const e of effects) {
       if (e.mapId !== this.mapId) continue;
@@ -878,7 +882,9 @@ export class Renderer {
       const margin=300;
       const visible=frame&&[frame.source,this.screen(e.renewalTarget)].some(p=>
         p.x>=-margin&&p.x<=this.width+margin&&p.y>=-margin&&p.y<=this.height+margin);
-      const fieldArt=visible&&drawFieldRenewalFx(ctx,frame);
+      const donor=pronteraFieldFrame(e,at=>this.screen(at),age,z,reduced);
+      const onScreen=donor&&[donor.from,donor.to].some(p=>p.x>=-margin&&p.x<=this.width+margin&&p.y>=-margin&&p.y<=this.height+margin);
+      const fieldArt=(visible&&drawFieldRenewalFx(ctx,frame))||(onScreen&&this.pronteraField?.draw(ctx,donor));
       const quiet=suppressCombatFeedbackText(e);
       if (!quiet&&!textBudget.has(e)) continue;
       const emphasized = EMPHASIZED_HITS.has(e.kind);
@@ -888,8 +894,9 @@ export class Renderer {
         (this.combatText === 'highlights' && !emphasized && !['heal', 'skill', 'cast', 'danger'].includes(e.kind)))) continue;
       if (e.fx&&!fieldArt) this.drawSkillFx(point, e.fx, age, z);
       if(quiet)continue;
-      const [size, color] = EFFECT_STYLES[e.kind] || EFFECT_STYLES.hit;
-      const extra = EFFECT_EXTRA[e.kind] || EFFECT_EXTRA.hit;
+      const styleKind = e.skillCrit ? 'skill-critical' : e.kind;
+      const [size, color] = EFFECT_STYLES[styleKind] || EFFECT_STYLES.hit;
+      const extra = EFFECT_EXTRA[styleKind] || EFFECT_EXTRA.hit;
       // Ragnarok-style impact ring beneath an emphasized hit.
       if (emphasized && age < 0.24 && !reduced) {
         const progress = age / 0.24, radius = (10 + progress * 24) * Math.max(z, 0.47);
@@ -916,7 +923,7 @@ export class Renderer {
         const flagFade = clamp(1 - age / 0.55, 0, 1);
         ctx.globalAlpha = clamp((lifetime - age) * 4, 0, 1) * flagFade;
         ctx.font = `800 ${Math.round(11 * pop)}px 'Segoe UI', system-ui, sans-serif`;
-        ctx.lineWidth = 3; ctx.strokeStyle = '#3a0e00'; ctx.fillStyle = '#ff5a3c';
+        ctx.lineWidth = 3; ctx.strokeStyle = extra.flag ? extra.glow : '#3a0e00'; ctx.fillStyle = extra.flag || '#ff5a3c';
         const fy = y - fontPx * 0.8;
         ctx.strokeText('CRIT', x, fy); ctx.fillText('CRIT', x, fy);
       }

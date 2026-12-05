@@ -297,3 +297,24 @@ test('individual field rebalance preserves normal and elite health fractions onc
   const before=[a.hp,b.hp]; loaded=decodeSave(encodeSave(loaded)).state;
   assert.deepEqual([loaded.maps.meadow.monsters.find(m=>m.id===a.id).hp,loaded.maps.meadow.monsters.find(m=>m.id===b.id).hp],before);
 });
+
+test('a missing primary keeps the good backup instead of creating a fresh guild', () => {
+  const storage = memory(), game = createGame();
+  game.inventory.zeny = 321;
+  saveGame(storage, game, 10000);
+  saveGame(storage, game, 15000);
+  storage.removeItem(SAVE_KEY);
+  const loaded = loadGame(storage, 20000);
+  assert.equal(loaded.state.inventory.zeny, 321);
+  assert.equal(loaded.savedAt, 10000);
+  assert.match(loaded.warning, /previous checkpoint/);
+  assert.equal(storage.getItem(SAVE_KEY), null);
+});
+
+test('a missing primary and unreadable backup preserve the checkpoint for export', () => {
+  const storage = memory();
+  storage.setItem(BACKUP_KEY, 'unreadable');
+  assert.throws(() => loadGame(storage), /Export/);
+  assert.equal(storage.getItem(BACKUP_KEY), 'unreadable');
+  assert.equal(storage.getItem(SAVE_KEY), null);
+});

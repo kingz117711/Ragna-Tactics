@@ -44,9 +44,13 @@ for (const id of EXPANSION_MAP_IDS) {
     assert.equal(command(state,{type:'deploy',ids:[hero.id],mapId:id}),null);
     assert.ok(field.monsters.every(enemy => onFloor(id,enemy)));
     field.monsters = []; // Isolate the travel and retreat orders from combat.
-    for (const {x,y} of MAPS[id].zones) {
+    // The scaled Juno Gorge Sky Bridge approach takes 1513 normal ticks
+    // on the ordinary Novice route. Keep a bounded timeout without assuming
+    // this long winding section can finish inside every other map's budget.
+    const walkBudget=id==='juno-gorge'?1800:1500;
+    for (const {x,y,label} of MAPS[id].zones) {
       assert.equal(command(state,{type:'move',ids:[hero.id],mapId:id,point:{x,y}}),null);
-      for (let n=0; n<1500 && hero.order==='move'; n++) {
+      for (let n=0; n<walkBudget && hero.order==='move'; n++) {
         const previous = {x:hero.x,y:hero.y};
         tick(state);
         assert.ok(onFloor(id,hero));
@@ -55,7 +59,7 @@ for (const id of EXPANSION_MAP_IDS) {
           assert.ok(door && Math.hypot(hero.x-door.x,hero.y-door.y)<1e-6,'non-walking movement uses a verified door');
         }
       }
-      assert.ok(Math.hypot(x-hero.x,y-hero.y)<0.3,'reached hunt pocket');
+      assert.ok(Math.hypot(x-hero.x,y-hero.y)<0.3,'reached hunt pocket '+label);
     }
     const oldMap = hero.mapId, oldPosition = { x: hero.x, y: hero.y };
     assert.equal(command(state,{type:'retreat',ids:[hero.id]}),null);

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildCards,buildsFor} from '../src/skills-ui.js';
 import {playerBuildGuide} from '../src/build-guides.js';
+import {createGame,command,stats,tick} from '../src/sim.js';
+import {JOBS,MAPS,STEP,canLearnSkill,skillCatalog} from '../src/data.js';
 
 test('Priest has caster, healer, and mace paths with different player guidance',()=>{
   const variants=buildsFor('archBishop');
@@ -13,6 +15,9 @@ test('Priest has caster, healer, and mace paths with different player guidance',
   const html=buildCards('archBishop');
   assert.match(html,/<\/article>\s*<details class="build-guide-details">/);
   assert.match(html,/Attack priority/);
+  assert.match(g('ab-exorcist').gearProgression,/Spellweave/);
+  assert.match(g('ab-covenant').gearProgression,/Dawnkeeper/);
+  assert.match(g('ab-duple').gearProgression,/Ironwind/);
 });
 
 test('Tetra training and Auto-Buff advice is built from real skill rows',()=>{
@@ -30,4 +35,63 @@ test('performer guide gives the correct alternate prerequisite for the selected 
   const g=playerBuildGuide('wanderer',b);
   assert.ok(g.training.some(x=>x.id==='ugly_dance'&&x.rank===5));
   assert.ok(!g.training.some(x=>x.id==='dissonance'));
+});
+
+test('legacy title presets resolve only actual trainable skills of that job',()=>{
+  const guide=playerBuildGuide('priest',{id:'priest-support',skills:['Heal','Kyrie Eleison','Coluseo Heal','No Such Skill']});
+  assert.ok(guide.rotation.includes('Heal'));
+  assert.ok(guide.buffs.includes('Kyrie Eleison'));
+  assert.ok(!guide.training.some(x=>x.name==='Coluseo Heal'||x.name==='No Such Skill'));
+});
+test('guides separate passive investments from actual player slots',()=>{
+  const guide=playerBuildGuide('hunter',{id:'hunter-falcon',skills:['blitz_beat','steel_crow']});
+  assert.deepEqual(guide.rotation,['Blitz Beat']);
+  assert.deepEqual(guide.passives,['Steel Crow']);
+  assert.ok(guide.training.some(x=>x.id==='steel_crow'));
+  assert.match(buildCards('hunter'),/Passives \(no slot\)/);
+});
+
+test('Crusader can train and slot Grand Cross along its own Holy path',()=>{
+  const s=createGame(23),[c]=s.characters;
+  Object.assign(c,{job:'crusader',jobLevel:30,level:60,skills:{},activeSkills:[],activeSkill:null});
+  const guide=playerBuildGuide('crusader',buildsFor('crusader').find(b=>b.id==='crusader-holy'));
+  const training=guide.training.map(({id,rank})=>[id,rank]);
+  assert.deepEqual(training.slice(0,3),[['faith',10],['smite',6],['grand_cross',1]]);
+  const action=(type,skillId)=>command(s,{type,ids:[c.id],skillId});
+  assert.match(action('skill-learn','grand_cross'),/Faith 10.*Smite 6/);
+  for(const [id,rank] of training)for(let i=0;i<rank;i++)assert.equal(action('skill-learn',id),null,id);
+  assert.equal(action('skill-active','grand_cross'),null);
+  assert.equal(c.activeSkill,'grand_cross');
+});
+test('all live skill trees only require ranks the job line can actually train',()=>{
+  for(const job of Object.keys(JOBS))for(const [id,skill] of skillCatalog(job)) {
+    for(const [req] of skill.prereq||[])assert.ok(canLearnSkill(job,req),`${job} can train ${req} for ${id}`);
+    if(skill.prereqAny?.length)assert.ok(skill.prereqAny.some(([req])=>canLearnSkill(job,req)),`${job} can train an alternative for ${id}`);
+  }
+});
+
+test('Comet and Chain Lightning hit the locked pack and share no disguised legacy recast',()=>{
+  const s=createGame(23), [c]=s.characters, mapId='meadow';
+  Object.assign(c,{job:'warlock',level:120,jobLevel:70,skills:{comet:5,chain_lightning:5},
+    activeSkills:['comet','chain_lightning'],activeSkill:'comet',tactics:{...c.tactics,autoSkill:true,retreatAt:0,potionAt:0,spPotionAt:0},
+    gear:{weapon:'eden_staff_iii_1658'},attributes:{int:80,dex:70}});
+  assert.equal(command(s,{type:'deploy',ids:[c.id],mapId}),null);
+  Object.assign(c,{x:0,y:0,home:{x:0,y:0},hp:stats(c).hp,sp:stats(c).sp});
+  const [main,adjacent,nearCaster]=s.maps[mapId].monsters;
+  s.maps[mapId].monsters=[main,adjacent,nearCaster];
+  for(const [m,x,y] of [[main,4.8,0],[adjacent,6.4,.3],[nearCaster,-1.3,0]]) {
+    Object.assign(m,{kind:'poring',x,y,hp:100000,timer:60,stopped:60,home:{x,y}});
+    delete m.isElite;delete m.isMiniBoss;
+  }
+  assert.equal(command(s,{type:'focus',ids:[c.id],targetId:main.id}),null);
+  const idleMaps=new Set(Object.keys(MAPS).filter(id=>id!==mapId)), names=new Set();
+  for(let i=0;i<63;i++) {
+    tick(s,STEP,{idleMaps});
+    for(const e of s.effects)if(e.castName?.casterId===c.id)names.add(e.id+':'+e.castName.label);
+  }
+  assert.ok(c.skillTimers.comet>0);
+  assert.ok(c.skillTimers.chain_lightning>0);
+  assert.deepEqual([...names].map(s=>s.split(':')[1]),['Comet','Chain Lightning']);
+  assert.ok(main.hp<100000&&adjacent.hp<100000);
+  assert.equal(nearCaster.hp,100000);
 });

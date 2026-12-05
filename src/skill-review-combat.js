@@ -66,7 +66,7 @@ export function createCombatReplay(id,job,{reverseAim=false}={}){
   }
   const events=[...seen.values()];
   const appliedBuff=(caster.buffTimer>0||performancePower(caster,id)>0)&&SKILLS[id].shape==='buff';
-  if(!events.some(e=>e.sound===id))throw Error('No completed cast was observed.');
+  if(!events.some(e=>e.sound===id||e.pronteraFxId===id))throw Error('No completed cast was observed.');
   const slices=events.filter(e=>e.kind==='skill-slice');
   const targetStageX=reversed?200:id==='meteor_assault_cross'?390:440;
   const pitch=id==='soul_destroyer'?118:67;

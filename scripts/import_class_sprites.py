@@ -636,7 +636,7 @@ def swing_family(families):
     return None
 
 
-def build_weapon(body_job, sprite_stem, sex, attack):
+def build_weapon(body_job, sprite_stem, sex, attack, *, origin_when_unanchored=False):
     """One weapon overlay: the client's own sprite for this body, on the body's origin.
 
     `sprite_stem` is the file stem of the weapon set (its folder is a job name such as
@@ -664,7 +664,7 @@ def build_weapon(body_job, sprite_stem, sex, attack):
             # not a request to attach to the head. Isolate the corrected
             # policy to the two specifically verified class-native sets.
             socket = (base[0] - attach[0], base[1] - attach[1])
-            if body_job in SOUL_JOBS and attach == (0, 0):
+            if (origin_when_unanchored or body_job in SOUL_JOBS) and attach == (0, 0):
                 socket = (0, 0)
             box = paint(weapon_frame, held[1], held[2], socket)
             built.append([(atlas.add(box[0]), box[1], box[2], z['weapon'], 'weapon')] if box else [])

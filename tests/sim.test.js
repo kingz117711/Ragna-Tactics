@@ -240,7 +240,11 @@ test('offline farming uses the same combat results as live farming, including cu
     deploy(s);
   }
   advance(a, 90, { effects: false }); settleOffline(b, 90);
-  assert.deepEqual(a.characters, b.characters); assert.deepEqual(a.inventory, b.inventory); assert.deepEqual(a.maps, b.maps);
+  assert.deepEqual(a.characters, b.characters); assert.deepEqual(a.inventory, b.inventory); const withoutLiveOnlyMvp = maps => Object.fromEntries(Object.entries(maps).map(([id, map]) =>
+    [id, {...map, monsters:map.monsters.filter(m=>!m.isFieldMvp)}]));
+  assert.ok(Object.values(a.maps).some(map=>map.monsters.some(m=>m.isFieldMvp)), 'the active world spawns field MVPs');
+  assert.ok(!Object.values(b.maps).some(map=>map.monsters.some(m=>m.isFieldMvp)), 'offline catch-up does not spawn field MVPs');
+  assert.deepEqual(withoutLiveOnlyMvp(a.maps), b.maps);
 });
 test('offline defeat remains defeated, and bosses never generate offline rewards', () => {
   const s = createGame(); promote(s, 0, 'mage'); promote(s, 1, 'swordsman'); deploy(s, 'arena');

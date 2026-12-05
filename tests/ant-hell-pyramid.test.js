@@ -43,11 +43,11 @@ test('Sphinx Sanctum uses original doors in both directions and keeps all three 
 });
 
 for (const [id,mapId] of [['osiris','pyramid-dungeon'],['pharaoh',sanctum]]) {
- test(id+' remains a gated field MVP on native hunt ground',()=>{
+ test(id+' respects spawn settings and spawns on native hunt ground',()=>{
   const s=createGame(20261203),map=MAPS[mapId],p=map.zones.at(-1);
   assert.equal(FIELD_MVP_ENCOUNTERS[id].mapId,mapId);
-  assert.deepEqual(populateFieldMvps(s,map),[]);
-  const [m]=populateFieldMvps(s,map,{enabled:[id]});
+  assert.deepEqual(populateFieldMvps(s,map,{enabled:[]}),[]);
+  const [m]=populateFieldMvps(s,map);
   assert.equal(m.kind,FIELD_MVP_ENCOUNTERS[id].kind);
   assert.ok(onFloor(mapId,m));
   assert.ok(Math.hypot(m.x-p.x,m.y-p.y)<fields[mapId].step);

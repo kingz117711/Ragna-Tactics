@@ -142,7 +142,7 @@ Summoner (Doram) line uses the client's Doram race art (small bodies, their own 
 ## Skill, equipment, supply, and card art
 
 `public/assets/skill-icons/` holds 225 genuine Ragnarok Online skill icons (covering all 229
-game skills), `public/assets/equipment-icons/` 524 genuine item icons (24×24),
+game skills), `public/assets/equipment-icons/` 526 genuine item icons (24×24),
 `public/assets/item-icons/` 17 genuine consumable, refinement-ore, and monster-loot icons
 (24×24), and `public/assets/card-art/` genuine monster card illustrations (300×400 `cardbmp`
 for Peco Peco `#4031`, Scorpion `#4068`, Archer Skeleton `#4094`, Phreeoni `#4121`,
@@ -151,7 +151,10 @@ the 24×24 inventory card icon). The skill icons and card illustrations come fro
 `texture/유저인터페이스/item/` and `texture/유저인터페이스/cardbmp/` trees via
 [`Althaeas/Data.grf`](https://github.com/Althaeas/Data.grf); the item and supply icons from
 [`nadesh52/ragnarok-asset`](https://github.com/nadesh52/ragnarok-asset)
-(`icon/<itemId>.png`). Per-file source, hash and the item/skill/card mapping are in
+(`icon/<itemId>.png`). Custom progression weapons and sets reuse Ragnarok client icons,
+without claiming their names, stats or set bonuses are official. The Lute (1905) and
+Whip (1952) icons use the mirror pin recorded in their individual provenance rows.
+Per-file source, hash and the item/skill/card mapping are in
 `public/assets/skill-icons/provenance.json`, `public/assets/equipment-icons/provenance.json`,
 `public/assets/card-art/provenance.json`, `scripts/skillicon_map.json`,
 `scripts/import_card_art.py`, `scripts/roster-card-sources.json`, and
@@ -223,7 +226,7 @@ as requested. The archive's [sound manifest](https://github.com/KzeR7/Prontera-G
 attributes the WAVs to the Ragnarok Online client. Our local manifest lists
 source paths and byte hashes. Provenance is not a new license grant.
 
-### Renewal comparison gallery (preview only)
+### Prontera Grind skill effects and Renewal comparison gallery
 
 The gallery reuses the documented native FX and audio from the existing review
 branch, with source pins in `src/ro-skill-vfx.json`,
@@ -231,7 +234,9 @@ branch, with source pins in `src/ro-skill-vfx.json`,
 `src/hunter-falcon-atlas.json`. Its comparison runtime, local materials and
 five auxiliary sprites are drawn from the owner's
 [Prontera Grind revision f47bf27](https://github.com/KzeR7/Prontera-Grind/tree/f47bf27e3092c385ba050da1cdb2fde4176f5183).
-Tactics combat replays read this branch's real skill and sim code. The gallery
-does not route game combat effects, alter the earlier 74 picks, or touch saves.
+Tactics combat replays read this branch's real skill and sim code. The battle
+renderer reuses the local materials and Canvas rendering from the approved
+83 Prontera visual choices; it never loads the comparison's optional remote
+flipbooks. The saved Ragna choices, combat rules, and Ragna sounds are unchanged.
 Underlying third-party art and sounds remain the property of their respective
 rights holders; listing sources does not grant redistribution rights.

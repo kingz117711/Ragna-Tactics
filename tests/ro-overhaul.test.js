@@ -353,12 +353,13 @@ test('4-slot auto-buff upkeep maintains multiple party buffs independently of of
 
 
 
-test('provisional progression targets the 168-hour budget from measured kill rates', async () => {
-  const {baseNeed,jobNeed}=await import('../src/data.js');
-  // The 168-hour goal is now calibrated against measured kill rates rather than
-  // the analytical 8-kills-a-minute assumption, so the budget is larger than the
-  // first uncalibrated curve. See docs/balance/SPECIES-TUNING-AND-EVIDENCE.md.
-  assert.equal(Array.from({length:149},(_,i)=>baseNeed(i+1)).reduce((a,b)=>a+b,0),342960270);
+test('current Base EXP budget preserves the documented late-game tempo adjustment', async () => {
+  const {baseNeed,previousTempoBaseNeed,jobNeed}=await import('../src/data.js');
+  const budget = curve => Array.from({length:149},(_,i)=>curve(i+1)).reduce((a,b)=>a+b,0);
+  // The old measured budget remains the migration reference; the new
+  // budget reflects Base Tempo Revision 1, not a new hours-to-cap claim.
+  assert.equal(budget(previousTempoBaseNeed),342960270);
+  assert.equal(budget(baseNeed),268834880);
   assert.equal(Array.from({length:39},(_,i)=>jobNeed(i+1,'swordsman')).reduce((a,b)=>a+b,0),67400);
   assert.ok(jobNeed(25,'knight')>jobNeed(25,'swordsman'));
   assert.ok(jobNeed(25,'runeKnight')>jobNeed(25,'knight'));
