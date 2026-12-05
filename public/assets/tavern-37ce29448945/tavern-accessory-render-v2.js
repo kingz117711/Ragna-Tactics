@@ -29,7 +29,7 @@
   }
   return null;
  }
- const fittedIds=Object.freeze({"assassinSkullMask":31118,"fourSoulDualSwords":480361,"twinEdge":480433,"samuraiTwinSword":480581,"dragonWing":480408,"wingsOfUriel":20509,"aliceDoll":19716,"afterlifeGuideCap":400749,"tenGallonFlameHat":19934,"droopingPo":400744,"droopingShifu":400747,"droopingTigress":400746,"droopingToothless":400914,"blueMoonLoliRuri":480393,"himmelmezSpear":480611,"guardianOfSunHelma":20443,"helmOfGalaxia":440018,"bigOrcHeroHelmet":31205,"batStole":31121,"shamansHat":401513,"eremesScarf":20405,"blackEremesScarf":31057,"auraOfTornado":31803,"darkAura":20132,"auraOfDownpour":20448,"shadowbender":420010,"lightAndDarkMaster":420152,"conOfSingapura":480469,"auraOfAntigravity":31885,"violetStarlight":410491});
+ const fittedIds=Object.freeze({"assassinSkullMask":31118,"fourSoulDualSwords":480361,"twinEdge":480433,"samuraiTwinSword":480581,"dragonWing":480408,"wingsOfUriel":20509,"aliceDoll":19716,"afterlifeGuideCap":400749,"tenGallonFlameHat":19934,"droopingPo":400744,"droopingShifu":400747,"droopingTigress":400746,"droopingToothless":400914,"blueMoonLoliRuri":480393,"himmelmezSpear":480611,"guardianOfSunHelma":20443,"helmOfGalaxia":440018,"bigOrcHeroHelmet":31205,"batStole":31121,"shamansHat":401513,"eremesScarf":20405,"blackEremesScarf":31057,"auraOfTornado":31803,"darkAura":20132,"auraOfDownpour":20448,"shadowbender":420010,"lightAndDarkMaster":420152,"conOfSingapura":480469,"auraOfAntigravity":31885,"violetStarlight":410491,"charlestonAntenna":20318,"fireRedGiant":31978,"blackRabbitHeadband":20068});
  const requestedFitted=new Set();
  function getFitted(name,onReady){
   const value=globalThis.tavernFittedCostumes?.[name];
@@ -77,7 +77,15 @@
    if(!Number.isInteger(i))continue;
    const sheet=useFitted||useBatch||useSelected?active:rec;
    if(!images.has(sheet)){
-    const img=new Image();img.onload=onReady;img.src=sheet.src;images.set(sheet,img);
+    const img=new Image();img.onload=onReady;
+    if(sheet.sharedAtlas){
+     // The sandboxed Tavern's pixel compositor needs a CORS-approved copy
+     // of this public, content-addressed sprite; share the field's atlas.
+     if(!/^atlas-[a-f0-9]{20}\.png$/.test(sheet.sharedAtlas))continue;
+     img.crossOrigin='anonymous';
+     img.src='../cosmetic-wardrobe/'+sheet.sharedAtlas;
+    }else img.src=sheet.src;
+    images.set(sheet,img);
    }
    const img=images.get(sheet);
    if(!img.complete||!img.naturalWidth)continue;

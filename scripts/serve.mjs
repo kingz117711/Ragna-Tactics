@@ -232,6 +232,7 @@ http.createServer(async (req, res) => {
     // In dev, override the baked-in Worker URL with the same-origin /api dev
     // account server so local registration/login (and the dev-seeded GM
     // account) work without a deployed Worker.
+    if (path==="/assets/cosmetic-wardrobe/atlas-773b75376a3b64c64dd3.png") res.setHeader('Access-Control-Allow-Origin', '*');
     res.writeHead(200, { 'Content-Type': mime[extname(file)] || 'application/octet-stream', 'Cache-Control': path==='/map-music.json'?'no-store':'no-cache',
       'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': CSP });
     res.end(req.method === 'HEAD' ? undefined : body);
