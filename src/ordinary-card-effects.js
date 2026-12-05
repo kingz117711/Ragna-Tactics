@@ -1,5 +1,6 @@
 import TABLE from './regular-cards-runtime.json' with {type:'json'};
-const ORDINARY_DAMAGE_CAP_PCT=35;
+export const ORDINARY_DAMAGE_CAP_PCT=35;
+export const ORDINARY_RESISTANCE_CAP_PCT=55;
 const empty=Object.freeze({rules:[],stats:{}});
 const cache=new Map();
 export const cleanEnum=x=>typeof x==='string'?(x.replace(/^(RC2|RC|Ele|Size|Class|Eff|IG)_/,'').toLowerCase().replace(/_/g,'').replace(/^dark$/,'shadow').replace(/^demihuman$/,'human')):x;
@@ -63,6 +64,11 @@ export function ordinaryCardProfile(c){
 export const ownNormalCard=id=>Boolean(cardRow(id));
 const skillIDs={SM_MAGNUM:'magnum_break',TF_THROWSTONE:'throw_stone',MG_FROSTDIVER:'frost_diver',MG_FIREBOLT:'fire_bolt',MG_COLDBOLT:'cold_bolt',MG_LIGHTNINGBOLT:'lightning_bolt',MG_NAPALMBEAT:'napalm_beat',WZ_FIREPILLAR:'fire_pillar',MG_FIREBALL:'fire_ball',WZ_METEOR:'meteor_storm'};
 export const cardSkillId=id=>skillIDs[id]||null;
+export function bossCardDamageReadout(profile){
+ const raw=profile.rules.reduce((sum,r)=>sum+(r.kind==='target.physicalDamageByBossClass'&&cleanEnum(r.args[0])==='boss'?r.args[1]:0),0);
+ return {raw,effective:Math.min(ORDINARY_DAMAGE_CAP_PCT,raw),cap:ORDINARY_DAMAGE_CAP_PCT};
+}
+
 export function normalAttackFactor(profile,{magic,ranged,element,race,size,monsterId,boss,group,skillId,critical}){
  let sum=0;
  for(const {kind,args:[a,b]} of profile.rules){
@@ -84,7 +90,7 @@ export function normalIncomingFactor(profile,{ranged,element,race,size,monsterId
   if(kind==='armorElement')armor=cmp;
  }
  if(armor){if(armor===element&&armor!=='neutral')sum+=20;else if(beats===armor)sum-=15;}
- return 1-Math.max(-.40,Math.min(.55,sum/100));
+ return 1-Math.max(-.40,Math.min(ORDINARY_RESISTANCE_CAP_PCT,sum)/100);
 }
 export const normalSkillCastFactor=(profile,skillId)=>Math.max(.5,1+profile.rules.reduce((n,r)=>n+(r.kind==='rates.variableCastTimePct'&&cardSkillId(r.args[0])===skillId?r.args[1]/100:0),0));
 export const normalKillSp=(profile,race)=>profile.rules.reduce((n,r)=>n+(r.kind==='onKill.spByRace'&&cleanEnum(r.args[0])===race?r.args[1]:0),0);

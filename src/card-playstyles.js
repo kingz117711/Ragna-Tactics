@@ -1,5 +1,6 @@
 // rAthena Renewal card meanings, adapted to Tactics without copying item scripts.
 // Complete static and conditional regular-card mapping is shared with the Codex.
+export const MVP_PHYSICAL_DAMAGE_CAP_PCT=30;
 const mvp=(role,effect)=>({mvp:true,role,effect});
 export const CARD_PLAYSTYLES=Object.freeze({
   drake:mvp('Size mastery','Physical attacks and physical skills deal 12% more damage. Tactics has no size penalties.'),
@@ -24,5 +25,5 @@ export function cardSpCost(cards,cost){if(cost<=0)return cost;return Math.ceil(c
 export const mvpGroundFactor=(cards,magic)=>magic?Math.min(cards.goldenThiefBugBoss ? .6 :1,cards.detaleBoss ? .75 :1):1;
 export function cardAttackFactor(cards,{magic,targetElement,race}){
   if(magic)return 1;
-  return 1+Math.min(.30,(cards.drake ? .12 :0)+(cards.gloomUnderNight&&(['holy','shadow'].includes(targetElement)||['angel','demon'].includes(race)) ? .25 :0));
+  return 1+Math.min(MVP_PHYSICAL_DAMAGE_CAP_PCT/100,(cards.drake ? .12 :0)+(cards.gloomUnderNight&&(['holy','shadow'].includes(targetElement)||['angel','demon'].includes(race)) ? .25 :0));
 }

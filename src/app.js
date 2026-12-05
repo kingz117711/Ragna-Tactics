@@ -12,7 +12,7 @@ import {createManualHotbar} from './manual-hotbar-ui.js';
 import {mountReleasePrompt} from './release-watch.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
-import {codexIndexMarkup, mountCodexIndex} from './codex-index.js';
+import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { petName, petSanctuaryMarkup } from './pets-ui.js';
@@ -1129,11 +1129,13 @@ function collectionBook(opts) {
   const records = state.collection;
   const modeSwitch = `<div class="codex-mode-switch" role="group" aria-label="Codex view">
     <button type="button" data-codex-mode="discover" aria-pressed="${codexMode==='discover'}">Discover</button>
-    <button type="button" data-codex-mode="index" aria-pressed="${codexMode==='index'}">Index</button></div>`;
+    <button type="button" data-codex-mode="index" aria-pressed="${codexMode==='index'}">Index</button>
+    <button type="button" data-codex-mode="caps" aria-pressed="${codexMode==='caps'}">Stacking &amp; Caps</button></div>`;
   const showCodex = content => showModal('Collection book', `<div class="codex-shell">
     <div class="hub-lead-banner"><p>Discoveries record your adventures. Use the Index to look up any item or card without unlocking it.</p></div>
     ${modeSwitch}<div class="codex-view">${content}</div>
   </div>`, 'GUILD CODEX', {hub:'book'});
+  if (codexMode === 'caps') { showCodex(stackingCapsMarkup()); return; }
   if (codexMode === 'index') {
     showCodex(codexIndexMarkup(records,codexIndexView));
     mountCodexIndex($('codex-index'), records, codexIndexView);
@@ -1798,6 +1800,7 @@ function workspaceStats(c) {
     </div>
     <div class="workspace-meter-list ro-substats-grid">${subStats.map(([label, value]) => `<div><small>${esc(label)}</small><strong>${esc(value)}</strong></div>`).join('')}</div>
     <p class="tiny muted">${esc(castInfo.detail)}</p>
+    ${bossCardDamageMarkup(after.ordinary)}
     ${atCamp ? '' : '<p class="camp-notice">Return to camp to allocate status points.</p>'}
     ${Object.entries(ATTRIBUTES).map(([id, attr]) => {
       const added = planned[id] || 0;
@@ -2022,7 +2025,7 @@ function attributes() {
   const c = selectedCharacters()[0], draft = {};
   if (!c || selected.size !== 1) return;
   showCharacterModal('stats', c, c.name + '’s attributes', `<p>Base Lv. ${c.level} / ${MAX_BASE_LEVEL} · Renewal status point progression (cap ${BASE_STAT_CAP} base per attribute). Job changes preserve your build.</p>
-    <div id="modal-ro-substats" class="workspace-meter-list ro-substats-grid"></div>
+    <div id="modal-ro-substats" class="workspace-meter-list ro-substats-grid"></div><div id="modal-card-caps"></div>
     <div class="attribute-rows">${Object.entries(ATTRIBUTES).map(([id, stat]) => `<div class="inventory-row ro-stat-row"><div><div class="ro-stat-head"><strong>${id.toUpperCase()} · ${stat.name}</strong><span class="stat-cost-pill" id="stat-cost-${id}"></span></div><p>${esc(stat.effect)}</p></div><div class="stat-stepper"><button data-stat="${id}" data-step="-1" aria-label="Decrease ${stat.name}">−</button><output id="stat-${id}"></output><button data-stat="${id}" data-step="1" aria-label="Increase ${stat.name}">+</button><button data-stat="${id}" data-step="5" class="step-five" aria-label="Quick-step ${stat.name} +5">+5</button></div></div>`).join('')}</div>
     <p id="stat-preview" aria-live="polite"></p><div class="modal-footer"><strong id="stat-remaining"></strong><button id="train-stats" class="primary">Train attributes</button></div>${modalError}`, 'CHARACTER BUILD');
   const refresh = () => {
@@ -2030,6 +2033,7 @@ function attributes() {
     for (const [id, amount] of Object.entries(draft)) planned[id] = (planned[id] || 0) + amount;
     const future = { ...c, attributes: planned }, remaining = availablePoints(future), st = stats(future);
     const castInfo = roCastReadout(st);
+    $('modal-card-caps').innerHTML=bossCardDamageMarkup(st.ordinary);
     $('modal-ro-substats').innerHTML = [
       ['HP / SP', `${number(st.hp)} / ${number(st.sp)}`],
       ['ATK', `${st.combatAtk} (base formula ×${st.damageScale})`],

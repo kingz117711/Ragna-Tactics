@@ -1,6 +1,22 @@
+import {bossCardDamageReadout,ORDINARY_DAMAGE_CAP_PCT,ORDINARY_RESISTANCE_CAP_PCT} from './ordinary-card-effects.js';
+
+export function stackingCapsMarkup(){
+ return `<section class="codex-section" aria-labelledby="card-caps-heading">
+  <h3><span id="card-caps-heading">Stacking &amp; Caps</span><small>Cards</small></h3>
+  <div class="inventory-row"><div><strong>Ordinary card damage: +${ORDINARY_DAMAGE_CAP_PCT}% per hit</strong><p>Add the bonuses that match the attack and target, then apply the cap. Two Abysmal Knight Cards grant +50% on paper, but +${ORDINARY_DAMAGE_CAP_PCT}% applies to physical hits against MVPs and minibosses.</p></div></div>
+  <div class="inventory-row"><div><strong>Ordinary card resistance: ${ORDINARY_RESISTANCE_CAP_PCT}%</strong><p>Resistances that match an incoming hit add up to this limit. That is separate from defense and MVP card effects.</p></div></div>
+  <div class="inventory-row"><div><strong>MVP card signatures are separate</strong><p>The same MVP signature applies once per adventurer. Physical damage from MVP signatures caps separately at +${MVP_PHYSICAL_DAMAGE_CAP_PCT}% and multiplies with ordinary card damage.</p></div></div>
+  <div class="inventory-row"><div><strong>Check your build</strong><p>Character → Stats shows what your boss-targeting ordinary cards add before and after the cap. Other bonuses depend on the element, race, size, or skill involved.</p></div></div>
+ </section>`;
+}
+export function bossCardDamageMarkup(profile){
+ const {raw,effective,cap}=bossCardDamageReadout(profile);
+ if(!raw)return '';
+ return `<div class="inventory-row" data-boss-card-damage><div><strong>Physical card damage vs. MVPs and minibosses</strong><p>+${raw}% from boss-targeting cards · +${cap}% shared cap with other matching ordinary card bonuses.</p></div><strong>+${effective}% active</strong></div>`;
+}
 import {FIELD_MVP_ENCOUNTERS} from './field-mvp.js';
 import {cardForMonster} from './field-card-expansion.js';
-import {CARD_PLAYSTYLES} from './card-playstyles.js';
+import {CARD_PLAYSTYLES,MVP_PHYSICAL_DAMAGE_CAP_PCT} from './card-playstyles.js';
 import {CARDS,EQUIPMENT,GEAR_ITEMS,GEAR_SLOTS,ITEMS,MAPS,MONSTERS,ORE_INFO,PLACED_CARDS,PLACED_MONSTERS,gearIconPath,supplyIconPath} from './data.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

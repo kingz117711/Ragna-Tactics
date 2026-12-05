@@ -28,3 +28,34 @@ test('new boss card art, build effect, and correct eligible drop show in the mob
   await expect(page.locator('.codex-index-entry')).toContainText('+35% total');
   expect(errors).toEqual([]);
 });
+
+test('Codex explains caps and Stats shows the equipped bonus before and after the cap',async({page})=>{
+ await page.goto('/?skip-login=1');
+ await expect(page.locator('#loading')).toBeHidden({timeout:24000});
+ const fixture=await page.evaluate(async()=>{
+  const key='ragna-tactics:save:v1', save=JSON.parse(localStorage.getItem(key));
+  const c=save.state.characters[0];
+  c.gear.weapon={itemId:'knife',uid:'qa-card-readout-knife',refine:0,cards:['abysmalKnight','abysmalKnight']};
+  save.savedAt=Date.now();
+  const {decodeSave}=await import('/src/persistence.js');
+  const fixture=JSON.stringify(save);
+  if(decodeSave(fixture).state.characters[0].gear.weapon.cards.length!==2)throw Error('Invalid card fixture');
+  return fixture;
+ });
+ await page.addInitScript(value=>{
+  localStorage.setItem('ragna-tactics:save:v1',value);
+  localStorage.setItem('ragna-tactics:backup:v1',value);
+ },fixture);
+ await page.reload();
+ await expect(page.locator('#loading')).toBeHidden({timeout:24000});
+ await page.locator('.card-sheet-trigger').first().click();
+ await page.getByRole('button',{name:'Stats',exact:true}).click();
+ const values=page.locator('[data-boss-card-damage]');
+ await expect(values).toContainText('+50% from boss-targeting cards');
+ await expect(values).toContainText('+35% active');
+ await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:'Codex',exact:true}).click();
+ await page.getByRole('button',{name:'Stacking & Caps',exact:true}).click();
+ await expect(page.locator('#card-caps-heading')).toBeVisible();
+ await expect(page.getByText('Ordinary card resistance: 55%',{exact:true})).toBeVisible();
+});
