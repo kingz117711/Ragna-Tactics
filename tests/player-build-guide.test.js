@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildCards,buildsFor} from '../src/skills-ui.js';
-import {playerBuildGuide} from '../src/build-guides.js';
+import {playerBuildGuide,learnedBuildPreset} from '../src/build-guides.js';
 import {createGame,command,stats,tick} from '../src/sim.js';
 import {JOBS,MAPS,STEP,canLearnSkill,skillCatalog} from '../src/data.js';
 
@@ -94,4 +94,17 @@ test('Comet and Chain Lightning hit the locked pack and share no disguised legac
   assert.deepEqual([...names].map(s=>s.split(':')[1]),['Comet','Chain Lightning']);
   assert.ok(main.hp<100000&&adjacent.hp<100000);
   assert.equal(nearCaster.hp,100000);
+});
+
+test('actual learned build presets route setup to Auto-Buff and preserve their distinct priorities',()=>{
+ const warlock={job:'warlock',skills:Object.fromEntries(['wl_tetra_vortex','wl_crimson_rock','wl_soul_expansion','wl_summon_fire_ball','wl_summon_water_ball','wl_summon_lightning_ball','wl_summon_stone'].map(id=>[id,1]))};
+ const tetra=learnedBuildPreset(warlock,buildsFor(warlock.job).find(b=>b.id==='wl-tetra'));
+ assert.deepEqual(tetra.active,['wl_tetra_vortex','wl_crimson_rock','wl_soul_expansion']);
+ assert.equal(tetra.buffs.length,4);
+ const gx={job:'guillotineCross',skills:{edp:1,gc_hallucination_walk:1,gc_dark_claw:1,cross_impact:1}};
+ assert.deepEqual(learnedBuildPreset(gx,buildsFor(gx.job).find(b=>b.id==='gc-sustain')),
+  {active:['gc_dark_claw','cross_impact'],buffs:['edp','gc_hallucination_walk']});
+ const sura={job:'sura',skills:{asura_strike:1,fury:1,sr_knuckle_arrow:1}};
+ assert.deepEqual(learnedBuildPreset(sura,buildsFor(sura.job).find(b=>b.id==='sura-asura')),
+  {active:['asura_strike','sr_knuckle_arrow'],buffs:['fury']});
 });

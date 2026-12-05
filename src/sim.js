@@ -25,7 +25,7 @@ import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SK
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
 import { MERCHANT_EQUIP_MAX, progressionLootItem } from './progression-loot.js';
-import {mapLevels} from './data.js';
+import {mapLevels,OFFHAND_DAGGER_SLOT,characterGearSlots,isDaggerGear,dualDaggersEquipped} from './data.js';
 import { legacyFieldArmamentAvailable, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
 import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 
@@ -199,7 +199,8 @@ export function stats(c) {
   const job = JOBS[c.job], item = EQUIPMENT[c.equipment] || EQUIPMENT.training;
   const pet = petBonus(c.pet);
   const combo = cardComboBonus(c);
-  const gear = Object.values(c.gear || {}).map(instance => ({ instance, item:itemOfInstance(instance) })).filter(entry => entry.item);
+  const gear = Object.entries(c.gear || {}).filter(([slot])=>slot!==OFFHAND_DAGGER_SLOT||dualDaggersEquipped(c))
+    .map(([slot,instance])=>({slot,instance,item:itemOfInstance(instance)})).filter(entry=>entry.item);
   const weaponEntry = c.gear?.weapon ? itemOfInstance(c.gear.weapon) : null;
   const isRangedAtk = Boolean((weaponEntry?.kind && RANGED_WEAPON_KINDS.has(weaponEntry.kind))
     || (!weaponEntry && RANGED_FAMILIES.has(job.family || c.job)));
@@ -235,7 +236,11 @@ export function stats(c) {
   const refined = gear.map(({instance}) => refineBonuses(instance));
   const cardBonus = key => gear.reduce((sum,{instance})=>
     sum + (instance.cards || []).reduce((value,id)=>value + CARDS[id][key],0),0);
-  const gearAtk = pet.atk + (combo.atk || 0) + cardBonus('atk') + cardSignature.atk + gear.reduce((sum,{item},i) => sum + (item.atk || 0) + refined[i].atk,0) + affix('atk');
+  const gearAtk = pet.atk + (combo.atk || 0) + cardBonus('atk') + cardSignature.atk
+    + gear.reduce((sum,{slot,item,instance},i)=>{
+      const raw=(item.atk||0)+refined[i].atk+(instance.affixes||[]).filter(a=>GEAR_AFFIXES[a.id]?.stat==='atk').reduce((n,a)=>n+a.value,0);
+      return sum+(slot===OFFHAND_DAGGER_SLOT?Math.floor(raw*.5):raw);
+    },0);
   const gearMatk = (cardSignature.matk || 0) + gear.reduce((sum,{item},i) => sum + (item.matk || 0) + refined[i].matk,0) + affix('matk');
   const gearDef = pet.def + (combo.def || 0) + cardBonus('def') + (cardSignature.def || 0) + gear.reduce((sum,{item},i) => sum + (item.def || 0) + refined[i].def,0) + affix('def');
   const extraHp = gear.reduce((sum,{item}) => sum + (item.hp || 0),0) + affix('hp') + cardSignature.hp + pet.hp + (combo.hp || 0);
@@ -357,6 +362,17 @@ export function rollGearAffixes(s,itemId) {
     rolled.push({id,value:affix.min+Math.floor(random(s)*(affix.max-affix.min+1))});
   }
   return rolled;
+}
+function returnInvalidOffhand(s,c) {
+  const offhand=c.gear?.offhand;
+  if(!offhand)return false;
+  if(dualDaggersEquipped(c)&&['weapon',OFFHAND_DAGGER_SLOT].every(slot=>{
+    const gear=c.gear[slot];return canEquipGear(c.job,typeof gear==='string'?gear:gear.itemId,c.level);
+  }))return false;
+  delete c.gear.offhand;
+  s.inventory.gearItems.push(typeof offhand==='string'?makeGearInstance(s,offhand):offhand);
+  log(s,`${c.name} returned the off-hand dagger to the bag.`);
+  return true;
 }
 export function addGearToBag(s,itemId,affixes=[]) {
   if(!Object.hasOwn(GEAR_ITEMS,itemId)) return null;
@@ -822,9 +838,19 @@ function applyCommand(s, cmd) {
     switch (cmd.action) {
       case 'max-level': return target ? GM.maxLevel(target) : 'Select one adventurer.';
       case 'max-party': return GM.maxParty(s);
-      case 'set-levels': return target ? GM.setLevels(target, { level: cmd.level, jobLevel: cmd.jobLevel }) : 'Select one adventurer.';
+      case 'set-levels': {
+        if(!target)return 'Select one adventurer.';
+        const result=GM.setLevels(target,{level:cmd.level,jobLevel:cmd.jobLevel});
+        if(!result&&returnInvalidOffhand(s,target))refreshGearCounts(s);
+        return result;
+      }
       case 'fill-points': return target ? GM.fillAttributePoints(target) : 'Select one adventurer.';
-      case 'change-job': return target ? GM.changeJob(s, target, cmd.job) : 'Select one adventurer.';
+      case 'change-job': {
+        if(!target)return 'Select one adventurer.';
+        const result=GM.changeJob(s,target,cmd.job);
+        if(!result&&returnInvalidOffhand(s,target))refreshGearCounts(s);
+        return result;
+      }
       case 'learn-all': return target ? GM.learnEverySkill(target) : 'Select one adventurer.';
       case 'reset-skills': return target ? GM.resetSkills(target) : 'Select one adventurer.';
       case 'learn-everything': return GM.unlockAllSkillsEverywhere(s);
@@ -1201,7 +1227,7 @@ function applyCommand(s, cmd) {
   if (cmd.type === 'gear-equip' || cmd.type === 'gear-unequip') {
     if (selected.length !== 1) return 'Choose one adventurer to manage equipment.';
     const c=selected[0]; if(c.mapId) return 'Change equipment at camp.';
-    const slot=cmd.slot; if(!Object.hasOwn(GEAR_SLOTS,slot)) return 'Choose a valid equipment slot.';
+    const slot=cmd.slot, wornSlots=characterGearSlots(c.job); if(!Object.hasOwn(wornSlots,slot)) return 'Choose a valid equipment slot.';
     c.gear ||= {}; s.inventory.gearItems ||= [];
     const old=c.gear[slot] || null, wanted=cmd.type==='gear-unequip'?null:cmd.item;
     const bagIndex=wanted?(cmd.uid?s.inventory.gearItems.findIndex(v=>v.uid===cmd.uid):s.inventory.gearItems.findIndex(v=>v.itemId===wanted)):-1;
@@ -1209,12 +1235,15 @@ function applyCommand(s, cmd) {
     if(itemId&&(!item||!gearFitsSlot(item,slot))) return 'That item does not fit this equipment slot.';
     if(item&&!canEquipGear(c.job,itemId,c.level)) return c.level<(item.equipLevel||0)?`This item requires Base Lv. ${item.equipLevel}.`:'This job cannot equip that item.';
     if(wanted&&!chosen) return 'That item instance is not in your bag.';
+    if(chosen&&slot===OFFHAND_DAGGER_SLOT&&(c.gear.shield||!isDaggerGear(itemOfInstance(c.gear.weapon))))
+      return 'Equip a main-hand dagger and remove your shield first.';
     if(chosen&&old?.uid===chosen.uid) return null;
     if(cmd.type==='gear-unequip'&&!old) return null;
     if(old) s.inventory.gearItems.push(typeof old==='string'?makeGearInstance(s,old):old);
     if(chosen){s.inventory.gearItems.splice(bagIndex,1);c.gear[slot]=chosen;} else delete c.gear[slot];
+    returnInvalidOffhand(s,c);
     refreshGearCounts(s); c.hp=Math.min(c.hp,stats(c).hp); c.sp=Math.min(c.sp,stats(c).sp);
-    log(s,itemId?`${c.name} equipped ${item.name}${chosen?.refine?` +${chosen.refine}`:''}.`:`${c.name} removed ${GEAR_SLOTS[slot]}.`); return null;
+    log(s,itemId?`${c.name} equipped ${item.name}${chosen?.refine?` +${chosen.refine}`:''}.`:`${c.name} removed ${wornSlots[slot]}.`); return null;
   }
   if (cmd.type === 'gear-card') {
     if (selected.length !== 1 || selected[0].mapId || selected[0].status === 'down') return 'Manage cards on equipped gear at camp.';
@@ -1250,6 +1279,7 @@ function applyCommand(s, cmd) {
       for (const card of instance.cards || []) s.inventory.cards[card] = (s.inventory.cards[card] || 0) + 1;
       if (bagIndex >= 0) s.inventory.gearItems.splice(bagIndex,1);
       else delete c.gear[worn];
+      returnInvalidOffhand(s,c);
       refreshGearCounts(s);
       log(s,`Refining failed. ${item.name} broke. Socketed cards returned to storage.`);
     }
@@ -2129,6 +2159,20 @@ export function canHeal(c) {
 export function canHealAllies(c) {
   return skillCatalog(c.job).some(([id]) => SKILLS[id]?.shape === 'heal' && id !== 'first_aid');
 }
+// Dagger and katar specialists lead sustained attacks through equipped
+// weapon pressure, without scaling all of their burst casts as well.
+function assassinSustain(c,st) {
+  if(!['assassin','assassinCross','guillotineCross'].includes(c.job)||
+      !['Dagger','Katar'].includes(itemOfInstance(c.gear?.weapon)?.kind))return 1;
+  return st.build?.id==='gc-sustain'?1.34:c.job==='guillotineCross'?1.23:1.16;
+}
+function suraMvpBurst(c,def,m,st) {
+  const boss=m.isFieldMvp||(MAPS[m.mapId]?.boss&&MAPS[m.mapId].monster===m.kind);
+  if(c.job!=='sura'||def.id!=='asura_strike'||!boss)return 1;
+  // Reserve SP before the finisher: emptying the bar on filler casts
+  // buys cadence but not the strongest opening blow.
+  return 1.35+0.85*Math.min(1,Math.max(0,c.sp/Math.max(1,st.sp)));
+}
 const ordinaryCombatTarget = m => !!m && !m.isMiniBoss && !m.isFieldMvp && !m.isElite && !MAPS[m.mapId]?.boss;
 const pacedDamageSkill = def => ['strike','area','ground'].includes(def.shape) && !STATUS[def.status]?.control;
 const fieldTempoCooldown = seconds => Math.round(Math.max(seconds * 0.86, seconds - 0.9) * 10) / 10;
@@ -2896,7 +2940,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     for (let hit = 0; hit < hits; hit++) {
       if (m.hp <= 0) break;
       const marked=rule?.bonusStatus && m.statuses?.[rule.bonusStatus]?.remaining>0;
-      const bonus=expandedDamageScale(def.id,rank,id=>learnedRank(c,id),MONSTERS[m.kind]);
+      const bonus=expandedDamageScale(def.id,rank,id=>learnedRank(c,id),MONSTERS[m.kind])*suraMvpBurst(c,def,m,st);
       const value = (power * skillValue(def, rank) * (1+chorus*.18) * bonus * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower)
         * affinityMultiplier(rule?.hitElements?.[hit]??def.element,m.kind) * (marked?rule.bonusMultiplier:1) * cutterPower;
       const burst=direct?.ground || (rule?.origin==='target' && def.shape!=='strike') || TARGET_AOE_SUPPORT.has(def.id) || def.areaOrigin==='target';
@@ -3316,7 +3360,7 @@ function tickCharacter(s, c, dt) {
   if (target.hp > 0 && c.attackTimer <= 0 && target.mapId === c.mapId && distance(c, target) <= st.range) {
     c.attackTimer = st.interval*st.stellarInterval; c.attackFlash = Math.min(0.3, c.attackTimer); c.stance = 'attack'; swing(c);
     const critical = st.crit > 0 && random(s) < st.crit;
-    const autoMultiplier = st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1;
+    const autoMultiplier = assassinSustain(c,st) * (st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1);
     const infusion=imbuedBasicAttack(s,c,st,target);
     const landed=damage(s,c,target,(st.atk*autoMultiplier*(.9+random(s)*.2)+(infusion?.amount||0)*st.magicDamageMultiplier)*(critical?st.criticalHitMultiplier:1),st.range,critical?'critical':'hit');
     if(landed && infusion)infusion.imbue.hits--;

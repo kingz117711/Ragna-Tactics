@@ -1,4 +1,4 @@
-import { JOBS, MONSTERS, PLACED_MONSTERS, GEAR_ITEMS, combatJob } from './data.js';
+import { JOBS, MONSTERS, PLACED_MONSTERS, GEAR_ITEMS, combatJob, dualDaggersEquipped } from './data.js';
 import {accessoryLayerIds,hairLayerId,isAdditionalHairLayer,supportsWardrobe,supportsWardrobeAccessories} from './wardrobe.js';
 import {expandedWardrobeModel,expandedWardrobeLayer as expandedLayer} from './expanded-wardrobe.js';
 import {outfitDye,outfitPalette,recolourOutfitPixels} from './outfit-dyes.js';
@@ -60,8 +60,8 @@ const soulWeaponMotion=(job,sex,family)=>(job===4049||job===4240)&&['rod','dagge
 export function attackRoute(body, stance, direction, kind, family = weaponFamily(kind), job = null, sex = null) {
   if (stance !== 'attack') return stance + direction;
   const nativeNoviceMotion = job === 23 && sex === 'm' && ['sword','rod'].includes(family) ? 'aimed' : null;
-  const nativeGxKatarMotion = job === 4059 && family === 'katar' ? 'aimed' : null;
-  const motion = nativeGxKatarMotion || nativeNoviceMotion || soulWeaponMotion(job,sex,family) || (family ? familyMotion(family) : 'fist');
+  const nativeGxMotion = job === 4059 && ['katar','pairedDagger'].includes(family) ? 'aimed' : null;
+  const motion = nativeGxMotion || nativeNoviceMotion || soulWeaponMotion(job,sex,family) || (family ? familyMotion(family) : 'fist');
   for (const candidate of [motion, 'attack', 'swing', 'aimed', 'fist', 'thrust']) {
     if (body?.metadata.actions?.[candidate + direction]) return candidate + direction;
   }
@@ -272,6 +272,7 @@ export class Sprites {
     const item = this.equipped(c);
     const preferred = item ? weaponFamily(item.kind) : TRAINING_FAMILY[combatJob(c.job)];
     if (!preferred) return null;
+    if (job===4059 && dualDaggersEquipped(c) && this.weaponRecords?.has(`weapon-${job}-${c.sex}-pairedDagger`)) return 'pairedDagger';
     return [preferred, ...(WEAPON_FALLBACK[preferred] || [])].find(family =>
       this.weaponRecords?.has(`weapon-${job}-${c.sex}-${family}`)) || null;
   }

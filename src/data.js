@@ -289,7 +289,7 @@ for (const [id, definition] of Object.entries(RENEWAL_JOBS)) {
 }
 const FAMILY_COMBAT_JOB = { knight:'knight', crusader:'crusader', wizard:'wizard', sage:'sage', hunter:'hunter', bard:'bard', dancer:'dancer', priest:'priest', monk:'monk', blacksmith:'blacksmith', alchemist:'alchemist', assassin:'assassin', rogue:'rogue' };
 export function combatJob(job) { return JOBS[job]?.combat || JOBS[job]?.mastery || FAMILY_COMBAT_JOB[JOBS[job]?.family] || job; }
-const RENEWAL_PLAYABLE_PRESETS=new Set(['rk-blade','rg-lancer','rg-bastion','wl-tetra','wl-frost-pair','sorc-poison','sorc-fist','gc-ripper','gc-wound','sc-dagger-menace','sc-bow','sura-dragon','sura-rush','mech-mado','mech-axe','genetic-plant','genetic-cannon','genetic-support','reb-desperado','reb-rifle','kagerou-ice','kagerou-blade','oboro-illusion','oboro-blade','ninja-shuriken','ninja-element','gun-pistol','gun-rifle','gun-shotgun','sn-generalist','sn-survivor','tk-kicks','tk-spin','sg-solar','sg-mark','se-burst','se-stellar','sl-link','sl-strike','sr-curse','sr-drain']);
+const RENEWAL_PLAYABLE_PRESETS=new Set(['rk-blade','rg-lancer','rg-bastion','wl-tetra','wl-frost-pair','sorc-poison','sorc-fist','gc-ripper','gc-wound','sc-dagger-menace','sc-bow','sura-dragon','sura-rush','sura-asura','gc-sustain','mech-mado','mech-axe','genetic-plant','genetic-cannon','genetic-support','reb-desperado','reb-rifle','kagerou-ice','kagerou-blade','oboro-illusion','oboro-blade','ninja-shuriken','ninja-element','gun-pistol','gun-rifle','gun-shotgun','sn-generalist','sn-survivor','tk-kicks','tk-spin','sg-solar','sg-mark','se-burst','se-stellar','sl-link','sl-strike','sr-curse','sr-drain']);
 export function classBuilds(job) {
   const existing=CLASS_BUILDS[JOBS[job]?.family] || CLASS_BUILDS[job] || [];
   const own=SKILL_BUILDS[job]?.filter(b=>RENEWAL_PLAYABLE_PRESETS.has(b.id)||b.rotation==='ro-support')||[];
@@ -426,8 +426,11 @@ export function priorMonsterMaxHp(m) {
   const base = MONSTERS[m?.kind]?.hp || 1;
   return m?.isElite ? Math.round(base * ELITE_HP_MULT) : base;
 }
-export const COMBAT_NUMBER_REVISION = 1;
-export const PLAYER_DAMAGE_SCALE = 2;
+export const COMBAT_NUMBER_REVISION = 2;
+export const PLAYER_DAMAGE_SCALE = 3;
+// Number-only revision: real hits and enemy HP grow together, so existing
+// kill targets do not automatically take longer.
+export const combatNumberScaleFor=revision=>revision===2?PLAYER_DAMAGE_SCALE:revision===1?2:1;
 export function baselineMonsterMaxHp(m) {
   return Math.round(priorMonsterMaxHp(m) * regularPressure(m, 1, 1));
 }
@@ -440,11 +443,11 @@ export function baselineMonsterAtk(m) {
 }
 // Enemies need more threat without doubling how quickly an adventurer falls.
 export function monsterAtkScale(m) {
-  if (MAPS[m?.mapId]?.boss && MONSTERS[m?.kind]?.mvp) return 1.12;
-  if (m?.isFieldMvp || MONSTERS[m?.kind]?.mvp) return 1.16;
-  if (m?.isMiniBoss) return 1.22;
-  if (m?.isElite) return 1.2;
-  return 1.12 + Math.min(1, Math.max(0, (monsterLevel(m) - 10) / 140)) * 0.23;
+  if (MAPS[m?.mapId]?.boss && MONSTERS[m?.kind]?.mvp) return 1.25;
+  if (m?.isFieldMvp || MONSTERS[m?.kind]?.mvp) return 1.32;
+  if (m?.isMiniBoss) return 1.32;
+  if (m?.isElite) return 1.3;
+  return 1.17 + Math.min(1, Math.max(0, (monsterLevel(m) - 10) / 140)) * 0.28;
 }
 export function monsterAtk(m) {
   return Math.max(1, Math.round(baselineMonsterAtk(m) * monsterAtkScale(m)));
@@ -620,7 +623,20 @@ export const EQUIPMENT = {
 };
 // Curated Renewal equipment records; item base values are sourced from the pinned rAthena data snapshot.
 export const GEAR_SLOTS = { weapon:'Weapon', armor:'Armor', shield:'Shield', head:'Headgear', garment:'Garment', footwear:'Footwear', accessory1:'Accessory I', accessory2:'Accessory II' };
-export function gearFitsSlot(item, slot) { return item?.slot === slot || (item?.slot?.startsWith('accessory') && slot?.startsWith('accessory')); }
+export const OFFHAND_DAGGER_SLOT='offhand';
+export const OFFHAND_DAGGER_LABEL='Off-hand dagger';
+export const hasDaggerOffhandSlot=job=>job==='guillotineCross';
+export const characterGearSlots=job=>hasDaggerOffhandSlot(job)
+  ? {...GEAR_SLOTS,[OFFHAND_DAGGER_SLOT]:OFFHAND_DAGGER_LABEL} : GEAR_SLOTS;
+export const gearItemFor=instance=>GEAR_ITEMS[typeof instance==='string'?instance:instance?.itemId];
+export const isDaggerGear=item=>item?.slot==='weapon'&&item.kind==='Dagger';
+export function dualDaggersEquipped(c) {
+  return hasDaggerOffhandSlot(c?.job)&&!c.gear?.shield&&isDaggerGear(gearItemFor(c.gear?.weapon))&&isDaggerGear(gearItemFor(c.gear?.offhand));
+}
+export function gearFitsSlot(item, slot) {
+  return item?.slot === slot || (slot===OFFHAND_DAGGER_SLOT&&isDaggerGear(item))
+    || (item?.slot?.startsWith('accessory') && slot?.startsWith('accessory'));
+}
 export const GEAR_ITEMS = {
   knife:{name:'Knife',roId:1201,slot:'weapon',kind:'Dagger',atk:17,weaponLevel:1,range:1,slots:3,weight:40,buy:50,equipLevel:1,refineable:true,classes:['novice','swordsman','mage','archer','merchant','thief','alchemist','assassin','blacksmith','crusader','knight','rogue','hunter','bard','dancer','ninja','kagerou','oboro','soul_linker']},
   sword:{name:'Sword',roId:1101,slot:'weapon',kind:'One-Handed Sword',atk:25,weaponLevel:1,range:1,slots:3,weight:50,buy:100,equipLevel:2,refineable:true,classes:['novice','swordsman','knight','crusader','merchant','thief']},
