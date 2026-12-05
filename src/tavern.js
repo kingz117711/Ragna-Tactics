@@ -14,7 +14,7 @@ export function tavernRoster(characters,guestId=(_,i)=>'guest-'+(i+1)) {
     const seatedHair=seatedHairJobs.has(record?.job)&&(hair.hairStyle!==2||hair.hairDye!==0)
       && supportsHairVariant(native,sex,hair.hairStyle,hair.hairDye);
     const accessories=seatedHairJobs.has(record?.job)
-      ? Object.entries(accessoryAppearance(record?.appearance)).filter(([slot,id])=>slot!=='Back'||id==='sorcererCape').map(([,id])=>id)
+      ? Object.entries(accessoryAppearance(record?.appearance)).filter(([slot,id])=>slot!=='Back'||id==='sorcererCape'||id==='himmelmezSword').map(([,id])=>id)
       : [];
     return {
       id: guestId(record,i),
@@ -122,7 +122,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
       iframe.setAttribute('sandbox','allow-scripts');
       iframe.referrerPolicy='no-referrer';
       iframe.inert=true;
-      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=8';
+      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=8&costumeBatch=1';
       view.hidden=false;
       document.body.classList.add('tavern-map-open');
       slot.replaceChildren(iframe);exit.focus({preventScroll:true});

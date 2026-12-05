@@ -14,6 +14,20 @@
   }
   return null;
  }
+ const batchNames=new Set(['newWaveSunglasses','himmelmezSword']);
+ let requestedBatch=false;
+ function getBatch(onReady){
+  if(globalThis.tavernCostumeBatch1)return globalThis.tavernCostumeBatch1;
+  if(!requestedBatch){
+   requestedBatch=true;
+   const script=document.createElement('script');
+   script.src='./tavern-costumes-batch-1.js';
+   script.addEventListener('load',onReady,{once:true});
+   script.addEventListener('error',()=>{requestedBatch=false;},{once:true});
+   document.head.append(script);
+  }
+  return null;
+ }
  const images=new WeakMap();
  function getBank(onReady){
   if(globalThis.tavernAccessoryBank)return globalThis.tavernAccessoryBank;
@@ -31,15 +45,17 @@
   const bank=getBank(onReady);
   const additions=unit.accessories.some(name=>selectedNames.has(name))?getSelected(onReady):null;
   if(!bank||bank.bodyPins[key]!==selected.data.sha256)return null;
+  const batch=unit.accessories.some(name=>batchNames.has(name))?getBatch(onReady):null;
   const layers=[],names=[],frame=row*8+face;
   for(const name of unit.accessories){
    const useSelected=selectedNames.has(name);
-   const active=useSelected?additions:bank;
+   const useBatch=batchNames.has(name);
+   const active=useBatch?batch:useSelected?additions:bank;
    if(!active||active.bodyPins[key]!==selected.data.sha256)continue;
    const rec=active.pieces[unit.sex+':'+name];
    const i=rec?.actors[key]?.[frame];
    if(!Number.isInteger(i))continue;
-   const sheet=useSelected?active:rec;
+   const sheet=useBatch||useSelected?active:rec;
    if(!images.has(sheet)){
     const img=new Image();img.onload=onReady;img.src=sheet.src;images.set(sheet,img);
    }
