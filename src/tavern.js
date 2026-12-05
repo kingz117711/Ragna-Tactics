@@ -8,49 +8,55 @@ export function tavernRoster(characters) {
   }));
 }
 
-export function createTavern(getCharacters,{onWardrobe}={}) {
-  const dialog=document.createElement('dialog');
-  dialog.className='private-tavern';
-  dialog.setAttribute('aria-labelledby','private-tavern-title');
-  dialog.innerHTML=`<header><h2 id="private-tavern-title">Private Tavern</h2><div class="tavern-tools"><button type="button" data-tavern-wardrobe hidden>Wardrobe</button><button type="button" data-tavern-exit>Back to map</button></div></header>
-    <p data-tavern-status role="status">Opening the private room…</p><div data-tavern-frame></div>`;
-  document.body.append(dialog);
-  const slot=dialog.querySelector('[data-tavern-frame]');
-  const status=dialog.querySelector('[data-tavern-status]');
-  const exit=dialog.querySelector('[data-tavern-exit]');
-  const wardrobe=dialog.querySelector('[data-tavern-wardrobe]');
+export function createTavern(view,getCharacters,{onWardrobe}={}) {
+  view.setAttribute('role','region');
+  view.setAttribute('aria-labelledby','private-tavern-title');
+  view.innerHTML=`<div data-tavern-frame></div>
+    <header><h2 id="private-tavern-title">Tavern</h2><div class="tavern-tools"><button type="button" data-tavern-wardrobe hidden>Wardrobe</button><button type="button" data-tavern-exit>Back to field</button></div></header>
+    <p data-tavern-status role="status">Opening the Tavern…</p>`;
+  const slot=view.querySelector('[data-tavern-frame]');
+  const status=view.querySelector('[data-tavern-status]');
+  const exit=view.querySelector('[data-tavern-exit]');
+  const wardrobe=view.querySelector('[data-tavern-wardrobe]');
   wardrobe.hidden=typeof onWardrobe!=='function';
-  wardrobe.addEventListener('click',()=>{if(dialog.open)onWardrobe?.();});
+  wardrobe.addEventListener('click',()=>{if(!view.hidden)onWardrobe?.();});
   let opener, iframe, timer;
+  function close({restoreFocus=true}={}){
+    if(view.hidden)return;
+    clearTimeout(timer);view.hidden=true;
+    document.body.classList.remove('tavern-map-open');
+    slot.replaceChildren();iframe=null;
+    opener?.removeAttribute('aria-current');
+    if(restoreFocus&&opener?.isConnected)opener.focus({preventScroll:true});
+    opener=null;
+  }
   window.addEventListener('message',ev=>{
-    if (!dialog.open||!iframe||ev.source!==iframe.contentWindow||ev.origin!=='null'||ev.data?.channel!==CHANNEL)return;
+    if(view.hidden||!iframe||ev.source!==iframe.contentWindow||ev.origin!=='null'||ev.data?.channel!==CHANNEL)return;
     if(ev.data.type==='ready'){
       iframe.contentWindow.postMessage({channel:CHANNEL,type:'roster',guests:tavernRoster(getCharacters())},'*');
     } else if(ev.data.type==='roster-applied'){
-      clearTimeout(timer); status.hidden=true;iframe.inert=false;
-    } else if(ev.data.type==='exit') dialog.close();
+      clearTimeout(timer);status.hidden=true;iframe.inert=false;
+    }
   });
-  exit.addEventListener('click',()=>dialog.close());
-  dialog.addEventListener('close',()=>{
-    clearTimeout(timer);slot.replaceChildren();iframe=null;
-    if(opener?.isConnected)opener.focus({preventScroll:true});
-  });
+  exit.addEventListener('click',()=>close());
   return {
-    get open(){return dialog.open;},
-    close(){if(dialog.open)dialog.close();},
+    get open(){return !view.hidden;},
+    close,
     show(trigger){
-      if(dialog.open)return;
+      if(!view.hidden)return;
       opener=trigger;
-      status.hidden=false; status.textContent='Opening the private room…';
+      opener?.setAttribute('aria-current','location');
+      status.hidden=false;status.textContent='Opening the Tavern…';
       iframe=document.createElement('iframe');
-      iframe.title='Eden Guild Quarters';
+      iframe.title='Tavern map';
       iframe.setAttribute('sandbox','allow-scripts');
       iframe.referrerPolicy='no-referrer';
       iframe.inert=true;
-      iframe.src='/assets/tavern-37ce29448945/room.html';
-      slot.replaceChildren(iframe);
-      dialog.showModal();exit.focus();
-      timer=setTimeout(()=>{status.textContent='The private room could not load. Return to the map and reopen it.';},20000);
+      iframe.src='/assets/tavern-37ce29448945/map-v1.html';
+      view.hidden=false;
+      document.body.classList.add('tavern-map-open');
+      slot.replaceChildren(iframe);exit.focus({preventScroll:true});
+      timer=setTimeout(()=>{status.textContent='The Tavern did not load. Go back to the field and try again.';},20000);
     },
   };
 }

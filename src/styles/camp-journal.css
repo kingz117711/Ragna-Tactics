@@ -152,20 +152,23 @@
   .camp-station .bag-gear-actions button { min-height:44px; }
 }
 
-/* Account-private room; independent of the field renderer and modal stack. */
-#tavern-button[hidden] { display:none; }
-.private-tavern { position:fixed; width:min(1120px,96vw); max-width:100%; max-height:96dvh;
-  padding:0; border:1px solid #836d53; border-radius:12px; background:#211d1d; color:#f4e5d3; }
-.private-tavern::backdrop { background:#181315d9; }
-.private-tavern > header { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 12px; }
-.private-tavern h2 { margin:0; font:700 20px Georgia,serif; }
-.private-tavern header button { min-height:40px; }
-.private-tavern iframe { display:block; border:0; width:100%; height:min(82dvh,920px); }
-.private-tavern > p { margin:4px 12px; }
+/* Private Tavern takes over the same viewport as a field destination. */
+#tavern-button[hidden], .private-tavern[hidden] { display:none; }
+#tavern-button[aria-current="location"] { border-color:var(--border-accent); background:var(--accent-soft); }
+.tavern-map-open .battlefield > :not(.private-tavern) { visibility:hidden; }
+.tavern-map-open .navigator-panel :is(.map-heading,.minimap-frame,.view-tools) { display:none; }
+.tavern-map-open .navigator-panel { width:max-content; }
+.private-tavern { position:absolute; inset:0; z-index:7; isolation:isolate; overflow:hidden; background:#19181a; }
+.private-tavern > header { position:absolute; top:10px; left:10px; z-index:1; display:flex; align-items:center; gap:10px; }
+.private-tavern h2 { margin:0; color:#f4e5d3; text-shadow:0 2px 8px #000; font:700 clamp(16px,2vw,22px) Georgia,serif; }
+.private-tavern .tavern-tools { display:flex; gap:4px; }
+.private-tavern .tavern-tools button { min-height:36px; padding:4px 8px; font-size:12px; }
+.private-tavern iframe, .private-tavern [data-tavern-frame] { display:block; border:0; width:100%; height:100%; }
+.private-tavern > p { position:absolute; top:50%; left:50%; width:min(85%,22rem); transform:translate(-50%,-50%); margin:0; text-align:center; color:#f4e5d3; background:#19181a; border-radius:8px; padding:12px; }
 
-.private-tavern [data-tavern-frame] {position:relative;}
-.private-tavern > p:not([hidden]) + [data-tavern-frame]::after {
-  content:''; position:absolute; inset:0; background:#211d1d;
+.tavern-map-open :is(.command-deck,#detail-stack) { display:none; }
+@media (max-width:700px) {
+  .tavern-map-open .battlefield { bottom:92px; }
+  .tavern-map-open .bottom-dock { height:0; border-top:0; }
+  .tavern-map-open .chat-box:not(.minimized) { bottom:100px; }
 }
-
-.private-tavern header .tavern-tools {display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}

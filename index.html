@@ -125,7 +125,7 @@
         <small id="atlas-count"></small>
       </button>
       <nav id="map-list" aria-label="Playable regions"></nav>
-      <button id="tavern-button" class="atlas-entry" type="button" data-action="open-tavern" aria-haspopup="dialog" hidden>
+      <button id="tavern-button" class="atlas-entry" type="button" data-action="open-tavern" aria-controls="tavern-map" hidden>
         <span aria-hidden="true">&#9749;</span><strong>Tavern</strong><small aria-hidden="true">Private</small>
       </button>
       <div class="camp-card" hidden></div>
@@ -136,6 +136,7 @@
       <section class="battlefield" aria-label="Live tactical battlefield">
         <canvas id="terrain-surface" aria-hidden="true"></canvas>
         <canvas id="battlefield" tabindex="0" aria-label="Battlefield. Select characters using the roster. Right-click ground to move, or use the Move command."></canvas>
+        <div id="tavern-map" class="private-tavern" hidden></div>
         <div id="map-transition" class="map-transition" hidden>
           <div class="map-transition-card">
             <div id="map-transition-route" aria-hidden="true"></div>
