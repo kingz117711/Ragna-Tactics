@@ -499,6 +499,20 @@ export class Renderer {
     for (const { unit } of this.fieldEntities(s)) positions.set(unit.id, { x: unit.x, y: unit.y });
     this.previousFrame = { state: s, map: this.mapId, time: s.time, positions };
   }
+  resetAfterCatchup(s) {
+    // The worker returns a discontinuous snapshot, not a normal render tick.
+    this.previousFrame = null;
+    this.animations.clear();
+    this.orderMarks = [];
+    this.shake = 0;
+    const unit = this.followId && s.characters.find(c => c.id === this.followId && c.mapId === this.mapId);
+    if (unit) {
+      const point = this.surface(unit.x, unit.y);
+      this.camera.x = point.x;
+      this.camera.y = point.y;
+      this.clampCamera();
+    }
+  }
   entityPosition(unit, previous, alpha) {
     const point = previous?.get(unit.id);
     // Treat a redeployment or respawn as a jump rather than animating a sweep.

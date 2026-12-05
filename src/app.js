@@ -64,7 +64,7 @@ const cloudReviewFetch=(url,options)=>fetch(url,{...options,signal:AbortSignal.t
 const LEAVE_NOTICE_KEY = 'ragna-tactics:leave-notice';
 let cloudOnlyAckRevision = -1, localSaveFailure = 'local-failed';
 let hovered = null, orderMode = null, coachDismissed = false, saveError = false, hiddenAt = null;
-let hiddenBudget = 0, resumeJob = false, resumeRetry = false;
+let hiddenBudget = 0, resumeJob = false, resumeRetry = false, resumeScenePending = false;
 const hiddenNotices = new Set();
 // One player save per sign-in. Existing slots remain on disk and in cloud storage.
 let currentSession = null, currentKeys = saveKeysFor('guest', 1);
@@ -3431,17 +3431,32 @@ function offerResumeRetry() {
   retry.focus();
 }
 function showBackgroundProgress() {
-  if (document.hidden || $('background-progress')) return;
+  if (document.hidden) return;
+  const previous = $('background-progress');
+  if (previous && !previous.dataset.revealing) return;
+  previous?.remove();
   const status = document.createElement('div');
-  status.id = 'background-progress'; status.className = 'toast';
-  status.setAttribute('role','status');
-  status.textContent = 'Catching up on farming…';
-  document.body.append(status);
+  status.id = 'background-progress'; status.className = 'background-resume';
+  const label = document.createElement('span');
+  label.setAttribute('role','status');
+  label.textContent = 'Catching up on farming…';
+  status.append(label);
+  $('battlefield').parentElement.append(status);
+}
+function revealBackgroundField() {
+  const status = $('background-progress');
+  if (!status) return;
+  if (mapTransition || renderer.reducedMotion.matches || !status.animate) { status.remove(); return; }
+  // Fade the veil only after the current field and minimap share a fresh frame.
+  // Normal inputs and simulation are already available during this visual fade.
+  status.dataset.revealing = 'true';
+  status.querySelector('[role="status"]').removeAttribute('role');
+  status.animate([{opacity:1},{opacity:0}], {duration:160,easing:'ease-out',fill:'forwards'})
+    .finished.then(() => status.remove(), () => status.remove());
 }
 async function resumeHiddenProgress() {
   if (!ready || !writable || document.hidden || resumeJob || resumeRetry || hiddenAt === null) return;
   resumeJob = true;
-  const progressTimer = setTimeout(showBackgroundProgress, 300);
   let appliedThrough = null, saved = false;
   try {
     // Snapshot each batch's end before posting it. A second hide/show while the
@@ -3458,7 +3473,9 @@ async function resumeHiddenProgress() {
       const seconds = Math.min(elapsed,hiddenBudget);
       const hasBossExpedition = state.characters.some(c => MAPS[c.mapId]?.boss);
       $('save-status').textContent = 'Catching up on farming…';
+      showBackgroundProgress();
       const result = await settle(seconds, { activeTab:true });
+      resumeScenePending = true;
       if (hasBossExpedition) hiddenNotices.add('Boss expeditions returned to camp while the tab was hidden.');
       if (seconds < elapsed) hiddenNotices.add('Background catch-up reached the four-hour safety limit.');
       appliedThrough = through;
@@ -3471,12 +3488,12 @@ async function resumeHiddenProgress() {
     resumeRetry = true;
   } finally {
     if (appliedThrough !== null && !saved) persist(appliedThrough);
-    clearTimeout(progressTimer); $('background-progress')?.remove();
     resumeJob = false;
     lastTime = performance.now(); accumulator = 0;
   }
   if (document.hidden) return;
   if (resumeRetry) { offerResumeRetry(); return; }
+  if (!resumeScenePending) $('background-progress')?.remove();
   renderUI();
   if (hiddenNotices.size) { toast([...hiddenNotices].join(' ')); hiddenNotices.clear(); }
 }
@@ -4609,6 +4626,7 @@ function frame(now) {
   const art = renderer.fieldArt.current;
   const fieldReady = !mapTransition || (art?.id === mapTransition && art.status !== 'loading');
   if (fieldReady) {
+    if (resumeScenePending) renderer.resetAfterCatchup(state);
     const preview = orderMode === 'rally' && previewPointer ? renderer.world(previewPointer.x, previewPointer.y) : null;
     const aim=manualHotbar.currentAim();
     renderer.manualGroundAim=aim?.mode==='ground'&&previewPointer
@@ -4622,10 +4640,14 @@ function frame(now) {
       selected.has(c.id)&&c.mapId===locked.mapId&&c.hp>0&&c.order!=='retreat'&&manualEnemyLock.ids.has(c.id))?locked.id:null;
     renderer.draw(state, selected, hovered, accumulator, preview && { ...preview, radius: Number(radiusControl.value) }, elapsed);
     if(!mapTransition)combatAudio.observe(state,renderer.mapId);
-    if (mapTransition || now - lastMinimap >= 100) {
+    if (mapTransition || resumeScenePending || now - lastMinimap >= 100) {
       renderer.drawMinimap($('minimap'), state, selected);
       if (modal.open && $('expanded-minimap')) renderer.drawMinimap($('expanded-minimap'),state,selected);
       lastMinimap = now;
+    }
+    if (resumeScenePending) {
+      resumeScenePending = false;
+      revealBackgroundField();
     }
     if (mapTransition) {
       // Reveal only after both new canvases draw; failures keep the fallback.

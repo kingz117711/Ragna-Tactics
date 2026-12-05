@@ -4,6 +4,7 @@ import {encodeSave,decodeSave} from '../../src/persistence.js';
 
 const key='ragna-tactics:save:v1';
 const checkpoint=page=>page.evaluate(k=>localStorage.getItem(k),key);
+const fieldPixels=page=>page.locator('#battlefield').evaluate(canvas=>canvas.toDataURL());
 async function visible(page,shown) {
   await page.evaluate(value=>{
     Object.defineProperty(document,'hidden',{configurable:true,get:()=>!value});
@@ -37,7 +38,7 @@ async function boot(page) {
       }
     };
   },{raw:encodeSave(game),k:key});
-  await page.goto('/');
+  await page.goto('/?skip-login=1');
   await expect(page.locator('#loading')).toBeHidden({timeout:20000});
   await expect(page.locator('#save-status')).toContainText('Saved');
 }
@@ -49,11 +50,13 @@ test('switching away again during an active worker settles both intervals once w
   await boot(page);
   await visible(page,false);
   const beforeRaw=await checkpoint(page), before=JSON.parse(beforeRaw);
+  const frozen=await fieldPixels(page);
   await page.evaluate(()=>{window.pauseResumeWorker=true});
   await page.clock.setFixedTime(new Date(before.savedAt+12_000));
   await visible(page,true);
   await expect.poll(()=>page.evaluate(()=>Boolean(window.releaseResumeWorker))).toBe(true);
-  await expect(page.locator('#background-progress')).toContainText('Catching up on farming');
+  await expect(page.locator('.battlefield #background-progress [role=status]')).toHaveText('Catching up on farming…');
+  expect(await fieldPixels(page)).toBe(frozen);
   expect(await checkpoint(page)).toBe(beforeRaw);
   await visible(page,false);
   await page.clock.setFixedTime(new Date(before.savedAt+32_000));
@@ -70,11 +73,17 @@ test('switching away again during an active worker settles both intervals once w
   expect(after.time).toBeCloseTo(expected.time,6);
   expect(after.inventory.zeny).toBe(expected.inventory.zeny);
   expect(after.milestones.enemiesDefeated).toBe(expected.milestones.enemiesDefeated);
+  expect(after.inventory.cards).toEqual(expected.inventory.cards);
+  expect(after.characters.map(c=>[c.exp,c.jobExp,c.level,c.jobLevel]))
+    .toEqual(expected.characters.map(c=>[c.exp,c.jobExp,c.level,c.jobLevel]));
   expect(await page.evaluate(()=>window.resumeRequests)).toEqual([12,20]);
+  expect(await fieldPixels(page)).not.toBe(frozen);
   console.info('32s two-batch worker resume after release:',Date.now()-started,'ms');
 });
 
 test('a failed worker constructor leaves the saved timestamp unchanged until Retry earns the unpaid time',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.emulateMedia({reducedMotion:'reduce'});
   await boot(page);
   await visible(page,false);
   const beforeRaw=await checkpoint(page),before=JSON.parse(beforeRaw);
@@ -89,7 +98,19 @@ test('a failed worker constructor leaves the saved timestamp unchanged until Ret
   await retry.click();
   await expect(page.locator('#loading')).toBeHidden();
   await expect.poll(async()=>JSON.parse(await checkpoint(page)).savedAt,{timeout:15000}).toBe(before.savedAt+24_000);
+  await expect(page.locator('#background-progress')).toHaveCount(0);
   expect(JSON.parse(await checkpoint(page)).state.time-before.state.time).toBeCloseTo(24,6);
   expect(await page.evaluate(()=>window.resumeRequests)).toEqual([24]);
   await expect(page.locator('#modal')).toBeHidden();
+});
+
+test('a quick tab return does not show a farming veil or start a worker',async({page})=>{
+  await boot(page);
+  await visible(page,false);
+  const before=JSON.parse(await checkpoint(page));
+  await page.clock.setFixedTime(new Date(before.savedAt+700));
+  await visible(page,true);
+  await expect.poll(async()=>JSON.parse(await checkpoint(page)).savedAt).toBe(before.savedAt+700);
+  await expect(page.locator('#background-progress')).toHaveCount(0);
+  expect(await page.evaluate(()=>window.resumeRequests??[])).toEqual([]);
 });

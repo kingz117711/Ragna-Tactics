@@ -122,6 +122,29 @@ body.map-switching #terrain-surface,
 body.map-switching #minimap,
 body.map-switching #expanded-minimap { visibility: hidden; }
 
+/* Freeze the previous scene under a quiet veil while the hidden interval is settled. */
+.battlefield .background-resume {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  pointer-events: auto;
+  text-align: center;
+  background: #192226e8;
+  color: #f4ead5;
+  font: 600 14px/1.35 system-ui, sans-serif;
+}
+.background-resume[data-revealing] { pointer-events: none; }
+body.map-switching .battlefield .background-resume { visibility: hidden; }
+.background-resume > span {
+  padding: 11px 16px;
+  border: 1px solid #615548;
+  border-radius: var(--radius-md);
+  background: #24211f;
+}
+
 /* Contextual In-World Overlays inside .battlefield */
 .boss-status {
   position: absolute;
