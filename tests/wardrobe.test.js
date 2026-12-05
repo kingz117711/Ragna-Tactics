@@ -30,8 +30,30 @@ test('invalid cosmetics cannot alter slots, sexes, or unsupported class routes',
  assert.equal(supportsWardrobe(0),true);
  assert.equal(supportsWardrobe(4054),true);
  c.job='doram';assert.match(change(s,c,{hairStyle:5,hairDye:1}),/does not support/);
- c.job='novice';c.mapId='meadow';assert.match(change(s,c,{hairStyle:5,hairDye:1}),/Camp/);
- c.mapId=null;c.hp=0;assert.match(change(s,c,{hairStyle:5,hairDye:1}),/Camp/);
+ c.job='novice';
+ for(const mapId of ['meadow',null]){
+  c.mapId=mapId;c.hp=0;
+  assert.match(change(s,c,{hairStyle:5,hairDye:1}),/Camp/);
+  assert.equal(c.appearance,undefined);
+ }
+});
+test('field wardrobe saves fitted looks without redeploying or changing the adventurer’s combat',()=>{
+ const s=createGame(72),[c,other]=s.characters;
+ assert.equal(command(s,{type:'deploy',ids:[c.id,other.id],mapId:'meadow'}),null);
+ const before=structuredClone(c),beforeStats=stats(c),beforeGear=structuredClone(s.inventory);
+ const appearance={hairStyle:5,hairDye:1,accessories:{Head:'halo'}};
+ assert.equal(change(s,c,appearance),null);
+ assert.deepEqual(c.appearance,appearance);
+ const {appearance:_,...rest}=c;
+ assert.deepEqual(rest,before);
+ assert.deepEqual(stats(c),beforeStats);
+ assert.deepEqual(s.inventory,beforeGear);
+ assert.equal(other.appearance,undefined);
+ const saved=decodeSave(encodeSave(s)).state.characters.find(x=>x.id===c.id);
+ assert.equal(saved.mapId,'meadow');
+ assert.deepEqual(saved.appearance,appearance);
+ assert.match(change(s,c,{...appearance,accessories:{Head:'wings'}}),/slot/);
+ assert.deepEqual(c.appearance,appearance);
 });
 test('old saves gain no extra cosmetic data; invalid optional data cannot break a save',()=>{
  const s=createGame(5);

@@ -84,7 +84,7 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
   initPieces();syncPicker();
  };
  chooseOutfit=wireWardrobeTiles(get('[data-outfit-grid]'),optionRows(outfit).map(o=>({...o,colour:outfitSwatch(Number(o.value))})),{selected:outfit.value,legend:'Outfit dye',onPick:value=>{if(outfit.value!==value){outfit.value=value;outfit.onchange();}}});
- const readyToApply=()=>supported&&!referencePick&&layers&&!c.mapId&&c.hp>0;
+ const readyToApply=()=>supported&&!referencePick&&layers&&c.hp>0;
  function refreshButton(){apply.disabled=!readyToApply();}
  async function load() {
   const seq=++sequence;
@@ -104,7 +104,7 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
    const [head,_,...accessories]=await Promise.all([headPromise,Number(outfit.value)&&supportsOutfitDye(nativeFor(c.job))?loadOutfitDyes():null,...list.map(id=>sprites.wardrobeLayer(id,{retry:true}))]);
    if(!root.isConnected||seq!==sequence)return;
    layers={head,accessories,hairKey};dirty=true;time=performance.now();
-   status.textContent=c.hp<=0?'Preview only. Recover at Camp before applying a look.':c.mapId?'Preview only while deployed. Return to Camp to apply.':
+   status.textContent=c.hp<=0?'Preview only. Recover at Camp before applying a look.':
      piecesSupported||supportsOutfitDye(nativeFor(c.job))?'Preview first, then save this free look.':'Hair is available. Accessories are not yet fitted for this outfit.';
    refreshButton();
   } catch {

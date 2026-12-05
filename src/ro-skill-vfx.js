@@ -1,3 +1,4 @@
+import {drawAidGlow} from './first-aid-fx.js';
 // Asset-backed skill presentation. Casting, stats, crits and rewards do not
 // read this module; the cue only tells the renderer what to display.
 import {drawGroundContactFx,isGroundContactMode} from './ro-ground-contact-vfx.js';
@@ -237,12 +238,7 @@ export class RoSkillVfx {
           layer(route.layers[0],0,x,y-26*camera,27+31*p,camera,alpha*.68);ctx.restore();
         }
       }else if(route.pose==='heal-shimmer'){
-        for(let i=0;i<(reduced?2:5);i++){
-          const age=reduced?.35:t-i*.055;
-          if(age<0||age>.48)continue;
-          const direction=(i%2===0?1:-1), drift=direction*(8+i*2)*camera;
-          layer(route.book,0,x+drift,y-(8+age*65+i*2)*camera,9+(i%3)*3,camera,Math.sin(Math.PI*age/.48)*.8);
-        }
+        drawAidGlow({x,y,t,camera,reduced,layer:(dx,dy,size,alpha)=>layer(route.book,0,dx,dy,size,camera,alpha)});
       }else if(route.pose==='crystals'){
         for(let i=-2;i<=2;i++){
           const dx=i*10*(.35+p)*camera, angle=-Math.PI/2+i*.27;

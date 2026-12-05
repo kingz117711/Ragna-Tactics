@@ -26,9 +26,6 @@ const raw = {
   // Novice
   basic_skill: defineSkill('basic_skill', { name: 'Basic Skill', job: 'novice', maxRank: 9, unlock: [1, 2, 3, 4, 5, 6, 7, 8, 9], shape: 'passive', passive: { hit: 0.002, skill: 1 }, icon: 'book', desc: 'Everyday guildcraft: a steadier hand with every weapon.' }),
   first_aid: defineSkill('first_aid', { name: 'First Aid', job: 'novice', maxRank: 1, sp: 5, cd: 8, shape: 'heal', power: 30, radius: 0.1, fx: 'heal', icon: 'heal', desc: 'Restore your own HP with field dressings.' }),
-  novice_sword: defineSkill('novice_sword', { name: 'Novice Swordplay', job: 'novice', maxRank: 5, unlock: [2, 5, 8, 11, 14], sp: 8, cd: 5, power: 1.4, powerPer: 0.14, shape: 'strike', fx: 'slash', icon: 'sword', desc: 'The first swing every adventurer learns.' }),
-  novice_guard: defineSkill('novice_guard', { name: 'Novice Guard', job: 'novice', maxRank: 5, unlock: [3, 6, 9, 12, 15], sp: 6, cd: 10, shape: 'buff', power: 0.04, powerPer: 0.006, radius: 2.5, fx: 'guard', icon: 'shield', desc: 'A steady stance that turns aside a blow.' }),
-  play_dead: defineSkill('play_dead', { name: 'Play Dead', job: 'novice', maxRank: 1, sp: 5, cd: 20, shape: 'buff', fx: 'aura', icon: 'skull', desc: 'Feign death so monsters lose interest.' }),
 
   // Swordsman
   sword_mastery: defineSkill('sword_mastery', { name: 'Sword Mastery', job: 'swordsman', maxRank: 10, unlock: [1, 2, 4, 6, 8, 10, 12, 14, 16, 18], shape: 'passive', passive: { atk: 3 }, icon: 'sword', desc: 'Sharpen every sword you swing.' }),
@@ -377,8 +374,8 @@ const raw = {
 // class (trap / auto-attack / falcon); every family gets at least two.
 export const SKILL_BUILDS = {
   novice: [
-    { id: 'novice-swing', name: 'Swing It Out', style: 'frontline', rotation: 'single-threat', skills: ['novice_sword', 'novice_guard'], lean: 'STR · VIT', blurb: 'Swordplay first: swing, guard, swing again.' },
-    { id: 'novice-firstaid', name: 'Self-Reliant', style: 'support', rotation: 'sustain', skills: ['first_aid', 'novice_guard'], lean: 'VIT · INT', blurb: 'Patch yourself up and keep walking.' },
+    { id: 'novice-swing', name: 'Swing It Out', style: 'frontline', rotation: 'single-threat', skills: ['basic_skill', 'first_aid'], lean: 'STR · VIT', blurb: 'Use basic attacks for damage and First Aid to recover.' },
+    { id: 'novice-firstaid', name: 'Self-Reliant', style: 'support', rotation: 'sustain', skills: ['first_aid', 'basic_skill'], lean: 'VIT · INT', blurb: 'Patch yourself up and keep walking.' },
   ],
   swordsman: [
     { id: 'sword-vanguard', name: 'Vanguard', style: 'frontline', rotation: 'single-threat', skills: ['magnum_break', 'bash'], lean: 'STR · VIT', blurb: 'Open with Magnum Break, then hammer the biggest threat.' },
