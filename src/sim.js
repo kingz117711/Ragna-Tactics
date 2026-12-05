@@ -1,3 +1,4 @@
+import {approvedPronteraFx,PRONTERA_FX_WINDOW} from './prontera-fx-selections.js';
 import renewalFieldFx from './renewal-blender-fx-catalog.json' with {type:'json'};
 import {supportTimed,setSupportTimed,tickSupportTimed,absorbPraefatio,TARGET_AOE_SUPPORT,DIRECT_MAGIC_SUPPORT,BATTLE_PRIEST_BUILDS} from './support-ro-skills.js';
 import {expandedWeaponReady,expandedWeaponKinds,expandedDamageScale} from './expanded-combat.js';
@@ -1819,6 +1820,9 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at){
   const life=cue?Math.max(1.1,cue.seconds+.25):1.1;
   const presentation={castName:{casterId:c.id,x:c.x,y:c.y,label:title}};
   if(cue)Object.assign(presentation,{renewalFxId:skillId,sound:skillId,renewalTarget:{x:visualAt.x,y:visualAt.y},life,life0:life});
+  if(!cue&&approvedPronteraFx(skillId))Object.assign(presentation,{
+    pronteraFxId:skillId,pronteraTarget:{x:visualAt.x,y:visualAt.y},life:PRONTERA_FX_WINDOW,life0:PRONTERA_FX_WINDOW
+  });
   effect(s,c.mapId,at.x,at.y,label,'skill',fx,presentation);
 }
 const QUIET_SKILL_FX=Object.freeze({suppressText:true});
@@ -2754,7 +2758,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       if (amount > 0) recordSupport(s, c, ally);
       effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal', def.fx);
     }
-    finishCast(s, c, def, rank, cost, 'attack', {manualCatalog:!!direct});
+    finishCast(s, c, def, rank, cost, 'attack', {manualCatalog:!!direct,presentationTarget:recipients[0]});
     return true;
   }
   if (def.shape === 'buff' || def.shape === 'summon') {
@@ -2911,7 +2915,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     for (const m of map.monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m) && distance(m, c) < 5) m.targetId = c.id;
   }
   const fieldTempo = landed > 0 && pacedDamageSkill(def) && victims.every(ordinaryCombatTarget);
-  finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground || ((rule?.origin||def.areaOrigin)==='target'||TARGET_AOE_SUPPORT.has(def.id)||TARGET_SPLASHES.has(def.id)||AXE_SKILLS.has(def.id)&&!SELF_SWEEPS.has(def.id)||MADO_SKILLS.has(def.id)?centre:null),fieldTempo,manualCatalog:!!direct,presentationTarget:!self&&def.shape==='strike'?target:null});
+  finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground || ((rule?.origin||def.areaOrigin)==='target'||TARGET_AOE_SUPPORT.has(def.id)||TARGET_SPLASHES.has(def.id)||AXE_SKILLS.has(def.id)&&!SELF_SWEEPS.has(def.id)||MADO_SKILLS.has(def.id)?centre:null),fieldTempo,manualCatalog:!!direct,presentationTarget:!self?target:null});
   return true;
 }
 function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false,manualCatalog=false,fxOverride=def.fx,presentationTarget=null}={}) {
@@ -3074,7 +3078,7 @@ function resolveSkill(s, c, target, manual = false) {
     if (job === 'swordsman' || st.build?.style === 'tank') for (const m of s.maps[c.mapId].monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m) && distance(m, c) < 5) m.targetId = c.id;
   }
   c.sp -= st.cost; c.cooldown = st.cooldown; c.attackFlash = 0.5; c.stance = 'attack';
-  committedCast(s,c,st.skill,def?.fx||null); return true;
+  committedCast(s,c,st.skill,def?.fx||null,c,def?.id,target??c); return true;
 }
 const allysSpCap = ally => stats(ally).sp;
 // Summons tick: the falcon/warg/homunculus adds chip damage while it is out.

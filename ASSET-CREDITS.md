@@ -226,7 +226,7 @@ as requested. The archive's [sound manifest](https://github.com/KzeR7/Prontera-G
 attributes the WAVs to the Ragnarok Online client. Our local manifest lists
 source paths and byte hashes. Provenance is not a new license grant.
 
-### Renewal comparison gallery (preview only)
+### Prontera Grind skill effects and Renewal comparison gallery
 
 The gallery reuses the documented native FX and audio from the existing review
 branch, with source pins in `src/ro-skill-vfx.json`,
@@ -234,7 +234,9 @@ branch, with source pins in `src/ro-skill-vfx.json`,
 `src/hunter-falcon-atlas.json`. Its comparison runtime, local materials and
 five auxiliary sprites are drawn from the owner's
 [Prontera Grind revision f47bf27](https://github.com/KzeR7/Prontera-Grind/tree/f47bf27e3092c385ba050da1cdb2fde4176f5183).
-Tactics combat replays read this branch's real skill and sim code. The gallery
-does not route game combat effects, alter the earlier 74 picks, or touch saves.
+Tactics combat replays read this branch's real skill and sim code. The battle
+renderer reuses the local materials and Canvas rendering from the approved
+83 Prontera visual choices; it never loads the comparison's optional remote
+flipbooks. The saved Ragna choices, combat rules, and Ragna sounds are unchanged.
 Underlying third-party art and sounds remain the property of their respective
 rights holders; listing sources does not grant redistribution rights.

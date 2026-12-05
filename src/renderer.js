@@ -1,3 +1,4 @@
+import {PronteraFieldFx,pronteraFieldFrame} from './prontera-field-fx.js';
 import {drawFieldRenewalFx,fieldRenewalFrame} from './renewal-field-fx.js';
 import {combatFeedbackText,drawSkillNames,suppressCombatFeedbackText} from './skill-name-popup.js';
 import {rangerTraps,wargPose} from './ranger-skills.js';
@@ -867,6 +868,8 @@ export class Renderer {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     // Density guard: during big fights the cap keeps the newest two dozen text
     // effects (flourishes always play) so per-frame text cost stays bounded.
+    if(effects.some(e=>e.pronteraFxId&&e.mapId===this.mapId)&&!this.pronteraField)this.pronteraField=new PronteraFieldFx();
+    this.pronteraField?.beginFrame(effects,this.mapId);
     const textBudget = new Set(effects.filter(e => e.kind !== 'fx' && !suppressCombatFeedbackText(e) && e.mapId === this.mapId).slice(-24));
     for (const e of effects) {
       if (e.mapId !== this.mapId) continue;
@@ -879,7 +882,9 @@ export class Renderer {
       const margin=300;
       const visible=frame&&[frame.source,this.screen(e.renewalTarget)].some(p=>
         p.x>=-margin&&p.x<=this.width+margin&&p.y>=-margin&&p.y<=this.height+margin);
-      const fieldArt=visible&&drawFieldRenewalFx(ctx,frame);
+      const donor=pronteraFieldFrame(e,at=>this.screen(at),age,z,reduced);
+      const onScreen=donor&&[donor.from,donor.to].some(p=>p.x>=-margin&&p.x<=this.width+margin&&p.y>=-margin&&p.y<=this.height+margin);
+      const fieldArt=(visible&&drawFieldRenewalFx(ctx,frame))||(onScreen&&this.pronteraField?.draw(ctx,donor));
       const quiet=suppressCombatFeedbackText(e);
       if (!quiet&&!textBudget.has(e)) continue;
       const emphasized = EMPHASIZED_HITS.has(e.kind);
