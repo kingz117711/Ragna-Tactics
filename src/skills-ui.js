@@ -261,10 +261,12 @@ function buildGuideDetails(guide) {
       ${guide.gearProgression?`<dt>Lv. 140 equipment</dt><dd>${esc(guide.gearProgression)}</dd>`: ''}
       ${guide.stats?`<dt>Stats</dt><dd>${esc(guide.stats)}</dd>`:''}
       <dt>Attack priority</dt><dd>${esc(guide.rotation.join(' → ')||'Basic attacks')}</dd>
-      ${guide.buffs.length?`<dt>Buff slots</dt><dd>${esc(guide.buffs.join(' · '))}</dd>`:''}
+      ${guide.buffs.length?`<dt>Auto-Buff slots</dt><dd>${esc(guide.buffs.join(' · '))}</dd>`:''}
+      ${guide.alternate.length?`<dt>Swap-ins</dt><dd>${esc(guide.alternate.join(' · '))}</dd>`:''}
+      ${guide.passives.length?`<dt>Passives (no slot)</dt><dd>${esc(guide.passives.join(' · '))}</dd>`:''}
     </dl>
     ${guide.approach?`<p>${esc(guide.approach)}</p>`:''}
-    <small>Starter training order · prerequisites before the recommended skills. Finish higher ranks as your job levels allow.</small>
+    <small>Starter training order · train at camp, then assign the skills and buffs to their own bars. These are starter ranks, not a max-rank allocation.</small>
     <ol>${points}</ol>
   </details>`;
 }
