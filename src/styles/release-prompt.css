@@ -16,4 +16,6 @@
 .release-prompt[hidden] { display: none; }
 .release-prompt p { margin: 0; grid-column: 1 / -1; line-height: 1.35; font-size: .86rem; }
 .release-prompt button { min-height: 34px; }
-.release-prompt button:last-child { justify-self: end; }
+.release-prompt button[data-release-later] { justify-self: end; }
+.release-prompt button[hidden] { display:none; }
+.release-prompt button[data-release-reload-local] { justify-self:end; }

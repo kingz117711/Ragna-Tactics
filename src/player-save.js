@@ -22,6 +22,10 @@ export function pickPlayerSave(storage, profileId, cloudSaves, preferredSlot = 1
     return {slot,keys,stored,backup,localTime,cloud};
   });
   const tie=(a,b)=>Number(b.slot===preferredSlot)-Number(a.slot===preferredSlot)||a.slot-b.slot;
+  const held=entries.filter(e=>unconfirmedExitHeld(storage,e.keys)&&e.localTime>=0)
+    .filter(e=>newestValidLocal(storage,e.keys));
+  held.sort((a,b)=>b.localTime-a.localTime||tie(a,b));
+  if (held.length) return held[0];
   const eligible=entries.filter(e=>e.cloud);
   if(eligible.length){
     eligible.sort((a,b)=>(b.cloud.savedAt??0)-(a.cloud.savedAt??0)||tie(a,b));
@@ -74,4 +78,48 @@ export function rememberCloudCheckpoint(storage,keys,checkpoint){
   if(Number.isSafeInteger(checkpoint)&&checkpoint>0){
     try{storage.setItem(checkpointLineageKey(keys),String(checkpoint));}catch{/* Optional lineage is fail-closed. */}
   }
+}
+
+// A player explicitly exited on a local checkpoint with no confirmed cloud
+// acknowledgement. Retain both versions on re-entry, without auto-uploading
+// the local copy or replacing it with a different remote checkpoint.
+export const localExitHoldKey = keys => keys.saveKey+':local-exit-hold';
+export function holdUnconfirmedExit(storage,keys) {
+  try { storage.setItem(localExitHoldKey(keys),'1'); return true; }
+  catch { return false; }
+}
+export function clearUnconfirmedExit(storage,keys) {
+  try { storage.removeItem(localExitHoldKey(keys)); } catch {}
+}
+export function unconfirmedExitHeld(storage,keys) {
+  try { return storage.getItem(localExitHoldKey(keys)) === '1'; }
+  catch { return false; }
+}
+function newestValidLocal(storage,keys,now=Date.now()) {
+  const decode=key=>{try {
+    const raw=storage.getItem(key);
+    return raw?{...decodeSave(raw,now),raw,key}:null;
+  } catch { return null; }};
+  const primary=decode(keys.saveKey), backup=decode(keys.backupKey);
+  return primary&&(!backup||primary.savedAt>=backup.savedAt)?primary:backup;
+}
+export function retainUnconfirmedLocal(storage,keys,now=Date.now()) {
+  const chosen=newestValidLocal(storage,keys,now);
+  // If the latest valid copy was already the backup, preserve it while making
+  // it the selected primary under the active browser writer lock.
+  if(chosen&&chosen.key===keys.backupKey)storage.setItem(keys.saveKey,chosen.raw);
+  return !!chosen;
+}
+export function reconcileUnconfirmedExit(storage,keys,remote,now=Date.now()) {
+  if (!unconfirmedExitHeld(storage,keys)) return false;
+  // Clearing is safe only when a validated cloud save contains the same
+  // meaningful progress as the retained local checkpoint.
+  try {
+    const newest=newestValidLocal(storage,keys,now);
+    if (newest && savedProgressKey(newest.state)===savedProgressKey(decodeSave(remote,now).state)) {
+      storage.removeItem(localExitHoldKey(keys));
+      return false;
+    }
+  } catch { /* Keep the hold on storage failure or unverified progress. */ }
+  return true;
 }
