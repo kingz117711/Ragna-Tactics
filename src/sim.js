@@ -1,3 +1,4 @@
+import { previewAutoGear } from './auto-gear.js';
 import { equippedGearIds, gearSaleLocked, quoteBulkGearSale, MAX_TRADE_BALANCE } from './trade-in.js';
 import {approvedPronteraFx,PRONTERA_FX_WINDOW} from './prontera-fx-selections.js';
 import renewalFieldFx from './renewal-blender-fx-catalog.json' with {type:'json'};
@@ -786,6 +787,8 @@ export function advanceExpeditionGoals(s) {
   }
   return step;
 }
+export const autoGearPlan = (state,character) => previewAutoGear(state,character,
+  {canEquipGear,stats,refineBonuses,activeGearSets,activeCardCombos});
 export function command(s, cmd) {
   const result = applyCommand(s, cmd);
   if (result === null) advanceExpeditionGoals(s);
@@ -1256,6 +1259,24 @@ function applyCommand(s, cmd) {
     if (!material || (s.inventory.materials[material] || 0) < cost.ore || s.inventory.zeny < cost.zeny) return `Gather ${material || 'refinement ore'} and Zeny required.`;
     s.inventory.materials[material] -= cost.ore; s.inventory.zeny -= cost.zeny;
     c.refine = rank; log(s,c.name + ' refined ' + EQUIPMENT[c.equipment].name + ' to +' + rank + '.'); return null;
+  }
+  if (cmd.type === 'gear-auto-apply') {
+    if (selected.length !== 1) return 'Choose one adventurer to manage equipment.';
+    const c=selected[0], plan=autoGearPlan(s,c);
+    if (plan.error) return plan.error;
+    if (typeof cmd.key!=='string'||plan.key!==cmd.key||!plan.changes.length)
+      return 'Auto Gear recommendations changed. Review them again. Nothing was equipped.';
+    const taken=new Set(plan.changes.map(x=>x.after.uid)), gear={...c.gear};
+    const bag=s.inventory.gearItems.filter(i=>!taken.has(i.uid));
+    for(const {slot,before,after} of plan.changes){
+      if(before)bag.push(before);
+      gear[slot]=after;
+    }
+    c.gear=gear; s.inventory.gearItems=bag;
+    refreshGearCounts(s);
+    const limits=stats(c); c.hp=Math.min(c.hp,limits.hp); c.sp=Math.min(c.sp,limits.sp);
+    log(s,`${c.name} equipped ${plan.changes.length} Auto Gear recommendations.`);
+    return null;
   }
   if (cmd.type === 'gear-equip' || cmd.type === 'gear-unequip') {
     if (selected.length !== 1) return 'Choose one adventurer to manage equipment.';
