@@ -79,6 +79,8 @@ for(const width of [1440,390])test('Tavern private native-room control handoff a
  await expect.poll(()=>canvas.getAttribute('data-position')).not.toBe(old);
  await page.keyboard.up('d');
  await expect(canvas).not.toHaveAttribute('data-pose','sit');
+ await expect(canvas).toHaveAttribute('data-native-hair',/guest-1:30:1/);
+ await expect(canvas).toHaveAttribute('data-native-dyes',/guest-1:110/);
  await picker.selectOption('guest-2');
  await expect(canvas).toHaveAttribute('data-controlled-id','guest-2');
  await expect(canvas).toHaveAttribute('data-controlled-name','Tavern Mage');

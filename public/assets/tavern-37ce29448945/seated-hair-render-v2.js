@@ -1,8 +1,15 @@
 // Exact seated, idle, and walking sprites. Only fixed data URLs from the checked-in bank enter
 // this renderer; a character's selections never become network requests.
 (() => {
- const bank=globalThis.tavernSeatedHairBank;
- if(!bank)return;
+ let requested=false;
+ function loadBank(onReady){
+  if(requested)return;
+  requested=true;
+  const script=document.createElement('script');
+  script.src='./seated-hair-bank-v2.js?poses=3';
+  script.addEventListener('load',onReady,{once:true});
+  document.head.append(script);
+ }
  const images=new WeakMap(), tiles=new Map();
  const image=(rec,onReady)=>{
   if(!images.has(rec)){
@@ -12,6 +19,9 @@
   return img.complete&&img.naturalWidth>0?img:null;
  };
  globalThis.tavernSeatedHair=(selected,key,unit,face,row,onReady)=>{
+  if(!Number.isInteger(unit.hairStyle)||!Number.isInteger(unit.hairDye))return null;
+  const bank=globalThis.tavernSeatedHairBank;
+  if(!bank){loadBank(onReady);return null;}
   const body=bank.bodies[key],head=bank.heads[unit.sex+':'+unit.hairStyle];
   const colors=head?.dyes[unit.hairDye];
   if(!body||!colors||selected.data.sha256!==body.pin)return null;
