@@ -25,7 +25,7 @@ test('hair changes save per adventurer and leave stats and gear unchanged',()=>{
 });
 test('invalid cosmetics cannot alter slots, sexes, or unsupported class routes',()=>{
  const s=createGame(12),c=s.characters[0];
- for(const appearance of [{hairStyle:999,hairDye:0},{hairStyle:2,hairDye:9},{hairStyle:5,hairDye:1,headwear:'halo'},{hairStyle:5,hairDye:1,sex:'f'}])assert.ok(change(s,c,appearance));
+ for(const appearance of [{hairStyle:999,hairDye:0},{hairStyle:2,hairDye:14},{hairStyle:5,hairDye:1,headwear:'halo'},{hairStyle:5,hairDye:1,sex:'f'}])assert.ok(change(s,c,appearance));
  assert.equal(c.appearance,undefined);
  assert.equal(supportsWardrobe(0),true);
  assert.equal(supportsWardrobe(4054),true);

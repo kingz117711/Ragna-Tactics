@@ -21,7 +21,7 @@ test('both models have their own exact 20 style list across the 57 verified huma
     assert.equal(styles.length,20);
     for(const style of styles){
       const dyes=hairDyesFor(native,sex,style);
-      assert.ok(dyes.length>=1&&dyes.length<=9);
+      assert.ok(dyes.length>=6&&dyes.length<=14);
       assert.equal(dyes.length,new Set(dyes).size);
       for(const dye of DYES)assert.equal(supportsHairVariant(native,sex,style,dye),true);
     }
@@ -46,7 +46,7 @@ test('saves retain legacy numeric hair IDs and accept exact duplicates but rejec
     assert.match(apply(sex==='m'?4:7,8),/available hairstyle/);
     assert.equal(hairLayerId(sex,{hairStyle:sex==='m'?4:7,hairDye:0}),'hair-'+sex+'-2-0');
     for(const [style,dyes] of Object.entries(choices.baked[sex])){
-      for(const dye of DYES.filter(id=>!dyes.includes(id))) {
+      for(const dye of DYES.filter(id=>id<=8&&!dyes.includes(id))) {
         assert.equal(apply(Number(style),dye),null,'a hidden duplicate dye remains a valid saved ID');
         assert.equal(c.appearance.hairDye,dye);
       }

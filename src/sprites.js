@@ -3,6 +3,7 @@ import {accessoryLayerIds,hairLayerId,isAdditionalHairLayer,supportsWardrobe,sup
 import {expandedWardrobeModel,expandedWardrobeLayer as expandedLayer} from './expanded-wardrobe.js';
 import {outfitDye,outfitPalette,recolourOutfitPixels} from './outfit-dyes.js';
 import {validReleaseId} from './release-watch.js';
+import {nativeHairSourceId,customHairPalette,recolourHairPixels} from './tactics-hair-dyes.js';
 const image = src => new Promise((resolve, reject) => {
   const im = new Image(); im.onload = () => resolve(im); im.onerror = () => reject(new Error('Could not load sprite: ' + src)); im.src = src;
 });
@@ -155,6 +156,7 @@ export class Sprites {
     return null;
   }
   async wardrobeLayer(id,{retry=false}={}) {
+    id=nativeHairSourceId(id);
     if(this.assets.has(id))return this.assets.get(id);
     if(this.cosmeticLayers.has(id)){
       const layer=this.cosmeticLayers.get(id);
@@ -220,6 +222,7 @@ export class Sprites {
     const bodyKey='base-'+job+'-'+sex;
     const pin=(this.index.wardrobe?.[bodyKey]||this.index.classWardrobe?.[bodyKey])?.image;
     const palette=dye?outfitPalette(job,sex,pin,dye):null;
+    const hairPalette=customHairPalette(hairKey);
     const cacheKey = [job,sex,route,weaponFamily??'bare',bodyIndex,hairIndex,hairKey,palette?dye:0,...accessories.map(p=>p.id+':'+p.index)].join('/');
     const cached = this.heroFrames.get(cacheKey);
     if (cached) {
@@ -241,12 +244,15 @@ export class Sprites {
     const ctx = canvas.getContext('2d'); ctx.imageSmoothingEnabled = false;
     for (const [p, atlas] of layers) {
       const [x,y,w,h,u,v]=p, dx=u-anchor[0]-left, dy=v-anchor[1]-top;
-      if(palette&&atlas===body.atlas&&p[7]==='body'){
+      const tintHair=hairPalette&&((p[7]==='hair'&&atlas===hair?.atlas)||(p[7]==='head'&&atlas===detachedHead?.atlas));
+      if(tintHair||(palette&&atlas===body.atlas&&p[7]==='body')){
         const tile=document.createElement('canvas');tile.width=w;tile.height=h;
         const tint=tile.getContext('2d',{willReadFrequently:true});
         tint.drawImage(atlas,x,y,w,h,0,0,w,h);
         const pixels=tint.getImageData(0,0,w,h);
-        recolourOutfitPixels(pixels.data,palette);tint.putImageData(pixels,0,0);
+        if(tintHair)recolourHairPixels(pixels.data,hairPalette);
+        else recolourOutfitPixels(pixels.data,palette);
+        tint.putImageData(pixels,0,0);
         ctx.drawImage(tile,dx,dy);
       }else ctx.drawImage(atlas,x,y,w,h,dx,dy,w,h);
     }
@@ -311,9 +317,10 @@ export class Sprites {
     let hairKey=defaultHair, hair=this.assets.get(defaultHair);
     if(supportsWardrobe(job)&&!body.metadata.headBaked){
       const requested=tryOn?.hairKey??hairLayerId(c.sex,c.appearance);
-      const chosen=tryOn?.head??this.cosmeticLayers.get(requested);
+      const source=nativeHairSourceId(requested);
+      const chosen=tryOn?.head??this.cosmeticLayers.get(source)??this.assets.get(source);
       if(chosen){hair=chosen;hairKey=requested;}
-      else if(requested!==defaultHair&&!this.cosmeticErrors.has(requested)&&!this.cosmeticLoads.has(requested))
+      else if(requested!==defaultHair&&!this.cosmeticErrors.has(source)&&!this.cosmeticLoads.has(source))
         void this.wardrobeLayer(requested).catch(()=>{});
     }
     const choice = stance === 'attack' ? this.weaponChoice(c, job) : null;
