@@ -121,11 +121,20 @@ export function exitSaveMessage(result) {
   switch(result?.reason) {
     case 'busy': return 'The game is still catching up. Stay here and try again in a moment.';
     case 'local-failed': return 'This browser did not save the latest progress. Download a backup while this tab is still open.';
-    case 'conflict': return 'Saved in this browser. Cloud sync is paused to protect a different checkpoint.';
-    case 'local-full': return 'Browser storage is full and a cloud save has not been confirmed. Download a backup or retry.';
+    case 'conflict': return result.localSaved
+      ? 'Saved in this browser. Cloud sync is paused to protect a different checkpoint.'
+      : 'Cloud sync is paused because the saves differ, and this browser could not keep the latest progress. Download a backup before leaving.';
+    case 'cloud-paused': return result.localSaved
+      ? 'Your progress is saved on this device. Could not safely resume cloud saving.'
+      : 'Could not safely resume cloud saving, and the browser copy failed. Keep playing or download a backup.';
+    case 'local-full': return result.localSaved
+      ? 'Your progress is saved on this device. Cloud saving was not confirmed.'
+      : 'Browser storage is full and a cloud save has not been confirmed. Download a backup or retry.';
     case 'snapshot-too-large': return 'This checkpoint exceeds the save size limit. Download a backup before leaving.';
     case 'snapshot-invalid': return 'The latest checkpoint failed validation. Download a backup before leaving.';
-    case 'pending': return 'Saved in this browser. Cloud save is still pending. You can retry or download a backup.';
+    case 'pending': return result.localSaved
+      ? 'Saved in this browser. Cloud save is still pending. You can retry or download a backup.'
+      : 'Cloud save is still pending and there is no new browser copy. Keep playing or download a backup.';
     default: return result?.localSaved
       ? 'Saved in this browser, but the cloud did not confirm. Retry or download a backup.'
       : 'Could not confirm your save. You can retry or download a backup.';

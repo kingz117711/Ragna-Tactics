@@ -137,3 +137,29 @@ export function reconcileUnconfirmedExit(storage,keys,remote,now=Date.now()) {
   } catch { /* Keep the hold on storage failure or unverified progress. */ }
   return true;
 }
+
+
+// A retry may inspect the cloud even when this browser cannot store a new
+// checkpoint. Only the server's compare-and-write guard can authorize an
+// update to an existing checkpoint after the normal cloud writer was paused.
+export function planCloudSaveRetry(storage, keys, {remoteRaw, localRaw, guarded, checkpoint, sessionCheckpoint = null, now=Date.now()}) {
+  const lineage=storage.getItem(checkpointLineageKey(keys));
+  if(remoteRaw===null) {
+    return guarded&&!lineage&&sessionCheckpoint===null&&!unconfirmedExitHeld(storage,keys)
+      ? {kind:'write',checkpoint:null} : {kind:'paused'};
+  }
+  const remote=decodeSave(remoteRaw,now);
+  if(guarded&&Number.isSafeInteger(checkpoint)&&checkpoint>0&&
+    (lineage===String(checkpoint)||sessionCheckpoint===checkpoint)) {
+    return {kind:'write',checkpoint};
+  }
+  let local;
+  try { local=decodeSave(localRaw,now); } catch { return {kind:'paused'}; }
+  if(savedProgressKey(local.state)!==savedProgressKey(remote.state)) return {kind:'conflict'};
+  // No transfer is needed when the cloud already holds these game changes.
+  // A separate held browser checkpoint is not cleared just because this
+  // particular in-memory snapshot matches the server.
+  const stored=newestValidLocal(storage,keys,now);
+  return {kind:'already-saved',state:local.state,
+    matchesBrowser:Boolean(stored&&savedProgressKey(stored.state)===savedProgressKey(remote.state))};
+}
