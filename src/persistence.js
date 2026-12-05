@@ -1,3 +1,4 @@
+import {MAX_CARD_STARS, validCardStars} from './card-stars.js';
 import {characterGearSlots,dualDaggersEquipped,OFFHAND_DAGGER_SLOT} from './data.js';
 import { COMBAT_NUMBER_REVISION, combatNumberScaleFor, baselineMonsterMaxHp, BASE_TEMPO_REVISION, previousTempoBaseNeed } from './data.js';
 import {validHair,savedAppearance} from './wardrobe.js';
@@ -59,6 +60,11 @@ const lastFieldBounds={x:Math.max(...Object.values(MAPS).map(m=>m.bounds.x)),y:M
 const coordinate = (v, bounds) => v && finite(v.x, -(bounds?.x ?? 30), bounds?.x ?? 30) && finite(v.y, -(bounds?.y ?? 30), bounds?.y ?? 30);
 const own = (o, key) => typeof key === 'string' && Object.hasOwn(o, key);
 const valid = condition => { if (!condition) throw new Error('This save is invalid or uses an unsupported format.'); };
+function validateRankedSockets(instance) {
+  if (instance.cardStars === undefined) return;
+  valid(Array.isArray(instance.cardStars) && Array.isArray(instance.cards)
+    && instance.cardStars.length === instance.cards.length && instance.cardStars.every(validCardStars));
+}
 
 export function validateState(s) {
   valid(s && s.version === VERSION && s.ownerId === 'local-player');
@@ -91,7 +97,8 @@ export function validateState(s) {
       gearInstanceIds.add(instance.uid);instance.refine??=0;instance.affixes??=[];
       valid(Number.isInteger(instance.refine)&&finite(instance.refine,0,20)&&(instance.refine===0||item.refineable));
       valid(Array.isArray(instance.affixes)&&instance.affixes.length<=3);
-    valid(instance.cards === undefined || (Array.isArray(instance.cards) && instance.cards.length <= item.slots && instance.cards.every(id=>own(CARDS,id))));
+      valid(instance.cards === undefined || (Array.isArray(instance.cards) && instance.cards.length <= item.slots && instance.cards.every(id=>own(CARDS,id))));
+      validateRankedSockets(instance);
       const seenAffixes=new Set();
       for(const affix of instance.affixes){
         valid(affix&&own(GEAR_AFFIXES,affix.id)&&!seenAffixes.has(affix.id)&&GEAR_AFFIXES[affix.id].slots.includes(item.slot));seenAffixes.add(affix.id);
@@ -217,6 +224,7 @@ export function validateState(s) {
     }else if (c.cast?.kind !== undefined) valid(c.cast.kind === 'retreat' && c.order === 'retreat' && c.cast.targetId === null && c.cast.skill === 'Return to town');
     valid(c.refine === undefined || (Number.isInteger(c.refine) && finite(c.refine,0,REFINEMENT.length-1) && (!c.refine || c.equipment !== 'training')));
     valid(c.card == null || (c.equipment !== 'training' && own(CARDS, c.card)));
+    valid(c.cardStars === undefined || (own(CARDS,c.card) && validCardStars(c.cardStars)));
     // Schema-v1 saves predate per-character tactics; derive their settings from the saved preset.
     c.tactics = { ...TACTIC_PRESETS[c.tactic], ...(c.tactics || {}) };
     // Migrate the retired safety retreat and preserve any existing marked hunt radius.
@@ -464,6 +472,7 @@ export function validateState(s) {
     valid(Number.isInteger(instance.refine)&&finite(instance.refine,0,20)&&(instance.refine===0||item.refineable));
     valid(Array.isArray(instance.affixes)&&instance.affixes.length<=3);
     valid(instance.cards === undefined || (Array.isArray(instance.cards) && instance.cards.length <= item.slots && instance.cards.every(id=>own(CARDS,id))));
+    validateRankedSockets(instance);
     const seenAffixes=new Set();
     for(const affix of instance.affixes){
       valid(affix&&own(GEAR_AFFIXES,affix.id)&&!seenAffixes.has(affix.id)&&GEAR_AFFIXES[affix.id].slots.includes(item.slot));seenAffixes.add(affix.id);
@@ -564,14 +573,30 @@ export function validateState(s) {
     populateField(s,MAPS[key]);
     populatedOnLoad.add(key);
   }
-  for (const field of ['cards', 'socketed']) {
-    if (s.inventory[field] === undefined) s.inventory[field] = {};
+  for (const field of ['cards', 'socketed', 'rankedSocketed']) {
+    if (s.inventory[field] === undefined) {
+      if (field === 'rankedSocketed') continue;
+      s.inventory[field] = {};
+    }
     const stock = s.inventory[field];
     valid(stock && typeof stock === 'object' && !Array.isArray(stock));
     for (const [key, count] of Object.entries(stock)) {
-      const {item, card, rank} = gearVariant(key);
-      valid(field === 'cards' ? own(CARDS, key) : item !== 'training' && own(EQUIPMENT, item) && (!card || own(CARDS,card)) && (card || rank) && Number.isInteger(rank) && finite(rank,0,REFINEMENT.length-1) && key === gearKey(item,card,rank));
+      const {item, card, rank, cardStars} = gearVariant(key);
+      valid(field === 'cards' ? own(CARDS, key) : item !== 'training' && own(EQUIPMENT, item) && (!card || own(CARDS,card)) && (card || rank) &&
+        Number.isInteger(rank) && finite(rank,0,REFINEMENT.length-1) && validCardStars(cardStars) &&
+        (field === 'rankedSocketed' ? own(CARDS,card) && cardStars > 0 && count > 0 : cardStars === 0) && key === gearKey(item,card,rank,cardStars));
       valid(Number.isSafeInteger(count) && finite(count));
+    }
+  }
+  const rankedCards = s.inventory.rankedCards;
+  if (rankedCards !== undefined) {
+    valid(rankedCards && typeof rankedCards === 'object' && !Array.isArray(rankedCards));
+    for (const [id, ranks] of Object.entries(rankedCards)) {
+      valid(own(CARDS,id) && ranks && typeof ranks === 'object' && !Array.isArray(ranks));
+      for (const [stars, count] of Object.entries(ranks)) {
+        valid(String(Number(stars)) === stars && Number.isInteger(Number(stars)) && finite(Number(stars),1,MAX_CARD_STARS)
+          && Number.isSafeInteger(count) && finite(count,1));
+      }
     }
   }
   s.effects = []; // Transient effects never survive loading.

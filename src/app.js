@@ -1,3 +1,5 @@
+import {cardStarLabel, cardUpgradeQuote, looseCardStacks} from './card-stars.js';
+import {cardEffectLines} from './card-tuning.js';
 import {learnedBuildPreset} from './build-guides.js';
 import {characterGearSlots,hasDaggerOffhandSlot,OFFHAND_DAGGER_SLOT,OFFHAND_DAGGER_LABEL,isDaggerGear,gearItemFor} from './data.js';
 import {wardrobeMarkup,mountWardrobe} from './wardrobe-ui.js';
@@ -1117,9 +1119,12 @@ const DEFAULT_GUILD_CREST_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="cu
 
 // Retired encounters must not hide records or cards a player already earned.
 // They remain outside current-placement completion totals until placed again.
+function looseCardTotal(id) {
+  return looseCardStacks(state.inventory,id).reduce((total,stack) => total + stack.count,0);
+}
 function visibleCardIds(character = null) {
-  const extras = [...Object.keys(state.inventory.cards || {}), ...Object.keys(state.collection?.cards || {}), character?.card]
-    .filter(id => id && CARDS[id]?.art && ((state.inventory.cards[id] || 0) > 0 || state.collection?.cards?.[id] || character?.card === id));
+  const extras = [...Object.keys(state.inventory.cards || {}), ...Object.keys(state.inventory.rankedCards || {}), ...Object.keys(state.collection?.cards || {}), character?.card]
+    .filter(id => id && CARDS[id]?.art && (looseCardTotal(id) > 0 || state.collection?.cards?.[id] || character?.card === id));
   return [...new Set([...PLACED_CARDS, ...extras])];
 }
 function visibleMonsterIds(records) {
@@ -1196,7 +1201,7 @@ function collectionBook(opts) {
   const cards = `<section class="codex-section" ${codexSection !== 'all' && codexSection !== 'cards' ? 'hidden' : ''}>
     <h3><span>Cards · ${foundCards} / ${PLACED_CARDS.length}</span><small class="tiny muted">300×400 RO card binder</small></h3>
     <div class="ro-card-grid">${visibleCardIds().map(id => [id, CARDS[id]]).map(([id, card]) => {
-      const hasFound = Boolean(records.cards[id]), loose = state.inventory.cards[id] || 0;
+      const hasFound = Boolean(records.cards[id]), loose = looseCardTotal(id);
       return `<article class="ro-card-tile ${hasFound ? 'is-owned' : 'is-unfound'}">
         <div class="ro-card-frame">
           <img src="${esc(card.art)}" alt="${hasFound ? esc(card.name) : 'Undiscovered card'}" loading="lazy">
@@ -1204,7 +1209,7 @@ function collectionBook(opts) {
         </div>
         <div class="ro-card-meta">
           <div class="ro-card-title-row"><img class="gear-icon" src="${esc(card.icon)}" alt="" width="18" height="18"><strong>${hasFound ? esc(card.name) : '???'}</strong></div>
-          <p>${hasFound ? esc(card.description) : 'Not yet found in the field.'}</p>
+          <p>${hasFound ? esc(cardStarEffectText(id,0)) : 'Not yet found in the field.'}</p>
         </div>
       </article>`;
     }).join('')}</div>
@@ -1358,7 +1363,7 @@ function relicPreviewIcon(id) {
 function equipmentPreviewNotes(instance, status) {
   const item=GEAR_ITEMS[instance.itemId];
   if (!item) return [status];
-  const inlaid=(instance.cards || []).filter(Boolean).map(id=>CARDS[id]?.name).filter(Boolean);
+  const inlaid=(instance.cards || []).map((id,index)=>CARDS[id] ? cardSocketLabel(id,instance.cardStars?.[index] || 0) : '').filter(Boolean);
   return [gearBaseDetails(item), gearAffixText(instance),
     inlaid.length ? `Socketed: ${inlaid.join(', ')}` : '',
     item.refineable ? `Refinement: +${instance.refine || 0}${instance.refine >= 20 ? ' (maximum)' : ''}` : 'Not refinable',status];
@@ -1676,11 +1681,14 @@ function workspaceGear(c) {
 
   const capacity = currentItem ? currentItem.slots : 0;
   const cards = current?.cards || [];
-  const looseCards = visibleCardIds(c).map(id => [id, CARDS[id]]).filter(([id]) => state.inventory.cards[id] > 0);
+  const looseCards = visibleCardIds(c).flatMap(id => looseCardStacks(state.inventory,id).map(stack=>({id,...stack})));
   const socketControls = capacity ? `<div class="gear-socket-strip">
     <div class="gear-socket-head"><span>Card Sockets · <strong>${cards.length}/${capacity}</strong></span>${!cards.length && !looseCards.length ? '<small class="muted">Farm cards in Payon Cave / Morroc</small>' : ''}</div>
-    ${cards.length ? `<div class="gear-socket-pills">${cards.map((id, index) => `<span class="socket-chip is-filled"><img src="${esc(CARDS[id]?.icon || '')}" alt="" width="14" height="14"><strong>${esc(CARDS[id]?.name || id)}</strong><small>${esc(CARDS[id]?.description || '')}</small><button type="button" data-workspace-unsocket="${index}" ${c.mapId ? 'disabled' : ''}>✕</button></span>`).join('')}</div>` : ''}
-    ${cards.length < capacity && looseCards.length ? `<div class="gear-socket-pills">${looseCards.map(([id, card]) => `<div class="socket-chip"><img src="${esc(card.icon || card.art)}" alt="" width="16" height="16"><div><strong>${esc(card.name)} ×${state.inventory.cards[id]}</strong><small>${esc(card.description)}</small></div><button type="button" data-workspace-socket="${id}" ${c.mapId ? 'disabled' : ''}>Socket</button></div>`).join('')}</div>` : ''}
+    ${cards.length ? `<div class="gear-socket-pills">${cards.map((id, index) => {
+      const stars = current.cardStars?.[index] || 0;
+      return `<span class="socket-chip is-filled"><img src="${esc(CARDS[id]?.icon || '')}" alt="" width="14" height="14"><strong>${esc(cardSocketLabel(id,stars))}</strong><small>${esc(cardStarEffectText(id,stars))}</small><button type="button" data-workspace-unsocket="${index}" aria-label="Remove ${esc(cardSocketLabel(id,stars))}" ${c.mapId ? 'disabled' : ''}>✕</button></span>`;
+    }).join('')}</div>` : ''}
+    ${cards.length < capacity && looseCards.length ? `<div class="gear-socket-pills">${looseCards.map(({id,stars,count}) => `<div class="socket-chip"><img src="${esc(CARDS[id].icon || CARDS[id].art)}" alt="" width="16" height="16"><div><strong>${esc(cardSocketLabel(id,stars))} ×${number(count)}</strong><small>${esc(cardStarEffectText(id,stars))}</small></div><button type="button" data-workspace-socket="${id}" data-card-stars="${stars}" ${c.mapId ? 'disabled' : ''}>Socket</button></div>`).join('')}</div>` : ''}
   </div>` : '';
 
   const equippedBar = current && currentItem ? `<article class="gear-inspector-bar is-equipped">
@@ -2083,14 +2091,14 @@ function attributes() {
 }
 function equipment() {
   const c = selectedCharacters()[0]; if (!c || selected.size !== 1) return toast('Select one adventurer to manage equipment.');
-  const items = Object.keys(EQUIPMENT).map(id => ({ id, card: null, rank:0, count: state.inventory.equipment[id] || 0 }));
-  for (const [key, count] of Object.entries(state.inventory.socketed)) {
-    if (count > 0) { const {item:id,card,rank} = gearVariant(key); items.push({id,card,rank,count}); }
+  const items = Object.keys(EQUIPMENT).map(id => ({ id, card:null, rank:0, cardStars:0, count:state.inventory.equipment[id] || 0 }));
+  for (const [key, count] of Object.entries({...state.inventory.socketed,...state.inventory.rankedSocketed})) {
+    if (count > 0) { const {item:id,card,rank,cardStars} = gearVariant(key); items.push({id,card,rank,cardStars,count}); }
   }
-  const equipped = c.card ? CARDS[c.card].name : 'Empty socket';
-  const stock = items.map(({ id, card, rank, count }) => {
-    const worn = c.equipment === id && (c.card || null) === card && (c.refine || 0) === rank;
-    return `<div class="inventory-row"><div><strong>${rank ? '+' + rank + ' ' : ''}${EQUIPMENT[id].name}${card ? ' · ' + CARDS[card].name : ''}</strong><p>${EQUIPMENT[id].description}</p></div><button data-equip="${id}" data-rank="${rank}" data-card="${card || ''}" ${c.mapId || worn || (id !== 'training' && !count) ? 'disabled' : ''}>${worn ? 'Equipped' : id === 'training' ? 'Equip' : 'Equip · ' + count}</button></div>`;
+  const equipped = c.card ? esc(cardSocketLabel(c.card,c.cardStars || 0)) : 'Empty socket';
+  const stock = items.map(({ id, card, rank, cardStars, count }) => {
+    const worn = c.equipment === id && (c.card || null) === card && (c.cardStars || 0) === cardStars && (c.refine || 0) === rank;
+    return `<div class="inventory-row"><div><strong>${rank ? '+' + rank + ' ' : ''}${EQUIPMENT[id].name}${card ? ' · ' + esc(cardSocketLabel(card,cardStars)) : ''}</strong><p>${EQUIPMENT[id].description}</p></div><button data-equip="${id}" data-rank="${rank}" data-card="${card || ''}" data-card-stars="${cardStars}" ${c.mapId || worn || (id !== 'training' && !count) ? 'disabled' : ''}>${worn ? 'Equipped' : id === 'training' ? 'Equip' : 'Equip · ' + count}</button></div>`;
   }).join('');
   const rank = c.refine || 0, cost = REFINEMENT[rank+1];
   const material = cost && (cost.material || EQUIPMENT[c.equipment].refineMaterial);
@@ -2133,7 +2141,7 @@ function gearLoadout(c) {
       const deltaMarkup = worn ? '' : `<div class="gear-delta">${workshopStats(before, stats({ ...c, gear: { ...c.gear, [slot]: instance } }))}</div>`;
       return `<div class="gear-choice">${gearIconPath(base)?`<img class="gear-icon" src="${esc(gearIconPath(base))}" alt="" width="24" height="24" loading="lazy">`:''}<div><strong>${esc(gearInstanceTitle(instance))}</strong><small>${esc(gearBaseDetails(base))}${gearAffixText(instance)?` · ${esc(gearAffixText(instance))}`:''}</small>${deltaMarkup}${refineAction(instance,c.mapId||worn)}</div><button data-gear-equip="${instance.itemId}" data-gear-uid="${esc(instance.uid)}" data-slot="${slot}" ${c.mapId||worn?'disabled':''}>${worn?'Worn':'Equip'}</button></div>`;
     }).join('');
-    const cardTags = (equipped?.cards || []).map(cid => `<span class="card-pill"><img src="${esc(CARDS[cid]?.icon || '')}" alt="" width="14" height="14"> ${esc(CARDS[cid]?.name || cid)}</span>`).join(' ');
+    const cardTags = (equipped?.cards || []).map((cid,index) => `<span class="card-pill"><img src="${esc(CARDS[cid]?.icon || '')}" alt="" width="14" height="14"> ${esc(cardSocketLabel(cid,equipped.cardStars?.[index] || 0))}</span>`).join(' ');
     return `<section class="gear-slot"><div class="gear-slot-heading"><span class="eyebrow">${esc(label)}</span>${item&&gearIconPath(item)?`<img class="gear-icon" src="${esc(gearIconPath(item))}" alt="" width="24" height="24" loading="lazy">`:''}<strong>${equipped?esc(gearInstanceTitle(equipped)):'Empty'}</strong>${item?`<span class="gear-stat-line">${esc(gearBaseDetails(item))}${gearAffixText(equipped)?` · ${esc(gearAffixText(equipped))}`:''}</span>${cardTags}${refineAction(equipped,c.mapId)}<button class="text-button" data-gear-unequip="${slot}" ${c.mapId?'disabled':''}>Unequip</button>`:''}</div><div class="gear-choices">${rows||'<p class="muted">No eligible bag items for this slot.</p>'}</div></section>`;
   }).join('')}${gearSetSummary(c)}</div>`;
 }
@@ -2155,23 +2163,45 @@ function gearSetSummary(c) {
   };
   return `<section class="gear-sets"><h4>Gear sets</h4>${active.map(set => row(set, true)).join('')}${partial.map(set => row(set, false)).join('')}</section>`;
 }
+function cardSocketLabel(id,stars) {
+  return `${CARDS[id]?.name || id} · ${cardStarLabel(stars)}`;
+}
+function cardStarEffectText(id,stars) {
+  return cardEffectLines(CARDS[id],id,stars).join(' · ') || CARDS[id].description;
+}
+function cardUpgradeControls(id,stars) {
+  const quote = cardUpgradeQuote(state.inventory,id,stars);
+  if (!quote) return '<small class="muted">Maximum rank</small>';
+  const {ready,next,cost,available} = quote, material = `${cost} extra 0★ ${cost === 1 ? 'copy' : 'copies'}`;
+  return `<details class="card-star-upgrade">
+    <summary>Upgrade to ${cardStarLabel(next)} · ${material}</summary>
+    <p><strong>${cardStarLabel(stars)}:</strong> ${esc(cardStarEffectText(id,stars))}</p>
+    <p><strong>${cardStarLabel(next)}:</strong> ${esc(cardStarEffectText(id,next))}</p>
+    <small class="muted">Upgrades one loose ${cardStarLabel(stars)} copy and uses ${material} of this card (${number(available)} available). Socketed cards and combo bonuses stay unchanged.</small>
+    <button type="button" data-card-upgrade="${esc(id)}" data-card-stars="${stars}" ${ready ? '' : 'disabled'}>Confirm ${cardStarLabel(next)}</button>
+  </details>`;
+}
 function cardRows(character, {ownedOnly=false} = {}) {
-  const ids = visibleCardIds(character).filter(id=>!ownedOnly || (state.inventory.cards[id] || 0)>0);
+  const ids = visibleCardIds(character).filter(id=>!ownedOnly || looseCardTotal(id)>0);
   if (ownedOnly && !ids.length) return '<p class="muted">No loose cards in your bag yet. Visit the Codex to browse all cards.</p>';
-  return `<div class="ro-card-grid">${ids.map(id => [id, CARDS[id]]).map(([id, card]) => {
-    const count = state.inventory.cards[id] || 0;
+  return `<div class="ro-card-grid${ownedOnly ? ' card-star-grid' : ''}">${ids.map(id => [id,CARDS[id]]).map(([id,card]) => {
+    const stacks = looseCardStacks(state.inventory,id), count = stacks.reduce((sum,stack)=>sum+stack.count,0);
     const habitat = Object.values(MAPS).filter(map => map.monster === id || map.alternateMonster === id || map.miniBoss === id || map.species?.includes(id) || map.retinue?.includes(id) || map.zones?.some(zone => zone.kind === id)).map(map => map.name).join(', ');
     const socketed = character?.card === id;
     return `<article class="ro-card-tile ${count > 0 ? 'is-owned' : 'is-empty'} ${socketed ? 'is-socketed' : ''}">
       <div class="ro-card-frame">
         <img src="${esc(card.art)}" alt="${esc(card.name)} illustration" loading="lazy">
-        <span class="ro-card-qty">${count} loose</span>
+        <span class="ro-card-qty">${number(count)} loose</span>
       </div>
       <div class="ro-card-meta">
         <div class="ro-card-title-row"><img class="gear-icon" src="${esc(card.icon)}" alt="" width="18" height="18"><strong>${esc(card.name)}</strong></div>
-        <p>${esc(card.description)}</p>
-        <small class="muted">${esc(habitat)} · RO #${card.roId}</small>
-        ${character ? `<button data-socket="${id}" ${!count || character.mapId || socketed || character.equipment === 'training' ? 'disabled' : ''}>${socketed ? 'Socketed' : 'Socket'}</button>` : ''}
+        ${stacks.length ? `<div class="card-star-stacks">${stacks.map(({stars,count}) => {
+          const equipped = socketed && (character.cardStars || 0) === stars;
+          return `<div class="card-star-stack"><strong>${cardStarLabel(stars)} · ×${number(count)}</strong><p>${esc(cardStarEffectText(id,stars))}</p>
+          ${ownedOnly ? cardUpgradeControls(id,stars) : ''}
+          ${character ? `<button type="button" data-socket="${esc(id)}" data-card-stars="${stars}" ${character.mapId || equipped || character.equipment === 'training' ? 'disabled' : ''}>${equipped ? 'Socketed' : 'Socket ' + cardStarLabel(stars)}</button>` : ''}</div>`;
+        }).join('')}</div>` : `<p>${esc(cardStarEffectText(id,socketed ? character.cardStars || 0 : 0))}</p>`}
+        ${habitat ? `<small class="muted">${esc(habitat)}</small>` : ''}
       </div>
     </article>`;
   }).join('')}</div>`;
@@ -2669,7 +2699,7 @@ function gearInstanceRow(instance,context,mode='bag') {
   const item=GEAR_ITEMS[instance.itemId];
   if(!item)return '';
   const icon=gearIconPath(item);
-  const cards=(instance.cards||[]).filter(Boolean).map(id=>CARDS[id]?.name||id);
+  const cards=(instance.cards||[]).map((id,index)=>cardSocketLabel(id,instance.cardStars?.[index] || 0));
   const sockets=item.slots?`Sockets ${cards.length}/${item.slots}${cards.length?` · ${cards.join(', ')}`:''}`:'No sockets';
   const affixes=gearAffixText(instance);
   const marker=mode==='forge'?'data-forge-pick':'data-bag-inspect';
@@ -2771,9 +2801,9 @@ function bag() {
 
   const storedGear = Object.entries(state.inventory.equipment).filter(([id, count]) => id !== 'training' && count > 0)
     .map(([id, count]) => `<div class="inventory-row item-preview-row">${itemPreview(EQUIPMENT[id].name,relicPreviewIcon(id),`${number(count)} stored`,[EQUIPMENT[id].description])}</div>`).join('');
-  const refinedGear = Object.entries(state.inventory.socketed).filter(([, count]) => count > 0).map(([key, count]) => {
-    const { item, card, rank } = gearVariant(key);
-    return `<div class="inventory-row item-preview-row">${itemPreview(`${rank ? '+' + rank + ' ' : ''}${EQUIPMENT[item].name}`,relicPreviewIcon(item),`${number(count)} stored${card ? ` · ${CARDS[card].name}` : ''}`,[EQUIPMENT[item].description,rank ? `Refinement: +${rank}` : '',card ? `Socketed: ${CARDS[card].name}` : ''])}</div>`;
+  const refinedGear = Object.entries({...state.inventory.socketed,...state.inventory.rankedSocketed}).filter(([, count]) => count > 0).map(([key, count]) => {
+    const { item, card, rank, cardStars } = gearVariant(key);
+    return `<div class="inventory-row item-preview-row">${itemPreview(`${rank ? '+' + rank + ' ' : ''}${EQUIPMENT[item].name}`,relicPreviewIcon(item),`${number(count)} stored${card ? ` · ${cardSocketLabel(card,cardStars)}` : ''}`,[EQUIPMENT[item].description,rank ? `Refinement: +${rank}` : '',card ? `Socketed: ${cardSocketLabel(card,cardStars)}` : ''])}</div>`;
   }).join('');
 
   const refineOres = ['phracon', 'emveretarcon', 'oridecon', 'elunium', 'bradium', 'carnium'].map(id => {
@@ -2808,7 +2838,7 @@ function bag() {
           </div>
         </div>
         ${bagStation==='equipment' ? `<div class="bag-slot-filters" role="group" aria-label="Filter bag by equipment slot">${slotFilters.map(([id,label,count])=>`<button type="button" class="bag-filter-pill ${bagSlotFilter===id?'is-on':''}" data-bag-slot-filter="${id}">${esc(label)} <span>${count}</span></button>`).join('')}</div>` : ''}
-        ${bagStation==='cards' ? `<p class="tiny muted">Loose cards only. Socket eligible gear from an adventurer’s Gear tab at camp.</p>${cardRows(null,{ownedOnly:true})}` : bagStation==='refining' ? `<div class="gear-forge-workbench">${forgePicker(activeChar,refineChoices)}${forgePanel(activeChar,atCamp,refineChoices)}</div>` : `
+        ${bagStation==='cards' ? `<p class="tiny muted">Upgrade loose cards from 0★ to 3★ using same-card duplicates. Socket eligible gear from an adventurer’s Gear tab at camp.</p>${cardRows(null,{ownedOnly:true})}` : bagStation==='refining' ? `<div class="gear-forge-workbench">${forgePicker(activeChar,refineChoices)}${forgePanel(activeChar,atCamp,refineChoices)}</div>` : `
           <aside id="bag-item-preview" class="station-item-preview${bagStation==='equipment'?' bag-equip-preview':''}">${bagItemPreview(activeChar,bagInspectUid)}</aside>
           ${bagStation==='equipment'?`<div class="bag-compare-bar"><p class="tiny muted">Compare bonuses, refine ranks, and sockets without opening each copy.</p><label>Sort by <select data-bag-sort><option value="slot" ${bagOrder==='slot'?'selected':''}>Bag order</option><option value="name" ${bagOrder==='name'?'selected':''}>Item name</option><option value="rank" ${bagOrder==='rank'?'selected':''}>Highest refine</option></select></label></div>`:''}<div class="bag-instance-list">${gearInstances}</div>${paged.controls}
           ${bagStation==='equipment' && worn ? `<h4>Equipped by ${esc(activeChar.name)}</h4><div class="bag-worn-previews">${worn}</div>` : ''}
@@ -3242,7 +3272,7 @@ document.addEventListener('click', event => {
       shop();
     } else if (data.workspaceSocket || data.workspaceUnsocket !== undefined) {
       const instance=c.gear?.[workspaceSlot];
-      if(instance) issue({type:'gear-card',uid:instance.uid,card:data.workspaceSocket || null,index:Number(data.workspaceUnsocket),ids:[c.id]},{quiet:true});
+      if(instance) issue({type:'gear-card',uid:instance.uid,card:data.workspaceSocket || null,cardStars:Number(data.cardStars || 0),index:Number(data.workspaceUnsocket),ids:[c.id]},{quiet:true});
     } else if (data.workspaceStat) {
       const key=data.workspaceStat;
       statDraft[key]=(statDraft[key] || 0) + Number(data.delta);
@@ -3405,7 +3435,7 @@ document.addEventListener('click', event => {
   const refine = event.target.closest('[data-refine]');
   if (refine && issue({ type:'refine',rank:Number(refine.dataset.refine) },{quiet:true})) equipment();
   const socket = event.target.closest('[data-socket]');
-  if (socket && issue({ type: 'socket', card: socket.dataset.socket || null }, { quiet: true })) equipment();
+  if (socket && issue({ type: 'socket', card: socket.dataset.socket || null, cardStars:Number(socket.dataset.cardStars || 0) }, { quiet: true })) equipment();
   const attune = event.target.closest('[data-attune]');
   if (attune && issue({ type:'attune',element:attune.dataset.attune },{quiet:true})) spellbook();
   const build = event.target.closest('[data-build]');
@@ -3465,6 +3495,19 @@ document.addEventListener('click', event => {
     if (pageControl.dataset.stationPage==='trade') { tradePage=page; tradeConfirmUid=''; html('trade-in-results',tradeInResults()); }
     if (pageControl.dataset.stationPage==='forge') { forgePickerPage=page; html('forge-picker-results',forgePickerResults(bagActiveCharacter())); $('forge-picker-query')?.focus({preventScroll:true}); }
     if (pageControl.dataset.stationPage==='bag') { bagPage=page; bag(); }
+    return;
+  }
+  const cardUpgrade=event.target.closest('[data-card-upgrade]');
+  if (cardUpgrade) {
+    if (!modal.open || bagStation !== 'cards' || cardUpgrade.disabled || !cardUpgrade.closest('details')?.open) return;
+    const card = cardUpgrade.dataset.cardUpgrade, stars = Number(cardUpgrade.dataset.cardStars);
+    const previous = $('modal-body')?.scrollTop;
+    if (issue({type:'card-upgrade',card,stars,confirm:true},{quiet:true})) {
+      bag();
+      const scroller = $('modal-body');
+      if (scroller && previous !== undefined) scroller.scrollTop = previous;
+      toast(`Upgraded ${CARDS[card].name} to ${cardStarLabel(stars + 1)}.`);
+    }
     return;
   }
   const bagMode=event.target.closest('[data-bag-station]');
@@ -3578,7 +3621,7 @@ document.addEventListener('click', event => {
       bag();
     }
   }
-  const equip = event.target.closest('[data-equip]'); if (equip && issue({ type: 'equip', item: equip.dataset.equip, card: equip.dataset.card || null, rank:Number(equip.dataset.rank) })) equipment();
+  const equip = event.target.closest('[data-equip]'); if (equip && issue({ type: 'equip', item: equip.dataset.equip, card: equip.dataset.card || null, cardStars:Number(equip.dataset.cardStars || 0), rank:Number(equip.dataset.rank) })) equipment();
   const bagChar = event.target.closest('[data-bag-char]');
   if (bagChar) { forgeResult=null; forgePickerPage=0; forgeQuery=''; setSelection(bagChar.dataset.bagChar); bagPage=0; bagInspectUid=''; bag(); return; }
   const bagFilterBtn = event.target.closest('[data-bag-slot-filter]');

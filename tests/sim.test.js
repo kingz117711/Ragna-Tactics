@@ -1,3 +1,4 @@
+import {scaledCardEffect} from '../src/card-stars.js';
 import {snapToFloor} from '../src/dungeon-navigation.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -469,7 +470,7 @@ test('socketed duplicates can be stored, transferred and unsocketed independentl
   for (const c of [a,b]) assert.equal(act(c,'equip',{item:'iron'}), null);
   const atk = stats(a).atk;
   assert.equal(act(a,'socket',{card:'scorpion'}), null);
-  assert.equal(stats(a).atk, atk + 6); assert.equal(stats(b).atk, atk);
+  assert.equal(stats(a).atk, atk + Math.round(scaledCardEffect(CARDS.scorpion.atk,0))); assert.equal(stats(b).atk, atk);
   assert.equal(act(a,'equip',{item:'training'}), null);
   assert.equal(inv.socketed['iron/scorpion'], 1);
   assert.equal(act(b,'equip',{item:'iron',card:'scorpion'}), null);
@@ -939,11 +940,11 @@ test('a card combo is active only while all of its cards are worn and adds its b
   assert.equal(activeCardCombos(c).length, 0);
   c.gear.head = { uid: 'g901', itemId: 'cap', refine: 0, affixes: [], cards: ['skeleton'] };
   assert.deepEqual(activeCardCombos(c).map(combo => combo.id), ['desert-hunt']);
-  const withCombo = stats(c).atk;
+  const withCombo = stats(c);
   c.gear.head.cards = [];
   assert.equal(activeCardCombos(c).length, 0);
-  assert.equal(withCombo - stats(c).atk, CARDS.skeleton.atk + CARD_COMBOS[0].bonus.atk);
-  assert.ok(withCombo > base.atk);
+  assert.ok(Math.abs(withCombo.equipAtk - stats(c).equipAtk - (scaledCardEffect(CARDS.skeleton.atk,0) + CARD_COMBOS[0].bonus.atk)) < 1e-8);
+  assert.ok(withCombo.atk > base.atk);
 });
 
 test('auto allocation spends status points toward the selected build and stays within cost and cap', () => {
