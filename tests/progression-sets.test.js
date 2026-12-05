@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import { PROGRESSION_SETS, PROGRESSION_ARMOR_ITEMS, PROGRESSION_ACCESSORY_SETS } from '../src/progression-sets.js';
 import { GEAR_ITEMS, GEAR_SHOP, JOBS, GEAR_SLOTS, gearFitsSlot, gearIconPath, gearSetsFor, STEP } from '../src/data.js';
-import { activeGearSets, canEquipGear, command, createGame, shopPrice, stats, tick } from '../src/sim.js';
+import { activeGearSets, addGearToBag, canEquipGear, command, createGame, shopPrice, stats, tick } from '../src/sim.js';
 import { decodeSave, encodeSave } from '../src/persistence.js';
 
 test('all roles have distinct, affordable and obtainable full sets, without using weapon slots', () => {
@@ -16,7 +16,7 @@ test('all roles have distinct, affordable and obtainable full sets, without usin
     for (const key of set.items) {
       const item=GEAR_ITEMS[key];
       assert.equal(item.equipLevel,equipLevel);
-      assert.ok(GEAR_SHOP.includes(key));
+      assert.ok(!GEAR_SHOP.includes(key));
       assert.equal(item.setPieceId,key);
       assert.equal(item.roId,undefined,'new classes of item do not impersonate a Ragnarok item ID');
       assert.deepEqual(gearSetsFor(key),[set]);
@@ -35,12 +35,12 @@ test('all roles have distinct, affordable and obtainable full sets, without usin
 });
 
 const equip = (s,c,key) => {
-  assert.equal(command(s,{type:'gear-buy',item:key}),null);
+  assert.ok(addGearToBag(s,key));
   const uid=s.inventory.gearItems.find(item=>item.itemId===key).uid;
   assert.equal(command(s,{type:'gear-equip',item:key,uid,slot:GEAR_ITEMS[key].slot,ids:[c.id]}),null);
 };
 
-test('camp purchase finds a non-lead eligible buyer; full set survives reload and breaks when mixed',()=>{
+test('non-lead adventurer equips previously earned gear; full set survives reload and breaks when mixed',()=>{
   const s=createGame(37), [,c]=s.characters;
   Object.assign(c,{job:'royalGuard',level:140});
   s.inventory.zeny=200000;
@@ -59,7 +59,7 @@ test('camp purchase finds a non-lead eligible buyer; full set survives reload an
   assert.deepEqual(activeGearSets(worn).map(v=>v.id),[set.id]);
   assert.equal(command(loaded,{type:'gear-unequip',slot:'armor',ids:[worn.id]}),null);
   assert.deepEqual(activeGearSets(worn),[]);
-  assert.equal(loaded.inventory.zeny,123000);
+  assert.equal(loaded.inventory.zeny,200000);
 });
 
 test('Dawnkeeper buffs actual direct healing only for a complete set',()=>{
@@ -150,7 +150,7 @@ test('Fangstrike alone increases basic critical damage without granting crit cha
 });
 
 
-test('all nine matching-tier accessory pairs are buyable, legal and recognized in either slot',()=>{
+test('all nine matching-tier accessory pairs are loot-only, legal and recognized in either slot',()=>{
   const expected=new Map([
     ['quickstep', i=>({speed:[4,6,8][i]})],
     ['keenstrike', i=>({crit:[4,6,8][i],skillCritPct:[4,6,8][i],critDamagePct:[8,12,18][i]})],
@@ -165,7 +165,7 @@ test('all nine matching-tier accessory pairs are buyable, legal and recognized i
     const [ring,pendant]=set.items;
     assert.notEqual(gearIconPath(GEAR_ITEMS[ring]),gearIconPath(GEAR_ITEMS[pendant]),set.id);
     for(const item of set.items){
-      assert.ok(GEAR_SHOP.includes(item));
+      assert.ok(!GEAR_SHOP.includes(item));
       assert.match(gearIconPath(GEAR_ITEMS[item]),/^\/assets\/equipment-icons\/\d+\.png$/);
       assert.ok(existsSync(new URL(`../public${gearIconPath(GEAR_ITEMS[item])}`,import.meta.url)));
       assert.deepEqual(gearSetsFor(item),[set]);
@@ -173,11 +173,12 @@ test('all nine matching-tier accessory pairs are buyable, legal and recognized i
       assert.ok(gearFitsSlot(GEAR_ITEMS[item],'accessory2'));
       c.level=level-1;
       assert.notEqual(command(g,{type:'gear-buy',item,id:c.id}),null);
-      assert.equal(g.inventory.zeny,70000-(item===pendant?shopPrice(ring):0));
+      assert.equal(g.inventory.zeny,70000);
       c.level=level;
-      assert.equal(command(g,{type:'gear-buy',item,id:c.id}),null);
+      assert.match(command(g,{type:'gear-buy',item,id:c.id}),/drops in combat/);
+      assert.ok(addGearToBag(g,item));
     }
-    assert.equal(g.inventory.zeny,70000-[18000,28000,42000][i]);
+    assert.equal(g.inventory.zeny,70000);
     for(const [item,slot] of [[ring,'accessory2'],[pendant,'accessory1']]){
       assert.equal(command(g,{type:'gear-equip',item,slot,ids:[c.id]}),null);
       assert.deepEqual(activeGearSets(c),item===ring?[]:[set]);
@@ -193,7 +194,7 @@ test('duplicate pieces and mixed accessory tiers do not consume or replace an ac
   for(const key of armor.items)equip(g,c,key);
   const pair=PROGRESSION_ACCESSORY_SETS.find(s=>s.id==='progression_140_keenstrike');
   const [ring,pendant]=pair.items, mixed='progression_115_keenstrike_pendant';
-  for(const item of [ring,ring,pendant,mixed])assert.equal(command(g,{type:'gear-buy',item,id:c.id}),null);
+  for(const item of [ring,ring,pendant,mixed])assert.ok(addGearToBag(g,item));
   const wear=(item,slot)=>assert.equal(command(g,{type:'gear-equip',item,slot,ids:[c.id]}),null);
   wear(ring,'accessory1');wear(ring,'accessory2');
   assert.deepEqual(activeGearSets(c),[armor]);

@@ -23,6 +23,8 @@ import * as GM from './gm.js';
 import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPointsFor, inheritedSkillPointCredit, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, gearSetPieceId, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
+import { MERCHANT_EQUIP_MAX, progressionLootItem } from './progression-loot.js';
+import {mapLevels} from './data.js';
 import { legacyFieldArmamentAvailable, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
 import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 
@@ -1016,6 +1018,7 @@ function applyCommand(s, cmd) {
   if (cmd.type === 'gear-buy') {
     const item = GEAR_ITEMS[cmd.item];
     if (!item) return 'Unknown equipment.';
+    if ((item.equipLevel||0)>MERCHANT_EQUIP_MAX) return 'Equipment above Base Lv. 80 drops in combat.';
     if (!GEAR_SHOP.includes(cmd.item)) return 'That equipment is not on the merchant\u2019s list.';
     const price = shopPrice(cmd.item);
     if (s.inventory.zeny < price) return `The merchant wants ${price} Zeny for that.`;
@@ -1933,6 +1936,7 @@ function settleFieldMvpPayout(s, m, { contributorLevels, roster = [] }) {
     const gear = addGearToBag(s,itemId,rollGearAffixes(s,itemId));
     if (gear) log(s, `${label} awarded ${GEAR_ITEMS[itemId].name}.`);
   }
+  awardProgressionLoot(s,m,'boss',result.firstClear);
   const trophy = def?.material;
   if (trophy) s.inventory.materials[trophy] = (s.inventory.materials[trophy] || 0) + result.rolls;
   // Eddga inherits forest-ridge, whose stand-in miniboss was retired, so this is
@@ -1958,6 +1962,19 @@ function sampleMvpDefeat(s,m) {
   return sampleMvpRespawn(s.seed,m.mapId+':'+m.kind,field.mvpDefeatCount);
 }
 
+function awardProgressionLoot(s,m,rank,first=false) {
+  const challenge=Math.max(monsterLevel(m),mapLevels(m.mapId)?.[1]||0);
+  if(challenge<85)return;
+  const key=`${s.seed}:${m.mapId}:${m.id}:${s.maps[m.mapId]?.mvpDefeatCount||0}:${s.milestones.enemiesDefeated||0}`;
+  const id=progressionLootItem({challenge,rank,first,key,
+    owned:()=>{
+      const owned=new Set((s.inventory.gearItems||[]).map(g=>g.itemId));
+      for(const adventurer of s.characters)for(const gear of Object.values(adventurer.gear||{}))owned.add(typeof gear==='string'?gear:gear.itemId);
+      return owned;
+    },
+    compatible:id=>s.characters.some(c=>canEquipGear(c.job,id))});
+  if(id&&addGearToBag(s,id))log(s,`${monsterLabel(m)} dropped ${GEAR_ITEMS[id].name} (progression gear).`);
+}
 function kill(s, m, killer) {
   if (m.rewarded) return;
   // A field MVP never pays ordinary farming drops or legacy boss rewards.
@@ -2086,6 +2103,9 @@ function kill(s, m, killer) {
     addGearToBag(s, itemId);
     log(s, `${label} dropped ${GEAR_ITEMS[itemId].name}.`);
   }
+  // Dedicated expedition adds do not get a second progression-roll path.
+  if(!mapDef.boss||expeditionBoss)
+    awardProgressionLoot(s,m,expeditionBoss?'boss':m.isMiniBoss?'miniboss':m.isElite?'elite':'normal',firstExpeditionClear);
   effect(s, m.mapId, m.x, m.y, '+' + zenyEarned + 'z', 'loot');
 }
 function rollEggs(s, m, killer) {

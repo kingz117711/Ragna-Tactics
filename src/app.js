@@ -1050,10 +1050,8 @@ function gearSetLines(item) {
     return `<small class="set-line">Set: ${esc(set.name)} — needs ${esc(others.join(', '))}${set.accessoryPair ? ' (either accessory slot)' : ''} · ${esc(setBonusText(set))}${setUnmodelledText(set) ? ` ${esc(setUnmodelledText(set))}` : ''}${setGatesText(set) ? ` (${esc(setGatesText(set))})` : ''}</small>`;
   }).join('');
 }
-// The stock is a curated cross-section of the whole game, from starter knives to
-// endgame armour, so it is grouped into the same level bands the curation used
-// instead of one long list where the cheap and the 70+ gear sit side by side.
-const SHOP_BANDS = [[0, 15, 'Base Lv. 1–15'], [16, 40, 'Base Lv. 16–40'], [41, 70, 'Base Lv. 41–70'], [71, 89, 'Base Lv. 71–89'], [90, 114, 'Base Lv. 90–114'], [115, 139, 'Base Lv. 115–139'], [140, 150, 'Base Lv. 140–150']];
+// The Camp Merchant carries early and midgame gear only. Group stock by equip level.
+const SHOP_BANDS = [[0, 15, 'Base Lv. 1–15'], [16, 40, 'Base Lv. 16–40'], [41, 70, 'Base Lv. 41–70'], [71, 80, 'Base Lv. 71–80']];
 function shopBand(item) { return SHOP_BANDS.findIndex(([low, high]) => (item.equipLevel || 0) >= low && (item.equipLevel || 0) <= high); }
 function shopStock() {
   const eligible = shopFitOnly ? state.characters.filter(c => !c.mapId) : null;
@@ -1457,12 +1455,12 @@ function shop() {
   const tabs = `<div class="shop-tabs" role="group" aria-label="Choose equipment rack">${slots.map(slot => `<button type="button" data-shop-slot="${slot}" aria-pressed="${slot === shopSlot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(slot === 'accessory1' ? 'Accessories' : GEAR_SLOTS[slot])}</button>`).join('')}</div><div class="shop-tabs"><button type="button" data-shop-fit-filter aria-pressed="${shopFitOnly}" class="${shopFitOnly ? 'is-on' : ''}">Only gear my party can equip</button></div>`;
   const modes = `<div class="shop-tabs camp-merchant-modes" role="group" aria-label="Merchant section">${[['buy','Buy'],['sell','Sell']].map(([mode,label]) => `<button type="button" data-merchant-mode="${mode}" aria-pressed="${merchantMode === mode}" class="${merchantMode === mode ? 'is-on' : ''}">${label}</button>`).join('')}</div>`;
   const buyCounter=`<div class="camp-desk camp-desk--merchant"><section class="camp-panel" aria-label="Equipment for sale">
-      ${campDeskHeading('01', 'Equipment racks', 'Inspect equipment and set pieces through Base Lv. 150.')}${tabs}<aside id="rack-item-preview" class="station-item-preview" aria-live="polite">${shopRackPreview(rackItem)}</aside>${grid || (shopFitOnly ? '<p>No gear in this slot fits an adventurer at camp.</p>' : '<p>No stock in this slot.</p>')}</section>
+      ${campDeskHeading('01', 'Equipment racks', 'Camp stock stops at Base Lv. 80. Earn higher gear in combat.')}${tabs}<aside id="rack-item-preview" class="station-item-preview" aria-live="polite">${shopRackPreview(rackItem)}</aside>${grid || (shopFitOnly ? '<p>No gear in this slot fits an adventurer at camp.</p>' : '<p>No stock in this slot.</p>')}</section>
       <aside class="camp-trade-side"><section class="camp-panel">${campDeskHeading('02', 'Supply counter', 'Restock adventurers and the shared bag.')}${potions}${bluePotions}</section>
       </aside></div>`;
   const counter = modes + (merchantMode === 'sell' ? tradeInDesk() : buyCounter) + modalError;
   showModal('Camp merchant',campJournal('merchant','01 / TRADE','Provisioner’s Counter',
-    'Buy gear for your adventurers, restock potions, or trade in unworn equipment. Imported rare sets still come from the field.',
+    'Buy gear for your adventurers, restock potions, or trade in unworn equipment. Bosses and elites are the main source of late gear; normal enemies rarely drop it.',
     gearIconPath(GEAR_ITEMS.sword),[['Personal Purse',`${number(state.inventory.zeny)}z`],['Items in rack',number(rack)],['Unworn gear',number(sellable.length)]],counter),
     'CAMP STATION · MERCHANT', {hub:'merchant'});
 }
@@ -2095,7 +2093,7 @@ function gearBaseDetails(item) {
   const fields=item.slot==='weapon'?[`ATK ${item.atk||0}`,item.matk?`MATK ${item.matk}`:'',`Weapon Lv.${item.weaponLevel}`,`Range ${item.range||1}`,`${item.slots} slot${item.slots===1?'':'s'}`]:[`DEF ${item.def||0}`,`Armor Lv.${item.armorLevel}`,`${item.slots} slot${item.slots===1?'':'s'}`];
   for(const [key,label] of [['str','STR'],['agi','AGI'],['vit','VIT'],['int','INT'],['dex','DEX'],['luk','LUK'],['mdef','MDEF'],['hp','HP'],['sp','SP']])if(item[key])fields.push(`${label} +${item[key]}`);
   if(item.blindRes)fields.push(`Blind Resist ${item.blindRes}%`);
-  fields.push(`Weight ${item.weight}`,`Buy ${number(item.buy)}z`);if(item.equipLevel)fields.push(`Base Lv.${item.equipLevel}+`);fields.push(item.refineable?'Refineable':'Not refineable');return fields.filter(Boolean).join(' · ');
+  fields.push(`Weight ${item.weight}`,(item.equipLevel||0)>80?'Combat loot · not sold at camp':`Buy ${number(item.buy)}z`);if(item.equipLevel)fields.push(`Base Lv.${item.equipLevel}+`);fields.push(item.refineable?'Refineable':'Not refineable');return fields.filter(Boolean).join(' · ');
 }
 function gearAffixText(instance) {return(instance.affixes||[]).map(a=>`${GEAR_AFFIXES[a.id]?.name} +${a.value} ${GEAR_AFFIXES[a.id]?.stat?.toUpperCase()}`).join(' · ');}
 function refineAction(instance,disabled=false) {

@@ -79,7 +79,7 @@ function gearProgression(build) {
   const role=build.style==='support'?'support':build.style==='tank'?'guard'
     :family==='hybridmace'?'strike':(weapon?.matk||0)>(weapon?.atk||0)?'arcane':weapon?.range>=4?'ranged':'strike';
   const set=PROGRESSION_SETS.find(v=>v.id===`progression_140_${role}`);
-  return `${weapon?.name || 'Unarmed'} + ${set.name} (three pieces). Earlier tiers are sold at Lv. 90 and 115.`;
+  return `${weapon?.name || 'Unarmed'} + ${set.name} (three pieces). Bosses and elites are the main source; normal mobs rarely drop pieces. Use fields with a recommended maximum of Lv. 85–109, 110–134, or 135+ for the three tiers.`;
 }
 export function playerBuildGuide(job,build) {
   const runtime=classBuilds(job).find(x=>x.id===build.id);

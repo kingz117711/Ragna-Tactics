@@ -18,6 +18,7 @@ import GEAR_SHOP_KEYS from './gear-shop.json' with { type: 'json' };
 import GEAR_SET_DATA from './gear-sets.json' with { type: 'json' };
 import { PROGRESSION_ARMOR_ITEMS, PROGRESSION_SETS } from './progression-sets.js';
 import { PROGRESSION_WEAPONS, PROGRESSION_WEAPON_SHOP } from './progression-weapons.js';
+import {MERCHANT_EQUIP_MAX} from './progression-loot.js';
 import ROSTER from './roster.json' with { type: 'json' };
 
 export const HUNT_RADII = [3, 6, 10];
@@ -648,7 +649,6 @@ export const GEAR_ITEMS = {
 const CATALOG = typeof GEAR_CATALOG === 'object' ? GEAR_CATALOG : {};
 export const GEAR_ITEMS_CORE = { ...GEAR_ITEMS };
 const EXPANDED_MERCHANT_WEAPONS=['novice_revolver_13116','novice_rifle_13180','novice_shotgun_13181','paradise_ninja_punishment_shuriken_650010'];
-export const GEAR_SHOP = [...new Set([...(Array.isArray(GEAR_SHOP_KEYS) ? GEAR_SHOP_KEYS : Object.keys(CATALOG)),...EXPANDED_MERCHANT_WEAPONS,...Object.keys(PROGRESSION_ARMOR_ITEMS),...PROGRESSION_WEAPON_SHOP])];
 for (const [roId, item] of Object.entries(CATALOG)) {
   const key = item.key || ('ro_' + roId);
   if (GEAR_ITEMS[key]) continue;
@@ -657,6 +657,8 @@ for (const [roId, item] of Object.entries(CATALOG)) {
   GEAR_ITEMS[key] = entry;
 }
 Object.assign(GEAR_ITEMS, PROGRESSION_ARMOR_ITEMS, PROGRESSION_WEAPONS);
+export const GEAR_SHOP = [...new Set([...(Array.isArray(GEAR_SHOP_KEYS) ? GEAR_SHOP_KEYS : Object.keys(CATALOG)),...EXPANDED_MERCHANT_WEAPONS,...PROGRESSION_WEAPON_SHOP])]
+  .filter(id=>GEAR_ITEMS[id]&&(GEAR_ITEMS[id].equipLevel||0)<=MERCHANT_EQUIP_MAX);
 // Gear sets: real Ragnarok Online item combinations (rAthena `item_combos.yml`), kept only
 // when every piece is in this game's catalog and no two pieces share a slot. The bonus
 // numbers are translated from the upstream `bonus` script by scripts/build_gear_sets.py.
