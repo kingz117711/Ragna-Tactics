@@ -13,7 +13,7 @@ import { collectGearWorkbench, gearCopyCount, GEAR_GROUPS_PER_PAGE, GEAR_ROLLS_P
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
-import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
+import { autoGearPlan, autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
@@ -84,7 +84,7 @@ radiusControl.value = String(DEFAULT_HUNT_RADIUS);
 let pendingJob = null, statDraft = {};
 let workspacePage = 'overview', workspaceSlot = 'weapon', workspaceOpen = false, inspectedId;
 let selectedComboSlot = null, selectedBuffSlot = null, gearBagMode = 'slot', skillFilterMode = 'all';
-let workspaceGearFilters=newGearFilters(), workspaceTabEpoch=0;
+let workspaceGearFilters=newGearFilters(), workspaceTabEpoch=0, autoGearReview=null;
 let multiSelect = false, tacticsExpanded = false, goalsExpanded = false, commandTab = 'orders';
 let bagSlotFilter = 'all', currentHubTab = null;
 let guideElementFilter = 'all', guideSearchQuery = '', codexSection = 'all';
@@ -288,7 +288,7 @@ function error(message) { const el = $('modal-error'); if (modal.open && el) el.
 function closeModal() {
   if((leaveSaving&&modal.dataset.page==='leave')||cloudResolution?.busy)return;
   if(cloudResolution&&modal.dataset.page==='cloud-resolution'){cloudResolution=null;releaseSaving=false;}
-  tradeConfirmUid = ''; resetBulkSale(); forgeResult = null; stopForgeCue();
+  tradeConfirmUid = ''; resetBulkSale(); autoGearReview=null; forgeResult = null; stopForgeCue();
   if (!modal.open || modal.classList.contains('is-closing')) return;
   const opener=modalOpener, openerId=opener?.id;
   modalOpener=null; modalBackdropDown=false;
@@ -1794,6 +1794,37 @@ function gearWorkbenchMarkup(c,before,view) {
   </section>`;
 }
 
+function autoGearDeltas(before,after) {
+  const main=workshopStats(before,after);
+  const modifiers = [['crit','Crit chance'],['criticalHitMultiplier','Crit damage'],['skillCritChance','Skill crit chance'],['magicDamageMultiplier','Magic damage'],['healingMultiplier','Healing']]
+    .map(([id,label])=>{
+      const delta=Math.round(((after[id]||0)-(before[id]||0))*1000)/10;
+      return delta?`<span class="${delta>0?'gain':'loss'}">${label} ${delta>0?'+':''}${delta}%</span>`:'';
+    }).join('');
+  return modifiers && main.includes('No change')?modifiers:main+modifiers;
+}
+function openAutoGearReview(c) {
+  const plan=autoGearPlan(state,c);
+  if(plan.error){toast(plan.error);return;}
+  const gearName=i=>cleanGearName(gearItemFor(i),i);
+  const gearSlots=characterGearSlots(c.job);
+  const changes=plan.changes.map(x=>`<article class="auto-gear-row">
+    <div class="auto-gear-row-title"><strong>${esc(gearSlots[x.slot])}</strong><small>${esc(x.reason)}</small></div>
+    <div class="auto-gear-pair"><div><small>Currently worn</small><strong>${esc(gearName(x.before))}</strong>${x.before?.affixes?.length?`<small>${esc(gearAffixText(x.before))}</small>`:''}</div><div><small>Recommended</small><strong>${esc(gearName(x.after))}</strong>${x.after.affixes?.length?`<small>${esc(gearAffixText(x.after))}</small>`:''}${x.after.cards?.length?`<small>${x.after.cards.length} slotted card(s) kept intact</small>`:''}</div></div>
+    <div class="gear-delta">${autoGearDeltas(x.statsBefore,x.statsAfter)}</div></article>`).join('');
+  showModal('Review Auto Gear',`<section class="auto-gear-review">
+    <div class="auto-gear-summary"><strong>${esc(c.name)} · ${esc(plan.build?.name||JOBS[c.job].name)}</strong><p>${esc(plan.role)} recommendation. It weighs build fit, stats, refinement, sets, and cards. No gear changes until you confirm.</p>
+      ${plan.changes.length?`<div class="gear-delta" aria-label="Total projected changes">${autoGearDeltas(plan.before,plan.after)}</div>`:''}</div>
+    ${changes || '<p>No suitable upgrades found in your bag for this build.</p>'}
+    ${plan.locked.length?`<small class="muted">Kept as-is: ${plan.locked.map(x=>esc(gearSlots[x.slot]+' ('+x.reason+')')).join(' · ')}</small>`:''}
+    <small class="muted">Replaced gear returns to your bag. No cards are removed and nothing is sold.</small>
+    ${modalError}
+    <footer class="modal-footer"><button type="button" data-modal-action="auto-gear-cancel">Close review</button>${plan.changes.length?`<button type="button" class="primary" data-modal-action="auto-gear-confirm">Equip ${plan.changes.length} recommended</button>`:''}</footer>
+    </section>`,'EQUIPMENT · CAMP');
+  modal.dataset.page='auto-gear';
+  autoGearReview=plan.changes.length?{id:c.id,key:plan.key,count:plan.changes.length}:null;
+  modal.querySelector('[data-modal-action="auto-gear-cancel"]')?.focus({preventScroll:true});
+}
 function workspaceGear(c) {
   if(!Object.hasOwn(characterGearSlots(c.job),workspaceSlot))workspaceSlot='weapon';
   const current = c.gear?.[workspaceSlot], currentItem = current ? GEAR_ITEMS[current.itemId] : null, before = stats(c);
@@ -1847,6 +1878,7 @@ function workspaceGear(c) {
 
   return `${paperDoll}<div class="workspace-section workspace-gear-body">
     ${c.mapId ? '<p class="camp-notice">Return to camp to swap, refine, or socket equipment.</p>' : ''}
+    <div class="auto-gear-entry"><div><strong>Auto Gear</strong><small>${c.mapId?'Available at camp':c.status==='down'?'Revive this adventurer first':'Review suggested upgrades for this build.'}</small></div><button type="button" data-workspace-auto-gear ${c.mapId||c.status==='down'?'disabled':''}>Review Auto Gear</button></div>
     ${equippedBar}
     ${socketControls}
     ${gearWorkbenchMarkup(c,before,view)}
@@ -3563,6 +3595,8 @@ document.addEventListener('click', event => {
         const leaving=pane.animate([{opacity:1,transform:'translate3d(0,0,0)'},{opacity:.18,transform:`translate3d(${-direction*8}px,0,0)`}],{duration:135,easing:'ease-in'});
         leaving.finished.then(change,()=>{});
       }else change();
+    } else if ('workspaceAutoGear' in data) {
+      openAutoGearReview(c);
     } else if (data.gearBagMode) {
       gearBagMode=data.gearBagMode; workspaceGearFilters=newGearFilters(); renderWorkspace();
       $('workspace-content').querySelector('[data-gear-bag-mode][aria-pressed="true"]')?.focus({preventScroll:true});
@@ -4016,6 +4050,19 @@ document.addEventListener('click', event => {
   }
 
   const modalAction = event.target.closest('[data-modal-action]')?.dataset.modalAction;
+  if (modalAction === 'auto-gear-cancel') { closeModal(); return; }
+  if (modalAction === 'auto-gear-confirm') {
+    const review=autoGearReview;
+    autoGearReview=null;
+    const clicked=event.target.closest('button');
+    if(clicked)clicked.disabled=true;
+    if(modal.dataset.page!=='auto-gear'||!review||selectedCharacters()[0]?.id!==review.id){error('Review Auto Gear again for this adventurer.');return;}
+    if(issue({type:'gear-auto-apply',ids:[review.id],key:review.key},{quiet:true,close:true})){
+      toast(`Equipped ${review.count} recommended ${review.count===1?'item':'items'}.`);
+    }
+    return;
+  }
+
   if (modalAction === 'shop') { shop(); return; }
   if (modalAction === 'export') { exportCurrentSave(); return; }
   if (modalAction === 'import') $('import-file').click();

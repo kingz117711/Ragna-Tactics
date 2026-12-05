@@ -43,3 +43,16 @@
 .gear-workbench-blocked-row > small:last-child{grid-column:2/-1}
 @media(max-width:360px){.gear-workbench-searchbar{grid-template-columns:minmax(0,1fr)}.gear-compare-head .primary{font-size:11px}.gear-workbench-chips i{white-space:normal}}
 @media(prefers-reduced-motion:reduce){.gear-workbench-group-head i,.gear-workbench button{transition:none!important}}
+
+/* Deliberate review from the Gear workbench; never swaps gear on open. */
+.auto-gear-entry{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:8px}
+.auto-gear-entry small,.auto-gear-row small{display:block;color:var(--text-secondary)}
+.auto-gear-entry button,.auto-gear-review button{min-height:36px}
+.auto-gear-review{display:grid;gap:10px;min-width:0}
+.auto-gear-summary,.auto-gear-row{min-width:0;padding:9px;background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-sm)}
+.auto-gear-summary p{margin:4px 0;color:var(--text-secondary)}
+.auto-gear-row-title{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+.auto-gear-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:5px}
+.auto-gear-pair>div{min-width:0;padding:4px 7px;overflow-wrap:anywhere;background:var(--surface-inset);border:1px solid var(--border-subtle);border-radius:var(--radius-xs)}
+.auto-gear-pair>div:last-child{background:var(--accent-soft);border-color:var(--border-strong)}
+.auto-gear-review>.modal-footer{position:sticky;bottom:0;background:var(--surface-elevated);z-index:1;flex-wrap:wrap}
