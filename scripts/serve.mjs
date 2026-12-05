@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { resolve, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { webcrypto } from 'node:crypto';
+import { rewriteTavernRoom, TAVERN_ROOM_URL } from './tavern-overflow.mjs';
 import { validateUsername, validatePassword, validateEmail } from '../src/auth.js';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
@@ -218,6 +219,16 @@ http.createServer(async (req, res) => {
     const file = resolve(base, '.' + path);
     if (!file.startsWith(base + sep) || !(await stat(file)).isFile()) { res.writeHead(404); res.end(); return; }
     let body = await readFile(file);
+    if (path === TAVERN_ROOM_URL) {
+      try {
+        body = rewriteTavernRoom(body.toString('utf8'));
+      } catch (err) {
+        console.error(err.message);
+        res.writeHead(500, { 'Cache-Control': 'no-store' });
+        res.end(req.method === 'HEAD' ? undefined : 'Tavern renderer could not be prepared.');
+        return;
+      }
+    }
     // In dev, override the baked-in Worker URL with the same-origin /api dev
     // account server so local registration/login (and the dev-seeded GM
     // account) work without a deployed Worker.
