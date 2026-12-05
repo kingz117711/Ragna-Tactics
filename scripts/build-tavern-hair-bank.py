@@ -1,4 +1,4 @@
-"""Build the fixed Tavern seated hair bank from pinned native sources."""
+"""Build the fixed Tavern hair bank for idle, walk and sit from pinned native sources."""
 import argparse, base64, hashlib, io, json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -11,18 +11,28 @@ ROOT,ro,paint,origin=P['ROOT'],P['ro_sprite'],P['paint'],P['ORIGIN']
 def atlas(entries):
     # Trim each native frame and pack short horizontal strips. Coordinates, not
     # actor data, are the only arguments sent to the cached browser composer.
-    boxes=[im.getbbox() for im in entries]
-    rows=[list(zip(entries[i:i+8],boxes[i:i+8])) for i in range(0,len(entries),8)]
-    sheet=Image.new('RGBA',(max(sum(b[2]-b[0] for _,b in row) for row in rows),
-                            sum(max(b[3]-b[1] for _,b in row) for row in rows)))
-    y=0;tiles=[]
+    unique=[]; locs={}; slots=[]
+    for im in entries:
+        l,t,r,b=im.getbbox()
+        crop=im.crop((l,t,r,b))
+        key=(crop.size,hashlib.sha256(crop.tobytes()).digest())
+        if key not in locs:
+            locs[key]=len(unique);unique.append(crop)
+        slots.append((locs[key],l,t))
+    rows=[unique[i:i+8] for i in range(0,len(unique),8)]
+    sheet=Image.new('RGBA',(max(sum(im.width for im in row) for row in rows),
+                            sum(max(im.height for im in row) for row in rows)))
+    y=0;packed=[]
     for row in rows:
         x=0
-        for im,(l,t,r,b) in row:
-            sheet.paste(im.crop((l,t,r,b)),(x,y));tiles.append([x,y,r-l,b-t,l,t]);x+=r-l
-        y+=max(b[3]-b[1] for _,b in row)
+        for im in row:
+            sheet.paste(im,(x,y));packed.append([x,y,im.width,im.height]);x+=im.width
+        y+=max(im.height for im in row)
+    tiles=[packed[i]+[l,t] for i,l,t in slots]
     buf=io.BytesIO();sheet.save(buf,format='WEBP',lossless=True)
     return dict(src='data:image/webp;base64,'+base64.b64encode(buf.getvalue()).decode(),tiles=tiles)
+
+POSES=(('idle',0),('walk',8),('sit',16))
 
 def main(body_cache,donor_cache):
     room=next((ROOT/'public/assets').glob('tavern-*/room.js'))
@@ -38,45 +48,46 @@ def main(body_cache,donor_cache):
            for name in [f'{sex}-{style}.act',f'{sex}-{style}.spr',*(f'{sex}-{style}-{d}.pal' for d in dyes)]]
     with ThreadPoolExecutor(max_workers=12) as pool:
         tuple(pool.map(lambda n:P['pinned'](n,donor_cache),tasks))
+    pose_slots = [(pose, start, face, n) for pose,start in POSES for face in range(8) for n in range(max(len(a['actions'][pose][str(face)]['rows']) for a in actors.values()))]
+    head_index={(pose,face,n):i for i,(pose,start,face,n) in enumerate(pose_slots)}
     heads={}
     for sex,v in variants.items():
         for style,dyes in v.items():
             originals=[P['layers'](sex,style,dye,donor_cache) for dye in dyes]
             tiles=[];sockets=[];signatures={};colors=[[] for _ in dyes]
-            for i in range(3):
-                for face in range(8):
-                    layers=[]
-                    for act,parts in originals:
-                        f=act[16+face][i]
-                        im,x,y=paint(f,*parts);hx,hy=ro.anchor_of(f)
-                        layers.append((im,x-origin[0]-hx,y-origin[1]-hy))
-                    x,y=layers[0][1:]
-                    assert all((dx,dy)==(x,y) and im.size==layers[0][0].size for im,dx,dy in layers)
-                    sockets.append([x,y])
-                    output=[]
-                    for values in zip(*(im.getdata() for im,_,_ in layers)):
-                        if not any(px[3] for px in values):
-                            output.append((0,0,0,0));continue
-                        assert all(px[3]==values[0][3] for px in values),(sex,style,i,face)
-                        sig=tuple((r<<24)|(g<<16)|(b<<8)|a for r,g,b,a in values)
-                        if sig not in signatures:
-                            signatures[sig]=len(signatures)+1
-                            for j,color in enumerate(sig):
-                                colors[j].append(color)
-                        k=signatures[sig]
-                        if k>=65536:raise ValueError('Native palette would exceed index capacity')
-                        output.append((k>>8,k&255,0,255))
-                    indexed=Image.new('RGBA',layers[0][0].size);indexed.putdata(output)
-                    # Reverse every indexed pixel against each exact donor render
-                    # before shipping the compact bank. Transparent RGB is irrelevant.
-                    for j,(original,_,_) in enumerate(layers):
-                        for pixel,enc in zip(original.getdata(),indexed.getdata()):
-                            if not pixel[3]:
-                                assert not enc[3]
-                            else:
-                                recovered=colors[j][(enc[0]<<8|enc[1])-1]
-                                assert recovered==((pixel[0]<<24)|(pixel[1]<<16)|(pixel[2]<<8)|pixel[3])
-                    tiles.append(indexed)
+            for pose,start,face,i in pose_slots:
+                layers=[]
+                for act,parts in originals:
+                    frames=act[start+face];f=frames[min(i,len(frames)-1)]
+                    im,x,y=paint(f,*parts);hx,hy=ro.anchor_of(f)
+                    layers.append((im,x-origin[0]-hx,y-origin[1]-hy))
+                x,y=layers[0][1:]
+                assert all((dx,dy)==(x,y) and im.size==layers[0][0].size for im,dx,dy in layers)
+                sockets.append([x,y])
+                output=[]
+                for values in zip(*(im.getdata() for im,_,_ in layers)):
+                    if not any(px[3] for px in values):
+                        output.append((0,0,0,0));continue
+                    assert all(px[3]==values[0][3] for px in values),(sex,style,i,face)
+                    sig=tuple((r<<24)|(g<<16)|(b<<8)|a for r,g,b,a in values)
+                    if sig not in signatures:
+                        signatures[sig]=len(signatures)+1
+                        for j,color in enumerate(sig):
+                            colors[j].append(color)
+                    k=signatures[sig]
+                    if k>=65536:raise ValueError('Native palette would exceed index capacity')
+                    output.append((k>>8,k&255,0,255))
+                indexed=Image.new('RGBA',layers[0][0].size);indexed.putdata(output)
+                # Reverse every indexed pixel against each exact donor render
+                # before shipping the compact bank. Transparent RGB is irrelevant.
+                for j,(original,_,_) in enumerate(layers):
+                    for pixel,enc in zip(original.getdata(),indexed.getdata()):
+                        if not pixel[3]:
+                            assert not enc[3]
+                        else:
+                            recovered=colors[j][(enc[0]<<8|enc[1])-1]
+                            assert recovered==((pixel[0]<<24)|(pixel[1]<<16)|(pixel[2]<<8)|pixel[3])
+                tiles.append(indexed)
             heads[f'{sex}:{style}']={**atlas(tiles),'attach':sockets,'dyes':colors}
     bodies={}
     for key,rec in proof.items():
@@ -87,29 +98,31 @@ def main(body_cache,donor_cache):
         raw=base64.b64decode(actor['sprite'].split(',',1)[1])
         assert hashlib.sha256(raw).hexdigest()==rec['pin']
         stock=Image.open(io.BytesIO(raw)).convert('RGBA')
-        w,h=actor['tile'];ax,ay=actor['anchor'];tiles=[];sockets=[];rows={}
-        for i in range(3):
+        w,h=actor['tile'];ax,ay=actor['anchor'];tiles=[];sockets=[];rows={};head_refs=[]
+        for pose,start in POSES:
             for face in range(8):
-                b=ba[16+face][i];a=ha[16+face][i];bx,by=ro.anchor_of(b);hx,hy=ro.anchor_of(a)
-                body=P['tile'](paint(b,*bp),w,h,ax,ay)
-                head=P['tile'](paint(a,*hp,(bx-hx,by-hy)),w,h,ax,ay)
-                z=P['Z_ORDER']['back' if face in (2,3,4,5) else 'front']
-                comp=Image.alpha_composite(head,body) if z['body']>z['head'] else Image.alpha_composite(body,head)
-                row=actor['actions']['sit'][str(face)]['rows'][i]
-                assert comp.tobytes()==stock.crop((face*w,row*h,(face+1)*w,(row+1)*h)).tobytes()
-                rows[str(row*8+face)]=i*8+face
-                tiles.append(body);sockets.append([bx+ax,by+ay])
-                for headkey,layer in heads.items():
-                    if not headkey.startswith(actor['sex']+':'):continue
-                    index=i*8+face;_,_,hw,hh,l,t=layer['tiles'][index];x,y=layer['attach'][index]
-                    assert 0<=bx+ax+x+l<=w-hw and 0<=by+ay+y+t<=h-hh,(key,headkey,i,face)
+                for i,row in enumerate(actor['actions'][pose][str(face)]['rows']):
+                    b=ba[start+face][i];hf=ha[start+face];a=hf[min(i,len(hf)-1)]
+                    bx,by=ro.anchor_of(b);hx,hy=ro.anchor_of(a)
+                    body=P['tile'](paint(b,*bp),w,h,ax,ay)
+                    head=P['tile'](paint(a,*hp,(bx-hx,by-hy)),w,h,ax,ay)
+                    z=P['Z_ORDER']['back' if face in (2,3,4,5) else 'front']
+                    comp=Image.alpha_composite(head,body) if z['body']>z['head'] else Image.alpha_composite(body,head)
+                    assert comp.tobytes()==stock.crop((face*w,row*h,(face+1)*w,(row+1)*h)).tobytes(),(key,pose,i,face)
+                    rows[str(row*8+face)]=len(tiles)
+                    index=head_index[pose,face,i]
+                    tiles.append(body);sockets.append([bx+ax,by+ay]);head_refs.append(index)
+                    for headkey,layer in heads.items():
+                        if not headkey.startswith(actor['sex']+':'):continue
+                        _,_,hw,hh,l,t=layer['tiles'][index];x,y=layer['attach'][index]
+                        assert 0<=bx+ax+x+l<=w-hw and 0<=by+ay+y+t<=h-hh,(key,headkey,pose,i,face)
         palette=table[f"base-{actor['id']}-{actor['sex']}"]
-        bodies[key]={**atlas(tiles),'attach':sockets,'rows':rows,'pin':rec['pin'],
+        bodies[key]={**atlas(tiles),'attach':sockets,'rows':rows,'headRefs':head_refs,'pin':rec['pin'],
                      'colors':palette['colors'],'dyes':palette['variants']}
     bank=room.with_name('seated-hair-bank-v2.js')
     bank.write_text('globalThis.tavernSeatedHairBank='+json.dumps({'heads':heads,'bodies':bodies},
                     separators=(',',':'))+';\n',encoding='utf8',newline='\n')
-    print(f'{len(bodies)} exact bodies, {len(heads)} indexed styles × 9 palettes, 24 frames each; {bank.stat().st_size} bytes')
+    print(f'{len(bodies)} exact bodies, {len(heads)} indexed styles × 9 palettes, {len(pose_slots)} source pose slots each; {bank.stat().st_size} bytes')
 
 if __name__=='__main__':
     ap=argparse.ArgumentParser(description=__doc__)

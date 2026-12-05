@@ -1,4 +1,4 @@
-// Exact sit-only sprites. Only fixed data URLs from the checked-in bank enter
+// Exact seated, idle, and walking sprites. Only fixed data URLs from the checked-in bank enter
 // this renderer; a character's selections never become network requests.
 (() => {
  const bank=globalThis.tavernSeatedHairBank;
@@ -38,7 +38,8 @@
    }
    ctx.putImageData(bitmap,bl,bt);
   }
-  const [hx,hy,hw,hh,hl,ht]=head.tiles[i],[ax,ay]=body.attach[i],[dx,dy]=head.attach[i];
+  const index=body.headRefs?.[i]??i;
+  const [hx,hy,hw,hh,hl,ht]=head.tiles[index],[ax,ay]=body.attach[i],[dx,dy]=head.attach[index];
   const headTile=document.createElement('canvas');headTile.width=hw;headTile.height=hh;
   const layer=headTile.getContext('2d',{willReadFrequently:true});
   layer.drawImage(h,hx,hy,hw,hh,0,0,hw,hh);
