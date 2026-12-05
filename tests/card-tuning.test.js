@@ -76,7 +76,7 @@ test('97 new cards drop from placed species with distinct native art IDs', () =>
   assert.equal(new Set(ids.map(id=>CARDS[id].roId)).size,97);
   for(const id of ids) {
     assert.ok(PLACED_CARDS.includes(id),id);
-    assert.equal(encounterCardRate(),.02,id);
+    assert.equal(encounterCardRate(),.001,id);
     if(FIELD_CARD_SOURCES[id]) assert.equal(FIELD_CARD_SOURCES[id].roId,CARDS[id].roId,id);
     assert.ok(CARD_SIGNATURES[id],id);
     assert.match(CARDS[id].description,/once per adventurer/);
@@ -92,8 +92,8 @@ test('new cards apply meaningful bonuses once across modern and legacy cards',()
   assert.ok(Math.abs(stats({...c,card:'poporing'}).regen-base.regen-.08)<1e-10);
 });
 test('a card-specific roll stays repeatable and finds rare drops without changing save RNG state',()=>{
-  const count=Array.from({length:20000},(_,i)=>fieldCardDropRoll(2585165764,'m'+(i+1))).filter(v=>v<.02).length;
-  assert.ok(count>=320&&count<=480,count);
+  const count=Array.from({length:200000},(_,i)=>fieldCardDropRoll(2585165764,'m'+(i+1))).filter(v=>v<encounterCardRate()).length;
+  assert.ok(count>=150&&count<=250,count);
   assert.equal(fieldCardDropRoll(42,'m17'),fieldCardDropRoll(42,'m17'));
 });
 
@@ -108,7 +108,7 @@ test('variant mobs share their native item rather than increasing card counts',(
 });
 
 test('approved card rates follow encounter class, with MVP and miniboss taking precedence',()=>{
-  assert.equal(encounterCardRate(),.02);
+  assert.equal(encounterCardRate(),.001);
   assert.equal(encounterCardRate({isElite:true}),.015);
   assert.equal(encounterCardRate({isMiniBoss:true,isElite:true}),.01);
   assert.equal(encounterCardRate({isFieldMvp:true,isElite:true}),.01);
