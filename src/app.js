@@ -1,5 +1,6 @@
 import { statAllocationReview } from './stat-allocation-review.js';
 import {bulkGearProtection, equippedGearIds, gearSaleLocked, quoteBulkGearSale} from './trade-in.js';
+import {cardForMonster,encounterCardRate} from './field-card-expansion.js';
 import {learnedBuildPreset} from './build-guides.js';
 import {characterGearSlots,hasDaggerOffhandSlot,OFFHAND_DAGGER_SLOT,OFFHAND_DAGGER_LABEL,isDaggerGear,gearItemFor} from './data.js';
 import {wardrobeMarkup,mountWardrobe} from './wardrobe-ui.js';
@@ -15,7 +16,7 @@ import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watc
 import {createOverflowSaveStore} from './browser-overflow-save.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
 import { autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
-import {codexIndexMarkup, mountCodexIndex} from './codex-index.js';
+import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { petName, petSanctuaryMarkup } from './pets-ui.js';
@@ -1218,11 +1219,13 @@ function collectionBook(opts) {
   const records = state.collection;
   const modeSwitch = `<div class="codex-mode-switch" role="group" aria-label="Codex view">
     <button type="button" data-codex-mode="discover" aria-pressed="${codexMode==='discover'}">Discover</button>
-    <button type="button" data-codex-mode="index" aria-pressed="${codexMode==='index'}">Index</button></div>`;
+    <button type="button" data-codex-mode="index" aria-pressed="${codexMode==='index'}">Index</button>
+    <button type="button" data-codex-mode="caps" aria-pressed="${codexMode==='caps'}">Stacking &amp; Caps</button></div>`;
   const showCodex = content => showModal('Collection book', `<div class="codex-shell">
     <div class="hub-lead-banner"><p>Discoveries record your adventures. Use the Index to look up any item or card without unlocking it.</p></div>
     ${modeSwitch}<div class="codex-view">${content}</div>
   </div>`, 'GUILD CODEX', {hub:'book'});
+  if (codexMode === 'caps') { showCodex(stackingCapsMarkup()); return; }
   if (codexMode === 'index') {
     showCodex(codexIndexMarkup(records,codexIndexView));
     mountCodexIndex($('codex-index'), records, codexIndexView);
@@ -1997,6 +2000,7 @@ function workspaceStats(c) {
     </div>
     <div class="workspace-meter-list ro-substats-grid">${subStats.map(([label, value]) => `<div><small>${esc(label)}</small><strong>${esc(value)}</strong></div>`).join('')}</div>
     <p class="tiny muted">${esc(castInfo.detail)}</p>
+    ${bossCardDamageMarkup(after.ordinary)}
     ${canTrain ? '' : '<p class="camp-notice">Recover before allocating status points.</p>'}
     ${Object.entries(ATTRIBUTES).map(([id, attr]) => {
       const added = planned[id] || 0;
@@ -2224,7 +2228,7 @@ function attributes() {
   const c = selectedCharacters()[0], draft = {};
   if (!c || selected.size !== 1) return;
   showCharacterModal('stats', c, c.name + '’s attributes', `<p>Base Lv. ${c.level} / ${MAX_BASE_LEVEL} · Renewal status point progression (cap ${BASE_STAT_CAP} base per attribute). Job changes preserve your build.</p>
-    <div id="modal-ro-substats" class="workspace-meter-list ro-substats-grid"></div>
+    <div id="modal-ro-substats" class="workspace-meter-list ro-substats-grid"></div><div id="modal-card-caps"></div>
     <div class="attribute-rows">${Object.entries(ATTRIBUTES).map(([id, stat]) => `<div class="inventory-row ro-stat-row"><div><div class="ro-stat-head"><strong>${id.toUpperCase()} · ${stat.name}</strong><span class="stat-cost-pill" id="stat-cost-${id}"></span></div><p>${esc(stat.effect)}</p></div><div class="stat-stepper"><button data-stat="${id}" data-step="-1" aria-label="Decrease ${stat.name}">−</button><output id="stat-${id}"></output><button data-stat="${id}" data-step="1" aria-label="Increase ${stat.name}">+</button><button data-stat="${id}" data-step="5" class="step-five" aria-label="Quick-step ${stat.name} +5">+5</button></div></div>`).join('')}</div>
     <p id="stat-preview" aria-live="polite"></p><div class="modal-footer"><strong id="stat-remaining"></strong><button id="train-stats" class="primary">Train attributes</button></div>${modalError}`, 'CHARACTER BUILD');
   const refresh = () => {
@@ -2232,6 +2236,7 @@ function attributes() {
     for (const [id, amount] of Object.entries(draft)) planned[id] = (planned[id] || 0) + amount;
     const future = { ...c, attributes: planned }, remaining = availablePoints(future), st = stats(future);
     const castInfo = roCastReadout(st);
+    $('modal-card-caps').innerHTML=bossCardDamageMarkup(st.ordinary);
     $('modal-ro-substats').innerHTML = [
       ['HP / SP', `${number(st.hp)} / ${number(st.sp)}`],
       ['ATK', `${st.combatAtk} (base formula ×${st.damageScale})`],
@@ -2531,12 +2536,14 @@ function renderFieldGuideCards() {
   ensureRecords(state);
   const habitats = Object.fromEntries(PLACED_MONSTERS.map(id => [id, Object.values(MAPS).find(map =>
     map.monster === id || map.alternateMonster === id || map.miniBoss === id || map.species?.includes(id) || map.retinue?.includes(id) || map.zones?.some(zone => zone.kind === id))?.id || 'meadow']));
+  const fieldBosses=Object.fromEntries(Object.values(FIELD_MVP_ENCOUNTERS).map(e=>[e.kind,e.mapId]));
+  Object.assign(habitats,fieldBosses);
   const query = guideSearchQuery.trim().toLowerCase();
   const results = Object.entries(habitats).filter(([id, mapId]) => {
     const mob = MONSTERS[id], element = AFFINITIES[id] || 'neutral';
     if (guideElementFilter !== 'all' && element !== guideElementFilter) return false;
     if (query) {
-      const hay = `${mob.name} ${MAPS[mapId].name} ${mob.material || ''} ${CARDS[id]?.name || ''}`.toLowerCase();
+      const hay = `${mob.name} ${MAPS[mapId].name} ${mob.material || ''} ${CARDS[cardForMonster(id)]?.name || ''}`.toLowerCase();
       if (!hay.includes(query)) return false;
     }
     return true;
@@ -2544,11 +2551,12 @@ function renderFieldGuideCards() {
   const cards = results.map(([id, mapId]) => {
     const mob = MONSTERS[id], element = AFFINITIES[id] || 'neutral', weak = Object.values(ELEMENTS).find(e => e.beats === element);
     const elemLabel = ELEMENTS[element]?.name || ELEMENT_NAMES[element] || 'Neutral';
-    const isMvp = MAPS[mapId].boss && MAPS[mapId].monster === id;
+    const isFieldMvp=Object.hasOwn(fieldBosses,id);
+    const isMvp = isFieldMvp || (MAPS[mapId].boss && MAPS[mapId].monster === id);
     const map = MAPS[mapId];
-    const entry = {kind:id,mapId,isMiniBoss:map.miniBoss===id && !map.species?.includes(id)};
+    const entry = {kind:id,mapId,isFieldMvp,isMiniBoss:map.miniBoss===id && !map.species?.includes(id)};
     const matIcon = mob.material ? supplyIconPath(mob.material) : null;
-    const dropCard = PLACED_CARDS.includes(id) ? CARDS[id] : null;
+    const dropId=cardForMonster(id),dropCard = PLACED_CARDS.includes(dropId) ? CARDS[dropId] : null;
     const seen = state.collection?.monsters?.[id] || 0;
     return `<section class="bounty-entry guide-card ${isMvp ? 'is-mvp' : ''}">
       <div class="guide-card-top">
@@ -2572,7 +2580,7 @@ function renderFieldGuideCards() {
       </div>
       <div class="guide-drops">
         <div class="guide-drop-line">${matIcon ? `<img src="${esc(matIcon)}" alt="">` : ''}<span>Material · <strong>${esc(mob.material)}</strong></span></div>
-        ${dropCard ? `<div class="guide-drop-line"><img src="${esc(dropCard.icon)}" alt=""><span>${esc(dropCard.name)} (${esc(dropCard.description)})</span></div>` : ''}
+        ${dropCard ? `<div class="guide-drop-line"><img src="${esc(dropCard.icon)}" alt=""><span>${esc(dropCard.name)}${isMvp?' · '+(encounterCardRate({isFieldMvp,isDedicatedBoss:!isFieldMvp})*100)+'% on eligible defeats':''} (${esc(dropCard.description)})</span></div>` : ''}
       </div>
       <div class="guide-footer">
         <span class="guide-kill-stamp">${seen ? `${number(seen)} defeated` : 'Unrecorded'}</span>
