@@ -7,7 +7,7 @@
 // shortcut when the signed-in account carries the GM flag (users.is_gm in
 // Cloudflare D1, set by an administrator). There is no client-side opt-in.
 import { MAPS, JOBS, MONSTERS, monsterMaxHp, GEAR_ITEMS, ITEMS, CARDS, SKILLS, FX_IDS,
-  ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, EQUIPMENT } from './data.js';
+  ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, EQUIPMENT, jobIsSelectable } from './data.js';
 import { availablePoints, statRaiseCost, log, stats } from './sim.js';
 
 export { MAX_BASE_LEVEL };
@@ -95,6 +95,7 @@ export function restockPotions(s) {
 export function changeJob(s, c, job) {
   if (!Object.hasOwn(JOBS, job)) return 'Unknown class.';
   if (c.job === job) return null;
+  if (!jobIsSelectable(job)) return 'This class is no longer selectable.';
   const previous = c.job;
   c.job = job;
   const cap = JOBS[job]?.jobLevelCap || (job === 'novice' ? 10 : 50);
@@ -315,6 +316,7 @@ const TIER_LABELS = { novice: 'Novice', first: 'First class', second: 'Second cl
 export function jobOptions(selected) {
   const groups = new Map();
   for (const [id, job] of Object.entries(JOBS)) {
+    if (!jobIsSelectable(id)) continue;
     const group = job.tier || 'other';
     if (!groups.has(group)) groups.set(group, []);
     groups.get(group).push([id, job.name]);

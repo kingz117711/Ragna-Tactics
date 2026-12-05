@@ -98,3 +98,16 @@ test('merchant sell ceiling is inclusive at exactly Lv. 80 and rejects imported 
   }
   assert.equal(s.inventory.zeny,balance);
 });
+
+test('retired jobs are not offered for new selections and old characters still load',async()=>{
+ const {jobChoices}=await import('../src/data.js');
+ const {jobOptions}=await import('../src/gm.js');
+ const s=createGame(127), c=s.characters[0];
+ assert.ok(!jobChoices('novice').some(([id])=>id==='doram'));
+ assert.deepEqual(jobChoices('doram'),[]);
+ assert.doesNotMatch(jobOptions('novice'),/value="(?:doram|spiritHandler)"/);
+ assert.match(command(s,{type:'gm',action:'change-job',job:'doram',ids:[c.id]}),/no longer selectable/);
+ c.job='doram';
+ assert.equal(decodeSave(encodeSave(s)).state.characters[0].job,'doram');
+ assert.ok(Object.keys(PROGRESSION_WEAPONS).every(id=>!id.includes('healingtail')&&!id.includes('_paw_')));
+});

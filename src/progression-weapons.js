@@ -1,5 +1,5 @@
-// Ragna Tactics-original merchant progression, not imported RO item statistics.
-// Each family uses stable save keys and advances without a drop, MVP, or refine gate.
+// Ragna Tactics-original equipment progression, not imported RO item statistics.
+// Each family uses stable save keys. Late tiers are found in combat.
 const STAGES = [
   {level:90, name:'Vanguard', price:9000, bonus:4},
   {level:115, name:'Veteran', price:17000, bonus:6},
@@ -33,14 +33,12 @@ const families = {
   gatling: ['Rotary Gun','Gatling Gun',['gunslinger'],13182,8,[197,235,273],null,1,b=>({dex:b,agi:b})],
   grenade: ['Bombard Launcher','Grenade Launcher',['gunslinger'],13183,8,[209,250,291],null,1,b=>({dex:b,sp:b*6})],
   huuma: ['Storm Huuma','Huuma Shuriken',['ninja'],650017,1,[183,222,262],[200,237,275],2,b=>({dex:b,agi:b})],
-  paw: ['Briar Foxtail','Rod',['doram'],1699,1,[234,278,322],[174,207,239],1,b=>({str:b,agi:b})],
-  healingtail: ['Bloom Foxtail','Rod',['doram'],26101,1,[151,178,205],[250,294,337],2,b=>({int:b,sp:b*9})],
 };
 const weights = {
   sword:900,greatsword:1600,spear:1500,dagger:500,spellblade:500,katar:1200,bow:900,
   lute:500,whip:300,rod:400,staff:1100,grimoire:600,starbook:600,mace:1000,
   hybridmace:850,knuckle:650,axe:2200,cartaxe:1000,revolver:450,rifle:850,shotgun:1100,
-  gatling:1400,grenade:1300,huuma:1000,paw:500,healingtail:450,
+  gatling:1400,grenade:1300,huuma:1000,
 };
 const ladders = Object.entries(families).flatMap(([family,p]) => {
   const [label,kind,classes,icon,range,atk,matk,slots,bonus] = p;
@@ -65,7 +63,7 @@ const bridge = [
   ['revolver',35,92,0,1900], ['rifle',45,114,0,2650],
   ['shotgun',45,122,0,2650], ['gatling',10,46,0,650],
   ['gatling',45,116,0,2650], ['grenade',10,55,0,650],
-  ['grenade',45,128,0,2800], ['paw',1,24,22,400], ['healingtail',25,65,110,1450],
+  ['grenade',45,128,0,2800],
   ['huuma',25,78,90,1600], ['starbook',30,97,0,1550],
   ['starbook',60,140,0,4200], ['grimoire',60,121,165,4200],
   ['spellblade',55,117,126,4200], ['cartaxe',55,166,0,4100],
@@ -107,7 +105,5 @@ export const PROGRESSION_WEAPON_PRESET_FAMILIES = Object.fromEntries(Object.entr
   gatling:'gunslinger-gatling',
   grenade:'gunslinger-grenade',
   huuma:'ninja-physical ninja-shuriken kagerou-blade oboro-blade',
-  paw:'doram-paw',
-  healingtail:'doram-heal',
   unarmed:'taekwon-kick tk-kicks tk-spin',
 }).flatMap(([family,ids])=>ids.split(' ').map(id=>[id,family])));

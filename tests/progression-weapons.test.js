@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {JOBS,classBuilds,gearIconPath,GEAR_ITEMS,GEAR_SHOP,SKILLS,jobChoices} from '../src/data.js';
+import {JOBS,classBuilds,gearIconPath,GEAR_ITEMS,GEAR_SHOP,SKILLS,jobChoices,jobIsSelectable} from '../src/data.js';
 import {addGearToBag,canEquipGear,command,createGame,shopPrice,stats} from '../src/sim.js';
 import {Sprites,attackRoute,weaponFamily} from '../src/sprites.js';
 import {buildsFor,buildCards} from '../src/skills-ui.js';
@@ -22,7 +22,7 @@ const buy = (s,c,item) => command(s,{type:'gear-buy',id:c.id,item});
 const equip = (s,c,item) => command(s,{type:'gear-equip',ids:[c.id],slot:'weapon',item});
 
 test('every reachable weapon-using preset can loot and equip its intended weapon at each late tier',()=>{
-  assert.equal(reachable.size,Object.keys(JOBS).length);
+  assert.equal(reachable.size,Object.keys(JOBS).filter(jobIsSelectable).length);
   let count=0, fists=0;
   for(const job of reachable) for(const preset of (classBuilds(job).length?classBuilds(job):[{id:job}])) {
     const family=PRESETS[preset.id];
@@ -49,7 +49,7 @@ test('every reachable weapon-using preset can loot and equip its intended weapon
 });
 
 test('new weapons use real client icons with consistent affordability and upgrade steps',()=>{
-  assert.equal(Object.keys(PROGRESSION_WEAPONS).length,106);
+  assert.equal(Object.keys(PROGRESSION_WEAPONS).length,98);
   for(const [id,item] of Object.entries(PROGRESSION_WEAPONS)){
     assert.equal(GEAR_SHOP.includes(id),item.equipLevel<=80);
     const icon=gearIconPath(item);

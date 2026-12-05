@@ -320,8 +320,10 @@ export function jobLineage(job) {
   }
   return ['Novice', ...path];
 }
+// Preserve definitions for existing character saves without offering retired job lines.
+export const jobIsSelectable = job => Object.hasOwn(JOBS,job) && JOBS[job].family !== 'doram';
 export function jobChoices(job) {
-  return Object.entries(JOBS).filter(([id, data]) => id !== 'novice' && (data.parent || 'novice') === job);
+  return Object.entries(JOBS).filter(([id, data]) => id !== 'novice' && jobIsSelectable(id) && (data.parent || 'novice') === job);
 }
 export const FORGE = {
   frontier_emblem: { zeny:0, materials:{ Jellopy:28800, Resin:33600, 'Rotten Bandage':25000 } },
