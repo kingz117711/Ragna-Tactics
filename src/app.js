@@ -56,6 +56,9 @@ const duration = seconds => seconds >= 3600 ? `${(seconds / 3600).toFixed(1)}h` 
 let state, renderer, sprites, ready = false, writable = false, settling = false, selected = new Set(['c1', 'c2']);
 let mapTransition = null;
 let releaseSaving = false, stopReleasePrompt = () => {}, leaveSaving = false, exitSyncAttempt = null;
+let cloudResolution=null;
+const supportsSaveCheckpoint=profile=>profile?.saveCheckpointProtocol===1||profile?.saveConflictGuard===true;
+const cloudReviewFetch=(url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(12000)});
 const LEAVE_NOTICE_KEY = 'ragna-tactics:leave-notice';
 let cloudOnlyAckRevision = -1, localSaveFailure = 'local-failed';
 let hovered = null, orderMode = null, coachDismissed = false, saveError = false, hiddenAt = null;
@@ -279,7 +282,8 @@ function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) 
 }
 function error(message) { const el = $('modal-error'); if (modal.open && el) el.textContent = message; else toast(message); }
 function closeModal() {
-  if(leaveSaving&&modal.dataset.page==='leave')return;
+  if((leaveSaving&&modal.dataset.page==='leave')||cloudResolution?.busy)return;
+  if(cloudResolution&&modal.dataset.page==='cloud-resolution'){cloudResolution=null;releaseSaving=false;}
   tradeConfirmUid = ''; forgeResult = null; stopForgeCue();
   if (!modal.open || modal.classList.contains('is-closing')) return;
   const opener=modalOpener, openerId=opener?.id;
@@ -2993,11 +2997,134 @@ function showLeaveDialog(result=null) {
     <div class="modal-footer">
       <button type="button" data-modal-action="leave-cancel">Keep playing</button>
       ${failed?'<button type="button" data-modal-action="export">Download backup</button>':''}
+      ${result?.reason==='conflict'?'<button type="button" data-modal-action="cloud-review">Compare cloud and device saves</button>':''}
       ${failed?(result.localSaved?'<button type="button" data-modal-action="leave-device">Use device save &amp; leave</button>':'<button type="button" data-modal-action="leave-anyway">Leave anyway</button>'):''}
       <button class="primary" type="button" data-modal-action="leave-confirm">${failed?'Retry save &amp; leave':'Save &amp; leave'}</button>
     </div>`,'EXPEDITION CAMP');
   modal.dataset.page='leave';
   modal.querySelector('[data-modal-action="leave-cancel"]')?.focus({preventScroll:true});
+}
+function saveReviewSummary(label,checkpoint){
+  const data=checkpoint.state;
+  const roster=data.characters.map(c=>`${esc(c.name)} (Lv. ${c.level})`).join(', ');
+  const detail=[`${Number(data.inventory.gearItems?.length??0).toLocaleString()} gear items`,
+    `${Number(data.inventory.zeny??0).toLocaleString()} Zeny`,`${Number(data.milestones?.enemiesDefeated??0).toLocaleString()} defeats`].join(' · ');
+  return `<section class="milestone-note"><h3>${label}</h3><p>${esc(new Date(checkpoint.savedAt).toLocaleString())}</p><p>${roster}</p><p>${esc(detail)}</p></section>`;
+}
+function renderCloudReview(review,message=''){
+  const have=Boolean(review.remote);
+  showModal('Cloud and device saves differ',`
+    <p id="save-resolution-status" role="status">${esc(message||'Choose only if the device copy is the progress you want in the cloud.')}</p>
+    ${have?saveReviewSummary('This device',review.device)+saveReviewSummary('Currently in the cloud',review.remote):''}
+    ${have?'<p>Saving this device to the cloud replaces the cloud copy. The game keeps a backup of both on this browser before writing. You can also download the existing cloud copy.</p>':''}
+    <div class="modal-footer"><button type="button" data-modal-action="cloud-review-back">Keep both for now</button>
+    ${have?'<button type="button" data-modal-action="cloud-review-export">Download cloud copy</button><button type="button" class="primary" data-modal-action="cloud-review-confirm">Save this device to cloud</button>':''}
+    </div>`,'CLOUD SAVE');
+  modal.dataset.page='cloud-resolution';
+  modal.querySelector('[data-modal-action="cloud-review-back"]')?.focus({preventScroll:true});
+}
+function closeCloudReview(){
+  if(cloudResolution?.busy)return;
+  cloudResolution=null;releaseSaving=false;
+  showLeaveDialog({reason:'conflict',localSaved:durableOnDevice()});
+}
+async function openCloudReview(){
+  if(releaseSaving||!canSaveRelease()||!hasCloudProgress()||cloudSyncing||exitSyncAttempt){toast('Wait for the current save or catch-up to finish, then compare.');return;}
+  const session=currentSession, key=currentKeys, api=getApiBase();
+  releaseSaving=true;
+  const review={session,key,busy:false};
+  cloudResolution=review;
+  renderCloudReview(review,'Checking the cloud copy…');
+  try {
+    review.rawDevice=encodeSave(state,hiddenAt??Date.now());
+    review.device=decodeSave(review.rawDevice);
+    const profile=await cloudMe(api,session.token,cloudReviewFetch);
+    if(cloudResolution!==review||session!==currentSession||key!==currentKeys)return;
+    if(profile?.username?.toLowerCase()!==session.profileId||!supportsSaveCheckpoint(profile))
+      throw new Error('The secure cloud-save check is unavailable. Neither save was changed.');
+    const result=await cloudGetSave(api,session.token,session.slot,cloudReviewFetch,{checkpoint:true});
+    if(cloudResolution!==review||session!==currentSession||key!==currentKeys)return;
+    if(!Number.isSafeInteger(result?.checkpoint)||result.checkpoint<=0)
+      throw new Error('Could not verify the current cloud save. Neither save was changed.');
+    review.rawRemote=JSON.stringify(result.envelope);
+    review.remote=decodeSave(review.rawRemote);
+    review.checkpoint=result.checkpoint;
+    review.codec=profile.saveCodec;
+    renderCloudReview(review);
+  } catch(error){
+    if(cloudResolution===review)renderCloudReview(review,error?.status?'Could not read the cloud save. Neither copy was changed.':error.message);
+  }
+}
+async function commitCloudReview(){
+  const review=cloudResolution;
+  if(!review?.remote||review.busy||review.session!==currentSession||review.key!==currentKeys||!writable)return;
+  review.busy=true;
+  modal.setAttribute('aria-busy','true');
+  modal.querySelectorAll('button').forEach(button=>{button.disabled=true;});
+  $('save-resolution-status').textContent='Keeping both copies before updating the cloud…';
+  let attempted=false, complete=false, latest=false;
+  try{
+    // Archive both exact pre-resolution snapshots in dedicated device rows.
+    // Do not issue a PUT unless both strict IDB transactions completed.
+    const archived=await waitForExitStep(async()=>{
+      await Promise.all([
+        overflowSaves.put(review.key.saveKey+':before-cloud-resolution',review.rawDevice,{held:false}),
+        overflowSaves.put(review.key.saveKey+':before-cloud-' + review.checkpoint,review.rawRemote,{held:false}),
+      ]);
+      return true;
+    },5000);
+    if(archived!==true)throw new Error('Could not save both backups.');
+    if(cloudResolution!==review||review.session!==currentSession||review.key!==currentKeys||
+       savedProgressKey(state)!==savedProgressKey(review.device.state)){
+      throw new Error('Device progress changed. Compare again before replacing the cloud.');
+    }
+    const api=getApiBase(), session=review.session;
+    const envelope=JSON.parse(review.rawDevice);
+    envelope.savedAt=Date.now();
+    $('save-resolution-status').textContent='Updating the cloud copy…';
+    noteCloudProgress();
+    const coveredProgress=cloudSaveGuard.revision;
+    attempted=true;
+    const ack=await cloudPutSave(api,session.token,session.slot,envelope,cloudReviewFetch,{codec:review.codec,expectedCheckpoint:review.checkpoint});
+    if(ack?.ok!==true||ack.savedAt!==envelope.savedAt||!Number.isSafeInteger(ack.checkpoint)||ack.checkpoint<=review.checkpoint){
+      throw new Error('Cloud confirmation was incomplete. Compare again before trying another write.');
+    }
+    const saved=await cloudGetSave(api,session.token,session.slot,cloudReviewFetch,{checkpoint:true});
+    const verified=decodeSave(JSON.stringify(saved.envelope));
+    if(saved.checkpoint!==ack.checkpoint||verified.savedAt!==envelope.savedAt||
+       savedProgressKey(verified.state)!==savedProgressKey(review.device.state))
+      throw new Error('Could not verify that version in the cloud. Compare again before trying another write.');
+    if(cloudResolution!==review||session!==currentSession||review.key!==currentKeys)return;
+    noteCloudProgress();
+    cloudConflict=false;cloudConflictGuard=true;cloudToken=saved.checkpoint;cloudWriteAllowed=true;
+    negotiatedSaveCodec=review.codec??null;
+    rememberCloudCheckpoint(savedDevice,currentKeys,cloudToken);
+    latest=savedProgressKey(state)===savedProgressKey(review.device.state);
+    cloudSaveGuard.confirm(coveredProgress);
+    if(latest){
+      checkpointRevision++;checkpointProgress=cloudSaveGuard.revision;
+      cloudCheckpointRevision=checkpointRevision;cloudOnlyAckRevision=checkpointRevision;
+      clearUnconfirmedExit(savedDevice,currentKeys);
+    }else{
+      cloudCheckpointRevision=-1;cloudOnlyAckRevision=-1;
+    }
+    $('save-status').textContent=latest?'Cloud save confirmed':'Cloud copy updated · newer progress pending';
+    complete=true;
+  }catch(error){
+    if(cloudResolution===review){
+      // A failed/uncertain request cannot be replayed from the old review.
+      // Reopen it to compare a fresh server version.
+      review.remote=null;
+      renderCloudReview(review,error?.status===409
+        ? 'The cloud save changed while you reviewed it. Neither of these copies was overwritten. Close this panel and compare again.'
+        : attempted?'The cloud write could not be verified. Both device backups are kept. Close this panel and compare again.'
+          :'Could not keep both device backups. The cloud copy was not replaced.');
+    }
+  }finally{
+    review.busy=false;modal.removeAttribute('aria-busy');
+    $('modal-close').disabled=false;
+    if(complete){cloudResolution=null;releaseSaving=false;closeModal();toast(latest?'Cloud save updated and verified.':'Cloud save updated. Newer progress still needs to sync.');}
+  }
 }
 async function finishLeave({confirmed,localSaved}) {
   const session=currentSession;
@@ -3756,6 +3883,13 @@ document.addEventListener('click', event => {
   if (modalAction === 'leave-cancel') { closeModal(); return; }
   if (modalAction === 'leave-confirm' || modalAction === 'leave-anyway') { void leaveGame(modalAction==='leave-anyway'); return; }
   if (modalAction === 'leave-device') { void leaveGame(false,true); return; }
+  if (modalAction === 'cloud-review') { void openCloudReview(); return; }
+  if (modalAction === 'cloud-review-back') { closeCloudReview(); return; }
+  if (modalAction === 'cloud-review-confirm') { void commitCloudReview(); return; }
+  if (modalAction === 'cloud-review-export') {
+    if(cloudResolution?.rawRemote)download(cloudResolution.rawRemote,'ragna-tactics-previous-cloud.json');
+    return;
+  }
   if (modalAction === 'gm') { closeModal(); if (!gmEnabled) toggleGm(true); openGmConsole(); }
   if (modalAction === 'reset-chat') {
     try { localStorage.removeItem(CHAT_UI_KEY); } catch { /* non-critical */ }
@@ -4280,7 +4414,7 @@ async function tryConfirmCloudAfterReconnect(verifiedMemorySnapshot=null) {
   const [listing,profile]=await Promise.all([cloudListSaves(api,session.token),cloudMe(api,session.token)]);
   if(session!==currentSession||keys!==currentKeys||profile?.username?.toLowerCase()!==session.profileId
     ||(session.slot!==1&&profile.singlePlayer)||!listing?.saves||typeof listing.saves!=='object'||Array.isArray(listing.saves))return false;
-  const guarded=profile.saveConflictGuard===true;
+  const guarded=supportsSaveCheckpoint(profile);
   const remote=listing.saves[session.slot]
     ? await cloudGetSave(api,session.token,session.slot,undefined,{checkpoint:guarded})
     : null;
@@ -4448,7 +4582,7 @@ async function enterGame(session) {
         : named;
       currentSession = {...session, accountRealm, slot:chosen.slot, isGm:player?.isGm===true};
       negotiatedSaveCodec = player?.saveCodec ?? null;
-      cloudConflictGuard = player?.saveConflictGuard===true;
+      cloudConflictGuard = supportsSaveCheckpoint(player);
       liveWorldChat = player?.worldChat === true;
       socialCapabilities = {accountGuilds:player?.accountGuilds===true,accountSocial:player?.accountSocial===true};
       currentKeys = chosen.keys;

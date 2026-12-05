@@ -122,7 +122,7 @@ test('CORS reflects allowed origins and defaults to *', () => {
 
 test('register, login, me, and save round-trip through the Worker', async () => {
   const db = memoryDb();
-  assert.deepEqual(await (await call(db, 'GET', '/health')).json(), { ok: true });
+  assert.deepEqual(await (await call(db, 'GET', '/health')).json(), { ok: true, saveCheckpointProtocol:1 });
 
   const registered = await call(db, 'POST', '/auth/register', { body: { username: 'Aren_1', password: 'secret123', email: 'Test+tag@Example.ORG ' } });
   assert.equal(registered.status, 201);
@@ -142,7 +142,7 @@ test('register, login, me, and save round-trip through the Worker', async () => 
   assert.equal(signedIn.username, 'Aren_1');
   assert.equal('email' in signedIn, false);
 
-  assert.deepEqual(await (await call(db, 'GET', '/auth/me', { token })).json(), { ...profile, singlePlayer: true });
+  assert.deepEqual(await (await call(db, 'GET', '/auth/me', { token })).json(), { ...profile, singlePlayer: true, saveCheckpointProtocol:1 });
   assert.equal((await call(db, 'GET', '/auth/me')).status, 401);
 
   const envelope = { format: 'ragna-tactics', version: 1, savedAt: 12345, state: { seed: 1 } };
@@ -250,7 +250,7 @@ test('additive SQLite migration is idempotent and leaves existing account, token
   sqlite.exec(load('registration.sql'));
   sqlite.exec(load('registration.sql'));
   const legacy = await call(db, 'GET', '/auth/me', { token: 'old-token' });
-  assert.deepEqual(await legacy.json(), { username: 'Aren', isGm: true });
+  assert.deepEqual(await legacy.json(), { username: 'Aren', isGm: true, saveCheckpointProtocol:1 });
   const preserved = await call(db, 'GET', '/saves/3', { token: 'old-token' });
   assert.deepEqual((await preserved.json()).envelope, envelope);
 
@@ -414,4 +414,41 @@ test('delayed cloud snapshot cannot override another device even with a later cl
   assert.equal(current.checkpoint,winning.checkpoint);
   assert.equal(current.envelope.state.seed,2);
   assert.equal((await send(106,4,current.checkpoint)).status,200);
+});
+
+test('opt-in cloud comparison is conditional without requiring the legacy global guard', async () => {
+  const {DatabaseSync}=await import('node:sqlite');
+  const sqlite=new DatabaseSync(':memory:');
+  try{
+    sqlite.exec(readFileSync(new URL('../cloudflare/schema.sql',import.meta.url),'utf8'));
+    sqlite.exec(readFileSync(new URL('../cloudflare/registration.sql',import.meta.url),'utf8'));
+    sqlite.prepare('INSERT INTO users (id,username,password_hash,salt,is_gm,created_at) VALUES (1,?,?,?,0,0)').run('FixturePlayer','unused','unused');
+    const token='fixture-opt-in';
+    sqlite.prepare('INSERT INTO sessions (token,user_id,created_at,expires_at) VALUES (?,1,0,?)').run(token,Date.now()+60000);
+    const db={prepare:sql=>({bind:(...args)=>({
+      first:()=>sqlite.prepare(sql).get(...args),
+      all:()=>({results:sqlite.prepare(sql).all(...args)}),
+      run:()=>sqlite.prepare(sql).run(...args),
+    })})};
+    const payload=(savedAt,seed)=>({format:'ragna-tactics',version:1,savedAt,state:{seed}});
+    const put=(envelope,condition)=>call(db,'PUT','/saves/1',{token,body:{envelope,...condition}});
+    const read=()=>call(db,'GET','/saves/1?checkpoint=1',{token}).then(r=>r.json());
+    const profile=await (await call(db,'GET','/auth/me',{token})).json();
+    assert.equal(profile.saveCheckpointProtocol,1);
+    assert.equal(profile.saveConflictGuard,undefined);
+    assert.equal((await put(payload(200,1))).status,200,'old client still writes');
+    const original=await read();
+    // Another client writes in the same or a later millisecond. The SQL version
+    // must always advance, regardless of the client-supplied save timestamp.
+    assert.equal((await put(payload(199,2))).status,200);
+    const newest=await read();
+    assert.ok(newest.checkpoint>original.checkpoint);
+    assert.equal((await put(payload(300,3),{expectedCheckpoint:original.checkpoint})).status,409);
+    assert.equal((await read()).envelope.state.seed,2);
+    const result=await put(payload(301,4),{expectedCheckpoint:newest.checkpoint});
+    assert.equal(result.status,200);
+    const ack=await result.json();
+    assert.equal((await read()).checkpoint,ack.checkpoint);
+    assert.equal((await read()).envelope.state.seed,4);
+  } finally {sqlite.close();}
 });
