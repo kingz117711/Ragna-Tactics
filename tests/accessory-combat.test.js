@@ -12,7 +12,8 @@ function campFixture(job,skill,pair,{armor=false}={}) {
   const keys=[`progression_140_${pair}_ring`,`progression_140_${pair}_pendant`];
   if(armor)for(const slot of ['armor','garment','footwear'])keys.push(`progression_140_critical_${slot}`);
   for(const [i,key] of keys.entries()){
-    assert.equal(command(s,{type:'gear-buy',item:key}),null);
+    // Model a previously looted piece; the Merchant no longer sells high-level gear.
+    s.inventory.gearItems.push({uid:`g${s.nextId++}`,itemId:key,refine:0,affixes:[],cards:[]});
     // Put the ring in slot II to exercise the interchangeable slots.
     const slot=i===0?'accessory2':i===1?'accessory1':GEAR_ITEMS[key].slot;
     assert.equal(command(s,{type:'gear-equip',item:key,slot,ids:[c.id]}),null);

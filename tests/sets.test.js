@@ -108,7 +108,7 @@ test('set pieces are farmed: the merchant refuses them and the bag equips them',
   s.inventory.zeny = 1_000_000;
   for (const roId of set.items) {
     const key = pieceKey(roId);
-    assert.match(command(s, { type: 'gear-buy', item: key, id: c.id }), /merchant/, `merchant refuses ${key}`);
+    assert.match(command(s, { type: 'gear-buy', item: key, id: c.id }), /merchant|drops in combat/, `merchant refuses ${key}`);
   }
   // Pieces arrive from the field as drops; equipping them goes through the command boundary.
   for (const roId of set.items) addGearToBag(s, pieceKey(roId));
@@ -132,10 +132,10 @@ test('set pieces are farmed: the merchant refuses them and the bag equips them',
 test('legacy merchant stock stops at Base Lv. 80 and excludes imported set pieces', () => {
   const pieces = new Set(GEAR_SETS.flatMap(set => set.items.map(roId => pieceKey(roId))));
   for (const key of GEAR_SHOP) {
-    assert.ok(GEAR_ITEMS[key].progressionPrice > 0 || (GEAR_ITEMS[key].equipLevel || 0) <= 80, `${key} is at most Base Lv. 80`);
+    assert.ok((GEAR_ITEMS[key].equipLevel || 0) <= 80, `${key} is at most Base Lv. 80`);
     assert.ok(!pieces.has(key), `${key} is a set piece, which is farmed`);
   }
   const s = createGame(20261128);
   s.characters[0].level = 99; s.inventory.zeny = 1_000_000;
-  assert.match(command(s, { type: 'gear-buy', item: 'sleipnir_2410', id: 'c1' }), /merchant/, 'Sleipnir (Lv. 94) is farmed');
+  assert.match(command(s, { type: 'gear-buy', item: 'sleipnir_2410', id: 'c1' }), /drops in combat/, 'Sleipnir (Lv. 94) is farmed');
 });

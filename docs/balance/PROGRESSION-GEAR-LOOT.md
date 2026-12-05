@@ -15,10 +15,10 @@ party begin hunting a tier just before its equipment requirement.
 | Defeat | Chance at one progression item |
 | --- | ---: |
 | Normal enemy | 0.1% |
-| Elite | 14% |
-| Field miniboss | 30% |
+| Elite | 5% |
+| Field miniboss | 7% |
 | Eligible first boss clear | 100% |
-| Eligible repeat boss clear | 45% |
+| Eligible repeat boss clear | 12% |
 
 Boss means an eligible Field MVP payout or a dedicated expedition boss, not
 its normal adds. Lower level bosses use their existing loot only. Awarding

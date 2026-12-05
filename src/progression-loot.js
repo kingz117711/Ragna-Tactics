@@ -4,7 +4,7 @@ import {PROGRESSION_ARMOR_ITEMS} from './progression-sets.js';
 import {PROGRESSION_WEAPONS} from './progression-weapons.js';
 
 export const MERCHANT_EQUIP_MAX=80;
-export const PROGRESSION_DROP_CHANCE=Object.freeze({normal:.001,elite:.14,miniboss:.30,boss:.45});
+export const PROGRESSION_DROP_CHANCE=Object.freeze({normal:.001,elite:.05,miniboss:.07,boss:.12});
 const tiers=[140,115,90];
 const items={...PROGRESSION_ARMOR_ITEMS,...PROGRESSION_WEAPONS};
 const pools=Object.fromEntries(tiers.map(t=>[t,Object.freeze(Object.keys(items).filter(id=>items[id].equipLevel===t))]));

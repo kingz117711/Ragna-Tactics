@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {GEAR_SHOP,GEAR_ITEMS,MAPS,mapLevels} from '../src/data.js';
 import {PROGRESSION_ARMOR_ITEMS} from '../src/progression-sets.js';
 import {PROGRESSION_WEAPONS} from '../src/progression-weapons.js';
-import {progressionLootPool,progressionLootItem} from '../src/progression-loot.js';
+import {PROGRESSION_DROP_CHANCE,progressionLootPool,progressionLootItem} from '../src/progression-loot.js';
 import {command,createGame,createFieldMvpFixture,stats} from '../src/sim.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 
@@ -43,8 +43,11 @@ test('ordinary independent roll is rare and stronger encounters are the dominant
     result[rank]=count;
   }
   assert.ok(result.normal>0&&result.normal<60,JSON.stringify(result));
-  assert.ok(result.elite>2500&&result.elite<3100,JSON.stringify(result));
-  assert.ok(result.boss>result.miniboss&&result.miniboss>result.elite);
+  assert.deepEqual(PROGRESSION_DROP_CHANCE,{normal:.001,elite:.05,miniboss:.07,boss:.12});
+  assert.ok(result.elite>850&&result.elite<1150,JSON.stringify(result));
+  assert.ok(result.miniboss>1240&&result.miniboss<1560,JSON.stringify(result));
+  assert.ok(result.boss>2180&&result.boss<2620,JSON.stringify(result));
+  for(let i=0;i<100;i++)assert.ok(progressionLootItem({rank:'boss',first:true,challenge:135,key:'first'+i,compatible:()=>true,owned:()=>new Set()}));
 });
 test('real late elite defeats award equippable tier gear and preserve it on reload',()=>{
   const s=createGame(123),mapId='biolabs-crucible',c=striker(s,mapId);
