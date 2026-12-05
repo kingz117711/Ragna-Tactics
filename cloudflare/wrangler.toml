@@ -1,8 +1,9 @@
 # Ragna Tactics — Cloudflare Worker (accounts + cloud saves)
 # Docs: docs/CLOUDFLARE.md
 name = "ragna-tactics-api"
-main = "worker.js"
+main = "entry.js"
 compatibility_date = "2026-01-01"
+keep_vars = true
 
 # One-time setup:
 #   wrangler d1 create ragna-tactics-db
@@ -19,3 +20,6 @@ database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
 # Leave empty to allow any origin (fine for a single-player game;
 # tighten this to your Pages domain once you know it).
 ALLOWED_ORIGINS = ""
+
+[triggers]
+crons = ["* * * * *"]

@@ -305,7 +305,7 @@ export default {
         const user = await userForToken(db, bearerToken(request));
         if (!user) return json({ error: 'Not signed in.' }, 401, headers);
         const singlePlayer = await isSingleSaveAccount(db, user.id);
-        return json({ username: user.username, isGm: user.isGm === 1, ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}),
+        return json({ username: user.username, isGm: user.isGm === 1, ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
           ...(guildPilotAccess(env,user).allowed ? {accountGuilds:true} : {}),
           ...(accountSocialAllowed(env,user) ? {accountSocial:true} : {}),
         }, 200, {...headers,'Cache-Control':'private, no-store'});
@@ -334,10 +334,10 @@ export default {
           return json({ error: 'New accounts have one guild save.' }, 400, headers);
         }
         if (request.method === 'GET') {
-          const row = await db.prepare('SELECT envelope, saved_at AS savedAt FROM saves WHERE user_id = ? AND slot = ?')
+          const row = await db.prepare('SELECT envelope, saved_at AS savedAt, updated_at AS checkpoint FROM saves WHERE user_id = ? AND slot = ?')
             .bind(user.id, slot).first();
           if (!row) return json({ error: 'No save in that slot.' }, 404, headers);
-          try{return json({ envelope: await readStoredEnvelope(row.envelope), savedAt: row.savedAt }, 200, headers);}
+          try{return json({ envelope: await readStoredEnvelope(row.envelope), savedAt: row.savedAt, ...(env.SAVE_CONFLICT_GUARD === '1' && url.searchParams.get('checkpoint')==='1' ? {checkpoint:row.checkpoint} : {}) }, 200, {...headers,'Cache-Control':'private, no-store'});}
           catch{return json({error:'Could not read this saved game. Your save has not been overwritten.'},500,headers);}
         }
         if (request.method === 'PUT') {
@@ -364,6 +364,20 @@ export default {
           if (bytes > MAX_ENVELOPE_BYTES) return json({ error: 'Save is too large.' }, 413, headers);
           const stored=encoded&&encoded.length<bytes ? encoded : raw;
           const now = Date.now();
+          if(env.SAVE_CONFLICT_GUARD==='1'){
+            if(!input || !Object.hasOwn(input,'expectedCheckpoint'))
+              return json({error:'Reload the game before syncing your cloud save.'},428,headers);
+            const expected=input.expectedCheckpoint;
+            if(expected!==null&&(!Number.isSafeInteger(expected)||expected<=0))return json({error:'Invalid cloud checkpoint.'},400,headers);
+            if(!Number.isSafeInteger(envelope.savedAt)||envelope.savedAt<=0)return json({error:'Invalid save timestamp.'},400,headers);
+            const written=expected===null
+              ? await db.prepare(`INSERT INTO saves (user_id, slot, envelope, saved_at, updated_at) VALUES (?, ?, ?, ?, ?)
+                  ON CONFLICT(user_id, slot) DO NOTHING RETURNING updated_at AS checkpoint`).bind(user.id,slot,stored,envelope.savedAt,now).first()
+              : await db.prepare(`UPDATE saves SET envelope=?, saved_at=?, updated_at=MAX(?,updated_at+1)
+                  WHERE user_id=? AND slot=? AND updated_at=? RETURNING updated_at AS checkpoint`).bind(stored,envelope.savedAt,now,user.id,slot,expected).first();
+            if(!written)return json({error:'Cloud save changed on another device. Your local save is untouched.'},409,headers);
+            return json({ok:true,savedAt:envelope.savedAt,checkpoint:written.checkpoint},200,headers);
+          }
           await db.prepare(
             `INSERT INTO saves (user_id, slot, envelope, saved_at, updated_at) VALUES (?, ?, ?, ?, ?)
              ON CONFLICT(user_id, slot) DO UPDATE SET envelope = excluded.envelope, saved_at = excluded.saved_at, updated_at = excluded.updated_at`

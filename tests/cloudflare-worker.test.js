@@ -17,6 +17,19 @@ function memoryDb() {
   const prepare = sql => ({
     bind: (...args) => ({
       first: async () => {
+        if(sql.includes('INSERT INTO saves')&&sql.includes('RETURNING')){
+          const [userId,slot,envelope,savedAt,updatedAt]=args,key=`${userId}:${slot}`;
+          if(saves.has(key))return null;
+          saves.set(key,{userId,slot,envelope,savedAt,updatedAt});
+          return {checkpoint:updatedAt};
+        }
+        if(sql.includes('UPDATE saves')&&sql.includes('RETURNING')){
+          const [envelope,savedAt,now,userId,slot,expected]=args,key=`${userId}:${slot}`,old=saves.get(key);
+          if(!old||old.updatedAt!==expected)return null;
+          const updatedAt=Math.max(now,old.updatedAt+1);
+          saves.set(key,{userId,slot,envelope,savedAt,updatedAt});
+          return {checkpoint:updatedAt};
+        }
         if (sql.includes('FROM sessions')) {
           const s = sessions.get(args[0]);
           if (!s) return null;
@@ -25,7 +38,7 @@ function memoryDb() {
         }
         if (sql.includes('FROM user_registration')) return registrations.get(args[0]) || null;
         if (sql.includes('FROM users')) return users.get(String(args[0]).toLowerCase()) || null;
-        if (sql.includes('FROM saves')) return saves.get(`${args[0]}:${args[1]}`) || null;
+        if (sql.includes('FROM saves')) { const row=saves.get(`${args[0]}:${args[1]}`);return row?{...row,checkpoint:row.updatedAt}:null; }
         return null;
       },
       all: async () => {
@@ -69,13 +82,13 @@ function memoryDb() {
   return { prepare, batch, _users: users, _saves: saves, _sessions: sessions, _registrations: registrations };
 }
 
-const call = (db, method, path, { body, token, codec, pilot, rollout } = {}) => worker.fetch(
+const call = (db, method, path, { body, token, codec, pilot, rollout, guard } = {}) => worker.fetch(
   new Request(`https://api.test${path}`, {
     method,
     headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   }),
-  { DB: db, ALLOWED_ORIGINS: '', SAVE_COMPRESSION: codec, SAVE_COMPRESSION_PILOT_USER_ID: pilot, SAVE_COMPRESSION_ROLLOUT: rollout },
+  { DB: db, ALLOWED_ORIGINS: '', SAVE_COMPRESSION: codec, SAVE_COMPRESSION_PILOT_USER_ID: pilot, SAVE_COMPRESSION_ROLLOUT: rollout, SAVE_CONFLICT_GUARD:guard },
 );
 
 test('Worker validation matches the client rules', () => {
@@ -382,4 +395,23 @@ test('compression pilot round-trips the existing slot through real SQLite and su
   assert.equal((await (await call(db,'GET','/auth/me',{token,codec,rollout:'public'})).json()).saveCodec,codec);
   assert.equal((await call(db,'PUT','/saves/1',{token,codec,rollout:'public',body:packed})).status,200);
   assert.deepEqual(await (await call(db,'GET','/saves/1',{token})).json(),{envelope:next,savedAt:700});
+});
+
+
+test('delayed cloud snapshot cannot override another device even with a later client time', async () => {
+  const db=memoryDb(),guard='1';
+  const {token}=await (await call(db,'POST','/auth/register',{body:{username:'ConflictTester',password:'secret123',email:'save@example.org'}})).json();
+  const send=(savedAt,seed,expectedCheckpoint)=>call(db,'PUT','/saves/1',{token,guard,body:{envelope:{format:'ragna-tactics',version:1,savedAt,state:{seed}},expectedCheckpoint}});
+  assert.equal((await (await call(db,'GET','/auth/me',{token,guard})).json()).saveConflictGuard,true);
+  assert.equal((await send(100,1,undefined)).status,428);
+  const initial=await (await send(100,1,null)).json();
+  assert.ok(initial.checkpoint>0);
+  assert.equal((await send(104,3,null)).status,409);
+  const winning=await (await send(105,2,initial.checkpoint)).json();
+  assert.ok(winning.checkpoint>initial.checkpoint);
+  assert.equal((await send(999,3,initial.checkpoint)).status,409);
+  const current=await (await call(db,'GET','/saves/1?checkpoint=1',{token,guard})).json();
+  assert.equal(current.checkpoint,winning.checkpoint);
+  assert.equal(current.envelope.state.seed,2);
+  assert.equal((await send(106,4,current.checkpoint)).status,200);
 });

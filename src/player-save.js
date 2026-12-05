@@ -1,6 +1,7 @@
 // Older accounts may have several saved guilds. The new one-player flow
 // resumes their latest cloud save (or latest local save when no cloud save
 // exists) and leaves the other guilds untouched. Old records are not merged.
+import {savedProgressKey} from './cloud-save-progress.js';
 import { MAX_GUILD_SLOTS, saveKeysFor, decodeSave } from './persistence.js';
 
 export function saveEnvelopeTime(raw) {
@@ -52,4 +53,25 @@ export function acceptCloudCheckpoint(storage, chosen, raw, now = Date.now()) {
     storage.setItem(chosen.keys.saveKey, raw);
   }
   return remote.state;
+}
+
+export const checkpointLineageKey = keys => keys.saveKey+':cloud-checkpoint';
+export function checkpointDiverged(storage,chosen,raw,checkpoint,now=Date.now()){
+  if(storage.getItem(checkpointLineageKey(chosen.keys))===String(checkpoint))return false;
+  const remote=decodeSave(raw,now);
+  let recent=null;
+  for(const key of [chosen.keys.saveKey,chosen.keys.backupKey]){
+    const known=storage.getItem(key);
+    if(!known||saveEnvelopeTime(known)<=remote.savedAt)continue;
+    try{
+      const value=decodeSave(known,now);
+      if(!recent||value.savedAt>recent.savedAt)recent=value;
+    }catch{/* Unreadable data is not a competing save. */}
+  }
+  return Boolean(recent&&savedProgressKey(recent.state)!==savedProgressKey(remote.state));
+}
+export function rememberCloudCheckpoint(storage,keys,checkpoint){
+  if(Number.isSafeInteger(checkpoint)&&checkpoint>0){
+    try{storage.setItem(checkpointLineageKey(keys),String(checkpoint));}catch{/* Optional lineage is fail-closed. */}
+  }
 }

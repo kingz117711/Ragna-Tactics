@@ -28,7 +28,7 @@ import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js
 import { gmPanel } from './gm.js';
 import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout, cloudWorldFeed, cloudWorldPost, cloudWorldRemove, cloudGuild, cloudGuildAction, cloudGuildChat, cloudGuildPost, cloudFriends, cloudFriendAction, cloudWhispers, cloudWhisperPost } from './auth.js';
 import { renderLoginScreen, renderLoginLoading, poringRouteMarkup, setLoadingProgress } from './login.js';
-import { pickPlayerSave, acceptCloudCheckpoint } from './player-save.js';
+import { pickPlayerSave, acceptCloudCheckpoint, checkpointDiverged, rememberCloudCheckpoint } from './player-save.js';
 import { accountCacheRealm } from './account-config.js';
 import { mountGmConsole, gmActionFor } from './gm-console.js';
 import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateDialogClose, animateHubSection, animateTabChange } from './ui-motion.js';
@@ -60,7 +60,7 @@ const hiddenNotices = new Set();
 // One player save per sign-in. Existing slots remain on disk and in cloud storage.
 let currentSession = null, currentKeys = saveKeysFor('guest', 1);
 let cloudSyncing = null, cloudWriteAllowed = false;
-let negotiatedSaveCodec = null;
+let negotiatedSaveCodec = null, cloudConflictGuard = false, cloudToken = null, cloudConflict = false;
 let checkpointRevision = 0, cloudCheckpointRevision = -1, checkpointProgress = 0;
 let measuredFarmProgress = null;
 const cloudSaveGuard = createCloudSaveGuard(window);
@@ -348,15 +348,15 @@ function persist(checkpoint) {
     saveError = false;
     checkpointRevision++;
     checkpointProgress = cloudSaveGuard.revision;
-    $('save-status').textContent = hasCloudProgress() && cloudSaveGuard.pending ? 'Saved on this device · cloud sync pending' : accountLabel();
+    $('save-status').textContent = cloudConflict?'Saved locally · cloud sync paused':hasCloudProgress() && cloudSaveGuard.pending ? 'Saved on this device · cloud sync pending' : accountLabel();
     $('save-dot').style.background = '';
     lastSave = performance.now();
     return true;
   }
-  catch { if (!saveError) toast('Saving is unavailable. Export your save from Settings to keep your progress.'); saveError = true; $('save-status').textContent = 'Save unavailable — export your save'; $('save-dot').style.background = '#dfa18d'; return false; }
+  catch { lastSave=performance.now(); if (!saveError) toast('Saving is unavailable. Export your save from Settings to keep your progress.'); saveError = true; $('save-status').textContent = 'Save unavailable — export your save'; $('save-dot').style.background = '#dfa18d'; return false; }
 }
 function cloudReady() {
-  return currentSession?.mode === 'cloud' && currentSession.token && state && writable && cloudWriteAllowed;
+  return currentSession?.mode === 'cloud' && currentSession.token && state && writable && cloudWriteAllowed && !cloudConflict;
 }
 function cloudCheckpointIsCurrent() {
   return !saveError && cloudCheckpointRevision === checkpointRevision && !cloudSaveGuard.pending;
@@ -379,14 +379,21 @@ async function syncCloudSave(force = false) {
       const raw = localStorage.getItem(keys.saveKey);
       if (!raw) return false;
       const envelope = JSON.parse(raw);
-      const ack = await cloudPutSave(getApiBase(localStorage), session.token, session.slot, envelope, undefined, { codec: negotiatedSaveCodec });
+      const ack = await cloudPutSave(getApiBase(localStorage), session.token, session.slot, envelope, undefined, { codec: negotiatedSaveCodec, expectedCheckpoint:cloudConflictGuard?cloudToken:undefined });
       if (session !== currentSession || keys !== currentKeys || ack?.ok !== true || ack.savedAt !== envelope.savedAt) return false;
+      if(cloudConflictGuard){if(!Number.isSafeInteger(ack.checkpoint)||ack.checkpoint<=0)return false;cloudToken=ack.checkpoint;rememberCloudCheckpoint(localStorage,keys,cloudToken);}
       cloudCheckpointRevision = sentRevision;
       cloudSaveGuard.confirm(sentProgress);
       $('save-status').textContent = cloudCheckpointIsCurrent() ? accountLabel() : `${accountLabel()} · sync pending`;
       return cloudCheckpointIsCurrent();
-    } catch {
-      if (session === currentSession && keys === currentKeys) $('save-status').textContent = `${accountLabel()} · sync pending`;
+    } catch (error) {
+      if (session === currentSession && keys === currentKeys) {
+        if(error?.status===409||error?.status===428){
+          cloudConflict=true;
+          $('save-status').textContent='Saved locally · cloud sync paused';
+          toast('Cloud sync paused. Export your local save from Settings before reloading.');
+        } else $('save-status').textContent = `${accountLabel()} · sync pending`;
+      }
       return false;
     }
   })();
@@ -4179,6 +4186,7 @@ async function enterGame(session) {
   clearAccountChat();
   currentSession = session;
   negotiatedSaveCodec = null;
+  cloudConflictGuard=false;cloudToken=null;cloudConflict=false;
   cloudWriteAllowed = false;
   $('login-screen').hidden = true;
   const loading = $('loading');
@@ -4208,6 +4216,7 @@ async function enterGame(session) {
         : named;
       currentSession = {...session, accountRealm, slot:chosen.slot, isGm:player?.isGm===true};
       negotiatedSaveCodec = player?.saveCodec ?? null;
+      cloudConflictGuard = player?.saveConflictGuard===true;
       liveWorldChat = player?.worldChat === true;
       socialCapabilities = {accountGuilds:player?.accountGuilds===true,accountSocial:player?.accountSocial===true};
       currentKeys = chosen.keys;
@@ -4217,8 +4226,19 @@ async function enterGame(session) {
 
       if (!localOnly && chosen.cloud) {
         try {
-          const cloud = await cloudGetSave(api, session.token, chosen.slot);
-          acceptedCloudState = acceptCloudCheckpoint(localStorage, chosen, JSON.stringify(cloud?.envelope));
+          const cloud = await cloudGetSave(api, session.token, chosen.slot, undefined, {checkpoint:cloudConflictGuard});
+          if(cloudConflictGuard&&(!Number.isSafeInteger(cloud?.checkpoint)||cloud.checkpoint<=0))throw new Error('Cloud checkpoint missing.');
+          const rawCloud=JSON.stringify(cloud?.envelope);
+          if(cloudConflictGuard&&checkpointDiverged(localStorage,chosen,rawCloud,cloud.checkpoint)){
+            cloudConflict=true;
+            localOnly=true;
+          } else {
+            acceptedCloudState = acceptCloudCheckpoint(localStorage, chosen, rawCloud);
+            if(cloudConflictGuard){
+              cloudToken=cloud.checkpoint;
+              rememberCloudCheckpoint(localStorage,currentKeys,cloudToken);
+            }
+          }
         } catch {
           if (chosen.localTime < 0) throw new Error('Could not open your saved game. Your progress has not been changed.');
           localOnly = true;
@@ -4245,6 +4265,7 @@ async function enterGame(session) {
     try { loaded = loadGame(localStorage, loadedAt, currentKeys); }
     catch (err) { failure(err.message, true); return; }
     state = loaded.state;
+    if(cloudConflict)toast('This device and the cloud have different progress. Cloud sync is paused; export your local save from Settings.');
     if (session.mode === 'test' && MAPS[session.previewMap]) renderer.mapId = session.previewMap;
     const unsyncedLocal = acceptedCloudState && savedProgressKey(acceptedCloudState) !== savedProgressKey(state);
     noteCloudProgress(Boolean(unsyncedLocal));
