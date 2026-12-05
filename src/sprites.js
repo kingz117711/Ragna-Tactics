@@ -11,7 +11,7 @@ const json = async src => { const r = await fetch(src); if (!r.ok) throw new Err
 // then hold their final frame instead of looping, so the recovery poses are
 // actually seen; idle/walk pass loop = true.
 export function attackFrameIndex(count, delay, ms, loop = false) {
-  const step = Math.floor(ms / Math.max(1, delay));
+  const step = Math.max(0, Math.floor(ms / Math.max(1, delay)));
   return loop ? step % count : Math.min(count - 1, Math.max(0, step));
 }
 
@@ -69,7 +69,7 @@ export function attackRoute(body, stance, direction, kind, family = weaponFamily
 
 export class Sprites {
   constructor() { this.assets = new Map(); this.portraits = new Map(); this.heroFrames = new Map();
-    this.attackLengths = new Map(); this.index = null; this.cosmeticLayers=new Map(); this.cosmeticLoads=new Map(); this.cosmeticErrors=new Set(); this.expandedHairLoads=new Map(); this.expandedHairAtlases=new Map(); this.expandedHairErrors=new Set(); }
+    this.attackLengths = new Map(); this.index = null; this.cosmeticLayers=new Map(); this.cosmeticLoads=new Map(); this.cosmeticMetadata=new Map(); this.cosmeticErrors=new Set(); this.expandedHairLoads=new Map(); this.expandedHairAtlases=new Map(); this.expandedHairErrors=new Set(); }
   async init() {
     // Stable asset manifests used to be cached as immutable. A different
     // deployment gets a new manifest URL even if the old one is still cached.
@@ -171,8 +171,19 @@ export class Sprites {
       const rec=Object.hasOwn(catalog.assets??{},id)?catalog.assets[id]:null;
       if(!rec||!/^poses-[a-f0-9]{20}\.json$/.test(rec.meta)||!/^atlas-[a-f0-9]{20}\.png$/.test(rec.image))
         throw Error('Unrecognized costume layer.');
-      const [metadata,atlas]=await Promise.all([json(path+rec.meta),image(path+rec.image)]);
-      if(metadata.layers)metadata.poses=metadata.poses.map(pose=>pose.map(i=>metadata.layers[i]));
+      // All dyes of a hairstyle share pose metadata. Decode it once, while
+      // loading only the selected image. A failed read is retryable.
+      const metaPath=path+rec.meta, cached=this.cosmeticMetadata.get(metaPath);
+      const poses=cached??json(metaPath).then(m=>{
+        if(m.layers)m.poses=m.poses.map(pose=>pose.map(i=>m.layers[i]));
+        return m;
+      }).catch(error=>{
+        if(this.cosmeticMetadata.get(metaPath)===poses)this.cosmeticMetadata.delete(metaPath);
+        throw error;
+      });
+      this.cosmeticMetadata.delete(metaPath);this.cosmeticMetadata.set(metaPath,poses);
+      if(this.cosmeticMetadata.size>64)this.cosmeticMetadata.delete(this.cosmeticMetadata.keys().next().value);
+      const [metadata,atlas]=await Promise.all([poses,image(path+rec.image)]);
       const layer={metadata,atlas,id};
       this.cosmeticErrors.delete(id);this.cosmeticLayers.set(id,layer);
       // The 14 available accessory assets stay hot; hair variants remain bounded.
