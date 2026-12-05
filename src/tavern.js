@@ -1,11 +1,19 @@
+import {JOBS} from './data.js';
+import {outfitDye} from './outfit-dyes.js';
+
 const CHANNEL = 'ragna-tavern-roster-v1';
 export function tavernRoster(characters) {
-  return (Array.isArray(characters) ? characters : []).slice(0, 64).map((record,i) => ({
-    id: `guest-${i+1}`,
-    name:String(record?.name ?? 'Adventurer').slice(0,64),
-    job:String(record?.job ?? 'novice').slice(0,48),
-    sex: record?.sex === 'f' ? 'f' : 'm',
-  }));
+  return (Array.isArray(characters) ? characters : []).slice(0, 64).map((record,i) => {
+    const dye=outfitDye(record?.appearance,JOBS[record?.job]?.native);
+    return {
+      id: `guest-${i+1}`,
+      name:String(record?.name ?? 'Adventurer').slice(0,64),
+      job:String(record?.job ?? 'novice').slice(0,48),
+      sex: record?.sex === 'f' ? 'f' : 'm',
+      // Send one exact cosmetic ID, not appearance, equipment or save data.
+      ...(dye?{outfitDye:dye}:{}),
+    };
+  });
 }
 
 export function createTavern(view,getCharacters,{onWardrobe}={}) {
@@ -20,10 +28,18 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
   const wardrobe=view.querySelector('[data-tavern-wardrobe]');
   wardrobe.hidden=typeof onWardrobe!=='function';
   wardrobe.addEventListener('click',()=>{if(!view.hidden)onWardrobe?.();});
-  let opener, iframe, timer;
+  let opener, iframe, timer, rosterTimer, sentRoster;
+  function syncRoster(){
+    if(!iframe||view.hidden)return;
+    const guests=tavernRoster(getCharacters());
+    const signature=JSON.stringify(guests);
+    if(signature===sentRoster)return;
+    sentRoster=signature;
+    iframe.contentWindow?.postMessage({channel:CHANNEL,type:'roster',guests},'*');
+  }
   function close({restoreFocus=true}={}){
     if(view.hidden)return;
-    clearTimeout(timer);view.hidden=true;
+    clearTimeout(timer);clearInterval(rosterTimer);rosterTimer=null;sentRoster=null;view.hidden=true;
     document.body.classList.remove('tavern-map-open');
     slot.replaceChildren();iframe=null;
     opener?.removeAttribute('aria-current');
@@ -33,7 +49,8 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
   window.addEventListener('message',ev=>{
     if(view.hidden||!iframe||ev.source!==iframe.contentWindow||ev.origin!=='null'||ev.data?.channel!==CHANNEL)return;
     if(ev.data.type==='ready'){
-      iframe.contentWindow.postMessage({channel:CHANNEL,type:'roster',guests:tavernRoster(getCharacters())},'*');
+      syncRoster();
+      if(!rosterTimer)rosterTimer=setInterval(syncRoster,500);
     } else if(ev.data.type==='roster-applied'){
       clearTimeout(timer);status.hidden=true;iframe.inert=false;
     }
@@ -52,7 +69,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
       iframe.setAttribute('sandbox','allow-scripts');
       iframe.referrerPolicy='no-referrer';
       iframe.inert=true;
-      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=2';
+      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=3';
       view.hidden=false;
       document.body.classList.add('tavern-map-open');
       slot.replaceChildren(iframe);exit.focus({preventScroll:true});

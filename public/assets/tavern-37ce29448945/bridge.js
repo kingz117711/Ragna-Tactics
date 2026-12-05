@@ -2,6 +2,7 @@
   if (parent===window) return;
   const origin=new URL(document.URL).origin;
   const channel='ragna-tavern-roster-v1';
+  let rosterApplied=false;
   const send=type=>parent.postMessage({channel,type},origin);
   window.addEventListener('message',event=>{
     const d=event.data;
@@ -10,9 +11,10 @@
     window.tavern.setRoster(d.guests.slice(0,64));
     const first=d.guests[0],outfit=document.getElementById('visitor-outfit');
     const key=first?.job+':'+first?.sex;
-    if(outfit&&Array.from(outfit.options).some(option=>option.value===key)){
+    if(!rosterApplied&&outfit&&Array.from(outfit.options).some(option=>option.value===key)){
       outfit.value=key;outfit.dispatchEvent(new Event('change'));
     }
+    rosterApplied=true;
     send('roster-applied');
   });
   const canvas=document.getElementById('canvas');

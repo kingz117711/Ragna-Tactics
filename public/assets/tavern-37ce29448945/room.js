@@ -95,7 +95,7 @@ function rosterView(input){
  const seen=new Set();
  return (Array.isArray(input)?input:[]).filter(x=>x&&x.id!==null&&x.id!==undefined).map(x=>({
    id:String(x.id).slice(0,60),name:String(x.name??'Adventurer').slice(0,40),
-   job:String(x.job??'Adventurer').slice(0,40),sex:x.sex==='f'?'f':'m'}))
+   job:String(x.job??'Adventurer').slice(0,40),sex:x.sex==='f'?'f':'m',outfitDye:Number.isInteger(x.outfitDye)?x.outfitDye:0}))
   .filter(u=>{if(!u.id||seen.has(u.id))return false;seen.add(u.id);return true;});
 }
 const order=[0,6,12,3,9,16,2,8,11,4,7,10,13,14,15,17,1,5,18];
@@ -461,6 +461,38 @@ function poseFrame(mode,face,elapsed) {
  const r=row??alt,f=mode==='walk'?r.walk?.[Math.floor(elapsed/126)%r.walk.length]:r[mode];
  return f;
 }
+const dyedTiles=new Map();
+function dyedTile(selected,key,dye,face,row){
+ const proof=globalThis.tavernDyeProof?.[key];
+ if(!dye||!proof||selected.data.sha256!==proof.pin||!Object.hasOwn(proof.dyes,dye))return null;
+ const frameKey=key+':'+dye+':'+face+':'+row;
+ if(dyedTiles.has(frameKey))return dyedTiles.get(frameKey);
+ const [w,h]=selected.data.tile,tile=document.createElement('canvas');
+ tile.width=w;tile.height=h;
+ const ctx=tile.getContext('2d',{willReadFrequently:true});
+ ctx.drawImage(selected.img,face*w,row*h,w,h,0,0,w,h);
+ const image=ctx.getImageData(0,0,w,h),p=image.data;
+ const map=new Map(proof.colors.map((rgb,i)=>[rgb,proof.dyes[dye][i]]));
+ const mask=proof.masks[proof.rows[row*8+face]];
+ const excluded=new Uint8Array(w*h);
+ if(mask){
+  const raw=Uint8Array.from(atob(mask),c=>c.charCodeAt(0)),view=new DataView(raw.buffer);
+  for(let i=0;i<raw.length;i+=4){
+   const start=view.getUint16(i,true),length=view.getUint16(i+2,true);
+   excluded.fill(1,start,start+length);
+  }
+ }
+ for(let i=0,j=0;i<p.length;i+=4,j++){
+  if(excluded[j]||!p[i+3])continue;
+  const v=map.get((p[i]<<16)|(p[i+1]<<8)|p[i+2]);
+  if(v===undefined)continue;
+  p[i]=v>>>16;p[i+1]=(v>>>8)&255;p[i+2]=v&255;
+ }
+ ctx.putImageData(image,0,0);
+ if(dyedTiles.size>=48)dyedTiles.delete(dyedTiles.keys().next().value);
+ dyedTiles.set(frameKey,tile);
+ return tile;
+}
 function drawUnit(unit) {
  const seat=unit.seat,where=seat?[seat.x,seat.z]:unit.at;
  const foot=project(where,seat?2+seat.h:2);
@@ -472,7 +504,10 @@ function drawUnit(unit) {
  if(record){
   const [tw,th]=selected.data.tile;
   const t=mode==='walk'?Math.floor((unit.elapsed??0)/record.ms):0;
-  frame=[face*tw,record.rows[t%record.rows.length]*th,tw,th];img=selected.img;
+  const row=record.rows[t%record.rows.length];
+  frame=[face*tw,row*th,tw,th];img=selected.img;
+  const tinted=dyedTile(selected,unit.job+':'+unit.sex,unit.outfitDye,face,row);
+  if(tinted){frame=[0,0,tw,th];img=tinted;unit.nativeDye=unit.outfitDye;}
  }
  if(!Array.isArray(frame)||frame.length<4)return false;
  const [sx,sy,sw,sh]=frame;
@@ -554,6 +589,7 @@ function paint(time){
  if(!drawBanter(units,time)){delete canvas.dataset.banter;delete canvas.dataset.banterEmote;}
  canvas.dataset.painted=String(n);
  canvas.dataset.nativeOutfits=units.map(u=>u.nativeOutfit||'novice-fallback').join(',');
+ canvas.dataset.nativeDyes=units.filter(u=>u.nativeDye).map(u=>u.id+':'+u.nativeDye).join(',');
 }
 let lastAmbientPaint=0;
 function advance(time){
@@ -704,7 +740,15 @@ $('sit').onclick=()=>{useSeat(get($('seats').value));canvas.focus({preventScroll
 $('stand').onclick=()=>{stand();canvas.focus({preventScroll:true});};
 $('reset').onclick=()=>{reset();canvas.focus({preventScroll:true});};
 window.tavern=Object.freeze({
- setRoster(roster){people=attachSeats(roster);isDemo=false;if(active&&busy(active))stand();updateRoster();repaint=true;},
+ setRoster(roster){
+  const old=new Map(people.map(u=>[u.id,u]));
+  people=attachSeats(roster).map(u=>{
+   const prev=old.get(u.id);
+   if(!prev||prev.job!==u.job||prev.sex!==u.sex||prev.seat?.id!==u.seat?.id)return u;
+   return {...u,at:prev.at,wander:prev.wander,phase:prev.phase,activityOffset:prev.activityOffset};
+  });
+  isDemo=false;if(active&&busy(active))stand();updateRoster();repaint=true;
+ },
  setDemo(){people=attachSeats(demoRoster);isDemo=true;if(active&&busy(active))stand();updateRoster();repaint=true;}
 });
 (async()=>{
