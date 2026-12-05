@@ -4,6 +4,8 @@ import {readFileSync} from 'node:fs';
 import {JOBS,classBuilds,gearIconPath,GEAR_ITEMS,GEAR_SHOP,SKILLS,jobChoices} from '../src/data.js';
 import {canEquipGear,command,createGame,shopPrice,stats} from '../src/sim.js';
 import {Sprites,attackRoute,weaponFamily} from '../src/sprites.js';
+import {buildsFor,buildCards} from '../src/skills-ui.js';
+import {playerBuildGuide} from '../src/build-guides.js';
 import {PROGRESSION_WEAPONS,PROGRESSION_WEAPON_PRESET_FAMILIES as PRESETS} from '../src/progression-weapons.js';
 
 const reachable = new Set(['novice']);
@@ -120,5 +122,23 @@ test('Super Novice swords and rods select their exact native attack in both bodi
       for(let direction=0;direction<8;direction++)
         assert.equal(attackRoute(body,'attack',direction,kind,family,23,sex),(sex==='m'?'aimed':'swing')+direction);
     }
+  }
+});
+
+test('Warlock artillery and visible Ranger Storm guides resolve purchasable weapons',()=>{
+  for(const [job,id,family,title] of [
+    ['warlock','wl-comet','staff','Invocation Staff'],
+    ['warlock','wl-artillery','staff','Invocation Staff'],
+    ['ranger','ranger-storm','bow','Field Bow'],
+  ]){
+    const card=buildsFor(job).find(build=>build.id===id);
+    assert.ok(card,id);
+    assert.equal(PRESETS[id],family);
+    assert.ok(canEquipGear(job,key(family,140),140));
+    assert.ok(GEAR_SHOP.includes(key(family,140)));
+    assert.ok(playerBuildGuide(job,card).gearProgression.includes(title),id);
+    const cards=buildCards(job);
+    const pos=cards.indexOf(`data-build="${id}"`);
+    assert.ok(pos>=0 && cards.slice(pos).split('</details>',1)[0].includes(title),id);
   }
 });
