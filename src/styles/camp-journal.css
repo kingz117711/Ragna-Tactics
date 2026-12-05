@@ -154,7 +154,11 @@
 
 /* Private Tavern takes over the same viewport as a field destination. */
 #tavern-button[hidden], .private-tavern[hidden] { display:none; }
-#tavern-button[aria-current="location"] { border-color:var(--border-accent); background:var(--accent-soft); }
+#tavern-button[aria-current="location"] { border-color:var(--region-ink); }
+/* The Tavern is a permanent shortcut, not a card inside the mobile map scroller. */
+@media (max-width:920px) {
+  .tavern-entry { flex:0 0 auto; width:clamp(88px,24vw,150px); }
+}
 .tavern-map-open .battlefield > :not(.private-tavern) { visibility:hidden; }
 .tavern-map-open .navigator-panel { display:none; }
 .private-tavern { position:absolute; inset:0; z-index:7; isolation:isolate; overflow:hidden; background:#19181a; }

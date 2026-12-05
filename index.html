@@ -129,8 +129,11 @@
         <small id="atlas-count"></small>
       </button>
       <nav id="map-list" aria-label="Playable regions"></nav>
-      <button id="tavern-button" class="atlas-entry" type="button" data-action="open-tavern" aria-controls="tavern-map" hidden>
-        <span aria-hidden="true">&#9749;</span><strong>Tavern</strong><small aria-hidden="true">Private</small>
+      <button id="tavern-button" class="map-region tavern-entry" type="button" data-action="open-tavern" aria-controls="tavern-map"
+        style="--region-ink:#d9b582;--region-art:url(/assets/ui/tavern-preview-7efadb717c.webp)" hidden>
+        <span class="map-region-swatch" aria-hidden="true"></span>
+        <span class="map-region-copy"><strong class="map-region-name">Tavern</strong><small class="map-region-meta" aria-hidden="true">Private</small></span>
+        <span class="map-region-chevron" aria-hidden="true">›</span>
       </button>
       <div class="camp-card" hidden></div>
     </aside>
