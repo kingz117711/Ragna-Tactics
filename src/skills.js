@@ -18,7 +18,7 @@ export const BUFF_SLOTS = 4;
 // Effect families the renderer can draw. Each skill's `fx` is one of these.
 export const FX_IDS = [
   'slash', 'pierce', 'burst', 'bolt', 'holy', 'heal', 'quake', 'gale', 'venom',
-  'frost', 'spark', 'guard', 'aura',
+  'frost', 'spark', 'guard', 'aura', 'swingDance',
   // Elemental and weapon-specific flourishes added with the full catalog.
   'fireBolt', 'iceBolt', 'lightningBolt', 'fireBall', 'firePillar', 'fireWall',
   'frostDiver', 'frostNova', 'stormGust', 'meteor', 'comet', 'jupitel', 'vermilion',
@@ -79,7 +79,7 @@ export function learnedPassive(skills) {
   const raw = passiveBonus(skills);
   return {
     atk: raw.atk || 0, matk: raw.matk || 0, def: raw.def || 0, hp: raw.hp || 0,
-    sp: raw.sp || 0, hit: raw.hit || 0, crit: raw.crit || 0, flee: raw.flee || 0,
+    dex: raw.dex || 0, sp: raw.sp || 0, hit: raw.hit || 0, crit: raw.crit || 0, flee: raw.flee || 0,
     speed: raw.speed || 0, range: raw.range || 0, regen: raw.regen || 0, skill: raw.skill || 0,
   };
 }
@@ -109,6 +109,19 @@ export function activeSkillId(c) {
 export function activeSkillList(c) { return activeSlots(c).map(id => SKILLS[id]).filter(Boolean); }
 export function activeSkill(c) { return SKILLS[activeSkillId(c)] || null; }
 
+// Job level starts over on promotion, so ranks already paid for don't spend
+// the new class's points. Save-era characters lack an exact snapshot; their
+// valid inherited ranks are credited once. Subsequent purchases spend normally.
+export function inheritedSkillPointCredit(c) {
+  return Object.keys(c?.skills || {}).reduce((sum,id)=>sum+(
+    SKILLS[id]?.job!==c.job&&canLearnSkill(c.job,id) ? learnedRank(c,id) : 0),0);
+}
+export function skillPointsFor(c) {
+  const spent=Object.keys(c?.skills||{}).reduce((sum,id)=>sum+learnedRank(c,id),0);
+  const inherited=Number.isInteger(c?.skillPointCarry)
+    ? Math.max(0,Math.min(spent,c.skillPointCarry)) : inheritedSkillPointCredit(c);
+  return Math.max(0,(c?.jobLevel??1)-spent+inherited);
+}
 export function learnedSkillPower(c) {
   let total = 0;
   for (const id of Object.keys(c?.skills || {})) total += learnedRank(c, id) * 2;
@@ -123,8 +136,8 @@ export function buildSkills(buildId, job) {
 }
 
 // Default loadout for a freshly promoted adventurer: rank-1 signature cast.
-export function defaultSkills(job) {
-  const id = signatureSkillId(job);
+export function defaultSkills(job, known = {}) {
+  const id = signatureSkillId(job, known);
   const castable = id && isActiveSkill(id);
   return { skills: id ? { [id]: 1 } : {}, activeSkill: castable ? id : null, activeSkills: castable ? [id] : [] };
 }

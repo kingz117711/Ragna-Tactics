@@ -4,8 +4,8 @@
 
 Ten effect books are byte-identical to the owner's [Prontera Grind
 flipbooks](https://github.com/KzeR7/Prontera-Grind/tree/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/ro-fx)
-at `f47bf27`. Nine further books were baked from original client STR
-animations and their verified texture layers using the same
+at `f47bf27`. Further books were baked from original client STR animations,
+ACT/Sprite pairs, and verified effect textures using the same
 [Prontera Grind baker](https://github.com/KzeR7/Prontera-Grind/blob/f47bf27e3092c385ba050da1cdb2fde4176f5183/tools/make_ro_fx.py).
 The raw inputs are pinned to the same original-client snapshot used by
 that project. The assets are converted playback sheets, not hand-painted
@@ -14,6 +14,24 @@ The [source manifest](src/ro-skill-vfx.json) records full commit IDs, blob
 hashes, raw texture dependencies for the newly baked sheets, and hashes of
 the shipped WebPs. Gravity and the respective rights holders retain
 ownership; this provenance does not establish redistribution rights.
+
+## Original Ragnarok combat sounds
+
+76 unmodified Ragnarok Online client WAV samples are served locally (not
+hotlinked). [The manifest](public/assets/ro-combat-audio/manifest.json) records
+the original fetch URLs, byte lengths and SHA-256 digests. The sword swing
+and impact are also present in the owner's [Prontera Grind audio folders](https://github.com/KzeR7/Prontera-Grind/tree/f47bf27e3092c385ba050da1cdb2fde4176f5183/assets/audio).
+The [pinned roBrowserLegacy skill routing](https://github.com/MrAntares/roBrowserLegacy/blob/2f9a9d6cf5b04a8ac7a44077080772046e15bcb7/src/DB/Skills/SkillEffect.js)
+and [effect table](https://github.com/MrAntares/roBrowserLegacy/blob/2f9a9d6cf5b04a8ac7a44077080772046e15bcb7/src/DB/Effects/EffectTable.js)
+identify the original client samples for Lightning Bolt (EF29 is silent; the
+EF52 wind impact plays variant 1 of the original `_hit_fist` samples),
+Thunderstorm (EF30), Fire Bolt (EF31 and EF49), Heal (EF312) and Blessing
+(EF42). Ragna Tactics plays one cue per resolved action, not one by rank/hit.
+See [the audio coverage notes](docs/RO-COMBAT-AUDIO.md) for expanded routing and remaining gaps.
+Thunderstorm can be auditioned in the FX preview; it has no live skill entry.
+The current normal-attack cue is a common sword pair, not weapon-specific audio.
+Gravity and respective rights holders retain ownership; this provenance is not
+a grant of redistribution rights.
 
 ## Owner-supplied imported map pilot
 
@@ -143,11 +161,23 @@ body, the class borrows its second job's kit exactly as the client does (Paladin
 Ministry → Bard, third jobs → their second job) and the runtime falls back along the same
 order per weapon type (a two-hander is carried as a sword, a katar as a dagger).
 `scripts/class-weapon-pins.json` is the tracked manifest: 182 weapon sets, each pinned by
-git blob id and SHA-256, with its source repository and raw path.
+git blob id and SHA-256, with its source repository and raw path. A number of original
+weapon ACT files put their art on a different attack slot than the family default.
+Their generated overlays keep that native slot and match the imported body's action
+frame counts and cadence. An empty idle/walk/skill layer is never filled with a
+fabricated weapon. Guillotine Cross uses the pinned dual-Katar family sheet from the
+Assassin client set (both sprite sexes), composed on native GX attack 3; not a specific
+equipment item's skin. The source ACT stores the weapon at entity origin, as in
+[the reference client renderer](https://github.com/MrAntares/roBrowserLegacy/blob/2f9a9d6cf5b04a8ac7a44077080772046e15bcb7/src/Renderer/Entity/EntityRender.js#L458-L465);
+the head attachment adjustment must not be applied. Soul Linker's detached borrowed
+mace was removed pending verified class-specific art. The older bundled bodies have their own separate native attack
+weapon layer; weapon-hidden skill motions suppress that layer rather than drawing it.
 
 ```sh
 python3 scripts/import_class_sprites.py            # fetch (cached), rebuild the pack
 python3 scripts/import_class_sprites.py --verify   # offline hash + ground-line check
+python3 scripts/import_class_sprites.py --repair-empty-weapons # rebuild only previously empty overlays
+python3 scripts/import_class_sprites.py --add-verified-weapons # add verified family sheets
 ```
 
 The pack ships idle, walk and attack, eight directions each, with the client's own frame
@@ -229,3 +259,10 @@ paths, hashes and generated output hashes are recorded in
 `public/assets/fallen/provenance.json`. The original 19 body pins are in
 `scripts/fallen-original-pins.json`. Run `python3 scripts/import_fallen_sprites.py
 --verify` for an offline integrity and complete-roster check.
+
+### Ranger companions
+
+The Ranger owl and Warg use lossless atlases baked from the original Ranger
+`owl` and `워그` SPR/ACT pairs. Their source URLs and byte hashes are pinned in
+`src/hunter-falcon-atlas.json` and `scripts/import_hunter_falcons.py`. Warg Strike
+uses the native attack pose rather than a separate painted wolf effect.

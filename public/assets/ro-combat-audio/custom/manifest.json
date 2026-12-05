@@ -1,0 +1,198 @@
+{
+  "origin": "ragna-tactics-custom",
+  "format": "PCM16 mono 22050 Hz",
+  "generator": "tools/make-custom-combat-audio.py",
+  "inputs": [],
+  "assets": [
+    {
+      "id": "meteor_assault",
+      "file": "meteor_assault.wav",
+      "bytes": 16360,
+      "sha256": "ff70c691de561e469feeee26854893f22fffec2a981ccf98657691fc90bb7777",
+      "durationSeconds": 0.36997732426303853,
+      "gain": 0.76,
+      "description": "air sweep with close flying-knee contact",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "ninja_ice",
+      "file": "ninja_ice.wav",
+      "bytes": 31796,
+      "sha256": "776ea30e59d1ddd53dcca7de8bb83b01e2f81ea66afe959a0989b42f42185b57",
+      "durationSeconds": 0.72,
+      "gain": 0.73,
+      "description": "crystalline ascending weave and ice scatter",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "gypsy_card",
+      "file": "gypsy_card.wav",
+      "bytes": 22094,
+      "sha256": "9f70d40df4a1ad63ad57f89d83e311011cc24a4c0bdabf0460e9112802967543",
+      "durationSeconds": 0.5,
+      "gain": 0.72,
+      "description": "quick flutter into paired dizzy-chime accents",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "sl_kaina",
+      "file": "sl_kaina.wav",
+      "bytes": 29150,
+      "sha256": "6e1fd8b4a4194a8d8de0a47e4142ee74607514b8922142e352917554e0d85843",
+      "durationSeconds": 0.66,
+      "gain": 0.77,
+      "description": "soft rising spirit resonance",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "se_union",
+      "file": "se_union.wav",
+      "bytes": 34000,
+      "sha256": "f2861d25b048cdf02e0513b211f0465dccbcb24f4e6739a27954fa81a3c5ae0c",
+      "durationSeconds": 0.7699773242630386,
+      "gain": 0.77,
+      "description": "astral converge, low pulse, and harmonized star bloom",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "kagerou_shuriken",
+      "file": "kagerou_shuriken.wav",
+      "bytes": 21652,
+      "sha256": "408c9be9bce5a73581586f480d9cb4bf40990d5b7d3b15648442255f6f574189",
+      "durationSeconds": 0.4899773242630385,
+      "gain": 0.75,
+      "description": "three staggered shadow blade passes",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "doram_bite",
+      "file": "doram_bite.wav",
+      "bytes": 13274,
+      "sha256": "d6c7e3df48a0b8fa95c9b211f976e200d9c5b354ec75bd7250101adf05abe26a",
+      "durationSeconds": 0.3,
+      "gain": 0.75,
+      "description": "nimble chirp, air snap and softened chomp",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "novice_sword",
+      "file": "novice_sword.wav",
+      "bytes": 11068,
+      "sha256": "fcc7a440da077693b9d718cee1b8b9eadc45fcc04de9df5300d2e9d693d97045",
+      "durationSeconds": 0.24997732426303854,
+      "gain": 0.75,
+      "description": "short practice-blade sweep and point of contact",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "novice_guard",
+      "file": "novice_guard.wav",
+      "bytes": 13716,
+      "sha256": "633972000a5f402a7ed5ee730304b10490f80e0d9cf9f0b5c5f4554e9c29224c",
+      "durationSeconds": 0.31002267573696146,
+      "gain": 0.75,
+      "description": "wooden block and compact guard resonance",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "smith_hammer",
+      "file": "smith_hammer.wav",
+      "bytes": 18566,
+      "sha256": "a111e3670fcabfd467ea6fed4b248ea8904cb5dc2cfcd3f299517bd7d204bff2",
+      "durationSeconds": 0.42,
+      "gain": 0.76,
+      "description": "hammer windup and three ringing metal partials",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "oboro_dance",
+      "file": "oboro_dance.wav",
+      "bytes": 28268,
+      "sha256": "f4b96c66b881c63566f23f6bb06814b3b7463d70e1f9e0f0f705b9fa23dd379f",
+      "durationSeconds": 0.64,
+      "gain": 0.74,
+      "description": "layered silk air passes with veiled glints",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "star_mark",
+      "file": "star_mark.wav",
+      "bytes": 15478,
+      "sha256": "4fc5cb00f2edc4efacb952618b74110c84d8524703086600af754ec2b5dfe82b",
+      "durationSeconds": 0.34997732426303857,
+      "gain": 0.75,
+      "description": "focused star-stamp ping",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "solar_wrath",
+      "file": "solar_wrath.wav",
+      "bytes": 28268,
+      "sha256": "8ea704b34a1759553e1d9e55e29287162acaea227c73ba423d2d3351224a7cda",
+      "durationSeconds": 0.64,
+      "gain": 0.78,
+      "description": "surging flare windup and warm crack",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "sg_nova",
+      "file": "sg_nova.wav",
+      "bytes": 17684,
+      "sha256": "fd7a85ed39ea43697a1067bedc561e5f9a78e5ff5086849519388c2c2b3f4db6",
+      "durationSeconds": 0.4,
+      "gain": 0.77,
+      "description": "close kick hit and quickly spreading astral rim",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "doram_tail",
+      "file": "doram_tail.wav",
+      "bytes": 14156,
+      "sha256": "ae60f5f653b95127bb03ac8943086d483886520d4b52fcec9a32156e4c941f5f",
+      "durationSeconds": 0.32,
+      "gain": 0.75,
+      "description": "quick curled tail swing and whip snap",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "sh_beast",
+      "file": "sh_beast.wav",
+      "bytes": 27386,
+      "sha256": "5e4307dad7933989c5c202f85479c8d40919e7ac5c4a4d3c846fa7c6c8d067eb",
+      "durationSeconds": 0.62,
+      "gain": 0.76,
+      "description": "gravelly spectral surge and low rush impact",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "sh_mend",
+      "file": "sh_mend.wav",
+      "bytes": 29592,
+      "sha256": "adb8692c0defc89839a6e3894cebf51711752d43bf7056ba026a489e8c9427a6",
+      "durationSeconds": 0.6700226757369615,
+      "gain": 0.73,
+      "description": "soft joined restoration chords and bright resolve",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "dance_of_vigour",
+      "file": "dance_of_vigour.wav",
+      "bytes": 26504,
+      "sha256": "00df965d5dee4e2f99af14c8c6a7819619f08527f1627aedc4e184ab549bf9ed",
+      "durationSeconds": 0.6,
+      "gain": 0.75,
+      "description": "three rising dance steps with bright party accents",
+      "origin": "Ragna Tactics-only original synthesis"
+    },
+    {
+      "id": "sorrow_dance",
+      "file": "sorrow_dance.wav",
+      "bytes": 32678,
+      "sha256": "b972c23ca9562f4efb347fdc7f6d01c4c836b0f35b45d0fa6ce3cfa17d90419d",
+      "durationSeconds": 0.74,
+      "gain": 0.74,
+      "description": "descending minor-turn dance and low curse bloom",
+      "origin": "Ragna Tactics-only original synthesis"
+    }
+  ]
+}

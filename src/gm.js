@@ -149,6 +149,7 @@ export function learnEverySkill(c) {
 }
 export function resetSkills(c) {
   c.skills = defaultKit(c.job);
+  c.skillPointCarry = 0;
   c.activeSkills = Object.keys(c.skills);
   c.activeSkill = c.activeSkills[0] || null;
   if (Array.isArray(c.autoBuffs)) c.autoBuffs = [];

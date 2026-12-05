@@ -1,4 +1,12 @@
-import {RoSkillVfx} from './ro-skill-vfx.js';
+import {drawCometReleaseFloor} from './mage-release-fx.js';
+import {drawSwingDance} from './performer-fx.js';
+import {actorPoseForFx} from './skill-actor-presentation.js';
+import {isCompanionCue,HunterCompanions} from './hunter-companion.js';
+import {COUNTER_KICK_FX,drawCounterKickFloor,drawCounterKickUpper} from './source-timed-fx.js';
+import {drawGroundSkillMarker} from './ground-skill-marker.js';
+import {METEOR_FALL} from './meteor-storm.js';
+import {drawCustomSkillFx} from './custom-skill-fx.js';
+import {RoSkillVfx,rollingCutterDirection} from './ro-skill-vfx.js';
 import { drawDamageFloat, isDamageFloat } from './damage-floats.js';
 import {pronteraVisualProfile,foregroundOpacity,pronteraFightSightlines,actorOcclusionRect,stepForegroundOpacity} from './prontera-visuals.js';
 import { TerrainSurface } from './terrain-mesh.js';
@@ -39,7 +47,7 @@ const CHUNK_TIME_BUDGET_MS = 6; // ...and at most this many ms of terrain work p
 const OVERVIEW_SLICE_MS = 6;    // ms per animation frame spent upgrading the overview, off the draw path
 const EFFECT_LIFETIME = 1.1;
 const groundColor = mapId => biomeFor(mapId).ground;
-const EMPHASIZED_HITS = new Set(['critical', 'skill-hit', 'skill-critical', 'boss-hit']);
+const EMPHASIZED_HITS = new Set(['critical', 'skill-hit', 'skill-critical', 'skill-slice', 'skill-combo', 'skill-total', 'boss-hit']);
 // [size, color] keeps the historical shape the rest of the renderer reads.
 const EFFECT_STYLES = {
   incoming: [15, '#ff9b8a'], 'boss-hit': [26, '#ff7a5c'], heal: [18, '#9bf08a'],
@@ -120,7 +128,8 @@ export class Renderer {
     this.orderMarks = []; this.previousFrame = null; this.worldGatePulseAt = -Infinity;
     this.fieldArt = new FieldArt();
     this.roSkillVfx = new RoSkillVfx();
-    this.roSkillVfx.warm(['provoke','fire_wall','angelus']);
+    this.hunterCompanions = new HunterCompanions();
+    this.roSkillVfx.warm(['provoke','fire_bolt','heal','blessing']);
     this.propOpacity = new WeakMap();
     this.terrainSurface = new TerrainSurface(canvas.ownerDocument?.getElementById('terrain-surface'));
     this.scenery = new Map(); this.overviews = new Map();
@@ -508,7 +517,7 @@ export class Renderer {
     const entities = this.fieldEntities(s).map(entry => ({ ...entry, position: this.entityPosition(entry.unit, previous, alpha) }));
     this.shake = 0;
     if (this.cameraShake && !this.reducedMotion.matches) {
-      const impact = s.effects.findLast(e => e.mapId === this.mapId && EMPHASIZED_HITS.has(e.kind) && e.kind !== 'skill-hit');
+      const impact = s.effects.findLast(e => e.mapId === this.mapId && EMPHASIZED_HITS.has(e.kind) && !['skill-hit','skill-slice','skill-combo','skill-total'].includes(e.kind));
       const age = impact ? EFFECT_LIFETIME - impact.life + frameRemainder : 1;
       const strength = impact?.kind === 'boss-hit' ? 5 : 2.5;
       if (age < 0.18) this.shake = Math.sin(age * 88) * strength * (1 - age / 0.18);
@@ -616,6 +625,15 @@ export class Renderer {
       ctx.stroke();
       ctx.restore();
     }
+    for(const e of s.effects){
+      const cometSource=e.nativeFx?.id==='comet'?e.nativeFx.from:null;
+      if(e.mapId!==this.mapId||(!e.castMark&&e.fx!==COUNTER_KICK_FX&&!cometSource))continue;
+      const age=(e.life0??EFFECT_LIFETIME)-e.life+frameRemainder;
+      if(cometSource)drawCometReleaseFloor(ctx,this.surface(cometSource.x,cometSource.y),age,clamp(z/.42,.55,1.55)/z,this.reducedMotion.matches);
+      if(e.castMark)drawGroundSkillMarker(ctx,e.castMark,age,(x,y)=>this.surface(x,y),z,this.reducedMotion.matches);
+      if(e.fx===COUNTER_KICK_FX)
+        drawCounterKickFloor(ctx,this.surface(e.x,e.y),age,clamp(z/.42,.55,1.55)/z,this.reducedMotion.matches);
+    }
     const worldGate = MAPS[this.mapId].worldGate;
     entities.push(...foreground);
     if (worldGate) entities.push({ worldGate, position: worldGate });
@@ -624,6 +642,18 @@ export class Renderer {
     this.hits = [];
     const revealMobs = pronteraFightSightlines(this.mapId);
     const reveal = (pronteraVisualProfile(this.mapId) || revealMobs) ? [] : null;
+    const spins=new Map(), repeatStrikes=new Map();
+    const hasActorFx=s.effects.some(e=>e.actorFx||e.hideActor);
+    if(!this.reducedMotion.matches)for(const e of s.effects){
+      if(e.mapId===this.mapId&&e.strikeActor){
+        const age=(e.life0??EFFECT_LIFETIME)-e.life+frameRemainder-(e.delay??0);
+        if(age>=0&&age<.13)repeatStrikes.set(e.strikeActor,age);
+      }
+      if(e.mapId===this.mapId&&e.nativeFx?.id==='rolling_cutter'&&e.nativeFx.casterId!=null){
+        const age=(e.life0??1.1)-e.life+frameRemainder;
+        if(age>=0&&age<e.nativeFx.duration)spins.set(e.nativeFx.casterId,age);
+      }
+    }
     const present = new Set();
     for (const entry of entities) {
       if(entry.door){
@@ -686,12 +716,19 @@ export class Renderer {
       const swingMs = hero ? this.sprites.attackMs(c) : this.sprites.monsterAttackMs(c);
       const current = animationState(last, c, nowTime, swingMs, hero);
       this.animations.set(c.id, current);
-      const stance = current.drawStance;
+      const repeat=hero&&c.stance!=='walk'&&c.order!=='move'?repeatStrikes.get(c.id):undefined;
+      const stance = repeat===undefined?current.drawStance:'attack';
       const elapsedMs = Math.max(0, (nowTime - (stance === 'attack' ? current.swungAt : current.started)) * 1000);
-      const ms = animationElapsedMs(stance, elapsedMs, swingMs);
+      const ms = repeat===undefined?animationElapsedMs(stance, elapsedMs, swingMs):Math.min(swingMs*.98,(.18+repeat/.13*.8)*swingMs);
       const unitScale = hero ? FIELD_SPRITE_SCALE : FIELD_SPRITE_SCALE * (isBossUnit ? 1.24 : isMiniBossUnit ? 1.18 : isEliteUnit ? 1.12 : 1);
-      const frame = hero ? this.sprites.hero(ctx,c,ms,stance,c.direction,FIELD_SPRITE_SCALE)
+      const facing=spins.has(c.id)?rollingCutterDirection(c.direction,spins.get(c.id)):c.direction;
+      ctx.save();
+      const actorFx=hero&&hasActorFx?actorPoseForFx(s.effects,c.id,this.mapId,frameRemainder,this.reducedMotion.matches):null;
+      if(actorFx)ctx.globalAlpha*=actorFx.alpha;
+      const shownStance=actorFx?.motion&&stance==='attack'?'unarmed-'+actorFx.motion:stance;
+      const frame = hero ? this.sprites.hero(ctx,c,ms,shownStance,facing,FIELD_SPRITE_SCALE)
         : this.sprites.monster(ctx,c,ms,unitScale,stance);
+      ctx.restore();
       const idleHeight=hero ? 86 : this.sprites.index.monsters[MONSTERS[c.kind].sprite].idleHeight;
       const barY = -idleHeight*unitScale-6;
       const maxHp = hero ? stats(c).hp : monsterMaxHp(c);
@@ -733,7 +770,10 @@ export class Renderer {
     this.drawZoneLabels(ctx, z);
     this.drawOrderMarks(ctx, now, z);
     ctx.restore();
-    this.drawCombatFeedback(s.effects, frameRemainder);
+    this.drawMeteorFalls(s, frameRemainder);
+    this.hunterCompanions.draw(ctx,entities,s.effects,{mapId:this.mapId,screen:point=>this.screen(point),
+      zoom:z,time:s.time+frameRemainder,frameRemainder,reduced:this.reducedMotion.matches});
+    this.drawCombatFeedback(s.effects, frameRemainder, s.characters);
   }
   drawWorldGate(ctx, gate, time, zoom) {
     const point = this.surface(gate.x, gate.y), reducedMotion = this.reducedMotion.matches;
@@ -769,23 +809,74 @@ export class Renderer {
     ctx.strokeText(gate.label || 'WORLD GATE', 0, -80); ctx.fillText(gate.label || 'WORLD GATE', 0, -80);
     ctx.restore();
   }
-  drawCombatFeedback(effects, frameRemainder) {
+  drawMeteorFalls(state, remainder) {
+    for(const strike of state.meteorStrikes??[]){
+      if(strike.mapId!==this.mapId||!state.characters.some(c=>c.id===strike.casterId&&c.mapId===strike.mapId&&c.hp>0))continue;
+      const age=state.time+remainder-strike.at+METEOR_FALL;
+      if(age>=0&&age<METEOR_FALL)this.drawMeteorStage(strike,age,false);
+    }
+  }
+  drawMeteorStage(landing,age,impact) {
+    const {ctx}=this, p=this.screen(landing);
+    if(p.x<-150||p.x>this.width+150||p.y<-140||p.y>this.height+195)return;
+    const reduced=this.reducedMotion.matches, camera=clamp(this.camera.zoom/.42,.55,1.55);
+    // Landing darkens its own ground point before a projectile appears.
+    ctx.save();
+    if(!impact) {
+      ctx.globalAlpha=.42;
+      ellipse(ctx,p.x,p.y,11*camera,5*camera,'#5a241c','#fc925f');
+    }
+    const frame=(impact?8:0)+Math.floor(age*10+1e-6);
+    if(frame<16&&(!reduced||impact)){
+      const fpsFrame=reduced?9:frame;
+      // The actual fireball reaches the floor at frame 8. Use one anchor for
+      // the whole native sheet; the cast geometry and art never drift apart.
+      this.roSkillVfx.layer(ctx,'meteor-strike',fpsFrame,p.x,p.y-14*camera,93,camera,
+        reduced?clamp(1-age/.7,0,1):1);
+    }
+    ctx.restore();
+  }
+  drawCombatFeedback(effects, frameRemainder, characters=[]) {
     const ctx = this.ctx, z = this.camera.zoom, reduced = this.reducedMotion.matches;
     ctx.save();
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     // Density guard: during big fights the cap keeps the newest two dozen text
     // effects (flourishes always play) so per-frame text cost stays bounded.
-    const textBudget = new Set(effects.filter(e => e.kind !== 'fx' && e.mapId === this.mapId).slice(-24));
+    const textBudget = new Set(effects.filter(e=>e.kind!=='fx'&&e.kind!=='meteor-impact'&&e.mapId===this.mapId&&
+      (e.life0||EFFECT_LIFETIME)-e.life+frameRemainder>=(e.delay??0)).slice(-24));
     for (const e of effects) {
       if (e.mapId !== this.mapId) continue;
       // GM gallery effects carry their own lifetime and no text; they exist only
       // to play a flourish, so they must not respect the combat-text filter.
-      const lifetime = e.life0 || EFFECT_LIFETIME;
-      const age = clamp(lifetime - e.life + frameRemainder, 0, lifetime);
+      const wholeLife=e.life0||EFFECT_LIFETIME, delay=e.delay??0;
+      const lifetime=wholeLife-delay, elapsed=wholeLife-e.life+frameRemainder-delay;
+      if(elapsed<0||(e.kind==='skill-combo'&&elapsed>=lifetime))continue;
+      const age=clamp(elapsed,0,lifetime);
+      if(e.fx==='swingDance'){
+        const dancer=characters.find(c=>c.id===e.actorFx?.id&&c.mapId===this.mapId);
+        const p=this.screen(dancer||e);
+        if(p.x>=-140&&p.x<=this.width+140&&p.y>=-100&&p.y<=this.height+140)
+          drawSwingDance(ctx,p,age,z,reduced);
+      }
+      if(e.fx===COUNTER_KICK_FX){
+        const p=this.screen(e);
+        if(p.x>=-140&&p.x<=this.width+140&&p.y>=-100&&p.y<=this.height+140)
+          drawCounterKickUpper(ctx,p,age,clamp(z/.42,.55,1.55),reduced);
+      }
+      if(e.kind==='meteor-impact'){this.drawMeteorStage(e,age,true);continue;}
+      if(e.customFx&&!isCompanionCue(e.customFx.id)){
+        const p=this.screen(e.customFx),from=this.screen(e.customFx.from);
+        if(p.x>=-220&&p.x<=this.width+220&&p.y>=-100&&p.y<=this.height+220)
+          drawCustomSkillFx(ctx,e.customFx.id,{...p,from,elapsed:age,camera:clamp(z/.42,.55,1.55),reduced});
+      }
       if (e.nativeFx) {
-        const p=this.screen(e.nativeFx);
+        // Sight is a caster-attached state animation, so it follows movement
+        // rather than orbiting the original tile for the entire visual duration.
+        const sightOwner=e.nativeFx.id==='sight'&&e.nativeFx.casterId!=null
+          ? characters.find(c=>c.id===e.nativeFx.casterId&&c.mapId===this.mapId) : null;
+        const p=this.screen(sightOwner||e.nativeFx);
         if(p.x>=-220 && p.x<=this.width+220 && p.y>=-100 && p.y<=this.height+220)
-          this.roSkillVfx.draw(ctx,e.nativeFx.id,p,age,z,reduced,e.id);
+          this.roSkillVfx.draw(ctx,e.nativeFx.id,p,age,z,reduced,e.id,e.nativeFx.hits,(e.nativeFx.from??e.nativeFx.toward)?this.screen(e.nativeFx.from??e.nativeFx.toward):null);
         if(e.kind==='fx'||age>=EFFECT_LIFETIME)continue;
       }
       if (e.kind === 'fx') { if (e.fx) this.drawSkillFx(this.screen(e), e.fx, age * (EFFECT_LIFETIME / lifetime), z); continue; }
@@ -795,7 +886,20 @@ export class Renderer {
       if (point.x < -90 || point.x > this.width + 90 || point.y < -40 || point.y > this.height + 220) continue;
       if (e.kind !== 'loot' && (this.combatText === 'hidden' ||
         (this.combatText === 'highlights' && !emphasized && !['heal', 'skill', 'cast', 'danger'].includes(e.kind)))) continue;
-      if (e.fx) this.drawSkillFx(point, e.fx, age, z);
+      if (e.fx&&e.fx!=='swingDance'&&e.fx!==COUNTER_KICK_FX) this.drawSkillFx(point, e.fx, age, z);
+      if(e.hideActor&&age>=EFFECT_LIFETIME)continue;
+      if(e.strikeActor&&age<.14&&!reduced&&this.impactDetail!==false){
+        // Secondary sparks only on an existing contact; no extra hit events.
+        const reach=6+70*age, y=point.y-18;
+        ctx.save();ctx.globalAlpha=.72*(1-age/.14);ctx.lineWidth=1.2;
+        ctx.strokeStyle=e.skillCrit?'#a1edf7':'#ffdfab';
+        ctx.beginPath();
+        for(let i=0;i<3;i++){
+          const theta=e.id*2.4+i*2.1,dx=Math.cos(theta)*reach,dy=Math.sin(theta)*reach*.65;
+          ctx.moveTo(point.x+dx*.58,y+dy*.58);ctx.lineTo(point.x+dx,y+dy);
+        }
+        ctx.stroke();ctx.restore();
+      }
       if (isDamageFloat(e.kind)) {
         drawDamageFloat(ctx, e, point, age, lifetime, z, reduced);
         continue;
@@ -813,7 +917,7 @@ export class Renderer {
       const isBanner = extra.banner;
       const rise = reduced ? 0 : (isBanner ? 16 : 42) * Math.sqrt(age);
       const pop = extra.pop && !reduced ? 1 + extra.pop * Math.max(0, 1 - age * 5) : 1;
-      const x = point.x + (isBanner ? 0 : (e.id % 5 - 2) * (emphasized ? 9 : 13));
+      const x = point.x + (isBanner ? 0 : e.lane!==undefined ? e.lane*22 : (e.id % 5 - 2) * (emphasized ? 9 : 13));
       const yBase = point.y - 27 - 55 * z - (e.id % 3) * 7;
       const y = yBase - (isBanner ? 28 + rise : rise);
       ctx.globalAlpha = clamp(((e.nativeFx ? EFFECT_LIFETIME : lifetime) - age) * 4, 0, 1);
@@ -830,6 +934,7 @@ export class Renderer {
   // effect record and never touches the simulation.
   drawSkillFx(point, fx, age, z) {
     const ctx = this.ctx, reduced = this.reducedMotion.matches;
+    if(fx==='swingDance')return drawSwingDance(ctx,point,age,z,reduced);
     const t = clamp(age / (reduced ? 0.9 : 0.62), 0, 1);
     if (t >= 1) return;
     const color = flourishHex(fx, '#f2e6c8');

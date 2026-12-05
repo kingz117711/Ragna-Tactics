@@ -4,6 +4,9 @@
 const FLOATS = {
   hit: { color: '#fff0a6', outline: '#4b3514' },
   'skill-hit': { color: '#c9f1ff', outline: '#123a57' },
+  'skill-slice': { color: '#fffdf3', outline: '#282522' },
+  'skill-combo': { color: '#ffde55', outline: '#3c2811', total: true },
+  'skill-total': { color: '#ffec80', outline: '#3c2811', total: true, final: true },
   critical: { outer: '#a01608', inner: '#ffcf4d', core: '#fff3c8', ring: '#ffd88a', streak: '#e6d6ff',
     top: '#fff3b0', bottom: '#ffc93c', outline: '#3a1709', rim: '#240907', lines: 9 },
   'skill-critical': { outer: '#16324f', inner: '#4fd8ff', core: '#eaffff', ring: '#9fe8ff', streak: '#cfeeff',
@@ -13,6 +16,33 @@ const clamp01 = n => Math.max(0, Math.min(1, n));
 const mix = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2;
 export const isDamageFloat = kind => Object.hasOwn(FLOATS, kind);
+
+// Ten glyphs from the original client's number sprite, keeping the black
+// pixel outline. Rows retain Ragna Tactics' colors without changing digits.
+const DIGIT_ROWS = {hit:0, 'skill-hit':1, 'skill-slice':2, 'skill-combo':3,
+  'skill-total':4, critical:5, 'skill-critical':6};
+const digitsAtlas = typeof Image === 'function' ? new Image() : null;
+if (digitsAtlas) digitsAtlas.src = '/assets/ro-damage-fx/ro-digits-v1.png';
+export const loadRoDamageDigits = () => digitsAtlas?.decode?.() ?? Promise.resolve();
+
+function digitRun(ctx, event, size) {
+  const text = String(event.text), row = event.skillCrit ? DIGIT_ROWS['skill-critical'] : Object.hasOwn(DIGIT_ROWS,event.kind) ? DIGIT_ROWS[event.kind] : undefined;
+  if (!digitsAtlas?.complete || digitsAtlas.naturalWidth !== 80 ||
+      digitsAtlas.naturalHeight !== 77 || !/^\d+$/.test(text) || row === undefined ||
+      typeof ctx.drawImage !== 'function') return null;
+  const scale = size * .79 / 11;
+  const widths = Array.from(text, d => d === '1' ? 6 : 8);
+  const width = (widths.reduce((a,b)=>a+b,0)-widths.length+1)*scale;
+  return {width, draw() {
+    ctx.imageSmoothingEnabled = false;
+    let x = -width/2;
+    for (let i=0; i<widths.length; i++) {
+      const w=widths[i];
+      ctx.drawImage(digitsAtlas,Number(text[i])*8,row*11,w,11,x,-11*scale/2,w*scale,11*scale);
+      x+=(w-1)*scale;
+    }
+  }};
+}
 
 function randomAt(seed, i) {
   // Event-local visual jitter. Never consume combat RNG or flicker frame to frame.
@@ -24,15 +54,16 @@ function randomAt(seed, i) {
 
 export function damageFloatPose(event, point, age, lifetime, zoom, reducedMotion = false) {
   if (!isDamageFloat(event.kind)) return null;
-  const critical = !!FLOATS[event.kind].outer, id = event.id | 0;
+  const critical = !!FLOATS[event.kind].outer, total = FLOATS[event.kind].total, id = event.id | 0;
+  const final = !!FLOATS[event.kind].final;
   const t = clamp01(age / lifetime);
   const sway = t < .28 ? 10 * t / .28 : mix(10, -28, (t - .28) / .72);
   const spread = mix(-14, 14, randomAt(id, 0));
-  const x = point.x + (reducedMotion ? 0 : spread + sway);
-  const y = point.y - 27 - 55 * zoom - (critical ? 14 : 0) - (reducedMotion ? 0 : 70 * clamp01(t * 1.15));
-  const punch = reducedMotion ? 1 : 1 + (critical ? 1.05 : .375) * Math.max(0, 1 - t / .2);
-  const opacity = clamp01((1 - t) / .25);
-  return { id, t, x, y, critical, punch, opacity, size: critical ? 32 : 20 };
+  const x = point.x + (total ? 0 : event.lane!==undefined ? event.lane*23+(reducedMotion?0:sway*.4) : reducedMotion ? 0 : spread+sway);
+  const y = point.y - 27 - 55 * zoom - (critical ? 14 : total ? 43 : 0) - (reducedMotion || total ? 0 : (event.lane===undefined?70:37)*clamp01(t * 1.15));
+  const punch = reducedMotion ? 1 : 1 + (critical ? 1.05 : total ? (final ? .37 : .09) : .375) * Math.max(0, 1 - t / .2);
+  const opacity = total && !final ? 1 : clamp01((1 - t) / .25);
+  return { id, t, x, y, critical, punch, opacity, size: critical ? 32 : total ? (final ? 32 : 25) : 20 };
 }
 
 function shape(ctx, id, slots, radii, rot, wx, wy, jitterOffset) {
@@ -86,13 +117,20 @@ function drawBurst(ctx, pose, palette, width, reducedMotion) {
 export function drawDamageFloat(ctx, event, point, age, lifetime, zoom, reducedMotion) {
   const pose = damageFloatPose(event, point, age, lifetime, zoom, reducedMotion);
   if (!pose || pose.opacity <= 0) return;
-  const palette = FLOATS[event.kind];
+  const palette = event.skillCrit ? {...FLOATS[event.kind],color:'#b5f0ff',outline:'#16324f'} : FLOATS[event.kind];
   ctx.save();
   ctx.globalAlpha = pose.opacity;
   ctx.translate(pose.x, pose.y);
   ctx.scale(pose.punch, pose.punch);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  ctx.font = `${pose.critical ? 900 : 700} ${pose.size}px "Trebuchet MS", Verdana, sans-serif`;
+  ctx.font = `${pose.critical || palette.total ? 900 : 700} ${pose.size}px "Trebuchet MS", Verdana, sans-serif`;
+  const run = digitRun(ctx,event,pose.size);
+  if (run) {
+    if (pose.critical) drawBurst(ctx,pose,palette,run.width,reducedMotion);
+    run.draw();
+    ctx.restore();
+    return;
+  }
   if (pose.critical) {
     drawBurst(ctx, pose, palette, ctx.measureText(event.text).width, reducedMotion);
     const digits = ctx.createLinearGradient(0, -pose.size * .43, 0, pose.size * .45);
@@ -102,7 +140,7 @@ export function drawDamageFloat(ctx, event, point, age, lifetime, zoom, reducedM
     ctx.strokeStyle = palette.outline; ctx.lineWidth = 2; ctx.strokeText(event.text,0,0);
     ctx.fillStyle = digits;
   } else {
-    ctx.strokeStyle = palette.outline; ctx.lineWidth = 3.5; ctx.strokeText(event.text,0,0);
+    ctx.strokeStyle = palette.outline; ctx.lineWidth = palette.total ? 4.6 : 3.5; ctx.strokeText(event.text,0,0);
     ctx.fillStyle = palette.color;
   }
   ctx.fillText(event.text,0,0);

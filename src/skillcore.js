@@ -22,6 +22,7 @@ export function defineSkill(id, row) {
     id,
     name: row.name,
     job: row.job,
+    ...(row.sharedJobs?.length ? {sharedJobs:[...row.sharedJobs]} : {}),
     maxRank,
     unlock,
     prereq: row.prereq ?? [],
@@ -85,22 +86,23 @@ export function makeSkillHelpers(catalog, jobs) {
   // table is only readable after both modules finish evaluating.
   const tier = job => jobTier(typeof job === 'string' ? jobs()[job] : job);
   const chainOf = job => jobChain(job, jobs());
+  const isOwner = (job,def) => job === def.job || def.sharedJobs?.includes(job);
 
   // Every skill a job can eventually train, in tree order: first-job line first.
   function skillCatalog(job) {
     const chain = chainOf(job);
     return Object.entries(catalog)
-      .filter(([, def]) => chain.includes(def.job))
+      .filter(([, def]) => chain.some(owner => isOwner(owner,def)))
       .sort((a, b) => tier(a[1].job) - tier(b[1].job) || a[1].unlock[0] - b[1].unlock[0] || (a[1].maxRank - b[1].maxRank) || a[1].name.localeCompare(b[1].name));
   }
   // The skills authored for this exact job — the ones a fresh promotion opens.
   function jobSkills(job) {
-    return Object.entries(catalog).filter(([, def]) => def.job === job)
+    return Object.entries(catalog).filter(([, def]) => isOwner(job,def))
       .sort((a, b) => a[1].unlock[0] - b[1].unlock[0] || a[1].name.localeCompare(b[1].name));
   }
   function canLearnSkill(job, id) {
     const def = catalog[id];
-    return !!def && chainOf(job).includes(def.job);
+    return !!def && chainOf(job).some(owner => isOwner(owner,def));
   }
   function skillUnlockLevel(id, rank) {
     const def = catalog[id];
@@ -140,9 +142,9 @@ export function makeSkillHelpers(catalog, jobs) {
     }
     return total;
   }
-  function signatureSkillId(job) {
-    const own = jobSkills(job).find(([id, def]) => def.shape !== 'passive' && skillUnlockLevel(id, 1) <= 1 && !def.prereq.length);
-    return own?.[0] || jobSkills(job).find(([, def]) => def.shape !== 'passive')?.[0] || null;
+  function signatureSkillId(job, known = {}) {
+    return jobSkills(job).find(([id, def]) =>
+      def.job === job && def.shape !== 'passive' && skillUnlockLevel(id, 1) <= 1 && prereqMet(known, def))?.[0] || null;
   }
   function defaultSkills(job) {
     const id = signatureSkillId(job);
@@ -156,7 +158,7 @@ export function makeSkillHelpers(catalog, jobs) {
   function activeSkill(c) { return catalog[activeSkillId(c)] || null; }
   function learnedSkillPower(c) {
     let total = 0;
-    for (const id of Object.keys(c?.skills || {})) total += learnedRank(c, id) * 2;
+    for (const id of Object.keys(c?.skills || {})) if (id !== 'cart_remodeling') total += learnedRank(c, id) * 2;
     return total;
   }
   // A build is a rotation preset: which learned skills the AI favours, in order.

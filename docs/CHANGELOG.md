@@ -1,5 +1,25 @@
 # Changelog
 
+## Skill tree audit preview
+
+- Learned falcon and Warg companions keep following independently. Added Cross Ripper Slasher, Aimed Bolt and Warg Mastery.
+- Fixed class prerequisites, high-rank unlocks, promotion skill points and legacy save handling. Audited all 59 class rosters.
+
+## Class and skill gallery follow-up
+
+- Throw Stone reaches beyond dagger swings. Meteor Knee and Assassin Cross Meteor Assault are named separately.
+- Added explicit Lord Knight sword and Shadow Chaser dagger builds; a drawn dagger now fights at melee reach on Shadow Chaser.
+- Use native Ranger owl and Warg art, draw dual katars on Guillotine Cross, and remove Soul Linker’s misaligned club.
+
+## Assassin effects and class weapon preview (draft)
+
+- Recreated Grimtooth's running teeth and closing bite, Assassin Cross Meteor Assault's outward slashes, and Soul Destroyer's aimed wave using [original client textures](RO-ASSASSIN-FX-PROVENANCE.md). No skill rules changed.
+- The class studio now replays those casts, can reverse the directional casts, and can preview a basic attack separately. Corrected weapon-layer loading and recovered 41 advanced weapon overlays from the original attack slots, without putting weapons on native idle or sheath poses.
+
+## Early-class original effects and combat audio
+
+- Add original Lightning Bolt, Fire Bolt, Heal and Blessing artwork in combat, a Thunderstorm sampler, and original skill and sword attack sounds. Add combat volume and mute.
+
 ## Original Ragnarok skill visuals and Prontera Grind crits
 
 - Use native-source animation sheets for 20 skills, with impact placement and a guest visual sampler. Match the red/gold basic and cyan skill-critical visuals without changing combat rolls. See [the VFX review](RO-SKILL-VFX.md).
@@ -788,3 +808,15 @@ Doubled all 81 playable dimensions, replaced the ring/grid templates with region
 
 Imported map input preserves the pressed floor through panel changes and resolves
 nearby visible floor cells at steep cliffs, keeping fine-grid hunt placement usable.
+
+## Verified source skill effects and combat replay preview
+
+- Use original Mage Sight, Frost Diver, Soul Strike and Fire Ball components with source-matched motion and impact timing. Double Strafe uses one flight and two matched impacts.
+- Preserve original audio samples for the three requested borrowed sound cues and for Thief. Speed up Blessing and Angelus together with their party effects, without duplicating audio.
+- Split Knight Pierce, Brandish Spear, and Bowling Bash into their verified native caster and target phases. Add native Falconry companions and Blitz Beat/Falcon Assault flight, plus a 4 KB Blender-rendered Smith Hammer with a single burst.
+- Keep Novice Basic Skill and First Aid, migrate builds/saves safely, and use caster-only healing visuals. Add presentation-only ground markers, Hiding opacity and fast Sonic Blow poses. No damage, loot, or balance changes apart from retiring the approved Novice skills.
+
+## Thief and Assassin combat replay pass
+
+- Play the original Blind cue only on successful new Sand Attack status entry, and synchronize Throw Stone's hit text with its original projectile flight. Use weapon-hidden poses where applicable and a softer actor pulse for Enchant Deadly Poison.
+- Add seven isolated simulation replays across Thief, Assassin and Assassin Cross. No battle rules or player data change.

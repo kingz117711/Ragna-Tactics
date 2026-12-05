@@ -1,5 +1,6 @@
+import { combatAudio, hasCombatAudio, hasBorrowedCombatAudio, hasOriginalCombatAudio, hasSynthesizedCombatAudio } from './ro-combat-audio.js';
 import {NATIVE_SKILLS,nativeFxCue} from './ro-skill-vfx.js';
-import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPoints, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
+import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, GEAR_SETS, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, baseNeed, jobNeed } from './data.js';
 import { autoAllocationPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, PET_MERGE_COUNT, nextPetGrade } from './pets.js';
@@ -16,6 +17,7 @@ import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js
 import { gmPanel } from './gm.js';
 import { getSession, setSession, clearSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudPutSave, cloudLogout } from './auth.js';
 import { renderLoginScreen, renderGuildSelect } from './login.js';
+import { METEOR_GAP, METEOR_FALL, SONIC_HIT_GAP, SONIC_HIT_LIFE, SONIC_COMBO_FINAL_LIFE, SONIC_VISUAL_SLASHES } from './meteor-storm.js';
 import { mountGmConsole, gmActionFor } from './gm-console.js';
 import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateTabChange } from './ui-motion.js';
 
@@ -57,11 +59,20 @@ function readDisplaySettings() {
     return {
       combatText: ['all', 'highlights', 'hidden'].includes(saved?.combatText) ? saved.combatText : 'all',
       cameraShake: saved?.cameraShake === true,
+      combatVolume: Number.isFinite(saved?.combatVolume) ? Math.max(0, Math.min(1, saved.combatVolume)) : .35,
+      combatMuted: saved?.combatMuted === true,
       theme: normalizeTheme(saved?.theme),
     };
-  } catch { return { combatText: 'all', cameraShake: false, theme: 'dark' }; }
+  } catch { return { combatText: 'all', cameraShake: false, combatVolume: .35, combatMuted: false, theme: 'dark' }; }
 }
 const displaySettings = readDisplaySettings();
+combatAudio.setVolume(displaySettings.combatVolume);
+combatAudio.setMuted(displaySettings.combatMuted);
+for (const type of ['pointerdown', 'pointerup', 'keydown', 'click']) {
+  document.addEventListener(type, event => {
+    if (event.isTrusted && displaySettings.combatVolume && !displaySettings.combatMuted) void combatAudio.unlock();
+  }, {capture:true, passive:true});
+}
 function setUiTheme(next, { animate = true, persistPref = true } = {}) {
   const theme = applyTheme(next, { animate });
   displaySettings.theme = theme;
@@ -1156,7 +1167,7 @@ function characterSkills(c) {
   const elemental = st.element || JOB_ROLES[c.job] === 'support';
   const active = SKILLS[activeSkillId(c)];
   const slots = activeSlots(c);
-  const points = skillPoints(c.jobLevel, c.skills);
+  const points = skillPointsFor(c);
   const rows = learnedSkillRows(c);
   const castInfo = roCastReadout(st);
   showCharacterModal('skills', c, 'Skills & Auto-Combo', `<section class="sheet-profile">${active ? skillIcon(active.id, { size: 'lg' }) : ''}<div><span class="eyebrow">${slots.length ? 'PRIMARY COMBO LEAD' : 'CLASS SIGNATURE'}</span><h3>${esc(st.skill)}</h3><p>${st.cost} SP · ${st.cooldown}s cooldown · ${esc(castInfo.badge)}${active ? ' · Rank ' + learnedRank(c, activeSkillId(c)) : ''} · <strong>${points}</strong> skill pt${points === 1 ? '' : 's'} free</p></div></section>
@@ -1324,7 +1335,7 @@ function workspaceGear(c) {
 function workspaceSkills(c) {
   const st = stats(c), atCamp = !c.mapId && c.status !== 'down';
   const active = SKILLS[activeSkillId(c)];
-  const points = skillPoints(c.jobLevel, c.skills);
+  const points = skillPointsFor(c);
   const catalog = skillCatalog(c.job);
   const filteredCatalog = catalog.filter(([id, def]) => {
     if (skillFilterMode === 'passive') return def.shape === 'passive';
@@ -1448,6 +1459,7 @@ function workspaceJobs(c) {
   const gate = promotionRequirement(c.job);
   const choices = jobChoices(c.job);
   const eligible = !c.mapId && c.status !== 'down' && c.jobLevel >= gate.jobLevel && c.level >= gate.baseLevel;
+  const legacy = JOBS[c.job].legacyOnly;
   const trailArr = jobTrail(c.job);
   const trail = new Set(trailArr);
   const nextIds = new Set(choices.map(([id]) => id));
@@ -1456,7 +1468,9 @@ function workspaceJobs(c) {
   collect(c.job);
 
   const jobPct = choices.length ? Math.min(100, Math.round((c.jobLevel / Math.max(1, gate.jobLevel)) * 100)) : 100;
-  const statusBadge = !choices.length
+  const statusBadge = legacy
+    ? '<span class="job-gate-pill is-max">Legacy Class</span>'
+    : !choices.length
     ? '<span class="job-gate-pill is-max">Final Advancement</span>'
     : eligible
       ? '<span class="job-gate-pill is-ready">Ready at Camp</span>'
@@ -1468,7 +1482,7 @@ function workspaceJobs(c) {
     <img class="job-banner-sprite" src="${sprites.portrait(c)}" alt="" width="44" height="44">
     <div class="job-banner-copy">
       <div class="job-banner-top"><strong>${esc(jobLineage(c.job).join(' → '))}</strong>${statusBadge}</div>
-      <small>${choices.length ? `Next promotion at Job Lv. ${gate.jobLevel}${gate.baseLevel > 1 ? ` & Base Lv. ${gate.baseLevel}` : ''} (at camp). Equipment & compatible skills carry over.` : 'This adventurer has mastered the pinnacle of their job lineage.'}</small>
+      <small>${choices.length ? `Next promotion at Job Lv. ${gate.jobLevel}${gate.baseLevel > 1 ? ` & Base Lv. ${gate.baseLevel}` : ''} (at camp). Equipment & compatible skills carry over.` : legacy ? 'This class is closed to new promotions. This adventurer can still play and train as before.' : 'This adventurer has mastered the pinnacle of their job lineage.'}</small>
       ${choices.length ? `<div class="progress job-gate-bar"><i style="width:${jobPct}%"></i></div>` : ''}
     </div>
   </div>`;
@@ -1517,7 +1531,11 @@ function workspaceJobs(c) {
   // Promoted adventurer: render only their own First-Job family branch instead of all 11 families.
   const familyRoot = trailArr[1] || c.job;
   const node = id => {
-    const kids = (id === 'novice' ? [[familyRoot, JOBS[familyRoot]]] : jobChoices(id)).map(([kid]) => node(kid)).join('');
+    // Show walked ancestors and the current class even if they are no longer promotion choices.
+    const childIds = id === 'novice' ? [familyRoot] : jobChoices(id).map(([kid]) => kid);
+    const walked = trailArr[trailArr.indexOf(id) + 1];
+    if (trail.has(id) && walked && !childIds.includes(walked)) childIds.push(walked);
+    const kids = childIds.map(node).join('');
     const isCurrent = id === c.job, isPrevious = trail.has(id) && !isCurrent;
     const isNext = nextIds.has(id), isFuture = futureIds.has(id) && !isNext;
     const state = isCurrent ? 'is-current' : isPrevious ? 'is-previous' : isNext ? 'is-next' : isFuture ? 'is-future' : 'is-other';
@@ -1606,7 +1624,7 @@ function advanceJob(id = [...selected][0]) {
   selected = new Set([c.id]);
   const choices = jobChoices(c.job), gate = promotionLevel(c.job), first = c.job === 'novice';
   if (!choices.length) {
-    showCharacterModal('job', c, JOBS[c.job].name, `<div class="milestone-note">${jobLineage(c.job).join(' → ')}</div><h3>${JOBS[c.job].skill}</h3><p>${JOBS[c.job].description}</p>`, 'TRANSCENDENT JOB');
+    showCharacterModal('job', c, JOBS[c.job].name, `<div class="milestone-note">${jobLineage(c.job).join(' → ')}</div><h3>${JOBS[c.job].skill}</h3><p>${JOBS[c.job].description}</p>`, JOBS[c.job].legacyOnly ? 'LEGACY CLASS' : 'JOB LINEAGE');
     return;
   }
   showCharacterModal('job', c, first ? 'Choose a new beginning.' : 'Advance your calling.', `<p>${esc(c.name)} · ${JOBS[c.job].name} · Job Lv. ${c.jobLevel} / ${gate}</p><p>Return to camp at Job Lv. ${gate}${promotionRequirement(c.job).baseLevel > 1 ? ` and Base Lv. ${promotionRequirement(c.job).baseLevel}` : ''} to advance. Keep your equipment. Your new job begins at Job Lv. 1.</p><form id="job-form"><div class="modal-grid">${choices.map(([key, job]) => `<label class="choice-card"><input type="radio" name="job" value="${key}" required><img class="job-preview" src="${sprites.portrait({ ...c, job: key })}" alt=""><span class="tiny"> ${job.role}</span><strong>${job.name}</strong><p>${job.description}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>Each adventurer chooses independently.</span><button type="submit" class="primary" ${c.jobLevel < gate || c.level < promotionRequirement(c.job).baseLevel || c.mapId || c.status === 'down' ? 'disabled' : ''}>Choose job <span>✧</span></button></div></form>`, first ? 'NOVICE → FIRST JOB' : (JOBS[c.job].parent ? 'SECOND JOB → TRANSCENDENT' : 'FIRST JOB → SECOND JOB'));
@@ -2382,19 +2400,28 @@ function settings() {
     </button>
   </div>
   <h3>Save data</h3>
-  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button><button data-modal-action="logout">Log out</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning; select one and choose Revive in the Party tab to revive in place for free. During MVP fights, manual revives have a provisional 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div>${gmAccount ? `<h3>Developer tools</h3><p>GM tools are a testing playground: a command console (top-bar GM button or <code>\`</code>) plus the full panel — max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are available because this account carries the GM flag.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM console' : 'Open GM tools'}</button></div>` : ''}
+  <div class="settings-actions"><button data-modal-action="export">Export save</button><button data-modal-action="import">Import save</button><button data-modal-action="save">Save now</button><button data-modal-action="logout">Log out</button></div><h3>Combat display</h3><div class="combat-settings"><label>Combat text <select id="combat-text"><option value="all">All hits</option><option value="highlights">Skill, critical, boss and healing</option><option value="hidden">Hide combat text</option></select></label><label><input type="checkbox" id="combat-shake"> Shake on critical hits and boss impacts</label></div><h3>Combat audio</h3><div class="combat-settings"><label>Sound effects volume <input type="range" id="combat-audio-volume" min="0" max="100" step="1"></label><label><input type="checkbox" id="combat-audio-mute"> Mute combat sound effects</label></div><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>Q / T</b> · Skill / Retreat</span><span><b>1–3</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>All deployed farming teams continue for up to four hours, using their actual combat rules, supplies, and tactics. Defeated characters stop earning; select one and choose Revive in the Party tab to revive in place for free. During MVP fights, manual revives have a provisional 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div>${gmAccount ? `<h3>Developer tools</h3><p>GM tools are a testing playground: a command console (top-bar GM button or <code>\`</code>) plus the full panel — max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are available because this account carries the GM flag.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM console' : 'Open GM tools'}</button></div>` : ''}
   <h3>Start over</h3><button class="danger-button" data-modal-action="reset" style="padding:10px 15px">Start a new save…</button>`, 'SETTINGS & FIELD GUIDE');
   $('combat-text').value = displaySettings.combatText;
   $('combat-shake').checked = displaySettings.cameraShake;
+  $('combat-audio-volume').value = String(Math.round(displaySettings.combatVolume * 100));
+  $('combat-audio-mute').checked = displaySettings.combatMuted;
   const saveDisplay = () => {
     displaySettings.combatText = $('combat-text').value;
     displaySettings.cameraShake = $('combat-shake').checked;
+    displaySettings.combatVolume = Number($('combat-audio-volume').value) / 100;
+    displaySettings.combatMuted = $('combat-audio-mute').checked;
+    combatAudio.setVolume(displaySettings.combatVolume);
+    combatAudio.setMuted(displaySettings.combatMuted);
     Object.assign(renderer, displaySettings);
     try { localStorage.setItem(DISPLAY_KEY, JSON.stringify(displaySettings)); }
     catch { toast('Display settings apply until you close this page.'); }
   };
   $('combat-text').onchange = saveDisplay;
   $('combat-shake').onchange = saveDisplay;
+  $('combat-audio-volume').oninput = saveDisplay;
+  $('combat-audio-volume').onchange = () => { if (displaySettings.combatVolume && !displaySettings.combatMuted) void combatAudio.unlock(); };
+  $('combat-audio-mute').onchange = () => { saveDisplay(); if (!displaySettings.combatMuted) void combatAudio.unlock(); };
 }
 function offlineReport(report) {
   showModal('Welcome back, leader.', `<p>Your adventurers kept their assignments while you were away.${report.capped ? ' The four-hour limit was applied.' : ''} Boss expeditions require active play and returned to camp.</p><div class="report-stats"><div class="report-stat"><strong>${duration(report.seconds)}</strong><span>FARMING TIME</span></div><div class="report-stat"><strong>${number(report.kills)}</strong><span>ENEMIES DEFEATED</span></div><div class="report-stat"><strong>${number(report.zeny)}</strong><span>ZENY EARNED</span></div></div>${report.loot.length ? `<h3>Loot brought back</h3>${report.loot.map(drop => `<div class="inventory-row">${esc(drop.name)}<span>×${number(drop.count)}</span></div>`).join('')}` : ''}${report.characters.map(c => `<div class="inventory-row"><div>${esc(c.name)}<p>${c.levels ? `+${c.levels} Base levels · ` : ''}${c.jobLevels ? `+${c.jobLevels} Job levels · ` : ''}${c.potions} potions used</p></div><span>${c.status === 'down' ? 'Needs recovery' : c.status === 'camp' ? 'At camp' : 'On assignment'}</span></div>`).join('')}<div class="modal-footer"><button class="primary" id="continue-adventure">Continue adventure <span>↗</span></button></div>`, 'EXPEDITION REPORT');
@@ -3233,6 +3260,7 @@ function frame(now) {
   lastMapSig = mapSig;
   const art = renderer.fieldArt.current;
   const fieldReady = !mapTransition || (art?.id === mapTransition && art.status !== 'loading');
+  combatAudio.observe(state, fieldReady ? renderer.mapId : null);
   if (fieldReady) {
     const preview = orderMode === 'rally' && previewPointer ? renderer.world(previewPointer.x, previewPointer.y) : null;
     renderer.autoBattlePreview = autoRangePreview();
@@ -3295,25 +3323,63 @@ function mountFxPlaytest(){
   if(!enabled)return;
   coachDismissed=true;
   const select=$('fx-playtest-skill'),caption=$('fx-playtest-caption');
-  select.replaceChildren(...Object.entries(NATIVE_SKILLS).sort((a,b)=>a[1].label.localeCompare(b[1].label))
-    .map(([id,route])=>new Option(route.label,id)));
-  select.value='grand_cross';
-  renderer.roSkillVfx.warm();
+  const choices = new Map(Object.entries(NATIVE_SKILLS).map(([id,route]) =>
+    [id, route.label+(route.sampleOnly?' (sample only)':'')]));
+  for (const [id,skill] of Object.entries(SKILLS)) {
+    if (!choices.has(id) && isActiveSkill(id) && hasCombatAudio(id)) {
+      choices.set(id, skill.name+' (sound only)');
+    }
+  }
+  select.replaceChildren(...[...choices].sort((a,b)=>a[1].localeCompare(b[1]))
+    .map(([id,label])=>new Option(label,id)));
+  select.value='fire_bolt';
+  renderer.roSkillVfx.warm([select.value]);
+  select.addEventListener('change',()=>renderer.roSkillVfx.warm([select.value]));
   const view=(x,y)=>renderer.world(renderer.width*x,renderer.height*y);
   let sampleId=900_000_000;
   const reset=()=>{state.effects=state.effects.filter(e=>!e.preview);};
-  const sample=(type,point,text,life,nativeFx)=>{
+  const sample=(type,point,text,duration,nativeFx,opts={})=>{
+    const life=duration+(opts.delay??0);
     state.effects.push({id:sampleId++,mapId:renderer.mapId,x:point.x,y:point.y,text,kind:type,
-      life,life0:life,preview:true,...(nativeFx?{nativeFx}:{})});
+      life,life0:life,preview:true,...opts,...(nativeFx?{nativeFx}:{})});
   };
   $('fx-playtest-play').onclick=()=>{
     if(!ready||mapTransition)return;
-    const point=view(.50,.56),id=select.value,cue=nativeFxCue(id,point,point);
-    if(!cue)return;
+    const point=view(.50,.56),id=select.value,cue=nativeFxCue(id,point,point,5);
     reset();
-    sample('fx',point,'',cue.duration,cue);
+    if(!cue){
+      if(!hasCombatAudio(id))return;
+      const source=hasBorrowedCombatAudio(id)?'borrowed client audio':hasOriginalCombatAudio(id)?'original client audio':hasSynthesizedCombatAudio(id)?'synthesized Ragna Tactics audio':'custom Ragna Tactics audio';
+      caption.textContent=(SKILLS[id]?.name??id)+' · '+source+'; no verified artwork yet.';
+      void combatAudio.unlock().then(()=>combatAudio.play(id));
+      return;
+    }
+    if(id==='meteor_storm'){
+      const spots=[[.50,.56],[.44,.51],[.56,.51],[.43,.61],[.57,.61]];
+      for(const [i,[x,y]] of spots.entries()){
+        const at=view(x,y), art=nativeFxCue(id,at,at), delay=i*METEOR_GAP;
+        sample('fx',at,'',art.duration,art,{delay});
+        sample('skill-hit',at,'84',1.1,null,{delay:delay+METEOR_FALL});
+      }
+    }else if(id==='sonic_blow'){
+      sample('fx',point,'',cue.duration,cue);
+      let running=0;
+      for(let i=0;i<SONIC_VISUAL_SLASHES;i++){
+        const damage=[26,28,26,28,26,28,26,28][i],delay=i*SONIC_HIT_GAP,final=i===SONIC_VISUAL_SLASHES-1;
+        running+=damage;
+        sample('skill-slice',point,String(damage),SONIC_HIT_LIFE,null,{delay,lane:i%3-1});
+        sample(final?'skill-total':'skill-combo',point,String(running),final?SONIC_COMBO_FINAL_LIFE:SONIC_HIT_GAP,null,{delay});
+      }
+    }else sample('fx',point,'',cue.duration,cue);
+    void combatAudio.unlock().then(()=>combatAudio.play(id));
     const route=NATIVE_SKILLS[id];
-    caption.textContent=route.label+(route.art?' · original '+route.art:' · original client artwork');
+    caption.textContent=route.label+(route.art?' · original '+route.art:' · original client artwork')+
+      (route.sampleOnly?' · sample only; not a learnable skill':['meteor_storm','sonic_blow'].includes(id)?' · sample damage only':'');
+  };
+  $('fx-playtest-attack').onclick=()=>{
+    if(!ready||mapTransition)return;
+    void combatAudio.unlock().then(()=>combatAudio.play('normal-attack'));
+    caption.textContent='Normal attack · original sword swing and impact.';
   };
   $('fx-playtest-crits').onclick=()=>{
     if(!ready||mapTransition)return;

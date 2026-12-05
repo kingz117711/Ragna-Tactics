@@ -58,10 +58,21 @@ test('native weapon overlays contain attack routes and match their body motions'
     const bodyEntry = pack[`base-${job}-${sex}`];
     const body = { metadata:JSON.parse(readFileSync(join(assets, 'wardrobe', 'classes', bodyEntry.meta), 'utf8')) };
     for (let direction = 0; direction < 8; direction++) {
-      const route = attackRoute(body, 'attack', direction, null, family);
+      const route = attackRoute(body, 'attack', direction, null, family, entry.motion);
       assert.ok(meta.actions[route], `${key} has matching overlay for ${route}`);
       assert.equal(meta.actions[route].frames.length, body.metadata.actions[route].frames.length, `${key}/${route} frame count`);
+      assert.equal(meta.actions[route].delay, body.metadata.actions[route].delay, `${key}/${route} native cadence`);
     }
+  }
+});
+
+test('restored native non-default weapon motions really draw pixels', () => {
+  const pack = index.classWardrobe;
+  for (const key of ['weapon-4058-f-axe', 'weapon-4058-m-axe', 'weapon-16-m-rod', 'weapon-4211-m-dagger']) {
+    const entry = pack[key];
+    assert.equal(entry?.motion, 'aimed', key);
+    const meta = JSON.parse(readFileSync(join(assets, 'wardrobe', 'classes', entry.meta), 'utf8'));
+    assert.ok(Object.values(meta.actions).some(action=>action.frames.some(i=>meta.poses[i].length)), key);
   }
 });
 
@@ -187,5 +198,32 @@ test('every job and sex has all eight authentic native fallen action directions'
     const meta=JSON.parse(readFileSync(join(assets,'fallen',entry.meta),'utf8'));
     assert.equal(meta.headBaked,true);
     for(let dir=0;dir<8;dir++) assert.equal(meta.actions[`dead${dir}`]?.frames.length,1,`${key} dir ${dir}`);
+  }
+});
+
+
+test('Soul Linker omits the misaligned borrowed weapon but keeps both original bodies', async () => {
+  const { Sprites } = await import('../src/sprites.js');
+  const sprites=new Sprites();
+  sprites.setWardrobeIndex(index);
+  for(const sex of ['m','f']){
+    assert.ok(index.classWardrobe[`base-4049-${sex}`]);
+    assert.equal(index.classWardrobe[`weapon-4049-${sex}-mace`],undefined);
+    assert.equal(sprites.weaponChoice({job:'soulLinker',sex},4049),null);
+  }
+});
+
+
+test('Guillotine Cross defaults to visible original dual katars, not dagger fallback', async () => {
+  const { Sprites } = await import('../src/sprites.js');
+  const sprites=new Sprites();
+  sprites.setWardrobeIndex(index);
+  for(const sex of ['m','f']){
+    const key=`weapon-4059-${sex}-katar`;
+    assert.equal(sprites.weaponChoice({job:'guillotineCross',sex},4059),'katar');
+    const route=index.classWardrobe[key];
+    assert.equal(route.motion,'aimed');
+    const meta=JSON.parse(readFileSync(join(assets,'wardrobe','classes',route.meta),'utf8'));
+    assert.ok(Object.values(meta.actions).every(action=>action.frames.some(i=>meta.poses[i].length)));
   }
 });

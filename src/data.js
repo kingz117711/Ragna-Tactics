@@ -284,10 +284,23 @@ for (const [id, definition] of Object.entries(RENEWAL_JOBS)) {
 }
 const FAMILY_COMBAT_JOB = { knight:'knight', crusader:'crusader', wizard:'wizard', sage:'sage', hunter:'hunter', bard:'bard', dancer:'dancer', priest:'priest', monk:'monk', blacksmith:'blacksmith', alchemist:'alchemist', assassin:'assassin', rogue:'rogue' };
 export function combatJob(job) { return JOBS[job]?.combat || JOBS[job]?.mastery || FAMILY_COMBAT_JOB[JOBS[job]?.family] || job; }
-export function classBuilds(job) { return CLASS_BUILDS[JOBS[job]?.family] || CLASS_BUILDS[job] || []; }
+const CLASS_BUILD_VARIANTS = {
+  guillotineCross: [{ id:'gc-venom', name:'Venom Ambush', style:'frontline', rotation:'venom-ambush',
+    skills:['Venom Impression','Envenom','Grimtooth','Dark Illusion'],
+    skillIds:['venom_impression','envenom','grimtooth','dark_illusion'], resource:'SP' }],
+  lordKnight: [{ id:'lk-sword', name:'Sword Berserker', style:'frontline', rotation:'bowling-bash',
+    skills:['Two-Hand Quicken','Bowling Bash','Berserk'], resource:'SP' }],
+  shadowChaser: [{ id:'sc-dagger', name:'Dagger Ambusher', style:'frontline', rotation:'debuff-control',
+    skills:['Back Stab','Raid','Feint Bomb'], resource:'SP' }],
+};
+export function classBuilds(job) {
+  const familyBuilds = CLASS_BUILDS[JOBS[job]?.family] || CLASS_BUILDS[job] || [];
+  return CLASS_BUILD_VARIANTS[job] ? [...familyBuilds, ...CLASS_BUILD_VARIANTS[job]] : familyBuilds;
+}
 export function defaultBuild(job) { return classBuilds(job)[0]?.id || null; }
 export function selectedBuild(job, buildId) { return classBuilds(job).find(build => build.id === buildId) || classBuilds(job)[0] || null; }
 export function promotionRequirement(job) {
+  if (JOBS[job]?.legacyOnly) return { jobLevel:Infinity, baseLevel:Infinity };
   const tier = JOBS[job]?.tier;
   if (tier === 'novice') return { jobLevel:10, baseLevel:1 };
   if (tier === 'first' || tier === 'expanded') return { jobLevel:40, baseLevel:1 };
@@ -306,7 +319,8 @@ export function jobLineage(job) {
   return ['Novice', ...path];
 }
 export function jobChoices(job) {
-  return Object.entries(JOBS).filter(([id, data]) => id !== 'novice' && (data.parent || 'novice') === job);
+  // Legacy classes stay in JOBS for saved characters and their skill lineage.
+  return Object.entries(JOBS).filter(([id, data]) => id !== 'novice' && !data.legacyOnly && (data.parent || 'novice') === job);
 }
 export const FORGE = {
   frontier_emblem: { zeny:0, materials:{ Jellopy:28800, Resin:33600, 'Rotten Bandage':25000 } },
@@ -664,7 +678,7 @@ export {
   activeSlots, activeSkillList, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, learnedPassive, isActiveSkill, isBuffSkill,
   jobSkills, canLearnSkill, learnedRank, skillMultiplier, learnedSkillPower,
   activeSkillId, activeSkill, signatureSkillId, defaultSkills, skillSp,
-  skillCooldown, skillPower, rankValue, skillPoints, passiveBonus, prereqMet,
+  skillCooldown, skillPower, rankValue, skillPoints, skillPointsFor, inheritedSkillPointCredit, passiveBonus, prereqMet,
   missingPrereqs, buildRotation, jobChain, jobTier,
 } from './skills.js';
 

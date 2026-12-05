@@ -1,3 +1,4 @@
+import {customSkillFx} from '../src/custom-skill-fx.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { MAPS, SKILLS, FX_IDS } from '../src/data.js';
@@ -47,7 +48,7 @@ test('the starting World Gate has a hittable target and a distinct activation pu
 test('every skill catalog entry names a flourish the renderer knows', () => {
   assert.ok(FX_IDS.length >= Object.keys(SKILLS).reduce((set, id) => set.add(SKILLS[id].fx), new Set()).size);
   for (const [id, def] of Object.entries(SKILLS)) {
-    assert.ok(FX_IDS.includes(def.fx), `${id} uses a known flourish (${def.fx})`);
+    assert.ok(FX_IDS.includes(def.fx)||customSkillFx(id), `${id} uses a known flourish (${def.fx})`);
     assert.ok(def.name && def.text, `${id} has readable copy`);
     assert.ok(def.maxRank >= 1 && def.unlock.length === def.maxRank);
     assert.ok(def.sp > 0 && def.cooldown > 0);
@@ -97,7 +98,7 @@ test('skill rows explain the flourish, the next rank and the gate state', () => 
   Object.assign(c, { job: 'knight', jobLevel: 10, mapId: null, status: 'camp', skills: { brandish_spear: 1, spear_stab: 5 }, activeSkill: 'brandish_spear' });
   const row = skillRow(c, 'brandish_spear');
   assert.match(row, /Brandish Spear/);
-  assert.match(row, /Spear brandish/, 'the flourish is named in plain language');
+  assert.match(row, /Original RO animation/, 'the skill row identifies the original artwork');
   assert.match(row, /R1\/10/);
   assert.match(row, /casting/i);
   assert.match(row, /Learn R2/);
@@ -150,9 +151,10 @@ test('a minimap click resolves the nearest roster marker, then empty ground', ()
 test('the full catalog exposes per-class trees, prerequisites and build presets', async () => {
   const { JOBS, SKILL_BUILDS, skillUnlockLevel, prereqMet, skillPoints } = await import('../src/data.js');
   const { skillTree, buildCards, rotationStrip, skillIcon } = await import('../src/skills-ui.js');
-  // Every playable job has a tree of at least five trainable skills.
+  // Novice has only its two essentials; all promoted trees remain full.
   for (const job of Object.keys(JOBS)) {
-    assert.ok(skillCatalog(job).length >= 5, `${job} exposes a full skill tree`);
+    if(job==='novice')assert.deepEqual(skillCatalog(job).map(([id])=>id).sort(),['basic_skill','first_aid']);
+    else assert.ok(skillCatalog(job).length >= 5, `${job} exposes a full skill tree`);
   }
   // Sniper is the reference three-build class and each build names real skills.
   const sniper = SKILL_BUILDS.sniper.map(b => b.name.toLowerCase());

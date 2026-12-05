@@ -1,3 +1,13 @@
+import {COUNTER_KICK_FX,FOCUSED_ARROW_PREP,FOCUSED_ARROW_TRAVEL} from './source-timed-fx.js';
+import {DARK_ILLUSION_CUE,darkIllusionLanding,venomExposureAtRank,venomMultiplier,VENOM_STATUS} from './gx-venom.js';
+import {SWING_DANCE_FX_SECONDS} from './performer-fx.js';
+import {isPerformance,performanceLabel,performancePower,applyPerformance,decayPerformances} from './performance-support.js';
+import {SOUL_DESTROYER_TRAVEL} from './ro-assassin-vfx.js';
+import {skillActorCue} from './skill-actor-presentation.js';
+import {companionCastCue,isCompanionCue} from './hunter-companion.js';
+import {groundSkillMarker} from './ground-skill-marker.js';
+import {METEOR_GAP,METEOR_FALL,METEOR_RADIUS,SONIC_HIT_GAP,SONIC_COMBO_FINAL_LIFE,SONIC_HIT_LIFE,SONIC_VISUAL_SLASHES,meteorDamageShare,meteorLandingPoints,sonicDamageShares} from './meteor-storm.js';
+import {customSkillFx} from './custom-skill-fx.js';
 import {nativeFxCue,nativeSkill} from './ro-skill-vfx.js';
 import {fieldRespawnDelay} from './field-respawn.js';
 import {AREA_HUNTS,DENSITY_TRIAL,EXTRA_HUNT_PACKS,TRIPLE_DENSITY,areaSlotPoint,firstAreaSlot,firstTripleSlot,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
@@ -10,7 +20,7 @@ import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger} from './field-mvp-re
 import {clearFloorLine,onFloor,randomFloorCell,routeStep,sameFloorRoom,snapToFloor,snapToFloorInRoom} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
-import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPoints, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
+import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPointsFor, inheritedSkillPointCredit, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, monsterMaxHp, monsterAtk, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, GEAR_SETS, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
 import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
@@ -182,13 +192,14 @@ function cardComboBonus(c) {
 }
 export function stats(c) {
   const job = JOBS[c.job], item = EQUIPMENT[c.equipment] || EQUIPMENT.training;
+  const passive = learnedPassive(c.skills);
   const pet = petBonus(c.pet);
   const combo = cardComboBonus(c);
   const gear = Object.values(c.gear || {}).map(instance => ({ instance, item:itemOfInstance(instance) })).filter(entry => entry.item);
   const gearAttribute = key => gear.reduce((sum,{item}) => sum + (item[key] || 0),0);
   const { str = 0, vit = 0, agi = 0, int = 0, dex = 0, luk = 0 } = c.attributes || {};
   const bonusStr = gearAttribute('str'), bonusVit = gearAttribute('vit'), bonusAgi = gearAttribute('agi');
-  const bonusInt = gearAttribute('int'), bonusDex = gearAttribute('dex'), bonusLuk = gearAttribute('luk');
+  const bonusInt = gearAttribute('int'), bonusDex = gearAttribute('dex') + passive.dex, bonusLuk = gearAttribute('luk');
   const totalStr = str + bonusStr, totalVit = vit + bonusVit, totalAgi = agi + bonusAgi;
   const totalInt = int + bonusInt, totalDex = dex + bonusDex, totalLuk = luk + bonusLuk;
   const roStr = 1 + totalStr, roAgi = 1 + totalAgi, roVit = 1 + totalVit;
@@ -209,8 +220,6 @@ export function stats(c) {
   const activeId = activeSkillId(c);
   const learned = c.element ? null : activeSkill(c);
   const learnedRankNow = learned && activeId ? learnedRank(c, activeId) : 0;
-  // Passive skill ranks feed every derived stat below.
-  const passive = learnedPassive(c.skills);
   // A learned active skill replaces the signature name, SP cost and cooldown.
   // Elemental casters keep their prepared spell when explicitly attuned via Spellbook.
   const spell = c.element ? ELEMENTS[element][combatJob(c.job)] : learned ? learned.name : element ? ELEMENTS[element][combatJob(c.job)] : build?.style === 'support' ? job.skill : build?.skills?.at(-1) || job.skill;
@@ -240,7 +249,8 @@ export function stats(c) {
 
   // RO Attack Speed (ASPD): 200 - interval * 50, capped at MAX_ASPD = 192 (0.16s / 6.25 hits/s).
   const baseAspd = 200 - job.interval * 50;
-  const speedPct = affix('speed') / 100 + passive.speed + setBonus('speed') / 100;
+  const swingDance = performancePower(c,'swing_dance');
+  const speedPct = affix('speed') / 100 + passive.speed + setBonus('speed') / 100 + swingDance;
   const rawAspd = baseAspd + totalAgi * 0.28 + totalDex * 0.07;
   const aspdExact = Math.min(MAX_ASPD, 200 - (200 - rawAspd) * Math.max(0.25, 1 - speedPct));
   const aspd = Math.min(MAX_ASPD, Math.round(aspdExact));
@@ -271,15 +281,16 @@ export function stats(c) {
   const matk = Math.round((statusMatk + equipMatk) * (1 + setBonus('matkPct') / 100));
 
   // RO Soft DEF + Hard DEF & Soft MDEF + Hard MDEF.
-  const softDef = job.def + Math.floor((c.level - 1) / 3) + Math.floor(totalVit / 2) + passive.def;
+  const baseSoftDef = job.def + Math.floor((c.level - 1) / 3) + Math.floor(totalVit / 2) + passive.def;
   const hardDef = item.def + (c.refine || 0) + gearDef + setBonus('def') + (CARDS[c.card]?.def || 0);
+  const softDef = baseSoftDef + Math.round((baseSoftDef+hardDef)*performancePower(c,'echo_song'));
   const def = Math.round((softDef + hardDef) * (1 + setBonus('defPct') / 100));
   const softMdef = totalInt + Math.floor(totalVit / 5) + Math.floor(totalDex / 5);
   const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef');
   const mdef = softMdef + hardMdef;
 
   const baseHp = Math.round((job.hp + (c.level - 1) * 14 + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + setBonus('hpPct') / 100));
-  return { ...job, speed: job.speed * 1.3, element, build, skill:spell,
+  return { ...job, speed: job.speed * 1.3 * (1 + cartBoostMoveBonus(c)) * (swingDance ? 1.03 + swingDance : 1), element, build, skill:spell,
     cost:learned ? learned.sp : job.cost, cooldown:learned ? learned.cooldown : job.cooldown,
     skillRank:learnedRankNow,
     skillFx:learned ? learned.fx : element ? ELEMENT_FX[element] || 'bolt' : null,
@@ -302,7 +313,7 @@ export function stats(c) {
     atk, def, matk, mdef,
     blindRes:gear.reduce((sum,{item}) => sum + (item.blindRes || 0),0),
     sp:Math.round((45 + c.level * 4 + totalInt * 4 + extraSp + setBonus('sp') + passive.sp) * (1 + totalInt * 0.003 + setBonus('spPct') / 100)),
-    range:job.range + gearRange + passive.range };
+    range:(c.job==='shadowChaser'&&weaponEntry?.kind==='Dagger' ? 1.9 : job.range) + gearRange + passive.range };
 }
 export function character(id, name, sex = 'm') {
   return { id, ownerId: 'local-player', name, sex, job: 'novice', level: 1, exp: 0, jobLevel: 1, jobExp: 0,
@@ -310,7 +321,7 @@ export function character(id, name, sex = 'm') {
     direction: 0, stance: 'idle', status: 'camp', order: 'farm', destination: null, targetId: null,
     cooldown: 0, attackTimer: 0, attackFlash: 0, cast: null, potions: 10, tactic: 'safe', tactics: { ...TACTIC_PRESETS.safe, retreatAt: 0, spPotionAt: 0 }, autoBattle: { enabled: true, target: 'all', radius: 32, wholeMap: false, standing: false }, equipment: 'training', gear:{},
     assignment: 'balanced', buildId: null, buffTimer: 0, buffAtk: 0, kills: 0, earned: 0,
-    skills: { first_aid: 1 }, activeSkill: 'first_aid', activeSkills: ['first_aid'] };
+    skillPointCarry: 0, skills: { first_aid: 1 }, activeSkill: 'first_aid', activeSkills: ['first_aid'] };
 }
 function refreshGearCounts(s) {
   const counts = {};
@@ -409,7 +420,10 @@ export function effectiveTactics(c) {
   const preset = TACTIC_PRESETS[c.tactic] || TACTIC_PRESETS.safe;
   return { ...preset, spPotionAt: 0, ...(c.tactics || {}) };
 }
-export function roleOf(c) { return JOB_ROLES[c.job] || 'frontline'; }
+export function roleOf(c) {
+  if(c.job==='shadowChaser'&&itemOfInstance(c.gear?.weapon)?.kind==='Dagger') return 'frontline';
+  return JOB_ROLES[c.job] || 'frontline';
+}
 export function partyOf(s, c) { return c.partyId ? s.parties.find(p => p.id === c.partyId) || null : null; }
 export function leaderOf(s, c) { const p = partyOf(s, c); return p ? s.characters.find(v => v.id === p.leaderId) || null : null; }
 export function isLeader(s, c) { const p = partyOf(s, c); return !!p && p.leaderId === c.id; }
@@ -1059,7 +1073,8 @@ function applyCommand(s, cmd) {
     const kept = keepsTraining
       ? Object.fromEntries(Object.entries(c.skills || {}).filter(([, rank]) => rank > 0))
       : Object.fromEntries(Object.entries(c.skills || {}).filter(([id, rank]) => canLearnSkill(cmd.job, id) && rank > 0));
-    const promoted = defaultSkills(cmd.job);
+    c.skillPointCarry = Object.values(kept).reduce((sum,rank)=>sum+rank,0);
+    const promoted = defaultSkills(cmd.job, kept);
     for (const [id, rank] of Object.entries(promoted.skills)) kept[id] = Math.max(kept[id] || 0, rank);
     c.skills = kept;
     const slots = (Array.isArray(c.activeSkills) ? c.activeSkills : []).filter(id => kept[id] && isActiveSkill(id));
@@ -1230,7 +1245,9 @@ function applyCommand(s, cmd) {
     const need = skillUnlockLevel(cmd.skillId, next);
     if (c.jobLevel < need) return def.name + ' rank ' + (next === 2 ? '2' : next) + ' unlocks at Job Lv. ' + need + '.';
     // One skill point per job level; each rank costs one point.
-    if (skillPoints(c.jobLevel ?? 1, c.skills) < 1) return 'No skill points left: earn more job levels at camp.';
+    if (skillPointsFor(c) < 1) return 'No skill points left: earn more job levels at camp.';
+    // Freeze the pre-migration ledger before an inherited rank can change it.
+    if(!Number.isInteger(c.skillPointCarry)) c.skillPointCarry=inheritedSkillPointCredit(c);
     c.skills = { ...(c.skills || {}), [cmd.skillId]: next };
     // Only active skills occupy combo slots; passives apply permanently.
     // Newly learned buff/summon skills also auto-seed into the dedicated Auto-Buff bar when open.
@@ -1400,7 +1417,7 @@ function applyCommand(s, cmd) {
       return null;
     }
     const build = selectedBuild(c.job, c.buildId);
-    const preferred = (build?.skills || []).filter(id => isActiveSkill(id) && !isBuffSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0);
+    const preferred = (build?.skillIds || build?.skills || []).filter(id => isActiveSkill(id) && !isBuffSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0);
     const allCombatActives = Object.keys(c.skills || {})
       .filter(id => isActiveSkill(id) && !isBuffSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0)
       .sort((a, b) => (jobTier(JOBS[SKILLS[b].job]) - jobTier(JOBS[SKILLS[a].job])) || (learnedRank(c, b) - learnedRank(c, a)) || ((SKILLS[b].sp || 0) - (SKILLS[a].sp || 0)));
@@ -1510,11 +1527,11 @@ function applyCommand(s, cmd) {
       return entry && useTechnique(s,c,livingTarget(s,c),entry.id,true) ? null : 'Skill needs SP, a ready cooldown and a valid target.';
     }
     if (c.mapId || c.status === 'down') return 'Manage skill training at camp.';
-    if (!fieldSkillAvailable(c.job,cmd.skillId) && !canLearnSkill(c.job, cmd.skillId) && cmd.skillId !== null) return 'This class cannot use that skill.';
+    if (!(cmd.type==='technique-slot'&&cmd.skillId===null) && !fieldSkillAvailable(c.job,cmd.skillId)) return 'Train regular skills in the class skill tree.';
     const setup = c.techniques || { ranks:{}, slots:[null,null], timers:{} };
     if (cmd.type === 'technique-train') {
       const rank = setup.ranks[cmd.skillId] || 0;
-      const levels = FIELD_SKILLS[cmd.skillId]?.levels || SKILLS[cmd.skillId]?.unlock;
+      const levels = FIELD_SKILLS[cmd.skillId]?.levels;
       const level = levels?.[rank];
       if (level === undefined || c.jobLevel < level) return 'This skill rank is locked.';
       setup.ranks[cmd.skillId] = rank + 1;
@@ -1669,11 +1686,21 @@ function move(c, target, speed, dt) {
 }
 // Presentation-only record. `fx` names the flourish the renderer draws beneath
 // the floating text (see SKILLS[id].fx); nothing in the rules reads it back.
-function effect(s, mapId, x, y, text, kind = 'hit', fx = null, nativeFx = null) {
-  const life=nativeFx ? Math.max(1.1,nativeFx.duration) : 1.1;
+function effect(s, mapId, x, y, text, kind = 'hit', fx = null, nativeFx = null, sound = null, presentation = null) {
+  const delay=presentation?.delay??0, customFx=presentation?.customFx;
+  const life=delay+(presentation?.duration??(nativeFx||customFx ? Math.max(1.1,(nativeFx??customFx).duration) : 1.1));
   s.effects.push({ id: s.nextId++, mapId, x, y, text, kind, fx, life,
-    ...(nativeFx ? {nativeFx,life0:life} : {}) });
-  if (s.effects.length > 70) s.effects.shift();
+    ...(nativeFx ? {nativeFx,life0:life} : {}), ...(customFx ? {customFx,life0:life} : {}), ...(sound ? {sound} : {}),
+    ...(delay||presentation?.duration ? {delay,life0:life} : {}), ...(presentation?.lane === undefined ? {} : {lane:presentation.lane}),
+    ...(presentation?.skillCrit ? {skillCrit:true} : {}), ...(presentation?.strikeActor ? {strikeActor:presentation.strikeActor} : {}),
+    ...(presentation?.castMark ? {castMark:presentation.castMark} : {}),
+    ...(presentation?.hideActor ? {hideActor:presentation.hideActor} : {}),
+    ...(presentation?.actorFx ? {actorFx:presentation.actorFx,life0:life} : {}) });
+  if (s.effects.length > 70) {
+    // Preserve active actor-attached states over the oldest expendable float.
+    const old=s.effects.findIndex(e=>!e.hideActor&&e.nativeFx?.id!=='sight');
+    s.effects.splice(Math.max(0,old),1);
+  }
 }
 export function gainExp(s, c, exp, jobExp) {
   const previousJobLevel = c.jobLevel;
@@ -1918,22 +1945,35 @@ export function canHeal(c) {
 export function canHealAllies(c) {
   return skillCatalog(c.job).some(([id]) => SKILLS[id]?.shape === 'heal' && id !== 'first_aid');
 }
-function damage(s, c, m, value, attackRange, kind = 'hit') {
-  // All damaging paths re-check reach at the point of resolution. Target locks are
-  // intentions, not permission to deal damage across a map or through an overshoot.
-  if (!m || m.hp <= 0 || !c.mapId || c.mapId !== m.mapId || !fieldMvpAllows(m, c) || !sameFloorRoom(c.mapId,c,m) || distance(c, m) > attackRange + 1e-6) return false;
+const CRITICAL_MULTIPLIER = 1.5;
+
+function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
+  // A committed ground impact is measured from its landing site. Every other
+  // attack still re-checks the caster's reach at resolution.
+  const origin=options?.origin??c;
+  if (!m || m.hp <= 0 || !c.mapId || c.mapId !== m.mapId || !fieldMvpAllows(m, c) || !sameFloorRoom(c.mapId,origin,m) ||
+      distance(origin, m) > attackRange + 1e-6 || (options?.origin && !clearFloorLine(c.mapId,origin,m))) return false;
   if (!m.threatLock) m.targetId = c.id;
   const st = stats(c), mob = MONSTERS[m.kind];
   const mobFlee = Math.min(0.16, 0.025 + mob.speed * 0.008 + mob.def * 0.002);
-  const hitChance = Math.max(0.62, Math.min(0.99, st.hit - mobFlee));
-  if (random(s) > hitChance) { effect(s, m.mapId, m.x, m.y, 'Miss', 'miss'); return false; }
-  const dealt = Math.max(1, Math.round(value - mob.def));
+  if (random(s) > Math.max(0.62, Math.min(0.99, st.hit - mobFlee))) {
+    effect(s, m.mapId, m.x, m.y, 'Miss', 'miss', null,null,null,options?.presentation);
+    return false;
+  }
+  // Roll only on a real, successful direct skill hit. Basic attacks already
+  // roll outside this resolver; visual slices never roll separately.
+  const skillCrit = kind === 'skill-hit' && options?.canCrit !== false && st.crit > 0 && random(s) < st.crit;
+  if (options?.resolution) options.resolution.critical = skillCrit;
+  const dealt = (skillCrit ? options?.exactCriticalDamage : undefined) ?? options?.exactDamage ??
+    Math.max(1, Math.round(value * (skillCrit ? CRITICAL_MULTIPLIER : 1) - mob.def));
+  const actual=Math.min(m.hp,dealt);
   recordContribution(m, c);
-  m.hp -= dealt; effect(s, m.mapId, m.x, m.y, String(dealt), kind);
+  m.hp -= dealt;
+  if(!options?.hideHit)effect(s,m.mapId,m.x,m.y,String(options?.actual ? Math.round(actual) : dealt),skillCrit?'skill-critical':kind,null,null,null,options?.hitPresentation??options?.presentation);
   if (m.hp <= 0) kill(s, m, c);
-  return true;
+  return options?.actual ? actual : true;
 }
-function applyStatus(s, c, target, key, duration, potency = 0) {
+function applyStatus(s, c, target, key, duration, potency = 0, entrySound = null) {
   if (!STATUS[key] || !target || target.hp <= 0 || !fieldMvpAllows(target, c)) return;
   target.statuses ||= {};
   const current = target.statuses[key];
@@ -1946,7 +1986,7 @@ function applyStatus(s, c, target, key, duration, potency = 0) {
     }
   }
   target.statuses[key] = next;
-  effect(s, target.mapId, target.x, target.y, STATUS[key].label, 'status');
+  effect(s, target.mapId, target.x, target.y, STATUS[key].label, 'status', null, null, current ? null : entrySound);
 }
 function applyBuildStatus(s, c, target, rotation, element) {
   if (rotation === 'trap-zone') applyStatus(s, c, target, 'slow', 4);
@@ -2045,6 +2085,13 @@ const skillHits = (def, rank, maxRank) => {
   if (!def.hits || def.hits < 2) return 1;
   return Math.min(def.hits, 1 + Math.floor((rank - 1) * (def.hits - 1) / Math.max(1, maxRank - 1)));
 };
+// A short-lived combat resource, not an inventory item or a saved skill rank.
+const rollingCharge = new WeakMap();
+const holdsKatar = c => itemOfInstance(c.gear?.weapon)?.kind === 'Katar';
+function liveRollingCharge(s,c) {
+  const charge=rollingCharge.get(c);
+  return c.hp>0&&c.mapId&&holdsKatar(c)&&charge?.mapId===c.mapId&&charge.expires>s.time?charge.count:0;
+}
 const onCooldown = (c, id) => !LEGACY_TIMER_IDS.has(id) && (c.skillTimers?.[id] || 0) > 0;
 // Legacy field techniques track their own timers, so they never touch the
 // catalog cooldowns (their hotbar cooldown is separate, as it always was).
@@ -2062,13 +2109,33 @@ function skillPowerBase(st, def, c) {
   const magical = def.element && def.element !== 'holy' && def.shape !== 'heal' && st.matk > st.atk * 0.9;
   return magical ? st.matk : st.atk;
 }
+const CART_BOOST_WINDOW = 18;
+function cartBoostMoveBonus(c) {
+  if (!c.mapId || c.hp <= 0 || c.order === 'retreat' || !canLearnSkill(c.job, 'cart_boost')) return 0;
+  const rank = learnedRank(c, 'cart_boost');
+  if (!rank) return 0;
+  // Reuse the existing saved cooldown clock; its last 10 seconds are recovery only.
+  return (c.skillTimers?.cart_boost || 0) > skillCooldownOf(SKILLS.cart_boost, rank) - CART_BOOST_WINDOW + 1e-6
+    ? (9 + 3 * rank) / 100 : 0;
+}
+function cartTornadoTarget(s, c, def, aimed) {
+  const pool = s.maps[c.mapId].monsters.filter(m => m.hp > 0 && fieldMvpAllows(m, c) &&
+    distance(c,m) <= def.radius + 1e-6 && clearFloorLine(c.mapId,c,m));
+  if (pool.includes(aimed)) return aimed;
+  return pool.sort((a,b)=>distance(c,a)-distance(c,b)||a.id.localeCompare(b.id))[0] || null;
+}
+function catalogCastReach(def, st) {
+  return st.range + (def.range || 0) + (def.shape === 'area' && def.id !== 'cart_cannon' ? (def.radius || 0) * 0.5 : 0);
+}
 function skillVictims(s, c, def, centre, reach) {
   const map = s.maps[c.mapId];
   const alive = map.monsters.filter(m => m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m));
   if (def.shape === 'strike') return alive.filter(m => m === centre).slice(0, 1);
   const radius = def.radius || 2.6;
-  const origin = def.range === 0 || def.shape === 'area' && def.radius >= 3.4 ? c : centre;
-  const pool = alive.filter(m => distance(m, origin) <= radius + (origin === c ? 0 : 0.4));
+  const origin = def.id === 'cart_cannon' ? centre : def.range === 0 || def.shape === 'area' && def.radius >= 3.4 ? c : centre;
+  const isCart = def.id === 'cart_tornado' || def.id === 'cart_cannon';
+  const pool = alive.filter(m => distance(m, origin) <= radius + (origin === c || isCart ? 0 : 0.4) &&
+    (!isCart || clearFloorLine(c.mapId,origin,m)));
   // Damage the intended target first, then everything close to it.
   pool.sort((a, b) => Number(b === centre) - Number(a === centre) || distance(a, centre) - distance(b, centre));
   return pool.slice(0, def.job === 'novice' ? 1 : AREA_TARGETS);
@@ -2077,10 +2144,11 @@ function applySkillStatus(s, c, def, m, rank) {
   if (!def.status || m.hp <= 0) return;
   const time = (def.statusTime || 2) * (1 + (rank - 1) * 0.06);
   const power = def.statusPower ? def.statusPower * rank : 0;
-  applyStatus(s, c, m, def.status, time, power);
+  applyStatus(s, c, m, def.status, time, power, def.id==='sand_attack'?'blind-status':null);
 }
 const activeBuffMap = new WeakMap();
 function hasSkillBuffActive(v, skillId, now) {
+  if(isPerformance(skillId))return performancePower(v,skillId)>0;
   if ((v.buffTimer || 0) <= 0) return false;
   const map = activeBuffMap.get(v);
   return map ? (map[skillId] || 0) > now : true;
@@ -2105,7 +2173,8 @@ function castResurrection(s, c, def) {
   c.attackFlash = 0.5; c.stance = 'attack'; swing(c);
   restoreFallen(s, ally, 'Resurrection!');
   for (const member of partyMembers(s, c)) if (active(member) && member.mapId === c.mapId) recordSupport(s, c, member);
-  effect(s, c.mapId, c.x, c.y, def.name, 'skill', def.fx);
+  const native=nativeFxCue(def.id,c,ally);
+  effect(s, c.mapId, c.x, c.y, def.name, 'skill', native?null:def.fx, native);
   log(s, `${c.name} resurrected ${ally.name}.`);
   return true;
 }
@@ -2115,6 +2184,15 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const map = s.maps[c.mapId];
   const cost = costOverride ?? skillCost(def, rank);
   if (c.sp < cost || onCooldown(c, def.id) || (def.shape === 'buff' || def.shape === 'heal' || def.shape === 'summon' ? false : c.cast)) return false;
+  const ripper=def.id==='cross_ripper_slasher';
+  const ripperCharge=ripper?liveRollingCharge(s,c):0;
+  if(ripper&&(!ripperCharge||!target||!clearFloorLine(c.mapId,c,target)))return false;
+  if (def.id === 'cart_boost') {
+    if (c.cast || !active(c) || c.order === 'retreat') return false;
+    finishCast(s, c, def, rank, cost, 'idle');
+    return true;
+  }
+  if (def.id === 'cart_tornado') target = cartTornadoTarget(s,c,def,target);
   const centre = target || { x: c.x, y: c.y, mapId: c.mapId };
   if (def.shape === 'heal') {
     const allies = (!canHealAllies(c) || def.id === 'first_aid' ? [c] : partyMembers(s, c))
@@ -2129,9 +2207,10 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       const amount = Math.min(stats(ally).hp - ally.hp, skillValue(def, rank) + c.level * 4 + st.skillBonus + st.skillPower);
       ally.hp += amount;
       if (amount > 0) recordSupport(s, c, ally);
-      effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal', def.fx);
+      const native=nativeSkill(def.id)?.recipient ? nativeFxCue(def.id,c,ally) : null;
+      effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal', native?null:def.fx, native);
     }
-    finishCast(s, c, def, rank, cost, 'attack');
+    finishCast(s, c, def, rank, cost, def.id === 'first_aid' ? 'idle' : 'attack', def.id==='potion_pitcher'?recipients[0]:null);
     return true;
   }
   if (def.shape === 'buff' || def.shape === 'summon') {
@@ -2140,16 +2219,22 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     if (!allies.length) return false;
     // Automatic casts refresh per distinct buff skill instead of spamming every cooldown.
     if (!manual && allies.every(v => hasSkillBuffActive(v, def.id, s.time))) return false;
+    const performance=isPerformance(def.id);
     const duration = Math.min(60, 8 + rank * 2);
     const bonus = Math.min(0.5, skillValue(def, rank));
     for (const ally of allies) {
-      const rec = activeBuffMap.get(ally) || {};
-      rec[def.id] = s.time + duration;
-      activeBuffMap.set(ally, rec);
-      ally.buffTimer = Math.min(60, Math.max(ally.buffTimer || 0, duration));
-      ally.buffAtk = Math.min(0.5, Math.max(ally.buffAtk || 0, bonus));
+      if(performance){
+        applyPerformance(ally,def.id,rank,bonus);
+      }else{
+        const rec = activeBuffMap.get(ally) || {};
+        rec[def.id] = s.time + duration;
+        activeBuffMap.set(ally, rec);
+        ally.buffTimer = Math.min(60, Math.max(ally.buffTimer || 0, duration));
+        ally.buffAtk = Math.min(0.5, Math.max(ally.buffAtk || 0, bonus));
+      }
       recordSupport(s, c, ally);
-      effect(s, c.mapId, ally.x, ally.y, '+ATK', 'skill', def.fx);
+      const native=nativeSkill(def.id)?.recipient ? nativeFxCue(def.id,c,ally) : null;
+      effect(s, c.mapId, ally.x, ally.y, performance?performanceLabel(def.id):'+ATK', 'skill', performance||native||customSkillFx(def.id)?null:def.fx, native);
     }
     if (def.shape === 'summon' && def.summon) {
       c.summon = { kind: def.summon, remaining: SUMMON_LIFETIME, power: 0.3 + rank * 0.06 };
@@ -2159,11 +2244,49 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     return true;
   }
   if (!target || target.mapId !== c.mapId || target.hp <= 0 || !sameFloorRoom(c.mapId,c,target)) return false;
-  if (distance(c, target) > st.range + (def.range || 0) + (def.shape === 'area' ? (def.radius || 0) * 0.5 : 0)) return false;
+  if(def.id==='dark_illusion'){
+    if(!fieldMvpAllows(target,c)||(!manual&&distance(c,target)<=st.range))return false;
+    const landing=darkIllusionLanding(c.mapId,c,target,st.range,rank);
+    if(!landing)return false;
+    const moved=distance(c,landing)>1e-6;
+    if(moved){
+      effect(s,c.mapId,c.x,c.y,'','fx','shadowCloak');
+      Object.assign(c,landing);
+    }
+    face(c,target);
+    const value=skillPowerBase(st,def,c)*skillValue(def,rank)+st.skillBonus+st.skillPower;
+    // Movement has already committed, so a normal miss still spends SP.
+    damage(s,c,target,value,st.range,'skill-hit',{origin:c,...(moved?{presentation:{delay:DARK_ILLUSION_CUE}}:{})});
+    finishCast(s,c,def,rank,cost,'attack',target);
+    return true;
+  }
+  if (def.id !== 'cart_tornado' && distance(c,target) > catalogCastReach(def,st)) return false;
+  if (def.id === 'cart_cannon' && !clearFloorLine(c.mapId,c,target)) return false;
+  if(def.id==='venom_impression'){
+    if(!fieldMvpAllows(target,c)||!clearFloorLine(c.mapId,c,target))return false;
+    const exposure=venomExposureAtRank(rank),previous=target.statuses?.[VENOM_STATUS];
+    if(!manual&&previous?.remaining>2&&previous.potency>=exposure.potency)return false;
+    face(c,target);
+    applyStatus(s,c,target,VENOM_STATUS,exposure.seconds,exposure.potency);
+    finishCast(s,c,def,rank,cost,'attack',target);
+    return true;
+  }
+  if(def.id==='meteor_storm'){
+    const raw=skillPowerBase(st,def,c)*skillValue(def,rank)+st.skillBonus+st.skillPower;
+    const points=meteorLandingPoints(centre,c,p=>onFloor(c.mapId,p)&&sameFloorRoom(c.mapId,centre,p)&&clearFloorLine(c.mapId,centre,p));
+    s.meteorStrikes??=[];
+    for(const [index,point] of points.entries()){
+      s.meteorStrikes.push({...point,mapId:c.mapId,casterId:c.id,rank,power:raw,index,at:s.time+METEOR_FALL+index*METEOR_GAP});
+    }
+    finishCast(s,c,def,rank,cost,'attack',centre);
+    return true;
+  }
   const victims = skillVictims(s, c, def, centre, st.range);
   if (!victims.length) return false;
   const power = skillPowerBase(st, def, c);
-  const hits = skillHits(def, rank, def.maxRank);
+  const hits = def.id === 'cart_tornado' ? 3 : skillHits(def, rank, def.maxRank);
+  const remodelRank = def.id === 'cart_tornado' || def.id === 'cart_cannon' ? learnedRank(c, 'cart_remodeling') : 0;
+  const remodelBonus = remodelRank * (def.id === 'cart_tornado' ? .08 : .10);
   // A taunt drags attention onto the caster, like Provoke in RO.
   if (def.shape === 'taunt') {
     for (const m of victims) { m.targetId = c.id; m.threatLock = rank + 1; }
@@ -2171,13 +2294,48 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     finishCast(s, c, def, rank, cost, 'attack', victims[0]);
     return true;
   }
+  // Spend on a committed ranged strike, even if its actual hit roll misses.
+  // Out-of-range, blocked, or uncharged attempts spend neither SP nor charges.
+  if(ripper)rollingCharge.delete(c);
   let landed = 0;
+  const sonic=def.id==='sonic_blow';
+  const wargImpact=def.id==='warg_strike' ? companionCastCue(def.id,c,centre)?.impact : null;
   for (const m of victims) {
+    let total=0;
+    const sonicShares=[];
     for (let hit = 0; hit < hits; hit++) {
       if (m.hp <= 0) break;
-      const value = (power * skillValue(def, rank) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower) * affinityMultiplier(def.element, m.kind);
-      if (!damage(s, c, m, value, st.range + (def.radius || 0), 'skill-hit')) break;
+      const pinnedBonus=def.id==='aimed_bolt'&&(m.statuses?.immobilize?.remaining>0||m.statuses?.freeze?.remaining>0) ? .45 : 0;
+      const value = (power * (skillValue(def, rank) + ripperCharge*0.26 + pinnedBonus + remodelBonus) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower) * affinityMultiplier(def.element, m.kind) * venomMultiplier(m,def.element);
+      const resolution=sonic?{}:null;
+      const hitReach=def.id==='cart_tornado'||def.id==='cart_cannon' ? def.radius : st.range+(def.shape==='strike' ? (def.range||0) : (def.radius||0));
+      const result=damage(s,c,m,value,hitReach,'skill-hit',
+        sonic ? {actual:true,hideHit:true,resolution}
+          : def.id==='th_throw_stone'?{hitPresentation:{delay:.2}}
+          : def.id==='focused_arrow_strike'?{hitPresentation:{delay:FOCUSED_ARROW_PREP+FOCUSED_ARROW_TRAVEL}}
+          : (def.id==='soul_destroyer'||ripper)?{hitPresentation:{delay:SOUL_DESTROYER_TRAVEL}}
+          : wargImpact?{hitPresentation:{delay:wargImpact}}
+          : def.id==='cart_cannon'?{origin:centre}
+          : def.id==='cart_tornado'?{origin:c,hitPresentation:{delay:hit*.11}}
+          : null);
+      if (!result) break;
+      if(sonic){
+        const prior=Math.round(total);
+        total+=result;
+        const shares=Math.max(1,Math.floor((hit+1)*SONIC_VISUAL_SLASHES/hits)-Math.floor(hit*SONIC_VISUAL_SLASHES/hits));
+        sonicShares.push(...sonicDamageShares(Math.round(total)-prior,shares).map(amount=>({amount,critical:resolution.critical})));
+      }
       landed++;
+    }
+    let running=0,sawCritical=false;
+    for (const [index,{amount:share,critical}] of sonicShares.entries()) {
+      const delay=index*SONIC_HIT_GAP, final=index===sonicShares.length-1;
+      running+=share;
+      sawCritical ||= critical;
+      effect(s,m.mapId,m.x,m.y,String(share),'skill-slice',null,null,null,
+        {delay,duration:SONIC_HIT_LIFE,lane:index%3-1,skillCrit:critical,strikeActor:c.id});
+      effect(s,m.mapId,m.x,m.y,String(running),final?'skill-total':'skill-combo',null,null,null,
+        {delay,duration:final?SONIC_COMBO_FINAL_LIFE:SONIC_HIT_GAP,skillCrit:sawCritical});
     }
     if (m.hp <= 0) continue;
     applySkillStatus(s, c, def, m, rank);
@@ -2189,23 +2347,36 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       m.timer = Math.max(m.timer, Math.min(3, Math.max(2, (def.statusTime || 2) * (1 + (rank - 1) * 0.06))));
     }
   }
-  if (!landed) return false;
+  if (!landed&&!ripper&&def.id!=='cart_tornado'&&def.id!=='cart_cannon') return false;
+  if(def.id==='rolling_cutter'&&holdsKatar(c)){
+    const count=Math.min(10,liveRollingCharge(s,c)+1);
+    rollingCharge.set(c,{mapId:c.mapId,count,expires:s.time+30});
+    effect(s,c.mapId,c.x,c.y,`Spin ${count}/10`,'skill');
+  }
   // Party-wide threat tools (Provoke / Endure / tank builds) pull the pack in.
   if (def.id === 'provoke' || def.shape === 'taunt' || st.build?.style === 'tank') {
     for (const m of map.monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m) && distance(m, c) < 5) m.targetId = c.id;
   }
-  finishCast(s, c, def, rank, cost, 'attack', centre);
+  finishCast(s, c, def, rank, cost, 'attack', centre, landed);
   return true;
 }
-function finishCast(s, c, def, rank, cost, stance, impact = null) {
+function finishCast(s, c, def, rank, cost, stance, impact = null, hits = 1) {
   c.sp -= cost;
   startCooldown(c, def.id, skillCooldownOf(def, rank));
   // Global cast delay: one cast per ~0.8s even when several skills are ready.
   c.cooldown = Math.max(c.cooldown, 0.8);
   if (def.shape !== 'buff' && def.shape !== 'heal') { c.attackFlash = 0.5; swing(c); }
   c.stance = stance;
-  const native=nativeFxCue(def.id,c,impact);
-  effect(s, c.mapId, c.x, c.y, def.name, 'skill', native?null:def.fx, native);
+  const route=nativeSkill(def.id);
+  const casterStorm=def.id==='storm_gust'||def.id==='lord_of_vermilion';
+  const native=route?.recipient||def.id==='meteor_storm'?null:nativeFxCue(def.id==='cross_ripper_slasher'?'soul_destroyer':def.id,c,casterStorm?c:impact,hits);
+  const castMark=groundSkillMarker(def.id,casterStorm?c:impact,def.id==='meteor_storm'?METEOR_RADIUS:def.radius);
+  const custom=route?null:customSkillFx(def.id);
+  const at=(custom?.anchor==='target'?impact:c)||c;
+  const customFx=custom?{id:def.id,x:at.x,y:at.y,from:{x:c.x,y:c.y},duration:custom.duration}:companionCastCue(def.id,c,impact);
+  const feedbackAt=(def.id==='venom_impression'||def.id==='tk_counter')&&impact?impact:c;
+  const sharedFx=def.id==='tk_counter'?COUNTER_KICK_FX:def.fx;
+  effect(s, c.mapId, feedbackAt.x, feedbackAt.y, def.name, 'skill', route||native||customFx||def.id==='edp'||def.id==='echo_song'?null:sharedFx, native,def.id,{customFx,castMark,actorFx:skillActorCue(def.id,c.id),...(isCompanionCue(customFx?.id)?{duration:customFx.duration}:{}),...(def.id==='swing_dance'?{duration:SWING_DANCE_FX_SECONDS}:{}),...(def.id==='hiding'?{hideActor:c.id,duration:Math.min(60,8+rank*2)}:{})});
 }
 // The cast the AI should try next. Learned skills in the active slots come first,
 // then the build rotation's own family skills, then the legacy class rotation.
@@ -2214,7 +2385,7 @@ function rotationSkills(c) {
   if (!out.length && !(Array.isArray(c.activeSkills) && c.activeSkills.length === 0 && c.activeSkill === null)) {
     // No cast slotted: fall back to the build's suggested active skills that are learned.
     const build = selectedBuild(c.job, c.buildId);
-    for (const id of build?.skills || []) if (isActiveSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0) out.push(id);
+    for (const id of build?.skillIds || build?.skills || []) if (isActiveSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0) out.push(id);
   }
   return out;
 }
@@ -2222,8 +2393,14 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
   for (const id of rotationSkills(c)) {
     const def = SKILLS[id], rank = learnedRank(c, id);
     if (!def || rank <= 0 || onCooldown(c, id)) continue;
+    if(id==='cross_ripper_slasher'&&(!liveRollingCharge(s,c)||!target||!clearFloorLine(c.mapId,c,target)))continue;
     const cost = skillCost(def, rank);
     if (c.sp < cost) continue;
+    if (def.id === 'cart_boost') return {id,def,rank,cost};
+    if (def.id === 'cart_tornado') {
+      if (cartTornadoTarget(s,c,def,target)) return {id,def,rank,cost};
+      continue;
+    }
     if (def.shape === 'revive') {
       if (resurrectionTarget(s, c, def)) return { id, def, rank, cost };
       continue;
@@ -2242,7 +2419,18 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     }
     if (!target && def.shape !== 'area') continue;
     if (!target || target.mapId !== c.mapId || target.hp <= 0) continue;
-    if (distance(c, target) > st.range + (def.range || 0) + (def.shape === 'area' ? (def.radius || 0) * 0.5 : 0)) continue;
+    if(id==='dark_illusion'){
+      if(fieldMvpAllows(target,c)&&(manual||distance(c,target)>st.range)&&darkIllusionLanding(c.mapId,c,target,st.range,rank))
+        return {id,def,rank,cost};
+      continue;
+    }
+    if(id==='venom_impression'){
+      if(!fieldMvpAllows(target,c)||!clearFloorLine(c.mapId,c,target))continue;
+      const previous=target.statuses?.[VENOM_STATUS];
+      if(!manual&&previous?.remaining>2&&previous.potency>=venomExposureAtRank(rank).potency)continue;
+    }
+    if (distance(c,target) > catalogCastReach(def,st) ||
+        (def.id === 'cart_cannon' && !clearFloorLine(c.mapId,c,target))) continue;
     return { id, def, rank, cost };
   }
   return null;
@@ -2269,6 +2457,8 @@ function resolveSkill(s, c, target, manual = false) {
     if (c.sp < 0) c.sp = 0;
     return true;
   }
+  // Do not substitute a generic damaging cast when specific tactical casts fail.
+  if(!st.element&&['cross_ripper_slasher','dark_illusion','venom_impression','cart_tornado','cart_cannon','cart_boost'].includes(activeSkillId(c)))return false;
   if (!manual && st.castTime > 0 && c.sp < st.cost) return false;
   if (c.sp < st.cost) return false;
   if (c.cooldown > 0 && !manual) return false;
@@ -2331,7 +2521,7 @@ function tickSummon(s, c, target) {
   c.summon.remaining -= 1;
   if (c.summon.remaining <= 0) { c.summon = null; return; }
   if (!target || target.hp <= 0) return;
-  if (!damage(s, c, target, stats(c).atk * c.summon.power, stats(c).range + 1, 'skill-hit')) return;
+  if (!damage(s, c, target, stats(c).atk * c.summon.power, stats(c).range + 1, 'skill-hit',{canCrit:false})) return;
   effect(s, c.mapId, target.x, target.y, 'Summon', 'skill', 'falconAssault');
 }
 
@@ -2346,7 +2536,7 @@ function useSkill(s, c, target, manual = false) {
     if (ready) {
       c.cast = { remaining: st.castTime, total: st.castTime, targetId: target?.id || null, skill: ready.def.name };
       c.status = 'fighting'; c.stance = 'idle';
-      effect(s, c.mapId, c.x, c.y, 'Casting ' + ready.def.name, 'cast', nativeSkill(ready.def.id)?null:ready.def.fx);
+      effect(s, c.mapId, c.x, c.y, 'Casting ' + ready.def.name, 'cast', (nativeSkill(ready.def.id)||customSkillFx(ready.def.id))?null:ready.def.fx);
       return true;
     }
     const supportCast = roleOf(c) === 'support' && !st.element;
@@ -2368,7 +2558,13 @@ function interruptCast(s, c, force = false) {
 function tickCharacter(s, c, dt) {
   c.attackFlash = Math.max(0, c.attackFlash - dt); c.cooldown = Math.max(0, c.cooldown - dt); c.attackTimer = Math.max(0, c.attackTimer - dt);
   if (c.techniques) for (const id of Object.keys(c.techniques.timers)) c.techniques.timers[id] = Math.max(0,c.techniques.timers[id] - dt);
+  if(c.skillTimers)for(const id of Object.keys(c.skillTimers)){
+    const left=c.skillTimers[id]-dt;
+    if(left>1e-6)c.skillTimers[id]=left;else delete c.skillTimers[id];
+  }
+  if(!c.mapId||c.hp<=0)rollingCharge.delete(c);
   c.buffTimer = Math.max(0, (c.buffTimer || 0) - dt); if (c.buffTimer <= 0) c.buffAtk = 0;
+  decayPerformances(c,dt);
   const st = stats(c), tactics = effectiveTactics(c);
   if (!c.mapId) { c.stance = 'idle'; if (c.status !== 'down') { c.hp = Math.min(st.hp, c.hp + 12 * dt); c.sp = Math.min(st.sp, c.sp + 8 * dt); } return; }
   if (c.hp <= 0) {
@@ -2473,7 +2669,20 @@ function tickCharacter(s, c, dt) {
   // desired+0.45 can park melee units just outside reach, where both sides
   // stand frozen without ever resolving the attack.
   const closeTo = Math.min(desired + 0.45, st.range - 0.1);
-  if (!stationary && (d > closeTo || !clearFloorLine(c.mapId,c,target)) && (bossFocus || distance(target, anchor) <= leash)) { c.status = 'moving'; move(c, target, st.speed, dt); return; }
+  if (!stationary && (d > closeTo || !clearFloorLine(c.mapId,c,target)) && (bossFocus || distance(target, anchor) <= leash)) {
+    // Try the learned gap closer before normal pursuit; Hold never auto-dashes.
+    if(c.order!=='hold'&&!st.element&&tactics.autoSkill&&c.cooldown<=0&&d>st.range&&
+      rotationSkills(c).includes('dark_illusion')){
+      const rank=learnedRank(c,'dark_illusion');
+      if(rank>0&&castSkillDef(s,c,st,SKILLS.dark_illusion,rank,target)){
+        c.status='fighting';
+        return;
+      }
+    }
+    c.status='moving';
+    move(c,target,st.speed,dt);
+    return;
+  }
   if (!stationary && d < desired - 0.8 && role !== 'frontline') {
     const dx = c.x - target.x, dy = c.y - target.y, length = Math.hypot(dx, dy) || 1;
     const retreatPoint = { x: c.x + dx / length * Math.min(1.1, desired - d), y: c.y + dy / length * Math.min(1.1, desired - d) };
@@ -2490,7 +2699,7 @@ function tickCharacter(s, c, dt) {
     c.attackTimer = st.interval; c.attackFlash = Math.min(0.3, st.interval); c.stance = 'attack'; swing(c);
     const critical = st.crit > 0 && random(s) < st.crit;
     const autoMultiplier = st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1;
-    damage(s, c, target, st.atk * autoMultiplier * (0.9 + random(s) * 0.2) * (critical ? 1.5 : 1), st.range, critical ? 'critical' : 'hit');
+    damage(s, c, target, st.atk * autoMultiplier * (0.9 + random(s) * 0.2) * (critical ? CRITICAL_MULTIPLIER : 1), st.range, critical ? 'critical' : 'hit');
   }
 }
 // Deterministic, bounded roaming around a monster's home; no combat RNG draws.
@@ -2567,12 +2776,13 @@ function tickMonster(s, map, m, dt) {
   const def = MONSTERS[m.kind];
   const atk = monsterAtk(m);
   let hardControlled = false, slowed = false;
+  const poisonMultiplier=venomMultiplier(m,'poison');
   for (const [key, activeStatus] of Object.entries(m.statuses || {})) {
     activeStatus.remaining -= dt;
     if (['poison', 'bleeding', 'burning'].includes(key) && activeStatus.potency > 0) {
       const contributor = s.characters.find(c => c.id === activeStatus.sourceId);
       if (contributor) recordContribution(m, contributor);
-      m.hp -= activeStatus.potency * dt;
+      m.hp -= activeStatus.potency * dt * (key==='poison'?poisonMultiplier:1);
       if (m.hp <= 0) { const source = s.characters.find(c => c.id === activeStatus.sourceId) || s.characters[0]; kill(s, m, source); return; }
     }
     if (['stun', 'freeze', 'stone'].includes(key) && activeStatus.remaining > 0) hardControlled = true;
@@ -2959,6 +3169,32 @@ function suspendDedicatedBoss(s, mapId) {
 function suspendBossExpeditions(s) {
   for (const [id, map] of Object.entries(MAPS)) if (map.boss) suspendDedicatedBoss(s, id);
 }
+function landMeteors(s,suspendCombat) {
+  if(!s.meteorStrikes?.length)return;
+  const waiting=[];
+  for(const strike of s.meteorStrikes){
+    if(strike.at>s.time+1e-8){waiting.push(strike);continue;}
+    const caster=s.characters.find(c=>c.id===strike.casterId&&c.mapId===strike.mapId&&active(c));
+    const map=s.maps[strike.mapId];
+    if(!map||!caster||suspendCombat&&MAPS[strike.mapId].boss)continue;
+    effect(s,strike.mapId,strike.x,strike.y,'','meteor-impact');
+    const targets=map.monsters.filter(m=>m.hp>0&&(!suspendCombat||!m.isFieldMvp)&&fieldMvpAllows(m,caster)&&
+      distance(m,strike)<=METEOR_RADIUS&&sameFloorRoom(strike.mapId,strike,m)&&clearFloorLine(strike.mapId,strike,m));
+    targets.sort((a,b)=>distance(a,strike)-distance(b,strike));
+    for (const mob of targets.slice(0,AREA_TARGETS)) {
+      const def=SKILLS.meteor_storm;
+      const power=strike.power*affinityMultiplier(def.element,mob.kind), defense=MONSTERS[mob.kind].def;
+      const share=meteorDamageShare(Math.max(1,Math.round(power-defense)),strike.index);
+      const exactCriticalDamage=meteorDamageShare(Math.max(1,Math.round(power*CRITICAL_MULTIPLIER-defense)),strike.index);
+      if (share>0&&damage(s,caster,mob,0,METEOR_RADIUS,'skill-hit',{origin:strike,exactDamage:share,exactCriticalDamage,actual:true})&&mob.hp>0) {
+        applySkillStatus(s,caster,def,mob,strike.rank);
+        mob.timer=Math.max(mob.timer,2);
+      }
+    }
+  }
+  if(waiting.length)s.meteorStrikes=waiting;
+  else delete s.meteorStrikes;
+}
 export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, effects = true, idleMaps = null } = {}) {
   const suspendCombat = offline || activeTabCatchup;
   prepareFieldMvps(s, suspendCombat);
@@ -2968,6 +3204,7 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
   ensureLeaders(s);
   for (const c of s.characters) tickCharacter(s, c, dt);
   spacePartyMembers(s.characters, dt);
+  landMeteors(s,suspendCombat);
   for (const map of Object.values(s.maps)) {
     if (idleMaps?.has(map.id) || (suspendCombat && MAPS[map.id].boss)) continue;
     // Continue respawns and combat off camera. Empty fields roam without
