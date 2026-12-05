@@ -24,7 +24,7 @@ for (const card of roster.cards) {
   const slotLabel = card.nativeSlot.map(slot=>slot.replace(/_/g,' ')).join(' / ') || 'Equipment';
   rows.push([card.id,card.roItemId,name,null,slotLabel,card.effect,card.effectText]);
 }
-export const CARD_DROP_CHANCE = Object.freeze({normal:.02,elite:.015,miniboss:.01,mvp:.01});
+export const CARD_DROP_CHANCE = Object.freeze({normal:.001,elite:.015,miniboss:.01,mvp:.01});
 export function encounterCardRate({isElite=false,isMiniBoss=false,isFieldMvp=false,isDedicatedBoss=false}={}) {
   return isFieldMvp || isDedicatedBoss ? CARD_DROP_CHANCE.mvp
     : isMiniBoss ? CARD_DROP_CHANCE.miniboss : isElite ? CARD_DROP_CHANCE.elite : CARD_DROP_CHANCE.normal;

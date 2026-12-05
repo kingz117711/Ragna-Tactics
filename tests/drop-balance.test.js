@@ -12,7 +12,7 @@ test('starter gear stays in early fields and legacy boss arenas, not mid or late
     assert.equal(legacyFieldArmamentAvailable(map),true,map);
   for (const map of ['pyramid-1f','orc-village','juno-field','abyss-lake','biolabs-crucible'])
     assert.equal(legacyFieldArmamentAvailable(map),false,map);
-  assert.deepEqual(CARD_DROP_CHANCE,{normal:.02,elite:.015,miniboss:.01,mvp:.01});
+  assert.deepEqual(CARD_DROP_CHANCE,{normal:.001,elite:.015,miniboss:.01,mvp:.01});
 });
 
 test('every Field MVP has a native gear pool suitable for its own encounter level',()=>{
