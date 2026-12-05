@@ -2,19 +2,15 @@
   if (parent===window) return;
   const origin=new URL(document.URL).origin;
   const channel='ragna-tavern-roster-v1';
-  let rosterApplied=false;
   const send=type=>parent.postMessage({channel,type},origin);
   window.addEventListener('message',event=>{
     const d=event.data;
-    if(event.source!==parent||event.origin!==origin||d?.channel!==channel||
-       d.type!=='roster'||!Array.isArray(d.guests)||!window.tavern) return;
-    window.tavern.setRoster(d.guests.slice(0,64));
-    const first=d.guests[0],outfit=document.getElementById('visitor-outfit');
-    const key=first?.job+':'+first?.sex;
-    if(!rosterApplied&&outfit&&Array.from(outfit.options).some(option=>option.value===key)){
-      outfit.value=key;outfit.dispatchEvent(new Event('change'));
+    if(event.source!==parent||event.origin!==origin||d?.channel!==channel||!window.tavern)return;
+    if(d.type==='control'&&(d.id===null||typeof d.id==='string')){
+      window.tavern.selectControl(d.id);return;
     }
-    rosterApplied=true;
+    if(d.type!=='roster'||!Array.isArray(d.guests))return;
+    window.tavern.setRoster(d.guests.slice(0,64));
     send('roster-applied');
   });
   const canvas=document.getElementById('canvas');
