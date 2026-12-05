@@ -83,6 +83,9 @@ export class RoCombatAudio {
     this.fetchAsset = fetchAsset;
     this.volume = DEFAULT_VOLUME;
     this.muted = false;
+    this.attacksMuted = false;
+    this.mutedCharacters = new Set();
+    this.attackSources = new Map();
     this.samples = new Map();
     this.lastCue = new Map();
     this.active = 0;
@@ -98,6 +101,22 @@ export class RoCombatAudio {
   setMuted(muted) {
     this.muted = Boolean(muted);
     this.setVolume(this.volume);
+  }
+
+  isAttackMuted(actorId) {
+    return Boolean(actorId && (this.attacksMuted || this.mutedCharacters.has(actorId)));
+  }
+
+  setAttackMutes(attacksMuted, mutedCharacters) {
+    this.attacksMuted = Boolean(attacksMuted);
+    this.mutedCharacters = new Set(mutedCharacters);
+    // Stop only newly muted character cues, including delayed multihit samples.
+    for (const [source, actorId] of this.attackSources) {
+      if (this.isAttackMuted(actorId)) {
+        this.attackSources.delete(source);
+        try { source.stop(); } catch {}
+      }
+    }
   }
 
   unlock() {
@@ -132,16 +151,16 @@ export class RoCombatAudio {
     return this.samples.get(file);
   }
 
-  async play(id, { hits = Infinity } = {}) {
+  async play(id, { hits = Infinity, attackActorId = null } = {}) {
     const cue = audioId(id), route = playbackId(cue);
     const context = this.context;
-    if (!Object.hasOwn(SAMPLES, route) || this.muted || !this.volume || context?.state !== 'running') return false;
+    if (!Object.hasOwn(SAMPLES, route) || this.muted || this.isAttackMuted(attackActorId) || !this.volume || context?.state !== 'running') return false;
     const now = context.currentTime;
     if (now - (this.lastCue.get(cue) ?? -Infinity) < (cue === NORMAL ? .18 : .12)) return false;
     this.lastCue.set(cue, now);
     const routeSamples = SAMPLES[route].filter(([, , , hit]) => hit == null || hit <= hits);
     const samples = await Promise.all(routeSamples.map(([file]) => this.load(file)));
-    if (this.muted || !this.volume || context.state !== 'running' || context.currentTime - now > .4) return false;
+    if (this.muted || this.isAttackMuted(attackActorId) || !this.volume || context.state !== 'running' || context.currentTime - now > .4) return false;
     let played = false;
     for (let i = 0; i < samples.length; i++) {
       if (!samples[i] || this.active >= (cue === NORMAL ? 4 : 6)) continue;
@@ -157,7 +176,13 @@ export class RoCombatAudio {
         gain.connect(this.master);
         source.start(context.currentTime + delay);
         this.active++;
-        source.onended = () => { this.active--; source.disconnect(); gain.disconnect(); };
+        if (attackActorId) this.attackSources.set(source, attackActorId);
+        source.onended = () => {
+          this.active--;
+          this.attackSources.delete(source);
+          source.disconnect();
+          gain.disconnect();
+        };
         played = true;
       } catch { source?.disconnect(); gain?.disconnect(); }
     }
@@ -177,10 +202,17 @@ export class RoCombatAudio {
       // Do not emit old effects during transition, catch-up, or focus recovery.
       if ((effect.life0 ?? 1.1) - effect.life > .24) continue;
       const cue = combatAudioCue(effect, mapId);
-      if (cue) cues.set(cue, Math.max(cues.get(cue) ?? 0, effect.nativeFx?.hits ?? Infinity));
+      const attackActorId = effect.attackAudioActorId ?? null;
+      // Filter before shared-cue throttling so a silent member cannot consume
+      // the one normal-hit cue another member should be heard playing.
+      if (!cue || this.isAttackMuted(attackActorId)) continue;
+      const hits = effect.nativeFx?.hits ?? Infinity;
+      const prior = cues.get(cue);
+      if (!prior || hits > prior.hits || (hits === prior.hits && !attackActorId))
+        cues.set(cue, {hits, attackActorId});
     }
-    for (const [cue, hits] of cues) if (cue !== NORMAL) void this.play(cue, { hits });
-    if (cues.has(NORMAL)) void this.play(NORMAL);
+    for (const [cue, options] of cues) if (cue !== NORMAL) void this.play(cue, options);
+    if (cues.has(NORMAL)) void this.play(NORMAL, cues.get(NORMAL));
   }
 }
 

@@ -63,6 +63,8 @@ test('manual spell casts the equipped skill at the exact foe without overwriting
   assert.equal(chosen.hp,3000);
   land();
   assert.ok(chosen.hp<3000);
+  assert.ok(s.effects.some(e=>e.kind==='skill-hit'&&e.attackAudioActorId===c.id));
+  assert.ok(s.effects.some(e=>e.castName?.label==='Fire Bolt'&&e.attackAudioActorId===c.id));
   assert.equal(first.hp,3000);
   assert.equal(c.targetId,first.id);
   assert.ok(c.sp<initial);
