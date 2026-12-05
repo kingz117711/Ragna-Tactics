@@ -10,6 +10,7 @@ import {setWardrobeHair} from './wardrobe.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
 import {cardForMonster,encounterCardRate,FIELD_CARDS,fieldCardDropRoll} from './field-card-expansion.js';
 import {cardSignatureBonuses} from './card-tuning.js';
+import {addLooseCard, cardStarLabel, cardUpgradeQuote, looseCardCount, scaledCardEffect, validCardStars} from './card-stars.js';
 import {fieldRespawnDelay} from './field-respawn.js';
 import {AREA_HUNTS,DENSITY_TRIAL,EXTRA_HUNT_PACKS,TRIPLE_DENSITY,areaSlotPoint,firstAreaSlot,firstTripleSlot,isDensityRoamer,mapMonsterLimit} from './hunt-density.js';
 import {NATIVE_SECTION_SAVE_VERSION} from './native-section-save.js';
@@ -204,7 +205,15 @@ export function stats(c) {
   const weaponEntry = c.gear?.weapon ? itemOfInstance(c.gear.weapon) : null;
   const isRangedAtk = Boolean((weaponEntry?.kind && RANGED_WEAPON_KINDS.has(weaponEntry.kind))
     || (!weaponEntry && RANGED_FAMILIES.has(job.family || c.job)));
-  const cardSignature = cardSignatureBonuses(wornCards(c), {ranged:isRangedAtk});
+  let bestStars = null;
+  for (const instance of Object.values(c.gear || {})) {
+    instance?.cardStars?.forEach((stars, index) => {
+      const id = instance.cards?.[index];
+      if (id && stars > (bestStars?.get(id) || 0)) (bestStars ||= new Map()).set(id,stars);
+    });
+  }
+  if (c.card && c.cardStars > (bestStars?.get(c.card) || 0)) (bestStars ||= new Map()).set(c.card,c.cardStars);
+  const cardSignature = cardSignatureBonuses(wornCards(c), {ranged:isRangedAtk,bestStars});
   const gearAttribute = key => gear.reduce((sum,{item}) => sum + (item[key] || 0),cardSignature[key] || 0);
   const { str = 0, vit = 0, agi = 0, int = 0, dex = 0, luk = 0 } = c.attributes || {};
   const bonusStr = gearAttribute('str'), bonusVit = gearAttribute('vit'), bonusAgi = gearAttribute('agi');
@@ -235,7 +244,7 @@ export function stats(c) {
   const affix = key => affixes.filter(a => GEAR_AFFIXES[a.id]?.stat === key).reduce((sum,a) => sum + a.value,0);
   const refined = gear.map(({instance}) => refineBonuses(instance));
   const cardBonus = key => gear.reduce((sum,{instance})=>
-    sum + (instance.cards || []).reduce((value,id)=>value + CARDS[id][key],0),0);
+    sum + (instance.cards || []).reduce((value,id,index)=>value + scaledCardEffect(CARDS[id][key],instance.cardStars?.[index]),0),0);
   const gearAtk = pet.atk + (combo.atk || 0) + cardBonus('atk') + cardSignature.atk
     + gear.reduce((sum,{slot,item,instance},i)=>{
       const raw=(item.atk||0)+refined[i].atk+(instance.affixes||[]).filter(a=>GEAR_AFFIXES[a.id]?.stat==='atk').reduce((n,a)=>n+a.value,0);
@@ -282,7 +291,7 @@ export function stats(c) {
     ? totalDex * 2 + Math.floor(totalStr / 5) + Math.floor(totalLuk / 3) + Math.floor(roDex / 10) ** 2
     : totalStr * 2 + Math.floor(totalDex / 5) + Math.floor(totalLuk / 3) + Math.floor(roStr / 10) ** 2;
   const statusAtk = job.atk + (c.level - 1) * 2 + statusAtkDelta + passive.atk;
-  const equipAtk = item.atk + 2 * (c.refine || 0) + gearAtk + setBonus('atk') + (CARDS[c.card]?.atk || 0);
+  const equipAtk = item.atk + 2 * (c.refine || 0) + gearAtk + setBonus('atk') + scaledCardEffect(CARDS[c.card]?.atk,c.cardStars);
   const astral=RENEWAL_BATTLE_STATE.get(c), astralStance=astral?.mapId===c.mapId?astral.stance:null;
   const solar = astralStance?.name === 'solar' ? 0.035 + 0.015 * astralStance.rank : 0;
   const atk = Math.round((statusAtk + equipAtk) * (1 + (c.buffAtk || 0) + solar) * (1 + setBonus('atkPct') / 100));
@@ -295,7 +304,7 @@ export function stats(c) {
 
   // RO Soft DEF + Hard DEF & Soft MDEF + Hard MDEF.
   const softDef = job.def + Math.floor((c.level - 1) / 3) + Math.floor(totalVit / 2) + passive.def;
-  const hardDef = item.def + (c.refine || 0) + gearDef + setBonus('def') + (CARDS[c.card]?.def || 0);
+  const hardDef = item.def + (c.refine || 0) + gearDef + setBonus('def') + scaledCardEffect(CARDS[c.card]?.def,c.cardStars);
   const def = Math.round((softDef + hardDef) * (1 + setBonus('defPct') / 100) * (unlimitFactor(c)>0?.7:1));
   const softMdef = totalInt + Math.floor(totalVit / 5) + Math.floor(totalDex / 5);
   const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef') + (cardSignature.mdef || 0);
@@ -811,6 +820,19 @@ export function forgePrice(s, item) {
   return Math.ceil(FORGE[item].zeny * (s.characters.some(c => combatJob(c.job) === 'blacksmith' && !c.mapId && c.hp > 0) ? 0.5 : 1));
 }
 function applyCommand(s, cmd) {
+  if (cmd.type === 'card-upgrade') {
+    const {card, stars} = cmd;
+    if (!Object.hasOwn(CARDS,card)) return 'Choose a card to upgrade.';
+    const quote = cardUpgradeQuote(s.inventory,card,stars);
+    if (!quote) return 'Choose a card below the maximum star rank.';
+    if (cmd.confirm !== true) return 'Review and confirm the card upgrade first.';
+    if (!quote.ready) return `Upgrade needs a loose ${cardStarLabel(stars)} copy and ${quote.cost} extra 0★ duplicate${quote.cost === 1 ? '' : 's'}.`;
+    addLooseCard(s.inventory,card,stars,-1);
+    addLooseCard(s.inventory,card,0,-quote.cost);
+    addLooseCard(s.inventory,card,quote.next);
+    log(s,`Upgraded ${CARDS[card].name} to ${cardStarLabel(quote.next)}.`);
+    return null;
+  }
   if(cmd.type==='wardrobe-hair')return setWardrobeHair(s,cmd,job=>JOBS[job]?.native);
   if (cmd.type === 'mvp-move' || cmd.type === 'mvp-hold') return queueMvpCounter(s,cmd);
   if(cmd.type==='manual-hotbar-slot')return setManualHotbarSlot(s,cmd);
@@ -1028,6 +1050,7 @@ function applyCommand(s, cmd) {
     const index = (s.inventory.gearItems || []).findIndex(v => v.uid === cmd.uid);
     if (index < 0) return 'That equipment is not in shared storage.';
     const instance = s.inventory.gearItems[index], price = sellPrice(instance.itemId);
+    if (instance.cardStars?.some(Boolean) && cmd.confirmLoss !== true) return 'Confirm the sale of equipment that has an upgraded card.';
     s.inventory.gearItems.splice(index, 1); refreshGearCounts(s);
     s.inventory.zeny += price;
     log(s, `Sold ${GEAR_ITEMS[instance.itemId].name} to the merchant for ${price} Zeny.`);
@@ -1199,21 +1222,30 @@ function applyCommand(s, cmd) {
     if (selected.length !== 1 || !Object.hasOwn(EQUIPMENT, cmd.item)) return 'Choose one character and an item.';
     const c = selected[0];
     if (c.mapId) return 'Change equipment at camp.';
-    const card = cmd.card ?? null;
+    const card = cmd.card ?? null, cardStars = cmd.cardStars ?? 0;
+    if (!validCardStars(cardStars) || (!card && cardStars)) return 'Unknown card star rank.';
     if (card !== null && (!Object.hasOwn(CARDS, card) || cmd.item === 'training')) return 'Unknown socketed item.';
     const rank = cmd.rank === undefined ? 0 : cmd.rank;
     if (!Number.isInteger(rank) || rank < 0 || rank >= REFINEMENT.length || (rank && cmd.item === 'training')) return 'Invalid refinement rank.';
-    if (c.equipment === cmd.item && (c.card || null) === card && (c.refine || 0) === rank) return null;
-    const stock = card || rank ? s.inventory.socketed : s.inventory.equipment;
-    const key = gearKey(cmd.item,card,rank);
+    if (c.equipment === cmd.item && (c.card || null) === card && (c.cardStars || 0) === cardStars && (c.refine || 0) === rank) return null;
+    const stock = cardStars ? s.inventory.rankedSocketed || {} : card || rank ? s.inventory.socketed : s.inventory.equipment;
+    const key = gearKey(cmd.item,card,rank,cardStars);
     if (cmd.item !== 'training' && !(stock[key] > 0)) return 'That item is not in storage.';
     if (c.equipment !== 'training') {
-      const oldStock = c.card || c.refine ? s.inventory.socketed : s.inventory.equipment;
-      const oldKey = gearKey(c.equipment,c.card,c.refine);
+      const oldStock = c.cardStars ? (s.inventory.rankedSocketed ||= {}) : c.card || c.refine ? s.inventory.socketed : s.inventory.equipment;
+      const oldKey = gearKey(c.equipment,c.card,c.refine,c.cardStars);
       oldStock[oldKey] = (oldStock[oldKey] || 0) + 1;
     }
-    if (cmd.item !== 'training') stock[key]--;
-    c.equipment = cmd.item; c.card = card; c.refine = rank; c.hp = Math.min(c.hp, stats(c).hp); return null;
+    if (cmd.item !== 'training') {
+      stock[key]--;
+      if (cardStars && stock[key] === 0) {
+        delete stock[key];
+        if (!Object.keys(stock).length) delete s.inventory.rankedSocketed;
+      }
+    }
+    c.equipment = cmd.item; c.card = card; c.refine = rank;
+    if (cardStars) c.cardStars = cardStars; else delete c.cardStars;
+    const max = stats(c); c.hp = Math.min(c.hp,max.hp); c.sp = Math.min(c.sp,max.sp); return null;
   }
   if (cmd.type === 'refine') {
     const c = selected[0], rank = (c.refine || 0) + 1, cost = REFINEMENT[rank];
@@ -1250,16 +1282,21 @@ function applyCommand(s, cmd) {
     const instance = Object.values(selected[0].gear || {}).find(item=>item.uid === cmd.uid);
     const item = itemOfInstance(instance);
     if (!item?.slots) return 'Equip an item with card sockets first.';
-    const cards = instance.cards || [];
+    const cards = instance.cards || [], ranks = instance.cardStars || cards.map(() => 0);
+    const stars = cmd.cardStars ?? 0;
+    if (!validCardStars(stars)) return 'Unknown card star rank.';
     if (cmd.card === null) {
       if (!Number.isInteger(cmd.index) || cmd.index < 0 || cmd.index >= cards.length) return 'Choose a socketed card.';
-      const [removed] = cards.splice(cmd.index,1);
-      s.inventory.cards[removed] = (s.inventory.cards[removed] || 0) + 1;
+      const [removed] = cards.splice(cmd.index,1), [removedStars] = ranks.splice(cmd.index,1);
+      addLooseCard(s.inventory,removed,removedStars);
     } else {
-      if (!Object.hasOwn(CARDS,cmd.card) || !s.inventory.cards[cmd.card] || cards.length >= item.slots) return 'A loose card and an open socket are required.';
-      s.inventory.cards[cmd.card]--; cards.push(cmd.card);
+      if (!Object.hasOwn(CARDS,cmd.card) || !looseCardCount(s.inventory,cmd.card,stars) || cards.length >= item.slots) return 'A loose card and an open socket are required.';
+      addLooseCard(s.inventory,cmd.card,stars,-1); cards.push(cmd.card); ranks.push(stars);
     }
     instance.cards = cards;
+    if (ranks.some(Boolean)) instance.cardStars = ranks; else delete instance.cardStars;
+    const c = selected[0], max = stats(c);
+    c.hp = Math.min(c.hp,max.hp); c.sp = Math.min(c.sp,max.sp);
     return null;
   }
   if (cmd.type === 'refine-gear') {
@@ -1276,7 +1313,7 @@ function applyCommand(s, cmd) {
     if(random(s)*100<chance){instance.refine++;log(s,`${c.name} refined ${item.name} to +${instance.refine} (${chance}% chance).`);}
     else if(instance.refine>=10&&random(s)>=0.2){const previous=instance.refine;instance.refine=Math.max(0,instance.refine-3);log(s,`Refining failed. ${item.name} fell from +${previous} to +${instance.refine}.`);}
     else {
-      for (const card of instance.cards || []) s.inventory.cards[card] = (s.inventory.cards[card] || 0) + 1;
+      (instance.cards || []).forEach((card,index) => addLooseCard(s.inventory,card,instance.cardStars?.[index] || 0));
       if (bagIndex >= 0) s.inventory.gearItems.splice(bagIndex,1);
       else delete c.gear[worn];
       returnInvalidOffhand(s,c);
@@ -1537,13 +1574,17 @@ function applyCommand(s, cmd) {
     log(s, `${c.name} trained +${totalRaises} base stats (${totalCost} status pts) at camp.`); return null;
   }
   if (cmd.type === 'socket') {
-    const c = selected[0], card = cmd.card;
+    const c = selected[0], card = cmd.card, stars = cmd.cardStars ?? 0;
     if (selected.length !== 1 || c.mapId || c.equipment === 'training') return 'Equip a field armament or insignia at camp.';
-    if (card !== null && (!Object.hasOwn(CARDS, card) || !(s.inventory.cards[card] > 0))) return 'That card is unavailable.';
-    if (card === (c.card || null)) return 'Socket already has that configuration.';
-    if (c.card) s.inventory.cards[c.card] = (s.inventory.cards[c.card] || 0) + 1;
-    if (card) s.inventory.cards[card]--;
-    c.card = card; return null;
+    if (!validCardStars(stars) || (!card && stars)) return 'Unknown card star rank.';
+    if (card !== null && (!Object.hasOwn(CARDS,card) || !looseCardCount(s.inventory,card,stars))) return 'That card is unavailable.';
+    if (card === (c.card || null) && stars === (c.cardStars || 0)) return 'Socket already has that configuration.';
+    if (c.card) addLooseCard(s.inventory,c.card,c.cardStars || 0);
+    if (card) addLooseCard(s.inventory,card,stars,-1);
+    c.card = card;
+    if (stars) c.cardStars = stars; else delete c.cardStars;
+    const max = stats(c); c.hp = Math.min(c.hp,max.hp); c.sp = Math.min(c.sp,max.sp);
+    return null;
   }
   if (cmd.type === 'tactic') {
     if (!Object.hasOwn(TACTICS, cmd.tactic)) return 'Unknown tactic.';

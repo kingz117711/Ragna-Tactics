@@ -1,0 +1,8 @@
+.card-star-grid { grid-template-columns: repeat(auto-fill,minmax(min(166px,100%),1fr)); }
+.card-star-stacks, .card-star-stack, .card-star-upgrade[open] { display:grid; gap:6px; }
+.card-star-stack { padding:7px 0; border-top:1px solid var(--border-subtle); min-width:0; overflow-wrap:anywhere; }
+.card-star-upgrade { padding:5px; border:1px solid var(--border-subtle); border-radius:var(--radius-sm); }
+.card-star-upgrade summary { cursor:pointer; font-size:11px; color:var(--text); padding:3px; }
+.card-star-upgrade[open] summary { border-bottom:1px solid var(--border-subtle); }
+.card-star-upgrade small { line-height:1.35; }
+.card-star-upgrade button:not(:disabled) { border-color:var(--border-accent); }
