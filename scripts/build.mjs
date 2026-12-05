@@ -16,6 +16,7 @@ for(const name of ['release.json','release-refresh.json']){
   await writeFile(resolve(output,name),JSON.stringify({revision})+'\n');
 }
 await cp(resolve(root, 'public/_headers'), resolve(output, '_headers'));
+await cp(resolve(root, 'public/map-music.json'), resolve(output, 'map-music.json'));
 await cp(resolve(root, 'src'), resolve(output, 'src'), { recursive: true });
 await cp(resolve(root, 'public/assets'), resolve(output, 'assets'), { recursive: true,
   filter: path => !/[\\/]world-art[\\/][^\\/]+[\\/](detail|ground\.webp|overview\.webp)$/.test(path) });

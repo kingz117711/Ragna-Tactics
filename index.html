@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/src/styles/tokens.css">
   <link rel="stylesheet" href="/src/styles/base.css">
   <link rel="stylesheet" href="/src/styles/hud.css">
+  <link rel="stylesheet" href="/src/styles/map-music.css">
   <link rel="stylesheet" href="/src/styles/sheets.css">
   <link rel="stylesheet" href="/src/styles/item-inspection.css">
   <link rel="stylesheet" href="/src/styles/world-journal.css">
@@ -45,6 +46,10 @@
         <span class="login-route-track"></span>
         <span class="login-poring-travel"><span class="login-poring-hop"><span class="login-poring"></span></span></span>
         <span class="login-route-destination"></span>
+      </div>
+      <div class="loading-progress">
+        <progress max="100" value="0" aria-label="Game loading progress" aria-describedby="loading-text"></progress>
+        <span data-loading-percent aria-hidden="true">0%</span>
       </div>
       <p id="loading-text" role="status" aria-live="polite">Gathering your adventurers…</p>
     </div>
@@ -130,6 +135,10 @@
         <div id="map-transition" class="map-transition" hidden>
           <div class="map-transition-card">
             <div id="map-transition-route" aria-hidden="true"></div>
+            <div class="loading-progress">
+              <progress max="100" value="0" aria-label="Map loading progress" aria-describedby="map-transition-text"></progress>
+              <span data-loading-percent aria-hidden="true">0%</span>
+            </div>
             <p id="map-transition-text" role="status" aria-live="polite"></p>
           </div>
         </div>
@@ -142,20 +151,6 @@
           <button class="primary" id="first-deploy" type="button">Plan your first expedition <span>↗</span></button>
           <button class="dismiss-coach" id="dismiss-coach" type="button" aria-label="Dismiss introduction">×</button>
         </div>
-
-        <section id="manual-hotbar" class="manual-hotbar" aria-label="Manual skills" hidden>
-          <p id="manual-hint" class="manual-hint" role="status" hidden></p>
-          <div id="manual-extra-shell" class="manual-extra-shell" inert aria-hidden="true">
-            <div class="manual-extra-clip">
-              <div id="manual-extra" class="manual-grid manual-extra" role="group" aria-label="Additional skill slots"></div>
-            </div>
-          </div>
-          <div class="manual-bar">
-            <header><strong id="manual-owner"></strong><button id="manual-edit" type="button">Edit skills</button>
-              <button id="manual-expand" type="button" aria-controls="manual-extra" aria-expanded="false">Show F1–F4</button></header>
-            <div id="manual-major" class="manual-grid" aria-label="Primary skill slots"></div>
-          </div>
-        </section>
 
         <div id="order-hint" class="order-hint" hidden>
           <span id="order-instruction"></span>
@@ -206,6 +201,7 @@
           <canvas id="minimap" width="344" height="220" aria-label="Field minimap. Click to move the view." title="Click or drag to move the view"></canvas>
           <button id="expand-minimap" type="button" aria-haspopup="dialog" aria-label="Open map overview" title="Open map overview">⤢</button>
         </div>
+        <div id="map-music"></div>
         <div class="view-tools">
           <button class="icon-button" id="zoom-out" type="button" aria-label="Zoom out">−</button>
           <span id="zoom-label">65%</span>
@@ -288,6 +284,19 @@
       </section>
 
       <section class="command-deck" aria-label="Character commands">
+        <section id="manual-hotbar" class="manual-hotbar" aria-label="Manual skills" hidden>
+          <p id="manual-hint" class="manual-hint" role="status" hidden></p>
+          <div id="manual-extra-shell" class="manual-extra-shell" inert aria-hidden="true">
+            <div class="manual-extra-clip">
+              <div id="manual-extra" class="manual-grid manual-extra" role="group" aria-label="Additional skill slots"></div>
+            </div>
+          </div>
+          <div class="manual-bar">
+            <header><strong id="manual-owner"></strong><button id="manual-edit" type="button">Edit skills</button>
+              <button id="manual-expand" type="button" aria-controls="manual-extra" aria-expanded="false">Show F1–F4</button></header>
+            <div id="manual-major" class="manual-grid" aria-label="Primary skill slots"></div>
+          </div>
+        </section>
         <div class="command-top-row">
           <nav class="command-tabs" role="tablist" aria-label="Command views">
             <button role="tab" id="tab-orders" type="button" data-command-tab="orders" aria-controls="pane-orders" aria-selected="true">Orders</button>

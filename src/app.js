@@ -1,3 +1,5 @@
+import {mountMapMusic} from './map-music-panel.js';
+import {TITLE_MUSIC_SCENE} from './map-music.js';
 import {combatAudio} from './ro-combat-audio.js';
 import { createAccountSocial } from './account-social.js';
 import { createWorldFeed, WORLD_SCROLLBACK } from './world-chat.js';
@@ -22,13 +24,28 @@ import { acknowledgePoint } from './feedback.js';
 import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js';
 import { gmPanel } from './gm.js';
 import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout, cloudWorldFeed, cloudWorldPost, cloudWorldRemove, cloudGuild, cloudGuildAction, cloudGuildChat, cloudGuildPost, cloudFriends, cloudFriendAction, cloudWhispers, cloudWhisperPost } from './auth.js';
-import { renderLoginScreen, renderLoginLoading, poringRouteMarkup } from './login.js';
+import { renderLoginScreen, renderLoginLoading, poringRouteMarkup, setLoadingProgress } from './login.js';
 import { pickPlayerSave, saveEnvelopeTime } from './player-save.js';
 import { accountCacheRealm } from './account-config.js';
 import { mountGmConsole, gmActionFor } from './gm-console.js';
 import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateDialogClose, animateHubSection, animateTabChange } from './ui-motion.js';
 
 const $ = id => document.getElementById(id);
+const mapMusicRoot = $('map-music'), mapMusicHome = mapMusicRoot?.parentElement;
+const mapMusic = mapMusicRoot ? mountMapMusic(mapMusicRoot,{maps:MAPS,storage:localStorage,online:true}) : null;
+function moveMusicToLogin(onLogin) {
+  if(!mapMusicRoot)return;
+  const host=$('login-music-host');
+  const parent=onLogin?host:mapMusicHome;
+  if(!parent)return;
+  if(mapMusicRoot.parentElement!==parent) {
+    const toggle=mapMusicRoot.querySelector('[data-bgm-open]');
+    if(toggle?.getAttribute('aria-expanded')==='true')toggle.click();
+    parent.append(mapMusicRoot);
+  }
+
+}
+window.addEventListener('pagehide',()=>mapMusic?.pause());
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const number = value => Math.floor(value).toLocaleString();
 const duration = seconds => seconds >= 3600 ? `${(seconds / 3600).toFixed(1)}h` : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
@@ -708,6 +725,7 @@ function setMapTransition(id) {
   const route = $('map-transition-route');
   if (id && !route.firstElementChild) route.innerHTML = poringRouteMarkup();
   $('map-transition-text').textContent = id ? `Loading ${MAPS[id].name}…` : '';
+  setLoadingProgress(cover, id ? 50 : 100);
   cover.hidden = !id;
   document.body.classList.toggle('map-switching', Boolean(id));
 }
@@ -3999,6 +4017,7 @@ function frame(now) {
     if (mapTransition) {
       // Reveal only after both new canvases draw; failures keep the fallback.
       setMapTransition(null);
+      void mapMusic?.showMap(renderer.mapId);
       if (art.status === 'fallback') toast('Full scenery could not load. Showing the simpler map.');
     }
   }
@@ -4103,6 +4122,8 @@ function showLogin(error = '') {
       onSkip: () => enterGame(testSession()),
     },
   });
+  moveMusicToLogin(true);
+  void mapMusic?.showMap(TITLE_MUSIC_SCENE);
 }
 
 async function enterGame(session) {
@@ -4113,7 +4134,7 @@ async function enterGame(session) {
   cloudWriteAllowed = false;
   $('login-screen').hidden = true;
   const loading = $('loading');
-  renderLoginLoading(loading, {phase: session.mode === 'cloud' ? 'Finding your save…' : 'Gathering your adventurers…'});
+  renderLoginLoading(loading, {percent:0, phase: session.mode === 'cloud' ? 'Finding your save…' : 'Gathering your adventurers…'});
   let localOnly = false, acceptedCloudState = null;
   try {
     if (session.mode === 'cloud') {
@@ -4175,11 +4196,12 @@ async function enterGame(session) {
       if (!writable) { failure('Your game is already open in another tab. Close that tab, then try again.'); return; }
     }
     if (currentSession.isGm && !gmEnabled) { gmEnabled = true; $('gm-button').hidden = false; }
-    renderLoginLoading(loading, {phase:'Loading characters and artwork…'});
+    renderLoginLoading(loading, {percent:25, phase:'Loading characters and artwork…'});
     sprites = new Sprites(); await sprites.init();
     setSkillIconRoutes(sprites.index.skillIcons);
     renderer = new Renderer(canvas, sprites); Object.assign(renderer, displaySettings);
     window.__ragnaDebug = { renderer };
+    renderLoginLoading(loading, {percent:50, phase:'Opening your save…'});
     let loaded;
     const loadedAt = Date.now();
     try { loaded = loadGame(localStorage, loadedAt, currentKeys); }
@@ -4188,14 +4210,28 @@ async function enterGame(session) {
     if (session.mode === 'test' && MAPS[session.previewMap]) renderer.mapId = session.previewMap;
     const unsyncedLocal = acceptedCloudState && savedProgressKey(acceptedCloudState) !== savedProgressKey(state);
     noteCloudProgress(Boolean(unsyncedLocal));
-    renderLoginLoading(loading, {phase:loaded.elapsed>0 ? 'Catching up on your adventure…' : 'Opening the expedition camp…'});
+    renderLoginLoading(loading, {percent:50, phase:loaded.elapsed>0 ? 'Catching up on your adventure…' : 'Opening the expedition camp…'});
     syncAmbientMap(renderer.mapId);
-    await Promise.all([settle(loaded.elapsed), renderer.fieldArt.select(renderer.mapId)]);
+    // Catch-up and scenery are independent: report whichever finishes first.
+    // Stop updating the slip after either job fails and recovery takes over.
+    let loadingField = true;
+    const fieldProgress = phase => { if (loadingField) renderLoginLoading(loading, {percent:75, phase}); };
+    try {
+      await Promise.all([
+        settle(loaded.elapsed).then(() => fieldProgress('Loading map scenery…')),
+        renderer.fieldArt.select(renderer.mapId).then(() => fieldProgress('Finishing your expedition catch-up…')),
+      ]);
+    } finally { loadingField = false; }
     if (session.mode === 'test' && session.previewMap) {
       const lead = state.characters.find(c=>c.mapId===session.previewMap);
       if (lead) renderer.centerOn(lead);
     }
-    ready = true; loading.hidden = true; renderUI();
+    ready = true;
+    renderUI();
+    setLoadingProgress(loading, 100);
+    loading.hidden = true;
+    moveMusicToLogin(false);
+    void mapMusic?.showMap(renderer.mapId);
     cloudSaveGuard.enable(hasCloudProgress());
     if (document.hidden) markBackgroundCheckpoint(loadedAt); else persist();
     syncCloudSave(true);

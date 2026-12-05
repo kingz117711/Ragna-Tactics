@@ -1,0 +1,22 @@
+.minimap-pod { position: relative; }
+#map-music { position: absolute; z-index: 4; top: 4px; right: 4px; }
+.bgm-button { width: 25px; height: 25px; padding: 0; background: #102324e8; color:#e0f5ef; }
+.bgm-panel[hidden], .bgm-panel [hidden] { display: none; }
+.bgm-panel {
+  position: absolute; right: 0; top: calc(100% + 5px); width: min(208px, calc(100vw - 30px));
+  padding: 9px; display: grid; gap: 7px; border: 1px solid var(--border-strong);
+  border-radius: 8px; background: var(--panel, #142727); box-shadow: 0 6px 24px #0006;
+  font-size: 12px; text-align: left;
+}
+.bgm-heading, .bgm-actions, .bgm-panel label { display:flex; align-items:center; justify-content:space-between; gap:5px; }
+.bgm-panel button, .bgm-panel select { min-height: 26px; }
+.bgm-panel select { min-width:0; max-width: 130px; }
+.bgm-panel small { line-height: 1.35; overflow-wrap: anywhere; }
+.bgm-actions [data-bgm-play]{flex:1}
+.bgm-panel input[type=range] { width: 90px; min-width:0; }
+.bgm-panel [data-bgm-close]{line-height:1; font-size:15px;}
+#login-music-host:not(:empty) {
+  position: fixed; z-index: 202; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right));
+}
+#login-music-host #map-music {position: relative; inset: auto;}
+#login-music-host .bgm-button {width: 32px; height: 32px;}

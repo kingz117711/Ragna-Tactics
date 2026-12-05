@@ -28,7 +28,18 @@ export function poringRouteMarkup() {
   </div>`;
 }
 
-export function renderLoginLoading(root, {phase = 'Gathering your adventurers…'} = {}) {
+// Percentages count completed milestones, not time remaining or bytes.
+export function setLoadingProgress(root, percent) {
+  const meter = root.querySelector('.loading-progress');
+  if (!meter) return;
+  meter.hidden = percent == null;
+  if (meter.hidden) return;
+  meter.querySelector('progress').value = percent;
+  meter.querySelector('[data-loading-percent]').textContent = `${percent}%`;
+}
+
+export function renderLoginLoading(root, {phase = 'Gathering your adventurers…', percent = null} = {}) {
+  setLoadingProgress(root, percent);
   const status = root.querySelector('#loading-text');
   if (status) status.textContent = phase;
   root.hidden = false;
@@ -62,6 +73,7 @@ export function renderLoginScreen(root, { handlers = {}, allowTestSkip = false, 
         <form data-login-form novalidate></form>
         ${allowTestSkip && handlers.onSkip ? '<button class="login-test-entry" type="button" data-login-skip>Skip to game (test)</button>' : ''}
       </section>
+      <div id="login-music-host"></div>
     </main>`;
 
   const dialog = root.querySelector('.login-layout');
@@ -119,7 +131,8 @@ export function renderLoginScreen(root, { handlers = {}, allowTestSkip = false, 
   root.querySelector('[data-login-skip]')?.addEventListener('click', () => handlers.onSkip());
   dialog.addEventListener('keydown', event => {
     if (event.key !== 'Tab') return;
-    const elements = [...dialog.querySelectorAll('button:not(:disabled), input:not(:disabled), a[href]')];
+    const elements = [...dialog.querySelectorAll('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href]')]
+      .filter(element=>!element.closest('[hidden]')&&element.getClientRects().length);
     if (!elements.length) return;
     const current = document.activeElement;
     if (event.shiftKey && (current === elements[0] || current === dialog)) {

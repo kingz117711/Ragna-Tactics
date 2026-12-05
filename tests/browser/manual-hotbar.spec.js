@@ -88,15 +88,22 @@ test.describe('phone shortcut bar',()=>{
   });
 });
 
-for(const width of [1440,390])test(`compact corner stays anchored as the extra row slides at ${width}px`,async({page},testInfo)=>{
+for(const width of [1440,390])test(`the themed dock joins the bottom bar and stays steady as the extra row slides at ${width}px`,async({page},testInfo)=>{
   await page.setViewportSize({width,height:900});
   await boot(page);
   const bar=page.locator('#manual-hotbar'),base=bar.locator('.manual-bar');
-  const field=await page.locator('section.battlefield').boundingBox();
+  const dock=page.locator('.bottom-dock .command-deck');
+  await expect(dock.locator('#manual-hotbar')).toBeVisible();
+  const deck=await dock.boundingBox();
   const before=await base.boundingBox();
-  expect(field.x+field.width-before.x-before.width).toBeLessThanOrEqual(11);
-  expect(field.y+field.height-before.y-before.height).toBeLessThanOrEqual(9);
+  expect(Math.abs(deck.x+deck.width-before.x-before.width)).toBeLessThanOrEqual(1);
+  expect(Math.abs(deck.y-before.y-before.height)).toBeLessThanOrEqual(1);
   expect(before.width).toBeLessThanOrEqual(278);
+  const dark=await base.evaluate(e=>getComputedStyle(e).background);
+  await page.locator('#theme-toggle').evaluate(e=>e.click());
+  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
+  await expect.poll(()=>base.evaluate(e=>getComputedStyle(e).background)).not.toBe(dark);
+  expect(await base.boundingBox()).toEqual(before);
   const extra=bar.locator('#manual-extra-shell');
   await expect(extra).toHaveAttribute('inert','');
   const observed=await page.evaluate(async()=>{

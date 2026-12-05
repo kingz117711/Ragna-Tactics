@@ -29,6 +29,9 @@ test('slow switches mask stale art and adopt only the latest destination',async(
     const cover=page.locator('#map-transition');
     await expect(cover).toBeVisible();
     await expect(cover).toContainText(MAPS.forest.name);
+    const progress=cover.getByRole('progressbar',{name:'Map loading progress'});
+    await expect(progress).toHaveJSProperty('value',50);
+    await expect(cover.locator('[data-loading-percent]')).toHaveText('50%');
     const travel=cover.locator('.login-poring-travel');
     await expect(travel).toBeVisible();
     await expect(travel).toHaveCSS('animation-name','journal-route');
@@ -48,6 +51,7 @@ test('slow switches mask stale art and adopt only the latest destination',async(
     await expect(page.locator('#battlefield')).toBeHidden();
     releaseCulvert();
     await expect(cover).toBeHidden({timeout:30000});
+    await expect(progress).toBeHidden();
     await expect(page.locator('#battlefield')).toBeVisible();
     await expect(page.locator('#minimap')).toBeVisible();
     const id=await page.evaluate(()=>window.__ragnaDebug.renderer.fieldArt.active.id);
