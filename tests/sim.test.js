@@ -718,7 +718,7 @@ test('equipment cards survive transfers and keep their effects on the worn insta
   assert.equal(socket(b.id,null),null); assert.equal(s.inventory.cards.scorpion,1);
 });
 
-test('skills are trained by job level, one rank at a time, and never outside camp', () => {
+test('skills train by job level, one rank at a time, in camp and in the field', () => {
   const s = createGame(), c = s.characters[0];
   Object.assign(c, { job: 'swordsman', jobLevel: 1, skills: {}, activeSkill: null });
   const learn = id => command(s, { type: 'skill-learn', ids: ['c1'], skillId: id });
@@ -738,9 +738,12 @@ test('skills are trained by job level, one rank at a time, and never outside cam
   assert.equal(command(s, { type: 'skill-active', ids: ['c1'], skillId: 'magnum_break' }), null);
   assert.equal(c.activeSkill, 'magnum_break');
   assert.equal(stats(c).skill, 'Magnum Break');
-  // Training is a camp activity.
+  // Deployed adventurers can train without changing their auto-skill rotation.
   command(s, { type: 'deploy', ids: ['c1'], mapId: 'meadow' });
-  assert.match(learn('bash'), /camp/);
+  assert.equal(learn('bash'), null);
+  assert.equal(c.skills.bash, 3);
+  assert.equal(c.mapId, 'meadow');
+  assert.equal(c.activeSkill, 'magnum_break');
   assert.match(command(s, { type: 'skill-active', ids: ['c1'], skillId: 'bash' }), /camp/);
 });
 
