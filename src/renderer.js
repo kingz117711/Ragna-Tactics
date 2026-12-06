@@ -1,3 +1,4 @@
+import {fieldHuntMarkers} from './hunt-zone-markers.js';
 import {drawDamageFloat,isDamageFloat} from './damage-floats.js';
 import {sonicBlowFieldPose,drawSonicBlowFallback} from './sonic-blow-presentation.js';
 import {FieldFirstAidVfx} from './first-aid-fx.js';
@@ -844,7 +845,7 @@ export class Renderer {
       }
     }
     for (const id of this.animations.keys()) if (!present.has(id)) this.animations.delete(id);
-    this.drawZoneLabels(ctx, z);
+    this.drawZoneLabels(ctx, s.maps[this.mapId]);
     this.drawOrderMarks(ctx, now, z);
     ctx.restore();
     this.drawCombatFeedback(s.effects, frameRemainder, s.characters, namePositions);
@@ -988,12 +989,12 @@ export class Renderer {
   }
   // Field labels are UI, not scenery: they are laid out in screen space so they
   // keep a constant size and never blow up when the camera zooms in.
-  drawZoneLabels(ctx, z) {
+  drawZoneLabels(ctx, field) {
     const map = MAPS[this.mapId];
     if (!map) return;
     const entries = [];
     if (map.camp) entries.push({ x: map.camp.x, y: map.camp.y - 2.6, text: map.campLabel || 'Town' });
-    for (const zone of map.zones || []) if (zone.label) entries.push({ x: zone.x, y: zone.y - zone.r * 0.62, text: zone.label });
+    for (const zone of fieldHuntMarkers(map,field)) if (zone.label) entries.push({ x: zone.x, y: zone.y - zone.r * 0.62, text: zone.label });
     if (!entries.length) return;
     const screen = [];
     for (const e of entries) {
@@ -1113,7 +1114,7 @@ export class Renderer {
       ctx.lineWidth = 1/scale; ctx.strokeStyle = '#f4e4aa9c'; ctx.stroke(outline);
       ctx.restore();
     }
-    for (const zone of map.zones || []) {
+    for (const zone of fieldHuntMarkers(map,s.maps[this.mapId])) {
       const c = toMini(zone.x, zone.y);
       ellipse(ctx, c.x, c.y, zone.r * Math.SQRT2 * 22 * scale, zone.r * Math.SQRT2 * 11 * scale, zone.kind === 'poring' ? '#9ec97f2c' : '#c9d98f26');
     }
