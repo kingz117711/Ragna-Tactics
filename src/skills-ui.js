@@ -290,6 +290,7 @@ function buildGuideDetails(guide) {
     </dl>
     ${guide.approach?`<p>${esc(guide.approach)}</p>`:''}
     <small>Starter training order · train, then assign the skills and buffs to their own bars. These are starter ranks, not a max-rank allocation.</small>
+    ${guide.foundation?`<p>Second-job skills need ${guide.foundation.ranks} trained ${esc(guide.foundation.job)} ranks. Existing ranks count; the list includes starter options if you still need them.</p>`:''}
     <ol>${points}</ol>
   </details>`;
 }

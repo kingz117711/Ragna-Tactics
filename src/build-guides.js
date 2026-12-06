@@ -4,6 +4,7 @@ import {classBuilds,SKILLS,canLearnSkill,isActiveSkill,isBuffSkill,skillUnlockLe
 import { PROGRESSION_WEAPONS, PROGRESSION_WEAPON_PRESET_FAMILIES } from './progression-weapons.js';
 import { PROGRESSION_SETS } from './progression-sets.js';
 import { katarHandlingPercent } from './katar-handling.js';
+import {firstJobTraining,firstJobTrainingGate} from './skill-training.js';
 
 const advice={
   'novice-swing':['Knife or Sword you can equip','STR and VIT','Use basic attacks on your current target. Train Basic Skill and keep First Aid ready to recover your own HP.'],
@@ -60,6 +61,27 @@ const advice={
 };
 function recommendOrder(job,ids){
   const order=new Map(),visiting=new Set();
+  const firstJobSkills=skillCatalog(job);
+  const draft=()=>({job,skills:Object.fromEntries(order)});
+  let foundation=null;
+  const meetFirstJobGate=id=>{
+    const gate=firstJobTrainingGate(draft(),id);
+    if(!gate)return;
+    const eligible=firstJobSkills.filter(([,def])=>def.job===gate.job||def.sharedJobs?.includes(gate.job));
+    while(firstJobTraining(draft())<gate.need){
+      const before=firstJobTraining(draft());
+      const choices=eligible
+        .map(([key,def])=>({key,rank:(order.get(key)||0)+1,max:def.maxRank}))
+        .filter(({key,rank,max})=>rank<=max&&!visiting.has(key))
+        .sort((a,b)=>skillUnlockLevel(a.key,a.rank)-skillUnlockLevel(b.key,b.rank));
+      for(const {key,rank} of choices){
+        add(key,rank);
+        if(firstJobTraining(draft())>before)break;
+      }
+      if(firstJobTraining(draft())===before)break;
+    }
+    foundation={job:gate.label,ranks:gate.need};
+  };
   const add=(id,rank)=>{
     if(visiting.has(id)||!SKILLS[id]||!canLearnSkill(job,id))return;
     if((order.get(id)||0)>=rank)return;
@@ -68,10 +90,11 @@ function recommendOrder(job,ids){
     for(const [key,need] of def.prereq||[])add(key,need);
     const option=def.prereqAny?.find(([key])=>canLearnSkill(job,key));
     if(option)add(...option);
+    meetFirstJobGate(id);
     visiting.delete(id);order.set(id,Math.min(rank,def.maxRank));
   };
   for(const id of ids)add(id,1);
-  return [...order].map(([id,rank])=>({id,rank,name:SKILLS[id].name,unlock:skillUnlockLevel(id,rank)}));
+  return {foundation,training:[...order].map(([id,rank])=>({id,rank,name:SKILLS[id].name,unlock:skillUnlockLevel(id,rank)}))};
 }
 function gearProgression(build) {
   const family=PROGRESSION_WEAPON_PRESET_FAMILIES[build.id];
@@ -121,6 +144,6 @@ export function playerBuildGuide(job,build) {
     buffs:titles(buffSkills.slice(0,BUFF_SLOTS)),
     alternate:titles([...active.slice(ACTIVE_SLOTS),...buffSkills.slice(BUFF_SLOTS)]),
     passives:titles(core.filter(id=>!isActiveSkill(id))),
-    training:recommendOrder(job,[...setup,...core])
+    ...recommendOrder(job,[...setup,...core])
   };
 }
