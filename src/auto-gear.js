@@ -36,7 +36,7 @@ function score(st,role) {
 }
 
 function rawRank(i,item,role,refineBonuses,slot) {
-  const refine=refineBonuses(i), value={atk:(item.atk||0)+refine.atk,matk:(item.matk||0)+refine.matk,def:(item.def||0)+refine.def};
+  const refine=refineBonuses(i, {offhand:slot===OFFHAND_DAGGER_SLOT}), value={atk:(item.atk||0)+refine.atk,matk:(item.matk||0)+refine.matk,def:(item.def||0)+refine.def};
   for(const affix of i.affixes||[]) {
     const stat=GEAR_AFFIXES[affix.id]?.stat;
     if(stat)value[stat]=(value[stat]||0)+affix.value;

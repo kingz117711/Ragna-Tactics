@@ -1,3 +1,7 @@
+import {katarHandlingPercent} from './katar-handling.js';
+import {rankAfterRefineFailure} from './refine-economy-proposal.js';
+import {ordinaryResalePrice} from './ordinary-resale.js';
+import {isCuratedSetGear} from './trade-in.js';
 import { baseStatCapForLevel, attributeCapForLevel, aspdCapForLevel } from './advanced-stat-caps.js';
 import {fieldLoadoutError} from './field-loadout.js';
 import {ordinaryGearChance} from './idle-gear-rates.js';
@@ -145,7 +149,10 @@ export function autoAllocationPlan(c, budget = availablePoints(c)) {
   }
   return plan;
 }
-export function refineBonuses(instance) {
+// Add weapon power gradually, with a larger reward after the final safe checkpoint.
+const WEAPON_REFINE_PROGRESSION = Object.freeze([0,4,8,12,17,24,32,43,55,69,84,93,103,114,126,137,148,162,222,290,360]);
+
+export function refineBonuses(instance, { offhand = false } = {}) {
   const item = GEAR_ITEMS[instance?.itemId] || (typeof instance === 'string' ? GEAR_ITEMS[instance] : null);
   const level = Math.max(0, Math.min(20, Number(instance?.refine) || 0));
   if (!item?.refineable || !level) return { atk:0, matk:0, def:0 };
@@ -158,7 +165,7 @@ export function refineBonuses(instance) {
   const highAt16 = {1:16,2:32,3:32,4:48}[item.weaponLevel] || 0;
   const highPerLevel = {1:1,2:2,3:2,4:3}[item.weaponLevel] || 0;
   const high = level >= 16 ? highAt16 + (level - 16) * highPerLevel : 0;
-  const value = perLevel * level + high;
+  const value = perLevel * level + high + (offhand ? 0 : Math.round(WEAPON_REFINE_PROGRESSION[Math.floor(level)] * perLevel / 14));
   return { atk:value, matk:value, def:0 };
 }
 function itemOfInstance(instance) { return GEAR_ITEMS[typeof instance === 'string' ? instance : instance?.itemId]; }
@@ -275,7 +282,7 @@ export function stats(c) {
   const spell = c.element ? ELEMENTS[element][combatJob(c.job)] : learned ? learned.name : element ? ELEMENTS[element][combatJob(c.job)] : build?.style === 'support' ? job.skill : build?.skills?.at(-1) || job.skill;
   const affixes = gear.flatMap(({instance}) => instance?.affixes || []);
   const affix = key => affixes.filter(a => GEAR_AFFIXES[a.id]?.stat === key).reduce((sum,a) => sum + a.value,0);
-  const refined = gear.map(({instance}) => refineBonuses(instance));
+  const refined = gear.map(({instance,slot}) => refineBonuses(instance, {offhand:slot===OFFHAND_DAGGER_SLOT}));
   const cardBonus = key => gear.reduce((sum,{instance})=>
     sum + (instance.cards || []).reduce((value,id,index)=>value + (ownNormalCard(id)?0:scaledCardEffect(CARDS[id][key],instance.cardStars?.[index])),0),0);
   const gearAtk = pet.atk + (combo.atk || 0) + cardBonus('atk') + cardSignature.atk
@@ -327,7 +334,8 @@ export function stats(c) {
   const equipAtk = item.atk + 2 * (c.refine || 0) + gearAtk + setBonus('atk') + album.atk + (!ownNormalCard(c.card)?scaledCardEffect(CARDS[c.card]?.atk,c.cardStars):0);
   const astral=RENEWAL_BATTLE_STATE.get(c), astralStance=astral?.mapId===c.mapId?astral.stance:null;
   const solar = astralStance?.name === 'solar' ? 0.035 + 0.015 * astralStance.rank : 0;
-  const atk = Math.round((statusAtk + equipAtk) * (1 + (c.buffAtk || 0) + solar) * (1 + setBonus('atkPct') / 100));
+  const katarPower = 1 + katarHandlingPercent(weaponEntry,c.gear?.weapon?.refine) / 100;
+  const atk = Math.round((statusAtk + equipAtk) * (1 + (c.buffAtk || 0) + solar) * (1 + setBonus('atkPct') / 100) * katarPower);
 
   // RO Status MATK + Equip MATK.
   const statusMatkDelta = Math.floor(totalInt * 2 + Math.floor(totalInt / 2) + Math.floor(totalDex / 5) + Math.floor(totalLuk / 3) + Math.floor(roInt / 10) ** 2);
@@ -484,11 +492,11 @@ export function discoverRecords(s,{monster,item,card}={}) {
   if(item) s.collection.items[item]=true;
   if(card) s.collection.cards[card]=true;
 }
-// Merchant sell-back pays half the price the merchant charges for the same piece.
+// Base resale is half the shop price. Ordinary high-value resale has a softer upper tier.
 export const SELL_RATE = 0.5;
 export function sellPrice(itemId) {
   const price=shopPrice(itemId);
-  return Number.isFinite(price) ? Math.floor(price*SELL_RATE) : 0;
+  return Number.isFinite(price) ? ordinaryResalePrice(Math.floor(price*SELL_RATE),isCuratedSetGear(GEAR_ITEMS[itemId])) : 0;
 }
 const achievementKills=s=>s.milestones.enemiesDefeated??0;
 const distinctMonsters=s=>PLACED_MONSTERS.filter(id => (s.collection?.monsters?.[id] || 0) > 0).length;
@@ -1504,14 +1512,11 @@ function applyCommand(s, cmd) {
     if(s.inventory.zeny<cost.zeny||(items[cost.material]||0)<cost.amount) return `Refining needs ${cost.amount} ${ITEMS[cost.material].name} and ${cost.zeny} Zeny.`;
     const chance=refineSuccessPercent(item,instance.refine); s.inventory.zeny-=cost.zeny; items[cost.material]-=cost.amount;
     if(random(s)*100<chance){instance.refine++;log(s,`${c.name} refined ${item.name} to +${instance.refine} (${chance}% chance).`);}
-    else if(instance.refine>=10&&random(s)>=0.2){const previous=instance.refine;instance.refine=Math.max(0,instance.refine-3);log(s,`Refining failed. ${item.name} fell from +${previous} to +${instance.refine}.`);}
     else {
-      (instance.cards || []).forEach((card,index) => addLooseCard(s.inventory,card,instance.cardStars?.[index] || 0));
-      if (bagIndex >= 0) s.inventory.gearItems.splice(bagIndex,1);
-      else delete c.gear[worn];
-      returnInvalidOffhand(s,c);
-      refreshGearCounts(s);
-      log(s,`Refining failed. ${item.name} broke. Socketed cards returned to storage.`);
+      const previous=instance.refine;
+      instance.refine=rankAfterRefineFailure(previous);
+      const result=instance.refine===previous?`the +${previous} milestone held`:`the rank fell from +${previous} to +${instance.refine}`;
+      log(s,`Refining ${item.name} failed: ${result}. The item and cards were kept.`);
     }
     c.hp=Math.min(c.hp,stats(c).hp);c.sp=Math.min(c.sp,stats(c).sp);return null;
   }

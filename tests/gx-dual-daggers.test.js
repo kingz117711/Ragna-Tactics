@@ -68,7 +68,7 @@ test('off-hand rejects a katar and invalid or duplicated saved instances',()=>{
     assert.throws(()=>decodeSave(encodeSave(broken)),/invalid/i);
   }
 });
-test('breaking the main dagger while refining preserves the real off-hand item and bag records',()=>{
+test('a failed main-dagger refine preserves both weapons and downgrades only the target',()=>{
   const {s,c,bag,equip}=fixture();
   const main=bag(mainId),secondary=bag(extraId);
   assert.equal(equip(main,'weapon'),null);
@@ -79,10 +79,11 @@ test('breaking the main dagger while refining preserves the real off-hand item a
   s.seed=Array.from({length:10000},(_,i)=>i).find(seed=>random({seed})*100>=threshold);
   s.inventory.zeny=cost.zeny;s.inventory.items[cost.material]=cost.amount;
   assert.equal(command(s,{type:'refine-gear',ids:[c.id],uid:main.uid}),null);
-  assert.equal(c.gear.weapon,undefined);
-  assert.equal(c.gear.offhand,undefined);
-  assert.deepEqual(s.inventory.gearItems.find(g=>g.uid===secondary.uid),secondary);
-  assert.ok(!s.inventory.gearItems.some(g=>g.uid===main.uid));
+  assert.deepEqual(c.gear.weapon,main);
+  assert.deepEqual(c.gear.offhand,secondary);
+  assert.equal(c.gear.weapon.refine,3);
+  assert.equal(c.gear.offhand.refine,3);
+  assert.ok(!s.inventory.gearItems.some(g=>g.uid===main.uid||g.uid===secondary.uid));
   assert.doesNotThrow(()=>decodeSave(encodeSave(s)));
 });
 test('GM edits return an off-hand instead of creating an invalid checkpoint',()=>{

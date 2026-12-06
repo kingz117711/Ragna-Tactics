@@ -1,3 +1,5 @@
+import {katarHandlingPercent} from './katar-handling.js';
+import {refineFailureHint} from './refine-economy-proposal.js';
 import { baseStatCapForLevel, attributeCapForLevel } from './advanced-stat-caps.js';
 import {canEditFieldLoadout,fieldLoadoutError} from './field-loadout.js';
 import {CARRY_LIMIT,SUPPLY_CATALOG,POTION_IDS,carriedCount,carriedSupply,supplyStock,supplyBuff} from './travel-supplies.js';
@@ -27,7 +29,7 @@ import { collectGearWorkbench, gearCopyCount, GEAR_GROUPS_PER_PAGE, GEAR_ROLLS_P
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
-import { fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
+import { fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, skillJobFilters, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
@@ -1639,11 +1641,15 @@ function relicPreviewIcon(id) {
   const icons={training:1101,iron:1101,dune:2605,reliquary:2679,sanctuary:2754};
   return gearIconPath({roId:icons[id] ?? 28356});
 }
+function katarPowerText(item, rank) {
+  return item?.kind==='Katar' ? '+'+katarHandlingPercent(item,rank).toFixed(1).replace(/\.0$/,'')+'%' : '';
+}
 function equipmentPreviewNotes(instance, status) {
   const item=GEAR_ITEMS[instance.itemId];
   if (!item) return [status];
   const inlaid=(instance.cards || []).map((id,index)=>CARDS[id] ? cardSocketLabel(id,instance.cardStars?.[index] || 0) : '').filter(Boolean);
   return [gearBaseDetails(item), gearAffixText(instance),
+    item.kind==='Katar' ? `Katar handling: ${katarPowerText(item,instance.refine)} physical ATK while equipped.` : '',
     inlaid.length ? `Socketed: ${inlaid.join(', ')}` : '',
     item.refineable ? `Refinement: +${instance.refine || 0}${instance.refine >= 20 ? ' (maximum)' : ''}` : 'Not refinable',status];
 }
@@ -1764,7 +1770,8 @@ const autoSaleScope='Only new common equipment from normal field mobs. Existing 
 const autoSaleCriteria=max=>max===0?'No random bonuses':max===1?'At most one low bonus':'Up to three low bonuses';
 function autoSaleDesk() {
   const rule=state.inventory.autoSale;
-  if (!autoSaleDraft) return `<div class="camp-trade-modes"><button type="button" data-gear-auto="edit">Auto-sell: ${rule?'On':'Off'}</button></div>`;
+  const needsReview=rule?.entries.some(([id,price])=>price!==sellPrice(id));
+  if (!autoSaleDraft) return `<div class="camp-trade-modes"><button type="button" data-gear-auto="edit">Auto-sell: ${needsReview?'Review prices':rule?'On':'Off'}</button>${needsReview?'<small>Items with a new price stay in your bag until you confirm.</small>':''}</div>`;
   if (autoSaleReview!==null) {
     const review=autoSaleReview.rule;
     return `<section class="camp-panel" aria-label="Review auto-sell" data-auto-sell-review><h4>Review auto-sell</h4><p>${autoSaleScope}</p>${review?`<p>${autoSaleCriteria(review.maxAffixes)}. Zeny per future item:</p><ul>${review.entries.map(([id,price])=>`<li>${esc(GEAR_ITEMS[id].name)}: ${number(price)} Zeny</li>`).join('')}</ul>`:'<p>Turn off auto-sell.</p>'}
@@ -1798,7 +1805,7 @@ function tradeInDesk() {
   const slots = Object.entries(GEAR_SLOTS).filter(([slot]) => (state.inventory.gearItems || []).some(v => GEAR_ITEMS[v.itemId]?.slot === slot));
   if (tradeSlot && !slots.some(([slot]) => slot === tradeSlot)) tradeSlot = '';
   return `<section class="camp-panel shop-sellback" aria-label="Sell unworn gear">
-    ${campDeskHeading('01', 'Trade-in desk', `Sell unworn gear from the Personal Bag at ${Math.round(SELL_RATE * 100)}% of the normal buy price. Equipped items cannot be sold.`)}
+    ${campDeskHeading('01', 'Trade-in desk', `Sell unworn gear from the Personal Bag. Higher-priced ordinary gear sells for less than half its shop price. Equipped items cannot be sold.`)}
     <div class="camp-trade-modes" role="group" aria-label="Sale mode"><button type="button" data-trade-mode="single" aria-pressed="${!tradeBulk}">Single item</button><button type="button" data-trade-mode="bulk" aria-pressed="${tradeBulk}">Bulk sell</button></div>
     ${bagPickupLimitReason(state)?`<p role="status">${BAG_CAPACITY_MESSAGE}</p>`:''}
     <div class="camp-trade-filters"><label class="trade-search">Search gear<input id="trade-in-query" type="search" placeholder="Name, slot or card" maxlength="90" value="${esc(tradeQuery)}"></label>
@@ -2203,7 +2210,7 @@ function workspaceGear(c) {
       ${gearIconPath(currentItem) ? `<img class="gear-icon gear-icon-lg" src="${esc(gearIconPath(currentItem))}" alt="" width="28" height="28">` : ''}
       <div>
         <div class="gear-title-row"><span class="eyebrow">${esc(characterGearSlots(c.job)[workspaceSlot])}</span><strong>${esc(gearInstanceTitle(current))}</strong></div>
-        <p class="gear-base-stats">${esc(gearCompactSummary(currentItem))}${gearAffixText(current) ? ` · ${esc(gearAffixText(current))}` : ''}</p>
+        <p class="gear-base-stats">${esc(gearCompactSummary(currentItem))}${gearAffixText(current) ? ` · ${esc(gearAffixText(current))}` : ''}${currentItem.kind==='Katar'?` · Katar handling: ${katarPowerText(currentItem,current.refine)} physical ATK`:''}</p>
       </div>
     </div>
     <div class="gear-inline-actions">${refineAction(current, Boolean(c.mapId))}<button type="button" data-workspace-unequip ${!canEditFieldLoadout(c) ? 'disabled' : ''}>Unequip</button></div>
@@ -2694,7 +2701,7 @@ function gearAffixText(instance) {return(instance.affixes||[]).map(a=>`${GEAR_AF
 function refineAction(instance,disabled=false) {
   const item=GEAR_ITEMS[instance.itemId];if(!item?.refineable||instance.refine>=20)return '<small class="gear-refine-cap">Not refineable</small>';
   const cost=refineCost(item,instance.refine),chance=refineSuccessPercent(item,instance.refine);
-  return `<button class="refine-button" data-refine-gear="${esc(instance.uid)}" ${disabled?'disabled':''}>Refine +${instance.refine+1} · ${chance}%</button><small class="gear-refine-cost">${cost.amount} ${esc(ITEMS[cost.material].name)} · ${number(cost.zeny)}z${instance.refine+1>refineSafeLimit(item)?' · failure can break item':''}</small>`;
+  return `<button class="refine-button" data-refine-gear="${esc(instance.uid)}" ${disabled?'disabled':''}>Refine +${instance.refine+1} · ${chance}%</button><small class="gear-refine-cost">${cost.amount} ${esc(ITEMS[cost.material].name)} · ${number(cost.zeny)}z${instance.refine+1>refineSafeLimit(item)?` · ${refineFailureHint(instance.refine)}`:''}</small>`;
 }
 function gearLoadout(c) {
   c.gear ||= {};
@@ -3310,7 +3317,7 @@ function forgePanel(c, canWork, choices) {
   const outcome=forgeResult?.outcome||'';
   const icon=(base&&gearIconPath(base))||forgeResult?.icon;
   const lock=performance.now()<forgeLockUntil;
-  const hint=!canWork?'Refine with a recovered adventurer at camp.':!available?'Not enough Zeny or ore.':targetRank<=refineSafeLimit(base)?'Safe refinement.':selected.refine>=10?'Failure can lower the rank or break the item.':'Failure breaks the item.';
+  const hint=!canWork?'Refine with a recovered adventurer at camp.':!available?'Not enough Zeny or ore.':targetRank<=refineSafeLimit(base)?'Safe refinement.':refineFailureHint(selected.refine);
   return `<section class="camp-forge" aria-labelledby="camp-forge-title">
     <h4 id="camp-forge-title">Forge bench</h4>
     <div class="camp-forge-stage" data-forge-outcome="${outcome}" aria-hidden="true">
@@ -3323,7 +3330,7 @@ function forgePanel(c, canWork, choices) {
       ${outcome==='broken'?'<img class="camp-forge-broken-back" src="/assets/forge-native/broken_back.png" alt=""><img class="camp-forge-broken-front" src="/assets/forge-native/broken_front.png" alt="">':''}
     </div>
     <div class="camp-forge-controls"><strong class="camp-forge-item-name">${base?esc(gearInstanceTitle(selected)):'No equipment selected'}</strong>
-      ${base?`<dl class="camp-forge-facts"><div><dt>Refinement</dt><dd>+${selected.refine} → +${targetRank}</dd></div><div><dt>Success chance</dt><dd>${chance}%</dd></div><div><dt>Cost</dt><dd>${number(cost.zeny)}z</dd></div><div><dt>${esc(ITEMS[cost.material].name)}</dt><dd>${cost.amount} needed · ${number(ores)} owned</dd></div></dl>
+      ${base?`<dl class="camp-forge-facts"><div><dt>Refinement</dt><dd>+${selected.refine} → +${targetRank}</dd></div><div><dt>Success chance</dt><dd>${chance}%</dd></div><div><dt>Cost</dt><dd>${number(cost.zeny)}z</dd></div><div><dt>${esc(ITEMS[cost.material].name)}</dt><dd>${cost.amount} needed · ${number(ores)} owned</dd></div>${base.kind==='Katar'?`<div><dt>Katar physical ATK bonus</dt><dd>${katarPowerText(base,selected.refine)} → ${katarPowerText(base,targetRank)}</dd></div>`:''}</dl>
         <small>${hint}</small><button type="button" class="primary" data-refine-at-forge="${esc(selected.uid)}" ${canWork&&available&&!lock?'':'disabled'}>Refine to +${targetRank}</button>`
         :'<small>Select a stored or equipped item to see its cost and odds.</small>'}
       <p class="camp-forge-result" data-forge-result="${outcome}" role="status">${esc(forgeResult?.message||'')}</p>
