@@ -1,3 +1,5 @@
+import {canEditFieldLoadout,fieldLoadoutError} from './field-loadout.js';
+import {ordersSupplyMarkup} from './orders-supply-ui.js';
 import {autoSkillPlan,autoSkillEnabled,buildTrainingTargets} from './skill-training.js';
 import {bagPickupLimitReason,ownedEquipmentCount,EQUIPMENT_COUNT_LIMIT,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import {rankedCardDescription} from './card-description.js';
@@ -989,6 +991,37 @@ function renderBagCapacity() {
   notice.append(info,link);
   $('battlefield').parentElement.append(notice);
 }
+// A refresh between roster clicks must not replace the clicked portrait or label.
+function syncRosterNode(current, next) {
+  if (current.nodeName !== next.nodeName) { current.replaceWith(next.cloneNode(true)); return; }
+  if (next.nodeType === Node.TEXT_NODE) {
+    if (current.data !== next.data) current.data = next.data;
+    return;
+  }
+  if (next.nodeType !== Node.ELEMENT_NODE) return;
+  for (const name of current.getAttributeNames()) if (!next.hasAttribute(name)) current.removeAttribute(name);
+  for (const {name,value} of next.attributes) if (current.getAttribute(name) !== value) current.setAttribute(name,value);
+  const children=[...current.childNodes], desired=[...next.childNodes];
+  for (let i=0;i<desired.length;i++) {
+    if (children[i]) syncRosterNode(children[i],desired[i]);
+    else current.append(desired[i].cloneNode(true));
+  }
+  for (let i=desired.length;i<children.length;i++) children[i].remove();
+}
+function followRosterAdventurer(c) {
+  selected = new Set([c.id]);
+  closeAutoBattle();
+  if (c.mapId) {
+    const switching = renderer.mapId !== c.mapId;
+    if (switching) switchMap(c.mapId);
+    renderer.followId = c.id;
+    if (!switching) renderUI();
+  } else {
+    renderUI();
+    toast(c.name + ' is in town.');
+  }
+  renderWorkspace();
+}
 function renderUI() {
   renderChat();
   if (!state || !renderer) return;
@@ -1048,7 +1081,7 @@ function renderUI() {
     const countdown = `Auto-revive in ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
     return `<div class="roster-row" data-roster-row="${c.id}"><button class="character-card ${selected.has(c.id) ? 'selected' : ''} ${c.status === 'down' ? 'defeated' : c.hp / st.hp <= 0.3 ? 'low-health' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" aria-label="${esc(c.name)}, ${JOBS[c.job].name}, level ${c.level}, ${mapName}"><div class="portrait"><img src="${sprites.portrait(c)}" alt="" draggable="false"></div><div><div class="character-name">${esc(c.name)}<span>Lv. ${c.level}</span></div><div class="character-job">${JOBS[c.job].name} · Job ${c.jobLevel}${c.partyId ? ' · Linked' : ''}</div><div class="hp-track" title="HP ${Math.ceil(c.hp)} / ${st.hp}"><i style="width:${Math.max(0, Math.min(100, c.hp / st.hp * 100))}%"></i></div><div class="exp-track" title="Base EXP ${number(c.exp)} / ${baseNeed(c.level)}"><i style="width:${expPct}%"></i></div><div class="character-location"><span>${mapName}</span><span class="status ${c.status === 'down' ? 'status-danger' : c.hp / st.hp <= 0.3 ? 'status-warning' : ''}">${c.status === 'camp' ? 'Resting' : c.status === 'down' ? 'Defeated' : c.status[0].toUpperCase() + c.status.slice(1)}</span></div></div></button><button type="button" class="card-sheet-trigger" data-open-sheet="${c.id}" aria-label="Open ${esc(c.name)} character sheet" title="Open character sheet"${c.hp <= 0 ? ' hidden' : ''}>Sheet</button><div class="roster-recovery"${revive ? '' : ' hidden'}><button type="button" data-roster-revive="${c.id}" aria-label="Revive ${esc(c.name)} now" title="Revive at the map entrance"${revive?.manualSeconds ? ' disabled' : ''}>Revive now</button><small data-roster-revive-timer>${revive?.manualSeconds ? `MVP cooldown ${revive.manualSeconds}s · ` : ''}${countdown}</small></div></div>`;
   }).join('');
-  // Keep outer buttons stable so keyboard focus survives HP updates.
+  // Keep the portrait, button and labels stable through HP/EXP updates.
   if (!pointer?.down) {
     const template = document.createElement('template'); template.innerHTML = cards;
     for (const desiredRow of [...template.content.children]) {
@@ -1058,12 +1091,7 @@ function renderUI() {
       if (!existingRow) $('roster').append(desiredRow);
       else {
         const existing = existingRow.querySelector('[data-character]');
-        if (existing && desired) {
-          existing.className = desired.className;
-          existing.setAttribute('aria-pressed', desired.getAttribute('aria-pressed'));
-          existing.setAttribute('aria-label', desired.getAttribute('aria-label'));
-          if (existing.innerHTML !== desired.innerHTML) existing.innerHTML = desired.innerHTML;
-        }
+        if (existing && desired) syncRosterNode(existing,desired);
         const recovery = existingRow.querySelector('.roster-recovery'), desiredRecovery = desiredRow.querySelector('.roster-recovery');
         if (recovery && desiredRecovery) {
           const reviveButton = recovery.querySelector('[data-roster-revive]');
@@ -1988,7 +2016,7 @@ function setWorkspace(open) {
   }
 }
 function workshopStats(before, after) {
-  const parts = [['atk','ATK'],['matk','MATK'],['def','DEF'],['mdef','MDEF'],['aspd','ASPD'],['hitScore','HIT'],['fleeScore','FLEE'],['hp','HP'],['sp','SP'],['range','Range']].map(([id,label])=>{
+  const parts = [['atk','ATK'],['matk','MATK'],['skillBonus','Skill Power'],['def','DEF'],['mdef','MDEF'],['aspd','ASPD'],['hitScore','HIT'],['fleeScore','FLEE'],['hp','HP'],['sp','SP'],['range','Range']].map(([id,label])=>{
     const delta = Math.round(((after[id] || 0) - (before[id] || 0))*100)/100;
     return delta ? `<span class="${delta > 0 ? 'gain' : 'loss'}">${label} ${delta > 0 ? '+' : ''}${delta}</span>` : '';
   }).filter(Boolean);
@@ -2021,7 +2049,7 @@ function gearWorkbenchComparison(c, before, selected) {
   const cards=(instance.cards||[]).filter(Boolean);
   return `<section class="gear-workbench-compare" aria-label="Compare selected equipment">
     <div class="gear-compare-head"><span class="eyebrow">Compare · ${esc(gearSlotLabel(target))}</span>
-    <button class="primary" type="button" data-workspace-equip="${esc(instance.uid)}" data-equip-slot="${esc(target)}" ${c.mapId||c.status==='down'?'disabled':''}>${c.mapId?'Equip at camp':c.status==='down'?'Revive to equip':'Equip selected'}</button></div>
+    <button class="primary" type="button" data-workspace-equip="${esc(instance.uid)}" data-equip-slot="${esc(target)}" ${!canEditFieldLoadout(c)?'disabled':''}>${!canEditFieldLoadout(c)?'Revive to equip':'Equip selected'}</button></div>
     <div class="gear-compare-pair"><div><small>Equipped</small><strong>${esc(cleanGearName(oldItem,currently))}</strong></div><div><small>Selected</small><strong>${esc(cleanGearName(item,instance))}</strong></div></div>
     <div class="gear-delta">${workshopStats(before,after)}</div>
     <small class="gear-workbench-muted">${cards.length} of ${item.slots||0} card slots used${cards.length?' · '+cards.map(id=>esc(CARDS[id]?.name||id)).join(', '):''}</small>${sets?`<details class="gear-compare-sets"><summary>Selected item set details</summary>${sets}</details>`:''}
@@ -2142,7 +2170,7 @@ function workspaceGear(c) {
         <p class="gear-base-stats">${esc(gearCompactSummary(currentItem))}${gearAffixText(current) ? ` · ${esc(gearAffixText(current))}` : ''}</p>
       </div>
     </div>
-    <div class="gear-inline-actions">${refineAction(current, Boolean(c.mapId))}<button type="button" data-workspace-unequip ${c.mapId ? 'disabled' : ''}>Unequip</button></div>
+    <div class="gear-inline-actions">${refineAction(current, Boolean(c.mapId))}<button type="button" data-workspace-unequip ${!canEditFieldLoadout(c) ? 'disabled' : ''}>Unequip</button></div>
   </article>` : `<div class="gear-inspector-bar is-empty"><span><strong>${esc(characterGearSlots(c.job)[workspaceSlot])}</strong> · Empty slot</span>${workspaceSlot===OFFHAND_DAGGER_SLOT?'<small>Requires two daggers and no shield. The off-hand contributes half its weapon ATK.</small>':'<button type="button" data-workspace-shop>Buy at Merchant ↗</button>'}</div>`;
 
   const activeSets = activeGearSets(c);
@@ -2150,8 +2178,8 @@ function workspaceGear(c) {
   const setDrawer = setBlock ? `<details class="gear-sets-drawer" ${activeSets.length ? 'open' : ''}><summary>Equipment Set Bonuses${activeSets.length ? ` · ${activeSets.length} active` : ''}</summary>${setBlock}</details>` : '';
 
   return `${paperDoll}<div class="workspace-section workspace-gear-body">
-    ${c.mapId ? '<p class="camp-notice">Return to camp to swap, refine, or socket equipment.</p>' : ''}
-    <div class="auto-gear-entry"><div><strong>Auto Gear</strong><small>${c.mapId?'Available at camp':c.status==='down'?'Revive this adventurer first':'Review suggested upgrades for this build.'}</small></div><button type="button" data-workspace-auto-gear ${c.mapId||c.status==='down'?'disabled':''}>Review Auto Gear</button></div>
+    ${c.mapId ? '<p class="camp-notice">You can swap gear here. Refining and card sockets are handled at camp.</p>' : ''}
+    <div class="auto-gear-entry"><div><strong>Auto Gear</strong><small>${!canEditFieldLoadout(c)?'Revive this adventurer first':'Review suggested upgrades for this build.'}</small></div><button type="button" data-workspace-auto-gear ${!canEditFieldLoadout(c)?'disabled':''}>Review Auto Gear</button></div>
     ${equippedBar}
     ${socketControls}
     ${gearWorkbenchMarkup(c,before,view)}
@@ -2159,7 +2187,7 @@ function workspaceGear(c) {
   </div>`;
 }
 function workspaceSkills(c) {
-  const st = stats(c), atCamp = !c.mapId && c.status !== 'down';
+  const st = stats(c), canEdit = canEditFieldLoadout(c);
   const active = SKILLS[activeSkillId(c)];
   const points = skillPointsFor(c);
   const filter = skillJobFilters(c.job, skillJobFilter);
@@ -2171,8 +2199,8 @@ function workspaceSkills(c) {
   const legacySlots = hasLegacyTech ? `<details class="legacy-tech-details"><summary>Legacy field hotbar (keys 2–3)</summary>${[0, 1].map(index => {
     const slot = c.techniques?.slots[index];
     const options = available.filter(([id]) => c.techniques?.ranks[id]).map(([id, skill]) => `<option value="${id}" ${slot?.id === id ? 'selected' : ''}>${skill.name}</option>`).join('');
-    return `<div class="workspace-slot"><label>Key ${index + 2}<select data-workspace-skill-slot="${index}" ${!atCamp ? 'disabled' : ''}><option value="">Empty</option>${options}</select></label>
-      <label><input type="checkbox" data-workspace-skill-auto="${index}" ${slot?.auto ? 'checked' : ''} ${atCamp && slot ? '' : 'disabled'}> Auto-cast</label></div>`;
+    return `<div class="workspace-slot"><label>Key ${index + 2}<select data-workspace-skill-slot="${index}" ${!canEdit ? 'disabled' : ''}><option value="">Empty</option>${options}</select></label>
+      <label><input type="checkbox" data-workspace-skill-auto="${index}" ${slot?.auto ? 'checked' : ''} ${canEdit && slot ? '' : 'disabled'}> Auto-cast</label></div>`;
   }).join('')}</details>` : '';
   return `<div class="workspace-section workspace-skills-body">
     <div class="workspace-skill-launchers" role="group" aria-label="Skill views">
@@ -2452,7 +2480,32 @@ function renderFieldConsole(c) {
       ${allies.length ? `<label><select id="field-support" aria-label="Support party member"><option value="">Support ally</option>${allies.map(a=>`<option value="${a.id}" ${c.supportId===a.id ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select></label>` : ''}
       ${map.boss ? '<button data-individual-order="boss">Attack boss</button>' : '<button data-individual-order="solo">Farm solo</button>'}`);
   }
-  $('field-hotbar').querySelector('button').setAttribute('aria-label', `Configure auto skills for ${c.name}`);
+  $('field-hotbar').querySelector('[data-action="auto-skills"]').setAttribute('aria-label', `Configure auto skills for ${c.name}`);
+  $('orders-supplies').setAttribute('aria-label', `Configure auto potions for ${c.name}`);
+}
+// Orders and Party & Tactics write the same per-adventurer thresholds.
+function showOrdersSupplies(c) {
+  if (!c || !c.mapId || c.mapId !== renderer.mapId || c.hp <= 0 || c.status === 'down') return;
+  const t = effectiveTactics(c);
+  showModal('Auto Potions', ordersSupplyMarkup({
+    hp: { threshold: t.potionAt, count: c.potions, note: 'Carried Red Potions' },
+    sp: { threshold: t.spPotionAt, count: state.inventory.items.blue_potion || 0, note: 'Shared Blue Potions' },
+  }) + modalError, c.name + ' · FIELD ORDERS');
+  modal.dataset.page='orders-supplies';
+  const form = modal.querySelector('#orders-supply-form');
+  form.addEventListener('input', ({target})=>{
+    if (target.matches('input[type="range"]')) target.parentElement.querySelector('output').value = target.value + '%';
+  });
+  form.addEventListener('submit', event=>{
+    event.preventDefault();
+    if (selected.size !== 1 || !selected.has(c.id) || c.mapId !== renderer.mapId) {
+      error('Select this adventurer on the current map again.'); return;
+    }
+    const data = new FormData(form);
+    if (issue({type:'field-potion-settings', ids:[c.id], mapId:c.mapId, hp:Number(data.get('hp'))/100, sp:Number(data.get('sp'))/100}, {quiet:true,close:true}))
+      toast('Auto potion thresholds saved.');
+  });
+  modal.querySelector('#orders-hp-threshold')?.focus({preventScroll:true});
 }
 function advanceJob(id = [...selected][0]) {
   const c = state.characters.find(v => v.id === id);
@@ -2540,7 +2593,7 @@ function equipment() {
   const equipped = c.card ? esc(cardSocketLabel(c.card,c.cardStars || 0)) : 'Empty socket';
   const stock = items.map(({ id, card, rank, cardStars, count }) => {
     const worn = c.equipment === id && (c.card || null) === card && (c.cardStars || 0) === cardStars && (c.refine || 0) === rank;
-    return `<div class="inventory-row"><div><strong>${rank ? '+' + rank + ' ' : ''}${EQUIPMENT[id].name}${card ? ' · ' + esc(cardSocketLabel(card,cardStars)) : ''}</strong><p>${EQUIPMENT[id].description}</p></div><button data-equip="${id}" data-rank="${rank}" data-card="${card || ''}" data-card-stars="${cardStars}" ${c.mapId || worn || (id !== 'training' && !count) ? 'disabled' : ''}>${worn ? 'Equipped' : id === 'training' ? 'Equip' : 'Equip · ' + count}</button></div>`;
+    return `<div class="inventory-row"><div><strong>${rank ? '+' + rank + ' ' : ''}${EQUIPMENT[id].name}${card ? ' · ' + esc(cardSocketLabel(card,cardStars)) : ''}</strong><p>${EQUIPMENT[id].description}</p></div><button data-equip="${id}" data-rank="${rank}" data-card="${card || ''}" data-card-stars="${cardStars}" ${!canEditFieldLoadout(c) || worn || (id !== 'training' && !count) ? 'disabled' : ''}>${worn ? 'Equipped' : id === 'training' ? 'Equip' : 'Equip · ' + count}</button></div>`;
   }).join('');
   const rank = c.refine || 0, cost = REFINEMENT[rank+1];
   const material = cost && (cost.material || EQUIPMENT[c.equipment].refineMaterial);
@@ -2548,7 +2601,7 @@ function equipment() {
   const materialIcon = material ? supplyIconPath(material) : null;
   const workshop = c.equipment === 'training' ? '<p class="tiny muted">Equip a crafted or boss insignia to unlock insignia refinement &amp; card socketing.</p>' : cost
     ? `<div class="inventory-row">${materialIcon ? `<img class="gear-icon" src="${esc(materialIcon)}" alt="" width="24" height="24">` : ''}<div><strong>Refine to +${rank+1}</strong><p>+2 ATK · +1 DEF · ${ore}/${cost.ore} ${material} · ${cost.zeny} Zeny</p><p>${rank < 3 ? 'Emveretarcon comes from Payon undead.' : `${material} drops in Payon Cave; weapon gear uses Oridecon and defensive gear uses Elunium.`}</p></div><button data-refine="${rank+1}" ${c.mapId || ore < cost.ore || state.inventory.zeny < cost.zeny ? 'disabled' : ''}>Refine</button></div>` : '<p>Maximum refinement · +10 ATK and +5 DEF</p>';
-  showCharacterModal('gear', c, `${c.name}’s equipment`, `<div class="sheet-gear-lead"><p>Equip genuine Ragnarok Online weapons, armor, headgear, and accessories in ${esc(c.name)}’s equipment slots at camp, or visit the <button type="button" class="inline-link-btn" data-modal-action="shop">Camp Merchant ↗</button> and <button type="button" class="inline-link-btn"  data-open-bag>Personal Bag ↗</button>.</p></div>
+  showCharacterModal('gear', c, `${c.name}’s equipment`, `<div class="sheet-gear-lead"><p>Equip genuine Ragnarok Online weapons, armor, headgear, and accessories in ${esc(c.name)}’s equipment slots, or visit the <button type="button" class="inline-link-btn" data-modal-action="shop">Camp Merchant ↗</button> and <button type="button" class="inline-link-btn"  data-open-bag>Personal Bag ↗</button>.</p></div>
     <h3>Character Equipment Slots</h3>${gearLoadout(c)}
     <div class="relic-divider"><h3>Insignia &amp; Relic Slot</h3><p class="tiny muted">Passive emblem carried alongside your 8 Renewal equipment slots (forged from field materials or dropped by MVPs).</p></div>
     ${stock}
@@ -2566,7 +2619,7 @@ function gearBaseDetails(item) {
   if(item.blindRes)fields.push(`Blind Resist ${item.blindRes}%`);
   fields.push(`Weight ${item.weight}`,(item.equipLevel||0)>80?'Combat loot · not sold at camp':`Buy ${number(item.buy)}z`);if(item.equipLevel)fields.push(`Base Lv.${item.equipLevel}+`);fields.push(item.refineable?'Refineable':'Not refineable');return fields.filter(Boolean).join(' · ');
 }
-function gearAffixText(instance) {return(instance.affixes||[]).map(a=>`${GEAR_AFFIXES[a.id]?.name} +${a.value} ${GEAR_AFFIXES[a.id]?.stat?.toUpperCase()}`).join(' · ');}
+function gearAffixText(instance) {return(instance.affixes||[]).map(a=>`${GEAR_AFFIXES[a.id]?.name} +${a.value} ${(GEAR_AFFIXES[a.id]?.stat==='skill'?'Skill Power':GEAR_AFFIXES[a.id]?.stat?.toUpperCase())}`).join(' · ');}
 function refineAction(instance,disabled=false) {
   const item=GEAR_ITEMS[instance.itemId];if(!item?.refineable||instance.refine>=20)return '<small class="gear-refine-cap">Not refineable</small>';
   const cost=refineCost(item,instance.refine),chance=refineSuccessPercent(item,instance.refine);
@@ -2581,10 +2634,10 @@ function gearLoadout(c) {
     const rows=bag.map(instance=>{
       const base=GEAR_ITEMS[instance.itemId],worn=equipped?.uid===instance.uid;
       const deltaMarkup = worn ? '' : `<div class="gear-delta">${workshopStats(before, stats({ ...c, gear: { ...c.gear, [slot]: instance } }))}</div>`;
-      return `<div class="gear-choice">${gearIconPath(base)?`<img class="gear-icon" src="${esc(gearIconPath(base))}" alt="" width="24" height="24" loading="lazy">`:''}<div><strong>${esc(gearInstanceTitle(instance))}</strong><small>${esc(gearBaseDetails(base))}${gearAffixText(instance)?` · ${esc(gearAffixText(instance))}`:''}</small>${deltaMarkup}${refineAction(instance,c.mapId||worn)}</div><button data-gear-equip="${instance.itemId}" data-gear-uid="${esc(instance.uid)}" data-slot="${slot}" ${c.mapId||worn?'disabled':''}>${worn?'Worn':'Equip'}</button></div>`;
+      return `<div class="gear-choice">${gearIconPath(base)?`<img class="gear-icon" src="${esc(gearIconPath(base))}" alt="" width="24" height="24" loading="lazy">`:''}<div><strong>${esc(gearInstanceTitle(instance))}</strong><small>${esc(gearBaseDetails(base))}${gearAffixText(instance)?` · ${esc(gearAffixText(instance))}`:''}</small>${deltaMarkup}${refineAction(instance,c.mapId||worn)}</div><button data-gear-equip="${instance.itemId}" data-gear-uid="${esc(instance.uid)}" data-slot="${slot}" ${!canEditFieldLoadout(c)||worn?'disabled':''}>${worn?'Worn':'Equip'}</button></div>`;
     }).join('');
     const cardTags = (equipped?.cards || []).map((cid,index) => `<span class="card-pill"><img src="${esc(CARDS[cid]?.icon || '')}" alt="" width="14" height="14"> ${esc(cardSocketLabel(cid,equipped.cardStars?.[index] || 0))}</span>`).join(' ');
-    return `<section class="gear-slot"><div class="gear-slot-heading"><span class="eyebrow">${esc(label)}</span>${item&&gearIconPath(item)?`<img class="gear-icon" src="${esc(gearIconPath(item))}" alt="" width="24" height="24" loading="lazy">`:''}<strong>${equipped?esc(gearInstanceTitle(equipped)):'Empty'}</strong>${item?`<span class="gear-stat-line">${esc(gearBaseDetails(item))}${gearAffixText(equipped)?` · ${esc(gearAffixText(equipped))}`:''}</span>${cardTags}${refineAction(equipped,c.mapId)}<button class="text-button" data-gear-unequip="${slot}" ${c.mapId?'disabled':''}>Unequip</button>`:''}</div><div class="gear-choices">${rows||'<p class="muted">No eligible bag items for this slot.</p>'}</div></section>`;
+    return `<section class="gear-slot"><div class="gear-slot-heading"><span class="eyebrow">${esc(label)}</span>${item&&gearIconPath(item)?`<img class="gear-icon" src="${esc(gearIconPath(item))}" alt="" width="24" height="24" loading="lazy">`:''}<strong>${equipped?esc(gearInstanceTitle(equipped)):'Empty'}</strong>${item?`<span class="gear-stat-line">${esc(gearBaseDetails(item))}${gearAffixText(equipped)?` · ${esc(gearAffixText(equipped))}`:''}</span>${cardTags}${refineAction(equipped,c.mapId)}<button class="text-button" data-gear-unequip="${slot}" ${!canEditFieldLoadout(c)?'disabled':''}>Unequip</button>`:''}</div><div class="gear-choices">${rows||'<p class="muted">No eligible bag items for this slot.</p>'}</div></section>`;
   }).join('')}${gearSetSummary(c)}</div>`;
 }
 // The sets a character is wearing right now, and what each still needs. Sets are the only
@@ -2786,16 +2839,16 @@ function worldOverview(view = 'fields') {
 }
 function spellbook() {
   const c = selectedCharacters()[0], current = spellElement(c) || 'support';
-  const support = JOB_ROLES[c.job] === 'support' ? `<div class="inventory-row"><div><strong>${JOBS[c.job].skill}</strong><p>Restore party HP</p></div><button data-attune="support" ${current === 'support' || c.mapId ? 'disabled' : ''}>${current === 'support' ? 'Prepared' : 'Prepare'}</button></div>` : '';
-  const rows = support + Object.entries(ELEMENTS).filter(([,e]) => e[combatJob(c.job)]).map(([id, e]) => `<div class="inventory-row"><div><strong>${e[combatJob(c.job)]}</strong><p>${e.name} magic · strong against ${ELEMENTS[e.beats]?.name || 'Undead'}</p></div><button data-attune="${id}" ${current === id || c.mapId ? 'disabled' : ''}>${current === id ? 'Prepared' : 'Prepare'}</button></div>`).join('');
-  showCharacterModal('skills', c, c.name + '’s spellbook', `<p>Prepare one spell at camp for manual casts and automatic farming. Weakness adds 50% spell damage. Matching the enemy element reduces it by 25%.</p>${rows}${modalError}`,'ELEMENTAL MAGIC');
+  const support = JOB_ROLES[c.job] === 'support' ? `<div class="inventory-row"><div><strong>${JOBS[c.job].skill}</strong><p>Restore party HP</p></div><button data-attune="support" ${current === 'support' || !canEditFieldLoadout(c) ? 'disabled' : ''}>${current === 'support' ? 'Prepared' : 'Prepare'}</button></div>` : '';
+  const rows = support + Object.entries(ELEMENTS).filter(([,e]) => e[combatJob(c.job)]).map(([id, e]) => `<div class="inventory-row"><div><strong>${e[combatJob(c.job)]}</strong><p>${e.name} magic · strong against ${ELEMENTS[e.beats]?.name || 'Undead'}</p></div><button data-attune="${id}" ${current === id || !canEditFieldLoadout(c) ? 'disabled' : ''}>${current === id ? 'Prepared' : 'Prepare'}</button></div>`).join('');
+  showCharacterModal('skills', c, c.name + '’s spellbook', `<p>Prepare one spell for manual casts and automatic farming. Weakness adds 50% spell damage. Matching the enemy element reduces it by 25%.</p>${rows}${modalError}`,'ELEMENTAL MAGIC');
 }
 function buildBook() {
   const c = selectedCharacters()[0];
   if (!c || selected.size !== 1) return toast('Select one adventurer to configure a build.');
   const current = selectedBuild(c.job, c.buildId);
-  const rows = classBuilds(c.job).map(build => `<section class="build-option ${current?.id === build.id ? 'active' : ''}"><div><span class="eyebrow">${build.style.toUpperCase()} · ${build.rotation}</span><h3>${build.name}</h3><p>Signature: ${build.skills.at(-1)} · ${build.resource}</p><p>${build.skills.join(' · ')}</p></div><button data-build="${build.id}" ${current?.id === build.id || c.mapId || c.status === 'down' ? 'disabled' : ''}>${current?.id === build.id ? 'Active build' : 'Prepare build'}</button></section>`).join('');
-  showCharacterModal('skills', c, c.name + '’s combat build', `<p>Builds set the automatic skill rotation and combat behavior. Change builds at camp; your choice is saved with this adventurer.</p>${rows || '<p>This class has no combat build options yet.</p>'}${modalError}`, 'CLASS TRAINING');
+  const rows = classBuilds(c.job).map(build => `<section class="build-option ${current?.id === build.id ? 'active' : ''}"><div><span class="eyebrow">${build.style.toUpperCase()} · ${build.rotation}</span><h3>${build.name}</h3><p>Signature: ${build.skills.at(-1)} · ${build.resource}</p><p>${build.skills.join(' · ')}</p></div><button data-build="${build.id}" ${current?.id === build.id || !canEditFieldLoadout(c) ? 'disabled' : ''}>${current?.id === build.id ? 'Active build' : 'Prepare build'}</button></section>`).join('');
+  showCharacterModal('skills', c, c.name + '’s combat build', `<p>Builds set the automatic skill rotation and combat behavior. Your chosen build is saved with this adventurer.</p>${rows || '<p>This class has no combat build options yet.</p>'}${modalError}`, 'CLASS TRAINING');
 }
 const ELEMENT_NAMES = {
   neutral: 'Neutral', water: 'Water', earth: 'Earth', fire: 'Fire', wind: 'Wind',
@@ -3107,7 +3160,6 @@ const canPairDagger = (c,item) => hasDaggerOffhandSlot(c?.job)&&isDaggerGear(ite
 function bagEquipEligibility(c, instance) {
   if (!c) return 'Choose an adventurer.';
   if (c.status==='down') return 'Needs to recover.';
-  if (c.mapId) return 'Away from camp.';
   const item=GEAR_ITEMS[instance.itemId];
   if (!item) return 'This item cannot be equipped.';
   if (c.level < (item.equipLevel||0)) return `Requires Base Lv. ${item.equipLevel}.`;
@@ -3803,7 +3855,7 @@ document.addEventListener('click', event => {
   const slotSelectEl = event.target.closest('[data-select-combo-slot], [data-select-buff-slot]');
   if (slotSelectEl && !event.target.closest('[data-combo-move], [data-buff-move], [data-workspace-cast], [data-workspace-buff]')) {
     const c = selectedCharacters()[0];
-    if (!c) return;
+    if (!canEditFieldLoadout(c)) return;
     if ('selectComboSlot' in slotSelectEl.dataset) {
       const raw = slotSelectEl.dataset.selectComboSlot;
       const idx = raw === '' ? null : Number(raw);
@@ -4072,7 +4124,7 @@ document.addEventListener('click', event => {
   const worldMap = event.target.closest('[data-world-map]'); if (worldMap) { closeModal(); switchMap(worldMap.dataset.worldMap); return; }
   const worldCharacter = event.target.closest('[data-world-character]'); if (worldCharacter) {
     const c = state.characters.find(v => v.id === worldCharacter.dataset.worldCharacter);
-    if (c) { selected = new Set([c.id]); closeModal(); if (c.mapId) { switchMap(c.mapId); renderer.followId = c.id; } else renderUI(); }
+    if (c) { closeModal(); followRosterAdventurer(c); }
     return;
   }
   const partyDeploy = event.target.closest('[data-party-deploy]');
@@ -4160,6 +4212,7 @@ document.addEventListener('click', event => {
     }
     else if (action === 'auto') autoBattleDialog();
     else if (action === 'auto-skills') { const c = selectedCharacters()[0]; if (c && selected.size === 1) characterSkills(c); }
+    else if (action === 'orders-supplies' && selected.size === 1) showOrdersSupplies(selectedCharacters()[0]);
     else if (action === 'spellbook') spellbook(); else if (action === 'builds') buildBook(); else if (action === 'attributes') attributes(); else if (action === 'equipment') equipment(); else if (action === 'rename') rename(); else if (action === 'leader') issue({ type: 'leader' });
     else if (action === 'move' || action === 'rally') {
       if (action === 'rally' && MAPS[renderer.mapId].boss) return toast('Choose a farming field to mark a hunting area.');
@@ -4183,18 +4236,18 @@ document.addEventListener('click', event => {
     if (build.classList.contains('build-card')) {
       const preset = buildsFor(c.job).find(b => b.id === build.dataset.build);
       if (preset) {
-        if(c.mapId||c.status==='down'){toast('Return to camp with a recovered adventurer to load a build.');return;}
-        const match = classBuilds(c.job).find(b => b.id === preset.id) || classBuilds(c.job).find(b => b.style === preset.style);
-        if (match && c.buildId !== match.id && !c.mapId && c.status !== 'down') {
-          issue({ type: 'build', ids: [c.id], buildId: match.id }, { quiet: true });
-        }
+        const blocked=fieldLoadoutError(c,{betweenCasts:true});
+        if(blocked){toast(blocked);return;}
+        const available = classBuilds(c.job);
+        const match = available.find(b => b.id === preset.id) || available.find(b => b.name === preset.name);
+        if (match && c.buildId !== match.id && !issue({ type: 'build', ids: [c.id], buildId: match.id }, { quiet: true })) return;
         const loadout=learnedBuildPreset(c,preset);
         if (loadout.active.length||loadout.buffs.length) {
           issue({type:'skill-preset',ids:[c.id],skills:loadout.active},{quiet:true});
           issue({type:'skill-buff-preset',ids:[c.id],buffs:loadout.buffs},{quiet:true});
           if(loadout.buffs.length)issue({type:'skill-buff-toggle',ids:[c.id],value:true},{quiet:true});
         } else {
-          toast(`Train a cast or buff from ${preset.name} at camp to load it.`);
+          toast(match ? `${match.name} selected. Train its skills to load the rotation.` : `Train a cast or buff from ${preset.name} to load its rotation.`);
         }
         if (modal.open && modal.dataset.page === 'skills') characterSkills(c); else renderWorkspace();
       }
@@ -4572,6 +4625,11 @@ document.addEventListener('click', event => {
   if (modalAction === 'auto-gear-cancel') { closeModal(); return; }
   if (modalAction === 'auto-gear-confirm') {
     const review=autoGearReview;
+    const current=selectedCharacters()[0];
+    if (review && current?.id===review.id) {
+      const blocked=fieldLoadoutError(current,{betweenCasts:true});
+      if(blocked){error(blocked);return;}
+    }
     autoGearReview=null;
     const clicked=event.target.closest('button');
     if(clicked)clicked.disabled=true;
@@ -4582,6 +4640,7 @@ document.addEventListener('click', event => {
     return;
   }
 
+  if (modalAction === 'orders-supply-close') { closeModal(); return; }
   if (modalAction === 'shop') { shop(); return; }
   if (modalAction === 'export') { exportCurrentSave(); return; }
   if (modalAction === 'import') $('import-file').click();
@@ -4700,8 +4759,9 @@ document.addEventListener('input', event => {
   if (event.target.id === 'auto-range') $('auto-range-output').value = event.target.value + ' units';
 });
 $('roster').addEventListener('dblclick', event => {
+  if (!state || !ready || event.shiftKey) return;
   const id = event.target.closest('[data-character]')?.dataset.character, c = state.characters.find(c => c.id === id);
-  if (c?.mapId) { switchMap(c.mapId); renderer.followId = c.id; selected = new Set([c.id]); renderUI(); } else if (c) toast(c.name + ' is in town.');
+  if (c) followRosterAdventurer(c);
 });
 $('roster').addEventListener('contextmenu', event => {
   const card = event.target.closest('[data-character]');

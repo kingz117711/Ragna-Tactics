@@ -1,3 +1,4 @@
+import {fieldLoadoutError} from './field-loadout.js';
 import {CARDS, GEAR_AFFIXES, GEAR_ITEMS, OFFHAND_DAGGER_SLOT,
   characterGearSlots, gearFitsSlot, gearItemFor, gearSetPieceId, isDaggerGear, selectedBuild} from './data.js';
 import {PROGRESSION_WEAPONS, PROGRESSION_WEAPON_PRESET_FAMILIES} from './progression-weapons.js';
@@ -9,8 +10,8 @@ const FEEDS_OFFHAND = new Set(['gc-wound','gc-sustain']);
 const SHORTLIST = 12;
 const EPSILON=.01;
 
-const instanceMark = i => i && typeof i==='object' ? [i.uid,i.itemId,i.refine||0,i.affixes||[],i.cards||[],gearSaleLocked(i)] : i??null;
-const logicMark = c => [c.id,c.job,c.level,c.buildId,c.attributes,c.skills,c.activeSkill,c.activeSkills,c.techniques,c.equipment,c.refine,c.card,c.pet,c.element,
+const instanceMark = i => i && typeof i==='object' ? [i.uid,i.itemId,i.refine||0,i.affixes||[],i.cards||[],i.cardStars||[],gearSaleLocked(i)] : i??null;
+const logicMark = c => [c.id,c.job,c.level,c.buildId,c.attributes,c.skills,c.activeSkill,c.activeSkills,c.techniques?.ranks,c.techniques?.slots,c.equipment,c.refine,c.card,c.pet,c.element,
   SLOT_ORDER.map(k=>instanceMark(c.gear?.[k]))];
 
 function roleFor(build,family) {
@@ -67,7 +68,7 @@ function affinity(item,preferred,novice) {
 }
 
 export function previewAutoGear(state,c,{canEquipGear,stats,refineBonuses,activeGearSets,activeCardCombos}) {
-  if(!c||c.mapId||c.status==='down'||c.hp<=0)return {error:'Return to camp and revive this adventurer before using Auto Gear.'};
+  const blocked=fieldLoadoutError(c); if(blocked)return {error:blocked};
   const build=selectedBuild(c.job,c.buildId);
   const novice=c.job==='novice', family=PROGRESSION_WEAPON_PRESET_FAMILIES[novice?'novice':build?.id];
   const role=roleFor(build,family), preferred=PROGRESSION_WEAPONS['progression_'+family+'_140']?.kind;

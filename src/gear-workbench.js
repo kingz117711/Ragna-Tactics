@@ -7,7 +7,7 @@ export const GEAR_ROLLS_PER_PAGE = 16;
 export const newGearFilters = () => ({query:'', kind:'', open:false, item:null, groupPage:0, rollPage:0, blockedPage:0});
 const numeric = n => Number.isFinite(n) ? n : 0;
 const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
-const labels = {atk:'ATK', matk:'MATK', def:'DEF', mdef:'MDEF', hp:'HP', sp:'SP', crit:'CRIT', speed:'Attack speed', skill:'SKILL'};
+const labels = {atk:'ATK', matk:'MATK', def:'DEF', mdef:'MDEF', hp:'HP', sp:'SP', crit:'CRIT', speed:'Attack speed', skill:'Skill Power'};
 const nameOfStat = key => labels[key] || key.toUpperCase();
 const kindOf = item => item.kind || GEAR_SLOTS[item.slot] || 'Equipment';
 const cache = new WeakMap();
