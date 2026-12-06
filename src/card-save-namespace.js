@@ -72,3 +72,28 @@ export function resolveCardMutationIntent(meta, digest, checkpoint){
   if(checkpoint>Number(meta.expectedCheckpoint)&&digest===meta.digest)return 'committed';
   return 'unresolved';
 }
+
+// Use the separate quota pool only after the regular protected primary could
+// not be created. Its migration commit includes the lineage and exit hold.
+export async function seedCardSaveWithOverflow(storage, overflow, legacy, raw, options) {
+  if(effectiveCardSaveKeys(overflow.view,legacy)!==legacy)return null;
+  const direct=seedCardSave(storage,legacy,raw,options);
+  if(direct)return direct;
+  if(effectiveCardSaveKeys(overflow.view,legacy)!==legacy)return null;
+  try{
+    const keys=protectedCardSaveKeys(legacy);
+    await overflow.put(keys.saveKey,raw,{held:options.held,protection:{lineage:options.checkpoint}});
+    await overflow.prime([keys.saveKey]);
+    return overflow.hasProtectedMeta(keys.saveKey)&&overflow.view.getItem(keys.saveKey)===raw ? keys : null;
+  }catch{return null;}
+}
+
+export function cardSyncMessage({needsReload,signedIn,conflict,capable,protectedSlot,writable,verified,storageBlocked}) {
+  if(needsReload)return 'A card change is waiting for cloud verification. Sign back in to check it before trying again.';
+  if(!signedIn)return 'Sign in to cloud save to manage Card Album and Decks.';
+  if(conflict)return 'Your cloud and device saves need review. Download a backup before changing either save.';
+  if(storageBlocked)return 'This browser could not reserve safe storage for card changes. Download a backup before retrying; your collection has not been changed.';
+  if(!capable)return 'This session could not verify Card Album support with the cloud.';
+  if(!protectedSlot||!writable||!verified)return 'Cloud save is not confirmed for this session. Download a backup before leaving, or retry cloud save.';
+  return 'Card Album and Decks are ready.';
+}

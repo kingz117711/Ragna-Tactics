@@ -4,6 +4,8 @@ import {decodeSave} from './persistence.js';
 
 const DB='ragna-tactics-local-checkpoints', STORE='checkpoints';
 const holdSuffix=':local-exit-hold';
+const protectedSuffixes={':cloud-checkpoint':'lineage',':card-mutation-pending':'intent'};
+const validLineage=v=>v===null||Number.isSafeInteger(v)&&v>0;
 const time=raw=>{try{return decodeSave(raw).savedAt;}catch{return -1;}};
 const requestDone=request=>new Promise((resolve,reject)=>{
   request.onsuccess=()=>resolve(request.result);
@@ -43,41 +45,59 @@ export function createOverflowSaveStore(storage, factory=globalThis.indexedDB) {
   }
   function getItem(key) {
     const raw=storage.getItem(key);
-    if(key.endsWith(holdSuffix))return raw??(records.get(key.slice(0,-holdSuffix.length))?.held?'1':null);
+    for(const [suffix,field] of Object.entries(protectedSuffixes)){
+      if(!key.endsWith(suffix))continue;
+      const row=records.get(key.slice(0,-suffix.length));
+      if(row?.protection)return row.protection[field]===null?null:String(row.protection[field]);
+    }
+    if(key.endsWith(holdSuffix)){
+      const row=records.get(key.slice(0,-holdSuffix.length));
+      return raw??(row?.held?'1':null);
+    }
     const row=records.get(key);
     return row&&row.savedAt>=time(raw)?row.raw:raw;
   }
-  async function put(key,raw,{held}){
-    const savedAt=time(raw);
-    if(savedAt<0)throw new Error('Unusable local checkpoint.');
-    const row={raw,savedAt,held:Boolean(held)};
-    await transaction('readwrite',store=>new Promise((resolve,reject)=>{
+  async function update(key,change) {
+    const row=await transaction('readwrite',store=>new Promise((resolve,reject)=>{
       const get=store.get(key);
       get.onerror=()=>reject(get.error);
       get.onsuccess=()=>{
-        if(get.result&&get.result.savedAt>savedAt){reject(new Error('A newer local checkpoint already exists.'));return;}
-        const put=store.put(row,key);
-        put.onsuccess=resolve;
-        put.onerror=()=>reject(put.error);
+        try{
+          const next=change(get.result);
+          const write=store.put(next,key);
+          write.onsuccess=()=>resolve(next);
+          write.onerror=()=>reject(write.error);
+        }catch(error){reject(error);}
       };
     }));
-    // The caller must await this: request success alone isn't a durable write.
+    // Publish only after the strict transaction commits, not request success.
     records.set(key,row);
     return row;
   }
+  async function put(key,raw,{held,protection}) {
+    const savedAt=time(raw);
+    if(savedAt<0)throw new Error('Unusable local checkpoint.');
+    return update(key,prior=>{
+      if(prior?.savedAt>savedAt)throw new Error('A newer local checkpoint already exists.');
+      if(protection&&(prior||!validLineage(protection.lineage)))throw new Error('Protected local checkpoint already exists or lineage is invalid.');
+      const meta=protection?{lineage:protection.lineage,intent:null}:prior?.protection;
+      return {raw,savedAt,held:Boolean(held),...(meta&&{protection:meta})};
+    });
+  }
+  const hasProtectedMeta=key=>!!records.get(key)?.protection;
+  async function setProtectedMeta(key,field,value){
+    if(field==='lineage'?!validLineage(value):field!=='intent'||(value!==null&&typeof value!=='string'))throw new Error('Invalid checkpoint metadata.');
+    return update(key,prior=>{
+      if(!prior?.protection)throw new Error('Protected checkpoint is missing.');
+      return {...prior,protection:{...prior.protection,[field]:value}};
+    });
+  }
   async function clearHeld(key,candidate) {
     if(!candidate?.held)return;
-    await transaction('readwrite',store=>new Promise((resolve,reject)=>{
-      const get=store.get(key);
-      get.onerror=()=>reject(get.error);
-      get.onsuccess=()=>{
-        if(get.result?.raw!==candidate.raw||!get.result?.held){resolve();return;}
-        const write=store.put({...candidate,held:false},key);
-        write.onsuccess=resolve;
-        write.onerror=()=>reject(write.error);
-      };
-    }));
-    if(records.get(key)?.raw===candidate.raw)records.set(key,{...candidate,held:false});
+    await update(key,prior=>{
+      if(prior?.raw!==candidate.raw||!prior?.held)return prior;
+      return {...prior,held:false};
+    });
   }
   const view={getItem,setItem:(...args)=>storage.setItem(...args),removeItem:key=>{
     storage.removeItem(key);
@@ -90,5 +110,5 @@ export function createOverflowSaveStore(storage, factory=globalThis.indexedDB) {
     await transaction('readwrite',store=>requestDone(store.delete(key)));
     records.delete(key);
   }
-  return {prime,put,view,remove};
+  return {prime,put,view,remove,hasProtectedMeta,setProtectedMeta};
 }
