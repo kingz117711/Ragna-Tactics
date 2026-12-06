@@ -1,0 +1,28 @@
+import {test,expect} from '@playwright/test';
+for(const width of [1440,390])test('Auto-sell is opt-in and confirms exact prices at '+width,async({page})=>{
+  await page.setViewportSize({width,height:width===390?844:950});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/?skip-login=1');
+  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
+  await page.locator('[data-action="merchant"]').click();
+  await page.locator('[data-merchant-mode="sell"]').click();
+  await expect(page.getByRole('button',{name:'Auto-sell: Off'})).toBeVisible();
+  await page.getByRole('button',{name:'Auto-sell: Off'}).click();
+  await page.locator('[data-auto-sale-item="knife"]').check();
+  await page.getByRole('button',{name:'Review rules'}).click();
+  const review=page.getByRole('region',{name:'Review auto-sell'});
+  await expect(review).toContainText(/Knife: [0-9,]+ Zeny/);
+  await expect(review).toContainText('Only new common equipment');
+  await page.getByRole('button',{name:'Back',exact:true}).click();
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Auto-sell: Off'})).toBeVisible();
+  await page.getByRole('button',{name:'Auto-sell: Off'}).click();
+  await page.locator('[data-auto-sale-item="knife"]').check();
+  await page.getByRole('button',{name:'Review rules'}).click();
+  await page.getByRole('button',{name:'Confirm auto-sell rules'}).click();
+  await expect(page.getByRole('button',{name:'Auto-sell: On'})).toBeVisible();
+  await page.getByRole('button',{name:'Auto-sell: On'}).click();
+  await page.getByRole('button',{name:'Turn off',exact:true}).click();
+  await page.getByRole('button',{name:'Confirm turn off'}).click();
+  await expect(page.getByRole('button',{name:'Auto-sell: Off'})).toBeVisible();
+});

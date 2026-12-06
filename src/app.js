@@ -2,7 +2,7 @@ import {rankedCardDescription} from './card-description.js';
 import {CARD_SAVE_PROTOCOL,hasProtectedCardProgress,isCardSaveMutation} from './card-save-protocol.js';
 import {cardCloudOptions,effectiveCardSaveKeys,protectedCardSaveKeys,writerSaveKey,isProtectedCardSave,seedCardSave,supportsCardSave,cardMutationDigest,cardMutationMetaKey,resolveCardMutationIntent} from './card-save-namespace.js';
 import { statAllocationReview } from './stat-allocation-review.js';
-import {bulkGearProtection, equippedGearIds, gearSaleLocked, quoteBulkGearSale} from './trade-in.js';
+import {AUTO_SALE_IDS, isAutoSaleItem, bulkGearProtection, equippedGearIds, gearSaleLocked, quoteBulkGearSale} from './trade-in.js';
 import {cardForMonster,encounterCardRate} from './field-card-expansion.js';
 import {cardAlbumMarkup} from './card-album-ui.js';
 import {cardStarLabel, cardUpgradeQuote, looseCardStacks} from './card-stars.js';
@@ -278,7 +278,7 @@ function toast(message) { $('toast').textContent = message; $('toast').hidden = 
 function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) {
   statReview = null;
   manualHotbar.cancel();
-  if (hub !== 'merchant') tradeConfirmUid = '';
+  if (hub !== 'merchant') {tradeConfirmUid = ''; autoSaleDraft=null; autoSaleReview=null;}
   if (hub !== 'bag') { forgeResult = null; stopForgeCue(); }
   closeAutoBattle();
   const wasOpen = modal.open;
@@ -307,7 +307,7 @@ function error(message) { const el = $('modal-error'); if (modal.open && el) el.
 function closeModal() {
   if((leaveSaving&&modal.dataset.page==='leave')||cloudResolution?.busy||cardCommitPending)return;
   if(cloudResolution&&modal.dataset.page==='cloud-resolution'){cloudResolution=null;releaseSaving=false;}
-  tradeConfirmUid = ''; resetBulkSale(); autoGearReview=null; statReview=null; forgeResult = null; stopForgeCue();
+  tradeConfirmUid = ''; resetBulkSale(); autoSaleDraft=null; autoSaleReview=null; autoGearReview=null; statReview=null; forgeResult = null; stopForgeCue();
   if (!modal.open || modal.classList.contains('is-closing')) return;
   const opener=modalOpener, openerId=opener?.id;
   modalOpener=null; modalBackdropDown=false;
@@ -1655,12 +1655,29 @@ function tradeInPreview(instance) {
        ? `<button type="button" class="primary" data-gear-sell="${uid}" data-trade-confirm="true">Confirm sale · ${number(price)}z</button><button type="button" data-trade-cancel>Cancel</button>`
        : `<button type="button" class="primary" data-gear-sell="${uid}">${risky ? 'Review sale' : 'Sell'} · ${number(price)}z</button>`}${lockControl}</div>`);
 }
+let autoSaleDraft=null,autoSaleReview=null;
+const autoSaleScope='Only new common equipment from normal field mobs. Existing bag items, strong or multiple bonuses, equipped, locked, refined, carded, set, boss, quest, progression and stack items are never auto-sold.';
+const autoSaleCriteria=max=>max?'At most one low roll (lower half of its range)':'No rolled bonuses';
+function autoSaleDesk() {
+  const rule=state.inventory.autoSale;
+  if (!autoSaleDraft) return `<div class="camp-trade-modes"><button type="button" data-gear-auto="edit">Auto-sell: ${rule?'On':'Off'}</button></div>`;
+  if (autoSaleReview!==null) {
+    const review=autoSaleReview.rule;
+    return `<section class="camp-panel" aria-label="Review auto-sell" data-auto-sell-review><h4>Review auto-sell</h4><p>${autoSaleScope}</p>${review?`<p>${autoSaleCriteria(review.maxAffixes)}. Zeny per future item:</p><ul>${review.entries.map(([id,price])=>`<li>${esc(GEAR_ITEMS[id].name)}: ${number(price)} Zeny</li>`).join('')}</ul>`:'<p>Turn off auto-sell.</p>'}
+      <div class="camp-trade-modes"><button type="button" data-gear-auto="back">Back</button><button type="button" class="primary" data-gear-auto="confirm">Confirm ${review?'auto-sell rules':'turn off'}</button></div></section>`;
+  }
+  return `<section class="camp-panel" aria-label="Auto-sell settings" data-auto-sell-settings><h4>Auto-sell future drops</h4><p>${autoSaleScope}</p>
+    <label class="trade-search">Allowed bonuses<select data-auto-sale-affixes><option value="0" ${autoSaleDraft.maxAffixes===0?'selected':''}>None</option><option value="1" ${autoSaleDraft.maxAffixes===1?'selected':''}>One low roll</option></select></label>
+    <fieldset><legend>Choose exact equipment names</legend><div class="camp-trade-filters">${AUTO_SALE_IDS.filter(isAutoSaleItem).map(id=>`<label><input type="checkbox" data-auto-sale-item="${id}" ${autoSaleDraft.ids.has(id)?'checked':''}> ${esc(GEAR_ITEMS[id].name)} · ${number(sellPrice(id))} Zeny</label>`).join('')}</div></fieldset>
+    <div class="camp-trade-modes"><button type="button" data-gear-auto="cancel">Cancel</button><button type="button" data-gear-auto="review">Review rules</button>${rule?'<button type="button" data-gear-auto="off">Turn off</button>':''}</div></section>`;
+}
 function tradeInDesk() {
   const slots = Object.entries(GEAR_SLOTS).filter(([slot]) => (state.inventory.gearItems || []).some(v => GEAR_ITEMS[v.itemId]?.slot === slot));
   if (tradeSlot && !slots.some(([slot]) => slot === tradeSlot)) tradeSlot = '';
   return `<section class="camp-panel shop-sellback" aria-label="Sell unworn gear">
     ${campDeskHeading('01', 'Trade-in desk', `Sell unworn gear from the Personal Bag at ${Math.round(SELL_RATE * 100)}% of the normal buy price. Equipped items cannot be sold.`)}
     <div class="camp-trade-modes" role="group" aria-label="Sale mode"><button type="button" data-trade-mode="single" aria-pressed="${!tradeBulk}">Single item</button><button type="button" data-trade-mode="bulk" aria-pressed="${tradeBulk}">Bulk sell</button></div>
+    ${autoSaleDesk()}
     <div class="camp-trade-filters"><label class="trade-search">Search gear<input id="trade-in-query" type="search" placeholder="Name, slot or card" maxlength="90" value="${esc(tradeQuery)}"></label>
     <label class="trade-search">Equipment slot<select id="trade-in-slot"><option value="">All slots</option>${slots.map(([slot,label]) => `<option value="${esc(slot)}" ${slot === tradeSlot ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label>
     ${tradeBulk?`<label class="trade-search">Protection<select id="trade-in-availability"><option value="">All gear</option><option value="sellable" ${tradeAvailability==='sellable'?'selected':''}>Can bulk sell</option><option value="protected" ${tradeAvailability==='protected'?'selected':''}>Protected</option></select></label>`:''}</div>
@@ -4137,8 +4154,38 @@ document.addEventListener('click', event => {
   const merchantSection = event.target.closest('[data-merchant-mode]');
   if (merchantSection) {
     merchantMode = merchantSection.dataset.merchantMode === 'sell' ? 'sell' : 'buy';
+    autoSaleDraft=null;autoSaleReview=null;
     tradeConfirmUid = ''; resetBulkSale(); shop();
     modal.querySelector('[data-merchant-mode][aria-pressed="true"]')?.focus({preventScroll:true}); return;
+  }
+  const saleAction=event.target.closest('[data-gear-auto]');
+  if (saleAction&&currentHubTab==='merchant'&&merchantMode==='sell') {
+    let focus='edit';
+    switch (saleAction.dataset.gearAuto) {
+      case 'edit': {
+        const current=state.inventory.autoSale;
+        autoSaleDraft={ids:new Set(current?.entries.map(([id])=>id)??[]),maxAffixes:current?.maxAffixes??1};
+        autoSaleReview=null; focus='review'; break;
+      }
+      case 'cancel': autoSaleDraft=null;autoSaleReview=null;break;
+      case 'back': autoSaleReview=null;focus='review';break;
+      case 'review': {
+        if(!autoSaleDraft?.ids.size){toast('Choose at least one equipment name.');return;}
+        const entries=AUTO_SALE_IDS.filter(id=>autoSaleDraft.ids.has(id)&&isAutoSaleItem(id)).map(id=>[id,sellPrice(id)]);
+        autoSaleReview={rule:{entries,maxAffixes:autoSaleDraft.maxAffixes}};focus='back';break;
+      }
+      case 'off': autoSaleReview={rule:null};focus='back';break;
+      case 'confirm': {
+        if(!autoSaleReview)return;
+        const {rule}=autoSaleReview;
+        autoSaleReview=null;
+        if(issue({type:'gear-auto-sell',rule},{quiet:true})){autoSaleDraft=null;toast(rule?'Auto-sell enabled for new matching drops.':'Auto-sell is off.');}
+        else focus='review';
+        break;
+      }
+      default: return;
+    }
+    shop();modal.querySelector('[data-gear-auto="'+focus+'"]')?.focus({preventScroll:true});return;
   }
   const tradeMode = event.target.closest('[data-trade-mode]');
   if (tradeMode) {
@@ -4357,6 +4404,11 @@ document.addEventListener('click', event => {
   if (modalAction === 'reset-confirm') { void resetLocalCheckpoint(); }
 });
 document.addEventListener('change', event => {
+  if(autoSaleDraft&&!autoSaleReview&&currentHubTab==='merchant'&&merchantMode==='sell') {
+    const id=event.target.dataset.autoSaleItem;
+    if(id&&isAutoSaleItem(id)){if(event.target.checked)autoSaleDraft.ids.add(id);else autoSaleDraft.ids.delete(id);return;}
+    if(event.target.matches('[data-auto-sale-affixes]')){autoSaleDraft.maxAffixes=Number(event.target.value)===0?0:1;return;}
+  }
   if(event.target.id==='workspace-gear-type') {
     workspaceGearFilters={...newGearFilters(),query:workspaceGearFilters.query,kind:event.target.value}; renderWorkspace();
     $('workspace-gear-type')?.focus({preventScroll:true});return;
