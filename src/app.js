@@ -1,3 +1,4 @@
+import {playerHelpMarkup} from './player-help.js';
 import {katarHandlingPercent} from './katar-handling.js';
 import {refineFailureHint} from './refine-economy-proposal.js';
 import { baseStatCapForLevel, attributeCapForLevel } from './advanced-stat-caps.js';
@@ -44,6 +45,7 @@ import { Renderer } from './renderer.js';
 import {onFloor,projectedFloorAt} from './dungeon-navigation.js';
 import { acknowledgePoint } from './feedback.js';
 import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js';
+import { atlasRouteGuide, atlasRouteSearchText, atlasMonsterRoute } from './atlas-route-guides.js';
 import { gmPanel } from './gm.js';
 import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout, cloudWorldFeed, cloudWorldPost, cloudWorldRemove, cloudGuild, cloudGuildAction, cloudGuildChat, cloudGuildPost, cloudFriends, cloudFriendAction, cloudWhispers, cloudWhisperPost } from './auth.js';
 import { renderLoginScreen, renderLoginLoading, poringRouteMarkup, setLoadingProgress } from './login.js';
@@ -264,7 +266,7 @@ function consumeManualAim(point,enemy,hero){return manualHotbar.consume(point,en
 let modalOpener = null, modalBackdropDown = false;
 const HUB_GROUPS = [
   [['merchant', 'Merchant'], ['bag', 'Personal Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
-  [['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Roster']],
+  [['help', 'Start Here'], ['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Roster']],
 ];
 function showWardrobe({preferred,tavernLimit} = {}) {
   if(!state?.characters.length||!sprites)return;
@@ -282,7 +284,7 @@ function hubMarkup(activeId) {
   const group = HUB_GROUPS.find(entries => entries.some(([id]) => id === activeId));
   if (!group) return '';
   const journal = group === HUB_GROUPS[1];
-  const glyphs = {world:'⌖',atlas:'◇',guide:'◉',book:'▤',guild:'✦'};
+  const glyphs = {help:'?',world:'⌖',atlas:'◇',guide:'◉',book:'▤',guild:'✦'};
   return `<nav class="hub-tabs${journal ? ' journal-tabs' : ''}" aria-label="Hub sections">${group.map(([id, label]) => `<button type="button" data-hub-tab="${id}" ${id === activeId ? 'aria-current="page"' : ''}>${journal ? `<span class="journal-tab-glyph" aria-hidden="true">${glyphs[id]}</span>` : ''}<span>${label}</span></button>`).join('')}</nav>`;
 }
 function html(id, content) { const el = $(id); if (el && el.innerHTML !== content) el.innerHTML = content; }
@@ -631,7 +633,7 @@ function atlasResults() {
   const range = atlasLevel === '' ? null : ATLAS_LEVELS[Number(atlasLevel)];
   const query = atlasQuery.trim().toLowerCase();
   const regions = filterAtlas(range, atlasPlayable).map(region => ({ ...region,
-    destinations: region.destinations.filter(map => !query || `${map.name} ${map.note} ${MAPS[map.id]?.roCode || ''} ${(MAPS[map.id]?.species || []).map(id => MONSTERS[id]?.name || '').join(' ')}`.toLowerCase().includes(query)),
+    destinations: region.destinations.filter(map => !query || `${map.name} ${map.note} ${atlasRouteSearchText(map.id)} ${MAPS[map.id]?.roCode || ''} ${(MAPS[map.id]?.species || []).map(id => MONSTERS[id]?.name || '').join(' ')}`.toLowerCase().includes(query)),
   })).filter(region => region.destinations.length);
   const count = regions.reduce((total, region) => total + region.destinations.length, 0);
   $('atlas-browse').hidden = Boolean(query);
@@ -649,10 +651,12 @@ function atlasResults() {
       <header class="journal-region-heading"><div><span class="journal-eyebrow">REGION DOSSIER</span><h3 id="atlas-${selectedRegion.id}" tabindex="-1">${esc(selectedRegion.name)}</h3></div><div class="journal-region-tools"><span class="journal-region-total">${selectedRegion.destinations.length} ${selectedRegion.destinations.length===1 ? 'destination' : 'destinations'}</span>${query ? '' : '<button type="button" class="journal-region-return" id="atlas-region-return">Change region</button>'}</div></header>
       <div class="atlas-maps">${selectedRegion.destinations.map(map => {
         const live = MAPS[map.id], current = map.id === renderer.mapId;
+        const hint = atlasRouteGuide(map.id);
         const countHere = state.characters.filter(c => c.mapId === map.id).length;
         const content = `<span class="journal-field-art"><img class="atlas-field-preview" src="${mapPreview(esc(map.id))}" loading="lazy" decoding="async" alt=""></span>
           <span class="journal-field-copy"><span class="atlas-map-meta"><span>${esc(map.type)} · Lv. ${map.min}–${map.max}</span><span class="atlas-status ${live ? 'is-live' : ''}">${current ? 'Viewing' : live ? 'Open' : 'Planned'}</span></span>
           <strong class="atlas-map-title">${esc(map.name)}</strong><span class="atlas-map-note">${esc(map.note)}</span>
+          ${hint ? `<span class="atlas-map-note atlas-route-specialty" data-route-specialty="${esc(map.id)}"><strong>${esc(hint.label)}:</strong> ${esc(hint.tip)}</span>` : ''}
           ${countHere ? `<span class="journal-field-party">${countHere} ${countHere===1 ? 'adventurer' : 'adventurers'} here</span>` : ''}</span>
           ${live ? `<span class="journal-field-action" aria-hidden="true"><span>${atlasFromDeployment ? 'Choose' : 'View'}</span> ↗</span>` : ''}`;
         return live ? `<button type="button" class="atlas-map ${current ? 'atlas-current' : ''}" data-atlas-destination="${esc(map.id)}" data-atlas-map="${esc(map.id)}" ${current ? 'aria-current="location"' : ''}>${content}</button>` : `<article class="atlas-map" data-atlas-destination="${esc(map.id)}">${content}</article>`;
@@ -696,7 +700,7 @@ function showAtlas(fromDeployment = false) {
       <img src="${mapPreview(routeId)}" alt="" decoding="async"><div class="journal-atlas-stamp" aria-label="Atlas coverage"><strong>${live}</strong><span>OPEN FIELDS</span></div>
     </section>
     <div class="atlas-controls">
-      <label class="atlas-search">Search <input id="atlas-search" type="search" placeholder="Map, monster or area" autocomplete="off"></label>
+      <label class="atlas-search">Search <input id="atlas-search" type="search" placeholder="Map, monster or farming goal" autocomplete="off"></label>
       <label>Recommended level <select id="atlas-level"><option value="">All levels</option>${ATLAS_LEVELS.map(([min, max], index) => `<option value="${index}">Lv. ${min}–${max}</option>`).join('')}</select></label>
       <label class="atlas-available"><input type="checkbox" id="atlas-playable"> Playable only</label>
       <span id="atlas-results-count" role="status"></span>
@@ -2962,6 +2966,7 @@ function renderFieldGuideCards() {
     const matIcon = mob.material ? supplyIconPath(mob.material) : null;
     const dropId=cardForMonster(id),dropCard = PLACED_CARDS.includes(dropId) ? CARDS[dropId] : null;
     const seen = state.collection?.monsters?.[id] || 0;
+    const route = atlasMonsterRoute(id);
     return `<section class="bounty-entry guide-card ${isMvp ? 'is-mvp' : ''}">
       <div class="guide-card-top">
         <div class="guide-sprite-box">
@@ -2986,6 +2991,7 @@ function renderFieldGuideCards() {
         <div class="guide-drop-line">${matIcon ? `<img src="${esc(matIcon)}" alt="">` : ''}<span>Material · <strong>${esc(mob.material)}</strong></span></div>
         ${dropCard ? `<div class="guide-drop-line"><img src="${esc(dropCard.icon)}" alt=""><span>${esc(dropCard.name)}${isMvp?' · '+(encounterCardRate({isFieldMvp,isDedicatedBoss:!isFieldMvp})*100)+'% on eligible defeats':''} (${esc(dropCard.description)})</span></div>` : ''}
       </div>
+      ${route ? `<div class="guide-drop-line" data-guide-route="${esc(route.mapId)}"><span>${esc(route.caption)}</span><button type="button" data-guide-map="${esc(route.mapId)}">View Bamboo Grove ↗</button></div>` : ''}
       <div class="guide-footer">
         <span class="guide-kill-stamp">${seen ? `${number(seen)} defeated` : 'Unrecorded'}</span>
         <button data-guide-map="${mapId}">View field ↗</button>
@@ -3002,6 +3008,9 @@ function updateFieldGuideResults() {
   if ($('guide-results-count').textContent !== summary) $('guide-results-count').textContent = summary;
 }
 
+function playerHelp() {
+  showModal('Start Here', playerHelpMarkup(), 'ADVENTURER HANDBOOK', {hub:'help'});
+}
 function fieldGuide() {
   guideElementFilter = 'all';
   guideSearchQuery = '';
@@ -3747,6 +3756,7 @@ async function leaveGame(anyway=false, keepDevice=false) {
 function settings() {
   const gmAccount = Boolean(currentSession?.isGm);
   showModal('Your adventure, at your pace.', `<p>Your progress saves every minute, plus on every order and when you leave — ${currentSession && currentSession.mode !== 'test' ? `as <strong>${esc(currentSession.username)}</strong> ` : 'on this device'}. Export a copy to keep a backup or move to another browser. Multiplayer will arrive in a later phase.</p>
+  <h3>Player help</h3><div class="settings-actions"><button type="button" data-hub-tab="help">Start Here</button></div>
   <h3>Interface theme</h3>
   <div class="theme-picker-grid" role="group" aria-label="Interface theme">
     <button type="button" class="theme-option-btn" data-theme-pick="dark" aria-pressed="${displaySettings.theme === 'dark'}">
@@ -4061,7 +4071,7 @@ document.addEventListener('click', event => {
   if (hubTab) {
     const target = hubTab.dataset.hubTab;
     if (target !== 'merchant') resetBulkSale();
-    const routes = { merchant: shop, bag, storage, bounties: bountyBoard, pets: petsModal, world: () => worldOverview(), atlas: () => showAtlas(false), guide: fieldGuide, book: collectionBook, guild: guildPanel };
+    const routes = { merchant: shop, bag, storage, bounties: bountyBoard, pets: petsModal, help: playerHelp, world: () => worldOverview(), atlas: () => showAtlas(false), guide: fieldGuide, book: collectionBook, guild: guildPanel };
     routes[target]?.();
     return;
   }
