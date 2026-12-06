@@ -1,8 +1,10 @@
+import {setCatalogV2Rewards} from './card-reward-activation.js';
 import { advance, settleOffline } from './sim.js';
 import { OFFLINE_CAP } from './data.js';
 import {bagPickupLimitReason} from './bag-budget.js';
 self.onmessage = ({ data }) => {
   try {
+    setCatalogV2Rewards(data.state,data.allowNewCardRewards===true);
     if (data.mode === 'active-tab') {
       // Background tabs throttle animation callbacks. Continue ordinary field
       // farming on return, but suspend all boss encounters while the tab was hidden.

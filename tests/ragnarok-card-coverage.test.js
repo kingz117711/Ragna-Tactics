@@ -8,8 +8,8 @@ import {createGame,stats} from '../src/sim.js';
 const c=()=>createGame().characters[0];
 test('complete card catalog uses verified distinct native item IDs and functional descriptions',()=>{
  assert.equal(normalIds().length,140);
- assert.equal(Object.keys(CARDS).length,148);
- assert.equal(new Set(Object.values(CARDS).map(x=>x.roId)).size,148);
+ assert.equal(Object.values(CARDS).filter(c=>!c.requiresCatalogV2).length,148);
+ assert.equal(new Set(Object.values(CARDS).filter(c=>!c.requiresCatalogV2).map(x=>x.roId)).size,148);
  for(const id of normalIds()){
   assert.ok(ordinaryCardDetail(id).effect.trim(),id);
   assert.ok(ordinaryCardDetail(id).native.trim(),id);

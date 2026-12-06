@@ -1,8 +1,10 @@
+import {hasNewCatalogCards} from './card-catalog-v2.js';
+import {CATALOG_V2_MVP_CARDS,setCatalogV2Rewards} from './card-reward-activation.js';
 import {autoSkillPlan,autoSkillEnabled,buildTrainingTargets} from './skill-training.js';
 import {bagPickupLimitReason,ownedEquipmentCount,EQUIPMENT_COUNT_LIMIT,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import {rankedCardDescription} from './card-description.js';
 import {CARD_SAVE_PROTOCOL,hasProtectedCardProgress,isCardSaveMutation} from './card-save-protocol.js';
-import {cardCloudOptions,effectiveCardSaveKeys,protectedCardSaveKeys,writerSaveKey,isProtectedCardSave,seedCardSave,supportsCardSave,cardMutationDigest,cardMutationMetaKey,resolveCardMutationIntent} from './card-save-namespace.js';
+import {cardCloudOptions,effectiveCardSaveKeys,protectedCardSaveKeys,writerSaveKey,isProtectedCardSave,seedCardSave,supportsCardSave,cardNamespaceVersion,cardProtocolForProfile,cardMutationDigest,cardMutationMetaKey,resolveCardMutationIntent} from './card-save-namespace.js';
 import { statAllocationReview } from './stat-allocation-review.js';
 import {AUTO_MATERIAL_IDS,AUTO_MATERIAL_DEFAULT_KEEP,AUTO_MATERIAL_MAX_KEEP,autoMaterialUnitPrice} from './material-auto-sell.js';
 import {AUTO_SALE_IDS, isAutoSaleItem, bulkGearProtection, equippedGearIds, gearSaleLocked, quoteBulkGearSale} from './trade-in.js';
@@ -352,9 +354,17 @@ modal.addEventListener('click',event=>{
 });
 modal.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
-let cardSaveCapable=false, cardCommitPending=false, cardSlotEmptyConfirmed=false, cardCommitNeedsReload=false;
-const cardProfileOptions={cardSaveProtocol:CARD_SAVE_PROTOCOL};
-const cardReadOptions=(capable,checkpoint)=>({checkpoint,cardSaveProtocol:capable?CARD_SAVE_PROTOCOL:undefined});
+let cardSaveCapable=false, cardNewRewards=false, cardCommitPending=false, cardSlotEmptyConfirmed=false, cardCommitNeedsReload=false;
+const allowNewCardRewards=()=>cardNewRewards&&hasCloudProgress()&&cardNamespaceVersion(currentKeys)===2&&cloudReady()&&Number.isSafeInteger(cloudToken)&&cloudToken>0;
+const cardReadOptions=(version,checkpoint)=>({checkpoint,cardSaveProtocol:version||undefined});
+async function fetchCardProfile(api,token,fetchImpl){
+  const v2=await cloudMe(api,token,fetchImpl,{cardSaveProtocol:2});
+  return cardProtocolForProfile(v2)===2?v2:cloudMe(api,token,fetchImpl,{cardSaveProtocol:CARD_SAVE_PROTOCOL});
+}
+const negotiatedVersionFor=(profile,keys)=>{
+  const local=cardNamespaceVersion(keys), advertised=cardProtocolForProfile(profile);
+  return local&&advertised>=local ? local : 0;
+};
 const allowCardMutation=()=>!cardCommitNeedsReload&&hasCloudProgress()&&isProtectedCardSave(currentKeys)&&cardSaveCapable&&cloudConflictGuard&&cloudWriteAllowed&&!cloudConflict&&(cloudToken!==null||cardSlotEmptyConfirmed);
 function issue(cmd, { close = false, quiet = false } = {}) {
   if(cardCommitNeedsReload)return false;
@@ -363,6 +373,7 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   if (!writable || settling || resumeJob || resumeRetry || document.hidden || (mapTransition && ['move', 'rally', 'focus', 'mvp-move', 'mvp-hold'].includes(cmd.type))) return false;
   const before = hasCloudProgress() ? savedProgressKey(state) : null;
   const ids = cmd.ids || [...selected];
+  setCatalogV2Rewards(state,allowNewCardRewards());
   const message = command(state, { individual:ids.length === 1, ...cmd, ids });
   if (message) { error(message); return false; }
   if (before !== null && before !== savedProgressKey(state)) noteCloudProgress(true);
@@ -384,7 +395,7 @@ function noteCloudProgress(explicit = false) {
   measuredFarmProgress = measured;
 }
 function persist(checkpoint) {
-  if (!writable || !state || settling || cardCommitPending || cardCommitNeedsReload || (!isProtectedCardSave(currentKeys)&&hasProtectedCardProgress(state))) return false;
+  if (!writable || !state || settling || cardCommitPending || cardCommitNeedsReload || (hasNewCatalogCards(state)&&cardNamespaceVersion(currentKeys)!==2) || (!isProtectedCardSave(currentKeys)&&hasProtectedCardProgress(state))) return false;
   // Closing a hidden tab must retain its last simulated checkpoint time.
   noteCloudProgress();
   try {
@@ -450,7 +461,7 @@ async function commitCardChange(cmd) {
     if(ack?.ok!==true||ack.savedAt!==payload.savedAt||!Number.isSafeInteger(ack.checkpoint)
       ||ack.checkpoint<=Number(checkpoint))throw new Error('Invalid cloud acknowledgement.');
     acknowledged=true;
-    const read=await cloudGetSave(api,session.token,session.slot,cloudReviewFetch,cardReadOptions(true,true));
+    const read=await cloudGetSave(api,session.token,session.slot,cloudReviewFetch,cardReadOptions(cardNamespaceVersion(keys),true));
     const remote=decodeSave(JSON.stringify(read.envelope));
     if(read.checkpoint!==ack.checkpoint||remote.savedAt!==payload.savedAt
       ||await cardMutationDigest(JSON.stringify(read.envelope))!==digest
@@ -1337,10 +1348,11 @@ const DEFAULT_GUILD_CREST_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="cu
 function looseCardTotal(id) {
   return looseCardStacks(state.inventory,id).reduce((total,stack) => total + stack.count,0);
 }
+const placedCardsForSession=()=>allowNewCardRewards()?[...PLACED_CARDS,...Object.keys(CATALOG_V2_MVP_CARDS)]:PLACED_CARDS;
 function visibleCardIds(character = null) {
   const extras = [...Object.keys(state.inventory.cards || {}), ...Object.keys(state.inventory.rankedCards || {}), ...Object.keys(state.collection?.cards || {}), character?.card]
     .filter(id => id && CARDS[id]?.art && (looseCardTotal(id) > 0 || state.collection?.cards?.[id] || character?.card === id));
-  return [...new Set([...PLACED_CARDS, ...extras])];
+  return [...new Set([...placedCardsForSession(), ...extras])];
 }
 function visibleMonsterIds(records) {
   return [...new Set([...PLACED_MONSTERS, ...Object.keys(records.monsters || {}).filter(id => MONSTERS[id] && records.monsters[id] > 0)])];
@@ -1369,6 +1381,7 @@ function collectionBook(opts) {
     return;
   }
   if (codexMode === 'index') {
+    codexIndexView.catalogV2=allowNewCardRewards();
     showCodex(codexIndexMarkup(records,codexIndexView));
     mountCodexIndex($('codex-index'), records, codexIndexView);
     return;
@@ -1376,7 +1389,8 @@ function collectionBook(opts) {
   const allAch = achievementState(state);
   const claimedCount = allAch.filter(a => a.claimedAt !== null).length;
   const seenMonsters = PLACED_MONSTERS.filter(id => records.monsters[id]).length;
-  const foundCards = PLACED_CARDS.filter(id => records.cards[id]).length;
+  const placedCards=placedCardsForSession();
+  const foundCards = placedCards.filter(id => records.cards[id]).length;
   const totalGear = Object.keys(GEAR_ITEMS).length;
   const foundGearIds = Object.keys(records.items).filter(id => GEAR_ITEMS[id]);
   const foundGear = foundGearIds.length;
@@ -1384,12 +1398,12 @@ function collectionBook(opts) {
   const kpis = `<div class="codex-kpi-grid">
     <div class="hub-kpi-card is-zeny"><small>Trophies Claimed</small><strong>${claimedCount} / ${allAch.length}</strong><div class="progress"><i style="width:${Math.round(claimedCount / Math.max(1, allAch.length) * 100)}%"></i></div></div>
     <div class="hub-kpi-card is-accent"><small>Bestiary Recorded</small><strong>${seenMonsters} / ${PLACED_MONSTERS.length}</strong><div class="progress"><i style="width:${Math.round(seenMonsters / PLACED_MONSTERS.length * 100)}%"></i></div></div>
-    <div class="hub-kpi-card is-accent"><small>Cards Discovered</small><strong>${foundCards} / ${PLACED_CARDS.length}</strong><div class="progress"><i style="width:${Math.round(foundCards / PLACED_CARDS.length * 100)}%"></i></div></div>
+    <div class="hub-kpi-card is-accent"><small>Cards Discovered</small><strong>${foundCards} / ${placedCards.length}</strong><div class="progress"><i style="width:${Math.round(foundCards / placedCards.length * 100)}%"></i></div></div>
     <div class="hub-kpi-card"><small>Equipment Discovered</small><strong>${foundGear} / ${totalGear}</strong><div class="progress"><i style="width:${Math.round(foundGear / Math.max(1, totalGear) * 100)}%"></i></div></div>
   </div>`;
 
   const subtabs = `<div class="codex-subtabs" role="group" aria-label="Discovery sections">
-    ${[['all', 'All Records'], ['trophies', `Achievements (${claimedCount}/${allAch.length})`], ['monsters', `Monsters (${seenMonsters}/${PLACED_MONSTERS.length})`], ['cards', `Cards (${foundCards}/${PLACED_CARDS.length})`], ['gear', `Equipment (${foundGear}/${totalGear})`]].map(([id, label]) =>
+    ${[['all', 'All Records'], ['trophies', `Achievements (${claimedCount}/${allAch.length})`], ['monsters', `Monsters (${seenMonsters}/${PLACED_MONSTERS.length})`], ['cards', `Cards (${foundCards}/${placedCards.length})`], ['gear', `Equipment (${foundGear}/${totalGear})`]].map(([id, label]) =>
       `<button type="button" class="codex-subtab ${codexSection === id ? 'is-on' : ''}" data-codex-tab="${id}" aria-pressed="${codexSection===id}">${esc(label)}</button>`
     ).join('')}
   </div>`;
@@ -1422,7 +1436,7 @@ function collectionBook(opts) {
   </section>`;
 
   const cards = `<section class="codex-section" ${codexSection !== 'all' && codexSection !== 'cards' ? 'hidden' : ''}>
-    <h3><span>Cards · ${foundCards} / ${PLACED_CARDS.length}</span><small class="tiny muted">300×400 RO card binder</small></h3>
+    <h3><span>Cards · ${foundCards} / ${placedCards.length}</span><small class="tiny muted">300×400 RO card binder</small></h3>
     <div class="ro-card-grid">${visibleCardIds().map(id => [id, CARDS[id]]).map(([id, card]) => {
       const hasFound = Boolean(records.cards[id]), loose = looseCardTotal(id);
       return `<article class="ro-card-tile ${hasFound ? 'is-owned' : 'is-unfound'}">
@@ -2808,7 +2822,7 @@ function renderFieldGuideCards() {
     const map = MAPS[mapId];
     const entry = {kind:id,mapId,isFieldMvp,isMiniBoss:map.miniBoss===id && !map.species?.includes(id)};
     const matIcon = mob.material ? supplyIconPath(mob.material) : null;
-    const dropId=cardForMonster(id),dropCard = PLACED_CARDS.includes(dropId) ? CARDS[dropId] : null;
+    const dropId=cardForMonster(id),dropCard = placedCardsForSession().includes(dropId) ? CARDS[dropId] : null;
     const seen = state.collection?.monsters?.[id] || 0;
     return `<section class="bounty-entry guide-card ${isMvp ? 'is-mvp' : ''}">
       <div class="guide-card-top">
@@ -3430,12 +3444,12 @@ async function openCloudReview(){
   try {
     review.rawDevice=encodeSave(state,hiddenAt??Date.now());
     review.device=decodeSave(review.rawDevice);
-    const profile=await cloudMe(api,session.token,cloudReviewFetch,cardProfileOptions);
+    const profile=await fetchCardProfile(api,session.token,cloudReviewFetch);
     if(cloudResolution!==review||session!==currentSession||key!==currentKeys)return;
-    if(profile?.username?.toLowerCase()!==session.profileId||!supportsSaveCheckpoint(profile)||(isProtectedCardSave(key)&&!supportsCardSave(profile)))
+    if(profile?.username?.toLowerCase()!==session.profileId||!supportsSaveCheckpoint(profile)||(isProtectedCardSave(key)&&!negotiatedVersionFor(profile,key)))
       throw new Error('The secure cloud-save check is unavailable. Neither save was changed.');
     if(supportsCardSave(profile)&&!isProtectedCardSave(key))throw new Error('Reload before comparing saves so the card-compatible browser checkpoint can be verified.');
-    const result=await cloudGetSave(api,session.token,session.slot,cloudReviewFetch,cardReadOptions(supportsCardSave(profile),true));
+    const result=await cloudGetSave(api,session.token,session.slot,cloudReviewFetch,cardReadOptions(negotiatedVersionFor(profile,key),true));
     if(cloudResolution!==review||session!==currentSession||key!==currentKeys)return;
     if(!Number.isSafeInteger(result?.checkpoint)||result.checkpoint<=0)
       throw new Error('Could not verify the current cloud save. Neither save was changed.');
@@ -3443,7 +3457,7 @@ async function openCloudReview(){
     review.remote=decodeSave(review.rawRemote);
     review.checkpoint=result.checkpoint;
     review.codec=profile.saveCodec;
-    review.cardCapable=supportsCardSave(profile);
+    review.cardCapable=negotiatedVersionFor(profile,key);
     renderCloudReview(review);
   } catch(error){
     if(cloudResolution===review)renderCloudReview(review,error?.status?'Could not read the cloud save. Neither copy was changed.':error.message);
@@ -3668,7 +3682,7 @@ async function settle(elapsed, { activeTab = false } = {}) {
       worker.onmessage = ({ data }) => data.error ? unavailable() : resolve(data);
       worker.onerror = unavailable;
       worker.onmessageerror = unavailable;
-      worker.postMessage({ state, elapsed, mode: activeTab ? 'active-tab' : 'offline' });
+      worker.postMessage({ state, elapsed, allowNewCardRewards:allowNewCardRewards(), mode: activeTab ? 'active-tab' : 'offline' });
     });
     state = result.state;
     if(result.bagPickupLimit==='bytes'||result.report?.bagPickupLimit==='bytes')refreshBagCapacity(state);
@@ -4720,9 +4734,10 @@ $('import-file').onchange = async event => {
   try {
     if (file.size > 2_000_000) throw new Error('This file is too large to be a save.');
     const loaded = decodeSave(await file.text());
+    if(hasNewCatalogCards(loaded.state)&&cardNamespaceVersion(currentKeys)!==2)throw new Error('This file needs the compatible cloud card catalog.');
     if(hasProtectedCardProgress(loaded.state)&&!allowCardMutation())throw new Error('This backup requires a verified card-compatible cloud save.');
     showModal('Restore this save?', `<p>This replaces your current save with ${loaded.state.characters.length} adventurers and ${number(loaded.state.inventory.zeny)} Zeny. Export your current save first to keep a copy.</p><div class="modal-footer"><button data-modal-action="export">Export current save</button><button class="primary" id="confirm-import">Restore save</button></div>`);
-    $('confirm-import').onclick = async () => { if(releaseSaving||(hasProtectedCardProgress(loaded.state)&&!allowCardMutation()))return; closeModal(); state = loaded.state; noteCloudProgress(true); selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
+    $('confirm-import').onclick = async () => { if(releaseSaving||(hasProtectedCardProgress(loaded.state)&&!allowCardMutation())||(hasNewCatalogCards(loaded.state)&&cardNamespaceVersion(currentKeys)!==2))return; closeModal(); state = loaded.state; noteCloudProgress(true); selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
   } catch (err) { toast(err.message); }
 };
 let pointer = null, manualEnemyLock=null;
@@ -5066,6 +5081,7 @@ function frame(now) {
   const advanced = accumulator >= STEP;
   while (accumulator >= STEP) {
     renderer.capturePositions(state);
+    setCatalogV2Rewards(state,allowNewCardRewards());
     tick(state);
     accumulator -= STEP;
   }
@@ -5164,10 +5180,10 @@ async function tryConfirmCloudAfterReconnect(verifiedMemorySnapshot=null) {
   const session=currentSession, keys=currentKeys;
   if(session?.mode!=='cloud'||!session.token)return false;
   const api=getApiBase();
-  const [listing,profile]=await Promise.all([cloudListSaves(api,session.token),cloudMe(api,session.token,undefined,cardProfileOptions)]);
+  const [listing,profile]=await Promise.all([cloudListSaves(api,session.token),fetchCardProfile(api,session.token)]);
   if(session!==currentSession||keys!==currentKeys||profile?.username?.toLowerCase()!==session.profileId
     ||(session.slot!==1&&profile.singlePlayer)||!listing?.saves||typeof listing.saves!=='object'||Array.isArray(listing.saves))return false;
-  const guarded=supportsSaveCheckpoint(profile), capable=isProtectedCardSave(keys)&&supportsCardSave(profile);
+  const guarded=supportsSaveCheckpoint(profile), capable=negotiatedVersionFor(profile,keys);
   if(isProtectedCardSave(keys)&&(!capable||(!listing.saves[session.slot]&&!cardSlotEmptyConfirmed)))return false;
   const remote=listing.saves[session.slot]
     ? await cloudGetSave(api,session.token,session.slot,undefined,cardReadOptions(capable,guarded))
@@ -5302,6 +5318,7 @@ async function enterGame(session) {
   stopWorldChat();
   clearAccountChat();
   currentSession = session;
+  cardNewRewards=false;
   negotiatedSaveCodec = null;
   cloudConflictGuard=false;cloudToken=null;cloudConflict=false;cardSaveCapable=false;cardSlotEmptyConfirmed=false;cardCommitNeedsReload=false;
   cloudWriteAllowed = false;
@@ -5314,12 +5331,12 @@ async function enterGame(session) {
       const api = getApiBase(localStorage);
       const accountRealm = accountCacheRealm(api);
       const cacheProfile=accountRealm?`realm:${encodeURIComponent(accountRealm)}:${session.profileId}`:session.profileId;
-      const checkpointKeys=[1,2,3].flatMap(slot=>{const k=saveKeysFor(cacheProfile,slot);return [k.saveKey,protectedCardSaveKeys(k).saveKey];});
+      const checkpointKeys=[1,2,3].flatMap(slot=>{const k=saveKeysFor(cacheProfile,slot);return [k.saveKey,protectedCardSaveKeys(k).saveKey,protectedCardSaveKeys(k,2).saveKey];});
       await overflowSaves.prime(checkpointKeys).catch(()=>{});
       const named = pickPlayerSave(savedDevice, session.profileId, null, session.slot, false, accountRealm,true);
       let listing, player;
       try {
-        [listing, player] = await Promise.all([cloudListSaves(api, session.token), cloudMe(api, session.token,undefined,cardProfileOptions)]);
+        [listing, player] = await Promise.all([cloudListSaves(api, session.token), fetchCardProfile(api,session.token)]);
         if (!listing?.saves || typeof listing.saves !== 'object' || Array.isArray(listing.saves) || !player?.username ||
             player.username.toLowerCase() !== session.profileId) throw new Error('Save check unavailable.');
       } catch (err) {
@@ -5337,7 +5354,8 @@ async function enterGame(session) {
       currentSession = {...session, accountRealm, slot:chosen.slot, isGm:player?.isGm===true};
       negotiatedSaveCodec = player?.saveCodec ?? null;
       cloudConflictGuard = supportsSaveCheckpoint(player);
-      cardSaveCapable=supportsCardSave(player);
+      cardSaveCapable=cardProtocolForProfile(player);
+      cardNewRewards=cardSaveCapable===2&&player?.cardNewRewards===true;
       liveWorldChat = player?.worldChat === true;
       socialCapabilities = {accountGuilds:player?.accountGuilds===true,accountSocial:player?.accountSocial===true};
       currentKeys = chosen.keys;
@@ -5350,35 +5368,41 @@ async function enterGame(session) {
       const legacy=saveKeysFor(cacheProfile,chosen.slot);
       currentKeys=effectiveCardSaveKeys(savedDevice,legacy);
       chosen={...chosen,keys:currentKeys};
-      const existingProtected=isProtectedCardSave(currentKeys);
-      if(existingProtected&&!cardSaveCapable){
+      const sourceKeys=currentKeys, sourceVersion=cardNamespaceVersion(sourceKeys);
+      const existingProtected=sourceVersion!==0;
+      // A pending v1 intention must be resolved through v1 first. Neither the
+      // digest nor its source checkpoint is implicitly copied into v2.
+      if(cardSaveCapable===2&&sourceVersion===1&&localStorage.getItem(cardMutationMetaKey(sourceKeys))!==null)cardSaveCapable=1;
+      if(existingProtected&&cardSaveCapable<sourceVersion){
+        cardSaveCapable=0;
         if(chosen.localTime<0)throw new Error('A compatible cloud save is required. No progress was changed.');
         localOnly=true;
       }
       function openProtectedNamespace(raw, checkpoint) {
-        if(isProtectedCardSave(currentKeys))return true;
-        const keys=seedCardSave(localStorage,legacy,raw,{validate:decodeSave,checkpoint,held:unconfirmedExitHeld(savedDevice,legacy)});
+        if(cardNamespaceVersion(currentKeys)===cardSaveCapable)return true;
+        const keys=seedCardSave(localStorage,legacy,raw,{validate:decodeSave,checkpoint,held:unconfirmedExitHeld(savedDevice,sourceKeys),
+          version:cardSaveCapable,sourceKeys,sourceStorage:savedDevice});
         if(!keys)return false;
         currentKeys=keys;
         chosen={...chosen,keys,localTime:JSON.parse(raw).savedAt};
         return true;
       }
-      if(!localOnly&&cardSaveCapable&&!isProtectedCardSave(currentKeys)) {
+      if(!localOnly&&cardSaveCapable>sourceVersion) {
         // Revalidate the freshest ordinary checkpoint while holding the legacy
         // writer lock. A valid backup may legitimately be the freshest copy.
-        const candidates=[savedDevice.getItem(legacy.saveKey),savedDevice.getItem(legacy.backupKey)].flatMap(raw=>{
+        const candidates=[savedDevice.getItem(sourceKeys.saveKey),savedDevice.getItem(sourceKeys.backupKey)].flatMap(raw=>{
           try{return [{raw,at:decodeSave(raw).savedAt}];}catch{return [];}
         }).sort((a,b)=>b.at-a.at);
-        const previous=Number(savedDevice.getItem(checkpointLineageKey(legacy)))||null;
+        const previous=Number(savedDevice.getItem(checkpointLineageKey(sourceKeys)))||null;
         if(candidates.length&&!openProtectedNamespace(candidates[0].raw,previous)){
           // Continue ordinary play only through a fresh legacy read, which
           // rejects a marked cloud row. Never expose actionable rank controls.
-          if(isProtectedCardSave(effectiveCardSaveKeys(savedDevice,legacy)))throw new Error('Could not verify protected browser storage.');
-          cardSaveCapable=false;
+          if(effectiveCardSaveKeys(savedDevice,legacy).saveKey!==sourceKeys.saveKey)throw new Error('Could not verify protected browser storage.');
+          cardSaveCapable=sourceVersion;
         }
       }
       if(!localOnly&&cardSaveCapable&&!chosen.cloud){
-        if(existingProtected||savedDevice.getItem(checkpointLineageKey(legacy))){
+        if(existingProtected||savedDevice.getItem(checkpointLineageKey(sourceKeys))){
           // A missing/rolled-back endpoint or listing is never permission to
           // recreate a previously protected lineage at a null checkpoint.
           if(chosen.localTime<0)throw new Error('Could not verify your existing cloud save. Nothing was overwritten.');
@@ -5396,7 +5420,7 @@ async function enterGame(session) {
           const cloud = await cloudGetSave(api, session.token, chosen.slot, undefined, cardReadOptions(cardSaveCapable,cloudConflictGuard));
           if(cloudConflictGuard&&(!Number.isSafeInteger(cloud?.checkpoint)||cloud.checkpoint<=0))throw new Error('Cloud checkpoint missing.');
           const rawCloud=JSON.stringify(cloud?.envelope);
-          if(cardSaveCapable&&!isProtectedCardSave(currentKeys)&&!openProtectedNamespace(rawCloud,cloud.checkpoint))
+          if(cardSaveCapable>cardNamespaceVersion(currentKeys)&&!openProtectedNamespace(rawCloud,cloud.checkpoint))
             throw new Error('There is not enough browser storage to protect your cloud save.');
           let recoveredIntent=false;
           if(pendingMeta){
@@ -5470,9 +5494,10 @@ async function enterGame(session) {
     const loadedAt = Date.now();
     try { loaded = cloudMemoryLoad ?? loadGame(savedDevice, loadedAt, currentKeys); }
     catch (err) { failure(err.message, true); return; }
+    if(hasNewCatalogCards(loaded.state)&&cardNamespaceVersion(currentKeys)!==2){failure('Your cloud save needs compatible card storage. No progress was changed.',true);return;}
     state = loaded.state;
     if(currentSession.mode==='cloud' && !localOnly && cardSaveCapable && !isProtectedCardSave(currentKeys)){
-      const keys=seedCardSave(localStorage,currentKeys,encodeSave(state,loadedAt),{validate:decodeSave,checkpoint:null});
+      const keys=seedCardSave(localStorage,currentKeys,encodeSave(state,loadedAt),{validate:decodeSave,checkpoint:null,version:cardSaveCapable,sourceStorage:savedDevice});
       if(keys)currentKeys=keys;
       else if(isProtectedCardSave(effectiveCardSaveKeys(savedDevice,currentKeys)))throw new Error('Could not verify protected browser storage.');
       else cardSaveCapable=false;

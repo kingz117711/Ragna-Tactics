@@ -2,32 +2,40 @@
 // The browser writer lock remains keyed by the legacy saveKey in both versions.
 import {CARD_SAVE_PROTOCOL} from './card-save-protocol.js';
 
-export function protectedCardSaveKeys(legacy) {
+export function protectedCardSaveKeys(legacy,version=CARD_SAVE_PROTOCOL) {
   return {
-    saveKey:`rt-card-local:v${CARD_SAVE_PROTOCOL}:${legacy.saveKey}`,
-    backupKey:`rt-card-local:v${CARD_SAVE_PROTOCOL}:${legacy.backupKey}`,
+    saveKey:`rt-card-local:v${version}:${legacy.saveKey}`,
+    backupKey:`rt-card-local:v${version}:${legacy.backupKey}`,
     legacySaveKey:legacy.saveKey,
+    ...(version===2?{cardVersion:2}:{}),
   };
 }
 
 export const writerSaveKey = keys => keys.legacySaveKey ?? keys.saveKey;
 export const isProtectedCardSave = keys => Boolean(keys?.legacySaveKey);
 
+export const cardNamespaceVersion = keys => isProtectedCardSave(keys)?keys.cardVersion??CARD_SAVE_PROTOCOL:0;
 export function effectiveCardSaveKeys(storage, legacy) {
-  const keys=protectedCardSaveKeys(legacy);
-  // Presence, not parseability: never fall back to an older legacy primary
-  // if a protected primary exists but needs recovery.
-  return storage.getItem(keys.saveKey)!==null || storage.getItem(keys.backupKey)!==null ? keys : legacy;
+  for(const version of [2,CARD_SAVE_PROTOCOL]){
+    const keys=protectedCardSaveKeys(legacy,version);
+    // A malformed value or interrupted manual action is still a footprint;
+    // never fall back across generations when it is present.
+    if([keys.saveKey,keys.backupKey,cardMutationMetaKey(keys)].some(key=>storage.getItem(key)!==null))return keys;
+  }
+  return legacy;
 }
 
-export function supportsCardSave(profile) {
-  return profile?.cardSaveProtocol===CARD_SAVE_PROTOCOL && profile?.saveCheckpointProtocol===1 && profile?.cardSaveRouteProtocol===1;
+export function cardProtocolForProfile(profile) {
+  const v=profile?.cardSaveProtocol;
+  return (v===CARD_SAVE_PROTOCOL||v===2)&&profile?.saveCheckpointProtocol===1&&profile?.cardSaveRouteProtocol===v ? v:0;
 }
+export const supportsCardSave=profile=>cardProtocolForProfile(profile)>0;
 
 export function cardCloudOptions(keys, capable, guarded, checkpoint) {
   if(isProtectedCardSave(keys)){
-    if(!capable||!guarded||!(checkpoint===null||Number.isSafeInteger(checkpoint)&&checkpoint>0))return null;
-    return {cardSaveProtocol:CARD_SAVE_PROTOCOL,expectedCheckpoint:checkpoint};
+    const version=cardNamespaceVersion(keys);
+    if((capable===true?CARD_SAVE_PROTOCOL:capable)!==version||!guarded||!(checkpoint===null||Number.isSafeInteger(checkpoint)&&checkpoint>0))return null;
+    return {cardSaveProtocol:version,expectedCheckpoint:checkpoint};
   }
   return {expectedCheckpoint:guarded?checkpoint:undefined};
 }
@@ -35,9 +43,10 @@ export function cardCloudOptions(keys, capable, guarded, checkpoint) {
 // Called under the shared slot writer lock. The new primary is the commit
 // point. No legacy bytes are changed, freed, renamed, or copied back. A
 // full/unavailable localStorage disables activation instead of migrating.
-export function seedCardSave(storage, legacy, raw, {validate, checkpoint, held=false}) {
-  const target=protectedCardSaveKeys(legacy);
-  if (effectiveCardSaveKeys(storage,legacy)!==legacy) return null;
+export function seedCardSave(storage, legacy, raw, {validate, checkpoint, held=false, version=CARD_SAVE_PROTOCOL, sourceKeys=legacy, sourceStorage=storage}) {
+  if(version!==CARD_SAVE_PROTOCOL&&version!==2)return null;
+  const active=effectiveCardSaveKeys(sourceStorage,legacy), target=protectedCardSaveKeys(legacy,version);
+  if(active.saveKey!==sourceKeys.saveKey||cardNamespaceVersion(active)>=version||sourceStorage.getItem(cardMutationMetaKey(sourceKeys))!==null)return null;
   validate(raw);
   if(checkpoint!==null&&!(Number.isSafeInteger(checkpoint)&&checkpoint>0)) return null;
   const lineage=target.saveKey+':cloud-checkpoint', hold=target.saveKey+':local-exit-hold';
