@@ -52,10 +52,13 @@ function randomAt(seed, i) {
   return ((n ^ (n >>> 16)) >>> 0) / 0x100000000;
 }
 
+const paletteOf = event => FLOATS[event.skillCrit && event.kind==='skill-hit' ? 'skill-critical' : event.kind];
+
 export function damageFloatPose(event, point, age, lifetime, zoom, reducedMotion = false) {
   if (!isDamageFloat(event.kind)) return null;
-  const critical = !!FLOATS[event.kind].outer, total = FLOATS[event.kind].total, id = event.id | 0;
-  const final = !!FLOATS[event.kind].final;
+  const palette = paletteOf(event);
+  const critical = !!palette.outer, total = palette.total, id = event.id | 0;
+  const final = !!palette.final;
   const t = clamp01(age / lifetime);
   const sway = t < .28 ? 10 * t / .28 : mix(10, -28, (t - .28) / .72);
   const spread = mix(-14, 14, randomAt(id, 0));
@@ -117,7 +120,7 @@ function drawBurst(ctx, pose, palette, width, reducedMotion) {
 export function drawDamageFloat(ctx, event, point, age, lifetime, zoom, reducedMotion) {
   const pose = damageFloatPose(event, point, age, lifetime, zoom, reducedMotion);
   if (!pose || pose.opacity <= 0) return;
-  const palette = event.skillCrit ? {...FLOATS[event.kind],color:'#b5f0ff',outline:'#16324f'} : FLOATS[event.kind];
+  const palette = paletteOf(event);
   ctx.save();
   ctx.globalAlpha = pose.opacity;
   ctx.translate(pose.x, pose.y);

@@ -82,3 +82,31 @@ for(const touch of [false,true])test.describe(touch?'phone targeting':'desktop t
     }
   });
 });
+
+test('a second explicit monster click interrupts the old ground route',async({page})=>{
+  const state=createGame(41);
+  command(state,{type:'deploy',ids:['c1'],mapId:'meadow'});
+  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state,Date.now()));
+  await page.goto('/');
+  await expect(page.locator('#loading')).toBeHidden({timeout:25000});
+  await page.waitForFunction(()=>Boolean(window.__ragnaDebug?.renderer.previousFrame?.state));
+  const enemyId=await page.evaluate(()=>{
+    const {renderer}=window.__ragnaDebug;
+    const s=renderer.previousFrame.state,c=s.characters[0];
+    const enemy=s.maps.meadow.monsters.find(m=>!m.isElite&&!m.isMiniBoss&&!m.isFieldMvp);
+    const p=renderer.world(renderer.width*.57,renderer.height*.56);
+    Object.assign(c,{x:p.x-6,y:p.y-6});
+    Object.assign(enemy,{...p,home:p,timer:50,statuses:{stun:{remaining:25,potency:0,sourceId:c.id}}});
+    s.maps.meadow.monsters=[enemy];
+    Object.assign(c,{order:'hold',attackTimer:25});
+    return enemy.id;
+  });
+  const box=await page.locator('#battlefield').boundingBox();
+  await page.mouse.click(box.x+box.width*.44,box.y+box.height*.39,{button:'right'});
+  await expect.poll(()=>moveOrderCount(page)).toBe(1);
+  await expect.poll(()=>tapCurrentMob(page,[enemyId],'mouse'),{timeout:10000}).toBe(enemyId);
+  await expect.poll(()=>page.evaluate(id=>{
+    const saved=JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[0];
+    return saved.order==='focus'&&saved.targetId===id&&saved.destination===null;
+  },enemyId)).toBe(true);
+});

@@ -1,3 +1,5 @@
+import {drawDamageFloat,isDamageFloat} from './damage-floats.js';
+import {sonicBlowFieldPose,drawSonicBlowFallback} from './sonic-blow-presentation.js';
 import {FieldFirstAidVfx} from './first-aid-fx.js';
 import {PronteraFieldFx,pronteraFieldFrame} from './prontera-field-fx.js';
 import {drawFieldRenewalFx,fieldRenewalFrame} from './renewal-field-fx.js';
@@ -719,6 +721,8 @@ export class Renderer {
       }
       ctx.restore();
     }
+    const sonicCues = new Map(s.effects.filter(e=>e.mapId===this.mapId&&e.pronteraFxId==='sonic_blow'&&e.castName)
+      .map(e=>[e.castName.casterId,e]));
     for (const entry of entities) {
       if(entry.warg){
         const p=this.surface(entry.position.x,entry.position.y);
@@ -793,9 +797,11 @@ export class Renderer {
       const swingMs = hero ? this.sprites.attackMs(c) : this.sprites.monsterAttackMs(c);
       const current = animationState(last, c, nowTime, swingMs, hero);
       this.animations.set(c.id, current);
-      const stance = current.drawStance;
+      const rapid = hero && c.order!=='move' && c.stance!=='walk'
+        ? sonicBlowFieldPose(sonicCues.get(c.id),frameRemainder,swingMs,this.reducedMotion.matches) : null;
+      const stance = rapid ? 'attack' : current.drawStance;
       const elapsedMs = Math.max(0, (nowTime - (stance === 'attack' ? current.swungAt : current.started)) * 1000);
-      const ms = animationElapsedMs(stance, elapsedMs, swingMs);
+      const ms = rapid?.clockMs ?? animationElapsedMs(stance, elapsedMs, swingMs);
       const unitScale = hero ? FIELD_SPRITE_SCALE : FIELD_SPRITE_SCALE * (isBossUnit ? 1.24 : isMiniBossUnit ? 1.18 : isEliteUnit ? 1.12 : 1);
       const frame = hero ? this.sprites.hero(ctx,c,ms,stance,c.direction,FIELD_SPRITE_SCALE,null,nowTime*1000)
         : this.sprites.monster(ctx,c,ms,unitScale,stance);
@@ -904,15 +910,22 @@ export class Renderer {
       if(aidVisible&&!this.firstAidVfx)this.firstAidVfx=new FieldFirstAidVfx();
       const fieldArt=(visible&&drawFieldRenewalFx(ctx,frame))||(onScreen&&this.pronteraField?.draw(ctx,donor))
         ||(aidVisible&&this.firstAidVfx.draw(ctx,firstAidPoint,age,z,reduced));
+      // Art is independent of damage-text budget/filter, including the cold
+      // donor load. Sonic Blow's fallback follows the target, not the caster.
+      if (onScreen && !fieldArt && e.pronteraFxId==='sonic_blow')
+        drawSonicBlowFallback(ctx,donor.to,age,z,reduced);
       const quiet=suppressCombatFeedbackText(e);
-      if (!quiet&&!textBudget.has(e)) continue;
       const emphasized = EMPHASIZED_HITS.has(e.kind);
       const point = this.screen(e);
       if (point.x < -90 || point.x > this.width + 90 || point.y < -40 || point.y > this.height + 220) continue;
+      if (e.fx&&!fieldArt&&e.pronteraFxId!=='sonic_blow') this.drawSkillFx(point, e.fx, age, z);
+      if (quiet||!textBudget.has(e)) continue;
       if (e.kind !== 'loot' && (this.combatText === 'hidden' ||
         (this.combatText === 'highlights' && !emphasized && !['heal', 'skill', 'cast', 'danger'].includes(e.kind)))) continue;
-      if (e.fx&&!fieldArt) this.drawSkillFx(point, e.fx, age, z);
-      if(quiet)continue;
+      if (isDamageFloat(e.kind)) {
+        drawDamageFloat(ctx,e,point,age,lifetime,z,reduced);
+        continue;
+      }
       const styleKind = e.skillCrit ? 'skill-critical' : e.kind;
       const [size, color] = EFFECT_STYLES[styleKind] || EFFECT_STYLES.hit;
       const extra = EFFECT_EXTRA[styleKind] || EFFECT_EXTRA.hit;

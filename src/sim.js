@@ -1717,7 +1717,7 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'tactic') {
     if (!Object.hasOwn(TACTICS, cmd.tactic)) return 'Unknown tactic.';
-    selected.forEach(c => { c.tactic = cmd.tactic; c.tactics = { ...TACTIC_PRESETS[cmd.tactic] }; }); return null;
+    selected.forEach(c => { const {spPotionAt}=effectiveTactics(c); c.tactic = cmd.tactic; c.tactics = { ...TACTIC_PRESETS[cmd.tactic], spPotionAt }; }); return null;
   }
   if (cmd.type === 'tactic-config') {
     const key = cmd.key, value = cmd.value;
@@ -1864,7 +1864,14 @@ function applyCommand(s, cmd) {
         enemy.mvpPhase = 'engaged';
       }
       if (c.cast?.kind === 'retreat') interruptCast(s, c, true);
+      // A new deliberate enemy click supersedes the old Move or Hold point.
+      // Keep a bounded chase from the click, not the original deployment
+      // point. Reclicking the same live lock does not extend that leash.
+      if (c.order !== 'focus' || c.targetId !== enemy.id) c.home = { x: c.x, y: c.y };
+      manualRoutes.delete(c);
+      c.destination = null;
       c.order = 'focus'; c.targetId = cmd.targetId;
+      face(c, enemy);
     }
   });
   return null;
@@ -3279,14 +3286,13 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground || ((rule?.origin||def.areaOrigin)==='target'||TARGET_AOE_SUPPORT.has(def.id)||TARGET_SPLASHES.has(def.id)||AXE_SKILLS.has(def.id)&&!SELF_SWEEPS.has(def.id)||MADO_SKILLS.has(def.id)?centre:null),fieldTempo,manualCatalog:!!direct,presentationTarget:!self?target:null});
   return true;
 }
-function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false,manualCatalog=false,fxOverride=def.fx,presentationTarget=null}={}) {
+function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false,fxOverride=def.fx,presentationTarget=null}={}) {
   c.sp -= cost;
   const seconds = skillCooldownOf(def, rank);
   const cooldown = fieldTempo && !(def.id==='mado_gear'&&learnedRank(c,'mado_license')) ? fieldTempoCooldown(seconds) : seconds;
-  // An explicitly chosen catalog cast shares one timer with any overlapping
-  // legacy technique; only legacy automatic casts retain their own timer.
-  if (manualCatalog) setSkillTimer(c, def.id, cooldown);
-  else startCooldown(c, def.id, cooldown);
+  // Every catalog cast uses its catalog timer, even when that skill also
+  // exists on the old technique board. Legacy technique casts run separately.
+  setSkillTimer(c, def.id, cooldown);
   c.cooldown = Math.max(c.cooldown, fieldTempo ? 0.7 : 0.8);
   if (def.shape !== 'buff' && def.shape !== 'heal') { c.attackFlash = 0.5; swing(c); }
   c.stance = stance;
@@ -3382,7 +3388,7 @@ function resolveSkill(s, c, target, manual = false) {
   }
   // These learned rotations must not borrow the old class fallback (which
   // can use the first slotted spell's title while ignoring its own timer).
-  if(c.job==='novice'||!c.element && rotationSkills(c).some(id=>SKILLS[id]?.renewal||id==='comet'||id==='chain_lightning'))return false;
+  if(c.job==='novice'||!c.element && rotationSkills(c).length)return false;
   // These explicit builds use their real learned actions, not the generic fallback buff/strike.
   if(!c.element&&st.build?.rotation==='ro-support')return false;
   if(!st.element&&SHOP_SKILLS.has(activeSkillId(c)))return false;

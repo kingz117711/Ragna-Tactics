@@ -4840,10 +4840,10 @@ canvas.addEventListener('pointerup', event => {
       const owners=selectedCharacters().filter(c=>c.mapId===renderer.mapId&&c.hp>0&&c.order!=='retreat');
       if(owners.length){
         for(const c of owners)rememberManualEnemy(c,hit);
-        // An in-flight deliberate movement order must not be replaced by chase.
-        const ids=owners.filter(c=>c.order!=='move'||!c.destination).map(c=>c.id);
-        if(ids.length)issue({type:'focus',targetId:hit.id,ids},{quiet:true});
-        acknowledgePoint(event);
+        // A resolved enemy click is a new explicit order, not auto-chase.
+        // Let it take over from a previous ground Move, but not a retreat.
+        if(issue({type:'focus',targetId:hit.id,ids:owners.map(c=>c.id)},{quiet:true}))
+          acknowledgePoint(event);
       }
     }
   }
