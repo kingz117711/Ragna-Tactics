@@ -1,3 +1,4 @@
+import {warlockMvpFocus} from './mvp-build-focus.js';
 import {katarHandlingPercent} from './katar-handling.js';
 import {rankAfterRefineFailure} from './refine-economy-proposal.js';
 import {ordinaryResalePrice} from './ordinary-resale.js';
@@ -2499,12 +2500,17 @@ function assassinSustain(c,st) {
       !['Dagger','Katar'].includes(itemOfInstance(c.gear?.weapon)?.kind))return 1;
   return st.build?.id==='gc-sustain'?1.34:c.job==='guillotineCross'?1.23:1.16;
 }
+const isMvpTarget = m => Boolean(m && (m.isFieldMvp || (MAPS[m.mapId]?.boss && MAPS[m.mapId].monster===m.kind)));
 function suraMvpBurst(c,def,m,st) {
-  const boss=m.isFieldMvp||(MAPS[m.mapId]?.boss&&MAPS[m.mapId].monster===m.kind);
-  if(c.job!=='sura'||def.id!=='asura_strike'||!boss)return 1;
+  if(c.job!=='sura'||def.id!=='asura_strike'||!isMvpTarget(m))return 1;
   // Reserve SP before the finisher: emptying the bar on filler casts
   // buys cadence but not the strongest opening blow.
-  return 1.35+0.85*Math.min(1,Math.max(0,c.sp/Math.max(1,st.sp)));
+  const reserve = Math.min(1,Math.max(0,c.sp/Math.max(1,st.sp)));
+  // This specialization is for late MVPs only; it never boosts field grinding.
+  const mastery = st.build?.id==='sura-asura'
+    ? 8.7*Math.min(1,Math.max(0,((MONSTERS[m.kind]?.level || 0)-105)/30))
+    : 0;
+  return 1.35+mastery+(0.85+mastery*.16)*reserve;
 }
 // Reuse simulated, serialized timers; worker/reload boundaries must not
 // refresh short card procs. Reserved keys do not identify learnable skills.
@@ -3328,7 +3334,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     for (let hit = 0; hit < hits; hit++) {
       if (m.hp <= 0) break;
       const marked=rule?.bonusStatus && m.statuses?.[rule.bonusStatus]?.remaining>0;
-      const bonus=expandedDamageScale(def.id,rank,id=>learnedRank(c,id),MONSTERS[m.kind])*suraMvpBurst(c,def,m,st);
+      const bonus=expandedDamageScale(def.id,rank,id=>learnedRank(c,id),MONSTERS[m.kind])*suraMvpBurst(c,def,m,st)*warlockMvpFocus(c.job,st.build?.id,def.id,m,m===target);
       const value = (power * skillValue(def, rank) * (1+chorus*.18) * bonus * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower)
         * affinityMultiplier(rule?.hitElements?.[hit]??def.element,m.kind) * (marked?rule.bonusMultiplier:1) * cutterPower;
       const burst=direct?.ground || (rule?.origin==='target' && def.shape!=='strike') || TARGET_AOE_SUPPORT.has(def.id) || def.areaOrigin==='target';
@@ -3369,13 +3375,13 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     for (const m of map.monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m) && distance(m, c) < 5) m.targetId = c.id;
   }
   const fieldTempo = landed > 0 && pacedDamageSkill(def) && victims.every(ordinaryCombatTarget);
-  finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground || ((rule?.origin||def.areaOrigin)==='target'||TARGET_AOE_SUPPORT.has(def.id)||TARGET_SPLASHES.has(def.id)||AXE_SKILLS.has(def.id)&&!SELF_SWEEPS.has(def.id)||MADO_SKILLS.has(def.id)?centre:null),fieldTempo,manualCatalog:!!direct,presentationTarget:!self?target:null});
+  finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground || ((rule?.origin||def.areaOrigin)==='target'||TARGET_AOE_SUPPORT.has(def.id)||TARGET_SPLASHES.has(def.id)||AXE_SKILLS.has(def.id)&&!SELF_SWEEPS.has(def.id)||MADO_SKILLS.has(def.id)?centre:null),fieldTempo,mvpAsura:st.build?.id==='sura-asura' && def.id==='asura_strike' && landed>0 && isMvpTarget(target) && (MONSTERS[target.kind]?.level || 0)>=105,manualCatalog:!!direct,presentationTarget:!self?target:null});
   return true;
 }
-function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false,fxOverride=def.fx,presentationTarget=null}={}) {
+function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false,mvpAsura=false,fxOverride=def.fx,presentationTarget=null}={}) {
   c.sp -= cost;
   const seconds = skillCooldownOf(def, rank);
-  const cooldown = fieldTempo && !(def.id==='mado_gear'&&learnedRank(c,'mado_license')) ? fieldTempoCooldown(seconds) : seconds;
+  const cooldown = mvpAsura ? Math.min(seconds,10) : fieldTempo && !(def.id==='mado_gear'&&learnedRank(c,'mado_license')) ? fieldTempoCooldown(seconds) : seconds;
   // Every catalog cast uses its catalog timer, even when that skill also
   // exists on the old technique board. Legacy technique casts run separately.
   setSkillTimer(c, def.id, cooldown);
@@ -3396,8 +3402,18 @@ function rotationSkills(c) {
   }
   return out;
 }
+// Check both the prediction and the actual instant cast. A Sura who has
+// reserved enough SP for Asura must not lose it when resolving the rotation.
+function wouldSpendAsuraReserve(c,st,def,rank,target,manual,rotation){
+  if(manual || st.build?.id!=='sura-asura' || !isMvpTarget(target) ||
+    def.id==='asura_strike' || !['strike','area','ground'].includes(def.shape) || !rotation.includes('asura_strike'))return false;
+  const asuraRank=learnedRank(c,'asura_strike');
+  return asuraRank>0 && c.sp-effectiveSkillCost(c,def,rank) <
+    Math.max(st.sp*.28,effectiveSkillCost(c,SKILLS.asura_strike,asuraRank));
+}
 function nextReadyRotationSkill(s, c, st, target, manual = false) {
-  for (const id of rotationSkills(c)) {
+  const rotation=rotationSkills(c);
+  for (const id of rotation) {
     const def = SKILLS[id], rank = learnedRank(c, id);
     if (!def || rank <= 0 || onCooldown(c, id) || renewalReadyError(s,c,def,target)||rangerSkillError(c,id)||(!manual&&id==='warg_mastery'&&(wargPresent(c)||c.wargSummoned===false))||(!manual&&id==='unlimit'&&(!target||c.rangerUnlimit>0))) continue;
     if(def.renewal?.stance && renewalState(c).stance)continue;
@@ -3414,6 +3430,7 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     if(def.renewal?.personal && renewalState(c).guard?.type===def.renewal.personal && renewalState(c).guard.until>s.time)continue;
     if(def.renewal?.imbue && renewalState(c).imbue?.until>s.time && renewalState(c).imbue?.hits>0)continue;
     const cost = effectiveSkillCost(c,def,rank);
+    if (wouldSpendAsuraReserve(c,st,def,rank,target,manual,rotation)) continue;
     if (c.sp < cost || merchantSkillBlock(c,id) || !expandedWeaponReady(def,expandedWeaponKinds(c,GEAR_ITEMS))) continue;
     if(def.id==='epiclesis'){
       if(supportAllies(s,c,c,def.radius,{fallen:true}).some(v=>v.hp<stats(v).hp*.72||v.sp<stats(v).sp*.4))return {id,def,rank,cost};
@@ -3451,10 +3468,10 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
   return null;
 }
 function tryRotation(s, c, target, manual = false) {
-  const st = stats(c);
-  for (const id of rotationSkills(c)) {
+  const st = stats(c), rotation=rotationSkills(c);
+  for (const id of rotation) {
     const def = SKILLS[id], rank = learnedRank(c, id);
-    if (!def || rank <= 0) continue;
+    if (!def || rank <= 0 || wouldSpendAsuraReserve(c,st,def,rank,target,manual,rotation)) continue;
     if (def.id==='epiclesis'||def.shape === 'buff' || def.shape === 'heal' || def.shape === 'revive' || def.shape === 'summon') {
       if (castSkillDef(s, c, st, def, rank, target, manual)) return true;
       continue;
@@ -4161,12 +4178,15 @@ function tickFieldMvpTelegraphs(s, dt) {
   }
 }
 
+// Alternate the safe spot on live Thanatos pulls. This isn't a save field:
+// a reloaded fight opens with the same fully telegraphed center cast.
+const thanatosRingNext=new WeakMap();
 function tickBoss(s, dt, id='arena') {
   const map=s.maps[id], kind=MAPS[id].monster;
   const regional=Boolean(MAPS[id].bossSpawn);
-  if (map.bossDefeated) return;
+  if (map.bossDefeated) { thanatosRingNext.delete(map); return; }
   const fighters = s.characters.filter(c => active(c) && c.mapId === id);
-  if (!fighters.length) { map.telegraph = null; return; }
+  if (!fighters.length) { map.telegraph = null; thanatosRingNext.delete(map); return; }
   const boss=map.monsters.find(m=>m.kind===kind && m.hp>0);
   if (!boss) return;
   if (id==='biolabs-3f' && map.telegraph && boss.statuses?.stun?.remaining>0) {
@@ -4184,14 +4204,24 @@ function tickBoss(s, dt, id='arena') {
         c.hp = Math.max(0, c.hp - hitDamage); interruptCast(s, c);
         effect(s, id, c.x, c.y, String(hitDamage), 'boss-hit');
       }
-      effect(s, id, t.x, t.y, id==='biolabs-3f'?'Containment Burst':id==='thanatos-tower'?'Memory Seal':t.innerRadius ? 'Sanctuary Ring' : 'Dark Cross', 'danger');
+      effect(s, id, t.x, t.y, id==='biolabs-3f'?'Containment Burst':id==='thanatos-tower'?(t.innerRadius?'Memory Seal':'Soul Rupture'):t.innerRadius ? 'Sanctuary Ring' : 'Dark Cross', 'danger');
       map.telegraph = null;
     }
   }
   map.bossTimer -= dt;
   if (map.bossTimer <= 0) {
     const target = fighters[Math.floor(random(s) * fighters.length)];
-    if (id==='thanatos-tower' || boss.hp <= monsterMaxHp(boss) / 2) {
+    if (id==='thanatos-tower') {
+      const ring=thanatosRingNext.get(map)===true;
+      const phaseTwo=boss.hp<=monsterMaxHp(boss)/2;
+      const seconds=phaseTwo?2.9:3.3;
+      // The rupture snapshots a fighter's position so the warning remains
+      // truthful even when either the boss or the party keeps moving.
+      const anchor=ring?boss:target;
+      map.telegraph={x:anchor.x,y:anchor.y,radius:ring?8:4.3,
+        ...(ring?{innerRadius:3}:{}),remaining:seconds,duration:seconds};
+      thanatosRingNext.set(map,!ring);
+    } else if (boss.hp <= monsterMaxHp(boss) / 2) {
       map.telegraph = { x: boss.x, y: boss.y, radius: 8, innerRadius: 3, remaining: 3, duration: 3 };
     } else {
       map.telegraph = { x: target.x, y: target.y, radius: 4, remaining: 2.5, duration: 2.5 };
@@ -4414,6 +4444,7 @@ function prepareFieldMvps(s, suspendCombat) {
 function suspendDedicatedBoss(s, mapId) {
   const def = MAPS[mapId], field = s.maps[mapId];
   if (!def?.boss || !field) return;
+  thanatosRingNext.delete(field);
   if (!field.bossDefeated) {
     field.telegraph = null;
     field.bossTimer = Math.max(1, Math.min(8, field.bossTimer || 8));
