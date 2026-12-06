@@ -1026,6 +1026,9 @@ function followRosterAdventurer(c) {
   }
   renderWorkspace();
 }
+function eligibleForJobNotice(c) {
+  return c.jobLevel >= promotionLevel(c.job) && c.level >= promotionRequirement(c.job).baseLevel && jobChoices(c.job).length > 0;
+}
 function renderUI() {
   renderChat();
   if (!state || !renderer) return;
@@ -1075,7 +1078,7 @@ function renderUI() {
   html('party-overview', partyCards());
   if (focusedPartyMember) $('party-overview').querySelector(`[data-character="${focusedPartyMember}"]`)?.focus({ preventScroll: true });
   renderExpeditionGoals();
-  const eligible = state.characters.filter(c => c.jobLevel >= promotionLevel(c.job) && c.level >= promotionRequirement(c.job).baseLevel);
+  const eligible = state.characters.filter(eligibleForJobNotice);
   $('job-notice').hidden = eligible.length === 0;
   $('job-names').textContent = eligible.map(c => c.name).join(', ');
   const cards = state.characters.map(c => {
@@ -2831,7 +2834,7 @@ function characterAlerts(c) {
   if (c.status === 'down') alerts.push(c.mapId ? 'Defeated · revive from the roster' : 'Defeated · recover at camp');
   if (c.mapId && c.hp / stats(c).hp <= 0.3) alerts.push('Low health');
   if (c.mapId && carriedCount(c,'hp') <= 2) alerts.push(carriedCount(c,'hp') ? 'Supplies running low' : 'No potions remaining');
-  if (c.jobLevel >= promotionLevel(c.job)) alerts.push('Job advancement available');
+  if (eligibleForJobNotice(c)) alerts.push('Job advancement available');
   return alerts;
 }
 function monitorUnit(c) {
@@ -4283,7 +4286,7 @@ document.addEventListener('click', event => {
     else if (action === 'party-new') partyCreate();
     else if (action === 'sheet') { commandTab = 'orders'; renderCommandDeck(); setWorkspace(true); }
     else if (action === 'job-notice') {
-      const next = state.characters.find(v => v.jobLevel >= promotionLevel(v.job) && v.level >= promotionRequirement(v.job).baseLevel);
+      const next = state.characters.find(eligibleForJobNotice);
       if (next) advanceJob(next.id);
     }
     else if (action === 'advance') advanceJob();

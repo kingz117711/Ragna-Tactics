@@ -3,6 +3,7 @@
 import {classBuilds,SKILLS,canLearnSkill,isActiveSkill,isBuffSkill,skillUnlockLevel,skillCatalog,learnedRank,ACTIVE_SLOTS,BUFF_SLOTS} from './data.js';
 import { PROGRESSION_WEAPONS, PROGRESSION_WEAPON_PRESET_FAMILIES } from './progression-weapons.js';
 import { PROGRESSION_SETS } from './progression-sets.js';
+import { katarHandlingPercent } from './katar-handling.js';
 
 const advice={
   'novice-swing':['Knife or Sword you can equip','STR and VIT','Use basic attacks on your current target. Train Basic Skill and keep First Aid ready to recover your own HP.'],
@@ -30,17 +31,17 @@ const advice={
   'ab-exorcist':['MATK rod or staff','INT first, then DEX and a little VIT','Use Adoramus on clusters and Judex between casts; train Meditatio to sustain the rotation.'],
   'ab-covenant':['Rod and a shield, or your best healing weapon','INT, DEX, then VIT','Protect allies with Praefatio, save Highness Heal for one hurt target, and place Epiclesis where the party can stand.'],
   'ab-duple':['Mace, not a ranged weapon','AGI and STR first; add INT for the magic half of Duple','Maintain Duple Light and swing up close. Keep Aspersio and an emergency heal, without treating the hybrid as a full healer.'],
-  'wl-tetra':['MATK staff or rod','INT, DEX and enough SP for the full setup','Put all four elemental summons on Auto-Buff. Rebuild the spheres after each Tetra, and use this for planned burst, not spam.'],
+  'wl-tetra':['MATK staff or rod','INT, DEX and enough SP for the full setup','Put all four elemental summons on Auto-Buffs. Tetra Vortex waits until Fire, Water, Lightning and Stone are all active, then consumes them. Leave those four slots free for setup and use Soul Expansion between bursts. This build is stronger against a single high-level MVP; splash damage does not get that bonus.'],
   'wl-frost-pair':['MATK staff or rod','INT and VIT; add DEX for casting','Use Frost Misty before Jack Frost. This handles tight groups more comfortably than spending four preparatory slots on Tetra.'],
   'sorc-poison':['MATK book or rod','INT and DEX','Start with Cloud Kill; spend poison with Poison Buster on a priority target. Earth Grave is a second area option.'],
   'sorc-fist':['Dagger or another suitable melee weapon','INT for bolt damage, AGI for frequent swings','Train the elemental bolts, cast Spell Fist, then close to basic attack range. More sustained than repeated casting, but you have to stand near enemies.'],
   'rk-blade':['Sword','STR and AGI, then INT to improve Enchant Blade','Keep Enchant Blade active when basic-attacking. Wind Cutter handles crowds and Sonic Wave reaches enemies outside melee range.'],
   'rg-bastion':['Shield and a one-handed weapon','VIT and STR','Keep Prestige for sustained ordinary damage and Shield Press for interruptions. Do not stand in MVP warnings.'],
   'rg-lancer':['Spear','STR and DEX','Line up Cannon Spear to hit multiple enemies; Overbrand covers enemies around you. More damage than Shield, but spends more SP.'],
-  'gc-sustain':['Dagger or katar; use the weapon that fits your other chosen skills','AGI and STR first, then LUK','Keep Enchant Deadly Poison and Hallucination Walk active. Let basic attacks carry steady damage. Dark Claw opens a physical burst window; Cross Impact is the fallback spender.'],
-  'sura-asura':['Mace or knuckle','STR first; VIT for survival and INT for SP','Keep Fury active. Start MVP openings at high SP, then use Asura Strike before spending on Knuckle Arrow. Move out of dangerous warnings; save your burst for after them.'],
-  'gc-ripper':['Katar','STR and AGI with LUK for crit','Land Rolling Cutter first, then spend its charges on Cross Ripper Slasher.'],
-  'gc-wound':['Katar or dagger','STR and AGI','Use Dark Illusion to close the gap, Dark Claw to expose a target, and Hallucination Walk against ordinary incoming attacks.'],
+  'gc-sustain':['Main-hand dagger + optional off-hand dagger (no shield), or a single katar','AGI and STR first, then LUK','Let basic attacks carry steady damage. Slot Enchant Deadly Poison and Hallucination Walk in Auto-Buffs; use Dark Claw before Cross Impact to open a physical damage window for the party. The off-hand dagger contributes half its weapon ATK, including refine and flat ATK rolls, to one combined attack. It does not add a second hit.'],
+  'sura-asura':['Mace or knuckle','STR for attack, INT for an SP pool, and VIT for survival','Open on an MVP with high SP: Asura Strike gains more boss damage when your SP bar is fuller. It does not consume the whole bar or require Fury or spirit spheres. Fury is an optional Auto-Buff; use Knuckle Arrow to close distance, not as a substitute for Asura’s burst. With Asura slotted against an MVP, Auto Skills skips other attacks that would spend its SP reserve. Manual casts can still spend that SP.'],
+  'gc-ripper':['Katar required for the charge-and-release combo','STR and AGI with LUK for crit','Keep Cross Ripper Slasher first in Auto Skills. It waits for a charge, so Rolling Cutter opens the combo. Only landed Rolling Cutter casts with a katar build charges; Cross Ripper Slasher spends all stored charges in one ranged cut. A dagger cannot run this combo.'],
+  'gc-wound':['Dagger or katar','STR and AGI','Open with Dark Claw when in range to expose the target to party physical damage, then Cross Impact. Use Dark Illusion when you need to close a gap. Hallucination Walk evades ordinary attacks; it does not replace moving out of MVP warnings.'],
   'sc-bow':['Bow','DEX and AGI','Use a ranged rotation led by Triangle Shot. Prefer targets you can keep at distance.'],
   'sc-dagger-menace':['Dagger','STR and AGI','Fight up close to get Fatal Menace’s double strike. Use Manhole for control and Feint Bomb around packs.'],
   'sura-dragon':['Mace or knuckle','STR and VIT','Build spheres with Rising Dragon, then choose Tiger Cannon for a targeted pack or Rampage Blaster around you. Watch Tiger Cannon’s HP cost.'],
@@ -79,7 +80,15 @@ function gearProgression(build) {
   const role=build.style==='support'?'support':build.style==='tank'?'guard'
     :family==='hybridmace'?'strike':(weapon?.matk||0)>(weapon?.atk||0)?'arcane':weapon?.range>=4?'ranged':'strike';
   const set=PROGRESSION_SETS.find(v=>v.id===`progression_140_${role}`);
-  return `${weapon?.name || 'Unarmed'} + ${set.name} (three pieces). Bosses and elites are the main source; normal mobs rarely drop pieces. Use fields with a recommended maximum of Lv. 85–109, 110–134, or 135+ for the three tiers.`;
+  const katarAlternative=['gc-sustain','gc-wound'].includes(build.id) && PROGRESSION_WEAPONS.progression_katar_140?.name;
+  const equipment=[weapon?.name || 'Unarmed',katarAlternative].filter(Boolean).join(' or ');
+  let note='';
+  if(['gc-sustain','gc-ripper','gc-wound'].includes(build.id)){
+    const pair=PROGRESSION_SETS.find(v=>v.id==='progression_140_keenstrike');
+    const katar=PROGRESSION_WEAPONS.progression_katar_140;
+    note=` For skill crits, equip both pieces of the same-tier Keenstrike pair: the ${pair.name} Ring + Pendant add ${pair.bonus.crit} basic CRIT and ${pair.bonus.skillCritPct}% skill crit. Ironwind alone gives basic CRIT, not skill crit. Katar Handling adds ${katarHandlingPercent(katar,10)}% physical ATK through +10, rising to ${katarHandlingPercent(katar,20)}% at +20; it does not apply to daggers.`;
+  }
+  return `${equipment} + ${set.name} (three pieces). Bosses and elites are the main source; normal mobs rarely drop pieces. Use fields with a recommended maximum of Lv. 85–109, 110–134, or 135+ for the three tiers.${note}`;
 }
 function buildPlan(job,build) {
   const runtime=classBuilds(job).find(x=>x.id===build.id);
