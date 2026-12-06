@@ -22,7 +22,7 @@ test('generated roster and documentation are current and retain candidate lists 
   assert.equal(Object.keys(MAPS).length, ATLAS_SIZE);
   assert.equal(Object.keys(roster.monsters).length, 47);
   assert.ok(Object.keys(roster.monsters).every(id=>MONSTERS[id]));
-  assert.equal(Object.keys(CARDS).length, 148);
+  assert.equal(Object.values(CARDS).filter(c=>!c.requiresCatalogV2).length, 148);
   const unplaced = ATLAS_REGIONS.flatMap(region => region.destinations).filter(map => Object.hasOwn(roster.destinations,map.id));
   assert.equal(unplaced.length, 21);
   assert.deepEqual(Object.keys(roster.destinations).sort(), unplaced.map(map => map.id).sort());

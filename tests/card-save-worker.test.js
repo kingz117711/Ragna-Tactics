@@ -50,7 +50,7 @@ function fixture(t,flags={},transport=worker){
   function get(slot,index,capable=false){
     return request('GET',(capable?protectedPath:'/saves/')+slot+'?checkpoint=1'+(capable?'&cardSaveProtocol='+CARD_SAVE_PROTOCOL:''),index);
   }
-  return {row,all,request,put,get,seedFuture};
+  return {row,all,request,put,get,seedFuture,env};
 }
 
 test('new Worker advertises both capabilities while preserving unmarked legacy behavior and explicit CAS with flag off',async t=>{
@@ -63,8 +63,9 @@ test('new Worker advertises both capabilities while preserving unmarked legacy b
   assert.equal((await f.request('GET','/auth/me')).json.cardSaveProtocol,undefined);
   const me=await f.request('GET','/auth/me?cardSaveProtocol=1');
   assert.equal((await f.request('GET','/auth/me?cardSaveProtocol=1',null)).status,401);
-  assert.equal((await f.request('GET','/auth/me?cardSaveProtocol=2')).json.cardSaveProtocol,undefined);
-  assert.equal((await f.request('GET','/health?cardSaveProtocol=2',null)).json.cardSaveProtocol,undefined);
+  assert.equal((await f.request('GET','/auth/me?cardSaveProtocol=2')).json.cardNewRewards,false);
+  assert.deepEqual((await f.request('GET','/health?cardSaveProtocol=2',null)).json,{ok:true,saveCheckpointProtocol:1,cardSaveProtocol:2,cardSaveRouteProtocol:2,cardNewRewards:false});
+  assert.equal((await f.request('GET','/health?cardSaveProtocol=3',null)).json.cardSaveProtocol,undefined);
   assert.equal(me.json.saveCheckpointProtocol,1);
   assert.equal(me.json.cardSaveProtocol,CARD_SAVE_PROTOCOL);
   assert.equal(me.json.cardSaveRouteProtocol,1);
@@ -239,4 +240,30 @@ test('exact pre-guard Worker treats protected reads and mutations as unknown rou
   assert.equal((await f.put(1,0,envelope(201,ranked()),{...guard,expectedCheckpoint:prior[2]})).status,404);
   assert.equal((await f.request('DELETE',protectedPath+'1',0,{...guard,expectedCheckpoint:prior[2]})).status,404);
   assert.deepEqual(snapshot(f.row()),prior);
+});
+
+test('catalog v2 is dormant by default, prevents old writes, and remains readable after switch-off',async t=>{
+  const f=fixture(t),v2='/save-protocol/v2/slots/1',v1=protectedPath+'1';
+  const save=envelope(150,{inventory:{cards:{drake:1}},collection:{cards:{drake:true}}});
+  const put=(state,checkpoint,index=0)=>f.request('PUT',v2,index,{envelope:state,cardSaveProtocol:2,expectedCheckpoint:checkpoint});
+  assert.equal((await put(save,null)).status,428);
+  assert.equal(f.all(),0);
+  f.env.CARD_CATALOG_REWARDS='1';
+  const first=await put(save,null);
+  assert.equal(first.status,200);
+  const original=snapshot(f.row());
+  assert.ok(f.row().envelope.startsWith('rt-card-v2:'));
+  assert.equal((await f.get(1,1)).status,428);
+  assert.equal((await f.get(1,1,true)).status,428);
+  assert.equal((await f.put(1,1,envelope(160),{expectedCheckpoint:first.json.checkpoint})).status,409);
+  assert.equal((await f.request('PUT',v1,1,{envelope:envelope(160),cardSaveProtocol:1,expectedCheckpoint:first.json.checkpoint})).status,428);
+  assert.equal((await f.request('DELETE',v1,1,{cardSaveProtocol:1,expectedCheckpoint:first.json.checkpoint})).status,428);
+  assert.deepEqual(snapshot(f.row()),original);
+  f.env.CARD_CATALOG_REWARDS='0';
+  const reread=await f.request('GET',v2+'?checkpoint=1&cardSaveProtocol=2');
+  assert.deepEqual(reread.json.envelope,save);
+  const [a,b]=await Promise.all([put(envelope(170),first.json.checkpoint),put(envelope(180),first.json.checkpoint,1)]);
+  assert.deepEqual([a.status,b.status].sort(),[200,409]);
+  assert.ok(f.row().envelope.startsWith('rt-card-v2:'));
+  assert.equal((await f.get(1,1,true)).status,428);
 });

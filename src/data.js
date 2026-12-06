@@ -1,3 +1,4 @@
+import {CATALOG_V2_MVP_CARDS} from './card-reward-activation.js';
 import {ordinaryCardDetail,normalIds} from './ordinary-card-effects.js';
 import {FIELD_MVP_ENCOUNTERS} from './field-mvp.js';
 import {CARD_PLAYSTYLES} from './card-playstyles.js';
@@ -552,6 +553,10 @@ export const CARDS = {
   peco: { name: 'Peco Peco Card', roId: 4031, art: '/assets/card-art/peco.png', icon: '/assets/card-art/card-icon.png', slotLabel: 'Armor', description: '+4 DEF', atk: 0, def: 4 },
 };
 Object.assign(CARDS, ROSTER.cards, FIELD_CARDS);
+for(const [id,[roId,name,slotLabel]] of Object.entries(CATALOG_V2_MVP_CARDS)){
+  CARDS[id]={name:name+' Card',roId,slotLabel,mvp:true,requiresCatalogV2:true,staged:true,atk:0,def:0,
+    art:'/assets/card-art/'+id+'.png',icon:'/assets/card-art/card-icon.png',description:'MVP card'};
+}
 for (const [id,signature] of Object.entries(CARD_SIGNATURES)) {
   CARDS[id] = {...CARDS[id], description:`${CARDS[id].description} · Signature: ${signature.description} (once per adventurer)`};
 }

@@ -9,7 +9,7 @@ import {encodeSave, decodeSave} from '../src/persistence.js';
 import {advance,command,createGame,createFieldMvpFixture,stats,tick,random} from '../src/sim.js';
 
 test('the eight existing MVP cards have distinct signatures and future rewards remain unavailable',()=>{
- const boss=Object.entries(CARD_PLAYSTYLES).filter(([,x])=>x.mvp);
+ const boss=Object.entries(CARD_PLAYSTYLES).filter(([id,x])=>x.mvp&&!CARDS[id]?.requiresCatalogV2);
  assert.equal(boss.length,8);
  const encounters=new Set([...Object.entries(MONSTERS).filter(([,m])=>m.mvp).map(([id])=>id), ...Object.values(FIELD_MVP_ENCOUNTERS).map(e=>e.kind)]);
  for(const id of encounters){
@@ -18,8 +18,8 @@ test('the eight existing MVP cards have distinct signatures and future rewards r
  }
  assert.equal(cardForMonster('eddgaBoss'),'eddga');
  for(const id of ['baphomet','drake','eremesMvp','gloomUnderNight','ifrit','thanatos']){
-   assert.equal(Object.hasOwn(CARDS,id),false,id);
-   assert.equal(Object.hasOwn(CARD_PLAYSTYLES,id),false,id);
+   assert.equal(CARDS[id]?.staged,true,id);
+   assert.equal(CARD_PLAYSTYLES[id]?.mvp,true,id);
    assert.equal(PLACED_CARDS.includes(id),false,id);
  }
  assert.equal(CARDS.eremes.roId,4360);
@@ -61,7 +61,7 @@ test('real manual casts use Pharaoh SP discount and Elder Willow raises mage dam
 });
 
 test('existing card IDs and native item IDs match the released registry exactly',()=>{
- const ids=Object.entries(CARDS).sort(([a],[b])=>a.localeCompare(b,'en')).map(([id,card])=>[id,card.roId]);
+ const ids=Object.entries(CARDS).filter(([,card])=>!card.requiresCatalogV2).sort(([a],[b])=>a.localeCompare(b,'en')).map(([id,card])=>[id,card.roId]);
  // Derived from the previous production registry, not from this candidate.
  const registry=createHash('sha256').update(JSON.stringify(ids)).digest('hex');
  assert.equal(registry,'6c9057fbfdb8a4cdf4481436bea7ec3ef780e055304f3b00b8fa6dae74f5707c');

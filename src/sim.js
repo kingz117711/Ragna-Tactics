@@ -1,3 +1,5 @@
+import {isNewCatalogCard} from './card-catalog-v2.js';
+import {catalogV2RewardsEnabled} from './card-reward-activation.js';
 import {trainingError,firstJobTrainingGate,autoSkillPlan,autoSkillEnabled} from './skill-training.js';
 import {canAcquireGear,bagPickupLimitReason,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import { previewAutoGear } from './auto-gear.js';
@@ -5,7 +7,7 @@ import { receiveFieldMaterial, sanitizedMaterialAutoSale } from './material-auto
 import { equippedGearIds, gearSaleLocked, quoteBulkGearSale, quoteAutoSaleDrop, sanitizedAutoSale, MAX_TRADE_BALANCE } from './trade-in.js';
 import {cleanEnum,ordinaryCardProfile,ownNormalCard,normalAttackFactor,normalIncomingFactor,normalSkillCastFactor,normalCritByRace,nativeCardStatus,normalKillSp,normalHealItemFactor,cardSkillId} from './ordinary-card-effects.js';
 import {MONSTER_CARD_TRAITS} from './card-monster-traits.js';
-import {cardBattleEffects,cardPhysicalEvasionFactor,cardSpCost,mvpGroundFactor} from './card-playstyles.js';
+import {cardBattleEffects,cardPhysicalEvasionFactor,cardSpCost,mvpGroundFactor,mvpCatalogDamageFactor} from './card-playstyles.js';
 import {applyAlbumCommand, characterAlbumBonuses, syncCardAlbum} from './card-album.js';
 import {approvedPronteraFx,PRONTERA_FX_WINDOW} from './prontera-fx-selections.js';
 import renewalFieldFx from './renewal-blender-fx-catalog.json' with {type:'json'};
@@ -233,6 +235,7 @@ export function stats(c) {
   const wornCardIds = wornCards(c);
   const bestStars=highestCardStars(c);
   const cardPlaystyles=cardBattleEffects(wornCardIds,bestStars);
+  const ifritLevel=Math.floor(c.jobLevel/10)*(cardPlaystyles.ifrit||0);
   const ordinary=ordinaryCardProfile(c), ob=ordinary.stats;
   const cardSignature = cardSignatureBonuses(wornCardIds.filter(id=>!ownNormalCard(id)), {ranged:isRangedAtk,bestStars});
   for(const [key,value] of Object.entries(ob))cardSignature[key]=(cardSignature[key]||0)+value;
@@ -270,7 +273,7 @@ export function stats(c) {
   const refined = gear.map(({instance}) => refineBonuses(instance));
   const cardBonus = key => gear.reduce((sum,{instance})=>
     sum + (instance.cards || []).reduce((value,id,index)=>value + (ownNormalCard(id)?0:scaledCardEffect(CARDS[id][key],instance.cardStars?.[index])),0),0);
-  const gearAtk = pet.atk + (combo.atk || 0) + cardBonus('atk') + cardSignature.atk
+  const gearAtk = pet.atk + (combo.atk || 0) + cardBonus('atk') + cardSignature.atk + ifritLevel
     + gear.reduce((sum,{slot,item,instance},i)=>{
       const raw=(item.atk||0)+refined[i].atk+(instance.affixes||[]).filter(a=>GEAR_AFFIXES[a.id]?.stat==='atk').reduce((n,a)=>n+a.value,0);
       return sum+(slot===OFFHAND_DAGGER_SLOT?Math.floor(raw*.5):raw);
@@ -286,12 +289,12 @@ export function stats(c) {
   const setBonus = key => sets.reduce((sum, set) => sum + (set.bonus[key] || 0), 0);
 
   // RO HIT / FLEE / Perfect Dodge / CRIT
-  const hitScore = 175 + c.level + roDex + Math.floor(roLuk / 3) + Math.round(passive.hit * 100) + cardSignature.hitScore + Math.round(100*(cardPlaystyles.phreeoni||0));
+  const hitScore = 175 + c.level + roDex + Math.floor(roLuk / 3) + Math.round(passive.hit * 100) + cardSignature.hitScore + ifritLevel + Math.round(100*(cardPlaystyles.phreeoni||0));
   const fleeScore = Math.round((100 + c.level + roAgi + Math.floor(roLuk / 5) + setBonus('flee') + Math.round(passive.flee * 100)) * (1 + setBonus('fleePct') / 100));
   const perfectDodge = 1 + Math.floor(roLuk / 10) + (ob.perfectDodge||0);
-  const hit = Math.max(0.65, Math.min(0.99, 0.94 + totalDex * 0.003 + totalLuk * 0.001 + (c.level - 1) * 0.0003 + passive.hit + cardSignature.hitChance));
-  const flee = Math.max(0.02, Math.min(0.65, (0.03 + totalAgi * 0.0045 + totalLuk * 0.001 + setBonus('flee') * 0.002 + passive.flee + (cardSignature.flee || 0)) * (1 + setBonus('fleePct') / 100)));
-  const crit = (totalLuk > 0 ? (1 + totalLuk * 0.3) / 100 : 0) + affix('crit') / 100 + passive.crit + setBonus('crit') / 100 + (cardSignature.crit || 0) + (onCooldown(c,CARD_GLORIA_TIMER) ? .06 : 0);
+  const hit = Math.max(0.65, Math.min(0.99, 0.94 + totalDex * 0.003 + totalLuk * 0.001 + (c.level - 1) * 0.0003 + passive.hit + cardSignature.hitChance + ifritLevel*.002 - (cardPlaystyles.baphomet?.05:0)));
+  const flee = Math.max(0.02, Math.min(0.65, (0.03 + totalAgi * 0.0045 + totalLuk * 0.001 + setBonus('flee') * 0.002 + passive.flee + (cardSignature.flee || 0) - (cardPlaystyles.thanatos?.06:0)) * (1 + setBonus('fleePct') / 100)));
+  const crit = (totalLuk > 0 ? (1 + totalLuk * 0.3) / 100 : 0) + affix('crit') / 100 + passive.crit + setBonus('crit') / 100 + (cardSignature.crit || 0) + ifritLevel/100 + (onCooldown(c,CARD_GLORIA_TIMER) ? .06 : 0);
 
   // RO Attack Speed (ASPD): 200 - interval * 50, capped at MAX_ASPD = 192 (0.16s / 6.25 hits/s).
   const baseAspd = 200 - job.interval * 50;
@@ -329,7 +332,7 @@ export function stats(c) {
 
   // RO Soft DEF + Hard DEF & Soft MDEF + Hard MDEF.
   const softDef = job.def + Math.floor((c.level - 1) / 3) + Math.floor(totalVit / 2) + passive.def;
-  const hardDef = item.def + (c.refine || 0) + gearDef + setBonus('def') + album.guard + (!ownNormalCard(c.card)?scaledCardEffect(CARDS[c.card]?.def,c.cardStars):0);
+  const hardDef = item.def + (c.refine || 0) + gearDef + setBonus('def') + album.guard - (cardPlaystyles.thanatos?30:0) + (!ownNormalCard(c.card)?scaledCardEffect(CARDS[c.card]?.def,c.cardStars):0);
   const def = Math.round((softDef + hardDef) * (1 + setBonus('defPct') / 100) * (unlimitFactor(c)>0?.7:1));
   const softMdef = totalInt + Math.floor(totalVit / 5) + Math.floor(totalDex / 5);
   const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef') + (cardSignature.mdef || 0) + album.guard;
@@ -2139,9 +2142,11 @@ function awardEncounterCard(s,m,{preserveLegacyDraw=false}={}) {
   if (!Object.hasOwn(CARDS,cardId)) return null;
   const card = CARDS[cardId], map = MAPS[m.mapId];
   const isDedicatedBoss = Boolean(map?.boss && m.kind === map.monster);
+  const newCatalog=isNewCatalogCard(cardId);
+  if(newCatalog&&(!catalogV2RewardsEnabled(s)||!(m.isFieldMvp||isDedicatedBoss)))return null;
   const roll = fieldCardDropRoll(s.seed,m.id);
   // Advance only the old legacy draw so non-card loot keeps its RNG stream.
-  if (preserveLegacyDraw && m.kind !== 'phreeoni' && cardId === m.kind && !Object.hasOwn(FIELD_CARDS,cardId)) random(s);
+  if (preserveLegacyDraw && !newCatalog && m.kind !== 'phreeoni' && cardId === m.kind && !Object.hasOwn(FIELD_CARDS,cardId)) random(s);
   if (roll >= encounterCardRate({isElite:m.isElite,isMiniBoss:m.isMiniBoss,isFieldMvp:m.isFieldMvp,isDedicatedBoss})) return null;
   s.inventory.cards[cardId] = (s.inventory.cards[cardId] || 0) + 1;
   discoverRecords(s,{card:cardId});
@@ -2444,8 +2449,9 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
     st.skillCritChance>0 && random(s)<st.skillCritChance;
   const traits=MONSTER_CARD_TRAITS[m.kind]||{};
   const attackType={...traits,magic:magicPower,element:AFFINITIES[m.kind]||traits.element||'neutral',boss:!!(m.isFieldMvp||MONSTERS[m.kind]?.mvp||(MAPS[m.mapId]?.boss&&MAPS[m.mapId].monster===m.kind)||m.isMiniBoss),ranged:st.isRangedAtk,skillId:options?.skillId};
-  const cardScale=options?.cardSecondary?1:normalAttackFactor(st.ordinary,attackType);
-  const output=value*(magicPower?st.magicDamageMultiplier:1)*(skillCrit?st.criticalHitMultiplier:1)*cardScale;
+  const cardScale=options?.cardSecondary?1:normalAttackFactor(st.ordinary,attackType)*mvpCatalogDamageFactor(st.cardPlaystyles,{magic:magicPower,targetElement:attackType.element,race:attackType.race});
+  const inversion=!magicPower&&!options?.cardSecondary&&!!st.cardPlaystyles.thanatos&&c.sp>=1;
+  const output=(value+(inversion?mob.def*.6*st.cardPlaystyles.thanatos:0))*(magicPower?st.magicDamageMultiplier:1)*(skillCrit?st.criticalHitMultiplier:1)*cardScale;
   const mitigated = Math.max(1, Math.round(output*(exposure?1.25:1)*(1+boost) - mob.def*(1-(options?.armorPierce||0))));
   const regular = options?.playerTempo !== false && ordinaryCombatTarget(m);
   const dealt = (regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated) * PLAYER_DAMAGE_SCALE;
@@ -2459,6 +2465,7 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
     effect(s, m.mapId, m.x, m.y, 'Shielded', 'danger');
     return false;
   }
+  if(inversion)c.sp-=1;
   recordContribution(m, c);
   m.hp -= dealt; effect(s, m.mapId, m.x, m.y, String(dealt), kind,null,{attackAudioActorId:c.id,...(skillCrit?{skillCrit:true}:{})});
   if (m.hp <= 0) {
@@ -2484,6 +2491,10 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
     applyCardOnHit(s,c,m,st.ordinary,'attack');
     if(m.hp>0&&st.ordinary.stats.followUpPct>0&&random(s)<Math.min(.25,st.ordinary.stats.followUpPct/100))
       damage(s,c,m,value*.55,attackRange,'skill-hit',{cardSecondary:true,skillCrit:false,magicPower:false});
+  }
+  if(st.cardPlaystyles.baphomet&&!options?.cardSecondary&&(kind==='hit'||kind==='critical')){
+    const nearby=s.maps[c.mapId].monsters.filter(v=>v!==m&&v.hp>0&&fieldMvpAllows(v,c)&&distance(m,v)<=2.1&&sameFloorRoom(c.mapId,m,v)&&clearFloorLine(c.mapId,m,v)).slice(0,3);
+    for(const v of nearby)damage(s,c,v,value*.30*st.cardPlaystyles.baphomet,2.1,'skill-hit',{origin:m,magicPower:false,skillCrit:false,cardSecondary:true});
   }
   return true;
 }
@@ -3848,7 +3859,7 @@ function tickMonster(s, map, m, dt) {
       const resistance=normalIncomingFactor(dst.ordinary,{...source,element:elem,beats:ELEMENTS[elem]?.beats,ranged:profile.ranged});
       const dodge=Math.max(0,(dst.ordinary.stats.perfectDodge||0)/100);
       if(dodge>0&&random(s)<Math.min(.2,dodge)){effect(s,target.mapId,target.x,target.y,'Perfect dodge!','status');m.stance='attack';m.attackFlash=.4;swing(m);return;}
-      const cloak=target.order==='move'&&!target.targetId?1-Math.min(.30,(dst.ordinary.stats.movingGuardPct||0)/100):1;
+      const cloak=target.order==='move'&&!target.targetId?1-Math.min(.30,Math.max((dst.ordinary.stats.movingGuardPct||0)/100,.25*(dst.cardPlaystyles.eremesMvp||0))):1;
       const autoGuard=dst.ordinary.stats.guardChance>0&&random(s)<Math.min(.25,dst.ordinary.stats.guardChance/100);
       const rawHit=Math.max(1,Math.round(monsterHitDamage(m,atk,dst.def,guard,curse)*resistance*cloak*(autoGuard ? .50 : 1)));
       const hit=absorbPraefatio(target,rawHit);
@@ -3868,11 +3879,15 @@ function tickMonster(s, map, m, dt) {
           const reflected=Math.floor(hit*.2*dst.cardPlaystyles.orcLordBoss);
           if(reflected>0){recordContribution(m,target);m.hp-=reflected;effect(s,m.mapId,m.x,m.y,String(reflected),'skill-hit');if(m.hp<=0)kill(s,m,target);}
         }
-        if(m.hp>0&&dst.cardPlaystyles.darkLord&&!onCooldown(target,CARD_PROC_TIMER)&&random(s)<.1*dst.cardPlaystyles.darkLord){
-          startCooldown(target,CARD_PROC_TIMER,8);
-          committedCast(s,target,'Meteor Storm','meteor',m);
-          const victims=map.monsters.filter(v=>v.hp>0&&fieldMvpAllows(v,target)&&distance(m,v)<=2.5&&sameFloorRoom(m.mapId,m,v)&&clearFloorLine(m.mapId,m,v)).slice(0,4);
-            for(const v of victims)damage(s,target,v,dst.matk*.75,2.5,'skill-hit',{origin:m,magicPower:true,cardSecondary:true,skillCrit:false});
+        if(m.hp>0&&!onCooldown(target,CARD_PROC_TIMER)){
+          const meteor=dst.cardPlaystyles.darkLord&&random(s)<.1*dst.cardPlaystyles.darkLord;
+          const earthquake=!meteor&&dst.cardPlaystyles.ifrit&&ordinaryCombatTarget(m)&&random(s)<.01*dst.cardPlaystyles.ifrit;
+          if(meteor||earthquake){
+            startCooldown(target,CARD_PROC_TIMER,8);
+            committedCast(s,target,meteor?'Meteor Storm':'Earthquake',meteor?'meteor':'quake',m);
+            const victims=map.monsters.filter(v=>v.hp>0&&fieldMvpAllows(v,target)&&distance(m,v)<=2.5&&sameFloorRoom(m.mapId,m,v)&&clearFloorLine(m.mapId,m,v)).slice(0,4);
+            for(const v of victims)damage(s,target,v,(meteor?dst.matk:dst.atk)*.75,2.5,'skill-hit',{origin:m,magicPower:!!meteor,cardSecondary:true,skillCrit:false});
+          }
         }
       }
     } else effect(s, target.mapId, target.x, target.y, 'Dodge!', 'status');

@@ -115,6 +115,17 @@
       "pngBytes": 59534
     },
     {
+      "id": "baphomet",
+      "roId": 4147,
+      "file": "baphomet.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B9%C3%99%C3%86%C3%B7%C2%B8%C3%9E%C3%86%C2%AE%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "바포메트카드.bmp",
+      "sourceSha256": "ac67556aa32ce3789f9b953f1ebf585789021fc9534bb0c8d7cfc25748067454",
+      "sourceBytes": 121076,
+      "pngSha256": "7f86950d3a6610867d924d00f7d8ea2da59720536ef64da82c7338cf9af6e385",
+      "pngBytes": 66576
+    },
+    {
       "id": "baphometJr",
       "roId": 4129,
       "file": "baphometJr.png",
@@ -379,6 +390,17 @@
       "pngBytes": 38495
     },
     {
+      "id": "drake",
+      "roId": 4137,
+      "file": "drake.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B5%C3%A5%C2%B7%C2%B9%C3%80%C3%8C%C3%85%C2%A9%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "드레이크카드.bmp",
+      "sourceSha256": "b52d47f64dd41a322cff8ad76fd21c750caaa5d4b52da50eaf8afe6d267e8f9e",
+      "sourceBytes": 121076,
+      "pngSha256": "3f8aa0ac723a036b5031997251a90b7c27925be545a7b575cd53063540c28064",
+      "pngBytes": 79263
+    },
+    {
       "id": "draugr",
       "roId": 4189,
       "file": "draugr.png",
@@ -456,6 +478,17 @@
       "pngBytes": 63265
     },
     {
+      "id": "eremesMvp",
+      "roId": 4359,
+      "file": "eremesMvp.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%BE%C3%AE%C2%BD%C3%98%C2%BD%C3%85%C3%85%C2%A9%C2%B7%C3%8E%C2%BD%C2%BA%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "어쌔신크로스카드.bmp",
+      "sourceSha256": "7f61823382cb88bed40cdf34b62775cb71a9b0def2fa38f15aa66b5026359b63",
+      "sourceBytes": 121080,
+      "pngSha256": "6c9bf7c92cc82a53ee58282be05c246b77eea5d581c38f9dd0b540032bd2509e",
+      "pngBytes": 74070
+    },
+    {
       "id": "evilDruid",
       "roId": 4141,
       "file": "evilDruid.png",
@@ -531,6 +564,17 @@
       "sourceBytes": 121076,
       "pngSha256": "8b153680a9d042caab9c957a79955562c5c527b1fd5f8108383e9c33a6de43e3",
       "pngBytes": 79285
+    },
+    {
+      "id": "gloomUnderNight",
+      "roId": 4408,
+      "file": "gloomUnderNight.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C2%B1%C3%9B%C2%B7%C3%AB%C2%BE%C3%B0%C2%B4%C3%B5%C2%B3%C2%AA%C3%80%C3%8C%C3%86%C2%AE%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "글룸언더나이트카드.bmp",
+      "sourceSha256": "8a454e20ee5ac622b8954f7676b1cdbafed76293989a9c7b499be4ab9c33fca4",
+      "sourceBytes": 121080,
+      "pngSha256": "80afaebf9c0127ccd23b4e6cee15b2caf887e8ed060fcf7314647811260e04e3",
+      "pngBytes": 66102
     },
     {
       "id": "goldenThiefBugBoss",
@@ -652,6 +696,17 @@
       "sourceBytes": 1654,
       "pngSha256": "d0926828af5e63de2fa797e45cb31a048d8f281711e911ffb07f4b6917b7ce4b",
       "pngBytes": 244
+    },
+    {
+      "id": "ifrit",
+      "roId": 4430,
+      "file": "ifrit.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%80%C3%8C%C3%87%C3%81%C2%B8%C2%AE%C3%86%C2%AE%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "이프리트카드.bmp",
+      "sourceSha256": "c0b62d6e8cc1a55fa98c03c58059b02a1cf805ee7dea029683fb0ed6e84c9998",
+      "sourceBytes": 121080,
+      "pngSha256": "339dc6f9846a79f4b35068b8e9468af77bb530977e63e9f2cdd7f588a0fa07ef",
+      "pngBytes": 74417
     },
     {
       "id": "isis",
@@ -1501,6 +1556,17 @@
       "pngBytes": 45177
     },
     {
+      "id": "thanatos",
+      "roId": 4399,
+      "file": "thanatos.png",
+      "source": "data/texture/%C3%80%C2%AF%C3%80%C3%BA%C3%80%C3%8E%C3%85%C3%8D%C3%86%C3%A4%C3%80%C3%8C%C2%BD%C2%BA/cardbmp/%C3%85%C2%B8%C2%B3%C2%AA%C3%85%C3%A4%C2%BD%C2%BA%C3%80%C3%87%C2%B1%C3%A2%C2%BE%C3%AF%C3%84%C2%AB%C2%B5%C3%A5.bmp",
+      "sourceKoreanName": "타나토스의기억카드.bmp",
+      "sourceSha256": "623eccfaaf51094ba2414cbae278739131d57d0b2181959852acb0a84cd797ca",
+      "sourceBytes": 121076,
+      "pngSha256": "35325c30bbe90cda6bfc6d0fca0aa7c6e55458868c4463389cb66657cf89e65e",
+      "pngBytes": 69380
+    },
+    {
       "id": "thiefBug",
       "roId": 4016,
       "file": "thiefBug.png",
@@ -1655,6 +1721,7 @@
     "aquaElemental": "/assets/card-art/aquaElemental.png",
     "arclouse": "/assets/card-art/arclouse.png",
     "banaspaty": "/assets/card-art/banaspaty.png",
+    "baphomet": "/assets/card-art/baphomet.png",
     "baphometJr": "/assets/card-art/baphometJr.png",
     "baronessRetribution": "/assets/card-art/baronessRetribution.png",
     "bigfoot": "/assets/card-art/bigfoot.png",
@@ -1679,6 +1746,7 @@
     "dokebi": "/assets/card-art/dokebi.png",
     "dolorThanatos": "/assets/card-art/dolorThanatos.png",
     "dragonFly": "/assets/card-art/dragonFly.png",
+    "drake": "/assets/card-art/drake.png",
     "draugr": "/assets/card-art/draugr.png",
     "drops": "/assets/card-art/drops.png",
     "eclipse": "/assets/card-art/eclipse.png",
@@ -1686,6 +1754,7 @@
     "egni": "/assets/card-art/egni.png",
     "elderWillow": "/assets/card-art/elderWillow.png",
     "eremes": "/assets/card-art/eremes.png",
+    "eremesMvp": "/assets/card-art/eremesMvp.png",
     "evilDruid": "/assets/card-art/evilDruid.png",
     "fabre": "/assets/card-art/fabre.png",
     "familiar": "/assets/card-art/familiar.png",
@@ -1693,6 +1762,7 @@
     "galapago": "/assets/card-art/galapago.png",
     "ghostring": "/assets/card-art/ghostring.png",
     "ghoul": "/assets/card-art/ghoul.png",
+    "gloomUnderNight": "/assets/card-art/gloomUnderNight.png",
     "goldenThiefBugBoss": "/assets/card-art/goldenThiefBugBoss.png",
     "grandPeco": "/assets/card-art/grandPeco.png",
     "harpy": "/assets/card-art/harpy.png",
@@ -1704,6 +1774,7 @@
     "howard": "/assets/card-art/howard.png",
     "iceTitan": "/assets/card-art/iceTitan.png",
     "icon": "/assets/card-art/card-icon.png",
+    "ifrit": "/assets/card-art/ifrit.png",
     "isis": "/assets/card-art/isis.png",
     "kapha": "/assets/card-art/kapha.png",
     "kasa": "/assets/card-art/kasa.png",
@@ -1781,6 +1852,7 @@
     "strouf": "/assets/card-art/strouf.png",
     "succubus": "/assets/card-art/succubus.png",
     "tarou": "/assets/card-art/tarou.png",
+    "thanatos": "/assets/card-art/thanatos.png",
     "thiefBug": "/assets/card-art/thiefBug.png",
     "tirfing": "/assets/card-art/tirfing.png",
     "vagabondWolf": "/assets/card-art/vagabondWolf.png",

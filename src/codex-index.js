@@ -47,7 +47,7 @@ const cardSource=id=>{
 const entries=[
   ...Object.entries(CARDS).map(([id,card])=>({id,group:'cards',name:card.name,kind:card.mvp?`MVP · ${CARD_PLAYSTYLES[id]?.role||'Card'}`:card.slotLabel||'Card',roId:card.roId,
     icon:card.art||card.icon,art:Boolean(card.art),detail:'0★ · '+rankedCardDescription(card,id,0),
-    source:cardSource(id),available:placedCards.has(id)})),
+    source:cardSource(id),catalogV2:card.requiresCatalogV2===true,available:placedCards.has(id)})),
   ...Object.entries(GEAR_ITEMS).map(([id,item])=>({id,group:'items',name:item.name,kind:item.kind||GEAR_SLOTS[item.slot]||'Equipment',
     icon:gearIconPath(item),detail:gearDescription(item),roId:item.roId,record:'items'})),
   ...Object.entries(ITEMS).map(([id,item])=>({id,group:'items',name:item.name,kind:item.type?item.type[0].toUpperCase()+item.type.slice(1):'Supply',
@@ -59,9 +59,9 @@ const entries=[
 ].sort((a,b)=>a.name.localeCompare(b.name)||a.kind.localeCompare(b.kind)||a.id.localeCompare(b.id));
 for(const entry of entries) entry.search=normalize([entry.name,entry.kind,entry.roId,entry.id,entry.source].filter(Boolean).join(' '));
 
-export function codexIndexPage(query='', group='all', page=0) {
+export function codexIndexPage(query='', group='all', page=0, {catalogV2=false,knownCards={}}={}) {
   const tokens=normalize(query).split(' ').filter(Boolean);
-  const matches=entries.filter(entry=>(group==='all'||entry.group===group)&&tokens.every(token=>entry.search.includes(token)));
+  const matches=entries.filter(entry=>(!entry.catalogV2||catalogV2||knownCards[entry.id]===true)&&(group==='all'||entry.group===group)&&tokens.every(token=>entry.search.includes(token)));
   const pages=Math.ceil(matches.length/pageSize);
   const current=Math.max(0,Math.min(pages-1,Math.floor(page)||0));
   return {entries:matches.slice(current*pageSize,(current+1)*pageSize),total:matches.length,page:current,pages};
@@ -69,7 +69,7 @@ export function codexIndexPage(query='', group='all', page=0) {
 
 const groups=[['all','All'],['items','Items'],['cards','Cards']];
 function indexResults(records, view) {
-  const result=codexIndexPage(view.query,view.group,view.page);
+  const result=codexIndexPage(view.query,view.group,view.page,{catalogV2:view.catalogV2===true,knownCards:records.cards});
   view.page=result.page;
   const tiles=result.entries.map(entry=>{
     const isCard=entry.group==='cards';
@@ -78,9 +78,9 @@ function indexResults(records, view) {
       <div class="codex-index-art">${entry.icon?`<img src="${esc(entry.icon)}" alt="" loading="lazy">`:'<span aria-hidden="true">◇</span>'}</div>
       <div class="codex-index-info"><small>${esc(entry.kind)}</small><strong>${esc(entry.name)}</strong>
         ${entry.detail?`<p>${esc(entry.detail)}</p>`:''}
-        ${entry.source?`<small>${esc(entry.source)}</small>`:''}
+        ${entry.source&&(!entry.catalogV2||view.catalogV2)?`<small>${esc(entry.source)}</small>`:''}
         ${!isCard&&entry.roId?`<small>Item ID ${esc(entry.roId)}</small>`:''}
-        ${isCard&&!entry.available?'<small>Not in the current field drop list.</small>':''}
+        ${isCard&&!entry.available&&!(entry.catalogV2&&view.catalogV2)?'<small>Not in the current field drop list.</small>':''}
         ${isCard||entry.record?`<span class="codex-index-status${known?' is-recorded':''}">${known?'Discovered':'Not discovered'}</span>`:''}</div></article>`;
   }).join('');
   return `<p class="codex-index-count" role="status">${result.total?`${result.page*pageSize+1}–${result.page*pageSize+result.entries.length} of ${result.total} entries`:'No entries match your search.'}</p>
