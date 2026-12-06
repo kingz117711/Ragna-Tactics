@@ -3830,10 +3830,14 @@ function offlineReport(report) {
   showModal('Welcome back, leader.', `<p>Your adventurers kept their assignments while you were away.${report.equipmentSkipped?` Skipped ${number(report.equipmentSkipped)} equipment drop${report.equipmentSkipped===1?'':'s'} because storage was full.`:''}${report.capped ? ' The four-hour limit was applied.' : ''} Boss expeditions require active play and returned to camp.</p><div class="report-stats"><div class="report-stat"><strong>${duration(report.seconds)}</strong><span>FARMING TIME</span></div><div class="report-stat"><strong>${number(report.kills)}</strong><span>ENEMIES DEFEATED</span></div><div class="report-stat"><strong>${number(report.zeny)}</strong><span>ZENY EARNED</span></div></div>${report.loot.length ? `<h3>Loot brought back</h3>${report.loot.map(drop => `<div class="inventory-row">${esc(drop.name)}<span>×${number(drop.count)}</span></div>`).join('')}` : ''}${report.characters.map(c => `<div class="inventory-row"><div>${esc(c.name)}<p>${c.levels ? `+${c.levels} Base levels · ` : ''}${c.jobLevels ? `+${c.jobLevels} Job levels · ` : ''}${Math.max(0,c.potions)} HP · ${Math.max(0,c.spPotions||0)} SP potions used</p></div><span>${c.status === 'down' ? 'Needs recovery' : c.status === 'camp' ? 'At camp' : 'On assignment'}</span></div>`).join('')}<div class="modal-footer"><button class="primary" id="continue-adventure">Continue adventure <span>↗</span></button></div>`, 'EXPEDITION REPORT');
   $('continue-adventure').onclick = closeModal;
 }
+// Keep a slow but working offline simulation eligible; bound only an active
+// return whose worker never answers (e.g. discarded while the tab was hidden).
+const ACTIVE_RETURN_TIMEOUT_MS = 120_000;
+const ACTIVE_RETURN_VEIL_DELAY_MS = 250;
 async function settle(elapsed, { activeTab = false } = {}) {
   if (elapsed < 2) return null;
   settling = true;
-  let worker;
+  let worker, responseDeadline;
   try {
     worker = new Worker('/src/offline-worker.js', { type: 'module' });
     const result = await new Promise((resolve, reject) => {
@@ -3841,13 +3845,14 @@ async function settle(elapsed, { activeTab = false } = {}) {
       worker.onmessage = ({ data }) => data.error ? unavailable() : resolve(data);
       worker.onerror = unavailable;
       worker.onmessageerror = unavailable;
+      if (activeTab) responseDeadline = setTimeout(unavailable, ACTIVE_RETURN_TIMEOUT_MS);
       worker.postMessage({ state, elapsed, mode: activeTab ? 'active-tab' : 'offline' });
     });
     state = result.state;
     if(result.bagPickupLimit==='bytes'||result.report?.bagPickupLimit==='bytes')refreshBagCapacity(state);
     if (!activeTab && elapsed >= 30) offlineReport(result.report);
     return result;
-  } finally { worker?.terminate(); settling = false; }
+  } finally { clearTimeout(responseDeadline); worker?.terminate(); settling = false; }
 }
 function markBackgroundCheckpoint(now) {
   if (hiddenAt !== null) return;
@@ -3856,6 +3861,7 @@ function markBackgroundCheckpoint(now) {
   persist();
 }
 function offerResumeRetry() {
+  $('background-progress')?.remove();
   const loading = $('loading');
   renderLoginLoading(loading, { phase:'Could not catch up. Your last saved checkpoint is unchanged.' });
   loading.setAttribute('aria-busy','false');
@@ -3896,7 +3902,7 @@ function revealBackgroundField() {
 async function resumeHiddenProgress() {
   if (!ready || !writable || document.hidden || resumeJob || resumeRetry || hiddenAt === null) return;
   resumeJob = true;
-  let appliedThrough = null, saved = false;
+  let appliedThrough = null, saved = false, veilTimer;
   try {
     // Snapshot each batch's end before posting it. A second hide/show while the
     // worker is running never clears this cursor or earns the same time twice.
@@ -3912,8 +3918,12 @@ async function resumeHiddenProgress() {
       const seconds = Math.min(elapsed,hiddenBudget);
       const hasBossExpedition = state.characters.some(c => MAPS[c.mapId]?.boss);
       $('save-status').textContent = 'Catching up on farming…';
-      showBackgroundProgress();
+      // Do not flash a full cover for normal quick returns. If a second
+      // visibility event arrives mid-settlement it may still reveal the veil.
+      clearTimeout(veilTimer);
+      veilTimer = setTimeout(showBackgroundProgress, ACTIVE_RETURN_VEIL_DELAY_MS);
       const result = await settle(seconds, { activeTab:true });
+      clearTimeout(veilTimer);
       resumeScenePending = true;
       if (hasBossExpedition) hiddenNotices.add('Boss expeditions returned to camp while the tab was hidden.');
       if (seconds < elapsed) hiddenNotices.add('Background catch-up reached the four-hour safety limit.');
@@ -3926,6 +3936,7 @@ async function resumeHiddenProgress() {
     // Keep the original pending cursor and retry that exact unpaid interval.
     resumeRetry = true;
   } finally {
+    clearTimeout(veilTimer);
     if (appliedThrough !== null && !saved) persist(appliedThrough);
     resumeJob = false;
     lastTime = performance.now(); accumulator = 0;
