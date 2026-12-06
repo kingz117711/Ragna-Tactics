@@ -71,6 +71,29 @@ export function attackRoute(body, stance, direction, kind, family = weaponFamily
   return 'attack' + direction;
 }
 
+// Pin both sources: the detached upper weapon islands are in only these atlas
+// versions. Shift both rectangles down equally, so the attached blade stays put.
+const GX_FEMALE_WEAPON_TRIMS = {
+  'weapon-4059-f-pairedDagger': {
+    meta: 'poses-1f122aeaffb1e2382bb7.json', image: 'atlas-83d0b81ccca34e684b41.png',
+    rows: {3:4,26:4},
+  },
+  'weapon-4059-f-katar': {
+    meta: 'poses-1522d2c0a0c02c252f6d.json', image: 'atlas-4875a23d80ff4bfa9ffc.png',
+    rows: {3:4,4:5,5:12,27:4,28:5,29:12},
+  },
+};
+function trimDetachedGxWeapon(key, record, poses) {
+  const trim = GX_FEMALE_WEAPON_TRIMS[key];
+  if (!trim || record.meta !== trim.meta || record.image !== trim.image) return poses;
+  return poses.map((pose,index) => {
+    const top = trim.rows[index], layer = pose[0];
+    if (!top || pose.length !== 1 || layer?.[7] !== 'weapon' || layer[3] <= top) return pose;
+    const [sx,sy,w,h,x,y,z,name] = layer;
+    return [[sx,sy+top,w,h-top,x,y+top,z,name]];
+  });
+}
+
 export class Sprites {
   constructor() { this.assets = new Map(); this.portraits = new Map(); this.heroFrames = new Map();
     this.attackLengths = new Map(); this.index = null; this.cosmeticLayers=new Map(); this.cosmeticLoads=new Map(); this.cosmeticMetadata=new Map(); this.cosmeticErrors=new Set(); this.expandedHairLoads=new Map(); this.expandedHairAtlases=new Map(); this.expandedHairErrors=new Set(); }
@@ -148,6 +171,7 @@ export class Sprites {
         this.weaponLoads.set(key, Promise.all([json('/assets/wardrobe/classes/' + record.meta),
           image('/assets/wardrobe/classes/' + record.image)]).then(([metadata, atlas]) => {
           if (metadata.layers) metadata.poses = metadata.poses.map(pose => pose.map(i => metadata.layers[i]));
+          metadata.poses = trimDetachedGxWeapon(key, record, metadata.poses);
           const asset = { metadata, atlas };
           this.assets.set(key, asset);
           return asset;

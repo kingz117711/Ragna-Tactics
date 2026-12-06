@@ -1659,6 +1659,18 @@
       }
     ]
   },
+  "metallic_sound": {
+    "skill": "WM_METALICSOUND",
+    "skillId": 2413,
+    "samples": [
+      {
+        "file": "metalic.wav",
+        "effectId": "ef_metalicsound",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
   "reverberation": {
     "skill": "WM_REVERBERATION",
     "skillId": 2414,
