@@ -862,8 +862,22 @@ const JOB_BUDGETS = {first:67400,expanded:67400,second:2510000,expandedSecond:25
 const JOB_REFERENCE_CAPS = {first:40,expanded:40,second:50,expandedSecond:50,transcendent:50,third:70,expandedThird:70};
 const jobWeight = level => Math.pow(level,1.5);
 const JOB_WEIGHT_SUMS = Object.fromEntries(Object.entries(JOB_REFERENCE_CAPS).map(([tier,cap])=>[tier,Array.from({length:cap-1},(_,i)=>jobWeight(i+1)).reduce((a,b)=>a+b,0)]));
-export function jobNeed(level, job = 'novice') {
+export function checkpointJobNeed(level, job = 'novice') {
   const tier=JOBS[job]?.tier || 'novice';
   if (!JOB_BUDGETS[tier]) return legacyJobNeed(level);
   return Math.max(1,Math.round(JOB_BUDGETS[tier]*jobWeight(level)/JOB_WEIGHT_SUMS[tier]));
+}
+
+// Trial first-job pacing, separate from Base EXP and from expanded or later job lines.
+const FIRST_JOB_40_TARGET=880000;
+const firstJobRamp=level=>Math.pow(Math.max(0,level-19)/20,1.8);
+const FIRST_JOB_OLD_TOTAL=Array.from({length:39},(_,i)=>checkpointJobNeed(i+1,'thief')).reduce((a,b)=>a+b,0);
+const FIRST_JOB_RAMP_SUM=Array.from({length:20},(_,i)=>firstJobRamp(i+20)).reduce((a,b)=>a+b,0);
+const FIRST_JOB_RAMP_GAIN=(FIRST_JOB_40_TARGET-FIRST_JOB_OLD_TOTAL)/FIRST_JOB_RAMP_SUM;
+const firstJobExtraTotal=level=>Math.round(FIRST_JOB_RAMP_GAIN*Array.from({length:Math.max(0,level-19)},(_,i)=>firstJobRamp(i+20)).reduce((a,b)=>a+b,0));
+const FIRST_JOB_ADDED_XP=Array.from({length:50},(_,i)=>firstJobExtraTotal(i+1)-firstJobExtraTotal(i));
+export function jobNeed(level, job='novice') {
+  if(JOBS[job]?.tier!=='first'||level<20)return checkpointJobNeed(level,job);
+  const l=Math.max(20,Math.min(50,Math.floor(level)));
+  return checkpointJobNeed(l,job)+FIRST_JOB_ADDED_XP[l-1];
 }

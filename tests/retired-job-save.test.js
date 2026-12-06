@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
-import {GEAR_ITEMS,JOBS,SKILLS,jobChoices,jobIsSelectable,skillPointsFor} from '../src/data.js';
+import {GEAR_ITEMS,JOBS,SKILLS,jobChoices,jobIsSelectable,skillPointsFor,jobNeed,checkpointJobNeed} from '../src/data.js';
 import {createGame,command} from '../src/sim.js';
 import {encodeSave,decodeSave,loadGame,SAVE_KEY,BACKUP_KEY} from '../src/persistence.js';
 
@@ -34,8 +34,13 @@ test('old checkpoints keep currencies, progression, party, skills and exact item
  const [a,b]=state.characters;
  assert.match(warning,/retired jobs/);
  assert.deepEqual([a.job,b.job],['acolyte','priest']);
- assert.deepEqual(state.characters.map(c=>[c.id,c.name,c.level,c.jobLevel,c.exp,c.jobExp,c.partyId]),
-  old.characters.map(c=>[c.id,c.name,c.level,c.jobLevel,c.exp,c.jobExp,c.partyId]));
+ assert.deepEqual(state.characters.map(c=>[c.id,c.name,c.level,c.jobLevel,c.exp,c.partyId]),
+  old.characters.map(c=>[c.id,c.name,c.level,c.jobLevel,c.exp,c.partyId]));
+ // Check the same share of the next level, not the raw XP units.
+ for(const c of state.characters){
+  const raw=before.state.characters.find(old=>old.id===c.id);
+  assert.ok(Math.abs(c.jobExp/jobNeed(c.jobLevel,c.job)-raw.jobExp/checkpointJobNeed(c.jobLevel,c.job))<1e-9);
+ }
  assert.equal(a.skills.first_aid,1);
  assert.equal(b.hp,0);assert.equal(b.status,'down');
  assert.ok(state.characters.every(c=>c.mapId===null&&c.cast===null&&c.activeSkill&&skillPointsFor(c)>0));
