@@ -5099,3 +5099,15 @@ button.atlas-map:hover { transform:translateY(-2px); background-color:var(--surf
   gap:0 12px;
   margin-block-start:6px;
 }
+
+/* Character Skills: keep page navigation and auto-training separate. */
+.workspace-skill-launchers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:0 0 8px}
+.workspace-skill-launchers>button,.skill-tools-actions>button{min-height:36px;padding:5px 8px;text-align:center;line-height:1.25}
+.skill-training-tools{display:grid;gap:7px;margin:0 0 9px;padding:8px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);background:var(--surface-inset);min-width:0}
+.skill-tools-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.skill-tools-head strong,.skill-tools-head small{display:block}
+.skill-tools-head small{color:var(--muted);margin-top:2px;line-height:1.35}
+.training-state{flex:none;background:var(--surface-card);color:var(--muted);border:1px solid var(--border-subtle);border-radius:var(--radius-pill);padding:2px 8px;font-size:11px}
+.training-state[data-enabled=true]{color:var(--accent);border-color:var(--border-accent)}
+.skill-tools-actions{display:flex;flex-wrap:wrap;gap:6px}.skill-tools-actions>button:first-child{flex:1 1 185px}
+.skill-row-actions .skill-level-button{min-width:36px;min-height:34px;justify-self:end}.skill-row-actions .skill-level-button:enabled{font-size:1.12rem}

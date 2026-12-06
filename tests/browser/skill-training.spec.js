@@ -12,21 +12,27 @@ for(const width of [1440,390])test('Preview, apply and toggle skill training in 
  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
  await page.locator('#roster [data-character="c1"]').first().click({button:'right'});
  await page.locator('[data-workspace-page="skills"]').click();
+ const launchers=page.getByRole('group',{name:'Skill views'});
+ const shortcuts=await launchers.getByRole('button',{name:'Edit shortcuts'}).boundingBox();
+ const sheet=await launchers.getByRole('button',{name:'Full skill sheet'}).boundingBox();
+ expect(shortcuts?.y).toEqual(sheet?.y);
+ expect(shortcuts?.x).toBeLessThan(sheet?.x ?? 0);
+ await expect(page.getByRole('button',{name:'Raise Basic Skill to level 1'})).toHaveText('+');
  const review=page.getByRole('button',{name:'Review Auto Skill Allocation'});
  const modal=page.locator('#modal');
  await review.click();
  await expect(modal).toContainText(width===390?'Use 8 of 8 available points':'Use 9 of 9 available points');
- await expect(modal).toContainText(width===390?'Basic Skill · Rank 0 → 8':'Basic Skill · Rank 0 → 9');
+ await expect(modal).toContainText(width===390?'Basic Skill · Lv. 0 → 8':'Basic Skill · Lv. 0 → 9');
  await modal.getByRole('button',{name:'Cancel',exact:true}).click();
- await expect(page.locator('.skill-row[data-skill="basic_skill"]')).toContainText('Rank 0/9');
+ await expect(page.locator('.skill-row[data-skill="basic_skill"]')).toContainText('Lv. 0/9');
  await review.click();await modal.getByRole('button',{name:'Apply once'}).click();
- await expect(page.locator('.skill-row[data-skill="basic_skill"]')).toContainText(width===390?'Rank 8/9':'Rank 9/9');
+ await expect(page.locator('.skill-row[data-skill="basic_skill"]')).toContainText(width===390?'Lv. 8/9':'Lv. 9/9');
  await review.click();
- await expect(modal).toContainText('No build skills can gain ranks');
+ await expect(modal).toContainText('No build skills can level up');
  await modal.getByRole('button',{name:'Enable ongoing training'}).click();
- await expect(page.getByRole('button',{name:'Turn automatic training off'})).toBeVisible();
- await page.getByRole('button',{name:'Turn automatic training off'}).click();
- await expect(page.getByText('Automatic training off. Separate from Auto-Cast.')).toBeVisible();
+ await expect(page.getByRole('button',{name:'Turn off',exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Turn off',exact:true}).click();
+ await expect(page.getByLabel('Automatic skill training').getByText('Off',{exact:true})).toBeVisible();
 });
 
 for (const width of [1440,390]) test('Filter skills by actual ancestor jobs at '+width, async ({page}) => {
@@ -48,7 +54,7 @@ for (const width of [1440,390]) test('Filter skills by actual ancestor jobs at '
  await expect(novice).toHaveAttribute('aria-pressed','true');
  await expect(novice).toBeFocused();
  await expect(page.locator('.skill-rows-list .skill-row')).toHaveCount(2);
- await expect(page.locator('.skill-rows-list [data-skill="basic_skill"]')).toContainText(/Rank \d\/9/);
+ await expect(page.locator('.skill-rows-list [data-skill="basic_skill"]')).toContainText(/Lv\. \d\/9/);
  await group.getByRole('button',{name:/^Rune Knight/}).click();
  await expect(page.locator('.skill-rows-list [data-skill="basic_skill"]')).toHaveCount(0);
  await expect(page.locator('.skill-rows-list .skill-row')).not.toHaveCount(0);

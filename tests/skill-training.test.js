@@ -94,5 +94,5 @@ test('Skills filter groups the existing catalogue by owning job and includes sha
   }
   const knight = createGame(89).characters[0];
   knight.job = 'knight';
-  assert.match(skillRow(knight,'basic_skill'), /Rank 0\/9/);
+  assert.match(skillRow(knight,'basic_skill'), /Lv. 0\/9/);
 });

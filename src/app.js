@@ -1861,11 +1861,13 @@ function roCastReadout(st) {
 let autoSkillReview=null;
 function autoSkillControls(c){
   const enabled=autoSkillEnabled(c);
-  return `<div class="workspace-skill-actions">
-    <button type="button" data-auto-skill-review ${c.status==='down'?'disabled':''}>Review Auto Skill Allocation</button>
-    ${enabled?'<button type="button" data-auto-skill-off>Turn automatic training off</button>':''}
-    <span class="tiny muted">Automatic training ${enabled?'on':'off'}. Separate from Auto-Cast.</span>
-  </div>`;
+  return `<section class="skill-training-tools" aria-label="Automatic skill training">
+    <div class="skill-tools-head"><div><strong>Auto Training</strong><small>Spends skill points for your build. Does not change Auto-Cast.</small></div><span class="training-state" data-enabled="${enabled}">${enabled?'On':'Off'}</span></div>
+    <div class="skill-tools-actions">
+      <button type="button" data-auto-skill-review ${c.status==='down'?'disabled':''}>Review Auto Skill Allocation</button>
+      ${enabled?'<button type="button" data-auto-skill-off>Turn off</button>':''}
+    </div>
+  </section>`;
 }
 function trainingAvailability(build){
   const upcoming=build.unavailable.filter(x=>x.stage),missing=build.unavailable.filter(x=>!x.stage);
@@ -1882,8 +1884,8 @@ function showAutoSkillReview(c){
   const source=modal.open&&modal.dataset.page==='skills'?'sheet':'workspace';
   showModal('Review skill allocation',`<p><strong>${esc(c.name)} · ${esc(plan.build.name)}</strong></p>
     <p>Use ${plan.steps.length} of ${plan.start} available points now; ${plan.remaining} remain. Listed prerequisites may be trained first. Nothing changes until you confirm.</p>
-    ${plan.rows.length?`<ul>${plan.rows.map(row=>`<li>${esc(row.name)} · Rank ${row.before} → ${row.after}${row.prerequisite?' (prerequisite)':''}</li>`).join('')}</ul>`:'<p>No build skills can gain ranks at this Job level.</p>'}
-    <p>Build goals: ${plan.build.goals.map(g=>esc(SKILLS[g.id].name)+' Rank '+g.rank).join(', ')}.</p>
+    ${plan.rows.length?`<ul>${plan.rows.map(row=>`<li>${esc(row.name)} · Lv. ${row.before} → ${row.after}${row.prerequisite?' (prerequisite)':''}</li>`).join('')}</ul>`:'<p>No build skills can level up at this Job level.</p>'}
+    <p>Build goals: ${plan.build.goals.map(g=>esc(SKILLS[g.id].name)+' Lv. '+g.rank).join(', ')}.</p>
     ${plan.build.optional.length?`<p>Optional, not auto-trained: ${plan.build.optional.map(o=>esc(o.name)).join(', ')}.</p>`:''}
     ${trainingAvailability(plan.build)}
     <p>Ongoing training spends future points on these goals as Job levels arrive, only for this build. Switching build or job turns it off.</p>
@@ -2149,8 +2151,10 @@ function workspaceSkills(c) {
       <label><input type="checkbox" data-workspace-skill-auto="${index}" ${slot?.auto ? 'checked' : ''} ${atCamp && slot ? '' : 'disabled'}> Auto-cast</label></div>`;
   }).join('')}</details>` : '';
   return `<div class="workspace-section workspace-skills-body">
-    <button type="button" class="workspace-manual-skills" data-workspace-detail="manual-hotbar">Edit manual skill shortcuts</button>
-    <div class="workspace-skill-actions"><button type="button" data-workspace-detail="skills">Open full skill sheet ↗</button></div>
+    <div class="workspace-skill-launchers" role="group" aria-label="Skill views">
+      <button type="button" data-workspace-detail="manual-hotbar">Edit shortcuts</button>
+      <button type="button" data-workspace-detail="skills">Full skill sheet</button>
+    </div>
     ${autoSkillControls(c)}
     ${comboPlanner(c, { targetSlot: selectedComboSlot, targetBuffSlot: selectedBuffSlot })}
     <div class="skill-cast-banner ${castInfo.instant ? 'is-instant' : ''}">
@@ -2158,7 +2162,7 @@ function workspaceSkills(c) {
         <strong>Cast Time · ${esc(castInfo.badge)}</strong>
         <small>${esc(castInfo.detail)}${active ? ` · Lead: ${esc(active.name)} (+${learnedSkillPower(c)} pwr)` : ''}</small>
       </div>
-      <span class="skill-pts-pill ${points > 0 ? 'has-pts' : ''}">${points} SPt free</span>
+      <span class="skill-pts-pill ${points > 0 ? 'has-pts' : ''}">${points} skill ${points === 1 ? 'point' : 'points'}</span>
     </div>
     <div class="skill-train-head">
       <h3>Train &amp; Slot · ${esc(JOBS[c.job].name)}</h3>
@@ -2166,7 +2170,7 @@ function workspaceSkills(c) {
         ${filter.options.map(({ id, name, rows }) => `<button type="button" class="skill-filter-pill ${filter.active.id === id ? 'is-on' : ''}" data-skill-filter="${esc(id)}" aria-pressed="${filter.active.id === id}">${esc(name)} <span>(${rows.length})</span></button>`).join('')}
       </div>
     </div>
-    <p class="skill-rank-note tiny muted">Skill rank is separate from Job Lv. Each rank costs one skill point.</p>
+    
     <div class="skill-rows-list">${training || '<p class="tiny muted">No skills are available on this job line.</p>'}</div>
     <details class="skill-tree-drawer">
       <summary>Class Dependency Tree &amp; Build Presets</summary>
