@@ -2418,11 +2418,11 @@ function renderWorkspace() {
   html('workspace-content',({overview:workspaceOverview,gear:workspaceGear,skills:workspaceSkills,stats:workspaceStats,jobs:workspaceJobs})[workspacePage](c));
 }
 function renderFieldConsole(c) {
-  const deployed = c?.mapId && c.hp > 0;
+  const deployed = Boolean(c?.mapId && c.hp > 0);
+  const onField = deployed && c.mapId === renderer.mapId;
   $('field-console').hidden = !deployed;
-  if (!deployed) return;
-  const onField = c.mapId === renderer.mapId;
   $('field-hotbar').hidden = !onField;
+  if (!deployed) return;
   if (!onField) {
     html('individual-orders',`<span><strong>${esc(c.name)}</strong><small>${worldActivity(c)}</small></span><button data-world-character="${c.id}">Locate in ${MAPS[c.mapId].name} ↗</button>`);
     return;
