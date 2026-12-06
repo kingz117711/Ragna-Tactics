@@ -1,4 +1,3 @@
-import {COSTUME_COLLECTION,costumeReference,costumeSlotText} from './costume-collection.js';
 import {wardrobeTile,hairSwatch,outfitSwatch,wireWardrobeTiles} from './wardrobe-picker.js';
 import {hairStylesFor,hairDyesFor,ORIGINAL_HAIR,FREE_ACCESSORIES,accessoryAppearance,accessoryLayerIds,hairAppearance,hairLayerId,supportsWardrobe,supportsWardrobeAccessories} from './wardrobe.js';
 import {OUTFIT_DYES,outfitDye,supportsOutfitDye,loadOutfitDyes} from './outfit-dyes.js';
@@ -25,7 +24,7 @@ export function wardrobeMarkup(characters) {
   '</fieldset><fieldset data-look-accessories><legend>Accessories <small>Free</small></legend>'+
   '<div class="wardrobe-slot-tabs" role="group" aria-label="Accessory slot">'+Object.keys(FREE_ACCESSORIES).map(slot=>'<button type="button" data-wardrobe-slot="'+slot+'" aria-pressed="'+(slot==='Head')+'">'+slot+'</button>').join('')+'</div>'+
   Object.entries(FREE_ACCESSORIES).map(([slot,items])=>'<select hidden data-look-piece="'+slot+'" aria-label="'+slot+' accessory">'+opts(['none',...Object.keys(items)],key=>items[key]??'None')+'</select>').join('')+
-  '<div class="wardrobe-picker-label"><output data-picker-piece-name></output></div><div class="wardrobe-grid" data-piece-grid></div><a data-piece-reference hidden target="_blank" rel="noopener noreferrer">View original preview</a>'+
+  '<div class="wardrobe-picker-label"><output data-picker-piece-name></output></div><div class="wardrobe-grid" data-piece-grid></div>'+
   '</fieldset><p data-look-status class="wardrobe-note" role="status"></p><button type="button" data-look-retry hidden>Retry preview</button>'+
   '<div class="wardrobe-actions"><button type="button" data-look-reset>Reset preview</button><button type="button" class="primary" data-look-apply>Apply look</button></div></div></div></div>';
 }
@@ -44,20 +43,17 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
    return {...hair(),...(supportsWardrobeAccessories(job)?{accessories:choices()}:{}),
      ...(supportsOutfitDye(job)?{outfitDye:Number(outfit.value)}:{})};
  };
- let activeSlot='Head', referencePick=null;
+ let activeSlot='Head';
  let chooseHair=()=>{},chooseDye=()=>{},chooseOutfit=()=>{},choosePiece=()=>{};
  const labelFor=select=>select.selectedOptions[0]?.textContent??'';
  const fields=()=>pieces.find(piece=>piece.dataset.lookPiece===activeSlot);
  const optionRows=select=>[...select.options].filter(o=>!o.hidden).map(o=>({value:o.value,label:o.textContent}));
  function syncPicker(){
-  chooseHair(style.value);chooseDye(dye.value);chooseOutfit(outfit.value);choosePiece(referencePick?'ref-'+referencePick.id:fields().value);
+  chooseHair(style.value);chooseDye(dye.value);chooseOutfit(outfit.value);choosePiece(fields().value);
   get('[data-picker-style-name]').textContent=labelFor(style);
   get('[data-picker-dye-name]').textContent=labelFor(dye);
   get('[data-picker-outfit-name]').textContent=labelFor(outfit);
-  const reference=get('[data-piece-reference]');
-  get('[data-picker-piece-name]').textContent=referencePick?referencePick.name+' · '+costumeSlotText(referencePick)+' · Preview only':labelFor(fields());
-  reference.hidden=!referencePick;
-  if(referencePick)reference.href=costumeReference(referencePick,nativeFor(c.job),c.sex);else reference.removeAttribute('href');
+  get('[data-picker-piece-name]').textContent=labelFor(fields());
   refreshButton();
  }
  function initHair(){
@@ -68,23 +64,19 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
  }
  function initPieces(){
   const field=fields();
-  const picks=COSTUME_COLLECTION.filter(row=>row.slots.includes(activeSlot)&&!Object.hasOwn(FREE_ACCESSORIES[activeSlot],row.equippedKey??''));
   const rows=optionRows(field).map(o=>({...o,tile:wardrobeTile('piece-'+o.value+'-'+c.sex),empty:o.value==='none'}));
-  rows.push(...picks.map(c=>({value:'ref-'+c.id,label:c.name+' · Preview only',reference:'https://www.divine-pride.net/img/items/collection/dpRO/'+c.id,pending:true})));
   choosePiece=wireWardrobeTiles(get('[data-piece-grid]'),rows,{selected:field.value,legend:activeSlot+' accessories',onPick:value=>{
-    referencePick=picks.find(row=>'ref-'+row.id===value)??null;
-    if(referencePick){syncPicker();return;}
     if(field.value!==value){field.value=value;field.onchange();}else syncPicker();
   }});
  }
  const tabButtons=[...root.querySelectorAll('[data-wardrobe-slot]')];
  for(const button of tabButtons)button.onclick=()=>{
-  activeSlot=button.dataset.wardrobeSlot;referencePick=null;
+  activeSlot=button.dataset.wardrobeSlot;
   for(const tab of tabButtons)tab.setAttribute('aria-pressed',String(tab===button));
   initPieces();syncPicker();
  };
  chooseOutfit=wireWardrobeTiles(get('[data-outfit-grid]'),optionRows(outfit).map(o=>({...o,colour:outfitSwatch(Number(o.value))})),{selected:outfit.value,legend:'Outfit dye',onPick:value=>{if(outfit.value!==value){outfit.value=value;outfit.onchange();}}});
- const readyToApply=()=>supported&&!referencePick&&layers&&c.hp>0;
+ const readyToApply=()=>supported&&layers&&c.hp>0;
  function refreshButton(){apply.disabled=!readyToApply();}
  async function load() {
   const seq=++sequence;
@@ -138,7 +130,7 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
   get('[data-look-fields]').disabled=!supported;
   get('[data-look-accessories]').disabled=!supportsWardrobeAccessories(nativeFor(c.job));
   get('[data-look-name]').textContent=c.name+' / '+jobName(c.job);
-  referencePick=null;initHair();initDyes();initPieces();syncPicker();dirty=true;void load();
+  initHair();initDyes();initPieces();syncPicker();dirty=true;void load();
  }
  roster.value=characters.some(x=>x.id===preferred)?preferred:characters[0]?.id;
  roster.onchange=selectCharacter;
@@ -150,7 +142,6 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
  get('[data-pose]').onchange=e=>{stance=e.target.value;time=performance.now();dirty=true;};
  get('[data-look-reset]').onclick=()=>{
   style.value=ORIGINAL_HAIR.hairStyle;refreshHairDyes(ORIGINAL_HAIR.hairDye);outfit.value='0';
-  referencePick=null;
   for(const select of pieces)select.value='none';
   initDyes();syncPicker();void load();
  };
