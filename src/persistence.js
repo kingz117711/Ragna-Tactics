@@ -1,3 +1,4 @@
+import {CARRY_LIMIT,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,POTION_IDS,carriedCount} from './travel-supplies.js';
 import {autoSkillEnabled} from './skill-training.js';
 import {encodeSaveEnvelope} from './save-envelope.js';
 import {sanitizedMaterialAutoSale} from './material-auto-sell.js';
@@ -309,6 +310,9 @@ export function validateState(s) {
     valid(c.targetId === null || /^m\d+$/.test(c.targetId));
     valid(['idle', 'walk', 'attack'].includes(c.stance) && Number.isInteger(c.direction) && finite(c.direction, 0, 7));
     for (const key of ['exp', 'jobExp', 'hp', 'sp', 'cooldown', 'attackTimer', 'attackFlash', 'potions', 'kills', 'earned']) valid(finite(c[key]));
+    if (c.basicCadenceTargetId !== undefined &&
+      (!c.mapId || c.hp <= 0 || !(c.attackTimer > 0) || typeof c.basicCadenceTargetId !== 'string' ||
+        !/^m\d+$/.test(c.basicCadenceTargetId))) delete c.basicCadenceTargetId;
     if (migrateProgression) {
       c.exp = Math.min(1, c.exp / legacyBaseNeed(c.level)) * baseNeed(c.level);
       c.jobExp = Math.min(1, c.jobExp / legacyJobNeed(c.jobLevel)) * jobNeed(c.jobLevel, c.job);
@@ -321,6 +325,20 @@ export function validateState(s) {
       valid(c.attributes && typeof c.attributes === 'object' && !Array.isArray(c.attributes));
       for (const [id, count] of Object.entries(c.attributes)) valid(own(ATTRIBUTES,id) && Number.isInteger(count) && finite(count,0,ATTRIBUTE_CAP));
       valid(availablePoints(c) >= 0);
+    }
+    if(c.supplies!==undefined) {
+      valid(c.supplies&&typeof c.supplies==='object'&&!Array.isArray(c.supplies));
+      for(const [item,count] of Object.entries(c.supplies))valid(item!=='red_potion'&&POTION_IDS.includes(item)&&Number.isSafeInteger(count)&&finite(count,1,CARRY_LIMIT));
+      // Legacy GM/old saves could exceed 100 Reds; preserve them, but no new
+      // supplies can be loaded until that existing quantity is brought below 100.
+      valid(carriedCount(c)<=Math.max(CARRY_LIMIT,c.potions));
+    }
+    if(c.supplyBuffs!==undefined) {
+      valid(c.supplyBuffs&&typeof c.supplyBuffs==='object'&&!Array.isArray(c.supplyBuffs));
+      for(const [effect,buff] of Object.entries(c.supplyBuffs)) {
+        const product=Object.hasOwn(SUPPLY_CATALOG,buff?.item)?SUPPLY_CATALOG[buff.item]:null;
+        valid(product?.seconds&&product.effect===effect&&finite(buff.remaining,0,product.seconds));
+      }
     }
     const maxSt = stats(c);
     valid(c.hp <= Math.max(30000, maxSt.hp * 2) && c.sp <= Math.max(12000, maxSt.sp * 2) && c.potions <= 1000);
@@ -488,6 +506,11 @@ export function validateState(s) {
   valid(s.inventory.items&&typeof s.inventory.items==='object'&&!Array.isArray(s.inventory.items));
   for(const id of Object.keys(ITEMS))s.inventory.items[id]??=0;
   for(const [id,count] of Object.entries(s.inventory.items))valid(own(ITEMS,id)&&Number.isSafeInteger(count)&&finite(count,0,10000));
+  if(s.inventory.supplyStock!==undefined) {
+    const stock=s.inventory.supplyStock;
+    valid(stock&&typeof stock==='object'&&!Array.isArray(stock));
+    for(const [id,count] of Object.entries(stock))valid(own(SUPPLY_CATALOG,id)&&!SUPPLY_CATALOG[id].roId&&Number.isSafeInteger(count)&&finite(count,1,SUPPLY_STOCK_LIMIT));
+  }
   if(s.inventory.gear===undefined)s.inventory.gear={};
   valid(s.inventory.gear&&typeof s.inventory.gear==='object'&&!Array.isArray(s.inventory.gear));
   for(const [id,count] of Object.entries(s.inventory.gear))valid(own(GEAR_ITEMS,id)&&Number.isSafeInteger(count)&&finite(count,0,10000));
@@ -583,7 +606,7 @@ export function validateState(s) {
     const jobBefore = starters.length === 2 && starters.every(c => c.job !== 'novice');
     const partyBefore = s.parties.some(p => {
       const members = s.characters.filter(c => c.partyId === p.id);
-      return members.length >= 2 && members.every(c => c.potions >= 5);
+      return members.length >= 2 && members.every(c => carriedCount(c,'hp') >= 5);
     });
     let step = Number(deployedBefore);
     if (step >= 1 && readyBefore) step = 2;

@@ -195,3 +195,21 @@
   .tavern-roster-controls p { grid-column:1/-1; }
   .tavern-roster-controls label strong { font-size:13px; }
 }
+
+/* Shared supply counter and per-adventurer carry. */
+.provision-row { display:grid; grid-template-columns:24px minmax(0,1fr) auto; align-items:center; gap:.5rem; padding:.55rem 0; border-bottom:1px solid var(--line,rgba(180,200,220,.18)); }
+.provision-row:last-child { border-bottom:0; }
+.provision-row strong,.provision-row small { display:block; }
+.provision-row small { margin-top:.18rem; }
+.provision-row .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+.provision-actions { display:flex; align-items:center; gap:.25rem; justify-content:flex-end; flex-wrap:wrap; }
+.provision-actions input { width:4rem; min-width:0; }
+.provision-travel-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr)); gap:0 1rem; }
+.provision-stock .provision-row { grid-template-columns:24px minmax(0,1fr); }
+.provision-stock .provision-actions { grid-column:2; justify-content:flex-start; }
+.provision-orange { color:#ee9d57; } .provision-white { color:#d9e8f1; } .provision-cyan { color:#6dcde4; }
+.provision-violet { color:#b299f3; } .provision-red { color:#f08383; } .provision-blue { color:#86a4f3; }
+@media (max-width:600px) {
+  .provision-row { grid-template-columns:24px minmax(0,1fr); }
+  .provision-row > :last-child:not(:nth-child(2)) { grid-column:2; justify-self:start; }
+}
