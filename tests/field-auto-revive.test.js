@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame, command, tick, stats, settleOffline, fieldReviveStatus, FIELD_AUTO_REVIVE_DELAY, MANUAL_REVIVE_HP_FRACTION} from '../src/sim.js';
-import {EQUIPMENT_COUNT_LIMIT,bagPauseReason} from '../src/bag-budget.js';
+import {EQUIPMENT_COUNT_LIMIT,bagPickupLimitReason} from '../src/bag-budget.js';
 import {encodeSave, decodeSave} from '../src/persistence.js';
 
 function setup() {
@@ -15,10 +15,13 @@ function setup() {
 
 test('the same free field revival restores exactly at ten minutes and clears the timer', () => {
   const {s,c,ally}=setup(),pos=[c.x,c.y],inventory=structuredClone(s.inventory),hp=Math.ceil(stats(c).hp*MANUAL_REVIVE_HP_FRACTION);
+  for(const unit of [c,ally]) Object.assign(unit,{x:12,y:13,home:{x:12,y:13},farmCenter:{x:12,y:13},farmRadius:6});
   assert.equal(FIELD_AUTO_REVIVE_DELAY,600);
   assert.deepEqual(fieldReviveStatus(s,c),{manualSeconds:0,autoSeconds:600});
   assert.equal(command(s,{type:'revive',ids:[ally.id]}),null);
   assert.equal(ally.hp,hp);
+  assert.deepEqual([ally.x,ally.y],pos);
+  assert.equal(ally.farmCenter,undefined);
   assert.equal(c.hp,0);
   assert.equal(ally.autoReviveAt,undefined);
   const due=c.autoReviveAt;
@@ -28,6 +31,7 @@ test('the same free field revival restores exactly at ten minutes and clears the
   tick(s,.1);
   assert.equal(c.hp,hp);
   assert.deepEqual([c.x,c.y],pos);
+  assert.equal(c.farmCenter,undefined);
   assert.equal(c.autoReviveAt,undefined);
   assert.deepEqual(s.inventory,inventory);
   assert.equal(s.effects.filter(e=>e.text==='Auto-revived!').length,1);
@@ -39,12 +43,14 @@ test('the same free field revival restores exactly at ten minutes and clears the
 test('Resurrection clears the deadline immediately, including the same-tick path', () => {
   const {s,c,ally}=setup();
   assert.equal(command(s,{type:'revive',ids:[ally.id]}),null);
+  const corpse={x:c.x+3,y:c.y}; Object.assign(c,corpse);
   Object.assign(ally,{job:'priest',jobLevel:10,skills:{heal:1,resurrection:1},activeSkill:'resurrection',activeSkills:['resurrection'],
     x:c.x,y:c.y,sp:200});
   const due=c.autoReviveAt;
   assert.equal(command(s,{type:'party',ids:[ally.id,c.id]}),null);
   assert.equal(command(s,{type:'skill',ids:[ally.id]}),null);
   assert.equal(c.autoReviveAt,undefined);
+  assert.deepEqual({x:c.x,y:c.y},corpse);
   c.hp=0;s.time=due;tick(s);
   assert.equal(c.hp,0);
   assert.ok(c.autoReviveAt>=due+600);
@@ -79,20 +85,17 @@ test('an MVP cooldown is respected by both revival routes', () => {
   assert.equal(c.hp,Math.ceil(stats(c).hp*MANUAL_REVIVE_HP_FRACTION));
 });
 
-test('storage pause allows online revival but not offline clock, combat, or rewards', () => {
+test('full gear bag does not stop the offline revive clock', () => {
   const {s,c}=setup(),savedMonster=createGame(2).maps.meadow.monsters[0];
   s.maps.meadow.monsters=[savedMonster];
   s.inventory.gearItems=Array.from({length:EQUIPMENT_COUNT_LIMIT},(_,i)=>({uid:`full-${i}`,itemId:'knife',refine:0,affixes:[]}));
   s.inventory.gear={knife:EQUIPMENT_COUNT_LIMIT};
-  assert.equal(bagPauseReason(s),'count');
-  const before=s.time,due=c.autoReviveAt,monsters=structuredClone(s.maps.meadow.monsters),inventory=structuredClone(s.inventory);
-  const report=settleOffline(s,700);
-  assert.equal(report.seconds,0);assert.equal(report.bagPaused,'count');
-  assert.equal(s.time,before);assert.equal(c.hp,0);
-  assert.equal(fieldReviveStatus(s,c).autoSeconds,600);
-  s.time=due-.1;tick(s,.1);
-  assert.equal(c.hp,Math.ceil(stats(c).hp*MANUAL_REVIVE_HP_FRACTION));
-  assert.equal(bagPauseReason(s),'count');
-  assert.deepEqual(s.maps.meadow.monsters,monsters);
-  assert.deepEqual(s.inventory,inventory);
+  const gear=structuredClone(s.inventory.gearItems);
+  assert.equal(bagPickupLimitReason(s),'count');
+  const due=c.autoReviveAt;
+  s.time=due-1;
+  const report=settleOffline(s,1.2);
+  assert.equal(report.seconds,1.2);assert.equal(report.bagPickupLimit,'count');
+  assert.ok(c.hp>0);
+  assert.deepEqual(s.inventory.gearItems,gear);
 });

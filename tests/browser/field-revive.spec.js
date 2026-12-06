@@ -18,11 +18,13 @@ for(const width of [1440,390])test('Revive now is reachable from the battlefield
   await expect(row).toContainText('Defeated');
   const revive=row.getByRole('button',{name:`Revive ${c.name} now`});
   await expect(revive).toBeInViewport();
+  await expect(revive).toHaveAttribute('title','Revive at the map entrance');
   await expect(row.locator('[data-roster-revive-timer]')).toContainText(/Auto-revive in (10:00|9:[0-5][0-9])/);
   if(width===1440){await revive.focus(); await revive.press('Enter');}
   else {await revive.click();}
   await expect(revive).toBeHidden();
   await expect(row).not.toContainText('Defeated');
+  await expect(page.getByText('Revived at the map entrance.',{exact:true})).toBeVisible();
   await expect(page.locator(`[data-roster-row="${ally.id}"]`)).toContainText('Defeated');
   if(width===1440) await expect(row.locator('.character-card')).toBeFocused();
 });

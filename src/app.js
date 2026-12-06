@@ -1,5 +1,5 @@
 import {autoSkillPlan,autoSkillEnabled,buildTrainingTargets} from './skill-training.js';
-import {bagPauseReason,ownedEquipmentCount,EQUIPMENT_COUNT_LIMIT,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
+import {bagPickupLimitReason,ownedEquipmentCount,EQUIPMENT_COUNT_LIMIT,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import {rankedCardDescription} from './card-description.js';
 import {CARD_SAVE_PROTOCOL,hasProtectedCardProgress,isCardSaveMutation} from './card-save-protocol.js';
 import {cardCloudOptions,effectiveCardSaveKeys,protectedCardSaveKeys,writerSaveKey,isProtectedCardSave,seedCardSave,supportsCardSave,cardMutationDigest,cardMutationMetaKey,resolveCardMutationIntent} from './card-save-namespace.js';
@@ -23,7 +23,7 @@ import { collectGearWorkbench, gearCopyCount, GEAR_GROUPS_PER_PAGE, GEAR_ROLLS_P
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
-import { fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
+import { fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
@@ -951,14 +951,14 @@ function setSelection(id, multiple = false) {
   inspectorKey = ''; renderUI(); renderWorkspace();
 }
 function renderBagCapacity() {
-  const reason=bagPauseReason(state);
+  const reason=bagPickupLimitReason(state);
   let notice=$('bag-capacity-notice');
   if(!reason){notice?.remove();return;}
   if(notice)return;
   notice=document.createElement('section');
   notice.id='bag-capacity-notice';notice.className='bag-capacity-notice';
   const info=document.createElement('span');info.setAttribute('role','status');
-  info.textContent='Equipment storage full. Farming paused; no gear was discarded.';
+  info.textContent='Equipment storage full. Farming continues, but new equipment won’t be picked up.';
   const link=document.createElement('button');link.type='button';link.textContent='Trade-in desk';
   link.onclick=()=>{merchantMode='sell';shop();};
   notice.append(info,link);
@@ -968,6 +968,7 @@ function renderUI() {
   renderChat();
   if (!state || !renderer) return;
   renderBagCapacity();
+  if (!$('auto-popover').hidden) syncAutoBattleControls();
   const mapId = renderer.mapId, map = MAPS[mapId], units = selectedCharacters();
   const contracts = state.bounties || [];
   const ready = contracts.filter(c => c.kills >= bountyGoal(c)).length;
@@ -1020,7 +1021,7 @@ function renderUI() {
     const revive = fieldReviveStatus(state,c);
     const seconds = revive?.autoSeconds ?? 0;
     const countdown = `Auto-revive in ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
-    return `<div class="roster-row" data-roster-row="${c.id}"><button class="character-card ${selected.has(c.id) ? 'selected' : ''} ${c.status === 'down' ? 'defeated' : c.hp / st.hp <= 0.3 ? 'low-health' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" aria-label="${esc(c.name)}, ${JOBS[c.job].name}, level ${c.level}, ${mapName}"><div class="portrait"><img src="${sprites.portrait(c)}" alt="" draggable="false"></div><div><div class="character-name">${esc(c.name)}<span>Lv. ${c.level}</span></div><div class="character-job">${JOBS[c.job].name} · Job ${c.jobLevel}${c.partyId ? ' · Linked' : ''}</div><div class="hp-track" title="HP ${Math.ceil(c.hp)} / ${st.hp}"><i style="width:${Math.max(0, Math.min(100, c.hp / st.hp * 100))}%"></i></div><div class="exp-track" title="Base EXP ${number(c.exp)} / ${baseNeed(c.level)}"><i style="width:${expPct}%"></i></div><div class="character-location"><span>${mapName}</span><span class="status ${c.status === 'down' ? 'status-danger' : c.hp / st.hp <= 0.3 ? 'status-warning' : ''}">${c.status === 'camp' ? 'Resting' : c.status === 'down' ? 'Defeated' : c.status[0].toUpperCase() + c.status.slice(1)}</span></div></div></button><button type="button" class="card-sheet-trigger" data-open-sheet="${c.id}" aria-label="Open ${esc(c.name)} character sheet" title="Open character sheet"${c.hp <= 0 ? ' hidden' : ''}>Sheet</button><div class="roster-recovery"${revive ? '' : ' hidden'}><button type="button" data-roster-revive="${c.id}" aria-label="Revive ${esc(c.name)} now"${revive?.manualSeconds ? ' disabled' : ''}>Revive now</button><small data-roster-revive-timer>${revive?.manualSeconds ? `MVP cooldown ${revive.manualSeconds}s · ` : ''}${countdown}</small></div></div>`;
+    return `<div class="roster-row" data-roster-row="${c.id}"><button class="character-card ${selected.has(c.id) ? 'selected' : ''} ${c.status === 'down' ? 'defeated' : c.hp / st.hp <= 0.3 ? 'low-health' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" aria-label="${esc(c.name)}, ${JOBS[c.job].name}, level ${c.level}, ${mapName}"><div class="portrait"><img src="${sprites.portrait(c)}" alt="" draggable="false"></div><div><div class="character-name">${esc(c.name)}<span>Lv. ${c.level}</span></div><div class="character-job">${JOBS[c.job].name} · Job ${c.jobLevel}${c.partyId ? ' · Linked' : ''}</div><div class="hp-track" title="HP ${Math.ceil(c.hp)} / ${st.hp}"><i style="width:${Math.max(0, Math.min(100, c.hp / st.hp * 100))}%"></i></div><div class="exp-track" title="Base EXP ${number(c.exp)} / ${baseNeed(c.level)}"><i style="width:${expPct}%"></i></div><div class="character-location"><span>${mapName}</span><span class="status ${c.status === 'down' ? 'status-danger' : c.hp / st.hp <= 0.3 ? 'status-warning' : ''}">${c.status === 'camp' ? 'Resting' : c.status === 'down' ? 'Defeated' : c.status[0].toUpperCase() + c.status.slice(1)}</span></div></div></button><button type="button" class="card-sheet-trigger" data-open-sheet="${c.id}" aria-label="Open ${esc(c.name)} character sheet" title="Open character sheet"${c.hp <= 0 ? ' hidden' : ''}>Sheet</button><div class="roster-recovery"${revive ? '' : ' hidden'}><button type="button" data-roster-revive="${c.id}" aria-label="Revive ${esc(c.name)} now" title="Revive at the map entrance"${revive?.manualSeconds ? ' disabled' : ''}>Revive now</button><small data-roster-revive-timer>${revive?.manualSeconds ? `MVP cooldown ${revive.manualSeconds}s · ` : ''}${countdown}</small></div></div>`;
   }).join('');
   // Keep outer buttons stable so keyboard focus survives HP updates.
   if (!pointer?.down) {
@@ -1743,7 +1744,7 @@ function tradeInDesk() {
   return `<section class="camp-panel shop-sellback" aria-label="Sell unworn gear">
     ${campDeskHeading('01', 'Trade-in desk', `Sell unworn gear from the Personal Bag at ${Math.round(SELL_RATE * 100)}% of the normal buy price. Equipped items cannot be sold.`)}
     <div class="camp-trade-modes" role="group" aria-label="Sale mode"><button type="button" data-trade-mode="single" aria-pressed="${!tradeBulk}">Single item</button><button type="button" data-trade-mode="bulk" aria-pressed="${tradeBulk}">Bulk sell</button></div>
-    ${bagPauseReason(state)?`<p role="status">${BAG_CAPACITY_MESSAGE}</p>`:''}
+    ${bagPickupLimitReason(state)?`<p role="status">${BAG_CAPACITY_MESSAGE}</p>`:''}
     <div class="camp-trade-filters"><label class="trade-search">Search gear<input id="trade-in-query" type="search" placeholder="Name, slot or card" maxlength="90" value="${esc(tradeQuery)}"></label>
     <label class="trade-search">Equipment slot<select id="trade-in-slot"><option value="">All slots</option>${slots.map(([slot,label]) => `<option value="${esc(slot)}" ${slot === tradeSlot ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label>
     ${tradeBulk?`<label class="trade-search">Random bonuses<select id="trade-in-roll"><option value="">Any bonuses</option><option value="plain" ${tradeRollFilter==='plain'?'selected':''}>No bonuses</option><option value="one" ${tradeRollFilter==='one'?'selected':''}>One bonus</option><option value="multiple" ${tradeRollFilter==='multiple'?'selected':''}>Two or more</option></select></label><label class="trade-search">Protection<select id="trade-in-availability"><option value="">All gear</option><option value="sellable" ${tradeAvailability==='sellable'?'selected':''}>Can bulk sell</option><option value="protected" ${tradeAvailability==='protected'?'selected':''}>Protected</option></select></label>`:''}</div>
@@ -3614,7 +3615,7 @@ function settings() {
     <div class="character-attack-roster" role="group" aria-label="Mute individual characters">
       ${(state?.characters || []).map(c=>`<label><input type="checkbox" data-mute-character="${esc(c.id)}"> Mute ${esc(c.name)}</label>`).join('')}
     </div>
-  </fieldset><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>T</b> · Retreat</span><span><b>1–4 / F1–F4</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>When the game tab is hidden or closed, ordinary farming is calculated on return from your last checkpoint, for up to four hours. It uses your teams’ actual combat rules, supplies, and tactics. Defeated characters stop earning. Use Revive now on their field roster card to revive in place for free, or let the 10-minute auto-revive timer finish. During MVP fights, in-place revives have a 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div>${gmAccount ? `<h3>Developer tools</h3><p>GM tools are a testing playground: a command console (top-bar GM button or <code>\`</code>) plus the full panel — max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are available because this account carries the GM flag.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM console' : 'Open GM tools'}</button></div>` : ''}
+  </fieldset><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>T</b> · Retreat</span><span><b>1–4 / F1–F4</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>When the game tab is hidden or closed, ordinary farming is calculated on return from your last checkpoint, for up to four hours. It uses your teams’ actual combat rules, supplies, and tactics. Defeated characters stop earning. Use Revive now on the field roster to return to the map entrance for free, or let the 10-minute auto-revive timer do the same. Priest-tree resurrection skills revive allies where they fell. During MVP fights, entrance revives have a 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div>${gmAccount ? `<h3>Developer tools</h3><p>GM tools are a testing playground: a command console (top-bar GM button or <code>\`</code>) plus the full panel — max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are available because this account carries the GM flag.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM console' : 'Open GM tools'}</button></div>` : ''}
   <h3>Start over</h3><button class="danger-button" data-modal-action="reset" style="padding:10px 15px">Start a new save…</button>`, 'SETTINGS & FIELD GUIDE');
   $('combat-text').value = displaySettings.combatText;
   $('combat-shake').checked = displaySettings.cameraShake;
@@ -3653,7 +3654,7 @@ function settings() {
   $('combat-shake').onchange = saveDisplay;
 }
 function offlineReport(report) {
-  showModal('Welcome back, leader.', `<p>${report.bagPaused?'Farming paused when equipment storage needed space. No loot was discarded.':'Your adventurers kept their assignments while you were away.'}${report.capped ? ' The four-hour limit was applied.' : ''} Boss expeditions require active play and returned to camp.</p><div class="report-stats"><div class="report-stat"><strong>${duration(report.seconds)}</strong><span>FARMING TIME</span></div><div class="report-stat"><strong>${number(report.kills)}</strong><span>ENEMIES DEFEATED</span></div><div class="report-stat"><strong>${number(report.zeny)}</strong><span>ZENY EARNED</span></div></div>${report.loot.length ? `<h3>Loot brought back</h3>${report.loot.map(drop => `<div class="inventory-row">${esc(drop.name)}<span>×${number(drop.count)}</span></div>`).join('')}` : ''}${report.characters.map(c => `<div class="inventory-row"><div>${esc(c.name)}<p>${c.levels ? `+${c.levels} Base levels · ` : ''}${c.jobLevels ? `+${c.jobLevels} Job levels · ` : ''}${Math.max(0,c.potions)} HP · ${Math.max(0,c.spPotions||0)} SP potions used</p></div><span>${c.status === 'down' ? 'Needs recovery' : c.status === 'camp' ? 'At camp' : 'On assignment'}</span></div>`).join('')}<div class="modal-footer"><button class="primary" id="continue-adventure">Continue adventure <span>↗</span></button></div>`, 'EXPEDITION REPORT');
+  showModal('Welcome back, leader.', `<p>Your adventurers kept their assignments while you were away.${report.equipmentSkipped?` Skipped ${number(report.equipmentSkipped)} equipment drop${report.equipmentSkipped===1?'':'s'} because storage was full.`:''}${report.capped ? ' The four-hour limit was applied.' : ''} Boss expeditions require active play and returned to camp.</p><div class="report-stats"><div class="report-stat"><strong>${duration(report.seconds)}</strong><span>FARMING TIME</span></div><div class="report-stat"><strong>${number(report.kills)}</strong><span>ENEMIES DEFEATED</span></div><div class="report-stat"><strong>${number(report.zeny)}</strong><span>ZENY EARNED</span></div></div>${report.loot.length ? `<h3>Loot brought back</h3>${report.loot.map(drop => `<div class="inventory-row">${esc(drop.name)}<span>×${number(drop.count)}</span></div>`).join('')}` : ''}${report.characters.map(c => `<div class="inventory-row"><div>${esc(c.name)}<p>${c.levels ? `+${c.levels} Base levels · ` : ''}${c.jobLevels ? `+${c.jobLevels} Job levels · ` : ''}${Math.max(0,c.potions)} HP · ${Math.max(0,c.spPotions||0)} SP potions used</p></div><span>${c.status === 'down' ? 'Needs recovery' : c.status === 'camp' ? 'At camp' : 'On assignment'}</span></div>`).join('')}<div class="modal-footer"><button class="primary" id="continue-adventure">Continue adventure <span>↗</span></button></div>`, 'EXPEDITION REPORT');
   $('continue-adventure').onclick = closeModal;
 }
 async function settle(elapsed, { activeTab = false } = {}) {
@@ -3670,7 +3671,7 @@ async function settle(elapsed, { activeTab = false } = {}) {
       worker.postMessage({ state, elapsed, mode: activeTab ? 'active-tab' : 'offline' });
     });
     state = result.state;
-    if(result.bagPaused==='bytes'||result.report?.bagPaused==='bytes')refreshBagCapacity(state);
+    if(result.bagPickupLimit==='bytes'||result.report?.bagPickupLimit==='bytes')refreshBagCapacity(state);
     if (!activeTab && elapsed >= 30) offlineReport(result.report);
     return result;
   } finally { worker?.terminate(); settling = false; }
@@ -4044,7 +4045,7 @@ document.addEventListener('click', event => {
   const map = event.target.closest('[data-map]'); if (map) { switchMap(map.dataset.map); return; }
   const rosterRevive = event.target.closest('[data-roster-revive]');
   if (rosterRevive) {
-    if (issue({type:'revive',ids:[rosterRevive.dataset.rosterRevive]},{quiet:true})) toast('Revived in place.');
+    if (issue({type:'revive',ids:[rosterRevive.dataset.rosterRevive]},{quiet:true})) toast('Revived at the map entrance.');
     return;
   }
   const card = event.target.closest('[data-character]'); if (card) { setSelection(card.dataset.character, event.shiftKey || multiSelect); return; }
@@ -4081,13 +4082,19 @@ document.addEventListener('click', event => {
   }
   if (event.target.closest('[data-auto-cancel]')) { closeAutoBattle({focus:true}); return; }
   const stand = event.target.closest('[data-auto-standing]');
-  if (stand) { stand.setAttribute('aria-pressed', String(stand.getAttribute('aria-pressed') !== 'true')); return; }
-  if (event.target.closest('[data-auto-apply]')) {
+  if (stand) {
+    stand.setAttribute('aria-pressed', String(stand.getAttribute('aria-pressed') !== 'true'));
+    syncAutoBattleControls();
+    return;
+  }
+  const autoApply = event.target.closest('[data-auto-apply]');
+  if (autoApply) {
     const cmd = { type:'auto-battle', enabled:$('auto-enabled').checked,
       target:$('auto-popover').querySelector('input[name="auto-target"]:checked')?.value,
       radius:Number($('auto-range').value), wholeMap:$('auto-whole-map').checked,
-      standing:$('auto-standing').getAttribute('aria-pressed') === 'true' };
-    if (issue(cmd, {quiet:true})) { closeAutoBattle({focus:true}); toast(cmd.enabled ? 'Auto-battle settings applied.' : 'Auto-battle targeting off.'); }
+      standing:$('auto-standing').getAttribute('aria-pressed') === 'true',
+      resumeHeld:autoApply.dataset.resumeHeld === 'true' };
+    if (issue(cmd, {quiet:true})) { closeAutoBattle({focus:true}); toast(!cmd.enabled ? 'Auto-battle targeting off.' : cmd.resumeHeld ? 'Auto-battle resumed.' : 'Auto-battle settings applied.'); }
     return;
   }
   const shopPotion = event.target.closest('[data-shop-potion]');
@@ -4125,7 +4132,7 @@ document.addEventListener('click', event => {
     else if (action === 'revive') {
       const ids = selectedCharacters().filter(c => c.mapId && c.hp <= 0).map(c => c.id);
       if (!ids.length) return toast('Select a fallen adventurer to revive.');
-      if (issue({ type: 'revive', ids }, { quiet: true })) toast('Revived in place.');
+      if (issue({ type: 'revive', ids }, { quiet: true })) toast('Revived at the map entrance.');
     }
     else if (action === 'recover') {
       const ids = selectedCharacters().filter(c => !c.mapId).map(c => c.id);
@@ -4633,7 +4640,8 @@ document.addEventListener('change', event => {
     const ally=control.value;
     control.blur();
     if (issue({type:'field-order',mapId:renderer.mapId,order:'support',allyId:ally},{quiet:true})) toast('Support order assigned.');
-  } else if (control.id === 'auto-whole-map') { $('auto-range').disabled = control.checked; }
+  } else if (control.id === 'auto-enabled') { syncAutoBattleControls(); }
+  else if (control.id === 'auto-whole-map') { $('auto-range').disabled = control.checked; }
   else {
     const key = control.dataset.tacticsKey;
     if (key) {
@@ -4932,6 +4940,26 @@ function closeAutoBattle({ focus = false } = {}) {
   if (renderer) renderer.autoBattlePreview = [];
   if (focus) $('auto-battle').focus({preventScroll:true});
 }
+function syncAutoBattleControls() {
+  const stand = $('auto-standing');
+  const standing = stand.getAttribute('aria-pressed') === 'true';
+  const enabled = $('auto-enabled').checked;
+  const resumeHeld = enabled && !standing && selectedCharacters().some(canResumeAutoBattleHold);
+  const chip = stand.querySelector('.auto-standing-state');
+  const chipText = standing ? 'On' : 'Off';
+  if (chip.textContent !== chipText) chip.textContent = chipText;
+  const help = $('auto-movement-note');
+  const helpText = !enabled ? 'Automatic targeting is off.' :
+    resumeHeld ? 'An adventurer is holding position. Apply & resume lets them hunt again.' : '';
+  if (help.textContent !== helpText) help.textContent = helpText;
+  help.hidden = !helpText;
+  const apply = $('auto-popover').querySelector('[data-auto-apply]');
+  const applyText = resumeHeld ? 'Apply & resume' : 'Apply';
+  if (apply.textContent !== applyText) {
+    apply.textContent = applyText;
+    apply.dataset.resumeHeld = String(resumeHeld);
+  }
+}
 function autoBattleDialog() {
   const popover = $('auto-popover');
   if (!popover.hidden) { closeAutoBattle({focus:true}); return; }
@@ -4968,9 +4996,14 @@ function autoBattleDialog() {
       <input id="auto-range" type="range" min="3" max="${MAX_AUTO_BATTLE_RADIUS}" step="1" value="${settings.radius}" ${settings.wholeMap ? 'disabled' : ''}>
       <label><input type="checkbox" id="auto-whole-map" ${settings.wholeMap ? 'checked' : ''}> Cover the whole map</label>
       <small>Range follows the adventurer. Marked hunting areas and support orders still have their own boundaries.</small></div>
-    <button type="button" id="auto-standing" data-auto-standing aria-pressed="${Boolean(settings.standing)}">Stand still <span>Attack in weapon range without moving</span></button>
+    <button type="button" id="auto-standing" data-auto-standing aria-label="Stand still" aria-describedby="auto-standing-detail" aria-pressed="${Boolean(settings.standing)}">
+      <span>Stand still<span id="auto-standing-detail">Attack in weapon range without moving</span></span>
+      <span class="auto-standing-state" aria-hidden="true"></span>
+    </button>
+    <p id="auto-movement-note" hidden></p>
     <div class="auto-popover-actions"><button type="button" data-auto-cancel>Cancel</button><button type="button" class="primary" data-auto-apply>Apply</button></div>
   </div>`;
+  syncAutoBattleControls();
   popover.hidden = false;
   // On a phone, keep the selected adventurer and range visible above the
   // compact, scrollable drawer while the setting is being adjusted.

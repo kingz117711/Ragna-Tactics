@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {bagPauseReason,canAcquireGear,MAX_GEAR_PER_KILL,EQUIPMENT_COUNT_LIMIT,BAG_SAVE_SOFT_BYTES} from '../src/bag-budget.js';
+import {bagPickupLimitReason,canAcquireGear,EQUIPMENT_COUNT_LIMIT,BAG_SAVE_SOFT_BYTES} from '../src/bag-budget.js';
 import {saveEnvelopeBytes} from '../src/save-envelope.js';
 import {VERSION,GEAR_SHOP} from '../src/data.js';
-import {createGame,command,stats,tick,settleOffline,sellPrice,areaMobDefaults,canEquipGear} from '../src/sim.js';
+import {createGame,command,stats,tick,settleOffline,advance,receiveRegularFieldGear,sellPrice,areaMobDefaults,canEquipGear} from '../src/sim.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
 const limits={version:VERSION,areaMobDefaults};
 const pad=(s,n)=>{s.inventory.gearItems=Array.from({length:n},(_,i)=>({uid:'budget-'+i,itemId:'knife',refine:0,affixes:[]}));s.inventory.gear={knife:n};return s;};
@@ -32,40 +32,43 @@ test('legacy over-cap gear survives load and sale; buy and promotion do not muta
   assert.equal(restored.inventory.gearItems.length,EQUIPMENT_COUNT_LIMIT+1);
   const ids=restored.inventory.gearItems.slice(0,5).map(g=>g.uid);
   assert.equal(command(restored,{type:'gear-sell-bulk',uids:ids,expectedZeny:ids.length*sellPrice('knife')}),null);
-  assert.equal(bagPauseReason(restored),null);
+  assert.equal(bagPickupLimitReason(restored),null);
   assert.equal(command(restored,{type:'gear-buy',id:c.id,item:shopItem}),null);
 });
-test('at cap direct, sustained poison, and away steps do not pay, kill, alter gear or deplete monster HP',()=>{
-  const {s,c,m}=fighting(EQUIPMENT_COUNT_LIMIT);
-  m.statuses={poison:{remaining:4,potency:3000,sourceId:c.id}};
-  const pay=s.inventory.zeny,rng=s.seed,n=s.inventory.gearItems.length;
-  assert.match(command(s,{type:'skill',ids:[c.id]}),/needs space/);
-  assert.equal(m.hp,1);assert.equal(m.rewarded,false);
-  tick(s,.2);
-  assert.equal(m.hp,1);assert.equal(m.statuses.poison.remaining,4);
-  const report=settleOffline(s,120);
-  assert.equal(report.kills,0);assert.equal(report.seconds,0);assert.equal(report.bagPaused,'count');
-  assert.equal(s.inventory.zeny,pay);assert.equal(s.inventory.gearItems.length,n);
-  assert.equal(s.seed,rng);
-  assert.equal(command(s,{type:'retreat',ids:[c.id]}),null);
-  for(let i=0;i<100&&c.mapId;i++)tick(s,.1);
-  assert.equal(c.mapId,null);
+test('full gear bag skips pickup but preserves live, AFK and background combat rewards',()=>{
+  for(const mode of ['live','offline','hidden']){
+    const {s,c,m}=fighting(EQUIPMENT_COUNT_LIMIT);
+    Object.assign(c,{level:3,job:'swordsman',hp:stats({...c,level:3,job:'swordsman'}).hp});
+    m.statuses={poison:{remaining:4,potency:3000,sourceId:c.id}};
+    const gear=structuredClone(s.inventory.gearItems),zeny=s.inventory.zeny;
+    assert.deepEqual(receiveRegularFieldGear(s,'knife',[]),{item:null,zeny:0});
+    let report;
+    if(mode==='live')assert.equal(command(s,{type:'skill',ids:[c.id]}),null);
+    else if(mode==='offline')report=settleOffline(s,3);
+    else advance(s,3,{activeTabCatchup:true,effects:false});
+    assert.equal(m.rewarded,true,mode);
+    assert.ok(s.inventory.zeny>zeny,mode);
+    assert.ok(c.exp>0||c.level>3,mode);
+    assert.ok(Object.values(s.inventory.materials).some(n=>n>0),mode);
+    assert.deepEqual(s.inventory.gearItems,gear,mode);
+    if(report){assert.equal(report.seconds,3);assert.ok(report.kills>0);assert.equal(report.bagPickupLimit,'count');}
+  }
 });
 test('count includes worn gear and exact UTF-8 bytes can block low equipment count',()=>{
-  const s=fill(createGame(17),EQUIPMENT_COUNT_LIMIT-MAX_GEAR_PER_KILL);
-  assert.equal(bagPauseReason(s),null);
+  const s=fill(createGame(17),EQUIPMENT_COUNT_LIMIT-1);
+  assert.equal(bagPickupLimitReason(s),null);
   s.characters[0].gear.weapon={uid:'worn-extra',itemId:'knife'};
-  assert.equal(bagPauseReason(s),'count');
+  assert.equal(bagPickupLimitReason(s),'count');
   const small=createGame(18);small.maps={meadow:small.maps.meadow};
   small.capacityProbe='界'.repeat(Math.ceil(BAG_SAVE_SOFT_BYTES/3));
   assert.ok(saveEnvelopeBytes(small,Date.now(),VERSION,areaMobDefaults)>BAG_SAVE_SOFT_BYTES);
   assert.equal(canAcquireGear(small,{...limits,exact:true}),false);
-  assert.equal(bagPauseReason(small),'bytes');
+  assert.equal(bagPickupLimitReason(small),'bytes');
   delete small.capacityProbe;
   assert.equal(canAcquireGear(small,{...limits,exact:true}),true);
-  assert.equal(bagPauseReason(small),null);
+  assert.equal(bagPickupLimitReason(small),null);
 });
-test('byte-near lethal status and Orc Lord reflection both stop before the reward when not yet latched',()=>{
+test('byte-near lethal status and Orc Lord reflection reward kills but skip a new drop',()=>{
   const make=()=>{
     const {s,c,m}=fighting(3);
     Object.assign(c,{job:'swordsman',level:12,equipment:'frontier_emblem',card:'orcLordBoss',order:'hold',attackTimer:100,autoBuffEnabled:false});
@@ -81,11 +84,35 @@ test('byte-near lethal status and Orc Lord reflection both stop before the rewar
     s.capacityProbe='界'.repeat(Math.ceil(BAG_SAVE_SOFT_BYTES/3));
     if(kind==='poison')m.statuses={poison:{remaining:4,potency:3000,sourceId:c.id}};
     const before=s.inventory.zeny;
-    assert.equal(bagPauseReason(s),null);
+    const gear=structuredClone(s.inventory.gearItems);
+    assert.equal(bagPickupLimitReason(s),null);
+    assert.equal(receiveRegularFieldGear(s,'knife',[]).item,null);
     tick(s,.1,{offline:true});
-    assert.equal(bagPauseReason(s),'bytes',kind);
-    assert.equal(m.hp,1,kind);assert.equal(m.rewarded,false,kind);assert.equal(s.inventory.zeny,before,kind);
+    assert.equal(bagPickupLimitReason(s),'bytes',kind);
+    assert.equal(m.hp,0,kind);assert.equal(m.rewarded,true,kind);assert.ok(s.inventory.zeny>before,kind);
+    assert.deepEqual(s.inventory.gearItems,gear,kind);
   }
+});
+test('rolls the same ordinary treasure at capacity except equipment, and reports skipped drops',()=>{
+  const run=(n, seed)=>{
+    const {s,c,m}=fighting(n);
+    s.seed=seed;
+    m.statuses={poison:{remaining:4,potency:3000,sourceId:c.id}};
+    const report=settleOffline(s,.2);
+    return {s,report};
+  };
+  let found=false;
+  for(let seed=1;seed<=150&&!found;seed++){
+    const control=run(3,seed);
+    if(control.s.inventory.gearItems.length===3)continue;
+    const full=run(EQUIPMENT_COUNT_LIMIT,seed);
+    assert.equal(full.s.inventory.gearItems.length,EQUIPMENT_COUNT_LIMIT);
+    assert.equal(full.report.equipmentSkipped,control.s.inventory.gearItems.length-3);
+    for(const key of ['cards','materials','eggs','zeny'])assert.deepEqual(full.s.inventory[key],control.s.inventory[key],key);
+    assert.equal(full.s.seed,control.s.seed);
+    found=true;
+  }
+  assert.ok(found,'fixture found a real equipment drop');
 });
 test('refactored live save encoder is byte-identical to old envelope packing',()=>{
   const s=createGame(22),stamp=12345;

@@ -191,8 +191,9 @@ test('automatic safety retreat also requires a cast', () => {
 test('defeat remains in place until a free manual revival', () => {
   const s = createGame(); deploy(s, 'meadow', ['c1']); const c = s.characters[0]; c.hp = 0;
   const pos = { x:c.x, y:c.y }, before = structuredClone(s.inventory);
+  const corpse = { x:c.x+4, y:c.y+4 }; Object.assign(c,corpse);
   tick(s); assert.equal(c.status, 'down'); assert.equal(c.mapId, 'meadow');
-  advance(s, 30); assert.equal(c.hp, 0); assert.deepEqual({x:c.x,y:c.y}, pos);
+  advance(s, 30); assert.equal(c.hp, 0); assert.deepEqual({x:c.x,y:c.y}, corpse);
   assert.match(command(s, { type: 'deploy', ids: ['c1'], mapId: 'meadow' }), /Revive/);
   assert.equal(command(s, { type: 'revive', ids: ['c1'] }), null);
   assert.equal(c.hp, Math.ceil(stats(c).hp * 0.3)); assert.equal(c.status, 'farming');
