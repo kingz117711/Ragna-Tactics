@@ -1141,7 +1141,7 @@ function castWarning(cast) {
   }) : null;
   const regional = mvp
     ? `${mvp.name} winds up · leave the ring to avoid it`
-    : renderer.mapId==='thanatos-tower'?'Memory Seal · move inside the centre or beyond the ring'
+    : renderer.mapId==='thanatos-tower'?(cast.innerRadius?'Memory Seal · move inside the centre or beyond the ring':'Soul Rupture · leave the red circle')
     : renderer.mapId==='biolabs-3f'?'Containment Burst · stun the commander or leave the marked area':null;
   const warning = regional || (cast.markedId ? 'Sand Pact · gather around ' + (state.characters.find(c => c.id === cast.markedId)?.name || 'the marked ally') + ' to share damage' : renderer.mapId === 'lair' ? 'Sinkhole · leave the red circle' : cast.innerRadius ? 'Sanctuary Ring · move inside the centre or beyond the ring' : 'Dark Cross · leave the marked ground');
   return warning + ' · ' + Math.max(0, cast.remaining).toFixed(1) + 's';

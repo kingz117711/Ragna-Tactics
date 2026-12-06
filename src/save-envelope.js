@@ -1,4 +1,4 @@
-import {checkpointJobNeed,jobNeed} from './data.js';
+import {checkpointJobNeed,jobNeed,COMBAT_NUMBER_REVISION,PLAYER_DAMAGE_SCALE,baselineMonsterMaxHp,monsterMaxHp,isGloomMvp} from './data.js';
 // The additional area mobs would nearly double the checkpoint. Keep their
 // order and IDs, storing only state which differs from their spawn defaults.
 function packAreaMob(mob, areaMobDefaults){
@@ -12,7 +12,13 @@ function packAreaMob(mob, areaMobDefaults){
 }
 export function encodeSaveEnvelope(state, now, version, areaMobDefaults) {
   const maps=Object.fromEntries(Object.entries(state.maps).map(([id,m])=>
-    [id,{...m,monsters:m.monsters.map(mob => packAreaMob(mob, areaMobDefaults))}]));
+    [id,{...m,monsters:m.monsters.map(mob=>{
+      if(state.combatNumberRevision===COMBAT_NUMBER_REVISION && mob.hp>0 && isGloomMvp(mob)){
+        const wireMax=baselineMonsterMaxHp(mob)*PLAYER_DAMAGE_SCALE;
+        return {...mob,hp:Math.min(1,mob.hp/monsterMaxHp(mob))*wireMax};
+      }
+      return packAreaMob(mob,areaMobDefaults);
+    })}]));
   // Preserve the checkpoint's existing fraction units. The previous client can
   // open the same save without interpreting a larger threshold as earned levels.
   const characters=state.characters.map(c=>{

@@ -7,7 +7,7 @@ import {sanitizedAutoSale} from './trade-in.js';
 import {validateCardAlbum, syncCardAlbum} from './card-album.js';
 import {MAX_CARD_STARS, validCardStars} from './card-stars.js';
 import {characterGearSlots,dualDaggersEquipped,OFFHAND_DAGGER_SLOT} from './data.js';
-import { COMBAT_NUMBER_REVISION, combatNumberScaleFor, baselineMonsterMaxHp, BASE_TEMPO_REVISION, previousTempoBaseNeed } from './data.js';
+import { COMBAT_NUMBER_REVISION, combatNumberScaleFor, baselineMonsterMaxHp, isGloomMvp, BASE_TEMPO_REVISION, previousTempoBaseNeed } from './data.js';
 import {validHair,savedAppearance} from './wardrobe.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
 import {MINIBOSS_RESPAWN_SECONDS} from './field-respawn.js';
@@ -480,7 +480,9 @@ export function validateState(s, migration = null) {
         const oldMax = priorMonsterMaxHp(enemy), max = hpForRevision(enemy);
         if (oldMax !== max) enemy.hp = Math.min(1, enemy.hp / oldMax) * max;
       }
-      if (migrateCombatNumbers && enemy.hp > 0) {
+      if (enemy.hp > 0 && (migrateCombatNumbers || isGloomMvp(enemy))) {
+        // Gloom is the only new HP adjustment. Checkpoints keep the existing
+        // revision-2 HP units even when this boss is tougher at runtime.
         const previous = hpForRevision(enemy);
         valid(finite(enemy.hp, 0, Math.max(10000, previous)));
         enemy.hp = Math.min(1, enemy.hp / previous) * monsterMaxHp(enemy);

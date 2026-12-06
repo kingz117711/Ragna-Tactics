@@ -438,9 +438,12 @@ export const combatNumberScaleFor=revision=>revision===2?PLAYER_DAMAGE_SCALE:rev
 export function baselineMonsterMaxHp(m) {
   return Math.round(priorMonsterMaxHp(m) * regularPressure(m, 1, 1));
 }
+export const isGloomMvp=m=>m?.mapId==='rachel-inner' && m.kind==='gloomUnderNight' && m.isFieldMvp===true;
 export function monsterMaxHp(m) {
-  return baselineMonsterMaxHp(m) * PLAYER_DAMAGE_SCALE;
+  const hp=baselineMonsterMaxHp(m)*PLAYER_DAMAGE_SCALE;
+  return isGloomMvp(m)?Math.round(hp*1.8):hp;
 }
+
 export function baselineMonsterAtk(m) {
   const base = MONSTERS[m?.kind]?.atk || 1;
   return m?.isElite ? Math.round(base * ELITE_ATK_MULT) : Math.round(base * regularPressure(m, 2, 1));
