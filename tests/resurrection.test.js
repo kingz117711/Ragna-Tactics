@@ -6,7 +6,7 @@ import {encodeSave, decodeSave} from '../src/persistence.js';
 
 function prepared() {
   const s=createGame(), healer=s.characters[0], ally=s.characters[1];
-  Object.assign(healer,{job:'priest',jobLevel:10,skills:{heal:1},activeSkill:'heal',activeSkills:['heal']});
+  Object.assign(healer,{job:'priest',jobLevel:10,skills:{heal:5},activeSkill:'heal',activeSkills:['heal']});
   assert.equal(command(s,{type:'skill-learn',ids:['c1'],skillId:'resurrection'}),null);
   assert.equal(command(s,{type:'party',ids:['c1','c2']}),null);
   assert.equal(command(s,{type:'deploy',ids:['c1'],mapId:'meadow'}),null);
@@ -23,9 +23,9 @@ test('Resurrection is learned by Priests and inherited only through the Priest b
   for (const id of ['novice','acolyte','monk','champion','sura']) assert.equal(canLearnSkill(id,'resurrection'),false,id);
   c.job='acolyte'; c.jobLevel=10; c.skills={heal:1};
   assert.match(command(s,{type:'skill-learn',ids:['c1'],skillId:'resurrection'}),/class line/);
-  c.job='priest'; c.skills={};
+  c.job='priest'; c.skills={blessing:5};
   assert.match(command(s,{type:'skill-learn',ids:['c1'],skillId:'resurrection'}),/Heal/);
-  c.skills={heal:1};
+  c.skills={heal:5};
   assert.equal(command(s,{type:'skill-learn',ids:['c1'],skillId:'resurrection'}),null);
   assert.equal(c.skills.resurrection,1); assert.equal(SKILLS.resurrection.sp,40);
 });

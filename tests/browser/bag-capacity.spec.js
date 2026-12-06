@@ -14,8 +14,8 @@ for(const width of [1440,390])test('Equipment storage warning is actionable at '
   await expect(page.locator('#loading')).toBeHidden({timeout:30000});
   const notice=page.locator('#bag-capacity-notice');
   await expect(notice).toBeVisible();
-  await expect(notice).toContainText('Farming paused');
+  await expect(notice).toContainText('Farming continues');
   await notice.getByRole('button',{name:'Trade-in desk'}).click();
   await expect(page.getByRole('region',{name:'Sell unworn gear'})).toBeVisible();
-  await expect(page.getByRole('region',{name:'Sell unworn gear'})).toContainText('No gear was discarded');
+  await expect(page.getByRole('region',{name:'Sell unworn gear'})).toContainText('Existing gear is safe');
 });

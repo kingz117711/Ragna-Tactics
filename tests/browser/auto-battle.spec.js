@@ -9,7 +9,7 @@ for (const viewport of [{width:1440,height:1000}, {width:390,height:844}]) {
     await page.setViewportSize(viewport);
     await page.addInitScript(raw => { if (!sessionStorage.getItem('auto-seeded')) { localStorage.setItem('ragna-tactics:save:v1',raw); sessionStorage.setItem('auto-seeded','1'); } }, encodeSave(state));
     const errors=[]; page.on('pageerror', e=>errors.push(e.message));
-    await page.goto('/'); await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+    await page.goto('/?skip-login=1'); await expect(page.locator('#loading')).toBeHidden({timeout:20000});
     await page.locator('#roster [data-character="c1"]').click();
     await expect(page.locator('[data-tactic]')).toHaveCount(0);
     await expect(page.locator('[data-hotbar]')).toHaveCount(0);
@@ -30,8 +30,12 @@ for (const viewport of [{width:1440,height:1000}, {width:390,height:844}]) {
     await expect.poll(() => page.evaluate(() => window.__ragnaDebug.renderer.autoBattlePreview?.[0]?.radius)).toBe(192);
     await page.locator('#auto-range').fill('18');
     await expect.poll(() => page.evaluate(() => window.__ragnaDebug.renderer.autoBattlePreview?.[0]?.radius)).toBe(18);
+    await expect(page.locator('#auto-standing .auto-standing-state')).toHaveText('Off');
+    const offColor = await page.locator('#auto-standing').evaluate(button => getComputedStyle(button).borderColor);
     await page.locator('#auto-standing').click();
+    await expect(page.locator('#auto-standing .auto-standing-state')).toHaveText('On');
     await expect(page.locator('#auto-standing')).toHaveAttribute('aria-pressed', 'true');
+    await expect.poll(() => page.locator('#auto-standing').evaluate(button => getComputedStyle(button).borderColor)).not.toBe(offColor);
     await expect.poll(() => page.evaluate(() => window.__ragnaDebug.renderer.autoBattlePreview?.[0]?.standing)).toBe(true);
     if (viewport.width < 680) {
       const visible = await page.evaluate(() => {
@@ -79,7 +83,7 @@ test('MVP monsters have a distinct badge in the compact target picker', async ({
   const state=createGame(); command(state,{type:'deploy',ids:['c1'],mapId:'meadow'});
   const monster=state.maps.meadow.monsters[0]; monster.kind='thanatos';
   await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1',raw), encodeSave(state));
-  await page.goto('/'); await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await page.goto('/?skip-login=1'); await expect(page.locator('#loading')).toBeHidden({timeout:20000});
   await page.locator('#roster [data-character="c1"]').click();
   await page.locator('#auto-battle').click();
   const row=page.locator('#auto-popover label').filter({has:page.locator('input[value="thanatos"]')});
@@ -92,7 +96,7 @@ test('MVP monsters have a distinct badge in the compact target picker', async ({
 test('deployed command rows stay inside the dock across desktop and phone sizes', async ({page}) => {
   const state=createGame(); command(state,{type:'deploy',ids:['c1'],mapId:'meadow'});
   await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1',raw), encodeSave(state));
-  await page.goto('/'); await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await page.goto('/?skip-login=1'); await expect(page.locator('#loading')).toBeHidden({timeout:20000});
   await page.locator('#roster [data-character="c1"]').click();
   for (const viewport of [{width:1920,height:1080},{width:1280,height:720},{width:1024,height:600},{width:390,height:844}]) {
     await page.setViewportSize(viewport);
@@ -112,7 +116,7 @@ test('preview follows a moving adventurer and retreat visibly casts before retur
   const c=state.characters[0];
   command(state,{type:'move',ids:['c1'],point:{x:c.x+18,y:c.y}});
   await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state));
-  await page.goto('/'); await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await page.goto('/?skip-login=1'); await expect(page.locator('#loading')).toBeHidden({timeout:20000});
   await page.locator('#roster [data-character="c1"]').click();
   await page.locator('#auto-battle').click();
   await page.locator('#auto-range').fill('40');
@@ -127,4 +131,30 @@ test('preview follows a moving adventurer and retreat visibly casts before retur
   expect((await saved()).mapId).toBe('meadow');
   await page.screenshot({path:'artifacts/retreat-cast.png',animations:'disabled'});
   await expect.poll(async()=>(await saved()).mapId,{timeout:8000}).toBeNull();
+});
+
+test('Hunter explicitly resumes from Hold through the Auto-battle drawer', async ({page}) => {
+  const state=createGame(), hunter=state.characters[0];
+  Object.assign(hunter,{job:'hunter',level:25,jobLevel:9,skills:{},activeSkills:[],autoBuffEnabled:false});
+  command(state,{type:'deploy',ids:[hunter.id],mapId:'meadow'});
+  command(state,{type:'hold',ids:[hunter.id]});
+  const mob=state.maps.meadow.monsters.find(m=>m.kind==='fabre'&&!m.isElite);
+  const point={x:hunter.x+16,y:hunter.y};
+  Object.assign(mob,point,{home:point,statuses:{stun:{remaining:30,potency:0,sourceId:hunter.id}}});
+  state.maps.meadow.monsters=[mob];
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state));
+  await page.goto('/?skip-login=1');
+  await expect(page.locator('#loading')).toBeHidden({timeout:20000});
+  await page.locator('#roster [data-character="c1"]').click();
+  await page.locator('#auto-battle').click();
+  await expect(page.locator('#auto-movement-note')).toContainText('holding position');
+  await expect(page.getByRole('button',{name:'Apply & resume'})).toBeVisible();
+  await page.locator('#auto-standing').click();
+  await expect(page.getByRole('button',{name:'Apply',exact:true})).toBeVisible();
+  await page.locator('#auto-standing').click();
+  await page.getByRole('button',{name:'Apply & resume'}).click();
+  const read=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[0]);
+  await expect.poll(async()=> (await read()).order).toBe('farm');
+  await expect(page.locator('#auto-popover')).toBeHidden();
 });

@@ -52,6 +52,45 @@ test('Stand still can attack without changing position',()=>{
  assert.ok(c.attackTimer>0);
 });
 
+for(const job of ['hunter','thief']) test(job+' resumes pursuit after finishing a manual Move only when explicitly requested',()=>{
+ const {s,c,st,mobs,mapId}=field(job),[mob]=mobs;
+ const point={x:c.x+1,y:c.y};
+ assert.equal(command(s,{type:'move',ids:[c.id],point}),null);
+ s.maps[mapId].monsters=[mob];
+ const position={x:c.x+st.range+7,y:c.y};
+ mobAt(mob,position);
+ mob.statuses={stun:{remaining:30,potency:0,sourceId:c.id}};
+ for(let i=0;i<30&&c.order==='move';i++)tick(s,STEP);
+ assert.equal(c.order,'hold');
+ const arrived={x:c.x,y:c.y};
+ assert.ok(gap(c,mob)>st.range+2);
+ const settings={type:'auto-battle',ids:[c.id],enabled:true,standing:false,target:'all',wholeMap:true,radius:32};
+ assert.equal(command(s,settings),null);
+ for(let i=0;i<20;i++)tick(s,STEP);
+ assert.equal(gap(c,arrived),0,'configuration alone respects Hold');
+ assert.equal(mob.hp,9999);
+ assert.equal(command(s,{...settings,resumeHeld:true}),null);
+ assert.equal(c.order,'farm');
+ for(let i=0;i<50&&mob.hp===9999;i++)tick(s,STEP);
+ assert.ok(gap(c,arrived)>2,'adventurer followed the target');
+ assert.ok(mob.hp<9999,'adventurer dealt damage');
+});
+
+test('Resume is explicit and does not release Manual Move, disabled targeting, or Stand still',()=>{
+ const {s,c}=field('hunter');
+ const settings={type:'auto-battle',ids:[c.id],enabled:true,standing:false,target:'all',wholeMap:true,radius:32,resumeHeld:true};
+ assert.equal(command(s,{type:'move',ids:[c.id],point:{x:c.x+2,y:c.y}}),null);
+ assert.equal(command(s,settings),null);
+ assert.equal(c.order,'move');
+ assert.equal(command(s,{type:'hold',ids:[c.id]}),null);
+ assert.equal(command(s,{...settings,enabled:false}),null);
+ assert.equal(c.order,'hold');
+ assert.equal(command(s,{...settings,standing:true}),null);
+ assert.equal(c.order,'hold');
+ assert.match(command(s,{...settings,resumeHeld:'yes'}),/valid/);
+ assert.equal(c.order,'hold');
+});
+
 function obstructed(focus=false){
  const {s,c,st,mobs,mapId}=field('archer','byalan-grotto',1777),[wall,visible]=mobs;
  const points=[];
