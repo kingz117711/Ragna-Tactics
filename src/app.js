@@ -1,4 +1,4 @@
-import {autoSkillPlan,autoSkillEnabled} from './skill-training.js';
+import {autoSkillPlan,autoSkillEnabled,buildTrainingTargets} from './skill-training.js';
 import {bagPauseReason,ownedEquipmentCount,EQUIPMENT_COUNT_LIMIT,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import {rankedCardDescription} from './card-description.js';
 import {CARD_SAVE_PROTOCOL,hasProtectedCardProgress,isCardSaveMutation} from './card-save-protocol.js';
@@ -1865,14 +1865,26 @@ function autoSkillControls(c){
     <span class="tiny muted">Automatic training ${enabled?'on':'off'}. Separate from Auto-Cast.</span>
   </div>`;
 }
+function trainingAvailability(build){
+  const upcoming=build.unavailable.filter(x=>x.stage),missing=build.unavailable.filter(x=>!x.stage);
+  return `${upcoming.length?`<p>Later jobs: ${upcoming.map(x=>esc(x.name+' ('+x.stage+')')).join(', ')}.</p>`:''}
+    ${missing.length?`<p>Not trainable on this class line: ${missing.map(x=>esc(x.name)).join(', ')}.</p>`:''}`;
+}
 function showAutoSkillReview(c){
-  const plan=autoSkillPlan(c);
-  if(!plan){toast('No eligible training plan for this build.');return;}
+  const plan=autoSkillPlan(c),coverage=plan?.build??buildTrainingTargets(c);
+  if(!plan){
+    if(!coverage||c.status==='down'){toast('No eligible training plan for this build.');return;}
+    showModal('Skill training availability',`<p><strong>${esc(coverage.name)}</strong> has no verified trainable core for this job. No points will be spent.</p>${trainingAvailability(coverage)}`,'SKILL TRAINING');
+    return;
+  }
   const source=modal.open&&modal.dataset.page==='skills'?'sheet':'workspace';
   showModal('Review skill allocation',`<p><strong>${esc(c.name)} · ${esc(plan.build.name)}</strong></p>
     <p>Use ${plan.steps.length} of ${plan.start} available points now; ${plan.remaining} remain. Listed prerequisites may be trained first. Nothing changes until you confirm.</p>
     ${plan.rows.length?`<ul>${plan.rows.map(row=>`<li>${esc(row.name)} · R${row.before} → R${row.after}${row.prerequisite?' (prerequisite)':''}</li>`).join('')}</ul>`:'<p>No build skills can gain ranks at this Job level.</p>'}
-    <p>Ongoing training spends future points as Job levels arrive, only for this build. Switching build or job turns it off.</p>
+    <p>Build goals: ${plan.build.goals.map(g=>esc(SKILLS[g.id].name)+' R'+g.rank).join(', ')}.</p>
+    ${plan.build.optional.length?`<p>Optional, not auto-trained: ${plan.build.optional.map(o=>esc(o.name)).join(', ')}.</p>`:''}
+    ${trainingAvailability(plan.build)}
+    <p>Ongoing training spends future points on these goals as Job levels arrive, only for this build. Switching build or job turns it off.</p>
     <div class="modal-footer"><button type="button" data-modal-action="auto-skill-cancel">Cancel</button>
       <button type="button" data-modal-action="auto-skill-apply" ${plan.steps.length?'':'disabled'}>Apply once</button>
       ${autoSkillEnabled(c)?'':'<button type="button" class="primary" data-modal-action="auto-skill-enable">Enable ongoing training</button>'}

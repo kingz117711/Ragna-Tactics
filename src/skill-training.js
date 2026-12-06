@@ -1,3 +1,4 @@
+import {presetTrainingPolicy} from './build-training-policy.js';
 import {JOBS,SKILLS,canLearnSkill,skillCatalog,skillUnlockLevel,learnedRank,skillPointsFor,
   missingPrereqs,selectedBuild,inheritedSkillPointCredit} from './data.js';
 
@@ -35,21 +36,18 @@ export function trainingError(c,id){
   return null;
 }
 
-const normalized=name=>String(name).toLowerCase().replace(/[^a-z0-9]/g,'');
 export function buildTrainingTargets(c){
-  if(c.job==='novice')return {id:'novice-training',name:'Novice basics',targets:['basic_skill']};
+  if(c.job==='novice')return {id:'novice-training',name:'Novice basics',targets:['basic_skill'],
+    goals:[{id:'basic_skill',rank:9,core:true}],optional:[],unavailable:[]};
   const build=selectedBuild(c.job,c.buildId);
   if(!build)return null;
-  const known=skillCatalog(c.job);
-  const byName=new Map(known.map(([id,d])=>[normalized(d.name),id]));
-  const target=(build.skillIds??build.skills.map(name=>byName.get(normalized(name)))).filter(Boolean);
-  const targets=[...new Set([...(build.setup??[]),...target])].filter(id=>canLearnSkill(c.job,id));
-  return targets.length?{id:build.id,name:build.name,targets}:null;
+  const policy=presetTrainingPolicy(c.job,build);
+  return {id:build.id,name:build.name,...policy,targets:policy.goals.map(x=>x.id)};
 }
 
 export function autoSkillPlan(c){
   const build=buildTrainingTargets(c);
-  if(!build||c.status==='down')return null;
+  if(!build?.targets.length||c.status==='down')return null;
   const draft={...c,skills:{...c.skills},skillPointCarry:Number.isInteger(c.skillPointCarry)?c.skillPointCarry:inheritedSkillPointCredit(c)};
   const start=skillPointsFor(c);
   const steps=[],rows=new Map();
@@ -78,10 +76,13 @@ export function autoSkillPlan(c){
     return legal(id)?id:null;
   }
   while(steps.length<start){
-    // Unlock each priority skill before maxing the first available option.
-    const ordered=[...build.targets].sort((a,b)=>learnedRank(draft,a)-learnedRank(draft,b));
+    // Set up required mechanics, then train the authored practical ranks.
+    // Any surplus stays with the player instead of chasing optional ranks.
+    const outstanding=build.goals.filter(g=>learnedRank(draft,g.id)<g.rank);
+    const ordered=outstanding.sort((a,b)=>(Number(b.setup)||0)-(Number(a.setup)||0)||
+      Math.min(1,learnedRank(draft,a.id))-Math.min(1,learnedRank(draft,b.id)));
     let choice=null;
-    for(const id of ordered){choice=nextAction(id);if(choice)break;}
+    for(const {id} of ordered){choice=nextAction(id);if(choice)break;}
     if(!choice)break;
     const before=learnedRank(draft,choice);
     draft.skills[choice]=before+1;
@@ -96,5 +97,5 @@ export function autoSkillPlan(c){
 
 export function autoSkillEnabled(c){
   const current=buildTrainingTargets(c);
-  return Boolean(current&&c.autoSkillTraining?.job===c.job&&c.autoSkillTraining.buildId===current.id);
+  return Boolean(current?.targets.length&&c.autoSkillTraining?.job===c.job&&c.autoSkillTraining.buildId===current.id);
 }
