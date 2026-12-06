@@ -1523,6 +1523,154 @@
       }
     ]
   },
+  "wl_tetra_vortex": {
+    "skill": "WL_TETRAVORTEX",
+    "skillId": 2217,
+    "samples": [
+      {
+        "file": "wl_tetravortex.wav",
+        "effectId": 804,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "rg_banishing_point": {
+    "skill": "LG_BANISHINGPOINT",
+    "skillId": 2308,
+    "samples": [
+      {
+        "file": "lg_banishingpoint.wav",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "rg_cannon_spear": {
+    "skill": "LG_CANNONSPEAR",
+    "skillId": 2307,
+    "samples": [
+      {
+        "file": "lg_cannonspear.wav",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "rg_prestige": {
+    "skill": "LG_PRESTIGE",
+    "skillId": 2318,
+    "samples": [
+      {
+        "file": "lg_prestige.wav",
+        "effectId": 908,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "rg_overbrand": {
+    "skill": "LG_OVERBRAND",
+    "skillId": 2317,
+    "samples": [
+      {
+        "file": "lg_overbrand.wav",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "gc_hallucination_walk": {
+    "skill": "GC_HALLUCINATIONWALK",
+    "skillId": 2035,
+    "samples": [
+      {
+        "file": "hallucinationwalk.wav",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "sr_rising_dragon": {
+    "skill": "SR_RAISINGDRAGON",
+    "skillId": 2338,
+    "samples": [
+      {
+        "file": "sr_raisingdragon.wav",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "sr_rampage_blaster": {
+    "skill": "SR_RAMPAGEBLASTER",
+    "skillId": 2332,
+    "samples": [
+      {
+        "file": "sr_rampageblaster.wav",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "duple_light": {
+    "skill": "AB_DUPLELIGHT",
+    "skillId": 2054,
+    "samples": [
+      {
+        "file": "ab_duplelight.wav",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "epiclesis": {
+    "skill": "AB_EPICLESIS",
+    "skillId": 2044,
+    "samples": [
+      {
+        "file": "ef_readyportal.wav",
+        "effectId": 883,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "highness_heal": {
+    "skill": "AB_HIGHNESSHEAL",
+    "skillId": 2051,
+    "samples": [
+      {
+        "file": "_heal_effect.wav",
+        "effectId": 325,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "unlimit": {
+    "skill": "RA_UNLIMIT",
+    "skillId": 5002,
+    "samples": [
+      {
+        "file": "ra_unlimit.wav",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "reverberation": {
+    "skill": "WM_REVERBERATION",
+    "skillId": 2414,
+    "samples": [
+      {
+        "file": "reverberation.wav",
+        "effectId": 856,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
   "blind-status": {
     "name": "Blind (status entry)",
     "skill": "STATUS_BLIND",
