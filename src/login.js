@@ -200,7 +200,7 @@ export function renderLoginScreen(root, { handlers = {}, allowTestSkip = false, 
         ? await cloudRegister(apiBase, username, password, email)
         : await cloudLogin(apiBase, username, password);
       handlers.onCloudSession?.({
-        username: data.username || username, token: data.token, isGm: data.isGm === true,
+        username: data.username || username, token: data.token, isGm: data.isGm === true, newRegistration: isRegister,
         apiBase, ...(Number.isInteger(data.slot) ? {slot:data.slot} : {}),
       });
     } catch (err) {

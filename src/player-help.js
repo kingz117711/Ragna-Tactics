@@ -29,7 +29,7 @@ const chapters = [
 
 export function playerHelpMarkup() {
   return `<section class="player-help" aria-label="Player handbook">
-    <p class="player-help-intro">New to Ragna Tactics? Start with your first expedition, then open the topics you need.</p>
+    <div class="first-run-launch"><p class="player-help-intro">New to Ragna Tactics? Start with your first expedition, then open the topics you need.</p><button type="button" data-tour-action="open">Play the quick walkthrough</button></div>
     ${chapters.map(([title,body],i)=>`<details${i===0?' open':''}><summary>${title}</summary><div class="player-help-copy">${body}</div></details>`).join('')}
   </section>`;
 }
