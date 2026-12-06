@@ -1,3 +1,4 @@
+import {insigniaBonusTags} from './insignia-effects.js';
 import {CARRY_LIMIT,SUPPLY_CATALOG,POTION_IDS,carriedCount,carriedSupply,supplyStock,supplyBuff} from './travel-supplies.js';
 import { merchantBaseStats, merchantComparison } from './merchant-rack.js';
 import {autoSkillPlan,autoSkillEnabled,buildTrainingTargets} from './skill-training.js';
@@ -2999,19 +3000,13 @@ function storage() {
   const forgeTiers = [
     ['starter', 'Starter', 'Craft while learning the first hunting grounds.'],
     ['regional', 'Regional', 'Specialize in a build using drops from several maps.'],
-    ['mastery', 'Mastery', 'Long hunts for stronger, specialized effects. Time estimates vary by build and field.'],
-    ['standard', 'Other recipes', 'Legacy recipes and field relics. Their costs and bonuses have not been retuned.'],
+    ['mastery', 'Mastery', 'Long hunts for stronger, specialized effects. Hunting targets are estimates and vary by build, party and route.'],
+    ['standard', 'Other recipes', 'Other craftable field equipment.'],
   ];
   const recipeCard = ([id, recipe]) => {
     const price = forgePrice(state, id), ingredients = Object.entries(recipe.materials);
     const equipment=EQUIPMENT[id];
-    const buildBonuses=[
-      ['physicalDamagePct','physical damage'],
-      ['magicDamagePct','magic damage'],
-      ['basicDamagePct','basic attack damage (including crits)'],
-      ['fieldHpRegenPct','natural HP recovery in the field'],
-      ['fieldSpRegenPct','natural SP recovery in the field'],
-    ].filter(([key])=>equipment[key]>0).map(([key,label])=>`+${equipment[key]}% ${label}`);
+    const buildBonuses=insigniaBonusTags(equipment);
     const baseBonuses=[['atk','ATK'],['matk','MATK'],['def','DEF']]
       .filter(([key])=>equipment[key]>0).map(([key,label])=>`+${equipment[key]} ${label}`);
     const ready = state.inventory.zeny >= price && ingredients.every(([key, qty]) => (state.inventory.materials[key] || 0) >= qty);
@@ -3031,7 +3026,8 @@ function storage() {
       </div>
       ${buildBonuses.length ? `<div class="forge-bonus-readout" aria-label="Equipped insignia bonuses"><p class="forge-brief"><strong>${esc(recipe.role)}</strong> · ${esc(recipe.estimate)}</p>
         <ul class="forge-buff-tags">${buildBonuses.map(bonus=>`<li>${esc(bonus)}</li>`).join('')}</ul>
-        <p class="forge-brief muted">${esc(baseBonuses.join(' · '))} · While equipped</p></div>` : recipe.role ? `<p class="forge-brief"><strong>${esc(recipe.role)}</strong> · ${esc(recipe.estimate)}<br>${esc(equipment.description)}</p>` : ''}
+        <p class="forge-brief muted">${esc(baseBonuses.join(' · '))} · While equipped</p>
+        ${recipe.sourceMap ? `<p class="forge-brief muted">Suggested hunt: ${esc(MAPS[recipe.sourceMap].name)}</p>` : ''}</div>` : recipe.role ? `<p class="forge-brief"><strong>${esc(recipe.role)}</strong> · ${esc(recipe.estimate)}<br>${esc(equipment.description)}</p>` : ''}
       <div class="forge-ingredients">${chips}</div>
       <div class="forge-recipe-footer">
         <div class="forge-recipe-status"><strong>${ready ? 'Ready to forge' : 'Missing requirements'}</strong>${ready ? '' : `<small>Need: ${esc(needed.join(' · '))}</small>`}</div>

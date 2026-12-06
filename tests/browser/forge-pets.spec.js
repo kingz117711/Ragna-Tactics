@@ -36,10 +36,18 @@ for (const [width,height] of [[1440,900],[390,844]]) {
     await expect(forge.locator('[data-forge-tier=mastery]')).toContainText('Spell damage');
     await expect(forge.locator('[data-forge-tier=mastery]')).toContainText('Sustain');
     const buffs = forge.locator('[data-forge-tier=mastery] .forge-buff-tags li');
-    await expect(buffs).toHaveText(['+12% physical damage','+20% natural HP recovery in the field','+15% natural SP recovery in the field','+12% magic damage']);
+    await expect(buffs).toHaveText([
+      '−15% damage taken from elite and boss basic strikes','+12% physical damage',
+      '+18% skill damage against MVPs','+35% natural HP recovery in the field','+25% natural SP recovery in the field',
+      '−15% damage taken from non-neutral enemy basic strikes','+12% magic damage'
+    ]);
+    const clock=cards.filter({hasText:'Clockwork insignia'}).first();
+    await expect(clock).toContainText('−12% casting time');
+    await expect(clock).toContainText('Suggested hunt:');
+    await expect(cards.locator('.forge-bonus-readout')).toHaveCount(22);
     await expect(forge.locator('[data-forge-tier=starter] .forge-buff-tags li'))
       .toHaveText(['+3% physical damage','+3% magic damage']);
-    await expect(forge.locator('[data-forge-tier=standard]')).toContainText('costs and bonuses have not been retuned');
+    await expect(forge.locator('[data-forge-tier=standard]')).toContainText('Other craftable field equipment');
     expect(new Set(paths).size).toBe(expected.length);
     const images=await page.evaluate(paths=>Promise.all(paths.map(src=>new Promise(resolve=>{
       const im=new Image();
@@ -68,6 +76,9 @@ for (const [width,height] of [[1440,900],[390,844]]) {
     await expect(ingredient.locator('.item-preview-notes')).toBeVisible();
     await ingredient.locator('summary').click();
     await modal.screenshot({path:testInfo.outputPath('forge.png'),animations:'disabled'});
+    const mastery=forge.locator('[data-forge-tier=mastery]');
+    await mastery.locator('h4').scrollIntoViewIfNeeded();
+    await modal.screenshot({path:testInfo.outputPath('forge-mastery.png'),animations:'disabled'});
     const jump=modal.getByRole('navigation',{name:'Forge and Vault sections'});
     expect(await jump.evaluate(el=>getComputedStyle(el).position)).toBe('static');
     await body.evaluate(el=>{el.scrollTop=0;});

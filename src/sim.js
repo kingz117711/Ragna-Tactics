@@ -1,3 +1,4 @@
+import {pct,insigniaSkillFactor,insigniaStrikeFactor} from './insignia-effects.js';
 import {CARRY_LIMIT,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,supplyStock,setSupplyStock,carriedSupply,setCarriedSupply,carriedCount,selectCarriedPotion,supplyBuff,tickSupplyBuffs} from './travel-supplies.js';
 import {trainingError,firstJobTrainingGate,autoSkillPlan,autoSkillEnabled} from './skill-training.js';
 import {canAcquireGear,bagPickupLimitReason,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
@@ -340,16 +341,16 @@ export function stats(c) {
   const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef') + (cardSignature.mdef || 0) + album.guard;
   const mdef = softMdef + hardMdef - (cardPlaystyles.detaleBoss?20:0);
 
-  const baseHp = Math.max(1,Math.round((job.hp + (c.level - 1) * 14 + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + (setBonus('hpPct')+(ob.hpPct||0)) / 100)*(cardPlaystyles.eddga ? .75:1)));
+  const baseHp = Math.max(1,Math.round((job.hp + (c.level - 1) * 14 + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + (setBonus('hpPct')+(ob.hpPct||0)) / 100)*(cardPlaystyles.eddga ? .75:1)*(1+pct(item.maxHpPct))));
   const swingHaste=supportTimed(c,'swing_dance')?.haste||0;
   const stellarInterval=astralStance?.name==='stellar'?1-(.045+.015*astralStance.rank):1;
-  const interval=Math.max((200-maxAspd)/50,baseAttackInterval*stellarInterval/(1+swingHaste));
+  const interval=Math.max((200-maxAspd)/50,baseAttackInterval*stellarInterval*(1-pct(item.swingIntervalPct))/(1+swingHaste));
   const effectiveAspd=200-interval*50;
-  return { ...job, speed: job.speed * 1.3 * (1+swingHaste+merchantMoveBonus(c)+(supplyBuff(c,'move') ? .25 : 0)+(c.mapId? .12*(cardPlaystyles.eddga||0):0)), element, build, skill:spell,
+  return { ...job, speed: job.speed * 1.3 * (1+swingHaste+merchantMoveBonus(c)+(supplyBuff(c,'move') ? .25 : 0)+(c.mapId? .12*(cardPlaystyles.eddga||0):0))*(1+pct(item.movePct)), element, build, skill:spell,
     cost:learned ? learned.sp : job.cost, cooldown:learned ? learned.cooldown : job.cooldown,
     skillRank:learnedRankNow,
     skillFx:learned ? learned.fx : element ? ELEMENT_FX[element] || 'bolt' : null,
-    baseCastTime, castTime, castReductionPct, instantCast,
+    baseCastTime, castTime:castTime*(1-pct(item.castDurationPct)), insigniaCastFactor:1-pct(item.castDurationPct), castReductionPct, instantCast,
     hit, flee, hitScore, fleeScore, perfectDodge,
     aspd: Math.min(maxAspd,Math.round(effectiveAspd)),
     aspdExact:effectiveAspd, maxAspd, interval,
@@ -358,12 +359,13 @@ export function stats(c) {
     statusAtk, equipAtk, statusMatk, equipMatk, softDef, hardDef, softMdef, hardMdef,
     skillBonus:totalDex * 2 + affix('skill') + passive.skill,
     crit,
-    criticalHitMultiplier:1.5 * (1 + (setBonus('critDamagePct')+(ob.critDamagePct||0)) / 100),
+    criticalHitMultiplier:1.5 * (1 + (setBonus('critDamagePct')+(ob.critDamagePct||0)) / 100)*(1+pct(item.criticalDamagePct)),
     skillCritChance:setBonus('skillCritPct') / 100,
     cardPlaystyles, ordinary,
     magicDamageMultiplier:1 + (setBonus('magicDamagePct')+album.magic+(item.magicDamagePct||0)) / 100,
     insigniaPhysicalFactor:1+(item.physicalDamagePct||0)/100,
-    insigniaBasicFactor:1+(item.basicDamagePct||0)/100,
+    insigniaBasicFactor:1+pct((item.basicDamagePct||0)+(isRangedAtk?(item.rangedBasicPct||0):0)),
+    insignia:item,
     regen:(ob.regenMask&2)?0:Math.max(0,(0.9+totalInt*.03+passive.regen+setBonus('hpRegen')*.01+setBonus('spRegen')*.02+(cardSignature.spRegen||0))*(1+(ob.spRegenPct||0)/100)*(1+(c.mapId?(item.fieldSpRegenPct||0):0)/100)),
     // On-field HP recovery. There was none: a character on a field could only be
     // healed by a potion or a party healer, so a solo adventurer's HP only ever
@@ -372,14 +374,14 @@ export function stats(c) {
     // AND-EVIDENCE.md for the measured before/after.
     hpRegen:(ob.regenMask&1)?0:Math.max(0,(Math.max(1.2,Math.round(baseHp*FIELD_HP_REGEN_PER_SECOND*100)/100)+(cardSignature.hpRegen||0))*(1+(ob.hpRegenPct||0)/100)*(1+(c.mapId?(item.fieldHpRegenPct||0):0)/100)),
     skillPower:learnedSkillPower(c),
-    healingMultiplier:1 + (setBonus('healPct') + album.healing) / 100,
+    healingMultiplier:(1 + (setBonus('healPct') + album.healing) / 100)*(1+pct(item.healPowerPct)),
     hp:baseHp,
     // Raw formula inputs versus character-sheet attack in actual damage units.
     atk, def, matk, mdef,
     combatAtk: atk * PLAYER_DAMAGE_SCALE, combatMatk: matk * PLAYER_DAMAGE_SCALE,
     damageScale: PLAYER_DAMAGE_SCALE,
     blindRes:gear.reduce((sum,{item}) => sum + (item.blindRes || 0),0),
-    sp:Math.round((45 + c.level * 4 + totalInt * 4 + extraSp + setBonus('sp') + passive.sp) * (1 + totalInt * 0.003 + (setBonus('spPct')+(ob.spPct||0)) / 100)),
+    sp:Math.round((45 + c.level * 4 + totalInt * 4 + extraSp + setBonus('sp') + passive.sp) * (1 + totalInt * 0.003 + (setBonus('spPct')+(ob.spPct||0)) / 100)*(1+pct(item.maxSpPct))),
     range:(BATTLE_PRIEST_BUILDS.has(build?.id)||['sc-dagger-menace','sorc-fist'].includes(build?.id))&&!isRangedAtk?Math.min(2.7,job.range+gearRange+passive.range):job.range+gearRange+passive.range };
 }
 export function character(id, name, sex = 'm') {
@@ -2491,7 +2493,10 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   // Basic-hit damage already includes any secondary magic infusion; scale
   // this part at the attack origin to keep physical insignias physical.
   const physicalFactor=!magicPower&&kind!=='hit'&&kind!=='critical'&&!options?.cardSecondary?st.insigniaPhysicalFactor:1;
-  const output=value*(magicPower?st.magicDamageMultiplier:physicalFactor)*(skillCrit?st.criticalHitMultiplier:1)*cardScale;
+  const skillFactor=attackSkill&&!options?.cardSecondary?insigniaSkillFactor(st.insignia,{
+    magic:magicPower,areaCount:options?.areaCount,mvp:!!(m.isFieldMvp||mob.mvp)
+  }):1;
+  const output=value*(magicPower?st.magicDamageMultiplier:physicalFactor)*(skillCrit?st.criticalHitMultiplier:1)*cardScale*skillFactor;
   const mitigated = Math.max(1, Math.round(output*(exposure?1.25:1)*(1+boost) - mob.def*(1-(options?.armorPierce||0))));
   const regular = options?.playerTempo !== false && ordinaryCombatTarget(m);
   const dealt = (regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated) * PLAYER_DAMAGE_SCALE;
@@ -2620,11 +2625,13 @@ function useTechnique(s,c,target,id,manual = false) {
     } else {
       const centre = ['magnum','cart'].includes(id) ? c : target;
       const victims = skill.radius ? map.monsters.filter(m=>m.hp > 0 && distance(m,centre) <= skill.radius) : [target];
+      const attackRange=centre===c?skill.radius:range+(skill.radius||0);
+      const areaCount=victims.filter(m=>sameFloorRoom(c.mapId,c,m)&&fieldMvpAllows(m,c)&&distance(c,m)<=attackRange+1e-6).length;
       for (const m of victims) {
         const magicPower = Boolean(skill.element && combatJob(c.job) === 'mage');
         const power = magicPower ? st.matk : st.atk;
         if (damage(s,c,m,(power * (skill.power + rank * 0.18) + st.skillBonus) * affinityMultiplier(skill.element,m.kind),
-          centre === c ? skill.radius : range + (skill.radius || 0), 'skill-hit',{magicPower}) && skill.status && m.hp > 0) {
+          attackRange, 'skill-hit',{magicPower,areaCount}) && skill.status && m.hp > 0) {
           applyStatus(s,c,m,skill.status,1.5 + rank * 0.5,2 + rank);
         }
       }
@@ -2977,7 +2984,7 @@ function resolveManualSkill(s,c,order,schedule=true) {
   if(error)return error;
   const condition=renewalReadyError(s,c,def,target);
   if(condition)return condition;
-  const duration=Math.max(def.cast||0,st.castTime||0)*normalSkillCastFactor(st.ordinary,id);
+  const duration=Math.max((def.cast||0)*st.insigniaCastFactor,st.castTime||0)*normalSkillCastFactor(st.ordinary,id);
   if(schedule&&duration>1e-6){
     if(target&&distance(c,target)>1e-6)face(c,target);
     c.cast={kind:'manual-skill',mapId,skillId:id,skill:def.name,remaining:duration,total:duration,
@@ -3470,16 +3477,18 @@ function resolveSkill(s, c, target, manual = false) {
     const splash = rotationRadius[rotation] || st.splash || (job === 'mage' || (job === 'priest' && st.element === 'holy') ? 3 : 0);
     const centre = job === 'knight' || job === 'blacksmith' ? c : target;
     const secondary = splash ? s.maps[c.mapId].monsters.filter(m => m !== target && m.hp > 0 && distance(m, centre) < splash) : [];
-    if (!damage(s, c, target, (st.atk * multiplier + st.skillBonus) * affinityMultiplier(st.element,target.kind), st.range, 'skill-hit')) return false;
+    const secondaryLimit = rotation === 'falcon-proc' ? 4 : rotation === 'warg-focus' ? 2 : job === 'hunter' ? (c.job === 'sniper' ? 4 : 2) : secondary.length;
+    const splashVictims=secondary.slice(0,secondaryLimit);
+    const areaCount=1+splashVictims.filter(m=>sameFloorRoom(c.mapId,c,m)&&fieldMvpAllows(m,c)&&distance(c,m)<=st.range+splash+1e-6).length;
+    if (!damage(s, c, target, (st.atk * multiplier + st.skillBonus) * affinityMultiplier(st.element,target.kind), st.range, 'skill-hit', {areaCount})) return false;
     applyBuildStatus(s, c, target, rotation, st.element);
     if (affinityMultiplier(st.element,target.kind) > 1) effect(s,c.mapId,target.x,target.y,'Weakness!', 'skill');
     const staggerTime = c.job === 'whitesmith' ? 3 : 2;
     const stagger = job === 'blacksmith' || job === 'wizard';
     if (stagger && target.hp > 0) target.timer = Math.max(target.timer, staggerTime);
-    const secondaryLimit = rotation === 'falcon-proc' ? 4 : rotation === 'warg-focus' ? 2 : job === 'hunter' ? (c.job === 'sniper' ? 4 : 2) : secondary.length;
-    for (const m of secondary.slice(0, secondaryLimit)) {
+    for (const m of splashVictims) {
       const bonus = rotation === 'trap-zone' ? 1.15 : rotation === 'elemental-aoe' || rotation === 'arrow-volley' ? 1.3 : 1.4;
-      if (damage(s, c, m, (st.atk * bonus + st.skillBonus) * affinityMultiplier(st.element,m.kind), st.range + splash, 'skill-hit')) {
+      if (damage(s, c, m, (st.atk * bonus + st.skillBonus) * affinityMultiplier(st.element,m.kind), st.range + splash, 'skill-hit', {areaCount})) {
         applyBuildStatus(s, c, m, rotation, st.element);
         if (m.hp > 0 && (stagger || st.build?.style === 'control')) m.timer = Math.max(m.timer, rotation === 'trap-zone' || rotation === 'freeze-control' ? 3 : staggerTime);
       }
@@ -3582,7 +3591,8 @@ function tickCharacter(s, c, dt) {
   // Choose the lowest recovery that fills the gap; otherwise use the strongest carried.
   for(const [type,threshold] of [['hp',tactics.potionAt],['sp',tactics.spPotionAt]]) {
     if(c[type]>=st[type]*threshold)continue;
-    const factor=id=>type==='hp'?(1+.02*learnedRank(c,'special_pharmacy'))*normalHealItemFactor(st.ordinary,SUPPLY_CATALOG[id].roId):1;
+    const factor=id=>type==='hp'?(1+pct(st.insignia.hpPotionPct))*(1+.02*learnedRank(c,'special_pharmacy'))*normalHealItemFactor(st.ordinary,SUPPLY_CATALOG[id].roId)
+      :1+pct(st.insignia.spPotionPct);
     const p=selectCarriedPotion(c,type,st[type]-c[type],st[type],factor);
     if(!p)continue;
     c[type]=Math.min(st[type],c[type]+p.amount);
@@ -3917,7 +3927,8 @@ function tickMonster(s, map, m, dt) {
       if(dodge>0&&random(s)<Math.min(.2,dodge)){effect(s,target.mapId,target.x,target.y,'Perfect dodge!','status');m.stance='attack';m.attackFlash=.4;swing(m);return;}
       const cloak=target.order==='move'&&!target.targetId?1-Math.min(.30,(dst.ordinary.stats.movingGuardPct||0)/100):1;
       const autoGuard=dst.ordinary.stats.guardChance>0&&random(s)<Math.min(.25,dst.ordinary.stats.guardChance/100);
-      const rawHit=Math.max(1,Math.round(monsterHitDamage(m,atk,dst.def,guard,curse)*resistance*cloak*(autoGuard ? .50 : 1)));
+      const strikeFactor=insigniaStrikeFactor(dst.insignia,{ordinary:ordinaryCombatTarget(m)&&!def.mvp,element:elem});
+      const rawHit=Math.max(1,Math.round(monsterHitDamage(m,atk,dst.def,guard,curse)*resistance*cloak*(autoGuard ? .50 : 1)*strikeFactor));
       const hit=absorbPraefatio(target,rawHit);
       if(hit<rawHit)effect(s,target.mapId,target.x,target.y,'Shielded','status');
       if(hit<=0){m.stance='attack';m.attackFlash=.4;swing(m);return;}
