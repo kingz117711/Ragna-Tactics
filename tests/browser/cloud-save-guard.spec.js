@@ -75,7 +75,7 @@ test('confirmed compressed saves clear the unsynced warning and preserve progres
   expect(registered.status()).toBe(201);
   const { token } = await registered.json();
   const accepted = [];
-  await page.route('**/api/auth/me', async route => {
+  await page.route(/\/api\/auth\/me(?:\?|$)/, async route => {
     const response = await route.fetch();
     await route.fulfill({response, json: {...await response.json(), saveCodec:'gzip-v1'}});
   });

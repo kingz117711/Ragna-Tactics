@@ -596,13 +596,15 @@ export const REFINEMENT = [null,
   { material: null, ore: 1, zeny: 500 },
   { material: null, ore: 2, zeny: 900 },
 ];
-export function gearKey(item, card, rank) {
+export function gearKey(item, card, rank, cardStars = 0) {
+  if (card && cardStars) return [item,card,rank || 0,cardStars].join('/');
   if (rank) return item + '/' + (card || '') + '/' + rank;
   return card ? item + '/' + card : item;
 }
 export function gearVariant(key) {
-  const [item, card, rank] = key.split('/');
-  return { item, card:card || null, rank:rank === undefined ? 0 : Number(rank) };
+  const [item, card, rank, cardStars] = key.split('/');
+  return { item, card:card || null, rank:rank === undefined ? 0 : Number(rank),
+    cardStars:cardStars === undefined ? 0 : Number(cardStars) };
 }
 export const EQUIPMENT = {
   frontier_emblem: { name:'Frontier insignia', atk:20, def:8, refineMaterial:'Oridecon', description:'+20 ATK · +8 DEF · experimental long-term frontier recipe.' },

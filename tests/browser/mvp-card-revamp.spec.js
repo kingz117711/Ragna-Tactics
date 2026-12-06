@@ -21,7 +21,7 @@ test('existing boss card art, build effect, and correct eligible drop show in th
   await expect(page.locator('.codex-index-entry').filter({hasText:'Drake Card'})).toHaveCount(0);
   await page.locator('#codex-index-query').fill('Crab Card');
   const crab=page.locator('.codex-index-entry').filter({hasText:'Crab Card'});
-  await expect(crab).toContainText('+30% physical damage against Aster');
+  await expect(crab).toContainText('+25.5% physical damage against Aster');
   await expect(crab).toContainText('not currently in Ragna Tactics');
   await expect(crab).not.toContainText('1266');
   await expect(crab).not.toContainText('Ragnarok');
@@ -53,7 +53,7 @@ test('Codex explains caps and Stats shows the equipped bonus before and after th
  await page.locator('.card-sheet-trigger').first().click();
  await page.getByRole('button',{name:'Stats',exact:true}).click();
  const values=page.locator('[data-boss-card-damage]');
- await expect(values).toContainText('+50% from boss-targeting cards');
+ await expect(values).toContainText('+42.5% from boss-targeting cards');
  await expect(values).toContainText('+35% active');
  await page.keyboard.press('Escape');
  await page.getByRole('button',{name:'Codex',exact:true}).click();

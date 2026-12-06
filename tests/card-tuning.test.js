@@ -12,9 +12,9 @@ test('normal card panel and trained stats follow adapted Ragnarok sources',()=>{
  assert.match(CARDS.skeleton.description,/10% ranged physical damage/);
  assert.match(CARDS.scorpion.description,/20% physical damage vs Plant/);
  assert.match(CARDS.pupa.description,/154 Max HP/);
- assert.equal(stats({...c,card:'pupa'}).hp-base.hp,154);
- assert.equal(stats({...c,card:'peco'}).hp,Math.round(base.hp*1.1));
- assert.equal(stats({...c,card:'mummy'}).hitScore-base.hitScore,20);
+ assert.equal(stats({...c,card:'pupa'}).hp-base.hp,131);
+ assert.equal(stats({...c,card:'peco'}).hp,Math.round(base.hp*1.085));
+ assert.equal(stats({...c,card:'mummy'}).hitScore-base.hitScore,17);
 });
 test('duplicates do not activate new combos and socket rules are still enforced by the normal commands', () => {
   const state = createGame();
@@ -50,8 +50,8 @@ test('97 new cards drop from placed species with distinct native art IDs', () =>
 });
 test('regular source effects read worn sockets and raise the intended stats',()=>{
  const c=createGame().characters[0],base=stats(c);
- assert.equal(stats({...c,card:'poring'}).roAttributes.luk.total,base.roAttributes.luk.total+2);
- assert.equal(stats({...c,card:'poring'}).perfectDodge,base.perfectDodge+1);
+ assert.equal(stats({...c,card:'poring'}).roAttributes.luk.total,base.roAttributes.luk.total+1.7);
+ assert.equal(stats({...c,card:'poring'}).perfectDodge,base.perfectDodge+.85);
  assert.ok(stats({...c,card:'willow'}).sp>base.sp);
 });
 test('a card-specific roll stays repeatable and finds rare drops without changing save RNG state',()=>{
