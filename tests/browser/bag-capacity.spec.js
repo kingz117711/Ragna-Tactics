@@ -1,0 +1,21 @@
+import {test,expect} from '@playwright/test';
+import {createGame} from '../../src/sim.js';
+import {encodeSave,SAVE_KEY} from '../../src/persistence.js';
+import {EQUIPMENT_COUNT_LIMIT} from '../../src/bag-budget.js';
+for(const width of [1440,390])test('Equipment storage warning is actionable at '+width,async({page})=>{
+  test.setTimeout(60000);
+  await page.setViewportSize({width,height:width===390?844:950});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const s=createGame(19);
+  s.inventory.gearItems=Array.from({length:EQUIPMENT_COUNT_LIMIT},(_,i)=>({uid:'fixture-'+i,itemId:'knife',refine:0,affixes:[]}));
+  s.inventory.gear={knife:EQUIPMENT_COUNT_LIMIT};
+  await page.addInitScript(({saveKey,raw})=>localStorage.setItem(saveKey,raw),{saveKey:SAVE_KEY,raw:encodeSave(s)});
+  await page.goto('/?skip-login=1');
+  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
+  const notice=page.locator('#bag-capacity-notice');
+  await expect(notice).toBeVisible();
+  await expect(notice).toContainText('Farming paused');
+  await notice.getByRole('button',{name:'Trade-in desk'}).click();
+  await expect(page.getByRole('region',{name:'Sell unworn gear'})).toBeVisible();
+  await expect(page.getByRole('region',{name:'Sell unworn gear'})).toContainText('No gear was discarded');
+});

@@ -93,3 +93,15 @@
   #trade-bulk-tools ~ .camp-trade-list{grid-row:2}
   #trade-bulk-tools ~ .station-item-preview{grid-row:3}
 }
+
+/* Persistent equipment-capacity warning, kept out of the skill dock. */
+.bag-capacity-notice {
+  position:absolute;z-index:8;left:50%;bottom:10px;transform:translateX(-50%);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  width:max-content;max-width:calc(100% - 20px);padding:7px 10px;
+  border:1px solid var(--border-accent);border-radius:var(--radius-sm);
+  color:var(--text);background:var(--bg);box-shadow:var(--shadow-modal);
+  font-size:12px;
+}
+.bag-capacity-notice button {flex-shrink:0;white-space:nowrap;min-height:32px;}
+@media(max-width:680px) { .bag-capacity-notice{font-size:11px;} }
