@@ -110,3 +110,24 @@ test('element converter changes neutral hit damage and not the adventurer spell 
   assert.ok(10000-target.hp>0,'unmodified neutral hit must land');
   assert.ok(boosted.maps.meadow.monsters[0].hp<target.hp,'wind hits harder against water');
 });
+
+test('each new provision uses a distinct original 24px client icon without changing its storage namespace',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const {createHash}=await import('node:crypto');
+  const directory=new URL('../public/assets/provision-icons/',import.meta.url);
+  const manifest=JSON.parse(await readFile(new URL('provenance.json',directory),'utf8')).icons;
+  const work=Object.entries(SUPPLY_CATALOG).filter(([,item])=>item.roIconId);
+  assert.equal(work.length,10);
+  assert.deepEqual(Object.keys(manifest).sort(),work.map(([id])=>id).sort());
+  assert.equal(new Set(work.map(([,item])=>item.roIconId)).size,10);
+  assert.equal(new Set(Object.values(manifest).map(item=>item.sha256)).size,10);
+  for(const [id,item] of work) {
+    const rec=manifest[id], data=await readFile(new URL(rec.file,directory));
+    assert.equal(item.roId,undefined);
+    assert.equal(rec.roIconId,item.roIconId);
+    assert.equal(rec.file,`${item.roIconId}.png`);
+    assert.equal(data.readUInt32BE(16),24);
+    assert.equal(data.readUInt32BE(20),24);
+    assert.equal(createHash('sha256').update(data).digest('hex'),rec.sha256);
+  }
+});

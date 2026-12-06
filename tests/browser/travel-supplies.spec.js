@@ -12,6 +12,16 @@ for(const width of [1440,390])test(`buy and pack shared supplies at ${width}px`,
   if(width===390) await page.getByRole('button',{name:'Open camp merchant'}).click();
   else await page.locator('[data-action="merchant"]').click();
   const orange=page.locator('[data-provision-row="orange_potion"]');
+  const nativeIcons=page.locator('[data-provision-row] img[src^="/assets/provision-icons/"]');
+  await expect(nativeIcons).toHaveCount(10);
+  const loaded=await nativeIcons.evaluateAll(async nodes=>{
+    const icons=await Promise.all(nodes.map(async node=>{
+      const image=new Image(); image.src=node.src; await image.decode();
+      return [image.naturalWidth,image.naturalHeight];
+    }));
+    return icons;
+  });
+  expect(loaded).toEqual(Array.from({length:10},()=>[24,24]));
   await orange.getByRole('spinbutton').fill('100');
   await orange.getByRole('button',{name:'Buy'}).click();
   await expect(orange).toContainText('100 in shared stock');

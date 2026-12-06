@@ -35,6 +35,11 @@ for (const [width,height] of [[1440,900],[390,844]]) {
     await expect(forge.locator('[data-forge-tier=mastery]')).toContainText('Physical damage');
     await expect(forge.locator('[data-forge-tier=mastery]')).toContainText('Spell damage');
     await expect(forge.locator('[data-forge-tier=mastery]')).toContainText('Sustain');
+    const buffs = forge.locator('[data-forge-tier=mastery] .forge-buff-tags li');
+    await expect(buffs).toHaveText(['+12% physical damage','+20% natural HP recovery in the field','+15% natural SP recovery in the field','+12% magic damage']);
+    await expect(forge.locator('[data-forge-tier=starter] .forge-buff-tags li'))
+      .toHaveText(['+3% physical damage','+3% magic damage']);
+    await expect(forge.locator('[data-forge-tier=standard]')).toContainText('costs and bonuses have not been retuned');
     expect(new Set(paths).size).toBe(expected.length);
     const images=await page.evaluate(paths=>Promise.all(paths.map(src=>new Promise(resolve=>{
       const im=new Image();

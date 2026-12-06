@@ -4,17 +4,17 @@ export const CARRY_LIMIT=100;
 export const SUPPLY_STOCK_LIMIT=10000;
 export const SUPPLY_CATALOG=Object.freeze({
   red_potion:{name:'Red Potion',effect:'hp',amount:65,fraction:.18,price:20,color:'red',roId:501},
-  orange_potion:{name:'Orange Potion',effect:'hp',amount:140,fraction:.27,price:80,color:'orange'},
-  white_potion:{name:'White Potion',effect:'hp',amount:350,fraction:.40,price:250,color:'white'},
+  orange_potion:{name:'Orange Potion',effect:'hp',amount:140,fraction:.27,price:80,roIconId:502},
+  white_potion:{name:'White Potion',effect:'hp',amount:350,fraction:.40,price:250,roIconId:504},
   blue_potion:{name:'Blue Potion',effect:'sp',amount:45,price:100,color:'blue',roId:505},
-  concentrated_sp:{name:'Concentrated SP Potion',effect:'sp',amount:100,fraction:.18,price:260,color:'cyan'},
-  greater_sp:{name:'Greater SP Potion',effect:'sp',amount:220,fraction:.30,price:580,color:'violet'},
-  windstep:{name:'Movement Speed Potion',effect:'move',seconds:300,price:650,color:'cyan'},
-  quickstrike:{name:'Attack Speed Potion',effect:'haste',seconds:300,price:800,color:'orange'},
-  fire_converter:{name:'Fire Converter',effect:'weapon',element:'fire',seconds:180,price:500,color:'red'},
-  water_converter:{name:'Water Converter',effect:'weapon',element:'water',seconds:180,price:500,color:'blue'},
-  wind_converter:{name:'Wind Converter',effect:'weapon',element:'wind',seconds:180,price:500,color:'cyan'},
-  earth_converter:{name:'Earth Converter',effect:'weapon',element:'earth',seconds:180,price:500,color:'orange'},
+  concentrated_sp:{name:'Concentrated SP Potion',effect:'sp',amount:100,fraction:.18,price:260,roIconId:11624},
+  greater_sp:{name:'Greater SP Potion',effect:'sp',amount:220,fraction:.30,price:580,roIconId:1100004},
+  windstep:{name:'Movement Speed Potion',effect:'move',seconds:300,price:650,roIconId:12016},
+  quickstrike:{name:'Attack Speed Potion',effect:'haste',seconds:300,price:800,roIconId:656},
+  fire_converter:{name:'Fire Converter',effect:'weapon',element:'fire',seconds:180,price:500,roIconId:12114},
+  water_converter:{name:'Water Converter',effect:'weapon',element:'water',seconds:180,price:500,roIconId:12115},
+  wind_converter:{name:'Wind Converter',effect:'weapon',element:'wind',seconds:180,price:500,roIconId:12117},
+  earth_converter:{name:'Earth Converter',effect:'weapon',element:'earth',seconds:180,price:500,roIconId:12116},
 });
 export const POTION_IDS=Object.keys(SUPPLY_CATALOG).filter(id=>['hp','sp'].includes(SUPPLY_CATALOG[id].effect));
 export function supplyStock(inv,id) { return (SUPPLY_CATALOG[id]?.roId ? inv.items?.[id] : inv.supplyStock?.[id]) || 0; }

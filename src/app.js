@@ -1771,8 +1771,8 @@ function tradeInDesk() {
     <div class="camp-auto-sale-settings"><h4>Automatic sales</h4>${autoSaleDesk()}${materialAutoDesk()}</div></section>`;
 }
 function provisionIcon(product) {
-  if(product.roId) return `<img class="provision-icon" src="${esc(supplyIconPath(product.roId))}" alt="" width="24" height="24" loading="lazy">`;
-  return `<svg class="provision-icon provision-${product.color}" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v4l3 4v8l-2 2H8l-2-2v-8l3-4z" fill="currentColor" fill-opacity=".45" stroke="currentColor"/><path d="M8 14h8v4l-1 1H9l-1-1z" fill="currentColor"/><path d="M9 10l-1 2v3m1-12h6" fill="none" stroke="#fff" stroke-opacity=".75"/></svg>`;
+  const icon=product.roIconId?`/assets/provision-icons/${product.roIconId}.png`:supplyIconPath(product.roId);
+  return icon?`<img class="provision-icon" src="${esc(icon)}" alt="" width="24" height="24" loading="lazy">`:'';
 }
 function provisionDescription(product) {
   if(product.effect==='hp'||product.effect==='sp'){
@@ -3000,10 +3000,20 @@ function storage() {
     ['starter', 'Starter', 'Craft while learning the first hunting grounds.'],
     ['regional', 'Regional', 'Specialize in a build using drops from several maps.'],
     ['mastery', 'Mastery', 'Long hunts for stronger, specialized effects. Time estimates vary by build and field.'],
-    ['standard', 'Other recipes', 'Existing recipes and field relics.'],
+    ['standard', 'Other recipes', 'Legacy recipes and field relics. Their costs and bonuses have not been retuned.'],
   ];
   const recipeCard = ([id, recipe]) => {
     const price = forgePrice(state, id), ingredients = Object.entries(recipe.materials);
+    const equipment=EQUIPMENT[id];
+    const buildBonuses=[
+      ['physicalDamagePct','physical damage'],
+      ['magicDamagePct','magic damage'],
+      ['basicDamagePct','basic attack damage (including crits)'],
+      ['fieldHpRegenPct','natural HP recovery in the field'],
+      ['fieldSpRegenPct','natural SP recovery in the field'],
+    ].filter(([key])=>equipment[key]>0).map(([key,label])=>`+${equipment[key]}% ${label}`);
+    const baseBonuses=[['atk','ATK'],['matk','MATK'],['def','DEF']]
+      .filter(([key])=>equipment[key]>0).map(([key,label])=>`+${equipment[key]} ${label}`);
     const ready = state.inventory.zeny >= price && ingredients.every(([key, qty]) => (state.inventory.materials[key] || 0) >= qty);
     if (ready) craftableRecipes++;
     const shortfalls=ingredients.filter(([key,qty])=>(state.inventory.materials[key]||0)<qty).map(([key,qty])=>`${number(qty-(state.inventory.materials[key]||0))} ${key}`);
@@ -3019,7 +3029,9 @@ function storage() {
         ${itemPreview(EQUIPMENT[id].name,relicPreviewIcon(id),`${number(state.inventory.equipment[id] || 0)} stored`,[EQUIPMENT[id].description,ready ? 'Ready to forge.' : `Still needed: ${needed.join(' · ')}.`])}
         <span class="forge-price-pill">${number(price)} Zeny</span>
       </div>
-      ${recipe.role ? `<p class="forge-brief"><strong>${esc(recipe.role)}</strong> · ${esc(recipe.estimate)}<br>${esc(EQUIPMENT[id].description)}</p>` : ''}
+      ${buildBonuses.length ? `<div class="forge-bonus-readout" aria-label="Equipped insignia bonuses"><p class="forge-brief"><strong>${esc(recipe.role)}</strong> · ${esc(recipe.estimate)}</p>
+        <ul class="forge-buff-tags">${buildBonuses.map(bonus=>`<li>${esc(bonus)}</li>`).join('')}</ul>
+        <p class="forge-brief muted">${esc(baseBonuses.join(' · '))} · While equipped</p></div>` : recipe.role ? `<p class="forge-brief"><strong>${esc(recipe.role)}</strong> · ${esc(recipe.estimate)}<br>${esc(equipment.description)}</p>` : ''}
       <div class="forge-ingredients">${chips}</div>
       <div class="forge-recipe-footer">
         <div class="forge-recipe-status"><strong>${ready ? 'Ready to forge' : 'Missing requirements'}</strong>${ready ? '' : `<small>Need: ${esc(needed.join(' · '))}</small>`}</div>

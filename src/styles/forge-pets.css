@@ -95,3 +95,6 @@
 .forge-tier > h4 { margin-block: 0 .25rem; }
 .forge-tier > p { margin-block: 0 .65rem; }
 .forge-brief { margin: 0; font-size: .75rem; line-height: 1.45; }
+.forge-bonus-readout { display: grid; gap: .3rem; }
+.forge-buff-tags { display: flex; flex-wrap: wrap; gap: .3rem; padding: 0; margin: 0; list-style: none; }
+.forge-buff-tags > li { border: 1px solid currentColor; border-radius: .4rem; padding: .12rem .42rem; font-size: .76rem; font-weight: 600; }
