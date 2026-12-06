@@ -128,15 +128,15 @@ test('learned skill ranks, cast slots and the cast order are validated on load',
 test('ranks left behind by an earlier job line are dropped, not fatal', () => {
   const s = createGame();
   s.characters[0].job = 'swordsman';
-  s.characters[0].skills = { bash: 3, first_aid: 2 };
+  s.characters[0].skills = { bash: 3, first_aid: 1, storm_gust: 2 };
   s.characters[0].activeSkill = 'bash';
   s.characters[0].activeSkills = ['bash'];
-  // A save written mid-promotion can carry training from another line. A Knight
-  // keeps the Swordsman tree (Bash) but never keeps Novice-only ranks.
+  // A save can carry a stale foreign job skill. A Knight keeps Bash and
+  // First Aid from its lineage, but cannot learn Wizard's Storm Gust.
   s.characters[0].job = 'knight';
   const loaded = decodeSave(encodeSave(s)).state.characters[0];
   assert.equal(loaded.job, 'knight');
-  assert.deepEqual(loaded.skills, { bash: 3 });
+  assert.deepEqual(loaded.skills, { bash: 3, first_aid: 1 });
   assert.equal(loaded.activeSkill, 'bash');
 });
 
