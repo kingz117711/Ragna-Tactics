@@ -31,7 +31,7 @@ export function wardrobeMarkup(characters) {
   '<div class="wardrobe-feedback"><p data-look-status class="wardrobe-note" role="status"></p><button type="button" data-look-retry hidden>Retry preview</button></div>'+
   '<div class="wardrobe-actions"><button type="button" data-look-reset>Reset preview</button><button type="button" data-look-cancel>Cancel</button><button type="button" class="primary" data-look-apply>Apply look</button></div></footer></div>';
 }
-export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobName,onApply}) {
+export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobName,onApply,tavernLimit}) {
  if(!root)return;
  const get=s=>root.querySelector(s), cv=get('canvas'), ctx=cv.getContext('2d');
  const roster=get('[data-look-character]'), style=get('[data-hair-style]'), dye=get('[data-hair-dye]');
@@ -158,7 +158,11 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
  get('[data-look-cancel]').onclick=()=>root.closest('dialog')?.querySelector('#modal-close')?.click();
  apply.onclick=()=>{
   if(!readyToApply())return;
-  if(onApply(c.id,look()))status.textContent='Look saved for '+c.name+'.';
+  const appearance=look();
+  if(onApply(c.id,appearance)){
+   const missing=tavernLimit?.(c.job,appearance)??[];
+   status.textContent='Look saved for '+c.name+'.'+(missing.length?' Not fitted for Tavern poses: '+missing.join(', ')+'.':'');
+  }
  };
  function paint(now) {
   if(!root.isConnected)return;

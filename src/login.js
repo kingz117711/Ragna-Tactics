@@ -63,7 +63,7 @@ export function renderLoginScreen(root, { handlers = {}, allowTestSkip = false, 
         <div class="login-margin"><span class="login-poring" aria-hidden="true"></span><span>Mind the Porings.</span></div>
       </section>
       <section class="login-card" aria-labelledby="login-form-title">
-        <p class="login-kicker login-card-kicker">PRONTERA GUILD · FRONT DESK</p>
+        <p class="login-kicker login-card-kicker">PRONTERA · FRONT DESK</p>
         <h2 id="login-form-title"></h2>
         <p class="login-form-intro" data-login-intro></p>
         <div class="login-tabs" role="group" aria-label="Account">
@@ -87,7 +87,7 @@ export function renderLoginScreen(root, { handlers = {}, allowTestSkip = false, 
 
   function paintForm() {
     const isRegister = mode === 'register';
-    root.querySelector('#login-form-title').textContent = isRegister ? 'Join the guild' : 'Adventurer’s log';
+    root.querySelector('#login-form-title').textContent = isRegister ? 'Create your account' : 'Adventurer’s log';
     root.querySelector('[data-login-intro]').textContent = isRegister
       ? 'Enter your details to start a new adventure.'
       : 'Sign in to pick up where you left off.';

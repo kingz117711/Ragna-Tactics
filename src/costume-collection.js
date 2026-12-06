@@ -11,15 +11,32 @@ export function costumeReference(c,job,sex){
 }
 export const costumeSlotText=c=>c.slots.join(' + ');
 
+// These independent effects were imported with eight- or sixteen-frame facing
+// cycles. The idle vendor previews concatenate three cycles, including angle
+// changes, but the first always matches the requested idle route's facing.
+const FACING_CYCLE_FIRST = new Set([
+ 'auraOfTornado','darkAura','auraOfDownpour','shadowbender','lightAndDarkMaster',
+ 'conOfSingapura','auraOfAntigravity','violetStarlight','charlestonAntenna',
+ 'fireRedGiant','blackRabbitHeadband','crowTenguMask','servantsOfMorocc',
+ 'blackHandOfDestiny','auraOfWisdom','bookOfSkulls','analyzeEye',
+ 'babyGloomUnderneath','archangelMovingWings',
+]);
+export function wardrobeFacingCycle(name, frameCount, facing) {
+ if(name==='servantsOfMorocc'&&facing!==0)return 1;
+ if(FACING_CYCLE_FIRST.has(name)&&(frameCount===24||frameCount===48))return frameCount/3;
+ return frameCount;
+}
+
 // Ordinary accessories keep the exact host frame; independent FX retain the donor clock.
-export function accessoryPose(metadata,action,hostFrame,elapsedMs){
+export function accessoryPose(metadata,action,hostFrame,elapsedMs,visual){
  if (metadata?.clock === 'independent' && action?.framesByHost?.length) {
    const trackId = action.framesByHost[Math.min(Math.max(0,hostFrame),action.framesByHost.length-1)];
    const track = Number.isInteger(trackId) ? metadata.phaseTracks?.[trackId] : null;
    if (!track) return null; // the original may have an entirely blank action
    const [delay,frames]=track;
    if (!frames.length || !Number.isFinite(delay) || delay <= 0) return null;
-   const phase=Math.floor(Math.max(0,Number(elapsedMs)||0)/delay)%frames.length;
+   const steps=visual?wardrobeFacingCycle(visual.name,frames.length,visual.direction):frames.length;
+   const phase=Math.floor(Math.max(0,Number(elapsedMs)||0)/delay)%steps;
    return frames[phase] ?? null; // never fill a naturally transparent phase
  }
  if (!action?.frames?.length) return null;

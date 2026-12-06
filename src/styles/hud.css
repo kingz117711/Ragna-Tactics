@@ -2280,6 +2280,9 @@ body.maps-collapsed .sidebar {
 }
 
 .deploy-button {
+  background: var(--surface-card-active);
+  border-color: var(--border-strong);
+  color: var(--text);
   height: 44px;
   padding: 0 18px;
   border-radius: var(--radius-sm);
