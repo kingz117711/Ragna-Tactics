@@ -22,7 +22,7 @@
   if(!requestedBatch){
    requestedBatch=true;
    const script=document.createElement('script');
-   script.src='./tavern-costumes-batch-1.js';
+   script.src='./tavern-costumes-batch-1.js?v=2';
    script.addEventListener('load',onReady,{once:true});
    script.addEventListener('error',()=>{requestedBatch=false;},{once:true});
    document.head.append(script);
@@ -30,6 +30,19 @@
   return null;
  }
  const fittedIds=Object.freeze({"assassinSkullMask":31118,"fourSoulDualSwords":480361,"twinEdge":480433,"samuraiTwinSword":480581,"dragonWing":480408,"wingsOfUriel":20509,"aliceDoll":19716,"afterlifeGuideCap":400749,"tenGallonFlameHat":19934,"droopingPo":400744,"droopingShifu":400747,"droopingTigress":400746,"droopingToothless":400914,"blueMoonLoliRuri":480393,"himmelmezSpear":480611,"guardianOfSunHelma":20443,"helmOfGalaxia":440018,"bigOrcHeroHelmet":31205,"batStole":31121,"shamansHat":401513,"eremesScarf":20405,"blackEremesScarf":31057,"auraOfTornado":31803,"darkAura":20132,"auraOfDownpour":20448,"shadowbender":420010,"lightAndDarkMaster":420152,"conOfSingapura":480469,"auraOfAntigravity":31885,"violetStarlight":410491,"charlestonAntenna":20318,"fireRedGiant":31978,"blackRabbitHeadband":20068,"crowTenguMask":20399,"servantsOfMorocc":20430,"blackHandOfDestiny":20247,"auraOfWisdom":31395,"bookOfSkulls":410201,"analyzeEye":20315,"babyGloomUnderneath":410289,"archangelMovingWings":480059});
+ // This sandboxed classic script mirrors src/costume-collection.js. Only
+ // these audited preview tracks consist of three back-to-back facing cycles.
+ const facingCycleFirst=new Set([
+  'auraOfTornado','darkAura','auraOfDownpour','shadowbender','lightAndDarkMaster',
+  'conOfSingapura','auraOfAntigravity','violetStarlight','charlestonAntenna',
+  'fireRedGiant','blackRabbitHeadband','crowTenguMask','servantsOfMorocc',
+  'blackHandOfDestiny','auraOfWisdom','bookOfSkulls','analyzeEye',
+  'babyGloomUnderneath','archangelMovingWings',
+ ]);
+ function phaseCount(name,face,count){
+  if(name==='servantsOfMorocc'&&face!==0)return 1;
+  return facingCycleFirst.has(name)&&(count===24||count===48)?count/3:count;
+ }
  const requestedFitted=new Set();
  function getFitted(name,onReady){
   const value=globalThis.tavernFittedCostumes?.[name];
@@ -37,7 +50,7 @@
   if(!requestedFitted.has(name)){
    requestedFitted.add(name);
    const script=document.createElement('script');
-   script.src='./tavern-costume-'+fittedIds[name]+'.js';
+   script.src='./tavern-costume-'+fittedIds[name]+'.js?v=2';
    script.addEventListener('load',onReady,{once:true});
    script.addEventListener('error',()=>{requestedFitted.delete(name);script.remove();},{once:true});
    document.head.append(script);
@@ -73,7 +86,7 @@
    const rec=active.pieces[unit.sex+':'+name];
    const pinned=rec?.actors[key]?.[frame];
    const track=rec?.clock==='independent'?active.phaseTracks?.[pinned]:null;
-   const i=rec?.clock==='independent'?(track?track[1][Math.floor(cosmeticTime/track[0])%track[1].length]:null):pinned;
+   const i=rec?.clock==='independent'?(track?track[1][Math.floor(cosmeticTime/track[0])%phaseCount(name,face,track[1].length)]:null):pinned;
    if(!Number.isInteger(i))continue;
    const sheet=useFitted||useBatch||useSelected?active:rec;
    if(!images.has(sheet)){

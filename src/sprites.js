@@ -355,7 +355,8 @@ export class Sprites {
     }):[];
     const pieces=supportsWardrobeAccessories(job)?(tryOn?.accessories??savedPieces).flatMap(p=>{
       const a=p.metadata.actions[job+':'+route];
-      const index=accessoryPose(p.metadata,a,at,cosmeticMotion?.matches?0:cosmeticTime);
+      const name=p.id?.slice(6,-2); // piece-<name>-<model>
+      const index=accessoryPose(p.metadata,a,at,cosmeticMotion?.matches?0:cosmeticTime,{name,direction});
       return index==null?[]:[{...p,index}];
     }):[];
     let detachedHead=null;

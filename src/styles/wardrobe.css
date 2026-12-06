@@ -71,7 +71,7 @@
 .wardrobe-tile[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--accent)}
 .wardrobe-tile:focus-visible,.wardrobe-slot-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .wardrobe-tile-art{width:36px;height:36px;display:grid;place-items:center;pointer-events:none}
-.wardrobe-tile-sprite{width:40px;height:40px;background-image:url('/assets/cosmetic-wardrobe/wardrobe-picker.webp?v=17');image-rendering:pixelated;background-repeat:no-repeat}
+.wardrobe-tile-sprite{width:40px;height:40px;background-image:url('/assets/cosmetic-wardrobe/wardrobe-picker.webp?v=18');image-rendering:pixelated;background-repeat:no-repeat}
 .wardrobe-tile-swatch{width:26px;height:26px;border:1px solid #94919a;border-radius:50%;box-shadow:inset 0 0 0 2px #16161c45}
 .wardrobe-tile-art img{width:36px;height:36px;object-fit:contain;image-rendering:pixelated}
 .wardrobe-tile-empty{font-size:23px}
