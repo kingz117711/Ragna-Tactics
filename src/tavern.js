@@ -14,13 +14,22 @@ export function unfittedTavernAccessories(job,appearance) {
   return Object.entries(accessoryAppearance(appearance)).filter(([slot,id])=>!tavernAccessoryFits(job,slot,id))
     .map(([slot,id])=>FREE_ACCESSORIES[slot][id]);
 }
+function hasCustomHair(hair) {
+  return hair.hairStyle!==2||hair.hairDye!==0;
+}
+function tavernHairFits(job,sex,hair) {
+  return seatedHairJobs.has(job)&&supportsHairVariant(JOBS[job]?.native,sex,hair.hairStyle,hair.hairDye);
+}
+export function unfittedTavernAppearance(job,appearance,sex) {
+  const hair=hairAppearance(appearance), pieces=unfittedTavernAccessories(job,appearance);
+  return hasCustomHair(hair)&&!tavernHairFits(job,sex,hair)?['Custom hair',...pieces]:pieces;
+}
 export function tavernRoster(characters,guestId=(_,i)=>'guest-'+(i+1)) {
   return (Array.isArray(characters) ? characters : []).slice(0, 64).map((record,i) => {
     const native=JOBS[record?.job]?.native, sex=record?.sex === 'f' ? 'f' : 'm';
     const dye=outfitDye(record?.appearance,native);
     const hair=hairAppearance(record?.appearance);
-    const seatedHair=seatedHairJobs.has(record?.job)&&(hair.hairStyle!==2||hair.hairDye!==0)
-      && supportsHairVariant(native,sex,hair.hairStyle,hair.hairDye);
+    const seatedHair=hasCustomHair(hair)&&tavernHairFits(record?.job,sex,hair);
     const accessories=Object.entries(accessoryAppearance(record?.appearance))
       .filter(([slot,id])=>tavernAccessoryFits(record?.job,slot,id)).map(([,id])=>id);
     return {
@@ -73,7 +82,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
   wardrobe.addEventListener('click',()=>{
     if(view.hidden)return;
     const controlled = picker.value && getCharacters()?.find(c=>guestHandles.get(c.id)===picker.value);
-    onWardrobe?.({preferred:controlled?.id,tavernLimit:unfittedTavernAccessories});
+    onWardrobe?.({preferred:controlled?.id,tavernLimit:unfittedTavernAppearance});
   });
   let opener, iframe, timer, rosterTimer, sentRoster, ready=false, guestOptions='', guestSequence=0;
   const guestHandles=new Map();

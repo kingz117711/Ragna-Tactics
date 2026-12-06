@@ -28,7 +28,7 @@ export function wardrobeMarkup(characters) {
   Object.entries(FREE_ACCESSORIES).map(([slot,items])=>'<select hidden data-look-piece="'+slot+'" aria-label="'+slot+' accessory">'+opts(['none',...Object.keys(items)],key=>items[key]??'None')+'</select>').join('')+
   '<div class="wardrobe-picker-label"><output data-picker-piece-name></output></div><div class="wardrobe-grid" data-piece-grid></div>'+
   '</fieldset></section></div><footer class="wardrobe-footer">'+
-  '<div class="wardrobe-feedback"><p data-look-status class="wardrobe-note" role="status"></p><button type="button" data-look-retry hidden>Retry preview</button></div>'+
+  '<div class="wardrobe-feedback"><p data-look-status class="wardrobe-note" role="status"></p><p data-tavern-fit-note class="wardrobe-note" hidden></p><button type="button" data-look-retry hidden>Retry preview</button></div>'+
   '<div class="wardrobe-actions"><button type="button" data-look-reset>Reset preview</button><button type="button" data-look-cancel>Cancel</button><button type="button" class="primary" data-look-apply>Apply look</button></div></footer></div>';
 }
 export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobName,onApply,tavernLimit}) {
@@ -36,7 +36,7 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
  const get=s=>root.querySelector(s), cv=get('canvas'), ctx=cv.getContext('2d');
  const roster=get('[data-look-character]'), style=get('[data-hair-style]'), dye=get('[data-hair-dye]');
  const pieces=[...root.querySelectorAll('[data-look-piece]')], apply=get('[data-look-apply]');
- const status=get('[data-look-status]'), outfit=get('[data-outfit-dye]'), retry=get('[data-look-retry]');
+ const status=get('[data-look-status]'), fitNote=get('[data-tavern-fit-note]'), outfit=get('[data-outfit-dye]'), retry=get('[data-look-retry]');
  let c, supported, layers, direction=0, stance='idle', sequence=0, time=performance.now(), dirty=true, last=-1, wasFallen=null;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const hair=()=>({hairStyle:Number(style.value),hairDye:Number(dye.value)});
@@ -57,6 +57,9 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
   get('[data-picker-dye-name]').textContent=labelFor(dye);
   get('[data-picker-outfit-name]').textContent=labelFor(outfit);
   get('[data-picker-piece-name]').textContent=labelFor(fields());
+  const notFitted=supported ? tavernLimit?.(c.job,look(),c.sex) ?? [] : [];
+  fitNote.hidden=notFitted.length===0;
+  fitNote.textContent=notFitted.length?'Still visible on the field, not fitted for the Tavern: '+notFitted.join(', ')+'.':'';
   refreshButton();
  }
  function initHair(){
@@ -160,8 +163,7 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
   if(!readyToApply())return;
   const appearance=look();
   if(onApply(c.id,appearance)){
-   const missing=tavernLimit?.(c.job,appearance)??[];
-   status.textContent='Look saved for '+c.name+'.'+(missing.length?' Not fitted for Tavern poses: '+missing.join(', ')+'.':'');
+   status.textContent='Look saved for '+c.name+'.';
   }
  };
  function paint(now) {
