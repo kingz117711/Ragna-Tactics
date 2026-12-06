@@ -17,8 +17,6 @@ const advice={
   'genetic-support':['A compatible weapon; prioritize survivability','INT and VIT','Use Potion Pitcher on an injured teammate. Use Cart Cannon when nobody needs healing, and stay near the group.'],
   'gun-rifle':['Rifle, not a revolver','DEX and AGI','Place the piercing shot first for armored targets. Keep Tracking in rotation for fights that give you time to aim.'],
   'gun-shotgun':['Shotgun','DEX and VIT','Keep Dust handy when enemies close in. Use Full Buster against a durable priority target.'],
-  'doram-pet':['A compatible Foxtail weapon','INT and DEX','Use your heal when the party is injured, and use Pickypet Bite for an enemy in reach.'],
-  'sh-spirit':['A compatible Foxtail weapon','INT and DEX','Keep Soul Link and healing available in a party; slot a trained attack such as Pickypet Bite for solo play.'],
   'se-burst':['Compatible melee kit','STR and VIT','Enter Solar Stance. Land Blaze Kick before using Solar Explosion on the pack.'],
   'se-stellar':['Compatible melee kit','AGI and STR, with LUK for basics','Enter Stellar Stance and keep Falling Stars active. Mark the target with Flash Kick, then basic attack it.'],
   'sl-link':['MATK rod or suitable melee weapon','INT and VIT','Use Soul Link to help the team, and Kaahi to convert your own SP into HP when ordinary hits land.'],

@@ -29,7 +29,7 @@ test('invalid cosmetics cannot alter slots, sexes, or unsupported class routes',
  assert.equal(c.appearance,undefined);
  assert.equal(supportsWardrobe(0),true);
  assert.equal(supportsWardrobe(4054),true);
- c.job='doram';assert.match(change(s,c,{hairStyle:5,hairDye:1}),/does not support/);
+ assert.equal(supportsWardrobe(4218),false);
  c.job='novice';
  for(const mapId of ['meadow',null]){
   c.mapId=mapId;c.hp=0;

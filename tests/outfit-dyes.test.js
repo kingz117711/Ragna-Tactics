@@ -5,7 +5,7 @@ import {createGame,command,stats} from '../src/sim.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
 import {OUTFIT_DYES,outfitDye,outfitPalette,recolourOutfitPixels,supportsOutfitDye,loadOutfitDyes} from '../src/outfit-dyes.js';
 import manifest from '../public/assets/index.json' with {type:'json'};
-const jobs=Object.keys(JOBS).filter(job=>JOBS[job].family!=='doram');
+const jobs=Object.keys(JOBS);
 test('all playable classes have exact material palettes for both bodies',async()=>{
  await loadOutfitDyes();
  assert.equal(jobs.length,57);assert.deepEqual(OUTFIT_DYES.map(d=>d[0]),[0,1,6,8,9,10,110,11,12,15]);
