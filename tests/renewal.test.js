@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGame, command, stats, canEquipGear, refineBonuses, rollGearAffixes } from '../src/sim.js';
-import { GEAR_ITEMS, GEAR_AFFIXES, gearFitsSlot, refineSuccessPercent, refineCost } from '../src/data.js';
+import { GEAR_ITEMS, GEAR_AFFIXES, gearFitsSlot, refineSuccessPercent, refineSafeLimit, refineCost } from '../src/data.js';
 import { encodeSave, decodeSave } from '../src/persistence.js';
 
 test('Renewal equipment records expose database base stats and gear attributes affect combat stats', () => {
@@ -89,4 +89,36 @@ test('save validation migrates legacy gear strings and rejects malformed affixes
   const badRefine=JSON.parse(encodeSave(createGame()));
   badRefine.state.inventory.gearItems.find(v=>v.itemId==='knife').refine=21;
   assert.throws(()=>decodeSave(JSON.stringify(badRefine)),/invalid/i);
+});
+
+test('all advertised safe refinement levels are guaranteed and level-4 weapons can reach +10', () => {
+  const types = [1,2,3,4].map(weaponLevel => ({slot:'weapon',weaponLevel,refineable:true}));
+  types.push({slot:'armor',refineable:true});
+  for (const item of types) {
+    const safe=refineSafeLimit(item);
+    for (let rank=0;rank<safe;rank++) assert.equal(refineSuccessPercent(item,rank),100);
+    assert.equal(refineSuccessPercent(item,safe),60);
+    for (let rank=safe;rank<20;rank++) assert.ok(refineSuccessPercent(item,rank)>0);
+    assert.equal(refineSuccessPercent(item,20),0);
+  }
+  const item=GEAR_ITEMS.progression_sword_115;
+  assert.equal(refineSuccessPercent(item,9),9);
+  const s=createGame(), c=s.characters[0];
+  const weapon={uid:'high-level-weapon',itemId:'progression_sword_115',refine:3,affixes:[],cards:[]};
+  s.inventory.gearItems.push(weapon);
+  s.inventory.zeny=40_000;
+  s.inventory.items.oridecon=2;
+  // LCG samples selected so +4 would have broken the item before the fix and
+  // +10 succeeds only if the row actually contains its documented 9% rate.
+  s.seed=1500;
+  assert.equal(command(s,{type:'refine-gear',ids:[c.id],uid:weapon.uid}),null);
+  assert.ok(s.inventory.gearItems.includes(weapon));
+  assert.equal(weapon.refine,4);
+  weapon.refine=9;
+  s.seed=2000;
+  assert.equal(command(s,{type:'refine-gear',ids:[c.id],uid:weapon.uid}),null);
+  assert.ok(s.inventory.gearItems.includes(weapon));
+  assert.equal(weapon.refine,10);
+  assert.equal(s.inventory.zeny,0);
+  assert.equal(s.inventory.items.oridecon,0);
 });
