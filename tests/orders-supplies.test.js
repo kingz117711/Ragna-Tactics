@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame, command, effectiveTactics} from '../src/sim.js';
 import {ordersSupplyMarkup} from '../src/orders-supply-ui.js';
+import {TACTICS} from '../src/data.js';
 
 test('orders potion thresholds change one living deployed adventurer atomically',()=>{
   const s=createGame(1), [c,other]=s.characters,id=c.id;
@@ -29,4 +30,27 @@ test('controls show stable accessible labels and honest shared or carried counts
   assert.match(markup,/Carried Red Potions · 5 available/);
   assert.match(markup,/Shared Blue Potions · 12 available/);
   assert.match(markup,/Set either to 0% to turn it off/);
+});
+
+test('preferred potions survive presets and saves and reject the wrong item type',async()=>{
+  const {encodeSave,decodeSave}=await import('../src/persistence.js');
+  const {selectCarriedPotion}=await import('../src/travel-supplies.js');
+  const s=createGame(42),[c,other]=s.characters,ids=[c.id],mapId='meadow';
+  c.potions=2;c.supplies={white_potion:2,blue_potion:3,greater_sp:2};
+  assert.equal(command(s,{type:'deploy',ids,mapId}),null);
+  const before=effectiveTactics(c);
+  const change=(hpPriority,spPriority)=>command(s,{type:'field-potion-settings',ids,mapId,hp:.7,sp:.25,hpPriority,spPriority});
+  assert.match(change('windstep','blue_potion'),/priority/);
+  assert.deepEqual(effectiveTactics(c),before);
+  assert.equal(change('white_potion','blue_potion'),null);
+  assert.equal(command(s,{type:'tactic',ids,tactic:Object.keys(TACTICS)[0]}),null);
+  const saved=decodeSave(encodeSave(s,1000),1000).state.characters[0];
+  assert.deepEqual(saved.potionPriority,{hp:'white_potion',sp:'blue_potion'});
+  assert.equal(other.potionPriority,undefined);
+  assert.equal(selectCarriedPotion(saved,'hp',10,500).id,'white_potion');
+  assert.equal(selectCarriedPotion(saved,'sp',500,900).id,'blue_potion');
+  delete saved.supplies.white_potion;
+  assert.equal(selectCarriedPotion(saved,'hp',10,500).id,'red_potion');
+  assert.equal(change('',''),null);
+  assert.equal(c.potionPriority,undefined);
 });
