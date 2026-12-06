@@ -19,7 +19,7 @@ import { fieldMvpLedgerIsSane } from './field-mvp-rewards.js';
 import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
 import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
-import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, inheritedSkillPointCredit, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, REGULAR_COMBAT_REVISION, priorMonsterMaxHp, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
+import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, inheritedSkillPointCredit, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, checkpointJobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, REGULAR_COMBAT_REVISION, priorMonsterMaxHp, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
 import { canEquipGear, manualSkillAim, availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, ensureAreaDensity, areaMobDefaults, createGame, advanceExpeditionGoals, withdrawDisabledFieldMvps, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords, FIELD_AUTO_REVIVE_DELAY } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
@@ -313,12 +313,14 @@ export function validateState(s, migration = null) {
     for (const key of ['exp', 'jobExp', 'hp', 'sp', 'cooldown', 'attackTimer', 'attackFlash', 'potions', 'kills', 'earned']) valid(finite(c[key]));
     if (migrateProgression) {
       c.exp = Math.min(1, c.exp / legacyBaseNeed(c.level)) * baseNeed(c.level);
-      c.jobExp = Math.min(1, c.jobExp / legacyJobNeed(c.jobLevel)) * jobNeed(c.jobLevel, c.job);
+      c.jobExp = Math.min(1, c.jobExp / legacyJobNeed(c.jobLevel)) * checkpointJobNeed(c.jobLevel, c.job);
     } else if (migrateBaseTempo && c.level < MAX_BASE_LEVEL) {
       const previous = previousTempoBaseNeed(c.level), next = baseNeed(c.level);
       // Keep the same fraction without erasing levels or affecting Job EXP.
       if (previous !== next) c.exp *= next / previous;
     }
+    const savedJobThreshold=checkpointJobNeed(c.jobLevel,c.job), currentJobThreshold=jobNeed(c.jobLevel,c.job);
+    if(savedJobThreshold!==currentJobThreshold)c.jobExp=c.jobExp*currentJobThreshold/savedJobThreshold;
     if (c.attributes !== undefined) {
       valid(c.attributes && typeof c.attributes === 'object' && !Array.isArray(c.attributes));
       for (const [id, count] of Object.entries(c.attributes)) valid(own(ATTRIBUTES,id) && Number.isInteger(count) && finite(count,0,ATTRIBUTE_CAP));

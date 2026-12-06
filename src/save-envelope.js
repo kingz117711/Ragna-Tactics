@@ -1,3 +1,4 @@
+import {checkpointJobNeed,jobNeed} from './data.js';
 // The additional area mobs would nearly double the checkpoint. Keep their
 // order and IDs, storing only state which differs from their spawn defaults.
 function packAreaMob(mob, areaMobDefaults){
@@ -12,7 +13,13 @@ function packAreaMob(mob, areaMobDefaults){
 export function encodeSaveEnvelope(state, now, version, areaMobDefaults) {
   const maps=Object.fromEntries(Object.entries(state.maps).map(([id,m])=>
     [id,{...m,monsters:m.monsters.map(mob => packAreaMob(mob, areaMobDefaults))}]));
-  return JSON.stringify({ format: 'ragna-tactics', version, savedAt: now, state: { ...state, maps, effects: [] } });
+  // Preserve the checkpoint's existing fraction units. The previous client can
+  // open the same save without interpreting a larger threshold as earned levels.
+  const characters=state.characters.map(c=>{
+    const from=jobNeed(c.jobLevel,c.job),to=checkpointJobNeed(c.jobLevel,c.job);
+    return from===to?c:{...c,jobExp:c.jobExp*to/from};
+  });
+  return JSON.stringify({ format:'ragna-tactics', version, savedAt:now, state:{...state,characters,maps,effects:[]} });
 }
 
 // Measure actual UTF-8 bytes, not UTF-16 code units or a stringified runtime map.
