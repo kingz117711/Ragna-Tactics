@@ -2036,6 +2036,7 @@ const INDEPENDENT_CAST_SOUNDS=new Set([
 // Presentation metadata only: the existing cast event keeps its ID and
 // impact position for effects, consumers and deterministic replay.
 function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at){
+  if (c.basicCadenceTargetId !== undefined) delete c.basicCadenceTargetId;
   for(const e of s.effects)if(e.pendingCast===c.id)e.suppressText=true;
   const title=Object.hasOwn(SKILLS,label)?SKILLS[label].name:label;
   const cue=skillId&&Object.hasOwn(renewalFieldFx,skillId)?renewalFieldFx[skillId]:null;
@@ -3497,7 +3498,16 @@ function tickCharacter(s, c, dt) {
     pool.count=Math.min(pool.cap,pool.count+1);
     pool.next=s.time+pool.interval;
   }
-  c.attackFlash = Math.max(0, c.attackFlash - dt); c.cooldown = Math.max(0, c.cooldown - dt); c.attackTimer = Math.max(0, c.attackTimer - dt);
+  // A 0.16s swing due between 0.10s steps used to round up to 0.20s
+  // each time. Keep just that step's fractional overshoot when the next
+  // basic attack actually lands its turn against the same uninterrupted target.
+  const priorBasicTimer = c.attackTimer;
+  const continuousBasic = priorBasicTimer > 1e-6 && c.status === 'fighting' &&
+    !c.cast && c.hp > 0 && c.order !== 'move' && c.order !== 'retreat';
+  if (!continuousBasic && c.basicCadenceTargetId !== undefined) delete c.basicCadenceTargetId;
+  const basicOvershoot = continuousBasic && dt <= STEP + 1e-6 ? Math.max(0,dt - priorBasicTimer) : 0;
+  c.attackFlash = Math.max(0, c.attackFlash - dt); c.cooldown = Math.max(0, c.cooldown - dt);
+  c.attackTimer = priorBasicTimer > dt + 1e-6 ? priorBasicTimer - dt : 0;
   // Catalog and legacy techniques have separate cooldowns. Count down only
   // while simulation time advances; never clear a timer on a click or reload.
   if (c.skillTimers) for (const id of Object.keys(c.skillTimers)) {
@@ -3659,7 +3669,11 @@ function tickCharacter(s, c, dt) {
   if (!resurrectionPending && tactics.autoSkill) useAutoSkill(s, c, target);
   if (c.cast || c.attackFlash > 1e-6) return;
   if (target.hp > 0 && c.attackTimer <= 0 && inWeaponReach(target)) {
-    c.attackTimer = st.interval*st.stellarInterval; c.attackFlash = Math.min(0.3, c.attackTimer); c.stance = 'attack'; swing(c);
+    const interval = st.interval * st.stellarInterval;
+    const carry = c.basicCadenceTargetId === target.id ? basicOvershoot : 0;
+    c.attackTimer = interval - carry;
+    c.basicCadenceTargetId = target.id;
+    c.attackFlash = Math.min(0.3, c.attackTimer); c.stance = 'attack'; swing(c);
     const cardCrit=st.crit+normalCritByRace(st.ordinary,MONSTER_CARD_TRAITS[target.kind]?.race);
     const critical = cardCrit > 0 && random(s) < cardCrit;
     const autoMultiplier = assassinSustain(c,st) * (st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1);

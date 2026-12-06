@@ -309,6 +309,9 @@ export function validateState(s) {
     valid(c.targetId === null || /^m\d+$/.test(c.targetId));
     valid(['idle', 'walk', 'attack'].includes(c.stance) && Number.isInteger(c.direction) && finite(c.direction, 0, 7));
     for (const key of ['exp', 'jobExp', 'hp', 'sp', 'cooldown', 'attackTimer', 'attackFlash', 'potions', 'kills', 'earned']) valid(finite(c[key]));
+    if (c.basicCadenceTargetId !== undefined &&
+      (!c.mapId || c.hp <= 0 || !(c.attackTimer > 0) || typeof c.basicCadenceTargetId !== 'string' ||
+        !/^m\d+$/.test(c.basicCadenceTargetId))) delete c.basicCadenceTargetId;
     if (migrateProgression) {
       c.exp = Math.min(1, c.exp / legacyBaseNeed(c.level)) * baseNeed(c.level);
       c.jobExp = Math.min(1, c.jobExp / legacyJobNeed(c.jobLevel)) * jobNeed(c.jobLevel, c.job);

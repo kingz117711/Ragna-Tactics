@@ -1,3 +1,4 @@
+import { merchantBaseStats, merchantComparison } from './merchant-rack.js';
 import {autoSkillPlan,autoSkillEnabled,buildTrainingTargets} from './skill-training.js';
 import {bagPickupLimitReason,ownedEquipmentCount,EQUIPMENT_COUNT_LIMIT,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import {rankedCardDescription} from './card-description.js';
@@ -1246,7 +1247,7 @@ function deployment(destinationId = renderer.mapId, partyId = null) {
 // The camp merchant sells a curated slice of the real Ragnarok Online equipment
 // catalog (src/gear-catalog.json + src/gear-shop.json); every row shows the
 // client's own item icon.
-let shopSlot = 'weapon', shopFitOnly = false;
+let shopSlot = 'weapon', shopFitOnly = false, rackCharacterId = '', rackCompareSlot = '';
 function shopPriceLabel(key) { return number(shopPrice(key)) + 'z'; }
 // Set bonuses come out of rAthena's combo scripts as flat stats and percentages; show them
 // with the same names the item lines use so the added value is readable at a glance.
@@ -1617,13 +1618,29 @@ function revealStationPreview(id, content, chosen, selector) {
 }
 function shopRackPreview(key) {
   const item=GEAR_ITEMS[key];
-  if (!item) return stationPreview('Item details',null,['Select a piece of equipment to compare before buying.']);
+  if (!item) return stationPreview('Item details',null,['Select equipment to see its base stats and compare it with what an adventurer is wearing.']);
   const price=shopPrice(key), fit=state.characters.filter(c=>!c.mapId&&canEquipGear(c.job,key,c.level));
+  const adventurer=state.characters.find(c=>c.id===rackCharacterId) || selectedCharacters()[0] || fit[0] || state.characters[0];
+  const model=merchantComparison(adventurer,key,rackCompareSlot);
+  const characterSelect=adventurer ? `<label>Adventurer <select aria-label="Compare adventurer" data-rack-character>${state.characters.map(c=>`<option value="${esc(c.id)}" ${c.id===adventurer.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>` : '';
+  const slotSelect=model?.slots?.length>1 ? `<label>Slot <select aria-label="Compare slot" data-rack-compare-slot>${model.slots.map(slot=>`<option value="${esc(slot)}" ${slot===model.slot?'selected':''}>${esc(gearSlotLabel(slot))}</option>`).join('')}</select></label>` : '';
+  const worn=model?.current;
+  const cards=(worn?.cards || []).map((id,i)=>id ? cardSocketLabel(id,worn.cardStars?.[i] || 0) : '').filter(Boolean);
+  const currentDetails=[worn && gearAffixText(worn),cards.join(', ')].filter(Boolean).join(' · ');
+  const comparison=model?.error ? `<p class="rack-compare-problem">${esc(model.error)}</p>` : model ? `
+    <small>Equipped · ${esc(gearSlotLabel(model.slot))}</small>
+    <strong>${esc(cleanGearName(model.currentItem,worn))}</strong>
+    ${currentDetails ? `<p>${esc(currentDetails)}</p>` : ''}
+    <small>Character stat changes if equipped</small>
+    <div class="gear-delta" data-rack-deltas>${workshopStats(model.before,model.after)}</div>
+    ${model.removedOffhand ? '<p>This also removes the off-hand dagger.</p>' : ''}
+    <p>Includes current gear, cards and set bonuses where reflected in these stats. Situational effects aren't shown.</p>` : '';
   return stationPreview(item.name,gearIconPath(item),[
-    gearBaseDetails(item).replace(/ · Buy [^·]+(?= · |$)/,''),
-    `Price: ${number(price)} Zeny · ${fit.length ? `Fits at camp: ${fit.map(c=>c.name).join(', ')}` : 'No eligible adventurer at camp.'}`,
+    'Base stats: '+merchantBaseStats(item).join(' · '),
+    `Price: ${number(price)} Zeny · Plain stock (+0, no random bonuses or cards)`,
+    fit.length ? `Fits at camp: ${fit.map(c=>c.name).join(', ')}` : 'No eligible adventurer at camp.',
     state.inventory.zeny < price ? `Need ${number(price-state.inventory.zeny)} more Zeny.` : ''
-  ],gearSetLines(item));
+  ],`<div class="rack-compare"><div class="rack-compare-pickers">${characterSelect}${slotSelect}</div>${comparison}</div>${gearSetLines(item)}`);
 }
 function tradeInMatches() {
   const stock = state.inventory.gearItems || [];
@@ -1773,7 +1790,7 @@ function shop() {
     return `<article class="shop-item item-preview-shop camp-rack-item ${fits.length ? '' : 'locked'}">
       <button class="station-item-select" type="button" data-rack-inspect="${esc(key)}" aria-pressed="${key===rackItem}" title="${esc(item.name)}">
         ${gearIconPath(item) ? `<img src="${esc(gearIconPath(item))}" alt="" width="30" height="30" loading="lazy">` : ''}
-        <span><strong>${esc(item.name)}</strong><small>${owned} stored · ${fits.length ? 'Fits at camp' : 'Not eligible'}</small></span>
+        <span><strong>${esc(item.name)}</strong><small class="rack-base-stat">${esc(merchantBaseStats(item,true).join(' · '))}</small><small>${owned} stored · ${fits.length ? 'Fits at camp' : 'Not eligible'}</small></span>
       </button>
       <button data-shop-buy="${esc(key)}" ${canBuy ? '' : 'disabled'}>Buy · ${shopPriceLabel(key)}</button>
     </article>`;
@@ -4213,7 +4230,7 @@ document.addEventListener('click', event => {
   const bounty = event.target.closest('[data-bounty]');
   if (bounty && issue({type:'bounty-' + bounty.dataset.bounty,id:bounty.dataset.id},{quiet:true})) bountyBoard();
   const rackInspect=event.target.closest('[data-rack-inspect]');
-  if (rackInspect) { rackItem=rackInspect.dataset.rackInspect; revealStationPreview('rack-item-preview',shopRackPreview(rackItem),rackInspect,'[data-rack-inspect]'); return; }
+  if (rackInspect) { rackItem=rackInspect.dataset.rackInspect; rackCompareSlot=''; revealStationPreview('rack-item-preview',shopRackPreview(rackItem),rackInspect,'[data-rack-inspect]'); return; }
   const bagInspect=event.target.closest('[data-bag-inspect]');
   if (bagInspect) { if(bagInspectUid!==bagInspect.dataset.bagInspect)bagRecipientId=''; bagInspectUid=bagInspect.dataset.bagInspect; revealStationPreview('bag-item-preview',bagItemPreview(bagActiveCharacter(),bagInspectUid),bagInspect,'[data-bag-inspect]'); return; }
   const forgePick=event.target.closest('[data-forge-pick]');
@@ -4585,6 +4602,14 @@ document.addEventListener('click', event => {
   if (modalAction === 'reset-confirm') { void resetLocalCheckpoint(); }
 });
 document.addEventListener('change', event => {
+  if (event.target.matches('[data-rack-character], [data-rack-compare-slot]')) {
+    const characterChanged=event.target.matches('[data-rack-character]');
+    if(characterChanged){rackCharacterId=event.target.value; rackCompareSlot='';}
+    else rackCompareSlot=event.target.value;
+    html('rack-item-preview',shopRackPreview(rackItem));
+    $('rack-item-preview').querySelector(characterChanged?'[data-rack-character]':'[data-rack-compare-slot]')?.focus({preventScroll:true});
+    return;
+  }
   if(materialAutoDraft&&!materialAutoReview&&currentHubTab==='merchant'&&merchantMode==='sell') {
     const id=event.target.dataset.materialItem;
     if(id&&autoMaterialUnitPrice(id)){if(event.target.checked)materialAutoDraft.ids.add(id);else materialAutoDraft.ids.delete(id);return;}

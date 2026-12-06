@@ -1,0 +1,31 @@
+import {test,expect} from '@playwright/test';
+import {createGame,command} from '../../src/sim.js';
+import {encodeSave} from '../../src/persistence.js';
+
+for(const width of [1440,390]) test(`Camp Merchant shows base stats and compares exact worn gear at ${width}px`,async({page})=>{
+  const state=createGame(41),[c]=state.characters;
+  const knife=state.inventory.gearItems.find(i=>i.itemId==='knife');
+  Object.assign(knife,{refine:3,affixes:[{id:'mighty',value:7}],cards:['skeleton'],cardStars:[0]});
+  command(state,{type:'gear-equip',ids:[c.id],item:'knife',slot:'weapon',uid:knife.uid});
+  await page.setViewportSize({width,height:900});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state));
+  await page.goto('/?skip-login=1');
+  await expect(page.locator('#loading')).toBeHidden({timeout:25000});
+  await page.getByRole('button',{name:'Open camp merchant',exact:true}).click();
+  const tile=page.locator('[data-rack-inspect="knife_1201"]');
+  await expect(tile).toContainText('ATK 17');
+  await tile.click();
+  const preview=page.locator('#rack-item-preview');
+  await expect(preview).toContainText('Base stats: ATK 17');
+  await expect(preview).toContainText('Plain stock (+0, no random bonuses or cards)');
+  await expect(preview).toContainText('+3 Knife');
+  await expect(preview).toContainText('Mighty +7 ATK');
+  await expect(preview).toContainText('Archer Skeleton Card');
+  await expect(preview.locator('[data-rack-deltas]')).toContainText('ATK -');
+  await preview.getByRole('combobox',{name:'Compare adventurer'}).selectOption('c2');
+  await expect(preview).not.toContainText('Mighty +7 ATK');
+  await expect(preview.locator('[data-rack-deltas]')).toBeVisible();
+  expect(await page.locator('#modal-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await expect(preview).not.toContainText('undefined');
+});
