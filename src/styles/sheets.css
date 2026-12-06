@@ -5153,3 +5153,14 @@ button.atlas-map:hover { transform:translateY(-2px); background-color:var(--surf
 .player-help-copy :last-child {
   margin-bottom: 0;
 }
+
+/* First-run guide uses the game's existing animated, focus-trapped dialog. */
+#modal[data-page="first-run-guide"] { width: min(32rem, calc(100% - 2rem)); }
+.first-run-guide { display: grid; gap: 1rem; line-height: 1.55; }
+.first-run-guide p, .first-run-launch p { margin: 0; }
+.first-run-progress { display: grid; gap: .35rem; font-size: .8rem; }
+.first-run-progress progress { width: 100%; height: .5rem; accent-color: var(--accent); }
+.first-run-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .5rem; }
+.first-run-actions button, .first-run-launch button { min-height: 44px; padding: .45rem .8rem; }
+.first-run-actions [data-tour-action="skip"] { margin-inline-end: auto; }
+.first-run-launch { display: flex; align-items: center; gap: .65rem 1rem; flex-wrap: wrap; }

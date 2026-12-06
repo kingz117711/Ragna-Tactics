@@ -1,3 +1,4 @@
+import {firstRunGuide, nextFirstRunGuideStep, shouldShowFirstRunGuide} from './first-run-guide.js';
 import {playerHelpMarkup} from './player-help.js';
 import {katarHandlingPercent} from './katar-handling.js';
 import {refineFailureHint} from './refine-economy-proposal.js';
@@ -289,6 +290,16 @@ function hubMarkup(activeId) {
 }
 function html(id, content) { const el = $(id); if (el && el.innerHTML !== content) el.innerHTML = content; }
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500); }
+let firstRunGuideStep = 0;
+function showFirstRunGuide(step=0) {
+  firstRunGuideStep = step;
+  const page = firstRunGuide(step);
+  showModal(page.heading, page.markup, 'QUICK START');
+  modal.dataset.page = 'first-run-guide';
+  const title = $('modal-title');
+  title.tabIndex = -1;
+  title.focus({preventScroll:true});
+}
 function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) {
   statReview = null;
   manualHotbar.cancel();
@@ -302,6 +313,7 @@ function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) 
   modal.classList.remove('character-dialog', 'monitor-dialog', 'atlas-dialog', 'deployment-dialog', 'gm-dialog', 'hub-dialog', 'world-hub-dialog');
   if (hub) modal.classList.add('hub-dialog');
   if (HUB_GROUPS[1].some(([id]) => id === hub)) modal.classList.add('world-hub-dialog');
+  $('modal-title').removeAttribute('tabindex');
   $('modal-title').textContent = title;
   $('modal-eyebrow').textContent = eyebrow;
   html('modal-hub-tabs', hubMarkup(hub));
@@ -4683,6 +4695,15 @@ document.addEventListener('click', event => {
     equipment(); return;
   }
 
+  const tourAction = event.target.closest('[data-tour-action]')?.dataset.tourAction;
+  if (tourAction && modal.contains(event.target) && !modal.classList.contains('is-closing')) {
+    if (tourAction==='open' && currentHubTab==='help') showFirstRunGuide();
+    else if (modal.dataset.page === 'first-run-guide') {
+      if (tourAction==='skip' || tourAction==='done') closeModal();
+      else showFirstRunGuide(nextFirstRunGuideStep(firstRunGuideStep, tourAction));
+    }
+    return;
+  }
   const modalAction = event.target.closest('[data-modal-action]')?.dataset.modalAction;
   if(['auto-skill-cancel','auto-skill-apply','auto-skill-enable'].includes(modalAction)){
     const shown=autoSkillReview;autoSkillReview=null;
@@ -5468,9 +5489,9 @@ function showLogin(error = '') {
     allowTestSkip: testLoginHost() && navigator.webdriver,
     initialError: error,
     handlers: {
-      onCloudSession: ({ username, token, isGm }) => enterGame({
+      onCloudSession: ({ username, token, isGm, newRegistration }) => enterGame({
         mode: 'cloud', username, profileId: username.toLowerCase(), token, isGm, slot: 1,
-      }),
+      }, {newRegistration}),
       onPreviewEnter: () => enterGame(testSession()),
       onSkip: () => enterGame(testSession()),
     },
@@ -5479,7 +5500,7 @@ function showLogin(error = '') {
   void mapMusic?.showMap(TITLE_MUSIC_SCENE);
 }
 
-async function enterGame(session) {
+async function enterGame(session, {newRegistration=false} = {}) {
   stopWorldChat();
   clearAccountChat();
   currentSession = session;
@@ -5489,7 +5510,7 @@ async function enterGame(session) {
   $('login-screen').hidden = true;
   const loading = $('loading');
   renderLoginLoading(loading, {percent:0, phase: session.mode === 'cloud' ? 'Finding your save…' : 'Gathering your adventurers…'});
-  let localOnly = false, acceptedCloudState = null, cloudMemoryLoad = null;
+  let localOnly = false, acceptedCloudState = null, cloudMemoryLoad = null, emptyCloud = false;
   try {
     if (session.mode === 'cloud') {
       const api = getApiBase(localStorage);
@@ -5512,6 +5533,7 @@ async function enterGame(session) {
         if (named.localTime < 0) throw new Error('Could not check your saved game. Your progress has not been changed.');
         localOnly = true;
       }
+      emptyCloud = !!player && Object.keys(listing.saves).length === 0;
       let chosen = player
         ? pickPlayerSave(savedDevice, session.profileId, listing.saves, session.slot, player.singlePlayer === true, accountRealm,true)
         : named;
@@ -5702,6 +5724,10 @@ async function enterGame(session) {
     startReleasePrompt();
     startWorldChat();
     lastTime = performance.now(); requestAnimationFrame(frame);
+    if (shouldShowFirstRunGuide({
+      registration: session.mode==='cloud' && newRegistration && !localOnly,
+      fresh: loaded.fresh, emptyCloud, dialogOpen: modal.open, pageHidden:document.hidden,
+    })) showFirstRunGuide();
   } catch (err) { ready = false; failure(err.message); console.error(err); }
 }
 
