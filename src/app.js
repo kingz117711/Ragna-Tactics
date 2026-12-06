@@ -1,3 +1,4 @@
+import {CARRY_LIMIT,SUPPLY_CATALOG,POTION_IDS,carriedCount,carriedSupply,supplyStock,supplyBuff} from './travel-supplies.js';
 import { merchantBaseStats, merchantComparison } from './merchant-rack.js';
 import {autoSkillPlan,autoSkillEnabled,buildTrainingTargets} from './skill-training.js';
 import {bagPickupLimitReason,ownedEquipmentCount,EQUIPMENT_COUNT_LIMIT,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
@@ -24,7 +25,7 @@ import { collectGearWorkbench, gearCopyCount, GEAR_GROUPS_PER_PAGE, GEAR_ROLLS_P
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, attributeCapForLevel, baseStatCapForLevel, MAX_BASE_LEVEL, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
-import { fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
+import { fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, skillJobFilters, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
@@ -1094,8 +1095,8 @@ function tacticsMarkup(c) {
   const t = effectiveTactics(c);
   const range = (key, label, min, max, step, help) => `<label class="tactics-setting"><span>${label}<output>${Math.round(t[key] * 100)}%</output></span><input type="range" data-tactics-key="${key}" min="${min}" max="${max}" step="${step}" value="${Math.round(t[key] * 100)}" aria-label="${label}"><small>${help}</small></label>`;
   return `<details class="tactics-details" data-character-id="${esc(c.id)}" ${tacticsExpanded ? 'open' : ''}><summary>Auto potions</summary>
-    ${range('potionAt', 'HP potion below', 0, 95, 5, `Uses a carried Red Potion · ${c.potions} available · 0% disables.`)}
-    ${range('spPotionAt', 'SP potion below', 0, 95, 5, `Uses a Blue Potion from the shared bag · ${state.inventory.items.blue_potion || 0} available · 0% disables.`)}
+    ${range('potionAt', 'HP potion below', 0, 95, 5, `Uses carried HP potions · ${carriedCount(c,'hp')} available · 0% disables.`)}
+    ${range('spPotionAt', 'SP potion below', 0, 95, 5, `Uses carried SP potions · ${carriedCount(c,'sp')} available · 0% disables.`)}
   </details>`;
 }
 function renderInspector(units) {
@@ -1106,11 +1107,11 @@ function renderInspector(units) {
   if (previousDetails?.open && units.length === 1 && previousDetails.dataset.characterId === units[0].id) {
     const c = units[0], st = stats(c), party = partyOf(state, c);
     const where = c.mapId ? `${MAPS[c.mapId].name} · ${worldActivity(c)}` : c.status === 'down' ? 'Defeated · recover at camp' : 'Town';
-    const values = [where, `${Math.ceil(c.hp)}/${st.hp} · ${Math.floor(c.sp)}/${st.sp}`, `${c.potions} HP · ${state.inventory.items.blue_potion || 0} shared SP`, party ? `${party.name} · ${isLeader(state,c) ? 'Leader' : 'Follower'}` : 'Solo'];
+    const values = [where, `${Math.ceil(c.hp)}/${st.hp} · ${Math.floor(c.sp)}/${st.sp}`, `${carriedCount(c,'hp')} HP · ${carriedCount(c,'sp')} SP carried`, party ? `${party.name} · ${isLeader(state,c) ? 'Leader' : 'Follower'}` : 'Solo'];
     $('inspector').querySelectorAll('.detail-row strong').forEach((node, i) => { if (values[i] !== undefined && node.textContent !== values[i]) node.textContent = values[i]; });
     const notes = previousDetails.querySelectorAll('.tactics-setting small');
-    if (notes[0]) notes[0].textContent = `Uses a carried Red Potion · ${c.potions} available · 0% disables.`;
-    if (notes[1]) notes[1].textContent = `Uses a Blue Potion from the shared bag · ${state.inventory.items.blue_potion || 0} available · 0% disables.`;
+    if (notes[0]) notes[0].textContent = `Uses carried HP potions · ${carriedCount(c,'hp')} available · 0% disables.`;
+    if (notes[1]) notes[1].textContent = `Uses carried SP potions · ${carriedCount(c,'sp')} available · 0% disables.`;
     return;
   }
   if ($('inspector').contains(document.activeElement) && ['SELECT', 'INPUT'].includes(document.activeElement.tagName)) return;
@@ -1118,15 +1119,15 @@ function renderInspector(units) {
   if (!units.length) {
     content = '<div class="inspector-title">Choose your adventurer.</div><p>Select a portrait to monitor its status and tactics here. Stats, skills and job path open on the character sheet: right-click a portrait.</p>';
   } else if (units.length > 1) {
-    const potions = units.reduce((n, c) => n + c.potions, 0);
-    content = `<div class="inspector-title">${units.length} adventurers selected</div><p>Select one adventurer to adjust their auto-potion thresholds.</p><div class="detail-row"><span>Carried HP potions</span><strong>${potions}</strong></div><div class="detail-row"><span>Shared SP potions</span><strong>${state.inventory.items.blue_potion || 0}</strong></div>`;
+    const potions = units.reduce((n, c) => n + carriedCount(c,'hp'), 0);
+    content = `<div class="inspector-title">${units.length} adventurers selected</div><p>Select one adventurer to adjust their auto-potion thresholds.</p><div class="detail-row"><span>Carried HP potions</span><strong>${potions}</strong></div><div class="detail-row"><span>Carried SP potions</span><strong>${units.reduce((n,c)=>n+carriedCount(c,'sp'),0)}</strong></div>`;
   } else {
     const c = units[0], st = stats(c), party = partyOf(state, c);
     const where = c.mapId ? `${MAPS[c.mapId].name} · ${worldActivity(c)}` : c.status === 'down' ? 'Defeated · recover at camp' : 'Town';
     content = `<div class="inspector-title">${esc(c.name)} <span class="tiny muted">${JOBS[c.job].name} · ${ROLE_LABELS[JOB_ROLES[c.job]]}</span></div>`
       + `<div class="detail-row"><span>Status</span><strong>${esc(where)}</strong></div>`
       + `<div class="detail-row"><span>HP / SP</span><strong>${Math.ceil(c.hp)}/${st.hp} · ${Math.floor(c.sp)}/${st.sp}</strong></div>`
-      + `<div class="detail-row"><span>Potions</span><strong>${c.potions} HP · ${state.inventory.items.blue_potion || 0} shared SP</strong></div>`
+      + `<div class="detail-row"><span>Potions</span><strong>${carriedCount(c,'hp')} HP · ${carriedCount(c,'sp')} SP carried</strong></div>`
       + `<div class="detail-row"><span>Party</span><strong>${party ? `${esc(party.name)} · ${isLeader(state, c) ? 'Leader' : 'Follower'}` : 'Solo'}</strong></div>`
       + tacticsMarkup(c)
       + `<div class="detail-actions"><button data-action="sheet">Character sheet ↗</button>${party && !isLeader(state, c) ? '<button data-action="leader" title="Make this adventurer the party leader">Lead party</button>' : ''}</div>`
@@ -1769,12 +1770,47 @@ function tradeInDesk() {
     <div id="trade-in-results" class="camp-trade-results">${tradeInResults()}</div>
     <div class="camp-auto-sale-settings"><h4>Automatic sales</h4>${autoSaleDesk()}${materialAutoDesk()}</div></section>`;
 }
-function potionRow(c) {
-  const room = Math.max(0, MAX_POTIONS - c.potions), ready = !c.mapId && c.status !== 'down';
-  const can = ready && room > 0 && state.inventory.zeny >= POTION_PRICE;
-  return `<div class="shop-potion"><div><strong>${esc(c.name)}</strong><small>${c.potions} of ${MAX_POTIONS} carried${ready ? '' : ' · recover at camp to buy'}</small></div>`
-    + `<button data-shop-potion="${c.id}" data-quantity="1" ${can ? '' : 'disabled'}>+1 · ${POTION_PRICE}z</button>`
-    + `<button data-shop-potion="${c.id}" data-quantity="${MAX_POTIONS}" ${can ? '' : 'disabled'}>Fill · ${room * POTION_PRICE}z</button></div>`;
+function provisionIcon(product) {
+  if(product.roId) return `<img class="provision-icon" src="${esc(supplyIconPath(product.roId))}" alt="" width="24" height="24" loading="lazy">`;
+  return `<svg class="provision-icon provision-${product.color}" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v4l3 4v8l-2 2H8l-2-2v-8l3-4z" fill="currentColor" fill-opacity=".45" stroke="currentColor"/><path d="M8 14h8v4l-1 1H9l-1-1z" fill="currentColor"/><path d="M9 10l-1 2v3m1-12h6" fill="none" stroke="#fff" stroke-opacity=".75"/></svg>`;
+}
+function provisionDescription(product) {
+  if(product.effect==='hp'||product.effect==='sp'){
+    const name=product.effect.toUpperCase();
+    return product.fraction?`Restores ${name}: ${product.amount} or ${Math.round(product.fraction*100)}% of max, whichever is higher.`:`Restores ${product.amount} ${name}.`;
+  }
+  if(product.effect==='move')return '25% movement speed for 5 min.';
+  if(product.effect==='haste')return '12% shorter basic attack delay for 5 min, subject to the ASPD cap.';
+  return `Changes neutral basic attacks to ${product.element} for 3 min.`;
+}
+function supplyCounter() {
+  const row=([id,product])=>`<article class="provision-row" data-provision-row="${id}">
+    ${provisionIcon(product)}<div><strong>${product.name}</strong><small>${provisionDescription(product)}</small><small>${number(supplyStock(state.inventory,id))} in shared stock · ${number(product.price)}z each</small></div>
+    <div class="provision-actions"><label><span class="sr-only">Quantity for ${product.name}</span><input data-provision-qty type="number" inputmode="numeric" min="1" max="1000" value="1"></label><button type="button" data-provision-shop="${id}" ${state.inventory.zeny<product.price?'disabled':''}>Buy</button></div></article>`;
+  const groups=[['HP & SP potions', entries=>POTION_IDS.includes(entries[0])],['Field boosts',entries=>!POTION_IDS.includes(entries[0])]];
+  return `<div class="provision-stock">${groups.map(([label,include])=>`<section class="shop-band"><h3>${label}</h3>${Object.entries(SUPPLY_CATALOG).filter(include).map(row).join('')}</section>`).join('')}<button type="button" data-provision-travel>Manage travel supply</button></div>`;
+}
+function travelSupplies(c) {
+  if(!c)return '<p>Choose an adventurer.</p>';
+  const ready=!c.mapId&&c.status!=='down', active=!!c.mapId&&c.hp>0&&c.status!=='down', room=Math.max(0,CARRY_LIMIT-carriedCount(c));
+  const recovery=POTION_IDS.map(id=>{
+    const product=SUPPLY_CATALOG[id], held=carriedSupply(c,id), stock=supplyStock(state.inventory,id);
+    return `<article class="provision-row" data-provision-row="${id}">${provisionIcon(product)}
+      <div><strong>${product.name}</strong><small>${held} carried · ${number(stock)} shared</small></div><div class="provision-actions">
+      <label><span class="sr-only">Quantity for ${product.name}</span><input data-provision-qty type="number" inputmode="numeric" min="1" max="1000" value="1" ${ready?'':'disabled'}></label>
+      <button type="button" data-provision-transfer="take" data-provision-item="${id}" ${ready&&room&&stock?'':'disabled'}>Pack</button>
+      <button type="button" data-provision-transfer="return" data-provision-item="${id}" ${ready&&held?'':'disabled'}>Return</button></div></article>`;
+  });
+  const utility=Object.entries(SUPPLY_CATALOG).filter(([,p])=>p.seconds).map(([id,product])=>{
+    const buff=supplyBuff(c,product.effect), stock=supplyStock(state.inventory,id);
+    return `<article class="provision-row">${provisionIcon(product)}<div><strong>${product.name}</strong><small>${number(stock)} shared · ${provisionDescription(product)}</small></div>
+      <button type="button" data-provision-use="${id}" ${active&&stock&&!buff?'':'disabled'}>${buff===product ? 'Active' : 'Use'}</button></article>`;
+  });
+  return `<section class="shop-band"><h3>${esc(c.name)} · ${carriedCount(c)} / ${CARRY_LIMIT} carried</h3>
+    <p class="tiny muted">Pack HP and SP potions at camp. Auto-use draws from this adventurer’s carried supplies, not shared stock.</p>
+    <div class="provision-travel-grid">${recovery.join('')}</div></section><section class="shop-band"><h3>Field boosts</h3>
+    <p class="tiny muted">Use from shared stock for an active adventurer. Boosts of the same type don’t stack.</p>
+    <div class="provision-travel-grid">${utility.join('')}</div></section><button type="button" data-hub-tab="merchant">Open supply counter</button>`;
 }
 function shop() {
   const slots = [...new Set(GEAR_SHOP.map(key => GEAR_ITEMS[key]?.slot).filter(Boolean)
@@ -1798,14 +1834,12 @@ function shop() {
   if (!groups.some(group=>group.items.includes(GEAR_ITEMS[rackItem]))) rackItem='';
   const grid = groups.map(({ band, items }) => `<section class="shop-band"><h3>${esc(band[2])}</h3><div class="shop-grid">${items.map(row).join('')}</div></section>`).join('');
   const sellable = state.inventory.gearItems || [];
-  const potions = `<section class="shop-band shop-potions"><h3>Red Potions · ${POTION_PRICE}z each</h3><p class="tiny muted">Each adventurer carries up to ${MAX_POTIONS}. Field enemies sometimes drop one for whoever lands the kill.</p><div class="shop-potion-grid">${state.characters.map(potionRow).join('')}</div></section>`;
-  const bluePotions = `<section class="shop-band shop-potions"><h3>Blue Potions · ${BLUE_POTION_PRICE}z each</h3><p class="tiny muted">Shared bag: ${state.inventory.items.blue_potion || 0}. Auto-use restores 45 SP when an adventurer is below their threshold.</p><button type="button" data-buy-blue-potion ${state.inventory.zeny < BLUE_POTION_PRICE ? 'disabled' : ''}>Buy Blue Potion · ${BLUE_POTION_PRICE}z</button></section>`;
   const rack = groups.reduce((n, {items}) => n + items.length, 0);
   const tabs = `<div class="shop-tabs" role="group" aria-label="Choose equipment rack">${slots.map(slot => `<button type="button" data-shop-slot="${slot}" aria-pressed="${slot === shopSlot}" class="${slot === shopSlot ? 'is-on' : ''}">${esc(slot === 'accessory1' ? 'Accessories' : GEAR_SLOTS[slot])}</button>`).join('')}</div><div class="shop-tabs"><button type="button" data-shop-fit-filter aria-pressed="${shopFitOnly}" class="${shopFitOnly ? 'is-on' : ''}">Only gear my party can equip</button></div>`;
   const modes = `<div class="shop-tabs camp-merchant-modes" role="group" aria-label="Merchant section">${[['buy','Buy'],['sell','Sell']].map(([mode,label]) => `<button type="button" data-merchant-mode="${mode}" aria-pressed="${merchantMode === mode}" class="${merchantMode === mode ? 'is-on' : ''}">${label}</button>`).join('')}</div>`;
   const buyCounter=`<div class="camp-desk camp-desk--merchant"><section class="camp-panel" aria-label="Equipment for sale">
       ${campDeskHeading('01', 'Equipment racks', 'Camp stock stops at Base Lv. 80. Earn higher gear in combat.')}${tabs}<aside id="rack-item-preview" class="station-item-preview" aria-live="polite">${shopRackPreview(rackItem)}</aside>${grid || (shopFitOnly ? '<p>No gear in this slot fits an adventurer at camp.</p>' : '<p>No stock in this slot.</p>')}</section>
-      <aside class="camp-trade-side"><section class="camp-panel">${campDeskHeading('02', 'Supply counter', 'Restock adventurers and the shared bag.')}${potions}${bluePotions}</section>
+      <aside class="camp-trade-side"><section class="camp-panel">${campDeskHeading('02', 'Supply counter', 'Restock adventurers and the shared bag.')}${supplyCounter()}</section>
       </aside></div>`;
   const counter = modes + (merchantMode === 'sell' ? tradeInDesk() : buyCounter) + modalError;
   showModal('Camp merchant',campJournal('merchant','01 / TRADE','Provisioner’s Counter',
@@ -1835,7 +1869,7 @@ function showCharacterModal(page, c, title, content) {
 function updateCharacterVitals() {
   const c = selectedCharacters()[0], st = stats(c);
   const vitals = { health:`${Math.ceil(c.hp)} / ${st.hp}`, spirit:`${Math.floor(c.sp)} / ${st.sp}`,
-    level:`${c.level} / ${c.jobLevel}`, field:c.mapId ? MAPS[c.mapId].name : 'Town', status:worldActivity(c), potions:c.potions };
+    level:`${c.level} / ${c.jobLevel}`, field:c.mapId ? MAPS[c.mapId].name : 'Town', status:worldActivity(c), potions:carriedCount(c) };
   for (const node of $('character-vitals').querySelectorAll('[data-vital]')) {
     node.textContent = vitals[node.dataset.vital];
   }
@@ -2399,7 +2433,7 @@ function workspaceOverview(c) {
   const where = c.mapId ? `${MAPS[c.mapId].name} · ${worldActivity(c)}` : c.status === 'down' ? 'Defeated · recover at camp' : 'Town';
   return `<div class="workspace-section"><p>${jobLineage(c.job).join(' → ')}</p>
     <div class="workspace-actions"><button type="button" data-workspace-detail="wardrobe" aria-haspopup="dialog">Wardrobe</button></div>
-    <div class="workspace-meter-list">${[['Base Lv.', c.level], ['Job Lv.', `${c.jobLevel} / ${job.jobLevelCap || (c.job === 'novice' ? 10 : 50)}`], ['Max HP', st.hp], ['Max SP', st.sp], ['ATK / DEF', `${st.combatAtk} / ${st.def}`], ['Potions', `${c.potions} HP · ${state.inventory.items.blue_potion || 0} shared SP`]].map(([label, value]) => `<div><small>${label}</small><strong>${value}</strong></div>`).join('')}</div>
+    <div class="workspace-meter-list">${[['Base Lv.', c.level], ['Job Lv.', `${c.jobLevel} / ${job.jobLevelCap || (c.job === 'novice' ? 10 : 50)}`], ['Max HP', st.hp], ['Max SP', st.sp], ['ATK / DEF', `${st.combatAtk} / ${st.def}`], ['Potions', `${carriedCount(c,'hp')} HP · ${carriedCount(c,'sp')} SP carried`]].map(([label, value]) => `<div><small>${label}</small><strong>${value}</strong></div>`).join('')}</div>
     <div class="detail-row"><span>Base EXP</span><strong>${number(c.exp)} / ${baseNeed(c.level)}</strong></div><div class="progress"><i style="width:${Math.min(100, c.exp / baseNeed(c.level) * 100)}%"></i></div>
     <div class="detail-row"><span>Job EXP</span><strong>${ready ? 'Job change ready' : `${number(c.jobExp)} / ${jobNeed(c.jobLevel, c.job)}`}</strong></div><div class="progress"><i style="width:${Math.min(100, c.jobExp / jobNeed(c.jobLevel, c.job) * 100)}%"></i></div>
     <div class="detail-row"><span>Pet</span><strong>${c.pet ? esc(petName(c.pet)) : 'None'}</strong></div>
@@ -2677,7 +2711,7 @@ function takeGoalAction() {
   } else if (step === 3) {
     const party = state.parties.find(p => state.characters.filter(c => c.partyId === p.id).length >= 2);
     if (!party) partyCreate();
-    else if (state.characters.filter(c => c.partyId === party.id).some(c => c.potions < 5)) shop();
+    else if (state.characters.filter(c => c.partyId === party.id).some(c => carriedCount(c,'hp') < 5)) shop();
     else deployment(renderer.mapId, party.id);
   } else if (step === 4) {
     const party = state.parties.find(p => state.characters.filter(c => c.partyId === p.id).length >= 2);
@@ -2695,7 +2729,7 @@ function characterAlerts(c) {
   const alerts = [];
   if (c.status === 'down') alerts.push(c.mapId ? 'Defeated · revive from the roster' : 'Defeated · recover at camp');
   if (c.mapId && c.hp / stats(c).hp <= 0.3) alerts.push('Low health');
-  if (c.mapId && c.potions <= 2) alerts.push(c.potions ? 'Supplies running low' : 'No potions remaining');
+  if (c.mapId && carriedCount(c,'hp') <= 2) alerts.push(carriedCount(c,'hp') ? 'Supplies running low' : 'No potions remaining');
   if (c.jobLevel >= promotionLevel(c.job)) alerts.push('Job advancement available');
   return alerts;
 }
@@ -2738,7 +2772,7 @@ function updateMonitor() {
       location:c.mapId ? MAPS[c.mapId].name : 'Town',
       status:[worldActivity(c), c.mapId ? assignmentName(c) : null, party ? party.name : 'Independent'].filter(Boolean).join(' · '),
       hp:`HP ${Math.ceil(c.hp)}/${st.hp}`, sp:`SP ${Math.floor(c.sp)}/${st.sp}`,
-      potions:`${c.potions} potions`, kills:`${number(c.kills)} kills`, warnings:warnings.join(' · ') };
+      potions:`${carriedCount(c)} potions`, kills:`${number(c.kills)} kills`, warnings:warnings.join(' · ') };
     for (const [key,value] of Object.entries(readouts)) {
       const node = row.querySelector('[data-monitor-' + key + ']');
       if (node && node.textContent !== value) node.textContent = value;
@@ -2962,7 +2996,13 @@ function storage() {
   const stationHeading = (station, title, note) => `<header class="camp-desk-heading forge-station-heading forge-station-heading--${station}">
     <span class="forge-station-mark"><img src="${iconBase}/${station}.svg" alt="" width="34" height="34"></span>
     <div><h3>${title}</h3><p>${note}</p></div></header>`;
-  const recipes = `<div class="forge-recipe-grid">${Object.entries(FORGE).map(([id, recipe]) => {
+  const forgeTiers = [
+    ['starter', 'Starter', 'Craft while learning the first hunting grounds.'],
+    ['regional', 'Regional', 'Specialize in a build using drops from several maps.'],
+    ['mastery', 'Mastery', 'Long hunts for stronger, specialized effects. Time estimates vary by build and field.'],
+    ['standard', 'Other recipes', 'Existing recipes and field relics.'],
+  ];
+  const recipeCard = ([id, recipe]) => {
     const price = forgePrice(state, id), ingredients = Object.entries(recipe.materials);
     const ready = state.inventory.zeny >= price && ingredients.every(([key, qty]) => (state.inventory.materials[key] || 0) >= qty);
     if (ready) craftableRecipes++;
@@ -2979,13 +3019,18 @@ function storage() {
         ${itemPreview(EQUIPMENT[id].name,relicPreviewIcon(id),`${number(state.inventory.equipment[id] || 0)} stored`,[EQUIPMENT[id].description,ready ? 'Ready to forge.' : `Still needed: ${needed.join(' · ')}.`])}
         <span class="forge-price-pill">${number(price)} Zeny</span>
       </div>
+      ${recipe.role ? `<p class="forge-brief"><strong>${esc(recipe.role)}</strong> · ${esc(recipe.estimate)}<br>${esc(EQUIPMENT[id].description)}</p>` : ''}
       <div class="forge-ingredients">${chips}</div>
       <div class="forge-recipe-footer">
         <div class="forge-recipe-status"><strong>${ready ? 'Ready to forge' : 'Missing requirements'}</strong>${ready ? '' : `<small>Need: ${esc(needed.join(' · '))}</small>`}</div>
         <button class="${ready ? 'primary' : ''}" data-forge="${id}" ${ready ? '' : 'disabled'}>Forge</button>
       </div>
     </article>`;
-  }).join('')}</div>`;
+  };
+  const recipes = forgeTiers.map(([id,label,note]) => {
+    const entries = Object.entries(FORGE).filter(([, recipe]) => (recipe.tier || 'standard') === id);
+    return `<section class="forge-tier" data-forge-tier="${id}"><h4>${label}</h4><p class="tiny muted">${note}</p><div class="forge-recipe-grid">${entries.map(recipeCard).join('')}</div></section>`;
+  }).join('');
 
   // Token exchange board. Each field prices its own tokens from its band, so a
   // meadow token and an Abyss Lake token are no longer interchangeable, and the
@@ -3206,7 +3251,7 @@ function bag() {
   const selectedUnits = selectedCharacters();
   const activeChar = bagActiveCharacter();
   const atCamp = activeChar && !activeChar.mapId && activeChar.status !== 'down';
-  const charPicker = `<div class="bag-char-bar"><span class="eyebrow">INSPECT &amp; EQUIP FOR</span><div class="bag-char-pills">${state.characters.map(unit => `<button type="button" class="bag-char-pill ${activeChar?.id === unit.id ? 'is-active' : ''}" data-bag-char="${unit.id}"><img src="${sprites.portrait(unit)}" alt="" width="22" height="22"><span>${esc(unit.name)} <small>${esc(JOBS[unit.job].name)} Lv.${unit.level}</small></span></button>`).join('')}</div></div>`;
+  const charPicker = `<div class="bag-char-bar"><span class="eyebrow">${bagStation==='travel'?'ASSIGN SUPPLIES TO':'INSPECT &amp; EQUIP FOR'}</span><div class="bag-char-pills">${state.characters.map(unit => `<button type="button" class="bag-char-pill ${activeChar?.id === unit.id ? 'is-active' : ''}" data-bag-char="${unit.id}"><img src="${sprites.portrait(unit)}" alt="" width="22" height="22"><span>${esc(unit.name)} <small>${esc(JOBS[unit.job].name)} Lv.${unit.level}</small></span></button>`).join('')}</div></div>`;
 
   const allInstances = state.inventory.gearItems || [];
   const slotFilters = [
@@ -3259,13 +3304,13 @@ function bag() {
     const icon = supplyIconPath(name);
     return `<div class="inventory-row">${icon ? `<img class="gear-icon" src="${esc(icon)}" alt="" width="24" height="24">` : ''}<div><strong>${esc(name)}</strong><p>${ORE_INFO[name]?.description || 'Field crafting material.'}</p></div><span>×${number(state.inventory.materials[name] || 0)}</span></div>`;
   }).join('');
-  const potions = bagStation==='travel' ? `<section class="shop-band shop-potions"><h3>Travel supplies</h3><p>Red Potions are carried by each adventurer. Blue Potions are shared; ${state.inventory.items.blue_potion || 0} in your bag.</p><button type="button" data-hub-tab="merchant">Open supply counter</button></section>` : '';
+  const potions = bagStation==='travel' ? travelSupplies(activeChar) : '';
   const worn=wornItems.map(instance=>gearInstanceRow(instance,`Equipped by ${activeChar.name}`)).join('');
   const modes=[['equipment','Equipment'],['refining','Refining'],['travel','Travel Supply'],['cards','Owned Cards']];
   const modeLabel=modes.find(([key])=>key===bagStation)?.[1] || 'Equipment';
   const modeTabs=`<nav class="bag-slot-filters" aria-label="Personal Bag sections">${modes.map(([key,label])=>`<button type="button" class="bag-filter-pill ${bagStation===key?'is-on':''}" data-bag-station="${key}" aria-pressed="${bagStation===key}">${label}</button>`).join('')}</nav>`;
   const packed=`
-    ${bagStation==='refining'?charPicker:''}
+    ${['refining','travel'].includes(bagStation)?charPicker:''}
     ${modeTabs}
     <div class="bag-grid">
       ${bagStation==='travel'?`<section class="bag-section bag-section-wide camp-panel bag-travel-supplies">${campDeskHeading('01','Travel Supply','Shared stock · Personal carry')}${potions}</section>`:`
@@ -4112,15 +4157,24 @@ document.addEventListener('click', event => {
     if (issue(cmd, {quiet:true})) { closeAutoBattle({focus:true}); toast(!cmd.enabled ? 'Auto-battle targeting off.' : cmd.resumeHeld ? 'Auto-battle resumed.' : 'Auto-battle settings applied.'); }
     return;
   }
-  const shopPotion = event.target.closest('[data-shop-potion]');
-  if (shopPotion) {
-    const id = shopPotion.dataset.shopPotion, quantity = Number(shopPotion.dataset.quantity);
-    if (issue({ type: 'potion-buy', ids: [id], quantity }, { quiet: true })) { toast('Red Potions bought.'); shop(); }
-    return;
-  }
   if (event.target.closest('[data-auto-cancel]')) { closeAutoBattle({focus:true}); return; }
-  if (event.target.closest('[data-buy-blue-potion]')) {
-    if (issue({type:'blue-potion-buy', quantity:1}, {quiet:true})) { shop(); toast('Blue Potion added to the shared bag.'); }
+  if(event.target.closest('[data-provision-travel]')) { bagStation='travel'; bag(); return; }
+  const buySupply=event.target.closest('[data-provision-shop]');
+  const transferSupply=event.target.closest('[data-provision-transfer]');
+  const useSupply=event.target.closest('[data-provision-use]');
+  if(buySupply||transferSupply||useSupply){
+    const button=buySupply||transferSupply||useSupply, row=button.closest('[data-provision-row]');
+    const quantity=Number(row?.querySelector('[data-provision-qty]')?.value);
+    const item=buySupply?.dataset.provisionShop||transferSupply?.dataset.provisionItem||useSupply?.dataset.provisionUse;
+    const ids=[bagActiveCharacter()?.id], type=buySupply?'supply-buy':transferSupply?'supply-transfer':'supply-use';
+    const scroll=$('modal-body').scrollTop;
+    const ok=issue({type,item,ids,quantity:transferSupply?.dataset.provisionTransfer==='return'?-quantity:quantity},{quiet:true});
+    if(!ok)return;
+    if(buySupply)shop();else bag();
+    $('modal-body').scrollTop=scroll;
+    const target=buySupply?`[data-provision-shop="${item}"]`:useSupply?`[data-provision-use="${item}"]`:`[data-provision-item="${item}"][data-provision-transfer="${transferSupply.dataset.provisionTransfer}"]`;
+    modal.querySelector(target)?.focus({preventScroll:true});
+    toast(buySupply?'Added to shared stock.':transferSupply?'Travel supplies updated.':'Field boost activated.');
     return;
   }
   const action = event.target.closest('[data-action]')?.dataset.action;

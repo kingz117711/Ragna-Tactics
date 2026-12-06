@@ -1,3 +1,4 @@
+import {CARRY_LIMIT,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,supplyStock,setSupplyStock,carriedSupply,setCarriedSupply,carriedCount,selectCarriedPotion,supplyBuff,tickSupplyBuffs} from './travel-supplies.js';
 import {trainingError,firstJobTrainingGate,autoSkillPlan,autoSkillEnabled} from './skill-training.js';
 import {canAcquireGear,bagPickupLimitReason,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import { previewAutoGear } from './auto-gear.js';
@@ -42,7 +43,7 @@ import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './minibos
 
 // The elemental spellbook's flourish per element.
 // Red Potions are bought at the camp merchant or found on the field; no free refills.
-export const MAX_POTIONS = 10;
+export const MAX_POTIONS = CARRY_LIMIT;
 export const POTION_PRICE = 20;
 // Field sustain. These two numbers are what keep a solo adventurer alive on a
 // level-appropriate field without flattening party difficulty: HP recovers
@@ -61,6 +62,7 @@ const FIELD_MVP_MAP_IDS = Object.keys(FIELD_MVP_BY_MAP);
 export const MINIBOSS_TOKEN_PRICE = 20;
 export const MINIBOSS_EXCHANGE_ITEMS = ['iron', 'guard', 'dune', 'reliquary'];
 const POTION_FIND_CHANCE = 0.08;
+const FREE_RED_TOP_UP=10;
 export const MAX_PARTIES = 5;
 export const PARTY_SIZE = 5;
 const ELEMENT_FX = { fire: 'fireBall', water: 'frostNova', wind: 'jupitel', earth: 'quake', holy: 'holyLight', ghost: 'soulBlast', poison: 'venom' };
@@ -299,7 +301,7 @@ export function stats(c) {
   // RO Attack Speed (ASPD): 200 - interval * 50, capped at MAX_ASPD = 192 (0.16s / 6.25 hits/s).
   const maxAspd = aspdCapForLevel(c.level);
   const baseAspd = 200 - job.interval * 50;
-  const speedPct = affix('speed') / 100 + passive.speed + (setBonus('speed')+album.speed+(ob.speedPct||0)) / 100;
+  const speedPct = affix('speed') / 100 + passive.speed + (setBonus('speed')+album.speed+(ob.speedPct||0)) / 100 + (supplyBuff(c,'haste') ? .12 : 0);
   const rawAspd = baseAspd + totalAgi * 0.28 + totalDex * 0.07;
   const aspdExact = Math.min(maxAspd, 200 - (200 - rawAspd) * Math.max(0.25, 1 - speedPct));
   const baseAttackInterval = (200 - aspdExact) / 50;
@@ -343,7 +345,7 @@ export function stats(c) {
   const stellarInterval=astralStance?.name==='stellar'?1-(.045+.015*astralStance.rank):1;
   const interval=Math.max((200-maxAspd)/50,baseAttackInterval*stellarInterval/(1+swingHaste));
   const effectiveAspd=200-interval*50;
-  return { ...job, speed: job.speed * 1.3 * (1+swingHaste+merchantMoveBonus(c)+(c.mapId? .12*(cardPlaystyles.eddga||0):0)), element, build, skill:spell,
+  return { ...job, speed: job.speed * 1.3 * (1+swingHaste+merchantMoveBonus(c)+(supplyBuff(c,'move') ? .25 : 0)+(c.mapId? .12*(cardPlaystyles.eddga||0):0)), element, build, skill:spell,
     cost:learned ? learned.sp : job.cost, cooldown:learned ? learned.cooldown : job.cooldown,
     skillRank:learnedRankNow,
     skillFx:learned ? learned.fx : element ? ELEMENT_FX[element] || 'bolt' : null,
@@ -359,14 +361,16 @@ export function stats(c) {
     criticalHitMultiplier:1.5 * (1 + (setBonus('critDamagePct')+(ob.critDamagePct||0)) / 100),
     skillCritChance:setBonus('skillCritPct') / 100,
     cardPlaystyles, ordinary,
-    magicDamageMultiplier:1 + (setBonus('magicDamagePct')+album.magic) / 100,
-    regen:(ob.regenMask&2)?0:Math.max(0,(0.9+totalInt*.03+passive.regen+setBonus('hpRegen')*.01+setBonus('spRegen')*.02+(cardSignature.spRegen||0))*(1+(ob.spRegenPct||0)/100)),
+    magicDamageMultiplier:1 + (setBonus('magicDamagePct')+album.magic+(item.magicDamagePct||0)) / 100,
+    insigniaPhysicalFactor:1+(item.physicalDamagePct||0)/100,
+    insigniaBasicFactor:1+(item.basicDamagePct||0)/100,
+    regen:(ob.regenMask&2)?0:Math.max(0,(0.9+totalInt*.03+passive.regen+setBonus('hpRegen')*.01+setBonus('spRegen')*.02+(cardSignature.spRegen||0))*(1+(ob.spRegenPct||0)/100)*(1+(c.mapId?(item.fieldSpRegenPct||0):0)/100)),
     // On-field HP recovery. There was none: a character on a field could only be
     // healed by a potion or a party healer, so a solo adventurer's HP only ever
     // went down. Scaled from max HP, because a flat number is meaningless once a
     // late character carries thousands of HP. See docs/balance/SPECIES-TUNING-
     // AND-EVIDENCE.md for the measured before/after.
-    hpRegen:(ob.regenMask&1)?0:Math.max(0,(Math.max(1.2,Math.round(baseHp*FIELD_HP_REGEN_PER_SECOND*100)/100)+(cardSignature.hpRegen||0))*(1+(ob.hpRegenPct||0)/100)),
+    hpRegen:(ob.regenMask&1)?0:Math.max(0,(Math.max(1.2,Math.round(baseHp*FIELD_HP_REGEN_PER_SECOND*100)/100)+(cardSignature.hpRegen||0))*(1+(ob.hpRegenPct||0)/100)*(1+(c.mapId?(item.fieldHpRegenPct||0):0)/100)),
     skillPower:learnedSkillPower(c),
     healingMultiplier:1 + (setBonus('healPct') + album.healing) / 100,
     hp:baseHp,
@@ -846,7 +850,7 @@ export function advanceExpeditionGoals(s) {
   const jobChosen = starters.length === 2 && starters.every(c => c.job !== 'novice');
   const prepared = s.parties.some(p => {
     const members = s.characters.filter(c => c.partyId === p.id);
-    return members.length >= 2 && members.every(c => c.potions >= 5);
+    return members.length >= 2 && members.every(c => carriedCount(c,'hp') >= 5);
   });
   const completed = [
     starters.length === 2 && starters.every(c => !!c.mapId),
@@ -1213,6 +1217,39 @@ function applyCommand(s, cmd) {
     s.parties = s.parties.filter(p => p !== party);
     log(s, party.name + ' disbanded.'); return null;
   }
+  if (['supply-buy','supply-transfer','supply-use'].includes(cmd.type)) {
+    const {item,quantity}=cmd, product=typeof item==='string'&&Object.hasOwn(SUPPLY_CATALOG,item)?SUPPLY_CATALOG[item]:null;
+    if(!product)return 'Choose a travel supply.';
+    const stock=supplyStock(s.inventory,item);
+    if(cmd.type==='supply-buy') {
+      if(!Number.isSafeInteger(quantity)||quantity<1||quantity>1000)return 'Buy between 1 and 1,000 at a time.';
+      const price=quantity*product.price;
+      if(stock+quantity>SUPPLY_STOCK_LIMIT)return 'Shared stock is full for this item.';
+      if(s.inventory.zeny<price)return 'Not enough Zeny for those supplies.';
+      s.inventory.zeny-=price; setSupplyStock(s.inventory,item,stock+quantity);
+      log(s,`Bought ${quantity} × ${product.name} for ${price} Zeny.`);return null;
+    }
+    if(selected.length!==1)return 'Choose one adventurer.';
+    const c=selected[0];
+    if(cmd.type==='supply-transfer'){
+      if(!['hp','sp'].includes(product.effect))return 'Use this item directly from shared stock.';
+      if(c.mapId||c.status==='down')return 'Assign and return potions at camp.';
+      if(!Number.isSafeInteger(quantity)||quantity===0||Math.abs(quantity)>1000)return 'Choose a valid potion quantity.';
+      const carried=carriedSupply(c,item);
+      if(quantity>0&&(quantity>stock||carriedCount(c)+quantity>CARRY_LIMIT))return 'Not enough shared stock or space in this adventurer’s 100-potion carry limit.';
+      if(quantity<0&&(-quantity>carried||stock-quantity>SUPPLY_STOCK_LIMIT))return 'Not enough carried potions or room in shared stock.';
+      setSupplyStock(s.inventory,item,stock-quantity); setCarriedSupply(c,item,carried+quantity);
+      log(s,`${c.name} ${quantity>0?'packed':'returned'} ${Math.abs(quantity)} × ${product.name}.`);return null;
+    }
+    if(!product.seconds)return 'Recovery potions are carried and used automatically at your thresholds.';
+    if(!c.mapId||c.hp<=0||c.status==='down')return 'Choose an active adventurer in the field.';
+    if(!stock)return 'No stock for this supply.';
+    if(supplyBuff(c,product.effect))return 'Wait until the current effect ends.';
+    setSupplyStock(s.inventory,item,stock-1);
+    (c.supplyBuffs??={})[product.effect]={item,remaining:product.seconds};
+    log(s,`${c.name} used ${product.name}.`);
+    return null;
+  }
   if (!selected.length) return 'Select at least one adventurer.';
   if (cmd.type === 'party') {
     if (selected.length < 2) return 'Select at least two characters to form a party.';
@@ -1346,9 +1383,9 @@ function applyCommand(s, cmd) {
     const quantity = cmd.quantity === undefined ? 1 : cmd.quantity;
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_POTIONS) return `Buy between one and ${MAX_POTIONS} potions at a time.`;
     if (selected.some(c => c.mapId || c.status === 'down')) return 'Buy potions at camp with recovered adventurers.';
-    const plan = selected.map(c => ({ c, count: Math.max(0, Math.min(quantity, MAX_POTIONS - c.potions)) }));
+    const plan = selected.map(c => ({ c, count: Math.max(0, Math.min(quantity, MAX_POTIONS - carriedCount(c))) }));
     const cost = plan.reduce((total, entry) => total + entry.count * POTION_PRICE, 0);
-    if (!cost) return 'Everyone selected already carries ten potions.';
+    if (!cost) return 'Everyone selected already carries 100 potions.';
     if (s.inventory.zeny < cost) return `The merchant wants ${cost} Zeny for those potions.`;
     s.inventory.zeny -= cost;
     for (const entry of plan) entry.c.potions += entry.count;
@@ -2370,7 +2407,7 @@ function kill(s, m, killer) {
     log(s,`${label} dropped ${ITEMS[metal].name}.`);
   }
   // Red Potions are found on the field, rolled after every other drop so earlier seeded outcomes hold.
-  if (random(s) < POTION_FIND_CHANCE && killer.potions < MAX_POTIONS && killer.hp > 0) {
+  if (random(s) < POTION_FIND_CHANCE && killer.potions<FREE_RED_TOP_UP && carriedCount(killer)<MAX_POTIONS && killer.hp>0) {
     killer.potions++; effect(s, m.mapId, killer.x, killer.y, '+Red Potion', 'loot');
   }
   // Eggs roll last so every earlier seeded outcome is unchanged.
@@ -2451,7 +2488,10 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   const traits=MONSTER_CARD_TRAITS[m.kind]||{};
   const attackType={...traits,magic:magicPower,element:AFFINITIES[m.kind]||traits.element||'neutral',boss:!!(m.isFieldMvp||MONSTERS[m.kind]?.mvp||(MAPS[m.mapId]?.boss&&MAPS[m.mapId].monster===m.kind)||m.isMiniBoss),ranged:st.isRangedAtk,skillId:options?.skillId};
   const cardScale=options?.cardSecondary?1:normalAttackFactor(st.ordinary,attackType);
-  const output=value*(magicPower?st.magicDamageMultiplier:1)*(skillCrit?st.criticalHitMultiplier:1)*cardScale;
+  // Basic-hit damage already includes any secondary magic infusion; scale
+  // this part at the attack origin to keep physical insignias physical.
+  const physicalFactor=!magicPower&&kind!=='hit'&&kind!=='critical'&&!options?.cardSecondary?st.insigniaPhysicalFactor:1;
+  const output=value*(magicPower?st.magicDamageMultiplier:physicalFactor)*(skillCrit?st.criticalHitMultiplier:1)*cardScale;
   const mitigated = Math.max(1, Math.round(output*(exposure?1.25:1)*(1+boost) - mob.def*(1-(options?.armorPierce||0))));
   const regular = options?.playerTempo !== false && ordinaryCombatTarget(m);
   const dealt = (regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated) * PLAYER_DAMAGE_SCALE;
@@ -2481,7 +2521,7 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
         alreadyRolled.add(roId);
         if(random(s)>=(rate??raceOrRate)/10000)continue;
         if(roId===644){s.inventory.zeny+=25;log(s,'A card reward yielded 25 Zeny.');}
-        else {const item=roId>=12000||roId===532?'blue_potion':'red_potion';s.inventory.items[item]=(s.inventory.items[item]||0)+1;log(s,'A card reward yielded '+ITEMS[item].name+'.');}
+        else {const item=roId>=12000||roId===532?'blue_potion':'red_potion';const stock=supplyStock(s.inventory,item);if(stock<SUPPLY_STOCK_LIMIT){setSupplyStock(s.inventory,item,stock+1);log(s,'A card reward yielded '+ITEMS[item].name+'.');}}
       }
       const zeny=st.ordinary.rules.filter(r=>r.kind==='onKill.zeny').sort((a,b)=>b.args[0]-a.args[0])[0];
       if(zeny&&random(s)<zeny.args[1]/100)s.inventory.zeny+=1+Math.floor(random(s)*Math.min(100,zeny.args[0]));
@@ -3495,7 +3535,9 @@ function interruptCast(s, c, force = false) {
   c.cast = null; c.cooldown = Math.max(c.cooldown, 1);
   effect(s, c.mapId, c.x, c.y, 'Interrupted!', 'danger');
 }
+const offlinePotionUse=new WeakMap();
 function tickCharacter(s, c, dt) {
+  tickSupplyBuffs(c,dt);
   const renewalStateOnEntry=RENEWAL_BATTLE_STATE.get(c);
   if(renewalStateOnEntry && renewalStateOnEntry.mapId!==c.mapId)RENEWAL_BATTLE_STATE.delete(c);
   else if(renewalStateOnEntry?.soul?.until>s.time && c.hp>0 && c.mapId && renewalStateOnEntry.soul.next<=s.time){
@@ -3536,14 +3578,19 @@ function tickCharacter(s, c, dt) {
   // pinned at full, or every fight becomes free. Below that, HP rebuilds slowly.
   const regenCeiling = st.hp * FIELD_HP_REGEN_CEILING;
   if (c.hp < regenCeiling) c.hp = Math.min(regenCeiling, c.hp + st.hpRegen * dt);
-  // A potion is a fraction of the character's own pool, with the old flat 65 as
-  // a floor. At Lv 1 that is the shipped 65 HP; at a late level it is a real
-  // heal instead of 2% of the bar.
-  if (c.hp < st.hp * tactics.potionAt && c.potions > 0) {
-    c.hp = Math.min(st.hp, c.hp + Math.round(Math.max(65,Math.round(st.hp*POTION_HEAL_FRACTION))*(1+.02*learnedRank(c,'special_pharmacy'))*normalHealItemFactor(st.ordinary,501)));
-    c.potions--; effect(s, c.mapId, c.x, c.y, '+Potion', 'heal');
+  // Auto-use consumes only the selected adventurer's actual field loadout.
+  // Choose the lowest recovery that fills the gap; otherwise use the strongest carried.
+  for(const [type,threshold] of [['hp',tactics.potionAt],['sp',tactics.spPotionAt]]) {
+    if(c[type]>=st[type]*threshold)continue;
+    const factor=id=>type==='hp'?(1+.02*learnedRank(c,'special_pharmacy'))*normalHealItemFactor(st.ordinary,SUPPLY_CATALOG[id].roId):1;
+    const p=selectCarriedPotion(c,type,st[type]-c[type],st[type],factor);
+    if(!p)continue;
+    c[type]=Math.min(st[type],c[type]+p.amount);
+    setCarriedSupply(c,p.id,carriedSupply(c,p.id)-1);
+    const counts=offlinePotionUse.get(s)?.get(c.id);
+    if(counts) counts[type]++;
+    effect(s,c.mapId,c.x,c.y,type==='hp'?'+HP Potion':'+SP Potion','heal');
   }
-  if (c.sp < st.sp * tactics.spPotionAt && (s.inventory.items.blue_potion || 0) > 0) { c.sp = Math.min(st.sp, c.sp + ITEMS.blue_potion.amount); s.inventory.items.blue_potion--; effect(s, c.mapId, c.x, c.y, '+SP Potion', 'heal'); }
   // Manual and safety retreats use the same visible, deterministic return cast.
   if (c.order === 'retreat' || (c.hp / st.hp < tactics.retreatAt && c.order !== 'move')) {
     if (c.cast?.kind !== 'retreat') beginRetreat(s, c);
@@ -3683,7 +3730,8 @@ function tickCharacter(s, c, dt) {
     const critical = cardCrit > 0 && random(s) < cardCrit;
     const autoMultiplier = assassinSustain(c,st) * (st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1);
     const infusion=imbuedBasicAttack(s,c,st,target);
-    const landed=damage(s,c,target,(st.atk*autoMultiplier*(.9+random(s)*.2)+(infusion?.amount||0)*st.magicDamageMultiplier)*(critical?st.criticalHitMultiplier:1),st.range,critical?'critical':'hit');
+    const converterFactor=infusion?1:affinityMultiplier(supplyBuff(c,'weapon')?.element,target.kind);
+    const landed=damage(s,c,target,(st.atk*autoMultiplier*st.insigniaPhysicalFactor*st.insigniaBasicFactor*(.9+random(s)*.2)*converterFactor+(infusion?.amount||0)*st.magicDamageMultiplier)*(critical?st.criticalHitMultiplier:1),st.range,critical?'critical':'hit');
     if(landed && infusion)infusion.imbue.hits--;
     const astral=RENEWAL_BATTLE_STATE.get(c);
     if(landed&&target.hp>0&&astral?.stance?.name==='stellar'&&astral.fallingStars?.until>s.time&&
@@ -3702,7 +3750,7 @@ function tickCharacter(s, c, dt) {
     }
     const chainRank=learnedRank(c,'gun_chain_action');
     if(landed && target.hp>0 && chainRank && expandedWeaponKinds(c,GEAR_ITEMS)==='Revolver' && random(s)<chainRank*.03)
-      damage(s,c,target,st.atk*autoMultiplier*.83,st.range,'hit');
+      damage(s,c,target,st.atk*autoMultiplier*st.insigniaPhysicalFactor*st.insigniaBasicFactor*.83,st.range,'hit');
   }
 }
 // Deterministic, bounded roaming around a monster's home; no combat RNG draws.
@@ -4400,13 +4448,17 @@ export function settleOffline(s, elapsedSeconds) {
   const seconds = Math.min(OFFLINE_CAP, Math.max(0, Number.isFinite(elapsedSeconds) ? elapsedSeconds : 0));
   const before = { zeny: s.inventory.zeny, kills: s.milestones.enemiesDefeated ?? 0,
     cards: { ...s.inventory.cards }, materials: { ...s.inventory.materials }, equipment: { ...s.inventory.equipment },
-    levels: s.characters.map(c => ({ id: c.id, level: c.level, jobLevel: c.jobLevel, potions: c.potions })) };
+    levels: s.characters.map(c => ({ id: c.id, level: c.level, jobLevel: c.jobLevel })) };
   // Even zero-duration settlement must end any in-progress MVP or dedicated
   // boss fight before characters, threats or telegraphs can tick.
   prepareFieldMvps(s, true);
   suspendBossExpeditions(s);
   const skippedBefore=skippedGearDrops.get(s)||0;
-  if (seconds > 0) advance(s, seconds, { offline: true, effects: false });
+  const used=new Map(s.characters.map(c=>[c.id,{hp:0,sp:0}]));
+  if(seconds>0) {
+    offlinePotionUse.set(s,used);
+    try { advance(s,seconds,{offline:true,effects:false}); } finally { offlinePotionUse.delete(s); }
+  }
   const equipmentSkipped=(skippedGearDrops.get(s)||0)-skippedBefore;
   const bagPickupLimit=bagPickupLimitReason(s);
   const report = { seconds, equipmentSkipped, bagPickupLimit, capped: elapsedSeconds > OFFLINE_CAP, zeny: s.inventory.zeny - before.zeny,
@@ -4416,7 +4468,7 @@ export function settleOffline(s, elapsedSeconds) {
       .filter(drop => drop.count > 0),
     characters: s.characters.map(c => ({ name: c.name, levels: c.level - before.levels.find(v => v.id === c.id).level,
       jobLevels: c.jobLevel - before.levels.find(v => v.id === c.id).jobLevel,
-      potions: before.levels.find(v => v.id === c.id).potions - c.potions, status: c.status })) };
+      potions: used.get(c.id)?.hp||0, spPotions: used.get(c.id)?.sp||0, status: c.status })) };
   if (seconds >= 30) log(s, `Away report: ${report.kills} kills, ${report.zeny} Zeny earned.`);
   return report;
 }

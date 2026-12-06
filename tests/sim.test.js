@@ -207,16 +207,16 @@ test('equipment transfers preserve item counts and identity', () => {
   command(s, { type: 'equip', ids: ['c2'], item: 'iron' }); assert.equal(s.inventory.equipment.iron, 0);
   assert.equal(s.characters[1].equipment, 'iron');
 });
-test('Red Potions are bought at camp for an exact price and capped at ten', () => {
-  const s = createGame(); s.characters[0].potions = 8;
+test('Legacy Red Potion purchases still honor exact price and the shared carry cap', () => {
+  const s = createGame(); s.characters[0].potions = 98;
   assert.equal(command(s, { type: 'potion-buy', ids: ['c1'], quantity: 5 }), null);
-  assert.equal(s.characters[0].potions, 10, 'a purchase never exceeds ten carried');
+  assert.equal(s.characters[0].potions, 100, 'a purchase never exceeds 100 carried across types');
   assert.equal(s.inventory.zeny, 110, 'only the potions actually added are charged');
-  assert.match(command(s, { type: 'potion-buy', ids: ['c1'] }), /ten potions/);
+  assert.match(command(s, { type: 'potion-buy', ids: ['c1'] }), /100 potions/);
   assert.equal(s.inventory.zeny, 110, 'a refused purchase costs nothing');
   deploy(s, 'meadow', ['c2']);
   assert.match(command(s, { type: 'potion-buy', ids: ['c2'] }), /camp/);
-  assert.match(command(s, { type: 'potion-buy', ids: ['c1'], quantity: 11 }), /between one and 10/);
+  assert.match(command(s, { type: 'potion-buy', ids: ['c1'], quantity: 101 }), /between one and 100/);
 });
 test('the heal threshold is offered only to jobs that can heal', () => {
   const s = createGame(); const c = s.characters[0];
@@ -1082,25 +1082,28 @@ test('auto-battle validates, filters monsters and range, and leaves manual focus
   tick(s); assert.equal(c.targetId, poring.id, 'manual focus ignores the auto filter');
 });
 
-test('SP auto potions use actual shared Blue Potion stock with validated purchases', () => {
+test('SP auto potions use only carried Blue Potion stock with validated purchases', () => {
   const s = createGame();
   assert.ok(command(s, {type:'blue-potion-buy', ids:['c1'], quantity:0}));
   assert.ok(command(s, {type:'blue-potion-buy', ids:['c1'], quantity:2}));
   assert.equal(command(s, {type:'blue-potion-buy', ids:['c1'], quantity:1}), null);
   assert.equal(s.inventory.zeny, 50); assert.equal(s.inventory.items.blue_potion, 1);
+  assert.equal(command(s,{type:'supply-transfer',ids:['c1'],item:'blue_potion',quantity:1}),null);
   assert.ok(command(s, {type:'tactic-config', ids:['c1'], key:'spPotionAt', value:1}));
   assert.equal(command(s, {type:'tactic-config', ids:['c1'], key:'spPotionAt', value:0.5}), null);
   deploy(s, 'meadow', ['c1']);
   const c = s.characters[0]; c.sp = 0; c.tactics.autoSkill = false;
-  tick(s); assert.equal(s.inventory.items.blue_potion, 0); assert.ok(c.sp > 40);
+  tick(s); assert.equal(c.supplies.blue_potion,undefined); assert.equal(s.inventory.items.blue_potion,0); assert.ok(c.sp > 40);
   c.sp = 0; tick(s); assert.ok(c.sp < 1, 'empty stock does not restore SP');
 });
 
-test('auto-battle species and shared SP potion rules agree during offline settlement', () => {
-  const live = createGame(84); deploy(live, 'meadow', ['c1']);
+test('auto-battle species and carried SP potion rules agree during offline settlement', () => {
+  const live = createGame(84);
+  live.inventory.items.blue_potion=2;
+  assert.equal(command(live,{type:'supply-transfer',ids:['c1'],item:'blue_potion',quantity:2}),null);
+  deploy(live, 'meadow', ['c1']);
   const c = live.characters[0];
   c.sp = 0; c.tactics.spPotionAt = 0.5; c.tactics.autoSkill = false;
-  live.inventory.items.blue_potion = 2;
   command(live, {type:'auto-battle', ids:['c1'], enabled:true, target:'fabre', radius:12, wholeMap:true});
   const offline = structuredClone(live);
   advance(live, 5, {effects:false}); settleOffline(offline, 5);
@@ -1275,11 +1278,12 @@ test('field miniboss hunts unlock roster slots without MVP kills and count disti
   assert.equal(rosterLimit(s),5); assert.equal(s.milestones.bossKills,0);
 });
 
-test('experimental insignias forge atomically, equip, affect stats and persist', async () => {
+test('insignias forge atomically, equip, affect stats and persist', async () => {
   const {FORGE}=await import('../src/data.js');
   const {encodeSave,decodeSave}=await import('../src/persistence.js');
   for (const item of Object.keys(FORGE).filter(id=>id.endsWith('_emblem'))) {
-    const s=createGame(), c=s.characters[0], ingredients=FORGE[item].materials;
+    const s=createGame(), c=s.characters[0], {materials:ingredients,zeny:price}=FORGE[item];
+    s.inventory.zeny+=price;
     for (const [key,count] of Object.entries(ingredients)) s.inventory.materials[key]=count;
     const first=Object.keys(ingredients)[0]; s.inventory.materials[first]--;
     const before=structuredClone(s.inventory);
@@ -1287,7 +1291,7 @@ test('experimental insignias forge atomically, equip, affect stats and persist',
     s.inventory.materials[first]++;
     const start=stats(c); const zeny=s.inventory.zeny;
     assert.equal(command(s,{type:'forge',item}),null);
-    assert.equal(s.inventory.zeny,zeny); assert.equal(s.inventory.equipment[item],1);
+    assert.equal(s.inventory.zeny,zeny-price); assert.equal(s.inventory.equipment[item],1);
     for (const key of Object.keys(ingredients)) assert.equal(s.inventory.materials[key],0);
     assert.equal(command(s,{type:'equip',ids:['c1'],item}),null);
     const after=stats(c);

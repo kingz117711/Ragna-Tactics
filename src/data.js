@@ -329,7 +329,7 @@ export function jobChoices(job) {
   return Object.entries(JOBS).filter(([id, data]) => id !== 'novice' && jobIsSelectable(id) && (data.parent || 'novice') === job);
 }
 export const FORGE = {
-  frontier_emblem: { zeny:0, materials:{ Jellopy:28800, Resin:33600, 'Rotten Bandage':25000 } },
+  frontier_emblem: { zeny:250, tier:'starter', role:'Generalist', estimate:'30–60 minutes', materials:{'Jellopy': 160, 'Fluff': 140, 'Resin': 150} },
   desert_emblem: { zeny:0, materials:{ 'Scorpion Tail':24000, 'Peco Feather':28000, 'Decayed Nail':24000 } },
   scholar_emblem: { zeny:0, materials:{ 'Skel-Bone':26000, 'Insect Feeler':26000, 'Rat Tail':24000 } },
   abyssal_emblem: { zeny:0, materials:{ 'Merman Spear Fragment':24000, 'Ancient Tooth':22000, Fin:26000 } },
@@ -337,7 +337,7 @@ export const FORGE = {
   palace_emblem: { zeny:0, materials:{ 'Spirit Token':24000, 'Wootan Bark':26000, 'Lotus Hairpin':22000 } },
   scaraba_emblem: { zeny:0, materials:{ 'Scaraba Horn':24000, 'Scaraba Carapace':22000, 'Dry Sand':26000 } },
   coastal_emblem: { zeny:0, materials:{ 'Squid Ink':24000, 'Mermaid Heart':26000, 'Crab Shell':22000 } },
-  woodland_emblem: { zeny:0, materials:{ 'Soft Fur':24000, 'Raccoon Leaf':26000, 'Mantis Scythe':22000 } },
+  woodland_emblem: { zeny:4500, tier:'regional', role:'Basic attacks', estimate:'2–3 hours', materials:{'Fluff': 260, 'Raccoon Leaf': 320, 'Mantis Scythe': 320} },
   highland_emblem: { zeny:0, materials:{ 'Mole Whiskers':24000, Lantern:24000, 'Wolf Claw':26000 } },
   corsair_emblem: { zeny:0, materials:{ Fabric:26000, 'Rotten Scale':22000, 'Siren Locks':22000 } },
   turtle_emblem: { zeny:0, materials:{ 'Turtle Shell':24000, 'Sea-Otter Fur':26000, 'Kapha Shell':22000 } },
@@ -346,15 +346,15 @@ export const FORGE = {
   clockwork_emblem: { zeny:0, materials:{ 'Clock Hand':26000, 'Cursed Sword Fragment':22000, 'Piece of Cake':24000 } },
   chivalry_emblem: { zeny:0, materials:{ Reins:24000, 'Chivalry Crest':24000, 'Phantom Shroud':26000 } },
   skyward_emblem: { zeny:0, materials:{ 'Harpy Feather':26000, Stem:24000, 'Radiant Plume':22000 } },
-  volcanic_emblem: { zeny:0, materials:{ 'Burning Heart':26000, 'Flame Mane':24000, 'Lava Mantle':22000 } },
+  volcanic_emblem: { zeny:30000, tier:'mastery', role:'Physical damage', estimate:'Target: about 1 week at 1 hour a day', materials:{'Burning Heart': 2400, 'Lava Mantle': 2500} },
   dragon_emblem: { zeny:0, materials:{ 'Dragon Scale':26000, Dragon_Canine:24000, 'Dragon Tooth':22000 } },
-  glacial_emblem: { zeny:0, materials:{ 'Ice Heart':24000, 'Ice Cubic':26000, 'Glacial Heart':22000 } },
+  glacial_emblem: { zeny:30000, tier:'mastery', role:'Sustain', estimate:'Target: about 1 week at 1 hour a day', materials:{'Ice Heart': 1900, 'Ice Cubic': 1800, 'Glacial Heart': 1100} },
   sanctuary_emblem: { zeny:0, materials:{ 'White Mask':26000, 'Golden Ornament':24000, 'Black Feather':22000 } },
-  laboratory_emblem: { zeny:0, materials:{ 'Laboratory Permit':26000, 'Research Chart':24000, 'Spell Scroll':22000 } },
+  laboratory_emblem: { zeny:30000, tier:'mastery', role:'Spell damage', estimate:'Target: about 1 week at 1 hour a day', materials:{'Laboratory Permit': 1000, 'Spell Scroll': 1300} },
   reliquary: { zeny:240, materials:{ 'Decayed Nail':8, 'Skel-Bone':5, 'Peco Feather':4 } },
   dune: { zeny: 180, materials: { 'Scorpion Tail': 8, 'Peco Feather': 5, Resin: 4 } },
-  iron: { zeny: 75, materials: { Jellopy: 12, Resin: 3 } },
-  guard: { zeny: 60, materials: { Fluff: 6, Resin: 4 } },
+  iron: { zeny: 75, tier:'starter', role:'Early gear', estimate:'First hunts', materials: { Jellopy: 12, Resin: 3 } },
+  guard: { zeny: 60, tier:'starter', role:'Early gear', estimate:'First hunts', materials: { Fluff: 6, Resin: 4 } },
 };
 export const MONSTERS = {
   ...regionalMonsters,
@@ -615,7 +615,7 @@ export function gearVariant(key) {
     cardStars:cardStars === undefined ? 0 : Number(cardStars) };
 }
 export const EQUIPMENT = {
-  frontier_emblem: { name:'Frontier insignia', atk:20, def:8, refineMaterial:'Oridecon', description:'+20 ATK · +8 DEF · experimental long-term frontier recipe.' },
+  frontier_emblem: { name:'Frontier insignia', atk:20, def:8, refineMaterial:'Oridecon', physicalDamagePct:3, magicDamagePct:3, description:'+20 ATK · +8 DEF · +3% physical and magic damage.' },
   desert_emblem: { name:'Desert sentinel insignia', atk:10, def:20, refineMaterial:'Elunium', description:'+10 ATK · +20 DEF · experimental long-term desert recipe.' },
   scholar_emblem: { name:'Scholar insignia', atk:4, matk:20, def:8, refineMaterial:'Oridecon', description:'+4 ATK · +20 MATK · +8 DEF · experimental long-term dungeon recipe.' },
   abyssal_emblem: { name:'Abyssal current insignia', atk:10, matk:16, def:10, refineMaterial:'Oridecon', description:'+10 ATK · +16 MATK · +10 DEF · experimental Byalan recipe.' },
@@ -623,7 +623,7 @@ export const EQUIPMENT = {
   palace_emblem: { name:'Turtle palace insignia', atk:8, matk:16, def:12, refineMaterial:'Elunium', description:'+8 ATK · +16 MATK · +12 DEF · experimental palace recipe.' },
   scaraba_emblem: { name:'Scaraba insignia', atk:10, def:20, refineMaterial:'Elunium', description:'+10 ATK · +20 DEF · experimental hive recipe.' },
   coastal_emblem: { name:'Coastal insignia', atk:14, matk:10, def:8, refineMaterial:'Oridecon', description:'+14 ATK · +10 MATK · +8 DEF · experimental coastal recipe.' },
-  woodland_emblem: { name:'Woodland insignia', atk:18, def:10, refineMaterial:'Oridecon', description:'+18 ATK · +10 DEF · experimental woodland recipe.' },
+  woodland_emblem: { name:'Woodland insignia', atk:18, def:10, refineMaterial:'Oridecon', basicDamagePct:8, description:'+18 ATK · +10 DEF · +8% basic attack damage, including critical hits.' },
   highland_emblem: { name:'Highland insignia', atk:12, def:18, refineMaterial:'Elunium', description:'+12 ATK · +18 DEF · experimental mountain recipe.' },
   corsair_emblem: { name:'Corsair insignia', atk:20, def:8, refineMaterial:'Oridecon', description:'+20 ATK · +8 DEF · experimental shipwreck recipe.' },
   turtle_emblem: { name:'Turtle isle insignia', atk:8, def:22, refineMaterial:'Elunium', description:'+8 ATK · +22 DEF · experimental island recipe.' },
@@ -632,11 +632,11 @@ export const EQUIPMENT = {
   clockwork_emblem: { name:'Clockwork insignia', atk:8, matk:18, def:10, refineMaterial:'Oridecon', description:'+8 ATK · +18 MATK · +10 DEF · experimental clock tower recipe.' },
   chivalry_emblem: { name:'Chivalry insignia', atk:10, def:20, refineMaterial:'Elunium', description:'+10 ATK · +20 DEF · experimental Glast Heim recipe.' },
   skyward_emblem: { name:'Skyward insignia', atk:20, def:8, refineMaterial:'Oridecon', description:'+20 ATK · +8 DEF · experimental highland recipe.' },
-  volcanic_emblem: { name:'Volcanic insignia', atk:22, def:6, refineMaterial:'Oridecon', description:'+22 ATK · +6 DEF · experimental volcano recipe.' },
+  volcanic_emblem: { name:'Volcanic insignia', atk:22, def:6, refineMaterial:'Oridecon', physicalDamagePct:12, description:'+22 ATK · +6 DEF · +12% physical damage.' },
   dragon_emblem: { name:'Dragonward insignia', atk:12, def:18, refineMaterial:'Elunium', description:'+12 ATK · +18 DEF · experimental dragon recipe.' },
-  glacial_emblem: { name:'Glacial insignia', atk:8, matk:16, def:12, refineMaterial:'Elunium', description:'+8 ATK · +16 MATK · +12 DEF · experimental ice recipe.' },
+  glacial_emblem: { name:'Glacial insignia', atk:8, matk:16, def:12, refineMaterial:'Elunium', fieldHpRegenPct:20, fieldSpRegenPct:15, description:'+8 ATK · +16 MATK · +12 DEF · +20% natural HP recovery and +15% natural SP recovery in the field.' },
   sanctuary_emblem: { name:'Sanctuary insignia', atk:6, matk:20, def:8, refineMaterial:'Oridecon', description:'+6 ATK · +20 MATK · +8 DEF · experimental sanctuary recipe.' },
-  laboratory_emblem: { name:'Laboratory insignia', atk:10, matk:18, def:8, refineMaterial:'Oridecon', description:'+10 ATK · +18 MATK · +8 DEF · experimental laboratory recipe.' },
+  laboratory_emblem: { name:'Laboratory insignia', atk:10, matk:18, def:8, refineMaterial:'Oridecon', magicDamagePct:12, description:'+10 ATK · +18 MATK · +8 DEF · +12% magic damage.' },
   reliquary: { name:'Payon reliquary', atk:3, def:6, refineMaterial:'Elunium', description:'+3 attack · +6 defense · a feather-bound ward from Payon Cave.' },
   dune: { name: 'Caravan brooch', atk: 6, def: 2, refineMaterial:'Oridecon', description: '+6 attack · +2 defense · forged from Sograt Desert and Payon Forest materials.' },
   training: { name: 'Training weapon', atk: 0, def: 0, description: 'A dependable first companion.' },
@@ -732,7 +732,7 @@ export const GEAR_AFFIXES = {
   wise:{name:'Wise',stat:'sp',min:8,max:30,slots:['head','armor','accessory1','accessory2']},keen:{name:'Keen',stat:'skill',min:2,max:8,slots:['weapon','head','accessory1','accessory2']},
 };
 export const REFINE_SAFE_LIMIT = {1:7,2:6,3:5,4:4,armor:4};
-const NORMAL_REFINE_RATES = {1:[0,100,100,100,100,100,100,100,60,40,19],2:[0,100,100,100,100,100,100,60,40,20,19],3:[0,100,100,100,100,100,60,50,20,20,19],4:[0,100,100,100,60,40,40,20,20,9],armor:[0,100,100,100,100,60,40,40,20,20,9]};
+const NORMAL_REFINE_RATES = {1:[0,100,100,100,100,100,100,100,60,40,19],2:[0,100,100,100,100,100,100,60,40,20,19],3:[0,100,100,100,100,100,60,50,20,20,19],4:[0,100,100,100,100,60,40,40,20,20,9],armor:[0,100,100,100,100,60,40,40,20,20,9]};
 export function refineSafeLimit(item){return item?.slot==='weapon'?REFINE_SAFE_LIMIT[item.weaponLevel]??4:REFINE_SAFE_LIMIT.armor;}
 export function refineSuccessPercent(item,currentRefine){const target=currentRefine+1;if(!item?.refineable||target>20||target<1)return 0;if(target<=10)return NORMAL_REFINE_RATES[item.slot==='weapon'?item.weaponLevel:'armor']?.[target]??0;const level=item.slot==='weapon'?item.weaponLevel:'armor';if(target<=14)return level===4||level==='armor'?8:18;if(target<=18)return level===4||level==='armor'?7:17;return level===4||level==='armor'?5:15;}
 export function refineCost(item,currentRefine){if(currentRefine>=10)return{zeny:100000,material:item.slot==='weapon'?'bradium':'carnium',amount:1};if(item.slot!=='weapon')return{zeny:2000,material:'elunium',amount:1};const costs={1:[50,'phracon'],2:[200,'emveretarcon'],3:[5000,'oridecon'],4:[20000,'oridecon']};const[zeny,material]=costs[item.weaponLevel]||costs[4];return{zeny,material,amount:1};}

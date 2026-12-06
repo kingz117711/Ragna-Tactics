@@ -29,7 +29,12 @@ for (const [width,height] of [[1440,900],[390,844]]) {
     const expected=Object.keys(FORGE).filter(id=>id.endsWith('_emblem')||id==='guard');
     await expect(insigniaArt).toHaveCount(expected.length);
     const paths=await insigniaArt.evaluateAll(nodes=>nodes.map(x=>x.getAttribute('src')));
-    expect(paths).toEqual(expected.map(id=>`/assets/camp-icons/insignias/${id.replace(/_emblem$/, '')}.webp`));
+    expect([...paths].sort()).toEqual(expected.map(id=>`/assets/camp-icons/insignias/${id.replace(/_emblem$/, '')}.webp`).sort());
+    await expect(forge.locator('[data-forge-tier=starter]')).toContainText('Frontier insignia');
+    await expect(forge.locator('[data-forge-tier=regional]')).toContainText('Basic attacks');
+    await expect(forge.locator('[data-forge-tier=mastery]')).toContainText('Physical damage');
+    await expect(forge.locator('[data-forge-tier=mastery]')).toContainText('Spell damage');
+    await expect(forge.locator('[data-forge-tier=mastery]')).toContainText('Sustain');
     expect(new Set(paths).size).toBe(expected.length);
     const images=await page.evaluate(paths=>Promise.all(paths.map(src=>new Promise(resolve=>{
       const im=new Image();
