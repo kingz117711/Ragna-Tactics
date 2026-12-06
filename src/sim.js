@@ -1,4 +1,5 @@
 import {fieldLoadoutError} from './field-loadout.js';
+import {ordinaryGearChance} from './idle-gear-rates.js';
 import {trainingError,firstJobTrainingGate,autoSkillPlan,autoSkillEnabled} from './skill-training.js';
 import {canAcquireGear,bagPickupLimitReason,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import { previewAutoGear } from './auto-gear.js';
@@ -2335,11 +2336,14 @@ function kill(s, m, killer) {
     s.milestones.miniBossMaps[m.mapId] = (s.milestones.miniBossMaps[m.mapId] || 0) + 1;
     log(s, `${label} slain in ${MAPS[m.mapId].name}!`);
   }
-  if (random(s) < 0.035 * dropMult) {
+  const ordinaryField = !m.isElite && !m.isMiniBoss && !m.isFieldMvp && !def.mvp && !mapDef.boss;
+  const starterRelicRoll = random(s);
+  if (starterRelicRoll < 0.035 * dropMult) {
     // Consume the unchanged legacy draw, even if the starter item is not
     // offered at this field's level. Later loot and combat RNG stay intact.
     const item = random(s) < 0.6 ? 'iron' : 'guard';
-    if (legacyFieldArmamentAvailable(m.mapId) && canPickUpFieldGear(s)) {
+    if ((!ordinaryField || starterRelicRoll < ordinaryGearChance('starterRelic', .035)) &&
+      legacyFieldArmamentAvailable(m.mapId) && canPickUpFieldGear(s)) {
       s.inventory.equipment[item]++;
       log(s, `${label} dropped ${EQUIPMENT[item].name}.`);
     }
@@ -2373,17 +2377,21 @@ function kill(s, m, killer) {
     log(s, 'Baphomet defeated! A Sanctuary relic is in storage. Check your milestones.');
   }
   // New gear and refine drops are rolled after legacy drops to preserve their seeded outcomes.
-  if (random(s) < 0.035 * dropMult || (firstExpeditionClear && mapDef.bossSpawn)) {
+  const regionalRoll = random(s);
+  if (regionalRoll < 0.035 * dropMult || (firstExpeditionClear && mapDef.bossSpawn)) {
     const pools={meadow:['knife','cotton_shirt','cap','sandal'],forest:['bow','muffler','boots','circlet'],morroc:['mace','adventurer_suit','hood','clip'],payon:['rod','silk_robe','buckler','glove'],
       'prontera-culvert':['knife','buckler','boots','hood'],
       'byalan-dungeon':['rod','silk_robe','circlet','glove'],
       'mjolnir-dead-pit':['mace','buckler','adventurer_suit','clip']};
     const pool=MAPS[m.mapId].loot||pools[m.mapId]||['knife','cotton_shirt','hood','sandal'];
     const itemId=pool[Math.floor(random(s)*pool.length)],affixes=rollGearAffixes(s,itemId);
-    const regular=!m.isElite&&!m.isMiniBoss&&!m.isFieldMvp&&!def.mvp&&!mapDef.boss&&!firstExpeditionClear;
-    const drop=regular?receiveRegularFieldGear(s,itemId,affixes):{item:pickUpFieldGear(s,itemId,affixes),zeny:0};
-    const name=`${affixes.map(a=>GEAR_AFFIXES[a.id].name).join(' ')}${affixes.length?' ':''}${GEAR_ITEMS[itemId].name}`;
-    if(drop.item)log(s,drop.zeny?`Auto-sold ${name} from ${label} for ${drop.zeny} Zeny.`:`${label} dropped ${name}.`);
+    // Keep loot RNG draws for rolls rejected by the idle rate. This avoids
+    // changing seeded card, ore, egg, and other independent reward draws.
+    if (!ordinaryField || regionalRoll < ordinaryGearChance('regional', .035)) {
+      const drop=ordinaryField?receiveRegularFieldGear(s,itemId,affixes):{item:pickUpFieldGear(s,itemId,affixes),zeny:0};
+      const name=`${affixes.map(a=>GEAR_AFFIXES[a.id].name).join(' ')}${affixes.length?' ':''}${GEAR_ITEMS[itemId].name}`;
+      if(drop.item)log(s,drop.zeny?`Auto-sold ${name} from ${label} for ${drop.zeny} Zeny.`:`${label} dropped ${name}.`);
+    }
   }
   if ((m.mapId === 'payon' || m.mapId === 'mjolnir-dead-pit') && random(s) < 0.09) {
     const metal=random(s)<0.55?'elunium':random(s)<0.5?'oridecon':'emveretarcon';
@@ -2397,10 +2405,14 @@ function kill(s, m, killer) {
   // Eggs roll last so every earlier seeded outcome is unchanged.
   rollEggs(s, m, killer);
   // Staged-spec rolls follow ALL legacy rolls (including eggs). No extra RNG for live species.
-  if (def.gearDrop && random(s) < def.gearDrop.chance * dropMult) {
-    const pool = def.gearDrop.pool;
-    const itemId = pool[Math.floor(random(s) * pool.length)];
-    if(pickUpFieldGear(s,itemId))log(s, `${label} dropped ${GEAR_ITEMS[itemId].name}.`);
+  if (def.gearDrop) {
+    const speciesRoll = random(s);
+    if (speciesRoll < def.gearDrop.chance * dropMult) {
+      const pool = def.gearDrop.pool;
+      const itemId = pool[Math.floor(random(s) * pool.length)];
+      if ((!ordinaryField || speciesRoll < ordinaryGearChance('species', def.gearDrop.chance)) && pickUpFieldGear(s,itemId))
+        log(s, `${label} dropped ${GEAR_ITEMS[itemId].name}.`);
+    }
   }
   // Dedicated expedition adds do not get a second progression-roll path.
   if(!mapDef.boss||expeditionBoss)
