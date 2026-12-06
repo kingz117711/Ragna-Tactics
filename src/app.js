@@ -23,7 +23,7 @@ import {createManualHotbar} from './manual-hotbar-ui.js';
 import { collectGearWorkbench, gearCopyCount, GEAR_GROUPS_PER_PAGE, GEAR_ROLLS_PER_PAGE, invalidateGearWorkbench, newGearFilters } from './gear-workbench.js';
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
-import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
+import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, attributeCapForLevel, baseStatCapForLevel, MAX_BASE_LEVEL, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
 import { fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
@@ -2218,6 +2218,7 @@ function openStatAllocationReview(c) {
   modal.querySelector('[data-modal-action="stat-review-cancel"]')?.focus({preventScroll:true});
 }
 function workspaceStats(c) {
+  const attributeCap = attributeCapForLevel(c.level), baseCap = baseStatCapForLevel(c.level);
   const before = stats(c), planned = { ...c.attributes }, canTrain = c.status !== 'down';
   for (const [key, value] of Object.entries(statDraft)) planned[key] = (planned[key] || 0) + value;
   const remaining = availablePoints({ ...c, attributes: planned });
@@ -2231,7 +2232,7 @@ function workspaceStats(c) {
     ['MDEF', `${after.softMdef} + ${after.hardMdef} (${after.mdef})`],
     ['HIT / FLEE', `${after.hitScore} / ${after.fleeScore}+${after.perfectDodge}`],
     ['CRIT', `${Math.round(after.crit * 100)}%`],
-    ['ASPD', `${after.aspd} / ${MAX_ASPD}`],
+    ['ASPD', `${after.aspd} / ${after.maxAspd}`],
     ['Cast Time', castInfo.badge],
   ];
   return `<div class="workspace-section">
@@ -2241,23 +2242,24 @@ function workspaceStats(c) {
       <div><small>ATTACK RATE</small><strong>${(1 / after.interval).toFixed(2)} /s</strong></div>
     </div>
     <div class="workspace-meter-list ro-substats-grid">${subStats.map(([label, value]) => `<div><small>${esc(label)}</small><strong>${esc(value)}</strong></div>`).join('')}</div>
-    <p class="tiny muted">${esc(castInfo.detail)}</p>
+    <p class="tiny muted">Base stats cap at ${baseCap}. Lv. 99 unlocks 120 base stats and 192 ASPD. ${esc(castInfo.detail)}</p>
     ${bossCardDamageMarkup(after.ordinary)}
     ${canTrain ? '' : '<p class="camp-notice">Recover before allocating status points.</p>'}
     ${Object.entries(ATTRIBUTES).map(([id, attr]) => {
       const added = planned[id] || 0;
       const ro = after.roAttributes[id];
+      const dormant = Math.max(0, added - attributeCap);
       const cost1 = ro.nextCost;
-      const maxStep5 = Math.min(5, ATTRIBUTE_CAP - added);
+      const maxStep5 = Math.max(0, Math.min(5, attributeCap - added));
       const cost5 = maxStep5 > 0 ? statRangeCost(added, maxStep5) : Infinity;
       return `<div class="workspace-item ro-stat-row">
         <div>
-          <div class="ro-stat-head"><strong>${id.toUpperCase()} · ${ro.base}${ro.bonus ? ` <span class="stat-bonus">+${ro.bonus}</span>` : ''}</strong><span class="stat-cost-pill">${added >= ATTRIBUTE_CAP ? 'MAX 120' : `Cost ${cost1}`}</span></div>
-          <p>${esc(attr.effect)}</p>
+          <div class="ro-stat-head"><strong>${id.toUpperCase()} · ${ro.base}${ro.bonus ? ` <span class="stat-bonus">+${ro.bonus}</span>` : ''}</strong><span class="stat-cost-pill">${added >= attributeCap ? `MAX ${baseCap}` : `Cost ${cost1}`}</span></div>
+          <p>${esc(attr.effect)}${dormant ? ` · ${dormant} saved above your cap, active at Lv. 99` : ''}</p>
         </div>
         <div class="workspace-stepper">
           <button data-workspace-stat="${id}" data-delta="-1" aria-label="Remove pending ${id.toUpperCase()}" ${canTrain && statDraft[id] ? '' : 'disabled'}>−</button>
-          <button data-workspace-stat="${id}" data-delta="1" aria-label="Add ${id.toUpperCase()}" ${canTrain && added < ATTRIBUTE_CAP && remaining >= cost1 ? '' : 'disabled'}>+</button>
+          <button data-workspace-stat="${id}" data-delta="1" aria-label="Add ${id.toUpperCase()}" ${canTrain && added < attributeCap && remaining >= cost1 ? '' : 'disabled'}>+</button>
           <button data-workspace-stat="${id}" data-delta="${maxStep5 || 5}" class="step-five" aria-label="Add 5 ${id.toUpperCase()}" title="Raise by up to 5 (${cost5 === Infinity ? 'MAX' : cost5 + ' pts'})" ${canTrain && maxStep5 > 0 && remaining >= cost5 ? '' : 'disabled'}>+5</button>
         </div>
       </div>`;
@@ -2469,7 +2471,8 @@ function recruit() {
 function attributes() {
   const c = selectedCharacters()[0], draft = {};
   if (!c || selected.size !== 1) return;
-  showCharacterModal('stats', c, c.name + '’s attributes', `<p>Base Lv. ${c.level} / ${MAX_BASE_LEVEL} · Renewal status point progression (cap ${BASE_STAT_CAP} base per attribute). Job changes preserve your build.</p>
+  const attributeCap = attributeCapForLevel(c.level), baseCap = baseStatCapForLevel(c.level);
+  showCharacterModal('stats', c, c.name + '’s attributes', `<p>Base Lv. ${c.level} / ${MAX_BASE_LEVEL} · Renewal status point progression (cap ${baseCap} base per attribute). Job changes preserve your build.</p>
     <div id="modal-ro-substats" class="workspace-meter-list ro-substats-grid"></div><div id="modal-card-caps"></div>
     <div class="attribute-rows">${Object.entries(ATTRIBUTES).map(([id, stat]) => `<div class="inventory-row ro-stat-row"><div><div class="ro-stat-head"><strong>${id.toUpperCase()} · ${stat.name}</strong><span class="stat-cost-pill" id="stat-cost-${id}"></span></div><p>${esc(stat.effect)}</p></div><div class="stat-stepper"><button data-stat="${id}" data-step="-1" aria-label="Decrease ${stat.name}">−</button><output id="stat-${id}"></output><button data-stat="${id}" data-step="1" aria-label="Increase ${stat.name}">+</button><button data-stat="${id}" data-step="5" class="step-five" aria-label="Quick-step ${stat.name} +5">+5</button></div></div>`).join('')}</div>
     <p id="stat-preview" aria-live="polite"></p><div class="modal-footer"><strong id="stat-remaining"></strong><button id="train-stats" class="primary">Train attributes</button></div>${modalError}`, 'CHARACTER BUILD');
@@ -2487,33 +2490,33 @@ function attributes() {
       ['MDEF', `${st.softMdef} + ${st.hardMdef} (${st.mdef})`],
       ['HIT / FLEE', `${st.hitScore} / ${st.fleeScore}+${st.perfectDodge}`],
       ['CRIT', `${Math.round(st.crit * 100)}%`],
-      ['ASPD', `${st.aspd} / ${MAX_ASPD}`],
+      ['ASPD', `${st.aspd} / ${st.maxAspd}`],
       ['Cast Time', castInfo.badge],
     ].map(([label, val]) => `<div><small>${esc(label)}</small><strong>${esc(val)}</strong></div>`).join('');
     for (const [id] of Object.entries(ATTRIBUTES)) {
       const added = planned[id] || 0;
       const ro = st.roAttributes[id];
-      $('stat-' + id).value = `${ro.base}${ro.bonus ? `+${ro.bonus}` : ''}`;
-      $('stat-cost-' + id).textContent = added >= ATTRIBUTE_CAP ? 'MAX 120' : `Cost ${ro.nextCost}`;
+      $('stat-' + id).value = `${ro.base}${ro.bonus ? `+${ro.bonus}` : ''}${added > attributeCap ? ` (${added - attributeCap} saved for Lv. 99)` : ''}`;
+      $('stat-cost-' + id).textContent = added >= attributeCap ? `MAX ${baseCap}` : `Cost ${ro.nextCost}`;
     }
     for (const button of $('modal-body').querySelectorAll('[data-stat]')) {
       const id = button.dataset.stat, val = planned[id] || 0, step = Number(button.dataset.step);
       if (step < 0) {
         button.disabled = c.status === 'down' || !draft[id];
       } else {
-        const effStep = Math.min(step, ATTRIBUTE_CAP - val);
+        const effStep = Math.min(step, attributeCap - val);
         const cost = effStep > 0 ? statRangeCost(val, effStep) : Infinity;
         button.disabled = c.status === 'down' || effStep <= 0 || remaining < cost;
       }
     }
     $('stat-remaining').textContent = remaining + ' points available';
-    $('stat-preview').textContent = `${st.hp} HP · ${st.sp} SP · ${st.atk} ATK · ${st.matk} MATK · ${st.def} DEF · ${st.mdef} MDEF · ASPD ${st.aspd}/${MAX_ASPD} (${st.interval.toFixed(2)}s) · ${castInfo.badge} · ${Math.round(st.crit * 100)}% crit`;
+    $('stat-preview').textContent = `${st.hp} HP · ${st.sp} SP · ${st.atk} ATK · ${st.matk} MATK · ${st.def} DEF · ${st.mdef} MDEF · ASPD ${st.aspd}/${st.maxAspd} (${st.interval.toFixed(2)}s) · ${castInfo.badge} · ${Math.round(st.crit * 100)}% crit`;
     $('train-stats').disabled = c.status === 'down' || !Object.keys(draft).length;
   };
   for (const button of $('modal-body').querySelectorAll('[data-stat]')) button.onclick = () => {
     const id = button.dataset.stat, step = Number(button.dataset.step);
     const cur = (c.attributes?.[id] || 0) + (draft[id] || 0);
-    const actualStep = step > 0 ? Math.min(step, ATTRIBUTE_CAP - cur) : Math.max(step, -(draft[id] || 0));
+    const actualStep = step > 0 ? Math.max(0, Math.min(step, attributeCap - cur)) : Math.max(step, -(draft[id] || 0));
     if (!actualStep) return;
     draft[id] = (draft[id] || 0) + actualStep;
     if (!draft[id]) delete draft[id];

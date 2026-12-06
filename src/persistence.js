@@ -1,3 +1,4 @@
+import {DENSE_HUNT_MAPS,DENSITY_PREVIEW_VERSION} from './regular-density-playtest.js';
 import {autoSkillEnabled} from './skill-training.js';
 import {encodeSaveEnvelope} from './save-envelope.js';
 import {sanitizedMaterialAutoSale} from './material-auto-sell.js';
@@ -356,7 +357,8 @@ export function validateState(s) {
   const monsterIds = new Set();
   for (const key of Object.keys(MAPS)) {
     if (['morroc','lair','payon',...EXPANSION_MAP_IDS].includes(key) && s.maps && !Object.hasOwn(s.maps, key)) continue;
-    const m = s.maps?.[key]; valid(m && m.id === key && Array.isArray(m.monsters) && m.monsters.length <= mapMonsterLimit(key));
+    const m = s.maps?.[key]; valid(m && m.id === key && Array.isArray(m.monsters) && m.monsters.length <= mapMonsterLimit(key) * (m.densePreviewVersion === DENSITY_PREVIEW_VERSION ? 2 : 1));
+    if(m.densePreviewVersion!==undefined)valid(m.densePreviewVersion===DENSITY_PREVIEW_VERSION&&DENSE_HUNT_MAPS.includes(key));
     valid(finite(m.bossTimer, -1, 100) && typeof m.bossDefeated === 'boolean');
     if (m.mvpDefeatCount !== undefined) valid((MAPS[key].boss || fieldMvpForMap(key)) &&
       Number.isSafeInteger(m.mvpDefeatCount) && m.mvpDefeatCount>0);
@@ -397,6 +399,8 @@ export function validateState(s) {
     if (m.telegraph?.innerRadius !== undefined) valid(finite(m.telegraph.innerRadius, 0, m.telegraph.radius));
     const huntSlots=new Set();
     for (const enemy of m.monsters) {
+      if(enemy.previewDenseMob!==undefined)valid(enemy.previewDenseMob===true&&m.densePreviewVersion===DENSITY_PREVIEW_VERSION&&
+        !enemy.isFieldMvp&&!enemy.isMiniBoss&&!enemy.isElite&&!MONSTERS[enemy.kind]?.mvp&&enemy.huntPackSlot===undefined);
       valid((enemy.areaMob===true)===Boolean(areaSlotPoint(key,enemy.huntPackSlot)));
       if(enemy.huntPackSlot!==undefined){
         const limit=huntSlotCount(key);

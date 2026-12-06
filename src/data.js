@@ -536,6 +536,14 @@ export const MAX_BASE_LEVEL = 150;
 export const MAX_ASPD = 192;
 export const BASE_STAT_CAP = 120;
 export const ATTRIBUTE_CAP = BASE_STAT_CAP - 1;
+export const ADVANCED_STAT_UNLOCK_LEVEL = 99;
+export function baseStatCapForLevel(level) {
+  return level >= ADVANCED_STAT_UNLOCK_LEVEL ? BASE_STAT_CAP : 99;
+}
+export function attributeCapForLevel(level) { return baseStatCapForLevel(level) - 1; }
+export function aspdCapForLevel(level) {
+  return level >= ADVANCED_STAT_UNLOCK_LEVEL ? MAX_ASPD : 190;
+}
 // Hand-picked card combos. A combo is active while every listed card is socketed on the
 // adventurer's gear (or their legacy card slot). These are original designs, not imported combos.
 export const CARD_COMBOS = [

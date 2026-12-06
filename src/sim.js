@@ -31,7 +31,7 @@ import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger} from './field-mvp-re
 import {clearFloorLine,onFloor,randomFloorCell,routeStep,planManualRoute,sameFloorRoom,snapToFloor,snapToFloorInRoom} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
-import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPointsFor, inheritedSkillPointCredit, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, gearSetPieceId, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
+import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPointsFor, inheritedSkillPointCredit, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, attributeCapForLevel, baseStatCapForLevel, aspdCapForLevel, MAX_BASE_LEVEL, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, gearSetPieceId, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
 import { MERCHANT_EQUIP_MAX, progressionLootItem } from './progression-loot.js';
@@ -127,7 +127,7 @@ export function autoAllocationPlan(c, budget = availablePoints(c)) {
     let best = null;
     for (const [id, weight] of Object.entries(weights)) {
       const current = draft[id] || 0;
-      if (current >= ATTRIBUTE_CAP) continue;
+      if (current >= attributeCapForLevel(c.level)) continue;
       const cost = statRaiseCost(1 + current);
       if (cost > remaining) continue;
       const score = current / weight;
@@ -240,7 +240,10 @@ export function stats(c) {
   cardSignature.flee=(cardSignature.flee||0)+(ob.fleeScore||0)*.002;
   cardSignature.crit=(cardSignature.crit||0)+(ob.critPct||0)/100;
   const gearAttribute = key => gear.reduce((sum,{item}) => sum + (item[key] || 0),cardSignature[key] || 0);
-  const { str = 0, vit = 0, agi = 0, int = 0, dex = 0, luk = 0 } = c.attributes || {};
+  const attributeCap = attributeCapForLevel(c.level);
+  // Preserve pre-existing allocations in saves. Above-cap points become active at Lv. 99.
+  const effectiveAttribute = id => Math.min(attributeCap, c.attributes?.[id] || 0);
+  const [str, vit, agi, int, dex, luk] = ['str','vit','agi','int','dex','luk'].map(effectiveAttribute);
   const bonusStr = gearAttribute('str'), bonusVit = gearAttribute('vit'), bonusAgi = gearAttribute('agi');
   const bonusInt = gearAttribute('int'), bonusDex = gearAttribute('dex'), bonusLuk = gearAttribute('luk');
   const totalStr = Math.max(0,str + bonusStr), totalVit = Math.max(0,vit + bonusVit), totalAgi = Math.max(0,agi + bonusAgi);
@@ -248,12 +251,12 @@ export function stats(c) {
   const roStr = 1 + totalStr, roAgi = 1 + totalAgi, roVit = 1 + totalVit;
   const roInt = 1 + totalInt, roDex = 1 + totalDex, roLuk = 1 + totalLuk;
   const roAttributes = {
-    str: { base: 1 + str, bonus: bonusStr, total: roStr, nextCost: str < ATTRIBUTE_CAP ? statRaiseCost(1 + str) : null },
-    agi: { base: 1 + agi, bonus: bonusAgi, total: roAgi, nextCost: agi < ATTRIBUTE_CAP ? statRaiseCost(1 + agi) : null },
-    vit: { base: 1 + vit, bonus: bonusVit, total: roVit, nextCost: vit < ATTRIBUTE_CAP ? statRaiseCost(1 + vit) : null },
-    int: { base: 1 + int, bonus: bonusInt, total: roInt, nextCost: int < ATTRIBUTE_CAP ? statRaiseCost(1 + int) : null },
-    dex: { base: 1 + dex, bonus: bonusDex, total: roDex, nextCost: dex < ATTRIBUTE_CAP ? statRaiseCost(1 + dex) : null },
-    luk: { base: 1 + luk, bonus: bonusLuk, total: roLuk, nextCost: luk < ATTRIBUTE_CAP ? statRaiseCost(1 + luk) : null },
+    str: { base: 1 + str, bonus: bonusStr, total: roStr, nextCost: str < attributeCap ? statRaiseCost(1 + str) : null },
+    agi: { base: 1 + agi, bonus: bonusAgi, total: roAgi, nextCost: agi < attributeCap ? statRaiseCost(1 + agi) : null },
+    vit: { base: 1 + vit, bonus: bonusVit, total: roVit, nextCost: vit < attributeCap ? statRaiseCost(1 + vit) : null },
+    int: { base: 1 + int, bonus: bonusInt, total: roInt, nextCost: int < attributeCap ? statRaiseCost(1 + int) : null },
+    dex: { base: 1 + dex, bonus: bonusDex, total: roDex, nextCost: dex < attributeCap ? statRaiseCost(1 + dex) : null },
+    luk: { base: 1 + luk, bonus: bonusLuk, total: roLuk, nextCost: luk < attributeCap ? statRaiseCost(1 + luk) : null },
   };
   const element = spellElement(c);
   const build = selectedBuild(c.job, c.buildId);
@@ -294,12 +297,12 @@ export function stats(c) {
   const crit = (totalLuk > 0 ? (1 + totalLuk * 0.3) / 100 : 0) + affix('crit') / 100 + passive.crit + setBonus('crit') / 100 + (cardSignature.crit || 0) + (onCooldown(c,CARD_GLORIA_TIMER) ? .06 : 0);
 
   // RO Attack Speed (ASPD): 200 - interval * 50, capped at MAX_ASPD = 192 (0.16s / 6.25 hits/s).
+  const maxAspd = aspdCapForLevel(c.level);
   const baseAspd = 200 - job.interval * 50;
   const speedPct = affix('speed') / 100 + passive.speed + (setBonus('speed')+album.speed+(ob.speedPct||0)) / 100;
   const rawAspd = baseAspd + totalAgi * 0.28 + totalDex * 0.07;
-  const aspdExact = Math.min(MAX_ASPD, 200 - (200 - rawAspd) * Math.max(0.25, 1 - speedPct));
-  const aspd = Math.min(MAX_ASPD, Math.round(aspdExact));
-  const interval = (200 - aspdExact) / 50;
+  const aspdExact = Math.min(maxAspd, 200 - (200 - rawAspd) * Math.max(0.25, 1 - speedPct));
+  const baseAttackInterval = (200 - aspdExact) / 50;
 
   // RO Variable Cast Time: reduced by DEX and INT, reaching 0s Instant Cast at 150 DEX or 2*DEX + INT >= 360.
   const baseCastTime = build?.castTime ?? job.castTime ?? 0;
@@ -337,17 +340,19 @@ export function stats(c) {
 
   const baseHp = Math.max(1,Math.round((job.hp + (c.level - 1) * 14 + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + (setBonus('hpPct')+(ob.hpPct||0)) / 100)*(cardPlaystyles.eddga ? .75:1)));
   const swingHaste=supportTimed(c,'swing_dance')?.haste||0;
+  const stellarInterval=astralStance?.name==='stellar'?1-(.045+.015*astralStance.rank):1;
+  const interval=Math.max((200-maxAspd)/50,baseAttackInterval*stellarInterval/(1+swingHaste));
+  const effectiveAspd=200-interval*50;
   return { ...job, speed: job.speed * 1.3 * (1+swingHaste+merchantMoveBonus(c)+(c.mapId? .12*(cardPlaystyles.eddga||0):0)), element, build, skill:spell,
     cost:learned ? learned.sp : job.cost, cooldown:learned ? learned.cooldown : job.cooldown,
     skillRank:learnedRankNow,
     skillFx:learned ? learned.fx : element ? ELEMENT_FX[element] || 'bolt' : null,
     baseCastTime, castTime, castReductionPct, instantCast,
     hit, flee, hitScore, fleeScore, perfectDodge,
-    aspd: swingHaste?Math.min(MAX_ASPD,Math.round(200-(200-aspd)/(1+swingHaste))):aspd,
-    aspdExact: swingHaste?Math.min(MAX_ASPD,200-(200-aspdExact)/(1+swingHaste)):aspdExact, maxAspd: MAX_ASPD,
-    interval: swingHaste?Math.max((200-MAX_ASPD)/50,interval/(1+swingHaste)):interval,
+    aspd: Math.min(maxAspd,Math.round(effectiveAspd)),
+    aspdExact:effectiveAspd, maxAspd, interval,
     roAttributes, isRangedAtk,
-    stellarInterval:astralStance?.name==='stellar'?1-(.045+.015*astralStance.rank):1,
+    stellarInterval,
     statusAtk, equipAtk, statusMatk, equipMatk, softDef, hardDef, softMdef, hardMdef,
     skillBonus:totalDex * 2 + affix('skill') + passive.skill,
     crit,
@@ -1693,7 +1698,7 @@ function applyCommand(s, cmd) {
     for (const [id, amount] of Object.entries(additions)) {
       if (!Object.hasOwn(ATTRIBUTES,id) || !Number.isSafeInteger(amount) || amount <= 0) return 'Invalid stat allocation.';
       const current = draft[id] || 0;
-      if (current + amount > ATTRIBUTE_CAP) return `Base attributes cap at ${BASE_STAT_CAP}.`;
+      if (current + amount > attributeCapForLevel(c.level)) return `Base attributes cap at ${baseStatCapForLevel(c.level)}.`;
       totalCost += statRangeCost(current, amount);
       draft[id] = current + amount;
       totalRaises += amount;
@@ -3669,7 +3674,7 @@ function tickCharacter(s, c, dt) {
   if (!resurrectionPending && tactics.autoSkill) useAutoSkill(s, c, target);
   if (c.cast || c.attackFlash > 1e-6) return;
   if (target.hp > 0 && c.attackTimer <= 0 && inWeaponReach(target)) {
-    const interval = st.interval * st.stellarInterval;
+    const interval = st.interval;
     const carry = c.basicCadenceTargetId === target.id ? basicOvershoot : 0;
     c.attackTimer = interval - carry;
     c.basicCadenceTargetId = target.id;
@@ -3751,7 +3756,7 @@ function tickMonster(s, map, m, dt) {
         ({ x: m.x, y: m.y } = snapToFloor(map.id, {
           x: origin.x + (r1 - 0.5) * 3, y: origin.y + (r2 - 0.5) * 3,
         }));
-        if (m.huntPackSlot===undefined && slotIndex >= 2 && ((r1 * 9973) % 1) < 0.16) m.isElite = true;
+        if (!m.previewDenseMob && m.huntPackSlot===undefined && slotIndex >= 2 && ((r1 * 9973) % 1) < 0.16) m.isElite = true;
         else delete m.isElite;
       }
       m.home = { x: m.x, y: m.y };
