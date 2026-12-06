@@ -105,10 +105,10 @@ def main(root, output):
 
     collection_src = read(Path("src/costume-collection.js")).decode()
     collection, _ = json.JSONDecoder().raw_decode(collection_src.split("Object.freeze(", 1)[1])
-    item_keys = {c["equippedKey"] for c in collection}
     registry_path = FITTED / "extra-accessories-v1.json"
     registry = json.loads(read(registry_path))
     records = registry["assets"]
+    item_keys = {c["equippedKey"] for c in collection} | {key[6:-2] for key in records if key.startswith("piece-")}
     picker_map = json.loads(read(Path("src/wardrobe-picker-atlas.json")))
     picker_path = FITTED / "wardrobe-picker.webp"
     picker = load_rgba(read(picker_path))
@@ -118,7 +118,9 @@ def main(root, output):
     for key in sorted(item_keys):
         for sex in ("m", "f"):
             layer_key = f"piece-{key}-{sex}"
-            rec = records[layer_key]
+            rec = records.get(layer_key)
+            if rec is None:
+                continue
             original = rec["image"]
             if original not in atlas_updates:
                 old = load_rgba(read(FITTED / original))
@@ -185,7 +187,7 @@ def main(root, output):
                 s = s.replace("/assets/cosmetic-wardrobe/" + old, "/assets/cosmetic-wardrobe/" + new)
             return s
         edit_text(Path("public/_headers"), headers)
-        edit_text(Path("src/styles/wardrobe.css"), lambda s: s.replace("wardrobe-picker.webp?v=17", "wardrobe-picker.webp?v=18"))
+        edit_text(Path("src/styles/wardrobe.css"), lambda s: re.sub(r"wardrobe-picker\.webp\?v=(?:17|18)\b", "wardrobe-picker.webp?v=19", s))
         edit_text(Path("src/tavern.js"), lambda s: s.replace("costumeBatch=13", "costumeBatch=14"))
         edit_text(TAVERN / "map-v1.html", lambda s: s.replace("tavern-accessory-render-v2.js?costumes=16", "tavern-accessory-render-v2.js?costumes=17"))
         edit_text(TAVERN / "tavern-accessory-render-v2.js", lambda s: s.replace("fittedIds[name]+'.js';", "fittedIds[name]+'.js?v=2';")
