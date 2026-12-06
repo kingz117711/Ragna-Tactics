@@ -43,8 +43,6 @@ export const RENEWAL_JOBS = {
   rebellion: { parent: 'gunslinger', family: 'gunslinger', tier: 'expandedThird', name: 'Rebellion', native: 4215, role: 'ranged', identity: 'firearm-specialist', description: 'Weapon-mode swapping, ammunition, and broad firearm combos.' },
   starEmperor: { parent: 'starGladiator', family: 'starGladiator', tier: 'expandedThird', name: 'Star Emperor', native: 4239, role: 'frontline', identity: 'solar-lunar-stellar', description: 'Solar, Lunar, and Stellar maps unleash explosive kick chains.' },
   soulReaper: { parent: 'soulLinker', family: 'soulLinker', tier: 'expandedThird', name: 'Soul Reaper', native: 4240, role: 'support', identity: 'spirit-support', description: 'Soul energy, links, and curse-based magical support.' },
-  doram: { parent: 'novice', family: 'doram', tier: 'expanded', name: 'Summoner (Doram)', native: 4218, role: 'support', identity: 'summoner', description: 'A small Summoner who blends animal magic, healing, and summoned power.' },
-  spiritHandler: { parent: 'doram', family: 'doram', tier: 'expandedSecond', name: 'Spirit Handler', native: 4308, role: 'support', identity: 'summoner', description: 'An advanced Doram supporting allies with powerful animal spirits.' },
 };
 
 const ROLES = {
@@ -159,10 +157,6 @@ export const BUILD_FAMILIES = {
   soulLinker: [
     { id: 'soul-linker-support', name: 'Soul Support', style: 'support', skills: ['Kaahi', 'Kaupe', 'Kaite', 'Soul Link'], rotation: 'heal-buff-cleanse', resource: 'soul-energy' },
     { id: 'soul-linker-spirit', name: 'Spirit Caster', style: 'ranged', skills: ['Esma', 'Estin', 'Estun', 'Soul Expansion'], rotation: 'elemental-chain', resource: 'soul-energy' },
-  ],
-  doram: [
-    { id: 'doram-paw', name: 'Paw-Gression', style: 'frontline', skills: ['Picky Peck', 'Lunatic Carrot Beat', 'Power of Land', 'Scar of Tarou'], rotation: 'animal-combo', resource: 'summons' },
-    { id: 'doram-heal', name: 'Picky Peck Support', style: 'support', skills: ['Power of Sea', 'Bunch of Shrimp', 'Silvervine Root Twist', 'Fresh Shrimp', 'Doram Party Buff'], rotation: 'heal-buff-cleanse', resource: 'summons' },
   ],
 };
 

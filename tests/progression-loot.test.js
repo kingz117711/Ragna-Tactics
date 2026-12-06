@@ -106,8 +106,8 @@ test('retired jobs are not offered for new selections and old characters still l
  assert.ok(!jobChoices('novice').some(([id])=>id==='doram'));
  assert.deepEqual(jobChoices('doram'),[]);
  assert.doesNotMatch(jobOptions('novice'),/value="(?:doram|spiritHandler)"/);
- assert.match(command(s,{type:'gm',action:'change-job',job:'doram',ids:[c.id]}),/no longer selectable/);
+ assert.match(command(s,{type:'gm',action:'change-job',job:'doram',ids:[c.id]}),/Unknown class/);
  c.job='doram';
- assert.equal(decodeSave(encodeSave(s)).state.characters[0].job,'doram');
+ assert.equal(decodeSave(encodeSave(s)).state.characters[0].job,'acolyte');
  assert.ok(Object.keys(PROGRESSION_WEAPONS).every(id=>!id.includes('healingtail')&&!id.includes('_paw_')));
 });

@@ -1,3 +1,4 @@
+import {importRetiredJob} from './retired-job-save.js';
 import {autoSkillEnabled} from './skill-training.js';
 import {encodeSaveEnvelope} from './save-envelope.js';
 import {sanitizedMaterialAutoSale} from './material-auto-sell.js';
@@ -94,7 +95,7 @@ function clearRetiredNoviceSkills(c) {
   if(c.cast&&(own(RETIRED_NOVICE_RANKS,c.cast.skillId)||RETIRED_NOVICE_CASTS.has(c.cast.skill)))c.cast=null;
 }
 
-export function validateState(s) {
+export function validateState(s, migration = null) {
   valid(s && s.version === VERSION && s.ownerId === 'local-player');
   valid(Number.isInteger(s.seed) && finite(s.seed, 0, 4294967295) && finite(s.time) && Number.isSafeInteger(s.nextId) && s.nextId > 0);
   valid(Array.isArray(s.characters) && s.characters.length >= 2 && s.characters.length <= 5);
@@ -109,10 +110,11 @@ export function validateState(s) {
   const migrateBaseTempo = s.baseTempoRevision === undefined;
   valid(s.fieldMinibossVersion === undefined || s.fieldMinibossVersion === 1);
   const migrateFieldMinibosses = s.fieldMinibossVersion === undefined;
-  const ids = new Set(), gearInstanceIds = new Set();
+  const ids = new Set(), gearInstanceIds = new Set(), returnedGear=[];
   for (const c of s.characters) {
     valid(c && /^c[1-5]$/.test(c.id) && !ids.has(c.id)); ids.add(c.id);
     valid(c.ownerId === s.ownerId && text(c.name, 20) && c.name.trim().length && ['m', 'f'].includes(c.sex));
+    if(importRetiredJob(c,returnedGear)&&migration)migration.retiredJobs=(migration.retiredJobs||0)+1;
     valid(own(JOBS, c.job) && own(EQUIPMENT, c.equipment) && own(TACTICS, c.tactic));
     valid(c.element === undefined || (own(ELEMENTS,c.element) && own(ELEMENTS[c.element],combatJob(c.job))));
     if(c.gear===undefined)c.gear={};
@@ -506,7 +508,11 @@ export function validateState(s) {
     s.inventory.gearItems=[];let legacyIndex=0;
     for(const [itemId,count] of Object.entries(s.inventory.gear))for(let n=0;n<count;n++)s.inventory.gearItems.push({uid:`legacy_bag_${++legacyIndex}`,itemId,refine:0,affixes:[]});
   }
-  valid(Array.isArray(s.inventory.gearItems)&&s.inventory.gearItems.length<=10000);
+  valid(s.inventory.gearItems.length+returnedGear.length<=10000);
+  for(const gear of returnedGear){
+    s.inventory.gearItems.push(gear);
+    s.inventory.gear[gear.itemId]=(s.inventory.gear[gear.itemId]||0)+1;
+  }
   const bagGearCounts={};
   for(const instance of s.inventory.gearItems){
     const item=GEAR_ITEMS[instance?.itemId];
@@ -802,12 +808,14 @@ export function decodeSave(raw, now = Date.now(), { fieldMvpGate } = {}) {
       if(Object.hasOwn(MAPS,id)&&Array.isArray(field?.monsters))field.monsters=field.monsters.map(m=>unpackAreaMob(m,id,envelope.state.nativeSectionSaveVersion,envelope.state.regularCombatRevision,envelope.state.combatNumberRevision));
     }
   }
-  const state = validateState(envelope.state);
+  const migration={};
+  const state = validateState(envelope.state,migration);
   withdrawDisabledFieldMvps(state, fieldMvpGate);
   // Records such as chat, friends, the guild profile and the collection are created lazily by commands.
   // Fill them in at load time so older saves never reach the UI with missing fields.
   ensureRecords(state);
-  return { state, elapsed: Math.max(0, (now - envelope.savedAt) / 1000), savedAt: envelope.savedAt };
+  const warning=migration.retiredJobs?'Adventurers from retired jobs were moved to the Acolyte line at camp. Levels and items were kept; old job-only skills can be retrained.':undefined;
+  return { state, elapsed: Math.max(0, (now - envelope.savedAt) / 1000), savedAt: envelope.savedAt, ...(warning?{warning}:{}) };
 }
 export function loadGame(storage, now = Date.now(), keys = null) {
   const saveKey = keys?.saveKey || SAVE_KEY;

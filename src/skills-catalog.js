@@ -233,7 +233,7 @@ const raw = {
 
   // Assassin
   katar_mastery: defineSkill('katar_mastery', { name: 'Katar Mastery', job: 'assassin', maxRank: 10, unlock: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19], shape: 'passive', passive: { atk: 3, crit: 0.005 }, icon: 'katar', desc: 'Katar technique that finds every gap.' }),
-  sonic_blow: defineSkill('sonic_blow', { name: 'Sonic Blow', job: 'assassin', maxRank: 10, unlock: [1, 4, 7, 10, 13, 16, 19, 22, 25, 28], sp: 14, spPer: 1, cd: 5, power: 1.8, powerPer: 0.2, hits: 2, shape: 'strike', fx: 'sonicBlow', icon: 'sonic', desc: 'Six strikes so fast the air cracks.' }),
+  sonic_blow: defineSkill('sonic_blow', { name: 'Sonic Blow', job: 'assassin', maxRank: 10, unlock: [1, 4, 7, 10, 13, 16, 19, 22, 25, 28], sp: 12, spPer: 0.75, cd: 5, power: 1.8, powerPer: 0.2, hits: 2, shape: 'strike', fx: 'sonicBlow', icon: 'sonic', desc: 'Six strikes so fast the air cracks.' }),
   grimtooth: defineSkill('grimtooth', { name: 'Grimtooth', job: 'assassin', maxRank: 10, unlock: [5, 8, 11, 14, 17, 20, 23, 26, 29, 32], prereq: [['sonic_blow', 5]], sp: 16, cd: 7, power: 1.3, powerPer: 0.12, shape: 'area', radius: 3, status: 'poison', statusTime: 4, fx: 'grimtooth', icon: 'poison', desc: 'Drag a poisoned blade through everything nearby.' }),
   cloaking: defineSkill('cloaking', { name: 'Cloaking', job: 'assassin', maxRank: 10, unlock: [3, 6, 9, 12, 15, 18, 21, 24, 27, 30], sp: 12, cd: 15, shape: 'buff', power: 0.04, powerPer: 0.006, radius: 2.5, fx: 'shadowCloak', icon: 'shadow', desc: 'Vanish from sight until you strike.' }),
   enchant_poison: defineSkill('enchant_poison', { name: 'Enchant Poison', job: 'assassin', maxRank: 10, unlock: [2, 5, 8, 11, 14, 17, 20, 23, 26, 29], sp: 12, cd: 12, shape: 'buff', power: 0.06, powerPer: 0.008, radius: 3, element: 'poison', fx: 'enchantPoison', icon: 'poison', desc: 'Coat every weapon with poison.' }),
@@ -322,8 +322,6 @@ const raw = {
   gunslinger_pistol: defineSkill('gunslinger_pistol', { name: 'Single Action', job: 'gunslinger', maxRank: 10, unlock: [1, 4, 7, 10, 13, 16, 19, 22, 25, 28], sp: 12, cd: 3.5, power: 1.7, powerPer: 0.16, shape: 'strike', fx: 'pistolShot', icon: 'pistol', desc: 'One clean shot, straight to the mark.' }),
   gunslinger_rapid: defineSkill('gunslinger_rapid', { name: 'Rapid Shower', job: 'gunslinger', maxRank: 10, unlock: [5,8,11,14,17,20,23,26,29,32], prereq:[['gun_chain_action',3]], weapons:['Revolver'], sp: 14, cd: 6, power: 0.95, powerPer: 0.08, hits: 5, shape: 'strike', fx: 'rapidShot', icon: 'bullets', desc: 'Revolver. Fire five shots at one enemy.' }),
   gunslinger_desperado: defineSkill('gunslinger_desperado', { name: 'Desperado', job: 'gunslinger', maxRank: 10, unlock: [14,18,22,26,30,34,38,42,46,50], prereq: [['gunslinger_rapid',5]], weapons:['Revolver'], sp: 24, cd: 11, power: 1.52, powerPer: 0.17, shape: 'area', areaOrigin:'self', radius: 4.2, fx: 'desperado', icon: 'bullets', desc: 'Revolver. Fire into the enemies surrounding you.' }),
-  doram_bite: defineSkill('doram_bite', { name: 'Pickypet Bite', job: 'doram', maxRank: 10, unlock: [1, 4, 7, 10, 13, 16, 19, 22, 25, 28], sp: 12, cd: 4, power: 1.6, powerPer: 0.16, shape: 'strike', fx: 'beastBite', icon: 'paw', desc: 'Your animal companion bites hard.' }),
-  doram_heal: defineSkill('doram_heal', { name: 'Purring Heal', job: 'doram', maxRank: 10, unlock: [3, 6, 9, 12, 15, 18, 21, 24, 27, 30], sp: 14, cd: 5, shape: 'heal', power: 38, powerPer: 12, radius: 6, fx: 'purringHeal', icon: 'paw', desc: 'A soothing purr that mends the party.' }),
   // --- Second wave: distinctive skills that fill out the thin lines ----------
   // Super Novice keeps the Novice kit but borrows the first-job basics.
   sn_bolt: defineSkill('sn_bolt', { name: 'Bolt of Choice', job: 'superNovice', maxRank: 10, unlock: [1, 4, 7, 10, 13, 16, 19, 22, 25, 28], sp: 12, cd: 5, power: 1.6, powerPer: 0.16, shape: 'strike', element: 'fire', fx: 'fireBolt', icon: 'fireBolt', desc: 'A Super Novice’s borrowed bolt: every element, badly.' }),
@@ -361,11 +359,6 @@ const raw = {
   sl_eske: defineSkill('sl_eske', { name: 'Eske', job: 'soulLinker', maxRank: 7, unlock: [1, 5, 9, 13, 17, 21, 25], sp: 14, cd: 6, power: 1.7, powerPer: 0.18, shape: 'strike', element: 'ghost', fx: 'soulBlast', icon: 'soul', desc: 'Link a foe’s soul to your own strike.' }),
   sl_kaina: defineSkill('sl_kaina', { name: 'Kaina', job: 'soulLinker', maxRank: 5, unlock: [6, 12, 18, 24, 30], sp: 18, cd: 12, shape: 'buff', power: 0.09, powerPer: 0.015, radius: 4.5, fx: 'soulLink', icon: 'link', desc: 'Link the party so their strength is shared.' }),
   sr_soulcollect: defineSkill('sr_soulcollect', { name: 'Soul Collect', job: 'soulReaper', maxRank: 5, unlock: [1, 8, 16, 24, 32], sp: 24, cd: 9, power: 1.8, powerPer: 0.22, shape: 'area', radius: 3.6, element: 'ghost', fx: 'soulDrain', icon: 'soul', desc: 'Harvest the spirits of everything nearby.' }),
-  // Doram
-  doram_tail: defineSkill('doram_tail', { name: 'Tail Swing', job: 'doram', maxRank: 10, unlock: [5, 8, 11, 14, 17, 20, 23, 26, 29, 32], sp: 14, cd: 6, power: 1.4, powerPer: 0.14, shape: 'area', radius: 3, status: 'stun', statusTime: 1.2, fx: 'beastBite', icon: 'paw', desc: 'A heavy tail sweep that knocks a crowd over.' }),
-  doram_silvervine: defineSkill('doram_silvervine', { name: 'Silvervine', job: 'doram', maxRank: 5, unlock: [10, 16, 22, 28, 34], sp: 20, cd: 14, shape: 'buff', power: 0.1, powerPer: 0.02, radius: 5, fx: 'purringHeal', icon: 'paw', desc: 'Silvervine lifts the whole party’s spirits.' }),
-  sh_beast: defineSkill('sh_beast', { name: 'Spirit Beast', job: 'spiritHandler', maxRank: 5, unlock: [1, 8, 16, 24, 32], sp: 26, cd: 10, power: 2, powerPer: 0.24, shape: 'area', radius: 3.4, element: 'earth', fx: 'beastBite', icon: 'paw', desc: 'A spirit-bound beast charges the line.' }),
-  sh_mend: defineSkill('sh_mend', { name: 'Spirit Mend', job: 'spiritHandler', maxRank: 10, unlock: [3, 6, 9, 12, 15, 18, 21, 24, 27, 30], sp: 16, cd: 6, shape: 'heal', power: 42, powerPer: 13, radius: 6, fx: 'purringHeal', icon: 'heal', desc: 'Spirits stitch the party back together.' }),
   soul_link: defineSkill('soul_link', { name: 'Soul Link', job: 'soulLinker', maxRank: 5, unlock: [1, 8, 16, 24, 32], sp: 20, cd: 14, shape: 'buff', power: 0.1, powerPer: 0.02, radius: 4.5, fx: 'soulLink', icon: 'soul', desc: 'Link souls to share strength across the party.' }),
 };
 
@@ -629,14 +622,6 @@ export const SKILL_BUILDS = {
   soulReaper: [
     { id: 'sr-curse', name: 'Soul Curse', style: 'support', rotation: 'debuff-control', skills: ['sre_soul_collection','sre_soul_energy_research','sre_kaute','soul_link'], lean: 'INT · VIT', blurb: 'Collect soul energy and share SP with a teammate through Kaute.' },
     { id: 'sr-drain', name: 'Soul Drain', style: 'ranged', rotation: 'elemental-aoe', skills: ['sre_soul_collection','sre_soul_energy_research','sre_eswhoo','sre_espa'], lean: 'INT · DEX', blurb: 'Collect souls and chain Espa into Eswhoo for target-centered spirit damage.' },
-  ],
-  doram: [
-    { id: 'doram-pet', name: 'Pet Bond', style: 'support', rotation: 'heal-buff-cleanse', skills: ['doram_heal', 'doram_bite'], lean: 'INT · DEX', blurb: 'Heal with a purr, bite with a friend.' },
-    { id: 'doram-bite', name: 'Beast Bite', style: 'frontline', rotation: 'single-threat', skills: ['doram_bite', 'doram_heal'], lean: 'DEX · VIT', blurb: 'Animal fury with self-sustain.' },
-  ],
-  spiritHandler: [
-    { id: 'sh-spirit', name: 'Spirit Handler', style: 'support', rotation: 'party-enchant', skills: ['soul_link', 'doram_heal'], lean: 'INT · DEX', blurb: 'Spirits that heal and empower.' },
-    { id: 'sh-beast', name: 'Spirit Beast', style: 'frontline', rotation: 'single-threat', skills: ['doram_bite', 'doram_heal'], lean: 'DEX · VIT', blurb: 'A beast fuelled by spirits.' },
   ],
 };
 

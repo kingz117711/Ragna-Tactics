@@ -355,7 +355,7 @@ export function stats(c) {
     skillCritChance:setBonus('skillCritPct') / 100,
     cardPlaystyles, ordinary,
     magicDamageMultiplier:1 + (setBonus('magicDamagePct')+album.magic) / 100,
-    regen:(ob.regenMask&2)?0:Math.max(0,(0.9+totalInt*.03+passive.regen+setBonus('hpRegen')*.01+setBonus('spRegen')*.02+(cardSignature.spRegen||0))*(1+(ob.spRegenPct||0)/100)),
+    regen:(ob.regenMask&2)?0:Math.max(0,(0.9+Math.min(0.8,Math.max(0,c.level-10)*.02)+totalInt*.03+passive.regen+setBonus('hpRegen')*.01+setBonus('spRegen')*.02+(cardSignature.spRegen||0))*(1+(ob.spRegenPct||0)/100)),
     // On-field HP recovery. There was none: a character on a field could only be
     // healed by a potion or a party healer, so a solo adventurer's HP only ever
     // went down. Scaled from max HP, because a flat number is meaningless once a
