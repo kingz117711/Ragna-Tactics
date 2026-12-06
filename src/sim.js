@@ -2338,7 +2338,7 @@ function applyCardOnHit(s,c,m,profile,when){
     }
   }
 }
-function applyStatus(s, c, target, key, duration, potency = 0) {
+function applyStatus(s, c, target, key, duration, potency = 0, freshSound = null) {
   if (!STATUS[key] || !target || target.hp <= 0 || !fieldMvpAllows(target, c)) return;
   target.statuses ||= {};
   const current = target.statuses[key];
@@ -2351,7 +2351,8 @@ function applyStatus(s, c, target, key, duration, potency = 0) {
     }
   }
   target.statuses[key] = next;
-  effect(s, target.mapId, target.x, target.y, STATUS[key].label, 'status');
+  const cue = freshSound && !(current?.remaining > 0) ? {sound:freshSound,attackAudioActorId:c.id} : null;
+  effect(s, target.mapId, target.x, target.y, STATUS[key].label, 'status', null, cue);
 }
 function applyBuildStatus(s, c, target, rotation, element) {
   if (rotation === 'trap-zone') applyStatus(s, c, target, 'slow', 4);
@@ -2617,11 +2618,13 @@ function imbuedBasicAttack(s,c,st,target) {
     .map(([id,e])=>({rank:learnedRank(c,id),e})).sort((a,b)=>b.rank-a.rank)[0];
   return {imbue,amount:st.matk*(.6+.08*best.rank+.045*imbue.rank)*affinityMultiplier(best.e,target.kind)};
 }
-function applySkillStatus(s, c, def, m, rank) {
+function applySkillStatus(s, c, def, m, rank, landedOnTarget = false) {
   if (!def.status || m.hp <= 0) return;
   const time = (def.statusTime || 2) * (1 + (rank - 1) * 0.06);
   const power = def.statusPower ? def.statusPower * rank : 0;
-  applyStatus(s, c, m, def.status, time, power);
+  // Presentation only: preserve the existing status rules, even if the hit misses.
+  const freshSound = def.id === 'sand_attack' && landedOnTarget ? 'blind-status' : null;
+  applyStatus(s, c, m, def.status, time, power, freshSound);
 }
 const activeBuffMap = new WeakMap();
 function hasSkillBuffActive(v, skillId, now) {
@@ -3017,6 +3020,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if(rule?.consumeTrigger)renewalState(c).trigger=null;
   if(rule?.hpCost)c.hp-=Math.ceil(st.hp*rule.hpCost);
   for (const m of victims) {
+    let landedOnTarget=false;
     if(RANGER_ARCHERY_SKILLS.has(def.id)||RANGER_TRAP_SKILLS.has(def.id)||wargSkill(def.id)){
     let targetHits=0;
     for (let hit = 0; hit < hits; hit++) {
@@ -3060,7 +3064,6 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     if (m.hp <= 0||SHOP_SKILLS.has(def.id)&&!victimHit) continue;
     if(def.id==='axe_boomerang')knockbackAxe(s,c,m,rank);
     } else {
-    let landedOnTarget=false;
     for (let hit = 0; hit < hits; hit++) {
       if (m.hp <= 0) break;
       const marked=rule?.bonusStatus && m.statuses?.[rule.bonusStatus]?.remaining>0;
@@ -3084,7 +3087,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     }
     }
     }
-    applySkillStatus(s, c, def, m, rank);
+    applySkillStatus(s, c, def, m, rank, landedOnTarget);
     if(rule?.knockback)renewalPush(c,m,rule.dash?c:centre,rule.knockback);
     // Area and control skills hold the pack back; hard control buys real time.
     const hold = STUNNING_SKILL_FX.has(def.fx) || def.shape === 'area' || def.shape === 'ground' ? 2 : 0;
