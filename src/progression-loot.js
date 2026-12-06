@@ -9,7 +9,7 @@ const tiers=[140,115,90];
 const items={...PROGRESSION_ARMOR_ITEMS,...PROGRESSION_WEAPONS};
 const pools=Object.fromEntries(tiers.map(t=>[t,Object.freeze(Object.keys(items).filter(id=>items[id].equipLevel===t))]));
 export const progressionLootPool=(challenge)=>pools[tiers.find(t=>challenge>=t-5)]||[];
-function lootDraw(key) {
+export function lootDraw(key) {
  let h=0x811c9dc5;
  for(const ch of key)h=Math.imul(h^ch.charCodeAt(0),0x01000193);
  h=Math.imul(h^(h>>>16),0x7feb352d);

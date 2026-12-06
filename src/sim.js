@@ -43,7 +43,7 @@ import * as GM from './gm.js';
 import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPointsFor, inheritedSkillPointCredit, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, gearSetPieceId, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
-import { MERCHANT_EQUIP_MAX, progressionLootItem } from './progression-loot.js';
+import { MERCHANT_EQUIP_MAX, lootDraw, progressionLootItem } from './progression-loot.js';
 import {mapLevels,OFFHAND_DAGGER_SLOT,characterGearSlots,isDaggerGear,dualDaggersEquipped} from './data.js';
 import { legacyFieldArmamentAvailable, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
 import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
@@ -2472,6 +2472,13 @@ function kill(s, m, killer) {
   // Dedicated expedition adds do not get a second progression-roll path.
   if(!mapDef.boss||expeditionBoss)
     awardProgressionLoot(s,m,expeditionBoss?'boss':m.isMiniBoss?'miniboss':m.isElite?'elite':'normal',firstExpeditionClear);
+  // Nogg Caldera 2F's ordinary monsters have a separate 3.5% roll for one
+  // usable ore. The completed-kill counter survives save/reload; this
+  // namespaced draw never consumes combat or existing reward RNG.
+  if (ordinaryField && m.mapId === 'magma-2f' &&
+      lootDraw(`nogg-2f:oridecon:v1:${s.seed}:${m.id}:${s.milestones.enemiesDefeated}`) < 0.035) {
+    s.inventory.items.oridecon = (s.inventory.items.oridecon || 0) + 1;
+  }
   effect(s, m.mapId, m.x, m.y, '+' + zenyEarned + 'z', 'loot');
 }
 function rollEggs(s, m, killer) {
