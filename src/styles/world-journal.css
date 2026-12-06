@@ -27,7 +27,7 @@
 .world-hub-dialog #modal-title { margin:0 0 10px; color:var(--journal-ink);font:700 clamp(26px,4.2vw,42px)/1.04 Georgia,serif;letter-spacing:-.035em; }
 .world-hub-dialog #modal-close { background:var(--midnight-journal-card);color:var(--midnight-journal-paper);border:1px solid var(--midnight-journal-line);border-radius:9px;font-size:24px;line-height:1; }
 .world-hub-dialog #modal-close:hover { background:var(--midnight-journal-line); }
-.world-hub-dialog .journal-tabs { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:4px;background:#151813;border:1px solid var(--midnight-journal-line);margin-bottom:13px; }
+.world-hub-dialog .journal-tabs { display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:4px;background:#151813;border:1px solid var(--midnight-journal-line);margin-bottom:13px; }
 .world-hub-dialog .journal-tabs button { display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:5px 4px;text-align:center;color:var(--midnight-journal-brass);line-height:1.15; }
 .world-hub-dialog .journal-tabs button[aria-current='page'] { color:var(--midnight-journal-base);background:var(--midnight-journal-brass);border-color:var(--midnight-journal-brass);font-weight:800; }
 .journal-tab-glyph { font-size:16px;line-height:1;color:inherit; }
@@ -96,7 +96,7 @@
 .journal-monitor-intro h3 { margin:2px 0 0;color:var(--midnight-journal-paper);font:700 20px/1.08 Georgia,serif; }
 .journal-monitor-intro p { margin:0;color:var(--midnight-journal-brass);line-height:1.25; }
 @media (max-width:640px) {
-  .world-hub-dialog .journal-tabs button { flex-direction:column;gap:4px;min-height:43px;font-size:9.5px; }
+  .world-hub-dialog .journal-tabs button { flex-direction:column;gap:4px;min-height:44px;font-size:9.5px; }
   .journal-tab-glyph { font-size:13px; }
   .journal-atlas-hero { min-height:111px; }
   .journal-atlas-hero-copy { padding:10px;max-width:76%; }
@@ -114,4 +114,8 @@
   .world-hub-dialog .atlas-map { min-height:79px;gap:6px; }
   .journal-field-action > span { display:none; }
   .journal-monitor-intro { flex-wrap:wrap; }
+}
+
+@media (max-width: 360px) {
+  .world-hub-dialog .journal-tabs { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }

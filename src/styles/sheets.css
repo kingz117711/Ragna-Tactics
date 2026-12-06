@@ -5111,3 +5111,45 @@ button.atlas-map:hover { transform:translateY(-2px); background-color:var(--surf
 .training-state[data-enabled=true]{color:var(--accent);border-color:var(--border-accent)}
 .skill-tools-actions{display:flex;flex-wrap:wrap;gap:6px}.skill-tools-actions>button:first-child{flex:1 1 185px}
 .skill-row-actions .skill-level-button{min-width:36px;min-height:34px;justify-self:end}.skill-row-actions .skill-level-button:enabled{font-size:1.12rem}
+
+/* Player handbook: one scrollable column in the existing journal dialog. */
+.player-help {
+  width: min(100%, 720px);
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+.player-help > details {
+  margin-block: 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+}
+.player-help summary {
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 12px 14px;
+  cursor: pointer;
+  color: var(--text);
+  font-weight: 700;
+}
+.player-help summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+.player-help-copy {
+  padding: 0 14px 12px;
+}
+.player-help :is(p,li) {
+  font-size: 14px;
+  line-height: 1.55;
+}
+.player-help-copy :is(ul,ol) {
+  margin: 0;
+  padding-inline-start: 20px;
+}
+.player-help-copy li + li {
+  margin-top: 7px;
+}
+.player-help-copy :last-child {
+  margin-bottom: 0;
+}
