@@ -54,7 +54,7 @@ function blockedReason(c,instance,item,target) {
 }
 function rankItem(record,weights) {
   const {instance,item,target}=record;
-  const values={...refineBonuses(instance)};
+  const values={...refineBonuses(instance, {offhand:target===OFFHAND_DAGGER_SLOT})};
   for(const key of Object.keys(weights))values[key]=numeric(values[key])+numeric(item[key]);
   for(const affix of instance.affixes||[]) {
     const key=GEAR_AFFIXES[affix.id]?.stat;

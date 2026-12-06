@@ -46,6 +46,7 @@ export function quoteBulkGearSale(state, uids, priceOf) {
 // Explicit launch allowlist. Anything not deliberately listed is protected.
 export const AUTO_SALE_IDS = Object.freeze(['knife','cotton_shirt','hood','sandal','mace','adventurer_suit','rod','boots','muffler','cap','buckler','silk_robe','circlet','glove']);
 const protectedPieces = new Set(ALL_GEAR_SETS.flatMap(s=>s.items).map(String));
+export const isCuratedSetGear=item=>protectedPieces.has(String(gearSetPieceId(item)));
 export function isAutoSaleItem(id) {
   return AUTO_SALE_IDS.includes(id) && Object.hasOwn(GEAR_ITEMS,id) &&
     !protectedPieces.has(gearSetPieceId(GEAR_ITEMS[id])) && !GEAR_ITEMS[id].progressionPrice;

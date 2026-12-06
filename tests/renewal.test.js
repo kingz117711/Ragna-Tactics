@@ -18,16 +18,16 @@ test('Renewal equipment records expose database base stats and gear attributes a
 });
 
 test('refinement effects, rates, costs and +1 through +20 cap follow the documented model', () => {
-  assert.deepEqual(refineBonuses({itemId:'sword',refine:20}),{atk:60,matk:60,def:0});
-  assert.deepEqual(refineBonuses({itemId:'bow',refine:20}),{atk:60,matk:60,def:0});
+  assert.deepEqual(refineBonuses({itemId:'sword',refine:20}),{atk:111,matk:111,def:0});
+  assert.deepEqual(refineBonuses({itemId:'bow',refine:20}),{atk:111,matk:111,def:0});
   assert.deepEqual(refineBonuses({itemId:'cotton_shirt',refine:20}),{atk:0,matk:0,def:60});
   assert.equal(refineSuccessPercent(GEAR_ITEMS.sword,6),100);
   assert.equal(refineSuccessPercent(GEAR_ITEMS.sword,7),60);
   assert.equal(refineSuccessPercent(GEAR_ITEMS.cotton_shirt,4),60);
-  assert.equal(refineSuccessPercent(GEAR_ITEMS.sword,10),18);
-  assert.equal(refineSuccessPercent(GEAR_ITEMS.cotton_shirt,19),5);
+  assert.equal(refineSuccessPercent(GEAR_ITEMS.sword,10),34);
+  assert.equal(refineSuccessPercent(GEAR_ITEMS.cotton_shirt,19),6);
   assert.deepEqual(refineCost(GEAR_ITEMS.sword,0),{zeny:50,material:'phracon',amount:1});
-  assert.deepEqual(refineCost(GEAR_ITEMS.cotton_shirt,10),{zeny:100000,material:'carnium',amount:1});
+  assert.deepEqual(refineCost(GEAR_ITEMS.cotton_shirt,10),{zeny:150000,material:'carnium',amount:1});
 });
 
 test('equipping transfers unique gear instances, and affixes are seeded, bounded, and combat-active', () => {
@@ -62,17 +62,18 @@ test('refining consumes real ores, preserves identity, and blocks unsafe class o
   assert.ok(command(s,{type:'gear-equip',ids:[c.id],slot:'weapon',item:'bow',uid:'missing'}));
 });
 
-test('refine ore exchange is atomic and over-safe failures destroy the affected instance', () => {
+test('refine ore exchange is atomic and unsafe failures lose one rank but preserve the affected instance', () => {
   const s=createGame(),c=s.characters[0];s.inventory.items.oridecon=3;s.inventory.zeny=50000;
   assert.equal(command(s,{type:'refine-convert',ids:[c.id],from:'oridecon',to:'bradium'}),null);
   assert.equal(s.inventory.items.bradium,1);assert.equal(s.inventory.items.oridecon,0);assert.equal(s.inventory.zeny,0);
-  s.inventory.zeny=50;s.inventory.items.phracon=1;
+  s.inventory.zeny=1500;s.inventory.items.phracon=1;
   const knife=s.inventory.gearItems.find(v=>v.itemId==='knife');knife.refine=7;
   let seed=0,value=0;do{seed++;value=(Math.imul(seed,1664525)+1013904223)>>>0;}while(value/4294967296<0.6);
   s.seed=seed;
   assert.equal(command(s,{type:'refine-gear',ids:[c.id],uid:knife.uid}),null);
   assert.equal(s.inventory.items.phracon,0);assert.equal(s.inventory.zeny,0);
-  assert.ok(!s.inventory.gearItems.some(v=>v.uid===knife.uid));assert.equal(s.inventory.gear.knife||0,0);
+  assert.equal(s.inventory.gearItems.find(v=>v.uid===knife.uid),knife);
+  assert.equal(knife.refine,6);assert.equal(s.inventory.gear.knife,1);
 });
 
 test('save validation migrates legacy gear strings and rejects malformed affixes or refine levels', () => {
@@ -106,7 +107,7 @@ test('all advertised safe refinement levels are guaranteed and level-4 weapons c
   const s=createGame(), c=s.characters[0];
   const weapon={uid:'high-level-weapon',itemId:'progression_sword_115',refine:3,affixes:[],cards:[]};
   s.inventory.gearItems.push(weapon);
-  s.inventory.zeny=40_000;
+  s.inventory.zeny=55_000;
   s.inventory.items.oridecon=2;
   // LCG samples selected so +4 would have broken the item before the fix and
   // +10 succeeds only if the row actually contains its documented 9% rate.

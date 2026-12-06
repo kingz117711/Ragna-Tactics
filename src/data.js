@@ -1,3 +1,4 @@
+import {proposedRefineChance,proposedRefineCost} from './refine-economy-proposal.js';
 import {ordinaryCardDetail,normalIds} from './ordinary-card-effects.js';
 import {FIELD_MVP_ENCOUNTERS} from './field-mvp.js';
 import {CARD_PLAYSTYLES} from './card-playstyles.js';
@@ -724,10 +725,9 @@ export const GEAR_AFFIXES = {
   wise:{name:'Wise',stat:'sp',min:8,max:30,slots:['head','armor','accessory1','accessory2']},keen:{name:'Keen',stat:'skill',min:2,max:8,slots:['weapon','head','accessory1','accessory2']},
 };
 export const REFINE_SAFE_LIMIT = {1:7,2:6,3:5,4:4,armor:4};
-const NORMAL_REFINE_RATES = {1:[0,100,100,100,100,100,100,100,60,40,19],2:[0,100,100,100,100,100,100,60,40,20,19],3:[0,100,100,100,100,100,60,50,20,20,19],4:[0,100,100,100,100,60,40,40,20,20,9],armor:[0,100,100,100,100,60,40,40,20,20,9]};
 export function refineSafeLimit(item){return item?.slot==='weapon'?REFINE_SAFE_LIMIT[item.weaponLevel]??4:REFINE_SAFE_LIMIT.armor;}
-export function refineSuccessPercent(item,currentRefine){const target=currentRefine+1;if(!item?.refineable||target>20||target<1)return 0;if(target<=10)return NORMAL_REFINE_RATES[item.slot==='weapon'?item.weaponLevel:'armor']?.[target]??0;const level=item.slot==='weapon'?item.weaponLevel:'armor';if(target<=14)return level===4||level==='armor'?8:18;if(target<=18)return level===4||level==='armor'?7:17;return level===4||level==='armor'?5:15;}
-export function refineCost(item,currentRefine){if(currentRefine>=10)return{zeny:100000,material:item.slot==='weapon'?'bradium':'carnium',amount:1};if(item.slot!=='weapon')return{zeny:2000,material:'elunium',amount:1};const costs={1:[50,'phracon'],2:[200,'emveretarcon'],3:[5000,'oridecon'],4:[20000,'oridecon']};const[zeny,material]=costs[item.weaponLevel]||costs[4];return{zeny,material,amount:1};}
+export function refineSuccessPercent(item,currentRefine){return proposedRefineChance(item,currentRefine);}
+export function refineCost(item,currentRefine){return proposedRefineCost(item,currentRefine,refineSafeLimit(item));}
 export const ITEMS = { red_potion:{name:'Red Potion',type:'consumable',description:'Recover HP when used.',effect:'hp',amount:65,roId:501},blue_potion:{name:'Blue Potion',type:'consumable',description:'Recover SP when used.',effect:'sp',amount:45,roId:505},phracon:{name:'Phracon',type:'refining ore',roId:1010},emveretarcon:{name:'Emveretarcon',type:'refining ore',roId:1011},oridecon:{name:'Oridecon',type:'refining ore',roId:984},elunium:{name:'Elunium',type:'refining ore',roId:985},bradium:{name:'Bradium',type:'refining ore',roId:6224},carnium:{name:'Carnium',type:'refining ore',roId:6223}};
 // Field techniques are additional active skills. The existing class build
 // supplies slot one. Each eligible class keeps its techniques after promotion.
