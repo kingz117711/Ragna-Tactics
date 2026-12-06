@@ -1,3 +1,4 @@
+import {jobChain as authoredJobChain} from './skillcore.js';
 // Runtime skill surface: joins the authored catalog (skills-catalog.js) to the
 // job tree (data.js) and exposes everything the sim, UI and persistence need.
 //
@@ -92,8 +93,14 @@ export const isBuffSkill = id => Boolean(SKILLS[id] && (SKILLS[id].shape === 'bu
 export function activeSlots(c) {
   const slots = Array.isArray(c?.activeSkills) ? c.activeSkills.filter(id => typeof id === 'string') : [];
   const single = c?.activeSkill ? [c.activeSkill] : [];
+  // Legacy directly created class records can still carry the constructor's
+  // Novice-only default slot. Respect a real promotion/explicit skill loadout
+  // without letting that stale default replace the class combat signature.
+  const implicitNoviceSlot=c?.job!=='novice'&&!Number.isInteger(c?.skillPointCarry)&&
+    c?.activeSkill==='first_aid'&&slots.every(id=>id==='first_aid')&&
+    !authoredJobChain(c?.job,JOBS).includes('novice');
   return [...new Set([...slots, ...single])]
-    .filter(id => isActiveSkill(id) && canLearnSkill(c?.job, id) && learnedRank(c, id) > 0)
+    .filter(id => !(implicitNoviceSlot&&id==='first_aid')&&isActiveSkill(id) && canLearnSkill(c?.job, id) && learnedRank(c, id) > 0)
     .slice(0, ACTIVE_SLOTS);
 }
 export function autoBuffSlots(c) {

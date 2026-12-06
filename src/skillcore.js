@@ -94,7 +94,11 @@ export function makeSkillHelpers(catalog, jobs) {
   // `jobs` is a getter: data.js and skills.js form an import cycle, so the job
   // table is only readable after both modules finish evaluating.
   const tier = job => jobTier(typeof job === 'string' ? jobs()[job] : job);
-  const chainOf = job => jobChain(job, jobs());
+  const chainOf = job => {
+    const chain=jobChain(job,jobs());
+    if(jobs()[job]&&!chain.includes('novice'))chain.push('novice');
+    return chain;
+  };
   const isOwner=(job,def)=>job===def.job||def.sharedJobs?.includes(job);
 
   // Every skill a job can eventually train, in tree order: first-job line first.

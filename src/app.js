@@ -1,3 +1,4 @@
+import {autoSkillPlan,autoSkillEnabled} from './skill-training.js';
 import {bagPauseReason,ownedEquipmentCount,EQUIPMENT_COUNT_LIMIT,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import {rankedCardDescription} from './card-description.js';
 import {CARD_SAVE_PROTOCOL,hasProtectedCardProgress,isCardSaveMutation} from './card-save-protocol.js';
@@ -22,7 +23,7 @@ import { collectGearWorkbench, gearCopyCount, GEAR_GROUPS_PER_PAGE, GEAR_ROLLS_P
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
-import { refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
+import { fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
@@ -259,11 +260,14 @@ const HUB_GROUPS = [
   [['merchant', 'Merchant'], ['bag', 'Personal Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
   [['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Guild']],
 ];
-function showWardrobe() {
+function showWardrobe({preferred} = {}) {
   if(!state?.characters.length||!sprites)return;
   showModal('Wardrobe',wardrobeMarkup(state.characters)+modalError,
     tavern?.open?'TAVERN FITTING ROOM':'CHARACTER APPEARANCE');
-  mountWardrobe($('camp-wardrobe'),{characters:state.characters,preferred:selectedCharacters()[0]?.id,
+  const fallback = selectedCharacters()[0];
+  const preferredId = preferred ?? (tavern?.open && !(fallback?.hp > 0)
+    ? state.characters.find(c=>c.hp>0)?.id ?? fallback?.id : fallback?.id);
+  mountWardrobe($('camp-wardrobe'),{characters:state.characters,preferred:preferredId,
     sprites,nativeFor:job=>JOBS[job]?.native,jobName:job=>JOBS[job]?.name??job,
     onApply:(id,appearance)=>issue({type:'wardrobe-hair',ids:[id],appearance},{quiet:true})});
 }
@@ -1013,7 +1017,10 @@ function renderUI() {
   const cards = state.characters.map(c => {
     const st = stats(c), mapName = c.mapId ? MAPS[c.mapId].name : 'Town';
     const expPct = Math.max(0, Math.min(100, c.exp / baseNeed(c.level) * 100));
-    return `<div class="roster-row" data-roster-row="${c.id}"><button class="character-card ${selected.has(c.id) ? 'selected' : ''} ${c.status === 'down' ? 'defeated' : c.hp / st.hp <= 0.3 ? 'low-health' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" aria-label="${esc(c.name)}, ${JOBS[c.job].name}, level ${c.level}, ${mapName}"><div class="portrait"><img src="${sprites.portrait(c)}" alt="" draggable="false"></div><div><div class="character-name">${esc(c.name)}<span>Lv. ${c.level}</span></div><div class="character-job">${JOBS[c.job].name} · Job ${c.jobLevel}${c.partyId ? ' · Linked' : ''}</div><div class="hp-track" title="HP ${Math.ceil(c.hp)} / ${st.hp}"><i style="width:${Math.max(0, Math.min(100, c.hp / st.hp * 100))}%"></i></div><div class="exp-track" title="Base EXP ${number(c.exp)} / ${baseNeed(c.level)}"><i style="width:${expPct}%"></i></div><div class="character-location"><span>${mapName}</span><span class="status ${c.status === 'down' ? 'status-danger' : c.hp / st.hp <= 0.3 ? 'status-warning' : ''}">${c.status === 'camp' ? 'Resting' : c.status === 'down' ? 'Defeated' : c.status[0].toUpperCase() + c.status.slice(1)}</span></div></div></button><button type="button" class="card-sheet-trigger" data-open-sheet="${c.id}" aria-label="Open ${esc(c.name)} character sheet" title="Open character sheet"${c.hp <= 0 ? ' hidden' : ''}>Sheet</button></div>`;
+    const revive = fieldReviveStatus(state,c);
+    const seconds = revive?.autoSeconds ?? 0;
+    const countdown = `Auto-revive in ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
+    return `<div class="roster-row" data-roster-row="${c.id}"><button class="character-card ${selected.has(c.id) ? 'selected' : ''} ${c.status === 'down' ? 'defeated' : c.hp / st.hp <= 0.3 ? 'low-health' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" aria-label="${esc(c.name)}, ${JOBS[c.job].name}, level ${c.level}, ${mapName}"><div class="portrait"><img src="${sprites.portrait(c)}" alt="" draggable="false"></div><div><div class="character-name">${esc(c.name)}<span>Lv. ${c.level}</span></div><div class="character-job">${JOBS[c.job].name} · Job ${c.jobLevel}${c.partyId ? ' · Linked' : ''}</div><div class="hp-track" title="HP ${Math.ceil(c.hp)} / ${st.hp}"><i style="width:${Math.max(0, Math.min(100, c.hp / st.hp * 100))}%"></i></div><div class="exp-track" title="Base EXP ${number(c.exp)} / ${baseNeed(c.level)}"><i style="width:${expPct}%"></i></div><div class="character-location"><span>${mapName}</span><span class="status ${c.status === 'down' ? 'status-danger' : c.hp / st.hp <= 0.3 ? 'status-warning' : ''}">${c.status === 'camp' ? 'Resting' : c.status === 'down' ? 'Defeated' : c.status[0].toUpperCase() + c.status.slice(1)}</span></div></div></button><button type="button" class="card-sheet-trigger" data-open-sheet="${c.id}" aria-label="Open ${esc(c.name)} character sheet" title="Open character sheet"${c.hp <= 0 ? ' hidden' : ''}>Sheet</button><div class="roster-recovery"${revive ? '' : ' hidden'}><button type="button" data-roster-revive="${c.id}" aria-label="Revive ${esc(c.name)} now"${revive?.manualSeconds ? ' disabled' : ''}>Revive now</button><small data-roster-revive-timer>${revive?.manualSeconds ? `MVP cooldown ${revive.manualSeconds}s · ` : ''}${countdown}</small></div></div>`;
   }).join('');
   // Keep outer buttons stable so keyboard focus survives HP updates.
   if (!pointer?.down) {
@@ -1030,6 +1037,18 @@ function renderUI() {
           existing.setAttribute('aria-pressed', desired.getAttribute('aria-pressed'));
           existing.setAttribute('aria-label', desired.getAttribute('aria-label'));
           if (existing.innerHTML !== desired.innerHTML) existing.innerHTML = desired.innerHTML;
+        }
+        const recovery = existingRow.querySelector('.roster-recovery'), desiredRecovery = desiredRow.querySelector('.roster-recovery');
+        if (recovery && desiredRecovery) {
+          const reviveButton = recovery.querySelector('[data-roster-revive]');
+          const focusedRevive = document.activeElement === reviveButton;
+          recovery.hidden = desiredRecovery.hidden;
+          reviveButton.disabled = desiredRecovery.querySelector('[data-roster-revive]').disabled;
+          reviveButton.setAttribute('aria-label',desiredRecovery.querySelector('[data-roster-revive]').getAttribute('aria-label'));
+          const timer = recovery.querySelector('[data-roster-revive-timer]');
+          const timeText = desiredRecovery.querySelector('[data-roster-revive-timer]').textContent;
+          if (timer.textContent !== timeText) timer.textContent = timeText;
+          if (focusedRevive && (recovery.hidden || reviveButton.disabled)) existing?.focus({preventScroll:true});
         }
         for (const selector of ['[data-open-sheet]']) {
           const button = existingRow.querySelector(selector), desiredButton = desiredRow.querySelector(selector);
@@ -1837,6 +1856,30 @@ function roCastReadout(st) {
     instant: false,
   };
 }
+let autoSkillReview=null;
+function autoSkillControls(c){
+  const enabled=autoSkillEnabled(c);
+  return `<div class="workspace-skill-actions">
+    <button type="button" data-auto-skill-review ${c.status==='down'?'disabled':''}>Review Auto Skill Allocation</button>
+    ${enabled?'<button type="button" data-auto-skill-off>Turn automatic training off</button>':''}
+    <span class="tiny muted">Automatic training ${enabled?'on':'off'}. Separate from Auto-Cast.</span>
+  </div>`;
+}
+function showAutoSkillReview(c){
+  const plan=autoSkillPlan(c);
+  if(!plan){toast('No eligible training plan for this build.');return;}
+  const source=modal.open&&modal.dataset.page==='skills'?'sheet':'workspace';
+  showModal('Review skill allocation',`<p><strong>${esc(c.name)} · ${esc(plan.build.name)}</strong></p>
+    <p>Use ${plan.steps.length} of ${plan.start} available points now; ${plan.remaining} remain. Listed prerequisites may be trained first. Nothing changes until you confirm.</p>
+    ${plan.rows.length?`<ul>${plan.rows.map(row=>`<li>${esc(row.name)} · R${row.before} → R${row.after}${row.prerequisite?' (prerequisite)':''}</li>`).join('')}</ul>`:'<p>No build skills can gain ranks at this Job level.</p>'}
+    <p>Ongoing training spends future points as Job levels arrive, only for this build. Switching build or job turns it off.</p>
+    <div class="modal-footer"><button type="button" data-modal-action="auto-skill-cancel">Cancel</button>
+      <button type="button" data-modal-action="auto-skill-apply" ${plan.steps.length?'':'disabled'}>Apply once</button>
+      ${autoSkillEnabled(c)?'':'<button type="button" class="primary" data-modal-action="auto-skill-enable">Enable ongoing training</button>'}
+    </div>`,'SKILL TRAINING');
+  autoSkillReview={id:c.id,key:plan.key,source};
+  modal.dataset.page='auto-skill-review';
+}
 function characterSkills(c) {
   const st = stats(c), build = selectedBuild(c.job, c.buildId);
   const elemental = st.element || JOB_ROLES[c.job] === 'support';
@@ -1855,6 +1898,7 @@ function characterSkills(c) {
   </section>
     <div class="sheet-combo">${comboPlanner(c, { autoId: 'sheet-auto-skill', targetSlot: selectedComboSlot, targetBuffSlot: selectedBuffSlot })}</div>
     ${active ? `<p class="sheet-skill-flourish">Flourish · ${esc(FX_LABELS[active.fx] || active.fx)}${active.element ? ' · ' + esc(ELEMENTS[active.element]?.name || active.element) : ''}${active.status ? ' · ' + esc(STATUS[active.status]?.label || active.status) : ''} · +${learnedSkillPower(c)} skill power</p>` : ''}
+    ${autoSkillControls(c)}
     <section class="sheet-skill-section" aria-labelledby="sheet-tree-title"><h3 id="sheet-tree-title">Skill tree · ${esc(JOBS[c.job].name)}</h3>${skillTree(c)}</section>
     <section class="sheet-skill-section" aria-labelledby="sheet-learned-title"><h3 id="sheet-learned-title">Learned skills</h3>${rows || '<p>No skill ranks learned yet. Train from the character panel’s Skills page.</p>'}</section>
     <section class="sheet-skill-section" aria-labelledby="sheet-build-title"><h3 id="sheet-build-title">Class build presets</h3><p>${build ? esc(build.name) + ' · ' + esc(build.style) : 'This job uses its signature skill.'}</p>${buildCards(c.job, c)}
@@ -2105,6 +2149,7 @@ function workspaceSkills(c) {
   return `<div class="workspace-section workspace-skills-body">
     <button type="button" class="workspace-manual-skills" data-workspace-detail="manual-hotbar">Edit manual skill shortcuts</button>
     <div class="workspace-skill-actions"><button type="button" data-workspace-detail="skills">Open full skill sheet ↗</button></div>
+    ${autoSkillControls(c)}
     ${comboPlanner(c, { targetSlot: selectedComboSlot, targetBuffSlot: selectedBuffSlot })}
     <div class="skill-cast-banner ${castInfo.instant ? 'is-instant' : ''}">
       <div>
@@ -2621,7 +2666,7 @@ function assignmentName(c) {
 const monitorViews = [['fields','By field'],['roster','By adventurer'],['alerts','Needs attention']];
 function characterAlerts(c) {
   const alerts = [];
-  if (c.status === 'down') alerts.push(c.mapId ? 'Defeated · select and revive' : 'Defeated · recover at camp');
+  if (c.status === 'down') alerts.push(c.mapId ? 'Defeated · revive from the roster' : 'Defeated · recover at camp');
   if (c.mapId && c.hp / stats(c).hp <= 0.3) alerts.push('Low health');
   if (c.mapId && c.potions <= 2) alerts.push(c.potions ? 'Supplies running low' : 'No potions remaining');
   if (c.jobLevel >= promotionLevel(c.job)) alerts.push('Job advancement available');
@@ -3557,7 +3602,7 @@ function settings() {
     <div class="character-attack-roster" role="group" aria-label="Mute individual characters">
       ${(state?.characters || []).map(c=>`<label><input type="checkbox" data-mute-character="${esc(c.id)}"> Mute ${esc(c.name)}</label>`).join('')}
     </div>
-  </fieldset><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>T</b> · Retreat</span><span><b>1–4 / F1–F4</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>When the game tab is hidden or closed, ordinary farming is calculated on return from your last checkpoint, for up to four hours. It uses your teams’ actual combat rules, supplies, and tactics. Defeated characters stop earning; select one and choose Revive in the Party tab to revive in place for free. During MVP fights, manual revives have a provisional 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div>${gmAccount ? `<h3>Developer tools</h3><p>GM tools are a testing playground: a command console (top-bar GM button or <code>\`</code>) plus the full panel — max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are available because this account carries the GM flag.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM console' : 'Open GM tools'}</button></div>` : ''}
+  </fieldset><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>T</b> · Retreat</span><span><b>1–4 / F1–F4</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>When the game tab is hidden or closed, ordinary farming is calculated on return from your last checkpoint, for up to four hours. It uses your teams’ actual combat rules, supplies, and tactics. Defeated characters stop earning. Use Revive now on their field roster card to revive in place for free, or let the 10-minute auto-revive timer finish. During MVP fights, in-place revives have a 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div>${gmAccount ? `<h3>Developer tools</h3><p>GM tools are a testing playground: a command console (top-bar GM button or <code>\`</code>) plus the full panel — max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are available because this account carries the GM flag.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM console' : 'Open GM tools'}</button></div>` : ''}
   <h3>Start over</h3><button class="danger-button" data-modal-action="reset" style="padding:10px 15px">Start a new save…</button>`, 'SETTINGS & FIELD GUIDE');
   $('combat-text').value = displaySettings.combatText;
   $('combat-shake').checked = displaySettings.cameraShake;
@@ -3754,6 +3799,16 @@ document.addEventListener('click', event => {
       selectedComboSlot = null;
       selectedBuffSlot = null;
       if (modal.open && modal.dataset.page === 'skills') characterSkills(c); else renderWorkspace();
+    }
+    return;
+  }
+  if(event.target.closest('[data-auto-skill-review],[data-auto-skill-off]')){
+    const c=selectedCharacters().length===1?selectedCharacters()[0]:null;
+    if(!c)return;
+    if(event.target.closest('[data-auto-skill-review]'))showAutoSkillReview(c);
+    else if(issue({type:'skill-auto-disable',ids:[c.id]},{quiet:true})){
+      if(modal.open&&modal.dataset.page==='skills')characterSkills(c);else renderWorkspace();
+      toast('Automatic training is off; learned ranks stay.');
     }
     return;
   }
@@ -3975,6 +4030,11 @@ document.addEventListener('click', event => {
     return;
   }
   const map = event.target.closest('[data-map]'); if (map) { switchMap(map.dataset.map); return; }
+  const rosterRevive = event.target.closest('[data-roster-revive]');
+  if (rosterRevive) {
+    if (issue({type:'revive',ids:[rosterRevive.dataset.rosterRevive]},{quiet:true})) toast('Revived in place.');
+    return;
+  }
   const card = event.target.closest('[data-character]'); if (card) { setSelection(card.dataset.character, event.shiftKey || multiSelect); return; }
   if (event.target.closest('[data-goal-next]')) { takeGoalAction(); return; }
   const worldMap = event.target.closest('[data-world-map]'); if (worldMap) { closeModal(); switchMap(worldMap.dataset.worldMap); return; }
@@ -4433,6 +4493,20 @@ document.addEventListener('click', event => {
   }
 
   const modalAction = event.target.closest('[data-modal-action]')?.dataset.modalAction;
+  if(['auto-skill-cancel','auto-skill-apply','auto-skill-enable'].includes(modalAction)){
+    const shown=autoSkillReview;autoSkillReview=null;
+    if(!shown||modal.dataset.page!=='auto-skill-review')return;
+    const c=selectedCharacters().length===1?selectedCharacters()[0]:null;
+    if(modalAction!=='auto-skill-cancel'){
+      if(!c||c.id!==shown.id||autoSkillPlan(c)?.key!==shown.key){closeModal();toast('Skills, build or points changed. Review a new plan.');return;}
+      const enable=modalAction==='auto-skill-enable';
+      if(!issue({type:enable?'skill-auto-enable':'skill-auto-apply',ids:[c.id],expected:shown.key},{quiet:true}))return;
+      toast(enable?'Automatic build training enabled.':'Skill allocation applied.');
+    }
+    if(c&&c.id===shown.id&&shown.source==='sheet')characterSkills(c);
+    else {closeModal();renderWorkspace();}
+    return;
+  }
   if (modalAction === 'stat-review-cancel') { closeModal(); return; }
   if (modalAction === 'stat-review-confirm') {
     const shown = statReview;
