@@ -2,7 +2,7 @@ import {autoSkillPlan,autoSkillEnabled,buildTrainingTargets} from './skill-train
 import {bagPickupLimitReason,ownedEquipmentCount,EQUIPMENT_COUNT_LIMIT,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import {rankedCardDescription} from './card-description.js';
 import {CARD_SAVE_PROTOCOL,hasProtectedCardProgress,isCardSaveMutation} from './card-save-protocol.js';
-import {cardCloudOptions,effectiveCardSaveKeys,protectedCardSaveKeys,writerSaveKey,isProtectedCardSave,seedCardSave,supportsCardSave,cardMutationDigest,cardMutationMetaKey,resolveCardMutationIntent} from './card-save-namespace.js';
+import {cardCloudOptions,effectiveCardSaveKeys,protectedCardSaveKeys,writerSaveKey,isProtectedCardSave,seedCardSaveWithOverflow,cardSyncMessage,supportsCardSave,cardMutationDigest,cardMutationMetaKey,resolveCardMutationIntent} from './card-save-namespace.js';
 import { statAllocationReview } from './stat-allocation-review.js';
 import {AUTO_MATERIAL_IDS,AUTO_MATERIAL_DEFAULT_KEEP,AUTO_MATERIAL_MAX_KEEP,autoMaterialUnitPrice} from './material-auto-sell.js';
 import {AUTO_SALE_IDS, isAutoSaleItem, bulkGearProtection, equippedGearIds, gearSaleLocked, quoteBulkGearSale} from './trade-in.js';
@@ -352,7 +352,7 @@ modal.addEventListener('click',event=>{
 });
 modal.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
-let cardSaveCapable=false, cardCommitPending=false, cardSlotEmptyConfirmed=false, cardCommitNeedsReload=false;
+let cardSaveCapable=false, cardCommitPending=false, cardSlotEmptyConfirmed=false, cardCommitNeedsReload=false, cardStorageBlocked=false;
 const cardProfileOptions={cardSaveProtocol:CARD_SAVE_PROTOCOL};
 const cardReadOptions=(capable,checkpoint)=>({checkpoint,cardSaveProtocol:capable?CARD_SAVE_PROTOCOL:undefined});
 const allowCardMutation=()=>!cardCommitNeedsReload&&hasCloudProgress()&&isProtectedCardSave(currentKeys)&&cardSaveCapable&&cloudConflictGuard&&cloudWriteAllowed&&!cloudConflict&&(cloudToken!==null||cardSlotEmptyConfirmed);
@@ -416,8 +416,23 @@ function cloudReady() {
 }
 // Album mutations and duplicate consumption are committed only after the
 // compatible endpoint acknowledges the same CAS version and reads it back.
-function clearCardMutationIntent(keys) {
-  try { localStorage.removeItem(cardMutationMetaKey(keys)); }
+async function rememberCheckpoint(keys, checkpoint) {
+  if(!Number.isSafeInteger(checkpoint)||checkpoint<=0)return;
+  if(overflowSaves.hasProtectedMeta(keys.saveKey))
+    await overflowSaves.setProtectedMeta(keys.saveKey,'lineage',checkpoint);
+  else rememberCloudCheckpoint(localStorage,keys,checkpoint);
+}
+async function setCardMutationIntent(keys, marker) {
+  if(overflowSaves.hasProtectedMeta(keys.saveKey))
+    await overflowSaves.setProtectedMeta(keys.saveKey,'intent',marker);
+  else localStorage.setItem(cardMutationMetaKey(keys),marker);
+  if(savedDevice.getItem(cardMutationMetaKey(keys))!==marker)throw new Error('Pending card checkpoint not durable.');
+}
+async function clearCardMutationIntent(keys) {
+  try {
+    if(overflowSaves.hasProtectedMeta(keys.saveKey))await overflowSaves.setProtectedMeta(keys.saveKey,'intent',null);
+    else localStorage.removeItem(cardMutationMetaKey(keys));
+  }
   catch { /* Preserve the marker for recovery when cleanup is unavailable. */ }
 }
 async function commitCardChange(cmd) {
@@ -442,8 +457,7 @@ async function commitCardChange(cmd) {
     const marker=JSON.stringify({expectedCheckpoint:checkpoint,digest,nonce:crypto.randomUUID()});
     // Read back the tiny intent before making the request. A quota failure
     // cannot leave an untraceable browser-side replay or partial local spend.
-    localStorage.setItem(cardMutationMetaKey(keys),marker);
-    if(localStorage.getItem(cardMutationMetaKey(keys))!==marker)throw new Error('Pending card checkpoint not durable.');
+    await setCardMutationIntent(keys,marker);
     modal.setAttribute('aria-busy','true');
     toast('Saving card changes to the cloud…');
     attempted=true;
@@ -459,13 +473,23 @@ async function commitCardChange(cmd) {
     if(session!==currentSession||keys!==currentKeys||state!==before)return false;
     // Durable identical cloud state is already verified; local quota failure
     // cannot discard it. Publish only now, never from an uncertain request.
+    const overflowProtected=overflowSaves.hasProtectedMeta(keys.saveKey);
+    await rememberCheckpoint(keys,read.checkpoint);
+    if(overflowProtected){
+      // Keep the intent until the same checkpoint survives reload without
+      // needing enough localStorage for a second save body.
+      await overflowSaves.put(keys.saveKey,raw,{held:false});
+    }
     state=staged;
     cardCommitPending=false;
     cloudToken=read.checkpoint;
     cardSlotEmptyConfirmed=false;
-    rememberCloudCheckpoint(localStorage,keys,cloudToken);
     noteCloudProgress(true);
-    if(persist())clearCardMutationIntent(keys);
+    if(overflowProtected){
+      checkpointRevision++;checkpointProgress=cloudSaveGuard.revision;
+      saveError=false;lastSave=performance.now();
+      await clearCardMutationIntent(keys);
+    }else if(persist())await clearCardMutationIntent(keys);
     else {checkpointRevision++;checkpointProgress=cloudSaveGuard.revision;cardCommitNeedsReload=true;}
     cloudCheckpointRevision=checkpointRevision;
     cloudOnlyAckRevision=checkpointRevision;
@@ -479,14 +503,14 @@ async function commitCardChange(cmd) {
       // An uncertain response might have committed, so don't retry from
       // the older memory snapshot or tell the player the action failed.
       const definitelyRejected=!acknowledged&&[400,401,403,404,409,413,415,428].includes(cause?.status);
-      if(definitelyRejected) clearCardMutationIntent(keys);
+      if(definitelyRejected) await clearCardMutationIntent(keys);
       else cardCommitNeedsReload=true; // Keep the intent; do not overwrite the confirmed prior checkpoint.
       cloudConflict=true;
       cloudWriteAllowed=false;
       $('save-status').textContent='Cloud sync paused · reload to verify card changes';
       error('The card change could not be confirmed. Reload to check the cloud before trying again.');
     }else {
-      clearCardMutationIntent(keys);
+      await clearCardMutationIntent(keys);
       error('The card change could not be prepared. Nothing was sent.');
     }
     return false;
@@ -515,14 +539,14 @@ async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
   const session = currentSession, keys = currentKeys;
   const work = (async () => {
     try {
-      const raw = verifiedMemorySnapshot ?? localStorage.getItem(keys.saveKey);
+      const raw = verifiedMemorySnapshot ?? savedDevice.getItem(keys.saveKey);
       if (!raw) return false;
       const envelope = JSON.parse(raw);
       const options=cardCloudOptions(keys,cardSaveCapable,cloudConflictGuard,cloudToken);
       if(!options||(!isProtectedCardSave(keys)&&hasProtectedCardProgress(envelope.state)))return false;
       const ack = await cloudPutSave(getApiBase(localStorage), session.token, session.slot, envelope, undefined, { codec: negotiatedSaveCodec, ...options });
       if (session !== currentSession || keys !== currentKeys || ack?.ok !== true || ack.savedAt !== envelope.savedAt) return false;
-      if(cloudConflictGuard){if(!Number.isSafeInteger(ack.checkpoint)||ack.checkpoint<=0)return false;cloudToken=ack.checkpoint;cardSlotEmptyConfirmed=false;rememberCloudCheckpoint(localStorage,keys,cloudToken);}
+      if(cloudConflictGuard){if(!Number.isSafeInteger(ack.checkpoint)||ack.checkpoint<=0)return false;cloudToken=ack.checkpoint;cardSlotEmptyConfirmed=false;await rememberCheckpoint(keys,cloudToken);}
       cloudCheckpointRevision = sentRevision;
       cloudOnlyAckRevision = verifiedMemorySnapshot ? sentRevision : -1;
       cloudSaveGuard.confirm(sentProgress);
@@ -1366,7 +1390,7 @@ function collectionBook(opts) {
   </div>`, 'ADVENTURER CODEX', {hub:'book'});
   if (codexMode === 'caps') { showCodex(stackingCapsMarkup()); return; }
   if (codexMode === 'album') {
-    showCodex(allowCardMutation()?cardAlbumMarkup(state,cardAlbumTab,esc)+modalError:'<p class="muted">Connect to cloud save to manage Card Album and Decks. Existing collection progress is kept.</p>');
+    showCodex(allowCardMutation()?cardAlbumMarkup(state,cardAlbumTab,esc)+modalError:`<p class="muted">${esc(cardSyncMessage({needsReload:cardCommitNeedsReload,signedIn:hasCloudProgress(),conflict:cloudConflict,capable:cardSaveCapable,protectedSlot:isProtectedCardSave(currentKeys),writable:cloudWriteAllowed,verified:cloudToken!==null||cardSlotEmptyConfirmed,storageBlocked:cardStorageBlocked}))}</p>`);
     return;
   }
   if (codexMode === 'index') {
@@ -3488,7 +3512,7 @@ async function commitCloudReview(){
     noteCloudProgress();
     cloudConflict=false;cloudConflictGuard=true;cloudToken=saved.checkpoint;cloudWriteAllowed=true;cardSaveCapable=review.cardCapable;
     negotiatedSaveCodec=review.codec??null;
-    rememberCloudCheckpoint(savedDevice,currentKeys,cloudToken);
+    await rememberCheckpoint(currentKeys,cloudToken);
     latest=savedProgressKey(state)===savedProgressKey(review.device.state);
     cloudSaveGuard.confirm(coveredProgress);
     if(latest){
@@ -5168,7 +5192,7 @@ async function tryConfirmCloudAfterReconnect(verifiedMemorySnapshot=null) {
     ? await cloudGetSave(api,session.token,session.slot,undefined,cardReadOptions(capable,guarded))
     : null;
   if(session!==currentSession||keys!==currentKeys)return false;
-  const raw=verifiedMemorySnapshot??localStorage.getItem(keys.saveKey);
+  const raw=verifiedMemorySnapshot??savedDevice.getItem(keys.saveKey);
   const retry=planCloudSaveRetry(savedDevice,keys,{
     remoteRaw:remote===null?null:JSON.stringify(remote.envelope),localRaw:raw,
     guarded,checkpoint:remote?.checkpoint,sessionCheckpoint:cloudConflictGuard?cloudToken:null,
@@ -5298,7 +5322,7 @@ async function enterGame(session) {
   clearAccountChat();
   currentSession = session;
   negotiatedSaveCodec = null;
-  cloudConflictGuard=false;cloudToken=null;cloudConflict=false;cardSaveCapable=false;cardSlotEmptyConfirmed=false;cardCommitNeedsReload=false;
+  cloudConflictGuard=false;cloudToken=null;cloudConflict=false;cardSaveCapable=false;cardSlotEmptyConfirmed=false;cardCommitNeedsReload=false;cardStorageBlocked=false;
   cloudWriteAllowed = false;
   $('login-screen').hidden = true;
   const loading = $('loading');
@@ -5309,7 +5333,7 @@ async function enterGame(session) {
       const api = getApiBase(localStorage);
       const accountRealm = accountCacheRealm(api);
       const cacheProfile=accountRealm?`realm:${encodeURIComponent(accountRealm)}:${session.profileId}`:session.profileId;
-      const checkpointKeys=[1,2,3].flatMap(slot=>{const k=saveKeysFor(cacheProfile,slot);return [k.saveKey,protectedCardSaveKeys(k).saveKey];});
+      const checkpointKeys=[1,2,3].flatMap(slot=>{const k=saveKeysFor(cacheProfile,slot);const p=protectedCardSaveKeys(k);return [k.saveKey,k.backupKey,p.saveKey,p.backupKey];});
       await overflowSaves.prime(checkpointKeys).catch(()=>{});
       const named = pickPlayerSave(savedDevice, session.profileId, null, session.slot, false, accountRealm,true);
       let listing, player;
@@ -5341,8 +5365,9 @@ async function enterGame(session) {
       if (!writable) { failure('Your game is already open in another tab. Close that tab, then try again.'); return; }
 
       // Re-read after winning the same writer lock used by ordinary saves.
-      await overflowSaves.prime([currentKeys.saveKey]).catch(()=>{});
       const legacy=saveKeysFor(cacheProfile,chosen.slot);
+      const protectedKeys=protectedCardSaveKeys(legacy);
+      await overflowSaves.prime([legacy.saveKey,legacy.backupKey,protectedKeys.saveKey,protectedKeys.backupKey]).catch(()=>{});
       currentKeys=effectiveCardSaveKeys(savedDevice,legacy);
       chosen={...chosen,keys:currentKeys};
       const existingProtected=isProtectedCardSave(currentKeys);
@@ -5350,9 +5375,9 @@ async function enterGame(session) {
         if(chosen.localTime<0)throw new Error('A compatible cloud save is required. No progress was changed.');
         localOnly=true;
       }
-      function openProtectedNamespace(raw, checkpoint) {
+      async function openProtectedNamespace(raw, checkpoint) {
         if(isProtectedCardSave(currentKeys))return true;
-        const keys=seedCardSave(localStorage,legacy,raw,{validate:decodeSave,checkpoint,held:unconfirmedExitHeld(savedDevice,legacy)});
+        const keys=await seedCardSaveWithOverflow(localStorage,overflowSaves,legacy,raw,{validate:decodeSave,checkpoint,held:unconfirmedExitHeld(savedDevice,legacy)});
         if(!keys)return false;
         currentKeys=keys;
         chosen={...chosen,keys,localTime:JSON.parse(raw).savedAt};
@@ -5365,11 +5390,11 @@ async function enterGame(session) {
           try{return [{raw,at:decodeSave(raw).savedAt}];}catch{return [];}
         }).sort((a,b)=>b.at-a.at);
         const previous=Number(savedDevice.getItem(checkpointLineageKey(legacy)))||null;
-        if(candidates.length&&!openProtectedNamespace(candidates[0].raw,previous)){
+        if(candidates.length&&!await openProtectedNamespace(candidates[0].raw,previous)){
           // Continue ordinary play only through a fresh legacy read, which
           // rejects a marked cloud row. Never expose actionable rank controls.
           if(isProtectedCardSave(effectiveCardSaveKeys(savedDevice,legacy)))throw new Error('Could not verify protected browser storage.');
-          cardSaveCapable=false;
+          cardSaveCapable=false;cardStorageBlocked=true;
         }
       }
       if(!localOnly&&cardSaveCapable&&!chosen.cloud){
@@ -5380,7 +5405,7 @@ async function enterGame(session) {
           localOnly=true;cloudConflict=true;
         }else cardSlotEmptyConfirmed=true;
       }
-      const pendingMeta=isProtectedCardSave(currentKeys)?localStorage.getItem(cardMutationMetaKey(currentKeys)):null;
+      const pendingMeta=isProtectedCardSave(currentKeys)?savedDevice.getItem(cardMutationMetaKey(currentKeys)):null;
       if(pendingMeta&&(localOnly||!chosen.cloud)){
         failure('Connect to your cloud save to verify a pending card change. No progress was overwritten.',true);return;
       }
@@ -5391,8 +5416,10 @@ async function enterGame(session) {
           const cloud = await cloudGetSave(api, session.token, chosen.slot, undefined, cardReadOptions(cardSaveCapable,cloudConflictGuard));
           if(cloudConflictGuard&&(!Number.isSafeInteger(cloud?.checkpoint)||cloud.checkpoint<=0))throw new Error('Cloud checkpoint missing.');
           const rawCloud=JSON.stringify(cloud?.envelope);
-          if(cardSaveCapable&&!isProtectedCardSave(currentKeys)&&!openProtectedNamespace(rawCloud,cloud.checkpoint))
+          if(cardSaveCapable&&!isProtectedCardSave(currentKeys)&&!await openProtectedNamespace(rawCloud,cloud.checkpoint)){
+            cardStorageBlocked=true;
             throw new Error('There is not enough browser storage to protect your cloud save.');
+          }
           let recoveredIntent=false;
           if(pendingMeta){
             const remote=decodeSave(rawCloud);
@@ -5402,21 +5429,28 @@ async function enterGame(session) {
               // The protected cloud version holds the precise staged progress,
               // including all prior pending local changes. Keep the old device
               // bytes as a protected backup and install only the verified result.
-              const prior=savedDevice.getItem(currentKeys.saveKey);
-              if(prior)try{decodeSave(prior);localStorage.setItem(currentKeys.backupKey,prior);}catch{}
-              localStorage.setItem(currentKeys.saveKey,rawCloud);
-              if(localStorage.getItem(currentKeys.saveKey)!==rawCloud)throw new Error('Could not verify the protected checkpoint.');
+              if(overflowSaves.hasProtectedMeta(currentKeys.saveKey)){
+                const prior=savedDevice.getItem(currentKeys.saveKey);
+                if(prior&&prior!==rawCloud)await overflowSaves.put(currentKeys.backupKey,prior,{held:false});
+                await overflowSaves.put(currentKeys.saveKey,rawCloud,{held:false});
+              }else {
+                const prior=savedDevice.getItem(currentKeys.saveKey);
+                if(prior)try{decodeSave(prior);localStorage.setItem(currentKeys.backupKey,prior);}catch{}
+                localStorage.setItem(currentKeys.saveKey,rawCloud);
+              }
+              if(savedDevice.getItem(currentKeys.saveKey)!==rawCloud)throw new Error('Could not verify the protected checkpoint.');
+              await rememberCheckpoint(currentKeys,cloud.checkpoint);
               clearUnconfirmedExit(savedDevice,currentKeys);
               acceptedCloudState=remote.state;
               recoveredIntent=true;
             } else {
               heldLocal=unconfirmedExitHeld(savedDevice,currentKeys)&&retainUnconfirmedLocal(savedDevice,currentKeys);
             }
-            clearCardMutationIntent(currentKeys);
+            await clearCardMutationIntent(currentKeys);
           }
-          const fenced = cloudConflictGuard && localStorage.getItem(checkpointLineageKey(currentKeys))===String(cloud.checkpoint);
+          const fenced = cloudConflictGuard && savedDevice.getItem(checkpointLineageKey(currentKeys))===String(cloud.checkpoint);
           const retained = !recoveredIntent && heldLocal && reconcileUnconfirmedExit(savedDevice,currentKeys,rawCloud);
-          if(recoveredIntent){cloudToken=cloud.checkpoint;rememberCloudCheckpoint(localStorage,currentKeys,cloudToken);}
+          if(recoveredIntent){cloudToken=cloud.checkpoint;}
           else if ((retained&&!fenced) || (cloudConflictGuard&&checkpointDiverged(savedDevice,chosen,rawCloud,cloud.checkpoint))){
             cloudConflict=true;
             localOnly=true;
@@ -5435,7 +5469,7 @@ async function enterGame(session) {
             }
             if(cloudConflictGuard){
               cloudToken=cloud.checkpoint;
-              rememberCloudCheckpoint(localStorage,currentKeys,cloudToken);
+              await rememberCheckpoint(currentKeys,cloudToken);
             }
           }
         } catch (e) {
@@ -5467,10 +5501,10 @@ async function enterGame(session) {
     catch (err) { failure(err.message, true); return; }
     state = loaded.state;
     if(currentSession.mode==='cloud' && !localOnly && cardSaveCapable && !isProtectedCardSave(currentKeys)){
-      const keys=seedCardSave(localStorage,currentKeys,encodeSave(state,loadedAt),{validate:decodeSave,checkpoint:null});
+      const keys=await seedCardSaveWithOverflow(localStorage,overflowSaves,currentKeys,encodeSave(state,loadedAt),{validate:decodeSave,checkpoint:null});
       if(keys)currentKeys=keys;
       else if(isProtectedCardSave(effectiveCardSaveKeys(savedDevice,currentKeys)))throw new Error('Could not verify protected browser storage.');
-      else cardSaveCapable=false;
+      else {cardSaveCapable=false;cardStorageBlocked=true;}
     }
     loadCharacterAttackAudio();
     if(cloudConflict)toast('This device and the cloud have different progress. Cloud sync is paused; export your local save from Settings.');

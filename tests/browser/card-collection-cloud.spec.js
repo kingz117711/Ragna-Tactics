@@ -129,7 +129,7 @@ test('protected fallback cannot switch to the legacy browser cache or PUT when p
  await expect(page.locator('.character-card').filter({hasText:'Collection Fixture'})).toHaveCount(1);
  await expect(page.locator('.character-card').filter({hasText:'Old Legacy Fallback'})).toHaveCount(0);
  await album(page);
- await expect(page.getByText('Connect to cloud save to manage Card Album and Decks.',{exact:false})).toBeVisible();
+ await expect(page.getByText('This session could not verify Card Album support with the cloud.',{exact:true})).toBeVisible();
  expect(f.writes).toHaveLength(0);
  expect((await currentBytes(page,keys.saveKey))===legacyRaw).toBe(true);
 });
@@ -175,7 +175,7 @@ test('after capability loss or route 404 a protected checkpoint never falls back
  f.omitListing();
  await enter(page);
  await album(page);
- await expect(page.getByText('Connect to cloud save to manage Card Album and Decks.',{exact:false})).toBeVisible();
+ await expect(page.getByText('This session could not verify Card Album support with the cloud.',{exact:true})).toBeVisible();
  expect(f.requests.filter(([method])=>method==='PUT')).toHaveLength(beforePuts+1);
  expect(JSON.parse(await currentBytes(page,protectedKeys.saveKey)).state.inventory.rankedCards.poring[1]).toBe(1);
 });
@@ -212,4 +212,70 @@ test('an interrupted readback after a committed card change recovers by digest w
    expect(f.remote().state.inventory.cards.poring).toBe(10);
    expect(f.writes.every(([path])=>path===versionRoute)).toBe(true);
  } finally {await newContext.close();}
+});
+
+async function quotaProtectedSlot(page, f) {
+ await page.addInitScript(({legacy, protectedKey, raw})=>{
+   const real=Storage.prototype.setItem;
+   if(localStorage.getItem(legacy.saveKey)===null)real.call(localStorage,legacy.saveKey,raw);
+   if(localStorage.getItem(legacy.backupKey)===null)real.call(localStorage,legacy.backupKey,raw);
+   Storage.prototype.setItem=function(key,value){
+     if(this===localStorage&&String(key).startsWith(protectedKey))throw new DOMException('Full slot','QuotaExceededError');
+     return real.call(this,key,value);
+   };
+ },{legacy:keys,protectedKey:protectedKeys.saveKey,raw:f.raw});
+}
+test('full localStorage, cloud-only Card Album deposit and one protected commit survive reload',async({page})=>{
+ const f=await install(page);
+ await quotaProtectedSlot(page,f);
+ await enter(page);
+ await expect(page.locator('#save-status')).toContainText('Cloud save confirmed');
+ await album(page);
+ const poring=page.locator('[data-album-line]').filter({hasText:'Poring Card'});
+ await poring.getByRole('button',{name:'Deposit'}).click();
+ await expect(poring.getByRole('button',{name:'Withdraw'})).toBeVisible();
+ expect(f.remote().state.inventory.cards.poring).toBe(11);
+ expect(f.writes.filter(([,body])=>body.envelope.state.inventory.cardAlbum?.deposits?.poring===0)).toHaveLength(1);
+ expect(f.requests).not.toContainEqual(['PUT','/api/saves/1']);
+ expect(await currentBytes(page,protectedKeys.saveKey)).toBeNull();
+ expect(await currentBytes(page,keys.saveKey)).toBe(f.raw);
+ await enter(page);
+ await album(page);
+ await expect(poring.getByRole('button',{name:'Withdraw'})).toBeVisible();
+ expect(f.remote().state.inventory.cards.poring).toBe(11);
+ expect(await currentBytes(page,keys.backupKey)).toBe(f.raw);
+});
+
+test('a full slot with interrupted cloud readback recovers the IndexedDB intent without replay',async({page})=>{
+ const f=await install(page);
+ await quotaProtectedSlot(page,f);
+ await enter(page);
+ await expect(page.locator('#save-status')).toContainText('Cloud save confirmed');
+ await album(page);
+ const poring=page.locator('[data-album-line]').filter({hasText:'Poring Card'});
+ f.interrupt();
+ await poring.getByRole('button',{name:'Deposit'}).click();
+ await expect(page.locator('#modal-error')).toContainText('could not be confirmed');
+ expect(f.remote().state.inventory.cards.poring).toBe(11);
+ await enter(page);
+ await album(page);
+ await expect(poring.getByRole('button',{name:'Withdraw'})).toBeVisible();
+ expect(f.remote().state.inventory.cards.poring).toBe(11);
+ expect(f.writes.filter(([,body])=>body.envelope.state.inventory.cards.poring<11)).toHaveLength(0);
+ expect(f.writes.every(([path])=>path===versionRoute)).toBe(true);
+ expect(await currentBytes(page,keys.saveKey)).toBe(f.raw);
+});
+
+test('if both browser stores are unavailable the card message diagnoses storage and keeps both legacy copies',async({page})=>{
+ const f=await install(page);
+ await quotaProtectedSlot(page,f);
+ await page.addInitScript(()=>{indexedDB.open=()=>{throw new DOMException('Unavailable','SecurityError');};});
+ await enter(page);
+ await album(page);
+ await expect(page.getByText(/could not reserve safe storage for card changes/)).toBeVisible();
+ expect(f.remote().state.inventory.cards.poring).toBe(12);
+ expect(f.writes.every(([,body])=>!body.envelope.state.inventory.cardAlbum)).toBe(true);
+ expect(await currentBytes(page,keys.saveKey)).not.toContain('"cardAlbum"');
+ expect(await currentBytes(page,keys.backupKey)).not.toContain('"cardAlbum"');
+ expect(await currentBytes(page,protectedKeys.saveKey)).toBeNull();
 });
