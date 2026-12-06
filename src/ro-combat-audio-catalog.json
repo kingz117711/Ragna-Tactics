@@ -1455,6 +1455,74 @@
       }
     ]
   },
+  "adoramus": {
+    "skill": "AB_ADORAMUS",
+    "skillId": 2040,
+    "samples": [
+      {
+        "file": "ab_adoramus.wav",
+        "effectId": 721,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "wl_crimson_rock": {
+    "skill": "WL_CRIMSONROCK",
+    "skillId": 2211,
+    "samples": [
+      {
+        "file": "crimson_r.wav",
+        "effectId": 727,
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "warg_bite": {
+    "skill": "RA_WUGBITE",
+    "skillId": 2244,
+    "samples": [
+      {
+        "file": "wug_bite.wav",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "sr_tiger_cannon": {
+    "skill": "SR_TIGERCANNON",
+    "skillId": 2330,
+    "samples": [
+      {
+        "file": "sr_tigercannon.wav",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "sr_knuckle_arrow": {
+    "skill": "SR_KNUCKLEARROW",
+    "skillId": 2336,
+    "samples": [
+      {
+        "file": "sr_knucklearrow.wav",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "wl_jack_frost": {
+    "skill": "WL_JACKFROST",
+    "samples": [
+      {
+        "file": "wl_jackfrost.wav",
+        "effectId": "ef_jackfrost",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
   "blind-status": {
     "name": "Blind (status entry)",
     "skill": "STATUS_BLIND",

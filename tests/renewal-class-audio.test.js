@@ -76,3 +76,72 @@ test('browser playback uses only the permitted donor sample or timed pair; a ret
   audio.setMuted(true);
   assert.equal(await audio.play('rl_mass_spiral'),false);
 });
+
+test('Jack Frost emits one native sound on its attributed real cast and keeps the approved visual',async()=>{
+  const {createRenewalCombatReplay}=await import('../src/skill-review-renewal-combat.js');
+  const id='wl_jack_frost', replay=createRenewalCombatReplay(id);
+  assert.equal(hasOriginalCombatAudio(id),true);
+  assert.equal(hasBorrowedCombatAudio(id),false);
+  const cues=replay.events.filter(e=>combatAudioCue(e,'meadow')===id);
+  assert.equal(cues.length,1);
+  assert.equal(cues[0].attackAudioActorId,'c1');
+  assert.equal(cues[0].pronteraFxId,id);
+  assert.match(replay.summary,/actual target HP removed/);
+  const wav=readFileSync(new URL('../public/assets/ro-combat-audio/wl_jackfrost.wav',import.meta.url));
+  assert.equal(wav.toString('ascii',0,4),'RIFF');
+  assert.equal(wav.toString('ascii',8,12),'WAVE');
+  const audio=new RoCombatAudio(), heard=[];
+  audio.play=(cue,options)=>heard.push({cue,options});
+  for(const muted of [true,false]){
+    const state={effects:[], nextId:cues[0].id};
+    audio.observe(state,'meadow');
+    audio.setAttackMutes(false,muted?['c1']:[]);
+    state.effects=cues;
+    audio.observe(state,'meadow');
+    assert.equal(heard.length,muted?0:1);
+  }
+});
+
+test('five exact client sounds resolve once on actual offensive casts, with no visual substitution',async()=>{
+  const {command,createGame,manualSkillAim,stats,tick}=await import('../src/sim.js');
+  const {STEP}=await import('../src/data.js');
+  const routes={
+    adoramus:'ab_adoramus.wav',wl_crimson_rock:'crimson_r.wav',warg_bite:'wug_bite.wav',
+    sr_tiger_cannon:'sr_tigercannon.wav',sr_knuckle_arrow:'sr_knucklearrow.wav',
+  };
+  for(const [id,file] of Object.entries(routes)){
+    const skill=SKILLS[id], mapId='meadow', game=createGame(42);
+    const caster=game.characters[0], target=game.maps[mapId].monsters.find(m=>m.kind==='poring'&&!m.isElite);
+    const prep=id==='sr_tiger_cannon'?'sr_rising_dragon':id==='warg_bite'?'warg_mastery':null;
+    Object.assign(caster,{job:skill.job,jobLevel:65,level:130,skills:{[id]:1,...(prep?{[prep]:1}:{})},
+      activeSkills:[],activeSkill:null,attributes:{int:85,dex:75},autoBuffEnabled:false,attackTimer:90});
+    const issue=(type,options={})=>assert.equal(command(game,{type,ids:[caster.id],...options}),null,id);
+    issue('deploy',{mapId});
+    Object.assign(caster,{x:0,y:0,home:{x:0,y:0},order:'hold',wargSummoned:id==='warg_bite'?false:undefined});
+    caster.tactics={...caster.tactics,autoSkill:false,retreatAt:0,potionAt:0,spPotionAt:0};
+    caster.autoBattle={...caster.autoBattle,enabled:false};
+    Object.assign(target,{x:1.5,y:0,home:{x:1.5,y:0},hp:80000,timer:85,stopped:85});
+    game.maps[mapId].monsters=[target];
+    const idleMaps=new Set(Object.keys(game.maps).filter(map=>map!==mapId));
+    const cast=key=>{
+      caster.cooldown=0;caster.attackFlash=0;caster.hp=stats(caster).hp;caster.sp=stats(caster).sp;
+      issue('manual-hotbar-slot',{slot:0,skillId:key});
+      const aim=manualSkillAim(caster,key);
+      issue('manual-skill',{mapId,skillId:key,...(aim==='enemy'?{targetId:target.id}:{})});
+      for(let i=0;i<120&&caster.cast?.kind==='manual-skill';i++)tick(game,STEP,{idleMaps});
+      assert.equal(caster.cast,null,key);
+    };
+    if(prep)cast(prep);
+    game.effects=[];
+    const hp=target.hp;
+    cast(id);
+    assert.ok(target.hp<hp,id);
+    const cues=game.effects.filter(e=>combatAudioCue(e,mapId)===id);
+    assert.equal(cues.length,1,id);
+    assert.equal(cues[0].attackAudioActorId,caster.id,id);
+    assert.equal(hasOriginalCombatAudio(id),true,id);
+    const wav=readFileSync(new URL('../public/assets/ro-combat-audio/'+file,import.meta.url));
+    assert.equal(wav.toString('ascii',0,4),'RIFF',file);
+    assert.equal(wav.toString('ascii',8,12),'WAVE',file);
+  }
+});
