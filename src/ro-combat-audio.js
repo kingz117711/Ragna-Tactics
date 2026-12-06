@@ -84,6 +84,8 @@ export class RoCombatAudio {
     this.volume = DEFAULT_VOLUME;
     this.muted = false;
     this.attacksMuted = false;
+    this.attackPlaybackPaused = false;
+    this.attackPlaybackEpoch = 0;
     this.mutedCharacters = new Set();
     this.attackSources = new Map();
     this.samples = new Map();
@@ -111,8 +113,24 @@ export class RoCombatAudio {
     this.attacksMuted = Boolean(attacksMuted);
     this.mutedCharacters = new Set(mutedCharacters);
     // Stop only newly muted character cues, including delayed multihit samples.
+    this.stopAttackSources(actorId => this.isAttackMuted(actorId));
+  }
+
+  setAttackPlaybackPaused(paused) {
+    paused = Boolean(paused);
+    if (paused === this.attackPlaybackPaused) return;
+    this.attackPlaybackPaused = paused;
+    if (paused) {
+      // Already scheduled cues must stop, and a decode from before hiding
+      // must not play if this tab becomes visible before its promise settles.
+      this.attackPlaybackEpoch++;
+      this.stopAttackSources(() => true);
+    }
+  }
+
+  stopAttackSources(shouldStop) {
     for (const [source, actorId] of this.attackSources) {
-      if (this.isAttackMuted(actorId)) {
+      if (shouldStop(actorId)) {
         this.attackSources.delete(source);
         try { source.stop(); } catch {}
       }
@@ -154,12 +172,15 @@ export class RoCombatAudio {
   async play(id, { hits = Infinity, attackActorId = null } = {}) {
     const cue = audioId(id), route = playbackId(cue);
     const context = this.context;
+    const attackEpoch = this.attackPlaybackEpoch;
+    if (attackActorId && this.attackPlaybackPaused) return false;
     if (!Object.hasOwn(SAMPLES, route) || this.muted || this.isAttackMuted(attackActorId) || !this.volume || context?.state !== 'running') return false;
     const now = context.currentTime;
     if (now - (this.lastCue.get(cue) ?? -Infinity) < (cue === NORMAL ? .18 : .12)) return false;
     this.lastCue.set(cue, now);
     const routeSamples = SAMPLES[route].filter(([, , , hit]) => hit == null || hit <= hits);
     const samples = await Promise.all(routeSamples.map(([file]) => this.load(file)));
+    if (attackActorId && (this.attackPlaybackPaused || attackEpoch !== this.attackPlaybackEpoch)) return false;
     if (this.muted || this.isAttackMuted(attackActorId) || !this.volume || context.state !== 'running' || context.currentTime - now > .4) return false;
     let played = false;
     for (let i = 0; i < samples.length; i++) {

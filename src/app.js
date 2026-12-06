@@ -5217,7 +5217,9 @@ document.addEventListener('keydown', event => {
   else return;
   event.preventDefault(); renderUI();
 });
+combatAudio.setAttackPlaybackPaused(document.hidden);
 document.addEventListener('visibilitychange', () => {
+  combatAudio.setAttackPlaybackPaused(document.hidden);
   if (!ready || !state || !writable || cardCommitPending || cardCommitNeedsReload) return;
   if (document.hidden) markBackgroundCheckpoint(Date.now());
   else if (resumeRetry) { if (!$('loading').querySelector('.recovery-actions')) offerResumeRetry(); }
