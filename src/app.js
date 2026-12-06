@@ -22,11 +22,11 @@ import {createManualHotbar} from './manual-hotbar-ui.js';
 import { collectGearWorkbench, gearCopyCount, GEAR_GROUPS_PER_PAGE, GEAR_ROLLS_PER_PAGE, invalidateGearWorkbench, newGearFilters } from './gear-workbench.js';
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
-import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, skillCatalog, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
+import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
 import { fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MAX_POTIONS, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, POTION_PRICE, BLUE_POTION_PRICE, canHeal, canHealAllies, achievementState, sellPrice, SELL_RATE, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
-import { FX_LABELS, skillRow, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
+import { FX_LABELS, skillRow, skillJobFilters, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { petName, petSanctuaryMarkup } from './pets-ui.js';
 import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP, fieldMvpForMap, fieldMvpCastName, fieldMvpTelegraphHint, fieldMvpTelegraphShape } from './field-mvp.js';
 import { tokenExchangeBoard, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
@@ -92,7 +92,7 @@ for (const radius of HUNT_RADII) radiusControl.add(new Option(String(radius), St
 radiusControl.value = String(DEFAULT_HUNT_RADIUS);
 let pendingJob = null, statDraft = {}, statReview = null;
 let workspacePage = 'overview', workspaceSlot = 'weapon', workspaceOpen = false, inspectedId;
-let selectedComboSlot = null, selectedBuffSlot = null, gearBagMode = 'slot', skillFilterMode = 'all';
+let selectedComboSlot = null, selectedBuffSlot = null, gearBagMode = 'slot', skillJobFilter = 'all';
 let workspaceGearFilters=newGearFilters(), workspaceTabEpoch=0, autoGearReview=null;
 let multiSelect = false, tacticsExpanded = false, goalsExpanded = false, commandTab = 'orders';
 let bagSlotFilter = 'all', currentHubTab = null;
@@ -258,9 +258,9 @@ function consumeManualAim(point,enemy,hero){return manualHotbar.consume(point,en
 let modalOpener = null, modalBackdropDown = false;
 const HUB_GROUPS = [
   [['merchant', 'Merchant'], ['bag', 'Personal Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
-  [['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Guild']],
+  [['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Roster']],
 ];
-function showWardrobe({preferred} = {}) {
+function showWardrobe({preferred,tavernLimit} = {}) {
   if(!state?.characters.length||!sprites)return;
   showModal('Wardrobe',wardrobeMarkup(state.characters)+modalError,
     tavern?.open?'TAVERN FITTING ROOM':'CHARACTER APPEARANCE');
@@ -269,7 +269,7 @@ function showWardrobe({preferred} = {}) {
     ? state.characters.find(c=>c.hp>0)?.id ?? fallback?.id : fallback?.id);
   mountWardrobe($('camp-wardrobe'),{characters:state.characters,preferred:preferredId,
     sprites,nativeFor:job=>JOBS[job]?.native,jobName:job=>JOBS[job]?.name??job,
-    onApply:(id,appearance)=>issue({type:'wardrobe-hair',ids:[id],appearance},{quiet:true})});
+    onApply:(id,appearance)=>issue({type:'wardrobe-hair',ids:[id],appearance},{quiet:true}),tavernLimit});
 }
 function hubMarkup(activeId) {
   if (!activeId) return '';
@@ -372,6 +372,7 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   if (close) closeModal();
   if (/^(gear-|refine-gear)/.test(cmd.type)) invalidateGearWorkbench();
   if (!quiet) toast({ party: 'Party formed. Deploy it as one group from the Party section.', 'party-join': 'Adventurers joined the party.', disband: 'Party disbanded.', 'potion-buy': 'Red Potions bought.', split: 'Selected adventurers are now independent.', resume: 'Farming assignments resumed.', hold: 'Holding position. Nearby enemies will be engaged.', retreat: 'Returning to camp — casting for 3 seconds. Move to cancel.', recover: 'Rested and ready for the next expedition.', promote: 'Job advancement complete. Your adventurer is ready for a new path.', recruit: 'A new Novice joined your roster.' }[cmd.type] || 'Orders received.');
+  if(cmd.type==='wardrobe-hair')tavern?.refreshRoster();
   persist(); renderUI(); renderWorkspace(); return true;
 }
  function hasCloudProgress() {
@@ -1362,7 +1363,7 @@ function collectionBook(opts) {
   const showCodex = content => showModal('Collection book', `<div class="codex-shell">
     <div class="hub-lead-banner"><p>Discoveries record your adventures. Use the Index to look up any item or card without unlocking it.</p></div>
     ${modeSwitch}<div class="codex-view">${content}</div>
-  </div>`, 'GUILD CODEX', {hub:'book'});
+  </div>`, 'ADVENTURER CODEX', {hub:'book'});
   if (codexMode === 'caps') { showCodex(stackingCapsMarkup()); return; }
   if (codexMode === 'album') {
     showCodex(allowCardMutation()?cardAlbumMarkup(state,cardAlbumTab,esc)+modalError:'<p class="muted">Connect to cloud save to manage Card Album and Decks. Existing collection progress is kept.</p>');
@@ -1395,7 +1396,7 @@ function collectionBook(opts) {
   </div>`;
 
   const achievements = `<section class="codex-section" ${codexSection !== 'all' && codexSection !== 'trophies' ? 'hidden' : ''}>
-    <h3><span>Guild Achievements</span><small class="tiny muted">One-time Zeny bounties</small></h3>
+    <h3><span>Adventurer Achievements</span><small class="tiny muted">One-time Zeny bounties</small></h3>
     <div class="codex-trophy-grid">${allAch.map(a => {
       const stateCls = a.claimedAt !== null ? 'is-claimed' : a.complete ? 'is-ready' : 'is-locked';
       const claim = a.claimedAt !== null
@@ -1529,10 +1530,10 @@ function guildPanel() {
         <div class="progress"><i style="width:${Math.min(100, g.progress / g.quest.count * 100)}%"></i></div>
         <div class="detail-row"><span>Progress · ${number(g.progress)} / ${number(g.quest.count)}</span><button data-guild-quest-claim ${g.progress >= g.quest.count ? '' : 'disabled'}>Claim · ${number(g.quest.reward)}z</button></div>
       </div>`
-    : '<div class="guild-quest"><span class="eyebrow">EXPEDITION QUESTS COMPLETE</span><h3>Hall of Legends</h3><p>Every guild expedition stage has been conquered by your roster.</p></div>';
+    : '<div class="guild-quest"><span class="eyebrow">EXPEDITION QUESTS COMPLETE</span><h3>Hall of Legends</h3><p>Your roster has completed every expedition stage.</p></div>';
 
   showModal('Roster', `<div class="guild-hero-banner">
-      <div class="guild-logo-frame" title="${esc(activeCrest ? activeCrest[0] : 'Default Guild Shield')}">${activeCrest ? activeCrest[1] : DEFAULT_GUILD_CREST_SVG}</div>
+      <div class="guild-logo-frame" title="${esc(activeCrest ? activeCrest[0] : 'Default Roster Shield')}">${activeCrest ? activeCrest[1] : DEFAULT_GUILD_CREST_SVG}</div>
       <div>
         <form id="guild-form" class="guild-form">
           <label class="form-label" for="guild-name">Adventurer Roster Name · ${esc(activeCrest ? activeCrest[0] : 'Uncrested Hall')}</label>
@@ -1881,8 +1882,8 @@ function showAutoSkillReview(c){
   const source=modal.open&&modal.dataset.page==='skills'?'sheet':'workspace';
   showModal('Review skill allocation',`<p><strong>${esc(c.name)} · ${esc(plan.build.name)}</strong></p>
     <p>Use ${plan.steps.length} of ${plan.start} available points now; ${plan.remaining} remain. Listed prerequisites may be trained first. Nothing changes until you confirm.</p>
-    ${plan.rows.length?`<ul>${plan.rows.map(row=>`<li>${esc(row.name)} · R${row.before} → R${row.after}${row.prerequisite?' (prerequisite)':''}</li>`).join('')}</ul>`:'<p>No build skills can gain ranks at this Job level.</p>'}
-    <p>Build goals: ${plan.build.goals.map(g=>esc(SKILLS[g.id].name)+' R'+g.rank).join(', ')}.</p>
+    ${plan.rows.length?`<ul>${plan.rows.map(row=>`<li>${esc(row.name)} · Rank ${row.before} → ${row.after}${row.prerequisite?' (prerequisite)':''}</li>`).join('')}</ul>`:'<p>No build skills can gain ranks at this Job level.</p>'}
+    <p>Build goals: ${plan.build.goals.map(g=>esc(SKILLS[g.id].name)+' Rank '+g.rank).join(', ')}.</p>
     ${plan.build.optional.length?`<p>Optional, not auto-trained: ${plan.build.optional.map(o=>esc(o.name)).join(', ')}.</p>`:''}
     ${trainingAvailability(plan.build)}
     <p>Ongoing training spends future points on these goals as Job levels arrive, only for this build. Switching build or job turns it off.</p>
@@ -2135,14 +2136,8 @@ function workspaceSkills(c) {
   const st = stats(c), atCamp = !c.mapId && c.status !== 'down';
   const active = SKILLS[activeSkillId(c)];
   const points = skillPointsFor(c);
-  const catalog = skillCatalog(c.job);
-  const filteredCatalog = catalog.filter(([id, def]) => {
-    if (skillFilterMode === 'passive') return def.shape === 'passive';
-    if (skillFilterMode === 'buff') return isBuffSkill(id);
-    if (skillFilterMode === 'active') return isActiveSkill(id) && !isBuffSkill(id);
-    return true;
-  });
-  const training = filteredCatalog.map(([id]) => skillRow(c, id)).join('');
+  const filter = skillJobFilters(c.job, skillJobFilter);
+  const training = filter.active.rows.map(([id]) => skillRow(c, id)).join('');
   const builds = buildCards(c.job, c);
   const castInfo = roCastReadout(st);
   const hasLegacyTech = Boolean(c.techniques && Object.values(c.techniques.ranks || {}).some(Boolean));
@@ -2153,12 +2148,6 @@ function workspaceSkills(c) {
     return `<div class="workspace-slot"><label>Key ${index + 2}<select data-workspace-skill-slot="${index}" ${!atCamp ? 'disabled' : ''}><option value="">Empty</option>${options}</select></label>
       <label><input type="checkbox" data-workspace-skill-auto="${index}" ${slot?.auto ? 'checked' : ''} ${atCamp && slot ? '' : 'disabled'}> Auto-cast</label></div>`;
   }).join('')}</details>` : '';
-  const filterTabs = [
-    ['all', `All (${catalog.length})`],
-    ['active', `Combat (${catalog.filter(([id, d]) => isActiveSkill(id) && !isBuffSkill(id)).length})`],
-    ['buff', `Buffs (${catalog.filter(([id]) => isBuffSkill(id)).length})`],
-    ['passive', `Passives (${catalog.filter(([, d]) => d.shape === 'passive').length})`],
-  ];
   return `<div class="workspace-section workspace-skills-body">
     <button type="button" class="workspace-manual-skills" data-workspace-detail="manual-hotbar">Edit manual skill shortcuts</button>
     <div class="workspace-skill-actions"><button type="button" data-workspace-detail="skills">Open full skill sheet ↗</button></div>
@@ -2173,11 +2162,12 @@ function workspaceSkills(c) {
     </div>
     <div class="skill-train-head">
       <h3>Train &amp; Slot · ${esc(JOBS[c.job].name)}</h3>
-      <div class="skill-filter-pills" role="group" aria-label="Filter class skills">
-        ${filterTabs.map(([id, label]) => `<button type="button" class="skill-filter-pill ${skillFilterMode === id ? 'is-on' : ''}" data-skill-filter="${id}">${label}</button>`).join('')}
+      <div class="skill-filter-pills" role="group" aria-label="Filter skills by job">
+        ${filter.options.map(({ id, name, rows }) => `<button type="button" class="skill-filter-pill ${filter.active.id === id ? 'is-on' : ''}" data-skill-filter="${esc(id)}" aria-pressed="${filter.active.id === id}">${esc(name)} <span>(${rows.length})</span></button>`).join('')}
       </div>
     </div>
-    <div class="skill-rows-list">${training || '<p class="tiny muted">No skills in this category on this job line.</p>'}</div>
+    <p class="skill-rank-note tiny muted">Skill rank is separate from Job Lv. Each rank costs one skill point.</p>
+    <div class="skill-rows-list">${training || '<p class="tiny muted">No skills are available on this job line.</p>'}</div>
     <details class="skill-tree-drawer">
       <summary>Class Dependency Tree &amp; Build Presets</summary>
       ${skillTree(c)}
@@ -3044,15 +3034,15 @@ function storage() {
       ${stationHeading('forge', 'Forge recipes', 'Spend materials and Zeny to craft insignias.')}
       <div class="forge-bench-note"><strong>${craftableRecipes} of ${Object.keys(FORGE).length} ready</strong><span>${hasBlacksmith ? 'Camp smith discount active (−50%).' : 'A Blacksmith or Whitesmith at camp halves the Zeny fee.'}</span></div>
       ${recipes}</section>
-      <aside id="forge-vault" class="camp-panel forge-vault" aria-label="Vault storage" tabindex="-1">${stationHeading('vault', 'Vault storage', 'Materials and relics shared by your guild.')}
+      <aside id="forge-vault" class="camp-panel forge-vault" aria-label="Vault storage" tabindex="-1">${stationHeading('vault', 'Vault storage', 'Materials and relics shared by your adventurers.')}
         <h4>Gathered Field Materials</h4>${materialsMarkup}<h4>Insignias &amp; MVP Relics</h4>${relicsMarkup}</aside></div>
     <section id="forge-rewards" class="camp-panel camp-archive" aria-label="Reward ledger" tabindex="-1">${campDeskHeading('03', 'Reward Ledger')}
       <h4>Field Miniboss Tokens · Experimental</h4><p class="tiny muted">Tokens are field-bound. Retired minibosses keep their fields’ tokens through the field MVP encounter.</p>${tokenRows}${untouchedNote}
       <h4>Field MVP Clears · Experimental</h4><p class="tiny muted">Each MVP pays one reward per cleared window and a one-time first-clear bonus. These encounters are not enabled in normal play yet.</p>${mvpRows}
       <h4>Monster Cards</h4>${cardRows()}</section>${modalError}`;
   showModal('Forge & Vault',campJournal('forge','03 / SMITHY','Prontera Smithy',
-    'Craft at the Forge. Check your guild’s stores in the Vault.',
-    `${iconBase}/forge.svg`,[['Guild treasury',`${number(state.inventory.zeny)}z`],['Smithy fee',hasBlacksmith?'−50%':'Standard'],['Field materials',number(totalMaterials)],['Stored relics',number(totalRelics)]],workbench),
+    'Craft at the Forge. Check your shared supplies in the Vault.',
+    `${iconBase}/forge.svg`,[['Personal purse',`${number(state.inventory.zeny)}z`],['Smithy fee',hasBlacksmith?'−50%':'Standard'],['Field materials',number(totalMaterials)],['Stored relics',number(totalRelics)]],workbench),
     'CAMP STATION · FORGE & VAULT', {hub:'storage'});
   const jump = modal.querySelector('.forge-jump');
   jump.addEventListener('click', event => {
@@ -3966,8 +3956,9 @@ document.addEventListener('click', event => {
       const controls=[...$('workspace-content').querySelectorAll('[data-gear-page]')].filter(el=>el.dataset.gearPage===key&&!el.disabled);
       (controls.find(el=>el.dataset.step===data.step)||controls[0])?.focus({preventScroll:true});
     } else if (data.skillFilter) {
-      skillFilterMode = data.skillFilter;
+      skillJobFilter = skillJobFilters(c.job, data.skillFilter).active.id;
       renderWorkspace();
+      $('workspace-content').querySelector('[data-skill-filter][aria-pressed="true"]')?.focus({preventScroll:true});
     } else if (data.workspaceSlot) {
       workspaceSlot=data.workspaceSlot; gearBagMode='slot'; workspaceGearFilters=newGearFilters(); renderWorkspace();
       $('workspace-content').querySelector(`[data-workspace-slot="${workspaceSlot}"]`)?.focus({preventScroll:true});
@@ -5595,7 +5586,7 @@ function renderChat() {
     ? liveWorldChat ? worldFeed.status : 'Local log · not shared with other players'
     : offered ? 'Local notes in this save only · not sent to other players' : '';
   $('chat-channel-status').hidden = !world && !offered;
-  $('chat-text').placeholder = world && liveWorldChat ? 'Send a public World message…' : 'Message guild or world…';
+  $('chat-text').placeholder = world && liveWorldChat ? 'Send a public World message…' : 'Add a local note…';
   $('chat-send').disabled = world && liveWorldChat && sendingWorldMessage;
   $('chat-filters').hidden = !world;
   if (world) {

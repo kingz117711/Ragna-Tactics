@@ -166,7 +166,7 @@ test('saves written before chat, friends, guild profile and collection records l
   assert.deepEqual(state.bounties, []);
   assert.deepEqual(state.collection, { monsters: {}, items: {}, cards: {} });
   assert.deepEqual(state.achievements, { claimed: {} });
-  assert.equal(state.guild.name, 'Ragna Guild');
+  assert.equal(state.guild.name, 'Adventurer Roster');
   assert.deepEqual(state.inventory.pets, []);
   assert.equal(state.milestones.bountiesClaimed, 0);
 });
