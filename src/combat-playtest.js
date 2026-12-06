@@ -5,6 +5,7 @@ import { clearFloorLine, snapToFloor } from './dungeon-navigation.js';
 
 const SCENARIOS = Object.freeze({
   farm: Object.freeze({ mapId:'orc-village', level:61, seed:41 }),
+  speed: Object.freeze({ mapId:'prontera-culvert-4f', level:150, seed:21 }),
   boss: Object.freeze({ mapId:'prontera-culvert-4f', level:40, seed:11 }),
 });
 export function combatPlaytestSpec(id) {
@@ -12,8 +13,29 @@ export function combatPlaytestSpec(id) {
 }
 export function buildCombatPlaytest(id) {
   const spec = combatPlaytestSpec(id);
-  if (!spec) throw new Error('Choose one of the two combat playtests.');
+  if (!spec) throw new Error('Choose a combat playtest.');
   const s=createGame(spec.seed), ids=s.characters.map(c=>c.id);
+  if (id==='speed') {
+    const c=s.characters[0];
+    Object.assign(c,defaultSkills('thief'),{job:'thief',level:spec.level,jobLevel:50,attributes:{...c.attributes,agi:119},
+      skills:{},activeSkills:[],activeSkill:null,autoBuffEnabled:false});
+    c.tactics.autoSkill=false;
+    c.hp=stats(c).hp; c.sp=stats(c).sp;
+    const error=command(s,{type:'deploy',ids:[c.id],mapId:spec.mapId});
+    if(error)throw new Error(error);
+    const field=s.maps[spec.mapId];
+    const anchor=snapToFloor(spec.mapId,MAPS[spec.mapId].zones[0]||c);
+    const target=createFieldMvpFixture(s,'goldenThiefBug',{at:anchor});
+    // Use the existing boss's health for a long, low-clutter preview. This
+    // sample is local to the preview and never loads a cloud player.
+    field.monsters=[target];
+    Object.assign(target,{timer:100,targetId:null});
+    const spot=snapToFloor(spec.mapId,{x:target.x+.8,y:target.y});
+    Object.assign(c,spot,{home:{...spot}});
+    const focus=command(s,{type:'focus',ids:[c.id],targetId:target.id});
+    if(focus)throw new Error(focus);
+    return s;
+  }
   for (const [i,c] of s.characters.entries()) {
     const job=i ? 'priest' : 'knight';
     const skills=i ? {heal:5,holy_light:5} : {bash:5,pierce:5};
