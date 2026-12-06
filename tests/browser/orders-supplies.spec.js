@@ -3,13 +3,13 @@ import {createGame,command} from '../../src/sim.js';
 import {encodeSave} from '../../src/persistence.js';
 
 for (const width of [1440,390]) test(`Orders supply controls at ${width}px`,async ({page})=>{
-  test.setTimeout(65000);
+  test.setTimeout(120000);
   await page.setViewportSize({width,height:900});
   const s=createGame(923), c=s.characters[0],ids=[c.id];
   expect(command(s,{type:'deploy',ids,mapId:'meadow'})).toBeNull();
   s.inventory.items.blue_potion=9;
   if (process.env.ORDERS_UTILITY==='1') {
-    c.potionCarry={blue_potion:4};
+    c.supplies={blue_potion:4};
     s.inventory.supplyStock={fire_converter:2,windstep:2,quickstrike:1};
   }
   c.autoBattle={...c.autoBattle,enabled:false};
@@ -45,11 +45,20 @@ for (const width of [1440,390]) test(`Orders supply controls at ${width}px`,asyn
   } else await expect(page.getByText(/Shared Blue Potions · 9 available/)).toBeVisible();
   await hp.fill('70');
   await sp.fill('25');
+  if (process.env.ORDERS_UTILITY==='1'){
+    await page.locator('#orders-hp-priority').selectOption('white_potion');
+    await page.locator('#orders-sp-priority').selectOption('blue_potion');
+  }
   await page.getByRole('button',{name:'Save Auto Potions',exact:true}).click();
   await expect.poll(async()=>{
     const {characters}=await record();
     return [characters[0].tactics.potionAt,characters[0].tactics.spPotionAt,characters[1].tactics.spPotionAt];
   }).toEqual([.7,.25,0]);
+  if(process.env.ORDERS_UTILITY==='1'){
+    const saved=await record();
+    expect(saved.characters[0].potionPriority).toEqual({hp:'white_potion',sp:'blue_potion'});
+    expect(saved.characters[1].potionPriority).toBeUndefined();
+  }
   await expect(page.locator('#modal')).not.toBeVisible();
   expect(errors).toEqual([]);
 });

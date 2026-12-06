@@ -1,0 +1,105 @@
+{
+  "note": "Unmodified 24\u00d724 Ragnarok Online inventory PNGs. RO item IDs identify the artwork only; prices, effects, and durations are original Tactics tuning. Item names and artwork belong to their respective owners; public mirrors do not grant a reuse license.",
+  "icons": {
+    "orange_potion": {
+      "roIconId": 502,
+      "ragnarokItem": "Orange Potion",
+      "file": "502.png",
+      "itemReference": "https://www.divine-pride.net/database/item/502",
+      "source": "https://raw.githubusercontent.com/nadesh52/ragnarok-asset/6c39ee31639c2fbc8c3eea7bcfaf614dd44f8317/icon/502.png",
+      "identicalReference": "https://static.divine-pride.net/images/items/item/502.png",
+      "bytes": 420,
+      "sha256": "91957ebce49a216f9a0f872a2aa8e157d38950889c1efd13d5f52378889f04b7"
+    },
+    "white_potion": {
+      "roIconId": 504,
+      "ragnarokItem": "White Potion",
+      "file": "504.png",
+      "itemReference": "https://www.divine-pride.net/database/item/504",
+      "source": "https://raw.githubusercontent.com/nadesh52/ragnarok-asset/6c39ee31639c2fbc8c3eea7bcfaf614dd44f8317/icon/504.png",
+      "identicalReference": "https://static.divine-pride.net/images/items/item/504.png",
+      "bytes": 427,
+      "sha256": "8aee4042a41181179344e551580de3225fee5e79278ee2f0f06dd970f7b25419"
+    },
+    "concentrated_sp": {
+      "roIconId": 11624,
+      "ragnarokItem": "Blue Syrup",
+      "file": "11624.png",
+      "itemReference": "https://www.divine-pride.net/database/item/11624",
+      "source": "https://raw.githubusercontent.com/nadesh52/ragnarok-asset/6c39ee31639c2fbc8c3eea7bcfaf614dd44f8317/icon/11624.png",
+      "identicalReference": "https://static.divine-pride.net/images/items/item/11624.png",
+      "bytes": 466,
+      "sha256": "d6f99b75ab98e71e812f374a49d97e938426ef4e4226563a8c21d72a179d921b"
+    },
+    "greater_sp": {
+      "roIconId": 1100004,
+      "ragnarokItem": "Concentrated Blue Syrup Potion",
+      "file": "1100004.png",
+      "itemReference": "https://www.divine-pride.net/database/item/1100004",
+      "source": "https://raw.githubusercontent.com/nadesh52/ragnarok-asset/6c39ee31639c2fbc8c3eea7bcfaf614dd44f8317/icon/1100004.png",
+      "identicalReference": "https://static.divine-pride.net/images/items/item/1100004.png",
+      "bytes": 547,
+      "sha256": "23cfb7672ed601b103826d36b7def6667c3104b15e4fadcdff8a7fe1a0f0ac16"
+    },
+    "windstep": {
+      "roIconId": 12016,
+      "ragnarokItem": "Speed Potion",
+      "file": "12016.png",
+      "itemReference": "https://www.divine-pride.net/database/item/12016",
+      "source": "https://raw.githubusercontent.com/nadesh52/ragnarok-asset/6c39ee31639c2fbc8c3eea7bcfaf614dd44f8317/icon/12016.png",
+      "identicalReference": "https://static.divine-pride.net/images/items/item/12016.png",
+      "bytes": 416,
+      "sha256": "9b97241c0ef8824c3ad060d56f8e8c16a890bf8fc41811e3cbe85e37b417d5d7"
+    },
+    "quickstrike": {
+      "roIconId": 656,
+      "ragnarokItem": "Awakening Potion",
+      "file": "656.png",
+      "itemReference": "https://www.divine-pride.net/database/item/656",
+      "source": "https://raw.githubusercontent.com/nadesh52/ragnarok-asset/6c39ee31639c2fbc8c3eea7bcfaf614dd44f8317/icon/656.png",
+      "identicalReference": "https://static.divine-pride.net/images/items/item/656.png",
+      "bytes": 426,
+      "sha256": "13da74c799ef1b637446c5a536a703fa8f62879e78d89e49aa8872dd514baa3c"
+    },
+    "fire_converter": {
+      "roIconId": 12114,
+      "ragnarokItem": "Elemental Converter [Fire]",
+      "file": "12114.png",
+      "itemReference": "https://www.divine-pride.net/database/item/12114",
+      "source": "https://raw.githubusercontent.com/nadesh52/ragnarok-asset/6c39ee31639c2fbc8c3eea7bcfaf614dd44f8317/icon/12114.png",
+      "identicalReference": "https://static.divine-pride.net/images/items/item/12114.png",
+      "bytes": 485,
+      "sha256": "cc55032419b9a36c24ec089a85a553d31d117362a4d6f39dfbc2d5120f4df141"
+    },
+    "water_converter": {
+      "roIconId": 12115,
+      "ragnarokItem": "Elemental Converter [Water]",
+      "file": "12115.png",
+      "itemReference": "https://www.divine-pride.net/database/item/12115",
+      "source": "https://raw.githubusercontent.com/nadesh52/ragnarok-asset/6c39ee31639c2fbc8c3eea7bcfaf614dd44f8317/icon/12115.png",
+      "identicalReference": "https://static.divine-pride.net/images/items/item/12115.png",
+      "bytes": 496,
+      "sha256": "26020c2c709b22822be3012e28cece2116240ba6b8fd0375fe6c72b0c1de31f6"
+    },
+    "earth_converter": {
+      "roIconId": 12116,
+      "ragnarokItem": "Elemental Converter [Earth]",
+      "file": "12116.png",
+      "itemReference": "https://www.divine-pride.net/database/item/12116",
+      "source": "https://raw.githubusercontent.com/nadesh52/ragnarok-asset/6c39ee31639c2fbc8c3eea7bcfaf614dd44f8317/icon/12116.png",
+      "identicalReference": "https://static.divine-pride.net/images/items/item/12116.png",
+      "bytes": 511,
+      "sha256": "4f89c5606f36d231007644ea8643d43e3667218dfbf924814a70cd98d4e3c4c0"
+    },
+    "wind_converter": {
+      "roIconId": 12117,
+      "ragnarokItem": "Elemental Converter [Wind]",
+      "file": "12117.png",
+      "itemReference": "https://www.divine-pride.net/database/item/12117",
+      "source": "https://raw.githubusercontent.com/nadesh52/ragnarok-asset/6c39ee31639c2fbc8c3eea7bcfaf614dd44f8317/icon/12117.png",
+      "identicalReference": "https://static.divine-pride.net/images/items/item/12117.png",
+      "bytes": 492,
+      "sha256": "029e1b2e5e89365eeef668b0b37979d9d346a9a2a4eda941da2c322bbf3799e6"
+    }
+  }
+}
