@@ -1,4 +1,4 @@
-import { ATTRIBUTES, ATTRIBUTE_CAP, selectedBuild } from './data.js';
+import { ATTRIBUTES, attributeCapForLevel, selectedBuild } from './data.js';
 import { autoAllocationPlan, availablePoints, statRangeCost } from './sim.js';
 
 // Build exactly the same single allocation that the Stats pane would commit.
@@ -9,7 +9,7 @@ export function statAllocationReview(c, draft = {}) {
   const planned = { ...c.attributes }, attrs = Object.keys(ATTRIBUTES);
   const current = attrs.map(id => planned[id] || 0);
   const manual = attrs.map(id => draft[id] ?? 0);
-  if (manual.some((n, i) => !Number.isSafeInteger(n) || n < 0 || n + current[i] > ATTRIBUTE_CAP)) return null;
+  if (manual.some((n, i) => !Number.isSafeInteger(n) || n < 0 || (n > 0 && n + current[i] > attributeCapForLevel(c.level)))) return null;
   const available = availablePoints(c);
   for (const [i, id] of attrs.entries()) planned[id] = current[i] + manual[i];
   const postDraft = availablePoints({ ...c, attributes: planned });

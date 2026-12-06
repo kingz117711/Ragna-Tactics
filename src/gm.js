@@ -1,3 +1,4 @@
+import {carriedCount,CARRY_LIMIT} from './travel-supplies.js';
 // GM tools: a development playground for exercising everything the game can do
 // without grinding for it. Every function here is a *pure state mutation* — it
 // runs inside `command()` like any other order, so a GM action is validated,
@@ -7,7 +8,7 @@
 // shortcut when the signed-in account carries the GM flag (users.is_gm in
 // Cloudflare D1, set by an administrator). There is no client-side opt-in.
 import { MAPS, JOBS, MONSTERS, monsterMaxHp, GEAR_ITEMS, ITEMS, CARDS, SKILLS, FX_IDS,
-  ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, EQUIPMENT, jobIsSelectable } from './data.js';
+  ATTRIBUTES, attributeCapForLevel, MAX_BASE_LEVEL, EQUIPMENT, jobIsSelectable } from './data.js';
 import { availablePoints, statRaiseCost, log, stats } from './sim.js';
 
 export { MAX_BASE_LEVEL };
@@ -58,7 +59,7 @@ export function fillAttributePoints(c) {
     const free = availablePoints(c);
     if (free <= 0) break;
     const candidates = ids
-      .filter(id => (c.attributes[id] || 0) < ATTRIBUTE_CAP && statRaiseCost(1 + (c.attributes[id] || 0)) <= free)
+      .filter(id => (c.attributes[id] || 0) < attributeCapForLevel(c.level) && statRaiseCost(1 + (c.attributes[id] || 0)) <= free)
       .sort((a, b) => (c.attributes[a] || 0) - (c.attributes[b] || 0));
     if (!candidates.length) break;
     c.attributes[candidates[0]] = (c.attributes[candidates[0]] || 0) + 1;
@@ -79,7 +80,7 @@ export function grantMaterials(s) {
   return null;
 }
 export function restockPotions(s) {
-  for (const c of s.characters) c.potions = 100;
+  for (const c of s.characters) c.potions = Math.max(c.potions,CARRY_LIMIT-(carriedCount(c)-c.potions));
   log(s, 'GM: every adventurer carries 100 potions.');
   return null;
 }

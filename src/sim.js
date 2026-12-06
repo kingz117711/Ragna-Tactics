@@ -1,3 +1,4 @@
+import {CARRY_LIMIT,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,supplyStock,setSupplyStock,carriedSupply,setCarriedSupply,carriedCount,selectCarriedPotion,supplyBuff,tickSupplyBuffs} from './travel-supplies.js';
 import {trainingError,firstJobTrainingGate,autoSkillPlan,autoSkillEnabled} from './skill-training.js';
 import {canAcquireGear,bagPickupLimitReason,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import { previewAutoGear } from './auto-gear.js';
@@ -31,7 +32,7 @@ import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger} from './field-mvp-re
 import {clearFloorLine,onFloor,randomFloorCell,routeStep,planManualRoute,sameFloorRoom,snapToFloor,snapToFloorInRoom} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
-import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPointsFor, inheritedSkillPointCredit, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, MAX_ASPD, BASE_STAT_CAP, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, gearSetPieceId, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
+import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPointsFor, inheritedSkillPointCredit, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, attributeCapForLevel, baseStatCapForLevel, aspdCapForLevel, MAX_BASE_LEVEL, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, gearSetPieceId, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
 import { MERCHANT_EQUIP_MAX, progressionLootItem } from './progression-loot.js';
@@ -42,7 +43,7 @@ import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './minibos
 
 // The elemental spellbook's flourish per element.
 // Red Potions are bought at the camp merchant or found on the field; no free refills.
-export const MAX_POTIONS = 10;
+export const MAX_POTIONS = CARRY_LIMIT;
 export const POTION_PRICE = 20;
 // Field sustain. These two numbers are what keep a solo adventurer alive on a
 // level-appropriate field without flattening party difficulty: HP recovers
@@ -61,6 +62,7 @@ const FIELD_MVP_MAP_IDS = Object.keys(FIELD_MVP_BY_MAP);
 export const MINIBOSS_TOKEN_PRICE = 20;
 export const MINIBOSS_EXCHANGE_ITEMS = ['iron', 'guard', 'dune', 'reliquary'];
 const POTION_FIND_CHANCE = 0.08;
+const FREE_RED_TOP_UP=10;
 export const MAX_PARTIES = 5;
 export const PARTY_SIZE = 5;
 const ELEMENT_FX = { fire: 'fireBall', water: 'frostNova', wind: 'jupitel', earth: 'quake', holy: 'holyLight', ghost: 'soulBlast', poison: 'venom' };
@@ -127,7 +129,7 @@ export function autoAllocationPlan(c, budget = availablePoints(c)) {
     let best = null;
     for (const [id, weight] of Object.entries(weights)) {
       const current = draft[id] || 0;
-      if (current >= ATTRIBUTE_CAP) continue;
+      if (current >= attributeCapForLevel(c.level)) continue;
       const cost = statRaiseCost(1 + current);
       if (cost > remaining) continue;
       const score = current / weight;
@@ -240,7 +242,10 @@ export function stats(c) {
   cardSignature.flee=(cardSignature.flee||0)+(ob.fleeScore||0)*.002;
   cardSignature.crit=(cardSignature.crit||0)+(ob.critPct||0)/100;
   const gearAttribute = key => gear.reduce((sum,{item}) => sum + (item[key] || 0),cardSignature[key] || 0);
-  const { str = 0, vit = 0, agi = 0, int = 0, dex = 0, luk = 0 } = c.attributes || {};
+  const attributeCap = attributeCapForLevel(c.level);
+  // Preserve pre-existing allocations in saves. Above-cap points become active at Lv. 99.
+  const effectiveAttribute = id => Math.min(attributeCap, c.attributes?.[id] || 0);
+  const [str, vit, agi, int, dex, luk] = ['str','vit','agi','int','dex','luk'].map(effectiveAttribute);
   const bonusStr = gearAttribute('str'), bonusVit = gearAttribute('vit'), bonusAgi = gearAttribute('agi');
   const bonusInt = gearAttribute('int'), bonusDex = gearAttribute('dex'), bonusLuk = gearAttribute('luk');
   const totalStr = Math.max(0,str + bonusStr), totalVit = Math.max(0,vit + bonusVit), totalAgi = Math.max(0,agi + bonusAgi);
@@ -248,12 +253,12 @@ export function stats(c) {
   const roStr = 1 + totalStr, roAgi = 1 + totalAgi, roVit = 1 + totalVit;
   const roInt = 1 + totalInt, roDex = 1 + totalDex, roLuk = 1 + totalLuk;
   const roAttributes = {
-    str: { base: 1 + str, bonus: bonusStr, total: roStr, nextCost: str < ATTRIBUTE_CAP ? statRaiseCost(1 + str) : null },
-    agi: { base: 1 + agi, bonus: bonusAgi, total: roAgi, nextCost: agi < ATTRIBUTE_CAP ? statRaiseCost(1 + agi) : null },
-    vit: { base: 1 + vit, bonus: bonusVit, total: roVit, nextCost: vit < ATTRIBUTE_CAP ? statRaiseCost(1 + vit) : null },
-    int: { base: 1 + int, bonus: bonusInt, total: roInt, nextCost: int < ATTRIBUTE_CAP ? statRaiseCost(1 + int) : null },
-    dex: { base: 1 + dex, bonus: bonusDex, total: roDex, nextCost: dex < ATTRIBUTE_CAP ? statRaiseCost(1 + dex) : null },
-    luk: { base: 1 + luk, bonus: bonusLuk, total: roLuk, nextCost: luk < ATTRIBUTE_CAP ? statRaiseCost(1 + luk) : null },
+    str: { base: 1 + str, bonus: bonusStr, total: roStr, nextCost: str < attributeCap ? statRaiseCost(1 + str) : null },
+    agi: { base: 1 + agi, bonus: bonusAgi, total: roAgi, nextCost: agi < attributeCap ? statRaiseCost(1 + agi) : null },
+    vit: { base: 1 + vit, bonus: bonusVit, total: roVit, nextCost: vit < attributeCap ? statRaiseCost(1 + vit) : null },
+    int: { base: 1 + int, bonus: bonusInt, total: roInt, nextCost: int < attributeCap ? statRaiseCost(1 + int) : null },
+    dex: { base: 1 + dex, bonus: bonusDex, total: roDex, nextCost: dex < attributeCap ? statRaiseCost(1 + dex) : null },
+    luk: { base: 1 + luk, bonus: bonusLuk, total: roLuk, nextCost: luk < attributeCap ? statRaiseCost(1 + luk) : null },
   };
   const element = spellElement(c);
   const build = selectedBuild(c.job, c.buildId);
@@ -294,12 +299,12 @@ export function stats(c) {
   const crit = (totalLuk > 0 ? (1 + totalLuk * 0.3) / 100 : 0) + affix('crit') / 100 + passive.crit + setBonus('crit') / 100 + (cardSignature.crit || 0) + (onCooldown(c,CARD_GLORIA_TIMER) ? .06 : 0);
 
   // RO Attack Speed (ASPD): 200 - interval * 50, capped at MAX_ASPD = 192 (0.16s / 6.25 hits/s).
+  const maxAspd = aspdCapForLevel(c.level);
   const baseAspd = 200 - job.interval * 50;
-  const speedPct = affix('speed') / 100 + passive.speed + (setBonus('speed')+album.speed+(ob.speedPct||0)) / 100;
+  const speedPct = affix('speed') / 100 + passive.speed + (setBonus('speed')+album.speed+(ob.speedPct||0)) / 100 + (supplyBuff(c,'haste') ? .12 : 0);
   const rawAspd = baseAspd + totalAgi * 0.28 + totalDex * 0.07;
-  const aspdExact = Math.min(MAX_ASPD, 200 - (200 - rawAspd) * Math.max(0.25, 1 - speedPct));
-  const aspd = Math.min(MAX_ASPD, Math.round(aspdExact));
-  const interval = (200 - aspdExact) / 50;
+  const aspdExact = Math.min(maxAspd, 200 - (200 - rawAspd) * Math.max(0.25, 1 - speedPct));
+  const baseAttackInterval = (200 - aspdExact) / 50;
 
   // RO Variable Cast Time: reduced by DEX and INT, reaching 0s Instant Cast at 150 DEX or 2*DEX + INT >= 360.
   const baseCastTime = build?.castTime ?? job.castTime ?? 0;
@@ -337,17 +342,19 @@ export function stats(c) {
 
   const baseHp = Math.max(1,Math.round((job.hp + (c.level - 1) * 14 + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + (setBonus('hpPct')+(ob.hpPct||0)) / 100)*(cardPlaystyles.eddga ? .75:1)));
   const swingHaste=supportTimed(c,'swing_dance')?.haste||0;
-  return { ...job, speed: job.speed * 1.3 * (1+swingHaste+merchantMoveBonus(c)+(c.mapId? .12*(cardPlaystyles.eddga||0):0)), element, build, skill:spell,
+  const stellarInterval=astralStance?.name==='stellar'?1-(.045+.015*astralStance.rank):1;
+  const interval=Math.max((200-maxAspd)/50,baseAttackInterval*stellarInterval/(1+swingHaste));
+  const effectiveAspd=200-interval*50;
+  return { ...job, speed: job.speed * 1.3 * (1+swingHaste+merchantMoveBonus(c)+(supplyBuff(c,'move') ? .25 : 0)+(c.mapId? .12*(cardPlaystyles.eddga||0):0)), element, build, skill:spell,
     cost:learned ? learned.sp : job.cost, cooldown:learned ? learned.cooldown : job.cooldown,
     skillRank:learnedRankNow,
     skillFx:learned ? learned.fx : element ? ELEMENT_FX[element] || 'bolt' : null,
     baseCastTime, castTime, castReductionPct, instantCast,
     hit, flee, hitScore, fleeScore, perfectDodge,
-    aspd: swingHaste?Math.min(MAX_ASPD,Math.round(200-(200-aspd)/(1+swingHaste))):aspd,
-    aspdExact: swingHaste?Math.min(MAX_ASPD,200-(200-aspdExact)/(1+swingHaste)):aspdExact, maxAspd: MAX_ASPD,
-    interval: swingHaste?Math.max((200-MAX_ASPD)/50,interval/(1+swingHaste)):interval,
+    aspd: Math.min(maxAspd,Math.round(effectiveAspd)),
+    aspdExact:effectiveAspd, maxAspd, interval,
     roAttributes, isRangedAtk,
-    stellarInterval:astralStance?.name==='stellar'?1-(.045+.015*astralStance.rank):1,
+    stellarInterval,
     statusAtk, equipAtk, statusMatk, equipMatk, softDef, hardDef, softMdef, hardMdef,
     skillBonus:totalDex * 2 + affix('skill') + passive.skill,
     crit,
@@ -841,7 +848,7 @@ export function advanceExpeditionGoals(s) {
   const jobChosen = starters.length === 2 && starters.every(c => c.job !== 'novice');
   const prepared = s.parties.some(p => {
     const members = s.characters.filter(c => c.partyId === p.id);
-    return members.length >= 2 && members.every(c => c.potions >= 5);
+    return members.length >= 2 && members.every(c => carriedCount(c,'hp') >= 5);
   });
   const completed = [
     starters.length === 2 && starters.every(c => !!c.mapId),
@@ -1208,6 +1215,39 @@ function applyCommand(s, cmd) {
     s.parties = s.parties.filter(p => p !== party);
     log(s, party.name + ' disbanded.'); return null;
   }
+  if (['supply-buy','supply-transfer','supply-use'].includes(cmd.type)) {
+    const {item,quantity}=cmd, product=typeof item==='string'&&Object.hasOwn(SUPPLY_CATALOG,item)?SUPPLY_CATALOG[item]:null;
+    if(!product)return 'Choose a travel supply.';
+    const stock=supplyStock(s.inventory,item);
+    if(cmd.type==='supply-buy') {
+      if(!Number.isSafeInteger(quantity)||quantity<1||quantity>1000)return 'Buy between 1 and 1,000 at a time.';
+      const price=quantity*product.price;
+      if(stock+quantity>SUPPLY_STOCK_LIMIT)return 'Shared stock is full for this item.';
+      if(s.inventory.zeny<price)return 'Not enough Zeny for those supplies.';
+      s.inventory.zeny-=price; setSupplyStock(s.inventory,item,stock+quantity);
+      log(s,`Bought ${quantity} × ${product.name} for ${price} Zeny.`);return null;
+    }
+    if(selected.length!==1)return 'Choose one adventurer.';
+    const c=selected[0];
+    if(cmd.type==='supply-transfer'){
+      if(!['hp','sp'].includes(product.effect))return 'Use this item directly from shared stock.';
+      if(c.mapId||c.status==='down')return 'Assign and return potions at camp.';
+      if(!Number.isSafeInteger(quantity)||quantity===0||Math.abs(quantity)>1000)return 'Choose a valid potion quantity.';
+      const carried=carriedSupply(c,item);
+      if(quantity>0&&(quantity>stock||carriedCount(c)+quantity>CARRY_LIMIT))return 'Not enough shared stock or space in this adventurer’s 100-potion carry limit.';
+      if(quantity<0&&(-quantity>carried||stock-quantity>SUPPLY_STOCK_LIMIT))return 'Not enough carried potions or room in shared stock.';
+      setSupplyStock(s.inventory,item,stock-quantity); setCarriedSupply(c,item,carried+quantity);
+      log(s,`${c.name} ${quantity>0?'packed':'returned'} ${Math.abs(quantity)} × ${product.name}.`);return null;
+    }
+    if(!product.seconds)return 'Recovery potions are carried and used automatically at your thresholds.';
+    if(!c.mapId||c.hp<=0||c.status==='down')return 'Choose an active adventurer in the field.';
+    if(!stock)return 'No stock for this supply.';
+    if(supplyBuff(c,product.effect))return 'Wait until the current effect ends.';
+    setSupplyStock(s.inventory,item,stock-1);
+    (c.supplyBuffs??={})[product.effect]={item,remaining:product.seconds};
+    log(s,`${c.name} used ${product.name}.`);
+    return null;
+  }
   if (!selected.length) return 'Select at least one adventurer.';
   if (cmd.type === 'party') {
     if (selected.length < 2) return 'Select at least two characters to form a party.';
@@ -1341,9 +1381,9 @@ function applyCommand(s, cmd) {
     const quantity = cmd.quantity === undefined ? 1 : cmd.quantity;
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_POTIONS) return `Buy between one and ${MAX_POTIONS} potions at a time.`;
     if (selected.some(c => c.mapId || c.status === 'down')) return 'Buy potions at camp with recovered adventurers.';
-    const plan = selected.map(c => ({ c, count: Math.max(0, Math.min(quantity, MAX_POTIONS - c.potions)) }));
+    const plan = selected.map(c => ({ c, count: Math.max(0, Math.min(quantity, MAX_POTIONS - carriedCount(c))) }));
     const cost = plan.reduce((total, entry) => total + entry.count * POTION_PRICE, 0);
-    if (!cost) return 'Everyone selected already carries ten potions.';
+    if (!cost) return 'Everyone selected already carries 100 potions.';
     if (s.inventory.zeny < cost) return `The merchant wants ${cost} Zeny for those potions.`;
     s.inventory.zeny -= cost;
     for (const entry of plan) entry.c.potions += entry.count;
@@ -1693,7 +1733,7 @@ function applyCommand(s, cmd) {
     for (const [id, amount] of Object.entries(additions)) {
       if (!Object.hasOwn(ATTRIBUTES,id) || !Number.isSafeInteger(amount) || amount <= 0) return 'Invalid stat allocation.';
       const current = draft[id] || 0;
-      if (current + amount > ATTRIBUTE_CAP) return `Base attributes cap at ${BASE_STAT_CAP}.`;
+      if (current + amount > attributeCapForLevel(c.level)) return `Base attributes cap at ${baseStatCapForLevel(c.level)}.`;
       totalCost += statRangeCost(current, amount);
       draft[id] = current + amount;
       totalRaises += amount;
@@ -2036,6 +2076,7 @@ const INDEPENDENT_CAST_SOUNDS=new Set([
 // Presentation metadata only: the existing cast event keeps its ID and
 // impact position for effects, consumers and deterministic replay.
 function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at){
+  if (c.basicCadenceTargetId !== undefined) delete c.basicCadenceTargetId;
   for(const e of s.effects)if(e.pendingCast===c.id)e.suppressText=true;
   const title=Object.hasOwn(SKILLS,label)?SKILLS[label].name:label;
   const cue=skillId&&Object.hasOwn(renewalFieldFx,skillId)?renewalFieldFx[skillId]:null;
@@ -2364,7 +2405,7 @@ function kill(s, m, killer) {
     log(s,`${label} dropped ${ITEMS[metal].name}.`);
   }
   // Red Potions are found on the field, rolled after every other drop so earlier seeded outcomes hold.
-  if (random(s) < POTION_FIND_CHANCE && killer.potions < MAX_POTIONS && killer.hp > 0) {
+  if (random(s) < POTION_FIND_CHANCE && killer.potions<FREE_RED_TOP_UP && carriedCount(killer)<MAX_POTIONS && killer.hp>0) {
     killer.potions++; effect(s, m.mapId, killer.x, killer.y, '+Red Potion', 'loot');
   }
   // Eggs roll last so every earlier seeded outcome is unchanged.
@@ -2475,7 +2516,7 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
         alreadyRolled.add(roId);
         if(random(s)>=(rate??raceOrRate)/10000)continue;
         if(roId===644){s.inventory.zeny+=25;log(s,'A card reward yielded 25 Zeny.');}
-        else {const item=roId>=12000||roId===532?'blue_potion':'red_potion';s.inventory.items[item]=(s.inventory.items[item]||0)+1;log(s,'A card reward yielded '+ITEMS[item].name+'.');}
+        else {const item=roId>=12000||roId===532?'blue_potion':'red_potion';const stock=supplyStock(s.inventory,item);if(stock<SUPPLY_STOCK_LIMIT){setSupplyStock(s.inventory,item,stock+1);log(s,'A card reward yielded '+ITEMS[item].name+'.');}}
       }
       const zeny=st.ordinary.rules.filter(r=>r.kind==='onKill.zeny').sort((a,b)=>b.args[0]-a.args[0])[0];
       if(zeny&&random(s)<zeny.args[1]/100)s.inventory.zeny+=1+Math.floor(random(s)*Math.min(100,zeny.args[0]));
@@ -3489,7 +3530,9 @@ function interruptCast(s, c, force = false) {
   c.cast = null; c.cooldown = Math.max(c.cooldown, 1);
   effect(s, c.mapId, c.x, c.y, 'Interrupted!', 'danger');
 }
+const offlinePotionUse=new WeakMap();
 function tickCharacter(s, c, dt) {
+  tickSupplyBuffs(c,dt);
   const renewalStateOnEntry=RENEWAL_BATTLE_STATE.get(c);
   if(renewalStateOnEntry && renewalStateOnEntry.mapId!==c.mapId)RENEWAL_BATTLE_STATE.delete(c);
   else if(renewalStateOnEntry?.soul?.until>s.time && c.hp>0 && c.mapId && renewalStateOnEntry.soul.next<=s.time){
@@ -3497,7 +3540,16 @@ function tickCharacter(s, c, dt) {
     pool.count=Math.min(pool.cap,pool.count+1);
     pool.next=s.time+pool.interval;
   }
-  c.attackFlash = Math.max(0, c.attackFlash - dt); c.cooldown = Math.max(0, c.cooldown - dt); c.attackTimer = Math.max(0, c.attackTimer - dt);
+  // A 0.16s swing due between 0.10s steps used to round up to 0.20s
+  // each time. Keep just that step's fractional overshoot when the next
+  // basic attack actually lands its turn against the same uninterrupted target.
+  const priorBasicTimer = c.attackTimer;
+  const continuousBasic = priorBasicTimer > 1e-6 && c.status === 'fighting' &&
+    !c.cast && c.hp > 0 && c.order !== 'move' && c.order !== 'retreat';
+  if (!continuousBasic && c.basicCadenceTargetId !== undefined) delete c.basicCadenceTargetId;
+  const basicOvershoot = continuousBasic && dt <= STEP + 1e-6 ? Math.max(0,dt - priorBasicTimer) : 0;
+  c.attackFlash = Math.max(0, c.attackFlash - dt); c.cooldown = Math.max(0, c.cooldown - dt);
+  c.attackTimer = priorBasicTimer > dt + 1e-6 ? priorBasicTimer - dt : 0;
   // Catalog and legacy techniques have separate cooldowns. Count down only
   // while simulation time advances; never clear a timer on a click or reload.
   if (c.skillTimers) for (const id of Object.keys(c.skillTimers)) {
@@ -3521,14 +3573,19 @@ function tickCharacter(s, c, dt) {
   // pinned at full, or every fight becomes free. Below that, HP rebuilds slowly.
   const regenCeiling = st.hp * FIELD_HP_REGEN_CEILING;
   if (c.hp < regenCeiling) c.hp = Math.min(regenCeiling, c.hp + st.hpRegen * dt);
-  // A potion is a fraction of the character's own pool, with the old flat 65 as
-  // a floor. At Lv 1 that is the shipped 65 HP; at a late level it is a real
-  // heal instead of 2% of the bar.
-  if (c.hp < st.hp * tactics.potionAt && c.potions > 0) {
-    c.hp = Math.min(st.hp, c.hp + Math.round(Math.max(65,Math.round(st.hp*POTION_HEAL_FRACTION))*(1+.02*learnedRank(c,'special_pharmacy'))*normalHealItemFactor(st.ordinary,501)));
-    c.potions--; effect(s, c.mapId, c.x, c.y, '+Potion', 'heal');
+  // Auto-use consumes only the selected adventurer's actual field loadout.
+  // Choose the lowest recovery that fills the gap; otherwise use the strongest carried.
+  for(const [type,threshold] of [['hp',tactics.potionAt],['sp',tactics.spPotionAt]]) {
+    if(c[type]>=st[type]*threshold)continue;
+    const factor=id=>type==='hp'?(1+.02*learnedRank(c,'special_pharmacy'))*normalHealItemFactor(st.ordinary,SUPPLY_CATALOG[id].roId):1;
+    const p=selectCarriedPotion(c,type,st[type]-c[type],st[type],factor);
+    if(!p)continue;
+    c[type]=Math.min(st[type],c[type]+p.amount);
+    setCarriedSupply(c,p.id,carriedSupply(c,p.id)-1);
+    const counts=offlinePotionUse.get(s)?.get(c.id);
+    if(counts) counts[type]++;
+    effect(s,c.mapId,c.x,c.y,type==='hp'?'+HP Potion':'+SP Potion','heal');
   }
-  if (c.sp < st.sp * tactics.spPotionAt && (s.inventory.items.blue_potion || 0) > 0) { c.sp = Math.min(st.sp, c.sp + ITEMS.blue_potion.amount); s.inventory.items.blue_potion--; effect(s, c.mapId, c.x, c.y, '+SP Potion', 'heal'); }
   // Manual and safety retreats use the same visible, deterministic return cast.
   if (c.order === 'retreat' || (c.hp / st.hp < tactics.retreatAt && c.order !== 'move')) {
     if (c.cast?.kind !== 'retreat') beginRetreat(s, c);
@@ -3659,12 +3716,17 @@ function tickCharacter(s, c, dt) {
   if (!resurrectionPending && tactics.autoSkill) useAutoSkill(s, c, target);
   if (c.cast || c.attackFlash > 1e-6) return;
   if (target.hp > 0 && c.attackTimer <= 0 && inWeaponReach(target)) {
-    c.attackTimer = st.interval*st.stellarInterval; c.attackFlash = Math.min(0.3, c.attackTimer); c.stance = 'attack'; swing(c);
+    const interval = st.interval;
+    const carry = c.basicCadenceTargetId === target.id ? basicOvershoot : 0;
+    c.attackTimer = interval - carry;
+    c.basicCadenceTargetId = target.id;
+    c.attackFlash = Math.min(0.3, c.attackTimer); c.stance = 'attack'; swing(c);
     const cardCrit=st.crit+normalCritByRace(st.ordinary,MONSTER_CARD_TRAITS[target.kind]?.race);
     const critical = cardCrit > 0 && random(s) < cardCrit;
     const autoMultiplier = assassinSustain(c,st) * (st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1);
     const infusion=imbuedBasicAttack(s,c,st,target);
-    const landed=damage(s,c,target,(st.atk*autoMultiplier*(.9+random(s)*.2)+(infusion?.amount||0)*st.magicDamageMultiplier)*(critical?st.criticalHitMultiplier:1),st.range,critical?'critical':'hit');
+    const converterFactor=infusion?1:affinityMultiplier(supplyBuff(c,'weapon')?.element,target.kind);
+    const landed=damage(s,c,target,(st.atk*autoMultiplier*(.9+random(s)*.2)*converterFactor+(infusion?.amount||0)*st.magicDamageMultiplier)*(critical?st.criticalHitMultiplier:1),st.range,critical?'critical':'hit');
     if(landed && infusion)infusion.imbue.hits--;
     const astral=RENEWAL_BATTLE_STATE.get(c);
     if(landed&&target.hp>0&&astral?.stance?.name==='stellar'&&astral.fallingStars?.until>s.time&&
@@ -4381,13 +4443,17 @@ export function settleOffline(s, elapsedSeconds) {
   const seconds = Math.min(OFFLINE_CAP, Math.max(0, Number.isFinite(elapsedSeconds) ? elapsedSeconds : 0));
   const before = { zeny: s.inventory.zeny, kills: s.milestones.enemiesDefeated ?? 0,
     cards: { ...s.inventory.cards }, materials: { ...s.inventory.materials }, equipment: { ...s.inventory.equipment },
-    levels: s.characters.map(c => ({ id: c.id, level: c.level, jobLevel: c.jobLevel, potions: c.potions })) };
+    levels: s.characters.map(c => ({ id: c.id, level: c.level, jobLevel: c.jobLevel })) };
   // Even zero-duration settlement must end any in-progress MVP or dedicated
   // boss fight before characters, threats or telegraphs can tick.
   prepareFieldMvps(s, true);
   suspendBossExpeditions(s);
   const skippedBefore=skippedGearDrops.get(s)||0;
-  if (seconds > 0) advance(s, seconds, { offline: true, effects: false });
+  const used=new Map(s.characters.map(c=>[c.id,{hp:0,sp:0}]));
+  if(seconds>0) {
+    offlinePotionUse.set(s,used);
+    try { advance(s,seconds,{offline:true,effects:false}); } finally { offlinePotionUse.delete(s); }
+  }
   const equipmentSkipped=(skippedGearDrops.get(s)||0)-skippedBefore;
   const bagPickupLimit=bagPickupLimitReason(s);
   const report = { seconds, equipmentSkipped, bagPickupLimit, capped: elapsedSeconds > OFFLINE_CAP, zeny: s.inventory.zeny - before.zeny,
@@ -4397,7 +4463,7 @@ export function settleOffline(s, elapsedSeconds) {
       .filter(drop => drop.count > 0),
     characters: s.characters.map(c => ({ name: c.name, levels: c.level - before.levels.find(v => v.id === c.id).level,
       jobLevels: c.jobLevel - before.levels.find(v => v.id === c.id).jobLevel,
-      potions: before.levels.find(v => v.id === c.id).potions - c.potions, status: c.status })) };
+      potions: used.get(c.id)?.hp||0, spPotions: used.get(c.id)?.sp||0, status: c.status })) };
   if (seconds >= 30) log(s, `Away report: ${report.kills} kills, ${report.zeny} Zeny earned.`);
   return report;
 }

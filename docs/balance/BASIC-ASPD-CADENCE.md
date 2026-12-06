@@ -1,0 +1,7 @@
+# Basic attack cadence preview: baseline 528431f
+
+The displayed 192 ASPD remains the same cap and still means 0.16 seconds per basic swing on average. With the fixed 100 ms simulation and a fresh timer after every swing, the old code could only attempt a swing every 0.20 seconds (5/s) on a stationary target. Rather than adding ticks or buffering attacks, carry only the fractional rounding error of a due attack when it actually swings at the same target. At 192 the observed quantized spacing is 100 or 200 ms, averaging 160 ms during uninterrupted swings. Up to one swing per tick. Misses still use their full swing. New targets, expired idle timers, movement, and skill casts don't bank attacks. The existing tick is the authority for active and away combat.
+
+No changes to skill cooldowns/casts, damage formulas, SP, caps, monster health, respawns, or EXP rules. Correcting basic cadence can make uninterrupted basic attacks deal more damage over time, especially at the old cap; existing damage and reward rules still apply. A skill/buff, attack animation lockout, or movement can further reduce the average on a real hunt.
+
+The renderer keeps the existing native pose durations and restarts each attack from its actual `attackSwing` sequence. At 192, a new swing can interrupt the tail of a previous slower native sprite pose, rather than visually replaying queued swings. No asset, animation timings, or sound cues changed. Save files retain one optional in-flight target ID; old saves work without it and malformed optional data is discarded.
