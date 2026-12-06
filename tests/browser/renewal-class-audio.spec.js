@@ -24,3 +24,24 @@ test('unmatched Renewal effect plays its reused class cue once during the real m
   expect(await page.evaluate(()=>window.classAudioStarts.length)).toBe(1);
   expect(errors).toEqual([]);
 });
+
+test('Jack Frost plays one decoded native clip with its chosen Prontera art still selected',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(()=>{
+    const start=AudioBufferSourceNode.prototype.start;
+    window.jackFrostStarts=[];
+    AudioBufferSourceNode.prototype.start=function(...args){
+      window.jackFrostStarts.push(this.buffer?.duration);
+      return start.apply(this,args);
+    };
+  });
+  await page.goto('/src/skill-review.html?preset=renewal&skill=wl_jack_frost');
+  await expect(page.locator('#review-name')).toHaveText('Jack Frost');
+  await expect(page.locator('#review-prontera')).toBeVisible();
+  const wav=page.waitForResponse(r=>r.url().endsWith('/wl_jackfrost.wav')&&r.ok());
+  await page.getByRole('button',{name:'Play sound',exact:true}).click();
+  await wav;
+  await expect.poll(()=>page.evaluate(()=>window.jackFrostStarts.length)).toBe(1);
+  expect(await page.evaluate(()=>window.jackFrostStarts[0])).toBeGreaterThan(0);
+  await expect(page.locator('#review-feedback')).toContainText('Playing original sound');
+});

@@ -76,3 +76,28 @@ test('browser playback uses only the permitted donor sample or timed pair; a ret
   audio.setMuted(true);
   assert.equal(await audio.play('rl_mass_spiral'),false);
 });
+
+test('Jack Frost emits one native sound on its attributed real cast and keeps the approved visual',async()=>{
+  const {createRenewalCombatReplay}=await import('../src/skill-review-renewal-combat.js');
+  const id='wl_jack_frost', replay=createRenewalCombatReplay(id);
+  assert.equal(hasOriginalCombatAudio(id),true);
+  assert.equal(hasBorrowedCombatAudio(id),false);
+  const cues=replay.events.filter(e=>combatAudioCue(e,'meadow')===id);
+  assert.equal(cues.length,1);
+  assert.equal(cues[0].attackAudioActorId,'c1');
+  assert.equal(cues[0].pronteraFxId,id);
+  assert.match(replay.summary,/actual target HP removed/);
+  const wav=readFileSync(new URL('../public/assets/ro-combat-audio/wl_jackfrost.wav',import.meta.url));
+  assert.equal(wav.toString('ascii',0,4),'RIFF');
+  assert.equal(wav.toString('ascii',8,12),'WAVE');
+  const audio=new RoCombatAudio(), heard=[];
+  audio.play=(cue,options)=>heard.push({cue,options});
+  for(const muted of [true,false]){
+    const state={effects:[], nextId:cues[0].id};
+    audio.observe(state,'meadow');
+    audio.setAttackMutes(false,muted?['c1']:[]);
+    state.effects=cues;
+    audio.observe(state,'meadow');
+    assert.equal(heard.length,muted?0:1);
+  }
+});

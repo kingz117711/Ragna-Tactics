@@ -1455,6 +1455,17 @@
       }
     ]
   },
+  "wl_jack_frost": {
+    "skill": "WL_JACKFROST",
+    "samples": [
+      {
+        "file": "wl_jackfrost.wav",
+        "effectId": "ef_jackfrost",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
   "blind-status": {
     "name": "Blind (status entry)",
     "skill": "STATUS_BLIND",

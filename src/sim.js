@@ -2035,6 +2035,8 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at){
   const presentation={castName:{casterId:c.id,x:c.x,y:c.y,label:title}};
   // Filter only known offensive casts; heals, buffs and unknown cues keep their sound.
   if(['strike','area','ground'].includes(SKILLS[skillId]?.shape))presentation.attackAudioActorId=c.id;
+  // Jack Frost's verified cast sound is independent of its chosen artwork.
+  if(skillId==='wl_jack_frost')presentation.sound=skillId;
   if(skillId==='first_aid')presentation.firstAidFx=true;
   if(cue)Object.assign(presentation,{renewalFxId:skillId,sound:skillId,renewalTarget:{x:visualAt.x,y:visualAt.y},life,life0:life});
   if(!cue&&approvedPronteraFx(skillId))Object.assign(presentation,{
