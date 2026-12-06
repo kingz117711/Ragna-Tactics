@@ -91,6 +91,15 @@
    "motion": 88,
    "maxAnchorDelta": 9,
    "evidence": "Rogue 1710 native bow is the original Shadow Chaser resource alias; exact body socket delta"
+  },
+  {
+   "job": 4065,
+   "sex": "m",
+   "family": "sword",
+   "stem": "로그_남_1119",
+   "motion": 80,
+   "maxAnchorDelta": 15,
+   "evidence": "Rogue 1119 native sword is the client Shadow Chaser weapon-resource alias; all swing frames/delays and body sockets verified."
   }
  ],
  "sources": {
@@ -307,6 +316,22 @@
    "repo": "grf.robrowser.com",
    "sha256": "f0a3ebc43d1f400aa8ad3cd36c5c56f393c99c85b17055b9da9de14d19c3226c",
    "bytes": 12974
+  },
+  "weapon/로그_남_1119.act": {
+   "repo": "linhan85/rAthenaCN_LeeClient",
+   "ref": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+   "path": "data/sprite/牢埃练/肺弊/肺弊_巢_1119.act",
+   "blob": "835b12b5eff73459520abc1f4564ef7e2ca5c670",
+   "sha256": "003aacaac8a3f4145b1cc504da4b02e8866838584a8371e7f552e1115645d767",
+   "bytes": 42900
+  },
+  "weapon/로그_남_1119.spr": {
+   "repo": "linhan85/rAthenaCN_LeeClient",
+   "ref": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
+   "path": "data/sprite/牢埃练/肺弊/肺弊_巢_1119.spr",
+   "blob": "8606ad33be4bd6564c182070b034683f8325dbfd",
+   "sha256": "e57e2b4f0165f0039956392021968b57e62778175af62c32f1ed35e34a49283d",
+   "bytes": 2249
   }
  }
 }

@@ -1262,6 +1262,7 @@
   },
   "weapon/\ub85c\uadf8_\ub0a8_1119.act": {
    "repo": "linhan85/rAthenaCN_LeeClient",
+   "ref": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
    "path": "data/sprite/\u7262\u57c3\u7ec3/\u80ba\u5f0a/\u80ba\u5f0a_\u5de2_1119.act",
    "blob": "835b12b5eff73459520abc1f4564ef7e2ca5c670",
    "sha256": "003aacaac8a3f4145b1cc504da4b02e8866838584a8371e7f552e1115645d767",
@@ -1269,6 +1270,7 @@
   },
   "weapon/\ub85c\uadf8_\ub0a8_1119.spr": {
    "repo": "linhan85/rAthenaCN_LeeClient",
+   "ref": "bc268afe2d9686a8d61c87d1821e0c75d1b6431d",
    "path": "data/sprite/\u7262\u57c3\u7ec3/\u80ba\u5f0a/\u80ba\u5f0a_\u5de2_1119.spr",
    "blob": "8606ad33be4bd6564c182070b034683f8325dbfd",
    "sha256": "e57e2b4f0165f0039956392021968b57e62778175af62c32f1ed35e34a49283d",
@@ -2591,7 +2593,8 @@
   "poses-217d8e112f579fc048ff.json": "217d8e112f579fc048ff8fc5dd72a7cc27057e76449240452b8ccb53f5e03cab",
   "atlas-5e875c9c9e11e770021d.png": "5e875c9c9e11e770021d69b37f7b88da9514571d1767db9dabcdf7df8e8f2977",
   "poses-1f122aeaffb1e2382bb7.json": "1f122aeaffb1e2382bb715e60ddd9ec05d595c296ce5ae71e937d07be46e910b",
-  "atlas-83d0b81ccca34e684b41.png": "83d0b81ccca34e684b4160aa6e9d291f928ffc20225504a903fa5ed9360ecc7f"
+  "atlas-83d0b81ccca34e684b41.png": "83d0b81ccca34e684b4160aa6e9d291f928ffc20225504a903fa5ed9360ecc7f",
+  "poses-2414ca5901a445d2260e.json": "2414ca5901a445d2260e124e7f6e78a188885756ea233bf4f0ce0845d5179448"
  },
  "note": "Native Ragnarok Online client files, decoded and composited as the client does. Reuse does not grant ownership of the underlying artwork.",
  "repository": "devilm/costume-ro",
@@ -3889,6 +3892,10 @@
   "weapon-4059-f-pairedDagger": {
    "meta": "poses-1f122aeaffb1e2382bb7.json",
    "image": "atlas-83d0b81ccca34e684b41.png"
+  },
+  "weapon-4065-m-sword": {
+   "meta": "poses-2414ca5901a445d2260e.json",
+   "image": "atlas-06ed90d1f9ecb0f789ef.png"
   }
  },
  "heldWeaponSourceReference": "https://github.com/MrAntares/roBrowserLegacy/tree/2f9a9d6cf5b04a8ac7a44077080772046e15bcb7/src/DB/Jobs",
