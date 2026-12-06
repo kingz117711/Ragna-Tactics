@@ -1,3 +1,4 @@
+import {firstJobTrainingGate} from './skill-training.js';
 // Pure markup helpers for the skill surfaces. Kept out of app.js so the copy,
 // gate logic, tree layout and labels can be unit-tested without a DOM.
 import {
@@ -85,7 +86,8 @@ export function skillGate(c, id) {
   if (!def) return { def: null, rank: 0, maxed: true, locked: true, canLearn: false, active: false };
   const rank = learnedRank(c, id), maxed = rank >= def.maxRank;
   const next = rank + 1, need = skillUnlockLevel(id, next);
-  const missing = missingPrereqs(c.skills, def);
+  const first=firstJobTrainingGate(c,id);
+  const missing = [...(first?[first.need+' trained '+first.label+' ranks ('+first.learned+'/'+first.need+')']:[]),...missingPrereqs(c.skills, def)];
   const points = skillPointsFor(c);
   const locked = !maxed && c.jobLevel < need;
   const active = activeSlots(c).includes(id);
@@ -178,7 +180,7 @@ export function skillRow(c, id) {
       <div class="skill-row-meta">${pips(rank, def.maxRank)}${reason ? `<small class="skill-reason">${reason}</small>` : ''}</div>
     </div>
     <div class="skill-row-actions">
-      <button data-workspace-learn="${esc(id)}" ${canLearn ? '' : 'disabled'}>${maxed ? 'Maxed' : locked ? 'Job Lv. ' + need : missing.length ? 'Needs ' + esc(def.prereq.map(([p]) => SKILLS[p]?.name || p).join(', ')) : 'Learn R' + next}</button>
+      <button data-workspace-learn="${esc(id)}" ${canLearn ? '' : 'disabled'}>${maxed ? 'Maxed' : locked ? 'Job Lv. ' + need : missing.length ? 'Prerequisite needed' : 'Learn R' + next}</button>
       ${isPassive
         ? `<span class="skill-passive-state">${rank > 0 ? 'Always active' : 'Passive bonus'}</span>`
         : `<button data-workspace-active="${esc(id)}" ${atCamp && rank > 0 ? '' : 'disabled'}>${activeSkillId(c) === id ? 'Casting' : rank > 0 ? 'Cast first' : 'Not learned'}</button>
@@ -207,9 +209,14 @@ export function skillTree(c) {
       <header><h3>${esc(group.job)}</h3><span class="tiny muted">${group.lines.reduce((n, [, d]) => n + d.maxRank, 0)} ranks</span></header>
       <div class="skill-nodes">${group.lines.map(([id, def]) => {
         const rank = learnedRank(c, id);
-        const prereq = def.prereq.length
-          ? `<div class="skill-prereqs">${def.prereq.map(([pid, pr]) => `<span class="${(c.skills?.[pid] || 0) >= pr ? 'met' : 'unmet'}">${esc(SKILLS[pid]?.name || pid)} ${pr}</span>`).join('')}</div>`
-          : '<div class="skill-prereqs"><span class="met">no prerequisite</span></div>';
+        const foundation=firstJobTrainingGate(c,id);
+        const terms=def.prereq.map(([pid,pr])=>`<span class="${(c.skills?.[pid]||0)>=pr?'met':'unmet'}">${esc(SKILLS[pid]?.name||pid)} ${pr}</span>`);
+        if(foundation)terms.unshift(`<span class="unmet">${esc(foundation.label)} training ${foundation.learned}/${foundation.need}</span>`);
+        if(def.prereqAny?.length){
+          const anyMet=def.prereqAny.some(([pid,pr])=>(c.skills?.[pid]||0)>=pr);
+          terms.push(`<span class="${anyMet?'met':'unmet'}">${esc(def.prereqAny.map(([pid,pr])=>(SKILLS[pid]?.name||pid)+' '+pr).join(' or '))}</span>`);
+        }
+        const prereq=`<div class="skill-prereqs">${terms.join('')||'<span class="met">no prerequisite</span>'}</div>`;
         return `<article class="skill-node ${rank ? 'learned' : ''} ${def.shape === 'passive' ? 'is-passive' : ''}" data-skill="${esc(id)}" title="${esc(def.desc)}">
           ${skillIcon(id, { size: 'md' })}
           <div class="skill-node-body">

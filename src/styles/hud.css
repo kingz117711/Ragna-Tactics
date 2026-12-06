@@ -1266,6 +1266,25 @@ body.maps-collapsed .sidebar {
   display: block;
 }
 
+/* A separate control (not nested in the select-character button). */
+.roster-recovery:not([hidden]) { display: grid; gap: 3px; margin-top: 3px; }
+.roster-recovery button {
+  min-height: 28px;
+  padding: 3px 8px;
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated);
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+}
+.roster-recovery button:disabled { opacity: .55; }
+.roster-recovery small {
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
 .character-card {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr);

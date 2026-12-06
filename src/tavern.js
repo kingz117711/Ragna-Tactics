@@ -64,7 +64,11 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
     setPickerStatus();
   });
   wardrobe.hidden=typeof onWardrobe!=='function';
-  wardrobe.addEventListener('click',()=>{if(!view.hidden)onWardrobe?.();});
+  wardrobe.addEventListener('click',()=>{
+    if(view.hidden)return;
+    const controlled = picker.value && getCharacters()?.find(c=>guestHandles.get(c.id)===picker.value);
+    onWardrobe?.({preferred:controlled?.id});
+  });
   let opener, iframe, timer, rosterTimer, sentRoster, guestOptions='', guestSequence=0;
   const guestHandles=new Map();
   function guestId(record,index){

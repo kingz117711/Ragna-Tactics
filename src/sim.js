@@ -1,3 +1,4 @@
+import {trainingError,firstJobTrainingGate,autoSkillPlan,autoSkillEnabled} from './skill-training.js';
 import {canAcquireGear,bagPauseReason,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import { previewAutoGear } from './auto-gear.js';
 import { receiveFieldMaterial, sanitizedMaterialAutoSale } from './material-auto-sell.js';
@@ -742,6 +743,17 @@ const active = c => c.mapId && c.hp > 0 && c.status !== 'down';
 // Playtest values, not final balance: see docs/balance/HANDOFF-V3.md.
 export const MANUAL_REVIVE_HP_FRACTION = 0.3;
 export const MVP_MANUAL_REVIVE_COOLDOWN = 60;
+export const FIELD_AUTO_REVIVE_DELAY = 10 * 60;
+function fieldManualReviveRemaining(s, c) {
+  return activeMvp(s,c.mapId,c) ? Math.max(0, (c.manualReviveReadyAt || 0) - s.time) : 0;
+}
+export function fieldReviveStatus(s, c) {
+  if (!c.mapId || c.hp > 0) return null;
+  const manualWait = fieldManualReviveRemaining(s,c);
+  const autoWait = Math.max((c.autoReviveAt ?? (s.time + FIELD_AUTO_REVIVE_DELAY)) - s.time, manualWait);
+  // Fixed-step time uses floats. Don't show an extra second at a step boundary.
+  return { manualSeconds: Math.max(0,Math.ceil(manualWait - 1e-6)), autoSeconds: Math.max(0,Math.ceil(autoWait - 1e-6)) };
+}
 function activeMvp(s, mapId, character) {
   const map = MAPS[mapId], field = s.maps[mapId];
   return Boolean((map?.boss && !field.bossDefeated &&
@@ -751,10 +763,26 @@ function activeMvp(s, mapId, character) {
 
 function restoreFallen(s, c, text = 'Revived!') {
   const st=stats(c);
+  delete c.autoReviveAt;
   c.hp = Math.max(1, Math.ceil(st.hp * (st.cardPlaystyles.osirisBoss?1:MANUAL_REVIVE_HP_FRACTION)));
   if(st.cardPlaystyles.osirisBoss)c.sp=st.sp;
   c.status = 'farming'; c.order = 'farm'; c.targetId = null; c.destination = null; c.cast = null;
   effect(s, c.mapId, c.x, c.y, text, 'heal');
+}
+// Both roster recovery routes use the same free in-place field revival and MVP lockout.
+function reviveInField(s, c, automatic = false) {
+  if (activeMvp(s,c.mapId,c)) c.manualReviveReadyAt = s.time + MVP_MANUAL_REVIVE_COOLDOWN;
+  restoreFallen(s,c,automatic ? 'Auto-revived!' : 'Revived!');
+  log(s, c.name + (automatic ? ' automatically revived in place.' : ' revived in place.'));
+}
+function tickFieldRevive(s, c) {
+  if (!c.mapId || c.hp > 0) { delete c.autoReviveAt; return false; }
+  if (c.status !== 'down') log(s, c.name + ' fell. Revive them in place.');
+  RENEWAL_BATTLE_STATE.delete(c);
+  c.hp = 0; c.status = 'down'; c.targetId = null; c.destination = null; c.cast = null; c.stance = 'idle'; c.attackFlash = 0;
+  c.autoReviveAt ??= s.time + FIELD_AUTO_REVIVE_DELAY;
+  if (s.time + 1e-6 >= c.autoReviveAt && fieldManualReviveRemaining(s,c) <= 1e-6) reviveInField(s,c,true);
+  return true;
 }
 function expandSelection(s, ids) {
   return s.characters.filter(c => ids.includes(c.id) || (c.partyId && s.characters.some(v => ids.includes(v.id) && v.partyId === c.partyId)));
@@ -931,7 +959,7 @@ function applyCommand(s, cmd) {
       case 'potions': return GM.restockPotions(s);
       case 'unlock': return GM.unlockMilestones(s);
       case 'roster': return GM.fillRoster(s);
-      case 'heal': if (!target) return 'Select one adventurer.'; { const st = stats(target); target.hp = st.hp; target.sp = st.sp; if (target.status === 'down') target.status = target.mapId ? 'farming' : 'camp'; return null; }
+      case 'heal': if (!target) return 'Select one adventurer.'; { const st = stats(target); target.hp = st.hp; target.sp = st.sp; delete target.autoReviveAt; if (target.status === 'down') target.status = target.mapId ? 'farming' : 'camp'; return null; }
       case 'heal-party': return GM.healParty(s);
       case 'retreat-party': return GM.retreatParty(s);
       case 'respawn': return GM.respawnField(s, cmd.mapId);
@@ -1235,9 +1263,11 @@ function applyCommand(s, cmd) {
     const requirement = promotionRequirement(c.job);
     if (c.jobLevel < requirement.jobLevel) return 'Reach Job Lv. ' + requirement.jobLevel + ' first.';
     if (c.level < requirement.baseLevel) return 'Reach Base Lv. ' + requirement.baseLevel + ' first.';
-    const starter = c.job === 'novice' && FIRST_JOB_KIT[cmd.job];
+    const wasNovice=c.job==='novice';
+    const starter = wasNovice && FIRST_JOB_KIT[cmd.job];
     if (starter&&!bagAllowsGear(s,1)) return BAG_CAPACITY_MESSAGE;
     const previousVitals = c.mapId ? stats(c) : null;
+    delete c.autoSkillTraining;
     c.job = cmd.job; c.jobLevel = 1; c.jobExp = 0; c.buildId = defaultBuild(cmd.job);
     // Skills keep their ranks across a promotion as long as the job line still
     // teaches them (Swordsman → Knight keeps Bash), exactly like RO. Ranks the new
@@ -1248,11 +1278,14 @@ function applyCommand(s, cmd) {
       : Object.fromEntries(Object.entries(c.skills || {}).filter(([id, rank]) => canLearnSkill(cmd.job, id) && rank > 0));
     c.skillPointCarry = Object.values(kept).reduce((sum,rank)=>sum+rank,0);
     const promoted = defaultSkills(cmd.job);
-    for (const [id, rank] of Object.entries(promoted.skills)) kept[id] = Math.max(kept[id] || 0, rank);
+    for(const [id,rank] of Object.entries(promoted.skills))
+      if(!firstJobTrainingGate({...c,skills:kept},id))kept[id]=Math.max(kept[id]||0,rank);
     c.skills = kept;
     const slots = (Array.isArray(c.activeSkills) ? c.activeSkills : []).filter(id => kept[id] && isActiveSkill(id));
     c.activeSkills = (slots.length ? slots : Object.keys(kept).filter(isActiveSkill)).slice(0, ACTIVE_SLOTS);
-    if (!c.activeSkills.length) c.activeSkills = Object.keys(promoted.skills).filter(isActiveSkill).slice(0, ACTIVE_SLOTS);
+    if (!c.activeSkills.length) c.activeSkills = Object.keys(promoted.skills).filter(id=>kept[id]&&isActiveSkill(id)).slice(0, ACTIVE_SLOTS);
+    if(wasNovice&&promoted.activeSkill&&kept[promoted.activeSkill])
+      c.activeSkills=[...new Set([promoted.activeSkill,...c.activeSkills])].slice(0,ACTIVE_SLOTS);
     c.activeSkill = c.activeSkills[0] || null;
     if (Array.isArray(c.autoBuffs)) c.autoBuffs = c.autoBuffs.filter(id => kept[id] && isBuffSkill(id)).slice(0, BUFF_SLOTS);
     c.skillTimers = {}; c.summon = null;
@@ -1285,16 +1318,12 @@ function applyCommand(s, cmd) {
     // Revival is deliberately individual, never expanded to unselected party members.
     const fallen = selected.filter(c => c.hp <= 0 && c.mapId);
     if (!fallen.length) return 'Select a defeated adventurer on a field to revive.';
-    const ready = fallen.filter(c => !activeMvp(s, c.mapId, c) || (c.manualReviveReadyAt || 0) <= s.time);
+    const ready = fallen.filter(c => fieldManualReviveRemaining(s,c) <= 1e-6);
     if (ready.length !== fallen.length) {
       const waiting = fallen.filter(c => !ready.includes(c));
       return `MVP revival is on cooldown for ${Math.ceil(Math.max(...waiting.map(c => c.manualReviveReadyAt - s.time)))}s.`;
     }
-    for (const c of ready) {
-      if (activeMvp(s, c.mapId, c)) c.manualReviveReadyAt = s.time + MVP_MANUAL_REVIVE_COOLDOWN;
-      restoreFallen(s, c);
-      log(s, c.name + ' revived in place.');
-    }
+    for (const c of ready) reviveInField(s,c);
     return null;
   }
   if (cmd.type === 'recover') {
@@ -1448,6 +1477,7 @@ function applyCommand(s, cmd) {
     if (selected.length !== 1 || c.mapId || c.status === 'down') return 'Choose one recovered adventurer at camp to change builds.';
     const build = selectedBuild(c.job, cmd.buildId);
     if (!build || build.id !== cmd.buildId) return 'Choose a build available to this class.';
+    if(selectedBuild(c.job,c.buildId)?.id!==build.id)delete c.autoSkillTraining;
     c.buildId = build.id; c.cooldown = 0;
     if(build.skillIds){
       const learned=id=>canLearnSkill(c.job,id)&&learnedRank(c,id)>0;
@@ -1463,45 +1493,23 @@ function applyCommand(s, cmd) {
     log(s, c.name + ' prepared the ' + build.name + ' build.'); return null;
   }
   if (cmd.type === 'skill-learn') {
-    const c = selected[0];
     if (selected.length !== 1) return 'Select one adventurer to train skills.';
-    if (c.status === 'down') return 'Recover this adventurer before training skills.';
-    const def = SKILLS[cmd.skillId];
-    if (!def || !canLearnSkill(c.job, cmd.skillId)) return 'Choose a skill from this class line.';
-    const rank = learnedRank(c, cmd.skillId);
-    if (rank >= def.maxRank) return def.name + ' is already at its highest rank.';
-    const next = rank + 1;
-    // Prerequisites are per skill (RO behaviour): each rank of a prerequisite
-    // counts, and the unlock uses whichever rank the prerequisite asks for.
-    if (!prereqMet(c.skills, def)) return def.name + ' needs ' + missingPrereqs(c.skills, def).join(', ') + ' first.';
-    const need = skillUnlockLevel(cmd.skillId, next);
-    if (c.jobLevel < need) return def.name + ' rank ' + (next === 2 ? '2' : next) + ' unlocks at Job Lv. ' + need + '.';
-    // One skill point per job level; each rank costs one point.
-    if (skillPointsFor(c) < 1) return 'No skill points left: earn more job levels.';
-    if(!Number.isInteger(c.skillPointCarry))c.skillPointCarry=inheritedSkillPointCredit(c);
-    if(cmd.skillId==='warg_mastery'&&wargPresent(c))c.wargSummoned=true;
-    c.skills = { ...(c.skills || {}), [cmd.skillId]: next };
-    // Only active skills occupy combo slots; passives apply permanently.
-    // Newly learned buff/summon skills also auto-seed into the dedicated Auto-Buff bar when open.
-    const slots = (Array.isArray(c.activeSkills) ? [...c.activeSkills] : (c.activeSkill ? [c.activeSkill] : []))
-      .filter(isActiveSkill);
-    if (isBuffSkill(cmd.skillId) && rank === 0) {
-      const buffs = autoBuffSlots(c);
-      if (buffs.length < BUFF_SLOTS && !buffs.includes(cmd.skillId) && !(Array.isArray(c.autoBuffs) && c.autoBuffs.length === 0 && c.autoBuffEnabled === false)) {
-        c.autoBuffs = [...buffs, cmd.skillId];
-      }
-      if (!slots.length) slots.push(cmd.skillId);
-    } else if (isActiveSkill(cmd.skillId)) {
-      if (!slots.length) slots.push(cmd.skillId);
-      else if (rank === 0 && slots.length < ACTIVE_SLOTS && !slots.includes(cmd.skillId)) slots.push(cmd.skillId);
-    }
-    c.activeSkills = slots.slice(0, ACTIVE_SLOTS);
-    if (isActiveSkill(cmd.skillId) && (!activeSkillId(c) || activeSkillId(c) === cmd.skillId)) {
-      c.activeSkill = cmd.skillId;
-    } else if (!isActiveSkill(c.activeSkill)) {
-      c.activeSkill = c.activeSkills[0] || null;
-    }
-    log(s, c.name + ' trained ' + def.name + ' to rank ' + next + ' (Job Lv. ' + c.jobLevel + ').'); return null;
+    const c=selected[0],err=trainingError(c,cmd.skillId);
+    if(err)return err;
+    trainRank(c,cmd.skillId);
+    log(s,c.name+' trained '+SKILLS[cmd.skillId].name+' to rank '+learnedRank(c,cmd.skillId)+' (Job Lv. '+c.jobLevel+').');
+    return null;
+  }
+  if(cmd.type==='skill-auto-apply'||cmd.type==='skill-auto-enable'||cmd.type==='skill-auto-disable'){
+    if(selected.length!==1)return 'Select one adventurer to train skills.';
+    const c=selected[0];
+    if(cmd.type==='skill-auto-disable'){delete c.autoSkillTraining;return null;}
+    const plan=autoSkillPlan(c);
+    if(!plan||cmd.expected!==plan.key)return 'Your skills, build or points changed. Review the new plan first.';
+    if(cmd.type==='skill-auto-apply'&&!plan.steps.length)return 'No build skills can gain ranks right now.';
+    if(cmd.type==='skill-auto-enable')c.autoSkillTraining={job:c.job,buildId:plan.build.id};
+    applyAutoSkillPlan(s,c,plan);
+    return null;
   }
   if (cmd.type === 'skill-active') {
     const c = selected[0];
@@ -2022,6 +2030,38 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at){
 }
 const QUIET_SKILL_FX=Object.freeze({suppressText:true});
 
+// Same rank application for manual and confirmed automatic learning.
+function trainRank(c,id){
+  const rank=learnedRank(c,id),next=rank+1;
+    if(!Number.isInteger(c.skillPointCarry))c.skillPointCarry=inheritedSkillPointCredit(c);
+    if(id==='warg_mastery'&&wargPresent(c))c.wargSummoned=true;
+    c.skills = { ...(c.skills || {}), [id]: next };
+    // Only active skills occupy combo slots; passives apply permanently.
+    // Newly learned buff/summon skills also auto-seed into the dedicated Auto-Buff bar when open.
+    const slots = (Array.isArray(c.activeSkills) ? [...c.activeSkills] : (c.activeSkill ? [c.activeSkill] : []))
+      .filter(isActiveSkill);
+    if (isBuffSkill(id) && rank === 0) {
+      const buffs = autoBuffSlots(c);
+      if (buffs.length < BUFF_SLOTS && !buffs.includes(id) && !(Array.isArray(c.autoBuffs) && c.autoBuffs.length === 0 && c.autoBuffEnabled === false)) {
+        c.autoBuffs = [...buffs, id];
+      }
+      if (!slots.length) slots.push(id);
+    } else if (isActiveSkill(id)) {
+      if (!slots.length) slots.push(id);
+      else if (rank === 0 && slots.length < ACTIVE_SLOTS && !slots.includes(id)) slots.push(id);
+    }
+    c.activeSkills = slots.slice(0, ACTIVE_SLOTS);
+    if (isActiveSkill(id) && (!activeSkillId(c) || activeSkillId(c) === id)) {
+      c.activeSkill = id;
+    } else if (!isActiveSkill(c.activeSkill)) {
+      c.activeSkill = c.activeSkills[0] || null;
+    }
+}
+function applyAutoSkillPlan(s,c,plan){
+  if(!plan?.steps.length)return;
+  for(const id of plan.steps){if(trainingError(c,id))break;trainRank(c,id);}
+  log(s,c.name+' auto-trained '+plan.rows.map(row=>row.name+' R'+learnedRank(c,row.id)).join(', ')+'.');
+}
 export function gainExp(s, c, exp, jobExp) {
   const previousJobLevel = c.jobLevel;
   c.exp += exp; c.jobExp += jobExp;
@@ -2033,6 +2073,7 @@ export function gainExp(s, c, exp, jobExp) {
   const cap = JOBS[c.job]?.jobLevelCap || (c.job === 'novice' ? 10 : 50);
   while (c.jobLevel < cap && c.jobExp >= jobNeed(c.jobLevel, c.job)) { c.jobExp -= jobNeed(c.jobLevel, c.job); c.jobLevel++; }
   if (c.jobLevel >= cap) c.jobExp = Math.min(c.jobExp, jobNeed(cap, c.job));
+  if(c.jobLevel>previousJobLevel&&autoSkillEnabled(c))applyAutoSkillPlan(s,c,autoSkillPlan(c));
   if (c.job === 'novice' && previousJobLevel < 10 && c.jobLevel === 10) {
     log(s, c.name + ' can now choose a first job.');
   }
@@ -3439,12 +3480,8 @@ function tickCharacter(s, c, dt) {
     if(c.rangerUnlimit<=1e-6||c.hp<=0||!c.mapId||c.job!=='ranger')delete c.rangerUnlimit;
   }
   const st = stats(c), tactics = effectiveTactics(c);
+  if (tickFieldRevive(s,c)) return;
   if (!c.mapId) { c.stance = 'idle'; if (c.status !== 'down') { c.hp = Math.min(st.hp, c.hp + 12 * dt); c.sp = Math.min(st.sp, c.sp + 8 * dt); } return; }
-  if (c.hp <= 0) {
-    if (c.status !== 'down') log(s, c.name + ' fell. Revive them in place.');
-    RENEWAL_BATTLE_STATE.delete(c);
-    c.hp = 0; c.status = 'down'; c.targetId = null; c.destination = null; c.cast = null; c.stance = 'idle'; c.attackFlash = 0; return;
-  }
   pulseEpiclesis(s,c,dt);
   c.sp = Math.min(st.sp, c.sp + st.regen * dt);
   // No recovery past 90%: a character that is winning comfortably should not be
@@ -4260,7 +4297,8 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
       if(effects) { for(const e of s.effects)e.life-=dt;s.effects=s.effects.filter(e=>e.life>0); }
       for(const c of s.characters) {
         if (!c.mapId) tickCharacter(s,c,dt);
-        else if(c.hp>0&&c.order==='retreat'){
+        else if(tickFieldRevive(s,c))continue;
+        else if(c.order==='retreat'){
           if(c.cast?.kind!=='retreat')beginRetreat(s,c);
           c.cast.remaining=Math.max(0,c.cast.remaining-dt);
           if(c.cast.remaining<=1e-6)returnToCamp(s,c);

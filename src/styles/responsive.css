@@ -594,6 +594,19 @@
     flex: 0 0 auto;
   }
 
+  .roster-row:has(.roster-recovery:not([hidden])) {
+    display: grid;
+    grid-template-columns: auto max-content;
+    align-items: center;
+    gap: 4px;
+  }
+  .roster-recovery:not([hidden]) {
+    margin-top: 0;
+  }
+  .roster-recovery button {
+    min-height: 36px;
+  }
+
   .character-card {
     grid-template-columns: 32px minmax(0, 1fr);
     min-width: 146px;

@@ -1,0 +1,100 @@
+import {JOBS,SKILLS,canLearnSkill,skillCatalog,skillUnlockLevel,learnedRank,skillPointsFor,
+  missingPrereqs,selectedBuild,inheritedSkillPointCredit} from './data.js';
+
+export const FIRST_JOB_TRAINING=5;
+const isFirst = job => ['first','expanded'].includes(JOBS[job]?.tier);
+const isSecond = job => ['second','expandedSecond'].includes(JOBS[job]?.tier);
+const ownerMatches = (job,def) => def.job===job || def.sharedJobs?.includes(job);
+export function firstJobFor(job){
+  for(let cursor=job;cursor;cursor=JOBS[cursor]?.parent)if(isFirst(cursor))return cursor;
+  return null;
+}
+export function firstJobTraining(c){
+  const job=firstJobFor(c.job);
+  return job?skillCatalog(c.job).reduce((n,[id,def])=>n+(ownerMatches(job,def)?learnedRank(c,id):0),0):0;
+}
+export function firstJobTrainingGate(c,id){
+  const def=SKILLS[id],root=firstJobFor(c.job);
+  if(!def||!root||learnedRank(c,id)>0||!isSecond(def.job))return null;
+  const learned=firstJobTraining(c);
+  return learned<FIRST_JOB_TRAINING?{job:root,learned,need:FIRST_JOB_TRAINING,label:JOBS[root].name}:null;
+}
+export function trainingError(c,id){
+  const def=SKILLS[id];
+  if(!def||!canLearnSkill(c.job,id))return 'Choose a skill from this class line.';
+  const rank=learnedRank(c,id);
+  if(c.status==='down')return 'Recover this adventurer before training skills.';
+  if(rank>=def.maxRank)return def.name+' is already at its highest rank.';
+  const first=firstJobTrainingGate(c,id);
+  if(first)return def.name+' needs '+first.need+' trained '+first.label+' ranks first ('+first.learned+'/'+first.need+').';
+  const missing=missingPrereqs(c.skills,def);
+  if(missing.length)return def.name+' needs '+missing.join(', ')+' first.';
+  const level=skillUnlockLevel(id,rank+1);
+  if(c.jobLevel<level)return def.name+' rank '+(rank+1)+' unlocks at Job Lv. '+level+'.';
+  if(skillPointsFor(c)<1)return 'No skill points left: earn more job levels.';
+  return null;
+}
+
+const normalized=name=>String(name).toLowerCase().replace(/[^a-z0-9]/g,'');
+export function buildTrainingTargets(c){
+  if(c.job==='novice')return {id:'novice-training',name:'Novice basics',targets:['basic_skill']};
+  const build=selectedBuild(c.job,c.buildId);
+  if(!build)return null;
+  const known=skillCatalog(c.job);
+  const byName=new Map(known.map(([id,d])=>[normalized(d.name),id]));
+  const target=(build.skillIds??build.skills.map(name=>byName.get(normalized(name)))).filter(Boolean);
+  const targets=[...new Set([...(build.setup??[]),...target])].filter(id=>canLearnSkill(c.job,id));
+  return targets.length?{id:build.id,name:build.name,targets}:null;
+}
+
+export function autoSkillPlan(c){
+  const build=buildTrainingTargets(c);
+  if(!build||c.status==='down')return null;
+  const draft={...c,skills:{...c.skills},skillPointCarry:Number.isInteger(c.skillPointCarry)?c.skillPointCarry:inheritedSkillPointCredit(c)};
+  const start=skillPointsFor(c);
+  const steps=[],rows=new Map();
+  const legal=id=>!trainingError(draft,id);
+  const root=firstJobFor(c.job);
+  const basics=root?skillCatalog(c.job).filter(([,d])=>ownerMatches(root,d)).map(([id])=>id):[];
+  const foundation=[...new Set([...build.targets.filter(id=>basics.includes(id)),
+    ...basics.filter(id=>learnedRank(c,id)>0),...basics])];
+  function nextAction(id,trail=new Set()){
+    if(trail.has(id)||!canLearnSkill(c.job,id))return null;
+    const def=SKILLS[id],rank=learnedRank(draft,id);
+    if(rank>=def.maxRank||draft.jobLevel<skillUnlockLevel(id,rank+1))return null;
+    trail=new Set(trail).add(id);
+    if(firstJobTrainingGate(draft,id)){
+      for(const first of foundation){const action=nextAction(first,trail);if(action)return action;}
+      return null;
+    }
+    for(const [pre,required] of def.prereq)if(learnedRank(draft,pre)<required)return nextAction(pre,trail);
+    if(def.prereqAny&&!def.prereqAny.some(([pre,required])=>learnedRank(draft,pre)>=required)){
+      const priority=id=>build.targets.includes(id)?build.targets.indexOf(id):9999;
+      const ranked=[...def.prereqAny].sort(([a,ar],[b,br])=>
+        (ar-learnedRank(draft,a))-(br-learnedRank(draft,b)) || priority(a)-priority(b));
+      for(const [pre] of ranked){const action=nextAction(pre,trail);if(action)return action;}
+      return null;
+    }
+    return legal(id)?id:null;
+  }
+  while(steps.length<start){
+    // Unlock each priority skill before maxing the first available option.
+    const ordered=[...build.targets].sort((a,b)=>learnedRank(draft,a)-learnedRank(draft,b));
+    let choice=null;
+    for(const id of ordered){choice=nextAction(id);if(choice)break;}
+    if(!choice)break;
+    const before=learnedRank(draft,choice);
+    draft.skills[choice]=before+1;
+    const previous=rows.get(choice);
+    rows.set(choice,{id:choice,name:SKILLS[choice].name,before:previous?.before??before,after:before+1,prerequisite:!build.targets.includes(choice)});
+    steps.push(choice);
+  }
+  const key=JSON.stringify([c.id,c.job,build.id,c.jobLevel,start,c.skillPointCarry??null,
+    Object.entries(c.skills??{}).sort(([a],[b])=>a.localeCompare(b)),steps]);
+  return {build,steps,rows:[...rows.values()],start,remaining:start-steps.length,key};
+}
+
+export function autoSkillEnabled(c){
+  const current=buildTrainingTargets(c);
+  return Boolean(current&&c.autoSkillTraining?.job===c.job&&c.autoSkillTraining.buildId===current.id);
+}

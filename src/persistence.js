@@ -1,3 +1,4 @@
+import {autoSkillEnabled} from './skill-training.js';
 import {encodeSaveEnvelope} from './save-envelope.js';
 import {sanitizedMaterialAutoSale} from './material-auto-sell.js';
 import {sanitizedAutoSale} from './trade-in.js';
@@ -18,7 +19,7 @@ import { FIELD_MVP_PHASES } from './field-mvp-lifecycle.js';
 import { FIELD_MINIBOSS_REPLACEMENTS, RETIRED_FIELD_MINIBOSSES } from './field-minibosses.js';
 import {snapToFloor} from './dungeon-navigation.js';
 import { validAutoTarget, FIELD_SKILL_ALIASES, EXPANSION_MAP_IDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, canLearnSkill, skillMaxRank, learnedRank, signatureSkillId, defaultSkills, inheritedSkillPointCredit, prereqMet, ACTIVE_SLOTS, BUFF_SLOTS, isActiveSkill, isBuffSkill, combatJob, classBuilds, defaultBuild, gearKey, gearVariant, REFINEMENT, ORE_INFO, ELEMENTS, BOUNTIES, ATTRIBUTES, ATTRIBUTE_CAP, MAX_BASE_LEVEL, baseNeed, jobNeed, legacyBaseNeed, legacyJobNeed, CARDS, MONSTERS, REGULAR_COMBAT_REVISION, priorMonsterMaxHp, monsterMaxHp, FIELD_MONSTER_TUNING, ELITE_HP_MULT, HUNT_RADII, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, gearFitsSlot, ITEMS, TACTICS, TACTIC_PRESETS, TARGET_PREFS, STATUS } from './data.js';
-import { canEquipGear, manualSkillAim, availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, ensureAreaDensity, areaMobDefaults, createGame, advanceExpeditionGoals, withdrawDisabledFieldMvps, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords } from './sim.js';
+import { canEquipGear, manualSkillAim, availablePoints, stats, populateField, ensureFieldPopulation, ensureHuntDensity, ensureTripleDensity, ensureAreaDensity, areaMobDefaults, createGame, advanceExpeditionGoals, withdrawDisabledFieldMvps, ACHIEVEMENTS, CHAT_CHANNELS, CHAT_MAX_LENGTH, CHAT_HISTORY, ensureRecords, FIELD_AUTO_REVIVE_DELAY } from './sim.js';
 import { PET_GRADES, PET_SPECIES } from './pets.js';
 const ACHIEVEMENT_IDS = ACHIEVEMENTS.map(a => a.id);
 const validPet = pet => valid(pet && typeof pet === 'object' && typeof pet.uid === 'string' && /^p\d+$/.test(pet.uid) && PET_GRADES.includes(pet.grade) && PET_SPECIES.includes(pet.species));
@@ -237,6 +238,9 @@ export function validateState(s) {
     }
     if(c.rangerUnlimit!==undefined&&(!Number.isFinite(c.rangerUnlimit)||c.rangerUnlimit<=0||c.rangerUnlimit>12||c.job!=='ranger'||!learnedRank(c,'unlimit')||!c.mapId||c.hp<=0))delete c.rangerUnlimit;
     valid(c.manualReviveReadyAt === undefined || finite(c.manualReviveReadyAt));
+    // Old downed saves start a fresh timer on the next tick. A stale or invalid
+    // optional timer must not discard otherwise valid player progress.
+    if (c.autoReviveAt !== undefined && (!c.mapId || c.hp > 0 || !finite(c.autoReviveAt,0,s.time + FIELD_AUTO_REVIVE_DELAY + .001))) delete c.autoReviveAt;
     valid(c.resurrectionReadyAt === undefined || finite(c.resurrectionReadyAt));
     if (c.cast === undefined) c.cast = null;
     valid(c.cast === null || (c.mapId && c.cast && finite(c.cast.remaining, 0, 10) && finite(c.cast.total, 0.01, 10) && text(c.cast.skill, 80) && (c.cast.targetId === null || /^m\d+$/.test(c.cast.targetId))));
@@ -294,6 +298,7 @@ export function validateState(s) {
     valid(c.mapId === null || own(MAPS, c.mapId));
     const field = c.mapId ? mapBounds(c.mapId) : lastFieldBounds;
     valid(c.partyId === null || /^p\d+$/.test(c.partyId));
+    if(c.autoSkillTraining!==undefined&&!autoSkillEnabled(c))delete c.autoSkillTraining;
     valid(Number.isInteger(c.level) && finite(c.level, 1, MAX_BASE_LEVEL) && Number.isInteger(c.jobLevel) && finite(c.jobLevel, 1, JOBS[c.job].jobLevelCap || (c.job === 'novice' ? 10 : 50)));
     valid(coordinate(c, field) && coordinate(c.home, field) && (c.destination === null || coordinate(c.destination, field)));
     valid(c.farmRadius === undefined || HUNT_RADII.includes(c.farmRadius));
