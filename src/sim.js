@@ -1,3 +1,4 @@
+import {fieldLoadoutError} from './field-loadout.js';
 import {trainingError,firstJobTrainingGate,autoSkillPlan,autoSkillEnabled} from './skill-training.js';
 import {canAcquireGear,bagPickupLimitReason,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import { previewAutoGear } from './auto-gear.js';
@@ -1352,7 +1353,7 @@ function applyCommand(s, cmd) {
   if (cmd.type === 'equip') {
     if (selected.length !== 1 || !Object.hasOwn(EQUIPMENT, cmd.item)) return 'Choose one character and an item.';
     const c = selected[0];
-    if (c.mapId) return 'Change equipment at camp.';
+    const blocked=fieldLoadoutError(c,{betweenCasts:true}); if(blocked)return blocked;
     const card = cmd.card ?? null, cardStars = cmd.cardStars ?? 0;
     if (!validCardStars(cardStars) || (!card && cardStars)) return 'Unknown card star rank.';
     if (card !== null && (!Object.hasOwn(CARDS, card) || cmd.item === 'training')) return 'Unknown socketed item.';
@@ -1391,6 +1392,7 @@ function applyCommand(s, cmd) {
     if (selected.length !== 1) return 'Choose one adventurer to manage equipment.';
     const c=selected[0], plan=autoGearPlan(s,c);
     if (plan.error) return plan.error;
+    const blocked=fieldLoadoutError(c,{betweenCasts:true}); if(blocked)return blocked;
     if (typeof cmd.key!=='string'||plan.key!==cmd.key||!plan.changes.length)
       return 'Auto Gear recommendations changed. Review them again. Nothing was equipped.';
     const taken=new Set(plan.changes.map(x=>x.after.uid)), gear={...c.gear};
@@ -1407,7 +1409,7 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'gear-equip' || cmd.type === 'gear-unequip') {
     if (selected.length !== 1) return 'Choose one adventurer to manage equipment.';
-    const c=selected[0]; if(c.mapId) return 'Change equipment at camp.';
+    const c=selected[0]; const blocked=fieldLoadoutError(c,{betweenCasts:true}); if(blocked)return blocked;
     const slot=cmd.slot, wornSlots=characterGearSlots(c.job); if(!Object.hasOwn(wornSlots,slot)) return 'Choose a valid equipment slot.';
     c.gear ||= {}; s.inventory.gearItems ||= [];
     const old=c.gear[slot] || null, wanted=cmd.type==='gear-unequip'?null:cmd.item;
@@ -1479,11 +1481,13 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'build') {
     const c = selected[0];
-    if (selected.length !== 1 || c.mapId || c.status === 'down') return 'Choose one recovered adventurer at camp to change builds.';
+    if (selected.length !== 1) return 'Choose one adventurer to change builds.';
+    const blocked=fieldLoadoutError(c,{betweenCasts:true}); if(blocked)return blocked;
     const build = selectedBuild(c.job, cmd.buildId);
     if (!build || build.id !== cmd.buildId) return 'Choose a build available to this class.';
     if(selectedBuild(c.job,c.buildId)?.id!==build.id)delete c.autoSkillTraining;
-    c.buildId = build.id; c.cooldown = 0;
+    c.buildId = build.id;
+    if (!c.mapId) c.cooldown = 0;
     if(build.skillIds){
       const learned=id=>canLearnSkill(c.job,id)&&learnedRank(c,id)>0;
       const actives=build.skillIds.filter(id=>learned(id)&&isActiveSkill(id)&&!isBuffSkill(id));
@@ -1518,7 +1522,8 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'skill-active') {
     const c = selected[0];
-    if (selected.length !== 1 || c.mapId) return 'Choose one adventurer at camp to set their skill.';
+    if (selected.length !== 1) return 'Choose one adventurer to arrange skills.';
+    const blocked=fieldLoadoutError(c,{betweenCasts:true}); if(blocked)return blocked;
     if (!canLearnSkill(c.job, cmd.skillId) || learnedRank(c, cmd.skillId) <= 0) return 'Learn that skill before setting it active.';
     if (!isActiveSkill(cmd.skillId)) return 'Passive skills are always active and do not use a cast slot.';
     c.activeSkill = cmd.skillId;
@@ -1529,7 +1534,8 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'skill-slot') {
     const c = selected[0];
-    if (selected.length !== 1 || c.mapId) return 'Slots are arranged at camp.';
+    if (selected.length !== 1) return 'Choose one adventurer to arrange skills.';
+    const blocked=fieldLoadoutError(c,{betweenCasts:true}); if(blocked)return blocked;
     const slots = activeSlots(c);
     if (cmd.remove) {
       c.activeSkills = slots.filter(id => id !== cmd.skillId);
@@ -1564,7 +1570,8 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'skill-buff-slot') {
     const c = selected[0];
-    if (selected.length !== 1 || c.mapId) return 'Auto-buff slots are arranged at camp.';
+    if (selected.length !== 1) return 'Choose one adventurer to arrange skills.';
+    const blocked=fieldLoadoutError(c,{betweenCasts:true}); if(blocked)return blocked;
     const buffs = autoBuffSlots(c);
     if (cmd.remove) {
       c.autoBuffs = buffs.filter(id => id !== cmd.skillId);
@@ -1598,7 +1605,8 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'skill-buff-reorder') {
     const c = selected[0];
-    if (selected.length !== 1 || c.mapId) return 'Arrange auto-buff priority at camp.';
+    if (selected.length !== 1) return 'Choose one adventurer to arrange skills.';
+    const blocked=fieldLoadoutError(c,{betweenCasts:true}); if(blocked)return blocked;
     const buffs = autoBuffSlots(c);
     const index = buffs.indexOf(cmd.skillId);
     const nextIndex = index + (cmd.delta < 0 ? -1 : 1);
@@ -1611,7 +1619,8 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'skill-buff-preset') {
     const c = selected[0];
-    if (selected.length !== 1 || c.mapId) return 'Configure auto-buffs at camp.';
+    if (selected.length !== 1) return 'Choose one adventurer to arrange skills.';
+    const blocked=fieldLoadoutError(c,{betweenCasts:true}); if(blocked)return blocked;
     if (Array.isArray(cmd.buffs)) {
       c.autoBuffs = [...new Set(cmd.buffs)]
         .filter(id => isBuffSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0)
@@ -1634,7 +1643,8 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'skill-reorder') {
     const c = selected[0];
-    if (selected.length !== 1 || c.mapId) return 'Arrange combo priority at camp.';
+    if (selected.length !== 1) return 'Choose one adventurer to arrange skills.';
+    const blocked=fieldLoadoutError(c,{betweenCasts:true}); if(blocked)return blocked;
     const slots = activeSlots(c);
     const index = slots.indexOf(cmd.skillId);
     const nextIndex = index + (cmd.delta < 0 ? -1 : 1);
@@ -1649,7 +1659,8 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'skill-preset') {
     const c = selected[0];
-    if (selected.length !== 1 || c.mapId) return 'Load combo presets at camp.';
+    if (selected.length !== 1) return 'Choose one adventurer to arrange skills.';
+    const blocked=fieldLoadoutError(c,{betweenCasts:true}); if(blocked)return blocked;
     if (Array.isArray(cmd.skills)) {
       const explicit = [...new Set(cmd.skills)]
         .filter(id => isActiveSkill(id) && canLearnSkill(c.job, id) && learnedRank(c, id) > 0)
@@ -1679,7 +1690,8 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'attune') {
     const c = selected[0];
-    if (selected.length !== 1 || c.mapId || !(Object.hasOwn(ELEMENTS,cmd.element) && Object.hasOwn(ELEMENTS[cmd.element],combatJob(c.job)) || cmd.element === 'support' && roleOf(c) === 'support')) return 'Choose one caster and prepare an element at camp.';
+    if (selected.length !== 1 || !(Object.hasOwn(ELEMENTS,cmd.element) && Object.hasOwn(ELEMENTS[cmd.element],combatJob(c.job)) || cmd.element === 'support' && roleOf(c) === 'support')) return 'Choose one caster and a valid element.';
+    const blocked=fieldLoadoutError(c,{betweenCasts:true}); if(blocked)return blocked;
     if (cmd.element === 'support') delete c.element;
     else c.element = cmd.element;
     log(s,c.name + ' prepared ' + stats(c).skill + '.'); return null;
@@ -1718,6 +1730,14 @@ function applyCommand(s, cmd) {
   if (cmd.type === 'tactic') {
     if (!Object.hasOwn(TACTICS, cmd.tactic)) return 'Unknown tactic.';
     selected.forEach(c => { const {spPotionAt}=effectiveTactics(c); c.tactic = cmd.tactic; c.tactics = { ...TACTIC_PRESETS[cmd.tactic], spPotionAt }; }); return null;
+  }
+  if (cmd.type === 'field-potion-settings') {
+    const c = selected[0];
+    if (selected.length !== 1 || !c.mapId || c.mapId !== cmd.mapId || c.hp <= 0 || c.status === 'down') return 'Choose one adventurer on the current field.';
+    const {hp,sp} = cmd;
+    if (![hp,sp].every(value=>Number.isFinite(value)&&value>=0&&value<=.95)) return 'Potion thresholds must be between 0% and 95%.';
+    c.tactics = {...effectiveTactics(c), potionAt:hp, spPotionAt:sp};
+    return null;
   }
   if (cmd.type === 'tactic-config') {
     const key = cmd.key, value = cmd.value;
@@ -1782,7 +1802,7 @@ function applyCommand(s, cmd) {
       const entry = c.techniques?.slots[cmd.slot - 1];
       return entry && useTechnique(s,c,livingTarget(s,c),entry.id,true) ? null : 'Skill needs SP, a ready cooldown and a valid target.';
     }
-    if (c.mapId || c.status === 'down') return 'Manage skill training at camp.';
+    const blocked=fieldLoadoutError(c,{betweenCasts:true}); if(blocked)return blocked;
     if (!fieldSkillAvailable(c.job,cmd.skillId) && !canLearnSkill(c.job, cmd.skillId) && cmd.skillId !== null) return 'This class cannot use that skill.';
     const setup = c.techniques || { ranks:{}, slots:[null,null], timers:{} };
     if (cmd.type === 'technique-train') {

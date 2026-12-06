@@ -2850,3 +2850,14 @@ body.maps-collapsed .sidebar {
   border-color: var(--warning);
   color: var(--warning);
 }
+
+/* Compact field orders: preserve existing Quick Skill and party controls. */
+#orders-supplies { min-width: 0; }
+.orders-supply-panel form { display: grid; gap: 10px; }
+.orders-supply-panel form > p { margin: 0; }
+.orders-supply-thresholds { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.orders-supply-actions { display: flex; justify-content: flex-end; gap: 8px; }
+@media (max-width: 520px) {
+  .orders-supply-thresholds { grid-template-columns: minmax(0,1fr); }
+  #field-hotbar button { min-width: 0; padding-inline: 5px; }
+}
