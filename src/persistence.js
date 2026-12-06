@@ -1,3 +1,4 @@
+import {sanitizedMaterialAutoSale} from './material-auto-sell.js';
 import {sanitizedAutoSale} from './trade-in.js';
 import {validateCardAlbum, syncCardAlbum} from './card-album.js';
 import {MAX_CARD_STARS, validCardStars} from './card-stars.js';
@@ -488,6 +489,10 @@ export function validateState(s) {
     const rule=sanitizedAutoSale(s.inventory.autoSale);
     // An invalid optional rule disables automation rather than invalidating a save.
     if (rule) s.inventory.autoSale=rule; else delete s.inventory.autoSale;
+  }
+  if (s.inventory.materialAutoSale!==undefined) {
+    const rule=sanitizedMaterialAutoSale(s.inventory.materialAutoSale);
+    if (rule) s.inventory.materialAutoSale=rule; else delete s.inventory.materialAutoSale;
   }
   const hadGearInstances=s.inventory.gearItems!==undefined;
   if(hadGearInstances)valid(Array.isArray(s.inventory.gearItems));

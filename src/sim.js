@@ -1,4 +1,5 @@
 import { previewAutoGear } from './auto-gear.js';
+import { receiveFieldMaterial, sanitizedMaterialAutoSale } from './material-auto-sell.js';
 import { equippedGearIds, gearSaleLocked, quoteBulkGearSale, quoteAutoSaleDrop, sanitizedAutoSale, MAX_TRADE_BALANCE } from './trade-in.js';
 import {cleanEnum,ordinaryCardProfile,ownNormalCard,normalAttackFactor,normalIncomingFactor,normalSkillCastFactor,normalCritByRace,nativeCardStatus,normalKillSp,normalHealItemFactor,cardSkillId} from './ordinary-card-effects.js';
 import {MONSTER_CARD_TRAITS} from './card-monster-traits.js';
@@ -1095,6 +1096,13 @@ function applyCommand(s, cmd) {
     if (!item || typeof cmd.locked !== 'boolean') return 'Choose an unworn item in your bag.';
     if (cmd.locked) item.saleLocked = true;
     else delete item.saleLocked;
+    return null;
+  }
+  if (cmd.type === 'material-auto-sell') {
+    if (cmd.rule===null) { delete s.inventory.materialAutoSale; return null; }
+    const rule=sanitizedMaterialAutoSale(cmd.rule);
+    if(!rule) return 'Material rules or prices changed. Review them again. Nothing was sold.';
+    s.inventory.materialAutoSale=rule;
     return null;
   }
   if (cmd.type === 'gear-auto-sell') {
@@ -2208,7 +2216,8 @@ function kill(s, m, killer) {
     c.kills++; c.earned += zenyEarned / recipients.length;
   }
   s.inventory.zeny += zenyEarned;
-  s.inventory.materials[def.material] = (s.inventory.materials[def.material] || 0) + (killer.assignment === 'materials' ? 2 : 1);
+  receiveFieldMaterial(s,def.material,killer.assignment === 'materials' ? 2 : 1,
+    !m.isElite&&!m.isMiniBoss&&!m.isFieldMvp&&!def.mvp&&!mapDef.boss);
   if (m.isMiniBoss && !MAPS[m.mapId].boss) {
     s.inventory.minibossTokens ||= {};
     s.inventory.minibossTokens[m.mapId] = (s.inventory.minibossTokens[m.mapId] || 0) + 1;
