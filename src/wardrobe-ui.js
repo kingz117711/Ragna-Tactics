@@ -10,12 +10,14 @@ const HAIR_COLOURS=Object.assign(
 );
 export function wardrobeMarkup(characters) {
  return '<div id="camp-wardrobe" class="camp-wardrobe"><p class="wardrobe-intro">Try a new look on any adventurer. Living adventurers can change looks while deployed. All looks are free and never change combat stats.</p>'+
-  '<div class="wardrobe-layout"><div class="wardrobe-stage"><strong data-look-name></strong>'+
+  '<div class="wardrobe-layout"><section class="wardrobe-stage" aria-label="Character preview">'+
   '<canvas width="320" height="290" aria-label="Live character appearance preview" role="img"></canvas>'+
+  '<div class="wardrobe-stage-controls"><strong data-look-name></strong>'+
+  '<label class="wardrobe-character">Adventurer<select data-look-character>'+opts(characters.map(c=>c.id),id=>characters.find(c=>c.id===id).name)+'</select></label>'+
   '<div class="wardrobe-camera"><button type="button" data-turn="-1" aria-label="Turn character left">&lsaquo;</button>'+
   '<select data-pose aria-label="Preview pose"><option value="idle">Stand</option><option value="walk">Walk</option><option value="attack">Attack</option></select>'+
-  '<button type="button" data-turn="1" aria-label="Turn character right">&rsaquo;</button></div></div>'+
-  '<div class="wardrobe-options"><label>Adventurer<select data-look-character>'+opts(characters.map(c=>c.id),id=>characters.find(c=>c.id===id).name)+'</select></label>'+
+  '<button type="button" data-turn="1" aria-label="Turn character right">&rsaquo;</button></div></div></section>'+
+  '<section class="wardrobe-options" aria-label="Wardrobe swatches" tabindex="0">'+
   '<fieldset data-look-fields><legend>Hair</legend>'+
   '<div class="wardrobe-picker-label">Hairstyle <output data-picker-style-name></output></div><select hidden data-hair-style></select><div class="wardrobe-grid" data-style-grid></div>'+
   '<div class="wardrobe-picker-label">Hair dye <output data-picker-dye-name></output></div><select hidden data-hair-dye></select><div class="wardrobe-grid" data-dye-grid></div>'+
@@ -25,8 +27,9 @@ export function wardrobeMarkup(characters) {
   '<div class="wardrobe-slot-tabs" role="group" aria-label="Accessory slot">'+Object.keys(FREE_ACCESSORIES).map(slot=>'<button type="button" data-wardrobe-slot="'+slot+'" aria-pressed="'+(slot==='Head')+'">'+slot+'</button>').join('')+'</div>'+
   Object.entries(FREE_ACCESSORIES).map(([slot,items])=>'<select hidden data-look-piece="'+slot+'" aria-label="'+slot+' accessory">'+opts(['none',...Object.keys(items)],key=>items[key]??'None')+'</select>').join('')+
   '<div class="wardrobe-picker-label"><output data-picker-piece-name></output></div><div class="wardrobe-grid" data-piece-grid></div>'+
-  '</fieldset><p data-look-status class="wardrobe-note" role="status"></p><button type="button" data-look-retry hidden>Retry preview</button>'+
-  '<div class="wardrobe-actions"><button type="button" data-look-reset>Reset preview</button><button type="button" class="primary" data-look-apply>Apply look</button></div></div></div></div>';
+  '</fieldset></section></div><footer class="wardrobe-footer">'+
+  '<div class="wardrobe-feedback"><p data-look-status class="wardrobe-note" role="status"></p><button type="button" data-look-retry hidden>Retry preview</button></div>'+
+  '<div class="wardrobe-actions"><button type="button" data-look-reset>Reset preview</button><button type="button" data-look-cancel>Cancel</button><button type="button" class="primary" data-look-apply>Apply look</button></div></footer></div>';
 }
 export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobName,onApply}) {
  if(!root)return;
@@ -152,6 +155,7 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
   for(const select of pieces)select.value='none';
   initDyes();syncPicker();void load();
  };
+ get('[data-look-cancel]').onclick=()=>root.closest('dialog')?.querySelector('#modal-close')?.click();
  apply.onclick=()=>{
   if(!readyToApply())return;
   if(onApply(c.id,look()))status.textContent='Look saved for '+c.name+'.';
