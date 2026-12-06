@@ -1,3 +1,4 @@
+import {canAcquireGear,bagPauseReason,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import { previewAutoGear } from './auto-gear.js';
 import { receiveFieldMaterial, sanitizedMaterialAutoSale } from './material-auto-sell.js';
 import { equippedGearIds, gearSaleLocked, quoteBulkGearSale, quoteAutoSaleDrop, sanitizedAutoSale, MAX_TRADE_BALANCE } from './trade-in.js';
@@ -866,6 +867,7 @@ export function forgePrice(s, item) {
   return Math.ceil(FORGE[item].zeny * (s.characters.some(c => combatJob(c.job) === 'blacksmith' && !c.mapId && c.hp > 0) ? 0.5 : 1));
 }
 function applyCommand(s, cmd) {
+  if ((cmd.type==='skill'||cmd.type==='manual-skill')&&bagPauseReason(s))return BAG_CAPACITY_MESSAGE;
   if (cmd.type === 'card-upgrade') {
     const {card, stars} = cmd;
     if (!Object.hasOwn(CARDS,card)) return 'Choose a card to upgrade.';
@@ -1157,6 +1159,7 @@ function applyCommand(s, cmd) {
     const buyer = cmd.id ? s.characters.find(c => c.id === cmd.id)
       : s.characters.find(c => !c.mapId && canEquipGear(c.job, cmd.item, c.level));
     if (!buyer || buyer.mapId || !canEquipGear(buyer.job, cmd.item, buyer.level)) return 'None of your adventurers can equip that yet.';
+    if (!bagAllowsGear(s,1)) return BAG_CAPACITY_MESSAGE;
     s.inventory.zeny -= price;
     const instance = addGearToBag(s, cmd.item);
     log(s, `Bought ${item.name} for ${price} Zeny.`);
@@ -1233,6 +1236,7 @@ function applyCommand(s, cmd) {
     if (c.jobLevel < requirement.jobLevel) return 'Reach Job Lv. ' + requirement.jobLevel + ' first.';
     if (c.level < requirement.baseLevel) return 'Reach Base Lv. ' + requirement.baseLevel + ' first.';
     const starter = c.job === 'novice' && FIRST_JOB_KIT[cmd.job];
+    if (starter&&!bagAllowsGear(s,1)) return BAG_CAPACITY_MESSAGE;
     const previousVitals = c.mapId ? stats(c) : null;
     c.job = cmd.job; c.jobLevel = 1; c.jobExp = 0; c.buildId = defaultBuild(cmd.job);
     // Skills keep their ranks across a promotion as long as the job line still
@@ -2163,6 +2167,8 @@ function awardProgressionLoot(s,m,rank,first=false) {
     compatible:id=>s.characters.some(c=>canEquipGear(c.job,id))});
   if(id&&addGearToBag(s,id))log(s,`${monsterLabel(m)} dropped ${GEAR_ITEMS[id].name} (progression gear).`);
 }
+const bagAllowsGear=(s,exactCount)=>canAcquireGear(s,{version:VERSION,areaMobDefaults,...(exactCount?{maxNewGear:exactCount,exact:true}:{})});
+export const refreshBagCapacity=s=>canAcquireGear(s,{version:VERSION,areaMobDefaults,exact:true});
 function kill(s, m, killer) {
   if (m.rewarded) return;
   // A field MVP never pays ordinary farming drops or legacy boss rewards.
@@ -2378,6 +2384,7 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
     effect(s, m.mapId, m.x, m.y, 'Shielded', 'danger');
     return false;
   }
+  if (bagPauseReason(s)||(dealt>=m.hp&&!bagAllowsGear(s))) return false;
   recordContribution(m, c);
   m.hp -= dealt; effect(s, m.mapId, m.x, m.y, String(dealt), kind,null,{attackAudioActorId:c.id,...(skillCrit?{skillCrit:true}:{})});
   if (m.hp <= 0) {
@@ -3675,8 +3682,10 @@ function tickMonster(s, map, m, dt) {
     activeStatus.remaining -= dt;
     if (['poison', 'bleeding', 'burning'].includes(key) && activeStatus.potency > 0) {
       const contributor = s.characters.find(c => c.id === activeStatus.sourceId);
+      const loss=activeStatus.potency*PLAYER_DAMAGE_SCALE*dt;
+      if (bagPauseReason(s)||(loss>=m.hp&&!bagAllowsGear(s))) {activeStatus.remaining+=dt;return;}
       if (contributor) recordContribution(m, contributor);
-      m.hp -= activeStatus.potency * PLAYER_DAMAGE_SCALE * dt;
+      m.hp -= loss;
       if (m.hp <= 0) { const source = s.characters.find(c => c.id === activeStatus.sourceId) || s.characters[0]; kill(s, m, source); return; }
     }
     if (['stun', 'freeze', 'stone'].includes(key) && activeStatus.remaining > 0) hardControlled = true;
@@ -3788,7 +3797,7 @@ function tickMonster(s, map, m, dt) {
       if(target.hp>0 && m.hp>0 && fieldMvpAllows(m,target)){
         if(dst.cardPlaystyles.orcLordBoss&&!profile.ranged){
           const reflected=Math.floor(hit*.2*dst.cardPlaystyles.orcLordBoss);
-          if(reflected>0){recordContribution(m,target);m.hp-=reflected;effect(s,m.mapId,m.x,m.y,String(reflected),'skill-hit');if(m.hp<=0)kill(s,m,target);}
+          if(reflected>0&&!bagPauseReason(s)&&(reflected<m.hp||bagAllowsGear(s))){recordContribution(m,target);m.hp-=reflected;effect(s,m.mapId,m.x,m.y,String(reflected),'skill-hit');if(m.hp<=0)kill(s,m,target);}
         }
         if(m.hp>0&&dst.cardPlaystyles.darkLord&&!onCooldown(target,CARD_PROC_TIMER)&&random(s)<.1*dst.cardPlaystyles.darkLord){
           startCooldown(target,CARD_PROC_TIMER,8);
@@ -4243,6 +4252,23 @@ function suspendBossExpeditions(s) {
   for (const [id, map] of Object.entries(MAPS)) if (map.boss) suspendDedicatedBoss(s, id);
 }
 export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, effects = true, idleMaps = null } = {}) {
+  if (bagPauseReason(s)) {
+    // Keep camp recovery and an explicit retreat usable; no enemies or farm
+    // actions tick while paused. Away simulation stops instead of granting loot.
+    if (!offline&&!activeTabCatchup) {
+      s.time+=dt;
+      if(effects) { for(const e of s.effects)e.life-=dt;s.effects=s.effects.filter(e=>e.life>0); }
+      for(const c of s.characters) {
+        if (!c.mapId) tickCharacter(s,c,dt);
+        else if(c.hp>0&&c.order==='retreat'){
+          if(c.cast?.kind!=='retreat')beginRetreat(s,c);
+          c.cast.remaining=Math.max(0,c.cast.remaining-dt);
+          if(c.cast.remaining<=1e-6)returnToCamp(s,c);
+        }
+      }
+    }
+    return;
+  }
   syncCardAlbum(s);
   const suspendCombat = offline || activeTabCatchup;
   prepareFieldMvpRollout(s, suspendCombat);
@@ -4252,9 +4278,11 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
   s.time += dt;
   if (effects) { for (const e of s.effects) e.life -= dt; s.effects = s.effects.filter(e => e.life > 0); } else s.effects = [];
   ensureLeaders(s);
-  for (const c of s.characters) tickCharacter(s, c, dt);
+  for (const c of s.characters) { if(bagPauseReason(s)) return; tickCharacter(s,c,dt); }
   spacePartyMembers(s.characters, dt);
+  if(bagPauseReason(s))return;
   tickAlchemicalFields(s,suspendCombat);
+  if(bagPauseReason(s))return;
   stepRangerTraps(s,trap=>{
     const owner=s.characters.find(c=>c.id===trap.owner&&c.mapId===trap.mapId&&c.hp>0&&c.job==='ranger');
     if(!owner||trap.expires<=s.time)return false;
@@ -4268,13 +4296,14 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
     return false;
   });
   for (const map of Object.values(s.maps)) {
+    if(bagPauseReason(s))return;
     if (idleMaps?.has(map.id) || (suspendCombat && MAPS[map.id].boss)) continue;
     // Continue respawns and combat off camera. Empty fields roam without
     // combat RNG; stagger their work over the fixed-step second.
     const occupied=s.characters.some(c=>c.mapId===map.id);
     for (const m of map.monsters) {
       if ((suspendCombat && m.isFieldMvp) || revived?.has(m)) continue;
-      if (occupied || m.hp<=0 || m.targetId || m.attackFlash || m.threatLock || Object.keys(m.statuses || {}).length) tickMonster(s,map,m,dt);
+      if (occupied || m.hp<=0 || m.targetId || m.attackFlash || m.threatLock || Object.keys(m.statuses || {}).length) { tickMonster(s,map,m,dt);if(bagPauseReason(s))return; }
       // New area crowds stay near their spawn sites on unoccupied maps.
       // Deployed adventurers, not the camera, activate their roaming.
       else if (!m.areaMob && !offline && Math.floor((s.time + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7) > Math.floor((s.time - dt + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7)) wanderMonster(s, m, MONSTERS[m.kind], 1);
@@ -4294,7 +4323,10 @@ export function advance(s, seconds, options) {
     options = { ...options, idleMaps };
   }
   let remaining = seconds;
-  while (remaining > 1e-8) { const dt = Math.min(STEP, remaining); tick(s, dt, options); remaining -= dt; }
+  while (remaining > 1e-8) {
+    if((options?.offline||options?.activeTabCatchup)&&bagPauseReason(s))break;
+    const dt=Math.min(STEP,remaining);tick(s,dt,options);remaining-=dt;
+  }
   return s;
 }
 export function settleOffline(s, elapsedSeconds) {
@@ -4306,8 +4338,10 @@ export function settleOffline(s, elapsedSeconds) {
   // boss fight before characters, threats or telegraphs can tick.
   prepareFieldMvps(s, true);
   suspendBossExpeditions(s);
+  const started=s.time;
   if (seconds > 0) advance(s, seconds, { offline: true, effects: false });
-  const report = { seconds, capped: elapsedSeconds > OFFLINE_CAP, zeny: s.inventory.zeny - before.zeny,
+  const bagPaused=bagPauseReason(s);
+  const report = { seconds:bagPaused?Math.min(seconds,s.time-started):seconds, ...(bagPaused?{bagPaused}:{}), capped: elapsedSeconds > OFFLINE_CAP, zeny: s.inventory.zeny - before.zeny,
     kills: (s.milestones.enemiesDefeated ?? 0) - before.kills,
     loot: [...Object.entries(s.inventory.cards).map(([id, count]) => ({ name: CARDS[id].name, count: count - (before.cards[id] || 0) })), ...Object.entries(s.inventory.materials).map(([name, count]) => ({ name, count: count - (before.materials[name] || 0) })),
       ...Object.entries(s.inventory.equipment).map(([id, count]) => ({ name: EQUIPMENT[id].name, count: count - before.equipment[id] }))]

@@ -1,3 +1,4 @@
+import {encodeSaveEnvelope} from './save-envelope.js';
 import {sanitizedMaterialAutoSale} from './material-auto-sell.js';
 import {sanitizedAutoSale} from './trade-in.js';
 import {validateCardAlbum, syncCardAlbum} from './card-album.js';
@@ -763,17 +764,6 @@ export function validateState(s) {
   ensureAreaDensity(s);
   return s;
 }
-// The additional area mobs would nearly double the checkpoint. Keep their
-// order and IDs, storing only state which differs from their spawn defaults.
-function packAreaMob(mob){
-  if(mob.areaMob!==true)return mob;
-  const defaults=areaMobDefaults(mob.mapId,mob.huntPackSlot,mob.id);
-  if(!defaults)return mob;
-  const delta=Object.fromEntries(Object.entries(mob).filter(([k,v])=>
-    v!==defaults[k] && (typeof v!=='object'||JSON.stringify(v)!==JSON.stringify(defaults[k]))));
-  const id=Number(mob.id.slice(1));
-  return Object.keys(delta).length?[id,mob.huntPackSlot,delta]:[id,mob.huntPackSlot];
-}
 function unpackAreaMob(row,mapId,revision,regularRevision,combatNumberRevision){
   if(!Array.isArray(row))return row;
   const [id,slot,delta]=row;
@@ -794,9 +784,7 @@ function unpackAreaMob(row,mapId,revision,regularRevision,combatNumberRevision){
   return mob;
 }
 export function encodeSave(state, now = Date.now()) {
-  const maps=Object.fromEntries(Object.entries(state.maps).map(([id,m])=>
-    [id,{...m,monsters:m.monsters.map(packAreaMob)}]));
-  return JSON.stringify({ format: 'ragna-tactics', version: VERSION, savedAt: now, state: { ...state, maps, effects: [] } });
+  return encodeSaveEnvelope(state,now,VERSION,areaMobDefaults);
 }
 export const MAX_SAVE_CHARACTERS = 2_000_000;
 export const isSaveStorageQuotaError = error => error?.name === 'QuotaExceededError' || error?.name === 'NS_ERROR_DOM_QUOTA_REACHED';
