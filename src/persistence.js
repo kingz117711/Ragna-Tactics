@@ -1,3 +1,4 @@
+import {sanitizedAutoSale} from './trade-in.js';
 import {validateCardAlbum, syncCardAlbum} from './card-album.js';
 import {MAX_CARD_STARS, validCardStars} from './card-stars.js';
 import {characterGearSlots,dualDaggersEquipped,OFFHAND_DAGGER_SLOT} from './data.js';
@@ -483,6 +484,11 @@ export function validateState(s) {
   if(s.inventory.gear===undefined)s.inventory.gear={};
   valid(s.inventory.gear&&typeof s.inventory.gear==='object'&&!Array.isArray(s.inventory.gear));
   for(const [id,count] of Object.entries(s.inventory.gear))valid(own(GEAR_ITEMS,id)&&Number.isSafeInteger(count)&&finite(count,0,10000));
+  if (s.inventory.autoSale!==undefined) {
+    const rule=sanitizedAutoSale(s.inventory.autoSale);
+    // An invalid optional rule disables automation rather than invalidating a save.
+    if (rule) s.inventory.autoSale=rule; else delete s.inventory.autoSale;
+  }
   const hadGearInstances=s.inventory.gearItems!==undefined;
   if(hadGearInstances)valid(Array.isArray(s.inventory.gearItems));
   if(!hadGearInstances){

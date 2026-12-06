@@ -1,5 +1,5 @@
 import { previewAutoGear } from './auto-gear.js';
-import { equippedGearIds, gearSaleLocked, quoteBulkGearSale, MAX_TRADE_BALANCE } from './trade-in.js';
+import { equippedGearIds, gearSaleLocked, quoteBulkGearSale, quoteAutoSaleDrop, sanitizedAutoSale, MAX_TRADE_BALANCE } from './trade-in.js';
 import {cleanEnum,ordinaryCardProfile,ownNormalCard,normalAttackFactor,normalIncomingFactor,normalSkillCastFactor,normalCritByRace,nativeCardStatus,normalKillSp,normalHealItemFactor,cardSkillId} from './ordinary-card-effects.js';
 import {MONSTER_CARD_TRAITS} from './card-monster-traits.js';
 import {cardBattleEffects,cardPhysicalEvasionFactor,cardSpCost,mvpGroundFactor} from './card-playstyles.js';
@@ -405,6 +405,18 @@ function returnInvalidOffhand(s,c) {
   s.inventory.gearItems.push(typeof offhand==='string'?makeGearInstance(s,offhand):offhand);
   log(s,`${c.name} returned the off-hand dagger to the bag.`);
   return true;
+}
+// Only the standard roll from a regular field monster can enter this route.
+export function receiveRegularFieldGear(s,itemId,affixes) {
+  if (!s.inventory.autoSale) return {item:addGearToBag(s,itemId,affixes),zeny:0};
+  if (!Object.hasOwn(GEAR_ITEMS,itemId)) return {item:null,zeny:0};
+  const item=makeGearInstance(s,itemId,affixes);
+  s.inventory.gearItems ??= [];
+  const zeny=quoteAutoSaleDrop(s,item,sellPrice);
+  if (zeny) s.inventory.zeny+=zeny;
+  else {s.inventory.gearItems.push(item);refreshGearCounts(s);}
+  discoverRecords(s,{item:itemId});
+  return {item,zeny};
 }
 export function addGearToBag(s,itemId,affixes=[]) {
   if(!Object.hasOwn(GEAR_ITEMS,itemId)) return null;
@@ -1083,6 +1095,14 @@ function applyCommand(s, cmd) {
     if (!item || typeof cmd.locked !== 'boolean') return 'Choose an unworn item in your bag.';
     if (cmd.locked) item.saleLocked = true;
     else delete item.saleLocked;
+    return null;
+  }
+  if (cmd.type === 'gear-auto-sell') {
+    if (cmd.rule===null) { delete s.inventory.autoSale; return null; }
+    const rule=sanitizedAutoSale(cmd.rule);
+    if (!rule||rule.entries.some(([id,price])=>sellPrice(id)!==price))
+      return 'Auto-sell rules or prices changed. Review them again. Nothing was sold.';
+    s.inventory.autoSale=rule;
     return null;
   }
   if (cmd.type === 'gear-sell-bulk') {
@@ -2242,8 +2262,10 @@ function kill(s, m, killer) {
       'mjolnir-dead-pit':['mace','buckler','adventurer_suit','clip']};
     const pool=MAPS[m.mapId].loot||pools[m.mapId]||['knife','cotton_shirt','hood','sandal'];
     const itemId=pool[Math.floor(random(s)*pool.length)],affixes=rollGearAffixes(s,itemId);
-    addGearToBag(s,itemId,affixes);
-    log(s,`${label} dropped ${affixes.map(a=>GEAR_AFFIXES[a.id].name).join(' ')}${affixes.length?' ':''}${GEAR_ITEMS[itemId].name}.`);
+    const regular=!m.isElite&&!m.isMiniBoss&&!m.isFieldMvp&&!def.mvp&&!mapDef.boss&&!firstExpeditionClear;
+    const zeny=regular?receiveRegularFieldGear(s,itemId,affixes).zeny:(addGearToBag(s,itemId,affixes),0);
+    const name=`${affixes.map(a=>GEAR_AFFIXES[a.id].name).join(' ')}${affixes.length?' ':''}${GEAR_ITEMS[itemId].name}`;
+    log(s,zeny?`Auto-sold ${name} from ${label} for ${zeny} Zeny.`:`${label} dropped ${name}.`);
   }
   if ((m.mapId === 'payon' || m.mapId === 'mjolnir-dead-pit') && random(s) < 0.09) {
     const metal=random(s)<0.55?'elunium':random(s)<0.5?'oridecon':'emveretarcon';
