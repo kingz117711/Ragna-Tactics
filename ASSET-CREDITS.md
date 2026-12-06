@@ -251,3 +251,11 @@ the existing pinned native atlases; the default artwork remains intact.
 Cosmetic hairstyle and accessory pack provenance is recorded in
 public/assets/cosmetic-wardrobe/catalog.json and the Wardrobe import scripts.
 No new license or ownership is asserted.
+
+### Fitted costume preview cleanup
+Some previously imported fitted costume frames contain a diagonal `divine-pride.net`
+preview label. The fitted frame cleanup removes only its verified
+low-opacity pixels over clear background and regenerates affected picker tiles.
+Any part composited into other translucent artwork requires a clean donor
+frame; those art pixels were not reconstructed. Source attribution, fitted
+anchors, and animation metadata are unchanged.

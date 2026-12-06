@@ -75,3 +75,24 @@ test('ongoing opt-in at zero points spends on real level gains, persists, and cl
  assert.equal(command(loaded,{type:'promote',ids:[hero.id],job:'knight'}),null);
  assert.equal(autoSkillEnabled(hero),false);
 });
+
+test('Skills filter groups the existing catalogue by owning job and includes shared skills', async () => {
+  const {skillJobFilters, skillRow} = await import('../src/skills-ui.js');
+  const {skillCatalog, SKILLS, JOBS, jobIsSelectable} = await import('../src/data.js');
+  const knights = skillJobFilters('runeKnight', 'knight');
+  assert.deepEqual(knights.options.map(o => o.id), ['all','novice','swordsman','knight','lordKnight','runeKnight']);
+  assert.ok(knights.active.rows.length > 0);
+  assert.ok(knights.active.rows.every(([, d]) => d.job === 'knight'));
+  assert.equal(skillJobFilters('mage','knight').active.id,'all');
+  const shared = Object.values(SKILLS).find(d => d.sharedJobs.includes('wanderer'));
+  assert.ok(shared);
+  assert.ok(skillJobFilters('wanderer','wanderer').active.rows.some(([id]) => id === shared.id));
+  for (const job of Object.keys(JOBS).filter(jobIsSelectable)) {
+    const {options} = skillJobFilters(job);
+    const ids = new Set(options.slice(1).flatMap(o => o.rows.map(([id]) => id)));
+    assert.deepEqual([...ids].sort(), skillCatalog(job).map(([id]) => id).sort(), job);
+  }
+  const knight = createGame(89).characters[0];
+  knight.job = 'knight';
+  assert.match(skillRow(knight,'basic_skill'), /Lv. 0\/9/);
+});

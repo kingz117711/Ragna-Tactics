@@ -434,7 +434,7 @@ export const CHAT_CHANNELS = ['world', 'whisper', 'guild', 'friends'];
 export const GUILD_LOGO_SLOTS = 12;
 // Expedition quests run in order. Each counts progress from the moment its stage opens.
 export const GUILD_QUESTS = [
-  { id: 'clear-fields', name: 'Clear the fields', text: 'Defeat 100 monsters as one guild.', metric: 'enemiesDefeated', count: 100, reward: 500 },
+  { id: 'clear-fields', name: 'Clear the fields', text: 'Defeat 100 monsters with your adventurers.', metric: 'enemiesDefeated', count: 100, reward: 500 },
   { id: 'keep-word', name: 'Keep your word', text: 'Claim 3 bounty contracts.', metric: 'bountiesClaimed', count: 3, reward: 800 },
   { id: 'sanctuary', name: 'Sanctuary breaker', text: 'Defeat Baphomet.', metric: 'bossKills', count: 1, reward: 1500 },
 ];
@@ -464,7 +464,7 @@ export function ensureRecords(s) {
   s.chat ||= [];
   s.friends ||= [];
   s.bounties ||= [];
-  if (!s.guild) s.guild = { name: 'Ragna Guild', logo: null, questStage: 0, questBase: 0 };
+  if (!s.guild) s.guild = { name: 'Adventurer Roster', logo: null, questStage: 0, questBase: 0 };
   s.guild.questBase ??= guildMetric(s, GUILD_QUESTS[Math.min(s.guild.questStage, GUILD_QUESTS.length - 1)].metric);
   return s;
 }
@@ -858,11 +858,11 @@ export function advanceExpeditionGoals(s) {
     goals.expeditionStep = step;
     const notices = [
       'Both starting Novices are deployed. Keep hunting until one reaches Job Lv. 10.',
-      'Both Novices are ready to choose first jobs. Return to camp to advance.',
+      'Both Novices are ready to choose first jobs. Advance from the Job Path tab.',
       'Both first jobs are chosen. Form a party and check supplies before the boss.',
       `Your party is prepared. Baphomet awaits in ${MAPS.arena.name}.`,
       'Baphomet is defeated. Your roster can recruit a third Novice.',
-      'A third Novice joined the guild. The expedition goals are complete.',
+      'A third Novice joined your roster. The expedition goals are complete.',
     ];
     for (let i = previous; i < step; i++) log(s, notices[i]);
   }
@@ -1051,7 +1051,7 @@ function applyCommand(s, cmd) {
     ensureRecords(s);
     const quest = GUILD_QUESTS[s.guild.questStage];
     if (!quest) return 'Every expedition quest is complete.';
-    if (guildMetric(s, quest.metric) - s.guild.questBase < quest.count) return 'The guild quest is not complete yet.';
+    if (guildMetric(s, quest.metric) - s.guild.questBase < quest.count) return 'The expedition quest is not complete yet.';
     s.inventory.zeny += quest.reward;
     s.guild.questStage++;
     s.guild.questBase = s.guild.questStage < GUILD_QUESTS.length ? guildMetric(s, GUILD_QUESTS[s.guild.questStage].metric) : 0;
@@ -1750,7 +1750,7 @@ function applyCommand(s, cmd) {
     if (!Number.isInteger(cmd.quantity) || cmd.quantity < 1 || cmd.quantity > 100) return 'Choose 1 to 100 Blue Potions.';
     const cost = cmd.quantity * BLUE_POTION_PRICE;
     if (s.inventory.zeny < cost) return 'Not enough Zeny for Blue Potions.';
-    if ((s.inventory.items.blue_potion || 0) + cmd.quantity > 10000) return 'The guild bag is full.';
+    if ((s.inventory.items.blue_potion || 0) + cmd.quantity > 10000) return 'The personal bag is full.';
     s.inventory.zeny -= cost; s.inventory.items.blue_potion = (s.inventory.items.blue_potion || 0) + cmd.quantity;
     log(s, `Bought ${cmd.quantity} Blue Potions for ${cost} Zeny.`); return null;
   }

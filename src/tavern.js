@@ -1,5 +1,5 @@
 import {JOBS} from './data.js';
-import {supportsHairVariant, hairAppearance, accessoryAppearance} from './wardrobe.js';
+import {supportsHairVariant, hairAppearance, accessoryAppearance, FREE_ACCESSORIES} from './wardrobe.js';
 import {outfitDye} from './outfit-dyes.js';
 
 const CHANNEL = 'ragna-tavern-roster-v1';
@@ -7,6 +7,13 @@ const CHANNEL = 'ragna-tavern-roster-v1';
 const seatedHairJobs=new Set(['novice','swordsman','mage','archer','acolyte','merchant','thief',
   'knight','priest','wizard','blacksmith','hunter','assassin']);
 const seatedBackAccessories=new Set(["sorcererCape","himmelmezSword","fourSoulDualSwords","twinEdge","samuraiTwinSword","dragonWing","wingsOfUriel","blueMoonLoliRuri","himmelmezSpear","bookOfSkulls","archangelMovingWings"]);
+function tavernAccessoryFits(job,slot,id) {
+  return seatedHairJobs.has(job) && id!=='blackThunder' && (slot!=='Back'||seatedBackAccessories.has(id));
+}
+export function unfittedTavernAccessories(job,appearance) {
+  return Object.entries(accessoryAppearance(appearance)).filter(([slot,id])=>!tavernAccessoryFits(job,slot,id))
+    .map(([slot,id])=>FREE_ACCESSORIES[slot][id]);
+}
 export function tavernRoster(characters,guestId=(_,i)=>'guest-'+(i+1)) {
   return (Array.isArray(characters) ? characters : []).slice(0, 64).map((record,i) => {
     const native=JOBS[record?.job]?.native, sex=record?.sex === 'f' ? 'f' : 'm';
@@ -14,9 +21,8 @@ export function tavernRoster(characters,guestId=(_,i)=>'guest-'+(i+1)) {
     const hair=hairAppearance(record?.appearance);
     const seatedHair=seatedHairJobs.has(record?.job)&&(hair.hairStyle!==2||hair.hairDye!==0)
       && supportsHairVariant(native,sex,hair.hairStyle,hair.hairDye);
-    const accessories=seatedHairJobs.has(record?.job)
-      ? Object.entries(accessoryAppearance(record?.appearance)).filter(([slot,id])=>slot!=='Back'||seatedBackAccessories.has(id)).map(([,id])=>id)
-      : [];
+    const accessories=Object.entries(accessoryAppearance(record?.appearance))
+      .filter(([slot,id])=>tavernAccessoryFits(record?.job,slot,id)).map(([,id])=>id);
     return {
       id: guestId(record,i),
       name:String(record?.name ?? 'Adventurer').slice(0,64),
@@ -67,9 +73,9 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
   wardrobe.addEventListener('click',()=>{
     if(view.hidden)return;
     const controlled = picker.value && getCharacters()?.find(c=>guestHandles.get(c.id)===picker.value);
-    onWardrobe?.({preferred:controlled?.id});
+    onWardrobe?.({preferred:controlled?.id,tavernLimit:unfittedTavernAccessories});
   });
-  let opener, iframe, timer, rosterTimer, sentRoster, guestOptions='', guestSequence=0;
+  let opener, iframe, timer, rosterTimer, sentRoster, ready=false, guestOptions='', guestSequence=0;
   const guestHandles=new Map();
   function guestId(record,index){
     const key=typeof record?.id==='string'||typeof record?.id==='number'?record.id:'index:'+index;
@@ -77,7 +83,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
     return guestHandles.get(key);
   }
   function syncRoster(){
-    if(!iframe||view.hidden)return;
+    if(!iframe||view.hidden||!ready)return;
     const guests=tavernRoster(getCharacters(),guestId);
     const signature=JSON.stringify(guests);
     if(signature===sentRoster)return;
@@ -96,7 +102,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
   }
   function close({restoreFocus=true}={}){
     if(view.hidden)return;
-    clearTimeout(timer);clearInterval(rosterTimer);rosterTimer=null;sentRoster=null;view.hidden=true;
+    clearTimeout(timer);clearInterval(rosterTimer);rosterTimer=null;sentRoster=null;ready=false;view.hidden=true;
     document.body.classList.remove('tavern-map-open');
     controls.hidden=true;resetPicker();guestOptions='';slot.replaceChildren();iframe=null;guestHandles.clear();guestSequence=0;
     opener?.removeAttribute('aria-current');
@@ -106,7 +112,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
   window.addEventListener('message',ev=>{
     if(view.hidden||!iframe||ev.source!==iframe.contentWindow||ev.origin!=='null'||ev.data?.channel!==CHANNEL)return;
     if(ev.data.type==='ready'){
-      syncRoster();
+      ready=true;syncRoster();
       if(!rosterTimer)rosterTimer=setInterval(syncRoster,500);
     } else if(ev.data.type==='roster-applied'){
       clearTimeout(timer);status.hidden=true;iframe.inert=false;picker.disabled=picker.options.length<2;
@@ -116,6 +122,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
   return {
     get open(){return !view.hidden;},
     close,
+    refreshRoster:syncRoster,
     show(trigger){
       if(!view.hidden)return;
       opener=trigger;
@@ -127,7 +134,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
       iframe.setAttribute('sandbox','allow-scripts');
       iframe.referrerPolicy='no-referrer';
       iframe.inert=true;
-      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=8&costumeBatch=13';
+      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=8&costumeBatch=14';
       view.hidden=false;
       document.body.classList.add('tavern-map-open');
       slot.replaceChildren(iframe);exit.focus({preventScroll:true});
