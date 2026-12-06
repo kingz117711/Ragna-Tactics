@@ -2025,6 +2025,10 @@ function effect(s, mapId, x, y, text, kind = 'hit', fx = null, presentation = nu
   s.effects.push({ id: s.nextId++, mapId, x, y, text, kind, fx, life: 1.1, ...presentation });
   if (s.effects.length > 70) s.effects.shift();
 }
+// Verified cast sounds also attached to skills that can use a different art adapter.
+const INDEPENDENT_CAST_SOUNDS=new Set([
+  'wl_jack_frost','adoramus','wl_crimson_rock','warg_bite','sr_tiger_cannon','sr_knuckle_arrow'
+]);
 // Presentation metadata only: the existing cast event keeps its ID and
 // impact position for effects, consumers and deterministic replay.
 function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at){
@@ -2035,8 +2039,7 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at){
   const presentation={castName:{casterId:c.id,x:c.x,y:c.y,label:title}};
   // Filter only known offensive casts; heals, buffs and unknown cues keep their sound.
   if(['strike','area','ground'].includes(SKILLS[skillId]?.shape))presentation.attackAudioActorId=c.id;
-  // Jack Frost's verified cast sound is independent of its chosen artwork.
-  if(skillId==='wl_jack_frost')presentation.sound=skillId;
+  if(INDEPENDENT_CAST_SOUNDS.has(skillId))presentation.sound=skillId;
   if(skillId==='first_aid')presentation.firstAidFx=true;
   if(cue)Object.assign(presentation,{renewalFxId:skillId,sound:skillId,renewalTarget:{x:visualAt.x,y:visualAt.y},life,life0:life});
   if(!cue&&approvedPronteraFx(skillId))Object.assign(presentation,{

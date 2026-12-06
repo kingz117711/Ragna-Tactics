@@ -45,3 +45,30 @@ test('Jack Frost plays one decoded native clip with its chosen Prontera art stil
   expect(await page.evaluate(()=>window.jackFrostStarts[0])).toBeGreaterThan(0);
   await expect(page.locator('#review-feedback')).toContainText('Playing original sound');
 });
+
+test('new client sounds load and decode once for each exact selected skill',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(()=>{
+    const start=AudioBufferSourceNode.prototype.start;
+    window.nativeCueStarts=[];
+    AudioBufferSourceNode.prototype.start=function(...args){
+      window.nativeCueStarts.push(this.buffer?.duration);
+      return start.apply(this,args);
+    };
+  });
+  const routes=[
+    ['adoramus','Adoramus','ab_adoramus.wav'],['wl_crimson_rock','Crimson Rock','crimson_r.wav'],
+    ['warg_bite','Warg Bite','wug_bite.wav'],['sr_tiger_cannon','Tiger Cannon','sr_tigercannon.wav'],
+    ['sr_knuckle_arrow','Knuckle Arrow','sr_knucklearrow.wav'],
+  ];
+  for(const [id,label,filename] of routes){
+    await page.goto('/src/skill-review.html?preset=renewal&skill='+id);
+    await expect(page.locator('#review-name')).toHaveText(label);
+    const wav=page.waitForResponse(r=>r.url().endsWith('/'+filename)&&r.ok());
+    await page.getByRole('button',{name:'Play sound',exact:true}).click();
+    await wav;
+    await expect.poll(()=>page.evaluate(()=>window.nativeCueStarts.length)).toBe(1);
+    expect(await page.evaluate(()=>window.nativeCueStarts[0])).toBeGreaterThan(0);
+    await expect(page.locator('#review-feedback')).toContainText('Playing original sound');
+  }
+});
