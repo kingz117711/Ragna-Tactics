@@ -7,7 +7,7 @@ import {createGame,command,stats,advance} from '../src/sim.js';
 import {onFloor,planManualRoute,snapToFloor} from '../src/dungeon-navigation.js';
 import {fieldHuntMarkers} from '../src/hunt-zone-markers.js';
 
-const known=['forest','sphinx-hall','pyramid-1f','rachel-sanctuary','forest-bamboo'];
+const known=['forest','sphinx-hall','pyramid-1f','rachel-sanctuary','forest-bamboo','magma-2f'];
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 test('route hints are scoped to known reachable-field catalog entries and carry no reward settings',()=>{
  const atlas=new Set(ATLAS_REGIONS.flatMap(entry=>entry.destinations.map(map=>map.id)));
