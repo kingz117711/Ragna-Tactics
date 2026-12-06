@@ -2027,7 +2027,11 @@ function effect(s, mapId, x, y, text, kind = 'hit', fx = null, presentation = nu
 }
 // Verified cast sounds also attached to skills that can use a different art adapter.
 const INDEPENDENT_CAST_SOUNDS=new Set([
-  'wl_jack_frost','adoramus','wl_crimson_rock','warg_bite','sr_tiger_cannon','sr_knuckle_arrow'
+  'wl_jack_frost','adoramus','wl_crimson_rock','warg_bite','sr_tiger_cannon','sr_knuckle_arrow',
+  'wl_tetra_vortex','rg_banishing_point','rg_cannon_spear','rg_prestige',
+  'rg_overbrand','gc_hallucination_walk','sr_rising_dragon','sr_rampage_blaster',
+  'duple_light','epiclesis','highness_heal','unlimit',
+  'reverberation',
 ]);
 // Presentation metadata only: the existing cast event keeps its ID and
 // impact position for effects, consumers and deterministic replay.
@@ -2038,7 +2042,7 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at){
   const life=cue?Math.max(1.1,cue.seconds+.25):1.1;
   const presentation={castName:{casterId:c.id,x:c.x,y:c.y,label:title}};
   // Filter only known offensive casts; heals, buffs and unknown cues keep their sound.
-  if(['strike','area','ground'].includes(SKILLS[skillId]?.shape))presentation.attackAudioActorId=c.id;
+  if(skillId!=='epiclesis'&&['strike','area','ground'].includes(SKILLS[skillId]?.shape))presentation.attackAudioActorId=c.id;
   if(INDEPENDENT_CAST_SOUNDS.has(skillId))presentation.sound=skillId;
   if(skillId==='first_aid')presentation.firstAidFx=true;
   if(cue)Object.assign(presentation,{renewalFxId:skillId,sound:skillId,renewalTarget:{x:visualAt.x,y:visualAt.y},life,life0:life});

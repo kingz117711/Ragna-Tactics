@@ -72,3 +72,27 @@ test('new client sounds load and decode once for each exact selected skill',asyn
     await expect(page.locator('#review-feedback')).toContainText('Playing original sound');
   }
 });
+
+test('next sourced sounds decode once from their skill gallery entries',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.addInitScript(()=>{
+    const start=AudioBufferSourceNode.prototype.start;
+    window.nativeNextStarts=[];
+    AudioBufferSourceNode.prototype.start=function(...args){
+      window.nativeNextStarts.push(this.buffer?.duration);
+      return start.apply(this,args);
+    };
+  });
+  const {SKILLS}=await import('../../src/data.js');
+  const {default:routes}=await import('../../src/ro-combat-audio-catalog.json',{with:{type:'json'}});
+  const ids=["wl_tetra_vortex","rg_banishing_point","rg_cannon_spear","rg_prestige","rg_overbrand","gc_hallucination_walk","sr_rising_dragon","sr_rampage_blaster","duple_light","epiclesis","highness_heal","unlimit","reverberation"];
+  for(const id of ids){
+    await page.goto('/src/skill-review.html?preset=renewal&skill='+id);
+    await expect(page.locator('#review-name')).toHaveText(SKILLS[id].name);
+    const wav=page.waitForResponse(r=>r.url().endsWith('/'+routes[id].samples[0].file)&&r.ok());
+    await page.getByRole('button',{name:'Play sound',exact:true}).click();
+    await wav;
+    await expect.poll(()=>page.evaluate(()=>window.nativeNextStarts.length)).toBe(1);
+    expect(await page.evaluate(()=>window.nativeNextStarts[0])).toBeGreaterThan(0);
+  }
+});

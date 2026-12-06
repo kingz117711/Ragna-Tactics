@@ -145,3 +145,78 @@ test('five exact client sounds resolve once on actual offensive casts, with no v
     assert.equal(wav.toString('ascii',8,12),'WAVE',file);
   }
 });
+
+test('next client sounds play once on actual completed casts, without replaying support pulses or procs',async()=>{
+  const {command,createGame,manualSkillAim,stats,tick}=await import('../src/sim.js');
+  const {STEP,GEAR_ITEMS}=await import('../src/data.js');
+  const {default:allRoutes}=await import('../src/ro-combat-audio-catalog.json',{with:{type:'json'}});
+  const {createRenewalCombatReplay}=await import('../src/skill-review-renewal-combat.js');
+  const confirmedIds=["wl_tetra_vortex","rg_banishing_point","rg_cannon_spear","rg_prestige","rg_overbrand","gc_hallucination_walk","sr_rising_dragon","sr_rampage_blaster","duple_light","epiclesis","highness_heal","unlimit","reverberation"];
+  const selfSupport=new Set(['duple_light','epiclesis','highness_heal','unlimit','rg_prestige','gc_hallucination_walk','sr_rising_dragon']);
+  const spear=Object.keys(GEAR_ITEMS).find(id=>GEAR_ITEMS[id].kind?.toLowerCase()==='spear'&&GEAR_ITEMS[id].slot==='weapon');
+  for(const id of confirmedIds){
+    const sample=allRoutes[id].samples[0];
+    assert.ok(hasOriginalCombatAudio(id),id);
+    const wav=readFileSync(new URL('../public/assets/ro-combat-audio/'+sample.file,import.meta.url));
+    assert.equal(wav.toString('ascii',0,4),'RIFF',id);
+    assert.equal(wav.toString('ascii',8,12),'WAVE',id);
+    let events,mapId='meadow';
+    if(id==='wl_tetra_vortex'){
+      const replay=createRenewalCombatReplay(id);
+      assert.ok(replay.damage>0,id);
+      events=replay.events;
+    }else{
+      const skill=SKILLS[id], game=createGame(42), [caster,ally]=game.characters;
+      const target=game.maps[mapId].monsters.find(m=>m.kind==='poring'&&!m.isElite);
+      const prep=id==='sr_rampage_blaster'?'sr_rising_dragon':null;
+      Object.assign(caster,{job:skill.job,jobLevel:65,level:130,skills:{[id]:1,...(prep?{[prep]:1}:{})},
+        activeSkills:[],activeSkill:null,attributes:{int:85,dex:75},autoBuffEnabled:false,attackTimer:90});
+      if(['rg_banishing_point','rg_cannon_spear','rg_overbrand'].includes(id))caster.gear.weapon=spear;
+      if(id==='rg_prestige')caster.gear.shield={uid:'test-shield',itemId:'guard',refine:0,affixes:[]};
+      const issue=(type,options={})=>assert.equal(command(game,{type,ids:[caster.id],...options}),null,id);
+      if(id==='highness_heal')assert.equal(command(game,{type:'party',ids:[caster.id,ally.id]}),null);
+      issue('deploy',{mapId});
+      Object.assign(caster,{x:0,y:0,home:{x:0,y:0},order:'hold'});
+      for(const hero of [caster,ally]){
+        hero.tactics={...hero.tactics,autoSkill:false,retreatAt:0,potionAt:0,spPotionAt:0};
+        hero.autoBattle={...hero.autoBattle,enabled:false};
+        hero.autoBuffEnabled=false;hero.attackTimer=90;
+      }
+      if(id==='highness_heal'){ally.x=1;ally.y=0;ally.hp=1;ally.order='hold';}
+      Object.assign(target,{x:1.5,y:0,home:{x:1.5,y:0},hp:80000,timer:85,stopped:85});
+      game.maps[mapId].monsters=[target];
+      const idleMaps=new Set(Object.keys(game.maps).filter(map=>map!==mapId));
+      const advance=()=>tick(game,STEP,{idleMaps});
+      function cast(key){
+        caster.cooldown=0;caster.attackFlash=0;caster.hp=stats(caster).hp;caster.sp=stats(caster).sp;
+        issue('manual-hotbar-slot',{slot:0,skillId:key});
+        const aim=manualSkillAim(caster,key);
+        issue('manual-skill',{mapId,skillId:key,...(aim==='enemy'?{targetId:target.id}:aim==='ground'?{point:{x:0,y:0}}:aim==='ally'?{allyId:ally.id}:{})});
+        for(let i=0;i<120&&caster.cast?.kind==='manual-skill';i++)advance();
+        assert.equal(caster.cast,null,key);
+      }
+      if(prep)cast(prep);
+      game.effects=[];
+      const hp=target.hp;
+      cast(id);
+      if(!selfSupport.has(id))assert.ok(target.hp<hp,id);
+      if(id==='highness_heal')assert.ok(ally.hp>1,id);
+      const timeline=new Map(game.effects.map(e=>[e.id,e]));
+      if(id==='duple_light'){
+        caster.attackFlash=0;caster.attackTimer=0;
+        issue('focus',{targetId:target.id});
+      }
+      if(id==='epiclesis'){caster.hp=Math.floor(stats(caster).hp*.5);caster.sp=0;}
+      for(let i=0;i<Math.ceil(3/STEP);i++){
+        advance();
+        for(const e of game.effects)if(!timeline.has(e.id))timeline.set(e.id,e);
+      }
+      events=[...timeline.values()];
+      if(id==='duple_light')assert.ok(events.filter(e=>e.text==='Duple Light').length>1,'a bonus strike actually occurred');
+      if(id==='epiclesis')assert.ok(events.some(e=>e.kind==='heal'),'a healing pulse actually occurred');
+    }
+    const cues=events.filter(e=>combatAudioCue(e,mapId)===id);
+    assert.equal(cues.length,1,id);
+    assert.equal(cues[0].attackAudioActorId,selfSupport.has(id)?undefined:'c1',id);
+  }
+});
