@@ -11,7 +11,7 @@ test('off by default; rule confirmation is exact and never sweeps existing equip
   const s=fixture(); const g=addGearToBag(s,'knife');
   const original=JSON.stringify(s.inventory);
   assert.equal(s.inventory.autoSale,undefined);
-  for (const invalid of [rule(['knife','knife']),rule(['clip']),rule(['knife'],3),{...rule(['knife']),entries:[['knife',1]]}]) {
+  for (const invalid of [rule(['knife','knife']),rule(['clip']),rule(['knife'],4),{...rule(['knife']),entries:[['knife',1]]}]) {
     assert.match(command(s,{type:'gear-auto-sell',rule:invalid}),/Review them again/);
     assert.equal(JSON.stringify(s.inventory),original);
   }
@@ -41,6 +41,10 @@ test('protects rare rolls, sets/non-allowlisted gear, locked/refined/slotted/wor
     {affixes:[{id:'mighty',value:2},{id:'arcane',value:3}]},{saleLocked:true},
     {refine:1},{cards:['poring']}
   ]) assert.equal(quote(gear(details)),0,JSON.stringify(details));
+  const lowCombo={affixes:[{id:'mighty',value:2},{id:'arcane',value:3}]};
+  assert.equal(command(s,{type:'gear-auto-sell',rule:rule(['knife'],3)}),null);
+  assert.equal(quote(gear(lowCombo)),sellPrice('knife'));
+  assert.equal(quote(gear({affixes:[{id:'mighty',value:8},{id:'arcane',value:3}]})),0);
   assert.equal(quote(gear(),()=>sellPrice('knife')+1),0);
   s.inventory.gearItems.push(gear()); assert.equal(quote(gear()),0);
   s.inventory.gearItems.pop(); s.characters[0].gear.weapon=gear(); assert.equal(quote(gear()),0);

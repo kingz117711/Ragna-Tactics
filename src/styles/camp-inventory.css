@@ -105,3 +105,9 @@
 }
 .bag-capacity-notice button {flex-shrink:0;white-space:nowrap;min-height:32px;}
 @media(max-width:680px) { .bag-capacity-notice{font-size:11px;} }
+
+.camp-auto-sale-settings{margin-top:1rem;padding-top:.8rem;border-top:1px solid var(--border-subtle);display:grid;gap:.4rem}
+.camp-auto-sale-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:6px}
+.camp-auto-sale-grid label{display:flex;align-items:flex-start;gap:7px;padding:6px;border:1px solid var(--border-subtle);border-radius:6px}
+.camp-auto-sale-grid label span{display:grid;gap:2px}
+.camp-auto-sale-grid label small{font-size:.75rem;color:var(--muted)}
