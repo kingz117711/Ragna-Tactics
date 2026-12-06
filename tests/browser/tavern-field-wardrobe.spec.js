@@ -37,11 +37,9 @@ for(const width of [1440,390])test('Tavern Wardrobe changes a deployed adventure
   await expect(apply).toBeEnabled();
   await apply.click();
   await expect(dialog.locator('[data-look-status]')).toContainText('Look saved for Field Knight.');
-  const saved=await page.evaluate(id=>Object.keys(localStorage).flatMap(k=>{
+  await expect.poll(()=>page.evaluate(id=>Object.keys(localStorage).flatMap(k=>{
     try{return JSON.parse(localStorage.getItem(k))?.state?.characters??[];}catch{return [];}
-  }).find(unit=>unit.id===id&&unit.name==='Field Knight'),active.id);
-  expect(saved.mapId).toBe('meadow');
-  expect(saved.appearance.outfitDye).toBe(110);
+  }).some(unit=>unit.id===id&&unit.name==='Field Knight'&&unit.mapId==='meadow'&&unit.appearance?.outfitDye===110),active.id)).toBe(true);
   await page.locator('#modal-close').click();
   await expect(openWardrobe).toBeFocused();
   // Direct user-control choice takes precedence over the field selection fallback.
