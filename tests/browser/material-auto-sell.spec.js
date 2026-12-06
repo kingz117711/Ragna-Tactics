@@ -1,0 +1,20 @@
+import {test,expect} from '@playwright/test';
+for(const width of [1440,390])test('Future material sale opt-in, reserve and price at '+width,async({page})=>{
+  await page.setViewportSize({width,height:width===390?844:950});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.goto('/?skip-login=1');
+  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
+  await page.locator('[data-action="merchant"]').click();
+  await page.locator('[data-merchant-mode="sell"]').click();
+  await page.getByRole('button',{name:'Material auto-sell: Off',exact:true}).click();
+  await page.locator('[data-material-item="Mushroom Spore"]').check();
+  await page.locator('[data-material-keep]').fill('42');
+  await page.getByRole('button',{name:'Review material rules',exact:true}).click();
+  await expect(page.getByRole('region',{name:'Review material auto-sell'})).toContainText('Mushroom Spore: 1 Zeny each · Keep 42');
+  await page.getByRole('button',{name:'Confirm material rules',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Material auto-sell: On',exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Material auto-sell: On',exact:true}).click();
+  await page.getByRole('button',{name:'Turn off material auto-sell',exact:true}).click();
+  await page.getByRole('button',{name:'Confirm turn off',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Material auto-sell: Off',exact:true})).toBeVisible();
+});
