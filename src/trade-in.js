@@ -44,14 +44,14 @@ export function quoteBulkGearSale(state, uids, priceOf) {
 }
 
 // Explicit launch allowlist. Anything not deliberately listed is protected.
-export const AUTO_SALE_IDS = Object.freeze(['knife','cotton_shirt','hood','sandal','mace','adventurer_suit','rod','boots','muffler']);
+export const AUTO_SALE_IDS = Object.freeze(['knife','cotton_shirt','hood','sandal','mace','adventurer_suit','rod','boots','muffler','cap','buckler','silk_robe','circlet','glove']);
 const protectedPieces = new Set(ALL_GEAR_SETS.flatMap(s=>s.items).map(String));
 export function isAutoSaleItem(id) {
   return AUTO_SALE_IDS.includes(id) && Object.hasOwn(GEAR_ITEMS,id) &&
     !protectedPieces.has(gearSetPieceId(GEAR_ITEMS[id])) && !GEAR_ITEMS[id].progressionPrice;
 }
 export function sanitizedAutoSale(rule) {
-  if (!rule || ![0,1].includes(rule.maxAffixes) || !Array.isArray(rule.entries) ||
+  if (!rule || ![0,1,3].includes(rule.maxAffixes) || !Array.isArray(rule.entries) ||
       !rule.entries.length || rule.entries.length>AUTO_SALE_IDS.length) return null;
   const seen=new Set();
   for (const entry of rule.entries) {
@@ -67,8 +67,8 @@ export function quoteAutoSaleDrop(state,item,priceOf) {
   const rule=sanitizedAutoSale(state.inventory.autoSale);
   if (!rule || !Array.isArray(item.affixes) || item.affixes.length>rule.maxAffixes ||
       bulkGearProtection(item,equippedGearIds(state)) || state.inventory.gearItems.some(i=>i.uid===item.uid)) return 0;
-  // Only the lower half of a single known affix may be sold. Unknown, strong,
-  // and multiple rolls always stay in the bag regardless of the allowlist.
+  // Every affix must be in the lower half of its known range. Unknown and
+  // strong rolls always stay in the bag, even with the broader count option.
   if (item.affixes.some(({id,value})=>{
     const affix=Object.hasOwn(GEAR_AFFIXES,id)&&GEAR_AFFIXES[id];
     return !affix || !Number.isInteger(value) || value<affix.min || value>Math.floor((affix.min+affix.max)/2);

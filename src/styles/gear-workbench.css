@@ -56,3 +56,8 @@
 .auto-gear-pair>div{min-width:0;padding:4px 7px;overflow-wrap:anywhere;background:var(--surface-inset);border:1px solid var(--border-subtle);border-radius:var(--radius-xs)}
 .auto-gear-pair>div:last-child{background:var(--accent-soft);border-color:var(--border-strong)}
 .auto-gear-review>.modal-footer{position:sticky;bottom:0;background:var(--surface-elevated);z-index:1;flex-wrap:wrap}
+
+.gear-workbench-group-meta,.gear-roll-copy{display:flex;flex-direction:column;min-width:0;gap:3px}
+.gear-workbench .gear-workbench-roll{column-gap:10px;row-gap:4px;padding:7px 8px}
+.gear-workbench-chips{gap:4px 5px}
+.gear-workbench-group-head b{padding:3px 6px;border-radius:5px;background:var(--surface-chip)}
