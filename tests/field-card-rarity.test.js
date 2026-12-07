@@ -15,6 +15,9 @@ test('every tuned card really drops from an ordinary field species',()=>{
  }
 });
 test('only selected normal and elite card opportunities become rarer',()=>{
+ assert.equal(FIELD_CARD_RATES.chase.normal,.00004);
+ assert.equal(FIELD_CARD_RATES.chase.elite,.0005);
+ assert.equal(CARD_DROP_CHANCE.mvp,.01);
  for (const [cardId,tier] of Object.entries(FIELD_CARD_RARITY)) {
    assert.equal(encounterCardRate({cardId}),FIELD_CARD_RATES[tier].normal);
    assert.equal(encounterCardRate({cardId,isElite:true}),FIELD_CARD_RATES[tier].elite);
@@ -30,8 +33,8 @@ test('only selected normal and elite card opportunities become rarer',()=>{
  }
 });
 test('the field guide preserves small odds and names only the relevant tier',()=>{
- assert.equal(fieldCardDropOdds({cardId:'cecil',hasElite:true}),'0.025% per normal defeat · 0.3% per elite defeat');
- assert.equal(fieldCardDropOdds({cardId:'abysmalKnight'}),'0.025% per normal defeat');
+ assert.equal(fieldCardDropOdds({cardId:'cecil',hasElite:true}),'0.004% per normal defeat · 0.05% per elite defeat');
+ assert.equal(fieldCardDropOdds({cardId:'abysmalKnight'}),'0.004% per normal defeat');
  assert.equal(fieldCardDropOdds({cardId:'sohee',hasElite:true}),'0.05% per normal defeat · 0.6% per elite defeat');
  assert.equal(fieldCardDropOdds({cardId:'poring'}),'0.1% per normal defeat');
  assert.equal(fieldCardDropOdds({cardId:'phreeoni',isMvp:true}),'1% on eligible defeats');

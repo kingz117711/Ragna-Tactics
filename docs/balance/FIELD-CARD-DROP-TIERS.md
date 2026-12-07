@@ -3,7 +3,7 @@ Candidate based on production release #185 (combat + leveling). This changes onl
 
 | Tier | Normal enemy | Elite enemy | Scope |
 |---|---:|---:|---|
-| Chase | 0.025% (1 per 4,000 on average) | 0.30% | Abysmal Knight, Raydric, Cecil Damon, Kathryne Keyron, Green Maiden, Sedora, Sidewinder, Salamander |
+| Chase | 0.004% (1 per 25,000 on average) | 0.05% (1 per 2,000 on average) | Abysmal Knight, Raydric, Cecil Damon, Kathryne Keyron, Green Maiden, Sedora, Sidewinder, Salamander |
 | Build staple | 0.05% (1 per 2,000 on average) | 0.60% | Peco Peco, Archer Skeleton, Sohee, Obeaune, Harpy, Phendark, Imp, Siroma |
 | Other | 0.10% | 1.50% | Includes first-field cards; unchanged |
 | Mini-boss/MVP | 1.00% where eligible | — | No changes and no new MVP rewards enabled |
@@ -18,9 +18,9 @@ Candidate based on production release #185 (combat + leveling). This changes onl
 ## Production-rules test and revised build
 One four-hour native offline duo fixture per map, not a read of any player account. Kill counts are group totals, and cards are shared inventory counts.
 - **Clock Basement:** 4,882 eligible defeats, 10 cards on both builds. Only 394 were elites (8.1% of kills), but they contributed 5.91 of 10.40 expected cards. All actual drops were Clock, Myst Case and Ogretooth, which are not chase cards. A blanket change would be a separate decision.
-- **Crucible Ring:** 3,899 eligible defeats, **12 → 2** cards in a paired native replay. Live-rules sample was 10 Cecil Damon + 2 Kathryne; revised sample was 2 Cecil. Expected drops **12.82 → 2.73**, about 79% fewer on this mix. Both builds had identical 123 equipment drops, kill count and Zeny.
-- **Glast Chivalry:** baseline 3,708 kills, four Raydric + two Khalitzburg. Reusing those rolls with the new thresholds gives one Raydric + two Khalitzburg. This is a replay estimate for this map, not a second live session.
-- On 2,000 normal kills **of one target**, the chance of at least one card is approximately 86% at standard rates, 63% at build-staple rates and 39% at chase rates. Actual mixed routes do not kill 2,000 of every species and may include elites.
+- **Crucible Ring:** 3,899 eligible defeats, **12 → 0** cards in the measured-roll replay. Live-rules sample was 10 Cecil Damon + 2 Kathryne; none of those rolls is below the final thresholds. Expected drops **12.82 → 0.45** per four hours at that kill mix. At the same pace, 12 hours gives approximately **50% for Cecil**, **48% for Kathryne**, or **74% for either**. These are estimates for one route, not guarantees.
+- **Glast Chivalry:** baseline 3,708 kills, four Raydric + two Khalitzburg. Reusing those rolls with the new thresholds gives zero Raydric + two Khalitzburg. This is a replay estimate for this map, not a second live session.
+- On 2,000 normal kills **of one target**, the chance of at least one card is approximately 86% at standard rates, 63% at build-staple rates and 8% at chase rates. Actual mixed routes do not kill 2,000 of every species and may include elites. Cards with no elite source will usually take substantially longer than the quoted Crucible estimate.
 
 ## Loot audit, separate from the card change
 The live-rules four-hour duo earned about 2.29M Zeny net in Clock Basement and 2.79M in Crucible **if all dropped equipment were sold**, after replacing consumed potions. Potential gear resale contributed 1.34M and 1.35M respectively before potion costs; card/material sales are not counted. Both duos exhausted their starting SP stock without a mid-run refill. These results are examples, not fixed hourly rates.

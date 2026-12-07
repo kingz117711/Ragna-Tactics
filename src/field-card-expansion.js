@@ -33,7 +33,7 @@ export const FIELD_CARD_RARITY = Object.freeze(Object.fromEntries([
   ...chase.map(id=>[id,'chase']), ...build.map(id=>[id,'build']),
 ]));
 export const FIELD_CARD_RATES = Object.freeze({
-  chase:Object.freeze({normal:.00025,elite:.003}),
+  chase:Object.freeze({normal:.00004,elite:.0005}),
   build:Object.freeze({normal:.0005,elite:.006}),
 });
 export function encounterCardRate({cardId,isElite=false,isMiniBoss=false,isFieldMvp=false,isDedicatedBoss=false}={}) {
