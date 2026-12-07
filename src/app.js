@@ -15,7 +15,7 @@ import {cardCloudOptions,effectiveCardSaveKeys,protectedCardSaveKeys,writerSaveK
 import { statAllocationReview } from './stat-allocation-review.js';
 import {AUTO_MATERIAL_IDS,AUTO_MATERIAL_DEFAULT_KEEP,AUTO_MATERIAL_MAX_KEEP,autoMaterialUnitPrice} from './material-auto-sell.js';
 import {AUTO_SALE_IDS, isAutoSaleItem, bulkGearProtection, equippedGearIds, gearSaleLocked, quoteBulkGearSale} from './trade-in.js';
-import {cardForMonster,encounterCardRate} from './field-card-expansion.js';
+import {cardForMonster,fieldCardDropOdds} from './field-card-expansion.js';
 import {cardAlbumMarkup} from './card-album-ui.js';
 import {cardStarLabel, cardUpgradeQuote, looseCardStacks} from './card-stars.js';
 import {learnedBuildPreset} from './build-guides.js';
@@ -3021,6 +3021,8 @@ function renderFieldGuideCards() {
     const entry = {kind:id,mapId,isFieldMvp,isMiniBoss:map.miniBoss===id && !map.species?.includes(id)};
     const matIcon = mob.material ? supplyIconPath(mob.material) : null;
     const dropId=cardForMonster(id),dropCard = PLACED_CARDS.includes(dropId) ? CARDS[dropId] : null;
+    const dropOdds = dropCard ? fieldCardDropOdds({cardId:dropId,isMvp,isMiniBoss:entry.isMiniBoss,
+      hasElite:state.maps[mapId]?.monsters.some(enemy=>enemy.kind===id && enemy.isElite)}) : '';
     const seen = state.collection?.monsters?.[id] || 0;
     const route = atlasMonsterRoute(id);
     return `<section class="bounty-entry guide-card ${isMvp ? 'is-mvp' : ''}">
@@ -3045,7 +3047,7 @@ function renderFieldGuideCards() {
       </div>
       <div class="guide-drops">
         <div class="guide-drop-line">${matIcon ? `<img src="${esc(matIcon)}" alt="">` : ''}<span>Material · <strong>${esc(mob.material)}</strong></span></div>
-        ${dropCard ? `<div class="guide-drop-line"><img src="${esc(dropCard.icon)}" alt=""><span>${esc(dropCard.name)}${isMvp?' · '+(encounterCardRate({isFieldMvp,isDedicatedBoss:!isFieldMvp})*100)+'% on eligible defeats':''} (${esc(dropCard.description)})</span></div>` : ''}
+        ${dropCard ? `<div class="guide-drop-line"><img src="${esc(dropCard.icon)}" alt=""><span>${esc(dropCard.name)} · ${esc(dropOdds)} (${esc(dropCard.description)})</span></div>` : ''}
       </div>
       ${route ? `<div class="guide-drop-line" data-guide-route="${esc(route.mapId)}"><span>${esc(route.caption)}</span><button type="button" data-guide-map="${esc(route.mapId)}">View Bamboo Grove ↗</button></div>` : ''}
       <div class="guide-footer">
