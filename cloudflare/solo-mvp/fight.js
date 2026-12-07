@@ -22,6 +22,8 @@ export function startSoloFight(roster,seed) {
  else if(roster.retinue){
   f.monsters=[boss,...structuredClone(roster.retinue)];
   s.nextId=Math.max(s.nextId,...f.monsters.map(m=>Number(m.id.slice(1))+1||1));
+  // The sparse fight can start with a lower ID than a restored native save.
+  if(roster.retinue.some(m=>m.id===boss.id))boss.id="m"+s.nextId++;
  }
  const crewIds=s.characters.map(c=>c.id);
  if(field){
