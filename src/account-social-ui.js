@@ -5,14 +5,22 @@ const list=(title,items)=>items.length?`<h4>${title}</h4><ul class="social-list"
 const form=(id,label,placeholder,limit,action)=>`<form data-social-form="${id}" class="social-form"><input name="text" type="text" maxlength="${limit}" aria-label="${label}" placeholder="${placeholder}" autocomplete="off" required><button type="submit">${action}</button></form>`;
 const region=id=>`<div data-social-region="${id}"></div>`;
 const info=(title,detail)=>`<header class="social-title"><strong>${title}</strong><small>${detail}</small></header>`;
-const feed=label=>`<div class="social-feed" data-social-region="feed" role="log" aria-live="polite" aria-label="${label}" tabindex="0"></div>`;
+const feed=(label,region='feed')=>`<div class="social-feed" data-social-region="${region}" role="log" aria-live="polite" aria-label="${label}" tabindex="0"></div>`;
 export const socialStatus=()=>'<p data-social-region="status" class="social-status" role="status"></p>';
 
-export function socialShell(tab,{guildManagementOnly=false}={}){
+export function socialShell(tab,{guildManagementOnly=false,friendsBroadcast=false,friendsManagementOnly=false,friendsChatOnly=false}={}){
   switch(tab){
     case 'guild':return (guildManagementOnly?info('Player Guild','Membership belongs to your account, not your adventurer roster.'):info('Guild Chat','Messages are shared with guild members.'))+region('guild');
-    case 'friends':return info('Friends','Send a request using their exact account name.')+form('request','Friend account name','Exact account name',20,'Send request')+region('friends')
-      +'<details class="social-manage"><summary>Manage blocked accounts</summary>'+form('block','Account name to block','Exact account name',20,'Block')+region('blocked')+'</details>';
+    case 'friends': {
+      const chat=info('Friends Chat',friendsBroadcast?'Send to all accepted friends. Use Whisper for one person.':'Friends Chat is not available for this account.')
+        +(friendsBroadcast?feed('Friends broadcasts','friends-feed')+form('friends-broadcast','Message all friends','Message all accepted friends',200,'Send to friends'):'');
+      const management=info('Friends list','Send a request using their exact account name.')
+        +form('request','Friend account name','Exact account name',20,'Send request')+region('friends')
+        +'<details class="social-manage"><summary>Manage blocked accounts</summary>'+form('block','Account name to block','Exact account name',20,'Block')+region('blocked')+'</details>';
+      if(friendsManagementOnly)return management;
+      if(friendsChatOnly)return chat+'<div class="social-controls"><button type="button" data-open-account-friends>Manage friends</button></div>';
+      return (friendsBroadcast?chat:'')+management;
+    }
     case 'whisper':return info('Whisper','Accepted friends only. Up to 100 messages from the last 30 days.')
       +'<label class="social-select">Friend <select aria-label="Whisper friend" data-social-select><option value="">Choose a friend</option></select></label>'
       +region('thread');

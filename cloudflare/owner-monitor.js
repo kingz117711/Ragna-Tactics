@@ -50,7 +50,7 @@ async function accountDetail(db,url,send,decode,version,maxLevel,env) {
 
 export async function ownerMonitorRoute({request,url,env,db,resolveUser,json,detail=false,decode,saveVersion,maxLevel}) {
   const origin=request.headers.get('Origin');
-  const allowed=String(env.ALLOWED_ORIGINS||'').split(',').map(value=>value.trim()).filter(Boolean);
+  const allowed=String(env.GM_OWNER_ALLOWED_ORIGIN||env.ALLOWED_ORIGINS||'').split(',').map(value=>value.trim()).filter(Boolean);
   const headers={'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Vary':'Origin, Authorization'};
   const send=(data,status)=>json(data,status,headers);
   if(origin&&!allowed.includes(origin))return send({error:'Origin not allowed.'},403);
