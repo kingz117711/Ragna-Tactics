@@ -534,7 +534,7 @@ export const SKILL_BUILDS = {
   sura: [
     {id:'sura-asura',name:'MVP Finisher',style:'frontline',rotation:'ro-support',skills:['asura_strike','fury','sr_knuckle_arrow'],lean:'STR · VIT · INT',blurb:'Save SP for Asura’s strongest MVP hit, not a whole-field rotation.'},
     { id: 'sura-tiger', name: 'Tiger Knuckle', style: 'frontline', rotation: 'spirit-finisher', skills: ['tiger_knuckle', 'gate_of_hell'], lean: 'STR · VIT', blurb: 'Drain with Tiger Knuckle, finish with Gate of Hell.' },
-    { id: 'sura-tank', name: 'Spirit Tank', style: 'tank', rotation: 'guard-taunt', skills: ['gate_of_hell', 'tiger_knuckle'], lean: 'VIT · STR', blurb: 'Hold the line and open hell on the crowd.' },
+    { id: 'sura-tank', name: 'Spirit Tank', style: 'tank', rotation: 'guard-taunt', skills: ['gate_of_hell', 'tiger_knuckle', 'sr_rising_dragon'], lean: 'VIT · STR', blurb: 'Keep Rising Dragon active and use Gate of Hell on groups.' },
     {id:'sura-dragon',name:'Rising Dragon',style:'frontline',rotation:'spirit-finisher',skills:['sr_tiger_cannon','sr_rampage_blaster','sr_rising_dragon','sr_knuckle_arrow'],lean:'STR · VIT',blurb:'Build spirit spheres with Rising Dragon and spend them on Tiger Cannon or a point-blank blast.'},
     {id:'sura-rush',name:'Knuckle Pursuit',style:'frontline',rotation:'rapid-crit',skills:['sr_knuckle_arrow','tiger_knuckle','fury'],lean:'STR · AGI',blurb:'Close gaps without spending spheres and maintain fast basic attacks between casts.'},
   ],

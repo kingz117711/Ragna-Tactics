@@ -115,7 +115,7 @@ export const BUILD_FAMILIES = {
     { id: 'monk-combo', name: 'Combo Monk', style: 'frontline', skills: ['Triple Attack', 'Combo Finish', 'Raging Trifecta Blow', 'Raging Quadruple Blow', 'Dragon Combo', 'Fallen Empire', 'Flash Combo'], rotation: 'combo-chain', resource: 'spheres' },
     { id: 'monk-asura', name: 'Asura Striker', style: 'frontline', skills: ['Call Spirits', 'Absorb Spirits', 'Fury', 'Asura Strike', 'Gates of Hell'], rotation: 'spirit-finisher', resource: 'spheres' },
     { id: 'sura-gates', name: 'Gates of Hell', style: 'frontline', skills: ['Rising Dragon', 'Cursed Circle', 'Gates of Hell', 'Tiger Cannon', 'Gentle Touch: Convert'], rotation: 'hp-burst', resource: 'spheres' },
-    { id: 'sura-tank', name: 'Frontline Sura', style: 'tank', skills: ['Rising Dragon', 'Gentle Touch: Revitalize', 'Gentle Touch: Energy Gain', 'Mental Strength', 'Crescent Elbow', 'Cursed Circle'], rotation: 'mitigation-taunt', resource: 'spheres' },
+    { id: 'sura-tank', name: 'Frontline Sura', style: 'tank', skills: ['Rising Dragon', 'Gate of Hell', 'Tiger Knuckle Fist'], skillIds: ['sr_rising_dragon', 'gate_of_hell', 'tiger_knuckle'], rotation: 'mitigation-taunt', resource: 'spheres' },
     { id: 'sura-combo', name: 'Sky Blow Combo', style: 'frontline', skills: ['Dragon Combo', 'Fallen Empire', 'Sky Blow', 'Flash Combo', 'Tiger Cannon'], rotation: 'combo-chain', resource: 'spheres' },
   ],
   blacksmith: [
