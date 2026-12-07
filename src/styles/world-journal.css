@@ -28,6 +28,7 @@
 .world-hub-dialog #modal-close { background:var(--midnight-journal-card);color:var(--midnight-journal-paper);border:1px solid var(--midnight-journal-line);border-radius:9px;font-size:24px;line-height:1; }
 .world-hub-dialog #modal-close:hover { background:var(--midnight-journal-line); }
 .world-hub-dialog .journal-tabs { display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;padding:4px;background:#151813;border:1px solid var(--midnight-journal-line);margin-bottom:13px; }
+.world-hub-dialog .journal-tabs:has([data-hub-tab='account-guild']) { grid-template-columns:repeat(7,minmax(0,1fr)); }
 .world-hub-dialog .journal-tabs button { display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:5px 4px;text-align:center;color:var(--midnight-journal-brass);line-height:1.15; }
 .world-hub-dialog .journal-tabs button[aria-current='page'] { color:var(--midnight-journal-base);background:var(--midnight-journal-brass);border-color:var(--midnight-journal-brass);font-weight:800; }
 .journal-tab-glyph { font-size:16px;line-height:1;color:inherit; }
@@ -117,5 +118,6 @@
 }
 
 @media (max-width: 360px) {
-  .world-hub-dialog .journal-tabs { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .world-hub-dialog .journal-tabs,
+  .world-hub-dialog .journal-tabs:has([data-hub-tab='account-guild']) { grid-template-columns: repeat(3,minmax(0,1fr)); }
 }

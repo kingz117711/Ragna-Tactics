@@ -21,7 +21,7 @@ function fixture(overrides={},options={}){
     getWhispers:caller('whispers',{messages:[privateMessage],nextBefore:null}),
     postWhisper:caller('postWhisper',{message:{id:4,from:'Dot',text:'I am there',createdAt:stamp+2}}),...overrides};
   const guildMount=doc.querySelector('#guild'),socialMount=doc.querySelector('#social');
-  const social=createAccountSocial({api,guildMount,socialMount,document:doc,pollMs:options.pollMs??10000});
+  const social=createAccountSocial({api,guildMount,socialMount,document:doc,pollMs:options.pollMs??10000,guildManagementOnly:options.guildManagementOnly});
   const cleanup=()=>{social.dispose();dom.window.close();};
   dom.window.confirm=()=>true;
   const submit=(root,id,text)=>{
@@ -57,6 +57,8 @@ test('guild renders escaped content, posts only to Guild Chat, and preserves dra
     assert.equal(f.guildMount.querySelectorAll('img').length,0);
     assert.match(f.guildMount.textContent,/<img.*as plain text/);
     assert.match(f.guildMount.textContent,/Moon & <Star>/);
+    assert.ok(f.guildMount.querySelector('[data-open-account-guild]'));
+    assert.equal(f.guildMount.querySelector('[data-social-action="guild-transfer"]'),null);
     const input=f.guildMount.querySelector('[aria-label="Guild message"]');input.focus();
     input.value='draft';input.dispatchEvent(new f.dom.window.Event('input',{bubbles:true}));
     f.social.sync({...config,tab:'guild'});await settle();
@@ -167,12 +169,14 @@ test('a Whisper response for the previous friend cannot leak into a new selectio
 });
 
 test('Guild invitation buttons post the numeric invite identifier expected by the Worker',async()=>{
-  const f=fixture({getGuild:async()=>({guild:null,invites:[{id:501,guildName:'Stars'}]})});
+  const f=fixture({getGuild:async()=>({guild:null,invites:[{id:501,guildName:'Stars'}]})},{guildManagementOnly:true});
   try{
     f.social.sync({...config,tab:'guild'});await settle();
     f.guildMount.querySelector('[data-social-action="guild-accept"]').click();
     await settle();
     assert.ok(f.calls.some(call=>call[0]==='mutateGuild'&&call[1]==='accept'&&call[2].inviteId===501));
-    assert.equal(f.guildMount.querySelector('[aria-label="Guild message"]').maxLength,200);
+    assert.equal(f.guildMount.querySelector('[aria-label="Guild message"]'),null);
+    assert.ok(f.guildMount.querySelector('[data-social-action="guild-transfer"]'));
+    assert.equal(f.calls.some(call=>call[0]==='chat'),false);
   }finally{f.cleanup();}
 });

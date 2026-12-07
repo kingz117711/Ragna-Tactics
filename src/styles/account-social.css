@@ -63,3 +63,20 @@
   .account-social button { min-height: 34px; }
   .account-social .social-feed { max-height: 7rem; }
 }
+
+
+/* Dedicated account management belongs to the Field Journal, not the chat dock. */
+#guild-management { padding: 0; font-size: var(--text-sm, .88rem); overflow: visible; }
+.guild-management .social-title { margin-bottom: .55rem; }
+.guild-management .guild-management-banner {
+  padding: .65rem .8rem; border: 1px solid var(--border-subtle); border-radius: .45rem;
+  background: var(--surface-card); margin-bottom: .6rem;
+}
+.guild-management-grid { display: grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); gap: .6rem; }
+.guild-management-side { display: grid; align-content: start; gap: .6rem; }
+.guild-management-card { border: 1px solid var(--border-subtle); border-radius: .45rem; padding: .65rem .8rem; }
+.guild-management-card h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem; margin: 0 0 .35rem; }
+.guild-management-card h3 span { color: var(--muted); font-size: .75em; }
+.guild-management-card .social-list :is(li,strong) { overflow-wrap: anywhere; }
+.guild-management[aria-busy="true"] :is(button,input) { opacity: .65; }
+@media (max-width: 650px) { .guild-management-grid { grid-template-columns: minmax(0,1fr); } }
