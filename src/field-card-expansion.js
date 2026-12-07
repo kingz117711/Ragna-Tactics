@@ -25,9 +25,29 @@ for (const card of roster.cards) {
   rows.push([card.id,card.roItemId,name,null,slotLabel,card.effect,card.effectText]);
 }
 export const CARD_DROP_CHANCE = Object.freeze({normal:.001,elite:.015,miniboss:.01,mvp:.01});
-export function encounterCardRate({isElite=false,isMiniBoss=false,isFieldMvp=false,isDedicatedBoss=false}={}) {
-  return isFieldMvp || isDedicatedBoss ? CARD_DROP_CHANCE.mvp
-    : isMiniBoss ? CARD_DROP_CHANCE.miniboss : isElite ? CARD_DROP_CHANCE.elite : CARD_DROP_CHANCE.normal;
+// Tune per card ID after resolving monster aliases. The class of the enemy
+// still matters: these tiers only touch normal and elite field mobs.
+const chase = ['abysmalKnight','raydric','cecil','kathryne','chungE','sedora','sidewinder','salamander'];
+const build = ['peco','skeleton','sohee','obeaune','harpy','phendark','fireImp','siroma'];
+export const FIELD_CARD_RARITY = Object.freeze(Object.fromEntries([
+  ...chase.map(id=>[id,'chase']), ...build.map(id=>[id,'build']),
+]));
+export const FIELD_CARD_RATES = Object.freeze({
+  chase:Object.freeze({normal:.00025,elite:.003}),
+  build:Object.freeze({normal:.0005,elite:.006}),
+});
+export function encounterCardRate({cardId,isElite=false,isMiniBoss=false,isFieldMvp=false,isDedicatedBoss=false}={}) {
+  if (isFieldMvp || isDedicatedBoss) return CARD_DROP_CHANCE.mvp;
+  if (isMiniBoss) return CARD_DROP_CHANCE.miniboss;
+  const kind=isElite?'elite':'normal';
+  const tier=Object.hasOwn(FIELD_CARD_RARITY,cardId)?FIELD_CARD_RARITY[cardId]:null;
+  return tier?FIELD_CARD_RATES[tier][kind]:CARD_DROP_CHANCE[kind];
+}
+export function fieldCardDropOdds({cardId,isMvp=false,isMiniBoss=false,hasElite=false}={}) {
+  const fmt = flags => `${Number((100*encounterCardRate({cardId,...flags})).toFixed(3))}%`;
+  if(isMvp)return `${fmt({isFieldMvp:true})} on eligible defeats`;
+  if(isMiniBoss)return `${fmt({isMiniBoss:true})} per miniboss defeat`;
+  return `${fmt({})} per normal defeat`+(hasElite?` · ${fmt({isElite:true})} per elite defeat`:'');
 }
 export const FIELD_CARD_ALIASES = Object.freeze(roster.aliases);
 export const cardForMonster = id => id==='eddgaBoss' ? 'eddga' : Object.hasOwn(FIELD_CARD_ALIASES,id) ? FIELD_CARD_ALIASES[id] : id;
