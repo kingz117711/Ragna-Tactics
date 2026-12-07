@@ -1,4 +1,38 @@
-import {warlockMvpFocus} from './mvp-build-focus.js';
+import {fieldBaseExpFactor} from './field-base-exp.js';
+import {mvpTierProfile} from './field-mvp-tier-tuning.js';
+import {THANATOS_MAP_ID,isThanatosPilot,THANATOS_OUTGOING_FACTOR,THANATOS_WARNING_FACTOR,THANATOS_CONTACT_FACTOR,THANATOS_CLEAVE_FACTOR,vitalityScale,healthUnitAtLevel,JOB_VITALITY_ENABLED,jobGrowth,WORLD_DAMAGE_GROWTH_ENABLED,worldDamageUnitAtLevel} from './combat-vitality-rollout.js';
+const life=(c,n)=>n*vitalityScale(c);
+// Ordinary farm damage keeps its prior share of the defender's HP. MVP
+// attack numbers come from a fixed encounter tier, never the defending party.
+const incomingVitalityScale=(m,c)=>m?.mapId===THANATOS_MAP_ID?healthUnitAtLevel(150)
+  :mvpTierProfile(m)?healthUnitAtLevel(mvpTierProfile(m).vitalityLevel)
+  :m?.isFieldMvp||m?.isMiniBoss||MONSTERS[m?.kind]?.mvp||MAPS[m?.mapId]?.boss
+  ?healthUnitAtLevel(monsterLevel(m)):vitalityScale(c);
+const incomingLife=(m,c,n)=>n*incomingVitalityScale(m,c);
+// Fixed splash pressure rewards a defensive loadout, without checking +rank
+// or party size. The marked hit remains separately interceptable by Provoke.
+const ENDGAME_PRESSURE = Object.freeze({
+  gloom: { power: 5400, defenseWeight: 19, label: 'Searing Embers' },
+  eremes: { power: 10100, defenseWeight: 31, label: 'Containment Shock' },
+  thanatos: { power: JOB_VITALITY_ENABLED ? 8900 : 7500, defenseWeight: JOB_VITALITY_ENABLED ? 27 : 22, label: 'Soul Resonance' },
+});
+function endgameMvpPulse(s,boss,fighters,{power,defenseWeight,label}){
+  for(const c of fighters){
+    if(c.hp<=0||c.order==='retreat')continue;
+    const hit=Math.ceil(incomingLife(boss,c,Math.max(320,power-stats(c).def*defenseWeight)));
+    c.hp=Math.max(0,c.hp-absorbPraefatio(c,hit));
+    effect(s,boss.mapId,c.x,c.y,String(hit),'boss-hit');
+  }
+  effect(s,boss.mapId,boss.x,boss.y,label,'danger');
+}
+
+const vitalityAmount=(c,n,round=Math.round)=>life(c,round(n/vitalityScale(c)));
+const renewalHpPayment=(c,maxHp,fraction)=>vitalityAmount(c,maxHp*fraction,Math.ceil);
+const outgoingFactor=(m,actor)=>WORLD_DAMAGE_GROWTH_ENABLED
+  ? worldDamageUnitAtLevel(actor?.level??monsterLevel(m))
+  : isThanatosPilot(m)?THANATOS_OUTGOING_FACTOR:(mvpTierProfile(m)?.outgoingScale??1);
+import {SEAL_HOLD_SECONDS,SEAL_RADIUS,REQUIRED_SOUL_SEALS,soulSealDamage,countSoulSeals,placeSoulSeals} from './thanatos-soul-seals.js';
+import {warlockBuildFocus,warlockMvpFocus} from './mvp-build-focus.js';
 import {katarHandlingPercent} from './katar-handling.js';
 import {rankAfterRefineFailure} from './refine-economy-proposal.js';
 import {ordinaryResalePrice} from './ordinary-resale.js';
@@ -234,7 +268,7 @@ function cardComboBonus(c) {
     return sum;
   }, {});
 }
-export function stats(c) {
+export function stats(c, {legacyVitals=false}={}) {
   const job = JOBS[c.job], item = EQUIPMENT[c.equipment] || EQUIPMENT.training;
   const pet = petBonus(c.pet);
   const combo = cardComboBonus(c), album=characterAlbumBonuses(c);
@@ -352,7 +386,16 @@ export function stats(c) {
   const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef') + (cardSignature.mdef || 0) + album.guard;
   const mdef = softMdef + hardMdef - (cardPlaystyles.detaleBoss?20:0);
 
-  const baseHp = Math.max(1,Math.round((job.hp + (c.level - 1) * 14 + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + (setBonus('hpPct')+(ob.hpPct||0)) / 100)*(cardPlaystyles.eddga ? .75:1)));
+  const classGrowth = JOB_VITALITY_ENABLED && !legacyVitals;
+  const growth = classGrowth ? jobGrowth(c.level,job.family||c.job) : {hp:(c.level-1)*14,sp:c.level*4};
+  // Some third jobs inherited the second job’s base HP from the roster data.
+  // Preserve the best base HP within that promotion chain, not a second bonus
+  // to VIT, cards, or equipment. Keep the old value for legacy saves.
+  let jobHp=job.hp;
+  if(classGrowth){
+    for(let p=job.parent;p&&JOBS[p];p=JOBS[p].parent)jobHp=Math.max(jobHp,JOBS[p].hp);
+  }
+  const baseHp = Math.max(1,Math.round((jobHp + growth.hp + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + (setBonus('hpPct')+(ob.hpPct||0)) / 100)*(cardPlaystyles.eddga ? .75:1)));
   const swingHaste=supportTimed(c,'swing_dance')?.haste||0;
   const stellarInterval=astralStance?.name==='stellar'?1-(.045+.015*astralStance.rank):1;
   const interval=Math.max((200-maxAspd)/50,baseAttackInterval*stellarInterval/(1+swingHaste));
@@ -380,16 +423,17 @@ export function stats(c) {
     // went down. Scaled from max HP, because a flat number is meaningless once a
     // late character carries thousands of HP. See docs/balance/SPECIES-TUNING-
     // AND-EVIDENCE.md for the measured before/after.
-    hpRegen:(ob.regenMask&1)?0:Math.max(0,(Math.max(1.2,Math.round(baseHp*FIELD_HP_REGEN_PER_SECOND*100)/100)+(cardSignature.hpRegen||0))*(1+(ob.hpRegenPct||0)/100)),
+    hpRegen:(ob.regenMask&1)?0:life(c,Math.max(0,(Math.max(1.2,Math.round(baseHp*FIELD_HP_REGEN_PER_SECOND*100)/100)+(cardSignature.hpRegen||0))*(1+(ob.hpRegenPct||0)/100))),
     skillPower:learnedSkillPower(c),
     healingMultiplier:1 + (setBonus('healPct') + album.healing) / 100,
-    hp:baseHp,
+    hp:life(c,baseHp),
     // Raw formula inputs versus character-sheet attack in actual damage units.
     atk, def, matk, mdef,
-    combatAtk: atk * PLAYER_DAMAGE_SCALE, combatMatk: matk * PLAYER_DAMAGE_SCALE,
-    damageScale: PLAYER_DAMAGE_SCALE,
+    combatAtk: Math.round(atk * PLAYER_DAMAGE_SCALE * worldDamageUnitAtLevel(c.level)),
+    combatMatk: Math.round(matk * PLAYER_DAMAGE_SCALE * worldDamageUnitAtLevel(c.level)),
+    damageScale: PLAYER_DAMAGE_SCALE * worldDamageUnitAtLevel(c.level),
     blindRes:gear.reduce((sum,{item}) => sum + (item.blindRes || 0),0),
-    sp:Math.round((45 + c.level * 4 + totalInt * 4 + extraSp + setBonus('sp') + passive.sp) * (1 + totalInt * 0.003 + (setBonus('spPct')+(ob.spPct||0)) / 100)),
+    sp:Math.round((45 + growth.sp + totalInt * 4 + extraSp + setBonus('sp') + passive.sp) * (1 + totalInt * 0.003 + (setBonus('spPct')+(ob.spPct||0)) / 100)),
     range:(BATTLE_PRIEST_BUILDS.has(build?.id)||['sc-dagger-menace','sorc-fist'].includes(build?.id))&&!isRangedAtk?Math.min(2.7,job.range+gearRange+passive.range):job.range+gearRange+passive.range };
 }
 export function character(id, name, sex = 'm') {
@@ -783,7 +827,7 @@ function activeMvp(s, mapId, character) {
 function restoreFallen(s, c, text = 'Revived!') {
   const st=stats(c);
   delete c.autoReviveAt;
-  c.hp = Math.max(1, Math.ceil(st.hp * (st.cardPlaystyles.osirisBoss?1:MANUAL_REVIVE_HP_FRACTION)));
+  c.hp = Math.max(life(c,1), vitalityAmount(c,st.hp * (st.cardPlaystyles.osirisBoss?1:MANUAL_REVIVE_HP_FRACTION),Math.ceil));
   if(st.cardPlaystyles.osirisBoss)c.sp=st.sp;
   c.status = 'farming'; c.order = 'farm'; c.targetId = null; c.destination = null; c.cast = null;
   manualRoutes.delete(c); mvpCounterOrders.delete(c);
@@ -890,6 +934,7 @@ export function advanceExpeditionGoals(s) {
 export const autoGearPlan = (state,character) => previewAutoGear(state,character,
   {canEquipGear,stats,refineBonuses,activeGearSets,activeCardCombos});
 export function command(s, cmd) {
+  if(cmd.type==='thanatos-assign-seals')return assignThanatosSeals(s,cmd);
   syncCardAlbum(s);
   const isAlbum=['album-deposit','album-withdraw','album-assign','album-unassign','album-deploy'].includes(cmd.type);
   const result = isAlbum ? applyAlbumCommand(s, cmd) : applyCommand(s, cmd);
@@ -1314,7 +1359,7 @@ function applyCommand(s, cmd) {
   if (cmd.type === 'promote') {
     if (selected.length !== 1) return 'Choose one Novice to advance.';
     const c = selected[0];
-    if (c.status === 'down') return 'Recover this adventurer before advancing.';
+    if (c.hp <= 0 || c.status === 'down') return 'Recover this adventurer before advancing.';
     if (c.cast?.kind === 'retreat') return 'Finish or cancel retreat before advancing.';
     if (!jobChoices(c.job).some(([id]) => id === cmd.job)) return 'Choose an available job path.';
     const requirement = promotionRequirement(c.job);
@@ -2365,6 +2410,7 @@ function kill(s, m, killer) {
     }
   }
   const def = MONSTERS[m.kind];
+  const paceFieldBaseExp = !m.isMiniBoss && !def.mvp && !mapDef.boss;
   const label = monsterLabel(m);
   const rewardMult = m.isElite ? ELITE_REWARD_MULT : 1;
   const dropMult = m.isElite ? ELITE_REWARD_MULT : m.isMiniBoss ? 2.5 : 1;
@@ -2376,7 +2422,10 @@ function kill(s, m, killer) {
   for (const c of recipients) {
     if (eligible.includes(c)) {
       const modifier = monsterExpModifier(monsterLevel(m), c.level);
-      if (modifier > 0) gainExp(s, c, def.exp * rewardMult * share * modifier * (c.assignment === 'experience' ? 1.15 : 1), def.jobExp * rewardMult * share * modifier);
+      if (modifier > 0) {
+        const basePace = paceFieldBaseExp ? fieldBaseExpFactor(c.level) : 1;
+        gainExp(s, c, def.exp * rewardMult * share * modifier * (c.assignment === 'experience' ? 1.15 : 1) * basePace, def.jobExp * rewardMult * share * modifier);
+      }
     }
     c.kills++; c.earned += zenyEarned / recipients.length;
   }
@@ -2508,14 +2557,15 @@ function assassinSustain(c,st) {
   return st.build?.id==='gc-sustain'?1.34:c.job==='guillotineCross'?1.23:1.16;
 }
 const isMvpTarget = m => Boolean(m && (m.isFieldMvp || (MAPS[m.mapId]?.boss && MAPS[m.mapId].monster===m.kind)));
-function suraMvpBurst(c,def,m,st) {
-  if(c.job!=='sura'||def.id!=='asura_strike'||!isMvpTarget(m))return 1;
+function suraAsuraBurst(c,def,m,st) {
+  if(c.job!=='sura'||def.id!=='asura_strike'||(!WORLD_DAMAGE_GROWTH_ENABLED&&!isMvpTarget(m)))return 1;
   // Reserve SP before the finisher: emptying the bar on filler casts
   // buys cadence but not the strongest opening blow.
   const reserve = Math.min(1,Math.max(0,c.sp/Math.max(1,st.sp)));
-  // This specialization is for late MVPs only; it never boosts field grinding.
+  // The roll-out keeps the legacy branch available; the unified curve makes
+  // this mastery depend on the wielder's build and level, not the victim.
   const mastery = st.build?.id==='sura-asura'
-    ? 8.7*Math.min(1,Math.max(0,((MONSTERS[m.kind]?.level || 0)-105)/30))
+    ? 8.7*Math.min(1,Math.max(0,WORLD_DAMAGE_GROWTH_ENABLED?(c.level-99)/51:((MONSTERS[m.kind]?.level || 0)-105)/30))
     : 0;
   return 1.35+mastery+(0.85+mastery*.16)*reserve;
 }
@@ -2540,38 +2590,44 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   const magicPower=options?.magicPower??options?.magic??inferredMagic;
   const attackSkill=kind==='skill-hit'&&options?.playerTempo!==false;
   const hitChance = Math.max(0.62, Math.min(0.99, st.hit - mobFlee*cardPhysicalEvasionFactor(st.cardPlaystyles,magicPower) + (options?.bonusHit || 0)));
-  if (random(s) > hitChance) { effect(s, m.mapId, m.x, m.y, 'Miss', 'miss'); return false; }
+  // Keep the accuracy draw in its usual position for deterministic replays.
+  // A successful critical roll ignores it, without bypassing reach or encounter gates.
+  const missed = random(s) > hitChance;
+  const skillCrit = (WORLD_DAMAGE_GROWTH_ENABLED || !missed) &&
+    kind==='skill-hit' && options?.skillCrit!==false && st.skillCritChance>0 && random(s)<st.skillCritChance;
+  const bypassDefense = WORLD_DAMAGE_GROWTH_ENABLED && (kind==='critical' || skillCrit);
+  if (missed && !bypassDefense) { effect(s, m.mapId, m.x, m.y, 'Miss', 'miss'); return false; }
   const archery=kind==='hit'||kind==='critical'||RANGER_ARCHERY_SKILLS.has(options?.skillId);
   const boost=archery&&rangerUsesBow(c)?unlimitFactor(c):0;
   const exposure=m.statuses?.exposed?.remaining>0 && !(options?.magic??inferredMagic);
-  // Keep skill crits opt-in via the paired accessories. Unchanged loadouts
-  // consume no extra RNG. A missed hit never rolls a critical.
-  const skillCrit=kind==='skill-hit' && options?.skillCrit!==false &&
-    st.skillCritChance>0 && random(s)<st.skillCritChance;
   const traits=MONSTER_CARD_TRAITS[m.kind]||{};
   const attackType={...traits,magic:magicPower,element:AFFINITIES[m.kind]||traits.element||'neutral',boss:!!(m.isFieldMvp||MONSTERS[m.kind]?.mvp||(MAPS[m.mapId]?.boss&&MAPS[m.mapId].monster===m.kind)||m.isMiniBoss),ranged:st.isRangedAtk,skillId:options?.skillId};
   const cardScale=options?.cardSecondary?1:normalAttackFactor(st.ordinary,attackType);
-  const output=value*(magicPower?st.magicDamageMultiplier:1)*(skillCrit?st.criticalHitMultiplier:1)*cardScale;
-  const mitigated = Math.max(1, Math.round(output*(exposure?1.25:1)*(1+boost) - mob.def*(1-(options?.armorPierce||0))));
-  const regular = options?.playerTempo !== false && ordinaryCombatTarget(m);
-  const dealt = (regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated) * PLAYER_DAMAGE_SCALE;
+  const criticalMultiplier = (skillCrit || (WORLD_DAMAGE_GROWTH_ENABLED && kind==='critical')) ? st.criticalHitMultiplier : 1;
+  const output=value*(magicPower?st.magicDamageMultiplier:1)*criticalMultiplier*cardScale;
+  const defense = bypassDefense ? 0 : mob.def*(1-(options?.armorPierce||0));
+  const mitigated = Math.max(1, Math.round(output*(exposure?1.25:1)*(1+boost) - defense));
+  const regular = !WORLD_DAMAGE_GROWTH_ENABLED && options?.playerTempo !== false && ordinaryCombatTarget(m);
+  const dealt = Math.round((regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated) * PLAYER_DAMAGE_SCALE * outgoingFactor(m,c));
   const guard = m.isFieldMvp && s.maps[m.mapId].telegraph;
   if (guard?.mvpId === m.id && guard?.mvpGuarded && distance(c,m) < guard.radius) {
     if (!guard.mvpGuarded.includes(c.id)) {
       guard.mvpGuarded.push(c.id);
-      const rebound = Math.min(c.hp - 1, dealt, Math.round(st.hp * 0.12));
+      const rebound = Math.min(c.hp-life(c,1),incomingLife(m,c,dealt),vitalityAmount(c,st.hp*.12));
       if (rebound > 0) { c.hp -= rebound; effect(s, c.mapId, c.x, c.y, String(rebound), 'boss-hit'); }
     }
     effect(s, m.mapId, m.x, m.y, 'Shielded', 'danger');
     return false;
   }
+  const applied=soulSealLoss(s,m,dealt);
+  if(!applied)return false;
   recordContribution(m, c);
-  m.hp -= dealt; effect(s, m.mapId, m.x, m.y, String(dealt), kind,null,{attackAudioActorId:c.id,...(skillCrit?{skillCrit:true}:{})});
+  m.hp -= applied; effect(s, m.mapId, m.x, m.y, String(applied), kind,null,{attackAudioActorId:c.id,...(skillCrit?{skillCrit:true}:{})});
   if (m.hp <= 0) {
     const eligible=!(m.isFieldMvp||MAPS[m.mapId]?.boss);
     kill(s, m, c);
     if(eligible){
-      c.hp=Math.min(st.hp,c.hp+(st.ordinary.stats.killHp||0));
+      c.hp=Math.min(st.hp,c.hp+life(c,st.ordinary.stats.killHp||0));
       c.sp=Math.min(st.sp,c.sp+normalKillSp(st.ordinary,traits.race));
       s.inventory.zeny+=(st.ordinary.stats.killZeny||0);
       const rollRules=st.ordinary.rules.filter(r=>r.kind==='onKill.itemDrop');
@@ -2668,7 +2724,7 @@ function useTechnique(s,c,target,id,manual = false) {
       const candidates = allies.filter(a=>a.hp < stats(a).hp * (manual ? 1 : effectiveTactics(c).healAt));
       const a = candidates.includes(ally) ? ally : candidates.sort((a,b)=>a.hp/stats(a).hp-b.hp/stats(b).hp)[0];
       if (!a) return false;
-      const heal = Math.min(stats(a).hp - a.hp,25 + rank * 12 + st.skillBonus);
+      const heal = Math.min(stats(a).hp - a.hp,life(a,25 + rank * 12 + st.skillBonus));
       a.hp += heal; if (heal > 0) recordSupport(s,c,a); effect(s,c.mapId,a.x,a.y,'+'+Math.round(heal),'heal');
     }
   } else {
@@ -2677,6 +2733,7 @@ function useTechnique(s,c,target,id,manual = false) {
       if (!manual && (!target.targetId || target.targetId === c.id)) return false;
       target.targetId = c.id;
       target.threatLock = rank + 1;
+      markThanatosTaunt(s,c,target,rank);
     } else {
       const centre = ['magnum','cart'].includes(id) ? c : target;
       const victims = skill.radius ? map.monsters.filter(m=>m.hp > 0 && distance(m,centre) <= skill.radius) : [target];
@@ -2868,7 +2925,7 @@ function renewalReadyError(s,c,def,target=null) {
     return 'Land Rolling Cutter with a katar to charge this skill.';
   if(r.spendSphere && !(renewalState(c).spheres?.until>s.time && renewalState(c).spheres.count>=r.spendSphere))
     return 'Gather enough spirit spheres with Rising Dragon first.';
-  if(r.hpCost && c.hp<=Math.ceil(stats(c).hp*r.hpCost))return 'Not enough HP to cast '+def.name+'.';
+  if(r.hpCost && c.hp<=renewalHpPayment(c,stats(c).hp,r.hpCost))return 'Not enough HP to cast '+def.name+'.';
   if(r.consumeOrbs && !TETRA_ELEMENTS.every(e=>renewalState(c).orbs[e]>s.time))
     return 'Prepare all four elemental spheres first.';
   if(r.consumeStatus && target && !(target.statuses?.[r.consumeStatus]?.remaining>0))
@@ -3072,7 +3129,7 @@ function applyUniqueSupportBuff(s,c,def,rank,cost,manual,direct){
       if(!prior||prior.haste<=haste)setSupportTimed(ally,def.id,{remaining:12+rank*1.5,haste});
     }
     if(def.id==='praefatio'){
-      const hp=Math.max(1,Math.round(stats(ally).hp*(.07+rank*.013)));
+      const hp=Math.max(life(ally,1),vitalityAmount(ally,stats(ally).hp*(.07+rank*.013)));
       const old=supportTimed(ally,def.id);
       if(!old||old.hp<=hp)setSupportTimed(ally,def.id,{remaining:18+rank,hp,hits:2+rank});
     }
@@ -3123,7 +3180,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     return true;
   }
   if(def.id==='mado_repair'){
-    const amount=Math.min(st.hp-c.hp,Math.round(st.hp*skillValue(def,rank)));
+    const amount=Math.min(st.hp-c.hp,vitalityAmount(c,st.hp*skillValue(def,rank)));
     if(amount<=0)return false;
     c.hp+=amount;recordSupport(s,c,c);effect(s,c.mapId,c.x,c.y,'+'+amount,'heal','heal');
     finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct});
@@ -3172,7 +3229,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     if(!recipient)return false;
     const amount=Math.min(stats(recipient).sp-recipient.sp, Math.round(stats(recipient).sp*(.10+rank*.035)));
     if(!(amount>0))return false;
-    renewalState(c).soul.count-=rule.spendSoul;c.hp-=Math.ceil(st.hp*rule.hpCost);
+    renewalState(c).soul.count-=rule.spendSoul;c.hp-=renewalHpPayment(c,st.hp,rule.hpCost);
     recipient.sp+=amount;
     recordSupport(s,c,recipient);
     effect(s,c.mapId,recipient.x,recipient.y,'+'+amount+' SP','heal');
@@ -3220,7 +3277,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     const recipients = wholeParty && def.id!=='highness_heal' ? wounded : wounded.slice(0, 1);
     if (!recipients.length) return false;
     for (const ally of recipients) {
-      const amount = Math.min(stats(ally).hp - ally.hp, (skillValue(def, rank) + c.level * 4 + st.skillBonus + st.skillPower) * st.healingMultiplier * (ally.id!==c.id?1+Math.min(.3,(st.ordinary.stats.healPct||0)/100):1));
+      const amount = Math.min(stats(ally).hp - ally.hp, life(ally,(skillValue(def, rank) + c.level * 4 + st.skillBonus + st.skillPower) * st.healingMultiplier * (ally.id!==c.id?1+Math.min(.3,(st.ordinary.stats.healPct||0)/100):1)));
       ally.hp += amount;
       if (amount > 0) recordSupport(s, c, ally);
       effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal', def.id==='first_aid'?null:def.fx);
@@ -3280,7 +3337,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const chorus=def.id==='great_echo'?supportChorus(s,c):0;
   // A taunt drags attention onto the caster, like Provoke in RO.
   if (def.shape === 'taunt') {
-    for (const m of victims) { m.targetId = c.id; m.threatLock = rank + 1; }
+    for (const m of victims) { m.targetId = c.id; m.threatLock = rank + 1; markThanatosTaunt(s,c,m,rank); }
     applySkillStatus(s, c, def, victims[0], rank);
     finishCast(s, c, def, rank, cost, 'attack', {manualCatalog:!!direct});
     return true;
@@ -3292,7 +3349,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if(rule?.spendSphere)renewalState(c).spheres.count-=rule.spendSphere;
   if(rule?.spendSoul)renewalState(c).soul.count-=rule.spendSoul;
   if(rule?.consumeTrigger)renewalState(c).trigger=null;
-  if(rule?.hpCost)c.hp-=Math.ceil(st.hp*rule.hpCost);
+  if(rule?.hpCost)c.hp-=renewalHpPayment(c,st.hp,rule.hpCost);
   for (const m of victims) {
     let landedOnTarget=false;
     if(RANGER_ARCHERY_SKILLS.has(def.id)||RANGER_TRAP_SKILLS.has(def.id)||wargSkill(def.id)){
@@ -3341,7 +3398,9 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     for (let hit = 0; hit < hits; hit++) {
       if (m.hp <= 0) break;
       const marked=rule?.bonusStatus && m.statuses?.[rule.bonusStatus]?.remaining>0;
-      const bonus=expandedDamageScale(def.id,rank,id=>learnedRank(c,id),MONSTERS[m.kind])*suraMvpBurst(c,def,m,st)*warlockMvpFocus(c.job,st.build?.id,def.id,m,m===target);
+      const bonus=expandedDamageScale(def.id,rank,id=>learnedRank(c,id),MONSTERS[m.kind])*suraAsuraBurst(c,def,m,st)*(WORLD_DAMAGE_GROWTH_ENABLED
+        ? warlockBuildFocus(c.job,st.build?.id,def.id,c.level,m===target)
+        : warlockMvpFocus(c.job,st.build?.id,def.id,m,m===target));
       const value = (power * skillValue(def, rank) * (1+chorus*.18) * bonus * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower)
         * affinityMultiplier(rule?.hitElements?.[hit]??def.element,m.kind) * (marked?rule.bonusMultiplier:1) * cutterPower;
       const burst=direct?.ground || (rule?.origin==='target' && def.shape!=='strike') || TARGET_AOE_SUPPORT.has(def.id) || def.areaOrigin==='target';
@@ -3381,14 +3440,16 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if (def.id === 'provoke' || def.shape === 'taunt' || st.build?.style === 'tank') {
     for (const m of map.monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m) && distance(m, c) < 5) m.targetId = c.id;
   }
-  const fieldTempo = landed > 0 && pacedDamageSkill(def) && victims.every(ordinaryCombatTarget);
-  finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground || ((rule?.origin||def.areaOrigin)==='target'||TARGET_AOE_SUPPORT.has(def.id)||TARGET_SPLASHES.has(def.id)||AXE_SKILLS.has(def.id)&&!SELF_SWEEPS.has(def.id)||MADO_SKILLS.has(def.id)?centre:null),fieldTempo,mvpAsura:st.build?.id==='sura-asura' && def.id==='asura_strike' && landed>0 && isMvpTarget(target) && (MONSTERS[target.kind]?.level || 0)>=105,manualCatalog:!!direct,presentationTarget:!self?target:null});
+  const fieldTempo = landed > 0 && pacedDamageSkill(def) && (WORLD_DAMAGE_GROWTH_ENABLED || victims.every(ordinaryCombatTarget));
+  const quickAsura=st.build?.id==='sura-asura' && def.id==='asura_strike' && landed>0 &&
+    (WORLD_DAMAGE_GROWTH_ENABLED?c.level>=105:isMvpTarget(target) && (MONSTERS[target.kind]?.level || 0)>=105);
+  finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground || ((rule?.origin||def.areaOrigin)==='target'||TARGET_AOE_SUPPORT.has(def.id)||TARGET_SPLASHES.has(def.id)||AXE_SKILLS.has(def.id)&&!SELF_SWEEPS.has(def.id)||MADO_SKILLS.has(def.id)?centre:null),fieldTempo,quickAsura,manualCatalog:!!direct,presentationTarget:!self?target:null});
   return true;
 }
-function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false,mvpAsura=false,fxOverride=def.fx,presentationTarget=null}={}) {
+function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false,quickAsura=false,fxOverride=def.fx,presentationTarget=null}={}) {
   c.sp -= cost;
   const seconds = skillCooldownOf(def, rank);
-  const cooldown = mvpAsura ? Math.min(seconds,10) : fieldTempo && !(def.id==='mado_gear'&&learnedRank(c,'mado_license')) ? fieldTempoCooldown(seconds) : seconds;
+  const cooldown = quickAsura ? Math.min(seconds,10) : fieldTempo && !(def.id==='mado_gear'&&learnedRank(c,'mado_license')) ? fieldTempoCooldown(seconds) : seconds;
   // Every catalog cast uses its catalog timer, even when that skill also
   // exists on the old technique board. Legacy technique casts run separately.
   setSkillTimer(c, def.id, cooldown);
@@ -3412,7 +3473,7 @@ function rotationSkills(c) {
 // Check both the prediction and the actual instant cast. A Sura who has
 // reserved enough SP for Asura must not lose it when resolving the rotation.
 function wouldSpendAsuraReserve(c,st,def,rank,target,manual,rotation){
-  if(manual || st.build?.id!=='sura-asura' || !isMvpTarget(target) ||
+  if(manual || st.build?.id!=='sura-asura' || (!WORLD_DAMAGE_GROWTH_ENABLED&&!isMvpTarget(target)) ||
     def.id==='asura_strike' || !['strike','area','ground'].includes(def.shape) || !rotation.includes('asura_strike'))return false;
   const asuraRank=learnedRank(c,'asura_strike');
   return asuraRank>0 && c.sp-effectiveSkillCost(c,def,rank) <
@@ -3524,7 +3585,7 @@ function resolveSkill(s, c, target, manual = false) {
     } else {
       const recipients = job === 'priest' || st.build?.style === 'support' ? allies.filter(a => a.hp < stats(a).hp) : [injured];
       for (const ally of recipients) {
-        const amount = Math.min(stats(ally).hp - ally.hp, (45 + c.level * 5 + st.skillBonus) * st.healingMultiplier);
+        const amount = Math.min(stats(ally).hp - ally.hp, life(ally,(45 + c.level * 5 + st.skillBonus) * st.healingMultiplier));
         if (['highPriest', 'archBishop'].includes(c.job)) ally.sp = Math.min(stats(ally).sp, allysSpCap(ally));
         ally.hp += amount; if (amount > 0) recordSupport(s,c,ally); effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal');
       }
@@ -3641,7 +3702,7 @@ function tickCharacter(s, c, dt) {
   }
   const st = stats(c), tactics = effectiveTactics(c);
   if (tickFieldRevive(s,c)) return;
-  if (!c.mapId) { c.stance = 'idle'; if (c.status !== 'down') { c.hp = Math.min(st.hp, c.hp + 12 * dt); c.sp = Math.min(st.sp, c.sp + 8 * dt); } return; }
+  if (!c.mapId) { c.stance = 'idle'; if (c.status !== 'down') { c.hp = Math.min(st.hp, c.hp + life(c,12) * dt); c.sp = Math.min(st.sp, c.sp + 8 * dt); } return; }
   pulseEpiclesis(s,c,dt);
   c.sp = Math.min(st.sp, c.sp + st.regen * dt);
   // No recovery past 90%: a character that is winning comfortably should not be
@@ -3653,9 +3714,10 @@ function tickCharacter(s, c, dt) {
   for(const [type,threshold] of [['hp',tactics.potionAt],['sp',tactics.spPotionAt]]) {
     if(c[type]>=st[type]*threshold)continue;
     const factor=id=>type==='hp'?(1+.02*learnedRank(c,'special_pharmacy'))*normalHealItemFactor(st.ordinary,SUPPLY_CATALOG[id].roId):1;
-    const p=selectCarriedPotion(c,type,st[type]-c[type],st[type],factor);
+    const unit=type==='hp'?vitalityScale(c):1;
+    const p=selectCarriedPotion(c,type,(st[type]-c[type])/unit,st[type]/unit,factor);
     if(!p)continue;
-    c[type]=Math.min(st[type],c[type]+p.amount);
+    c[type]=Math.min(st[type],c[type]+p.amount*unit);
     setCarriedSupply(c,p.id,carriedSupply(c,p.id)-1);
     const counts=offlinePotionUse.get(s)?.get(c.id);
     if(counts) counts[type]++;
@@ -3687,6 +3749,9 @@ function tickCharacter(s, c, dt) {
     if(error)effect(s,c.mapId,c.x,c.y,error,'danger');
     return;
   }
+  const seal=thanatosByMap.get(s.maps[c.mapId]);
+  const occupied=seal?.assignments.get(c.id);
+  if(seal?.phase==='shielded'&&occupied&&c.order==='hold'&&distance(c,occupied)<=SEAL_RADIUS){c.status='holding';c.stance='idle';return;}
   const counter = pendingMvpCounter(s,c);
   if (counter && c.order === 'hold') { c.status = 'holding'; c.stance = 'idle'; return; }
   // Manual Move is an explicit short-lived order and always wins over automation.
@@ -3801,7 +3866,7 @@ function tickCharacter(s, c, dt) {
     const autoMultiplier = assassinSustain(c,st) * (st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1);
     const infusion=imbuedBasicAttack(s,c,st,target);
     const converterFactor=infusion?1:affinityMultiplier(supplyBuff(c,'weapon')?.element,target.kind);
-    const landed=damage(s,c,target,(st.atk*autoMultiplier*(.9+random(s)*.2)*converterFactor+(infusion?.amount||0)*st.magicDamageMultiplier)*(critical?st.criticalHitMultiplier:1),st.range,critical?'critical':'hit');
+    const landed=damage(s,c,target,(st.atk*autoMultiplier*(.9+random(s)*.2)*converterFactor+(infusion?.amount||0)*st.magicDamageMultiplier)*(critical&&!WORLD_DAMAGE_GROWTH_ENABLED?st.criticalHitMultiplier:1),st.range,critical?'critical':'hit');
     if(landed && infusion)infusion.imbue.hits--;
     const astral=RENEWAL_BATTLE_STATE.get(c);
     if(landed&&target.hp>0&&astral?.stance?.name==='stellar'&&astral.fallingStars?.until>s.time&&
@@ -3883,14 +3948,14 @@ function tickMonster(s, map, m, dt) {
     return;
   }
   const def = MONSTERS[m.kind];
-  const atk = monsterAtk(m);
+  const atk = monsterAtk(m)*(isThanatos(m)?THANATOS_CONTACT_FACTOR:(mvpTierProfile(m)?.contactScale??1));
   let hardControlled = false, slowed = false;
   for (const [key, activeStatus] of Object.entries(m.statuses || {})) {
     activeStatus.remaining -= dt;
     if (['poison', 'bleeding', 'burning'].includes(key) && activeStatus.potency > 0) {
       const contributor = s.characters.find(c => c.id === activeStatus.sourceId);
-      const loss=activeStatus.potency*PLAYER_DAMAGE_SCALE*dt;
-      if (contributor) recordContribution(m, contributor);
+      const loss=soulSealLoss(s,m,activeStatus.potency*PLAYER_DAMAGE_SCALE*outgoingFactor(m,contributor)*dt);
+      if (contributor&&loss) recordContribution(m, contributor);
       m.hp -= loss;
       if (m.hp <= 0) { const source = s.characters.find(c => c.id === activeStatus.sourceId) || s.characters[0]; kill(s, m, source); return; }
     }
@@ -3988,12 +4053,13 @@ function tickMonster(s, map, m, dt) {
       const cloak=target.order==='move'&&!target.targetId?1-Math.min(.30,(dst.ordinary.stats.movingGuardPct||0)/100):1;
       const autoGuard=dst.ordinary.stats.guardChance>0&&random(s)<Math.min(.25,dst.ordinary.stats.guardChance/100);
       const rawHit=Math.max(1,Math.round(monsterHitDamage(m,atk,dst.def,guard,curse)*resistance*cloak*(autoGuard ? .50 : 1)));
-      const hit=absorbPraefatio(target,rawHit);
-      if(hit<rawHit)effect(s,target.mapId,target.x,target.y,'Shielded','status');
+      const scaledHit=incomingLife(m,target,rawHit);
+      const hit=absorbPraefatio(target,scaledHit);
+      if(hit<scaledHit)effect(s,target.mapId,target.x,target.y,'Shielded','status');
       if(hit<=0){m.stance='attack';m.attackFlash=.4;swing(m);return;}
       target.hp = Math.max(0, target.hp - hit);
       if(target.hp>0&&personal?.type==='kaahi'&&target.sp>=3){
-        const restore=Math.min(stats(target).hp-target.hp,Math.ceil(hit*(.24+personal.rank*.045)));
+        const restore=Math.min(stats(target).hp-target.hp,vitalityAmount(target,hit*(.24+personal.rank*.045),Math.ceil));
         if(restore>0){target.sp-=3;target.hp+=restore;effect(s,target.mapId,target.x,target.y,'+'+restore,'heal','soulLink');}
       }
       recordContribution(m, target);
@@ -4002,7 +4068,7 @@ function tickMonster(s, map, m, dt) {
       if(target.hp>0&&m.hp>0&&fieldMvpAllows(m,target)){applyCardOnHit(s,target,m,dst.ordinary,'hit');}
       if(target.hp>0 && m.hp>0 && fieldMvpAllows(m,target)){
         if(dst.cardPlaystyles.orcLordBoss&&!profile.ranged){
-          const reflected=Math.floor(hit*.2*dst.cardPlaystyles.orcLordBoss);
+          const reflected=soulSealLoss(s,m,Math.floor(hit/incomingVitalityScale(m,target)*.2*dst.cardPlaystyles.orcLordBoss*outgoingFactor(m,target)));
           if(reflected>0){recordContribution(m,target);m.hp-=reflected;effect(s,m.mapId,m.x,m.y,String(reflected),'skill-hit');if(m.hp<=0)kill(s,m,target);}
         }
         if(m.hp>0&&dst.cardPlaystyles.darkLord&&!onCooldown(target,CARD_PROC_TIMER)&&random(s)<.1*dst.cardPlaystyles.darkLord){
@@ -4030,9 +4096,10 @@ function tickPhreeoni(s, dt) {
     if (cast.remaining <= 0) {
       const inside = fighters.filter(c => distance(c, cast) < cast.radius);
       const base = monsterAtk({ kind: 'phreeoni', mapId: map.id });
-      const amount = marked ? Math.ceil(base * 1.2 / Math.max(1, inside.length)) : Math.round(base * 0.73);
+      const scale=mvpTierProfile({mapId:map.id,kind:'phreeoni'})?.patternScale ?? 1;
+      const amount = marked ? Math.ceil(base * 1.2 * scale / Math.max(1, inside.length)) : Math.round(base * 0.73 * scale);
       for (const c of inside) {
-        c.hp = Math.max(0, c.hp - amount); interruptCast(s, c); effect(s, map.id, c.x, c.y, String(amount), 'boss-hit');
+        c.hp = Math.max(0, c.hp - incomingLife({mapId:map.id,kind:'phreeoni'},c,amount)); interruptCast(s, c); effect(s, map.id, c.x, c.y, String(incomingLife({mapId:map.id,kind:'phreeoni'},c,amount)), 'boss-hit');
       }
       map.telegraph = null;
     }
@@ -4104,7 +4171,7 @@ function tickFieldMvpTelegraphs(s, dt) {
       }
       if (p.interruptible && mvp.statuses?.stun?.remaining > 0) {
         map.telegraph = null;
-        mvp.mvpTelegraphTimer = MVP_TELEGRAPH_INTERVAL;
+        mvp.mvpTelegraphTimer = mvpTierProfile(mvp)?.warningCadence??MVP_TELEGRAPH_INTERVAL;
         effect(s, mapId, mvp.x, mvp.y, `${enc.warning} interrupted`, 'skill');
         continue;
       }
@@ -4115,10 +4182,10 @@ function tickFieldMvpTelegraphs(s, dt) {
         const caught = fighters.map(c => ({ c, count: zones.filter(zone =>
           sameFloorRoom(mapId,zone,c) && fieldMvpZoneContains(zone,c) && clearFloorLine(mapId,zone,c)).length
         })).filter(({count}) => count > 0);
-        const base = monsterAtk(mvp) * MVP_TELEGRAPH_DAMAGE * (p.punish || 1) / (p.pulses || 1);
+        const base = monsterAtk(mvp) * MVP_TELEGRAPH_DAMAGE * (p.punish || 1) / (p.pulses || 1) * (mvpTierProfile(mvp)?.patternScale ?? 1);
         for (const {c,count} of caught) {
           const share = p.shape === 'stack' ? caught.filter(v=>distance(v.c,c)<=3.2 && clearFloorLine(mapId,v.c,c)).length : 1;
-          const amount = Math.round(base * count / Math.max(1,share) * mvpGroundFactor(stats(c).cardPlaystyles,MAGIC_MVP_PATTERNS.has(enc.id)));
+          const amount = incomingLife(mvp,c,Math.round(base * count / Math.max(1,share) * mvpGroundFactor(stats(c).cardPlaystyles,MAGIC_MVP_PATTERNS.has(enc.id))));
           c.hp = Math.max(0, c.hp - amount);
           recordContribution(mvp, c);
           interruptCast(s, c);
@@ -4131,6 +4198,11 @@ function tickFieldMvpTelegraphs(s, dt) {
             if (!clearFloorLine(mapId,mvp,next)) break;
             Object.assign(mvp,next);
           }
+        }
+        if(mvpTierProfile(mvp)&&mvp.kind==='gloomUnderNight'&&cast.mvpFollowUp){
+          // Escaping the circles prevents their large hit. The cavern's
+          // embers still cost party HP, so a healer and supplies matter.
+          endgameMvpPulse(s,mvp,fighters,ENDGAME_PRESSURE.gloom);
         }
         effect(s, mapId, cast.x, cast.y, caught.length ? `${fieldMvpCastName(enc, cast)} lands` : 'Evaded', 'danger');
         if (p.fx) for (const zone of zones) effect(s,mapId,zone.x,zone.y,'','fx',p.fx);
@@ -4181,22 +4253,93 @@ function tickFieldMvpTelegraphs(s, dt) {
       })).filter(z=>distance(z,target)>radius);
     }
     map.telegraph = next;
-    mvp.mvpTelegraphTimer = MVP_TELEGRAPH_INTERVAL;
+    mvp.mvpTelegraphTimer = mvpTierProfile(mvp)?.warningCadence??MVP_TELEGRAPH_INTERVAL;
   }
 }
 
 // Alternate the safe spot on live Thanatos pulls. This isn't a save field:
 // a reloaded fight opens with the same fully telegraphed center cast.
 const thanatosRingNext=new WeakMap();
+const thanatosTrialCasts=new WeakMap(), thanatosTrialTaunts=new WeakMap();
+const THANATOS=THANATOS_MAP_ID;
+const thanatosByMap=new WeakMap();
+const isThanatos=isThanatosPilot;
+function hasInterceptableStrike(boss){
+  return isThanatos(boss)||Boolean(mvpTierProfile(boss)&&boss.kind==='eremesMvp');
+}
+function markThanatosTaunt(s,actor,boss,rank){
+  if(!hasInterceptableStrike(boss))return;
+  thanatosTrialTaunts.set(boss,{id:actor.id,until:s.time+rank+1});
+  const cast=s.maps[boss.mapId].telegraph;
+  if(!cast?.cleaveTarget||cast.cleaveIntercepted||cast.remaining<=0||cast.cleaveTarget===actor.id||!active(actor)||actor.order==='retreat')return;
+  const marked=s.characters.find(c=>c.id===cast.cleaveTarget);
+  if(!marked?.partyId||marked.partyId!==actor.partyId)return;
+  cast.cleaveOriginal=marked.id;
+  cast.cleaveTarget=actor.id;
+  cast.cleaveIntercepted=true;
+  effect(s,boss.mapId,actor.x,actor.y,'Strike intercepted','status');
+}
+
+function soulSealLoss(s,m,requested) {
+  return isThanatos(m)?soulSealDamage(m.hp,monsterMaxHp(m),requested,thanatosByMap.get(s.maps[THANATOS])?.phase==='broken'):requested;
+}
+export function thanatosSoulSealStatus(s){
+  const phase=thanatosByMap.get(s.maps[THANATOS]);
+  return phase?{phase:phase.phase,points:phase.points.map(p=>({...p,held:s.characters.some(c=>c.mapId===THANATOS&&active(c)&&c.order!=='retreat'&&c.partyId&&distance(c,p)<=SEAL_RADIUS)})),occupied:phase.occupied,required:REQUIRED_SOUL_SEALS,hold:phase.hold}:null;
+}
+function assignThanatosSeals(s,cmd){
+  const field=s.maps[THANATOS],phase=thanatosByMap.get(field);
+  if(phase?.phase!=='shielded')return 'Wait for the Soul Seals to appear.';
+  const u=s.characters.find(c=>c.id===cmd.id);
+  const team=s.characters.filter(c=>u?.partyId&&c.partyId===u.partyId&&active(c)&&c.mapId===THANATOS&&c.order!=='retreat');
+  if(team.length<REQUIRED_SOUL_SEALS)return 'Bring at least four standing members of one party to hold the Soul Seals.';
+  const left=new Set(team), orders=[];
+  const points=new Set(phase.points);
+  while(left.size&&points.size){
+    let pair;
+    for(const actor of left)for(const point of points){
+      const travel=distance(actor,point);
+      if(!pair||travel<pair.travel)pair={actor,point,travel};
+    }
+    left.delete(pair.actor);points.delete(pair.point);orders.push([pair.actor,pair.point]);
+  }
+  for(const [actor,point] of orders){
+    const result=applyCommand(s,{type:'move',ids:[actor.id],individual:true,point});
+    if(result)return result;
+    phase.assignments.set(actor.id,point);
+  }
+  return null;
+}
+function tickThanatosSeals(s,boss,field,fighters,dt){
+  let phase=thanatosByMap.get(field);
+  if(phase?.phase==='broken'||boss.hp>Math.ceil(monsterMaxHp(boss)/2))return;
+  if(!phase){
+    const pivot=boss.spawnHome||boss.home||boss;
+    const points=placeSoulSeals(pivot,p=>onFloor(THANATOS,p)&&sameFloorRoom(THANATOS,pivot,p)&&clearFloorLine(THANATOS,pivot,p));
+    if(!points){log(s,'Soul Seal placement failed. Retreat and re-enter the expedition.');return;}
+    phase={phase:'shielded',points,occupied:0,hold:0,assignments:new Map()};
+    thanatosByMap.set(field,phase);
+    effect(s,THANATOS,boss.x,boss.y,'Soul Shield: hold four seals','danger');
+    for(let i=0;i<points.length;i++)effect(s,THANATOS,points[i].x,points[i].y,'Seal '+(i+1),'status');
+  }
+  phase.occupied=countSoulSeals(phase.points,fighters);
+  phase.hold=phase.occupied>=REQUIRED_SOUL_SEALS?Math.min(SEAL_HOLD_SECONDS,phase.hold+dt):0;
+  if(phase.hold+1e-6<SEAL_HOLD_SECONDS)return;
+  phase.phase='broken';
+  effect(s,THANATOS,boss.x,boss.y,'Soul Shield broken','status');
+  for(const c of fighters)if(phase.assignments.has(c.id)&&c.order==='hold')applyCommand(s,{type:'focus',ids:[c.id],individual:true,targetId:boss.id});
+}
+
 function tickBoss(s, dt, id='arena') {
   const map=s.maps[id], kind=MAPS[id].monster;
   const regional=Boolean(MAPS[id].bossSpawn);
-  if (map.bossDefeated) { thanatosRingNext.delete(map); return; }
+  if (map.bossDefeated) { thanatosRingNext.delete(map); thanatosByMap.delete(map); return; }
   const fighters = s.characters.filter(c => active(c) && c.mapId === id);
   if (!fighters.length) { map.telegraph = null; thanatosRingNext.delete(map); return; }
   const boss=map.monsters.find(m=>m.kind===kind && m.hp>0);
   if (!boss) return;
-  if (id==='biolabs-3f' && map.telegraph && boss.statuses?.stun?.remaining>0) {
+  if(isThanatos(boss))tickThanatosSeals(s,boss,map,fighters,dt);
+  if (id==='biolabs-3f' && map.telegraph && !map.telegraph.cleaveTarget && boss.statuses?.stun?.remaining>0) {
     map.telegraph=null; map.bossTimer=7;
     effect(s,id,boss.x,boss.y,'Cast interrupted','skill');
   }
@@ -4204,20 +4347,46 @@ function tickBoss(s, dt, id='arena') {
     map.telegraph.remaining -= dt;
     if (map.telegraph.remaining <= 0) {
       const t = map.telegraph;
-      const hitDamage = Math.round(monsterAtk(boss) * (regional ? 1.45 : t.innerRadius ? 1.5 : 1.1));
+      const hitDamage = Math.round(monsterAtk(boss) * (regional ? 1.45 : t.innerRadius ? 1.5 : 1.1) * (isThanatos(boss)?THANATOS_WARNING_FACTOR:(mvpTierProfile(boss)?.patternScale??1)));
+      if(hasInterceptableStrike(boss)&&t.cleaveTarget){
+        const defender=fighters.find(c=>c.id===t.cleaveTarget&&c.order!=='retreat')
+          ||fighters.find(c=>c.id===t.cleaveOriginal&&c.order!=='retreat');
+        if(defender){
+          const st=stats(defender);
+          const mitigation=selectedBuild(defender.job,defender.buildId)?.style==='tank'?.72:1;
+          const raw=monsterHitDamage(boss,monsterAtk(boss)*(isThanatos(boss)?THANATOS_CLEAVE_FACTOR:7.15),st.def,mitigation);
+          const loss=absorbPraefatio(defender,incomingLife(boss,defender,raw));
+          defender.hp=Math.max(0,defender.hp-loss);interruptCast(s,defender);
+          effect(s,id,defender.x,defender.y,String(loss),'boss-hit');
+        }
+        endgameMvpPulse(s,boss,fighters,isThanatos(boss)?ENDGAME_PRESSURE.thanatos:ENDGAME_PRESSURE.eremes);
+        map.telegraph=null;
+      }else{
       for (const c of fighters) {
         const d = distance(c, t);
         if (d < (t.innerRadius || 0) || d >= t.radius) continue;
-        c.hp = Math.max(0, c.hp - hitDamage); interruptCast(s, c);
-        effect(s, id, c.x, c.y, String(hitDamage), 'boss-hit');
+        const amount=incomingLife(boss,c,hitDamage);
+        c.hp = Math.max(0, c.hp - amount); interruptCast(s, c);
+        effect(s, id, c.x, c.y, String(amount), 'boss-hit');
       }
       effect(s, id, t.x, t.y, id==='biolabs-3f'?'Containment Burst':id==='thanatos-tower'?(t.innerRadius?'Memory Seal':'Soul Rupture'):t.innerRadius ? 'Sanctuary Ring' : 'Dark Cross', 'danger');
       map.telegraph = null;
+      }
     }
   }
   map.bossTimer -= dt;
   if (map.bossTimer <= 0) {
     const target = fighters[Math.floor(random(s) * fighters.length)];
+    if(hasInterceptableStrike(boss)){
+      const nextCast=(thanatosTrialCasts.get(map)||0)+1;
+      thanatosTrialCasts.set(map,nextCast);
+      if(nextCast%(isThanatos(boss)?3:2)===0){
+        const mark=thanatosTrialTaunts.get(boss);
+        const victim=(mark?.until>s.time&&fighters.find(c=>c.id===mark.id))||fighters.find(c=>c.id===boss.targetId)||target;
+        map.telegraph={cleaveTarget:victim.id,x:victim.x,y:victim.y,radius:0,remaining:2.9,duration:2.9};
+        map.bossTimer=isThanatos(boss)?6.75:(mvpTierProfile(boss)?.warningCadence??8);return;
+      }
+    }
     if (id==='thanatos-tower') {
       const ring=thanatosRingNext.get(map)===true;
       const phaseTwo=boss.hp<=monsterMaxHp(boss)/2;
@@ -4233,7 +4402,7 @@ function tickBoss(s, dt, id='arena') {
     } else {
       map.telegraph = { x: target.x, y: target.y, radius: 4, remaining: 2.5, duration: 2.5 };
     }
-    map.bossTimer = regional ? 8 : 10;
+    map.bossTimer = isThanatos(boss)?6.75:(mvpTierProfile(boss)?.warningCadence??(regional?8:10));
     if(regional) return;
     map.monsters = map.monsters.filter(m => m.kind === 'baphomet' || m.hp > 0);
     if (map.monsters.filter(m => m.kind === 'willow').length < 2) spawn(s, 'arena', 'willow', { x: -4, y: -4 });
@@ -4452,6 +4621,8 @@ function suspendDedicatedBoss(s, mapId) {
   const def = MAPS[mapId], field = s.maps[mapId];
   if (!def?.boss || !field) return;
   thanatosRingNext.delete(field);
+  thanatosByMap.delete(field);
+  thanatosTrialCasts.delete(field);
   if (!field.bossDefeated) {
     field.telegraph = null;
     field.bossTimer = Math.max(1, Math.min(8, field.bossTimer || 8));

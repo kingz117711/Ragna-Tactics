@@ -15,7 +15,7 @@ import { FieldArt, elevation, visibleProps, foregroundRect, drawProp, drawGround
 import { MAPS, MONSTERS, monsterMaxHp, monsterLabel, STEP, mapBounds } from './data.js';
 import { FX_COLORS, flourishHex, traceFlourish } from './fx.js';
 import { beltExtent, biomeFor, groundExtent, paintGround, propScale, sceneryFor } from './terrain.js';
-import { remainingManualRoute, stats } from './sim.js';
+import { remainingManualRoute, stats, thanatosSoulSealStatus } from './sim.js';
 export const project = (x, y) => ({ x: (x - y) * 22, y: (x + y) * 11 });
 export const unproject = (x, y) => ({ x: (x / 22 + y / 11) / 2, y: (y / 11 - x / 22) / 2 });
 const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
@@ -643,8 +643,29 @@ export class Renderer {
       ctx.restore();
     }
     if (!meshVisible && !scene?.imported) this.drawScenery(ctx);
+    const soulSeals = this.mapId==='thanatos-tower' ? thanatosSoulSealStatus(s) : null;
+    if(soulSeals?.phase==='shielded'){
+      for(const [i,seal] of soulSeals.points.entries()){
+        const p=this.surface(seal.x,seal.y);
+        ctx.save();
+        ctx.lineWidth=2/z;
+        ellipse(ctx,p.x,p.y,35,18,seal.held?'#7fe9d04e':'#2366d93c',seal.held?'#b4ffe6':'#93baf8');
+        ctx.font=`600 ${13/z}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillStyle='#ebf4fc';ctx.fillText(String(i+1),p.x,p.y);
+        ctx.restore();
+      }
+    }
     const telegraph = map.telegraph;
-    if (telegraph) {
+    if(telegraph?.cleaveTarget){
+      const target=s.characters.find(c=>c.id===telegraph.cleaveTarget&&c.hp>0&&c.mapId===this.mapId);
+      if(target){
+        const p=this.surface(target.x,target.y);
+        ctx.save();ctx.lineWidth=2.5/z;
+        ellipse(ctx,p.x,p.y,34,18,'#ec354639','#f38a91');
+        ctx.restore();
+      }
+    }
+    if (telegraph&&!telegraph.cleaveTarget) {
       const pulse = 0.24 + Math.sin((s.time + frameRemainder) * 10) * 0.08;
       for (const zone of fieldMvpZones(telegraph)) {
         const p = this.surface(zone.x, zone.y);

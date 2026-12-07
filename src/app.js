@@ -1,3 +1,4 @@
+import { mvpTierProfile } from './field-mvp-tier-tuning.js';
 import {firstRunGuide, nextFirstRunGuideStep, shouldShowFirstRunGuide} from './first-run-guide.js';
 import {playerHelpMarkup} from './player-help.js';
 import {katarHandlingPercent} from './katar-handling.js';
@@ -31,7 +32,7 @@ import { collectGearWorkbench, gearCopyCount, GEAR_GROUPS_PER_PAGE, GEAR_ROLLS_P
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
-import { fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
+import { thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, skillJobFilters, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
@@ -73,6 +74,7 @@ function moveMusicToLogin(onLogin) {
 }
 const esc = value => String(value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const number = value => Math.floor(value).toLocaleString();
+const formatHp = value => Math.ceil(value).toLocaleString();
 const duration = seconds => seconds >= 3600 ? `${(seconds / 3600).toFixed(1)}h` : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
 let state, renderer, sprites, ready = false, writable = false, settling = false, selected = new Set(['c1', 'c2']);
 let mapTransition = null;
@@ -385,7 +387,7 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   if(cardCommitNeedsReload)return false;
   if(isCardSaveMutation(cmd.type))return false; // These use commitCardChange(), never the ordinary browser-first path.
   if(releaseSaving) return false;
-  if (!writable || settling || resumeJob || resumeRetry || document.hidden || (mapTransition && ['move', 'rally', 'focus', 'mvp-move', 'mvp-hold'].includes(cmd.type))) return false;
+  if (!writable || settling || resumeJob || resumeRetry || document.hidden || (mapTransition && ['move', 'rally', 'focus', 'mvp-move', 'mvp-hold','thanatos-assign-seals'].includes(cmd.type))) return false;
   const before = hasCloudProgress() ? savedProgressKey(state) : null;
   const ids = cmd.ids || [...selected];
   const message = command(state, { individual:ids.length === 1, ...cmd, ids });
@@ -877,8 +879,10 @@ function renderFieldMvpDanger(mapId) {
   // so it takes over the banner while it is live. The zone itself is drawn on the
   // field by the renderer; this is the instruction.
   const avoid = cast ? fieldMvpTelegraphHint(danger.enc, cast) : '';
+  const embers = cast?.mvpFollowUp && danger.mvp.kind==='gloomUnderNight' && mvpTierProfile(danger.mvp)
+    ? ' Searing Embers hit the party after the pillars.' : '';
   const copy = cast
-    ? `<strong>${esc(fieldMvpCastName(danger.enc, cast))} · ${esc(danger.enc.name)}</strong><span>${avoid} <span aria-hidden="true" data-mvp-countdown></span></span>`
+    ? `<strong>${esc(fieldMvpCastName(danger.enc, cast))} · ${esc(danger.enc.name)}</strong><span>${avoid}${embers} <span aria-hidden="true" data-mvp-countdown></span></span>`
     : danger.defeated
     ? `<strong>${esc(danger.enc.name)} is down</strong><span>Field farming is open. <span aria-hidden="true" data-mvp-countdown></span></span>`
     : danger.engaged
@@ -1108,7 +1112,7 @@ function renderUI() {
     const revive = fieldReviveStatus(state,c);
     const seconds = revive?.autoSeconds ?? 0;
     const countdown = `Auto-revive in ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
-    return `<div class="roster-row" data-roster-row="${c.id}"><button class="character-card ${selected.has(c.id) ? 'selected' : ''} ${c.status === 'down' ? 'defeated' : c.hp / st.hp <= 0.3 ? 'low-health' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" aria-label="${esc(c.name)}, ${JOBS[c.job].name}, level ${c.level}, ${mapName}"><div class="portrait"><img src="${sprites.portrait(c)}" alt="" draggable="false"></div><div><div class="character-name">${esc(c.name)}<span>Lv. ${c.level}</span></div><div class="character-job">${JOBS[c.job].name} · Job ${c.jobLevel}${c.partyId ? ' · Linked' : ''}</div><div class="hp-track" title="HP ${Math.ceil(c.hp)} / ${st.hp}"><i style="width:${Math.max(0, Math.min(100, c.hp / st.hp * 100))}%"></i></div><div class="exp-track" title="Base EXP ${number(c.exp)} / ${baseNeed(c.level)}"><i style="width:${expPct}%"></i></div><div class="character-location"><span>${mapName}</span><span class="status ${c.status === 'down' ? 'status-danger' : c.hp / st.hp <= 0.3 ? 'status-warning' : ''}">${c.status === 'camp' ? 'Resting' : c.status === 'down' ? 'Defeated' : c.status[0].toUpperCase() + c.status.slice(1)}</span></div></div></button><button type="button" class="card-sheet-trigger" data-open-sheet="${c.id}" aria-label="Open ${esc(c.name)} character sheet" title="Open character sheet"${c.hp <= 0 ? ' hidden' : ''}>Sheet</button><div class="roster-recovery"${revive ? '' : ' hidden'}><button type="button" data-roster-revive="${c.id}" aria-label="Revive ${esc(c.name)} now" title="Revive at the map entrance"${revive?.manualSeconds ? ' disabled' : ''}>Revive now</button><small data-roster-revive-timer>${revive?.manualSeconds ? `MVP cooldown ${revive.manualSeconds}s · ` : ''}${countdown}</small></div></div>`;
+    return `<div class="roster-row" data-roster-row="${c.id}"><button class="character-card ${selected.has(c.id) ? 'selected' : ''} ${c.status === 'down' ? 'defeated' : c.hp / st.hp <= 0.3 ? 'low-health' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" aria-label="${esc(c.name)}, ${JOBS[c.job].name}, level ${c.level}, ${mapName}"><div class="portrait"><img src="${sprites.portrait(c)}" alt="" draggable="false"></div><div><div class="character-name">${esc(c.name)}<span>Lv. ${c.level}</span></div><div class="character-job">${JOBS[c.job].name} · Job ${c.jobLevel}${c.partyId ? ' · Linked' : ''}</div><div class="hp-track" title="HP ${formatHp(c.hp)} / ${formatHp(st.hp)}"><i style="width:${Math.max(0, Math.min(100, c.hp / st.hp * 100))}%"></i></div><div class="exp-track" title="Base EXP ${number(c.exp)} / ${baseNeed(c.level)}"><i style="width:${expPct}%"></i></div><div class="character-location"><span>${mapName}</span><span class="status ${c.status === 'down' ? 'status-danger' : c.hp / st.hp <= 0.3 ? 'status-warning' : ''}">${c.status === 'camp' ? 'Resting' : c.status === 'down' ? 'Defeated' : c.status[0].toUpperCase() + c.status.slice(1)}</span></div></div></button><button type="button" class="card-sheet-trigger" data-open-sheet="${c.id}" aria-label="Open ${esc(c.name)} character sheet" title="Open character sheet"${c.hp <= 0 ? ' hidden' : ''}>Sheet</button><div class="roster-recovery"${revive ? '' : ' hidden'}><button type="button" data-roster-revive="${c.id}" aria-label="Revive ${esc(c.name)} now" title="Revive at the map entrance"${revive?.manualSeconds ? ' disabled' : ''}>Revive now</button><small data-roster-revive-timer>${revive?.manualSeconds ? `MVP cooldown ${revive.manualSeconds}s · ` : ''}${countdown}</small></div></div>`;
   }).join('');
   // Keep the portrait, button and labels stable through HP/EXP updates.
   if (!pointer?.down) {
@@ -1153,9 +1157,16 @@ function renderUI() {
   const encounter = state.maps[mapId], bossKind = MAPS[mapId].monster;
   const boss = MAPS[mapId].boss && encounter.monsters.find(m => m.kind === bossKind);
   $('boss-status').hidden = !boss || !state.characters.some(c => c.mapId === mapId);
-  if (!$('boss-status').hidden) html('boss-status', `<div class="boss-name">${boss.hp > 0 ? MONSTERS[bossKind].name : 'Expedition cleared'}</div><div class="progress"><i style="width:${Math.max(0,boss.hp) / monsterMaxHp(boss) * 100}%"></i></div><p>${encounter.telegraph ? castWarning(encounter.telegraph) : boss.hp > 0 ? `${number(boss.hp)} / ${number(monsterMaxHp(boss))} HP · Real-time encounter` : `Returns in ${duration(Math.ceil(encounter.bossRespawnRemaining || 0))} of active play. Rewards were added to storage.`}</p>`);
+  const seals = mapId==='thanatos-tower'&&boss?.hp>0 ? thanatosSoulSealStatus(state) : null;
+  const sealHelp = seals?.phase==='shielded' ? `<p><strong>Soul Shield · ${Math.min(seals.occupied,seals.required)}/${seals.required} seals</strong><br>Hold four of the five seals for four seconds${seals.hold>0?' · '+seals.hold.toFixed(1)+' / 4.0s':''}</p><button type="button" data-thanatos-assign>Assign Soul Seals</button>`:'';
+  if (!$('boss-status').hidden) html('boss-status', `<div class="boss-name">${boss.hp > 0 ? MONSTERS[bossKind].name : 'Expedition cleared'}</div><div class="progress"><i style="width:${Math.max(0,boss.hp) / monsterMaxHp(boss) * 100}%"></i></div><p>${encounter.telegraph ? castWarning(encounter.telegraph) : boss.hp > 0 ? `${number(boss.hp)} / ${number(monsterMaxHp(boss))} HP · Real-time encounter` : `Returns in ${duration(Math.ceil(encounter.bossRespawnRemaining || 0))} of active play. Rewards were added to storage.`}</p>${sealHelp}`);
 }
 function castWarning(cast) {
+  if(cast.cleaveTarget){
+    const target=state.characters.find(c=>c.id===cast.cleaveTarget);
+    return (renderer.mapId==='biolabs-3f'?'Assassin’s Mark':'Soul Cleave')+' · '+esc(target?.name||'marked adventurer')+(cast.cleaveIntercepted?' intercepted':' · Provoke can intercept')
+      +' · Party-wide '+(renderer.mapId==='biolabs-3f'?'Containment Shock':'Soul Resonance')+' follows · '+Math.max(0,cast.remaining).toFixed(1)+'s';
+  }
   // A field MVP's telegraphed zone is written by the same channel as a dedicated
   // boss, and it is avoidable by movement, so the warning has to say what to do
   // rather than only naming the attack.
@@ -1186,7 +1197,7 @@ function renderInspector(units) {
   if (previousDetails?.open && units.length === 1 && previousDetails.dataset.characterId === units[0].id) {
     const c = units[0], st = stats(c), party = partyOf(state, c);
     const where = c.mapId ? `${MAPS[c.mapId].name} · ${worldActivity(c)}` : c.status === 'down' ? 'Defeated · recover at camp' : 'Town';
-    const values = [where, `${Math.ceil(c.hp)}/${st.hp} · ${Math.floor(c.sp)}/${st.sp}`, `${carriedCount(c,'hp')} HP · ${carriedCount(c,'sp')} SP carried`, party ? `${party.name} · ${isLeader(state,c) ? 'Leader' : 'Follower'}` : 'Solo'];
+    const values = [where, `${formatHp(c.hp)}/${formatHp(st.hp)} · ${Math.floor(c.sp)}/${st.sp}`, `${carriedCount(c,'hp')} HP · ${carriedCount(c,'sp')} SP carried`, party ? `${party.name} · ${isLeader(state,c) ? 'Leader' : 'Follower'}` : 'Solo'];
     $('inspector').querySelectorAll('.detail-row strong').forEach((node, i) => { if (values[i] !== undefined && node.textContent !== values[i]) node.textContent = values[i]; });
     const notes = previousDetails.querySelectorAll('.tactics-setting small');
     if (notes[0]) notes[0].textContent = `Uses carried HP potions · ${carriedCount(c,'hp')} available · 0% disables.`;
@@ -1205,7 +1216,7 @@ function renderInspector(units) {
     const where = c.mapId ? `${MAPS[c.mapId].name} · ${worldActivity(c)}` : c.status === 'down' ? 'Defeated · recover at camp' : 'Town';
     content = `<div class="inspector-title">${esc(c.name)} <span class="tiny muted">${JOBS[c.job].name} · ${ROLE_LABELS[JOB_ROLES[c.job]]}</span></div>`
       + `<div class="detail-row"><span>Status</span><strong>${esc(where)}</strong></div>`
-      + `<div class="detail-row"><span>HP / SP</span><strong>${Math.ceil(c.hp)}/${st.hp} · ${Math.floor(c.sp)}/${st.sp}</strong></div>`
+      + `<div class="detail-row"><span>HP / SP</span><strong>${formatHp(c.hp)}/${formatHp(st.hp)} · ${Math.floor(c.sp)}/${st.sp}</strong></div>`
       + `<div class="detail-row"><span>Potions</span><strong>${carriedCount(c,'hp')} HP · ${carriedCount(c,'sp')} SP carried</strong></div>`
       + `<div class="detail-row"><span>Party</span><strong>${party ? `${esc(party.name)} · ${isLeader(state, c) ? 'Leader' : 'Follower'}` : 'Solo'}</strong></div>`
       + tacticsMarkup(c)
@@ -1964,7 +1975,7 @@ function showCharacterModal(page, c, title, content) {
 }
 function updateCharacterVitals() {
   const c = selectedCharacters()[0], st = stats(c);
-  const vitals = { health:`${Math.ceil(c.hp)} / ${st.hp}`, spirit:`${Math.floor(c.sp)} / ${st.sp}`,
+  const vitals = { health:`${formatHp(c.hp)} / ${formatHp(st.hp)}`, spirit:`${Math.floor(c.sp)} / ${st.sp}`,
     level:`${c.level} / ${c.jobLevel}`, field:c.mapId ? MAPS[c.mapId].name : 'Town', status:worldActivity(c), potions:carriedCount(c) };
   for (const node of $('character-vitals').querySelectorAll('[data-vital]')) {
     node.textContent = vitals[node.dataset.vital];
@@ -2356,8 +2367,8 @@ function workspaceStats(c) {
   const castInfo = roCastReadout(after);
   const subStats = [
     ['HP / SP', `${number(after.hp)} / ${number(after.sp)}`],
-    ['ATK', `${after.combatAtk} (base formula ×${after.damageScale})`],
-    ['MATK', `${after.combatMatk} (base formula ×${after.damageScale})`],
+    ['ATK', `${after.combatAtk} (combat scale ×${Number(after.damageScale.toFixed(2))})`],
+    ['MATK', `${after.combatMatk} (combat scale ×${Number(after.damageScale.toFixed(2))})`],
     ['DEF', `${after.softDef} + ${after.hardDef} (${after.def})`],
     ['MDEF', `${after.softMdef} + ${after.hardMdef} (${after.mdef})`],
     ['HIT / FLEE', `${after.hitScore} / ${after.fleeScore}+${after.perfectDodge}`],
@@ -2645,7 +2656,7 @@ function advanceJob(id = [...selected][0]) {
     showCharacterModal('job', c, JOBS[c.job].name, `<div class="milestone-note">${jobLineage(c.job).join(' → ')}</div><h3>${JOBS[c.job].skill}</h3><p>${JOBS[c.job].description}</p>`, 'TRANSCENDENT JOB');
     return;
   }
-  showCharacterModal('job', c, first ? 'Choose a new beginning.' : 'Advance your calling.', `<p>${esc(c.name)} · ${JOBS[c.job].name} · Job Lv. ${c.jobLevel} / ${gate}</p><p>Reach Job Lv. ${gate}${promotionRequirement(c.job).baseLevel > 1 ? ` and Base Lv. ${promotionRequirement(c.job).baseLevel}` : ''} to advance. Keep your equipment. Your new job begins at Job Lv. 1.</p><form id="job-form"><div class="modal-grid">${choices.map(([key, job]) => `<label class="choice-card"><input type="radio" name="job" value="${key}" required><img class="job-preview" src="${sprites.portrait({ ...c, job: key })}" alt=""><span class="tiny"> ${job.role}</span><strong>${job.name}</strong><p>${job.description}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>Each adventurer chooses independently.</span><button type="submit" class="primary" ${c.jobLevel < gate || c.level < promotionRequirement(c.job).baseLevel || c.status === 'down' || c.cast?.kind === 'retreat' ? 'disabled' : ''}>Choose job <span>✧</span></button></div></form>`, first ? 'NOVICE → FIRST JOB' : (JOBS[c.job].parent ? 'SECOND JOB → TRANSCENDENT' : 'FIRST JOB → SECOND JOB'));
+  showCharacterModal('job', c, first ? 'Choose a new beginning.' : 'Advance your calling.', `<p>${esc(c.name)} · ${JOBS[c.job].name} · Job Lv. ${c.jobLevel} / ${gate}</p><p>Reach Job Lv. ${gate}${promotionRequirement(c.job).baseLevel > 1 ? ` and Base Lv. ${promotionRequirement(c.job).baseLevel}` : ''} to advance. Keep your equipment. Your new job begins at Job Lv. 1.</p><form id="job-form"><div class="modal-grid">${choices.map(([key, job]) => `<label class="choice-card"><input type="radio" name="job" value="${key}" required><img class="job-preview" src="${sprites.portrait({ ...c, job: key })}" alt=""><span class="tiny"> ${job.role}</span><strong>${job.name}</strong><p>${job.description}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>Each adventurer chooses independently.</span><button type="submit" class="primary" ${c.jobLevel < gate || c.level < promotionRequirement(c.job).baseLevel || c.hp <= 0 || c.status === 'down' || c.cast?.kind === 'retreat' ? 'disabled' : ''}>Choose job <span>✧</span></button></div></form>`, first ? 'NOVICE → FIRST JOB' : (JOBS[c.job].parent ? 'SECOND JOB → TRANSCENDENT' : 'FIRST JOB → SECOND JOB'));
   $('job-form').onsubmit = event => { event.preventDefault(); const job = new FormData(event.currentTarget).get('job'); issue({ type: 'promote', job, ids: [c.id] }, { close: true }); };
 }
 function recruit() {
@@ -2671,8 +2682,8 @@ function attributes() {
     $('modal-card-caps').innerHTML=bossCardDamageMarkup(st.ordinary);
     $('modal-ro-substats').innerHTML = [
       ['HP / SP', `${number(st.hp)} / ${number(st.sp)}`],
-      ['ATK', `${st.combatAtk} (base formula ×${st.damageScale})`],
-      ['MATK', `${st.combatMatk} (base formula ×${st.damageScale})`],
+      ['ATK', `${st.combatAtk} (combat scale ×${Number(st.damageScale.toFixed(2))})`],
+      ['MATK', `${st.combatMatk} (combat scale ×${Number(st.damageScale.toFixed(2))})`],
       ['DEF', `${st.softDef} + ${st.hardDef} (${st.def})`],
       ['MDEF', `${st.softMdef} + ${st.hardMdef} (${st.mdef})`],
       ['HIT / FLEE', `${st.hitScore} / ${st.fleeScore}+${st.perfectDodge}`],
@@ -2697,7 +2708,7 @@ function attributes() {
       }
     }
     $('stat-remaining').textContent = remaining + ' points available';
-    $('stat-preview').textContent = `${st.hp} HP · ${st.sp} SP · ${st.atk} ATK · ${st.matk} MATK · ${st.def} DEF · ${st.mdef} MDEF · ASPD ${st.aspd}/${st.maxAspd} (${st.interval.toFixed(2)}s) · ${castInfo.badge} · ${Math.round(st.crit * 100)}% crit`;
+    $('stat-preview').textContent = `${formatHp(st.hp)} HP · ${st.sp} SP · ${st.atk} ATK · ${st.matk} MATK · ${st.def} DEF · ${st.mdef} MDEF · ASPD ${st.aspd}/${st.maxAspd} (${st.interval.toFixed(2)}s) · ${castInfo.badge} · ${Math.round(st.crit * 100)}% crit`;
     $('train-stats').disabled = c.status === 'down' || !Object.keys(draft).length;
   };
   for (const button of $('modal-body').querySelectorAll('[data-stat]')) button.onclick = () => {
@@ -2924,7 +2935,7 @@ function updateMonitor() {
     const readouts = { job:`${JOBS[c.job].name} · Lv. ${c.level}`,
       location:c.mapId ? MAPS[c.mapId].name : 'Town',
       status:[worldActivity(c), c.mapId ? assignmentName(c) : null, party ? party.name : 'Independent'].filter(Boolean).join(' · '),
-      hp:`HP ${Math.ceil(c.hp)}/${st.hp}`, sp:`SP ${Math.floor(c.sp)}/${st.sp}`,
+      hp:`HP ${formatHp(c.hp)}/${formatHp(st.hp)}`, sp:`SP ${Math.floor(c.sp)}/${st.sp}`,
       potions:`${carriedCount(c)} potions`, kills:`${number(c.kills)} kills`, warnings:warnings.join(' · ') };
     for (const [key,value] of Object.entries(readouts)) {
       const node = row.querySelector('[data-monitor-' + key + ']');
@@ -4043,6 +4054,12 @@ async function resumeHiddenProgress() {
 }
 
 document.addEventListener('click', event => {
+  if(event.target.closest('[data-thanatos-assign]')&&ready&&renderer?.mapId==='thanatos-tower'){
+    const hero=state.characters.find(c=>selected.has(c.id)&&c.mapId===renderer.mapId&&c.hp>0&&c.partyId)
+      ||state.characters.find(c=>c.mapId===renderer.mapId&&c.hp>0&&c.partyId);
+    if(hero)issue({type:'thanatos-assign-seals',id:hero.id},{quiet:true});
+    return;
+  }
   const mvpOrder = event.target.closest('[data-mvp-order]');
   if (mvpOrder && ready && renderer) {
     if (mvpOrder.dataset.mvpOrder === 'mvp-hold') issue({ type:'mvp-hold', mapId:renderer.mapId }, { quiet:true });

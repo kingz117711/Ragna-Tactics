@@ -1,3 +1,6 @@
+import {ORDINARY_FIELD_PRESSURE_ENABLED,WORLD_DAMAGE_GROWTH_ENABLED,worldDamageUnitAtLevel} from './combat-vitality-rollout.js';
+import {mvpTierProfile} from './field-mvp-tier-tuning.js';
+import {THANATOS_PILOT_HP,THANATOS_OUTGOING_FACTOR,isThanatosPilot} from './combat-vitality-rollout.js';
 import {proposedRefineChance,proposedRefineCost} from './refine-economy-proposal.js';
 import {ordinaryCardDetail,normalIds} from './ordinary-card-effects.js';
 import {FIELD_MVP_ENCOUNTERS} from './field-mvp.js';
@@ -426,6 +429,30 @@ function regularPressure(m, column, base) {
   }
   return PRESSURE.at(-1)[column];
 }
+const ORDINARY_FIELD_BANDS = [[10,1,1,0], [25,1.22,1.14,12], [50,1.50,1.27,25], [85,1.58,1.34,48], [115,1.63,1.40,70], [150,1.65,1.43,100]];
+const ordinaryFieldBand=Array.from({length:151},(_,level)=>{
+  for(let i=1;i<ORDINARY_FIELD_BANDS.length;i++){
+    const [a,hpA,atkA,hitA]=ORDINARY_FIELD_BANDS[i-1], [b,hpB,atkB,hitB]=ORDINARY_FIELD_BANDS[i];
+    if(level<=b){
+      const t=Math.max(0,(level-a)/(b-a));
+      return [hpA+(hpB-hpA)*t,atkA+(atkB-atkA)*t,hitA+(hitB-hitA)*t];
+    }
+  }
+  return [1.65,1.43,100];
+});
+const untouchedFieldPressure=[1,1,0];
+function ordinaryBattleScale(m){
+  if(!ORDINARY_FIELD_PRESSURE_ENABLED||!m||!Object.hasOwn(MAPS,m.mapId)||MAPS[m.mapId].boss||m.isElite||m.isMiniBoss||m.isFieldMvp||MONSTERS[m.kind]?.mvp)return untouchedFieldPressure;
+  return ordinaryFieldBand[Math.min(150,Math.max(0,Math.round(monsterLevel(m))))];
+}
+export const usesOrdinaryBattlePressure=m=>ordinaryBattleScale(m)[0]!==1;
+const ordinaryTargetDamageUnit=m=>WORLD_DAMAGE_GROWTH_ENABLED&&m&&Object.hasOwn(MAPS,m.mapId)?worldDamageUnitAtLevel(monsterLevel(m)):1;
+// Stage the existing encounter at the new reference damage units so its
+// previously tested pacing stays roughly the same. The cap never reads party
+// level, composition, size or current attack.
+const mvpUnitConversion=(referenceLevel,previous)=>WORLD_DAMAGE_GROWTH_ENABLED?
+  worldDamageUnitAtLevel(referenceLevel)/previous:1;
+export const usesFieldCombatWireHp=m=>usesOrdinaryBattlePressure(m)||ordinaryTargetDamageUnit(m)!==1;
 export function priorMonsterMaxHp(m) {
   const base = MONSTERS[m?.kind]?.hp || 1;
   return m?.isElite ? Math.round(base * ELITE_HP_MULT) : base;
@@ -440,8 +467,11 @@ export function baselineMonsterMaxHp(m) {
 }
 export const isGloomMvp=m=>m?.mapId==='rachel-inner' && m.kind==='gloomUnderNight' && m.isFieldMvp===true;
 export function monsterMaxHp(m) {
+  if(isThanatosPilot(m))return Math.round(THANATOS_PILOT_HP*mvpUnitConversion(150,THANATOS_OUTGOING_FACTOR));
+  const fieldProfile=mvpTierProfile(m);
+  if(fieldProfile)return Math.round(fieldProfile.hp*mvpUnitConversion(fieldProfile.vitalityLevel,fieldProfile.outgoingScale));
   const hp=baselineMonsterMaxHp(m)*PLAYER_DAMAGE_SCALE;
-  return isGloomMvp(m)?Math.round(hp*1.8):hp;
+  return Math.round(hp*(isGloomMvp(m)?1.8:ordinaryBattleScale(m)[0])*ordinaryTargetDamageUnit(m));
 }
 
 export function baselineMonsterAtk(m) {
@@ -454,7 +484,7 @@ export function monsterAtkScale(m) {
   if (m?.isFieldMvp || MONSTERS[m?.kind]?.mvp) return 1.32;
   if (m?.isMiniBoss) return 1.32;
   if (m?.isElite) return 1.3;
-  return 1.17 + Math.min(1, Math.max(0, (monsterLevel(m) - 10) / 140)) * 0.28;
+  return (1.17 + Math.min(1, Math.max(0, (monsterLevel(m) - 10) / 140)) * 0.28)*ordinaryBattleScale(m)[1];
 }
 export function monsterAtk(m) {
   return Math.max(1, Math.round(baselineMonsterAtk(m) * monsterAtkScale(m)));
@@ -466,7 +496,7 @@ export function monsterHitDamage(m, atk, defense, guard = 1, curse = 1) {
   // so a bigger number does not also negate the player's defensive build.
   const factor = monsterAtkScale(m), baseline = baselineMonsterAtk(m);
   const baseAtk = atk === Math.max(1, Math.round(baseline * factor)) ? baseline : atk / factor;
-  const prior = Math.max(1, Math.round(Math.max(baseAtk - defense, baseAtk * regularPressure(m, 3, 0)) * guard * curse));
+  const prior = Math.max(1, Math.round(Math.max(baseAtk - defense, baseAtk * regularPressure(m, 3, 0), ordinaryBattleScale(m)[2]) * guard * curse));
   return Math.max(1, Math.round(prior * factor));
 }
 // Local field variants use the atlas challenge band for EXP eligibility and
