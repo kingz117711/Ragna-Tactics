@@ -1,3 +1,5 @@
+import {soloMvpAvailable,soloStartEnd} from './solo-mvp/encounter.js';
+import { MVP_CATALOG_PROTOCOL, needsMvpCatalog, preservesReservedMvpSupply } from '../src/mvp-catalog-protocol.js';
 import {ownerLoginMetadataEnabled,recordOwnerLoginMetadata} from './owner-login-metadata.js';
 import {OWNER_MONITOR_PATH,OWNER_DETAIL_PATH,ownerMonitorAllowed,ownerMonitorRoute} from './owner-monitor.js';
 import { friendsBroadcastAllowed, friendsBroadcastRoute, purgeExpiredFriendsBroadcasts } from './friends-broadcast.js';
@@ -75,6 +77,11 @@ const CARD_ROW_PREFIX= CARD_ROW_FAMILY+CARD_SAVE_PROTOCOL+':';
 // Every card-row generation is protected in the write statement. A v1
 // client or Worker must not claim support for or overwrite a future prefix.
 const CARD_ROW_SQL = `substr(envelope,1,${CARD_ROW_FAMILY.length})='${CARD_ROW_FAMILY}'`;
+const CATALOG_PREFIX=CARD_ROW_FAMILY+MVP_CATALOG_PROTOCOL+':';
+const CATALOG_ROW_SQL=`substr(envelope,1,${CATALOG_PREFIX.length})='${CATALOG_PREFIX}'`;
+const catalogRow=raw=>raw.startsWith(CATALOG_PREFIX);
+const catalogAllowed=env=>env.MVP_CARD_CATALOG_V2==='1'; // Default off.
+const catalogCapability=(env,url)=>catalogAllowed(env)&&url.searchParams.get('cardSaveProtocol')===String(MVP_CATALOG_PROTOCOL)?{cardSaveProtocol:MVP_CATALOG_PROTOCOL,cardSaveRouteProtocol:2}:{};
 const CARD_V1_ROW_SQL = `substr(envelope,1,${CARD_ROW_PREFIX.length})='${CARD_ROW_PREFIX}'`;
 const CARD_WRITEABLE_ROW_SQL = `(NOT (${CARD_ROW_SQL}) OR (${CARD_V1_ROW_SQL}))`;
 const cardRow = raw => raw.startsWith(CARD_ROW_FAMILY);
@@ -121,7 +128,8 @@ async function decodeSaveData(data) {
   }finally{reader.releaseLock();}
 }
 
-async function readStoredEnvelope(raw){
+export async function readStoredEnvelope(raw){
+  if(catalogRow(raw))raw=raw.slice(CATALOG_PREFIX.length);
   if(currentCardRow(raw))raw=raw.slice(CARD_ROW_PREFIX.length);
   if(raw.startsWith(GZIP_ROW_PREFIX))return JSON.parse(await decodeSaveData(raw.slice(GZIP_ROW_PREFIX.length)));
   return JSON.parse(raw);
@@ -129,8 +137,8 @@ async function readStoredEnvelope(raw){
 
 async function readStoredMonitorEnvelope(raw) {
   if(typeof raw!=='string'||raw.length>MAX_ENVELOPE_BYTES+CARD_ROW_PREFIX.length||
-     (cardRow(raw)&&!currentCardRow(raw)))throw new RangeError('Unsupported save.');
-  const payload=currentCardRow(raw)?raw.slice(CARD_ROW_PREFIX.length):raw;
+     (cardRow(raw)&&!currentCardRow(raw)&&!catalogRow(raw)))throw new RangeError('Unsupported save.');
+  const payload=catalogRow(raw)?raw.slice(CATALOG_PREFIX.length):currentCardRow(raw)?raw.slice(CARD_ROW_PREFIX.length):raw;
   if(!payload.startsWith(GZIP_ROW_PREFIX)&&new TextEncoder().encode(payload).byteLength>MAX_ENVELOPE_BYTES)
     throw new RangeError('Unsupported save.');
   return readStoredEnvelope(raw);
@@ -269,8 +277,14 @@ export default {
     const path = url.pathname.replace(/\/+$/, '') || '/';
 
     try {
+      if (path.startsWith('/solo-mvp/')) {
+        const response=await soloStartEnd(request,env,r=>userForToken(db,bearerToken(r)));
+        const routedHeaders=new Headers(response.headers);
+        for(const [key,value] of Object.entries(headers))routedHeaders.set(key,value);
+        return new Response(response.body,{status:response.status,headers:routedHeaders});
+      }
       if (path === '/health' && request.method === 'GET') {
-        return json({ok:true,saveCheckpointProtocol:1,...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{})},200,{...headers,'Cache-Control':'no-store'});
+        return json({ok:true,saveCheckpointProtocol:1,...(soloMvpAvailable(env)?{soloMvpProtocol:1}:{}),...catalogCapability(env,url),...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{})},200,{...headers,'Cache-Control':'no-store'});
       }
 
       if (path === '/world-chat' && env.WORLD_CHAT_ENABLED === '1') {
@@ -351,7 +365,12 @@ export default {
         const user = await userForToken(db, bearerToken(request));
         if (!user) return json({ error: 'Not signed in.' }, 401, headers);
         const singlePlayer = await isSingleSaveAccount(db, user.id);
-        return json({ username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1, ...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{}), ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
+        // Stop admitting new combats without taking away the reader needed
+        // by an existing account whose slot has already been upgraded.
+        const v2Reader = catalogAllowed(env) && (env.SOLO_MVP_CLIENT==='1' || Boolean(
+          await db.prepare(`SELECT 1 AS upgraded FROM saves WHERE user_id=? AND slot=1 AND ${CATALOG_ROW_SQL}`).bind(user.id).first()
+        ));
+        return json({ username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1, ...catalogCapability(env,url), ...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{}), ...(v2Reader?{soloMvpSaveProtocol:2,...(env.SOLO_MVP_CLIENT==='1'&&soloMvpAvailable(env)?{soloMvpProtocol:1}:{})}:{}), ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
           ...(guildPilotAccess(env,user).allowed ? {accountGuilds:true} : {}),
           ...(accountSocialAllowed(env,user) ? {accountSocial:true} : {}),
           ...(ownerMonitorAllowed(env,user) ? {ownerMonitor:true} : {}),
@@ -375,7 +394,11 @@ export default {
       // A missing/rolled-back Worker must return 404 for protected requests,
       // not accept them as legacy writes with an ignored JSON capability.
       const cardSaveMatch=path.match(/^\/save-protocol\/v1\/slots\/(\d+)$/);
-      const saveMatch=cardSaveMatch || path.match(/^\/saves\/(\d+)$/);
+      const catalogMatch=catalogAllowed(env)?path.match(/^\/save-protocol\/v2\/slots\/(\d+)$/):null;
+      const versionOkay=input=>catalogMatch?input?.cardSaveProtocol===MVP_CATALOG_PROTOCOL:!unsupportedCardRequest(input)&&Boolean(cardSaveMatch)===cardProtocolOn(input);
+      const currentForRoute=raw=>currentCardRow(raw)||Boolean(catalogMatch)&&catalogRow(raw);
+      const writeableRowSql=catalogMatch?`(${CARD_WRITEABLE_ROW_SQL} OR ${CATALOG_ROW_SQL})`:CARD_WRITEABLE_ROW_SQL;
+      const saveMatch=catalogMatch || cardSaveMatch || path.match(/^\/saves\/(\d+)$/);
       if (saveMatch) {
         const slot = parseSlot(saveMatch[1]);
         if (!slot) return json({ error: 'Slot must be 1–3.' }, 400, headers);
@@ -387,16 +410,16 @@ export default {
         if (request.method === 'GET') {
           const row = await db.prepare('SELECT envelope, saved_at AS savedAt, updated_at AS checkpoint FROM saves WHERE user_id = ? AND slot = ?')
             .bind(user.id, slot).first();
-          if (!row) return json({ error: 'No save in that slot.' }, 404, headers);
-          const capable=Boolean(cardSaveMatch)&&cardProtocolRequested(url);
-          if(((cardSaveMatch||url.searchParams.has('cardSaveProtocol'))&&!capable)||(cardRow(row.envelope)&&(!capable||!currentCardRow(row.envelope))))
+          if (!row) return json({ error: 'No save in that slot.', ...(catalogMatch&&url.searchParams.get('cardSaveProtocol')===String(MVP_CATALOG_PROTOCOL)?{code:'CATALOG_EMPTY_SLOT'}:{}) }, 404, headers);
+          const capable=catalogMatch?url.searchParams.get('cardSaveProtocol')===String(MVP_CATALOG_PROTOCOL):Boolean(cardSaveMatch)&&cardProtocolRequested(url);
+          if(((catalogMatch||cardSaveMatch||url.searchParams.has('cardSaveProtocol'))&&!capable)||(cardRow(row.envelope)&&(!capable||!currentForRoute(row.envelope))))
             return json({error:CARD_RELOAD},428,{...headers,'Cache-Control':'private, no-store'});
-          try{return json({ envelope: await readStoredEnvelope(row.envelope), savedAt: row.savedAt, ...(url.searchParams.get('checkpoint')==='1' ? {checkpoint:row.checkpoint} : {}) }, 200, {...headers,'Cache-Control':'private, no-store'});}
+          try{return json({ envelope: await readStoredEnvelope(row.envelope), savedAt: row.savedAt, ...(catalogMatch?{catalogProtocol:catalogRow(row.envelope)?2:1}:{}), ...(url.searchParams.get('checkpoint')==='1' ? {checkpoint:row.checkpoint} : {}) }, 200, {...headers,'Cache-Control':'private, no-store'});}
           catch{return json({error:'Could not read this saved game. Your save has not been overwritten.'},500,headers);}
         }
         if (request.method === 'PUT') {
           const input = await readJson(request);
-          if(unsupportedCardRequest(input)||Boolean(cardSaveMatch)!==cardProtocolOn(input))return json({error:CARD_RELOAD},428,headers);
+          if(!versionOkay(input))return json({error:CARD_RELOAD},428,headers);
           let envelope=input?.envelope, encoded=null;
           if(input?.codec!==undefined){
             if(!allowsCompressedWrites(env,user)||input.codec!==GZIP_SAVE_CODEC){
@@ -414,7 +437,9 @@ export default {
           if (!envelope || envelope.format !== 'ragna-tactics' || !envelope.state) {
             return json({ error: 'Invalid save envelope.' }, 400, headers);
           }
-          const cardClient=cardProtocolOn(input), hasCardProgress=hasProtectedCardProgress(envelope.state);
+          const cardClient=Boolean(catalogMatch)||cardProtocolOn(input);
+          const future=needsMvpCatalog(envelope.state),hasCardProgress=hasProtectedCardProgress(envelope.state)||future;
+          if(future&&!catalogMatch)return json({error:CARD_RELOAD},428,headers);
           if(hasCardProgress&&!cardClient)return json({error:CARD_RELOAD},428,headers);
           const raw=JSON.stringify(envelope);
           const bytes=new TextEncoder().encode(raw).byteLength;
@@ -423,7 +448,8 @@ export default {
             return json({error:'Save is too large.'},413,headers);
           const plain=encoded&&encoded.length<bytes ? encoded : raw;
           const protectedStorage=CARD_ROW_PREFIX+plain;
-          const stored=hasCardProgress ? protectedStorage : plain;
+          const futureStorage=CATALOG_PREFIX+plain;
+          const stored=future?futureStorage:hasCardProgress?protectedStorage:plain;
           const now=Date.now();
           // Never remove explicit CAS or unconditional checkpoint reads from
           // the existing save protocol, even when the account flag is off.
@@ -433,6 +459,15 @@ export default {
             const expected=input.expectedCheckpoint;
             if(expected!==null&&(!Number.isSafeInteger(expected)||expected<=0))return json({error:'Invalid cloud checkpoint.'},400,headers);
             if(!Number.isSafeInteger(envelope.savedAt)||envelope.savedAt<=0)return json({error:'Invalid save timestamp.'},400,headers);
+            if(future){
+              const source=expected===null?null:await db.prepare(
+                'SELECT envelope FROM saves WHERE user_id=? AND slot=? AND updated_at=?'
+              ).bind(user.id,slot,expected).first();
+              if(expected!==null&&!source)return json({error:'Cloud checkpoint changed.'},409,headers);
+              const prior=source?await readStoredEnvelope(source.envelope):null;
+              if(!preservesReservedMvpSupply(prior?.state,envelope.state))
+                return json({error:'Reserved MVP cards can only be earned through a verified encounter.'},422,headers);
+            }
             let written;
             if(expected===null){
               written=await db.prepare(`INSERT INTO saves (user_id, slot, envelope, saved_at, updated_at) VALUES (?, ?, ?, ?, ?)
@@ -440,13 +475,13 @@ export default {
             } else if(cardClient){
               // An unmarked save may use its full existing limit. Replacing a
               // marked row must leave room for the marker, checked atomically.
-              written=await db.prepare(`UPDATE saves SET envelope=CASE WHEN ${CARD_ROW_SQL} THEN ? ELSE ? END, saved_at=?, updated_at=MAX(?,updated_at+1)
-                WHERE user_id=? AND slot=? AND updated_at=? AND ${CARD_WRITEABLE_ROW_SQL} AND (?=1 OR NOT (${CARD_ROW_SQL})) RETURNING updated_at AS checkpoint`)
-                .bind(protectedStorage,stored,envelope.savedAt,now,user.id,slot,expected,Number(fitsMarked)).first();
+              written=await db.prepare(`UPDATE saves SET envelope=CASE WHEN ${CATALOG_ROW_SQL} OR ?=1 THEN ? WHEN ${CARD_ROW_SQL} THEN ? ELSE ? END, saved_at=?, updated_at=MAX(?,updated_at+1)
+                WHERE user_id=? AND slot=? AND updated_at=? AND ${writeableRowSql} AND (?=1 OR NOT (${CARD_ROW_SQL})) RETURNING updated_at AS checkpoint`)
+                .bind(Number(future),futureStorage,protectedStorage,stored,envelope.savedAt,now,user.id,slot,expected,Number(fitsMarked)).first();
               if(!written){
                 const row=await db.prepare(`SELECT envelope FROM saves WHERE user_id=? AND slot=? AND updated_at=? AND (${CARD_ROW_SQL})`)
                   .bind(user.id,slot,expected).first();
-                if(row&&!currentCardRow(row.envelope))return json({error:CARD_RELOAD},428,headers);
+                if(row&&!currentForRoute(row.envelope))return json({error:CARD_RELOAD},428,headers);
                 if(row&&!fitsMarked)return json({error:'Save is too large.'},413,headers);
               }
             } else {
@@ -474,16 +509,16 @@ export default {
         }
         if (request.method === 'DELETE') {
           const input=await readJson(request);
-          if(unsupportedCardRequest(input)||Boolean(cardSaveMatch)!==cardProtocolOn(input))return json({error:CARD_RELOAD},428,headers);
-          if(cardProtocolOn(input)){
+          if(!versionOkay(input))return json({error:CARD_RELOAD},428,headers);
+          if(catalogMatch||cardProtocolOn(input)){
             const expected=input.expectedCheckpoint;
             if(!Number.isSafeInteger(expected)||expected<=0)return json({error:'Invalid cloud checkpoint.'},400,headers);
-            const deleted=await db.prepare(`DELETE FROM saves WHERE user_id=? AND slot=? AND updated_at=? AND ${CARD_WRITEABLE_ROW_SQL} RETURNING slot`)
+            const deleted=await db.prepare(`DELETE FROM saves WHERE user_id=? AND slot=? AND updated_at=? AND ${writeableRowSql} RETURNING slot`)
               .bind(user.id,slot,expected).first();
             if(!deleted){
               const row=await db.prepare(`SELECT envelope FROM saves WHERE user_id=? AND slot=? AND updated_at=? AND (${CARD_ROW_SQL})`)
                 .bind(user.id,slot,expected).first();
-              if(row&&!currentCardRow(row.envelope))return json({error:CARD_RELOAD},428,headers);
+              if(row&&!currentForRoute(row.envelope))return json({error:CARD_RELOAD},428,headers);
               return json({error:'Cloud save changed on another device. No save was removed.'},409,headers);
             }
           } else {

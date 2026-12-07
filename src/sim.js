@@ -1,3 +1,5 @@
+import {equippedFutureMvpEffects,futureMvpCardFitsSlot,futureMvpPhysicalBonus,futureMvpPhysicalDefense,ifritJobBonus,baphometSplashFraction,eremesMoveGuard,ifritPulseChance} from './mvp-card-effects.js';
+import {isReservedMvpReward} from './mvp-reward-catalog.js';
 import {fieldBaseExpFactor} from './field-base-exp.js';
 import {mvpTierProfile} from './field-mvp-tier-tuning.js';
 import {THANATOS_MAP_ID,isThanatosPilot,THANATOS_OUTGOING_FACTOR,THANATOS_WARNING_FACTOR,THANATOS_CONTACT_FACTOR,THANATOS_CLEAVE_FACTOR,vitalityScale,healthUnitAtLevel,JOB_VITALITY_ENABLED,jobGrowth,WORLD_DAMAGE_GROWTH_ENABLED,worldDamageUnitAtLevel} from './combat-vitality-rollout.js';
@@ -46,7 +48,7 @@ import {canAcquireGear,bagPickupLimitReason,BAG_CAPACITY_MESSAGE} from './bag-bu
 import { previewAutoGear } from './auto-gear.js';
 import { receiveFieldMaterial, sanitizedMaterialAutoSale } from './material-auto-sell.js';
 import { equippedGearIds, gearSaleLocked, quoteBulkGearSale, quoteAutoSaleDrop, sanitizedAutoSale, MAX_TRADE_BALANCE } from './trade-in.js';
-import {cleanEnum,ordinaryCardProfile,ownNormalCard,normalAttackFactor,normalIncomingFactor,normalSkillCastFactor,normalCritByRace,nativeCardStatus,normalKillSp,normalHealItemFactor,cardSkillId} from './ordinary-card-effects.js';
+import {ORDINARY_DAMAGE_CAP_PCT,cleanEnum,ordinaryCardProfile,ownNormalCard,normalAttackFactor,normalIncomingFactor,normalSkillCastFactor,normalCritByRace,nativeCardStatus,normalKillSp,normalHealItemFactor,cardSkillId} from './ordinary-card-effects.js';
 import {MONSTER_CARD_TRAITS} from './card-monster-traits.js';
 import {cardBattleEffects,cardPhysicalEvasionFactor,cardSpCost,mvpGroundFactor} from './card-playstyles.js';
 import {applyAlbumCommand, characterAlbumBonuses, syncCardAlbum} from './card-album.js';
@@ -281,6 +283,10 @@ export function stats(c, {legacyVitals=false}={}) {
   const bestStars=highestCardStars(c);
   const cardPlaystyles=cardBattleEffects(wornCardIds,bestStars);
   const ordinary=ordinaryCardProfile(c), ob=ordinary.stats;
+  const futureMvp=equippedFutureMvpEffects(gear);
+  const ifrit=ifritJobBonus(futureMvp,c.jobLevel);
+  const mvpHit=ifrit-10*(futureMvp.baphomet||0);
+  const mvpFlee=-30*(futureMvp.thanatos||0);
   const cardSignature = cardSignatureBonuses(wornCardIds.filter(id=>!ownNormalCard(id)), {ranged:isRangedAtk,bestStars});
   for(const [key,value] of Object.entries(ob))cardSignature[key]=(cardSignature[key]||0)+value;
   cardSignature.hitChance=(cardSignature.hitChance||0)+(ob.hitScore||0)*.002;
@@ -380,7 +386,7 @@ export function stats(c, {legacyVitals=false}={}) {
 
   // RO Soft DEF + Hard DEF & Soft MDEF + Hard MDEF.
   const softDef = job.def + Math.floor((c.level - 1) / 3) + Math.floor(totalVit / 2) + passive.def;
-  const hardDef = item.def + (c.refine || 0) + gearDef + setBonus('def') + album.guard + (!ownNormalCard(c.card)?scaledCardEffect(CARDS[c.card]?.def,c.cardStars):0);
+  const hardDef = item.def + (c.refine || 0) + gearDef + setBonus('def') + album.guard - 30*(futureMvp.thanatos||0) + (!ownNormalCard(c.card)?scaledCardEffect(CARDS[c.card]?.def,c.cardStars):0);
   const def = Math.round((softDef + hardDef) * (1 + setBonus('defPct') / 100) * (unlimitFactor(c)>0?.7:1));
   const softMdef = totalInt + Math.floor(totalVit / 5) + Math.floor(totalDex / 5);
   const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef') + (cardSignature.mdef || 0) + album.guard;
@@ -415,7 +421,7 @@ export function stats(c, {legacyVitals=false}={}) {
     crit,
     criticalHitMultiplier:1.5 * (1 + (setBonus('critDamagePct')+(ob.critDamagePct||0)) / 100),
     skillCritChance:setBonus('skillCritPct') / 100,
-    cardPlaystyles, ordinary,
+    cardPlaystyles, ordinary, futureMvp,
     magicDamageMultiplier:1 + (setBonus('magicDamagePct')+album.magic) / 100,
     regen:(ob.regenMask&2)?0:Math.max(0,(0.9+Math.min(0.8,Math.max(0,c.level-10)*.02)+totalInt*.03+passive.regen+setBonus('hpRegen')*.01+setBonus('spRegen')*.02+(cardSignature.spRegen||0))*(1+(ob.spRegenPct||0)/100)),
     // On-field HP recovery. There was none: a character on a field could only be
@@ -802,7 +808,8 @@ function spawn(s, mapId, kind, position, flags) {
 }
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const partyMembers = (s, c) => c.partyId ? s.characters.filter(v => v.partyId === c.partyId) : [c];
-const active = c => c.mapId && c.hp > 0 && c.status !== 'down';
+const soloLocalHold=new WeakSet();
+const active = c => !soloLocalHold.has(c) && c.mapId && c.hp > 0 && c.status !== 'down';
 // Playtest values, not final balance: see docs/balance/HANDOFF-V3.md.
 export const MANUAL_REVIVE_HP_FRACTION = 0.3;
 export const MVP_MANUAL_REVIVE_COOLDOWN = 60;
@@ -1213,6 +1220,8 @@ function applyCommand(s, cmd) {
     return null;
   }
   if (cmd.type === 'gear-sell-bulk') {
+    if(Array.isArray(cmd.uids)&&s.inventory.gearItems.some(i=>cmd.uids.includes(i.uid)&&i.cards?.some(isReservedMvpReward)))
+      return 'Remove the MVP card before selling that equipment.';
     const quote = quoteBulkGearSale(s, cmd.uids, sellPrice);
     if (quote.error) return quote.error;
     if (cmd.expectedZeny !== quote.total) return 'The sale quote changed. Review it again. Nothing was sold.';
@@ -1227,6 +1236,7 @@ function applyCommand(s, cmd) {
     if (index < 0) return 'That equipment is not in shared storage.';
     const instance = s.inventory.gearItems[index], price = sellPrice(instance.itemId);
     if (equippedGearIds(s).has(instance.uid)) return 'Equipped items cannot be sold.';
+    if(instance.cards?.some(isReservedMvpReward))return 'Remove the MVP card before selling that equipment.';
     if (gearSaleLocked(instance)) return 'Unlock that equipment before selling it.';
     if (instance.cardStars?.some(Boolean) && cmd.confirmLoss !== true) return 'Confirm the sale of equipment that has an upgraded card.';
     if (s.inventory.zeny + price > MAX_TRADE_BALANCE) return 'That sale would exceed the Zeny limit.';
@@ -1538,6 +1548,7 @@ function applyCommand(s, cmd) {
       addLooseCard(s.inventory,removed,removedStars);
     } else {
       if (!Object.hasOwn(CARDS,cmd.card) || !looseCardCount(s.inventory,cmd.card,stars) || cards.length >= item.slots) return 'A loose card and an open socket are required.';
+      if(!futureMvpCardFitsSlot(cmd.card,item.slot))return 'This MVP card does not fit that gear slot.';
       addLooseCard(s.inventory,cmd.card,stars,-1); cards.push(cmd.card); ranks.push(stars);
     }
     instance.cards = cards;
@@ -1810,6 +1821,7 @@ function applyCommand(s, cmd) {
   if (cmd.type === 'socket') {
     const c = selected[0], card = cmd.card, stars = cmd.cardStars ?? 0;
     if (selected.length !== 1 || c.mapId || c.equipment === 'training') return 'Equip a field armament or insignia at camp.';
+    if (card && isReservedMvpReward(card)) return 'Socket this MVP card into matching gear in the Gear panel.';
     if (!validCardStars(stars) || (!card && stars)) return 'Unknown card star rank.';
     if (card !== null && (!Object.hasOwn(CARDS,card) || !looseCardCount(s.inventory,card,stars))) return 'That card is unavailable.';
     if (card === (c.card || null) && stars === (c.cardStars || 0)) return 'Socket already has that configuration.';
@@ -2264,13 +2276,14 @@ function recordSupport(s, caster, ally) {
 // (an empty eligible set records the attempt and pays nothing).
 function awardEncounterCard(s,m,{preserveLegacyDraw=false}={}) {
   const cardId = cardForMonster(m.kind);
+  if(isReservedMvpReward(cardId))return null; // Settled by the cloud encounter, never local farming.
   if (!Object.hasOwn(CARDS,cardId)) return null;
   const card = CARDS[cardId], map = MAPS[m.mapId];
   const isDedicatedBoss = Boolean(map?.boss && m.kind === map.monster);
   const roll = fieldCardDropRoll(s.seed,m.id);
   // Advance only the old legacy draw so non-card loot keeps its RNG stream.
   if (preserveLegacyDraw && m.kind !== 'phreeoni' && cardId === m.kind && !Object.hasOwn(FIELD_CARDS,cardId)) random(s);
-  if (roll >= encounterCardRate({cardId,isElite:m.isElite,isMiniBoss:m.isMiniBoss,isFieldMvp:m.isFieldMvp,isDedicatedBoss})) return null;
+  if (roll >= encounterCardRate({isElite:m.isElite,isMiniBoss:m.isMiniBoss,isFieldMvp:m.isFieldMvp,isDedicatedBoss})) return null;
   s.inventory.cards[cardId] = (s.inventory.cards[cardId] || 0) + 1;
   discoverRecords(s,{card:cardId});
   log(s, card.name + ' discovered in ' + map.name + '! Socket it into equipment at camp.');
@@ -2373,8 +2386,70 @@ function pickUpFieldGear(s,itemId,affixes=[]) {
   return canPickUpFieldGear(s)?addGearToBag(s,itemId,affixes):null;
 }
 export const refreshBagCapacity=s=>canAcquireGear(s,{version:VERSION,areaMobDefaults,exact:true});
+// The isolated authoritative encounter captures the native final hit for
+// replaying the existing payout against the actual, latest cloud inventory.
+const soloFinalHits=new WeakMap();
+const soloProofRuns=new WeakMap();
+const soloRetinueHits=new WeakMap();
+export function trackSoloMvpFinalHit(s,mapId){soloProofRuns.set(s,mapId);}
+export function soloMvpRetinueHits(s){return soloRetinueHits.get(s)??[];}
+export function soloMvpFinalHit(s){return soloFinalHits.get(s)??null;}
+export function applySoloMvpOutcome(s,{mapId,bossKind,field,expectedDefeats,respawnSeconds,hit,party,clear=true,combatTime=0,retinueHits=[]}){
+  const map=s.maps[mapId];
+  const boss=map?.monsters.find(m=>m.kind===bossKind&&Boolean(m.isFieldMvp)===field);
+  const killer=s.characters.find(c=>c.id===hit?.killer&&c.mapId===mapId);
+  if(!boss||boss.rewarded||(map.mvpDefeatCount??0)!==expectedDefeats||
+     (clear&&(!killer||hit.kind!==boss.kind))||!Array.isArray(party)||
+     !party.every(p=>s.characters.some(c=>c.id===p.id&&c.mapId===mapId)))return false;
+  for(const combat of party){
+    const c=s.characters.find(c=>c.id===combat.id);
+    c.x=combat.x;c.y=combat.y;c.hp=combat.hp;c.sp=combat.sp;
+    c.mapId=combat.mapId===mapId?mapId:null;
+    c.status=combat.hp<=0?'down':c.mapId?'farming':'camp';c.order='farm';
+    c.destination=null;c.targetId=null;c.cast=null;c.stance='idle';
+    if(c.mapId&&c.hp>0&&combat.order==='retreat'&&combat.cast?.kind==='retreat'&&combat.cast.remaining>0){
+      c.order='retreat';c.status='retreating';c.cast=structuredClone(combat.cast);
+    }
+    if(combat.hp<=0&&c.mapId)c.autoReviveAt=s.time+(Number.isFinite(combat.autoReviveAt)?Math.max(0,combat.autoReviveAt-combatTime):FIELD_AUTO_REVIVE_DELAY);
+    else delete c.autoReviveAt;
+    if(Number.isFinite(combat.manualReviveReadyAt)&&combat.manualReviveReadyAt>combatTime)
+      c.manualReviveReadyAt=s.time+combat.manualReviveReadyAt-combatTime;
+    else delete c.manualReviveReadyAt;
+    for(const key of ['supplyBuffs','skillTimers','cooldown','attackTimer','buffTimer','buffAtk','rangerUnlimit','techniques']){
+      if(combat[key]===undefined)delete c[key];else c[key]=structuredClone(combat[key]);
+    }
+    c.potions=combat.potions;c.supplies=structuredClone(combat.supplies);
+  }
+  if(!clear)return true;
+  if(!field)for(const add of retinueHits){
+    const finisher=s.characters.find(c=>c.id===add.killer);
+    if(!finisher)continue;
+    let native=map.monsters.find(m=>m.id===add.id&&m.kind===add.kind);
+    // Baphomet's existing waves may create additional willows after admission.
+    // Preserve a real verified kill without inventing reward objects in the client.
+    if(!native&&mapId==='arena'&&add.kind==='willow'){spawn(s,mapId,'willow',{x:add.x,y:add.y});native=map.monsters.at(-1);}
+    if(native&&!native.rewarded){native.contributors=add.contributors;kill(s,native,finisher);}
+  }
+  boss.contributors=hit.contributors;
+  if(field){boss.mvpParticipants=hit.participants;boss.mvpContributors=hit.mvpContributors;}
+  kill(s,boss,killer);
+  // Use the original encounter's sampled timer, not a second delay.
+  if(field)boss.respawn=respawnSeconds;
+  else map.bossRespawnRemaining=respawnSeconds;
+  return true;
+}
 function kill(s, m, killer) {
   if (m.rewarded) return;
+  if(soloProofRuns.get(s)===m.mapId){
+    const hit=structuredClone({id:m.id,kind:m.kind,killer:killer?.id,x:m.x,y:m.y,
+      contributors:m.contributors??{},participants:m.mvpParticipants??[],mvpContributors:m.mvpContributors??{}});
+    if(m.isFieldMvp||MAPS[m.mapId]?.boss&&MAPS[m.mapId].monster===m.kind)soloFinalHits.set(s,hit);
+    else if(MAPS[m.mapId]?.boss){
+      let events=soloRetinueHits.get(s);
+      if(!events)soloRetinueHits.set(s,events=[]);
+      if(events.length<250)events.push(hit);
+    }
+  }
   // A field MVP never pays ordinary farming drops or legacy boss rewards.
   if (m.isFieldMvp) {
     // Field MVPs use their own kill milestones and payout, but belong in the
@@ -2602,10 +2677,14 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   const exposure=m.statuses?.exposed?.remaining>0 && !(options?.magic??inferredMagic);
   const traits=MONSTER_CARD_TRAITS[m.kind]||{};
   const attackType={...traits,magic:magicPower,element:AFFINITIES[m.kind]||traits.element||'neutral',boss:!!(m.isFieldMvp||MONSTERS[m.kind]?.mvp||(MAPS[m.mapId]?.boss&&MAPS[m.mapId].monster===m.kind)||m.isMiniBoss),ranged:st.isRangedAtk,skillId:options?.skillId};
-  const cardScale=options?.cardSecondary?1:normalAttackFactor(st.ordinary,attackType);
+  const ordinaryScale=options?.cardSecondary?1:normalAttackFactor(st.ordinary,attackType);
+  const mvpBonus=options?.cardSecondary?0:futureMvpPhysicalBonus(st.futureMvp,attackType);
+  const cardScale=mvpBonus>0?Math.min(1+ORDINARY_DAMAGE_CAP_PCT/100,ordinaryScale+mvpBonus):ordinaryScale;
   const criticalMultiplier = (skillCrit || (WORLD_DAMAGE_GROWTH_ENABLED && kind==='critical')) ? st.criticalHitMultiplier : 1;
   const output=value*(magicPower?st.magicDamageMultiplier:1)*criticalMultiplier*cardScale;
-  const defense = bypassDefense ? 0 : mob.def*(1-(options?.armorPierce||0));
+  const basicMvpCost=(kind==='hit'||kind==='critical')&&!magicPower&&!options?.cardSecondary&&st.futureMvp.thanatos;
+  const pen=(!basicMvpCost||c.sp>=1)&&!options?.cardSecondary?st.futureMvp:null;
+  const defense = mob.def*futureMvpPhysicalDefense(pen??{}, {magic:magicPower,critical:bypassDefense,armorPierce:options?.armorPierce||0});
   const mitigated = Math.max(1, Math.round(output*(exposure?1.25:1)*(1+boost) - defense));
   const regular = !WORLD_DAMAGE_GROWTH_ENABLED && options?.playerTempo !== false && ordinaryCombatTarget(m);
   const dealt = Math.round((regular ? Math.round(mitigated * (kind === 'skill-hit' ? 1.10 : 1.06)) : mitigated) * PLAYER_DAMAGE_SCALE * outgoingFactor(m,c));
@@ -2841,11 +2920,12 @@ function queueAlchemicalField(s,c,def,rank,centre){
   s.alchemicalFields.push({skillId:def.id,casterId:c.id,mapId:c.mapId,rank,at:s.time+(trap?10:1.2),
     ...(trap?{x:centre.x,y:centre.y}:{targetId:centre.id})});
 }
-function tickAlchemicalFields(s,suspendBossCombat){
+function tickAlchemicalFields(s,suspendBossCombat,isolatedMap,heldActor){
   if(!s.alchemicalFields?.length)return;
   const pending=s.alchemicalFields;
   s.alchemicalFields=[];
   for(const v of pending){
+    if(isolatedMap&&v.mapId===isolatedMap&&heldActor(v.casterId)){s.alchemicalFields.push(v);continue;}
     const c=s.characters.find(unit=>unit.id===v.casterId),map=s.maps[v.mapId],def=SKILLS[v.skillId];
     if(!c||!def||!active(c)||c.mapId!==v.mapId||c.order==='retreat'||!map||
       !canLearnSkill(c.job,v.skillId)||learnedRank(c,v.skillId)<v.rank||suspendBossCombat&&MAPS[v.mapId].boss)continue;
@@ -3866,7 +3946,13 @@ function tickCharacter(s, c, dt) {
     const autoMultiplier = assassinSustain(c,st) * (st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1);
     const infusion=imbuedBasicAttack(s,c,st,target);
     const converterFactor=infusion?1:affinityMultiplier(supplyBuff(c,'weapon')?.element,target.kind);
-    const landed=damage(s,c,target,(st.atk*autoMultiplier*(.9+random(s)*.2)*converterFactor+(infusion?.amount||0)*st.magicDamageMultiplier)*(critical&&!WORLD_DAMAGE_GROWTH_ENABLED?st.criticalHitMultiplier:1),st.range,critical?'critical':'hit');
+    const baseStrike=st.atk*autoMultiplier*(.9+random(s)*.2);
+    const landed=damage(s,c,target,(baseStrike*converterFactor+(infusion?.amount||0)*st.magicDamageMultiplier)*(critical&&!WORLD_DAMAGE_GROWTH_ENABLED?st.criticalHitMultiplier:1),st.range,critical?'critical':'hit');
+    const splash=baphometSplashFraction(st.futureMvp);
+    if(landed&&splash>0&&c.hp>0){
+      const nearby=map.monsters.filter(v=>v!==target&&v.hp>0&&fieldMvpAllows(v,c)&&distance(target,v)<=1.7&&sameFloorRoom(c.mapId,target,v)&&clearFloorLine(c.mapId,target,v)).slice(0,2);
+      for(const victim of nearby)damage(s,c,victim,baseStrike*splash*affinityMultiplier(supplyBuff(c,'weapon')?.element,victim.kind),1.7,'skill-hit',{origin:target,magicPower:false,cardSecondary:true,skillCrit:false,suppressKillCards:true});
+    }
     if(landed && infusion)infusion.imbue.hits--;
     const astral=RENEWAL_BATTLE_STATE.get(c);
     if(landed&&target.hp>0&&astral?.stance?.name==='stellar'&&astral.fallingStars?.until>s.time&&
@@ -4050,7 +4136,8 @@ function tickMonster(s, map, m, dt) {
       const resistance=normalIncomingFactor(dst.ordinary,{...source,element:elem,beats:ELEMENTS[elem]?.beats,ranged:profile.ranged});
       const dodge=Math.max(0,(dst.ordinary.stats.perfectDodge||0)/100);
       if(dodge>0&&random(s)<Math.min(.2,dodge)){effect(s,target.mapId,target.x,target.y,'Perfect dodge!','status');m.stance='attack';m.attackFlash=.4;swing(m);return;}
-      const cloak=target.order==='move'&&!target.targetId?1-Math.min(.30,(dst.ordinary.stats.movingGuardPct||0)/100):1;
+      const movingWithoutTarget=target.order==='move'&&!target.targetId;
+      const cloak=movingWithoutTarget?1-Math.max(Math.min(.30,(dst.ordinary.stats.movingGuardPct||0)/100),ordinaryCombatTarget(m)?eremesMoveGuard(dst.futureMvp):0):1;
       const autoGuard=dst.ordinary.stats.guardChance>0&&random(s)<Math.min(.25,dst.ordinary.stats.guardChance/100);
       const rawHit=Math.max(1,Math.round(monsterHitDamage(m,atk,dst.def,guard,curse)*resistance*cloak*(autoGuard ? .50 : 1)));
       const scaledHit=incomingLife(m,target,rawHit);
@@ -4067,7 +4154,14 @@ function tickMonster(s, map, m, dt) {
       if(!dst.ordinary.stats.noCastCancel)interruptCast(s, target);
       if(target.hp>0&&m.hp>0&&fieldMvpAllows(m,target)){applyCardOnHit(s,target,m,dst.ordinary,'hit');}
       if(target.hp>0 && m.hp>0 && fieldMvpAllows(m,target)){
-        if(dst.cardPlaystyles.orcLordBoss&&!profile.ranged){
+        const earthquake=ifritPulseChance(dst.futureMvp);
+        if(earthquake>0&&ordinaryCombatTarget(m)&&!onCooldown(target,'@card/ifrit')&&random(s)<earthquake){
+          startCooldown(target,'@card/ifrit',10);
+          committedCast(s,target,'Earthquake','quake',target);
+          const victims=map.monsters.filter(v=>v.hp>0&&ordinaryCombatTarget(v)&&distance(target,v)<=2.25&&sameFloorRoom(m.mapId,target,v)&&clearFloorLine(m.mapId,target,v)).slice(0,3);
+          for(const v of victims)damage(s,target,v,dst.atk*.65,2.25,'skill-hit',{origin:target,magicPower:false,cardSecondary:true,skillCrit:false,suppressKillCards:true});
+        }
+        if(m.hp>0&&dst.cardPlaystyles.orcLordBoss&&!profile.ranged){
           const reflected=soulSealLoss(s,m,Math.floor(hit/incomingVitalityScale(m,target)*.2*dst.cardPlaystyles.orcLordBoss*outgoingFactor(m,target)));
           if(reflected>0){recordContribution(m,target);m.hp-=reflected;effect(s,m.mapId,m.x,m.y,String(reflected),'skill-hit');if(m.hp<=0)kill(s,m,target);}
         }
@@ -4139,9 +4233,10 @@ export const MVP_TELEGRAPH_RADIUS = 4.2;
 // unchanged; this is the attack that punishes standing in the wrong place.
 export const MVP_TELEGRAPH_DAMAGE = 2.4;
 
-function tickFieldMvpTelegraphs(s, dt) {
+function tickFieldMvpTelegraphs(s, dt, isolatedMap) {
   for (const [mapId, encId] of Object.entries(FIELD_MVP_BY_MAP)) {
     const enc = FIELD_MVP_ENCOUNTERS[encId];
+    if(mapId===isolatedMap)continue;
     const map = s.maps[mapId];
     if (!enc || !map || map.boss) continue;
     const mvp = map.monsters.find(m => m.isFieldMvp && m.hp > 0);
@@ -4571,9 +4666,10 @@ export function prepareFieldMvpRollout(s, suspended, gate = FIELD_MVP_SPAWN_GATE
   }
 }
 
-function tickMvpRespawns(s,dt) {
+function tickMvpRespawns(s,dt,isolatedMap) {
   let revived=null;
   for (const id of FIELD_MVP_MAP_IDS) {
+    if(id===isolatedMap)continue;
     const field=s.maps[id], boss=field?.monsters.find(m=>m.isFieldMvp);
     if (!boss||boss.hp>0||(boss.mvpPhase!=='cooldown'&&!(boss.respawn>0))) continue;
     boss.respawn=Math.max(0,boss.respawn-dt);
@@ -4587,6 +4683,7 @@ function tickMvpRespawns(s,dt) {
     (revived??=new Set()).add(boss);
   }
   for (const id of ['arena','lair','thanatos-tower','biolabs-3f']) {
+    if(id===isolatedMap)continue;
     const field=s.maps[id];
     if (!field?.bossDefeated) continue;
     // Old cleared saves have no sampled timer to spend. Reopen them upon
@@ -4600,8 +4697,9 @@ function tickMvpRespawns(s,dt) {
   return revived;
 }
 
-function prepareFieldMvps(s, suspendCombat) {
+function prepareFieldMvps(s, suspendCombat, isolatedMap) {
   for (const id of FIELD_MVP_MAP_IDS) {
+    if(id===isolatedMap)continue;
     const map = s.maps[id];
     if (!map) continue;
     for (const m of map.monsters) if (m.isFieldMvp) {
@@ -4642,20 +4740,25 @@ function suspendDedicatedBoss(s, mapId) {
 function suspendBossExpeditions(s) {
   for (const [id, map] of Object.entries(MAPS)) if (map.boss) suspendDedicatedBoss(s, id);
 }
-export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, effects = true, idleMaps = null } = {}) {
+export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, effects = true, idleMaps = null, isolatedMap = null, isolatedIds = null } = {}) {
+  const held=isolatedMap?s.characters.filter(c=>c.mapId===isolatedMap&&(!isolatedIds||isolatedIds.has(c.id))):[];
+  const heldIds=new Set(held.map(c=>c.id));
+  for(const c of held)soloLocalHold.add(c);
+  try{
   syncCardAlbum(s);
   const suspendCombat = offline || activeTabCatchup;
   prepareFieldMvpRollout(s, suspendCombat);
-  prepareFieldMvps(s, suspendCombat);
+  prepareFieldMvps(s, suspendCombat, isolatedMap);
   if (suspendCombat) suspendBossExpeditions(s);
-  const revived = suspendCombat ? null : tickMvpRespawns(s,dt);
+  const revived = suspendCombat ? null : tickMvpRespawns(s,dt,isolatedMap);
   s.time += dt;
   if (effects) { for (const e of s.effects) e.life -= dt; s.effects = s.effects.filter(e => e.life > 0); } else s.effects = [];
   ensureLeaders(s);
-  for (const c of s.characters) tickCharacter(s,c,dt);
-  spacePartyMembers(s.characters, dt);
-  tickAlchemicalFields(s,suspendCombat);
+  for (const c of s.characters) if(!heldIds.has(c.id))tickCharacter(s,c,dt);
+  spacePartyMembers(held.length?s.characters.filter(c=>!heldIds.has(c.id)):s.characters,dt);
+  tickAlchemicalFields(s,suspendCombat,isolatedMap,id=>heldIds.has(id));
   stepRangerTraps(s,trap=>{
+    if(isolatedMap&&trap.mapId===isolatedMap&&heldIds.has(trap.owner))return true;
     const owner=s.characters.find(c=>c.id===trap.owner&&c.mapId===trap.mapId&&c.hp>0&&c.job==='ranger');
     if(!owner||trap.expires<=s.time)return false;
     if(s.time<trap.armed)return true;
@@ -4668,21 +4771,28 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
     return false;
   });
   for (const map of Object.values(s.maps)) {
-    if (idleMaps?.has(map.id) || (suspendCombat && MAPS[map.id].boss)) continue;
+    if ((map.id===isolatedMap&&MAPS[map.id].boss) || idleMaps?.has(map.id) || (suspendCombat && MAPS[map.id].boss)) continue;
     // Continue respawns and combat off camera. Empty fields roam without
     // combat RNG; stagger their work over the fixed-step second.
     const occupied=s.characters.some(c=>c.mapId===map.id);
     for (const m of map.monsters) {
-      if ((suspendCombat && m.isFieldMvp) || revived?.has(m)) continue;
+      if (((suspendCombat||map.id===isolatedMap)&&m.isFieldMvp) || revived?.has(m)) continue;
       if (occupied || m.hp<=0 || m.targetId || m.attackFlash || m.threatLock || Object.keys(m.statuses || {}).length) tickMonster(s,map,m,dt);
       // New area crowds stay near their spawn sites on unoccupied maps.
       // Deployed adventurers, not the camera, activate their roaming.
       else if (!m.areaMob && !offline && Math.floor((s.time + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7) > Math.floor((s.time - dt + (Number(m.id.slice(1)) % 10) * 0.1) + 1e-7)) wanderMonster(s, m, MONSTERS[m.kind], 1);
     }
   }
-  if (!suspendCombat) { tickBoss(s, dt); tickPhreeoni(s, dt); tickBoss(s,dt,'thanatos-tower'); tickBoss(s,dt,'biolabs-3f'); tickFieldMvpTelegraphs(s, dt); }
+  if (!suspendCombat) {
+    if(isolatedMap!=='arena')tickBoss(s,dt);
+    if(isolatedMap!=='lair')tickPhreeoni(s,dt);
+    if(isolatedMap!=='thanatos-tower')tickBoss(s,dt,'thanatos-tower');
+    if(isolatedMap!=='biolabs-3f')tickBoss(s,dt,'biolabs-3f');
+    tickFieldMvpTelegraphs(s,dt,isolatedMap);
+  }
   if (!effects) s.effects = [];
   advanceExpeditionGoals(s);
+  }finally{for(const c of held)soloLocalHold.delete(c);}
 }
 export function advance(s, seconds, options) {
   // Bulk advances have no intervening commands; untouched empty fields cannot
@@ -4718,7 +4828,13 @@ export function settleOffline(s, elapsedSeconds) {
   const bagPickupLimit=bagPickupLimitReason(s);
   const report = { seconds, equipmentSkipped, bagPickupLimit, capped: elapsedSeconds > OFFLINE_CAP, zeny: s.inventory.zeny - before.zeny,
     kills: (s.milestones.enemiesDefeated ?? 0) - before.kills,
-    loot: [...Object.entries(s.inventory.cards).map(([id, count]) => ({ name: CARDS[id].name, count: count - (before.cards[id] || 0) })), ...Object.entries(s.inventory.materials).map(([name, count]) => ({ name, count: count - (before.materials[name] || 0) })),
+    // The worker reports new ordinary drops only. Existing pilot inventory is
+    // an opaque owned count here: it needs no catalog registration or name
+    // lookup. Never present a reserved MVP card as newly earned offline.
+    loot: [...Object.entries(s.inventory.cards).flatMap(([id, count]) => {
+      const gained=count-(before.cards[id]||0);
+      return gained>0 && !isReservedMvpReward(id) && Object.hasOwn(CARDS,id) ? [{name:CARDS[id].name,count:gained}] : [];
+    }), ...Object.entries(s.inventory.materials).map(([name, count]) => ({ name, count: count - (before.materials[name] || 0) })),
       ...Object.entries(s.inventory.equipment).map(([id, count]) => ({ name: EQUIPMENT[id].name, count: count - before.equipment[id] }))]
       .filter(drop => drop.count > 0),
     characters: s.characters.map(c => ({ name: c.name, levels: c.level - before.levels.find(v => v.id === c.id).level,
@@ -4726,4 +4842,35 @@ export function settleOffline(s, elapsedSeconds) {
       potions: used.get(c.id)?.hp||0, spPotions: used.get(c.id)?.sp||0, status: c.status })) };
   if (seconds >= 30) log(s, `Away report: ${report.kills} kills, ${report.zeny} Zeny earned.`);
   return report;
+}
+
+// Preserve native combat bookkeeping across normalized in-memory solo replay.
+const soloPlayerMaps=[manualRoutes,mvpCounterOrders,activeBuffMap];
+const soloBossMaps=[thanatosTrialTaunts];
+const soloFieldMaps=[thanatosRingNext,thanatosTrialCasts];
+export function captureSoloRuntime(s,mapId){
+ const f=s.maps[mapId],seals=thanatosByMap.get(f),bosses=f.monsters.filter(m=>m.isFieldMvp||['thanatos','eremesMvp'].includes(m.kind));
+ return structuredClone({
+  players:s.characters.map(c=>[c.id,...soloPlayerMaps.map(cache=>cache.get(c)??null)]),
+  bosses:bosses.map(m=>[m.id,...soloBossMaps.map(cache=>cache.get(m)??null)]),
+  field:soloFieldMaps.map(cache=>cache.get(f)??null),
+  seals:seals?{...seals,assignments:[...seals.assignments]}:null
+ });
+}
+export function restoreSoloRuntime(s,mapId,runtime){
+ const f=s.maps[mapId];
+ if(!runtime)return;
+ const reconnect=(unit,row,caches,isPlayer=false)=>{
+  if(!unit)return;
+  for(let i=0;i<caches.length;i++){
+   const v=row[i+1];
+   caches[i].delete(unit);
+   if(v!==null&&v!==undefined)caches[i].set(unit,isPlayer&&i===0?{...v,destination:unit.destination}:v);
+  }
+ };
+ for(const row of runtime.players)reconnect(s.characters.find(c=>c.id===row[0]),row,soloPlayerMaps,true);
+ for(const row of runtime.bosses)reconnect(f.monsters.find(m=>m.id===row[0]),row,soloBossMaps);
+ reconnect(f,[f.id,...(runtime.field||[])],soloFieldMaps);
+ thanatosByMap.delete(f);
+ if(runtime.seals)thanatosByMap.set(f,{...runtime.seals,assignments:new Map(runtime.seals.assignments)});
 }

@@ -1,3 +1,7 @@
+import {installSoloMvpCards} from './mvp-reward-catalog.js';
+import {futureMvpCardFitsSlot} from './mvp-card-effects.js';
+import {soloMvpIntent,soloMvpOrder,soloMvpView} from './solo-mvp-controls.js';
+import {createSoloMvpSession} from './solo-mvp-session.js';
 import {ownerMonitorMarkup,mountOwnerMonitor} from './owner-monitor-ui.js';
 import { mvpTierProfile } from './field-mvp-tier-tuning.js';
 import {firstRunGuide, nextFirstRunGuideStep, shouldShowFirstRunGuide} from './first-run-guide.js';
@@ -51,7 +55,7 @@ import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js
 import { atlasRouteGuide, atlasRouteSearchText, atlasMonsterRoute } from './atlas-route-guides.js';
 import { gmPanel } from './gm.js';
 import {GM_GRANT_TYPES,gmGrantSearch,gmGrantQuote,stageGmGrant} from './gm-targeted-grants.js';
-import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout, cloudWorldFeed, cloudWorldPost, cloudWorldRemove, cloudGuild, cloudGuildAction, cloudGuildChat, cloudGuildPost, cloudFriends, cloudFriendsBroadcastFeed, cloudFriendsBroadcastPost, cloudFriendAction, cloudWhispers, cloudWhisperPost } from './auth.js';
+import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout, cloudWorldFeed, cloudWorldPost, cloudWorldRemove, cloudGuild, cloudGuildAction, cloudGuildChat, cloudGuildPost, cloudFriends, cloudFriendsBroadcastFeed, cloudFriendsBroadcastPost, cloudFriendAction, cloudWhispers, cloudWhisperPost, cloudSoloMvpAction } from './auth.js';
 import { renderLoginScreen, renderLoginLoading, poringRouteMarkup, setLoadingProgress } from './login.js';
 import { pickPlayerSave, acceptCloudCheckpoint, checkpointDiverged, rememberCloudCheckpoint,
   checkpointLineageKey, cloudLoadWithoutBrowserWrite, planCloudSaveRetry, holdUnconfirmedExit, clearUnconfirmedExit, unconfirmedExitHeld, retainUnconfirmedLocal, reconcileUnconfirmedExit } from './player-save.js';
@@ -389,15 +393,177 @@ modal.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
 let cardSaveCapable=false, cardCommitPending=false, cardSlotEmptyConfirmed=false, cardCommitNeedsReload=false, cardStorageBlocked=false;
 const cardProfileOptions={cardSaveProtocol:CARD_SAVE_PROTOCOL};
-const cardReadOptions=(capable,checkpoint)=>({checkpoint,cardSaveProtocol:capable?CARD_SAVE_PROTOCOL:undefined});
-const allowCardMutation=()=>!cardCommitNeedsReload&&hasCloudProgress()&&isProtectedCardSave(currentKeys)&&cardSaveCapable&&cloudConflictGuard&&cloudWriteAllowed&&!cloudConflict&&(cloudToken!==null||cardSlotEmptyConfirmed);
+let soloSaveV2=false,soloControlsEnabled=false;
+const cardReadOptions=(capable,checkpoint)=>({checkpoint,cardSaveProtocol:soloSaveV2?2:capable?CARD_SAVE_PROTOCOL:undefined});
+function accountCardCloudOptions(keys,capable,guarded,checkpoint){
+  const options=cardCloudOptions(keys,capable,guarded,checkpoint);
+  return options&&soloSaveV2?{...options,cardSaveProtocol:2}:options;
+}
+// Admission and authoritative practice rendering are gated separately from
+// the compatible save reader. Neither is advertised by the live Worker.
+let soloActive=null,soloPulseBusy=false,soloNextPulse=0;
+const soloMatch=createSoloMvpSession({
+  getOwner:()=>currentSession,isForeground:()=>!document.hidden,
+  request:(session,kind,action,body)=>cloudSoloMvpAction(getApiBase(),session.token,kind,action,body),
+  readSave:session=>cloudGetSave(getApiBase(),session.token,session.slot,undefined,{checkpoint:true,cardSaveProtocol:2}),
+});
+const soloControlStatus=(message,seals=null)=>{
+  const surface=$('solo-mvp-preview');
+  if(surface){
+    surface.hidden=!message;
+    $('solo-mvp-status-text').textContent=message;
+    $('solo-mvp-assign-seals').hidden=seals?.phase!=='shielded';
+  }
+};
+function closeSoloControls(){
+  soloActive=null;soloNextPulse=0;soloMatch.close();soloControlStatus('');
+}
+async function beginSoloControls(intent){
+  if(intent.conflict){error('Select one party or one adventurer for a solo MVP.');return;}
+  const pending={...intent};
+  soloActive=pending;
+  $('boss-status').hidden=true;
+  soloControlStatus('Confirming the saved party…');
+  try{
+    let pinned;
+    const confirmSavedParty=async session=>{
+      if(pinned)return pinned;
+      if(!persist())throw Error('Could not prepare a cloud checkpoint.');
+      await syncCloudSave(true);
+      if(session!==currentSession||soloActive!==pending||cloudConflict)throw Error('Cloud checkpoint changed.');
+      const remote=await cloudGetSave(getApiBase(),session.token,1,undefined,{checkpoint:true,cardSaveProtocol:2});
+      const saved=remote.envelope?.state;
+      if(!saved||remote.checkpoint!==cloudToken||!intent.ids.every(id=>saved.characters.some(c=>c.id===id&&c.mapId===intent.mapId)))
+        throw Error('The cloud did not confirm this deployed party.');
+      pinned=remote.checkpoint;
+      return pinned;
+    };
+    let result=await soloMatch.start({...intent,restart:true,confirmSavedParty});
+    if(result.phase==='receipt'){
+      // The Worker still independently checks the saved generation and the
+      // native respawn not-before time. A retreat never spends a card roll.
+      result=await soloMatch.start({...intent,nextAfter:result.id,confirmSavedParty});
+    }
+    if(soloActive!==pending)return;
+    if(result.phase==='receipt'){closeSoloControls();toast('This fight already has a recorded result.');return;}
+    pending.frame=result.frame;pending.view=null;pending.maximumHp=result.hp;pending.crew=new Set(result.frame.party.map(c=>c.id));
+    soloControlStatus('Solo MVP · cloud party confirmed');
+  }catch(e){if(soloActive===pending){closeSoloControls();error(e.message);}}
+}
+async function saveSoloOutcome(pending){
+  const session=currentSession,keys=currentKeys;
+  try{
+    if(pending.offMapDirty&&!pending.offMapConfirmed){
+      if(pending.flushRevision===undefined){
+        if(!persist(undefined,{soloFinish:true}))throw Error('Could not preserve off-map progress.');
+        pending.flushRevision=checkpointRevision;
+      }
+      if(!await syncCloudSave(true))throw Error('The cloud has not confirmed off-map progress.');
+      pending.offMapConfirmed=true;
+    }
+    const result=await soloMatch.settle();
+    if(!result||soloActive!==pending||session!==currentSession||keys!==currentKeys)return;
+    if(result.save){
+      const raw=JSON.stringify(result.save.envelope);
+      const verified=decodeSave(raw);
+      // Write and verify the exact returned bytes before advancing lineage.
+      // An interruption cannot mark an older snapshot as a newer checkpoint.
+      try{
+        if(overflowSaves.hasProtectedMeta(keys.saveKey))await overflowSaves.put(keys.saveKey,raw,{held:false});
+        else localStorage.setItem(keys.saveKey,raw);
+        if(savedDevice.getItem(keys.saveKey)!==raw)throw Error('Local cloud readback mismatch.');
+        if(session!==currentSession||keys!==currentKeys||soloActive!==pending)return;
+        await rememberCheckpoint(keys,result.save.checkpoint);
+      }catch{
+        // The cloud copy is already committed; no stale local continuation.
+        cloudConflict=true;cloudWriteAllowed=false;cardCommitNeedsReload=true;
+        soloControlStatus('Reward saved to cloud. Reload the game to continue.');
+        return;
+      }
+      if(session!==currentSession||keys!==currentKeys||soloActive!==pending)return;
+      cloudToken=result.save.checkpoint;
+      state=verified.state;
+      checkpointRevision++;checkpointProgress=cloudSaveGuard.revision;
+      cloudCheckpointRevision=checkpointRevision;
+      cloudSaveGuard.confirm(checkpointProgress);
+      clearUnconfirmedExit(savedDevice,keys);
+      lastSave=performance.now();
+      $('save-status').textContent='Cloud save confirmed';
+    }
+    const text=result.receipt.clear?(result.receipt.won?'MVP card added · Cloud save confirmed':'MVP rewards · Cloud save confirmed'):'Solo MVP ended';
+    closeSoloControls();renderUI();renderWorkspace();toast(text);
+    // Auto-advance remains suspended until the restored game draws a new frame.
+  }catch(e){
+    if(soloActive===pending){
+      const attempts=pending.resultRetries=(pending.resultRetries??0)+1;
+      if([400,401,403,404,409,413,422,428].includes(e?.status)||/Cloud save changed|does not match/.test(e.message)||attempts>3){
+        soloControlStatus('Result needs a fresh cloud check. Reload to recover the fight or its saved reward.');
+      }else{
+        soloControlStatus('Result not confirmed · '+e.message);
+        pending.retryAt=performance.now()+2500;
+      }
+    }
+  }
+}
+function pulseSoloControls(now){
+  const pending=soloActive;
+  if(!pending?.frame||soloPulseBusy||now<soloNextPulse)return;
+  if(pending.done){
+    if(pending.retryAt!==undefined&&now>=pending.retryAt){
+      delete pending.retryAt;void saveSoloOutcome(pending);
+    }
+    return;
+  }
+  soloPulseBusy=true;soloNextPulse=now+400;
+  void soloMatch.pulse().then(result=>{
+    if(!result||soloActive!==pending)return;
+    pending.frame=result.frame;pending.view=null;
+    if(result.phase!=='finished'){
+      const cast=result.frame.telegraph;
+      const seals=result.frame.seals;
+      soloControlStatus(seals?.phase==='shielded'
+       ?'Soul Shield · '+Math.min(seals.occupied,seals.required)+' / '+seals.required+' seals'
+       :cast?'Solo MVP · '+castWarning(cast):'Solo MVP · '+number(result.frame.boss.hp)+' / '+number(pending.maximumHp)+' HP',seals);
+    }
+    if(result.phase==='finished'){
+      pending.done=true;
+      soloControlStatus('Confirming the fight result with the cloud…');
+      void saveSoloOutcome(pending);
+    }
+  }).catch(e=>{
+    if(soloActive===pending&&!document.hidden){
+      if(e?.status===409){
+        pending.done=true;
+        soloControlStatus('Fight interrupted. Reload to restart from full boss HP. Your last cloud save is safe.');
+      }else{
+        soloControlStatus('Solo MVP paused · '+e.message);
+        soloNextPulse=performance.now()+2500;
+      }
+    }
+  }).finally(()=>{soloPulseBusy=false;});
+}
+const asyncCardMutation=type=>isCardSaveMutation(type)||(soloSaveV2&&type==='gear-card');
+const allowCardMutation=()=>!soloActive&&!cardCommitNeedsReload&&hasCloudProgress()&&isProtectedCardSave(currentKeys)&&cardSaveCapable&&cloudConflictGuard&&cloudWriteAllowed&&!cloudConflict&&(cloudToken!==null||cardSlotEmptyConfirmed);
 function issue(cmd, { close = false, quiet = false } = {}) {
   if(cardCommitNeedsReload)return false;
-  if(isCardSaveMutation(cmd.type))return false; // These use commitCardChange(), never the ordinary browser-first path.
+  if(asyncCardMutation(cmd.type))return false; // These use commitCardChange(), never the ordinary browser-first path.
   if(releaseSaving) return false;
   if (!writable || settling || resumeJob || resumeRetry || document.hidden || (mapTransition && ['move', 'rally', 'focus', 'mvp-move', 'mvp-hold','thanatos-assign-seals'].includes(cmd.type))) return false;
   const before = hasCloudProgress() ? savedProgressKey(state) : null;
   const ids = cmd.ids || [...selected];
+  const sourceMap=cmd.mapId||renderer.mapId;
+  if(soloActive){
+    const order=sourceMap===soloActive.mapId&&soloActive.frame&&!soloActive.done
+      ?soloMvpOrder({...cmd,individual:cmd.individual??ids.length===1},ids,soloActive):null;
+    if(!order)return false;
+    const pending=soloActive;
+    void soloMatch.order(order).then(result=>{if(result?.frame&&soloActive===pending){pending.frame=result.frame;pending.view=null;}},e=>error(e.message));
+    return true;
+  }
+  if(soloControlsEnabled&&cmd.type==='focus'&&cloudReady()&&isProtectedCardSave(currentKeys)){
+    const intent=soloMvpIntent(state,cmd,sourceMap,ids);
+    if(intent){void beginSoloControls(intent);return true;}
+  }
   const message = command(state, { individual:ids.length === 1, ...cmd, ids });
   if (message) { error(message); return false; }
   if (before !== null && before !== savedProgressKey(state)) noteCloudProgress(true);
@@ -408,7 +574,12 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   if (/^(gear-|refine-gear)/.test(cmd.type)) invalidateGearWorkbench();
   if (!quiet) toast({ party: 'Party formed. Deploy it as one group from the Party section.', 'party-join': 'Adventurers joined the party.', disband: 'Party disbanded.', 'potion-buy': 'Red Potions bought.', split: 'Selected adventurers are now independent.', resume: 'Farming assignments resumed.', hold: 'Holding position. Nearby enemies will be engaged.', retreat: 'Returning to camp — casting for 3 seconds. Move to cancel.', recover: 'Rested and ready for the next expedition.', promote: 'Job advancement complete. Your adventurer is ready for a new path.', recruit: 'A new Novice joined your roster.' }[cmd.type] || 'Orders received.');
   if(cmd.type==='wardrobe-hair')tavern?.refreshRoster();
-  persist(); renderUI(); renderWorkspace(); return true;
+  persist(); renderUI(); renderWorkspace();
+  if(soloControlsEnabled&&cmd.type==='deploy'&&cloudReady()&&isProtectedCardSave(currentKeys)){
+    const intent=soloMvpIntent(state,cmd,sourceMap,ids);
+    if(intent)void beginSoloControls(intent);
+  }
+  return true;
 }
  function hasCloudProgress() {
   return currentSession?.mode === 'cloud' && Boolean(currentSession.token) && !previewHost && !loginDemo;
@@ -419,7 +590,8 @@ function noteCloudProgress(explicit = false) {
   if (explicit || (measuredFarmProgress !== null && measured !== measuredFarmProgress)) cloudSaveGuard.change();
   measuredFarmProgress = measured;
 }
-function persist(checkpoint) {
+function persist(checkpoint,{soloFinish=false}={}) {
+  if(soloActive?.frame&&!soloFinish)return false;
   if (!writable || !state || settling || cardCommitPending || cardCommitNeedsReload || (!isProtectedCardSave(currentKeys)&&hasProtectedCardProgress(state))) return false;
   // Closing a hidden tab must retain its last simulated checkpoint time.
   noteCloudProgress();
@@ -447,7 +619,7 @@ function persist(checkpoint) {
   }
 }
 function cloudReady() {
-  return !cardCommitNeedsReload && currentSession?.mode === 'cloud' && currentSession.token && state && writable && cloudWriteAllowed && !cloudConflict && (!isProtectedCardSave(currentKeys)||cloudToken!==null||cardSlotEmptyConfirmed) && Boolean(cardCloudOptions(currentKeys,cardSaveCapable,cloudConflictGuard,cloudToken));
+  return !cardCommitNeedsReload && currentSession?.mode === 'cloud' && currentSession.token && state && writable && cloudWriteAllowed && !cloudConflict && (!isProtectedCardSave(currentKeys)||cloudToken!==null||cardSlotEmptyConfirmed) && Boolean(accountCardCloudOptions(currentKeys,cardSaveCapable,cloudConflictGuard,cloudToken));
 }
 // Album mutations and duplicate consumption are committed only after the
 // compatible endpoint acknowledges the same CAS version and reads it back.
@@ -471,12 +643,12 @@ async function clearCardMutationIntent(keys) {
   catch { /* Preserve the marker for recovery when cleanup is unavailable. */ }
 }
 async function commitCardChange(cmd) {
-  if(!isCardSaveMutation(cmd.type)||!allowCardMutation()||!canSaveRelease()||releaseSaving||cloudSyncing||exitSyncAttempt){
+  if(!asyncCardMutation(cmd.type)||!allowCardMutation()||!canSaveRelease()||releaseSaving||cloudSyncing||exitSyncAttempt){
     error('Wait for cloud sync, then try again.');
     return false;
   }
   const session=currentSession, keys=currentKeys, before=state, api=getApiBase(), checkpoint=cloudToken;
-  const options=cardCloudOptions(keys,cardSaveCapable,true,checkpoint);
+  const options=accountCardCloudOptions(keys,cardSaveCapable,true,checkpoint);
   if(!options)return false;
   releaseSaving=true;
   cardCommitPending=true;
@@ -1164,7 +1336,7 @@ function renderUI() {
   html('journal', state.journal.slice(0, 12).map(e => `<div class="journal-entry"><time>${Math.floor(e.time / 60).toString().padStart(2, '0')}:${Math.floor(e.time % 60).toString().padStart(2, '0')}</time><span>${esc(e.message)}</span></div>`).join(''));
   const encounter = state.maps[mapId], bossKind = MAPS[mapId].monster;
   const boss = MAPS[mapId].boss && encounter.monsters.find(m => m.kind === bossKind);
-  $('boss-status').hidden = !boss || !state.characters.some(c => c.mapId === mapId);
+  $('boss-status').hidden = soloActive?.mapId===mapId || !boss || !state.characters.some(c => c.mapId === mapId);
   const seals = mapId==='thanatos-tower'&&boss?.hp>0 ? thanatosSoulSealStatus(state) : null;
   const sealHelp = seals?.phase==='shielded' ? `<p><strong>Soul Shield · ${Math.min(seals.occupied,seals.required)}/${seals.required} seals</strong><br>Hold four of the five seals for four seconds${seals.hold>0?' · '+seals.hold.toFixed(1)+' / 4.0s':''}</p><button type="button" data-thanatos-assign>Assign Soul Seals</button>`:'';
   if (!$('boss-status').hidden) html('boss-status', `<div class="boss-name">${boss.hp > 0 ? MONSTERS[bossKind].name : 'Expedition cleared'}</div><div class="progress"><i style="width:${Math.max(0,boss.hp) / monsterMaxHp(boss) * 100}%"></i></div><p>${encounter.telegraph ? castWarning(encounter.telegraph) : boss.hp > 0 ? `${number(boss.hp)} / ${number(monsterMaxHp(boss))} HP · Real-time encounter` : `Returns in ${duration(Math.ceil(encounter.bossRespawnRemaining || 0))} of active play. Rewards were added to storage.`}</p>${sealHelp}`);
@@ -2292,7 +2464,7 @@ function workspaceGear(c) {
 
   const capacity = currentItem ? currentItem.slots : 0;
   const cards = current?.cards || [];
-  const looseCards = visibleCardIds(c).flatMap(id => looseCardStacks(state.inventory,id).map(stack=>({id,...stack})));
+  const looseCards = visibleCardIds(c).filter(id=>futureMvpCardFitsSlot(id,workspaceSlot)).flatMap(id => looseCardStacks(state.inventory,id).map(stack=>({id,...stack})));
   const socketControls = capacity ? `<div class="gear-socket-strip">
     <div class="gear-socket-head"><span>Card Sockets · <strong>${cards.length}/${capacity}</strong></span>${!cards.length && !looseCards.length ? '<small class="muted">Farm cards in Payon Cave / Morroc</small>' : ''}</div>
     ${cards.length ? `<div class="gear-socket-pills">${cards.map((id, index) => {
@@ -3791,7 +3963,7 @@ async function commitCloudReview(){
     $('save-resolution-status').textContent='Updating the cloud copy…';
     noteCloudProgress();
     const coveredProgress=cloudSaveGuard.revision;
-    const options=cardCloudOptions(review.key,review.cardCapable,true,review.checkpoint);
+    const options=accountCardCloudOptions(review.key,review.cardCapable,true,review.checkpoint);
     if(!options||(!isProtectedCardSave(review.key)&&hasProtectedCardProgress(envelope.state)))throw new Error('A compatible cloud save is required.');
     attempted=true;
     const ack=await cloudPutSave(api,session.token,session.slot,envelope,cloudReviewFetch,{codec:review.codec,...options});
@@ -4333,7 +4505,11 @@ document.addEventListener('click', event => {
       shop();
     } else if (data.workspaceSocket || data.workspaceUnsocket !== undefined) {
       const instance=c.gear?.[workspaceSlot];
-      if(instance) issue({type:'gear-card',uid:instance.uid,card:data.workspaceSocket || null,cardStars:Number(data.cardStars || 0),index:Number(data.workspaceUnsocket),ids:[c.id]},{quiet:true});
+      if(instance){
+        const cardOrder={type:'gear-card',uid:instance.uid,card:data.workspaceSocket || null,cardStars:Number(data.cardStars || 0),index:Number(data.workspaceUnsocket),ids:[c.id]};
+        if(soloSaveV2)void commitCardChange(cardOrder);
+        else issue(cardOrder,{quiet:true});
+      }
     } else if (data.workspaceStat) {
       const key=data.workspaceStat;
       statDraft[key]=(statDraft[key] || 0) + Number(data.delta);
@@ -5423,6 +5599,7 @@ combatAudio.setAttackPlaybackPaused(document.hidden);
 document.addEventListener('visibilitychange', () => {
   combatAudio.setAttackPlaybackPaused(document.hidden);
   if (!ready || !state || !writable || cardCommitPending || cardCommitNeedsReload) return;
+  if(soloActive)return;
   if (document.hidden) markBackgroundCheckpoint(Date.now());
   else if (resumeRetry) { if (!$('loading').querySelector('.recovery-actions')) offerResumeRetry(); }
   else if (resumeJob) showBackgroundProgress();
@@ -5434,6 +5611,27 @@ function frame(now) {
   requestAnimationFrame(frame);
   if(releaseSaving||cardCommitNeedsReload){lastTime=now;return;}
   if (!ready || !state || document.hidden || settling || resumeJob || resumeRetry) { lastTime = now; return; }
+  if(soloActive){
+    const active=soloActive;
+    const elapsed=Math.max(0,Math.min((now-lastTime)/1000,.25));
+    lastTime=now;accumulator+=elapsed;
+    if(active.frame&&!active.done&&state.characters.some(c=>c.mapId&&!active.crew.has(c.id))){
+      const before=farmProgressKey(state);
+      while(accumulator>=STEP){tick(state,STEP,{isolatedMap:active.mapId,isolatedIds:active.crew});accumulator-=STEP;}
+      if(farmProgressKey(state)!==before){active.offMapDirty=true;noteCloudProgress();}
+      active.view=null;
+    }else accumulator=0;
+    pulseSoloControls(now);
+    const view=active.view??=soloMvpView(state,active.mapId,active.frame,active.targetId);
+    renderer.capturePositions(view);
+    renderer.draw(view,selected,hovered,Math.min(.1,accumulator),null,elapsed);
+    if(active.frame&&!mapTransition)combatAudio.observe(view,renderer.mapId);
+    if(now-lastMinimap>=100){renderer.drawMinimap($('minimap'),view,selected);lastMinimap=now;}
+    if(mapTransition&&renderer.fieldArt.current?.id===mapTransition&&renderer.fieldArt.current?.status!=='loading'){
+      setMapTransition(null);void mapMusic?.showMap(renderer.mapId);
+    }
+    return;
+  }
   const elapsed = Math.min((now - lastTime) / 1000, 0.5);
   accumulator += elapsed; lastTime = now;
   const advanced = accumulator >= STEP;
@@ -5678,6 +5876,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
   clearAccountChat();
   currentSession = session;
   negotiatedSaveCodec = null;
+  soloSaveV2=false;soloControlsEnabled=false;closeSoloControls();
   cloudConflictGuard=false;cloudToken=null;cloudConflict=false;cardSaveCapable=false;cardSlotEmptyConfirmed=false;cardCommitNeedsReload=false;cardStorageBlocked=false;
   cloudWriteAllowed = false;
   $('login-screen').hidden = true;
@@ -5716,6 +5915,9 @@ async function enterGame(session, {newRegistration=false} = {}) {
       negotiatedSaveCodec = player?.saveCodec ?? null;
       cloudConflictGuard = supportsSaveCheckpoint(player);
       cardSaveCapable=supportsCardSave(player);
+      soloSaveV2=cardSaveCapable&&chosen.slot===1&&player?.soloMvpSaveProtocol===2;
+      soloControlsEnabled=soloSaveV2&&player?.soloMvpProtocol===1;
+      if(soloSaveV2)installSoloMvpCards(CARDS);
       liveWorldChat = player?.worldChat === true;
       socialCapabilities = {accountGuilds:player?.accountGuilds===true,accountSocial:player?.accountSocial===true,friendsBroadcast:player?.friendsBroadcast===true};
       currentKeys = chosen.keys;
