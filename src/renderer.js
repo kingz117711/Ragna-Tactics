@@ -643,7 +643,7 @@ export class Renderer {
       ctx.restore();
     }
     if (!meshVisible && !scene?.imported) this.drawScenery(ctx);
-    const soulSeals = this.mapId==='thanatos-tower' ? thanatosSoulSealStatus(s) : null;
+    const soulSeals = this.mapId==='thanatos-tower' ? (s.soloSealView??thanatosSoulSealStatus(s)) : null;
     if(soulSeals?.phase==='shielded'){
       for(const [i,seal] of soulSeals.points.entries()){
         const p=this.surface(seal.x,seal.y);

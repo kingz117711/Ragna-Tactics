@@ -231,7 +231,7 @@ export function cloudLogin(apiBase, username, password, fetchImpl) {
 }
 
 export function cloudMe(apiBase, token, fetchImpl, {cardSaveProtocol}={}) {
-  return apiJson(apiBase, '/auth/me'+(cardSaveProtocol===1?'?cardSaveProtocol=1':''), { token, fetchImpl });
+  return apiJson(apiBase, '/auth/me'+([1,2].includes(cardSaveProtocol)?'?cardSaveProtocol=1':''), { token, fetchImpl });
 }
 
 export function cloudLogout(apiBase, token, fetchImpl) {
@@ -298,16 +298,23 @@ export function cloudWhisperPost(apiBase, token, username, text, fetchImpl = nul
   return apiJson(apiBase, '/social/whispers', {method:'POST', token, body:{username,text}, fetchImpl});
 }
 
-const cloudSavePath=(slot,protocol)=> (protocol===1?'/save-protocol/v1/slots/':'/saves/')+slot;
+const cloudSavePath=(slot,protocol)=> ([1,2].includes(protocol)?'/save-protocol/v'+protocol+'/slots/':'/saves/')+slot;
+export function cloudSoloMvpAction(apiBase, token, kind, action, body, fetchImpl = null) {
+  if(!/^[a-zA-Z]{1,32}$/.test(kind)||!['start','step','order','settle'].includes(action)) {
+    throw new TypeError('Unknown solo MVP action.');
+  }
+  return apiJson(apiBase, '/solo-mvp/v1/'+kind+'/'+action, {method:'POST',token,body,fetchImpl});
+}
+
 export function cloudGetSave(apiBase, token, slot, fetchImpl, {checkpoint=false,cardSaveProtocol}={}) {
   const query=new URLSearchParams();
   if(checkpoint)query.set('checkpoint','1');
-  if(cardSaveProtocol===1)query.set('cardSaveProtocol','1');
+  if([1,2].includes(cardSaveProtocol))query.set('cardSaveProtocol',String(cardSaveProtocol));
   return apiJson(apiBase, cloudSavePath(slot,cardSaveProtocol)+(query.size?'?'+query:''), { token, fetchImpl });
 }
 
 export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {codec,expectedCheckpoint,cardSaveProtocol} = {}) {
-  const put=body=>apiJson(apiBase,cloudSavePath(slot,cardSaveProtocol),{method:'PUT',token,body:{...body,...(expectedCheckpoint===undefined?{}:{expectedCheckpoint}),...(cardSaveProtocol===1?{cardSaveProtocol}:{})},fetchImpl});
+  const put=body=>apiJson(apiBase,cloudSavePath(slot,cardSaveProtocol),{method:'PUT',token,body:{...body,...(expectedCheckpoint===undefined?{}:{expectedCheckpoint}),...([1,2].includes(cardSaveProtocol)?{cardSaveProtocol}:{})},fetchImpl});
   if(codec===GZIP_SAVE_CODEC){
     const encoded=await encodeCloudEnvelope(envelope);
     if(encoded){
@@ -323,7 +330,7 @@ export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {c
 }
 
 export function cloudDeleteSave(apiBase, token, slot, fetchImpl, {cardSaveProtocol,expectedCheckpoint}={}) {
-  const body=cardSaveProtocol===1?{cardSaveProtocol,expectedCheckpoint}:undefined;
+  const body=[1,2].includes(cardSaveProtocol)?{cardSaveProtocol,expectedCheckpoint}:undefined;
   return apiJson(apiBase, cloudSavePath(slot,cardSaveProtocol), { method: 'DELETE', token, body, fetchImpl });
 }
 

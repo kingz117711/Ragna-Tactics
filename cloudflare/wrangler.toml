@@ -23,3 +23,11 @@ ALLOWED_ORIGINS = ""
 
 [triggers]
 crons = ["* * * * *"]
+
+[[durable_objects.bindings]]
+name = "SOLO_MVP"
+class_name = "SoloStartEnd"
+
+[[migrations]]
+tag = "solo-mvp-start-end-v1"
+new_sqlite_classes = ["SoloStartEnd"]
