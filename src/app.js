@@ -48,6 +48,7 @@ import { acknowledgePoint } from './feedback.js';
 import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js';
 import { atlasRouteGuide, atlasRouteSearchText, atlasMonsterRoute } from './atlas-route-guides.js';
 import { gmPanel } from './gm.js';
+import {GM_GRANT_TYPES,gmGrantSearch,gmGrantQuote,stageGmGrant} from './gm-targeted-grants.js';
 import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout, cloudWorldFeed, cloudWorldPost, cloudWorldRemove, cloudGuild, cloudGuildAction, cloudGuildChat, cloudGuildPost, cloudFriends, cloudFriendAction, cloudWhispers, cloudWhisperPost } from './auth.js';
 import { renderLoginScreen, renderLoginLoading, poringRouteMarkup, setLoadingProgress } from './login.js';
 import { pickPlayerSave, acceptCloudCheckpoint, checkpointDiverged, rememberCloudCheckpoint,
@@ -3515,7 +3516,7 @@ function showGm() {
     mapId,
     mapName: MAPS[mapId]?.name,
     zeny: state.inventory.zeny,
-    fxCount: 176,
+    fxCount: 176, grantTypes: currentSession?.mode==='cloud'&&currentSession.isGm===true?GM_GRANT_TYPES:[],
   }), 'DEVELOPER PLAYGROUND');
   modal.classList.add('gm-dialog');
   modal.dataset.page = 'gm';
@@ -3527,8 +3528,69 @@ function gmRefresh() {
   const c = selectedCharacters()[0] || state.characters[0];
   $('modal-body').innerHTML = gmPanel({
     characters: state.characters, selectedId: c?.id, mapId: renderer.mapId,
-    mapName: MAPS[renderer.mapId]?.name, zeny: state.inventory.zeny, fxCount: 176,
+    mapName: MAPS[renderer.mapId]?.name, zeny: state.inventory.zeny, fxCount: 176, grantTypes: currentSession?.mode==='cloud'&&currentSession.isGm===true?GM_GRANT_TYPES:[],
   });
+  mountGmTargetedGrant();
+}
+// Confirm is bound to this panel and current cloud GM session. A revoked
+// role, closed panel, account switch, or active save conflict stops the grant.
+let gmGrantBusy = false;
+function mountGmTargetedGrant(){
+  const pane=$('modal-body').querySelector('[data-gm-targeted]');
+  if(!pane)return;
+  const session=currentSession;
+  if(session?.mode!=='cloud'||session.isGm!==true){pane.remove();return;}
+  const get=name=>pane.querySelector(`[data-gm-grant-${name}]`);
+  const kind=get('kind'),search=get('search'),item=get('item'),qty=get('quantity'),status=get('status'),row=get('confirm-row');
+  const review=get('review'),confirm=get('confirm'),cancel=get('cancel');
+  let quote=null;
+  const here=()=>pane.isConnected&&modal.open&&!modal.classList.contains('is-closing')&&modal.dataset.page==='gm'&&session===currentSession&&ready&&gmEnabled;
+  const clear=()=>{quote=null;row.hidden=true;status.textContent='';};
+  function refresh(){
+    clear();
+    const last=item.value;
+    search.disabled=item.disabled=kind.value==='zeny';
+    qty.readOnly=kind.value==='gear';
+    if(qty.readOnly)qty.value='1';
+    item.replaceChildren(new Option(kind.value==='zeny'?'Zeny':'Choose an item…',''));
+    for(const entry of gmGrantSearch(kind.value,search.value))item.add(new Option(entry.name,entry.id));
+    if([...item.options].some(o=>o.value===last))item.value=last;
+  }
+  kind.onchange=()=>{search.value='';refresh();};
+  search.oninput=refresh;item.onchange=qty.oninput=clear;cancel.onclick=clear;
+  review.onclick=()=>{
+    if(!here()||gmGrantBusy)return;
+    try {
+      quote=gmGrantQuote(state,{kind:kind.value,id:item.value,amount:qty.valueAsNumber});
+      row.hidden=false;
+      status.textContent=`Add ${quote.amount.toLocaleString()} × ${quote.name} to this account’s save?`;
+    }catch(e){clear();status.textContent=e.message;}
+  };
+  confirm.onclick=async()=>{
+    const requested=quote;
+    if(!requested||gmGrantBusy||!here())return;
+    gmGrantBusy=true;confirm.disabled=true;
+    try{
+      const player=await cloudMe(getApiBase(localStorage),session.token);
+      if(!here()||quote!==requested||document.hidden)return;
+      if(player?.isGm!==true||player.username?.toLowerCase()!==session.profileId||!cloudReady()||!writable||
+        settling||resumeJob||cardCommitPending||releaseSaving||exitSyncAttempt){
+        clear();status.textContent='Could not verify a writable GM save. Sign in again before granting.';return;
+      }
+      const original=state;
+      state=stageGmGrant(state,requested,Date.now());
+      noteCloudProgress(true); // Materials and loose cards also count as unsynced progress.
+      if(!persist()){
+        state=original;clear();status.textContent='Could not store the grant. No item was added.';return;
+      }
+      clear();renderUI();
+      status.textContent='Added. Confirming the cloud save…';
+      const synced=await syncCloudSave(true);
+      if(here())status.textContent=synced?'Added and cloud save confirmed.':'Added, but cloud save is not confirmed. Check Save Status before leaving.';
+    }catch(e){if(here()){clear();status.textContent=e.message||'Could not confirm the grant.';}}
+    finally{gmGrantBusy=false;confirm.disabled=false;}
+  };
+  refresh();
 }
 // A GM action always runs through `command()`, so the save stays valid.
 function gmAction(action, extra = {}) {
