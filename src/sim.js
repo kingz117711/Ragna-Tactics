@@ -2158,7 +2158,7 @@ const INDEPENDENT_CAST_SOUNDS=new Set([
   'wl_tetra_vortex','rg_banishing_point','rg_cannon_spear','rg_prestige',
   'rg_overbrand','gc_hallucination_walk','sr_rising_dragon','sr_rampage_blaster',
   'duple_light','epiclesis','highness_heal','unlimit',
-  'reverberation','metallic_sound',
+  'reverberation','metallic_sound','great_echo','thorn_trap',
 ]);
 // Presentation metadata only: the existing cast event keeps its ID and
 // impact position for effects, consumers and deterministic replay.

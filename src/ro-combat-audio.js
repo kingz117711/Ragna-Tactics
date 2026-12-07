@@ -17,6 +17,7 @@ const audioId = id => Object.hasOwn(ALIASES, id) ? ALIASES[id] : id;
 const playbackId = id => Object.hasOwn(BORROWED, id) ? BORROWED[id] : id;
 // Keep the archived original WAVs intact; the review's faster buff visuals
 // use these playback rates at the same single resolved-cast start.
+const CAST_ONLY_ORIGINAL = new Set(['great_echo','thorn_trap','rl_anti_material_blast']);
 const PLAYBACK_RATE = Object.freeze({ blessing:1.25, angelus:1.45 });
 const CORE_SAMPLES = Object.freeze({
   [NORMAL]: [['attack_sword.wav', 0, .63], ['_hit_sword.wav', .045, .48]],
@@ -67,7 +68,7 @@ export function combatAudioCue(effect, mapId) {
   const cue = audioId(effect.sound ?? effect.nativeFx?.id);
   // Reused audio is a cast cue only. Recipient artwork, successive hits and
   // procs must not replay a donor just because they carry a matching effect ID.
-  if (classLineCombatAudioRoute(cue) && (effect.kind !== 'skill' || effect.sound == null)) return null;
+  if ((classLineCombatAudioRoute(cue) || CAST_ONLY_ORIGINAL.has(cue)) && (effect.kind !== 'skill' || effect.sound == null)) return null;
   // Recipient effects show the art on each ally; only the explicit cast plays these buffs.
   if (effect.sound == null && (cue === 'blessing' || cue === 'angelus')) return null;
   if (cue && hasCombatAudio(cue)) return cue;

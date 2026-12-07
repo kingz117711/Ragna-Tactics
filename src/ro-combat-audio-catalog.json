@@ -1694,5 +1694,35 @@
         "gain": 0.72
       }
     ]
+  },
+  "great_echo": {
+    "skill": "WM_GREAT_ECHO",
+    "samples": [
+      {
+        "file": "great_echo_cast.wav",
+        "delay": 0,
+        "gain": 0.72
+      }
+    ]
+  },
+  "rl_anti_material_blast": {
+    "skill": "RL_AM_BLAST",
+    "samples": [
+      {
+        "file": "rl_anti_material_blast.wav",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
+  },
+  "thorn_trap": {
+    "skill": "GN_THORNS_TRAP",
+    "samples": [
+      {
+        "file": "thorn_trap.wav",
+        "delay": 0,
+        "gain": 0.82
+      }
+    ]
   }
 }
