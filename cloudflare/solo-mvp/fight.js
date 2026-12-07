@@ -8,8 +8,7 @@ import {soloSources} from './sources.js';
 
 export function startSoloFight(roster,seed) {
  const {kind,bossKind=kind,mapId,field,characters,parties,cardAlbum}=roster;
- const s=createGame(seed);
- for(const [id,f] of Object.entries(s.maps))if(id!==mapId)f.monsters=[];
+ const s=createGame(seed,{soloMapId:mapId});
  s.characters=characters.map(c=>({...character(c.id,c.name,c.sex),...structuredClone(c),home:{x:c.x,y:c.y}}));
  s.parties=structuredClone(parties);
  if(cardAlbum)s.inventory.cardAlbum=structuredClone(cardAlbum);

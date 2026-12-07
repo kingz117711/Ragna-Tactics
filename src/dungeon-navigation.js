@@ -5,15 +5,16 @@ import {runtimeImportedFields as importedFields} from './native-world-scale.js';
 // Native imported cells retain their source resolution. All callers use world coordinates.
 const grids=new Map();
 function gridFor(id) {
+  if(grids.has(id))return grids.get(id);
   const source=importedFields[id] || (fields[id] && scaleAuthoredField(id,fields[id]));
   if(!source)return null;
-  if(grids.has(id))return grids.get(id);
   const {walk,bounds}=source,width=walk[0].length,height=walk.length;
   const step=source.step || 1, origin=source.origin || [-bounds.x,-bounds.y];
-  const cells=[];
-  walk.forEach((row,j)=>[...row].forEach((tile,i)=>{
-    if(tile==='.')cells.push({x:origin[0]+i*step,y:origin[1]+j*step,index:j*width+i});
-  }));
+  let count=0;
+  for(const row of walk)for(let i=0;i<row.length;i++)if(row[i]==='.')count++;
+  const cells=new Uint32Array(count);
+  let cellOffset=0;
+  for(let y=0;y<height;y++)for(let x=0;x<walk[y].length;x++)if(walk[y][x]==='.')cells[cellOffset++]=y*width+x;
   if(!cells.length)throw Error('No walkable cells: '+id);
   const grid={bounds,walk,width,height,step,origin,cells,routes:new Map(),native:Boolean(source.step),paths:new Map()};
   if(source.portals?.length){
@@ -21,8 +22,8 @@ function gridFor(id) {
     const queue=new Int32Array(grid.rooms.length);
     let room=0;
     for(const tile of cells){
-      if(grid.rooms[tile.index]>=0)continue;
-      let count=1;queue[0]=tile.index;grid.rooms[tile.index]=room;
+      if(grid.rooms[tile]>=0)continue;
+      let count=1;queue[0]=tile;grid.rooms[tile]=room;
       for(let n=0;n<count;n++){
         const k=queue[n],x=k%width,y=Math.floor(k/width);
         for(const [dx,dy] of directions){
@@ -45,6 +46,7 @@ function gridFor(id) {
 }
 const cell=(g,p)=>({x:Math.round((p.x-g.origin[0])/g.step),y:Math.round((p.y-g.origin[1])/g.step)});
 const world=(g,x,y)=>({x:g.origin[0]+x*g.step,y:g.origin[1]+y*g.step});
+const cellPoint=(g,n)=>world(g,n%g.width,Math.floor(n/g.width));
 const open=(g,x,y)=>g.walk[y]?.[x]==='.';
 const index=(g,x,y)=>y*g.width+x;
 export function onFloor(id,p){const g=gridFor(id);if(!g)return true;const q=cell(g,p);return open(g,q.x,q.y);}
@@ -69,7 +71,7 @@ export function snapToFloor(id,p){
       if(nearest&&r+.5>offset&&min<(r+.5-offset)**2)return world(g,nearest.x,nearest.y);
     }
   }
-  for(const q of g.cells){const d=(p.x-q.x)**2+(p.y-q.y)**2;if(d<min){min=d;nearest=q;}}
+  for(const n of g.cells){const q=cellPoint(g,n),d=(p.x-q.x)**2+(p.y-q.y)**2;if(d<min){min=d;nearest=q;}}
   return {x:nearest.x,y:nearest.y};
 }
 export function snapToFloorInRoom(id,from,target){
@@ -79,8 +81,9 @@ export function snapToFloorInRoom(id,from,target){
   if(!open(g,a.x,a.y))return floor;
   const room=g.rooms[index(g,a.x,a.y)];
   let best=from, cost=Infinity;
-  for(const candidate of g.cells){
-    if(g.rooms[candidate.index]!==room)continue;
+  for(const n of g.cells){
+    if(g.rooms[n]!==room)continue;
+    const candidate=cellPoint(g,n);
     const d=(candidate.x-target.x)**2+(candidate.y-target.y)**2;
     if(d<cost){best=candidate;cost=d;}
   }
@@ -89,7 +92,7 @@ export function snapToFloorInRoom(id,from,target){
 export function randomFloorCell(id,a,b,bounds={x:24,y:20}){
   const g=gridFor(id);
   if(!g)return {x:(a-.5)*bounds.x*1.45,y:(b-.5)*bounds.y*1.45};
-  const q=g.cells[Math.min(g.cells.length-1,Math.max(0,Math.floor(a*g.cells.length)))];
+  const q=cellPoint(g,g.cells[Math.min(g.cells.length-1,Math.max(0,Math.floor(a*g.cells.length)))]);
   return snapToFloor(id,{x:q.x+(((b*17)%1)-.5)*.55*g.step,y:q.y+(((b*53)%1)-.5)*.55*g.step});
 }
 // Supercover traversal in cell coordinates. Corner cutting remains blocked.
@@ -114,7 +117,7 @@ const directions=[[1,0],[0,1],[-1,0],[0,-1]];
 export function floorEdges(id){
   const g=gridFor(id);if(!g)return null;if(g.edges)return g.edges;
   const edges=[];
-  for(const q of g.cells){const c=cell(g,q);for(const [dx,dy]of directions){
+  for(const n of g.cells){const q=cellPoint(g,n),c=cell(g,q);for(const [dx,dy]of directions){
     if(open(g,c.x+dx,c.y+dy))continue;
     const mx=q.x+dx*g.step/2,my=q.y+dy*g.step/2;
     edges.push([mx-dy*g.step/2,my+dx*g.step/2,mx+dy*g.step/2,my-dx*g.step/2]);
@@ -262,8 +265,8 @@ export function planManualRoute(id,from,target) {
 export function projectedFloorAt(id, project, target, radius) {
   const g=gridFor(id);if(!g?.native)return null;
   let best=null,distance=radius*radius;
-  for(const cell of g.cells){
-    const at=project(cell),d=(at.x-target.x)**2+(at.y-target.y)**2;
+  for(const n of g.cells){
+    const cell={...cellPoint(g,n),index:n},at=project(cell),d=(at.x-target.x)**2+(at.y-target.y)**2;
     if(d<distance){distance=d;best={x:cell.x,y:cell.y};}
   }
   return best;

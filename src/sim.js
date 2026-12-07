@@ -598,11 +598,17 @@ function ensureLeaders(s) {
     }
   }
 }
-export function createGame(seed = 712711) {
+export function createGame(seed = 712711, { soloMapId } = {}) {
   const s = { version: VERSION, geometryVersion:2, nativeSectionSaveVersion:NATIVE_SECTION_SAVE_VERSION, authoredWorldScaleVersion:AUTHORED_WORLD_SCALE_VERSION, nativeWorldScaleVersion:NATIVE_WORLD_SCALE_VERSION, importedMapVersion:1, populationVersion:1, bossBalanceVersion:1, progressionVersion:1, baseTempoRevision:BASE_TEMPO_REVISION, fieldBalanceVersion:2, regularCombatRevision:REGULAR_COMBAT_REVISION, combatNumberRevision:COMBAT_NUMBER_REVISION, fieldMinibossVersion:1, ownerId: 'local-player', seed, time: 0, nextId: 1, characters: [character('c1', 'Aren'), character('c2', 'Lyra', 'f')],
     parties: [], maps: {}, inventory: { zeny: 150, materials: {}, cards: {}, socketed: {}, minibossTokens: {}, items:{red_potion:0,blue_potion:0,phracon:0,emveretarcon:0,elunium:0,oridecon:0,bradium:0,carnium:0}, gear:{}, gearItems:[], equipment: Object.fromEntries(Object.keys(EQUIPMENT).filter(id => id !== 'training').map(id => [id, 0])) },
     milestones: { bossKills: 0, forestKills: 0, expeditionStep: 0, legacyRosterLimit: 2, miniBossKills: 0, miniBossMaps: {}, mvpKills: 0, mvpMaps: {} }, journal: [], effects: [], bounties: [] };
   ensureRecords(s);
+  if(soloMapId!==undefined){
+    if(!Object.hasOwn(MAPS,soloMapId))throw Error('Unknown solo map.');
+    const map=MAPS[soloMapId];
+    populateField(s,map.boss?map:{...map,count:0});
+    return s;
+  }
   for (const map of Object.values(MAPS)) populateField(s, map);
   // Allocate bonuses after the base roster so unrelated fields retain their
   // established monster IDs and deterministic simulation ordering.
@@ -4784,10 +4790,10 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
     }
   }
   if (!suspendCombat) {
-    if(isolatedMap!=='arena')tickBoss(s,dt);
-    if(isolatedMap!=='lair')tickPhreeoni(s,dt);
-    if(isolatedMap!=='thanatos-tower')tickBoss(s,dt,'thanatos-tower');
-    if(isolatedMap!=='biolabs-3f')tickBoss(s,dt,'biolabs-3f');
+    if(s.maps['arena']&&isolatedMap!=='arena')tickBoss(s,dt);
+    if(s.maps['lair']&&isolatedMap!=='lair')tickPhreeoni(s,dt);
+    if(s.maps['thanatos-tower']&&isolatedMap!=='thanatos-tower')tickBoss(s,dt,'thanatos-tower');
+    if(s.maps['biolabs-3f']&&isolatedMap!=='biolabs-3f')tickBoss(s,dt,'biolabs-3f');
     tickFieldMvpTelegraphs(s,dt,isolatedMap);
   }
   if (!effects) s.effects = [];
