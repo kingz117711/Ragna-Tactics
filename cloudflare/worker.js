@@ -1,3 +1,4 @@
+import { friendsBroadcastAllowed, friendsBroadcastRoute, purgeExpiredFriendsBroadcasts } from './friends-broadcast.js';
 import { CARD_SAVE_PROTOCOL, hasProtectedCardProgress } from '../src/card-save-protocol.js';
 import { accountGuildRoute } from './account-guilds.js';
 import { guildPilotAccess } from './guild-access.js';
@@ -235,7 +236,10 @@ export default {
     if (!env.DB) return;
     const cleanups = [];
     if (env.WORLD_CHAT_RETENTION === '1') cleanups.push(purgeExpiredWorldMessages(env.DB));
-    if (env.ACCOUNT_SOCIAL_RETENTION === '1') cleanups.push(purgeExpiredWhispers(env.DB));
+    if (env.ACCOUNT_SOCIAL_RETENTION === '1') {
+      cleanups.push(purgeExpiredWhispers(env.DB));
+      if(env.ACCOUNT_FRIENDS_BROADCAST_ENABLED==='1')cleanups.push(purgeExpiredFriendsBroadcasts(env.DB));
+    }
     await Promise.all(cleanups);
   },
   async fetch(request, env) {
@@ -263,6 +267,11 @@ export default {
         return path === '/guild/chat'
           ? await guildChatRoute({request,db,user,json,headers})
           : await accountGuildRoute(request,db,user,json,headers,{pilotUserIds});
+      }
+
+      if (path === '/social/friends/chat') {
+        const user=await userForToken(db,bearerToken(request));
+        return await friendsBroadcastRoute({request,db,user,env,json,headers});
       }
 
       if (path === '/social/friends' || path === '/social/whispers') {
@@ -326,6 +335,7 @@ export default {
         return json({ username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1, ...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{}), ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
           ...(guildPilotAccess(env,user).allowed ? {accountGuilds:true} : {}),
           ...(accountSocialAllowed(env,user) ? {accountSocial:true} : {}),
+          ...(friendsBroadcastAllowed(env,user) ? {friendsBroadcast:true} : {}),
         }, 200, {...headers,'Cache-Control':'private, no-store'});
       }
 
