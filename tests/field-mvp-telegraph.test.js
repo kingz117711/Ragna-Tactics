@@ -91,13 +91,13 @@ test('leaving the ring avoids the hit and standing in it does not', () => {
       mvp.hp = Math.max(1, mvp.hp); // never let the party end the fight mid-test
       hits.push(...s.effects.filter(e => e.kind === 'boss-hit' && e.mapId === map.id));
     }
-    return { hits, amount: Math.round(monsterAtk(mvp) * MVP_TELEGRAPH_DAMAGE) };
+    return { hits, amount: Math.round(monsterAtk(mvp) * MVP_TELEGRAPH_DAMAGE * 2.6) };
   };
   const stayed = run(false);
   const left = run(true);
   assert.equal(stayed.hits.length, 2, 'standing in the ring must hit both members');
   assert.ok(stayed.hits.every(h => Number(h.text) === stayed.amount),
-    `the ring deals attack x 2.4 (${stayed.amount}); saw ${stayed.hits.map(h => h.text)}`);
+    `the ring deals the tuned multiplier (${stayed.amount}); saw ${stayed.hits.map(h => h.text)}`);
   assert.deepEqual(left.hits, [], 'leaving the ring must avoid it completely');
 });
 

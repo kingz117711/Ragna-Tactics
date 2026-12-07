@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {MAPS,STEP,monsterMaxHp} from '../src/data.js';
 import {FIELD_MVP_ENCOUNTERS,FIELD_MVP_RESPAWN_SECONDS,MVP_RESPAWN_MAX_SECONDS,sampleMvpRespawn} from '../src/field-mvp.js';
-import {achievementState,command,createGame,stats,tick} from '../src/sim.js';
+import {achievementState,command,createGame,character,stats,tick,thanatosSoulSealStatus} from '../src/sim.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 
 const dedicated=['arena','lair','thanatos-tower','biolabs-3f'];
@@ -11,6 +11,11 @@ function ready(s,id) {
   const c=s.characters[0];
   Object.assign(c,{job:'swordsman',jobLevel:20,level:150,skills:{bash:5},activeSkills:['bash'],activeSkill:'bash'});
   c.hp=stats(c).hp; c.sp=stats(c).sp;
+  if(id==='thanatos-tower'&&s.characters.length<4){
+    s.milestones.legacyRosterLimit=5;
+    for(let i=s.characters.length;i<4;i++)s.characters.push(character('c'+(i+1),'Seal '+i));
+    assert.equal(command(s,{type:'party',ids:s.characters.map(a=>a.id),leaderId:c.id}),null);
+  }
   if(!c.mapId) {
     const ids=MAPS[id].boss?s.characters.map(other=>{
       if(other===c)return c.id;
@@ -24,6 +29,17 @@ function ready(s,id) {
 function defeat(s,id,m) {
   const c=ready(s,id);
   Object.assign(c,{x:m.x,y:m.y,cooldown:0,cast:null}); c.skillTimers={};
+  if(id==='thanatos-tower'){
+    s.maps[id].bossTimer=100;
+    Object.assign(m,{hp:monsterMaxHp(m)/2,timer:99});
+    for(const a of s.characters)Object.assign(a,{x:m.x,y:m.y,home:{x:m.x,y:m.y},order:'hold',attackTimer:99,cooldown:99});
+    const idleMaps=new Set(Object.keys(MAPS).filter(map=>map!==id));
+    tick(s,STEP,{idleMaps});
+    assert.equal(command(s,{type:'thanatos-assign-seals',id:c.id}),null);
+    for(let i=0;i<110&&thanatosSoulSealStatus(s).phase!=='broken';i++)tick(s,STEP,{idleMaps});
+    assert.equal(thanatosSoulSealStatus(s).phase,'broken');
+    Object.assign(c,{x:m.x,y:m.y,cooldown:0,cast:null});
+  }
   Object.assign(m,{hp:1,timer:99});
   assert.equal(command(s,{type:'focus',ids:[c.id],targetId:m.id}),null,id);
   s.seed=0; // Deterministic first hit; no direct reward injection.
@@ -91,7 +107,8 @@ for(const id of dedicated)test(id+' saves its active-only cooldown, comes back w
   assert.equal(progress.maps[id].bossRespawnRemaining,delay,'redeploy is not a shortcut');
   assert.equal(progress.maps[id].monsters[0].hp<=0,true);
   progress.maps[id].bossRespawnRemaining=STEP;
-  next.order='hold'; next.autoBattle={...next.autoBattle,enabled:false}; next.attackTimer=100;
+  for(const a of progress.characters)Object.assign(a,{order:'hold',autoBattle:{...a.autoBattle,enabled:false},attackTimer:100});
+
   tick(progress);
   const again=progress.maps[id];
   assert.equal(again.bossDefeated,false);
