@@ -1,7 +1,7 @@
 import { CARD_SAVE_PROTOCOL, hasProtectedCardProgress } from '../src/card-save-protocol.js';
 import { accountGuildRoute } from './account-guilds.js';
 import { guildPilotAccess } from './guild-access.js';
-import { guildChatRoute, purgeExpiredGuildMessages } from './guild-chat.js';
+import { guildChatRoute } from './guild-chat.js';
 import { accountSocialAllowed, accountSocialRoute, purgeExpiredWhispers } from './account-social.js';
 import { purgeExpiredWorldMessages, worldChatRoute } from './world-chat.js';
 // Ragna Tactics account + cloud-save API (Cloudflare Worker + D1).
@@ -235,7 +235,6 @@ export default {
     if (!env.DB) return;
     const cleanups = [];
     if (env.WORLD_CHAT_RETENTION === '1') cleanups.push(purgeExpiredWorldMessages(env.DB));
-    if (env.ACCOUNT_GUILD_RETENTION === '1') cleanups.push(purgeExpiredGuildMessages(env.DB));
     if (env.ACCOUNT_SOCIAL_RETENTION === '1') cleanups.push(purgeExpiredWhispers(env.DB));
     await Promise.all(cleanups);
   },

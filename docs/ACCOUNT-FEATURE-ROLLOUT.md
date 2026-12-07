@@ -22,24 +22,27 @@ uploaded or converted into real messages or relationships.
    accounts are rewritten. On a blank test database also apply `world-chat.sql`
    to compare World Chat behavior.
 2. Deploy the Worker first with normal existing bindings and flags preserved.
-   Use the existing once-per-minute cleanup trigger and add
-   `ACCOUNT_GUILD_RETENTION=1` and `ACCOUNT_SOCIAL_RETENTION=1` for the
-   new message tables. Do not change the live World Chat retention setting.
-3. Use a genuinely isolated frontend target for the pilot, not an ordinary
-   Pages branch preview (which points to the production account Worker by
-   default). Test three disposable accounts: two on the allowlist and one
+   Use the existing once-per-minute cleanup trigger and preserve existing
+   `ACCOUNT_SOCIAL_RETENTION` and World Chat settings. Guild Chat does not
+   use the former `ACCOUNT_GUILD_RETENTION` cutoff; deploy this Worker
+   before opening Guilds to all accounts.
+3. Use a genuinely isolated frontend and a disposable account Worker/D1
+   for the pilot. Confirm which account API a preview actually uses before
+   entering credentials. Test three disposable accounts: two on the allowlist and one
    outside. Never test with a real character save. Exercise session isolation,
    guild invitations and leaving, friends and blocking, private messages,
    inventory changes and save restore on another device. Verify World Chat
    remains a distinct channel. Deploy frontend and change the public flags
    only when the release is approved.
-4. Guild chat expires after 24 hours and keeps at most 50 recent messages in
-   a guild. Whisper keeps the latest 100 per friendship for up to 30 days,
+4. Guild Chat shows the latest 50 messages since a member joined, without
+   World Chat's 24-hour expiry. Whisper keeps the latest 100 per friendship
+   for up to 30 days,
    and the interface confirms that removing or blocking a friend removes
    the shared current conversation. Online presence is out of scope.
 
-To roll back, remove the feature rollout flags; leave messages' cleanup and
-the save decoder deployed. Never replace a Worker that has stored compact
+To roll back, restore the affected rollout flag to its previous setting.
+Preserve the current World and Whisper cleanup, Guild history behavior, and
+save decoder. Never replace a Worker that has stored compact
 saves with one unable to read them. You do not need to drop any tables for
 rollback. See [Friends and Whisper API](ACCOUNT-SOCIAL.md) and [Cloudflare save
 setup](CLOUDFLARE.md).

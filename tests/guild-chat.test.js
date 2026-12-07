@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {accountGuildRoute} from '../cloudflare/account-guilds.js';
-import {guildChatRoute,purgeExpiredGuildMessages} from '../cloudflare/guild-chat.js';
+import {guildChatRoute} from '../cloudflare/guild-chat.js';
+import worker from '../cloudflare/worker.js';
 import {guildPilotAccess} from '../cloudflare/guild-access.js';
 
 const DAY=86_400_000;
@@ -100,12 +101,16 @@ test('concurrent sends have one winner, with short safe input and a separate rat
   assert.equal((await chatCall(2,{text:'another sender'})).status,201);
   assert.equal((await chatCall(1,{text:'ready'},NOW+4000)).status,201);
 });
-test('chat retention and missing migration fail closed without touching accounts',async()=>{
+test('Guild history survives 24 hours and the old flag; World retention is unchanged',async()=>{
   const {db,sql,chatCall}=fixture();
-  sql.prepare('INSERT INTO account_guild_chat_messages (guild_id,user_id,body,created_at) VALUES (1,1,?,?)').run('expired',NOW-DAY);
+  sql.exec(readFileSync(new URL('../cloudflare/world-chat.sql',import.meta.url),'utf8'));
+  sql.prepare('INSERT INTO world_chat_messages (user_id,body,created_at) VALUES (1,?,?)').run('expired World',NOW-DAY);
+  sql.prepare('INSERT INTO account_guild_chat_messages (guild_id,user_id,body,created_at) VALUES (1,1,?,?)').run('older Guild',NOW-DAY-1);
   assert.equal((await chatCall(1,{text:'retained'})).status,201);
-  assert.deepEqual((await chatCall(1)).body.messages.map(m=>m.text),['retained']);
-  assert.equal((await purgeExpiredGuildMessages(db,NOW)).meta.changes,1);
+  assert.deepEqual((await chatCall(1)).body.messages.map(m=>m.text),['older Guild','retained']);
+  await worker.scheduled({}, {DB:db,ACCOUNT_GUILD_RETENTION:'1',WORLD_CHAT_RETENTION:'1'});
+  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM world_chat_messages').get().n,0);
+  assert.equal(sql.prepare('SELECT COUNT(*) AS n FROM account_guild_chat_messages').get().n,2);
   sql.exec(readFileSync(new URL('../cloudflare/guild-chat.sql',import.meta.url),'utf8'));
   assert.equal(sql.prepare('SELECT count(*) AS n FROM users').get().n,5);
   assert.equal((await fixture({chat:false}).chatCall(1)).status,503);

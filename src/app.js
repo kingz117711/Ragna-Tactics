@@ -204,7 +204,7 @@ const chatUi = (() => {
     };
   } catch { return fallback; }
 })();
-let socialCapabilities = {accountGuilds:false,accountSocial:false}, showLocalSocial = false;
+let socialCapabilities = {accountGuilds:false,accountSocial:false}, showLocalSocial = false, guildManagement = null;
 function socialRequest(run) {
   if (!ready || !currentSession?.token || currentSession.mode !== 'cloud') return Promise.reject(new Error('Sign in to continue.'));
   return run(getApiBase(),currentSession.token);
@@ -237,6 +237,7 @@ function syncAccountChat() {
   return {offered,active};
 }
 function clearAccountChat() {
+  dismissGuildManagement();
   socialCapabilities = {accountGuilds:false,accountSocial:false};
   showLocalSocial = false;
   accountPanels.sync({username:'',...socialCapabilities,tab:'world',visible:false});
@@ -267,7 +268,7 @@ function consumeManualAim(point,enemy,hero){return manualHotbar.consume(point,en
 let modalOpener = null, modalBackdropDown = false;
 const HUB_GROUPS = [
   [['merchant', 'Merchant'], ['bag', 'Personal Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
-  [['help', 'Start Here'], ['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Roster']],
+  [['help', 'Start Here'], ['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Roster'], ['account-guild', 'Guild']],
 ];
 function showWardrobe({preferred,tavernLimit} = {}) {
   if(!state?.characters.length||!sprites)return;
@@ -285,8 +286,9 @@ function hubMarkup(activeId) {
   const group = HUB_GROUPS.find(entries => entries.some(([id]) => id === activeId));
   if (!group) return '';
   const journal = group === HUB_GROUPS[1];
-  const glyphs = {help:'?',world:'⌖',atlas:'◇',guide:'◉',book:'▤',guild:'✦'};
-  return `<nav class="hub-tabs${journal ? ' journal-tabs' : ''}" aria-label="Hub sections">${group.map(([id, label]) => `<button type="button" data-hub-tab="${id}" ${id === activeId ? 'aria-current="page"' : ''}>${journal ? `<span class="journal-tab-glyph" aria-hidden="true">${glyphs[id]}</span>` : ''}<span>${label}</span></button>`).join('')}</nav>`;
+  const glyphs = {help:'?',world:'⌖',atlas:'◇',guide:'◉',book:'▤',guild:'✦','account-guild':'⚑'};
+  const entries = journal && !accountChatOffered('guild') ? group.filter(([id]) => id !== 'account-guild') : group;
+  return `<nav class="hub-tabs${journal ? ' journal-tabs' : ''}" aria-label="Hub sections">${entries.map(([id, label]) => `<button type="button" data-hub-tab="${id}" ${id === activeId ? 'aria-current="page"' : ''}>${journal ? `<span class="journal-tab-glyph" aria-hidden="true">${glyphs[id]}</span>` : ''}<span>${label}</span></button>`).join('')}</nav>`;
 }
 function html(id, content) { const el = $(id); if (el && el.innerHTML !== content) el.innerHTML = content; }
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500); }
@@ -318,6 +320,7 @@ function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) 
   $('modal-eyebrow').textContent = eyebrow;
   html('modal-hub-tabs', hubMarkup(hub));
   const body = $('modal-body');
+  dismissGuildManagement();
   body.innerHTML = content;
   if (!wasOpen || hub !== prevHub) { modal.scrollTop = 0; body.scrollTop = 0; }
   delete modal.dataset.page;
@@ -335,6 +338,7 @@ function closeModal() {
   if(cloudResolution&&modal.dataset.page==='cloud-resolution'){cloudResolution=null;releaseSaving=false;}
   tradeConfirmUid = ''; resetBulkSale(); autoSaleDraft=null; autoSaleReview=null; materialAutoDraft=null; materialAutoReview=null; autoGearReview=null; statReview=null; forgeResult = null; stopForgeCue();
   if (!modal.open || modal.classList.contains('is-closing')) return;
+  dismissGuildManagement();
   const opener=modalOpener, openerId=opener?.id;
   modalOpener=null; modalBackdropDown=false;
   animateDialogClose(modal, () => {
@@ -1580,7 +1584,35 @@ function petsModal({ restoreFocus = false } = {}) {
   });
 }
 
-// The guild profile: heraldic emblem, roster name, slot unlock milestones, members, and expedition quest chain.
+function dismissGuildManagement() {
+  guildManagement?.dispose();
+  guildManagement = null;
+}
+function showAccountGuild() {
+  const signedIn = ready && currentSession?.mode === 'cloud' && !!currentSession.token;
+  const available = signedIn && socialCapabilities.accountGuilds;
+  const info = !signedIn ? 'Sign in to manage a player guild.' : 'Guilds are not enabled for this account.';
+  showModal('Guild',available?'<div id="guild-management" class="guild-management" hidden></div>':`<p class="muted">${info}</p>`,
+    'ACCOUNT SOCIAL',{hub:'account-guild'});
+  if(!available)return;
+  const mount=$('guild-management');
+  guildManagement=createAccountSocial({
+    guildMount:mount,socialMount:mount,guildManagementOnly:true,
+    api:{
+      getGuild:()=>socialRequest((base,token)=>cloudGuild(base,token,worldNetwork)),
+      mutateGuild:(operation,data)=>socialRequest((base,token)=>cloudGuildAction(base,token,operation,data,worldNetwork)),
+    },
+  });
+  guildManagement.sync({username:currentSession.username,accountGuilds:true,tab:'guild',visible:true});
+}
+function openGuildChatFromManagement() {
+  if(!accountChatOffered('guild'))return;
+  closeModal();
+  chatUi.tab='guild'; chatUi.minimized=false; showLocalSocial=false;
+  saveChatUi(); chatKey=''; renderChat(); void accountPanels.refresh();
+}
+
+// The adventurer roster: heraldic emblem, name, slot unlock milestones, members, and expedition quest chain.
 function guildPanel() {
   const g = guildState(state);
   const activeCrest = GUILD_CRESTS[g.logo];
@@ -4090,11 +4122,12 @@ document.addEventListener('click', event => {
     }
     return;
   }
+  if (event.target.closest('[data-open-guild-chat]')) {openGuildChatFromManagement(); return;}
   const hubTab = event.target.closest('[data-hub-tab]');
   if (hubTab) {
     const target = hubTab.dataset.hubTab;
     if (target !== 'merchant') resetBulkSale();
-    const routes = { merchant: shop, bag, storage, bounties: bountyBoard, pets: petsModal, help: playerHelp, world: () => worldOverview(), atlas: () => showAtlas(false), guide: fieldGuide, book: collectionBook, guild: guildPanel };
+    const routes = { merchant: shop, bag, storage, bounties: bountyBoard, pets: petsModal, help: playerHelp, world: () => worldOverview(), atlas: () => showAtlas(false), guide: fieldGuide, book: collectionBook, guild: guildPanel, 'account-guild': showAccountGuild };
     routes[target]?.();
     return;
   }
@@ -5861,6 +5894,7 @@ function renderChat() {
   if (nearBottom) log.scrollTop = log.scrollHeight;
 }
 $('chat').addEventListener('click', event => {
+  if (event.target.closest('[data-open-account-guild]') && accountChatOffered('guild')) {showAccountGuild(); return;}
   if (event.target.closest('#chat-local-toggle') && accountChatOffered()) {
     showLocalSocial = !showLocalSocial; chatKey = ''; renderChat(); return;
   }

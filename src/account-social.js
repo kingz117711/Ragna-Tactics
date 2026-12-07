@@ -19,7 +19,7 @@ const failures={
   whisper:'This private conversation is unavailable.',
 };
 
-export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,document:doc=globalThis.document,pollMs=PERIOD}){
+export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,guildManagementOnly=false,document:doc=globalThis.document,pollMs=PERIOD}){
   if(!guildMount||!socialMount)throw Error('Account social mounts are required');
   const view=doc.defaultView,state={username:'',guild:false,social:false,tab:'world',visible:false};
   const mounts=new Set([guildMount,socialMount]);
@@ -61,8 +61,8 @@ export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,do
   function render(prepend=false){
     if(!mount)return;
     if(active==='guild'){
-      paint(region('guild'),guildPanel(guild));
-      if(guild?.guild)paint(region('feed'),messageList(messages,state.username),{scroll:true});
+      paint(region('guild'),guildPanel(guild,{guildManagementOnly}));
+      if(!guildManagementOnly&&guild?.guild)paint(region('feed'),messageList(messages,state.username),{scroll:true});
     }else if(active==='friends'){
       paint(region('friends'),friendsPanel(friends,!!onOpenWhisper));
       paint(region('blocked'),blockedPanel(friends));
@@ -119,7 +119,7 @@ export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,do
         const snapshot=await api.getGuild();
         if(!isCurrent(token))return;
         setGuild(snapshot);render();
-        if(guild.guild){
+        if(!guildManagementOnly&&guild.guild){
           const result=await api.getGuildChat();
           if(!isCurrent(token))return;
           messages=result.messages;
@@ -150,6 +150,7 @@ export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,do
   }
   async function perform(id,value,form){
     if(!active||!visible()||action)return;
+    if(active==='guild'&&(guildManagementOnly ? !id.startsWith('guild-')||id==='guild-chat' : id!=='guild-chat'))return;
     const token=++epoch;inFlight=0;action=token;
     const shell=mount; shell.setAttribute('aria-busy','true');status('');
     const input=form?.elements.text;
@@ -185,13 +186,7 @@ export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,do
       render();
       status({request:'Friend request sent.',accept:'Friend accepted.',decline:'Request declined.',cancel:'Request cancelled.',remove:'Removed.',block:'Account blocked.',unblock:'Account unblocked.',
         'guild-create':'Guild created.', 'guild-invite':'Invitation sent.', 'guild-accept':'Joined the guild.', 'guild-decline':'Invitation declined.',
-        'guild-transfer':'Ownership transferred.', 'guild-leave':'You left the guild.'}[id]??'');
-      if(id.startsWith('guild-')&&id!=='guild-chat'&&guild?.guild&&!messages){
-        try{
-          const result=await api.getGuildChat();
-          if(isCurrent(token)){messages=result.messages;render();}
-        }catch{if(isCurrent(token)){messages=[];render();status(failures.guild);}}
-      }
+        'guild-transfer':'Ownership transferred.', 'guild-leave':'Guild membership ended.'}[id]??'');
     }catch(error){
       if(!isCurrent(token))return;
       if(id==='whisper'){whispers=[];nextBefore=null;render();}
@@ -214,7 +209,8 @@ export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,do
     const {socialAction:id,value}=button.dataset;
     if(id==='select-whisper'){chooseWhisper(value);onOpenWhisper?.();return;}
     if(id==='older'&&nextBefore==null)return;
-    const prompt=prompts[id];
+    const prompt=id==='guild-leave'&&guild?.guild?.role==='Owner'&&guild.guild.members.length===1
+      ?'Disband this guild? Its membership and guild chat will be removed.':prompts[id];
     if(prompt&&!view.confirm(prompt))return;
     void perform(id,value);
   }
@@ -237,7 +233,7 @@ export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,do
     active=next;
     mount=next==='guild'?guildMount:next?socialMount:null;
     if(mount){
-      mount.hidden=false;mount.innerHTML=socialShell(active)+socialStatus();
+      mount.hidden=false;mount.innerHTML=socialShell(active,{guildManagementOnly})+socialStatus();
       render();
     }
     schedule();void refresh();

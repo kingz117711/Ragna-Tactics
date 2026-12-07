@@ -8,9 +8,9 @@ const info=(title,detail)=>`<header class="social-title"><strong>${title}</stron
 const feed=label=>`<div class="social-feed" data-social-region="feed" role="log" aria-live="polite" aria-label="${label}" tabindex="0"></div>`;
 export const socialStatus=()=>'<p data-social-region="status" class="social-status" role="status"></p>';
 
-export function socialShell(tab){
+export function socialShell(tab,{guildManagementOnly=false}={}){
   switch(tab){
-    case 'guild':return info('Player Guild','For members and invited players.')+region('guild');
+    case 'guild':return (guildManagementOnly?info('Player Guild','Membership belongs to your account, not your adventurer roster.'):info('Guild Chat','Messages are shared with guild members.'))+region('guild');
     case 'friends':return info('Friends','Send a request using their exact account name.')+form('request','Friend account name','Exact account name',20,'Send request')+region('friends')
       +'<details class="social-manage"><summary>Manage blocked accounts</summary>'+form('block','Account name to block','Exact account name',20,'Block')+region('blocked')+'</details>';
     case 'whisper':return info('Whisper','Accepted friends only. Up to 100 messages from the last 30 days.')
@@ -20,20 +20,39 @@ export function socialShell(tab){
   }
 }
 
-export function guildPanel(snapshot){
+export function guildPanel(snapshot,{guildManagementOnly=false}={}){
   const guild=snapshot?.guild,invites=snapshot?.invites??[];
   if(!snapshot)return '<p class="social-empty">Loading guild…</p>';
-  if(!guild)return `<p class="social-empty">Join a guild by accepting an invitation, or create one.</p>`
-    +list('Invitations',invites.map(({id,guildName})=>row(guildName,'',btn('Accept','guild-accept',id)+btn('Decline','guild-decline',id))))
-    +form('guild-create','Guild name','New guild name',28,'Create guild');
-  const owner=guild.role==='Owner';
-  return `<div class="social-guild-top"><span><strong>${esc(guild.name)}</strong> <small>${esc(guild.role)}</small></span>${btn('Leave guild','guild-leave','','social-subtle')}</div>`
-    +feed('Guild messages')+form('guild-chat','Guild message','Message your guild',200,'Send')
-    +`<details class="social-manage"><summary>Members · ${guild.members.length}</summary>
-      <ul class="social-list">${guild.members.map(member=>row(member.username,`${member.role}${member.isSelf?' · You':''}`,
-        owner&&!member.isSelf?btn('Transfer ownership','guild-transfer',member.username):'')).join('')}</ul>
-      ${owner?form('guild-invite','Account name to invite','Exact account name',20,'Invite'):''}
-    </details>`;
+  if(!guildManagementOnly){
+    const manage='<button type="button" data-open-account-guild>Open Guild management</button>';
+    if(!guild)return '<p class="social-empty">Join a guild to send and receive guild messages.</p>'+manage;
+    return `<div class="social-guild-top"><strong>${esc(guild.name)}</strong>${manage}</div>`
+      +feed('Guild messages')+form('guild-chat','Guild message','Message your guild',200,'Send');
+  }
+  if(!guild)return `<div class="guild-management-grid">
+    <section class="guild-management-card" aria-label="Invitations"><h3>Invitations</h3>`
+    +(invites.length?`<ul class="social-list">${invites.map(({id,guildName})=>row(guildName,'',btn('Accept','guild-accept',id)+btn('Decline','guild-decline',id))).join('')}</ul>`
+      :'<p class="social-empty">No pending invitations.</p>')+`</section>
+    <section class="guild-management-card" aria-label="Create a guild"><h3>Create a guild</h3>
+      <p class="social-empty">Choose a unique name, then invite other player accounts.</p>
+      ${form('guild-create','Guild name','New guild name',28,'Create guild')}</section></div>`;
+  const owner=guild.role==='Owner',canInvite=owner&&guild.members.length<30;
+  const memberRows=guild.members.map(member=>row(member.username,`${member.role}${member.isSelf?' · You':''}`,
+    owner&&!member.isSelf?btn('Transfer ownership','guild-transfer',member.username):'')).join('');
+  const invite=canInvite?form('guild-invite','Account name to invite','Exact account name',20,'Invite')
+    :owner?'<p class="social-empty">Your guild is full.</p>':'<p class="social-empty">Only the owner can invite players.</p>';
+  const leave=owner&&guild.members.length>1?'<p class="social-empty">To leave, transfer ownership to another member first.</p>'
+    :btn(owner?'Disband guild':'Leave guild','guild-leave','','social-subtle');
+  return `<div class="social-guild-top guild-management-banner"><span><strong>${esc(guild.name)}</strong> <small>${esc(guild.role)}</small></span>
+      <span class="social-actions"><button type="button" data-open-guild-chat>Open Guild Chat</button></span></div>
+    <div class="guild-management-grid">
+      <section class="guild-management-card" aria-label="Guild members"><h3>Members <span>${guild.members.length} / 30</span></h3>
+        <ul class="social-list">${memberRows}</ul></section>
+      <div class="guild-management-side">
+        <section class="guild-management-card" aria-label="Invite a player"><h3>Invite a player</h3>${invite}</section>
+        <section class="guild-management-card" aria-label="Membership"><h3>Membership</h3>${leave}</section>
+      </div>
+    </div>`;
 }
 export function friendsPanel(data,quickWhisper){
   if(!data)return '<p class="social-empty">Loading friends…</p>';

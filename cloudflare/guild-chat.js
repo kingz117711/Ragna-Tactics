@@ -1,6 +1,5 @@
 const LIMIT = 50;
 const COOLDOWN_MS = 4000;
-const DAY_MS = 86_400_000;
 const MAX_REQUEST_BYTES = 4096;
 
 async function readBody(request) {
@@ -23,25 +22,22 @@ async function readBody(request) {
   finally { reader.releaseLock(); }
 }
 
-export function purgeExpiredGuildMessages(db, now=Date.now()) {
-  return db.prepare('DELETE FROM account_guild_chat_messages WHERE created_at <= ?').bind(now-DAY_MS).run();
-}
-
 // LEFT JOIN keeps one marker row for an empty guild. No membership check
 // followed by an independent message read: the single statement scopes both.
-async function recent(db, userId, now) {
+// Guild history survives World Chat’s 24-hour window; the view remains bounded.
+async function recent(db, userId) {
   const result=await db.prepare(`
     SELECT m.id, u.username, m.body AS text, m.created_at AS createdAt, m.user_id=member.user_id AS own
       FROM account_guild_members member
       LEFT JOIN account_guild_chat_messages m ON m.id IN (
         SELECT recent.id FROM account_guild_chat_messages recent
-         WHERE recent.guild_id=member.guild_id AND recent.created_at>?
+         WHERE recent.guild_id=member.guild_id
            AND recent.created_at>=member.joined_at
          ORDER BY recent.id DESC LIMIT ?
       )
       LEFT JOIN users u ON u.id=m.user_id
       WHERE member.user_id=? ORDER BY m.id ASC`
-  ).bind(now-DAY_MS,LIMIT,userId).all();
+  ).bind(LIMIT,userId).all();
   if (!result.results?.length) return null;
   return result.results.filter(m=>m.id!==null).map(({own,...m})=>({...m,isSelf:Boolean(own)}));
 }
@@ -52,7 +48,7 @@ export async function guildChatRoute({request, db, user, json, headers, now=Date
   if (!user) return reply({error:'Sign in to use Guild Chat.'},401);
   try {
     if (request.method==='GET') {
-      const messages=await recent(db,user.id,now);
+      const messages=await recent(db,user.id);
       return messages===null ? notMember() : reply({messages});
     }
     if (request.method!=='POST') return reply({error:'Method not allowed.'},405,{Allow:'GET, POST'});
@@ -76,7 +72,7 @@ export async function guildChatRoute({request, db, user, json, headers, now=Date
       const membership=await db.prepare('SELECT 1 AS ok FROM account_guild_members WHERE user_id=?').bind(user.id).first();
       return membership ? reply({error:'Wait a few seconds before sending another message.'},429,{'Retry-After':'4'}) : notMember();
     }
-    const messages=await recent(db,user.id,now);
+    const messages=await recent(db,user.id);
     return messages===null ? notMember() : reply({messages},201);
   } catch (error) {
     if (/no such table:\s*(?:main\.)?account_guild_(?:members|chat_messages)\b/i.test(String(error?.message))) {
