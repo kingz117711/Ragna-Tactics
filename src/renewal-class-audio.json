@@ -16,7 +16,6 @@
   "gun_piercing_shot": {"job":"gunslinger","donor":"gun_tracking","donorJob":"gunslinger","gain":0.85},
   "gun_dust": {"job":"gunslinger","donor":"gun_fullbuster","donorJob":"gunslinger","gain":0.85},
   "rl_mass_spiral": {"job":"rebellion","donor":"gun_tracking","donorJob":"gunslinger","gain":0.85},
-  "rl_anti_material_blast": {"job":"rebellion","donor":"gun_fullbuster","donorJob":"gunslinger","gain":0.85},
   "nj_huuma": {"job":"ninja","donor":"ninja_shuriken","donorJob":"ninja","gain":0.9},
   "nj_ice_spear": {"job":"ninja","donor":"ninja_kagebunshin","donorJob":"ninja","gain":0.76},
   "nj_wind_blade": {"job":"ninja","donor":"ninja_lightning","donorJob":"ninja","gain":0.72},
