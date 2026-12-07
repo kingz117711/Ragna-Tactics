@@ -2861,3 +2861,14 @@ body.maps-collapsed .sidebar {
   .orders-supply-thresholds { grid-template-columns: minmax(0,1fr); }
   #field-hotbar button { min-width: 0; padding-inline: 5px; }
 }
+
+/* The HP overlay lets battlefield taps through; its explicit action is clickable. */
+.boss-status [data-thanatos-assign] {
+  pointer-events: auto;
+  min-height: 44px;
+  margin-top: 5px;
+}
+.boss-status [data-thanatos-assign]:focus-visible {
+  outline: 2px solid #b4ffe6;
+  outline-offset: 2px;
+}

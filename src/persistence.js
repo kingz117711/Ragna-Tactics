@@ -1,3 +1,5 @@
+import {mvpTierProfile} from './field-mvp-tier-tuning.js';
+import {isThanatosPilot,vitalityScale,JOB_VITALITY_ENABLED} from './combat-vitality-rollout.js';
 import {importRetiredJob} from './retired-job-save.js';
 import {CARRY_LIMIT,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,POTION_IDS,carriedCount,cleanPotionPriority} from './travel-supplies.js';
 import {autoSkillEnabled} from './skill-training.js';
@@ -7,7 +9,7 @@ import {sanitizedAutoSale} from './trade-in.js';
 import {validateCardAlbum, syncCardAlbum} from './card-album.js';
 import {MAX_CARD_STARS, validCardStars} from './card-stars.js';
 import {characterGearSlots,dualDaggersEquipped,OFFHAND_DAGGER_SLOT} from './data.js';
-import { COMBAT_NUMBER_REVISION, combatNumberScaleFor, baselineMonsterMaxHp, isGloomMvp, BASE_TEMPO_REVISION, previousTempoBaseNeed } from './data.js';
+import { COMBAT_NUMBER_REVISION, combatNumberScaleFor, baselineMonsterMaxHp, usesFieldCombatWireHp, isGloomMvp, BASE_TEMPO_REVISION, previousTempoBaseNeed } from './data.js';
 import {validHair,savedAppearance} from './wardrobe.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
 import {MINIBOSS_RESPAWN_SECONDS} from './field-respawn.js';
@@ -348,8 +350,8 @@ export function validateState(s, migration = null) {
         valid(product?.seconds&&product.effect===effect&&finite(buff.remaining,0,product.seconds));
       }
     }
-    const maxSt = stats(c);
-    valid(c.hp <= Math.max(30000, maxSt.hp * 2) && c.sp <= Math.max(12000, maxSt.sp * 2) && c.potions <= 1000);
+    const maxSt = stats(c, {legacyVitals:JOB_VITALITY_ENABLED});
+    valid(c.hp <= Math.max(30000, (maxSt.hp/vitalityScale(c)) * 2) && c.sp <= Math.max(12000, maxSt.sp * 2) && c.potions <= 1000);
   }
   if (migrateProgression) s.progressionVersion = 1;
   s.baseTempoRevision = BASE_TEMPO_REVISION;
@@ -480,9 +482,8 @@ export function validateState(s, migration = null) {
         const oldMax = priorMonsterMaxHp(enemy), max = hpForRevision(enemy);
         if (oldMax !== max) enemy.hp = Math.min(1, enemy.hp / oldMax) * max;
       }
-      if (enemy.hp > 0 && (migrateCombatNumbers || isGloomMvp(enemy))) {
-        // Gloom is the only new HP adjustment. Checkpoints keep the existing
-        // revision-2 HP units even when this boss is tougher at runtime.
+      if (enemy.hp > 0 && (migrateCombatNumbers || isGloomMvp(enemy) || isThanatosPilot(enemy) || mvpTierProfile(enemy) || usesFieldCombatWireHp(enemy))) {
+        // Checkpoints keep revision-2 HP units for both boss tuning variants.
         const previous = hpForRevision(enemy);
         valid(finite(enemy.hp, 0, Math.max(10000, previous)));
         enemy.hp = Math.min(1, enemy.hp / previous) * monsterMaxHp(enemy);
@@ -826,7 +827,12 @@ function unpackAreaMob(row,mapId,revision,regularRevision,combatNumberRevision){
   return mob;
 }
 export function encodeSave(state, now = Date.now()) {
-  return encodeSaveEnvelope(state,now,VERSION,areaMobDefaults);
+  return encodeSaveEnvelope(state,now,VERSION,areaMobDefaults,JOB_VITALITY_ENABLED ? c=>{
+    const current=stats(c), legacy=stats(c,{legacyVitals:true}), scale=vitalityScale(c);
+    const hp=c.status==='down'?0:Math.max(0,Math.min(1,c.hp/current.hp))*(legacy.hp/scale);
+    const sp=Math.max(0,Math.min(1,c.sp/current.sp))*legacy.sp;
+    return {hp,sp};
+  }:null);
 }
 export const MAX_SAVE_CHARACTERS = 2_000_000;
 export const isSaveStorageQuotaError = error => error?.name === 'QuotaExceededError' || error?.name === 'NS_ERROR_DOM_QUOTA_REACHED';
@@ -841,6 +847,16 @@ export function decodeSave(raw, now = Date.now(), { fieldMvpGate } = {}) {
   }
   const migration={};
   const state = validateState(envelope.state,migration);
+  for(const c of state.characters){
+    const scale=vitalityScale(c);
+    // Legacy recovery allowed an intentionally loose sanity ceiling. Never lift
+    // a legacy over-cap value into millions of current HP in the new runtime.
+    if(JOB_VITALITY_ENABLED){
+      const legacy=stats(c,{legacyVitals:true}), current=stats(c);
+      c.hp=c.status==='down'?0:Math.max(0,Math.min(1,c.hp/(legacy.hp/scale)))*current.hp;
+      c.sp=Math.max(0,Math.min(1,c.sp/legacy.sp))*current.sp;
+    }else if(scale!==1)c.hp=c.status==='down'?0:Math.max(0,Math.min(stats(c).hp,c.hp*scale));
+  }
   withdrawDisabledFieldMvps(state, fieldMvpGate);
   // Records such as chat, friends, the guild profile and the collection are created lazily by commands.
   // Fill them in at load time so older saves never reach the UI with missing fields.
