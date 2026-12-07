@@ -327,11 +327,27 @@ export function jobOptions(selected) {
 
 // The panel body. `context` carries the live selection and map so the markup can
 // show what each action will affect.
-export function gmPanel({ characters, selectedId, mapId, mapName, zeny, fxCount }) {
+export function gmPanel({ characters, selectedId, mapId, mapName, zeny, fxCount, grantTypes = [] }) {
   const c = characters.find(entry => entry.id === selectedId);
   const levels = c ? `${c.name} · Base ${c.level} / Job ${c.jobLevel}` : 'No adventurer selected';
   return `
-  <p class="gm-intro">Testing playground. Every button goes through the normal command layer, so the save stays valid. ${fxCount} skill flourishes available.</p>
+  <p class="gm-intro">Testing tools for your current game account. Changes here affect this save. ${fxCount} skill flourishes available.</p>
+  ${grantTypes.length?`<section class="gm-section" data-gm-targeted>
+    <h3>Give a specific item</h3>
+    <p class="muted">Add only what you need to test. Gear goes to your bag; it does not replace equipped gear.</p>
+    <div class="gm-row">
+      <label>Category <select data-gm-grant-kind>${grantTypes.map(([id,name])=>option(id,name,id==='gear')).join('')}</select></label>
+      <label class="gm-wide">Search <input type="search" maxlength="80" placeholder="Type an item name or ID" data-gm-grant-search></label>
+      <label class="gm-wide">Match <select data-gm-grant-item></select></label>
+      <label>Quantity <input type="number" inputmode="numeric" min="1" step="1" value="1" data-gm-grant-quantity></label>
+      <button type="button" data-gm-grant-review>Review grant</button>
+    </div>
+    <p role="status" aria-live="polite" data-gm-grant-status></p>
+    <div class="gm-row" data-gm-grant-confirm-row hidden>
+      <button type="button" data-gm-grant-cancel>Cancel</button>
+      <button type="button" data-gm-grant-confirm>Add to my save</button>
+    </div>
+  </section>`: ''}
   <section class="gm-section">
     <h3>Selected adventurer</h3>
     <p class="gm-target">${esc(levels)}${c ? ` · <span class="muted">${esc(JOBS[c.job]?.name || c.job)}</span>` : ''}</p>
