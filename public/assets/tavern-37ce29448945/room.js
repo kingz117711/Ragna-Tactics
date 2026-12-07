@@ -387,7 +387,6 @@ let camera,view,scene;
 let w=canvas.width=ASSETS.width,h=canvas.height=ASSETS.height;
 const fillViewport=canvas.hasAttribute('data-fill-viewport');
 let viewportScale=1;
-const actors=new Image();
 const classCache=new Map();
 function classActor(key){
  if(!Object.hasOwn(CLASS_ACTORS,key))return null;
@@ -439,10 +438,10 @@ function busy(s){return people.find(x=>x.id!==userId&&(x.returned?.seat??x.seat)
 function seatLabel(s){return s.zone+' '+s.id.split('-').at(-1);}
 function updateRoster(){
  $('roster-heading').textContent=isDemo?'Sample resting party':'Resting party';
- $('demo-note').textContent=isDemo?'Demo roster uses native class outfits. This version does not connect to a live account.':'Display-only roster; unsupported outfits use Novice. Worn gear is not included.';
+ $('demo-note').textContent=isDemo?'Demo roster uses native class outfits. This version does not connect to a live account.':'The roster uses exact fitted outfits. Unfitted adventurers are named without a substitute sprite. Worn gear is not included.';
  $('roster').replaceChildren(...people.map(u=>{
   const b=document.createElement('button');b.type='button';b.dataset.unit=u.id;
-  const name=document.createElement('strong'),desc=document.createElement('small');name.textContent=u.name;desc.textContent=displayJob(u.job)+(!Object.hasOwn(CLASS_ACTORS,u.job+':'+u.sex)?' (Novice fallback)':'')+' · '+(u.seat?.zone??'Around the room');
+  const name=document.createElement('strong'),desc=document.createElement('small');name.textContent=u.name;desc.textContent=displayJob(u.job)+(!(Object.hasOwn(CLASS_ACTORS,u.job+':'+u.sex)||globalThis.tavernNativeLook?.has(u.job+':'+u.sex))?' (Outfit not fitted)':'')+' · '+(u.seat?.zone??'Around the room');
   b.append(name,desc);b.onclick=()=>{focus=u.seat;repaint=true;actions(u.name+(u.seat?' is resting at '+seatLabel(u.seat)+'.':' is relaxing around the room.'));};
   return b;
  }));
@@ -503,11 +502,6 @@ function mark(name,anchor,isSelf){
  ctx.strokeStyle='#302622';ctx.lineWidth=3;ctx.strokeText(name,anchor.x,anchor.y);
  ctx.fillStyle=isSelf?'#ffdc91':'#faeedb';ctx.fillText(name,anchor.x,anchor.y);
 }
-function poseFrame(mode,face,elapsed) {
- const row=ASSETS.actor.directions[face],alt=ASSETS.actor.directions[0];
- const r=row??alt,f=mode==='walk'?r.walk?.[Math.floor(elapsed/126)%r.walk.length]:r[mode];
- return f;
-}
 const dyedTiles=new Map();
 function dyedTile(selected,key,dye,face,row){
  const proof=globalThis.tavernDyeProof?.[key];
@@ -540,20 +534,35 @@ function dyedTile(selected,key,dye,face,row){
  dyedTiles.set(frameKey,tile);
  return tile;
 }
-function drawUnit(unit) {
+const repaintNativeLook=()=>{repaint=true;};
+function drawUnit(unit,time) {
  const seat=unit.seat,where=seat?[seat.x,seat.z]:unit.at;
  const foot=project(where,seat?2+seat.h:2);
  const face=seat?view.heading(seat.dx,seat.dz):unit.heading;
  const mode=seat?'sit':unit.moving?'walk':'idle';
- const selected=classActor(unit.job+':'+unit.sex);
+ const key=unit.job+':'+unit.sex;
+ const hasNative=globalThis.tavernNativeLook?.has(key);
+ const native=hasNative?globalThis.tavernNativeLook.frame(key,unit,mode,face,motion.matches?0:unit.elapsed??0,repaintNativeLook,motion.matches?0:time):null;
+ const selected=!native?classActor(key):null;
  const record=selected?.data.actions[mode]?.[face];
- let frame=poseFrame(mode,face,unit.elapsed??0), img=actors;
- if(record){
+ let frame,img;
+ if(!native&&!record){
+  const fitted=hasNative||Object.hasOwn(CLASS_ACTORS,key);
+  unit.nativeOutfit=fitted?'native-loading':'unfitted';
+  mark(unit.name,{x:foot.x,y:foot.y-11},unit.self);
+  return false;
+ }
+ if(native){
+  frame=[0,0,native.tile.width,native.tile.height];img=native.tile;
+  unit.nativeOutfit=key;
+  if(native.pieces.length)unit.nativeAccessories=native.pieces.join('+');
+  if(native.hair!=='2:0')unit.nativeHair=native.hair;
+  if(native.dye)unit.nativeDye=native.dye;
+ }else if(record){
   const [tw,th]=selected.data.tile;
   const t=mode==='walk'?Math.floor((unit.elapsed??0)/record.ms):0;
   const row=record.rows[t%record.rows.length];
   frame=[face*tw,row*th,tw,th];img=selected.img;
-  const key=unit.job+':'+unit.sex;
   const hair=globalThis.tavernSeatedHair?.(selected,key,unit,face,row,()=>{repaint=true;});
   if(hair){
    frame=[0,0,tw,th];img=hair.tile;
@@ -572,7 +581,8 @@ function drawUnit(unit) {
  const sitPivots=[[48,86],[48,87],[48,88],[45,85],[48,83],[50,85],[49,88],[48,87]];
  const oldAnchor=seat?sitPivots[face]:ASSETS.actor.anchor;
  // Preserve V9's native-origin seat offsets and depth occlusion in the larger padded actor tile.
- const anchor=record?oldAnchor.map((v,i)=>v+selected.data.anchor[i]-ASSETS.actor.anchor[i]):oldAnchor;
+ const actorAnchor=native?.anchor??(record?selected.data.anchor:null);
+ const anchor=actorAnchor?oldAnchor.map((v,i)=>v+actorAnchor[i]-ASSETS.actor.anchor[i]):oldAnchor;
  if(record)unit.nativeOutfit=unit.job+':'+unit.sex;
  const scale=(ASSETS.actor.displayScale??1)*(camera.zoom??1);
  const fw=Math.ceil(sw*scale),fh=Math.ceil(sh*scale);
@@ -644,11 +654,12 @@ function paint(time){
 
  const layer=u=>project(u.seat?[u.seat.x,u.seat.z]:u.at,u.seat?2+u.seat.h:2).near;
  units.sort((a,b)=>layer(a)-layer(b));
- for(const u of units)shadowFor(u);
- let n=0;for(const u of units)if(drawUnit(u))n++;
+ for(const u of units)if(Object.hasOwn(CLASS_ACTORS,u.job+':'+u.sex)||globalThis.tavernNativeLook?.has(u.job+':'+u.sex))shadowFor(u);
+ let n=0;for(const u of units)if(drawUnit(u,time))n++;
  if(!drawBanter(units,time)){delete canvas.dataset.banter;delete canvas.dataset.banterEmote;}
  canvas.dataset.painted=String(n);
- canvas.dataset.nativeOutfits=units.map(u=>u.nativeOutfit||'novice-fallback').join(',');
+ canvas.dataset.nativeOutfits=units.map(u=>u.nativeOutfit||'unfitted').join(',');
+ canvas.dataset.unfittedGuests=units.filter(u=>u.nativeOutfit==='unfitted').map(u=>u.id).join(',');
  canvas.dataset.nativeHair=units.filter(u=>u.nativeHair).map(u=>u.id+':'+u.nativeHair).join(',');
  canvas.dataset.nativeAccessories=units.filter(u=>u.nativeAccessories).map(u=>u.id+':'+u.nativeAccessories).join(',');
  canvas.dataset.nativeDyes=units.filter(u=>u.nativeDye).map(u=>u.id+':'+u.nativeDye).join(',');
@@ -688,7 +699,10 @@ function advance(time){
   }else walkVelocity=0;
   repaint=true;
  }
- if(!motion.matches&&people.length&&time-lastAmbientPaint>=100){lastAmbientPaint=time;repaint=true;}
+ if(!motion.matches&&people.length&&time-lastAmbientPaint>=75){
+  const timed=people.some(u=>globalThis.tavernNativeLook?.hasTimed?.(u.job,u.sex,u.accessories));
+  if(timed||time-lastAmbientPaint>=100){lastAmbientPaint=time;repaint=true;}
+ }
  if(repaint){repaint=false;refreshControls();paint(time);}
 }
 function canvasPoint(e){
@@ -822,7 +836,7 @@ window.tavern=Object.freeze({
 });
 (async()=>{
  try{
-  [roomRenderer]=await Promise.all([createOrbitRenderer(ASSETS),imageWait(actors,ASSETS.sprite)]);
+  roomRenderer=await createOrbitRenderer(ASSETS);
   applyCamera(defaultAngle,0);
   await new Promise(resolve=>requestAnimationFrame(resolve));
   angleInput.disabled=orbitInput.disabled=zoomInput.disabled=$('reset-camera').disabled=false;

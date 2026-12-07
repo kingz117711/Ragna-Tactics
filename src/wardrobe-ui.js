@@ -1,5 +1,5 @@
 import {wardrobeTile,hairSwatch,outfitSwatch,wireWardrobeTiles} from './wardrobe-picker.js';
-import {hairStylesFor,hairDyesFor,ORIGINAL_HAIR,FREE_ACCESSORIES,accessoryAppearance,accessoryLayerIds,hairAppearance,hairLayerId,supportsWardrobe,supportsWardrobeAccessories} from './wardrobe.js';
+import {hairStylesFor,hairDyesFor,ORIGINAL_HAIR,FREE_ACCESSORIES,accessoryAppearance,accessoryLayerIds,hairAppearance,hairLayerId,supportsWardrobe,supportsWardrobeAccessories,supportsWardrobeAccessory,usesLayeredWardrobeHair} from './wardrobe.js';
 import {OUTFIT_DYES,outfitDye,supportsOutfitDye,loadOutfitDyes} from './outfit-dyes.js';
 const text = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const opts = (list,label)=>list.map((v,i)=>'<option value="'+text(v)+'">'+text(label(v,i))+'</option>').join('');
@@ -40,7 +40,8 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
  let c, supported, layers, direction=0, stance='idle', sequence=0, time=performance.now(), dirty=true, last=-1, wasFallen=null;
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const hair=()=>({hairStyle:Number(style.value),hairDye:Number(dye.value)});
- const choices=()=>Object.fromEntries(pieces.filter(e=>e.value!=='none').map(e=>[e.dataset.lookPiece,e.value]));
+ const choices=()=>Object.fromEntries(pieces.filter(e=>e.value!=='none'&&
+   supportsWardrobeAccessory(nativeFor(c.job),e.dataset.lookPiece,e.value)).map(e=>[e.dataset.lookPiece,e.value]));
  const look=()=>{
    const job=nativeFor(c.job);
    return {...hair(),...(supportsWardrobeAccessories(job)?{accessories:choices()}:{}),
@@ -104,9 +105,8 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
   status.textContent='Loading native sprite layers...';
   try {
    const hairKey=hairLayerId(c.sex,hair());
-   const list=accessoryLayerIds(c.sex,{accessories:choices()});
-   const piecesSupported=supportsWardrobeAccessories(nativeFor(c.job));
-   const headPromise=piecesSupported?sprites.wardrobeLayer(hairKey,{retry:true}):sprites.expandedWardrobeLayer(hairKey,{retry:true});
+   const list=accessoryLayerIds(c.sex,{accessories:choices()},nativeFor(c.job));
+   const headPromise=usesLayeredWardrobeHair(nativeFor(c.job))?sprites.wardrobeLayer(hairKey,{retry:true}):sprites.expandedWardrobeLayer(hairKey,{retry:true});
    const [head,_,...accessories]=await Promise.all([headPromise,Number(outfit.value)&&supportsOutfitDye(nativeFor(c.job))?loadOutfitDyes():null,...list.map(id=>sprites.wardrobeLayer(id,{retry:true}))]);
    if(!root.isConnected||seq!==sequence)return;
    layers={head,accessories,hairKey};dirty=true;time=performance.now();
@@ -139,7 +139,16 @@ export function mountWardrobe(root,{characters,preferred,sprites,nativeFor,jobNa
   get('[data-outfit-fields]').hidden=!canDye;
   outfit.disabled=!canDye;outfit.value=String(outfitDye(c.appearance,job));
   const savedPieces=supportsWardrobeAccessories(nativeFor(c.job))?accessoryAppearance(c.appearance):{};
-  for(const select of pieces)select.value=savedPieces[select.dataset.lookPiece]??'none';
+  for(const select of pieces){
+   const slot=select.dataset.lookPiece;
+   for(const option of select.options)option.hidden=option.value!=='none'&&!supportsWardrobeAccessory(job,slot,option.value);
+   const fitted=savedPieces[slot];
+   select.value=fitted&&supportsWardrobeAccessory(job,slot,fitted)?fitted:'none';
+  }
+  for(const tab of tabButtons)tab.hidden=!optionRows(pieces.find(p=>p.dataset.lookPiece===tab.dataset.wardrobeSlot)).some(row=>row.value!=='none');
+  if(tabButtons.find(tab=>tab.dataset.wardrobeSlot===activeSlot)?.hidden)
+   activeSlot=tabButtons.find(tab=>!tab.hidden)?.dataset.wardrobeSlot??'Head';
+  for(const tab of tabButtons)tab.setAttribute('aria-pressed',String(tab.dataset.wardrobeSlot===activeSlot));
   get('[data-look-fields]').disabled=!supported;
   get('[data-look-accessories]').disabled=!supportsWardrobeAccessories(nativeFor(c.job));
   get('[data-look-name]').textContent=c.name+' / '+jobName(c.job);

@@ -4,8 +4,8 @@ export const TAVERN_ROOM_URL = '/assets/tavern-37ce29448945/room.js';
 export const TAVERN_ROOM_ASSET = TAVERN_ROOM_URL.slice(1);
 
 const changes = [
-  ["drawUnit state", ` let frame=poseFrame(mode,face,unit.elapsed??0), img=actors;
-`, ` let frame=poseFrame(mode,face,unit.elapsed??0), img=actors, bodySize=null, origin=[0,0];
+  ["drawUnit state", ` let frame,img;
+`, ` let frame,img,bodySize=null,origin=[0,0];
 `],
   ["composite frame", `  if(hair){
    frame=[0,0,tw,th];img=hair.tile;

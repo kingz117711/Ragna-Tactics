@@ -1,27 +1,40 @@
 import {JOBS} from './data.js';
 import {supportsHairVariant, hairAppearance, accessoryAppearance, FREE_ACCESSORIES} from './wardrobe.js';
 import {outfitDye} from './outfit-dyes.js';
+import {nativeTavernLookIndex} from './tavern-native-look-catalog.js';
 
 const CHANNEL = 'ragna-tavern-roster-v1';
 // These are the exact detached body routes in the fixed seated bank.
 const seatedHairJobs=new Set(['novice','swordsman','mage','archer','acolyte','merchant','thief',
   'knight','priest','wizard','blacksmith','hunter','assassin']);
 const seatedBackAccessories=new Set(["sorcererCape","himmelmezSword","fourSoulDualSwords","twinEdge","samuraiTwinSword","dragonWing","wingsOfUriel","blueMoonLoliRuri","himmelmezSpear","bookOfSkulls","archangelMovingWings"]);
-function tavernAccessoryFits(job,slot,id) {
+function nativeTavernLook(job,sex) {
+  return nativeTavernLookIndex[job+':'+sex]??null;
+}
+export function hasNativeTavernBody(job,sex) {
+  return (sex==='m'||sex==='f')&&(seatedHairJobs.has(job)||Boolean(nativeTavernLook(job,sex)));
+}
+function tavernAccessoryFits(job,slot,id,sex) {
+  const native=nativeTavernLook(job,sex);
+  if(native)return native.accessories.includes(id);
   return seatedHairJobs.has(job) && id!=='blackThunder' && (slot!=='Back'||seatedBackAccessories.has(id));
 }
-export function unfittedTavernAccessories(job,appearance) {
-  return Object.entries(accessoryAppearance(appearance)).filter(([slot,id])=>!tavernAccessoryFits(job,slot,id))
+export function unfittedTavernAccessories(job,appearance,sex) {
+  return Object.entries(accessoryAppearance(appearance)).filter(([slot,id])=>!tavernAccessoryFits(job,slot,id,sex))
     .map(([slot,id])=>FREE_ACCESSORIES[slot][id]);
 }
 function hasCustomHair(hair) {
   return hair.hairStyle!==2||hair.hairDye!==0;
 }
 function tavernHairFits(job,sex,hair) {
+  const native=nativeTavernLook(job,sex);
+  if(native)return native.hair.includes(hair.hairStyle+':'+hair.hairDye);
   return seatedHairJobs.has(job)&&supportsHairVariant(JOBS[job]?.native,sex,hair.hairStyle,hair.hairDye);
 }
 export function unfittedTavernAppearance(job,appearance,sex) {
-  const hair=hairAppearance(appearance), pieces=unfittedTavernAccessories(job,appearance);
+  const hair=hairAppearance(appearance), pieces=unfittedTavernAccessories(job,appearance,sex);
+  const native=nativeTavernLook(job,sex),dye=outfitDye(appearance,JOBS[job]?.native);
+  if(native&&dye&&!native.dyes.includes(dye))pieces.unshift('Outfit dye');
   return hasCustomHair(hair)&&!tavernHairFits(job,sex,hair)?['Custom hair',...pieces]:pieces;
 }
 export function tavernRoster(characters,guestId=(_,i)=>'guest-'+(i+1)) {
@@ -29,9 +42,10 @@ export function tavernRoster(characters,guestId=(_,i)=>'guest-'+(i+1)) {
     const native=JOBS[record?.job]?.native, sex=record?.sex === 'f' ? 'f' : 'm';
     const dye=outfitDye(record?.appearance,native);
     const hair=hairAppearance(record?.appearance);
+    const nativeLook=nativeTavernLook(record?.job,sex);
     const seatedHair=hasCustomHair(hair)&&tavernHairFits(record?.job,sex,hair);
     const accessories=Object.entries(accessoryAppearance(record?.appearance))
-      .filter(([slot,id])=>tavernAccessoryFits(record?.job,slot,id)).map(([,id])=>id);
+      .filter(([slot,id])=>tavernAccessoryFits(record?.job,slot,id,sex)).map(([,id])=>id);
     return {
       id: guestId(record,i),
       name:String(record?.name ?? 'Adventurer').slice(0,64),
@@ -40,7 +54,7 @@ export function tavernRoster(characters,guestId=(_,i)=>'guest-'+(i+1)) {
       // Send validated IDs, not appearance, equipment, or save data.
       ...(seatedHair?hair:{}),
       ...(accessories.length?{accessories}:{}),
-      ...(dye?{outfitDye:dye}:{}),
+      ...(dye&&(!nativeLook||nativeLook.dyes.includes(dye))?{outfitDye:dye}:{}),
     };
   });
 }
@@ -97,7 +111,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
     const signature=JSON.stringify(guests);
     if(signature===sentRoster)return;
     sentRoster=signature;
-    const options=guests.map(g=>[g.id,g.name]), choices=JSON.stringify(options);
+    const options=guests.map(g=>[g.id,g.name+(hasNativeTavernBody(g.job,g.sex)?'':' (Outfit not fitted)')]), choices=JSON.stringify(options);
     if(choices!==guestOptions){
       guestOptions=choices;
       const current=picker.value;
@@ -143,7 +157,7 @@ export function createTavern(view,getCharacters,{onWardrobe}={}) {
       iframe.setAttribute('sandbox','allow-scripts');
       iframe.referrerPolicy='no-referrer';
       iframe.inert=true;
-      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=8&costumeBatch=14';
+      iframe.src='/assets/tavern-37ce29448945/map-v1.html?viewport=8&costumeBatch=14&nativeLooks=7d3453e04ec5522f';
       view.hidden=false;
       document.body.classList.add('tavern-map-open');
       slot.replaceChildren(iframe);exit.focus({preventScroll:true});
