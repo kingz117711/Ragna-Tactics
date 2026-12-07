@@ -13,7 +13,13 @@ export const DYES = Object.freeze([0, 1, 2, 3, 4, 5, 6, 7, 8,...CUSTOM_HAIR_DYES
 const retiredPreviewDye=dye=>Number.isInteger(dye)&&dye>=9&&dye<=13;
 export const ORIGINAL_HAIR = Object.freeze({hairStyle:2, hairDye:0});
 const layeredJobs = new Set([0,1,2,3,4,5,6,7,8,9,10,11,12,4008,4009,4010,4011,4012,4013]);
-export const supportsWardrobeAccessories = native => layeredJobs.has(native);
+export const usesLayeredWardrobeHair = native => layeredJobs.has(native);
+// Each expanded class must have independently fitted field AND Tavern tracks.
+// Do not enable a slot or any other accessory just because this class has hair.
+const expandedAccessories = new Map([[4059,new Map([['Head',new Set(['wanderingWolfHelm','halo','catEars','blackRibbon','classicHat','dragonHelm','ribbon','freyaCrown','umbrellaHat','redBeret','aquaBunny','foxEars','goldDragonHelm'])],['Face',new Set(['angelWingEars','evilWingEars','glasses','sunglasses','elfEars','darkElfEars','mask','elvenGlasses','phantomMask','bandagedEye','heartPatch','hexGlasses','demonMask'])],['Mouth',new Set(['flower','frozenRose','leaf','orange','strawberry','poringLetter','hankie','chocoStick','pokerCard','redPencil'])]])]]);
+export const supportsWardrobeAccessories = native => layeredJobs.has(native)||expandedAccessories.has(native);
+export const supportsWardrobeAccessory = (native,slot,id) => Object.hasOwn(FREE_ACCESSORIES[slot]??{},id)&&
+  (layeredJobs.has(native)||Boolean(expandedAccessories.get(native)?.get(slot)?.has(id)));
 export const supportsWardrobe = native => layeredJobs.has(native)||hasExpandedWardrobe(native);
 const fittedHair = (native,sex) => layeredJobs.has(native) ? hairChoices.layered[sex]
   : hasExpandedWardrobe(native) ? hairChoices.baked[sex] : null;
@@ -50,7 +56,9 @@ export function savedAppearance(look,job) {
   const dye=outfitDye(look,job);
   return {...hair,...(Object.keys(accessories).length?{accessories}:{}),...(dye?{outfitDye:dye}:{})};
 }
-export const accessoryLayerIds=(sex,look)=>Object.values(accessoryAppearance(look)).map(id=>'piece-'+id+'-'+sex);
+export const accessoryLayerIds=(sex,look,native)=>Object.entries(accessoryAppearance(look))
+  .filter(([slot,id])=>native===undefined||supportsWardrobeAccessory(native,slot,id))
+  .map(([,id])=>'piece-'+id+'-'+sex);
 export const validHair = look => Boolean(look && typeof look === 'object' &&
   HAIRSTYLES.includes(look.hairStyle) && (DYES.includes(look.hairDye)||retiredPreviewDye(look.hairDye)));
 export const hairAppearance = look => validHair(look)
@@ -73,7 +81,8 @@ export function setWardrobeHair(state, cmd, jobFor) {
     if(!choices||typeof choices!=='object'||Array.isArray(choices)||
        Object.keys(choices).length!==Object.keys(accessoryAppearance(requested)).length)
       return 'Choose an available accessory for its slot.';
-    if(Object.keys(choices).length&&!supportsWardrobeAccessories(jobFor(c.job)))return 'Accessories are not fitted for this outfit yet.';
+    if(Object.entries(choices).some(([slot,id])=>!supportsWardrobeAccessory(jobFor(c.job),slot,id)))
+      return 'This accessory is not fitted for this outfit yet.';
   }
   const job=jobFor(c.job);
   if(Object.hasOwn(requested,'outfitDye')&&outfitDye(requested,job)!==requested.outfitDye)return 'Choose an available outfit dye.';
