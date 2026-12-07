@@ -1,3 +1,4 @@
+import {ownerMonitorMarkup,mountOwnerMonitor} from './owner-monitor-ui.js';
 import { mvpTierProfile } from './field-mvp-tier-tuning.js';
 import {firstRunGuide, nextFirstRunGuideStep, shouldShowFirstRunGuide} from './first-run-guide.js';
 import {playerHelpMarkup} from './player-help.js';
@@ -88,6 +89,8 @@ let hovered = null, orderMode = null, coachDismissed = false, saveError = false,
 let hiddenBudget = 0, resumeJob = false, resumeRetry = false, resumeScenePending = false;
 const hiddenNotices = new Set();
 // One player save per sign-in. Existing slots remain on disk and in cloud storage.
+let ownerMonitorSession = null, disposeOwnerMonitor = null;
+function clearOwnerMonitor() { disposeOwnerMonitor?.(); disposeOwnerMonitor = null; }
 let currentSession = null, currentKeys = saveKeysFor('guest', 1);
 const overflowSaves=createOverflowSaveStore(localStorage);
 const savedDevice=overflowSaves.view;
@@ -309,6 +312,7 @@ function showFirstRunGuide(step=0) {
   title.focus({preventScroll:true});
 }
 function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) {
+  clearOwnerMonitor();
   statReview = null;
   manualHotbar.cancel();
   if (hub !== 'merchant') {tradeConfirmUid = ''; autoSaleDraft=null; autoSaleReview=null; materialAutoDraft=null; materialAutoReview=null;}
@@ -344,6 +348,7 @@ function closeModal() {
   if(cloudResolution&&modal.dataset.page==='cloud-resolution'){cloudResolution=null;releaseSaving=false;}
   tradeConfirmUid = ''; resetBulkSale(); autoSaleDraft=null; autoSaleReview=null; materialAutoDraft=null; materialAutoReview=null; autoGearReview=null; statReview=null; forgeResult = null; stopForgeCue();
   if (!modal.open || modal.classList.contains('is-closing')) return;
+  clearOwnerMonitor();
   dismissAccountManagement();
   const opener=modalOpener, openerId=opener?.id;
   modalOpener=null; modalBackdropDown=false;
@@ -3831,6 +3836,7 @@ async function commitCloudReview(){
   }
 }
 async function finishLeave({confirmed,localSaved}) {
+  clearOwnerMonitor(); ownerMonitorSession = null;
   const session=currentSession;
   if(!confirmed&&session?.mode==='cloud')holdUnconfirmedExit(savedDevice,currentKeys);
   stopReleasePrompt();
@@ -3901,6 +3907,15 @@ async function leaveGame(anyway=false, keepDevice=false) {
     }
   }
 }
+function openOwnerMonitor() {
+  const session = currentSession;
+  if (!session?.token || ownerMonitorSession !== session) return;
+  showModal('GM Monitoring Console', ownerMonitorMarkup, 'ACCOUNT MONITORING');
+  modal.dataset.page = 'owner-monitor';
+  disposeOwnerMonitor = mountOwnerMonitor({root:$('owner-monitor'),apiBase:getApiBase(),token:session.token,
+    stillAllowed:()=>currentSession===session&&ownerMonitorSession===session&&modal.open&&modal.dataset.page==='owner-monitor',
+  });
+}
 function settings() {
   const gmAccount = Boolean(currentSession?.isGm);
   showModal('Your adventure, at your pace.', `<p>Your progress saves every minute, plus on every order and when you leave — ${currentSession && currentSession.mode !== 'test' ? `as <strong>${esc(currentSession.username)}</strong> ` : 'on this device'}. Export a copy to keep a backup or move to another browser. Multiplayer will arrive in a later phase.</p>
@@ -3925,6 +3940,7 @@ function settings() {
       ${(state?.characters || []).map(c=>`<label><input type="checkbox" data-mute-character="${esc(c.id)}"> Mute ${esc(c.name)}</label>`).join('')}
     </div>
   </fieldset><h3>Chat layout</h3><div class="settings-actions"><button data-modal-action="reset-chat" title="Restore the default World-chat size, tab and filters">Reset chat layout</button></div><h3>Field commands</h3><div class="help-grid"><span><b>Click portrait / character</b> · Select</span><span><b>Shift + click</b> · Select several</span><span><b>Sheet button / C / Right-click</b> · Character sheet</span><span><b>Double-click portrait</b> · Follow on map</span><span><b>Right-click ground / M</b> · Move</span><span><b>Click enemy</b> · Focus target</span><span><b>H / R</b> · Hold / Resume farming</span><span><b>T</b> · Retreat</span><span><b>1–4 / F1–F4</b> · Selected adventurer’s hotbar</span><span><b>Scroll / + / −</b> · Zoom</span><span><b>Drag ground</b> · Pan camera</span><span><b>F / Esc</b> · Fit map / Cancel order</span></div><h3>While you’re away</h3><p>When the game tab is hidden or closed, ordinary farming is calculated on return from your last checkpoint, for up to four hours. It uses your teams’ actual combat rules, supplies, and tactics. Defeated characters stop earning. Use Revive now on the field roster to return to the map entrance for free, or let the 10-minute auto-revive timer do the same. Priest-tree resurrection skills revive allies where they fell. During MVP fights, entrance revives have a 60-second per-character cooldown. Boss expeditions return to camp without an offline boss reward. Keep just one game tab open.</p><p>Party members within 20 levels of the highest encounter contributor share one EXP pool; the pool gains 20% per additional eligible member. Monster level also affects Base and Job EXP: 0–10 levels above or up to 5 below gives 100%; 11–15 above gives 50%, and 16+ above gives none. Enemies 6–15 below give 75%, 16–30 below give 35%, and 31+ below give 10%. Material drops are unchanged. Training assignments earn 15% more Base EXP; gathering assignments collect double materials. No permanent death.</p><div class="milestone-note">First milestone: grow two Novices into first jobs, assemble a party, and defeat 35 enemies in Payon Forest to unlock another adventurer.</div>${gmAccount ? `<h3>Developer tools</h3><p>GM tools are a testing playground: a command console (top-bar GM button or <code>\`</code>) plus the full panel — max level, class changes, every skill, gear, milestones, field controls and a full skill-FX gallery. They are available because this account carries the GM flag.</p><div class="settings-actions"><button data-modal-action="gm">${gmEnabled ? 'Open GM console' : 'Open GM tools'}</button></div>` : ''}
+  ${ownerMonitorSession && ownerMonitorSession===currentSession ? '<h3>Account monitoring</h3><div class="settings-actions"><button type="button" data-modal-action="owner-monitor">Open GM Monitoring Console</button></div>' : ''}
   <h3>Start over</h3><button class="danger-button" data-modal-action="reset" style="padding:10px 15px">Start a new save…</button>`, 'SETTINGS & FIELD GUIDE');
   $('combat-text').value = displaySettings.combatText;
   $('combat-shake').checked = displaySettings.cameraShake;
@@ -4930,6 +4946,7 @@ document.addEventListener('click', event => {
     if(cloudResolution?.rawRemote)download(cloudResolution.rawRemote,'ragna-tactics-previous-cloud.json');
     return;
   }
+  if (modalAction === 'owner-monitor') { openOwnerMonitor(); return; }
   if (modalAction === 'gm') { closeModal(); if (!gmEnabled) toggleGm(true); openGmConsole(); }
   if (modalAction === 'reset-chat') {
     try { localStorage.removeItem(CHAT_UI_KEY); } catch { /* non-critical */ }
@@ -5636,6 +5653,7 @@ function canEnterTavern() {
 }
 
 function showLogin(error = '') {
+  clearOwnerMonitor(); ownerMonitorSession = null;
   stopReleasePrompt();
   $('loading').hidden = true;
   renderLoginScreen($('login-screen'), {
@@ -5655,6 +5673,7 @@ function showLogin(error = '') {
 }
 
 async function enterGame(session, {newRegistration=false} = {}) {
+  clearOwnerMonitor(); ownerMonitorSession = null;
   stopWorldChat();
   clearAccountChat();
   currentSession = session;
@@ -5693,6 +5712,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
         ? pickPlayerSave(savedDevice, session.profileId, listing.saves, session.slot, player.singlePlayer === true, accountRealm,true)
         : named;
       currentSession = {...session, accountRealm, slot:chosen.slot, isGm:player?.isGm===true};
+      if(player?.ownerMonitor===true&&currentSession.isGm)ownerMonitorSession=currentSession;
       negotiatedSaveCodec = player?.saveCodec ?? null;
       cloudConflictGuard = supportsSaveCheckpoint(player);
       cardSaveCapable=supportsCardSave(player);

@@ -1,3 +1,5 @@
+import {ownerLoginMetadataEnabled,recordOwnerLoginMetadata} from './owner-login-metadata.js';
+import {OWNER_MONITOR_PATH,OWNER_DETAIL_PATH,ownerMonitorAllowed,ownerMonitorRoute} from './owner-monitor.js';
 import { friendsBroadcastAllowed, friendsBroadcastRoute, purgeExpiredFriendsBroadcasts } from './friends-broadcast.js';
 import { CARD_SAVE_PROTOCOL, hasProtectedCardProgress } from '../src/card-save-protocol.js';
 import { accountGuildRoute } from './account-guilds.js';
@@ -125,6 +127,15 @@ async function readStoredEnvelope(raw){
   return JSON.parse(raw);
 }
 
+async function readStoredMonitorEnvelope(raw) {
+  if(typeof raw!=='string'||raw.length>MAX_ENVELOPE_BYTES+CARD_ROW_PREFIX.length||
+     (cardRow(raw)&&!currentCardRow(raw)))throw new RangeError('Unsupported save.');
+  const payload=currentCardRow(raw)?raw.slice(CARD_ROW_PREFIX.length):raw;
+  if(!payload.startsWith(GZIP_ROW_PREFIX)&&new TextEncoder().encode(payload).byteLength>MAX_ENVELOPE_BYTES)
+    throw new RangeError('Unsupported save.');
+  return readStoredEnvelope(raw);
+}
+
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 
 export function parseSlot(raw) {
@@ -243,6 +254,13 @@ export default {
     await Promise.all(cleanups);
   },
   async fetch(request, env) {
+    const monitorUrl = new URL(request.url);
+    const monitorPath=monitorUrl.pathname.replace(/\/+$/, '');
+    if(monitorPath===OWNER_MONITOR_PATH||monitorPath===OWNER_DETAIL_PATH)
+      return await ownerMonitorRoute({request,url:monitorUrl,env,db:env.DB,json,detail:monitorPath===OWNER_DETAIL_PATH,
+        decode:readStoredMonitorEnvelope,saveVersion:1,maxLevel:150,
+        resolveUser:()=>userForToken(env.DB,bearerToken(request)),
+      });
     const headers = corsHeaders(request, env);
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
     const db = env.DB;
@@ -319,6 +337,7 @@ export default {
           return json({ error: 'Wrong username or password.' }, 401, headers);
         }
         const token = await createSession(db, user.id);
+        if(ownerLoginMetadataEnabled(env))await recordOwnerLoginMetadata(db,user.id,Date.now());
         return json({ username: user.username, token, isGm: user.isGm === 1 }, 200, headers);
       }
 
@@ -335,6 +354,7 @@ export default {
         return json({ username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1, ...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{}), ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
           ...(guildPilotAccess(env,user).allowed ? {accountGuilds:true} : {}),
           ...(accountSocialAllowed(env,user) ? {accountSocial:true} : {}),
+          ...(ownerMonitorAllowed(env,user) ? {ownerMonitor:true} : {}),
           ...(friendsBroadcastAllowed(env,user) ? {friendsBroadcast:true} : {}),
         }, 200, {...headers,'Cache-Control':'private, no-store'});
       }
