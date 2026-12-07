@@ -350,7 +350,7 @@ export const FORGE = {
   clockwork_emblem: { zeny:0, materials:{ 'Clock Hand':26000, 'Cursed Sword Fragment':22000, 'Piece of Cake':24000 } },
   chivalry_emblem: { zeny:0, materials:{ Reins:24000, 'Chivalry Crest':24000, 'Phantom Shroud':26000 } },
   skyward_emblem: { zeny:0, materials:{ 'Harpy Feather':26000, Stem:24000, 'Radiant Plume':22000 } },
-  volcanic_emblem: { zeny:0, materials:{ 'Burning Heart':34000, 'Flame Mane':28000, 'Lava Mantle':39000 } },
+  volcanic_emblem: { zeny:0, materials:{ 'Burning Heart':34000, 'Flame Mane':73000, 'Lava Mantle':39000 } },
   dragon_emblem: { zeny:0, materials:{ 'Dragon Scale':38000, Dragon_Canine:60000, 'Dragon Tooth':22000 } },
   glacial_emblem: { zeny:0, materials:{ 'Ice Heart':24000, 'Ice Cubic':26000, 'Glacial Heart':22000 } },
   sanctuary_emblem: { zeny:0, materials:{ 'White Mask':26000, 'Golden Ornament':24000, 'Black Feather':22000 } },
