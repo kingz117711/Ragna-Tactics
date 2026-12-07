@@ -276,6 +276,14 @@ export function cloudFriends(apiBase, token, fetchImpl = null) {
   return apiJson(apiBase, '/social/friends', {token, fetchImpl});
 }
 
+export function cloudFriendsBroadcastFeed(apiBase, token, fetchImpl = null) {
+  return apiJson(apiBase, '/social/friends/chat', {token, fetchImpl});
+}
+
+export function cloudFriendsBroadcastPost(apiBase, token, text, fetchImpl = null) {
+  return apiJson(apiBase, '/social/friends/chat', {method:'POST', token, body:{text}, fetchImpl});
+}
+
 export function cloudFriendAction(apiBase, token, action, username, fetchImpl = null) {
   return apiJson(apiBase, '/social/friends', {method:'POST', token, body:{action,username}, fetchImpl});
 }

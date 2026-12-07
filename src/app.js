@@ -50,7 +50,7 @@ import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js
 import { atlasRouteGuide, atlasRouteSearchText, atlasMonsterRoute } from './atlas-route-guides.js';
 import { gmPanel } from './gm.js';
 import {GM_GRANT_TYPES,gmGrantSearch,gmGrantQuote,stageGmGrant} from './gm-targeted-grants.js';
-import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout, cloudWorldFeed, cloudWorldPost, cloudWorldRemove, cloudGuild, cloudGuildAction, cloudGuildChat, cloudGuildPost, cloudFriends, cloudFriendAction, cloudWhispers, cloudWhisperPost } from './auth.js';
+import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout, cloudWorldFeed, cloudWorldPost, cloudWorldRemove, cloudGuild, cloudGuildAction, cloudGuildChat, cloudGuildPost, cloudFriends, cloudFriendsBroadcastFeed, cloudFriendsBroadcastPost, cloudFriendAction, cloudWhispers, cloudWhisperPost } from './auth.js';
 import { renderLoginScreen, renderLoginLoading, poringRouteMarkup, setLoadingProgress } from './login.js';
 import { pickPlayerSave, acceptCloudCheckpoint, checkpointDiverged, rememberCloudCheckpoint,
   checkpointLineageKey, cloudLoadWithoutBrowserWrite, planCloudSaveRetry, holdUnconfirmedExit, clearUnconfirmedExit, unconfirmedExitHeld, retainUnconfirmedLocal, reconcileUnconfirmedExit } from './player-save.js';
@@ -207,12 +207,13 @@ const chatUi = (() => {
     };
   } catch { return fallback; }
 })();
-let socialCapabilities = {accountGuilds:false,accountSocial:false}, showLocalSocial = false, guildManagement = null;
+let socialCapabilities = {accountGuilds:false,accountSocial:false,friendsBroadcast:false}, showLocalSocial = false, guildManagement = null, friendsManagement = null;
 function socialRequest(run) {
   if (!ready || !currentSession?.token || currentSession.mode !== 'cloud') return Promise.reject(new Error('Sign in to continue.'));
   return run(getApiBase(),currentSession.token);
 }
 const accountPanels = createAccountSocial({
+  friendsChatOnly:true,
   guildMount:$('account-guild-mount'),
   socialMount:$('account-social-mount'),
   onOpenWhisper:()=>{ chatUi.tab='whisper'; showLocalSocial=false; saveChatUi(); chatKey=''; renderChat(); },
@@ -222,6 +223,8 @@ const accountPanels = createAccountSocial({
     getGuildChat:()=>socialRequest((base,token)=>cloudGuildChat(base,token,worldNetwork)),
     postGuildChat:text=>socialRequest((base,token)=>cloudGuildPost(base,token,text,worldNetwork)),
     getFriends:()=>socialRequest((base,token)=>cloudFriends(base,token,worldNetwork)),
+    getFriendsBroadcast:()=>socialRequest((base,token)=>cloudFriendsBroadcastFeed(base,token,worldNetwork)),
+    postFriendsBroadcast:text=>socialRequest((base,token)=>cloudFriendsBroadcastPost(base,token,text,worldNetwork)),
     mutateFriends:(action,username)=>socialRequest((base,token)=>cloudFriendAction(base,token,action,username,worldNetwork)),
     getWhispers:(username,before)=>socialRequest((base,token)=>cloudWhispers(base,token,username,before,worldNetwork)),
     postWhisper:(username,text)=>socialRequest((base,token)=>cloudWhisperPost(base,token,username,text,worldNetwork)),
@@ -240,8 +243,8 @@ function syncAccountChat() {
   return {offered,active};
 }
 function clearAccountChat() {
-  dismissGuildManagement();
-  socialCapabilities = {accountGuilds:false,accountSocial:false};
+  dismissAccountManagement();
+  socialCapabilities = {accountGuilds:false,accountSocial:false,friendsBroadcast:false};
   showLocalSocial = false;
   accountPanels.sync({username:'',...socialCapabilities,tab:'world',visible:false});
 }
@@ -271,7 +274,7 @@ function consumeManualAim(point,enemy,hero){return manualHotbar.consume(point,en
 let modalOpener = null, modalBackdropDown = false;
 const HUB_GROUPS = [
   [['merchant', 'Merchant'], ['bag', 'Personal Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
-  [['help', 'Start Here'], ['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Roster'], ['account-guild', 'Guild']],
+  [['help', 'Start Here'], ['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Roster'], ['account-guild', 'Guild'], ['account-friends', 'Friends']],
 ];
 function showWardrobe({preferred,tavernLimit} = {}) {
   if(!state?.characters.length||!sprites)return;
@@ -289,8 +292,8 @@ function hubMarkup(activeId) {
   const group = HUB_GROUPS.find(entries => entries.some(([id]) => id === activeId));
   if (!group) return '';
   const journal = group === HUB_GROUPS[1];
-  const glyphs = {help:'?',world:'⌖',atlas:'◇',guide:'◉',book:'▤',guild:'✦','account-guild':'⚑'};
-  const entries = journal && !accountChatOffered('guild') ? group.filter(([id]) => id !== 'account-guild') : group;
+  const glyphs = {help:'?',world:'⌖',atlas:'◇',guide:'◉',book:'▤',guild:'✦','account-guild':'⚑','account-friends':'♧'};
+  const entries = journal ? group.filter(([id]) => (id!=='account-guild'||accountChatOffered('guild')) && (id!=='account-friends'||accountChatOffered('friends'))) : group;
   return `<nav class="hub-tabs${journal ? ' journal-tabs' : ''}" aria-label="Hub sections">${entries.map(([id, label]) => `<button type="button" data-hub-tab="${id}" ${id === activeId ? 'aria-current="page"' : ''}>${journal ? `<span class="journal-tab-glyph" aria-hidden="true">${glyphs[id]}</span>` : ''}<span>${label}</span></button>`).join('')}</nav>`;
 }
 function html(id, content) { const el = $(id); if (el && el.innerHTML !== content) el.innerHTML = content; }
@@ -323,7 +326,7 @@ function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) 
   $('modal-eyebrow').textContent = eyebrow;
   html('modal-hub-tabs', hubMarkup(hub));
   const body = $('modal-body');
-  dismissGuildManagement();
+  dismissAccountManagement();
   body.innerHTML = content;
   if (!wasOpen || hub !== prevHub) { modal.scrollTop = 0; body.scrollTop = 0; }
   delete modal.dataset.page;
@@ -341,7 +344,7 @@ function closeModal() {
   if(cloudResolution&&modal.dataset.page==='cloud-resolution'){cloudResolution=null;releaseSaving=false;}
   tradeConfirmUid = ''; resetBulkSale(); autoSaleDraft=null; autoSaleReview=null; materialAutoDraft=null; materialAutoReview=null; autoGearReview=null; statReview=null; forgeResult = null; stopForgeCue();
   if (!modal.open || modal.classList.contains('is-closing')) return;
-  dismissGuildManagement();
+  dismissAccountManagement();
   const opener=modalOpener, openerId=opener?.id;
   modalOpener=null; modalBackdropDown=false;
   animateDialogClose(modal, () => {
@@ -1596,7 +1599,12 @@ function petsModal({ restoreFocus = false } = {}) {
   });
 }
 
-function dismissGuildManagement() {
+function dismissAccountManagement() {
+  if(friendsManagement){
+    friendsManagement.dispose();
+    friendsManagement=null;
+    void accountPanels.refresh();
+  }
   guildManagement?.dispose();
   guildManagement = null;
 }
@@ -1616,6 +1624,27 @@ function showAccountGuild() {
     },
   });
   guildManagement.sync({username:currentSession.username,accountGuilds:true,tab:'guild',visible:true});
+}
+function showAccountFriends() {
+  if(!accountChatOffered('friends'))return;
+  showModal('Friends','<div id="friends-management" class="guild-management" hidden></div>',
+    'ACCOUNT SOCIAL',{hub:'account-friends'});
+  const mount=$('friends-management');
+  friendsManagement=createAccountSocial({
+    guildMount:mount,socialMount:mount,friendsManagementOnly:true,
+    api:{
+      getFriends:()=>socialRequest((base,token)=>cloudFriends(base,token,worldNetwork)),
+      mutateFriends:async(operation,name)=>{
+        const data=await socialRequest((base,token)=>cloudFriendAction(base,token,operation,name,worldNetwork));
+        if(operation==='remove'||operation==='block'){
+          accountPanels.sync({username:'',visible:false});
+          syncAccountChat();
+        }
+        return data;
+      },
+    },
+  });
+  friendsManagement.sync({username:currentSession.username,accountSocial:true,tab:'friends',visible:true});
 }
 function openGuildChatFromManagement() {
   if(!accountChatOffered('guild'))return;
@@ -4208,7 +4237,7 @@ document.addEventListener('click', event => {
   if (hubTab) {
     const target = hubTab.dataset.hubTab;
     if (target !== 'merchant') resetBulkSale();
-    const routes = { merchant: shop, bag, storage, bounties: bountyBoard, pets: petsModal, help: playerHelp, world: () => worldOverview(), atlas: () => showAtlas(false), guide: fieldGuide, book: collectionBook, guild: guildPanel, 'account-guild': showAccountGuild };
+    const routes = { merchant: shop, bag, storage, bounties: bountyBoard, pets: petsModal, help: playerHelp, world: () => worldOverview(), atlas: () => showAtlas(false), guide: fieldGuide, book: collectionBook, guild: guildPanel, 'account-guild': showAccountGuild, 'account-friends':showAccountFriends };
     routes[target]?.();
     return;
   }
@@ -5668,7 +5697,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
       cloudConflictGuard = supportsSaveCheckpoint(player);
       cardSaveCapable=supportsCardSave(player);
       liveWorldChat = player?.worldChat === true;
-      socialCapabilities = {accountGuilds:player?.accountGuilds===true,accountSocial:player?.accountSocial===true};
+      socialCapabilities = {accountGuilds:player?.accountGuilds===true,accountSocial:player?.accountSocial===true,friendsBroadcast:player?.friendsBroadcast===true};
       currentKeys = chosen.keys;
       setBrowserSession(currentSession);
       writable = await acquireWriter();
@@ -6003,6 +6032,7 @@ function renderChat() {
   if (nearBottom) log.scrollTop = log.scrollHeight;
 }
 $('chat').addEventListener('click', event => {
+  if (event.target.closest('[data-open-account-friends]') && accountChatOffered('friends')) {showAccountFriends(); return;}
   if (event.target.closest('[data-open-account-guild]') && accountChatOffered('guild')) {showAccountGuild(); return;}
   if (event.target.closest('#chat-local-toggle') && accountChatOffered()) {
     showLocalSocial = !showLocalSocial; chatKey = ''; renderChat(); return;

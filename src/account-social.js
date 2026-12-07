@@ -19,12 +19,12 @@ const failures={
   whisper:'This private conversation is unavailable.',
 };
 
-export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,guildManagementOnly=false,document:doc=globalThis.document,pollMs=PERIOD}){
+export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,guildManagementOnly=false,friendsManagementOnly=false,friendsChatOnly=false,document:doc=globalThis.document,pollMs=PERIOD}){
   if(!guildMount||!socialMount)throw Error('Account social mounts are required');
-  const view=doc.defaultView,state={username:'',guild:false,social:false,tab:'world',visible:false};
+  const view=doc.defaultView,state={username:'',guild:false,social:false,friendsBroadcast:false,tab:'world',visible:false};
   const mounts=new Set([guildMount,socialMount]);
   let epoch=0,active='',mount=null,timer=null,inFlight=0,action=null;
-  let guild=null,friends=null,messages=null,whispers=null,selected='',nextBefore=null;
+  let guild=null,friends=null,messages=null,whispers=null,broadcasts=null,broadcastError=false,selected='',nextBefore=null;
   let drafts=new Map(),painted=new WeakMap();
   for(const node of mounts){node.classList.add('account-social');node.hidden=true;}
   const isCurrent=token=>token===epoch&&!!active;
@@ -64,6 +64,8 @@ export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,gu
       paint(region('guild'),guildPanel(guild,{guildManagementOnly}));
       if(!guildManagementOnly&&guild?.guild)paint(region('feed'),messageList(messages,state.username),{scroll:true});
     }else if(active==='friends'){
+      if(state.friendsBroadcast)paint(region('friends-feed'),broadcastError
+        ?'<p class="social-empty">Could not load Friends Chat.</p>':messageList(broadcasts,state.username),{scroll:true});
       paint(region('friends'),friendsPanel(friends,!!onOpenWhisper));
       paint(region('blocked'),blockedPanel(friends));
     }else if(active==='whisper'){
@@ -110,6 +112,17 @@ export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,gu
       whispers=[];nextBefore=null;render();throw Error(failures.whisper);
     }
   }
+  async function updateBroadcasts(token){
+    if(active!=='friends'||!state.friendsBroadcast||friendsManagementOnly)return;
+    try{
+      const data=await api.getFriendsBroadcast();
+      if(!isCurrent(token)||active!=='friends')return;
+      broadcasts=data.messages;broadcastError=false;
+    }catch{
+      if(!isCurrent(token))return;
+      broadcasts=null;broadcastError=true;
+    }
+  }
   async function refresh(){
     if(!active||!visible()||inFlight||action)return;
     const token=epoch,tab=active;
@@ -124,17 +137,20 @@ export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,gu
           if(!isCurrent(token))return;
           messages=result.messages;
         }
+      }else if(tab==='friends'&&friendsChatOnly){
+        await updateBroadcasts(token);
       }else{
         const snapshot=await api.getFriends();
         if(!isCurrent(token))return;
         setFriends(snapshot);render();
         if(tab==='whisper')await updateWhispers(token);
+        if(tab==='friends')await updateBroadcasts(token);
       }
       if(isCurrent(token)){render();if(!action&&region('status')?.dataset.readError==='y'){status('');delete region('status').dataset.readError;}}
     }catch{
       if(isCurrent(token)){
         if(tab==='guild'){guild=null;messages=null;paint(region('guild'),'<p class="social-empty">Could not load this guild.</p>');}
-        else if(tab==='friends'){friends=null;render();paint(region('friends'),'<p class="social-empty">Could not load friends.</p>');}
+        else if(tab==='friends'){friends=null;broadcasts=null;broadcastError=true;render();paint(region('friends'),'<p class="social-empty">Could not load friends.</p>');}
         else{friends=null;clearThread(true);render();}
         status(failures[tab]);region('status').dataset.readError='y';
       }
@@ -150,6 +166,8 @@ export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,gu
   }
   async function perform(id,value,form){
     if(!active||!visible()||action)return;
+    if(active==='friends'&&(friendsManagementOnly&&id==='friends-broadcast'||friendsChatOnly&&id!=='friends-broadcast'))return;
+    if(id==='friends-broadcast'&&(active!=='friends'||!state.friendsBroadcast))return;
     if(active==='guild'&&(guildManagementOnly ? !id.startsWith('guild-')||id==='guild-chat' : id!=='guild-chat'))return;
     const token=++epoch;inFlight=0;action=token;
     const shell=mount; shell.setAttribute('aria-busy','true');status('');
@@ -165,6 +183,10 @@ export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,gu
         const snapshot=await api.mutateGuild(operation,data);
         if(!isCurrent(token))return;
         setGuild(snapshot);
+      }else if(id==='friends-broadcast'){
+        const result=await api.postFriendsBroadcast(value);
+        if(!isCurrent(token))return;
+        broadcasts=result.messages;broadcastError=false;
       }else if(id==='whisper'){
         const who=selected;
         if(!who||!friends?.friends.some(f=>sameName(f.username,who)))return;
@@ -177,20 +199,25 @@ export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,gu
         const snapshot=await api.mutateFriends(id,value);
         if(!isCurrent(token))return;
         setFriends(snapshot);
-        if(id==='remove'||id==='block')drafts.delete(`whisper:${String(value).toLowerCase()}`);
+        if(id==='remove'||id==='block'){
+          drafts.delete(`whisper:${String(value).toLowerCase()}`);
+          broadcasts=null;render(); // do not leave revoked history on screen
+          await updateBroadcasts(token);
+        }
       }
       if(!isCurrent(token))return;
       if(form&&input?.value.trim()===String(value).trim()){
         input.value='';drafts.delete(draftKey(id));
       }
       render();
-      status({request:'Friend request sent.',accept:'Friend accepted.',decline:'Request declined.',cancel:'Request cancelled.',remove:'Removed.',block:'Account blocked.',unblock:'Account unblocked.',
+      status({request:'Friend request sent.',accept:'Friend accepted.',decline:'Request declined.',cancel:'Request cancelled.',remove:'Removed.',block:'Account blocked.',unblock:'Account unblocked.', 'friends-broadcast':'Sent to friends.',
         'guild-create':'Guild created.', 'guild-invite':'Invitation sent.', 'guild-accept':'Joined the guild.', 'guild-decline':'Invitation declined.',
         'guild-transfer':'Ownership transferred.', 'guild-leave':'Guild membership ended.'}[id]??'');
     }catch(error){
       if(!isCurrent(token))return;
       if(id==='whisper'){whispers=[];nextBefore=null;render();}
       if(id==='guild-chat'){messages=[];render();}
+      if(id==='friends-broadcast'&&error?.status===404){broadcasts=null;broadcastError=true;render();}
       // HTTP error messages are inserted as text, never markup.
       status(id==='whisper'?failures.whisper:error?.message||failures[active]);
     }finally{
@@ -229,25 +256,25 @@ export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,gu
   function resetPane(next){
     ++epoch;inFlight=0;action=null;
     if(mount){mount.replaceChildren();mount.removeAttribute('aria-busy');mount.hidden=true;}
-    messages=null;whispers=null;nextBefore=null;
+    messages=null;whispers=null;broadcasts=null;broadcastError=false;nextBefore=null;
     active=next;
     mount=next==='guild'?guildMount:next?socialMount:null;
     if(mount){
-      mount.hidden=false;mount.innerHTML=socialShell(active,{guildManagementOnly})+socialStatus();
+      mount.hidden=false;mount.innerHTML=socialShell(active,{guildManagementOnly,friendsBroadcast:state.friendsBroadcast,friendsManagementOnly,friendsChatOnly})+socialStatus();
       render();
     }
     schedule();void refresh();
   }
-  function sync({username='',accountGuilds=false,accountSocial=false,tab='world',visible:show=false}={}){
-    const swapped=state.username!==username||state.guild!==(accountGuilds===true)||state.social!==(accountSocial===true);
-    Object.assign(state,{username,guild:accountGuilds===true,social:accountSocial===true,tab,visible:show===true});
+  function sync({username='',accountGuilds=false,accountSocial=false,friendsBroadcast=false,tab='world',visible:show=false}={}){
+    const swapped=state.username!==username||state.guild!==(accountGuilds===true)||state.social!==(accountSocial===true)||state.friendsBroadcast!==(friendsBroadcast===true);
+    Object.assign(state,{username,guild:accountGuilds===true,social:accountSocial===true,friendsBroadcast:friendsBroadcast===true,tab,visible:show===true});
     if(swapped){
       guild=null;friends=null;clearThread(true);drafts.clear();painted=new WeakMap();
     }
     const next=cap(tab)&&visible()?tab:'';
     if(swapped||active!==next)resetPane(next);
   }
-  const onVisibility=()=>sync({username:state.username,accountGuilds:state.guild,accountSocial:state.social,tab:state.tab,visible:state.visible});
+  const onVisibility=()=>sync({username:state.username,accountGuilds:state.guild,accountSocial:state.social,friendsBroadcast:state.friendsBroadcast,tab:state.tab,visible:state.visible});
   for(const node of mounts){
     node.addEventListener('input',remember);node.addEventListener('change',changed);
     node.addEventListener('click',clicked);node.addEventListener('submit',submitted);
