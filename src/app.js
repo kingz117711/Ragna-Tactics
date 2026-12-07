@@ -5555,6 +5555,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
   const loading = $('loading');
   renderLoginLoading(loading, {percent:0, phase: session.mode === 'cloud' ? 'Finding your save…' : 'Gathering your adventurers…'});
   let localOnly = false, acceptedCloudState = null, cloudMemoryLoad = null, emptyCloud = false;
+  let cleanCloudRead = null;
   try {
     if (session.mode === 'cloud') {
       const api = getApiBase(localStorage);
@@ -5644,6 +5645,9 @@ async function enterGame(session, {newRegistration=false} = {}) {
           const cloud = await cloudGetSave(api, session.token, chosen.slot, undefined, cardReadOptions(cardSaveCapable,cloudConflictGuard));
           if(cloudConflictGuard&&(!Number.isSafeInteger(cloud?.checkpoint)||cloud.checkpoint<=0))throw new Error('Cloud checkpoint missing.');
           const rawCloud=JSON.stringify(cloud?.envelope);
+          const previousPrimary = savedDevice.getItem(currentKeys.saveKey);
+          const cleanPrimary = previousPrimary === rawCloud
+            || (previousPrimary === null && savedDevice.getItem(currentKeys.backupKey) === null);
           if(cardSaveCapable&&!isProtectedCardSave(currentKeys)&&!await openProtectedNamespace(rawCloud,cloud.checkpoint)){
             cardStorageBlocked=true;
             throw new Error('There is not enough browser storage to protect your cloud save.');
@@ -5698,6 +5702,11 @@ async function enterGame(session, {newRegistration=false} = {}) {
             if(cloudConflictGuard){
               cloudToken=cloud.checkpoint;
               await rememberCheckpoint(currentKeys,cloudToken);
+              if (cleanPrimary && !pendingMeta && !heldLocal && !retained && !cloudMemoryLoad && !localOnly
+                  && savedDevice.getItem(currentKeys.saveKey) === rawCloud
+                  && savedDevice.getItem(checkpointLineageKey(currentKeys)) === String(cloudToken)) {
+                cleanCloudRead = { raw: rawCloud, keys: currentKeys, checkpoint: cloudToken };
+              }
             }
           }
         } catch (e) {
@@ -5762,7 +5771,26 @@ async function enterGame(session, {newRegistration=false} = {}) {
     moveMusicToLogin(false);
     void mapMusic?.showMap(renderer.mapId);
     cloudSaveGuard.enable(hasCloudProgress());
-    if(document.hidden)markBackgroundCheckpoint(loadedAt); else scheduledSave();
+    let verifiedStartup = false;
+    if (!document.hidden && cleanCloudRead && cleanCloudRead.keys === currentKeys && cleanCloudRead.checkpoint === cloudToken
+        && hasCloudProgress() && cloudReady() && !cloudSaveGuard.pending && !loaded.fresh && !loaded.warning
+        && loaded.elapsed < 2) {
+      try {
+        verifiedStartup = savedDevice.getItem(currentKeys.saveKey) === cleanCloudRead.raw
+          && encodeSave(state, loaded.savedAt) === cleanCloudRead.raw;
+      } catch { /* The optional optimization must not interrupt sign-in. */ }
+    }
+    if (document.hidden) markBackgroundCheckpoint(loadedAt);
+    else if (verifiedStartup) {
+      // The GET and the durable primary already confirm these exact bytes.
+      // Keep the original timestamp/checkpoint rather than making a no-op PUT.
+      checkpointProgress = cloudSaveGuard.revision;
+      cloudSaveGuard.confirm(checkpointProgress);
+      cloudCheckpointRevision = checkpointRevision;
+      cloudOnlyAckRevision = -1;
+      lastSave = performance.now();
+      $('save-status').textContent = 'Cloud save confirmed';
+    } else scheduledSave();
     if (loaded.warning) toast(loaded.warning);
     if (localOnly) toast(cloudConflict?'Saved in this browser. Cloud sync is paused to keep the two saves separate. Download a backup from Settings.':'Playing from your save on this device. Reload once your account is reachable to sync.');
     startReleasePrompt();
