@@ -25,3 +25,10 @@ export function fieldMvpGearChance(id, payout) {
   if (!Object.hasOwn(FIELD_MVP_GEAR_POOLS,id) || !payout?.rewarded) return 0;
   return payout.firstClear ? 1 : FIELD_MVP_REPEAT_GEAR_CHANCE;
 }
+
+const regionalPools={meadow:['knife','cotton_shirt','cap','sandal'],forest:['bow','muffler','boots','circlet'],morroc:['mace','adventurer_suit','hood','clip'],payon:['rod','silk_robe','buckler','glove'],
+      'prontera-culvert':['knife','buckler','boots','hood'],
+      'byalan-dungeon':['rod','silk_robe','circlet','glove'],
+      'mjolnir-dead-pit':['mace','buckler','adventurer_suit','clip']};
+export const regionalGearPool=id=>MAPS[id]?.loot||regionalPools[id]||['knife','cotton_shirt','hood','sandal'];
+export const mapLootSpecies=map=>[...new Set([map.monster,map.alternateMonster,...(map.species||[]),...(map.retinue||[]),map.miniBoss,...(map.zones||[]).map(zone=>zone.kind)].filter(Boolean))];

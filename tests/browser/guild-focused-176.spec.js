@@ -9,7 +9,7 @@ const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR
 function setup(envOverrides={}){
   const sql=new DatabaseSync(':memory:');
   sql.exec('PRAGMA foreign_keys=ON;');
-  for(const file of ['schema','registration','guild','guild-chat','account-social']) {
+  for(const file of ['schema','registration','guild','guild-profiles','guild-chat','account-social']) {
     sql.exec(readFileSync(new URL(`../../cloudflare/${file}.sql`,import.meta.url),'utf8'));
   }
   const epoch=Date.now();
@@ -65,12 +65,19 @@ function setup(envOverrides={}){
 
         return r.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:payload});
       }
+      if(process.env.RT_REDESIGN_ART_STUB==='1'&&url.pathname==='/src/sprites.js'){
+        return r.fulfill({contentType:'text/javascript',body:readFileSync(new URL('../../src/sprites.js',import.meta.url),'utf8')+`
+Sprites.prototype.init=async function(){this.index={monsters:new Proxy({}, {get:()=>({idleHeight:24,actions:{}})}),skillIcons:{}};this.dungeonMobs={};this.fallenRecords=new Map();this.fallenLoads=new Map();};
+Sprites.prototype.hero=function(){return null;};Sprites.prototype.monster=function(){return null;};
+Sprites.prototype.portrait=function(){return '';};Sprites.prototype.monsterPortrait=function(){return '';};
+`});
+      }
       if(/\.(?:png|webp|jpe?g)$/i.test(url.pathname)){
         return r.fulfill({contentType:'image/png',body:pixel});
       }
       return r.continue();
     });
-    await page.goto('/?login=1',{waitUntil:'domcontentloaded'});
+    await page.goto('/?login=1'+(process.env.RT_GUILD_REDESIGN==='1'?'&hud-preview=1':''),{waitUntil:'domcontentloaded'});
     await expect(page.locator('#loading')).toBeHidden({timeout:35_000});
     await expect(page.locator('#login-screen')).toBeHidden();
     await expect(page.locator('#roster [data-character]').first()).toBeVisible();
@@ -80,6 +87,17 @@ function setup(envOverrides={}){
 }
 
 async function openJournalGuild(page){
+  if(process.env.RT_GUILD_REDESIGN==='1'){
+    const nav=page.locator('#field-hud-nav');
+    const guild=nav.getByRole('button',{name:'Guild',exact:true});
+    if(await guild.isVisible())await guild.click();
+    else{
+      await nav.getByRole('button',{name:'More',exact:true}).click();
+      await page.getByRole('navigation',{name:'More destinations'}).getByRole('button',{name:'Guild',exact:true}).click();
+    }
+    await expect(page.getByRole('dialog',{name:'Guild',exact:true})).toBeVisible();
+    return page.locator('#guild-management');
+  }
   const roster=page.locator('#guild-button');
   if(!await roster.isVisible()){
     // The public Journal entry is the same from any hub tab.
@@ -100,6 +118,10 @@ test('Guild management entry through the game on desktop and phone',async({brows
     await owner.getByRole('textbox',{name:'Guild name',exact:true}).fill('Oak Guard');
     await owner.getByRole('button',{name:'Create guild',exact:true}).click();
     await expect(owner.getByRole('status')).toHaveText('Guild created.');
+    await owner.getByText('Change guild crest',{exact:true}).click();
+    await owner.getByRole('button',{name:'Rune Blade',exact:true}).click();
+    await expect(owner.getByRole('status')).toHaveText('Guild crest updated.');
+    await expect(owner.getByRole('img',{name:'Rune Blade'})).toBeVisible();
     await owner.getByRole('textbox',{name:'Account name to invite'}).fill('Sapphire');
     await owner.getByRole('button',{name:'Invite',exact:true}).click();
     await expect(owner.getByRole('status')).toHaveText('Invitation sent.');
@@ -110,16 +132,23 @@ test('Guild management entry through the game on desktop and phone',async({brows
     account=await fx.visit(browser,baseURL,'Sapphire',390);
     const invited=await openJournalGuild(account.page);
     await expect(invited.getByText('Oak Guard',{exact:true})).toBeVisible();
+    if(process.env.RT_GUILD_REDESIGN==='1'){
+      await expect(account.page.locator('.hud-local-tabs [data-hub-tab="account-guild"]')).toHaveAttribute('aria-current','page');
+    }else{
     const journal=account.page.getByRole('navigation',{name:'Hub sections'});
     await expect(journal.getByRole('button',{name:'Start Here'})).toBeVisible();
     await expect(journal.getByRole('button',{name:'Guild',exact:true})).toHaveAttribute('aria-current','page');
     expect(await journal.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    }
 
     await invited.getByRole('button',{name:'Accept',exact:true}).click();
     await expect(invited.getByRole('status')).toHaveText('Joined the guild.');
     expect(await invited.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
     expect((await (await fx.call('Sapphire','/guild')).json()).guild.members.map(m=>m.username)).toEqual(['RubyLeader','Sapphire']);
     await expect(invited.getByRole('button',{name:'Transfer ownership'})).toHaveCount(0);
+    await expect(invited.getByRole('img',{name:'Rune Blade'})).toBeVisible();
+    await expect(invited.getByText('Change guild crest')).toHaveCount(0);
+    expect((await fx.call('Sapphire','/guild',{action:'crest',crest:'slot-3'})).status).toBe(403);
     await invited.getByRole('button',{name:'Open Guild Chat'}).click();
     await expect(account.page.locator('#modal')).toBeHidden();
     const chat=account.page.locator('#account-guild-mount');

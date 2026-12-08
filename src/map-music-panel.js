@@ -1,4 +1,4 @@
-import {createMapMusic,musicTrackId,TITLE_MUSIC_SCENE} from './map-music.js';
+import {createMapMusic,musicTrackId,TITLE_MUSIC_SCENE,TITLE_MUSIC_TRACK} from './map-music.js';
 
 export function parseMapMusic(text) {
   const table=new Map();
@@ -97,9 +97,11 @@ export function mountMapMusic(root,{maps,storage,window=globalThis,options={}}){
       <button type="button" data-bgm-next aria-label="Next track">Next track <span aria-hidden="true">›</span></button>
       <button type="button" data-bgm-retry hidden>Retry</button>
     </div>
+    <label class="soundtrack-track"><span>Choose a song</span><select data-bgm-track><option value="" disabled>Choose a song</option></select></label>
     <label class="soundtrack-level"><span>Volume</span><input type="range" data-bgm-volume min="0" max="100" aria-label="Music volume"><output data-bgm-percent>28%</output></label>
   </section>`;
   const get=s=>root.querySelector('[data-bgm-'+s+']');
+  const picker=get('track');
   let catalog=null, requesting=false, unavailable=false, muted=prefs.muted===true;
   const titleFor=id=>catalog?.names.get(id)??starterTitles[id]??'Track '+id;
   const write=(node,text)=>{if(node.textContent!==text)node.textContent=text;};
@@ -125,6 +127,11 @@ export function mountMapMusic(root,{maps,storage,window=globalThis,options={}}){
     get('retry').hidden=muted||(!unavailable&&!state.error);
     get('next').hidden=onTitle;
     get('next').disabled=state.count<3;
+    picker.closest('label').hidden=onTitle;
+    picker.disabled=picker.options.length<2;
+    const selected=state.selected;
+    const value=selected&&selected!==TITLE_MUSIC_TRACK&&catalog?.tracks.has(selected)?selected:'';
+    if(picker.value!==value)picker.value=value;
     const volume=Math.round(state.volume*100);
     get('volume').value=volume;
     write(get('percent'),volume+'%');
@@ -140,8 +147,14 @@ export function mountMapMusic(root,{maps,storage,window=globalThis,options={}}){
     requesting=true;unavailable=false;render(player.snapshot());
     try{catalog=await loadHostedMapMusic(window.fetch.bind(window));}catch{}
     requesting=false;unavailable=!catalog;
-    if(catalog)void player.setTracks(catalog.tracks);
-    else render(player.snapshot());
+    if(catalog){
+      for(const id of catalog.tracks.keys()){
+        if(id===TITLE_MUSIC_TRACK)continue;
+        const option=root.ownerDocument.createElement('option');
+        option.value=id;option.textContent=titleFor(id);picker.append(option);
+      }
+      void player.setTracks(catalog.tracks);
+    }else render(player.snapshot());
   }
   function open(show,focus=false){
     get('panel').hidden=!show;get('open').setAttribute('aria-expanded',String(show));
@@ -158,7 +171,7 @@ export function mountMapMusic(root,{maps,storage,window=globalThis,options={}}){
   const resumeFromGesture=e=>{
     if(!e.isTrusted||muted||!player.snapshot().blocked)return;
     if(e.type==='keydown'&&(e.repeat||['Escape','Shift','Control','Alt','Meta','Tab'].includes(e.key)))return;
-    if(e.target?.closest?.('[data-bgm-quick],[data-bgm-play],[data-bgm-next]'))return;
+    if(e.target?.closest?.('[data-bgm-quick],[data-bgm-play],[data-bgm-next],[data-bgm-track]'))return;
     void player.play();
   };
   root.ownerDocument.addEventListener('click',resumeFromGesture,true);
@@ -174,6 +187,7 @@ export function mountMapMusic(root,{maps,storage,window=globalThis,options={}}){
   get('retry').onclick=()=>void (unavailable?connect():player.play());
   get('volume').oninput=e=>{player.setVolume(Number(e.target.value)/100);save();};
   get('next').onclick=()=>void player.step(1);
+  picker.onchange=()=>void player.choose(picker.value);
   void connect();
   return player;
 }

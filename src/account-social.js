@@ -178,7 +178,7 @@ export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,gu
         const result=await api.postGuildChat(value);
         if(isCurrent(token))messages=result.messages;
       }else if(id.startsWith('guild-')){
-        const operation=id.slice(6),data=operation==='create'?{name:value}:['invite','transfer'].includes(operation)?{username:value}:
+        const operation=id.slice(6),data=operation==='create'?{name:value}:operation==='crest'?{crest:value}:['invite','transfer'].includes(operation)?{username:value}:
           ['accept','decline'].includes(operation)?{inviteId:Number(value)}:{};
         const snapshot=await api.mutateGuild(operation,data);
         if(!isCurrent(token))return;
@@ -212,7 +212,7 @@ export function createAccountSocial({api,guildMount,socialMount,onOpenWhisper,gu
       render();
       status({request:'Friend request sent.',accept:'Friend accepted.',decline:'Request declined.',cancel:'Request cancelled.',remove:'Removed.',block:'Account blocked.',unblock:'Account unblocked.', 'friends-broadcast':'Sent to friends.',
         'guild-create':'Guild created.', 'guild-invite':'Invitation sent.', 'guild-accept':'Joined the guild.', 'guild-decline':'Invitation declined.',
-        'guild-transfer':'Ownership transferred.', 'guild-leave':'Guild membership ended.'}[id]??'');
+        'guild-crest':'Guild crest updated.', 'guild-transfer':'Ownership transferred.', 'guild-leave':'Guild membership ended.'}[id]??'');
     }catch(error){
       if(!isCurrent(token))return;
       if(id==='whisper'){whispers=[];nextBefore=null;render();}

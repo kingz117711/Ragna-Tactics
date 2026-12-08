@@ -192,11 +192,11 @@ export function animateTabChange(pane, direction = 1) {
 }
 
 // A small content transition only: the scroll frame and its focus stay put.
-export function animateHubSection(el) {
+export function animateHubSection(el, {stationary=false}={}) {
   if (!canAnimateElement(el)) return;
   cancelActive(el);
   const anim = el.animate(
-    [{opacity:.78,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],
+    stationary?[{opacity:.85},{opacity:1}]:[{opacity:.78,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],
     {duration:135,easing:'cubic-bezier(.2,.7,.2,1)'}
   );
   activeAnimations.set(el,anim);

@@ -3,11 +3,14 @@
 const PAGES_HOSTS = ['ragna-t.pages.dev'];
 const ACCOUNTS_WORKER = 'https://ragna-tactics-api.kingz117711.workers.dev';
 
+export function isProductionPagesHost(hostname = '') {
+  return PAGES_HOSTS.includes(hostname.toLowerCase().replace(/\.$/, ''));
+}
+
 export function accountApiForHost(hostname = '') {
-  const host = hostname.toLowerCase().replace(/\.$/, '');
   // Branch previews must not write draft save revisions to live accounts.
   // The canonical Pages origin keeps production auth and its cache realm.
-  return PAGES_HOSTS.includes(host)
+  return isProductionPagesHost(hostname)
     ? ACCOUNTS_WORKER
     : '/api';
 }

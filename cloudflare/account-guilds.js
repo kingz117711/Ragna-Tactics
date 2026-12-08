@@ -7,10 +7,14 @@ const INVITE_LIFETIME = 7 * 24 * 60 * 60 * 1000;
 const changed = result => Number(result?.meta?.changes ?? 0) > 0;
 const rawText = value => typeof value === 'string' ? value.trim() : '';
 
-async function view(db, userId, now) {
+async function hasGuildCrests(db){
+  return !!(await db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?").bind('account_guild_profiles').first());
+}
+async function view(db, userId, now, crests=false) {
   const [own, team, invites] = await db.batch([
-    db.prepare(`SELECT g.id,g.name,g.owner_id=? AS isOwner
+    db.prepare(`SELECT g.id,g.name,g.owner_id=? AS isOwner${crests?', p.crest':''}
       FROM account_guilds g JOIN account_guild_members m ON m.guild_id=g.id
+      ${crests?'LEFT JOIN account_guild_profiles p ON p.guild_id=g.id':''}
       WHERE m.user_id=?`).bind(userId,userId),
     db.prepare(`SELECT u.username,g.owner_id=u.id AS isOwner,u.id=? AS isSelf
       FROM account_guild_members self JOIN account_guild_members m ON m.guild_id=self.guild_id
@@ -23,7 +27,7 @@ async function view(db, userId, now) {
   const guild = own.results?.[0];
   return {
     guild:guild ? {name:guild.name, role:guild.isOwner ? 'Owner' : 'Member',
-      members:(team.results || []).map(m=>({username:m.username,role:m.isOwner ? 'Owner' : 'Member',isSelf:Boolean(m.isSelf)}))} : null,
+      ...(crests?{crest:guild.crest||null}:{}), members:(team.results || []).map(m=>({username:m.username,role:m.isOwner ? 'Owner' : 'Member',isSelf:Boolean(m.isSelf)}))} : null,
     invites:(invites.results || []).map(i=>({id:i.id,guildName:i.name})),
   };
 }
@@ -35,7 +39,8 @@ export async function accountGuildRoute(request, db, user, json, headers, {pilot
   const id=user.id, now=Date.now(), cutoff=now-INVITE_LIFETIME;
   const recipientIds=pilotUserIds ? ','+[...pilotUserIds].join(',')+',' : '';
   try {
-    if (request.method === 'GET') return reply(await view(db,id,now));
+    const crests=await hasGuildCrests(db);
+    if (request.method === 'GET') return reply(await view(db,id,now,crests));
     if (request.method !== 'POST') return reject('Method not allowed.',405);
     let data;
     try {
@@ -56,6 +61,16 @@ export async function accountGuildRoute(request, db, user, json, headers, {pilot
             SELECT ?,g.id,? FROM account_guilds g WHERE g.owner_id=? AND g.name=?`).bind(id,now,id,name),
         ]);
         if (!changed(created)) return reject('That guild name is taken or you already belong to a guild.');
+        break;
+      }
+      case 'crest': {
+        if(!crests)return reject('Guild crest editing is not available yet.',503);
+        const crest=rawText(data.crest);
+        if(!/^slot-(?:[1-9]|1[0-2])$/.test(crest))return reject('Choose a guild crest from the list.',400);
+        const result=await db.prepare(`INSERT INTO account_guild_profiles(guild_id,crest)
+          SELECT id,? FROM account_guilds WHERE owner_id=?
+          ON CONFLICT(guild_id) DO UPDATE SET crest=excluded.crest`).bind(crest,id).run();
+        if(!changed(result))return reject('Only the guild owner can change its crest.',403);
         break;
       }
       case 'invite': {
@@ -121,7 +136,7 @@ export async function accountGuildRoute(request, db, user, json, headers, {pilot
       }
       default:return reject('Unknown guild action.',400);
     }
-    return reply(await view(db,id,now));
+    return reply(await view(db,id,now,crests));
   } catch (error) {
     // App compatibility during rollout: a missing migration stops only guilds.
     // Never return raw database errors, account IDs or credentials to clients.

@@ -33,6 +33,7 @@
   <link rel="stylesheet" href="/src/styles/manual-hotbar.css">
   <link rel="stylesheet" href="/src/styles/release-prompt.css">
   <link rel="stylesheet" href="/src/styles/account-social.css">
+  <link rel="stylesheet" href="/src/styles/field-hud.css">
   <script type="module" src="/src/app.js"></script>
 </head>
 <body>
@@ -74,7 +75,7 @@
       </button>
     </div>
 
-    <section class="activity-panel" aria-label="Roster &amp; world hubs">
+    <section class="activity-panel legacy-hud" aria-label="Roster &amp; world hubs">
       <div class="activity-heading">
         <div class="activity-actions">
           <div class="hub-cluster" role="group" aria-label="Expedition &amp; handbook">
@@ -94,6 +95,10 @@
         </div>
       </div>
     </section>
+
+    <div class="activity-panel preview-hud">
+      <nav id="field-hud-nav" class="activity-actions field-hud-nav" aria-label="Game menu"></nav>
+    </div>
 
     <div class="top-resources">
       <div class="save-pill" title="Local save status">
