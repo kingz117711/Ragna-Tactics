@@ -230,8 +230,11 @@ export function cloudLogin(apiBase, username, password, fetchImpl) {
   return apiJson(apiBase, '/auth/login', { method: 'POST', body: { username, password }, fetchImpl });
 }
 
-export function cloudMe(apiBase, token, fetchImpl, {cardSaveProtocol}={}) {
-  return apiJson(apiBase, '/auth/me'+([1,2].includes(cardSaveProtocol)?'?cardSaveProtocol=1':''), { token, fetchImpl });
+export function cloudMe(apiBase, token, fetchImpl, {cardSaveProtocol,travelPackProtocol}={}) {
+  const query=new URLSearchParams();
+  if([1,2].includes(cardSaveProtocol))query.set('cardSaveProtocol','1');
+  if(travelPackProtocol===1)query.set('travelPackProtocol','1');
+  return apiJson(apiBase, '/auth/me'+(query.size?'?'+query:''), {token,fetchImpl});
 }
 
 export function cloudLogout(apiBase, token, fetchImpl) {
@@ -306,15 +309,16 @@ export function cloudSoloMvpAction(apiBase, token, kind, action, body, fetchImpl
   return apiJson(apiBase, '/solo-mvp/v1/'+kind+'/'+action, {method:'POST',token,body,fetchImpl});
 }
 
-export function cloudGetSave(apiBase, token, slot, fetchImpl, {checkpoint=false,cardSaveProtocol}={}) {
+export function cloudGetSave(apiBase, token, slot, fetchImpl, {checkpoint=false,cardSaveProtocol,travelPackProtocol}={}) {
   const query=new URLSearchParams();
   if(checkpoint)query.set('checkpoint','1');
+  if(travelPackProtocol===1)query.set('travelPackProtocol','1');
   if([1,2].includes(cardSaveProtocol))query.set('cardSaveProtocol',String(cardSaveProtocol));
   return apiJson(apiBase, cloudSavePath(slot,cardSaveProtocol)+(query.size?'?'+query:''), { token, fetchImpl });
 }
 
-export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {codec,expectedCheckpoint,cardSaveProtocol} = {}) {
-  const put=body=>apiJson(apiBase,cloudSavePath(slot,cardSaveProtocol),{method:'PUT',token,body:{...body,...(expectedCheckpoint===undefined?{}:{expectedCheckpoint}),...([1,2].includes(cardSaveProtocol)?{cardSaveProtocol}:{})},fetchImpl});
+export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {codec,expectedCheckpoint,cardSaveProtocol,travelPackProtocol} = {}) {
+  const put=body=>apiJson(apiBase,cloudSavePath(slot,cardSaveProtocol),{method:'PUT',token,body:{...body,...(expectedCheckpoint===undefined?{}:{expectedCheckpoint}),...([1,2].includes(cardSaveProtocol)?{cardSaveProtocol}:{}),...(travelPackProtocol===1?{travelPackProtocol}:{})},fetchImpl});
   if(codec===GZIP_SAVE_CODEC){
     const encoded=await encodeCloudEnvelope(envelope);
     if(encoded){
@@ -329,8 +333,8 @@ export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {c
   return put({envelope});
 }
 
-export function cloudDeleteSave(apiBase, token, slot, fetchImpl, {cardSaveProtocol,expectedCheckpoint}={}) {
-  const body=[1,2].includes(cardSaveProtocol)?{cardSaveProtocol,expectedCheckpoint}:undefined;
+export function cloudDeleteSave(apiBase, token, slot, fetchImpl, {cardSaveProtocol,expectedCheckpoint,travelPackProtocol}={}) {
+  const body=[1,2].includes(cardSaveProtocol)?{cardSaveProtocol,expectedCheckpoint,...(travelPackProtocol===1?{travelPackProtocol}:{})}:undefined;
   return apiJson(apiBase, cloudSavePath(slot,cardSaveProtocol), { method: 'DELETE', token, body, fetchImpl });
 }
 

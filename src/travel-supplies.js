@@ -1,6 +1,13 @@
 // Keep historical Red/Blue storage keys intact. New stock uses a separate
 // optional namespace that earlier clients can round-trip without rejecting it.
+// Legacy readers still own the original 100-potion representation.
 export const CARRY_LIMIT=100;
+export const TRAVEL_PACK_PROTOCOL=1;
+export function supplyCarryLimit(id) {
+  if(!Object.hasOwn(SUPPLY_CATALOG,id))return 0;
+  const effect=SUPPLY_CATALOG[id].effect;
+  return effect==='hp'||effect==='sp'?500:effect==='weapon'?100:50;
+}
 export const SUPPLY_STOCK_LIMIT=10000;
 export const SUPPLY_CATALOG=Object.freeze({
   red_potion:{name:'Red Potion',effect:'hp',amount:65,fraction:.18,price:20,color:'red',roId:501},
@@ -32,14 +39,31 @@ export function setSupplyStock(inv,id,count) {
     if(!Object.keys(inv.supplyStock).length)delete inv.supplyStock;
   }
 }
-export function carriedSupply(c,id) { return (id==='red_potion' ? c.potions : c.supplies?.[id]) || 0; }
+export function legacyCarriedSupply(c,id) { return (id==='red_potion' ? c.potions : c.supplies?.[id]) || 0; }
+export function carriedSupply(c,id) { return legacyCarriedSupply(c,id)+(c.travelPack?.[id]||0); }
 export function carriedCount(c,effect) {
   return POTION_IDS.reduce((n,id)=>n+(!effect||SUPPLY_CATALOG[id].effect===effect?carriedSupply(c,id):0),0);
 }
-export function setCarriedSupply(c,id,count) {
-  if(id==='red_potion')c.potions=count;
-  else if(count)(c.supplies??={})[id]=count;
-  else if(c.supplies) delete c.supplies[id];
+export function setCarriedSupply(c,id,count,{expanded=false}={}) {
+  const old=legacyCarriedSupply(c,id), legacy=expanded||c.travelPack?.[id]?Math.min(old,count):count;
+  if(id==='red_potion')c.potions=legacy;
+  else if(legacy)(c.supplies??={})[id]=legacy;
+  else if(c.supplies)delete c.supplies[id];
+  const extra=count-legacy;
+  if(extra)(c.travelPack??={})[id]=extra;
+  else if(c.travelPack){
+    delete c.travelPack[id];
+    if(!Object.keys(c.travelPack).length)delete c.travelPack;
+  }
+}
+export function validTravelPack(c) {
+  if(!c||typeof c!=='object')return false;
+  if(c.travelPack===undefined)return true;
+  const pack=c.travelPack;
+  return !!pack&&typeof pack==='object'&&!Array.isArray(pack)&&Object.entries(pack).every(([id,count])=>{
+    const limit=supplyCarryLimit(id),old=legacyCarriedSupply(c,id);
+    return limit>0&&Number.isSafeInteger(old)&&old>=0&&Number.isSafeInteger(count)&&count>0&&old+count<=limit;
+  });
 }
 export function potionRecovery(id,max) {
   const p=SUPPLY_CATALOG[id];return Math.max(p.amount,Math.round(max*(p.fraction||0)));

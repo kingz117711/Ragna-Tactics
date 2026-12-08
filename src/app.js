@@ -10,7 +10,7 @@ import {katarHandlingPercent} from './katar-handling.js';
 import {refineFailureHint} from './refine-economy-proposal.js';
 import { baseStatCapForLevel, attributeCapForLevel } from './advanced-stat-caps.js';
 import {canEditFieldLoadout,fieldLoadoutError} from './field-loadout.js';
-import {CARRY_LIMIT,SUPPLY_CATALOG,POTION_IDS,carriedCount,carriedSupply,supplyStock,supplyBuff} from './travel-supplies.js';
+import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_CATALOG,POTION_IDS,carriedCount,carriedSupply,supplyStock,supplyBuff} from './travel-supplies.js';
 import {ordersSupplyMarkup,ordersUtilityToolsMarkup} from './orders-supply-ui.js';
 import {autoSkillPlan,autoSkillEnabled,buildTrainingTargets} from './skill-training.js';
 import {bagPickupLimitReason,ownedEquipmentCount,EQUIPMENT_COUNT_LIMIT,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
@@ -392,12 +392,15 @@ modal.addEventListener('click',event=>{
 modal.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
 let cardSaveCapable=false, cardCommitPending=false, cardSlotEmptyConfirmed=false, cardCommitNeedsReload=false, cardStorageBlocked=false;
-const cardProfileOptions={cardSaveProtocol:CARD_SAVE_PROTOCOL};
-let soloSaveV2=false,soloControlsEnabled=false;
-const cardReadOptions=(capable,checkpoint)=>({checkpoint,cardSaveProtocol:soloSaveV2?2:capable?CARD_SAVE_PROTOCOL:undefined});
+const cardProfileOptions={cardSaveProtocol:CARD_SAVE_PROTOCOL,travelPackProtocol:TRAVEL_PACK_PROTOCOL};
+let soloSaveV2=false,soloControlsEnabled=false,expandedTravelPacks=false;
+const fieldUtilityCount=(c,id)=>expandedTravelPacks?carriedSupply(c,id):supplyStock(state.inventory,id);
+const packSaveOption=()=>expandedTravelPacks?{travelPackProtocol:TRAVEL_PACK_PROTOCOL}:{};
+const useTravelPackTransport=()=>expandedTravelPacks&&cardSaveCapable;
+const cardReadOptions=(capable,checkpoint)=>({checkpoint,cardSaveProtocol:(soloSaveV2||useTravelPackTransport())?2:capable?CARD_SAVE_PROTOCOL:undefined,...packSaveOption()});
 function accountCardCloudOptions(keys,capable,guarded,checkpoint){
   const options=cardCloudOptions(keys,capable,guarded,checkpoint);
-  return options&&soloSaveV2?{...options,cardSaveProtocol:2}:options;
+  return options?{...options,...((soloSaveV2||useTravelPackTransport())?{cardSaveProtocol:2}:{}),...packSaveOption()}:options;
 }
 // Admission and authoritative practice rendering are gated separately from
 // the compatible save reader. Neither is advertised by the live Worker.
@@ -405,7 +408,7 @@ let soloActive=null,soloPulseBusy=false,soloNextPulse=0;
 const soloMatch=createSoloMvpSession({
   getOwner:()=>currentSession,isForeground:()=>!document.hidden,
   request:(session,kind,action,body)=>cloudSoloMvpAction(getApiBase(),session.token,kind,action,body),
-  readSave:session=>cloudGetSave(getApiBase(),session.token,session.slot,undefined,{checkpoint:true,cardSaveProtocol:2}),
+  readSave:session=>cloudGetSave(getApiBase(),session.token,session.slot,undefined,{checkpoint:true,cardSaveProtocol:2,...packSaveOption()}),
 });
 const soloControlStatus=(message,seals=null)=>{
   const surface=$('solo-mvp-preview');
@@ -431,7 +434,7 @@ async function beginSoloControls(intent){
       if(!persist())throw Error('Could not prepare a cloud checkpoint.');
       await syncCloudSave(true);
       if(session!==currentSession||soloActive!==pending||cloudConflict)throw Error('Cloud checkpoint changed.');
-      const remote=await cloudGetSave(getApiBase(),session.token,1,undefined,{checkpoint:true,cardSaveProtocol:2});
+      const remote=await cloudGetSave(getApiBase(),session.token,1,undefined,{checkpoint:true,cardSaveProtocol:2,...packSaveOption()});
       const saved=remote.envelope?.state;
       if(!saved||remote.checkpoint!==cloudToken||!intent.ids.every(id=>saved.characters.some(c=>c.id===id&&c.mapId===intent.mapId)))
         throw Error('The cloud did not confirm this deployed party.');
@@ -564,7 +567,8 @@ function issue(cmd, { close = false, quiet = false } = {}) {
     const intent=soloMvpIntent(state,cmd,sourceMap,ids);
     if(intent){void beginSoloControls(intent);return true;}
   }
-  const message = command(state, { individual:ids.length === 1, ...cmd, ids });
+  const message = command(state, { individual:ids.length === 1, ...cmd, ids,
+    ...((expandedTravelPacks&&['supply-transfer','supply-use','potion-buy'].includes(cmd.type))?{travelPackProtocol:TRAVEL_PACK_PROTOCOL}:{}) });
   if (message) { error(message); return false; }
   if (before !== null && before !== savedProgressKey(state)) noteCloudProgress(true);
   // Accepted movement/hunt orders pulse at their actual world destination —
@@ -749,7 +753,7 @@ async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
       const raw = verifiedMemorySnapshot ?? savedDevice.getItem(keys.saveKey);
       if (!raw) return false;
       const envelope = JSON.parse(raw);
-      const options=cardCloudOptions(keys,cardSaveCapable,cloudConflictGuard,cloudToken);
+      const options=accountCardCloudOptions(keys,cardSaveCapable,cloudConflictGuard,cloudToken);
       if(!options||(!isProtectedCardSave(keys)&&hasProtectedCardProgress(envelope.state)))return false;
       const ack = await cloudPutSave(getApiBase(localStorage), session.token, session.slot, envelope, undefined, { codec: negotiatedSaveCodec, ...options });
       if (session !== currentSession || keys !== currentKeys || ack?.ok !== true || ack.savedAt !== envelope.savedAt) return false;
@@ -2105,25 +2109,25 @@ function supplyCounter() {
 }
 function travelSupplies(c) {
   if(!c)return '<p>Choose an adventurer.</p>';
-  const ready=!c.mapId&&c.status!=='down', active=!!c.mapId&&c.hp>0&&c.status!=='down', room=Math.max(0,CARRY_LIMIT-carriedCount(c));
-  const recovery=POTION_IDS.map(id=>{
-    const product=SUPPLY_CATALOG[id], held=carriedSupply(c,id), stock=supplyStock(state.inventory,id);
+  const ready=!c.mapId&&c.status!=='down', active=!!c.mapId&&c.hp>0&&c.status!=='down';
+  const row=([id,product])=>{
+    const recovery=POTION_IDS.includes(id), held=carriedSupply(c,id), stock=supplyStock(state.inventory,id);
+    const limit=expandedTravelPacks?supplyCarryLimit(id):CARRY_LIMIT;
+    const canPack=recovery||expandedTravelPacks, room=expandedTravelPacks?limit-held:limit-carriedCount(c);
+    const buff=recovery?null:supplyBuff(c,product.effect);
     return `<article class="provision-row" data-provision-row="${id}">${provisionIcon(product)}
-      <div><strong>${product.name}</strong><small>${held} carried · ${number(stock)} shared</small></div><div class="provision-actions">
-      <label><span class="sr-only">Quantity for ${product.name}</span><input data-provision-qty type="number" inputmode="numeric" min="1" max="1000" value="1" ${ready?'':'disabled'}></label>
-      <button type="button" data-provision-transfer="take" data-provision-item="${id}" ${ready&&room&&stock?'':'disabled'}>Pack</button>
-      <button type="button" data-provision-transfer="return" data-provision-item="${id}" ${ready&&held?'':'disabled'}>Return</button></div></article>`;
-  });
-  const utility=Object.entries(SUPPLY_CATALOG).filter(([,p])=>p.seconds).map(([id,product])=>{
-    const buff=supplyBuff(c,product.effect), stock=supplyStock(state.inventory,id);
-    return `<article class="provision-row">${provisionIcon(product)}<div><strong>${product.name}</strong><small>${number(stock)} shared · ${provisionDescription(product)}</small></div>
-      <button type="button" data-provision-use="${id}" ${active&&stock&&!buff?'':'disabled'}>${buff===product ? 'Active' : 'Use'}</button></article>`;
-  });
-  return `<section class="shop-band"><h3>${esc(c.name)} · ${carriedCount(c)} / ${CARRY_LIMIT} carried</h3>
+      <div><strong>${product.name}</strong><small>${canPack?`${number(held)}${expandedTravelPacks?' / '+number(limit):''} carried · `:''}${number(stock)} shared</small>${recovery?'':`<small>${provisionDescription(product)}</small>`}</div>
+      <div class="provision-actions">${canPack?`<label><span class="sr-only">Quantity for ${product.name}</span><input data-provision-qty type="number" inputmode="numeric" min="1" max="${Math.max(limit,held)}" value="1" ${ready?'':'disabled'}></label>
+      <button type="button" data-provision-transfer="take" data-provision-item="${id}" ${ready&&room>0&&stock?'':'disabled'}>Pack</button>
+      <button type="button" data-provision-transfer="return" data-provision-item="${id}" ${ready&&held?'':'disabled'}>Return</button>`:''}
+      ${recovery?'':`<button type="button" data-provision-use="${id}" ${active&&fieldUtilityCount(c,id)&&!buff?'':'disabled'}>${buff===product?'Active':'Use'}</button>`}</div></article>`;
+  };
+  const entries=Object.entries(SUPPLY_CATALOG);
+  return `<section class="shop-band"><h3>${esc(c.name)}${expandedTravelPacks?' · Travel supplies':` · ${carriedCount(c)} / ${CARRY_LIMIT} carried`}</h3>
     <p class="tiny muted">Pack HP and SP potions at camp. Auto-use draws from this adventurer’s carried supplies, not shared stock.</p>
-    <div class="provision-travel-grid">${recovery.join('')}</div></section><section class="shop-band"><h3>Field boosts</h3>
-    <p class="tiny muted">Use from shared stock for an active adventurer. Boosts of the same type don’t stack.</p>
-    <div class="provision-travel-grid">${utility.join('')}</div></section><button type="button" data-hub-tab="merchant">Open supply counter</button>`;
+    <div class="provision-travel-grid">${entries.filter(([id])=>POTION_IDS.includes(id)).map(row).join('')}</div></section><section class="shop-band"><h3>Field boosts</h3>
+    <p class="tiny muted">${expandedTravelPacks?'Pack movement, attack speed and element supplies at camp and use them in the field.':'Use from shared stock for an active adventurer.'} Boosts of the same type don’t stack.</p>
+    <div class="provision-travel-grid">${entries.filter(([,product])=>product.seconds).map(row).join('')}</div></section><button type="button" data-hub-tab="merchant">Open supply counter</button>`;
 }
 function shop() {
   const slots = [...new Set(GEAR_SHOP.map(key => GEAR_ITEMS[key]?.slot).filter(Boolean)
@@ -2844,11 +2848,11 @@ function syncOrdersSupplyTools() {
   if (!c || !node) return;
   const canUse=Boolean(ready && writable && !settling && !mapTransition && c.mapId && c.mapId===renderer.mapId && c.hp>0 && c.status!=='down' && selected.size===1 && selected.has(c.id));
   for (const row of node.querySelectorAll('[data-orders-utility-item]')) {
-    const id=row.dataset.ordersUtilityItem, product=SUPPLY_CATALOG[id], current=supplyBuff(c,product.effect) ? c.supplyBuffs[product.effect] : null, count=supplyStock(state.inventory,id);
+    const id=row.dataset.ordersUtilityItem, product=SUPPLY_CATALOG[id], current=supplyBuff(c,product.effect) ? c.supplyBuffs[product.effect] : null, count=fieldUtilityCount(c,id);
     const availability=row.querySelector('small'), button=row.querySelector('button');
     const remaining=current ? Math.ceil(current.remaining) : 0;
     const detail=current?.item===id ? 'Active · '+remaining+'s remaining' :
-      current ? SUPPLY_CATALOG[current.item].name+' active · '+remaining+'s' : count ? count+' in shared stock' : 'Out of stock';
+      current ? SUPPLY_CATALOG[current.item].name+' active · '+remaining+'s' : count ? count+(expandedTravelPacks?' carried':' in shared stock') : expandedTravelPacks?'None packed':'Out of stock';
     if (availability.textContent!==detail) availability.textContent=detail;
     button.disabled=!canUse || !count || Boolean(current);
   }
@@ -5876,7 +5880,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
   clearAccountChat();
   currentSession = session;
   negotiatedSaveCodec = null;
-  soloSaveV2=false;soloControlsEnabled=false;closeSoloControls();
+  soloSaveV2=false;soloControlsEnabled=false;expandedTravelPacks=false;closeSoloControls();
   cloudConflictGuard=false;cloudToken=null;cloudConflict=false;cardSaveCapable=false;cardSlotEmptyConfirmed=false;cardCommitNeedsReload=false;cardStorageBlocked=false;
   cloudWriteAllowed = false;
   $('login-screen').hidden = true;
@@ -5917,6 +5921,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
       cardSaveCapable=supportsCardSave(player);
       soloSaveV2=cardSaveCapable&&chosen.slot===1&&player?.soloMvpSaveProtocol===2;
       soloControlsEnabled=soloSaveV2&&player?.soloMvpProtocol===1;
+      expandedTravelPacks=player?.travelPackProtocol===TRAVEL_PACK_PROTOCOL&&(cardSaveCapable||getApiBase(localStorage)==='/api');
       if(soloSaveV2)installSoloMvpCards(CARDS);
       liveWorldChat = player?.worldChat === true;
       socialCapabilities = {accountGuilds:player?.accountGuilds===true,accountSocial:player?.accountSocial===true,friendsBroadcast:player?.friendsBroadcast===true};

@@ -144,7 +144,7 @@ async function devApi(req, res, url) {
   if (path === '/api/auth/me' && req.method === 'GET') {
     const user = devUserForToken(bearer());
     if (!user) return send({ error: 'Not signed in.' }, 401);
-    return send({ username: user.username, isGm: user.isGm === true, singlePlayer: user.singlePlayer === true });
+    return send({ username: user.username, isGm: user.isGm === true, singlePlayer: user.singlePlayer === true, ...(process.env.RT_TRAVEL_PACK_DEV==='1'?{travelPackProtocol:1}:{}) });
   }
 
   if (path === '/api/saves' && req.method === 'GET') {

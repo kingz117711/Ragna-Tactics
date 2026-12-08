@@ -144,3 +144,32 @@ test('an older Red total and newer packed items are retained without allowing an
  assert.equal(command(restored,{type:'supply-transfer',ids:[adventurer.id],item:'blue_potion',quantity:-5}),null);
  assert.equal(adventurer.supplies.blue_potion,15);
 });
+
+test('expanded camp packs enforce the 500 / 50 / 100 cap per item and survive saves',()=>{
+  const s=setup(), a=s.characters[0];
+  const caps={red_potion:500,orange_potion:500,white_potion:500,blue_potion:500,concentrated_sp:500,greater_sp:500,windstep:50,quickstrike:50,fire_converter:100,water_converter:100,wind_converter:100,earth_converter:100};
+  const transfer=(item,quantity)=>command(s,{type:'supply-transfer',ids:[a.id],item,quantity,travelPackProtocol:1});
+  for(const [item,cap] of Object.entries(caps)){
+    const initial=carriedSupply(a,item);
+    assert.equal(buy(s,item,cap+1),null);
+    assert.equal(transfer(item,cap-initial),null,item);
+    const stock=supplyStock(s.inventory,item);
+    assert.match(transfer(item,1),new RegExp(String(cap)));
+    assert.equal(supplyStock(s.inventory,item),stock);
+    assert.equal(carriedSupply(a,item),cap);
+  }
+  const loaded=decodeSave(encodeSave(s)).state.characters[0];
+  for(const [item,cap] of Object.entries(caps))assert.equal(carriedSupply(loaded,item),cap);
+  assert.equal(loaded.potions,10,'legacy Red remains in compatible storage');
+  assert.equal(transfer('windstep',-1),null);
+  const stock=supplyStock(s.inventory,'windstep');
+  assert.equal(command(s,{type:'deploy',ids:[a.id],mapId:'meadow'}),null);
+  const activate=item=>command(s,{type:'supply-use',ids:[a.id],item,travelPackProtocol:1});
+  assert.equal(activate('windstep'),null);
+  assert.equal(carriedSupply(a,'windstep'),48);
+  assert.equal(supplyStock(s.inventory,'windstep'),stock);
+  assert.equal(activate('fire_converter'),null);
+  assert.match(activate('water_converter'),/Wait/);
+  assert.equal(carriedSupply(a,'water_converter'),100);
+  assert.equal(activate('quickstrike'),null);
+});

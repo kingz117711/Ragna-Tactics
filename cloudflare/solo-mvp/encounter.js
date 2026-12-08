@@ -1,6 +1,6 @@
 // Start/end persistence. A Durable Object owns volatile simulation
 // for one signed-in account/boss; D1 only keeps admission and final receipt.
-import {readStoredEnvelope,MAX_ENVELOPE_BYTES} from '../worker.js';
+import {readStoredEnvelope,MAX_ENVELOPE_BYTES,TRAVEL_PACK_PREFIX} from '../worker.js';
 import {soloSources} from './sources.js';
 import {soloRoster} from './roster.js';
 import {startSoloFight,soloOrder,stepSoloFight,normalizeSoloFight} from './fight.js';
@@ -221,7 +221,8 @@ export class SoloStartEnd {
    nextEnvelope.state.collection.cards[kind]=true;
   }
   nextEnvelope.savedAt=at;
-  const prefix=won||save.envelope.startsWith('rt-card-v2:')?'rt-card-v2:':
+  const prefix=save.envelope.startsWith(TRAVEL_PACK_PREFIX)?TRAVEL_PACK_PREFIX:
+    won||save.envelope.startsWith('rt-card-v2:')?'rt-card-v2:':
     save.envelope.startsWith('rt-card-v1:')?'rt-card-v1:':'';
   let next=prefix+JSON.stringify(nextEnvelope);
   if(textEncoder.encode(next).byteLength>MAX_ENVELOPE_BYTES)return reply({error:'save too large'},413);

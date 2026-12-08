@@ -42,6 +42,7 @@ for(const width of [390,1440]) test('player handbook opens only through navigati
   await expect(field).toContainText('3.5%');
   await expect(field).toContainText('Raccoon Leaf');
   await expect(field).toContainText('Soul Rupture');
+  await expect(field).toContainText('Crucible Ring party tip');
   const saves=dialog.locator('details').filter({hasText:'Save and switch devices'});
   await open(saves.locator('summary'));
   await expect(saves).toContainText('Leave game');
