@@ -1,4 +1,22 @@
 // Read-only player reference. Build presets stay in the character's Skills tab.
+import {MAPS, mapLevels} from './data.js';
+import {MERCHANT_EQUIP_MAX} from './progression-loot.js';
+
+const mapLink = id => `<button type="button" data-guide-map="${id}">View ${MAPS[id].name} ↗</button>`;
+const tierRow = (tier,id) => `<li><strong>Equip at Lv. ${tier}:</strong> ${MAPS[id].name} (Lv. ${mapLevels(id).join('–')}).<br>${mapLink(id)}</li>`;
+const progressionChapter = ['Gear progression &amp; farming routes', `
+    <p><strong>Buy your first weapon at camp.</strong> Start with a weapon your class can equip and fill empty armor slots with affordable gear. Use <strong>Only gear my party can equip</strong> at the Merchant. Compare sockets and set bonuses before spending; you don’t need a bag full of copies to get started.</p>
+    <p><button type="button" data-hub-tab="merchant">Open Camp Merchant</button></p>
+    <p><strong>Hunt for later upgrades.</strong> The Merchant sells gear up to Base Lv. ${MERCHANT_EQUIP_MAX}. These fields can drop gear for the next tiers. Drops are random; elites and minibosses give you more chances per defeat.</p>
+    <ul>
+      ${tierRow(90,'juno-field')}
+      ${tierRow(115,'abyss-lake')}
+      ${tierRow(140,'biolabs-crucible')}
+    </ul>
+    <p><strong>Choose a route for your goal.</strong> Try Clock Tower 1F Foyer in the mid-70s. In the 90s, try Kiel Highland Plateau for faster leveling or Glast Heim Chivalry 2F if your party is burning through SP potions.</p>
+    <p>${mapLink('clock-belfry')} ${mapLink('glast-heim')}</p>
+    <p>Compare Base EXP and potion use over the same amount of time. If your party spreads out or needs frequent restocks, try the easier route. <strong>Orders → Supplies</strong> lets you set recovery priorities and restock.</p>
+  `];
 const chapters = [
   ['First expedition', `
     <ol>
@@ -13,6 +31,7 @@ const chapters = [
       <li><strong>Sura:</strong> Enter MVP fights with high SP for Asura Strike. When Asura is slotted in its build, auto-cast protects its MVP SP reserve. Manual casts can still spend it.</li>
       <li><strong>Warlock:</strong> Put Fire, Water, Lightning and Stone summons on Auto-Buff for Tetra Vortex. A simpler area rotation is easier to maintain against ordinary packs.</li>
     </ul>`],
+  progressionChapter,
   ['Gear and Refining', `
     <p>Compare upgrades in <strong>Sheet → Gear</strong> or review <strong>Auto Gear</strong>. Check weapon type, card slots and set bonuses. Gear above Base Lv. 80 is earned from combat rather than bought from the Camp Merchant.</p>
     <p>At camp, open <strong>Personal Bag → Refining</strong>. Check cost and chance before committing. A failed attempt spends the displayed cost and can drop the rank by one, but the item and cards stay intact. Reaching <strong>+10, +14 or +17</strong> protects that rank as a floor. The max is <strong>+20</strong>.</p>
@@ -28,9 +47,13 @@ const chapters = [
     <p>Use <strong>Settings → Leave game → Save &amp; leave</strong>. Wait for cloud save confirmation before closing or continuing on another device. If the save fails, retry or <strong>Download backup</strong> before leaving. A downloaded backup is not a cloud save. If asked to compare copies, check which has your latest progress before choosing.</p>`],
 ];
 
-export function playerHelpMarkup() {
+export function playerHelpMarkup({progression=false} = {}) {
   return `<section class="player-help" aria-label="Player handbook">
     <div class="first-run-launch"><p class="player-help-intro">New to Ragna Tactics? Start with your first expedition, then open the topics you need.</p><button type="button" data-tour-action="open">Play the quick walkthrough</button></div>
-    ${chapters.map(([title,body],i)=>`<details${i===0?' open':''}><summary>${title}</summary><div class="player-help-copy">${body}</div></details>`).join('')}
+    ${chapters.map((chapter,i)=>{
+      const [title,body]=chapter, isProgression=chapter===progressionChapter;
+      const expanded=progression ? isProgression : i===0;
+      return `<details${isProgression?' data-help-progression':''}${expanded?' open':''}><summary>${title}</summary><div class="player-help-copy">${body}</div></details>`;
+    }).join('')}
   </section>`;
 }

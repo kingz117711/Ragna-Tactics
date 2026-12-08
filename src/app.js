@@ -3535,15 +3535,17 @@ function updateFieldGuideResults() {
   if ($('guide-results-count').textContent !== summary) $('guide-results-count').textContent = summary;
 }
 
-function playerHelp() {
-  showModal('Start Here', playerHelpMarkup(), 'ADVENTURER HANDBOOK', {hub:'help'});
+function playerHelp({progression=false} = {}) {
+  showModal('Start Here', playerHelpMarkup({progression}), 'ADVENTURER HANDBOOK', {hub:'help'});
+  if(progression)modal.querySelector('[data-help-progression] > summary')?.focus();
 }
 function fieldGuide() {
   guideElementFilter = 'all';
   guideSearchQuery = '';
   const presentElements = new Set(PLACED_MONSTERS.map(id => AFFINITIES[id] || 'neutral'));
   const elemOptions = [['all', 'All elements'], ...Object.entries(ELEMENT_NAMES).filter(([id]) => presentElements.has(id))];
-  const toolbar = `<section class="journal-guide-filters" aria-label="Field guide filters">
+  const toolbar = `<div class="settings-actions"><button type="button" data-open-progression-guide>Gear progression &amp; farming routes</button></div>
+  <section class="journal-guide-filters" aria-label="Field guide filters">
     <label for="guide-search">Search <input type="search" id="guide-search" placeholder="Monster, map, or drop" autocomplete="off"></label>
     <label for="guide-element">Element <select id="guide-element">
       ${elemOptions.map(([id, label]) => `<option value="${id}">${label}</option>`).join('')}
@@ -4715,6 +4717,7 @@ document.addEventListener('click', event => {
     return;
   }
   if (event.target.closest('[data-open-guild-chat]')) {openGuildChatFromManagement(); return;}
+  if(event.target.closest('[data-open-progression-guide]')) { playerHelp({progression:true}); return; }
   const hubTab = event.target.closest('[data-hub-tab]');
   if (hubTab) {
     const target = hubTab.dataset.hubTab;
