@@ -147,3 +147,14 @@ test('a travel-pack restock can reach 500 without changing the original carry re
  assert.equal(c.supplies?.[item]??0,0);
  assert.equal(supplyStock(s.inventory,item),100);
 });
+
+test('Restock explains full and already-met targets without offering a charge',async()=>{
+  const {restockMarkup}=await import('../src/orders-supply-ui.js');
+  const quote={held:500,maxTarget:500,target:20,fromStock:0,buy:0,cost:0,final:500,affordable:true};
+  const full=restockMarkup({item:'orange_potion',target:20,quote,inField:false});
+  assert.match(full,/Full · 500\/500/);
+  assert.match(full,/type="submit" class="primary" disabled/);
+  const held=restockMarkup({item:'orange_potion',target:20,quote:{...quote,held:24,final:24},inField:true});
+  assert.match(held,/Carry target already met. You have 24/);
+  assert.match(held,/total you want after restocking/);
+});

@@ -11,7 +11,9 @@ export function restockQuote(inventory, character, item, target, perType=false, 
   const quantity=Math.max(0,Math.min(target-held,room));
   const fromStock=Math.min(stock,quantity), buy=quantity-fromStock, cost=buy*SUPPLY_CATALOG[item].price;
   const final=held+quantity;
-  return {item,target,maxTarget,held,fromStock,buy,cost,final,limited:final<target,affordable:inventory.zeny>=cost,
+  const shortfall=Math.max(0,cost-inventory.zeny);
+  const affordableTarget=held+Math.min(quantity,stock+Math.max(0,Math.floor(inventory.zeny/SUPPLY_CATALOG[item].price)));
+  return {item,target,maxTarget,held,fromStock,buy,cost,final,shortfall,affordableTarget,limited:final<target,affordable:inventory.zeny>=cost,
     key:JSON.stringify([character.id,item,target,held,fromStock,buy,cost,final])};
 }
 

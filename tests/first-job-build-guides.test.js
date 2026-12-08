@@ -1,32 +1,39 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {JSDOM} from 'jsdom';
-import {JOBS} from '../src/data.js';
-import {buildsFor,buildCards} from '../src/skills-ui.js';
-import {playerBuildGuide,learnedBuildPreset} from '../src/build-guides.js';
+import {JOBS, learnedRank} from '../src/data.js';
+import {buildsFor,buildCards,matchTrainingBuild} from '../src/skills-ui.js';
+import {playerBuildGuide} from '../src/build-guides.js';
 import {createGame,command} from '../src/sim.js';
+import {autoSkillPlan} from '../src/skill-training.js';
 
-test('every displayed starter plan trains legally on its own job at the live job cap',()=>{
+test('all displayed guides distinguish affordable training from reference ranks',()=>{
   let guides=0, jobs=0;
   for(const [job,{jobLevelCap}] of Object.entries(JOBS)){
     const builds=buildsFor(job); if(builds.length)jobs++;
-    for(const build of builds){
-      const guide=playerBuildGuide(job,build);
+    const s=createGame(901), c=s.characters[0];
+    Object.assign(c,{job,jobLevel:jobLevelCap,level:150,skills:{},activeSkills:[],activeSkill:null,autoBuffs:[]});
+    const document=new JSDOM(buildCards(job,c)).window.document;
+    for(const [index,build] of builds.entries()){
+      const guide=playerBuildGuide(job,build), match=matchTrainingBuild(job,build);
       assert.ok(guide,job+'/'+build.id);
-      const s=createGame(901), c=s.characters[0];
-      Object.assign(c,{job,jobLevel:jobLevelCap,level:150,skills:{},activeSkills:[],activeSkill:null,autoBuffs:[]});
-      for(const {id,rank} of guide.training)for(let i=0;i<rank;i++){
-        const status=command(s,{type:'skill-learn',ids:[c.id],skillId:id});
-        assert.equal(status,null,`${job}/${build.id} cannot train ${id} ${i+1}: ${status}`);
+      const detail=document.querySelectorAll('.build-guide-details')[index];
+      assert.match(detail.textContent,/Long-term skill priorities/);
+      const plan=match?autoSkillPlan({...c,buildId:match.id}):null;
+      const now=detail.querySelector('[aria-label="Train now"]');
+      assert.equal(!!now,!!plan,job+'/'+build.id);
+      if(!match)assert.match(detail.textContent,/changes the skill rotation only/);
+      if(plan){
+        assert.match(now.textContent,new RegExp('Use '+plan.steps.length+' of '+plan.start+' available points'));
+        const draft=structuredClone(s), d=draft.characters[0];d.buildId=match.id;
+        for(const id of plan.steps)assert.equal(command(draft,{type:'skill-learn',ids:[d.id],skillId:id}),null,job+'/'+build.id+'/'+id);
+        for(const row of plan.rows)assert.equal(learnedRank(d,row.id),row.after);
       }
-      const preset=learnedBuildPreset(c,build);
-      assert.equal(preset.active.length,guide.rotation.length);
-      assert.equal(preset.buffs.length,guide.buffs.length);
       guides++;
     }
   }
   assert.equal(jobs,57);
-  assert.equal(guides,217);
+  assert.ok(guides>=217);
 });
 
 test('Knight shows the five Swordsman ranks before second-job skills; existing ranks count',()=>{

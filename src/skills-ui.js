@@ -1,6 +1,6 @@
 import {canEditFieldLoadout} from './field-loadout.js';
 import {jobChain} from "./skillcore.js";
-import {firstJobTrainingGate} from './skill-training.js';
+import {autoSkillPlan, firstJobTrainingGate} from './skill-training.js';
 // Pure markup helpers for the skill surfaces. Kept out of app.js so the copy,
 // gate logic, tree layout and labels can be unit-tested without a DOM.
 import {
@@ -263,6 +263,10 @@ export function buildsFor(job) {
   const seen = new Set();
   return [...primary,...own,...inherited].filter(build => (seen.has(build.id) ? false : seen.add(build.id)));
 }
+export function matchTrainingBuild(job,preset){
+  const available=classBuilds(job);
+  return available.find(build=>build.id===preset.id)??available.find(build=>build.name===preset.name);
+}
 export function buildCards(job, activeOrChar = null) {
   const builds = buildsFor(job);
   if (!builds.length) return '';
@@ -274,17 +278,30 @@ export function buildCards(job, activeOrChar = null) {
     const selected = activeBuildId && classBuilds(job).find(candidate => candidate.id === activeBuildId);
     const isCurrent = activeBuildId ? activeBuildId === build.id || selected?.name === build.name : leadActive && slots[0] === leadActive;
     const guide=playerBuildGuide(job,build);
+    const character=activeOrChar?.job===job?activeOrChar:null;
+    const match=character?matchTrainingBuild(job,build):null;
+    const plan=guide&&match?autoSkillPlan({...character,buildId:match.id}):null;
     return `<div class="build-guide-card"><article class="build-card ${isCurrent ? 'is-selected' : ''}" data-build="${esc(build.id)}">
       <header><strong>${esc(build.name)}</strong><span class="tiny muted">${esc(build.style)}</span></header>
       <p>${esc(build.blurb || '')}</p>
       <div class="build-skills">${known.map(id => `<span class="build-skill-chip">${skillIcon(id)}<span>${esc(SKILLS[id].name)}</span></span>`).join('')}</div>
       ${build.lean ? `<small class="tiny muted">Lean · ${esc(build.lean)}</small>` : ''}
     </article>
-    ${guide?buildGuideDetails(guide):''}</div>`;
+    ${guide?buildGuideDetails(guide, plan, character&&!match, isCurrent):''}</div>`;
   }).join('')}</div>`;
 }
 
-function buildGuideDetails(guide) {
+function buildGuideDetails(guide, plan, rotationOnly, isCurrent) {
+  const now=[];
+  if(plan){
+    const ranks=new Map(plan.rows.map(row=>[row.id,row.before]));
+    for(const id of plan.steps){
+      const before=ranks.get(id), after=before+1, previous=now.at(-1);
+      if(previous?.id===id)previous.after=after;
+      else now.push({id,before,after});
+      ranks.set(id,after);
+    }
+  }
   const points=guide.training.map(({name,rank,unlock})=>`<li>${esc(name)} ${rank} <small>(Job Lv. ${unlock})</small></li>`).join('');
   return `<details class="build-guide-details">
     <summary>Player build guide</summary>
@@ -301,7 +318,10 @@ function buildGuideDetails(guide) {
     ${guide.approach?`<p>${esc(guide.approach)}</p>`:''}
     <small>${guide.trainingPriorities?'Training priorities · not every rank fits at once. Review Auto Skill Allocation for the exact points this adventurer can spend.':'Starter training order · train, then assign the skills and buffs to their own bars. These are starter ranks, not a max-rank allocation.'}</small>
     ${guide.foundation?`<p>Second-job skills need ${guide.foundation.ranks} trained ${esc(guide.foundation.job)} ranks. Existing ranks count; the list includes starter options if you still need them.</p>`:''}
-    <ol>${points}</ol>
+    ${plan?`<section aria-label="Train now"><strong>Train now</strong>${!isCurrent?`<p>Preview for ${esc(plan.build.name)}. Switch builds before using Auto Training for this plan.</p>`:''}<p>Use ${plan.steps.length} of ${plan.start} available points; ${plan.remaining} remain.</p>
+      ${plan.steps.length?`<ol>${now.map(row=>`<li>${esc(SKILLS[row.id].name)} · Lv. ${row.before} → ${row.after}</li>`).join('')}</ol>`:'<p>No ranks can be added with the current points and unlocks.</p>'}</section>`:''}
+    ${rotationOnly?'<p>This preset changes the skill rotation only. Auto Training still follows the selected build.</p>':''}
+    <details><summary>Long-term skill priorities (not a spending plan)</summary><ol>${points}</ol></details>
   </details>`;
 }
 

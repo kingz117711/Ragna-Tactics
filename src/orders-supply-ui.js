@@ -3,7 +3,7 @@ import {SUPPLY_CATALOG,POTION_IDS} from './travel-supplies.js';
 const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 const pct = value => Math.min(95,Math.max(0,Math.round((Number(value)||0)*100)));
 
-export function ordersSupplyMarkup({hp,sp,tools='',saved=null,restock=false}) {
+export function ordersSupplyMarkup({hp,sp,tools='',saved=null,restock=false,restockReason=''}) {
   const control = (key,label,data) => {
     const value = pct(data.threshold);
     const item=data.restockItem;
@@ -12,7 +12,7 @@ export function ordersSupplyMarkup({hp,sp,tools='',saved=null,restock=false}) {
       <span>${label}<output for="orders-${key}-threshold">${value}%</output></span>
       <input type="range" id="orders-${key}-threshold" name="${key}" min="0" max="95" step="5" value="${value}">
       <small>${esc(data.note)} · ${Number(data.count)||0} carried</small></label>
-    ${restock && itemName ? `<div class="orders-restock-shortcut"><small>${esc(itemName)} · ${Number(data.restockHeld)||0} carried</small><button type="button" data-open-restock="${key}">Restock ${key.toUpperCase()}</button></div>` : ''}
+    ${restock && itemName ? `<div class="orders-restock-shortcut"><small>${esc(itemName)} · ${Number(data.restockHeld)||0} carried</small>${restockReason?`<small>${esc(restockReason)}</small>`:data.restockRoom<=0?(data.restockHeld>=data.restockLimit?`<small>Full · ${data.restockHeld}/${data.restockLimit}</small>`:'<small>Travel pack is full</small>'):`<button type="button" data-open-restock="${key}">Restock ${key.toUpperCase()}</button>`}</div>` : ''}
     <label class="orders-potion-priority" for="orders-${key}-priority">${key.toUpperCase()} potion priority
       <select name="${key}Priority" id="orders-${key}-priority"><option value="">Smart choice</option>
         ${POTION_IDS.filter(id=>SUPPLY_CATALOG[id].effect===key).map(id=>`<option value="${id}" ${id===data.priority?'selected':''}>${esc(SUPPLY_CATALOG[id].name)} first</option>`).join('')}
@@ -43,8 +43,9 @@ export function restockSummaryMarkup(quote,message='') {
   const stock=`Pack ${quote.fromStock} from shared stock · Buy ${quote.buy} for ${quote.cost.toLocaleString('en-US')} Zeny`;
   return `<p>${quote.held} carried now · ${quote.final} after restock</p>
     <p><strong>${stock}</strong></p>
+    ${quote.held>=quote.maxTarget?`<p>Full · ${quote.held}/${quote.maxTarget}</p>`:quote.held>=quote.target?`<p>Carry target already met. You have ${quote.held}.</p>`: ''}
     ${quote.limited?`<p class="tiny muted">Only ${quote.final} fit with your current supplies.</p>`:''}
-    ${!quote.affordable?'<p>Not enough Zeny. Choose a lower target.</p>':''}
+    ${!quote.affordable?`<p>Short ${quote.shortfall.toLocaleString('en-US')} Zeny. ${quote.affordableTarget>quote.held?`Affordable carry target: ${quote.affordableTarget}.`:'No extra potions fit your budget.'}</p>`:''}
     ${message?`<p>${esc(message)}</p>`:''}`;
 }
 
@@ -55,6 +56,7 @@ export function restockMarkup({item, target, quote, inField, waiting=false, mess
       <label>Potion <select name="potion" ${waiting?'disabled':''}>${options}</select></label>
       <label>Carry target <input name="target" type="number" inputmode="numeric" min="1" max="${quote?.maxTarget??100}" value="${target}" ${waiting?'disabled':''} required></label>
     </div>
+    <p class="tiny muted">Carry target is the total you want after restocking, not the amount to buy.</p>
     <div data-restock-summary aria-live="polite">${restockSummaryMarkup(quote,message)}</div>
     <div class="orders-supply-actions">
       ${resumeMap?`<button type="button" data-resume-restock-hunt aria-label="Resume this hunt in ${esc(resumeMap)}">Resume this hunt</button>`:''}
