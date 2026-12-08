@@ -65,12 +65,19 @@ function setup(envOverrides={}){
 
         return r.fulfill({status:response.status,headers:Object.fromEntries(response.headers),body:payload});
       }
+      if(process.env.RT_REDESIGN_ART_STUB==='1'&&url.pathname==='/src/sprites.js'){
+        return r.fulfill({contentType:'text/javascript',body:readFileSync(new URL('../../src/sprites.js',import.meta.url),'utf8')+`
+Sprites.prototype.init=async function(){this.index={monsters:new Proxy({}, {get:()=>({idleHeight:24,actions:{}})}),skillIcons:{}};this.dungeonMobs={};this.fallenRecords=new Map();this.fallenLoads=new Map();};
+Sprites.prototype.hero=function(){return null;};Sprites.prototype.monster=function(){return null;};
+Sprites.prototype.portrait=function(){return '';};Sprites.prototype.monsterPortrait=function(){return '';};
+`});
+      }
       if(/\.(?:png|webp|jpe?g)$/i.test(url.pathname)){
         return r.fulfill({contentType:'image/png',body:pixel});
       }
       return r.continue();
     });
-    await page.goto('/?login=1',{waitUntil:'domcontentloaded'});
+    await page.goto('/?login=1'+(process.env.RT_GUILD_REDESIGN==='1'?'&hud-preview=1':''),{waitUntil:'domcontentloaded'});
     await expect(page.locator('#loading')).toBeHidden({timeout:35_000});
     await expect(page.locator('#login-screen')).toBeHidden();
     await expect(page.locator('#roster [data-character]').first()).toBeVisible();
@@ -80,6 +87,17 @@ function setup(envOverrides={}){
 }
 
 async function openJournalGuild(page){
+  if(process.env.RT_GUILD_REDESIGN==='1'){
+    const nav=page.locator('#field-hud-nav');
+    const guild=nav.getByRole('button',{name:'Guild',exact:true});
+    if(await guild.isVisible())await guild.click();
+    else{
+      await nav.getByRole('button',{name:'More',exact:true}).click();
+      await page.getByRole('navigation',{name:'More destinations'}).getByRole('button',{name:'Guild',exact:true}).click();
+    }
+    await expect(page.getByRole('dialog',{name:'Guild',exact:true})).toBeVisible();
+    return page.locator('#guild-management');
+  }
   const roster=page.locator('#guild-button');
   if(!await roster.isVisible()){
     // The public Journal entry is the same from any hub tab.
@@ -110,10 +128,14 @@ test('Guild management entry through the game on desktop and phone',async({brows
     account=await fx.visit(browser,baseURL,'Sapphire',390);
     const invited=await openJournalGuild(account.page);
     await expect(invited.getByText('Oak Guard',{exact:true})).toBeVisible();
+    if(process.env.RT_GUILD_REDESIGN==='1'){
+      await expect(account.page.locator('.hud-local-tabs [data-hub-tab="account-guild"]')).toHaveAttribute('aria-current','page');
+    }else{
     const journal=account.page.getByRole('navigation',{name:'Hub sections'});
     await expect(journal.getByRole('button',{name:'Start Here'})).toBeVisible();
     await expect(journal.getByRole('button',{name:'Guild',exact:true})).toHaveAttribute('aria-current','page');
     expect(await journal.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+    }
 
     await invited.getByRole('button',{name:'Accept',exact:true}).click();
     await expect(invited.getByRole('status')).toHaveText('Joined the guild.');

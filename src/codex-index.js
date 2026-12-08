@@ -81,6 +81,7 @@ function indexResults(records, view) {
         ${entry.source?`<small>${esc(entry.source)}</small>`:''}
         ${!isCard&&entry.roId?`<small>Item ID ${esc(entry.roId)}</small>`:''}
         ${isCard&&!entry.available?'<small>Not in the current field drop list.</small>':''}
+        ${isCard&&view.ownedLink?'<div class="detail-actions"><button type="button" data-hud-owned-cards>Manage owned cards</button><button type="button" data-hud-rules>Stacking rules</button></div>':''}
         ${isCard||entry.record?`<span class="codex-index-status${known?' is-recorded':''}">${known?'Discovered':'Not discovered'}</span>`:''}</div></article>`;
   }).join('');
   return `<p class="codex-index-count" role="status">${result.total?`${result.page*pageSize+1}–${result.page*pageSize+result.entries.length} of ${result.total} entries`:'No entries match your search.'}</p>

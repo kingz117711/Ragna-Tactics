@@ -1,0 +1,140 @@
+.topbar .preview-hud { display:none; }
+:root[data-hud-preview] .topbar .legacy-hud { display:none; }
+:root[data-hud-preview] .topbar .preview-hud { display:flex; }
+.field-hud-nav { min-width: 0; max-width: 100%; }
+.field-hud-nav [data-hub-tab] { display: inline-flex; align-items: center; justify-content: center; gap: .36em; white-space: nowrap; }
+.field-hud-nav [data-hub-tab] i, .hud-more-grid i { font-style: normal; color: var(--info); }
+.field-hud-nav [aria-current="page"] { color: var(--accent-hover); border-color: var(--border-accent); background: var(--surface-card-active); }
+.field-hud-nav .hud-more { display: none; }
+.hud-local-tabs { margin-top: .3rem; }
+.hud-more-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; }
+.hud-more-grid button { min-height: 48px; display: flex; align-items: center; gap: .55rem; padding-inline: .8rem; }
+.hud-sp-warning {
+  position: absolute; z-index: 2; left: 10px; bottom: 8px;
+  min-height: 20px; padding: 0 3px; border: 1px solid var(--info);
+  border-radius: var(--radius-xs); background: var(--surface-elevated);
+  color: var(--info); font-size: 10px; font-weight: 800; line-height: 1;
+}
+.hud-sp-warning:hover,.hud-sp-warning:focus-visible { background: var(--surface-card-active); outline: 2px solid var(--info); }
+@media (max-width: 1020px) { .field-hud-nav .hud-wide { display:none; } .field-hud-nav .hud-more { display:inline-flex; } }
+@media (max-width: 760px) {
+  :root[data-hud-preview] { --top-bar-h: 86px; }
+  :root[data-hud-preview] .topbar { flex-wrap: wrap; align-content: center; row-gap: 1px; }
+  :root[data-hud-preview] .topbar .brand-cluster { height: 37px; }
+  :root[data-hud-preview] .topbar .activity-panel { order: 2; flex: 1 0 100%; }
+  :root[data-hud-preview] .topbar .field-hud-nav { flex: 1; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding-block: 0; }
+  :root[data-hud-preview] .topbar .field-hud-nav button { min-height: 44px; font-size: 12px; }
+}
+@media (max-width: 680px) {
+  .hud-sp-warning { left: 7px; bottom: 4px; min-height: 26px; }
+}
+
+/* Management workspaces share the live game's glass tokens. Keep field layers intact. */
+:root[data-theme] #modal.full-interface[open] {
+  width:min(1140px,calc(100% - 36px)); max-width:none;
+  max-height:min(800px,calc(100dvh - 30px));
+  border-radius:var(--radius-lg); background:var(--surface-glass-strong);
+  border:1px solid var(--border-strong); box-shadow:var(--shadow-modal);
+}
+:root[data-theme] #modal.full-interface > :not(#modal-body) { flex:none; }
+:root[data-theme] #modal.full-interface #modal-body { min-height:0; flex:1 1 auto; overflow:auto; overscroll-behavior:contain; }
+#modal.full-interface #modal-hub-tabs:not(:empty) {display:grid;gap:.35rem;padding-bottom:.55rem;border-bottom:1px solid var(--border-subtle);}
+:root[data-theme] #modal.full-interface .hub-tabs {margin:0;flex-wrap:wrap;}
+:root[data-theme] #modal.full-interface .hud-local-tabs {background:var(--surface-inset); padding:3px;}
+:root[data-theme] #modal.full-interface .hud-local-tabs button {min-height:36px;}
+:root[data-theme] #modal.full-interface .redesign-summary {
+  display:grid; grid-template-columns:56px minmax(0,1fr) auto; gap:14px; align-items:center;
+  margin:0 0 14px;padding:14px;border:1px solid var(--border-subtle);border-radius:var(--radius-md);
+  background:linear-gradient(115deg,var(--info-soft),transparent 62%), var(--surface-card);
+}
+.redesign-summary h3 {font:700 clamp(19px,3vw,29px)/1.12 var(--font-display);margin:0;}
+.redesign-summary p {margin:4px 0 0;font-size:12px;color:var(--text-secondary);}
+.redesign-emblem {display:grid;place-items:center;width:54px;height:54px;border-radius:var(--radius-sm);border:1px solid var(--border-strong);background:var(--surface-inset);}
+.redesign-emblem img,.redesign-split img {object-fit:contain;}
+.redesign-summary dl {display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:0;}
+.redesign-summary dt {font-size:10px;color:var(--muted);}
+.redesign-summary dd {margin:0;font-size:15px;font-weight:750;font-variant-numeric:tabular-nums;}
+.redesign-subnav {display:flex; flex-wrap:wrap; gap:6px; margin:0 0 9px;}
+.redesign-subnav button {min-height:38px;padding-inline:12px;}
+.redesign-subnav button[aria-pressed="true"] {background:var(--accent-soft);border-color:var(--border-accent);opacity:1;}
+.redesign-split,.redesign-pair {display:grid;grid-template-columns:minmax(0,3fr) minmax(235px,2fr);gap:12px;align-items:start;}
+:root[data-theme] #modal.full-interface .redesign-browser {min-width:0;min-height:0;position:relative;}
+:root[data-theme] #modal.full-interface .redesign-browser:not(.camp-panel) {padding:0;}
+:root[data-theme] #modal.full-interface .redesign-inspector {
+  min-width:0;position:sticky;top:0;padding:12px;align-self:start;
+  background:var(--surface-glass-strong); border:1px solid var(--border-accent);border-radius:var(--radius-md);
+  box-shadow:var(--glass-highlight);
+}
+:root[data-theme] #modal.full-interface .redesign-inspector .station-item-preview {
+  block-size:auto;max-block-size:62dvh; margin:0; background:var(--surface-card);border-color:var(--border-subtle);
+}
+.redesign-inspector .station-preview-heading {padding-bottom:.55rem;border-bottom:1px solid var(--border-subtle);}
+.redesign-inspector .inspect-worn {margin:.7rem 0;padding:.65rem;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);background:var(--surface-inset);}
+.redesign-buy {width:100%;min-height:44px;margin-top:.65rem;}
+.redesign-inspect-back {display:none;}
+:root[data-theme] #modal.full-interface .redesign-browser .shop-grid {grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:7px;}
+:root[data-theme] #modal.full-interface .redesign-browser .camp-rack-item {height:auto;min-height:65px;max-height:none;padding:0 5px 5px;}
+.redesign-browser .rack-price {font-size:11px;color:var(--zeny-ink);margin-inline:7px;}
+.redesign-browser .station-item-select {min-height:42px;}
+.redesign-browser .station-item-select strong {white-space:normal;}
+:root[data-theme] #modal.full-interface .journal-monitor-intro.redesign-world-banner {
+  min-height:110px;background:linear-gradient(90deg,var(--surface-glass-strong),var(--surface-glass),transparent),var(--world-cover) center / cover;
+  border-radius:var(--radius-md);padding:16px;background-color:var(--surface-inset);
+}
+#modal.full-interface .world-map-banner {min-height:70px;}
+#modal.full-interface #bounty-board,#modal.full-interface .redesign-ledger,#modal.full-interface .redesign-quest-pages {display:grid;grid-template-columns:minmax(0,1fr);gap:7px;}
+.redesign-bounty {
+  display:grid;grid-template-columns:42px minmax(130px,2fr) minmax(110px,1fr) minmax(100px,1fr) auto;
+  gap:10px;align-items:center;padding:7px 10px;border:1px solid var(--border-subtle);
+  border-radius:var(--radius-sm);background:var(--surface-card);
+}
+.redesign-bounty h3,.redesign-bounty p {margin:0;}
+.redesign-bounty small {display:block;color:var(--text-secondary);margin-top:3px;}
+.redesign-bounty .bounty-pedestal {width:42px;height:42px;min-height:0;display:grid;place-items:center;}
+.redesign-bounty .bounty-mob-sprite {width:36px;height:36px;position:static;transform:none;object-fit:contain;}
+.redesign-bounty .detail-actions {margin:0;}
+.redesign-bounty button {min-height:36px;}
+#modal.full-interface[data-forge-workspace="refine"] [data-forge-enchant-preview] {display:none;}
+#modal.full-interface[data-forge-workspace="enchant"] :is(.camp-forge-stage,.camp-forge-facts,[data-refine-at-forge],.camp-forge-controls > small) {display:none;}
+#modal.full-interface[data-hud-page="supplies"] .provision-travel-grid {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:.45rem;
+}
+#modal.full-interface[data-hud-page="supplies"] .provision-row {
+  grid-template-columns:32px minmax(140px,1fr) minmax(0,auto);align-items:center;padding:.55rem;
+}
+#modal.full-interface[data-hud-page="supplies"] .provision-row .provision-actions label {
+  display:flex;align-items:center;gap:.4rem;color:var(--muted);font-size:11px;
+}
+@media(max-width:760px) {
+  :root[data-theme] #modal.full-interface[open] {width:calc(100% - 14px);max-height:calc(100dvh - 14px);}
+  :root[data-theme] #modal.full-interface .field-hud-nav button {min-height:42px;}
+  #modal.full-interface .redesign-summary {grid-template-columns:36px minmax(0,1fr);gap:8px;padding:9px;}
+  .redesign-summary dl {grid-column:1/-1;}
+  .redesign-emblem {width:34px;height:34px;}
+  .redesign-emblem img {width:30px;height:30px;}
+  .redesign-split,.redesign-pair {grid-template-columns:minmax(0,1fr);}
+  .redesign-split[data-inspection-layout]:not([data-inspecting]) > .redesign-inspector,
+  .redesign-split[data-inspecting] > .redesign-browser {display:none;}
+  :root[data-theme] #modal.full-interface .redesign-inspector {position:static;}
+  .redesign-inspect-back {display:inline-flex;min-height:44px;margin-bottom:.55rem;}
+  .redesign-bounty {grid-template-columns:36px minmax(0,1fr) minmax(0,1fr);gap:6px;}
+  .redesign-bounty > :nth-child(2) {grid-column:2/-1;}
+  .redesign-bounty > :nth-child(3) {grid-column:2;}
+  .redesign-bounty .detail-actions {grid-column:2/-1;}
+  .redesign-bounty button {min-height:44px;}
+  #modal.full-interface[data-hud-page="supplies"] .provision-row {grid-template-columns:26px minmax(0,1fr);}
+  #modal.full-interface[data-hud-page="supplies"] .provision-row .provision-actions {grid-column:1/-1;justify-content:flex-start;}
+}
+/* Give the item itself room on a phone, without hiding the return controls. */
+@media(max-width:760px) {
+  :root[data-theme] #modal.full-interface[open] {padding:12px;}
+  #modal.full-interface #modal-eyebrow {margin-bottom:0;font-size:9px;}
+  #modal.full-interface #modal-title {font-size:23px;margin-block:2px 6px;}
+  :root[data-theme] #modal.full-interface .field-hud-nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:2px;}
+  :root[data-theme] #modal.full-interface .field-hud-nav button {min-height:44px;font-size:11px;padding-inline:2px;}
+  #modal.full-interface .redesign-summary {grid-template-columns:32px minmax(0,1fr);margin-bottom:8px;}
+  #modal.full-interface .redesign-summary h3 {font-size:17px;}
+  #modal.full-interface .redesign-summary p {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;}
+  #modal.full-interface:has(.redesign-split[data-inspecting]) :is(.redesign-summary,.camp-merchant-modes,.redesign-subnav,.bag-section-head,.bag-slot-filters,.bag-worn-previews) {display:none;}
+  #modal.full-interface .redesign-inspector .station-item-preview {max-block-size:none;overflow:visible;}
+}

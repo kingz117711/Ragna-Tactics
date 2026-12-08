@@ -1,9 +1,11 @@
+import {readFileSync} from 'node:fs';
 import {test,expect} from '@playwright/test';
 import {randomBytes} from 'node:crypto';
 import {createGame,command} from '../../src/sim.js';
 import {encodeSave,saveKeysFor} from '../../src/persistence.js';
 import {protectedCardSaveKeys,writerSaveKey} from '../../src/card-save-namespace.js';
 
+const redesign=process.env.RT_CARD_REDESIGN==='1';
 const username='CardFixture', profile=username.toLowerCase(), keys=saveKeysFor(profile,1), protectedKeys=protectedCardSaveKeys(keys);
 const versionRoute='/api/save-protocol/v1/slots/1';
 const synthetic=()=> {
@@ -54,7 +56,13 @@ async function install(page,{ranked=false,supported=true}={}){
 }
 async function enter(page){
  page.on("pageerror",e=>console.error("PAGE ERROR",e.message));
- await page.goto('/?login=1');
+ if(process.env.RT_REDESIGN_ART_STUB==='1')await page.route('**/src/sprites.js',route=>route.fulfill({contentType:'text/javascript',
+   body:readFileSync(new URL('../../src/sprites.js',import.meta.url),'utf8')+`
+Sprites.prototype.init=async function(){this.index={monsters:new Proxy({}, {get:()=>({idleHeight:24,actions:{}})}),skillIcons:{}};this.dungeonMobs={};this.fallenRecords=new Map();this.fallenLoads=new Map();};
+Sprites.prototype.hero=function(){return null;};Sprites.prototype.monster=function(){return null;};
+Sprites.prototype.portrait=function(){return '';};Sprites.prototype.monsterPortrait=function(){return '';};
+`}));
+ await page.goto('/?login=1'+(redesign?'&hud-preview=1':''));
  if(await page.locator('#login-screen').isVisible()){
    await page.locator('input[name="username"]').fill(username);
    await page.locator('input[name="password"]').fill(randomBytes(12).toString('hex'));
@@ -64,16 +72,29 @@ async function enter(page){
  await expect(page.locator('#loading')).toBeHidden({timeout:16000});
  await expect(page.locator('.character-card')).toHaveCount(2);
 }
+async function ownedCards(page){
+ if(redesign){
+   await page.locator('#field-hud-nav [data-hub-tab="bag"]').click();
+   await page.locator('.hud-local-tabs [data-hub-tab="cards"]').click();
+ }else{
+   await page.locator('#bag-button').click();
+   await page.locator('[data-bag-station="cards"]').click();
+ }
+}
 async function album(page){
- await page.getByRole('button',{name:'Codex',exact:true}).click();
- await page.getByRole('button',{name:'Card Album',exact:true}).click();
+ if(redesign){
+   await ownedCards(page);
+   await page.getByRole('button',{name:'Album & Decks',exact:true}).click();
+ }else{
+   await page.getByRole('button',{name:'Codex',exact:true}).click();
+   await page.getByRole('button',{name:'Card Album',exact:true}).click();
+ }
 }
 const currentBytes=(page,key)=>page.evaluate(k=>localStorage.getItem(k),key);
 test('desktop upgrade is read back from cloud under the unchanged legacy writer lock', async({page})=>{
  const f=await install(page);
  await enter(page);
- await page.locator('#bag-button').click();
- await page.locator('[data-bag-station="cards"]').click();
+ await ownedCards(page);
  const tile=page.locator('.ro-card-tile').filter({hasText:'Poring Card'});
  await tile.locator('summary').first().click();
  await tile.getByRole('button',{name:'Confirm 1★',exact:true}).click();
@@ -137,8 +158,7 @@ test('protected fallback cannot switch to the legacy browser cache or PUT when p
 test('duplicate confirmation is ignored while the versioned cloud write is pending, and a native pagehide cannot write older progress',async({page})=>{
  const f=await install(page);
  await enter(page);
- await page.locator('#bag-button').click();
- await page.locator('[data-bag-station="cards"]').click();
+ await ownedCards(page);
  const tile=page.locator('.ro-card-tile').filter({hasText:'Poring Card'});
  await tile.locator('summary').first().click();
  const btn=tile.getByRole('button',{name:'Confirm 1★',exact:true});
@@ -161,8 +181,7 @@ test('duplicate confirmation is ignored while the versioned cloud write is pendi
 test('after capability loss or route 404 a protected checkpoint never falls back or recreates an existing slot',async({page})=>{
  const f=await install(page,{ranked:true});
  await enter(page);
- await page.locator('#bag-button').click();
- await page.locator('[data-bag-station="cards"]').click();
+ await ownedCards(page);
  const tile=page.locator('.ro-card-tile').filter({hasText:'Poring Card'});
  await tile.locator('summary').first().click();
  const beforeWrites=f.writes.length, beforePuts=f.requests.filter(([method])=>method==='PUT').length;
@@ -183,8 +202,7 @@ test('after capability loss or route 404 a protected checkpoint never falls back
 test('an interrupted readback after a committed card change recovers by digest without spending again',async({page,browser,context})=>{
  const f=await install(page);
  await enter(page);
- await page.locator('#bag-button').click();
- await page.locator('[data-bag-station="cards"]').click();
+ await ownedCards(page);
  const tile=page.locator('.ro-card-tile').filter({hasText:'Poring Card'});
  await tile.locator('summary').first().click();
  f.interrupt();
@@ -206,8 +224,7 @@ test('an interrupted readback after a committed card change recovers by digest w
    await enter(relaunched);
    await expect.poll(()=>currentBytes(relaunched,markerKey)).toBe(null);
    expect(JSON.parse(await currentBytes(relaunched,protectedKeys.saveKey)).state.inventory.rankedCards.poring[1]).toBe(1);
-   await relaunched.locator('#bag-button').click();
-   await relaunched.locator('[data-bag-station="cards"]').click();
+   await ownedCards(relaunched);
    await expect(relaunched.locator('.ro-card-tile').filter({hasText:'Poring Card'})).toContainText('1★ · ×1');
    expect(f.remote().state.inventory.cards.poring).toBe(10);
    expect(f.writes.every(([path])=>path===versionRoute)).toBe(true);

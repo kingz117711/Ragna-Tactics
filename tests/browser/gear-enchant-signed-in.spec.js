@@ -71,7 +71,8 @@ Sprites.prototype.monsterPortrait=function(){return '';};
    }
    await r.fulfill({status:res.status,contentType:'application/json',body:raw});
   });
-  await page.goto('/?login=1');
+  const redesign=process.env.RT_ENCHANT_REDESIGN==='1';
+  await page.goto('/?login=1'+(redesign?'&hud-preview=1':''));
   const form=page.locator('[data-login-form]');
   const signIn=async()=>{
    await form.locator('[name=username]').fill(account.username);
@@ -81,8 +82,20 @@ Sprites.prototype.monsterPortrait=function(){return '';};
   };
   await signIn();
    const forge=async()=>{
-   await page.locator('#bag-button').click();
-   await page.locator('[data-bag-station="refining"]').click();
+   if(redesign){
+     const nav=page.locator('#field-hud-nav');
+     const camp=nav.getByRole('button',{name:'Camp',exact:true});
+     if(await camp.isVisible())await camp.click();
+     else{
+       await nav.getByRole('button',{name:'More',exact:true}).click();
+       await page.getByRole('navigation',{name:'More destinations'}).getByRole('button',{name:'Camp',exact:true}).click();
+     }
+     await page.locator('.hud-local-tabs [data-hub-tab="storage"]').click();
+     await page.getByRole('button',{name:'Enchant',exact:true}).click();
+   }else{
+     await page.locator('#bag-button').click();
+     await page.locator('[data-bag-station="refining"]').click();
+   }
    await page.locator('[data-forge-pick="forge_fixture"]').click();
    const details=page.locator('[data-forge-enchant-preview]');
    if(!await details.evaluate(el=>el.open))await details.locator('summary').click();
