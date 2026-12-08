@@ -15,7 +15,7 @@ for(const width of [1440,390])test(`Forge rolls and cloud recovery at ${width}px
  const mf=new Miniflare(opts);
  const base='https://restock.local.invalid',slot='/save-protocol/v4/slots/1';
  const account={username:'SupplyTester',email:'supplytest@example.invalid',password:'isolated test passphrase'};
- let dropReply=false;const errors=[],traffic=[];page.on('pageerror',e=>errors.push(e.message));
+ let dropReply=false,failReadAfterAction=null,dropNextRead=false,failedReadbacks=0;const errors=[],traffic=[];page.on('pageerror',e=>errors.push(e.message));
  try{
   const db=await mf.getD1Database('DB');
   for(const name of ['schema.sql','registration.sql','solo-mvp/schema.sql']){
@@ -60,7 +60,15 @@ Sprites.prototype.monsterPortrait=function(){return '';};
     headers:q.headers(),...(q.postData()===null?{}:{body:q.postData()})});
    const raw=await res.text();
    traffic.push([url.pathname,url.search,q.method(),res.status,url.pathname.endsWith('/auth/me')?raw:undefined]);
+   if(failReadAfterAction&&url.pathname.endsWith(slot)&&q.method()==='POST'&&q.postDataJSON()?.action===failReadAfterAction){
+    failReadAfterAction=null;dropNextRead=true;
+   }else if(dropNextRead&&url.pathname.endsWith(slot)&&q.method()==='GET'){
+    dropNextRead=false;failedReadbacks++;await r.abort();return;
+   }
    if(dropReply&&url.pathname.endsWith(slot)&&q.method()==='POST'){dropReply=false;await r.abort();return;}
+   if(width===1440&&url.pathname.endsWith(slot)&&q.method()==='POST'&&q.postDataJSON()?.action==='settle'){
+    await new Promise(resolve=>setTimeout(resolve,500));
+   }
    await r.fulfill({status:res.status,contentType:'application/json',body:raw});
   });
   await page.goto('/?login=1');
@@ -103,10 +111,23 @@ Sprites.prototype.monsterPortrait=function(){return '';};
     if(!await panel.evaluate(el=>el.open))await panel.locator('summary').click();
   }
   if(width===390)dropReply=true;
+  else failReadAfterAction='roll';
   await panel.getByRole('button',{name:'Roll for 25 Dust'}).click();
   if(width===390)panel=await reloadForge();
   await expect(panel.getByRole('heading',{name:'New roll'})).toBeVisible();
-  await panel.getByRole('button',{name:width===390?'Keep current roll':'Apply new roll'}).click();
+  if(width===1440)expect(failedReadbacks).toBe(1);
+  if(width===390)await panel.getByRole('button',{name:'Keep current roll'}).click();
+  else{
+   failReadAfterAction='settle';
+   await page.evaluate(()=>{
+    const apply=document.querySelector('[data-forge-enchant-action="accept"]');
+    const keep=document.querySelector('[data-forge-enchant-action="keep"]');
+    for(let n=0;n<15;n++){apply.click();keep.click();}
+   });
+   await expect(panel.getByRole('button',{name:'Applying…'})).toBeDisabled();
+   await expect(panel.getByRole('button',{name:'Keep current roll'})).toBeDisabled();
+   await expect(page.locator('#modal-error')).not.toContainText('Confirm your cloud save');
+  }
   await expect(panel.getByRole('button',{name:'Roll for 25 Dust'})).toBeVisible();
   await expect(panel.getByText('3 Dust owned',{exact:false})).toBeVisible();
   if(width===390){
@@ -132,6 +153,7 @@ Sprites.prototype.monsterPortrait=function(){return '';};
     expect([retained.refine,retained.cards,retained.enchant.applied.special,retained.enchant.pending])
       .toEqual([7,['drops'],{id:'razor_focus',rank:4},null]);
   }
+  if(width===1440)expect(failedReadbacks).toBe(2);
   expect(traffic.filter(v=>v[0].includes('/save-protocol/v4/')&&v[2]==='POST')).toHaveLength(width===390?4:3);
   expect(errors).toEqual([]);
  }catch(e){console.log(JSON.stringify(traffic));throw e;}finally{await mf.dispose();rmSync(stage,{recursive:true,force:true});}

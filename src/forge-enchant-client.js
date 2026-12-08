@@ -12,3 +12,14 @@ export function validForgeMutationReadback(before,ack,read){
     Number.isSafeInteger(ack.envelope?.savedAt)&&read.envelope?.savedAt===ack.envelope.savedAt&&
     !!read.envelope?.state;
 }
+
+// The paid POST has already succeeded. A transient transport failure while
+// reading the checkpoint is recoverable without submitting another mutation.
+export async function readForgeCheckpoint(read, isCurrent=()=>true){
+  try{return await read();}
+  catch(error){
+    const status=error?.status;
+    if(!isCurrent()||(status!==undefined&&![408,500,502,503,504].includes(status)))throw error;
+    return read();
+  }
+}

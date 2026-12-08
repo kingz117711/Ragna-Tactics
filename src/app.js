@@ -1,7 +1,7 @@
 import {FORGE_SOCKET_ITEM,setForgeGearAdmission} from './forge-gear-catalog.js';
 import {canClaimFieldEnchantDust,fieldEnchantLedger,pendingFieldEnchantKills,setFieldEnchantAdmission,setPlainEnchantDropsAdmission} from './field-enchant-dust.js';
 import {appliedEnchantStats} from './gear-enchant-save.js';
-import {resolveForgeMutationIntent,validForgeMutationReadback} from './forge-enchant-client.js';
+import {resolveForgeMutationIntent,validForgeMutationReadback,readForgeCheckpoint} from './forge-enchant-client.js';
 import {ENCHANT_MATERIAL} from './gear-enchant-rules.js';
 import {forgeEnchantPreview} from './forge-enchant-preview.js';
 import {setFootwearRollAdmission} from './footwear-walking.js';
@@ -763,6 +763,27 @@ async function commitCardChange(cmd) {
     if(document.hidden&&hiddenAt===null){hiddenAt=Date.now();hiddenBudget=OFFLINE_CAP;}
   }
 }
+// Hold the click lock from the first synchronous turn, including the
+// checkpoint flush. Stale buttons cannot enqueue a second paid action.
+let forgeActionInFlight=false;
+function startForgeAction(button){
+  if(button.disabled||forgeActionInFlight||releaseSaving||cardCommitPending||cardCommitNeedsReload)return;
+  const {uid,forgeEnchantAction:action}=button.dataset;
+  const labels={roll:'Rolling…',accept:'Applying…',keep:'Keeping current roll…','claim-field':'Collecting…'};
+  if(!Object.hasOwn(labels,action))return;
+  const enabled=[...modal.querySelectorAll('[data-forge-enchant-action]:not(:disabled)')];
+  const label=button.textContent;
+  forgeActionInFlight=true;
+  for(const control of enabled)control.disabled=true;
+  button.textContent=labels[action];
+  modal.setAttribute('aria-busy','true');
+  void commitForgeEnchant(uid,action).finally(()=>{
+    forgeActionInFlight=false;
+    modal.removeAttribute('aria-busy');
+    if(button.isConnected)button.textContent=label;
+    if(!cardCommitNeedsReload)for(const control of enabled)if(control.isConnected)control.disabled=false;
+  });
+}
 async function commitForgeEnchant(uid, action) {
   const c=bagActiveCharacter(), pending=['accept','keep'].includes(action), claim=action==='claim-field';
   if(!['roll','accept','keep','claim-field'].includes(action)||(!pending&&!gearEnchantCost)||!gearEnchantV1||!isProtectedCardSave(currentKeys)||!cloudReady()||
@@ -785,11 +806,16 @@ async function commitForgeEnchant(uid, action) {
   let marker=false, attempted=false;
   cardCommitPending=true;
   modal.setAttribute('aria-busy','true');
+  $('save-status').textContent='Confirming Forge result…';
   try{
     await setCardMutationIntent(keys,JSON.stringify({kind:'gear-enchant',expectedCheckpoint}));
     marker=true;attempted=true;
     const ack=await cloudGearEnchant(getApiBase(localStorage),session.token,session.slot,{...payload,expectedCheckpoint},cloudReviewFetch);
-    const read=await cloudGetSave(getApiBase(localStorage),session.token,session.slot,cloudReviewFetch,cardReadOptions(true,true));
+    const stillCurrent=()=>keys===currentKeys&&session===currentSession&&before===state;
+    const read=await readForgeCheckpoint(
+      ()=>cloudGetSave(getApiBase(localStorage),session.token,session.slot,
+        (url,options)=>fetch(url,{...options,signal:AbortSignal.timeout(6000)}),cardReadOptions(true,true)),
+      stillCurrent);
     if(!validForgeMutationReadback(expectedCheckpoint,ack,read)||
       await cardMutationDigest(JSON.stringify(ack.envelope))!==await cardMutationDigest(JSON.stringify(read.envelope)))
       throw new Error('Forge checkpoint did not match.');
@@ -841,6 +867,7 @@ async function commitForgeEnchant(uid, action) {
       error('Reload to check the cloud before trying again. The Forge will not repeat the roll.');
     }else{
       if(marker)await clearCardMutationIntent(keys);
+      $('save-status').textContent='Cloud save confirmed';
       error('The Forge could not prepare the save. Nothing was sent.');
     }
   }finally{
@@ -5246,7 +5273,7 @@ document.addEventListener('click', event => {
   const gearUnequip=event.target.closest('[data-gear-unequip]');if(gearUnequip&&issue({type:'gear-unequip',slot:gearUnequip.dataset.gearUnequip},{quiet:true}))equipment();
   const enchantButton=event.target.closest('[data-forge-enchant-action]');
   if(enchantButton){
-    if(!enchantButton.disabled)void commitForgeEnchant(enchantButton.dataset.uid,enchantButton.dataset.forgeEnchantAction);
+    startForgeAction(enchantButton);
     return;
   }
   const forgeButton=event.target.closest('[data-refine-at-forge]');
