@@ -284,12 +284,13 @@ function buildGuideDetails(guide) {
       ${guide.gearProgression?`<dt>Lv. 140 equipment</dt><dd>${esc(guide.gearProgression)}</dd>`: ''}
       ${guide.stats?`<dt>Stats</dt><dd>${esc(guide.stats)}</dd>`:''}
       <dt>Attack priority</dt><dd>${esc(guide.rotation.join(' → ')||'Basic attacks')}</dd>
+      ${guide.manual?.length?`<dt>Manual hotbar</dt><dd>${esc(guide.manual.join(' · '))}</dd>`:''}
       ${guide.buffs.length?`<dt>Auto-Buff slots</dt><dd>${esc(guide.buffs.join(' · '))}</dd>`:''}
       ${guide.alternate.length?`<dt>Swap-ins</dt><dd>${esc(guide.alternate.join(' · '))}</dd>`:''}
       ${guide.passives.length?`<dt>Passives (no slot)</dt><dd>${esc(guide.passives.join(' · '))}</dd>`:''}
     </dl>
     ${guide.approach?`<p>${esc(guide.approach)}</p>`:''}
-    <small>Starter training order · train, then assign the skills and buffs to their own bars. These are starter ranks, not a max-rank allocation.</small>
+    <small>${guide.trainingPriorities?'Training priorities · not every rank fits at once. Review Auto Skill Allocation for the exact points this adventurer can spend.':'Starter training order · train, then assign the skills and buffs to their own bars. These are starter ranks, not a max-rank allocation.'}</small>
     ${guide.foundation?`<p>Second-job skills need ${guide.foundation.ranks} trained ${esc(guide.foundation.job)} ranks. Existing ranks count; the list includes starter options if you still need them.</p>`:''}
     <ol>${points}</ol>
   </details>`;

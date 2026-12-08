@@ -101,14 +101,15 @@ test('skill rows explain the flourish, the next rank and the gate state', () => 
   const row = skillRow(c, 'brandish_spear');
   assert.match(row, /Brandish Spear/);
   assert.match(row, /Spear brandish/, 'the flourish is named in plain language');
-  assert.match(row, /R1\/10/);
+  assert.match(row, /Lv\. 1\/10/);
+  assert.doesNotMatch(row, />R1\/10/);
   assert.match(row, /casting/i);
-  assert.match(row, /Learn R2/);
+  assert.match(row, /aria-label="Raise Brandish Spear to level 2"[^>]*>\+<\/button>/);
   assert.match(row, /power 1\.60× → 1\.74×/);
-  // Locked ranks say when they arrive and stay disabled.
+  // A missing stage investment and named prerequisites remain visible.
   const lockedRow = skillRow(c, 'bowling_bash');
-  assert.match(lockedRow, /Job Lv\. 12/);
-  assert.match(lockedRow, /data-workspace-learn="bowling_bash" disabled/);
+  assert.match(lockedRow, /Needs 5 trained Swordsman ranks \(0\/5\), Two-Hand Quicken 5, Counter Attack 3/);
+  assert.match(lockedRow, /data-workspace-learn="bowling_bash"[^>]* disabled>\+<\/button>/);
 });
 
 test('every class line exposes at least one trainable skill and a flourish label', () => {

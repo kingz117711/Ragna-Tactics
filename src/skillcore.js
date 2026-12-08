@@ -38,6 +38,7 @@ export function defineSkill(id, row) {
     // Legacy alias: older UI copy spoke of "kind".
     kind: shape === 'area' ? 'area' : (shape === 'heal' || shape === 'revive') ? 'heal' : shape === 'buff' ? 'buff' : 'strike',
     passive: row.passive ?? null,
+    genericPower: row.genericPower !== false,
     sp: row.sp ?? 8,
     spPer: row.spPer ?? 0,
     cooldown: row.cd ?? 5,
@@ -176,7 +177,7 @@ export function makeSkillHelpers(catalog, jobs) {
   function learnedSkillPower(c) {
     let total = 0;
     for (const id of Object.keys(c?.skills || {})) {
-      if (id !== 'cart_remodeling' && id !== 'mado_license' && id !== 'special_pharmacy') total += learnedRank(c, id) * 2;
+      if (catalog[id]?.genericPower!==false && id !== 'cart_remodeling' && id !== 'mado_license' && id !== 'special_pharmacy') total += learnedRank(c, id) * 2;
     }
     return total;
   }

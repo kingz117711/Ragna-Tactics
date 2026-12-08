@@ -1,3 +1,5 @@
+import {SKILL_RANK_ROW_PREFIX,SKILL_RANK_SAVE_PROTOCOL,hasSkillRankPrefix,needsExpandedSkillReader,validExpandedSkillShape} from '../src/skill-rank-save-protocol.js';
+import {POTION_CARRY_PREFIX,POTION_CARRY_PROTOCOL,hasPotionCarryPrefix,potionCarryShape} from '../src/potion-carry-protocol.js';
 import {TRAVEL_PACK_PROTOCOL,validTravelPack} from '../src/travel-supplies.js';
 import {soloMvpAvailable,soloStartEnd} from './solo-mvp/encounter.js';
 import { MVP_CATALOG_PROTOCOL, needsMvpCatalog, preservesReservedMvpSupply } from '../src/mvp-catalog-protocol.js';
@@ -79,6 +81,10 @@ const CARD_ROW_PREFIX= CARD_ROW_FAMILY+CARD_SAVE_PROTOCOL+':';
 // client or Worker must not claim support for or overwrite a future prefix.
 const CARD_ROW_SQL = `substr(envelope,1,${CARD_ROW_FAMILY.length})='${CARD_ROW_FAMILY}'`;
 const CATALOG_PREFIX=CARD_ROW_FAMILY+MVP_CATALOG_PROTOCOL+':';
+const CARRY_ROW_SQL=`substr(envelope,1,${POTION_CARRY_PREFIX.length})='${POTION_CARRY_PREFIX}'`;
+const SKILL_RANK_ROW_SQL=`substr(envelope,1,${SKILL_RANK_ROW_PREFIX.length})='${SKILL_RANK_ROW_PREFIX}'`;
+const SKILL_RANK_RELOAD='Reload with the latest game before syncing new skills or footwear rolls.';
+const CARRY_RELOAD='Reload with the latest game before syncing expanded potion supplies.';
 const CATALOG_ROW_SQL=`substr(envelope,1,${CATALOG_PREFIX.length})='${CATALOG_PREFIX}'`;
 export const TRAVEL_PACK_PREFIX='rt-card-v5:';
 const TRAVEL_ROW_SQL=`substr(envelope,1,${TRAVEL_PACK_PREFIX.length})='${TRAVEL_PACK_PREFIX}'`;
@@ -133,7 +139,9 @@ async function decodeSaveData(data) {
 }
 
 export async function readStoredEnvelope(raw){
-  if(travelRow(raw))raw=raw.slice(TRAVEL_PACK_PREFIX.length);
+  if(hasSkillRankPrefix(raw))raw=raw.slice(SKILL_RANK_ROW_PREFIX.length);
+  else if(travelRow(raw))raw=raw.slice(TRAVEL_PACK_PREFIX.length);
+  else if(hasPotionCarryPrefix(raw))raw=raw.slice(POTION_CARRY_PREFIX.length);
   if(catalogRow(raw))raw=raw.slice(CATALOG_PREFIX.length);
   if(currentCardRow(raw))raw=raw.slice(CARD_ROW_PREFIX.length);
   if(raw.startsWith(GZIP_ROW_PREFIX))return JSON.parse(await decodeSaveData(raw.slice(GZIP_ROW_PREFIX.length)));
@@ -142,8 +150,8 @@ export async function readStoredEnvelope(raw){
 
 async function readStoredMonitorEnvelope(raw) {
   if(typeof raw!=='string'||raw.length>MAX_ENVELOPE_BYTES+CARD_ROW_PREFIX.length||
-     (cardRow(raw)&&!currentCardRow(raw)&&!catalogRow(raw)&&!travelRow(raw)))throw new RangeError('Unsupported save.');
-  const payload=travelRow(raw)?raw.slice(TRAVEL_PACK_PREFIX.length):catalogRow(raw)?raw.slice(CATALOG_PREFIX.length):currentCardRow(raw)?raw.slice(CARD_ROW_PREFIX.length):raw;
+     (cardRow(raw)&&!currentCardRow(raw)&&!catalogRow(raw)&&!hasPotionCarryPrefix(raw)&&!hasSkillRankPrefix(raw)&&!travelRow(raw)))throw new RangeError('Unsupported save.');
+  const payload=hasSkillRankPrefix(raw)?raw.slice(SKILL_RANK_ROW_PREFIX.length):travelRow(raw)?raw.slice(TRAVEL_PACK_PREFIX.length):hasPotionCarryPrefix(raw)?raw.slice(POTION_CARRY_PREFIX.length):catalogRow(raw)?raw.slice(CATALOG_PREFIX.length):currentCardRow(raw)?raw.slice(CARD_ROW_PREFIX.length):raw;
   if(!payload.startsWith(GZIP_ROW_PREFIX)&&new TextEncoder().encode(payload).byteLength>MAX_ENVELOPE_BYTES)
     throw new RangeError('Unsupported save.');
   return readStoredEnvelope(raw);
@@ -372,10 +380,18 @@ export default {
         const singlePlayer = await isSingleSaveAccount(db, user.id);
         // Stop admitting new combats without taking away the reader needed
         // by an existing account whose slot has already been upgraded.
-        const v2Reader = catalogAllowed(env) && (env.SOLO_MVP_CLIENT==='1' || Boolean(
-          await db.prepare(`SELECT 1 AS upgraded FROM saves WHERE user_id=? AND slot=1 AND (${CATALOG_ROW_SQL} OR ${TRAVEL_ROW_SQL})`).bind(user.id).first()
-        ));
-        return json({ username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1,...(catalogAllowed(env)&&url.searchParams.get('travelPackProtocol')===String(TRAVEL_PACK_PROTOCOL)?{travelPackProtocol:TRAVEL_PACK_PROTOCOL}:{}), ...catalogCapability(env,url), ...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{}), ...(v2Reader?{soloMvpSaveProtocol:2,...(env.SOLO_MVP_CLIENT==='1'&&soloMvpAvailable(env)?{soloMvpProtocol:1}:{})}:{}), ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
+        const upgraded = catalogAllowed(env) ? await db.prepare(
+          `SELECT substr(envelope,1,${SKILL_RANK_ROW_PREFIX.length}) AS generation FROM saves
+           WHERE user_id=? AND slot=1 AND (${CATALOG_ROW_SQL} OR ${CARRY_ROW_SQL} OR ${SKILL_RANK_ROW_SQL} OR ${TRAVEL_ROW_SQL})`
+        ).bind(user.id).first() : null;
+        const v2Reader = catalogAllowed(env)&&(env.SOLO_MVP_CLIENT==='1'||Boolean(upgraded));
+        const rankRow=hasSkillRankPrefix(upgraded?.generation);
+        const carryRequested=url.searchParams.get('potionCarryProtocol')===String(POTION_CARRY_PROTOCOL);
+        const carryReady=v2Reader&&carryRequested&&(env.POTION_CARRY_V1==='1'||hasPotionCarryPrefix(upgraded?.generation)||rankRow);
+        const packReady=catalogAllowed(env)&&url.searchParams.get('travelPackProtocol')===String(TRAVEL_PACK_PROTOCOL);
+        const rankReady=carryReady&&packReady&&url.searchParams.get('skillRankSaveProtocol')===String(SKILL_RANK_SAVE_PROTOCOL)&&
+          (env.SKILL_RANK_SAVE_V1==='1'||rankRow);
+        return json({ ...(packReady?{travelPackProtocol:TRAVEL_PACK_PROTOCOL}:{}), ...(rankReady?{skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL}:{}), ...(carryReady?{potionCarryProtocol:POTION_CARRY_PROTOCOL}:{}), username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1, ...catalogCapability(env,url), ...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{}), ...(v2Reader?{soloMvpSaveProtocol:2,...(env.SOLO_MVP_CLIENT==='1'&&soloMvpAvailable(env)?{soloMvpProtocol:1}:{})}:{}), ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
           ...(guildPilotAccess(env,user).allowed ? {accountGuilds:true} : {}),
           ...(accountSocialAllowed(env,user) ? {accountSocial:true} : {}),
           ...(ownerMonitorAllowed(env,user) ? {ownerMonitor:true} : {}),
@@ -399,10 +415,14 @@ export default {
       // A missing/rolled-back Worker must return 404 for protected requests,
       // not accept them as legacy writes with an ignored JSON capability.
       const cardSaveMatch=path.match(/^\/save-protocol\/v1\/slots\/(\d+)$/);
-      const catalogMatch=catalogAllowed(env)?path.match(/^\/save-protocol\/v2\/slots\/(\d+)$/):null;
+      const rankMatch=catalogAllowed(env)?path.match(/^\/save-protocol\/v3\/slots\/(\d+)$/):null;
+      const catalogMatch=rankMatch||(catalogAllowed(env)?path.match(/^\/save-protocol\/v2\/slots\/(\d+)$/):null);
       const versionOkay=input=>catalogMatch?input?.cardSaveProtocol===MVP_CATALOG_PROTOCOL:!unsupportedCardRequest(input)&&Boolean(cardSaveMatch)===cardProtocolOn(input);
-      const currentForRoute=(raw,pack)=>currentCardRow(raw)||Boolean(catalogMatch)&&catalogRow(raw)||pack&&travelRow(raw);
-      const writeableRowSql=catalogMatch?`(${CARD_WRITEABLE_ROW_SQL} OR ${CATALOG_ROW_SQL})`:CARD_WRITEABLE_ROW_SQL;
+      const carryRequest=input=>Boolean(catalogMatch)&&input?.potionCarryProtocol===POTION_CARRY_PROTOCOL;
+      const packRequest=input=>Boolean(catalogMatch)&&input?.travelPackProtocol===TRAVEL_PACK_PROTOCOL;
+      const rankRequest=input=>Boolean(rankMatch)&&carryRequest(input)&&packRequest(input)&&input?.skillRankSaveProtocol===SKILL_RANK_SAVE_PROTOCOL;
+      const currentForRoute=(raw,carry,rank,pack)=>currentCardRow(raw)||Boolean(catalogMatch)&&(catalogRow(raw)||carry&&hasPotionCarryPrefix(raw)||rank&&hasSkillRankPrefix(raw)||pack&&travelRow(raw));
+      const writeableRowSql=(carry,rank,pack)=>catalogMatch?`(${CARD_WRITEABLE_ROW_SQL} OR ${CATALOG_ROW_SQL}${carry?' OR '+CARRY_ROW_SQL:''}${rank?' OR '+SKILL_RANK_ROW_SQL:''}${pack?' OR '+TRAVEL_ROW_SQL:''})`:CARD_WRITEABLE_ROW_SQL;
       const saveMatch=catalogMatch || cardSaveMatch || path.match(/^\/saves\/(\d+)$/);
       if (saveMatch) {
         const slot = parseSlot(saveMatch[1]);
@@ -417,15 +437,19 @@ export default {
             .bind(user.id, slot).first();
           if (!row) return json({ error: 'No save in that slot.', ...(catalogMatch&&url.searchParams.get('cardSaveProtocol')===String(MVP_CATALOG_PROTOCOL)?{code:'CATALOG_EMPTY_SLOT'}:{}) }, 404, headers);
           const capable=catalogMatch?url.searchParams.get('cardSaveProtocol')===String(MVP_CATALOG_PROTOCOL):Boolean(cardSaveMatch)&&cardProtocolRequested(url);
+          const carry=Boolean(catalogMatch)&&url.searchParams.get('potionCarryProtocol')===String(POTION_CARRY_PROTOCOL);
           const pack=Boolean(catalogMatch)&&capable&&url.searchParams.get('travelPackProtocol')===String(TRAVEL_PACK_PROTOCOL);
-          if(((catalogMatch||cardSaveMatch||url.searchParams.has('cardSaveProtocol'))&&!capable)||(cardRow(row.envelope)&&(!capable||!currentForRoute(row.envelope,pack))))
+          const rank=Boolean(rankMatch)&&carry&&pack&&url.searchParams.get('skillRankSaveProtocol')===String(SKILL_RANK_SAVE_PROTOCOL);
+          if(hasSkillRankPrefix(row.envelope)&&!rank)return json({error:SKILL_RANK_RELOAD},428,{...headers,'Cache-Control':'private, no-store'});
+          if(hasPotionCarryPrefix(row.envelope)&&!carry)return json({error:CARRY_RELOAD},428,{...headers,'Cache-Control':'private, no-store'});
+          if((rankMatch&&!rank)||((catalogMatch||cardSaveMatch||url.searchParams.has('cardSaveProtocol'))&&!capable)||(cardRow(row.envelope)&&(!capable||!currentForRoute(row.envelope,carry,rank,pack))))
             return json({error:CARD_RELOAD},428,{...headers,'Cache-Control':'private, no-store'});
-          try{return json({ envelope: await readStoredEnvelope(row.envelope), savedAt: row.savedAt, ...(catalogMatch?{catalogProtocol:(catalogRow(row.envelope)||travelRow(row.envelope))?2:1}:{}), ...(url.searchParams.get('checkpoint')==='1' ? {checkpoint:row.checkpoint} : {}) }, 200, {...headers,'Cache-Control':'private, no-store'});}
+          try{return json({ envelope: await readStoredEnvelope(row.envelope), savedAt: row.savedAt, ...(catalogMatch?{catalogProtocol:catalogRow(row.envelope)||hasPotionCarryPrefix(row.envelope)||hasSkillRankPrefix(row.envelope)||travelRow(row.envelope)?2:1}:{}), ...(url.searchParams.get('checkpoint')==='1' ? {checkpoint:row.checkpoint} : {}) }, 200, {...headers,'Cache-Control':'private, no-store'});}
           catch{return json({error:'Could not read this saved game. Your save has not been overwritten.'},500,headers);}
         }
         if (request.method === 'PUT') {
           const input = await readJson(request);
-          if(!versionOkay(input))return json({error:CARD_RELOAD},428,headers);
+          if(!versionOkay(input)||rankMatch&&!rankRequest(input))return json({error:CARD_RELOAD},428,headers);
           let envelope=input?.envelope, encoded=null;
           if(input?.codec!==undefined){
             if(!allowsCompressedWrites(env,user)||input.codec!==GZIP_SAVE_CODEC){
@@ -443,25 +467,48 @@ export default {
           if (!envelope || envelope.format !== 'ragna-tactics' || !envelope.state) {
             return json({ error: 'Invalid save envelope.' }, 400, headers);
           }
-          const cardClient=Boolean(catalogMatch)||cardProtocolOn(input);
-          const pack=Boolean(catalogMatch)&&input.travelPackProtocol===TRAVEL_PACK_PROTOCOL;
+          const cardClient=Boolean(catalogMatch)||cardProtocolOn(input),carry=carryRequest(input),rank=rankRequest(input),pack=packRequest(input);
           const hasPack=Array.isArray(envelope.state.characters)&&envelope.state.characters.some(c=>c?.travelPack!==undefined);
           if(hasPack&&!pack)return json({error:'Reload with the latest game before syncing travel packs.'},428,headers);
           if(hasPack&&!envelope.state.characters.every(validTravelPack))return json({error:'A travel pack exceeds its item limit.'},422,headers);
+          if(!validExpandedSkillShape(envelope.state))return json({error:'Invalid expanded skill rank or footwear roll.'},422,headers);
+          const extraRanks=needsExpandedSkillReader(envelope.state);
+          if(extraRanks&&!rank)return json({error:SKILL_RANK_RELOAD},428,headers);
+          const potionShape=potionCarryShape(envelope.state);
+          if(carry&&!potionShape.valid)return json({error:'Invalid carried potion quantity.'},422,headers);
+          const expanded=potionShape.valid&&(potionShape.needsUpgrade||carry&&potionShape.exceedsCombined);
+          if(potionShape.valid&&potionShape.needsUpgrade&&!carry)return json({error:CARRY_RELOAD},428,headers);
           const future=needsMvpCatalog(envelope.state),hasCardProgress=hasProtectedCardProgress(envelope.state)||future;
           if(future&&!catalogMatch)return json({error:CARD_RELOAD},428,headers);
           if(hasCardProgress&&!cardClient)return json({error:CARD_RELOAD},428,headers);
           const raw=JSON.stringify(envelope);
           const bytes=new TextEncoder().encode(raw).byteLength;
-          const fitsMarked=bytes+CARD_ROW_PREFIX.length<=MAX_ENVELOPE_BYTES;
-          if(bytes>MAX_ENVELOPE_BYTES||((hasCardProgress||hasPack)&&!fitsMarked))
+          const fitsMarked=bytes+POTION_CARRY_PREFIX.length<=MAX_ENVELOPE_BYTES;
+          if(bytes>MAX_ENVELOPE_BYTES||((hasCardProgress||expanded||extraRanks||hasPack)&&!fitsMarked))
             return json({error:'Save is too large.'},413,headers);
           const plain=encoded&&encoded.length<bytes ? encoded : raw;
           const protectedStorage=CARD_ROW_PREFIX+plain;
           const futureStorage=CATALOG_PREFIX+plain;
+          const carryStorage=POTION_CARRY_PREFIX+plain;
+          const rankStorage=SKILL_RANK_ROW_PREFIX+plain;
           const packStorage=TRAVEL_PACK_PREFIX+plain;
-          const stored=hasPack?packStorage:future?futureStorage:hasCardProgress?protectedStorage:plain;
+          // A single marker advertises every capability the row needs.
+          // Combining an expanded legacy-carry row with a travel pack also
+          // requires the cumulative reader, even if no skill was changed.
+          const needsCombined=extraRanks||(hasPack&&expanded);
+          if(needsCombined&&!rank)return json({error:SKILL_RANK_RELOAD},428,headers);
+          const stored=needsCombined?rankStorage:hasPack?packStorage:expanded?carryStorage:future?futureStorage:hasCardProgress?protectedStorage:plain;
           const now=Date.now();
+          const needsRankAdmission=needsCombined&&env.SKILL_RANK_SAVE_V1!=='1';
+          const needsCarryAdmission=expanded&&env.POTION_CARRY_V1!=='1';
+          if(needsRankAdmission||needsCarryAdmission){
+            const old=await db.prepare(`SELECT substr(envelope,1,${SKILL_RANK_ROW_PREFIX.length}) AS generation
+              FROM saves WHERE user_id=? AND slot=? AND updated_at=?`).bind(user.id,slot,input.expectedCheckpoint??0).first();
+            if(needsRankAdmission&&!hasSkillRankPrefix(old?.generation))
+              return json({error:'Expanded skill training is not enabled yet.'},428,headers);
+            if(needsCarryAdmission&&!hasPotionCarryPrefix(old?.generation)&&!hasSkillRankPrefix(old?.generation))
+              return json({error:'Expanded potion carry is not enabled yet.'},428,headers);
+          }
           // Never remove explicit CAS or unconditional checkpoint reads from
           // the existing save protocol, even when the account flag is off.
           if(cardClient||env.SAVE_CONFLICT_GUARD==='1'||Object.hasOwn(input,'expectedCheckpoint')){
@@ -486,13 +533,15 @@ export default {
             } else if(cardClient){
               // An unmarked save may use its full existing limit. Replacing a
               // marked row must leave room for the marker, checked atomically.
-              written=await db.prepare(`UPDATE saves SET envelope=CASE WHEN ${TRAVEL_ROW_SQL} OR ?=1 THEN ? WHEN ${CATALOG_ROW_SQL} OR ?=1 THEN ? WHEN ${CARD_ROW_SQL} THEN ? ELSE ? END, saved_at=?, updated_at=MAX(?,updated_at+1)
-                WHERE user_id=? AND slot=? AND updated_at=? AND (${writeableRowSql} OR (?=1 AND ${TRAVEL_ROW_SQL})) AND (?=1 OR NOT (${CARD_ROW_SQL})) RETURNING updated_at AS checkpoint`)
-                .bind(Number(hasPack),packStorage,Number(future),futureStorage,protectedStorage,stored,envelope.savedAt,now,user.id,slot,expected,Number(pack),Number(fitsMarked)).first();
+              written=await db.prepare(`UPDATE saves SET envelope=CASE WHEN ${SKILL_RANK_ROW_SQL} OR ?=1 OR (?=1 AND ${TRAVEL_ROW_SQL}) OR (?=1 AND ${CARRY_ROW_SQL}) THEN ? WHEN ${TRAVEL_ROW_SQL} OR ?=1 THEN ? WHEN ${CARRY_ROW_SQL} OR ?=1 THEN ? WHEN ${CATALOG_ROW_SQL} OR ?=1 THEN ? WHEN ${CARD_ROW_SQL} THEN ? ELSE ? END, saved_at=?, updated_at=MAX(?,updated_at+1)
+                WHERE user_id=? AND slot=? AND updated_at=? AND ${writeableRowSql(carry,rank,pack)} AND (?=1 OR NOT ((?=1 AND ${TRAVEL_ROW_SQL}) OR (?=1 AND ${CARRY_ROW_SQL}))) AND (?=1 OR NOT (${CARD_ROW_SQL})) RETURNING updated_at AS checkpoint`)
+                .bind(Number(needsCombined),Number(expanded),Number(hasPack),rankStorage,Number(hasPack),packStorage,Number(expanded),carryStorage,Number(future),futureStorage,protectedStorage,stored,envelope.savedAt,now,user.id,slot,expected,Number(rank&&env.SKILL_RANK_SAVE_V1==='1'),Number(expanded),Number(hasPack),Number(fitsMarked)).first();
               if(!written){
                 const row=await db.prepare(`SELECT envelope FROM saves WHERE user_id=? AND slot=? AND updated_at=? AND (${CARD_ROW_SQL})`)
                   .bind(user.id,slot,expected).first();
-                if(row&&!currentForRoute(row.envelope,pack))return json({error:CARD_RELOAD},428,headers);
+                if(row&&!currentForRoute(row.envelope,carry,rank,pack))return json({error:CARD_RELOAD},428,headers);
+                if(row&&(expanded&&travelRow(row.envelope)||hasPack&&hasPotionCarryPrefix(row.envelope))&&(!rank||env.SKILL_RANK_SAVE_V1!=='1'))
+                  return json({error:SKILL_RANK_RELOAD},428,headers);
                 if(row&&!fitsMarked)return json({error:'Save is too large.'},413,headers);
               }
             } else {
@@ -520,17 +569,17 @@ export default {
         }
         if (request.method === 'DELETE') {
           const input=await readJson(request);
-          if(!versionOkay(input))return json({error:CARD_RELOAD},428,headers);
+          if(!versionOkay(input)||rankMatch&&!rankRequest(input))return json({error:CARD_RELOAD},428,headers);
           if(catalogMatch||cardProtocolOn(input)){
-            const pack=Boolean(catalogMatch)&&input.travelPackProtocol===TRAVEL_PACK_PROTOCOL;
+            const carry=carryRequest(input),rank=rankRequest(input),pack=packRequest(input);
             const expected=input.expectedCheckpoint;
             if(!Number.isSafeInteger(expected)||expected<=0)return json({error:'Invalid cloud checkpoint.'},400,headers);
-            const deleted=await db.prepare(`DELETE FROM saves WHERE user_id=? AND slot=? AND updated_at=? AND (${writeableRowSql} OR (?=1 AND ${TRAVEL_ROW_SQL})) RETURNING slot`)
-              .bind(user.id,slot,expected,Number(pack)).first();
+            const deleted=await db.prepare(`DELETE FROM saves WHERE user_id=? AND slot=? AND updated_at=? AND ${writeableRowSql(carry,rank,pack)} RETURNING slot`)
+              .bind(user.id,slot,expected).first();
             if(!deleted){
               const row=await db.prepare(`SELECT envelope FROM saves WHERE user_id=? AND slot=? AND updated_at=? AND (${CARD_ROW_SQL})`)
                 .bind(user.id,slot,expected).first();
-              if(row&&!currentForRoute(row.envelope,pack))return json({error:CARD_RELOAD},428,headers);
+              if(row&&!currentForRoute(row.envelope,carry,rank,pack))return json({error:CARD_RELOAD},428,headers);
               return json({error:'Cloud save changed on another device. No save was removed.'},409,headers);
             }
           } else {

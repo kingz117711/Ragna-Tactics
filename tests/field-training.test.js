@@ -27,7 +27,7 @@ test('train skills and spend stats in the field without losing deployment or byp
   assert.equal(skillGate(c,'bash').canLearn,false);
   c.jobLevel=3;
   assert.equal(skillGate(c,'bash').canLearn,true);
-  assert.match(skillRow(c,'bash'),/data-workspace-learn="bash"\s*>Learn R2/);
+  assert.match(skillRow(c,'bash'),/data-workspace-learn="bash"[^>]*aria-label="Raise Bash to level 2"[^>]*>\+</);
   assert.equal(learn(s,'bash'),null);
   assert.equal(c.skills.bash,2);
   assert.equal(skillPointsFor(c),skill+1);

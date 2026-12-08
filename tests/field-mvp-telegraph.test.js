@@ -1,3 +1,4 @@
+import {setSupportTimed} from '../src/support-ro-skills.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
@@ -297,4 +298,27 @@ test('manual counter orders do not enroll farmers or choose a position for the p
   assert.equal(command(s,{type:'mvp-move',mapId:map.id,point:{x:a.x,y:a.y}}),null);
   assert.equal(a.order,'move');
   assert.equal(b.order,old);
+});
+
+
+test('Magical field-MVP warnings take the stronger ward without stacking or reducing physical warnings',()=>{
+ function loss(kind,{song=0,piety=0}={}){
+  const spec=FIELD_MVP_ENCOUNTERS.find?.(x=>x.id===kind)??FIELD_MVP_ENCOUNTERS[kind];
+  const mapId=spec?.mapId??(kind==='drake'?'sunken-captain':'prontera-culvert-4f');
+  const {s,a,map}=engagedParty(100,mapId);
+  const origin={x:a.x,y:a.y};
+  const boss=createFieldMvpFixture(s,kind,{at:origin});
+  boss.mvpParticipants=[a.id];boss.attackFlash=100;boss.timer=100;
+  map.telegraph={...origin,radius:4.2,remaining:.01,duration:2.6,mvpId:boss.id};
+  a.hp=1e9;a.order='hold';
+  if(song)setSupportTimed(a,'lover_symphony',{remaining:12,bonus:song});
+  if(piety)setSupportTimed(a,'rg_piety',{remaining:12,bonus:piety});
+  advance(s,.1);
+  return 1e9-a.hp;
+ }
+ const magical=loss('drake'),warded=loss('drake',{song:.12});
+ assert.ok(magical>0&&warded>0&&warded<magical);
+ assert.ok(loss('drake',{piety:.098})<magical);
+ assert.equal(loss('drake',{song:.12,piety:.098}),warded);
+ assert.equal(loss('goldenThiefBug'),loss('goldenThiefBug',{song:.12,piety:.098}));
 });

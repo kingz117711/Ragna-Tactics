@@ -130,7 +130,7 @@ export function skillPointsFor(c) {
 }
 export function learnedSkillPower(c) {
   let total = 0;
-  for (const id of Object.keys(c?.skills || {})) total += learnedRank(c, id) * 2;
+  for (const id of Object.keys(c?.skills || {})) if(SKILLS[id]?.genericPower!==false)total += learnedRank(c,id)*2;
   return total;
 }
 

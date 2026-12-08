@@ -1,13 +1,13 @@
 import { CARDS, GEAR_AFFIXES, GEAR_ITEMS, GEAR_SLOTS, OFFHAND_DAGGER_SLOT, characterGearSlots, gearFitsSlot, isDaggerGear, selectedBuild } from './data.js';
 import { canEquipGear, refineBonuses } from './sim.js';
-import { PROGRESSION_WEAPONS, PROGRESSION_WEAPON_PRESET_FAMILIES } from './progression-weapons.js';
+import { PROGRESSION_WEAPONS, progressionWeaponFamilyFor, progressionWeaponPreference } from './progression-weapons.js';
 
 export const GEAR_GROUPS_PER_PAGE = 10;
 export const GEAR_ROLLS_PER_PAGE = 16;
 export const newGearFilters = () => ({query:'', kind:'', open:false, item:null, groupPage:0, rollPage:0, blockedPage:0});
 const numeric = n => Number.isFinite(n) ? n : 0;
 const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
-const labels = {atk:'ATK', matk:'MATK', def:'DEF', mdef:'MDEF', hp:'HP', sp:'SP', crit:'CRIT', speed:'Attack speed', skill:'Skill Power'};
+const labels = {atk:'ATK', matk:'MATK', def:'DEF', mdef:'MDEF', hp:'HP', sp:'SP', crit:'CRIT', speed:'Attack speed', walkSpeedPct:'Walk speed', skill:'Skill Power'};
 const nameOfStat = key => labels[key] || key.toUpperCase();
 const kindOf = item => item.kind || GEAR_SLOTS[item.slot] || 'Equipment';
 const cache = new WeakMap();
@@ -16,8 +16,9 @@ let revision = 0;
 
 function buildPreferences(character) {
   const build=selectedBuild(character.job,character.buildId);
-  const proto=PROGRESSION_WEAPON_PRESET_FAMILIES[build?.id] || [];
+  const proto=progressionWeaponFamilyFor(build);
   const kinds=new Set((Array.isArray(proto)?proto:[proto]).map(f=>PROGRESSION_WEAPONS['progression_'+f+'_140']?.kind).filter(Boolean));
+  if(progressionWeaponPreference(build))kinds.add(progressionWeaponPreference(build));
   const mixed=/hybrid|spell-fist|mixed|duple|copy/.test([build?.rotation,build?.id].join(' '));
   const magic=!mixed&&(/^(mage|wizard|highWizard|warlock|sage|professor|sorcerer|soul_linker|soulReaper)$/i.test(character.job)||/elemental|magic|caster|spell/.test(build?.rotation||''));
   const style=build?.style;
@@ -65,7 +66,7 @@ function rankItem(record,weights) {
     for(const key of Object.keys(weights))values[key]=numeric(values[key])+numeric(card?.[key]);
   }
   if(target===OFFHAND_DAGGER_SLOT) values.atk*=.5;
-  let total=0;
+  let total=.65*(numeric(item.walkSpeedPct)+numeric(values.walkSpeedPct));
   for(const [key,weight] of Object.entries(weights))total+=numeric(values[key])*weight;
   const open=Math.max(0,(item.slots||0)-(instance.cards?.length||0));
   return total+open*.8;
@@ -106,7 +107,7 @@ export function collectGearWorkbench(character, inventory, {slot,scope='slot',..
    const fit=item.slot==='weapon'&&kinds.size>0&&kinds.has(item.kind);
    const row={instance,item,target,reason,fit,kind:kindOf(item)};
    row.score=rankItem(row,weights);
-   const chips=(instance.affixes||[]).map(a=>nameOfStat(GEAR_AFFIXES[a.id]?.stat||a.id)+' +'+a.value);
+   const chips=(instance.affixes||[]).map(a=>{const key=GEAR_AFFIXES[a.id]?.stat||a.id;return nameOfStat(key)+' +'+a.value+(key==='walkSpeedPct'?'%':'');});
    row.chips=chips;
    row.search=[item.name,row.kind,target,GEAR_SLOTS[target],'+'+(instance.refine||0),...chips,...(instance.cards||[]).map(id=>CARDS[id]?.name)].join(' ').toLowerCase();
    rows.push(row);

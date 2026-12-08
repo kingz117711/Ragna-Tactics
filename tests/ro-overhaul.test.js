@@ -21,7 +21,7 @@ function pngDimensions(absPath) {
   return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
 }
 
-test('every one of the 229 skills renders a genuine 24x24 RO client icon PNG with zero procedural placeholders', () => {
+test('every registered skill renders a genuine 24x24 RO client icon PNG with zero procedural placeholders', () => {
   const ids = Object.keys(SKILLS);
   assert.ok(ids.length >= 229, `expected at least 229 skills, got ${ids.length}`);
   for (const id of ids) {

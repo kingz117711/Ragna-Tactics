@@ -6,7 +6,7 @@ import {addGearToBag,canEquipGear,command,createGame,shopPrice,stats} from '../s
 import {Sprites,attackRoute,weaponFamily} from '../src/sprites.js';
 import {buildsFor,buildCards} from '../src/skills-ui.js';
 import {playerBuildGuide} from '../src/build-guides.js';
-import {PROGRESSION_WEAPONS,PROGRESSION_WEAPON_PRESET_FAMILIES as PRESETS} from '../src/progression-weapons.js';
+import {PROGRESSION_WEAPONS,PROGRESSION_WEAPON_PRESET_FAMILIES as PRESETS,progressionWeaponFamilyFor,progressionWeaponPreference} from '../src/progression-weapons.js';
 
 const reachable = new Set(['novice']);
 for (const job of reachable) for (const [next] of jobChoices(job)) reachable.add(next);
@@ -25,11 +25,12 @@ test('every reachable weapon-using preset can loot and equip its intended weapon
   assert.equal(reachable.size,Object.keys(JOBS).filter(jobIsSelectable).length);
   let count=0, fists=0;
   for(const job of reachable) for(const preset of (classBuilds(job).length?classBuilds(job):[{id:job}])) {
-    const family=PRESETS[preset.id];
+    const family=progressionWeaponFamilyFor(preset);
     assert.ok(family,`${job}: ${preset.id}`);
     if(family==='unarmed'){assert.equal(job,'taekwon'); fists++; continue;}
     for(const level of stages){
       const itemId=key(family,level), item=GEAR_ITEMS[itemId];
+      if(progressionWeaponPreference(preset))assert.equal(item.kind,progressionWeaponPreference(preset),job+"/"+preset.id);
       const [s,c]=actor(job,level);
       const before=stats(c);
       assert.ok(!canEquipGear(job,itemId,level-1), `${preset.id} unlocks only at ${level}`);

@@ -1,7 +1,7 @@
 import {fieldLoadoutError} from './field-loadout.js';
 import {CARDS, GEAR_AFFIXES, GEAR_ITEMS, OFFHAND_DAGGER_SLOT,
   characterGearSlots, gearFitsSlot, gearItemFor, gearSetPieceId, isDaggerGear, selectedBuild} from './data.js';
-import {PROGRESSION_WEAPONS, PROGRESSION_WEAPON_PRESET_FAMILIES} from './progression-weapons.js';
+import {PROGRESSION_WEAPONS, progressionWeaponFamilyFor, progressionWeaponPreference} from './progression-weapons.js';
 import {equippedGearIds, gearSaleLocked} from './trade-in.js';
 
 const SLOT_ORDER=['weapon',OFFHAND_DAGGER_SLOT,'shield','armor','head','garment','footwear','accessory1','accessory2'];
@@ -15,6 +15,7 @@ const logicMark = c => [c.id,c.job,c.level,c.buildId,c.attributes,c.skills,c.act
   SLOT_ORDER.map(k=>instanceMark(c.gear?.[k]))];
 
 function roleFor(build,family) {
+  if(build?.gearRole)return build.gearRole;
   if(build?.style==='support')return 'Support';
   if(build?.style==='tank')return 'Tank';
   if(/fist|hybrid|mixed|duple|copy/.test([build?.rotation,build?.id].join(' ')))return 'Hybrid';
@@ -23,16 +24,17 @@ function roleFor(build,family) {
   return 'Physical';
 }
 function score(st,role) {
+  const mobility=(st.footwearWalkPct||0)*.65;
   const combat = st.atk*(1+(st.crit||0)*(st.criticalHitMultiplier-1))
     *(1 + Math.max(0,(st.aspdExact||0)-150)*.008);
   const magic = st.matk * st.magicDamageMultiplier;
   const toughness=st.def+.62*st.mdef+.055*st.hp+st.flee*25;
   const utility=st.sp*.09+st.skillBonus*.45+st.hit*32+st.blindRes*.3+st.skillCritChance*(40+st.skillBonus);
-  if(role==='Support')return .35*combat+.85*magic*st.healingMultiplier+1.15*toughness+2*utility-10*st.castTime;
-  if(role==='Tank')return .75*combat+.26*magic+2*toughness+utility;
-  if(role==='Magic')return .18*combat+1.36*magic+.65*toughness+utility-16*st.castTime;
-  if(role==='Hybrid')return .93*combat+.85*magic+.7*toughness+utility-7*st.castTime;
-  return 1.26*combat+.27*magic+.76*toughness+utility+(role==='Ranged'?st.range*20:st.range*3);
+  if(role==='Support')return mobility+.35*combat+.85*magic*st.healingMultiplier+1.15*toughness+2*utility-10*st.castTime;
+  if(role==='Tank')return mobility+.75*combat+.26*magic+2*toughness+utility;
+  if(role==='Magic')return mobility+.18*combat+1.36*magic+.65*toughness+utility-16*st.castTime;
+  if(role==='Hybrid')return mobility+.93*combat+.85*magic+.7*toughness+utility-7*st.castTime;
+  return mobility+1.26*combat+.27*magic+.76*toughness+utility+(role==='Ranged'?st.range*20:st.range*3);
 }
 
 function rawRank(i,item,role,refineBonuses,slot) {
@@ -49,7 +51,7 @@ function rawRank(i,item,role,refineBonuses,slot) {
     +(role==='Tank'?2:1)*(value.def+.6*(item.mdef||0)+.055*((item.hp||0)+(value.hp||0)))
     +(value.sp||0)*.13+(item.int||0)*(magical*3)+(item.str||0)*(physical*2)
     +(item.dex||0)*(role==='Ranged'?3.3:1.3)+(item.agi||0)*1.7+(item.vit||0)*1.7
-    +(value.crit||0)*2+(value.speed||0)*2+(value.skill||0)*1.2;
+    +(item.walkSpeedPct||0)*.65+(value.crit||0)*2+(value.speed||0)*2+(value.skill||0)*1.2;
 }
 function eligibleSlot(slot,item,gear,dual,unarmed) {
   if(slot==='weapon')return !unarmed&&(!gear[OFFHAND_DAGGER_SLOT]||isDaggerGear(item))&&(!gear.shield||!BOTH_HANDS.test(item.kind||''));
@@ -70,9 +72,9 @@ function affinity(item,preferred,novice) {
 export function previewAutoGear(state,c,{canEquipGear,stats,refineBonuses,activeGearSets,activeCardCombos}) {
   const blocked=fieldLoadoutError(c); if(blocked)return {error:blocked};
   const build=selectedBuild(c.job,c.buildId);
-  const novice=c.job==='novice', family=PROGRESSION_WEAPON_PRESET_FAMILIES[novice?'novice':build?.id];
-  const role=roleFor(build,family), preferred=PROGRESSION_WEAPONS['progression_'+family+'_140']?.kind;
-  const unarmed=family==='unarmed'||c.job==='taekwon', dual=FEEDS_OFFHAND.has(build?.id)||Boolean(c.gear?.[OFFHAND_DAGGER_SLOT]);
+  const novice=c.job==='novice', family=progressionWeaponFamilyFor(novice?{id:'novice'}:build);
+  const role=roleFor(build,family), preferred=progressionWeaponPreference(build)??PROGRESSION_WEAPONS['progression_'+family+'_140']?.kind;
+  const unarmed=family==='unarmed'||c.job==='taekwon', dual=build?.dualDaggers===true||FEEDS_OFFHAND.has(build?.id)||Boolean(c.gear?.[OFFHAND_DAGGER_SLOT]);
   const gear={...c.gear}, locked=[], changes=[], used=equippedGearIds(state), counts=new Map();
   const slots=characterGearSlots(c.job), order=SLOT_ORDER.filter(slot=>Object.hasOwn(slots,slot));
   const inventory=state.inventory.gearItems||[];

@@ -63,8 +63,10 @@ test('ongoing opt-in at zero points spends on real level gains, persists, and cl
  assert.ok(autoSkillEnabled(c));
  const loaded=decodeSave(encodeSave(s)).state,hero=loaded.characters[0];
  assert.ok(autoSkillEnabled(hero));
+ const expected=autoSkillPlan({...hero,jobLevel:hero.jobLevel+1});
+ assert.equal(expected.steps.length,1);
  gainExp(loaded,hero,0,jobNeed(hero.jobLevel,hero.job));
- assert.equal(hero.skills.bash,2);
+ for(const row of expected.rows)assert.equal(hero.skills[row.id],row.after);
  assert.equal(skillPointsFor(hero),0);
  assert.equal(command(loaded,{type:'build',ids:[hero.id],buildId:'swordsman-guard'}),null);
  assert.equal(autoSkillEnabled(hero),false);

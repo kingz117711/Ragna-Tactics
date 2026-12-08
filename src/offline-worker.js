@@ -1,8 +1,12 @@
+import {setFootwearRollAdmission} from './footwear-walking.js';
+import {setExpandedSkillTrainingAdmission} from './skill-training.js';
 import { advance, settleOffline } from './sim.js';
 import { OFFLINE_CAP } from './data.js';
 import {bagPickupLimitReason} from './bag-budget.js';
 self.onmessage = ({ data }) => {
   try {
+    setExpandedSkillTrainingAdmission(data.expandedSkillTraining===true);
+    setFootwearRollAdmission(data.expandedSkillTraining===true);
     if (data.mode === 'active-tab') {
       // Background tabs throttle animation callbacks. Continue ordinary field
       // farming on return, but suspend all boss encounters while the tab was hidden.

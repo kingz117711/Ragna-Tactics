@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {startSoloFight,soloOrder,stepSoloFight,normalizeSoloFight} from '../cloudflare/solo-mvp/fight.js';
 import {soloRoster} from '../cloudflare/solo-mvp/roster.js';
-import {thanatosSoulSealStatus,applySoloMvpOutcome,command} from '../src/sim.js';
-import {encodeSave} from '../src/persistence.js';
+import {thanatosSoulSealStatus,applySoloMvpOutcome,command,addGearToBag,canEquipGear} from '../src/sim.js';
+import {encodeSave,decodeSave} from '../src/persistence.js';
 import {soloTestPartySave} from './fixtures/mvp-native-replay.mjs';
 import {endgameDriver} from './fixtures/mvp-endgame-driver.mjs';
+import {progressionLootPool} from '../src/progression-loot.js';
 
 test('all six release fight implementations accept native controls and clear',()=>{
  for(const kind of ['drake','ifrit','gloomUnderNight','baphomet','eremesMvp','thanatos']){
@@ -72,4 +73,29 @@ test('native settlement retains an authored add payout and a teammate’s pendin
  const returned=stateB.characters.find(c=>c.id===fighter.id);
  assert.equal(returned.order,'retreat');
  assert.equal(returned.cast.remaining,queued.cast.remaining);
+});
+
+
+test('authoritative solo settlement never creates Fleet without admission and retains existing Fleet',()=>{
+ const boots='progression_140_ranged_footwear';
+ for(const alreadyProtected of [false,true]){
+  const s=soloTestPartySave('thanatos'),mapId='thanatos-tower';
+  const field=s.maps[mapId],boss=field.monsters.find(m=>m.kind==='thanatos');
+  for(const id of progressionLootPool(140)){
+   if(id===boots||!s.characters.some(c=>canEquipGear(c.job,id)))continue;
+   addGearToBag(s,id,alreadyProtected&&id==='progression_140_guard_footwear'?[{id:'fleet_footwear',value:7}]:[]);
+  }
+  for(const c of s.characters){
+   if(c.gear?.footwear?.itemId===boots)delete c.gear.footwear;
+  }
+  const data={mapId,bossKind:boss.kind,field:false,expectedDefeats:0,respawnSeconds:1800,
+   hit:{kind:boss.kind,killer:'c1',contributors:{c1:150}},party:structuredClone(s.characters)};
+  assert.equal(applySoloMvpOutcome(s,data),true);
+  const fresh=s.inventory.gearItems.find(g=>g.itemId===boots);
+  assert.ok(fresh,'forced last unowned progression drop');
+  assert.deepEqual(fresh.affixes,[]);
+  const readback=decodeSave(encodeSave(s)).state;
+  const fleet=readback.inventory.gearItems.filter(g=>g.affixes.some(a=>a.id==='fleet_footwear'));
+  assert.equal(fleet.length,alreadyProtected?1:0);
+ }
 });

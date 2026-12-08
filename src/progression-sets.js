@@ -34,6 +34,7 @@ const accessoryRoles = {
 const accessorySlots = ['accessory1','accessory2'];
 const accessoryPieces = ['Ring','Pendant'];
 const slots = ['armor','garment','footwear'];
+const footwearWalk={strike:[10,17,25],critical:[14,22,32],ranged:[20,32,45],arcane:[8,14,22],guard:[6,10,16],support:[10,16,24]};
 export const PROGRESSION_ARMOR_ITEMS = {};
 export const PROGRESSION_SETS = [];
 export const PROGRESSION_ACCESSORY_SETS = [];
@@ -46,7 +47,8 @@ for (const tier of tiers) {
       const key = `${id}_${slot}`;
       PROGRESSION_ARMOR_ITEMS[key] = { ...common, slot, kind:slot, name:`${name} ${def.pieces[j]}`,
         iconRoId:def.icons[i][j], setPieceId:key, progressionPrice:cost, buy:cost,
-        def:def.def[j] + (j === 0 ? defense : Math.floor(defense * 0.6)), ...def.stats(i)[j] };
+        def:def.def[j] + (j === 0 ? defense : Math.floor(defense * 0.6)), ...def.stats(i)[j],
+        ...(slot==='footwear'?{walkSpeedPct:footwearWalk[role][i]}:{}) };
       return key;
     });
     PROGRESSION_SETS.push({ id, name, items, slots, bonus:def.bonus(i), progression:true,

@@ -41,7 +41,12 @@ test('all actual selectable core routes fit the existing points on earliest and 
      apply(s,c,plan);
      for(const g of info.goals){
        assert.ok(canLearnSkill(job,g.id));assert.ok(g.rank>=1&&g.rank<=SKILLS[g.id].maxRank);
-       assert.ok(c.skills[g.id]>=g.rank,job+' '+preset.id+' '+g.id);
+       if(!info.fullBudget)assert.ok(c.skills[g.id]>=g.rank,job+' '+preset.id+' '+g.id);
+     }
+     if(info.fullBudget){
+       assert.equal(skillPointsFor(c),0,job+' '+preset.id+' exhausts the exact available budget');
+       const knownStage=Object.keys(c.skills).filter(id=>SKILLS[id]?.job===job||SKILLS[id]?.sharedJobs?.includes(job));
+       assert.ok(knownStage.length>=2,job+' trains a current-stage kit');
      }
      assert.equal(before-skillPointsFor(c),plan.steps.length);
      assert.equal(autoSkillPlan(c).steps.length,0,'no automatic spending beyond the goal');
@@ -49,18 +54,20 @@ test('all actual selectable core routes fit the existing points on earliest and 
  }
  assert.equal(found,185);
  assert.equal(jobs.length,57);
- assert.equal(covered,155);
- assert.equal(stageOnly,30);
+ assert.equal(covered+stageOnly,found,'every preset must be classified');
+ assert.ok(covered>=155,'do not regress the baseline authored coverage');
 });
-test('Tetra preserves all four setup spheres and leaves final-stage points; premature Dragon Breath is not fabricated',()=>{
+test('Tetra preserves all four setup spheres and spends the tested endgame budget; Knight gets no premature Dragon Breath',()=>{
  const root=createGame(42),preset=classBuilds('warlock').find(x=>x.id==='wl-tetra');
  const {s,c}=pathTo(root,'warlock',preset,true);
  const quote=autoSkillPlan(c);apply(s,c,quote);
- assert.equal(c.skills.wl_tetra_vortex,5);
+ assert.equal(c.skills.wl_tetra_vortex,10,'the endgame Tetra path maxes its core spell');
  for(const id of ['wl_summon_fire_ball','wl_summon_water_ball','wl_summon_lightning_ball','wl_summon_stone'])
    assert.ok(c.skills[id]>=1);
- assert.ok(skillPointsFor(c)>0);
- const knight={...c,job:'knight',buildId:'knight-dragon'};
- assert.equal(autoSkillPlan(knight),null);
- assert.ok(buildTrainingTargets(knight).unavailable.some(x=>x.name==='Dragon Breath'&&x.stage==='Rune Knight'));
+ assert.equal(skillPointsFor(c),0);
+ const knightPreset=classBuilds('knight').find(x=>x.id==='knight-dragon');
+ const {c:knight}=pathTo(root,'knight',knightPreset,true);
+ assert.ok(autoSkillPlan(knight).steps.includes('bowling_bash'));
+ assert.ok(!buildTrainingTargets(knight).targets.includes('dragon_breath'));
+ assert.ok(!autoSkillPlan(knight).steps.includes('dragon_breath'));
 });

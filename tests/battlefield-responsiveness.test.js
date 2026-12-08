@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {command,createGame,stats,tick} from '../src/sim.js';
-import {STEP} from '../src/data.js';
+import {JOBS,STEP} from '../src/data.js';
 import {clearFloorLine,onFloor,sameFloorRoom} from '../src/dungeon-navigation.js';
 
 function field(job='archer',mapId='meadow',seed=9042){
@@ -129,4 +129,21 @@ test('an explicit monster target filter does not switch to a different species j
  assert.equal(c.targetId,wall.id);
  assert.equal(c.attackTimer,0);
  assert.equal(visible.hp,9999);
+});
+
+
+test('every playable job attacks before moving when the ready target is already in range',()=>{
+ for(const job of Object.keys(JOBS)){
+  const {s,c,mobs,mapId}=field(job,'meadow',1701);
+  Object.assign(c,{level:150,gear:{footwear:{uid:'fleet',itemId:'progression_140_ranged_footwear',refine:0,affixes:[{id:'fleet_footwear',value:14}]}}});
+  c.hp=stats(c).hp;c.sp=stats(c).sp;
+  const [enemy]=mobs,at={x:c.x,y:c.y};
+  mobAt(enemy,{x:c.x+Math.min(2,stats(c).range-.05),y:c.y});
+  enemy.hp=1e9;
+  s.maps[mapId].monsters=[enemy];
+  const idleMaps=new Set(Object.keys(s.maps).filter(id=>id!==mapId));
+  tick(s,STEP,{idleMaps});
+  assert.ok(c.attackTimer>0,job+' should attempt the attack on the ready step');
+  assert.equal(gap(c,at),0,job+' should not move before attacking');
+ }
 });

@@ -1,7 +1,14 @@
+import {requiresExpandedSkillRank} from './skill-rank-save-protocol.js';
 import {presetTrainingPolicy} from './build-training-policy.js';
 import {JOBS,SKILLS,canLearnSkill,skillCatalog,skillUnlockLevel,learnedRank,skillPointsFor,
-  missingPrereqs,selectedBuild,inheritedSkillPointCredit} from './data.js';
+  missingPrereqs,selectedBuild,inheritedSkillPointCredit,promotionRequirement} from './data.js';
 
+// Headless balance fixtures evaluate the full catalog; player-facing runtimes
+// install a session gate before accepting commands or running catch-up.
+let allowExpandedSkillTraining=()=>true;
+export function setExpandedSkillTrainingAdmission(readiness){
+  allowExpandedSkillTraining=typeof readiness==='function'?readiness:()=>readiness===true;
+}
 export const FIRST_JOB_TRAINING=5;
 const isFirst = job => ['first','expanded'].includes(JOBS[job]?.tier);
 const isSecond = job => ['second','expandedSecond'].includes(JOBS[job]?.tier);
@@ -23,9 +30,11 @@ export function firstJobTrainingGate(c,id){
 export function trainingError(c,id){
   const def=SKILLS[id];
   if(!def||!canLearnSkill(c.job,id))return 'Choose a skill from this class line.';
+  if(c.job!=='champion'&&['champion_steel_body','champion_asura_mastery'].includes(id))return 'Train this specialization while you are a Champion.';
   const rank=learnedRank(c,id);
   if(c.status==='down')return 'Recover this adventurer before training skills.';
   if(rank>=def.maxRank)return def.name+' is already at its highest rank.';
+  if(requiresExpandedSkillRank(id,rank+1)&&!allowExpandedSkillTraining())return 'Connect to a compatible cloud save to train this skill rank.';
   const first=firstJobTrainingGate(c,id);
   if(first)return def.name+' needs '+first.need+' trained '+first.label+' ranks first ('+first.learned+'/'+first.need+').';
   const missing=missingPrereqs(c.skills,def);
@@ -34,6 +43,26 @@ export function trainingError(c,id){
   if(c.jobLevel<level)return def.name+' rank '+(rank+1)+' unlocks at Job Lv. '+level+'.';
   if(skillPointsFor(c)<1)return 'No skill points left: earn more job levels.';
   return null;
+}
+
+// Check whether a real character can finish the current budget without
+// prescribing their build. Ranks and prerequisite satisfaction only increase,
+// so a closure over legal steps is enough; this never spends real points.
+export function promotionTrainingReadiness(c){
+  const points=skillPointsFor(c);
+  if(!points)return {points:0,spendable:0,unspendable:0,status:'ready'};
+  if(c.status==='down')return {points,spendable:0,unspendable:points,status:'down'};
+  const draft={...c,skills:{...c.skills},skillPointCarry:Number.isInteger(c.skillPointCarry)?c.skillPointCarry:inheritedSkillPointCredit(c)};
+  const ids=skillCatalog(c.job).map(([id])=>id);
+  let spendable=0;
+  while(spendable<points){
+    const id=ids.find(id=>!trainingError(draft,id));
+    if(!id)break;
+    draft.skills[id]=learnedRank(draft,id)+1;
+    spendable++;
+  }
+  const unspendable=points-spendable;
+  return {points,spendable,unspendable,status:unspendable?'capacity':'needs-training'};
 }
 
 export function buildTrainingTargets(c){
@@ -77,12 +106,23 @@ export function autoSkillPlan(c){
   }
   while(steps.length<start){
     // Set up required mechanics, then train the authored practical ranks.
-    // Any surplus stays with the player instead of chasing optional ranks.
+    // Fully authored stages can finish with remaining legal current-job ranks.
+    // Unreviewed stages must not auto-spend into unrelated skills.
     const outstanding=build.goals.filter(g=>learnedRank(draft,g.id)<g.rank);
     const ordered=outstanding.sort((a,b)=>(Number(b.setup)||0)-(Number(a.setup)||0)||
+      (Number(b.priority)||0)-(Number(a.priority)||0)||
       Math.min(1,learnedRank(draft,a.id))-Math.min(1,learnedRank(draft,b.id)));
     let choice=null;
     for(const {id} of ordered){choice=nextAction(id);if(choice)break;}
+    if(!choice&&build.fullBudget&&c.jobLevel>=promotionRequirement(c.job).jobLevel){
+      // Preserve manual investments. A player can still finish with the
+      // current job's other useful ranks if a recommended lane is already full.
+      choice=build.targets.find(id=>ownerMatches(c.job,SKILLS[id])&&legal(id))??null;
+      if(!choice&&build.ancestralFallback){
+        const available=skillCatalog(c.job).map(([id])=>id);
+        choice=[...new Set([...build.targets,...available])].find(legal)??null;
+      }
+    }
     if(!choice)break;
     const before=learnedRank(draft,choice);
     draft.skills[choice]=before+1;

@@ -44,6 +44,9 @@ export function carriedSupply(c,id) { return legacyCarriedSupply(c,id)+(c.travel
 export function carriedCount(c,effect) {
   return POTION_IDS.reduce((n,id)=>n+(!effect||SUPPLY_CATALOG[id].effect===effect?carriedSupply(c,id):0),0);
 }
+export function potionCarryRoom(c,id,perType=false) {
+  return Math.max(0,CARRY_LIMIT-(perType?carriedSupply(c,id):carriedCount(c)));
+}
 export function setCarriedSupply(c,id,count,{expanded=false}={}) {
   const old=legacyCarriedSupply(c,id), legacy=expanded||c.travelPack?.[id]?Math.min(old,count):count;
   if(id==='red_potion')c.potions=legacy;

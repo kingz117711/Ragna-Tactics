@@ -1,3 +1,6 @@
+import {setFootwearRollAdmission} from './footwear-walking.js';
+import {SKILL_RANK_SAVE_PROTOCOL,needsExpandedSkillReader} from './skill-rank-save-protocol.js';
+import {POTION_CARRY_PROTOCOL} from './potion-carry-protocol.js';
 import {installSoloMvpCards} from './mvp-reward-catalog.js';
 import {futureMvpCardFitsSlot} from './mvp-card-effects.js';
 import {soloMvpIntent,soloMvpOrder,soloMvpView} from './solo-mvp-controls.js';
@@ -10,9 +13,11 @@ import {katarHandlingPercent} from './katar-handling.js';
 import {refineFailureHint} from './refine-economy-proposal.js';
 import { baseStatCapForLevel, attributeCapForLevel } from './advanced-stat-caps.js';
 import {canEditFieldLoadout,fieldLoadoutError} from './field-loadout.js';
-import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_CATALOG,POTION_IDS,carriedCount,carriedSupply,supplyStock,supplyBuff} from './travel-supplies.js';
-import {ordersSupplyMarkup,ordersUtilityToolsMarkup} from './orders-supply-ui.js';
-import {autoSkillPlan,autoSkillEnabled,buildTrainingTargets} from './skill-training.js';
+import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_CATALOG,POTION_IDS,carriedCount,carriedSupply,potionCarryRoom,supplyStock,supplyBuff} from './travel-supplies.js';
+import {ordersSupplyMarkup,ordersUtilityToolsMarkup,restockMarkup,restockSummaryMarkup} from './orders-supply-ui.js';
+import {restockQuote} from './restock.js';
+let pendingRestock=null;
+import {setExpandedSkillTrainingAdmission,autoSkillPlan,autoSkillEnabled,buildTrainingTargets,promotionTrainingReadiness} from './skill-training.js';
 import {bagPickupLimitReason,ownedEquipmentCount,EQUIPMENT_COUNT_LIMIT,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import {rankedCardDescription} from './card-description.js';
 import {CARD_SAVE_PROTOCOL,hasProtectedCardProgress,isCardSaveMutation} from './card-save-protocol.js';
@@ -37,7 +42,7 @@ import { collectGearWorkbench, gearCopyCount, GEAR_GROUPS_PER_PAGE, GEAR_ROLLS_P
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
-import { thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
+import { completedRetreat, restockHuntDestination, thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, skillJobFilters, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
@@ -317,6 +322,7 @@ function showFirstRunGuide(step=0) {
 }
 function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) {
   clearOwnerMonitor();
+  pendingRestock=null;
   statReview = null;
   manualHotbar.cancel();
   if (hub !== 'merchant') {tradeConfirmUid = ''; autoSaleDraft=null; autoSaleReview=null; materialAutoDraft=null; materialAutoReview=null;}
@@ -349,6 +355,7 @@ function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) 
 function error(message) { const el = $('modal-error'); if (modal.open && el) el.textContent = message; else toast(message); }
 function closeModal() {
   if((leaveSaving&&modal.dataset.page==='leave')||cloudResolution?.busy||cardCommitPending)return;
+  pendingRestock=null;
   if(cloudResolution&&modal.dataset.page==='cloud-resolution'){cloudResolution=null;releaseSaving=false;}
   tradeConfirmUid = ''; resetBulkSale(); autoSaleDraft=null; autoSaleReview=null; materialAutoDraft=null; materialAutoReview=null; autoGearReview=null; statReview=null; forgeResult = null; stopForgeCue();
   if (!modal.open || modal.classList.contains('is-closing')) return;
@@ -392,15 +399,24 @@ modal.addEventListener('click',event=>{
 modal.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
 let cardSaveCapable=false, cardCommitPending=false, cardSlotEmptyConfirmed=false, cardCommitNeedsReload=false, cardStorageBlocked=false;
-const cardProfileOptions={cardSaveProtocol:CARD_SAVE_PROTOCOL,travelPackProtocol:TRAVEL_PACK_PROTOCOL};
-let soloSaveV2=false,soloControlsEnabled=false,expandedTravelPacks=false;
+const cardProfileOptions={cardSaveProtocol:CARD_SAVE_PROTOCOL,potionCarryProtocol:POTION_CARRY_PROTOCOL,skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL,travelPackProtocol:TRAVEL_PACK_PROTOCOL};
+let soloSaveV2=false,soloControlsEnabled=false,potionCarryV1=false,skillRankV1=false,expandedTravelPacks=false;
+const carryWire=()=>({
+  ...packSaveOption(),
+  ...(potionCarryV1?{potionCarryProtocol:POTION_CARRY_PROTOCOL}:{}),
+  ...(skillRankV1?{skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL}:{})
+});
+const expandedSkillTraining=()=>currentSession?.mode==='test'||(skillRankV1&&cloudReady());
+const expandedCarry=()=>potionCarryV1&&cloudReady();
+setExpandedSkillTrainingAdmission(expandedSkillTraining);
+setFootwearRollAdmission(expandedSkillTraining);
 const fieldUtilityCount=(c,id)=>expandedTravelPacks?carriedSupply(c,id):supplyStock(state.inventory,id);
 const packSaveOption=()=>expandedTravelPacks?{travelPackProtocol:TRAVEL_PACK_PROTOCOL}:{};
 const useTravelPackTransport=()=>expandedTravelPacks&&cardSaveCapable;
-const cardReadOptions=(capable,checkpoint)=>({checkpoint,cardSaveProtocol:(soloSaveV2||useTravelPackTransport())?2:capable?CARD_SAVE_PROTOCOL:undefined,...packSaveOption()});
+const cardReadOptions=(capable,checkpoint)=>({checkpoint,cardSaveProtocol:(soloSaveV2||useTravelPackTransport())?2:capable?CARD_SAVE_PROTOCOL:undefined,...carryWire()});
 function accountCardCloudOptions(keys,capable,guarded,checkpoint){
   const options=cardCloudOptions(keys,capable,guarded,checkpoint);
-  return options?{...options,...((soloSaveV2||useTravelPackTransport())?{cardSaveProtocol:2}:{}),...packSaveOption()}:options;
+  return options?{...options,...((soloSaveV2||useTravelPackTransport())?{cardSaveProtocol:2}:{}),...carryWire()}:options;
 }
 // Admission and authoritative practice rendering are gated separately from
 // the compatible save reader. Neither is advertised by the live Worker.
@@ -408,7 +424,7 @@ let soloActive=null,soloPulseBusy=false,soloNextPulse=0;
 const soloMatch=createSoloMvpSession({
   getOwner:()=>currentSession,isForeground:()=>!document.hidden,
   request:(session,kind,action,body)=>cloudSoloMvpAction(getApiBase(),session.token,kind,action,body),
-  readSave:session=>cloudGetSave(getApiBase(),session.token,session.slot,undefined,{checkpoint:true,cardSaveProtocol:2,...packSaveOption()}),
+  readSave:session=>cloudGetSave(getApiBase(),session.token,session.slot,undefined,{checkpoint:true,cardSaveProtocol:2,...carryWire()}),
 });
 const soloControlStatus=(message,seals=null)=>{
   const surface=$('solo-mvp-preview');
@@ -434,7 +450,7 @@ async function beginSoloControls(intent){
       if(!persist())throw Error('Could not prepare a cloud checkpoint.');
       await syncCloudSave(true);
       if(session!==currentSession||soloActive!==pending||cloudConflict)throw Error('Cloud checkpoint changed.');
-      const remote=await cloudGetSave(getApiBase(),session.token,1,undefined,{checkpoint:true,cardSaveProtocol:2,...packSaveOption()});
+      const remote=await cloudGetSave(getApiBase(),session.token,1,undefined,{checkpoint:true,cardSaveProtocol:2,...carryWire()});
       const saved=remote.envelope?.state;
       if(!saved||remote.checkpoint!==cloudToken||!intent.ids.every(id=>saved.characters.some(c=>c.id===id&&c.mapId===intent.mapId)))
         throw Error('The cloud did not confirm this deployed party.');
@@ -568,7 +584,8 @@ function issue(cmd, { close = false, quiet = false } = {}) {
     if(intent){void beginSoloControls(intent);return true;}
   }
   const message = command(state, { individual:ids.length === 1, ...cmd, ids,
-    ...((expandedTravelPacks&&['supply-transfer','supply-use','potion-buy'].includes(cmd.type))?{travelPackProtocol:TRAVEL_PACK_PROTOCOL}:{}) });
+    ...(expandedCarry()?{potionCarryProtocol:POTION_CARRY_PROTOCOL}:{}),
+    ...((expandedTravelPacks&&['supply-transfer','supply-use','potion-buy','supply-restock'].includes(cmd.type))?packSaveOption():{}) });
   if (message) { error(message); return false; }
   if (before !== null && before !== savedProgressKey(state)) noteCloudProgress(true);
   // Accepted movement/hunt orders pulse at their actual world destination —
@@ -576,7 +593,7 @@ function issue(cmd, { close = false, quiet = false } = {}) {
   if (cmd.point && ['move', 'rally', 'mvp-move'].includes(cmd.type)) renderer.pulseOrder(cmd.mapId || renderer.mapId, cmd.point, cmd.type==='mvp-move'?'move':cmd.type);
   if (close) closeModal();
   if (/^(gear-|refine-gear)/.test(cmd.type)) invalidateGearWorkbench();
-  if (!quiet) toast({ party: 'Party formed. Deploy it as one group from the Party section.', 'party-join': 'Adventurers joined the party.', disband: 'Party disbanded.', 'potion-buy': 'Red Potions bought.', split: 'Selected adventurers are now independent.', resume: 'Farming assignments resumed.', hold: 'Holding position. Nearby enemies will be engaged.', retreat: 'Returning to camp — casting for 3 seconds. Move to cancel.', recover: 'Rested and ready for the next expedition.', promote: 'Job advancement complete. Your adventurer is ready for a new path.', recruit: 'A new Novice joined your roster.' }[cmd.type] || 'Orders received.');
+  if (!quiet) toast({ party: 'Party formed. Deploy it as one group from the Party section.', 'party-join': 'Adventurers joined the party.', disband: 'Party disbanded.', 'potion-buy': 'Red Potions bought.', split: 'Selected adventurers are now independent.', resume: 'Farming assignments resumed.', hold: 'Holding position. Nearby enemies will be engaged.', retreat: 'Returning to camp. Move to cancel.', recover: 'Rested and ready for the next expedition.', promote: 'Job advancement complete. Your adventurer is ready for a new path.', recruit: 'A new Novice joined your roster.' }[cmd.type] || 'Orders received.');
   if(cmd.type==='wardrobe-hair')tavern?.refreshRoster();
   persist(); renderUI(); renderWorkspace();
   if(soloControlsEnabled&&cmd.type==='deploy'&&cloudReady()&&isProtectedCardSave(currentKeys)){
@@ -739,12 +756,12 @@ function cloudCheckpointIsCurrent() {
 // An explicit flush waits for an older upload and can then send the latest local
 // checkpoint. An old response must not clear the warning for newer progress.
 async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
-  if (!cloudReady() || (saveError&&!verifiedMemorySnapshot)) return false;
+  if (!cloudReady() || (!skillRankV1&&needsExpandedSkillReader(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
   while (cloudSyncing) {
     if (!force) return false;
     await cloudSyncing;
   }
-  if (!cloudReady() || (saveError&&!verifiedMemorySnapshot)) return false;
+  if (!cloudReady() || (!skillRankV1&&needsExpandedSkillReader(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
   if (cloudCheckpointRevision === checkpointRevision) return cloudCheckpointIsCurrent();
   const sentRevision = checkpointRevision, sentProgress = checkpointProgress;
   const session = currentSession, keys = currentKeys;
@@ -2120,7 +2137,7 @@ function travelSupplies(c) {
       <div class="provision-actions">${canPack?`<label><span class="sr-only">Quantity for ${product.name}</span><input data-provision-qty type="number" inputmode="numeric" min="1" max="${Math.max(limit,held)}" value="1" ${ready?'':'disabled'}></label>
       <button type="button" data-provision-transfer="take" data-provision-item="${id}" ${ready&&room>0&&stock?'':'disabled'}>Pack</button>
       <button type="button" data-provision-transfer="return" data-provision-item="${id}" ${ready&&held?'':'disabled'}>Return</button>`:''}
-      ${recovery?'':`<button type="button" data-provision-use="${id}" ${active&&fieldUtilityCount(c,id)&&!buff?'':'disabled'}>${buff===product?'Active':'Use'}</button>`}</div></article>`;
+      ${recovery?`<button type="button" data-open-restock="${id}">Restock</button>`:`<button type="button" data-provision-use="${id}" ${active&&fieldUtilityCount(c,id)&&!buff?'':'disabled'}>${buff===product?'Active':'Use'}</button>`}</div></article>`;
   };
   const entries=Object.entries(SUPPLY_CATALOG);
   return `<section class="shop-band"><h3>${esc(c.name)}${expandedTravelPacks?' · Travel supplies':` · ${carriedCount(c)} / ${CARRY_LIMIT} carried`}</h3>
@@ -2332,9 +2349,9 @@ function setWorkspace(open) {
   }
 }
 function workshopStats(before, after) {
-  const parts = [['atk','ATK'],['matk','MATK'],['skillBonus','Skill Power'],['def','DEF'],['mdef','MDEF'],['aspd','ASPD'],['hitScore','HIT'],['fleeScore','FLEE'],['hp','HP'],['sp','SP'],['range','Range']].map(([id,label])=>{
+  const parts = [['atk','ATK'],['matk','MATK'],['skillBonus','Skill Power'],['def','DEF'],['mdef','MDEF'],['aspd','ASPD'],['hitScore','HIT'],['fleeScore','FLEE'],['hp','HP'],['sp','SP'],['range','Range'],['footwearWalkPct','Footwear walk speed']].map(([id,label])=>{
     const delta = Math.round(((after[id] || 0) - (before[id] || 0))*100)/100;
-    return delta ? `<span class="${delta > 0 ? 'gain' : 'loss'}">${label} ${delta > 0 ? '+' : ''}${delta}</span>` : '';
+    return delta ? `<span class="${delta > 0 ? 'gain' : 'loss'}">${label} ${delta > 0 ? '+' : ''}${delta}${id==='footwearWalkPct'?'%':''}</span>` : '';
   }).filter(Boolean);
   if (before.castTime !== undefined && after.castTime !== undefined) {
     const castDelta = Math.round((after.castTime - before.castTime) * 100) / 100;
@@ -2360,15 +2377,33 @@ function gearWorkbenchComparison(c, before, selected) {
   const currently=c.gear?.[target], oldItem=gearItemFor(currently);
   const gear={...c.gear,[target]:instance};
   if(target==='shield'||(target==='weapon'&&!isDaggerGear(item)))delete gear.offhand;
-  const after=stats({...c,gear});
+  const preview={...c,gear};
+  const after=stats(preview);
   const sets=gearSetLines(item);
-  const cards=(instance.cards||[]).filter(Boolean);
+  const beforeSets=activeGearSets(c), afterSets=activeGearSets(preview);
+  const gain=afterSets.filter(set=>!beforeSets.includes(set)).map(set=>set.name);
+  const loss=beforeSets.filter(set=>!afterSets.includes(set)).map(set=>set.name);
+  const setChange=[gain.length?'Activate: '+gain.join(', '):'',loss.length?'Lose: '+loss.join(', '):''].filter(Boolean).join(' · ');
+  const detail=(label,base,copy)=>{
+    if(!base||!copy)return `<div><strong>${label}</strong><p>Empty slot</p></div>`;
+    const baseStats=[['atk','ATK'],['matk','MATK'],['def','DEF'],['mdef','MDEF'],['hp','HP'],['sp','SP'],['str','STR'],['agi','AGI'],['vit','VIT'],['int','INT'],['dex','DEX'],['luk','LUK']]
+      .filter(([key])=>base[key]).map(([key,name])=>name+' '+base[key]).concat(base.slot==='footwear'&&base.walkSpeedPct?['Walk speed +'+base.walkSpeedPct+'%']:[]).join(' · ');
+    const sockets=(copy.cards||[]).flatMap((id,i)=>id?[cardSocketLabel(id,copy.cardStars?.[i]||0)]:[]);
+    return `<div><strong>${label}</strong><dl>
+      <dt>Base stats</dt><dd>${esc(baseStats||'None listed')}${base.equipLevel?' · Requires Base Lv. '+base.equipLevel:''}</dd>
+      <dt>Random bonuses</dt><dd>${esc(gearAffixText(copy)||'None')}</dd>
+      <dt>Refinement</dt><dd>${copy.refine?'+'+copy.refine:'None'}</dd>
+      <dt>Cards</dt><dd>${esc(sockets.join(' · ')||(base.slots?'None slotted':'No slots'))}</dd>
+    </dl></div>`;
+  };
   return `<section class="gear-workbench-compare" aria-label="Compare selected equipment">
     <div class="gear-compare-head"><span class="eyebrow">Compare · ${esc(gearSlotLabel(target))}</span>
     <button class="primary" type="button" data-workspace-equip="${esc(instance.uid)}" data-equip-slot="${esc(target)}" ${!canEditFieldLoadout(c)?'disabled':''}>${!canEditFieldLoadout(c)?'Revive to equip':'Equip selected'}</button></div>
     <div class="gear-compare-pair"><div><small>Equipped</small><strong>${esc(cleanGearName(oldItem,currently))}</strong></div><div><small>Selected</small><strong>${esc(cleanGearName(item,instance))}</strong></div></div>
     <div class="gear-delta">${workshopStats(before,after)}</div>
-    <small class="gear-workbench-muted">${cards.length} of ${item.slots||0} card slots used${cards.length?' · '+cards.map(id=>esc(CARDS[id]?.name||id)).join(', '):''}</small>${sets?`<details class="gear-compare-sets"><summary>Selected item set details</summary>${sets}</details>`:''}
+    ${setChange?`<p class="gear-workbench-muted">Set bonuses · ${esc(setChange)}</p>`:''}
+    <details class="gear-compare-sets"><summary>Compare item details</summary><div class="gear-compare-pair gear-compare-breakdown">${detail('Equipped',oldItem,currently)}${detail('Selected',item,instance)}</div></details>
+    ${sets?`<details class="gear-compare-sets"><summary>Selected item set details</summary>${sets}</details>`:''}
   </section>`;
 }
 function gearWorkbenchMarkup(c,before,view) {
@@ -2584,6 +2619,7 @@ function workspaceStats(c) {
     ['HIT / FLEE', `${after.hitScore} / ${after.fleeScore}+${after.perfectDodge}`],
     ['CRIT', `${Math.round(after.crit * 100)}%`],
     ['ASPD', `${after.aspd} / ${after.maxAspd}`],
+    ...(after.footwearWalkPct?[['Footwear walk speed', `+${after.footwearWalkPct}%`]]:[]),
     ['Cast Time', castInfo.badge],
   ];
   return `<div class="workspace-section">
@@ -2641,12 +2677,22 @@ function branchPreviewChain(jobId) {
   }).join(' · ');
 }
 
+function promotionTrainingHint(c){
+  const readiness=promotionTrainingReadiness(c);
+  if(readiness.status==='needs-training')
+    return `Spend your ${readiness.points} remaining skill ${readiness.points===1?'point':'points'} in Skills before advancing.`;
+  if(readiness.status==='capacity')
+    return `This save cannot currently train enough ranks to use all your remaining skill points. This shortage does not block promotion.`;
+  return '';
+}
+
 function workspaceJobs(c) {
   const gate = promotionRequirement(c.job);
   const choices = jobChoices(c.job);
   const busy = c.cast?.kind === 'retreat';
   const meetsLevels = c.jobLevel >= gate.jobLevel && c.level >= gate.baseLevel;
   const eligible = c.status !== 'down' && !busy && meetsLevels;
+  const trainingHint = choices.length && eligible ? promotionTrainingHint(c) : '';
   const trailArr = jobTrail(c.job);
   const trail = new Set(trailArr);
   const nextIds = new Set(choices.map(([id]) => id));
@@ -2668,6 +2714,7 @@ function workspaceJobs(c) {
     <div class="job-banner-copy">
       <div class="job-banner-top"><strong>${esc(jobLineage(c.job).join(' → '))}</strong>${statusBadge}</div>
       <small>${choices.length ? `Next promotion at Job Lv. ${gate.jobLevel}${gate.baseLevel > 1 ? ` & Base Lv. ${gate.baseLevel}` : ''}. Equipment & compatible skills carry over.` : 'This adventurer has mastered the pinnacle of their job lineage.'}</small>
+      ${trainingHint ? `<small>${esc(trainingHint)}</small>` : ''}
       ${choices.length ? `<div class="progress job-gate-bar"><i style="width:${jobPct}%"></i></div>` : ''}
     </div>
   </div>`;
@@ -2805,10 +2852,12 @@ function renderFieldConsole(c) {
 function showOrdersSupplies(c) {
   if (!c || !c.mapId || c.mapId !== renderer.mapId || c.hp <= 0 || c.status === 'down') return;
   const t = effectiveTactics(c);
+  const hpItem=c.potionPriority?.hp??'red_potion', spItem=c.potionPriority?.sp??'blue_potion';
   showModal('Field Supplies', ordersSupplyMarkup({
-    hp: { threshold: t.potionAt, count: carriedCount(c,'hp'), note: 'Carried HP Potions', priority:c.potionPriority?.hp },
-    sp: { threshold: t.spPotionAt, count: carriedCount(c,'sp'), note: 'Carried SP Potions', priority:c.potionPriority?.sp },
+    hp: { threshold: t.potionAt, count: carriedCount(c,'hp'), note: 'Carried HP Potions', priority:c.potionPriority?.hp, restockItem:hpItem, restockHeld:carriedSupply(c,hpItem) },
+    sp: { threshold: t.spPotionAt, count: carriedCount(c,'sp'), note: 'Carried SP Potions', priority:c.potionPriority?.sp, restockItem:spItem, restockHeld:carriedSupply(c,spItem) },
     tools: ordersUtilityToolsMarkup(),
+    restock: !soloActive,
   }) + modalError, c.name + ' · FIELD ORDERS');
   modal.dataset.page='orders-supplies';
   const utility = modal.querySelector('[data-orders-utility]');
@@ -2841,6 +2890,65 @@ function showOrdersSupplies(c) {
   });
   modal.querySelector('#orders-hp-threshold')?.focus({preventScroll:true});
 }
+function showPotionRestock(c,item='blue_potion',target=20,message='') {
+  if(!c || c.hp<=0 || c.status==='down' || soloActive)return;
+  let quote=restockQuote(state.inventory,c,item,target,expandedCarry(),expandedTravelPacks);
+  if(!quote)return;
+  const resumeMap=restockHuntDestination(c);
+  showModal('Restock potions',restockMarkup({item,target,quote,inField:!!c.mapId,message,resumeMap:MAPS[resumeMap]?.name})+modalError,c.name+' · SUPPLIES');
+  modal.dataset.page='potion-restock';
+  const form=modal.querySelector('#potion-restock-form');
+  form.querySelector('[data-resume-restock-hunt]')?.addEventListener('click',()=>{
+    if(issue({type:'restock-resume',ids:[c.id]},{quiet:true,close:true}))toast('Hunt resumed.');
+  });
+  form.addEventListener('input',()=>{
+    quote=restockQuote(state.inventory,c,form.elements.potion.value,Number(form.elements.target.value),expandedCarry(),expandedTravelPacks);
+    const summary=form.querySelector('[data-restock-summary]');
+    if(quote)summary.innerHTML=restockSummaryMarkup(quote);
+    else summary.textContent='Enter a carry target between 1 and '+(expandedTravelPacks?supplyCarryLimit(form.elements.potion.value):CARRY_LIMIT)+'.';
+    form.querySelector('button[type="submit"]').disabled=!quote||!quote.affordable||quote.final===quote.held;
+    error('');
+  });
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    if(soloActive||!quote||!form.reportValidity())return;
+    const current=state.characters.find(unit=>unit.id===c.id);
+    const chosen=form.elements.potion.value, amount=Number(form.elements.target.value);
+    const fresh=restockQuote(state.inventory,current,chosen,amount,expandedCarry(),expandedTravelPacks);
+    if(!fresh||!current||current.hp<=0||current.status==='down')return;
+    if(fresh.key!==quote.key||!fresh.affordable){
+      showPotionRestock(current,chosen,amount,'Supplies changed. Review the updated quote.');return;
+    }
+    if(!current.mapId){
+      if(issue({type:'supply-restock',ids:[current.id],item:chosen,target:amount,expected:fresh.key},{quiet:true})){
+        showPotionRestock(current,chosen,amount,'Restocked.');
+      }return;
+    }
+    if(current.cast?.kind==='retreat')return error('Already returning to camp. Restock when you arrive.');
+    if(!issue({type:'restock-return',ids:[current.id],mapId:current.mapId},{quiet:true}))return;
+    if(current.cast?.kind!=='retreat')return;
+    pendingRestock={id:current.id,item:chosen,target:amount,expected:fresh.key,cast:current.cast};
+    $('modal-body').innerHTML=restockMarkup({item:chosen,target:amount,quote:fresh,inField:true,waiting:true,
+      message:'No Zeny is spent until you reach camp.'})+modalError;
+  });
+}
+function syncPotionRestock(){
+  if(!pendingRestock || !modal.open || modal.dataset.page!=='potion-restock')return;
+  const p=pendingRestock,c=state.characters.find(unit=>unit.id===p.id);
+  if(!c||c.hp<=0||c.status==='down'){
+    pendingRestock=null;error('Restock cancelled. No Zeny spent.');return;
+  }
+  if(c.mapId&&c.cast===p.cast)return;
+  pendingRestock=null;
+  if(c.mapId || !completedRetreat(p.cast)){
+    showPotionRestock(c,p.item,p.target,'Return interrupted. No Zeny spent.');return;
+  }
+  if(document.hidden || settling || resumeJob || resumeRetry || !writable || releaseSaving){
+    showPotionRestock(c,p.item,p.target,'Back at camp. Review the quote to finish restocking.');return;
+  }
+  const result=issue({type:'supply-restock',ids:[c.id],item:p.item,target:p.target,expected:p.expected},{quiet:true});
+  showPotionRestock(c,p.item,p.target,result?'Restocked.':'Nothing was charged. Review the updated quote.');
+}
 function syncOrdersSupplyTools() {
   if (!modal.open || modal.dataset.page!=='orders-supplies') return;
   const node=modal.querySelector('[data-orders-utility]');
@@ -2866,7 +2974,8 @@ function advanceJob(id = [...selected][0]) {
     showCharacterModal('job', c, JOBS[c.job].name, `<div class="milestone-note">${jobLineage(c.job).join(' → ')}</div><h3>${JOBS[c.job].skill}</h3><p>${JOBS[c.job].description}</p>`, 'TRANSCENDENT JOB');
     return;
   }
-  showCharacterModal('job', c, first ? 'Choose a new beginning.' : 'Advance your calling.', `<p>${esc(c.name)} · ${JOBS[c.job].name} · Job Lv. ${c.jobLevel} / ${gate}</p><p>Reach Job Lv. ${gate}${promotionRequirement(c.job).baseLevel > 1 ? ` and Base Lv. ${promotionRequirement(c.job).baseLevel}` : ''} to advance. Keep your equipment. Your new job begins at Job Lv. 1.</p><form id="job-form"><div class="modal-grid">${choices.map(([key, job]) => `<label class="choice-card"><input type="radio" name="job" value="${key}" required><img class="job-preview" src="${sprites.portrait({ ...c, job: key })}" alt=""><span class="tiny"> ${job.role}</span><strong>${job.name}</strong><p>${job.description}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>Each adventurer chooses independently.</span><button type="submit" class="primary" ${c.jobLevel < gate || c.level < promotionRequirement(c.job).baseLevel || c.hp <= 0 || c.status === 'down' || c.cast?.kind === 'retreat' ? 'disabled' : ''}>Choose job <span>✧</span></button></div></form>`, first ? 'NOVICE → FIRST JOB' : (JOBS[c.job].parent ? 'SECOND JOB → TRANSCENDENT' : 'FIRST JOB → SECOND JOB'));
+  const trainingHint = c.jobLevel >= gate && c.level >= promotionRequirement(c.job).baseLevel ? promotionTrainingHint(c) : '';
+  showCharacterModal('job', c, first ? 'Choose a new beginning.' : 'Advance your calling.', `<p>${esc(c.name)} · ${JOBS[c.job].name} · Job Lv. ${c.jobLevel} / ${gate}</p><p>Reach Job Lv. ${gate}${promotionRequirement(c.job).baseLevel > 1 ? ` and Base Lv. ${promotionRequirement(c.job).baseLevel}` : ''} to advance. Keep your equipment. Your new job begins at Job Lv. 1.</p>${trainingHint ? `<p>${esc(trainingHint)}</p>` : ''}<form id="job-form"><div class="modal-grid">${choices.map(([key, job]) => `<label class="choice-card"><input type="radio" name="job" value="${key}" required><img class="job-preview" src="${sprites.portrait({ ...c, job: key })}" alt=""><span class="tiny"> ${job.role}</span><strong>${job.name}</strong><p>${job.description}</p></label>`).join('')}</div>${modalError}<div class="modal-footer"><span>Each adventurer chooses independently.</span><button type="submit" class="primary" ${c.jobLevel < gate || c.level < promotionRequirement(c.job).baseLevel || c.hp <= 0 || c.status === 'down' || c.cast?.kind === 'retreat' ? 'disabled' : ''}>Choose job <span>✧</span></button></div></form>`, first ? 'NOVICE → FIRST JOB' : (JOBS[c.job].parent ? 'SECOND JOB → TRANSCENDENT' : 'FIRST JOB → SECOND JOB'));
   $('job-form').onsubmit = event => { event.preventDefault(); const job = new FormData(event.currentTarget).get('job'); issue({ type: 'promote', job, ids: [c.id] }, { close: true }); };
 }
 function recruit() {
@@ -2967,10 +3076,17 @@ function gearInstanceTitle(instance) {
 function gearBaseDetails(item) {
   const fields=item.slot==='weapon'?[`ATK ${item.atk||0}`,item.matk?`MATK ${item.matk}`:'',`Weapon Lv.${item.weaponLevel}`,`Range ${item.range||1}`,`${item.slots} slot${item.slots===1?'':'s'}`]:[`DEF ${item.def||0}`,`Armor Lv.${item.armorLevel}`,`${item.slots} slot${item.slots===1?'':'s'}`];
   for(const [key,label] of [['str','STR'],['agi','AGI'],['vit','VIT'],['int','INT'],['dex','DEX'],['luk','LUK'],['mdef','MDEF'],['hp','HP'],['sp','SP']])if(item[key])fields.push(`${label} +${item[key]}`);
+  if(item.slot==='footwear'&&item.walkSpeedPct)fields.push(`Walk speed +${item.walkSpeedPct}%`);
   if(item.blindRes)fields.push(`Blind Resist ${item.blindRes}%`);
   fields.push(`Weight ${item.weight}`,(item.equipLevel||0)>80?'Combat loot · not sold at camp':`Buy ${number(item.buy)}z`);if(item.equipLevel)fields.push(`Base Lv.${item.equipLevel}+`);fields.push(item.refineable?'Refineable':'Not refineable');return fields.filter(Boolean).join(' · ');
 }
-function gearAffixText(instance) {return(instance.affixes||[]).map(a=>`${GEAR_AFFIXES[a.id]?.name} +${a.value} ${(GEAR_AFFIXES[a.id]?.stat==='skill'?'Skill Power':GEAR_AFFIXES[a.id]?.stat?.toUpperCase())}`).join(' · ');}
+function gearAffixText(instance) {
+  return (instance.affixes||[]).map(a=>{
+    const affix=GEAR_AFFIXES[a.id],stat=affix?.stat;
+    return stat==='walkSpeedPct'? `${affix.name} +${a.value}% walk speed`:
+      `${affix?.name} +${a.value} ${stat==='skill'?'Skill Power':stat?.toUpperCase()}`;
+  }).join(' · ');
+}
 function refineAction(instance,disabled=false) {
   const item=GEAR_ITEMS[instance.itemId];if(!item?.refineable||instance.refine>=20)return '<small class="gear-refine-cap">Not refineable</small>';
   const cost=refineCost(item,instance.refine),chance=refineSuccessPercent(item,instance.refine);
@@ -4174,7 +4290,7 @@ async function settle(elapsed, { activeTab = false } = {}) {
       worker.onerror = unavailable;
       worker.onmessageerror = unavailable;
       if (activeTab) responseDeadline = setTimeout(unavailable, ACTIVE_RETURN_TIMEOUT_MS);
-      worker.postMessage({ state, elapsed, mode: activeTab ? 'active-tab' : 'offline' });
+      worker.postMessage({ state, elapsed, expandedSkillTraining:expandedSkillTraining(), mode: activeTab ? 'active-tab' : 'offline' });
     });
     state = result.state;
     if(result.bagPickupLimit==='bytes'||result.report?.bagPickupLimit==='bytes')refreshBagCapacity(state);
@@ -4622,6 +4738,14 @@ document.addEventListener('click', event => {
     return;
   }
   if (event.target.closest('[data-auto-cancel]')) { closeAutoBattle({focus:true}); return; }
+  const restock=event.target.closest('[data-open-restock]');
+  if(restock){
+    const type=restock.dataset.openRestock;
+    const inOrders=modal.dataset.page==='orders-supplies';
+    const c=inOrders?state.characters.find(unit=>unit.id===modal.querySelector('[data-orders-utility]')?.dataset.owner):bagActiveCharacter();
+    const item=POTION_IDS.includes(type)?type:c?.potionPriority?.[type]??(type==='hp'?'red_potion':'blue_potion');
+    showPotionRestock(c,item);return;
+  }
   if(event.target.closest('[data-provision-travel]')) { bagStation='travel'; bag(); return; }
   const buySupply=event.target.closest('[data-provision-shop]');
   const transferSupply=event.target.closest('[data-provision-transfer]');
@@ -5273,7 +5397,7 @@ $('import-file').onchange = async event => {
     const loaded = decodeSave(await file.text());
     if(hasProtectedCardProgress(loaded.state)&&!allowCardMutation())throw new Error('This backup requires a verified card-compatible cloud save.');
     showModal('Restore this save?', `<p>This replaces your current save with ${loaded.state.characters.length} adventurers and ${number(loaded.state.inventory.zeny)} Zeny. Export your current save first to keep a copy.</p><div class="modal-footer"><button data-modal-action="export">Export current save</button><button class="primary" id="confirm-import">Restore save</button></div>`);
-    $('confirm-import').onclick = async () => { if(releaseSaving||(hasProtectedCardProgress(loaded.state)&&!allowCardMutation()))return; closeModal(); state = loaded.state; noteCloudProgress(true); selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
+    $('confirm-import').onclick = async () => { if(releaseSaving||(needsExpandedSkillReader(loaded.state)&&!expandedSkillTraining())||(hasProtectedCardProgress(loaded.state)&&!allowCardMutation()))return; closeModal(); state = loaded.state; noteCloudProgress(true); selected = new Set(state.characters.slice(0, 2).map(c => c.id)); await settle(loaded.elapsed); persist(); renderUI(); toast('Save restored.'); };
   } catch (err) { toast(err.message); }
 };
 let pointer = null, manualEnemyLock=null;
@@ -5645,6 +5769,7 @@ function frame(now) {
     accumulator -= STEP;
   }
   if (advanced) noteCloudProgress();
+  syncPotionRestock();
   // Safety save when a unit changes maps (retreat arrival, expedition,
   // farm switch): meaningful progress lands between minute ticks.
   const mapSig = state.characters.map(c => c.mapId || '-').join('|');
@@ -5880,7 +6005,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
   clearAccountChat();
   currentSession = session;
   negotiatedSaveCodec = null;
-  soloSaveV2=false;soloControlsEnabled=false;expandedTravelPacks=false;closeSoloControls();
+  soloSaveV2=false;soloControlsEnabled=false;potionCarryV1=false;skillRankV1=false;expandedTravelPacks=false;closeSoloControls();
   cloudConflictGuard=false;cloudToken=null;cloudConflict=false;cardSaveCapable=false;cardSlotEmptyConfirmed=false;cardCommitNeedsReload=false;cardStorageBlocked=false;
   cloudWriteAllowed = false;
   $('login-screen').hidden = true;
@@ -5922,6 +6047,8 @@ async function enterGame(session, {newRegistration=false} = {}) {
       soloSaveV2=cardSaveCapable&&chosen.slot===1&&player?.soloMvpSaveProtocol===2;
       soloControlsEnabled=soloSaveV2&&player?.soloMvpProtocol===1;
       expandedTravelPacks=player?.travelPackProtocol===TRAVEL_PACK_PROTOCOL&&(cardSaveCapable||getApiBase(localStorage)==='/api');
+      potionCarryV1=soloSaveV2&&player?.potionCarryProtocol===POTION_CARRY_PROTOCOL;
+      skillRankV1=potionCarryV1&&expandedTravelPacks&&player?.skillRankSaveProtocol===SKILL_RANK_SAVE_PROTOCOL;
       if(soloSaveV2)installSoloMvpCards(CARDS);
       liveWorldChat = player?.worldChat === true;
       socialCapabilities = {accountGuilds:player?.accountGuilds===true,accountSocial:player?.accountSocial===true,friendsBroadcast:player?.friendsBroadcast===true};

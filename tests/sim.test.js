@@ -168,7 +168,8 @@ test('combat blocks redeployment, but Retreat casts before recalling and leaves 
   assert.equal(command(s, { type: 'retreat', ids: ['c1'] }), null);
   assert.equal(c.mapId, 'meadow'); assert.equal(c.cast.kind, 'retreat');
   assert.match(command(s, { type: 'deploy', ids: ['c1'], mapId: 'forest' }), /cast/);
-  advance(s, 2.9); assert.equal(c.mapId, 'meadow');
+  assert.equal(c.cast.total,2);
+  advance(s, 1.9); assert.equal(c.mapId, 'meadow');
   advance(s, 0.1);
   assert.equal(c.mapId, null); assert.equal(c.status, 'camp'); assert.equal(c.order, 'farm');
   assert.deepEqual([c.x, c.y], [0, 0]);
@@ -182,6 +183,7 @@ test('automatic safety retreat also requires a cast', () => {
   c.hp = Math.round(stats(c).hp * 0.55);
   tick(s);
   assert.equal(c.mapId, 'meadow'); assert.equal(c.cast.kind, 'retreat');
+  assert.equal(c.cast.total,3,'automatic safety timing is unchanged');
   advance(s, 3);
   assert.equal(c.mapId, null);
   assert.equal(c.status, 'camp');
@@ -1197,7 +1199,7 @@ test('retreat casts can be cancelled by a move, survive damage, and do not survi
 test('a field return cast settles with the same timing online and offline', () => {
   const live=createGame(); deploy(live,'meadow',['c1']); live.maps.meadow.monsters=[];
   command(live,{type:'retreat',ids:['c1']}); advance(live,1,{effects:false});
-  const offline=structuredClone(live); advance(live,2,{effects:false}); settleOffline(offline,2);
+  const offline=structuredClone(live); advance(live,1,{effects:false}); settleOffline(offline,1);
   assert.deepEqual(offline.characters,live.characters); assert.equal(live.characters[0].mapId,null);
 });
 

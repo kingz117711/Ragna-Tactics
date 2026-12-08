@@ -230,11 +230,13 @@ export function cloudLogin(apiBase, username, password, fetchImpl) {
   return apiJson(apiBase, '/auth/login', { method: 'POST', body: { username, password }, fetchImpl });
 }
 
-export function cloudMe(apiBase, token, fetchImpl, {cardSaveProtocol,travelPackProtocol}={}) {
+export function cloudMe(apiBase, token, fetchImpl, {cardSaveProtocol,potionCarryProtocol,skillRankSaveProtocol,travelPackProtocol}={}) {
   const query=new URLSearchParams();
-  if([1,2].includes(cardSaveProtocol))query.set('cardSaveProtocol','1');
   if(travelPackProtocol===1)query.set('travelPackProtocol','1');
-  return apiJson(apiBase, '/auth/me'+(query.size?'?'+query:''), {token,fetchImpl});
+  if([1,2].includes(cardSaveProtocol))query.set('cardSaveProtocol','1');
+  if(potionCarryProtocol===1)query.set('potionCarryProtocol','1');
+  if(potionCarryProtocol===1&&skillRankSaveProtocol===1)query.set('skillRankSaveProtocol','1');
+  return apiJson(apiBase, '/auth/me'+(query.size?'?'+query:''), { token, fetchImpl });
 }
 
 export function cloudLogout(apiBase, token, fetchImpl) {
@@ -301,7 +303,8 @@ export function cloudWhisperPost(apiBase, token, username, text, fetchImpl = nul
   return apiJson(apiBase, '/social/whispers', {method:'POST', token, body:{username,text}, fetchImpl});
 }
 
-const cloudSavePath=(slot,protocol)=> ([1,2].includes(protocol)?'/save-protocol/v'+protocol+'/slots/':'/saves/')+slot;
+const cloudSavePath=(slot,protocol,rank)=> ([1,2].includes(protocol)?'/save-protocol/v'+(protocol===2&&rank?3:protocol)+'/slots/':'/saves/')+slot;
+const skillRankWire=(card,carry,rank)=>card===2&&carry===1&&rank===1;
 export function cloudSoloMvpAction(apiBase, token, kind, action, body, fetchImpl = null) {
   if(!/^[a-zA-Z]{1,32}$/.test(kind)||!['start','step','order','settle'].includes(action)) {
     throw new TypeError('Unknown solo MVP action.');
@@ -309,16 +312,20 @@ export function cloudSoloMvpAction(apiBase, token, kind, action, body, fetchImpl
   return apiJson(apiBase, '/solo-mvp/v1/'+kind+'/'+action, {method:'POST',token,body,fetchImpl});
 }
 
-export function cloudGetSave(apiBase, token, slot, fetchImpl, {checkpoint=false,cardSaveProtocol,travelPackProtocol}={}) {
+export function cloudGetSave(apiBase, token, slot, fetchImpl, {checkpoint=false,cardSaveProtocol,potionCarryProtocol,skillRankSaveProtocol,travelPackProtocol}={}) {
   const query=new URLSearchParams();
   if(checkpoint)query.set('checkpoint','1');
   if(travelPackProtocol===1)query.set('travelPackProtocol','1');
   if([1,2].includes(cardSaveProtocol))query.set('cardSaveProtocol',String(cardSaveProtocol));
-  return apiJson(apiBase, cloudSavePath(slot,cardSaveProtocol)+(query.size?'?'+query:''), { token, fetchImpl });
+  if(cardSaveProtocol===2&&potionCarryProtocol===1)query.set('potionCarryProtocol','1');
+  const rank=skillRankWire(cardSaveProtocol,potionCarryProtocol,skillRankSaveProtocol);
+  if(rank)query.set('skillRankSaveProtocol','1');
+  return apiJson(apiBase, cloudSavePath(slot,cardSaveProtocol,rank)+(query.size?'?'+query:''), { token, fetchImpl });
 }
 
-export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {codec,expectedCheckpoint,cardSaveProtocol,travelPackProtocol} = {}) {
-  const put=body=>apiJson(apiBase,cloudSavePath(slot,cardSaveProtocol),{method:'PUT',token,body:{...body,...(expectedCheckpoint===undefined?{}:{expectedCheckpoint}),...([1,2].includes(cardSaveProtocol)?{cardSaveProtocol}:{}),...(travelPackProtocol===1?{travelPackProtocol}:{})},fetchImpl});
+export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {codec,expectedCheckpoint,cardSaveProtocol,potionCarryProtocol,skillRankSaveProtocol,travelPackProtocol} = {}) {
+  const rank=skillRankWire(cardSaveProtocol,potionCarryProtocol,skillRankSaveProtocol);
+  const put=body=>apiJson(apiBase,cloudSavePath(slot,cardSaveProtocol,rank),{method:'PUT',token,body:{...body,...(expectedCheckpoint===undefined?{}:{expectedCheckpoint}),...([1,2].includes(cardSaveProtocol)?{cardSaveProtocol}:{}),...(cardSaveProtocol===2&&potionCarryProtocol===1?{potionCarryProtocol}:{}),...(rank?{skillRankSaveProtocol}:{}),...(travelPackProtocol===1?{travelPackProtocol}:{})},fetchImpl});
   if(codec===GZIP_SAVE_CODEC){
     const encoded=await encodeCloudEnvelope(envelope);
     if(encoded){
@@ -333,9 +340,10 @@ export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {c
   return put({envelope});
 }
 
-export function cloudDeleteSave(apiBase, token, slot, fetchImpl, {cardSaveProtocol,expectedCheckpoint,travelPackProtocol}={}) {
-  const body=[1,2].includes(cardSaveProtocol)?{cardSaveProtocol,expectedCheckpoint,...(travelPackProtocol===1?{travelPackProtocol}:{})}:undefined;
-  return apiJson(apiBase, cloudSavePath(slot,cardSaveProtocol), { method: 'DELETE', token, body, fetchImpl });
+export function cloudDeleteSave(apiBase, token, slot, fetchImpl, {cardSaveProtocol,expectedCheckpoint,potionCarryProtocol,skillRankSaveProtocol,travelPackProtocol}={}) {
+  const rank=skillRankWire(cardSaveProtocol,potionCarryProtocol,skillRankSaveProtocol);
+  const body=[1,2].includes(cardSaveProtocol)?{cardSaveProtocol,expectedCheckpoint,...(cardSaveProtocol===2&&potionCarryProtocol===1?{potionCarryProtocol}:{}),...(rank?{skillRankSaveProtocol}:{}),...(travelPackProtocol===1?{travelPackProtocol}:{})}:undefined;
+  return apiJson(apiBase, cloudSavePath(slot,cardSaveProtocol,rank), { method: 'DELETE', token, body, fetchImpl });
 }
 
 // Probe whether a Worker is actually deployed at apiBase.

@@ -50,6 +50,8 @@ test('Solar kick opens one explosion and Stellar replaces Solar',()=>{
 test('Stellar follows its own marked enemy with a basic-attack proc',()=>{
   const {s,c,mobs,cast,land}=fight('starEmperor',solar);
   const m=mobs[3];m.x=1;
+  // Keep the marked target alive through both proc windows at current endgame damage.
+  m.hp=m.maxHp=1_000_000_000;
   assert.equal(cast('se_stellar_stance'),null);land();
   assert.equal(cast('se_flash_kick',{targetId:m.id}),null);land();
   assert.equal(m.statuses.stellarMark.sourceId,c.id);
@@ -117,4 +119,44 @@ test('Each expanded job now has distinct selectable default rotations',()=>{
     const builds=classBuilds(job);
     assert.ok(builds.length>=2,job);
   }
+});
+
+test('Lunar Stance replaces Solar, adds soft defense, and opens one Full Moon Kick',()=>{
+ const {c,mobs,cast,land}=fight('starEmperor',{...solar,se_lunar_stance:5,se_new_moon_kick:7,se_full_moon_kick:7});
+ const def=stats(c).def;
+ assert.equal(cast('se_solar_stance'),null);land();
+ assert.match(cast('se_new_moon_kick'),/lunar stance/);
+ assert.equal(cast('se_lunar_stance'),null);land();
+ assert.ok(stats(c).def>def);
+ assert.equal(renewalState(c).stance.name,'lunar');
+ assert.match(cast('se_full_moon_kick'),/New Moon Kick/);
+ mobs[1].isElite=true;
+ assert.equal(cast('se_new_moon_kick'),null);land();
+ assert.equal(cast('se_full_moon_kick'),null);land();
+ assert.ok(mobs[0].statuses?.blind?.remaining>0);
+ assert.equal(mobs[1].statuses?.blind,undefined);
+ assert.equal(renewalState(c).trigger,null);
+ assert.equal(cast('se_stellar_stance'),null);land();
+ assert.equal(stats(c).def,def);
+});
+
+test('Star Emperor auto-buffs follow the first slotted stance without cycling',()=>{
+ const {s,c,cast,land}=fight('starEmperor',{...solar,se_lunar_stance:5});
+ assert.equal(cast('se_solar_stance'),null);land();
+ assert.equal(renewalState(c).stance.name,'solar');
+ c.autoBuffs=['se_lunar_stance','se_stellar_stance'];c.autoBuffEnabled=true;
+ for(let n=0;n<40;n++)tick(s,STEP);
+ assert.equal(renewalState(c).stance.name,'lunar');
+ assert.equal(c.skillTimers.se_stellar_stance,undefined);
+});
+
+test('Star Emperor manual stance overrides the same configured slot until changed',()=>{
+ const {s,c,cast,land}=fight('starEmperor',{...solar,se_lunar_stance:5});
+ c.autoBuffs=['se_solar_stance'];c.autoBuffEnabled=true;
+ assert.equal(cast('se_lunar_stance'),null);land();
+ for(let n=0;n<20;n++)tick(s,STEP);
+ assert.equal(renewalState(c).stance.name,'lunar');
+ c.autoBuffs=['se_stellar_stance'];
+ for(let n=0;n<20;n++)tick(s,STEP);
+ assert.equal(renewalState(c).stance.name,'stellar');
 });
