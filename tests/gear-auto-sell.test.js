@@ -80,26 +80,29 @@ test('real regular kill auto-sells the seeded common drop, but the same elite so
     Object.assign(c,{x:m.x,y:m.y,cooldown:0,skillTimers:{},attackFlash:0,hp:stats(c).hp,sp:stats(c).sp});
     Object.assign(m,{isElite:elite,hp:1,rewarded:false,respawn:0,timer:60});
     assert.equal(command(state,{type:'focus',ids:[c.id],targetId:m.id}),null);
-    state.seed=seed;assert.equal(command(state,{type:'skill',ids:[c.id]}),null);
-    assert.equal(m.rewarded,true);
+    state.seed=Math.imul(seed,2654435761)>>>0;
+    const result=command(state,{type:'skill',ids:[c.id]});
+    if(!m.rewarded){assert.match(result||'',/Skill needs SP/);return false;}
+    assert.equal(result,null);
+    return true;
   };
   const make=()=>{const s=structuredClone(initial);assert.equal(command(s,{type:'gear-auto-sell',rule:rule(allowed)}),null);return s;};
   let match;const probe=make();
-  for(let seed=1;seed<=500;seed++){
-    const off=structuredClone(initial);defeat(off,seed,false);
+  for(let seed=1;seed<=4000;seed++){
+    const off=structuredClone(initial);if(!defeat(off,seed,false))continue;
     const item=off.inventory.gearItems.find(i=>quoteAutoSaleDrop(probe,i,sellPrice));
     if(item){match={seed,off,item};break;}
   }
   assert.ok(match,'seeded common low-affix kill exists');
   const {seed,off,item}=match,on=make();
-  defeat(on,seed,false);
+  assert.ok(defeat(on,seed,false));
   assert.ok(!on.inventory.gearItems.some(i=>i.uid===item.uid));
   assert.equal(on.inventory.zeny-off.inventory.zeny,sellPrice(item.itemId));
   assert.equal(on.seed,off.seed);assert.equal(on.nextId,off.nextId);
   assert.deepEqual(on.collection,off.collection);
   assert.match(on.journal.map(j=>j.message).join(' '),/Auto-sold/);
   const elite=make(),eliteOff=structuredClone(initial);
-  defeat(elite,seed,true);defeat(eliteOff,seed,true);
+  assert.ok(defeat(elite,seed,true));assert.ok(defeat(eliteOff,seed,true));
   assert.deepEqual(elite.inventory.gearItems,eliteOff.inventory.gearItems);
   assert.equal(elite.inventory.zeny,eliteOff.inventory.zeny);
 });

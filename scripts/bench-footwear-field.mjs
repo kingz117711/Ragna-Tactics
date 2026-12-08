@@ -1,3 +1,5 @@
+import {fieldEnchantLedger,setFieldEnchantAdmission,setPlainEnchantDropsAdmission} from '../src/field-enchant-dust.js';
+import {BALANCED_ENCHANT_DUST_COST,FIELD_ENCHANT_YIELD} from '../src/gear-enchant-rules.js';
 // Exercise real movement, deployment, and ordinary fights. Compare the same
 // item with/without Fleet so DEF, DEX, ASPD and all other gear are identical.
 import assert from 'node:assert/strict';
@@ -7,9 +9,12 @@ import {onFloor,planManualRoute} from '../src/dungeon-navigation.js';
 import {setCarriedSupply,carriedSupply,POTION_IDS,SUPPLY_CATALOG} from '../src/travel-supplies.js';
 import {cardForMonster,encounterCardRate,FIELD_CARD_RARITY} from '../src/field-card-expansion.js';
 
-const SECONDS=Math.max(10,Math.min(3600,Number(process.env.RT_COMBAT_SECONDS)||45));
+const compareDust=process.env.RT_COMPARE_ROUTES==='dust';
+const dustOfflineOnly=compareDust&&process.env.RT_DUST_OFFLINE_ONLY==='1';
+const SECONDS=Math.max(10,Math.min(compareDust?14400:3600,Number(process.env.RT_COMBAT_SECONDS)||45));
+if(compareDust){setFieldEnchantAdmission(true);setPlainEnchantDropsAdmission(true);}
 const longRun=process.env.RT_COMPARE_ROUTES==='supplies';
-const carryPerType=longRun?100:40;
+const carryPerType=compareDust?500:longRun?100:40;
 const supplyKit=process.env.RT_SUPPLY_KIT??'standard';
 assert.ok(supplyKit==='standard'||(longRun&&supplyKit==='strong'),'Apply the strong kit only in the supply comparison');
 const stockedPotions=supplyKit==='strong'?['white_potion','concentrated_sp']:['red_potion','blue_potion'];
@@ -18,8 +23,11 @@ const compareHealing=process.env.RT_COMPARE_HEALING==='1';
 const compareGx=process.env.RT_COMPARE_GX==='1';
 const routeMode=process.env.RT_COMPARE_ROUTES;
 const compareCards=routeMode==='cards';
-const compareRoutes=routeMode==='1'||routeMode==='refine'||compareCards||longRun;
-const routeCases=longRun?[[50,0,'geffen-dungeon',0],[125,115,'thanatos-gallery',0]]:routeMode==='refine'?[[108,90,'magma-dungeon',0],[108,90,'magma-2f',0]]:compareCards?[[98,90,'glast-heim',0],[112,90,'thor-volcano',0],[140,140,'biolabs-arcane',0]]:[[50,0,'pyramid-crypt',0],[50,0,'sphinx-hall',0],[50,0,'geffen-dungeon',0],
+const compareRoutes=compareDust||routeMode==='1'||routeMode==='refine'||compareCards||longRun;
+const dustCases=(process.env.RT_DUST_OVERLEVEL==='1'?[[145,140,'meadow',0]]:
+ [[25,0,'meadow',0],[55,0,'geffen-dungeon',0],[108,90,'magma-2f',0],[145,140,'biolabs-vanguard',0]])
+ .filter(c=>!process.env.RT_DUST_MAP||process.env.RT_DUST_MAP.split(',').includes(c[2]));
+const routeCases=compareDust?dustCases:longRun?[[50,0,'geffen-dungeon',0],[125,115,'thanatos-gallery',0]]:routeMode==='refine'?[[108,90,'magma-dungeon',0],[108,90,'magma-2f',0]]:compareCards?[[98,90,'glast-heim',0],[112,90,'thor-volcano',0],[140,140,'biolabs-arcane',0]]:[[50,0,'pyramid-crypt',0],[50,0,'sphinx-hall',0],[50,0,'geffen-dungeon',0],
  [125,115,'rachel-inner',0],[125,115,'thanatos-gallery',0],[125,115,'biolabs-1f',0]];
 const refineMaterials=['phracon','emveretarcon','elunium','oridecon','bradium','carnium'];
 const sumRecord=obj=>Object.values(obj||{}).reduce((a,b)=>a+b,0);
@@ -70,7 +78,7 @@ function run([level,tier,mapId,roll],seed,count,fleet,healing=true,gxMode=null,o
   c.attributes=autoAllocationPlan(c);
   c.hp=stats(c).hp;c.sp=stats(c).sp;
   c.tactics={...c.tactics,autoSkill:true,retreatAt:0,potionAt:.50,spPotionAt:.33};
-  for(const id of stockedPotions)setCarriedSupply(c,id,carryPerType);
+  for(const id of stockedPotions)setCarriedSupply(c,id,carryPerType,{expanded:compareDust});
  }
  const ids=roster.map(c=>c.id),lead=roster[0];
  if(count>1)assert.equal(command(s,{type:'party',ids}),null);
@@ -99,7 +107,16 @@ function run([level,tier,mapId,roll],seed,count,fleet,healing=true,gxMode=null,o
  const expStart=roster.map(baseProgress),materialStart=sumRecord(s.inventory.materials),cardStart=sumRecord(s.inventory.cards),gold=s.inventory.zeny,gearStart=s.inventory.gearItems.length;
  const ore=()=>Object.fromEntries(refineMaterials.map(k=>[k,(s.inventory.items[k]||0)+(s.inventory.materials[k[0].toUpperCase()+k.slice(1)]||0)]));
  const oreStart=ore();
- const routeRewards=()=>({expPerCharacter:roster.map((c,i)=>baseProgress(c)-expStart[i]),
+ const dust=()=>{
+   const kills=fieldEnchantLedger(s).earned;
+   const expected=Object.entries(kills).reduce((total,[rank,n])=>{
+     const [rate,yieldPerDrop]=FIELD_ENCHANT_YIELD[rank];return total+n*rate*yieldPerDrop;
+   },0);
+   const perHour=3600/SECONDS*expected;
+   return {killsByRank:kills,expectedDust:+expected.toFixed(2),expectedDustPerHour:+perHour.toFixed(2),
+     forecastMinutesPerRoll:perHour>0?+(60*BALANCED_ENCHANT_DUST_COST/perHour).toFixed(1):null};
+ };
+ const routeRewards=()=>({...(compareDust?dust():{}),expPerCharacter:roster.map((c,i)=>baseProgress(c)-expStart[i]),
    materials:sumRecord(s.inventory.materials)-materialStart,cards:sumRecord(s.inventory.cards)-cardStart,
    rawZeny:s.inventory.zeny-gold,equipment:s.inventory.gearItems.length-gearStart,
    ore:Object.fromEntries(Object.entries(ore()).map(([k,v])=>[k,v-oreStart[k]]))});
@@ -135,7 +152,7 @@ function run([level,tier,mapId,roll],seed,count,fleet,healing=true,gxMode=null,o
     alreadyRewarded=rewarded;
    }
    if(firstKill===null&&(s.milestones.enemiesDefeated||0)>killStart)firstKill=+((step+1)*STEP).toFixed(1);
-   for(const c of roster){
+   if(!compareDust)for(const c of roster){
     const currentStats=stats(c);
     lowestHp=Math.min(lowestHp,c.hp/currentStats.hp);
     lowestSp=Math.min(lowestSp,c.sp/currentStats.sp);
@@ -155,12 +172,12 @@ function run([level,tier,mapId,roll],seed,count,fleet,healing=true,gxMode=null,o
      meanDrops:n.normal*encounterCardRate({cardId})+n.elite*encounterCardRate({cardId,isElite:true})}]))}:{}),...(longRun?{firstEmpty}:{}),lowestHpPct:Math.round(lowestHp*100),lowestSpPct:Math.round(lowestSp*100)};
 }
 const samples=[];
-for(const row of compareRoutes?routeCases:compareGx?cases.filter(c=>c[0]===150):cases)for(const count of compareHealing?[5]:[1,5])for(const seed of [31,107])
+for(const row of compareRoutes?routeCases:compareGx?cases.filter(c=>c[0]===150):cases)for(const count of compareDust&&process.env.RT_DUST_COUNT?[Number(process.env.RT_DUST_COUNT)]:compareHealing?[5]:[1,5])for(const seed of (compareDust&&process.env.RT_DUST_SEED?[Number(process.env.RT_DUST_SEED)]:[31,107]))
  for(const fleet of early||compareHealing||compareGx||compareRoutes?[false]:[false,true])for(const healing of compareHealing?[true,false]:[true])
-  for(const gxMode of compareGx?['katar','daggers']:[null])for(const offline of compareRoutes&&!compareCards?[false,true]:[false])
+  for(const gxMode of compareGx?['katar','daggers']:[null])for(const offline of dustOfflineOnly?[true]:compareRoutes&&!compareCards?[false,true]:[false])
    {const sample=run(row,seed,count,fleet,healing,gxMode,offline);samples.push(sample);if(process.env.RT_COMBAT_LOG==='1')console.error(JSON.stringify(sample));}
-if(compareRoutes&&!compareCards){
- const fields=['kills','potionsUsed','potionsUsedByType','expPerCharacter','materials','cards','rawZeny','equipment','ore'];
+if(compareRoutes&&!compareCards&&!dustOfflineOnly){
+ const fields=[...(compareDust?['killsByRank','expectedDust']:[]),'kills','potionsUsed','potionsUsedByType','expPerCharacter','materials','cards','rawZeny','equipment','ore'];
  for(let i=0;i<samples.length;i+=2){
   const [active,away]=samples.slice(i,i+2);
   assert.deepEqual([active.mapId,active.count,active.seed],[away.mapId,away.count,away.seed]);

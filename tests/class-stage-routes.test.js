@@ -145,3 +145,34 @@ test('Lord Knight routes spend their stage budget on the right weapon specializa
   assert.equal(skillPointsFor(c),0);
  }
 });
+
+test('Dancer uses different default field bars for party support and whip attacks',()=>{
+  const recipes=new Map();
+  for(const id of ['dancer-wanderer','dancer-whip']){
+    const {s,c}=atStage('dancer');
+    c.jobLevel=JOBS.dancer.jobLevelCap;c.buildId=id;
+    const plan=autoSkillPlan(c);
+    assert.equal(command(s,{type:'skill-auto-apply',ids:[c.id],expected:plan.key}),null);
+    assert.equal(skillPointsFor(c),0);
+    const row=classBuilds(c.job).find(build=>build.id===id);
+    recipes.set(id,learnedBuildPreset(c,row));
+  }
+  assert.ok(recipes.get('dancer-wanderer').buffs.includes('focus_deadly'));
+  assert.ok(!recipes.get('dancer-wanderer').active.includes('slinging_arrow'));
+  assert.ok(recipes.get('dancer-whip').active.includes('slinging_arrow'));
+  assert.ok(!recipes.get('dancer-whip').buffs.includes('focus_deadly'));
+});
+
+test('Wizard Elemental Storm retains its three storms and slots the trained Jupitel fallback last',()=>{
+  const {s,c}=atStage('wizard');
+  c.buildId='wizard-storm';c.jobLevel=JOBS.wizard.jobLevelCap;
+  const plan=autoSkillPlan(c);
+  assert.equal(command(s,{type:'skill-auto-apply',ids:[c.id],expected:plan.key}),null);
+  assert.equal(skillPointsFor(c),0);
+  const storm=classBuilds(c.job).find(build=>build.id==='wizard-storm');
+  const control=classBuilds(c.job).find(build=>build.id==='wizard-control');
+  assert.deepEqual(learnedBuildPreset(c,storm).active,[
+    'storm_gust','lord_of_vermilion','meteor_storm','jupitel_thunder'
+  ]);
+  assert.equal(learnedBuildPreset(c,control).active[0],'jupitel_thunder');
+});

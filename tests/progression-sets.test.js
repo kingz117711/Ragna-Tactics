@@ -150,13 +150,15 @@ test('Fangstrike alone increases basic critical damage without granting crit cha
 });
 
 
-test('all nine matching-tier accessory pairs are loot-only, legal and recognized in either slot',()=>{
+test('all fifteen matching-tier accessory pairs are loot-only, legal and recognized in either slot',()=>{
   const expected=new Map([
     ['quickstep', i=>({speed:[4,6,8][i]})],
     ['keenstrike', i=>({crit:[4,6,8][i],skillCritPct:[4,6,8][i],critDamagePct:[8,12,18][i]})],
     ['spellburst', i=>({magicDamagePct:[6,9,13][i]})],
+    ['ironward', i=>({hpPct:[3,5,7][i],defPct:[3,4,5][i]})],
+    ['mercywell', i=>({healPct:[4,6,8][i],spRegen:[2,3,4][i]})],
   ]);
-  assert.equal(PROGRESSION_ACCESSORY_SETS.length,9);
+  assert.equal(PROGRESSION_ACCESSORY_SETS.length,15);
   for(const [i,level] of [90,115,140].entries())for(const [family,bonus] of expected){
     const set=PROGRESSION_ACCESSORY_SETS.find(s=>s.id===`progression_${level}_${family}`);
     assert.deepEqual(set.bonus,bonus(i));

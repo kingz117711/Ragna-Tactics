@@ -1317,3 +1317,30 @@ test('Both advanced ninja lines can aim Shadow Snare and only ordinary mobs are 
   assert.ok(!elite.statuses?.slow,job);
  }
 });
+
+test('Dancer Focus Deadly boosts nearby basic crit chance, never ATK or skill crit',()=>{
+  const {c,ally,cast,finish,advance}=setup('dancer',{focus_deadly:10},{party:true});
+  ally.x=c.x+.25;ally.y=c.y;
+  const prior=stats(ally);
+  assert.equal(cast('focus_deadly'),null);
+  finish();
+  const boosted=stats(ally);
+  assert.ok(Math.abs(boosted.crit-prior.crit-.114)<1e-10);
+  assert.equal(boosted.atk,prior.atk);
+  assert.equal(boosted.matk,prior.matk);
+  assert.equal(boosted.skillCritChance,prior.skillCritChance);
+  assert.equal(boosted.criticalHitMultiplier,prior.criticalHitMultiplier);
+  assert.equal(ally.buffAtk,0);
+  advance(12.2);
+  assert.equal(stats(ally).crit,prior.crit);
+});
+
+test('a weaker Focus Deadly never overwrites the stronger song',()=>{
+  const {c,ally,cast,finish}=setup('dancer',{focus_deadly:1},{party:true});
+  ally.x=c.x+.25;ally.y=c.y;
+  setSupportTimed(ally,'focus_deadly',{remaining:20,bonus:.114});
+  assert.equal(cast('focus_deadly'),null);
+  finish();
+  assert.equal(supportTimed(ally,'focus_deadly').bonus,.114);
+  assert.equal(supportTimed(c,'focus_deadly').bonus,.06);
+});

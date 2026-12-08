@@ -10,7 +10,9 @@ const allyHpStart=Number(process.env.ALLY_HP??1);
 assert.ok(allyHpStart>0&&allyHpStart<=1,"ALLY_HP must be a fraction of max HP");
 assert.ok(hpStart>0&&hpStart<=1,'START_HP must be a fraction of max HP');
 const seeds=(process.env.SEEDS??'23,77').split(',').map(Number);
-const mapId='clock-belfry',idleMaps=new Set(Object.keys(MAPS).filter(id=>id!==mapId));
+const mapId=process.env.FIELD_MAP||'clock-belfry';
+assert.ok(MAPS[mapId]&&!MAPS[mapId].boss,'Choose an existing ordinary field');
+const idleMaps=new Set(Object.keys(MAPS).filter(id=>id!==mapId));
 const stageOwns=(job,id)=>SKILLS[id]?.job===job||SKILLS[id]?.sharedJobs?.includes(job);
 const train=(s,unit,build)=>{
  const plan=autoSkillPlan(unit);
@@ -60,7 +62,7 @@ for(const job of jobs)for(const build of classBuilds(job).filter(x=>!process.env
   }
   old=new Set(s.effects);
  }
- console.log(JSON.stringify({job,build:build.id,seed,weapon,party:party.length,
+ console.log(JSON.stringify({job,build:build.id,seed,mapId,seconds,weapon,party:party.length,
   legalPointsLeft:skillPointsFor(c),rotation:intended.map(id=>SKILLS[id]?.name??id),
   currentStage:intended.filter(id=>own.includes(id)).map(id=>SKILLS[id].name),
   casts,ally:withAlly?{skills:ally.activeSkills,hp:Math.round(ally.hp),sp:Math.round(ally.sp),damage:Math.round(stats(ally).atk)}:null,kills:s.milestones.enemiesDefeated||0,down}));

@@ -1,3 +1,9 @@
+import {fieldEnchantLedger,preservesFieldEnchantLedger} from '../src/field-enchant-dust.js';
+import {GEAR_ITEMS} from '../src/data.js';
+import {enchantOptions} from '../src/gear-enchant-rules.js';
+import {needsForgeGearReader,forgeGearCatalogEnabled,preservesPausedForgeGear} from '../src/forge-gear-catalog.js';
+import {GEAR_ENCHANT_ROW_PREFIX,hasGearEnchantPrefix,protectedGearEnchantState,sameProtectedGearEnchantState} from '../src/gear-enchant-save.js';
+import {commitGearEnchant} from './gear-enchant-commit.js';
 import {SKILL_RANK_ROW_PREFIX,SKILL_RANK_SAVE_PROTOCOL,hasSkillRankPrefix,needsExpandedSkillReader,validExpandedSkillShape} from '../src/skill-rank-save-protocol.js';
 import {POTION_CARRY_PREFIX,POTION_CARRY_PROTOCOL,hasPotionCarryPrefix,potionCarryShape} from '../src/potion-carry-protocol.js';
 import {TRAVEL_PACK_PROTOCOL,validTravelPack} from '../src/travel-supplies.js';
@@ -85,6 +91,20 @@ const CARRY_ROW_SQL=`substr(envelope,1,${POTION_CARRY_PREFIX.length})='${POTION_
 const SKILL_RANK_ROW_SQL=`substr(envelope,1,${SKILL_RANK_ROW_PREFIX.length})='${SKILL_RANK_ROW_PREFIX}'`;
 const SKILL_RANK_RELOAD='Reload with the latest game before syncing new skills or footwear rolls.';
 const CARRY_RELOAD='Reload with the latest game before syncing expanded potion supplies.';
+const ENCHANT_ROW_SQL=`substr(envelope,1,${GEAR_ENCHANT_ROW_PREFIX.length})='${GEAR_ENCHANT_ROW_PREFIX}'`;
+const ENCHANT_RELOAD='Reload with the latest game before syncing Forge equipment and enchants.';
+const enchantCost=(env,user)=>{
+  const n=Number(env.GEAR_ENCHANT_DUST_COST);
+  return env.GEAR_ENCHANT_PILOT==='1'&&env.GEAR_ENCHANT_PILOT_USER_ID===String(user.id)&&Number.isSafeInteger(n)&&n>0?n:0;
+};
+const fieldEnchantEnabled=(env,user)=>env.GEAR_ENCHANT_FIELD_DUST==='1'&&Boolean(enchantCost(env,user));
+function forgeRoll(cost,itemId){
+  if(!Object.hasOwn(GEAR_ITEMS,itemId))return null;
+  const normalIds=enchantOptions(GEAR_ITEMS[itemId]).map(v=>v.id);
+  if(normalIds.length!==3)return null;
+  const [a,b,c,gateDraw,pickDraw,rankDraw]=Array.from(crypto.getRandomValues(new Uint32Array(6)),n=>n/2**32);
+  return {cost,draws:{normalIds,normalDraws:[a,b,c],gateDraw,pickDraw,rankDraw}};
+}
 const CATALOG_ROW_SQL=`substr(envelope,1,${CATALOG_PREFIX.length})='${CATALOG_PREFIX}'`;
 export const TRAVEL_PACK_PREFIX='rt-card-v5:';
 const TRAVEL_ROW_SQL=`substr(envelope,1,${TRAVEL_PACK_PREFIX.length})='${TRAVEL_PACK_PREFIX}'`;
@@ -139,7 +159,8 @@ async function decodeSaveData(data) {
 }
 
 export async function readStoredEnvelope(raw){
-  if(hasSkillRankPrefix(raw))raw=raw.slice(SKILL_RANK_ROW_PREFIX.length);
+  if(hasGearEnchantPrefix(raw))raw=raw.slice(GEAR_ENCHANT_ROW_PREFIX.length);
+  else if(hasSkillRankPrefix(raw))raw=raw.slice(SKILL_RANK_ROW_PREFIX.length);
   else if(travelRow(raw))raw=raw.slice(TRAVEL_PACK_PREFIX.length);
   else if(hasPotionCarryPrefix(raw))raw=raw.slice(POTION_CARRY_PREFIX.length);
   if(catalogRow(raw))raw=raw.slice(CATALOG_PREFIX.length);
@@ -150,8 +171,8 @@ export async function readStoredEnvelope(raw){
 
 async function readStoredMonitorEnvelope(raw) {
   if(typeof raw!=='string'||raw.length>MAX_ENVELOPE_BYTES+CARD_ROW_PREFIX.length||
-     (cardRow(raw)&&!currentCardRow(raw)&&!catalogRow(raw)&&!hasPotionCarryPrefix(raw)&&!hasSkillRankPrefix(raw)&&!travelRow(raw)))throw new RangeError('Unsupported save.');
-  const payload=hasSkillRankPrefix(raw)?raw.slice(SKILL_RANK_ROW_PREFIX.length):travelRow(raw)?raw.slice(TRAVEL_PACK_PREFIX.length):hasPotionCarryPrefix(raw)?raw.slice(POTION_CARRY_PREFIX.length):catalogRow(raw)?raw.slice(CATALOG_PREFIX.length):currentCardRow(raw)?raw.slice(CARD_ROW_PREFIX.length):raw;
+     (cardRow(raw)&&!currentCardRow(raw)&&!catalogRow(raw)&&!hasPotionCarryPrefix(raw)&&!hasSkillRankPrefix(raw)&&!travelRow(raw)&&!hasGearEnchantPrefix(raw)))throw new RangeError('Unsupported save.');
+  const payload=hasGearEnchantPrefix(raw)?raw.slice(GEAR_ENCHANT_ROW_PREFIX.length):hasSkillRankPrefix(raw)?raw.slice(SKILL_RANK_ROW_PREFIX.length):travelRow(raw)?raw.slice(TRAVEL_PACK_PREFIX.length):hasPotionCarryPrefix(raw)?raw.slice(POTION_CARRY_PREFIX.length):catalogRow(raw)?raw.slice(CATALOG_PREFIX.length):currentCardRow(raw)?raw.slice(CARD_ROW_PREFIX.length):raw;
   if(!payload.startsWith(GZIP_ROW_PREFIX)&&new TextEncoder().encode(payload).byteLength>MAX_ENVELOPE_BYTES)
     throw new RangeError('Unsupported save.');
   return readStoredEnvelope(raw);
@@ -382,16 +403,17 @@ export default {
         // by an existing account whose slot has already been upgraded.
         const upgraded = catalogAllowed(env) ? await db.prepare(
           `SELECT substr(envelope,1,${SKILL_RANK_ROW_PREFIX.length}) AS generation FROM saves
-           WHERE user_id=? AND slot=1 AND (${CATALOG_ROW_SQL} OR ${CARRY_ROW_SQL} OR ${SKILL_RANK_ROW_SQL} OR ${TRAVEL_ROW_SQL})`
+           WHERE user_id=? AND slot=1 AND (${CATALOG_ROW_SQL} OR ${CARRY_ROW_SQL} OR ${SKILL_RANK_ROW_SQL} OR ${TRAVEL_ROW_SQL} OR ${ENCHANT_ROW_SQL})`
         ).bind(user.id).first() : null;
         const v2Reader = catalogAllowed(env)&&(env.SOLO_MVP_CLIENT==='1'||Boolean(upgraded));
-        const rankRow=hasSkillRankPrefix(upgraded?.generation);
+        const enchantRow=hasGearEnchantPrefix(upgraded?.generation);
+        const rankRow=hasSkillRankPrefix(upgraded?.generation)||enchantRow;
         const carryRequested=url.searchParams.get('potionCarryProtocol')===String(POTION_CARRY_PROTOCOL);
         const carryReady=v2Reader&&carryRequested&&(env.POTION_CARRY_V1==='1'||hasPotionCarryPrefix(upgraded?.generation)||rankRow);
         const packReady=catalogAllowed(env)&&url.searchParams.get('travelPackProtocol')===String(TRAVEL_PACK_PROTOCOL);
         const rankReady=carryReady&&packReady&&url.searchParams.get('skillRankSaveProtocol')===String(SKILL_RANK_SAVE_PROTOCOL)&&
           (env.SKILL_RANK_SAVE_V1==='1'||rankRow);
-        return json({ ...(packReady?{travelPackProtocol:TRAVEL_PACK_PROTOCOL}:{}), ...(rankReady?{skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL}:{}), ...(carryReady?{potionCarryProtocol:POTION_CARRY_PROTOCOL}:{}), username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1, ...catalogCapability(env,url), ...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{}), ...(v2Reader?{soloMvpSaveProtocol:2,...(env.SOLO_MVP_CLIENT==='1'&&soloMvpAvailable(env)?{soloMvpProtocol:1}:{})}:{}), ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
+        return json({ ...(rankReady&&url.searchParams.get('gearEnchantProtocol')==='1'&&(enchantRow||enchantCost(env,user)||forgeGearCatalogEnabled(env,user.id))?{gearEnchantProtocol:1,forgeGearCatalog:forgeGearCatalogEnabled(env,user.id),gearEnchantCost:enchantCost(env,user)||null,fieldEnchantDust:fieldEnchantEnabled(env,user),gearEnchantPlainDrops:fieldEnchantEnabled(env,user)&&env.GEAR_ENCHANT_PLAIN_DROPS==='1'}:{}), ...(packReady?{travelPackProtocol:TRAVEL_PACK_PROTOCOL}:{}), ...(rankReady?{skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL}:{}), ...(carryReady?{potionCarryProtocol:POTION_CARRY_PROTOCOL}:{}), username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1, ...catalogCapability(env,url), ...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{}), ...(v2Reader?{soloMvpSaveProtocol:2,...(env.SOLO_MVP_CLIENT==='1'&&soloMvpAvailable(env)?{soloMvpProtocol:1}:{})}:{}), ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
           ...(guildPilotAccess(env,user).allowed ? {accountGuilds:true} : {}),
           ...(accountSocialAllowed(env,user) ? {accountSocial:true} : {}),
           ...(ownerMonitorAllowed(env,user) ? {ownerMonitor:true} : {}),
@@ -415,12 +437,14 @@ export default {
       // A missing/rolled-back Worker must return 404 for protected requests,
       // not accept them as legacy writes with an ignored JSON capability.
       const cardSaveMatch=path.match(/^\/save-protocol\/v1\/slots\/(\d+)$/);
-      const rankMatch=catalogAllowed(env)?path.match(/^\/save-protocol\/v3\/slots\/(\d+)$/):null;
+      const enchantMatch=catalogAllowed(env)?path.match(/^\/save-protocol\/v4\/slots\/(\d+)$/):null;
+      const rankMatch=enchantMatch||(catalogAllowed(env)?path.match(/^\/save-protocol\/v3\/slots\/(\d+)$/):null);
       const catalogMatch=rankMatch||(catalogAllowed(env)?path.match(/^\/save-protocol\/v2\/slots\/(\d+)$/):null);
       const versionOkay=input=>catalogMatch?input?.cardSaveProtocol===MVP_CATALOG_PROTOCOL:!unsupportedCardRequest(input)&&Boolean(cardSaveMatch)===cardProtocolOn(input);
       const carryRequest=input=>Boolean(catalogMatch)&&input?.potionCarryProtocol===POTION_CARRY_PROTOCOL;
       const packRequest=input=>Boolean(catalogMatch)&&input?.travelPackProtocol===TRAVEL_PACK_PROTOCOL;
       const rankRequest=input=>Boolean(rankMatch)&&carryRequest(input)&&packRequest(input)&&input?.skillRankSaveProtocol===SKILL_RANK_SAVE_PROTOCOL;
+      const enchantRequest=input=>Boolean(enchantMatch)&&rankRequest(input)&&input?.gearEnchantProtocol===1;
       const currentForRoute=(raw,carry,rank,pack)=>currentCardRow(raw)||Boolean(catalogMatch)&&(catalogRow(raw)||carry&&hasPotionCarryPrefix(raw)||rank&&hasSkillRankPrefix(raw)||pack&&travelRow(raw));
       const writeableRowSql=(carry,rank,pack)=>catalogMatch?`(${CARD_WRITEABLE_ROW_SQL} OR ${CATALOG_ROW_SQL}${carry?' OR '+CARRY_ROW_SQL:''}${rank?' OR '+SKILL_RANK_ROW_SQL:''}${pack?' OR '+TRAVEL_ROW_SQL:''})`:CARD_WRITEABLE_ROW_SQL;
       const saveMatch=catalogMatch || cardSaveMatch || path.match(/^\/saves\/(\d+)$/);
@@ -432,6 +456,23 @@ export default {
         if (slot !== 1 && await isSingleSaveAccount(db, user.id)) {
           return json({ error: 'New accounts have one guild save.' }, 400, headers);
         }
+        if(enchantMatch&&request.method==='POST'){
+          if(slot!==1)return json({error:'Enchanting is only enabled for the main save.'},404,headers);
+          const cost=enchantCost(env,user);
+          const input=await readJson(request);
+          const fields=['action','uid','itemId','expectedSequence','accept','expectedCheckpoint','cardSaveProtocol','potionCarryProtocol','travelPackProtocol','skillRankSaveProtocol','gearEnchantProtocol'];
+          const claim=input?.action==='claim-field';
+          if(!enchantRequest(input)||Object.keys(input).some(k=>!fields.includes(k))||
+            (!claim&&(!['roll','settle'].includes(input.action)||!Number.isSafeInteger(input.expectedSequence)))||
+            (claim&&['uid','itemId','expectedSequence'].some(k=>Object.hasOwn(input,k)))||
+            (input.action==='settle'?typeof input.accept!=='boolean':Object.hasOwn(input,'accept')))
+            return json({error:'Invalid Forge request.'},400,headers);
+          if((input.action==='roll'&&!cost)||(claim&&!fieldEnchantEnabled(env,user)))return json({error:'Paid enchanting is not enabled.'},404,headers);
+          const result=await commitGearEnchant(db,{ownerId:user.id,slot,checkpoint:input.expectedCheckpoint,
+            command:input,readEnvelope:readStoredEnvelope,allowFieldClaim:claim,quoteRoll:(_state,_uid,itemId)=>forgeRoll(cost,itemId)});
+          if(!result.ok)return json({error:result.status===409?'Cloud save changed. Reload the Forge before trying again.':'Enchant could not be saved. Dust was not spent.'},result.status,headers);
+          return json(result,200,{...headers,'Cache-Control':'private, no-store'});
+        }
         if (request.method === 'GET') {
           const row = await db.prepare('SELECT envelope, saved_at AS savedAt, updated_at AS checkpoint FROM saves WHERE user_id = ? AND slot = ?')
             .bind(user.id, slot).first();
@@ -440,16 +481,19 @@ export default {
           const carry=Boolean(catalogMatch)&&url.searchParams.get('potionCarryProtocol')===String(POTION_CARRY_PROTOCOL);
           const pack=Boolean(catalogMatch)&&capable&&url.searchParams.get('travelPackProtocol')===String(TRAVEL_PACK_PROTOCOL);
           const rank=Boolean(rankMatch)&&carry&&pack&&url.searchParams.get('skillRankSaveProtocol')===String(SKILL_RANK_SAVE_PROTOCOL);
+          const enchant=Boolean(enchantMatch)&&rank&&capable&&url.searchParams.get('gearEnchantProtocol')==='1';
+          if((enchantMatch||hasGearEnchantPrefix(row.envelope))&&!enchant)
+            return json({error:ENCHANT_RELOAD},428,headers);
           if(hasSkillRankPrefix(row.envelope)&&!rank)return json({error:SKILL_RANK_RELOAD},428,{...headers,'Cache-Control':'private, no-store'});
           if(hasPotionCarryPrefix(row.envelope)&&!carry)return json({error:CARRY_RELOAD},428,{...headers,'Cache-Control':'private, no-store'});
-          if((rankMatch&&!rank)||((catalogMatch||cardSaveMatch||url.searchParams.has('cardSaveProtocol'))&&!capable)||(cardRow(row.envelope)&&(!capable||!currentForRoute(row.envelope,carry,rank,pack))))
+          if((rankMatch&&!rank)||((catalogMatch||cardSaveMatch||url.searchParams.has('cardSaveProtocol'))&&!capable)||(cardRow(row.envelope)&&(!capable||!currentForRoute(row.envelope,carry,rank,pack)&&!(enchant&&hasGearEnchantPrefix(row.envelope)))))
             return json({error:CARD_RELOAD},428,{...headers,'Cache-Control':'private, no-store'});
-          try{return json({ envelope: await readStoredEnvelope(row.envelope), savedAt: row.savedAt, ...(catalogMatch?{catalogProtocol:catalogRow(row.envelope)||hasPotionCarryPrefix(row.envelope)||hasSkillRankPrefix(row.envelope)||travelRow(row.envelope)?2:1}:{}), ...(url.searchParams.get('checkpoint')==='1' ? {checkpoint:row.checkpoint} : {}) }, 200, {...headers,'Cache-Control':'private, no-store'});}
+          try{return json({ envelope: await readStoredEnvelope(row.envelope), savedAt: row.savedAt, ...(catalogMatch?{catalogProtocol:catalogRow(row.envelope)||hasPotionCarryPrefix(row.envelope)||hasSkillRankPrefix(row.envelope)||travelRow(row.envelope)||hasGearEnchantPrefix(row.envelope)?2:1}:{}), ...(url.searchParams.get('checkpoint')==='1' ? {checkpoint:row.checkpoint} : {}) }, 200, {...headers,'Cache-Control':'private, no-store'});}
           catch{return json({error:'Could not read this saved game. Your save has not been overwritten.'},500,headers);}
         }
         if (request.method === 'PUT') {
           const input = await readJson(request);
-          if(!versionOkay(input)||rankMatch&&!rankRequest(input))return json({error:CARD_RELOAD},428,headers);
+          if(!versionOkay(input)||rankMatch&&!rankRequest(input)||enchantMatch&&!enchantRequest(input))return json({error:CARD_RELOAD},428,headers);
           let envelope=input?.envelope, encoded=null;
           if(input?.codec!==undefined){
             if(!allowsCompressedWrites(env,user)||input.codec!==GZIP_SAVE_CODEC){
@@ -467,6 +511,16 @@ export default {
           if (!envelope || envelope.format !== 'ragna-tactics' || !envelope.state) {
             return json({ error: 'Invalid save envelope.' }, 400, headers);
           }
+          const newGear=needsForgeGearReader(envelope.state);
+          if(newGear&&!enchantRequest(input))return json({error:ENCHANT_RELOAD},428,headers);
+          const nextEnchant=protectedGearEnchantState(envelope.state,GEAR_ITEMS);
+          const fieldLedger=fieldEnchantLedger(envelope.state);
+          const fieldData=Object.hasOwn(envelope.state.milestones??{},'fieldEnchantKills')||Object.hasOwn(envelope.state.inventory??{},'fieldEnchantClaimed');
+          if(!fieldLedger)return json({error:'Invalid field Dust tally.'},422,headers);
+          if(fieldData&&!enchantRequest(input))return json({error:ENCHANT_RELOAD},428,headers);
+
+          if(!nextEnchant)return json({error:'Invalid Forge data.'},422,headers);
+          if(nextEnchant.protected&&!enchantRequest(input))return json({error:ENCHANT_RELOAD},428,headers);
           const cardClient=Boolean(catalogMatch)||cardProtocolOn(input),carry=carryRequest(input),rank=rankRequest(input),pack=packRequest(input);
           const hasPack=Array.isArray(envelope.state.characters)&&envelope.state.characters.some(c=>c?.travelPack!==undefined);
           if(hasPack&&!pack)return json({error:'Reload with the latest game before syncing travel packs.'},428,headers);
@@ -504,9 +558,9 @@ export default {
           if(needsRankAdmission||needsCarryAdmission){
             const old=await db.prepare(`SELECT substr(envelope,1,${SKILL_RANK_ROW_PREFIX.length}) AS generation
               FROM saves WHERE user_id=? AND slot=? AND updated_at=?`).bind(user.id,slot,input.expectedCheckpoint??0).first();
-            if(needsRankAdmission&&!hasSkillRankPrefix(old?.generation))
+            if(needsRankAdmission&&!hasSkillRankPrefix(old?.generation)&&!hasGearEnchantPrefix(old?.generation))
               return json({error:'Expanded skill training is not enabled yet.'},428,headers);
-            if(needsCarryAdmission&&!hasPotionCarryPrefix(old?.generation)&&!hasSkillRankPrefix(old?.generation))
+            if(needsCarryAdmission&&!hasPotionCarryPrefix(old?.generation)&&!hasSkillRankPrefix(old?.generation)&&!hasGearEnchantPrefix(old?.generation))
               return json({error:'Expanded potion carry is not enabled yet.'},428,headers);
           }
           // Never remove explicit CAS or unconditional checkpoint reads from
@@ -517,6 +571,35 @@ export default {
             const expected=input.expectedCheckpoint;
             if(expected!==null&&(!Number.isSafeInteger(expected)||expected<=0))return json({error:'Invalid cloud checkpoint.'},400,headers);
             if(!Number.isSafeInteger(envelope.savedAt)||envelope.savedAt<=0)return json({error:'Invalid save timestamp.'},400,headers);
+            // The cumulative reader allows ordinary saves to move enchanted
+            // gear, but never to rewrite paid rolls, pity or the Dust balance.
+            if(enchantMatch){
+              const source=expected===null?null:await db.prepare(
+                'SELECT envelope FROM saves WHERE user_id=? AND slot=? AND updated_at=?'
+              ).bind(user.id,slot,expected).first();
+              if(expected!==null&&!source)return json({error:'Cloud checkpoint changed.'},409,headers);
+              const marked=hasGearEnchantPrefix(source?.envelope);
+              if(nextEnchant.protected&&!marked)return json({error:'Forge progress requires a Forge transaction.'},422,headers);
+              if(newGear&&!marked&&!forgeGearCatalogEnabled(env,user.id))return json({error:ENCHANT_RELOAD},428,headers);
+              if(marked||fieldData||newGear){
+                if(!source)return json({error:'Confirm a regular cloud checkpoint before collecting field Dust.'},428,headers);
+                const prior=await readStoredEnvelope(source.envelope);
+                if(newGear&&!forgeGearCatalogEnabled(env,user.id)&&!preservesPausedForgeGear(prior.state,envelope.state))
+                  return json({error:'New Forge equipment is paused. Reload the game to continue.'},428,headers);
+                if(!preservesFieldEnchantLedger(prior.state,envelope.state,{allowProgress:marked||fieldEnchantEnabled(env,user)}))
+                  return json({error:'Field Dust progress did not match the previous checkpoint.'},422,headers);
+                if(!sameProtectedGearEnchantState(protectedGearEnchantState(prior.state,GEAR_ITEMS),nextEnchant)||
+                  !preservesReservedMvpSupply(prior.state,envelope.state))
+                  return json({error:'A protected item or material changed. Reload the game before saving.'},422,headers);
+                if(bytes+GEAR_ENCHANT_ROW_PREFIX.length>MAX_ENVELOPE_BYTES)
+                  return json({error:'Save is too large.'},413,headers);
+                const written=await db.prepare(`UPDATE saves SET envelope=?,saved_at=?,updated_at=MAX(?,updated_at+1)
+                  WHERE user_id=? AND slot=? AND updated_at=? AND envelope=? RETURNING updated_at AS checkpoint`)
+                  .bind(GEAR_ENCHANT_ROW_PREFIX+plain,envelope.savedAt,now,user.id,slot,expected,source.envelope).first();
+                if(!written)return json({error:'Cloud checkpoint changed.'},409,headers);
+                return json({ok:true,savedAt:envelope.savedAt,checkpoint:written.checkpoint},200,headers);
+              }
+            }
             if(future){
               const source=expected===null?null:await db.prepare(
                 'SELECT envelope FROM saves WHERE user_id=? AND slot=? AND updated_at=?'
@@ -569,7 +652,7 @@ export default {
         }
         if (request.method === 'DELETE') {
           const input=await readJson(request);
-          if(!versionOkay(input)||rankMatch&&!rankRequest(input))return json({error:CARD_RELOAD},428,headers);
+          if(!versionOkay(input)||rankMatch&&!rankRequest(input)||enchantMatch&&!enchantRequest(input))return json({error:CARD_RELOAD},428,headers);
           if(catalogMatch||cardProtocolOn(input)){
             const carry=carryRequest(input),rank=rankRequest(input),pack=packRequest(input);
             const expected=input.expectedCheckpoint;

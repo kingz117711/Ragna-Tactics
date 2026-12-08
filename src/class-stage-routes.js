@@ -270,9 +270,9 @@ const routes={
    'Use Arrow Vulcan on a priority target, Dissonance on close groups, and Song of Bravery between pulls.',{gearWeaponKind:'Musical Instrument'})
  },
  dancer:{
-  'dancer-wanderer':path('Dancer Party Rhythm',['ugly_dance','slinging_arrow','dance_of_vigour'],
-   {dance_of_vigour:10,dance_lesson:10,ugly_dance:10,slinging_arrow:10,focus_deadly:10},
-   'Raise nearby allies’ attack with Dance of Vigour and use Ugly Dance on close packs.',{gearWeaponKind:'Whip',gearRole:'Support'}),
+  'dancer-wanderer':path('Dancer Party Rhythm',['ugly_dance','dance_of_vigour','focus_deadly'],
+   {dance_of_vigour:10,focus_deadly:10,dance_lesson:10,ugly_dance:10,slinging_arrow:10},
+   'Stay near the frontline: Dance of Vigour boosts attack, Focus Deadly boosts basic criticals, and Ugly Dance controls close packs.',{gearWeaponKind:'Whip',gearRole:'Support'}),
   'dancer-whip':path('Dancer Whip Harrier',['slinging_arrow','ugly_dance','dance_of_vigour'],
    {slinging_arrow:10,ugly_dance:10,dance_lesson:10,dance_of_vigour:10,focus_deadly:10},
    'Use Slinging Arrow to blind a priority target and Ugly Dance to damage close groups.',{gearWeaponKind:'Whip',stats:'DEX and AGI'})
@@ -387,9 +387,9 @@ const routes={
  wizard:{
   'wizard-storm':{
    name:'Wizard Elemental Storm',fullBudget:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
-   rotationSkills:['storm_gust','lord_of_vermilion','meteor_storm'],
+   rotationSkills:['storm_gust','lord_of_vermilion','meteor_storm','jupitel_thunder'],
    goals:[['spell_mastery',10],['storm_gust',10],['lord_of_vermilion',10],['meteor_storm',10],['jupitel_thunder',10],['frost_nova',10]],
-   approach:'Use the storm that matches the enemies you are hunting. Keep single-target elemental bolts on the manual bar.'
+   approach:'Lead with wide storms on packs. Use Jupitel Thunder as a single-target stun while the storms recharge.'
   },
   'wizard-control':{
    name:'Wizard Frost and Lightning',fullBudget:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',

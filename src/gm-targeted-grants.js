@@ -1,3 +1,4 @@
+import {needsForgeGearId,forgeGearAdmitted} from './forge-gear-catalog.js';
 import {CARDS,GEAR_ITEMS,ITEMS,MONSTERS} from './data.js';
 import {addGearToBag,log} from './sim.js';
 import {addLooseCard,looseCardCount} from './card-stars.js';
@@ -52,7 +53,9 @@ export function stageGmGrant(state,request,now){
  const staged=structuredClone(state),inv=staged.inventory;
  const {kind,id,amount,name}=quote;
  switch(kind){
- case 'gear': if(!addGearToBag(staged,id))throw Error('Could not add the equipment.');break;
+ case 'gear':
+  if(needsForgeGearId(id)&&!forgeGearAdmitted())throw Error('This equipment needs a compatible cloud save.');
+  if(!addGearToBag(staged,id))throw Error('Could not add the equipment.');break;
  case 'card': addLooseCard(inv,id,0,amount);break;
  case 'material': inv.materials[id]=(inv.materials[id]||0)+amount;break;
  case 'supply': setSupplyStock(inv,id,supplyStock(inv,id)+amount);break;

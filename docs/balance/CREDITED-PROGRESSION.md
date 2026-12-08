@@ -499,3 +499,58 @@ for stock in 100 500; do
     node tools/balance-research/credited-progression.mjs
 done
 ```
+
+### Dec 8 field progression checkpoint
+
+The current #197-derived build was rerun at all nine guided anchors using
+500 carried red/blue potions per character, the live promotion and guide
+commands, and a one-refill policy (10-second reaction and 3-second shop
+delay). Two seeds at five minutes per mode produced 18 matching active
+and offline pairs, with zero recorded knockouts. The projection for both
+members reaching cap was **174.4–175.4 credited hours** in these short
+samples, about 4% above the 168-hour target. No refills triggered in the
+five-minute windows, so this does not establish parity over full offline
+sessions or the value of refilling. Do not retune the whole curve from
+this alone. Check viable late alternatives, actual refill cadence and
+gear-acquisition delays before proposing a target correction.
+
+Reproduce with `GUIDED=1 TRAVEL_PACK=1 STOCK_COUNT=500 REFILL=1 REFILL_REACT_SECONDS=10 REFILL_SHOP_SECONDS=3 SECONDS_TOTAL=300 SEEDS=41,5095 node tools/balance-research/credited-progression.mjs`
+and pass the resulting JSONL to `project-credited-hours.mjs`.
+
+Matched Lv. 120 alternate-route check, same duo, carry and two seeds:
+Abyss Lake earned **1.52–1.53M EXP per character per hour** by projection.
+Thanatos Gallery earned **1.45–1.51M**; Rachel Inner **0.68–0.69M**.
+All twelve active/offline windows matched their paired rates, with no
+knockouts and no refills. Keep Abyss Lake as the EXP reference at this
+level; do not use these numbers to flatten rewards across maps.
+
+### Longer refill and offline follow-through (Dec 8)
+
+Seeded legal Knight/Priest-line duos, 45 minutes, two seeds per map and
+mode. Both characters started with 100 Red/Blue each. Active builds used
+real Return & Restock, bought 100 Blue at 10,000 Zeny per transaction
+when empty, and returned to their hunt, with 10 seconds to react and
+3 seconds to shop. Offline had no refills. Zero knockouts and zero
+refill refusals in these eight runs.
+
+| Map | Active EXP/hour per character | Offline EXP/hour per character | Active blue refill trips |
+|---|---:|---:|---:|
+| Abyss Lake, Lv. 120 | 1.479–1.508M | 1.330–1.356M | 3 |
+| Biolabs Crucible, Lv. 145 | 2.100–2.127M | 1.997–2.035M | 2 |
+
+A separate full four-hour Lv. 145 Crucible settlement used the current
+500-per-type carry, starting 1,000 Blue across the duo. It ended at
+**4,444 kills, 8.094M credited Base EXP per character**, with neither
+character down and 500 Blue unused. These are particular route/build
+fixtures, not a full leveling campaign. Leave the EXP curve unchanged:
+the five-minute 174–175-hour estimate is within the original 164–176
+playstyle range, and the 45-minute trials show why restocking behavior
+should be modeled rather than offset with a blanket EXP change.
+
+With the same Lv. 120 duo, seed 41 and 45-minute restock policy,
+Rachel Sanctuary Cloister earned 1.262M active and 1.128M offline EXP
+per character per hour. Abyss Lake earned 1.508M active and 1.356M
+offline, about 19–20% more relative to Cloister, while both active routes
+made three Blue refills and had no knockouts. Cloister had more kills,
+so kill speed alone was not a good choice of EXP route. This one
+seed supports keeping Abyss Lake as an EXP reference, not nerfing either map.

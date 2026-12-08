@@ -30,6 +30,10 @@ const accessoryRoles = {
     stats:i=>[{vit:2+i},{mdef:2+i}], bonus:i=>({crit:[4,6,8][i],skillCritPct:[4,6,8][i],critDamagePct:[8,12,18][i]}) },
   spellburst:{ name:'Spellburst', icons:[[2794,2602],[28377,2607],[490124,490246]],
     stats:i=>[{mdef:2+i},{sp:10+5*i}], bonus:i=>({magicDamagePct:[6,9,13][i]}) },
+  ironward:{ name:'Ironward', icons:[[2616,2608],[2949,2936],[490397,28514]],
+    stats:i=>[{vit:2+i},{mdef:2+i}], bonus:i=>({hpPct:[3,5,7][i],defPct:[3,4,5][i]}) },
+  mercywell:{ name:'Mercywell', icons:[[2794,2603],[2605,490091],[490124,490246]],
+    stats:i=>[{int:1+i},{sp:8+4*i}], bonus:i=>({healPct:[4,6,8][i],spRegen:[2,3,4][i]}) },
 };
 const accessorySlots = ['accessory1','accessory2'];
 const accessoryPieces = ['Ring','Pendant'];

@@ -1,3 +1,6 @@
+import {fieldEnchantLedger} from './field-enchant-dust.js';
+import {validGearEnchantSave} from './gear-enchant-save.js';
+import {ENCHANT_MATERIAL} from './gear-enchant-rules.js';
 import {validExpandedSkillShape} from './skill-rank-save-protocol.js';
 import {mvpTierProfile} from './field-mvp-tier-tuning.js';
 import {isThanatosPilot,vitalityScale,JOB_VITALITY_ENABLED} from './combat-vitality-rollout.js';
@@ -134,6 +137,7 @@ export function validateState(s, migration = null) {
       valid(Array.isArray(instance.affixes)&&instance.affixes.length<=3);
       valid(instance.cards === undefined || (Array.isArray(instance.cards) && instance.cards.length <= item.slots && instance.cards.every(id=>own(CARDS,id))));
       validateRankedSockets(instance);
+      if(Object.hasOwn(instance,'enchant'))valid(!instance.affixes.length&&validGearEnchantSave(item,instance.enchant));
       const seenAffixes=new Set();
       for(const affix of instance.affixes){
         valid(affix&&own(GEAR_AFFIXES,affix.id)&&!seenAffixes.has(affix.id)&&GEAR_AFFIXES[affix.id].slots.includes(item.slot));seenAffixes.add(affix.id);
@@ -556,6 +560,7 @@ export function validateState(s, migration = null) {
     valid(Array.isArray(instance.affixes)&&instance.affixes.length<=3);
     valid(instance.cards === undefined || (Array.isArray(instance.cards) && instance.cards.length <= item.slots && instance.cards.every(id=>own(CARDS,id))));
     validateRankedSockets(instance);
+    if(Object.hasOwn(instance,'enchant'))valid(!instance.affixes.length&&validGearEnchantSave(item,instance.enchant));
     const seenAffixes=new Set();
     for(const affix of instance.affixes){
       valid(affix&&own(GEAR_AFFIXES,affix.id)&&!seenAffixes.has(affix.id)&&GEAR_AFFIXES[affix.id].slots.includes(item.slot));seenAffixes.add(affix.id);
@@ -565,7 +570,7 @@ export function validateState(s, migration = null) {
   }
   if(hadGearInstances)for(const itemId of new Set([...Object.keys(s.inventory.gear),...Object.keys(bagGearCounts)]))valid((s.inventory.gear[itemId]||0)===(bagGearCounts[itemId]||0));
   s.inventory.gear=bagGearCounts;
-  for (const [key, value] of Object.entries(s.inventory.materials || {})) valid((Object.hasOwn(ORE_INFO, key) || Object.values(MONSTERS).some(monster => monster.material === key)) && Number.isInteger(value) && finite(value));
+  for (const [key, value] of Object.entries(s.inventory.materials || {})) valid((key===ENCHANT_MATERIAL || Object.hasOwn(ORE_INFO, key) || Object.values(MONSTERS).some(monster => monster.material === key)) && Number.isInteger(value) && finite(value));
   if (s.inventory.equipment && s.inventory.equipment.dune === undefined) s.inventory.equipment.dune = 0;
   if (s.inventory.equipment && s.inventory.equipment.reliquary === undefined) s.inventory.equipment.reliquary = 0;
   for (const key of Object.keys(EQUIPMENT).filter(id => id.endsWith('_emblem'))) if (s.inventory.equipment && s.inventory.equipment[key] === undefined) s.inventory.equipment[key] = 0;
@@ -634,6 +639,7 @@ export function validateState(s, migration = null) {
   }
   valid(Number.isInteger(s.milestones.expeditionStep) && finite(s.milestones.expeditionStep, 0, 6));
   valid(s.milestones.enemiesDefeated === undefined || (Number.isSafeInteger(s.milestones.enemiesDefeated) && finite(s.milestones.enemiesDefeated)));
+  valid(!!fieldEnchantLedger(s));
   // Field MVP progress. Absent on any save written before encounters could pay,
   // so it is created empty here: an old save gains NO retroactive first clear and
   // no reward the player never earned.

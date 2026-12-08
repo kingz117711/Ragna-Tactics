@@ -1,3 +1,4 @@
+import {BOSS_GEAR_BALANCE,BOSS_GEAR_SETS} from './boss-gear-sets.js';
 import {FOOTWEAR_ROLL_ID} from './footwear-walking.js';
 import {stageBuildRoute} from './class-stage-routes.js';
 import {ORDINARY_FIELD_PRESSURE_ENABLED,WORLD_DAMAGE_GROWTH_ENABLED,worldDamageUnitAtLevel} from './combat-vitality-rollout.js';
@@ -734,13 +735,14 @@ for (const [roId, item] of Object.entries(CATALOG)) {
   GEAR_ITEMS[key] = entry;
 }
 Object.assign(GEAR_ITEMS, PROGRESSION_ARMOR_ITEMS, PROGRESSION_WEAPONS);
+for(const [id,override] of Object.entries(BOSS_GEAR_BALANCE))if(GEAR_ITEMS[id])Object.assign(GEAR_ITEMS[id],override);
 export const GEAR_SHOP = [...new Set([...(Array.isArray(GEAR_SHOP_KEYS) ? GEAR_SHOP_KEYS : Object.keys(CATALOG)),...EXPANDED_MERCHANT_WEAPONS,...PROGRESSION_WEAPON_SHOP])]
   .filter(id=>GEAR_ITEMS[id]&&(GEAR_ITEMS[id].equipLevel||0)<=MERCHANT_EQUIP_MAX);
 // Gear sets: real Ragnarok Online item combinations (rAthena `item_combos.yml`), kept only
 // when every piece is in this game's catalog and no two pieces share a slot. The bonus
 // numbers are translated from the upstream `bonus` script by scripts/build_gear_sets.py.
 export const GEAR_SETS = Array.isArray(GEAR_SET_DATA?.sets) ? GEAR_SET_DATA.sets : [];
-export const ALL_GEAR_SETS = [...GEAR_SETS, ...PROGRESSION_SETS];
+export const ALL_GEAR_SETS = [...GEAR_SETS, ...PROGRESSION_SETS, ...BOSS_GEAR_SETS];
 export const gearSetPieceId = item => item?.setPieceId ?? (item?.roId ? String(item.roId) : null);
 const SET_BY_ID = new Map(ALL_GEAR_SETS.map(set => [set.id, set]));
 const SET_BY_PIECE = new Map();
