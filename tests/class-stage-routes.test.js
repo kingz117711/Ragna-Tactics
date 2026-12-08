@@ -5,6 +5,7 @@ import {createGame,command} from '../src/sim.js';
 import {autoSkillPlan,trainingError} from '../src/skill-training.js';
 import {learnedBuildPreset,playerBuildGuide} from '../src/build-guides.js';
 import {stageBuildRoute} from '../src/class-stage-routes.js';
+import {buildsFor} from '../src/skills-ui.js';
 
 const root=createGame(18);
 const jobs=['acolyte','merchant','taekwon','clown','gypsy','assassinCross','champion','creator','stalker','whitesmith','shadowChaser','minstrel','wanderer','guillotineCross','soulReaper','superNovice','sura','sorcerer','starEmperor','genetic','rebellion','ranger','royalGuard','archBishop','swordsman','thief','archer','priest','knight','assassin','hunter','alchemist','mage','wizard','highWizard','blacksmith','highPriest','lordKnight','crusader','monk','sage','professor','rogue','bard','dancer','soulLinker','sniper','ninja','gunslinger','kagerou','oboro','mechanic','runeKnight','warlock','paladin','starGladiator'];
@@ -196,4 +197,35 @@ test('Taekwon Kick Rush and Pack Kicks keep distinct prepared and suggested bars
   assert.deepEqual(suggested.active,active);
   assert.ok(playerBuildGuide(c.job,build).alternate.length>=2);
  }
+});
+
+test('High Wizard Storm keeps the learned Jupitel fallback until Gravity Field is trained',()=>{
+  const {s,c}=atStage('highWizard');
+  c.jobLevel=1;
+  const storm=classBuilds(c.job).find(build=>build.id==='wizard-storm');
+  const control=classBuilds(c.job).find(build=>build.id==='wizard-control');
+  const area=['storm_gust','lord_of_vermilion','meteor_storm'];
+  const visible=buildsFor('highWizard').find(build=>build.id===storm.id);
+  assert.equal(visible?.name,storm.name);
+  assert.ok(buildsFor('highWizard').some(build=>build.id==='hw-ghost'));
+  assert.ok(buildsFor('highWizard').some(build=>build.id==='wizard-area'));
+  assert.ok(c.skills.jupitel_thunder>0);
+  assert.deepEqual(learnedBuildPreset(c,storm).active,[...area,'jupitel_thunder']);
+  assert.deepEqual(learnedBuildPreset(c,visible).active,[...area,'jupitel_thunder']);
+  assert.equal(command(s,{type:'build',ids:[c.id],buildId:storm.id}),null);
+  assert.deepEqual(c.activeSkills,[...area,'jupitel_thunder']);
+  assert.ok(learnedBuildPreset(c,control).active.includes('jupitel_thunder'));
+
+  const untrained={...c,skills:{...c.skills,jupitel_thunder:0}};
+  assert.deepEqual(learnedBuildPreset(untrained,storm).active,area);
+
+  c.jobLevel=45;
+  const plan=autoSkillPlan(c);
+  assert.equal(command(s,{type:'skill-auto-apply',ids:[c.id],expected:plan.key}),null);
+  assert.ok(c.skills.hw_gravity_field>0);
+  // Automatic training can fill spare slots without replacing or reordering existing ones.
+  assert.deepEqual(c.activeSkills.slice(0,4),[...area,'jupitel_thunder']);
+  assert.deepEqual(learnedBuildPreset(c,storm).active,['hw_gravity_field',...area]);
+  assert.equal(command(s,{type:'build',ids:[c.id],buildId:storm.id}),null);
+  assert.deepEqual(c.activeSkills,['hw_gravity_field',...area]);
 });

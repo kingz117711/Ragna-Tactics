@@ -19,7 +19,7 @@ import { setTokenLevelResolver } from './miniboss-tokens.js';
 import destinationLevels from './destination-levels.json' with {type:'json'};
 import dungeonFields from './dungeon-fields.json' with {type:'json'};
 import { SKILLS, SKILL_BUILDS } from './skills-catalog.js';
-import { canLearnSkill as canLearnSkillFor } from './skills.js';
+import { canLearnSkill as canLearnSkillFor, learnedRank as learnedRankFor } from './skills.js';
 import { RENEWAL_JOBS, BUILD_FAMILIES, STATUS_EFFECTS } from './renewal.js';
 // Generated from rAthena's renewal item database by scripts/build_gear_catalog.py.
 import GEAR_CATALOG from './gear-catalog.json' with { type: 'json' };
@@ -307,6 +307,7 @@ export function classBuilds(job) {
     return route?{...build,name:route.name,blurb:route.approach,
       ...(route.statStyle?{statStyle:route.statStyle}:{}),...(route.gearRole?{gearRole:route.gearRole}:{}),
       ...(route.gearWeaponKind?{gearWeaponKind:route.gearWeaponKind}:{}),...(route.dualDaggers?{dualDaggers:true}:{}),
+      ...(route.trainingFallback?{trainingFallback:route.trainingFallback}:{}),
       ...(route.rotationSkills?{resource:'SP',skillIds:route.rotationSkills,skills:route.rotationSkills.map(id=>SKILLS[id].name)}:{})}:build;
   };
   const existing=family.map(applyStage);
@@ -317,6 +318,13 @@ export function classBuilds(job) {
       ?['wl_summon_fire_ball','wl_summon_water_ball','wl_summon_lightning_ball','wl_summon_stone']:[],
     skills:b.skills.map(id=>SKILLS[id]?.name||id),
   }))];
+}
+// Keep a learned pre-promotion spell in a preset until its successor is ready.
+export function withBuildTrainingFallback(c, build, ids) {
+  const fallback=build?.trainingFallback;
+  if(!fallback||ids.includes(fallback.skill)||learnedRankFor(c,fallback.untilLearned)>0||
+     !canLearnSkillFor(c.job,fallback.skill)||learnedRankFor(c,fallback.skill)<=0)return ids;
+  return [...ids,fallback.skill];
 }
 export function defaultBuild(job) { return classBuilds(job)[0]?.id || null; }
 export function selectedBuild(job, buildId) { return classBuilds(job).find(build => build.id === buildId) || classBuilds(job)[0] || null; }

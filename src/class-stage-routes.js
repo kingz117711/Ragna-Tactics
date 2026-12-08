@@ -404,9 +404,10 @@ const routes={
   'wizard-storm':{
    name:'High Wizard Amplified Storm',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
    rotationSkills:['hw_gravity_field','storm_gust','lord_of_vermilion','meteor_storm','mystical_amplification'],
+   trainingFallback:{untilLearned:'hw_gravity_field',skill:'jupitel_thunder'},
    goals:[['hw_gravity_field',10],['mystical_amplification',10],['amplify_magic_power',10],['hw_stormcraft',10],['napalm_vulcan',10],['hw_stave_crasher',10]],
    prioritySkills:['hw_gravity_field','mystical_amplification','amplify_magic_power','hw_stormcraft','napalm_vulcan'],
-   approach:'Open on a pack with Gravity Field to hold it near your Wizard storms. Amplify your magic when you need more damage.'
+   approach:'Until you learn Gravity Field, use Jupitel Thunder between storms. Then open on packs with Gravity Field and amplify your magic when needed.'
   },
   'wizard-control':{
    name:'High Wizard Ghost Control',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',

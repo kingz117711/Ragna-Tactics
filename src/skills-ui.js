@@ -249,7 +249,11 @@ export function skillTree(c) {
 // equivalent presets for every other class family.
 export function buildsFor(job) {
   const family = skillFamily(job);
-  const own = SKILL_BUILDS[job] || [];
+  const own = (SKILL_BUILDS[job] || []).map(build=>{
+    if(job!=='highWizard'||build.id!=='hw-area')return build;
+    const storm=classBuilds(job).find(route=>route.id==='wizard-storm');
+    return storm?{...build,id:storm.id,name:storm.name,skills:storm.skillIds,blurb:storm.blurb}:build;
+  });
   const inherited = family === job ? [] : (SKILL_BUILDS[family] || []);
   const seen = new Set();
   return [...own, ...inherited].filter(build => (seen.has(build.id) ? false : seen.add(build.id)));
