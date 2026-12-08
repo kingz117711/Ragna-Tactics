@@ -1,0 +1,30 @@
+.topbar .preview-hud { display:none; }
+:root[data-hud-preview] .topbar .legacy-hud { display:none; }
+:root[data-hud-preview] .topbar .preview-hud { display:flex; }
+.field-hud-nav { min-width: 0; max-width: 100%; }
+.field-hud-nav [data-hub-tab] { display: inline-flex; align-items: center; justify-content: center; gap: .36em; white-space: nowrap; }
+.field-hud-nav [data-hub-tab] i, .hud-more-grid i { font-style: normal; color: var(--info); }
+.field-hud-nav [aria-current="page"] { color: var(--accent-hover); border-color: var(--border-accent); background: var(--surface-card-active); }
+.field-hud-nav .hud-more { display: none; }
+.hud-local-tabs { margin-top: .3rem; }
+.hud-more-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .55rem; }
+.hud-more-grid button { min-height: 48px; display: flex; align-items: center; gap: .55rem; padding-inline: .8rem; }
+.hud-sp-warning {
+  position: absolute; z-index: 2; left: 10px; bottom: 8px;
+  min-height: 20px; padding: 0 3px; border: 1px solid var(--info);
+  border-radius: var(--radius-xs); background: var(--surface-elevated);
+  color: var(--info); font-size: 10px; font-weight: 800; line-height: 1;
+}
+.hud-sp-warning:hover,.hud-sp-warning:focus-visible { background: var(--surface-card-active); outline: 2px solid var(--info); }
+@media (max-width: 1020px) { .field-hud-nav .hud-wide { display:none; } .field-hud-nav .hud-more { display:inline-flex; } }
+@media (max-width: 760px) {
+  :root[data-hud-preview] { --top-bar-h: 86px; }
+  :root[data-hud-preview] .topbar { flex-wrap: wrap; align-content: center; row-gap: 1px; }
+  :root[data-hud-preview] .topbar .brand-cluster { height: 37px; }
+  :root[data-hud-preview] .topbar .activity-panel { order: 2; flex: 1 0 100%; }
+  :root[data-hud-preview] .topbar .field-hud-nav { flex: 1; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding-block: 0; }
+  :root[data-hud-preview] .topbar .field-hud-nav button { min-height: 44px; font-size: 12px; }
+}
+@media (max-width: 680px) {
+  .hud-sp-warning { left: 7px; bottom: 4px; min-height: 26px; }
+}

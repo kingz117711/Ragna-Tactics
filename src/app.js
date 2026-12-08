@@ -1,3 +1,4 @@
+import {HUD_DESTINATIONS,hudGroup,hudButtons,lowFieldSp} from './field-hud.js';
 import {FORGE_SOCKET_ITEM,setForgeGearAdmission} from './forge-gear-catalog.js';
 import {canClaimFieldEnchantDust,fieldEnchantLedger,pendingFieldEnchantKills,setFieldEnchantAdmission,setPlainEnchantDropsAdmission} from './field-enchant-dust.js';
 import {appliedEnchantStats} from './gear-enchant-save.js';
@@ -289,11 +290,13 @@ const manualHotbar=createManualHotbar({
 });
 function consumeManualAim(point,enemy,hero){return manualHotbar.consume(point,enemy,hero);}
 
-let modalOpener = null, modalBackdropDown = false;
+const hudPreview = new URLSearchParams(location.search).get('hud-preview')==='1';
+if(hudPreview)document.documentElement.dataset.hudPreview='true';
 const HUB_GROUPS = [
   [['merchant', 'Merchant'], ['bag', 'Personal Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
   [['help', 'Start Here'], ['world', 'Live Monitor'], ['atlas', 'World Atlas'], ['guide', 'Field Guide'], ['book', 'Codex'], ['guild', 'Roster'], ['account-guild', 'Guild'], ['account-friends', 'Friends']],
 ];
+let modalOpener = null, modalBackdropDown = false;
 function showWardrobe({preferred,tavernLimit} = {}) {
   if(!state?.characters.length||!sprites)return;
   showModal('Wardrobe',wardrobeMarkup(state.characters)+modalError,
@@ -305,7 +308,7 @@ function showWardrobe({preferred,tavernLimit} = {}) {
     sprites,nativeFor:job=>JOBS[job]?.native,jobName:job=>JOBS[job]?.name??job,
     onApply:(id,appearance)=>issue({type:'wardrobe-hair',ids:[id],appearance},{quiet:true}),tavernLimit});
 }
-function hubMarkup(activeId) {
+function legacyHubMarkup(activeId) {
   if (!activeId) return '';
   const group = HUB_GROUPS.find(entries => entries.some(([id]) => id === activeId));
   if (!group) return '';
@@ -313,6 +316,20 @@ function hubMarkup(activeId) {
   const glyphs = {help:'?',world:'⌖',atlas:'◇',guide:'◉',book:'▤',guild:'✦','account-guild':'⚑','account-friends':'♧'};
   const entries = journal ? group.filter(([id]) => (id!=='account-guild'||accountChatOffered('guild')) && (id!=='account-friends'||accountChatOffered('friends'))) : group;
   return `<nav class="hub-tabs${journal ? ' journal-tabs' : ''}" aria-label="Hub sections">${entries.map(([id, label]) => `<button type="button" data-hub-tab="${id}" ${id === activeId ? 'aria-current="page"' : ''}>${journal ? `<span class="journal-tab-glyph" aria-hidden="true">${glyphs[id]}</span>` : ''}<span>${label}</span></button>`).join('')}</nav>`;
+}
+function hubMarkup(page) {
+  if(!hudPreview)return legacyHubMarkup(page);
+  if (!page || page==='more') return '';
+  const group=hudGroup(page);
+  const entries=(group?.pages??[]).filter(([id])=>id!=='account-friends'||accountChatOffered('friends'));
+  return `<nav class="hub-tabs field-hud-nav" aria-label="Game menu">${hudButtons(page)}</nav>`+
+    (entries.length>1?`<nav class="hub-tabs hud-local-tabs" aria-label="${group.label} sections">${entries.map(([id,label])=>
+      `<button type="button" data-hub-tab="${id}" ${id===page?'aria-current="page"':''}>${label}</button>`).join('')}</nav>`:'');
+}
+function showHudMore(){
+  const links=HUD_DESTINATIONS.slice(3).map(({label,glyph,pages})=>
+    `<button type="button" data-hub-tab="${pages[0][0]}"><i aria-hidden="true">${glyph}</i><span>${label}</span></button>`).join('');
+  showModal('More',`<nav class="hud-more-grid" aria-label="More destinations">${links}<button type="button" data-hub-tab="help"><i aria-hidden="true">?</i><span>Help</span></button></nav>`,'GAME MENU',{hub:'more'});
 }
 function html(id, content) { const el = $(id); if (el && el.innerHTML !== content) el.innerHTML = content; }
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500); }
@@ -340,11 +357,15 @@ function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) 
   currentHubTab = hub;
   modal.classList.remove('character-dialog', 'monitor-dialog', 'atlas-dialog', 'deployment-dialog', 'gm-dialog', 'hub-dialog', 'world-hub-dialog');
   if (hub) modal.classList.add('hub-dialog');
-  if (HUB_GROUPS[1].some(([id]) => id === hub)) modal.classList.add('world-hub-dialog');
+  if (hudPreview?(['world','party','social'].includes(hudGroup(hub)?.id)||hub==='help'):HUB_GROUPS[1].some(([id])=>id===hub)) modal.classList.add('world-hub-dialog');
   $('modal-title').removeAttribute('tabindex');
   $('modal-title').textContent = title;
   $('modal-eyebrow').textContent = eyebrow;
   html('modal-hub-tabs', hubMarkup(hub));
+  $('field-hud-nav').querySelectorAll('[data-hub-tab]').forEach(button=>{
+    const current=hub==='more'?button.dataset.hubTab==='more':!!hub&&hudGroup(hub)===hudGroup(button.dataset.hubTab)&&!!hudGroup(hub);
+    if(current)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
+  });
   const body = $('modal-body');
   dismissAccountManagement();
   body.innerHTML = content;
@@ -354,7 +375,7 @@ function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) 
     modal.showModal();
     animateDialogOpen(modal);
   } else if (hub && prevHub && hub !== prevHub) {
-    modal.querySelector('[data-hub-tab][aria-current="page"]')?.focus({preventScroll:true});
+    (modal.querySelector('.hud-local-tabs [aria-current="page"]')??modal.querySelector('[data-hub-tab][aria-current="page"]')??modal.querySelector('.hud-more-grid button'))?.focus({preventScroll:true});
     animateHubSection(body);
   }
 }
@@ -362,6 +383,7 @@ function error(message) { const el = $('modal-error'); if (modal.open && el) el.
 function closeModal() {
   if((leaveSaving&&modal.dataset.page==='leave')||cloudResolution?.busy||cardCommitPending)return;
   pendingRestock=null;
+  $('field-hud-nav').querySelectorAll('[aria-current]').forEach(button=>button.removeAttribute('aria-current'));
   if(cloudResolution&&modal.dataset.page==='cloud-resolution'){cloudResolution=null;releaseSaving=false;}
   tradeConfirmUid = ''; resetBulkSale(); autoSaleDraft=null; autoSaleReview=null; materialAutoDraft=null; materialAutoReview=null; autoGearReview=null; statReview=null; forgeResult = null; stopForgeCue();
   if (!modal.open || modal.classList.contains('is-closing')) return;
@@ -1439,7 +1461,7 @@ function renderUI() {
     const revive = fieldReviveStatus(state,c);
     const seconds = revive?.autoSeconds ?? 0;
     const countdown = `Auto-revive in ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
-    return `<div class="roster-row" data-roster-row="${c.id}"><button class="character-card ${selected.has(c.id) ? 'selected' : ''} ${c.status === 'down' ? 'defeated' : c.hp / st.hp <= 0.3 ? 'low-health' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" aria-label="${esc(c.name)}, ${JOBS[c.job].name}, level ${c.level}, ${mapName}"><div class="portrait"><img src="${sprites.portrait(c)}" alt="" draggable="false"></div><div><div class="character-name">${esc(c.name)}<span>Lv. ${c.level}</span></div><div class="character-job">${JOBS[c.job].name} · Job ${c.jobLevel}${c.partyId ? ' · Linked' : ''}</div><div class="hp-track" title="HP ${formatHp(c.hp)} / ${formatHp(st.hp)}"><i style="width:${Math.max(0, Math.min(100, c.hp / st.hp * 100))}%"></i></div><div class="exp-track" title="Base EXP ${number(c.exp)} / ${baseNeed(c.level)}"><i style="width:${expPct}%"></i></div><div class="character-location"><span>${mapName}</span><span class="status ${c.status === 'down' ? 'status-danger' : c.hp / st.hp <= 0.3 ? 'status-warning' : ''}">${c.status === 'camp' ? 'Resting' : c.status === 'down' ? 'Defeated' : c.status[0].toUpperCase() + c.status.slice(1)}</span></div></div></button><button type="button" class="card-sheet-trigger" data-open-sheet="${c.id}" aria-label="Open ${esc(c.name)} character sheet" title="Open character sheet"${c.hp <= 0 ? ' hidden' : ''}>Sheet</button><div class="roster-recovery"${revive ? '' : ' hidden'}><button type="button" data-roster-revive="${c.id}" aria-label="Revive ${esc(c.name)} now" title="Revive at the map entrance"${revive?.manualSeconds ? ' disabled' : ''}>Revive now</button><small data-roster-revive-timer>${revive?.manualSeconds ? `MVP cooldown ${revive.manualSeconds}s · ` : ''}${countdown}</small></div></div>`;
+    return `<div class="roster-row" data-roster-row="${c.id}"><button class="character-card ${selected.has(c.id) ? 'selected' : ''} ${c.status === 'down' ? 'defeated' : c.hp / st.hp <= 0.3 ? 'low-health' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" aria-label="${esc(c.name)}, ${JOBS[c.job].name}, level ${c.level}, ${mapName}"><div class="portrait"><img src="${sprites.portrait(c)}" alt="" draggable="false"></div><div><div class="character-name">${esc(c.name)}<span>Lv. ${c.level}</span></div><div class="character-job">${JOBS[c.job].name} · Job ${c.jobLevel}${c.partyId ? ' · Linked' : ''}</div><div class="hp-track" title="HP ${formatHp(c.hp)} / ${formatHp(st.hp)}"><i style="width:${Math.max(0, Math.min(100, c.hp / st.hp * 100))}%"></i></div><div class="exp-track" title="Base EXP ${number(c.exp)} / ${baseNeed(c.level)}"><i style="width:${expPct}%"></i></div><div class="character-location"><span>${mapName}</span><span class="status ${c.status === 'down' ? 'status-danger' : c.hp / st.hp <= 0.3 ? 'status-warning' : ''}">${c.status === 'camp' ? 'Resting' : c.status === 'down' ? 'Defeated' : c.status[0].toUpperCase() + c.status.slice(1)}</span></div></div></button><button type="button" class="card-sheet-trigger" data-open-sheet="${c.id}" aria-label="Open ${esc(c.name)} character sheet" title="Open character sheet"${c.hp <= 0 ? ' hidden' : ''}>Sheet</button><button type="button" class="hud-sp-warning" data-roster-restock="${c.id}" aria-label="Low SP on ${esc(c.name)}: open potion restock" title="Low SP · Restock potions"${hudPreview&&lowFieldSp(c,st.sp)&&!soloActive?'':' hidden'}>SP ↓</button><div class="roster-recovery"${revive ? '' : ' hidden'}><button type="button" data-roster-revive="${c.id}" aria-label="Revive ${esc(c.name)} now" title="Revive at the map entrance"${revive?.manualSeconds ? ' disabled' : ''}>Revive now</button><small data-roster-revive-timer>${revive?.manualSeconds ? `MVP cooldown ${revive.manualSeconds}s · ` : ''}${countdown}</small></div></div>`;
   }).join('');
   // Keep the portrait, button and labels stable through HP/EXP updates.
   if (!pointer?.down) {
@@ -1464,9 +1486,10 @@ function renderUI() {
           if (timer.textContent !== timeText) timer.textContent = timeText;
           if (focusedRevive && (recovery.hidden || reviveButton.disabled)) existing?.focus({preventScroll:true});
         }
-        for (const selector of ['[data-open-sheet]']) {
+        for (const selector of ['[data-open-sheet]','[data-roster-restock]']) {
           const button = existingRow.querySelector(selector), desiredButton = desiredRow.querySelector(selector);
           if (!button || !desiredButton) continue;
+          if(desiredButton.hidden&&document.activeElement===button)existing?.focus({preventScroll:true});
           button.hidden = desiredButton.hidden;
           button.setAttribute('aria-label', desiredButton.getAttribute('aria-label'));
         }
@@ -4346,7 +4369,7 @@ async function finishLeave({confirmed,localSaved}) {
   cloudSaveGuard.enable(false);
   clearBrowserSession();
   const login=new URL(location.href);
-  for(const key of ['skip-login','test','auth-preview','update-preview','tavern-preview','combat-sample'])login.searchParams.delete(key);
+  for(const key of ['skip-login','test','auth-preview','update-preview','tavern-preview','combat-sample','hud-preview','hud-demo'])login.searchParams.delete(key);
   login.searchParams.set('login','1');
   location.replace(login.href);
 }
@@ -4737,8 +4760,9 @@ document.addEventListener('click', event => {
   const hubTab = event.target.closest('[data-hub-tab]');
   if (hubTab) {
     const target = hubTab.dataset.hubTab;
+    if (target===currentHubTab && hubTab.getAttribute('aria-current')==='page' && modal.open) return;
     if (target !== 'merchant') resetBulkSale();
-    const routes = { merchant: shop, bag, storage, bounties: bountyBoard, pets: petsModal, help: playerHelp, world: () => worldOverview(), atlas: () => showAtlas(false), guide: fieldGuide, book: collectionBook, guild: guildPanel, 'account-guild': showAccountGuild, 'account-friends':showAccountFriends };
+    const routes = { more:showHudMore, merchant: shop, bag, storage, bounties: bountyBoard, pets: petsModal, help: playerHelp, world: () => worldOverview(), atlas: () => showAtlas(false), guide: fieldGuide, book: collectionBook, guild: guildPanel, 'account-guild': showAccountGuild, 'account-friends':showAccountFriends };
     routes[target]?.();
     return;
   }
@@ -4879,6 +4903,15 @@ document.addEventListener('click', event => {
   const rosterRevive = event.target.closest('[data-roster-revive]');
   if (rosterRevive) {
     if (issue({type:'revive',ids:[rosterRevive.dataset.rosterRevive]},{quiet:true})) toast('Revived at the map entrance.');
+    return;
+  }
+  const restockPortrait=event.target.closest('[data-roster-restock]');
+  if(restockPortrait){
+    const c=state.characters.find(unit=>unit.id===restockPortrait.dataset.rosterRestock);
+    if(!c?.mapId)return;
+    const item=fieldRestockChoice(c,'sp');
+    setSelection(c.id);
+    showPotionRestock(c,item);
     return;
   }
   const card = event.target.closest('[data-character]'); if (card) { setSelection(card.dataset.character, event.shiftKey || multiSelect); return; }
@@ -5585,6 +5618,7 @@ if ($('sidebar-toggle')) {
 $('gm-button').hidden = !gmEnabled;
 $('gm-button').onclick = openGmConsole;
 $('recruit-button').onclick = recruit; $('settings-button').onclick = settings; $('bag-button').onclick = bag; $('guide-button').onclick = fieldGuide; $('bounty-button').onclick = bountyBoard; $('book-button').onclick = collectionBook; $('pets-button').onclick = petsModal; $('guild-button').onclick = guildPanel; $('storage-button').onclick = storage; $('world-button').onclick = () => worldOverview();
+html('field-hud-nav',hudButtons());
 $('modal-close').onclick = closeModal;
 $('zoom-in').onclick = () => { renderer.zoom(1.18); renderUI(); }; $('zoom-out').onclick = () => { renderer.zoom(1 / 1.18); renderUI(); };
 $('fit-camera').onclick = () => { renderer.fit(); renderUI(); };
@@ -6474,6 +6508,23 @@ async function enterGame(session, {newRegistration=false} = {}) {
 }
 
 async function start() {
+  // The PR link opens a disposable local profile on preview hosts, never an account slot.
+  if(hudPreview && loginParams.get('hud-demo')==='1' && (previewHost || testLoginHost())){
+    const session={...testSession(),profileId:'field-hud-demo',previewMap:'meadow'};
+    const {saveKey}=saveKeysFor(session.profileId,session.slot);
+    if(!localStorage.getItem(saveKey)){
+      const {createGame}=await import('./sim.js');
+      const demo=createGame(23), c=demo.characters[0];
+      demo.inventory.items.blue_potion=12;
+      demo.inventory.zeny=4000;
+      c.tactics.spPotionAt=0;
+      c.autoBattle.enabled=false;
+      command(demo,{type:'deploy',ids:[c.id],mapId:'meadow'});
+      c.sp=0;
+      localStorage.setItem(saveKey,encodeSave(demo));
+    }
+    await enterGame(session);return;
+  }
   const sample = loginParams.get('combat-sample');
   if (sample && (previewHost || testLoginHost())) {
     const { combatPlaytestSpec,buildCombatPlaytest }=await import('./combat-playtest.js');
