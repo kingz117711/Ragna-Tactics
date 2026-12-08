@@ -1,4 +1,6 @@
-import {CARRY_LIMIT, POTION_IDS, SUPPLY_CATALOG, supplyCarryLimit, potionCarryRoom, carriedSupply, supplyStock} from './travel-supplies.js';
+import {CARRY_LIMIT, POTION_IDS, SUPPLY_CATALOG, supplyCarryLimit, potionCarryRoom, carriedSupply, supplyStock, setCarriedSupply} from './travel-supplies.js';
+
+import {potionCarryShape} from './potion-carry-protocol.js';
 
 // Shared by the preview and command. Expanded carrying is negotiated.
 export function restockQuote(inventory, character, item, target, perType=false, travelPack=false) {
@@ -11,4 +13,22 @@ export function restockQuote(inventory, character, item, target, perType=false, 
   const final=held+quantity;
   return {item,target,maxTarget,held,fromStock,buy,cost,final,limited:final<target,affordable:inventory.zeny>=cost,
     key:JSON.stringify([character.id,item,target,held,fromStock,buy,cost,final])};
+}
+
+
+// A travel pack plus legacy per-type carry needs the cumulative cloud
+// reader. Project only the selected carry fields; never spend or mutate here.
+export function restockNeedsCombinedReader(characters, owner, quote, perType) {
+  const projected=characters.map(c=>{
+    if(c.id!==owner.id)return c;
+    const copy={...c,supplies:c.supplies&&{...c.supplies},travelPack:c.travelPack&&{...c.travelPack}};
+    setCarriedSupply(copy,quote.item,quote.final,{expanded:true});
+    return copy;
+  });
+  if(!projected.some(c=>c.travelPack!==undefined))return false;
+  // The server's legacy carry marker can survive consumption or reload,
+  // even when the current counts fit inside the old limit. When the session
+  // negotiated per-type carry, do not assume that marker is absent.
+  if(perType)return true;
+  return potionCarryShape({characters:projected}).needsUpgrade;
 }

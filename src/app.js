@@ -21,7 +21,7 @@ import { baseStatCapForLevel, attributeCapForLevel } from './advanced-stat-caps.
 import {canEditFieldLoadout,fieldLoadoutError} from './field-loadout.js';
 import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_CATALOG,POTION_IDS,carriedCount,carriedSupply,potionCarryRoom,supplyStock,supplyBuff} from './travel-supplies.js';
 import {ordersSupplyMarkup,ordersUtilityToolsMarkup,restockMarkup,restockSummaryMarkup} from './orders-supply-ui.js';
-import {restockQuote} from './restock.js';
+import {restockQuote,restockNeedsCombinedReader} from './restock.js';
 let pendingRestock=null;
 import {setExpandedSkillTrainingAdmission,autoSkillPlan,autoSkillEnabled,buildTrainingTargets,promotionTrainingReadiness} from './skill-training.js';
 import {bagPickupLimitReason,ownedEquipmentCount,EQUIPMENT_COUNT_LIMIT,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
@@ -3017,6 +3017,11 @@ function showOrdersSupplies(c) {
   });
   modal.querySelector('#orders-hp-threshold')?.focus({preventScroll:true});
 }
+const restockCloudMessage='This restock needs the newer cloud save reader. No Zeny was spent.';
+function restockCloudBlocked(c,quote){
+  return currentSession?.mode==='cloud'&&expandedTravelPacks&&!skillRankV1&&
+    restockNeedsCombinedReader(state.characters,c,quote,potionCarryV1);
+}
 function showPotionRestock(c,item='blue_potion',target=20,message='') {
   if(!c || c.hp<=0 || c.status==='down' || soloActive)return;
   let quote=restockQuote(state.inventory,c,item,target,expandedCarry(),expandedTravelPacks);
@@ -3046,6 +3051,7 @@ function showPotionRestock(c,item='blue_potion',target=20,message='') {
     if(fresh.key!==quote.key||!fresh.affordable){
       showPotionRestock(current,chosen,amount,'Supplies changed. Review the updated quote.');return;
     }
+    if(restockCloudBlocked(current,fresh))return error(restockCloudMessage);
     if(!current.mapId){
       if(issue({type:'supply-restock',ids:[current.id],item:chosen,target:amount,expected:fresh.key},{quiet:true})){
         showPotionRestock(current,chosen,amount,'Restocked.');
@@ -3072,6 +3078,10 @@ function syncPotionRestock(){
   }
   if(document.hidden || settling || resumeJob || resumeRetry || !writable || releaseSaving){
     showPotionRestock(c,p.item,p.target,'Back at camp. Review the quote to finish restocking.');return;
+  }
+  const quote=restockQuote(state.inventory,c,p.item,p.target,expandedCarry(),expandedTravelPacks);
+  if(quote&&restockCloudBlocked(c,quote)){
+    showPotionRestock(c,p.item,p.target,restockCloudMessage);return;
   }
   const result=issue({type:'supply-restock',ids:[c.id],item:p.item,target:p.target,expected:p.expected},{quiet:true});
   showPotionRestock(c,p.item,p.target,result?'Restocked.':'Nothing was charged. Review the updated quote.');
