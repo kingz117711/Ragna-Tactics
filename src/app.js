@@ -5004,8 +5004,10 @@ document.addEventListener('click', event => {
         const loadout=learnedBuildPreset(c,preset);
         if (loadout.active.length||loadout.buffs.length) {
           issue({type:'skill-preset',ids:[c.id],skills:loadout.active},{quiet:true});
-          issue({type:'skill-buff-preset',ids:[c.id],buffs:loadout.buffs},{quiet:true});
-          if(loadout.buffs.length)issue({type:'skill-buff-toggle',ids:[c.id],value:true},{quiet:true});
+          if(!loadout.preserveBuffs){
+            issue({type:'skill-buff-preset',ids:[c.id],buffs:loadout.buffs},{quiet:true});
+            if(loadout.buffs.length)issue({type:'skill-buff-toggle',ids:[c.id],value:true},{quiet:true});
+          }
         } else {
           toast(match ? `${match.name} selected. Train its skills to load the rotation.` : `Train a cast or buff from ${preset.name} to load its rotation.`);
         }

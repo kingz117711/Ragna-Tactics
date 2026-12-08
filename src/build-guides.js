@@ -134,7 +134,12 @@ function buildPlan(job,build) {
 export function learnedBuildPreset(c,build) {
   const {active,buffSkills,runtime}=buildPlan(c.job,build);
   const learned=id=>learnedRank(c,id)>0;
-  return {active:withBuildTrainingFallback(c,runtime,active).filter(learned).slice(0,ACTIVE_SLOTS),buffs:buffSkills.filter(learned).slice(0,BUFF_SLOTS)};
+  const activeWithFallback=withBuildTrainingFallback(c,runtime,active);
+  const learnedBuffs=buffSkills.filter(learned);
+  // Match Prepare Build when a fresh Champion has no learned preset buff.
+  const preserveBuffs=c.job==='champion'&&activeWithFallback!==active&&!learnedBuffs.length;
+  return {active:activeWithFallback.filter(learned).slice(0,ACTIVE_SLOTS),buffs:learnedBuffs.slice(0,BUFF_SLOTS),
+    ...(preserveBuffs?{preserveBuffs:true}:{})};
 }
 export function playerBuildGuide(job,build) {
   const {runtime,stage,core,setup,active,buffSkills,manualOnly,reserve}=buildPlan(job,build);

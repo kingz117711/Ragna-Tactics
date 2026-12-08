@@ -75,9 +75,13 @@ const routes={
   }
  },
  champion:{
-  get 'monk-combo'(){return this.combo;},
+  get 'monk-combo'(){return {...this.combo,
+   trainingFallback:{untilLearned:'chain_crush_combo',skills:['raging_trifecta','chain_combo']},
+   approach:'Keep Asura as your finisher and use your Monk combos between bursts until you learn Chain Crush Combo. Then lead with Glacier Fist and follow with Chain Crush on the same target.'};},
   get 'sura-combo'(){return this.combo;},
-  get 'monk-asura'(){return this.burst;},
+  get 'monk-asura'(){return {...this.burst,
+   trainingFallback:{untilLearned:'raging_palm_strike',skill:'investigate'},
+   approach:'Use learned Investigate between bursts until Raging Palm Strike is ready. Use Zen before Raging Palm and save Asura for a durable target.'};},
   get 'sura-gates'(){return this.burst;},
   get 'sura-tank'(){return this.sustain;},
   combo:{
@@ -165,7 +169,7 @@ const routes={
    'Chill close groups with Frost Misty, then follow with Jack Frost. Soul Expansion gives you another option when the frost spells are cooling.',{gearRole:'Magic',statStyle:'caster'}),
   'wizard-storm':path('Warlock Storm Artillery',['comet','chain_lightning','wl_crimson_rock','wl_soul_expansion'],
    {comet:10,chain_lightning:10,wl_crimson_rock:5,wl_soul_expansion:10,wl_hell_inferno:5,wl_earth_strain:5,wl_frost_misty:5,wl_jack_frost:5,wl_tetra_vortex:10,wl_summon_fire_ball:2,wl_summon_water_ball:2,wl_summon_lightning_ball:2,wl_summon_stone:2},
-   'Use Comet on tight groups and Chain Lightning on durable targets. Crimson Rock and Soul Expansion fill the gaps between large spells.',{gearRole:'Magic',statStyle:'caster'})
+   'Use Jupitel Thunder between Comets until Chain Lightning is ready. Then use Chain Lightning on durable targets and fill gaps with Crimson Rock or Soul Expansion.',{gearRole:'Magic',statStyle:'caster',trainingFallback:{untilLearned:'chain_lightning',skill:'jupitel_thunder'}})
  },
  kagerou:{
   get 'ninja-magic'(){return this['kagerou-ice'];}, get 'ninja-physical'(){return this['kagerou-blade'];},
@@ -189,7 +193,7 @@ const routes={
   get 'smith-forge'(){return this['mech-axe'];}, get 'mechanic-mado'(){return this['mech-mado'];},
   'mech-mado':path('Mechanic Madogear Artillery',['arm_cannon','cold_slower','mado_gear','mado_repair'],
    {mado_license:11,mado_gear:5,boost_knuckle:5,vulcan_arm:3,flame_launcher:3,cold_slower:3,arm_cannon:5,mado_repair:5,axe_mastery:10,axe_boomerang:5,axe_tornado:5,power_swing:10},
-   'Activate Madogear before using its artillery. Use Arm Cannon against a group and save Repair for your own HP.',{gearRole:'Physical'}),
+   'Activate Madogear before using its artillery. Keep learned Cart Termination until Cold Slower is ready; use Arm Cannon on groups and Repair for yourself.',{gearRole:'Physical',trainingFallback:{untilLearned:'cold_slower',skill:'cart_termination'}}),
   'mech-axe':path('Mechanic Axe Brawler',['axe_tornado','axe_boomerang','power_swing','maximum_power_thrust'],
    {axe_mastery:10,axe_boomerang:5,axe_tornado:5,power_swing:10,mado_license:11,mado_gear:5,boost_knuckle:5,vulcan_arm:3,flame_launcher:3,cold_slower:3,arm_cannon:5,mado_repair:5,maximum_power_thrust:10},
    'Wear an axe. Use Axe Tornado against close packs, Axe Boomerang at range, and Power Swing between them.',{gearWeaponKind:'One-Handed Axe'})
@@ -665,8 +669,9 @@ const routes={
   'sage-elemental':{
    name:'Sorcerer Elemental Control',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
    rotationSkills:['diamond_dust','psychic_wave','so_varetyr_spear','so_earth_grave','so_vacuum'],
+   trainingFallback:{untilLearned:'psychic_wave',skill:'lightning_bolt'},
    goals:[['diamond_dust',5],['psychic_wave',10],['so_varetyr_spear',10],['so_earth_grave',10],['so_vacuum',5],['so_cloud_kill',5],['so_poison_buster',5],['so_spell_fist',10],['so_warmer',5],['so_striking',10]],
-   approach:'Freeze with Diamond Dust then hit packs with Psychic Wave or Varetyr Spear. Put Vacuum Extreme on the manual hotbar to pin ordinary packs.'
+   approach:'Freeze with Diamond Dust, and use Lightning Bolt before Psychic Wave is ready. Put Vacuum Extreme on the manual hotbar to pin ordinary packs.'
   },
   'sage-enchanter':{
    name:'Sorcerer Party Enchanter',fullBudget:true,ancestralFallback:true,exactRotation:true,gearRole:'Support',statStyle:'caster',
@@ -843,8 +848,9 @@ const routes={
   'se-burst':{
    name:'Star Emperor Solar Detonation',fullBudget:true,ancestralFallback:true,exactRotation:true,stats:'STR and VIT',
    rotationSkills:['se_solar_explosion','se_blaze_kick','se_solar_stance'],
+   trainingFallback:{untilLearned:'se_solar_stance',skills:['solar_wrath','sg_nova','tk_tornado']},
    goals:[['se_solar_stance',3],['se_blaze_kick',7],['se_solar_explosion',7],['se_lunar_stance',5],['se_new_moon_kick',7],['se_full_moon_kick',7],['se_light_of_moon',12],['se_stellar_stance',3],['se_flash_kick',7],['se_falling_stars',7]],
-   approach:'Keep Solar Stance active. Land Blaze Kick to open Solar Explosion, then detonate the pack near you.'
+   approach:'Use your learned pack kicks until Solar Stance is ready. Then land Blaze Kick to open Solar Explosion and detonate the pack near you.'
   },
   'se-stellar':{
    name:'Star Emperor Falling Stars',fullBudget:true,ancestralFallback:true,exactRotation:true,stats:'AGI and STR, then LUK',

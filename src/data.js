@@ -322,9 +322,10 @@ export function classBuilds(job) {
 // Keep a learned pre-promotion spell in a preset until its successor is ready.
 export function withBuildTrainingFallback(c, build, ids) {
   const fallback=build?.trainingFallback;
-  if(!fallback||ids.includes(fallback.skill)||learnedRankFor(c,fallback.untilLearned)>0||
-     !canLearnSkillFor(c.job,fallback.skill)||learnedRankFor(c,fallback.skill)<=0)return ids;
-  return [...ids,fallback.skill];
+  if(!fallback||learnedRankFor(c,fallback.untilLearned)>0)return ids;
+  const selected=(fallback.skills??[fallback.skill]).filter(id=>
+    !ids.includes(id)&&canLearnSkillFor(c.job,id)&&learnedRankFor(c,id)>0);
+  return selected.length?[...ids,...selected]:ids;
 }
 export function defaultBuild(job) { return classBuilds(job)[0]?.id || null; }
 export function selectedBuild(job, buildId) { return classBuilds(job).find(build => build.id === buildId) || classBuilds(job)[0] || null; }

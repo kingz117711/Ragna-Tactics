@@ -250,13 +250,18 @@ export function skillTree(c) {
 export function buildsFor(job) {
   const family = skillFamily(job);
   const own = (SKILL_BUILDS[job] || []).map(build=>{
-    if(job!=='highWizard'||build.id!=='hw-area')return build;
-    const storm=classBuilds(job).find(route=>route.id==='wizard-storm');
-    return storm?{...build,id:storm.id,name:storm.name,skills:storm.skillIds,blurb:storm.blurb}:build;
+    const canonicalId=job==='highWizard'&&build.id==='hw-area'?'wizard-storm':
+      job==='champion'?{'champ-combo':'monk-combo','champ-asura':'monk-asura'}[build.id]:null;
+    if(!canonicalId)return build;
+    const route=classBuilds(job).find(candidate=>candidate.id===canonicalId);
+    return route?{...build,id:route.id,name:route.name,skills:route.skillIds,blurb:route.blurb}:build;
   });
   const inherited = family === job ? [] : (SKILL_BUILDS[family] || []);
+  const extraId=job==='warlock'?'wizard-storm':job==='sorcerer'?'sage-elemental':null;
+  const route=extraId&&classBuilds(job).find(build=>build.id===extraId);
+  const primary=route?[{...route,skills:route.skillIds}]:[];
   const seen = new Set();
-  return [...own, ...inherited].filter(build => (seen.has(build.id) ? false : seen.add(build.id)));
+  return [...primary,...own,...inherited].filter(build => (seen.has(build.id) ? false : seen.add(build.id)));
 }
 export function buildCards(job, activeOrChar = null) {
   const builds = buildsFor(job);

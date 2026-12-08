@@ -229,3 +229,96 @@ test('High Wizard Storm keeps the learned Jupitel fallback until Gravity Field i
   assert.equal(command(s,{type:'build',ids:[c.id],buildId:storm.id}),null);
   assert.deepEqual(c.activeSkills,['hw_gravity_field',...area]);
 });
+
+test('fresh Champion preserves Asura while giving combo and burst distinct bridge attacks',()=>{
+  for(const [id,bridge,successors] of [
+    ['monk-combo',['raging_trifecta','chain_combo'],['glacier_fist','chain_crush_combo','raging_palm_strike']],
+    ['monk-asura',['investigate'],['raging_palm_strike']],
+  ]){
+    const {s,c}=atStage('monk');
+    c.jobLevel=JOBS.monk.jobLevelCap;
+    const ids=[c.id];
+    assert.equal(command(s,{type:'build',ids,buildId:id}),null);
+    let plan=autoSkillPlan(c);
+    assert.equal(command(s,{type:'skill-auto-apply',ids,expected:plan.key}),null);
+    assert.equal(command(s,{type:'promote',ids,job:'champion'}),null);
+    assert.equal(c.jobLevel,1);
+    const row=classBuilds(c.job).find(v=>v.id===id);
+    const visible=buildsFor(c.job).filter(v=>v.id===id);
+    assert.equal(visible.length,1);
+    assert.equal(visible[0].name,row.name);
+    const expected=['asura_strike',...bridge];
+    assert.deepEqual(learnedBuildPreset(c,visible[0]),{active:expected,buffs:[],preserveBuffs:true});
+    const priorBuffs=[...(c.autoBuffs??[])];
+    c.autoBuffEnabled=false;
+    assert.equal(command(s,{type:'build',ids,buildId:id}),null);
+    assert.deepEqual(c.activeSkills,expected);
+    assert.deepEqual(c.autoBuffs,priorBuffs);
+    assert.equal(c.autoBuffEnabled,false);
+    assert.ok(classBuilds(c.job).filter(v=>v.trainingFallback).every(v=>['monk-combo','monk-asura'].includes(v.id)));
+    c.jobLevel=45;
+    plan=autoSkillPlan(c);
+    assert.equal(command(s,{type:'skill-auto-apply',ids,expected:plan.key}),null);
+    assert.deepEqual(c.activeSkills.slice(0,expected.length),expected);
+    const trainedUi=id==='monk-asura'?[...successors,'chain_crush_combo','glacier_fist']:successors;
+    assert.deepEqual(learnedBuildPreset(c,row).active,['asura_strike',...trainedUi]);
+    assert.equal(command(s,{type:'build',ids,buildId:id}),null);
+    assert.deepEqual(c.activeSkills,['asura_strike',...successors]);
+  }
+});
+
+test('Star Emperor Solar keeps pack kicks when Blaze Kick requires an unlearned stance',()=>{
+  const {s,c}=atStage('starGladiator');
+  const ids=[c.id], inherited=['solar_wrath','sg_nova','tk_tornado'];
+  c.jobLevel=JOBS.starGladiator.jobLevelCap;
+  assert.equal(command(s,{type:'build',ids,buildId:'star-emperor-kicks'}),null);
+  let plan=autoSkillPlan(c);
+  assert.equal(command(s,{type:'skill-auto-apply',ids,expected:plan.key}),null);
+  assert.equal(command(s,{type:'promote',ids,job:'starEmperor'}),null);
+  assert.equal(c.jobLevel,1);
+  assert.equal(c.skills.se_solar_stance??0,0);
+  const solar=buildsFor(c.job).find(b=>b.id==='se-burst');
+  assert.deepEqual(learnedBuildPreset(c,solar).active,['se_blaze_kick',...inherited]);
+  assert.equal(command(s,{type:'build',ids,buildId:'star-emperor-kicks'}),null);
+  assert.deepEqual(c.activeSkills,['se_blaze_kick',...inherited]);
+  c.jobLevel=JOBS.starEmperor.jobLevelCap;
+  plan=autoSkillPlan(c);
+  assert.equal(command(s,{type:'skill-auto-apply',ids,expected:plan.key}),null);
+  assert.ok(c.skills.se_solar_stance>0);
+  assert.deepEqual(learnedBuildPreset(c,solar).active,['se_solar_explosion','se_blaze_kick']);
+  assert.equal(command(s,{type:'build',ids,buildId:'star-emperor-kicks'}),null);
+  assert.deepEqual(c.activeSkills,['se_solar_explosion','se_blaze_kick']);
+  assert.ok(c.autoBuffs.includes('se_solar_stance'));
+});
+
+test('fresh caster and suit presets use only learned bridges until a trained attack takes over',()=>{
+  for(const [job,id,bridge,successor] of [
+    ['warlock','wizard-storm','jupitel_thunder','chain_lightning'],
+    ['sorcerer','sage-elemental','lightning_bolt','psychic_wave'],
+    ['mechanic','mechanic-mado','cart_termination','cold_slower'],
+  ]){
+    const {s,c}=atStage(JOBS[job].parent),ids=[c.id];
+    assert.equal(command(s,{type:'build',ids,buildId:id}),null);
+    let plan=autoSkillPlan(c);
+    assert.equal(command(s,{type:'skill-auto-apply',ids,expected:plan.key}),null);
+    assert.equal(command(s,{type:'promote',ids,job}),null);
+    assert.equal(c.jobLevel,1);
+    assert.ok(c.skills[bridge]>0);
+    const row=classBuilds(job).find(v=>v.id===id);
+    const visible=buildsFor(job).find(v=>v.id===(job==='mechanic'?'mech-mado':id));
+    assert.ok(visible);
+    assert.equal(learnedBuildPreset(c,visible).active.at(-1),bridge);
+    assert.equal(learnedBuildPreset(c,row).active.at(-1),bridge);
+    assert.equal(command(s,{type:'build',ids,buildId:id}),null);
+    assert.equal(c.activeSkills.at(-1),bridge);
+    assert.ok(!learnedBuildPreset({...c,skills:{...c.skills,[bridge]:0}},row).active.includes(bridge));
+    c.jobLevel=JOBS[job].jobLevelCap;
+    plan=autoSkillPlan(c);
+    assert.equal(command(s,{type:'skill-auto-apply',ids,expected:plan.key}),null);
+    assert.ok(c.skills[successor]>0);
+    const trained=learnedBuildPreset(c,row).active;
+    assert.ok(trained.includes(successor)&&!trained.includes(bridge));
+    assert.equal(command(s,{type:'build',ids,buildId:id}),null);
+    assert.ok(c.activeSkills.includes(successor)&&!c.activeSkills.includes(bridge));
+  }
+});
