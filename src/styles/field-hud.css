@@ -16,7 +16,7 @@
   color: var(--info); font-size: 10px; font-weight: 800; line-height: 1;
 }
 .hud-sp-warning:hover,.hud-sp-warning:focus-visible { background: var(--surface-card-active); outline: 2px solid var(--info); }
-@media (max-width: 1020px) { .field-hud-nav .hud-wide { display:none; } .field-hud-nav .hud-more { display:inline-flex; } }
+@media (max-width: 1100px) { .field-hud-nav .hud-wide { display:none; } .field-hud-nav .hud-more { display:inline-flex; } }
 @media (max-width: 760px) {
   :root[data-hud-preview] { --top-bar-h: 86px; }
   :root[data-hud-preview] .topbar { flex-wrap: wrap; align-content: center; row-gap: 1px; }
