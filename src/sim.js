@@ -42,7 +42,7 @@ import {isCuratedSetGear} from './trade-in.js';
 import { baseStatCapForLevel, attributeCapForLevel, aspdCapForLevel } from './advanced-stat-caps.js';
 import {fieldLoadoutError} from './field-loadout.js';
 import {ordinaryGearChance} from './idle-gear-rates.js';
-import {CARRY_LIMIT,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,supplyStock,setSupplyStock,carriedSupply,setCarriedSupply,carriedCount,selectCarriedPotion,validPotionPriority,supplyBuff,tickSupplyBuffs} from './travel-supplies.js';
+import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,supplyStock,setSupplyStock,carriedSupply,setCarriedSupply,carriedCount,selectCarriedPotion,validPotionPriority,supplyBuff,tickSupplyBuffs} from './travel-supplies.js';
 import {trainingError,firstJobTrainingGate,autoSkillPlan,autoSkillEnabled} from './skill-training.js';
 import {canAcquireGear,bagPickupLimitReason,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import { previewAutoGear } from './auto-gear.js';
@@ -1289,6 +1289,7 @@ function applyCommand(s, cmd) {
     log(s, party.name + ' disbanded.'); return null;
   }
   if (['supply-buy','supply-transfer','supply-use'].includes(cmd.type)) {
+    const expanded=cmd.travelPackProtocol===TRAVEL_PACK_PROTOCOL;
     const {item,quantity}=cmd, product=typeof item==='string'&&Object.hasOwn(SUPPLY_CATALOG,item)?SUPPLY_CATALOG[item]:null;
     if(!product)return 'Choose a travel supply.';
     const stock=supplyStock(s.inventory,item);
@@ -1303,20 +1304,23 @@ function applyCommand(s, cmd) {
     if(selected.length!==1)return 'Choose one adventurer.';
     const c=selected[0];
     if(cmd.type==='supply-transfer'){
-      if(!['hp','sp'].includes(product.effect))return 'Use this item directly from shared stock.';
+      if(!expanded&&!['hp','sp'].includes(product.effect))return 'Use this item directly from shared stock.';
       if(c.mapId||c.status==='down')return 'Assign and return potions at camp.';
       if(!Number.isSafeInteger(quantity)||quantity===0||Math.abs(quantity)>1000)return 'Choose a valid potion quantity.';
       const carried=carriedSupply(c,item);
-      if(quantity>0&&(quantity>stock||carriedCount(c)+quantity>CARRY_LIMIT))return 'Not enough shared stock or space in this adventurer’s 100-potion carry limit.';
+      const limit=expanded?supplyCarryLimit(item):CARRY_LIMIT;
+      if(quantity>0&&(quantity>stock||(expanded?carried:carriedCount(c))+quantity>limit))
+        return expanded?`Not enough shared stock or room in the ${limit} carry limit for ${product.name}.`:'Not enough shared stock or space in this adventurer’s 100-potion carry limit.';
       if(quantity<0&&(-quantity>carried||stock-quantity>SUPPLY_STOCK_LIMIT))return 'Not enough carried potions or room in shared stock.';
-      setSupplyStock(s.inventory,item,stock-quantity); setCarriedSupply(c,item,carried+quantity);
+      setSupplyStock(s.inventory,item,stock-quantity); setCarriedSupply(c,item,carried+quantity,{expanded});
       log(s,`${c.name} ${quantity>0?'packed':'returned'} ${Math.abs(quantity)} × ${product.name}.`);return null;
     }
     if(!product.seconds)return 'Recovery potions are carried and used automatically at your thresholds.';
     if(!c.mapId||c.hp<=0||c.status==='down')return 'Choose an active adventurer in the field.';
-    if(!stock)return 'No stock for this supply.';
+    if(!(expanded?carriedSupply(c,item):stock))return expanded?'Pack this supply at camp first.':'No stock for this supply.';
     if(supplyBuff(c,product.effect))return 'Wait until the current effect ends.';
-    setSupplyStock(s.inventory,item,stock-1);
+    if(expanded)setCarriedSupply(c,item,carriedSupply(c,item)-1,{expanded:true});
+    else setSupplyStock(s.inventory,item,stock-1);
     (c.supplyBuffs??={})[product.effect]={item,remaining:product.seconds};
     log(s,`${c.name} used ${product.name}.`);
     return null;
@@ -1452,14 +1456,15 @@ function applyCommand(s, cmd) {
   }
   if (cmd.type === 'potion-buy') {
     const quantity = cmd.quantity === undefined ? 1 : cmd.quantity;
-    if (!Number.isInteger(quantity) || quantity < 1 || quantity > MAX_POTIONS) return `Buy between one and ${MAX_POTIONS} potions at a time.`;
+    const expanded=cmd.travelPackProtocol===TRAVEL_PACK_PROTOCOL, limit=expanded?supplyCarryLimit('red_potion'):MAX_POTIONS;
+    if (!Number.isInteger(quantity) || quantity < 1 || quantity > limit) return `Buy between one and ${limit} potions at a time.`;
     if (selected.some(c => c.mapId || c.status === 'down')) return 'Buy potions at camp with recovered adventurers.';
-    const plan = selected.map(c => ({ c, count: Math.max(0, Math.min(quantity, MAX_POTIONS - carriedCount(c))) }));
+    const plan = selected.map(c => ({ c, count: Math.max(0, Math.min(quantity, limit - (expanded?carriedSupply(c,'red_potion'):carriedCount(c)))) }));
     const cost = plan.reduce((total, entry) => total + entry.count * POTION_PRICE, 0);
-    if (!cost) return 'Everyone selected already carries 100 potions.';
+    if (!cost) return `Everyone selected already carries ${limit} potions.`;
     if (s.inventory.zeny < cost) return `The merchant wants ${cost} Zeny for those potions.`;
     s.inventory.zeny -= cost;
-    for (const entry of plan) entry.c.potions += entry.count;
+    for (const {c,count} of plan)setCarriedSupply(c,'red_potion',carriedSupply(c,'red_potion')+count,{expanded});
     log(s, `Bought ${plan.reduce((n, entry) => n + entry.count, 0)} Red Potions for ${cost} Zeny.`); return null;
   }
   if (cmd.type === 'equip') {
@@ -2425,6 +2430,7 @@ export function applySoloMvpOutcome(s,{mapId,bossKind,field,expectedDefeats,resp
       if(combat[key]===undefined)delete c[key];else c[key]=structuredClone(combat[key]);
     }
     c.potions=combat.potions;c.supplies=structuredClone(combat.supplies);
+    if(combat.travelPack===undefined)delete c.travelPack;else c.travelPack=structuredClone(combat.travelPack);
   }
   if(!clear)return true;
   if(!field)for(const add of retinueHits){
@@ -2584,7 +2590,7 @@ function kill(s, m, killer) {
     log(s,`${label} dropped ${ITEMS[metal].name}.`);
   }
   // Red Potions are found on the field, rolled after every other drop so earlier seeded outcomes hold.
-  if (random(s) < POTION_FIND_CHANCE && killer.potions<FREE_RED_TOP_UP && carriedCount(killer)<MAX_POTIONS && killer.hp>0) {
+  if (random(s) < POTION_FIND_CHANCE && carriedSupply(killer,'red_potion')<FREE_RED_TOP_UP && (killer.travelPack||carriedCount(killer)<MAX_POTIONS) && killer.hp>0) {
     killer.potions++; effect(s, m.mapId, killer.x, killer.y, '+Red Potion', 'loot');
   }
   // Eggs roll last so every earlier seeded outcome is unchanged.

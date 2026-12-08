@@ -27,7 +27,7 @@ export function createCloudSaveGuard(target) {
 export function farmProgressKey(state) {
   const {characters,inventory,milestones}=state;
   return [milestones?.enemiesDefeated??0,milestones?.bossKills??0,milestones?.mvpKills??0,inventory?.zeny,inventory?.items?.red_potion,inventory?.items?.blue_potion,
-    ...characters.map(c=>[c.id,c.mapId,c.level,c.exp,c.jobLevel,c.jobExp,c.potions,Object.values(c.supplies||{}).reduce((n,v)=>n+v,0),c.hp<=0].join(':'))].join('|');
+    ...characters.map(c=>[c.id,c.mapId,c.level,c.exp,c.jobLevel,c.jobExp,c.potions,Object.values(c.supplies||{}).reduce((n,v)=>n+v,0),Object.values(c.travelPack||{}).reduce((n,v)=>n+v,0),c.hp<=0].join(':'))].join('|');
 }
 
 // Durable data for infrequent command/remote-save comparison; combat clocks,
@@ -37,5 +37,5 @@ export function savedProgressKey(state) {
     state.bounties,state.achievements,state.guild,state.friends,state.collection,state.mvpRewards,
     state.characters.map(c=>[c.id,c.name,c.job,c.attributes,c.skills,c.techniques?.slots,c.techniques?.ranks,
       c.manualHotbar,c.activeSkills,c.autoBuffs,c.autoBuffEnabled,c.autoSkillTraining,c.buildId,c.element,c.assignment,c.tactics,
-      c.autoBattle,c.supplies,c.potionPriority,c.appearance,c.gear,c.equipment,c.card,c.cardStars,c.refine,c.pet,c.order,c.home,c.destination,c.farmCenter,c.farmRadius])]);
+      c.autoBattle,c.supplies,c.travelPack,c.potionPriority,c.appearance,c.gear,c.equipment,c.card,c.cardStars,c.refine,c.pet,c.order,c.home,c.destination,c.farmCenter,c.farmRadius])]);
 }

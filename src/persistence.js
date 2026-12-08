@@ -1,7 +1,7 @@
 import {mvpTierProfile} from './field-mvp-tier-tuning.js';
 import {isThanatosPilot,vitalityScale,JOB_VITALITY_ENABLED} from './combat-vitality-rollout.js';
 import {importRetiredJob} from './retired-job-save.js';
-import {CARRY_LIMIT,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,POTION_IDS,carriedCount,cleanPotionPriority} from './travel-supplies.js';
+import {CARRY_LIMIT,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,POTION_IDS,cleanPotionPriority,validTravelPack} from './travel-supplies.js';
 import {autoSkillEnabled} from './skill-training.js';
 import {encodeSaveEnvelope} from './save-envelope.js';
 import {sanitizedMaterialAutoSale} from './material-auto-sell.js';
@@ -341,7 +341,10 @@ export function validateState(s, migration = null) {
       for(const [item,count] of Object.entries(c.supplies))valid(item!=='red_potion'&&POTION_IDS.includes(item)&&Number.isSafeInteger(count)&&finite(count,1,CARRY_LIMIT));
       // Keep existing Red counts even if an older client stored them separately.
       // Packing enforces the combined limit; validation must not discard owned stock.
-      valid(carriedCount(c)-c.potions<=CARRY_LIMIT);
+      valid(Object.values(c.supplies).reduce((sum,count)=>sum+count,0)<=CARRY_LIMIT);
+    }
+    if(c.travelPack!==undefined){
+      valid(validTravelPack(c));
     }
     if(c.supplyBuffs!==undefined) {
       valid(c.supplyBuffs&&typeof c.supplyBuffs==='object'&&!Array.isArray(c.supplyBuffs));

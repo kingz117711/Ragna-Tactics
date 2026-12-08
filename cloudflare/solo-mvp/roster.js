@@ -4,13 +4,13 @@ import {decodeSave} from '../../src/persistence.js';
 import {canEquipGear,stats} from '../../src/sim.js';
 import {installSoloMvpCards} from '../../src/mvp-reward-catalog.js';
 import {CARDS,SKILLS,monsterMaxHp} from '../../src/data.js';
-import {CARRY_LIMIT,carriedCount} from '../../src/travel-supplies.js';
+import {CARRY_LIMIT,carriedCount,carriedSupply,supplyCarryLimit,SUPPLY_CATALOG} from '../../src/travel-supplies.js';
 
 import {soloSources} from './sources.js';
 
 const retained=['id','name','sex','job','level','jobLevel','attributes','skills','activeSkills','activeSkill',
  'autoBuffs','autoBuffEnabled','manualHotbar','buildId','tactic','gear','equipment','refine','card','cardStars',
- 'pet','techniques','element','mapId','x','y','hp','sp','status','partyId','potions','supplies',
+ 'pet','techniques','element','mapId','x','y','hp','sp','status','partyId','potions','supplies','travelPack',
  'potionPriority','tactics','autoBattle','supplyBuffs','skillTimers','cooldown','attackTimer','buffTimer','buffAtk','rangerUnlimit'];
 export function soloRoster(envelope,kind,leaderId) {
  if(!Object.hasOwn(soloSources,kind)||!/^c[1-5]$/.test(leaderId))throw Error('Unknown solo encounter or leader.');
@@ -27,7 +27,7 @@ export function soloRoster(envelope,kind,leaderId) {
   // Carry credit belongs to the previous class, not current-class training.
   const spent=Object.entries(c.skills).reduce((sum,[id,rank])=>sum+(SKILLS[id]?.job===c.job?rank:0),0);
   if(spent>c.jobLevel)throw Error('The solo loadout exceeds its current-job skill budget.');
-  if(carriedCount(c)>CARRY_LIMIT)throw Error('The solo loadout carries too many supplies.');
+  if(c.travelPack ? Object.keys(SUPPLY_CATALOG).some(id=>carriedSupply(c,id)>supplyCarryLimit(id)) : carriedCount(c)>CARRY_LIMIT)throw Error('The solo loadout carries too many supplies.');
   const panel=stats(c);
   const sanitized=Object.fromEntries(retained.filter(k=>Object.hasOwn(c,k)).map(k=>[k,structuredClone(c[k])]));
   sanitized.hp=Math.min(panel.hp,sanitized.hp);
