@@ -4,7 +4,7 @@ import {stageSoloWorker} from '../fixtures/mvp-workerd-stage.mjs';
 import {command,createGame} from '../../src/sim.js';
 import {encodeSave} from '../../src/persistence.js';
 
-for(const width of [1440,390])for(const currentReader of [false,true])test(`Signed-in Restock at ${width}px (${currentReader?'current':'older'} reader)`,async({page})=>{
+for(const [width,currentReader,batch] of [[1440,false,false],[1440,true,false],[390,false,false],[390,true,false],[390,false,true],[390,true,true]])test(`Signed-in Restock at ${width}px (${currentReader?'current':'older'} reader${batch?' · combined':''})`,async({page})=>{
  test.setTimeout(85000);
  const {Miniflare}=await import(process.env.RT_CARRY_MINIFLARE||'miniflare');
  const {stage,opts,cloud}=stageSoloWorker();
@@ -86,11 +86,19 @@ Sprites.prototype.monsterPortrait=function(){return '';};
    await expect(page.locator('[data-provision-row="white_potion"]')).toContainText('450 shared');
    await expect(blue.getByText('Pack/return qty')).toBeVisible();
    await blue.locator('[data-open-restock]').click();
+   if(batch){
+    await page.getByRole('button',{name:'Restock HP & SP together'}).click();
+    await page.locator('[name=potion0]').selectOption('red_potion');
+    await page.locator('[name=target0]').fill('20');
+    await page.locator('[name=target1]').fill('20');
+    await expect(page.locator('[data-restock-summary]')).toContainText('Total: 1,200 Zeny');
+   }else{
    const target=page.getByRole('spinbutton',{name:'Carry target'});
    await target.fill('500');
    await expect(page.getByText(/Short 38,800 Zeny. Affordable carry target: 112/)).toBeVisible();
    await target.fill('20');
    await expect(page.getByText('Pack 12 from shared stock · Buy 8 for 800 Zeny')).toBeVisible();
+   }
    await page.locator('#potion-restock-form button[type="submit"]').click();
    await expect(page.getByText('Restocked.',{exact:true})).toBeVisible();
    await expect(page.locator('#potion-restock-form button[type="submit"]')).toBeDisabled();
@@ -102,7 +110,8 @@ Sprites.prototype.monsterPortrait=function(){return '';};
    const saved=await mf.dispatchFetch(base+'/save-protocol/v3/slots/1?cardSaveProtocol=2&potionCarryProtocol=1&skillRankSaveProtocol=1&travelPackProtocol=1&checkpoint=1',{headers});
    expect(saved.status,await saved.clone().text()).toBe(200);
    const {envelope}=await saved.json(), after=envelope.state.characters[0];
-   expect([after.travelPack.orange_potion,after.travelPack.blue_potion,envelope.state.inventory.zeny]).toEqual([500,20,9200]);
+   expect([after.travelPack.orange_potion,after.travelPack.blue_potion,envelope.state.inventory.zeny]).toEqual([500,20,batch?8800:9200]);
+   if(batch)expect(after.travelPack.red_potion).toBe(20);
    expect(envelope.state.inventory.supplyStock.white_potion).toBe(450);
    expect(envelope.state.inventory.items.blue_potion??0).toBe(0);
    expect(errors).toEqual([]);
@@ -113,9 +122,17 @@ Sprites.prototype.monsterPortrait=function(){return '';};
   if(await locate.isVisible())await locate.click();
   await page.locator('#orders-supplies').click();
   await page.getByRole('button',{name:'Restock SP'}).click();
-  await page.getByRole('spinbutton',{name:'Carry target'}).fill('100');
-  await expect(page.getByText('Pack 12 from shared stock · Buy 88 for 8,800 Zeny')).toBeVisible();
-  await page.getByRole('button',{name:'Return & restock'}).click();
+  if(batch){
+   await page.getByRole('button',{name:'Restock HP & SP together'}).click();
+   await page.locator('[name=potion0]').selectOption('red_potion');
+   await page.locator('[name=target0]').fill('40');
+   await page.locator('[name=target1]').fill('30');
+   await page.getByRole('button',{name:'Return & restock both'}).click();
+  }else{
+   await page.getByRole('spinbutton',{name:'Carry target'}).fill('100');
+   await expect(page.getByText('Pack 12 from shared stock · Buy 88 for 8,800 Zeny')).toBeVisible();
+   await page.getByRole('button',{name:'Return & restock'}).click();
+  }
   await expect(page.getByText('This restock needs the newer cloud save reader. No Zeny was spent.')).toBeVisible({timeout:4500});
   await page.locator('#potion-restock-form').getByRole('button',{name:'Close',exact:true}).click();
   await expect(page.locator('#modal')).not.toBeVisible();

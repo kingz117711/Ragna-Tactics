@@ -9,6 +9,12 @@ export const supportTimed = (c,key) => {
   const buff=support.get(c)?.[key];
   return (buff?.remaining??0)>1e-6&&c.mapId===buff.mapId?buff:null;
 };
+export function activeSupportEffects(c){
+  return Object.keys(support.get(c)??{}).flatMap(id=>{
+    const buff=supportTimed(c,id);
+    return buff?[{id,remaining:buff.remaining}]:[];
+  });
+}
 export function setSupportTimed(c,key,fields){
   state(c)[key]={mapId:c.mapId,...fields};
 }

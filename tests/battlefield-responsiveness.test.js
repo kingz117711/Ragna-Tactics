@@ -147,3 +147,64 @@ test('every playable job attacks before moving when the ready target is already 
   assert.equal(gap(c,at),0,job+' should not move before attacking');
  }
 });
+
+for (const [mode, closeDistance, expectSwitch] of [
+ ['farm', 2.55, true], ['farm', 12.4, false], ['focus', 2.55, false],
+]) test(`chase recheck: ${mode} with alternate at ${closeDistance} units`,()=>{
+ const {s,c,mobs}=field('thief'),[far,near]=mobs;
+ mobAt(far,{x:c.x+13.8,y:c.y});
+ mobAt(near,{x:c.x,y:c.y+closeDistance});
+ Object.assign(c,{order:mode,targetId:far.id});
+ c.tactics.targetPref='nearest';
+ tick(s,STEP);
+ assert.equal(c.targetId,(expectSwitch?near:far).id);
+ assert.equal(c.attackTimer,0);
+});
+
+for (const [name,spareSp,staying] of [['ready',true,true],['out of SP',false,false]]) {
+ test(`Ninja ranged opener uses skill reach before dagger reach when ${name}`,()=>{
+  const {s,c,st,mobs,mapId}=field('ninja'),[m]=mobs;
+  Object.assign(c,{skills:{ninja_fire:8,nj_mastery:1},activeSkill:'ninja_fire',activeSkills:['ninja_fire'],cooldown:0});
+  c.sp=spareSp?stats(c).sp:0;
+  c.tactics.autoSkill=true;
+  const origin={x:c.x,y:c.y};
+  assert.ok(st.range<6);
+  mobAt(m,{x:c.x+6,y:c.y});
+  s.maps[mapId].monsters=[m];
+  tick(s,STEP);
+  assert.equal(gap(c,origin)===0,staying);
+  assert.equal(Boolean(c.cast || s.effects.some(e=>e.castName?.label==='Crimson Fire Blossom')),staying);
+ });
+}
+
+for (const [job,id] of [['ninja','ninja_shuriken'],['kagerou','ninja_kunai'],['oboro','ninja_kunai']]) {
+ test(`${job} can throw ${id} before entering dagger range`,()=>{
+  const {s,c,st,mobs,mapId}=field(job),[m]=mobs;
+  Object.assign(c,{skills:{[id]:5},activeSkill:id,activeSkills:[id],cooldown:0,sp:stats(c).sp});
+  c.tactics.autoSkill=true;
+  const origin={x:c.x,y:c.y};
+  assert.ok(st.range<6);
+  mobAt(m,{x:c.x+6,y:c.y});s.maps[mapId].monsters=[m];
+  tick(s,STEP);
+  assert.equal(gap(c,origin),0);
+  assert.ok(c.cast || s.effects.some(e=>e.castName?.casterId===c.id));
+ });
+}
+
+test('all playable jobs take basic attacks from their own legal weapon reach',()=>{
+ const failed=[];
+ for(const job of Object.keys(JOBS)){
+  const {s,c,st,mobs,mapId}=field(job);
+  const mob=mobs[0];
+  s.maps[mapId].monsters=[mob];
+  const start={x:c.x,y:c.y};
+  mobAt(mob,{x:c.x+st.range+.2,y:c.y});
+  c.autoBattle.standing=true;
+  tick(s,STEP);
+  if(c.attackTimer>0||gap(c,start)>0)failed.push(job+': attacked or moved outside reach');
+  mobAt(mob,{x:c.x+st.range-.025,y:c.y});
+  tick(s,STEP);
+  if(c.attackTimer<=0||gap(c,start)>0)failed.push(job+': did not attack in reach');
+ }
+ assert.deepEqual(failed,[]);
+});

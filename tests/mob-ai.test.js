@@ -170,3 +170,25 @@ test('normal monsters respawn close to their original pack anchor', () => {
   assert.deepEqual(mob.spawnHome, origin);
   assert.ok(Math.hypot(mob.x - origin.x, mob.y - origin.y) < 3);
 });
+
+test('a field Skeleton fires at an Archer outside ordinary melee reach', () => {
+  const state=createGame(923);
+  const c=state.characters[0];
+  c.job='archer';
+  deploy(state,'payon');
+  const map=state.maps.payon;
+  const skeleton=map.monsters.find(m=>m.kind==='skeleton'&&m.hp>0);
+  const origin={x:c.x,y:c.y};
+  const startHp=c.hp;
+  const range=MONSTERS.skeleton.range;
+  const distance=range-.1;
+  assert.ok(distance>MONSTERS.orcWarrior.range);
+  Object.assign(skeleton,{x:origin.x-distance,y:origin.y,
+    home:{x:origin.x-distance,y:origin.y},targetId:c.id,timer:0,attackFlash:0});
+  map.monsters=[skeleton];
+  Object.assign(c,{order:'hold',targetId:null});
+  tick(state,.1);
+  assert.equal(skeleton.stance,'attack');
+  assert.equal(skeleton.x,origin.x-distance,'fires before closing to melee');
+  assert.ok(c.hp<startHp,'ranged adventurer takes enemy damage');
+});

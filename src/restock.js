@@ -17,6 +17,26 @@ export function restockQuote(inventory, character, item, target, perType=false, 
     key:JSON.stringify([character.id,item,target,held,fromStock,buy,cost,final])};
 }
 
+// One quote for distinct types, in the order shown to the player. Projecting
+// the carry fields lets legacy shared capacity constrain later rows correctly.
+export function restockBatchQuote(inventory, character, requested, perType=false, travelPack=false) {
+  if (!character || !Array.isArray(requested) || requested.length < 2 || requested.length > 12) return null;
+  const projected={...character,supplies:character.supplies&&{...character.supplies},travelPack:character.travelPack&&{...character.travelPack}};
+  const seen=new Set(), lines=[];
+  let cost=0;
+  for (const row of requested) {
+    if (!row || typeof row.item!=='string' || seen.has(row.item)) return null;
+    const q=restockQuote(inventory,projected,row.item,row.target,perType,travelPack);
+    if (!q) return null;
+    seen.add(q.item);
+    lines.push(q);
+    cost+=q.cost;
+    setCarriedSupply(projected,q.item,q.final,{expanded:travelPack});
+  }
+  return {lines,cost,affordable:inventory.zeny>=cost,changed:lines.some(q=>q.final>q.held),
+    key:JSON.stringify(lines.map(q=>q.key))};
+}
+
 
 // A travel pack plus legacy per-type carry needs the cumulative cloud
 // reader. Project only the selected carry fields; never spend or mutate here.
@@ -24,7 +44,7 @@ export function restockNeedsCombinedReader(characters, owner, quote, perType) {
   const projected=characters.map(c=>{
     if(c.id!==owner.id)return c;
     const copy={...c,supplies:c.supplies&&{...c.supplies},travelPack:c.travelPack&&{...c.travelPack}};
-    setCarriedSupply(copy,quote.item,quote.final,{expanded:true});
+    for (const row of quote.lines ?? [quote]) setCarriedSupply(copy,row.item,row.final,{expanded:true});
     return copy;
   });
   if(!projected.some(c=>c.travelPack!==undefined))return false;

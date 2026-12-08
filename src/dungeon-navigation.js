@@ -137,6 +137,9 @@ function routesTo(g,x,y){
   if(g.routes.size>=12)g.routes.delete(g.routes.keys().next().value);
   g.routes.set(goal,parent);return parent;
 }
+// Bounded per-map cache so frequent movement around the same corners
+// doesn't force the offline worker to rerun A* on every revisit.
+const NATIVE_PATH_CACHE_ENTRIES=1024, NATIVE_PATH_CACHE_CELLS=65536;
 function nativePath(g,start,dest){
   const goal=index(g,dest.x,dest.y),first=index(g,start.x,start.y);
   const key=first+'/'+goal,cached=g.paths.get(key);
@@ -165,8 +168,15 @@ function nativePath(g,start,dest){
     path.reverse();
   }
   const result=Int32Array.from(path);
-  if(g.paths.size>=256)g.paths.delete(g.paths.keys().next().value);
-  g.paths.set(key,result);
+  if(result.length<=NATIVE_PATH_CACHE_CELLS){
+    g.cachedPathCells??=0;
+    while(g.paths.size>=NATIVE_PATH_CACHE_ENTRIES || g.cachedPathCells+result.length>NATIVE_PATH_CACHE_CELLS){
+      const oldest=g.paths.keys().next().value;
+      g.cachedPathCells-=g.paths.get(oldest).length;
+      g.paths.delete(oldest);
+    }
+    g.paths.set(key,result);g.cachedPathCells+=result.length;
+  }
   return result;
 }
 export function routeStep(id,from,target){

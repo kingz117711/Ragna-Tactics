@@ -1,5 +1,5 @@
 import {fieldHuntMarkers} from './hunt-zone-markers.js';
-import {drawDamageFloat,isDamageFloat} from './damage-floats.js';
+import {drawDamageFloat,isDamageFloat,wholeDamageText} from './damage-floats.js';
 import {sonicBlowFieldPose,drawSonicBlowFallback} from './sonic-blow-presentation.js';
 import {FieldFirstAidVfx} from './first-aid-fx.js';
 import {PronteraFieldFx,pronteraFieldFrame} from './prontera-field-fx.js';
@@ -970,7 +970,7 @@ export class Renderer {
       ctx.font = `${extra.weight || 700} ${fontPx}px 'Segoe UI', system-ui, sans-serif`;
       ctx.lineWidth = emphasized ? 5 : 3.5;
       ctx.strokeStyle = extra.glow || '#101418';
-      const label=combatFeedbackText(e);
+      const label=e.kind==='incoming'||e.kind==='boss-hit' ? wholeDamageText(e.text) : combatFeedbackText(e);
       ctx.strokeText(label,x,y); ctx.fillStyle=color; ctx.fillText(label,x,y);
       // Critical hits get a small "CRIT" flag above the number, RO-style.
       if (extra.crit && !reduced) {

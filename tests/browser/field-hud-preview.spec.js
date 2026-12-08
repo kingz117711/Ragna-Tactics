@@ -2,6 +2,7 @@ import {test,expect} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 import {createGame,command} from '../../src/sim.js';
 import {encodeSave} from '../../src/persistence.js';
+import {carriedSupply} from '../../src/travel-supplies.js';
 
 for(const width of [1440,390,320])test(`Field HUD preview at ${width}px`,async({page})=>{
  test.setTimeout(60000);
@@ -113,4 +114,184 @@ test('the production hostname defaults to the reviewed toolbar without entering 
  await page.goto('/?hud-preview=0');
  await expect(page.locator('#login-screen')).toBeVisible();
  await expect(page.locator('html')).not.toHaveAttribute('data-hud-preview','true');
+});
+
+test('promoted Job panel shows legal next choices and keeps the Novice layout',async({page})=>{
+ const state=createGame(23),[promoted,novice]=state.characters;
+ promoted.job='assassin';promoted.level=90;promoted.jobLevel=40;
+ await page.route('https://**',r=>r.abort());
+ if(process.env.RT_HUD_STUB_ART==='1')await page.route('**/src/sprites.js',r=>r.fulfill({contentType:'text/javascript',
+   body:readFileSync(new URL('../../src/sprites.js',import.meta.url),'utf8')+`
+Sprites.prototype.init=async function(){this.index={monsters:new Proxy({}, {get:()=>({idleHeight:24,actions:{}})}),skillIcons:{}};this.dungeonMobs={};this.fallenRecords=new Map();this.fallenLoads=new Map();};
+Sprites.prototype.hero=function(){return null;};Sprites.prototype.monster=function(){return null;};Sprites.prototype.portrait=function(){return '';};Sprites.prototype.monsterPortrait=function(){return '';};
+`}));
+ await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state,Date.now()));
+ await page.goto('/?skip-login=1&hud-preview=1');
+ await expect(page.locator('#loading')).toBeHidden({timeout:30000});
+ await page.locator(`[data-open-sheet="${promoted.id}"]`).click();
+ await page.getByRole('button',{name:'Job',exact:true}).click();
+ const tree=page.locator('.job-tree');
+ await expect(tree).toContainText('Assassin Cross');
+ await expect(tree).not.toContainText(/Rogue|Stalker|Shadow Chaser|Guillotine Cross/);
+ await page.keyboard.press('Escape');
+ await page.locator(`[data-open-sheet="${novice.id}"]`).click();
+ await page.getByRole('button',{name:'Job',exact:true}).click();
+ await expect(page.getByRole('heading',{name:'Classic First Callings'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Special & Expanded Callings'})).toBeVisible();
+});
+
+test('login reports real progress from the farming worker before entering the game',async({page})=>{
+ const state=createGame(305),[c]=state.characters;
+ expect(command(state,{type:'deploy',ids:[c.id],mapId:'meadow'})).toBeNull();
+ await page.route('https://**',r=>r.abort());
+ if(process.env.RT_HUD_STUB_ART==='1')await page.route('**/src/sprites.js',r=>r.fulfill({contentType:'text/javascript',
+   body:readFileSync(new URL('../../src/sprites.js',import.meta.url),'utf8')+`
+Sprites.prototype.init=async function(){this.index={monsters:new Proxy({}, {get:()=>({idleHeight:24,actions:{}})}),skillIcons:{}};this.dungeonMobs={};this.fallenRecords=new Map();this.fallenLoads=new Map();};
+Sprites.prototype.hero=function(){return null;};
+Sprites.prototype.monster=function(){return null;};
+Sprites.prototype.portrait=function(){return '';};
+Sprites.prototype.monsterPortrait=function(){return '';};
+`}));
+ await page.addInitScript(raw=>{
+   localStorage.setItem('ragna-tactics:save:v1',raw);
+   window.replayPercents=[];
+   new MutationObserver(()=>{
+     const text=document.querySelector('#loading-text')?.textContent??'';
+     const percent=Number(text.match(/(\d+)% replayed/)?.[1]);
+     if(percent&&window.replayPercents.at(-1)!==percent)window.replayPercents.push(percent);
+   }).observe(document,{subtree:true,childList:true,characterData:true});
+ },encodeSave(state,Date.now()-120_000));
+ await page.goto('/?skip-login=1&hud-preview=1');
+ await expect(page.locator('#loading')).toBeHidden({timeout:30000});
+ const progress=await page.evaluate(()=>window.replayPercents);
+ expect(progress.length).toBeGreaterThan(1);
+ expect(progress.every((p,i)=>p>0&&p<100&&(!i||p>progress[i-1]))).toBe(true);
+});
+
+test('field supplies return once and restock HP and SP together',async({page})=>{
+ const state=createGame(23),[c]=state.characters;
+ state.inventory.items.blue_potion=12;
+ state.inventory.items.red_potion=5;
+ state.inventory.zeny=4000;
+ c.tactics.spPotionAt=0;c.tactics.potionAt=0;c.autoBattle.enabled=false;
+ expect(command(state,{type:'deploy',ids:[c.id],mapId:'meadow'})).toBeNull();
+ c.sp=0;state.maps.meadow.monsters=[];
+ await page.route('https://**',r=>r.abort());
+ if(process.env.RT_HUD_STUB_ART==='1')await page.route('**/src/sprites.js',r=>r.fulfill({contentType:'text/javascript',
+   body:readFileSync(new URL('../../src/sprites.js',import.meta.url),'utf8')+`
+Sprites.prototype.init=async function(){this.index={monsters:new Proxy({}, {get:()=>({idleHeight:24,actions:{}})}),skillIcons:{}};this.dungeonMobs={};this.fallenRecords=new Map();this.fallenLoads=new Map();};
+Sprites.prototype.hero=function(){return null;};
+Sprites.prototype.monster=function(){return null;};
+Sprites.prototype.portrait=function(){return '';};
+Sprites.prototype.monsterPortrait=function(){return '';};
+`}));
+ await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state,Date.now()));
+ await page.goto('/?skip-login=1&hud-preview=1');
+ await expect(page.locator('#loading')).toBeHidden({timeout:30000});
+ await page.getByRole('button',{name:/Low SP on/}).click();
+ await page.getByRole('button',{name:'Restock HP & SP together'}).click();
+ await page.locator('[name=target0]').fill('20');
+ await page.locator('[name=target1]').fill('20');
+ await expect(page.locator('[data-restock-summary]')).toContainText('Total: 900 Zeny');
+ await page.getByRole('button',{name:'Return & restock both'}).click();
+ await expect(page.getByText('Restocked.',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Resume this hunt'}).click();
+ await expect.poll(async()=>{
+   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state);
+   const c=saved.characters[0];
+   return [c.mapId,carriedSupply(c,'red_potion'),carriedSupply(c,'blue_potion'),saved.inventory.zeny];
+ }).toEqual(['meadow',20,20,3100]);
+});
+
+test('narrow Skills panel fits full names and the field HUD removes expired buffs',async({page})=>{
+ const errors=[];
+ page.on('pageerror',e=>errors.push(e.message));
+
+ const state=createGame(23),[c]=state.characters;
+ Object.assign(c,{job:'sniper',level:90,jobLevel:50,skills:{improve_concentration:10},autoBuffs:['improve_concentration'],autoBuffEnabled:false});
+ expect(command(state,{type:'deploy',ids:[c.id],mapId:'meadow'})).toBeNull();
+ c.supplyBuffs={move:{item:'windstep',remaining:5}};
+ c.autoBattle.enabled=false;state.maps.meadow.monsters=[];
+ await page.setViewportSize({width:390,height:844});
+ await page.route('https://**',r=>r.abort());
+ if(process.env.RT_HUD_STUB_ART==='1')await page.route('**/src/sprites.js',r=>r.fulfill({contentType:'text/javascript',
+   body:readFileSync(new URL('../../src/sprites.js',import.meta.url),'utf8')+`
+Sprites.prototype.init=async function(){this.index={monsters:new Proxy({}, {get:()=>({idleHeight:24,actions:{}})}),skillIcons:{}};this.dungeonMobs={};this.fallenRecords=new Map();this.fallenLoads=new Map();};
+Sprites.prototype.hero=function(){return null;};
+Sprites.prototype.monster=function(){return null;};
+Sprites.prototype.portrait=function(){return '';};
+Sprites.prototype.monsterPortrait=function(){return '';};
+`}));
+ await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state,Date.now()));
+ await page.goto('/?skip-login=1&hud-preview=1');
+ await expect(page.locator('#loading')).toBeHidden({timeout:30000});
+ const buff=page.locator(`#field-buffs-${c.id} [title*="Movement Speed Potion"]`);
+ await expect(buff).toBeVisible();
+ await expect(buff).toHaveAttribute('title',/\ds left/);
+ await page.locator(`[data-open-sheet="${c.id}"]`).click();
+ await page.getByRole('button',{name:'Skills',exact:true}).click();
+ const card=page.locator('[data-buff-skill="improve_concentration"] .combo-slot-info strong');
+ await expect(card).toContainText('Improve Concentration');
+ const layout=await card.evaluate(el=>({whiteSpace:getComputedStyle(el).whiteSpace,fit:el.scrollWidth<=el.clientWidth+1}));
+ expect(layout).toEqual({whiteSpace:'normal',fit:true});
+ await expect(page.getByText(/Learned passives stay active/)).toBeVisible();
+ await page.keyboard.press('Escape');
+ await expect(buff).toHaveCount(0,{timeout:12000});
+ expect(errors).toEqual([]);
+});
+
+test('stat reset shows the exact refund and changes nothing until confirmed',async({page})=>{
+ const state=createGame(23),[c]=state.characters;
+ c.level=60;c.attributes={str:11,vit:14};
+ await page.route('https://**',r=>r.abort());
+ if(process.env.RT_HUD_STUB_ART==='1')await page.route('**/src/sprites.js',r=>r.fulfill({contentType:'text/javascript',
+   body:readFileSync(new URL('../../src/sprites.js',import.meta.url),'utf8')+`
+Sprites.prototype.init=async function(){this.index={monsters:new Proxy({}, {get:()=>({idleHeight:24,actions:{}})}),skillIcons:{}};this.dungeonMobs={};this.fallenRecords=new Map();this.fallenLoads=new Map();};
+Sprites.prototype.hero=function(){return null;};
+Sprites.prototype.monster=function(){return null;};
+Sprites.prototype.portrait=function(){return '';};
+Sprites.prototype.monsterPortrait=function(){return '';};
+`}));
+ await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state,Date.now()));
+ await page.goto('/?skip-login=1&hud-preview=1');
+ await expect(page.locator('#loading')).toBeHidden({timeout:30000});
+ await page.locator(`[data-open-sheet="${c.id}"]`).click();
+ await page.getByRole('button',{name:'Stats',exact:true}).click();
+ await page.getByRole('button',{name:'Reset trained stats'}).click();
+ const review=page.getByRole('region',{name:'Stat reset preview'});
+ await expect(review).toContainText('status points back');
+ const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[0].attributes);
+ expect(await saved()).toEqual({str:11,vit:14});
+ await page.getByRole('button',{name:'Confirm stat reset'}).click();
+ await expect.poll(saved).toEqual({});
+});
+
+test('current-job skill reset keeps older ranks and only writes after confirmation',async({page})=>{
+ const state=createGame(23),[c]=state.characters;
+ Object.assign(c,{job:'sniper',level:90,jobLevel:50,buildId:null,skillPointCarry:4,
+   skills:{double_strafe:4,true_sight:4},autoBuffs:['true_sight'],
+   activeSkills:['double_strafe'],activeSkill:'double_strafe'});
+ await page.route('https://**',r=>r.abort());
+ if(process.env.RT_HUD_STUB_ART==='1')await page.route('**/src/sprites.js',r=>r.fulfill({contentType:'text/javascript',
+   body:readFileSync(new URL('../../src/sprites.js',import.meta.url),'utf8')+`
+Sprites.prototype.init=async function(){this.index={monsters:new Proxy({}, {get:()=>({idleHeight:24,actions:{}})}),skillIcons:{}};this.dungeonMobs={};this.fallenRecords=new Map();this.fallenLoads=new Map();};
+Sprites.prototype.hero=function(){return null;};
+Sprites.prototype.monster=function(){return null;};
+Sprites.prototype.portrait=function(){return '';};
+Sprites.prototype.monsterPortrait=function(){return '';};
+`}));
+ await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state,Date.now()));
+ await page.goto('/?skip-login=1&hud-preview=1');
+ await expect(page.locator('#loading')).toBeHidden({timeout:30000});
+ await page.locator(`[data-open-sheet="${c.id}"]`).click();
+ await page.getByRole('button',{name:'Skills',exact:true}).click();
+ await page.getByRole('button',{name:'Reset current-job skills'}).click();
+ await expect(page.getByRole('region',{name:'Skill reset preview'})).toContainText('4 skill points back');
+ const stored=()=>page.evaluate(()=>{
+   const c=JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[0];
+   return {skills:c.skills,carry:c.skillPointCarry,buffs:c.autoBuffs};
+ });
+ expect(await stored()).toEqual({skills:{double_strafe:4,true_sight:4},carry:4,buffs:['true_sight']});
+ await page.getByRole('button',{name:'Confirm skill reset'}).click();
+ await expect.poll(stored).toEqual({skills:{double_strafe:4},carry:4,buffs:[]});
 });

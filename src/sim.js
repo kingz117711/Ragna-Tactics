@@ -3,7 +3,7 @@ import {pendingFieldEnchantKills,plainEnchantDropsAdmitted,trackFieldEnchantKill
 import {recordSampledFieldEnchantDust} from "./field-enchant-dust-sample.js";
 import {appliedEnchantStats} from './gear-enchant-save.js';
 import {FOOTWEAR_ROLL_ID,footwearWalkingBonus,rollFootwearWalking,footwearRollAdmitted} from './footwear-walking.js';
-import {restockQuote} from './restock.js';
+import {restockBatchQuote,restockQuote} from './restock.js';
 import {equippedFutureMvpEffects,futureMvpCardFitsSlot,futureMvpPhysicalBonus,futureMvpPhysicalDefense,ifritJobBonus,baphometSplashFraction,eremesMoveGuard,ifritPulseChance} from './mvp-card-effects.js';
 import {isReservedMvpReward} from './mvp-reward-catalog.js';
 import {fieldBaseExpFactor} from './field-base-exp.js';
@@ -60,7 +60,7 @@ import {cardBattleEffects,cardPhysicalEvasionFactor,cardSpCost,mvpGroundFactor} 
 import {applyAlbumCommand, characterAlbumBonuses, syncCardAlbum} from './card-album.js';
 import {approvedPronteraFx,PRONTERA_FX_WINDOW} from './prontera-fx-selections.js';
 import renewalFieldFx from './renewal-blender-fx-catalog.json' with {type:'json'};
-import {supportTimed,setSupportTimed,tickSupportTimed,absorbPraefatio,TARGET_AOE_SUPPORT,DIRECT_MAGIC_SUPPORT,BATTLE_PRIEST_BUILDS} from './support-ro-skills.js';
+import {activeSupportEffects,supportTimed,setSupportTimed,tickSupportTimed,absorbPraefatio,TARGET_AOE_SUPPORT,DIRECT_MAGIC_SUPPORT,BATTLE_PRIEST_BUILDS} from './support-ro-skills.js';
 import {expandedWeaponReady,expandedWeaponKinds,expandedDamageScale} from './expanded-combat.js';
 import { COMBAT_NUMBER_REVISION, PLAYER_DAMAGE_SCALE, baselineMonsterAtk, BASE_TEMPO_REVISION, AFFINITIES } from './data.js';
 import { fieldMvpTelegraphShape, fieldMvpZoneContains, fieldMvpZones, fieldMvpCastName } from './field-mvp.js';
@@ -154,6 +154,35 @@ export function spentStatPoints(attributes = {}) {
 }
 export function availablePoints(c) {
   return totalStatPoints(c?.level || 1) - spentStatPoints(c?.attributes);
+}
+export function statResetQuote(c) {
+  if (!c || c.mapId || c.hp<=0 || c.status==='down' || c.cast) return null;
+  const rows=Object.keys(ATTRIBUTES).flatMap(id=>{
+    const raised=c.attributes?.[id]??0;
+    return raised>0?[{id,raised,refund:statRangeCost(0,raised)}]:[];
+  });
+  if(!rows.length)return null;
+  const refund=rows.reduce((sum,row)=>sum+row.refund,0);
+  return {rows,refund,available:totalStatPoints(c.level),key:JSON.stringify([c.id,c.level,rows])};
+}
+// Older checkpoints record inherited ranks as one aggregate credit. Refund only
+// ranks in this job's own catalog when we can prove none of that credit is lost.
+export function currentJobSkillResetQuote(c) {
+  if (!c || c.mapId || c.hp<=0 || c.status==='down' || c.cast) return null;
+  const rows=[], kept={};
+  for(const id of Object.keys(c.skills??{}).sort()){
+    const def=SKILLS[id],rank=learnedRank(c,id);
+    if(!def||!rank||!canLearnSkill(c.job,id))continue;
+    if(def.job===c.job)rows.push({id,rank});
+    else kept[id]=rank;
+  }
+  if(!rows.length)return null;
+  const carry=Number.isInteger(c.skillPointCarry)?Math.max(0,c.skillPointCarry):inheritedSkillPointCredit(c);
+  if(Object.values(kept).reduce((sum,rank)=>sum+rank,0)<carry)return null;
+  if(Object.keys(kept).some(id=>prereqMet(c.skills,SKILLS[id])&&!prereqMet(kept,SKILLS[id])))return null;
+  const refunded=skillPointsFor({...c,skills:kept,skillPointCarry:carry})-skillPointsFor(c);
+  if(refunded!==rows.reduce((sum,row)=>sum+row.rank,0))return null;
+  return {rows,kept,carry,refunded,key:JSON.stringify([c.id,c.job,c.jobLevel,carry,rows,kept])};
 }
 // Target mix per combat style. Auto-allocation spends points toward these ratios, in order of weight.
 const STAT_FOCUS = {
@@ -1369,17 +1398,22 @@ function applyCommand(s, cmd) {
     const c=selected[0];
     if(c.mapId||c.hp<=0||c.status==='down')return 'Return to camp before packing supplies.';
     const expanded=cmd.travelPackProtocol===TRAVEL_PACK_PROTOCOL;
-    const q=restockQuote(s.inventory,c,cmd.item,cmd.target,cmd.potionCarryProtocol===1,expanded);
+    const perType=cmd.potionCarryProtocol===1;
+    const q=cmd.lines===undefined ? restockQuote(s.inventory,c,cmd.item,cmd.target,perType,expanded)
+      : restockBatchQuote(s.inventory,c,cmd.lines,perType,expanded);
     if(!q||q.key!==cmd.expected)return 'Supplies changed. Review the updated restock price.';
-    if(!q.affordable)return 'Not enough Zeny to restock this supply.';
-    if(q.final===q.held)return 'No more of this supply can be packed.';
-    // No write until every condition and the quoted price have been checked.
-    setSupplyStock(s.inventory,q.item,supplyStock(s.inventory,q.item)-q.fromStock);
-    setCarriedSupply(c,q.item,q.final,{expanded});
+    if(!q.affordable)return q.lines?'Not enough Zeny to restock these supplies.':'Not enough Zeny to restock this supply.';
+    const rows=(q.lines??[q]).filter(row=>row.final>row.held);
+    if(!rows.length)return q.lines?'No more of these supplies can be packed.':'No more of this supply can be packed.';
+    // Validate the complete basket before writing any of its lines.
+    for (const row of rows) {
+      setSupplyStock(s.inventory,row.item,supplyStock(s.inventory,row.item)-row.fromStock);
+      setCarriedSupply(c,row.item,row.final,{expanded});
+    }
     s.inventory.zeny-=q.cost;
     const previousHunt=restockHunts.get(c);
     if(previousHunt&&completedRetreat(previousHunt.cast))previousHunt.restocked=true;
-    log(s,`${c.name} restocked ${SUPPLY_CATALOG[q.item].name} to ${q.final}.`);
+    log(s,`${c.name} restocked ${rows.map(row=>SUPPLY_CATALOG[row.item].name+' to '+row.final).join(', ')}.`);
     return null;
   }
   if (['supply-buy','supply-transfer','supply-use'].includes(cmd.type)) {
@@ -1730,6 +1764,24 @@ function applyCommand(s, cmd) {
     applyAutoSkillPlan(s,c,plan);
     return null;
   }
+  if(cmd.type==='current-job-skill-reset'){
+    if(selected.length!==1)return 'Choose one adventurer to reset skills.';
+    const c=selected[0], reset=currentJobSkillResetQuote(c);
+    if(!reset||reset.key!==cmd.expected)return 'Review the current job skills at camp before resetting.';
+    c.skills=reset.kept;
+    c.skillPointCarry=reset.carry;
+    c.activeSkills=activeSlots(c);
+    c.activeSkill=c.activeSkills[0]??null;
+    if(Array.isArray(c.autoBuffs))c.autoBuffs=autoBuffSlots(c);
+    if(Array.isArray(c.manualHotbar))c.manualHotbar=manualHotbarSlots(c);
+    delete c.autoSkillTraining;
+    if(!learnedRank(c,'unlimit'))delete c.rangerUnlimit;
+    if(!learnedRank(c,'warg_mastery')&&!learnedRank(c,'warg_strike'))delete c.wargSummoned;
+    const max=stats(c);
+    c.hp=Math.min(c.hp,max.hp);c.sp=Math.min(c.sp,max.sp);
+    log(s,`${c.name} refunded ${reset.refunded} current-job skill points.`);
+    return null;
+  }
   if (cmd.type === 'skill-active') {
     const c = selected[0];
     if (selected.length !== 1) return 'Choose one adventurer to arrange skills.';
@@ -1905,6 +1957,16 @@ function applyCommand(s, cmd) {
     if (cmd.element === 'support') delete c.element;
     else c.element = cmd.element;
     log(s,c.name + ' prepared ' + stats(c).skill + '.'); return null;
+  }
+  if (cmd.type === 'stat-reset') {
+    if (selected.length!==1) return 'Choose one adventurer to reset stats.';
+    const c=selected[0], reset=statResetQuote(c);
+    if(!reset||reset.key!==cmd.expected)return 'Review the current stats at camp before resetting.';
+    c.attributes={};
+    const max=stats(c);
+    c.hp=Math.min(c.hp,max.hp);c.sp=Math.min(c.sp,max.sp);
+    log(s,`${c.name} refunded ${reset.refund} status points.`);
+    return null;
   }
   if (cmd.type === 'allocate') {
     const c = selected[0], additions = cmd.points;
@@ -3205,6 +3267,26 @@ function applySkillStatus(s, c, def, m, rank, landedOnTarget = false) {
   applyStatus(s, c, m, def.status, time, power, freshSound);
 }
 const activeBuffMap = new WeakMap();
+// UI projection only; never refreshes or infers effects from slotted skills.
+export function activeFieldBuffs(c, now) {
+  if (!c?.mapId || c.hp<=0 || c.status==='down') return [];
+  const tracked=new Map();
+  const add=(id,kind,remaining)=>{
+    if(!Number.isFinite(remaining)||remaining<=1e-6)return;
+    const prior=tracked.get(id);
+    if(!prior||prior.remaining<remaining)tracked.set(id,{id,kind,remaining});
+  };
+  if(c.buffTimer>1e-6){
+    for(const [id,until] of Object.entries(activeBuffMap.get(c)??{}))if(Object.hasOwn(SKILLS,id))add(id,'skill',until-now);
+  }
+  for(const {id,remaining} of activeSupportEffects(c))if(Object.hasOwn(SKILLS,id))add(id,'skill',remaining);
+  for(const [effect,buff] of Object.entries(c.supplyBuffs??{})){
+    const product=Object.hasOwn(SUPPLY_CATALOG,buff?.item)?SUPPLY_CATALOG[buff.item]:null;
+    if(product?.effect===effect)add(buff.item,'supply',buff.remaining);
+  }
+  add('unlimit','skill',c.rangerUnlimit);
+  return [...tracked.values()];
+}
 function hasSkillBuffActive(v, skillId, now) {
   if(laterPerformerSongs.has(skillId)||['duple_light','praefatio','swing_dance','angelus','assumptio','marionette_control','magic_strings','full_chemical_protection'].includes(skillId))return !!supportTimed(v,skillId);
   if ((v.buffTimer || 0) <= 0) return false;
@@ -4535,6 +4617,19 @@ function tickCharacter(s, c, dt) {
       const choices = reachable.length ? reachable : target ? [] : candidates;
       if (pref === 'lowest') choices.sort((a, b) => a.hp - b.hp || distance(c, a) - distance(c, b));
       else choices.sort((a, b) => distance(c, a) - distance(c, b));
+      if (!choices.length && target && !assisted && pref === 'nearest' && !stationary) {
+        // While chasing, a materially closer enemy with a clear approach can
+        // beat the old lock. The gap keeps nearly tied targets from flipping.
+        let bestDistance = distance(c, target);
+        const switchWithin = Math.min(bestDistance - 1.25, bestDistance * 0.7);
+        for (const mob of candidates) {
+          const d = distance(c, mob);
+          if (d >= switchWithin || d >= bestDistance || !sameFloorRoom(c.mapId,c,mob) ||
+              !clearFloorLine(c.mapId,c,mob)) continue;
+          target = mob;
+          bestDistance = d;
+        }
+      }
       target = choices[0] || target || null;
     }
   }
@@ -4560,6 +4655,18 @@ function tickCharacter(s, c, dt) {
   // desired+0.45 can park melee units just outside reach, where both sides
   // stand frozen without ever resolving the attack.
   const closeTo = Math.min(desired + 0.45, st.range - 0.1);
+  // Explicit ranged attacks can open at their own range. Do not approach
+  // to dagger range first, or turn self-centred skills into ranged damage.
+  if (!stationary && !resurrectionPending && tactics.autoSkill && d > st.range && !c.element &&
+      c.cooldown <= 0 && c.attackFlash <= 1e-6 && sameFloorRoom(c.mapId,c,target) && clearFloorLine(c.mapId,c,target)) {
+    const ready = nextReadyRotationSkill(s,c,st,target);
+    const def = ready?.def;
+    if (def && (def.reach != null || def.renewal?.reach != null) &&
+        (def.shape === 'strike' || def.areaOrigin === 'target' || def.renewal?.origin === 'target')) {
+      face(c,target);
+      if (useSkill(s,c,target)) { c.status='fighting'; return; }
+    }
+  }
   if (!stationary && !attackNow && (d > closeTo || !clearFloorLine(c.mapId,c,target)) && (bossFocus || distance(target, anchor) <= leash)) { c.status = 'moving'; move(c, target, st.speed, dt); return; }
   if (!stationary && !attackNow && d < desired - 0.8 && role !== 'frontline') {
     const dx = c.x - target.x, dy = c.y - target.y, length = Math.hypot(dx, dy) || 1;
@@ -4691,7 +4798,6 @@ function tickMonster(s, map, m, dt) {
     return;
   }
   const def = MONSTERS[m.kind];
-  const atk = monsterAtk(m)*(isThanatos(m)?THANATOS_CONTACT_FACTOR:(mvpTierProfile(m)?.contactScale??1));
   let hardControlled = false, slowed = false;
   for (const [key, activeStatus] of Object.entries(m.statuses || {})) {
     activeStatus.remaining -= dt;
@@ -4797,6 +4903,8 @@ function tickMonster(s, map, m, dt) {
       const movingWithoutTarget=target.order==='move'&&!target.targetId;
       const cloak=movingWithoutTarget?1-Math.max(Math.min(.30,(dst.ordinary.stats.movingGuardPct||0)/100),ordinaryCombatTarget(m)?eremesMoveGuard(dst.futureMvp):0):1;
       const autoGuard=dst.ordinary.stats.guardChance>0&&random(s)<Math.min(.25,dst.ordinary.stats.guardChance/100);
+      // Only resolve attack scaling when a hit will actually use it.
+      const atk = monsterAtk(m)*(isThanatos(m)?THANATOS_CONTACT_FACTOR:(mvpTierProfile(m)?.contactScale??1));
       const rawHit=Math.max(1,Math.round(monsterHitDamage(m,atk,dst.def,guard,curse)*resistance*cloak*(autoGuard ? .50 : 1)));
       const coating=profile.ranged?(supportTimed(target,'full_chemical_protection')?.reduction||0):0;
       const parry=!profile.ranged?supportTimed(target,'counter_instinct'):null;
@@ -5411,7 +5519,8 @@ function suspendDedicatedBoss(s, mapId) {
 function suspendBossExpeditions(s) {
   for (const [id, map] of Object.entries(MAPS)) if (map.boss) suspendDedicatedBoss(s, id);
 }
-export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, effects = true, idleMaps = null, isolatedMap = null, isolatedIds = null } = {}) {
+const BULK_BOSSES_SUSPENDED=Symbol('bulk boss suspension');
+export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, effects = true, idleMaps = null, isolatedMap = null, isolatedIds = null, [BULK_BOSSES_SUSPENDED]:bossesSuspended=false } = {}) {
   const held=isolatedMap?s.characters.filter(c=>c.mapId===isolatedMap&&(!isolatedIds||isolatedIds.has(c.id))):[];
   const heldIds=new Set(held.map(c=>c.id));
   for(const c of held)soloLocalHold.add(c);
@@ -5420,7 +5529,7 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
   const suspendCombat = offline || activeTabCatchup;
   prepareFieldMvpRollout(s, suspendCombat);
   prepareFieldMvps(s, suspendCombat, isolatedMap);
-  if (suspendCombat) suspendBossExpeditions(s);
+  if (suspendCombat && !bossesSuspended) suspendBossExpeditions(s);
   const revived = suspendCombat ? null : tickMvpRespawns(s,dt,isolatedMap);
   s.time += dt;
   if (effects) { for (const e of s.effects) e.life -= dt; s.effects = s.effects.filter(e => e.life > 0); } else s.effects = [];
@@ -5471,13 +5580,21 @@ export function advance(s, seconds, options) {
         m.hp > 0 && !m.targetId && !m.attackFlash && !m.threatLock && !Object.keys(m.statuses || {}).length)).map(map => map.id));
     options = { ...options, idleMaps };
   }
-  let remaining = seconds;
+  let remaining = seconds, nextProgress = seconds / 20;
+  const progress = options.onProgress;
   while (remaining > 1e-8) {
     const dt=Math.min(STEP,remaining);tick(s,dt,options);remaining-=dt;
+    // The first tick returns every unfinished dedicated boss party to camp.
+    // Nothing in this uninterrupted offline replay can deploy them again.
+    if (options.offline||options.activeTabCatchup) options[BULK_BOSSES_SUSPENDED]=true;
+    if (progress && remaining > 1e-8 && seconds-remaining >= nextProgress) {
+      progress((seconds-remaining)/seconds);
+      nextProgress += seconds/20;
+    }
   }
   return s;
 }
-export function settleOffline(s, elapsedSeconds) {
+export function settleOffline(s, elapsedSeconds, { onProgress } = {}) {
   const seconds = Math.min(OFFLINE_CAP, Math.max(0, Number.isFinite(elapsedSeconds) ? elapsedSeconds : 0));
   const before = { zeny: s.inventory.zeny, kills: s.milestones.enemiesDefeated ?? 0,
     cards: { ...s.inventory.cards }, materials: { ...s.inventory.materials }, equipment: { ...s.inventory.equipment },
@@ -5491,7 +5608,7 @@ export function settleOffline(s, elapsedSeconds) {
   const used=new Map(s.characters.map(c=>[c.id,{hp:0,sp:0}]));
   if(seconds>0) {
     offlinePotionUse.set(s,used);
-    try { advance(s,seconds,{offline:true,effects:false}); } finally { offlinePotionUse.delete(s); }
+    try { advance(s,seconds,{offline:true,effects:false,onProgress}); } finally { offlinePotionUse.delete(s); }
   }
   const equipmentSkipped=(skippedGearDrops.get(s)||0)-skippedBefore;
   const bagPickupLimit=bagPickupLimitReason(s);
