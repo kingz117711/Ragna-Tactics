@@ -1,0 +1,41 @@
+import {test,expect} from '@playwright/test';
+import {command,createGame} from '../../src/sim.js';
+import {decodeSave,encodeSave} from '../../src/persistence.js';
+
+for(const width of [1440,390])test('promotion and a Wardrobe edit keep a hidden accessory after Save & Leave at '+width,async({page,request})=>{
+  test.setTimeout(60000);
+  await page.setViewportSize({width,height:width===390?844:950});
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const state=createGame(2),c=state.characters[0],ids=[c.id];
+  Object.assign(c,{job:'assassinCross',level:99,jobLevel:50,sex:'m'});
+  expect(command(state,{type:'wardrobe-hair',ids,appearance:{hairStyle:2,hairDye:0,accessories:{Back:'wings'}}})).toBeNull();
+  expect(command(state,{type:'promote',ids,job:'guillotineCross'})).toBeNull();
+  const username='looks'+width+Date.now().toString(36).slice(-6),password='CostumeFixture123!';
+  const registered=await request.post('/api/auth/register',{data:{username,password,email:username+'@example.test'}});
+  expect(registered.status()).toBe(201);
+  const {token}=await registered.json(),headers={Authorization:'Bearer '+token};
+  expect((await request.put('/api/saves/1',{headers,data:{envelope:JSON.parse(encodeSave(state))}})).ok()).toBe(true);
+  await page.goto('/?login=1');
+  await page.locator('input[name=username]').fill(username);
+  await page.locator('input[name=password]').fill(password);
+  await page.locator('.login-submit').click();
+  await expect(page.locator('#loading')).toBeHidden({timeout:35000});
+  await page.getByRole('button',{name:'Tavern',exact:true}).click();
+  await page.getByRole('button',{name:'Wardrobe',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Wardrobe'});
+  await expect(dialog.getByRole('combobox',{name:'Adventurer',exact:true})).toHaveValue(c.id);
+  await dialog.getByRole('button',{name:'Classic hat',exact:true}).click();
+  const apply=dialog.getByRole('button',{name:'Apply look'});
+  await expect(apply).toBeEnabled();
+  await apply.click();
+  await expect(dialog.locator('[data-look-status]')).toContainText('Look saved');
+  await page.locator('#modal-close').click();
+  await page.getByRole('button',{name:'Back to field'}).click();
+  await page.locator('#settings-button').click();
+  await page.getByRole('button',{name:'Leave game',exact:true}).click();
+  await page.getByRole('button',{name:'Save & leave',exact:true}).click();
+  await expect.poll(async()=>{
+    const response=await request.get('/api/saves/1',{headers});
+    return decodeSave(JSON.stringify((await response.json()).envelope)).state.characters[0].appearance.accessories;
+  }).toEqual({Head:'classicHat',Back:'wings'});
+});

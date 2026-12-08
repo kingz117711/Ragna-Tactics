@@ -86,9 +86,14 @@ export function setWardrobeHair(state, cmd, jobFor) {
   }
   const job=jobFor(c.job);
   if(Object.hasOwn(requested,'outfitDye')&&outfitDye(requested,job)!==requested.outfitDye)return 'Choose an available outfit dye.';
+  // The picker only submits fitted items for this job. An omitted fitted
+  // choice means unequip; a saved, currently unfitted item wasn't editable.
+  const hiddenAccessories=Object.fromEntries(Object.entries(accessoryAppearance(c.appearance))
+    .filter(([slot,id])=>!supportsWardrobeAccessory(job,slot,id)));
   const look=savedAppearance({
     ...requested,
-    accessories:Object.hasOwn(requested,'accessories')?requested.accessories:c.appearance?.accessories,
+    accessories:Object.hasOwn(requested,'accessories')
+      ? {...hiddenAccessories,...requested.accessories}:c.appearance?.accessories,
     outfitDye:Object.hasOwn(requested,'outfitDye')?requested.outfitDye:c.appearance?.outfitDye,
   },job);
   if(look.hairStyle===2&&look.hairDye===0&&!look.accessories&&!look.outfitDye)delete c.appearance;
