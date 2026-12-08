@@ -143,3 +143,13 @@ test('new gear requires an opted-in v7 checkpoint and survives pause without an 
   compatible.state.inventory.gearItems.find(g=>g.uid===uid).cards=['drops'];
   assert.equal((await req('PUT',path,{...protocol,envelope:compatible,expectedCheckpoint:pausedCheckpoint})).status,428);
 });
+
+test('named pilot checks the authenticated name and existing owner pin together', async t=>{
+  const {req,command}=harness(t);
+  const named={GEAR_ENCHANT_PILOT_USER_ID:'',GEAR_ENCHANT_PILOT_OWNER_USERNAME:'FIXTURE',GM_OWNER_MONITOR_ID:'1'};
+  assert.equal((await req('POST',path,command,{...named,GM_OWNER_MONITOR_ID:'2'})).status,404);
+  assert.equal((await req('POST',path,command,{...named,GEAR_ENCHANT_PILOT_OWNER_USERNAME:'otheruser'})).status,404);
+  assert.equal((await req('POST',path,command,{...named,GEAR_ENCHANT_PILOT_USER_ID:'2'})).status,404);
+  assert.equal((await req('POST',path,command,named, 'session-2')).status,404);
+  assert.equal((await req('POST',path,command,named)).status,200);
+});

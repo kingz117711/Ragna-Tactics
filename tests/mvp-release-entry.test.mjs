@@ -40,7 +40,8 @@ test('release entry is off by default, retains save access on disable, and admit
   healer.skills.divine_protection=3;
  };
  opts.bindings={MVP_CARD_CATALOG_V2:'1',...(useCarry?{POTION_CARRY_V1:'1'}:{}),...(useRanks?{SKILL_RANK_SAVE_V1:'1'}:{}),...(nativeHandoff?{SOLO_MVP_CLIENT:'1'}:{}),ALLOWED_ORIGINS:'https://ragna-t.pages.dev'};
- if(useEnchant)Object.assign(opts.bindings,{GEAR_ENCHANT_PILOT:'1',GEAR_ENCHANT_PILOT_USER_ID:'1',GEAR_ENCHANT_DUST_COST:'3',GEAR_ENCHANT_MVP_DUST:'1'});
+ if(useEnchant)Object.assign(opts.bindings,{GEAR_ENCHANT_PILOT:'1',GEAR_ENCHANT_DUST_COST:'3',GEAR_ENCHANT_MVP_DUST:'1'},
+  process.env.RT_SOLO_NAMED_FORGE_PILOT==='1'?{GM_OWNER_MONITOR_ID:'1',GEAR_ENCHANT_PILOT_OWNER_USERNAME:'releaseowner'}:{GEAR_ENCHANT_PILOT_USER_ID:'1'});
  opts.durableObjects={SOLO_MVP:'SoloStartEnd'};
  let mf=new Miniflare(beforeUpgrade());
  const call=(path,method='GET',body,token)=>mf.dispatchFetch('https://release-test.invalid'+path,{
