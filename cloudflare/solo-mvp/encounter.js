@@ -1,4 +1,4 @@
-import {needsForgeGearReader,forgeGearCatalogEnabled} from '../../src/forge-gear-catalog.js';
+import {needsForgeGearReader,forgeGearCatalogEnabled,forgePilotOwner} from '../../src/forge-gear-catalog.js';
 import {ENCHANT_MATERIAL,enchantMaterialYield} from '../../src/gear-enchant-rules.js';
 import {GEAR_ENCHANT_ROW_PREFIX,hasGearEnchantPrefix} from '../../src/gear-enchant-save.js';
 import {needsExpandedSkillReader} from '../../src/skill-rank-save-protocol.js';
@@ -53,7 +53,7 @@ export async function soloStartEnd(request,env,authenticate){
  catch{return reply({error:'invalid action'},400);}
  if(!input||typeof input!=='object'||Array.isArray(input))return reply({error:'invalid action'},400);
  const [_,kind,action]=m,stub=env.SOLO_MVP.get(env.SOLO_MVP.idFromName(JSON.stringify([user.id,kind])));
- return stub.fetch('https://solo.internal/',{method:'POST',body:JSON.stringify({owner:user.id,kind,action,input})});
+ return stub.fetch('https://solo.internal/',{method:'POST',body:JSON.stringify({owner:user.id,ownerUsername:user.username,kind,action,input})});
 }
 
 const generationFor=row=>(row?.generation??0)+1;
@@ -101,7 +101,7 @@ export class SoloStartEnd {
   this.serial=run.catch(()=>{});
   return run;
  }
- async apply({owner,kind,action,input}){
+ async apply({owner,ownerUsername,kind,action,input}){
   const {DB:db}=this.env;
   if(action==='settle'&&typeof input.id==='string'){
    const prior=await db.prepare('SELECT result FROM solo_mvp_attempts WHERE owner=? AND kind=? AND id=?').bind(owner,kind,input.id).first();
@@ -196,10 +196,11 @@ export class SoloStartEnd {
    return reply({error:'invalid native respawn'},409);
   const spawnOnly=JSON.stringify({spawn:JSON.parse(row.roster).spawn});
   const nativeHandoff=this.env.SOLO_MVP_CLIENT==='1';
-   const forgeGear=nativeHandoff&&input.gearEnchantProtocol===1&&forgeGearCatalogEnabled(this.env,owner);
+  const pilotOwner={id:owner,username:ownerUsername};
+  const forgeGear=nativeHandoff&&input.gearEnchantProtocol===1&&forgeGearCatalogEnabled(this.env,pilotOwner);
   const dustReward=nativeHandoff&&clear&&input.gearEnchantProtocol===1&&
     this.env.GEAR_ENCHANT_MVP_DUST==='1'&&this.env.GEAR_ENCHANT_PILOT==='1'&&
-    this.env.GEAR_ENCHANT_PILOT_USER_ID===String(owner)?enchantMaterialYield('mvp',0):0;
+    forgePilotOwner(this.env,pilotOwner)?enchantMaterialYield('mvp',0):0;
   if(!nativeHandoff&&(!source.newCard||!clear)){
    // No new card rolled here for the eight existing reward paths.
    const receipt={clear,won:0,legacy:clear&&!source.newCard,...(clear?{respawnSeconds}:{})};

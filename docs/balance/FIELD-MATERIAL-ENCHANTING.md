@@ -395,3 +395,14 @@ catalog now accepts moving or selling owned pieces and removing an existing
 card, but rejects additions even on a previously marked v7 save. An old
 in-flight Solo MVP client also cannot settle against a newly marked save.
 The updated client can still settle and read the same attempt once.
+
+### Owner-only pilot admission on a restricted deployment credential
+
+The optional `GEAR_ENCHANT_PILOT_OWNER_USERNAME` checks the authenticated
+username against the already configured `GM_OWNER_MONITOR_ID`. Both must
+match; this option cannot admit a new account just because it registered that
+name. When a specific `GEAR_ENCHANT_PILOT_USER_ID` is configured it remains
+authoritative and the username option is ignored. Neither identity check
+enables the feature by itself. Native Solo MVP receives the authenticated
+account name from the Worker, not from the browser request. The production
+slot does not need to be read or written to configure this gate.

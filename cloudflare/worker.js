@@ -1,7 +1,7 @@
 import {fieldEnchantLedger,preservesFieldEnchantLedger} from '../src/field-enchant-dust.js';
 import {GEAR_ITEMS} from '../src/data.js';
 import {enchantOptions} from '../src/gear-enchant-rules.js';
-import {needsForgeGearReader,forgeGearCatalogEnabled,preservesPausedForgeGear} from '../src/forge-gear-catalog.js';
+import {needsForgeGearReader,forgeGearCatalogEnabled,forgePilotOwner,preservesPausedForgeGear} from '../src/forge-gear-catalog.js';
 import {GEAR_ENCHANT_ROW_PREFIX,hasGearEnchantPrefix,protectedGearEnchantState,sameProtectedGearEnchantState} from '../src/gear-enchant-save.js';
 import {commitGearEnchant} from './gear-enchant-commit.js';
 import {SKILL_RANK_ROW_PREFIX,SKILL_RANK_SAVE_PROTOCOL,hasSkillRankPrefix,needsExpandedSkillReader,validExpandedSkillShape} from '../src/skill-rank-save-protocol.js';
@@ -95,7 +95,7 @@ const ENCHANT_ROW_SQL=`substr(envelope,1,${GEAR_ENCHANT_ROW_PREFIX.length})='${G
 const ENCHANT_RELOAD='Reload with the latest game before syncing Forge equipment and enchants.';
 const enchantCost=(env,user)=>{
   const n=Number(env.GEAR_ENCHANT_DUST_COST);
-  return env.GEAR_ENCHANT_PILOT==='1'&&env.GEAR_ENCHANT_PILOT_USER_ID===String(user.id)&&Number.isSafeInteger(n)&&n>0?n:0;
+  return env.GEAR_ENCHANT_PILOT==='1'&&forgePilotOwner(env,user)&&Number.isSafeInteger(n)&&n>0?n:0;
 };
 const fieldEnchantEnabled=(env,user)=>env.GEAR_ENCHANT_FIELD_DUST==='1'&&Boolean(enchantCost(env,user));
 function forgeRoll(cost,itemId){
@@ -413,7 +413,7 @@ export default {
         const packReady=catalogAllowed(env)&&url.searchParams.get('travelPackProtocol')===String(TRAVEL_PACK_PROTOCOL);
         const rankReady=carryReady&&packReady&&url.searchParams.get('skillRankSaveProtocol')===String(SKILL_RANK_SAVE_PROTOCOL)&&
           (env.SKILL_RANK_SAVE_V1==='1'||rankRow);
-        return json({ ...(rankReady&&url.searchParams.get('gearEnchantProtocol')==='1'&&(enchantRow||enchantCost(env,user)||forgeGearCatalogEnabled(env,user.id))?{gearEnchantProtocol:1,forgeGearCatalog:forgeGearCatalogEnabled(env,user.id),gearEnchantCost:enchantCost(env,user)||null,fieldEnchantDust:fieldEnchantEnabled(env,user),gearEnchantPlainDrops:fieldEnchantEnabled(env,user)&&env.GEAR_ENCHANT_PLAIN_DROPS==='1'}:{}), ...(packReady?{travelPackProtocol:TRAVEL_PACK_PROTOCOL}:{}), ...(rankReady?{skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL}:{}), ...(carryReady?{potionCarryProtocol:POTION_CARRY_PROTOCOL}:{}), username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1, ...catalogCapability(env,url), ...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{}), ...(v2Reader?{soloMvpSaveProtocol:2,...(env.SOLO_MVP_CLIENT==='1'&&soloMvpAvailable(env)?{soloMvpProtocol:1}:{})}:{}), ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
+        return json({ ...(rankReady&&url.searchParams.get('gearEnchantProtocol')==='1'&&(enchantRow||enchantCost(env,user)||forgeGearCatalogEnabled(env,user))?{gearEnchantProtocol:1,forgeGearCatalog:forgeGearCatalogEnabled(env,user),gearEnchantCost:enchantCost(env,user)||null,fieldEnchantDust:fieldEnchantEnabled(env,user),gearEnchantPlainDrops:fieldEnchantEnabled(env,user)&&env.GEAR_ENCHANT_PLAIN_DROPS==='1'}:{}), ...(packReady?{travelPackProtocol:TRAVEL_PACK_PROTOCOL}:{}), ...(rankReady?{skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL}:{}), ...(carryReady?{potionCarryProtocol:POTION_CARRY_PROTOCOL}:{}), username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1, ...catalogCapability(env,url), ...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{}), ...(v2Reader?{soloMvpSaveProtocol:2,...(env.SOLO_MVP_CLIENT==='1'&&soloMvpAvailable(env)?{soloMvpProtocol:1}:{})}:{}), ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
           ...(guildPilotAccess(env,user).allowed ? {accountGuilds:true} : {}),
           ...(accountSocialAllowed(env,user) ? {accountSocial:true} : {}),
           ...(ownerMonitorAllowed(env,user) ? {ownerMonitor:true} : {}),
@@ -580,11 +580,11 @@ export default {
               if(expected!==null&&!source)return json({error:'Cloud checkpoint changed.'},409,headers);
               const marked=hasGearEnchantPrefix(source?.envelope);
               if(nextEnchant.protected&&!marked)return json({error:'Forge progress requires a Forge transaction.'},422,headers);
-              if(newGear&&!marked&&!forgeGearCatalogEnabled(env,user.id))return json({error:ENCHANT_RELOAD},428,headers);
+              if(newGear&&!marked&&!forgeGearCatalogEnabled(env,user))return json({error:ENCHANT_RELOAD},428,headers);
               if(marked||fieldData||newGear){
                 if(!source)return json({error:'Confirm a regular cloud checkpoint before collecting field Dust.'},428,headers);
                 const prior=await readStoredEnvelope(source.envelope);
-                if(newGear&&!forgeGearCatalogEnabled(env,user.id)&&!preservesPausedForgeGear(prior.state,envelope.state))
+                if(newGear&&!forgeGearCatalogEnabled(env,user)&&!preservesPausedForgeGear(prior.state,envelope.state))
                   return json({error:'New Forge equipment is paused. Reload the game to continue.'},428,headers);
                 if(!preservesFieldEnchantLedger(prior.state,envelope.state,{allowProgress:marked||fieldEnchantEnabled(env,user)}))
                   return json({error:'Field Dust progress did not match the previous checkpoint.'},422,headers);

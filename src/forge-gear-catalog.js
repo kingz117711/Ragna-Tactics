@@ -16,8 +16,19 @@ export function setForgeGearAdmission(value){admit=typeof value==='function'?val
 export const forgeGearAdmitted=()=>admit()===true;
 
 // Separate from paid Forge rolls; do not admit new loot by enabling the reader.
-export const forgeGearCatalogEnabled=(env,owner)=>env.GEAR_CATALOG_V7==='1'&&
-  env.GEAR_ENCHANT_PILOT_USER_ID===String(owner);
+export function forgePilotOwner(env,owner){
+  const id=String(owner?.id??'');
+  if(!/^[1-9][0-9]*$/.test(id))return false;
+  const pinned=env.GEAR_ENCHANT_PILOT_USER_ID;
+  if(pinned!==undefined&&pinned!=='')return pinned===id;
+  // The optional name is a second check against the already-pinned GM owner,
+  // not a substitute for identity or a way to admit a newly registered name.
+  const username=env.GEAR_ENCHANT_PILOT_OWNER_USERNAME;
+  return env.GM_OWNER_MONITOR_ID===id&&typeof username==='string'&&
+    /^[a-zA-Z0-9_]{3,32}$/.test(username)&&
+    typeof owner.username==='string'&&owner.username.toLowerCase()===username.toLowerCase();
+}
+export const forgeGearCatalogEnabled=(env,owner)=>env.GEAR_CATALOG_V7==='1'&&forgePilotOwner(env,owner);
 
 // A tab may have loaded before the server paused acquisition. Existing items
 // can move, be sold, or be unsocketed, but not gain a new copy or insertion.
