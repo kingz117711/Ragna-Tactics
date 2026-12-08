@@ -36,10 +36,32 @@ Sprites.prototype.monsterPortrait=function(){return '';};
    const shortcut=nav.getByRole('button',{name:text,exact:true});
    await expect(shortcut).toBeVisible();
    const b=await shortcut.boundingBox();
-   expect(b.width).toBeGreaterThanOrEqual(62);
+   expect(b.height).toBe(width<=680?24:26);
    expect(b.x+b.width).toBeLessThanOrEqual(width+1);
  }
- if(width>=1000)expect((await nav.boundingBox()).width).toBeLessThanOrEqual(956);
+ const main=nav.getByRole('group',{name:'Main tabs'});
+ const shops=nav.getByRole('group',{name:'Shop and supplies'});
+ await expect(main.getByRole('button',{name:'Supplies',exact:true})).toHaveCount(0);
+ await expect(main.getByRole('button',{name:'Merchant',exact:true})).toHaveCount(0);
+ const mainBox=await main.boundingBox(),shopBox=await shops.boundingBox();
+ if(width>350){
+   expect(shopBox.x).toBeGreaterThan(mainBox.x+mainBox.width);
+   expect(Math.abs(mainBox.y-shopBox.y)).toBeLessThanOrEqual(1);
+ }
+ if(width>=1360){
+   expect((await page.locator('.topbar').boundingBox()).height).toBe(46);
+   expect((await nav.boundingBox()).width).toBeLessThan(600);
+   for(const desktopWidth of [1440,1363,1280,1191]){
+     await page.setViewportSize({width:desktopWidth,height:900});
+     const left=await page.locator('.topbar .brand-cluster').boundingBox();
+     const right=await page.locator('.topbar .top-resources').boundingBox();
+     const main=await nav.getByRole('group',{name:'Main tabs'}).boundingBox();
+     const shop=await nav.getByRole('group',{name:'Shop and supplies'}).boundingBox();
+     expect(main.x,`brand at ${desktopWidth}px`).toBeGreaterThanOrEqual(left.x+left.width);
+     expect(shop.x+shop.width,`resources at ${desktopWidth}px`).toBeLessThanOrEqual(right.x);
+   }
+   await page.setViewportSize({width,height:900});
+ }
  const dock=page.locator('.topbar #map-music');
  await dock.getByRole('button',{name:'Music player',exact:true}).click();
  const songs=dock.getByRole('combobox',{name:'Choose a song'});

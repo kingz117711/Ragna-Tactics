@@ -16,31 +16,35 @@
   color: var(--info); font-size: 10px; font-weight: 800; line-height: 1;
 }
 .hud-sp-warning:hover,.hud-sp-warning:focus-visible { background: var(--surface-card-active); outline: 2px solid var(--info); }
-/* Desktop keeps a generous one-line rail; smaller windows get a dedicated
-   row so Supplies, Merchant and Tavern never squeeze the account controls. */
-:root[data-hud-preview] .topbar #field-hud-nav { gap:3px; padding:3px; }
-:root[data-hud-preview] .topbar #field-hud-nav button {
-  min-inline-size:clamp(64px,4.4vw,90px);min-block-size:32px;padding-inline:9px;
-  color:var(--text-secondary);font-size:12px;
+/* Match the live toolbar's content-sized tabs and separate shop shortcuts. */
+:root[data-hud-preview] .topbar #field-hud-nav {
+  justify-content:center;gap:4px 8px;overflow:visible;
 }
-:root[data-hud-preview] .topbar #field-hud-nav button:is(:hover,[aria-current]) {color:var(--text);}
-:root[data-hud-preview] .topbar #field-hud-nav button[hidden] {display:none;}
-@media (max-width:1499px) {
-  :root[data-hud-preview] {--top-bar-h:88px;}
+:root[data-hud-preview] #field-hud-nav button[aria-current="page"] {
+  background:var(--surface-card-active);color:var(--text);
+}
+:root[data-hud-preview] #field-hud-nav button[hidden] {display:none;}
+@media (min-width:1191px) {
+  :root[data-hud-preview] .topbar .preview-hud {flex:1 0 auto;}
+  :root[data-hud-preview] .topbar :is(.top-resources,.save-pill) {min-width:0;flex-shrink:1;}
+  :root[data-hud-preview] .topbar .top-resources > :not(.save-pill) {flex-shrink:0;}
+  :root[data-hud-preview] .topbar .save-countdown {white-space:nowrap;flex-shrink:0;}
+}
+@media (max-width:1190px) {
+  :root[data-hud-preview] {--top-bar-h:77px;}
   :root[data-hud-preview] .topbar {flex-wrap:wrap;align-content:center;gap:0 8px;padding:0 10px;}
-  :root[data-hud-preview] .topbar .brand-cluster {height:40px;width:auto;gap:12px;border-right:0;}
-  :root[data-hud-preview] .topbar .preview-hud {flex:1 0 100%;order:2;justify-content:center;}
-  :root[data-hud-preview] .topbar #field-hud-nav {flex:1;max-width:956px;}
-  :root[data-hud-preview] .topbar #field-hud-nav button {flex:1;min-inline-size:0;}
+  :root[data-hud-preview] .topbar .brand-cluster {height:38px;width:auto;gap:12px;border-right:0;}
+  :root[data-hud-preview] .topbar .preview-hud {flex:1 0 100%;order:2;}
 }
 @media (max-width:760px) {
-  :root[data-hud-preview] {--top-bar-h:126px;}
   :root[data-hud-preview] .topbar {padding-inline:6px;}
   :root[data-hud-preview] .topbar .brand-cluster {padding:0;gap:4px;}
-  :root[data-hud-preview] .topbar #field-hud-nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));}
+  :root[data-hud-preview] .topbar #field-hud-nav {flex-wrap:wrap;}
   :root[data-hud-preview] .topbar #field-hud-nav .hud-wide {display:none;}
   :root[data-hud-preview] .topbar #field-hud-nav .hud-more {display:inline-flex;}
-  :root[data-hud-preview] .topbar #field-hud-nav button {min-block-size:38px;padding-inline:3px;}
+}
+@media (max-width:350px) {
+  :root[data-hud-preview]:has(#field-hud-nav [data-action="open-tavern"]:not([hidden])) {--top-bar-h:106px;}
 }
 @media (max-width:680px) {
   :root[data-hud-preview] :is(.sidebar,body.maps-collapsed .sidebar) {top:var(--top-bar-h);}
@@ -327,9 +331,3 @@
 #modal.full-interface .merchant-controls button {min-height:36px;}
 .craft-item-placeholder {display:block;inline-size:100%;min-block-size:24px;border:1px solid var(--border-subtle);border-radius:5px;background:var(--surface-inset);}
 .enchant-odds {display:flex;justify-content:space-between;gap:3px 10px;flex-wrap:wrap;margin:8px 0;color:var(--text-secondary);font-size:11px;}
-@media (max-width:760px) {
-  :root[data-hud-preview] .topbar #field-hud-nav {grid-template-columns:repeat(12,minmax(0,1fr));}
-  :root[data-hud-preview] .topbar #field-hud-nav button {grid-column:span 3;}
-  :root[data-hud-preview] .topbar #field-hud-nav :is([data-hub-tab="merchant"],[data-action="open-tavern"],.hud-more) {grid-column:span 4;}
-  :root[data-hud-preview] .topbar #field-hud-nav:has([data-action="open-tavern"][hidden]) :is([data-hub-tab="merchant"],.hud-more) {grid-column:span 6;}
-}

@@ -30,7 +30,7 @@ Sprites.prototype.monsterPortrait=function(){return '';};
  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
  const nav=page.locator('#field-hud-nav');
  const labels=await nav.locator('button:visible').evaluateAll(nodes=>nodes.map(n=>n.lastChild.textContent));
- expect(labels).toEqual(width===1440?['World','Party','Bag','Supplies','Merchant','Camp','Quests','Guild']:['World','Party','Bag','Supplies','Merchant','More']);
+ expect(labels).toEqual(width===1440?['World','Party','Bag','Camp','Quests','Guild','Supplies','Merchant']:['World','Party','Bag','More','Supplies','Merchant']);
  for(const b of await nav.locator('button:visible').all()){
    const box=await b.boundingBox();
    expect(box.x).toBeGreaterThanOrEqual(0);

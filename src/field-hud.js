@@ -9,7 +9,7 @@ export const HUD_DESTINATIONS = [
 ];
 export const hudGroup = page => HUD_DESTINATIONS.find(group=>group.pages.some(([id])=>id===page));
 const fieldRoutes=[
-  ['world','World'],['guild','Party'],['bag','Bag'],['supplies','Supplies'],['merchant','Merchant'],
+  ['world','World'],['guild','Party'],['bag','Bag'],
   ['refine','Camp',true],['bounties','Quests',true],['account-guild','Guild',true],
 ];
 export function fieldHudPage(page){
@@ -20,9 +20,15 @@ export function fieldHudPage(page){
 }
 const more=active=>`<button type="button" class="text-button hud-more" data-hub-tab="more" ${active?'aria-current="page"':''}>More</button>`;
 export function hudButtons(activePage,{field=false}={}) {
-  if(field)return fieldRoutes.map(([page,label,secondary])=>
-    `<button type="button" class="text-button${secondary?' hud-wide':''}" data-hub-tab="${page}">${label}</button>`
-  ).join('')+`<button type="button" class="text-button" data-action="open-tavern" aria-controls="tavern-map" hidden>Tavern</button>`+more(false);
+  if(field){
+    const button=([page,label,secondary])=>
+      `<button type="button" class="text-button${secondary?' hud-wide':''}" data-hub-tab="${page}">${label}</button>`;
+    return `<div class="hub-cluster hud-main-cluster" role="group" aria-label="Main tabs">${fieldRoutes.map(button).join('')}
+      <button type="button" class="text-button" data-action="open-tavern" aria-controls="tavern-map" hidden>Tavern</button>${more(false)}
+    </div><div class="hub-cluster hud-shop-cluster" role="group" aria-label="Shop and supplies">
+      ${[['supplies','Supplies'],['merchant','Merchant']].map(button).join('')}
+    </div>`;
+  }
   const active=hudGroup(activePage)?.id;
   return HUD_DESTINATIONS.map(({id,label,pages},index)=>
     `<button type="button" class="text-button${index>=3?' hud-wide':''}" data-hub-tab="${id==='camp'?'refine':pages[0][0]}" ${id===active?'aria-current="page"':''}>${label}</button>`
