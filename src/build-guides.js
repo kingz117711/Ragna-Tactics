@@ -1,7 +1,7 @@
 import {stageBuildRoute} from './class-stage-routes.js';
 // Player-facing recommendations for the real trainable kit. Skill names,
 // prerequisite ranks, and unlocks come from the gameplay catalog every time.
-import {classBuilds,SKILLS,canLearnSkill,isActiveSkill,isBuffSkill,skillUnlockLevel,skillCatalog,learnedRank,ACTIVE_SLOTS,BUFF_SLOTS} from './data.js';
+import {classBuilds,SKILLS,canLearnSkill,isActiveSkill,isBuffSkill,skillUnlockLevel,skillCatalog,learnedRank,withBuildTrainingFallback,ACTIVE_SLOTS,BUFF_SLOTS} from './data.js';
 import { PROGRESSION_WEAPONS, progressionWeaponFamilyFor } from './progression-weapons.js';
 import { PROGRESSION_SETS } from './progression-sets.js';
 import { katarHandlingPercent } from './katar-handling.js';
@@ -132,9 +132,9 @@ function buildPlan(job,build) {
     buffSkills:[...new Set([...setup,...rotationPriority.filter(isBuffSkill)])]};
 }
 export function learnedBuildPreset(c,build) {
-  const {active,buffSkills}=buildPlan(c.job,build);
+  const {active,buffSkills,runtime}=buildPlan(c.job,build);
   const learned=id=>learnedRank(c,id)>0;
-  return {active:active.filter(learned).slice(0,ACTIVE_SLOTS),buffs:buffSkills.filter(learned).slice(0,BUFF_SLOTS)};
+  return {active:withBuildTrainingFallback(c,runtime,active).filter(learned).slice(0,ACTIVE_SLOTS),buffs:buffSkills.filter(learned).slice(0,BUFF_SLOTS)};
 }
 export function playerBuildGuide(job,build) {
   const {runtime,stage,core,setup,active,buffSkills,manualOnly,reserve}=buildPlan(job,build);
