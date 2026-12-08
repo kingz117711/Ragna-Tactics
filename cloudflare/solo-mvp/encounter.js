@@ -1,3 +1,6 @@
+import {needsForgeGearReader,forgeGearCatalogEnabled} from '../../src/forge-gear-catalog.js';
+import {ENCHANT_MATERIAL,enchantMaterialYield} from '../../src/gear-enchant-rules.js';
+import {GEAR_ENCHANT_ROW_PREFIX,hasGearEnchantPrefix} from '../../src/gear-enchant-save.js';
 import {needsExpandedSkillReader} from '../../src/skill-rank-save-protocol.js';
 import {setExpandedSkillTrainingAdmission} from '../../src/skill-training.js';
 import {SKILL_RANK_ROW_PREFIX,hasSkillRankPrefix} from '../../src/skill-rank-save-protocol.js';
@@ -17,7 +20,7 @@ import {decodeSave,encodeSave} from '../../src/persistence.js';
 // A fight may settle an existing rank snapshot, but cannot create a new
 // rank generation through automatic training. Admit new ranks in the game.
 setExpandedSkillTrainingAdmission(false);
-const perPotionRow=raw=>hasPotionCarryPrefix(raw)||hasSkillRankPrefix(raw);
+const perPotionRow=raw=>hasPotionCarryPrefix(raw)||hasSkillRankPrefix(raw)||hasGearEnchantPrefix(raw);
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}});
 const textEncoder=new TextEncoder();
 const readSave=(db,owner)=>db.prepare('SELECT envelope,saved_at,updated_at FROM saves WHERE user_id=? AND slot=1').bind(owner).first();
@@ -106,8 +109,9 @@ export class SoloStartEnd {
   }
   let row=await db.prepare('SELECT * FROM solo_mvp_attempts WHERE owner=? AND kind=? ORDER BY generation DESC LIMIT 1').bind(owner,kind).first();
   if(action==='start'){
-   if(Object.keys(input).some(k=>!['leader','nextAfter','restart','saveRevision'].includes(k))||!/^c[1-5]$/.test(input.leader??'')||
+   if(Object.keys(input).some(k=>!['leader','nextAfter','restart','saveRevision','gearEnchantProtocol'].includes(k))||!/^c[1-5]$/.test(input.leader??'')||
       (!Number.isSafeInteger(input.saveRevision)||input.saveRevision<1)||
+      (input.gearEnchantProtocol!==undefined&&input.gearEnchantProtocol!==1)||
       (input.restart!==undefined&&(input.restart!==true||input.nextAfter!==undefined)))return reply({error:'invalid start'},400);
    if(row&&row.result&&input.nextAfter!==undefined){
     if(input.nextAfter!==row.id)return reply({error:'wrong previous encounter'},409);
@@ -116,6 +120,7 @@ export class SoloStartEnd {
    if(!row||(row.result&&input.nextAfter===row.id)||(input.restart===true&&!row.result)){
     current=await readSave(db,owner);
     if(!current||current.updated_at!==input.saveRevision)return reply({error:'confirm the current cloud save first'},409);
+    if(hasGearEnchantPrefix(current.envelope)&&input.gearEnchantProtocol!==1)return reply({error:'Reload the game before starting this encounter.'},428);
     try{roster=soloRoster(await readStoredEnvelope(current.envelope),kind,input.leader,{perPotionCarry:perPotionRow(current.envelope)});}
     catch{return reply({error:'roster not on this map'},409);}
    }
@@ -191,6 +196,10 @@ export class SoloStartEnd {
    return reply({error:'invalid native respawn'},409);
   const spawnOnly=JSON.stringify({spawn:JSON.parse(row.roster).spawn});
   const nativeHandoff=this.env.SOLO_MVP_CLIENT==='1';
+   const forgeGear=nativeHandoff&&input.gearEnchantProtocol===1&&forgeGearCatalogEnabled(this.env,owner);
+  const dustReward=nativeHandoff&&clear&&input.gearEnchantProtocol===1&&
+    this.env.GEAR_ENCHANT_MVP_DUST==='1'&&this.env.GEAR_ENCHANT_PILOT==='1'&&
+    this.env.GEAR_ENCHANT_PILOT_USER_ID===String(owner)?enchantMaterialYield('mvp',0):0;
   if(!nativeHandoff&&(!source.newCard||!clear)){
    // No new card rolled here for the eight existing reward paths.
    const receipt={clear,won:0,legacy:clear&&!source.newCard,...(clear?{respawnSeconds}:{})};
@@ -200,8 +209,9 @@ export class SoloStartEnd {
   }
   const save=await readSave(db,owner);
   if(!save||save.updated_at!==input.saveRevision)return reply({error:'save changed'},409);
+  if(hasGearEnchantPrefix(save.envelope)&&input.gearEnchantProtocol!==1)return reply({error:'Reload the game before saving this gear.'},428);
   const won=clear&&source.newCard?await roll(this.env.SOLO_MVP_REWARD_KEY,owner,row.id):0;
-  const receipt={clear,won,checkpoint:save.updated_at+Number(nativeHandoff||won),...(!source.newCard?{legacy:true}:{}),...(clear?{respawnSeconds}:{})};
+  const receipt={clear,won,checkpoint:save.updated_at+Number(nativeHandoff||won),...(dustReward?{dust:dustReward}:{}),...(!source.newCard?{legacy:true}:{}),...(clear?{respawnSeconds}:{})};
   if(!nativeHandoff&&!won){
    // A losing draw records its receipt but does not rewrite an unchanged save.
    const final=await db.prepare(`UPDATE solo_mvp_attempts SET result=?,roster=?,respawn_seconds=?,finished_at=?
@@ -222,7 +232,7 @@ export class SoloStartEnd {
     now.mapId===c.mapId&&now.partyId===c.partyId&&now.job===c.job&&
     JSON.stringify(now.gear)===JSON.stringify(c.gear)&&sameSupplySnapshot(now,c)));
    if(!sameCrew||!applySoloMvpOutcome(state,{mapId:pinned.mapId,bossKind:pinned.bossKind,field:pinned.field,
-    expectedDefeats:pinned.spawn.defeats,respawnSeconds,hit:s.game.finalHit,party:s.game.s.characters,clear,combatTime:s.game.s.time,retinueHits:s.game.retinueHits}))
+    expectedDefeats:pinned.spawn.defeats,respawnSeconds,hit:s.game.finalHit,party:s.game.s.characters,clear,combatTime:s.game.s.time,retinueHits:s.game.retinueHits,forgeGear,plainDrops:!!dustReward&&this.env.GEAR_ENCHANT_FIELD_DUST==='1'&&this.env.GEAR_ENCHANT_PLAIN_DROPS==='1'}))
     return reply({error:'native party or boss changed since the encounter began'},409);
    nextEnvelope=JSON.parse(encodeSave(state,at));
   }
@@ -233,10 +243,18 @@ export class SoloStartEnd {
    (nextEnvelope.state.collection??={}).cards??={};
    nextEnvelope.state.collection.cards[kind]=true;
   }
+  if(dustReward){
+   const materials=nextEnvelope.state.inventory.materials??={};
+   const available=materials[ENCHANT_MATERIAL]??0;
+   if(!Number.isSafeInteger(available)||available<0||available>1e12-dustReward)return reply({error:'invalid material balance'},409);
+   materials[ENCHANT_MATERIAL]=available+dustReward;
+  }
   nextEnvelope.savedAt=at;
-  const prefix=hasSkillRankPrefix(save.envelope)?SKILL_RANK_ROW_PREFIX:save.envelope.startsWith(TRAVEL_PACK_PREFIX)?TRAVEL_PACK_PREFIX:hasPotionCarryPrefix(save.envelope)?POTION_CARRY_PREFIX:won||save.envelope.startsWith('rt-card-v2:')?'rt-card-v2:':
+  const newGear=needsForgeGearReader(nextEnvelope.state);
+  if(newGear&&input.gearEnchantProtocol!==1)return reply({error:'Reload the game before saving this gear.'},428);
+  const prefix=dustReward||newGear||hasGearEnchantPrefix(save.envelope)?GEAR_ENCHANT_ROW_PREFIX:hasSkillRankPrefix(save.envelope)?SKILL_RANK_ROW_PREFIX:save.envelope.startsWith(TRAVEL_PACK_PREFIX)?TRAVEL_PACK_PREFIX:hasPotionCarryPrefix(save.envelope)?POTION_CARRY_PREFIX:won||save.envelope.startsWith('rt-card-v2:')?'rt-card-v2:':
     save.envelope.startsWith('rt-card-v1:')?'rt-card-v1:':'';
-  if(prefix!==SKILL_RANK_ROW_PREFIX&&needsExpandedSkillReader(nextEnvelope.state))return reply({error:'new save data requires a compatible checkpoint'},428);
+  if(prefix!==SKILL_RANK_ROW_PREFIX&&prefix!==GEAR_ENCHANT_ROW_PREFIX&&needsExpandedSkillReader(nextEnvelope.state))return reply({error:'new save data requires a compatible checkpoint'},428);
   let next=prefix+JSON.stringify(nextEnvelope);
   if(textEncoder.encode(next).byteLength>MAX_ENVELOPE_BYTES)return reply({error:'save too large'},413);
   if(save.envelope.includes('rt-gzip-v1:')){

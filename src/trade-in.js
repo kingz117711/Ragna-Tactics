@@ -9,6 +9,7 @@ export const gearSaleLocked = item => item?.saleLocked === true;
 
 export function bulkGearProtection(item, equippedIds) {
   if (equippedIds.has(item.uid)) return 'Equipped';
+  if (item?.enchant) return 'Forge enchant';
   if (gearSaleLocked(item)) return 'Locked';
   if (item.refine > 0) return 'Refined';
   if (item.cards?.some(Boolean)) return 'Card slotted';

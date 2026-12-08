@@ -1,5 +1,6 @@
 // Separate draw from the original battle/card/reward stream. Stable for
 // live and offline ordinary farming, changes on each completed defeat.
+import {needsForgeGearId} from './forge-gear-catalog.js';
 import {PROGRESSION_ARMOR_ITEMS} from './progression-sets.js';
 import {PROGRESSION_WEAPONS} from './progression-weapons.js';
 
@@ -16,8 +17,8 @@ export function lootDraw(key) {
  h=Math.imul(h^(h>>>15),0x846ca68b);
  return ((h^(h>>>16))>>>0)/0x100000000;
 }
-export function progressionLootItem({challenge,rank,first=false,key,compatible,owned}) {
- const all=progressionLootPool(challenge),chance=first&&rank==='boss'?1:PROGRESSION_DROP_CHANCE[rank]||0;
+export function progressionLootItem({challenge,rank,first=false,key,compatible,owned,forgeGear=false}) {
+ const poolAtTier=progressionLootPool(challenge),all=forgeGear?poolAtTier:poolAtTier.filter(id=>!needsForgeGearId(id)),chance=first&&rank==='boss'?1:PROGRESSION_DROP_CHANCE[rank]||0;
  if(!all.length||lootDraw(key+':chance')>=chance)return null;
  const usable=all.filter(compatible);
  const inventory=owned();

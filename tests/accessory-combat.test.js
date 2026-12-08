@@ -126,3 +126,32 @@ test('Keenstrike both creates extra basic criticals and strengthens already-crit
   }
   assert.ok(stronger&&extra&&unchanged);
 });
+
+test('Mercywell stacks direct healing and SP recovery with Dawnkeeper but does not buff magic damage',()=>{
+  const s=campFixture('archBishop','highness_heal','mercywell'),[c]=s.characters;
+  for(const slot of ['armor','garment','footwear']){
+    const key='progression_140_support_'+slot;
+    s.inventory.gearItems.push({uid:`g${s.nextId++}`,itemId:key,refine:0,affixes:[],cards:[]});
+    assert.equal(command(s,{type:'gear-equip',item:key,slot,ids:[c.id]}),null);
+  }
+  const partial=stats(without(s,'accessory1').characters[0]),full=stats(c);
+  assert.equal(full.healingMultiplier,1.20);
+  assert.equal(partial.healingMultiplier,1.12);
+  assert.ok(Math.abs(full.regen-partial.regen-.08)<1e-9);
+  assert.equal(full.magicDamageMultiplier,partial.magicDamageMultiplier);
+  assert.deepEqual(activeGearSets(c).map(set=>set.id).sort(),['progression_140_mercywell','progression_140_support']);
+});
+
+test('Ironward requires its own pieces and adds defense without a damage or ASPD buff',()=>{
+  const s=campFixture('royalGuard','bash','ironward'),[c]=s.characters;
+  const armor=GEAR_ITEMS.progression_140_ironward_ring, pendant=GEAR_ITEMS.progression_140_ironward_pendant;
+  assert.equal(armor.slots,1);
+  assert.equal(pendant.slots,1);
+  const full=stats(c);
+  assert.ok(full.def>Math.round(full.softDef+full.hardDef));
+  const partial=stats(without(s,'accessory1').characters[0]);
+  assert.equal(partial.def,Math.round(partial.softDef+partial.hardDef));
+  assert.ok(full.hp>partial.hp);
+  assert.equal(full.atk,partial.atk);
+  assert.equal(full.aspd,partial.aspd);
+});

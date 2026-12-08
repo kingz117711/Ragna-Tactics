@@ -1,3 +1,7 @@
+import {FORGE_SOCKET_ITEM,forgeGearAdmitted} from './forge-gear-catalog.js';
+import {pendingFieldEnchantKills,plainEnchantDropsAdmitted,trackFieldEnchantKill} from './field-enchant-dust.js';
+import {recordSampledFieldEnchantDust} from "./field-enchant-dust-sample.js";
+import {appliedEnchantStats} from './gear-enchant-save.js';
 import {FOOTWEAR_ROLL_ID,footwearWalkingBonus,rollFootwearWalking,footwearRollAdmitted} from './footwear-walking.js';
 import {restockQuote} from './restock.js';
 import {equippedFutureMvpEffects,futureMvpCardFitsSlot,futureMvpPhysicalBonus,futureMvpPhysicalDefense,ifritJobBonus,baphometSplashFraction,eremesMoveGuard,ifritPulseChance} from './mvp-card-effects.js';
@@ -231,9 +235,10 @@ export function compare(left, op, right) {
 export function activeGearSets(c) {
   const gear = Object.values(c.gear || {}).map(instance => ({ instance, item: itemOfInstance(instance) }))
     .filter(entry => entry.item);
-  const pieces = gear.filter(({instance, item}) => !item.setPieceId || canEquipGear(c.job, instance.itemId, c.level))
+  const legal = ({instance}) => canEquipGear(c.job, typeof instance==='string'?instance:instance.itemId, c.level);
+  const pieces = gear.filter(entry => !entry.item.setPieceId || legal(entry))
     .map(({ item }) => gearSetPieceId(item)).filter(Boolean);
-  return gearSetOf(pieces).filter(set => (set.requires || []).every(rule => {
+  return gearSetOf(pieces).filter(set => (!set.boss||set.items.every(id=>gear.some(entry=>gearSetPieceId(entry.item)===id&&legal(entry)))) && (set.requires || []).every(rule => {
     if (rule.on === 'BaseLevel') return compare(c.level || 1, rule.op, rule.value);
     if (rule.on !== 'Refine') return false;
     const watched = gear.find(({ item }) => item.slot === rule.slot);
@@ -279,6 +284,11 @@ export function stats(c, {legacyVitals=false}={}) {
   const combo = cardComboBonus(c), album=characterAlbumBonuses(c);
   const gear = Object.entries(c.gear || {}).filter(([slot])=>slot!==OFFHAND_DAGGER_SLOT||dualDaggersEquipped(c))
     .map(([slot,instance])=>({slot,instance,item:itemOfInstance(instance)})).filter(entry=>entry.item);
+  const enchants=gear.map(({item,instance,slot})=>instance?.enchant&&
+    canEquipGear(c.job,instance.itemId,c.level)&&
+    (slot===item.slot||(item.slot.startsWith('accessory')&&['accessory1','accessory2'].includes(slot))||
+      (slot===OFFHAND_DAGGER_SLOT&&item.slot==='weapon'))?appliedEnchantStats(item,instance):null);
+  const enchantBonus=key=>enchants.reduce((total,bonus)=>total+(bonus?.[key]||0),0);
   const weaponEntry = c.gear?.weapon ? itemOfInstance(c.gear.weapon) : null;
   const isRangedAtk = Boolean((weaponEntry?.kind && RANGED_WEAPON_KINDS.has(weaponEntry.kind))
     || (!weaponEntry && RANGED_FAMILIES.has(job.family || c.job)));
@@ -331,13 +341,13 @@ export function stats(c, {legacyVitals=false}={}) {
     sum + (instance.cards || []).reduce((value,id,index)=>value + (ownNormalCard(id)?0:scaledCardEffect(CARDS[id][key],instance.cardStars?.[index])),0),0);
   const gearAtk = pet.atk + (combo.atk || 0) + cardBonus('atk') + cardSignature.atk
     + gear.reduce((sum,{slot,item,instance},i)=>{
-      const raw=(item.atk||0)+refined[i].atk+(instance.affixes||[]).filter(a=>GEAR_AFFIXES[a.id]?.stat==='atk').reduce((n,a)=>n+a.value,0);
+      const raw=(item.atk||0)+refined[i].atk+(enchants[i]?.atk||0)+(instance.affixes||[]).filter(a=>GEAR_AFFIXES[a.id]?.stat==='atk').reduce((n,a)=>n+a.value,0);
       return sum+(slot===OFFHAND_DAGGER_SLOT?Math.floor(raw*.5):raw);
     },0);
-  const gearMatk = (cardSignature.matk || 0) + gear.reduce((sum,{item},i) => sum + (item.matk || 0) + refined[i].matk,0) + affix('matk');
-  const gearDef = pet.def + (combo.def || 0) + cardBonus('def') + (cardSignature.def || 0) + gear.reduce((sum,{item},i) => sum + (item.def || 0) + refined[i].def,0) + affix('def');
-  const extraHp = gear.reduce((sum,{item}) => sum + (item.hp || 0),0) + affix('hp') + cardSignature.hp + pet.hp + (combo.hp || 0);
-  const extraSp = (cardSignature.sp || 0) + gear.reduce((sum,{item}) => sum + (item.sp || 0),0) + affix('sp');
+  const gearMatk = (cardSignature.matk || 0) + gear.reduce((sum,{item},i) => sum + (item.matk || 0) + refined[i].matk,0) + affix('matk') + enchantBonus('matk');
+  const gearDef = pet.def + (combo.def || 0) + cardBonus('def') + (cardSignature.def || 0) + gear.reduce((sum,{item},i) => sum + (item.def || 0) + refined[i].def,0) + affix('def') + enchantBonus('def');
+  const extraHp = gear.reduce((sum,{item}) => sum + (item.hp || 0),0) + affix('hp') + enchantBonus('hp') + cardSignature.hp + pet.hp + (combo.hp || 0);
+  const extraSp = (cardSignature.sp || 0) + gear.reduce((sum,{item}) => sum + (item.sp || 0),0) + affix('sp') + enchantBonus('sp');
   const gearRange = Math.max(1,...gear.map(({item}) => item.range || 1)) - 1;
   // Set bonuses from rAthena's own item combinations: flat stats add, percentages scale
   // the stat they name, and recovery points fold into regen (see scripts/build_gear_sets.py).
@@ -350,7 +360,7 @@ export function stats(c, {legacyVitals=false}={}) {
   const perfectDodge = 1 + Math.floor(roLuk / 10) + (ob.perfectDodge||0);
   const hit = Math.max(0.65, Math.min(0.99, 0.94 + totalDex * 0.003 + totalLuk * 0.001 + (c.level - 1) * 0.0003 + passive.hit + cardSignature.hitChance));
   const flee = Math.max(0.02, Math.min(0.65, (0.03 + totalAgi * 0.0045 + totalLuk * 0.001 + setBonus('flee') * 0.002 + passive.flee + (cardSignature.flee || 0)) * (1 + setBonus('fleePct') / 100)));
-  const crit = (totalLuk > 0 ? (1 + totalLuk * 0.3) / 100 : 0) + affix('crit') / 100 + passive.crit + setBonus('crit') / 100 + (cardSignature.crit || 0) + (onCooldown(c,CARD_GLORIA_TIMER) ? .06 : 0);
+  const crit = (totalLuk > 0 ? (1 + totalLuk * 0.3) / 100 : 0) + (affix('crit')+enchantBonus('crit')) / 100 + passive.crit + setBonus('crit') / 100 + (cardSignature.crit || 0) + (onCooldown(c,CARD_GLORIA_TIMER) ? .06 : 0) + (supportTimed(c,'focus_deadly')?.bonus||0);
 
   // RO Attack Speed (ASPD): 200 - interval * 50, capped at MAX_ASPD = 192 (0.16s / 6.25 hits/s).
   const maxAspd = aspdCapForLevel(c.level);
@@ -395,7 +405,7 @@ export function stats(c, {legacyVitals=false}={}) {
   const lunarDef=.03*learnedRank(c,'sg_lunar_comfort')+(astralStance?.name==='lunar'? .025+.012*astralStance.rank:0);
   const firearmGuard=['Revolver','Rifle','Shotgun','Gatling Gun','Grenade Launcher'].includes(weaponEntry?.kind)?learnedRank(c,'rl_field_guard')*.02:0;
   const bladeGuard=weaponEntry?.kind==='Two-Handed Sword'?.02*learnedRank(c,'lk_iron_guard'):0;
-  const def = Math.round((softDef*(1+Math.max(angelusDef,supportTimed(c,'echo_song')?.bonus||0)+lunarDef+bladeGuard+firearmGuard) + hardDef) * (1 + setBonus('defPct') / 100) * (unlimitFactor(c)>0?.7:1));
+  const def = Math.round((softDef*(1+Math.max(angelusDef,supportTimed(c,'echo_song')?.bonus||0)+lunarDef+bladeGuard+firearmGuard) + hardDef) * (1 + (setBonus('defPct')+enchantBonus('defPct')) / 100) * (unlimitFactor(c)>0?.7:1));
   const softMdef = totalInt + Math.floor(totalVit / 5) + Math.floor(totalDex / 5);
   const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef') + (cardSignature.mdef || 0) + album.guard;
   const mdef = softMdef + hardMdef - (cardPlaystyles.detaleBoss?20:0);
@@ -410,7 +420,7 @@ export function stats(c, {legacyVitals=false}={}) {
     for(let p=job.parent;p&&JOBS[p];p=JOBS[p].parent)jobHp=Math.max(jobHp,JOBS[p].hp);
   }
   const steelHp=c.job==='champion' ? 1+.03*learnedRank(c,'champion_steel_body') : 1;
-  const baseHp = Math.max(1,Math.round((jobHp + growth.hp + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + (setBonus('hpPct')+(ob.hpPct||0)) / 100)*(cardPlaystyles.eddga ? .75:1)*steelHp));
+  const baseHp = Math.max(1,Math.round((jobHp + growth.hp + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + (setBonus('hpPct')+enchantBonus('hpPct')+(ob.hpPct||0)) / 100)*(cardPlaystyles.eddga ? .75:1)*steelHp));
   const swingHaste=supportTimed(c,'swing_dance')?.haste||0;
   const stellarInterval=astralStance?.name==='stellar'?1-(.045+.015*astralStance.rank):1;
   const interval=Math.max((200-maxAspd)/50,baseAttackInterval*stellarInterval/(1+swingHaste));
@@ -431,10 +441,12 @@ export function stats(c, {legacyVitals=false}={}) {
     statusAtk, equipAtk, statusMatk, equipMatk, softDef, hardDef, softMdef, hardMdef,
     skillBonus:totalDex * 2 + affix('skill') + passive.skill,
     crit,
-    criticalHitMultiplier:1.5 * (1 + (setBonus('critDamagePct')+(ob.critDamagePct||0)) / 100),
+    criticalHitMultiplier:1.5 * (1 + (setBonus('critDamagePct')+enchantBonus('critDamagePct')+(ob.critDamagePct||0)) / 100),
     skillCritChance:setBonus('skillCritPct') / 100,
     cardPlaystyles, ordinary, futureMvp,
-    magicDamageMultiplier:1 + (setBonus('magicDamagePct')+album.magic) / 100,
+    magicDamageMultiplier:1 + (setBonus('magicDamagePct')+album.magic+enchantBonus('magicDamagePct')) / 100,
+    enchantPhysicalDamagePct:enchantBonus(isRangedAtk?'rangedDamagePct':'meleePhysicalDamagePct'),
+    healingReceivedMultiplier:1+enchantBonus('healingReceivedPct')/100,
     regen:(ob.regenMask&2)?0:Math.max(0,(0.9+Math.min(0.8,Math.max(0,c.level-10)*.02)+totalInt*.03+passive.regen+setBonus('hpRegen')*.01+setBonus('spRegen')*.02+(cardSignature.spRegen||0)+(supportTimed(c,'song_of_mana')?.bonus||0))*(1+(ob.spRegenPct||0)/100)),
     // On-field HP recovery. There was none: a character on a field could only be
     // healed by a potion or a party healer, so a solo adventurer's HP only ever
@@ -478,6 +490,11 @@ export function rollGearAffixes(s,itemId) {
     rolled.push({id,value:affix.min+Math.floor(random(s)*(affix.max-affix.min+1))});
   }
   return rolled;
+}
+export function rollDroppedGearAffixes(s,itemId,plain=plainEnchantDropsAdmitted()){
+  // Consume the exact legacy random stream, even when its affixes are omitted.
+  const rolled=rollGearAffixes(s,itemId);
+  return plain?[]:rolled;
 }
 function returnInvalidOffhand(s,c) {
   const offhand=c.gear?.offhand;
@@ -1272,6 +1289,7 @@ function applyCommand(s, cmd) {
     const instance = s.inventory.gearItems[index], price = sellPrice(instance.itemId);
     if (equippedGearIds(s).has(instance.uid)) return 'Equipped items cannot be sold.';
     if(instance.cards?.some(isReservedMvpReward))return 'Remove the MVP card before selling that equipment.';
+    if(instance.enchant)return 'Items with Forge enchant history cannot be sold yet.';
     if (gearSaleLocked(instance)) return 'Unlock that equipment before selling it.';
     if (instance.cardStars?.some(Boolean) && cmd.confirmLoss !== true) return 'Confirm the sale of equipment that has an upgraded card.';
     if (s.inventory.zeny + price > MAX_TRADE_BALANCE) return 'That sale would exceed the Zeny limit.';
@@ -1634,6 +1652,7 @@ function applyCommand(s, cmd) {
       const [removed] = cards.splice(cmd.index,1), [removedStars] = ranks.splice(cmd.index,1);
       addLooseCard(s.inventory,removed,removedStars);
     } else {
+      if (instance.itemId===FORGE_SOCKET_ITEM&&!forgeGearAdmitted()) return 'This socket needs a compatible cloud save.';
       if (!Object.hasOwn(CARDS,cmd.card) || !looseCardCount(s.inventory,cmd.card,stars) || cards.length >= item.slots) return 'A loose card and an open socket are required.';
       if(!futureMvpCardFitsSlot(cmd.card,item.slot))return 'This MVP card does not fit that gear slot.';
       addLooseCard(s.inventory,cmd.card,stars,-1); cards.push(cmd.card); ranks.push(stars);
@@ -2378,7 +2397,7 @@ function awardEncounterCard(s,m,{preserveLegacyDraw=false}={}) {
   return cardId;
 }
 
-function settleFieldMvpPayout(s, m, { contributorLevels, roster = [] }) {
+function settleFieldMvpPayout(s, m, { contributorLevels, roster = [], plain, forgeGear }) {
   const enc = fieldMvpForMap(m.mapId);
   if (!enc) return null;
   const def = MONSTERS[m.kind];
@@ -2417,10 +2436,10 @@ function settleFieldMvpPayout(s, m, { contributorLevels, roster = [] }) {
   if (gearChance === 1 || (gearChance > 0 && random(s) < gearChance)) {
     const pool = FIELD_MVP_GEAR_POOLS[enc.id];
     const itemId = pool[Math.floor(random(s) * pool.length)];
-    const gear = pickUpFieldGear(s,itemId,rollGearAffixes(s,itemId));
+    const gear = pickUpFieldGear(s,itemId,rollDroppedGearAffixes(s,itemId,plain));
     if (gear) log(s, `${label} awarded ${GEAR_ITEMS[itemId].name}.`);
   }
-  awardProgressionLoot(s,m,'boss',result.firstClear);
+  awardProgressionLoot(s,m,'boss',result.firstClear,plain,forgeGear);
   const trophy = def?.material;
   if (trophy) s.inventory.materials[trophy] = (s.inventory.materials[trophy] || 0) + result.rolls;
   // Eddga inherits forest-ridge, whose stand-in miniboss was retired, so this is
@@ -2446,18 +2465,18 @@ function sampleMvpDefeat(s,m) {
   return sampleMvpRespawn(s.seed,m.mapId+':'+m.kind,field.mvpDefeatCount);
 }
 
-function awardProgressionLoot(s,m,rank,first=false) {
+function awardProgressionLoot(s,m,rank,first=false,plain=false,forgeGear=false) {
   const challenge=Math.max(monsterLevel(m),mapLevels(m.mapId)?.[1]||0);
   if(challenge<85)return;
   const key=`${s.seed}:${m.mapId}:${m.id}:${s.maps[m.mapId]?.mvpDefeatCount||0}:${s.milestones.enemiesDefeated||0}`;
-  const id=progressionLootItem({challenge,rank,first,key,
+  const id=progressionLootItem({challenge,rank,first,key,forgeGear,
     owned:()=>{
       const owned=new Set((s.inventory.gearItems||[]).map(g=>g.itemId));
       for(const adventurer of s.characters)for(const gear of Object.values(adventurer.gear||{}))owned.add(typeof gear==='string'?gear:gear.itemId);
       return owned;
     },
     compatible:id=>s.characters.some(c=>canEquipGear(c.job,id))});
-  const walking=id&&footwearRollAdmitted()?rollFootwearWalking(GEAR_ITEMS[id],lootDraw(key+':footwear')):null;
+  const walking=id&&!plain&&footwearRollAdmitted()?rollFootwearWalking(GEAR_ITEMS[id],lootDraw(key+':footwear')):null;
   if(id&&pickUpFieldGear(s,id,walking?[walking]:[]))log(s,`${monsterLabel(m)} dropped ${GEAR_ITEMS[id].name} (progression gear).`);
 }
 const bagAllowsGear=(s,exact=false)=>canAcquireGear(s,{version:VERSION,areaMobDefaults,exact});
@@ -2482,7 +2501,7 @@ const soloRetinueHits=new WeakMap();
 export function trackSoloMvpFinalHit(s,mapId){soloProofRuns.set(s,mapId);}
 export function soloMvpRetinueHits(s){return soloRetinueHits.get(s)??[];}
 export function soloMvpFinalHit(s){return soloFinalHits.get(s)??null;}
-export function applySoloMvpOutcome(s,{mapId,bossKind,field,expectedDefeats,respawnSeconds,hit,party,clear=true,combatTime=0,retinueHits=[]}){
+export function applySoloMvpOutcome(s,{mapId,bossKind,field,expectedDefeats,respawnSeconds,hit,party,clear=true,combatTime=0,retinueHits=[],plainDrops=false,forgeGear=false}){
   const map=s.maps[mapId];
   const boss=map?.monsters.find(m=>m.kind===bossKind&&Boolean(m.isFieldMvp)===field);
   const killer=s.characters.find(c=>c.id===hit?.killer&&c.mapId===mapId);
@@ -2517,17 +2536,17 @@ export function applySoloMvpOutcome(s,{mapId,bossKind,field,expectedDefeats,resp
     // Baphomet's existing waves may create additional willows after admission.
     // Preserve a real verified kill without inventing reward objects in the client.
     if(!native&&mapId==='arena'&&add.kind==='willow'){spawn(s,mapId,'willow',{x:add.x,y:add.y});native=map.monsters.at(-1);}
-    if(native&&!native.rewarded){native.contributors=add.contributors;kill(s,native,finisher);}
+    if(native&&!native.rewarded){native.contributors=add.contributors;kill(s,native,finisher,{plain:plainDrops,forgeGear});}
   }
   boss.contributors=hit.contributors;
   if(field){boss.mvpParticipants=hit.participants;boss.mvpContributors=hit.mvpContributors;}
-  kill(s,boss,killer);
+  kill(s,boss,killer,{plain:plainDrops,forgeGear});
   // Use the original encounter's sampled timer, not a second delay.
   if(field)boss.respawn=respawnSeconds;
   else map.bossRespawnRemaining=respawnSeconds;
   return true;
 }
-function kill(s, m, killer) {
+function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGearAdmitted()}={}) {
   sleepingEnemies.delete(m);
   if (m.rewarded) return;
   if(soloProofRuns.get(s)===m.mapId){
@@ -2556,11 +2575,12 @@ function kill(s, m, killer) {
     delete m.contributors; delete m.threatLock;
     m.mvpContributors = {};
     if (s.maps[m.mapId].telegraph?.mvpId===m.id) s.maps[m.mapId].telegraph=null;
-    settleFieldMvpPayout(s, m, { contributorLevels, roster });
+    settleFieldMvpPayout(s, m, { contributorLevels, roster,plain,forgeGear });
     return;
   }
   const mapDef=MAPS[m.mapId], mapState=s.maps[m.mapId];
   const expeditionBoss=mapDef.boss&&m.kind===mapDef.monster;
+  if(!mapDef.boss&&!MONSTERS[m.kind].mvp)recordSampledFieldEnchantDust(s,m);
   const firstExpeditionClear=expeditionBoss&&!mapState.bossFirstClear&&!mapState.bossDefeated;
   const bossDelay=expeditionBoss
     ? sampleMvpDefeat(s,m) : 0;
@@ -2582,6 +2602,7 @@ function kill(s, m, killer) {
   const zenyEarned = Math.round(def.zeny * rewardMult);
   const recipients = partyMembers(s, killer).filter(c => active(c) && c.mapId === m.mapId && distance(c, killer) < 18);
   const highest = Math.max(killer.level, ...Object.values(m.contributors || {}));
+  if(!mapDef.boss&&!def.mvp)trackFieldEnchantKill(s,m,highest,mapLevels(m.mapId)?.[1]);
   const eligible = recipients.filter(c => Math.abs(highest - c.level) <= 20);
   const share = eligible.length ? (1 + 0.2 * (eligible.length - 1)) / eligible.length : 0;
   for (const c of recipients) {
@@ -2653,7 +2674,7 @@ function kill(s, m, killer) {
       'byalan-dungeon':['rod','silk_robe','circlet','glove'],
       'mjolnir-dead-pit':['mace','buckler','adventurer_suit','clip']};
     const pool=MAPS[m.mapId].loot||pools[m.mapId]||['knife','cotton_shirt','hood','sandal'];
-    const itemId=pool[Math.floor(random(s)*pool.length)],affixes=rollGearAffixes(s,itemId);
+    const itemId=pool[Math.floor(random(s)*pool.length)],affixes=rollDroppedGearAffixes(s,itemId,plain);
     // Keep loot RNG draws for rolls rejected by the idle rate. This avoids
     // changing seeded card, ore, egg, and other independent reward draws.
     if (!ordinaryField || regionalRoll < ordinaryGearChance('regional', .035)) {
@@ -2685,7 +2706,7 @@ function kill(s, m, killer) {
   }
   // Dedicated expedition adds do not get a second progression-roll path.
   if(!mapDef.boss||expeditionBoss)
-    awardProgressionLoot(s,m,expeditionBoss?'boss':m.isMiniBoss?'miniboss':m.isElite?'elite':'normal',firstExpeditionClear);
+    awardProgressionLoot(s,m,expeditionBoss?'boss':m.isMiniBoss?'miniboss':m.isElite?'elite':'normal',firstExpeditionClear,plain,forgeGear);
   // Nogg Caldera 2F's ordinary monsters have a separate 3.5% roll for one
   // usable ore. The completed-kill counter survives save/reload; this
   // namespaced draw never consumes combat or existing reward RNG.
@@ -2774,7 +2795,9 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   const cardScale=mvpBonus>0?Math.min(1+ORDINARY_DAMAGE_CAP_PCT/100,ordinaryScale+mvpBonus):ordinaryScale;
   const criticalMultiplier = (skillCrit || (WORLD_DAMAGE_GROWTH_ENABLED && kind==='critical')) ? st.criticalHitMultiplier : 1;
   const holyMark=options?.element==='holy'&&ordinaryCombatTarget(m)&&m.statuses?.oratio?.remaining>0?(m.statuses.oratio.potency||0):0;
-  const output=value*(1+holyMark)*(magicPower?st.magicDamageMultiplier:1)*criticalMultiplier*cardScale;
+  const physicalBonus=!magicPower&&!options?.cardSecondary&&options?.playerTempo!==false
+    ?(value-(options?.basicInfusion||0))*st.enchantPhysicalDamagePct/100:0;
+  const output=(value+physicalBonus)*(1+holyMark)*(magicPower?st.magicDamageMultiplier:1)*criticalMultiplier*cardScale;
   const basicMvpCost=(kind==='hit'||kind==='critical')&&!magicPower&&!options?.cardSecondary&&st.futureMvp.thanatos;
   const pen=(!basicMvpCost||c.sp>=1)&&!options?.cardSecondary?st.futureMvp:null;
   const defense = mob.def*futureMvpPhysicalDefense(pen??{}, {magic:magicPower,critical:bypassDefense,armorPierce:options?.armorPierce||0});
@@ -3155,8 +3178,8 @@ function imbuedBasicAttack(s,c,st,target) {
     .map(([id,e])=>({rank:learnedRank(c,id),e})).sort((a,b)=>b.rank-a.rank)[0];
   return {imbue,amount:st.matk*(.6+.08*best.rank+.045*imbue.rank)*affinityMultiplier(best.e,target.kind)};
 }
-const performerSongBonus=(id,rank)=>['windmill_rush','echo_song'].includes(id)?rank*.02:id==='lover_symphony'?rank*.012:id==='song_of_mana'?rank*.12:rank*.015;
-const laterPerformerSongs=new Set(['windmill_rush','lover_symphony','moonlight_serenade','song_of_mana','echo_song']);
+const performerSongBonus=(id,rank)=>['windmill_rush','echo_song'].includes(id)?rank*.02:id==='lover_symphony'?rank*.012:id==='song_of_mana'?rank*.12:id==='focus_deadly'?skillValue(SKILLS[id],rank):rank*.015;
+const laterPerformerSongs=new Set(['windmill_rush','lover_symphony','moonlight_serenade','song_of_mana','echo_song','focus_deadly']);
 const controlJobsOrdinaryOnly=new Set(['ko_shadow_snare','hw_gravity_field','glacier_fist','sc_chaos_panic','sre_esha','sn_cold_bolt','sr_earth_shaker','se_full_moon_kick','gen_demonic_fire']);
 function applySkillStatus(s, c, def, m, rank, landedOnTarget = false) {
   if(def.id==='full_strip'&&landedOnTarget&&ordinaryCombatTarget(m))applyStatus(s,c,m,'exposed',2+rank*.4);
@@ -3439,7 +3462,7 @@ function pulseEpiclesis(s,c,dt){
 }
 
 // One cast of one skill, whatever its shape. Returns true when something landed.
-const encoreSongs=new Set(['song_of_bravery','apple_of_idun','dance_of_vigour','magic_strings','marionette_control','windmill_rush','song_of_mana','moonlight_serenade','lover_symphony','echo_song']);
+const encoreSongs=new Set(['song_of_bravery','apple_of_idun','dance_of_vigour','focus_deadly','magic_strings','marionette_control','windmill_rush','song_of_mana','moonlight_serenade','lover_symphony','echo_song']);
 const effectiveSkillCost=(c,def,rank)=>{
   const base=skillCost(def,rank);
   const discount=['sl_estun','sl_eske','sl_esma'].includes(def.id)?supportTimed(c,'sl_kaina')?.discount||0:0;
@@ -3805,7 +3828,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     const recipients = wholeParty && !['highness_heal','hp_benediction'].includes(def.id) ? wounded : wounded.slice(0, 1);
     if (!recipients.length) return false;
     for (const ally of recipients) {
-      const amount = Math.min(stats(ally).hp - ally.hp, life(ally,(skillValue(def, rank) + c.level * 4 + st.skillBonus + st.skillPower) * st.healingMultiplier * (def.id==='potion_pitcher'?1+.02*learnedRank(c,'al_potion_craft'):1) * (['hp_benediction','high_sanctuary'].includes(def.id)?1+.02*learnedRank(c,'hp_mercy'):1) * (ally.id!==c.id?1+Math.min(.3,(st.ordinary.stats.healPct||0)/100):1)));
+      const amount = Math.min(stats(ally).hp - ally.hp, stats(ally).healingReceivedMultiplier * life(ally,(skillValue(def, rank) + c.level * 4 + st.skillBonus + st.skillPower) * st.healingMultiplier * (def.id==='potion_pitcher'?1+.02*learnedRank(c,'al_potion_craft'):1) * (['hp_benediction','high_sanctuary'].includes(def.id)?1+.02*learnedRank(c,'hp_mercy'):1) * (ally.id!==c.id?1+Math.min(.3,(st.ordinary.stats.healPct||0)/100):1)));
       ally.hp += amount;
       if (amount > 0) recordSupport(s, c, ally);
       effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal', def.id==='first_aid'?null:def.fx);
@@ -4264,7 +4287,7 @@ function resolveSkill(s, c, target, manual = false) {
     } else {
       const recipients = job === 'priest' || st.build?.style === 'support' ? allies.filter(a => a.hp < stats(a).hp) : [injured];
       for (const ally of recipients) {
-        const amount = Math.min(stats(ally).hp - ally.hp, life(ally,(45 + c.level * 5 + st.skillBonus) * st.healingMultiplier));
+        const amount = Math.min(stats(ally).hp - ally.hp, stats(ally).healingReceivedMultiplier * life(ally,(45 + c.level * 5 + st.skillBonus) * st.healingMultiplier));
         if (['highPriest', 'archBishop'].includes(c.job)) ally.sp = Math.min(stats(ally).sp, allysSpCap(ally));
         ally.hp += amount; if (amount > 0) recordSupport(s,c,ally); effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal');
       }
@@ -4551,7 +4574,10 @@ function tickCharacter(s, c, dt) {
     const rush=1+(supportTimed(c,'windmill_rush')?.bonus||0);
     const thrust=!st.isRangedAtk?supportTimed(c,'maximum_power_thrust'):null;
     const thrustFactor=thrust?.charges>0?1+thrust.power:1;
-    const landed=damage(s,c,target,(baseStrike*converterFactor*thrustFactor*rush+(infusion?.amount||0)*st.magicDamageMultiplier)*(critical&&!WORLD_DAMAGE_GROWTH_ENABLED?st.criticalHitMultiplier:1),st.range,critical?'critical':'hit');
+    const legacyCrit=critical&&!WORLD_DAMAGE_GROWTH_ENABLED?st.criticalHitMultiplier:1;
+    const magicPart=(infusion?.amount||0)*st.magicDamageMultiplier;
+    const landed=damage(s,c,target,(baseStrike*converterFactor*thrustFactor*rush+magicPart)*legacyCrit,
+      st.range,critical?'critical':'hit',infusion?{basicInfusion:magicPart*legacyCrit}:null);
     if(landed&&thrust?.charges>0)thrust.charges--;
     if(landed&&target.hp>0&&ordinaryCombatTarget(target)&&!(target.statuses?.poison?.remaining>0)&&
        ['Dagger','Katar'].includes(expandedWeaponKinds(c,GEAR_ITEMS))){
@@ -5441,6 +5467,7 @@ export function settleOffline(s, elapsedSeconds) {
   const seconds = Math.min(OFFLINE_CAP, Math.max(0, Number.isFinite(elapsedSeconds) ? elapsedSeconds : 0));
   const before = { zeny: s.inventory.zeny, kills: s.milestones.enemiesDefeated ?? 0,
     cards: { ...s.inventory.cards }, materials: { ...s.inventory.materials }, equipment: { ...s.inventory.equipment },
+    enchantKills:pendingFieldEnchantKills(s),
     levels: s.characters.map(c => ({ id: c.id, level: c.level, jobLevel: c.jobLevel })) };
   // Even zero-duration settlement must end any in-progress MVP or dedicated
   // boss fight before characters, threats or telegraphs can tick.
@@ -5454,7 +5481,8 @@ export function settleOffline(s, elapsedSeconds) {
   }
   const equipmentSkipped=(skippedGearDrops.get(s)||0)-skippedBefore;
   const bagPickupLimit=bagPickupLimitReason(s);
-  const report = { seconds, equipmentSkipped, bagPickupLimit, capped: elapsedSeconds > OFFLINE_CAP, zeny: s.inventory.zeny - before.zeny,
+  const enchantKills=pendingFieldEnchantKills(s)-before.enchantKills;
+  const report = { seconds, ...(enchantKills>0?{enchantKills}:{}), equipmentSkipped, bagPickupLimit, capped: elapsedSeconds > OFFLINE_CAP, zeny: s.inventory.zeny - before.zeny,
     kills: (s.milestones.enemiesDefeated ?? 0) - before.kills,
     // The worker reports new ordinary drops only. Existing pilot inventory is
     // an opaque owned count here: it needs no catalog registration or name

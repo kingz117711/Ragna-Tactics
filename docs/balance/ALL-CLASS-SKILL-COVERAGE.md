@@ -127,3 +127,10 @@ The focused test suite passed 211 checks. The native battle harness verified 42 
 All 57 jobs, all 186 preset entries, and both sampled promotion/cap checkpoints passed the own-stage-capacity gate. All guides spend the full budget in these samples. 22 guides also invest in older skills (including prerequisites or named options); this does not indicate a remaining current-stage shortage. These results do not prove every handcrafted manual allocation or combat scenario. The gate was added as a reproducible `--require-own-budget` audit; live promotion behavior remains untouched.
 
 The final five paths were Warlock and Sorcerer (Mage prerequisites plus meaningful spell ranks), Rebellion (firearm offense/defense training and rifle ranks), and Kagerou and Oboro (retained distinct Frost Weave/Veil Dance, throwing and spell forms, shared Ghost control). The final group passed 25 sampled party battle windows with no knockouts and no unspent points. The local build compiled and 213 focused tests passed. Compatible current-production cloud-save integration and release review remain separate.
+
+Post-Forge integration regression (Dec 8): rechecked 57 jobs across 186
+earliest and 186 capped preset fixtures with early ancestor promotion and
+spent ancestors; zero fixtures had a rank-capacity shortage or unspent
+guide points. The class-stage, skill-budget, and promotion-readiness
+regression suite passed 121 tests. This is a training check, not evidence
+that each individual build has a distinct effective combat rotation.

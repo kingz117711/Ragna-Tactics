@@ -1,0 +1,29 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {resolveForgeMutationIntent,validForgeMutationReadback} from '../src/forge-enchant-client.js';
+import {createGame,command} from '../src/sim.js';
+import {bulkGearProtection} from '../src/trade-in.js';
+test('reload trusts the prior confirmed checkpoint or newer cloud progress; it never repeats a spend',()=>{
+  const marker={kind:'gear-enchant',expectedCheckpoint:47};
+  assert.equal(resolveForgeMutationIntent(marker,46),'unresolved');
+  assert.equal(resolveForgeMutationIntent(marker,null),'unresolved');
+  assert.equal(resolveForgeMutationIntent({},47),'unresolved');
+  assert.equal(resolveForgeMutationIntent(marker,47),'not-written');
+  assert.equal(resolveForgeMutationIntent(marker,48),'committed');
+});
+test('acknowledgement but not matching cloud readback cannot make a roll visible',()=>{
+  const envelope={savedAt:100,state:{}};
+  const ack={ok:true,checkpoint:21,envelope}, read={checkpoint:21,envelope};
+  assert.ok(validForgeMutationReadback(20,ack,read));
+  assert.ok(!validForgeMutationReadback(21,ack,read));
+  assert.ok(!validForgeMutationReadback(20,ack,{...read,checkpoint:22}));
+  assert.ok(!validForgeMutationReadback(20,ack,{...read,envelope:{savedAt:99,state:{}}}));
+});
+test('both merchant sale flows keep protected paid records instead of breaking cloud sync',()=>{
+  const s=createGame(3), item=s.inventory.gearItems[0];
+  item.enchant={version:1,sequence:1,misses:1,pending:null,applied:null};
+  assert.equal(bulkGearProtection(item,new Set()),'Forge enchant');
+  assert.match(command(s,{type:'gear-sell',uid:item.uid,confirmLoss:true}),/cannot be sold/);
+  assert.match(command(s,{type:'gear-sell-bulk',uids:[item.uid],expectedZeny:1}),/Forge enchant/);
+  assert.ok(s.inventory.gearItems.includes(item));
+});

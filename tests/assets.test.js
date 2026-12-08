@@ -31,7 +31,10 @@ test('every job resolves to its own native body sprite', () => {
   const shipped = new Set(Object.keys(index.wardrobe).filter(key => key.startsWith('base-')));
   const expected = Object.values(JOBS).flatMap(job => ['m', 'f'].map(sex => `base-${job.native}-${sex}`))
     .filter(key => !shipped.has(key));
-  const bodies = Object.keys(index.classWardrobe || {}).filter(key => key.startsWith('base-'));
+  // The source pack also retains these legacy pins, which have no playable
+  // roster entry. They are still checked for file integrity below.
+  const legacyPins = new Set([4218, 4308].flatMap(id => ['m','f'].map(sex => `base-${id}-${sex}`)));
+  const bodies = Object.keys(index.classWardrobe || {}).filter(key => key.startsWith('base-') && !legacyPins.has(key));
   assert.deepEqual(bodies.sort(), expected.sort(), 'the class pack covers exactly the jobs the shipped wardrobe does not');
 });
 

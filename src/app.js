@@ -1,3 +1,9 @@
+import {FORGE_SOCKET_ITEM,setForgeGearAdmission} from './forge-gear-catalog.js';
+import {canClaimFieldEnchantDust,fieldEnchantLedger,pendingFieldEnchantKills,setFieldEnchantAdmission,setPlainEnchantDropsAdmission} from './field-enchant-dust.js';
+import {appliedEnchantStats} from './gear-enchant-save.js';
+import {resolveForgeMutationIntent,validForgeMutationReadback} from './forge-enchant-client.js';
+import {ENCHANT_MATERIAL} from './gear-enchant-rules.js';
+import {forgeEnchantPreview} from './forge-enchant-preview.js';
 import {setFootwearRollAdmission} from './footwear-walking.js';
 import {SKILL_RANK_SAVE_PROTOCOL,needsExpandedSkillReader} from './skill-rank-save-protocol.js';
 import {POTION_CARRY_PROTOCOL} from './potion-carry-protocol.js';
@@ -60,7 +66,7 @@ import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js
 import { atlasRouteGuide, atlasRouteSearchText, atlasMonsterRoute } from './atlas-route-guides.js';
 import { gmPanel } from './gm.js';
 import {GM_GRANT_TYPES,gmGrantSearch,gmGrantQuote,stageGmGrant} from './gm-targeted-grants.js';
-import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout, cloudWorldFeed, cloudWorldPost, cloudWorldRemove, cloudGuild, cloudGuildAction, cloudGuildChat, cloudGuildPost, cloudFriends, cloudFriendsBroadcastFeed, cloudFriendsBroadcastPost, cloudFriendAction, cloudWhispers, cloudWhisperPost, cloudSoloMvpAction } from './auth.js';
+import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout, cloudWorldFeed, cloudWorldPost, cloudWorldRemove, cloudGuild, cloudGuildAction, cloudGuildChat, cloudGuildPost, cloudFriends, cloudFriendsBroadcastFeed, cloudFriendsBroadcastPost, cloudFriendAction, cloudWhispers, cloudWhisperPost, cloudSoloMvpAction, cloudGearEnchant } from './auth.js';
 import { renderLoginScreen, renderLoginLoading, poringRouteMarkup, setLoadingProgress } from './login.js';
 import { pickPlayerSave, acceptCloudCheckpoint, checkpointDiverged, rememberCloudCheckpoint,
   checkpointLineageKey, cloudLoadWithoutBrowserWrite, planCloudSaveRetry, holdUnconfirmedExit, clearUnconfirmedExit, unconfirmedExitHeld, retainUnconfirmedLocal, reconcileUnconfirmedExit } from './player-save.js';
@@ -399,17 +405,25 @@ modal.addEventListener('click',event=>{
 modal.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
 let cardSaveCapable=false, cardCommitPending=false, cardSlotEmptyConfirmed=false, cardCommitNeedsReload=false, cardStorageBlocked=false;
-const cardProfileOptions={cardSaveProtocol:CARD_SAVE_PROTOCOL,potionCarryProtocol:POTION_CARRY_PROTOCOL,skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL,travelPackProtocol:TRAVEL_PACK_PROTOCOL};
-let soloSaveV2=false,soloControlsEnabled=false,potionCarryV1=false,skillRankV1=false,expandedTravelPacks=false;
+const cardProfileOptions={cardSaveProtocol:CARD_SAVE_PROTOCOL,potionCarryProtocol:POTION_CARRY_PROTOCOL,skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL,travelPackProtocol:TRAVEL_PACK_PROTOCOL,gearEnchantProtocol:1};
+let soloSaveV2=false,soloControlsEnabled=false,potionCarryV1=false,skillRankV1=false,expandedTravelPacks=false,gearEnchantV1=false,gearEnchantCost=0,fieldEnchantDust=false,plainEnchantDrops=false,forgeGearCatalog=false;
 const carryWire=()=>({
   ...packSaveOption(),
   ...(potionCarryV1?{potionCarryProtocol:POTION_CARRY_PROTOCOL}:{}),
-  ...(skillRankV1?{skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL}:{})
+  ...(skillRankV1?{skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL}:{}),
+  ...(gearEnchantV1?{gearEnchantProtocol:1}:{})
 });
 const expandedSkillTraining=()=>currentSession?.mode==='test'||(skillRankV1&&cloudReady());
 const expandedCarry=()=>potionCarryV1&&cloudReady();
 setExpandedSkillTrainingAdmission(expandedSkillTraining);
 setFootwearRollAdmission(expandedSkillTraining);
+// A fresh account must confirm its empty starting checkpoint before changing
+// field counters or retiring legacy drops. The normal save path stays usable.
+const tracksFieldEnchantDust=()=>fieldEnchantDust&&gearEnchantV1&&Number.isSafeInteger(cloudToken)&&cloudToken>0;
+const unlocksForgeGear=()=>forgeGearCatalog&&gearEnchantV1&&Number.isSafeInteger(cloudToken)&&cloudToken>0;
+setForgeGearAdmission(unlocksForgeGear);
+setFieldEnchantAdmission(tracksFieldEnchantDust);
+setPlainEnchantDropsAdmission(()=>tracksFieldEnchantDust()&&plainEnchantDrops);
 const fieldUtilityCount=(c,id)=>expandedTravelPacks?carriedSupply(c,id):supplyStock(state.inventory,id);
 const packSaveOption=()=>expandedTravelPacks?{travelPackProtocol:TRAVEL_PACK_PROTOCOL}:{};
 const useTravelPackTransport=()=>expandedTravelPacks&&cardSaveCapable;
@@ -423,7 +437,7 @@ function accountCardCloudOptions(keys,capable,guarded,checkpoint){
 let soloActive=null,soloPulseBusy=false,soloNextPulse=0;
 const soloMatch=createSoloMvpSession({
   getOwner:()=>currentSession,isForeground:()=>!document.hidden,
-  request:(session,kind,action,body)=>cloudSoloMvpAction(getApiBase(),session.token,kind,action,body),
+  request:(session,kind,action,body)=>cloudSoloMvpAction(getApiBase(),session.token,kind,action,(action==='start'||action==='settle')&&gearEnchantV1?{...body,gearEnchantProtocol:1}:body),
   readSave:session=>cloudGetSave(getApiBase(),session.token,session.slot,undefined,{checkpoint:true,cardSaveProtocol:2,...carryWire()}),
 });
 const soloControlStatus=(message,seals=null)=>{
@@ -654,7 +668,7 @@ async function setCardMutationIntent(keys, marker) {
   if(overflowSaves.hasProtectedMeta(keys.saveKey))
     await overflowSaves.setProtectedMeta(keys.saveKey,'intent',marker);
   else localStorage.setItem(cardMutationMetaKey(keys),marker);
-  if(savedDevice.getItem(cardMutationMetaKey(keys))!==marker)throw new Error('Pending card checkpoint not durable.');
+  if(savedDevice.getItem(cardMutationMetaKey(keys))!==marker)throw new Error('Pending change is not saved on this device.');
 }
 async function clearCardMutationIntent(keys) {
   try {
@@ -746,6 +760,91 @@ async function commitCardChange(cmd) {
     releaseSaving=false;
     cardCommitPending=false;
     modal.removeAttribute('aria-busy');
+    if(document.hidden&&hiddenAt===null){hiddenAt=Date.now();hiddenBudget=OFFLINE_CAP;}
+  }
+}
+async function commitForgeEnchant(uid, action) {
+  const c=bagActiveCharacter(), pending=['accept','keep'].includes(action), claim=action==='claim-field';
+  if(!['roll','accept','keep','claim-field'].includes(action)||(!pending&&!gearEnchantCost)||!gearEnchantV1||!isProtectedCardSave(currentKeys)||!cloudReady()||
+    !canSaveRelease()||soloActive||(!claim&&(!c||c.mapId||c.status==='down'))||bagStation!=='refining')return;
+  const item=availableForgeItems(c).find(it=>it.uid===uid);
+  if(claim?(!fieldEnchantDust||!canClaimFieldEnchantDust(state)):
+    (!item||item.affixes?.length||!!item.enchant?.pending!==pending||
+    (!pending&&(state.inventory.materials?.[ENCHANT_MATERIAL]??0)<gearEnchantCost)))return;
+  const before=state, keys=currentKeys, session=currentSession;
+  const payload=claim?{action:'claim-field'}:{uid,itemId:item.itemId,expectedSequence:item.enchant?.sequence??0,
+    ...(pending?{action:'settle',accept:action==='accept'}:{action:'roll'})};
+  const saved=await saveForRelease();
+  if(!saved.ok||before!==state||keys!==currentKeys||session!==currentSession||
+    !Number.isSafeInteger(cloudToken)||cloudToken<=0||document.hidden){
+    saved.release?.();
+    error('Confirm your cloud save before enchanting. No roll was sent.');
+    return;
+  }
+  const expectedCheckpoint=cloudToken;
+  let marker=false, attempted=false;
+  cardCommitPending=true;
+  modal.setAttribute('aria-busy','true');
+  try{
+    await setCardMutationIntent(keys,JSON.stringify({kind:'gear-enchant',expectedCheckpoint}));
+    marker=true;attempted=true;
+    const ack=await cloudGearEnchant(getApiBase(localStorage),session.token,session.slot,{...payload,expectedCheckpoint},cloudReviewFetch);
+    const read=await cloudGetSave(getApiBase(localStorage),session.token,session.slot,cloudReviewFetch,cardReadOptions(true,true));
+    if(!validForgeMutationReadback(expectedCheckpoint,ack,read)||
+      await cardMutationDigest(JSON.stringify(ack.envelope))!==await cardMutationDigest(JSON.stringify(read.envelope)))
+      throw new Error('Forge checkpoint did not match.');
+    if(keys!==currentKeys||session!==currentSession||before!==state)return;
+    const raw=JSON.stringify(read.envelope), remote=decodeSave(raw);
+    // The Forge changes an inventory copy, not the live simulation snapshot.
+    // Keep the same in-memory roster/timers; verify cloud before publishing.
+    const changed=remote.state.inventory.gearItems.find(it=>it.uid===uid)||
+      remote.state.characters.flatMap(unit=>Object.values(unit.gear||{})).find(it=>it?.uid===uid);
+    if(claim){
+      if(!Number.isSafeInteger(ack.dust)||ack.dust<0||!Number.isSafeInteger(ack.processed)||ack.processed<1||
+        !fieldEnchantLedger(remote.state)||!remote.state.inventory.fieldEnchantClaimed)throw new Error('Invalid Dust collection receipt.');
+    }else if(!changed?.enchant||changed.enchant.sequence!==payload.expectedSequence+Number(!pending)||
+      !!changed.enchant.pending===pending)throw new Error('Forge item did not match.');
+    await rememberCheckpoint(keys,read.checkpoint);
+    try{
+      if(overflowSaves.hasProtectedMeta(keys.saveKey))await overflowSaves.put(keys.saveKey,raw,{held:false});
+      else localStorage.setItem(keys.saveKey,raw);
+    }catch{ /* Cloud is already confirmed. Keep the recovery marker. */ }
+    if(claim)state.inventory.fieldEnchantClaimed=remote.state.inventory.fieldEnchantClaimed;
+    else item.enchant=changed.enchant;
+    invalidateGearWorkbench();
+    state.inventory.materials[ENCHANT_MATERIAL]=remote.state.inventory.materials[ENCHANT_MATERIAL]??0;
+    if(savedDevice.getItem(keys.saveKey)===raw)await clearCardMutationIntent(keys);
+    cloudToken=read.checkpoint;
+    noteCloudProgress(true);
+    checkpointRevision++;checkpointProgress=cloudSaveGuard.revision;
+    cloudCheckpointRevision=checkpointRevision;cloudOnlyAckRevision=checkpointRevision;
+    cloudSaveGuard.confirm(checkpointProgress);
+    clearUnconfirmedExit(savedDevice,keys);
+    $('save-status').textContent='Cloud save confirmed';
+    toast(claim?(ack.dust?`Collected ${number(ack.dust)} Enchanting Dust.`:'No Dust from these kills. Keep hunting.'):pending?(payload.accept?'Enchant applied.':'Kept the current enchant.'):'New roll ready. Apply it or keep your current enchant.');
+    if(modal.open&&currentHubTab==='bag'&&bagStation==='refining'){
+      const wasOpen=modal.querySelector('[data-forge-enchant-preview]')?.open;
+      bag();
+      const panel=modal.querySelector('[data-forge-enchant-preview]');
+      if(claim){
+        if(panel&&wasOpen)panel.open=true;
+        (modal.querySelector('[data-forge-enchant-action="claim-field"]:not(:disabled)')||
+          modal.querySelector('#forge-picker-query'))?.focus({preventScroll:true});
+      }
+      else if(panel){panel.open=true;(panel.querySelector('[data-forge-enchant-action]:not(:disabled)')||panel.querySelector('summary'))?.focus({preventScroll:true});}
+    }
+    renderUI();
+  }catch{
+    if(attempted){
+      cardCommitNeedsReload=true;cloudConflict=true;cloudWriteAllowed=false;
+      $('save-status').textContent='Cloud sync paused · reload to verify enchanting';
+      error('Reload to check the cloud before trying again. The Forge will not repeat the roll.');
+    }else{
+      if(marker)await clearCardMutationIntent(keys);
+      error('The Forge could not prepare the save. Nothing was sent.');
+    }
+  }finally{
+    cardCommitPending=false;modal.removeAttribute('aria-busy');saved.release?.();
     if(document.hidden&&hiddenAt===null){hiddenAt=Date.now();hiddenBudget=OFFLINE_CAP;}
   }
 }
@@ -2038,6 +2137,7 @@ function tradeInPreview(instance) {
   const protection = bulkGearProtection(instance,equippedGearIds(state));
   const lockControl = `<button type="button" data-trade-lock="${uid}" title="Prevent merchant sales without affecting equipping or refining" aria-pressed="${locked}">${locked?'Unlock equipment':'Lock equipment'}</button>`;
   const notes = equipmentPreviewNotes(instance, `Seller receives ${number(price)} Zeny.`);
+  if(instance.enchant)return stationPreview(gearInstanceTitle(instance),gearIconPath(item),notes,'<p class="tiny muted">Items with Forge enchant history cannot be sold yet.</p>');
   if (tradeBulk || locked || protection === 'Equipped') return stationPreview(gearInstanceTitle(instance), gearIconPath(item), notes,
     `<p class="tiny muted">${protection?'Protected: '+esc(protection):'Eligible for bulk sale.'}</p><div class="detail-actions">${lockControl}</div>`);
   return stationPreview(gearInstanceTitle(instance), gearIconPath(item), notes,
@@ -2501,8 +2601,8 @@ function workspaceGear(c) {
 
   const view=collectGearWorkbench(c,state.inventory.gearItems,{slot:workspaceSlot,scope:gearBagMode,...workspaceGearFilters});
 
-  const capacity = currentItem ? currentItem.slots : 0;
   const cards = current?.cards || [];
+  const capacity = current?.itemId===FORGE_SOCKET_ITEM&&!unlocksForgeGear()?cards.length:(currentItem?.slots??0);
   const looseCards = visibleCardIds(c).filter(id=>futureMvpCardFitsSlot(id,workspaceSlot)).flatMap(id => looseCardStacks(state.inventory,id).map(stack=>({id,...stack})));
   const socketControls = capacity ? `<div class="gear-socket-strip">
     <div class="gear-socket-head"><span>Card Sockets · <strong>${cards.length}/${capacity}</strong></span>${!cards.length && !looseCards.length ? '<small class="muted">Farm cards in Payon Cave / Morroc</small>' : ''}</div>
@@ -3081,6 +3181,12 @@ function gearBaseDetails(item) {
   fields.push(`Weight ${item.weight}`,(item.equipLevel||0)>80?'Combat loot · not sold at camp':`Buy ${number(item.buy)}z`);if(item.equipLevel)fields.push(`Base Lv.${item.equipLevel}+`);fields.push(item.refineable?'Refineable':'Not refineable');return fields.filter(Boolean).join(' · ');
 }
 function gearAffixText(instance) {
+  const enchanted=instance&&appliedEnchantStats(GEAR_ITEMS[instance.itemId],instance);
+  if(enchanted&&Object.keys(enchanted).length){
+    const extra={healingReceivedPct:'Healing received',rangedDamagePct:'Ranged damage',meleePhysicalDamagePct:'Melee damage',hpPct:'Max HP',defPct:'DEF'};
+    return Object.entries(enchanted).map(([id,v])=>`${SET_STAT_LABELS[id]||extra[id]||id} +${v}${id.endsWith('Pct')?'%':''}`).join(' · ');
+  }
+
   return (instance.affixes||[]).map(a=>{
     const affix=GEAR_AFFIXES[a.id],stat=affix?.stat;
     return stat==='walkSpeedPct'? `${affix.name} +${a.value}% walk speed`:
@@ -3680,7 +3786,7 @@ function gearInstanceRow(instance,context,mode='bag') {
 }
 function availableForgeItems(c){
   const worn=Object.values(c?.gear||{});
-  const available=[...worn,...(state.inventory.gearItems||[])].filter(it=>it&&GEAR_ITEMS[it.itemId]?.refineable&&it.refine<20);
+  const available=[...worn,...(state.inventory.gearItems||[])].filter(it=>it&&Object.hasOwn(GEAR_ITEMS,it.itemId));
   return [...new Map(available.map(it=>[it.uid,it])).values()];
 }
 function forgePickerResults(c,choices=availableForgeItems(c)){
@@ -3695,17 +3801,45 @@ function forgePickerResults(c,choices=availableForgeItems(c)){
   const paged=stationPage(matches,forgePickerPage,'forge');
   forgePickerPage=paged.page;
   const rows=paged.rows.map(it=>gearInstanceRow(it,`${GEAR_SLOTS[GEAR_ITEMS[it.itemId].slot]} · ${worn.has(it.uid)?`Equipped by ${c.name}`:'In Personal Bag'}`,'forge')).join('');
-  return `<div class="gear-instance-list">${rows||'<p class="tiny muted">No refinable equipment matches.</p>'}</div>${matches.length>stationPageSize?paged.controls:''}`;
+  return `<div class="gear-instance-list">${rows||'<p class="tiny muted">No equipment matches.</p>'}</div>${matches.length>stationPageSize?paged.controls:''}`;
 }
 function forgePicker(c,choices) {
-  return `<section class="gear-forge-picker" aria-labelledby="forge-picker-label"><h4 id="forge-picker-label">Equipment to refine</h4>
+  return `<section class="gear-forge-picker" aria-labelledby="forge-picker-label"><h4 id="forge-picker-label">Equipment to inspect</h4>
     <label class="forge-picker-search">Find gear<input type="search" id="forge-picker-query" placeholder="Name, bonus, rank or card" value="${esc(forgeQuery)}"></label>
     <div id="forge-picker-results">${forgePickerResults(c,choices)}</div></section>`;
 }
+function forgeEnchantPreviewPanel(c, item, instance) {
+  const preview=forgeEnchantPreview(c,item,instance);
+  if(!preview)return '';
+  const statLabel=key=>SET_STAT_LABELS[key]||({healingReceivedPct:'Healing received',rangedDamagePct:'Ranged damage',meleePhysicalDamagePct:'Melee damage'}[key]??key);
+  const results=roll=>roll?`<ul>${roll.lines.map(line=>`<li>${esc(statLabel(line.stat))} +${line.value}</li>`).join('')}${roll.label?`<li>${esc(roll.label)} · ${esc(Object.entries(roll.effects).map(([key,n])=>`${statLabel(key)} +${n}${key.endsWith('Pct')?'%':''}`).join(' · '))}</li>`:'<li>No special enchant</li>'}</ul>`:'<p>No enchants applied.</p>';
+  const dust=state.inventory.materials?.[ENCHANT_MATERIAL]??0;
+  const button=(action,label,enabled)=>`<button type="button" data-forge-enchant-action="${action}" data-uid="${esc(instance.uid)}" ${enabled?'':'disabled'}>${esc(label)}</button>`;
+  const enabled=!!c&&!c.mapId&&c.status!=='down'&&cloudReady()&&!soloActive;
+  const canShow=gearEnchantV1&&!preview.legacy;
+  const actions=!canShow?'':preview.proposed
+    ?button('accept','Apply new roll',enabled)+button('keep','Keep current roll',enabled)
+    :!gearEnchantCost?'<p>New rolls are paused.</p>':`<p>${number(dust)} Dust owned · Paid rolls are not refunded.</p>${button('roll',`Roll for ${number(gearEnchantCost)} Dust`,enabled&&dust>=gearEnchantCost)}`;
+  return `<details class="gear-set" data-forge-enchant-preview>
+    <summary>Enchanting preview</summary>
+    <p>Three normal attributes. Each roll has a ${preview.chancePercent}% chance to add a fourth line.</p>
+    <p>Guaranteed special within ${preview.untilGuarantee} paid roll${preview.untilGuarantee===1?'':'s'} on this item. The type and rank are random.</p>
+    <ul>${preview.normal.map(option=>`<li>${esc(statLabel(option.stat))}: +${option.range[0]} to +${option.range[1]}</li>`).join('')}</ul>
+    <p>Eligible specials (Ranks 1–4): ${esc(preview.specials.map(option=>option.name).join(', '))}</p>
+    ${preview.legacy?'<p>This item has existing bonuses. Its bonuses are unchanged.</p>':''}
+    <h5>Current roll</h5>${results(preview.applied)}
+    ${preview.proposed?`<h5>New roll</h5>${results(preview.proposed)}` : ''}
+    ${preview.losesSpecial?'<p>Applying this roll removes the current fourth line. Choose Keep current roll to keep it.</p>':''}
+    ${preview.proposed?'<p>Rerolling only changes enchants. Refinement, socketed cards, and set effects stay as they are.</p>':''}
+    ${actions}
+    ${preview.sets.length?`<h5>Equipment sets</h5><ul>${preview.sets.map(({set,active})=>`<li>${esc(set.name)} · ${active?'Active':'Not active'} · ${esc(setBonusText(set))} · ${esc(set.items.map(gearSetPieceName).join(' + '))}</li>`).join('')}</ul><p>Rerolling does not change set effects.</p>`:''}
+  </details>`;
+}
 function forgePanel(c, canWork, choices) {
   const selected=choices.find(item=>item.uid===bagInspectUid);
+  const pendingDustKills=fieldEnchantDust?pendingFieldEnchantKills(state):0;
   const base=selected&&GEAR_ITEMS[selected.itemId];
-  const cost=base&&refineCost(base,selected.refine);
+  const cost=base?.refineable&&refineCost(base,selected.refine);
   const ores=cost&&(state.inventory.items[cost.material]||0);
   const available=cost&&ores>=cost.amount&&state.inventory.zeny>=cost.zeny;
   const targetRank=selected&&selected.refine+1;
@@ -3726,9 +3860,12 @@ function forgePanel(c, canWork, choices) {
       ${outcome==='broken'?'<img class="camp-forge-broken-back" src="/assets/forge-native/broken_back.png" alt=""><img class="camp-forge-broken-front" src="/assets/forge-native/broken_front.png" alt="">':''}
     </div>
     <div class="camp-forge-controls"><strong class="camp-forge-item-name">${base?esc(gearInstanceTitle(selected)):'No equipment selected'}</strong>
-      ${base?`<dl class="camp-forge-facts"><div><dt>Refinement</dt><dd>+${selected.refine} → +${targetRank}</dd></div><div><dt>Success chance</dt><dd>${chance}%</dd></div><div><dt>Cost</dt><dd>${number(cost.zeny)}z</dd></div><div><dt>${esc(ITEMS[cost.material].name)}</dt><dd>${cost.amount} needed · ${number(ores)} owned</dd></div>${base.kind==='Katar'?`<div><dt>Katar physical ATK bonus</dt><dd>${katarPowerText(base,selected.refine)} → ${katarPowerText(base,targetRank)}</dd></div>`:''}</dl>
+      ${cost?`<dl class="camp-forge-facts"><div><dt>Refinement</dt><dd>+${selected.refine} → +${targetRank}</dd></div><div><dt>Success chance</dt><dd>${chance}%</dd></div><div><dt>Cost</dt><dd>${number(cost.zeny)}z</dd></div><div><dt>${esc(ITEMS[cost.material].name)}</dt><dd>${cost.amount} needed · ${number(ores)} owned</dd></div>${base.kind==='Katar'?`<div><dt>Katar physical ATK bonus</dt><dd>${katarPowerText(base,selected.refine)} → ${katarPowerText(base,targetRank)}</dd></div>`:''}</dl>
         <small>${hint}</small><button type="button" class="primary" data-refine-at-forge="${esc(selected.uid)}" ${canWork&&available&&!lock?'':'disabled'}>Refine to +${targetRank}</button>`
-        :'<small>Select a stored or equipped item to see its cost and odds.</small>'}
+        :base?'<small>No further refinement available for this item.</small>':'<small>Select a stored or equipped item to see its cost and odds.</small>'}
+      ${fieldEnchantDust?`<p>${number(state.inventory.materials?.[ENCHANT_MATERIAL]??0)} Dust owned · ${number(pendingDustKills)} monster defeats ready to check for Dust</p>
+        <button type="button" data-forge-enchant-action="claim-field" ${cloudReady()&&!soloActive&&pendingDustKills>0?'':'disabled'}>Collect field Dust</button>`:''}
+      ${forgeEnchantPreviewPanel(c,base,selected)}
       <p class="camp-forge-result" data-forge-result="${outcome}" role="status">${esc(forgeResult?.message||'')}</p>
     </div></section>`;
 }
@@ -4271,7 +4408,7 @@ function settings() {
   $('combat-shake').onchange = saveDisplay;
 }
 function offlineReport(report) {
-  showModal('Welcome back, leader.', `<p>Your adventurers kept their assignments while you were away.${report.equipmentSkipped?` Skipped ${number(report.equipmentSkipped)} equipment drop${report.equipmentSkipped===1?'':'s'} because storage was full.`:''}${report.capped ? ' The four-hour limit was applied.' : ''} Boss expeditions require active play and returned to camp.</p><div class="report-stats"><div class="report-stat"><strong>${duration(report.seconds)}</strong><span>FARMING TIME</span></div><div class="report-stat"><strong>${number(report.kills)}</strong><span>ENEMIES DEFEATED</span></div><div class="report-stat"><strong>${number(report.zeny)}</strong><span>ZENY EARNED</span></div></div>${report.loot.length ? `<h3>Loot brought back</h3>${report.loot.map(drop => `<div class="inventory-row">${esc(drop.name)}<span>×${number(drop.count)}</span></div>`).join('')}` : ''}${report.characters.map(c => `<div class="inventory-row"><div>${esc(c.name)}<p>${c.levels ? `+${c.levels} Base levels · ` : ''}${c.jobLevels ? `+${c.jobLevels} Job levels · ` : ''}${Math.max(0,c.potions)} HP · ${Math.max(0,c.spPotions||0)} SP potions used</p></div><span>${c.status === 'down' ? 'Needs recovery' : c.status === 'camp' ? 'At camp' : 'On assignment'}</span></div>`).join('')}<div class="modal-footer"><button class="primary" id="continue-adventure">Continue adventure <span>↗</span></button></div>`, 'EXPEDITION REPORT');
+  showModal('Welcome back, leader.', `<p>Your adventurers kept their assignments while you were away.${report.equipmentSkipped?` Skipped ${number(report.equipmentSkipped)} equipment drop${report.equipmentSkipped===1?'':'s'} because storage was full.`:''}${report.capped ? ' The four-hour limit was applied.' : ''} Boss expeditions require active play and returned to camp.</p><div class="report-stats"><div class="report-stat"><strong>${duration(report.seconds)}</strong><span>FARMING TIME</span></div><div class="report-stat"><strong>${number(report.kills)}</strong><span>ENEMIES DEFEATED</span></div><div class="report-stat"><strong>${number(report.zeny)}</strong><span>ZENY EARNED</span></div></div>${report.enchantKills&&fieldEnchantDust?`<p>${number(report.enchantKills)} defeats were added to your field Dust claim at the Forge.</p>`:''}${report.loot.length ? `<h3>Loot brought back</h3>${report.loot.map(drop => `<div class="inventory-row">${esc(drop.name)}<span>×${number(drop.count)}</span></div>`).join('')}` : ''}${report.characters.map(c => `<div class="inventory-row"><div>${esc(c.name)}<p>${c.levels ? `+${c.levels} Base levels · ` : ''}${c.jobLevels ? `+${c.jobLevels} Job levels · ` : ''}${Math.max(0,c.potions)} HP · ${Math.max(0,c.spPotions||0)} SP potions used</p></div><span>${c.status === 'down' ? 'Needs recovery' : c.status === 'camp' ? 'At camp' : 'On assignment'}</span></div>`).join('')}<div class="modal-footer"><button class="primary" id="continue-adventure">Continue adventure <span>↗</span></button></div>`, 'EXPEDITION REPORT');
   $('continue-adventure').onclick = closeModal;
 }
 // Keep a slow but working offline simulation eligible; bound only an active
@@ -4290,7 +4427,7 @@ async function settle(elapsed, { activeTab = false } = {}) {
       worker.onerror = unavailable;
       worker.onmessageerror = unavailable;
       if (activeTab) responseDeadline = setTimeout(unavailable, ACTIVE_RETURN_TIMEOUT_MS);
-      worker.postMessage({ state, elapsed, expandedSkillTraining:expandedSkillTraining(), mode: activeTab ? 'active-tab' : 'offline' });
+      worker.postMessage({ state, elapsed, fieldEnchantDust:tracksFieldEnchantDust(), forgeGearCatalog:unlocksForgeGear(), plainEnchantDrops, expandedSkillTraining:expandedSkillTraining(), mode: activeTab ? 'active-tab' : 'offline' });
     });
     state = result.state;
     if(result.bagPickupLimit==='bytes'||result.report?.bagPickupLimit==='bytes')refreshBagCapacity(state);
@@ -5107,6 +5244,11 @@ document.addEventListener('click', event => {
   if (forge && issue({ type: 'forge', item: forge.dataset.forge }, { quiet: true })) { storage(); toast('Forged equipment added to shared storage.'); }
   const gearEquip=event.target.closest('[data-gear-equip]');if(gearEquip&&issue({type:'gear-equip',slot:gearEquip.dataset.slot,item:gearEquip.dataset.gearEquip,uid:gearEquip.dataset.gearUid},{quiet:true}))equipment();
   const gearUnequip=event.target.closest('[data-gear-unequip]');if(gearUnequip&&issue({type:'gear-unequip',slot:gearUnequip.dataset.gearUnequip},{quiet:true}))equipment();
+  const enchantButton=event.target.closest('[data-forge-enchant-action]');
+  if(enchantButton){
+    if(!enchantButton.disabled)void commitForgeEnchant(enchantButton.dataset.uid,enchantButton.dataset.forgeEnchantAction);
+    return;
+  }
   const forgeButton=event.target.closest('[data-refine-at-forge]');
   if(forgeButton){
     const c=bagActiveCharacter(),uid=forgeButton.dataset.refineAtForge;
@@ -6005,7 +6147,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
   clearAccountChat();
   currentSession = session;
   negotiatedSaveCodec = null;
-  soloSaveV2=false;soloControlsEnabled=false;potionCarryV1=false;skillRankV1=false;expandedTravelPacks=false;closeSoloControls();
+  soloSaveV2=false;soloControlsEnabled=false;potionCarryV1=false;skillRankV1=false;expandedTravelPacks=false;gearEnchantV1=false;gearEnchantCost=0;fieldEnchantDust=false;plainEnchantDrops=false;forgeGearCatalog=false;closeSoloControls();
   cloudConflictGuard=false;cloudToken=null;cloudConflict=false;cardSaveCapable=false;cardSlotEmptyConfirmed=false;cardCommitNeedsReload=false;cardStorageBlocked=false;
   cloudWriteAllowed = false;
   $('login-screen').hidden = true;
@@ -6049,6 +6191,11 @@ async function enterGame(session, {newRegistration=false} = {}) {
       expandedTravelPacks=player?.travelPackProtocol===TRAVEL_PACK_PROTOCOL&&(cardSaveCapable||getApiBase(localStorage)==='/api');
       potionCarryV1=soloSaveV2&&player?.potionCarryProtocol===POTION_CARRY_PROTOCOL;
       skillRankV1=potionCarryV1&&expandedTravelPacks&&player?.skillRankSaveProtocol===SKILL_RANK_SAVE_PROTOCOL;
+      gearEnchantV1=skillRankV1&&player?.gearEnchantProtocol===1;
+      gearEnchantCost=gearEnchantV1&&Number.isSafeInteger(player.gearEnchantCost)&&player.gearEnchantCost>0?player.gearEnchantCost:0;
+      fieldEnchantDust=gearEnchantV1&&player.fieldEnchantDust===true;
+      plainEnchantDrops=fieldEnchantDust&&player.gearEnchantPlainDrops===true;
+      forgeGearCatalog=gearEnchantV1&&player.forgeGearCatalog===true;
       if(soloSaveV2)installSoloMvpCards(CARDS);
       liveWorldChat = player?.worldChat === true;
       socialCapabilities = {accountGuilds:player?.accountGuilds===true,accountSocial:player?.accountSocial===true,friendsBroadcast:player?.friendsBroadcast===true};
@@ -6100,7 +6247,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
       }
       const pendingMeta=isProtectedCardSave(currentKeys)?savedDevice.getItem(cardMutationMetaKey(currentKeys)):null;
       if(pendingMeta&&(localOnly||!chosen.cloud)){
-        failure('Connect to your cloud save to verify a pending card change. No progress was overwritten.',true);return;
+        failure('Connect to your cloud save to verify a pending change. No progress was overwritten.',true);return;
       }
       let heldLocal = !pendingMeta && unconfirmedExitHeld(savedDevice,currentKeys) && retainUnconfirmedLocal(savedDevice,currentKeys);
       if (heldLocal && !chosen.cloud) { localOnly=true;cloudConflict=true; }
@@ -6119,8 +6266,10 @@ async function enterGame(session, {newRegistration=false} = {}) {
           let recoveredIntent=false;
           if(pendingMeta){
             const remote=decodeSave(rawCloud);
-            const resolution=resolveCardMutationIntent(JSON.parse(pendingMeta),await cardMutationDigest(rawCloud),cloud.checkpoint);
-            if(resolution==='unresolved')throw new Error('The pending card change could not be verified.');
+            const intent=JSON.parse(pendingMeta);
+            const resolution=intent.kind==='gear-enchant'?resolveForgeMutationIntent(intent,cloud.checkpoint)
+              :resolveCardMutationIntent(intent,await cardMutationDigest(rawCloud),cloud.checkpoint);
+            if(resolution==='unresolved')throw new Error('The pending change could not be verified.');
             if(resolution==='committed'){
               // The protected cloud version holds the precise staged progress,
               // including all prior pending local changes. Keep the old device

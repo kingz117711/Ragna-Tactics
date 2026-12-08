@@ -1,0 +1,904 @@
+{
+  "rates": {
+    "normal": [
+      0.02,
+      1
+    ],
+    "elite": [
+      0.1,
+      2
+    ],
+    "miniboss": [
+      1,
+      4
+    ],
+    "mvp": [
+      1,
+      12
+    ]
+  },
+  "dustPerRoll": 25,
+  "core": [
+    {
+      "map": "meadow",
+      "level": 25,
+      "units": 1,
+      "seed": 31,
+      "offline": false,
+      "seconds": 900,
+      "kills": 354,
+      "dustTrials": {
+        "normal": 336,
+        "elite": 18,
+        "miniboss": 0
+      },
+      "expectedDust": 10.32,
+      "dustPerHour": 41.28,
+      "minutesPerRoll": 36.3,
+      "potionsByType": {
+        "red_potion": 0,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 51,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "meadow",
+      "level": 25,
+      "units": 1,
+      "seed": 31,
+      "offline": true,
+      "seconds": 900,
+      "kills": 354,
+      "dustTrials": {
+        "normal": 336,
+        "elite": 18,
+        "miniboss": 0
+      },
+      "expectedDust": 10.32,
+      "dustPerHour": 41.28,
+      "minutesPerRoll": 36.3,
+      "potionsByType": {
+        "red_potion": 0,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 51,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "meadow",
+      "level": 25,
+      "units": 1,
+      "seed": 107,
+      "offline": false,
+      "seconds": 900,
+      "kills": 349,
+      "dustTrials": {
+        "normal": 335,
+        "elite": 14,
+        "miniboss": 0
+      },
+      "expectedDust": 9.5,
+      "dustPerHour": 38,
+      "minutesPerRoll": 39.5,
+      "potionsByType": {
+        "red_potion": 0,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 50,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "meadow",
+      "level": 25,
+      "units": 1,
+      "seed": 107,
+      "offline": true,
+      "seconds": 900,
+      "kills": 349,
+      "dustTrials": {
+        "normal": 335,
+        "elite": 14,
+        "miniboss": 0
+      },
+      "expectedDust": 9.5,
+      "dustPerHour": 38,
+      "minutesPerRoll": 39.5,
+      "potionsByType": {
+        "red_potion": 0,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 50,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "meadow",
+      "level": 25,
+      "units": 5,
+      "seed": 31,
+      "offline": false,
+      "seconds": 900,
+      "kills": 739,
+      "dustTrials": {
+        "normal": 714,
+        "elite": 25,
+        "miniboss": 0
+      },
+      "expectedDust": 19.28,
+      "dustPerHour": 77.12,
+      "minutesPerRoll": 19.5,
+      "potionsByType": {
+        "red_potion": 0,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 34,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "meadow",
+      "level": 25,
+      "units": 5,
+      "seed": 31,
+      "offline": true,
+      "seconds": 900,
+      "kills": 739,
+      "dustTrials": {
+        "normal": 714,
+        "elite": 25,
+        "miniboss": 0
+      },
+      "expectedDust": 19.28,
+      "dustPerHour": 77.12,
+      "minutesPerRoll": 19.5,
+      "potionsByType": {
+        "red_potion": 0,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 34,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "meadow",
+      "level": 25,
+      "units": 5,
+      "seed": 107,
+      "offline": false,
+      "seconds": 900,
+      "kills": 398,
+      "dustTrials": {
+        "normal": 398,
+        "elite": 0,
+        "miniboss": 0
+      },
+      "expectedDust": 7.96,
+      "dustPerHour": 31.84,
+      "minutesPerRoll": 47.1,
+      "potionsByType": {
+        "red_potion": 0,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 6,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "meadow",
+      "level": 25,
+      "units": 5,
+      "seed": 107,
+      "offline": true,
+      "seconds": 900,
+      "kills": 398,
+      "dustTrials": {
+        "normal": 398,
+        "elite": 0,
+        "miniboss": 0
+      },
+      "expectedDust": 7.96,
+      "dustPerHour": 31.84,
+      "minutesPerRoll": 47.1,
+      "potionsByType": {
+        "red_potion": 0,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 6,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "geffen-dungeon",
+      "level": 55,
+      "units": 1,
+      "seed": 31,
+      "offline": false,
+      "seconds": 900,
+      "kills": 411,
+      "dustTrials": {
+        "normal": 378,
+        "elite": 33,
+        "miniboss": 0
+      },
+      "expectedDust": 14.16,
+      "dustPerHour": 56.64,
+      "minutesPerRoll": 26.5,
+      "potionsByType": {
+        "red_potion": 16,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 83,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "geffen-dungeon",
+      "level": 55,
+      "units": 1,
+      "seed": 31,
+      "offline": true,
+      "seconds": 900,
+      "kills": 411,
+      "dustTrials": {
+        "normal": 378,
+        "elite": 33,
+        "miniboss": 0
+      },
+      "expectedDust": 14.16,
+      "dustPerHour": 56.64,
+      "minutesPerRoll": 26.5,
+      "potionsByType": {
+        "red_potion": 16,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 83,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "geffen-dungeon",
+      "level": 55,
+      "units": 1,
+      "seed": 107,
+      "offline": false,
+      "seconds": 900,
+      "kills": 400,
+      "dustTrials": {
+        "normal": 389,
+        "elite": 11,
+        "miniboss": 0
+      },
+      "expectedDust": 9.98,
+      "dustPerHour": 39.92,
+      "minutesPerRoll": 37.6,
+      "potionsByType": {
+        "red_potion": 14,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 81,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "geffen-dungeon",
+      "level": 55,
+      "units": 1,
+      "seed": 107,
+      "offline": true,
+      "seconds": 900,
+      "kills": 400,
+      "dustTrials": {
+        "normal": 389,
+        "elite": 11,
+        "miniboss": 0
+      },
+      "expectedDust": 9.98,
+      "dustPerHour": 39.92,
+      "minutesPerRoll": 37.6,
+      "potionsByType": {
+        "red_potion": 14,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 81,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "geffen-dungeon",
+      "level": 55,
+      "units": 5,
+      "seed": 31,
+      "offline": false,
+      "seconds": 900,
+      "kills": 921,
+      "dustTrials": {
+        "normal": 899,
+        "elite": 22,
+        "miniboss": 0
+      },
+      "expectedDust": 22.38,
+      "dustPerHour": 89.52,
+      "minutesPerRoll": 16.8,
+      "potionsByType": {
+        "red_potion": 0,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 139,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "geffen-dungeon",
+      "level": 55,
+      "units": 5,
+      "seed": 31,
+      "offline": true,
+      "seconds": 900,
+      "kills": 921,
+      "dustTrials": {
+        "normal": 899,
+        "elite": 22,
+        "miniboss": 0
+      },
+      "expectedDust": 22.38,
+      "dustPerHour": 89.52,
+      "minutesPerRoll": 16.8,
+      "potionsByType": {
+        "red_potion": 0,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 139,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "geffen-dungeon",
+      "level": 55,
+      "units": 5,
+      "seed": 107,
+      "offline": false,
+      "seconds": 900,
+      "kills": 1058,
+      "dustTrials": {
+        "normal": 1020,
+        "elite": 38,
+        "miniboss": 0
+      },
+      "expectedDust": 28,
+      "dustPerHour": 112,
+      "minutesPerRoll": 13.4,
+      "potionsByType": {
+        "red_potion": 0,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 188,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "geffen-dungeon",
+      "level": 55,
+      "units": 5,
+      "seed": 107,
+      "offline": true,
+      "seconds": 900,
+      "kills": 1058,
+      "dustTrials": {
+        "normal": 1020,
+        "elite": 38,
+        "miniboss": 0
+      },
+      "expectedDust": 28,
+      "dustPerHour": 112,
+      "minutesPerRoll": 13.4,
+      "potionsByType": {
+        "red_potion": 0,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 188,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "magma-2f",
+      "level": 108,
+      "units": 1,
+      "seed": 31,
+      "offline": false,
+      "seconds": 900,
+      "kills": 248,
+      "dustTrials": {
+        "normal": 228,
+        "elite": 20,
+        "miniboss": 0
+      },
+      "expectedDust": 8.56,
+      "dustPerHour": 34.24,
+      "minutesPerRoll": 43.8,
+      "potionsByType": {
+        "red_potion": 70,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 116,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "magma-2f",
+      "level": 108,
+      "units": 1,
+      "seed": 31,
+      "offline": true,
+      "seconds": 900,
+      "kills": 248,
+      "dustTrials": {
+        "normal": 228,
+        "elite": 20,
+        "miniboss": 0
+      },
+      "expectedDust": 8.56,
+      "dustPerHour": 34.24,
+      "minutesPerRoll": 43.8,
+      "potionsByType": {
+        "red_potion": 70,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 116,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "magma-2f",
+      "level": 108,
+      "units": 1,
+      "seed": 107,
+      "offline": false,
+      "seconds": 900,
+      "kills": 244,
+      "dustTrials": {
+        "normal": 223,
+        "elite": 21,
+        "miniboss": 0
+      },
+      "expectedDust": 8.66,
+      "dustPerHour": 34.64,
+      "minutesPerRoll": 43.3,
+      "potionsByType": {
+        "red_potion": 50,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 115,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "magma-2f",
+      "level": 108,
+      "units": 1,
+      "seed": 107,
+      "offline": true,
+      "seconds": 900,
+      "kills": 244,
+      "dustTrials": {
+        "normal": 223,
+        "elite": 21,
+        "miniboss": 0
+      },
+      "expectedDust": 8.66,
+      "dustPerHour": 34.64,
+      "minutesPerRoll": 43.3,
+      "potionsByType": {
+        "red_potion": 50,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 115,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "magma-2f",
+      "level": 108,
+      "units": 5,
+      "seed": 31,
+      "offline": false,
+      "seconds": 900,
+      "kills": 979,
+      "dustTrials": {
+        "normal": 819,
+        "elite": 160,
+        "miniboss": 0
+      },
+      "expectedDust": 48.38,
+      "dustPerHour": 193.52,
+      "minutesPerRoll": 7.8,
+      "potionsByType": {
+        "red_potion": 1,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 317,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "magma-2f",
+      "level": 108,
+      "units": 5,
+      "seed": 31,
+      "offline": true,
+      "seconds": 900,
+      "kills": 979,
+      "dustTrials": {
+        "normal": 819,
+        "elite": 160,
+        "miniboss": 0
+      },
+      "expectedDust": 48.38,
+      "dustPerHour": 193.52,
+      "minutesPerRoll": 7.8,
+      "potionsByType": {
+        "red_potion": 1,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 317,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "magma-2f",
+      "level": 108,
+      "units": 5,
+      "seed": 107,
+      "offline": false,
+      "seconds": 900,
+      "kills": 1012,
+      "dustTrials": {
+        "normal": 842,
+        "elite": 170,
+        "miniboss": 0
+      },
+      "expectedDust": 50.84,
+      "dustPerHour": 203.36,
+      "minutesPerRoll": 7.4,
+      "potionsByType": {
+        "red_potion": 1,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 318,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "magma-2f",
+      "level": 108,
+      "units": 5,
+      "seed": 107,
+      "offline": true,
+      "seconds": 900,
+      "kills": 1012,
+      "dustTrials": {
+        "normal": 842,
+        "elite": 170,
+        "miniboss": 0
+      },
+      "expectedDust": 50.84,
+      "dustPerHour": 203.36,
+      "minutesPerRoll": 7.4,
+      "potionsByType": {
+        "red_potion": 1,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 318,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "biolabs-vanguard",
+      "level": 145,
+      "units": 1,
+      "seed": 31,
+      "offline": false,
+      "seconds": 900,
+      "kills": 277,
+      "dustTrials": {
+        "normal": 270,
+        "elite": 7,
+        "miniboss": 0
+      },
+      "expectedDust": 6.8,
+      "dustPerHour": 27.2,
+      "minutesPerRoll": 55.1,
+      "potionsByType": {
+        "red_potion": 22,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 105,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "biolabs-vanguard",
+      "level": 145,
+      "units": 1,
+      "seed": 31,
+      "offline": true,
+      "seconds": 900,
+      "kills": 277,
+      "dustTrials": {
+        "normal": 270,
+        "elite": 7,
+        "miniboss": 0
+      },
+      "expectedDust": 6.8,
+      "dustPerHour": 27.2,
+      "minutesPerRoll": 55.1,
+      "potionsByType": {
+        "red_potion": 22,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 105,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "biolabs-vanguard",
+      "level": 145,
+      "units": 1,
+      "seed": 107,
+      "offline": false,
+      "seconds": 900,
+      "kills": 259,
+      "dustTrials": {
+        "normal": 245,
+        "elite": 14,
+        "miniboss": 0
+      },
+      "expectedDust": 7.7,
+      "dustPerHour": 30.8,
+      "minutesPerRoll": 48.7,
+      "potionsByType": {
+        "red_potion": 11,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 101,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "biolabs-vanguard",
+      "level": 145,
+      "units": 1,
+      "seed": 107,
+      "offline": true,
+      "seconds": 900,
+      "kills": 259,
+      "dustTrials": {
+        "normal": 245,
+        "elite": 14,
+        "miniboss": 0
+      },
+      "expectedDust": 7.7,
+      "dustPerHour": 30.8,
+      "minutesPerRoll": 48.7,
+      "potionsByType": {
+        "red_potion": 11,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 101,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "biolabs-vanguard",
+      "level": 145,
+      "units": 5,
+      "seed": 31,
+      "offline": false,
+      "seconds": 900,
+      "kills": 824,
+      "dustTrials": {
+        "normal": 741,
+        "elite": 83,
+        "miniboss": 0
+      },
+      "expectedDust": 31.42,
+      "dustPerHour": 125.68,
+      "minutesPerRoll": 11.9,
+      "potionsByType": {
+        "red_potion": 0,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 198,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "biolabs-vanguard",
+      "level": 145,
+      "units": 5,
+      "seed": 31,
+      "offline": true,
+      "seconds": 900,
+      "kills": 824,
+      "dustTrials": {
+        "normal": 741,
+        "elite": 83,
+        "miniboss": 0
+      },
+      "expectedDust": 31.42,
+      "dustPerHour": 125.68,
+      "minutesPerRoll": 11.9,
+      "potionsByType": {
+        "red_potion": 0,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 198,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "biolabs-vanguard",
+      "level": 145,
+      "units": 5,
+      "seed": 107,
+      "offline": false,
+      "seconds": 900,
+      "kills": 826,
+      "dustTrials": {
+        "normal": 765,
+        "elite": 61,
+        "miniboss": 0
+      },
+      "expectedDust": 27.5,
+      "dustPerHour": 110,
+      "minutesPerRoll": 13.6,
+      "potionsByType": {
+        "red_potion": 1,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 171,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    },
+    {
+      "map": "biolabs-vanguard",
+      "level": 145,
+      "units": 5,
+      "seed": 107,
+      "offline": true,
+      "seconds": 900,
+      "kills": 826,
+      "dustTrials": {
+        "normal": 765,
+        "elite": 61,
+        "miniboss": 0
+      },
+      "expectedDust": 27.5,
+      "dustPerHour": 110,
+      "minutesPerRoll": 13.6,
+      "potionsByType": {
+        "red_potion": 1,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 171,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    }
+  ],
+  "fourHour": [
+    {
+      "map": "magma-2f",
+      "level": 108,
+      "units": 5,
+      "seed": 31,
+      "offline": true,
+      "seconds": 14400,
+      "kills": 15594,
+      "dustTrials": {
+        "normal": 13034,
+        "elite": 2560,
+        "miniboss": 0
+      },
+      "expectedDust": 772.68,
+      "dustPerHour": 193.17,
+      "minutesPerRoll": 7.8,
+      "potionsByType": {
+        "red_potion": 11,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 1500,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    }
+  ],
+  "overlevelBefore": [
+    {
+      "map": "meadow",
+      "level": 145,
+      "units": 5,
+      "seed": 31,
+      "offline": true,
+      "seconds": 600,
+      "kills": 1188,
+      "dustTrials": {
+        "normal": 1118,
+        "elite": 68,
+        "miniboss": 2
+      },
+      "expectedDust": 43.96,
+      "dustPerHour": 263.76,
+      "minutesPerRoll": 5.7,
+      "potionsByType": {
+        "red_potion": 0,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 121,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    }
+  ],
+  "overlevelAfter": [
+    {
+      "map": "meadow",
+      "level": 145,
+      "units": 5,
+      "seed": 31,
+      "offline": true,
+      "seconds": 600,
+      "kills": 1188,
+      "dustTrials": {
+        "normal": 299,
+        "elite": 18,
+        "miniboss": 0
+      },
+      "expectedDust": 9.58,
+      "dustPerHour": 57.48,
+      "minutesPerRoll": 26.1,
+      "potionsByType": {
+        "red_potion": 0,
+        "orange_potion": 0,
+        "white_potion": 0,
+        "blue_potion": 121,
+        "concentrated_sp": 0,
+        "greater_sp": 0
+      }
+    }
+  ]
+}

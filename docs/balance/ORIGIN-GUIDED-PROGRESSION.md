@@ -607,3 +607,58 @@ attack, not an ally SP transfer. Keep that elemental path intact;
 the next candidate should test a distinct, bounded ally-SP or
 spell-sequence payoff and be judged by uptime, not only kills.
 Use `JOBS=professor SUPPORT_PAIR=1` to reproduce.
+
+### Rotation follow-through (Dec 8)
+
+On the post-#197 baseline, Bard, Dancer, High Priest, High Wizard, Monk,
+Sage and Rogue completed 36 short combat windows (18 selectable presets,
+two seeds). All cast a current-job action and had no knockout. This is
+a rotation smoke test, not proof of full balance. Some legacy selectable
+IDs intentionally share an early-job route and diverge at promotion.
+
+The Professor low-SP party case was repeated against the current code.
+Spirit Transfer is now present in Enchanter, separate from the offensive
+Ghost spell Soul Change. The Enchanter used it five times in each seed;
+the ally finished at 336 SP instead of 66–76 with the Elemental preset.
+The caster pays the transferred SP and the two settings differ in
+equipment; these are build-to-build results, not a controlled damage buff.
+
+The baseline Dancer presets used the same default skills. The local fix
+makes Party Rhythm use Focus Deadly for basic attack crit chance, Dance
+of Vigour for ATK, and Ugly Dance for nearby control. The Whip Harrier
+keeps Slinging Arrow for priority enemies; Focus Deadly is still
+learnable and manually slottable. The two preset IDs and existing
+manually selected slots are unchanged. Focus Deadly now matches its own
+description instead of granting generic ATK, caps at +11.4 percentage
+points at rank 10, and does not increase skill crit, ATK or crit damage.
+A stronger existing performance cannot be overwritten by a weaker one.
+
+The matched 90-second duo replay used Focus Deadly six times per seed
+on Party Rhythm and Slinging Arrow 13–14 times on Harrier. Both builds
+spent all points and survived. The class stage, training budget and
+support behavior suite passed 215 checks. Candidate only; no deployment.
+
+### Additional rotations and a Wizard fallback
+
+102 two-seed combat windows across 15 jobs finished without a knockout
+and used at least one current-job action in Clock Belfry: Knight,
+Crusader, Priest, Blacksmith, Alchemist, Assassin, Hunter, Wizard, Arch
+Bishop, Royal Guard, Rebellion, Kagerou, Oboro, Star Emperor and Soul
+Reaper. The wounded-ally arm showed healing and support casts; the
+other fixtures cannot establish party usefulness by themselves. Hunter
+future-role IDs still map to their marksman, falcon and trap families
+until promotion. This is not a claim that every role has equal DPS.
+
+On the separate Lv. 99 Wizard solo probe, Elemental Storm ran out of
+useful actions between long-cooldown storms. In two 120-second Magma
+Dungeon runs without potions, the old preset knocked out both times
+(14–18 kills); the Frost and Lightning control preset survived both
+(22–23 kills). Adding the already-trained Jupitel Thunder **after**
+the three storms let Elemental Storm survive both (24–25 kills). On
+Glast Heim it improved from 12–14 to 19 kills in both seeds, also
+without knockouts. No spell damage, cooldown, skills, preset IDs,
+training goals or manually arranged bars changed. High Wizard stayed
+unchanged; its storm branch already survived these two maps. The local
+stage, budget and support regression suite passed 216 checks.
+
+Reproduce with `JOBS=wizard FIELD_MAP=magma-dungeon SEEDS=23,77 SECONDS=120 node tools/balance-research/current-stage-rotation.mjs`.
