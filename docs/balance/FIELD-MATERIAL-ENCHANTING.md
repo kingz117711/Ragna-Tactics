@@ -406,3 +406,26 @@ authoritative and the username option is ignored. Neither identity check
 enables the feature by itself. Native Solo MVP receives the authenticated
 account name from the Worker, not from the browser request. The production
 slot does not need to be read or written to configure this gate.
+
+### Interrupted roll confirmation (Dec 8)
+
+With a disposable signed-in save, the paid roll committed but the first
+checkpoint read was interrupted. The released client reproduced the
+reported symptom: a permanent safety pause until reload, with no roll
+shown. The candidate retries the checkpoint read once after a transient
+failure, within two six-second read windows, and still validates the
+exact receipt and save digest. It never repeats the paid POST. Missing
+write acknowledgments, rejected readers, and mismatched saves retain
+the existing pause/reload protection. Desktop browser regression now
+recovers the interrupted read and applies the roll with the original
+number of paid calls; the phone still recovers through reload when the
+write acknowledgment is deliberately lost. This is one confirmed way to
+reproduce the symptom, not evidence of what happened in the live account.
+
+Wai Kit later identified fast repeated clicks on **Apply new roll**. The
+same candidate now locks all Forge actions immediately on the first
+click, before the save can start. The winning button shows its in-flight
+action, and repeated/conflicting clicks do not enqueue work or replace
+the chosen action. The desktop browser test submits 15 repeated Apply
+and Keep clicks against a slow settlement and interrupts the first
+settlement readback; it must still record only one settlement.
