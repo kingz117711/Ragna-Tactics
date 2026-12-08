@@ -47,7 +47,7 @@ import {ordinaryResalePrice} from './ordinary-resale.js';
 import {isCuratedSetGear} from './trade-in.js';
 import { baseStatCapForLevel, attributeCapForLevel, aspdCapForLevel } from './advanced-stat-caps.js';
 import {fieldLoadoutError} from './field-loadout.js';
-import {ordinaryGearChance} from './idle-gear-rates.js';
+import {ordinaryGearChance, REPEATABLE_FIELD_GEAR_KEEP} from './idle-gear-rates.js';
 import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,supplyStock,setSupplyStock,carriedSupply,setCarriedSupply,carriedCount,potionCarryRoom,selectCarriedPotion,validPotionPriority,supplyBuff,tickSupplyBuffs} from './travel-supplies.js';
 import {trainingError,firstJobTrainingGate,autoSkillPlan,autoSkillEnabled} from './skill-training.js';
 import {canAcquireGear,bagPickupLimitReason,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
@@ -85,7 +85,7 @@ import * as GM from './gm.js';
 import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPointsFor, inheritedSkillPointCredit, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, withBuildTrainingFallback, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, gearSetPieceId, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
-import { MERCHANT_EQUIP_MAX, lootDraw, progressionLootItem } from './progression-loot.js';
+import { MERCHANT_EQUIP_MAX, PROGRESSION_DROP_CHANCE, lootDraw, progressionLootItem } from './progression-loot.js';
 import {mapLevels,OFFHAND_DAGGER_SLOT,characterGearSlots,isDaggerGear,dualDaggersEquipped} from './data.js';
 import { legacyFieldArmamentAvailable, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
 import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
@@ -2465,7 +2465,7 @@ function sampleMvpDefeat(s,m) {
   return sampleMvpRespawn(s.seed,m.mapId+':'+m.kind,field.mvpDefeatCount);
 }
 
-function awardProgressionLoot(s,m,rank,first=false,plain=false,forgeGear=false) {
+function awardProgressionLoot(s,m,rank,first=false,plain=false,forgeGear=false,replace=null) {
   const challenge=Math.max(monsterLevel(m),mapLevels(m.mapId)?.[1]||0);
   if(challenge<85)return;
   const key=`${s.seed}:${m.mapId}:${m.id}:${s.maps[m.mapId]?.mvpDefeatCount||0}:${s.milestones.enemiesDefeated||0}`;
@@ -2476,6 +2476,7 @@ function awardProgressionLoot(s,m,rank,first=false,plain=false,forgeGear=false) 
       return owned;
     },
     compatible:id=>s.characters.some(c=>canEquipGear(c.job,id))});
+  if(id&&replace&&rank!=='boss'&&!first&&replace(id,lootDraw(key+':chance'),PROGRESSION_DROP_CHANCE[rank]))return;
   const walking=id&&!plain&&footwearRollAdmitted()?rollFootwearWalking(GEAR_ITEMS[id],lootDraw(key+':footwear')):null;
   if(id&&pickUpFieldGear(s,id,walking?[walking]:[]))log(s,`${monsterLabel(m)} dropped ${GEAR_ITEMS[id].name} (progression gear).`);
 }
@@ -2599,7 +2600,7 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
   const label = monsterLabel(m);
   const rewardMult = m.isElite ? ELITE_REWARD_MULT : 1;
   const dropMult = m.isElite ? ELITE_REWARD_MULT : m.isMiniBoss ? 2.5 : 1;
-  const zenyEarned = Math.round(def.zeny * rewardMult);
+  let zenyEarned = Math.round(def.zeny * rewardMult);
   const recipients = partyMembers(s, killer).filter(c => active(c) && c.mapId === m.mapId && distance(c, killer) < 18);
   const highest = Math.max(killer.level, ...Object.values(m.contributors || {}));
   if(!mapDef.boss&&!def.mvp)trackFieldEnchantKill(s,m,highest,mapLevels(m.mapId)?.[1]);
@@ -2627,6 +2628,21 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
     log(s, `${label} slain in ${MAPS[m.mapId].name}!`);
   }
   const ordinaryField = !m.isElite && !m.isMiniBoss && !m.isFieldMvp && !def.mvp && !mapDef.boss;
+  // Exchange the rejected portion of the existing rolls, without drawing again.
+  // Boss fights and their rewards remain on the original path.
+  const replaceFieldGear=(itemId,roll,originalChance)=>{
+    if(mapDef.boss||def.mvp||m.isFieldMvp||roll<originalChance*REPEATABLE_FIELD_GEAR_KEEP)return false;
+    const value=sellPrice(itemId);
+    if(!value||s.inventory.zeny+value>MAX_TRADE_BALANCE)return false;
+    if(canPickUpFieldGear(s)){
+      s.nextId++; // Same instance sequencing as the retained drop path.
+      s.inventory.zeny+=value;
+      zenyEarned+=value;
+      for(const c of recipients)c.earned+=value/recipients.length;
+      log(s, `${label} dropped ${value} extra Zeny instead of equipment.`);
+    }
+    return true;
+  };
   const starterRelicRoll = random(s);
   if (starterRelicRoll < 0.035 * dropMult) {
     // Consume the unchanged legacy draw, even if the starter item is not
@@ -2677,7 +2693,8 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
     const itemId=pool[Math.floor(random(s)*pool.length)],affixes=rollDroppedGearAffixes(s,itemId,plain);
     // Keep loot RNG draws for rolls rejected by the idle rate. This avoids
     // changing seeded card, ore, egg, and other independent reward draws.
-    if (!ordinaryField || regionalRoll < ordinaryGearChance('regional', .035)) {
+    const chance=ordinaryField?ordinaryGearChance('regional',.035):.035*dropMult;
+    if ((!ordinaryField || regionalRoll < chance) && !replaceFieldGear(itemId,regionalRoll,chance)) {
       const drop=ordinaryField?receiveRegularFieldGear(s,itemId,affixes):{item:pickUpFieldGear(s,itemId,affixes),zeny:0};
       const name=`${affixes.map(a=>GEAR_AFFIXES[a.id].name).join(' ')}${affixes.length?' ':''}${GEAR_ITEMS[itemId].name}`;
       if(drop.item)log(s,drop.zeny?`Auto-sold ${name} from ${label} for ${drop.zeny} Zeny.`:`${label} dropped ${name}.`);
@@ -2700,13 +2717,14 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
     if (speciesRoll < def.gearDrop.chance * dropMult) {
       const pool = def.gearDrop.pool;
       const itemId = pool[Math.floor(random(s) * pool.length)];
-      if ((!ordinaryField || speciesRoll < ordinaryGearChance('species', def.gearDrop.chance)) && pickUpFieldGear(s,itemId))
+      const chance=ordinaryField?ordinaryGearChance('species',def.gearDrop.chance):def.gearDrop.chance*dropMult;
+      if ((!ordinaryField || speciesRoll < chance) && !replaceFieldGear(itemId,speciesRoll,chance) && pickUpFieldGear(s,itemId))
         log(s, `${label} dropped ${GEAR_ITEMS[itemId].name}.`);
     }
   }
   // Dedicated expedition adds do not get a second progression-roll path.
   if(!mapDef.boss||expeditionBoss)
-    awardProgressionLoot(s,m,expeditionBoss?'boss':m.isMiniBoss?'miniboss':m.isElite?'elite':'normal',firstExpeditionClear,plain,forgeGear);
+    awardProgressionLoot(s,m,expeditionBoss?'boss':m.isMiniBoss?'miniboss':m.isElite?'elite':'normal',firstExpeditionClear,plain,forgeGear,replaceFieldGear);
   // Nogg Caldera 2F's ordinary monsters have a separate 3.5% roll for one
   // usable ore. The completed-kill counter survives save/reload; this
   // namespaced draw never consumes combat or existing reward RNG.

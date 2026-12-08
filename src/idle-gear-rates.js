@@ -7,3 +7,7 @@ export const IDLE_ORDINARY_GEAR_CHANCE = Object.freeze({
 export function ordinaryGearChance(source, originalChance) {
   return Math.min(originalChance, IDLE_ORDINARY_GEAR_CHANCE[source]);
 }
+
+// Keep 35% of repeatable field gear rolls (including elite/miniboss gear).
+// The rejected vendor value is compensated in the shared combat reward path.
+export const REPEATABLE_FIELD_GEAR_KEEP = .35;
