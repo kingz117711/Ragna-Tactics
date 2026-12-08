@@ -1,3 +1,8 @@
+import {needsExpandedSkillReader} from '../../src/skill-rank-save-protocol.js';
+import {setExpandedSkillTrainingAdmission} from '../../src/skill-training.js';
+import {SKILL_RANK_ROW_PREFIX,hasSkillRankPrefix} from '../../src/skill-rank-save-protocol.js';
+import {SUPPLY_CATALOG,carriedSupply} from '../../src/travel-supplies.js';
+import {POTION_CARRY_PREFIX,hasPotionCarryPrefix} from '../../src/potion-carry-protocol.js';
 // Start/end persistence. A Durable Object owns volatile simulation
 // for one signed-in account/boss; D1 only keeps admission and final receipt.
 import {readStoredEnvelope,MAX_ENVELOPE_BYTES,TRAVEL_PACK_PREFIX} from '../worker.js';
@@ -9,6 +14,10 @@ import {FIELD_MVP_RESPAWN_SECONDS,MVP_RESPAWN_MAX_SECONDS} from '../../src/field
 import {STEP} from '../../src/data.js';
 import {thanatosSoulSealStatus,applySoloMvpOutcome} from '../../src/sim.js';
 import {decodeSave,encodeSave} from '../../src/persistence.js';
+// A fight may settle an existing rank snapshot, but cannot create a new
+// rank generation through automatic training. Admit new ranks in the game.
+setExpandedSkillTrainingAdmission(false);
+const perPotionRow=raw=>hasPotionCarryPrefix(raw)||hasSkillRankPrefix(raw);
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}});
 const textEncoder=new TextEncoder();
 const readSave=(db,owner)=>db.prepare('SELECT envelope,saved_at,updated_at FROM saves WHERE user_id=? AND slot=1').bind(owner).first();
@@ -46,9 +55,13 @@ export async function soloStartEnd(request,env,authenticate){
 
 const generationFor=row=>(row?.generation??0)+1;
 const immutableLoadout=c=>JSON.stringify([c.id,c.mapId,c.partyId,c.job,c.level,c.jobLevel,c.gear,c.skills,c.attributes,c.buildId]);
+const packedSupplyIds=Object.keys(SUPPLY_CATALOG);
+const sameSupplySnapshot=(a,b)=>packedSupplyIds.every(id=>carriedSupply(a,id)===carriedSupply(b,id))&&
+ ['move','haste','weapon'].every(kind=>a.supplyBuffs?.[kind]?.item===b.supplyBuffs?.[kind]?.item&&
+ a.supplyBuffs?.[kind]?.remaining===b.supplyBuffs?.[kind]?.remaining);
 function matchingParty(current,prior){
  return current.characters.length===prior.characters.length&&prior.characters.every(before=>
-  current.characters.some(c=>immutableLoadout(c)===immutableLoadout(before)));
+  current.characters.some(c=>immutableLoadout(c)===immutableLoadout(before)&&sameSupplySnapshot(c,before)));
 }
 
 const soloRespawn=game=>{
@@ -103,7 +116,7 @@ export class SoloStartEnd {
    if(!row||(row.result&&input.nextAfter===row.id)||(input.restart===true&&!row.result)){
     current=await readSave(db,owner);
     if(!current||current.updated_at!==input.saveRevision)return reply({error:'confirm the current cloud save first'},409);
-    try{roster=soloRoster(await readStoredEnvelope(current.envelope),kind,input.leader);}
+    try{roster=soloRoster(await readStoredEnvelope(current.envelope),kind,input.leader,{perPotionCarry:perPotionRow(current.envelope)});}
     catch{return reply({error:'roster not on this map'},409);}
    }
    let replaceUnfinished=false;
@@ -207,7 +220,7 @@ export class SoloStartEnd {
    const pinned=JSON.parse(row.roster);
    const sameCrew=pinned.characters.every(c=>state.characters.some(now=>now.id===c.id&&
     now.mapId===c.mapId&&now.partyId===c.partyId&&now.job===c.job&&
-    JSON.stringify(now.gear)===JSON.stringify(c.gear)));
+    JSON.stringify(now.gear)===JSON.stringify(c.gear)&&sameSupplySnapshot(now,c)));
    if(!sameCrew||!applySoloMvpOutcome(state,{mapId:pinned.mapId,bossKind:pinned.bossKind,field:pinned.field,
     expectedDefeats:pinned.spawn.defeats,respawnSeconds,hit:s.game.finalHit,party:s.game.s.characters,clear,combatTime:s.game.s.time,retinueHits:s.game.retinueHits}))
     return reply({error:'native party or boss changed since the encounter began'},409);
@@ -221,9 +234,9 @@ export class SoloStartEnd {
    nextEnvelope.state.collection.cards[kind]=true;
   }
   nextEnvelope.savedAt=at;
-  const prefix=save.envelope.startsWith(TRAVEL_PACK_PREFIX)?TRAVEL_PACK_PREFIX:
-    won||save.envelope.startsWith('rt-card-v2:')?'rt-card-v2:':
+  const prefix=hasSkillRankPrefix(save.envelope)?SKILL_RANK_ROW_PREFIX:save.envelope.startsWith(TRAVEL_PACK_PREFIX)?TRAVEL_PACK_PREFIX:hasPotionCarryPrefix(save.envelope)?POTION_CARRY_PREFIX:won||save.envelope.startsWith('rt-card-v2:')?'rt-card-v2:':
     save.envelope.startsWith('rt-card-v1:')?'rt-card-v1:':'';
+  if(prefix!==SKILL_RANK_ROW_PREFIX&&needsExpandedSkillReader(nextEnvelope.state))return reply({error:'new save data requires a compatible checkpoint'},428);
   let next=prefix+JSON.stringify(nextEnvelope);
   if(textEncoder.encode(next).byteLength>MAX_ENVELOPE_BYTES)return reply({error:'save too large'},413);
   if(save.envelope.includes('rt-gzip-v1:')){

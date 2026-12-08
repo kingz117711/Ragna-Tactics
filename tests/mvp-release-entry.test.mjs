@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {createHmac} from 'node:crypto';
 import {readFileSync,rmSync} from 'node:fs';
-const {Miniflare}=await import('miniflare').catch(()=>import('../deps/node_modules/miniflare/dist/src/index.js'));
+const {Miniflare}=await import(process.env.RT_CARRY_MINIFLARE||'miniflare').catch(()=>import('../deps/node_modules/miniflare/dist/src/index.js'));
 import {stageSoloWorker} from './fixtures/mvp-workerd-stage.mjs';
 import {soloTestPartySave} from './fixtures/mvp-native-replay.mjs';
 import {soloSources} from '../cloudflare/solo-mvp/sources.js';
@@ -11,22 +11,32 @@ import {cloudGetSave,cloudSoloMvpAction} from '../src/auth.js';
 import {createSoloMvpSession} from '../src/solo-mvp-session.js';
 import {populateFieldMvps} from '../src/sim.js';
 import {MAPS,monsterMaxHp} from '../src/data.js';
+import {POTION_IDS,setCarriedSupply} from '../src/travel-supplies.js';
 
 test('release entry is off by default, retains save access on disable, and admits native rosters with no QA switch',async()=>{
  const {stage,opts,cloud}=stageSoloWorker();
  const nativeHandoff=process.env.RT_SOLO_NATIVE_HANDOFF==='1';
- opts.bindings={MVP_CARD_CATALOG_V2:'1',...(nativeHandoff?{SOLO_MVP_CLIENT:'1'}:{}),ALLOWED_ORIGINS:'https://ragna-t.pages.dev'};
+ const useCarry=nativeHandoff&&process.env.RT_SOLO_EXPANDED_CARRY==='1';
+ const useRanks=useCarry&&process.env.RT_SOLO_EXPANDED_RANKS==='1';
+ const carry={...(useCarry?{potionCarryProtocol:1}:{}),...(useRanks?{skillRankSaveProtocol:1}:{})};
+ const stageRanks=save=>{
+  if(!useRanks)return;
+  const healer=save.characters[1];
+  healer.skills.angelus=2;
+  healer.skills.divine_protection=3;
+ };
+ opts.bindings={MVP_CARD_CATALOG_V2:'1',...(useCarry?{POTION_CARRY_V1:'1'}:{}),...(useRanks?{SKILL_RANK_SAVE_V1:'1'}:{}),...(nativeHandoff?{SOLO_MVP_CLIENT:'1'}:{}),ALLOWED_ORIGINS:'https://ragna-t.pages.dev'};
  opts.durableObjects={SOLO_MVP:'SoloStartEnd'};
  let mf=new Miniflare(opts);
  const call=(path,method='GET',body,token)=>mf.dispatchFetch('https://release-test.invalid'+path,{
   method,headers:{Origin:'https://ragna-t.pages.dev',...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},
-  ...(body===undefined?{}:{body:JSON.stringify({...body,...(method==='PUT'&&path.startsWith('/save-protocol/v2')?{travelPackProtocol:1}:{})})})
+  ...(body===undefined?{}:{body:JSON.stringify({...body,...(method==='PUT'&&/^\/save-protocol\/v[23]\//.test(path)?{travelPackProtocol:1}:{})})})
  });
  const json=async(response,status=200)=>{
   assert.equal(response.status,status,await response.clone().text());
   return response.json();
  };
- const versioned='/save-protocol/v2/slots/1';
+ const versioned=useRanks?'/save-protocol/v3/slots/1':'/save-protocol/v2/slots/1';
  const ready='/solo-mvp/v1/drake/start';
  try {
   let db=await mf.getD1Database('DB');
@@ -57,10 +67,13 @@ test('release entry is off by default, retains save access on disable, and admit
    if(source.field)populateFieldMvps(save,MAPS[source.mapId]);
    if(nativeHandoff&&kind==='drake'){
     save.characters[0].supplyBuffs={haste:{item:'quickstrike',remaining:30}};
-    save.characters[0].travelPack={blue_potion:500,windstep:50,fire_converter:100};
+    save.characters[0].travelPack={...(!useCarry?{blue_potion:500}:{}),windstep:50,fire_converter:100};
    }
+   if(nativeHandoff&&kind==='baphomet'&&!useCarry)save.characters[0].travelPack={windstep:50};
+   if(useCarry&&['drake','baphomet'].includes(kind))for(const id of POTION_IDS)setCarriedSupply(save.characters[0],id,100);
+   stageRanks(save);
    const envelope=JSON.parse(encodeSave(save));
-   checkpoint=(await json(await call(versioned,'PUT',{cardSaveProtocol:2,expectedCheckpoint:checkpoint,envelope},token))).checkpoint;
+   checkpoint=(await json(await call(versioned,'PUT',{cardSaveProtocol:2,...carry,expectedCheckpoint:checkpoint,envelope},token))).checkpoint;
    const startPath='/solo-mvp/v1/'+kind+'/start';
    if(kind==='drake')await json(await call(startPath,'POST',{leader:'c1',saveRevision:checkpoint-1},token),409);
    const first=await json(await call(startPath,'POST',{leader:'c1',saveRevision:checkpoint},token));
@@ -72,6 +85,15 @@ test('release entry is off by default, retains save access on disable, and admit
    const repeat=await json(await call(startPath,'POST',{leader:'c1',saveRevision:checkpoint},token));
    assert.deepEqual(repeat,first);
    if(kind==='drake')drake=first;
+   if(nativeHandoff&&kind==='baphomet'){
+    // Restocking an unfinished expanded-carry fight must not replay the old
+    // allocation, which would silently discard (or recreate) the new stock.
+    if(useCarry)setCarriedSupply(save.characters[0],'blue_potion',99);
+    else save.characters[0].travelPack.windstep=49;
+    checkpoint=(await json(await call(versioned,'PUT',{cardSaveProtocol:2,...carry,expectedCheckpoint:checkpoint,envelope:JSON.parse(encodeSave(save))},token))).checkpoint;
+    const changed=await json(await call(startPath,'POST',{leader:'c1',saveRevision:checkpoint,restart:true},token));
+    assert.notEqual(changed.id,first.id);
+   }
   }
   const aimWin=process.env.RT_SOLO_TEST_ROLL==='win';
   if(nativeHandoff){
@@ -79,8 +101,10 @@ test('release entry is off by default, retains save access on disable, and admit
    populateFieldMvps(save,MAPS[map]);
    save.inventory.zeny=123456;
    save.characters[0].supplyBuffs={haste:{item:'quickstrike',remaining:30}};
-   save.characters[0].travelPack={blue_potion:500,windstep:50,fire_converter:100};
-   checkpoint=(await json(await call(versioned,'PUT',{cardSaveProtocol:2,expectedCheckpoint:checkpoint,envelope:JSON.parse(encodeSave(save))},token))).checkpoint;
+   save.characters[0].travelPack={...(!useCarry?{blue_potion:500}:{}),windstep:50,fire_converter:100};
+   if(useCarry)for(const id of POTION_IDS)setCarriedSupply(save.characters[0],id,100);
+   stageRanks(save);
+   checkpoint=(await json(await call(versioned,'PUT',{cardSaveProtocol:2,...carry,expectedCheckpoint:checkpoint,envelope:JSON.parse(encodeSave(save))},token))).checkpoint;
   }
   // Pick the local test key after we know the randomly generated attempt ID.
   // The release Worker uses the real HMAC implementation; no bypass is shipped.
@@ -93,12 +117,12 @@ test('release entry is off by default, retains save access on disable, and admit
   mf=new Miniflare(opts);
   const prefix='/solo-mvp/v1/drake',apiBase='https://release-test.invalid';
   const nativeFetch=(url,init)=>mf.dispatchFetch(url,init);
-  const readURL=versioned+'?cardSaveProtocol=2&checkpoint=1&travelPackProtocol=1';
+  const readURL=versioned+'?cardSaveProtocol=2&checkpoint=1&travelPackProtocol=1'+(useCarry?'&potionCarryProtocol=1':'')+(useRanks?'&skillRankSaveProtocol=1':'');
   const owner={token};
   const client=createSoloMvpSession({
    getOwner:()=>owner,
    request:(s,kind,action,body)=>cloudSoloMvpAction(apiBase,s.token,kind,action,body,nativeFetch),
-   readSave:s=>cloudGetSave(apiBase,s.token,1,nativeFetch,{cardSaveProtocol:2,checkpoint:true,travelPackProtocol:1})
+   readSave:s=>cloudGetSave(apiBase,s.token,1,nativeFetch,{cardSaveProtocol:2,checkpoint:true,travelPackProtocol:1,...carry})
   });
   const restart=await client.start({kind:'drake',leader:'c1',restart:true,confirmSavedParty:async()=>checkpoint});
   assert.equal(restart.id,drake.id);
@@ -114,6 +138,30 @@ test('release entry is off by default, retains save access on disable, and admit
   }
   assert.equal(fight.result?.clear,true);
   assert.equal(fight.frame.boss.hp,0);
+  if(nativeHandoff){
+   // A second browser changes only a converter on a live-format save
+   // after the native simulation has finished but before settlement.
+   // Settlement must not replace that newer pack with the pinned one.
+   const before=await json(await call(readURL,'GET',undefined,token));
+   const changed=structuredClone(before.envelope);
+   changed.state.characters[0].travelPack.fire_converter=99;
+   changed.savedAt++;
+   const wrote=await json(await call(versioned,'PUT',{cardSaveProtocol:2,...carry,expectedCheckpoint:checkpoint,envelope:changed},token));
+   const blocked=await json(await call(prefix+'/settle','POST',{...pin(fight),saveRevision:wrote.checkpoint},token),409);
+   assert.match(blocked.error,/native party or boss changed/);
+   const kept=await json(await call(readURL,'GET',undefined,token));
+   assert.equal(kept.envelope.state.characters[0].travelPack.fire_converter,99);
+   assert.equal(kept.checkpoint,wrote.checkpoint);
+   const buffChange=structuredClone(before.envelope);
+   buffChange.savedAt=changed.savedAt+1;
+   buffChange.state.characters[0].supplyBuffs.haste.remaining=55;
+   const buffWrite=await json(await call(versioned,'PUT',{cardSaveProtocol:2,...carry,expectedCheckpoint:kept.checkpoint,envelope:buffChange},token));
+   await json(await call(prefix+'/settle','POST',{...pin(fight),saveRevision:buffWrite.checkpoint},token),409);
+   const buffKept=await json(await call(readURL,'GET',undefined,token));
+   assert.equal(buffKept.envelope.state.characters[0].supplyBuffs.haste.remaining,55);
+   const original=structuredClone(before.envelope);original.savedAt=buffChange.savedAt+1;
+   checkpoint=(await json(await call(versioned,'PUT',{cardSaveProtocol:2,...carry,expectedCheckpoint:buffKept.checkpoint,envelope:original},token))).checkpoint;
+  }
   const confirmed=await client.settle();
   const settled=confirmed.receipt;
   assert.equal(settled.won,Number(aimWin));
@@ -133,14 +181,23 @@ test('release entry is off by default, retains save access on disable, and admit
    const haste=saved.envelope.state.characters[0].supplyBuffs?.haste;
    assert.equal(haste?.item,'quickstrike');
    assert.ok(haste.remaining>0&&haste.remaining<30);
+   if(useRanks){
+     assert.equal(saved.envelope.state.characters[1].skills.angelus,2);
+     await json(await call('/save-protocol/v2/slots/1?cardSaveProtocol=2&potionCarryProtocol=1','GET',undefined,token),428);
+   }
+   if(useCarry){
+     assert.equal(saved.catalogProtocol,2);
+     assert.ok(saved.envelope.state.characters[0].supplies.blue_potion>0);
+     await json(await call(versioned+'?cardSaveProtocol=2&checkpoint=1','GET',undefined,token),428);
+   }
    const carried=saved.envelope.state.characters[0].travelPack;
-   assert.ok(carried.blue_potion>0&&carried.blue_potion<=500);
+   if(!useCarry)assert.ok(carried.blue_potion>0&&carried.blue_potion<=500);
    assert.equal(carried.windstep,50);
    assert.equal(carried.fire_converter,100);
    const overstock=structuredClone(saved.envelope);
    overstock.state.inventory.cards.drake=(overstock.state.inventory.cards.drake??0)+1;
    overstock.savedAt++;
-   await json(await call(versioned,'PUT',{cardSaveProtocol:2,expectedCheckpoint:saved.checkpoint,envelope:overstock},token),422);
+   await json(await call(versioned,'PUT',{cardSaveProtocol:2,...carry,expectedCheckpoint:saved.checkpoint,envelope:overstock},token),422);
   }
   if(aimWin)await json(await call('/save-protocol/v1/slots/1?cardSaveProtocol=1','GET',undefined,token),428);
   if(nativeHandoff){
@@ -153,23 +210,25 @@ test('release entry is off by default, retains save access on disable, and admit
     body:JSON.stringify({cardSaveProtocol:2,expectedCheckpoint:saved.checkpoint,envelope:legacy})});
    await json(stale,428);
    const tooMany=structuredClone(saved.envelope);
-   tooMany.state.characters[0].supplies={blue_potion:100};
-   await json(await call(versioned,'PUT',{cardSaveProtocol:2,expectedCheckpoint:saved.checkpoint,envelope:tooMany},token),422);
+   tooMany.state.characters[0].travelPack.blue_potion=501;
+   await json(await call(versioned,'PUT',{cardSaveProtocol:2,...carry,expectedCheckpoint:saved.checkpoint,envelope:tooMany},token),422);
    assert.deepEqual(await json(await call(readURL,'GET',undefined,token)),saved);
   }
   const dbAfter=await mf.getD1Database('DB');
-  assert.equal((await dbAfter.prepare("SELECT count(*) AS n FROM solo_mvp_attempts").first()).n,14);
+  assert.equal((await dbAfter.prepare("SELECT count(*) AS n FROM solo_mvp_attempts").first()).n,nativeHandoff?15:14);
   const settledRow=await dbAfter.prepare("SELECT roster FROM solo_mvp_attempts WHERE kind='drake'").first();
   assert.deepEqual(Object.keys(JSON.parse(settledRow.roster)),['spawn']);
   await mf.dispose();
   delete opts.bindings.SOLO_MVP_ENABLED;
   delete opts.bindings.SOLO_MVP_CLIENT;
+  delete opts.bindings.SKILL_RANK_SAVE_V1;
+  if(useRanks)delete opts.bindings.POTION_CARRY_V1;
   mf=new Miniflare(opts);
   assert.equal((await json(await call('/health'))).soloMvpProtocol,undefined);
   await json(await call(ready,'POST',{leader:'c1'},token),404);
   const rollbackMe=await json(await call('/auth/me?cardSaveProtocol=1','GET',undefined,token));
   assert.equal(rollbackMe.soloMvpProtocol,undefined);
-  assert.equal(rollbackMe.soloMvpSaveProtocol,aimWin?2:undefined);
+  assert.equal(rollbackMe.soloMvpSaveProtocol,aimWin||nativeHandoff?2:undefined);
   assert.deepEqual(await json(await call(readURL,'GET',undefined,token)),saved);
  }finally{await mf.dispose();rmSync(stage,{recursive:true,force:true});}
 });

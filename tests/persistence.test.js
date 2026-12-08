@@ -205,7 +205,7 @@ test('maximum auto range and in-progress return cast survive saving and loading'
   const loaded=decodeSave(encodeSave(s)).state;
   assert.equal(loaded.characters[0].autoBattle.radius,192);
   assert.equal(loaded.characters[0].cast.kind,'retreat');
-  advance(loaded,1.9); assert.equal(loaded.characters[0].mapId,'meadow');
+  advance(loaded,0.9); assert.equal(loaded.characters[0].mapId,'meadow');
   advance(loaded,0.1); assert.equal(loaded.characters[0].mapId,null);
   const bad=JSON.parse(encodeSave(s)); bad.state.characters[0].order='farm';
   assert.throws(()=>decodeSave(JSON.stringify(bad)),/invalid/);

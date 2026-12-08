@@ -56,10 +56,14 @@ test('Crusader can train and slot Grand Cross along its own Holy path',()=>{
   Object.assign(c,{job:'crusader',jobLevel:30,level:60,skills:{},activeSkills:[],activeSkill:null});
   const guide=playerBuildGuide('crusader',buildsFor('crusader').find(b=>b.id==='crusader-holy'));
   const training=guide.training.map(({id,rank})=>[id,rank]);
-  assert.deepEqual(training.slice(0,3),[['faith',10],['smite',6],['grand_cross',1]]);
+  assert.deepEqual(guide.foundation,{job:'Swordsman',ranks:5});
+  const holyStart=training.findIndex(([id])=>id==='faith');
+  assert.deepEqual(training.slice(holyStart,holyStart+3),[['faith',10],['smite',6],['grand_cross',1]]);
   const action=(type,skillId)=>command(s,{type,ids:[c.id],skillId});
+  assert.match(action('skill-learn','grand_cross'),/5 trained Swordsman ranks/);
+  for(const [id,rank] of training.slice(0,holyStart))for(let i=0;i<rank;i++)assert.equal(action('skill-learn',id),null,id);
   assert.match(action('skill-learn','grand_cross'),/Faith 10.*Smite 6/);
-  for(const [id,rank] of training)for(let i=0;i<rank;i++)assert.equal(action('skill-learn',id),null,id);
+  for(const [id,rank] of training.slice(holyStart))for(let i=0;i<rank;i++)assert.equal(action('skill-learn',id),null,id);
   assert.equal(action('skill-active','grand_cross'),null);
   assert.equal(c.activeSkill,'grand_cross');
 });

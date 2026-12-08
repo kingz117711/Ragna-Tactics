@@ -2,8 +2,8 @@ import {fileURLToPath} from 'node:url';
 import {mkdtempSync,mkdirSync,readdirSync,readFileSync,writeFileSync,copyFileSync,rmSync,statSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
-const root=new URL('../../',import.meta.url);
-export function stageSoloWorker(){
+const defaultRoot=new URL('../../',import.meta.url);
+export function stageSoloWorker(root=defaultRoot){
  const stage=mkdtempSync(join(tmpdir(),'rt-solo-release-'));
  const cloud=new URL('cloudflare/',root);
  try{

@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {MAPS,STEP} from '../src/data.js';
 import {createGame,command,stats,tick} from '../src/sim.js';
+import {WORLD_DAMAGE_GROWTH_ENABLED} from '../src/combat-vitality-rollout.js';
 
 function fight(mapId,{build='sura-asura',manual=false}={}){
   const s=createGame(712),c=s.characters[0];
@@ -21,15 +22,28 @@ function fight(mapId,{build='sura-asura',manual=false}={}){
   else tick(s,STEP,{idleMaps:new Set(Object.keys(MAPS).filter(id=>id!==mapId))});
   return {c,s};
 }
-test('Sura auto holds offensive filler for MVP Asura; normal field and manual casts are unchanged',()=>{
+test('Sura auto holds offensive filler for MVP Asura; unified combat also holds it in the field; manual casts remain available',()=>{
   const {c,s}=fight('thanatos-tower');
   assert.equal(c.skillTimers.sr_knuckle_arrow,undefined);
   assert.ok(c.sp>=stats(c).sp*.28);
   const normal=fight('meadow');
-  assert.ok(normal.c.skillTimers.sr_knuckle_arrow>0);
+  assert.equal(normal.c.skillTimers.sr_knuckle_arrow>0,!WORLD_DAMAGE_GROWTH_ENABLED);
   const chosen=fight('thanatos-tower',{manual:true});
   assert.ok(chosen.c.skillTimers.sr_knuckle_arrow>0);
   const idleMaps=new Set(Object.keys(MAPS).filter(id=>id!=='thanatos-tower'));
   for(let n=0;n<12;n++)tick(s,STEP,{idleMaps});
   assert.ok(s.effects.some(e=>e.castName?.label==='Asura Strike'));
+});
+
+test('Sura retains the same Asura damage and SP reserve with the inherited Monk preset',()=>{
+ const primary=fight('thanatos-tower'),inherited=fight('thanatos-tower',{build:'monk-asura'});
+ for(const {c,s} of [primary,inherited]){
+  assert.equal(c.skillTimers.sr_knuckle_arrow,undefined);
+  const idleMaps=new Set(Object.keys(MAPS).filter(id=>id!=='thanatos-tower'));
+  for(let n=0;n<12;n++)tick(s,STEP,{idleMaps});
+  assert.ok(s.effects.some(e=>e.castName?.label==='Asura Strike'));
+ }
+ const losses=({s})=>s.effects.filter(e=>e.kind==='skill-hit').map(e=>e.text);
+ assert.deepEqual(losses(primary),losses(inherited));
+ assert.ok(losses(primary).length);
 });

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {CARDS,gearKey,GEAR_ITEMS} from '../src/data.js';
+import {CARDS,gearKey,GEAR_ITEMS,refineCost} from '../src/data.js';
 import {activeCardCombos,command,createGame,stats} from '../src/sim.js';
 import {cardSignatureBonuses} from '../src/card-tuning.js';
 import {ordinaryCardProfile,normalAttackFactor,normalIncomingFactor} from '../src/ordinary-card-effects.js';
@@ -80,16 +80,21 @@ test('legacy insignia exchange retains socket rank through stored equipment and 
   assert.equal(looseCardCount(state.inventory,'pupa',1),1);
 });
 
-test('refinement failure restores the same rank, never an ordinary replacement', () => {
-  const s = createGame(), c = s.characters[0], item=copy('knife',['pupa','pupa'],[3,0]);
+test('refinement failure preserves both ranked sockets without duplicating loose cards', () => {
+  const item=copy('knife',['pupa','pupa'],[3,0]);
   item.refine=7;
-  assert.ok(GEAR_ITEMS.knife.refineable);
-  c.gear.weapon=item;
-  s.inventory.zeny=100000;
-  for (const id of ['phracon','emveretarcon','elunium','oridecon','bradium','carnium']) s.inventory.items[id]=100;
-  for (let i=0;i<20 && c.gear.weapon;i++) assert.equal(command(s,{type:'refine-gear',ids:[c.id],uid:item.uid}),null);
-  assert.equal(c.gear.weapon,undefined);
-  assert.deepEqual(looseCardStacks(s.inventory,'pupa'),[{stars:0,count:1},{stars:3,count:1}]);
+  const {material,amount,zeny}=refineCost(GEAR_ITEMS.knife,item.refine);
+  const failed=[2021,1892].map(seed=>{
+    const s=createGame(seed),c=s.characters[0];
+    c.gear.weapon=structuredClone(item);
+    s.inventory.zeny=zeny;s.inventory.items[material]=amount;s.seed=seed;
+    assert.equal(command(s,{type:'refine-gear',ids:[c.id],uid:item.uid}),null);
+    return s;
+  }).find(s=>s.characters[0].gear.weapon?.refine===6);
+  assert.ok(failed,'one fixture must actually fail and drop a refine rank');
+  const saved=decodeSave(encodeSave(failed)).state;
+  assert.deepEqual(saved.characters[0].gear.weapon,{...item,refine:6});
+  assert.deepEqual(looseCardStacks(saved.inventory,'pupa'),[]);
 });
 
 test('normal numeric magnitudes scale per copy, unique boss effects use their strongest rank, and hard caps stay put',()=>{

@@ -33,3 +33,5 @@
 .orders-potion-priority { display:grid; gap:4px; margin-top:8px; }
 .orders-potion-priority select { width:100%; min-width:0; }
 .orders-potion-priority small { color:var(--muted); }
+
+.orders-restock-shortcut { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.35rem .6rem; margin:.35rem 0 .65rem; }

@@ -148,11 +148,11 @@ export const BUILD_FAMILIES = {
     { id: 'taekwon-kick', name: 'Stance Kicker', style: 'frontline', skills: ['Running', 'Tornado Kick', 'Heel Drop', 'Roundhouse Kick', 'Counter Kick'], rotation: 'stance-combo', resource: 'stance' },
   ],
   superNovice: [
-    { id: 'supernovice-mix', name: 'Expanded Novice', style: 'hybrid', skills: ['Fire Bolt', 'Heal', 'Increase AGI', 'Double Strafe', 'Envenom', 'Sight'], rotation: 'mixed-toolkit', resource: 'sp' },
+    { id: 'supernovice-mix', name: 'Super Novice Elementalist', style: 'ranged', skills: ['Bolt of Choice', 'Cold Bolt', 'Novice Aid'], rotation: 'elemental-chain', resource: 'sp' },
   ],
   starGladiator: [
     { id: 'star-emperor-kicks', name: 'Stellar Kickboxer', style: 'frontline', skills: ['Tornado Kick', 'Roundhouse Kick', 'Solar Burst', 'Stellar Heat'], rotation: 'stance-combo', resource: 'stance' },
-    { id: 'star-emperor-map', name: 'Celestial Mapper', style: 'control', skills: ['Solar, Lunar, and Stellar Maps', 'Star Burst', 'Universe Stance'], rotation: 'elemental-aoe', resource: 'celestial-marks' },
+    { id: 'star-emperor-map', name: 'Lunar Control', style: 'control', skills: ['Lunar Stance', 'Full Moon Kick', 'New Moon Kick'], rotation: 'stance-combo', resource: 'stance' },
   ],
   soulLinker: [
     { id: 'soul-linker-support', name: 'Soul Support', style: 'support', skills: ['Kaahi', 'Kaupe', 'Kaite', 'Soul Link'], rotation: 'heal-buff-cleanse', resource: 'soul-energy' },
@@ -170,6 +170,7 @@ export const STATUS_EFFECTS = {
   freeze: { label: 'Frozen', family: 'hard-control', refresh: 'longest', control: true },
   stone: { label: 'Stone Curse', family: 'hard-control', refresh: 'longest', control: true },
   gloomyDay: { label: 'Gloomy Day', family: 'cast-speed-down', refresh: 'strongest', control: false },
+  oratio: { label:'Oratio', family:'holy-vulnerability', refresh:'strongest' },
   silence: { label: 'Silence', family: 'skill-lock', refresh: 'longest', control: true },
   blind: { label: 'Blind', family: 'accuracy-down', refresh: 'longest', control: true },
   slow: { label: 'Quagmire', family: 'speed-down', refresh: 'longest', control: true },

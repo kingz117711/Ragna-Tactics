@@ -114,17 +114,19 @@ test('rolls the same ordinary treasure at capacity except equipment, and reports
   }
   assert.ok(found,'fixture found a real equipment drop');
 });
-test('refactored live save encoder is byte-identical to old envelope packing',()=>{
-  const s=createGame(22),stamp=12345;
-  const old=JSON.stringify({format:'ragna-tactics',version:VERSION,savedAt:stamp,state:{...s,
-    maps:Object.fromEntries(Object.entries(s.maps).map(([id,field])=>[id,{...field,monsters:field.monsters.map(mob=>{
-      if(mob.areaMob!==true)return mob;
-      const defs=areaMobDefaults(mob.mapId,mob.huntPackSlot,mob.id);
-      if(!defs)return mob;
-      const delta=Object.fromEntries(Object.entries(mob).filter(([k,v])=>v!==defs[k]&&(typeof v!=='object'||JSON.stringify(v)!==JSON.stringify(defs[k]))));
-      const item=[Number(mob.id.slice(1)),mob.huntPackSlot];
-      return Object.keys(delta).length?[...item,delta]:item;
-    })}])),
-    effects:[]}});
-  assert.equal(encodeSave(s,stamp),old);
+test('the current compact wire envelope preserves native monsters and re-encodes canonically',()=>{
+  const s=createGame(22),stamp=12345,raw=encodeSave(s,stamp),wire=JSON.parse(raw);
+  assert.equal(wire.format,'ragna-tactics');
+  assert.equal(wire.version,VERSION);
+  assert.equal(wire.savedAt,stamp);
+  assert.deepEqual(wire.state.effects,[]);
+  const original=s.maps.meadow.monsters;
+  const slot=original.findIndex(m=>m.areaMob===true);
+  assert.ok(slot>=0,'the fixture exercises a packed area mob');
+  const packed=wire.state.maps.meadow.monsters[slot];
+  assert.ok(Array.isArray(packed));
+  assert.deepEqual(packed.slice(0,2),[Number(original[slot].id.slice(1)),original[slot].huntPackSlot]);
+  const restored=decodeSave(raw,stamp).state;
+  assert.deepEqual(restored.maps.meadow.monsters.map(m=>[m.id,m.kind,m.hp]),original.map(m=>[m.id,m.kind,m.hp]));
+  assert.equal(encodeSave(restored,stamp),raw);
 });

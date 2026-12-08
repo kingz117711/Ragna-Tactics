@@ -1,7 +1,8 @@
+import {stageBuildRoute} from './class-stage-routes.js';
 // Player-facing recommendations for the real trainable kit. Skill names,
 // prerequisite ranks, and unlocks come from the gameplay catalog every time.
 import {classBuilds,SKILLS,canLearnSkill,isActiveSkill,isBuffSkill,skillUnlockLevel,skillCatalog,learnedRank,ACTIVE_SLOTS,BUFF_SLOTS} from './data.js';
-import { PROGRESSION_WEAPONS, PROGRESSION_WEAPON_PRESET_FAMILIES } from './progression-weapons.js';
+import { PROGRESSION_WEAPONS, progressionWeaponFamilyFor } from './progression-weapons.js';
 import { PROGRESSION_SETS } from './progression-sets.js';
 import { katarHandlingPercent } from './katar-handling.js';
 import {firstJobTraining,firstJobTrainingGate} from './skill-training.js';
@@ -94,18 +95,18 @@ function recommendOrder(job,ids){
     meetFirstJobGate(id);
     visiting.delete(id);order.set(id,Math.min(rank,def.maxRank));
   };
-  for(const id of ids)add(id,1);
+  for(const entry of ids){const [id,rank]=Array.isArray(entry)?entry:[entry,1];add(id,rank);}
   return {foundation,training:[...order].map(([id,rank])=>({id,rank,name:SKILLS[id].name,unlock:skillUnlockLevel(id,rank)}))};
 }
 function gearProgression(build) {
-  const family=PROGRESSION_WEAPON_PRESET_FAMILIES[build.id];
+  const family=progressionWeaponFamilyFor(build);
   if(!family) return null;
   const weapon=PROGRESSION_WEAPONS[`progression_${family}_140`];
-  const role=build.style==='support'?'support':build.style==='tank'?'guard'
+  const role=build.gearRole==='Magic'?'arcane':build.gearRole==='Support'||!build.gearRole&&build.style==='support'?'support':build.gearRole==='Tank'||!build.gearRole&&build.style==='tank'?'guard'
     :family==='hybridmace'?'strike':(weapon?.matk||0)>(weapon?.atk||0)?'arcane':weapon?.range>=4?'ranged':'strike';
   const set=PROGRESSION_SETS.find(v=>v.id===`progression_140_${role}`);
   const katarAlternative=['gc-sustain','gc-wound'].includes(build.id) && PROGRESSION_WEAPONS.progression_katar_140?.name;
-  const equipment=[weapon?.name || 'Unarmed',katarAlternative].filter(Boolean).join(' or ');
+  const equipment=[weapon?.name||'Unarmed',katarAlternative].filter(Boolean).join(' or ');
   let note='';
   if(['gc-sustain','gc-ripper','gc-wound'].includes(build.id)){
     const pair=PROGRESSION_SETS.find(v=>v.id==='progression_140_keenstrike');
@@ -120,11 +121,15 @@ function buildPlan(job,build) {
   // through this job's actual catalog, not an unscoped global name match.
   const catalog=skillCatalog(job);
   const resolve=value=>SKILLS[value]?value:catalog.find(([,def])=>def.name===value)?.[0];
-  const core=[...new Set((build.skills?.length?build.skills:runtime?.skillIds||[])
+  const stage=stageBuildRoute(job,build.id);
+  const core=[...new Set((stage?stage.goals.map(([id])=>id):build.skills?.length?build.skills:runtime?.skillIds||[])
     .map(resolve).filter(id=>id&&canLearnSkill(job,id)))];
   const setup=(runtime?.setup||[]).filter(id=>SKILLS[id]&&canLearnSkill(job,id));
-  return {runtime,core,setup,active:core.filter(id=>isActiveSkill(id)&&!isBuffSkill(id)),
-    buffSkills:[...new Set([...setup,...core.filter(isBuffSkill)])]};
+  const rotationPriority=[...new Set([...(stage?.rotationSkills??[]),...(stage?.exactRotation?[]:core)])];
+  const reserve=stage?.exactRotation?core.filter(id=>!rotationPriority.includes(id)&&isActiveSkill(id)):[];
+  const manualOnly=rotationPriority.filter(id=>['deep_sleep_lullaby','sc_dimensional_door','gx_poison_smoke','so_warmer','so_vacuum','gen_illusion_doping','ranger_warg_dash','ranger_detonator','rg_piety','ab_oratio','performer_encore'].includes(id));
+  return {runtime,stage,core,setup,manualOnly,reserve,active:rotationPriority.filter(id=>isActiveSkill(id)&&!isBuffSkill(id)&&!manualOnly.includes(id)),
+    buffSkills:[...new Set([...setup,...rotationPriority.filter(isBuffSkill)])]};
 }
 export function learnedBuildPreset(c,build) {
   const {active,buffSkills}=buildPlan(c.job,build);
@@ -132,19 +137,20 @@ export function learnedBuildPreset(c,build) {
   return {active:active.filter(learned).slice(0,ACTIVE_SLOTS),buffs:buffSkills.filter(learned).slice(0,BUFF_SLOTS)};
 }
 export function playerBuildGuide(job,build) {
-  const {runtime,core,setup,active,buffSkills}=buildPlan(job,build);
+  const {runtime,stage,core,setup,active,buffSkills,manualOnly,reserve}=buildPlan(job,build);
   if(!core.length)return null;
   const [gear,stats,approach]=advice[build.id]||[];
   const weapons=[...new Set(core.flatMap(id=>SKILLS[id].renewal?.weapon||SKILLS[id].weapons||[]))];
   const titles=ids=>ids.map(id=>SKILLS[id].name);
   return {
-    gear:gear||(weapons.length?weapons.join(' / '):'Any compatible weapon that suits this job.'),
+    gear:stage?.gear||gear||(weapons.length?weapons.join(' / '):'Any compatible weapon that suits this job.'),
     gearProgression:gearProgression(runtime||build),
-    stats:stats||build.lean||null,approach:approach||build.blurb||null,
+    stats:stage?.stats||stats||build.lean||null,trainingPriorities:stage?.fullBudget===true,approach:stage?.approach||approach||build.blurb||null,
     rotation:titles(active.slice(0,ACTIVE_SLOTS)),
     buffs:titles(buffSkills.slice(0,BUFF_SLOTS)),
-    alternate:titles([...active.slice(ACTIVE_SLOTS),...buffSkills.slice(BUFF_SLOTS)]),
+    manual:titles(manualOnly),
+    alternate:titles([...active.slice(ACTIVE_SLOTS),...buffSkills.slice(BUFF_SLOTS),...reserve]),
     passives:titles(core.filter(id=>!isActiveSkill(id))),
-    ...recommendOrder(job,[...setup,...core])
+    ...recommendOrder(job,[...setup,...(stage?.goals??core)])
   };
 }

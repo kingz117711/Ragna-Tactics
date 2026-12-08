@@ -1,3 +1,4 @@
+import {validExpandedSkillShape} from './skill-rank-save-protocol.js';
 import {mvpTierProfile} from './field-mvp-tier-tuning.js';
 import {isThanatosPilot,vitalityScale,JOB_VITALITY_ENABLED} from './combat-vitality-rollout.js';
 import {importRetiredJob} from './retired-job-save.js';
@@ -339,9 +340,6 @@ export function validateState(s, migration = null) {
     if(c.supplies!==undefined) {
       valid(c.supplies&&typeof c.supplies==='object'&&!Array.isArray(c.supplies));
       for(const [item,count] of Object.entries(c.supplies))valid(item!=='red_potion'&&POTION_IDS.includes(item)&&Number.isSafeInteger(count)&&finite(count,1,CARRY_LIMIT));
-      // Keep existing Red counts even if an older client stored them separately.
-      // Packing enforces the combined limit; validation must not discard owned stock.
-      valid(Object.values(c.supplies).reduce((sum,count)=>sum+count,0)<=CARRY_LIMIT);
     }
     if(c.travelPack!==undefined){
       valid(validTravelPack(c));
@@ -843,6 +841,7 @@ export function decodeSave(raw, now = Date.now(), { fieldMvpGate } = {}) {
   valid(typeof raw === 'string' && raw.length <= MAX_SAVE_CHARACTERS);
   const envelope = JSON.parse(raw);
   valid(envelope.format === 'ragna-tactics' && envelope.version === VERSION && finite(envelope.savedAt, 0, 1e15));
+  valid(validExpandedSkillShape(envelope.state,{footwearOnly:true}));
   if(envelope.state?.maps&&typeof envelope.state.maps==='object'){
     for(const [id,field] of Object.entries(envelope.state.maps)){
       if(Object.hasOwn(MAPS,id)&&Array.isArray(field?.monsters))field.monsters=field.monsters.map(m=>unpackAreaMob(m,id,envelope.state.nativeSectionSaveVersion,envelope.state.regularCombatRevision,envelope.state.combatNumberRevision));

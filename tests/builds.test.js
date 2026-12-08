@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { command, stats, tick, createGame } from '../src/sim.js';
-import { classBuilds } from '../src/data.js';
+import { classBuilds, MONSTERS } from '../src/data.js';
 import { encodeSave, decodeSave } from '../src/persistence.js';
 
 function preparedCharacter(state, job) {
@@ -147,9 +147,12 @@ test('critical feedback uses the landed damage and never labels a miss as a crit
     const state = createGame(seed);
     const c = preparedCharacter(state, 'novice');
     const [target] = state.maps.meadow.monsters;
-    Object.assign(c, { mapId: 'meadow', order: 'focus', x: 0, y: 0, targetId: target.id, attributes: { luk: 99 }, sp: 0 });
+    const highFlee=seed%2===0;
+    Object.assign(c, { mapId: 'meadow', order: 'focus', x: 0, y: 0, targetId: target.id, attributes: highFlee?{}:{luk:99}, sp: 0 });
     Object.assign(target, { x: 1.5, y: 0, hp: 1000, timer: 5 });
-    tick(state);
+    const old=MONSTERS[target.kind];
+    if(highFlee)MONSTERS[target.kind]={...old,speed:100};
+    try{tick(state);}finally{MONSTERS[target.kind]=old;}
     const effect = state.effects.find(e => e.kind === 'critical' || e.text === 'Miss');
     if (effect?.kind === 'critical') {
       outcomes.add('critical');

@@ -129,3 +129,35 @@ test('No Limits increases bow damage for its own caster only, with a DEF tradeof
   assert.ok(run('aimed_bolt',true)>run('aimed_bolt',false));
   assert.equal(run('warg_strike',true),run('warg_strike',false));
 });
+
+test('Detonator uses one owned armed Cluster Bomb without altering the blast or foreign traps',()=>{
+ const {s,c,other,m,m2,cast,wait}=arrange({trap_research:3,cluster_bomb:5,ranger_detonator:7});
+ const here={x:c.x+2,y:c.y};
+ assert.equal(cast('cluster_bomb',{point:here}),null);
+ c.cooldown=0;
+ assert.notEqual(cast('ranger_detonator',{point:here}),null);
+ wait(.9);
+ const trap=rangerTraps(s)[0];
+ Object.assign(m,{x:trap.x+2,home:{x:trap.x+2,y:trap.y}});
+ Object.assign(m2,{x:trap.x+2.3,home:{x:trap.x+2.3,y:trap.y}});
+ trap.owner=other.id;
+ assert.notEqual(cast('ranger_detonator',{point:here}),null);
+ assert.equal(rangerTraps(s)[0],trap);
+ trap.owner=c.id;
+ s.seed=82;
+ assert.equal(cast('ranger_detonator',{point:here}),null);
+ assert.equal(rangerTraps(s).length,0);
+ assert.ok(m.hp<8000&&m2.hp<8000);
+});
+
+test('Warg Dash requires a living summoned Warg and moves only its Ranger',()=>{
+ const {c,other,m,cast,wait}=arrange({warg_mastery:1,warg_strike:5,ranger_warg_dash:7},{ally:true});
+ const at={x:c.x+3,y:c.y};
+ assert.match(cast('ranger_warg_dash',{point:at}),/Summon/);
+ assert.equal(cast('warg_mastery'),null);wait(1);
+ const otherBefore=[other.x,other.y],hp=m.hp;
+ assert.equal(cast('ranger_warg_dash',{point:at}),null);
+ assert.deepEqual([c.x,c.y],[at.x,at.y]);
+ assert.deepEqual([other.x,other.y],otherBefore);
+ assert.equal(m.hp,hp);
+});

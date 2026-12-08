@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   validateUsername, validatePassword, validateEmail, profileIdFor, hashPassword, verifyPassword,
-  cloudRegister, cloudGetSave, cloudPutSave,
+  cloudRegister, cloudGetSave, cloudPutSave, cloudMe, cloudDeleteSave,
   getSession, setSession, getBrowserSession, setBrowserSession, clearBrowserSession, SESSION_KEY,
   clearSession, testSession, getApiBase, shouldSkipLogin,
 } from '../src/auth.js';
@@ -219,4 +219,26 @@ test('cloud saves negotiate gzip and only fall back after an explicit pre-write 
   result = 503;
   await assert.rejects(cloudPutSave('/api', 'token', 1, envelope, fetchSave, opts), { status: 503 });
   assert.equal(seen.length, 1);
+});
+
+test('save requests retain the travel-pack capability when requesting the rank-aware route',async()=>{
+ const requests=[];
+ const fetchSave=async(url,init)=>{
+   requests.push({url:new URL(url,'https://example.invalid'),method:init.method,body:init.body?JSON.parse(init.body):null});
+   return new Response('{}',{headers:{'Content-Type':'application/json'}});
+ };
+ const opts={cardSaveProtocol:2,travelPackProtocol:1,potionCarryProtocol:1,skillRankSaveProtocol:1,expectedCheckpoint:4};
+ await cloudMe('/api','token',fetchSave,opts);
+ await cloudGetSave('/api','token',1,fetchSave,{...opts,checkpoint:true});
+ await cloudPutSave('/api','token',1,{version:1,state:{}},fetchSave,opts);
+ await cloudDeleteSave('/api','token',1,fetchSave,opts);
+ for(const request of requests.slice(0,2)){
+   for(const key of ['travelPackProtocol','potionCarryProtocol','skillRankSaveProtocol'])
+     assert.equal(request.url.searchParams.get(key),'1');
+ }
+ for(const request of requests.slice(1))assert.match(request.url.pathname,/\/save-protocol\/v3\/slots\/1$/);
+ for(const request of requests.slice(2)){
+   for(const key of ['travelPackProtocol','potionCarryProtocol','skillRankSaveProtocol'])assert.equal(request.body[key],1);
+   assert.equal(request.body.expectedCheckpoint,4);
+ }
 });

@@ -1,3 +1,4 @@
+import {stageBuildRoute} from './class-stage-routes.js';
 import {JOBS,SKILLS,canLearnSkill,jobChoices,skillCatalog,skillUnlockLevel} from './data.js';
 
 const normalized=name=>String(name).normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g,'');
@@ -62,12 +63,13 @@ function resolvePreset(job,preset){
   }
   for(const id of preset.skillIds??[])if(canLearnSkill(job,id))candidates.push(id);
   const setup=[...new Set(preset.setup??[])].filter(id=>canLearnSkill(job,id));
-  const mapped=(authoredCores[preset.id]??[]).filter(([id])=>canLearnSkill(job,id));
+  const stage=stageBuildRoute(job,preset.id);
+  const mapped=(stage?.goals??authoredCores[preset.id]??[]).filter(([id])=>canLearnSkill(job,id));
   const eligible=[...new Set([...candidates,...mapped.map(([id])=>id)])];
   if(!setup.length&&!eligible.length)return {setup,eligible,goals:[],optional:[],unavailable};
   const defaultCore=eligible.slice(0,3).map((id,i)=>[id,i===0?5:3]);
   const core=new Map([...setup.map(id=>[id,1]),...(mapped.length?mapped:defaultCore)]);
-  const goals=[...core].map(([id,rank])=>({id,rank:cap(job,id,rank),core:true,setup:setup.includes(id)})).filter(x=>x.rank>0);
+  const goals=[...core].map(([id,rank])=>({id,rank:cap(job,id,rank),core:true,setup:setup.includes(id),priority:stage?.prioritySkills?.includes(id)===true})).filter(x=>x.rank>0);
   const optional=eligible.filter(id=>!core.has(id)).map(id=>({id,name:SKILLS[id].name}));
-  return {setup,eligible,goals,optional,unavailable};
+  return {setup,eligible,goals,optional,unavailable,fullBudget:stage?.fullBudget===true,ancestralFallback:stage?.ancestralFallback===true};
 }

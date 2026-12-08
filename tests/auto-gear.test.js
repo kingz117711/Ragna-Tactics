@@ -77,7 +77,7 @@ test('a completed set is never broken by higher item level',()=>{
  assert.equal(plan.changes.length,0);
  assert.equal(plan.locked.filter(row=>row.reason==='Keeps active set').length,3);
 });
-test('stale changes, forged keys, and field/down requests are all rejected atomically',()=>{
+test('stale changes, forged keys and downed requests are rejected; deployed living adventurers can gear up',()=>{
  const {s,c}=setup();
  add(s,item('g20','knife',{refine:9}),item('g21','clip'));
  const key=autoGearPlan(s,c).key;
@@ -87,9 +87,11 @@ test('stale changes, forged keys, and field/down requests are all rejected atomi
  assert.match(apply(s,c,'forged'),/review them again/i);
  assert.equal(JSON.stringify(s),snapshot);
  const current=autoGearPlan(s,c).key;c.mapId='meadow';
- assert.match(apply(s,c,current),/return to camp/i);
- c.mapId=null;c.status='down';c.hp=0;
+ assert.equal(apply(s,c,current),null);
+ c.status='down';c.hp=0;
+ const downSnapshot=JSON.stringify(s);
  assert.match(apply(s,c,current),/revive/i);
+ assert.equal(JSON.stringify(s),downSnapshot);
 });
 test('3,000-item save stays reversible and a second confirmation cannot repeat the old swaps',()=>{
  const {s,c}=setup();
@@ -118,4 +120,24 @@ test('the same priest chooses different weapons for support, exorcist, and melee
  c.buildId='priest-mace-battle';
  const melee=autoGearPlan(s,c);
  assert.equal(choice(melee,'weapon').after.uid,'g3');
+});
+
+
+test('Paladin Holy Vanguard recommends a MATK sword over the inherited spear preference',()=>{
+ const {s,c}=setup('paladin','crusader-spear',99);
+ add(s,item('g301','paradise_crusader_sword_500033'),item('g302','gungnir_1413'));
+ assert.equal(choice(autoGearPlan(s,c),'weapon')?.after.itemId,'paradise_crusader_sword_500033');
+});
+
+test('auto gear resolves the current job’s weapon preference, including one-handed spears',()=>{
+ for(const [job,build,id,wrong] of [
+  ['royalGuard','rg-lancer','progression_spear_140','progression_sword_140'],
+  ['knight','knight-dragon','progression_greatsword_140','progression_spear_140'],
+  ['bard','bard-arrows','progression_lute_140','progression_bow_140'],
+  ['rogue','rogue-copy','progression_dagger_140','progression_bow_140'],
+ ]){
+  const {s,c}=setup(job,build,150);
+  add(s,item('preferred',id),item('wrong',wrong,{refine:20}));
+  assert.equal(choice(autoGearPlan(s,c),'weapon').after.itemId,id,job+': '+build);
+ }
 });

@@ -22,10 +22,13 @@ test('class families expose distinct idle build identities across the requested 
   for (const job of ['sniper', 'ranger', 'sura', 'shadowChaser', 'archBishop']) {
     assert.ok(classBuilds(job).length >= 2, `${job} exposes multiple family builds`);
   }
-  const sniperBuilds = classBuilds('sniper').map(build => build.name);
-  assert.ok(sniperBuilds.some(name => /auto/i.test(name)));
-  assert.ok(sniperBuilds.some(name => /falcon/i.test(name)));
-  assert.ok(sniperBuilds.some(name => /trap/i.test(name)));
+  const sniperBuilds = new Map(classBuilds('sniper').map(build => [build.id,build]));
+  assert.equal(sniperBuilds.get('sniper-auto')?.rotation,'rapid-crit');
+  assert.ok(sniperBuilds.get('sniper-auto')?.skills.includes('Target Mark'));
+  assert.equal(sniperBuilds.get('sniper-falcon')?.rotation,'falcon-proc');
+  assert.ok(sniperBuilds.get('sniper-falcon')?.skills.includes('Falcon Assault'));
+  assert.equal(sniperBuilds.get('sniper-traps')?.rotation,'trap-zone');
+  assert.ok(sniperBuilds.get('sniper-traps')?.skills.includes('Ankle Snare'));
   assert.ok(classBuilds('sura').some(build => build.style === 'tank'));
   assert.ok(classBuilds('shadowChaser').some(build => build.rotation === 'debuff-control'));
 });

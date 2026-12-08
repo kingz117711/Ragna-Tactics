@@ -2,10 +2,11 @@
 // It never changes combat values, actor position, elapsed time or victory.
 import {fieldMvpZoneContains,fieldMvpZones} from '../../src/field-mvp.js';
 import {onFloor,clearFloorLine} from '../../src/dungeon-navigation.js';
-export function endgameDriver(mapId){
+export function endgameDriver(mapId,{retrySeals=false}={}){
  const moved=new Set();let warned=false,taunted=false,assigned=false,attempted=false;
+ let sealOrderAt=-Infinity,sealProgressAt=-Infinity,lastOccupied=0;
  return function plan(snapshot){
-  const {s,bossId}=snapshot,field=s.maps[mapId],telegraph=field.telegraph,crew=s.characters;
+  const {s,bossId,seconds=0}=snapshot,field=s.maps[mapId],telegraph=field.telegraph,crew=s.characters;
   const out=[];
   const focus=(id)=>({type:'focus',ids:[id],individual:true});
   const active=c=>c.hp>0&&c.mapId===mapId&&c.order!=='retreat';
@@ -38,8 +39,18 @@ export function endgameDriver(mapId){
     if(point){out.push({type:'move',ids:[actor.id],individual:true,point});moved.add(actor.id);}
    }
   }
-  if(snapshot.runtime?.seals?.phase==='shielded'&&!assigned&&!moved.size&&alive.length>=4){
-   out.push({type:'thanatos-assign-seals',ids:[alive[0].id]});assigned=true;
+  const seals=snapshot.runtime?.seals;
+  if(seals?.phase==='shielded'){
+   if(seals.occupied>lastOccupied)sealProgressAt=seconds;
+   lastOccupied=seals.occupied;
+   // Keep the original assignment trigger. The experiment only adds a
+   // retry when the group has stalled and can safely re-enter the seals.
+   const stalled=retrySeals&&!telegraph&&seals.occupied<seals.required&&
+     seconds-Math.max(sealOrderAt,sealProgressAt)>=10;
+   if((!assigned||stalled)&&!moved.size&&alive.length>=4){
+    out.push({type:'thanatos-assign-seals',ids:[alive[0].id]});
+    assigned=true;sealOrderAt=seconds;
+   }
   }
   return out;
  };

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {createGame, character, command, tick, advance, stats, settleOffline} from '../src/sim.js';
 import {MONSTERS, monsterExpModifier, monsterLevel} from '../src/data.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
+import {fieldBaseExpFactor} from '../src/field-base-exp.js';
 
 function setup(highLevel=70,lowLevel=50,{party=true}={}) {
   const s=createGame(), [high,low]=s.characters;
@@ -32,8 +33,8 @@ test('20-level contributor gap shares 120% pool, while 21 excludes the lower rec
   for(const [level,lowFraction,highFraction] of [[70,.6,.6],[71,0,1]]) {
     const {s,high,low,m}=setup(level); tag(s,high,m);
     finish(s,low,m);
-    assert.ok(Math.abs(low.exp-MONSTERS.poring.exp*lowFraction*monsterExpModifier(monsterLevel(m),low.level))<1e-8);
-    assert.ok(Math.abs(high.exp-MONSTERS.poring.exp*highFraction*monsterExpModifier(monsterLevel(m),high.level))<1e-8);
+    assert.ok(Math.abs(low.exp-MONSTERS.poring.exp*lowFraction*monsterExpModifier(monsterLevel(m),low.level)*fieldBaseExpFactor(low.level))<1e-8);
+    assert.ok(Math.abs(high.exp-MONSTERS.poring.exp*highFraction*monsterExpModifier(monsterLevel(m),high.level)*fieldBaseExpFactor(high.level))<1e-8);
     assert.equal(s.inventory.materials.Jellopy,1);
   }
 });
@@ -124,7 +125,7 @@ test('combat applies monster modifier per recipient to both EXP types, without r
   assert.equal(monsterLevel(m),60);tag(s,high,m);finish(s,low,m);
   const mob=MONSTERS.orcWarrior;
   for(const [c,mult] of [[high,.45],[low,.6]]) {
-    assert.ok(Math.abs(c.exp-mob.exp*mult)<1e-8);
+    assert.ok(Math.abs(c.exp-mob.exp*mult*fieldBaseExpFactor(c.level))<1e-8);
     assert.ok(Math.abs(c.jobExp-mob.jobExp*mult)<1e-8);
   }
   assert.equal(s.inventory.materials[mob.material],1);

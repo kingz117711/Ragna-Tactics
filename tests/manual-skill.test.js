@@ -181,6 +181,25 @@ test('manual spell rejects a target across a floor wall and a blocked tile',()=>
   assert.equal(s.effects.filter(e=>e.kind==='cast').length,0);
 });
 
+test('Dimensional Door cannot cross a blocked floor segment or change the caller’s position',()=>{
+  const id='labyrinth-outer', {s,c,cast,equip}=arrange('shadowChaser',{sc_dimensional_door:10},{mapId:id});
+  assert.equal(equip(0,'sc_dimensional_door'),null);
+  const {deploy,zones}=MAPS[id], points=[];
+  for(const center of [deploy,...zones])for(let x=-6;x<=6;x++)for(let y=-6;y<=6;y++){
+    const p={x:center.x+x,y:center.y+y};if(onFloor(id,p))points.push(p);
+  }
+  let pair;
+  for(const a of points){
+    const b=points.find(v=>Math.hypot(a.x-v.x,a.y-v.y)<6.5&&sameFloorRoom(id,a,v)&&!clearFloorLine(id,a,v));
+    if(b){pair=[a,b];break;}
+  }
+  assert.ok(pair,'a blocked in-range segment exists');
+  Object.assign(c,pair[0]);const sp=c.sp;
+  assert.match(cast('sc_dimensional_door',{point:pair[1]}),/no clear line/);
+  assert.deepEqual({x:c.x,y:c.y},pair[0]);assert.equal(c.sp,sp);
+  assert.equal(s.effects.filter(e=>e.kind==='cast').length,0);
+});
+
 test('manual Resurrection uses the exact selected corpse, not the automatic nearest fallback',()=>{
   const {s,c,ally,cast,equip,land}=arrange('priest',{heal:1,resurrection:1},{party:true});
   s.maps.meadow.monsters=[];

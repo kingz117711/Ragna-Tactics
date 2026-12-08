@@ -107,3 +107,20 @@ export const PROGRESSION_WEAPON_PRESET_FAMILIES = Object.fromEntries(Object.entr
   huuma:'ninja-physical ninja-shuriken kagerou-blade oboro-blade',
   unarmed:'taekwon-kick tk-kicks tk-spin',
 }).flatMap(([family,ids])=>ids.split(' ').map(id=>[id,family])));
+
+// Preset IDs carry forward to later jobs; right-hand weapon requirements can
+// change at promotion. Prefer the current job's authored kind over the old
+// preset-family default so the guide and Auto Gear agree.
+export function progressionWeaponPreference(build){
+  const authored=build?.gearWeaponKind;
+  return authored==='One-Handed Spear'?'Spear':authored??null;
+}
+export function progressionWeaponFamilyFor(build){
+  const base=PROGRESSION_WEAPON_PRESET_FAMILIES[build?.id];
+  const kind=progressionWeaponPreference(build);
+  if(!kind||families[base]?.[1]===kind)return base;
+  const matching=Object.entries(families).filter(([,row])=>row[1]===kind);
+  if(build?.gearRole==='Magic')
+    return matching.find(([,row])=>row[6])?.[0]??matching[0]?.[0]??null;
+  return matching.find(([,row])=>!row[6])?.[0]??matching[0]?.[0]??null;
+}

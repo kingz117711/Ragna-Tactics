@@ -12,7 +12,7 @@ const retained=['id','name','sex','job','level','jobLevel','attributes','skills'
  'autoBuffs','autoBuffEnabled','manualHotbar','buildId','tactic','gear','equipment','refine','card','cardStars',
  'pet','techniques','element','mapId','x','y','hp','sp','status','partyId','potions','supplies','travelPack',
  'potionPriority','tactics','autoBattle','supplyBuffs','skillTimers','cooldown','attackTimer','buffTimer','buffAtk','rangerUnlimit'];
-export function soloRoster(envelope,kind,leaderId) {
+export function soloRoster(envelope,kind,leaderId,{perPotionCarry=false}={}) {
  if(!Object.hasOwn(soloSources,kind)||!/^c[1-5]$/.test(leaderId))throw Error('Unknown solo encounter or leader.');
  const {mapId,field,kind:bossKind}=soloSources[kind];
  // The verifier uses the same catalogue as the versioned save reader.
@@ -27,7 +27,7 @@ export function soloRoster(envelope,kind,leaderId) {
   // Carry credit belongs to the previous class, not current-class training.
   const spent=Object.entries(c.skills).reduce((sum,[id,rank])=>sum+(SKILLS[id]?.job===c.job?rank:0),0);
   if(spent>c.jobLevel)throw Error('The solo loadout exceeds its current-job skill budget.');
-  if(c.travelPack ? Object.keys(SUPPLY_CATALOG).some(id=>carriedSupply(c,id)>supplyCarryLimit(id)) : carriedCount(c)>CARRY_LIMIT)throw Error('The solo loadout carries too many supplies.');
+  if(c.travelPack ? Object.keys(SUPPLY_CATALOG).some(id=>carriedSupply(c,id)>supplyCarryLimit(id)) : (perPotionCarry?c.potions:carriedCount(c))>CARRY_LIMIT)throw Error('The solo loadout carries too many supplies.');
   const panel=stats(c);
   const sanitized=Object.fromEntries(retained.filter(k=>Object.hasOwn(c,k)).map(k=>[k,structuredClone(c[k])]));
   sanitized.hp=Math.min(panel.hp,sanitized.hp);

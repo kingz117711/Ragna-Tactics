@@ -1,3 +1,5 @@
+import {FOOTWEAR_ROLL_ID} from './footwear-walking.js';
+import {stageBuildRoute} from './class-stage-routes.js';
 import {ORDINARY_FIELD_PRESSURE_ENABLED,WORLD_DAMAGE_GROWTH_ENABLED,worldDamageUnitAtLevel} from './combat-vitality-rollout.js';
 import {mvpTierProfile} from './field-mvp-tier-tuning.js';
 import {THANATOS_PILOT_HP,THANATOS_OUTGOING_FACTOR,isThanatosPilot} from './combat-vitality-rollout.js';
@@ -298,10 +300,18 @@ const FAMILY_COMBAT_JOB = { knight:'knight', crusader:'crusader', wizard:'wizard
 export function combatJob(job) { return JOBS[job]?.combat || JOBS[job]?.mastery || FAMILY_COMBAT_JOB[JOBS[job]?.family] || job; }
 const RENEWAL_PLAYABLE_PRESETS=new Set(['rk-blade','rg-lancer','rg-bastion','wl-tetra','wl-frost-pair','sorc-poison','sorc-fist','gc-ripper','gc-wound','sc-dagger-menace','sc-bow','sura-dragon','sura-rush','sura-asura','gc-sustain','mech-mado','mech-axe','genetic-plant','genetic-cannon','genetic-support','reb-desperado','reb-rifle','kagerou-ice','kagerou-blade','oboro-illusion','oboro-blade','ninja-shuriken','ninja-element','gun-pistol','gun-rifle','gun-shotgun','sn-generalist','sn-survivor','tk-kicks','tk-spin','sg-solar','sg-mark','se-burst','se-stellar','sl-link','sl-strike','sr-curse','sr-drain']);
 export function classBuilds(job) {
-  const existing=CLASS_BUILDS[JOBS[job]?.family] || CLASS_BUILDS[job] || [];
+  const family=CLASS_BUILDS[JOBS[job]?.family] || CLASS_BUILDS[job] || [];
+  const applyStage=build=>{
+    const route=stageBuildRoute(job,build.id);
+    return route?{...build,name:route.name,blurb:route.approach,
+      ...(route.statStyle?{statStyle:route.statStyle}:{}),...(route.gearRole?{gearRole:route.gearRole}:{}),
+      ...(route.gearWeaponKind?{gearWeaponKind:route.gearWeaponKind}:{}),...(route.dualDaggers?{dualDaggers:true}:{}),
+      ...(route.rotationSkills?{resource:'SP',skillIds:route.rotationSkills,skills:route.rotationSkills.map(id=>SKILLS[id].name)}:{})}:build;
+  };
+  const existing=family.map(applyStage);
   const own=SKILL_BUILDS[job]?.filter(b=>RENEWAL_PLAYABLE_PRESETS.has(b.id)||b.rotation==='ro-support')||[];
   if(!own.length)return existing;
-  return [...existing,...own.filter(b=>!existing.some(old=>old.id===b.id)).map(b=>({
+  return [...existing,...own.filter(b=>!existing.some(old=>old.id===b.id)).map(b=>applyStage({
     ...b,resource:'SP',skillIds:b.skills,setup:b.id==='wl-tetra'
       ?['wl_summon_fire_ball','wl_summon_water_ball','wl_summon_lightning_ball','wl_summon_stone']:[],
     skills:b.skills.map(id=>SKILLS[id]?.name||id),
@@ -752,6 +762,7 @@ export function gearIconPath(item) {
   return iconId ? '/assets/equipment-icons/' + iconId + '.png' : null;
 }
 export const GEAR_AFFIXES = {
+  [FOOTWEAR_ROLL_ID]:{name:'Fleet',stat:'walkSpeedPct',min:2,max:14,slots:['footwear'],progressionOnly:true},
   mighty:{name:'Mighty',stat:'atk',min:2,max:8,slots:['weapon']},arcane:{name:'Arcane',stat:'matk',min:3,max:10,slots:['weapon','accessory1','accessory2']},
   sturdy:{name:'Sturdy',stat:'def',min:1,max:5,slots:['armor','shield','head','garment','footwear']},vital:{name:'Vital',stat:'hp',min:12,max:55,slots:['armor','shield','head','garment','footwear','accessory1','accessory2']},
   focused:{name:'Focused',stat:'crit',min:1,max:4,slots:['weapon','head','accessory1','accessory2']},swift:{name:'Swift',stat:'speed',min:1,max:4,slots:['weapon','garment','footwear','accessory1','accessory2']},

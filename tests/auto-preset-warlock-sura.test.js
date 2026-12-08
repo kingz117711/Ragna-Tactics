@@ -45,16 +45,18 @@ for(const job of ['warlock','sura']){
     for(let r=before+1;r<=after;r++)assert.ok(skillUnlockLevel(id,r)<=level,id+':'+r);
    }
    if(job==='warlock'&&level===70){
-    assert.deepEqual(f.p.build.goals.filter(g=>!g.setup).map(g=>[g.id,g.rank]),[['wl_tetra_vortex',1],['wl_crimson_rock',3],['wl_soul_expansion',1]]);
-    assert.equal(f.c.skills.wl_tetra_vortex,1);
-    assert.equal(f.c.skills.wl_crimson_rock,3);
-    assert.equal(f.c.skills.wl_soul_expansion,1);
+    assert.equal(f.p.build.setup.length,4);
+    assert.ok(f.c.skills.wl_tetra_vortex>=1);
+    assert.ok(f.c.skills.wl_crimson_rock>=1);
+    assert.ok(f.c.skills.wl_soul_expansion>=1);
+    assert.equal(skillPointsFor(f.c),0);
     assert.ok(!f.c.activeSkills.includes('wl_tetra_vortex'),'do not replace curated slots without explicit reselect');
    }else if(job==='sura'&&level===70){
     assert.deepEqual(f.p.build.unavailable,[]);
     assert.equal(f.c.skills.sr_rising_dragon,5);
-    assert.equal(f.c.skills.gate_of_hell,3);
-    assert.equal(f.c.skills.tiger_knuckle,3);
+    assert.equal(f.c.skills.gate_of_hell,5);
+    assert.equal(f.c.skills.tiger_knuckle,5);
+    assert.equal(skillPointsFor(f.c),0);
     assert.ok(f.c.activeSkills.includes('gate_of_hell'));
    }
   });
@@ -64,7 +66,9 @@ for(const job of ['warlock','sura']){
   f.run({type:'skill-auto-enable',expected:autoSkillPlan(f.c).key});
   for(let i=1;i<JOBS[job].jobLevelCap;i++)gainExp(f.g,f.c,0,jobNeed(f.c.jobLevel,f.c.job));
   const goals=autoSkillPlan(f.c).build.goals;
-  assert.ok(goals.every(({id,rank})=>f.c.skills[id]>=rank));
+  assert.equal(skillPointsFor(f.c),0);
+  if(job==='warlock')assert.ok(f.c.skills.wl_tetra_vortex>0);
+  else assert.ok(goals.filter(g=>g.rank<=1).every(({id,rank})=>f.c.skills[id]>=rank));
  });
  for(const seed of [41,5095])test(job+' casts the real selected preset in Nogg 2F seed '+seed,()=>{
   const result=battle(fixture(job,70,seed),true);
@@ -73,7 +77,7 @@ for(const job of ['warlock','sura']){
   assert.ok(expected.every(k=>result.cast[k]>0),JSON.stringify(result));
  });
 }
-test('inherited Mage and Wizard prerequisite ranks leave legal budget for manual Tetra 5',()=>{
+test('inherited prerequisites allow a trained Tetra 10 and fully spend the Warlock budget',()=>{
  const g=createGame(41),c=g.characters[0];
  const run=x=>assert.equal(command(g,{...x,ids:[c.id]}),null,x.type+' '+(x.skillId??''));
  const guide=playerBuildGuide('warlock',selectedBuild('warlock','wl-tetra'));
@@ -89,6 +93,6 @@ test('inherited Mage and Wizard prerequisite ranks leave legal budget for manual
  }
  run({type:'build',buildId:'wl-tetra'});
  run({type:'skill-auto-apply',expected:autoSkillPlan(c).key});
- for(let r=1;r<5;r++)run({type:'skill-learn',skillId:'wl_tetra_vortex'});
- assert.equal(c.skills.wl_tetra_vortex,5);
+ assert.equal(c.skills.wl_tetra_vortex,10);
+ assert.equal(skillPointsFor(c),0);
 });

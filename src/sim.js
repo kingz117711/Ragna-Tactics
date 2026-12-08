@@ -1,3 +1,5 @@
+import {FOOTWEAR_ROLL_ID,footwearWalkingBonus,rollFootwearWalking,footwearRollAdmitted} from './footwear-walking.js';
+import {restockQuote} from './restock.js';
 import {equippedFutureMvpEffects,futureMvpCardFitsSlot,futureMvpPhysicalBonus,futureMvpPhysicalDefense,ifritJobBonus,baphometSplashFraction,eremesMoveGuard,ifritPulseChance} from './mvp-card-effects.js';
 import {isReservedMvpReward} from './mvp-reward-catalog.js';
 import {fieldBaseExpFactor} from './field-base-exp.js';
@@ -42,7 +44,7 @@ import {isCuratedSetGear} from './trade-in.js';
 import { baseStatCapForLevel, attributeCapForLevel, aspdCapForLevel } from './advanced-stat-caps.js';
 import {fieldLoadoutError} from './field-loadout.js';
 import {ordinaryGearChance} from './idle-gear-rates.js';
-import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,supplyStock,setSupplyStock,carriedSupply,setCarriedSupply,carriedCount,selectCarriedPotion,validPotionPriority,supplyBuff,tickSupplyBuffs} from './travel-supplies.js';
+import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,supplyStock,setSupplyStock,carriedSupply,setCarriedSupply,carriedCount,potionCarryRoom,selectCarriedPotion,validPotionPriority,supplyBuff,tickSupplyBuffs} from './travel-supplies.js';
 import {trainingError,firstJobTrainingGate,autoSkillPlan,autoSkillEnabled} from './skill-training.js';
 import {canAcquireGear,bagPickupLimitReason,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import { previewAutoGear } from './auto-gear.js';
@@ -59,7 +61,7 @@ import {expandedWeaponReady,expandedWeaponKinds,expandedDamageScale} from './exp
 import { COMBAT_NUMBER_REVISION, PLAYER_DAMAGE_SCALE, baselineMonsterAtk, BASE_TEMPO_REVISION, AFFINITIES } from './data.js';
 import { fieldMvpTelegraphShape, fieldMvpZoneContains, fieldMvpZones, fieldMvpCastName } from './field-mvp.js';
 import {RENEWAL_BATTLE_STATE, TETRA_ELEMENTS, renewalState} from './renewal-advanced-magic.js';
-import {RANGER_ARCHERY_SKILLS,RANGER_TRAP_SKILLS,wargSkill,wargPresent,aimedBoltStrikes,trapTraining,wargTeeth,unlimitFactor,placeRangerTrap,stepRangerTraps,cueWargLunge} from './ranger-skills.js';
+import {RANGER_ARCHERY_SKILLS,RANGER_TRAP_SKILLS,wargSkill,wargPresent,aimedBoltStrikes,trapTraining,wargTeeth,unlimitFactor,placeRangerTrap,rangerTraps,stepRangerTraps,cueWargLunge} from './ranger-skills.js';
 import {setWardrobeHair} from './wardrobe.js';
 import {manualHotbarSlots} from './manual-hotbar.js';
 import {cardForMonster,encounterCardRate,FIELD_CARDS,fieldCardDropRoll} from './field-card-expansion.js';
@@ -99,7 +101,8 @@ export const FIELD_HP_REGEN_CEILING = 0.9;
 export const FIELD_HP_REGEN_PER_SECOND = 0.0015;
 export const POTION_HEAL_FRACTION = 0.18;
 export const BLUE_POTION_PRICE = 100;
-export const RETREAT_CAST_SECONDS = 3;
+export const RETREAT_CAST_SECONDS = 2;
+const SAFETY_RETREAT_CAST_SECONDS = 3;
 const FIELD_MVP_MAP_IDS = Object.keys(FIELD_MVP_BY_MAP);
 // Kept as the early-band price for back-compat with existing tests and saves;
 // the live table is banded per field in src/miniboss-tokens.js.
@@ -164,7 +167,7 @@ const CASTER_BUILDS = new Set(['mage-bolts', 'mage-control', 'wizard-storm', 'wi
 // player can commit with the allocate command. Each raise uses the same cost curve as manual training.
 export function autoAllocationPlan(c, budget = availablePoints(c)) {
   const build = selectedBuild(c.job, c.buildId);
-  const style = build?.style || 'hybrid';
+  const style = build?.statStyle || build?.style || 'hybrid';
   const key = CASTER_BUILDS.has(build?.id) ? 'caster' : STAT_FOCUS[style] ? style : 'hybrid';
   const weights = STAT_FOCUS[key];
   const draft = { ...(c.attributes || {}) }, plan = {};
@@ -298,7 +301,7 @@ export function stats(c, {legacyVitals=false}={}) {
   const effectiveAttribute = id => Math.min(attributeCap, c.attributes?.[id] || 0);
   const [str, vit, agi, int, dex, luk] = ['str','vit','agi','int','dex','luk'].map(effectiveAttribute);
   const bonusStr = gearAttribute('str'), bonusVit = gearAttribute('vit'), bonusAgi = gearAttribute('agi');
-  const bonusInt = gearAttribute('int'), bonusDex = gearAttribute('dex'), bonusLuk = gearAttribute('luk');
+  const bonusInt = gearAttribute('int'), bonusDex = gearAttribute('dex')+(supportTimed(c,'marionette_control')?.dex||0), bonusLuk = gearAttribute('luk');
   const totalStr = Math.max(0,str + bonusStr), totalVit = Math.max(0,vit + bonusVit), totalAgi = Math.max(0,agi + bonusAgi);
   const totalInt = Math.max(0,int + bonusInt), totalDex = Math.max(0,dex + bonusDex), totalLuk = Math.max(0,luk + bonusLuk);
   const roStr = 1 + totalStr, roAgi = 1 + totalAgi, roVit = 1 + totalVit;
@@ -361,11 +364,12 @@ export function stats(c, {legacyVitals=false}={}) {
   const baseCastTime = build?.castTime ?? job.castTime ?? 0;
   const castProgress = Math.max((roDex - 1) / 149, (roDex * 2 + roInt - 3) / 357);
   const castReduction = Math.sqrt(Math.min(1, Math.max(0, castProgress)));
+  const strings=Math.max(supportTimed(c,'magic_strings')?.reduction||0,supportTimed(c,'ninja_sixteenth_night')?.reduction||0);
   const castTime = baseCastTime > 0
-    ? (castProgress >= 1 ? 0 : Math.max(0.05, Math.round(baseCastTime * (1 - castReduction) * Math.max(.5,1+(ob.castPct||0)/100) * 100) / 100))
+    ? (castProgress >= 1 ? 0 : Math.max(0.05, Math.round(baseCastTime * (1 - castReduction) * Math.max(.5,1+(ob.castPct||0)/100) * (1-strings) * 100) / 100))
     : 0;
   const instantCast = baseCastTime > 0 && castTime === 0;
-  const castReductionPct = Math.round(castReduction * 100);
+  const castReductionPct = Math.round((1-(1-castReduction)*(1-strings))*100);
 
   // RO Status ATK + Equip ATK (melee STR-primary, ranged Bow/Gun/Instrument/Whip DEX-primary).
   const statusAtkDelta = isRangedAtk
@@ -376,18 +380,22 @@ export function stats(c, {legacyVitals=false}={}) {
   const astral=RENEWAL_BATTLE_STATE.get(c), astralStance=astral?.mapId===c.mapId?astral.stance:null;
   const solar = astralStance?.name === 'solar' ? 0.035 + 0.015 * astralStance.rank : 0;
   const katarPower = 1 + katarHandlingPercent(weaponEntry,c.gear?.weapon?.refine) / 100;
-  const atk = Math.round((statusAtk + equipAtk) * (1 + (c.buffAtk || 0) + solar) * (1 + setBonus('atkPct') / 100) * katarPower);
+  const atk = Math.round((statusAtk + equipAtk) * (1 + Math.max(c.buffAtk||0,supportTimed(c,'sn_blessing')?.attack||0,supportTimed(c,'so_striking')?.attack||0,supportTimed(c,'maximize_power')?.attack||0) + solar) * (1 + setBonus('atkPct') / 100) * katarPower);
 
   // RO Status MATK + Equip MATK.
   const statusMatkDelta = Math.floor(totalInt * 2 + Math.floor(totalInt / 2) + Math.floor(totalDex / 5) + Math.floor(totalLuk / 3) + Math.floor(roInt / 10) ** 2);
   const statusMatk = job.atk + (c.level - 1) * 2 + statusMatkDelta + passive.matk;
   const equipMatk = (item.matk || 0) + gearMatk + setBonus('matk') + album.matk;
-  const matk = Math.round((statusMatk + equipMatk) * (1 + (setBonus('matkPct')+(ob.matkPct||0)) / 100));
+  const matk = Math.round((statusMatk + equipMatk) * (1+Math.max(supportTimed(c,'moonlight_serenade')?.bonus||0,supportTimed(c,'mystical_amplification')?.bonus||0)) * (1 + (setBonus('matkPct')+(ob.matkPct||0)) / 100));
 
   // RO Soft DEF + Hard DEF & Soft MDEF + Hard MDEF.
   const softDef = job.def + Math.floor((c.level - 1) / 3) + Math.floor(totalVit / 2) + passive.def;
   const hardDef = item.def + (c.refine || 0) + gearDef + setBonus('def') + album.guard - 30*(futureMvp.thanatos||0) + (!ownNormalCard(c.card)?scaledCardEffect(CARDS[c.card]?.def,c.cardStars):0);
-  const def = Math.round((softDef + hardDef) * (1 + setBonus('defPct') / 100) * (unlimitFactor(c)>0?.7:1));
+  const angelusDef=Math.max(supportTimed(c,'angelus')?.defense||0,supportTimed(c,'assumptio')?.defense||0,supportTimed(c,'professor_spirit_ward')?.defense||0);
+  const lunarDef=.03*learnedRank(c,'sg_lunar_comfort')+(astralStance?.name==='lunar'? .025+.012*astralStance.rank:0);
+  const firearmGuard=['Revolver','Rifle','Shotgun','Gatling Gun','Grenade Launcher'].includes(weaponEntry?.kind)?learnedRank(c,'rl_field_guard')*.02:0;
+  const bladeGuard=weaponEntry?.kind==='Two-Handed Sword'?.02*learnedRank(c,'lk_iron_guard'):0;
+  const def = Math.round((softDef*(1+Math.max(angelusDef,supportTimed(c,'echo_song')?.bonus||0)+lunarDef+bladeGuard+firearmGuard) + hardDef) * (1 + setBonus('defPct') / 100) * (unlimitFactor(c)>0?.7:1));
   const softMdef = totalInt + Math.floor(totalVit / 5) + Math.floor(totalDex / 5);
   const hardMdef = gear.reduce((sum,{item}) => sum + (item.mdef || 0),0) + setBonus('mdef') + (cardSignature.mdef || 0) + album.guard;
   const mdef = softMdef + hardMdef - (cardPlaystyles.detaleBoss?20:0);
@@ -401,18 +409,22 @@ export function stats(c, {legacyVitals=false}={}) {
   if(classGrowth){
     for(let p=job.parent;p&&JOBS[p];p=JOBS[p].parent)jobHp=Math.max(jobHp,JOBS[p].hp);
   }
-  const baseHp = Math.max(1,Math.round((jobHp + growth.hp + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + (setBonus('hpPct')+(ob.hpPct||0)) / 100)*(cardPlaystyles.eddga ? .75:1)));
+  const steelHp=c.job==='champion' ? 1+.03*learnedRank(c,'champion_steel_body') : 1;
+  const baseHp = Math.max(1,Math.round((jobHp + growth.hp + totalVit * 10 + extraHp + setBonus('hp') + passive.hp) * (1 + totalVit * 0.004 + (setBonus('hpPct')+(ob.hpPct||0)) / 100)*(cardPlaystyles.eddga ? .75:1)*steelHp));
   const swingHaste=supportTimed(c,'swing_dance')?.haste||0;
   const stellarInterval=astralStance?.name==='stellar'?1-(.045+.015*astralStance.rank):1;
   const interval=Math.max((200-maxAspd)/50,baseAttackInterval*stellarInterval/(1+swingHaste));
   const effectiveAspd=200-interval*50;
-  return { ...job, speed: job.speed * 1.3 * (1+swingHaste+merchantMoveBonus(c)+(supplyBuff(c,'move') ? .25 : 0)+(c.mapId? .12*(cardPlaystyles.eddga||0):0)), element, build, skill:spell,
+  const footwear=c.gear?.footwear;
+  const footwearId=typeof footwear==='string'?footwear:footwear?.itemId;
+  const footwearWalkPct=footwearId&&canEquipGear(c.job,footwearId,c.level)?footwearWalkingBonus(itemOfInstance(footwear),(footwear?.affixes||[]).find(a=>a.id===FOOTWEAR_ROLL_ID)?.value):0;
+  return { ...job, speed: job.speed * 1.3 * (1+footwearWalkPct/100+swingHaste+Math.max(merchantMoveBonus(c),supportTimed(c,'whitesmith_cart_boost')?.speed||0)+(supplyBuff(c,'move') ? .25 : 0)+(supportTimed(c,'stalker_chase_walk')?.speed||0)+(c.mapId? .12*(cardPlaystyles.eddga||0):0)), element, build, skill:spell,
     cost:learned ? learned.sp : job.cost, cooldown:learned ? learned.cooldown : job.cooldown,
     skillRank:learnedRankNow,
     skillFx:learned ? learned.fx : element ? ELEMENT_FX[element] || 'bolt' : null,
     baseCastTime, castTime, castReductionPct, instantCast,
     hit, flee, hitScore, fleeScore, perfectDodge,
-    aspd: Math.min(maxAspd,Math.round(effectiveAspd)),
+    footwearWalkPct, aspd: Math.min(maxAspd,Math.round(effectiveAspd)),
     aspdExact:effectiveAspd, maxAspd, interval,
     roAttributes, isRangedAtk,
     stellarInterval,
@@ -423,7 +435,7 @@ export function stats(c, {legacyVitals=false}={}) {
     skillCritChance:setBonus('skillCritPct') / 100,
     cardPlaystyles, ordinary, futureMvp,
     magicDamageMultiplier:1 + (setBonus('magicDamagePct')+album.magic) / 100,
-    regen:(ob.regenMask&2)?0:Math.max(0,(0.9+Math.min(0.8,Math.max(0,c.level-10)*.02)+totalInt*.03+passive.regen+setBonus('hpRegen')*.01+setBonus('spRegen')*.02+(cardSignature.spRegen||0))*(1+(ob.spRegenPct||0)/100)),
+    regen:(ob.regenMask&2)?0:Math.max(0,(0.9+Math.min(0.8,Math.max(0,c.level-10)*.02)+totalInt*.03+passive.regen+setBonus('hpRegen')*.01+setBonus('spRegen')*.02+(cardSignature.spRegen||0)+(supportTimed(c,'song_of_mana')?.bonus||0))*(1+(ob.spRegenPct||0)/100)),
     // On-field HP recovery. There was none: a character on a field could only be
     // healed by a potion or a party healer, so a solo adventurer's HP only ever
     // went down. Scaled from max HP, because a flat number is meaningless once a
@@ -459,7 +471,7 @@ function makeGearInstance(s,itemId,affixes=[]) { return {uid:`g${s.nextId++}`,it
 export function rollGearAffixes(s,itemId) {
   const item=GEAR_ITEMS[itemId];
   if(!item) return [];
-  const candidates=Object.entries(GEAR_AFFIXES).filter(([,affix])=>affix.slots.includes(item.slot));
+  const candidates=Object.entries(GEAR_AFFIXES).filter(([,affix])=>!affix.progressionOnly&&affix.slots.includes(item.slot));
   const count=1+Math.floor(random(s)*3), rolled=[];
   for(let i=0;i<count&&candidates.length;i++) {
     const [id,affix]=candidates.splice(Math.floor(random(s)*candidates.length),1)[0];
@@ -814,6 +826,12 @@ function spawn(s, mapId, kind, position, flags) {
 }
 export const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const partyMembers = (s, c) => c.partyId ? s.characters.filter(v => v.partyId === c.partyId) : [c];
+export function kihopPhysicalFactor(s,c){
+  const rank=learnedRank(c,'tk_kihop');
+  if(!rank||!c.partyId||!c.mapId)return 1;
+  const allies=partyMembers(s,c).filter(v=>v!==c&&v.mapId===c.mapId&&v.hp>0&&v.order!=='retreat').length;
+  return 1+Math.min(.1,rank*allies*.005);
+}
 const soloLocalHold=new WeakSet();
 const active = c => !soloLocalHold.has(c) && c.mapId && c.hp > 0 && c.status !== 'down';
 // Playtest values, not final balance: see docs/balance/HANDOFF-V3.md.
@@ -873,11 +891,21 @@ function point(p, mapId) {
   const b = mapBounds(mapId);
   return !!p && Number.isFinite(p.x) && Number.isFinite(p.y) && Math.abs(p.x) <= b.x && Math.abs(p.y) <= b.y;
 }
+// Voluntary restock may only run after this exact in-memory cast completed.
+const completedReturns=new WeakSet();
+export const completedRetreat=cast=>!!cast&&completedReturns.has(cast);
+const restockHunts=new WeakMap();
+export function restockHuntDestination(c){
+  const hunt=c&&restockHunts.get(c);
+  return hunt?.restocked&&completedRetreat(hunt.cast)&&!c.mapId&&c.hp>0&&
+    c.status==='camp'&&(c.partyId??null)===hunt.partyId?hunt.mapId:null;
+}
 // Complete the return after the casting time; the effect is left on the field.
 function returnToCamp(s, c) {
   const mapId = c.mapId;
   if (!mapId) return;
   const origin = { x: c.x, y: c.y };
+  if(c.cast?.kind==='retreat')completedReturns.add(c.cast);
   c.cast = null;
   effect(s, mapId, origin.x, origin.y, 'Butterfly Wing', 'status', 'butterflyWing');
   c.mapId = null; c.status = 'camp'; c.order = 'farm';
@@ -888,10 +916,11 @@ function returnToCamp(s, c) {
 }
 // A deliberate recall is a short, visible cast. New movement orders cancel it;
 // incoming damage remains dangerous but does not reset the return timer.
-function beginRetreat(s, c) {
+function beginRetreat(s, c, seconds = RETREAT_CAST_SECONDS) {
   if (!c.mapId || c.cast?.kind === 'retreat') return;
+  restockHunts.delete(c);
   interruptCast(s, c, true);
-  const retreatDuration=RETREAT_CAST_SECONDS*Math.max(.6,1+(ordinaryCardProfile(c).stats.travelPct||0)/100);
+  const retreatDuration=seconds*Math.max(.6,1+(ordinaryCardProfile(c).stats.travelPct||0)/100);
   c.cast = { kind:'retreat', remaining:retreatDuration, total:retreatDuration,
     targetId:null, skill:'Return to town' };
   c.order = 'retreat'; c.status = 'retreating'; c.stance = 'idle';
@@ -1288,6 +1317,53 @@ function applyCommand(s, cmd) {
     s.parties = s.parties.filter(p => p !== party);
     log(s, party.name + ' disbanded.'); return null;
   }
+  if(cmd.type==='restock-return'){
+    if(selected.length!==1)return 'Choose one adventurer to return.';
+    const c=selected[0];
+    if(!c.mapId||c.mapId!==cmd.mapId||c.hp<=0||c.status==='down'||c.cast?.kind==='retreat')
+      return 'Choose an active adventurer on the current field.';
+    const hunt=c.order==='farm'&&!MAPS[c.mapId].boss&&!MAPS[c.mapId].bossSpawn&&!activeMvp(s,c.mapId,c)?{
+      mapId:c.mapId,partyId:c.partyId??null,home:{...c.home},
+      center:c.farmCenter?{...c.farmCenter}:null,radius:c.farmRadius
+    }:null;
+    beginRetreat(s,c);
+    if(hunt)restockHunts.set(c,{...hunt,cast:c.cast,restocked:false});
+    return null;
+  }
+  if(cmd.type==='restock-resume'){
+    if(selected.length!==1)return 'Choose one adventurer to resume hunting.';
+    const c=selected[0], mapId=restockHuntDestination(c), hunt=restockHunts.get(c);
+    if(!mapId||!s.maps[mapId]||activeMvp(s,mapId,c))return 'This hunt is no longer available. Choose a destination.';
+    if(!point(hunt.home,mapId)||!onFloor(mapId,hunt.home)||
+       (hunt.center&&(!point(hunt.center,mapId)||!onFloor(mapId,hunt.center))))
+      return 'This hunt area is no longer available. Choose a destination.';
+    restockHunts.delete(c);
+    const arrival=snapToFloor(mapId,MAPS[mapId].deploy||{x:-5,y:8});
+    Object.assign(c,arrival,{mapId,home:hunt.home,status:'farming',order:'farm',targetId:null,destination:null,stance:'idle'});
+    delete c.supportId;
+    if(hunt.center)c.farmCenter=hunt.center;else delete c.farmCenter;
+    if(HUNT_RADII.includes(hunt.radius))c.farmRadius=hunt.radius;else delete c.farmRadius;
+    log(s,c.name+' resumed the hunt in '+MAPS[mapId].name+'.');
+    return null;
+  }
+  if(cmd.type==='supply-restock'){
+    if(selected.length!==1)return 'Choose one adventurer to restock.';
+    const c=selected[0];
+    if(c.mapId||c.hp<=0||c.status==='down')return 'Return to camp before packing potions.';
+    const expanded=cmd.travelPackProtocol===TRAVEL_PACK_PROTOCOL;
+    const q=restockQuote(s.inventory,c,cmd.item,cmd.target,cmd.potionCarryProtocol===1,expanded);
+    if(!q||q.key!==cmd.expected)return 'Supplies changed. Review the updated restock price.';
+    if(!q.affordable)return 'Not enough Zeny to restock this potion.';
+    if(q.final===q.held)return 'No more of this potion can be packed.';
+    // No write until every condition and the quoted price have been checked.
+    setSupplyStock(s.inventory,q.item,supplyStock(s.inventory,q.item)-q.fromStock);
+    setCarriedSupply(c,q.item,q.final,{expanded});
+    s.inventory.zeny-=q.cost;
+    const previousHunt=restockHunts.get(c);
+    if(previousHunt&&completedRetreat(previousHunt.cast))previousHunt.restocked=true;
+    log(s,`${c.name} restocked ${SUPPLY_CATALOG[q.item].name} to ${q.final}.`);
+    return null;
+  }
   if (['supply-buy','supply-transfer','supply-use'].includes(cmd.type)) {
     const expanded=cmd.travelPackProtocol===TRAVEL_PACK_PROTOCOL;
     const {item,quantity}=cmd, product=typeof item==='string'&&Object.hasOwn(SUPPLY_CATALOG,item)?SUPPLY_CATALOG[item]:null;
@@ -1309,7 +1385,7 @@ function applyCommand(s, cmd) {
       if(!Number.isSafeInteger(quantity)||quantity===0||Math.abs(quantity)>1000)return 'Choose a valid potion quantity.';
       const carried=carriedSupply(c,item);
       const limit=expanded?supplyCarryLimit(item):CARRY_LIMIT;
-      if(quantity>0&&(quantity>stock||(expanded?carried:carriedCount(c))+quantity>limit))
+      if(quantity>0&&(quantity>stock||quantity>(expanded?limit-carried:potionCarryRoom(c,item,cmd.potionCarryProtocol===1))))
         return expanded?`Not enough shared stock or room in the ${limit} carry limit for ${product.name}.`:'Not enough shared stock or space in this adventurer’s 100-potion carry limit.';
       if(quantity<0&&(-quantity>carried||stock-quantity>SUPPLY_STOCK_LIMIT))return 'Not enough carried potions or room in shared stock.';
       setSupplyStock(s.inventory,item,stock-quantity); setCarriedSupply(c,item,carried+quantity,{expanded});
@@ -1363,7 +1439,7 @@ function applyCommand(s, cmd) {
     if (MAPS[cmd.mapId].boss && !s.maps[cmd.mapId].bossDefeated && !s.characters.some(c => c.mapId === cmd.mapId))
       resetArena(s, cmd.mapId);
     const arrival = MAPS[cmd.mapId].deploy || { x: -5, y: 8 };
-    units.forEach((c, i) => { delete c.supportId; c.mapId = cmd.mapId; c.x = arrival.x + i * 1.6; c.y = arrival.y + i % 2; ({x:c.x,y:c.y}=snapToFloor(c.mapId,c)); c.home = { x: c.x, y: c.y };
+    units.forEach((c, i) => { delete c.supportId; restockHunts.delete(c); c.mapId = cmd.mapId; c.x = arrival.x + i * 1.6; c.y = arrival.y + i % 2; ({x:c.x,y:c.y}=snapToFloor(c.mapId,c)); c.home = { x: c.x, y: c.y };
       delete c.farmRadius;
       delete c.farmCenter;
       c.status = 'farming'; c.order = 'farm'; c.destination = null; c.targetId = null;
@@ -1459,7 +1535,7 @@ function applyCommand(s, cmd) {
     const expanded=cmd.travelPackProtocol===TRAVEL_PACK_PROTOCOL, limit=expanded?supplyCarryLimit('red_potion'):MAX_POTIONS;
     if (!Number.isInteger(quantity) || quantity < 1 || quantity > limit) return `Buy between one and ${limit} potions at a time.`;
     if (selected.some(c => c.mapId || c.status === 'down')) return 'Buy potions at camp with recovered adventurers.';
-    const plan = selected.map(c => ({ c, count: Math.max(0, Math.min(quantity, limit - (expanded?carriedSupply(c,'red_potion'):carriedCount(c)))) }));
+    const plan = selected.map(c => ({ c, count: Math.max(0, Math.min(quantity, expanded?limit-carriedSupply(c,'red_potion'):potionCarryRoom(c,'red_potion',cmd.potionCarryProtocol===1))) }));
     const cost = plan.reduce((total, entry) => total + entry.count * POTION_PRICE, 0);
     if (!cost) return `Everyone selected already carries ${limit} potions.`;
     if (s.inventory.zeny < cost) return `The merchant wants ${cost} Zeny for those potions.`;
@@ -2381,7 +2457,8 @@ function awardProgressionLoot(s,m,rank,first=false) {
       return owned;
     },
     compatible:id=>s.characters.some(c=>canEquipGear(c.job,id))});
-  if(id&&pickUpFieldGear(s,id))log(s,`${monsterLabel(m)} dropped ${GEAR_ITEMS[id].name} (progression gear).`);
+  const walking=id&&footwearRollAdmitted()?rollFootwearWalking(GEAR_ITEMS[id],lootDraw(key+':footwear')):null;
+  if(id&&pickUpFieldGear(s,id,walking?[walking]:[]))log(s,`${monsterLabel(m)} dropped ${GEAR_ITEMS[id].name} (progression gear).`);
 }
 const bagAllowsGear=(s,exact=false)=>canAcquireGear(s,{version:VERSION,areaMobDefaults,exact});
 // Keep the save cap at the point of pickup, never on the combat path. This
@@ -2451,6 +2528,7 @@ export function applySoloMvpOutcome(s,{mapId,bossKind,field,expectedDefeats,resp
   return true;
 }
 function kill(s, m, killer) {
+  sleepingEnemies.delete(m);
   if (m.rewarded) return;
   if(soloProofRuns.get(s)===m.mapId){
     const hit=structuredClone({id:m.id,kind:m.kind,killer:killer?.id,x:m.x,y:m.y,
@@ -2644,6 +2722,7 @@ function assassinSustain(c,st) {
   return st.build?.id==='gc-sustain'?1.34:c.job==='guillotineCross'?1.23:1.16;
 }
 const isMvpTarget = m => Boolean(m && (m.isFieldMvp || (MAPS[m.mapId]?.boss && MAPS[m.mapId].monster===m.kind)));
+const suraAsuraPreset=(c,st)=>c.job==='sura'&&['sura-asura','monk-asura'].includes(st.build?.id);
 function suraAsuraBurst(c,def,m,st) {
   if(c.job!=='sura'||def.id!=='asura_strike'||(!WORLD_DAMAGE_GROWTH_ENABLED&&!isMvpTarget(m)))return 1;
   // Reserve SP before the finisher: emptying the bar on filler casts
@@ -2651,7 +2730,7 @@ function suraAsuraBurst(c,def,m,st) {
   const reserve = Math.min(1,Math.max(0,c.sp/Math.max(1,st.sp)));
   // The roll-out keeps the legacy branch available; the unified curve makes
   // this mastery depend on the wielder's build and level, not the victim.
-  const mastery = st.build?.id==='sura-asura'
+  const mastery = suraAsuraPreset(c,st)
     ? 8.7*Math.min(1,Math.max(0,WORLD_DAMAGE_GROWTH_ENABLED?(c.level-99)/51:((MONSTERS[m.kind]?.level || 0)-105)/30))
     : 0;
   return 1.35+mastery+(0.85+mastery*.16)*reserve;
@@ -2660,6 +2739,7 @@ function suraAsuraBurst(c,def,m,st) {
 // refresh short card procs. Reserved keys do not identify learnable skills.
 const CARD_PROC_TIMER='@card/proc', CARD_GLORIA_TIMER='@card/gloria';
 const MAGIC_MVP_PATTERNS=new Set(['drake','pharaoh','darkLord','ifrit','detale','gloomUnderNight']);
+const sleepingEnemies=new WeakMap();
 const ordinaryCombatTarget = m => !!m && !m.isMiniBoss && !m.isFieldMvp && !m.isElite && !MAPS[m.mapId]?.boss;
 const pacedDamageSkill = def => ['strike','area','ground'].includes(def.shape) && !STATUS[def.status]?.control;
 const fieldTempoCooldown = seconds => Math.round(Math.max(seconds * 0.86, seconds - 0.9) * 10) / 10;
@@ -2686,14 +2766,15 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   if (missed && !bypassDefense) { effect(s, m.mapId, m.x, m.y, 'Miss', 'miss'); return false; }
   const archery=kind==='hit'||kind==='critical'||RANGER_ARCHERY_SKILLS.has(options?.skillId);
   const boost=archery&&rangerUsesBow(c)?unlimitFactor(c):0;
-  const exposure=m.statuses?.exposed?.remaining>0 && !(options?.magic??inferredMagic);
+  const exposure=m.statuses?.exposed?.remaining>0 && !magicPower;
   const traits=MONSTER_CARD_TRAITS[m.kind]||{};
   const attackType={...traits,magic:magicPower,element:AFFINITIES[m.kind]||traits.element||'neutral',boss:!!(m.isFieldMvp||MONSTERS[m.kind]?.mvp||(MAPS[m.mapId]?.boss&&MAPS[m.mapId].monster===m.kind)||m.isMiniBoss),ranged:st.isRangedAtk,skillId:options?.skillId};
   const ordinaryScale=options?.cardSecondary?1:normalAttackFactor(st.ordinary,attackType);
   const mvpBonus=options?.cardSecondary?0:futureMvpPhysicalBonus(st.futureMvp,attackType);
   const cardScale=mvpBonus>0?Math.min(1+ORDINARY_DAMAGE_CAP_PCT/100,ordinaryScale+mvpBonus):ordinaryScale;
   const criticalMultiplier = (skillCrit || (WORLD_DAMAGE_GROWTH_ENABLED && kind==='critical')) ? st.criticalHitMultiplier : 1;
-  const output=value*(magicPower?st.magicDamageMultiplier:1)*criticalMultiplier*cardScale;
+  const holyMark=options?.element==='holy'&&ordinaryCombatTarget(m)&&m.statuses?.oratio?.remaining>0?(m.statuses.oratio.potency||0):0;
+  const output=value*(1+holyMark)*(magicPower?st.magicDamageMultiplier:1)*criticalMultiplier*cardScale;
   const basicMvpCost=(kind==='hit'||kind==='critical')&&!magicPower&&!options?.cardSecondary&&st.futureMvp.thanatos;
   const pen=(!basicMvpCost||c.sp>=1)&&!options?.cardSecondary?st.futureMvp:null;
   const defense = mob.def*futureMvpPhysicalDefense(pen??{}, {magic:magicPower,critical:bypassDefense,armorPierce:options?.armorPierce||0});
@@ -2713,6 +2794,7 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   const applied=soulSealLoss(s,m,dealt);
   if(!applied)return false;
   recordContribution(m, c);
+  sleepingEnemies.delete(m);
   m.hp -= applied; effect(s, m.mapId, m.x, m.y, String(applied), kind,null,{attackAudioActorId:c.id,...(skillCrit?{skillCrit:true}:{})});
   if (m.hp <= 0) {
     const eligible=!(m.isFieldMvp||MAPS[m.mapId]?.boss);
@@ -2830,7 +2912,7 @@ function useTechnique(s,c,target,id,manual = false) {
       const victims = skill.radius ? map.monsters.filter(m=>m.hp > 0 && distance(m,centre) <= skill.radius) : [target];
       for (const m of victims) {
         const magicPower = Boolean(skill.element && combatJob(c.job) === 'mage');
-        const power = magicPower ? st.matk : st.atk;
+        const power = magicPower ? st.matk : st.atk*kihopPhysicalFactor(s,c);
         if (damage(s,c,m,(power * (skill.power + rank * 0.18) + st.skillBonus) * affinityMultiplier(skill.element,m.kind),
           centre === c ? skill.radius : range + (skill.radius || 0), 'skill-hit',{magicPower}) && skill.status && m.hp > 0) {
           applyStatus(s,c,m,skill.status,1.5 + rank * 0.5,2 + rank);
@@ -3002,12 +3084,44 @@ function renewalWeapon(c){
   return kind.endsWith('spear')?'spear':kind.endsWith('sword')?'sword':kind;
 }
 function renewalReadyError(s,c,def,target=null) {
+  if(def.id==='ac_venom_splasher'&&target&&!(target.statuses?.poison?.remaining>0))return 'Choose a poisoned enemy for Venom Splasher.';
+  if(def.id==='sc_deadly_infection'&&target&&!(target.statuses?.poison?.remaining>0))
+    return 'Choose a poisoned enemy for Deadly Infection.';
+  if(def.id==='dagger_ambush'&&!supportTimed(c,'stalker_chase_walk')?.opening)
+    return 'Use Chase Walk to prepare Dagger Ambush.';
+  if(def.id==='gx_poison_smoke'&&!(supportTimed(c,'gx_poisoning_weapon')?.charges>0))
+    return 'Prepare a charge with Poisoning Weapon.';
+  if(def.id==='sre_curse_explosion'){
+    const mark=renewalState(c).soulCurse;
+    if(!(mark?.until>s.time)||!s.maps[c.mapId]?.monsters.some(m=>m===mark.target&&m.hp>0)||
+       (target&&target!==mark.target))return 'Land Soul Curse on this enemy first.';
+  }
+  if(def.id==='gx_counter_slash'){
+    const mark=renewalState(c).gxCounter;
+    if(!(mark?.until>s.time)||!s.maps[c.mapId]?.monsters.some(m=>m===mark.target&&m.hp>0)||
+       (target&&target!==mark.target))return 'Block this enemy’s hit with Weapon Blocking first.';
+  }
+  if(def.id==='rl_dragon_tail'){
+    const mark=renewalState(c).crimsonMarker;
+    if(!(mark?.until>s.time)||!s.maps[c.mapId]?.monsters.some(m=>m===mark.target&&m.hp>0)||
+       (target&&target!==mark.target))return 'Land Crimson Marker on this enemy first.';
+  }
+  if(def.id==='sr_fallen_empire'){
+    const mark=renewalState(c).dragonCombo;
+    if(!(mark?.until>s.time)||!s.maps[c.mapId]?.monsters.some(m=>m===mark.target&&m.hp>0)||
+       (target&&target!==mark.target))return 'Land Dragon Combo on this enemy first.';
+  }
+  if(def.id==='chain_crush_combo'){
+    const mark=renewalState(c).championChain;
+    if(!(mark?.until>s.time)||!s.maps[c.mapId]?.monsters.some(m=>m===mark.target&&m.hp>0)||
+       (target&&target!==mark.target))return 'Land Glacier Fist on this enemy first.';
+  }
   const r=def.renewal;
   if(!r)return null;
   if(r.stanceNeeded && renewalState(c).stance?.name!==r.stanceNeeded)
     return 'Enter '+r.stanceNeeded+' stance first.';
   if(r.consumeTrigger && !(renewalState(c).trigger?.name===r.consumeTrigger && renewalState(c).trigger.until>s.time))
-    return 'Land '+(r.consumeTrigger==='solar-kick'?'Blaze Kick':r.consumeTrigger==='esma'?'Estun':'Espa')+' first.';
+    return 'Land '+(r.consumeTrigger==='solar-kick'?'Blaze Kick':r.consumeTrigger==='lunar-kick'?'New Moon Kick':r.consumeTrigger==='esma'?'Estun':'Espa')+' first.';
   if(r.spendSoul && !((renewalState(c).soul?.count||0)>=r.spendSoul))
     return 'Collect more Soul Energy first.';
   if(r.weapon && !r.weapon.includes(renewalWeapon(c)))
@@ -3041,9 +3155,13 @@ function imbuedBasicAttack(s,c,st,target) {
     .map(([id,e])=>({rank:learnedRank(c,id),e})).sort((a,b)=>b.rank-a.rank)[0];
   return {imbue,amount:st.matk*(.6+.08*best.rank+.045*imbue.rank)*affinityMultiplier(best.e,target.kind)};
 }
+const performerSongBonus=(id,rank)=>['windmill_rush','echo_song'].includes(id)?rank*.02:id==='lover_symphony'?rank*.012:id==='song_of_mana'?rank*.12:rank*.015;
+const laterPerformerSongs=new Set(['windmill_rush','lover_symphony','moonlight_serenade','song_of_mana','echo_song']);
+const controlJobsOrdinaryOnly=new Set(['ko_shadow_snare','hw_gravity_field','glacier_fist','sc_chaos_panic','sre_esha','sn_cold_bolt','sr_earth_shaker','se_full_moon_kick','gen_demonic_fire']);
 function applySkillStatus(s, c, def, m, rank, landedOnTarget = false) {
-  if (!def.status || m.hp <= 0) return;
-  const time = (def.statusTime || 2) * (1 + (rank - 1) * 0.06);
+  if(def.id==='full_strip'&&landedOnTarget&&ordinaryCombatTarget(m))applyStatus(s,c,m,'exposed',2+rank*.4);
+  if (!def.status || m.hp <= 0 || (controlJobsOrdinaryOnly.has(def.id)&&!ordinaryCombatTarget(m))) return;
+  const time = (def.statusTime || 2) * (1 + (rank - 1) * 0.06)+(def.id==='se_full_moon_kick'?.2*learnedRank(c,'se_light_of_moon'):0);
   const power = def.statusPower ? def.statusPower * rank : 0;
   // Presentation only: preserve the existing status rules, even if the hit misses.
   const freshSound = def.id === 'sand_attack' && landedOnTarget ? 'blind-status' : null;
@@ -3051,7 +3169,7 @@ function applySkillStatus(s, c, def, m, rank, landedOnTarget = false) {
 }
 const activeBuffMap = new WeakMap();
 function hasSkillBuffActive(v, skillId, now) {
-  if(['duple_light','praefatio','swing_dance'].includes(skillId))return !!supportTimed(v,skillId);
+  if(laterPerformerSongs.has(skillId)||['duple_light','praefatio','swing_dance','angelus','assumptio','marionette_control','magic_strings','full_chemical_protection'].includes(skillId))return !!supportTimed(v,skillId);
   if ((v.buffTimer || 0) <= 0) return false;
   const map = activeBuffMap.get(v);
   return map ? (map[skillId] || 0) > now : true;
@@ -3087,12 +3205,13 @@ function healCandidates(s,c,def,direct) {
 }
 // Direct hotbar intents are deliberately separate from the auto rotation. A
 // manual aim never rewrites a character/party's selected enemy or move order.
-const PARTY_HEALS = new Set(['sanctuary','high_sanctuary','coluceo_heal','apple_of_idun']);
+const allySkillReach=(c,def)=>(def.radius||6)+(def.id==='professor_spirit_transfer'?learnedRank(c,'professor_reach')*.3:0);
+const PARTY_HEALS = new Set(['sanctuary','high_sanctuary','coluceo_heal','apple_of_idun','slim_potion_pitcher']);
 const POINT_SKILLS = new Set(['meteor_storm']);
 const rangerUsesBow=c=>c.job==='ranger'&&(!c.gear?.weapon||itemOfInstance(c.gear.weapon)?.kind==='Bow');
-const skillReach = (st,def,c) => def.renewal?.reach ?? (def.areaOrigin==='self'?def.radius:def.reach ?? (st.range+(def.range||0)+(def.shape==='area'&&!TARGET_SPLASHES.has(def.id)&&def.id!=='spore_explosion'?(def.radius||0)*.5:0)))+(RANGER_TRAP_SKILLS.has(def.id)&&c?.job==='ranger'?trapTraining(c)*.12:0);
+const skillReach = (st,def,c) => def.id==='ranger_detonator'?4.5+learnedRank(c,def.id)*.4:def.id==='ranger_warg_dash'?3.2+learnedRank(c,def.id)*.45:def.id==='sc_dimensional_door'?3.2+learnedRank(c,def.id)*.35:def.renewal?.reach ?? (def.areaOrigin==='self'?def.radius:def.reach ?? (st.range+(def.range||0)+(def.shape==='area'&&!TARGET_SPLASHES.has(def.id)&&def.id!=='spore_explosion'?(def.radius||0)*.5:0)))+(RANGER_TRAP_SKILLS.has(def.id)&&c?.job==='ranger'?trapTraining(c)*.12:0);
 function rangerSkillError(c,id) {
-  if(wargSkill(id)&&!wargPresent(c))return 'Summon your Warg first.';
+  if((wargSkill(id)||id==='ranger_warg_dash')&&!wargPresent(c))return 'Summon your Warg first.';
   if((id==='aimed_bolt'||id==='unlimit')&&!rangerUsesBow(c))return 'Equip a bow to use this skill.';
   return null;
 }
@@ -3102,7 +3221,7 @@ export function manualSkillAim(c, id) {
   if(!def||!isActiveSkill(id))return null;
   if((def.renewal?.origin||def.areaOrigin)==='self')return 'self';
   if(def.shape==='ground'||POINT_SKILLS.has(id))return 'ground';
-  if(def.shape==='revive'||def.renewal?.allySp)return 'ally';
+  if(def.shape==='revive'||def.renewal?.allySp||['devotion','so_striking'].includes(id))return 'ally';
   if(SELF_SWEEPS.has(id))return 'self';
   if(def.shape==='heal')return id==='first_aid'||id==='mado_repair'||!canHealAllies(c)||PARTY_HEALS.has(id)?'self':'ally';
   if(def.shape==='buff'||def.shape==='summon')return 'self';
@@ -3164,6 +3283,8 @@ function manualAimError(s,c,def,aim,order,st) {
     target=partyMembers(s,c).find(v=>v.id===allyId&&v.mapId===c.mapId);
     if(def.shape==='revive'){
       if(!target||target===c||target.hp>0)return {error:'Choose a fallen party member.'};
+    }else if(def.id==='devotion'||def.id==='so_striking'){
+      if(!target||target===c||!active(target)||target.order==='retreat')return {error:'Choose another living party member.'};
     }else if(def.renewal?.allySp){
       if(!target||target===c||!active(target)||target.sp>=stats(target).sp)return {error:'Choose an ally who needs SP.'};
     }else if(!target||!active(target)||target.hp>=stats(target).hp)return {error:'Choose a living ally that is missing HP.'};
@@ -3171,7 +3292,7 @@ function manualAimError(s,c,def,aim,order,st) {
     if(!point(where,c.mapId)||!onFloor(c.mapId,where))return {error:'Choose walkable ground for this skill.'};
     target={x:where.x,y:where.y,mapId:c.mapId};
   }
-  const reach=aim==='ally'?(def.radius||6):skillReach(st,def,c);
+  const reach=aim==='ally'?allySkillReach(c,def):skillReach(st,def,c);
   if(distance(c,target)>reach+1e-6)return {error:'Target is out of range.'};
   if(!onFloor(c.mapId,target)||!sameFloorRoom(c.mapId,c,target)||!clearFloorLine(c.mapId,c,target))
     return {error:'There is no clear line to the target.'};
@@ -3210,12 +3331,74 @@ function supportAllies(s,c,point,radius,{fallen=false}={}){
 function supportChorus(s,c){
   return supportAllies(s,c,c,8).filter(v=>v!==c&&['minstrel','wanderer'].includes(v.job)).slice(0,2).length;
 }
-function applyUniqueSupportBuff(s,c,def,rank,cost,manual,direct){
-  const allies=def.id==='duple_light'?[c]:supportAllies(s,c,c,def.radius);
-  if(!allies.length||(!manual&&allies.every(v=>supportTimed(v,def.id))))return false;
+const mayLendMarionetteDex=(v,c,rank,manual)=>{
+  if(v===c||v.order==='retreat')return false;
+  const prior=supportTimed(v,'marionette_control');
+  return !prior||rank*2>prior.dex||(manual&&rank*2===prior.dex);
+};
+const mayPlayMagicStrings=(v,rank,manual)=>{
+  if(v.order==='retreat')return false;
+  const prior=supportTimed(v,'magic_strings'),reduction=rank*.02;
+  return !prior||reduction>prior.reduction||(manual&&reduction===prior.reduction);
+};
+const coatingRecipients=(s,c,def,rank,manual)=>supportAllies(s,c,c,def.radius).filter(v=>{
+  if(v.order==='retreat')return false;
+  const prior=supportTimed(v,def.id);
+  if(prior&&(prior.reduction>rank*.02||(!manual&&prior.reduction===rank*.02)))return false;
+  return manual||s.maps[c.mapId]?.monsters.some(m=>m.hp>0&&fieldMvpAllows(m,v)&&
+    mobProfile(m,MONSTERS[m.kind],MAPS[c.mapId]).ranged&&
+    distance(v,m)<=Math.max(3.5,MONSTERS[m.kind]?.range||0)+1.5&&
+    sameFloorRoom(c.mapId,v,m)&&clearFloorLine(c.mapId,v,m));
+});
+function songRecipients(s,c,def,rank,manual){
+  const bonus=performerSongBonus(def.id,rank);
+  return supportAllies(s,c,c,def.radius).filter(v=>{
+    if(!manual&&def.id==='song_of_mana'&&v.sp>=stats(v).sp*.82)return false;
+    if(!manual&&def.id==='lover_symphony'&&!s.maps[c.mapId]?.monsters.some(m=>
+      m.hp>0&&m.isFieldMvp&&MAGIC_MVP_PATTERNS.has(m.kind)&&m.mvpParticipants?.includes(v.id)&&sameFloorRoom(c.mapId,m,v)))return false;
+    const current=supportTimed(v,def.id);
+    return v.order!=='retreat'&&(!current||bonus>current.bonus||(manual&&bonus===current.bonus));
+  });
+}
+function castLaterSong(s,c,def,rank,cost,manual,direct){
+  const allies=songRecipients(s,c,def,rank,manual);
+  if(!allies.length)return false;
   for(const ally of allies){
-    if(!manual&&supportTimed(ally,def.id))continue;
+    setSupportTimed(ally,def.id,{remaining:12,bonus:performerSongBonus(def.id,rank)});
+    recordSupport(s,c,ally);
+    if(ally!==c)effect(s,c.mapId,ally.x,ally.y,def.name,'skill',def.fx,QUIET_SKILL_FX);
+  }
+  finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct});return true;
+}
+function applyUniqueSupportBuff(s,c,def,rank,cost,manual,direct){
+  const selective=def.id==='marionette_control'||def.id==='magic_strings'||def.id==='full_chemical_protection';
+  const allies=def.id==='duple_light'?[c]:def.id==='full_chemical_protection'?coatingRecipients(s,c,def,rank,manual):supportAllies(s,c,c,def.radius).filter(v=>
+    def.id==='marionette_control'?mayLendMarionetteDex(v,c,rank,manual):
+    def.id==='magic_strings'?mayPlayMagicStrings(v,rank,manual):true);
+  if(!allies.length||(!manual&&!selective&&allies.every(v=>supportTimed(v,def.id))))return false;
+  for(const ally of allies){
+    if(!manual&&!selective&&supportTimed(ally,def.id))continue;
     if(def.id==='duple_light')setSupportTimed(ally,def.id,{remaining:22+rank*1.5,rank,magic:false});
+    if(['sn_blessing','maximize_power'].includes(def.id)){
+      const attack=skillValue(def,rank),prior=supportTimed(ally,def.id);
+      if(prior?.attack>attack)continue;
+      setSupportTimed(ally,def.id,{remaining:8+rank*2,attack});
+    }
+    if(def.id==='angelus'||def.id==='assumptio'){
+      const defense=skillValue(def,rank),prior=supportTimed(ally,def.id);
+      if(!prior||prior.defense<=defense)setSupportTimed(ally,def.id,{remaining:10+rank*2,defense});
+      effect(s,c.mapId,ally.x,ally.y,'+DEF','skill',def.fx,QUIET_SKILL_FX);
+    }
+    if(def.id==='full_chemical_protection'){
+      const reduction=rank*.02,prior=supportTimed(ally,def.id);
+      if(!prior||prior.reduction<=reduction)setSupportTimed(ally,def.id,{remaining:12,reduction});
+    }
+    if(def.id==='magic_strings'){
+      setSupportTimed(ally,def.id,{remaining:12,reduction:rank*.02});
+    }
+    if(def.id==='marionette_control'){
+      setSupportTimed(ally,def.id,{remaining:12,dex:rank*2});
+    }
     if(def.id==='swing_dance'){
       const haste=.06+rank*.022,prior=supportTimed(ally,def.id);
       if(!prior||prior.haste<=haste)setSupportTimed(ally,def.id,{remaining:12+rank*1.5,haste});
@@ -3256,8 +3439,115 @@ function pulseEpiclesis(s,c,dt){
 }
 
 // One cast of one skill, whatever its shape. Returns true when something landed.
-const effectiveSkillCost=(c,def,rank)=>def.shape==='revive'?skillCost(def,rank):cardSpCost(cardBattleEffects(wornCards(c),highestCardStars(c)),skillCost(def,rank));
+const encoreSongs=new Set(['song_of_bravery','apple_of_idun','dance_of_vigour','magic_strings','marionette_control','windmill_rush','song_of_mana','moonlight_serenade','lover_symphony','echo_song']);
+const effectiveSkillCost=(c,def,rank)=>{
+  const base=skillCost(def,rank);
+  const discount=['sl_estun','sl_eske','sl_esma'].includes(def.id)?supportTimed(c,'sl_kaina')?.discount||0:0;
+  const encore=encoreSongs.has(def.id)?supportTimed(c,'performer_encore')?.discount||0:0;
+  const music=['marionette_control','magic_strings','dance_of_vigour'].includes(def.id)?.02*learnedRank(c,'performer_breath_control'):0;
+  return def.shape==='revive'?base:cardSpCost(cardBattleEffects(wornCards(c),highestCardStars(c)),Math.round(base*(1-Math.max(discount,encore,music))));
+};
 
+const clusterBombCandidates=(s,owner,trap,suspendCombat)=>s.maps[trap.mapId].monsters.filter(m=>m.hp>0&&
+  (!suspendCombat||!m.isFieldMvp)&&fieldMvpAllows(m,owner)&&distance(trap,m)<=2.9&&
+  sameFloorRoom(trap.mapId,trap,m)&&clearFloorLine(trap.mapId,trap,m));
+function explodeClusterBomb(s,owner,trap,candidates){
+  effect(s,trap.mapId,trap.x,trap.y,'Cluster Bomb','skill','landMine',QUIET_SKILL_FX);
+  candidates.sort((a,b)=>distance(trap,a)-distance(trap,b));
+  for(const m of candidates.slice(0,AREA_TARGETS))
+    damage(s,owner,m,trap.power,2.9,'skill-hit',{origin:trap,skillId:'cluster_bomb'});
+}
+
+function plantRecoveryPad(s,c,def,rank,cost,direct){
+  const point=direct?.ground??{x:c.x,y:c.y};
+  if(!direct&&(supportTimed(c,def.id)||!supportAllies(s,c,point,def.radius).some(v=>v.hp<stats(v).hp*.8)))return false;
+  setSupportTimed(c,def.id,{remaining:10+1e-5,next:2,point,rank,radius:def.radius});
+  finishCast(s,c,def,rank,cost,'idle',{impact:point,manualCatalog:!!direct});return true;
+}
+function pulseRecoveryPad(s,c,dt){
+  if(c.order==='retreat')return;
+  for(const id of ['cultivate_plant','so_warmer']){
+    const pad=supportTimed(c,id);
+    if(!pad)continue;
+    pad.next-=dt;
+    if(pad.next>1e-6)continue;
+    pad.next+=2;
+    for(const ally of supportAllies(s,c,pad.point,pad.radius)){
+      if(ally.order==='retreat')continue;
+      const max=stats(ally).hp;
+      const gain=Math.min(max-ally.hp,max*(id==='so_warmer'?.014+.005*pad.rank:.008+.0016*pad.rank));
+      if(gain<=0)continue;
+      ally.hp+=gain;
+      recordSupport(s,c,ally);
+      effect(s,c.mapId,ally.x,ally.y,'+'+Math.round(gain),'heal');
+    }
+  }
+}
+function pulseRenovatio(s,c,dt){
+  const hot=supportTimed(c,'ab_renovatio');
+  if(!hot||c.order==='retreat')return;
+  const source=s.characters.find(v=>v.id===hot.source&&v.hp>0&&v.mapId===c.mapId);
+  if(!source){hot.remaining=0;return;}
+  hot.next-=dt;
+  if(hot.next>1e-6)return;
+  hot.next+=2;
+  const max=stats(c).hp;
+  const amount=Math.min(max-c.hp,max*(.014+.005*hot.rank));
+  if(amount<=0)return;
+  c.hp+=amount;recordSupport(s,source,c);
+  effect(s,c.mapId,c.x,c.y,'+'+Math.round(amount),'heal');
+}
+function devotionConnected(s,ally){
+  const link=supportTimed(ally,'devotion');
+  if(!link||!ally.partyId||!active(ally)||ally.order==='retreat')return null;
+  const guardian=s.characters.find(c=>c.id===link.guardianId&&c!==ally&&c.partyId===ally.partyId);
+  return guardian&&active(guardian)&&guardian.order!=='retreat'&&guardian.mapId===ally.mapId&&
+    learnedRank(guardian,'devotion')>0&&distance(guardian,ally)<=link.radius&&sameFloorRoom(ally.mapId,guardian,ally)&&clearFloorLine(ally.mapId,guardian,ally)
+    ?{guardian,link}:null;
+}
+function devotionTarget(s,c,def,manual,preferred=null){
+  if(!c.partyId||c.order==='retreat'||(!manual&&s.characters.some(v=>devotionConnected(s,v)?.guardian===c)))return null;
+  const eligible=partyMembers(s,c).filter(v=>{
+    if(v===c||!active(v)||v.order==='retreat'||v.mapId!==c.mapId||distance(c,v)>def.radius||
+       !sameFloorRoom(c.mapId,c,v)||!clearFloorLine(c.mapId,c,v))return false;
+    const prior=devotionConnected(s,v);
+    return !prior||prior.guardian===c;
+  });
+  return preferred?eligible.find(v=>v===preferred):eligible.sort((a,b)=>a.hp/stats(a).hp-b.hp/stats(b).hp)[0];
+}
+function castDevotion(s,c,def,rank,cost,manual,direct){
+  const ally=devotionTarget(s,c,def,manual,direct?.ally);
+  if(!ally)return false;
+  for(const v of s.characters){
+    const prior=supportTimed(v,'devotion');
+    if(v!==ally&&prior?.guardianId===c.id)prior.remaining=0;
+  }
+  setSupportTimed(ally,'devotion',{guardianId:c.id,remaining:8+rank+learnedRank(c,'pal_guardian_vow')*.6,radius:def.radius,fraction:.20+.06*Math.min(5,rank)});
+  recordSupport(s,c,ally);
+  finishCast(s,c,def,rank,cost,'idle',{presentationTarget:ally});
+  return true;
+}
+// One hop, after the original target's shield. No damage is duplicated or
+// discarded if the guardian has less HP than the intercepted amount.
+function redirectDevotionHit(s,target,hit){
+  if(hit<=0)return hit;
+  const shared=devotionConnected(s,target);
+  if(!shared)return hit;
+  const {guardian,link}=shared;
+  const paid=Math.min(guardian.hp,Math.floor(hit*link.fraction));
+  if(paid<=0)return hit;
+  guardian.hp-=paid;
+  if(guardian.hp<=0)tickFieldRevive(s,guardian);
+  else if(!stats(guardian).ordinary.stats.noCastCancel)interruptCast(s,guardian);
+  effect(s,guardian.mapId,guardian.x,guardian.y,String(paid),'incoming');
+  return hit-paid;
+}
+const selectedAutoStance=c=>autoBuffSlots(c).find(id=>SKILLS[id]?.renewal?.stance);
+function autoStanceReady(c,def){
+  const {stance,manualStanceSelection}=renewalState(c);
+  const chosen=selectedAutoStance(c);
+  return (!chosen||chosen===def.id)&&(!stance||chosen===def.id&&chosen!==manualStanceSelection&&stance.name!==def.renewal.stance);
+}
 function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride = null, direct = null) {
   if (!expandedWeaponReady(def,expandedWeaponKinds(c,GEAR_ITEMS)))return false;
   if (def.shape === 'revive') return castResurrection(s, c, def, direct?.ally);
@@ -3284,8 +3574,9 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if(rule?.orb || rule?.imbue || rule?.personal || rule?.stance){
     const state=renewalState(c);
     if(rule.stance){
-      if(!manual && state.stance)return false;
+      if(!manual&&!autoStanceReady(c,def))return false;
       state.stance={name:rule.stance,rank};
+      state.manualStanceSelection=manual?selectedAutoStance(c):undefined;
       state.fallingStars=null;
       state.trigger=null;
     }else if(rule.orb){
@@ -3316,20 +3607,148 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const centre = self ? c : direct?.ground || target || { x: c.x, y: c.y, mapId: c.mapId };
   if(rule?.allySp){
     const recipient=direct?.ally||partyMembers(s,c).filter(v=>v!==c&&active(v)&&v.mapId===c.mapId&&
-      distance(c,v)<=def.radius&&sameFloorRoom(c.mapId,c,v)&&clearFloorLine(c.mapId,c,v)&&v.sp<stats(v).sp*.67)
+      distance(c,v)<=allySkillReach(c,def)&&sameFloorRoom(c.mapId,c,v)&&clearFloorLine(c.mapId,c,v)&&v.sp<stats(v).sp*.67)
       .sort((a,b)=>a.sp/stats(a).sp-b.sp/stats(b).sp)[0];
     if(!recipient)return false;
-    const amount=Math.min(stats(recipient).sp-recipient.sp, Math.round(stats(recipient).sp*(.10+rank*.035)));
+    const transfer=def.id==='professor_spirit_transfer';
+    const amount=Math.min(stats(recipient).sp-recipient.sp,transfer
+      ? Math.min(cost,30+rank*2)
+      : Math.round(stats(recipient).sp*(.10+rank*.035)));
     if(!(amount>0))return false;
-    renewalState(c).soul.count-=rule.spendSoul;c.hp-=renewalHpPayment(c,st.hp,rule.hpCost);
+    if(rule.spendSoul)renewalState(c).soul.count-=rule.spendSoul;
+    if(rule.hpCost)c.hp-=renewalHpPayment(c,st.hp,rule.hpCost);
     recipient.sp+=amount;
     recordSupport(s,c,recipient);
     effect(s,c.mapId,recipient.x,recipient.y,'+'+amount+' SP','heal');
     finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct,presentationTarget:recipient});
     return true;
   }
+  if(def.id==='gx_poisoning_weapon'){
+    const prior=supportTimed(c,def.id);
+    if(!manual&&prior?.charges>0)return false;
+    setSupportTimed(c,def.id,{remaining:16,charges:3+Math.floor((rank-1)/3),potency:6+rank*2});
+    finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct});return true;
+  }
+  if(def.id==='gx_weapon_blocking'){
+    if(!manual&&supportTimed(c,def.id))return false;
+    setSupportTimed(c,def.id,{remaining:12,chance:.05+.02*rank});
+    finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct});return true;
+  }
+  if(def.id==='sc_shadow_spell'){
+    const prior=supportTimed(c,def.id);
+    if(!manual&&prior?.charges>0)return false;
+    setSupportTimed(c,def.id,{remaining:18,chain:0,charges:3,factor:.25+rank*.023});
+    finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct});return true;
+  }
+  if(def.id==='whitesmith_cart_boost'||def.id==='maximum_power_thrust'){
+    const prior=supportTimed(c,def.id);
+    if(!manual&&(def.id==='whitesmith_cart_boost'?prior?.remaining>0:prior?.charges>0))return false;
+    setSupportTimed(c,def.id,def.id==='whitesmith_cart_boost'?{remaining:14,speed:.08+rank*.02,power:.10+rank*.02,charged:true}:
+      {remaining:16,charges:2+Math.floor((rank-1)/3),power:.10+rank*.02});
+    finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct});return true;
+  }
+  if(def.id==='stalker_chase_walk'||def.id==='counter_instinct'){
+    const prior=supportTimed(c,def.id);
+    if(!manual&&(def.id==='stalker_chase_walk'?prior?.opening:prior?.hits>0))return false;
+    setSupportTimed(c,def.id,def.id==='stalker_chase_walk'?{remaining:10,opening:true,speed:.10+rank*.02}:
+      {remaining:10,hits:Math.min(3,1+Math.floor((rank-1)/3)),reduction:.10+rank*.02});
+    finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct});return true;
+  }
+  if(def.id==='champion_zen'){
+    const state=renewalState(c),prior=state.championZen;
+    if(!manual&&prior?.until>s.time&&prior.charges>0)return false;
+    state.championZen={until:s.time+32,charges:2+Math.floor((rank-1)/3),bonus:.12+rank*.02};
+    finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct});return true;
+  }
+  if(def.id==='sc_dimensional_door'){
+    const point=direct?.ground;
+    if(!manual||!point||distance(c,point)<.4||distance(c,point)>skillReach(st,def,c)||
+       !onFloor(c.mapId,point)||!sameFloorRoom(c.mapId,c,point)||!clearFloorLine(c.mapId,c,point))return false;
+    c.x=point.x;c.y=point.y;manualRoutes.delete(c);
+    finishCast(s,c,def,rank,cost,'idle',{impact:point,manualCatalog:true});return true;
+  }
+  if(laterPerformerSongs.has(def.id))return castLaterSong(s,c,def,rank,cost,manual,direct);
+  if(def.id==='devotion')return castDevotion(s,c,def,rank,cost,manual,direct);
+  if(def.id==='cultivate_plant')return plantRecoveryPad(s,c,def,rank,cost,direct);
+  if(def.id==='ninja_sixteenth_night'){
+    const reduction=.04+rank*.02;
+    if(!manual&&(supportTimed(c,def.id)||supportTimed(c,'magic_strings')?.reduction>=reduction))return false;
+    setSupportTimed(c,def.id,{remaining:12,reduction});
+    finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct});return true;
+  }
+  if(def.id==='performer_encore'){
+    if(!manual||!direct||supportTimed(c,def.id))return false;
+    setSupportTimed(c,def.id,{remaining:10,discount:.15+rank*.02});
+    finishCast(s,c,def,rank,cost,'idle',{manualCatalog:true});return true;
+  }
+  if(def.id==='sl_kaina'){
+    if(!manual&&supportTimed(c,def.id))return false;
+    setSupportTimed(c,def.id,{remaining:15,discount:.10+rank*.02});
+    finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct});return true;
+  }
+  if(def.id==='professor_spirit_ward'){
+    if(!manual&&supportTimed(c,def.id))return false;
+    setSupportTimed(c,def.id,{remaining:12,defense:skillValue(def,rank)});
+    finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct});return true;
+  }
+  if(def.id==='mystical_amplification'){
+    if(!manual&&supportTimed(c,def.id))return false;
+    setSupportTimed(c,def.id,{remaining:12,bonus:skillValue(def,rank)});
+    finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct});return true;
+  }
+  if(def.id==='rg_piety'){
+    if(!manual)return false;
+    const bonus=.035+rank*.009;
+    const allies=supportAllies(s,c,c,def.radius).filter(v=>v.order!=='retreat'&&(supportTimed(v,def.id)?.bonus??0)<=bonus);
+    if(!allies.length)return false;
+    for(const ally of allies)setSupportTimed(ally,def.id,{remaining:12,bonus});
+    finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct});return true;
+  }
+  if(def.id==='ab_oratio'){
+    if(!manual||!direct)return false;
+    const foes=map.monsters.filter(m=>m.hp>0&&ordinaryCombatTarget(m)&&distance(c,m)<=def.radius&&
+      sameFloorRoom(c.mapId,c,m)&&clearFloorLine(c.mapId,c,m))
+      .sort((a,b)=>distance(c,a)-distance(c,b)).slice(0,3);
+    if(!foes.length)return false;
+    for(const m of foes)applyStatus(s,c,m,'oratio',4+rank*.35,.05+rank*.01);
+    finishCast(s,c,def,rank,cost,'idle',{manualCatalog:true});return true;
+  }
+  if(def.id==='ab_renovatio'){
+    const allies=healCandidates(s,c,def,true).filter(v=>v.order!=='retreat'&&v.hp<stats(v).hp*(manual?1:.78)&&
+      (supportTimed(v,def.id)?.rank??0)<rank);
+    const ally=direct?.ally?allies.find(v=>v===direct.ally):allies.sort((a,b)=>a.hp/stats(a).hp-b.hp/stats(b).hp)[0];
+    if(!ally)return false;
+    setSupportTimed(ally,def.id,{remaining:10+1e-5,rank,source:c.id,next:2});
+    finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct,presentationTarget:ally});return true;
+  }
+  if(def.id==='so_striking'){
+    const attack=skillValue(def,rank);
+    const allies=supportAllies(s,c,c,def.radius).filter(v=>v!==c&&v.order!=='retreat'&&
+      Math.max(v.buffAtk||0,supportTimed(v,'sn_blessing')?.attack||0,supportTimed(v,'maximize_power')?.attack||0)<attack&&
+      ((supportTimed(v,def.id)?.attack??-1)<attack||(manual&&supportTimed(v,def.id)?.attack===attack)));
+    const ally=direct?.ally?allies.find(v=>v===direct.ally):allies.sort((a,b)=>stats(b).atk-stats(a).atk)[0];
+    if(!ally)return false;
+    setSupportTimed(ally,def.id,{remaining:13+rank*.4,attack});
+    recordSupport(s,c,ally);
+    finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct,presentationTarget:ally});return true;
+  }
+  if(def.id==='so_vacuum'||def.id==='gen_illusion_doping'){
+    if(!manual||!direct?.ground)return false;
+    const {ground}=direct;
+    const pinned=map.monsters.filter(m=>ordinaryCombatTarget(m)&&m.hp>0&&distance(m,ground)<=def.radius&&
+      sameFloorRoom(c.mapId,ground,m)&&clearFloorLine(c.mapId,ground,m))
+      .sort((a,b)=>distance(a,ground)-distance(b,ground)).slice(0,3);
+    if(!pinned.length)return false;
+    for(const m of pinned)applyStatus(s,c,m,def.id==='so_vacuum'?'immobilize':'blind',1.5+rank*.35);
+    finishCast(s,c,def,rank,cost,'idle',{impact:ground,manualCatalog:true});return true;
+  }
+  if(def.id==='so_warmer'){
+    if(!manual||!direct?.ground||supportTimed(c,def.id))return false;
+    setSupportTimed(c,def.id,{remaining:10+1e-5,next:2,point:direct.ground,rank,radius:def.radius});
+    finishCast(s,c,def,rank,cost,'idle',{impact:direct.ground,manualCatalog:true});return true;
+  }
   if(def.id==='epiclesis')return castEpiclesis(s,c,def,rank,cost,direct);
-  if(['duple_light','praefatio','swing_dance'].includes(def.id))return applyUniqueSupportBuff(s,c,def,rank,cost,manual,direct);
+  if(['duple_light','praefatio','swing_dance','angelus','assumptio','marionette_control','magic_strings','full_chemical_protection','sn_blessing','maximize_power'].includes(def.id))return applyUniqueSupportBuff(s,c,def,rank,cost,manual,direct);
   if(def.id==='gloomy_day'){
     if(!target||target.mapId!==c.mapId||target.hp<=0||!fieldMvpAllows(target,c)||distance(c,target)>skillReach(st,def,c)||
       !sameFloorRoom(c.mapId,c,target)||!clearFloorLine(c.mapId,c,target))return false;
@@ -3351,6 +3770,23 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     finishCast(s,c,def,rank,cost,'idle',{manualCatalog:!!direct});
     return true;
   }
+  if(def.id==='ranger_warg_dash'){
+    if(!manual||!direct?.ground||distance(c,direct.ground)<.5||!clearFloorLine(c.mapId,c,direct.ground))return false;
+    const end=direct.ground;
+    c.x=end.x;c.y=end.y;manualRoutes.delete(c);
+    finishCast(s,c,def,rank,cost,'idle',{impact:end,manualCatalog:true});return true;
+  }
+  if(def.id==='ranger_detonator'){
+    if(!manual||!direct?.ground)return false;
+    const point=direct.ground;
+    const trap=rangerTraps(s).filter(t=>t.owner===c.id&&t.mapId===c.mapId&&t.armed<=s.time&&t.expires>s.time&&
+      distance(t,point)<=def.radius&&distance(c,t)<=skillReach(st,def,c)&&sameFloorRoom(c.mapId,c,t)&&clearFloorLine(c.mapId,c,t))
+      .sort((a,b)=>distance(a,point)-distance(b,point))[0];
+    if(!trap)return false;
+    explodeClusterBomb(s,c,trap,clusterBombCandidates(s,c,trap,false));
+    stepRangerTraps(s,v=>v!==trap);
+    finishCast(s,c,def,rank,cost,'attack',{impact:trap,manualCatalog:true,fxOverride:null});return true;
+  }
   if(def.id==='cluster_bomb'){
     if((!direct?.ground&&!target)||distance(c,centre)>skillReach(st,def,c)||!onFloor(c.mapId,centre)||
        !sameFloorRoom(c.mapId,c,centre)||!clearFloorLine(c.mapId,c,centre))return false;
@@ -3361,15 +3797,15 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   }
   if (def.shape === 'heal') {
     const allies = direct?.ally?[direct.ally]:healCandidates(s,c,def,!!direct);
-    const threshold=!manual&&(def.id==='highness_heal'||st.build?.id==='priest-mace-battle') ? .77 : 1;
+    const threshold=!manual&&(['highness_heal','hp_benediction'].includes(def.id)||st.build?.id==='priest-mace-battle') ? .77 : 1;
     const wounded = allies.filter(v => v.hp < stats(v).hp*threshold).sort((a, b) => a.hp / stats(a).hp - b.hp / stats(b).hp);
     // Acolyte-tier healing is single-target; promoted healers mend the party.
     const tier = JOBS[c.job]?.tier || 'novice';
     const wholeParty = ['sanctuary', 'high_sanctuary', 'coluceo_heal', 'apple_of_idun'].includes(def.id) || (['second', 'transcendent', 'third', 'expandedSecond', 'expandedThird'].includes(tier));
-    const recipients = wholeParty && def.id!=='highness_heal' ? wounded : wounded.slice(0, 1);
+    const recipients = wholeParty && !['highness_heal','hp_benediction'].includes(def.id) ? wounded : wounded.slice(0, 1);
     if (!recipients.length) return false;
     for (const ally of recipients) {
-      const amount = Math.min(stats(ally).hp - ally.hp, life(ally,(skillValue(def, rank) + c.level * 4 + st.skillBonus + st.skillPower) * st.healingMultiplier * (ally.id!==c.id?1+Math.min(.3,(st.ordinary.stats.healPct||0)/100):1)));
+      const amount = Math.min(stats(ally).hp - ally.hp, life(ally,(skillValue(def, rank) + c.level * 4 + st.skillBonus + st.skillPower) * st.healingMultiplier * (def.id==='potion_pitcher'?1+.02*learnedRank(c,'al_potion_craft'):1) * (['hp_benediction','high_sanctuary'].includes(def.id)?1+.02*learnedRank(c,'hp_mercy'):1) * (ally.id!==c.id?1+Math.min(.3,(st.ordinary.stats.healPct||0)/100):1)));
       ally.hp += amount;
       if (amount > 0) recordSupport(s, c, ally);
       effect(s, c.mapId, ally.x, ally.y, '+' + Math.round(amount), 'heal', def.id==='first_aid'?null:def.fx);
@@ -3413,6 +3849,40 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     c.x=end.x;c.y=end.y;
   }
   if((TARGET_SPLASHES.has(def.id)||SHOP_SKILLS.has(def.id)&&!SELF_SWEEPS.has(def.id))&&!clearFloorLine(c.mapId,c,centre))return false;
+  if(def.id==='gx_poison_smoke'){
+    const ready=supportTimed(c,'gx_poisoning_weapon');
+    if(!manual||!direct?.ground||!(ready?.charges>0))return false;
+    const targets=map.monsters.filter(m=>m.hp>0&&ordinaryCombatTarget(m)&&fieldMvpAllows(m,c)&&
+      distance(centre,m)<=def.radius&&sameFloorRoom(c.mapId,centre,m)&&clearFloorLine(c.mapId,centre,m)&&
+      !(m.statuses?.poison?.remaining>0)).sort((a,b)=>distance(a,centre)-distance(b,centre)).slice(0,4);
+    if(!targets.length)return false;
+    ready.charges--;
+    for(const m of targets)applyStatus(s,c,m,'poison',3+.2*rank,ready.potency);
+    finishCast(s,c,def,rank,cost,'attack',{impact:centre,manualCatalog:!!direct});return true;
+  }
+  if(def.id==='deep_sleep_lullaby'){
+    if(!manual||!direct?.ground)return false;
+    const targets=map.monsters.filter(m=>m.hp>0&&ordinaryCombatTarget(m)&&fieldMvpAllows(m,c)&&
+      distance(centre,m)<=def.radius&&sameFloorRoom(c.mapId,centre,m)&&clearFloorLine(c.mapId,centre,m))
+      .sort((a,b)=>distance(a,centre)-distance(b,centre)).slice(0,3);
+    if(!targets.length)return false;
+    for(const m of targets){
+      sleepingEnemies.set(m,s.time+1.8+.22*rank);
+      effect(s,c.mapId,m.x,m.y,'Asleep','status');
+    }
+    finishCast(s,c,def,rank,cost,'idle',{impact:centre,manualCatalog:!!direct});return true;
+  }
+  if(def.id==='sc_deadly_infection'){
+    const source=target?.statuses?.poison;
+    if(!(source?.remaining>0))return false;
+    const victims=map.monsters.filter(m=>m!==target&&m.hp>0&&ordinaryCombatTarget(m)&&fieldMvpAllows(m,c)&&
+      distance(m,target)<=def.radius&&sameFloorRoom(c.mapId,m,target)&&clearFloorLine(c.mapId,target,m)&&
+      !(m.statuses?.poison?.remaining>0)).slice(0,AREA_TARGETS);
+    if(!victims.length)return false;
+    for(const m of victims)applyStatus(s,c,m,'poison',Math.min(source.remaining,2+rank*.35),Math.min(Math.max(1,source.potency||0),Math.max(1,Math.round(st.matk*.08+rank*3))));
+    finishCast(s,c,def,rank,cost,'attack',{impact:target,manualCatalog:!!direct,presentationTarget:target});
+    return true;
+  }
   if(def.id==='thorn_trap'||def.id==='spore_explosion'){
     if(!onFloor(c.mapId,centre)||def.id==='spore_explosion'&&(!target||!fieldMvpAllows(target,c)))return false;
     queueAlchemicalField(s,c,def,rank,centre);
@@ -3422,11 +3892,22 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const victims = skillVictims(s, c, def, centre, skillReach(st,def,c),direct,rank);
   if (!victims.length&&!direct?.ground) return false;
   const magicPower=skillUsesMagic(st,def,c);
-  const power = magicPower ? st.matk : st.atk;
+  const power = magicPower ? st.matk : st.atk*kihopPhysicalFactor(s,c);
+  const weapon=renewalWeapon(c);
+  const crossTraining=weapon==='katar'&&['sonic_blow','meteor_assault_cross'].includes(def.id)?learnedRank(c,'ac_katar_technique'):
+    weapon==='dagger'&&['soul_destroyer','ac_venom_splasher'].includes(def.id)?learnedRank(c,'ac_dagger_technique'):0;
+  const rogueTraining=weapon==='bow'&&def.id==='rogue_double_strafe'?learnedRank(c,'rogue_bowcraft'):
+    weapon==='dagger'&&['back_stab','raid','strip_armor'].includes(def.id)?learnedRank(c,'rogue_ambushcraft'):0;
+  const guardTraining=weapon==='spear'&&['rg_banishing_point','rg_cannon_spear','rg_overbrand'].includes(def.id)?learnedRank(c,'rg_lance_discipline'):
+    ['rg_shield_press','shield_spell'].includes(def.id)&&itemOfInstance(c.gear?.shield)?learnedRank(c,'rg_shield_discipline'):0;
+  const spearForm=weapon==='spear'&&['spiral_pierce','brandish_spear'].includes(def.id)?learnedRank(c,'lk_spear_form'):0;
   const hits = def.id==='aimed_bolt'?aimedBoltStrikes(centre.kind,random(s)):SELF_SWEEPS.has(def.id)?def.hits: rule?.hitElements?.length || rule?.fixedHits ||
-    (def.id==='metallic_sound'?2:rule?.daggerDouble&&renewalWeapon(c)==='dagger'?2:skillHits(def,rank,def.maxRank));
+    (def.id==='metallic_sound'?2:rule?.daggerDouble&&renewalWeapon(c)==='dagger'?2:skillHits(def,rank,def.id==='napalm_vulcan'?5:def.maxRank));
   const remod=['cart_tornado','cart_cannon'].includes(def.id)?learnedRank(c,'cart_remodeling'):0;
+  const cartRank=def.id==='cart_revolution'?Math.max(0,learnedRank(c,'pushcart')-1):0;
   const chorus=def.id==='great_echo'?supportChorus(s,c):0;
+  const astralFocus=def.id==='star_mark'?1+.03*learnedRank(c,'sg_stellar_anger'):
+     victims.length>=2&&['solar_wrath','sg_nova'].includes(def.id)?1+.02*learnedRank(c,'sg_solar_warmth'):1;
   // A taunt drags attention onto the caster, like Provoke in RO.
   if (def.shape === 'taunt') {
     for (const m of victims) { m.targetId = c.id; m.threatLock = rank + 1; markThanatosTaunt(s,c,m,rank); }
@@ -3434,6 +3915,17 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     finishCast(s, c, def, rank, cost, 'attack', {manualCatalog:!!direct});
     return true;
   }
+  const championState=['glacier_fist','chain_crush_combo','raging_palm_strike'].includes(def.id)?renewalState(c):null;
+  const zen=def.id==='raging_palm_strike'&&championState.championZen?.until>s.time&&championState.championZen.charges>0
+    ?championState.championZen:null;
+  const ram=def.id==='cart_termination'?supportTimed(c,'whitesmith_cart_boost'):null;
+  if(def.id==='gx_counter_slash')renewalState(c).gxCounter=null;
+  if(def.id==='sre_curse_explosion')renewalState(c).soulCurse=null;
+  if(def.id==='sr_fallen_empire')renewalState(c).dragonCombo=null;
+  if(def.id==='rl_dragon_tail')renewalState(c).crimsonMarker=null;
+  const sniperMark=def.id==='focused_arrow_strike'?renewalState(c).sniperMark:null;
+  const markedShot=sniperMark?.until>s.time&&sniperMark.target===target&&renewalWeapon(c)==='bow';
+  const drainable=def.id==='gen_blood_sucker'&&ordinaryCombatTarget(target),beforeDrain=drainable?target.hp:0;
   let landed = 0;
   if(rule?.consumeOrbs)renewalState(c).orbs={};
   const cutterPower=rule?.spendCutter?1+renewalState(c).cutter.count*.14:1;
@@ -3453,10 +3945,11 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       // each extra hit from repeating the entire build's skill bonus.
       const value = (def.id==='aimed_bolt'
         ? power*skillValue(def,rank)*.52+(st.skillBonus+st.skillPower)/hits
-        : power * skillValue(def, rank) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower + rangerBonus) * affinityMultiplier(def.element,m.kind);
+        : power * (skillValue(def, rank))*(1+.02*cartRank) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower + rangerBonus) * affinityMultiplier(def.element,m.kind);
       const ground=direct?.ground;
       const range=ground?(def.radius||2.6)+.4:st.range+(def.radius||0)+(RANGER_TRAP_SKILLS.has(def.id)?trapTraining(c)*.12:0);
-      const hitLanded=damage(s,c,m,value,range,'skill-hit',{skillId:def.id,magicPower,element:def.element,areaCount:def.shape==='area'||def.shape==='ground'?victims.length:0,...(ground?{origin:centre}:{})});
+      const calibrated=['claymore_trap','land_mine'].includes(def.id)?1+.02*learnedRank(c,'sniper_trap_calibration'):1;
+      const hitLanded=damage(s,c,m,value*calibrated*(markedShot?1+sniperMark.bonus:1),range,'skill-hit',{skillId:def.id,magicPower,element:def.element,areaCount:def.shape==='area'||def.shape==='ground'?victims.length:0,...(ground?{origin:centre}:{})});
       if(!hitLanded){if(def.id==='aimed_bolt')continue;break;}
       landed++;targetHits++;
       if(wargSkill(def.id))cueWargLunge(c,m,s.time);
@@ -3494,7 +3987,18 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
         ? warlockBuildFocus(c.job,st.build?.id,def.id,c.level,m===target)
         : warlockMvpFocus(c.job,st.build?.id,def.id,m,m===target));
       const value = (power * skillValue(def, rank) * (1+chorus*.18) * bonus * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower)
-        * affinityMultiplier(rule?.hitElements?.[hit]??def.element,m.kind) * (marked?rule.bonusMultiplier:1) * cutterPower;
+        * affinityMultiplier(rule?.hitElements?.[hit]??def.element,m.kind) * (marked?rule.bonusMultiplier:1) * cutterPower * astralFocus * (zen?1+zen.bonus:1) * (ram?.charged?1+ram.power:1)
+        * (c.job==='champion'&&def.id==='asura_strike'?1+.03*learnedRank(c,'champion_asura_mastery'):1)
+        * (1+.02*crossTraining) * (1+.02*spearForm) * (1+.02*guardTraining) * (1+.02*rogueTraining)
+        * (['gloria_domini','sacrifice_paladin'].includes(def.id)?1+.02*learnedRank(c,'pal_holy_focus'):1)
+        * (['fire_bolt','cold_bolt','lightning_bolt','soul_change'].includes(def.id)?1+.02*learnedRank(c,'professor_bolt_study'):1)
+        * (['sl_estun','sl_esma'].includes(def.id)?1+.02*learnedRank(c,'sl_projection'):1)
+        * (['rl_mass_spiral','rl_anti_material_blast','rl_fire_dance','rl_round_trip','rl_dragon_tail','rl_crimson_marker'].includes(def.id)?1+.015*learnedRank(c,'rl_weapon_drill'):1)
+        * (['ko_kunai_explosion','ko_kunai_splash','ko_swirling_petal'].includes(def.id)?1+.02*learnedRank(c,'ko_throwing_form'):1)
+        * (['ko_shadow_snare','ninja_ice','oboro_dance'].includes(def.id)?1+.02*learnedRank(c,'ko_spell_form'):1)
+        * (['acid_terror','demonstration'].includes(def.id)?1+.02*learnedRank(c,'al_acid_craft'):1)
+        * (['magnetic_earth','spell_breaker'].includes(def.id)?1+.02*learnedRank(c,'sage_ley_focus'):1)
+        * (['hw_gravity_field','storm_gust','lord_of_vermilion','meteor_storm'].includes(def.id)?1+.02*learnedRank(c,'hw_stormcraft'):1);
       const burst=direct?.ground || (rule?.origin==='target' && def.shape!=='strike') || TARGET_AOE_SUPPORT.has(def.id) || def.areaOrigin==='target';
       const reach=burst?(def.radius||2.6)+.4:rule||def.reach!=null||def.id==='metallic_sound'?skillReach(st,def,c):st.range+(def.radius||0)+(def.weapons?.length?def.range||0:0);
       const damageOpts=burst?{origin:centre,magic:def.magic||rule?.scale==='matk'||DIRECT_MAGIC_SUPPORT.has(def.id),armorPierce:def.armorPierce,magicPower}:rule||def.armorPierce?{...(rule?{origin:c}:{}),magic:def.magic||rule?.scale==='matk',armorPierce:def.armorPierce,magicPower}:{magicPower};
@@ -3507,6 +4011,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     }
     if (m.hp <= 0 || (rule&&!landedOnTarget)) continue;
     if(rule?.consumeStatus)delete m.statuses[rule.consumeStatus];
+    if(def.id==='ac_venom_splasher'&&m===target&&m.statuses?.poison)delete m.statuses.poison;
     if(def.id==='adoramus'&&landedOnTarget&&random(s)<.35+rank*.04){
       applyStatus(s,c,m,'blind',3+rank*.4);applyStatus(s,c,m,'slow',3+rank*.4);
     }
@@ -3515,31 +4020,54 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     applySkillStatus(s, c, def, m, rank, landedOnTarget);
     if(rule?.knockback)renewalPush(c,m,rule.dash?c:centre,rule.knockback);
     // Area and control skills hold the pack back; hard control buys real time.
-    const hold = STUNNING_SKILL_FX.has(def.fx) || def.shape === 'area' || def.shape === 'ground' ? 2 : 0;
+    const hold = !['sc_chaos_panic','sre_esha','sre_curse_explosion','sr_earth_shaker','se_new_moon_kick','se_full_moon_kick','rl_round_trip','rl_dragon_tail','gen_demonic_fire','ac_venom_splasher'].includes(def.id) && (STUNNING_SKILL_FX.has(def.fx) || def.shape === 'area' || def.shape === 'ground') ? 2 : 0;
     if (hold) m.timer = Math.max(m.timer, hold);
     // Hard control (stun / freeze / snare / sleep) pins the victim for its duration.
-    if (def.status && STATUS[def.status]?.control) {
+    if (def.status && STATUS[def.status]?.control && (!controlJobsOrdinaryOnly.has(def.id)||ordinaryCombatTarget(m))) {
       m.timer = Math.max(m.timer, Math.min(3, Math.max(2, (def.statusTime || 2) * (1 + (rank - 1) * 0.06))));
     }
   }
+  if(landed&&drainable&&c.hp>0){
+    const paid=Math.max(0,beforeDrain-Math.max(0,target.hp));
+    const heal=Math.max(0,Math.min(st.hp-c.hp,paid*.12,st.hp*(.015+rank*.003)));
+    if(heal>0){c.hp+=heal;effect(s,c.mapId,c.x,c.y,'+'+Math.round(heal),'heal');}
+  }
+  if(landed&&ram?.charged)ram.charged=false;
+  if(landed&&def.id==='dagger_ambush'){
+    const opening=supportTimed(c,'stalker_chase_walk');
+    if(opening)opening.opening=false;
+  }
+  if(landed&&def.id==='sre_soul_curse'&&target?.hp>0){
+    renewalState(c).soulCurse={target,until:s.time+5+rank*.35};
+    effect(s,c.mapId,target.x,target.y,'Soul Curse','status');
+  }
+  if(landed&&markedShot)renewalState(c).sniperMark=null;
+  if(landed&&def.id==='sniper_mark'&&target?.hp>0)renewalState(c).sniperMark={target,until:s.time+7,bonus:.06+rank*.012};
+  if(landed&&def.id==='rl_crimson_marker'&&target?.hp>0)renewalState(c).crimsonMarker={target,until:s.time+5+rank*.6};
+  if(landed&&def.id==='sr_dragon_combo'&&target?.hp>0)renewalState(c).dragonCombo={target,until:s.time+5};
+  if(landed&&def.id==='glacier_fist')championState.championChain={target,until:s.time+5};
+  if(def.id==='chain_crush_combo')championState.championChain=null;
+  if(landed&&zen)zen.charges--;
   if(landed && def.id==='rolling_cutter' && renewalWeapon(c)==='katar'){
     const state=renewalState(c), previous=state.cutter?.until>s.time?state.cutter.count:0;
     state.cutter={until:s.time+30,count:Math.min(10,previous+1)};
   }
   if(landed && rule?.trigger)renewalState(c).trigger={name:rule.trigger,until:s.time+7};
-  if (!landed&&!direct&&!rule?.consumeOrbs&&!rule?.spendSphere&&!rule?.spendCutter&&!rule?.consumeTrigger&&!rule?.spendSoul&&!SHOP_SKILLS.has(def.id)) return false;
+  if (!landed&&!direct&&def.id!=='gx_counter_slash'&&!rule?.consumeOrbs&&!rule?.spendSphere&&!rule?.spendCutter&&!rule?.consumeTrigger&&!rule?.spendSoul&&!SHOP_SKILLS.has(def.id)) return false;
   // Party-wide threat tools (Provoke / Endure / tank builds) pull the pack in.
   if (def.id === 'provoke' || def.shape === 'taunt' || st.build?.style === 'tank') {
     for (const m of map.monsters) if (m.hp > 0 && fieldMvpAllows(m, c) && sameFloorRoom(c.mapId,c,m) && distance(m, c) < 5) m.targetId = c.id;
   }
   const fieldTempo = landed > 0 && pacedDamageSkill(def) && (WORLD_DAMAGE_GROWTH_ENABLED || victims.every(ordinaryCombatTarget));
-  const quickAsura=st.build?.id==='sura-asura' && def.id==='asura_strike' && landed>0 &&
+  const quickAsura=suraAsuraPreset(c,st) && def.id==='asura_strike' && landed>0 &&
     (WORLD_DAMAGE_GROWTH_ENABLED?c.level>=105:isMvpTarget(target) && (MONSTERS[target.kind]?.level || 0)>=105);
   finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground || ((rule?.origin||def.areaOrigin)==='target'||TARGET_AOE_SUPPORT.has(def.id)||TARGET_SPLASHES.has(def.id)||AXE_SKILLS.has(def.id)&&!SELF_SWEEPS.has(def.id)||MADO_SKILLS.has(def.id)?centre:null),fieldTempo,quickAsura,manualCatalog:!!direct,presentationTarget:!self?target:null});
   return true;
 }
 function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false,quickAsura=false,fxOverride=def.fx,presentationTarget=null}={}) {
   c.sp -= cost;
+  const encore=encoreSongs.has(def.id)?supportTimed(c,'performer_encore'):null;
+  if(encore)encore.remaining=0;
   const seconds = skillCooldownOf(def, rank);
   const cooldown = quickAsura ? Math.min(seconds,10) : fieldTempo && !(def.id==='mado_gear'&&learnedRank(c,'mado_license')) ? fieldTempoCooldown(seconds) : seconds;
   // Every catalog cast uses its catalog timer, even when that skill also
@@ -3565,7 +4093,7 @@ function rotationSkills(c) {
 // Check both the prediction and the actual instant cast. A Sura who has
 // reserved enough SP for Asura must not lose it when resolving the rotation.
 function wouldSpendAsuraReserve(c,st,def,rank,target,manual,rotation){
-  if(manual || st.build?.id!=='sura-asura' || (!WORLD_DAMAGE_GROWTH_ENABLED&&!isMvpTarget(target)) ||
+  if(manual || !suraAsuraPreset(c,st) || (!WORLD_DAMAGE_GROWTH_ENABLED&&!isMvpTarget(target)) ||
     def.id==='asura_strike' || !['strike','area','ground'].includes(def.shape) || !rotation.includes('asura_strike'))return false;
   const asuraRank=learnedRank(c,'asura_strike');
   return asuraRank>0 && c.sp-effectiveSkillCost(c,def,rank) <
@@ -3575,13 +4103,13 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
   const rotation=rotationSkills(c);
   for (const id of rotation) {
     const def = SKILLS[id], rank = learnedRank(c, id);
-    if (!def || rank <= 0 || onCooldown(c, id) || renewalReadyError(s,c,def,target)||rangerSkillError(c,id)||(!manual&&id==='warg_mastery'&&(wargPresent(c)||c.wargSummoned===false))||(!manual&&id==='unlimit'&&(!target||c.rangerUnlimit>0))) continue;
-    if(def.renewal?.stance && renewalState(c).stance)continue;
+    if (!def || ['sc_dimensional_door','deep_sleep_lullaby','gx_poison_smoke','so_warmer','so_vacuum','gen_illusion_doping','ranger_warg_dash','ranger_detonator','rg_piety','ab_oratio','performer_encore'].includes(id)||rank <= 0 || onCooldown(c, id) || renewalReadyError(s,c,def,target)||rangerSkillError(c,id)||(!manual&&id==='warg_mastery'&&(wargPresent(c)||c.wargSummoned===false))||(!manual&&id==='unlimit'&&(!target||c.rangerUnlimit>0))) continue;
+    if(def.renewal?.stance&&!autoStanceReady(c,def))continue;
     if(def.renewal?.personal==='falling-stars' && renewalState(c).fallingStars?.until>s.time)continue;
     if(def.renewal?.personal==='soul-collection' && renewalState(c).soul?.until>s.time+2)continue;
     if(def.renewal?.allySp){
       if(c.sp<effectiveSkillCost(c,def,rank))continue;
-      if(partyMembers(s,c).some(v=>v!==c&&active(v)&&v.mapId===c.mapId&&distance(c,v)<=def.radius&&sameFloorRoom(c.mapId,c,v)&&clearFloorLine(c.mapId,c,v)&&v.sp<stats(v).sp*.67))
+      if(partyMembers(s,c).some(v=>v!==c&&active(v)&&v.mapId===c.mapId&&distance(c,v)<=allySkillReach(c,def)&&sameFloorRoom(c.mapId,c,v)&&clearFloorLine(c.mapId,c,v)&&v.sp<stats(v).sp*.67))
         return {id,def,rank,cost:effectiveSkillCost(c,def,rank)};
       continue;
     }
@@ -3592,6 +4120,64 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     const cost = effectiveSkillCost(c,def,rank);
     if (wouldSpendAsuraReserve(c,st,def,rank,target,manual,rotation)) continue;
     if (c.sp < cost || merchantSkillBlock(c,id) || !expandedWeaponReady(def,expandedWeaponKinds(c,GEAR_ITEMS))) continue;
+    if(def.id==='gx_poisoning_weapon'){
+      if(!(supportTimed(c,id)?.charges>0))return {id,def,rank,cost};
+      continue;
+    }
+    if(def.id==='gx_weapon_blocking'){
+      if(!supportTimed(c,id))return {id,def,rank,cost};
+      continue;
+    }
+    if(def.id==='sc_shadow_spell'){
+      if(!(supportTimed(c,id)?.charges>0))return {id,def,rank,cost};
+      continue;
+    }
+    if(def.id==='whitesmith_cart_boost'||def.id==='maximum_power_thrust'){
+      const prior=supportTimed(c,id);
+      if(!(id==='whitesmith_cart_boost'?prior?.remaining>0:prior?.charges>0))return {id,def,rank,cost};
+      continue;
+    }
+    if(def.id==='stalker_chase_walk'||def.id==='counter_instinct'){
+      const prior=supportTimed(c,id);
+      if(!(id==='stalker_chase_walk'?prior?.opening:prior?.hits>0))return {id,def,rank,cost};
+      continue;
+    }
+    if(id==='gen_blood_sucker'&&(!target||c.hp>=st.hp*.86||!ordinaryCombatTarget(target)))continue;
+    if(id==='ab_renovatio'){
+      if(healCandidates(s,c,def,true).some(v=>v.order!=='retreat'&&v.hp<stats(v).hp*.78&&(supportTimed(v,id)?.rank??0)<rank))
+        return {id,def,rank,cost};
+      continue;
+    }
+    if(def.id==='cultivate_plant'){
+      if(!supportTimed(c,id)&&supportAllies(s,c,c,def.radius).some(v=>v.order!=='retreat'&&v.hp<stats(v).hp*.8))
+        return {id,def,rank,cost};
+      continue;
+    }
+    if(def.id==='champion_zen'){
+      const prior=renewalState(c).championZen;
+      if(!(prior?.until>s.time&&prior.charges>0))return {id,def,rank,cost};
+      continue;
+    }
+    if(laterPerformerSongs.has(id)){
+      if(songRecipients(s,c,def,rank,manual).length)return {id,def,rank,cost};
+      continue;
+    }
+    if(def.id==='full_chemical_protection'){
+      if(coatingRecipients(s,c,def,rank,manual).length)return {id,def,rank,cost};
+      continue;
+    }
+    if(def.id==='magic_strings'){
+      if(supportAllies(s,c,c,def.radius).some(v=>mayPlayMagicStrings(v,rank,false)))return {id,def,rank,cost};
+      continue;
+    }
+    if(def.id==='marionette_control'){
+      if(supportAllies(s,c,c,def.radius).some(v=>mayLendMarionetteDex(v,c,rank,false)))return {id,def,rank,cost};
+      continue;
+    }
+    if(def.id==='devotion'){
+      if(devotionTarget(s,c,def,manual))return {id,def,rank,cost};
+      continue;
+    }
     if(def.id==='epiclesis'){
       if(supportAllies(s,c,c,def.radius,{fallen:true}).some(v=>v.hp<stats(v).hp*.72||v.sp<stats(v).sp*.4))return {id,def,rank,cost};
       continue;
@@ -3610,7 +4196,7 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     if (def.shape === 'heal') {
       const allies = (!canHealAllies(c) || def.id === 'first_aid' ? [c] : partyMembers(s, c))
         .filter(v => active(v) && v.mapId === c.mapId && distance(v, c) <= (def.radius || 6) && sameFloorRoom(c.mapId,c,v));
-      const gate=!manual&&(id==='highness_heal'||st.build?.id==='priest-mace-battle') ? .77 : 1;
+      const gate=!manual&&(['highness_heal','hp_benediction'].includes(id)||st.build?.id==='priest-mace-battle') ? .77 : 1;
       if (allies.some(v => v.hp < stats(v).hp*gate)) return { id, def, rank, cost };
       continue;
     }
@@ -3632,7 +4218,8 @@ function tryRotation(s, c, target, manual = false) {
   for (const id of rotation) {
     const def = SKILLS[id], rank = learnedRank(c, id);
     if (!def || rank <= 0 || wouldSpendAsuraReserve(c,st,def,rank,target,manual,rotation)) continue;
-    if (def.id==='epiclesis'||def.shape === 'buff' || def.shape === 'heal' || def.shape === 'revive' || def.shape === 'summon') {
+    if(!manual&&id==='gen_blood_sucker'&&(!target||c.hp>=st.hp*.86||!ordinaryCombatTarget(target)))continue;
+    if (def.id==='epiclesis'||def.id==='cultivate_plant'||def.shape === 'buff' || def.shape === 'heal' || def.shape === 'revive' || def.shape === 'summon') {
       if (castSkillDef(s, c, st, def, rank, target, manual)) return true;
       continue;
     }
@@ -3796,6 +4383,8 @@ function tickCharacter(s, c, dt) {
   if (tickFieldRevive(s,c)) return;
   if (!c.mapId) { c.stance = 'idle'; if (c.status !== 'down') { c.hp = Math.min(st.hp, c.hp + life(c,12) * dt); c.sp = Math.min(st.sp, c.sp + 8 * dt); } return; }
   pulseEpiclesis(s,c,dt);
+  pulseRecoveryPad(s,c,dt);
+  pulseRenovatio(s,c,dt);
   c.sp = Math.min(st.sp, c.sp + st.regen * dt);
   // No recovery past 90%: a character that is winning comfortably should not be
   // pinned at full, or every fight becomes free. Below that, HP rebuilds slowly.
@@ -3817,7 +4406,7 @@ function tickCharacter(s, c, dt) {
   }
   // Manual and safety retreats use the same visible, deterministic return cast.
   if (c.order === 'retreat' || (c.hp / st.hp < tactics.retreatAt && c.order !== 'move')) {
-    if (c.cast?.kind !== 'retreat') beginRetreat(s, c);
+    if (c.cast?.kind !== 'retreat') beginRetreat(s, c, SAFETY_RETREAT_CAST_SECONDS);
     c.cast.remaining = Math.max(0, c.cast.remaining - dt);
     if (c.cast.remaining <= 1e-6) returnToCamp(s, c);
     return;
@@ -3958,14 +4547,30 @@ function tickCharacter(s, c, dt) {
     const autoMultiplier = assassinSustain(c,st) * (st.build?.rotation === 'rapid-crit' ? 1.3 : st.build?.rotation === 'trap-zone' || st.build?.rotation === 'debuff-control' ? 0.9 : 1);
     const infusion=imbuedBasicAttack(s,c,st,target);
     const converterFactor=infusion?1:affinityMultiplier(supplyBuff(c,'weapon')?.element,target.kind);
-    const baseStrike=st.atk*autoMultiplier*(.9+random(s)*.2);
-    const landed=damage(s,c,target,(baseStrike*converterFactor+(infusion?.amount||0)*st.magicDamageMultiplier)*(critical&&!WORLD_DAMAGE_GROWTH_ENABLED?st.criticalHitMultiplier:1),st.range,critical?'critical':'hit');
+    const baseStrike=st.atk*autoMultiplier*kihopPhysicalFactor(s,c)*(.9+random(s)*.2);
+    const rush=1+(supportTimed(c,'windmill_rush')?.bonus||0);
+    const thrust=!st.isRangedAtk?supportTimed(c,'maximum_power_thrust'):null;
+    const thrustFactor=thrust?.charges>0?1+thrust.power:1;
+    const landed=damage(s,c,target,(baseStrike*converterFactor*thrustFactor*rush+(infusion?.amount||0)*st.magicDamageMultiplier)*(critical&&!WORLD_DAMAGE_GROWTH_ENABLED?st.criticalHitMultiplier:1),st.range,critical?'critical':'hit');
+    if(landed&&thrust?.charges>0)thrust.charges--;
+    if(landed&&target.hp>0&&ordinaryCombatTarget(target)&&!(target.statuses?.poison?.remaining>0)&&
+       ['Dagger','Katar'].includes(expandedWeaponKinds(c,GEAR_ITEMS))){
+      const venom=supportTimed(c,'gx_poisoning_weapon');
+      if(venom?.charges>0){venom.charges--;applyStatus(s,c,target,'poison',4,venom.potency);}
+    }
     const splash=baphometSplashFraction(st.futureMvp);
     if(landed&&splash>0&&c.hp>0){
       const nearby=map.monsters.filter(v=>v!==target&&v.hp>0&&fieldMvpAllows(v,c)&&distance(target,v)<=1.7&&sameFloorRoom(c.mapId,target,v)&&clearFloorLine(c.mapId,target,v)).slice(0,2);
       for(const victim of nearby)damage(s,c,victim,baseStrike*splash*affinityMultiplier(supplyBuff(c,'weapon')?.element,victim.kind),1.7,'skill-hit',{origin:target,magicPower:false,cardSecondary:true,skillCrit:false,suppressKillCards:true});
     }
     if(landed && infusion)infusion.imbue.hits--;
+    const echo=landed&&target.hp>0&&expandedWeaponKinds(c,GEAR_ITEMS)==='Dagger'?supportTimed(c,'sc_shadow_spell'):null;
+    if(echo?.charges>0&&++echo.chain>=3){
+      echo.chain=0;echo.charges--;
+      const value=st.matk*echo.factor*affinityMultiplier('ghost',target.kind);
+      if(damage(s,c,target,value,st.range,'skill-hit',{skillId:'sc_shadow_spell',element:'ghost',magicPower:true,cardSecondary:true,skillCrit:false,suppressKillCards:true}))
+        effect(s,map.id,target.x,target.y,'Shadow Spell','skill','ghostBlast',QUIET_SKILL_FX);
+    }
     const astral=RENEWAL_BATTLE_STATE.get(c);
     if(landed&&target.hp>0&&astral?.stance?.name==='stellar'&&astral.fallingStars?.until>s.time&&
       target.statuses?.stellarMark?.sourceId===c.id&&target.statuses.stellarMark.remaining>0&&
@@ -4054,6 +4659,7 @@ function tickMonster(s, map, m, dt) {
       const contributor = s.characters.find(c => c.id === activeStatus.sourceId);
       const loss=soulSealLoss(s,m,activeStatus.potency*PLAYER_DAMAGE_SCALE*outgoingFactor(m,contributor)*dt);
       if (contributor&&loss) recordContribution(m, contributor);
+      if(loss>0)sleepingEnemies.delete(m);
       m.hp -= loss;
       if (m.hp <= 0) { const source = s.characters.find(c => c.id === activeStatus.sourceId) || s.characters[0]; kill(s, m, source); return; }
     }
@@ -4061,7 +4667,7 @@ function tickMonster(s, map, m, dt) {
     if (key === 'slow' && activeStatus.remaining > 0) slowed = true;
     if (activeStatus.remaining <= 0) delete m.statuses[key];
   }
-  if (hardControlled) { m.stance = 'idle'; return; }
+  if (hardControlled||(sleepingEnemies.get(m)??0)>s.time) { m.stance = 'idle'; return; }
   const profile = mobProfile(m, def, MAPS[map.id]);
   const home = m.home || m;
   let target = s.characters.find(c => c.id === m.targetId && active(c) && c.mapId === map.id && fieldMvpAllows(m,c) && sameFloorRoom(map.id,m,c));
@@ -4152,13 +4758,24 @@ function tickMonster(s, map, m, dt) {
       const cloak=movingWithoutTarget?1-Math.max(Math.min(.30,(dst.ordinary.stats.movingGuardPct||0)/100),ordinaryCombatTarget(m)?eremesMoveGuard(dst.futureMvp):0):1;
       const autoGuard=dst.ordinary.stats.guardChance>0&&random(s)<Math.min(.25,dst.ordinary.stats.guardChance/100);
       const rawHit=Math.max(1,Math.round(monsterHitDamage(m,atk,dst.def,guard,curse)*resistance*cloak*(autoGuard ? .50 : 1)));
-      const scaledHit=incomingLife(m,target,rawHit);
-      const hit=absorbPraefatio(target,scaledHit);
-      if(hit<scaledHit)effect(s,target.mapId,target.x,target.y,'Shielded','status');
+      const coating=profile.ranged?(supportTimed(target,'full_chemical_protection')?.reduction||0):0;
+      const parry=!profile.ranged?supportTimed(target,'counter_instinct'):null;
+      const counter=parry?.hits>0?parry.reduction:0;
+      if(counter){parry.hits--;if(!parry.hits)parry.remaining=0;}
+      const weaponBlock=!profile.ranged?supportTimed(target,'gx_weapon_blocking'):null;
+      const blocked=weaponBlock&&['Dagger','Katar'].includes(expandedWeaponKinds(target,GEAR_ITEMS))&&random(s)<weaponBlock.chance;
+      if(blocked){
+        renewalState(target).gxCounter={target:m,until:s.time+5};
+        effect(s,target.mapId,target.x,target.y,'Counter opening','status');
+      }
+      const scaledHit=incomingLife(m,target,Math.max(1,Math.round(rawHit*(1-coating-counter)*(blocked ? .55 : 1))));
+      const throughShield=absorbPraefatio(target,scaledHit);
+      if(throughShield<scaledHit)effect(s,target.mapId,target.x,target.y,'Shielded','status');
+      const hit=redirectDevotionHit(s,target,throughShield);
       if(hit<=0){m.stance='attack';m.attackFlash=.4;swing(m);return;}
       target.hp = Math.max(0, target.hp - hit);
       if(target.hp>0&&personal?.type==='kaahi'&&target.sp>=3){
-        const restore=Math.min(stats(target).hp-target.hp,vitalityAmount(target,hit*(.24+personal.rank*.045),Math.ceil));
+        const restore=Math.min(stats(target).hp-target.hp,vitalityAmount(target,hit*(.24+personal.rank*.045)*(1+.02*learnedRank(target,'sl_guardian_spirit')),Math.ceil));
         if(restore>0){target.sp-=3;target.hp+=restore;effect(s,target.mapId,target.x,target.y,'+'+restore,'heal','soulLink');}
       }
       recordContribution(m, target);
@@ -4292,7 +4909,9 @@ function tickFieldMvpTelegraphs(s, dt, isolatedMap) {
         const base = monsterAtk(mvp) * MVP_TELEGRAPH_DAMAGE * (p.punish || 1) / (p.pulses || 1) * (mvpTierProfile(mvp)?.patternScale ?? 1);
         for (const {c,count} of caught) {
           const share = p.shape === 'stack' ? caught.filter(v=>distance(v.c,c)<=3.2 && clearFloorLine(mapId,v.c,c)).length : 1;
-          const amount = incomingLife(mvp,c,Math.round(base * count / Math.max(1,share) * mvpGroundFactor(stats(c).cardPlaystyles,MAGIC_MVP_PATTERNS.has(enc.id))));
+          const magical=MAGIC_MVP_PATTERNS.has(enc.id);
+          const ward=magical?Math.max(supportTimed(c,'lover_symphony')?.bonus||0,supportTimed(c,'rg_piety')?.bonus||0):0;
+          const amount = incomingLife(mvp,c,Math.round(base * count / Math.max(1,share) * mvpGroundFactor(stats(c).cardPlaystyles,magical)*(1-ward)));
           c.hp = Math.max(0, c.hp - amount);
           recordContribution(mvp, c);
           interruptCast(s, c);
@@ -4462,7 +5081,7 @@ function tickBoss(s, dt, id='arena') {
           const st=stats(defender);
           const mitigation=selectedBuild(defender.job,defender.buildId)?.style==='tank'?.72:1;
           const raw=monsterHitDamage(boss,monsterAtk(boss)*(isThanatos(boss)?THANATOS_CLEAVE_FACTOR:7.15),st.def,mitigation);
-          const loss=absorbPraefatio(defender,incomingLife(boss,defender,raw));
+          const loss=redirectDevotionHit(s,defender,absorbPraefatio(defender,incomingLife(boss,defender,raw)));
           defender.hp=Math.max(0,defender.hp-loss);interruptCast(s,defender);
           effect(s,id,defender.x,defender.y,String(loss),'boss-hit');
         }
@@ -4774,12 +5393,9 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
     const owner=s.characters.find(c=>c.id===trap.owner&&c.mapId===trap.mapId&&c.hp>0&&c.job==='ranger');
     if(!owner||trap.expires<=s.time)return false;
     if(s.time<trap.armed)return true;
-    const candidates=s.maps[trap.mapId].monsters.filter(m=>m.hp>0&&(!suspendCombat||!m.isFieldMvp)&&
-      fieldMvpAllows(m,owner)&&distance(trap,m)<=2.9&&sameFloorRoom(trap.mapId,trap,m)&&clearFloorLine(trap.mapId,trap,m));
+    const candidates=clusterBombCandidates(s,owner,trap,suspendCombat);
     if(!candidates.some(m=>distance(trap,m)<=1.35))return true;
-    effect(s,trap.mapId,trap.x,trap.y,'Cluster Bomb','skill','landMine',QUIET_SKILL_FX);
-    candidates.sort((a,b)=>distance(trap,a)-distance(trap,b));
-    for(const m of candidates.slice(0,AREA_TARGETS))damage(s,owner,m,trap.power,2.9,'skill-hit',{origin:trap,skillId:'cluster_bomb'});
+    explodeClusterBomb(s,owner,trap,candidates);
     return false;
   });
   for (const map of Object.values(s.maps)) {

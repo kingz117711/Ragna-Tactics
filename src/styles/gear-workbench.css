@@ -61,3 +61,7 @@
 .gear-workbench .gear-workbench-roll{column-gap:10px;row-gap:4px;padding:7px 8px}
 .gear-workbench-chips{gap:4px 5px}
 .gear-workbench-group-head b{padding:3px 6px;border-radius:5px;background:var(--surface-chip)}
+
+.gear-compare-breakdown dl { margin:.15rem 0; }
+.gear-compare-breakdown dt { color:var(--muted); font-size:.75rem; margin-top:.35rem; }
+.gear-compare-breakdown dd { margin:0; font-size:.8rem; }
