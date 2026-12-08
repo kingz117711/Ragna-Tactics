@@ -73,7 +73,7 @@ import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession,
 import { renderLoginScreen, renderLoginLoading, poringRouteMarkup, setLoadingProgress } from './login.js';
 import { pickPlayerSave, acceptCloudCheckpoint, checkpointDiverged, rememberCloudCheckpoint,
   checkpointLineageKey, cloudLoadWithoutBrowserWrite, planCloudSaveRetry, holdUnconfirmedExit, clearUnconfirmedExit, unconfirmedExitHeld, retainUnconfirmedLocal, reconcileUnconfirmedExit } from './player-save.js';
-import { accountCacheRealm } from './account-config.js';
+import { accountCacheRealm,isProductionPagesHost } from './account-config.js';
 import { mountGmConsole, gmActionFor } from './gm-console.js';
 import { applyTheme, normalizeTheme, animatePanelOpen, animatePanelClose, animateDialogOpen, animateDialogClose, animateHubSection, animateTabChange, prefersReducedMotion } from './ui-motion.js';
 
@@ -292,7 +292,8 @@ const manualHotbar=createManualHotbar({
 });
 function consumeManualAim(point,enemy,hero){return manualHotbar.consume(point,enemy,hero);}
 
-const hudPreview = new URLSearchParams(location.search).get('hud-preview')==='1';
+const hudPreference = new URLSearchParams(location.search).get('hud-preview');
+const hudPreview = hudPreference==='1'||(hudPreference!=='0'&&isProductionPagesHost(location.hostname));
 if(hudPreview)document.documentElement.dataset.hudPreview='true';
 const HUB_GROUPS = [
   [['merchant', 'Merchant'], ['bag', 'Personal Bag'], ['storage', 'Forge & Vault'], ['bounties', 'Bounties'], ['pets', 'Pets']],
