@@ -8,11 +8,25 @@ export const HUD_DESTINATIONS = [
   { id:'social', label:'Guild', pages:[['account-guild','Members'],['account-friends','Friends']] },
 ];
 export const hudGroup = page => HUD_DESTINATIONS.find(group=>group.pages.some(([id])=>id===page));
-export function hudButtons(activePage) {
+const fieldRoutes=[
+  ['world','World'],['guild','Party'],['bag','Bag'],['supplies','Supplies'],['merchant','Merchant'],
+  ['refine','Camp',true],['bounties','Quests',true],['account-guild','Guild',true],
+];
+export function fieldHudPage(page){
+  if(page==='supplies'||page==='merchant'||page==='more')return page;
+  const group=hudGroup(page);
+  if(!group)return null;
+  return group.id==='camp'?'refine':group.pages[0][0];
+}
+const more=active=>`<button type="button" class="text-button hud-more" data-hub-tab="more" ${active?'aria-current="page"':''}>More</button>`;
+export function hudButtons(activePage,{field=false}={}) {
+  if(field)return fieldRoutes.map(([page,label,secondary])=>
+    `<button type="button" class="text-button${secondary?' hud-wide':''}" data-hub-tab="${page}">${label}</button>`
+  ).join('')+`<button type="button" class="text-button" data-action="open-tavern" aria-controls="tavern-map" hidden>Tavern</button>`+more(false);
   const active=hudGroup(activePage)?.id;
   return HUD_DESTINATIONS.map(({id,label,pages},index)=>
-    `<button type="button" class="text-button${index>=3?' hud-wide':''}" data-hub-tab="${pages[0][0]}" ${id===active?'aria-current="page"':''}>${label}</button>`
-  ).join('')+`<button type="button" class="text-button hud-more" data-hub-tab="more" ${activePage==='more'?'aria-current="page"':''}>More</button>`;
+    `<button type="button" class="text-button${index>=3?' hud-wide':''}" data-hub-tab="${id==='camp'?'refine':pages[0][0]}" ${id===active?'aria-current="page"':''}>${label}</button>`
+  ).join('')+more(activePage==='more');
 }
 export function lowFieldSp(character,maxSp){
   return Boolean(character.mapId && character.status!=='down' && character.hp>0 && maxSp>0 &&

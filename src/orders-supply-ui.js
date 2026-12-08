@@ -45,7 +45,7 @@ export function restockSummaryMarkup(quote,message='',itemQuote=false) {
     const row=(label,value)=>`<div><dt>${label}</dt><dd>${value}</dd></div>`;
     return `<dl class="restock-amounts">${row('From shared stock',n(quote.fromStock))}${row('To buy',n(quote.buy))}${row('Carry after restock',`${n(quote.final)} / ${n(quote.maxTarget)}`)}</dl>
       <dl class="restock-total">${row('Total cost',`${n(quote.cost)} Zeny`)}</dl>
-      ${quote.final===quote.held?'<p class="restock-notice">No potions need to be added.</p>':''}
+      ${quote.final===quote.held?'<p class="restock-notice">No more supplies are needed for this target.</p>':''}
       ${quote.limited?'<p class="restock-notice">Your travel pack can’t fit the full target.</p>':''}
       ${!quote.affordable?`<p class="restock-notice">Short ${n(quote.shortfall)} Zeny.${quote.affordableTarget>quote.held?` You can carry up to ${n(quote.affordableTarget)} with your current balance.`:''}</p>`:''}
       ${message?`<p class="restock-notice" role="status">${esc(message)}</p>`:''}`;

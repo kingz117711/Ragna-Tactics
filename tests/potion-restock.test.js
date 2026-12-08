@@ -158,3 +158,19 @@ test('Restock explains full and already-met targets without offering a charge',a
   assert.match(held,/Carry target already met. You have 24/);
   assert.match(held,/total you want after restocking/);
 });
+
+test('expanded travel packs restock field boosts atomically without using them',()=>{
+  const {s,c}=setup(),item='windstep';
+  s.inventory.zeny=2000;s.inventory.supplyStock={[item]:1};
+  assert.equal(restockQuote(s.inventory,c,item,3),null);
+  assert.equal(restockQuote(s.inventory,c,item,51,false,true),null);
+  assert.equal(restockQuote(s.inventory,c,'fire_converter',101,false,true),null);
+  const q=restockQuote(s.inventory,c,item,3,false,true);
+  assert.deepEqual([q.fromStock,q.buy,q.cost,q.final,q.maxTarget],[1,2,1300,3,50]);
+  const apply={type:'supply-restock',ids:[c.id],item,target:3,expected:q.key};
+  assert.match(command(s,apply),/Supplies changed/);
+  assert.equal(command(s,{...apply,travelPackProtocol:1}),null);
+  assert.match(command(s,{...apply,travelPackProtocol:1}),/Supplies changed/);
+  assert.deepEqual([supplyStock(s.inventory,item),carriedSupply(c,item),s.inventory.zeny],[0,3,700]);
+  assert.equal(c.supplyBuffs,undefined);
+});

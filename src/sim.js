@@ -1367,12 +1367,12 @@ function applyCommand(s, cmd) {
   if(cmd.type==='supply-restock'){
     if(selected.length!==1)return 'Choose one adventurer to restock.';
     const c=selected[0];
-    if(c.mapId||c.hp<=0||c.status==='down')return 'Return to camp before packing potions.';
+    if(c.mapId||c.hp<=0||c.status==='down')return 'Return to camp before packing supplies.';
     const expanded=cmd.travelPackProtocol===TRAVEL_PACK_PROTOCOL;
     const q=restockQuote(s.inventory,c,cmd.item,cmd.target,cmd.potionCarryProtocol===1,expanded);
     if(!q||q.key!==cmd.expected)return 'Supplies changed. Review the updated restock price.';
-    if(!q.affordable)return 'Not enough Zeny to restock this potion.';
-    if(q.final===q.held)return 'No more of this potion can be packed.';
+    if(!q.affordable)return 'Not enough Zeny to restock this supply.';
+    if(q.final===q.held)return 'No more of this supply can be packed.';
     // No write until every condition and the quoted price have been checked.
     setSupplyStock(s.inventory,q.item,supplyStock(s.inventory,q.item)-q.fromStock);
     setCarriedSupply(c,q.item,q.final,{expanded});

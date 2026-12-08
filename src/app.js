@@ -1,6 +1,6 @@
 import {workstation,enchantWorkbench,insigniaLibrary,insigniaDetail} from './workshop-view.js';
 import {GUILD_CRESTS,DEFAULT_GUILD_CREST_SVG} from './guild-crests.js';
-import {HUD_DESTINATIONS,hudGroup,hudButtons,lowFieldSp} from './field-hud.js';
+import {HUD_DESTINATIONS,hudGroup,hudButtons,fieldHudPage,lowFieldSp} from './field-hud.js';
 import {FORGE_SOCKET_ITEM,setForgeGearAdmission} from './forge-gear-catalog.js';
 import {canClaimFieldEnchantDust,fieldEnchantLedger,pendingFieldEnchantKills,setFieldEnchantAdmission,setPlainEnchantDropsAdmission} from './field-enchant-dust.js';
 import {appliedEnchantStats} from './gear-enchant-save.js';
@@ -329,8 +329,8 @@ function hubMarkup(page) {
       `<button type="button" data-hub-tab="${id}" ${id===page?'aria-current="page"':''}>${label}</button>`).join('')}</nav>`:'');
 }
 function showHudMore(){
-  const links=HUD_DESTINATIONS.slice(3).map(({label,pages})=>
-    `<button type="button" data-hub-tab="${pages[0][0]}"><span>${label}</span></button>`).join('');
+  const links=HUD_DESTINATIONS.slice(3).map(({id,label,pages})=>
+    `<button type="button" data-hub-tab="${id==='camp'?'refine':pages[0][0]}"><span>${label}</span></button>`).join('');
   showModal('More',`<nav class="hud-more-grid" aria-label="More destinations">${links}<button type="button" data-hub-tab="help"><span>Help</span></button></nav>`,'GAME MENU',{hub:'more'});
 }
 function html(id, content) { const el = $(id); if (el && el.innerHTML !== content) el.innerHTML = content; }
@@ -369,7 +369,7 @@ function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) 
   $('modal-eyebrow').textContent = eyebrow;
   html('modal-hub-tabs', hubMarkup(hub));
   $('field-hud-nav').querySelectorAll('[data-hub-tab]').forEach(button=>{
-    const current=hub==='more'?button.dataset.hubTab==='more':!!hub&&hudGroup(hub)===hudGroup(button.dataset.hubTab)&&!!hudGroup(hub);
+    const current=button.dataset.hubTab===fieldHudPage(hub);
     if(current)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');
   });
   const body = $('modal-body');
@@ -1424,7 +1424,10 @@ function renderUI() {
   renderFieldConsole(units.length === 1 ? units[0] : null);
   manualHotbar.render();
   $('location-count').textContent = Object.keys(MAPS).length + ' locations';
-  $('tavern-button').hidden=!canEnterTavern();
+  const tavernAvailable=canEnterTavern();
+  $('tavern-button').hidden=!tavernAvailable;
+  const tavernShortcut=$('field-hud-nav').querySelector('[data-action="open-tavern"]');
+  if(tavernShortcut)tavernShortcut.hidden=!tavernAvailable;
   if (modal.open && $('monitor-content')) updateMonitor();
   if (modal.open && $('character-vitals')) updateCharacterVitals();
   $('zeny').textContent = number(state.inventory.zeny);
@@ -2303,19 +2306,20 @@ function travelSupplies(c) {
     const limit=expandedTravelPacks?supplyCarryLimit(id):CARRY_LIMIT;
     const canPack=recovery||expandedTravelPacks, room=expandedTravelPacks?limit-held:potionCarryRoom(c,id,expandedCarry());
     const buff=recovery?null:supplyBuff(c,product.effect);
+    const canRestock=recovery||(hudPreview&&expandedTravelPacks);
     return `<article class="provision-row" data-provision-row="${id}" tabindex="-1">${provisionIcon(product)}
       <div><strong>${product.name}</strong><small>${canPack?`${number(held)}${expandedTravelPacks?' / '+number(limit):''} carried · `:''}${number(stock)} shared</small>${recovery?'':`<small>${provisionDescription(product)}</small>`}</div>
       <div class="provision-actions">${canPack&&(!hudPreview||ready)?`<label>Pack/return qty<input aria-label="Pack or return quantity for ${product.name}" data-provision-qty type="number" inputmode="numeric" min="1" max="${Math.max(limit,held)}" value="1" ${ready?'':'disabled'}></label>
       <button type="button" data-provision-transfer="take" data-provision-item="${id}" ${ready&&room>0&&stock?'':'disabled'}>Pack</button>
       <button type="button" data-provision-transfer="return" data-provision-item="${id}" ${ready&&held?'':'disabled'}>Return</button>`:''}
-      ${recovery?(held>=limit?`<span>Full · ${number(held)}/${number(limit)}</span>`:room<=0?'<span>Travel pack is full</span>':restockBlockReason(c)?`<small>${esc(restockBlockReason(c))}</small>`:`<button type="button" data-open-restock="${id}">Restock…</button>`):`<button type="button" data-provision-use="${id}" ${active&&fieldUtilityCount(c,id)&&!buff?'':'disabled'}>${buff===product?'Active':'Use'}</button>`}</div></article>`;
+      ${canRestock?(held>=limit?`<span>Full · ${number(held)}/${number(limit)}</span>`:room<=0?'<span>Travel pack is full</span>':restockBlockReason(c)?`<small>${esc(restockBlockReason(c))}</small>`:`<button type="button" data-open-restock="${id}">Restock…</button>`):''}${!recovery?`<button type="button" data-provision-use="${id}" ${active&&fieldUtilityCount(c,id)&&!buff?'':'disabled'}>${buff===product?'Active':'Use'}</button>`:''}</div></article>`;
   };
   const entries=Object.entries(SUPPLY_CATALOG);
   return `<section class="shop-band"><h3>${esc(c.name)}${expandedTravelPacks?' · Travel supplies':` · ${carriedCount(c)} / ${CARRY_LIMIT} carried`}</h3>
     <p class="tiny muted">Pack HP and SP potions at camp. Auto-use draws from this adventurer’s carried supplies, not shared stock.</p>
     <div class="provision-travel-grid">${entries.filter(([id])=>POTION_IDS.includes(id)).map(row).join('')}</div></section><section class="shop-band"><h3>Field boosts</h3>
     <p class="tiny muted">${expandedTravelPacks?'Pack movement, attack speed and element supplies at camp and use them in the field.':'Use from shared stock for an active adventurer.'} Boosts of the same type don’t stack.</p>
-    <div class="provision-travel-grid">${entries.filter(([,product])=>product.seconds).map(row).join('')}</div></section><button type="button" data-hub-tab="merchant">Open supply counter</button>`;
+    <div class="provision-travel-grid">${entries.filter(([,product])=>product.seconds).map(row).join('')}</div></section><button type="button" data-provision-merchant>Open supply counter</button>`;
 }
 function shop() {
   const slots = [...new Set(GEAR_SHOP.map(key => GEAR_ITEMS[key]?.slot).filter(Boolean)
@@ -3155,7 +3159,7 @@ function showPotionRestock(c,item='blue_potion',target=null,message='') {
     if(fresh.key!==quote.key||!fresh.affordable){
       showPotionRestock(current,chosen,amount,'Supplies changed. Review the updated quote.');return;
     }
-    if(fresh.final===fresh.held)return issueError('No potions can be added for this target.');
+    if(fresh.final===fresh.held)return issueError('No supplies can be added for this target.');
     if(restockCloudBlocked(current,fresh))return issueError(restockCloudMessage);
     if(!current.mapId){
       if(issue({type:'supply-restock',ids:[current.id],item:chosen,target:amount,expected:fresh.key},{quiet:true})){
@@ -5148,11 +5152,12 @@ document.addEventListener('click', event => {
     const type=restock.dataset.openRestock;
     const inOrders=modal.dataset.page==='orders-supplies';
     const c=inOrders?state.characters.find(unit=>unit.id===modal.querySelector('[data-orders-utility]')?.dataset.owner):bagActiveCharacter();
-    const item=POTION_IDS.includes(type)?type:c?fieldRestockChoice(c,type):undefined;
-    if(hudPreview&&currentHubTab==='supplies'&&POTION_IDS.includes(item)&&!restockBlockReason(c))
+    const item=Object.hasOwn(SUPPLY_CATALOG,type)?type:c?fieldRestockChoice(c,type):undefined;
+    if(hudPreview&&currentHubTab==='supplies'&&(POTION_IDS.includes(item)||expandedTravelPacks&&Object.hasOwn(SUPPLY_CATALOG,item))&&!restockBlockReason(c))
       restockReturn={item,button:restock,updated:false};
     showPotionRestock(c,item);return;
   }
+  if(event.target.closest('[data-provision-merchant]')) { merchantMode='buy'; merchantCounter='supplies'; shop(); return; }
   if(event.target.closest('[data-provision-travel]')) { bagStation='travel'; bag(); return; }
   const buySupply=event.target.closest('[data-provision-shop]');
   const transferSupply=event.target.closest('[data-provision-transfer]');
@@ -5821,7 +5826,7 @@ if ($('sidebar-toggle')) {
 $('gm-button').hidden = !gmEnabled;
 $('gm-button').onclick = openGmConsole;
 $('recruit-button').onclick = recruit; $('settings-button').onclick = settings; $('bag-button').onclick = bag; $('guide-button').onclick = fieldGuide; $('bounty-button').onclick = bountyBoard; $('book-button').onclick = collectionBook; $('pets-button').onclick = petsModal; $('guild-button').onclick = guildPanel; $('storage-button').onclick = storage; $('world-button').onclick = () => worldOverview();
-html('field-hud-nav',hudButtons());
+html('field-hud-nav',hudButtons(null,{field:true}));
 $('modal-close').onclick = closeModal;
 $('zoom-in').onclick = () => { renderer.zoom(1.18); renderUI(); }; $('zoom-out').onclick = () => { renderer.zoom(1 / 1.18); renderUI(); };
 $('fit-camera').onclick = () => { renderer.fit(); renderUI(); };
@@ -6411,8 +6416,10 @@ const loginDemo = previewHost || (testLoginHost() && loginParams.get('auth-previ
 const tavernGuestPreview = (previewHost || (testLoginHost() && navigator.webdriver)) &&
   loginParams.get('tavern-preview') === '1';
 function canEnterTavern() {
-  return currentSession?.mode === 'cloud' ||
-    (tavernGuestPreview && currentSession?.mode === 'test');
+  const test=currentSession?.mode==='test';
+  const redesignDemo=hudPreview&&currentSession?.profileId==='interface-workshop-demo'&&
+    loginParams.get('hud-demo')==='1'&&(previewHost||testLoginHost());
+  return currentSession?.mode==='cloud'||(test&&(tavernGuestPreview||redesignDemo));
 }
 
 function showLogin(error = '') {

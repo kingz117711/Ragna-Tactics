@@ -16,14 +16,35 @@
   color: var(--info); font-size: 10px; font-weight: 800; line-height: 1;
 }
 .hud-sp-warning:hover,.hud-sp-warning:focus-visible { background: var(--surface-card-active); outline: 2px solid var(--info); }
-@media (max-width: 1100px) { .field-hud-nav .hud-wide { display:none; } .field-hud-nav .hud-more { display:inline-flex; } }
-@media (max-width: 760px) {
-  :root[data-hud-preview] { --top-bar-h: 86px; }
-  :root[data-hud-preview] .topbar { flex-wrap: wrap; align-content: center; row-gap: 1px; }
-  :root[data-hud-preview] .topbar .brand-cluster { height: 37px; }
-  :root[data-hud-preview] .topbar .activity-panel { order: 2; flex: 1 0 100%; }
-  :root[data-hud-preview] .topbar .field-hud-nav { flex: 1; display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); padding-block: 0; }
-  :root[data-hud-preview] .topbar .field-hud-nav button { min-height: 44px; font-size: 12px; }
+/* Desktop keeps a generous one-line rail; smaller windows get a dedicated
+   row so Supplies, Merchant and Tavern never squeeze the account controls. */
+:root[data-hud-preview] .topbar #field-hud-nav { gap:3px; padding:3px; }
+:root[data-hud-preview] .topbar #field-hud-nav button {
+  min-inline-size:clamp(66px,4.7vw,96px);min-block-size:32px;padding-inline:9px;
+  color:var(--text-secondary);font-size:12px;
+}
+:root[data-hud-preview] .topbar #field-hud-nav button:is(:hover,[aria-current]) {color:var(--text);}
+:root[data-hud-preview] .topbar #field-hud-nav button[hidden] {display:none;}
+@media (max-width:1499px) {
+  :root[data-hud-preview] {--top-bar-h:88px;}
+  :root[data-hud-preview] .topbar {flex-wrap:wrap;align-content:center;gap:0 8px;padding:0 10px;}
+  :root[data-hud-preview] .topbar .brand-cluster {height:40px;width:auto;gap:12px;border-right:0;}
+  :root[data-hud-preview] .topbar .preview-hud {flex:1 0 100%;order:2;}
+  :root[data-hud-preview] .topbar #field-hud-nav {flex:1;max-width:1056px;}
+  :root[data-hud-preview] .topbar #field-hud-nav button {flex:1;min-inline-size:0;}
+}
+@media (max-width:760px) {
+  :root[data-hud-preview] {--top-bar-h:126px;}
+  :root[data-hud-preview] .topbar {padding-inline:6px;}
+  :root[data-hud-preview] .topbar .brand-cluster {padding:0;gap:4px;}
+  :root[data-hud-preview] .topbar #field-hud-nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));}
+  :root[data-hud-preview] .topbar #field-hud-nav .hud-wide {display:none;}
+  :root[data-hud-preview] .topbar #field-hud-nav .hud-more {display:inline-flex;}
+  :root[data-hud-preview] .topbar #field-hud-nav button {min-block-size:38px;padding-inline:3px;}
+}
+@media (max-width:680px) {
+  :root[data-hud-preview] :is(.sidebar,body.maps-collapsed .sidebar) {top:var(--top-bar-h);}
+  :root[data-hud-preview] .battlefield {top:calc(var(--top-bar-h) + 46px);}
 }
 @media (max-width: 680px) {
   .hud-sp-warning { left: 7px; bottom: 4px; min-height: 26px; }
@@ -306,3 +327,9 @@
 #modal.full-interface .merchant-controls button {min-height:36px;}
 .craft-item-placeholder {display:block;inline-size:100%;min-block-size:24px;border:1px solid var(--border-subtle);border-radius:5px;background:var(--surface-inset);}
 .enchant-odds {display:flex;justify-content:space-between;gap:3px 10px;flex-wrap:wrap;margin:8px 0;color:var(--text-secondary);font-size:11px;}
+@media (max-width:760px) {
+  :root[data-hud-preview] .topbar #field-hud-nav {grid-template-columns:repeat(12,minmax(0,1fr));}
+  :root[data-hud-preview] .topbar #field-hud-nav button {grid-column:span 3;}
+  :root[data-hud-preview] .topbar #field-hud-nav :is([data-hub-tab="merchant"],[data-action="open-tavern"],.hud-more) {grid-column:span 4;}
+  :root[data-hud-preview] .topbar #field-hud-nav:has([data-action="open-tavern"][hidden]) :is([data-hub-tab="merchant"],.hud-more) {grid-column:span 6;}
+}
