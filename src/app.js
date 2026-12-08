@@ -51,7 +51,7 @@ import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILL
 import { completedRetreat, restockHuntDestination, thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
-import { FX_LABELS, skillRow, skillJobFilters, learnedSkillRows, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
+import { FX_LABELS, skillRow, skillJobFilters, learnedSkillRows, skillSummary, skillTree, buildCards, matchTrainingBuild, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { petName, petSanctuaryMarkup } from './pets-ui.js';
 import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP, fieldMvpForMap, fieldMvpCastName, fieldMvpTelegraphHint, fieldMvpTelegraphShape } from './field-mvp.js';
 import { tokenExchangeBoard, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
@@ -2257,14 +2257,14 @@ function travelSupplies(c) {
   const row=([id,product])=>{
     const recovery=POTION_IDS.includes(id), held=carriedSupply(c,id), stock=supplyStock(state.inventory,id);
     const limit=expandedTravelPacks?supplyCarryLimit(id):CARRY_LIMIT;
-    const canPack=recovery||expandedTravelPacks, room=expandedTravelPacks?limit-held:limit-carriedCount(c);
+    const canPack=recovery||expandedTravelPacks, room=expandedTravelPacks?limit-held:potionCarryRoom(c,id,expandedCarry());
     const buff=recovery?null:supplyBuff(c,product.effect);
     return `<article class="provision-row" data-provision-row="${id}">${provisionIcon(product)}
       <div><strong>${product.name}</strong><small>${canPack?`${number(held)}${expandedTravelPacks?' / '+number(limit):''} carried · `:''}${number(stock)} shared</small>${recovery?'':`<small>${provisionDescription(product)}</small>`}</div>
-      <div class="provision-actions">${canPack?`<label><span class="sr-only">Quantity for ${product.name}</span><input data-provision-qty type="number" inputmode="numeric" min="1" max="${Math.max(limit,held)}" value="1" ${ready?'':'disabled'}></label>
+      <div class="provision-actions">${canPack?`<label>Pack/return qty<input aria-label="Pack or return quantity for ${product.name}" data-provision-qty type="number" inputmode="numeric" min="1" max="${Math.max(limit,held)}" value="1" ${ready?'':'disabled'}></label>
       <button type="button" data-provision-transfer="take" data-provision-item="${id}" ${ready&&room>0&&stock?'':'disabled'}>Pack</button>
       <button type="button" data-provision-transfer="return" data-provision-item="${id}" ${ready&&held?'':'disabled'}>Return</button>`:''}
-      ${recovery?`<button type="button" data-open-restock="${id}">Restock</button>`:`<button type="button" data-provision-use="${id}" ${active&&fieldUtilityCount(c,id)&&!buff?'':'disabled'}>${buff===product?'Active':'Use'}</button>`}</div></article>`;
+      ${recovery?(held>=limit?`<span>Full · ${number(held)}/${number(limit)}</span>`:room<=0?'<span>Travel pack is full</span>':restockBlockReason(c)?`<small>${esc(restockBlockReason(c))}</small>`:`<button type="button" data-open-restock="${id}">Restock…</button>`):`<button type="button" data-provision-use="${id}" ${active&&fieldUtilityCount(c,id)&&!buff?'':'disabled'}>${buff===product?'Active':'Use'}</button>`}</div></article>`;
   };
   const entries=Object.entries(SUPPLY_CATALOG);
   return `<section class="shop-band"><h3>${esc(c.name)}${expandedTravelPacks?' · Travel supplies':` · ${carriedCount(c)} / ${CARRY_LIMIT} carried`}</h3>
@@ -2976,15 +2976,20 @@ function renderFieldConsole(c) {
   $('orders-supplies').setAttribute('aria-label', `Configure field supplies for ${c.name}`);
 }
 // Orders and Party & Tactics write the same per-adventurer thresholds.
+function fieldRestockChoice(c,type){
+  const preferred=c.potionPriority?.[type]??(type==='hp'?'red_potion':'blue_potion');
+  const remaining=id=>expandedTravelPacks?supplyCarryLimit(id)-carriedSupply(c,id):potionCarryRoom(c,id,expandedCarry());
+  return remaining(preferred)>0?preferred:(POTION_IDS.find(id=>SUPPLY_CATALOG[id].effect===type&&remaining(id)>0)??preferred);
+}
 function showOrdersSupplies(c) {
   if (!c || !c.mapId || c.mapId !== renderer.mapId || c.hp <= 0 || c.status === 'down') return;
   const t = effectiveTactics(c);
-  const hpItem=c.potionPriority?.hp??'red_potion', spItem=c.potionPriority?.sp??'blue_potion';
+  const hpItem=fieldRestockChoice(c,'hp'), spItem=fieldRestockChoice(c,'sp');
   showModal('Field Supplies', ordersSupplyMarkup({
-    hp: { threshold: t.potionAt, count: carriedCount(c,'hp'), note: 'Carried HP Potions', priority:c.potionPriority?.hp, restockItem:hpItem, restockHeld:carriedSupply(c,hpItem) },
-    sp: { threshold: t.spPotionAt, count: carriedCount(c,'sp'), note: 'Carried SP Potions', priority:c.potionPriority?.sp, restockItem:spItem, restockHeld:carriedSupply(c,spItem) },
+    hp: { threshold: t.potionAt, count: carriedCount(c,'hp'), note: 'Carried HP Potions', priority:c.potionPriority?.hp, restockItem:hpItem, restockHeld:carriedSupply(c,hpItem), restockRoom:expandedTravelPacks?supplyCarryLimit(hpItem)-carriedSupply(c,hpItem):potionCarryRoom(c,hpItem,expandedCarry()), restockLimit:expandedTravelPacks?supplyCarryLimit(hpItem):CARRY_LIMIT },
+    sp: { threshold: t.spPotionAt, count: carriedCount(c,'sp'), note: 'Carried SP Potions', priority:c.potionPriority?.sp, restockItem:spItem, restockHeld:carriedSupply(c,spItem), restockRoom:expandedTravelPacks?supplyCarryLimit(spItem)-carriedSupply(c,spItem):potionCarryRoom(c,spItem,expandedCarry()), restockLimit:expandedTravelPacks?supplyCarryLimit(spItem):CARRY_LIMIT },
     tools: ordersUtilityToolsMarkup(),
-    restock: !soloActive,
+    restock: true, restockReason: restockBlockReason(c),
   }) + modalError, c.name + ' · FIELD ORDERS');
   modal.dataset.page='orders-supplies';
   const utility = modal.querySelector('[data-orders-utility]');
@@ -3022,8 +3027,16 @@ function restockCloudBlocked(c,quote){
   return currentSession?.mode==='cloud'&&expandedTravelPacks&&!skillRankV1&&
     restockNeedsCombinedReader(state.characters,c,quote,potionCarryV1);
 }
-function showPotionRestock(c,item='blue_potion',target=20,message='') {
-  if(!c || c.hp<=0 || c.status==='down' || soloActive)return;
+function restockBlockReason(c){
+  if(!c)return 'Select an adventurer before restocking.';
+  if(c.hp<=0||c.status==='down')return 'Revive this adventurer before restocking.';
+  if(soloActive)return 'Finish or leave the solo encounter before restocking.';
+  return '';
+}
+function showPotionRestock(c,item='blue_potion',target=null,message='') {
+  const blocked=restockBlockReason(c);
+  if(blocked){toast(blocked);return;}
+  target??=Math.min(expandedTravelPacks?supplyCarryLimit(item):CARRY_LIMIT,Math.max(20,carriedSupply(c,item)+1));
   let quote=restockQuote(state.inventory,c,item,target,expandedCarry(),expandedTravelPacks);
   if(!quote)return;
   const resumeMap=restockHuntDestination(c);
@@ -3043,14 +3056,17 @@ function showPotionRestock(c,item='blue_potion',target=20,message='') {
   });
   form.addEventListener('submit',event=>{
     event.preventDefault();
-    if(soloActive||!quote||!form.reportValidity())return;
     const current=state.characters.find(unit=>unit.id===c.id);
+    const blocked=restockBlockReason(current);
+    if(blocked)return error(blocked);
+    if(!quote||!form.reportValidity())return;
     const chosen=form.elements.potion.value, amount=Number(form.elements.target.value);
     const fresh=restockQuote(state.inventory,current,chosen,amount,expandedCarry(),expandedTravelPacks);
-    if(!fresh||!current||current.hp<=0||current.status==='down')return;
+    if(!fresh)return error('Enter a valid carry target.');
     if(fresh.key!==quote.key||!fresh.affordable){
       showPotionRestock(current,chosen,amount,'Supplies changed. Review the updated quote.');return;
     }
+    if(fresh.final===fresh.held)return error('No potions can be added for this target.');
     if(restockCloudBlocked(current,fresh))return error(restockCloudMessage);
     if(!current.mapId){
       if(issue({type:'supply-restock',ids:[current.id],item:chosen,target:amount,expected:fresh.key},{quiet:true})){
@@ -4920,7 +4936,7 @@ document.addEventListener('click', event => {
     const type=restock.dataset.openRestock;
     const inOrders=modal.dataset.page==='orders-supplies';
     const c=inOrders?state.characters.find(unit=>unit.id===modal.querySelector('[data-orders-utility]')?.dataset.owner):bagActiveCharacter();
-    const item=POTION_IDS.includes(type)?type:c?.potionPriority?.[type]??(type==='hp'?'red_potion':'blue_potion');
+    const item=POTION_IDS.includes(type)?type:c?fieldRestockChoice(c,type):undefined;
     showPotionRestock(c,item);return;
   }
   if(event.target.closest('[data-provision-travel]')) { bagStation='travel'; bag(); return; }
@@ -5001,8 +5017,7 @@ document.addEventListener('click', event => {
       if (preset) {
         const blocked=fieldLoadoutError(c,{betweenCasts:true});
         if(blocked){toast(blocked);return;}
-        const available = classBuilds(c.job);
-        const match = available.find(b => b.id === preset.id) || available.find(b => b.name === preset.name);
+        const match = matchTrainingBuild(c.job,preset);
         if (match && c.buildId !== match.id && !issue({ type: 'build', ids: [c.id], buildId: match.id }, { quiet: true })) return;
         const loadout=learnedBuildPreset(c,preset);
         if (loadout.active.length||loadout.buffs.length) {

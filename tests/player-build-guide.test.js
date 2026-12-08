@@ -112,3 +112,23 @@ test('actual learned build presets route setup to Auto-Buff and preserve their d
  assert.deepEqual(learnedBuildPreset(sura,buildsFor(sura.job).find(b=>b.id==='sura-asura')),
   {active:['asura_strike','sr_knuckle_arrow'],buffs:['fury']});
 });
+
+test('Mage Bolts Train now shows only affordable ranks from the real planner',async()=>{
+  const {autoSkillPlan}=await import('../src/skill-training.js');
+  const [c]=createGame(23).characters;
+  Object.assign(c,{job:'mage',jobLevel:40,level:55,buildId:'mage-bolts',skills:{}});
+  const before=structuredClone(c), plan=autoSkillPlan(c);
+  const html=buildCards(c.job,c), mage=html.split('data-build="mage-bolts"')[1].split('</section>')[0];
+  assert.ok(plan.steps.length>0);
+  assert.match(mage,new RegExp('Use '+plan.steps.length+' of '+plan.start+' available points; '+plan.remaining+' remain'));
+  for(const row of plan.rows){
+    assert.ok(mage.includes(row.name),row.name);
+    assert.ok(mage.includes('→ '+row.after),row.name);
+  }
+  assert.deepEqual(c,before);
+  c.skills=Object.fromEntries(plan.rows.map(row=>[row.id,row.after]));
+  const exhausted=buildCards(c.job,c).split('data-build="mage-bolts"')[1].split('</section>')[0];
+  assert.match(exhausted,/Use 0 of 0 available points/);
+  assert.match(exhausted,/No ranks can be added/);
+  assert.match(html,/Long-term skill priorities \(not a spending plan\)/);
+});

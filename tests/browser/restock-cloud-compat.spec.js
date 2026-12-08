@@ -4,11 +4,12 @@ import {stageSoloWorker} from '../fixtures/mvp-workerd-stage.mjs';
 import {command,createGame} from '../../src/sim.js';
 import {encodeSave} from '../../src/persistence.js';
 
-for(const width of [1440,390])test(`Restock on an older cloud reader spends nothing at ${width}px`,async({page})=>{
+for(const width of [1440,390])for(const currentReader of [false,true])test(`Signed-in Restock at ${width}px (${currentReader?'current':'older'} reader)`,async({page})=>{
  test.setTimeout(85000);
  const {Miniflare}=await import(process.env.RT_CARRY_MINIFLARE||'miniflare');
  const {stage,opts,cloud}=stageSoloWorker();
  opts.bindings={MVP_CARD_CATALOG_V2:'1',SOLO_MVP_CLIENT:'1',POTION_CARRY_V1:'1'};
+ if(currentReader)opts.bindings.SKILL_RANK_SAVE_V1='1';
  opts.durableObjects={SOLO_MVP:'SoloStartEnd'};
  const mf=new Miniflare(opts);
  const base='https://restock.local.invalid',slot='/save-protocol/v2/slots/1';
@@ -26,15 +27,20 @@ for(const width of [1440,390])test(`Restock on an older cloud reader spends noth
   const s=createGame(41), c=s.characters[0], ids=[c.id];
   s.inventory.zeny=10000;s.inventory.items.blue_potion=12;c.potions=100;c.supplies={orange_potion:100};
   c.tactics.potionAt=0;c.tactics.spPotionAt=0;c.autoBattle.enabled=false;
-  expect(command(s,{type:'deploy',ids,mapId:'meadow'})).toBeNull();
-  expect(command(s,{type:'rally',ids,mapId:'meadow',point:c.home,radius:6})).toBeNull();
+  if(currentReader){
+    c.potions=0;c.supplies={};c.travelPack={orange_potion:500};
+    s.inventory.supplyStock={...s.inventory.supplyStock,white_potion:450};
+  }else{
+    expect(command(s,{type:'deploy',ids,mapId:'meadow'})).toBeNull();
+    expect(command(s,{type:'rally',ids,mapId:'meadow',point:c.home,radius:6})).toBeNull();
+  }
   const center={...c.home};s.maps.meadow.monsters=[];
   const initial=await mf.dispatchFetch(base+slot,{method:'PUT',headers,body:JSON.stringify({
-   cardSaveProtocol:2,potionCarryProtocol:1,expectedCheckpoint:null,envelope:JSON.parse(encodeSave(s))
+   cardSaveProtocol:2,potionCarryProtocol:1,...(currentReader?{travelPackProtocol:1}:{}),expectedCheckpoint:null,envelope:JSON.parse(encodeSave(s))
   })});
   expect(initial.status,await initial.clone().text()).toBe(200);
   const red=width===390?24:100,orange=width===390?24:100;
-  if(width===390){
+  if(width===390&&!currentReader){
     const {checkpoint}=await initial.json();
     // The stored carry marker stays even after the old stacks are consumed.
     c.potions=red;c.supplies.orange_potion=orange;
@@ -70,6 +76,38 @@ Sprites.prototype.monsterPortrait=function(){return '';};
    await expect(page.locator('#roster [data-character="c1"]')).toBeVisible({timeout:30000});
   };
   await signIn();
+  if(currentReader){
+   if(width===390)await page.getByRole('button',{name:'Open camp merchant'}).click();
+   else await page.locator('[data-action="merchant"]').click();
+   await page.getByRole('button',{name:'Manage travel supply'}).click();
+   const orange=page.locator('[data-provision-row="orange_potion"]'), blue=page.locator('[data-provision-row="blue_potion"]');
+   await expect(orange).toContainText('Full · 500/500');
+   await expect(orange.locator('[data-open-restock]')).toHaveCount(0);
+   await expect(page.locator('[data-provision-row="white_potion"]')).toContainText('450 shared');
+   await expect(blue.getByText('Pack/return qty')).toBeVisible();
+   await blue.locator('[data-open-restock]').click();
+   const target=page.getByRole('spinbutton',{name:'Carry target'});
+   await target.fill('500');
+   await expect(page.getByText(/Short 38,800 Zeny. Affordable carry target: 112/)).toBeVisible();
+   await target.fill('20');
+   await expect(page.getByText('Pack 12 from shared stock · Buy 8 for 800 Zeny')).toBeVisible();
+   await page.locator('#potion-restock-form button[type="submit"]').click();
+   await expect(page.getByText('Restocked.',{exact:true})).toBeVisible();
+   await expect(page.locator('#potion-restock-form button[type="submit"]')).toBeDisabled();
+   await page.locator('#potion-restock-form').getByRole('button',{name:'Close',exact:true}).click();
+   await page.locator('#settings-button').click();
+   await page.getByRole('button',{name:'Leave game',exact:true}).click();
+   await page.getByRole('button',{name:'Save & leave',exact:true}).click();
+   await expect(page.locator('#login-screen')).toBeVisible({timeout:16000});
+   const saved=await mf.dispatchFetch(base+'/save-protocol/v3/slots/1?cardSaveProtocol=2&potionCarryProtocol=1&skillRankSaveProtocol=1&travelPackProtocol=1&checkpoint=1',{headers});
+   expect(saved.status,await saved.clone().text()).toBe(200);
+   const {envelope}=await saved.json(), after=envelope.state.characters[0];
+   expect([after.travelPack.orange_potion,after.travelPack.blue_potion,envelope.state.inventory.zeny]).toEqual([500,20,9200]);
+   expect(envelope.state.inventory.supplyStock.white_potion).toBe(450);
+   expect(envelope.state.inventory.items.blue_potion??0).toBe(0);
+   expect(errors).toEqual([]);
+   return;
+  }
   await page.locator('#roster [data-character="c1"]').click();
   const locate=page.locator('#individual-orders [data-world-character="c1"]');
   if(await locate.isVisible())await locate.click();
