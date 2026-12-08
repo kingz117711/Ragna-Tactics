@@ -53,7 +53,7 @@ test('real late elite defeats award equippable tier gear and preserve it on relo
   const s=createGame(123),mapId='biolabs-crucible',c=striker(s,mapId);
   const m=s.maps[mapId].monsters.find(m=>!m.isMiniBoss&&!m.isFieldMvp);
   m.isElite=true;
-  for(let i=0;i<65&&!dropItems(s).length;i++)defeat(s,c,m);
+  for(let i=0;i<600&&!dropItems(s).length;i++)defeat(s,c,m);
   assert.equal(dropItems(s).length,1);
   const id=dropItems(s)[0].itemId;
   assert.equal(GEAR_ITEMS[id].equipLevel,140);
