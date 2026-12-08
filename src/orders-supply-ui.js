@@ -39,7 +39,17 @@ export function ordersUtilityToolsMarkup() {
     <p class="tiny" role="status"></p></div>`;
 }
 
-export function restockSummaryMarkup(quote,message='') {
+export function restockSummaryMarkup(quote,message='',itemQuote=false) {
+  if(itemQuote){
+    const n=v=>Number(v).toLocaleString('en-US');
+    const row=(label,value)=>`<div><dt>${label}</dt><dd>${value}</dd></div>`;
+    return `<dl class="restock-amounts">${row('From shared stock',n(quote.fromStock))}${row('To buy',n(quote.buy))}${row('Carry after restock',`${n(quote.final)} / ${n(quote.maxTarget)}`)}</dl>
+      <dl class="restock-total">${row('Total cost',`${n(quote.cost)} Zeny`)}</dl>
+      ${quote.final===quote.held?'<p class="restock-notice">No potions need to be added.</p>':''}
+      ${quote.limited?'<p class="restock-notice">Your travel pack can’t fit the full target.</p>':''}
+      ${!quote.affordable?`<p class="restock-notice">Short ${n(quote.shortfall)} Zeny.${quote.affordableTarget>quote.held?` You can carry up to ${n(quote.affordableTarget)} with your current balance.`:''}</p>`:''}
+      ${message?`<p class="restock-notice" role="status">${esc(message)}</p>`:''}`;
+  }
   const stock=`Pack ${quote.fromStock} from shared stock · Buy ${quote.buy} for ${quote.cost.toLocaleString('en-US')} Zeny`;
   return `<p>${quote.held} carried now · ${quote.final} after restock</p>
     <p><strong>${stock}</strong></p>
@@ -50,6 +60,18 @@ export function restockSummaryMarkup(quote,message='') {
 }
 
 export function restockMarkup({item, target, quote, inField, waiting=false, message='',resumeMap='',locked=false}) {
+  if(locked)return `<form id="potion-restock-form" class="restock-sheet">
+    <input name="potion" type="hidden" value="${esc(item)}">
+    <div class="restock-inputs"><div><strong>${quote.held} carried</strong><small>Before restock</small></div>
+      <label for="restock-carry-target">Carry target<input id="restock-carry-target" name="target" type="number" inputmode="numeric" min="1" max="${quote.maxTarget}" value="${target}" ${waiting?'disabled':''} required></label>
+    </div>
+    <div data-restock-summary aria-live="polite">${restockSummaryMarkup(quote,message,true)}</div>
+    <div class="restock-footer">
+      ${resumeMap?`<button type="button" data-resume-restock-hunt aria-label="Resume this hunt in ${esc(resumeMap)}">Resume hunt</button>`:''}
+      <button type="button" data-modal-action="orders-supply-close">${waiting?'Cancel purchase':'Close'}</button>
+      <button type="submit" class="primary" ${waiting||!quote.affordable||quote.final===quote.held?'disabled':''}>${waiting?'Returning to camp…':inField?'Return &amp; restock':'Restock'}</button>
+    </div>
+  </form>`;
   const options=POTION_IDS.map(id=>`<option value="${id}" ${item===id?'selected':''}>${esc(SUPPLY_CATALOG[id].name)}</option>`).join('');
   return `<form id="potion-restock-form" class="orders-supply-panel">
     <div class="orders-supply-thresholds">

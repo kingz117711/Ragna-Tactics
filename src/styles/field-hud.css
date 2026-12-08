@@ -33,7 +33,7 @@
 :root[data-theme] #modal.full-interface[open] {
   width:min(1140px,calc(100% - 36px)); max-width:none;
   max-height:min(800px,calc(100dvh - 30px));
-  border-radius:var(--radius-lg); background:var(--surface-glass-strong);
+  border-radius:var(--radius-lg);
   border:1px solid var(--border-strong); box-shadow:var(--shadow-modal);
 }
 :root[data-theme] #modal.full-interface > :not(#modal-body) { flex:none; }
@@ -94,8 +94,6 @@
 .redesign-bounty .bounty-mob-sprite {width:36px;height:36px;position:static;transform:none;object-fit:contain;}
 .redesign-bounty .detail-actions {margin:0;}
 .redesign-bounty button {min-height:36px;}
-#modal.full-interface[data-forge-workspace="refine"] [data-forge-enchant-preview] {display:none;}
-#modal.full-interface[data-forge-workspace="enchant"] :is(.camp-forge-stage,.camp-forge-facts,[data-refine-at-forge],.camp-forge-controls > small) {display:none;}
 #modal.full-interface[data-hud-page="supplies"] .provision-travel-grid {
   display:grid;grid-template-columns:minmax(0,1fr);gap:.45rem;
 }
@@ -139,85 +137,172 @@
   #modal.full-interface .redesign-inspector .station-item-preview {max-block-size:none;overflow:visible;}
 }
 
-/* Stable, readable work surfaces. Do not sample a moving or suspended canvas. */
-:root[data-theme="dark"] {--hud-workspace-base:#24282b;}
-:root[data-theme="light"] {--hud-workspace-base:#34434d;}
+
+/* Layout only. The glass, tint, scrim, blur and highlights come from
+   clear-window.css, exactly as they do in the regular game. */
 :root[data-theme] #modal.full-interface[open] {
-  height:min(760px,calc(100dvh - 30px));min-height:0;
-  backdrop-filter:none;
-  overflow:hidden;
+  box-sizing:border-box;inset:0;margin:auto;width:min(1190px,calc(100vw - 36px));max-width:none;
+  min-height:0;height:min(780px,calc(100dvh - 32px));max-height:calc(100dvh - 32px);
+  padding:20px;overflow:hidden;
+  background:var(--journal-glass-pane);backdrop-filter:var(--journal-glass-blur);
+  box-shadow:0 15px 40px #080f1552,inset 0 0 0 1px #e6f4ff40,inset -1px -1px #0c202e8a,inset 0 0 15px #d7efff24;
+  display:grid;gap:0 20px;grid-template-columns:138px minmax(0,1fr);
+  grid-template-rows:18px 38px 53px minmax(0,1fr);
+  grid-template-areas:"rail chrome" "rail title" "rail section" "rail content";
 }
-:root[data-theme] #modal.full-interface::backdrop {
-  background:var(--journal-glass-scrim);
-  backdrop-filter:none;
+:root[data-theme] #modal.full-interface:not(:has(.field-hud-nav))[open] {
+  grid-template-columns:minmax(0,1fr);grid-template-rows:18px 38px minmax(0,1fr);
+  grid-template-areas:"chrome" "title" "content";
 }
+#modal.full-interface #modal-hub-tabs:not(:empty) {display:contents;}
+:root[data-theme] #modal.full-interface .modal-top {grid-area:chrome;height:18px;min-height:0;display:flex;margin:0;padding:0;}
+:root[data-theme] #modal.full-interface #modal-eyebrow {margin:0;font-size:10px;line-height:14px;letter-spacing:.1em;}
+:root[data-theme] #modal.full-interface #modal-eyebrow::before {content:none;}
+:root[data-theme] #modal.full-interface #modal-close {position:absolute;top:16px;right:18px;width:40px;height:40px;min-width:40px;min-height:40px;}
 :root[data-theme] #modal.full-interface #modal-title {
-  font:700 clamp(23px,3vw,32px)/1.13 var(--font-display);
-  margin-block:2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  grid-area:title;align-self:center;line-height:1.1;font:700 clamp(21px,3vw,31px)/1.1 var(--font-display);
+  margin:0;padding:0 50px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
-#modal.full-interface .world-location {margin:0 0 10px;color:var(--text-secondary);font-size:13px;}
-#modal.full-interface[data-hud-page="cards"] .redesign-subnav {margin:0 0 10px;}
-#modal.full-interface[data-hud-page="cards"] .redesign-subnav button {min-height:38px;}
-#item-restock-dialog[open] {
-  position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(440px,calc(100% - 24px));
-  height:max-content;max-height:calc(100dvh - 24px);
-  padding:18px;overflow:auto;border:1px solid var(--border-strong);border-radius:var(--radius-md);
-  color:#f4f5f3;background:var(--hud-workspace-base);box-shadow:var(--shadow-modal);
-  backdrop-filter:none;
+:root[data-theme] #modal.full-interface #modal-body {
+  grid-area:content;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;
+  padding:12px 8px 4px 0;border-top:1px solid var(--border-subtle);
 }
-#item-restock-dialog::backdrop {background:#02050985;backdrop-filter:none;}
-#item-restock-dialog h2 {font:700 25px/1.12 var(--font-display);margin:0 0 14px;}
-#item-restock-dialog .orders-supply-thresholds {grid-template-columns:1fr;}
-#item-restock-dialog .orders-supply-thresholds label {display:flex;align-items:center;gap:9px;}
-#item-restock-dialog [data-restock-error]:empty {display:none;}
-@media(max-width:760px) {
-  :root[data-theme] #modal.full-interface[open] {height:calc(100dvh - 14px);}
-  :root[data-theme] #modal.full-interface #modal-title {font-size:22px;}
+:root[data-theme] #modal.full-interface :is(.field-hud-nav,.hud-local-tabs) {margin:0;box-sizing:border-box;}
+:root[data-theme] #modal.full-interface .field-hud-nav {
+  grid-area:rail;display:flex;flex-direction:column;flex-wrap:nowrap;
+  border:0;border-right:1px solid var(--border-subtle);border-radius:0;
+  box-shadow:none;background:none;padding:2px 12px 0 0;gap:4px;
 }
+:root[data-theme] #modal.full-interface .field-hud-nav::before {
+  content:"GAME MENU";font-size:9px;letter-spacing:.11em;color:var(--text-secondary);padding:3px 9px 8px;
+}
+:root[data-theme] #modal.full-interface .field-hud-nav button {
+  display:flex;justify-content:flex-start;min-height:40px;padding:0 10px;line-height:1.1;
+}
+:root[data-theme] #modal.full-interface .field-hud-nav .hud-more {display:none;}
+:root[data-theme] #modal.full-interface .hud-local-tabs {
+  grid-area:section;display:flex;flex-wrap:nowrap;align-items:center;gap:4px;
+  overflow-x:auto;scrollbar-width:thin;background:none;box-shadow:none;border:0;padding:2px 0;
+}
+:root[data-theme] #modal.full-interface .hud-local-tabs button {
+  flex:0 0 auto;min-height:34px;padding:0 13px;white-space:nowrap;
+}
+#modal.full-interface[data-hud-page="world"] .world-location {margin:0 0 7px;color:var(--text-secondary);font-size:13px;}
+#modal.full-interface[data-hud-page="world"] .monitor-summary {display:flex;flex-wrap:wrap;gap:4px 10px;margin:0 0 10px;}
+#modal.full-interface[data-hud-page="world"] .monitor-summary > div {flex-direction:row;align-items:center;gap:5px;padding:3px 7px;}
+#modal.full-interface[data-hud-page="world"] .monitor-summary strong {font-size:13px;}
 .codex-entry-sources {margin-block:6px;}
 .codex-entry-sources ul {margin:2px 0;padding-inline-start:18px;font-size:12px;}
 .codex-entry-sources summary {cursor:pointer;color:var(--text-secondary);font-size:12px;}
+@media(max-width:900px) {
+  :root[data-theme] #modal.full-interface[open] {
+    width:calc(100vw - 16px);height:calc(100dvh - 16px);max-height:calc(100dvh - 16px);padding:12px;
+    grid-template-columns:minmax(0,1fr);grid-template-rows:15px 34px 44px 44px minmax(0,1fr);
+    grid-template-areas:"chrome" "title" "rail" "section" "content";
+  }
+  :root[data-theme] #modal.full-interface .field-hud-nav {
+    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:1px;border:0;border-bottom:1px solid var(--border-subtle);padding:0;
+  }
+  :root[data-theme] #modal.full-interface .field-hud-nav::before {content:none;}
+  :root[data-theme] #modal.full-interface .field-hud-nav button {justify-content:center;min-height:38px;padding:0 2px;font-size:11px;}
+  :root[data-theme] #modal.full-interface .hud-local-tabs {padding:0;gap:1px;}
+  :root[data-theme] #modal.full-interface .hud-local-tabs button {padding:0 7px;font-size:11px;}
+  :root[data-theme] #modal.full-interface #modal-close {top:9px;right:10px;}
+  :root[data-theme] #modal.full-interface #modal-body {padding-right:3px;scrollbar-gutter:auto;}
+}
 
-/* Normalize shell metrics even when legacy Camp/World rules also match. */
-:root[data-theme] #modal.full-interface[open] {
-  box-sizing:border-box;inset:0;margin:auto;padding:20px 24px;
-  background-color:var(--hud-workspace-base);
-  background-image:linear-gradient(155deg,#e0e9ee1a,transparent 45%);
+/* Camp: item library and task detail, not nested full-width tab bars. */
+.station-ledger {display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-block-end:12px;color:var(--text-secondary);}
+.station-ledger p {margin:0;}
+.station-ledger > strong {font-size:12px;white-space:nowrap;}
+.station-ledger .bag-char-bar {margin:0;flex:1 1 290px;min-width:0;}
+.craft-desk,.exchange-desk {display:grid;gap:12px;grid-template-columns:minmax(195px,5fr) minmax(0,11fr);align-items:start;}
+.exchange-desk {grid-template-columns:minmax(0,11fr) minmax(190px,5fr);}
+.craft-library,.craft-detail {
+  min-width:0;padding:12px;background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-md);
 }
-:root[data-theme] #modal.full-interface .modal-top {
-  box-sizing:border-box;display:flex;align-items:start;height:45px;min-height:45px;margin:0;padding:0;
+.craft-library .gear-forge-picker {padding:0;border:0;background:none;min-height:0;}
+.craft-library .gear-forge-picker h4 {margin:0 0 7px;}
+.workshop-search,.craft-library .forge-picker-search {display:grid;gap:5px;margin:0 0 5px;font-weight:650;font-size:12px;}
+.craft-library input[type=search] {box-sizing:border-box;min-height:39px;width:100%;padding:0 9px;margin:0 0 9px;}
+.insignia-list,.craft-library .gear-instance-list {display:grid;grid-template-columns:1fr;gap:5px;max-height:43dvh;overflow:auto;overscroll-behavior:contain;}
+.insignia-choice {
+  display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;text-align:left;gap:8px;
+  width:100%;min-height:48px;padding:6px 8px;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;
 }
-:root[data-theme] #modal.full-interface #modal-eyebrow {
-  display:block;font-size:10px;line-height:14px;min-height:14px;margin:0;letter-spacing:.12em;
+.insignia-choice[aria-pressed=true] {background:var(--journal-glass-selected);border-color:var(--border-strong);}
+.insignia-choice img,.craft-item-art img {object-fit:contain;}
+.insignia-choice strong,.insignia-choice small {display:block;overflow-wrap:anywhere;}
+.insignia-choice small,.insignia-choice > span:last-child:not(:nth-child(2)) {font-size:11px;color:var(--text-secondary);}
+.craft-item {display:grid;grid-template-columns:68px minmax(0,1fr);gap:13px;align-items:center;margin:0 0 13px;}
+.craft-item-art {display:grid;place-items:center;width:68px;height:68px;border:1px solid var(--border-strong);border-radius:var(--radius-md);background:var(--surface-inset);}
+.craft-item :is(h3,p),.craft-detail h3 {margin:0;}
+.craft-item h3 {font-size:clamp(18px,2.2vw,26px);overflow-wrap:anywhere;}
+.craft-item p {color:var(--text-secondary);font-size:12px;}
+.craft-item .craft-kicker {font-size:9px;letter-spacing:.11em;text-transform:uppercase;}
+.affix-compare {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.affix-card {padding:10px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);background:var(--surface-inset);min-width:0;}
+.affix-card h4 {margin:0;font-size:14px;}
+.affix-card p {margin:5px 0 8px;font-size:11px;min-height:2.4em;}
+.affix-card ul,.insignia-materials {padding:0;margin:0;list-style:none;}
+.affix-line {display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 0;border-top:1px solid var(--border-subtle);font-size:12px;}
+.affix-line strong {font-variant-numeric:tabular-nums;}
+.affix-special {display:grid;align-content:start;min-height:46px;padding:6px 7px;margin-top:5px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);font-size:11px;}
+.affix-special.has-special,.craft-warning {color:var(--warning);border-color:currentColor;}
+.enchant-decision {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  border-top:1px solid var(--border-subtle);margin-top:11px;padding-top:10px;
 }
-:root[data-theme] #modal.full-interface #modal-eyebrow::before {content:none;}
-:root[data-theme] #modal.full-interface #modal-title {
-  min-height:37px;line-height:37px;padding:0;margin:0 0 6px;
+.enchant-decision small,.enchant-decision strong {display:block;}
+.enchant-decision > div:last-child {display:flex;gap:6px;flex-wrap:wrap;}
+.enchant-decision button {min-height:40px;}
+.craft-note,.craft-warning {font-size:12px;}
+.craft-reference,.craft-dust {padding:8px 0;border-top:1px solid var(--border-subtle);font-size:12px;}
+.craft-reference summary {cursor:pointer;font-weight:750;}
+.craft-dust {display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;}
+.craft-caption {margin:0 0 5px;}
+.insignia-materials li {
+  display:grid;grid-template-columns:26px minmax(0,1fr) max-content;gap:8px;align-items:center;min-height:44px;
+  border-bottom:1px solid var(--border-subtle);padding:6px 0;font-size:12px;
 }
-:root[data-theme] #modal.full-interface :is(.field-hud-nav,.hud-local-tabs) {
-  box-sizing:border-box;margin:0;padding:3px;gap:4px;border:1px solid var(--border-subtle);
-  background:var(--surface-inset);
-}
-:root[data-theme] #modal.full-interface .hud-local-tabs {
-  display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
-}
-:root[data-theme] #modal.full-interface .hud-local-tabs button {
-  flex:0 0 auto;min-height:36px;max-height:36px;white-space:nowrap;padding:0 12px;
-}
-#modal.full-interface[data-hud-page="world"] .monitor-summary {display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;}
-#modal.full-interface[data-hud-page="world"] .monitor-summary > div {
-  display:flex;flex-direction:row;align-items:center;gap:5px;padding:3px 7px;
-}
-#modal.full-interface[data-hud-page="world"] .monitor-summary strong {font:700 13px/1.2 var(--font-body,system-ui);}
+.insignia-materials li small {display:block;color:var(--text-secondary);}
+.insignia-materials .is-met {color:var(--green);}
+.insignia-materials .is-short {color:var(--warning);}
+#modal.full-interface .craft-detail .camp-forge {margin:0;min-width:0;}
 @media(max-width:760px) {
-  :root[data-theme] #modal.full-interface[open] {padding:12px;}
-  :root[data-theme] #modal.full-interface .modal-top {height:44px;min-height:44px;}
-  :root[data-theme] #modal.full-interface #modal-title {min-height:31px;line-height:31px;}
-  :root[data-theme] #modal.full-interface .hud-local-tabs button {font-size:11px;padding:0 7px;}
+  .craft-desk,.exchange-desk {grid-template-columns:minmax(0,1fr);gap:9px;}
+  .insignia-list,.craft-library .gear-instance-list {max-height:145px;}
+  .station-ledger .bag-char-bar {flex-basis:100%;}
+  .craft-library,.craft-detail {padding:9px;}
+  .affix-card {padding:7px;}
 }
-:root[data-theme] #modal.full-interface .field-hud-nav {height:50px;align-items:stretch;}
-:root[data-theme] #modal.full-interface .field-hud-nav button {min-height:0;height:42px;padding-block:0;}
-@media(max-width:760px) {
-  :root[data-theme] #modal.full-interface .field-hud-nav {height:52px;}
-  :root[data-theme] #modal.full-interface .field-hud-nav button {height:44px;}
+
+/* Restock quote: align inputs and line items against the same two columns. */
+:root[data-theme] #item-restock-dialog[open] {
+  position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(420px,calc(100vw - 26px));height:max-content;max-height:calc(100dvh - 24px);
+  padding:0;overflow:auto;color:var(--clear-ink);background:var(--journal-glass-pane);
+  backdrop-filter:var(--journal-glass-blur);border:1px solid var(--clear-rim);border-radius:var(--radius-md);box-shadow:var(--shadow-modal);
 }
+#item-restock-dialog::backdrop {background:var(--journal-glass-scrim);backdrop-filter:none;}
+.restock-identity {display:grid;grid-template-columns:46px minmax(0,1fr);gap:11px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--clear-line);}
+.restock-identity > span {display:grid;place-items:center;width:46px;height:46px;border-radius:8px;border:1px solid var(--clear-line);background:var(--clear-inset);}
+.restock-identity small {color:var(--clear-note);font-size:9px;letter-spacing:.09em;}
+#item-restock-dialog .restock-identity h2 {font:700 clamp(19px,3vw,25px)/1.16 var(--font-display);margin:3px 0 0;}
+.restock-sheet {padding:13px 16px 14px;}
+.restock-inputs {display:grid;grid-template-columns:minmax(0,1fr) minmax(96px,1fr);gap:8px;align-items:stretch;}
+.restock-inputs > * {display:flex;flex-direction:column;justify-content:center;padding:7px 9px;gap:3px;border:1px solid var(--clear-line);border-radius:6px;background:var(--clear-inset);font-size:12px;}
+.restock-inputs strong {font-size:17px;}
+.restock-inputs label input {width:100%;height:35px;text-align:left;border-radius:4px;}
+.restock-amounts,.restock-total {margin:10px 0;}
+.restock-amounts > div,.restock-total > div {display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:13px;}
+.restock-amounts dd,.restock-total dd {margin:0;font-weight:750;font-variant-numeric:tabular-nums;}
+.restock-total {padding-top:5px;border-top:1px solid var(--clear-line);font-weight:750;}
+#item-restock-dialog .restock-notice {margin:4px 0 9px;font-size:12px;}
+.restock-footer {display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap;margin-top:13px;}
+.restock-footer button {min-height:42px;padding-inline:10px;}
+#item-restock-dialog [data-restock-error]:empty {display:none;}
+#modal.full-interface .merchant-controls {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--border-subtle);}
+#modal.full-interface .merchant-controls :is(.shop-tabs,.redesign-subnav) {margin:0;}
+#modal.full-interface .merchant-controls button {min-height:36px;}
+.craft-item-placeholder {display:block;inline-size:100%;min-block-size:24px;border:1px solid var(--border-subtle);border-radius:5px;background:var(--surface-inset);}
+.enchant-odds {display:flex;justify-content:space-between;gap:3px 10px;flex-wrap:wrap;margin:8px 0;color:var(--text-secondary);font-size:11px;}

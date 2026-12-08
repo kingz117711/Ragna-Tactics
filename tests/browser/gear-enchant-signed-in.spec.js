@@ -90,21 +90,22 @@ Sprites.prototype.monsterPortrait=function(){return '';};
        await nav.getByRole('button',{name:'More',exact:true}).click();
        await page.getByRole('navigation',{name:'More destinations'}).getByRole('button',{name:'Camp',exact:true}).click();
      }
-     await page.locator('.hud-local-tabs [data-hub-tab="storage"]').click();
-     await page.getByRole('button',{name:'Enchant',exact:true}).click();
+     await page.locator('.hud-local-tabs [data-hub-tab="enchant"]').click();
    }else{
      await page.locator('#bag-button').click();
      await page.locator('[data-bag-station="refining"]').click();
    }
    await page.locator('[data-forge-pick="forge_fixture"]').click();
    const details=page.locator('[data-forge-enchant-preview]');
-   if(!await details.evaluate(el=>el.open))await details.locator('summary').click();
+   if(!redesign&&!await details.evaluate(el=>el.open))await details.locator('summary').click();
    return details;
   };
   let panel=await forge();
   await expect(panel.getByText('24 Dust owned',{exact:false})).toBeVisible();
-  await expect(panel.getByText('on this item. The type and rank are random.',{exact:false})).toBeVisible();
+  if(redesign)await panel.getByText('Possible enchants & guarantee').click();
+  await expect(panel.getByText(redesign?'on this item. Type and rank are random.':'on this item. The type and rank are random.',{exact:false})).toBeVisible();
   const collect=page.getByRole('button',{name:'Collect field Dust'});
+  const rollName=redesign?'Roll enchant':'Roll for 25 Dust';
   const reloadForge=async()=>{
     await expect(page.getByText('Reload to check the cloud before trying again.',{exact:false})).toBeVisible();
     await page.reload();
@@ -118,16 +119,17 @@ Sprites.prototype.monsterPortrait=function(){return '';};
   await expect(collect).toBeDisabled();
   await expect(panel.getByText('28 Dust owned',{exact:false})).toBeVisible();
   if(width===1440){
-    await expect(panel.getByRole('button',{name:'Roll for 25 Dust'})).toBeDisabled();
+    await expect(panel.getByRole('button',{name:rollName})).toBeDisabled();
     await page.locator('[data-bag-char="c2"]').click();
     await page.locator('[data-forge-pick="forge_fixture"]').click();
-    if(!await panel.evaluate(el=>el.open))await panel.locator('summary').click();
+    if(!redesign&&!await panel.evaluate(el=>el.open))await panel.locator('summary').click();
   }
   if(width===390)dropReply=true;
   else failReadAfterAction='roll';
-  await panel.getByRole('button',{name:'Roll for 25 Dust'}).click();
+  await panel.getByRole('button',{name:rollName}).click();
   if(width===390)panel=await reloadForge();
   await expect(panel.getByRole('heading',{name:'New roll'})).toBeVisible();
+  if(redesign)await expect(panel).toHaveAttribute('data-pending-roll','true');
   if(width===1440)expect(failedReadbacks).toBe(1);
   if(width===390)await panel.getByRole('button',{name:'Keep current roll'}).click();
   else{
@@ -141,16 +143,17 @@ Sprites.prototype.monsterPortrait=function(){return '';};
    await expect(panel.getByRole('button',{name:'Keep current roll'})).toBeDisabled();
    await expect(page.locator('#modal-error')).not.toContainText('Confirm your cloud save');
   }
-  await expect(panel.getByRole('button',{name:'Roll for 25 Dust'})).toBeVisible();
+  await expect(panel.getByRole('button',{name:rollName})).toBeVisible();
   await expect(panel.getByText('3 Dust owned',{exact:false})).toBeVisible();
   if(width===390){
     await page.locator("#forge-picker-query").fill("+7");
     await page.locator('[data-forge-pick="forge_preserve"]').click();
-    if(!await panel.evaluate(el=>el.open))await panel.locator('summary').click();
-    await expect(panel.getByText('Applying this roll removes the current fourth line.',{exact:false})).toBeVisible();
-    await expect(panel.getByText('Refinement, socketed cards, and set effects stay as they are.',{exact:false})).toBeVisible();
+    if(!redesign&&!await panel.evaluate(el=>el.open))await panel.locator('summary').click();
+    await expect(panel.getByText(redesign?'Apply it to remove the current fourth line':'Applying this roll removes the current fourth line.',{exact:false})).toBeVisible();
+    await expect(panel.getByText(redesign?'Refine, card sockets and set effects stay unchanged.':'Refinement, socketed cards, and set effects stay as they are.',{exact:false})).toBeVisible();
     await panel.getByRole('button',{name:'Keep current roll'}).click();
-    await expect(panel.getByRole('heading',{name:'New roll'})).toBeHidden();
+    if(redesign)await expect(panel).toHaveAttribute('data-pending-roll','false');
+    else await expect(panel.getByRole('heading',{name:'New roll'})).toBeHidden();
     await expect(panel.getByText('Razor Focus · Rank 4',{exact:false})).toBeVisible();
   }
   const saved=await mf.dispatchFetch(base+slot+'?cardSaveProtocol=2&potionCarryProtocol=1&skillRankSaveProtocol=1&travelPackProtocol=1&gearEnchantProtocol=1&checkpoint=1',{headers});
