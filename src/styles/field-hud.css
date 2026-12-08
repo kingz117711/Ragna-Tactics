@@ -138,3 +138,86 @@
   #modal.full-interface:has(.redesign-split[data-inspecting]) :is(.redesign-summary,.camp-merchant-modes,.redesign-subnav,.bag-section-head,.bag-slot-filters,.bag-worn-previews) {display:none;}
   #modal.full-interface .redesign-inspector .station-item-preview {max-block-size:none;overflow:visible;}
 }
+
+/* Stable, readable work surfaces. Do not sample a moving or suspended canvas. */
+:root[data-theme="dark"] {--hud-workspace-base:#24282b;}
+:root[data-theme="light"] {--hud-workspace-base:#34434d;}
+:root[data-theme] #modal.full-interface[open] {
+  height:min(760px,calc(100dvh - 30px));min-height:0;
+  backdrop-filter:none;
+  overflow:hidden;
+}
+:root[data-theme] #modal.full-interface::backdrop {
+  background:var(--journal-glass-scrim);
+  backdrop-filter:none;
+}
+:root[data-theme] #modal.full-interface #modal-title {
+  font:700 clamp(23px,3vw,32px)/1.13 var(--font-display);
+  margin-block:2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+#modal.full-interface .world-location {margin:0 0 10px;color:var(--text-secondary);font-size:13px;}
+#modal.full-interface[data-hud-page="cards"] .redesign-subnav {margin:0 0 10px;}
+#modal.full-interface[data-hud-page="cards"] .redesign-subnav button {min-height:38px;}
+#item-restock-dialog[open] {
+  position:fixed;inset:0;margin:auto;box-sizing:border-box;width:min(440px,calc(100% - 24px));
+  height:max-content;max-height:calc(100dvh - 24px);
+  padding:18px;overflow:auto;border:1px solid var(--border-strong);border-radius:var(--radius-md);
+  color:#f4f5f3;background:var(--hud-workspace-base);box-shadow:var(--shadow-modal);
+  backdrop-filter:none;
+}
+#item-restock-dialog::backdrop {background:#02050985;backdrop-filter:none;}
+#item-restock-dialog h2 {font:700 25px/1.12 var(--font-display);margin:0 0 14px;}
+#item-restock-dialog .orders-supply-thresholds {grid-template-columns:1fr;}
+#item-restock-dialog .orders-supply-thresholds label {display:flex;align-items:center;gap:9px;}
+#item-restock-dialog [data-restock-error]:empty {display:none;}
+@media(max-width:760px) {
+  :root[data-theme] #modal.full-interface[open] {height:calc(100dvh - 14px);}
+  :root[data-theme] #modal.full-interface #modal-title {font-size:22px;}
+}
+.codex-entry-sources {margin-block:6px;}
+.codex-entry-sources ul {margin:2px 0;padding-inline-start:18px;font-size:12px;}
+.codex-entry-sources summary {cursor:pointer;color:var(--text-secondary);font-size:12px;}
+
+/* Normalize shell metrics even when legacy Camp/World rules also match. */
+:root[data-theme] #modal.full-interface[open] {
+  box-sizing:border-box;inset:0;margin:auto;padding:20px 24px;
+  background-color:var(--hud-workspace-base);
+  background-image:linear-gradient(155deg,#e0e9ee1a,transparent 45%);
+}
+:root[data-theme] #modal.full-interface .modal-top {
+  box-sizing:border-box;display:flex;align-items:start;height:45px;min-height:45px;margin:0;padding:0;
+}
+:root[data-theme] #modal.full-interface #modal-eyebrow {
+  display:block;font-size:10px;line-height:14px;min-height:14px;margin:0;letter-spacing:.12em;
+}
+:root[data-theme] #modal.full-interface #modal-eyebrow::before {content:none;}
+:root[data-theme] #modal.full-interface #modal-title {
+  min-height:37px;line-height:37px;padding:0;margin:0 0 6px;
+}
+:root[data-theme] #modal.full-interface :is(.field-hud-nav,.hud-local-tabs) {
+  box-sizing:border-box;margin:0;padding:3px;gap:4px;border:1px solid var(--border-subtle);
+  background:var(--surface-inset);
+}
+:root[data-theme] #modal.full-interface .hud-local-tabs {
+  display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
+}
+:root[data-theme] #modal.full-interface .hud-local-tabs button {
+  flex:0 0 auto;min-height:36px;max-height:36px;white-space:nowrap;padding:0 12px;
+}
+#modal.full-interface[data-hud-page="world"] .monitor-summary {display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 10px;}
+#modal.full-interface[data-hud-page="world"] .monitor-summary > div {
+  display:flex;flex-direction:row;align-items:center;gap:5px;padding:3px 7px;
+}
+#modal.full-interface[data-hud-page="world"] .monitor-summary strong {font:700 13px/1.2 var(--font-body,system-ui);}
+@media(max-width:760px) {
+  :root[data-theme] #modal.full-interface[open] {padding:12px;}
+  :root[data-theme] #modal.full-interface .modal-top {height:44px;min-height:44px;}
+  :root[data-theme] #modal.full-interface #modal-title {min-height:31px;line-height:31px;}
+  :root[data-theme] #modal.full-interface .hud-local-tabs button {font-size:11px;padding:0 7px;}
+}
+:root[data-theme] #modal.full-interface .field-hud-nav {height:50px;align-items:stretch;}
+:root[data-theme] #modal.full-interface .field-hud-nav button {min-height:0;height:42px;padding-block:0;}
+@media(max-width:760px) {
+  :root[data-theme] #modal.full-interface .field-hud-nav {height:52px;}
+  :root[data-theme] #modal.full-interface .field-hud-nav button {height:44px;}
+}

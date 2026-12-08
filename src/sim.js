@@ -87,7 +87,7 @@ import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERG
 import { mobProfile } from './mob-ai.js';
 import { MERCHANT_EQUIP_MAX, PROGRESSION_DROP_CHANCE, lootDraw, progressionLootItem } from './progression-loot.js';
 import {mapLevels,OFFHAND_DAGGER_SLOT,characterGearSlots,isDaggerGear,dualDaggersEquipped} from './data.js';
-import { legacyFieldArmamentAvailable, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
+import { legacyFieldArmamentAvailable, regionalGearPool, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
 import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 
 
@@ -2685,11 +2685,7 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
   // New gear and refine drops are rolled after legacy drops to preserve their seeded outcomes.
   const regionalRoll = random(s);
   if (regionalRoll < 0.035 * dropMult || (firstExpeditionClear && mapDef.bossSpawn)) {
-    const pools={meadow:['knife','cotton_shirt','cap','sandal'],forest:['bow','muffler','boots','circlet'],morroc:['mace','adventurer_suit','hood','clip'],payon:['rod','silk_robe','buckler','glove'],
-      'prontera-culvert':['knife','buckler','boots','hood'],
-      'byalan-dungeon':['rod','silk_robe','circlet','glove'],
-      'mjolnir-dead-pit':['mace','buckler','adventurer_suit','clip']};
-    const pool=MAPS[m.mapId].loot||pools[m.mapId]||['knife','cotton_shirt','hood','sandal'];
+    const pool=regionalGearPool(m.mapId);
     const itemId=pool[Math.floor(random(s)*pool.length)],affixes=rollDroppedGearAffixes(s,itemId,plain);
     // Keep loot RNG draws for rolls rejected by the idle rate. This avoids
     // changing seeded card, ore, egg, and other independent reward draws.

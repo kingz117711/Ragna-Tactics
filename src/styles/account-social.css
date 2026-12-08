@@ -80,3 +80,9 @@
 .guild-management-card .social-list :is(li,strong) { overflow-wrap: anywhere; }
 .guild-management[aria-busy="true"] :is(button,input) { opacity: .65; }
 @media (max-width: 650px) { .guild-management-grid { grid-template-columns: minmax(0,1fr); } }
+
+.guild-account-identity {display:inline-flex;align-items:center;gap:10px;}
+.guild-account-crest {display:grid;place-items:center;inline-size:40px;block-size:40px;border:1px solid var(--border-strong);border-radius:8px;background:var(--surface-inset);}
+.guild-account-crest svg,.guild-medal-options svg {inline-size:24px;block-size:24px;}
+.guild-medal-options {display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:5px;margin-top:8px;}
+.guild-medal-options button {display:grid;place-items:center;min-height:44px;font-size:11px;}

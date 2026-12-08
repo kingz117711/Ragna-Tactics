@@ -1,3 +1,4 @@
+import {GUILD_CRESTS,DEFAULT_GUILD_CREST_SVG} from './guild-crests.js';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const btn=(text,action,value='',kind='')=>`<button type="button" data-social-action="${action}" data-value="${esc(value)}"${kind?' class="'+kind+'"':''}>${text}</button>`;
 const row=(name,detail,actions)=>`<li><span><strong>${esc(name)}</strong>${detail?` <small>${esc(detail)}</small>`:''}</span><span class="social-actions">${actions}</span></li>`;
@@ -51,14 +52,17 @@ export function guildPanel(snapshot,{guildManagementOnly=false}={}){
     :owner?'<p class="social-empty">Your guild is full.</p>':'<p class="social-empty">Only the owner can invite players.</p>';
   const leave=owner&&guild.members.length>1?'<p class="social-empty">To leave, transfer ownership to another member first.</p>'
     :btn(owner?'Disband guild':'Leave guild','guild-leave','','social-subtle');
-  return `<div class="social-guild-top guild-management-banner"><span><strong>${esc(guild.name)}</strong> <small>${esc(guild.role)}</small></span>
+  const crest=Object.hasOwn(GUILD_CRESTS,guild.crest)?GUILD_CRESTS[guild.crest]:['Default Guild Shield',DEFAULT_GUILD_CREST_SVG];
+  const crestPicker=owner&&Object.hasOwn(guild,'crest')?`<details class="guild-management-card"><summary>Change guild crest</summary><div class="guild-medal-options">
+    ${Object.entries(GUILD_CRESTS).map(([id,[name,svg]])=>`<button type="button" data-social-action="guild-crest" data-value="${id}" aria-pressed="${guild.crest===id}" ${guild.crest===id?'disabled':''}><span aria-hidden="true">${svg}</span>${esc(name)}</button>`).join('')}</div></details>`:'';
+  return `<div class="social-guild-top guild-management-banner"><span class="guild-account-identity"><span class="guild-account-crest" role="img" aria-label="${esc(crest[0])}">${crest[1]}</span><span><strong>${esc(guild.name)}</strong> <small>${esc(guild.role)}</small></span></span>
       <span class="social-actions"><button type="button" data-open-guild-chat>Open Guild Chat</button></span></div>
     <div class="guild-management-grid">
       <section class="guild-management-card" aria-label="Guild members"><h3>Members <span>${guild.members.length} / 30</span></h3>
         <ul class="social-list">${memberRows}</ul></section>
       <div class="guild-management-side">
         <section class="guild-management-card" aria-label="Invite a player"><h3>Invite a player</h3>${invite}</section>
-        <section class="guild-management-card" aria-label="Membership"><h3>Membership</h3>${leave}</section>
+        ${crestPicker}<section class="guild-management-card" aria-label="Membership"><h3>Membership</h3>${leave}</section>
       </div>
     </div>`;
 }

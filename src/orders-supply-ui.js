@@ -49,11 +49,11 @@ export function restockSummaryMarkup(quote,message='') {
     ${message?`<p>${esc(message)}</p>`:''}`;
 }
 
-export function restockMarkup({item, target, quote, inField, waiting=false, message='',resumeMap=''}) {
+export function restockMarkup({item, target, quote, inField, waiting=false, message='',resumeMap='',locked=false}) {
   const options=POTION_IDS.map(id=>`<option value="${id}" ${item===id?'selected':''}>${esc(SUPPLY_CATALOG[id].name)}</option>`).join('');
   return `<form id="potion-restock-form" class="orders-supply-panel">
     <div class="orders-supply-thresholds">
-      <label>Potion <select name="potion" ${waiting?'disabled':''}>${options}</select></label>
+      ${locked?`<input name="potion" type="hidden" value="${esc(item)}">`:`<label>Potion <select name="potion" ${waiting?'disabled':''}>${options}</select></label>`}
       <label>Carry target <input name="target" type="number" inputmode="numeric" min="1" max="${quote?.maxTarget??100}" value="${target}" ${waiting?'disabled':''} required></label>
     </div>
     <p class="tiny muted">Carry target is the total you want after restocking, not the amount to buy.</p>

@@ -1,3 +1,4 @@
+import {GUILD_CRESTS,DEFAULT_GUILD_CREST_SVG} from './guild-crests.js';
 import {HUD_DESTINATIONS,hudGroup,hudButtons,lowFieldSp} from './field-hud.js';
 import {FORGE_SOCKET_ITEM,setForgeGearAdmission} from './forge-gear-catalog.js';
 import {canClaimFieldEnchantDust,fieldEnchantLedger,pendingFieldEnchantKills,setFieldEnchantAdmission,setPlainEnchantDropsAdmission} from './field-enchant-dust.js';
@@ -327,9 +328,9 @@ function hubMarkup(page) {
       `<button type="button" data-hub-tab="${id}" ${id===page?'aria-current="page"':''}>${label}</button>`).join('')}</nav>`:'');
 }
 function showHudMore(){
-  const links=HUD_DESTINATIONS.slice(3).map(({label,glyph,pages})=>
-    `<button type="button" data-hub-tab="${pages[0][0]}"><i aria-hidden="true">${glyph}</i><span>${label}</span></button>`).join('');
-  showModal('More',`<nav class="hud-more-grid" aria-label="More destinations">${links}<button type="button" data-hub-tab="help"><i aria-hidden="true">?</i><span>Help</span></button></nav>`,'GAME MENU',{hub:'more'});
+  const links=HUD_DESTINATIONS.slice(3).map(({label,pages})=>
+    `<button type="button" data-hub-tab="${pages[0][0]}"><span>${label}</span></button>`).join('');
+  showModal('More',`<nav class="hud-more-grid" aria-label="More destinations">${links}<button type="button" data-hub-tab="help"><span>Help</span></button></nav>`,'GAME MENU',{hub:'more'});
 }
 function html(id, content) { const el = $(id); if (el && el.innerHTML !== content) el.innerHTML = content; }
 function toast(message) { $('toast').textContent = message; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 4500); }
@@ -345,6 +346,7 @@ function showFirstRunGuide(step=0) {
 }
 function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) {
   clearOwnerMonitor();
+  if(restockPopup?.open)closeRestockPopup({restore:false});
   pendingRestock=null;
   statReview = null;
   manualHotbar.cancel();
@@ -379,11 +381,12 @@ function showModal(title, content, eyebrow = 'MANAGEMENT', { hub = null } = {}) 
     animateDialogOpen(modal);
   } else if (hub && prevHub && hub !== prevHub) {
     (modal.querySelector('.hud-local-tabs [aria-current="page"]')??modal.querySelector('[data-hub-tab][aria-current="page"]')??modal.querySelector('.hud-more-grid button'))?.focus({preventScroll:true});
-    animateHubSection(body);
+    animateHubSection(body,{stationary:hudPreview});
   }
 }
 function error(message) { const el = $('modal-error'); if (modal.open && el) el.textContent = message; else toast(message); }
 function closeModal() {
+  if(restockPopup?.open){closeRestockPopup();return;}
   if((leaveSaving&&modal.dataset.page==='leave')||cloudResolution?.busy||cardCommitPending)return;
   pendingRestock=null;
   $('field-hud-nav').querySelectorAll('[aria-current]').forEach(button=>button.removeAttribute('aria-current'));
@@ -1761,22 +1764,7 @@ function rosterMilestoneMarkup() {
   </article>`).join('')}</div>`;
 }
 
-// 12 Bespoke Ragnarok-Inspired Heraldic Guild Crests
-const GUILD_CRESTS = {
-  'slot-1': ['Prontera Cross', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M5 9h14M8 5l4-3 4 3M8 19l4 3 4-3"/><circle cx="12" cy="9" r="2.5"/></svg>'],
-  'slot-2': ['Rune Blade', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5L19.5 3l-1.5 5-9.5 9.5-3.5-3.5L14.5 4.5z"/><path d="M4 20l3.5-3.5M3 13l8 8"/></svg>'],
-  'slot-3': ['Valkyrie Wing', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18c2-8 7-13 16-14-3 4-4 7-3 10-3-1-5 0-7 2 1-2 0-4-2-4-1 3-2 5-4 6z"/></svg>'],
-  'slot-4': ['Poring Crown', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16c0-4.4 3.6-8 8-8s8 3.6 8 8c0 2.2-1.8 4-4 4H8c-2.2 0-4-1.8-4-4z"/><path d="M8 8l2-4 2 2.5L14 4l2 4"/><circle cx="12" cy="5" r="0.8" fill="currentColor"/></svg>'],
-  'slot-5': ['Aegis Shield', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3.5v5.5c0 5-3.5 8.2-8 10-4.5-1.8-8-5-8-10V6.5L12 3z"/><path d="M12 7v10M8.5 11h7"/></svg>'],
-  'slot-6': ['Astral Star', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 14.8 9.2 22 12 14.8 14.8 12 22 9.2 14.8 2 12 9.2 9.2 12 2"/><circle cx="12" cy="12" r="2"/></svg>'],
-  'slot-7': ['Morroc Sun', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.2 2.2M16.9 16.9l2.2 2.2M19.1 4.9l-2.2 2.2M7.1 16.9l-2.2 2.2"/></svg>'],
-  'slot-8': ['Payon Lotus', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4c2.5 3.5 3.5 7 0 12-3.5-5-2.5-8.5 0-12z"/><path d="M12 16c3.5-1 6.5-3.5 7.5-7.5-3.5.5-6 2.5-7.5 7.5z"/><path d="M12 16c-3.5-1-6.5-3.5-7.5-7.5 3.5.5 6 2.5 7.5 7.5z"/><path d="M7 19h10"/></svg>'],
-  'slot-9': ['Twin Katars', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4l16 16M20 4L4 20M4 9V4h5M20 9V4h-5"/></svg>'],
-  'slot-10': ['Yggdrasil Leaf', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V9"/><path d="M12 3C7 6 5 11 7 15c2.5 1.5 7.5 1.5 10 0 2-4 0-9-5-12z"/><path d="M9 12l3-2 3 2"/></svg>'],
-  'slot-11': ['Dragon Crest', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 19c1-4 4-6 8-6 3 0 5-2 5-5 0-2.5-2-4.5-4.5-4.5-2 0-3.5 1.2-4 3L7 5l1.5 4.5C6 11 4.5 14.5 6 19z"/></svg>'],
-  'slot-12': ['Baphomet Horns', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19l-4-7 4-3 4 3-4 7z"/><path d="M8 12C4 11 2.5 7.5 4.5 4.5 6.5 3 9 4.5 9.5 7"/><path d="M16 12c4-1 5.5-4.5 3.5-7.5C17.5 3 15 4.5 14.5 7"/></svg>'],
-};
-const DEFAULT_GUILD_CREST_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3.2v5.3c0 4.8-3.2 7.9-7.5 9.5-4.3-1.6-7.5-4.7-7.5-9.5V6.2L12 3z"/><circle cx="12" cy="11.5" r="2.5"/></svg>';
+
 
 // Retired encounters must not hide records or cards a player already earned.
 // They remain outside current-placement completion totals until placed again.
@@ -1794,7 +1782,7 @@ function visibleMonsterIds(records) {
 
 // Discover remains a progress ledger. The separate Index is read-only reference.
 let codexMode = 'discover', cardAlbumTab='deposits';
-const codexIndexView = {query:'', group:'all', page:0, ownedLink:hudPreview};
+const codexIndexView = {query:'', group:'all', page:0, ownedLink:hudPreview, obtainableOnly:hudPreview};
 function collectionBook(opts) {
   if (opts !== true) { codexSection = 'all'; codexMode = hudPreview?'index':'discover'; }
   ensureRecords(state);
@@ -1815,6 +1803,8 @@ function collectionBook(opts) {
     return;
   }
   if (codexMode === 'index') {
+    codexIndexView.forge=forgeGearCatalog;
+    codexIndexView.solo=soloControlsEnabled;
     showCodex(codexIndexMarkup(records,codexIndexView));
     mountCodexIndex($('codex-index'), records, codexIndexView);
     return;
@@ -1927,7 +1917,7 @@ function petsModal({ restoreFocus = false } = {}) {
     if (section) {
       petSanctuary.panel = section.dataset.petPanel;
       refresh('[data-pet-panel][aria-pressed="true"]');
-      animateHubSection($('modal-body'));
+      animateHubSection($('modal-body'),{stationary:hudPreview});
     } else if (pager) {
       petSanctuary.page = Number(pager.dataset.petPage);
       petSanctuary.pet = null;
@@ -2035,7 +2025,11 @@ function guildPanel({expeditions=false}={}) {
     showModal('Expeditions',`<div class="redesign-quest-pages">${quest}<section class="camp-panel"><h3>Roster unlock milestones</h3>${rosterMilestoneMarkup()}</section><button data-codex-achievements>View achievements</button></div>${modalError}`,'QUESTS · EXPEDITIONS',{hub:'expeditions'});
     return;
   }
-  showModal(hudPreview?'Adventurers':'Roster', `<div class="guild-hero-banner">
+  if(hudPreview){
+    showModal('Roster',`<section class="camp-panel"><h3>Your adventurers</h3><p>Manage the characters on your account. To create or join a guild with other players, open Guild.</p>${members}</section>`,'PARTY',{hub:'guild'});
+    return;
+  }
+  showModal('Roster', `<div class="guild-hero-banner">
       <div class="guild-logo-frame" title="${esc(activeCrest ? activeCrest[0] : 'Default Roster Shield')}">${activeCrest ? activeCrest[1] : DEFAULT_GUILD_CREST_SVG}</div>
       <div>
         <form id="guild-form" class="guild-form">
@@ -2307,7 +2301,7 @@ function travelSupplies(c) {
     const limit=expandedTravelPacks?supplyCarryLimit(id):CARRY_LIMIT;
     const canPack=recovery||expandedTravelPacks, room=expandedTravelPacks?limit-held:potionCarryRoom(c,id,expandedCarry());
     const buff=recovery?null:supplyBuff(c,product.effect);
-    return `<article class="provision-row" data-provision-row="${id}">${provisionIcon(product)}
+    return `<article class="provision-row" data-provision-row="${id}" tabindex="-1">${provisionIcon(product)}
       <div><strong>${product.name}</strong><small>${canPack?`${number(held)}${expandedTravelPacks?' / '+number(limit):''} carried · `:''}${number(stock)} shared</small>${recovery?'':`<small>${provisionDescription(product)}</small>`}</div>
       <div class="provision-actions">${canPack?`<label>Pack/return qty<input aria-label="Pack or return quantity for ${product.name}" data-provision-qty type="number" inputmode="numeric" min="1" max="${Math.max(limit,held)}" value="1" ${ready?'':'disabled'}></label>
       <button type="button" data-provision-transfer="take" data-provision-item="${id}" ${ready&&room>0&&stock?'':'disabled'}>Pack</button>
@@ -3086,18 +3080,56 @@ function restockBlockReason(c){
   if(soloActive)return 'Finish or leave the solo encounter before restocking.';
   return '';
 }
+// From Supplies the quote is a small, modal dialog over the existing list.
+let restockPopup=null, restockReturn=null;
+function closeRestockPopup({restore=true}={}){
+  const back=restockReturn;
+  restockReturn=null;pendingRestock=null;
+  if(restockPopup?.open)restockPopup.close();
+  if(!restore || !back || !modal.open)return;
+  if(back.updated){
+    const scroll=$('modal-body').scrollTop;
+    bag();
+    $('modal-body').scrollTop=scroll;
+  }
+  (back.button.isConnected?back.button:modal.querySelector(`[data-open-restock="${back.item}"]`)??modal.querySelector(`[data-provision-row="${back.item}"]`))?.focus({preventScroll:true});
+}
+function renderRestockPopup(title,body){
+  if(!restockPopup){
+    restockPopup=document.createElement('dialog');
+    restockPopup.id='item-restock-dialog';
+    restockPopup.setAttribute('aria-labelledby','item-restock-heading');
+    document.body.append(restockPopup);
+    restockPopup.addEventListener('cancel',e=>{e.preventDefault();closeRestockPopup();});
+    restockPopup.addEventListener('click',e=>{
+      if(e.target.closest('[data-modal-action="orders-supply-close"]')){e.stopPropagation();closeRestockPopup();}
+    });
+  }
+  restockPopup.innerHTML=`<h2 id="item-restock-heading">${esc(title)}</h2>${body}`;
+  if(!restockPopup.open)restockPopup.showModal();
+  return restockPopup;
+}
 function showPotionRestock(c,item='blue_potion',target=null,message='') {
   const blocked=restockBlockReason(c);
   if(blocked){toast(blocked);return;}
-  target??=Math.min(expandedTravelPacks?supplyCarryLimit(item):CARRY_LIMIT,Math.max(20,carriedSupply(c,item)+1));
+  const limit=expandedTravelPacks?supplyCarryLimit(item):CARRY_LIMIT;
+  target??=restockReturn?limit:Math.min(limit,Math.max(20,carriedSupply(c,item)+1));
   let quote=restockQuote(state.inventory,c,item,target,expandedCarry(),expandedTravelPacks);
   if(!quote)return;
   const resumeMap=restockHuntDestination(c);
-  showModal('Restock potions',restockMarkup({item,target,quote,inField:!!c.mapId,message,resumeMap:MAPS[resumeMap]?.name})+modalError,c.name+' · SUPPLIES');
-  modal.dataset.page='potion-restock';
-  const form=modal.querySelector('#potion-restock-form');
+  const title=restockReturn?`Restock ${SUPPLY_CATALOG[item].name}`:'Restock potions';
+  const markup=restockMarkup({item,target,quote,inField:!!c.mapId,message,resumeMap:MAPS[resumeMap]?.name,locked:!!restockReturn});
+  let host=modal;
+  if(restockReturn)host=renderRestockPopup(title,markup+'<p data-restock-error role="alert"></p>');
+  else{
+    showModal(title,markup+modalError,c.name+' · SUPPLIES');
+    modal.dataset.page='potion-restock';
+  }
+  const issueError=msg=>{if(host===modal)error(msg);else host.querySelector('[data-restock-error]').textContent=msg;};
+  const form=host.querySelector('#potion-restock-form');
+  if(restockReturn)form.elements.target.focus({preventScroll:true});
   form.querySelector('[data-resume-restock-hunt]')?.addEventListener('click',()=>{
-    if(issue({type:'restock-resume',ids:[c.id]},{quiet:true,close:true}))toast('Hunt resumed.');
+    if(issue({type:'restock-resume',ids:[c.id]},{quiet:true,close:!restockReturn})){if(restockReturn){restockReturn.updated=true;closeRestockPopup();}toast('Hunt resumed.');}
   });
   form.addEventListener('input',()=>{
     quote=restockQuote(state.inventory,c,form.elements.potion.value,Number(form.elements.target.value),expandedCarry(),expandedTravelPacks);
@@ -3105,40 +3137,45 @@ function showPotionRestock(c,item='blue_potion',target=null,message='') {
     if(quote)summary.innerHTML=restockSummaryMarkup(quote);
     else summary.textContent='Enter a carry target between 1 and '+(expandedTravelPacks?supplyCarryLimit(form.elements.potion.value):CARRY_LIMIT)+'.';
     form.querySelector('button[type="submit"]').disabled=!quote||!quote.affordable||quote.final===quote.held;
-    error('');
+    issueError('');
   });
   form.addEventListener('submit',event=>{
     event.preventDefault();
     const current=state.characters.find(unit=>unit.id===c.id);
     const blocked=restockBlockReason(current);
-    if(blocked)return error(blocked);
+    if(blocked)return issueError(blocked);
     if(!quote||!form.reportValidity())return;
     const chosen=form.elements.potion.value, amount=Number(form.elements.target.value);
     const fresh=restockQuote(state.inventory,current,chosen,amount,expandedCarry(),expandedTravelPacks);
-    if(!fresh)return error('Enter a valid carry target.');
+    if(!fresh)return issueError('Enter a valid carry target.');
     if(fresh.key!==quote.key||!fresh.affordable){
       showPotionRestock(current,chosen,amount,'Supplies changed. Review the updated quote.');return;
     }
-    if(fresh.final===fresh.held)return error('No potions can be added for this target.');
-    if(restockCloudBlocked(current,fresh))return error(restockCloudMessage);
+    if(fresh.final===fresh.held)return issueError('No potions can be added for this target.');
+    if(restockCloudBlocked(current,fresh))return issueError(restockCloudMessage);
     if(!current.mapId){
       if(issue({type:'supply-restock',ids:[current.id],item:chosen,target:amount,expected:fresh.key},{quiet:true})){
+        if(restockReturn)restockReturn.updated=true;
         showPotionRestock(current,chosen,amount,'Restocked.');
       }return;
     }
-    if(current.cast?.kind==='retreat')return error('Already returning to camp. Restock when you arrive.');
+    if(current.cast?.kind==='retreat')return issueError('Already returning to camp. Restock when you arrive.');
     if(!issue({type:'restock-return',ids:[current.id],mapId:current.mapId},{quiet:true}))return;
     if(current.cast?.kind!=='retreat')return;
     pendingRestock={id:current.id,item:chosen,target:amount,expected:fresh.key,cast:current.cast};
-    $('modal-body').innerHTML=restockMarkup({item:chosen,target:amount,quote:fresh,inField:true,waiting:true,
-      message:'No Zeny is spent until you reach camp.'})+modalError;
+    const waiting=restockMarkup({item:chosen,target:amount,quote:fresh,inField:true,waiting:true,locked:!!restockReturn,
+      message:'No Zeny is spent until you reach camp.'});
+    if(restockReturn){restockReturn.updated=true;renderRestockPopup(title,waiting+'<p data-restock-error role="alert"></p>');}
+    else $('modal-body').innerHTML=waiting+modalError;
   });
 }
 function syncPotionRestock(){
-  if(!pendingRestock || !modal.open || modal.dataset.page!=='potion-restock')return;
+  if(!pendingRestock || !modal.open || (modal.dataset.page!=='potion-restock'&&!restockPopup?.open))return;
   const p=pendingRestock,c=state.characters.find(unit=>unit.id===p.id);
   if(!c||c.hp<=0||c.status==='down'){
-    pendingRestock=null;error('Restock cancelled. No Zeny spent.');return;
+    pendingRestock=null;
+    if(restockPopup?.open){restockPopup.querySelector('[data-restock-error]').textContent='Restock cancelled. No Zeny spent.';}
+    else error('Restock cancelled. No Zeny spent.');return;
   }
   if(c.mapId&&c.cast===p.cast)return;
   pendingRestock=null;
@@ -3504,7 +3541,7 @@ function worldOverview(view = 'fields') {
       <div class="world-map-units"><p class="world-empty">No adventurers here</p></div>
     </section>`
   ).join('') + units : units;
-  showModal('World overview',`<header class="journal-monitor-intro redesign-world-banner" style="--world-cover:url(${mapPreview(renderer.mapId)})"><div><span class="journal-eyebrow">EXPEDITION WATCH</span><h3>Live orders &amp; field reports</h3></div><p>Viewing <strong>${esc(MAPS[renderer.mapId].name)}</strong></p></header><div class="monitor-summary">
+  showModal('World overview',`${hudPreview?`<p class="world-location">Current map <strong>${esc(MAPS[renderer.mapId].name)}</strong></p>`:`<header class="journal-monitor-intro redesign-world-banner" style="--world-cover:url(${mapPreview(renderer.mapId)})"><div><span class="journal-eyebrow">EXPEDITION WATCH</span><h3>Live orders &amp; field reports</h3></div><p>Viewing <strong>${esc(MAPS[renderer.mapId].name)}</strong></p></header>`}<div class="monitor-summary">
       <div><small>Deployed</small><strong id="monitor-deployed"></strong></div>
       <div><small>Active Fields</small><strong id="monitor-active"></strong></div>
       <div><small>Needs Attention</small><strong id="monitor-alerts"></strong></div>
@@ -4108,8 +4145,8 @@ function bag() {
     </div>${modalError}`;
   const forgeView=hudPreview&&bagStation==='refining';
   const hub=forgeView?'storage':hudPreview&&bagStation==='travel'?'supplies':hudPreview&&bagStation==='cards'?'cards':'bag';
-  showModal(forgeView?'Forge · '+forgeModes.find(([id])=>id===forgeSection)?.[1]:'Personal Bag',campJournal('bag','02 / QUARTERMASTER',forgeView?'Prontera Smithy':'Personal Bag',
-    forgeView?'Choose a recovered adventurer and inspect an exact gear copy before changing it.':'Inspect shared inventory and compare equipment for an adventurer.',
+  showModal(forgeView?'Forge · '+forgeModes.find(([id])=>id===forgeSection)?.[1]:hub==='supplies'?'Travel supplies':'Personal Bag',campJournal('bag','02 / QUARTERMASTER',forgeView?'Prontera Smithy':hub==='supplies'?'Potions & supplies':'Personal Bag',
+    forgeView?'Choose a recovered adventurer and inspect an exact gear copy before changing it.':hub==='supplies'?'Select an adventurer, then restock from the potion’s row.':'Inspect shared inventory and compare equipment for an adventurer.',
     gearIconPath(GEAR_ITEMS.cotton_shirt),[['Personal Purse',`${number(state.inventory.zeny)}z`],['Stored gear',number(allInstances.length)],['Adventurers',`${state.characters.length} / 5`]],packed),
     forgeView?'CAMP · FORGE':'BAG · SHARED INVENTORY', {hub});
   if(forgeView)modal.dataset.forgeWorkspace=forgeSection;else delete modal.dataset.forgeWorkspace;
@@ -5052,6 +5089,8 @@ document.addEventListener('click', event => {
     const inOrders=modal.dataset.page==='orders-supplies';
     const c=inOrders?state.characters.find(unit=>unit.id===modal.querySelector('[data-orders-utility]')?.dataset.owner):bagActiveCharacter();
     const item=POTION_IDS.includes(type)?type:c?fieldRestockChoice(c,type):undefined;
+    if(hudPreview&&currentHubTab==='supplies'&&POTION_IDS.includes(item)&&!restockBlockReason(c))
+      restockReturn={item,button:restock,updated:false};
     showPotionRestock(c,item);return;
   }
   if(event.target.closest('[data-provision-travel]')) { bagStation='travel'; bag(); return; }
@@ -5154,7 +5193,7 @@ document.addEventListener('click', event => {
   const forgeWorkspace=event.target.closest('button[data-forge-workspace]');
   if(forgeWorkspace&&hudPreview){
     forgeSection=forgeWorkspace.dataset.forgeWorkspace;
-    if(forgeModes.some(([id])=>id===forgeSection)){storage();modal.querySelector('[data-forge-workspace][aria-pressed="true"]')?.focus({preventScroll:true});animateHubSection($('modal-body'));}
+    if(forgeModes.some(([id])=>id===forgeSection)){storage();modal.querySelector('[data-forge-workspace][aria-pressed="true"]')?.focus({preventScroll:true});animateHubSection($('modal-body'),{stationary:hudPreview});}
     return;
   }
   const ownedCardsLink=event.target.closest('[data-hud-owned-cards]');
@@ -5209,7 +5248,7 @@ document.addEventListener('click', event => {
     merchantCounter=shopCounter.dataset.merchantCounter==='supplies'?'supplies':'equipment';
     shop();
     modal.querySelector('[data-merchant-counter][aria-pressed="true"]')?.focus({preventScroll:true});
-    animateHubSection($('modal-body'));return;
+    animateHubSection($('modal-body'),{stationary:hudPreview});return;
   }
   const rackInspect=event.target.closest('[data-rack-inspect]');
   if (rackInspect) { rackItem=rackInspect.dataset.rackInspect; revealStationPreview('rack-item-preview',shopRackPreview(rackItem),rackInspect,'[data-rack-inspect]'); return; }
@@ -5252,7 +5291,7 @@ document.addEventListener('click', event => {
     if(bagStation!=='refining') stopForgeCue();
     bag();
     modal.querySelector('[data-bag-station][aria-pressed="true"]')?.focus({preventScroll:true});
-    animateHubSection($('modal-body')); return;
+    animateHubSection($('modal-body'),{stationary:hudPreview}); return;
   }
   const shopFitButton = event.target.closest('[data-shop-fit-filter]');
   if (shopFitButton) { shopFitOnly = !shopFitOnly; shop(); modal.querySelector('[data-shop-fit-filter]')?.focus({preventScroll:true}); return; }
@@ -6348,6 +6387,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
   currentSession = session;
   negotiatedSaveCodec = null;
   soloSaveV2=false;soloControlsEnabled=false;potionCarryV1=false;skillRankV1=false;expandedTravelPacks=false;gearEnchantV1=false;gearEnchantCost=0;fieldEnchantDust=false;plainEnchantDrops=false;forgeGearCatalog=false;closeSoloControls();
+  if(hudPreview&&session.mode==='test'&&session.profileId==='interface-redesign-demo')expandedTravelPacks=true;
   cloudConflictGuard=false;cloudToken=null;cloudConflict=false;cardSaveCapable=false;cardSlotEmptyConfirmed=false;cardCommitNeedsReload=false;cardStorageBlocked=false;
   cloudWriteAllowed = false;
   $('login-screen').hidden = true;

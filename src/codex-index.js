@@ -16,9 +16,9 @@ export function bossCardDamageMarkup(profile){
  return `<div class="inventory-row" data-boss-card-damage><div><strong>Physical card damage vs. MVPs and minibosses</strong><p>+${raw}% from boss-targeting cards · +${cap}% shared cap with other matching ordinary card bonuses.</p></div><strong>+${effective}% active</strong></div>`;
 }
 import {FIELD_MVP_ENCOUNTERS} from './field-mvp.js';
-import {cardForMonster, encounterCardRate} from './field-card-expansion.js';
+import {cardForMonster} from './field-card-expansion.js';
 import {CARD_PLAYSTYLES} from './card-playstyles.js';
-import {CARDS,EQUIPMENT,GEAR_ITEMS,GEAR_SLOTS,ITEMS,MAPS,MONSTERS,ORE_INFO,PLACED_CARDS,PLACED_MONSTERS,gearIconPath,supplyIconPath} from './data.js';
+import {CARDS,EQUIPMENT,GEAR_ITEMS,GEAR_SHOP,GEAR_SLOTS,ITEMS,MAPS,MONSTERS,ORE_INFO,PLACED_CARDS,mapLevels,gearIconPath,supplyIconPath} from './data.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normalize=value=>String(value??'').normalize('NFKD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').toLowerCase().trim();
@@ -30,38 +30,80 @@ const gearDescription=item=>[
   [item.equipLevel&&`Base Lv. ${item.equipLevel}`,Number.isInteger(item.slots)&&`${item.slots} socket${item.slots===1?'':'s'}`,item.refineable&&'Refineable'].filter(x=>x!==false&&x!==undefined&&x!==0).join(' · '),
 ].filter(Boolean).join(' / ');
 
-const materials=new Map();
-for (const id of PLACED_MONSTERS) {
-  const monster=MONSTERS[id];
-  if(!monster?.material) continue;
-  if(!materials.has(monster.material)) materials.set(monster.material,[]);
-  materials.get(monster.material).push(monster.name);
-}
+import {FIELD_MVP_GEAR_POOLS,legacyFieldArmamentAvailable,mapLootSpecies,regionalGearPool} from './field-loot-policy.js';
+import {progressionLootPool} from './progression-loot.js';
+import {needsForgeGearId} from './forge-gear-catalog.js';
+import {SUPPLY_CATALOG} from './travel-supplies.js';
+import {ENCHANT_MATERIAL} from './gear-enchant-rules.js';
 
-const fieldBossByCard=new Map(Object.values(FIELD_MVP_ENCOUNTERS).map(e=>[cardForMonster(e.kind),e]));
-const cardSource=id=>{
-  const boss=fieldBossByCard.get(id), dedicated=Object.values(MAPS).find(m=>m.boss&&m.monster===id);
-  if(boss||dedicated)return `MVP source: ${(boss&&MAPS[boss.mapId]?.name)||dedicated?.name} · ${encounterCardRate({isFieldMvp:!!boss,isDedicatedBoss:!!dedicated})*100}% on eligible defeats`;
-  return placedCards.has(id)&&MONSTERS[id]?`Field source: ${MONSTERS[id].name}`:null;
+import {isReservedMvpReward,soloMvpCardSources} from './mvp-reward-catalog.js';
+import {FUTURE_MVP_CARDS,futureMvpDescription} from './mvp-card-effects.js';
+
+const materials=new Map(), gearSources=new Map(), fieldCardSources=new Map(), relicSources=new Map();
+const add=(table,id,line)=>{
+  if(!table.has(id))table.set(id,new Set());
+  table.get(id).add(line);
 };
-const entries=[
-  ...Object.entries(CARDS).map(([id,card])=>({id,group:'cards',name:card.name,kind:card.mvp?`MVP · ${CARD_PLAYSTYLES[id]?.role||'Card'}`:card.slotLabel||'Card',roId:card.roId,
-    icon:card.art||card.icon,art:Boolean(card.art),detail:'0★ · '+rankedCardDescription(card,id,0),
-    source:cardSource(id),available:placedCards.has(id)})),
-  ...Object.entries(GEAR_ITEMS).map(([id,item])=>({id,group:'items',name:item.name,kind:item.kind||GEAR_SLOTS[item.slot]||'Equipment',
-    icon:gearIconPath(item),detail:gearDescription(item),roId:item.roId,record:'items'})),
-  ...Object.entries(ITEMS).map(([id,item])=>({id,group:'items',name:item.name,kind:item.type?item.type[0].toUpperCase()+item.type.slice(1):'Supply',
-    icon:supplyIconPath(item.roId),detail:item.description||ORE_INFO[item.name]?.description||
-      (item.hp?`Restores ${item.hp} HP`:item.sp?`Restores ${item.sp} SP`:null),roId:item.roId})),
-  ...Object.entries(EQUIPMENT).map(([id,item])=>({id,group:'items',name:item.name,kind:'Relic',detail:item.description})),
-  ...[...materials].filter(([name])=>!Object.values(ITEMS).some(item=>item.name===name)).map(([name,sources])=>({id:name,group:'items',name,kind:'Field material',
-    icon:supplyIconPath(name),detail:'Crafting material',source:`Field source: ${sources.join(', ')}`})),
-].sort((a,b)=>a.name.localeCompare(b.name)||a.kind.localeCompare(b.kind)||a.id.localeCompare(b.id));
-for(const entry of entries) entry.search=normalize([entry.name,entry.kind,entry.roId,entry.id,entry.source].filter(Boolean).join(' '));
+const mapName=id=>MAPS[id]?.name||id;
+for(const [id,map] of Object.entries(MAPS)){
+  if(id==='camp')continue;
+  const species=mapLootSpecies(map);
+  if(!species.length)continue;
+  for(const item of regionalGearPool(id))add(gearSources,item,`Drop: ${map.name}`);
+  for(const item of progressionLootPool(mapLevels(id)?.[1]||0))add(gearSources,item,`Progression drop: ${map.name}`);
+  if(legacyFieldArmamentAvailable(id))for(const item of ['iron','guard'])add(relicSources,item,`Drop: ${map.name}`);
+  for(const kind of species){
+    const monster=MONSTERS[kind];
+    if(!monster)continue;
+    const isBoss=map.boss&&kind===map.monster;
+    const place=`${monster.name} (${map.name})`;
+    if(monster.material)add(materials,monster.material,`Drop: ${place}`);
+    if(placedCards.has(cardForMonster(kind)))add(fieldCardSources,cardForMonster(kind),`${isBoss?'MVP':'Drop'}: ${place}`);
+    for(const item of monster.gearDrop?.pool||[])add(gearSources,item,`Drop: ${place}`);
+  }
+}
+for(const enc of Object.values(FIELD_MVP_ENCOUNTERS).filter(e=>e.artReady)){
+  const place=`${enc.name} (${mapName(enc.mapId)})`;
+  for(const item of FIELD_MVP_GEAR_POOLS[enc.id]||[])add(gearSources,item,`MVP: ${place}`);
+  if(placedCards.has(cardForMonster(enc.kind)))add(fieldCardSources,cardForMonster(enc.kind),`MVP: ${place}`);
+}
+for(const item of GEAR_SHOP)add(gearSources,item,'Buy: Camp → Merchant → Equipment');
 
-export function codexIndexPage(query='', group='all', page=0) {
+const oreSources={
+  emveretarcon:[`Drop: ${mapName('payon')}, ${mapName('mjolnir-dead-pit')}`],
+  oridecon:[`Drop: ${mapName('payon')}, ${mapName('mjolnir-dead-pit')}, ${mapName('magma-2f')} (ordinary monsters)`],
+  elunium:[`Drop: ${mapName('payon')}, ${mapName('mjolnir-dead-pit')}`],
+  bradium:['Exchange: Camp → Forge → Exchange (3 Oridecon + 50,000 Zeny)'],
+  carnium:['Exchange: Camp → Forge → Exchange (3 Elunium + 50,000 Zeny)'],
+};
+add(relicSources,'training','Starter equipment');
+add(relicSources,'sanctuary','Reward: first Baphomet expedition clear');
+
+const entries=[
+  ...Object.entries(CARDS).filter(([id])=>!isReservedMvpReward(id)).map(([id,card])=>({id,group:'cards',name:card.name,kind:card.mvp?`MVP · ${CARD_PLAYSTYLES[id]?.role||'Card'}`:card.slotLabel||'Card',roId:card.roId,
+    icon:card.art||card.icon,art:Boolean(card.art),detail:'0★ · '+rankedCardDescription(card,id,0),
+    sources:[...(fieldCardSources.get(id)||[])],available:placedCards.has(id)})),
+  ...Object.entries(FUTURE_MVP_CARDS).map(([id,card])=>({id,group:'cards',name:card.name,kind:`MVP · ${card.slotLabel}`,
+    roId:card.roId,icon:`/assets/card-art/${id}.png`,art:true,detail:'0★ · '+futureMvpDescription(id,0),
+    sources:[`Solo MVP reward: ${mapName(soloMvpCardSources[id].mapId)}`],needsSolo:true})),
+  ...Object.entries(GEAR_ITEMS).map(([id,item])=>({id,group:'items',name:item.name,kind:item.kind||GEAR_SLOTS[item.slot]||'Equipment',
+    icon:gearIconPath(item),detail:gearDescription(item),roId:item.roId,record:'items',sources:[...(gearSources.get(id)||[])].sort((a,b)=>Number(!a.startsWith('Buy:'))-Number(!b.startsWith('Buy:'))),needsForge:needsForgeGearId(id)})),
+   ...Object.entries(ITEMS).filter(([id])=>!Object.hasOwn(SUPPLY_CATALOG,id)).map(([id,item])=>({id,group:'items',name:item.name,kind:item.type?item.type[0].toUpperCase()+item.type.slice(1):'Supply',
+    icon:supplyIconPath(item.roId),detail:item.description||ORE_INFO[item.name]?.description||
+      (item.hp?`Restores ${item.hp} HP`:item.sp?`Restores ${item.sp} SP`:null),roId:item.roId,sources:oreSources[id]||[]})),
+  ...Object.entries(EQUIPMENT).map(([id,item])=>({id,group:'items',name:item.name,kind:'Relic',detail:item.description,sources:[...(relicSources.get(id)||[])]})),
+  ...[...materials].filter(([name])=>!Object.values(ITEMS).some(item=>item.name===name)).map(([name,sources])=>({id:name,group:'items',name,kind:'Field material',
+    icon:supplyIconPath(name),detail:'Crafting material',sources:[...sources]})),
+  ...Object.entries(SUPPLY_CATALOG).map(([id,item])=>({id,group:'items',name:item.name,kind:'Supply',
+    icon:supplyIconPath(item.roId||item.roIconId),sources:['Buy: Camp → Merchant → Supplies',...(id==='red_potion'?['Drop: ordinary field monsters while carried stock is low']:[])]})),
+  {id:ENCHANT_MATERIAL,group:'items',name:ENCHANT_MATERIAL,kind:'Enchanting material',needsForge:true,sources:['Earn from field monsters; collect at Camp → Forge → Enchant.']},
+].sort((a,b)=>a.name.localeCompare(b.name)||a.kind.localeCompare(b.kind)||a.id.localeCompare(b.id));
+for(const entry of entries) entry.search=normalize([entry.name,entry.kind,entry.roId,entry.id,...entry.sources].filter(Boolean).join(' '));
+
+export function codexIndexPage(query='', group='all', page=0, {obtainableOnly=false,forge=false,solo=false}={}) {
   const tokens=normalize(query).split(' ').filter(Boolean);
-  const matches=entries.filter(entry=>(group==='all'||entry.group===group)&&tokens.every(token=>entry.search.includes(token)));
+  const matches=entries.filter(entry=>(!entry.needsSolo||solo)&&(!obtainableOnly||(entry.sources.length&&(!entry.needsForge||forge)))&&(group==='all'||entry.group===group)&&tokens.every(token=>entry.search.includes(token)));
+  if(tokens.length)matches.sort((a,b)=>Number(normalize(b.name)===tokens.join(' '))-Number(normalize(a.name)===tokens.join(' ')));
   const pages=Math.ceil(matches.length/pageSize);
   const current=Math.max(0,Math.min(pages-1,Math.floor(page)||0));
   return {entries:matches.slice(current*pageSize,(current+1)*pageSize),total:matches.length,page:current,pages};
@@ -69,7 +111,7 @@ export function codexIndexPage(query='', group='all', page=0) {
 
 const groups=[['all','All'],['items','Items'],['cards','Cards']];
 function indexResults(records, view) {
-  const result=codexIndexPage(view.query,view.group,view.page);
+  const result=codexIndexPage(view.query,view.group,view.page,view);
   view.page=result.page;
   const tiles=result.entries.map(entry=>{
     const isCard=entry.group==='cards';
@@ -78,13 +120,14 @@ function indexResults(records, view) {
       <div class="codex-index-art">${entry.icon?`<img src="${esc(entry.icon)}" alt="" loading="lazy">`:'<span aria-hidden="true">◇</span>'}</div>
       <div class="codex-index-info"><small>${esc(entry.kind)}</small><strong>${esc(entry.name)}</strong>
         ${entry.detail?`<p>${esc(entry.detail)}</p>`:''}
-        ${entry.source?`<small>${esc(entry.source)}</small>`:''}
-        ${!isCard&&entry.roId?`<small>Item ID ${esc(entry.roId)}</small>`:''}
-        ${isCard&&!entry.available?'<small>Not in the current field drop list.</small>':''}
+        ${entry.sources.length?`<div class="codex-entry-sources"><small><b>How to get it</b></small><ul>${entry.sources.slice(0,3).map(source=>`<li>${esc(source)}</li>`).join('')}</ul>
+          ${entry.sources.length>3?`<details><summary>${entry.sources.length-3} more sources</summary><ul>${entry.sources.slice(3).map(source=>`<li>${esc(source)}</li>`).join('')}</ul></details>`:''}</div>`:''}
+        ${!view.obtainableOnly&&!isCard&&entry.roId?`<small>Item ID ${esc(entry.roId)}</small>`:''}
+        ${!view.obtainableOnly&&isCard&&!entry.available?'<small>Not in the current field drop list.</small>':''}
         ${isCard&&view.ownedLink?'<div class="detail-actions"><button type="button" data-hud-owned-cards>Manage owned cards</button><button type="button" data-hud-rules>Stacking rules</button></div>':''}
-        ${isCard||entry.record?`<span class="codex-index-status${known?' is-recorded':''}">${known?'Discovered':'Not discovered'}</span>`:''}</div></article>`;
+        ${!view.obtainableOnly&&(isCard||entry.record)?`<span class="codex-index-status${known?' is-recorded':''}">${known?'Discovered':'Not discovered'}</span>`:''}</div></article>`;
   }).join('');
-  return `<p class="codex-index-count" role="status">${result.total?`${result.page*pageSize+1}–${result.page*pageSize+result.entries.length} of ${result.total} entries`:'No entries match your search.'}</p>
+  return `<p class="codex-index-count" role="status">${result.total?`${result.page*pageSize+1}–${result.page*pageSize+result.entries.length} of ${result.total} entries`:'No available items or cards match your search.'}</p>
     ${tiles?`<div class="codex-index-results">${tiles}</div>`:''}
     ${result.pages>1?`<nav class="codex-index-pages" aria-label="Reference index pages"><button type="button" data-codex-index-page="-1" ${result.page===0?'disabled':''}>Previous</button><span>Page ${result.page+1} of ${result.pages}</span><button type="button" data-codex-index-page="1" ${result.page+1>=result.pages?'disabled':''}>Next</button></nav>`:''}`;
 }
@@ -92,7 +135,7 @@ function indexResults(records, view) {
 export function codexIndexMarkup(records,view) {
   return `<section class="codex-section codex-index" id="codex-index">
     <h3><span>Item &amp; Card Index</span><small>Reference</small></h3>
-    <p class="codex-index-intro">Look up named items and cards, including ones you haven’t collected. Looking something up does not unlock it in Discover.</p>
+    <p class="codex-index-intro">${view.obtainableOnly?'Find where to buy, farm or earn items and cards available in the game.':'Look up items and cards, including ones you haven’t collected.'}</p>
     <div class="codex-index-controls"><label for="codex-index-query">Find an item or card<input id="codex-index-query" type="search" value="${esc(view.query)}" placeholder="Try Scorpion Card or Oridecon" autocomplete="off"></label>
       <div class="codex-index-filters" role="group" aria-label="Reference entry type">${groups.map(([id,label])=>`<button type="button" data-codex-index-group="${id}" aria-pressed="${view.group===id}">${label}</button>`).join('')}</div></div>
     <div data-codex-index-results>${indexResults(records,view)}</div></section>`;

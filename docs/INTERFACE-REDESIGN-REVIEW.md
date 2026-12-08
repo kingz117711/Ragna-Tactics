@@ -1,14 +1,14 @@
 # Interface redesign review
-This branch rearranges the existing game interface without changing combat rules, economy, save format, or access permissions. Legacy navigation stays the default until a release decision. The preview uses `hud-preview=1`; on the preview host, `hud-demo=1&hud-landing=world` opens a disposable local adventurer profile on the redesigned World screen.
+This branch rearranges the existing game interface without changing combat rules, drop rates, the save format, or who can use Guild. Legacy navigation stays the default until a release decision. The preview uses `hud-preview=1`; on the preview host, `hud-demo=1&hud-landing=world` opens a disposable local adventurer profile on the redesigned World screen.
 
-- **World:** Overview, Atlas, Field Guide, and searchable Codex. Help stays reachable from Settings and the compact menu. Card references go straight to the owned collection and have an adjacent stacking-rules link.
-- **Party:** Adventurers and Pets with existing pet equip, hatch and fusion rules. Quick Skills and Party & Tactics are untouched.
-- **Bag:** Equipment, Supplies, Cards, and Materials. Item detail stays beside the list on wide screens and has a return action on phones. Album & Decks uses the existing cloud reader and transaction checks.
+- **World:** A compact Overview, Atlas, Field Guide, and a source-first Codex. Index entries have a known acquisition source; Discover still tracks what the player has collected. Help stays reachable from Settings and the compact menu. Card references go straight to the owned collection and have an adjacent stacking-rules link.
+- **Party:** Roster and Pets (no guild name, crest or invitation controls) with existing pet equip, hatch and fusion rules. Quick Skills and Party & Tactics are untouched.
+- **Bag:** Equipment, Supplies, Cards, and Materials in a fixed frame. Each Supplies row opens a quote for that specific potion over the list; editing the quantity and closing keep the original Supplies view. Item detail stays beside the list on wide screens and has a return action on phones. Album & Decks uses the existing cloud reader and transaction checks.
 - **Camp:** Merchant separates Equipment and Supplies. Equipment has one purchase action inside a comparison inspector. Sell combines one or many eligible copies into the same protected sale review. Forge separates Refine, Enchant, Insignias, and Exchange.
 - **Quests:** Compact, claim-first Bounties, expedition milestones, and the MVP record plus field token exchanges.
-- **Guild:** Existing player-account guild and Friends; a preview guest cannot change a live guild.
+- **Guild:** One player-account Guild for members, invitations, leader, chat, and crest. Friends remains a separate page within that destination. Crest editing requires the optional additive `cloudflare/guild-profiles.sql` migration and updated Worker. No migrations or Worker deployments have been applied to production as part of this draft. A preview guest cannot change a live guild.
 
-The preview is a bundled review, not a production release. Existing animation helpers, theme palettes, and account gates are retained. The preview does not introduce new pet abilities. Test the signed-in actions with isolated test accounts only.
+The preview is a bundled review, not a production release. Main menu buttons use plain text. The fixed-height glass frame uses a stable tinted base rather than the moving field canvas for its colour; tab content fades without moving the navigation. Existing animation helpers, theme palettes, and account gates are retained. The preview does not introduce new pet abilities. Test the signed-in actions with isolated test accounts only.
 
 ## Verification entry points
 - `tests/browser/interface-redesign.spec.js` exercises the shell and purchases, sale confirmation, inspection, Forge workspaces, Bounty accept, and location/collection routing at 1440, 1024, 390, and 320 pixels. Set `RT_REDESIGN_PUBLIC` to exercise the public preview with its real assets.

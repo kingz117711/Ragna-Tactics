@@ -9,7 +9,7 @@ const pixel=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAACklEQVR
 function setup(envOverrides={}){
   const sql=new DatabaseSync(':memory:');
   sql.exec('PRAGMA foreign_keys=ON;');
-  for(const file of ['schema','registration','guild','guild-chat','account-social']) {
+  for(const file of ['schema','registration','guild','guild-profiles','guild-chat','account-social']) {
     sql.exec(readFileSync(new URL(`../../cloudflare/${file}.sql`,import.meta.url),'utf8'));
   }
   const epoch=Date.now();
@@ -118,6 +118,10 @@ test('Guild management entry through the game on desktop and phone',async({brows
     await owner.getByRole('textbox',{name:'Guild name',exact:true}).fill('Oak Guard');
     await owner.getByRole('button',{name:'Create guild',exact:true}).click();
     await expect(owner.getByRole('status')).toHaveText('Guild created.');
+    await owner.getByText('Change guild crest',{exact:true}).click();
+    await owner.getByRole('button',{name:'Rune Blade',exact:true}).click();
+    await expect(owner.getByRole('status')).toHaveText('Guild crest updated.');
+    await expect(owner.getByRole('img',{name:'Rune Blade'})).toBeVisible();
     await owner.getByRole('textbox',{name:'Account name to invite'}).fill('Sapphire');
     await owner.getByRole('button',{name:'Invite',exact:true}).click();
     await expect(owner.getByRole('status')).toHaveText('Invitation sent.');
@@ -142,6 +146,9 @@ test('Guild management entry through the game on desktop and phone',async({brows
     expect(await invited.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
     expect((await (await fx.call('Sapphire','/guild')).json()).guild.members.map(m=>m.username)).toEqual(['RubyLeader','Sapphire']);
     await expect(invited.getByRole('button',{name:'Transfer ownership'})).toHaveCount(0);
+    await expect(invited.getByRole('img',{name:'Rune Blade'})).toBeVisible();
+    await expect(invited.getByText('Change guild crest')).toHaveCount(0);
+    expect((await fx.call('Sapphire','/guild',{action:'crest',crest:'slot-3'})).status).toBe(403);
     await invited.getByRole('button',{name:'Open Guild Chat'}).click();
     await expect(account.page.locator('#modal')).toBeHidden();
     const chat=account.page.locator('#account-guild-mount');
