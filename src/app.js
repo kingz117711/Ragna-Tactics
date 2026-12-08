@@ -6256,7 +6256,7 @@ function autoBattleDialog() {
       <label><input type="checkbox" id="auto-whole-map" ${settings.wholeMap ? 'checked' : ''}> Cover the whole map</label>
       <small>Range follows the adventurer. Marked hunting areas and support orders still have their own boundaries.</small></div>
     <button type="button" id="auto-standing" data-auto-standing aria-label="Stand still" aria-describedby="auto-standing-detail" aria-pressed="${Boolean(settings.standing)}">
-      <span>Stand still<span id="auto-standing-detail">Attack in weapon range without moving</span></span>
+      <span>Stand still<span id="auto-standing-detail">Attack or cast in range without chasing</span></span>
       <span class="auto-standing-state" aria-hidden="true"></span>
     </button>
     <p id="auto-movement-note" hidden></p>

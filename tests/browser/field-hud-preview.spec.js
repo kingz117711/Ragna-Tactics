@@ -295,3 +295,34 @@ Sprites.prototype.monsterPortrait=function(){return '';};
  await page.getByRole('button',{name:'Confirm skill reset'}).click();
  await expect.poll(stored).toEqual({skills:{double_strafe:4},carry:4,buffs:[]});
 });
+
+for(const width of [1440,390])test(`Stand Still preserves the no-chase setting at ${width}px`,async({page})=>{
+  const state=createGame(47),[c]=state.characters;
+  expect(command(state,{type:'deploy',ids:[c.id],mapId:'meadow'})).toBeNull();
+  state.maps.meadow.monsters=[];
+  await page.setViewportSize({width,height:900});
+  await page.route('https://**',r=>r.abort());
+  if(process.env.RT_HUD_STUB_ART==='1')await page.route('**/src/sprites.js',r=>r.fulfill({contentType:'text/javascript',
+    body:readFileSync(new URL('../../src/sprites.js',import.meta.url),'utf8')+`
+Sprites.prototype.init=async function(){this.index={monsters:{},skillIcons:{}};this.dungeonMobs={};this.fallenRecords=new Map();this.fallenLoads=new Map();};
+Sprites.prototype.hero=function(){return null;};
+Sprites.prototype.portrait=function(){return '';};
+`}));
+  await page.addInitScript(raw=>{if(!sessionStorage.getItem('standing-seeded')){
+    localStorage.setItem('ragna-tactics:save:v1',raw);sessionStorage.setItem('standing-seeded','1');
+  }},encodeSave(state,Date.now()));
+  await page.goto('/?skip-login=1&hud-preview=1',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#loading')).toBeHidden();
+  await page.locator(`#roster [data-character="${c.id}"]`).click();
+  await page.locator('#auto-battle').click();
+  const toggle=page.getByRole('button',{name:'Stand still'});
+  await expect(toggle).toHaveAccessibleDescription('Attack or cast in range without chasing');
+  await toggle.click();
+  await page.getByRole('button',{name:'Apply',exact:true}).click();
+  await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[0].autoBattle.standing)).toBe(true);
+  await page.reload({waitUntil:'domcontentloaded'});
+  await expect(page.locator('#loading')).toBeHidden();
+  await page.locator(`#roster [data-character="${c.id}"]`).click();
+  await page.locator('#auto-battle').click();
+  await expect(toggle).toHaveAttribute('aria-pressed','true');
+});

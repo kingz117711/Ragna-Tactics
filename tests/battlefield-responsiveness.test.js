@@ -208,3 +208,32 @@ test('all playable jobs take basic attacks from their own legal weapon reach',()
  }
  assert.deepEqual(failed,[]);
 });
+
+for (const [distance, enabled, castExpected] of [[6,true,true],[7.2,true,false],[6,false,false]]) {
+ test(`Stand still: Ninja at ${distance} units with auto skills ${enabled?'on':'off'}`,()=>{
+  const {s,c,mobs,mapId}=field('ninja'),[m]=mobs;
+  Object.assign(c,{skills:{ninja_fire:8,nj_mastery:1},activeSkill:'ninja_fire',activeSkills:['ninja_fire'],cooldown:0,sp:stats(c).sp});
+  c.autoBattle.standing=true;c.tactics.autoSkill=enabled;
+  const at={x:c.x,y:c.y};
+  mobAt(m,{x:c.x+distance,y:c.y});
+  s.maps[mapId].monsters=[m];
+  tick(s,STEP);
+  assert.equal(gap(c,at),0);
+  assert.equal(Boolean(c.cast || s.effects.some(e=>e.castName?.casterId===c.id)),castExpected);
+  assert.equal(c.attackTimer,0,'no melee swing outside dagger range');
+ });
+}
+
+test('Thief Throw Stone reaches before melee without extending Sand Attack or the dagger',()=>{
+ for(const [id,atRange,shouldCast] of [['th_throw_stone',6.95,true],['th_throw_stone',7.05,false],['sand_attack',6.95,false]]){
+  const {s,c,mobs,mapId}=field('thief'),[m]=mobs;
+  Object.assign(c,{skills:{[id]:1},activeSkill:id,activeSkills:[id],cooldown:0,sp:stats(c).sp});
+  c.tactics.autoSkill=true;
+  const start={x:c.x,y:c.y};
+  mobAt(m,{x:c.x+atRange,y:c.y});s.maps[mapId].monsters=[m];
+  tick(s,STEP);
+  assert.equal(Boolean(c.cast||s.effects.some(e=>e.castName?.casterId===c.id)),shouldCast,id+' at '+atRange);
+  assert.equal(gap(c,start)===0,shouldCast);
+  assert.equal(c.attackTimer,0);
+ }
+});

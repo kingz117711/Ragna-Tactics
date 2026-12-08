@@ -4218,6 +4218,12 @@ function wouldSpendAsuraReserve(c,st,def,rank,target,manual,rotation){
   return asuraRank>0 && c.sp-effectiveSkillCost(c,def,rank) <
     Math.max(st.sp*.28,effectiveSkillCost(c,SKILLS.asura_strike,asuraRank));
 }
+function isRangedOpener(def, stationary = false) {
+  return !!def && (!stationary || !def.renewal?.dash) &&
+    (def.reach != null || def.renewal?.reach != null) &&
+    (def.renewal?.origin || def.areaOrigin) !== 'self' &&
+    (def.shape === 'strike' || def.areaOrigin === 'target' || def.renewal?.origin === 'target');
+}
 function nextReadyRotationSkill(s, c, st, target, manual = false) {
   const rotation=rotationSkills(c);
   for (const id of rotation) {
@@ -4596,9 +4602,15 @@ function tickCharacter(s, c, dt) {
   const targetKind = auto.target.startsWith('elite:') ? auto.target.slice(6) : auto.target;
   const inWeaponReach = m => m?.mapId === c.mapId && distance(c,m) <= st.range &&
     sameFloorRoom(c.mapId,c,m) && clearFloorLine(c.mapId,c,m);
+  const rangedOpeners = stationary && !resurrectionPending && tactics.autoSkill && !c.element && c.cooldown <= 0
+    ? rotationSkills(c).map(id=>SKILLS[id]).filter(def=>isRangedOpener(def,true)) : [];
+  const stationarySkillReach = rangedOpeners.reduce((max,def)=>Math.max(max,skillReach(st,def,c)),0);
+  const inStationarySkillReach = m => distance(c,m)<=stationarySkillReach &&
+    sameFloorRoom(c.mapId,c,m) && clearFloorLine(c.mapId,c,m) &&
+    isRangedOpener(nextReadyRotationSkill(s,c,st,m)?.def,true);
   const allowed = m => m && m.hp > 0 && !m.isFieldMvp && (targetKind === 'all' || m.kind === targetKind) &&
     (!auto.target.startsWith('elite:') || m.isElite) && distance(m, area) <= area.radius && distance(m, anchor) <= leash &&
-    (!stationary || inWeaponReach(m));
+    (!stationary || inWeaponReach(m) || inStationarySkillReach(m));
   const bossFocus = manualFocus && ((MAPS[c.mapId].boss && target?.kind === MAPS[c.mapId].monster) || (target?.isFieldMvp && fieldMvpAllows(target,c)));
   if (target?.isFieldMvp && !bossFocus) target = null;
   if (manualFocus) {
@@ -4657,12 +4669,11 @@ function tickCharacter(s, c, dt) {
   const closeTo = Math.min(desired + 0.45, st.range - 0.1);
   // Explicit ranged attacks can open at their own range. Do not approach
   // to dagger range first, or turn self-centred skills into ranged damage.
-  if (!stationary && !resurrectionPending && tactics.autoSkill && d > st.range && !c.element &&
+  if (!resurrectionPending && tactics.autoSkill && d > st.range && !c.element &&
       c.cooldown <= 0 && c.attackFlash <= 1e-6 && sameFloorRoom(c.mapId,c,target) && clearFloorLine(c.mapId,c,target)) {
     const ready = nextReadyRotationSkill(s,c,st,target);
     const def = ready?.def;
-    if (def && (def.reach != null || def.renewal?.reach != null) &&
-        (def.shape === 'strike' || def.areaOrigin === 'target' || def.renewal?.origin === 'target')) {
+    if (isRangedOpener(def,stationary)) {
       face(c,target);
       if (useSkill(s,c,target)) { c.status='fighting'; return; }
     }
