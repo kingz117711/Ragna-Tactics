@@ -62,12 +62,14 @@ const routes={
    approach:'Train Kihop early for party physical damage. Use Counter Kick on a dangerous target and Roundhouse when you need a stun.'
   },
   'tk-kicks':{
-   name:'Taekwon Kick Rush', fullBudget:true,
+   name:'Taekwon Kick Rush', fullBudget:true,exactRotation:true,
+   rotationSkills:['tk_counter','tk_kick','tk_roundhouse'],
    goals:[['tk_counter',7],['tk_kick',10],['tk_roundhouse',10],['tk_flying',9],['tk_tornado',10],['tk_kihop',4]],
    approach:'Counter Kick and Taekwon Kick give you a short single-target rotation. Roundhouse adds a second stun for tougher enemies.'
   },
   'tk-spin':{
-   name:'Taekwon Pack Kicks', fullBudget:true,
+   name:'Taekwon Pack Kicks', fullBudget:true,exactRotation:true,
+   rotationSkills:['tk_tornado','tk_flying','tk_roundhouse'],
    goals:[['tk_tornado',10],['tk_flying',9],['tk_roundhouse',10],['tk_kick',10],['tk_counter',7],['tk_kihop',4]],
    approach:'Use Tornado and Flying Kick on groups. Roundhouse interrupts a remaining threat while area attacks recover.'
   }

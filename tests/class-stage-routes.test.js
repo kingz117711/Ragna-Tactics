@@ -176,3 +176,24 @@ test('Wizard Elemental Storm retains its three storms and slots the trained Jupi
   ]);
   assert.equal(learnedBuildPreset(c,control).active[0],'jupitel_thunder');
 });
+
+
+test('Taekwon Kick Rush and Pack Kicks keep distinct prepared and suggested bars',()=>{
+ const expected={
+  'tk-kicks':['tk_counter','tk_kick','tk_roundhouse'],
+  'tk-spin':['tk_tornado','tk_flying','tk_roundhouse'],
+ };
+ for(const [id,active] of Object.entries(expected)){
+  const {s,c}=atStage('taekwon');
+  const build=classBuilds(c.job).find(b=>b.id===id);
+  assert.equal(command(s,{type:'build',ids:[c.id],buildId:id}),null);
+  const plan=autoSkillPlan(c);
+  assert.equal(command(s,{type:'skill-auto-apply',ids:[c.id],expected:plan.key}),null);
+  assert.equal(skillPointsFor(c),0);
+  assert.equal(command(s,{type:'build',ids:[c.id],buildId:id}),null);
+  assert.deepEqual(c.activeSkills,active);
+  const suggested=learnedBuildPreset(c,build);
+  assert.deepEqual(suggested.active,active);
+  assert.ok(playerBuildGuide(c.job,build).alternate.length>=2);
+ }
+});
