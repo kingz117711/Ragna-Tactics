@@ -104,7 +104,13 @@ test('online music is visible and playable directly from the main HUD, with no f
   const settings=await page.locator('#settings-button').boundingBox();expect(settings.x+settings.width).toBeLessThanOrEqual(390);
   await dock.getByRole('slider',{name:'Music volume'}).fill('41');
   await expect(dock.locator('[data-bgm-percent]')).toHaveText('41%');
-  await expect(dock.getByRole('combobox')).toHaveCount(0);
+  const songs=dock.getByRole('combobox',{name:'Choose a song'});
+  await expect(songs).toHaveValue('12');
+  await expect(songs.locator('option[value="1"]')).toHaveCount(0);
+  await songs.selectOption('19');
+  await expect.poll(()=>page.evaluate(()=>onlineMusic.at(-1))).toMatch(/\/19-/);
+  await songs.selectOption('12');
+  await expect.poll(()=>page.evaluate(()=>onlineMusic.at(-1))).toMatch(/\/12-/);
   await dock.getByRole('button',{name:'Next track'}).click();
   await expect.poll(()=>page.evaluate(()=>onlineMusic.at(-1))).toMatch(/\/16-/);
   await dock.getByRole('button',{name:'Close music player'}).click();
@@ -126,6 +132,8 @@ test('online music is visible and playable directly from the main HUD, with no f
   await expect(page.locator('#loading')).toBeHidden({timeout:20000});
   await toggle.click();
   await expect(dock.locator('[data-bgm-status]')).toHaveText('Music muted');
+  await songs.selectOption('19');
+  await expect(songs).toHaveValue('19');
   await expect(dock.getByRole('slider',{name:'Music volume'})).toHaveValue('41');
   expect(await page.evaluate(()=>onlineMusic.length)).toBe(0);
   await dock.getByRole('button',{name:'Close music player'}).click();

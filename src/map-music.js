@@ -128,6 +128,10 @@ export function createMapMusic({
       return refresh();
     },
     choose(id){const track=musicTrackId(id); if(!tracks.has(track))return false;
+      if(followMap){
+        if(titleScene()||track===TITLE_MUSIC_TRACK)return false;
+        manualId=track;return refresh();
+      }
       playlistId=track;mode='playlist';return refresh();},
     resync:refresh, play(){enabled=true;error='';blocked=false;return refresh();},
     pause(){enabled=false;blocked=false;error='';version++;stopFade();dispose(pending);pending=null;active?.node.pause();emit();},

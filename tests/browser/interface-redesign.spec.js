@@ -9,6 +9,12 @@ for(const width of [1440,1024,390,320])test(`Full redesign journeys at ${width}p
  page.on('pageerror',error=>{errors.push(error.message);console.log(error.stack);});
  if(!publicBase){
    await page.route('https://**',route=>route.abort());
+   await page.route('**/map-music.json',route=>route.fulfill({json:{version:1,
+     tracks:[{id:12,title:'Streamside',url:'/assets/bgm/tracks/12-test.mp3'},{id:19,title:'Underground',url:'/assets/bgm/tracks/19-test.mp3'}],
+     maps:{prt_fild08:12}}}));
+   await page.route('**/assets/bgm/tracks/*-test.mp3',route=>route.fulfill({
+     contentType:'audio/mpeg',body:readFileSync(new URL('./fixtures/bgm-test-tone.mp3',import.meta.url))
+   }));
    await page.route('**/src/sprites.js',route=>route.fulfill({contentType:'text/javascript',body:readFileSync(new URL('../../src/sprites.js',import.meta.url),'utf8')+`
 Sprites.prototype.init=async function(){this.index={monsters:new Proxy({}, {get:()=>({idleHeight:24,actions:{}})}),skillIcons:{}};this.dungeonMobs={};this.fallenRecords=new Map();this.fallenLoads=new Map();};
 Sprites.prototype.hero=function(){return null;};
@@ -33,6 +39,21 @@ Sprites.prototype.monsterPortrait=function(){return '';};
    expect(b.width).toBeGreaterThanOrEqual(62);
    expect(b.x+b.width).toBeLessThanOrEqual(width+1);
  }
+ if(width>=1000)expect((await nav.boundingBox()).width).toBeLessThanOrEqual(956);
+ const dock=page.locator('.topbar #map-music');
+ await dock.getByRole('button',{name:'Music player',exact:true}).click();
+ const songs=dock.getByRole('combobox',{name:'Choose a song'});
+ await expect(songs).toBeEnabled();
+ const nextSong=await songs.evaluate(el=>Array.from(el.options).find(opt=>opt.value&&opt.value!==el.value)?.value);
+ expect(nextSong).toBeTruthy();
+ await songs.selectOption(nextSong);
+ await expect(dock.locator('[data-bgm-title]')).toHaveText(await songs.locator('option:checked').textContent());
+ await expect(dock).toHaveAttribute('data-playing','true');
+ const musicBounds=await dock.locator('[data-bgm-panel]').boundingBox();
+ expect(musicBounds.x).toBeGreaterThanOrEqual(0);
+ expect(musicBounds.x+musicBounds.width).toBeLessThanOrEqual(width+1);
+ if(process.env.RT_REDESIGN_SHOTS)await page.screenshot({path:`${process.env.RT_REDESIGN_SHOTS}/music-${width}.png`});
+ await dock.getByRole('button',{name:'Close music player'}).click();
  const open=async name=>{
    const b=nav.getByRole('button',{name,exact:true});
    if(await b.isVisible())await b.click();

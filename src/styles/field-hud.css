@@ -20,7 +20,7 @@
    row so Supplies, Merchant and Tavern never squeeze the account controls. */
 :root[data-hud-preview] .topbar #field-hud-nav { gap:3px; padding:3px; }
 :root[data-hud-preview] .topbar #field-hud-nav button {
-  min-inline-size:clamp(66px,4.7vw,96px);min-block-size:32px;padding-inline:9px;
+  min-inline-size:clamp(64px,4.4vw,90px);min-block-size:32px;padding-inline:9px;
   color:var(--text-secondary);font-size:12px;
 }
 :root[data-hud-preview] .topbar #field-hud-nav button:is(:hover,[aria-current]) {color:var(--text);}
@@ -29,8 +29,8 @@
   :root[data-hud-preview] {--top-bar-h:88px;}
   :root[data-hud-preview] .topbar {flex-wrap:wrap;align-content:center;gap:0 8px;padding:0 10px;}
   :root[data-hud-preview] .topbar .brand-cluster {height:40px;width:auto;gap:12px;border-right:0;}
-  :root[data-hud-preview] .topbar .preview-hud {flex:1 0 100%;order:2;}
-  :root[data-hud-preview] .topbar #field-hud-nav {flex:1;max-width:1056px;}
+  :root[data-hud-preview] .topbar .preview-hud {flex:1 0 100%;order:2;justify-content:center;}
+  :root[data-hud-preview] .topbar #field-hud-nav {flex:1;max-width:956px;}
   :root[data-hud-preview] .topbar #field-hud-nav button {flex:1;min-inline-size:0;}
 }
 @media (max-width:760px) {

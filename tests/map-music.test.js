@@ -108,6 +108,27 @@ test('online soundtrack defaults on, skips only until a map change, and never re
   assert.equal(player.snapshot().playing,'12');
 });
 
+test('choosing a hosted song keeps map follow and mute intact',async()=>{
+  const player=createMapMusic({followMap:true,initialEnabled:true,fadeMs:0,trackFor:()=>12,
+    audio:()=>({paused:true,play(){this.paused=false;return Promise.resolve();},pause(){this.paused=true;},removeAttribute(){},load(){}})});
+  await player.showMap(TITLE_MUSIC_SCENE);
+  await player.setTracks([['1','/title.mp3'],['12','/field.mp3'],['19','/song.mp3']]);
+  assert.equal(player.choose(19),false);
+  assert.equal(player.snapshot().playing,'1');
+  await player.showMap('field');
+  assert.equal(player.choose(1),false);
+  assert.equal(player.choose(99),false);
+  player.pause();
+  await player.choose(19);
+  assert.equal(player.snapshot().selected,'19');
+  assert.equal(player.snapshot().mode,'map');
+  assert.equal(player.snapshot().playing,null);
+  await player.play();
+  assert.equal(player.snapshot().playing,'19');
+  await player.showMap('another-field');
+  assert.equal(player.snapshot().playing,'12');
+});
+
 test('autoplay denial does not disable soundtrack; gesture retry starts current map',async()=>{
   let allow=false;
   const nodes=[];
