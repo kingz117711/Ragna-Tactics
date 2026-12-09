@@ -905,15 +905,15 @@ export class Renderer {
     ctx.save();
     ctx.translate(point.x,point.y);
     ctx.globalAlpha=reduced?1:clamp((1.2-age)/.24,0,1);
-    ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.lineCap='butt';ctx.lineJoin='miter';ctx.miterLimit=3;
     ctx.beginPath();
     for (const side of [-1,1]) {
       ctx.moveTo(side*extent,-10*scale);
       ctx.lineTo(side*extent,2*scale);
       ctx.lineTo(side*(extent-7*scale),6*scale);
     }
-    ctx.lineWidth=5;ctx.strokeStyle='#241933';ctx.stroke();
-    ctx.lineWidth=2;ctx.strokeStyle='#ffe7af';ctx.stroke();
+    ctx.lineWidth=3.5;ctx.strokeStyle='#241933';ctx.stroke();
+    ctx.lineWidth=1.35;ctx.strokeStyle='#ffe7af';ctx.stroke();
     ctx.restore();
   }
   drawWorldGate(ctx, gate, time, zoom) {
