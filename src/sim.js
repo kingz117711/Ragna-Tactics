@@ -5662,7 +5662,7 @@ export function tick(s, dt = STEP, { offline = false, activeTabCatchup = false, 
   advanceExpeditionGoals(s);
   }finally{for(const c of held)soloLocalHold.delete(c);}
 }
-export function advance(s, seconds, options) {
+function* advanceReplay(s, seconds, options) {
   // Bulk advances have no intervening commands; untouched empty fields cannot
   // affect combat and are skipped instead of visiting thousands of idle mobs.
   {
@@ -5671,7 +5671,7 @@ export function advance(s, seconds, options) {
         m.hp > 0 && !m.targetId && !m.attackFlash && !m.threatLock && !Object.keys(m.statuses || {}).length)).map(map => map.id));
     options = { ...options, idleMaps };
   }
-  let remaining = seconds, nextProgress = seconds / 20;
+  let remaining = seconds, nextProgress = seconds / 20, ticks = 0;
   const progress = options.onProgress;
   while (remaining > 1e-8) {
     const dt=Math.min(STEP,remaining);tick(s,dt,options);remaining-=dt;
@@ -5682,10 +5682,37 @@ export function advance(s, seconds, options) {
       progress((seconds-remaining)/seconds);
       nextProgress += seconds/20;
     }
+    if (++ticks % 8 === 0 && remaining > 1e-8) yield;
   }
   return s;
 }
-export function settleOffline(s, elapsedSeconds, { onProgress } = {}) {
+function finishReplay(replay) {
+  for (;;) {
+    const step=replay.next();
+    if(step.done)return step.value;
+  }
+}
+export function advance(s, seconds, options) {
+  finishReplay(advanceReplay(s,seconds,options));
+  return s;
+}
+async function finishReplayCooperatively(replay) {
+  try {
+    let until=performance.now()+12;
+    for (;;) {
+      const step=replay.next();
+      if(step.done)return step.value;
+      if(performance.now()>=until){
+        await new Promise(resolve=>setTimeout(resolve,0));
+        until=performance.now()+12;
+      }
+    }
+  } finally { replay.return(); }
+}
+export function advanceCooperatively(s,seconds,options){
+  return finishReplayCooperatively(advanceReplay(s,seconds,options));
+}
+function* offlineReplay(s, elapsedSeconds, { onProgress } = {}) {
   const seconds = Math.min(OFFLINE_CAP, Math.max(0, Number.isFinite(elapsedSeconds) ? elapsedSeconds : 0));
   const before = { zeny: s.inventory.zeny, kills: s.milestones.enemiesDefeated ?? 0,
     cards: { ...s.inventory.cards }, materials: { ...s.inventory.materials }, equipment: { ...s.inventory.equipment },
@@ -5699,7 +5726,7 @@ export function settleOffline(s, elapsedSeconds, { onProgress } = {}) {
   const used=new Map(s.characters.map(c=>[c.id,{hp:0,sp:0}]));
   if(seconds>0) {
     offlinePotionUse.set(s,used);
-    try { advance(s,seconds,{offline:true,effects:false,onProgress}); } finally { offlinePotionUse.delete(s); }
+    try { yield* advanceReplay(s,seconds,{offline:true,effects:false,onProgress}); } finally { offlinePotionUse.delete(s); }
   }
   const equipmentSkipped=(skippedGearDrops.get(s)||0)-skippedBefore;
   const bagPickupLimit=bagPickupLimitReason(s);
@@ -5720,6 +5747,12 @@ export function settleOffline(s, elapsedSeconds, { onProgress } = {}) {
       potions: used.get(c.id)?.hp||0, spPotions: used.get(c.id)?.sp||0, status: c.status })) };
   if (seconds >= 30) log(s, `Away report: ${report.kills} kills, ${report.zeny} Zeny earned.`);
   return report;
+}
+export function settleOffline(s,elapsedSeconds,options){
+  return finishReplay(offlineReplay(s,elapsedSeconds,options));
+}
+export function settleOfflineCooperatively(s,elapsedSeconds,options){
+  return finishReplayCooperatively(offlineReplay(s,elapsedSeconds,options));
 }
 
 // Preserve native combat bookkeeping across normalized in-memory solo replay.

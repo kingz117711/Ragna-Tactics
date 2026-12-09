@@ -1,9 +1,9 @@
-import {test,expect} from '@playwright/test';
+import {chromium,test,expect} from '@playwright/test';
 import {createGame,command} from '../../src/sim.js';
 import {encodeSave} from '../../src/persistence.js';
 
 const key='ragna-tactics:save:v1';
-test('silent login replay leaves checkpoint intact and normal retry settles once',async({page})=>{
+test('silent login worker recovers in this tab and settles exactly once',async({page})=>{
  test.setTimeout(75000);
  const state=createGame(183);
  const id=state.characters[0].id;
@@ -16,7 +16,7 @@ test('silent login replay leaves checkpoint intact and normal retry settles once
   if(first){
    localStorage.setItem(key,raw);
    const timeout=window.setTimeout.bind(window);
-   window.setTimeout=(fn,ms,...args)=>timeout(fn,ms===180000?750:ms,...args);
+   window.setTimeout=(fn,ms,...args)=>timeout(fn,ms===12000||ms===180000?750:ms,...args);
   }
   const BrowserWorker=window.Worker;
   window.Worker=class extends BrowserWorker {
@@ -30,10 +30,7 @@ test('silent login replay leaves checkpoint intact and normal retry settles once
   };
  },{key,raw});
  await page.goto('/?skip-login=1',{waitUntil:'domcontentloaded'});
- await expect(page.getByText('Could not catch up on farming. Your last saved checkpoint is unchanged.')).toBeVisible({timeout:35000});
- expect(await page.evaluate(k=>localStorage.getItem(k),key)).toBe(raw);
  const started=JSON.parse(raw);
- await page.getByRole('button',{name:'Try again'}).click();
  await expect(page.locator('#loading')).toBeHidden({timeout:35000});
  await expect(page.getByRole('heading',{name:'South Prontera'})).toBeVisible();
  const read=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
@@ -71,7 +68,7 @@ test('login replay keeps accepting progress beyond the original no-response dead
  await expect(page.getByRole('button',{name:'Try again'})).toHaveCount(0);
 });
 
-test('a silent signed-in replay does not advance the local or cloud checkpoint',async({page})=>{
+test('both signed-in replay routes failing never advance local or cloud checkpoint',async({page})=>{
  test.setTimeout(75000);
  const state=createGame(185), username='OfflineFixture', writes=[];
  expect(command(state,{type:'deploy',ids:[state.characters[0].id],mapId:'meadow'})).toBeNull();
@@ -89,10 +86,15 @@ test('a silent signed-in replay does not advance the local or cloud checkpoint',
  });
  await page.addInitScript(()=>{
   const timeout=window.setTimeout.bind(window);
-  window.setTimeout=(fn,ms,...args)=>timeout(fn,ms===180000?750:ms,...args);
-  const BrowserWorker=window.Worker;
+  window.setTimeout=(fn,ms,...args)=>timeout(fn,ms===12000||ms===180000?750:ms,...args);
+  const BrowserWorker=window.Worker, clone=window.structuredClone;
+  let stalled;
   window.Worker=class extends BrowserWorker {
-   postMessage(data){if(data.mode!=='offline')super.postMessage(data);}
+   postMessage(data){if(data.mode==='offline'){stalled=true;return;}super.postMessage(data);}
+  };
+  window.structuredClone=(input,...args)=>{
+   if(stalled&&input?.maps?.meadow&&input?.characters)throw new DOMException('Isolated replay clone failure','DataCloneError');
+   return clone(input,...args);
   };
  });
  await page.goto('/?login=1');
@@ -111,4 +113,67 @@ test('a silent signed-in replay does not advance the local or cloud checkpoint',
  await expect(failure).toBeVisible({timeout:35000});
  expect((await stored()).every(time=>time===envelope.savedAt)).toBe(true);
  expect(writes).toEqual([]);
+});
+
+test('a fresh browser with a blocked Worker opens the older cloud save, never the other browser’s local copy',async({browser,baseURL})=>{
+ test.setTimeout(75000);
+ const state=createGame(186), username='OfflineFixture';
+ expect(command(state,{type:'deploy',ids:[state.characters[0].id],mapId:'meadow'})).toBeNull();
+ const cloud=JSON.parse(encodeSave(state,Date.now()-50_000)), prior=JSON.parse(encodeSave(state,Date.now()));
+ prior.state.characters[0].name='Brave local only';
+ const alternate=browser.browserType().name()==='webkit'&&process.env.PLAYWRIGHT_CHROMIUM_PATH
+  ?await chromium.launch({executablePath:process.env.PLAYWRIGHT_CHROMIUM_PATH}):null;
+ const brave=await (alternate||browser).newContext(), safari=await browser.newContext();
+ try{
+  // Use different storage partitions like Brave and Safari. Give only the
+  // first browser the newer, device-only copy. These never hit production.
+  await brave.addInitScript(({key,prior})=>localStorage.setItem(key,JSON.stringify(prior)),{key,prior});
+  const first=await brave.newPage();
+  await first.route('**/__brave-local-checkpoint',r=>r.fulfill({contentType:'text/html',body:'<title>Isolated local checkpoint</title>'}));
+  await first.goto(baseURL+'/__brave-local-checkpoint');
+  expect(await first.evaluate(key=>JSON.parse(localStorage.getItem(key)).state.characters[0].name,key)).toBe('Brave local only');
+  const page=await safari.newPage(), writes=[];
+  await page.route('https://**',route=>route.abort());
+  await page.route('**/api/**',async route=>{
+   const req=route.request(),path=new URL(req.url()).pathname;
+   const reply=(json,status=200)=>route.fulfill({status,json});
+   if(req.method()==='PUT'){
+    const body=req.postDataJSON();
+    writes.push(body);
+    return reply({checkpoint:111});
+   }
+   if(path==='/api/auth/login')return reply({username,token:'disposable-test-token'});
+   if(path==='/api/auth/me')return reply({username,singlePlayer:true,saveCheckpointProtocol:1,cardSaveProtocol:1,cardSaveRouteProtocol:1});
+   if(path==='/api/saves')return reply({saves:{1:{savedAt:cloud.savedAt}}});
+   if(path==='/api/save-protocol/v1/slots/1'||path==='/api/saves/1')return reply({envelope:cloud,checkpoint:110});
+   return reply({error:'Not part of the offline fixture'},404);
+  });
+  await page.addInitScript(()=>{
+   const NativeWorker=window.Worker;
+   window.Worker=class extends NativeWorker {
+    postMessage(data,...args){
+     if(data.mode==='offline'){
+      setTimeout(()=>this.dispatchEvent(new Event('error',{cancelable:true})),0);
+      return;
+     }
+     super.postMessage(data,...args);
+    }
+   };
+  });
+  await page.goto(baseURL+'/?login=1');
+  await page.locator('[name="username"]').fill(username);
+  await page.locator('[name="password"]').fill('isolated-disposable-only');
+  await page.locator('.login-submit').click();
+  await expect(page.getByRole('heading',{name:'Welcome back, leader.'})).toBeVisible({timeout:35000});
+  await expect(page.locator('#loading')).toBeHidden();
+  const stored=()=>page.evaluate(()=>Object.values(localStorage).flatMap(v=>{
+   try{const item=JSON.parse(v);return item.format==='ragna-tactics'?[item]:[];}catch{return [];}
+  }));
+  await expect.poll(async()=>Math.max(0,...(await stored()).map(x=>x.state.time))).toBeGreaterThan(45);
+  const newest=(await stored()).sort((a,b)=>b.savedAt-a.savedAt)[0];
+  expect(newest.state.characters[0].name).toBe(cloud.state.characters[0].name);
+  expect(newest.state.time).toBeLessThan(90);
+  expect(writes.every(body=>body.expectedCheckpoint===110||body.expectedCheckpoint===111)).toBe(true);
+  expect(await first.evaluate(key=>JSON.parse(localStorage.getItem(key)).state.characters[0].name,key)).toBe('Brave local only');
+ }finally{await Promise.all([brave.close(),safari.close()]);await alternate?.close();}
 });

@@ -52,7 +52,7 @@ import { collectGearWorkbench, gearCopyCount, gearWorkbenchEnchant, GEAR_GROUPS_
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
-import { activeFieldBuffs, currentJobSkillResetQuote, statResetQuote, completedRetreat, restockHuntDestination, thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
+import { activeFieldBuffs, currentJobSkillResetQuote, statResetQuote, completedRetreat, restockHuntDestination, thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, advanceCooperatively, settleOfflineCooperatively, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, skillJobFilters, learnedSkillRows, skillSummary, skillTree, buildCards, matchTrainingBuild, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
@@ -4604,7 +4604,7 @@ function showLeaveDialog(result=null) {
   const failed=!!result;
   showModal('Leave Ragna Tactics?', `
     <p id="leave-status" role="status">${failed?esc(exitSaveMessage(result)):'We’ll make a quick save before returning to sign-in.'}</p>
-    ${failed?(result.localSaved?'<p class="tiny muted">The device copy stays in this browser. Other devices won’t see it until cloud sync is confirmed.</p>':'<p class="tiny muted">Leave anyway returns to sign-in without a confirmed cloud save. Unsaved progress may be lost.</p>'):''}
+    ${failed?(result.localSaved?'<p class="tiny muted">The device copy stays in this browser. Other browsers and devices won’t see it until cloud sync is confirmed.</p>':'<p class="tiny muted">Leave anyway returns to sign-in without a confirmed cloud save. Unsaved progress may be lost.</p>'):''}
     <div class="modal-footer">
       <button type="button" data-modal-action="leave-cancel">Keep playing</button>
       ${failed?'<button type="button" data-modal-action="export">Download backup</button>':''}
@@ -4894,41 +4894,71 @@ function offlineReport(report) {
 const ACTIVE_RETURN_STALL_MS = 120_000;
 const LOGIN_CATCHUP_STALL_MS = 180_000;
 const ACTIVE_RETURN_VEIL_DELAY_MS = 850;
+const OFFLINE_WORKER_START_MS = 12_000;
+function runCatchupWorker(payload,onProgress){
+  let worker,deadline;
+  const result = new Promise((resolve,reject) => {
+    worker = new Worker('/src/offline-worker.js', {type:'module'});
+    const unavailable=()=>reject(new Error('Background replay was unavailable.'));
+    const arm=(ms)=>{clearTimeout(deadline);deadline=setTimeout(unavailable,ms);};
+    const stall=payload.mode==='active-tab'?ACTIVE_RETURN_STALL_MS:LOGIN_CATCHUP_STALL_MS;
+    let seen=0,started=false;
+    worker.onmessage=({data})=>{
+      if(!data||typeof data!=='object'){unavailable();return;}
+      if(data.started===true){if(!started){started=true;arm(stall);}return;}
+      if(Number.isFinite(data.progress)){
+        if(data.progress>seen&&data.progress<=1){
+          seen=data.progress;arm(stall);onProgress?.(seen);
+        }
+        return;
+      }
+      if(data.error||!data.state||(!data.activeTab&&!data.report))unavailable();
+      else resolve(data);
+    };
+    worker.onerror=event=>{event.preventDefault?.();unavailable();};
+    worker.onmessageerror=unavailable;
+    arm(OFFLINE_WORKER_START_MS);
+    worker.postMessage(payload);
+  });
+  return result.finally(()=>{clearTimeout(deadline);worker?.terminate();});
+}
 async function settle(elapsed, { activeTab = false, onProgress } = {}) {
   if (elapsed < 2) return null;
   settling = true;
-  let worker, responseDeadline;
-  try {
-    worker = new Worker('/src/offline-worker.js', { type: 'module' });
-    const result = await new Promise((resolve, reject) => {
-      const unavailable = () => reject(new Error(activeTab ? 'Expedition catch-up could not be calculated.' :
-        'Could not catch up on farming. Your last saved checkpoint is unchanged.'));
-      const refreshDeadline = () => {
-        clearTimeout(responseDeadline);
-        responseDeadline = setTimeout(unavailable, activeTab ? ACTIVE_RETURN_STALL_MS : LOGIN_CATCHUP_STALL_MS);
-      };
-      let seenProgress = 0;
-      worker.onmessage = ({ data }) => {
-        if (Number.isFinite(data.progress)) {
-          if (data.progress > seenProgress && data.progress <= 1) {
-            seenProgress = data.progress;
-            refreshDeadline();
-            onProgress?.(seenProgress);
-          }
-          return;
+  const original=state, session=currentSession;
+  try{
+    const payload={state:original,elapsed,fieldEnchantDust:tracksFieldEnchantDust(),forgeGearCatalog:unlocksForgeGear(),plainEnchantDrops,expandedSkillTraining:expandedSkillTraining(),mode:activeTab?'active-tab':'offline'};
+    let result;
+    try{
+      result=await runCatchupWorker(payload,onProgress);
+    }catch{
+      if(state!==original||currentSession!==session)throw new Error('The session changed during catch-up.');
+      // A blocked, broken, or silent module Worker isn't a corrupted save.
+      // Restart from the untouched checkpoint and use the same tick loop, in
+      // small browser-thread slices. Never apply partial results from either run.
+      onProgress?.(0);
+      try{
+        const copy=structuredClone(original);
+        if(activeTab){
+          const seconds=Math.min(elapsed,OFFLINE_CAP);
+          await advanceCooperatively(copy,seconds,{effects:false,activeTabCatchup:true,onProgress});
+          result={state:copy,report:null,activeTab:true,seconds,capped:elapsed>OFFLINE_CAP};
+        }else{
+          const report=await settleOfflineCooperatively(copy,elapsed,{onProgress});
+          result={state:copy,report};
         }
-        if (data.error) unavailable(); else resolve(data);
-      };
-      worker.onerror = unavailable;
-      worker.onmessageerror = unavailable;
-      refreshDeadline();
-      worker.postMessage({ state, elapsed, fieldEnchantDust:tracksFieldEnchantDust(), forgeGearCatalog:unlocksForgeGear(), plainEnchantDrops, expandedSkillTraining:expandedSkillTraining(), mode: activeTab ? 'active-tab' : 'offline' });
-    });
-    state = result.state;
+      }catch{
+        throw new Error(activeTab?'Expedition catch-up could not be calculated.':'Could not catch up on farming. Your last saved checkpoint is unchanged.');
+      }
+    }
+    if(state!==original||currentSession!==session)throw new Error('The session changed during catch-up.');
+    state=result.state;
+    // The Worker reports this limit across threads; the fallback records it
+    // directly on its adopted copy (the live engine's WeakMap is the same).
     if(result.bagPickupLimit==='bytes'||result.report?.bagPickupLimit==='bytes')refreshBagCapacity(state);
-    if (!activeTab && elapsed >= 30) offlineReport(result.report);
+    if(!activeTab&&elapsed>=30)offlineReport(result.report);
     return result;
-  } finally { clearTimeout(responseDeadline); worker?.terminate(); settling = false; }
+  }finally{settling=false;}
 }
 function markBackgroundCheckpoint(now) {
   if (hiddenAt !== null) return;
