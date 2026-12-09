@@ -4775,9 +4775,10 @@ function offlineReport(report) {
   showModal('Welcome back, leader.', `<p>Your adventurers kept their assignments while you were away.${report.equipmentSkipped?` Skipped ${number(report.equipmentSkipped)} equipment drop${report.equipmentSkipped===1?'':'s'} because storage was full.`:''}${report.capped ? ' The four-hour limit was applied.' : ''} Boss expeditions require active play and returned to camp.</p><div class="report-stats"><div class="report-stat"><strong>${duration(report.seconds)}</strong><span>FARMING TIME</span></div><div class="report-stat"><strong>${number(report.kills)}</strong><span>ENEMIES DEFEATED</span></div><div class="report-stat"><strong>${number(report.zeny)}</strong><span>ZENY EARNED</span></div></div>${report.enchantKills&&fieldEnchantDust?`<p>${number(report.enchantKills)} defeats were added to your field Dust claim at the Forge.</p>`:''}${report.loot.length ? `<h3>Loot brought back</h3>${report.loot.map(drop => `<div class="inventory-row">${esc(drop.name)}<span>×${number(drop.count)}</span></div>`).join('')}` : ''}${report.characters.map(c => `<div class="inventory-row"><div>${esc(c.name)}<p>${c.levels ? `+${c.levels} Base levels · ` : ''}${c.jobLevels ? `+${c.jobLevels} Job levels · ` : ''}${Math.max(0,c.potions)} HP · ${Math.max(0,c.spPotions||0)} SP potions used</p></div><span>${c.status === 'down' ? 'Needs recovery' : c.status === 'camp' ? 'At camp' : 'On assignment'}</span></div>`).join('')}<div class="modal-footer"><button class="primary" id="continue-adventure">Continue adventure <span>↗</span></button></div>`, 'EXPEDITION REPORT');
   $('continue-adventure').onclick = closeModal;
 }
-// Keep a slow but working offline simulation eligible; bound only an active
-// return whose worker never answers (e.g. discarded while the tab was hidden).
+// Only stop a silent worker. Reset the timer when replay progress advances so
+// slow offline farming can finish without discarding the last checkpoint.
 const ACTIVE_RETURN_STALL_MS = 120_000;
+const LOGIN_CATCHUP_STALL_MS = 180_000;
 const ACTIVE_RETURN_VEIL_DELAY_MS = 850;
 async function settle(elapsed, { activeTab = false, onProgress } = {}) {
   if (elapsed < 2) return null;
@@ -4786,11 +4787,11 @@ async function settle(elapsed, { activeTab = false, onProgress } = {}) {
   try {
     worker = new Worker('/src/offline-worker.js', { type: 'module' });
     const result = await new Promise((resolve, reject) => {
-      const unavailable = () => reject(new Error('Expedition catch-up could not be calculated.'));
+      const unavailable = () => reject(new Error(activeTab ? 'Expedition catch-up could not be calculated.' :
+        'Could not catch up on farming. Your last saved checkpoint is unchanged.'));
       const refreshDeadline = () => {
-        if (!activeTab) return;
         clearTimeout(responseDeadline);
-        responseDeadline = setTimeout(unavailable, ACTIVE_RETURN_STALL_MS);
+        responseDeadline = setTimeout(unavailable, activeTab ? ACTIVE_RETURN_STALL_MS : LOGIN_CATCHUP_STALL_MS);
       };
       let seenProgress = 0;
       worker.onmessage = ({ data }) => {
@@ -6318,7 +6319,8 @@ document.addEventListener('visibilitychange', () => {
   else if (resumeJob) showBackgroundProgress();
   else void resumeHiddenProgress();
 });
-window.addEventListener('pagehide', persist);
+// Reloading a failed sign-in must not stamp a partially replayed save as current.
+window.addEventListener('pagehide', () => { if(ready)persist(); });
 
 function frame(now) {
   requestAnimationFrame(frame);
