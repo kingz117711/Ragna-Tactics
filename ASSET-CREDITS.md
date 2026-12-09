@@ -291,3 +291,27 @@ Hell Inferno uses the source STR 728 [hell_in](https://assets.latam-tools.com.br
 as a target ground underlay, not a replacement for the full current artwork.
 The checked-in atlas repacks its textures; individual archive hashes and the
 resampling step are recorded alongside it.
+
+### Arch Bishop client-textured field effects
+
+The [rAthena effect list](https://github.com/rathena/rathena/blob/master/doc/effect_list.md)
+identifies Oratio as effect 755 and Renovatio as 719. The
+[client capture catalog](https://github.com/lukasrmattos/ragnarok_effects_list/blob/main/effects.json)
+lists their native texture references. Direct capture references:
+[Oratio](https://raw.githubusercontent.com/lukasrmattos/ragnarok_effects_list/main/videos/effect_755.webm)
+and [Renovatio](https://raw.githubusercontent.com/lukasrmattos/ragnarok_effects_list/main/videos/effect_719.webm).
+The two captures are references only and are not bundled.
+
+- `oratio-circle.png`: [client casting-circle texture, 마법진1-3.bmp](https://assets.latam-tools.com.br/effect/texture?file=%EB%A7%88%EB%B2%95%EC%A7%841-3.bmp).
+  Archive PNG SHA-256 `b2a7db12745b284fe594be08f17f6a10c995073f8a6ad8698c9d899631c20d28`.
+  The texture matches the three-point glyph in effect 755; the field
+  renderer tints it cyan and reproduces the ~0.55 rad/s turn from the capture.
+- `renovatio-beam.png`: [client cloud11.tga texture](https://assets.latam-tools.com.br/effect/texture?file=cloud11.tga).
+  Archive PNG SHA-256 `784768fa4e9ad8d86a61d6072976459cc6d4d61a1607543cb3e47adb5b320e1a`.
+  The field renderer layers it as the slanted warm beam in effect 719,
+  fading by ~3.2s. The heal-over-time still lasts ten seconds.
+
+These are unchanged original texture archive PNGs with recreated client motion
+in the field renderer, not native STR animation files or video overlays.
+The respective rights holders retain ownership of the underlying artwork; these
+source references do not assert redistribution rights.

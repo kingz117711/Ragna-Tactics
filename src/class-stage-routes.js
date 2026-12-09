@@ -110,13 +110,13 @@ const routes={
    name:'Guillotine Cross Katar Ripper',fullBudget:true,ancestralFallback:true,gear:'Katar',gearWeaponKind:'Katar',
    rotationSkills:['rolling_cutter','cross_ripper_slasher','sonic_blow','gx_poisoning_weapon'],
    goals:[['rolling_cutter',5],['cross_ripper_slasher',5],['gx_poisoning_weapon',10],['gx_poison_smoke',10],['gx_weapon_blocking',10],['gx_counter_slash',7],['gc_dark_claw',5],['cross_impact',5],['gc_hallucination_walk',5],['dark_illusion',5]],
-   approach:'Use Rolling Cutter first to build the katar charges that power Cross Ripper Slasher. Prepare Poisonous Smoke on the manual bar for packs.'
+   approach:'Land Rolling Cutter with a katar to build charges. Cross Ripper Slasher waits for a charge and spends the stored charges on one ranged cut. Neither skill works with daggers. Prepare Poisonous Smoke on the manual bar for packs.'
   },
   venom:{
-   name:'Guillotine Cross Dual-Dagger Venom',fullBudget:true,ancestralFallback:true,gear:'Two Daggers',gearWeaponKind:'Dagger',dualDaggers:true,
+   name:'Guillotine Cross Dual-Dagger Venom',fullBudget:true,ancestralFallback:true,gear:'Main-hand dagger and off-hand dagger (no shield)',gearWeaponKind:'Dagger',dualDaggers:true,
    rotationSkills:['gc_dark_claw','cross_impact','gx_poisoning_weapon','edp'],
    goals:[['gx_poisoning_weapon',10],['gx_poison_smoke',10],['gc_dark_claw',5],['cross_impact',5],['gx_weapon_blocking',10],['gx_counter_slash',10],['gc_hallucination_walk',5],['dark_illusion',5],['edp',5],['rolling_cutter',4]],
-   approach:'Prepare Poisoning Weapon and use quick basic hits on unpoisoned enemies. Aim Poisonous Smoke at dense packs. Rolling Cutter is only for the alternate katar setup.'
+   approach:'The off-hand dagger adds half its weapon ATK, including refine and flat ATK rolls, to one combined hit. It does not add a second hit. Prepare Poisoning Weapon and use quick basic hits on unpoisoned enemies. Aim Poisonous Smoke at dense packs. Use the Katar Ripper build for Rolling Cutter instead.'
   },
   counter:{
    name:'Guillotine Cross Counter Blades',fullBudget:true,ancestralFallback:true,gear:'Dagger or Katar',
@@ -163,7 +163,7 @@ const routes={
   get 'wizard-control'(){return this['wl-frost-pair'];},
   'wl-tetra':path('Warlock Tetra Vortex',['wl_tetra_vortex','wl_crimson_rock','wl_soul_expansion'],
    {wl_soul_expansion:10,wl_crimson_rock:5,wl_tetra_vortex:10,wl_jack_frost:5,wl_frost_misty:5,chain_lightning:10,wl_hell_inferno:5,wl_earth_strain:5,comet:10,wl_summon_fire_ball:1,wl_summon_water_ball:1,wl_summon_lightning_ball:1,wl_summon_stone:1},
-   'Keep the four elemental summons on Auto Buffs. Tetra Vortex waits for all four spheres. Use Crimson Rock or Soul Expansion between bursts.',{gearRole:'Magic',statStyle:'caster',prioritySkills:['wl_tetra_vortex','wl_crimson_rock','wl_soul_expansion']}),
+   'Keep Summon Fire Ball, Summon Water Ball, Summon Lightning Ball and Summon Stone on Auto-Buffs. Tetra Vortex waits for all four spheres, then consumes them. It hits a single high-level MVP hardest; the splash does not get that bonus. Use Crimson Rock or Soul Expansion between bursts.',{gearRole:'Magic',statStyle:'caster',prioritySkills:['wl_tetra_vortex','wl_crimson_rock','wl_soul_expansion']}),
   'wl-frost-pair':path('Warlock Frost Chain',['wl_frost_misty','wl_jack_frost','wl_soul_expansion','wl_summon_water_ball'],
    {wl_summon_water_ball:2,wl_frost_misty:5,wl_jack_frost:5,wl_soul_expansion:10,chain_lightning:10,wl_crimson_rock:5,wl_hell_inferno:5,wl_earth_strain:5,comet:10,wl_tetra_vortex:10,wl_summon_fire_ball:2,wl_summon_lightning_ball:2,wl_summon_stone:2},
    'Chill close groups with Frost Misty, then follow with Jack Frost. Soul Expansion gives you another option when the frost spells are cooling.',{gearRole:'Magic',statStyle:'caster'}),

@@ -5,7 +5,8 @@ import {encodeSave,SAVE_KEY} from '../../src/persistence.js';
 for(const [width,job,build,expected] of [
   [1440,'guillotineCross','gc-sustain','8% skill crit'],
   [390,'sura','sura-asura','Auto Skills skips other attacks'],
-])test('the actual character Skill page shows its build guide at '+width,async({page})=>{
+  [390,'warlock','wl-tetra','waits for all four spheres, then consumes them'],
+])test(job+' shows its build guide on the actual Skill page at '+width,async({page})=>{
   test.setTimeout(55_000);
   await page.setViewportSize({width,height:width===390?844:950});
   await page.emulateMedia({reducedMotion:'reduce'});
@@ -27,5 +28,9 @@ for(const [width,job,build,expected] of [
   await card.getByText('Player build guide',{exact:true}).press('Enter');
   await expect(card.locator('.build-guide-details')).toHaveAttribute('open','');
   await expect(card.locator('.build-guide-details')).toContainText(expected);
-  if(job==='guillotineCross')await expect(card.locator('.build-guide-details')).toContainText('rising to 32% at +20');
+  if(job==='guillotineCross'){
+    await expect(card.locator('.build-guide-details')).toContainText('rising to 32% at +20');
+    await expect(card.locator('.build-guide-details')).toContainText('off-hand dagger (no shield)');
+    await expect(card.locator('.build-guide-details')).toContainText('does not add a second hit');
+  }
 });
