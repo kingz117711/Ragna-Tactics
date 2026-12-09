@@ -8,7 +8,9 @@
 .gear-workbench-searchbar input,.gear-workbench-searchbar select{width:100%;min-width:0;min-height:36px;padding:6px 7px;border-radius:var(--radius-xs);border:1px solid var(--border-subtle);background:var(--surface-inset);color:var(--text);font:inherit;font-size:12px}
 .gear-workbench-searchbar input::placeholder{color:var(--muted)}
 .gear-workbench-muted{color:var(--muted);font-size:10.5px;line-height:1.35}
-.gear-workbench-compare{position:sticky;top:0;z-index:2;min-width:0;display:grid;gap:5px;padding:7px 8px;background:var(--surface-elevated);border:1px solid var(--border-strong);border-radius:var(--radius-sm);box-shadow:var(--glass-highlight)}
+.gear-workbench-sticky{position:sticky;top:0;z-index:2;display:grid;gap:6px;min-width:0;padding:6px;
+  border:1px solid var(--border-subtle);border-radius:var(--radius-sm);background:linear-gradient(var(--surface-elevated),var(--surface-elevated)),var(--bg)}
+.gear-workbench-compare{min-width:0;display:grid;gap:5px;padding:7px 8px;background:var(--surface-elevated);border:1px solid var(--border-strong);border-radius:var(--radius-sm);box-shadow:var(--glass-highlight)}
 .gear-compare-head,.gear-workbench-pager{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
 .gear-compare-head .primary{min-height:32px;padding:4px 9px}
 .gear-compare-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}

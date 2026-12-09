@@ -122,7 +122,9 @@ test('a staged monster awards its own material, EXP, Zeny, card and additional g
   s.maps.meadow.monsters = [mob];
   const beforeUids = new Set(s.inventory.gearItems.map(item => item.uid));
   const zeny = s.inventory.zeny;
+  let replacementZeny = 0;
   for (let i = 0; i < 300; i++) {
+    const journalHead = s.journal[0];
     Object.assign(mob, { kind: 'hornet', hp: 1, rewarded: false, respawn: 0, x: 0, y: 0, targetId: null });
     // Attacks can legitimately miss; keep taking real combat ticks until this kill lands.
     for (let attempt = 0; attempt < 50 && !mob.rewarded; attempt++) {
@@ -130,9 +132,17 @@ test('a staged monster awards its own material, EXP, Zeny, card and additional g
       tick(s, 0.1);
     }
     assert.equal(mob.rewarded, true, `kill ${i} resolved`);
+    // Account for the previously shipped equipment-to-Zeny conversion, one
+    // kill at a time so the rolling journal cannot discard a payout.
+    for (const event of s.journal) {
+      if (event === journalHead) break;
+      const match = /^Hornet · Lv. [0-9][0-9]* dropped (\d+) extra Zeny instead of equipment\.$/.exec(event.message);
+      replacementZeny += match ? Number(match[1]) : 0;
+    }
   }
   assert.equal(c.kills, 300);
-  assert.equal(s.inventory.zeny, zeny + 300 * def.zeny);
+  assert.ok(replacementZeny > 0);
+  assert.equal(s.inventory.zeny, zeny + 300 * def.zeny + replacementZeny);
   assert.equal(s.inventory.materials[def.material], 300);
   assert.ok(c.level > 1 && c.jobLevel > 1);
   assert.ok(s.inventory.cards.hornet > 0);

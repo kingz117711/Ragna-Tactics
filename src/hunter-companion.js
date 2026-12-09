@@ -121,9 +121,35 @@ export function falconPose(cue,age,owner,facing,screen,zoom,reduced=false) {
   return {x:lerp(over.x,rest.x,t),y:lerp(over.y,rest.y,t),action:'idle',direction:homeDirection};
 }
 
+// The gallery and battlefield share the native atlas, but each keeps
+// its own travel/contact clock. Never alter combat timing to fit a sprite.
+function nativeWargFrame(descriptor,action,direction,{time=0,elapsed=0,reduced=false,attackWindow=.432}={}){
+  const motion=descriptor.motions[action];
+  const phase=action==='attack'?(reduced?.54:clamp(elapsed/attackWindow,0,1)):null;
+  const index=phase!==null?Math.min(motion.frames-1,Math.floor(phase*motion.frames)):reduced?0:
+    Math.floor(time*1000/motion.frameDelayMs[direction])%motion.frames;
+  return motion.row+index;
+}
+
 export class HunterCompanions {
   constructor(ImageType=globalThis.Image){ this.ImageType=ImageType; this.images=new Map(); }
-  draw(context,entities,effects,{mapId,screen,zoom,time,frameRemainder=0,reduced=false}){
+  imageFor(variant,descriptor){
+    let image=this.images.get(variant);
+    if(!image&&this.ImageType){image=new this.ImageType();image.src=descriptor.path;this.images.set(variant,image);}
+    return image?.complete&&image.naturalWidth?image:null;
+  }
+  drawFieldWarg(context,pose,direction,time,reduced){
+    const variant='ranger-warg', descriptor=atlas.jobs[variant],image=this.imageFor(variant,descriptor);
+    if(!image)return false;
+    const [w,h]=descriptor.cell,[ox,oy]=descriptor.origin,scale=.9;
+    const row=nativeWargFrame(descriptor,pose.stance,direction,{time,elapsed:pose.elapsed,reduced,attackWindow:.20});
+    context.save();
+    context.imageSmoothingEnabled=false;
+    context.drawImage(image,direction*w,row*h,w,h,-ox*scale,-oy*scale,w*scale,h*scale);
+    context.restore();
+    return true;
+  }
+  draw(context,entities,effects,{mapId,screen,zoom,time,frameRemainder=0,reduced=false,falconOnly=false}){
     const owners=entities.filter(entry=>entry.hero&&entry.unit.hp>0&&entry.unit.mapId===mapId);
     if(!owners.length)return;
     const flights=new Map();
@@ -138,26 +164,19 @@ export class HunterCompanions {
       }
     }
     for(const {unit,position} of owners)for(const {id,variant} of companionVariants(unit)){
+      if(falconOnly&&id!==FALCON_FLIGHT_ID)continue;
       const {cue,age}=flights.get(unit.id)?.get(id)||{};
       const descriptor=atlas.jobs[variant];
       if(!descriptor)continue;
-      let image=this.images.get(variant);
-      if(!image&&this.ImageType){image=new this.ImageType();image.src=descriptor.path;this.images.set(variant,image);}
-      if(!image?.complete||!image.naturalWidth)continue;
+      const image=this.imageFor(variant,descriptor);
+      if(!image)continue;
       const isWarg=variant==='ranger-warg';
       const owner=screen(position),facing=unit.direction||0;
       const pose=isWarg?wargPose(cue,age,owner,facing,screen,zoom,reduced,unit.stance==='walk'):
         falconPose(cue,age,owner,facing,screen,zoom,reduced);
       let frame;
-      if(isWarg){
-        const motion=descriptor.motions[pose.action];
-        // Fit the full attack ACT to its existing presentation window; idle
-        // and walk retain their source direction-specific frame delays.
-        const phase=pose.action==='attack'?(reduced?.54:clamp(pose.elapsed/.432,0,1)):null;
-        const index=phase!==null?Math.min(motion.frames-1,Math.floor(phase*motion.frames)):reduced?0:
-          Math.floor(time*1000/motion.frameDelayMs[pose.direction])%motion.frames;
-        frame=motion.row+index;
-      }else frame=pose.action==='glide'?descriptor.glideRow:reduced?0:
+      if(isWarg)frame=nativeWargFrame(descriptor,pose.action,pose.direction,{time,elapsed:pose.elapsed,reduced});
+      else frame=pose.action==='glide'?descriptor.glideRow:reduced?0:
         Math.floor(time*1000/descriptor.idleFrameDelayMs[pose.direction])%descriptor.idleFrames;
       const [w,h]=descriptor.cell??[atlas.cell,atlas.cell],origin=descriptor.origin??atlas.origin;
       context.save();

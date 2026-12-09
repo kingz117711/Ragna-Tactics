@@ -4,6 +4,25 @@ import { MONSTERS, REGULAR_COMBAT_REVISION, COMBAT_NUMBER_REVISION, PLAYER_DAMAG
 import { createGame } from '../src/sim.js';
 import { decodeSave, encodeSave } from '../src/persistence.js';
 
+// Write historical HP directly into the checkpoint format. The current
+// encoder normalizes live HP first and must not be given old-unit HP.
+function historicalHpEnvelope(state, maxHp, overrides, now) {
+  const envelope=JSON.parse(encodeSave(state,now));
+  for(const [id,field] of Object.entries(envelope.state.maps)){
+    const live=new Map(state.maps[id].monsters.map(m=>[m.id,m]));
+    field.monsters=field.monsters.map(row=>{
+      const m=live.get(Array.isArray(row)?'m'+row[0]:row.id);
+      const hp=overrides.get(m.id)??maxHp(m);
+      if(!Array.isArray(row))return {...row,hp};
+      const [id,slot,previous={}]=row;
+      const delta={...previous};
+      if(hp===maxHp(m))delete delta.hp;else delta.hp=hp;
+      return Object.keys(delta).length?[id,slot,delta]:[id,slot];
+    });
+  }
+  return envelope;
+}
+
 test('regional pressure is preserved under the new combat units', () => {
   const poring = {kind:'poring', mapId:'meadow'};
   assert.equal(baselineMonsterAtk(poring), MONSTERS.poring.atk);
@@ -32,12 +51,13 @@ test('live pre-retune saves preserve full, injured and dead HP and compact area 
   const ordinary = map.monsters.find(m => !m.areaMob && !m.isMiniBoss && !m.isElite && !m.isFieldMvp);
   const [full, hurt, dead] = map.monsters.filter(m => m.areaMob);
   assert.ok(ordinary && full && hurt && dead);
-  ordinary.hp = priorMonsterMaxHp(ordinary) * .43;
-  hurt.hp = priorMonsterMaxHp(hurt) * .4;
   dead.hp = 0;
   dead.respawn = 3.5;
-  const envelope = JSON.parse(encodeSave(state, 123));
+  const envelope=historicalHpEnvelope(state,priorMonsterMaxHp,new Map([
+    [ordinary.id,priorMonsterMaxHp(ordinary)*.43],[hurt.id,priorMonsterMaxHp(hurt)*.4],[dead.id,0]
+  ]),123);
   delete envelope.state.regularCombatRevision;
+  delete envelope.state.combatNumberRevision;
   // This compact full-health row was emitted before the HP curve changed.
   const slots = envelope.state.maps[map.id].monsters;
   const fullIndex = slots.findIndex(m => Array.isArray(m) && m[1] === full.huntPackSlot);
@@ -62,10 +82,11 @@ test('shipped compact saves migrate current HP proportionally, once, without tou
   const boss = s.maps.arena.monsters[0];
   const expectedRevision = COMBAT_NUMBER_REVISION;
   // Emit the exact old-unit HP, including a compact row that omits full HP.
-  for (const field of Object.values(s.maps)) for (const m of field.monsters) m.hp = baselineMonsterMaxHp(m);
-  hurt.hp *= .31; elite.hp *= .6; boss.hp *= .45;
   dead.hp=0; dead.respawn=4;
-  const envelope = JSON.parse(encodeSave(s,10));
+  const envelope=historicalHpEnvelope(s,baselineMonsterMaxHp,new Map([
+    [hurt.id,baselineMonsterMaxHp(hurt)*.31],[elite.id,baselineMonsterMaxHp(elite)*.6],
+    [boss.id,baselineMonsterMaxHp(boss)*.45],[dead.id,0]
+  ]),10);
   delete envelope.state.combatNumberRevision;
   const row = envelope.state.maps[map.id].monsters.findIndex(m=>Array.isArray(m)&&m[1]===full.huntPackSlot);
   assert.ok(row >= 0);

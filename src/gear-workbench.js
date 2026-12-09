@@ -1,5 +1,7 @@
 import { CARDS, GEAR_AFFIXES, GEAR_ITEMS, GEAR_SLOTS, OFFHAND_DAGGER_SLOT, characterGearSlots, gearFitsSlot, isDaggerGear, selectedBuild } from './data.js';
 import { canEquipGear, refineBonuses } from './sim.js';
+import { appliedEnchantStats } from './gear-enchant-save.js';
+import { ENCHANT_STATS, specialEnchantLabel } from './gear-enchant-rules.js';
 import { PROGRESSION_WEAPONS, progressionWeaponFamilyFor, progressionWeaponPreference } from './progression-weapons.js';
 
 export const GEAR_GROUPS_PER_PAGE = 10;
@@ -10,6 +12,16 @@ const plural = (n, word) => n + ' ' + word + (n === 1 ? '' : 's');
 const labels = {atk:'ATK', matk:'MATK', def:'DEF', mdef:'MDEF', hp:'HP', sp:'SP', crit:'CRIT', speed:'Attack speed', walkSpeedPct:'Walk speed', skill:'Skill Power'};
 const nameOfStat = key => labels[key] || key.toUpperCase();
 const kindOf = item => item.kind || GEAR_SLOTS[item.slot] || 'Equipment';
+export function gearWorkbenchEnchant(item,instance){
+  if(!instance?.enchant?.applied)return null;
+  const stats=appliedEnchantStats(item,instance);
+  if(!Object.keys(stats).length)return null;
+  const applied=instance.enchant.applied;
+  const lines=applied.normal.map(({id,value})=>nameOfStat(ENCHANT_STATS[id])+' +'+value);
+  const special=specialEnchantLabel(item,applied.special);
+  if(special)lines.push(special);
+  return {lines,stats};
+}
 const cache = new WeakMap();
 export function invalidateGearWorkbench() { revision++; }
 let revision = 0;
@@ -54,9 +66,9 @@ function blockedReason(c,instance,item,target) {
   return '';
 }
 function rankItem(record,weights) {
-  const {instance,item,target}=record;
+  const {instance,item,target,enchant}=record;
   const values={...refineBonuses(instance, {offhand:target===OFFHAND_DAGGER_SLOT})};
-  for(const key of Object.keys(weights))values[key]=numeric(values[key])+numeric(item[key]);
+  for(const key of Object.keys(weights))values[key]=numeric(values[key])+numeric(item[key])+numeric(enchant?.stats[key]);
   for(const affix of instance.affixes||[]) {
     const key=GEAR_AFFIXES[affix.id]?.stat;
     if(key)values[key]=numeric(values[key])+numeric(affix.value);
@@ -105,11 +117,12 @@ export function collectGearWorkbench(character, inventory, {slot,scope='slot',..
    // Only use weapon family preference when comparing weapons. Armor and accessories
    // are ordered by their actual build-weighted stats and refinement.
    const fit=item.slot==='weapon'&&kinds.size>0&&kinds.has(item.kind);
-   const row={instance,item,target,reason,fit,kind:kindOf(item)};
+   const enchant=gearWorkbenchEnchant(item,instance);
+   const row={instance,item,target,reason,fit,kind:kindOf(item),enchant};
    row.score=rankItem(row,weights);
    const chips=(instance.affixes||[]).map(a=>{const key=GEAR_AFFIXES[a.id]?.stat||a.id;return nameOfStat(key)+' +'+a.value+(key==='walkSpeedPct'?'%':'');});
-   row.chips=chips;
-   row.search=[item.name,row.kind,target,GEAR_SLOTS[target],'+'+(instance.refine||0),...chips,...(instance.cards||[]).map(id=>CARDS[id]?.name)].join(' ').toLowerCase();
+   row.chips=enchant?.lines??chips;
+   row.search=[item.name,row.kind,target,GEAR_SLOTS[target],'+'+(instance.refine||0),...row.chips,...(instance.cards||[]).map(id=>CARDS[id]?.name)].join(' ').toLowerCase();
    rows.push(row);
   }
   source={key:cacheKey,rows,build,kinds:[...new Set(rows.map(r=>r.kind))].sort()};

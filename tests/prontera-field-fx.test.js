@@ -29,3 +29,11 @@ test('real standard and Renewal casts carry an exact visual cue without extra da
   assert.ok(frost.events.some(e=>e.renewalFxId==='wl_frost_misty'));
   assert.ok(frost.events.every(e=>!e.pronteraFxId));
 });
+
+test('Warg Strike review calls the companion before a real damaging strike',()=>{
+  const replay=createCombatReplay('warg_strike');
+  assert.ok(replay.damage>0);
+  assert.equal(replay.sceneAt(0).characters[0].job,'ranger');
+  assert.equal(replay.events.filter(event=>event.castName?.label==='Warg Strike').length,1);
+  assert.ok(!replay.events.some(event=>event.castName?.label==='Warg Mastery'),'setup is not presented as part of the strike');
+});

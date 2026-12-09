@@ -5,6 +5,7 @@ import {FIELD_MVP_ENCOUNTERS} from '../src/field-mvp.js';
 import {createGame,command,tick,advance,stats,settleOffline,populateFieldMvps} from '../src/sim.js';
 import {onFloor} from '../src/dungeon-navigation.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
+import {finishLifecycleBoss} from './fixtures/dedicated-boss-lifecycle.mjs';
 
 test('Eremes keeps his on-floor containment dais, retinue, interrupt and reset',()=>{
  const id='biolabs-3f', map=MAPS[id], ids=['c1','c2'],s=createGame(1807);
@@ -33,10 +34,7 @@ test('Eremes keeps his on-floor containment dais, retinue, interrupt and reset',
  const offline=decodeSave(encodeSave(s)).state;
  settleOffline(offline,180);
  assert.ok(offline.characters.every(c=>c.mapId===null));
- boss.hp=1;
- assert.equal(command(s,{type:'focus',ids,targetId:boss.id}),null);
- advance(s,70);
- assert.ok(runtime.bossDefeated);
+ finishLifecycleBoss(s,id);
  assert.equal(command(s,{type:'retreat',ids}),null);
  advance(s,4);
  assert.ok(s.characters.every(c=>c.mapId===null));

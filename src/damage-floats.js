@@ -16,6 +16,12 @@ const clamp01 = n => Math.max(0, Math.min(1, n));
 const mix = (a, b, t) => a + (b - a) * t;
 const TAU = Math.PI * 2;
 export const isDamageFloat = kind => Object.hasOwn(FLOATS, kind);
+export function wholeDamageText(text) {
+  const n = Number(text);
+  if (!Number.isFinite(n) || Number.isInteger(n)) return text;
+  return String(Math.sign(n) * Math.max(1, Math.round(Math.abs(n))));
+}
+
 
 // Ten glyphs from the original client's number sprite, keeping the black
 // pixel outline. Rows retain Ragna Tactics' colors without changing digits.
@@ -118,6 +124,8 @@ function drawBurst(ctx, pose, palette, width, reducedMotion) {
 }
 
 export function drawDamageFloat(ctx, event, point, age, lifetime, zoom, reducedMotion) {
+  const text = wholeDamageText(event.text);
+  if (text !== event.text) event = {...event, text};
   const pose = damageFloatPose(event, point, age, lifetime, zoom, reducedMotion);
   if (!pose || pose.opacity <= 0) return;
   const palette = paletteOf(event);

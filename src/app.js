@@ -24,7 +24,7 @@ import { baseStatCapForLevel, attributeCapForLevel } from './advanced-stat-caps.
 import {canEditFieldLoadout,fieldLoadoutError} from './field-loadout.js';
 import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_CATALOG,POTION_IDS,carriedCount,carriedSupply,potionCarryRoom,supplyStock,supplyBuff} from './travel-supplies.js';
 import {ordersSupplyMarkup,ordersUtilityToolsMarkup,restockMarkup,restockSummaryMarkup} from './orders-supply-ui.js';
-import {restockQuote,restockNeedsCombinedReader} from './restock.js';
+import {restockBatchQuote,restockQuote,restockNeedsCombinedReader} from './restock.js';
 let pendingRestock=null;
 import {setExpandedSkillTrainingAdmission,autoSkillPlan,autoSkillEnabled,buildTrainingTargets,promotionTrainingReadiness} from './skill-training.js';
 import {bagPickupLimitReason,ownedEquipmentCount,EQUIPMENT_COUNT_LIMIT,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
@@ -47,11 +47,11 @@ import { createAccountSocial } from './account-social.js';
 import { createWorldFeed, WORLD_SCROLLBACK } from './world-chat.js';
 import {createCloudSaveGuard,farmProgressKey,savedProgressKey} from './cloud-save-progress.js';
 import {createManualHotbar} from './manual-hotbar-ui.js';
-import { collectGearWorkbench, gearCopyCount, GEAR_GROUPS_PER_PAGE, GEAR_ROLLS_PER_PAGE, invalidateGearWorkbench, newGearFilters } from './gear-workbench.js';
+import { collectGearWorkbench, gearCopyCount, gearWorkbenchEnchant, GEAR_GROUPS_PER_PAGE, GEAR_ROLLS_PER_PAGE, invalidateGearWorkbench, newGearFilters } from './gear-workbench.js';
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
-import { completedRetreat, restockHuntDestination, thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
+import { activeFieldBuffs, currentJobSkillResetQuote, statResetQuote, completedRetreat, restockHuntDestination, thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, skillJobFilters, learnedSkillRows, skillSummary, skillTree, buildCards, matchTrainingBuild, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
@@ -1378,6 +1378,18 @@ function renderBagCapacity() {
   $('battlefield').parentElement.append(notice);
 }
 // A refresh between roster clicks must not replace the clicked portrait or label.
+function fieldBuffIcons(c){
+  const buffs=activeFieldBuffs(c,state.time).map(({id,kind,remaining})=>{
+    const seconds=Math.ceil(remaining), time=seconds>=60?`${Math.floor(seconds/60)}m ${seconds%60}s`:`${seconds}s`;
+    if(kind==='generic') return {label:`Attack boost · ${time} left`,icon:'ATK'};
+    const definition=kind==='supply'?SUPPLY_CATALOG[id]:SKILLS[id];
+    return {label:`${definition.name} · ${time} left`,icon:kind==='supply'?provisionIcon(definition):skillIcon(id)};
+  });
+  if(!buffs.length)return '';
+  const shown=buffs.slice(0,4), rest=buffs.slice(4);
+  return `<span class="field-buff-strip" id="field-buffs-${c.id}" role="img" aria-label="${esc('Active buffs: '+buffs.map(x=>x.label).join(', '))}">${shown.map(({label,icon})=>`<span class="field-buff-icon" title="${esc(label)}" aria-hidden="true">${icon}</span>`).join('')}
+    ${rest.length?`<span class="field-buff-extra" title="${esc(rest.map(x=>x.label).join(' • '))}" aria-hidden="true">+${rest.length}</span>`:''}</span>`;
+}
 function syncRosterNode(current, next) {
   if (current.nodeName !== next.nodeName) { current.replaceWith(next.cloneNode(true)); return; }
   if (next.nodeType === Node.TEXT_NODE) {
@@ -1472,7 +1484,8 @@ function renderUI() {
     const revive = fieldReviveStatus(state,c);
     const seconds = revive?.autoSeconds ?? 0;
     const countdown = `Auto-revive in ${Math.floor(seconds/60)}:${String(seconds%60).padStart(2,'0')}`;
-    return `<div class="roster-row" data-roster-row="${c.id}"><button class="character-card ${selected.has(c.id) ? 'selected' : ''} ${c.status === 'down' ? 'defeated' : c.hp / st.hp <= 0.3 ? 'low-health' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" aria-label="${esc(c.name)}, ${JOBS[c.job].name}, level ${c.level}, ${mapName}"><div class="portrait"><img src="${sprites.portrait(c)}" alt="" draggable="false"></div><div><div class="character-name">${esc(c.name)}<span>Lv. ${c.level}</span></div><div class="character-job">${JOBS[c.job].name} · Job ${c.jobLevel}${c.partyId ? ' · Linked' : ''}</div><div class="hp-track" title="HP ${formatHp(c.hp)} / ${formatHp(st.hp)}"><i style="width:${Math.max(0, Math.min(100, c.hp / st.hp * 100))}%"></i></div><div class="exp-track" title="Base EXP ${number(c.exp)} / ${baseNeed(c.level)}"><i style="width:${expPct}%"></i></div><div class="character-location"><span>${mapName}</span><span class="status ${c.status === 'down' ? 'status-danger' : c.hp / st.hp <= 0.3 ? 'status-warning' : ''}">${c.status === 'camp' ? 'Resting' : c.status === 'down' ? 'Defeated' : c.status[0].toUpperCase() + c.status.slice(1)}</span></div></div></button><button type="button" class="card-sheet-trigger" data-open-sheet="${c.id}" aria-label="Open ${esc(c.name)} character sheet" title="Open character sheet"${c.hp <= 0 ? ' hidden' : ''}>Sheet</button><button type="button" class="hud-sp-warning" data-roster-restock="${c.id}" aria-label="Low SP on ${esc(c.name)}: open potion restock" title="Low SP · Restock potions"${hudPreview&&lowFieldSp(c,st.sp)&&!soloActive?'':' hidden'}>SP ↓</button><div class="roster-recovery"${revive ? '' : ' hidden'}><button type="button" data-roster-revive="${c.id}" aria-label="Revive ${esc(c.name)} now" title="Revive at the map entrance"${revive?.manualSeconds ? ' disabled' : ''}>Revive now</button><small data-roster-revive-timer>${revive?.manualSeconds ? `MVP cooldown ${revive.manualSeconds}s · ` : ''}${countdown}</small></div></div>`;
+    const buffIcons=fieldBuffIcons(c);
+    return `<div class="roster-row" data-roster-row="${c.id}"><button class="character-card ${selected.has(c.id) ? 'selected' : ''} ${c.status === 'down' ? 'defeated' : c.hp / st.hp <= 0.3 ? 'low-health' : ''}" data-character="${c.id}" aria-pressed="${selected.has(c.id)}" aria-label="${esc(c.name)}, ${JOBS[c.job].name}, level ${c.level}, ${mapName}" ${buffIcons?`aria-describedby="field-buffs-${c.id}"`:''}><div class="portrait"><img src="${sprites.portrait(c)}" alt="" draggable="false"></div><div><div class="character-name">${esc(c.name)}<span>Lv. ${c.level}</span></div><div class="character-job">${JOBS[c.job].name} · Job ${c.jobLevel}${c.partyId ? ' · Linked' : ''}</div><div class="hp-track" title="HP ${formatHp(c.hp)} / ${formatHp(st.hp)}"><i style="width:${Math.max(0, Math.min(100, c.hp / st.hp * 100))}%"></i></div><div class="exp-track" title="Base EXP ${number(c.exp)} / ${baseNeed(c.level)}"><i style="width:${expPct}%"></i></div><div class="character-location"><span>${mapName}</span><span class="status ${c.status === 'down' ? 'status-danger' : c.hp / st.hp <= 0.3 ? 'status-warning' : ''}">${c.status === 'camp' ? 'Resting' : c.status === 'down' ? 'Defeated' : c.status[0].toUpperCase() + c.status.slice(1)}</span></div>${buffIcons}</div></button><button type="button" class="card-sheet-trigger" data-open-sheet="${c.id}" aria-label="Open ${esc(c.name)} character sheet" title="Open character sheet"${c.hp <= 0 ? ' hidden' : ''}>Sheet</button><button type="button" class="hud-sp-warning" data-roster-restock="${c.id}" aria-label="Low SP on ${esc(c.name)}: open potion restock" title="Current SP ${Math.floor(c.sp)}/${st.sp} · ${carriedCount(c,'sp')} SP potions carried"${hudPreview&&lowFieldSp(c,st.sp)&&!soloActive?'':' hidden'}>SP ↓</button><div class="roster-recovery"${revive ? '' : ' hidden'}><button type="button" data-roster-revive="${c.id}" aria-label="Revive ${esc(c.name)} now" title="Revive at the map entrance"${revive?.manualSeconds ? ' disabled' : ''}>Revive now</button><small data-roster-revive-timer>${revive?.manualSeconds ? `MVP cooldown ${revive.manualSeconds}s · ` : ''}${countdown}</small></div></div>`;
   }).join('');
   // Keep the portrait, button and labels stable through HP/EXP updates.
   if (!pointer?.down) {
@@ -1503,6 +1516,7 @@ function renderUI() {
           if(desiredButton.hidden&&document.activeElement===button)existing?.focus({preventScroll:true});
           button.hidden = desiredButton.hidden;
           button.setAttribute('aria-label', desiredButton.getAttribute('aria-label'));
+          button.title = desiredButton.title;
         }
       }
     }
@@ -2571,9 +2585,11 @@ function gearWorkbenchComparison(c, before, selected) {
     const baseStats=[['atk','ATK'],['matk','MATK'],['def','DEF'],['mdef','MDEF'],['hp','HP'],['sp','SP'],['str','STR'],['agi','AGI'],['vit','VIT'],['int','INT'],['dex','DEX'],['luk','LUK']]
       .filter(([key])=>base[key]).map(([key,name])=>name+' '+base[key]).concat(base.slot==='footwear'&&base.walkSpeedPct?['Walk speed +'+base.walkSpeedPct+'%']:[]).join(' · ');
     const sockets=(copy.cards||[]).flatMap((id,i)=>id?[cardSocketLabel(id,copy.cardStars?.[i]||0)]:[]);
+    const enchant=gearWorkbenchEnchant(base,copy);
     return `<div><strong>${label}</strong><dl>
       <dt>Base stats</dt><dd>${esc(baseStats||'None listed')}${base.equipLevel?' · Requires Base Lv. '+base.equipLevel:''}</dd>
-      <dt>Random bonuses</dt><dd>${esc(gearAffixText(copy)||'None')}</dd>
+      ${enchant?`<dt>Enchantments</dt><dd>${esc(enchant.lines.join(' · '))}<br><small>${esc(gearAffixText(copy))}</small></dd>`:
+        `<dt>Random bonuses</dt><dd>${esc(gearAffixText(copy)||'None')}</dd>`}
       <dt>Refinement</dt><dd>${copy.refine?'+'+copy.refine:'None'}</dd>
       <dt>Cards</dt><dd>${esc(sockets.join(' · ')||(base.slots?'None slotted':'No slots'))}</dd>
     </dl></div>`;
@@ -2608,13 +2624,15 @@ function gearWorkbenchMarkup(c,before,view) {
       <button type="button" class="gear-bag-tab" data-gear-bag-mode="slot" aria-pressed="${gearBagMode==='slot'}">${esc(label)}</button>
       <button type="button" class="gear-bag-tab" data-gear-bag-mode="all" aria-pressed="${gearBagMode==='all'}">All gear</button>
     </div><button type="button" class="text-button" data-workspace-detail="equipment">Relic &amp; Full Sheet ↗</button></div>
+    <div class="gear-workbench-sticky">
     <div class="gear-workbench-searchbar">
       <label>Search gear<input type="search" maxlength="90" id="workspace-gear-query" value="${esc(workspaceGearFilters.query)}" placeholder="Name, roll or card"></label>
       <label>Item type<select id="workspace-gear-type"><option value="">Any type</option>${view.kinds.map(k=>`<option value="${esc(k)}" ${k===view.kind?'selected':''}>${esc(k)}</option>`).join('')}</select></label>
     </div>
     <small class="gear-workbench-muted" role="status">${view.count} matching · ${view.blockedCount} not wearable</small>
-    <small class="gear-workbench-muted">Best fit for ${esc(role)} first. Compatible weapons, useful stats and refinement rank higher. Expand an item to compare its copies.</small>
     ${gearWorkbenchComparison(c,before,selection)}
+    </div>
+    <small class="gear-workbench-muted">Best fit for ${esc(role)} first. Compatible weapons, useful stats and refinement rank higher. Expand an item to compare its copies.</small>
     <div class="gear-workbench-groups">${rendered||'<p class="gear-empty-bag">No wearable matches for these filters.</p>'}</div>
     ${gearWorkbenchPager('groupPage','Item groups',view.groupPage,view.groupCount,GEAR_GROUPS_PER_PAGE)}
     ${view.blockedCount?`<section class="gear-workbench-blocked" aria-label="Gear this character cannot wear">
@@ -2719,6 +2737,25 @@ function workspaceGear(c) {
     ${setDrawer}
   </div>`;
 }
+function openCurrentJobSkillReset(c) {
+  const quote=currentJobSkillResetQuote(c);
+  if(!quote)return;
+  showModal('Reset current-job skills', `<section class="auto-gear-review" aria-label="Skill reset preview">
+    <p>${esc(c.name)} gets <strong>${quote.refunded} skill points back</strong>. Earlier job ranks, equipment and levels stay. Shortcuts and automation slots for reset skills will be cleared, and automatic training will turn off so it cannot immediately spend the refund.</p>
+    <ul>${quote.rows.map(({id,rank})=>`<li>${esc(SKILLS[id].name)} · Lv. ${rank} → 0</li>`).join('')}</ul>
+    ${modalError}<footer class="modal-footer"><button type="button" data-skill-reset-cancel>Cancel</button>
+    <button type="button" class="primary" data-skill-reset-confirm>Confirm skill reset</button></footer>
+    </section>`,'CHARACTER · SKILLS');
+  modal.dataset.page='skill-reset';
+  modal.querySelector('[data-skill-reset-cancel]').onclick=()=>closeModal();
+  modal.querySelector('[data-skill-reset-cancel]').focus({preventScroll:true});
+  modal.querySelector('[data-skill-reset-confirm]').onclick=()=>{
+    if(issue({type:'current-job-skill-reset',ids:[c.id],expected:quote.key},{quiet:true,close:true})){
+      selectedComboSlot=null;selectedBuffSlot=null;renderWorkspace();
+      toast(`${quote.refunded} skill points refunded.`);
+    }
+  };
+}
 function workspaceSkills(c) {
   const st = stats(c), canEdit = canEditFieldLoadout(c);
   const active = SKILLS[activeSkillId(c)];
@@ -2739,6 +2776,7 @@ function workspaceSkills(c) {
     <div class="workspace-skill-launchers" role="group" aria-label="Skill views">
       <button type="button" data-workspace-detail="manual-hotbar">Edit shortcuts</button>
       <button type="button" data-workspace-detail="skills">Full skill sheet</button>
+      ${Object.keys(c.skills??{}).some(id=>SKILLS[id]?.job===c.job)?`<button type="button" data-review-skill-reset ${currentJobSkillResetQuote(c)?'':'disabled title="Return to camp. Earlier job ranks must be preserved."'}>Reset current-job skills</button>`:''}
     </div>
     ${autoSkillControls(c)}
     ${comboPlanner(c, { targetSlot: selectedComboSlot, targetBuffSlot: selectedBuffSlot })}
@@ -2784,6 +2822,26 @@ function openStatAllocationReview(c) {
   modal.dataset.page = 'stat-review';
   statReview = review;
   modal.querySelector('[data-modal-action="stat-review-cancel"]')?.focus({preventScroll:true});
+}
+function openStatResetReview(c){
+  const quote=statResetQuote(c);
+  if(!quote)return;
+  showModal('Reset trained stats', `<section class="auto-gear-review" aria-label="Stat reset preview">
+    <p>${esc(c.name)} gets <strong>${quote.refund} status points back</strong>. Base stats return to 1. Gear, skills and level stay the same.</p>
+    <ul>${quote.rows.map(row=>`<li>${esc(ATTRIBUTES[row.id].short)}: ${row.raised+1} → 1</li>`).join('')}</ul>
+    ${modalError}<footer class="modal-footer"><button type="button" data-stat-reset-cancel>Cancel</button>
+    <button type="button" class="primary" data-stat-reset-confirm>Confirm stat reset</button></footer>
+    </section>`,'CHARACTER · STATS');
+  modal.dataset.page='stat-reset';
+  modal.querySelector('[data-stat-reset-cancel]').onclick=()=>closeModal();
+  modal.querySelector('[data-stat-reset-cancel]').focus({preventScroll:true});
+  modal.querySelector('[data-stat-reset-confirm]').onclick=()=>{
+    if(issue({type:'stat-reset',ids:[c.id],expected:quote.key},{quiet:true,close:true})){
+      statDraft={};
+      renderWorkspace();
+      toast(`${quote.refund} status points refunded.`);
+    }
+  };
 }
 function workspaceStats(c) {
   const attributeCap = attributeCapForLevel(c.level), baseCap = baseStatCapForLevel(c.level);
@@ -2838,18 +2896,10 @@ function workspaceStats(c) {
       <button data-workspace-apply-stats class="primary" ${canTrain && Object.keys(statDraft).length ? '' : 'disabled'}>Apply stat points</button>
       <button data-workspace-auto-allocate ${canTrain && remaining > 0 ? '' : 'disabled'} title="Review planned status points following ${esc(selectedBuild(c.job, c.buildId)?.name || 'the selected')} build">Auto-allocate · ${esc(selectedBuild(c.job, c.buildId)?.name || 'Build')}</button>
       ${Object.keys(statDraft).length ? '<button type="button" data-workspace-reset-stats>Reset draft</button>' : ''}
+      ${Object.values(c.attributes??{}).some(value=>value>0)?`<button type="button" data-review-stat-reset ${statResetQuote(c)?'':'disabled title="Return to camp to reset trained stats"'}>Reset trained stats</button>`:''}
     </div>
   </div>`;
 }
-// Job ids from Novice down to the job itself, e.g. ['novice', 'thief', 'assassin'].
-function jobTrail(job) {
-  const path = [];
-  for (let id = job; id && JOBS[id]; id = JOBS[id].parent) path.unshift(id);
-  return ['novice', ...path.filter(id => id !== 'novice')];
-}
-// Focused Class Advancement & Lineage Panel.
-// Novices get clean Classic + Special calling cards with live outfit previews and a focused branch preview;
-// promoted classes see only their own first-job family lineage instead of all 40+ classes at once.
 function branchPreviewChain(jobId) {
   const kids = jobChoices(jobId);
   if (!kids.length) return 'Standalone mastery path';
@@ -2875,13 +2925,6 @@ function workspaceJobs(c) {
   const meetsLevels = c.jobLevel >= gate.jobLevel && c.level >= gate.baseLevel;
   const eligible = c.status !== 'down' && !busy && meetsLevels;
   const trainingHint = choices.length && eligible ? promotionTrainingHint(c) : '';
-  const trailArr = jobTrail(c.job);
-  const trail = new Set(trailArr);
-  const nextIds = new Set(choices.map(([id]) => id));
-  const futureIds = new Set();
-  const collect = id => jobChoices(id).forEach(([child]) => { futureIds.add(child); collect(child); });
-  collect(c.job);
-
   const jobPct = choices.length ? Math.min(100, Math.round((c.jobLevel / Math.max(1, gate.jobLevel)) * 100)) : 100;
   const statusBadge = !choices.length
     ? '<span class="job-gate-pill is-max">Final Advancement</span>'
@@ -2942,32 +2985,18 @@ function workspaceJobs(c) {
     </div>`;
   }
 
-  // Promoted adventurer: render only their own First-Job family branch instead of all 11 families.
-  const familyRoot = trailArr[1] || c.job;
-  const node = id => {
-    const kids = (id === 'novice' ? [[familyRoot, JOBS[familyRoot]]] : jobChoices(id)).map(([kid]) => node(kid)).join('');
-    const isCurrent = id === c.job, isPrevious = trail.has(id) && !isCurrent;
-    const isNext = nextIds.has(id), isFuture = futureIds.has(id) && !isNext;
-    const state = isCurrent ? 'is-current' : isPrevious ? 'is-previous' : isNext ? 'is-next' : isFuture ? 'is-future' : 'is-other';
-    const tag = isCurrent ? 'Current' : isPrevious ? 'Previous' : isNext ? 'Next' : isFuture ? 'Future' : 'Branch';
-    const label = `<img class="job-node-sprite" src="${sprites.portrait({ ...c, job: id })}" alt="" width="26" height="26"><span class="job-node-text"><strong>${esc(JOBS[id].name)}</strong><small>${tag}</small></span>`;
-    const body = isNext
-      ? `<button type="button" class="job-node-button ${pendingJob === id ? 'is-selected' : ''}" data-workspace-job="${id}" aria-pressed="${pendingJob === id}">${label}</button>`
-      : `<div class="job-node-card">${label}</div>`;
-    const futureTier = JOBS[id]?.tier === 'third'
-      ? '<ul><li class="job-node is-coming-soon"><div class="job-node-card"><span class="job-node-text"><strong>Fourth Job</strong><small>Coming soon in a future patch</small></span></div></li></ul>'
-      : '';
-    return `<li class="job-node ${state}">${body}${kids ? `<ul>${kids}</ul>` : futureTier}</li>`;
-  };
-  const tree = `<ul class="job-tree is-focused">${node('novice')}</ul>`;
-  const chosenNext = pendingJob && JOBS[pendingJob] ? JOBS[pendingJob] : null;
+  // The banner already shows the path taken. The tree only needs this
+  // adventurer's current class and choices they can actually make next.
+  const label = (id,tag) => `<img class="job-node-sprite" src="${sprites.portrait({ ...c, job: id })}" alt="" width="26" height="26"><span class="job-node-text"><strong>${esc(JOBS[id].name)}</strong><small>${tag}</small></span>`;
+  const next = choices.map(([id]) => `<li class="job-node is-next"><button type="button" class="job-node-button ${pendingJob === id ? 'is-selected' : ''}" data-workspace-job="${id}" aria-pressed="${pendingJob === id}">${label(id,'Next')}</button></li>`).join('');
+  const tree = `<ul class="job-tree is-focused"><li class="job-node is-current"><div class="job-node-card">${label(c.job,'Current')}</div>${next ? `<ul>${next}</ul>` : ''}</li></ul>`;
+  const chosenNext = choices.find(([id])=>id===pendingJob)?.[1];
   return `<div class="workspace-section workspace-jobs-panel">
     ${banner}
-    <div class="job-legend tiny"><span class="job-legend-chip is-previous">Walked</span><span class="job-legend-chip is-current">Current</span><span class="job-legend-chip is-next">Next Promotion</span><span class="job-legend-chip is-future">Future Tier</span></div>
     ${tree}
     ${choices.length ? `<div class="job-inspect-box ${chosenNext ? 'has-choice' : ''}">
       <p>${chosenNext ? `<strong>${esc(chosenNext.name)}</strong> — ${esc(chosenNext.description || '')}` : 'Select a Next Promotion card above to preview its specialization.'}</p>
-      <button type="button" class="primary job-promote-btn" data-workspace-promote ${pendingJob && eligible ? '' : 'disabled'}>${chosenNext ? `Confirm job change · ${esc(chosenNext.name)}` : 'Confirm job change'}</button>
+      <button type="button" class="primary job-promote-btn" data-workspace-promote ${chosenNext && eligible ? '' : 'disabled'}>${chosenNext ? `Confirm job change · ${esc(chosenNext.name)}` : 'Confirm job change'}</button>
     </div>` : ''}
   </div>`;
 }
@@ -3136,6 +3165,13 @@ function showPotionRestock(c,item='blue_potion',target=null,message='') {
   }
   const issueError=msg=>{if(host===modal)error(msg);else host.querySelector('[data-restock-error]').textContent=msg;};
   const form=host.querySelector('#potion-restock-form');
+  if(POTION_IDS.includes(item)){
+    const multi=document.createElement('button');
+    multi.type='button';multi.textContent='Restock HP & SP together';
+    multi.addEventListener('click',()=>showRestockBasket(c,null,'',item));
+    const actions=form.querySelector('.restock-footer,.orders-supply-actions');
+    actions?.prepend(multi);
+  }
   if(restockReturn)form.elements.target.focus({preventScroll:true});
   form.querySelector('[data-resume-restock-hunt]')?.addEventListener('click',()=>{
     if(issue({type:'restock-resume',ids:[c.id]},{quiet:true,close:!restockReturn})){if(restockReturn){restockReturn.updated=true;closeRestockPopup();}toast('Hunt resumed.');}
@@ -3178,16 +3214,99 @@ function showPotionRestock(c,item='blue_potion',target=null,message='') {
     else $('modal-body').innerHTML=waiting+modalError;
   });
 }
+function showRestockBasket(c, prior=null, message='', openingItem=null, waiting=false){
+  if(!waiting && restockBlockReason(c)){toast(restockBlockReason(c));return;}
+  const limit=id=>expandedTravelPacks?supplyCarryLimit(id):CARRY_LIMIT;
+  const defaults=['hp','sp'].map(type=>{
+    const item=openingItem&&SUPPLY_CATALOG[openingItem]?.effect===type?openingItem:fieldRestockChoice(c,type);
+    return {item,target:limit(item)};
+  });
+  const rows=prior??defaults, title='Restock HP & SP together';
+  const markup=`<form id="potion-restock-form" class="${restockReturn?'restock-sheet':'orders-supply-panel'}"><p class="tiny muted">Choose what ${esc(c.name)} should carry after one restock.</p>
+    ${rows.map(({item,target},i)=>`<div class="orders-supply-thresholds"><label>${i?'SP':'HP'} potion <select name="potion${i}" ${waiting?'disabled':''}>${POTION_IDS.filter(id=>SUPPLY_CATALOG[id].effect===(i?'sp':'hp')).map(id=>`<option value="${id}" ${id===item?'selected':''}>${esc(SUPPLY_CATALOG[id].name)}</option>`).join('')}</select></label>
+      <label>Carry target <input name="target${i}" type="number" min="1" max="${limit(item)}" value="${target}" required ${waiting?'disabled':''}></label></div>`).join('')}
+    <div data-restock-summary aria-live="polite"></div>
+    ${message?`<p role="status">${esc(message)}</p>`:''}<p data-restock-error role="alert"></p>
+    <div class="${restockReturn?'restock-footer':'orders-supply-actions'}"><button type="button" data-modal-action="orders-supply-close">${waiting?'Cancel purchase':'Close'}</button>
+    ${!waiting&&restockHuntDestination(c)?'<button type="button" data-resume-restock-hunt>Resume this hunt</button>':''}
+    <button type="submit" class="primary" ${waiting?'disabled':''}>${waiting?'Returning to camp…':c.mapId?'Return & restock both':'Restock both'}</button></div></form>`;
+  let host=modal;
+  if(restockReturn)host=renderRestockPopup(title,markup,rows[0].item);
+  else {showModal(title,markup,c.name+' · SUPPLIES');modal.dataset.page='potion-restock';}
+  const form=host.querySelector('#potion-restock-form'), alert=form.querySelector('[data-restock-error]');
+  const read=()=>rows.map((_,i)=>({item:form.elements['potion'+i].value,target:Number(form.elements['target'+i].value)}));
+  const compute=(unit,requested)=>restockBatchQuote(state.inventory,unit,requested,expandedCarry(),expandedTravelPacks);
+  let quote;
+  const refresh=()=>{
+    const lines=read();
+    for(let i=0;i<lines.length;i++)form.elements['target'+i].max=limit(lines[i].item);
+    quote=compute(c,lines);
+    form.querySelector('[data-restock-summary]').innerHTML=quote?
+      quote.lines.map(q=>`<p>${esc(SUPPLY_CATALOG[q.item].name)}: ${q.held} carried → ${q.final} after restock. Pack ${q.fromStock} from stock, buy ${q.buy}.${q.limited?' (Carry limit)':''}</p>`).join('')+
+      `<p><strong>Total: ${number(quote.cost)} Zeny</strong>${quote.affordable?'':' · Not enough Zeny'}</p>`:'<p>Enter a valid carry target for both potions.</p>';
+    form.querySelector('[type="submit"]').disabled=waiting||!quote?.affordable||!quote.changed;
+    alert.textContent='';
+  };
+  refresh();
+  if(waiting)return;
+  form.addEventListener('input',refresh);
+  form.querySelector('[data-resume-restock-hunt]')?.addEventListener('click',()=>{
+    if(issue({type:'restock-resume',ids:[c.id]},{quiet:true,close:!restockReturn})){
+      if(restockReturn){restockReturn.updated=true;closeRestockPopup();}
+      toast('Hunt resumed.');
+    }
+  });
+  form.addEventListener('submit',event=>{
+    event.preventDefault();
+    const current=state.characters.find(unit=>unit.id===c.id),blocked=restockBlockReason(current),lines=read();
+    if(blocked){alert.textContent=blocked;return;}
+    const fresh=compute(current,lines);
+    if(!fresh||!form.reportValidity())return;
+    if(fresh.key!==quote?.key||!fresh.affordable){showRestockBasket(current,lines,'Supplies changed. Review the updated quote.');return;}
+    if(!fresh.changed||restockCloudBlocked(current,fresh)){alert.textContent=fresh.changed?restockCloudMessage:'There is nothing to add.';return;}
+    if(!current.mapId){
+      if(issue({type:'supply-restock',ids:[current.id],lines,expected:fresh.key},{quiet:true})){
+        if(restockReturn)restockReturn.updated=true;
+        showRestockBasket(current,lines,'Restocked.');
+      }
+      return;
+    }
+    if(current.cast?.kind==='retreat'){alert.textContent='Already returning to camp.';return;}
+    if(!issue({type:'restock-return',ids:[current.id],mapId:current.mapId},{quiet:true})||current.cast?.kind!=='retreat')return;
+    if(restockReturn)restockReturn.updated=true;
+    showRestockBasket(current,lines,'No Zeny is spent until you reach camp.',null,true);
+    pendingRestock={id:current.id,lines,expected:fresh.key,cast:current.cast};
+  });
+}
 function syncPotionRestock(){
   if(!pendingRestock || !modal.open || (modal.dataset.page!=='potion-restock'&&!restockPopup?.open))return;
   const p=pendingRestock,c=state.characters.find(unit=>unit.id===p.id);
   if(!c||c.hp<=0||c.status==='down'){
     pendingRestock=null;
-    if(restockPopup?.open){restockPopup.querySelector('[data-restock-error]').textContent='Restock cancelled. No Zeny spent.';}
-    else error('Restock cancelled. No Zeny spent.');return;
+    const message='Restock cancelled. No Zeny spent.';
+    const content='<p role="alert">'+message+'</p><div class="restock-footer"><button type="button" data-modal-action="orders-supply-close">Close</button></div>';
+    if(restockPopup?.open){
+      renderRestockPopup('Restock cancelled',content,p.item??p.lines[0].item);
+      restockPopup.querySelector('button')?.focus({preventScroll:true});
+    }else{
+      showModal('Restock cancelled',content,c?c.name+' · SUPPLIES':'SUPPLIES');
+      modal.querySelector('[data-modal-action="orders-supply-close"]')?.focus({preventScroll:true});
+    }
+    return;
   }
   if(c.mapId&&c.cast===p.cast)return;
   pendingRestock=null;
+  if(p.lines){
+    const again=message=>showRestockBasket(c,p.lines,message);
+    if(c.mapId||!completedRetreat(p.cast)){again('Return interrupted. No Zeny spent.');return;}
+    if(document.hidden||settling||resumeJob||resumeRetry||!writable||releaseSaving){again('Back at camp. Review the quote to finish restocking.');return;}
+    const quote=restockBatchQuote(state.inventory,c,p.lines,expandedCarry(),expandedTravelPacks);
+    if(!quote||quote.key!==p.expected||!quote.affordable){again('Nothing was charged. Review the updated quote.');return;}
+    if(restockCloudBlocked(c,quote)){again(restockCloudMessage);return;}
+    const ok=issue({type:'supply-restock',ids:[c.id],lines:p.lines,expected:p.expected},{quiet:true});
+    again(ok?'Restocked.':'Nothing was charged. Review the updated quote.');
+    return;
+  }
   if(c.mapId || !completedRetreat(p.cast)){
     showPotionRestock(c,p.item,p.target,'Return interrupted. No Zeny spent.');return;
   }
@@ -4668,22 +4787,39 @@ function offlineReport(report) {
   showModal('Welcome back, leader.', `<p>Your adventurers kept their assignments while you were away.${report.equipmentSkipped?` Skipped ${number(report.equipmentSkipped)} equipment drop${report.equipmentSkipped===1?'':'s'} because storage was full.`:''}${report.capped ? ' The four-hour limit was applied.' : ''} Boss expeditions require active play and returned to camp.</p><div class="report-stats"><div class="report-stat"><strong>${duration(report.seconds)}</strong><span>FARMING TIME</span></div><div class="report-stat"><strong>${number(report.kills)}</strong><span>ENEMIES DEFEATED</span></div><div class="report-stat"><strong>${number(report.zeny)}</strong><span>ZENY EARNED</span></div></div>${report.enchantKills&&fieldEnchantDust?`<p>${number(report.enchantKills)} defeats were added to your field Dust claim at the Forge.</p>`:''}${report.loot.length ? `<h3>Loot brought back</h3>${report.loot.map(drop => `<div class="inventory-row">${esc(drop.name)}<span>×${number(drop.count)}</span></div>`).join('')}` : ''}${report.characters.map(c => `<div class="inventory-row"><div>${esc(c.name)}<p>${c.levels ? `+${c.levels} Base levels · ` : ''}${c.jobLevels ? `+${c.jobLevels} Job levels · ` : ''}${Math.max(0,c.potions)} HP · ${Math.max(0,c.spPotions||0)} SP potions used</p></div><span>${c.status === 'down' ? 'Needs recovery' : c.status === 'camp' ? 'At camp' : 'On assignment'}</span></div>`).join('')}<div class="modal-footer"><button class="primary" id="continue-adventure">Continue adventure <span>↗</span></button></div>`, 'EXPEDITION REPORT');
   $('continue-adventure').onclick = closeModal;
 }
-// Keep a slow but working offline simulation eligible; bound only an active
-// return whose worker never answers (e.g. discarded while the tab was hidden).
-const ACTIVE_RETURN_TIMEOUT_MS = 120_000;
-const ACTIVE_RETURN_VEIL_DELAY_MS = 250;
-async function settle(elapsed, { activeTab = false } = {}) {
+// Only stop a silent worker. Reset the timer when replay progress advances so
+// slow offline farming can finish without discarding the last checkpoint.
+const ACTIVE_RETURN_STALL_MS = 120_000;
+const LOGIN_CATCHUP_STALL_MS = 180_000;
+const ACTIVE_RETURN_VEIL_DELAY_MS = 850;
+async function settle(elapsed, { activeTab = false, onProgress } = {}) {
   if (elapsed < 2) return null;
   settling = true;
   let worker, responseDeadline;
   try {
     worker = new Worker('/src/offline-worker.js', { type: 'module' });
     const result = await new Promise((resolve, reject) => {
-      const unavailable = () => reject(new Error('Expedition catch-up could not be calculated.'));
-      worker.onmessage = ({ data }) => data.error ? unavailable() : resolve(data);
+      const unavailable = () => reject(new Error(activeTab ? 'Expedition catch-up could not be calculated.' :
+        'Could not catch up on farming. Your last saved checkpoint is unchanged.'));
+      const refreshDeadline = () => {
+        clearTimeout(responseDeadline);
+        responseDeadline = setTimeout(unavailable, activeTab ? ACTIVE_RETURN_STALL_MS : LOGIN_CATCHUP_STALL_MS);
+      };
+      let seenProgress = 0;
+      worker.onmessage = ({ data }) => {
+        if (Number.isFinite(data.progress)) {
+          if (data.progress > seenProgress && data.progress <= 1) {
+            seenProgress = data.progress;
+            refreshDeadline();
+            onProgress?.(seenProgress);
+          }
+          return;
+        }
+        if (data.error) unavailable(); else resolve(data);
+      };
       worker.onerror = unavailable;
       worker.onmessageerror = unavailable;
-      if (activeTab) responseDeadline = setTimeout(unavailable, ACTIVE_RETURN_TIMEOUT_MS);
+      refreshDeadline();
       worker.postMessage({ state, elapsed, fieldEnchantDust:tracksFieldEnchantDust(), forgeGearCatalog:unlocksForgeGear(), plainEnchantDrops, expandedSkillTraining:expandedSkillTraining(), mode: activeTab ? 'active-tab' : 'offline' });
     });
     state = result.state;
@@ -4713,16 +4849,20 @@ function offerResumeRetry() {
   };
   retry.focus();
 }
-function showBackgroundProgress() {
+function showBackgroundProgress(progress=0) {
   if (document.hidden) return;
   const previous = $('background-progress');
-  if (previous && !previous.dataset.revealing) return;
+  const text = progress > 0 ? `Catching up on farming… ${Math.floor(progress*100)}%` : 'Catching up on farming…';
+  if (previous && !previous.dataset.revealing) {
+    if (progress > 0) previous.querySelector('[role="status"]').textContent=text;
+    return;
+  }
   previous?.remove();
   const status = document.createElement('div');
   status.id = 'background-progress'; status.className = 'background-resume';
   const label = document.createElement('span');
   label.setAttribute('role','status');
-  label.textContent = 'Catching up on farming…';
+  label.textContent = text;
   status.append(label);
   $('battlefield').parentElement.append(status);
 }
@@ -4755,12 +4895,18 @@ async function resumeHiddenProgress() {
       }
       const seconds = Math.min(elapsed,hiddenBudget);
       const hasBossExpedition = state.characters.some(c => MAPS[c.mapId]?.boss);
-      $('save-status').textContent = 'Catching up on farming…';
       // Do not flash a full cover for normal quick returns. If a second
       // visibility event arrives mid-settlement it may still reveal the veil.
       clearTimeout(veilTimer);
-      veilTimer = setTimeout(showBackgroundProgress, ACTIVE_RETURN_VEIL_DELAY_MS);
-      const result = await settle(seconds, { activeTab:true });
+      let progress = 0;
+      veilTimer = setTimeout(() => {
+        if (!document.hidden) $('save-status').textContent = 'Catching up on farming…';
+        showBackgroundProgress(progress);
+      }, ACTIVE_RETURN_VEIL_DELAY_MS);
+      const result = await settle(seconds, { activeTab:true, onProgress:value=>{
+        progress=value;
+        if ($('background-progress')) showBackgroundProgress(value);
+      } });
       clearTimeout(veilTimer);
       resumeScenePending = true;
       if (hasBossExpedition) hiddenNotices.add('Boss expeditions returned to camp while the tab was hidden.');
@@ -4826,6 +4972,16 @@ document.addEventListener('click', event => {
       selectedComboSlot = null;
     }
     if (modal.open && modal.dataset.page === 'skills') characterSkills(c); else renderWorkspace();
+    return;
+  }
+  if(event.target.closest('[data-review-skill-reset]')){
+    const c=selectedCharacters()[0];
+    if(c)openCurrentJobSkillReset(c);
+    return;
+  }
+  if(event.target.closest('[data-review-stat-reset]')){
+    const c=selectedCharacters()[0];
+    if(c)openStatResetReview(c);
     return;
   }
   const slotAssignEl = event.target.closest('[data-assign-combo-slot], [data-assign-buff-slot]');
@@ -6114,7 +6270,7 @@ function autoBattleDialog() {
       <label><input type="checkbox" id="auto-whole-map" ${settings.wholeMap ? 'checked' : ''}> Cover the whole map</label>
       <small>Range follows the adventurer. Marked hunting areas and support orders still have their own boundaries.</small></div>
     <button type="button" id="auto-standing" data-auto-standing aria-label="Stand still" aria-describedby="auto-standing-detail" aria-pressed="${Boolean(settings.standing)}">
-      <span>Stand still<span id="auto-standing-detail">Attack in weapon range without moving</span></span>
+      <span>Stand still<span id="auto-standing-detail">Attack or cast in range without chasing</span></span>
       <span class="auto-standing-state" aria-hidden="true"></span>
     </button>
     <p id="auto-movement-note" hidden></p>
@@ -6175,7 +6331,8 @@ document.addEventListener('visibilitychange', () => {
   else if (resumeJob) showBackgroundProgress();
   else void resumeHiddenProgress();
 });
-window.addEventListener('pagehide', persist);
+// Reloading a failed sign-in must not stamp a partially replayed save as current.
+window.addEventListener('pagehide', () => { if(ready)persist(); });
 
 function frame(now) {
   requestAnimationFrame(frame);
@@ -6668,12 +6825,20 @@ async function enterGame(session, {newRegistration=false} = {}) {
     syncAmbientMap(renderer.mapId);
     // Catch-up and scenery are independent: report whichever finishes first.
     // Stop updating the slip after either job fails and recovery takes over.
-    let loadingField = true;
-    const fieldProgress = phase => { if (loadingField) renderLoginLoading(loading, {percent:75, phase}); };
+    let loadingField = true, sceneryReady = false, catchup = 0;
+    const fieldProgress = () => {
+      if (!loadingField) return;
+      const percent = 50 + (sceneryReady ? 15 : 0) + Math.floor(catchup * 30);
+      const phase = catchup >= 1 ? 'Loading map scenery…' : loaded.elapsed >= 2
+        ? (catchup > 0 ? `Catching up on farming… ${Math.floor(catchup*100)}% replayed` : 'Catching up on your adventure…')
+        : 'Opening the expedition camp…';
+      renderLoginLoading(loading, {percent, phase});
+    };
     try {
       await Promise.all([
-        settle(loaded.elapsed).then(() => fieldProgress('Loading map scenery…')),
-        renderer.fieldArt.select(renderer.mapId).then(() => fieldProgress('Finishing your expedition catch-up…')),
+        settle(loaded.elapsed, {onProgress: fraction => { catchup = fraction; fieldProgress(); }})
+          .then(() => { catchup = 1; fieldProgress(); }),
+        renderer.fieldArt.select(renderer.mapId).then(() => { sceneryReady = true; fieldProgress(); }),
       ]);
     } finally { loadingField = false; }
     if (session.mode === 'test' && session.previewMap) {

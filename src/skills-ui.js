@@ -386,11 +386,11 @@ export function comboPlanner(c, { autoId = 'workspace-auto', targetSlot = null, 
     }).join('')}</div>` : `<p class="tiny muted">Train a buff skill first${teachableBuffNames.length ? ` (${esc(teachableBuffNames.join(', '))})` : ''}.</p>`}
   </div>` : '';
 
-  return `<section class="combo-planner">
+  return `<section class="combo-planner rotation-workbench">
     <div class="combo-planner-head">
       <div>
-        <strong>Auto-Cast Combo Priority (1 → ${ACTIVE_SLOTS})</strong>
-        <p class="tiny muted">Click any slot #1–#${ACTIVE_SLOTS} to assign or swap skills. AI fires the first ready skill in priority order.${learnedRank(c, 'resurrection') > 0 ? ' Learned Resurrection takes priority even without a combo slot while Auto-Cast is on.' : ''}</p>
+        <strong>Auto-Cast Combo Priority</strong>
+        <p class="tiny muted">Choose skills in the order you want them used. The first ready skill casts.${learnedRank(c, 'resurrection') > 0 ? ' Learned Resurrection takes priority even without a combo slot while Auto-Cast is on.' : ''}</p>
       </div>
       <div class="combo-planner-controls">
         <label class="combo-auto-toggle ${autoOn ? 'is-on' : ''}">
@@ -434,11 +434,11 @@ export function comboPlanner(c, { autoId = 'workspace-auto', targetSlot = null, 
     ${slotPickerMarkup}
     ${bench.length && slots.length < ACTIVE_SLOTS && activeSlotSel === null ? `<div class="combo-bench"><span class="tiny muted">Tap to add:</span>${bench.map(id => `<button type="button" class="combo-bench-chip" data-workspace-cast="${esc(id)}" ${canEdit ? '' : 'disabled'}>${skillIcon(id)}<span>+ ${esc(SKILLS[id].name)}</span></button>`).join('')}</div>` : ''}
   </section>
-  <section class="combo-planner buff-planner">
+  <section class="combo-planner buff-planner rotation-workbench">
     <div class="combo-planner-head">
       <div>
-        <strong>Auto-Buff Upkeep (B1 → B${BUFF_SLOTS})</strong>
-        <p class="tiny muted">Automatically maintains party &amp; self buffs or summons when off cooldown without interrupting attacks.</p>
+        <strong>Auto-Buff Upkeep</strong>
+        <p class="tiny muted">Refreshes selected buffs and summons. Learned passives stay active without a slot.</p>
       </div>
       <div class="combo-planner-controls">
         <label class="combo-auto-toggle ${buffAutoOn ? 'is-on' : ''}">

@@ -260,7 +260,7 @@ test('the Skills workspace renders for every class and build', async () => {
   const s = createGame();
   const c = s.characters[0];
   for (const id of Object.keys(JOBS)) {
-    Object.assign(c, { job: id, jobLevel: Math.min(70, JOBS[id].maxJobLevel || 50), skills: {}, activeSkills: [], activeSkill: null });
+    Object.assign(c, { job: id, jobLevel: Math.min(70, JOBS[id].jobLevelCap || 50), skills: {}, activeSkills: [], activeSkill: null });
     const tree = skillTree(c);
     assert.match(tree, /skill-tree/, `${id} renders a tree`);
     assert.match(tree, /data-skill="[a-z_]+"/, `${id} nodes are clickable`);
@@ -274,7 +274,14 @@ test('the Skills workspace renders for every class and build', async () => {
   const { skillFamily } = await import('../src/skills.js');
   for (const [family, builds] of Object.entries(SKILL_BUILDS)) {
     for (const build of builds) {
-      assert.ok(buildCards(family).includes(`data-build="${build.id}"`), `${build.id} card renders`);
+      // These older catalog entries intentionally resolve to one current
+      // promotion path instead of duplicating the build card.
+      const renderedId = {
+        'hw-area': 'wizard-storm',
+        'champ-combo': 'monk-combo',
+        'champ-asura': 'monk-asura',
+      }[build.id] ?? build.id;
+      assert.ok(buildCards(family).includes(`data-build="${renderedId}"`), `${build.id} card renders as ${renderedId}`);
       for (const id of build.skills) assert.ok(SKILLS_CATALOG[id], `${build.id} lists a real skill: ${id}`);
     }
   }
@@ -287,7 +294,7 @@ test('the Skills workspace renders for every class and build', async () => {
 
 test('GM tools reach every gated system without producing an invalid save', async () => {
   const { createGame, command, availablePoints, totalStatPoints, spentStatPoints } = await import('../src/sim.js');
-  const { validateState } = await import('../src/persistence.js');
+  const { encodeSave, decodeSave } = await import('../src/persistence.js');
   const GM = await import('../src/gm.js');
   const { JOBS, SKILLS, FX_IDS, jobIsSelectable } = await import('../src/data.js');
   const s = createGame(), c = s.characters[0];
@@ -354,8 +361,16 @@ test('GM tools reach every gated system without producing an invalid save', asyn
   for (const job of Object.keys(JOBS).filter(jobIsSelectable)) assert.match(GM.jobOptions(), new RegExp(`value="${job}"`));
   assert.equal((GM.jobOptions('sniper').match(/value="sniper" selected/g) || []).length, 1);
 
-  // Everything above still validates as a save.
-  validateState(s);
+  // Test the same checkpoint path used in-game. Runtime HP is in scaled
+  // combat units; only the encoded checkpoint is in persistence units.
+  const {state: restored} = decodeSave(encodeSave(s));
+  assert.deepEqual(restored.characters.map(({job,level,jobLevel,skills})=>({job,level,jobLevel,skills})),
+    s.characters.map(({job,level,jobLevel,skills})=>({job,level,jobLevel,skills})));
+  for (const [i, actor] of restored.characters.entries()) {
+    assert.ok(Math.abs(actor.hp-s.characters[i].hp)<1e-6);
+    assert.ok(Math.abs(actor.sp-s.characters[i].sp)<1e-6);
+  }
+  assert.equal(restored.inventory.zeny,s.inventory.zeny);
 });
 
 test('GM tools have no client-side opt-in flag', async () => {
@@ -369,6 +384,7 @@ test('GM tools have no client-side opt-in flag', async () => {
   // The panel itself is still fully renderable for a GM account.
   const s = createGame();
   const html = GM.gmPanel({ characters: s.characters, selectedId: s.characters[0].id, mapId: 'payon', mapName: 'Payon Forest', zeny: 1234, fxCount: 3 });
-  assert.match(html, /Testing playground/i);
+  assert.match(html, /Selected adventurer/i);
+  assert.match(html, /Whole roster/i);
   assert.match(GM.gmSummary(), /Max level/);
 });

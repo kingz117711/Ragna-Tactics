@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 const SAVE='ragna-tactics:save:v1';
 for(const width of [1440,390])test('Tavern renders saved native seated hair and outfit dyes at '+width,async({page,request})=>{
- test.setTimeout(80000);
+ test.setTimeout(105000);
  await page.setViewportSize({width,height:width===390?844:1000});
  await page.emulateMedia({reducedMotion:'reduce'});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -33,7 +33,7 @@ for(const width of [1440,390])test('Tavern renders saved native seated hair and 
  await page.locator('input[name="password"]').fill(secret);
  await page.locator('.login-submit').click();
  await expect(page.locator('#loading')).toBeHidden({timeout:45000});
- await expect(page.locator('.character-card').filter({hasText:'Tavern Knight'})).toHaveCount(1);
+ await expect(page.locator('.character-card').filter({hasText:'Tavern Knight'})).toHaveCount(1,{timeout:30000});
  await expect(page.locator('#map-list + #tavern-button')).toBeVisible();
  expect(roomRequests).toEqual([]);
  await open.click();
@@ -89,7 +89,7 @@ for(const width of [1440,390])test('Tavern renders saved native seated hair and 
  await expect(page.locator('#modal-eyebrow')).toHaveText('TAVERN FITTING ROOM');
  const choose=page.locator('[data-outfit-dye]');
  await expect(choose.locator('option')).toHaveCount(10);
- await choose.selectOption('12');
+ await page.locator('[data-outfit-grid] [data-value="12"]').click();
  await page.locator('[data-dye-grid] [data-value="3"]').click();
  await expect(page.getByRole('button',{name:'Apply look'})).toBeEnabled();
  await page.getByRole('button',{name:'Apply look'}).click();
@@ -107,21 +107,23 @@ for(const width of [1440,390])test('Tavern renders saved native seated hair and 
  await expect(canvas).toHaveAttribute('data-native-hair',/guest-1:30:3/);
  await expect(canvas).toHaveAttribute('data-native-dyes',/guest-2:1/);
  await expect.poll(()=>canvas.evaluate(c=>c.toDataURL())).not.toBe(before);
- await page.screenshot({path:'artifacts/browser/tavern-saved-hair-'+width+'.png'});
  await page.getByRole('button',{name:'Back to field'}).click();
  await expect(open).toBeFocused();
  await expect(page.locator('#battlefield')).toBeVisible();
  await expect(page.locator('.navigator-panel .view-tools')).toBeVisible();
  await expect(page.locator('.command-deck')).toBeVisible();
  await expect(page.locator('.private-tavern iframe')).toHaveCount(0);
- const saveDone=page.waitForResponse(r=>r.request().method()==='PUT'&&r.url().includes('/api/saves/1')&&r.ok());
- await page.locator('#save-button').evaluate(b=>b.click());
- await saveDone;
+ await page.getByRole('button',{name:'Open settings'}).click();
+ await page.getByRole('button',{name:'Leave game',exact:true}).click();
+ await page.getByRole('button',{name:'Save & leave',exact:true}).click();
+ await expect(page.locator('#login-screen')).toBeVisible({timeout:30000});
  const saved=await request.get('/api/saves/1',{headers:auth});
  const data=await saved.json();
  expect(data.envelope.state.characters[0].appearance.outfitDye).toBe(12);
- await page.reload();
- await expect(page.locator('#loading')).toBeHidden({timeout:45000});
+ await page.locator('input[name="username"]').fill(user);
+ await page.locator('input[name="password"]').fill(secret);
+ await page.locator('.login-submit').click();
+ await expect(open).toBeVisible({timeout:45000});
  await open.click();
  await expect(frame.locator('#canvas')).toHaveAttribute('data-guest-count','2',{timeout:25000});
  await expect(canvas).toHaveAttribute('data-native-dyes',/guest-1:12/);

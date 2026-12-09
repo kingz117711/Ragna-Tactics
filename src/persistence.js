@@ -468,7 +468,9 @@ export function validateState(s, migration = null) {
         }
       } else valid(enemy.mvpParticipants === undefined);
 
-      if (migrateBossBalance && MAPS[key].boss && MAPS[key].monster === enemy.kind && Object.hasOwn(oldBossMax, enemy.kind)) {
+      const migratedBossBalance = migrateBossBalance && MAPS[key].boss &&
+        MAPS[key].monster === enemy.kind && Object.hasOwn(oldBossMax, enemy.kind);
+      if (migratedBossBalance) {
         const oldMax = oldBossMax[enemy.kind];
         valid(finite(enemy.hp, -10000, Math.max(10000, oldMax)));
         if (enemy.hp > 0) enemy.hp = Math.min(hpForRevision(enemy), enemy.hp / oldMax * hpForRevision(enemy));
@@ -483,7 +485,9 @@ export function validateState(s, migration = null) {
         const max = migrateRegularCombat ? priorMonsterMaxHp(enemy) : hpForRevision(enemy);
         enemy.hp = Math.min(enemy.hp, max);
       }
-      if (migrateRegularCombat && enemy.hp > 0) {
+      // A legacy dedicated boss was already translated to this checkpoint's
+      // HP units above. An absent regular-combat marker must not scale it twice.
+      if (migrateRegularCombat && !migratedBossBalance && enemy.hp > 0) {
         const oldMax = priorMonsterMaxHp(enemy), max = hpForRevision(enemy);
         if (oldMax !== max) enemy.hp = Math.min(1, enemy.hp / oldMax) * max;
       }
@@ -835,6 +839,9 @@ function unpackAreaMob(row,mapId,revision,regularRevision,combatNumberRevision){
 }
 export function encodeSave(state, now = Date.now()) {
   return encodeSaveEnvelope(state,now,VERSION,areaMobDefaults,JOB_VITALITY_ENABLED ? c=>{
+    // Reject an invalid runtime job with the normal save error before the
+    // stat lookup; saveGame must not replace either recoverable checkpoint.
+    valid(own(JOBS,c?.job));
     const current=stats(c), legacy=stats(c,{legacyVitals:true}), scale=vitalityScale(c);
     const hp=c.status==='down'?0:Math.max(0,Math.min(1,c.hp/current.hp))*(legacy.hp/scale);
     const sp=Math.max(0,Math.min(1,c.sp/current.sp))*legacy.sp;

@@ -5,11 +5,12 @@ import { EXPANSION_MAP_IDS, MAPS } from '../src/data.js';
 import { onFloor, clearFloorLine, routeStep } from '../src/dungeon-navigation.js';
 import { createGame, command, advance, tick, stats, settleOffline } from '../src/sim.js';
 import { encodeSave, decodeSave } from '../src/persistence.js';
+import {buildLifecycleRoster,finishLifecycleBoss} from './fixtures/dedicated-boss-lifecycle.mjs';
 
 for (const id of EXPANSION_MAP_IDS) {
   if (MAPS[id].boss) {
     test(id+' supports party deployment, telegraphs, victory, offline retreat and a fresh challenge',()=>{
-      const s=createGame(22),ids=s.characters.map(c=>c.id);
+      const s=createGame(22),ids=buildLifecycleRoster(s,id);
       for(const hero of s.characters) {
         hero.level=150;hero.job='runeKnight';hero.attributes={str:70,vit:55};
         hero.hp=stats(hero).hp;hero.sp=stats(hero).sp;
@@ -23,10 +24,7 @@ for (const id of EXPANSION_MAP_IDS) {
       const offline=structuredClone(s);settleOffline(offline,120);
       assert.ok(offline.characters.every(c=>c.mapId===null));
       const zeny=s.inventory.zeny;
-      // This is a lifecycle test, not proof that two unbuilt heroes can defeat the playtest MVP.
-      s.maps[id].monsters[0].hp=1;
-      advance(s,110);
-      assert.ok(s.maps[id].bossDefeated);
+      finishLifecycleBoss(s,id);
       assert.ok(s.inventory.zeny>zeny);
       assert.ok(decodeSave(encodeSave(s)).state.maps[id].bossDefeated);
       assert.equal(command(s,{type:'retreat',ids}),null);
@@ -74,7 +72,17 @@ for (const id of EXPANSION_MAP_IDS) {
   test(id + ' farms without a camera while a second adventurer hunts South Prontera', () => {
     const state=createGame(88);
     for(const [i,hero] of state.characters.entries()){
-      hero.level=Math.max(55,MAPS[id].levels[1]); hero.job='knight'; hero.hp=stats(hero).hp;
+      hero.level=Math.max(55,MAPS[id].levels[1]); hero.job='knight';
+      if(!i&&id==='thor-volcano'){
+        // This is a save/settlement parity check, not a test of whether a
+        // gearless Knight survives a late-game map. Use level-appropriate kit.
+        hero.attributes={str:70,vit:70,dex:45,agi:25};
+        hero.gear=Object.fromEntries(Object.entries({weapon:'progression_sword_115',shield:'progression_115_shield',
+          armor:'progression_115_guard_armor',garment:'progression_115_guard_garment',footwear:'progression_115_guard_footwear'})
+          .map(([slot,itemId],n)=>[slot,{itemId,uid:'thor-knight-'+n,refine:5}]));
+        hero.potions=20;
+      }
+      hero.hp=stats(hero).hp;
       assert.equal(command(state,{type:'deploy',ids:[hero.id],mapId:i?'meadow':id}),null);
     }
     const offline=structuredClone(state);
@@ -83,7 +91,14 @@ for (const id of EXPANSION_MAP_IDS) {
     assert.deepEqual(offline.inventory,state.inventory);
     assert.deepEqual(offline.characters.map(c=>c.kills),state.characters.map(c=>c.kills));
     assert.ok(state.maps[id].monsters.every(enemy=>onFloor(id,enemy)));
-    assert.deepEqual(decodeSave(encodeSave(state)).state.maps[id],state.maps[id]);
+    const savedField=decodeSave(encodeSave(state)).state.maps[id];
+    // HP is stored as a fraction of the checkpoint maximum. Allow only
+    // floating-point roundoff there; every other persisted field stays exact.
+    for(const [i,enemy] of savedField.monsters.entries()){
+      const liveHp=state.maps[id].monsters[i]?.hp;
+      if(Number.isFinite(liveHp)&&Math.abs(enemy.hp-liveHp)<=Math.max(1,Math.abs(liveHp))*Number.EPSILON*8)enemy.hp=liveHp;
+    }
+    assert.deepEqual(savedField,state.maps[id]);
   });
 }
 test('v1 guilds gain populated dungeon fields without rerolling the existing guild', () => {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {command,createGame,stats,tick} from '../src/sim.js';
-import {JOBS,STEP} from '../src/data.js';
+import {command,createGame,manualSkillAim,stats,tick} from '../src/sim.js';
+import {GEAR_ITEMS,JOBS,MAPS,SKILLS,STEP} from '../src/data.js';
 import {clearFloorLine,onFloor,sameFloorRoom} from '../src/dungeon-navigation.js';
 
 function field(job='archer',mapId='meadow',seed=9042){
@@ -146,4 +146,131 @@ test('every playable job attacks before moving when the ready target is already 
   assert.ok(c.attackTimer>0,job+' should attempt the attack on the ready step');
   assert.equal(gap(c,at),0,job+' should not move before attacking');
  }
+});
+
+for (const [mode, closeDistance, expectSwitch] of [
+ ['farm', 2.55, true], ['farm', 12.4, false], ['focus', 2.55, false],
+]) test(`chase recheck: ${mode} with alternate at ${closeDistance} units`,()=>{
+ const {s,c,mobs}=field('thief'),[far,near]=mobs;
+ mobAt(far,{x:c.x+13.8,y:c.y});
+ mobAt(near,{x:c.x,y:c.y+closeDistance});
+ Object.assign(c,{order:mode,targetId:far.id});
+ c.tactics.targetPref='nearest';
+ tick(s,STEP);
+ assert.equal(c.targetId,(expectSwitch?near:far).id);
+ assert.equal(c.attackTimer,0);
+});
+
+for (const [name,spareSp,staying] of [['ready',true,true],['out of SP',false,false]]) {
+ test(`Ninja ranged opener uses skill reach before dagger reach when ${name}`,()=>{
+  const {s,c,st,mobs,mapId}=field('ninja'),[m]=mobs;
+  Object.assign(c,{skills:{ninja_fire:8,nj_mastery:1},activeSkill:'ninja_fire',activeSkills:['ninja_fire'],cooldown:0});
+  c.sp=spareSp?stats(c).sp:0;
+  c.tactics.autoSkill=true;
+  const origin={x:c.x,y:c.y};
+  assert.ok(st.range<6);
+  mobAt(m,{x:c.x+6,y:c.y});
+  s.maps[mapId].monsters=[m];
+  tick(s,STEP);
+  assert.equal(gap(c,origin)===0,staying);
+  assert.equal(Boolean(c.cast || s.effects.some(e=>e.castName?.label==='Crimson Fire Blossom')),staying);
+ });
+}
+
+for (const [job,id] of [['ninja','ninja_shuriken'],['kagerou','ninja_kunai'],['oboro','ninja_kunai']]) {
+ test(`${job} can throw ${id} before entering dagger range`,()=>{
+  const {s,c,st,mobs,mapId}=field(job),[m]=mobs;
+  Object.assign(c,{skills:{[id]:5},activeSkill:id,activeSkills:[id],cooldown:0,sp:stats(c).sp});
+  c.tactics.autoSkill=true;
+  const origin={x:c.x,y:c.y};
+  assert.ok(st.range<6);
+  mobAt(m,{x:c.x+6,y:c.y});s.maps[mapId].monsters=[m];
+  tick(s,STEP);
+  assert.equal(gap(c,origin),0);
+  assert.ok(c.cast || s.effects.some(e=>e.castName?.casterId===c.id));
+ });
+}
+
+test('all playable jobs take basic attacks from their own legal weapon reach',()=>{
+ const failed=[];
+ for(const job of Object.keys(JOBS)){
+  const {s,c,st,mobs,mapId}=field(job);
+  const mob=mobs[0];
+  s.maps[mapId].monsters=[mob];
+  const start={x:c.x,y:c.y};
+  mobAt(mob,{x:c.x+st.range+.2,y:c.y});
+  c.autoBattle.standing=true;
+  tick(s,STEP);
+  if(c.attackTimer>0||gap(c,start)>0)failed.push(job+': attacked or moved outside reach');
+  mobAt(mob,{x:c.x+st.range-.025,y:c.y});
+  tick(s,STEP);
+  if(c.attackTimer<=0||gap(c,start)>0)failed.push(job+': did not attack in reach');
+ }
+ assert.deepEqual(failed,[]);
+});
+
+for (const [distance, enabled, castExpected] of [[6,true,true],[7.2,true,false],[6,false,false]]) {
+ test(`Stand still: Ninja at ${distance} units with auto skills ${enabled?'on':'off'}`,()=>{
+  const {s,c,mobs,mapId}=field('ninja'),[m]=mobs;
+  Object.assign(c,{skills:{ninja_fire:8,nj_mastery:1},activeSkill:'ninja_fire',activeSkills:['ninja_fire'],cooldown:0,sp:stats(c).sp});
+  c.autoBattle.standing=true;c.tactics.autoSkill=enabled;
+  const at={x:c.x,y:c.y};
+  mobAt(m,{x:c.x+distance,y:c.y});
+  s.maps[mapId].monsters=[m];
+  tick(s,STEP);
+  assert.equal(gap(c,at),0);
+  assert.equal(Boolean(c.cast || s.effects.some(e=>e.castName?.casterId===c.id)),castExpected);
+  assert.equal(c.attackTimer,0,'no melee swing outside dagger range');
+ });
+}
+
+test('Thief Throw Stone reaches before melee without extending Sand Attack or the dagger',()=>{
+ for(const [id,atRange,shouldCast] of [['th_throw_stone',6.95,true],['th_throw_stone',7.05,false],['sand_attack',6.95,false]]){
+  const {s,c,mobs,mapId}=field('thief'),[m]=mobs;
+  Object.assign(c,{skills:{[id]:1},activeSkill:id,activeSkills:[id],cooldown:0,sp:stats(c).sp});
+  c.tactics.autoSkill=true;
+  const start={x:c.x,y:c.y};
+  mobAt(m,{x:c.x+atRange,y:c.y});s.maps[mapId].monsters=[m];
+  tick(s,STEP);
+  assert.equal(Boolean(c.cast||s.effects.some(e=>e.castName?.casterId===c.id)),shouldCast,id+' at '+atRange);
+  assert.equal(gap(c,start)===0,shouldCast);
+  assert.equal(c.attackTimer,0);
+ }
+});
+
+const ninjaRangeCases=[
+ ['ninja','nj_huuma','progression_huuma_25'], ['ninja','nj_ice_spear'], ['ninja','nj_wind_blade'], ['ninja','ninja_lightning'],
+ ['kagerou','ko_kunai_explosion'], ['kagerou','ko_swirling_petal','progression_huuma_25'],
+ ['oboro','ko_kunai_explosion'],['oboro','ko_swirling_petal','progression_huuma_25'],
+];
+for(const [job,id,weapon] of ninjaRangeCases)test(job+' '+id+' casts from range, rejects beyond reach, and does not extend weapon reach',()=>{
+ const s=createGame(170), c=s.characters[0], d=SKILLS[id], mapId='meadow';
+ const skills={[id]:5};
+ function add(def){for(const [skill,rank] of def.prereq){skills[skill]=Math.max(rank,skills[skill]??0);add(SKILLS[skill]);}}
+ add(d);
+ Object.assign(c,{job,level:145,jobLevel:JOBS[job].jobLevelCap,skills,activeSkills:[id],activeSkill:id,autoBuffEnabled:false});
+ if(weapon){assert.ok(GEAR_ITEMS[weapon]);c.gear.weapon={itemId:weapon,uid:'qa-weapon',refine:0,cards:[],affixes:[]};}
+ const issue=(type,extra={})=>command(s,{type,ids:[c.id],mapId,...extra});
+ assert.equal(issue('deploy'),null);const statsBefore=stats(c);c.hp=statsBefore.hp;c.sp=statsBefore.sp;
+ c.tactics={...c.tactics,autoSkill:true}; c.autoBattle={enabled:true,wholeMap:true,target:'all',radius:32,standing:true};
+ const mob=s.maps[mapId].monsters.find(m=>!m.isElite&&!m.isMiniBoss&&!m.isFieldMvp);
+ const pos={x:c.x,y:c.y},reach=d.renewal?.reach??d.reach;
+ assert.ok(reach>statsBefore.range);
+ s.maps[mapId].monsters=[mob];
+ const place=distance=>Object.assign(mob,{x:pos.x+distance,y:pos.y,hp:1e7,timer:1e6,targetId:null,statuses:{stun:{remaining:15,potency:0,sourceId:c.id}}});
+ place(reach+1);
+ assert.equal(issue('manual-hotbar-slot',{slot:0,skillId:id}),null);
+ const aim=manualSkillAim(c,id)==='ground'?{point:{x:mob.x,y:mob.y}}:{targetId:mob.id};
+ assert.match(issue('manual-skill',{skillId:id,...aim}),/out of range/i);
+ assert.equal(c.sp,statsBefore.sp);
+ place(reach-.4);
+ const idleMaps=new Set(Object.keys(MAPS).filter(v=>v!==mapId));
+ // Wait through the genuine cast and any resolution ticks.
+ for(let i=0;i<75&&!(c.skillTimers?.[id]>0&&mob.hp<1e7);i++)tick(s,STEP,{idleMaps});
+ assert.ok(c.skillTimers?.[id]>0,'skill used automatically while standing still');
+ assert.ok(mob.hp<1e7,'target was hit');
+ assert.deepEqual({x:c.x,y:c.y},pos);
+ const hp=mob.hp; c.tactics.autoSkill=false; c.attackTimer=0; tick(s,STEP,{idleMaps});
+ assert.equal(mob.hp,hp); assert.equal(c.attackTimer,0);
+ assert.equal(stats(c).range,statsBefore.range);
 });

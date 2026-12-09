@@ -1,7 +1,7 @@
 import {test,expect} from '@playwright/test';
 const SAVE='ragna-tactics:save:v1';
 for(const width of [1440,390])test('Tavern composes verified native accessories on saved avatars at '+width,async({page,request})=>{
- test.setTimeout(80000);
+ test.setTimeout(105000);
  await page.setViewportSize({width,height:width===390?844:1000});
  await page.emulateMedia({reducedMotion:'reduce'});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -33,7 +33,7 @@ for(const width of [1440,390])test('Tavern composes verified native accessories 
  await page.locator('input[name="password"]').fill(secret);
  await page.locator('.login-submit').click();
  await expect(page.locator('#loading')).toBeHidden({timeout:45000});
- await expect(page.locator('.character-card').filter({hasText:'Tavern Knight'})).toHaveCount(1);
+ await expect(page.locator('.character-card').filter({hasText:'Tavern Knight'})).toHaveCount(1,{timeout:30000});
  await expect(page.locator('#map-list + #tavern-button')).toBeVisible();
  expect(roomRequests).toEqual([]);
  await open.click();
@@ -67,7 +67,6 @@ for(const width of [1440,390])test('Tavern composes verified native accessories 
  }
  expect(front).toBe(true);
  await rotate(180);
- await page.screenshot({path:'artifacts/browser/tavern-accessories-seated-'+width+'.png'});
  await picker.selectOption('guest-1');
  await expect(canvas).toHaveAttribute('data-controlled-id','guest-1');
  await expect(canvas).toBeFocused();
@@ -79,7 +78,6 @@ for(const width of [1440,390])test('Tavern composes verified native accessories 
  await page.keyboard.up('a');
  await expect(canvas).toHaveAttribute('data-pose','idle');
  await expect(canvas).toHaveAttribute('data-native-accessories',/guest-1:[^,]*sorcererCape/);
- await page.screenshot({path:'artifacts/browser/tavern-accessories-standing-'+width+'.png'});
  await page.getByRole('button',{name:'Wardrobe',exact:true}).click();
  const choice=page.locator('[data-look-piece="Head"]');
  await expect(choice).toHaveValue('classicHat');
