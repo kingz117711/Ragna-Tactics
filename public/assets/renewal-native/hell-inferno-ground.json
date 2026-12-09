@@ -1,0 +1,113 @@
+{
+  "skillId": 2212,
+  "effectId": 728,
+  "component": "ground effect only; effect 800 unresolved",
+  "source": "https://assets.latam-tools.com.br/effect/str?file=hell_in",
+  "sourceClipSha256": "c5e72411e4ae50ce549e049343013b63c7c1c81edd8c3bbf912c602ac90c8638",
+  "atlasSha256": "e0b3d907267bc94da96e00eb91f5f7bec02e353f704a7d6c55995a435e695460",
+  "transforms": [
+    "Each source image resampled from 320x240 to 180x150 with Lanczos before lossless WebP packing. No new artwork."
+  ],
+  "textures": [
+    {
+      "filename": "devil_fire01.bmp",
+      "sourcePngSha256": "de46b42a0aa128117dca5487405fa964d3cbe22b5c1e8bb29cbcbf7fc164a118"
+    },
+    {
+      "filename": "devil_fire02.bmp",
+      "sourcePngSha256": "c4a1f22fa54b2fec65651761fcb73cb4962d7312a4949aebde6fc1334bd90ab3"
+    },
+    {
+      "filename": "devil_fire03.bmp",
+      "sourcePngSha256": "e1c7278c6fb107b0521db309f3dda90b9f3313d67ebecac3cda9c4ce845ead46"
+    },
+    {
+      "filename": "devil_fire04.bmp",
+      "sourcePngSha256": "a71847e6017b3167caabf16b47200907c98646f148db03b41bc4c83bceeab1e0"
+    },
+    {
+      "filename": "devil_fire05.bmp",
+      "sourcePngSha256": "272873b37a7b7d95ce08de2f427ad327fcf5bde1239b2683f36aac32a26c8aa3"
+    },
+    {
+      "filename": "devil_fire06.bmp",
+      "sourcePngSha256": "cdf5d121e383c0ab499b3504037070942fe376fb266479dd9c0cf5106fa0835c"
+    },
+    {
+      "filename": "devil_fire07.bmp",
+      "sourcePngSha256": "f01cbcb6a1c313c70b56d0218ec01da33abf2c93acaf6fb13efbceba944c15c2"
+    },
+    {
+      "filename": "devil_fire08.bmp",
+      "sourcePngSha256": "6a6af045e56f26b10ddef420fcb581ae61faf6951feadf9a6e6c58d83325e48c"
+    },
+    {
+      "filename": "devil_fire09.bmp",
+      "sourcePngSha256": "8004be6d7d447d5c0e9c4246f6bcdd8ea27115829792a37032dddb743edb8352"
+    },
+    {
+      "filename": "devil_fire10.bmp",
+      "sourcePngSha256": "631d40f4303532150e4a905db266a9e2083b912f5fae86f20f03288403c6f621"
+    },
+    {
+      "filename": "devil_fire11.bmp",
+      "sourcePngSha256": "7aceab13ef500168f22a4c9e3bddbe9118b2f4182d9e84bfd15bc06400072f49"
+    },
+    {
+      "filename": "devil_fire12.bmp",
+      "sourcePngSha256": "87ecc21bf8c1f5809a32068ff8826f754da0ce7af5f8f2a5701a7dbad95ecb25"
+    },
+    {
+      "filename": "devil_fire13.bmp",
+      "sourcePngSha256": "379e403e0d7d78e717ff19d72311da322f3cb0264f031d1d5575e89445e0f196"
+    },
+    {
+      "filename": "devil_fire14.bmp",
+      "sourcePngSha256": "1e392855fd40c9d9767b49d5f12ccf287cee95d1c9c62a83aa9bf5e631379f85"
+    },
+    {
+      "filename": "devil_fire15.bmp",
+      "sourcePngSha256": "a2463f411e5caae796ffb94c72860947373a573c3457afd04b68e54ea264b237"
+    },
+    {
+      "filename": "devil_fire16.bmp",
+      "sourcePngSha256": "29d59ec2e4c5d31be0ade2d1c526cce7b63e82300b04e6f14b8e867ba66cab6b"
+    },
+    {
+      "filename": "devil_fire17.bmp",
+      "sourcePngSha256": "200398697a0ffab73008beb8bd1a86d5c616705322b2248e582f3880bd0a3550"
+    },
+    {
+      "filename": "devil_fire18.bmp",
+      "sourcePngSha256": "be9f032f4f8e6774fd184b2334fd91905aa607d9b2affc7d91edd62a0b216d15"
+    },
+    {
+      "filename": "devil_fire19.bmp",
+      "sourcePngSha256": "a710a3a71114953e6a8f1ecb5dbf905bf12c5698457bea4266f6950befc3caeb"
+    },
+    {
+      "filename": "devil_fire20.bmp",
+      "sourcePngSha256": "dee0e30e05e2de59dbd659b64b1e90ea50bea60df7f290b58562a16c13b54ef8"
+    },
+    {
+      "filename": "devil_fire21.bmp",
+      "sourcePngSha256": "65649bcd92061d4f236d4995346253c06653e4a747988c89c4df8cac90aaa002"
+    },
+    {
+      "filename": "devil_fire22.bmp",
+      "sourcePngSha256": "75dafd99f368e86fcc8db08a930e6970a56b2af54ea6198cea93f53218806d47"
+    },
+    {
+      "filename": "devil_fire23.bmp",
+      "sourcePngSha256": "dfd203d00002b2805e628a325fc84e72aba748fa7a1742f386110057962f0644"
+    },
+    {
+      "filename": "devil_fire24.bmp",
+      "sourcePngSha256": "203b261ae178b3dc20ac7664499836810b2a118e1ec836f29ba3136076b642aa"
+    },
+    {
+      "filename": "devil_fire25.bmp",
+      "sourcePngSha256": "69aba613b1dec970efeb0f9ef3fef0436942e160f384ecf68c7f04bfc3f77ad8"
+    }
+  ]
+}

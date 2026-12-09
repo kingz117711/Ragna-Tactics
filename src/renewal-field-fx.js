@@ -2,6 +2,7 @@
 // Never creates gameplay hits, changes an attack or plays sounds.
 import {RENEWAL_BLENDER_FX,loadRenewalBlenderFx,drawRenewalBlenderFx} from './renewal-blender-fx.js';
 import {renewalImpactLead,paintRenewalImpact} from './renewal-impact-router.js';
+import {HELL_GROUND_ID,nativeHellGroundReady,paintNativeHellGround} from './hell-inferno-native-ground.js';
 
 const sheets=new Map();
 const RETRY_ATLAS_MS=2500;
@@ -48,6 +49,7 @@ export function drawFieldRenewalFx(ctx,frame,load=loadRenewalBlenderFx,now=perfo
   try{
     ctx.translate(source.x,source.y);
     ctx.scale(scale,scale);
+    if(id===HELL_GROUND_ID)paintNativeHellGround(ctx,nativeHellGroundReady(now),path.point,clock,reduced);
     const sheet=drawRenewalBlenderFx(ctx,id,image,path.point,clock,reduced,path);
     if(lead&&!reduced&&clock<TRACER_SECONDS){
       ctx.save();
