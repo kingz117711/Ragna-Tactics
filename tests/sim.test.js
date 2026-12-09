@@ -580,11 +580,15 @@ test('prepared magic resolves each splash victim against its own affinity', () =
   const poring=mobs.find(m=>m.kind==='poring'), fabre=mobs.find(m=>m.kind==='fabre');
   for(const m of [poring,fabre]) Object.assign(m,{x:c.x,y:c.y,hp:400});
   c.targetId=fabre.id;
-  assert.ok(command(s,{type:'attune',ids:['c1'],element:'fire'}));
+  // Cycling supported elements in the field is deliberate; switch back to
+  // wind so the assertions below still verify each victim's wind affinity.
+  assert.equal(command(s,{type:'attune',ids:['c1'],element:'fire'}),null);
+  assert.equal(command(s,{type:'attune',ids:['c1'],element:'wind'}),null);
   assert.equal(command(s,{type:'skill',ids:['c1']}),null);
-  // Each regular mob receives the field tempo bonus after its own affinity and defense.
-  assert.equal(400-poring.hp,Math.round(Math.round(stats(c).atk*1.4*1.5)*1.10)*PLAYER_DAMAGE_SCALE);
-  assert.equal(400-fabre.hp,Math.round(Math.round(stats(c).atk*2.4-MONSTERS.fabre.def)*1.10)*PLAYER_DAMAGE_SCALE);
+  // Low-level mobs share the current damage units, but each applies its
+  // own element multiplier and defense. No legacy field-only tempo bonus.
+  assert.equal(400-poring.hp,Math.round(stats(c).atk*1.4*1.5)*PLAYER_DAMAGE_SCALE);
+  assert.equal(400-fabre.hp,Math.round(stats(c).atk*2.4-MONSTERS.fabre.def)*PLAYER_DAMAGE_SCALE);
   assert.equal(stats(c).skill,'Lightning Bolt');
 });
 
@@ -605,8 +609,8 @@ test('Payon rewards a prepared Holy Priest and preserves the healing loadout', (
   for(const m of mobs) Object.assign(m,{x:priest.x,y:priest.y,hp:300});
   priest.targetId=mobs[0].id; assert.equal(command(s,{type:'skill',ids:[priest.id]}),null);
   assert.ok(mobs.filter(m=>m.hp<300).length >= Math.ceil(mobs.length * 0.65)); assert.equal(stats(priest).skill,'Magnus Exorcismus');
-  assert.ok(prepare('support')); priest.mapId=null;
   assert.equal(prepare('support'),null); assert.equal(stats(priest).skill,'Sanctuary');
+  assert.equal(priest.mapId,'payon','changing element does not retreat');
 });
 
 test('refinement follows a carded item independently of a second plain copy', async () => {
@@ -752,13 +756,15 @@ test('skills train by job level, one rank at a time, in camp and in the field', 
   assert.equal(c.skills.bash, 3);
   assert.equal(c.mapId, 'meadow');
   assert.equal(c.activeSkill, 'magnum_break');
-  assert.match(command(s, { type: 'skill-active', ids: ['c1'], skillId: 'bash' }), /camp/);
+  assert.equal(command(s, { type: 'skill-active', ids: ['c1'], skillId: 'bash' }), null);
+  assert.equal(c.activeSkill,'bash');
+  assert.equal(c.mapId,'meadow','changing active skills does not interrupt deployment');
 });
 
 test('trained ranks raise skill damage, add flourish data, and respect the area target cap', () => {
   const run = rank => {
     const s = createGame(4242), c = s.characters[0];
-    Object.assign(c, { job: 'swordsman', level: 20, jobLevel: 20, skills: { bash: 1, magnum_break: rank }, activeSkill: 'magnum_break' });
+    Object.assign(c, { job: 'swordsman', level: 20, jobLevel: 20, skills: { bash: 1, magnum_break: rank }, activeSkills: ['magnum_break'], activeSkill: 'magnum_break' });
     command(s, { type: 'deploy', ids: ['c1'], mapId: 'meadow' });
     c.sp = stats(c).sp; c.cooldown = 0;
     const mobs = s.maps.meadow.monsters;
@@ -769,6 +775,7 @@ test('trained ranks raise skill damage, add flourish data, and respect the area 
     // only the rank scaling differs.
     for (let i = 0; i < 4; i++) {
       c.cooldown = 0; c.sp = stats(c).sp;
+      c.skillTimers = {};
       assert.equal(command(s, { type: 'skill', ids: ['c1'] }), null);
     }
     const hit = mobs.filter(m => m.hp < 4000);
