@@ -330,3 +330,54 @@ Sprites.prototype.portrait=function(){return '';};
   await page.locator('#auto-battle').click();
   await expect(toggle).toHaveAttribute('aria-pressed','true');
 });
+
+for (const both of [false,true]) test(`downed adventurer stops waiting on ${both?'combined':'single'} restock without a charge`,async({page})=>{
+  const state=createGame(23),[c]=state.characters;
+  state.inventory.items.blue_potion=12;
+  state.inventory.zeny=4000;
+  c.tactics.spPotionAt=0;c.tactics.potionAt=0;c.autoBattle.enabled=false;
+  expect(command(state,{type:'deploy',ids:[c.id],mapId:'meadow'})).toBeNull();
+  c.sp=0;state.maps.meadow.monsters=[];
+  await page.route('https://**',r=>r.abort());
+  if(process.env.RT_HUD_STUB_ART==='1')await page.route('**/src/sprites.js',r=>r.fulfill({contentType:'text/javascript',
+    body:readFileSync(new URL('../../src/sprites.js',import.meta.url),'utf8')+`
+Sprites.prototype.init=async function(){this.index={monsters:new Proxy({}, {get:()=>({idleHeight:24,actions:{}})}),skillIcons:{}};this.dungeonMobs={};this.fallenRecords=new Map();this.fallenLoads=new Map();};
+Sprites.prototype.hero=function(){return null;};
+Sprites.prototype.monster=function(){return null;};
+Sprites.prototype.portrait=function(){return '';};
+Sprites.prototype.monsterPortrait=function(){return '';};
+`}));
+  // Make the field loss deterministic immediately after the real retreat command,
+  // then let the app perform its actual UI cancellation and save.
+  await page.route('**/src/app.js',r=>{
+    const source=readFileSync(new URL('../../src/app.js',import.meta.url),'utf8').replace('command, tick, stats,','command, tick as gameTick, stats,');
+    return r.fulfill({contentType:'text/javascript',body:source+`
+function tick(s,...args){
+  const withdrawing=s.characters.find(c=>c.cast?.kind==='retreat');
+  if(withdrawing){withdrawing.hp=0;withdrawing.status='down';withdrawing.cast=null;}
+  return gameTick(s,...args);
+}`});
+  });
+  await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state,Date.now()));
+  await page.goto('/?skip-login=1&hud-preview=1');
+  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
+  await page.getByRole('button',{name:/Low SP on/}).click();
+  if(both){
+    await page.getByRole('button',{name:'Restock HP & SP together'}).click();
+    await page.locator('[name=target0]').fill('20');
+    await page.locator('[name=target1]').fill('20');
+  }else await page.locator('[name=target]').fill('20');
+  await page.getByRole('button',{name:both?'Return & restock both':'Return & restock',exact:true}).click();
+  const dialog=page.getByRole('dialog').filter({hasText:'Restock cancelled. No Zeny spent.'});
+  await expect(dialog.getByRole('alert')).toHaveText('Restock cancelled. No Zeny spent.');
+  await expect(dialog.getByRole('button',{name:'Returning to camp…'})).toHaveCount(0);
+  const close=dialog.getByRole('button',{name:'Close',exact:true});
+  await expect(close).toBeFocused();
+  await close.click();
+  await expect(dialog).toBeHidden();
+  await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide')));
+  await expect.poll(async()=>await page.evaluate(()=>{
+    const save=JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state;
+    return [save.characters[0].hp,save.inventory.zeny,save.inventory.items.blue_potion];
+  }),{timeout:10000}).toEqual([0,4000,12]);
+});

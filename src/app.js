@@ -3279,8 +3279,16 @@ function syncPotionRestock(){
   const p=pendingRestock,c=state.characters.find(unit=>unit.id===p.id);
   if(!c||c.hp<=0||c.status==='down'){
     pendingRestock=null;
-    if(restockPopup?.open){restockPopup.querySelector('[data-restock-error]').textContent='Restock cancelled. No Zeny spent.';}
-    else error('Restock cancelled. No Zeny spent.');return;
+    const message='Restock cancelled. No Zeny spent.';
+    const content='<p role="alert">'+message+'</p><div class="restock-footer"><button type="button" data-modal-action="orders-supply-close">Close</button></div>';
+    if(restockPopup?.open){
+      renderRestockPopup('Restock cancelled',content,p.item??p.lines[0].item);
+      restockPopup.querySelector('button')?.focus({preventScroll:true});
+    }else{
+      showModal('Restock cancelled',content,c?c.name+' · SUPPLIES':'SUPPLIES');
+      modal.querySelector('[data-modal-action="orders-supply-close"]')?.focus({preventScroll:true});
+    }
+    return;
   }
   if(c.mapId&&c.cast===p.cast)return;
   pendingRestock=null;
