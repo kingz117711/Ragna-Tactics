@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,command} from '../src/sim.js';
-import {skillPointsFor} from '../src/data.js';
-import {earlierJobRetrainingQuote,planEarlierJobRetraining} from '../src/earlier-job-retraining.js';
+import {JOBS,SKILLS,canLearnSkill,prereqMet,skillPointsFor} from '../src/data.js';
+import {earlierJobRetrainingQuote,orderedSkillRebuildQuote,orderedSkillRebuildStep,planEarlierJobRetraining} from '../src/earlier-job-retraining.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
 import {setExpandedSkillTrainingAdmission} from '../src/skill-training.js';
 
@@ -83,4 +83,62 @@ test('retraining cannot increase a retained legacy skill’s prerequisite gap',(
  Object.assign(c,{skillPointCarry:14,skills:{double_strafe:5,improve_concentration:9,focused_arrow_strike:1}});
  assert.ok(earlierJobRetrainingQuote(c,'archer'));
  assert.equal(planEarlierJobRetraining(c,'archer',{double_strafe:6,improve_concentration:8}),null);
+});
+
+test('ordered rebuild exposes missing cross-job requirements without changing the saved build',()=>{
+ const c={...createGame(123).characters[0],job:'highWizard',level:90,jobLevel:20,skills:{},skillPointCarry:0};
+ const before=structuredClone(c);
+ const mage={increase_sp_recovery:10,fire_bolt:10,cold_bolt:10,lightning_bolt:10,napalm_beat:10};
+ const short=orderedSkillRebuildStep(c,[mage]);
+ assert.equal(short.stage.stage,'wizard');
+ assert.equal(short.capacity,40);
+ assert.deepEqual(short.missingEarlier,{frost_diver:1,fire_ball:5});
+ const wizard=orderedSkillRebuildStep({...c,job:'wizard',jobLevel:50},[mage]);
+ assert.equal(wizard.ready,true);
+ assert.equal(wizard.current.capacity,40);
+ assert.deepEqual(wizard.current.missingEarlier,{frost_diver:1,fire_ball:5});
+ const legal=orderedSkillRebuildStep(c,[{...mage,napalm_beat:9,frost_diver:1}]);
+ assert.equal(legal.capacity,50);
+ assert.deepEqual(legal.missingEarlier,{});
+ assert.deepEqual(c,before);
+});
+
+test('every promoted lineage has a legal rebuild spending each earlier job budget',()=>{
+ const seed=createGame(41).characters[0];
+ for(const [job,def] of Object.entries(JOBS)){
+  const c={...seed,job,level:150,jobLevel:def.jobLevelCap,skills:{},skillPointCarry:0};
+  const quote=orderedSkillRebuildQuote(c);
+  if(!quote)continue;
+  const owner=new Map(quote.stages.flatMap(stage=>stage.choices.map(({id})=>[id,stage.stage])));
+  const required={};
+  const reserve=(id,rank)=>{
+   if(!owner.has(id)||(required[id]??0)>=rank)return;
+   required[id]=rank;
+   for(const [key,need] of SKILLS[id].prereq)reserve(key,need);
+  };
+  for(const [id,skill] of Object.entries(SKILLS)){
+   if((skill.job===job||skill.sharedJobs?.includes(job))&&canLearnSkill(job,id))
+    for(const [key,need] of skill.prereq)reserve(key,need);
+  }
+  for(const stage of quote.stages)for(const {id} of stage.choices)for(const [key,need] of SKILLS[id].prereq){
+   if(owner.get(key)!==stage.stage)reserve(key,need);
+  }
+  const choices=[];
+  for(const stage of quote.stages){
+   const plan=orderedSkillRebuildStep(c,choices);
+   assert.ok(plan?.capacity>=stage.budget,`${job}: ${stage.stage} cannot spend its full budget`);
+   const ranks={};
+   for(let spent=0;spent<stage.budget;spent++){
+    const legal=stage.choices.filter(x=>(ranks[x.id]??0)<x.maxRank&&prereqMet({...plan.draft,...ranks},SKILLS[x.id]));
+    const row=legal.find(x=>(ranks[x.id]??0)<(required[x.id]??0))??legal[0];
+    assert.ok(row,`${job}: ${stage.stage} got stuck at ${spent}`);
+    ranks[row.id]=(ranks[row.id]??0)+1;
+   }
+   choices.push(ranks);
+  }
+  const done=orderedSkillRebuildStep(c,choices);
+  assert.ok(done?.ready,job);
+  assert.ok(done.current.capacity>=c.jobLevel,`${job}: cannot spend all its current job points`);
+  assert.equal(skillPointsFor({...c,skills:done.draft,skillPointCarry:done.quote.carry}),c.jobLevel,job);
+ }
 });

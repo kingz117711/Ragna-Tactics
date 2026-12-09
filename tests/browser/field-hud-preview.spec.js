@@ -270,11 +270,10 @@ Sprites.prototype.monsterPortrait=function(){return '';};
  await expect.poll(saved).toEqual({});
 });
 
-test('current-job skill reset keeps older ranks and only writes after confirmation',async({page})=>{
+test('first-job skill reset keeps Novice ranks and only writes after confirmation',async({page})=>{
  const state=createGame(23),[c]=state.characters;
- Object.assign(c,{job:'sniper',level:90,jobLevel:50,buildId:null,skillPointCarry:4,
-   skills:{double_strafe:4,true_sight:4},autoBuffs:['true_sight'],
-   activeSkills:['double_strafe'],activeSkill:'double_strafe'});
+ Object.assign(c,{job:'archer',level:90,jobLevel:50,buildId:null,skillPointCarry:4,
+   skills:{basic_skill:4,improve_concentration:4},autoBuffs:['improve_concentration']});
  await page.route('https://**',r=>r.abort());
  if(process.env.RT_HUD_STUB_ART==='1')await page.route('**/src/sprites.js',r=>r.fulfill({contentType:'text/javascript',
    body:readFileSync(new URL('../../src/sprites.js',import.meta.url),'utf8')+`
@@ -295,9 +294,9 @@ Sprites.prototype.monsterPortrait=function(){return '';};
    const c=JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[0];
    return {skills:c.skills,carry:c.skillPointCarry,buffs:c.autoBuffs};
  });
- expect(await stored()).toEqual({skills:{double_strafe:4,true_sight:4},carry:4,buffs:['true_sight']});
+ expect(await stored()).toEqual({skills:{basic_skill:4,improve_concentration:4},carry:4,buffs:['improve_concentration']});
  await page.getByRole('button',{name:'Confirm skill reset'}).click();
- await expect.poll(stored).toEqual({skills:{double_strafe:4},carry:4,buffs:[]});
+ await expect.poll(stored).toEqual({skills:{basic_skill:4},carry:4,buffs:[]});
 });
 
 for(const width of [1440,390])test(`Stand Still preserves the no-chase setting at ${width}px`,async({page})=>{
