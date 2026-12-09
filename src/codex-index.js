@@ -18,7 +18,7 @@ export function bossCardDamageMarkup(profile){
 import {FIELD_MVP_ENCOUNTERS} from './field-mvp.js';
 import {cardForMonster} from './field-card-expansion.js';
 import {CARD_PLAYSTYLES} from './card-playstyles.js';
-import {CARDS,EQUIPMENT,GEAR_ITEMS,GEAR_SHOP,GEAR_SLOTS,ITEMS,MAPS,MONSTERS,ORE_INFO,PLACED_CARDS,mapLevels,gearIconPath,supplyIconPath} from './data.js';
+import {CARDS,EQUIPMENT,FORGE,GEAR_ITEMS,GEAR_SHOP,GEAR_SLOTS,ITEMS,MAPS,MONSTERS,ORE_INFO,PLACED_CARDS,mapLevels,gearIconPath,supplyIconPath} from './data.js';
 
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const normalize=value=>String(value??'').normalize('NFKD').replace(/\p{M}/gu,'').replace(/[^\p{L}\p{N}]+/gu,' ').toLowerCase().trim();
@@ -73,9 +73,11 @@ const oreSources={
   emveretarcon:[`Drop: ${mapName('payon')}, ${mapName('mjolnir-dead-pit')}`],
   oridecon:[`Drop: ${mapName('payon')}, ${mapName('mjolnir-dead-pit')}, ${mapName('magma-2f')} (ordinary monsters)`],
   elunium:[`Drop: ${mapName('payon')}, ${mapName('mjolnir-dead-pit')}`],
-  bradium:['Exchange: Camp → Forge → Exchange (3 Oridecon + 50,000 Zeny)'],
-  carnium:['Exchange: Camp → Forge → Exchange (3 Elunium + 50,000 Zeny)'],
+  bradium:['Exchange: Camp → Exchange (3 Oridecon + 50,000 Zeny)'],
+  carnium:['Exchange: Camp → Exchange (3 Elunium + 50,000 Zeny)'],
 };
+// Index recipes from the actual Forge catalog, not from field drop guesses.
+for(const item of Object.keys(FORGE))add(relicSources,item,'Craft: Camp → Insignias');
 add(relicSources,'training','Starter equipment');
 add(relicSources,'sanctuary','Reward: first Baphomet expedition clear');
 
@@ -92,11 +94,11 @@ const entries=[
     icon:supplyIconPath(item.roId),detail:item.description||ORE_INFO[item.name]?.description||
       (item.hp?`Restores ${item.hp} HP`:item.sp?`Restores ${item.sp} SP`:null),roId:item.roId,sources:oreSources[id]||[]})),
   ...Object.entries(EQUIPMENT).map(([id,item])=>({id,group:'items',name:item.name,kind:'Relic',detail:item.description,sources:[...(relicSources.get(id)||[])]})),
-  ...[...materials].filter(([name])=>!Object.values(ITEMS).some(item=>item.name===name)).map(([name,sources])=>({id:name,group:'items',name,kind:'Field material',
+  ...[...materials].filter(([name])=>!Object.values(ITEMS).some(item=>item.name===name)).map(([name,sources])=>({id:name,group:'items',name:name.replaceAll('_',' '),kind:'Field material',
     icon:supplyIconPath(name),detail:'Crafting material',sources:[...sources]})),
   ...Object.entries(SUPPLY_CATALOG).map(([id,item])=>({id,group:'items',name:item.name,kind:'Supply',
     icon:supplyIconPath(item.roId||item.roIconId),sources:['Buy: Camp → Merchant → Supplies',...(id==='red_potion'?['Drop: ordinary field monsters while carried stock is low']:[])]})),
-  {id:ENCHANT_MATERIAL,group:'items',name:ENCHANT_MATERIAL,kind:'Enchanting material',needsForge:true,sources:['Earn from field monsters; collect at Camp → Forge → Enchant.']},
+  {id:ENCHANT_MATERIAL,group:'items',name:ENCHANT_MATERIAL,kind:'Enchanting material',needsForge:true,sources:['Earn from field monsters; collect at Camp → Enchant.']},
 ].sort((a,b)=>a.name.localeCompare(b.name)||a.kind.localeCompare(b.kind)||a.id.localeCompare(b.id));
 for(const entry of entries) entry.search=normalize([entry.name,entry.kind,entry.roId,entry.id,...entry.sources].filter(Boolean).join(' '));
 
