@@ -279,3 +279,5 @@ individual heal pulses.
 
 Crimson Marker and Dragon Tail use the respective pinned client target cues
 (RL_C_MARKER and RL_D_TAIL). The manifest records the untouched WAV hashes.
+The original Frost Misty recording is separately indexed by client skill 2203
+(effect 726) in the RagAssets archive skill map.

@@ -3,6 +3,15 @@
   "mappingRevision": "2f9a9d6cf5b04a8ac7a44077080772046e15bcb7",
   "assets": [
     {
+      "file": "WL_FROSTMISTY.wav",
+      "bytes": 31300,
+      "sha256": "45a2c79699fd9afb088fe7adb86043908541e4ffa26f3718b5f8d783a97d3407",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2Fwl_frostmisty",
+      "clientWav": "effect/wl_frostmisty.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "mapping": "RagAssets /effect/skill-map client skill 2203; effect 726"
+    },
+    {
       "file": "RL_C_MARKER.wav",
       "bytes": 67200,
       "sha256": "2ac10bda348c4f24f3e60201cefbfae728c9274cb943ee380748a4692668de45",

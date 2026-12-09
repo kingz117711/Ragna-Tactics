@@ -59,12 +59,17 @@ test('Crimson Rock uses a distant target-centered impact, not the caster AoE',()
   assert.ok(mobs[1].statuses.stun?.remaining>0);
 });
 
-test('Frost Misty marks targets, Jack Frost freezes and rewards that setup',()=>{
+test('Frost Misty marks targets, plays its original cue, and enables Jack Frost',async()=>{
   const skills={wl_frost_misty:3,wl_jack_frost:5};
   const a=fight('warlock',skills), b=fight('warlock',skills);
   assert.equal(manualSkillAim(a.c,'wl_frost_misty'),'self');
   assert.equal(a.cast('wl_frost_misty'),null); a.land();
   assert.ok(a.mobs[3].statuses.frostbite?.remaining>0);
+  const {combatAudioCue,hasOriginalCombatAudio}=await import('../src/ro-combat-audio.js');
+  assert.equal(hasOriginalCombatAudio('wl_frost_misty'),true);
+  const cues=a.s.effects.filter(e=>combatAudioCue(e,a.c.mapId)==='wl_frost_misty');
+  assert.equal(cues.length,1);
+  assert.equal(cues[0].attackAudioActorId,a.c.id);
   const current=a.mobs[3].hp;
   b.s.seed=a.s.seed;
   assert.equal(a.cast('wl_jack_frost'),null); a.land();
