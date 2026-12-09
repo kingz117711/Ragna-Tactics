@@ -915,8 +915,8 @@ test('Rebellion Round Trip requires a Gatling Gun and only pushes ordinary enemi
  assert.equal(mobs[1].x,before[1]);
 });
 
-test('Rebellion Dragon Tail consumes only the caster’s live Crimson Marker target',()=>{
- const {c,mobs,cast,finish}=setup('rebellion',{rl_dragon_tail:10,rl_crimson_marker:5},{seed:0});
+test('Rebellion Dragon Tail consumes only the caster’s live Crimson Marker target',async()=>{
+ const {s,c,mobs,cast,finish}=setup('rebellion',{rl_dragon_tail:10,rl_crimson_marker:5},{seed:0});
  c.gear.weapon={uid:'grenade-test',itemId:'progression_grenade_140',refine:0,affixes:[],cards:[]};
  for(const [i,m] of mobs.entries())Object.assign(m,{hp:100000,maxHp:100000,x:c.x+1+i*.4,y:c.y});
  const a={targetId:mobs[0].id},b={targetId:mobs[1].id};
@@ -926,6 +926,13 @@ test('Rebellion Dragon Tail consumes only the caster’s live Crimson Marker tar
  const before=mobs.map(m=>m.hp);
  assert.equal(cast('rl_dragon_tail',a),null);finish();c.cooldown=0;
  assert.ok(mobs.every((m,i)=>m.hp<before[i]));
+ const {combatAudioCue,hasOriginalCombatAudio}=await import('../src/ro-combat-audio.js');
+ for(const id of ['rl_crimson_marker','rl_dragon_tail']){
+  assert.equal(hasOriginalCombatAudio(id),true);
+  const casts=s.effects.filter(e=>combatAudioCue(e,c.mapId)===id);
+  assert.equal(casts.length,1,id);
+  assert.equal(casts[0].attackAudioActorId,c.id);
+ }
  c.skillTimers.rl_dragon_tail=0;
  assert.match(cast('rl_dragon_tail',a),/Crimson Marker/);
 });
