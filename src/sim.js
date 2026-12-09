@@ -2478,7 +2478,7 @@ function awardEncounterCard(s,m,{preserveLegacyDraw=false}={}) {
   const roll = fieldCardDropRoll(s.seed,m.id);
   // Advance only the old legacy draw so non-card loot keeps its RNG stream.
   if (preserveLegacyDraw && m.kind !== 'phreeoni' && cardId === m.kind && !Object.hasOwn(FIELD_CARDS,cardId)) random(s);
-  if (roll >= encounterCardRate({isElite:m.isElite,isMiniBoss:m.isMiniBoss,isFieldMvp:m.isFieldMvp,isDedicatedBoss})) return null;
+  if (roll >= encounterCardRate({cardId,isElite:m.isElite,isMiniBoss:m.isMiniBoss,isFieldMvp:m.isFieldMvp,isDedicatedBoss})) return null;
   s.inventory.cards[cardId] = (s.inventory.cards[cardId] || 0) + 1;
   discoverRecords(s,{card:cardId});
   log(s, card.name + ' discovered in ' + map.name + '! Socket it into equipment at camp.');
