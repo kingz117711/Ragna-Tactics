@@ -274,3 +274,37 @@ for(const [job,id,weapon] of ninjaRangeCases)test(job+' '+id+' casts from range,
  assert.equal(mob.hp,hp); assert.equal(c.attackTimer,0);
  assert.equal(stats(c).range,statsBefore.range);
 });
+
+test('Nearest switches promptly during attack cooldown when a mob moves into reach',()=>{
+ const {s,c,st,mobs,mapId}=field('swordsman'),[far,near]=mobs;
+ c.tactics.targetPref='nearest';
+ mobAt(far,{x:c.x+st.range+10,y:c.y});
+ mobAt(near,{x:c.x+st.range+.5,y:c.y});
+ c.targetId=far.id; c.attackTimer=1.4;
+ const start={x:c.x,y:c.y};
+ near.x=c.x+st.range-.2;
+ tick(s,STEP);
+ assert.equal(c.targetId,near.id);
+ assert.ok(c.attackTimer>0,'this is not a ready swing');
+ assert.equal(far.hp,9999);
+ assert.ok(gap(c,start)<=st.speed*STEP+.001);
+});
+
+test('Nearest keeps a nearly tied in-progress chase during attack cooldown',()=>{
+ const {s,c,st,mobs}=field('swordsman'),[far,near]=mobs;
+ c.tactics.targetPref='nearest';c.attackTimer=1.4;c.targetId=far.id;
+ mobAt(far,{x:c.x+st.range+10,y:c.y});
+ mobAt(near,{x:c.x+st.range+9.8,y:c.y});
+ tick(s,STEP);
+ assert.equal(c.targetId,far.id);
+});
+
+test('Lowest HP mode does not use the new Nearest pursuit preference',()=>{
+ const {s,c,st,mobs}=field('swordsman'),[far,near]=mobs;
+ c.tactics.targetPref='lowest';c.attackTimer=1.4;c.targetId=far.id;
+ mobAt(far,{x:c.x+st.range+10,y:c.y});
+ mobAt(near,{x:c.x+st.range-.2,y:c.y});
+ far.hp=50;
+ tick(s,STEP);
+ assert.equal(c.targetId,far.id);
+});

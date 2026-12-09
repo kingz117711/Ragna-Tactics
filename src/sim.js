@@ -4687,6 +4687,20 @@ function tickCharacter(s, c, dt) {
       ? map.monsters.find(m => m.id === leader.targetId && allowed(m)) : null;
     if (assisted) target = assisted;
     const readyForBasic = c.attackTimer <= 0;
+    // During cooldown, only reconsider an independent Nearest chase if
+    // another eligible enemy is already within weapon reach. Cheap range
+    // checks keep this out of the full path/target scan for distant mobs.
+    if (!readyForBasic && target && !assisted && pref === 'nearest' && !stationary && !inWeaponReach(target)) {
+      let bestSquare=st.range*st.range;
+      let nearby=null;
+      for (const m of map.monsters) {
+        if (m===target || m.hp<=0) continue;
+        const dx=m.x-c.x,dy=m.y-c.y,square=dx*dx+dy*dy;
+        if (square>bestSquare || (nearby&&square===bestSquare) || !allowed(m) || !inWeaponReach(m)) continue;
+        nearby=m;bestSquare=square;
+      }
+      if (nearby) target=nearby;
+    }
     if (auto.enabled && (!target || (readyForBasic && !inWeaponReach(target)))) {
       const candidates = map.monsters.filter(allowed);
       // If we can attack now, don't chase an unshootable lock while an

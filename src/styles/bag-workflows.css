@@ -3,6 +3,9 @@
 .bag-equip-detail label,.bag-equip-detail p,.bag-equip-detail .gear-delta{grid-column:1/-1}
 .bag-equip-detail select,.bag-equip-detail button{min-inline-size:0;min-block-size:40px}
 .bag-equip-detail p{margin:0}
+.bag-equip-actions,.bag-gear-preview{grid-column:1/-1;min-inline-size:0}
+.bag-equip-actions{display:flex;flex-wrap:wrap;gap:6px}
+.bag-gear-preview+.bag-gear-preview{margin-block-start:4px}
 .bag-travel-controls,.bag-travel-bank,.bag-travel-owners{display:grid;gap:8px;min-width:0}
 .bag-travel-bank,.bag-travel-owners{grid-template-columns:repeat(auto-fit,minmax(min(100%,238px),1fr))}
 .bag-travel-controls h4,.bag-travel-owner h5{margin:0}
