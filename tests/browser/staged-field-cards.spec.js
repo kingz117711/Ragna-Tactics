@@ -34,6 +34,12 @@ for(const [width,enabled] of [[1440,true],[390,false]])test('field cards '+(enab
   expect(other.status).toBe(201);
   const signup=await mf.dispatchFetch(origin+'/auth/register',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(account)});
   expect(signup.status).toBe(201);
+  const {token}=await signup.json();
+  const me=await mf.dispatchFetch(origin+'/auth/me?cardSaveProtocol=2&potionCarryProtocol=1&travelPackProtocol=1&skillRankSaveProtocol=1&gearEnchantProtocol=1&fieldCardSaveProtocol=1',{headers:{authorization:'Bearer '+token}});
+  const flags=await me.json();
+  expect(flags.fieldCardAwardsProof===true).toBe(enabled);
+  expect(flags.forgeGearCatalog===true).toBe(false);
+  expect(flags.gearEnchantCost??null).toBe(null);
   const s=createGame(58),now=Date.now();
   if(enabled){
    s.milestones.enemiesDefeated=2;
@@ -57,12 +63,6 @@ for(const [width,enabled] of [[1440,true],[390,false]])test('field cards '+(enab
    await expect(page.locator('#roster [data-character="c1"]')).toBeVisible({timeout:30000});
   };
   await signIn();
-  const {token}=await signup.json();
-  const me=await mf.dispatchFetch(origin+'/auth/me?cardSaveProtocol=2&potionCarryProtocol=1&travelPackProtocol=1&skillRankSaveProtocol=1&gearEnchantProtocol=1&fieldCardSaveProtocol=1',{headers:{authorization:'Bearer '+token}});
-  const flags=await me.json();
-  expect(flags.fieldCardAwardsProof===true).toBe(enabled);
-  expect(flags.forgeGearCatalog===true).toBe(false);
-  expect(flags.gearEnchantCost??null).toBe(null);
   const get=()=>db.prepare('SELECT envelope FROM saves WHERE user_id=2 AND slot=1').first();
   await page.locator('#settings-button').click();
   await page.getByRole('button',{name:'Leave game',exact:true}).click();
