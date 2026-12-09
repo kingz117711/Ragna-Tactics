@@ -727,6 +727,13 @@ export class Renderer {
     const reveal = (pronteraVisualProfile(this.mapId) || revealMobs) ? [] : null;
     const present = new Set();
     const namePositions=s.effects.some(e=>e.mapId===this.mapId&&e.castName)?new Map():null;
+    let darkClawMarks;
+    for (const cue of s.effects) {
+      if (!cue.darkClawTargetId || cue.mapId!==this.mapId) continue;
+      const age=(cue.life0||EFFECT_LIFETIME)-cue.life+frameRemainder;
+      if (age>=0 && age<1.2)
+        (darkClawMarks??=new Map()).set(cue.darkClawTargetId,age);
+    }
     for(const v of s.alchemicalFields||[]){
       if(v.mapId!==this.mapId)continue;
       const trap=v.skillId==='thorn_trap',target=trap?v:map.monsters.find(m=>m.id===v.targetId&&m.hp>0);
@@ -880,6 +887,34 @@ export class Renderer {
     this.drawOrderMarks(ctx, now, z);
     ctx.restore();
     this.drawCombatFeedback(s.effects, frameRemainder, s.characters, namePositions);
+    // Above the original purple flourish. Use the same interpolated position
+    // as the sprite, never transfer the mark when the victim dies or leaves.
+    if (darkClawMarks) for (const entry of entities) {
+      if (!entry.unit || entry.hero || entry.unit.hp<=0) continue;
+      const age=darkClawMarks.get(entry.unit.id);
+      if (age===undefined) continue;
+      const point=this.screen(entry.position);
+      if (point.x<-30 || point.x>this.width+30 || point.y<-30 || point.y>this.height+30) continue;
+      this.drawDarkClawTarget(point,age,z);
+    }
+  }
+  drawDarkClawTarget(point,age,zoom) {
+    const ctx=this.ctx, reduced=this.reducedMotion.matches;
+    const scale=clamp(zoom/.64,.80,1.30);
+    const extent=(18+(reduced?0:4*Math.max(0,1-age/.18)))*scale;
+    ctx.save();
+    ctx.translate(point.x,point.y);
+    ctx.globalAlpha=reduced?1:clamp((1.2-age)/.24,0,1);
+    ctx.lineCap='round';ctx.lineJoin='round';
+    ctx.beginPath();
+    for (const side of [-1,1]) {
+      ctx.moveTo(side*extent,-10*scale);
+      ctx.lineTo(side*extent,2*scale);
+      ctx.lineTo(side*(extent-7*scale),6*scale);
+    }
+    ctx.lineWidth=5;ctx.strokeStyle='#241933';ctx.stroke();
+    ctx.lineWidth=2;ctx.strokeStyle='#ffe7af';ctx.stroke();
+    ctx.restore();
   }
   drawWorldGate(ctx, gate, time, zoom) {
     const point = this.surface(gate.x, gate.y), reducedMotion = this.reducedMotion.matches;

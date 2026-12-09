@@ -2405,6 +2405,9 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at){
   const falcon=falconCastCue(skillId,c,visualAt);
   if(falcon)Object.assign(presentation,{customFx:falcon,sound:skillId,life:Math.max(1.1,falcon.duration),life0:Math.max(1.1,falcon.duration)});
   if(skillId==='first_aid')presentation.firstAidFx=true;
+  // Presentation only; never derive the marker from the hovered or nearest mob.
+  if(skillId==='gc_dark_claw'&&visualAt?.id&&visualAt!==c)
+    presentation.darkClawTargetId=visualAt.id;
   if(cue)Object.assign(presentation,{renewalFxId:skillId,sound:skillId,renewalTarget:{x:visualAt.x,y:visualAt.y},life,life0:life});
   if(!cue&&approvedPronteraFx(skillId))Object.assign(presentation,{
     pronteraFxId:skillId,pronteraTarget:{x:visualAt.x,y:visualAt.y},life:PRONTERA_FX_WINDOW,life0:PRONTERA_FX_WINDOW
