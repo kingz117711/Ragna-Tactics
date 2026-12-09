@@ -17,3 +17,6 @@ db/item_combos.yml
 .wrangler/
 cloudflare/.dev.vars
 .dev.vars
+
+# Generated WebKit farming worker modules (dev only).
+/src/farm-worker-compat/
