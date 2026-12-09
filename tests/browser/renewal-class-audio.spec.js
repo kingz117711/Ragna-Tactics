@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 
-test('unmatched Renewal effect plays its reused class cue once during the real mobile replay',async({page})=>{
+test('Frost Misty plays its original cue once during the real mobile replay',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.setViewportSize({width:390,height:844});
   await page.addInitScript(()=>{
@@ -11,7 +11,7 @@ test('unmatched Renewal effect plays its reused class cue once during the real m
       return play.apply(this,args);
     };
   });
-  const donor=page.waitForResponse(r=>r.url().endsWith('/ef_frostdiver2.wav')&&r.ok());
+  const donor=page.waitForResponse(r=>r.url().endsWith('/WL_FROSTMISTY.wav')&&r.ok());
   await page.goto('/src/skill-review.html?preset=renewal&skill=wl_frost_misty');
   await expect(page.locator('#review-name')).toHaveText('Frost Misty');
   await expect(page.locator('#review-prontera')).toBeHidden();

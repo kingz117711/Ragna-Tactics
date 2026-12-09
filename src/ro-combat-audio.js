@@ -171,7 +171,7 @@ export class RoCombatAudio {
     return this.samples.get(file);
   }
 
-  async play(id, { hits = Infinity, attackActorId = null, impactDelay } = {}) {
+  async play(id, { hits = Infinity, attackActorId = null, impactDelay, variantKey = 0 } = {}) {
     const cue = audioId(id), route = playbackId(cue);
     const context = this.context;
     const attackEpoch = this.attackPlaybackEpoch;
@@ -180,7 +180,12 @@ export class RoCombatAudio {
     const now = context.currentTime;
     if (now - (this.lastCue.get(cue) ?? -Infinity) < (cue === NORMAL ? .18 : .12)) return false;
     this.lastCue.set(cue, now);
-    const routeSamples = SAMPLES[route].filter(([, , , hit]) => hit == null || hit <= hits);
+    const available = SAMPLES[route].filter(([, , , hit]) => hit == null || hit <= hits);
+    // Some native effects choose one of several recordings. Keep the choice
+    // presentation-only and stable for a given effect, never draw combat RNG.
+    const index = Number.isSafeInteger(variantKey) ? Math.abs(variantKey) : 0;
+    const routeSamples = verifiedSkills[route]?.select === 'one' && available.length
+      ? [available[index % available.length]] : available;
     const samples = await Promise.all(routeSamples.map(([file]) => this.load(file)));
     if (attackActorId && (this.attackPlaybackPaused || attackEpoch !== this.attackPlaybackEpoch)) return false;
     if (this.muted || this.isAttackMuted(attackActorId) || !this.volume || context.state !== 'running' || context.currentTime - now > .4) return false;
@@ -233,6 +238,7 @@ export class RoCombatAudio {
       const prior = cues.get(cue);
       if (!prior || hits > prior.hits || (hits === prior.hits && !attackActorId)) {
         const options={hits,attackActorId}, flight=effect.customFx;
+        if(verifiedSkills[playbackId(cue)]?.select==='one')options.variantKey=effect.id;
         // Start the shared original falcon clip at contact, not launch.
         if(flight?.id===FALCON_FLIGHT_ID&&Number.isFinite(flight.impact))
           options.impactDelay=Math.max(0,flight.impact-((effect.life0??1.1)-effect.life));

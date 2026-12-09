@@ -12,9 +12,9 @@ test('every unmatched Renewal active without its own cue reuses one loadable cla
   const targets=rows.filter(r=>!r.match&&isActiveSkill(r.id));
   assert.equal(rows.length,89);
   assert.equal(targets.length,36);
-  assert.deepEqual(targets.filter(r=>!classLineCombatAudioRoute(r.id)).map(r=>r.id),['cart_tornado','rl_anti_material_blast']);
-  assert.equal(Object.keys(manifest).length,34);
-  assert.equal(hasOriginalCombatAudio('rl_anti_material_blast'),true);
+  assert.deepEqual(targets.filter(r=>!classLineCombatAudioRoute(r.id)).map(r=>r.id),['wl_frost_misty','wl_earth_strain','cart_tornado','rl_anti_material_blast','nj_ice_spear','nj_wind_blade','ko_kunai_splash']);
+  assert.equal(Object.keys(manifest).length,29);
+  for(const id of ['rl_anti_material_blast','wl_frost_misty','nj_ice_spear','nj_wind_blade','ko_kunai_splash'])assert.equal(hasOriginalCombatAudio(id),true,id);
   assert.equal(hasBorrowedCombatAudio('rl_anti_material_blast'),false);
   for(const [id,{job,donor,donorJob}] of Object.entries(manifest)){
     const route=classLineCombatAudioRoute(id);
