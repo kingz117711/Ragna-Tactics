@@ -1823,10 +1823,10 @@ const SET_STAT_LABELS = { atk: 'ATK', matk: 'MATK', def: 'DEF', mdef: 'MDEF', hp
   speedPct: 'ASPD', aspdPct: 'ASPD', hitPct: 'HIT' };
 function setBonusText(set) {
   return Object.entries(set.bonus || {}).map(([key, value]) => {
-    if (set.progression && key === 'speed') return `Attack interval −${value}%`;
-    if (set.progression && key === 'spRegen') return `SP recovery +${(value * .02).toFixed(2)}/s`;
+    if ((set.progression || set.legacyProgression) && key === 'speed') return `Attack interval −${value}%`;
+    if ((set.progression || set.legacyProgression) && key === 'spRegen') return `SP recovery +${(value * .02).toFixed(2)}/s`;
     if (set.accessoryPair && key === 'crit') return `Basic crit chance +${value}%`;
-    if (set.progression && key === 'crit') return `Crit chance +${value}%`;
+    if ((set.progression || set.legacyProgression) && key === 'crit') return `Crit chance +${value}%`;
     return `${SET_STAT_LABELS[key] || key} ${key.endsWith('Pct') ? `+${value}%` : `${value > 0 ? '+' : ''}${value}`}`;
   }).join(' · ');
 }

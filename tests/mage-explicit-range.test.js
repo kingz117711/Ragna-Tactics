@@ -7,7 +7,7 @@ const cases=[
  ['highWizard','hw_gravity_field'],['highWizard','hw_stave_crasher'],
  ['warlock','wl_soul_expansion'],['warlock','wl_crimson_rock'],['warlock','wl_hell_inferno'],['warlock','wl_earth_strain'],
  ['sorcerer','so_earth_grave'],['sorcerer','so_varetyr_spear'],['sorcerer','so_cloud_kill'],
- ['royalGuard','rg_cannon_spear','progression_spear_55'],
+ ['royalGuard','rg_cannon_spear','armory_weapon_spear_50'],
 ];
 for(const [job,id,weapon] of cases)test(job+' '+id+' casts from range, rejects beyond reach, and does not extend weapon reach',()=>{
  const s=createGame(170), c=s.characters[0], d=SKILLS[id], mapId='meadow';

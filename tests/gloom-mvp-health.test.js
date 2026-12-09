@@ -19,7 +19,7 @@ test('Gloom gains encounter-only HP and keeps wounded and defeated state through
  const find=state=>state.maps[mapId].monsters.find(e=>e.id===gloom.id);
  const c=s.characters[0];Object.assign(c,{job:'thief',jobLevel:21,jobExp:2700});
  const owner=s.characters[1];
- const weapon={uid:'late-katar',itemId:'progression_katar_140',refine:14,affixes:[{id:'mighty',value:3}],cards:['poring'],cardStars:[2],saleLocked:true};
+ const weapon={uid:'late-katar',itemId:'armory_weapon_katar_150',refine:14,affixes:[{id:'mighty',value:3}],cards:['poring'],cardStars:[2],saleLocked:true};
  Object.assign(owner,{job:'guillotineCross',level:150,jobLevel:50,gear:{weapon}});
  s.inventory.zeny=195432;s.inventory.items.oridecon=17;
  const atk=stats(owner).atk;

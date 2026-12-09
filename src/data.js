@@ -26,9 +26,10 @@ import GEAR_CATALOG from './gear-catalog.json' with { type: 'json' };
 import GEAR_SHOP_KEYS from './gear-shop.json' with { type: 'json' };
 // Generated from rAthena's item combination database by scripts/build_gear_sets.py.
 import GEAR_SET_DATA from './gear-sets.json' with { type: 'json' };
-import { PROGRESSION_ARMOR_ITEMS, PROGRESSION_SETS } from './progression-sets.js';
-import { PROGRESSION_WEAPONS, PROGRESSION_WEAPON_SHOP } from './progression-weapons.js';
-import {MERCHANT_EQUIP_MAX} from './progression-loot.js';
+// The real-item ladder, its farm-only sets, and the first pass's items kept as
+// equip-only legacy gear so an existing save never silently changes its gear.
+import { ARMORY, ARMORY_SETS, ARMORY_ACCESSORY_SETS, ARMORY_SHOP, MERCHANT_EQUIP_MAX } from './armory.js';
+import LEGACY_PROGRESSION from './progression-legacy.json' with { type: 'json' };
 import ROSTER from './roster.json' with { type: 'json' };
 
 export const HUNT_RADII = [3, 6, 10];
@@ -743,15 +744,27 @@ for (const [roId, item] of Object.entries(CATALOG)) {
   delete entry.key;
   GEAR_ITEMS[key] = entry;
 }
-Object.assign(GEAR_ITEMS, PROGRESSION_ARMOR_ITEMS, PROGRESSION_WEAPONS);
+// Legacy first-pass progression gear, kept only so an existing save still owns
+// a real item. Equip-only: never sold, never dropped. The dump is keyed by piece
+// id, so each entry is one frozen item record.
+const LEGACY_ARMOR = Object.entries(LEGACY_PROGRESSION.armor)
+  .map(([pieceId, item]) => [pieceId, { ...item, legitimateLegacy: true }]);
+Object.assign(GEAR_ITEMS, Object.fromEntries(LEGACY_ARMOR), LEGACY_PROGRESSION.weapons, ARMORY);
 for(const [id,override] of Object.entries(BOSS_GEAR_BALANCE))if(GEAR_ITEMS[id])Object.assign(GEAR_ITEMS[id],override);
-export const GEAR_SHOP = [...new Set([...(Array.isArray(GEAR_SHOP_KEYS) ? GEAR_SHOP_KEYS : Object.keys(CATALOG)),...EXPANDED_MERCHANT_WEAPONS,...PROGRESSION_WEAPON_SHOP])]
+export const GEAR_SHOP = [...new Set([...(Array.isArray(GEAR_SHOP_KEYS) ? GEAR_SHOP_KEYS : Object.keys(CATALOG)),...EXPANDED_MERCHANT_WEAPONS,...ARMORY_SHOP])]
   .filter(id=>GEAR_ITEMS[id]&&(GEAR_ITEMS[id].equipLevel||0)<=MERCHANT_EQUIP_MAX);
+export { ARMORY, ARMORY_SETS, ARMORY_ACCESSORY_SETS, MERCHANT_EQUIP_MAX };
 // Gear sets: real Ragnarok Online item combinations (rAthena `item_combos.yml`), kept only
 // when every piece is in this game's catalog and no two pieces share a slot. The bonus
 // numbers are translated from the upstream `bonus` script by scripts/build_gear_sets.py.
 export const GEAR_SETS = Array.isArray(GEAR_SET_DATA?.sets) ? GEAR_SET_DATA.sets : [];
-export const ALL_GEAR_SETS = [...GEAR_SETS, ...PROGRESSION_SETS, ...BOSS_GEAR_SETS];
+// Legacy first-pass sets keep working for a save that already wears the pieces.
+const LEGACY_SETS = [
+  ...(LEGACY_PROGRESSION.sets || []),
+  ...(LEGACY_PROGRESSION.accessories || []),
+].map(set => ({ ...set, progression: true, legacyProgression: true }));
+export const ALL_GEAR_SETS = [...GEAR_SETS, ...ARMORY_SETS, ...ARMORY_ACCESSORY_SETS,
+  ...LEGACY_SETS, ...BOSS_GEAR_SETS];
 export const gearSetPieceId = item => item?.setPieceId ?? (item?.roId ? String(item.roId) : null);
 const SET_BY_ID = new Map(ALL_GEAR_SETS.map(set => [set.id, set]));
 const SET_BY_PIECE = new Map();

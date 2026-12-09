@@ -2,7 +2,7 @@ import { CARDS, GEAR_AFFIXES, GEAR_ITEMS, GEAR_SLOTS, OFFHAND_DAGGER_SLOT, chara
 import { canEquipGear, refineBonuses } from './sim.js';
 import { appliedEnchantStats } from './gear-enchant-save.js';
 import { ENCHANT_STATS, specialEnchantLabel } from './gear-enchant-rules.js';
-import { PROGRESSION_WEAPONS, progressionWeaponFamilyFor, progressionWeaponPreference } from './progression-weapons.js';
+import { ARMORY, ARMORY_TIER_LEVELS, armoryFamilyFor, armoryWeaponPreference } from './armory.js';
 
 export const GEAR_GROUPS_PER_PAGE = 10;
 export const GEAR_ROLLS_PER_PAGE = 16;
@@ -28,9 +28,10 @@ let revision = 0;
 
 function buildPreferences(character) {
   const build=selectedBuild(character.job,character.buildId);
-  const proto=progressionWeaponFamilyFor(build);
-  const kinds=new Set((Array.isArray(proto)?proto:[proto]).map(f=>PROGRESSION_WEAPONS['progression_'+f+'_140']?.kind).filter(Boolean));
-  if(progressionWeaponPreference(build))kinds.add(progressionWeaponPreference(build));
+  const proto=armoryFamilyFor(build);
+  const topTier=ARMORY_TIER_LEVELS[ARMORY_TIER_LEVELS.length-1];
+  const kinds=new Set((Array.isArray(proto)?proto:[proto]).map(f=>ARMORY['armory_weapon_'+f+'_'+topTier]?.kind).filter(Boolean));
+  if(armoryWeaponPreference(build))kinds.add(armoryWeaponPreference(build));
   const mixed=/hybrid|spell-fist|mixed|duple|copy/.test([build?.rotation,build?.id].join(' '));
   const magic=!mixed&&(/^(mage|wizard|highWizard|warlock|sage|professor|sorcerer|soul_linker|soulReaper)$/i.test(character.job)||/elemental|magic|caster|spell/.test(build?.rotation||''));
   const style=build?.style;

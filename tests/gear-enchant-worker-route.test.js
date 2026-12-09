@@ -106,9 +106,10 @@ test('new gear requires an opted-in v7 checkpoint and survives pause without an 
   const envelope=structuredClone(initial);
   const bag=envelope.state.inventory;
   bag.gearItems[0].cards=['drops'];
-  bag.gearItems.push({uid:'ring1',itemId:'progression_90_ironward_ring',affixes:[],refine:0,cards:[]});
-  bag.gear.progression_90_ironward_ring=1;
-  envelope.state.collection.items.progression_90_mercywell_pendant=true;
+  // A Forge trinket is the protected piece: it needs the cumulative v7 reader.
+  bag.gearItems.push({uid:'ring1',itemId:'armory_trinket_100_forge1',affixes:[],refine:0,cards:[]});
+  bag.gear.armory_trinket_100_forge1=1;
+  envelope.state.collection.items.armory_trinket_100_forge2=true;
   const input={...protocol,envelope,expectedCheckpoint:10};
   assert.equal((await req('PUT',legacy,input,{GEAR_CATALOG_V7:'1'})).status,428);
   assert.equal((await req('PUT',path,input)).status,428);
@@ -123,18 +124,18 @@ test('new gear requires an opted-in v7 checkpoint and survives pause without an 
   const loaded=await (await get({GEAR_CATALOG_V7:'0',GEAR_ENCHANT_PILOT:'0'})).json();
   const state=decodeSave(JSON.stringify(loaded.envelope)).state;
   assert.deepEqual(state.inventory.gearItems[0].cards,['drops']);
-  assert.equal(state.inventory.gearItems.find(g=>g.uid==='ring1').itemId,'progression_90_ironward_ring');
-  assert.equal(state.collection.items.progression_90_mercywell_pendant,true);
+  assert.equal(state.inventory.gearItems.find(g=>g.uid==='ring1').itemId,'armory_trinket_100_forge1');
+  assert.equal(state.collection.items.armory_trinket_100_forge2,true);
 
   const stale=structuredClone(loaded.envelope);
-  stale.state.inventory.gearItems.push({uid:'ring2',itemId:'progression_90_ironward_ring',affixes:[],refine:0,cards:[]});
-  stale.state.inventory.gear.progression_90_ironward_ring++;
+  stale.state.inventory.gearItems.push({uid:'ring2',itemId:'armory_trinket_100_forge1',affixes:[],refine:0,cards:[]});
+  stale.state.inventory.gear.armory_trinket_100_forge1++;
   assert.equal((await req('PUT',path,{...protocol,envelope:stale,expectedCheckpoint:checkpoint})).status,428);
   assert.equal(raw(),upgraded);
 
   const compatible=structuredClone(loaded.envelope);
   const ring=compatible.state.inventory.gearItems.splice(compatible.state.inventory.gearItems.findIndex(x=>x.uid==='ring1'),1)[0];
-  delete compatible.state.inventory.gear.progression_90_ironward_ring;
+  delete compatible.state.inventory.gear.armory_trinket_100_forge1;
   compatible.state.characters[0].gear.accessory1=ring;
   compatible.state.inventory.gearItems.find(g=>g.uid===uid).cards=[];
   const pausedWrite=await req('PUT',path,{...protocol,envelope:compatible,expectedCheckpoint:checkpoint});

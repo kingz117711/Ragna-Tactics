@@ -1,17 +1,18 @@
 // Read-only player reference. Build presets stay in the character's Skills tab.
 import {MAPS, mapLevels} from './data.js';
-import {MERCHANT_EQUIP_MAX} from './progression-loot.js';
+import {MERCHANT_EQUIP_MAX, ARMORY_TIER_LEVELS} from './armory.js';
 
 const mapLink = id => `<button type="button" data-guide-map="${id}">View ${MAPS[id].name} ↗</button>`;
 const tierRow = (tier,id) => `<li><strong>Equip at Lv. ${tier}:</strong> ${MAPS[id].name} (Lv. ${mapLevels(id).join('–')}).<br>${mapLink(id)}</li>`;
 const progressionChapter = ['Gear progression &amp; farming routes', `
     <p><strong>Buy your first weapon at camp.</strong> Start with a weapon your class can equip and fill empty armor slots with affordable gear. Use <strong>Only gear my party can equip</strong> at the Merchant. Compare sockets and set bonuses before spending; you don’t need a bag full of copies to get started.</p>
     <p><button type="button" data-hub-tab="merchant">Open Camp Merchant</button></p>
-    <p><strong>Hunt for later upgrades.</strong> The Merchant sells gear up to Base Lv. ${MERCHANT_EQUIP_MAX}. These fields can drop gear for the next tiers. Drops are random; elites and minibosses give you more chances per defeat.</p>
+    <p><strong>Hunt for later upgrades.</strong> The Merchant sells gear up to Base Lv. ${MERCHANT_EQUIP_MAX}. Above that, each field drops armory gear from its own level band: a Lv. 5+ field pays the Lv. 10 rung and a Lv. 145+ field pays Lv. 150. Drops are random; elites, minibosses and bosses give you far more chances per defeat. Crucible Ring and Biolabs 3F are the two endgame fields that pay the Lv. 150 rung.</p>
     <ul>
-      ${tierRow(90,'juno-field')}
-      ${tierRow(115,'abyss-lake')}
-      ${tierRow(140,'biolabs-crucible')}
+      ${tierRow(100,'juno-field')}
+      ${tierRow(120,'abyss-lake')}
+      ${tierRow(140,'biolabs-vanguard')}
+      ${tierRow(150,'biolabs-crucible')}
     </ul>
     <p><strong>Choose a route for your goal.</strong> Try Clock Tower 1F Foyer in the mid-70s. In the 90s, try Kiel Highland Plateau for faster leveling or Glast Heim Chivalry 2F if your party is burning through SP potions.</p>
     <p>${mapLink('clock-belfry')} ${mapLink('glast-heim')}</p>

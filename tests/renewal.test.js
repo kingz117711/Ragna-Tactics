@@ -102,10 +102,10 @@ test('all advertised safe refinement levels are guaranteed and level-4 weapons c
     for (let rank=safe;rank<20;rank++) assert.ok(refineSuccessPercent(item,rank)>0);
     assert.equal(refineSuccessPercent(item,20),0);
   }
-  const item=GEAR_ITEMS.progression_sword_115;
+  const item=GEAR_ITEMS.armory_weapon_sword_120;
   assert.equal(refineSuccessPercent(item,9),9);
   const s=createGame(), c=s.characters[0];
-  const weapon={uid:'high-level-weapon',itemId:'progression_sword_115',refine:3,affixes:[],cards:[]};
+  const weapon={uid:'high-level-weapon',itemId:'armory_weapon_sword_120',refine:3,affixes:[],cards:[]};
   s.inventory.gearItems.push(weapon);
   s.inventory.zeny=55_000;
   s.inventory.items.oridecon=2;

@@ -19,20 +19,20 @@ function sample(job,level,gear,attributes){
 test('rank rewards strictly increase without changing armor or boosting the second dagger twice',()=>{
  let previous=0;
  for(let rank=1;rank<=20;rank++){
-  const weapon=item('progression_dagger_140',rank);
+  const weapon=item('armory_weapon_dagger_150',rank);
   const main=refineBonuses(weapon);
   assert.ok(main.atk>previous);
   assert.equal(main.atk,main.matk);
   previous=main.atk;
  }
- assert.equal(refineBonuses(item('progression_dagger_140',20),{offhand:true}).atk,340);
- assert.equal(refineBonuses(item('progression_dagger_140',20)).atk,700);
+ assert.equal(refineBonuses(item('armory_weapon_dagger_150',20),{offhand:true}).atk,340);
+ assert.equal(refineBonuses(item('armory_weapon_dagger_150',20)).atk,700);
  assert.equal(refineBonuses(item("progression_dagger_140",10)).atk,224);
  assert.equal(refineBonuses(item("progression_dagger_140",17)).atk,451);
- assert.deepEqual(refineBonuses(item('progression_140_guard_armor',20)),{atk:0,matk:0,def:60});
+ assert.deepEqual(refineBonuses(item('armory_set_150_guard_armor',20)),{atk:0,matk:0,def:60});
 });
 test('main-hand refine raises basic damage at the same swing cadence',()=>{
- for(const [job,level,key,attributes] of [['archer',45,'bow',{dex:55,agi:24}],['guillotineCross',150,'progression_dagger_140',{str:99,agi:95,dex:49,luk:40}]]){
+ for(const [job,level,key,attributes] of [['archer',45,'bow',{dex:55,agi:24}],['guillotineCross',150,'armory_weapon_dagger_150',{str:99,agi:95,dex:49,luk:40}]]){
   const ranks=level===45?[0,4,7,10]:[0,4,7,10,17,20];
   const data=ranks.map(rank=>sample(job,level,{weapon:item(key,rank),...(level===150?{offhand:item(key,10,'off')}:{} )},attributes));
   assert.ok(data.every(d=>d.swings===data[0].swings&&d.swings>0));

@@ -1,5 +1,5 @@
 import {SKILLS} from './skills-catalog.js';
-import {PROGRESSION_ARMOR_ITEMS} from './progression-sets.js';
+import {GEAR_ITEMS} from './data.js';
 import {FOOTWEAR_ROLL_ID,footwearRollRange} from './footwear-walking.js';
 
 // Save compatibility vocabulary for the first expanded skill-budget pilot.
@@ -32,7 +32,7 @@ export function hasSkillRankPrefix(raw){
 // with its existing envelope, while these fields cannot strand either reader.
 export function validExpandedSkillShape(state,{footwearOnly=false}={}){
   for(const {item,rolls} of expandedFootwearRows(state)){
-    const gear=Object.hasOwn(PROGRESSION_ARMOR_ITEMS,item.itemId)?PROGRESSION_ARMOR_ITEMS[item.itemId]:null;
+    const gear=GEAR_ITEMS[item.itemId]||null;
     const range=gear?.slot==='footwear'?footwearRollRange(gear.equipLevel):null;
     if(!range||rolls.length!==1||!Number.isInteger(rolls[0].value)||rolls[0].value<range[0]||rolls[0].value>range[1])return false;
   }

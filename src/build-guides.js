@@ -2,8 +2,7 @@ import {stageBuildRoute} from './class-stage-routes.js';
 // Player-facing recommendations for the real trainable kit. Skill names,
 // prerequisite ranks, and unlocks come from the gameplay catalog every time.
 import {classBuilds,SKILLS,canLearnSkill,isActiveSkill,isBuffSkill,skillUnlockLevel,skillCatalog,learnedRank,withBuildTrainingFallback,ACTIVE_SLOTS,BUFF_SLOTS} from './data.js';
-import { PROGRESSION_WEAPONS, progressionWeaponFamilyFor } from './progression-weapons.js';
-import { PROGRESSION_SETS } from './progression-sets.js';
+import { ARMORY, ARMORY_SETS, ARMORY_ACCESSORY_SETS, ARMORY_TIER_LEVELS, armoryFamilyFor } from './armory.js';
 import { katarHandlingPercent } from './katar-handling.js';
 import {firstJobTraining,firstJobTrainingGate} from './skill-training.js';
 
@@ -99,21 +98,22 @@ function recommendOrder(job,ids){
   return {foundation,training:[...order].map(([id,rank])=>({id,rank,name:SKILLS[id].name,unlock:skillUnlockLevel(id,rank)}))};
 }
 function gearProgression(build) {
-  const family=progressionWeaponFamilyFor(build);
+  const family=armoryFamilyFor(build);
   if(!family) return null;
-  const weapon=PROGRESSION_WEAPONS[`progression_${family}_140`];
+  const topTier=ARMORY_TIER_LEVELS[ARMORY_TIER_LEVELS.length-1];
+  const weapon=ARMORY[`armory_weapon_${family}_${topTier}`];
   const role=build.gearRole==='Magic'?'arcane':build.gearRole==='Support'||!build.gearRole&&build.style==='support'?'support':build.gearRole==='Tank'||!build.gearRole&&build.style==='tank'?'guard'
     :family==='hybridmace'?'strike':(weapon?.matk||0)>(weapon?.atk||0)?'arcane':weapon?.range>=4?'ranged':'strike';
-  const set=PROGRESSION_SETS.find(v=>v.id===`progression_140_${role}`);
-  const katarAlternative=['gc-sustain','gc-wound'].includes(build.id) && PROGRESSION_WEAPONS.progression_katar_140?.name;
+  const set=ARMORY_SETS.find(v=>v.id===`armory_${topTier}_${role}`);
+  const katarAlternative=['gc-sustain','gc-wound'].includes(build.id) && ARMORY[`armory_weapon_katar_${topTier}`]?.name;
   const equipment=[weapon?.name||'Unarmed',katarAlternative].filter(Boolean).join(' or ');
   let note='';
   if(['gc-sustain','gc-ripper','gc-wound'].includes(build.id)){
-    const pair=PROGRESSION_SETS.find(v=>v.id==='progression_140_keenstrike');
-    const katar=PROGRESSION_WEAPONS.progression_katar_140;
-    note=` For skill crits, equip both pieces of the same-tier Keenstrike pair: the ${pair.name} Ring + Pendant add ${pair.bonus.crit} basic CRIT and ${pair.bonus.skillCritPct}% skill crit. Ironwind alone gives basic CRIT, not skill crit. Katar Handling adds ${katarHandlingPercent(katar,10)}% physical ATK through +10, rising to ${katarHandlingPercent(katar,20)}% at +20; it does not apply to daggers.`;
+    const pair=ARMORY_ACCESSORY_SETS.find(v=>v.id===`armory_${topTier}_trinkets`);
+    const katar=ARMORY[`armory_weapon_katar_${topTier}`];
+    if(pair) note=` Wear both pieces of the same-tier ${pair.name}: they add ${pair.bonus.crit} basic CRIT, ${pair.bonus.skillCritPct}% skill crit and ${pair.bonus.atkPct}% ATK. ${set?.name||'The body set'} alone gives basic CRIT, not skill crit. Katar Handling adds ${katarHandlingPercent(katar,10)}% physical ATK through +10, rising to ${katarHandlingPercent(katar,20)}% at +20; it does not apply to daggers.`;
   }
-  return `${equipment} + ${set.name} (three pieces). Bosses and elites are the main source; normal mobs rarely drop pieces. Use fields with a recommended maximum of Lv. 85–109, 110–134, or 135+ for the three tiers.${note}`;
+  return `${equipment} + ${set.name} (three pieces). Bosses and elites are the main source; normal mobs rarely drop pieces. Farm the field whose recommended maximum matches the tier you need: Lv. 5+, 25+, 45+, 75+, 95+, 115+, 130+, then the Lv. 145+ endgame fields.${note}`;
 }
 function buildPlan(job,build) {
   const runtime=classBuilds(job).find(x=>x.id===build.id);

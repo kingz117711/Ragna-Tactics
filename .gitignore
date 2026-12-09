@@ -20,3 +20,6 @@ cloudflare/.dev.vars
 
 # Generated WebKit farming worker modules (dev only).
 /src/farm-worker-compat/
+
+# Pinned icon-mirror tree, fetched on demand by the progression generator.
+db/ragnarok-asset-tree.json

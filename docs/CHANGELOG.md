@@ -1,5 +1,30 @@
 # Changelog
 
+## Armory: real-item equipment ladder to Lv. 150
+
+- Replace the first progression pass with the armory: 398 real Ragnarok Online
+  items generated from the pinned rAthena database, each with its own client ID,
+  name and 24×24 inventory icon. No repeated sprite and no repeated name.
+- Eight rungs (10/30/50/80/100/120/140/150) at a +45% weapon-power step, so a new
+  rung is worth re-farming. The old flat 100→120 step is gone.
+- Twenty-four real weapon families cover every selectable job and preset; the
+  three Taekwon-family presets stay intentionally unarmed.
+- Six role sets per rung (48 sets), shared across the classes that play the role,
+  farm-only, ~36% above same-slot field gear plus a growing set bonus — roughly
+  +30% over same-tier field gear.
+- Plain field armour in every body slot per rung, plus head and shield, so sets
+  have real same-tier competition and every build has a legal upgrade.
+- Universal trinket pairs, either accessory slot, growing every rung, with basic
+  CRIT, skill CRIT and ATK/MATK. Six Forge trinkets stay behind the v7 save gate.
+- Merchant stock stops at Lv. 80; higher rungs drop from the field of their own
+  band, 1.2% ordinary / 16% Elite / 22% Mini-Boss / 32% boss, guaranteed on a
+  first boss clear. Crucible Ring and Biolabs 3F are the two approved Lv. 150
+  overrides.
+- The first pass's Lv. 90/115 items stay as equip-only legacy records for
+  existing saves; nothing is auto-migrated.
+- Fix a legacy-gear merge that turned the frozen registries into dicts keyed by
+  field name, which broke the codex index and every card-coverage suite.
+
 ## Account social tools and smaller saves (disabled until enabled)
 
 - Add player guilds and membership-only Guild Chat without replacing the local roster.

@@ -6,7 +6,7 @@ import {thanatosSoulSealStatus,applySoloMvpOutcome,command,addGearToBag,canEquip
 import {encodeSave,decodeSave} from '../src/persistence.js';
 import {soloTestPartySave} from './fixtures/mvp-native-replay.mjs';
 import {endgameDriver} from './fixtures/mvp-endgame-driver.mjs';
-import {progressionLootPool} from '../src/progression-loot.js';
+import {armoryLootPool} from '../src/armory.js';
 
 test('all six release fight implementations accept native controls and clear',()=>{
  for(const kind of ['drake','ifrit','gloomUnderNight','baphomet','eremesMvp','thanatos']){
@@ -77,13 +77,13 @@ test('native settlement retains an authored add payout and a teammate’s pendin
 
 
 test('authoritative solo settlement never creates Fleet without admission and retains existing Fleet',()=>{
- const boots='progression_140_ranged_footwear';
+ const boots='armory_set_140_ranged_footwear';
  for(const alreadyProtected of [false,true]){
   const s=soloTestPartySave('thanatos'),mapId='thanatos-tower';
   const field=s.maps[mapId],boss=field.monsters.find(m=>m.kind==='thanatos');
-  for(const id of progressionLootPool(140)){
+  for(const id of armoryLootPool(140)){
    if(id===boots||!s.characters.some(c=>canEquipGear(c.job,id)))continue;
-   addGearToBag(s,id,alreadyProtected&&id==='progression_140_guard_footwear'?[{id:'fleet_footwear',value:7}]:[]);
+   addGearToBag(s,id,alreadyProtected&&id==='armory_set_140_guard_footwear'?[{id:'fleet_footwear',value:7}]:[]);
   }
   for(const c of s.characters){
    if(c.gear?.footwear?.itemId===boots)delete c.gear.footwear;

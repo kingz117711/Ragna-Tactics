@@ -114,12 +114,12 @@ test('active field MVP participants can return for supplies but cannot resume th
 test('equip an earned weapon during the restock visit without losing the hunt',()=>{
  const {s,c}=setup(),ids=[c.id],mapId='abyss-sanctum';
  c.job='runeKnight';c.level=120;
- const before=addGearToBag(s,'progression_spear_90');
+ const before=addGearToBag(s,'armory_weapon_spear_100');
  const equip=i=>command(s,{type:'gear-equip',ids,slot:'weapon',item:i.itemId,uid:i.uid});
  assert.equal(equip(before),null);
  assert.equal(command(s,{type:'deploy',ids,mapId}),null);
  s.maps[mapId].monsters=[];
- const earned=addGearToBag(s,'progression_spear_115');
+ const earned=addGearToBag(s,'armory_weapon_spear_120');
  assert.equal(command(s,{type:'restock-return',ids,mapId}),null);
  for(let i=0;i<20;i++)tick(s);
  assert.equal(restock(s,c,quote(s,c)),null);

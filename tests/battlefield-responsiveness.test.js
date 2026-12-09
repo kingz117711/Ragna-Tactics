@@ -135,7 +135,7 @@ test('an explicit monster target filter does not switch to a different species j
 test('every playable job attacks before moving when the ready target is already in range',()=>{
  for(const job of Object.keys(JOBS)){
   const {s,c,mobs,mapId}=field(job,'meadow',1701);
-  Object.assign(c,{level:150,gear:{footwear:{uid:'fleet',itemId:'progression_140_ranged_footwear',refine:0,affixes:[{id:'fleet_footwear',value:14}]}}});
+  Object.assign(c,{level:150,gear:{footwear:{uid:'fleet',itemId:'armory_set_150_ranged_footwear',refine:0,affixes:[{id:'fleet_footwear',value:14}]}}});
   c.hp=stats(c).hp;c.sp=stats(c).sp;
   const [enemy]=mobs,at={x:c.x,y:c.y};
   mobAt(enemy,{x:c.x+Math.min(2,stats(c).range-.05),y:c.y});
@@ -239,9 +239,9 @@ test('Thief Throw Stone reaches before melee without extending Sand Attack or th
 });
 
 const ninjaRangeCases=[
- ['ninja','nj_huuma','progression_huuma_25'], ['ninja','nj_ice_spear'], ['ninja','nj_wind_blade'], ['ninja','ninja_lightning'],
- ['kagerou','ko_kunai_explosion'], ['kagerou','ko_swirling_petal','progression_huuma_25'],
- ['oboro','ko_kunai_explosion'],['oboro','ko_swirling_petal','progression_huuma_25'],
+ ['ninja','nj_huuma','armory_weapon_huuma_30'], ['ninja','nj_ice_spear'], ['ninja','nj_wind_blade'], ['ninja','ninja_lightning'],
+ ['kagerou','ko_kunai_explosion'], ['kagerou','ko_swirling_petal','armory_weapon_huuma_30'],
+ ['oboro','ko_kunai_explosion'],['oboro','ko_swirling_petal','armory_weapon_huuma_30'],
 ];
 for(const [job,id,weapon] of ninjaRangeCases)test(job+' '+id+' casts from range, rejects beyond reach, and does not extend weapon reach',()=>{
  const s=createGame(170), c=s.characters[0], d=SKILLS[id], mapId='meadow';

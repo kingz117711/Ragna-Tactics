@@ -5,8 +5,8 @@ import pins from '../../scripts/verified-held-weapon-pins.json' with {type:'json
 const json=async x=>(await fetch(x)).json();
 const image=url=>new Promise((resolve,reject)=>{const a=new Image();a.onload=()=>resolve(a);a.onerror=reject;a.src=url;});
 const gear=Object.freeze({
-  katar:'progression_katar_140', shuriken:'progression_huuma_140',
-  bow:'progression_bow_140', instrument:'progression_lute_140',
+  katar:'armory_weapon_katar_150', shuriken:'armory_weapon_huuma_150',
+  bow:'armory_weapon_bow_150', instrument:'armory_weapon_instrument_150',
 });
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d',{willReadFrequently:true});
 const width=142,height=129;

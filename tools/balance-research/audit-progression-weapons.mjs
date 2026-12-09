@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { JOBS, classBuilds, jobChoices, GEAR_ITEMS, GEAR_SHOP, gearIconPath } from '../../src/data.js';
 import { canEquipGear, shopPrice } from '../../src/sim.js';
 import { Sprites, weaponFamily } from '../../src/sprites.js';
-import { PROGRESSION_WEAPONS, PROGRESSION_WEAPON_PRESET_FAMILIES as families } from '../../src/progression-weapons.js';
+import { ARMORY, ARMORY_PRESET_FAMILIES as families } from '../../src/armory.js';
 
 const to = name => new URL(`../../public/assets/${name}`,import.meta.url);
 const index = JSON.parse(readFileSync(to('index.json'),'utf8'));
@@ -47,11 +47,11 @@ for (const job of jobs) for (const preset of classBuilds(job).length ? classBuil
   rows.push({job,preset:preset.id,family,tiers,sprites});
 }
 const summary={classes:jobs.size,presetRows:rows.length,weaponRows:rows.filter(r=>r.tiers.length).length,
-  unarmedRows:rows.filter(r=>!r.tiers.length).length,newWeapons:Object.keys(PROGRESSION_WEAPONS).length,coverage:Array.isArray(issues)&&!issues.length};
+  unarmedRows:rows.filter(r=>!r.tiers.length).length,newWeapons:Object.keys(ARMORY).length,coverage:Array.isArray(issues)&&!issues.length};
 const spriteCounts={nativeFamily:0,existingFallback:0,bakedStockWeapon:0,noEquippedOverlay:0};
 for (const row of rows) if(row.tiers.length) for (const label of Object.values(row.sprites)) {
   spriteCounts[label.startsWith('native')?'nativeFamily':label.startsWith('existing')?'existingFallback':label.startsWith('stock')?'bakedStockWeapon':'noEquippedOverlay']++;
 }
-const newItemIcons=[...new Set(Object.values(PROGRESSION_WEAPONS).map(gearIconPath))].sort();
+const newItemIcons=[...new Set(Object.values(ARMORY).map(gearIconPath))].sort();
 console.log(JSON.stringify({summary,spriteCounts,newItemIcons,issues,rows},null,2));
 if (issues.length) process.exitCode=1;

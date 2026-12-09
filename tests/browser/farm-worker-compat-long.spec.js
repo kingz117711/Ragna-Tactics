@@ -11,7 +11,7 @@ test('signed-in five adventurers receive live progress for a full 4-hour replay'
  for(let i=3;i<=5;i++)s.characters.push(character('c'+i,'Fixture '+i));
  for(const c of s.characters){
    Object.assign(c,{job:'guillotineCross',level:150,jobLevel:70,buildId:'gc-sustain',attributes:{str:60,agi:80,dex:50,luk:35},
-    gear:{weapon:{uid:c.id+'main',itemId:'progression_dagger_140',refine:14,affixes:[],cards:[]}},
+    gear:{weapon:{uid:c.id+'main',itemId:'armory_weapon_dagger_150',refine:14,affixes:[],cards:[]}},
     tactics:{...c.tactics,autoSkill:false,potionAt:.40,retreatAt:0}});
    c.hp=stats(c).hp;c.sp=stats(c).sp;c.potions=80;
  }

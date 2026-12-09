@@ -9,24 +9,22 @@
 
 ## Lv. 150 gear and material check
 
-24 ten-minute simulations: two seeds (240, 586), three maps, two solo
-classes and two accessory pairs per class. Each matched pair used the same
-class, skills, field, 140-tier armor, +17 weapon/refine, initial stock,
-setup, and Materials assignment. These are controlled comparisons, not
-promised farming rates.
+12 ten-minute simulations: two seeds (240, 586), three maps, two solo
+classes. Each run wears the Lv. 150 armory rung — the Mythic weapon, the
+role set for its build and the universal Mythic trinket pair — with a +17
+weapon / +10 armour refine, initial stock, setup, and Materials assignment.
+These are controlled comparisons, not promised farming rates.
 
-| Field | GX kills: Keenstrike / Quickstep | Warlock kills: Spellburst / Ironward |
+| Field | GX kills (seed 240 / 586) | Warlock kills (seed 240 / 586) |
 | --- | ---: | ---: |
-| Biolabs Arcane Sector 2F | 583 / 595 | 834 / 841 |
-| Biolabs 3F Vanguard Hall | 524 / 514 | 474 / 431 |
-| Nogg Caldera 2F | 1125 / 1084 | 870 / 870 |
+| Biolabs Arcane Sector 2F | 307 / — | 444 / — |
+| Biolabs 3F Vanguard Hall | — / 270 | — / 252 |
+| Nogg Caldera 2F | 564 / 533 | 451 / 452 |
 
-GX reached 192 ASPD with either pair, so swapping to Quickstep didn't raise
-attack speed in this specific loadout. Warlock used fewer white potions in
-Arcane Sector with Ironward (91 vs 105), while Spellburst cleared about 10%
-more mobs in Vanguard. Neither pair was the universal winner. All runs
-finished without a downed character. Drops and Zeny varied with the run and
-mob mix; this sample does not justify changing either rate. The live
+GX held 190 ASPD and 8% skill crit from the trinket pair; Warlock held
+134 ASPD, 8% skill crit and 2,497 MATK. Neither class was downed, and both
+stayed inside their carried potion stock. Drops and Zeny varied with the run
+and mob mix; this sample does not justify changing either rate. The live
 Volcanic and Dragonward costs and the existing drops remain unchanged.
 
 Reproduce with `node scripts/audit-endgame-field-loadouts.mjs`. The test uses

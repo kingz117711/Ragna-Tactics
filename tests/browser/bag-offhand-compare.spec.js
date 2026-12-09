@@ -5,7 +5,7 @@ import {gearStatDeltaMarkup} from '../../src/gear-stat-deltas.js';
 
 for(const width of [1440,390])test('Bag previews main and off hand as distinct legal equips at '+width,async({page})=>{
  test.setTimeout(40000);
- const s=createGame(420), c=s.characters[0], weapon='progression_dagger_140';
+ const s=createGame(420), c=s.characters[0], weapon='armory_weapon_dagger_150';
  Object.assign(c,{job:'guillotineCross',level:150,jobLevel:70,attributes:{str:70,agi:65,dex:55,luk:60}});
  addGearToBag(s,weapon);
  const primary=s.inventory.gearItems.find(i=>i.itemId===weapon);

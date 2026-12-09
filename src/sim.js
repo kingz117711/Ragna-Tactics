@@ -89,7 +89,8 @@ import * as GM from './gm.js';
 import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPointsFor, inheritedSkillPointCredit, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, withBuildTrainingFallback, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, gearSetPieceId, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
-import { MERCHANT_EQUIP_MAX, PROGRESSION_DROP_CHANCE, lootDraw, progressionLootItem } from './progression-loot.js';
+import { MERCHANT_EQUIP_MAX, ARMORY_DROP_CHANCE, armoryDraw, armoryTierForMap,
+  armoryLootItem, armorySetStatus } from './armory.js';
 import {mapLevels,OFFHAND_DAGGER_SLOT,characterGearSlots,isDaggerGear,dualDaggersEquipped} from './data.js';
 import { legacyFieldArmamentAvailable, regionalGearPool, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
 import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
@@ -127,7 +128,12 @@ const ELEMENT_FX = { fire: 'fireBall', water: 'frostNova', wind: 'jupitel', eart
 export const swing = unit => { unit.attackSwing = (unit.attackSwing || 0) + 1; return unit.attackSwing; };
 // Skill flourishes that also stagger their victims.
 const STUNNING_SKILL_FX = new Set(['quake', 'spark', 'gale']);
-const RANGED_WEAPON_KINDS = new Set(['Bow', 'Musical Instrument', 'Whip', 'Revolver', 'Rifle', 'Gatling Gun', 'Shotgun', 'Grenade Launcher']);
+// Both spellings of the instrument kind exist in the equipment catalogs: the
+// imported rAthena records and the armory ladder say "Musical Instrument", while
+// older authored gear files still say "Instrument". A bard's damage must not
+// depend on which one it is holding.
+const RANGED_WEAPON_KINDS = new Set(['Bow', 'Musical Instrument', 'Instrument', 'Whip', 'Revolver',
+  'Rifle', 'Gatling Gun', 'Shotgun', 'Grenade Launcher']);
 const RANGED_FAMILIES = new Set(['archer', 'hunter', 'bard', 'dancer', 'gunslinger']);
 
 export function random(state) {
@@ -1345,7 +1351,7 @@ function applyCommand(s, cmd) {
   if (cmd.type === 'gear-buy') {
     const item = GEAR_ITEMS[cmd.item];
     if (!item) return 'Unknown equipment.';
-    if ((item.equipLevel||0)>MERCHANT_EQUIP_MAX) return 'Equipment above Base Lv. 80 drops in combat.';
+    if ((item.equipLevel||0)>MERCHANT_EQUIP_MAX) return `Equipment above Base Lv. ${MERCHANT_EQUIP_MAX} drops in combat.`;
     if (!GEAR_SHOP.includes(cmd.item)) return 'That equipment is not on the merchant\u2019s list.';
     const price = shopPrice(cmd.item);
     if (s.inventory.zeny < price) return `The merchant wants ${price} Zeny for that.`;
@@ -2555,13 +2561,16 @@ function settleFieldMvpPayout(s, m, { contributorLevels, roster = [], plain, for
   // The card remains its own once-per-owner roll. An earned first clear
   // also guarantees a regional boss gear roll; repeats are less generous.
   const gearChance = fieldMvpGearChance(enc.id,result);
+  let paidGear = false;
   if (gearChance === 1 || (gearChance > 0 && random(s) < gearChance)) {
     const pool = FIELD_MVP_GEAR_POOLS[enc.id];
     const itemId = pool[Math.floor(random(s) * pool.length)];
     const gear = pickUpFieldGear(s,itemId,rollDroppedGearAffixes(s,itemId,plain));
-    if (gear) log(s, `${label} awarded ${GEAR_ITEMS[itemId].name}.`);
+    if (gear) { paidGear = true; log(s, `${label} awarded ${GEAR_ITEMS[itemId].name}.`); }
   }
-  awardProgressionLoot(s,m,'boss',result.firstClear,plain,forgeGear);
+  // One gear roll per payday: if the MVP already awarded a real item, the armory
+  // rung waits for the next clear instead of stacking a second drop.
+  if (!paidGear) awardArmoryLoot(s,m,'boss',result.firstClear,plain,null,forgeGear);
   const trophy = def?.material;
   if (trophy) s.inventory.materials[trophy] = (s.inventory.materials[trophy] || 0) + result.rolls;
   // Eddga inherits forest-ridge, whose stand-in miniboss was retired, so this is
@@ -2587,20 +2596,33 @@ function sampleMvpDefeat(s,m) {
   return sampleMvpRespawn(s.seed,m.mapId+':'+m.kind,field.mvpDefeatCount);
 }
 
-function awardProgressionLoot(s,m,rank,first=false,plain=false,forgeGear=false,replace=null) {
-  const challenge=Math.max(monsterLevel(m),mapLevels(m.mapId)?.[1]||0);
-  if(challenge<85)return;
+// The real-item armory roll. Ordinary fields pay the ladder rung for their own
+// level band, so a Lv.15 field hands out tier-10 gear and a Lv.140 field hands
+// out tier-140 gear. It never repeats a name or an icon across the ladder.
+function armoryHeld(s) {
+  const held = new Set((s.inventory.gearItems || []).map(gear => gear.itemId));
+  for (const adventurer of s.characters) {
+    for (const gear of Object.values(adventurer.gear || {})) {
+      held.add(typeof gear === 'string' ? gear : gear.itemId);
+    }
+  }
+  return held;
+}
+function awardArmoryLoot(s,m,rank,first=false,plain=false,replace=null,forgeGear=forgeGearAdmitted()){
+  const mapUpper=mapLevels(m.mapId)?.[1]||0;
+  const tier=armoryTierForMap(m.mapId,Math.max(mapUpper,monsterLevel(m)));
   const key=`${s.seed}:${m.mapId}:${m.id}:${s.maps[m.mapId]?.mvpDefeatCount||0}:${s.milestones.enemiesDefeated||0}`;
-  const id=progressionLootItem({challenge,rank,first,key,forgeGear,
-    owned:()=>{
-      const owned=new Set((s.inventory.gearItems||[]).map(g=>g.itemId));
-      for(const adventurer of s.characters)for(const gear of Object.values(adventurer.gear||{}))owned.add(typeof gear==='string'?gear:gear.itemId);
-      return owned;
-    },
-    compatible:id=>s.characters.some(c=>canEquipGear(c.job,id))});
-  if(id&&replace&&rank!=='boss'&&!first&&replace(id,lootDraw(key+':chance'),PROGRESSION_DROP_CHANCE[rank]))return;
-  const walking=id&&!plain&&footwearRollAdmitted()?rollFootwearWalking(GEAR_ITEMS[id],lootDraw(key+':footwear')):null;
-  if(id&&pickUpFieldGear(s,id,walking?[walking]:[]))log(s,`${monsterLabel(m)} dropped ${GEAR_ITEMS[id].name} (progression gear).`);
+  const held=armoryHeld(s);
+  const id=armoryLootItem({tier,rank,first,key,
+    compatible:id=>s.characters.some(c=>canEquipGear(c.job,id)),
+    owned:()=>held,
+    setPieces:()=>armorySetStatus(tier,held),
+    forgeGear});
+  if(!id)return;
+  if(replace&&rank!=='boss'&&!first&&replace(id,armoryDraw(key+':chance'),ARMORY_DROP_CHANCE[rank]))return;
+  const walking=!plain&&footwearRollAdmitted()?rollFootwearWalking(GEAR_ITEMS[id],armoryDraw(key+':footwear')):null;
+  if(pickUpFieldGear(s,id,walking?[walking]:[]))
+    log(s,`${monsterLabel(m)} dropped ${GEAR_ITEMS[id].name}${GEAR_ITEMS[id].tier?` (Lv. ${GEAR_ITEMS[id].tier} armory)`:''}.`);
 }
 const bagAllowsGear=(s,exact=false)=>canAcquireGear(s,{version:VERSION,areaMobDefaults,exact});
 // Keep the save cap at the point of pickup, never on the combat path. This
@@ -2843,12 +2865,15 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
   }
   // Dedicated expedition adds do not get a second progression-roll path.
   if(!mapDef.boss||expeditionBoss)
-    awardProgressionLoot(s,m,expeditionBoss?'boss':m.isMiniBoss?'miniboss':m.isElite?'elite':'normal',firstExpeditionClear,plain,forgeGear,replaceFieldGear);
+    // The armory is the reward track, not a repeatable field drop: a piece the
+    // guild does not own yet is always kept, never silently sold for Zeny. The
+    // roll itself already avoids re-issuing an item the guild holds.
+    awardArmoryLoot(s,m,expeditionBoss?'boss':m.isMiniBoss?'miniboss':m.isElite?'elite':'normal',firstExpeditionClear,plain,null,forgeGear);
   // Nogg Caldera 2F's ordinary monsters have a separate 3.5% roll for one
   // usable ore. The completed-kill counter survives save/reload; this
   // namespaced draw never consumes combat or existing reward RNG.
   if (ordinaryField && m.mapId === 'magma-2f' &&
-      lootDraw(`nogg-2f:oridecon:v1:${s.seed}:${m.id}:${s.milestones.enemiesDefeated}`) < 0.035) {
+      armoryDraw(`nogg-2f:oridecon:v1:${s.seed}:${m.id}:${s.milestones.enemiesDefeated}`) < 0.035) {
     s.inventory.items.oridecon = (s.inventory.items.oridecon || 0) + 1;
   }
   effect(s, m.mapId, m.x, m.y, '+' + zenyEarned + 'z', 'loot');

@@ -9,7 +9,7 @@ function fight(mapId,{build='sura-asura',manual=false}={}){
   Object.assign(c,{job:'sura',level:150,jobLevel:50,attributes:{str:99,int:85,dex:47,luk:35},
     skills:{asura_strike:5,sr_knuckle_arrow:5},activeSkills:['asura_strike','sr_knuckle_arrow'],
     activeSkill:'asura_strike',buildId:build,autoBuffs:[],autoBuffEnabled:false,
-    gear:{weapon:{uid:'reserved',itemId:'progression_knuckle_140',refine:10,affixes:[],cards:[]}}});
+    gear:{weapon:{uid:'reserved',itemId:'armory_weapon_knuckle_150',refine:10,affixes:[],cards:[]}}});
   const st=stats(c);
   c.hp=st.hp;c.sp=st.sp*.28;
   const ally=s.characters[1];ally.job="swordsman";ally.level=150;ally.autoBattle.enabled=false;ally.tactics.autoSkill=false;
