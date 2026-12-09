@@ -5,10 +5,11 @@ import {FIELD_MVP_ENCOUNTERS} from '../src/field-mvp.js';
 import {createGame,command,tick,advance,stats,settleOffline,populateFieldMvps} from '../src/sim.js';
 import {onFloor,sameFloorRoom,routeStep} from '../src/dungeon-navigation.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
+import {buildLifecycleRoster,finishLifecycleBoss} from './fixtures/dedicated-boss-lifecycle.mjs';
 import {runtimeImportedFields as fields,NATIVE_WORLD_EXPANSION,NATIVE_WORLD_V1_UPGRADE,NATIVE_SCENERY_EXPANSION} from '../src/native-world-scale.js';
 
 test('Thanatos keeps his on-floor dais, retinue, Memory Seal and reset',()=>{
- const id='thanatos-tower', map=MAPS[id], ids=['c1','c2'],s=createGame(1807);
+ const id='thanatos-tower', map=MAPS[id],s=createGame(1807),ids=buildLifecycleRoster(s,id);
  assert.equal(map.importedSource,'tha_t12');
  assert.equal(map.boss,true);
  assert.deepEqual(map.retinue,['odiumThanatos','desperoThanatos']);
@@ -26,15 +27,16 @@ test('Thanatos keeps his on-floor dais, retinue, Memory Seal and reset',()=>{
   tick(s,STEP,{effects:true});
   assert.ok(s.characters.every(c=>onFloor(id,c)));
  }
- assert.equal(runtime.telegraph?.innerRadius,3);
+ const first=runtime.telegraph;
+ assert.ok(first);
+ assert.equal(first.innerRadius,undefined,'the opening warning is a center mark');
+ for(let i=0;i<Math.ceil(18/STEP)&&(!runtime.telegraph||runtime.telegraph===first);i++)tick(s,STEP,{effects:true});
+ assert.equal(runtime.telegraph?.innerRadius,3,'the next warning is the Memory Seal ring');
  assert.equal(runtime.telegraph?.radius,8);
  const offline=decodeSave(encodeSave(s)).state;
  settleOffline(offline,180);
  assert.ok(offline.characters.every(c=>c.mapId===null));
- boss.hp=1;
- assert.equal(command(s,{type:'focus',ids,targetId:boss.id}),null);
- advance(s,70);
- assert.ok(runtime.bossDefeated);
+ finishLifecycleBoss(s,id);
  assert.equal(command(s,{type:'retreat',ids}),null);
  advance(s,4);
  assert.ok(s.characters.every(c=>c.mapId===null));

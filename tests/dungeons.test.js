@@ -5,11 +5,12 @@ import { EXPANSION_MAP_IDS, MAPS } from '../src/data.js';
 import { onFloor, clearFloorLine, routeStep } from '../src/dungeon-navigation.js';
 import { createGame, command, advance, tick, stats, settleOffline } from '../src/sim.js';
 import { encodeSave, decodeSave } from '../src/persistence.js';
+import {buildLifecycleRoster,finishLifecycleBoss} from './fixtures/dedicated-boss-lifecycle.mjs';
 
 for (const id of EXPANSION_MAP_IDS) {
   if (MAPS[id].boss) {
     test(id+' supports party deployment, telegraphs, victory, offline retreat and a fresh challenge',()=>{
-      const s=createGame(22),ids=s.characters.map(c=>c.id);
+      const s=createGame(22),ids=buildLifecycleRoster(s,id);
       for(const hero of s.characters) {
         hero.level=150;hero.job='runeKnight';hero.attributes={str:70,vit:55};
         hero.hp=stats(hero).hp;hero.sp=stats(hero).sp;
@@ -23,10 +24,7 @@ for (const id of EXPANSION_MAP_IDS) {
       const offline=structuredClone(s);settleOffline(offline,120);
       assert.ok(offline.characters.every(c=>c.mapId===null));
       const zeny=s.inventory.zeny;
-      // This is a lifecycle test, not proof that two unbuilt heroes can defeat the playtest MVP.
-      s.maps[id].monsters[0].hp=1;
-      advance(s,110);
-      assert.ok(s.maps[id].bossDefeated);
+      finishLifecycleBoss(s,id);
       assert.ok(s.inventory.zeny>zeny);
       assert.ok(decodeSave(encodeSave(s)).state.maps[id].bossDefeated);
       assert.equal(command(s,{type:'retreat',ids}),null);
