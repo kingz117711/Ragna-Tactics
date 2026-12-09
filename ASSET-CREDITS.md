@@ -286,3 +286,8 @@ superimposed sounds; the existing first recording also serves Cold Bolt.
 Wind Blade uses the recording for effect 621. Earth Strain
 uses the original recording shared with Earth Spike according to effect 732.
 Only cast audio changes.
+
+Hell Inferno uses the source STR 728 [hell_in](https://assets.latam-tools.com.br/effect/str?file=hell_in)
+as a target ground underlay, not a replacement for the full current artwork.
+The checked-in atlas repacks its textures; individual archive hashes and the
+resampling step are recorded alongside it.
