@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {command,createGame,stats,tick} from '../src/sim.js';
-import {JOBS,STEP} from '../src/data.js';
+import {command,createGame,manualSkillAim,stats,tick} from '../src/sim.js';
+import {GEAR_ITEMS,JOBS,MAPS,SKILLS,STEP} from '../src/data.js';
 import {clearFloorLine,onFloor,sameFloorRoom} from '../src/dungeon-navigation.js';
 
 function field(job='archer',mapId='meadow',seed=9042){
@@ -236,4 +236,41 @@ test('Thief Throw Stone reaches before melee without extending Sand Attack or th
   assert.equal(gap(c,start)===0,shouldCast);
   assert.equal(c.attackTimer,0);
  }
+});
+
+const ninjaRangeCases=[
+ ['ninja','nj_huuma','progression_huuma_25'], ['ninja','nj_ice_spear'], ['ninja','nj_wind_blade'], ['ninja','ninja_lightning'],
+ ['kagerou','ko_kunai_explosion'], ['kagerou','ko_swirling_petal','progression_huuma_25'],
+ ['oboro','ko_kunai_explosion'],['oboro','ko_swirling_petal','progression_huuma_25'],
+];
+for(const [job,id,weapon] of ninjaRangeCases)test(job+' '+id+' casts from range, rejects beyond reach, and does not extend weapon reach',()=>{
+ const s=createGame(170), c=s.characters[0], d=SKILLS[id], mapId='meadow';
+ const skills={[id]:5};
+ function add(def){for(const [skill,rank] of def.prereq){skills[skill]=Math.max(rank,skills[skill]??0);add(SKILLS[skill]);}}
+ add(d);
+ Object.assign(c,{job,level:145,jobLevel:JOBS[job].jobLevelCap,skills,activeSkills:[id],activeSkill:id,autoBuffEnabled:false});
+ if(weapon){assert.ok(GEAR_ITEMS[weapon]);c.gear.weapon={itemId:weapon,uid:'qa-weapon',refine:0,cards:[],affixes:[]};}
+ const issue=(type,extra={})=>command(s,{type,ids:[c.id],mapId,...extra});
+ assert.equal(issue('deploy'),null);const statsBefore=stats(c);c.hp=statsBefore.hp;c.sp=statsBefore.sp;
+ c.tactics={...c.tactics,autoSkill:true}; c.autoBattle={enabled:true,wholeMap:true,target:'all',radius:32,standing:true};
+ const mob=s.maps[mapId].monsters.find(m=>!m.isElite&&!m.isMiniBoss&&!m.isFieldMvp);
+ const pos={x:c.x,y:c.y},reach=d.renewal?.reach??d.reach;
+ assert.ok(reach>statsBefore.range);
+ s.maps[mapId].monsters=[mob];
+ const place=distance=>Object.assign(mob,{x:pos.x+distance,y:pos.y,hp:1e7,timer:1e6,targetId:null,statuses:{stun:{remaining:15,potency:0,sourceId:c.id}}});
+ place(reach+1);
+ assert.equal(issue('manual-hotbar-slot',{slot:0,skillId:id}),null);
+ const aim=manualSkillAim(c,id)==='ground'?{point:{x:mob.x,y:mob.y}}:{targetId:mob.id};
+ assert.match(issue('manual-skill',{skillId:id,...aim}),/out of range/i);
+ assert.equal(c.sp,statsBefore.sp);
+ place(reach-.4);
+ const idleMaps=new Set(Object.keys(MAPS).filter(v=>v!==mapId));
+ // Wait through the genuine cast and any resolution ticks.
+ for(let i=0;i<75&&!(c.skillTimers?.[id]>0&&mob.hp<1e7);i++)tick(s,STEP,{idleMaps});
+ assert.ok(c.skillTimers?.[id]>0,'skill used automatically while standing still');
+ assert.ok(mob.hp<1e7,'target was hit');
+ assert.deepEqual({x:c.x,y:c.y},pos);
+ const hp=mob.hp; c.tactics.autoSkill=false; c.attackTimer=0; tick(s,STEP,{idleMaps});
+ assert.equal(mob.hp,hp); assert.equal(c.attackTimer,0);
+ assert.equal(stats(c).range,statsBefore.range);
 });
