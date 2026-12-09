@@ -380,3 +380,35 @@ function tick(s,...args){
     return [save.characters[0].hp,save.inventory.zeny,save.inventory.items.blue_potion];
   }),{timeout:10000}).toEqual([0,4000,12]);
 });
+
+for(const width of [1440,390])test('low SP only prompts a return when the adventurer has no SP potions at '+width,async({page})=>{
+ test.setTimeout(50000);
+ await page.setViewportSize({width,height:850});
+ const state=createGame(25),[c]=state.characters;
+ state.inventory.items.blue_potion=500;
+ c.tactics.spPotionAt=0;
+ c.autoBattle.enabled=false;
+ expect(command(state,{type:'deploy',ids:[c.id],mapId:'meadow'})).toBeNull();
+ c.sp=0;c.supplies={blue_potion:50};
+ state.maps.meadow.monsters=[];
+ await page.route('https://**',r=>r.abort());
+ await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(state,Date.now()));
+ await page.goto('/?skip-login=1&hud-preview=1');
+ await expect(page.locator('#loading')).toBeHidden({timeout:30000});
+ const badge=page.locator('[data-roster-restock="c1"]');
+ await expect(badge).toBeHidden();
+ const supply=async stock=>await page.evaluate(stock=>{
+   const unit=window.__ragnaDebug.renderer.previousFrame.state.characters[0];
+   unit.sp=0;
+   (unit.supplies??={}).blue_potion=stock;
+ },stock);
+ await supply(0);
+ await expect(badge).toBeVisible();
+ await expect(badge).toHaveText('Low SP');
+ await expect(badge).toHaveAttribute('title',/No SP potions carried/);
+ const row=page.locator('[data-roster-row="c1"]');
+ const paddedWidth=(await row.boundingBox()).width;
+ expect((await badge.boundingBox()).width).toBeLessThan(paddedWidth);
+ await supply(1);
+ await expect(badge).toBeHidden();
+});
