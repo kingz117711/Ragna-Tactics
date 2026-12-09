@@ -14,8 +14,9 @@ async function boot(page,{worker=false,skipFirst=false,slowFirst=false}={}){
   if (!localStorage.getItem('ragna-tactics:save:v1')) localStorage.setItem('ragna-tactics:save:v1',raw);
   if (!worker) return;
   const epoch=Date.now.bind(Date);
-  let offset=0, activeJobs=0;
-  Date.now=()=>epoch()+offset;
+  let offset=0, activeJobs=0, fixedEpoch=null;
+  Date.now=()=>(fixedEpoch??epoch())+offset;
+  window.qaFreezeEpoch=()=>{fixedEpoch=epoch();};
   window.qaVisibility=(hidden,newOffset=offset)=>{
     offset=newOffset;
     Object.defineProperty(document,'hidden',{configurable:true,get:()=>hidden});
@@ -88,11 +89,15 @@ test('silent Worker shows recovery without a save advance, then real retry pays 
  expect(Math.abs(after.state.time-before.state.time-jobs[1].elapsed)).toBeLessThan(.5);
  expect(errors).toEqual([]);
 });
-test('brief actual wall-time background gap resumes without a Worker or covering the field',async({page})=>{
+test('a sub-two-second background gap resumes without a Worker or covering the field',async({page})=>{
  const {errors}=await boot(page,{worker:true});
- await page.evaluate(()=>qaVisibility(true));
- await page.waitForTimeout(800);
- await page.evaluate(()=>qaVisibility(false));
+ // Simulate exactly 800 ms of browser wall time. Real scheduling delays on
+ // loaded runners can turn an 800 ms sleep into a four-second hidden gap.
+ await page.evaluate(()=>{
+  qaFreezeEpoch();
+  qaVisibility(true,0);
+  qaVisibility(false,800);
+ });
  await expect(page.locator('#background-progress')).toHaveCount(0);
  expect(await page.evaluate(()=>qaJobs)).toHaveLength(0);
  await page.getByRole('button',{name:'Open settings'}).click();
