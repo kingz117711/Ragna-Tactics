@@ -2384,6 +2384,9 @@ const INDEPENDENT_CAST_SOUNDS=new Set([
   // supplied by other adapters which don't emit the dedicated sound key.
   'sonic_blow','grimtooth','soul_destroyer','meteor_assault_cross','judex',
   'focused_arrow_strike','psychic_wave',
+  // Verified archive routes; the current field artwork chooses no audio key.
+  'frost_nova','meteor_storm','diamond_dust','warg_strike',
+  'enchant_poison','edp','severe_rainstorm',
   'rl_crimson_marker','rl_dragon_tail',
   'ninja_kunai','ko_kunai_explosion','ko_kunai_splash','ko_swirling_petal','ninja_sixteenth_night','ab_renovatio',
 ]);
@@ -3221,8 +3224,10 @@ function skillVictims(s, c, def, centre, reach, direct = null, rank = 1) {
   }
   const aimedSplash=TARGET_SPLASHES.has(def.id);
   const origin = (newRules?.origin||def.areaOrigin)==='target' || direct?.ground || TARGET_AOE_SUPPORT.has(def.id) || aimedSplash ? centre : (newRules?.origin||def.areaOrigin)==='self' || def.range === 0 || def.shape === 'area' && def.radius >= 3.4 ? c : centre;
+  // A visible primary target does not expose enemies on the other side of a wall.
+  // Filter before damage and statuses, for both automatic and manual casts.
   const pool = alive.filter(m => distance(m, origin) <= radius + (origin === c||aimedSplash ? 0 : 0.4) &&
-    ((!def.areaSight&&!direct&&!newRules&&!aimedSplash&&!SELF_SWEEPS.has(def.id))||clearFloorLine(c.mapId,origin,m)));
+    clearFloorLine(c.mapId,origin,m));
   // Damage the intended target first, then everything close to it.
   pool.sort((a, b) => Number(b === centre) - Number(a === centre) || distance(a, centre) - distance(b, centre));
   return pool.slice(0, def.job === 'novice' ? 1 : AREA_TARGETS);
@@ -3312,7 +3317,7 @@ function applySkillStatus(s, c, def, m, rank, landedOnTarget = false) {
   const time = (def.statusTime || 2) * (1 + (rank - 1) * 0.06)+(def.id==='se_full_moon_kick'?.2*learnedRank(c,'se_light_of_moon'):0);
   const power = def.statusPower ? def.statusPower * rank : 0;
   // Presentation only: preserve the existing status rules, even if the hit misses.
-  const freshSound = def.id === 'sand_attack' && landedOnTarget ? 'blind-status' : null;
+  const freshSound = !landedOnTarget ? null : def.id === 'sand_attack' ? 'blind-status' : def.id === 'envenom' ? 'envenom' : null;
   applyStatus(s, c, m, def.status, time, power, freshSound);
 }
 const activeBuffMap = new WeakMap();
