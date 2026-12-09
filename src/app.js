@@ -1,3 +1,5 @@
+import {pendingStagedFieldKills,setStagedFieldTracking} from './field-card-earnings.js';
+import {resolveFieldCardRecovery,validFieldNonce} from './field-card-recovery.js';
 import {gearStatDeltaMarkup} from './gear-stat-deltas.js';
 import {earlierJobRetrainingStages,orderedSkillRebuildQuote,orderedSkillRebuildStep,planEarlierJobRetraining} from './earlier-job-retraining.js';
 import {workstation,enchantWorkbench,insigniaLibrary,insigniaDetail} from './workshop-view.js';
@@ -99,6 +101,7 @@ const formatHp = value => Math.ceil(value).toLocaleString();
 const duration = seconds => seconds >= 3600 ? `${(seconds / 3600).toFixed(1)}h` : `${Math.floor(seconds / 60)}m ${Math.floor(seconds % 60)}s`;
 let state, renderer, sprites, ready = false, writable = false, settling = false, selected = new Set(['c1', 'c2']);
 let mapTransition = null;
+let fieldAwardFreeze=null;
 let releaseSaving = false, stopReleasePrompt = () => {}, leaveSaving = false, exitSyncAttempt = null;
 let cloudResolution=null;
 const supportsSaveCheckpoint=profile=>profile?.saveCheckpointProtocol===1||profile?.saveConflictGuard===true;
@@ -437,13 +440,14 @@ modal.addEventListener('click',event=>{
 modal.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
 let cardSaveCapable=false, cardCommitPending=false, cardSlotEmptyConfirmed=false, cardCommitNeedsReload=false, cardStorageBlocked=false;
-const cardProfileOptions={cardSaveProtocol:CARD_SAVE_PROTOCOL,potionCarryProtocol:POTION_CARRY_PROTOCOL,skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL,travelPackProtocol:TRAVEL_PACK_PROTOCOL,gearEnchantProtocol:1};
-let soloSaveV2=false,soloControlsEnabled=false,potionCarryV1=false,skillRankV1=false,expandedTravelPacks=false,gearEnchantV1=false,gearEnchantCost=0,fieldEnchantDust=false,plainEnchantDrops=false,forgeGearCatalog=false;
+const cardProfileOptions={cardSaveProtocol:CARD_SAVE_PROTOCOL,potionCarryProtocol:POTION_CARRY_PROTOCOL,skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL,travelPackProtocol:TRAVEL_PACK_PROTOCOL,gearEnchantProtocol:1,fieldCardSaveProtocol:1};
+let soloSaveV2=false,soloControlsEnabled=false,potionCarryV1=false,skillRankV1=false,expandedTravelPacks=false,gearEnchantV1=false,fieldCardV1=false,fieldCardPilot=false,gearEnchantCost=0,fieldEnchantDust=false,plainEnchantDrops=false,forgeGearCatalog=false;
 const carryWire=()=>({
   ...packSaveOption(),
   ...(potionCarryV1?{potionCarryProtocol:POTION_CARRY_PROTOCOL}:{}),
   ...(skillRankV1?{skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL}:{}),
-  ...(gearEnchantV1?{gearEnchantProtocol:1}:{})
+  ...(gearEnchantV1?{gearEnchantProtocol:1}:{}),
+  ...(fieldCardV1?{fieldCardSaveProtocol:1}:{})
 });
 const expandedSkillTraining=()=>currentSession?.mode==='test'||(skillRankV1&&cloudReady());
 const expandedCarry=()=>potionCarryV1&&cloudReady();
@@ -455,6 +459,9 @@ const tracksFieldEnchantDust=()=>fieldEnchantDust&&gearEnchantV1&&Number.isSafeI
 const unlocksForgeGear=()=>forgeGearCatalog&&gearEnchantV1&&Number.isSafeInteger(cloudToken)&&cloudToken>0;
 setForgeGearAdmission(unlocksForgeGear);
 setFieldEnchantAdmission(tracksFieldEnchantDust);
+const tracksStagedFieldCards=()=>fieldCardPilot&&cloudReady()&&isProtectedCardSave(currentKeys)&&Number.isSafeInteger(cloudToken)&&cloudToken>0;
+setStagedFieldTracking(()=>tracksStagedFieldCards());
+
 setPlainEnchantDropsAdmission(()=>tracksFieldEnchantDust()&&plainEnchantDrops);
 const fieldUtilityCount=(c,id)=>expandedTravelPacks?carriedSupply(c,id):supplyStock(state.inventory,id);
 const packSaveOption=()=>expandedTravelPacks?{travelPackProtocol:TRAVEL_PACK_PROTOCOL}:{};
@@ -469,7 +476,7 @@ function accountCardCloudOptions(keys,capable,guarded,checkpoint){
 let soloActive=null,soloPulseBusy=false,soloNextPulse=0;
 const soloMatch=createSoloMvpSession({
   getOwner:()=>currentSession,isForeground:()=>!document.hidden,
-  request:(session,kind,action,body)=>cloudSoloMvpAction(getApiBase(),session.token,kind,action,(action==='start'||action==='settle')&&gearEnchantV1?{...body,gearEnchantProtocol:1}:body),
+  request:(session,kind,action,body)=>cloudSoloMvpAction(getApiBase(),session.token,kind,action,(action==='start'||action==='settle')&&gearEnchantV1?{...body,gearEnchantProtocol:1,...(fieldCardV1?{fieldCardSaveProtocol:1}:{})}:body),
   readSave:session=>cloudGetSave(getApiBase(),session.token,session.slot,undefined,{checkpoint:true,cardSaveProtocol:2,...carryWire()}),
 });
 const soloControlStatus=(message,seals=null)=>{
@@ -612,7 +619,7 @@ const allowCardMutation=()=>!soloActive&&!cardCommitNeedsReload&&hasCloudProgres
 function issue(cmd, { close = false, quiet = false } = {}) {
   if(cardCommitNeedsReload)return false;
   if(asyncCardMutation(cmd.type))return false; // These use commitCardChange(), never the ordinary browser-first path.
-  if(releaseSaving) return false;
+  if(releaseSaving||fieldAwardFreeze) return false;
   if (!writable || settling || resumeJob || resumeRetry || document.hidden || (mapTransition && ['move', 'rally', 'focus', 'mvp-move', 'mvp-hold','thanatos-assign-seals'].includes(cmd.type))) return false;
   const before = hasCloudProgress() ? savedProgressKey(state) : null;
   const ids = cmd.ids || [...selected];
@@ -842,7 +849,7 @@ async function commitForgeEnchant(uid, action) {
   try{
     await setCardMutationIntent(keys,JSON.stringify({kind:'gear-enchant',expectedCheckpoint}));
     marker=true;attempted=true;
-    const ack=await cloudGearEnchant(getApiBase(localStorage),session.token,session.slot,{...payload,expectedCheckpoint},cloudReviewFetch);
+    const ack=await cloudGearEnchant(getApiBase(localStorage),session.token,session.slot,{...payload,expectedCheckpoint,...(fieldCardV1?{fieldCardSaveProtocol:1}:{})},cloudReviewFetch);
     const stillCurrent=()=>keys===currentKeys&&session===currentSession&&before===state;
     const read=await readForgeCheckpoint(
       ()=>cloudGetSave(getApiBase(localStorage),session.token,session.slot,
@@ -913,6 +920,91 @@ function cloudCheckpointIsCurrent() {
 // One PUT per periodic/explicit save, never one per action or tab change.
 // An explicit flush waits for an older upload and can then send the latest local
 // checkpoint. An old response must not clear the warning for newer progress.
+async function syncStagedFieldAward({session,keys,envelope,options,sentRevision,verifiedMemorySnapshot}){
+  if(!isProtectedCardSave(keys)||!Number.isSafeInteger(options.expectedCheckpoint)||options.expectedCheckpoint<=0)return false;
+  const pilotAtStart=fieldCardPilot;
+  const snapshot=state;
+  const before=JSON.stringify(snapshot);
+  const api=getApiBase(localStorage), nonce=crypto.randomUUID();
+  const marker={kind:'field-card-award',nonce,expectedCheckpoint:options.expectedCheckpoint,issuedAt:Date.now()};
+  const stays=()=>session===currentSession&&keys===currentKeys&&state===snapshot&&
+    pilotAtStart===fieldCardPilot&&checkpointRevision===sentRevision&&JSON.stringify(state)===before;
+  const wire={...options,cardSaveProtocol:2,gearEnchantProtocol:1,fieldCardSaveProtocol:1};
+  if(fieldAwardFreeze||cardCommitPending)return false;
+  const frozen=Symbol('field award');
+  fieldAwardFreeze=frozen;
+  cardCommitPending=true;
+  let intentDurable=false;
+  try{
+    await setCardMutationIntent(keys,JSON.stringify(marker));
+    intentDurable=true;
+    if(!stays()){await clearCardMutationIntent(keys);return false;}
+    // A timeout can mean the write committed. Only retry reads, never a paid
+    // or randomized write. The stored receipt proves the exact request.
+    let ack=null, writeError=null;
+    try{
+      ack=await cloudPutSave(api,session.token,session.slot,envelope,cloudReviewFetch,
+        {codec:negotiatedSaveCodec,...wire,fieldClaimNonce:nonce,fieldClaimIssuedAt:marker.issuedAt});
+    }catch(error){writeError=error;}
+    const read=await readForgeCheckpoint(
+      ()=>cloudGetSave(api,session.token,session.slot,cloudReviewFetch,{...wire,checkpoint:true}),stays);
+    if(!stays())throw new Error('Field card save context changed.');
+    const resolution=resolveFieldCardRecovery(marker,read);
+    if(resolution==='not-written'&&[400,401,403,404,413,422,428].includes(writeError?.status)){
+      await clearCardMutationIntent(keys);
+      $('save-status').textContent='Saved in this browser · cloud sync pending';
+      return false;
+    }
+    if(resolution!=='committed'||(ack&&(ack.ok!==true||ack.checkpoint!==read.checkpoint))||
+       read.envelope.savedAt!==envelope.savedAt)throw new Error('Field card checkpoint could not be verified.');
+    const raw=JSON.stringify(read.envelope), remote=decodeSave(raw).state;
+    // Claim processing owns only these cards and its receipt, not the current
+    // battle renderer, roster objects, or progress outside the submitted save.
+    const earned=[];
+    for(const id of ['ferus','uzhas']){
+      const count=remote.inventory.cards[id]??0, previous=envelope.state.inventory.cards[id]??0;
+      if(count<previous||!Number.isSafeInteger(count))throw new Error('Field card count could not be verified.');
+      if(count>previous)earned.push(CARDS[id].name+(count-previous>1?' ×'+number(count-previous):''));
+    }
+    await rememberCheckpoint(keys,read.checkpoint);
+    if(!stays())throw new Error('Field card save context changed.');
+    try{
+      if(overflowSaves.hasProtectedMeta(keys.saveKey))await overflowSaves.put(keys.saveKey,raw,{held:false});
+      else localStorage.setItem(keys.saveKey,raw);
+    }catch{ /* Verified cloud already owns the checkpoint; retain the intent. */ }
+    if(!stays())throw new Error('Field card save context changed.');
+    for(const id of ['ferus','uzhas']){
+      if(Object.hasOwn(remote.inventory.cards,id))state.inventory.cards[id]=remote.inventory.cards[id];
+      if(Object.hasOwn(remote.collection.cards,id))state.collection.cards[id]=remote.collection.cards[id];
+    }
+    state.inventory.stagedFieldClaimed=remote.inventory.stagedFieldClaimed;
+    state.inventory.stagedFieldReceipt=remote.inventory.stagedFieldReceipt;
+    state.inventory.stagedFieldHistory=remote.inventory.stagedFieldHistory;
+    cloudToken=read.checkpoint;
+    fieldCardV1=true;
+    cardSlotEmptyConfirmed=false;
+    noteCloudProgress(true);
+    checkpointRevision++;checkpointProgress=cloudSaveGuard.revision;
+    cloudCheckpointRevision=checkpointRevision;
+    cloudOnlyAckRevision=verifiedMemorySnapshot?checkpointRevision:-1;
+    cloudSaveGuard.confirm(checkpointProgress);
+    clearUnconfirmedExit(savedDevice,keys);
+    if(savedDevice.getItem(keys.saveKey)===raw)await clearCardMutationIntent(keys);
+    else cardCommitNeedsReload=true;
+    $('save-status').textContent='Cloud save confirmed';
+    if(earned.length)toast('Found: '+earned.join(', ')+'.');
+    renderUI();
+    return !cardCommitNeedsReload;
+  }catch{
+    if(intentDurable&&session===currentSession&&keys===currentKeys){
+      cardCommitNeedsReload=true;
+      $('save-status').textContent='Field cards await cloud verification · sign back in';
+    }
+    return false;
+  }finally{
+    if(fieldAwardFreeze===frozen){fieldAwardFreeze=null;cardCommitPending=false;}
+  }
+}
 async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
   if (!cloudReady() || (!skillRankV1&&needsExpandedSkillReader(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
   while (cloudSyncing) {
@@ -930,6 +1022,8 @@ async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
       const envelope = JSON.parse(raw);
       const options=accountCardCloudOptions(keys,cardSaveCapable,cloudConflictGuard,cloudToken);
       if(!options||(!isProtectedCardSave(keys)&&hasProtectedCardProgress(envelope.state)))return false;
+      if(fieldCardPilot&&pendingStagedFieldKills(envelope.state)>0)
+        return syncStagedFieldAward({session,keys,envelope,options,sentRevision,verifiedMemorySnapshot});
       const ack = await cloudPutSave(getApiBase(localStorage), session.token, session.slot, envelope, undefined, { codec: negotiatedSaveCodec, ...options });
       if (session !== currentSession || keys !== currentKeys || ack?.ok !== true || ack.savedAt !== envelope.savedAt) return false;
       if(cloudConflictGuard){if(!Number.isSafeInteger(ack.checkpoint)||ack.checkpoint<=0)return false;cloudToken=ack.checkpoint;cardSlotEmptyConfirmed=false;await rememberCheckpoint(keys,cloudToken);}
@@ -1381,11 +1475,12 @@ function renderBagCapacity() {
 }
 // A refresh between roster clicks must not replace the clicked portrait or label.
 function fieldBuffIcons(c){
-  const buffs=activeFieldBuffs(c,state.time).map(({id,kind,remaining})=>{
+  const buffs=activeFieldBuffs(c,state.time).map(({id,kind,remaining,shieldHits})=>{
     const seconds=Math.ceil(remaining), time=seconds>=60?`${Math.floor(seconds/60)}m ${seconds%60}s`:`${seconds}s`;
     if(kind==='generic') return {label:`Attack boost · ${time} left`,icon:'ATK'};
     const definition=kind==='supply'?SUPPLY_CATALOG[id]:SKILLS[id];
-    return {label:`${definition.name} · ${time} left`,icon:kind==='supply'?provisionIcon(definition):skillIcon(id)};
+    const shield=shieldHits===undefined?'':` shield · Up to ${shieldHits} hit${shieldHits===1?'':'s'} left ·`;
+    return {label:`${definition.name}${shield||' ·'} ${time} left`,icon:kind==='supply'?provisionIcon(definition):skillIcon(id)};
   });
   if(!buffs.length)return '';
   const shown=buffs.slice(0,4), rest=buffs.slice(4);
@@ -1828,6 +1923,7 @@ function collectionBook(opts) {
   if (codexMode === 'index') {
     codexIndexView.forge=forgeGearCatalog;
     codexIndexView.solo=soloControlsEnabled;
+    codexIndexView.fieldCards=tracksStagedFieldCards();
     showCodex(codexIndexMarkup(records,codexIndexView));
     mountCodexIndex($('codex-index'), records, codexIndexView);
     return;
@@ -3826,7 +3922,8 @@ function renderFieldGuideCards() {
     const map = MAPS[mapId];
     const entry = {kind:id,mapId,isFieldMvp,isMiniBoss:map.miniBoss===id && !map.species?.includes(id)};
     const matIcon = mob.material ? supplyIconPath(mob.material) : null;
-    const dropId=cardForMonster(id),dropCard = PLACED_CARDS.includes(dropId) ? CARDS[dropId] : null;
+    const dropId=cardForMonster(id), card=CARDS[dropId];
+    const dropCard=PLACED_CARDS.includes(dropId)||(card?.staged===true&&tracksStagedFieldCards())?card:null;
     const dropOdds = dropCard ? fieldCardDropOdds({cardId:dropId,isMvp,isMiniBoss:entry.isMiniBoss,
       hasElite:state.maps[mapId]?.monsters.some(enemy=>enemy.kind===id && enemy.isElite)}) : '';
     const seen = state.collection?.monsters?.[id] || 0;
@@ -4944,7 +5041,7 @@ async function settle(elapsed, { activeTab = false, onProgress } = {}) {
   settling = true;
   const original=state, session=currentSession;
   try{
-    const payload={state:original,elapsed,fieldEnchantDust:tracksFieldEnchantDust(),forgeGearCatalog:unlocksForgeGear(),plainEnchantDrops,expandedSkillTraining:expandedSkillTraining(),mode:activeTab?'active-tab':'offline'};
+    const payload={state:original,elapsed,stagedFieldCards:tracksStagedFieldCards(),fieldEnchantDust:tracksFieldEnchantDust(),forgeGearCatalog:unlocksForgeGear(),plainEnchantDrops,expandedSkillTraining:expandedSkillTraining(),mode:activeTab?'active-tab':'offline'};
     let result;
     try{
       result=await runCatchupWorker(payload,onProgress);
@@ -6495,7 +6592,7 @@ window.addEventListener('pagehide', () => { if(ready)persist(); });
 
 function frame(now) {
   requestAnimationFrame(frame);
-  if(releaseSaving||cardCommitNeedsReload){lastTime=now;return;}
+  if(releaseSaving||fieldAwardFreeze||cardCommitNeedsReload){lastTime=now;return;}
   if (!ready || !state || document.hidden || settling || resumeJob || resumeRetry) { lastTime = now; return; }
   if(soloActive){
     const active=soloActive;
@@ -6579,6 +6676,64 @@ async function resetLocalCheckpoint(){
   localStorage.removeItem(currentKeys.saveKey);
   localStorage.removeItem(currentKeys.backupKey);
   location.reload();
+}
+const fieldRecoveryBackupKey=(keys,intent)=>validFieldNonce(intent?.nonce)?keys.saveKey+':field-recovery-backup:'+intent.nonce:null;
+async function fieldRecoveryCopy(keys,intent,rawCloud){
+  const key=fieldRecoveryBackupKey(keys,intent);
+  if(!key)return null;
+  await overflowSaves.prime([key]).catch(()=>{});
+  const existing=savedDevice.getItem(key);
+  if(existing){try{decodeSave(existing);return {key,raw:existing,stored:true};}catch{return null;}}
+  const primary=savedDevice.getItem(keys.saveKey), backup=savedDevice.getItem(keys.backupKey);
+  const raw=[primary,backup].find(value=>{
+    if(!value||value===rawCloud)return false;
+    try{decodeSave(value);return true;}catch{return false;}
+  });
+  return raw?{key,raw,stored:false}:null;
+}
+async function keepFieldRecoveryCopy(copy){
+  if(!copy)return false;
+  if(!copy.stored){
+    try{localStorage.setItem(copy.key,copy.raw);}
+    catch{await overflowSaves.put(copy.key,copy.raw,{held:false});}
+  }
+  return savedDevice.getItem(copy.key)===copy.raw;
+}
+async function offerFieldCardConflict(rawCloud,checkpoint,keys,session,intent){
+  failure('A newer cloud save could not confirm this field-card award. Neither copy was changed.',true);
+  const panel=$('loading').querySelector('.recovery-actions');
+  const copy=await fieldRecoveryCopy(keys,intent,rawCloud);
+  const exportLocal=panel?.querySelector('button');
+  if(exportLocal){
+    exportLocal.textContent='Download this device’s save';
+    exportLocal.disabled=!copy;
+    if(copy)exportLocal.onclick=()=>download(copy.raw,'ragna-tactics-device-before-field-card-recovery.json');
+  }
+  if(!panel)return;
+  const useCloud=document.createElement('button');useCloud.textContent='Back up device copy and open cloud save';
+  useCloud.disabled=!copy;
+  useCloud.onclick=async()=>{
+    if(useCloud.disabled||keys!==currentKeys||session.token!==currentSession?.token)return;
+    useCloud.disabled=true;
+    try{
+      // Preserve a dedicated, non-rotating backup before changing the primary.
+      // A reload midway reads this same intent key, never the new cloud primary.
+      if(!await keepFieldRecoveryCopy(copy))throw new Error('Backup could not be verified.');
+      download(copy.raw,'ragna-tactics-device-before-field-card-recovery.json');
+      if(overflowSaves.hasProtectedMeta(keys.saveKey))await overflowSaves.put(keys.saveKey,rawCloud,{held:false});
+      else localStorage.setItem(keys.saveKey,rawCloud);
+      if(savedDevice.getItem(keys.saveKey)!==rawCloud||savedDevice.getItem(copy.key)!==copy.raw)throw new Error('Recovery could not be verified.');
+      await rememberCheckpoint(keys,checkpoint);
+      clearUnconfirmedExit(savedDevice,keys);
+      await clearCardMutationIntent(keys);
+      if(savedDevice.getItem(cardMutationMetaKey(keys)))throw new Error('Pending record could not be cleared.');
+      location.reload();
+    }catch{
+      useCloud.disabled=false;
+      renderLoginLoading($('loading'),{phase:'Could not keep a verified device backup. The cloud save was not changed.'});
+    }
+  };
+  panel.append(useCloud);
 }
 function failure(message, recoverable = false) {
   $('login-screen').hidden = true;
@@ -6765,7 +6920,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
   clearAccountChat();
   currentSession = session;
   negotiatedSaveCodec = null;
-  soloSaveV2=false;soloControlsEnabled=false;potionCarryV1=false;skillRankV1=false;expandedTravelPacks=false;gearEnchantV1=false;gearEnchantCost=0;fieldEnchantDust=false;plainEnchantDrops=false;forgeGearCatalog=false;closeSoloControls();
+  soloSaveV2=false;soloControlsEnabled=false;potionCarryV1=false;skillRankV1=false;expandedTravelPacks=false;gearEnchantV1=false;fieldCardV1=false;fieldCardPilot=false;gearEnchantCost=0;fieldEnchantDust=false;plainEnchantDrops=false;forgeGearCatalog=false;closeSoloControls();
   if(hudPreview&&session.mode==='test'&&session.profileId==='interface-workshop-demo')expandedTravelPacks=true;
   cloudConflictGuard=false;cloudToken=null;cloudConflict=false;cardSaveCapable=false;cardSlotEmptyConfirmed=false;cardCommitNeedsReload=false;cardStorageBlocked=false;
   cloudWriteAllowed = false;
@@ -6811,6 +6966,8 @@ async function enterGame(session, {newRegistration=false} = {}) {
       potionCarryV1=soloSaveV2&&player?.potionCarryProtocol===POTION_CARRY_PROTOCOL;
       skillRankV1=potionCarryV1&&expandedTravelPacks&&player?.skillRankSaveProtocol===SKILL_RANK_SAVE_PROTOCOL;
       gearEnchantV1=skillRankV1&&player?.gearEnchantProtocol===1;
+      fieldCardV1=gearEnchantV1&&chosen.slot===1&&player?.fieldCardSaveProtocol===1;
+      fieldCardPilot=gearEnchantV1&&chosen.slot===1&&player?.fieldCardAwardsProof===true;
       gearEnchantCost=gearEnchantV1&&Number.isSafeInteger(player.gearEnchantCost)&&player.gearEnchantCost>0?player.gearEnchantCost:0;
       fieldEnchantDust=gearEnchantV1&&player.fieldEnchantDust===true;
       plainEnchantDrops=fieldEnchantDust&&player.gearEnchantPlainDrops===true;
@@ -6887,9 +7044,18 @@ async function enterGame(session, {newRegistration=false} = {}) {
             const remote=decodeSave(rawCloud);
             const intent=JSON.parse(pendingMeta);
             const resolution=intent.kind==='gear-enchant'?resolveForgeMutationIntent(intent,cloud.checkpoint)
+              :intent.kind==='field-card-award'?resolveFieldCardRecovery(intent,cloud,{reopen:true})
               :resolveCardMutationIntent(intent,await cardMutationDigest(rawCloud),cloud.checkpoint);
+            if(resolution==='unresolved'&&intent.kind==='field-card-award'&&Number.isSafeInteger(intent.expectedCheckpoint)&&cloud.checkpoint>intent.expectedCheckpoint){
+              await offerFieldCardConflict(rawCloud,cloud.checkpoint,currentKeys,session,intent);
+              return;
+            }
             if(resolution==='unresolved')throw new Error('The pending change could not be verified.');
-            if(resolution==='committed'){
+            if(resolution==='committed'||resolution==='committed-advanced'){
+              if(intent.kind==='field-card-award'){
+                const copy=await fieldRecoveryCopy(currentKeys,intent,rawCloud);
+                if(copy&&!await keepFieldRecoveryCopy(copy))throw new Error('Could not keep the device checkpoint.');
+              }
               // The protected cloud version holds the precise staged progress,
               // including all prior pending local changes. Keep the old device
               // bytes as a protected backup and install only the verified result.
@@ -6899,7 +7065,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
                 await overflowSaves.put(currentKeys.saveKey,rawCloud,{held:false});
               }else {
                 const prior=savedDevice.getItem(currentKeys.saveKey);
-                if(prior)try{decodeSave(prior);localStorage.setItem(currentKeys.backupKey,prior);}catch{}
+                if(prior&&prior!==rawCloud)try{decodeSave(prior);localStorage.setItem(currentKeys.backupKey,prior);}catch{}
                 localStorage.setItem(currentKeys.saveKey,rawCloud);
               }
               if(savedDevice.getItem(currentKeys.saveKey)!==rawCloud)throw new Error('Could not verify the protected checkpoint.');

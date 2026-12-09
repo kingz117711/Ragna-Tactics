@@ -58,7 +58,8 @@ for(const [id,map] of Object.entries(MAPS)){
     const isBoss=map.boss&&kind===map.monster;
     const place=`${monster.name} (${map.name})`;
     if(monster.material)add(materials,monster.material,`Drop: ${place}`);
-    if(placedCards.has(cardForMonster(kind)))add(fieldCardSources,cardForMonster(kind),`${isBoss?'MVP':'Drop'}: ${place}`);
+    const cardId=cardForMonster(kind);
+    if(placedCards.has(cardId)||(!isBoss&&CARDS[cardId]?.staged))add(fieldCardSources,cardId,`${isBoss?'MVP':'Drop'}: ${place}`);
     for(const item of monster.gearDrop?.pool||[])add(gearSources,item,`Drop: ${place}`);
   }
 }
@@ -84,7 +85,8 @@ add(relicSources,'sanctuary','Reward: first Baphomet expedition clear');
 const entries=[
   ...Object.entries(CARDS).filter(([id])=>!isReservedMvpReward(id)).map(([id,card])=>({id,group:'cards',name:card.name,kind:card.mvp?`MVP · ${CARD_PLAYSTYLES[id]?.role||'Card'}`:card.slotLabel||'Card',roId:card.roId,
     icon:card.art||card.icon,art:Boolean(card.art),detail:'0★ · '+rankedCardDescription(card,id,0),
-    sources:[...(fieldCardSources.get(id)||[])],available:placedCards.has(id)})),
+    sources:[...(fieldCardSources.get(id)||[])],
+    needsFieldCards:card.staged===true,available:card.staged===true||placedCards.has(id)})),
   ...Object.entries(FUTURE_MVP_CARDS).map(([id,card])=>({id,group:'cards',name:card.name,kind:`MVP · ${card.slotLabel}`,
     roId:card.roId,icon:`/assets/card-art/${id}.png`,art:true,detail:'0★ · '+futureMvpDescription(id,0),
     sources:[`Solo MVP reward: ${mapName(soloMvpCardSources[id].mapId)}`],needsSolo:true})),
@@ -102,9 +104,9 @@ const entries=[
 ].sort((a,b)=>a.name.localeCompare(b.name)||a.kind.localeCompare(b.kind)||a.id.localeCompare(b.id));
 for(const entry of entries) entry.search=normalize([entry.name,entry.kind,entry.roId,entry.id,...entry.sources].filter(Boolean).join(' '));
 
-export function codexIndexPage(query='', group='all', page=0, {obtainableOnly=false,forge=false,solo=false}={}) {
+export function codexIndexPage(query='', group='all', page=0, {obtainableOnly=false,forge=false,solo=false,fieldCards=false}={}) {
   const tokens=normalize(query).split(' ').filter(Boolean);
-  const matches=entries.filter(entry=>(!entry.needsSolo||solo)&&(!obtainableOnly||(entry.sources.length&&(!entry.needsForge||forge)))&&(group==='all'||entry.group===group)&&tokens.every(token=>entry.search.includes(token)));
+  const matches=entries.filter(entry=>(!entry.needsFieldCards||fieldCards)&&(!entry.needsSolo||solo)&&(!obtainableOnly||(entry.sources.length&&(!entry.needsForge||forge)))&&(group==='all'||entry.group===group)&&tokens.every(token=>entry.search.includes(token)));
   if(tokens.length)matches.sort((a,b)=>Number(normalize(b.name)===tokens.join(' '))-Number(normalize(a.name)===tokens.join(' ')));
   const pages=Math.ceil(matches.length/pageSize);
   const current=Math.max(0,Math.min(pages-1,Math.floor(page)||0));

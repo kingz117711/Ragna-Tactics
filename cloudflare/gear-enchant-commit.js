@@ -1,3 +1,4 @@
+import {retainFieldCardGeneration,hasFieldCardPrefix} from '../src/field-card-save-generation.js';
 import {encodeCloudEnvelope} from '../src/save-compression.js';
 import {claimFieldEnchantDust} from '../src/field-enchant-dust.js';
 // Isolated D1 write path for a future authenticated Forge endpoint.
@@ -10,7 +11,7 @@ export {GEAR_ENCHANT_ROW_PREFIX};
 const MAX_BYTES=2_000_000;
 
 export async function commitGearEnchant(db,{
-  ownerId,slot,checkpoint,command,readEnvelope,quoteRoll,allowFieldClaim=false,now=Date.now(),
+  ownerId,slot,checkpoint,command,readEnvelope,quoteRoll,allowFieldClaim=false,fieldReader=false,now=Date.now(),
 }){
   if((!(typeof ownerId==='string'&&ownerId)&&!(Number.isSafeInteger(ownerId)&&ownerId>0))||!Number.isInteger(slot)||slot<1||slot>3||
     !Number.isSafeInteger(checkpoint)||checkpoint<=0||checkpoint>=Number.MAX_SAFE_INTEGER||
@@ -20,19 +21,21 @@ export async function commitGearEnchant(db,{
   const row=await db.prepare('SELECT envelope FROM saves WHERE user_id=? AND slot=? AND updated_at=?')
     .bind(ownerId,slot,checkpoint).first();
   if(!row)return {ok:false,status:409};
+  if(hasFieldCardPrefix(row.envelope)!==fieldReader)return {ok:false,status:428};
   const envelope=await readEnvelope(row.envelope);
   if(envelope?.format!=='ragna-tactics'||!Number.isSafeInteger(envelope.savedAt)||envelope.savedAt<=0||!envelope.state||!protectedGearEnchantState(envelope.state,GEAR_ITEMS))return {ok:false,status:422};
   const authority=command?.action==='roll'&&typeof quoteRoll==='function'?await quoteRoll(envelope.state,command.uid,command.itemId):undefined;
-  const claim=allowFieldClaim&&command?.action==='claim-field'&&hasGearEnchantPrefix(row.envelope)
+  const claim=allowFieldClaim&&command?.action==='claim-field'&&(hasGearEnchantPrefix(row.envelope)||hasFieldCardPrefix(row.envelope))
     ?claimFieldEnchantDust(envelope.state,serverDraw()):null;
   const state=claim?.state??transactGearEnchant(envelope.state,GEAR_ITEMS,command,authority??{});
   if(!state)return {ok:false,status:422};
   const updated={...envelope,state,savedAt:Math.max(now,envelope.savedAt)};
-  const raw=GEAR_ENCHANT_ROW_PREFIX+JSON.stringify(updated);
+  const prefix=retainFieldCardGeneration(row.envelope,GEAR_ENCHANT_ROW_PREFIX);
+  const raw=prefix+JSON.stringify(updated);
   if(new TextEncoder().encode(raw).byteLength>MAX_BYTES)return {ok:false,status:413};
   const oldBody=row.envelope.startsWith('rt-card-v')?row.envelope.slice(row.envelope.indexOf(':')+1):row.envelope;
   const compressed=oldBody.startsWith('rt-gzip-v1:')?await encodeCloudEnvelope(updated):null;
-  const storage=compressed?GEAR_ENCHANT_ROW_PREFIX+'rt-gzip-v1:'+compressed.data:raw;
+  const storage=compressed?prefix+'rt-gzip-v1:'+compressed.data:raw;
 
   // Match body as well: an unrelated writer must never be overwritten even
   // if it mistakenly reuses the same checkpoint instead of incrementing it.

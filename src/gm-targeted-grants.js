@@ -12,13 +12,13 @@ export const GM_GRANT_TYPES=Object.freeze([
 ]);
 const names=Object.freeze({
   gear:id=>Object.hasOwn(GEAR_ITEMS,id)?GEAR_ITEMS[id].name:null,
-  card:id=>Object.hasOwn(CARDS,id)?CARDS[id].name:null,
+  card:id=>Object.hasOwn(CARDS,id)&&!CARDS[id].staged?CARDS[id].name:null,
   material:id=>materials.has(id)?id:null,
   supply:id=>Object.hasOwn(SUPPLY_CATALOG,id)?SUPPLY_CATALOG[id].name:null,
   ore:id=>Object.hasOwn(ITEMS,id)&&!Object.hasOwn(SUPPLY_CATALOG,id)?ITEMS[id].name:null,
   zeny:id=>id===''?'Zeny':null,
 });
-const catalogs={gear:Object.keys(GEAR_ITEMS),card:Object.keys(CARDS),material:[...materials],
+const catalogs={gear:Object.keys(GEAR_ITEMS),card:Object.keys(CARDS).filter(id=>names.card(id)),material:[...materials],
   supply:Object.keys(SUPPLY_CATALOG),ore:Object.keys(ITEMS).filter(id=>names.ore(id)),zeny:[]};
 const caps={gear:1,card:20,material:100000,supply:1000,ore:1000,zeny:100000000};
 export function gmGrantSearch(kind,input){

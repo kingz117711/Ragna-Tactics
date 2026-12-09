@@ -1,4 +1,5 @@
 import roster from './field-card-roster.json' with { type:'json' };
+const staged = new Set(roster.cards.filter(card=>card.staged===true).map(card=>card.id));
 const rows = [
  ['poring',4001,'Poring','포링','Armor',{luk:1},'+1 LUK'],
  ['fabre',4002,'Fabre','파브르','Weapon',{vit:1,hp:12},'+1 VIT · +12 Max HP'],
@@ -51,7 +52,7 @@ export function fieldCardDropOdds({cardId,isMvp=false,isMiniBoss=false,hasElite=
 }
 export const FIELD_CARD_ALIASES = Object.freeze(roster.aliases);
 export const cardForMonster = id => id==='eddgaBoss' ? 'eddga' : Object.hasOwn(FIELD_CARD_ALIASES,id) ? FIELD_CARD_ALIASES[id] : id;
-export const FIELD_CARDS = Object.freeze(Object.fromEntries(rows.map(([id,roId,label,,slotLabel])=>[id,Object.freeze({name:label+' Card',roId,art:'/assets/card-art/'+id+'.png',icon:'/assets/card-art/card-icon.png',slotLabel,description:'Field card',atk:0,def:0})])));
+export const FIELD_CARDS = Object.freeze(Object.fromEntries(rows.map(([id,roId,label,,slotLabel])=>[id,Object.freeze({name:label+' Card',roId,art:'/assets/card-art/'+id+'.png',icon:'/assets/card-art/card-icon.png',slotLabel,...(staged.has(id)?{staged:true}:{}),description:'Field card',atk:0,def:0})])));
 export const FIELD_CARD_SIGNATURES = Object.freeze(Object.fromEntries(rows.map(([id,,,,,value,description])=>[id,Object.freeze({...value,description})])));
 export const FIELD_CARD_SOURCES = Object.freeze(Object.fromEntries(rows.filter(row=>row[3]).map(([id,roId,label,korean])=>[id,{roId,ko:korean+'카드.bmp',dir:'cardbmp',name:label+' Card'}])));
 export function fieldCardDropRoll(seed, monsterId) {

@@ -6,6 +6,8 @@
     "wreckSkeleton": "skeletonSoldier"
   },
   "cards": [
+    {"id": "ferus", "roItemId": 4380, "cardName": "Red Ferus Card", "nativeSlot": ["Right_Hand"], "effect": {}, "effectText": "+5% Fire Pillar and Meteor Storm damage", "staged": true},
+    {"id": "uzhas", "roItemId": 27159, "cardName": "Uzhas Card", "nativeSlot": ["Head_Top"], "effect": {}, "effectText": "+10% magic damage against Demon; +15% at refine +9", "staged": true},
     {
       "id": "mastering",
       "roItemId": 4197,

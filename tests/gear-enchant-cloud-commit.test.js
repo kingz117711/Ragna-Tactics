@@ -1,3 +1,4 @@
+import { gzipSync, gunzipSync } from 'node:zlib';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
@@ -49,4 +50,29 @@ test('settling the saved roll spends no more Dust; stale checkpoint and other ow
   assert.equal(res.envelope.state.inventory.gearItems[0].enchant.applied.special.rank,4);
   assert.deepEqual(await commitGearEnchant(db,options),{ok:false,status:409});
   assert.equal(row().updated_at,12);
+});
+
+for (const zipped of [false,true]) test('Forge keeps the higher reader generation ('+(zipped?'compressed':'plain')+')',async t=>{
+  const {db,itemId,row,roll}=store(t);
+  const fieldPrefix='rt-card-v8:';
+  const old=JSON.parse(row().envelope);
+  old.state.inventory.cards={ferus:1,uzhas:1};
+  if(zipped)old.state.fixturePadding='abc'.repeat(4000);
+  const serialize=value=>zipped?'rt-gzip-v1:'+gzipSync(JSON.stringify(value)).toString('base64'):JSON.stringify(value);
+  await db.prepare('UPDATE saves SET envelope=? WHERE user_id=? AND slot=? RETURNING slot')
+    .bind(fieldPrefix+serialize(old),'owner',1).first();
+  const readEnvelope=raw=>{const body=raw.slice(raw.indexOf(':')+1);return JSON.parse(zipped?gunzipSync(Buffer.from(body.slice('rt-gzip-v1:'.length),'base64')):body);};
+  const result=await roll('a',{readEnvelope,fieldReader:true});
+  assert.ok(result.ok);
+  assert.ok(row().envelope.startsWith(fieldPrefix+(zipped?'rt-gzip-v1:':'')),'Forge must not downgrade the save generation');
+  assert.deepEqual(readEnvelope(row().envelope).state.inventory.cards,{ferus:1,uzhas:1});
+  const accept={ownerId:'owner',slot:1,checkpoint:result.checkpoint,readEnvelope,fieldReader:true,now:11,
+    command:{action:'settle',uid:'a',itemId,expectedSequence:1,accept:true}};
+  assert.ok((await commitGearEnchant(db,accept)).ok);
+  assert.ok(row().envelope.startsWith(fieldPrefix+(zipped?'rt-gzip-v1:':'')));
+  const state=readEnvelope(row().envelope).state;
+  assert.equal(state.inventory.materials[DUST],7);
+  assert.equal(state.inventory.gearItems[0].enchant.applied.special.rank,4);
+  assert.deepEqual(state.inventory.cards,{ferus:1,uzhas:1});
+  assert.deepEqual(await commitGearEnchant(db,accept),{ok:false,status:409});
 });
