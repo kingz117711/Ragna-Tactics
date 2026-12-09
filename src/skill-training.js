@@ -32,6 +32,7 @@ export function trainingError(c,id){
   const def=SKILLS[id];
   if(!def||!canLearnSkill(c.job,id))return 'Choose a skill from this class line.';
   if(c.job!=='champion'&&['champion_steel_body','champion_asura_mastery'].includes(id))return 'Train this specialization while you are a Champion.';
+  if(!ownerMatches(c.job,def)&&c.skillResetJob===c.job)return 'This earlier job is fully assigned. These points are for '+JOBS[c.job].name+' skills.';
   const rank=learnedRank(c,id);
   if(c.status==='down')return 'Recover this adventurer before training skills.';
   if(rank>=def.maxRank)return def.name+' is already at its highest rank.';

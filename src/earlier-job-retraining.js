@@ -62,3 +62,66 @@ export function planEarlierJobRetraining(c,stage,next){
 }
 
 export const earlierJobRetrainingStages = c => c ? chainOf(c.job).map(id=>earlierJobRetrainingQuote(c,id)).filter(Boolean) : [];
+
+// Full reset budgets follow completed job caps, not ranks previously saved.
+const belongs=(id,def)=>def.job===id||def.sharedJobs?.includes(id);
+const earlierLine=job=>chainOf(job).reverse().filter(id=>id!=='novice'&&id!==job);
+export function orderedSkillRebuildQuote(c){
+ if(!c||c.mapId||c.hp<=0||c.status==='down'||c.cast)return null;
+ const previous=earlierLine(c.job);
+ if(!previous.length)return null;
+ const fixed={};
+ for(const [id,rank] of entries(c.skills??{})){
+  const def=SKILLS[id];
+  if(!def||!canLearnSkill(c.job,id)||rank!==learnedRank(c,id))return null;
+  if(def.job==='novice')fixed[id]=rank;
+ }
+ const stages=previous.map(stage=>{
+  const budget=JOBS[stage].jobLevelCap;
+  const choices=Object.entries(SKILLS).filter(([id,def])=>belongs(stage,def)&&canLearnSkill(c.job,id))
+    .map(([id,def])=>({id,name:def.name,maxRank:def.unlock.filter(v=>v<=budget).length}))
+    .filter(choice=>choice.maxRank>0);
+  return {stage,budget,choices};
+ });
+ const inherited=stages.reduce((n,q)=>n+q.budget,0);
+ return {stages,fixed,carry:inherited+sum(fixed),available:c.jobLevel,total:inherited+c.jobLevel,
+  key:JSON.stringify([c.id,c.level,c.job,c.jobLevel,c.skillPointCarry??null,entries(c.skills??{})])};
+}
+
+function reachableNextRanks(stage,skills){
+ const possible={...skills};
+ let changed;
+ do {
+  changed=false;
+  for(const {id,maxRank} of stage.choices){
+   if((possible[id]??0)<maxRank&&prereqMet(possible,SKILLS[id])){
+    possible[id]=maxRank;changed=true;
+   }
+  }
+ }while(changed);
+ return stage.choices.reduce((n,{id})=>n+(possible[id]??0),0);
+}
+
+export function orderedSkillRebuildStep(c,choices){
+ const quote=orderedSkillRebuildQuote(c);
+ if(!quote||!Array.isArray(choices)||choices.length>quote.stages.length)return null;
+ const draft={...quote.fixed};
+ for(const [i,next] of choices.entries()){
+  const stage=quote.stages[i];
+  if(!next||typeof next!=='object'||Array.isArray(next))return null;
+  const ranks=entries(next);
+  if(ranks.some(([,rank])=>!Number.isSafeInteger(rank)||rank<1)||sum(next)!==stage.budget)return null;
+  for(const [id,rank] of ranks){
+   const rule=stage.choices.find(x=>x.id===id);
+   if(!rule||rank>rule.maxRank||Object.hasOwn(draft,id))return null;
+   draft[id]=rank;
+  }
+  if(Object.keys(next).some(id=>!prereqMet(draft,SKILLS[id])))return null;
+ }
+ const stage=quote.stages[choices.length]??null;
+ const ready=!stage;
+ if(ready&&skillPointsFor({...c,skills:draft,skillPointCarry:quote.carry})!==quote.available)return null;
+ return {quote,ready,draft,stage,capacity:stage?reachableNextRanks(stage,draft):0,
+  remaining:quote.total-choices.reduce((n,_,i)=>n+quote.stages[i].budget,0),
+  key:JSON.stringify([quote.key,choices.map(entries)])};
+}

@@ -207,6 +207,7 @@ export function validateState(s, migration = null) {
       if(inherited>0)c.skillPointCarry=inherited;
       else delete c.skillPointCarry; // Leave untouched legacy characters unchanged.
     }
+    if(c.skillResetJob!==c.job)delete c.skillResetJob;
     const explicitlyCleared = hadSkills && Array.isArray(c.activeSkills) && c.activeSkills.length === 0 && c.activeSkill === null;
     // Slot casts: up to ACTIVE_SLOTS learned active skills fire in order.
     if (c.activeSkills === undefined) {

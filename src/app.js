@@ -1,4 +1,4 @@
-import {earlierJobRetrainingStages,planEarlierJobRetraining} from './earlier-job-retraining.js';
+import {earlierJobRetrainingStages,orderedSkillRebuildQuote,orderedSkillRebuildStep,planEarlierJobRetraining} from './earlier-job-retraining.js';
 import {workstation,enchantWorkbench,insigniaLibrary,insigniaDetail} from './workshop-view.js';
 import {GUILD_CRESTS,DEFAULT_GUILD_CREST_SVG} from './guild-crests.js';
 import {HUD_DESTINATIONS,hudGroup,hudButtons,fieldHudPage,lowFieldSp} from './field-hud.js';
@@ -2757,6 +2757,57 @@ function openCurrentJobSkillReset(c) {
     }
   };
 }
+function openOrderedSkillRebuild(c, choices=[], backDraft=null) {
+  const plan=orderedSkillRebuildStep(c,choices);
+  if(!plan)return;
+  const {stage,quote}=plan;
+  const back=()=>choices.length?openOrderedSkillRebuild(c,choices.slice(0,-1),choices.at(-1)):closeModal();
+  if(plan.ready){
+    showModal('Review full skill rebuild', `<section class="auto-gear-review" aria-label="Full skill rebuild review">
+      <p>The ${quote.total}-point refund is split by job. All earlier-job ranks are assigned. Confirm to unlock <strong>${quote.available} current-job skill points</strong> for ${esc(JOBS[c.job].name)}. Your stats, levels and gear stay as they are.</p>
+      <ul>${quote.stages.map(q=>`<li>${esc(JOBS[q.stage].name)}: ${q.budget} of ${q.budget} assigned</li>`).join('')}</ul>
+      ${modalError}<footer class="modal-footer"><button type="button" data-ordered-back>Back</button>
+      <button type="button" class="primary" data-ordered-confirm>Confirm skill rebuild</button></footer></section>`,'CHARACTER · SKILLS');
+    modal.dataset.page='ordered-skill-rebuild-review';
+    modal.querySelector('[data-ordered-back]').onclick=back;
+    modal.querySelector('[data-ordered-confirm]').onclick=()=>{
+      if(issue({type:'ordered-skill-rebuild',ids:[c.id],stages:choices,expected:plan.key},{quiet:true,close:true})){
+        selectedComboSlot=null;selectedBuffSlot=null;
+        skillJobFilter=c.job;renderWorkspace();toast(`${quote.available} current-job points ready to spend.`);
+      }
+    };
+    return;
+  }
+  const name=JOBS[stage.stage].name;
+  showModal('Rebuild skills by job', `<section class="auto-gear-review" aria-label="Skill rebuild step">
+    <p>Step ${choices.length+1} of ${quote.stages.length} · <strong>${esc(name)}</strong></p>
+    <p><strong>${quote.total} points total</strong> · ${plan.remaining} still to assign. Spend all ${stage.budget} ${esc(name)} points to unlock the next job. Your live build stays unchanged until you confirm.</p>
+    ${plan.capacity<stage.budget?`<p role="alert">This path can only spend ${plan.capacity} of ${stage.budget} points with the current prerequisites. Go back to adjust the previous job, or cancel to keep your build.</p>`:''}
+    <form data-ordered-form><div class="auto-gear-summary">
+     ${stage.choices.map(o=>`<div class="detail-row"><label for="ordered-rank-${o.id}">${esc(o.name)}</label><input id="ordered-rank-${o.id}" type="number" min="0" max="${o.maxRank}" step="1" value="${backDraft?.[o.id]??0}" name="${o.id}"></div>`).join('')}
+    </div><p role="status" data-ordered-remaining></p><p role="alert" data-ordered-error hidden></p>
+    <footer class="modal-footer"><button type="button" data-ordered-back>${choices.length?'Back':'Cancel'}</button>
+    <button type="submit" class="primary" data-ordered-next>${choices.length+1<quote.stages.length?'Next job':'Review rebuild'}</button></footer></form></section>`,'CHARACTER · SKILLS');
+  modal.dataset.page='ordered-skill-rebuild';
+  const form=modal.querySelector('[data-ordered-form]');
+  const read=()=>Object.fromEntries([...new FormData(form)].map(([id,n])=>[id,Number(n)]).filter(([,n])=>n!==0));
+  const refresh=()=>{
+    const used=Object.values(read()).reduce((a,b)=>a+b,0);
+    form.querySelector('[data-ordered-remaining]').textContent=`${used} of ${stage.budget} ranks assigned`;
+    form.querySelector('[data-ordered-next]').disabled=used!==stage.budget;
+    form.querySelector('[data-ordered-error]').hidden=true;
+  };
+  refresh();form.oninput=refresh;
+  form.querySelector('[data-ordered-back]').onclick=back;
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const next=[...choices,read()];
+    if(orderedSkillRebuildStep(c,next)){openOrderedSkillRebuild(c,next);return;}
+    const err=form.querySelector('[data-ordered-error]');
+    err.textContent='Assign every point in this job and meet all skill prerequisites.';
+    err.hidden=false;
+  };
+}
 function openEarlierJobRetraining(c,stage=null,draft=null){
   const stages=earlierJobRetrainingStages(c);
   const quote=stages.find(q=>q.stage===stage)||stages[0];
@@ -2825,7 +2876,8 @@ function workspaceSkills(c) {
     <div class="workspace-skill-launchers" role="group" aria-label="Skill views">
       <button type="button" data-workspace-detail="manual-hotbar">Edit shortcuts</button>
       <button type="button" data-workspace-detail="skills">Full skill sheet</button>
-      ${Object.keys(c.skills??{}).some(id=>SKILLS[id]?.job===c.job)?`<button type="button" data-review-skill-reset ${currentJobSkillResetQuote(c)?'':'disabled title="Return to camp. Earlier job ranks must be preserved."'}>Reset current-job skills</button>`:''}
+      ${!orderedSkillRebuildQuote(c)&&Object.keys(c.skills??{}).some(id=>SKILLS[id]?.job===c.job)?`<button type="button" data-review-skill-reset ${currentJobSkillResetQuote(c)?'':'disabled title="Return to camp. Earlier job ranks must be preserved."'}>Reset current-job skills</button>`:''}
+      ${orderedSkillRebuildQuote(c)?'<button type="button" data-review-ordered-skill-rebuild>Reset skills</button>':''}
       ${earlierJobRetrainingStages(c).length?'<button type="button" data-review-earlier-job-retrain>Retrain earlier-job skills</button>':''}
     </div>
     ${autoSkillControls(c)}
@@ -5027,6 +5079,11 @@ document.addEventListener('click', event => {
   if(event.target.closest('[data-review-skill-reset]')){
     const c=selectedCharacters()[0];
     if(c)openCurrentJobSkillReset(c);
+    return;
+  }
+  if(event.target.closest('[data-review-ordered-skill-rebuild]')){
+    const c=selectedCharacters()[0];
+    if(c)openOrderedSkillRebuild(c);
     return;
   }
   if(event.target.closest('[data-review-earlier-job-retrain]')){

@@ -51,7 +51,7 @@ import {fieldLoadoutError} from './field-loadout.js';
 import {ordinaryGearChance, REPEATABLE_FIELD_GEAR_KEEP} from './idle-gear-rates.js';
 import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,supplyStock,setSupplyStock,carriedSupply,setCarriedSupply,carriedCount,potionCarryRoom,selectCarriedPotion,validPotionPriority,supplyBuff,tickSupplyBuffs} from './travel-supplies.js';
 import {trainingError,firstJobTrainingGate,autoSkillPlan,autoSkillEnabled,mayTrainSkillRank} from './skill-training.js';
-import {planEarlierJobRetraining} from './earlier-job-retraining.js';
+import {orderedSkillRebuildStep,planEarlierJobRetraining} from './earlier-job-retraining.js';
 import {canAcquireGear,bagPickupLimitReason,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import { previewAutoGear } from './auto-gear.js';
 import { receiveFieldMaterial, sanitizedMaterialAutoSale } from './material-auto-sell.js';
@@ -1520,6 +1520,7 @@ function applyCommand(s, cmd) {
     if (starter&&!bagAllowsGear(s,true)) return BAG_CAPACITY_MESSAGE;
     const previousVitals = c.mapId ? stats(c) : null;
     delete c.autoSkillTraining;
+    delete c.skillResetJob;
     c.job = cmd.job; c.jobLevel = 1; c.jobExp = 0; c.buildId = defaultBuild(cmd.job);
     // Skills keep their ranks across a promotion as long as the job line still
     // teaches them (Swordsman → Knight keeps Bash), exactly like RO. Ranks the new
@@ -1764,6 +1765,27 @@ function applyCommand(s, cmd) {
     if(cmd.type==='skill-auto-apply'&&!plan.steps.length)return 'No build skills can gain ranks right now.';
     if(cmd.type==='skill-auto-enable')c.autoSkillTraining={job:c.job,buildId:plan.build.id};
     applyAutoSkillPlan(s,c,plan);
+    return null;
+  }
+  if(cmd.type==='ordered-skill-rebuild'){
+    if(selected.length!==1)return 'Choose one adventurer to rebuild skills.';
+    const c=selected[0], plan=orderedSkillRebuildStep(c,cmd.stages);
+    if(!plan?.ready||plan.key!==cmd.expected)return 'Finish reviewing all earlier job points at camp before resetting.';
+    if(Object.entries(plan.draft).some(([id,rank])=>rank>learnedRank(c,id)&&!mayTrainSkillRank(id,rank)))
+      return 'Connect to a compatible cloud save to train those ranks.';
+    c.skills=plan.draft;
+    c.skillPointCarry=plan.quote.carry;
+    c.skillResetJob=c.job;
+    c.activeSkills=activeSlots(c);
+    c.activeSkill=c.activeSkills[0]??null;
+    if(Array.isArray(c.autoBuffs))c.autoBuffs=autoBuffSlots(c);
+    if(Array.isArray(c.manualHotbar))c.manualHotbar=manualHotbarSlots(c);
+    delete c.autoSkillTraining;
+    if(!learnedRank(c,'unlimit'))delete c.rangerUnlimit;
+    if(!learnedRank(c,'warg_mastery')&&!learnedRank(c,'warg_strike'))delete c.wargSummoned;
+    const max=stats(c);
+    c.hp=Math.min(c.hp,max.hp);c.sp=Math.min(c.sp,max.sp);
+    log(s,`${c.name} rebuilt earlier-job skills first and has ${plan.quote.available} current-job skill points.`);
     return null;
   }
   if(cmd.type==='current-job-skill-reset'){
