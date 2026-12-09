@@ -47,7 +47,7 @@ import { createAccountSocial } from './account-social.js';
 import { createWorldFeed, WORLD_SCROLLBACK } from './world-chat.js';
 import {createCloudSaveGuard,farmProgressKey,savedProgressKey} from './cloud-save-progress.js';
 import {createManualHotbar} from './manual-hotbar-ui.js';
-import { collectGearWorkbench, gearCopyCount, GEAR_GROUPS_PER_PAGE, GEAR_ROLLS_PER_PAGE, invalidateGearWorkbench, newGearFilters } from './gear-workbench.js';
+import { collectGearWorkbench, gearCopyCount, gearWorkbenchEnchant, GEAR_GROUPS_PER_PAGE, GEAR_ROLLS_PER_PAGE, invalidateGearWorkbench, newGearFilters } from './gear-workbench.js';
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
@@ -2585,9 +2585,11 @@ function gearWorkbenchComparison(c, before, selected) {
     const baseStats=[['atk','ATK'],['matk','MATK'],['def','DEF'],['mdef','MDEF'],['hp','HP'],['sp','SP'],['str','STR'],['agi','AGI'],['vit','VIT'],['int','INT'],['dex','DEX'],['luk','LUK']]
       .filter(([key])=>base[key]).map(([key,name])=>name+' '+base[key]).concat(base.slot==='footwear'&&base.walkSpeedPct?['Walk speed +'+base.walkSpeedPct+'%']:[]).join(' · ');
     const sockets=(copy.cards||[]).flatMap((id,i)=>id?[cardSocketLabel(id,copy.cardStars?.[i]||0)]:[]);
+    const enchant=gearWorkbenchEnchant(base,copy);
     return `<div><strong>${label}</strong><dl>
       <dt>Base stats</dt><dd>${esc(baseStats||'None listed')}${base.equipLevel?' · Requires Base Lv. '+base.equipLevel:''}</dd>
-      <dt>Random bonuses</dt><dd>${esc(gearAffixText(copy)||'None')}</dd>
+      ${enchant?`<dt>Enchantments</dt><dd>${esc(enchant.lines.join(' · '))}<br><small>${esc(gearAffixText(copy))}</small></dd>`:
+        `<dt>Random bonuses</dt><dd>${esc(gearAffixText(copy)||'None')}</dd>`}
       <dt>Refinement</dt><dd>${copy.refine?'+'+copy.refine:'None'}</dd>
       <dt>Cards</dt><dd>${esc(sockets.join(' · ')||(base.slots?'None slotted':'No slots'))}</dd>
     </dl></div>`;
@@ -2622,13 +2624,15 @@ function gearWorkbenchMarkup(c,before,view) {
       <button type="button" class="gear-bag-tab" data-gear-bag-mode="slot" aria-pressed="${gearBagMode==='slot'}">${esc(label)}</button>
       <button type="button" class="gear-bag-tab" data-gear-bag-mode="all" aria-pressed="${gearBagMode==='all'}">All gear</button>
     </div><button type="button" class="text-button" data-workspace-detail="equipment">Relic &amp; Full Sheet ↗</button></div>
+    <div class="gear-workbench-sticky">
     <div class="gear-workbench-searchbar">
       <label>Search gear<input type="search" maxlength="90" id="workspace-gear-query" value="${esc(workspaceGearFilters.query)}" placeholder="Name, roll or card"></label>
       <label>Item type<select id="workspace-gear-type"><option value="">Any type</option>${view.kinds.map(k=>`<option value="${esc(k)}" ${k===view.kind?'selected':''}>${esc(k)}</option>`).join('')}</select></label>
     </div>
     <small class="gear-workbench-muted" role="status">${view.count} matching · ${view.blockedCount} not wearable</small>
-    <small class="gear-workbench-muted">Best fit for ${esc(role)} first. Compatible weapons, useful stats and refinement rank higher. Expand an item to compare its copies.</small>
     ${gearWorkbenchComparison(c,before,selection)}
+    </div>
+    <small class="gear-workbench-muted">Best fit for ${esc(role)} first. Compatible weapons, useful stats and refinement rank higher. Expand an item to compare its copies.</small>
     <div class="gear-workbench-groups">${rendered||'<p class="gear-empty-bag">No wearable matches for these filters.</p>'}</div>
     ${gearWorkbenchPager('groupPage','Item groups',view.groupPage,view.groupCount,GEAR_GROUPS_PER_PAGE)}
     ${view.blockedCount?`<section class="gear-workbench-blocked" aria-label="Gear this character cannot wear">

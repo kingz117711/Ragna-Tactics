@@ -59,3 +59,29 @@ test('duplicate items start collapsed in the UI and still recommend the stronges
  const expanded=collect(hero,bag,{...filters,open:initial.groups[0].key});
  assert.equal(expanded.rolls.length,2);
 });
+
+const enchant=(n,special=null)=>({normal:[{id:'force',value:n},{id:'focus',value:n},{id:'reserve',value:Math.max(4,n)}],special});
+const stored=(applied,pending=null)=>({version:1,misses:0,sequence:2,applied,pending});
+test('workbench labels, filters and ranks accepted enchants, not a proposed roll',()=>{
+ const a=roll('g1','knife'), b=roll('g2','knife'), c=roll('g3','knife');
+ a.enchant=stored(enchant(3));
+ b.enchant=stored(enchant(8,{id:'iron_force',rank:4}));
+ c.enchant=stored(null,{sequence:2,guaranteed:false,result:enchant(8,{id:'razor_focus',rank:4})});
+ const items=[a,b,c],before=JSON.stringify(items);
+ const model=collect(hero,items,{open:'knife@weapon'});
+ assert.deepEqual(model.rolls.map(r=>r.instance.uid),['g2','g1','g3']);
+ assert.deepEqual(model.rolls[0].chips,['ATK +8','MATK +8','SP +8','Iron Force · Rank 4']);
+ assert.deepEqual(model.rolls[2].chips,[]);
+ assert.equal(collect(hero,items,{query:'Iron Force Rank 4'}).selection.instance.uid,'g2');
+ assert.equal(collect(hero,items,{query:'Razor Focus'}).count,0);
+ assert.equal(JSON.stringify(items),before);
+});
+test('an invalid enchant or legacy roll is not presented as an applied new enchant',()=>{
+ const a=roll('g1','knife',0,[{id:'mighty',value:4}]), b=roll('g2','knife');
+ a.enchant=stored(enchant(8,{id:'iron_force',rank:4}));
+ b.enchant=stored(enchant(999,{id:'iron_force',rank:4}));
+ const model=collect(hero,[a,b],{open:'knife@weapon'});
+ assert.deepEqual(model.rolls[0].chips,['ATK +4']);
+ assert.deepEqual(model.rolls[1].chips,[]);
+ assert.equal(collect(hero,[a,b],{query:'Iron Force'}).count,0);
+});

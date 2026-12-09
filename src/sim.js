@@ -3677,7 +3677,11 @@ function autoStanceReady(c,def){
   const chosen=selectedAutoStance(c);
   return (!chosen||chosen===def.id)&&(!stance||chosen===def.id&&chosen!==manualStanceSelection&&stance.name!==def.renewal.stance);
 }
+const needsSkillDash = (c, def, target) => !!(def?.renewal?.dash && target && distance(c,target)>2.1);
+const autoSkillWouldMove = (c, def, target, manual) =>
+  !manual && c.autoBattle?.standing && c.order !== 'focus' && needsSkillDash(c,def,target);
 function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride = null, direct = null) {
+  if(autoSkillWouldMove(c,def,target,manual))return false;
   if (!expandedWeaponReady(def,expandedWeaponKinds(c,GEAR_ITEMS)))return false;
   if (def.shape === 'revive') return castResurrection(s, c, def, direct?.ally);
   const map = s.maps[c.mapId];
@@ -3971,7 +3975,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   if((def.areaSight||rule&&!self) && !clearFloorLine(c.mapId,c,centre))return false;
   if (!SELF_SWEEPS.has(def.id)&&distance(c, centre) > skillReach(st,def,c) + (direct?1e-6:0)) return false;
   if(TARGET_AOE_SUPPORT.has(def.id)&&!clearFloorLine(c.mapId,c,centre))return false;
-  if(rule?.dash && distance(c,centre)>2.1){
+  if(needsSkillDash(c,def,centre)){
     const d=distance(c,centre), step=d-1.65;
     const end={x:c.x+(centre.x-c.x)*step/d,y:c.y+(centre.y-c.y)*step/d};
     if(!onFloor(c.mapId,end)||!sameFloorRoom(c.mapId,c,end)||!clearFloorLine(c.mapId,c,end))return false;
@@ -4229,10 +4233,12 @@ function wouldSpendAsuraReserve(c,st,def,rank,target,manual,rotation){
     Math.max(st.sp*.28,effectiveSkillCost(c,SKILLS.asura_strike,asuraRank));
 }
 function isRangedOpener(def, stationary = false) {
-  return !!def && (!stationary || !def.renewal?.dash) &&
-    (def.reach != null || def.renewal?.reach != null) &&
-    (def.renewal?.origin || def.areaOrigin) !== 'self' &&
-    (def.shape === 'strike' || def.areaOrigin === 'target' || def.renewal?.origin === 'target');
+  if(!def)return false;
+  const origin=def.renewal?.origin||def.areaOrigin;
+  return (!stationary || !def.renewal?.dash) &&
+    (def.reach != null || def.renewal?.reach != null) && origin !== 'self' &&
+    (def.shape === 'strike' || origin === 'target' ||
+      (origin === 'lane' && Number.isFinite(def.renewal?.laneWidth)&&def.renewal.laneWidth>0));
 }
 function nextReadyRotationSkill(s, c, st, target, manual = false) {
   const rotation=rotationSkills(c);
@@ -4343,7 +4349,7 @@ function nextReadyRotationSkill(s, c, st, target, manual = false) {
     }
     if (!target && def.shape !== 'area') continue;
     if (!target || target.mapId !== c.mapId || target.hp <= 0) continue;
-    if (distance(c, target) > skillReach(st,def,c)) continue;
+    if (autoSkillWouldMove(c,def,target,manual) || distance(c,target)>skillReach(st,def,c)) continue;
     return { id, def, rank, cost };
   }
   return null;
@@ -4690,6 +4696,14 @@ function tickCharacter(s, c, dt) {
   }
   if (!stationary && !attackNow && (d > closeTo || !clearFloorLine(c.mapId,c,target)) && (bossFocus || distance(target, anchor) <= leash)) { c.status = 'moving'; move(c, target, st.speed, dt); return; }
   if (!stationary && !attackNow && d < desired - 0.8 && role !== 'frontline') {
+    // Blitz Beat's current splash is centered on the Hunter. If it is
+    // already legal, finish the cast before bow spacing leaves that splash.
+    if(!resurrectionPending&&tactics.autoSkill&&d<=SKILLS.blitz_beat.radius&&!c.element&&c.cooldown<=0&&
+      sameFloorRoom(c.mapId,c,target)&&clearFloorLine(c.mapId,c,target)&&
+      nextReadyRotationSkill(s,c,st,target)?.id==='blitz_beat'){
+      face(c,target);
+      if(useSkill(s,c,target)){c.status='fighting';return;}
+    }
     const dx = c.x - target.x, dy = c.y - target.y, length = Math.hypot(dx, dy) || 1;
     const retreatPoint = { x: c.x + dx / length * Math.min(1.1, desired - d), y: c.y + dy / length * Math.min(1.1, desired - d) };
     const before = { x: c.x, y: c.y };
@@ -4864,13 +4878,22 @@ function tickMonster(s, map, m, dt) {
       .sort((a,b) => distance(a,m) - distance(b,m))[0];
   }
   if (!m.isFieldMvp && !target && !profile.passive && distance(m, home) <= profile.leashRadius) {
-    const nearby = s.characters.filter(c => active(c) && c.mapId === map.id
-      && sameFloorRoom(map.id,m,c) && distance(c, m) <= profile.aggroRadius && distance(c, home) <= profile.leashRadius);
-    target = nearby.sort((a, b) => Number(selectedBuild(b.job, b.buildId)?.style === 'tank') - Number(selectedBuild(a.job, a.buildId)?.style === 'tank') || distance(a, m) - distance(b, m))[0];
+    // The stable sort previously chose tank first, then closest, then party order.
+    // Most adventurers are out of reach: check range before visiting the room grid.
+    let chosenDistance=Infinity,chosenTank=false;
+    for(const c of s.characters){
+      if(c.mapId!==map.id||!active(c))continue;
+      const gap=distance(c,m);
+      if(gap>profile.aggroRadius||distance(c,home)>profile.leashRadius||!sameFloorRoom(map.id,m,c))continue;
+      const tank=selectedBuild(c.job,c.buildId)?.style==='tank';
+      if(!target||(tank!==chosenTank?tank:gap<chosenDistance)){
+        target=c;chosenTank=tank;chosenDistance=gap;
+      }
+    }
   }
   if (!m.isFieldMvp && !target && !profile.passive && distance(m, home) <= profile.leashRadius && profile.pack && profile.assistRadius > 0) {
     for (const packmate of map.monsters) {
-      if (packmate === m || packmate.hp <= 0 || !packmate.targetId || !sameFloorRoom(map.id,m,packmate) || distance(packmate, m) > profile.assistRadius) continue;
+      if (packmate === m || packmate.hp <= 0 || !packmate.targetId || distance(packmate, m) > profile.assistRadius || !sameFloorRoom(map.id,m,packmate)) continue;
       const packProfile = mobProfile(packmate, MONSTERS[packmate.kind], MAPS[map.id]);
       if (packProfile.passive || packProfile.pack !== profile.pack) continue;
       const assisted = s.characters.find(c => c.id === packmate.targetId && active(c) && c.mapId === map.id
