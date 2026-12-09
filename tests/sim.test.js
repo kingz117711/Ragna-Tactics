@@ -224,7 +224,7 @@ test('the heal threshold is offered only to jobs that can heal', () => {
   const s = createGame(); const c = s.characters[0];
   assert.equal(canHeal(c), true, 'a Novice heals itself with First Aid');
   assert.equal(canHealAllies(c), false, 'a Novice does not heal allies');
-  c.job = 'assassin'; assert.equal(canHeal(c), false, 'an Assassin has no healing skill');
+  c.job = 'assassin'; assert.equal(canHeal(c), true, 'promoted jobs retain access to Novice First Aid');
   assert.equal(canHealAllies(c), false);
   c.job = 'acolyte'; assert.equal(canHealAllies(c), true, 'an Acolyte line heals allies');
 });

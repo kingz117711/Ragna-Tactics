@@ -340,11 +340,12 @@ test('4-slot auto-buff upkeep maintains multiple party buffs independently of of
   const firstBuff = priest.autoBuffs[0];
   assert.ok((priest.skillTimers?.[firstBuff] || 0) > 0, 'First buff cast on party');
   assert.ok((s.characters[0].buffTimer || 0) > 0, 'First buff applied to party ally');
-  priest.cooldown = 0;
-  priest.sp = stats(priest).sp;
-  tick(s);
+  // Let the cast pose and cooldown expire naturally. Clearing only the
+  // shared cooldown cannot make the next upkeep cast happen a tick later.
   const secondBuff = priest.autoBuffs[1];
-  assert.ok((priest.skillTimers?.[secondBuff] || 0) > 0, 'Second distinct buff fires even while first buffTimer is active');
+  for(let i=0;i<25&&!(priest.skillTimers?.[secondBuff]>0);i++)tick(s);
+  assert.ok(priest.skillTimers?.[secondBuff]>0, 'Second buff casts through the normal upkeep loop');
+  assert.ok(priest.skillTimers?.[firstBuff]>0&&s.characters[0].buffTimer>0, 'The first buff is still up');
 
   const decoded = decodeSave(encodeSave(s));
   assert.deepEqual(decoded.state.characters[1].autoBuffs, priest.autoBuffs);
