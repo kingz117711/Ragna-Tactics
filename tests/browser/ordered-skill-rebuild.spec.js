@@ -51,3 +51,52 @@ for(const width of [390,1440])test('camp rebuild finishes Archer then Hunter bef
  await expect.poll(read).toMatchObject(expected);
  expect((await read()).skills.true_sight).toBeUndefined();
 });
+
+test('Mage allocation shows Wizard prerequisites before advancing and preserves the saved build',async({page})=>{
+ test.setTimeout(65000);
+ const state=createGame(43),c=state.characters[0];
+ Object.assign(c,{job:'highWizard',level:90,jobLevel:20,skillPointCarry:0,skills:{}});
+ await page.setViewportSize({width:390,height:900});
+ await page.route('https://**',r=>r.abort());
+ await page.addInitScript(({raw,key})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{raw:encodeSave(state),key:SAVE_KEY});
+ await page.goto('/?skip-login=1');
+ await expect(page.locator('#loading')).toBeHidden({timeout:30000});
+ await page.locator('#open-sheet-btn').click();
+ await page.locator('[data-workspace-page="skills"]').click();
+ await page.getByRole('button',{name:'Reset skills',exact:true}).click();
+ const step=page.getByRole('region',{name:'Skill rebuild step'});
+ for(const id of ['increase_sp_recovery','fire_bolt','cold_bolt','lightning_bolt','napalm_beat'])
+   await step.locator(`[name="${id}"]`).fill('10');
+ const next=step.getByRole('button',{name:'Next job'});
+ await expect(next).toBeDisabled();
+ await expect(step.locator('[data-ordered-error]')).toContainText('Wizard would only be able to spend 40 of 50');
+ await expect(step.locator('[data-ordered-error]')).toContainText('Frost Diver Lv. 1');
+ await expect(step.locator('[data-ordered-error]')).toContainText('Fire Ball Lv. 5');
+ await step.locator('[name="napalm_beat"]').fill('9');
+ await step.locator('[name="frost_diver"]').fill('1');
+ await expect(next).toBeEnabled();
+ await next.click();
+ await expect(step.getByText('Wizard',{exact:true})).toBeVisible();
+ expect(await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).state.characters[0].skills,SAVE_KEY)).toEqual({});
+});
+
+test('current job shortage is visible without removing the confirmed refund',async({page})=>{
+ const state=createGame(44),c=state.characters[0];
+ Object.assign(c,{job:'wizard',level:90,jobLevel:50,skillPointCarry:0,skills:{}});
+ await page.route('https://**',r=>r.abort());
+ await page.addInitScript(({raw,key})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{raw:encodeSave(state),key:SAVE_KEY});
+ await page.goto('/?skip-login=1');
+ await expect(page.locator('#loading')).toBeHidden({timeout:30000});
+ await page.locator('[data-open-sheet="c1"]').click();
+ await page.locator('[data-workspace-page="skills"]').click();
+ await page.getByRole('button',{name:'Reset skills',exact:true}).click();
+ const step=page.getByRole('region',{name:'Skill rebuild step'});
+ for(const id of ['increase_sp_recovery','fire_bolt','cold_bolt','lightning_bolt','napalm_beat'])
+   await step.locator(`[name="${id}"]`).fill('10');
+ await expect(step.locator('[data-ordered-current]')).toContainText('Wizard can currently spend 40 of 50');
+ await step.getByRole('button',{name:'Review rebuild'}).click();
+ const review=page.getByRole('region',{name:'Full skill rebuild review'});
+ await expect(review).toContainText('Frost Diver Lv. 1');
+ await expect(review).toContainText('50 current-job skill points');
+ await expect(review.getByRole('button',{name:'Confirm skill rebuild'})).toBeEnabled();
+});

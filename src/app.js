@@ -2739,10 +2739,17 @@ function openOrderedSkillRebuild(c, choices=[], backDraft=null) {
   const plan=orderedSkillRebuildStep(c,choices);
   if(!plan)return;
   const {stage,quote}=plan;
+  const prerequisiteHint=step=>Object.entries(step.missingEarlier).map(([id,rank])=>`${SKILLS[id].name} Lv. ${rank}`).join(', ');
+  const currentRankWarning=step=>{
+    if(!step?.current||step.current.capacity>=quote.available)return '';
+    const hints=prerequisiteHint(step.current);
+    return `${JOBS[c.job].name} can currently spend ${step.current.capacity} of ${quote.available} points with these ranks. ${hints?`Check earlier prerequisites: ${hints}.`:'Review the earlier ranks.'} You can still confirm the reset.`;
+  };
   const back=()=>choices.length?openOrderedSkillRebuild(c,choices.slice(0,-1),choices.at(-1)):closeModal();
   if(plan.ready){
     showModal('Review full skill rebuild', `<section class="auto-gear-review" aria-label="Full skill rebuild review">
       <p>The ${quote.total}-point refund is split by job. All earlier-job ranks are assigned. Confirm to unlock <strong>${quote.available} current-job skill points</strong> for ${esc(JOBS[c.job].name)}. Your stats, levels and gear stay as they are.</p>
+      ${currentRankWarning(plan)?`<p role="status">${esc(currentRankWarning(plan))}</p>`:''}
       <ul>${quote.stages.map(q=>`<li>${esc(JOBS[q.stage].name)}: ${q.budget} of ${q.budget} assigned</li>`).join('')}</ul>
       ${modalError}<footer class="modal-footer"><button type="button" data-ordered-back>Back</button>
       <button type="button" class="primary" data-ordered-confirm>Confirm skill rebuild</button></footer></section>`,'CHARACTER · SKILLS');
@@ -2757,30 +2764,44 @@ function openOrderedSkillRebuild(c, choices=[], backDraft=null) {
     return;
   }
   const name=JOBS[stage.stage].name;
+  const earlierHint=prerequisiteHint(plan);
   showModal('Rebuild skills by job', `<section class="auto-gear-review" aria-label="Skill rebuild step">
     <p>Step ${choices.length+1} of ${quote.stages.length} · <strong>${esc(name)}</strong></p>
     <p><strong>${quote.total} points total</strong> · ${plan.remaining} still to assign. Spend all ${stage.budget} ${esc(name)} points to unlock the next job. Your live build stays unchanged until you confirm.</p>
-    ${plan.capacity<stage.budget?`<p role="alert">This path can only spend ${plan.capacity} of ${stage.budget} points with the current prerequisites. Go back to adjust the previous job, or cancel to keep your build.</p>`:''}
+    ${plan.capacity<stage.budget?`<p role="alert">This path can only spend ${plan.capacity} of ${stage.budget} points with the current prerequisites. ${earlierHint?`Check earlier prerequisites: ${esc(earlierHint)}. `:''}Go back to adjust an earlier job, or cancel to keep your build.</p>`:''}
     <form data-ordered-form><div class="auto-gear-summary">
      ${stage.choices.map(o=>`<div class="detail-row"><label for="ordered-rank-${o.id}">${esc(o.name)}</label><input id="ordered-rank-${o.id}" type="number" min="0" max="${o.maxRank}" step="1" value="${backDraft?.[o.id]??0}" name="${o.id}"></div>`).join('')}
-    </div><p role="status" data-ordered-remaining></p><p role="alert" data-ordered-error hidden></p>
+    </div><p role="status" data-ordered-remaining></p><p role="alert" data-ordered-error hidden></p><p role="status" data-ordered-current hidden></p>
     <footer class="modal-footer"><button type="button" data-ordered-back>${choices.length?'Back':'Cancel'}</button>
     <button type="submit" class="primary" data-ordered-next>${choices.length+1<quote.stages.length?'Next job':'Review rebuild'}</button></footer></form></section>`,'CHARACTER · SKILLS');
   modal.dataset.page='ordered-skill-rebuild';
   const form=modal.querySelector('[data-ordered-form]');
   const read=()=>Object.fromEntries([...new FormData(form)].map(([id,n])=>[id,Number(n)]).filter(([,n])=>n!==0));
   const refresh=()=>{
-    const used=Object.values(read()).reduce((a,b)=>a+b,0);
+    const draft=read(),used=Object.values(draft).reduce((a,b)=>a+b,0);
     form.querySelector('[data-ordered-remaining]').textContent=`${used} of ${stage.budget} ranks assigned`;
-    form.querySelector('[data-ordered-next]').disabled=used!==stage.budget;
-    form.querySelector('[data-ordered-error]').hidden=true;
+    const next=used===stage.budget?orderedSkillRebuildStep(c,[...choices,draft]):null;
+    const warning=currentRankWarning(next);
+    const advisory=form.querySelector('[data-ordered-current]');
+    advisory.hidden=!warning;
+    advisory.textContent=warning;
+    const blocked=next?.stage&&next.capacity<next.stage.budget;
+    const error=form.querySelector('[data-ordered-error]');
+    form.querySelector('[data-ordered-next]').disabled=used!==stage.budget||Boolean(blocked);
+    error.hidden=!blocked;
+    if(blocked){
+      const hints=prerequisiteHint(next);
+      error.textContent=`${JOBS[next.stage.stage].name} would only be able to spend ${next.capacity} of ${next.stage.budget} points with these ranks. ${hints.length?`Check earlier prerequisites: ${hints}.`:'Adjust this job’s ranks before continuing.'}`;
+    }
   };
   refresh();form.oninput=refresh;
   form.querySelector('[data-ordered-back]').onclick=back;
   form.onsubmit=e=>{
     e.preventDefault();
     const next=[...choices,read()];
-    if(orderedSkillRebuildStep(c,next)){openOrderedSkillRebuild(c,next);return;}
+    const review=orderedSkillRebuildStep(c,next);
+    if(review&&(!review.stage||review.capacity>=review.stage.budget)){openOrderedSkillRebuild(c,next);return;}
+    if(review?.stage){refresh();return;}
     const err=form.querySelector('[data-ordered-error]');
     err.textContent='Assign every point in this job and meet all skill prerequisites.';
     err.hidden=false;

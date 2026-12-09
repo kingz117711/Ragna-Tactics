@@ -66,6 +66,11 @@ export const earlierJobRetrainingStages = c => c ? chainOf(c.job).map(id=>earlie
 // Full reset budgets follow completed job caps, not ranks previously saved.
 const belongs=(id,def)=>def.job===id||def.sharedJobs?.includes(id);
 const earlierLine=job=>chainOf(job).reverse().filter(id=>id!=='novice'&&id!==job);
+function rebuildStage(job,stage,budget){
+ return {stage,budget,choices:Object.entries(SKILLS).filter(([id,def])=>belongs(stage,def)&&canLearnSkill(job,id))
+  .map(([id,def])=>({id,name:def.name,maxRank:def.unlock.filter(v=>v<=budget).length}))
+  .filter(choice=>choice.maxRank>0)};
+}
 export function orderedSkillRebuildQuote(c){
  if(!c||c.mapId||c.hp<=0||c.status==='down'||c.cast)return null;
  const previous=earlierLine(c.job);
@@ -76,19 +81,13 @@ export function orderedSkillRebuildQuote(c){
   if(!def||!canLearnSkill(c.job,id)||rank!==learnedRank(c,id))return null;
   if(def.job==='novice')fixed[id]=rank;
  }
- const stages=previous.map(stage=>{
-  const budget=JOBS[stage].jobLevelCap;
-  const choices=Object.entries(SKILLS).filter(([id,def])=>belongs(stage,def)&&canLearnSkill(c.job,id))
-    .map(([id,def])=>({id,name:def.name,maxRank:def.unlock.filter(v=>v<=budget).length}))
-    .filter(choice=>choice.maxRank>0);
-  return {stage,budget,choices};
- });
+ const stages=previous.map(stage=>rebuildStage(c.job,stage,JOBS[stage].jobLevelCap));
  const inherited=stages.reduce((n,q)=>n+q.budget,0);
  return {stages,fixed,carry:inherited+sum(fixed),available:c.jobLevel,total:inherited+c.jobLevel,
   key:JSON.stringify([c.id,c.level,c.job,c.jobLevel,c.skillPointCarry??null,entries(c.skills??{})])};
 }
 
-function reachableNextRanks(stage,skills){
+function reachableStage(stage,skills){
  const possible={...skills};
  let changed;
  do {
@@ -99,7 +98,25 @@ function reachableNextRanks(stage,skills){
    }
   }
  }while(changed);
- return stage.choices.reduce((n,{id})=>n+(possible[id]??0),0);
+ return possible;
+}
+
+function rebuildStageReadiness(stage,draft){
+ const possible=reachableStage(stage,draft);
+ const capacity=stage.choices.reduce((n,{id})=>n+Math.max(0,(possible[id]??0)-(draft[id]??0)),0);
+ const missingEarlier={};
+ if(capacity<stage.budget){
+  const sameStage=new Set(stage.choices.map(({id})=>id));
+  for(const {id,maxRank} of stage.choices){
+   if((possible[id]??0)>=maxRank)continue;
+   const skill=SKILLS[id];
+   const needed=[...skill.prereq,...(skill.prereqAny?.length&&!skill.prereqAny.some(([key,rank])=>(possible[key]??0)>=rank)?skill.prereqAny:[])];
+   for(const [key,rank] of needed){
+    if(!sameStage.has(key)&&(possible[key]??0)<rank)missingEarlier[key]=Math.max(missingEarlier[key]??0,rank);
+   }
+  }
+ }
+ return {capacity,missingEarlier};
 }
 
 export function orderedSkillRebuildStep(c,choices){
@@ -120,8 +137,10 @@ export function orderedSkillRebuildStep(c,choices){
  }
  const stage=quote.stages[choices.length]??null;
  const ready=!stage;
+ const {capacity,missingEarlier}=stage?rebuildStageReadiness(stage,draft):{capacity:0,missingEarlier:{}};
+ const current=ready?rebuildStageReadiness(rebuildStage(c.job,c.job,quote.available),draft):null;
  if(ready&&skillPointsFor({...c,skills:draft,skillPointCarry:quote.carry})!==quote.available)return null;
- return {quote,ready,draft,stage,capacity:stage?reachableNextRanks(stage,draft):0,
+ return {quote,ready,draft,stage,capacity,missingEarlier,current,
   remaining:quote.total-choices.reduce((n,_,i)=>n+quote.stages[i].budget,0),
   key:JSON.stringify([quote.key,choices.map(entries)])};
 }
