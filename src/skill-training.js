@@ -9,6 +9,7 @@ let allowExpandedSkillTraining=()=>true;
 export function setExpandedSkillTrainingAdmission(readiness){
   allowExpandedSkillTraining=typeof readiness==='function'?readiness:()=>readiness===true;
 }
+export const mayTrainSkillRank = (id,rank)=>!requiresExpandedSkillRank(id,rank)||allowExpandedSkillTraining();
 export const FIRST_JOB_TRAINING=5;
 const isFirst = job => ['first','expanded'].includes(JOBS[job]?.tier);
 const isSecond = job => ['second','expandedSecond'].includes(JOBS[job]?.tier);
@@ -34,7 +35,7 @@ export function trainingError(c,id){
   const rank=learnedRank(c,id);
   if(c.status==='down')return 'Recover this adventurer before training skills.';
   if(rank>=def.maxRank)return def.name+' is already at its highest rank.';
-  if(requiresExpandedSkillRank(id,rank+1)&&!allowExpandedSkillTraining())return 'Connect to a compatible cloud save to train this skill rank.';
+  if(!mayTrainSkillRank(id,rank+1))return 'Connect to a compatible cloud save to train this skill rank.';
   const first=firstJobTrainingGate(c,id);
   if(first)return def.name+' needs '+first.need+' trained '+first.label+' ranks first ('+first.learned+'/'+first.need+').';
   const missing=missingPrereqs(c.skills,def);

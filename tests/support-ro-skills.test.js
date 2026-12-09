@@ -1344,3 +1344,23 @@ test('a weaker Focus Deadly never overwrites the stronger song',()=>{
   assert.equal(supportTimed(ally,'focus_deadly').bonus,.114);
   assert.equal(supportTimed(c,'focus_deadly').bonus,.06);
 });
+
+test('Renovatio plays its shared client cue once without replaying on healing pulses',async()=>{
+ const {combatAudioCue}=await import('../src/ro-combat-audio.js');
+ const {s,c,ally,cast,finish,advance}=setup('archBishop',{ab_renovatio:5},{party:true});
+ s.maps.meadow.monsters=[];
+ c.hp=stats(c).hp*.5;ally.hp=stats(ally).hp*.5;
+ assert.equal(cast('ab_renovatio',{allyId:ally.id}),null);
+ finish();
+ const cues=s.effects.filter(e=>combatAudioCue(e,'meadow')==='ab_renovatio');
+ assert.equal(cues.length,1);
+ assert.equal(cues[0].kind,'skill');
+ assert.equal(cues[0].attackAudioActorId,undefined);
+ const before=ally.hp;
+ s.effects=[];
+ for(let i=0;i<5;i++){
+   advance(2);
+   assert.ok(!s.effects.some(e=>combatAudioCue(e,'meadow')==='ab_renovatio'));
+ }
+ assert.ok(ally.hp>before);
+});

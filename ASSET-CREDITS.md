@@ -259,3 +259,18 @@ low-opacity pixels over clear background and regenerates affected picker tiles.
 Any part composited into other translucent artwork requires a clean donor
 frame; those art pixels were not reconstructed. Source attribution, fitted
 anchors, and animation metadata are unchanged.
+
+### Ninja-family client audio
+The [pinned client table mirror](https://github.com/scriptord3/Ragnarok-Client-Scripts/blob/5d2f057b34dc991349d879af58f5ecc283957900/data/luafiles514/lua%20files/skilleffectinfo/skilleffectinfolist.lua)
+identifies the Throw Kunai, Kunai Explosion, Swirling Petal and Sixteenth Night
+audio files. The existing RagAssets client archive gateway URLs and the WAV
+byte hashes are recorded in the combat-audio manifest. Throw Kunai and Kunai
+Explosion reuse one archived throw sound rather than duplicating it. The
+explosion samples follow the existing game animation's release and impact
+frames. The underlying recordings remain the respective rights holders'
+property; this provenance does not assert redistribution rights.
+
+The Renovatio candidate uses the same client recording as Sixteenth Night
+(`effect/ab_renovatio.wav`); it adds no second copy. The RagAssets skill-map
+indexes that file for client skill 2050. The cue plays on release only, not on
+individual heal pulses.

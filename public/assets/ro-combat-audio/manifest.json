@@ -3,6 +3,42 @@
   "mappingRevision": "2f9a9d6cf5b04a8ac7a44077080772046e15bcb7",
   "assets": [
     {
+      "file": "ninjaKunai.wav",
+      "bytes": 22516,
+      "sha256": "848198a5f0f47edb6ea5213cdfca4fc195ec9d7d6fd65dc3b5ceac34dad47dae",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2F%EB%8B%8C%EC%9E%90_%EB%8D%98%EC%A7%80%EA%B8%B0",
+      "clientWav": "effect/닌자_던지기.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "mapping": "Ragnarok-Client-Scripts@5d2f057b34dc991349d879af58f5ecc283957900"
+    },
+    {
+      "file": "kunaiExplosionImpact.wav",
+      "bytes": 87940,
+      "sha256": "2bd5096c302147cdbafd1e527ab0dbb33ba27a6bff23f70fa9482cb300c7515e",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2F%ED%8F%AD%EC%97%BC%EB%A3%A1",
+      "clientWav": "effect/폭염룡.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "mapping": "Ragnarok-Client-Scripts@5d2f057b34dc991349d879af58f5ecc283957900"
+    },
+    {
+      "file": "swirlingPetal.wav",
+      "bytes": 32876,
+      "sha256": "79a60ad1ce55c13435cc88c39408d79ddbe2d2f7b0bbba8553918dffbfe39df0",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2FT_%ED%9A%8C%EC%98%A4%EB%A6%AC%EC%B0%A8%EA%B8%B0",
+      "clientWav": "effect/T_회오리차기.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "mapping": "Ragnarok-Client-Scripts@5d2f057b34dc991349d879af58f5ecc283957900"
+    },
+    {
+      "file": "sixteenthNight.wav",
+      "bytes": 111896,
+      "sha256": "ab8c7bffe0039bc485c7e6e25390236fd879a6a1db57b1aac4f31eda3b5b39e0",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2Fab_renovatio",
+      "clientWav": "effect/ab_renovatio.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "mapping": "Ragnarok-Client-Scripts@5d2f057b34dc991349d879af58f5ecc283957900"
+    },
+    {
       "file": "_blind.wav",
       "url": "https://raw.githubusercontent.com/linhan85/rAthenaCN_LeeClient/bc268afe2d9686a8d61c87d1821e0c75d1b6431d/data/wav/_blind.wav",
       "sha256": "7b672e474e8d6d88398d3c485d71679d8a9cd463dc1fe0bcedce875055e84f7e",

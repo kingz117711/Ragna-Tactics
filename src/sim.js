@@ -50,7 +50,8 @@ import { baseStatCapForLevel, attributeCapForLevel, aspdCapForLevel } from './ad
 import {fieldLoadoutError} from './field-loadout.js';
 import {ordinaryGearChance, REPEATABLE_FIELD_GEAR_KEEP} from './idle-gear-rates.js';
 import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,supplyStock,setSupplyStock,carriedSupply,setCarriedSupply,carriedCount,potionCarryRoom,selectCarriedPotion,validPotionPriority,supplyBuff,tickSupplyBuffs} from './travel-supplies.js';
-import {trainingError,firstJobTrainingGate,autoSkillPlan,autoSkillEnabled} from './skill-training.js';
+import {trainingError,firstJobTrainingGate,autoSkillPlan,autoSkillEnabled,mayTrainSkillRank} from './skill-training.js';
+import {planEarlierJobRetraining} from './earlier-job-retraining.js';
 import {canAcquireGear,bagPickupLimitReason,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import { previewAutoGear } from './auto-gear.js';
 import { receiveFieldMaterial, sanitizedMaterialAutoSale } from './material-auto-sell.js';
@@ -1783,6 +1784,23 @@ function applyCommand(s, cmd) {
     log(s,`${c.name} refunded ${reset.refunded} current-job skill points.`);
     return null;
   }
+  if(cmd.type==='earlier-job-retrain'){
+    if(selected.length!==1)return 'Choose one adventurer to retrain skills.';
+    const c=selected[0], plan=planEarlierJobRetraining(c,cmd.stage,cmd.ranks);
+    if(!plan||plan.key!==cmd.expected)return 'Review your earlier job skill changes at camp before applying.';
+    if(plan.changes.some(({id,from,to})=>to>from&&!mayTrainSkillRank(id,to)))return 'Connect to a compatible cloud save to train those ranks.';
+    c.skills=plan.draft;
+    c.activeSkills=activeSlots(c);
+    c.activeSkill=c.activeSkills[0]??null;
+    if(Array.isArray(c.autoBuffs))c.autoBuffs=autoBuffSlots(c);
+    if(Array.isArray(c.manualHotbar))c.manualHotbar=manualHotbarSlots(c);
+    delete c.autoSkillTraining;
+    for(const {id,to} of plan.changes)if(to===0&&c.skillTimers)delete c.skillTimers[id];
+    const max=stats(c);
+    c.hp=Math.min(c.hp,max.hp);c.sp=Math.min(c.sp,max.sp);
+    log(s,`${c.name} retrained ${JOBS[plan.stage].name} skills without changing job or points.`);
+    return null;
+  }
   if (cmd.type === 'skill-active') {
     const c = selected[0];
     if (selected.length !== 1) return 'Choose one adventurer to arrange skills.';
@@ -2344,6 +2362,7 @@ const INDEPENDENT_CAST_SOUNDS=new Set([
   // supplied by other adapters which don't emit the dedicated sound key.
   'sonic_blow','grimtooth','soul_destroyer','meteor_assault_cross','judex',
   'focused_arrow_strike','psychic_wave',
+  'ninja_kunai','ko_kunai_explosion','ko_swirling_petal','ninja_sixteenth_night','ab_renovatio',
 ]);
 // Presentation metadata only: the existing cast event keeps its ID and
 // impact position for effects, consumers and deterministic replay.

@@ -1,4 +1,5 @@
 {
+  "ab_renovatio": {"skill":"AB_RENOVATIO","samples":[{"file":"sixteenthNight.wav","delay":0,"gain":0.8}]},
   "adrenaline_rush": {
     "skill": "BS_ADRENALINE",
     "samples": [
@@ -45,11 +46,25 @@
   },
   "arrow_shower": {
     "skill": "AC_SHOWER",
-    "samples": [{"file":"ef_hit2.wav","effectId":1,"delay":0.25,"gain":0.70}]
+    "samples": [
+      {
+        "file": "ef_hit2.wav",
+        "effectId": 1,
+        "delay": 0.25,
+        "gain": 0.7
+      }
+    ]
   },
   "spear_stab": {
     "skill": "KN_SPEARSTAB",
-    "samples": [{"file":"_enemy_hit_normal1.wav","effectId":150,"delay":0,"gain":0.78}]
+    "samples": [
+      {
+        "file": "_enemy_hit_normal1.wav",
+        "effectId": 150,
+        "delay": 0,
+        "gain": 0.78
+      }
+    ]
   },
   "arrow_repel": {
     "skill": "AC_CHARGEARROW",
@@ -899,8 +914,7 @@
     "skill": "NJ_KUNAI",
     "samples": [
       {
-        "file": "ninja-shuriken-613.wav",
-        "effectId": 614,
+        "file": "ninjaKunai.wav",
         "delay": 0,
         "gain": 0.8
       }
@@ -1722,6 +1736,41 @@
         "file": "thorn_trap.wav",
         "delay": 0,
         "gain": 0.82
+      }
+    ]
+  },
+  "ko_kunai_explosion": {
+    "skill": "KO_BAKURETSU",
+    "samples": [
+      {
+        "file": "ninjaKunai.wav",
+        "delay": 0.1,
+        "gain": 0.8
+      },
+      {
+        "file": "kunaiExplosionImpact.wav",
+        "delay": 0.53,
+        "gain": 0.8
+      }
+    ]
+  },
+  "ko_swirling_petal": {
+    "skill": "KO_HUUMARANKA",
+    "samples": [
+      {
+        "file": "swirlingPetal.wav",
+        "delay": 0,
+        "gain": 0.8
+      }
+    ]
+  },
+  "ninja_sixteenth_night": {
+    "skill": "KO_IZAYOI",
+    "samples": [
+      {
+        "file": "sixteenthNight.wav",
+        "delay": 0,
+        "gain": 0.8
       }
     ]
   }
