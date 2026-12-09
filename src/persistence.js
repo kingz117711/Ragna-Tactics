@@ -1,3 +1,4 @@
+import {stagedFieldLedger} from './field-card-earnings.js';
 import {fieldEnchantLedger} from './field-enchant-dust.js';
 import {validGearEnchantSave} from './gear-enchant-save.js';
 import {ENCHANT_MATERIAL} from './gear-enchant-rules.js';
@@ -645,6 +646,7 @@ export function validateState(s, migration = null) {
   valid(Number.isInteger(s.milestones.expeditionStep) && finite(s.milestones.expeditionStep, 0, 6));
   valid(s.milestones.enemiesDefeated === undefined || (Number.isSafeInteger(s.milestones.enemiesDefeated) && finite(s.milestones.enemiesDefeated)));
   valid(!!fieldEnchantLedger(s));
+  valid(!!stagedFieldLedger(s));
   // Field MVP progress. Absent on any save written before encounters could pay,
   // so it is created empty here: an old save gains NO retroactive first clear and
   // no reward the player never earned.

@@ -7,9 +7,11 @@ import {createGame,stats} from '../src/sim.js';
 
 const c=()=>createGame().characters[0];
 test('complete card catalog uses verified distinct native item IDs and functional descriptions',()=>{
- assert.equal(normalIds().length,140);
- assert.equal(Object.keys(CARDS).length,148);
- assert.equal(new Set(Object.values(CARDS).map(x=>x.roId)).size,148);
+ assert.equal(normalIds().filter(id=>!CARDS[id].staged).length,140);
+ assert.deepEqual(normalIds().filter(id=>CARDS[id].staged).sort(),['ferus','uzhas']);
+ assert.ok(!PLACED_CARDS.some(id=>CARDS[id].staged));
+ assert.equal(Object.keys(CARDS).length,150);
+ assert.equal(new Set(Object.values(CARDS).map(x=>x.roId)).size,150);
  for(const id of normalIds()){
   assert.ok(ordinaryCardDetail(id).effect.trim(),id);
   assert.ok(ordinaryCardDetail(id).native.trim(),id);
@@ -56,4 +58,21 @@ test('Abysmal Knight adds matching bonuses before applying the ordinary damage c
   assert.equal(normalAttackFactor(profile,{boss:false}),1);
   assert.equal(normalAttackFactor(profile,{boss:true,magic:true}),1);
  }
+});
+
+import {codexIndexPage} from '../src/codex-index.js';
+import {grantCards} from '../src/gm.js';
+import {gmGrantQuote,gmGrantSearch} from '../src/gm-targeted-grants.js';
+
+test('held field cards are absent from public discovery and cannot be granted by GM tools',()=>{
+ const s=createGame();
+ for(const id of ['ferus','uzhas']){
+  assert.ok(!codexIndexPage(id,'cards').entries.some(row=>row.id===id));
+  assert.ok(!gmGrantSearch('card',id).some(row=>row.id===id));
+  assert.throws(()=>gmGrantQuote(s,{kind:'card',id,amount:1}),/valid item/);
+ }
+ grantCards(s);
+ assert.equal(s.inventory.cards.ferus,undefined);
+ assert.equal(s.inventory.cards.uzhas,undefined);
+ assert.ok(s.inventory.cards.poring>0);
 });

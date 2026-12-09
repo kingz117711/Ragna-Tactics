@@ -1,0 +1,7 @@
+// Prototype: a writer may retain a negotiated newer row, but never
+// create one merely because the caller asks for a newer reader.
+export const FIELD_CARD_ROW_PREFIX = 'rt-card-v8:';
+export const hasFieldCardPrefix = raw => typeof raw === 'string' && raw.startsWith(FIELD_CARD_ROW_PREFIX);
+export function retainFieldCardGeneration(raw, fallback) {
+  return hasFieldCardPrefix(raw) ? FIELD_CARD_ROW_PREFIX : fallback;
+}

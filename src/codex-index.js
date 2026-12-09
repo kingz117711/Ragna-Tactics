@@ -82,7 +82,7 @@ add(relicSources,'training','Starter equipment');
 add(relicSources,'sanctuary','Reward: first Baphomet expedition clear');
 
 const entries=[
-  ...Object.entries(CARDS).filter(([id])=>!isReservedMvpReward(id)).map(([id,card])=>({id,group:'cards',name:card.name,kind:card.mvp?`MVP · ${CARD_PLAYSTYLES[id]?.role||'Card'}`:card.slotLabel||'Card',roId:card.roId,
+  ...Object.entries(CARDS).filter(([id,card])=>!card.staged&&!isReservedMvpReward(id)).map(([id,card])=>({id,group:'cards',name:card.name,kind:card.mvp?`MVP · ${CARD_PLAYSTYLES[id]?.role||'Card'}`:card.slotLabel||'Card',roId:card.roId,
     icon:card.art||card.icon,art:Boolean(card.art),detail:'0★ · '+rankedCardDescription(card,id,0),
     sources:[...(fieldCardSources.get(id)||[])],available:placedCards.has(id)})),
   ...Object.entries(FUTURE_MVP_CARDS).map(([id,card])=>({id,group:'cards',name:card.name,kind:`MVP · ${card.slotLabel}`,

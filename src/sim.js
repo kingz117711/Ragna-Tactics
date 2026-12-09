@@ -1,3 +1,4 @@
+import {trackStagedFieldKill} from './field-card-earnings.js';
 import {archbishopFieldKind} from './archbishop-original-fx.js';
 import {falconCastCue} from './hunter-companion.js';
 import {FORGE_SOCKET_ITEM,forgeGearAdmitted} from './forge-gear-catalog.js';
@@ -2505,6 +2506,7 @@ function awardEncounterCard(s,m,{preserveLegacyDraw=false}={}) {
   if(isReservedMvpReward(cardId))return null; // Settled by the cloud encounter, never local farming.
   if (!Object.hasOwn(CARDS,cardId)) return null;
   const card = CARDS[cardId], map = MAPS[m.mapId];
+  if(card.staged)return null;
   const isDedicatedBoss = Boolean(map?.boss && m.kind === map.monster);
   const roll = fieldCardDropRoll(s.seed,m.id);
   // Advance only the old legacy draw so non-card loot keeps its RNG stream.
@@ -2724,6 +2726,7 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
   const recipients = partyMembers(s, killer).filter(c => active(c) && c.mapId === m.mapId && distance(c, killer) < 18);
   const highest = Math.max(killer.level, ...Object.values(m.contributors || {}));
   if(!mapDef.boss&&!def.mvp)trackFieldEnchantKill(s,m,highest,mapLevels(m.mapId)?.[1]);
+  if(!mapDef.boss&&!def.mvp)trackStagedFieldKill(s,m);
   const eligible = recipients.filter(c => Math.abs(highest - c.level) <= 20);
   const share = eligible.length ? (1 + 0.2 * (eligible.length - 1)) / eligible.length : 0;
   for (const c of recipients) {

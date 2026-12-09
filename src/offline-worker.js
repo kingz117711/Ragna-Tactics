@@ -1,3 +1,4 @@
+import {setStagedFieldTracking} from './field-card-earnings.js';
 import {setForgeGearAdmission} from './forge-gear-catalog.js';
 import {setFieldEnchantAdmission,setPlainEnchantDropsAdmission} from './field-enchant-dust.js';
 import {setFootwearRollAdmission} from './footwear-walking.js';
@@ -9,6 +10,7 @@ self.onmessage = ({ data }) => {
   try {
     self.postMessage({started:true});
     setForgeGearAdmission(data.forgeGearCatalog===true);
+    setStagedFieldTracking(()=>data.stagedFieldCards===true);
     setFieldEnchantAdmission(data.fieldEnchantDust===true);
     setPlainEnchantDropsAdmission(data.fieldEnchantDust===true&&data.plainEnchantDrops===true);
     setExpandedSkillTrainingAdmission(data.expandedSkillTraining===true);

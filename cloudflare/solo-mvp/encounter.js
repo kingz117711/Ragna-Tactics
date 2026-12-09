@@ -1,3 +1,4 @@
+import {FIELD_CARD_ROW_PREFIX,hasFieldCardPrefix,retainFieldCardGeneration} from '../../src/field-card-save-generation.js';
 import {needsForgeGearReader,forgeGearCatalogEnabled,forgePilotOwner} from '../../src/forge-gear-catalog.js';
 import {ENCHANT_MATERIAL,enchantMaterialYield} from '../../src/gear-enchant-rules.js';
 import {GEAR_ENCHANT_ROW_PREFIX,hasGearEnchantPrefix} from '../../src/gear-enchant-save.js';
@@ -20,7 +21,9 @@ import {decodeSave,encodeSave} from '../../src/persistence.js';
 // A fight may settle an existing rank snapshot, but cannot create a new
 // rank generation through automatic training. Admit new ranks in the game.
 setExpandedSkillTrainingAdmission(false);
-const perPotionRow=raw=>hasPotionCarryPrefix(raw)||hasSkillRankPrefix(raw)||hasGearEnchantPrefix(raw);
+const usesFieldReader=input=>input?.fieldCardSaveProtocol===1&&input?.gearEnchantProtocol===1;
+const readSoloEnvelope=raw=>readStoredEnvelope(hasFieldCardPrefix(raw)?raw.slice(FIELD_CARD_ROW_PREFIX.length):raw);
+const perPotionRow=raw=>hasPotionCarryPrefix(raw)||hasSkillRankPrefix(raw)||hasGearEnchantPrefix(raw)||hasFieldCardPrefix(raw);
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}});
 const textEncoder=new TextEncoder();
 const readSave=(db,owner)=>db.prepare('SELECT envelope,saved_at,updated_at FROM saves WHERE user_id=? AND slot=1').bind(owner).first();
@@ -109,7 +112,7 @@ export class SoloStartEnd {
   }
   let row=await db.prepare('SELECT * FROM solo_mvp_attempts WHERE owner=? AND kind=? ORDER BY generation DESC LIMIT 1').bind(owner,kind).first();
   if(action==='start'){
-   if(Object.keys(input).some(k=>!['leader','nextAfter','restart','saveRevision','gearEnchantProtocol'].includes(k))||!/^c[1-5]$/.test(input.leader??'')||
+   if(Object.keys(input).some(k=>!['leader','nextAfter','restart','saveRevision','gearEnchantProtocol','fieldCardSaveProtocol'].includes(k))||!/^c[1-5]$/.test(input.leader??'')||
       (!Number.isSafeInteger(input.saveRevision)||input.saveRevision<1)||
       (input.gearEnchantProtocol!==undefined&&input.gearEnchantProtocol!==1)||
       (input.restart!==undefined&&(input.restart!==true||input.nextAfter!==undefined)))return reply({error:'invalid start'},400);
@@ -120,8 +123,9 @@ export class SoloStartEnd {
    if(!row||(row.result&&input.nextAfter===row.id)||(input.restart===true&&!row.result)){
     current=await readSave(db,owner);
     if(!current||current.updated_at!==input.saveRevision)return reply({error:'confirm the current cloud save first'},409);
+    if(hasFieldCardPrefix(current.envelope)&&!usesFieldReader(input))return reply({error:'Reload the game before starting this encounter.'},428);
     if(hasGearEnchantPrefix(current.envelope)&&input.gearEnchantProtocol!==1)return reply({error:'Reload the game before starting this encounter.'},428);
-    try{roster=soloRoster(await readStoredEnvelope(current.envelope),kind,input.leader,{perPotionCarry:perPotionRow(current.envelope)});}
+    try{roster=soloRoster(await readSoloEnvelope(current.envelope),kind,input.leader,{perPotionCarry:perPotionRow(current.envelope)});}
     catch{return reply({error:'roster not on this map'},409);}
    }
    let replaceUnfinished=false;
@@ -210,6 +214,7 @@ export class SoloStartEnd {
   }
   const save=await readSave(db,owner);
   if(!save||save.updated_at!==input.saveRevision)return reply({error:'save changed'},409);
+  if(hasFieldCardPrefix(save.envelope)&&!usesFieldReader(input))return reply({error:'Reload the game before saving this encounter.'},428);
   if(hasGearEnchantPrefix(save.envelope)&&input.gearEnchantProtocol!==1)return reply({error:'Reload the game before saving this gear.'},428);
   const won=clear&&source.newCard?await roll(this.env.SOLO_MVP_REWARD_KEY,owner,row.id):0;
   const receipt={clear,won,checkpoint:save.updated_at+Number(nativeHandoff||won),...(dustReward?{dust:dustReward}:{}),...(!source.newCard?{legacy:true}:{}),...(clear?{respawnSeconds}:{})};
@@ -221,7 +226,7 @@ export class SoloStartEnd {
     .bind(JSON.stringify(receipt),spawnOnly,respawnSeconds,Date.now(),owner,kind,row.id,owner,save.updated_at,save.envelope).first();
    return final?reply(receipt):reply({error:'save changed'},409);
   }
-  const candidate=await readStoredEnvelope(save.envelope);
+  const candidate=await readSoloEnvelope(save.envelope);
   const at=save.saved_at+1;
   let nextEnvelope=candidate;
   if(nativeHandoff){
@@ -253,9 +258,9 @@ export class SoloStartEnd {
   nextEnvelope.savedAt=at;
   const newGear=needsForgeGearReader(nextEnvelope.state);
   if(newGear&&input.gearEnchantProtocol!==1)return reply({error:'Reload the game before saving this gear.'},428);
-  const prefix=dustReward||newGear||hasGearEnchantPrefix(save.envelope)?GEAR_ENCHANT_ROW_PREFIX:hasSkillRankPrefix(save.envelope)?SKILL_RANK_ROW_PREFIX:save.envelope.startsWith(TRAVEL_PACK_PREFIX)?TRAVEL_PACK_PREFIX:hasPotionCarryPrefix(save.envelope)?POTION_CARRY_PREFIX:won||save.envelope.startsWith('rt-card-v2:')?'rt-card-v2:':
-    save.envelope.startsWith('rt-card-v1:')?'rt-card-v1:':'';
-  if(prefix!==SKILL_RANK_ROW_PREFIX&&prefix!==GEAR_ENCHANT_ROW_PREFIX&&needsExpandedSkillReader(nextEnvelope.state))return reply({error:'new save data requires a compatible checkpoint'},428);
+  const prefix=retainFieldCardGeneration(save.envelope,dustReward||newGear||hasGearEnchantPrefix(save.envelope)?GEAR_ENCHANT_ROW_PREFIX:hasSkillRankPrefix(save.envelope)?SKILL_RANK_ROW_PREFIX:save.envelope.startsWith(TRAVEL_PACK_PREFIX)?TRAVEL_PACK_PREFIX:hasPotionCarryPrefix(save.envelope)?POTION_CARRY_PREFIX:won||save.envelope.startsWith('rt-card-v2:')?'rt-card-v2:':
+    save.envelope.startsWith('rt-card-v1:')?'rt-card-v1:':'');
+  if(prefix!==FIELD_CARD_ROW_PREFIX&&prefix!==SKILL_RANK_ROW_PREFIX&&prefix!==GEAR_ENCHANT_ROW_PREFIX&&needsExpandedSkillReader(nextEnvelope.state))return reply({error:'new save data requires a compatible checkpoint'},428);
   let next=prefix+JSON.stringify(nextEnvelope);
   if(textEncoder.encode(next).byteLength>MAX_ENVELOPE_BYTES)return reply({error:'save too large'},413);
   if(save.envelope.includes('rt-gzip-v1:')){

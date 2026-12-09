@@ -181,7 +181,7 @@ export function stockGear(s) {
   return null;
 }
 export function grantCards(s) {
-  for (const id of Object.keys(CARDS)) s.inventory.cards[id] = (s.inventory.cards[id] || 0) + 5;
+  for (const [id,card] of Object.entries(CARDS)) if (!card.staged) s.inventory.cards[id] = (s.inventory.cards[id] || 0) + 5;
   log(s, 'GM: five of every card added to storage.');
   return null;
 }
