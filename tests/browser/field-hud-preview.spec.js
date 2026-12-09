@@ -211,6 +211,7 @@ test('narrow Skills panel fits full names and the field HUD removes expired buff
  Object.assign(c,{job:'sniper',level:90,jobLevel:50,skills:{improve_concentration:10},autoBuffs:['improve_concentration'],autoBuffEnabled:false});
  expect(command(state,{type:'deploy',ids:[c.id],mapId:'meadow'})).toBeNull();
  c.supplyBuffs={move:{item:'windstep',remaining:5}};
+ c.buffTimer=5;c.buffAtk=.15;
  c.autoBattle.enabled=false;state.maps.meadow.monsters=[];
  await page.setViewportSize({width:390,height:844});
  await page.route('https://**',r=>r.abort());
@@ -227,6 +228,8 @@ Sprites.prototype.monsterPortrait=function(){return '';};
  await expect(page.locator('#loading')).toBeHidden({timeout:30000});
  const buff=page.locator(`#field-buffs-${c.id} [title*="Movement Speed Potion"]`);
  await expect(buff).toBeVisible();
+ const restoredBuff=page.locator(`#field-buffs-${c.id} [title*="Attack boost"]`);
+ await expect(restoredBuff).toBeVisible();
  await expect(buff).toHaveAttribute('title',/\ds left/);
  await page.locator(`[data-open-sheet="${c.id}"]`).click();
  await page.getByRole('button',{name:'Skills',exact:true}).click();
@@ -237,6 +240,7 @@ Sprites.prototype.monsterPortrait=function(){return '';};
  await expect(page.getByText(/Learned passives stay active/)).toBeVisible();
  await page.keyboard.press('Escape');
  await expect(buff).toHaveCount(0,{timeout:12000});
+ await expect(restoredBuff).toHaveCount(0);
  expect(errors).toEqual([]);
 });
 

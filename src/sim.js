@@ -3278,6 +3278,9 @@ export function activeFieldBuffs(c, now) {
   };
   if(c.buffTimer>1e-6){
     for(const [id,until] of Object.entries(activeBuffMap.get(c)??{}))if(Object.hasOwn(SKILLS,id))add(id,'skill',until-now);
+    // Older saves and some legacy casts keep the bonus and timer, not the
+    // source skill. Report the actual bonus without guessing which skill cast it.
+    if(!tracked.size && c.buffAtk>0)add('attack-boost','generic',c.buffTimer);
   }
   for(const {id,remaining} of activeSupportEffects(c))if(Object.hasOwn(SKILLS,id))add(id,'skill',remaining);
   for(const [effect,buff] of Object.entries(c.supplyBuffs??{})){

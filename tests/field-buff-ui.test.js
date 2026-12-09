@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {activeFieldBuffs,command,createGame,stats,tick} from '../src/sim.js';
 import {setSupportTimed} from '../src/support-ro-skills.js';
 import {comboPlanner} from '../src/skills-ui.js';
+import {decodeSave,encodeSave} from '../src/persistence.js';
 test('the field HUD reports only buffs that have a real remaining lifetime',()=>{
  const s=createGame(401), [c]=s.characters;
  assert.equal(command(s,{type:'deploy',ids:[c.id],mapId:'meadow'}),null);
@@ -27,4 +28,15 @@ test('slot panels retain full names, distinguish passives and keep both toggles'
  assert.match(markup,/Learned passives stay active without a slot/);
  assert.match(markup,/data-tactics-key="autoSkill"/);
  assert.match(markup,/data-buff-toggle/);
+});
+
+test('a surviving attack bonus without a saved source stays visible only until expiry',()=>{
+ const initial=createGame(403), [c]=initial.characters;
+ assert.equal(command(initial,{type:'deploy',ids:[c.id],mapId:'meadow'}),null);
+ c.buffTimer=.3;c.buffAtk=.15;
+ const {state}=decodeSave(encodeSave(initial));
+ const hero=state.characters[0];
+ assert.deepEqual(activeFieldBuffs(hero,state.time),[{id:'attack-boost',kind:'generic',remaining:.3}]);
+ tick(state,.4);
+ assert.deepEqual(activeFieldBuffs(hero,state.time),[]);
 });

@@ -1380,8 +1380,9 @@ function renderBagCapacity() {
 // A refresh between roster clicks must not replace the clicked portrait or label.
 function fieldBuffIcons(c){
   const buffs=activeFieldBuffs(c,state.time).map(({id,kind,remaining})=>{
-    const definition=kind==='supply'?SUPPLY_CATALOG[id]:SKILLS[id];
     const seconds=Math.ceil(remaining), time=seconds>=60?`${Math.floor(seconds/60)}m ${seconds%60}s`:`${seconds}s`;
+    if(kind==='generic') return {label:`Attack boost · ${time} left`,icon:'ATK'};
+    const definition=kind==='supply'?SUPPLY_CATALOG[id]:SKILLS[id];
     return {label:`${definition.name} · ${time} left`,icon:kind==='supply'?provisionIcon(definition):skillIcon(id)};
   });
   if(!buffs.length)return '';
