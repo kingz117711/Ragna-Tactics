@@ -16,11 +16,20 @@ async function boot(page) {
   assertDeploy(game);
   await page.addInitScript(({raw,k})=>{
     localStorage.setItem(k,raw);
-    const BrowserWorker=window.Worker;
+    const BrowserWorker=window.Worker, clone=window.structuredClone;
+    window.structuredClone=(input,...args)=>{
+      if(window.failResumeCloneArmed&&input?.maps?.meadow&&input?.characters){
+        window.failResumeCloneArmed=false;
+        throw new DOMException('Injected catch-up clone failure','DataCloneError');
+      }
+      return clone(input,...args);
+    };
     window.Worker=class extends BrowserWorker {
       constructor(url,options) {
         if (String(url).includes('offline-worker') && window.failNextResumeWorker) {
           window.failNextResumeWorker=false;
+          window.failResumeCloneArmed=!!window.failNextResumeFallback;
+          window.failNextResumeFallback=false;
           throw new Error('Injected worker constructor failure');
         }
         super(url,options);
@@ -81,13 +90,13 @@ test('switching away again during an active worker settles both intervals once w
   console.info('32s two-batch worker resume after release:',Date.now()-started,'ms');
 });
 
-test('a failed worker constructor leaves the saved timestamp unchanged until Retry earns the unpaid time',async({page})=>{
+test('both replay routes failing leaves the saved timestamp unchanged until Retry earns the unpaid time',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   await page.emulateMedia({reducedMotion:'reduce'});
   await boot(page);
   await visible(page,false);
   const beforeRaw=await checkpoint(page),before=JSON.parse(beforeRaw);
-  await page.evaluate(()=>{window.failNextResumeWorker=true});
+  await page.evaluate(()=>{window.failNextResumeWorker=true;window.failNextResumeFallback=true});
   await page.clock.setFixedTime(new Date(before.savedAt+18_000));
   await visible(page,true);
   const retry=page.getByRole('button',{name:'Retry catch-up'});
@@ -113,4 +122,18 @@ test('a quick tab return does not show a farming veil or start a worker',async({
   await expect.poll(async()=>JSON.parse(await checkpoint(page)).savedAt).toBe(before.savedAt+700);
   await expect(page.locator('#background-progress')).toHaveCount(0);
   expect(await page.evaluate(()=>window.resumeRequests??[])).toEqual([]);
+});
+
+test('a blocked Worker automatically catches up the active tab once',async({page})=>{
+ await boot(page);
+ await visible(page,false);
+ const beforeRaw=await checkpoint(page),before=JSON.parse(beforeRaw);
+ await page.evaluate(()=>{window.failNextResumeWorker=true;});
+ await page.clock.setFixedTime(new Date(before.savedAt+18_000));
+ await visible(page,true);
+ await expect.poll(async()=>JSON.parse(await checkpoint(page)).savedAt,{timeout:15000}).toBe(before.savedAt+18_000);
+ expect(JSON.parse(await checkpoint(page)).state.time-before.state.time).toBeCloseTo(18,6);
+ await expect(page.getByRole('button',{name:'Retry catch-up'})).toHaveCount(0);
+ await expect(page.locator('#modal')).toBeHidden();
+ expect(await page.evaluate(()=>window.resumeRequests??[])).toEqual([]);
 });

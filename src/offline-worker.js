@@ -7,6 +7,7 @@ import { OFFLINE_CAP } from './data.js';
 import {bagPickupLimitReason} from './bag-budget.js';
 self.onmessage = ({ data }) => {
   try {
+    self.postMessage({started:true});
     setForgeGearAdmission(data.forgeGearCatalog===true);
     setFieldEnchantAdmission(data.fieldEnchantDust===true);
     setPlainEnchantDropsAdmission(data.fieldEnchantDust===true&&data.plainEnchantDrops===true);
