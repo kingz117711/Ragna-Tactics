@@ -1,3 +1,4 @@
+import {falconMastered,HunterCompanions} from './hunter-companion.js';
 import {fieldHuntMarkers} from './hunt-zone-markers.js';
 import {drawDamageFloat,isDamageFloat,wholeDamageText} from './damage-floats.js';
 import {sonicBlowFieldPose,drawSonicBlowFallback} from './sonic-blow-presentation.js';
@@ -750,7 +751,10 @@ export class Renderer {
         const p=this.surface(entry.position.x,entry.position.y);
         ctx.save();ctx.translate(p.x,p.y);
         ellipse(ctx,0,0,15,6,'#14222e66','#d1e5a056');
-        this.sprites.monster(ctx,{kind:'wolf',direction:entry.warg.direction||0},(entry.wargStance==='attack'?entry.position.elapsed:s.time)*1000,.77,entry.wargStance);
+        this.fieldCompanions??=new HunterCompanions();
+        const facing=entry.warg.direction||0;
+        if(!this.fieldCompanions.drawFieldWarg(ctx,entry.position,facing,s.time+frameRemainder,this.reducedMotion.matches))
+          this.sprites.monster(ctx,{kind:'wolf',direction:facing},(entry.wargStance==='attack'?entry.position.elapsed:s.time)*1000,.77,entry.wargStance);
         ctx.restore();continue;
       }
       if(entry.door){
@@ -855,6 +859,12 @@ export class Renderer {
         if (hero && c.partyId) { ctx.fillStyle = '#e0c48b'; ctx.fillRect(-3, 10, 6, 3); }
       }
       ctx.restore();
+      if(hero&&falconMastered(c)&&screen.x>=-100&&screen.y>=-110&&screen.x<=this.width+100&&screen.y<=this.height+120){
+        // The existing depth-sorted Warg actor is not drawn a second time.
+        this.fieldCompanions??=new HunterCompanions();
+        this.fieldCompanions.draw(ctx,[entry],s.effects,{mapId:this.mapId,screen:q=>this.surface(q.x,q.y),zoom:1,time:s.time,
+          frameRemainder,reduced:this.reducedMotion.matches,falconOnly:true});
+      }
       if (frame) {
         if (reveal && (hero || revealMobs)) {
           const record = hero ? null : this.sprites.index.monsters[MONSTERS[c.kind].sprite];

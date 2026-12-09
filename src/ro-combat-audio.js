@@ -1,3 +1,4 @@
+import {FALCON_FLIGHT_ID} from './hunter-companion.js';
 // Local, browser-only sound for already resolved combat cues. The simulation
 // never loads or waits for audio, and effects from other maps are not replayed.
 import {customCombatAudioCatalog} from './custom-combat-audio.js';
@@ -170,7 +171,7 @@ export class RoCombatAudio {
     return this.samples.get(file);
   }
 
-  async play(id, { hits = Infinity, attackActorId = null } = {}) {
+  async play(id, { hits = Infinity, attackActorId = null, impactDelay } = {}) {
     const cue = audioId(id), route = playbackId(cue);
     const context = this.context;
     const attackEpoch = this.attackPlaybackEpoch;
@@ -196,7 +197,7 @@ export class RoCombatAudio {
         gain.gain.value = volume;
         source.connect(gain);
         gain.connect(this.master);
-        source.start(context.currentTime + delay);
+        source.start(Number.isFinite(impactDelay) ? Math.max(context.currentTime, now + impactDelay + delay) : context.currentTime + delay);
         this.active++;
         if (attackActorId) this.attackSources.set(source, attackActorId);
         source.onended = () => {
@@ -230,8 +231,13 @@ export class RoCombatAudio {
       if (!cue || this.isAttackMuted(attackActorId)) continue;
       const hits = effect.nativeFx?.hits ?? Infinity;
       const prior = cues.get(cue);
-      if (!prior || hits > prior.hits || (hits === prior.hits && !attackActorId))
-        cues.set(cue, {hits, attackActorId});
+      if (!prior || hits > prior.hits || (hits === prior.hits && !attackActorId)) {
+        const options={hits,attackActorId}, flight=effect.customFx;
+        // Start the shared original falcon clip at contact, not launch.
+        if(flight?.id===FALCON_FLIGHT_ID&&Number.isFinite(flight.impact))
+          options.impactDelay=Math.max(0,flight.impact-((effect.life0??1.1)-effect.life));
+        cues.set(cue,options);
+      }
     }
     for (const [cue, options] of cues) if (cue !== NORMAL) void this.play(cue, options);
     if (cues.has(NORMAL)) void this.play(NORMAL, cues.get(NORMAL));

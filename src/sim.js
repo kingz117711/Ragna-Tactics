@@ -1,3 +1,4 @@
+import {falconCastCue} from './hunter-companion.js';
 import {FORGE_SOCKET_ITEM,forgeGearAdmitted} from './forge-gear-catalog.js';
 import {pendingFieldEnchantKills,plainEnchantDropsAdmitted,trackFieldEnchantKill} from './field-enchant-dust.js';
 import {recordSampledFieldEnchantDust} from "./field-enchant-dust-sample.js";
@@ -2356,6 +2357,8 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at){
   // Filter only known offensive casts; heals, buffs and unknown cues keep their sound.
   if(skillId!=='epiclesis'&&['strike','area','ground'].includes(SKILLS[skillId]?.shape))presentation.attackAudioActorId=c.id;
   if(INDEPENDENT_CAST_SOUNDS.has(skillId))presentation.sound=skillId;
+  const falcon=falconCastCue(skillId,c,visualAt);
+  if(falcon)Object.assign(presentation,{customFx:falcon,sound:skillId,life:Math.max(1.1,falcon.duration),life0:Math.max(1.1,falcon.duration)});
   if(skillId==='first_aid')presentation.firstAidFx=true;
   if(cue)Object.assign(presentation,{renewalFxId:skillId,sound:skillId,renewalTarget:{x:visualAt.x,y:visualAt.y},life,life0:life});
   if(!cue&&approvedPronteraFx(skillId))Object.assign(presentation,{
