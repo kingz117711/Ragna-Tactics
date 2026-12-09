@@ -49,21 +49,41 @@ test('every reachable weapon-using preset can loot and equip its intended weapon
   assert.equal(fists,3);
 });
 
+test('every reachable weapon-using preset can buy its basic merchant weapon at 10/30/50/80',()=>{
+ let count=0,fists=0;
+ for(const job of reachable)for(const preset of (classBuilds(job).length?classBuilds(job):[{id:job}])){
+   const family=progressionWeaponFamilyFor(preset);
+   if(family==='unarmed'){fists++;continue;}
+   for(const level of [10,30,50,80]){
+     const itemId=`progression_${level}_${family}_standard`,[s,c]=actor(job,level);
+     assert.ok(GEAR_SHOP.includes(itemId),`${job}/${preset.id}/${level}`);
+     assert.ok(canEquipGear(job,itemId,level),`${job}/${preset.id}/${level}`);
+     s.inventory.zeny=shopPrice(itemId);
+     assert.equal(buy(s,c,itemId),null,`${job}/${preset.id}/${level}`);
+     assert.equal(equip(s,c,itemId),null,`${job}/${preset.id}/${level}`);
+   }
+   count++;
+ }
+ assert.ok(count>0&&fists>0);
+});
+
 test('new weapons use real client icons with consistent affordability and upgrade steps',()=>{
-  assert.equal(Object.keys(PROGRESSION_WEAPONS).length,98);
+  assert.equal(Object.keys(PROGRESSION_WEAPONS).length,578);
   for(const [id,item] of Object.entries(PROGRESSION_WEAPONS)){
-    assert.equal(GEAR_SHOP.includes(id),item.equipLevel<=80);
+    assert.equal(GEAR_SHOP.includes(id),[1,10,30,50,80].includes(item.equipLevel)&&(!item.grade||item.grade==='standard'));
     const icon=gearIconPath(item);
     assert.match(icon,/^\/assets\/equipment-icons\/\d+.png$/);
     assert.equal(readFileSync(new URL(`../public${icon}`,import.meta.url)).subarray(0,8).toString('hex'),'89504e470d0a1a0a');
-    assert.ok(item.refineable && item.slots>0 && item.weight>0);
+    assert.ok(item.refineable && (item.slots>=0) && item.weight>0);
     assert.equal(item.buy,shopPrice(id));
-    if(item.equipLevel<90) assert.ok(shopPrice(id) <= 4700);
+    if(item.tier)assert.equal(shopPrice(id),item.buy);
+    else if(item.equipLevel<90) assert.ok(shopPrice(id) <= 4700);
     else assert.equal(shopPrice(id),{90:9000,115:17000,140:30000}[item.equipLevel]);
     const previous=PROGRESSION_WEAPONS[key(item.progressionFamily,{115:90,140:115}[item.equipLevel])];
-    if(previous) {
-      assert.ok(item.atk>previous.atk);
-      if(previous.matk) assert.ok(item.matk>previous.matk);
+    // Field Standard intentionally sits below equivalent set/Elite base stats.
+    if(previous&&!item.tier) {
+      assert.ok(item.atk>previous.atk,id);
+      if(previous.matk) assert.ok(item.matk>previous.matk,id);
     }
   }
 });

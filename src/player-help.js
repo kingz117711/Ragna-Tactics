@@ -7,12 +7,18 @@ const tierRow = (tier,id) => `<li><strong>Equip at Lv. ${tier}:</strong> ${MAPS[
 const progressionChapter = ['Gear progression &amp; farming routes', `
     <p><strong>Buy your first weapon at camp.</strong> Start with a weapon your class can equip and fill empty armor slots with affordable gear. Use <strong>Only gear my party can equip</strong> at the Merchant. Compare sockets and set bonuses before spending; you don’t need a bag full of copies to get started.</p>
     <p><button type="button" data-hub-tab="merchant">Open Camp Merchant</button></p>
-    <p><strong>Hunt for later upgrades.</strong> The Merchant sells gear up to Base Lv. ${MERCHANT_EQUIP_MAX}. These fields can drop gear for the next tiers. Drops are random; elites and minibosses give you more chances per defeat.</p>
+    <p><strong>Hunt for later upgrades.</strong> The Merchant sells basic gear up to Base Lv. ${MERCHANT_EQUIP_MAX}. Field Standard, Elite and set gear drops from these fields. Elites and minibosses give you more chances per defeat, and missing set pieces receive extra drop weight.</p>
     <ul>
-      ${tierRow(90,'juno-field')}
-      ${tierRow(115,'abyss-lake')}
-      ${tierRow(140,'biolabs-crucible')}
+      ${tierRow(10,'prontera-culvert')}
+      ${tierRow(30,'byalan-dungeon')}
+      ${tierRow(50,'pyramid-1f')}
+      ${tierRow(80,'clock-belfry')}
+      ${tierRow(100,'juno-field')}
+      ${tierRow(120,'thor-volcano')}
+      ${tierRow(140,'biolabs-arcane')}
+      ${tierRow(150,'biolabs-crucible')}
     </ul>
+    <p><strong>Complete sets for the real upgrade.</strong> A set piece can be a sidegrade on its own. The full set adds a large role-specific bonus, and the set tracker shows the missing pieces and their fields. Set pieces are farm-only.</p>
     <p><strong>Choose a route for your goal.</strong> Try Clock Tower 1F Foyer in the mid-70s. In the 90s, try Kiel Highland Plateau for faster leveling or Glast Heim Chivalry 2F if your party is burning through SP potions.</p>
     <p>${mapLink('clock-belfry')} ${mapLink('glast-heim')}</p>
     <p>Compare Base EXP and potion use over the same amount of time. If your party spreads out or needs frequent restocks, try the easier route. <strong>Orders → Supplies</strong> lets you set recovery priorities and restock.</p>

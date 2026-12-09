@@ -53,7 +53,7 @@ import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watc
 import {createOverflowSaveStore} from './browser-overflow-save.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
 import { activeFieldBuffs, currentJobSkillResetQuote, statResetQuote, completedRetreat, restockHuntDestination, thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
-import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
+import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup, obtainableGearItemIds} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, skillJobFilters, learnedSkillRows, skillSummary, skillTree, buildCards, matchTrainingBuild, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
 import { petName, petSanctuaryMarkup } from './pets-ui.js';
@@ -129,7 +129,7 @@ let workspacePage = 'overview', workspaceSlot = 'weapon', workspaceOpen = false,
 let selectedComboSlot = null, selectedBuffSlot = null, gearBagMode = 'slot', skillJobFilter = 'all';
 let workspaceGearFilters=newGearFilters(), workspaceTabEpoch=0, autoGearReview=null;
 let multiSelect = false, tacticsExpanded = false, goalsExpanded = false, commandTab = 'orders';
-let bagSlotFilter = 'all', currentHubTab = null;
+let bagSlotFilter = 'all', bagGradeFilter='all', bagTierFilter='all', bagSourceFilter='all', bagSetOnly=false, currentHubTab = null;
 let guideElementFilter = 'all', guideSearchQuery = '', codexSection = 'all';
 
 let atlasRegion = '', atlasQuery = '', deploymentDraft = null;
@@ -422,6 +422,18 @@ modal.addEventListener('change',event=>{
   if(event.target.matches('[data-bag-sort]')){
     bagOrder=event.target.value;bagPage=0;bag();
     modal.querySelector('[data-bag-sort]')?.focus({preventScroll:true});return;
+  }
+  if(event.target.matches('[data-bag-grade]')){
+    bagGradeFilter=event.target.value;bagPage=0;bag();
+    modal.querySelector('[data-bag-grade]')?.focus({preventScroll:true});return;
+  }
+  if(event.target.matches('[data-bag-tier]')){
+    bagTierFilter=event.target.value;bagPage=0;bag();
+    modal.querySelector('[data-bag-tier]')?.focus({preventScroll:true});return;
+  }
+  if(event.target.matches('[data-bag-source]')){
+    bagSourceFilter=event.target.value;bagPage=0;bag();
+    modal.querySelector('[data-bag-source]')?.focus({preventScroll:true});return;
   }
   if(!event.target.matches('[data-bag-recipient]'))return;
   bagRecipientId=event.target.value;
@@ -1752,12 +1764,18 @@ function gearSetLines(item) {
   const piece = gearSetPieceId(item);
   return gearSetsFor(piece).map(set => {
     const others = set.items.filter(id => id !== piece).map(gearSetPieceName);
-    return `<small class="set-line">Set: ${esc(set.name)} — needs ${esc(others.join(', '))}${set.accessoryPair ? ' (either accessory slot)' : ''} · ${esc(setBonusText(set))}${setUnmodelledText(set) ? ` ${esc(setUnmodelledText(set))}` : ''}${setGatesText(set) ? ` (${esc(setGatesText(set))})` : ''}</small>`;
+    const farms=(set.sources||[]).map(id=>MAPS[id]?.name||id).filter(Boolean).join(', ');
+    return `<small class="set-line">Set: ${esc(set.name)} — needs ${esc(others.join(', '))}${set.accessoryPair ? ' (either accessory slot)' : ''} · ${esc(setBonusText(set))}${farms?` · Farm: ${esc(farms)}`:''}${setUnmodelledText(set) ? ` ${esc(setUnmodelledText(set))}` : ''}${setGatesText(set) ? ` (${esc(setGatesText(set))})` : ''}</small>`;
   }).join('');
 }
-// The Camp Merchant carries early and midgame gear only. Group stock by equip level.
-const SHOP_BANDS = [[0, 15, 'Base Lv. 1–15'], [16, 40, 'Base Lv. 16–40'], [41, 70, 'Base Lv. 41–70'], [71, 80, 'Base Lv. 71–80']];
-function shopBand(item) { return SHOP_BANDS.findIndex(([low, high]) => (item.equipLevel || 0) >= low && (item.equipLevel || 0) <= high); }
+// The Camp Merchant carries only the starter kit and exact 10/30/50/80 tiers.
+const SHOP_BANDS = [[1,1,'Base Lv. 1'],[10,10,'Base Lv. 10'],[30,30,'Base Lv. 30'],[50,50,'Base Lv. 50'],[80,80,'Base Lv. 80']];
+function merchantTier(item){
+  if(item.tier&&SHOP_BANDS.some(([tier])=>tier===item.tier))return item.tier;
+  const level=item.equipLevel||1;
+  return [...SHOP_BANDS].reverse().find(([tier])=>level>=tier)?.[0]||1;
+}
+function shopBand(item) { return SHOP_BANDS.findIndex(([tier]) => merchantTier(item) === tier); }
 function shopStock() {
   const eligible = shopFitOnly ? state.characters.filter(c => !c.mapId) : null;
   const stock = GEAR_SHOP.filter(key => gearFitsSlot(GEAR_ITEMS[key], shopSlot)
@@ -1833,15 +1851,16 @@ function collectionBook(opts) {
   const claimedCount = allAch.filter(a => a.claimedAt !== null).length;
   const seenMonsters = PLACED_MONSTERS.filter(id => records.monsters[id]).length;
   const foundCards = PLACED_CARDS.filter(id => records.cards[id]).length;
-  const totalGear = Object.keys(GEAR_ITEMS).length;
-  const foundGearIds = Object.keys(records.items).filter(id => GEAR_ITEMS[id]);
+  const totalGear = obtainableGearItemIds.size;
+  const foundGearIds = Object.keys(records.items).filter(id => obtainableGearItemIds.has(id));
   const foundGear = foundGearIds.length;
+  const legacyFoundGear = Object.keys(records.items).filter(id => GEAR_ITEMS[id] && !obtainableGearItemIds.has(id)).length;
 
   const kpis = `<div class="codex-kpi-grid">
     <div class="hub-kpi-card is-zeny"><small>Trophies Claimed</small><strong>${claimedCount} / ${allAch.length}</strong><div class="progress"><i style="width:${Math.round(claimedCount / Math.max(1, allAch.length) * 100)}%"></i></div></div>
     <div class="hub-kpi-card is-accent"><small>Bestiary Recorded</small><strong>${seenMonsters} / ${PLACED_MONSTERS.length}</strong><div class="progress"><i style="width:${Math.round(seenMonsters / PLACED_MONSTERS.length * 100)}%"></i></div></div>
     <div class="hub-kpi-card is-accent"><small>Cards Discovered</small><strong>${foundCards} / ${PLACED_CARDS.length}</strong><div class="progress"><i style="width:${Math.round(foundCards / PLACED_CARDS.length * 100)}%"></i></div></div>
-    <div class="hub-kpi-card"><small>Equipment Discovered</small><strong>${foundGear} / ${totalGear}</strong><div class="progress"><i style="width:${Math.round(foundGear / Math.max(1, totalGear) * 100)}%"></i></div></div>
+    <div class="hub-kpi-card"><small>Active Equipment Discovered</small><strong>${foundGear} / ${totalGear}</strong><div class="progress"><i style="width:${Math.round(foundGear / Math.max(1, totalGear) * 100)}%"></i></div></div>
   </div>`;
 
   const subtabs = `<div class="codex-subtabs" role="group" aria-label="Discovery sections">
@@ -1897,7 +1916,7 @@ function collectionBook(opts) {
   const lockedGearIds = [];
   for (const [id,item] of Object.entries(GEAR_ITEMS)) {
     if(lockedGearIds.length>=8)break;
-    if(!records.items[id]&&gearIconPath(item))lockedGearIds.push(id);
+    if(!records.items[id]&&obtainableGearItemIds.has(id)&&gearIconPath(item))lockedGearIds.push(id);
   }
   const gearShowcase = `<div class="codex-gear-strip">${foundGearIds.slice(0, 36).map(id => {
       const item = GEAR_ITEMS[id], icon = gearIconPath(item);
@@ -1906,7 +1925,7 @@ function collectionBook(opts) {
     ${foundGearIds.length > 36 ? `<span class="codex-gear-chip">+${foundGearIds.length - 36} discovered</span>` : ''}</div>`;
 
   const equipmentSec = `<section class="codex-section" ${codexSection !== 'all' && codexSection !== 'gear' ? 'hidden' : ''}>
-    <h3><span>Equipment Discovery · ${foundGear} / ${totalGear}</span><small class="tiny muted">Collected gear and shadowed entries</small></h3>
+    <h3><span>Active Equipment Discovery · ${foundGear} / ${totalGear}</span><small class="tiny muted">Obtainable gear and shadowed entries${legacyFoundGear?` · ${legacyFoundGear} legacy discovery${legacyFoundGear===1?'':'s'} kept separately`:''}</small></h3>
     ${gearShowcase}
   </section>`;
 
@@ -2351,7 +2370,7 @@ function shop() {
     return `<article class="shop-item item-preview-shop camp-rack-item ${fits.length ? '' : 'locked'}">
       <button class="station-item-select" type="button" data-rack-inspect="${esc(key)}" aria-pressed="${key===rackItem}" title="${esc(item.name)}">
         ${gearIconPath(item) ? `<img src="${esc(gearIconPath(item))}" alt="" width="30" height="30" loading="lazy">` : ''}
-        <span><strong>${esc(item.name)}</strong><small>${owned} stored · ${fits.length ? 'Fits at camp' : 'Not eligible'}</small></span>
+        <span><strong>${esc(item.name)}</strong><small>${owned} stored · ${item.grade?item.grade+' · ':''}${fits.length ? 'Fits at camp' : 'Not eligible'}</small></span>
       </button>
       ${hudPreview?`<span class="rack-price">${shopPriceLabel(key)}</span>`:`<button data-shop-buy="${esc(key)}" ${canBuy ? '' : 'disabled'}>Buy · ${shopPriceLabel(key)}</button>`}
     </article>`;
@@ -3551,7 +3570,11 @@ function gearBaseDetails(item) {
   for(const [key,label] of [['str','STR'],['agi','AGI'],['vit','VIT'],['int','INT'],['dex','DEX'],['luk','LUK'],['mdef','MDEF'],['hp','HP'],['sp','SP']])if(item[key])fields.push(`${label} +${item[key]}`);
   if(item.slot==='footwear'&&item.walkSpeedPct)fields.push(`Walk speed +${item.walkSpeedPct}%`);
   if(item.blindRes)fields.push(`Blind Resist ${item.blindRes}%`);
-  fields.push(`Weight ${item.weight}`,(item.equipLevel||0)>80?'Combat loot · not sold at camp':`Buy ${number(item.buy)}z`);if(item.equipLevel)fields.push(`Base Lv.${item.equipLevel}+`);fields.push(item.refineable?'Refineable':'Not refineable');return fields.filter(Boolean).join(' · ');
+  const merchantSold=(!item.grade||item.sources?.includes('merchant'))&&!gearSetsFor(gearSetPieceId(item)).length;
+  fields.push(`Weight ${item.weight}`,(item.equipLevel||0)>80?'Combat loot · not sold at camp':merchantSold?`Buy ${number(item.buy)}z`:'Field only · not sold at camp');
+  if(item.grade)fields.push(`${item.grade[0].toUpperCase()+item.grade.slice(1)} grade`);
+  if(item.tier)fields.push(`Tier ${item.tier}`);
+  if(item.equipLevel)fields.push(`Base Lv.${item.equipLevel}+`);fields.push(item.refineable?'Refineable':'Not refineable');return fields.filter(Boolean).join(' · ');
 }
 function gearAffixText(instance) {
   const enchanted=instance&&appliedEnchantStats(GEAR_ITEMS[instance.itemId],instance);
@@ -3600,7 +3623,8 @@ function gearSetSummary(c) {
     const missing = set.items.filter(id => !worn.has(id)).map(gearSetPieceName);
     return `<div class="gear-set ${done ? 'is-active' : ''}"><strong>${esc(set.name)}</strong>
       <small>${done ? 'Active' : `${count}/${set.items.length} worn${missing.length ? '' : ' · requirement not met'}`} · ${esc(setBonusText(set))}${setUnmodelledText(set) ? ` · ${esc(setUnmodelledText(set))}` : ''}${setGatesText(set) ? ` · ${esc(setGatesText(set))}` : ''}</small>
-      ${missing.length ? `<small>Missing: ${esc(missing.join(', '))}</small>` : ''}</div>`;
+      ${missing.length ? `<small>Missing: ${esc(missing.join(', '))}</small>` : ''}
+      ${(set.sources||[]).length?`<small>Farm: ${esc(set.sources.map(id=>MAPS[id]?.name||id).join(', '))}</small>`:''}</div>`;
   };
   return `<section class="gear-sets"><h4>Gear sets</h4>${active.map(set => row(set, true)).join('')}${partial.map(set => row(set, false)).join('')}</section>`;
 }
@@ -4345,10 +4369,13 @@ function bag() {
     ['accessory1', 'Accessories', allInstances.filter(i => GEAR_ITEMS[i.itemId]?.slot?.startsWith('accessory')).length],
   ];
   const filteredInstances = allInstances.filter(instance => {
-    const slot = GEAR_ITEMS[instance.itemId]?.slot;
-    if (bagSlotFilter === 'all') return true;
-    if (bagSlotFilter === 'accessory1') return slot?.startsWith('accessory');
-    return slot === bagSlotFilter;
+    const item=GEAR_ITEMS[instance.itemId],slot=item?.slot;
+    if(bagSlotFilter!=='all'&&!(bagSlotFilter==='accessory1'?slot?.startsWith('accessory'):slot===bagSlotFilter))return false;
+    if(bagGradeFilter!=='all'&&(gearSetPieceId(item)?'set':item?.grade||'legacy')!==bagGradeFilter)return false;
+    if(bagTierFilter!=='all'&&(item?.tier||item?.equipLevel||1)!==Number(bagTierFilter))return false;
+    if(bagSourceFilter!=='all'&&!item?.sources?.includes(bagSourceFilter))return false;
+    if(bagSetOnly&&!gearSetPieceId(item))return false;
+    return true;
   });
 
   const wornItems=Object.values(activeChar?.gear || {}).filter(instance=>instance && GEAR_ITEMS[instance.itemId]);
@@ -4407,6 +4434,12 @@ function bag() {
   const modes=hudPreview?[['equipment','Equipment'],['travel','Supplies'],['cards','Owned cards']]:[['equipment','Equipment'],['refining','Refining'],['travel','Travel Supply'],['cards','Owned Cards']];
   const modeLabel=modes.find(([key])=>key===bagStation)?.[1] || 'Equipment';
   const modeTabs=`<nav class="bag-slot-filters" aria-label="Personal Bag sections">${modes.map(([key,label])=>`<button type="button" class="bag-filter-pill ${bagStation===key?'is-on':''}" data-bag-station="${key}" aria-pressed="${bagStation===key}">${label}</button>`).join('')}</nav>`;
+  const bagMetaFilters=`<div class="bag-slot-filters" aria-label="Filter bag by progression metadata">
+    <label>Grade <select data-bag-grade>${[['all','All grades'],['standard','Merchant standard'],['field','Field standard'],['elite','Elite'],['set','Set'],['legacy','Legacy']].map(([value,label])=>`<option value="${value}" ${bagGradeFilter===value?'selected':''}>${label}</option>`).join('')}</select></label>
+    <label>Tier <select data-bag-tier><option value="all">All tiers</option>${[1,10,30,50,80,100,120,140,150].map(tier=>`<option value="${tier}" ${bagTierFilter===String(tier)?'selected':''}>Lv. ${tier}</option>`).join('')}</select></label>
+    <label>Source <select data-bag-source>${[['all','All sources'],['merchant','Merchant'],['field','Field / dungeon']].map(([value,label])=>`<option value="${value}" ${bagSourceFilter===value?'selected':''}>${label}</option>`).join('')}</select></label>
+    <button type="button" class="bag-filter-pill ${bagSetOnly?'is-on':''}" data-bag-set-only aria-pressed="${bagSetOnly}">Set pieces</button>
+  </div>`;
   const packed=`
     ${['refining','travel'].includes(bagStation)?charPicker:''}
     ${hudPreview?(bagStation==='cards'?'<nav class="redesign-subnav"><button type="button" aria-pressed="true" disabled>Owned cards</button><button type="button" data-codex-mode="album">Album &amp; Decks</button></nav>':''):modeTabs}
@@ -4420,7 +4453,7 @@ function bag() {
             <button type="button" data-modal-action="shop">Camp Merchant ↗</button>
           </div>
         </div>
-        ${bagStation==='equipment' ? `<div class="bag-slot-filters" role="group" aria-label="Filter bag by equipment slot">${slotFilters.map(([id,label,count])=>`<button type="button" class="bag-filter-pill ${bagSlotFilter===id?'is-on':''}" data-bag-slot-filter="${id}">${esc(label)} <span>${count}</span></button>`).join('')}</div>` : ''}
+        ${bagStation==='equipment' ? `<div class="bag-slot-filters" role="group" aria-label="Filter bag by equipment slot">${slotFilters.map(([id,label,count])=>`<button type="button" class="bag-filter-pill ${bagSlotFilter===id?'is-on':''}" data-bag-slot-filter="${id}">${esc(label)} <span>${count}</span></button>`).join('')}</div>${bagMetaFilters}` : ''}
         ${bagStation==='cards' ? `<p class="tiny muted">Upgrade loose cards from 0★ to 3★ using same-card duplicates. Socket eligible gear from an adventurer’s Gear tab at camp.</p>${cardRows(null,{ownedOnly:true})}` : bagStation==='refining' ? `<div class="gear-forge-workbench">${forgePicker(activeChar,refineChoices)}${forgePanel(activeChar,atCamp,refineChoices)}</div>` : `
           ${hudPreview?`<div class="redesign-split" data-inspection-layout><div class="redesign-browser">
           ${bagStation==='equipment'?`<div class="bag-compare-bar"><p class="tiny muted">Compare bonuses, refine ranks, and sockets without opening each copy.</p><label>Sort by <select data-bag-sort><option value="slot" ${bagOrder==='slot'?'selected':''}>Bag order</option><option value="name" ${bagOrder==='name'?'selected':''}>Item name</option><option value="rank" ${bagOrder==='rank'?'selected':''}>Highest refine</option></select></label></div>`:''}<div class="bag-instance-list">${gearInstances}</div>${paged.controls}</div>
@@ -5858,6 +5891,8 @@ document.addEventListener('click', event => {
   if (bagChar) { forgeResult=null; forgePickerPage=0; forgeQuery=''; setSelection(bagChar.dataset.bagChar); bagPage=0; bagInspectUid=''; bag(); return; }
   const bagFilterBtn = event.target.closest('[data-bag-slot-filter]');
   if (bagFilterBtn) { bagSlotFilter = bagFilterBtn.dataset.bagSlotFilter; bagPage=0; bag(); return; }
+  const bagSetBtn=event.target.closest('[data-bag-set-only]');
+  if(bagSetBtn){bagSetOnly=!bagSetOnly;bagPage=0;bag();return;}
   const bagEquipBtn = event.target.closest('[data-bag-equip-uid]');
   if(bagEquipBtn){
     const instance=(state.inventory.gearItems||[]).find(i=>i.uid===bagEquipBtn.dataset.bagEquipUid);

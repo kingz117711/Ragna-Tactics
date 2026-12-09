@@ -16,7 +16,7 @@ function loadout(job,attrs,ids){
 }
 const power=c=>stats(c).combatMatk*stats(c).magicDamageMultiplier;
 
-test('Spellscale is a relevant, socket-capable two-piece caster option without a blanket boss boost',()=>{
+test('Spellscale is a relevant, socket-capable two-piece caster option in the approved boss-set band',()=>{
  const attrs={int:80,dex:75,vit:35};
  const core=['progression_90_arcane_armor','progression_90_arcane_footwear'];
  const boss=loadout('warlock',attrs,['jormungand_2020','dragon_breath_2527',...core]);
@@ -24,7 +24,8 @@ test('Spellscale is a relevant, socket-capable two-piece caster option without a
  const oldStaff=loadout('warlock',attrs,['staff_of_destruction_2000','progression_90_arcane_garment',...core]);
  const [c]=boss.characters;
  assert.ok(power(c)>power(oldStaff.characters[0]));
- assert.ok(power(c)<power(vanguard.characters[0])*1.09);
+ assert.ok(power(c)>power(vanguard.characters[0])*1.15);
+ assert.ok(power(c)<power(vanguard.characters[0])*1.20);
  assert.equal(GEAR_ITEMS.jormungand_2020.slots,1);
  assert.equal(GEAR_SHOP.includes('jormungand_2020'),false);
  assert.ok(activeGearSets(c).some(x=>x.name==='Spellscale'));

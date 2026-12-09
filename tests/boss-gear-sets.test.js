@@ -12,21 +12,21 @@ test('boss pairs activate only from matching equipped drops and survive clean sa
     Object.assign(c,{job:set.boss==='detardeurus'?'warlock':'royalGuard',level:100});
     const keys=set.items.map(piece=>FIELD_MVP_GEAR_POOLS[set.boss].find(id=>gearSetPieceId(GEAR_ITEMS[id])===piece));
     assert.ok(keys.every(Boolean),set.id);
-    assert.ok(gearSetsFor(set.items[0]).includes(set));
+    assert.ok(gearSetsFor(set.items[0]).some(entry=>entry.id===set.id));
     for(const [i,key] of keys.entries()){
       addGearToBag(game,key);
       const uid=game.inventory.gearItems.find(x=>x.itemId===key).uid;
       assert.ok(!activeGearSets(c).includes(set),'bag items do not count');
       assert.equal(command(game,{type:'gear-equip',item:key,uid,slot:set.slots[i],ids:[c.id]}),null);
     }
-    assert.deepEqual(activeGearSets(c),[set]);
+    assert.deepEqual(activeGearSets(c).map(entry=>entry.id),[set.id]);
     const below={...c,level:1};
     assert.ok(!activeGearSets(below).includes(set));
     const loaded=decodeSave(encodeSave(game)).state;
-    assert.deepEqual(activeGearSets(loaded.characters[0]),[set]);
+    assert.deepEqual(activeGearSets(loaded.characters[0]).map(entry=>entry.id),[set.id]);
     const before=stats(c);
     if(set.boss==='detardeurus'){
-      assert.equal(before.magicDamageMultiplier,1.09);
+      assert.equal(before.magicDamageMultiplier,1.38);
       assert.equal(GEAR_ITEMS[keys[0]].matk,310);
       assert.equal(GEAR_ITEMS[keys[0]].slots,1);
       assert.ok(before.matk>before.statusMatk+before.equipMatk);

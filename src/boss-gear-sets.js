@@ -8,9 +8,9 @@ export const BOSS_GEAR_BALANCE=Object.freeze({
 
 export const BOSS_GEAR_SETS = [
   {id:'mvp_orclord_bulwark',name:'Warlord’s Bulwark',boss:'orcLord',
-    items:['2364','2115'],slots:['armor','shield'],bonus:{defPct:5,hpPct:4}},
+    items:['2364','2115'],slots:['armor','shield'],bonus:{defPct:10,hpPct:8}},
   {id:'mvp_darklord_deathguard',name:'Dreadguard',boss:'darkLord',
-    items:['2177','2375'],slots:['shield','armor'],bonus:{defPct:8,hpPct:5}},
+    items:['2177','2375'],slots:['shield','armor'],bonus:{defPct:14,hpPct:10}},
   {id:'mvp_detale_spellscale',name:'Spellscale',boss:'detardeurus',
-    items:['2020','2527'],slots:['weapon','garment'],bonus:{matkPct:13,magicDamagePct:9}},
+    items:['2020','2527'],slots:['weapon','garment'],bonus:{matkPct:18,magicDamagePct:38}},
 ];

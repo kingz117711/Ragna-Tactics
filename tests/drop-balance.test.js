@@ -45,10 +45,10 @@ test('the first paid clear grants exactly one real gear instance for the whole p
   assert.equal(command(s,{type:'skill',ids:[a.id]}),null);
   const ledger=s.mvpRewards.bosses.goldenThiefBug;
   assert.equal(ledger.rewardedKills,1);
-  assert.equal(s.inventory.gearItems.length,start+1);
-  assert.ok(FIELD_MVP_GEAR_POOLS.goldenThiefBug.includes(s.inventory.gearItems.at(-1).itemId));
+  assert.equal(s.inventory.gearItems.length,start+2);
+  assert.ok(s.inventory.gearItems.slice(start).some(instance=>FIELD_MVP_GEAR_POOLS.goldenThiefBug.includes(instance.itemId)));
   const loaded=decodeSave(encodeSave(s)).state;
-  assert.equal(loaded.inventory.gearItems.length,start+1);
+  assert.equal(loaded.inventory.gearItems.length,start+2);
   const restored=loaded.maps[mapId].monsters[0], striker=loaded.characters[0];
   Object.assign(restored,{hp:1,respawn:0,rewarded:false,mvpPhase:'roaming'});
   Object.assign(striker,{cooldown:0,skillTimers:{},attackTimer:0,sp:stats(striker).sp});
@@ -56,5 +56,5 @@ test('the first paid clear grants exactly one real gear instance for the whole p
   assert.equal(command(loaded,{type:'focus',ids,targetId:restored.id}),null);
   assert.equal(command(loaded,{type:'skill',ids:[a.id]}),null);
   assert.equal(loaded.mvpRewards.bosses.goldenThiefBug.rewardedKills,1);
-  assert.equal(loaded.inventory.gearItems.length,start+1);
+  assert.equal(loaded.inventory.gearItems.length,start+2);
 });

@@ -75,7 +75,9 @@ test('both promoted Ninja paths share one learned Kunai skill key and preserve o
 });
 test('Huuma routes are equippable and properly restrict the authored swirling skill on both jobs',()=>{
   const huuma='paradise_ninja_punishment_shuriken_650010';
-  for(const key of [huuma,'novice_revolver_13116','novice_rifle_13180','novice_shotgun_13181'])assert.ok(GEAR_SHOP.includes(key));
+  for(const key of ['progression_10_huuma_standard','progression_10_revolver_standard','progression_10_rifle_standard','progression_10_shotgun_standard'])assert.ok(GEAR_SHOP.includes(key));
+ assert.ok(!GEAR_SHOP.includes(huuma));
+ for(const key of ['novice_revolver_13116','novice_rifle_13180','novice_shotgun_13181'])assert.ok(GEAR_SHOP.includes(key));
   const f=field('oboro','ko_swirling_petal','knife');
   assert.match(f.cast({targetId:f.mobs[1].id}),/Huuma Shuriken/);
   f.c.gear.weapon.itemId=huuma;

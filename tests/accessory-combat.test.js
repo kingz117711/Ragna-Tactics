@@ -49,10 +49,10 @@ test('Keenstrike can critically hit with physical skills and MATK spells; the sa
     const equipped=campFixture(job,skill,'keenstrike');
     const partial=without(equipped,'accessory1');
     const c=equipped.characters[0], bare=partial.characters[0];
-    assert.equal(stats(c).skillCritChance,.08);
+    assert.equal(stats(c).skillCritChance,.12);
     assert.equal(stats(bare).skillCritChance,0);
-    assert.ok(Math.abs(stats(c).crit-stats(bare).crit-.08)<1e-9);
-    assert.ok(Math.abs(stats(c).criticalHitMultiplier-1.77)<1e-9);
+    assert.ok(Math.abs(stats(c).crit-stats(bare).crit-.12)<1e-9);
+    assert.ok(Math.abs(stats(c).criticalHitMultiplier-1.56)<1e-9);
     let witnessed=false;
     for(let seed=1;seed<=80&&!witnessed;seed++){
       const hit=skillHit(equipped,skill,seed)[0], ordinary=skillHit(partial,skill,seed)[0];
@@ -70,7 +70,7 @@ test('Keenstrike stacks with Fangstrike, without requiring helm or weapon',()=>{
   const s=campFixture('mage','fire_bolt','keenstrike',{armor:true}),[c]=s.characters;
   assert.ok(!c.gear.weapon&&!c.gear.head);
   assert.deepEqual(activeGearSets(c).map(set=>set.id).sort(),['progression_140_critical','progression_140_keenstrike']);
-  assert.ok(Math.abs(stats(c).criticalHitMultiplier-2.22)<1e-9);
+  assert.ok(Math.abs(stats(c).criticalHitMultiplier-2.46)<1e-9);
   assert.equal(stats(without(s,'accessory1').characters[0]).skillCritChance,0);
 });
 test('Spellburst boosts damaging magic, without affecting ATK-based skills or adding crit chance',()=>{
@@ -78,7 +78,7 @@ test('Spellburst boosts damaging magic, without affecting ATK-based skills or ad
     const equipped=campFixture(job,skill,'spellburst');
     const partial=without(equipped,'accessory1');
     const full=stats(equipped.characters[0]), bare=stats(partial.characters[0]);
-    assert.equal(full.magicDamageMultiplier,1.13);
+    assert.equal(full.magicDamageMultiplier,1.15);
     assert.equal(full.atk,bare.atk);
     assert.equal(full.matk,bare.matk);
     assert.equal(full.skillCritChance,0);
@@ -135,9 +135,9 @@ test('Mercywell stacks direct healing and SP recovery with Dawnkeeper but does n
     assert.equal(command(s,{type:'gear-equip',item:key,slot,ids:[c.id]}),null);
   }
   const partial=stats(without(s,'accessory1').characters[0]),full=stats(c);
-  assert.equal(full.healingMultiplier,1.20);
-  assert.equal(partial.healingMultiplier,1.12);
-  assert.ok(Math.abs(full.regen-partial.regen-.08)<1e-9);
+  assert.equal(full.healingMultiplier,1.65);
+  assert.equal(partial.healingMultiplier,1.55);
+  assert.ok(Math.abs(full.regen-partial.regen-.10)<1e-9);
   assert.equal(full.magicDamageMultiplier,partial.magicDamageMultiplier);
   assert.deepEqual(activeGearSets(c).map(set=>set.id).sort(),['progression_140_mercywell','progression_140_support']);
 });

@@ -2,11 +2,10 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {FORGE_SOCKET_ITEM,needsForgeGearId,needsForgeGearReader,setForgeGearAdmission} from '../src/forge-gear-catalog.js';
 import {progressionLootItem,progressionLootPool} from '../src/progression-loot.js';
-import {addGearToBag,applySoloMvpOutcome,command,createGame} from '../src/sim.js';
-import {soloTestPartySave} from './fixtures/mvp-native-replay.mjs';
+import {addGearToBag,applySoloMvpOutcome,command,createGame,createFieldMvpFixture} from '../src/sim.js';
 
 test('the protected catalog has exactly twelve new pieces and paused draws stay in the old pool',()=>{
- for(const challenge of [90,115,140]){
+ for(const challenge of [100,120,140]){
   const newIds=progressionLootPool(challenge).filter(needsForgeGearId);
   assert.equal(newIds.length,4);
   let marked=0;
@@ -48,13 +47,17 @@ test('opening a staff socket is gated, but an existing card can always be remove
  }finally{setForgeGearAdmission(false);}
 });
 test('native boss payout cannot introduce catalog items until the handoff opts in',()=>{
- const mapId='thanatos-tower';
+ const mapId='abyss-lake';
  for(const forgeGear of [false,true]){
-  const s=soloTestPartySave('thanatos');
-  for(const id of progressionLootPool(140))if(!needsForgeGearId(id))addGearToBag(s,id);
-  const boss=s.maps[mapId].monsters.find(m=>m.kind==='thanatos');
-  assert.equal(applySoloMvpOutcome(s,{mapId,bossKind:'thanatos',field:false,expectedDefeats:0,respawnSeconds:1800,
-   hit:{kind:boss.kind,killer:'c1',contributors:{c1:150}},party:structuredClone(s.characters),forgeGear}),true);
+  const s=createGame(71),[c]=s.characters;
+  Object.assign(c,{job:'warlock',level:120,mapId});
+  assert.equal(command(s,{type:'deploy',ids:[c.id],mapId}),null);
+  for(const id of progressionLootPool(120))if(!needsForgeGearId(id))addGearToBag(s,id);
+  const boss=createFieldMvpFixture(s,'detardeurus',{at:c});
+  s.maps[mapId].monsters=[boss];
+  assert.equal(applySoloMvpOutcome(s,{mapId,bossKind:boss.kind,field:true,expectedDefeats:0,respawnSeconds:1800,
+   hit:{kind:boss.kind,killer:c.id,contributors:{[c.id]:120},participants:[c.id],mvpContributors:{[c.id]:120}},
+   party:[structuredClone(c)],forgeGear}),true);
   assert.equal(needsForgeGearReader(s),forgeGear);
  }
 });

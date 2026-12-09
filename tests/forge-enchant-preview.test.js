@@ -19,6 +19,6 @@ test('Forge preview separates fixed set effects from applied and proposed ranked
   assert.equal(preview.losesSpecial,true);
   const set=preview.sets.find(s=>s.set.name==='Spellscale');
   assert.equal(set.active,true);
-  assert.deepEqual(set.set.bonus,{matkPct:13,magicDamagePct:9});
+  assert.deepEqual(set.set.bonus,{matkPct:18,magicDamagePct:38});
   assert.equal(forgeEnchantPreview({...c,gear:{weapon:plain}},item,plain).sets.find(s=>s.set.name==='Spellscale').active,false);
 });

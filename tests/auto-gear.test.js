@@ -77,6 +77,17 @@ test('a completed set is never broken by higher item level',()=>{
  assert.equal(plan.changes.length,0);
  assert.equal(plan.locked.filter(row=>row.reason==='Keeps active set').length,3);
 });
+test('Auto Gear evaluates a complete set as a unit instead of keeping isolated Elite sidegrades',()=>{
+ const {s,c}=setup('warlock','warlock-magic',150);
+ for(const slot of ['armor','garment','footwear']){
+   add(s,item('set-'+slot,`progression_90_arcane_${slot}`),item('elite-'+slot,`progression_100_arcane_${slot}_elite`));
+ }
+ const plan=autoGearPlan(s,c);
+ assert.deepEqual(plan.changes.map(row=>[row.slot,row.after.itemId]).sort(),['armor','garment','footwear'].map(slot=>[slot,`progression_90_arcane_${slot}`]).sort());
+ assert.ok(plan.changes.filter(row=>row.slot!=='armor').every(row=>row.reason==='Completes Vanguard Spellweave'));
+ assert.equal(apply(s,c,plan.key),null);
+ assert.deepEqual(activeGearSets(c).map(set=>set.id),['progression_90_arcane']);
+});
 test('stale changes, forged keys and downed requests are rejected; deployed living adventurers can gear up',()=>{
  const {s,c}=setup();
  add(s,item('g20','knife',{refine:9}),item('g21','clip'));

@@ -27,11 +27,12 @@ const placedCards=new Set(PLACED_CARDS);
 const gearLabels={atk:'ATK',matk:'MATK',def:'DEF',mdef:'MDEF',hp:'HP',sp:'SP',crit:'CRIT',range:'Range'};
 const gearDescription=item=>[
   Object.entries(gearLabels).filter(([key])=>Number.isFinite(item[key])&&item[key]!==0).map(([key,label])=>`${item[key]} ${label}`).join(' · '),
-  [item.equipLevel&&`Base Lv. ${item.equipLevel}`,Number.isInteger(item.slots)&&`${item.slots} socket${item.slots===1?'':'s'}`,item.refineable&&'Refineable'].filter(x=>x!==false&&x!==undefined&&x!==0).join(' · '),
+  [item.tier&&`Tier ${item.tier}`,item.grade&&`${item.grade[0].toUpperCase()+item.grade.slice(1)} grade`,item.equipLevel&&`Base Lv. ${item.equipLevel}`,Number.isInteger(item.slots)&&`${item.slots} socket${item.slots===1?'':'s'}`,item.refineable&&'Refineable'].filter(x=>x!==false&&x!==undefined&&x!==0).join(' · '),
 ].filter(Boolean).join(' / ');
 
-import {FIELD_MVP_GEAR_POOLS,legacyFieldArmamentAvailable,mapLootSpecies,regionalGearPool} from './field-loot-policy.js';
-import {progressionLootPool} from './progression-loot.js';
+import {FIELD_MVP_GEAR_POOLS,legacyFieldArmamentAvailable,mapLootSpecies,regionalGearPool,fieldTierForMap} from './field-loot-policy.js';
+import {fieldTierForChallenge,progressionLootPool} from './progression-loot.js';
+import {SET_LOOT_PIECES,SET_LOOT_SETS} from './gear-set-loot.js';
 import {needsForgeGearId} from './forge-gear-catalog.js';
 import {SUPPLY_CATALOG} from './travel-supplies.js';
 import {ENCHANT_MATERIAL} from './gear-enchant-rules.js';
@@ -50,7 +51,7 @@ for(const [id,map] of Object.entries(MAPS)){
   const species=mapLootSpecies(map);
   if(!species.length)continue;
   for(const item of regionalGearPool(id))add(gearSources,item,`Drop: ${map.name}`);
-  for(const item of progressionLootPool(mapLevels(id)?.[1]||0))add(gearSources,item,`Progression drop: ${map.name}`);
+  for(const item of progressionLootPool(fieldTierForMap(id)))if(!SET_LOOT_PIECES[item])add(gearSources,item,`Progression drop: ${map.name}`);
   if(legacyFieldArmamentAvailable(id))for(const item of ['iron','guard'])add(relicSources,item,`Drop: ${map.name}`);
   for(const kind of species){
     const monster=MONSTERS[kind];
@@ -68,6 +69,20 @@ for(const enc of Object.values(FIELD_MVP_ENCOUNTERS).filter(e=>e.artReady)){
   if(placedCards.has(cardForMonster(enc.kind)))add(fieldCardSources,cardForMonster(enc.kind),`MVP: ${place}`);
 }
 for(const item of GEAR_SHOP)add(gearSources,item,'Buy: Camp → Merchant → Equipment');
+for(const [setId,set] of Object.entries(SET_LOOT_SETS))for(const item of set.items)
+  for(const mapId of set.maps)add(gearSources,item,`${set.name} set: ${mapName(mapId)}`);
+
+// Legacy records keep their IDs and stats, but obtainable ones receive the
+// same readable progression metadata as generated gear. Inactive catalog
+// records remain untouched and outside completion totals.
+for(const [id,lines] of gearSources){
+  const item=GEAR_ITEMS[id];
+  if(!item)continue;
+  const merchant=GEAR_SHOP.includes(id);
+  item.grade||=merchant?'standard':'field';
+  item.tier||=merchant?(item.equipLevel||1):(fieldTierForChallenge(Math.max(5,item.equipLevel||1))||10);
+  item.sources=[...new Set([...(item.sources||[]),...(merchant?['merchant']:[]),...(lines.size?['field']:[])])];
+}
 
 const oreSources={
   emveretarcon:[`Drop: ${mapName('payon')}, ${mapName('mjolnir-dead-pit')}`],
@@ -99,6 +114,9 @@ const entries=[
   {id:ENCHANT_MATERIAL,group:'items',name:ENCHANT_MATERIAL,kind:'Enchanting material',needsForge:true,sources:['Earn from field monsters; collect at Camp → Forge → Enchant.']},
 ].sort((a,b)=>a.name.localeCompare(b.name)||a.kind.localeCompare(b.kind)||a.id.localeCompare(b.id));
 for(const entry of entries) entry.search=normalize([entry.name,entry.kind,entry.roId,entry.id,...entry.sources].filter(Boolean).join(' '));
+// Completion counts only gear with a live acquisition path. Legacy catalog
+// records remain searchable in the full index and in old saves.
+export const obtainableGearItemIds=new Set(gearSources.keys());
 
 export function codexIndexPage(query='', group='all', page=0, {obtainableOnly=false,forge=false,solo=false}={}) {
   const tokens=normalize(query).split(' ').filter(Boolean);

@@ -31,9 +31,8 @@ SOURCE_SHA256 = 'a2b53925ad2b6138d5c563ec94f1b3f449e8d33435b00687b2f661ecb5322e0
 ICONS = ROOT / 'public' / 'assets' / 'equipment-icons'
 OUT = ROOT / 'src' / 'gear-catalog.json'
 SHOP = ROOT / 'src' / 'gear-shop.json'
-# Set pieces the merchant must always be able to supply, so a real combo can be completed
-# from the shop. scripts/build_gear_sets.py writes the same membership it derives from
-# rAthena's item_combos.yml; keeping the list here means curation cannot strand a set.
+# scripts/build_gear_sets.py writes the membership derived from rAthena's
+# item_combos.yml. These pieces are farm-only and must be excluded from the shop.
 SET_PIECES = ROOT / 'src' / 'gear-sets.json'
 
 # rAthena job names -> this game's job ids. Jobs not listed here mean the item
@@ -347,8 +346,8 @@ def shop_sellable(entry, set_ids):
 
 
 def shop_order(catalog):
-    """Merchant stock: the starter kit plus a strong pick per slot and level band."""
-    tiers = [(1, 15), (16, 40), (41, 70), (71, SHOP_MAX_LEVEL)]
+    """Merchant stock: starter kit plus strong/affordable picks at 10/30/50/80."""
+    tiers = [1, 10, 30, 50, SHOP_MAX_LEVEL]
     set_ids = {int(item_id) for item_id in set_pieces(catalog)}
     # Deduplicated: CORE lists a few ids twice (Valkyrian Armor, Sleipnir), and a repeated
     # shop key would render the same row twice and buy the wrong instance.
@@ -363,8 +362,8 @@ def shop_order(catalog):
     # band's cheapest sensible piece, so the merchant has an affordable entry point too.
     for slot in SHOP_ORDER:
         pool = [entry for entry in catalog.values() if entry['slot'] == slot and shop_sellable(entry, set_ids)]
-        for low, high in tiers:
-            band = [entry for entry in pool if low <= entry.get('equipLevel', 1) <= high]
+        for level in tiers:
+            band = [entry for entry in pool if entry.get('equipLevel', 1) == level]
             if not band:
                 continue
             for entry in sorted(band, key=lambda e: (power(e), -e['roId']), reverse=True)[:3]:

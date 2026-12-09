@@ -1,5 +1,14 @@
 # Changelog
 
+## Equipment progression overhaul
+
+- Add 1,000 deterministic, icon-backed progression items and an eight-tier field ladder through Level 150, including the Crucible Ring/Biolabs 3F endgame override.
+- Curate 278 merchant entries at exactly Levels 1/10/30/50/80, with legal weapon coverage for every reachable preset and explicit unarmed exceptions.
+- Remove every set piece from merchant stock, wire all 44 sets/100 unique pieces to same-tier farm sources, and add deterministic missing-piece drop weighting without consuming duplicates.
+- Rebalance role, accessory, imported and boss sets for Ragna Tactics; complete three-piece role sets now meet the approved 20–30% effective-performance target, and Spellscale meets the 15–20% boss-set target.
+- Fix Auto Gear complete-set planning while preserving active sets/card combos; add tier/grade/source/set Bag filters, farm-only legacy labels, missing-piece/source tracking and obtainable-only Codex completion counts.
+- Preserve existing item IDs, UIDs, refinements, affixes and cards; normalize missing imported socket metadata to authored core counts or the existing zero-socket default without rerolling instances. See [the implemented design](EQUIPMENT-PROGRESSION-PROPOSAL.md) and [RO/Origin research](EQUIPMENT-RESEARCH-RO-ORIGIN.md).
+
 ## Account social tools and smaller saves (disabled until enabled)
 
 - Add player guilds and membership-only Guild Chat without replacing the local roster.

@@ -26,9 +26,11 @@ import GEAR_CATALOG from './gear-catalog.json' with { type: 'json' };
 import GEAR_SHOP_KEYS from './gear-shop.json' with { type: 'json' };
 // Generated from rAthena's item combination database by scripts/build_gear_sets.py.
 import GEAR_SET_DATA from './gear-sets.json' with { type: 'json' };
-import { PROGRESSION_ARMOR_ITEMS, PROGRESSION_SETS } from './progression-sets.js';
+import { PROGRESSION_ARMOR_ITEMS, PROGRESSION_ARMOR_SHOP, PROGRESSION_SETS } from './progression-sets.js';
 import { PROGRESSION_WEAPONS, PROGRESSION_WEAPON_SHOP } from './progression-weapons.js';
 import {MERCHANT_EQUIP_MAX} from './progression-loot.js';
+import {applyGearSetBalance} from './gear-set-balance.js';
+import {SET_LOOT_SETS} from './gear-set-loot.js';
 import ROSTER from './roster.json' with { type: 'json' };
 
 export const HUNT_RADII = [3, 6, 10];
@@ -743,15 +745,46 @@ for (const [roId, item] of Object.entries(CATALOG)) {
   delete entry.key;
   GEAR_ITEMS[key] = entry;
 }
-Object.assign(GEAR_ITEMS, PROGRESSION_ARMOR_ITEMS, PROGRESSION_WEAPONS);
+// Keep the authored progression catalogs immutable: Codex normalization adds
+// display/acquisition metadata to runtime records and must not rewrite the
+// source definitions used to build deterministic loot pools.
+const runtimeProgressionItems=Object.fromEntries([...Object.entries(PROGRESSION_ARMOR_ITEMS),...Object.entries(PROGRESSION_WEAPONS)]
+  .map(([id,item])=>[id,{...item}]));
+Object.assign(GEAR_ITEMS, runtimeProgressionItems);
 for(const [id,override] of Object.entries(BOSS_GEAR_BALANCE))if(GEAR_ITEMS[id])Object.assign(GEAR_ITEMS[id],override);
-export const GEAR_SHOP = [...new Set([...(Array.isArray(GEAR_SHOP_KEYS) ? GEAR_SHOP_KEYS : Object.keys(CATALOG)),...EXPANDED_MERCHANT_WEAPONS,...PROGRESSION_WEAPON_SHOP])]
-  .filter(id=>GEAR_ITEMS[id]&&(GEAR_ITEMS[id].equipLevel||0)<=MERCHANT_EQUIP_MAX);
+// Imported database rows may omit card-slot counts. Resolve the core item's
+// authored sockets before catalog overwrite; remaining rows follow the same
+// default-zero policy used by the workbench and save validation.
+const importedSockets=new Map(Object.entries(GEAR_ITEMS_CORE).filter(([,item])=>Number.isInteger(item.slots)).map(([key,item])=>[item.roId,item.slots]));
+const authoredProgressionIds=new Set([...Object.keys(PROGRESSION_ARMOR_ITEMS),...Object.keys(PROGRESSION_WEAPONS)]);
+for(const [id,item] of Object.entries(GEAR_ITEMS))if(!authoredProgressionIds.has(id)&&item.roId!==undefined&&!Number.isInteger(item.slots))item.slots=importedSockets.get(item.roId)??0;
+const GEAR_SHOP_RAW = [...new Set([...(Array.isArray(GEAR_SHOP_KEYS) ? GEAR_SHOP_KEYS : Object.keys(CATALOG)),
+  ...EXPANDED_MERCHANT_WEAPONS,...PROGRESSION_WEAPON_SHOP,...PROGRESSION_ARMOR_SHOP])];
 // Gear sets: real Ragnarok Online item combinations (rAthena `item_combos.yml`), kept only
 // when every piece is in this game's catalog and no two pieces share a slot. The bonus
 // numbers are translated from the upstream `bonus` script by scripts/build_gear_sets.py.
-export const GEAR_SETS = Array.isArray(GEAR_SET_DATA?.sets) ? GEAR_SET_DATA.sets : [];
-export const ALL_GEAR_SETS = [...GEAR_SETS, ...PROGRESSION_SETS, ...BOSS_GEAR_SETS];
+export const GEAR_SETS = Array.isArray(GEAR_SET_DATA?.sets) ? GEAR_SET_DATA.sets.map(applyGearSetBalance) : [];
+const SOURCE_SET_LOOT=Object.fromEntries(Object.entries(SET_LOOT_SETS).map(([id,set])=>[id,set.maps]));
+export const ALL_GEAR_SETS = [...GEAR_SETS, ...PROGRESSION_SETS, ...BOSS_GEAR_SETS]
+  .map(set=>SOURCE_SET_LOOT[set.id]?.length?{...set,sources:SOURCE_SET_LOOT[set.id]}:set);
+const ALL_SET_PIECES = new Set(ALL_GEAR_SETS.flatMap(set=>set.items.map(String)));
+const itemsByRoId=new Map(Object.entries(GEAR_ITEMS).map(([id,item])=>[String(item.roId),item]));
+for(const set of ALL_GEAR_SETS)for(const piece of set.items){
+  const item=GEAR_ITEMS[piece]||itemsByRoId.get(String(piece));
+  if(!item)continue;
+  item.grade='set';
+  item.tier=SET_LOOT_SETS[set.id]?.tier||item.tier;
+  item.sources=[...new Set([...(item.sources||[]),'field'])];
+}
+const MERCHANT_LEVELS=new Set([1,10,30,50,80]);
+export const GEAR_SHOP = GEAR_SHOP_RAW.filter(id=>{
+  const item=GEAR_ITEMS[id];
+  if(!item||(item.equipLevel||0)>MERCHANT_EQUIP_MAX)return false;
+  if(item.grade&&item.grade!=='standard')return false;
+  if(!ALL_SET_PIECES.has(String(item.setPieceId??item.roId??id))&&(MERCHANT_LEVELS.has(item.equipLevel||1)
+    ||Object.hasOwn(GEAR_ITEMS_CORE,id)))return true;
+  return false;
+});
 export const gearSetPieceId = item => item?.setPieceId ?? (item?.roId ? String(item.roId) : null);
 const SET_BY_ID = new Map(ALL_GEAR_SETS.map(set => [set.id, set]));
 const SET_BY_PIECE = new Map();

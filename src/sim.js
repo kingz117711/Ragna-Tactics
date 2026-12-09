@@ -89,7 +89,7 @@ import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERG
 import { mobProfile } from './mob-ai.js';
 import { MERCHANT_EQUIP_MAX, PROGRESSION_DROP_CHANCE, lootDraw, progressionLootItem } from './progression-loot.js';
 import {mapLevels,OFFHAND_DAGGER_SLOT,characterGearSlots,isDaggerGear,dualDaggersEquipped} from './data.js';
-import { legacyFieldArmamentAvailable, regionalGearPool, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
+import { legacyFieldArmamentAvailable, regionalGearPool, regionalGearSelection, fieldMvpGearChance, fieldTierForMap, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
 import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 
 
@@ -2576,16 +2576,18 @@ function sampleMvpDefeat(s,m) {
   return sampleMvpRespawn(s.seed,m.mapId+':'+m.kind,field.mvpDefeatCount);
 }
 
+function ownedGearItemIds(s){
+  const owned=new Set((s.inventory.gearItems||[]).map(g=>g.itemId));
+  for(const adventurer of s.characters)for(const gear of Object.values(adventurer.gear||{}))
+    if(gear)owned.add(typeof gear==='string'?gear:gear.itemId);
+  return owned;
+}
 function awardProgressionLoot(s,m,rank,first=false,plain=false,forgeGear=false,replace=null) {
-  const challenge=Math.max(monsterLevel(m),mapLevels(m.mapId)?.[1]||0);
-  if(challenge<85)return;
+  const tier=fieldTierForMap(m.mapId);
+  if(!tier)return;
   const key=`${s.seed}:${m.mapId}:${m.id}:${s.maps[m.mapId]?.mvpDefeatCount||0}:${s.milestones.enemiesDefeated||0}`;
-  const id=progressionLootItem({challenge,rank,first,key,forgeGear,
-    owned:()=>{
-      const owned=new Set((s.inventory.gearItems||[]).map(g=>g.itemId));
-      for(const adventurer of s.characters)for(const gear of Object.values(adventurer.gear||{}))owned.add(typeof gear==='string'?gear:gear.itemId);
-      return owned;
-    },
+  const id=progressionLootItem({challenge:tier,rank,first,key,mapId:m.mapId,forgeGear,
+    owned:()=>ownedGearItemIds(s),
     compatible:id=>s.characters.some(c=>canEquipGear(c.job,id))});
   if(id&&replace&&rank!=='boss'&&!first&&replace(id,lootDraw(key+':chance'),PROGRESSION_DROP_CHANCE[rank]))return;
   const walking=id&&!plain&&footwearRollAdmitted()?rollFootwearWalking(GEAR_ITEMS[id],lootDraw(key+':footwear')):null;
@@ -2796,12 +2798,14 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
   // New gear and refine drops are rolled after legacy drops to preserve their seeded outcomes.
   const regionalRoll = random(s);
   if (regionalRoll < 0.035 * dropMult || (firstExpeditionClear && mapDef.bossSpawn)) {
-    const pool=regionalGearPool(m.mapId);
-    const itemId=pool[Math.floor(random(s)*pool.length)],affixes=rollDroppedGearAffixes(s,itemId,plain);
+    const pool=regionalGearPool(m.mapId),itemRoll=random(s);
+    const itemId=regionalGearSelection(m.mapId,itemRoll,
+      id=>s.characters.some(c=>canEquipGear(c.job,id,c.level)),()=>ownedGearItemIds(s));
+    const affixes=rollDroppedGearAffixes(s,itemId,plain);
     // Keep loot RNG draws for rolls rejected by the idle rate. This avoids
     // changing seeded card, ore, egg, and other independent reward draws.
     const chance=ordinaryField?ordinaryGearChance('regional',.035):.035*dropMult;
-    if ((!ordinaryField || regionalRoll < chance) && !replaceFieldGear(itemId,regionalRoll,chance)) {
+    if (itemId && (!ordinaryField || regionalRoll < chance) && !replaceFieldGear(itemId,regionalRoll,chance)) {
       const drop=ordinaryField?receiveRegularFieldGear(s,itemId,affixes):{item:pickUpFieldGear(s,itemId,affixes),zeny:0};
       const name=`${affixes.map(a=>GEAR_AFFIXES[a.id].name).join(' ')}${affixes.length?' ':''}${GEAR_ITEMS[itemId].name}`;
       if(drop.item)log(s,drop.zeny?`Auto-sold ${name} from ${label} for ${drop.zeny} Zeny.`:`${label} dropped ${name}.`);

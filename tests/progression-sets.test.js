@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
 import { PROGRESSION_SETS, PROGRESSION_ARMOR_ITEMS, PROGRESSION_ACCESSORY_SETS } from '../src/progression-sets.js';
-import { GEAR_ITEMS, GEAR_SHOP, JOBS, GEAR_SLOTS, gearFitsSlot, gearIconPath, gearSetsFor, STEP } from '../src/data.js';
+import { ALL_GEAR_SETS, GEAR_ITEMS, GEAR_SHOP, JOBS, GEAR_SLOTS, gearFitsSlot, gearIconPath, gearSetsFor, STEP } from '../src/data.js';
 import { activeGearSets, addGearToBag, canEquipGear, command, createGame, shopPrice, stats, tick } from '../src/sim.js';
 import { decodeSave, encodeSave } from '../src/persistence.js';
 
@@ -13,13 +13,14 @@ test('all roles have distinct, affordable and obtainable full sets, without usin
     assert.ok([90,115,140].includes(equipLevel));
     assert.ok(set.items.reduce((cost,id)=>cost+shopPrice(id),0)<=63000);
     assert.deepEqual(set.slots,['armor','garment','footwear']);
+    const sourceSet=ALL_GEAR_SETS.find(entry=>entry.id===set.id);assert.ok(sourceSet.sources.length);
     for (const key of set.items) {
       const item=GEAR_ITEMS[key];
       assert.equal(item.equipLevel,equipLevel);
       assert.ok(!GEAR_SHOP.includes(key));
       assert.equal(item.setPieceId,key);
       assert.equal(item.roId,undefined,'new classes of item do not impersonate a Ragnarok item ID');
-      assert.deepEqual(gearSetsFor(key),[set]);
+      assert.deepEqual(gearSetsFor(key).map(({sources,...identity})=>identity),[set]);
       assert.ok(existsSync(new URL(`../public${gearIconPath(item)}`,import.meta.url)),item.name);
       for (const job of Object.keys(JOBS)) {
         assert.equal(canEquipGear(job,key,equipLevel-1),false);
@@ -83,13 +84,13 @@ test('Dawnkeeper buffs actual direct healing only for a complete set',()=>{
     return {heal:Math.round(ally.hp-200),mult:stats(c).healingMultiplier, regen:stats(c).regen};
   };
   const base=healing(false), full=healing(true);
-  assert.equal(base.mult,1); assert.equal(full.mult,1.12);
+  assert.equal(base.mult,1); assert.equal(full.mult,1.55);
   assert.ok(full.heal>base.heal*1.1,`${full.heal} vs ${base.heal}`);
   assert.ok(full.regen>base.regen);
 });
 
 test('Ironwind applies the larger ATK and crit bonuses only after all three matching pieces are equipped', () => {
-  for (const [level,atkPct,crit] of [[90,5,3],[115,9,6],[140,14,10]]) {
+  for (const [level,atkPct,crit] of [[90,22,10],[115,24,10],[140,22,12]]) {
     const game=createGame(level), [c]=game.characters;
     Object.assign(c,{job:'knight',level});
     game.inventory.zeny=200000;
@@ -108,7 +109,7 @@ test('Ironwind applies the larger ATK and crit bonuses only after all three matc
 
 
 test('Fangstrike alone increases basic critical damage without granting crit chance', () => {
-  for (const [level, bonus] of [[90,12],[115,20],[140,30]]) {
+  for (const [level, bonus] of [[90,55],[115,55],[140,60]]) {
     const state=createGame(level), [c]=state.characters;
     Object.assign(c,{job:'novice',level,attributes:{luk:99}});
     state.inventory.zeny=200000;
@@ -152,11 +153,11 @@ test('Fangstrike alone increases basic critical damage without granting crit cha
 
 test('all fifteen matching-tier accessory pairs are loot-only, legal and recognized in either slot',()=>{
   const expected=new Map([
-    ['quickstep', i=>({speed:[4,6,8][i]})],
-    ['keenstrike', i=>({crit:[4,6,8][i],skillCritPct:[4,6,8][i],critDamagePct:[8,12,18][i]})],
-    ['spellburst', i=>({magicDamagePct:[6,9,13][i]})],
-    ['ironward', i=>({hpPct:[3,5,7][i],defPct:[3,4,5][i]})],
-    ['mercywell', i=>({healPct:[4,6,8][i],spRegen:[2,3,4][i]})],
+    ['quickstep', i=>({speed:[6,9,12][i]})],
+    ['keenstrike', i=>({crit:[6,9,12][i],skillCritPct:[6,9,12][i],critDamagePct:[2,3,4][i]})],
+    ['spellburst', i=>({magicDamagePct:[8,11,15][i]})],
+    ['ironward', i=>({hpPct:[5,8,11][i],defPct:[5,8,11][i]})],
+    ['mercywell', i=>({healPct:[5,8,10][i],spRegen:[3,4,5][i]})],
   ]);
   assert.equal(PROGRESSION_ACCESSORY_SETS.length,15);
   for(const [i,level] of [90,115,140].entries())for(const [family,bonus] of expected){
@@ -170,7 +171,7 @@ test('all fifteen matching-tier accessory pairs are loot-only, legal and recogni
       assert.ok(!GEAR_SHOP.includes(item));
       assert.match(gearIconPath(GEAR_ITEMS[item]),/^\/assets\/equipment-icons\/\d+\.png$/);
       assert.ok(existsSync(new URL(`../public${gearIconPath(GEAR_ITEMS[item])}`,import.meta.url)));
-      assert.deepEqual(gearSetsFor(item),[set]);
+      assert.deepEqual(gearSetsFor(item).map(({sources,...identity})=>identity),[set]);
       assert.ok(gearFitsSlot(GEAR_ITEMS[item],'accessory1'));
       assert.ok(gearFitsSlot(GEAR_ITEMS[item],'accessory2'));
       c.level=level-1;
@@ -183,10 +184,10 @@ test('all fifteen matching-tier accessory pairs are loot-only, legal and recogni
     assert.equal(g.inventory.zeny,70000);
     for(const [item,slot] of [[ring,'accessory2'],[pendant,'accessory1']]){
       assert.equal(command(g,{type:'gear-equip',item,slot,ids:[c.id]}),null);
-      assert.deepEqual(activeGearSets(c),item===ring?[]:[set]);
+      assert.deepEqual(activeGearSets(c).map(({sources,...identity})=>identity),item===ring?[]:[set]);
     }
     const loaded=decodeSave(encodeSave(g)).state;
-    assert.deepEqual(activeGearSets(loaded.characters[0]),[set]);
+    assert.deepEqual(activeGearSets(loaded.characters[0]).map(({sources,...identity})=>identity),[set]);
   }
 });
 
@@ -199,11 +200,11 @@ test('duplicate pieces and mixed accessory tiers do not consume or replace an ac
   for(const item of [ring,ring,pendant,mixed])assert.ok(addGearToBag(g,item));
   const wear=(item,slot)=>assert.equal(command(g,{type:'gear-equip',item,slot,ids:[c.id]}),null);
   wear(ring,'accessory1');wear(ring,'accessory2');
-  assert.deepEqual(activeGearSets(c),[armor]);
+  assert.deepEqual(activeGearSets(c).map(({sources,...identity})=>identity),[armor]);
   wear(mixed,'accessory2');
-  assert.deepEqual(activeGearSets(c),[armor]);
+  assert.deepEqual(activeGearSets(c).map(({sources,...identity})=>identity),[armor]);
   wear(pendant,'accessory2');
-  assert.deepEqual(activeGearSets(c),[armor,pair]);
+  assert.deepEqual(activeGearSets(c).map(({sources,...identity})=>identity),[armor,pair]);
   assert.equal(command(g,{type:'gear-unequip',ids:[c.id],slot:'accessory1'}),null);
-  assert.deepEqual(activeGearSets(c),[armor]);
+  assert.deepEqual(activeGearSets(c).map(({sources,...identity})=>identity),[armor]);
 });

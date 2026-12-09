@@ -45,7 +45,7 @@ test('set lookup is by piece and by worn combination', () => {
   const set = GEAR_SETS[0];
   const key = pieceKey(set.items[0]);
   assert.ok(gearSetsFor(GEAR_ITEMS[key].roId).some(entry => entry.id === set.id), 'a piece reports its sets');
-  assert.deepEqual(gearSetOf(set.items.map(Number)), [set], 'all pieces together complete the set');
+  assert.deepEqual(gearSetOf(set.items.map(Number)).map(({sources,...identity})=>identity), [set], 'all pieces together complete the set');
   assert.deepEqual(gearSetOf(set.items.slice(1).map(Number)), [], 'a missing piece completes nothing');
   assert.deepEqual(gearSetsFor(-1), [], 'unknown items belong to no set');
 });
