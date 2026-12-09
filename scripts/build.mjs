@@ -2,6 +2,7 @@ import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildOfflineWorkerCompat } from './offline-worker-compat.mjs';
 import { rewriteTavernRoom, TAVERN_ROOM_ASSET } from './tavern-overflow.mjs';
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const output = resolve(root, 'dist');
@@ -18,7 +19,9 @@ for(const name of ['release.json','release-refresh.json']){
 }
 await cp(resolve(root, 'public/_headers'), resolve(output, '_headers'));
 await cp(resolve(root, 'public/map-music.json'), resolve(output, 'map-music.json'));
-await cp(resolve(root, 'src'), resolve(output, 'src'), { recursive: true });
+await cp(resolve(root, 'src'), resolve(output, 'src'), { recursive: true,
+  filter: path => path!==resolve(root,'src/farm-worker-compat') });
+await buildOfflineWorkerCompat(resolve(root,'src'),resolve(output,'src/farm-worker-compat'));
 await cp(resolve(root, 'public/assets'), resolve(output, 'assets'), { recursive: true,
   filter: path => !/[\\/]world-art[\\/][^\\/]+[\\/](detail|ground\.webp|overview\.webp)$/.test(path) });
 const roomFile = resolve(output, TAVERN_ROOM_ASSET);

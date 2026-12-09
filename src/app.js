@@ -4911,7 +4911,11 @@ const OFFLINE_WORKER_START_MS = 12_000;
 function runCatchupWorker(payload,onProgress){
   let worker,deadline;
   const result = new Promise((resolve,reject) => {
-    worker = new Worker('/src/offline-worker.js', {type:'module'});
+    // Keep the same strict headers in WebKit: its Worker graph uses JS
+    // mirrors of the same JSON data instead of JSON module imports.
+    const webkit=navigator.vendor==='Apple Computer, Inc.'&&navigator.userAgent.includes('AppleWebKit');
+    const workerUrl=webkit?'/src/farm-worker-compat/offline-worker.js':'/src/offline-worker.js';
+    worker = new Worker(workerUrl, {type:'module'});
     const unavailable=()=>reject(new Error('Background replay was unavailable.'));
     const arm=(ms)=>{clearTimeout(deadline);deadline=setTimeout(unavailable,ms);};
     const stall=payload.mode==='active-tab'?ACTIVE_RETURN_STALL_MS:LOGIN_CATCHUP_STALL_MS;
