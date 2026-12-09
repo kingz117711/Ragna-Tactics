@@ -1,3 +1,4 @@
+import {earlierJobRetrainingStages,planEarlierJobRetraining} from './earlier-job-retraining.js';
 import {workstation,enchantWorkbench,insigniaLibrary,insigniaDetail} from './workshop-view.js';
 import {GUILD_CRESTS,DEFAULT_GUILD_CREST_SVG} from './guild-crests.js';
 import {HUD_DESTINATIONS,hudGroup,hudButtons,fieldHudPage,lowFieldSp} from './field-hud.js';
@@ -2756,6 +2757,54 @@ function openCurrentJobSkillReset(c) {
     }
   };
 }
+function openEarlierJobRetraining(c,stage=null,draft=null){
+  const stages=earlierJobRetrainingStages(c);
+  const quote=stages.find(q=>q.stage===stage)||stages[0];
+  if(!quote)return;
+  const ranks=draft??quote.previous;
+  showModal('Retrain earlier-job skills',`<section class="auto-gear-review" aria-label="Earlier job retraining">
+    <p>Redistribute ${quote.budget} trained ranks. Your class, levels, stat points and current-job skill points won’t change.</p>
+    <label>Earlier job <select data-earlier-job-stage>${stages.map(q=>`<option value="${q.stage}" ${q===quote?'selected':''}>${esc(JOBS[q.stage].name)} · ${q.budget} ranks</option>`).join('')}</select></label>
+    <form data-earlier-job-form><div class="auto-gear-summary">
+      ${quote.choices.map(o=>`<div class="detail-row"><label for="earlier-rank-${o.id}">${esc(o.name)}</label><input id="earlier-rank-${o.id}" type="number" min="0" max="${o.maxRank}" step="1" value="${ranks[o.id]??0}" name="${o.id}"></div>`).join('')}
+    </div><p role="status" data-earlier-job-remaining></p><p role="alert" data-earlier-job-error hidden></p>
+    <footer class="modal-footer"><button type="button" data-earlier-job-cancel>Cancel</button><button type="submit" class="primary" data-earlier-job-review>Review changes</button></footer></form>
+  </section>`,'CHARACTER · SKILLS');
+  modal.dataset.page='earlier-job-retraining';
+  const form=modal.querySelector('[data-earlier-job-form]');
+  const read=()=>Object.fromEntries([...new FormData(form)].map(([id,n])=>[id,Number(n)]).filter(([,n])=>n!==0));
+  const refresh=()=>{
+    const used=Object.values(read()).reduce((a,b)=>a+b,0);
+    modal.querySelector('[data-earlier-job-remaining]').textContent=`${used} of ${quote.budget} ranks assigned`;
+    modal.querySelector('[data-earlier-job-review]').disabled=used!==quote.budget;
+    modal.querySelector('[data-earlier-job-error]').hidden=true;
+  };
+  refresh();form.oninput=refresh;
+  modal.querySelector('[data-earlier-job-stage]').onchange=e=>openEarlierJobRetraining(c,e.target.value);
+  modal.querySelector('[data-earlier-job-cancel]').onclick=()=>closeModal();
+  form.onsubmit=e=>{
+    e.preventDefault();
+    const next=read(),plan=planEarlierJobRetraining(c,quote.stage,next);
+    if(!plan){
+      const message=modal.querySelector('[data-earlier-job-error]');
+      message.textContent='No valid change to review. Keep all ranks assigned and preserve prerequisite skills.';
+      message.hidden=false;
+      return;
+    }
+    showModal('Review earlier-job skill changes',`<section class="auto-gear-review" aria-label="Earlier job skill changes">
+      <p>${esc(c.name)} will redistribute ${plan.budget} ${esc(JOBS[plan.stage].name)} ranks. Shortcuts for removed skills will be cleared, and automatic training will turn off.</p>
+      <ul>${plan.changes.map(({id,from,to})=>`<li>${esc(SKILLS[id].name)}: Lv. ${from} → ${to}</li>`).join('')}</ul>
+      ${modalError}<footer class="modal-footer"><button type="button" data-earlier-job-back>Back</button>
+      <button type="button" class="primary" data-earlier-job-confirm>Apply skill changes</button></footer></section>`,'CHARACTER · SKILLS');
+    modal.dataset.page='earlier-job-retraining';
+    modal.querySelector('[data-earlier-job-back]').onclick=()=>openEarlierJobRetraining(c,quote.stage,next);
+    modal.querySelector('[data-earlier-job-confirm]').onclick=()=>{
+      if(issue({type:'earlier-job-retrain',ids:[c.id],stage:plan.stage,ranks:next,expected:plan.key},{quiet:true,close:true})){
+        selectedComboSlot=null;selectedBuffSlot=null;renderWorkspace();toast('Earlier-job skills retrained.');
+      }
+    };
+  };
+}
 function workspaceSkills(c) {
   const st = stats(c), canEdit = canEditFieldLoadout(c);
   const active = SKILLS[activeSkillId(c)];
@@ -2777,6 +2826,7 @@ function workspaceSkills(c) {
       <button type="button" data-workspace-detail="manual-hotbar">Edit shortcuts</button>
       <button type="button" data-workspace-detail="skills">Full skill sheet</button>
       ${Object.keys(c.skills??{}).some(id=>SKILLS[id]?.job===c.job)?`<button type="button" data-review-skill-reset ${currentJobSkillResetQuote(c)?'':'disabled title="Return to camp. Earlier job ranks must be preserved."'}>Reset current-job skills</button>`:''}
+      ${earlierJobRetrainingStages(c).length?'<button type="button" data-review-earlier-job-retrain>Retrain earlier-job skills</button>':''}
     </div>
     ${autoSkillControls(c)}
     ${comboPlanner(c, { targetSlot: selectedComboSlot, targetBuffSlot: selectedBuffSlot })}
@@ -4977,6 +5027,11 @@ document.addEventListener('click', event => {
   if(event.target.closest('[data-review-skill-reset]')){
     const c=selectedCharacters()[0];
     if(c)openCurrentJobSkillReset(c);
+    return;
+  }
+  if(event.target.closest('[data-review-earlier-job-retrain]')){
+    const c=selectedCharacters()[0];
+    if(c)openEarlierJobRetraining(c);
     return;
   }
   if(event.target.closest('[data-review-stat-reset]')){
