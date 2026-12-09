@@ -2561,9 +2561,7 @@ function gearWorkbenchComparison(c, before, selected) {
   if(!selected)return '';
   const {item,instance,target}=selected;
   const currently=c.gear?.[target], oldItem=gearItemFor(currently);
-  const gear={...c.gear,[target]:instance};
-  if(target==='shield'||(target==='weapon'&&!isDaggerGear(item)))delete gear.offhand;
-  const preview={...c,gear};
+  const preview=gearPreviewForSlot(c,instance,target);
   const after=stats(preview);
   const sets=gearSetLines(item);
   const beforeSets=activeGearSets(c), afterSets=activeGearSets(preview);
@@ -4154,6 +4152,11 @@ function bagInspectedItem(c, uid) {
   return (state.inventory.gearItems||[]).find(item=>item.uid===uid) || owners.flatMap(owner=>Object.values(owner?.gear||{})).find(item=>item?.uid===uid);
 }
 const canPairDagger = (c,item) => hasDaggerOffhandSlot(c?.job)&&isDaggerGear(item)&&isDaggerGear(gearItemFor(c.gear?.weapon))&&!c.gear?.shield;
+function gearPreviewForSlot(c,instance,slot) {
+  const gear={...c.gear,[slot]:instance};
+  if(slot==='shield'||(slot==='weapon'&&!isDaggerGear(gearItemFor(instance))))delete gear[OFFHAND_DAGGER_SLOT];
+  return {...c,gear};
+}
 function bagEquipEligibility(c, instance) {
   if (!c) return 'Choose an adventurer.';
   if (c.status==='down') return 'Needs to recover.';
@@ -4178,10 +4181,17 @@ function bagItemPreview(c, uid) {
     return `<option value="${esc(unit.id)}" ${recipient===unit?'selected':''}>${esc(unit.name)} · ${esc(JOBS[unit.job].name)} Lv.${unit.level}${reason?` · ${esc(reason)}`:''}</option>`;
   }).join('');
   const slot=recipient ? preferredSlotForCharacter(recipient,item) : '';
-  const replaced=recipient?.gear?.[slot];
-  const status=blocked||`${GEAR_SLOTS[slot]} · ${replaced?`Replaces ${gearInstanceTitle(replaced)}; current gear returns to the bag.`:'Empty slot.'}`;
-  const delta=blocked?'':`<div class="gear-delta">${gearStatDeltaMarkup(stats(recipient),stats({...recipient,gear:{...recipient.gear,[slot]:instance}}))}</div>`;
-  return details+`<div class="bag-equip-detail"><label for="bag-recipient">Equip on</label><select id="bag-recipient" data-bag-recipient aria-describedby="bag-equip-status"><option value="">Choose an adventurer</option>${choices}</select><button type="button" data-bag-equip-uid="${esc(instance.uid)}" ${blocked?'disabled':''}>Equip</button>${!blocked&&canPairDagger(recipient,item)?`<button type="button" data-bag-equip-uid="${esc(instance.uid)}" data-bag-equip-slot="${OFFHAND_DAGGER_SLOT}">Equip off hand</button>`:''}<p id="bag-equip-status" class="tiny muted" role="status">${esc(status)}</p>${delta}</div>`;
+  const dual=!blocked&&canPairDagger(recipient,item);
+  const before=blocked?null:stats(recipient);
+  const preview=target=>{
+    const projected=gearPreviewForSlot(recipient,instance,target);
+    const replaced=recipient.gear?.[target];
+    const returned=recipient.gear?.[OFFHAND_DAGGER_SLOT]&&!projected.gear[OFFHAND_DAGGER_SLOT];
+    const status=`${dual&&target==='weapon'?'Main hand':gearSlotLabel(target)} · ${replaced?`Replaces ${gearInstanceTitle(replaced)}; current gear returns to the bag.`:'Empty slot.'}${returned?' The off-hand dagger also returns to the bag.':''}`;
+    const id=target===slot?' id="bag-equip-status"':'';
+    return `<div class="bag-gear-preview" data-bag-gear-preview="${esc(target)}"><p${id} class="tiny muted" role="status">${esc(status)}</p><div class="gear-delta">${gearStatDeltaMarkup(before,stats(projected))}</div></div>`;
+  };
+  return details+`<div class="bag-equip-detail"><label for="bag-recipient">Equip on</label><select id="bag-recipient" data-bag-recipient aria-describedby="bag-equip-status"><option value="">Choose an adventurer</option>${choices}</select>${dual?'<div class="bag-equip-actions">':''}<button type="button" data-bag-equip-uid="${esc(instance.uid)}" ${blocked?'disabled':''}>${dual?'Equip main hand':'Equip'}</button>${dual?`<button type="button" data-bag-equip-uid="${esc(instance.uid)}" data-bag-equip-slot="${OFFHAND_DAGGER_SLOT}">Equip off hand</button></div>`:''}${blocked?`<p id="bag-equip-status" class="tiny muted" role="status">${esc(blocked)}</p>`:preview(slot)+(dual?preview(OFFHAND_DAGGER_SLOT):'')}</div>`;
 }
 let forgePickerPage=0,forgeQuery='',bagOrder='slot';
 function gearRowCopy(instance){
