@@ -3173,7 +3173,7 @@ function skillVictims(s, c, def, centre, reach, direct = null, rank = 1) {
   const aimedSplash=TARGET_SPLASHES.has(def.id);
   const origin = (newRules?.origin||def.areaOrigin)==='target' || direct?.ground || TARGET_AOE_SUPPORT.has(def.id) || aimedSplash ? centre : (newRules?.origin||def.areaOrigin)==='self' || def.range === 0 || def.shape === 'area' && def.radius >= 3.4 ? c : centre;
   const pool = alive.filter(m => distance(m, origin) <= radius + (origin === c||aimedSplash ? 0 : 0.4) &&
-    ((!direct&&!newRules&&!aimedSplash&&!SELF_SWEEPS.has(def.id))||clearFloorLine(c.mapId,origin,m)));
+    ((!def.areaSight&&!direct&&!newRules&&!aimedSplash&&!SELF_SWEEPS.has(def.id))||clearFloorLine(c.mapId,origin,m)));
   // Damage the intended target first, then everything close to it.
   pool.sort((a, b) => Number(b === centre) - Number(a === centre) || distance(a, centre) - distance(b, centre));
   return pool.slice(0, def.job === 'novice' ? 1 : AREA_TARGETS);
@@ -3961,7 +3961,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   }
   if (!self && !direct?.ground && (!target || target.mapId !== c.mapId || target.hp <= 0 || !sameFloorRoom(c.mapId,c,target))) return false;
   if(wargSkill(def.id)&&!clearFloorLine(c.mapId,c,target))return false;
-  if(rule && !self && !clearFloorLine(c.mapId,c,centre))return false;
+  if((def.areaSight||rule&&!self) && !clearFloorLine(c.mapId,c,centre))return false;
   if (!SELF_SWEEPS.has(def.id)&&distance(c, centre) > skillReach(st,def,c) + (direct?1e-6:0)) return false;
   if(TARGET_AOE_SUPPORT.has(def.id)&&!clearFloorLine(c.mapId,c,centre))return false;
   if(rule?.dash && distance(c,centre)>2.1){

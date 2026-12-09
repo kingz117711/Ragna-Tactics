@@ -25,6 +25,7 @@ export function defineSkill(id, row) {
     sharedJobs: row.sharedJobs ?? [],
     weapons: row.weapons ?? [],
     areaOrigin: row.areaOrigin ?? null,
+    ...(row.areaSight ? {areaSight:true} : {}),
     reach: row.reach ?? null,
     magic: Boolean(row.magic),
     armorPierce: row.armorPierce ?? 0,
