@@ -3,6 +3,33 @@
   "mappingRevision": "2f9a9d6cf5b04a8ac7a44077080772046e15bcb7",
   "assets": [
     {
+      "file": "WL_FROSTMISTY.wav",
+      "bytes": 31300,
+      "sha256": "45a2c79699fd9afb088fe7adb86043908541e4ffa26f3718b5f8d783a97d3407",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2Fwl_frostmisty",
+      "clientWav": "effect/wl_frostmisty.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "mapping": "RagAssets /effect/skill-map client skill 2203; effect 726"
+    },
+    {
+      "file": "RL_C_MARKER.wav",
+      "bytes": 67200,
+      "sha256": "2ac10bda348c4f24f3e60201cefbfae728c9274cb943ee380748a4692668de45",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2FRL_C_MARKER",
+      "clientWav": "effect/RL_C_MARKER.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "mapping": "Ragnarok-Client-Scripts@5d2f057b34dc991349d879af58f5ecc283957900"
+    },
+    {
+      "file": "RL_D_TAIL.wav",
+      "bytes": 58884,
+      "sha256": "2c643e95b3f5eba8316a0ac5afb1544f293279c22a24375762adfc9f2d092228",
+      "url": "https://assets.latam-tools.com.br/effect/sound?file=effect%2FRL_D_TAIL",
+      "clientWav": "effect/RL_D_TAIL.wav",
+      "archive": "RagAssets GRF audio gateway",
+      "mapping": "Ragnarok-Client-Scripts@5d2f057b34dc991349d879af58f5ecc283957900"
+    },
+    {
       "file": "ninjaKunai.wav",
       "bytes": 22516,
       "sha256": "848198a5f0f47edb6ea5213cdfca4fc195ec9d7d6fd65dc3b5ceac34dad47dae",

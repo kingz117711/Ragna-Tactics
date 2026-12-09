@@ -1,4 +1,8 @@
 {
+  "rl_dragon_tail": {"skill":"RL_D_TAIL","samples":[{"file":"RL_D_TAIL.wav","delay":0,"gain":0.8}]},
+  "rl_crimson_marker": {"skill":"RL_C_MARKER","samples":[{"file":"RL_C_MARKER.wav","delay":0,"gain":0.8}]},
+  "ko_kunai_splash": {"skill":"KO_HAPPOKUNAI","samples":[{"file":"swirlingPetal.wav","delay":0,"gain":0.82}]},
+  "wl_frost_misty": {"skill":"WL_FROSTMISTY","samples":[{"file":"WL_FROSTMISTY.wav","delay":0,"gain":0.8}]},
   "ab_renovatio": {"skill":"AB_RENOVATIO","samples":[{"file":"sixteenthNight.wav","delay":0,"gain":0.8}]},
   "adrenaline_rush": {
     "skill": "BS_ADRENALINE",

@@ -2362,7 +2362,8 @@ const INDEPENDENT_CAST_SOUNDS=new Set([
   // supplied by other adapters which don't emit the dedicated sound key.
   'sonic_blow','grimtooth','soul_destroyer','meteor_assault_cross','judex',
   'focused_arrow_strike','psychic_wave',
-  'ninja_kunai','ko_kunai_explosion','ko_swirling_petal','ninja_sixteenth_night','ab_renovatio',
+  'rl_crimson_marker','rl_dragon_tail',
+  'ninja_kunai','ko_kunai_explosion','ko_kunai_splash','ko_swirling_petal','ninja_sixteenth_night','ab_renovatio',
 ]);
 // Presentation metadata only: the existing cast event keeps its ID and
 // impact position for effects, consumers and deterministic replay.

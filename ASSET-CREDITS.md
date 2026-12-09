@@ -266,7 +266,9 @@ identifies the Throw Kunai, Kunai Explosion, Swirling Petal and Sixteenth Night
 audio files. The existing RagAssets client archive gateway URLs and the WAV
 byte hashes are recorded in the combat-audio manifest. Throw Kunai and Kunai
 Explosion reuse one archived throw sound rather than duplicating it. The
-explosion samples follow the existing game animation's release and impact
+Kunai Splash (KO_HAPPOKUNAI) and Swirling Petal both use the same archived
+spinning cue, as listed separately by the client table. The explosion
+samples follow the existing game animation's release and impact
 frames. The underlying recordings remain the respective rights holders'
 property; this provenance does not assert redistribution rights.
 
@@ -274,3 +276,8 @@ The Renovatio candidate uses the same client recording as Sixteenth Night
 (`effect/ab_renovatio.wav`); it adds no second copy. The RagAssets skill-map
 indexes that file for client skill 2050. The cue plays on release only, not on
 individual heal pulses.
+
+Crimson Marker and Dragon Tail use the respective pinned client target cues
+(RL_C_MARKER and RL_D_TAIL). The manifest records the untouched WAV hashes.
+The original Frost Misty recording is separately indexed by client skill 2203
+(effect 726) in the RagAssets archive skill map.

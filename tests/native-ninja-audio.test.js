@@ -4,7 +4,7 @@ import {test} from 'node:test';
 import {SKILLS,STEP} from '../src/data.js';
 import {createGame,command,manualSkillAim,stats,tick} from '../src/sim.js';
 import {combatAudioCue,hasOriginalCombatAudio,RoCombatAudio} from '../src/ro-combat-audio.js';
-const ids=['ninja_kunai','ko_kunai_explosion','ko_swirling_petal','ninja_sixteenth_night'];
+const ids=['ninja_kunai','ko_kunai_explosion','ko_kunai_splash','ko_swirling_petal','ninja_sixteenth_night'];
 for(const id of ids)for(const job of id==='ninja_kunai'?['ninja']:['kagerou','oboro'])test(job+' '+id,async()=>{
  const s=createGame(42),[c]=s.characters,m=s.maps.meadow.monsters.find(m=>m.kind==='poring'&&!m.isElite&&!m.areaMob);
  Object.assign(c,{job,level:130,jobLevel:70,skills:{[id]:5},activeSkills:[],activeSkill:null});
@@ -46,4 +46,22 @@ test('new WAVs match the exact client archive records and canonical impact timin
   a.equal(createHash('sha256').update(data).digest('hex'),src.sha256);
  }
  a.deepEqual(catalog.ko_kunai_explosion.samples.map(s=>s.delay),[.1,.53]);
+});
+
+test('Rebellion target sounds are pinned client WAVs with no substitute',async()=>{
+ const {createHash}=await import('node:crypto');
+ const {default:catalog}=await import('../src/ro-combat-audio-catalog.json',{with:{type:'json'}});
+ const dir=new URL('../public/assets/ro-combat-audio/',import.meta.url);
+ const {assets}=JSON.parse(readFileSync(new URL('manifest.json',dir),'utf8'));
+ for(const [id,ro] of [['rl_crimson_marker','RL_C_MARKER'],['rl_dragon_tail','RL_D_TAIL']]){
+  a.equal(catalog[id].skill,ro);
+  a.equal(hasOriginalCombatAudio(id),true);
+  const file=catalog[id].samples[0].file;
+  a.equal(file,ro+'.wav');
+  const src=assets.find(row=>row.file===file),data=readFileSync(new URL(file,dir));
+  a.equal(src.clientWav,'effect/'+file);
+  a.equal(data.toString('ascii',8,12),'WAVE');
+  a.equal(data.length,src.bytes);
+  a.equal(createHash('sha256').update(data).digest('hex'),src.sha256);
+ }
 });
