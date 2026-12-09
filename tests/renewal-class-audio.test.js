@@ -222,3 +222,50 @@ test('next client sounds play once on actual completed casts, without replaying 
     assert.equal(cues[0].attackAudioActorId,selfSupport.has(id)?undefined:'c1',id);
   }
 });
+
+test('seven native cast cues use their own verified WAVs without replaying art or hits',async()=>{
+  const {createCombatReplay}=await import('../src/skill-review-combat.js');
+  const routes={
+    sonic_blow:['ef_stonecurse.wav','assasin_sonicblow.wav'],
+    grimtooth:['ef_frostdiver.wav'],soul_destroyer:['soul-destroyer-ef361.wav'],
+    meteor_assault_cross:['meteor-assault-409.wav'],judex:['ab_judex.wav'],
+    focused_arrow_strike:['focused-arrow-strike-ef388.wav'],psychic_wave:['psychic-wave-922.wav'],
+  };
+  const heard=[];
+  class Context {
+    state='running';currentTime=0;
+    createGain(){return {gain:{value:1},connect(){},disconnect(){}};}
+    decodeAudioData(sample){return sample;}
+    createBufferSource(){
+      return {connect(){},disconnect(){},start(at){heard.push([this.buffer,at]);}};
+    }
+  }
+  for(const [id,files] of Object.entries(routes)){
+    const replay=createCombatReplay(id);
+    assert.ok(replay.damage>0,id);
+    assert.equal(hasOriginalCombatAudio(id),true,id);
+    const cues=replay.events.filter(e=>combatAudioCue(e,replay.mapId)===id);
+    assert.equal(cues.length,1,id);
+    const [cast]=cues;
+    assert.equal(cast.kind,'skill',id);
+    assert.equal(cast.castName.label,SKILLS[id].name,id);
+    assert.equal(cast.attackAudioActorId,'c1',id);
+    assert.equal(combatAudioCue(cast,'town'),null,id);
+    const player=new RoCombatAudio({AudioContextType:Context,fetchAsset:async path=>({
+      ok:true,arrayBuffer:async()=>{
+        const raw=readFileSync(new URL('../public'+path,import.meta.url));
+        assert.equal(raw.toString('ascii',0,4),'RIFF',path);
+        assert.equal(raw.toString('ascii',8,12),'WAVE',path);
+        return path.split('/').at(-1);
+      },
+    })});
+    await player.unlock();
+    heard.length=0;
+    player.setAttackMutes(false,['c1']);
+    assert.equal(await player.play(id,{attackActorId:'c1'}),false,id);
+    player.setAttackMutes(false,[]);
+    assert.equal(await player.play(id,{attackActorId:'c1'}),true,id);
+    assert.deepEqual(heard.map(([file])=>file),files,id);
+    if(id==='sonic_blow')assert.deepEqual(heard.map(([,at])=>at),[0,.15]);
+  }
+});

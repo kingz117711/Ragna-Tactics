@@ -2339,6 +2339,10 @@ const INDEPENDENT_CAST_SOUNDS=new Set([
   'rg_overbrand','gc_hallucination_walk','sr_rising_dragon','sr_rampage_blaster',
   'duple_light','epiclesis','highness_heal','unlimit',
   'reverberation','metallic_sound','great_echo','thorn_trap',
+  // These casts already have original-client WAV routes, but their art is
+  // supplied by other adapters which don't emit the dedicated sound key.
+  'sonic_blow','grimtooth','soul_destroyer','meteor_assault_cross','judex',
+  'focused_arrow_strike','psychic_wave',
 ]);
 // Presentation metadata only: the existing cast event keeps its ID and
 // impact position for effects, consumers and deterministic replay.

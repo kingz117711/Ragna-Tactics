@@ -49,6 +49,18 @@ export function createCombatReplay(id,job,{reverseAim=false}={}){
     state.seed=0;state.effects=[];
   }
   if(id==='aimed_bolt')m.statuses.immobilize={remaining:4,potency:0,sourceId:caster.id};
+  if(id==='warg_strike'){
+    const issue=action=>command(state,{ids:[caster.id],...action});
+    const error=issue({type:'manual-hotbar-slot',slot:0,skillId:'warg_mastery'})
+      ||issue({type:'manual-skill',mapId,skillId:'warg_mastery'});
+    if(error)throw Error(error);
+    const idleMaps=new Set(Object.keys(state.maps).filter(key=>key!==mapId));
+    for(let i=0;i<100&&caster.cast?.kind==='manual-skill';i++)tick(state,STEP,{idleMaps});
+    if(!caster.wargSummoned)throw Error('Warg did not respond to the setup cast.');
+    caster.cooldown=0;
+    caster.sp=stats(caster).sp;
+    state.effects=[];
+  }
   const before=m.hp;
   const rejection=command(state,{type:'focus',ids:[caster.id],targetId:m.id})||command(state,{type:'skill',ids:[caster.id]});
   if(rejection)throw Error(rejection);
