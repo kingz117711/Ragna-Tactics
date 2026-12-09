@@ -144,7 +144,15 @@ function rankedSpecialNotes(id,stars,fallback){
 }
 export function ordinaryCardDetail(id,stars=undefined){
  const row=cardRow(id);if(!row)return null;
+ // Uzhas has two mutually exclusive refine tiers, not additive effects.
  const recognized=[],drops=new Map();
+ if(id==='uzhas'){
+  const levels=row.rules.map(rule=>stars===undefined?rule:rankedRule(rule,stars));
+  const basic=levels.find(rule=>rule.conditional?.maxRefine===8);
+  const strong=levels.find(rule=>rule.conditional?.minRefine===9);
+  if(basic&&strong)return {effect:signed(basic.args[1])+'% magic damage vs Demon below refine +9; '+signed(strong.args[1])+'% at refine +9 and above.',
+   native:row.semantic||row.summary||row.nativeText||'',slot:row.nativeSlot,unsupported:row.unmapped||[]};
+ }
  for(const {kind,args:[a,b,c]} of (row.rules||[]).map(r=>(stars===undefined?r:rankedRule(r,stars)))){
   const raw=cleanEnum(a), x=upper(raw);
   if(playerOnlyTarget(raw))continue;
