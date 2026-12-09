@@ -1,3 +1,4 @@
+import {trackStagedFieldKill} from './field-card-earnings.js';
 import {archbishopFieldKind} from './archbishop-original-fx.js';
 import {falconCastCue} from './hunter-companion.js';
 import {FORGE_SOCKET_ITEM,forgeGearAdmitted} from './forge-gear-catalog.js';
@@ -2505,6 +2506,7 @@ function awardEncounterCard(s,m,{preserveLegacyDraw=false}={}) {
   if(isReservedMvpReward(cardId))return null; // Settled by the cloud encounter, never local farming.
   if (!Object.hasOwn(CARDS,cardId)) return null;
   const card = CARDS[cardId], map = MAPS[m.mapId];
+  if(card.staged)return null;
   const isDedicatedBoss = Boolean(map?.boss && m.kind === map.monster);
   const roll = fieldCardDropRoll(s.seed,m.id);
   // Advance only the old legacy draw so non-card loot keeps its RNG stream.
@@ -2724,6 +2726,7 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
   const recipients = partyMembers(s, killer).filter(c => active(c) && c.mapId === m.mapId && distance(c, killer) < 18);
   const highest = Math.max(killer.level, ...Object.values(m.contributors || {}));
   if(!mapDef.boss&&!def.mvp)trackFieldEnchantKill(s,m,highest,mapLevels(m.mapId)?.[1]);
+  if(!mapDef.boss&&!def.mvp)trackStagedFieldKill(s,m);
   const eligible = recipients.filter(c => Math.abs(highest - c.level) <= 20);
   const share = eligible.length ? (1 + 0.2 * (eligible.length - 1)) / eligible.length : 0;
   for (const c of recipients) {
@@ -3331,10 +3334,10 @@ const activeBuffMap = new WeakMap();
 export function activeFieldBuffs(c, now) {
   if (!c?.mapId || c.hp<=0 || c.status==='down') return [];
   const tracked=new Map();
-  const add=(id,kind,remaining)=>{
+  const add=(id,kind,remaining,details={})=>{
     if(!Number.isFinite(remaining)||remaining<=1e-6)return;
     const prior=tracked.get(id);
-    if(!prior||prior.remaining<remaining)tracked.set(id,{id,kind,remaining});
+    if(!prior||prior.remaining<remaining)tracked.set(id,{id,kind,remaining,...details});
   };
   if(c.buffTimer>1e-6){
     for(const [id,until] of Object.entries(activeBuffMap.get(c)??{}))if(Object.hasOwn(SKILLS,id))add(id,'skill',until-now);
@@ -3342,13 +3345,13 @@ export function activeFieldBuffs(c, now) {
     // source skill. Report the actual bonus without guessing which skill cast it.
     if(!tracked.size && c.buffAtk>0)add('attack-boost','generic',c.buffTimer);
   }
-  for(const {id,remaining} of activeSupportEffects(c))if(Object.hasOwn(SKILLS,id))add(id,'skill',remaining);
+  for(const {id,remaining,...details} of activeSupportEffects(c))if(Object.hasOwn(SKILLS,id))add(id,'skill',remaining,details);
   for(const [effect,buff] of Object.entries(c.supplyBuffs??{})){
     const product=Object.hasOwn(SUPPLY_CATALOG,buff?.item)?SUPPLY_CATALOG[buff.item]:null;
     if(product?.effect===effect)add(buff.item,'supply',buff.remaining);
   }
   add('unlimit','skill',c.rangerUnlimit);
-  return [...tracked.values()];
+  return [...tracked.values()].sort((a,b)=>Number(b.id==='praefatio')-Number(a.id==='praefatio'));
 }
 function hasSkillBuffActive(v, skillId, now) {
   if(laterPerformerSongs.has(skillId)||['duple_light','praefatio','swing_dance','angelus','assumptio','marionette_control','magic_strings','full_chemical_protection'].includes(skillId))return !!supportTimed(v,skillId);

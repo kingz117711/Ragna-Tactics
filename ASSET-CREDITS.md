@@ -315,3 +315,12 @@ These are unchanged original texture archive PNGs with recreated client motion
 in the field renderer, not native STR animation files or video overlays.
 The respective rights holders retain ownership of the underlying artwork; these
 source references do not assert redistribution rights.
+
+### Staged Red Ferus and Uzhas cards
+
+The two card images are from the Ragnarok client collection images for item
+IDs 4380 and 27159. Card definitions follow the
+[rAthena card database](https://github.com/rathena/rathena/blob/master/db/re/item_db_etc.yml);
+art and original effects remain the respective rights holders' property.
+These cards are not available for ordinary rewards unless the separately
+configured, account-scoped pilot is enabled.

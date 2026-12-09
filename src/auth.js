@@ -230,13 +230,14 @@ export function cloudLogin(apiBase, username, password, fetchImpl) {
   return apiJson(apiBase, '/auth/login', { method: 'POST', body: { username, password }, fetchImpl });
 }
 
-export function cloudMe(apiBase, token, fetchImpl, {cardSaveProtocol,potionCarryProtocol,skillRankSaveProtocol,travelPackProtocol,gearEnchantProtocol}={}) {
+export function cloudMe(apiBase, token, fetchImpl, {cardSaveProtocol,potionCarryProtocol,skillRankSaveProtocol,travelPackProtocol,gearEnchantProtocol,fieldCardSaveProtocol}={}) {
   const query=new URLSearchParams();
   if(travelPackProtocol===1)query.set('travelPackProtocol','1');
   if([1,2].includes(cardSaveProtocol))query.set('cardSaveProtocol','1');
   if(potionCarryProtocol===1)query.set('potionCarryProtocol','1');
   if(potionCarryProtocol===1&&skillRankSaveProtocol===1)query.set('skillRankSaveProtocol','1');
   if(gearEnchantProtocol===1)query.set('gearEnchantProtocol','1');
+  if(gearEnchantProtocol===1&&fieldCardSaveProtocol===1)query.set('fieldCardSaveProtocol','1');
   return apiJson(apiBase, '/auth/me'+(query.size?'?'+query:''), { token, fetchImpl });
 }
 
@@ -304,14 +305,15 @@ export function cloudWhisperPost(apiBase, token, username, text, fetchImpl = nul
   return apiJson(apiBase, '/social/whispers', {method:'POST', token, body:{username,text}, fetchImpl});
 }
 
-const cloudSavePath=(slot,protocol,rank,enchant)=> ([1,2].includes(protocol)?'/save-protocol/v'+(enchant?4:protocol===2&&rank?3:protocol)+'/slots/':'/saves/')+slot;
+const cloudSavePath=(slot,protocol,rank,enchant,field)=> ([1,2].includes(protocol)?'/save-protocol/v'+(field?5:enchant?4:protocol===2&&rank?3:protocol)+'/slots/':'/saves/')+slot;
 const skillRankWire=(card,carry,rank)=>card===2&&carry===1&&rank===1;
 const enchantWire=(rank,pack,enchant)=>rank&&pack===1&&enchant===1;
 export function cloudGearEnchant(apiBase,token,slot,body,fetchImpl){
-  const {action,uid,itemId,expectedSequence,expectedCheckpoint,accept}=body;
-  return apiJson(apiBase,cloudSavePath(slot,2,true,true),{method:'POST',token,fetchImpl,
+  const {action,uid,itemId,expectedSequence,expectedCheckpoint,accept,fieldCardSaveProtocol}=body;
+  const field=fieldCardSaveProtocol===1;
+  return apiJson(apiBase,cloudSavePath(slot,2,true,true,field),{method:'POST',token,fetchImpl,
     body:{action,uid,itemId,expectedSequence,expectedCheckpoint,...(action==='settle'?{accept}:{}),
-      cardSaveProtocol:2,potionCarryProtocol:1,skillRankSaveProtocol:1,travelPackProtocol:1,gearEnchantProtocol:1}});
+      cardSaveProtocol:2,potionCarryProtocol:1,skillRankSaveProtocol:1,travelPackProtocol:1,gearEnchantProtocol:1,...(field?{fieldCardSaveProtocol}: {})}});
 }
 export function cloudSoloMvpAction(apiBase, token, kind, action, body, fetchImpl = null) {
   if(!/^[a-zA-Z]{1,32}$/.test(kind)||!['start','step','order','settle'].includes(action)) {
@@ -320,7 +322,7 @@ export function cloudSoloMvpAction(apiBase, token, kind, action, body, fetchImpl
   return apiJson(apiBase, '/solo-mvp/v1/'+kind+'/'+action, {method:'POST',token,body,fetchImpl});
 }
 
-export function cloudGetSave(apiBase, token, slot, fetchImpl, {checkpoint=false,cardSaveProtocol,potionCarryProtocol,skillRankSaveProtocol,travelPackProtocol,gearEnchantProtocol}={}) {
+export function cloudGetSave(apiBase, token, slot, fetchImpl, {checkpoint=false,cardSaveProtocol,potionCarryProtocol,skillRankSaveProtocol,travelPackProtocol,gearEnchantProtocol,fieldCardSaveProtocol}={}) {
   const query=new URLSearchParams();
   if(checkpoint)query.set('checkpoint','1');
   if(travelPackProtocol===1)query.set('travelPackProtocol','1');
@@ -330,13 +332,16 @@ export function cloudGetSave(apiBase, token, slot, fetchImpl, {checkpoint=false,
   if(rank)query.set('skillRankSaveProtocol','1');
   const enchant=enchantWire(rank,travelPackProtocol,gearEnchantProtocol);
   if(enchant)query.set('gearEnchantProtocol','1');
-  return apiJson(apiBase, cloudSavePath(slot,cardSaveProtocol,rank,enchant)+(query.size?'?'+query:''), { token, fetchImpl });
+  const field=enchant&&fieldCardSaveProtocol===1;
+  if(field)query.set('fieldCardSaveProtocol','1');
+  return apiJson(apiBase, cloudSavePath(slot,cardSaveProtocol,rank,enchant,field)+(query.size?'?'+query:''), { token, fetchImpl });
 }
 
-export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {codec,expectedCheckpoint,cardSaveProtocol,potionCarryProtocol,skillRankSaveProtocol,travelPackProtocol,gearEnchantProtocol} = {}) {
+export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {codec,expectedCheckpoint,cardSaveProtocol,potionCarryProtocol,skillRankSaveProtocol,travelPackProtocol,gearEnchantProtocol,fieldCardSaveProtocol,fieldClaimNonce,fieldClaimIssuedAt} = {}) {
   const rank=skillRankWire(cardSaveProtocol,potionCarryProtocol,skillRankSaveProtocol);
   const enchant=enchantWire(rank,travelPackProtocol,gearEnchantProtocol);
-  const put=body=>apiJson(apiBase,cloudSavePath(slot,cardSaveProtocol,rank,enchant),{method:'PUT',token,body:{...body,...(expectedCheckpoint===undefined?{}:{expectedCheckpoint}),...([1,2].includes(cardSaveProtocol)?{cardSaveProtocol}:{}),...(cardSaveProtocol===2&&potionCarryProtocol===1?{potionCarryProtocol}:{}),...(rank?{skillRankSaveProtocol}:{}),...(travelPackProtocol===1?{travelPackProtocol}:{}),...(enchant?{gearEnchantProtocol}: {})},fetchImpl});
+  const field=enchant&&fieldCardSaveProtocol===1;
+  const put=body=>apiJson(apiBase,cloudSavePath(slot,cardSaveProtocol,rank,enchant,field),{method:'PUT',token,body:{...body,...(expectedCheckpoint===undefined?{}:{expectedCheckpoint}),...([1,2].includes(cardSaveProtocol)?{cardSaveProtocol}:{}),...(cardSaveProtocol===2&&potionCarryProtocol===1?{potionCarryProtocol}:{}),...(rank?{skillRankSaveProtocol}:{}),...(travelPackProtocol===1?{travelPackProtocol}:{}),...(enchant?{gearEnchantProtocol}: {}),...(field?{fieldCardSaveProtocol,...(fieldClaimNonce?{fieldClaimNonce,fieldClaimIssuedAt}:{})}: {})},fetchImpl});
   if(codec===GZIP_SAVE_CODEC){
     const encoded=await encodeCloudEnvelope(envelope);
     if(encoded){

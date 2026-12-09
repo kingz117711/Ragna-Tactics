@@ -12,7 +12,9 @@ export const supportTimed = (c,key) => {
 export function activeSupportEffects(c){
   return Object.keys(support.get(c)??{}).flatMap(id=>{
     const buff=supportTimed(c,id);
-    return buff?[{id,remaining:buff.remaining}]:[];
+    if(!buff)return [];
+    if(id==='praefatio')return buff.hits>0&&buff.hp>0?[{id,remaining:buff.remaining,shieldHits:buff.hits}]:[];
+    return [{id,remaining:buff.remaining}];
   });
 }
 export function setSupportTimed(c,key,fields){

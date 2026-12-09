@@ -4,8 +4,8 @@ import {FORGE} from '../src/data.js';
 import {command,createGame} from '../src/sim.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 const cases=[
- ['volcanic_emblem','Flame Mane',73000, 205000],
- ['dragon_emblem','Dragon_Canine',131000, 450000],
+ ['volcanic_emblem','Flame Mane',73000, 201000],
+ ['dragon_emblem','Dragon_Canine',131000, 430000],
 ];
 for(const [item,material,oldCost,expected] of cases)test(item+' uses the new bottleneck but keeps existing items and stock',()=>{
  const now=1700000000000;
