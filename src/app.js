@@ -1,3 +1,4 @@
+import {gearStatDeltaMarkup} from './gear-stat-deltas.js';
 import {earlierJobRetrainingStages,orderedSkillRebuildQuote,orderedSkillRebuildStep,planEarlierJobRetraining} from './earlier-job-retraining.js';
 import {workstation,enchantWorkbench,insigniaLibrary,insigniaDetail} from './workshop-view.js';
 import {GUILD_CRESTS,DEFAULT_GUILD_CREST_SVG} from './guild-crests.js';
@@ -2545,18 +2546,6 @@ function setWorkspace(open) {
     panel.hidden = true;
   }
 }
-function workshopStats(before, after) {
-  const parts = [['atk','ATK'],['matk','MATK'],['skillBonus','Skill Power'],['def','DEF'],['mdef','MDEF'],['aspd','ASPD'],['hitScore','HIT'],['fleeScore','FLEE'],['hp','HP'],['sp','SP'],['range','Range'],['footwearWalkPct','Footwear walk speed']].map(([id,label])=>{
-    const delta = Math.round(((after[id] || 0) - (before[id] || 0))*100)/100;
-    return delta ? `<span class="${delta > 0 ? 'gain' : 'loss'}">${label} ${delta > 0 ? '+' : ''}${delta}${id==='footwearWalkPct'?'%':''}</span>` : '';
-  }).filter(Boolean);
-  if (before.castTime !== undefined && after.castTime !== undefined) {
-    const castDelta = Math.round((after.castTime - before.castTime) * 100) / 100;
-    if (castDelta) parts.push(`<span class="${castDelta < 0 ? 'gain' : 'loss'}">Cast ${castDelta > 0 ? '+' : ''}${castDelta}s</span>`);
-    else if (!before.instantCast && after.instantCast) parts.push('<span class="gain">⚡ Instant Cast!</span>');
-  }
-  return parts.join('') || '<span>No change in primary combat stats</span>';
-}
 function gearWorkbenchIcon(item) {
   const src=gearIconPath(item);
   return src?`<img class="gear-icon" src="${esc(src)}" width="26" height="26" alt="" loading="lazy">`:'<span class="gear-workbench-placeholder" aria-hidden="true"></span>';
@@ -2599,7 +2588,7 @@ function gearWorkbenchComparison(c, before, selected) {
     <div class="gear-compare-head"><span class="eyebrow">Compare · ${esc(gearSlotLabel(target))}</span>
     <button class="primary" type="button" data-workspace-equip="${esc(instance.uid)}" data-equip-slot="${esc(target)}" ${!canEditFieldLoadout(c)?'disabled':''}>${!canEditFieldLoadout(c)?'Revive to equip':'Equip selected'}</button></div>
     <div class="gear-compare-pair"><div><small>Equipped</small><strong>${esc(cleanGearName(oldItem,currently))}</strong></div><div><small>Selected</small><strong>${esc(cleanGearName(item,instance))}</strong></div></div>
-    <div class="gear-delta">${workshopStats(before,after)}</div>
+    <div class="gear-delta">${gearStatDeltaMarkup(before,after)}</div>
     ${setChange?`<p class="gear-workbench-muted">Set bonuses · ${esc(setChange)}</p>`:''}
     <details class="gear-compare-sets"><summary>Compare item details</summary><div class="gear-compare-pair gear-compare-breakdown">${detail('Equipped',oldItem,currently)}${detail('Selected',item,instance)}</div></details>
     ${sets?`<details class="gear-compare-sets"><summary>Selected item set details</summary>${sets}</details>`:''}
@@ -2644,15 +2633,6 @@ function gearWorkbenchMarkup(c,before,view) {
   </section>`;
 }
 
-function autoGearDeltas(before,after) {
-  const main=workshopStats(before,after);
-  const modifiers = [['crit','Crit chance'],['criticalHitMultiplier','Crit damage'],['skillCritChance','Skill crit chance'],['magicDamageMultiplier','Magic damage'],['healingMultiplier','Healing']]
-    .map(([id,label])=>{
-      const delta=Math.round(((after[id]||0)-(before[id]||0))*1000)/10;
-      return delta?`<span class="${delta>0?'gain':'loss'}">${label} ${delta>0?'+':''}${delta}%</span>`:'';
-    }).join('');
-  return modifiers && main.includes('No change')?modifiers:main+modifiers;
-}
 function openAutoGearReview(c) {
   const plan=autoGearPlan(state,c);
   if(plan.error){toast(plan.error);return;}
@@ -2661,10 +2641,10 @@ function openAutoGearReview(c) {
   const changes=plan.changes.map(x=>`<article class="auto-gear-row">
     <div class="auto-gear-row-title"><strong>${esc(gearSlots[x.slot])}</strong><small>${esc(x.reason)}</small></div>
     <div class="auto-gear-pair"><div><small>Currently worn</small><strong>${esc(gearName(x.before))}</strong>${x.before?.affixes?.length?`<small>${esc(gearAffixText(x.before))}</small>`:''}</div><div><small>Recommended</small><strong>${esc(gearName(x.after))}</strong>${x.after.affixes?.length?`<small>${esc(gearAffixText(x.after))}</small>`:''}${x.after.cards?.length?`<small>${x.after.cards.length} slotted card(s) kept intact</small>`:''}</div></div>
-    <div class="gear-delta">${autoGearDeltas(x.statsBefore,x.statsAfter)}</div></article>`).join('');
+    <div class="gear-delta">${gearStatDeltaMarkup(x.statsBefore,x.statsAfter)}</div></article>`).join('');
   showModal('Review Auto Gear',`<section class="auto-gear-review">
     <div class="auto-gear-summary"><strong>${esc(c.name)} · ${esc(plan.build?.name||JOBS[c.job].name)}</strong><p>${esc(plan.role)} recommendation. It weighs build fit, stats, refinement, sets, and cards. No gear changes until you confirm.</p>
-      ${plan.changes.length?`<div class="gear-delta" aria-label="Total projected changes">${autoGearDeltas(plan.before,plan.after)}</div>`:''}</div>
+      ${plan.changes.length?`<div class="gear-delta" aria-label="Total projected changes">${gearStatDeltaMarkup(plan.before,plan.after)}</div>`:''}</div>
     ${changes || '<p>No suitable upgrades found in your bag for this build.</p>'}
     ${plan.locked.length?`<small class="muted">Kept as-is: ${plan.locked.map(x=>esc(gearSlots[x.slot]+' ('+x.reason+')')).join(' · ')}</small>`:''}
     <small class="muted">Replaced gear returns to your bag. No cards are removed and nothing is sold.</small>
@@ -2993,7 +2973,7 @@ function workspaceStats(c) {
         </div>
       </div>`;
     }).join('')}
-    <div class="gear-delta">${workshopStats(before, after)}</div>
+    <div class="gear-delta">${gearStatDeltaMarkup(before, after)}</div>
     <div class="workspace-stat-actions">
       <button data-workspace-apply-stats class="primary" ${canTrain && Object.keys(statDraft).length ? '' : 'disabled'}>Apply stat points</button>
       <button data-workspace-auto-allocate ${canTrain && remaining > 0 ? '' : 'disabled'} title="Review planned status points following ${esc(selectedBuild(c.job, c.buildId)?.name || 'the selected')} build">Auto-allocate · ${esc(selectedBuild(c.job, c.buildId)?.name || 'Build')}</button>
@@ -3579,7 +3559,7 @@ function gearLoadout(c) {
     const bag=(state.inventory.gearItems||[]).filter(instance=>gearFitsSlot(GEAR_ITEMS[instance.itemId],slot)&&canEquipGear(c.job,instance.itemId,c.level));
     const rows=bag.map(instance=>{
       const base=GEAR_ITEMS[instance.itemId],worn=equipped?.uid===instance.uid;
-      const deltaMarkup = worn ? '' : `<div class="gear-delta">${workshopStats(before, stats({ ...c, gear: { ...c.gear, [slot]: instance } }))}</div>`;
+      const deltaMarkup = worn ? '' : `<div class="gear-delta">${gearStatDeltaMarkup(before, stats({ ...c, gear: { ...c.gear, [slot]: instance } }))}</div>`;
       return `<div class="gear-choice">${gearIconPath(base)?`<img class="gear-icon" src="${esc(gearIconPath(base))}" alt="" width="24" height="24" loading="lazy">`:''}<div><strong>${esc(gearInstanceTitle(instance))}</strong><small>${esc(gearBaseDetails(base))}${gearAffixText(instance)?` · ${esc(gearAffixText(instance))}`:''}</small>${deltaMarkup}${refineAction(instance,c.mapId||worn)}</div><button data-gear-equip="${instance.itemId}" data-gear-uid="${esc(instance.uid)}" data-slot="${slot}" ${!canEditFieldLoadout(c)||worn?'disabled':''}>${worn?'Worn':'Equip'}</button></div>`;
     }).join('');
     const cardTags = (equipped?.cards || []).map((cid,index) => `<span class="card-pill"><img src="${esc(CARDS[cid]?.icon || '')}" alt="" width="14" height="14"> ${esc(cardSocketLabel(cid,equipped.cardStars?.[index] || 0))}</span>`).join(' ');
@@ -4200,7 +4180,7 @@ function bagItemPreview(c, uid) {
   const slot=recipient ? preferredSlotForCharacter(recipient,item) : '';
   const replaced=recipient?.gear?.[slot];
   const status=blocked||`${GEAR_SLOTS[slot]} · ${replaced?`Replaces ${gearInstanceTitle(replaced)}; current gear returns to the bag.`:'Empty slot.'}`;
-  const delta=blocked?'':`<div class="gear-delta">${workshopStats(stats(recipient),stats({...recipient,gear:{...recipient.gear,[slot]:instance}}))}</div>`;
+  const delta=blocked?'':`<div class="gear-delta">${gearStatDeltaMarkup(stats(recipient),stats({...recipient,gear:{...recipient.gear,[slot]:instance}}))}</div>`;
   return details+`<div class="bag-equip-detail"><label for="bag-recipient">Equip on</label><select id="bag-recipient" data-bag-recipient aria-describedby="bag-equip-status"><option value="">Choose an adventurer</option>${choices}</select><button type="button" data-bag-equip-uid="${esc(instance.uid)}" ${blocked?'disabled':''}>Equip</button>${!blocked&&canPairDagger(recipient,item)?`<button type="button" data-bag-equip-uid="${esc(instance.uid)}" data-bag-equip-slot="${OFFHAND_DAGGER_SLOT}">Equip off hand</button>`:''}<p id="bag-equip-status" class="tiny muted" role="status">${esc(status)}</p>${delta}</div>`;
 }
 let forgePickerPage=0,forgeQuery='',bagOrder='slot';
