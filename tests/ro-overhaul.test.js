@@ -13,7 +13,7 @@ import {
   createGame, command, stats, tick, availablePoints,
   totalStatPoints, statRaiseCost, statRangeCost,
 } from '../src/sim.js';
-import { encodeSave, decodeSave, validateState } from '../src/persistence.js';
+import { encodeSave, decodeSave } from '../src/persistence.js';
 
 function pngDimensions(absPath) {
   const buf = readFileSync(absPath);
@@ -119,9 +119,10 @@ test('Base Level scales to 150, ASPD caps at 192, and RO sub-stats scale with pr
   c.hp = stats(c).hp;
   c.sp = stats(c).sp;
   assert.ok(availablePoints(c) >= 0);
-  assert.ok(validateState(s));
-  const decoded = decodeSave(encodeSave(s));
-  assert.equal(decoded.state.characters[0].level, 150);
+  const {state:decoded} = decodeSave(encodeSave(s));
+  assert.equal(decoded.characters[0].level, 150);
+  assert.equal(decoded.characters[0].hp, c.hp);
+  assert.equal(decoded.characters[0].sp, c.sp);
 });
 
 test('DEX and INT reduce variable cast time all the way to 0s instant cast in both stats() and live combat', () => {
@@ -215,12 +216,12 @@ test('passive skills never enter active combo slots and combo priority can be re
   assert.match(plannerMarkup, /Endure/);
 
   // Save migration strips passive skills from legacy activeSkills arrays without failing validation.
-  const legacy = structuredClone(s);
-  legacy.characters[0].activeSkills = ['sword_mastery', 'bash'];
-  legacy.characters[0].activeSkill = 'sword_mastery';
-  assert.ok(validateState(legacy));
-  assert.deepEqual(legacy.characters[0].activeSkills, ['bash']);
-  assert.equal(legacy.characters[0].activeSkill, 'bash');
+  const legacy = JSON.parse(encodeSave(s));
+  legacy.state.characters[0].activeSkills = ['sword_mastery', 'bash'];
+  legacy.state.characters[0].activeSkill = 'sword_mastery';
+  const fixed=decodeSave(JSON.stringify(legacy)).state.characters[0];
+  assert.deepEqual(fixed.activeSkills, ['bash']);
+  assert.equal(fixed.activeSkill, 'bash');
 
   // Explicitly clearing combo slots (skills: []) persists across save/reload without re-populating.
   assert.equal(command(s, { type: 'skill-preset', ids: ['c1'], skills: [] }), null);
@@ -355,13 +356,15 @@ test('4-slot auto-buff upkeep maintains multiple party buffs independently of of
 
 
 test('current Base EXP budget preserves the documented late-game tempo adjustment', async () => {
-  const {baseNeed,previousTempoBaseNeed,jobNeed}=await import('../src/data.js');
+  const {baseNeed,previousTempoBaseNeed,jobNeed,checkpointJobNeed}=await import('../src/data.js');
   const budget = curve => Array.from({length:149},(_,i)=>curve(i+1)).reduce((a,b)=>a+b,0);
   // The old measured budget remains the migration reference; the new
   // budget reflects Base Tempo Revision 1, not a new hours-to-cap claim.
   assert.equal(budget(previousTempoBaseNeed),342960270);
   assert.equal(budget(baseNeed),268834880);
-  assert.equal(Array.from({length:39},(_,i)=>jobNeed(i+1,'swordsman')).reduce((a,b)=>a+b,0),67400);
+  const firstJobBudget=curve=>Array.from({length:39},(_,i)=>curve(i+1,'swordsman')).reduce((a,b)=>a+b,0);
+  assert.equal(firstJobBudget(checkpointJobNeed),67400,'old checkpoints retain their wire budget');
+  assert.equal(firstJobBudget(jobNeed),880000,'the live first-job curve delays early promotions');
   assert.ok(jobNeed(25,'knight')>jobNeed(25,'swordsman'));
   assert.ok(jobNeed(25,'runeKnight')>jobNeed(25,'knight'));
 });

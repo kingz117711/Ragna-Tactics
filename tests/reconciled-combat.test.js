@@ -30,13 +30,14 @@ function firstBash(targetKind) {
   return {damage:50000-target.hp,cooldown:a.skillTimers.bash,sp:before-a.sp,castLock:a.cooldown};
 }
 
-test('regular damage and cooldown pilot does not leak into elite/miniboss damage or SP costs',()=>{
+test('equal-defense normal, elite and miniboss targets use the same Bash math and costs',()=>{
   const normal=firstBash('regular'), elite=firstBash('elite'), mini=firstBash('miniboss');
-  assert.equal(normal.damage,Math.round(elite.damage/PLAYER_DAMAGE_SCALE*1.1)*PLAYER_DAMAGE_SCALE);
+  assert.deepEqual(normal,elite);
   assert.deepEqual(elite,mini);
-  assert.equal(normal.sp,elite.sp);
-  assert.deepEqual([normal.cooldown,elite.cooldown],[3,3.5]);
-  assert.deepEqual([normal.castLock,elite.castLock],[.7,.8]);
+  assert.equal(normal.damage,168*PLAYER_DAMAGE_SCALE);
+  assert.equal(normal.cooldown,3);
+  assert.equal(normal.castLock,.7);
+  assert.ok(normal.sp>0);
 });
 
 test('two eligible Golden Thief Bug fighters share one real 1% card roll, stored exactly once',()=>{
@@ -112,6 +113,6 @@ test('a real Bash subtracts the larger combat number and shows that same amount'
   assert.equal(command(s,{type:'focus',ids:[a.id],targetId:target.id}),null);
   s.seed=0;
   assert.equal(command(s,{type:'skill',ids:[a.id]}),null);
-  assert.equal(50000-target.hp,185*PLAYER_DAMAGE_SCALE);
-  assert.deepEqual(s.effects.filter(e=>e.kind==='skill-hit').map(e=>e.text),[String(185*PLAYER_DAMAGE_SCALE)]);
+  assert.equal(50000-target.hp,168*PLAYER_DAMAGE_SCALE);
+  assert.deepEqual(s.effects.filter(e=>e.kind==='skill-hit').map(e=>e.text),[String(168*PLAYER_DAMAGE_SCALE)]);
 });
