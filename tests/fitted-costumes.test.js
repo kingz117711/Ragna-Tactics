@@ -24,7 +24,12 @@ test('four sourced sprites each have one slot, distinct native facing and both f
    assert.equal(digest(png),rec.imageSha256);
    const metadata=JSON.parse(raw);
    const routes=Object.keys(metadata.actions);
-   assert.equal(routes.length,19*3*8);
+   // Three accessories now also include the approved Ranger native field
+   // body. Its swing and aimed-shot tracks are separate from ordinary attacks.
+   const expectedCount=19*3*8+(key==='majesticGoat'?0:4*8);
+   assert.equal(routes.length,expectedCount);
+   if(key!=='majesticGoat')for(const action of ['idle','walk','swing','aimed'])for(let i=0;i<8;i++)
+    assert.ok(metadata.actions[`4059:${action}${i}`]?.frames.length,`${key} ${sex} Ranger ${action}${i}`);
    for(const route of routes)assert.ok(metadata.actions[route].frames.length);
    for(let i=0;i<8;i++)assert.ok(metadata.actions[`0:idle${i}`].frames[0]>0);
    assert.ok(new Set(Array.from({length:8},(_,i)=>metadata.actions[`0:idle${i}`].frames[0])).size>=7);
