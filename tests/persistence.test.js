@@ -239,17 +239,31 @@ test('invalid miniboss ledgers are rejected rather than granting hunt progress',
 
 test('old boss health migrates proportionally once and preserves cleared encounters', async () => {
   const {monsterMaxHp}=await import('../src/data.js');
-  const s=createGame(); delete s.bossBalanceVersion;
-  const cases=[['arena',2400,400000],['lair',5100,650000],['thanatos-tower',11990,1750000],['biolabs-3f',14250,2500000]];
-  for (const [id,old] of cases) s.maps[id].monsters[0].hp=old/2;
-  s.maps['biolabs-3f'].monsters[0].hp=0; s.maps['biolabs-3f'].bossDefeated=true;
-  const loaded=decodeSave(encodeSave(s)).state;
-  assert.equal(loaded.bossBalanceVersion,1);
-  for (const [id] of cases.slice(0,3)) { const boss = loaded.maps[id].monsters[0]; assert.equal(boss.hp,monsterMaxHp(boss)/2); }
-  assert.equal(loaded.maps['biolabs-3f'].monsters[0].hp,0);
-  assert.equal(loaded.maps['biolabs-3f'].bossDefeated,true);
-  const again=decodeSave(encodeSave(loaded)).state;
-  assert.equal(again.maps.arena.monsters[0].hp,loaded.maps.arena.monsters[0].hp);
+  const cases=[['arena',2400],['lair',5100],['thanatos-tower',11990],['biolabs-3f',14250]];
+  const ids=new Set(cases.map(([id])=>id));
+  for(const hasRegularMarker of [false,true])for(const revision of [undefined,1,2]){
+    // Supply historical HP in the serialized format. Encoding a modern
+    // runtime state with old HP would normalize it before the test even loads.
+    const raw=JSON.parse(encodeSave(createGame()));
+    delete raw.state.bossBalanceVersion;
+    if(!hasRegularMarker)delete raw.state.regularCombatRevision;
+    if(revision===undefined)delete raw.state.combatNumberRevision;
+    else raw.state.combatNumberRevision=revision;
+    for(const [id,map] of Object.entries(raw.state.maps))map.monsters=map.monsters.slice(0,ids.has(id)?1:0);
+    for(const [id,hp] of cases)raw.state.maps[id].monsters[0].hp=hp/2;
+    const cleared=raw.state.maps['biolabs-3f'];
+    cleared.monsters[0].hp=0;cleared.bossDefeated=true;
+    const {state}=decodeSave(JSON.stringify(raw));
+    assert.equal(state.bossBalanceVersion,1);
+    const again=decodeSave(encodeSave(state)).state;
+    for(const [id] of cases.slice(0,3)){
+      const boss=state.maps[id].monsters[0],msg=`${id}: legacy revision ${revision}, regular marker ${hasRegularMarker}`;
+      assert.equal(boss.hp,monsterMaxHp(boss)/2,msg);
+      assert.equal(again.maps[id].monsters[0].hp,boss.hp,msg+' survives reloading');
+    }
+    assert.equal(again.maps['biolabs-3f'].monsters[0].hp,0);
+    assert.equal(again.maps['biolabs-3f'].bossDefeated,true);
+  }
 });
 
 test('new regional insignia stock migrates independently and rejects invalid values', async () => {
