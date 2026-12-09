@@ -1,3 +1,4 @@
+import {archbishopFieldKind} from './archbishop-original-fx.js';
 import {falconCastCue} from './hunter-companion.js';
 import {FORGE_SOCKET_ITEM,forgeGearAdmitted} from './forge-gear-catalog.js';
 import {pendingFieldEnchantKills,plainEnchantDropsAdmitted,trackFieldEnchantKill} from './field-enchant-dust.js';
@@ -2405,6 +2406,8 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at){
   const falcon=falconCastCue(skillId,c,visualAt);
   if(falcon)Object.assign(presentation,{customFx:falcon,sound:skillId,life:Math.max(1.1,falcon.duration),life0:Math.max(1.1,falcon.duration)});
   if(skillId==='first_aid')presentation.firstAidFx=true;
+  const archbishopArt=archbishopFieldKind(skillId);
+  if(archbishopArt)presentation.archbishopArt=archbishopArt;
   // Presentation only; never derive the marker from the hovered or nearest mob.
   if(skillId==='gc_dark_claw'&&visualAt?.id&&visualAt!==c)
     presentation.darkClawTargetId=visualAt.id;

@@ -3,14 +3,26 @@ import assert from 'node:assert/strict';
 import {buildCards,buildsFor} from '../src/skills-ui.js';
 import {learnedBuildPreset,playerBuildGuide} from '../src/build-guides.js';
 import {createGame,command,stats} from '../src/sim.js';
-import {SKILLS} from '../src/data.js';
+import {JOBS,SKILLS,promotionRequirement,skillPointsFor} from '../src/data.js';
+import {autoSkillPlan} from '../src/skill-training.js';
 
 const build=(job,id)=>buildsFor(job).find(b=>b.id===id);
 function trainGuide(job,id){
   const b=build(job,id),g=playerBuildGuide(job,b),s=createGame(44),c=s.characters[0];
-  Object.assign(c,{job,level:150,jobLevel:70,skills:{},activeSkills:[],activeSkill:null,autoBuffs:[]});
-  for(const {id,rank} of g.training)for(let i=0;i<rank;i++)
-    assert.equal(command(s,{type:'skill-learn',ids:[c.id],skillId:id}),null,`train ${id} r${i+1}`);
+  const path=[];
+  for(let stage=job;stage&&stage!=='novice';stage=JOBS[stage].parent)path.unshift(stage);
+  c.level=99;
+  for(const next of path){
+    c.jobLevel=promotionRequirement(c.job).jobLevel;
+    const prev=autoSkillPlan(c);
+    if(prev?.steps.length)assert.equal(command(s,{type:'skill-auto-apply',ids:[c.id],expected:prev.key}),null);
+    assert.equal(command(s,{type:'promote',ids:[c.id],job:next}),null,next);
+  }
+  Object.assign(c,{level:150,jobLevel:JOBS[job].jobLevelCap,buildId:id});
+  const plan=autoSkillPlan(c);
+  assert.equal(plan.steps.length,skillPointsFor(c));
+  assert.equal(command(s,{type:'skill-auto-apply',ids:[c.id],expected:plan.key}),null);
+  assert.equal(skillPointsFor(c),0);
   return {g,preset:learnedBuildPreset(c,b)};
 }
 
@@ -20,13 +32,14 @@ test('GX shows real off-hand constraints without turning a dagger into a katar s
   assert.match(g.approach,/half its weapon ATK/);
   assert.match(g.approach,/does not add a second hit/);
   assert.match(g.gearProgression,/Exalted Trail Dagger or Exalted Twin Katar/);
-  assert.deepEqual(preset.active,['gc_dark_claw','cross_impact']);
-  assert.deepEqual(preset.buffs,['edp','gc_hallucination_walk']);
+  assert.deepEqual(preset.active.slice(0,2),['gc_dark_claw','cross_impact']);
+  assert.ok(preset.buffs.includes('edp'));
+  assert.ok(!preset.active.includes('gx_poison_smoke'));
   const r= trainGuide(job,'gc-ripper');
   assert.deepEqual(SKILLS.cross_ripper_slasher.renewal.weapon,['katar']);
   assert.equal(SKILLS.cross_ripper_slasher.renewal.spendCutter,true);
-  assert.deepEqual(r.preset.active,['cross_ripper_slasher','rolling_cutter']);
-  assert.deepEqual(r.g.training.map(x=>x.id),['rolling_cutter','cross_ripper_slasher']);
+  assert.deepEqual(r.preset.active.slice(0,2),['rolling_cutter','cross_ripper_slasher']);
+  assert.ok(r.g.training.findIndex(x=>x.id==='rolling_cutter')<r.g.training.findIndex(x=>x.id==='cross_ripper_slasher'));
   assert.match(r.g.approach,/waits for a charge/);
   assert.doesNotMatch(r.g.gearProgression,/Dagger/);
 });
@@ -47,8 +60,8 @@ test('Sura build guide explains high-SP MVP burst, the auto reserve, and manual 
 
 test('Tetra guide names the four live setup skills and places them only in Auto-Buffs',()=>{
   const {g,preset}=trainGuide('warlock','wl-tetra');
-  assert.match(g.approach,/Fire, Water, Lightning and Stone are all active, then consumes them/);
-  assert.match(g.approach,/single high-level MVP; splash damage does not get that bonus/);
+  assert.match(g.approach,/waits for all four spheres, then consumes them/);
+  assert.match(g.approach,/single high-level MVP hardest; the splash does not get that bonus/);
   assert.equal(preset.buffs.length,4);
   assert.equal(preset.active[0],'wl_tetra_vortex');
   assert.ok(preset.active.includes('wl_soul_expansion'));

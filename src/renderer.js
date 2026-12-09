@@ -1,3 +1,5 @@
+import {ArchbishopOriginalFx,archbishopStatusFrame} from './archbishop-original-fx.js';
+import {supportTimed} from './support-ro-skills.js';
 import {falconMastered,HunterCompanions} from './hunter-companion.js';
 import {fieldHuntMarkers} from './hunt-zone-markers.js';
 import {drawDamageFloat,isDamageFloat,wholeDamageText} from './damage-floats.js';
@@ -848,6 +850,13 @@ export class Renderer {
         ctx.fillStyle = hero ? '#afc790' : isMiniBossUnit ? '#cf96ff' : isEliteUnit ? '#f2ae52' : '#d48b77';
         ctx.fillRect(-width / 2, barY, width * Math.max(0, Math.min(1, c.hp / maxHp)), 4);
       }
+      const priestFrame=hero
+        ?archbishopStatusFrame('renovatio',supportTimed(c,'ab_renovatio')?.remaining,nowTime,barY,this.reducedMotion.matches)
+        :archbishopStatusFrame('oratio',c.statuses?.oratio?.remaining,nowTime,barY,this.reducedMotion.matches);
+      if(priestFrame&&screen.x>=-130&&screen.x<=this.width+130&&screen.y>=-100&&screen.y<=this.height+230){
+        this.archbishopOriginalFx??=new ArchbishopOriginalFx();
+        this.archbishopOriginalFx.draw(ctx,priestFrame);
+      }
       if (hero && c.cast) {
         const progress = clamp((c.cast.total - c.cast.remaining + frameRemainder) / c.cast.total, 0, 1);
         ctx.fillStyle = '#192936'; ctx.fillRect(-23, barY + 6, 46, 5);
@@ -975,7 +984,7 @@ export class Renderer {
       const firstAidPoint=e.firstAidFx?this.screen(characters.find(c=>c.id===e.castName?.casterId&&c.mapId===e.mapId)||e):null;
       const aidVisible=firstAidPoint&&firstAidPoint.x>=-margin&&firstAidPoint.x<=this.width+margin&&firstAidPoint.y>=-margin&&firstAidPoint.y<=this.height+margin;
       if(aidVisible&&!this.firstAidVfx)this.firstAidVfx=new FieldFirstAidVfx();
-      const fieldArt=(visible&&drawFieldRenewalFx(ctx,frame))||(onScreen&&this.pronteraField?.draw(ctx,donor))
+      const fieldArt=(e.archbishopArt&&this.archbishopOriginalFx?.ready(e.archbishopArt))||(visible&&drawFieldRenewalFx(ctx,frame))||(onScreen&&this.pronteraField?.draw(ctx,donor))
         ||(aidVisible&&this.firstAidVfx.draw(ctx,firstAidPoint,age,z,reduced));
       // Art is independent of damage-text budget/filter, including the cold
       // donor load. Sonic Blow's fallback follows the target, not the caster.
