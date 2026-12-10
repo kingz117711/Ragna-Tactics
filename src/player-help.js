@@ -5,7 +5,7 @@ import {MERCHANT_EQUIP_MAX, ARMORY_TIER_LEVELS} from './armory.js';
 const mapLink = id => `<button type="button" data-guide-map="${id}">View ${MAPS[id].name} ↗</button>`;
 const tierRow = (tier,id) => `<li><strong>Equip at Lv. ${tier}:</strong> ${MAPS[id].name} (Lv. ${mapLevels(id).join('–')}).<br>${mapLink(id)}</li>`;
 const progressionChapter = ['Gear progression &amp; farming routes', `
-    <p><strong>Buy your first weapon at camp.</strong> Start with a weapon your class can equip and fill empty armor slots with affordable gear. Use <strong>Only gear my party can equip</strong> at the Merchant. Compare sockets and set bonuses before spending; you don’t need a bag full of copies to get started.</p>
+    <p><strong>Buy your first weapon at camp.</strong> Start with a weapon your class can equip and fill empty armor slots with affordable gear. Use <strong>Only gear my party can equip</strong> at the Merchant. Compare base stats and sockets before spending; you don’t need a bag full of copies to get started.</p>
     <p><button type="button" data-hub-tab="merchant">Open Camp Merchant</button></p>
     <p><strong>Hunt for later upgrades.</strong> The Merchant sells gear up to Base Lv. ${MERCHANT_EQUIP_MAX}. Above that, each field drops armory gear from its own level band: a Lv. 5+ field pays the Lv. 10 rung and a Lv. 145+ field pays Lv. 150. Drops are random; elites, minibosses and bosses give you far more chances per defeat. Crucible Ring and Biolabs 3F are the two endgame fields that pay the Lv. 150 rung.</p>
     <ul>
@@ -34,7 +34,7 @@ const chapters = [
     </ul>`],
   progressionChapter,
   ['Gear and Refining', `
-    <p>Compare upgrades in <strong>Sheet → Gear</strong> or review <strong>Auto Gear</strong>. Check weapon type, card slots and set bonuses. Gear above Base Lv. 80 is earned from combat rather than bought from the Camp Merchant.</p>
+    <p>Compare upgrades in <strong>Sheet → Gear</strong> or review <strong>Auto Gear</strong>. Check weapon type, card slots, footwear movement and boss set bonuses. Gear above Base Lv. 80 is earned from combat rather than bought from the Camp Merchant.</p>
     <p>At camp, open <strong>Personal Bag → Refining</strong>. Check cost and chance before committing. A failed attempt spends the displayed cost and can drop the rank by one, but the item and cards stay intact. Reaching <strong>+10, +14 or +17</strong> protects that rank as a floor. The max is <strong>+20</strong>.</p>
     <p>To sell unworn gear, open <strong>Merchant → Sell</strong> and review the selection and Zeny payout in the <strong>Trade-in desk</strong>.</p>`],
   ['Pick a field and fight MVPs', `

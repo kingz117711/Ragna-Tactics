@@ -41,14 +41,13 @@ test('walking speed is separate from ASPD, gated by base level, and applies to r
   return {stats:pre,steps};
  };
  const base=run(),fast=run(make(fastest,14));
- assert.equal(fast.stats.footwearWalkPct,50);
- assert.ok(Math.abs(fast.stats.speed/base.stats.speed-1.5)<1e-7);
- // Farstrider boots also give ordinary gear stats; compare the same boots with
- // and without the roll to isolate the rolling effect from equipment DEX.
+ assert.equal(fast.stats.footwearWalkPct,36);
+ assert.ok(Math.abs(fast.stats.speed/base.stats.speed-1.36)<1e-7);
+ // Saved random movement rolls stay readable but no longer stack with fixed footwear speed.
  const innate=run(make(fastest));
  assert.equal(fast.stats.aspd,innate.stats.aspd);
  assert.equal(fast.stats.interval,innate.stats.interval);
- assert.ok(fast.steps<innate.steps&&innate.steps<base.steps);
+ assert.ok(fast.steps===innate.steps&&innate.steps<base.steps);
  // Walk speed is a base-level gate, not an equip-level gate.
  const c=createGame(65).characters[0];c.level=149;c.gear.footwear=make(fastest,14);
  assert.equal(stats(c).footwearWalkPct,0);

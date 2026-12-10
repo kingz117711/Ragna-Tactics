@@ -1,3 +1,4 @@
+import {needsArmoryReader} from '../src/armory-save-admission.js';
 import {retainFieldCardGeneration,hasFieldCardPrefix} from '../src/field-card-save-generation.js';
 import {encodeCloudEnvelope} from '../src/save-compression.js';
 import {claimFieldEnchantDust} from '../src/field-enchant-dust.js';
@@ -11,7 +12,7 @@ export {GEAR_ENCHANT_ROW_PREFIX};
 const MAX_BYTES=2_000_000;
 
 export async function commitGearEnchant(db,{
-  ownerId,slot,checkpoint,command,readEnvelope,quoteRoll,allowFieldClaim=false,fieldReader=false,now=Date.now(),
+  ownerId,slot,checkpoint,command,readEnvelope,quoteRoll,allowFieldClaim=false,fieldReader=false,armoryReader=false,now=Date.now(),
 }){
   if((!(typeof ownerId==='string'&&ownerId)&&!(Number.isSafeInteger(ownerId)&&ownerId>0))||!Number.isInteger(slot)||slot<1||slot>3||
     !Number.isSafeInteger(checkpoint)||checkpoint<=0||checkpoint>=Number.MAX_SAFE_INTEGER||
@@ -23,6 +24,7 @@ export async function commitGearEnchant(db,{
   if(!row)return {ok:false,status:409};
   if(hasFieldCardPrefix(row.envelope)!==fieldReader)return {ok:false,status:428};
   const envelope=await readEnvelope(row.envelope);
+  if(!armoryReader&&needsArmoryReader(envelope?.state))return {ok:false,status:428};
   if(envelope?.format!=='ragna-tactics'||!Number.isSafeInteger(envelope.savedAt)||envelope.savedAt<=0||!envelope.state||!protectedGearEnchantState(envelope.state,GEAR_ITEMS))return {ok:false,status:422};
   const authority=command?.action==='roll'&&typeof quoteRoll==='function'?await quoteRoll(envelope.state,command.uid,command.itemId):undefined;
   const claim=allowFieldClaim&&command?.action==='claim-field'&&(hasGearEnchantPrefix(row.envelope)||hasFieldCardPrefix(row.envelope))

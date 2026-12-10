@@ -35,7 +35,7 @@ test('protects rare rolls, sets/non-allowlisted gear, locked/refined/slotted/wor
   const quote=(item,price=sellPrice)=>quoteAutoSaleDrop(s,item,price);
   assert.equal(command(s,{type:'gear-auto-sell',rule:rule(['knife'])}),null);
   assert.equal(quote(gear()),sellPrice('knife'));
-  assert.equal(quote(gear({affixes:[{id:'mighty',value:2}]})),sellPrice('knife'));
+  assert.equal(quote(gear({affixes:[{id:'mighty',value:2}]})),0);
   for(const details of [
     {itemId:'bow'},{affixes:[{id:'mighty',value:8}]},{affixes:[{id:'toad',value:1}]},
     {affixes:[{id:'mighty',value:2},{id:'arcane',value:3}]},{saleLocked:true},
@@ -43,7 +43,7 @@ test('protects rare rolls, sets/non-allowlisted gear, locked/refined/slotted/wor
   ]) assert.equal(quote(gear(details)),0,JSON.stringify(details));
   const lowCombo={affixes:[{id:'mighty',value:2},{id:'arcane',value:3}]};
   assert.equal(command(s,{type:'gear-auto-sell',rule:rule(['knife'],3)}),null);
-  assert.equal(quote(gear(lowCombo)),sellPrice('knife'));
+  assert.equal(quote(gear(lowCombo)),0);
   assert.equal(quote(gear({affixes:[{id:'mighty',value:8},{id:'arcane',value:3}]})),0);
   assert.equal(quote(gear(),()=>sellPrice('knife')+1),0);
   s.inventory.gearItems.push(gear()); assert.equal(quote(gear()),0);
@@ -57,7 +57,7 @@ test('protects rare rolls, sets/non-allowlisted gear, locked/refined/slotted/wor
 test('future common sale preserves IDs, discoveries, other inventory and RNG; protected pickups stay',()=>{
   const off=fixture(),on=structuredClone(off);
   assert.equal(command(on,{type:'gear-auto-sell',rule:rule(['knife'])}),null);
-  const regular=[{id:'mighty',value:2}], valuable=[{id:'mighty',value:8}];
+  const regular=[], valuable=[{id:'mighty',value:8}];
   const sold=receiveRegularFieldGear(on,'knife',regular), kept=receiveRegularFieldGear(off,'knife',regular);
   assert.equal(sold.zeny,sellPrice('knife'));
   assert.deepEqual(sold.item,kept.item);
@@ -93,7 +93,7 @@ test('real regular kill auto-sells the seeded common drop, but the same elite so
     const item=off.inventory.gearItems.find(i=>quoteAutoSaleDrop(probe,i,sellPrice));
     if(item){match={seed,off,item};break;}
   }
-  assert.ok(match,'seeded common low-affix kill exists');
+  assert.ok(match,'seeded common plain kill exists');
   const {seed,off,item}=match,on=make();
   assert.ok(defeat(on,seed,false));
   assert.ok(!on.inventory.gearItems.some(i=>i.uid===item.uid));

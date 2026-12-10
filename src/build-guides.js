@@ -2,7 +2,7 @@ import {stageBuildRoute} from './class-stage-routes.js';
 // Player-facing recommendations for the real trainable kit. Skill names,
 // prerequisite ranks, and unlocks come from the gameplay catalog every time.
 import {classBuilds,SKILLS,canLearnSkill,isActiveSkill,isBuffSkill,skillUnlockLevel,skillCatalog,learnedRank,withBuildTrainingFallback,ACTIVE_SLOTS,BUFF_SLOTS} from './data.js';
-import { ARMORY, ARMORY_SETS, ARMORY_ACCESSORY_SETS, ARMORY_TIER_LEVELS, armoryFamilyFor } from './armory.js';
+import { ARMORY, ARMORY_SETS, ARMORY_TIER_LEVELS, armoryFamilyFor } from './armory.js';
 import { katarHandlingPercent } from './katar-handling.js';
 import {firstJobTraining,firstJobTrainingGate} from './skill-training.js';
 
@@ -109,11 +109,10 @@ function gearProgression(build) {
   const equipment=[weapon?.name||'Unarmed',katarAlternative].filter(Boolean).join(' or ');
   let note='';
   if(['gc-sustain','gc-ripper','gc-wound'].includes(build.id)){
-    const pair=ARMORY_ACCESSORY_SETS.find(v=>v.id===`armory_${topTier}_trinkets`);
     const katar=ARMORY[`armory_weapon_katar_${topTier}`];
-    if(pair) note=` Wear both pieces of the same-tier ${pair.name}: they add ${pair.bonus.crit} basic CRIT, ${pair.bonus.skillCritPct}% skill crit and ${pair.bonus.atkPct}% ATK. ${set?.name||'The body set'} alone gives basic CRIT, not skill crit. Katar Handling adds ${katarHandlingPercent(katar,10)}% physical ATK through +10, rising to ${katarHandlingPercent(katar,20)}% at +20; it does not apply to daggers.`;
+    note=` Katar Handling adds ${katarHandlingPercent(katar,10)}% physical ATK through +10, rising to ${katarHandlingPercent(katar,20)}% at +20; it does not apply to daggers.`;
   }
-  return `${equipment} + ${set.name} (three pieces). Bosses and elites are the main source; normal mobs rarely drop pieces. Farm the field whose recommended maximum matches the tier you need: Lv. 5+, 25+, 45+, 75+, 95+, 115+, 130+, then the Lv. 145+ endgame fields.${note}`;
+  return `${equipment} + ${set?.name||'role armor'} pieces. Only boss sets grant a set bonus. Bosses and elites are the main source; normal mobs rarely drop pieces. Farm the field whose recommended maximum matches the tier you need: Lv. 5+, 25+, 45+, 75+, 95+, 115+, 130+, then the Lv. 145+ endgame fields.${note}`;
 }
 function buildPlan(job,build) {
   const runtime=classBuilds(job).find(x=>x.id===build.id);

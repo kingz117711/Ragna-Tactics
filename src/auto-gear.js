@@ -1,5 +1,5 @@
 import {fieldLoadoutError} from './field-loadout.js';
-import {CARDS, GEAR_AFFIXES, GEAR_ITEMS, OFFHAND_DAGGER_SLOT,
+import {CARDS, GEAR_ITEMS, OFFHAND_DAGGER_SLOT,
   characterGearSlots, gearFitsSlot, gearItemFor, gearSetPieceId, isDaggerGear, selectedBuild} from './data.js';
 import {ARMORY, ARMORY_TIER_LEVELS, armoryFamilyFor, armoryWeaponPreference} from './armory.js';
 import {equippedGearIds, gearSaleLocked} from './trade-in.js';
@@ -39,10 +39,6 @@ function score(st,role) {
 
 function rawRank(i,item,role,refineBonuses,slot) {
   const refine=refineBonuses(i, {offhand:slot===OFFHAND_DAGGER_SLOT}), value={atk:(item.atk||0)+refine.atk,matk:(item.matk||0)+refine.matk,def:(item.def||0)+refine.def};
-  for(const affix of i.affixes||[]) {
-    const stat=GEAR_AFFIXES[affix.id]?.stat;
-    if(stat)value[stat]=(value[stat]||0)+affix.value;
-  }
   for(const id of i.cards||[]) for(const stat of ['atk','matk','def','hp','sp','crit','speed']) {
     value[stat]=(value[stat]||0)+(CARDS[id]?.[stat]||0);
   }

@@ -31,7 +31,7 @@ test('distinct UID picks for same-accessory slots, no other-character items and 
  const {s,c}=setup();
  const teammate=item('g2','knife',{refine:20});s.characters[1].gear.weapon=teammate;
  const restricted=item('g3','knife',{refine:18,saleLocked:true});
- add(s,item('g4','knife',{refine:4}),restricted,item('g5','clip'),item('g6','clip'),teammate);
+ add(s,item('g4','knife',{refine:4}),restricted,item('g5','clip',{cards:['pupa']}),item('g6','clip',{cards:['pupa']}),teammate);
  const plan=autoGearPlan(s,c);
  assert.equal(choice(plan,'weapon').after.uid,'g4');
  assert.notEqual(choice(plan,'accessory1').after.uid,choice(plan,'accessory2').after.uid);
@@ -66,17 +66,18 @@ test('unarmed preset remains without a weapon; two-handed build cannot fill a sh
  assert.equal(choice(blade,'weapon').after.itemId,'armory_weapon_greatsword_140');
  assert.equal(choice(blade,'shield'),undefined);
 });
-test('a completed set is never broken by higher item level',()=>{
+test('ordinary armor upgrades need no matching pieces, while active boss sets stay intact',()=>{
  const {s,c}=setup('swordsman','swordsman-vanguard',150);
- // A farmed Lv.140 set worn, with the Lv.150 pieces already in the bag.
  for(const [n,slot] of ['armor','garment','footwear'].entries()) {
    c.gear[slot]=item('g'+(10+n),'armory_set_140_strike_'+slot);
    add(s,item('g'+(50+n),'armory_set_150_strike_'+slot));
  }
+ assert.deepEqual(activeGearSets(c),[]);
+ assert.ok(autoGearPlan(s,c).changes.length>0);
+ c.gear={armor:item('bossArmor','meteo_plate_armor_2364'),shield:item('bossShield','valkyrja_s_shield_2115')};
+ assert.ok(activeGearSets(c).some(x=>x.boss==='orcLord'));
  const plan=autoGearPlan(s,c);
- assert.ok(activeGearSets(c).some(x=>x.id==='armory_140_strike'));
- assert.equal(plan.changes.length,0);
- assert.equal(plan.locked.filter(row=>row.reason==='Keeps active set').length,3);
+ assert.equal(choice(plan,'armor'),undefined);assert.equal(choice(plan,'shield'),undefined);
 });
 test('stale changes, forged keys and downed requests are rejected; deployed living adventurers can gear up',()=>{
  const {s,c}=setup();

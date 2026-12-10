@@ -27,7 +27,7 @@ test('every tier has one complete role set per role, covering every class in tha
       assert.equal(item.equipLevel,tier);
       assert.equal(item.setPieceId,id);
       assert.ok(!GEAR_SHOP.includes(id),`${id} is farm-only`);
-      assert.deepEqual(gearSetsFor(id),[set]);
+      assert.deepEqual(gearSetsFor(id),[]);
       assert.ok(existsSync(new URL(`../public${gearIconPath(item)}`,import.meta.url)),item.name);
       // Each piece fills exactly the slot the set names.
       assert.ok(set.slots.includes(item.slot),`${id} fills one of the set's slots`);
@@ -60,8 +60,7 @@ test('a completed role set is markedly stronger than the same tier of plain fiel
   for(const tier of ARMORY_TIER_LEVELS){
     for(const role of ['strike','guard','arcane']){
       const set=ARMORY_SETS.find(entry=>entry.id===`armory_${tier}_${role}`);
-      // Compared slot for slot against the plain armour of its own tier: a set
-      // piece is ~30% stronger before its set bonus even applies.
+      // Higher DEF and HP, not a completion bonus, justify upgrading these pieces.
       const slotPairs=set.items.map(id=>[id,GEAR_ITEMS[id].slot]);
       let setDef=0, plainDef=0, setHp=0, plainHp=0;
       for(const [id,slot] of slotPairs){
@@ -72,8 +71,7 @@ test('a completed role set is markedly stronger than the same tier of plain fiel
       }
       assert.ok(setDef/plainDef>=1.25,`${set.id} armour beats plain gear (${setDef} vs ${plainDef})`);
       assert.ok(setHp/plainHp>=1.25,`${set.id} HP beats plain gear`);
-      const bonus=Object.values(set.bonus).reduce((sum,value)=>sum+value,0);
-      assert.ok(bonus>=8,`${set.id} carries a real set effect`);
+      assert.deepEqual(gearSetsFor(set.items[0]),[]);
     }
   }
 });
@@ -118,7 +116,7 @@ const equip = (s,c,key) => {
   assert.equal(command(s,{type:'gear-equip',item:key,uid,slot:GEAR_ITEMS[key].slot,ids:[c.id]}),null);
 };
 
-test('a complete role set grants its bonus, survives reload, and breaks when a piece is removed',()=>{
+test('complete role gear raises base armor stats but stays bonus-free on reload',()=>{
   const s=createGame(37), [,c]=s.characters;
   Object.assign(c,{job:'royalGuard',level:TOP});
   s.inventory.zeny=400000;
@@ -127,39 +125,31 @@ test('a complete role set grants its bonus, survives reload, and breaks when a p
   const plain=stats(c);
   assert.deepEqual(activeGearSets(c),[]);
   equip(s,c,set.items[2]);
-  assert.deepEqual(activeGearSets(c).map(v=>v.id),[set.id]);
+  assert.deepEqual(activeGearSets(c),[]);
   const full=stats(c);
-  assert.ok(full.hp>plain.hp*1.08,`${full.hp} vs ${plain.hp}`);
+  assert.ok(full.hp>plain.hp,`${full.hp} vs ${plain.hp}`);
   assert.ok(full.def>plain.def);
   const loaded=decodeSave(encodeSave(s)).state;
   const worn=loaded.characters.find(v=>v.id===c.id);
-  assert.deepEqual(activeGearSets(worn).map(v=>v.id),[set.id]);
+  assert.equal(worn.gear.armor.itemId,c.gear.armor.itemId);
+  assert.deepEqual(activeGearSets(worn),[]);
   assert.equal(command(loaded,{type:'gear-unequip',slot:'armor',ids:[worn.id]}),null);
   assert.deepEqual(activeGearSets(worn),[]);
 });
 
-test('each role set applies the effect its role needs, and only when complete',()=>{
-  const cases=[
-    ['strike','knight',st=>st.atk],
-    ['arcane','warlock',st=>st.matk],
-    ['guard','royalGuard',st=>st.hp],
-    ['critical','assassinCross',st=>st.criticalHitMultiplier],
-  ];
-  for(const [role,job,read] of cases){
+test('role pieces add base defense without passive attack, magic or crit',()=>{
+  for(const [role,job] of [['strike','knight'],['arcane','warlock'],['critical','assassinCross']]){
     const s=createGame(41),[c]=s.characters;
     Object.assign(c,{job,level:TOP});
-    s.inventory.zeny=400000;
     const set=ARMORY_SETS.find(entry=>entry.id===`armory_${TOP}_${role}`);
-    equip(s,c,set.items[0]);
-    const partial=read(stats(c));
-    equip(s,c,set.items[1]);
-    equip(s,c,set.items[2]);
-    const full=read(stats(c));
-    assert.ok(full>partial,`${role} set raises its headline stat (${full} vs ${partial})`);
+    equip(s,c,set.items[0]);const partial=stats(c);
+    equip(s,c,set.items[1]);equip(s,c,set.items[2]);const full=stats(c);
+    assert.ok(full.def>partial.def);
+    for(const key of ['atk','matk','crit'])assert.equal(full[key],partial[key],role+' '+key);
   }
 });
 
-test('higher tiers keep their set bonus after a partial upgrade, and a full set never needs a weapon slot',()=>{
+test('role armor remains equippable with an upgraded weapon and does not activate a bonus',()=>{
   const s=createGame(47),[c]=s.characters;
   Object.assign(c,{job:'knight',level:TOP});
   s.inventory.zeny=400000;
@@ -169,7 +159,7 @@ test('higher tiers keep their set bonus after a partial upgrade, and a full set 
   const weapon=`armory_weapon_sword_${TOP}`;
   assert.ok(addGearToBag(s,weapon));
   assert.equal(command(s,{type:'gear-equip',ids:[c.id],slot:'weapon',item:weapon}),null);
-  assert.deepEqual(activeGearSets(c).map(entry=>entry.id),[set.id]);
+  assert.deepEqual(activeGearSets(c),[]);
   assert.ok(!set.items.some(id=>GEAR_ITEMS[id].slot==='weapon'),'the set uses no weapon slot');
 });
 
@@ -203,5 +193,6 @@ test('accessory pairs are farm-only, and completing one never consumes a duplica
   assert.equal(command(s,{type:'gear-equip',item:ring,uid:instance.uid,slot:'accessory1',ids:[c.id]}),null);
   const other=addGearToBag(s,pendant);
   assert.equal(command(s,{type:'gear-equip',item:pendant,uid:other.uid,slot:'accessory2',ids:[c.id]}),null);
-  assert.deepEqual(activeGearSets(c).map(entry=>entry.id),[pair.id]);
+  assert.deepEqual(activeGearSets(c),[]);
+  assert.ok(s.inventory.gearItems.some(item=>item.itemId===ring));
 });

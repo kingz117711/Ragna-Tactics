@@ -1,11 +1,15 @@
 // Merchant safety rules shared by the gear desk and the simulation command.
-import { ALL_GEAR_SETS, GEAR_AFFIXES, GEAR_ITEMS, gearSetPieceId } from './data.js';
+import { ALL_GEAR_SETS, RECOGNIZED_GEAR_SETS, GEAR_ITEMS, gearSetPieceId } from './data.js';
 
 export const MAX_BULK_GEAR = 10_000;
 export const MAX_TRADE_BALANCE = 1_000_000_000_000;
 export const equippedGearIds = state => new Set((state.characters || []).flatMap(c =>
   Object.values(c.gear || {}).map(i => i?.uid).filter(Boolean)));
 export const gearSaleLocked = item => item?.saleLocked === true;
+const protectedBossPieces=new Set(ALL_GEAR_SETS.flatMap(s=>s.items).map(String));
+export const isBossSetGear=item=>Boolean(item&&protectedBossPieces.has(String(gearSetPieceId(item))));
+export const hasInactiveGearRoll=item=>Boolean(item?.affixes?.length);
+export const saleHistoryMatches=(item,filter)=>filter==='rolled'?hasInactiveGearRoll(item):filter==='plain'?Array.isArray(item?.affixes)&&!hasInactiveGearRoll(item)&&!item.enchant:true;
 
 export function bulkGearProtection(item, equippedIds) {
   if (equippedIds.has(item.uid)) return 'Equipped';
@@ -13,6 +17,7 @@ export function bulkGearProtection(item, equippedIds) {
   if (gearSaleLocked(item)) return 'Locked';
   if (item.refine > 0) return 'Refined';
   if (item.cards?.some(Boolean)) return 'Card slotted';
+  if (isBossSetGear(GEAR_ITEMS[item.itemId])) return 'Boss set';
   return '';
 }
 
@@ -46,7 +51,7 @@ export function quoteBulkGearSale(state, uids, priceOf) {
 
 // Explicit launch allowlist. Anything not deliberately listed is protected.
 export const AUTO_SALE_IDS = Object.freeze(['knife','cotton_shirt','hood','sandal','mace','adventurer_suit','rod','boots','muffler','cap','buckler','silk_robe','circlet','glove']);
-const protectedPieces = new Set(ALL_GEAR_SETS.flatMap(s=>s.items).map(String));
+const protectedPieces = new Set(RECOGNIZED_GEAR_SETS.flatMap(s=>s.items).map(String));
 export const isCuratedSetGear=item=>protectedPieces.has(String(gearSetPieceId(item)));
 export function isAutoSaleItem(id) {
   return AUTO_SALE_IDS.includes(id) && Object.hasOwn(GEAR_ITEMS,id) &&
@@ -67,14 +72,10 @@ export function sanitizedAutoSale(rule) {
 
 export function quoteAutoSaleDrop(state,item,priceOf) {
   const rule=sanitizedAutoSale(state.inventory.autoSale);
-  if (!rule || !Array.isArray(item.affixes) || item.affixes.length>rule.maxAffixes ||
+  if (!rule || !saleHistoryMatches(item,'plain') ||
       bulkGearProtection(item,equippedGearIds(state)) || state.inventory.gearItems.some(i=>i.uid===item.uid)) return 0;
-  // Every affix must be in the lower half of its known range. Unknown and
-  // strong rolls always stay in the bag, even with the broader count option.
-  if (item.affixes.some(({id,value})=>{
-    const affix=Object.hasOwn(GEAR_AFFIXES,id)&&GEAR_AFFIXES[id];
-    return !affix || !Number.isInteger(value) || value<affix.min || value>Math.floor((affix.min+affix.max)/2);
-  })) return 0;
+  // Old maxAffixes values remain valid for existing readers, but no saved
+  // preference is permission to sell an item that still carries old rolls.
   const quoted=rule.entries.find(([id])=>id===item.itemId)?.[1];
   const price=priceOf(item.itemId);
   return Number.isSafeInteger(price)&&price>0&&price===quoted&&state.inventory.zeny+price<=MAX_TRADE_BALANCE ? price : 0;

@@ -94,6 +94,7 @@ test('a real late elite defeat awards equippable tier gear and preserves it on r
   m.isElite=true;
   for(let i=0;i<400&&!dropItems(s).length;i++)defeat(s,c,m);
   assert.ok(dropItems(s).length>=1,'an elite eventually drops a rung');
+  assert.ok(s.inventory.gearItems.every(gear=>gear.affixes.length===0),'all earned Armory and ordinary loot is plain');
   const id=dropItems(s)[0].itemId;
   // Crucible Ring is the approved endgame override: its ordinary monsters sit
   // below Lv.150, but the map drops the Lv.150 rung.

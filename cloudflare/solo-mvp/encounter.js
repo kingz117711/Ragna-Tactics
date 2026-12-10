@@ -1,3 +1,4 @@
+import {ARMORY_READER_PARAM,ARMORY_RELOAD,armoryAcquisitionEnabled,needsArmoryReader} from '../../src/armory-save-admission.js';
 import {FIELD_CARD_ROW_PREFIX,hasFieldCardPrefix,retainFieldCardGeneration} from '../../src/field-card-save-generation.js';
 import {needsForgeGearReader,forgeGearCatalogEnabled,forgePilotOwner} from '../../src/forge-gear-catalog.js';
 import {ENCHANT_MATERIAL,enchantMaterialYield} from '../../src/gear-enchant-rules.js';
@@ -56,7 +57,7 @@ export async function soloStartEnd(request,env,authenticate){
  catch{return reply({error:'invalid action'},400);}
  if(!input||typeof input!=='object'||Array.isArray(input))return reply({error:'invalid action'},400);
  const [_,kind,action]=m,stub=env.SOLO_MVP.get(env.SOLO_MVP.idFromName(JSON.stringify([user.id,kind])));
- return stub.fetch('https://solo.internal/',{method:'POST',body:JSON.stringify({owner:user.id,ownerUsername:user.username,kind,action,input})});
+ return stub.fetch('https://solo.internal/',{method:'POST',body:JSON.stringify({owner:user.id,ownerUsername:user.username,armoryReader:new URL(request.url).searchParams.get(ARMORY_READER_PARAM)==='1',kind,action,input})});
 }
 
 const generationFor=row=>(row?.generation??0)+1;
@@ -104,7 +105,7 @@ export class SoloStartEnd {
   this.serial=run.catch(()=>{});
   return run;
  }
- async apply({owner,ownerUsername,kind,action,input}){
+ async apply({owner,ownerUsername,armoryReader=false,kind,action,input}){
   const {DB:db}=this.env;
   if(action==='settle'&&typeof input.id==='string'){
    const prior=await db.prepare('SELECT result FROM solo_mvp_attempts WHERE owner=? AND kind=? AND id=?').bind(owner,kind,input.id).first();
@@ -125,7 +126,9 @@ export class SoloStartEnd {
     if(!current||current.updated_at!==input.saveRevision)return reply({error:'confirm the current cloud save first'},409);
     if(hasFieldCardPrefix(current.envelope)&&!usesFieldReader(input))return reply({error:'Reload the game before starting this encounter.'},428);
     if(hasGearEnchantPrefix(current.envelope)&&input.gearEnchantProtocol!==1)return reply({error:'Reload the game before starting this encounter.'},428);
-    try{roster=soloRoster(await readSoloEnvelope(current.envelope),kind,input.leader,{perPotionCarry:perPotionRow(current.envelope)});}
+    try{const read=await readSoloEnvelope(current.envelope);
+      if(!armoryReader&&needsArmoryReader(read.state))return reply({error:ARMORY_RELOAD},428);
+      roster=soloRoster(read,kind,input.leader,{perPotionCarry:perPotionRow(current.envelope)});}
     catch{return reply({error:'roster not on this map'},409);}
    }
    let replaceUnfinished=false;
@@ -227,6 +230,7 @@ export class SoloStartEnd {
    return final?reply(receipt):reply({error:'save changed'},409);
   }
   const candidate=await readSoloEnvelope(save.envelope);
+  if(!armoryReader&&needsArmoryReader(candidate.state))return reply({error:ARMORY_RELOAD},428);
   const at=save.saved_at+1;
   let nextEnvelope=candidate;
   if(nativeHandoff){
@@ -238,7 +242,7 @@ export class SoloStartEnd {
     now.mapId===c.mapId&&now.partyId===c.partyId&&now.job===c.job&&
     JSON.stringify(now.gear)===JSON.stringify(c.gear)&&sameSupplySnapshot(now,c)));
    if(!sameCrew||!applySoloMvpOutcome(state,{mapId:pinned.mapId,bossKind:pinned.bossKind,field:pinned.field,
-    expectedDefeats:pinned.spawn.defeats,respawnSeconds,hit:s.game.finalHit,party:s.game.s.characters,clear,combatTime:s.game.s.time,retinueHits:s.game.retinueHits,forgeGear,plainDrops:!!dustReward&&this.env.GEAR_ENCHANT_FIELD_DUST==='1'&&this.env.GEAR_ENCHANT_PLAIN_DROPS==='1'}))
+    expectedDefeats:pinned.spawn.defeats,respawnSeconds,hit:s.game.finalHit,party:s.game.s.characters,clear,combatTime:s.game.s.time,retinueHits:s.game.retinueHits,forgeGear,armoryGear:armoryReader&&input.gearEnchantProtocol===1&&armoryAcquisitionEnabled(this.env),plainDrops:!!dustReward&&this.env.GEAR_ENCHANT_FIELD_DUST==='1'&&this.env.GEAR_ENCHANT_PLAIN_DROPS==='1'}))
     return reply({error:'native party or boss changed since the encounter began'},409);
    nextEnvelope=JSON.parse(encodeSave(state,at));
   }
@@ -256,7 +260,7 @@ export class SoloStartEnd {
    materials[ENCHANT_MATERIAL]=available+dustReward;
   }
   nextEnvelope.savedAt=at;
-  const newGear=needsForgeGearReader(nextEnvelope.state);
+  const newGear=needsForgeGearReader(nextEnvelope.state)||needsArmoryReader(nextEnvelope.state);
   if(newGear&&input.gearEnchantProtocol!==1)return reply({error:'Reload the game before saving this gear.'},428);
   const prefix=retainFieldCardGeneration(save.envelope,dustReward||newGear||hasGearEnchantPrefix(save.envelope)?GEAR_ENCHANT_ROW_PREFIX:hasSkillRankPrefix(save.envelope)?SKILL_RANK_ROW_PREFIX:save.envelope.startsWith(TRAVEL_PACK_PREFIX)?TRAVEL_PACK_PREFIX:hasPotionCarryPrefix(save.envelope)?POTION_CARRY_PREFIX:won||save.envelope.startsWith('rt-card-v2:')?'rt-card-v2:':
     save.envelope.startsWith('rt-card-v1:')?'rt-card-v1:':'');

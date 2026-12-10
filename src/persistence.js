@@ -1,3 +1,4 @@
+import {fieldVariantFloor} from './field-route-balance.js';
 import {stagedFieldLedger} from './field-card-earnings.js';
 import {fieldEnchantLedger} from './field-enchant-dust.js';
 import {validGearEnchantSave} from './gear-enchant-save.js';
@@ -497,7 +498,7 @@ export function validateState(s, migration = null) {
         // Checkpoints keep revision-2 HP units for both boss tuning variants.
         const previous = hpForRevision(enemy);
         valid(finite(enemy.hp, 0, Math.max(10000, previous)));
-        enemy.hp = Math.min(1, enemy.hp / previous) * monsterMaxHp(enemy);
+        enemy.hp = stabilizeFieldFraction(enemy,Math.min(1, enemy.hp / previous) * monsterMaxHp(enemy));
       }
       const respawnCap = enemy.isFieldMvp ? Math.max(100, MVP_RESPAWN_MAX_SECONDS) :
         enemy.isMiniBoss ? MINIBOSS_RESPAWN_SECONDS : 100;
@@ -792,7 +793,13 @@ export function validateState(s, migration = null) {
         const oldMax = monsterMaxHp(enemy);
         const fraction = Math.max(0, enemy.hp) / oldMax;
         enemy.kind = replacement.kind;
-        if (enemy.hp > 0) enemy.hp = Math.min(monsterMaxHp(enemy), fraction * monsterMaxHp(enemy));
+        if (enemy.hp > 0) {
+          const nextMax=monsterMaxHp(enemy);
+          // A fixed campaign floor may give both legacy and current species
+          // the same max. Keep existing HP instead of introducing a tiny
+          // rounding difference from dividing and multiplying by that max.
+          if(oldMax!==nextMax)enemy.hp=stabilizeFieldFraction(enemy,Math.min(nextMax,fraction*nextMax));
+        }
         // A new creature must not inherit a previous fight's threat or DoTs.
         enemy.targetId = null; enemy.statuses = {}; delete enemy.contributors; delete enemy.threatLock;
         for (const c of s.characters) {
@@ -840,6 +847,7 @@ function unpackAreaMob(row,mapId,revision,regularRevision,combatNumberRevision){
   }
   return mob;
 }
+const stabilizeFieldFraction=(enemy,hp)=>fieldVariantFloor(enemy)===null?hp:Math.round(hp*1e8)/1e8;
 export function encodeSave(state, now = Date.now()) {
   return encodeSaveEnvelope(state,now,VERSION,areaMobDefaults,JOB_VITALITY_ENABLED ? c=>{
     // Reject an invalid runtime job with the normal save error before the

@@ -82,7 +82,7 @@ test('the player-facing build cards expand the correct live guides',async()=>{
   }
 });
 
-test('GX gear guide describes the actual Katar Handling and its own-tier trinket pair',()=>{
+test('GX gear guide describes the actual Katar Handling and no ordinary trinket bonus',()=>{
  const s=createGame(169), c=s.characters[0];
  const b=build('guillotineCross','gc-sustain'),g=playerBuildGuide('guillotineCross',b);
  Object.assign(c,{job:'guillotineCross',level:150,attributes:{},gear:{
@@ -100,11 +100,9 @@ test('GX gear guide describes the actual Katar Handling and its own-tier trinket
  assert.equal(stats(c).crit,base.crit);
  c.gear.accessory2={itemId:'armory_trinket_150_trinket2'};
  const complete=stats(c);
- const pair=activeGearSets(c).find(set=>set.id==='armory_150_trinkets');
- assert.ok(pair,'the same-tier trinkets activate their pair');
- assert.ok(Math.abs(complete.crit-base.crit-pair.bonus.crit/100)<1e-9);
- assert.ok(Math.abs(complete.skillCritChance-pair.bonus.skillCritPct/100)<1e-9);
- assert.match(g.gearProgression,/same-tier Mythic Trinkets/);
- assert.match(g.gearProgression,new RegExp(`add ${pair.bonus.crit} basic CRIT, ${pair.bonus.skillCritPct}% skill crit and ${pair.bonus.atkPct}% ATK`));
+ assert.deepEqual(activeGearSets(c),[]);
+ assert.equal(complete.crit,base.crit);
+ assert.equal(complete.skillCritChance,base.skillCritChance);
+ assert.match(g.gearProgression,/Only boss sets grant a set bonus/);
  assert.match(g.gearProgression,/8% physical ATK through \+10, rising to 32% at \+20/);
 });

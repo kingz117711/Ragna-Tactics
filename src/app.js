@@ -1,3 +1,4 @@
+import {armoryAdmitted,isArmoryId,setArmoryAdmission} from './armory-save-admission.js';
 import {pendingStagedFieldKills,setStagedFieldTracking} from './field-card-earnings.js';
 import {resolveFieldCardRecovery,validFieldNonce} from './field-card-recovery.js';
 import {gearStatDeltaMarkup} from './gear-stat-deltas.js';
@@ -37,7 +38,7 @@ import {CARD_SAVE_PROTOCOL,hasProtectedCardProgress,isCardSaveMutation} from './
 import {cardCloudOptions,effectiveCardSaveKeys,protectedCardSaveKeys,writerSaveKey,isProtectedCardSave,seedCardSaveWithOverflow,cardSyncMessage,supportsCardSave,cardMutationDigest,cardMutationMetaKey,resolveCardMutationIntent} from './card-save-namespace.js';
 import { statAllocationReview } from './stat-allocation-review.js';
 import {AUTO_MATERIAL_IDS,AUTO_MATERIAL_DEFAULT_KEEP,AUTO_MATERIAL_MAX_KEEP,autoMaterialUnitPrice} from './material-auto-sell.js';
-import {AUTO_SALE_IDS, isAutoSaleItem, bulkGearProtection, equippedGearIds, gearSaleLocked, quoteBulkGearSale} from './trade-in.js';
+import {AUTO_SALE_IDS, isAutoSaleItem, saleHistoryMatches, bulkGearProtection, equippedGearIds, gearSaleLocked, quoteBulkGearSale} from './trade-in.js';
 import {cardForMonster,fieldCardDropOdds} from './field-card-expansion.js';
 import {cardAlbumMarkup} from './card-album-ui.js';
 import {cardStarLabel, cardUpgradeQuote, looseCardStacks} from './card-stars.js';
@@ -54,7 +55,7 @@ import {createManualHotbar} from './manual-hotbar-ui.js';
 import { collectGearWorkbench, gearCopyCount, gearWorkbenchEnchant, GEAR_GROUPS_PER_PAGE, GEAR_ROLLS_PER_PAGE, invalidateGearWorkbench, newGearFilters } from './gear-workbench.js';
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
-import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
+import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
 import { activeFieldBuffs, currentJobSkillResetQuote, statResetQuote, completedRetreat, restockHuntDestination, thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, advanceCooperatively, settleOfflineCooperatively, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
@@ -441,7 +442,7 @@ modal.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
 let cardSaveCapable=false, cardCommitPending=false, cardSlotEmptyConfirmed=false, cardCommitNeedsReload=false, cardStorageBlocked=false;
 const cardProfileOptions={cardSaveProtocol:CARD_SAVE_PROTOCOL,potionCarryProtocol:POTION_CARRY_PROTOCOL,skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL,travelPackProtocol:TRAVEL_PACK_PROTOCOL,gearEnchantProtocol:1,fieldCardSaveProtocol:1};
-let soloSaveV2=false,soloControlsEnabled=false,potionCarryV1=false,skillRankV1=false,expandedTravelPacks=false,gearEnchantV1=false,fieldCardV1=false,fieldCardPilot=false,gearEnchantCost=0,fieldEnchantDust=false,plainEnchantDrops=false,forgeGearCatalog=false;
+let soloSaveV2=false,soloControlsEnabled=false,potionCarryV1=false,skillRankV1=false,expandedTravelPacks=false,gearEnchantV1=false,fieldCardV1=false,fieldCardPilot=false,gearEnchantCost=0,fieldEnchantDust=false,plainEnchantDrops=false,forgeGearCatalog=false,armoryGearCatalog=false;
 const carryWire=()=>({
   ...packSaveOption(),
   ...(potionCarryV1?{potionCarryProtocol:POTION_CARRY_PROTOCOL}:{}),
@@ -458,6 +459,7 @@ setFootwearRollAdmission(expandedSkillTraining);
 const tracksFieldEnchantDust=()=>fieldEnchantDust&&gearEnchantV1&&Number.isSafeInteger(cloudToken)&&cloudToken>0;
 const unlocksForgeGear=()=>forgeGearCatalog&&gearEnchantV1&&Number.isSafeInteger(cloudToken)&&cloudToken>0;
 setForgeGearAdmission(unlocksForgeGear);
+setArmoryAdmission(()=>currentSession?.mode==='test'||(armoryGearCatalog&&gearEnchantV1&&cloudReady()&&Number.isSafeInteger(cloudToken)&&cloudToken>0));
 setFieldEnchantAdmission(tracksFieldEnchantDust);
 const tracksStagedFieldCards=()=>fieldCardPilot&&cloudReady()&&isProtectedCardSave(currentKeys)&&Number.isSafeInteger(cloudToken)&&cloudToken>0;
 setStagedFieldTracking(()=>tracksStagedFieldCards());
@@ -1858,7 +1860,7 @@ const SHOP_BANDS = [[0, 15, 'Base Lv. 1–15'], [16, 40, 'Base Lv. 16–40'], [4
 function shopBand(item) { return SHOP_BANDS.findIndex(([low, high]) => (item.equipLevel || 0) >= low && (item.equipLevel || 0) <= high); }
 function shopStock() {
   const eligible = shopFitOnly ? state.characters.filter(c => !c.mapId) : null;
-  const stock = GEAR_SHOP.filter(key => gearFitsSlot(GEAR_ITEMS[key], shopSlot)
+  const stock = GEAR_SHOP.filter(key => (!isArmoryId(key)||armoryAdmitted())&&gearFitsSlot(GEAR_ITEMS[key], shopSlot)
     && (!eligible || eligible.some(c => canEquipGear(c.job, key, c.level))))
     .map(key => GEAR_ITEMS[key]);
   return SHOP_BANDS.map((band, index) => ({ band, items: stock.filter(item => shopBand(item) === index) }))
@@ -2219,7 +2221,7 @@ function equipmentPreviewNotes(instance, status) {
 }
 const stationPageSize = 8;
 let merchantMode = 'buy', tradeQuery = '', tradeSlot = '', tradePage = 0, tradeUid = '', tradeConfirmUid = '', rackItem = '', bagPage = 0, bagStation = 'equipment', bagInspectUid = '';
-let tradeBulk = true, tradeAvailability = 'sellable', tradeRollFilter = '', tradeReview = null;
+let tradeBulk = true, tradeAvailability = 'sellable', tradeRollFilter = 'plain', tradeReview = null;
 const tradeSelection = new Set();
 function resetBulkSale() { tradeSelection.clear(); tradeReview = null; }
 let bagRecipientId="";
@@ -2274,8 +2276,7 @@ function tradeInMatches() {
     const reason = bulkGearProtection(instance, worn);
     protection.set(instance.uid, reason);
     if (tradeBulk && ((tradeAvailability === 'sellable' && reason) || (tradeAvailability === 'protected' && !reason))) return false;
-    const rolls=instance.affixes?.length||0;
-    if(tradeBulk&&((tradeRollFilter==='plain'&&rolls>0)||(tradeRollFilter==='one'&&rolls!==1)||(tradeRollFilter==='multiple'&&rolls<2))) return false;
+    if(tradeBulk&&!saleHistoryMatches(instance,tradeRollFilter))return false;
     const cards = (instance.cards || []).map(card => CARDS[card]?.name || '').join(' ');
     const text = `${gearInstanceTitle(instance)} ${item.kind} ${GEAR_SLOTS[item.slot] || item.slot} ${cards} ${reason}`.toLowerCase();
     return terms.every(term => text.includes(term));
@@ -2290,9 +2291,9 @@ function bulkSaleToolbar(filtered,protection) {
     <div class="camp-bulk-toolbar-top"><p role="status"><strong>${number(tradeSelection.size)} selected</strong><span>${quote?.error?'Review selection':number(quote?.total||0)+' Zeny'}</span></p>
       <div class="detail-actions"><button type="button" data-trade-bulk="all" ${allSelected||!selectables.length||tradeReview?'disabled':''}>Select all matching (${number(selectables.length)})</button>
       <button type="button" data-trade-bulk="clear" ${!tradeSelection.size?'disabled':''}>Clear selection</button></div></div>
-    ${tradeReview?`<div class="camp-bulk-confirm" role="group" aria-label="Confirm bulk sale"><p><strong>Sell ${number(tradeReview.uids.length)} items for ${number(tradeReview.total)} Zeny?</strong><br>Sold items and their random stat bonuses can’t be recovered.</p>
+    ${tradeReview?`<div class="camp-bulk-confirm" role="group" aria-label="Confirm bulk sale"><p><strong>Sell ${number(tradeReview.uids.length)} items for ${number(tradeReview.total)} Zeny?</strong><br>Sold equipment is permanently removed.</p>
       <div class="detail-actions"><button type="button" class="primary danger-button" data-trade-bulk="confirm">Confirm bulk sale</button><button type="button" data-trade-bulk="cancel">Cancel</button></div></div>`:
-      `<div class="detail-actions"><button type="button" class="primary" data-trade-bulk="review" ${!quote||quote.error?'disabled':''}>Review sale</button><small>${quote?.error?esc(quote.error):'Select all matching covers every page. Equipped, locked, refined and carded gear is skipped.'}</small></div>`}
+      `<div class="detail-actions"><button type="button" class="primary" data-trade-bulk="review" ${!quote||quote.error?'disabled':''}>Review sale</button><small>${quote?.error?esc(quote.error):'Select all matching covers every page. Equipped, locked, refined, carded, enchanted and boss-set gear is skipped.'}</small></div>`}
     </section>`;
 }
 function tradeInResults() {
@@ -2306,7 +2307,7 @@ function tradeInResults() {
     const reason = protection.get(instance.uid);
     const inspect = `<button type="button" class="station-item-select camp-trade-item" data-trade-inspect="${uid}" aria-pressed="${instance.uid === tradeUid}">
       ${icon ? `<img src="${esc(icon)}" alt="" width="30" height="30" loading="lazy">` : ''}
-      <span><strong>${esc(gearInstanceTitle(instance))}</strong><small>${number(price)}z${reason ? ' · '+esc(reason) : gearSaleNeedsConfirmation(instance) ? ' · Rolled' : ''}</small></span>
+      <span><strong>${esc(gearInstanceTitle(instance))}</strong><small>${number(price)}z${reason ? ' · '+esc(reason) : instance.affixes?.length ? ' · Old roll (inactive)' : ''}</small></span>
       </button>`;
     if (!tradeBulk) return inspect;
     return `<div class="camp-bulk-row"><label class="camp-bulk-check"><input type="checkbox" data-trade-check="${uid}" aria-label="${esc(gearInstanceTitle(instance))}${reason?' · '+esc(reason):''}" ${tradeSelection.has(instance.uid)?'checked':''} ${reason||tradeReview?'disabled':''}></label>${inspect}</div>`;
@@ -2321,13 +2322,13 @@ function tradeInPreview(instance) {
   const risky = gearSaleNeedsConfirmation(instance), confirming = tradeConfirmUid === instance.uid && risky;
   const uid = esc(instance.uid);
   const warning = [(instance.cards || []).some(Boolean) ? 'Socketed cards will be destroyed, not returned to your bag.' : '',
-    instance.refine > 0 ? 'Refinement will be lost.' : '', instance.affixes?.length ? 'Item bonuses will be lost.' : ''].filter(Boolean).join(' ');
+    instance.refine > 0 ? 'Refinement will be lost.' : '', instance.affixes?.length ? 'This item has an inactive old roll. Selling removes the item itself.' : ''].filter(Boolean).join(' ');
   const locked = gearSaleLocked(instance);
   const protection = bulkGearProtection(instance,equippedGearIds(state));
   const lockControl = `<button type="button" data-trade-lock="${uid}" title="Prevent merchant sales without affecting equipping or refining" aria-pressed="${locked}">${locked?'Unlock equipment':'Lock equipment'}</button>`;
   const notes = equipmentPreviewNotes(instance, `Seller receives ${number(price)} Zeny.`);
   if(instance.enchant)return stationPreview(gearInstanceTitle(instance),gearIconPath(item),notes,'<p class="tiny muted">Items with Forge enchant history cannot be sold yet.</p>');
-  if (tradeBulk || locked || protection === 'Equipped') return stationPreview(gearInstanceTitle(instance), gearIconPath(item), notes,
+  if (tradeBulk || locked || protection === 'Equipped' || protection === 'Boss set') return stationPreview(gearInstanceTitle(instance), gearIconPath(item), notes,
     `<p class="tiny muted">${protection?'Protected: '+esc(protection):'Eligible for bulk sale.'}</p><div class="detail-actions">${lockControl}</div>`);
   return stationPreview(gearInstanceTitle(instance), gearIconPath(item), notes,
     `${risky ? `<p class="camp-trade-warning">${esc(warning)}</p>` : ''}
@@ -2345,22 +2346,20 @@ function autoSaleChoices(){
   const shown=visibleAutoSaleIds();
   return `<p class="tiny muted" role="status">${autoSaleDraft.ids.size} chosen · ${shown.length} shown</p><div class="camp-trade-modes"><button type="button" data-gear-auto="select-shown" ${shown.length?'':'disabled'}>Select shown</button><button type="button" data-gear-auto="clear-shown" ${shown.some(id=>autoSaleDraft.ids.has(id))?'':'disabled'}>Clear shown</button></div><div class="camp-auto-sale-grid">${shown.length?shown.map(id=>`<label><input type="checkbox" data-auto-sale-item="${id}" ${autoSaleDraft.ids.has(id)?'checked':''}><span><strong>${esc(GEAR_ITEMS[id].name)}</strong><small>${esc(gearAutoSlotLabel(id))} · ${number(sellPrice(id))} Zeny</small></span></label>`).join(''):'<p>No equipment matches.</p>'}</div>`;
 }
-const autoSaleScope='Only new common equipment from normal field mobs. Existing bag items, strong bonuses, equipped, locked, refined, carded, set, boss, quest, progression and stack items are never auto-sold.';
-const autoSaleCriteria=max=>max===0?'No random bonuses':max===1?'At most one low bonus':'Up to three low bonuses';
+const autoSaleScope='Only new plain, matching common equipment from normal field mobs. Existing gear, Armory pieces, boss sets, locked gear, and crafted or enhanced items stay protected.';
 function autoSaleDesk() {
   const rule=state.inventory.autoSale;
   const needsReview=rule?.entries.some(([id,price])=>price!==sellPrice(id));
   if (!autoSaleDraft) return `<div class="camp-trade-modes"><button type="button" data-gear-auto="edit">Auto-sell: ${needsReview?'Review prices':rule?'On':'Off'}</button>${needsReview?'<small>Items with a new price stay in your bag until you confirm.</small>':''}</div>`;
   if (autoSaleReview!==null) {
     const review=autoSaleReview.rule;
-    return `<section class="camp-panel" aria-label="Review auto-sell" data-auto-sell-review><h4>Review auto-sell</h4><p>${autoSaleScope}</p>${review?`<p>${autoSaleCriteria(review.maxAffixes)}. Zeny per future item:</p><ul>${review.entries.map(([id,price])=>`<li>${esc(GEAR_ITEMS[id].name)}: ${number(price)} Zeny</li>`).join('')}</ul>`:'<p>Turn off auto-sell.</p>'}
+    return `<section class="camp-panel" aria-label="Review auto-sell" data-auto-sell-review><h4>Review auto-sell</h4><p>${autoSaleScope}</p>${review?`<p>Plain drops only. Zeny per future item:</p><ul>${review.entries.map(([id,price])=>`<li>${esc(GEAR_ITEMS[id].name)}: ${number(price)} Zeny</li>`).join('')}</ul>`:'<p>Turn off auto-sell.</p>'}
       <div class="camp-trade-modes"><button type="button" data-gear-auto="back">Back</button><button type="button" class="primary" data-gear-auto="confirm">Confirm ${review?'auto-sell rules':'turn off'}</button></div></section>`;
   }
   return `<section class="camp-panel" aria-label="Auto-sell settings" data-auto-sell-settings><h4>Auto-sell future drops</h4><p>${autoSaleScope}</p>
     <div class="camp-trade-filters"><label class="trade-search">Filter names<input id="auto-sale-query" type="search" maxlength="90" value="${esc(autoSaleDraft.query)}"></label>
     <label class="trade-search">Equipment slot<select id="auto-sale-slot"><option value="">All slots</option>${Object.entries(GEAR_SLOTS).map(([id,label])=>`<option value="${id}" ${autoSaleDraft.slot===id?'selected':''}>${esc(label)}</option>`).join('')}</select></label>
-    <label class="trade-search">Allowed bonuses<select data-auto-sale-affixes><option value="0" ${autoSaleDraft.maxAffixes===0?'selected':''}>No random bonuses</option><option value="1" ${autoSaleDraft.maxAffixes===1?'selected':''}>One low bonus</option><option value="3" ${autoSaleDraft.maxAffixes===3?'selected':''}>Up to three low bonuses</option></select></label></div>
-    <p class="tiny muted">A low bonus is in the bottom half of that stat’s possible values. Any higher bonus keeps the whole item.</p>
+    </div>
     <fieldset><legend>Choose equipment for future drops</legend><div id="auto-sale-matches">${autoSaleChoices()}</div></fieldset>
     <div class="camp-trade-modes"><button type="button" data-gear-auto="cancel">Cancel</button><button type="button" data-gear-auto="review">Review rules</button>${rule?'<button type="button" data-gear-auto="off">Turn off</button>':''}</div></section>`;
 }
@@ -2389,7 +2388,7 @@ function tradeInDesk() {
     ${bagPickupLimitReason(state)?`<p role="status">${BAG_CAPACITY_MESSAGE}</p>`:''}
     <div class="camp-trade-filters"><label class="trade-search">Search gear<input id="trade-in-query" type="search" placeholder="Name, slot or card" maxlength="90" value="${esc(tradeQuery)}"></label>
     <label class="trade-search">Equipment slot<select id="trade-in-slot"><option value="">All slots</option>${slots.map(([slot,label]) => `<option value="${esc(slot)}" ${slot === tradeSlot ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select></label>
-    ${tradeBulk?`<label class="trade-search">Random bonuses<select id="trade-in-roll"><option value="">Any bonuses</option><option value="plain" ${tradeRollFilter==='plain'?'selected':''}>No bonuses</option><option value="one" ${tradeRollFilter==='one'?'selected':''}>One bonus</option><option value="multiple" ${tradeRollFilter==='multiple'?'selected':''}>Two or more</option></select></label><label class="trade-search">Protection<select id="trade-in-availability"><option value="">All gear</option><option value="sellable" ${tradeAvailability==='sellable'?'selected':''}>Can bulk sell</option><option value="protected" ${tradeAvailability==='protected'?'selected':''}>Protected</option></select></label>`:''}</div>
+    ${tradeBulk?`<label class="trade-search">Gear history<select id="trade-in-roll"><option value="">All gear history</option><option value="plain" ${tradeRollFilter==='plain'?'selected':''}>Plain gear</option><option value="rolled" ${tradeRollFilter==='rolled'?'selected':''}>Old rolls (inactive)</option></select></label><label class="trade-search">Protection<select id="trade-in-availability"><option value="">All gear</option><option value="sellable" ${tradeAvailability==='sellable'?'selected':''}>Can bulk sell</option><option value="protected" ${tradeAvailability==='protected'?'selected':''}>Protected</option></select></label>`:''}</div>
     <div id="trade-in-results" class="camp-trade-results">${tradeInResults()}</div>
     <div class="camp-auto-sale-settings"><h4>Automatic sales</h4>${autoSaleDesk()}${materialAutoDesk()}</div></section>`;
 }
@@ -3640,8 +3639,7 @@ function equipment() {
 }
 function gearInstanceTitle(instance) {
   const item=GEAR_ITEMS[instance.itemId],prefix=instance.refine?`+${instance.refine} `:'';
-  const affixes=(instance.affixes||[]).map(a=>GEAR_AFFIXES[a.id]?.name).filter(Boolean).join(' ');
-  return `${prefix}${affixes?affixes+' ':''}${item.name}`;
+  return prefix+item.name;
 }
 function gearBaseDetails(item) {
   const fields=item.slot==='weapon'?[`ATK ${item.atk||0}`,item.matk?`MATK ${item.matk}`:'',`Weapon Lv.${item.weaponLevel}`,`Range ${item.range||1}`,`${item.slots} slot${item.slots===1?'':'s'}`]:[`DEF ${item.def||0}`,`Armor Lv.${item.armorLevel}`,`${item.slots} slot${item.slots===1?'':'s'}`];
@@ -3657,11 +3655,7 @@ function gearAffixText(instance) {
     return Object.entries(enchanted).map(([id,v])=>`${SET_STAT_LABELS[id]||extra[id]||id} +${v}${id.endsWith('Pct')?'%':''}`).join(' · ');
   }
 
-  return (instance.affixes||[]).map(a=>{
-    const affix=GEAR_AFFIXES[a.id],stat=affix?.stat;
-    return stat==='walkSpeedPct'? `${affix.name} +${a.value}% walk speed`:
-      `${affix?.name} +${a.value} ${stat==='skill'?'Skill Power':stat?.toUpperCase()}`;
-  }).join(' · ');
+  return instance.affixes?.length?'Old roll (inactive)':'';
 }
 function refineAction(instance,disabled=false) {
   const item=GEAR_ITEMS[instance.itemId];if(!item?.refineable||instance.refine>=20)return '<small class="gear-refine-cap">Not refineable</small>';
@@ -5041,7 +5035,7 @@ async function settle(elapsed, { activeTab = false, onProgress } = {}) {
   settling = true;
   const original=state, session=currentSession;
   try{
-    const payload={state:original,elapsed,stagedFieldCards:tracksStagedFieldCards(),fieldEnchantDust:tracksFieldEnchantDust(),forgeGearCatalog:unlocksForgeGear(),plainEnchantDrops,expandedSkillTraining:expandedSkillTraining(),mode:activeTab?'active-tab':'offline'};
+    const payload={state:original,elapsed,stagedFieldCards:tracksStagedFieldCards(),fieldEnchantDust:tracksFieldEnchantDust(),forgeGearCatalog:unlocksForgeGear(),armoryGearCatalog:armoryAdmitted(),plainEnchantDrops,expandedSkillTraining:expandedSkillTraining(),mode:activeTab?'active-tab':'offline'};
     let result;
     try{
       result=await runCatchupWorker(payload,onProgress);
@@ -5831,7 +5825,7 @@ document.addEventListener('click', event => {
     switch (saleAction.dataset.gearAuto) {
       case 'edit': {
         const current=state.inventory.autoSale;
-        autoSaleDraft={ids:new Set(current?.entries.map(([id])=>id)??[]),maxAffixes:current?.maxAffixes??1,query:'',slot:''};
+        autoSaleDraft={ids:new Set(current?.entries.map(([id])=>id)??[]),query:'',slot:''};
         autoSaleReview=null; focus='review'; break;
       }
       case 'select-shown':
@@ -5850,7 +5844,7 @@ document.addEventListener('click', event => {
       case 'review': {
         if(!autoSaleDraft?.ids.size){toast('Choose at least one equipment name.');return;}
         const entries=AUTO_SALE_IDS.filter(id=>autoSaleDraft.ids.has(id)&&isAutoSaleItem(id)).map(id=>[id,sellPrice(id)]);
-        autoSaleReview={rule:{entries,maxAffixes:autoSaleDraft.maxAffixes}};focus='back';break;
+        autoSaleReview={rule:{entries,maxAffixes:0}};focus='back';break;
       }
       case 'off': autoSaleReview={rule:null};focus='back';break;
       case 'confirm': {
@@ -6127,7 +6121,6 @@ document.addEventListener('change', event => {
     const id=event.target.dataset.autoSaleItem;
     if(id&&isAutoSaleItem(id)){if(event.target.checked)autoSaleDraft.ids.add(id);else autoSaleDraft.ids.delete(id);html('auto-sale-matches',autoSaleChoices());modal.querySelector('[data-auto-sale-item='+id+']')?.focus({preventScroll:true});return;}
     if(event.target.id==='auto-sale-slot'){autoSaleDraft.slot=event.target.value;html('auto-sale-matches',autoSaleChoices());return;}
-    if(event.target.matches('[data-auto-sale-affixes]')){autoSaleDraft.maxAffixes=Number(event.target.value);return;}
   }
   if(event.target.id==='workspace-gear-type') {
     workspaceGearFilters={...newGearFilters(),query:workspaceGearFilters.query,kind:event.target.value}; renderWorkspace();
@@ -6920,7 +6913,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
   clearAccountChat();
   currentSession = session;
   negotiatedSaveCodec = null;
-  soloSaveV2=false;soloControlsEnabled=false;potionCarryV1=false;skillRankV1=false;expandedTravelPacks=false;gearEnchantV1=false;fieldCardV1=false;fieldCardPilot=false;gearEnchantCost=0;fieldEnchantDust=false;plainEnchantDrops=false;forgeGearCatalog=false;closeSoloControls();
+  soloSaveV2=false;soloControlsEnabled=false;potionCarryV1=false;skillRankV1=false;expandedTravelPacks=false;gearEnchantV1=false;fieldCardV1=false;fieldCardPilot=false;gearEnchantCost=0;fieldEnchantDust=false;plainEnchantDrops=false;forgeGearCatalog=false;armoryGearCatalog=false;closeSoloControls();
   if(hudPreview&&session.mode==='test'&&session.profileId==='interface-workshop-demo')expandedTravelPacks=true;
   cloudConflictGuard=false;cloudToken=null;cloudConflict=false;cardSaveCapable=false;cardSlotEmptyConfirmed=false;cardCommitNeedsReload=false;cardStorageBlocked=false;
   cloudWriteAllowed = false;
@@ -6972,6 +6965,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
       fieldEnchantDust=gearEnchantV1&&player.fieldEnchantDust===true;
       plainEnchantDrops=fieldEnchantDust&&player.gearEnchantPlainDrops===true;
       forgeGearCatalog=gearEnchantV1&&player.forgeGearCatalog===true;
+      armoryGearCatalog=gearEnchantV1&&player.armoryGearCatalog===true;
       if(soloSaveV2)installSoloMvpCards(CARDS);
       liveWorldChat = player?.worldChat === true;
       socialCapabilities = {accountGuilds:player?.accountGuilds===true,accountSocial:player?.accountSocial===true,friendsBroadcast:player?.friendsBroadcast===true};

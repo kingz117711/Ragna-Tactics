@@ -30,7 +30,7 @@ function harness(t,{dust=9}={}){
   sql.prepare('INSERT INTO saves VALUES(1,1,?,1,10)').run('rt-card-v6:'+JSON.stringify(initial));
   const DB={prepare:query=>({bind:(...args)=>({first:async()=>sql.prepare(query).get(...args)})})};
   const env={DB,MVP_CARD_CATALOG_V2:'1',POTION_CARRY_V1:'1',SKILL_RANK_SAVE_V1:'1',GEAR_ENCHANT_PILOT:'1',GEAR_ENCHANT_PILOT_USER_ID:'1',GEAR_ENCHANT_DUST_COST:'3'};
-  const req=(method,url,body,overrides={},token='session-1')=>worker.fetch(new Request('https://example.test'+url,{
+  const req=(method,url,body,overrides={},token='session-1',armoryReader=true)=>worker.fetch(new Request('https://example.test'+url+(armoryReader?(url.includes('?')?'&':'?')+'armoryReader=1':''),{
     method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body),
   }),{...env,...overrides});
   const get=(overrides)=>req('GET',path+'?'+query,undefined,overrides);
@@ -114,7 +114,7 @@ test('new gear requires an opted-in v7 checkpoint and survives pause without an 
   assert.equal((await req('PUT',legacy,input,{GEAR_CATALOG_V7:'1'})).status,428);
   assert.equal((await req('PUT',path,input)).status,428);
   assert.equal(raw(),prior);
-  const written=await req('PUT',path,input,{GEAR_CATALOG_V7:'1'});
+  const written=await req('PUT',path,input,{GEAR_CATALOG_V7:'1',ARMORY_ACQUISITION_V1:'1'});
   assert.equal(written.status,200,await written.clone().text());
   const {checkpoint}=await written.json(), upgraded=raw();
   assert.match(upgraded,/^rt-card-v7:/);
@@ -153,4 +153,40 @@ test('named pilot checks the authenticated name and existing owner pin together'
   assert.equal((await req('POST',path,command,{...named,GEAR_ENCHANT_PILOT_USER_ID:'2'})).status,404);
   assert.equal((await req('POST',path,command,named, 'session-2')).status,404);
   assert.equal((await req('POST',path,command,named)).status,200);
+});
+
+test('ordinary Armory drops use a reader-first fence, including paused and stale-tab saves',async t=>{
+  const {req,initial,raw}=harness(t,{dust:0});
+  const id='armory_weapon_sword_30';
+  const evolved=structuredClone(initial),on={ARMORY_ACQUISITION_V1:'1'};
+  const bag=evolved.state.inventory;
+  const gear={uid:'armory1',itemId:id,affixes:[],refine:0,cards:[]};
+  bag.gearItems.push(gear);bag.gear[id]=1;
+  const before=raw();
+  const put=(envelope,expectedCheckpoint,flags={},reader=true)=>
+    req('PUT',path,{...protocol,envelope,expectedCheckpoint},flags,'session-1',reader);
+  assert.equal((await put(evolved,10,on,false)).status,428);
+  assert.equal((await put(evolved,10)).status,428);
+  assert.equal(raw(),before);
+  const write=await put(evolved,10,on);
+  assert.equal(write.status,200,await write.clone().text());
+  const first=await write.json(), marked=raw();
+  assert.match(marked,/^rt-card-v7:/);
+  assert.equal((await req('GET',path+'?'+query,undefined,{},'session-1',false)).status,428);
+  assert.equal((await put(initial,first.checkpoint,on,false)).status,428);
+  assert.equal(raw(),marked);
+  const loaded=await (await req('GET',path+'?'+query)).json();
+  assert.deepEqual(loaded.envelope.state.inventory.gearItems.find(x=>x.uid===gear.uid),gear);
+  const duplicate=structuredClone(evolved);
+  duplicate.state.inventory.gearItems.push({...gear,uid:'armory2'});
+  duplicate.state.inventory.gear[id]++;
+  assert.equal((await put(duplicate,first.checkpoint)).status,428);
+  assert.equal(raw(),marked);
+  const carry=structuredClone(loaded.envelope);
+  const mover=carry.state.inventory.gearItems.pop();
+  delete carry.state.inventory.gear[id];
+  carry.state.characters[0].gear.weapon=mover;
+  const moved=await put(carry,first.checkpoint);
+  assert.equal(moved.status,200,await moved.clone().text());
+  assert.equal((await readStoredEnvelope(raw())).state.characters[0].gear.weapon.uid,gear.uid);
 });

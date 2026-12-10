@@ -1,3 +1,4 @@
+import {ARMORY_READER_PARAM} from './armory-save-admission.js';
 // Accounts for Ragna Tactics.
 //
 // The game is fully cloud: every player registers a real account against
@@ -197,7 +198,8 @@ async function apiJson(apiBase, path, { method = 'GET', token = null, body = nul
   const base = String(apiBase || '/api').replace(/\/+$/, '');
   let response;
   try {
-    response = await doFetch(`${base}${path}`, {
+    const reader=token?(`${path.includes('?')?'&':'?'}${ARMORY_READER_PARAM}=1`):'';
+    response = await doFetch(`${base}${path}${reader}`, {
       method,
       headers: {
         'Content-Type': 'application/json',
