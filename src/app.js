@@ -2,7 +2,7 @@ import {armoryAdmitted,isArmoryId,setArmoryAdmission} from './armory-save-admiss
 import {pendingStagedFieldKills,setStagedFieldTracking} from './field-card-earnings.js';
 import {resolveFieldCardRecovery,validFieldNonce} from './field-card-recovery.js';
 import {gearStatDeltaMarkup} from './gear-stat-deltas.js';
-import {earlierJobRetrainingStages,orderedSkillRebuildQuote,orderedSkillRebuildStep,planEarlierJobRetraining} from './earlier-job-retraining.js';
+import {hasSkillRefund,skillRefundQuote,skillRefundProgress} from './skill-refund.js';
 import {workstation,enchantWorkbench,insigniaLibrary,insigniaDetail} from './workshop-view.js';
 import {GUILD_CRESTS,DEFAULT_GUILD_CREST_SVG} from './guild-crests.js';
 import {HUD_DESTINATIONS,hudGroup,hudButtons,fieldHudPage,lowFieldSp} from './field-hud.js';
@@ -56,7 +56,7 @@ import { collectGearWorkbench, gearCopyCount, gearWorkbenchEnchant, GEAR_GROUPS_
 import {exitSaveMessage,mountReleasePrompt,waitForExitStep} from './release-watch.js';
 import {createOverflowSaveStore} from './browser-overflow-save.js';
 import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILLS, learnedRank, learnedSkillPower, activeSkillId, skillPointsFor, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, prereqMet, missingPrereqs, skillFamily, STATUS, jobLineage, combatJob, REFINEMENT, ORE_INFO, gearVariant, AFFINITIES, ELEMENTS, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, supplyIconPath, FORGE, promotionLevel, promotionRequirement, classBuilds, selectedBuild, jobChoices, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, MAPS, mapBounds, JOBS, MONSTERS, monsterLevel, monsterMaxHp, monsterAtk, EQUIPMENT, GEAR_ITEMS, GEAR_SLOTS, GEAR_SHOP, gearIconPath, gearFitsSlot, ALL_GEAR_SETS, gearSetPieceId, gearSetsFor, ITEMS, refineCost, refineSuccessPercent, refineSafeLimit, TACTICS, TARGET_PREFS, JOB_ROLES, ROLE_LABELS, STEP, OFFLINE_CAP, baseNeed, jobNeed } from './data.js';
-import { activeFieldBuffs, currentJobSkillResetQuote, statResetQuote, completedRetreat, restockHuntDestination, thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, advanceCooperatively, settleOfflineCooperatively, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
+import { activeFieldBuffs, statResetQuote, completedRetreat, restockHuntDestination, thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, advanceCooperatively, settleOfflineCooperatively, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
 import { FX_LABELS, skillRow, skillJobFilters, learnedSkillRows, skillSummary, skillTree, buildCards, matchTrainingBuild, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
@@ -442,6 +442,7 @@ modal.addEventListener('cancel',event=>{event.preventDefault();closeModal();});
 const modalError = '<div id="modal-error" class="modal-error" role="alert"></div>';
 let cardSaveCapable=false, cardCommitPending=false, cardSlotEmptyConfirmed=false, cardCommitNeedsReload=false, cardStorageBlocked=false;
 const cardProfileOptions={cardSaveProtocol:CARD_SAVE_PROTOCOL,potionCarryProtocol:POTION_CARRY_PROTOCOL,skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL,travelPackProtocol:TRAVEL_PACK_PROTOCOL,gearEnchantProtocol:1,fieldCardSaveProtocol:1};
+let skillRefundReaderReady=false;
 let soloSaveV2=false,soloControlsEnabled=false,potionCarryV1=false,skillRankV1=false,expandedTravelPacks=false,gearEnchantV1=false,fieldCardV1=false,fieldCardPilot=false,gearEnchantCost=0,fieldEnchantDust=false,plainEnchantDrops=false,forgeGearCatalog=false,armoryGearCatalog=false;
 const carryWire=()=>({
   ...packSaveOption(),
@@ -1009,12 +1010,12 @@ async function syncStagedFieldAward({session,keys,envelope,options,sentRevision,
   }
 }
 async function syncCloudSave(force = false, verifiedMemorySnapshot = null) {
-  if (!cloudReady() || (!skillRankV1&&needsExpandedSkillReader(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
+  if (!cloudReady() || (!skillRefundReaderReady&&hasSkillRefund(state)) || (!skillRankV1&&needsExpandedSkillReader(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
   while (cloudSyncing) {
     if (!force) return false;
     await cloudSyncing;
   }
-  if (!cloudReady() || (!skillRankV1&&needsExpandedSkillReader(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
+  if (!cloudReady() || (!skillRefundReaderReady&&hasSkillRefund(state)) || (!skillRankV1&&needsExpandedSkillReader(state)) || (saveError&&!verifiedMemorySnapshot)) return false;
   if (cloudCheckpointRevision === checkpointRevision) return cloudCheckpointIsCurrent();
   const sentRevision = checkpointRevision, sentProgress = checkpointProgress;
   const session = currentSession, keys = currentKeys;
@@ -2814,143 +2815,27 @@ function workspaceGear(c) {
     ${setDrawer}
   </div>`;
 }
-function openCurrentJobSkillReset(c) {
-  const quote=currentJobSkillResetQuote(c);
-  if(!quote)return;
-  showModal('Reset current-job skills', `<section class="auto-gear-review" aria-label="Skill reset preview">
-    <p>${esc(c.name)} gets <strong>${quote.refunded} skill points back</strong>. Earlier job ranks, equipment and levels stay. Shortcuts and automation slots for reset skills will be cleared, and automatic training will turn off so it cannot immediately spend the refund.</p>
-    <ul>${quote.rows.map(({id,rank})=>`<li>${esc(SKILLS[id].name)} · Lv. ${rank} → 0</li>`).join('')}</ul>
-    ${modalError}<footer class="modal-footer"><button type="button" data-skill-reset-cancel>Cancel</button>
-    <button type="button" class="primary" data-skill-reset-confirm>Confirm skill reset</button></footer>
-    </section>`,'CHARACTER · SKILLS');
-  modal.dataset.page='skill-reset';
-  modal.querySelector('[data-skill-reset-cancel]').onclick=()=>closeModal();
-  modal.querySelector('[data-skill-reset-cancel]').focus({preventScroll:true});
-  modal.querySelector('[data-skill-reset-confirm]').onclick=()=>{
-    if(issue({type:'current-job-skill-reset',ids:[c.id],expected:quote.key},{quiet:true,close:true})){
-      selectedComboSlot=null;selectedBuffSlot=null;renderWorkspace();
-      toast(`${quote.refunded} skill points refunded.`);
-    }
-  };
-}
-function openOrderedSkillRebuild(c, choices=[], backDraft=null) {
-  const plan=orderedSkillRebuildStep(c,choices);
-  if(!plan)return;
-  const {stage,quote}=plan;
-  const prerequisiteHint=step=>Object.entries(step.missingEarlier).map(([id,rank])=>`${SKILLS[id].name} Lv. ${rank}`).join(', ');
-  const currentRankWarning=step=>{
-    if(!step?.current||step.current.capacity>=quote.available)return '';
-    const hints=prerequisiteHint(step.current);
-    return `${JOBS[c.job].name} can currently spend ${step.current.capacity} of ${quote.available} points with these ranks. ${hints?`Check earlier prerequisites: ${hints}.`:'Review the earlier ranks.'} You can still confirm the reset.`;
-  };
-  const back=()=>choices.length?openOrderedSkillRebuild(c,choices.slice(0,-1),choices.at(-1)):closeModal();
-  if(plan.ready){
-    showModal('Review full skill rebuild', `<section class="auto-gear-review" aria-label="Full skill rebuild review">
-      <p>The ${quote.total}-point refund is split by job. All earlier-job ranks are assigned. Confirm to unlock <strong>${quote.available} current-job skill points</strong> for ${esc(JOBS[c.job].name)}. Your stats, levels and gear stay as they are.</p>
-      ${currentRankWarning(plan)?`<p role="status">${esc(currentRankWarning(plan))}</p>`:''}
-      <ul>${quote.stages.map(q=>`<li>${esc(JOBS[q.stage].name)}: ${q.budget} of ${q.budget} assigned</li>`).join('')}</ul>
-      ${modalError}<footer class="modal-footer"><button type="button" data-ordered-back>Back</button>
-      <button type="button" class="primary" data-ordered-confirm>Confirm skill rebuild</button></footer></section>`,'CHARACTER · SKILLS');
-    modal.dataset.page='ordered-skill-rebuild-review';
-    modal.querySelector('[data-ordered-back]').onclick=back;
-    modal.querySelector('[data-ordered-confirm]').onclick=()=>{
-      if(issue({type:'ordered-skill-rebuild',ids:[c.id],stages:choices,expected:plan.key},{quiet:true,close:true})){
-        selectedComboSlot=null;selectedBuffSlot=null;
-        skillJobFilter=c.job;renderWorkspace();toast(`${quote.available} current-job points ready to spend.`);
-      }
-    };
-    return;
-  }
-  const name=JOBS[stage.stage].name;
-  const earlierHint=prerequisiteHint(plan);
-  showModal('Rebuild skills by job', `<section class="auto-gear-review" aria-label="Skill rebuild step">
-    <p>Step ${choices.length+1} of ${quote.stages.length} · <strong>${esc(name)}</strong></p>
-    <p><strong>${quote.total} points total</strong> · ${plan.remaining} still to assign. Spend all ${stage.budget} ${esc(name)} points to unlock the next job. Your live build stays unchanged until you confirm.</p>
-    ${plan.capacity<stage.budget?`<p role="alert">This path can only spend ${plan.capacity} of ${stage.budget} points with the current prerequisites. ${earlierHint?`Check earlier prerequisites: ${esc(earlierHint)}. `:''}Go back to adjust an earlier job, or cancel to keep your build.</p>`:''}
-    <form data-ordered-form><div class="auto-gear-summary">
-     ${stage.choices.map(o=>`<div class="detail-row"><label for="ordered-rank-${o.id}">${esc(o.name)}</label><input id="ordered-rank-${o.id}" type="number" min="0" max="${o.maxRank}" step="1" value="${backDraft?.[o.id]??0}" name="${o.id}"></div>`).join('')}
-    </div><p role="status" data-ordered-remaining></p><p role="alert" data-ordered-error hidden></p><p role="status" data-ordered-current hidden></p>
-    <footer class="modal-footer"><button type="button" data-ordered-back>${choices.length?'Back':'Cancel'}</button>
-    <button type="submit" class="primary" data-ordered-next>${choices.length+1<quote.stages.length?'Next job':'Review rebuild'}</button></footer></form></section>`,'CHARACTER · SKILLS');
-  modal.dataset.page='ordered-skill-rebuild';
-  const form=modal.querySelector('[data-ordered-form]');
-  const read=()=>Object.fromEntries([...new FormData(form)].map(([id,n])=>[id,Number(n)]).filter(([,n])=>n!==0));
-  const refresh=()=>{
-    const draft=read(),used=Object.values(draft).reduce((a,b)=>a+b,0);
-    form.querySelector('[data-ordered-remaining]').textContent=`${used} of ${stage.budget} ranks assigned`;
-    const next=used===stage.budget?orderedSkillRebuildStep(c,[...choices,draft]):null;
-    const warning=currentRankWarning(next);
-    const advisory=form.querySelector('[data-ordered-current]');
-    advisory.hidden=!warning;
-    advisory.textContent=warning;
-    const blocked=next?.stage&&next.capacity<next.stage.budget;
-    const error=form.querySelector('[data-ordered-error]');
-    form.querySelector('[data-ordered-next]').disabled=used!==stage.budget||Boolean(blocked);
-    error.hidden=!blocked;
-    if(blocked){
-      const hints=prerequisiteHint(next);
-      error.textContent=`${JOBS[next.stage.stage].name} would only be able to spend ${next.capacity} of ${next.stage.budget} points with these ranks. ${hints.length?`Check earlier prerequisites: ${hints}.`:'Adjust this job’s ranks before continuing.'}`;
-    }
-  };
-  refresh();form.oninput=refresh;
-  form.querySelector('[data-ordered-back]').onclick=back;
-  form.onsubmit=e=>{
-    e.preventDefault();
-    const next=[...choices,read()];
-    const review=orderedSkillRebuildStep(c,next);
-    if(review&&(!review.stage||review.capacity>=review.stage.budget)){openOrderedSkillRebuild(c,next);return;}
-    if(review?.stage){refresh();return;}
-    const err=form.querySelector('[data-ordered-error]');
-    err.textContent='Assign every point in this job and meet all skill prerequisites.';
-    err.hidden=false;
-  };
-}
-function openEarlierJobRetraining(c,stage=null,draft=null){
-  const stages=earlierJobRetrainingStages(c);
-  const quote=stages.find(q=>q.stage===stage)||stages[0];
-  if(!quote)return;
-  const ranks=draft??quote.previous;
-  showModal('Retrain earlier-job skills',`<section class="auto-gear-review" aria-label="Earlier job retraining">
-    <p>Redistribute ${quote.budget} trained ranks. Your class, levels, stat points and current-job skill points won’t change.</p>
-    <label>Earlier job <select data-earlier-job-stage>${stages.map(q=>`<option value="${q.stage}" ${q===quote?'selected':''}>${esc(JOBS[q.stage].name)} · ${q.budget} ranks</option>`).join('')}</select></label>
-    <form data-earlier-job-form><div class="auto-gear-summary">
-      ${quote.choices.map(o=>`<div class="detail-row"><label for="earlier-rank-${o.id}">${esc(o.name)}</label><input id="earlier-rank-${o.id}" type="number" min="0" max="${o.maxRank}" step="1" value="${ranks[o.id]??0}" name="${o.id}"></div>`).join('')}
-    </div><p role="status" data-earlier-job-remaining></p><p role="alert" data-earlier-job-error hidden></p>
-    <footer class="modal-footer"><button type="button" data-earlier-job-cancel>Cancel</button><button type="submit" class="primary" data-earlier-job-review>Review changes</button></footer></form>
+const directSkillRefundReady=()=>currentSession?.mode==='test'||skillRefundReaderReady&&cloudReady();
+function openFullSkillRefund(c) {
+  const quote=skillRefundQuote(c);
+  if(!quote||!directSkillRefundReady())return;
+  showModal('Reset skills', `<section class="auto-gear-review" aria-label="Confirm full skill reset">
+    <p><strong>${quote.total} skill points</strong> will be available immediately. Spend them in the normal skill tree, starting with ${esc(JOBS[quote.stages[0].job].name)}.</p>
+    <p>Learned ranks, shortcuts and auto-training reset. Level, stats and gear stay the same.${c.job!=='novice'?' Basic Novice training stays.':''}</p>
+    ${modalError}<footer class="modal-footer"><button type="button" data-skill-refund-cancel>Cancel</button>
+    <button type="button" class="primary" data-skill-refund-confirm>Reset skills</button></footer>
   </section>`,'CHARACTER · SKILLS');
-  modal.dataset.page='earlier-job-retraining';
-  const form=modal.querySelector('[data-earlier-job-form]');
-  const read=()=>Object.fromEntries([...new FormData(form)].map(([id,n])=>[id,Number(n)]).filter(([,n])=>n!==0));
-  const refresh=()=>{
-    const used=Object.values(read()).reduce((a,b)=>a+b,0);
-    modal.querySelector('[data-earlier-job-remaining]').textContent=`${used} of ${quote.budget} ranks assigned`;
-    modal.querySelector('[data-earlier-job-review]').disabled=used!==quote.budget;
-    modal.querySelector('[data-earlier-job-error]').hidden=true;
-  };
-  refresh();form.oninput=refresh;
-  modal.querySelector('[data-earlier-job-stage]').onchange=e=>openEarlierJobRetraining(c,e.target.value);
-  modal.querySelector('[data-earlier-job-cancel]').onclick=()=>closeModal();
-  form.onsubmit=e=>{
-    e.preventDefault();
-    const next=read(),plan=planEarlierJobRetraining(c,quote.stage,next);
-    if(!plan){
-      const message=modal.querySelector('[data-earlier-job-error]');
-      message.textContent='No valid change to review. Keep all ranks assigned and preserve prerequisite skills.';
-      message.hidden=false;
-      return;
+  modal.dataset.page='skill-refund';
+  const cancel=modal.querySelector('[data-skill-refund-cancel]');
+  cancel.onclick=()=>closeModal();
+  cancel.focus({preventScroll:true});
+  modal.querySelector('[data-skill-refund-confirm]').onclick=()=>{
+    if(!directSkillRefundReady())return;
+    if(issue({type:'full-skill-refund',ids:[c.id],expected:quote.key},{quiet:true,close:true})){
+      selectedComboSlot=null;selectedBuffSlot=null;
+      skillJobFilter=quote.stages[0].job;
+      renderWorkspace();toast(`${quote.total} skill points available. Start with ${JOBS[quote.stages[0].job].name}.`);
     }
-    showModal('Review earlier-job skill changes',`<section class="auto-gear-review" aria-label="Earlier job skill changes">
-      <p>${esc(c.name)} will redistribute ${plan.budget} ${esc(JOBS[plan.stage].name)} ranks. Shortcuts for removed skills will be cleared, and automatic training will turn off.</p>
-      <ul>${plan.changes.map(({id,from,to})=>`<li>${esc(SKILLS[id].name)}: Lv. ${from} → ${to}</li>`).join('')}</ul>
-      ${modalError}<footer class="modal-footer"><button type="button" data-earlier-job-back>Back</button>
-      <button type="button" class="primary" data-earlier-job-confirm>Apply skill changes</button></footer></section>`,'CHARACTER · SKILLS');
-    modal.dataset.page='earlier-job-retraining';
-    modal.querySelector('[data-earlier-job-back]').onclick=()=>openEarlierJobRetraining(c,quote.stage,next);
-    modal.querySelector('[data-earlier-job-confirm]').onclick=()=>{
-      if(issue({type:'earlier-job-retrain',ids:[c.id],stage:plan.stage,ranks:next,expected:plan.key},{quiet:true,close:true})){
-        selectedComboSlot=null;selectedBuffSlot=null;renderWorkspace();toast('Earlier-job skills retrained.');
-      }
-    };
   };
 }
 function workspaceSkills(c) {
@@ -2958,6 +2843,9 @@ function workspaceSkills(c) {
   const active = SKILLS[activeSkillId(c)];
   const points = skillPointsFor(c);
   const filter = skillJobFilters(c.job, skillJobFilter);
+  const refund=skillRefundProgress(c),refundStage=refund?.stage;
+  const hasRanks=Object.keys(c.skills??{}).some(id=>c.job==='novice'||SKILLS[id]?.job!=='novice');
+  const resetAvailable=directSkillRefundReady()&&Boolean(skillRefundQuote(c));
   const training = filter.active.rows.map(([id]) => skillRow(c, id)).join('');
   const builds = buildCards(c.job, c);
   const castInfo = roCastReadout(st);
@@ -2973,9 +2861,7 @@ function workspaceSkills(c) {
     <div class="workspace-skill-launchers" role="group" aria-label="Skill views">
       <button type="button" data-workspace-detail="manual-hotbar">Edit shortcuts</button>
       <button type="button" data-workspace-detail="skills">Full skill sheet</button>
-      ${!orderedSkillRebuildQuote(c)&&Object.keys(c.skills??{}).some(id=>SKILLS[id]?.job===c.job)?`<button type="button" data-review-skill-reset ${currentJobSkillResetQuote(c)?'':'disabled title="Return to camp. Earlier job ranks must be preserved."'}>Reset current-job skills</button>`:''}
-      ${orderedSkillRebuildQuote(c)?'<button type="button" data-review-ordered-skill-rebuild>Reset skills</button>':''}
-      ${earlierJobRetrainingStages(c).length?'<button type="button" data-review-earlier-job-retrain>Retrain earlier-job skills</button>':''}
+      ${hasRanks?`<button type="button" data-review-full-skill-refund ${resetAvailable?'':'disabled'}>Reset skills</button>${resetAvailable?'':`<small>${c.mapId?'Return to camp to reset skills.':!directSkillRefundReady()?'Connect to a compatible cloud save to reset skills.':'Recover this adventurer before resetting skills.'}</small>`}`:''}
     </div>
     ${autoSkillControls(c)}
     ${comboPlanner(c, { targetSlot: selectedComboSlot, targetBuffSlot: selectedBuffSlot })}
@@ -2986,6 +2872,11 @@ function workspaceSkills(c) {
       </div>
       <span class="skill-pts-pill ${points > 0 ? 'has-pts' : ''}">${points} skill ${points === 1 ? 'point' : 'points'}</span>
     </div>
+    ${refundStage?`<div class="skill-cast-banner" role="status" data-skill-refund-progress>
+      <div><strong>${esc(JOBS[refundStage.job].name)} · ${refundStage.remaining} left to spend</strong>
+      <small>${refundStage.job!==c.job?'Finish this job’s points to unlock the next job.':'Spend the remaining points in your current job.'}</small></div>
+      <button type="button" data-skill-filter="${esc(refundStage.job)}">Show ${esc(JOBS[refundStage.job].name)} skills</button>
+    </div>`:''}
     <div class="skill-train-head">
       <h3>Train &amp; Slot · ${esc(JOBS[c.job].name)}</h3>
       <div class="skill-filter-pills" role="group" aria-label="Filter skills by job">
@@ -5215,19 +5106,9 @@ document.addEventListener('click', event => {
     if (modal.open && modal.dataset.page === 'skills') characterSkills(c); else renderWorkspace();
     return;
   }
-  if(event.target.closest('[data-review-skill-reset]')){
+  if(event.target.closest('[data-review-full-skill-refund]')){
     const c=selectedCharacters()[0];
-    if(c)openCurrentJobSkillReset(c);
-    return;
-  }
-  if(event.target.closest('[data-review-ordered-skill-rebuild]')){
-    const c=selectedCharacters()[0];
-    if(c)openOrderedSkillRebuild(c);
-    return;
-  }
-  if(event.target.closest('[data-review-earlier-job-retrain]')){
-    const c=selectedCharacters()[0];
-    if(c)openEarlierJobRetraining(c);
+    if(c)openFullSkillRefund(c);
     return;
   }
   if(event.target.closest('[data-review-stat-reset]')){
@@ -5275,7 +5156,10 @@ document.addEventListener('click', event => {
     const id = skillAction.dataset.workspaceLearn || skillAction.dataset.workspaceActive || skillAction.dataset.workspaceCast;
     const type = skillAction.dataset.workspaceLearn ? 'skill-learn' : skillAction.dataset.workspaceCast ? 'skill-slot' : 'skill-active';
     const remove = type === 'skill-slot' && activeSlots(c).includes(id);
+    const oldStage=type==='skill-learn'?skillRefundProgress(c)?.stage?.job:null;
     if (issue({ type, ids: [c.id], skillId: id, remove }, { quiet: true })) {
+      const next=oldStage&&skillRefundProgress(c)?.stage?.job;
+      if(next&&next!==oldStage&&skillJobFilter===oldStage)skillJobFilter=next;
       if (modal.open && modal.dataset.page === 'skills') characterSkills(c); else renderWorkspace();
     }
     return;
@@ -6914,6 +6798,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
   clearAccountChat();
   currentSession = session;
   negotiatedSaveCodec = null;
+  skillRefundReaderReady=false;
   soloSaveV2=false;soloControlsEnabled=false;potionCarryV1=false;skillRankV1=false;expandedTravelPacks=false;gearEnchantV1=false;fieldCardV1=false;fieldCardPilot=false;gearEnchantCost=0;fieldEnchantDust=false;plainEnchantDrops=false;forgeGearCatalog=false;armoryGearCatalog=false;closeSoloControls();
   if(hudPreview&&session.mode==='test'&&session.profileId==='interface-workshop-demo')expandedTravelPacks=true;
   cloudConflictGuard=false;cloudToken=null;cloudConflict=false;cardSaveCapable=false;cardSlotEmptyConfirmed=false;cardCommitNeedsReload=false;cardStorageBlocked=false;
@@ -6960,6 +6845,7 @@ async function enterGame(session, {newRegistration=false} = {}) {
       potionCarryV1=(soloSaveV2||cardSaveCapable&&player?.armorySaveTransport===1)&&player?.potionCarryProtocol===POTION_CARRY_PROTOCOL;
       skillRankV1=potionCarryV1&&expandedTravelPacks&&player?.skillRankSaveProtocol===SKILL_RANK_SAVE_PROTOCOL;
       gearEnchantV1=skillRankV1&&player?.gearEnchantProtocol===1;
+      skillRefundReaderReady=player?.skillRefundReader===1&&cloudConflictGuard&&skillRankV1;
       fieldCardV1=gearEnchantV1&&chosen.slot===1&&player?.fieldCardSaveProtocol===1;
       fieldCardPilot=gearEnchantV1&&chosen.slot===1&&player?.fieldCardAwardsProof===true;
       gearEnchantCost=gearEnchantV1&&chosen.slot===1&&Number.isSafeInteger(player.gearEnchantCost)&&player.gearEnchantCost>0?player.gearEnchantCost:0;

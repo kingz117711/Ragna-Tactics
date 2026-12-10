@@ -1,3 +1,4 @@
+import {skillRefundProgress,skillRefundQuote} from './skill-refund.js';
 import {armoryAdmitted,isArmoryId} from './armory-save-admission.js';
 import {trackStagedFieldKill} from './field-card-earnings.js';
 import {archbishopFieldKind} from './archbishop-original-fx.js';
@@ -1524,12 +1525,14 @@ function applyCommand(s, cmd) {
     const requirement = promotionRequirement(c.job);
     if (c.jobLevel < requirement.jobLevel) return 'Reach Job Lv. ' + requirement.jobLevel + ' first.';
     if (c.level < requirement.baseLevel) return 'Reach Base Lv. ' + requirement.baseLevel + ' first.';
+    if(skillRefundProgress(c)?.total)return 'Finish spending refunded skill points before advancing.';
     const wasNovice=c.job==='novice';
     const starter = wasNovice && FIRST_JOB_KIT[cmd.job];
     if (starter&&!bagAllowsGear(s,true)) return BAG_CAPACITY_MESSAGE;
     const previousVitals = c.mapId ? stats(c) : null;
     delete c.autoSkillTraining;
     delete c.skillResetJob;
+    delete c.skillRefundJob;
     c.job = cmd.job; c.jobLevel = 1; c.jobExp = 0; c.buildId = defaultBuild(cmd.job);
     // Skills keep their ranks across a promotion as long as the job line still
     // teaches them (Swordsman → Knight keeps Bash), exactly like RO. Ranks the new
@@ -1776,9 +1779,29 @@ function applyCommand(s, cmd) {
     applyAutoSkillPlan(s,c,plan);
     return null;
   }
+  if(cmd.type==='full-skill-refund'){
+    if(selected.length!==1)return 'Choose one adventurer to reset skills.';
+    const c=selected[0],reset=skillRefundQuote(c);
+    if(!reset||reset.key!==cmd.expected)return 'Review your skills at camp again before resetting.';
+    c.skills=reset.kept;
+    c.skillRefundJob=c.job;
+    delete c.skillResetJob;
+    c.skillPointCarry=Object.values(reset.kept).reduce((n,rank)=>n+rank,0);
+    c.activeSkills=[];c.activeSkill=null;
+    if(Array.isArray(c.autoBuffs))c.autoBuffs=[];
+    if(Array.isArray(c.manualHotbar))c.manualHotbar=c.manualHotbar.map(()=>null);
+    c.skillTimers={};c.summon=null;
+    delete c.autoSkillTraining;
+    delete c.rangerUnlimit;
+    delete c.wargSummoned;
+    const max=stats(c);
+    c.hp=Math.min(c.hp,max.hp);c.sp=Math.min(c.sp,max.sp);
+    log(s,`${c.name} reset skills and has ${reset.total} skill points available by job.`);
+    return null;
+  }
   if(cmd.type==='ordered-skill-rebuild'){
     if(selected.length!==1)return 'Choose one adventurer to rebuild skills.';
-    const c=selected[0], plan=orderedSkillRebuildStep(c,cmd.stages);
+    const c=selected[0], plan=!skillRefundProgress(c)&&orderedSkillRebuildStep(c,cmd.stages);
     if(!plan?.ready||plan.key!==cmd.expected)return 'Finish reviewing all earlier job points at camp before resetting.';
     if(Object.entries(plan.draft).some(([id,rank])=>rank>learnedRank(c,id)&&!mayTrainSkillRank(id,rank)))
       return 'Connect to a compatible cloud save to train those ranks.';
@@ -1799,7 +1822,7 @@ function applyCommand(s, cmd) {
   }
   if(cmd.type==='current-job-skill-reset'){
     if(selected.length!==1)return 'Choose one adventurer to reset skills.';
-    const c=selected[0], reset=currentJobSkillResetQuote(c);
+    const c=selected[0], reset=!skillRefundProgress(c)&&currentJobSkillResetQuote(c);
     if(!reset||reset.key!==cmd.expected)return 'Review the current job skills at camp before resetting.';
     c.skills=reset.kept;
     c.skillPointCarry=reset.carry;
@@ -1817,7 +1840,7 @@ function applyCommand(s, cmd) {
   }
   if(cmd.type==='earlier-job-retrain'){
     if(selected.length!==1)return 'Choose one adventurer to retrain skills.';
-    const c=selected[0], plan=planEarlierJobRetraining(c,cmd.stage,cmd.ranks);
+    const c=selected[0], plan=!skillRefundProgress(c)&&planEarlierJobRetraining(c,cmd.stage,cmd.ranks);
     if(!plan||plan.key!==cmd.expected)return 'Review your earlier job skill changes at camp before applying.';
     if(plan.changes.some(({id,from,to})=>to>from&&!mayTrainSkillRank(id,to)))return 'Connect to a compatible cloud save to train those ranks.';
     c.skills=plan.draft;

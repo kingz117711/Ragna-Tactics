@@ -1,3 +1,4 @@
+import {validSkillRefund} from './skill-refund.js';
 import {fieldVariantFloor} from './field-route-balance.js';
 import {stagedFieldLedger} from './field-card-earnings.js';
 import {fieldEnchantLedger} from './field-enchant-dust.js';
@@ -210,6 +211,7 @@ export function validateState(s, migration = null) {
       else delete c.skillPointCarry; // Leave untouched legacy characters unchanged.
     }
     if(c.skillResetJob!==c.job)delete c.skillResetJob;
+    valid(validSkillRefund(c));
     const explicitlyCleared = hadSkills && Array.isArray(c.activeSkills) && c.activeSkills.length === 0 && c.activeSkill === null;
     // Slot casts: up to ACTIVE_SLOTS learned active skills fire in order.
     if (c.activeSkills === undefined) {

@@ -1,3 +1,4 @@
+import {skillRefundProgress} from './skill-refund.js';
 import {jobChain as authoredJobChain} from './skillcore.js';
 // Runtime skill surface: joins the authored catalog (skills-catalog.js) to the
 // job tree (data.js) and exposes everything the sim, UI and persistence need.
@@ -123,6 +124,8 @@ export function inheritedSkillPointCredit(c) {
     SKILLS[id]?.job!==c.job&&canLearnSkill(c.job,id) ? learnedRank(c,id) : 0),0);
 }
 export function skillPointsFor(c) {
+  const refund=skillRefundProgress(c);
+  if(refund)return refund.total;
   const spent=Object.keys(c?.skills||{}).reduce((sum,id)=>sum+learnedRank(c,id),0);
   const inherited=Number.isInteger(c?.skillPointCarry)
     ? Math.max(0,Math.min(spent,c.skillPointCarry)) : inheritedSkillPointCredit(c);

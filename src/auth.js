@@ -1,3 +1,4 @@
+import {SKILL_REFUND_READER} from './skill-refund.js';
 import {ARMORY_READER_PARAM} from './armory-save-admission.js';
 // Accounts for Ragna Tactics.
 //
@@ -198,7 +199,7 @@ async function apiJson(apiBase, path, { method = 'GET', token = null, body = nul
   const base = String(apiBase || '/api').replace(/\/+$/, '');
   let response;
   try {
-    const reader=token?(`${path.includes('?')?'&':'?'}${ARMORY_READER_PARAM}=1`):'';
+    const reader=token?(`${path.includes('?')?'&':'?'}${ARMORY_READER_PARAM}=1&${SKILL_REFUND_READER}=1`):'';
     response = await doFetch(`${base}${path}${reader}`, {
       method,
       headers: {

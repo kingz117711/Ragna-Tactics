@@ -1,3 +1,4 @@
+import {SKILL_REFUND_READER,SKILL_REFUND_RELOAD,hasSkillRefund,validSkillRefund} from '../src/skill-refund.js';
 import {hasArmoryCheckpointPermit,issueArmoryCheckpointPermit} from './armory-checkpoint.js';
 import {ARMORY_READER_PARAM,ARMORY_RELOAD,armoryAcquisitionEnabled,needsArmoryReader,preservesPausedArmory,validArmoryIds} from '../src/armory-save-admission.js';
 import {validFieldNonce,fieldReceipts,appendFieldReceipt,FIELD_CLAIM_WINDOW_MS} from '../src/field-card-recovery.js';
@@ -327,6 +328,7 @@ export default {
     const db = env.DB;
     if (!db) return json({ error: 'Account database is not configured. See docs/CLOUDFLARE.md.' }, 503, headers);
     const url = new URL(request.url);
+    const skillRefundReader=url.searchParams.get(SKILL_REFUND_READER)==='1';
     const path = url.pathname.replace(/\/+$/, '') || '/';
 
     try {
@@ -445,7 +447,7 @@ export default {
         const packReady=(catalogOn||fieldRow)&&url.searchParams.get('travelPackProtocol')===String(TRAVEL_PACK_PROTOCOL);
         const rankReady=carryReady&&packReady&&url.searchParams.get('skillRankSaveProtocol')===String(SKILL_RANK_SAVE_PROTOCOL)&&
           (env.SKILL_RANK_SAVE_V1==='1'||rankRow||Boolean(secondary?.rank));
-        return json({ ...(rankReady&&stagedAwardsAllowed(env,user,1)&&url.searchParams.get('fieldCardSaveProtocol')==='1'?{fieldCardAwardsProof:true}:{}), ...(fieldRow&&rankReady&&url.searchParams.get('gearEnchantProtocol')==='1'&&url.searchParams.get('fieldCardSaveProtocol')==='1'?{fieldCardSaveProtocol:1}:{}), ...(rankReady&&url.searchParams.get('gearEnchantProtocol')==='1'&&(enchantRow||secondary?.enchant||stagedAwardsAllowed(env,user,1)||enchantCost(env,user)||forgeGearCatalogEnabled(env,user)||armoryReader&&armoryAcquisitionEnabled(env))?{gearEnchantProtocol:1,armoryGearCatalog:armoryReader&&armoryAcquisitionEnabled(env),forgeGearCatalog:forgeGearCatalogEnabled(env,user),gearEnchantCost:enchantCost(env,user)||null,fieldEnchantDust:fieldEnchantEnabled(env,user),gearEnchantPlainDrops:fieldEnchantEnabled(env,user)&&env.GEAR_ENCHANT_PLAIN_DROPS==='1'}:{}), ...(armoryTransport?{armorySaveTransport:1}:{}), ...(packReady?{travelPackProtocol:TRAVEL_PACK_PROTOCOL}:{}), ...(rankReady?{skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL}:{}), ...(carryReady?{potionCarryProtocol:POTION_CARRY_PROTOCOL}:{}), username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1, ...catalogCapability(env,url), ...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{}), ...(v2Reader?{soloMvpSaveProtocol:2,...(env.SOLO_MVP_CLIENT==='1'&&soloMvpAvailable(env)?{soloMvpProtocol:1}:{})}:{}), ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
+        return json({ ...(skillRefundReader&&rankReady?{skillRefundReader:1}:{}), ...(rankReady&&stagedAwardsAllowed(env,user,1)&&url.searchParams.get('fieldCardSaveProtocol')==='1'?{fieldCardAwardsProof:true}:{}), ...(fieldRow&&rankReady&&url.searchParams.get('gearEnchantProtocol')==='1'&&url.searchParams.get('fieldCardSaveProtocol')==='1'?{fieldCardSaveProtocol:1}:{}), ...(rankReady&&url.searchParams.get('gearEnchantProtocol')==='1'&&(enchantRow||secondary?.enchant||stagedAwardsAllowed(env,user,1)||enchantCost(env,user)||forgeGearCatalogEnabled(env,user)||armoryReader&&armoryAcquisitionEnabled(env))?{gearEnchantProtocol:1,armoryGearCatalog:armoryReader&&armoryAcquisitionEnabled(env),forgeGearCatalog:forgeGearCatalogEnabled(env,user),gearEnchantCost:enchantCost(env,user)||null,fieldEnchantDust:fieldEnchantEnabled(env,user),gearEnchantPlainDrops:fieldEnchantEnabled(env,user)&&env.GEAR_ENCHANT_PLAIN_DROPS==='1'}:{}), ...(armoryTransport?{armorySaveTransport:1}:{}), ...(packReady?{travelPackProtocol:TRAVEL_PACK_PROTOCOL}:{}), ...(rankReady?{skillRankSaveProtocol:SKILL_RANK_SAVE_PROTOCOL}:{}), ...(carryReady?{potionCarryProtocol:POTION_CARRY_PROTOCOL}:{}), username: user.username, isGm: user.isGm === 1, saveCheckpointProtocol:1, ...catalogCapability(env,url), ...(cardProtocolRequested(url)?{cardSaveProtocol:CARD_SAVE_PROTOCOL,cardSaveRouteProtocol:1}:{}), ...(v2Reader?{soloMvpSaveProtocol:2,...(env.SOLO_MVP_CLIENT==='1'&&soloMvpAvailable(env)?{soloMvpProtocol:1}:{})}:{}), ...(singlePlayer ? { singlePlayer } : {}), ...(allowsCompressedWrites(env,user) ? { saveCodec:GZIP_SAVE_CODEC } : {}), ...(env.WORLD_CHAT_ENABLED === '1' ? {worldChat:true} : {}), ...(env.SAVE_CONFLICT_GUARD === '1' ? {saveConflictGuard:true} : {}),
           ...(guildPilotAccess(env,user).allowed ? {accountGuilds:true} : {}),
           ...(accountSocialAllowed(env,user) ? {accountSocial:true} : {}),
           ...(ownerMonitorAllowed(env,user) ? {ownerMonitor:true} : {}),
@@ -472,6 +474,7 @@ export default {
         try{
           const envelope=await readStoredEnvelope(hasFieldCardPrefix(raw)?raw.slice(FIELD_CARD_ROW_PREFIX.length):raw);
           if(!armoryReader&&needsArmoryReader(envelope.state))return json({error:ARMORY_RELOAD},428,headers);
+          if(!skillRefundReader&&hasSkillRefund(envelope.state))return json({error:SKILL_REFUND_RELOAD},428,headers);
           const armoryCheckpoint=armoryReader&&url.searchParams.get('checkpoint')==='1'?{armoryCheckpoint:await issueArmoryCheckpointPermit(env,user.id,slot,row.checkpoint,true)}:{};
           return json({envelope,savedAt:row.savedAt,checkpoint:row.checkpoint,catalogProtocol:2,...armoryCheckpoint},200,{...headers,'Cache-Control':'private, no-store'});
         }catch{return json({error:'Could not read this saved game. Your save has not been overwritten.'},500,headers);}
@@ -551,6 +554,7 @@ export default {
           try{
             const envelope=await readStoredEnvelope(row.envelope);
             if(!armoryReader&&needsArmoryReader(envelope.state))return json({error:ARMORY_RELOAD},428,headers);
+          if(!skillRefundReader&&hasSkillRefund(envelope.state))return json({error:SKILL_REFUND_RELOAD},428,headers);
             const armoryCheckpoint=armoryReader&&enchant&&url.searchParams.get('checkpoint')==='1'?{armoryCheckpoint:await issueArmoryCheckpointPermit(env,user.id,slot,row.checkpoint,true)}:{};
             return json({ envelope, savedAt: row.savedAt, ...armoryCheckpoint, ...(catalogMatch?{catalogProtocol:catalogRow(row.envelope)||hasPotionCarryPrefix(row.envelope)||hasSkillRankPrefix(row.envelope)||travelRow(row.envelope)||hasGearEnchantPrefix(row.envelope)?2:1}:{}), ...(url.searchParams.get('checkpoint')==='1' ? {checkpoint:row.checkpoint} : {}) }, 200, {...headers,'Cache-Control':'private, no-store'});}
           catch{return json({error:'Could not read this saved game. Your save has not been overwritten.'},500,headers);}
@@ -577,6 +581,17 @@ export default {
             return json({ error: 'Invalid save envelope.' }, 400, headers);
           }
           if((saveNeedsFieldCardReader(envelope.state)||Object.hasOwn(envelope.state.milestones??{},'stagedFieldKills')||Object.hasOwn(envelope.state.inventory??{},'stagedFieldClaimed')||Object.hasOwn(envelope.state.inventory??{},'stagedFieldReceipt')||Object.hasOwn(envelope.state.inventory??{},'stagedFieldHistory'))&&!fieldCardWriteMatch)return json({error:CARD_RELOAD},428,headers);
+          const refunded=hasSkillRefund(envelope.state);
+          if(refunded&&(!skillRefundReader||!rankRequest(input)))return json({error:SKILL_REFUND_RELOAD},428,headers);
+          if(refunded&&!envelope.state.characters.every(validSkillRefund))return json({error:'Invalid refunded skill points.'},422,headers);
+          // The row is marked, so legacy blind writes cannot overwrite it. A
+          // cumulative but older reader also cannot replace an affected row.
+          if(!skillRefundReader&&rankRequest(input)&&Number.isSafeInteger(input.expectedCheckpoint)){
+            const existing=await db.prepare('SELECT envelope FROM saves WHERE user_id=? AND slot=? AND updated_at=?')
+              .bind(user.id,slot,input.expectedCheckpoint).first();
+            if(existing&&hasSkillRefund((await readStoredMonitorEnvelope(existing.envelope)).state))
+              return json({error:SKILL_REFUND_RELOAD},428,headers);
+          }
           const newArmory=needsArmoryReader(envelope.state);
           if(newArmory&&(!armoryReader||!enchantRequest(input)))return json({error:ARMORY_RELOAD},428,headers);
           if(newArmory&&!validArmoryIds(envelope.state,GEAR_ITEMS))return json({error:'Unknown Armory equipment.'},422,headers);
@@ -595,7 +610,7 @@ export default {
           if(hasPack&&!pack)return json({error:'Reload with the latest game before syncing travel packs.'},428,headers);
           if(hasPack&&!envelope.state.characters.every(validTravelPack))return json({error:'A travel pack exceeds its item limit.'},422,headers);
           if(!validExpandedSkillShape(envelope.state))return json({error:'Invalid expanded skill rank or footwear roll.'},422,headers);
-          const extraRanks=needsExpandedSkillReader(envelope.state);
+          const extraRanks=refunded||needsExpandedSkillReader(envelope.state);
           if(extraRanks&&!rank)return json({error:SKILL_RANK_RELOAD},428,headers);
           const potionShape=potionCarryShape(envelope.state);
           if(carry&&!potionShape.valid)return json({error:'Invalid carried potion quantity.'},422,headers);
@@ -752,6 +767,12 @@ export default {
             const carry=carryRequest(input),rank=rankRequest(input),pack=packRequest(input);
             const expected=input.expectedCheckpoint;
             if(!Number.isSafeInteger(expected)||expected<=0)return json({error:'Invalid cloud checkpoint.'},400,headers);
+            if(!skillRefundReader&&rank){
+              const existing=await db.prepare('SELECT envelope FROM saves WHERE user_id=? AND slot=? AND updated_at=?')
+                .bind(user.id,slot,expected).first();
+              if(existing&&hasSkillRefund((await readStoredMonitorEnvelope(existing.envelope)).state))
+                return json({error:SKILL_REFUND_RELOAD},428,headers);
+            }
             const deleted=await db.prepare(`DELETE FROM saves WHERE user_id=? AND slot=? AND updated_at=? AND ${writeableRowSql(carry,rank,pack)} RETURNING slot`)
               .bind(user.id,slot,expected).first();
             if(!deleted){
