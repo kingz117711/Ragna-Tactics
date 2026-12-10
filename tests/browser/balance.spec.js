@@ -84,6 +84,8 @@ test('retired cards remain available in the individual gear socket strip', async
   await page.locator('#roster [data-character="c1"]').first().click({button:'right'});
   await page.locator('[data-workspace-page="gear"]').click();
   await page.locator('[data-workspace-equip="test_knife"]').click();
+  await page.locator('[data-socket-picker-toggle]').click();
+  await page.locator('[data-socket-picker-card="darkLord:0"]').click();
   await expect(page.locator('[data-workspace-socket="darkLord"]')).toBeVisible();
   await page.locator('[data-workspace-socket="darkLord"]').click();
   await expect.poll(async()=>JSON.parse(await page.evaluate(()=>localStorage.getItem('ragna-tactics:save:v1'))).state.characters[0].gear.weapon.cards).toEqual(['darkLord']);

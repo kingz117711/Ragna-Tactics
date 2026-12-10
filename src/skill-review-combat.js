@@ -1,3 +1,4 @@
+import {expandSonicBlowDamage} from './sonic-blow-presentation.js';
 // Review-only fixture: no player save, no worker API and no live balance edits.
 import {createGame,command,stats,tick} from './sim.js';
 import {STEP,SKILLS} from './data.js';
@@ -70,7 +71,7 @@ export function createCombatReplay(id,job,{reverseAim=false}={}){
   for(let i=0;i<=Math.ceil(end/STEP);i++){
     const time=i*STEP;
     if(caster.attackSwing!==lastSwing){lastSwing=caster.attackSwing;swingStart=time;}
-    for(const e of state.effects)if(!seen.has(e.id))seen.set(e.id,{...e,at:time+(e.delay??0)});
+    for(const e of expandSonicBlowDamage(state.effects))if(!seen.has(e.id))seen.set(e.id,{...e,at:time+(e.delay??0)});
     scenes.push({time,effects:state.effects.map(e=>({...e})),meteorStrikes:state.meteorStrikes?.map(e=>({...e})),
       characters:[{id:caster.id,mapId:caster.mapId,hp:caster.hp,x:caster.x,y:caster.y,direction:caster.direction,job:caster.job,skills:caster.skills,activeSkills:caster.activeSkills,buildId:caster.buildId}],
       cast:caster.cast?.remaining>0,swing:caster.attackFlash>0?time-swingStart:null});

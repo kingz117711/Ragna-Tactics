@@ -2,6 +2,35 @@
 // RNG, hit events or actor state are changed by this presentation clock.
 export const SONIC_BEATS=Object.freeze([.095,.18,.265,.35,.435,.52,.605,.69]);
 const PHASE=.085;
+const SLICE_LIFE=.29;
+const TOTAL_LIFE=.98;
+const SONIC_TOTAL_AT=SONIC_BEATS.at(-1)+.16;
+const LANES=[-1.8,1.8,0,-1.8,1.8,0,-1.8,1.8];
+
+// Expand one real cast cue into renderer-only floats with the same clock as
+// the strike art. Their integer parts always add back to the actual HP lost.
+// Shares below one are omitted instead of painting a misleading zero hit.
+export function sonicBlowDamageFloats(cue){
+  const volley=cue?.sonicDamage;
+  if(!(cue?.life>0)||!Number.isSafeInteger(volley?.total)||volley.total<=0)return [];
+  const elapsed=(cue.life0??3.1)-cue.life;
+  const make=(kind,i,text,delay,lifetime,lane)=>{
+    const life=delay+lifetime-elapsed;
+    return {id:`sonic:${cue.id}:${i}`,kind,mapId:cue.mapId,x:volley.x,y:volley.y,text:String(text),delay,life,life0:delay+lifetime,lane};
+  };
+  const count=SONIC_BEATS.length;
+  const base=Math.floor(volley.total/count), extra=volley.total%count;
+  const slice=n=>Math.floor(extra*n/count);
+  const floats=SONIC_BEATS.flatMap((delay,i)=>{
+    const part=base+slice(i+1)-slice(i);
+    return part>0?[make('skill-slice',i,part,delay,SLICE_LIFE,LANES[i])]:[];
+  });
+  return [...floats,make('skill-total',count,volley.total,SONIC_TOTAL_AT,TOTAL_LIFE)].filter(e=>e.life>0);
+}
+
+export function expandSonicBlowDamage(effects){
+  return effects.some(e=>e.sonicDamage)?effects.flatMap(e=>[e,...sonicBlowDamageFloats(e)]):effects;
+}
 export function sonicBlowFieldPose(cue,remainder,swingMs,reduced=false){
   if(cue?.pronteraFxId!=='sonic_blow'||reduced||!(cue.life>0))return null;
   const elapsed=(cue.life0??3.1)-cue.life+remainder;

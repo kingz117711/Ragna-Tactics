@@ -471,6 +471,21 @@ export class Sprites {
       this.monster(ctx, { kind, stance: 'idle', direction: 0 }, 0);
     });
   }
+  // The encounter picker needs similarly legible tiles even when the
+  // battlefield sprites have very different hitbox sizes.
+  mapIntelPortrait(kind) {
+    const id=MONSTERS[kind]?.sprite, key='map-intel:'+id;
+    if(this.portraits.has(key))return this.portraits.get(key);
+    const asset=this.assets.get('mob-'+id), index=asset?.record?.actions?.[0]?.frames?.[0];
+    const frame=asset?.record?.frames?.[index];
+    if(!frame||!frame.width||!frame.height)return id?this.monsterPortrait(kind):'';
+    const cv=document.createElement('canvas');cv.width=cv.height=64;
+    const ctx=cv.getContext('2d');
+    const scale=56/Math.max(frame.width,frame.height),w=Math.round(frame.width*scale),h=Math.round(frame.height*scale);
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(asset.atlas,frame.x,frame.y,frame.width,frame.height,Math.round((64-w)/2),Math.round((64-h)/2),w,h);
+    const src=cv.toDataURL();this.portraits.set(key,src);return src;
+  }
   cachedPortrait(key, draw) {
     if (this.portraits.has(key)) return this.portraits.get(key);
     const cv = document.createElement('canvas'); cv.width = 100; cv.height = 100;

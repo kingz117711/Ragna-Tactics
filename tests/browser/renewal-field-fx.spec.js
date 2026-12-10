@@ -74,6 +74,14 @@ test('ground-target Cloud Kill shows its ignition in the same painted frame as d
       if(originals.has(this)&&color.startsWith('#f8ffb9'))window.testCombatPaint.ignition??=tick;
       return stop.call(this,offset,color);
     };
+    // Production renders RO number glyphs with drawImage. Keep the text
+    // fallback observable too, so a cold image doesn't turn this into a false failure.
+    const draw=CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+      if(this.canvas.id==='battlefield'&&/\/ro-digits-v1\.png$/.test(image?.src??''))
+        window.testCombatPaint.damage??=tick;
+      return draw.call(this,image,...args);
+    };
     const text=CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText=function(value,...args){
       if(this.canvas.id==='battlefield'&&/^[0-9,]+$/.test(value))window.testCombatPaint.damage??=tick;

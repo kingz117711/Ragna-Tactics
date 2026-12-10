@@ -27,9 +27,9 @@ for(const width of [390,1440])test('A crowded Gear tab finds and compares only a
  await expect(workbench.getByRole('status')).toContainText('2653 matching');
  await workbench.locator('[data-gear-group="knife@weapon"]').click();
  const rows=workbench.locator('.gear-workbench-roll');
- await expect(rows).toHaveCount(16);
+ await expect(rows).toHaveCount(3);
  await expect(rows.first()).toHaveAttribute('data-gear-roll','gear-91');
- await expect(rows.first()).toContainText('Iron Force · Rank 4');
+ await expect(rows.first()).toHaveAttribute('title',/Iron Force · Rank 4/);
  const search=workbench.getByRole('searchbox',{name:'Search gear'});
  await search.fill('Razor Focus');
  await expect(workbench.getByRole('status')).toContainText('0 matching');

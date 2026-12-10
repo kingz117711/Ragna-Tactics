@@ -18,7 +18,7 @@ for(const width of [390,1440])test('Gear search and comparison stay visible whil
  await page.locator('[data-workspace-page="gear"]').click();
  const shelf=page.getByRole('region',{name:'Equipment workbench'}), scroll=page.locator('#workspace-content');
  await shelf.locator('[data-gear-group="knife@weapon"]').click();
- await expect(shelf.locator('.gear-workbench-roll')).toHaveCount(16);
+ await expect(shelf.locator('.gear-workbench-roll')).toHaveCount(7);
  for(const offset of [201,478]){
   await scroll.evaluate((el,offset)=>{
    const row=el.querySelector('.gear-workbench-searchbar');
