@@ -1,3 +1,4 @@
+import {authoredSkillSoundBuffer,hasAuthoredSkillSound} from './authored-skill-sounds.js';
 import {isDoubleStrafe} from './multi-hit-presentation.js';
 import {FALCON_FLIGHT_ID} from './hunter-companion.js';
 // Local, browser-only sound for already resolved combat cues. The simulation
@@ -5,7 +6,9 @@ import {FALCON_FLIGHT_ID} from './hunter-companion.js';
 import {customCombatAudioCatalog} from './custom-combat-audio.js';
 import synthesizedSkills from './synthesized-skill-audio.json' with {type:'json'};
 import classLineSkills from './renewal-class-audio.json' with {type:'json'};
-import verifiedSkills from './ro-combat-audio-catalog.json' with {type:'json'};
+import initialVerifiedSkills from './ro-combat-audio-catalog.json' with {type:'json'};
+import expandedVerifiedSkills from './verified-client-audio-expansion.json' with {type:'json'};
+const verifiedSkills=Object.freeze({...initialVerifiedSkills,...expandedVerifiedSkills});
 
 const ASSET_ROOT = '/assets/ro-combat-audio/';
 const DEFAULT_VOLUME = 0.35;
@@ -61,12 +64,13 @@ const SAMPLES = Object.freeze({
 });
 export const classLineCombatAudioRoute = id => Object.hasOwn(CLASS_LINE_AUDIO,id)?CLASS_LINE_AUDIO[id]:null;
 export const hasBorrowedCombatAudio = id => Object.hasOwn(BORROWED,id)||Boolean(classLineCombatAudioRoute(id));
-export const hasSynthesizedCombatAudio = id => Object.hasOwn(synthesizedSkills,id);
-export const hasOriginalCombatAudio = id => !hasBorrowedCombatAudio(id)&&Object.hasOwn(ORIGINAL_SAMPLES, audioId(id));
+export const hasSynthesizedCombatAudio = id => Object.hasOwn(synthesizedSkills,id)||hasAuthoredSkillSound(id);
+export const hasCapturedCombatAudio = id => expandedVerifiedSkills[id]?.archive==='Isolated RO client effect capture';
+export const hasOriginalCombatAudio = id => !hasCapturedCombatAudio(id)&&!hasBorrowedCombatAudio(id)&&Object.hasOwn(ORIGINAL_SAMPLES, audioId(id));
 const filesFor = routes => Object.freeze([...new Set(Object.values(routes).flat().map(([file]) => file))]);
 const coreFiles = filesFor({...CORE_SAMPLES,double_strafe:ORIGINAL_SAMPLES.double_strafe});
 export const combatAudioFiles = filesFor(ORIGINAL_SAMPLES);
-export const hasCombatAudio = id => Object.hasOwn(SAMPLES, playbackId(audioId(id)));
+export const hasCombatAudio = id => Object.hasOwn(SAMPLES, playbackId(audioId(id)))||hasAuthoredSkillSound(id);
 
 export function combatAudioCue(effect, mapId) {
   if (!mapId || effect.mapId !== mapId || effect.preview) return null;
@@ -76,6 +80,11 @@ export function combatAudioCue(effect, mapId) {
   const explicit = effect.sound ?? (effect.kind==='skill' && effect.castName ? effect.catalogSound : undefined);
   const key = hasCombatAudio(explicit) ? explicit : (effect.sound ?? effect.nativeFx?.id);
   const cue = audioId(key);
+  if(cue==='envenom'&&effect.kind!=='status')return null;
+  const stage=expandedVerifiedSkills[cue]?.stage;
+  if(stage==='contact'&&!(effect.castName&&effect.catalogLanded))return null;
+  if(stage==='detonation'&&effect.catalogAudioPhase!=='detonation')return null;
+  if(stage==='start'&&effect.catalogAudioStarted&&effect.catalogAudioPhase!=='start')return null;
   // Reused audio is a cast cue only. Recipient artwork, successive hits and
   // procs must not replay a donor just because they carry a matching effect ID.
   if ((classLineCombatAudioRoute(cue) || CAST_ONLY_ORIGINAL.has(cue)) && (effect.kind !== 'skill' || explicit == null)) return null;
@@ -180,22 +189,31 @@ export class RoCombatAudio {
     return this.samples.get(file);
   }
 
+  loadAuthored(id) {
+    const key='authored:'+id;
+    try{
+      if(!this.samples.has(key))this.samples.set(key,authoredSkillSoundBuffer(this.context,id));
+      return this.samples.get(key);
+    }catch{return null;}
+  }
+
   async play(id, { hits = Infinity, attackActorId = null, impactDelay, variantKey = 0 } = {}) {
     const cue = audioId(id), route = playbackId(cue);
     const context = this.context;
     const attackEpoch = this.attackPlaybackEpoch;
     if (attackActorId && this.attackPlaybackPaused) return false;
-    if (!Object.hasOwn(SAMPLES, route) || this.muted || this.isAttackMuted(attackActorId) || !this.volume || context?.state !== 'running') return false;
+    if (!hasCombatAudio(id) || this.muted || this.isAttackMuted(attackActorId) || !this.volume || context?.state !== 'running') return false;
     const now = context.currentTime;
-    if (now - (this.lastCue.get(cue) ?? -Infinity) < (cue === NORMAL ? .18 : .12)) return false;
+    if (now - (this.lastCue.get(cue) ?? -Infinity) < (cue === NORMAL ? .18 : verifiedSkills[route]?.excerpt ? 2.8 : .12)) return false;
     this.lastCue.set(cue, now);
-    const available = SAMPLES[route].filter(([, , , hit]) => hit == null || hit <= hits);
+    const authored=hasAuthoredSkillSound(route)&&!Object.hasOwn(SAMPLES,route);
+    const available = (SAMPLES[route]??[[null,0,.70]]).filter(([, , , hit]) => hit == null || hit <= hits);
     // Some native effects choose one of several recordings. Keep the choice
     // presentation-only and stable for a given effect, never draw combat RNG.
     const index = Number.isSafeInteger(variantKey) ? Math.abs(variantKey) : 0;
     const routeSamples = verifiedSkills[route]?.select === 'one' && available.length
       ? [available[index % available.length]] : available;
-    const samples = await Promise.all(routeSamples.map(([file]) => this.load(file)));
+    const samples = authored?[this.loadAuthored(route)]:await Promise.all(routeSamples.map(([file]) => this.load(file)));
     if (attackActorId && (this.attackPlaybackPaused || attackEpoch !== this.attackPlaybackEpoch)) return false;
     if (this.muted || this.isAttackMuted(attackActorId) || !this.volume || context.state !== 'running' || context.currentTime - now > .4) return false;
     let played = false;

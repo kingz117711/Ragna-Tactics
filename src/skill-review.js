@@ -23,7 +23,7 @@ import {METEOR_COUNT,METEOR_FALL,METEOR_GAP} from './meteor-storm.js';
 const $=id=>document.getElementById('review-'+id);
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const badge=(type,label)=>`<span class="badge" data-coverage="${type}">${esc(label)}</span>`;
-const words={state:'Actor state',companion:'Companion',reuse:'Reused',adapted:'Adapted',native:'Original',borrowed:'Borrowed',custom:'Custom',synthesized:'Synthesized',contextual:'On status',fallback:'Fallback',missing:'Missing',intrinsic:'Passive'};
+const words={state:'Actor state',companion:'Companion',reuse:'Reused',adapted:'Adapted',native:'Original',captured:'Client recording',borrowed:'Borrowed',custom:'Custom',synthesized:'Synthesized',contextual:'On status',fallback:'Fallback',missing:'Missing',intrinsic:'Passive'};
 const vfx=new RoSkillVfx(), audio=new RoCombatAudio(), reduced=matchMedia('(prefers-reduced-motion: reduce)');
 const stage=$('stage'),ctx=stage.getContext('2d'),{width,height}=stage,zoom=.53;
 const demo=Object.assign(Object.create(Renderer.prototype),{ctx,width,height,roSkillVfx:vfx,camera:{zoom},reducedMotion:reduced,screen:p=>p});
@@ -143,7 +143,7 @@ function replayLabel(replaying=false){
 const hasBlender=row=>Boolean(renewal&&row&&Object.hasOwn(RENEWAL_BLENDER_FX,row.id));
 const hasArt=row=>row&&(hasBlender(row)||['native','custom','fallback','state','companion','reuse','adapted'].includes(row.visual)
   || (renewal&&$('real').checked&&hasCombatReplay(row.id)));
-const hasSound=row=>row&&['native','borrowed','custom','synthesized'].includes(row.audio);
+const hasSound=row=>row&&['native','captured','borrowed','custom','synthesized'].includes(row.audio);
 function cast(row,elapsed,caster=source,victim=target) {
   const cue=nativeFxCue(row.visual==='reuse'?'soul_destroyer':row.id,caster,victim,row.definition?.hits||1);
   if(row.id==='meteor_storm'&&cue){

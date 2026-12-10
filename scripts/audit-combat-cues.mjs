@@ -77,13 +77,13 @@ for(const [id,def] of Object.entries(SKILLS)){
 }
 const observed=rows.filter(row=>row.commit>0);
 const missingVisuals=observed.filter(row=>!row.visuals);
-const silent=observed.filter(row=>row.route!=='none'&&!row.heard.length);
+const silent=observed.filter(row=>!row.heard.length);
 const timedMulti=observed.filter(row=>expectedMulti.has(row.id)&&(row.sonicTotal>0||row.packets.some(p=>p.length>=2)));
 const unseenMulti=[...expectedMulti].filter(id=>!timedMulti.some(row=>row.id===id));
 const summary={active:rows.length,completed:observed.length,withVisibleCue:observed.length-missingVisuals.length,
   completedWithSoundRoute:observed.filter(row=>row.route!=='none').length,
   completedWithResolvedSound:observed.filter(row=>row.heard.length>0).length,
-  knownRouteButSilent:silent.map(row=>row.id),noVisualCue:missingVisuals.map(row=>row.id),
+  withoutResolvedSound:silent.map(row=>row.id),knownRouteButSilent:silent.filter(row=>row.route!=='none').map(row=>row.id),noVisualCue:missingVisuals.map(row=>row.id),
   timedMultiHitSkills:timedMulti.length,unverifiedMultiHitSkills:unseenMulti};
 console.log(JSON.stringify(process.argv.includes('--full')?{summary,rows}:summary,null,2));
 if(observed.length!==rows.length||silent.length||missingVisuals.length||unseenMulti.length)process.exitCode=1;
