@@ -159,11 +159,12 @@ export function armoryDraw(key) {
 // make the set target pointless.
 const SET_PIECE_FLOOR = .38;
 
-export function armoryLootItem({tier, rank, first = false, key, compatible, owned = () => new Set(), setPieces = () => ({}), forgeGear = false}) {
+export function armoryLootItem({tier, rank, first = false, key, compatible = () => true, fieldPool = null, owned = () => new Set(), setPieces = () => ({}), forgeGear = false}) {
   const chance = first && rank === 'boss' ? 1 : (ARMORY_DROP_CHANCE[rank] || 0);
   if (!chance || armoryDraw(`${key}:chance`) >= chance) return null;
-  const pool = armoryLootPool(tier, {forgeGear});
+  const pool = fieldPool ?? armoryLootPool(tier, {forgeGear});
   if (!pool.length) return null;
+  if(fieldPool)return pool[Math.floor(armoryDraw(`${key}:item`)*pool.length)];
   const usable = pool.filter(compatible);
   if (!usable.length) return null;
   const inventory = owned();

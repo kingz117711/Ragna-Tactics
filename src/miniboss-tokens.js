@@ -22,7 +22,7 @@
 // declared levels is placed in the first band rather than given a free ride.
 export const TOKEN_TIERS = Object.freeze([
   Object.freeze({ id: 'early', label: 'Early field', minLevel: 0, price: 12,
-    items: Object.freeze(['iron', 'guard']) }),
+    items: Object.freeze([]) }),
   Object.freeze({ id: 'mid', label: 'Mid field', minLevel: 31, price: 20,
     items: Object.freeze(['dune', 'reliquary']) }),
   Object.freeze({ id: 'late', label: 'Late field', minLevel: 71, price: 34,
@@ -95,6 +95,6 @@ export function tokenExchangeBoard(field, held) {
     held: count,
     affordable: table.items.filter(option => count >= option.price).map(option => option.key),
     // Kills still needed for the cheapest option, so the UI can say "3 more".
-    missing: Math.max(0, Math.min(...table.items.map(option => option.price)) - count),
+    missing: table.items.length ? Math.max(0, Math.min(...table.items.map(option => option.price)) - count) : null,
   };
 }

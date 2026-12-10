@@ -345,7 +345,7 @@ Read NEXT-AGENT.md for the continuation prompt.
 
 At first Job Lv. 40, use Job path at camp to become a Knight, Wizard, Hunter,
 Priest, Blacksmith, or Assassin. Each has its native wardrobe and a combat skill.
-Shared storage contains forge recipes for Iron armaments and Guard insignias.
+Shared storage lists only the current Insignias recipes.
 A living Blacksmith at camp halves the Zeny fee.
 
 Next content milestone: build a new farming field with original monsters, a

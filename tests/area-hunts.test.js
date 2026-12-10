@@ -3,19 +3,26 @@ import assert from 'node:assert/strict';
 import {MAPS} from '../src/data.js';
 import {onFloor} from '../src/dungeon-navigation.js';
 import {AREA_HUNTS,firstAreaSlot} from '../src/hunt-density.js';
+import basePlan from '../src/area-hunt-plan.json' with {type:'json'};
+import densityExtras from '../src/area-hunt-density-v2.json' with {type:'json'};
 import {createGame,command,stats,tick} from '../src/sim.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 
 test('area rollout is sized to eligible floor space and preserves trial and boss populations',()=>{
   const s=createGame(41);
   assert.equal(Object.keys(MAPS).length,81);
-  assert.equal(Object.keys(AREA_HUNTS).length,64);
+  assert.equal(Object.keys(densityExtras).length,15);
+  for(const [id,old] of Object.entries(basePlan)){
+    assert.equal(AREA_HUNTS[id].firstRoamer,old.firstRoamer,id);
+    assert.deepEqual(AREA_HUNTS[id].points.slice(0,old.points.length),old.points,id);
+  }
   for(const id of ['meadow-west','orc-village'])assert.equal(s.maps[id].monsters.length,198);
   for(const [id,map] of Object.entries(MAPS)){
     const mobs=s.maps[id].monsters,plan=AREA_HUNTS[id],added=mobs.filter(m=>m.areaMob);
     if(!plan){assert.equal(added.length,0,id);if(map.boss)assert.equal(mobs.length,map.count,id);continue;}
     assert.equal(added.length,plan.points.length,id);
-    assert.equal(mobs.length,Math.min(220,Math.round(plan.area/492)),id);
+    const base=mobs.length-added.length;
+    assert.equal(mobs.length,base+(basePlan[id]?.points.length??0)+(densityExtras[id]?.points.length??0),id);
     for(const m of added){
       assert.ok(!m.isElite&&!m.isMiniBoss&&!m.isFieldMvp,id);
       assert.ok(map.species.includes(m.kind),id);
@@ -24,6 +31,7 @@ test('area rollout is sized to eligible floor space and preserves trial and boss
       assert.ok(m.huntPackSlot>=firstAreaSlot(id),id);
     }
   }
+  assert.equal(s.maps.forest.monsters.length,84);
   assert.ok(s.maps['morroc-mesa'].monsters.length>s.maps['meadow'].monsters.length*3);
 });
 
@@ -50,7 +58,7 @@ test('older saves gain area mobs once; compact saves preserve damage, position, 
 });
 
 test('new area mobs do not pressure troops holding at the gate',()=>{
-  for(const id of ['meadow','morroc-mesa','pyramid-1f','juno-field']){
+  for(const id of ['meadow','forest','morroc-mesa','pyramid-1f','juno-field']){
     const s=createGame(41),point=MAPS[id].deploy,ids=s.characters.map(c=>c.id);
     for(const c of s.characters){c.level=100;c.job='lordKnight';c.hp=stats(c).hp;}
     assert.equal(command(s,{type:'deploy',ids,mapId:id}),null);

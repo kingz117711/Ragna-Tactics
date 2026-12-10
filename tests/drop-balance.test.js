@@ -1,17 +1,18 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {GEAR_ITEMS, MONSTERS} from '../src/data.js';
+import {EQUIPMENT,FORGE,GEAR_ITEMS,MONSTERS} from '../src/data.js';
 import {FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS} from '../src/field-mvp.js';
 import {CARD_DROP_CHANCE} from '../src/field-card-expansion.js';
-import {legacyFieldArmamentAvailable, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS} from '../src/field-loot-policy.js';
+import {fieldMvpGearChance, FIELD_MVP_GEAR_POOLS} from '../src/field-loot-policy.js';
 import {createGame, createFieldMvpFixture, command, stats} from '../src/sim.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 
-test('starter gear stays in early fields and legacy boss arenas, not mid or late farms',()=>{
-  for (const map of ['meadow','meadow-west','prontera-culvert-2f','payon-sanctum','arena','lair'])
-    assert.equal(legacyFieldArmamentAvailable(map),true,map);
-  for (const map of ['pyramid-1f','orc-village','juno-field','abyss-lake','biolabs-crucible'])
-    assert.equal(legacyFieldArmamentAvailable(map),false,map);
+test('starter relics do not drop; card rarity is unchanged',()=>{
+  for(const id of ['iron','guard']){
+    assert.equal(Object.hasOwn(EQUIPMENT,id),false,id);
+    assert.equal(Object.hasOwn(FORGE,id),false,id);
+  }
+  assert.equal(GEAR_ITEMS.guard.slot,'shield');
   assert.deepEqual(CARD_DROP_CHANCE,{normal:.001,elite:.015,miniboss:.01,mvp:.01});
 });
 

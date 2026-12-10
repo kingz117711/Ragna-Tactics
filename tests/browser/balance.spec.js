@@ -31,15 +31,16 @@ test('roster milestone UI shows hunt progress instead of MVP requirements', asyn
   await expect(milestones).not.toContainText('Baphomet');
 });
 
-test('field miniboss tokens can be exchanged in the vault', async ({page}) => {
+test('early field miniboss tokens remain visible, with no retired exchange', async ({page}) => {
   const s=createGame(); s.inventory.minibossTokens.meadow=20;
   await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(s));
   await page.goto('/'); await expect(page.locator('#loading')).toBeHidden({timeout:20000});
   await page.locator('#storage-button').click();
-  await page.locator('[data-miniboss-exchange="meadow"][data-item="guard"]').click();
+  await expect(page.locator('[data-token-field="meadow"]')).toContainText('Your tokens are kept.');
+  await expect(page.locator('[data-miniboss-exchange="meadow"]')).toHaveCount(0);
   const saved=await page.evaluate(()=>JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state);
-  expect(saved.inventory.minibossTokens.meadow).toBe(0);
-  expect(saved.inventory.equipment.guard).toBe(1);
+  expect(saved.inventory.minibossTokens.meadow).toBe(20);
+  expect(saved.inventory.equipment.guard).toBe(0);
 });
 
 test('regional insignia shows its real source maps and can be forged', async ({page}) => {
@@ -58,7 +59,7 @@ test('regional insignia shows its real source maps and can be forged', async ({p
 test('previously earned retired miniboss cards and collection records remain usable', async ({page}) => {
   const s=createGame(); delete s.fieldMinibossVersion;
   s.inventory.cards.darkLord=2; s.collection.cards.darkLord=1; s.collection.monsters.darkLord=3;
-  s.characters[0].equipment='guard';
+  s.characters[0].equipment='reliquary';
   await page.addInitScript(raw=>localStorage.setItem('ragna-tactics:save:v1',raw),encodeSave(s));
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/');await expect(page.locator('#loading')).toBeHidden({timeout:20000});

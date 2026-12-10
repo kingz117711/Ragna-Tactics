@@ -1,0 +1,9 @@
+# Spawn, equipment and relic review
+
+Compared to production #239, Payon Forest grows from **28 to 84** residents (82 ordinary, one elite and one miniboss). [The native-route audit](./ALL-FIELD-DENSITY.md) checks all 77 fields, fills gaps on 14 other fields, preserves old spawn slots, and explains the different timing and location rules.
+
+At each equipment band, the same resident species uses a stable shortlist of **2–3 gear pieces total**, shared across its ordinary, elite and miniboss encounters where applicable. Regional, species-specific and Armory roll paths cannot award other pieces, and do not select based on jobs or ownership. Existing per-roll probabilities, enablement gates and dedicated/roaming MVP rewards are not retuned. Across 265 map/resident pools with Armory and Forge enabled, 94 have two and 171 have three. The cap leaves 342 of the 398 Armory pieces farmable from field mobs; the other 56 keep their existing merchant or boss source. No legacy gear item loses its last source.
+
+Iron Armament and Guard Insignia are retired: no random rolls, stock, crafting, equipment, bounty reward, exchange, or Item Index entries. An old save converts an affected equipped relic to Training, removes its standalone/refined copies, and returns socketed cards at their exact star rank. Historical loot announcements for those two relics are also cleared. That does not remove the ordinary **Guard shield**, alter other relics or erase token/quest progress. Early miniboss tokens are preserved in storage; there is no replacement early exchange in this update. Zero-only placeholders for the two historical relic counters are used only in the save format so an older reader can still open a migrated checkpoint; they are not items.
+
+Deployment will apply the migration when a legacy checkpoint is read and saved, without a live database rewrite. No deployment or production saves were touched while preparing the review.

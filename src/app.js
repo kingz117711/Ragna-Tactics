@@ -1928,7 +1928,8 @@ function collectionBook(opts) {
     return;
   }
   if (codexMode === 'index') {
-    codexIndexView.forge=forgeGearCatalog;
+    codexIndexView.armory=armoryAdmitted();
+    codexIndexView.forge=unlocksForgeGear();
     codexIndexView.solo=soloControlsEnabled;
     codexIndexView.fieldCards=tracksStagedFieldCards();
     showCodex(codexIndexMarkup(records,codexIndexView));
@@ -2206,10 +2207,10 @@ function itemPreview(name, icon, summary, notes=[]) {
 }
 function relicPreviewIcon(id) {
   // The regional insignias are original game items with matching artwork selected from the supplied sheets.
-  if (id === 'guard' || (Object.hasOwn(FORGE, id) && id.endsWith('_emblem'))) {
+  if (Object.hasOwn(FORGE, id) && id.endsWith('_emblem')) {
     return `/assets/camp-icons/insignias/${id.replace(/_emblem$/, '')}.webp`;
   }
-  const icons={training:1101,iron:1101,dune:2605,reliquary:2679,sanctuary:2754};
+  const icons={training:1101,dune:2605,reliquary:2679,sanctuary:2754};
   return gearIconPath({roId:icons[id] ?? 28356});
 }
 function katarPowerText(item, rank) {
@@ -3968,7 +3969,7 @@ function bountyBoard({ refresh = false } = {}) {
       <div class="bounty-pedestal"><img class="bounty-mob-sprite" src="${sprites.monsterPortrait(bounty.target)}" alt=""></div>
       <div><h3>${esc(bounty.name)}</h3><p>${esc(MAPS[bounty.map].name)} · ${esc(MONSTERS[bounty.target].name)}</p></div>
       <div>${statusBadge}<small>${contract?number(contract.kills):0} / ${number(goal)} defeated</small></div>
-      <div><strong>${number(contract?bountyZeny(contract):bounty.zeny)} Zeny</strong><small>${esc(EQUIPMENT[bounty.item].name)}</small></div>
+      <div><strong>${number(contract?bountyZeny(contract):bounty.zeny)} Zeny</strong></div>
       <div class="detail-actions">${controls}</div></article>`;
     return `<section class="bounty-entry bounty-card ${claimable ? 'is-claimable' : contract ? 'is-active' : ''}">
       <div class="bounty-card-ribbon"><span class="eyebrow">${esc(MAPS[bounty.map].name)}</span>${statusBadge}</div>
@@ -3984,7 +3985,6 @@ function bountyBoard({ refresh = false } = {}) {
       </div>
       <div class="bounty-rewards">
         <span class="bounty-reward-chip is-zeny">${number(contract ? bountyZeny(contract) : bounty.zeny)} Zeny</span>
-        <span class="bounty-reward-chip camp-contract-reward">${relicPreviewIcon(bounty.item) ? `<img src="${esc(relicPreviewIcon(bounty.item))}" alt="" width="18" height="18" loading="lazy">` : ''}+ ${esc(EQUIPMENT[bounty.item].name)}</span>
       </div>
       ${progressMarkup}
       <div class="detail-actions">${controls}</div>
@@ -4090,7 +4090,9 @@ function storage(destination='forge') {
   const tokenRow = id => {
     const board = tokenExchangeBoard(id, state.inventory.minibossTokens?.[id] || 0);
     const mvpOnly = !MAPS[id].miniBoss && FIELD_MVP_BY_MAP[id];
-    const source = mvpOnly
+    const source = !board.items.length
+      ? 'No exchange is available for this field. Your tokens are kept.'
+      : mvpOnly
       ? `${esc(FIELD_MVP_ENCOUNTERS[FIELD_MVP_BY_MAP[id]].name)} pays ${MVP_TOKEN_BATCH} tokens per rewarded clear.`
       : `One token per miniboss kill. ${board.missing ? `${board.missing} more for the cheapest reward.` : 'You can afford an exchange.'}`;
     return `<div class="inventory-row" data-token-field="${esc(id)}">

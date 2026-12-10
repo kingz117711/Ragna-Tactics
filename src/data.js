@@ -380,8 +380,6 @@ export const FORGE = {
   laboratory_emblem: { zeny:0, materials:{ 'Laboratory Permit':26000, 'Research Chart':24000, 'Spell Scroll':22000 } },
   reliquary: { zeny:240, materials:{ 'Decayed Nail':8, 'Skel-Bone':5, 'Peco Feather':4 } },
   dune: { zeny: 180, materials: { 'Scorpion Tail': 8, 'Peco Feather': 5, Resin: 4 } },
-  iron: { zeny: 75, materials: { Jellopy: 12, Resin: 3 } },
-  guard: { zeny: 60, materials: { Fluff: 6, Resin: 4 } },
 };
 export const MONSTERS = {
   ...regionalMonsters,
@@ -577,17 +575,17 @@ export function affinityMultiplier(element, kind) {
   return element === AFFINITIES[kind] ? 0.75 : 1;
 }
 export const BOUNTIES = {
-  sluice: { name:'Clear the intake', map:'prontera-culvert', target:'thiefBug', count:12, zeny:180, item:'guard' },
-  tide: { name:'Watch on the tide shelf', map:'byalan-dungeon', target:'obeaune', count:14, zeny:600, item:'guard' },
-  mine: { name:'Reopen the mine railway', map:'mjolnir-dead-pit', target:'skeletonWorker', count:16, zeny:850, item:'iron' },
-  crypt: { name: 'Silence the sentries', map:'payon', target:'skeleton', count:12, zeny:360, item:'guard' },
-  harvest: { name: 'Jellopy harvest', map: 'meadow', target: 'poring', count: 12, zeny: 70, item: 'iron' },
-  timber: { name: 'Willow patrol', map: 'forest', target: 'willow', count: 16, zeny: 160, item: 'guard' },
-  caravan: { name: 'Caravan escort', map: 'morroc', target: 'scorpion', count: 20, zeny: 420, item: 'iron' },
-  graves: { name: 'Clear the graves', map: 'payon', target: 'zombie', count: 15, zeny: 300, item: 'iron' },
-  porings: { name: 'Poring cull', map: 'meadow', target: 'poring', count: 30, zeny: 150, item: 'guard' },
-  herd: { name: 'Stray Peco herd', map: 'morroc', target: 'peco', count: 10, zeny: 260, item: 'iron' },
-  grove: { name: 'Willow grove', map: 'forest', target: 'willow', count: 30, zeny: 420, item: 'guard' },
+  sluice: { name:'Clear the intake', map:'prontera-culvert', target:'thiefBug', count:12, zeny:180 },
+  tide: { name:'Watch on the tide shelf', map:'byalan-dungeon', target:'obeaune', count:14, zeny:600 },
+  mine: { name:'Reopen the mine railway', map:'mjolnir-dead-pit', target:'skeletonWorker', count:16, zeny:850 },
+  crypt: { name: 'Silence the sentries', map:'payon', target:'skeleton', count:12, zeny:360 },
+  harvest: { name: 'Jellopy harvest', map: 'meadow', target: 'poring', count: 12, zeny: 70 },
+  timber: { name: 'Willow patrol', map: 'forest', target: 'willow', count: 16, zeny: 160 },
+  caravan: { name: 'Caravan escort', map: 'morroc', target: 'scorpion', count: 20, zeny: 420 },
+  graves: { name: 'Clear the graves', map: 'payon', target: 'zombie', count: 15, zeny: 300 },
+  porings: { name: 'Poring cull', map: 'meadow', target: 'poring', count: 30, zeny: 150 },
+  herd: { name: 'Stray Peco herd', map: 'morroc', target: 'peco', count: 10, zeny: 260 },
+  grove: { name: 'Willow grove', map: 'forest', target: 'willow', count: 30, zeny: 420 },
 };
 export const ATTRIBUTES = {
   str: { name: 'Strength', short: 'STR', effect: 'Melee Status ATK & weapon mastery (secondary for ranged)' },
@@ -697,8 +695,6 @@ export const EQUIPMENT = {
   reliquary: { name:'Payon reliquary', atk:3, def:6, refineMaterial:'Elunium', description:'+3 attack · +6 defense · a feather-bound ward from Payon Cave.' },
   dune: { name: 'Caravan brooch', atk: 6, def: 2, refineMaterial:'Oridecon', description: '+6 attack · +2 defense · forged from Sograt Desert and Payon Forest materials.' },
   training: { name: 'Training weapon', atk: 0, def: 0, description: 'A dependable first companion.' },
-  iron: { name: 'Iron armament', atk: 5, def: 0, refineMaterial:'Oridecon', description: '+5 attack · suitable for every first job.' },
-  guard: { name: 'Guard insignia', atk: 1, def: 3, refineMaterial:'Elunium', description: '+1 attack · +3 defense.' },
   sanctuary: { name: 'Sanctuary relic', atk: 9, def: 2, refineMaterial:'Oridecon', description: '+9 attack · +2 defense · earned from Baphomet.' },
 };
 // Curated Renewal equipment records; item base values are sourced from the pinned rAthena data snapshot.

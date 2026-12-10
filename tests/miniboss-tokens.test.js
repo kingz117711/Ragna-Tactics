@@ -17,7 +17,7 @@ test('bands are monotonic in level and every band offers a real armament', () =>
   const prices = TOKEN_TIERS.map(tier => tier.price);
   for (let i = 1; i < prices.length; i++) assert.ok(prices[i] > prices[i - 1], 'later bands cost more');
   for (const tier of TOKEN_TIERS) {
-    assert.ok(tier.items.length > 0, tier.id);
+    assert.equal(tier.items.length > 0, tier.id !== 'early', tier.id);
     for (const key of tier.items) {
       assert.ok(MINIBOSS_EXCHANGE_ITEMS.includes(key), `${tier.id}: ${key} is a known armament`);
       assert.ok(EQUIPMENT[key], `${tier.id}: ${key} resolves`);
@@ -45,6 +45,7 @@ test('an exchange never offers an armament outside the field band and never over
     }
     // Insufficient tokens is refused with the exact number still needed.
     const cheap = table.items[0];
+    if (!cheap) continue;
     if (cheap.price > 1) {
       assert.match(tokenExchangeError(map.id, cheap.price - 1, cheap.key), new RegExp(`${cheap.price}`), map.id);
     }
@@ -53,19 +54,19 @@ test('an exchange never offers an armament outside the field band and never over
 });
 
 test('the board explains progress instead of disabling everything silently', () => {
-  const empty = tokenExchangeBoard([1, 20], 0);
+  const empty = tokenExchangeBoard([21, 40], 0);
   assert.equal(empty.held, 0);
   assert.deepEqual(empty.affordable, []);
   assert.equal(empty.missing, empty.price, 'it reports the whole distance to the first reward');
-  const halfway = tokenExchangeBoard([1, 20], 6);
+  const halfway = tokenExchangeBoard([21, 40], 6);
   assert.equal(halfway.missing, halfway.price - 6);
-  const ready = tokenExchangeBoard([1, 20], halfway.price);
+  const ready = tokenExchangeBoard([21, 40], halfway.price);
   assert.deepEqual(ready.affordable, ready.items.map(option => option.key));
   assert.equal(ready.missing, 0);
   // Fractional or hostile input cannot mint an affordance.
-  assert.deepEqual(tokenExchangeBoard([1, 20], 1.9).affordable, []);
-  assert.equal(tokenExchangeBoard([1, 20], -5).held, 0);
-  assert.equal(tokenExchangeBoard([1, 20], NaN).held, 0);
+  assert.deepEqual(tokenExchangeBoard([21, 40], 1.9).affordable, []);
+  assert.equal(tokenExchangeBoard([21, 40], -5).held, 0);
+  assert.equal(tokenExchangeBoard([21, 40], NaN).held, 0);
 });
 
 // ---------------------------------------------------------------------------
@@ -79,18 +80,16 @@ function deployed(seed = 90210) {
 
 test('a real field exchange charges the band price and grants the armament', () => {
   const s = deployed();
-  // meadow is an early field; its band price is the cheapest one.
-  const price = tokenExchangeFor('meadow').price;
-  s.inventory.minibossTokens.meadow = price;
-  const before = s.inventory.equipment.iron;
-  const item = tokenExchangeFor('meadow').items[0].key;
-  assert.equal(command(s, { type: 'miniboss-exchange', mapId: 'meadow', item }), null);
-  assert.equal(s.inventory.minibossTokens.meadow, 0);
-  assert.equal(s.inventory.equipment[item], before + 1);
-  // And the same request without tokens is refused, leaving the save untouched.
-  const snapshot = structuredClone(s.inventory);
-  assert.match(command(s, { type: 'miniboss-exchange', mapId: 'meadow', item }), /Gather/);
-  assert.deepEqual(s.inventory, snapshot);
+  const id=Object.values(MAPS).find(m=>m.miniBoss&&tokenExchangeFor(m.id).items.length).id;
+  const {price,items:[{key:item}]}=tokenExchangeFor(id);
+  s.inventory.minibossTokens[id]=price;
+  const before=s.inventory.equipment[item];
+  assert.equal(command(s,{type:'miniboss-exchange',mapId:id,item}),null);
+  assert.equal(s.inventory.minibossTokens[id],0);
+  assert.equal(s.inventory.equipment[item],before+1);
+  const snapshot=structuredClone(s.inventory);
+  assert.match(command(s,{type:'miniboss-exchange',mapId:id,item}),/Gather/);
+  assert.deepEqual(s.inventory,snapshot);
 });
 
 test('a late field costs more than an early one for the same armament class', () => {
@@ -105,30 +104,25 @@ test('a late field costs more than an early one for the same armament class', ()
   s.inventory.minibossTokens[late.id] = table.price;
   // Asking for the early armament is refused, and nothing is spent.
   const held = s.inventory.minibossTokens[late.id];
-  assert.match(command(s, { type: 'miniboss-exchange', mapId: late.id, item: 'iron' }), /band/);
+  assert.match(command(s, { type: 'miniboss-exchange', mapId: late.id, item: 'iron' }), /valid field/);
   assert.equal(s.inventory.minibossTokens[late.id], held);
 });
 
-test('a field whose miniboss was retired can still spend the tokens an MVP paid', () => {
-  // forest-ridge has no miniboss; the Eddga encounter is its only token source.
+test('an early inherited MVP token balance is kept when no exchange is available', () => {
   assert.equal(MAPS['forest-ridge'].miniBoss, undefined);
   assert.equal(FIELD_MVP_BY_MAP['forest-ridge'], 'eddga');
-  const s = deployed();
-  const table = tokenExchangeFor('forest-ridge');
-  s.inventory.minibossTokens['forest-ridge'] = table.price;
-  assert.equal(command(s, { type: 'miniboss-exchange', mapId: 'forest-ridge', item: table.items[0].key }), null);
-  assert.equal(s.inventory.minibossTokens['forest-ridge'], 0);
-  // A dedicated boss map is still not a token field.
-  const bossMap = Object.values(MAPS).find(map => map.boss);
-  s.inventory.minibossTokens[bossMap.id] = 999;
-  assert.match(command(s, { type: 'miniboss-exchange', mapId: bossMap.id, item: table.items[0].key }), /valid field/);
+  const s=deployed();
+  s.inventory.minibossTokens['forest-ridge']=12;
+  assert.deepEqual(tokenExchangeFor('forest-ridge').items,[]);
+  assert.match(command(s,{type:'miniboss-exchange',mapId:'forest-ridge',item:'dune'}),/not sold/);
+  assert.equal(decodeSave(encodeSave(s)).state.inventory.minibossTokens['forest-ridge'],12);
 });
 
 // ---------------------------------------------------------------------------
 // The MVP payout and the exchange price must agree, or the loop double-counts.
 // ---------------------------------------------------------------------------
 
-test('an MVP clear pays a documented batch that buys a real reward, once', () => {
+test('an MVP clear still pays the documented early-token batch, once', () => {
   const s = createGame(71717);
   const enc = FIELD_MVP_ENCOUNTERS.eddga;
   const map = s.maps[enc.mapId];
@@ -149,32 +143,24 @@ test('an MVP clear pays a documented batch that buys a real reward, once', () =>
   for (let i = 0; i < 40 && !m.rewarded; i++) tick(s);
   assert.equal(m.rewarded, true, 'the fixture lands the kill');
   assert.equal(s.inventory.minibossTokens['forest-ridge'], MVP_TOKEN_BATCH);
-  // The batch must be worth at least one exchange on that field, or the MVP is
-  // a worse token source than the miniboss it replaced.
-  const table = tokenExchangeFor('forest-ridge');
-  assert.ok(MVP_TOKEN_BATCH >= table.price, `${MVP_TOKEN_BATCH} >= ${table.price}`);
-  assert.equal(command(s, { type: 'miniboss-exchange', mapId: 'forest-ridge', item: table.items[0].key }), null);
-  assert.equal(s.inventory.minibossTokens['forest-ridge'], MVP_TOKEN_BATCH - table.price);
-  // The payout and the ledger survive a reload; the exchange cannot be replayed.
+  assert.deepEqual(tokenExchangeFor('forest-ridge').items,[]);
   const restored = decodeSave(encodeSave(s)).state;
-  assert.equal(restored.inventory.minibossTokens['forest-ridge'], MVP_TOKEN_BATCH - table.price);
+  assert.equal(restored.inventory.minibossTokens['forest-ridge'], MVP_TOKEN_BATCH);
   assert.equal(restored.mvpRewards.bosses.eddga.rewardedKills, 1);
-  assert.equal(restored.inventory.equipment[table.items[0].key], s.inventory.equipment[table.items[0].key]);
 });
 
 test('tokens are field-bound and no field can be spent twice over', () => {
   const s = deployed();
   const early = tokenExchangeFor('meadow');
-  const other = Object.values(MAPS).find(map => !map.boss && map.miniBoss && map.id !== 'meadow');
+  const other = Object.values(MAPS).find(map => !map.boss && map.miniBoss && tokenExchangeFor(map.id).items.length);
   s.inventory.minibossTokens.meadow = early.price * 3;
   s.inventory.minibossTokens[other.id] = 0;
-  // Holding meadow tokens cannot buy anything on another field.
-  const item = tokenExchangeFor(other.id).items[0].key;
+  const {price,items:[{key:item}]} = tokenExchangeFor(other.id);
   assert.match(command(s, { type: 'miniboss-exchange', mapId: other.id, item }), /Gather/);
-  assert.equal(s.inventory.minibossTokens.meadow, early.price * 3, 'the other field did not consume meadow tokens');
-  // Spending on meadow leaves the other field alone.
-  assert.equal(command(s, { type: 'miniboss-exchange', mapId: 'meadow', item: early.items[0].key }), null);
-  assert.equal(s.inventory.minibossTokens.meadow, early.price * 2);
+  s.inventory.minibossTokens[other.id] = price;
+  assert.equal(command(s, { type: 'miniboss-exchange', mapId: other.id, item }), null);
+  assert.match(command(s, { type: 'miniboss-exchange', mapId: other.id, item }), /Gather/);
+  assert.equal(s.inventory.minibossTokens.meadow, early.price * 3);
   assert.equal(s.inventory.minibossTokens[other.id], 0);
 });
 

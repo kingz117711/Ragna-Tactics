@@ -202,12 +202,12 @@ test('defeat remains in place until a free manual revival', () => {
   assert.equal(c.mapId, 'meadow'); assert.deepEqual({x:c.x,y:c.y}, pos); assert.deepEqual(s.inventory, before);
 });
 test('equipment transfers preserve item counts and identity', () => {
-  const s = createGame(); s.inventory.equipment.iron = 1;
-  command(s, { type: 'equip', ids: ['c1'], item: 'iron' }); assert.equal(s.inventory.equipment.iron, 0);
-  assert.ok(command(s, { type: 'equip', ids: ['c2'], item: 'iron' }));
-  command(s, { type: 'equip', ids: ['c1'], item: 'training' }); assert.equal(s.inventory.equipment.iron, 1);
-  command(s, { type: 'equip', ids: ['c2'], item: 'iron' }); assert.equal(s.inventory.equipment.iron, 0);
-  assert.equal(s.characters[1].equipment, 'iron');
+  const s = createGame(); s.inventory.equipment.dune = 1;
+  command(s, { type: 'equip', ids: ['c1'], item: 'dune' }); assert.equal(s.inventory.equipment.dune, 0);
+  assert.ok(command(s, { type: 'equip', ids: ['c2'], item: 'dune' }));
+  command(s, { type: 'equip', ids: ['c1'], item: 'training' }); assert.equal(s.inventory.equipment.dune, 1);
+  command(s, { type: 'equip', ids: ['c2'], item: 'dune' }); assert.equal(s.inventory.equipment.dune, 0);
+  assert.equal(s.characters[1].equipment, 'dune');
 });
 test('Legacy Red Potion purchases still honor exact price and the shared carry cap', () => {
   const s = createGame(); s.characters[0].potions = 98;
@@ -455,31 +455,31 @@ test('each second job follows its own first job and casts its signature skill', 
 
 test('forging spends shared loot once and applies the resident Blacksmith discount', () => {
   const s = createGame(), inv = s.inventory;
-  const forge = () => command(s, { type: 'forge', item: 'guard' });
+  const forge = () => command(s, { type: 'forge', item: 'dune' });
   assert.ok(forge()); assert.equal(inv.zeny, 150);
-  inv.materials = { Fluff: 12, Resin: 8 };
+  inv.zeny=300; inv.materials = { 'Scorpion Tail': 16, 'Peco Feather':10, Resin: 8 };
   s.characters[0].job = 'blacksmith';
-  assert.equal(forge(), null); assert.equal(inv.zeny, 120);
+  assert.equal(forge(), null); assert.equal(inv.zeny, 210);
   deploy(s, 'meadow', ['c1']);
-  assert.equal(forge(), null); assert.equal(inv.zeny, 60);
-  assert.ok(forge()); assert.equal(inv.equipment.guard, 2);
-  assert.deepEqual(inv.materials, { Fluff: 0, Resin: 0 });
+  assert.equal(forge(), null); assert.equal(inv.zeny, 30);
+  assert.ok(forge()); assert.equal(inv.equipment.dune, 2);
+  assert.deepEqual(inv.materials, { 'Scorpion Tail': 0, 'Peco Feather':0, Resin: 0 });
 });
 
 test('socketed duplicates can be stored, transferred and unsocketed independently', () => {
   const s = createGame(), [a,b] = s.characters, inv = s.inventory;
-  inv.equipment.iron = 2; inv.cards.scorpion = 1;
+  inv.equipment.dune = 2; inv.cards.scorpion = 1;
   const act = (c, type, args) => command(s, { type, ids: [c.id], ...args });
-  for (const c of [a,b]) assert.equal(act(c,'equip',{item:'iron'}), null);
+  for (const c of [a,b]) assert.equal(act(c,'equip',{item:'dune'}), null);
   const atk = stats(a).atk;
   assert.equal(act(a,'socket',{card:'scorpion'}), null);
   assert.equal(stats(a).atk,atk); assert.equal(stats(b).atk,atk);
-  assert.equal(normalAttackFactor(stats(a).ordinary,{race:'plant'}),1.2);
+  assert.equal(normalAttackFactor(stats(a).ordinary,{race:'plant'}),1.17);
   assert.equal(normalAttackFactor(stats(b).ordinary,{race:'plant'}),1);
   assert.equal(act(a,'equip',{item:'training'}), null);
-  assert.equal(inv.socketed['iron/scorpion'], 1);
-  assert.equal(act(b,'equip',{item:'iron',card:'scorpion'}), null);
-  assert.equal(inv.equipment.iron, 1); assert.equal(inv.cards.scorpion, 0);
+  assert.equal(inv.socketed['dune/scorpion'], 1);
+  assert.equal(act(b,'equip',{item:'dune',card:'scorpion'}), null);
+  assert.equal(inv.equipment.dune, 1); assert.equal(inv.cards.scorpion, 0);
   assert.equal(act(b,'socket',{card:null}), null);
   assert.equal(inv.cards.scorpion, 1); assert.equal(stats(b).atk, atk);
 });
@@ -556,9 +556,9 @@ test('bounties count subsequent matching field kills offline and pay a single cl
   assert.equal(accept('timber'),null); settleOffline(s,40); assert.equal(s.bounties.find(b=>b.id==='harvest').kills,0); assert.ok(s.bounties.find(b=>b.id==='timber').kills>0);
   deploy(s,'meadow',['c2']); settleOffline(s,600);
   assert.equal(s.bounties.find(b=>b.id==='harvest').kills,12);
-  const {zeny,equipment} = s.inventory, oldIron = equipment.iron;
+  const {zeny,equipment} = s.inventory, stock = structuredClone(equipment);
   assert.equal(command(s,{type:'bounty-claim',id:'harvest'}),null);
-  assert.equal(s.inventory.zeny,zeny+70); assert.equal(equipment.iron,oldIron+1);
+  assert.equal(s.inventory.zeny,zeny+70); assert.deepEqual(equipment,stock);
   assert.ok(command(s,{type:'bounty-claim',id:'harvest'}));
   assert.equal(accept('harvest'),null); assert.equal(s.bounties.find(b=>b.id==='harvest').kills,0);
 });
@@ -616,11 +616,11 @@ test('Payon rewards a prepared Holy Priest and preserves the healing loadout', (
 test('refinement follows a carded item independently of a second plain copy', async () => {
   const {decodeSave,encodeSave}=await import('../src/persistence.js');
   let s=createGame(); s.inventory.zeny=500; s.inventory.materials.Emveretarcon=13;
-  s.inventory.equipment.iron=2; s.inventory.cards.peco=1;
+  s.inventory.equipment.dune=2; s.inventory.cards.peco=1;
   const act=(id,type,args)=>command(s,{ids:[id],type,...args});
-  assert.equal(act('c1','equip',{item:'iron'}),null);
+  assert.equal(act('c1','equip',{item:'dune'}),null);
   assert.equal(act('c1','socket',{card:'peco'}),null);
-  assert.equal(act('c2','equip',{item:'iron'}),null);
+  assert.equal(act('c2','equip',{item:'dune'}),null);
   for(const rank of [1,2,3]) {
     assert.equal(act('c1','refine',{rank}),null);
     assert.ok(act('c1','refine',{rank}));
@@ -628,19 +628,19 @@ test('refinement follows a carded item independently of a second plain copy', as
   assert.equal(s.inventory.zeny,0); assert.equal(s.inventory.materials.Emveretarcon,0);
   assert.equal(act('c1','equip',{item:'training'}),null);
   s=decodeSave(encodeSave(s)).state;
-  assert.equal(act('c2','equip',{item:'iron',card:'peco',rank:3}),null);
-  assert.equal(stats(s.characters[1]).atk,21); assert.equal(s.inventory.equipment.iron,1);
+  assert.equal(act('c2','equip',{item:'dune',card:'peco',rank:3}),null);
+  assert.equal(stats(s.characters[1]).atk,22); assert.equal(s.inventory.equipment.dune,1);
   assert.equal(act('c2','socket',{card:null}),null);
   assert.equal(act('c2','equip',{item:'training'}),null);
-  assert.equal(s.inventory.socketed['iron//3'],1); assert.equal(s.inventory.cards.peco,1);
-  assert.equal(decodeSave(encodeSave(s)).state.inventory.socketed['iron//3'],1);
+  assert.equal(s.inventory.socketed['dune//3'],1); assert.equal(s.inventory.cards.peco,1);
+  assert.equal(decodeSave(encodeSave(s)).state.inventory.socketed['dune//3'],1);
 });
 
 test('Oridecon and Elunium refine matching gear from +3 to +4 and survive save validation', async () => {
   const { decodeSave, encodeSave } = await import('../src/persistence.js');
   const s = createGame(); s.inventory.zeny = 1000;
-  Object.assign(s.characters[0], { equipment: 'iron', refine: 3 });
-  Object.assign(s.characters[1], { equipment: 'guard', refine: 3 });
+  Object.assign(s.characters[0], { equipment: 'dune', refine: 3 });
+  Object.assign(s.characters[1], { equipment: 'reliquary', refine: 3 });
   assert.match(command(s, { type: 'refine', ids: ['c1'], rank: 4 }), /Oridecon/);
   s.inventory.materials.Oridecon = 1; s.inventory.materials.Elunium = 1;
   assert.equal(command(s, { type: 'refine', ids: ['c1'], rank: 4 }), null);
@@ -656,7 +656,7 @@ test('all six transcendent jobs keep their equipment and learned builds at secon
   const {decodeSave,encodeSave}=await import('../src/persistence.js');
   for(const [parent,job] of Object.entries({knight:'lordKnight',priest:'highPriest',wizard:'highWizard',blacksmith:'whitesmith',hunter:'sniper',assassin:'assassinCross'})){
     const s=createGame(), c=s.characters[0];
-    Object.assign(c,{job:parent,jobLevel:49,level:35,equipment:'iron',card:'skeleton',refine:2,attributes:{vit:10}});
+    Object.assign(c,{job:parent,jobLevel:49,level:35,equipment:'dune',card:'skeleton',refine:2,attributes:{vit:10}});
     if(parent==='wizard')c.element='earth'; if(parent==='priest')c.element='holy';
     const change=()=>command(s,{type:'promote',ids:['c1'],job});
     assert.ok(change()); c.jobLevel=50; assert.equal(change(),null);
@@ -722,7 +722,7 @@ test('equipment cards survive transfers and keep their effects on the worn insta
   const socket=(id,card)=>command(s,{type:'gear-card',ids:[id],uid:'test_knife',card,index:0});
   assert.equal(equip(a.id),null); const atk=stats(a).atk;
   assert.equal(socket(a.id,'scorpion'),null); assert.equal(stats(a).atk,atk);
-  assert.equal(normalAttackFactor(stats(a).ordinary,{race:'plant'}),1.2);
+  assert.equal(normalAttackFactor(stats(a).ordinary,{race:'plant'}),1.17);
   assert.equal(command(s,{type:'gear-unequip',ids:[a.id],slot:'weapon'}),null);
   assert.deepEqual(decodeSave(encodeSave(s)).state.inventory.gearItems[0].cards,['scorpion']);
   assert.equal(equip(b.id),null); assert.deepEqual(b.gear.weapon.cards,['scorpion']);
@@ -1331,19 +1331,11 @@ test('field miniboss tokens are map-specific, exchangeable, and never duplicate 
   // an exchange is refused.
   const s=createGame(); s.inventory.minibossTokens={meadow:11,forest:19};
   const before=structuredClone(s.inventory);
-  assert.match(command(s,{type:'miniboss-exchange',mapId:'meadow',item:'guard'}),/12 tokens/);
+  assert.match(command(s,{type:'miniboss-exchange',mapId:'meadow',item:'guard'}),/valid field/);
   assert.match(command(s,{type:'miniboss-exchange',mapId:'meadow',item:'sanctuary'}),/not sold/);
-  // A boss map is not a token field at all, so it is refused before pricing.
   assert.match(command(s,{type:'miniboss-exchange',mapId:'arena',item:'reliquary'}),/valid field/);
   assert.deepEqual(s.inventory,before);
-  assert.equal(s.inventory.minibossTokens.forest,19);
-  // Every field prices from its own band, so the early price is what an early
-  // field charges and the forest stack is untouched by a meadow exchange.
-  assert.equal(command(s,{type:'miniboss-exchange',mapId:'forest',item:'guard'}),null);
-  assert.equal(s.inventory.minibossTokens.forest,19-12);
-  assert.equal(s.inventory.minibossTokens.meadow,11);
-  assert.equal(s.inventory.equipment.guard,1);
-  assert.equal(decodeSave(encodeSave(s)).state.inventory.minibossTokens.forest,7);
+  assert.deepEqual(decodeSave(encodeSave(s)).state.inventory.minibossTokens,{meadow:11,forest:19});
 });
 
 test('every experimental insignia ingredient has an ordinary field source and every field contributes', async () => {

@@ -26,7 +26,7 @@ for (const [width,height] of [[1440,900],[390,844]]) {
     const cards=forge.locator('.forge-recipe-card');
     await expect(cards).toHaveCount(Object.keys(FORGE).length);
     const insigniaArt=forge.locator('.forge-recipe-head img[src*="/camp-icons/insignias/"]');
-    const expected=Object.keys(FORGE).filter(id=>id.endsWith('_emblem')||id==='guard');
+    const expected=Object.keys(FORGE).filter(id=>id.endsWith('_emblem'));
     await expect(insigniaArt).toHaveCount(expected.length);
     const paths=await insigniaArt.evaluateAll(nodes=>nodes.map(x=>x.getAttribute('src')));
     expect(paths).toEqual(expected.map(id=>`/assets/camp-icons/insignias/${id.replace(/_emblem$/, '')}.webp`));

@@ -1,0 +1,34 @@
+import {test,expect} from '@playwright/test';
+import {createGame} from '../../src/sim.js';
+import {encodeSave,SAVE_KEY} from '../../src/persistence.js';
+
+test('legacy relics disappear from Camp and bounties without losing the checkpoint',async({page})=>{
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.route('https://**',route=>route.abort());
+  const old=JSON.parse(encodeSave(createGame(37)));
+  old.state.inventory.equipment.iron=2;
+  old.state.inventory.equipment.guard=4;
+  old.state.inventory.equipment.reliquary=3;
+  old.state.inventory.minibossTokens.meadow=20;
+  Object.assign(old.state.characters[0],{equipment:'guard',card:'peco',refine:2});
+  old.state.bounties=[{id:'harvest',kills:12}];
+  await page.addInitScript(({key,raw})=>{if(!localStorage.getItem(key))localStorage.setItem(key,raw);},{key:SAVE_KEY,raw:JSON.stringify(old)});
+  await page.goto('/?skip-login=1');
+  await expect(page.locator('#loading')).toBeHidden({timeout:25000});
+  await page.locator('#storage-button').click();
+  const dialog=page.locator('#modal');
+  await expect(dialog).not.toContainText(/Iron armament|Guard insignia/);
+  await expect(dialog).toContainText('Payon reliquary');
+  await expect(dialog.locator('[data-token-field="meadow"]')).toContainText('Your tokens are kept.');
+  await expect(dialog.locator('[data-miniboss-exchange="meadow"]')).toHaveCount(0);
+  await page.locator('#modal-close').click();
+  await page.locator('#bounty-button').click();
+  const claim=dialog.locator('[data-bounty="claim"][data-id="harvest"]');
+  await expect(claim).toBeEnabled();
+  await expect(dialog).not.toContainText(/Iron armament|Guard insignia/);
+  await claim.click();
+  const read=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)).state,SAVE_KEY);
+  await expect.poll(async()=>{const s=await read();return [s.characters[0].equipment,s.inventory.cards.peco,s.inventory.equipment.iron,s.inventory.equipment.guard,s.inventory.equipment.reliquary,s.inventory.minibossTokens.meadow,s.inventory.zeny];}).toEqual(['training',1,0,0,3,20,220]);
+  expect(errors).toEqual([]);
+});
