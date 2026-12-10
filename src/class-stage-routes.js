@@ -317,8 +317,8 @@ const routes={
    {advanced_book:10,spell_breaker:10,magnetic_earth:10,dispell:10,sage_ley_focus:10},
    'Slow close groups with Magnetic Earth and follow with Spell Breaker. Use your Mage bolts against enemies at range.',{gearRole:'Magic',statStyle:'caster',prioritySkills:['advanced_book','spell_breaker','magnetic_earth','dispell','sage_ley_focus']}),
   'sage-enchanter':path('Sage Field Enchanter',['magnetic_earth','dispell','endow_blade','fire_bolt'],
-   {endow_blade:10,magnetic_earth:10,dispell:10,advanced_book:10,spell_breaker:10,cast_cancel:5},
-   'Use Endow Blade to support nearby physical attackers and Magnetic Earth to slow close groups. Keep Fire Bolt for targets outside the cluster.',{gearRole:'Support',statStyle:'caster',prioritySkills:['endow_blade','magnetic_earth','dispell','advanced_book','spell_breaker']})
+   {endow_blade:10,magnetic_earth:10,dispell:10,advanced_book:10,cast_cancel:5,spell_breaker:5},
+   'Use Endow Blade to support nearby physical attackers and Magnetic Earth to slow close groups. Keep Fire Bolt for targets outside the cluster.',{gearRole:'Support',statStyle:'caster',prioritySkills:['endow_blade','magnetic_earth','dispell','advanced_book','cast_cancel','spell_breaker']})
  },
  professor:{
   'sage-elemental':path('Professor Spirit Caster',['soul_change','spell_breaker','magnetic_earth','lightning_bolt','professor_spirit_ward'],
@@ -385,8 +385,8 @@ const routes={
   'mage-control':{
    name:'Mage Frost Control',fullBudget:true,exactRotation:true,gearRole:'Magic',statStyle:'caster',
    rotationSkills:['frost_diver','fire_wall','lightning_bolt','cold_bolt'],
-   goals:[['lightning_bolt',5],['fire_ball',5],['stone_spike',5],['soul_strike',5],['frost_diver',10],['cold_bolt',10],['fire_bolt',10],['fire_wall',10],['increase_sp_recovery',10]],
-   prioritySkills:['frost_diver','fire_ball','lightning_bolt','cold_bolt','fire_bolt','stone_spike','soul_strike'],
+   goals:[['frost_diver',10],['fire_wall',10],['lightning_bolt',5],['fire_ball',5],['stone_spike',5],['soul_strike',5],['cold_bolt',10],['fire_bolt',10],['increase_sp_recovery',10]],
+   prioritySkills:['frost_diver','fire_ball','fire_wall','lightning_bolt','cold_bolt','fire_bolt','stone_spike','soul_strike'],
    approach:'Use Frost Diver on a priority target, then keep close enemies in check with Fire Wall. Save a ranged bolt for open targets.'
   }
  },

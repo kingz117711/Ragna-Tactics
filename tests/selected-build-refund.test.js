@@ -128,3 +128,14 @@ test('early allocations reserve cross-job prerequisites needed at job cap',()=>{
   assert.ok(validSkillRefund(later),job+'/'+id+' after reaching cap');
  }
 });
+test('Mage Frost Control and Sage Field Enchanter budget points for their advertised tools',()=>{
+ for(const [job,buildId,id,rank] of [['mage','mage-control','fire_wall',10],['sage','sage-enchanter','cast_cancel',5]]){
+  const {s,c}=seed(job,50);
+  assert.equal(select(s,c,{buildId}),null);
+  assert.equal(command(s,{type:'full-skill-refund',expected:skillRefundQuote(c).key,ids:[c.id]}),null);
+  const {plan}=preview(c,buildId,job);
+  assert.equal(command(s,{type:'skill-auto-apply',expected:plan.key,ids:[c.id]}),null);
+  assert.equal(c.skills[id],rank);
+  assert.equal(skillPointsFor(c),0);
+ }
+});
