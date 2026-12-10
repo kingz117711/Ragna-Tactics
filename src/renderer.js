@@ -1,4 +1,5 @@
 import {combatFinisherImpulse} from './combat-finisher-feedback.js';
+import {ASURA_CONTACT, SuraFieldVisuals, asuraFieldPose, hasSpiritOrbit, spiritOrbit} from './sura-field-visuals.js';
 import {drawApprovedFieldNativeFx} from './approved-field-native-fx.js';
 import {RoSkillVfx} from './ro-skill-vfx.js';
 import {ArchbishopOriginalFx,archbishopStatusFrame} from './archbishop-original-fx.js';
@@ -766,6 +767,8 @@ export class Renderer {
     }
     const sonicCues = new Map(s.effects.filter(e=>e.mapId===this.mapId&&e.pronteraFxId==='sonic_blow'&&e.castName)
       .map(e=>[e.castName.casterId,e]));
+    const asuraCues=new Map(s.effects.filter(e=>e.mapId===this.mapId&&e.asuraImpact&&e.castName)
+      .map(e=>[e.castName.casterId,e]));
     for (const entry of entities) {
       if(entry.warg){
         const p=this.surface(entry.position.x,entry.position.y);
@@ -801,7 +804,9 @@ export class Renderer {
       }
       const {unit:c,hero,position} = entry;
       present.add(c.id);
-      const p = this.surface(position.x, position.y), screen = this.screen(position), isSelected = hero && selected.has(c.id);
+      const asura=hero ? asuraFieldPose(c,asuraCues.get(c.id),frameRemainder,this.reducedMotion.matches) : null;
+      const drawPosition=asura&&!this.reducedMotion.matches?asura:position;
+      const p = this.surface(drawPosition.x, drawPosition.y), screen = this.screen(drawPosition), isSelected = hero && selected.has(c.id);
       const isBossUnit = !hero && (Boolean(c.isFieldMvp) || (MAPS[this.mapId].boss && c.kind === MAPS[this.mapId].monster));
       const isMiniBossUnit = !hero && Boolean(c.isMiniBoss);
       const isEliteUnit = !hero && Boolean(c.isElite);
@@ -845,12 +850,19 @@ export class Renderer {
       this.animations.set(c.id, current);
       const rapid = hero && c.order!=='move' && c.stance!=='walk'
         ? sonicBlowFieldPose(sonicCues.get(c.id),frameRemainder,swingMs,this.reducedMotion.matches) : null;
-      const stance = rapid ? 'attack' : current.drawStance;
+      const stance = asura||rapid ? 'attack' : current.drawStance;
       const elapsedMs = Math.max(0, (nowTime - (stance === 'attack' ? current.swungAt : current.started)) * 1000);
       const ms = rapid?.clockMs ?? animationElapsedMs(stance, elapsedMs, swingMs);
       const unitScale = hero ? FIELD_SPRITE_SCALE : FIELD_SPRITE_SCALE * (isBossUnit ? 1.24 : isMiniBossUnit ? 1.18 : isEliteUnit ? 1.12 : 1);
-      const frame = hero ? this.sprites.hero(ctx,c,ms,stance,c.direction,FIELD_SPRITE_SCALE,null,nowTime*1000)
+      const lift=asura?.lift??0;
+      const orbit=hero&&hasSpiritOrbit(c)&&screen.x>=-85&&screen.x<=this.width+85&&screen.y>=-85&&screen.y<=this.height+110
+        ? spiritOrbit(nowTime,this.reducedMotion.matches):null;
+      if(orbit){this.suraVisuals??=new SuraFieldVisuals();this.suraVisuals.drawOrbit(ctx,orbit,false,lift);}
+      if(lift){ctx.save();ctx.translate(0,-lift);}
+      const frame = hero ? this.sprites.hero(ctx,c,ms,stance,asura?.facing??c.direction,FIELD_SPRITE_SCALE,null,nowTime*1000,asura)
         : this.sprites.monster(ctx,c,ms,unitScale,stance);
+      if(lift)ctx.restore();
+      if(orbit)this.suraVisuals.drawOrbit(ctx,orbit,true,lift);
       const idleHeight=hero ? 86 : this.sprites.index.monsters[MONSTERS[c.kind].sprite].idleHeight;
       const barY = -idleHeight*unitScale-6;
       if(hero&&namePositions)namePositions.set(c.id,{x:screen.x,y:screen.y+(barY-12)*z-13});
@@ -899,7 +911,7 @@ export class Renderer {
         }
         const halfWidth=Math.max(12,frame.width*z/2), halfHeight=Math.max(14,frame.height*z/2);
         this.hits.push({id:c.id,hero,x:screen.x+(frame.left+frame.width/2)*z,
-          y:screen.y+(frame.top+frame.height/2)*z,halfWidth,halfHeight,frameHalfWidth:frame.width*z/2,frameHalfHeight:frame.height*z/2,sprite:frame.sprite});
+          y:screen.y+(frame.top+frame.height/2-lift)*z,halfWidth,halfHeight,frameHalfWidth:frame.width*z/2,frameHalfHeight:frame.height*z/2,sprite:frame.sprite});
       }
     }
     for (const id of this.animations.keys()) if (!present.has(id)) this.animations.delete(id);
@@ -976,7 +988,7 @@ export class Renderer {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     // Density guard: during big fights the cap keeps the newest two dozen text
     // effects (flourishes always play) so per-frame text cost stays bounded.
-    if(effects.some(e=>e.pronteraFxId&&e.mapId===this.mapId)&&!this.pronteraField)this.pronteraField=new PronteraFieldFx();
+    if(effects.some(e=>e.pronteraFxId&&!e.asuraImpact&&e.mapId===this.mapId)&&!this.pronteraField)this.pronteraField=new PronteraFieldFx();
     this.pronteraField?.beginFrame(effects,this.mapId);
     const visibleEffects=expandCombatDamageVolleys(effects);
     const textBudget = new Set(visibleEffects.filter(e => e.kind !== 'fx' && !suppressCombatFeedbackText(e) && e.mapId === this.mapId &&
@@ -994,7 +1006,7 @@ export class Renderer {
       const margin=300;
       const visible=frame&&[frame.source,this.screen(e.renewalTarget)].some(p=>
         p.x>=-margin&&p.x<=this.width+margin&&p.y>=-margin&&p.y<=this.height+margin);
-      const donor=pronteraFieldFrame(e,at=>this.screen(at),age,z,reduced);
+      const donor=e.asuraImpact?null:pronteraFieldFrame(e,at=>this.screen(at),age,z,reduced);
       const onScreen=donor&&[donor.from,donor.to].some(p=>p.x>=-margin&&p.x<=this.width+margin&&p.y>=-margin&&p.y<=this.height+margin);
       const firstAidPoint=e.firstAidFx?this.screen(characters.find(c=>c.id===e.castName?.casterId&&c.mapId===e.mapId)||e):null;
       const aidVisible=firstAidPoint&&firstAidPoint.x>=-margin&&firstAidPoint.x<=this.width+margin&&firstAidPoint.y>=-margin&&firstAidPoint.y<=this.height+margin;
@@ -1011,9 +1023,20 @@ export class Renderer {
         drawSonicBlowFallback(ctx,donor.to,age,z,reduced);
       const quiet=suppressCombatFeedbackText(e);
       const emphasized = EMPHASIZED_HITS.has(e.kind);
+      if(e.asuraImpact){
+        const a=e.asuraImpact, to=this.screen(a.to), from=this.screen(a.from);
+        const along=(x,y)=>x+(y-x)*.88;
+        const impact=age-ASURA_CONTACT;
+        if(impact>=0){
+          this.suraVisuals??=new SuraFieldVisuals();
+          this.suraVisuals.drawImpact(ctx,{x:along(from.x,to.x),y:along(from.y,to.y)},impact,z,reduced);
+          this.approvedNativeFx??=new RoSkillVfx();
+          this.approvedNativeFx.draw(ctx,'asura_strike',to,impact,z,reduced,e.id);
+        }
+      }
       const point = this.screen(e);
       if (point.x < -90 || point.x > this.width + 90 || point.y < -40 || point.y > this.height + 220) continue;
-      if (e.fx&&!fieldArt&&e.pronteraFxId!=='sonic_blow') this.drawSkillFx(point, e.fx, age, z);
+      if (e.fx&&!fieldArt&&!e.asuraImpact&&e.pronteraFxId!=='sonic_blow') this.drawSkillFx(point, e.fx, age, z);
       if (quiet||!textBudget.has(e)) continue;
       if (e.kind !== 'loot' && (this.combatText === 'hidden' ||
         (this.combatText === 'highlights' && !emphasized && !['heal', 'skill', 'cast', 'danger'].includes(e.kind)))) continue;
