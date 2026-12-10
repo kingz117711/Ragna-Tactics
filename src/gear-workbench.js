@@ -3,6 +3,7 @@ import { canEquipGear, refineBonuses } from './sim.js';
 import { appliedEnchantStats } from './gear-enchant-save.js';
 import { ENCHANT_STATS, specialEnchantLabel } from './gear-enchant-rules.js';
 import { ARMORY, ARMORY_TIER_LEVELS, armoryFamilyFor, armoryWeaponPreference } from './armory.js';
+import { groupEquipmentCopies } from './equipment-display.js';
 
 export const GEAR_GROUPS_PER_PAGE = 10;
 export const GEAR_ROLLS_PER_PAGE = 16;
@@ -92,7 +93,10 @@ function group(rows) {
   map.get(key).rows.push(row);
  }
  const groups=[...map.values()];
- for(const g of groups)g.rows.sort(sortRows);
+ for(const g of groups){
+  g.rows.sort(sortRows);
+  g.variants=groupEquipmentCopies(g.rows,row=>row.instance);
+ }
  groups.sort((a,b)=>sortRows(a.rows[0],b.rows[0]));
  return groups;
 }
@@ -138,8 +142,9 @@ export function collectGearWorkbench(character, inventory, {slot,scope='slot',..
  const groupPage=pageOf(filters.groupPage,wearable.length,GEAR_GROUPS_PER_PAGE);
  const groups=wearable.slice(groupPage*GEAR_GROUPS_PER_PAGE,(groupPage+1)*GEAR_GROUPS_PER_PAGE);
  const open=filters.open===false?null:groups.find(g=>g.key===filters.open)||groups[0]||null;
- const rollPage=pageOf(filters.rollPage,open?.rows.length||0,GEAR_ROLLS_PER_PAGE);
- const rolls=open?.rows.slice(rollPage*GEAR_ROLLS_PER_PAGE,(rollPage+1)*GEAR_ROLLS_PER_PAGE)||[];
+ const rollPage=pageOf(filters.rollPage,open?.variants.length||0,GEAR_ROLLS_PER_PAGE);
+ const rolls=open?.variants.slice(rollPage*GEAR_ROLLS_PER_PAGE,(rollPage+1)*GEAR_ROLLS_PER_PAGE)
+  .map(rows=>({...rows.find(row=>row.instance.uid===filters.item)||rows[0],count:rows.length}))||[];
  const blockedPage=pageOf(filters.blockedPage,blocked.length,GEAR_GROUPS_PER_PAGE);
  const unavailable=blocked.slice(blockedPage*GEAR_GROUPS_PER_PAGE,(blockedPage+1)*GEAR_GROUPS_PER_PAGE);
  const selection=rolls.find(r=>r.instance.uid===filters.item)||rolls[0]||groups[0]?.rows[0]||null;

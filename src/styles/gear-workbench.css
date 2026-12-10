@@ -20,31 +20,20 @@
 .gear-compare-pair strong{font-size:12px}
 .gear-compare-sets{font-size:10px;color:var(--muted)}
 .gear-compare-sets small{display:block}
-.gear-workbench-groups{display:grid;gap:5px;min-width:0}
-.gear-workbench-group{border:1px solid var(--border-subtle);background:var(--surface-card);border-radius:var(--radius-sm);overflow:hidden}
-.gear-workbench .gear-workbench-group-head,.gear-workbench-blocked-row{width:100%;display:grid;grid-template-columns:26px minmax(0,1fr) auto auto;text-align:left;gap:7px;align-items:center;padding:6px 8px;min-height:42px;border:0;border-radius:0;background:transparent}
-.gear-workbench-group-head span,.gear-workbench-blocked-row span{min-width:0}
-.gear-workbench-group-head strong,.gear-workbench-blocked-row strong,.gear-workbench-roll strong{display:block;overflow-wrap:anywhere;font-size:12px}
-.gear-workbench-group-head small,.gear-workbench-blocked-row small,.gear-workbench-roll small{display:block;color:var(--muted);font-size:10.5px}
-.gear-workbench-group-head b,.gear-workbench-blocked-row b{font-size:10.5px;font-weight:650;color:var(--text-secondary);white-space:nowrap}
-.gear-workbench-group-head i{font-size:15px;font-style:normal;transition:transform .15s}
-.gear-workbench-group-head[aria-expanded="true"]{background:var(--surface-card-hover)}
-.gear-workbench-group-head[aria-expanded="true"] i{transform:rotate(180deg)}
+.gear-workbench-blocked-row{width:100%;display:grid;text-align:left;gap:7px;align-items:center}
+.gear-workbench-blocked-row span{min-width:0}
+.gear-workbench-blocked-row strong{display:block;overflow-wrap:anywhere;font-size:12px}
+.gear-workbench-blocked-row small{display:block;color:var(--muted);font-size:10.5px}
+.gear-workbench-blocked-row b{font-size:10.5px;font-weight:650;color:var(--text-secondary);white-space:nowrap}
 .gear-workbench-placeholder{display:block;width:23px;height:23px;border:1px solid var(--border-subtle);border-radius:var(--radius-xs)}
-.gear-workbench-rolls{border-top:1px solid var(--border-subtle)}
-.gear-workbench .gear-workbench-roll{width:100%;display:grid;grid-template-columns:minmax(80px,1fr) minmax(0,1.35fr);gap:6px;text-align:left;min-height:42px;padding:4px 8px;border:0;border-bottom:1px solid var(--border-subtle);border-radius:0;background:transparent}
-.gear-workbench .gear-workbench-roll[aria-pressed="true"]{background:var(--accent-soft);box-shadow:inset 2px 0 var(--accent)}
-.gear-workbench .gear-workbench-roll:hover,.gear-workbench .gear-workbench-group-head:hover{background:var(--surface-card-hover)}
-.gear-workbench-chips{display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:2px 4px;min-width:0}
-.gear-workbench-chips i{font-style:normal;font-weight:650;font-size:10px;padding:1px 4px;background:var(--surface-chip);border:1px solid var(--border-subtle);border-radius:4px;white-space:nowrap}
 .gear-workbench-pager{padding:3px 5px;font-size:10px;color:var(--muted)}
 .gear-workbench-pager button{min-height:30px;padding:3px 7px;font-size:11px}
 .gear-workbench-blocked{margin-top:3px;padding:5px 4px;border-top:1px solid var(--border-subtle)}
 .gear-workbench-blocked h4{color:var(--muted)}
 .gear-workbench-blocked-row{padding:4px 5px;grid-template-columns:24px minmax(0,1fr) auto;min-height:35px;border-bottom:1px solid var(--border-subtle);color:var(--text-secondary)}
 .gear-workbench-blocked-row > small:last-child{grid-column:2/-1}
-@media(max-width:360px){.gear-workbench-searchbar{grid-template-columns:minmax(0,1fr)}.gear-compare-head .primary{font-size:11px}.gear-workbench-chips i{white-space:normal}}
-@media(prefers-reduced-motion:reduce){.gear-workbench-group-head i,.gear-workbench button{transition:none!important}}
+@media(max-width:360px){.gear-workbench-searchbar{grid-template-columns:minmax(0,1fr)}.gear-compare-head .primary{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.gear-workbench button{transition:none!important}}
 
 /* Deliberate review from the Gear workbench; never swaps gear on open. */
 .auto-gear-entry{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:var(--surface-card);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);padding:8px}
@@ -59,11 +48,48 @@
 .auto-gear-pair>div:last-child{background:var(--accent-soft);border-color:var(--border-strong)}
 .auto-gear-review>.modal-footer{position:sticky;bottom:0;background:var(--surface-elevated);z-index:1;flex-wrap:wrap}
 
-.gear-workbench-group-meta,.gear-roll-copy{display:flex;flex-direction:column;min-width:0;gap:3px}
-.gear-workbench .gear-workbench-roll{column-gap:10px;row-gap:4px;padding:7px 8px}
-.gear-workbench-chips{gap:4px 5px}
-.gear-workbench-group-head b{padding:3px 6px;border-radius:5px;background:var(--surface-chip)}
+.gear-workbench-group-meta{display:flex;flex-direction:column;min-width:0;gap:3px}
 
 .gear-compare-breakdown dl { margin:.15rem 0; }
 .gear-compare-breakdown dt { color:var(--muted); font-size:.75rem; margin-top:.35rem; }
 .gear-compare-breakdown dd { margin:0; font-size:.8rem; }
+
+/* Equipment and card pickers use bounded pages, not a scrollable list per copy. */
+.equipment-tile-grid {
+  display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,86px),1fr)); gap:.4rem;
+  align-items:stretch; margin:.45rem 0;
+}
+.equipment-tile {position:relative; display:grid; min-width:0}
+.equipment-tile > button,.card-socket-picker .equipment-tile-grid > button {
+  position:relative; box-sizing:border-box; display:grid; place-content:center; justify-items:center;
+  min-width:0; width:100%; min-height:76px; padding:.45rem .3rem; gap:.25rem;
+  font-size:.73rem; line-height:1.2; text-align:center; overflow-wrap:anywhere;
+}
+.equipment-tile button:is([aria-pressed=true],[aria-expanded=true]),
+.card-socket-picker button[aria-pressed=true] {outline:2px solid var(--border-strong,#a88d66); outline-offset:-2px}
+.equipment-tile button:focus-visible,.card-socket-picker button:focus-visible {outline:2px solid #e8ce9e; outline-offset:-2px}
+.equipment-tile b,.card-socket-picker .equipment-tile-grid b {font-size:.68rem; color:var(--muted,#beb9b5)}
+.equipment-tile-detail {
+  display:none; position:absolute; z-index:12; inset:100% auto auto 0; width:max-content;
+  max-width:min(230px,90cqw); box-sizing:border-box; padding:.45rem .6rem; line-height:1.35;
+  background:#171b1e; color:#f1ebe1; border:1px solid #6f6c65; border-radius:6px;
+  text-align:left; pointer-events:none;
+}
+.equipment-tile-grid {container-type:inline-size}
+.equipment-tile:focus-within .equipment-tile-detail {display:block}
+@media (hover:hover){.equipment-tile:hover .equipment-tile-detail {display:block}}
+@media (hover:none){.equipment-tile .equipment-tile-detail {display:none!important}}
+.equipment-variants {margin-top:.55rem}
+.equipment-variants h4 {margin:.4rem 0}
+.card-socket-picker {width:100%;line-height:1.3}
+.card-picker-toolbar,.card-picker-confirm {display:flex;align-items:end;gap:.5rem;justify-content:space-between;flex-wrap:wrap}
+.card-picker-toolbar label,.card-picker-confirm > div {flex:1 1 155px; min-width:0}
+.card-picker-toolbar input {display:block;width:100%;box-sizing:border-box;margin-top:.2rem}
+.card-picker-confirm {padding:.5rem;background:#222729;border-radius:.4rem}
+.card-picker-confirm small {display:block;margin-top:.2rem}
+.gear-socket-strip > [data-socket-picker-toggle] {margin:.45rem 0}
+
+/* The drawer owns the phone-width interaction area while inspecting gear. */
+@media (max-width:680px) {
+  body:has(#adventurer-panel:not([hidden]) #workspace-tabs[data-page="gear"]) .bottom-dock { visibility:hidden }
+}

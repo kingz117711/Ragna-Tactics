@@ -34,6 +34,7 @@
   <link rel="stylesheet" href="/src/styles/release-prompt.css">
   <link rel="stylesheet" href="/src/styles/account-social.css">
   <link rel="stylesheet" href="/src/styles/field-hud.css">
+  <link rel="stylesheet" href="/src/styles/map-buff-hud.css">
   <script type="module" src="/src/app.js"></script>
 </head>
 <body>
@@ -208,9 +209,7 @@
         <div class="map-heading-top">
           <span class="eyebrow" id="map-tier">FIELD · LV 1–4</span>
           <span class="live-indicator">LIVE</span>
-          <button id="world-gate-button" class="world-gate-button" type="button" data-world-gate aria-controls="map-destinations" aria-expanded="false" hidden title="Open the South Prontera World Gate">
-            <span aria-hidden="true">◈</span>World Gate
-          </button>
+          <button id="current-map-intel" class="world-gate-button" type="button" aria-haspopup="dialog" title="See monsters and equipment drops on this map">Map Data</button>
         </div>
         <h1 id="map-name">South Prontera</h1>
         <p id="map-subtitle">A quiet beginning</p>
@@ -235,6 +234,8 @@
         </div>
       </div>
     </aside>
+
+    <section id="active-buff-hud" class="active-buff-hud" aria-label="Active field buffs" hidden></section>
 
     <!-- Right Symmetrical Rail Bottom (256px): Adventurer Roster + Compact Active Objective -->
     <aside class="roster-panel" aria-label="Adventurer roster">

@@ -27,9 +27,17 @@ test('controls show stable accessible labels and honest shared or carried counts
   assert.match(markup,/for="orders-hp-threshold"/);
   assert.match(markup,/name="hp" min="0" max="95" step="5" value="50"/);
   assert.match(markup,/name="sp" min="0" max="95" step="5" value="0"/);
-  assert.match(markup,/Carried Red Potions · 5 available/);
-  assert.match(markup,/Shared Blue Potions · 12 available/);
+  assert.match(markup,/Carried Red Potions · 5 carried/);
+  assert.match(markup,/Shared Blue Potions · 12 carried/);
   assert.match(markup,/Set either to 0% to turn it off/);
+});
+
+test('field supplies offer one default restock rather than per-type shortcuts',()=>{
+  const props={hp:{restockItem:'red_potion',restockHeld:40},sp:{restockItem:'blue_potion',restockHeld:20},restock:true};
+  const markup=ordersSupplyMarkup(props);
+  assert.equal((markup.match(/data-open-restock=/g)||[]).length,1);
+  assert.match(markup,/data-open-restock="potions">Restock potions/);
+  assert.doesNotMatch(ordersSupplyMarkup({...props,restockReason:'Revive first.'}),/data-open-restock=/);
 });
 
 test('preferred potions survive presets and saves and reject the wrong item type',async()=>{

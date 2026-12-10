@@ -50,6 +50,7 @@ import {katarHandlingPercent} from './katar-handling.js';
 import {rankAfterRefineFailure} from './refine-economy-proposal.js';
 import {ordinaryResalePrice} from './ordinary-resale.js';
 import {isCuratedSetGear} from './trade-in.js';
+import {ORE_EXCHANGE_COST, oreExchangeBlock} from './ore-exchange.js';
 import { baseStatCapForLevel, attributeCapForLevel, aspdCapForLevel } from './advanced-stat-caps.js';
 import {fieldLoadoutError} from './field-loadout.js';
 import {ordinaryGearChance, REPEATABLE_FIELD_GEAR_KEEP} from './idle-gear-rates.js';
@@ -1719,8 +1720,8 @@ function applyCommand(s, cmd) {
     const instance=bagIndex>=0?s.inventory.gearItems[bagIndex]:worn?c.gear[worn]:null;
     if(!instance) return 'Select an item instance to refine.';
     const item=GEAR_ITEMS[instance.itemId];
-    if(!item?.refineable||instance.refine>=20) return 'This item cannot be refined further.';
     const cost=refineCost(item,instance.refine),items=s.inventory.items||{};
+    if(!cost) return 'This item cannot be refined further.';
     if(s.inventory.zeny<cost.zeny||(items[cost.material]||0)<cost.amount) return `Refining needs ${cost.amount} ${ITEMS[cost.material].name} and ${cost.zeny} Zeny.`;
     const chance=refineSuccessPercent(item,instance.refine); s.inventory.zeny-=cost.zeny; items[cost.material]-=cost.amount;
     if(random(s)*100<chance){instance.refine++;log(s,`${c.name} refined ${item.name} to +${instance.refine} (${chance}% chance).`);}
@@ -1733,10 +1734,10 @@ function applyCommand(s, cmd) {
     c.hp=Math.min(c.hp,stats(c).hp);c.sp=Math.min(c.sp,stats(c).sp);return null;
   }
   if (cmd.type === 'refine-convert') {
-    const {from,to}=cmd,validPair=(from==='oridecon'&&to==='bradium')||(from==='elunium'&&to==='carnium'),items=s.inventory.items||{};
-    if(selected.length!==1||selected[0].mapId) return 'Exchange refinement ores at camp.';
-    if(!validPair||(items[from]||0)<3||s.inventory.zeny<50000) return 'Exchange needs three matching ores and 50,000 Zeny.';
-    items[from]-=3;items[to]=(items[to]||0)+1;s.inventory.zeny-=50000;log(s,`Exchanged three ${ITEMS[from].name} for ${ITEMS[to].name}.`);return null;
+    const {from,to}=cmd,items=s.inventory.items||{};
+    const blocked=oreExchangeBlock(s.inventory,selected.length===1?selected[0]:null,from,to);
+    if(blocked)return blocked;
+    items[from]-=ORE_EXCHANGE_COST.items;items[to]=(items[to]||0)+1;s.inventory.zeny-=ORE_EXCHANGE_COST.zeny;log(s,`Exchanged three ${ITEMS[from].name} for ${ITEMS[to].name}.`);return null;
   }
   if (cmd.type === 'build') {
     const c = selected[0];
@@ -3383,34 +3384,50 @@ function applySkillStatus(s, c, def, m, rank, landedOnTarget = false) {
   applyStatus(s, c, m, def.status, time, power, freshSound);
 }
 const activeBuffMap = new WeakMap();
+const renewalBuffIds=Object.fromEntries(Object.values(SKILLS).flatMap(def=>{
+  const rule=def.renewal;
+  const key=rule?.personal??rule?.imbue??rule?.orb;
+  return key?[[key,def.id]]:[];
+}));
 // UI projection only; never refreshes or infers effects from slotted skills.
 export function activeFieldBuffs(c, now) {
   if (!c?.mapId || c.hp<=0 || c.status==='down') return [];
   const tracked=new Map();
   const add=(id,kind,remaining,details={})=>{
-    if(!Number.isFinite(remaining)||remaining<=1e-6)return;
+    if(!id||!Number.isFinite(remaining)||remaining<=1e-6)return;
     const prior=tracked.get(id);
     if(!prior||prior.remaining<remaining)tracked.set(id,{id,kind,remaining,...details});
   };
   if(c.buffTimer>1e-6){
-    for(const [id,until] of Object.entries(activeBuffMap.get(c)??{}))if(Object.hasOwn(SKILLS,id))add(id,'skill',until-now);
+    for(const [id,record] of Object.entries(activeBuffMap.get(c)??{}))if(Object.hasOwn(SKILLS,id))add(id,'skill',record.until-now,{attack:record.attack});
     // Older saves and some legacy casts keep the bonus and timer, not the
     // source skill. Report the actual bonus without guessing which skill cast it.
-    if(!tracked.size && c.buffAtk>0)add('attack-boost','generic',c.buffTimer);
+    if(!tracked.size && c.buffAtk>0)add('attack-boost','generic',c.buffTimer,{attack:c.buffAtk});
   }
   for(const {id,remaining,...details} of activeSupportEffects(c))if(Object.hasOwn(SKILLS,id))add(id,'skill',remaining,details);
   for(const [effect,buff] of Object.entries(c.supplyBuffs??{})){
     const product=Object.hasOwn(SUPPLY_CATALOG,buff?.item)?SUPPLY_CATALOG[buff.item]:null;
     if(product?.effect===effect)add(buff.item,'supply',buff.remaining);
   }
-  add('unlimit','skill',c.rangerUnlimit);
+  if(unlimitFactor(c)>0)add('unlimit','skill',c.rangerUnlimit,{attack:unlimitFactor(c)});
+  const renewal=RENEWAL_BATTLE_STATE.get(c);
+  if(renewal?.mapId===c.mapId){
+    const {orbs,imbue,guard,spheres,fallingStars,soul,championZen}=renewal;
+    for(const [element,until] of Object.entries(orbs??{}))add(renewalBuffIds[element],'skill',until-now);
+    if(imbue?.hits>0)add(renewalBuffIds[imbue.type],'skill',imbue.until-now,{charges:Number.isFinite(imbue.hits)?imbue.hits:undefined});
+    if(guard)add(renewalBuffIds[guard.type],'skill',guard.until-now);
+    if(spheres?.count>0)add(renewalBuffIds.spheres,'skill',spheres.until-now,{charges:spheres.count});
+    if(fallingStars)add(renewalBuffIds['falling-stars'],'skill',fallingStars.until-now);
+    if(soul)add(renewalBuffIds['soul-collection'],'skill',soul.until-now,{charges:soul.count});
+    if(championZen?.charges>0)add('champion_zen','skill',championZen.until-now,{charges:championZen.charges});
+  }
   return [...tracked.values()].sort((a,b)=>Number(b.id==='praefatio')-Number(a.id==='praefatio'));
 }
 function hasSkillBuffActive(v, skillId, now) {
   if(laterPerformerSongs.has(skillId)||['duple_light','praefatio','swing_dance','angelus','assumptio','marionette_control','magic_strings','full_chemical_protection'].includes(skillId))return !!supportTimed(v,skillId);
   if ((v.buffTimer || 0) <= 0) return false;
   const map = activeBuffMap.get(v);
-  return map ? (map[skillId] || 0) > now : true;
+  return map ? (map[skillId]?.until || 0) > now : true;
 }
 
 // Resurrection has its own saved absolute deadline. Unlike legacy catalog timers,
@@ -4065,7 +4082,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
     const bonus = Math.min(0.5, skillValue(def, rank));
     for (const ally of allies) {
       const rec = activeBuffMap.get(ally) || {};
-      rec[def.id] = s.time + duration;
+      rec[def.id] = {until:s.time + duration,attack:bonus};
       activeBuffMap.set(ally, rec);
       ally.buffTimer = Math.min(60, Math.max(ally.buffTimer || 0, duration));
       ally.buffAtk = Math.min(0.5, Math.max(ally.buffAtk || 0, bonus));

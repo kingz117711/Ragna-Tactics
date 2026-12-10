@@ -20,7 +20,7 @@ export function restockQuote(inventory, character, item, target, perType=false, 
 // One quote for distinct types, in the order shown to the player. Projecting
 // the carry fields lets legacy shared capacity constrain later rows correctly.
 export function restockBatchQuote(inventory, character, requested, perType=false, travelPack=false) {
-  if (!character || !Array.isArray(requested) || requested.length < 2 || requested.length > 12) return null;
+  if (!character || !Array.isArray(requested) || requested.length < 1 || requested.length > 12) return null;
   const projected={...character,supplies:character.supplies&&{...character.supplies},travelPack:character.travelPack&&{...character.travelPack}};
   const seen=new Set(), lines=[];
   let cost=0;

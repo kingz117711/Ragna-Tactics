@@ -16,7 +16,9 @@ test('GX equips a real second dagger from the Bag on a narrow screen',async({pag
   await expect(page.locator('#loading')).toBeHidden({timeout:20000});
   await page.locator('[data-open-sheet="c2"]').click();
   await page.locator('[data-workspace-page="gear"]').click();
-  await page.locator('[data-workspace-bag]').click();
+  await page.locator('#workspace-close').click();
+  await page.locator('#bag-button').click();
+  await page.locator('[data-bag-slot-filter="weapon"]').click();
   await page.setViewportSize({width:390,height:850});
   await page.locator(`[data-bag-inspect="${offhand.uid}"]`).click();
   await page.locator('[data-bag-recipient]').selectOption('c2');

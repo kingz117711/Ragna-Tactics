@@ -71,19 +71,13 @@ test('regional navigation branches by region and the South Prontera World Gate o
   await navigateToMap(page, 'morroc');
   await expect(page.locator('#map-name')).toHaveText('Sograt Desert');
   await navigateToMap(page, 'meadow');
-  const gate = page.locator('#world-gate-button');
-  await expect(gate).toBeVisible();
-  await gate.click();
-  await expect(gate).toHaveAttribute('aria-expanded', 'true');
-  await expect(page.locator('#map-destinations')).toBeVisible();
-  await expect(page.locator('#map-destinations')).toContainText('South Prontera');
-  await expect(page.locator('#map-destinations [data-map="meadow"]')).toContainText('Poring Lv. 1');
-  await expect(page.locator('#map-destinations [data-map="meadow"]')).toContainText('Recommended Lv. 1–4');
-  expect(await page.evaluate(() => window.__ragnaDebug.renderer.worldGatePulseAt)).toBeGreaterThan(0);
-  await page.keyboard.press('Escape');
-  await expect(page.locator('#map-destinations')).toBeHidden();
-  await expect(gate).toHaveAttribute('aria-expanded', 'false');
-  await expect(gate).toBeFocused();
+  const mapData = page.getByRole('button',{name:'Map Data'});
+  await expect(mapData).toBeVisible();
+  await mapData.click();
+  await expect(page.getByRole('dialog').getByRole('heading',{name:'South Prontera'})).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('heading',{name:'Equipment drops'})).toBeVisible();
+  await page.getByRole('button',{name:'Close dialog'}).click();
+  await expect(mapData).toBeFocused();
   const portal = await page.evaluate(async () => {
     const { MAPS } = await import('/src/data.js');
     const renderer = window.__ragnaDebug.renderer;
@@ -93,6 +87,9 @@ test('regional navigation branches by region and the South Prontera World Gate o
   await page.locator('#battlefield').click({ position: portal });
   await expect(page.locator('#map-destinations')).toBeVisible();
   await expect(page.locator('#map-list [data-map-region="prontera"]')).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('#map-destinations [data-map="meadow"]')).toContainText('Poring Lv. 1');
+  await expect(page.locator('#map-destinations [data-map="meadow"]')).toContainText('Recommended Lv. 1–4');
+  expect(await page.evaluate(() => window.__ragnaDebug.renderer.worldGatePulseAt)).toBeGreaterThan(0);
   await page.keyboard.press('Escape');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.locator('#map-list [data-map-region="payon-alberta"]').click();
@@ -751,6 +748,8 @@ test('main-bar workspace promotes one adventurer and compares and sockets indivi
   await expect(page.locator('.gear-delta')).toContainText('ATK +17');
   await page.screenshot({path:'artifacts/workspace-desktop.png',animations:'disabled'});
   await page.locator('[data-workspace-equip="test_knife"]').click();
+  await page.locator('[data-socket-picker-toggle]').click();
+  await page.locator('[data-socket-picker-card="scorpion:0"]').click();
   await page.locator('[data-workspace-socket="scorpion"]').click();
   await page.locator('[data-workspace-page="stats"]').click();
   await page.getByRole('button',{name:'Add STR',exact:true}).click();

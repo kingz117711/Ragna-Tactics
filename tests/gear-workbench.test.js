@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {groupEquipmentCopies} from '../src/equipment-display.js';
 import { collectGearWorkbench, invalidateGearWorkbench, newGearFilters, GEAR_GROUPS_PER_PAGE, GEAR_ROLLS_PER_PAGE } from '../src/gear-workbench.js';
 const hero={job:'thief',level:25,buildId:'thief-assassin',gear:{}};
 const roll=(uid,itemId,refine=0,affixes=[])=>({uid,itemId,refine,affixes,cards:[]});
@@ -28,12 +29,30 @@ test('a 2,653 item bag is grouped, paged, not searchable by inactive rolls, and 
  const first=collect(hero,bag);
  assert.equal(first.count,2653);
  assert.equal(first.groups.length,1);
- assert.equal(first.rolls.length,GEAR_ROLLS_PER_PAGE);
+ assert.equal(first.rolls.length,12);
+ assert.equal(first.rolls.reduce((count,row)=>count+row.count,0),2653);
  assert.ok(first.groups.length<=GEAR_GROUPS_PER_PAGE);
- assert.notEqual(first.rolls.at(-1).instance.uid,collect(hero,bag,{rollPage:1}).rolls[0].instance.uid);
+ assert.equal(collect(hero,bag,{rollPage:1}).rollPage,0);
  const search=collect(hero,bag,{query:'knife atk'});
  assert.equal(search.count,0);
  assert.equal(JSON.stringify(bag),json);
+});
+test('distinct variants remain paginated and exact selected copy stays addressable',()=>{
+ const bag=Array.from({length:GEAR_ROLLS_PER_PAGE+2},(_,i)=>roll('g'+i,'knife',i));
+ bag.push({...bag[0],uid:'duplicate'});
+ const model=collect(hero,bag,{rollPage:1,item:'duplicate'});
+ assert.equal(model.rolls.length,2);
+ assert.equal(model.selection.instance.uid,'duplicate');
+ assert.equal(model.selection.count,2);
+});
+test('different inactive bonus rolls group without merging refine, socket stars, or enchant state',()=>{
+ const old=roll('old','knife',0,[{id:'mighty',value:8}]);
+ const legacy={...old,uid:'legacy',source:'field',affixes:[{id:'swift',value:4}]};
+ const plain=roll('plain','knife');
+ const groups=groupEquipmentCopies([old,legacy,plain,{...plain,uid:'refined',refine:1},
+  {...plain,uid:'card0',cards:['poring']},{...plain,uid:'card1',cards:['poring'],cardStars:[1]},
+  {...plain,uid:'enchanted',enchant:{applied:{normal:[]}}}]);
+ assert.deepEqual(groups.map(copies=>copies.map(copy=>copy.uid)),[['old','legacy'],['plain'],['refined'],['card0'],['card1'],['enchanted']]);
 });
 test('a same-length gear mutation refreshes rank on command invalidation',()=>{
  const bag=[roll('g1','knife',2),roll('g2','knife',0)];

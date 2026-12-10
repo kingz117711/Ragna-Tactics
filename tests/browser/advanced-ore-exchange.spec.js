@@ -1,0 +1,72 @@
+import {test,expect} from '@playwright/test';
+import {readFileSync} from 'node:fs';
+import {command,createGame} from '../../src/sim.js';
+import {encodeSave,saveKeysFor} from '../../src/persistence.js';
+import {setSupplyStock,carriedSupply,supplyStock} from '../../src/travel-supplies.js';
+
+const {saveKey:SAVE_KEY}=saveKeysFor('interface-workshop-demo',1);
+for(const width of [1440,390])test(`Advanced ore and supplies desks with selected adventurer out farming at ${width}px`,async({page})=>{
+  test.setTimeout(60000);
+  await page.setViewportSize({width,height:850});
+  await page.route('https://**',route=>route.abort());
+  await page.route('**/src/sprites.js',route=>route.fulfill({contentType:'text/javascript',body:readFileSync(new URL('../../src/sprites.js',import.meta.url),'utf8')+`
+Sprites.prototype.init=async function(){this.index={monsters:new Proxy({}, {get:()=>({idleHeight:24,actions:{}})}),skillIcons:{}};this.dungeonMobs={};this.fallenRecords=new Map();this.fallenLoads=new Map();};
+Sprites.prototype.hero=function(){return null;};
+Sprites.prototype.monster=function(){return null;};
+Sprites.prototype.portrait=function(){return '';};
+Sprites.prototype.monsterPortrait=function(){return '';};
+`}));
+  const s=createGame(23),[active,helper]=s.characters;
+  s.inventory.items.oridecon=224;s.inventory.items.elunium=622;s.inventory.zeny=50000;
+  setSupplyStock(s.inventory,'windstep',3);
+  expect(command(s,{type:'deploy',ids:[active.id],mapId:'meadow'})).toBeNull();
+  active.order='hold';active.autoBattle.enabled=false;s.maps.meadow.monsters=[];
+  await page.addInitScript(({key,raw})=>localStorage.setItem(key,raw),{key:SAVE_KEY,raw:encodeSave(s,Date.now())});
+  await page.goto('/?hud-preview=1&hud-demo=1',{waitUntil:'domcontentloaded'});
+  await expect(page.locator('#loading')).toBeHidden({timeout:35000});
+  await page.locator('#roster [data-character="c1"]').first().click();
+  const camp=page.locator('#field-hud-nav').getByRole('button',{name:'Camp',exact:true});
+  if(await camp.isVisible())await camp.click();
+  else{
+    await page.locator('#field-hud-nav').getByRole('button',{name:'More',exact:true}).click();
+    await page.getByRole('navigation',{name:'More destinations'}).getByRole('button',{name:'Camp',exact:true}).click();
+  }
+  await page.locator('#modal .hud-local-tabs').getByRole('button',{name:'Exchange',exact:true}).click();
+  const bradium=page.getByRole('button',{name:'Exchange for Bradium'});
+  const carnium=page.getByRole('button',{name:'Exchange for Carnium'});
+  await expect(bradium).toBeEnabled();
+  await expect(page.getByText(`${helper.name} can exchange at camp.`).first()).toBeVisible();
+  if(process.env.RT_CAMP_SHOTS)await page.locator('#modal').screenshot({path:`${process.env.RT_CAMP_SHOTS}/exchange-${width}.png`});
+  await bradium.click();
+  await expect(carnium).toBeDisabled();
+  await expect(page.getByText('Need 50,000 more Zeny.').first()).toBeVisible();
+  await expect.poll(()=>page.evaluate(key=>{
+    const s=JSON.parse(localStorage.getItem(key)).state;
+    return [s.characters[0].mapId,s.characters[1].mapId,s.inventory.items.oridecon,s.inventory.items.bradium,s.inventory.items.elunium,s.inventory.zeny];
+  },SAVE_KEY)).toEqual(['meadow',null,221,1,622,0]);
+  await page.locator('#modal-close').click();
+  await expect(page.locator('#modal')).toBeHidden();
+  await page.locator('#field-hud-nav').getByRole('button',{name:'Supplies',exact:true}).click();
+  const restock=page.getByRole('button',{name:'Restock potions',exact:true});
+  await restock.click();
+  const basket=page.getByRole('dialog',{name:'Restock potions'});
+  await expect(basket.locator('[name=target0]')).toHaveAttribute('max','500');
+  await expect(basket.locator('[name=target1]')).toHaveAttribute('max','500');
+  await expect(basket.locator('[name=potion0]')).toHaveValue('red_potion');
+  await expect(basket.locator('[name=potion1]')).toHaveValue('blue_potion');
+  await expect(basket.getByRole('button',{name:'Return & restock',exact:true})).toBeDisabled();
+  await basket.getByRole('button',{name:'Close',exact:true}).click();
+  await expect(restock).toBeFocused();
+  await page.locator(`[data-bag-char="${helper.id}"]`).click();
+  const speed=page.locator('[data-provision-row="windstep"]');
+  await speed.locator('[data-open-restock]').click();
+  const boost=page.getByRole('dialog',{name:'Restock Movement Speed Potion'});
+  const target=boost.getByRole('spinbutton',{name:'Carry target'});
+  await expect(target).toHaveAttribute('max','50');
+  await target.fill('2');
+  await boost.getByRole('button',{name:'Restock',exact:true}).click();
+  await boost.getByRole('button',{name:'Close',exact:true}).click();
+  await expect(speed).toContainText('2 / 50 carried');
+  const stored=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)).state,SAVE_KEY);
+  expect([carriedSupply(stored.characters[1],'windstep'),supplyStock(stored.inventory,'windstep'),stored.inventory.zeny]).toEqual([2,1,0]);
+});

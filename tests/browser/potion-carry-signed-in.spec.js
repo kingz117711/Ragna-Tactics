@@ -45,6 +45,9 @@ Sprites.prototype.monsterPortrait=function(){return '';};
 `}));
   await page.route('**/api/**',async r=>{
    const q=r.request(),url=new URL(q.url());
+   // This fixture verifies the pre-travel-pack per-type reader. The separate
+   // cloud-compat fixture exercises cumulative travel-pack negotiation.
+   if(url.pathname==='/api/auth/me')url.searchParams.delete('travelPackProtocol');
    const res=await mf.dispatchFetch(base+url.pathname.slice(4)+url.search,{method:q.method(),
     headers:q.headers(),...(q.postData()===null?{}:{body:q.postData()})});
    const raw=await res.text();
@@ -64,11 +67,12 @@ Sprites.prototype.monsterPortrait=function(){return '';};
   const locate=page.locator('#individual-orders [data-world-character="c1"]');
   if(await locate.isVisible())await locate.click();
   await page.locator('#orders-supplies').click();
-  await page.getByRole('button',{name:'Restock SP'}).click();
-  await page.getByRole('spinbutton',{name:'Carry target'}).fill('100');
-  await expect(page.getByText('Pack 12 from shared stock · Buy 88 for 8,800 Zeny')).toBeVisible();
+  await page.getByRole('button',{name:'Restock potions'}).click();
+  await page.locator('[name=potion0]').selectOption('');
+  await page.locator('[name=target1]').fill('100');
+  await expect(page.getByText(/Pack 12 from shared stock · Buy 88 for 8,800 Zeny/)).toBeVisible();
   await page.getByRole('button',{name:'Return & restock'}).click();
-  await page.getByRole('button',{name:/Resume this hunt in/}).click();
+  await page.getByRole('button',{name:'Resume this hunt',exact:true}).click();
   await expect(page.locator('#modal')).not.toBeVisible();
   await page.locator('#settings-button').click();
   await page.getByRole('button',{name:'Leave game',exact:true}).click();

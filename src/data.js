@@ -807,7 +807,10 @@ export const GEAR_AFFIXES = {
 export const REFINE_SAFE_LIMIT = {1:7,2:6,3:5,4:4,armor:4};
 export function refineSafeLimit(item){return item?.slot==='weapon'?REFINE_SAFE_LIMIT[item.weaponLevel]??4:REFINE_SAFE_LIMIT.armor;}
 export function refineSuccessPercent(item,currentRefine){return proposedRefineChance(item,currentRefine);}
-export function refineCost(item,currentRefine){return proposedRefineCost(item,currentRefine,refineSafeLimit(item));}
+export function refineCost(item,currentRefine){
+  if(!item?.refineable||!Number.isInteger(currentRefine)||currentRefine<0||currentRefine>=20)return null;
+  return proposedRefineCost(item,currentRefine,refineSafeLimit(item));
+}
 export const ITEMS = { red_potion:{name:'Red Potion',type:'consumable',description:'Recover HP when used.',effect:'hp',amount:65,roId:501},blue_potion:{name:'Blue Potion',type:'consumable',description:'Recover SP when used.',effect:'sp',amount:45,roId:505},phracon:{name:'Phracon',type:'refining ore',roId:1010},emveretarcon:{name:'Emveretarcon',type:'refining ore',roId:1011},oridecon:{name:'Oridecon',type:'refining ore',roId:984},elunium:{name:'Elunium',type:'refining ore',roId:985},bradium:{name:'Bradium',type:'refining ore',roId:6224},carnium:{name:'Carnium',type:'refining ore',roId:6223}};
 // Field techniques are additional active skills. The existing class build
 // supplies slot one. Each eligible class keeps its techniques after promotion.

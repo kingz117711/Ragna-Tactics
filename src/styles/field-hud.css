@@ -310,10 +310,23 @@
 }
 #item-restock-dialog::backdrop {background:var(--journal-glass-scrim);backdrop-filter:none;}
 .restock-identity {display:grid;grid-template-columns:46px minmax(0,1fr);gap:11px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--clear-line);}
+.restock-identity-no-icon {grid-template-columns:minmax(0,1fr);}
 .restock-identity > span {display:grid;place-items:center;width:46px;height:46px;border-radius:8px;border:1px solid var(--clear-line);background:var(--clear-inset);}
 .restock-identity small {color:var(--clear-note);font-size:9px;letter-spacing:.09em;}
 #item-restock-dialog .restock-identity h2 {font:700 clamp(19px,3vw,25px)/1.16 var(--font-display);margin:3px 0 0;}
 .restock-sheet {padding:13px 16px 14px;}
+#potion-restock-form fieldset {
+  min-width:0; margin:0; padding:8px 10px 10px; border:1px solid var(--line,#45494a); border-radius:8px;
+}
+#potion-restock-form fieldset label { display:grid; gap:4px; margin:4px 0; }
+#potion-restock-form fieldset :is(select,input) { width:100%; min-width:0; }
+#potion-restock-form fieldset[data-restock-skipped] label:last-child {visibility:hidden;}
+@media (max-width:620px) {
+  #potion-restock-form fieldset[data-restock-skipped] label:last-child {display:none;}
+}
+.potion-basket-summary {margin-block-start:8px;}
+.potion-basket-summary p {margin:5px 0; line-height:1.5;}
+.potion-basket-summary p:last-child {border-top:1px solid var(--clear-line);padding-top:6px;}
 .restock-inputs {display:grid;grid-template-columns:minmax(0,1fr) minmax(96px,1fr);gap:8px;align-items:stretch;}
 .restock-inputs > * {display:flex;flex-direction:column;justify-content:center;padding:7px 9px;gap:3px;border:1px solid var(--clear-line);border-radius:6px;background:var(--clear-inset);font-size:12px;}
 .restock-inputs strong {font-size:17px;}
