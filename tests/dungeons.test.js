@@ -4,16 +4,15 @@ import {EXTRA_HUNT_PACKS,firstTripleSlot,huntSlotCount,isDensityRoamer} from '..
 import { EXPANSION_MAP_IDS, MAPS, GEAR_ITEMS } from '../src/data.js';
 import { ARMORY_TIER_LEVELS } from '../src/armory.js';
 import { onFloor, clearFloorLine, routeStep } from '../src/dungeon-navigation.js';
-import { createGame, command, advance, tick, stats, settleOffline } from '../src/sim.js';
+import { createGame, command, advance, tick, stats, settleOffline, autoAllocationPlan } from '../src/sim.js';
 import { encodeSave, decodeSave } from '../src/persistence.js';
 import {buildLifecycleRoster,finishLifecycleBoss} from './fixtures/dedicated-boss-lifecycle.mjs';
 
 function equipFieldKnight(hero,id){
   const tier=ARMORY_TIER_LEVELS.filter(n=>n<=hero.level).at(-1);
   if(hero.job!=='knight'||!tier)return;
-  const cap=hero.level>=99?120:99;
-  hero.attributes={str:Math.min(cap,hero.level),vit:Math.min(cap,Math.floor(hero.level*.67)),
-    dex:Math.min(70,Math.ceil(hero.level*.52)),agi:Math.min(60,Math.ceil(hero.level*.34))};
+  hero.buildId='knight-dragon';
+  hero.attributes=autoAllocationPlan(hero);
   const items={weapon:`armory_weapon_sword_${tier}`,shield:`armory_field_${tier}_shield`,
     armor:`armory_set_${tier}_guard_armor`,garment:`armory_set_${tier}_guard_garment`,footwear:`armory_set_${tier}_guard_footwear`};
   hero.gear=Object.fromEntries(Object.entries(items).map(([slot,itemId])=>{
