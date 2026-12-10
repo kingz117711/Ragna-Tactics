@@ -31,18 +31,17 @@ carry a hand-typed `renewal.reach`.
    uses. The commit and the file's SHA-256
    (`e7d6748f…bc0fdb`) are recorded in `src/skill-ranges.json` under `source`, and the script refuses to emit if the
    downloaded file does not match that hash. Its `Range` field
-   is the number the RO client itself uses.
+   is the rAthena base input, not the final in-game distance.
 2. **Mapping.** `SKILL_SOURCES` in the script maps each Tactics skill id to the
    RO row it actually is. This is explicit, not name-matched: Tactics has two
-   Metaphor Assaults (Assassin and Assassin Cross), calls Sniper's *Focused
+   Meteor Assaults (Assassin and Assassin Cross), calls Sniper's *Focused
    Arrow Strike* "Sharp Shooting", calls the Archer's *Charge Arrow* "Arrow
    Repel", and calls the Rogue's *Double Strafe* "Rogue Double Strafe". A
    name-matching heuristic silently attached the wrong rows during development
    and is not used.
 3. **Output.** `src/skill-ranges.json`: one row per skill with the signed RO
    cell count (`cells`), the resolved simulator reach (`reach`), the RO row it
-   came from (`ro`, `roId`), and a per-rank ladder (`perLevel`) for the seven
-   skills RO scales by rank.
+   came from (`ro`, `roId`), and a per-rank ladder (`perLevel`) where the matched source scales by rank.
 4. **Wiring.** `src/skills-catalog.js` layers the registry onto the authored
    catalog at import time. `npm run check` and
    `python3 scripts/build_skill_ranges.py --check` both fail if the registry is
@@ -53,12 +52,12 @@ carry a hand-typed `renewal.reach`.
 | `Range` | Meaning | Examples |
 |---|---|---|
 | `9`, `11`, `13` | fixed cast range in cells | Fire Bolt, Sharp Shooting, Vulcan Arm |
-| `-9`, `-15` | "your weapon's range, plus N cells" | Double Strafe, Tracking, Mass Spiral |
+| `-9`, `-15` | signed base range; rAthena can fall back to weapon range by configuration | Double Strafe, Tracking, Mass Spiral |
 | `0` / blank | cast on the caster: a sweep around you | Magnum Break, Frost Nova, Meteor Assault, Rolling Cutter |
 | `1`, `2`, `3` | a short lunge or shield reach | Smite, Investigate, Ankle Snare |
 
-Tactics keeps the sign, so a negative row still reads as "ranged, weapon-shaped"
-and a `0` row still reads as a self sweep.
+Tactics keeps the sign and applies its own conversion, not weapon range plus N.
+Zero-range offensive sweeps retain their own area radius.
 
 ## Cell → unit conversion
 
@@ -100,8 +99,8 @@ That gives the ladder actually in the game, over all 241 attack skills:
 
 ### One rule applied per character, not per row
 
-A skill never reaches less far than **its own caster's** basic attack + 0.5
-(`skillRange` in `src/sim.js`). A Warlock shoots a staff bolt 6 units, so a
+Ordinary compiled ranged skills keep a floor of **their own caster's** basic attack + 0.5
+(`skillReach` in `src/sim.js`). Rank-based skills use the learned rank and keep deliberate authored exceptions. A Warlock shoots a staff bolt 6 units, so a
 4-cell skill would otherwise be a downgrade for the class that owns it. RO has
 the same shape of rule: a Ranger's arrows outrange an Archer's bow, and a bolt
 spell outranges both. Self-centred sweeps (0 cells) are exempt — Magnum Break
@@ -109,7 +108,7 @@ really is a step-and-swing — and so are the three dash skills below.
 
 ## Deliberate departures from RO
 
-Only three, each flagged with a `note` in the registry:
+Notable adaptations and review rules:
 
 1. **Gravity Field** — RO files 18 cells; the client clamps any server-side cast
    range to 14, so Tactics plays the clamped 14.
@@ -136,7 +135,7 @@ Only three, each flagged with a `note` in the registry:
 rAthena gives about twenty of these rows no `Range` field at all (Bard songs,
 Single Action, Knuckle Arrow, Triangle Shot, Sacrifice, Moonlight Fantasy…).
 Each one carries a note in `SKILL_SOURCES` explaining the authored reach:
-songs stay at the melee envelope, thrown/archer skills take the weapon-plus-nine
+songs stay at the melee envelope, thrown/archer skills take the signed ranged
 convention, and party support keeps the 9-cell ally reach it already had.
 
 ## What changed for players

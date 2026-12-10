@@ -326,7 +326,7 @@ const raw = {
 
   // Assassin
   katar_mastery: defineSkill('katar_mastery', { name: 'Katar Mastery', job: 'assassin', maxRank: 10, unlock: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19], shape: 'passive', passive: { atk: 3, crit: 0.005 }, icon: 'katar', desc: 'Katar technique that finds every gap.' }),
-  sonic_blow: defineSkill('sonic_blow', { name: 'Sonic Blow', job: 'assassin', maxRank: 10, unlock: [1, 4, 7, 10, 13, 16, 19, 22, 25, 28], sp: 12, spPer: 0.75, cd: 5, power: 1.8, powerPer: 0.2, hits: 2, shape: 'strike', fx: 'sonicBlow', icon: 'sonic', desc: 'Six strikes so fast the air cracks.' }),
+  sonic_blow: defineSkill('sonic_blow', { name: 'Sonic Blow', job: 'assassin', maxRank: 10, unlock: [1, 4, 7, 10, 13, 16, 19, 22, 25, 28], sp: 12, spPer: 0.75, cd: 5, power: 1.8, powerPer: 0.2, hits: 2, shape: 'strike', fx: 'sonicBlow', icon: 'sonic', desc: 'Eight rapid slashes and a final damage total.' }),
   grimtooth: defineSkill('grimtooth', { name: 'Grimtooth', job: 'assassin', maxRank: 10, unlock: [5, 8, 11, 14, 17, 20, 23, 26, 29, 32], prereq: [['sonic_blow', 5]], sp: 16, cd: 7, power: 1.3, powerPer: 0.12, shape: 'area', radius: 3, status: 'poison', statusTime: 4, fx: 'grimtooth', icon: 'poison', desc: 'Drag a poisoned blade through everything nearby.' }),
   cloaking: defineSkill('cloaking', { name: 'Cloaking', job: 'assassin', maxRank: 10, unlock: [3, 6, 9, 12, 15, 18, 21, 24, 27, 30], sp: 12, cd: 15, shape: 'buff', power: 0.04, powerPer: 0.006, radius: 2.5, fx: 'shadowCloak', icon: 'shadow', desc: 'Vanish from sight until you strike.' }),
   enchant_poison: defineSkill('enchant_poison', { name: 'Enchant Poison', job: 'assassin', maxRank: 10, unlock: [2, 5, 8, 11, 14, 17, 20, 23, 26, 29], sp: 12, cd: 12, shape: 'buff', power: 0.06, powerPer: 0.008, radius: 3, element: 'poison', fx: 'enchantPoison', icon: 'poison', desc: 'Coat every weapon with poison.' }),
@@ -918,11 +918,16 @@ const RANGE_BY_ID = new Map(SKILL_RANGES.skills.map(row => [row.id, row]));
 for (const [id, def] of Object.entries(raw)) {
   const row = RANGE_BY_ID.get(id);
   if (!row) continue;
-  // `cells` keeps the signed RO value (negative means "weapon range plus N");
+  // `cells` keeps the signed rAthena value for the Tactics conversion;
   // `reach` is already resolved to simulator units.
   def.cells = row.cells;
   def.roSkill = row.ro;
-  if (row.perLevel) def.rangeByRank = Object.freeze({...row.perLevel});
+  if (row.perLevel) {
+    // Remember deliberate Tactics exceptions before the catalog is overlaid.
+    // Do not treat the compiled MAX-rank value as the floor for level 1.
+    def.rangeByRank = Object.freeze({...row.perLevel});
+    def.authoredRangeFloor = Math.max(row.review?.was ?? 0, def.range || 0, def.reach || 0, def.renewal?.reach || 0);
+  }
   if (row.note) def.rangeNote = row.note;
   // A self-centred sweep (cells === 0) keeps whatever reach the author gave it:
   // its *radius* is the sweep, and the reach only decides how far the caster can

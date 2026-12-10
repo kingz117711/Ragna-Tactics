@@ -6,18 +6,17 @@ Vulcan, Acid Demonstration and about sixty other ranged skills all resolved as
 melee. This script fixes that from the source instead of by hand.
 
 Source of truth: rAthena's `db/re/skill_db.yml` at the commit the equipment
-ladder already pins. Its `Range` field is exactly the number the RO client uses:
+ladder already pins. Its `Range` field is the base input to rAthena's cast-range calculation:
 
   *  `9`  -- a fixed nine-cell cast range (Fire Bolt, Holy Light, Soul Curse)
-  *  `-9` -- "weapon range plus nine cells" (Double Strafe, Arrow Repel,
-             Tracking, Mass Spiral); the skill is ranged, the exact cells follow
-             whatever the character is holding
+  *  `-9` -- signed base range (Double Strafe, Arrow Repel, Tracking); rAthena
+             uses the magnitude or weapon range depending on configuration
   *  `0` or blank -- cast on the caster (Magnum Break, Frost Nova, Meteor
              Assault): a melee-envelope sweep, never a ranged cast
   *  `1`/`2`/`3` -- a short reach, usually a lunging or shield skill
 
 `cells` in the output is that raw number: the signed RO value, so a negative row
-keeps the sign that tells the runtime "weapon range plus N". `rt` is the reach
+keeps the source sign for the documented Tactics conversion. `rt` is the reach
 Ragna Tactics plays the skill at, in simulator distance units.
 
 The mapping from a Ragna Tactics skill id to its RO row lives in SKILL_SOURCES
@@ -75,9 +74,8 @@ def rt_for(cells: int) -> float:
     """Simulator reach for a signed RO range value."""
     if cells == 0:
         return MELEE_ENVELOPE
-    # Negative rows already mean "your weapon, plus N". A handgun is a shorter
-    # weapon than a rifle, so the negative form is worth one cell less than the
-    # same absolute number in RO's own tables.
+    # Tactics uses a one-cell adjustment for signed rows. This is a simulator
+    # conversion, not an additive weapon-range rule in rAthena.
     # -15 and -11 rows describe a rifle, not a hand-held reach; the clamp is the
     # client's own 14-cell ceiling, so the authored value is 14 here too.
     span = min(abs(cells), MAX_CELLS) - (2 if cells < 0 else 1)
@@ -518,7 +516,9 @@ def main() -> None:
         elif cells < 0 and declared != cells:
             problems.append(f'{skill_id}: {ro_name} declares {declared} cells, not {cells}')
         reach = rt_for(cells)
-        per_level = {level: rt_for(size) for level, size in row['levels'] if size is not None}
+        # Explicit mapping overrides must not accidentally import an incompatible
+        # source ladder (for example, the source row is a different move).
+        per_level = {level: rt_for(size) for level, size in row['levels'] if size is not None} if declared == cells else {}
         # `review` marks the rows a human should look at: the compiled RO reach is
         # shorter than the reach the authored table already played at, which means
         # either the RO row is genuinely shorter or the mapping picked the wrong

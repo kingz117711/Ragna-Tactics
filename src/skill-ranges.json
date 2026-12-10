@@ -1331,13 +1331,6 @@
    "target": "Attack",
    "cells": 7,
    "reach": 5.2,
-   "perLevel": {
-    "1": 5.2,
-    "2": 5.2,
-    "3": 6.0,
-    "4": 6.0,
-    "5": 6.9
-   },
    "note": "Shield Chain is a thrown shield in RO but rAthena leaves Range empty; Tactics plays it at the mid rank of the Shield Boomerang ladder (3-11 cells) it shares a family with."
   },
   {
@@ -1995,18 +1988,6 @@
    "target": "Attack",
    "cells": -2,
    "reach": 2.6,
-   "perLevel": {
-    "1": 5.2,
-    "2": 5.2,
-    "3": 5.6,
-    "4": 5.6,
-    "5": 6.0,
-    "6": 6.0,
-    "7": 6.5,
-    "8": 6.5,
-    "9": 6.9,
-    "10": 6.9
-   },
    "note": "Knuckle Arrow carries no Range field; RO fires it from the Sura's own weapon range, which is the negative-cell convention Tactics reads here.",
    "review": {
     "was": 7,
@@ -2232,18 +2213,6 @@
    "target": "Attack",
    "cells": -9,
    "reach": 5.6,
-   "perLevel": {
-    "1": 5.2,
-    "2": 5.2,
-    "3": 5.2,
-    "4": 6.0,
-    "5": 6.0,
-    "6": 6.0,
-    "7": 6.0,
-    "8": 6.9,
-    "9": 6.9,
-    "10": 6.9
-   },
    "note": "rAthena leaves Triangle Shot blank; the Rogue fires it from bow range, so Tactics uses the same weapon-plus-nine rule as Double Strafe."
   },
   {

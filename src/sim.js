@@ -3329,7 +3329,7 @@ function skillVictims(s, c, def, centre, reach, direct = null, rank = 1) {
     const aim=Math.atan2(centre.y-c.y,centre.x-c.x);
     return alive.filter(m=>{
       const d=distance(c,m),theta=Math.atan2(m.y-c.y,m.x-c.x)-aim;
-      return d<=skillReach(stats(c),def)&&Math.cos(theta)>=.77&&clearFloorLine(c.mapId,c,m);
+      return d<=reach&&Math.cos(theta)>=.77&&clearFloorLine(c.mapId,c,m);
     }).sort((a,b)=>Number(b===centre)-Number(a===centre)||distance(c,a)-distance(c,b)).slice(0,AREA_TARGETS);
   }
   const aimedSplash=TARGET_SPLASHES.has(def.id);
@@ -3338,7 +3338,7 @@ function skillVictims(s, c, def, centre, reach, direct = null, rank = 1) {
   // targeted sweep would leak through the caster's own wall line. `cells === 0`
   // is the compiled RO "TargetType: Self" marker; skills outside the registry
   // keep the old `range === 0` reading.
-  const selfCentred = def.cells === 0 || (def.cells == null && !def.range);
+  const selfCentred = def.cells === 0 || (def.cells == null && def.range === 0);
   const origin = (newRules?.origin||def.areaOrigin)==='target' || direct?.ground || TARGET_AOE_SUPPORT.has(def.id) || aimedSplash ? centre : (newRules?.origin||def.areaOrigin)==='self' || selfCentred || def.shape === 'area' && def.radius >= 3.4 ? c : centre;
   // A visible primary target does not expose enemies on the other side of a wall.
   // Filter before damage and statuses, for both automatic and manual casts.
@@ -3526,31 +3526,34 @@ const rangerUsesBow=c=>c.job==='ranger'&&(!c.gear?.weapon||itemOfInstance(c.gear
 // stretch a caster's spell. Skills that RO scales by rank read `rangeByRank`.
 // The old additive form (`st.range + def.range`) is what made every unauthored
 // skill inherit melee reach, and is what this replaces.
-const skillReach = (st,def,c) => def.id==='ranger_detonator'?4.5+learnedRank(c,def.id)*.4:def.id==='ranger_warg_dash'?3.2+learnedRank(c,def.id)*.45:def.id==='sc_dimensional_door'?3.2+learnedRank(c,def.id)*.35:def.renewal?.reach ?? (def.areaOrigin==='self'?def.radius:def.reach ?? (skillRange(st,def,c) ?? (st.range+(def.range||0)+(def.shape==='area'&&!TARGET_SPLASHES.has(def.id)&&def.id!=='spore_explosion'?(def.radius||0)*.5:0))))+(RANGER_TRAP_SKILLS.has(def.id)&&c?.job==='ranger'?trapTraining(c)*.12:0);
-// A skill never reaches less far than the caster's own basic attack. A Warlock
-// can shoot a staff bolt 6 units, so a 4-cell zone (3.5) would be a downgrade for
-// the class that owns it; the floor keeps the compiled RO ladder honest per
-// caster instead of flattening every ranged skill onto one number. Self-centred
-// sweeps (cells === 0) are exempt: Magnum Break really is a step-and-swing.
-const skillRange = (st,def,c) => {
-  // The compiled `range` is already the fully trained reach (RO's max rank).
-  // `rangeByRank` exists so a partially trained skill can be read back at the
-  // rank actually learned; it only ever lowers the reach, never raises it past
-  // what the catalog advertises.
-  const trained = rankedRange(c,def);
-  const authored = def.range || trained || null;
-  if (authored == null) return null;
-  if (def.cells === 0) return authored;
-  return Math.max(authored, st.range + .5);
+const skillReach = (st,def,c) => {
+  const rank=learnedRank(c,def.id)||1;
+  if(def.id==='ranger_detonator')return 4.5+rank*.4;
+  if(def.id==='ranger_warg_dash')return 3.2+rank*.45;
+  if(def.id==='sc_dimensional_door')return 3.2+rank*.35;
+  // Tactics uses Mado Gear as a targeted activation attack. Its source row
+  // is a passive license with no cast range, not an equivalent attack.
+  if(def.id==='mado_gear')return st.range+(def.radius||0)*.5;
+  if(def.renewal?.origin==='self'||def.areaOrigin==='self')return def.renewal?.reach??def.radius;
+  const trained=rankedRange(def,rank);
+  const authored=trained == null ? def.renewal?.reach??def.reach??(def.range||null)
+    : Math.max(trained,def.authoredRangeFloor||0);
+  let reach=authored;
+  if(reach==null)reach=st.range+(def.range||0)+
+    (def.shape==='area'&&!TARGET_SPLASHES.has(def.id)&&def.id!=='spore_explosion'?(def.radius||0)*.5:0);
+  else if(def.cells!==0&&(trained!=null||def.renewal?.reach==null&&def.reach==null))reach=Math.max(reach,st.range+.5);
+  return reach+(RANGER_TRAP_SKILLS.has(def.id)&&c?.job==='ranger'?trapTraining(c)*.12:0);
 };
-// Rank-scaled cast ranges (Grimtooth, Cart Cannon, Cross Ripper Slasher, ...).
-// Rank 1 keeps the authored base; later ranks read the compiled ladder.
-const rankedRange = (c,def) => {
+// Tactics can train beyond the source game's final range rank; retain its
+// last valid range instead of falling back to an unrelated default.
+const rankedRange = (def,rank) => {
   const ladder=def.rangeByRank;
-  if(!ladder||!c)return null;
-  const rank=Math.max(1,learnedRank(c,def.id)||1);
-  return ladder[rank] ?? null;
+  if(!ladder)return null;
+  for(let i=rank;i>0;i--)if(ladder[i]!=null)return ladder[i];
+  return null;
 };
+const skillImpactReach=(st,def,c)=>
+  def.shape==='area'&&def.cells===0?Math.max(def.radius||0,skillReach(st,def,c)):skillReach(st,def,c);
 function rangerSkillError(c,id) {
   if((wargSkill(id)||id==='ranger_warg_dash')&&!wargPresent(c))return 'Summon your Warg first.';
   if((id==='aimed_bolt'||id==='unlimit')&&!rangerUsesBow(c))return 'Equip a bow to use this skill.';
@@ -4301,7 +4304,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
         ? power*skillValue(def,rank)*.52+(st.skillBonus+st.skillPower)/hits
         : power * (skillValue(def, rank))*(1+.02*cartRank) * (hits > 1 ? 1 / Math.sqrt(hits) : 1) + st.skillBonus + st.skillPower + rangerBonus) * affinityMultiplier(def.element,m.kind);
       const ground=direct?.ground;
-      const range=ground?(def.radius||2.6)+.4:skillReach(st,def,c);
+      const range=ground?(def.radius||2.6)+.4:skillImpactReach(st,def,c);
       const calibrated=['claymore_trap','land_mine'].includes(def.id)?1+.02*learnedRank(c,'sniper_trap_calibration'):1;
       const hitLanded=damage(s,c,m,value*calibrated*(markedShot?1+sniperMark.bonus:1),range,'skill-hit',{damageVolley,packetIndex:hit,skillId:def.id,magicPower,element:def.element,areaCount:def.shape==='area'||def.shape==='ground'?victims.length:0,...(ground?{origin:centre}:{})});
       if(!hitLanded){if(def.id==='aimed_bolt')continue;break;}
@@ -4354,7 +4357,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
         * (['magnetic_earth','spell_breaker'].includes(def.id)?1+.02*learnedRank(c,'sage_ley_focus'):1)
         * (['hw_gravity_field','storm_gust','lord_of_vermilion','meteor_storm'].includes(def.id)?1+.02*learnedRank(c,'hw_stormcraft'):1);
       const burst=direct?.ground || (rule?.origin==='target' && def.shape!=='strike') || TARGET_AOE_SUPPORT.has(def.id) || def.areaOrigin==='target';
-      const reach=burst?(def.radius||2.6)+.4:skillReach(st,def,c);
+      const reach=burst?(def.radius||2.6)+.4:skillImpactReach(st,def,c);
       const damageOpts=burst?{origin:centre,magic:def.magic||rule?.scale==='matk'||DIRECT_MAGIC_SUPPORT.has(def.id),armorPierce:def.armorPierce,magicPower}:rule||def.armorPierce?{...(rule?{origin:c}:{}),magic:def.magic||rule?.scale==='matk',armorPierce:def.armorPierce,magicPower}:{magicPower};
       if (!damage(s,c,m,value,reach,'skill-hit',{...damageOpts,sonicDamage,damageVolley,packetIndex:hit,skillId:def.id,element:rule?.hitElements?.[hit]??def.element,areaCount:def.shape==='area'||def.shape==='ground'?victims.length:0})){
         if(rule?.hitElements||def.id==='metallic_sound')continue;
@@ -4456,9 +4459,11 @@ function wouldSpendAsuraReserve(c,st,def,rank,target,manual,rotation){
 function isRangedOpener(def, stationary = false) {
   if(!def)return false;
   const origin=def.renewal?.origin||def.areaOrigin;
+  const compiledRanged=Math.abs(def.cells||0)>1;
   return (!stationary || !def.renewal?.dash) &&
-    (def.reach != null || def.renewal?.reach != null) && origin !== 'self' &&
+    (def.reach != null || def.renewal?.reach != null || compiledRanged) && origin !== 'self' &&
     (def.shape === 'strike' || origin === 'target' ||
+      (compiledRanged&&def.id==='grimtooth') ||
       (origin === 'lane' && Number.isFinite(def.renewal?.laneWidth)&&def.renewal.laneWidth>0));
 }
 function nextReadyRotationSkill(s, c, st, target, manual = false) {

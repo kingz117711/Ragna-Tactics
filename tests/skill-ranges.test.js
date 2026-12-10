@@ -102,8 +102,7 @@ test('rank-scaled RO ranges expose their ladder and the trained reach is the aut
   assert.equal(grimtooth.rangeByRank[1], 3.5, 'rank 1 is RO\'s 3-cell throw');
   assert.equal(grimtooth.range, 5.2);
   assert.equal(grimtooth.rangeByRank[5], 5.2, 'rank 5 is RO\'s 7-cell throw');
-  // The authored `range` is the rank-one value (RO scales it by rank); the
-  // runtime takes the max of the two so a trained skill still reaches furthest.
+  // The catalog advertises maximum reach; a real cast uses the learned rank.
   assert.equal(grimtooth.range, grimtooth.rangeByRank[ranks.at(-1)]);
   const ladder = ranks.map((rank) => grimtooth.rangeByRank[rank]);
   for (let i = 1; i < ladder.length; i++) {
@@ -220,3 +219,48 @@ test('rows where RO\'s number would be a downgrade are flagged, reviewed and kep
 function idleMaps(s, mapId) {
   return new Set(Object.keys(MAPS).filter((id) => id !== mapId));
 }
+
+// Runtime regression: the rank ladder must govern manual casts and stand-ground
+// auto-casts. The same distance is legal at rank 5 but not rank 1 or by katar.
+function katarRangeFixture(id,rank,at,auto) {
+  const s=createGame(170),c=s.characters[0],mapId='meadow',job=id==='grimtooth'?'assassin':'assassinCross';
+  Object.assign(c,{job,level:145,jobLevel:JOBS[job].jobLevelCap,skills:{[id]:rank,sonic_blow:5},
+    gear:{...c.gear,weapon:{itemId:'unity_katar_28011',uid:'katar-fixture',refine:0,cards:[],affixes:[]}},
+    activeSkills:[id],activeSkill:id,autoBuffEnabled:false});
+  const send=(type,extra={})=>command(s,{type,ids:[c.id],mapId,...extra});
+  assert.equal(send('deploy'),null);
+  const st=stats(c), home={x:c.x,y:c.y};
+  assert.equal(st.range,1.8);
+  Object.assign(c,{hp:st.hp,sp:st.sp,order:'farm',attackTimer:0});
+  c.tactics={...c.tactics,autoSkill:auto};
+  c.autoBattle={...c.autoBattle,enabled:auto,standing:true,target:'all',wholeMap:true};
+  const m=s.maps[mapId].monsters.find(e=>!e.isElite&&!e.isMiniBoss&&!e.isFieldMvp);
+  Object.assign(m,{x:c.x+at,y:c.y,hp:1e7,timer:1e6,statuses:{stun:{remaining:30,potency:0,sourceId:c.id}}});
+  s.maps[mapId].monsters=[m];
+  const run=()=>{for(let i=0;i<45&&m.hp===1e7;i++)tick(s,STEP,{idleMaps:idleMaps(s,mapId)});};
+  return {s,c,m,home,send,run};
+}
+for(const auto of [false,true]) {
+  test(`the learned Grimtooth range governs ${auto?'automatic':'manual'} casting`,()=>{
+    for(const [rank,distance,lands] of [[1,3.49,true],[1,3.51,false],[5,4.5,true],[10,5.19,true],[10,5.21,false]]){
+      const {c,m,home,send,run}=katarRangeFixture('grimtooth',rank,distance,auto);
+      if(!auto){
+        assert.equal(send('manual-hotbar-slot',{slot:0,skillId:'grimtooth'}),null);
+        const error=send('manual-skill',{skillId:'grimtooth',targetId:m.id});
+        if(lands)assert.equal(error,null);else assert.match(error,/out of range/i);
+      }
+      run();
+      assert.equal(m.hp<1e7,lands,`rank ${rank} at ${distance}`);
+      assert.deepEqual({x:c.x,y:c.y},home);
+    }
+  });
+}
+test('Soul Destroyer opens from range while normal katar swings cannot reach',()=>{
+  for(const auto of [false,true]){
+    const {c,m,home,run}=katarRangeFixture('soul_destroyer',1,3.7,auto);
+    if(!auto)c.autoBattle.enabled=true;
+    run();
+    assert.equal(m.hp<1e7,auto);
+    assert.deepEqual({x:c.x,y:c.y},home);
+  }
+});
