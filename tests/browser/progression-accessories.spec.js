@@ -7,9 +7,9 @@ test('late accessory loot is not sold; Bag and character sheet explain and activ
   const game = createGame(421), c=game.characters[1];
   Object.assign(c,{job:'warlock',level:140,gear:{}});
   game.inventory.zeny=150000;
-  const ring='progression_140_keenstrike_ring', pendant='progression_140_keenstrike_pendant';
+  const ring='armory_trinket_140_trinket1', pendant='armory_trinket_140_trinket2';
   // Exercise the Bag when the matching piece occupies the pendant's usual slot.
-  for(const [item,slot] of [[ring,'accessory2'],['progression_90_quickstep_ring','accessory1']]){
+  for(const [item,slot] of [[ring,'accessory2'],['armory_trinket_80_trinket1','accessory1']]){
     expect(addGearToBag(game,item)).toBeTruthy();
     expect(command(game,{type:'gear-equip',item,slot,ids:[c.id]})).toBeNull();
   }
@@ -29,7 +29,7 @@ test('late accessory loot is not sold; Bag and character sheet explain and activ
   await page.locator(`[data-bag-inspect="${uid}"]`).click();
   await expect(page.locator('#bag-item-preview')).toContainText('Skill crit chance +8%');
   await page.locator('[data-bag-recipient]').selectOption('c2');
-  await expect(page.locator('#bag-equip-status')).toContainText('Accessory I · Replaces Vanguard Quickstep Ring');
+  await expect(page.locator('#bag-equip-status')).toContainText('Accessory I · Replaces Exalted Trinkets');
   await page.locator('[data-bag-equip-uid]').click();
   await expect.poll(async()=>Object.values((await read()).characters.find(ch=>ch.id==='c2').gear).map(entry=>entry.itemId).sort()).toEqual([ring,pendant].sort());
   expect(await page.locator('#modal-body').evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
@@ -37,7 +37,7 @@ test('late accessory loot is not sold; Bag and character sheet explain and activ
   await page.locator('[data-open-sheet="c2"]').click();
   await page.locator('[data-workspace-page="gear"]').click();
   const active=page.locator('.gear-sets-drawer .gear-set.is-active');
-  await expect(active).toContainText('Exalted Keenstrike');
-  await expect(active).toContainText('Critical damage +18%');
+  await expect(active).toContainText('Exalted Trinkets');
+  await expect(active).toContainText('Skill crit chance +8%');
   expect(errors).toEqual([]);
 });

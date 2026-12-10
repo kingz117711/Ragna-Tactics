@@ -116,18 +116,19 @@ The preview does not expose a paid button before the Worker save path exists.
 
 ### Accessory pairs
 
-Progression armor sets use armor, garment and footwear. They are independent
-of two-piece ring-and-pendant sets. Keep Quickstep (attack speed), Keenstrike
-(crit) and Spellburst (magic damage); add Ironward (tank HP/DEF) and Mercywell
-(direct healing/SP recovery) at Lv. 90, 115 and 140. At Lv. 140, Ironward grants
-Max HP +7% and DEF +5%; Mercywell grants direct healing +8% and SP recovery
-+0.08/s. Either accessory slot works. Duplicates and mixed tiers can't complete
-a pair; an accessory pair can run alongside one of the armor sets. The two
-new families each use one socket per piece and existing equipment art.
+Armory role sets use armor, garment and footwear. They are independent of the
+two-trinket pair. The armory pair is universal — any class, either accessory
+slot — and grows every rung: basic CRIT, skill CRIT, an ATK/MATK share and
+attack interval, from +4 ATK/MATK, 3 crit and 4 skill crit at Lv. 10 to +9
+ATK/MATK, 6 crit and 8 skill crit at Lv. 150. Duplicates and mixed tiers
+cannot complete a pair; a pair runs alongside a body set. Six Forge trinkets
+(two each at Lv. 100, 120 and 140) add extra stats and stay behind the
+cumulative v7 save gate, so a save that has never seen one keeps the older
+catalogue. The first pass's Quickstep, Keenstrike, Spellburst, Ironward and
+Mercywell pieces remain only as equip-only legacy records.
 
-The new pieces enter existing tier loot pools, not Zeny shops. Overall
-per-kill gear roll rates are unchanged, but the pools gain four items per
-tier, so individual item odds within a tier change. No inscription system
+The armory pieces enter that rung's loot pool, not Zeny shops above Lv. 80.
+Overall per-kill gear roll rates are unchanged. No inscription system
 or other extra upgrade currency is included.
 
 ### Protected save route checkpoint
@@ -330,10 +331,12 @@ and mobile recovery passed; the odds, Dust price and Worker are unchanged.
 
 ### Release candidate: equipment and save overlap checks
 
-- The catalog audit covers 57 jobs and 186 preset entries. Every weapon-using
-  preset has a legal matched late-tier drop route. All 33 armor/accessory
-  sets are in the Lv. 90, 115 or 140 pool (9, 12 and 5 eligible field maps,
-  respectively). This verifies availability, not time to complete a set.
+- The catalog audit covers every selectable job and preset. Every weapon-using
+  preset has a legal matched rung at all eight armory tiers, and an unowned
+  rung is never auto-sold. The six role sets and the trinket pair for each rung
+  sit in that rung's own field band (Lv. 5/25/45/75/95/115/130/145+), with
+  Crucible Ring and Biolabs 3F as the two approved Lv. 150 overrides. This
+  verifies availability, not time to complete a set.
 - The routine suite now includes the native boss-pair equip/remove/reload
   regression and checks Spellscale's final 9% bonus and Jormungand socket.
 - Isolated Workerd/D1 verifies that with Forge paused the live-version save

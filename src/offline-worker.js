@@ -1,3 +1,4 @@
+import {setArmoryAdmission} from './armory-save-admission.js';
 import {setStagedFieldTracking} from './field-card-earnings.js';
 import {setForgeGearAdmission} from './forge-gear-catalog.js';
 import {setFieldEnchantAdmission,setPlainEnchantDropsAdmission} from './field-enchant-dust.js';
@@ -10,6 +11,7 @@ self.onmessage = ({ data }) => {
   try {
     self.postMessage({started:true});
     setForgeGearAdmission(data.forgeGearCatalog===true);
+    setArmoryAdmission(data.armoryGearCatalog===true);
     setStagedFieldTracking(()=>data.stagedFieldCards===true);
     setFieldEnchantAdmission(data.fieldEnchantDust===true);
     setPlainEnchantDropsAdmission(data.fieldEnchantDust===true&&data.plainEnchantDrops===true);

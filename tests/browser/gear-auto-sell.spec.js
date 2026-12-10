@@ -12,7 +12,7 @@ for(const width of [1440,390])test('Auto-sell is opt-in and confirms exact price
   await page.getByRole('button',{name:'Review rules'}).click();
   const review=page.getByRole('region',{name:'Review auto-sell'});
   await expect(review).toContainText(/Knife: [0-9,]+ Zeny/);
-  await expect(review).toContainText('Only new common equipment');
+  await expect(review).toContainText('Only new plain, matching common equipment');
   await page.getByRole('button',{name:'Back',exact:true}).click();
   await page.getByRole('button',{name:'Cancel',exact:true}).click();
   await expect(page.getByRole('button',{name:'Auto-sell: Off',exact:true})).toBeVisible();

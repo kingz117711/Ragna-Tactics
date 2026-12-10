@@ -62,3 +62,19 @@ test('bulk sale rechecks balance limit without deleting gear and lock values are
   s.inventory.gearItems[0].saleLocked='yes';
   assert.throws(()=>decodeSave(encodeSave(s)),/invalid/);
 });
+
+test('legacy filters distinguish inactive rolls, and boss-set pieces are protected in both sale modes',async()=>{
+ const {saleHistoryMatches}=await import('../src/trade-in.js');
+ const boss=item('gboss',{itemId:'meteo_plate_armor_2364',refine:4});
+ const plain=item('gplain'), rolled=item('grolled',{affixes:[{id:'mighty',value:2}]});
+ const s=initial(plain,rolled,boss);
+ const start=JSON.stringify(s);
+ assert.ok(saleHistoryMatches(rolled,'rolled'));
+ assert.ok(!saleHistoryMatches(plain,'rolled')&&!saleHistoryMatches(rolled,'plain'));
+ assert.ok(saleHistoryMatches(plain,'plain'));
+ assert.match(sell(s,['grolled','gboss']),/Refined|Boss set/);
+ assert.match(command(s,{type:'gear-sell',uid:'gboss',confirmLoss:true}),/Boss-set/);
+ assert.equal(JSON.stringify(s),start);
+ assert.equal(sell(s,['grolled']),null);
+ assert.deepEqual(ownItems(decodeSave(encodeSave(s)).state),['gplain','gboss']);
+});

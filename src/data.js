@@ -1,3 +1,5 @@
+import {equipmentWithBaseStats} from './equipment-passive-policy.js';
+import { fieldRouteBalance,fieldVariantFloor } from './field-route-balance.js';
 import {BOSS_GEAR_BALANCE,BOSS_GEAR_SETS} from './boss-gear-sets.js';
 import {FOOTWEAR_ROLL_ID} from './footwear-walking.js';
 import {stageBuildRoute} from './class-stage-routes.js';
@@ -26,9 +28,10 @@ import GEAR_CATALOG from './gear-catalog.json' with { type: 'json' };
 import GEAR_SHOP_KEYS from './gear-shop.json' with { type: 'json' };
 // Generated from rAthena's item combination database by scripts/build_gear_sets.py.
 import GEAR_SET_DATA from './gear-sets.json' with { type: 'json' };
-import { PROGRESSION_ARMOR_ITEMS, PROGRESSION_SETS } from './progression-sets.js';
-import { PROGRESSION_WEAPONS, PROGRESSION_WEAPON_SHOP } from './progression-weapons.js';
-import {MERCHANT_EQUIP_MAX} from './progression-loot.js';
+// The real-item ladder, its farm-only sets, and the first pass's items kept as
+// equip-only legacy gear so an existing save never silently changes its gear.
+import { ARMORY, ARMORY_SETS, ARMORY_ACCESSORY_SETS, ARMORY_SHOP, MERCHANT_EQUIP_MAX } from './armory.js';
+import LEGACY_PROGRESSION from './progression-legacy.json' with { type: 'json' };
 import ROSTER from './roster.json' with { type: 'json' };
 
 export const HUNT_RADII = [3, 6, 10];
@@ -472,7 +475,7 @@ const ordinaryTargetDamageUnit=m=>WORLD_DAMAGE_GROWTH_ENABLED&&m&&Object.hasOwn(
 // level, composition, size or current attack.
 const mvpUnitConversion=(referenceLevel,previous)=>WORLD_DAMAGE_GROWTH_ENABLED?
   worldDamageUnitAtLevel(referenceLevel)/previous:1;
-export const usesFieldCombatWireHp=m=>usesOrdinaryBattlePressure(m)||ordinaryTargetDamageUnit(m)!==1;
+export const usesFieldCombatWireHp=m=>fieldRouteBalance(m)!==null||(!MONSTERS[m?.kind]?.mvp&&fieldVariantFloor(m)!==null)||usesOrdinaryBattlePressure(m)||ordinaryTargetDamageUnit(m)!==1;
 export function priorMonsterMaxHp(m) {
   const base = MONSTERS[m?.kind]?.hp || 1;
   return m?.isElite ? Math.round(base * ELITE_HP_MULT) : base;
@@ -490,13 +493,21 @@ export function monsterMaxHp(m) {
   if(isThanatosPilot(m))return Math.round(THANATOS_PILOT_HP*mvpUnitConversion(150,THANATOS_OUTGOING_FACTOR));
   const fieldProfile=mvpTierProfile(m);
   if(fieldProfile)return Math.round(fieldProfile.hp*mvpUnitConversion(fieldProfile.vitalityLevel,fieldProfile.outgoingScale));
+  const route=fieldRouteBalance(m);
+  if(route)return route[0];
   const hp=baselineMonsterMaxHp(m)*PLAYER_DAMAGE_SCALE;
-  return Math.round(hp*(isGloomMvp(m)?1.8:ordinaryBattleScale(m)[0])*ordinaryTargetDamageUnit(m));
+  const normal=Math.round(hp*(isGloomMvp(m)?1.8:ordinaryBattleScale(m)[0])*ordinaryTargetDamageUnit(m));
+  const floor=MONSTERS[m?.kind]?.mvp?null:fieldVariantFloor(m);
+  return floor?Math.max(normal,floor[0]):normal;
 }
 
 export function baselineMonsterAtk(m) {
+  const route=fieldRouteBalance(m);
+  if(route)return route[1];
   const base = MONSTERS[m?.kind]?.atk || 1;
-  return m?.isElite ? Math.round(base * ELITE_ATK_MULT) : Math.round(base * regularPressure(m, 2, 1));
+  const atk=m?.isElite ? Math.round(base * ELITE_ATK_MULT) : Math.round(base * regularPressure(m, 2, 1));
+  const floor=MONSTERS[m?.kind]?.mvp?null:fieldVariantFloor(m);
+  return floor?Math.max(atk,floor[1]):atk;
 }
 // Enemies need more threat without doubling how quickly an adventurer falls.
 export function monsterAtkScale(m) {
@@ -734,7 +745,7 @@ export const GEAR_ITEMS = {
 // client's own item art (scripts/build_gear_catalog.py + import_equipment_icons.py).
 // Keys stay stable because saves store item ids.
 const CATALOG = typeof GEAR_CATALOG === 'object' ? GEAR_CATALOG : {};
-export const GEAR_ITEMS_CORE = { ...GEAR_ITEMS };
+export const GEAR_ITEMS_CORE = Object.fromEntries(Object.entries(GEAR_ITEMS).map(([id,item])=>[id,equipmentWithBaseStats(item)]));
 const EXPANDED_MERCHANT_WEAPONS=['novice_revolver_13116','novice_rifle_13180','novice_shotgun_13181','paradise_ninja_punishment_shuriken_650010'];
 for (const [roId, item] of Object.entries(CATALOG)) {
   const key = item.key || ('ro_' + roId);
@@ -743,15 +754,29 @@ for (const [roId, item] of Object.entries(CATALOG)) {
   delete entry.key;
   GEAR_ITEMS[key] = entry;
 }
-Object.assign(GEAR_ITEMS, PROGRESSION_ARMOR_ITEMS, PROGRESSION_WEAPONS);
+// Legacy first-pass progression gear, kept only so an existing save still owns
+// a real item. Equip-only: never sold, never dropped. The dump is keyed by piece
+// id, so each entry is one frozen item record.
+const LEGACY_ARMOR = Object.entries(LEGACY_PROGRESSION.armor)
+  .map(([pieceId, item]) => [pieceId, { ...item, legitimateLegacy: true }]);
+Object.assign(GEAR_ITEMS, Object.fromEntries(LEGACY_ARMOR), LEGACY_PROGRESSION.weapons, ARMORY);
 for(const [id,override] of Object.entries(BOSS_GEAR_BALANCE))if(GEAR_ITEMS[id])Object.assign(GEAR_ITEMS[id],override);
-export const GEAR_SHOP = [...new Set([...(Array.isArray(GEAR_SHOP_KEYS) ? GEAR_SHOP_KEYS : Object.keys(CATALOG)),...EXPANDED_MERCHANT_WEAPONS,...PROGRESSION_WEAPON_SHOP])]
+for(const [id,item] of Object.entries(GEAR_ITEMS))GEAR_ITEMS[id]=equipmentWithBaseStats(item);
+export const GEAR_SHOP = [...new Set([...(Array.isArray(GEAR_SHOP_KEYS) ? GEAR_SHOP_KEYS : Object.keys(CATALOG)),...EXPANDED_MERCHANT_WEAPONS,...ARMORY_SHOP])]
   .filter(id=>GEAR_ITEMS[id]&&(GEAR_ITEMS[id].equipLevel||0)<=MERCHANT_EQUIP_MAX);
+export { ARMORY, ARMORY_SETS, ARMORY_ACCESSORY_SETS, MERCHANT_EQUIP_MAX };
 // Gear sets: real Ragnarok Online item combinations (rAthena `item_combos.yml`), kept only
 // when every piece is in this game's catalog and no two pieces share a slot. The bonus
 // numbers are translated from the upstream `bonus` script by scripts/build_gear_sets.py.
 export const GEAR_SETS = Array.isArray(GEAR_SET_DATA?.sets) ? GEAR_SET_DATA.sets : [];
-export const ALL_GEAR_SETS = [...GEAR_SETS, ...PROGRESSION_SETS, ...BOSS_GEAR_SETS];
+// Legacy first-pass sets keep working for a save that already wears the pieces.
+const LEGACY_SETS = [
+  ...(LEGACY_PROGRESSION.sets || []),
+  ...(LEGACY_PROGRESSION.accessories || []),
+].map(set => ({ ...set, progression: true, legacyProgression: true }));
+export const RECOGNIZED_GEAR_SETS = [...GEAR_SETS, ...ARMORY_SETS, ...ARMORY_ACCESSORY_SETS,
+  ...LEGACY_SETS, ...BOSS_GEAR_SETS];
+export const ALL_GEAR_SETS = BOSS_GEAR_SETS;
 export const gearSetPieceId = item => item?.setPieceId ?? (item?.roId ? String(item.roId) : null);
 const SET_BY_ID = new Map(ALL_GEAR_SETS.map(set => [set.id, set]));
 const SET_BY_PIECE = new Map();

@@ -4,7 +4,7 @@ import {createGame,addGearToBag,command,random,stats} from '../src/sim.js';
 import {GEAR_ITEMS,OFFHAND_DAGGER_SLOT,refineCost,refineSuccessPercent,characterGearSlots,dualDaggersEquipped} from '../src/data.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 
-const cJob='guillotineCross',mainId='progression_dagger_140',extraId='progression_dagger_115',katarId='progression_katar_140';
+const cJob='guillotineCross',mainId='armory_weapon_dagger_150',extraId='armory_weapon_dagger_120',katarId='armory_weapon_katar_150';
 const fixture=()=>{
   const s=createGame(22),c=s.characters[0];
   Object.assign(c,{job:cJob,level:150,jobLevel:60,skills:{},gear:{}});

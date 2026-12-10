@@ -10,14 +10,14 @@ const record=(id,special=null)=>({version:1,sequence:1,misses:special?0:1,pendin
 }});
 const setup=(job,id,slot='accessory2')=>{
   const s=createGame(76), [c]=s.characters;
-  Object.assign(c,{job,level:140,jobLevel:35,skills:{},attributes:{dex:70,int:80,luk:60}});
+  Object.assign(c,{job,level:150,jobLevel:35,skills:{},attributes:{dex:70,int:80,luk:60}});
   const gear={uid:'enchantfixture',itemId:id,refine:0,affixes:[],cards:[]};
   s.inventory.gearItems.push(gear);
   assert.equal(command(s,{type:'gear-equip',item:id,slot,ids:[c.id]}),null);
   return [s,c,c.gear[slot]];
 };
 test('pending, invalid and legacy rolls do not affect combat; accepted stats persist at either accessory slot',()=>{
-  const id='progression_140_keenstrike_ring', [s,c,gear]=setup('swordsman',id);
+  const id='armory_trinket_150_trinket1', [s,c,gear]=setup('swordsman',id);
   const bare=stats(c), value=record(id,{id:'razor_focus',rank:4});
   gear.enchant={...value,applied:null,pending:{sequence:1,guaranteed:false,result:value.applied}};
   assert.deepEqual(stats(c),bare);
@@ -37,7 +37,7 @@ test('pending, invalid and legacy rolls do not affect combat; accepted stats per
   assert.equal(stats(c).crit,bare.crit);
 });
 test('Iron Force, Farshot and Aether Surge keep distinct damage roles',()=>{
-  const ring='progression_140_keenstrike_ring';
+  const ring='armory_trinket_150_trinket1';
   for(const [job,id,pct,magic] of [
     ['swordsman','iron_force',4,1],['swordsman','farshot',0,1],['archer','farshot',4,1],
     ['archer','iron_force',0,1],['mage','aether_surge',0,1.04],
@@ -49,7 +49,7 @@ test('Iron Force, Farshot and Aether Surge keep distinct damage roles',()=>{
   }
 });
 test('Lifebloom improves incoming healing, not outgoing healing, and Stoneguard raises HP and defense',()=>{
-  const id='progression_140_critical_armor', [,c,g]=setup('priest',id,'armor');
+  const id='armory_set_150_critical_armor', [,c,g]=setup('priest',id,'armor');
   const bare=stats(c);
   g.enchant=record(id,{id:'lifebloom',rank:4});
   assert.equal(stats(c).healingMultiplier,bare.healingMultiplier);
@@ -77,7 +77,7 @@ function hit(fixture,skill,seed,elite=false){
   return 100000-enemy.hp;
 }
 test('accepted enchants change real physical and spell damage, previews and the wrong damage type do not',()=>{
-  const ring='progression_140_keenstrike_ring';
+  const ring='armory_trinket_150_trinket1';
   for(const [job,skill,matching,wrong] of [['swordsman','bash','iron_force','aether_surge'],['mage','fire_bolt','aether_surge','iron_force']]){
     const [s,,g]=setup(job,ring);
     g.enchant=record(ring);
@@ -100,7 +100,7 @@ test('accepted enchants change real physical and spell damage, previews and the 
 
 test('Focus Deadly and an accepted Razor Focus add their separate critical bonuses',async()=>{
   const {setSupportTimed}=await import('../src/support-ro-skills.js');
-  const id='progression_140_keenstrike_ring', [,c,gear]=setup('swordsman',id);
+  const id='armory_trinket_150_trinket1', [,c,gear]=setup('swordsman',id);
   const baseline=stats(c);
   gear.enchant=record(id,{id:'razor_focus',rank:4});
   setSupportTimed(c,'focus_deadly',{remaining:12,bonus:.114});

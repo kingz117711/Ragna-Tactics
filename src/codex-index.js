@@ -31,7 +31,7 @@ const gearDescription=item=>[
 ].filter(Boolean).join(' / ');
 
 import {FIELD_MVP_GEAR_POOLS,legacyFieldArmamentAvailable,mapLootSpecies,regionalGearPool} from './field-loot-policy.js';
-import {progressionLootPool} from './progression-loot.js';
+import {armoryPoolForChallenge} from './armory.js';
 import {needsForgeGearId} from './forge-gear-catalog.js';
 import {SUPPLY_CATALOG} from './travel-supplies.js';
 import {ENCHANT_MATERIAL} from './gear-enchant-rules.js';
@@ -50,7 +50,7 @@ for(const [id,map] of Object.entries(MAPS)){
   const species=mapLootSpecies(map);
   if(!species.length)continue;
   for(const item of regionalGearPool(id))add(gearSources,item,`Drop: ${map.name}`);
-  for(const item of progressionLootPool(mapLevels(id)?.[1]||0))add(gearSources,item,`Progression drop: ${map.name}`);
+  for(const item of armoryPoolForChallenge(mapLevels(id)?.[1]||0))add(gearSources,item,`Armory drop: ${map.name}`);
   if(legacyFieldArmamentAvailable(id))for(const item of ['iron','guard'])add(relicSources,item,`Drop: ${map.name}`);
   for(const kind of species){
     const monster=MONSTERS[kind];

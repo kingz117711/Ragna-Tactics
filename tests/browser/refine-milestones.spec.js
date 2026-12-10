@@ -27,7 +27,7 @@ for (const [width,rank] of [[1440,14],[390,18]])test(`forge protects a failed mi
 
 test('Forge preview explains the actual next Katar ATK step',async({page})=>{
  const s=createGame(7);
- const weapon=addGearToBag(s,'progression_katar_140'),capped=addGearToBag(s,'progression_katar_140');
+ const weapon=addGearToBag(s,'armory_weapon_katar_150'),capped=addGearToBag(s,'armory_weapon_katar_150');
  const {uid}=weapon,{uid:end}=capped;
  weapon.refine=19;capped.refine=20;
  await page.route('**/*',r=>['GET','HEAD','OPTIONS'].includes(r.request().method())&&!r.request().url().includes('workers.dev')?r.continue():r.abort());

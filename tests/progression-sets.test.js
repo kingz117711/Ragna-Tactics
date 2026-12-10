@@ -1,209 +1,198 @@
+// The armory's role sets: three pieces, shared across every class that plays the
+// role, farm-only, and meaningfully stronger than the same tier's plain gear.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import { PROGRESSION_SETS, PROGRESSION_ARMOR_ITEMS, PROGRESSION_ACCESSORY_SETS } from '../src/progression-sets.js';
+import {
+  ARMORY, ARMORY_ACCESSORY_SETS, ARMORY_SETS, ARMORY_TIER_LEVELS, MERCHANT_EQUIP_MAX,
+} from '../src/armory.js';
 import { GEAR_ITEMS, GEAR_SHOP, JOBS, GEAR_SLOTS, gearFitsSlot, gearIconPath, gearSetsFor, STEP } from '../src/data.js';
 import { activeGearSets, addGearToBag, canEquipGear, command, createGame, shopPrice, stats, tick } from '../src/sim.js';
 import { decodeSave, encodeSave } from '../src/persistence.js';
 
-test('all roles have distinct, affordable and obtainable full sets, without using weapon slots', () => {
-  assert.equal(PROGRESSION_SETS.filter(set=>!set.accessoryPair).length,18);
-  for (const set of PROGRESSION_SETS.filter(set=>!set.accessoryPair)) {
-    const [{equipLevel}] = set.items.map(id=>GEAR_ITEMS[id]);
-    assert.ok([90,115,140].includes(equipLevel));
-    assert.ok(set.items.reduce((cost,id)=>cost+shopPrice(id),0)<=63000);
+const ROLES=['strike','critical','ranged','arcane','guard','support'];
+const TOP=ARMORY_TIER_LEVELS[ARMORY_TIER_LEVELS.length-1];
+
+test('every tier has one complete role set per role, covering every class in that role',()=>{
+  assert.equal(ARMORY_SETS.length,ARMORY_TIER_LEVELS.length*ROLES.length);
+  for(const set of ARMORY_SETS){
+    const tier=set.requires[0].value;
+    assert.ok(ARMORY_TIER_LEVELS.includes(tier),`${set.id} tier`);
+    assert.equal(set.items.length,3,`${set.id} has three pieces`);
     assert.deepEqual(set.slots,['armor','garment','footwear']);
-    for (const key of set.items) {
-      const item=GEAR_ITEMS[key];
-      assert.equal(item.equipLevel,equipLevel);
-      assert.ok(!GEAR_SHOP.includes(key));
-      assert.equal(item.setPieceId,key);
-      assert.equal(item.roId,undefined,'new classes of item do not impersonate a Ragnarok item ID');
-      assert.deepEqual(gearSetsFor(key),[set]);
+    assert.equal(new Set(set.items).size,3,'no piece is placed twice');
+    for(const id of set.items){
+      const item=GEAR_ITEMS[id];
+      assert.ok(item,`${id} exists`);
+      assert.equal(item.equipLevel,tier);
+      assert.equal(item.setPieceId,id);
+      assert.ok(!GEAR_SHOP.includes(id),`${id} is farm-only`);
+      assert.deepEqual(gearSetsFor(id),[]);
       assert.ok(existsSync(new URL(`../public${gearIconPath(item)}`,import.meta.url)),item.name);
-      for (const job of Object.keys(JOBS)) {
-        assert.equal(canEquipGear(job,key,equipLevel-1),false);
-        assert.equal(canEquipGear(job,key,equipLevel),true);
-      }
+      // Each piece fills exactly the slot the set names.
+      assert.ok(set.slots.includes(item.slot),`${id} fills one of the set's slots`);
+      assert.ok(gearFitsSlot(item,item.slot),`${id} fits its own slot`);
     }
   }
-  for (const slot of Object.keys(GEAR_SLOTS).filter(slot=>slot!=='weapon')) {
-    for (const level of [90,115,140]) {
-      assert.ok(Object.values(PROGRESSION_ARMOR_ITEMS).some(item=>item.equipLevel===level&&gearFitsSlot(item,slot)), `${slot} at ${level}`);
+});
+
+test('role sets are usable by every class that plays that role, and armour reuses across classes',()=>{
+  const worn=new Map();
+  for(const tier of ARMORY_TIER_LEVELS){
+    for(const role of ROLES){
+      const set=ARMORY_SETS.find(entry=>entry.id===`armory_${tier}_${role}`);
+      for(const job of Object.keys(JOBS)){
+        // A set is not class-locked: every job that reaches the tier can wear it.
+        for(const id of set.items) assert.ok(canEquipGear(job,id,tier),`${job} cannot wear ${id}`);
+        for(const id of set.items) assert.ok(!canEquipGear(job,id,tier-1)||tier===ARMORY_TIER_LEVELS[0],`${id} gates on base level`);
+      }
+      // The same three pieces serve the whole role, which is what "armour can be
+      // reused with multiple classes" means in data.
+      worn.set(set.id,set.items.join(','));
+    }
+  }
+  // No two sets share a piece: completing one never half-completes another.
+  const pieces=ARMORY_SETS.flatMap(set=>set.items);
+  assert.equal(new Set(pieces).size,pieces.length,'each set piece belongs to one set');
+});
+
+test('a completed role set is markedly stronger than the same tier of plain field gear',()=>{
+  for(const tier of ARMORY_TIER_LEVELS){
+    for(const role of ['strike','guard','arcane']){
+      const set=ARMORY_SETS.find(entry=>entry.id===`armory_${tier}_${role}`);
+      // Higher DEF and HP, not a completion bonus, justify upgrading these pieces.
+      const slotPairs=set.items.map(id=>[id,GEAR_ITEMS[id].slot]);
+      let setDef=0, plainDef=0, setHp=0, plainHp=0;
+      for(const [id,slot] of slotPairs){
+        const plain=GEAR_ITEMS[`armory_field_${tier}_${slot}`];
+        assert.ok(plain,`${tier} has a plain ${slot} to compare against`);
+        setDef+=GEAR_ITEMS[id].def||0; plainDef+=plain.def||0;
+        setHp+=GEAR_ITEMS[id].hp||0; plainHp+=plain.hp||0;
+      }
+      assert.ok(setDef/plainDef>=1.25,`${set.id} armour beats plain gear (${setDef} vs ${plainDef})`);
+      assert.ok(setHp/plainHp>=1.25,`${set.id} HP beats plain gear`);
+      assert.deepEqual(gearSetsFor(set.items[0]),[]);
+    }
+  }
+});
+
+test('every armory weapon and set piece has its own genuine icon and no repeats',()=>{
+  const items=Object.entries(ARMORY);
+  const names=new Set(), icons=new Set();
+  for(const [id,item] of items){
+    assert.ok(!names.has(item.name),`${id} repeats the name ${item.name}`);
+    assert.ok(!icons.has(item.iconRoId),`${id} repeats icon ${item.iconRoId}`);
+    names.add(item.name); icons.add(item.iconRoId);
+    const icon=gearIconPath(item);
+    assert.match(icon,/^\/assets\/equipment-icons\/\d+\.png$/,id);
+    assert.ok(existsSync(new URL(`../public${icon}`,import.meta.url)),`${id} icon exists`);
+    assert.ok(item.refineable||item.slot.startsWith('accessory'),id);
+  }
+});
+
+test('the merchant sells a legal working weapon for every class at every shop tier',()=>{
+  const shopTiers=ARMORY_TIER_LEVELS.filter(tier=>tier<=MERCHANT_EQUIP_MAX);
+  assert.deepEqual(shopTiers,[10,30,50,80]);
+  for(const tier of shopTiers){
+    const stock=GEAR_SHOP.filter(id=>GEAR_ITEMS[id]?.equipLevel===tier&&GEAR_ITEMS[id]?.slot==='weapon');
+    assert.ok(stock.length>=20,`tier ${tier} has weapon stock (${stock.length})`);
+  }
+  // A weapon-using class can buy something it can actually equip at each step.
+  for(const job of Object.keys(JOBS)){
+    for(const tier of shopTiers){
+      const usable=GEAR_SHOP.filter(id=>{
+        const item=GEAR_ITEMS[id];
+        return item?.slot==='weapon'&&item.equipLevel===tier&&canEquipGear(job,id,tier);
+      });
+      const unarmed=job==='taekwon';
+      if(!unarmed) assert.ok(usable.length>0,`${job} has no weapon at tier ${tier}`);
     }
   }
 });
 
 const equip = (s,c,key) => {
-  assert.ok(addGearToBag(s,key));
+  assert.ok(addGearToBag(s,key),`bag accepts ${key}`);
   const uid=s.inventory.gearItems.find(item=>item.itemId===key).uid;
   assert.equal(command(s,{type:'gear-equip',item:key,uid,slot:GEAR_ITEMS[key].slot,ids:[c.id]}),null);
 };
 
-test('non-lead adventurer equips previously earned gear; full set survives reload and breaks when mixed',()=>{
+test('complete role gear raises base armor stats but stays bonus-free on reload',()=>{
   const s=createGame(37), [,c]=s.characters;
-  Object.assign(c,{job:'royalGuard',level:140});
-  s.inventory.zeny=200000;
-  const set=PROGRESSION_SETS.find(set=>set.id==='progression_140_guard');
+  Object.assign(c,{job:'royalGuard',level:TOP});
+  s.inventory.zeny=400000;
+  const set=ARMORY_SETS.find(entry=>entry.id===`armory_${TOP}_guard`);
   for (const item of set.items.slice(0,2)) equip(s,c,item);
   const plain=stats(c);
   assert.deepEqual(activeGearSets(c),[]);
-  equip(s,c,'progression_115_guard_footwear');
-  assert.deepEqual(activeGearSets(c),[]);
   equip(s,c,set.items[2]);
-  assert.deepEqual(activeGearSets(c).map(v=>v.id),[set.id]);
-  assert.ok(stats(c).hp>plain.hp*1.07);
-  assert.ok(stats(c).def>plain.def);
+  assert.deepEqual(activeGearSets(c),[]);
+  const full=stats(c);
+  assert.ok(full.hp>plain.hp,`${full.hp} vs ${plain.hp}`);
+  assert.ok(full.def>plain.def);
   const loaded=decodeSave(encodeSave(s)).state;
   const worn=loaded.characters.find(v=>v.id===c.id);
-  assert.deepEqual(activeGearSets(worn).map(v=>v.id),[set.id]);
+  assert.equal(worn.gear.armor.itemId,c.gear.armor.itemId);
+  assert.deepEqual(activeGearSets(worn),[]);
   assert.equal(command(loaded,{type:'gear-unequip',slot:'armor',ids:[worn.id]}),null);
   assert.deepEqual(activeGearSets(worn),[]);
-  assert.equal(loaded.inventory.zeny,200000);
 });
 
-test('Dawnkeeper buffs actual direct healing only for a complete set',()=>{
-  const healing = complete => {
-    const s=createGame(38), [c,ally]=s.characters;
-    Object.assign(c,{job:'archBishop',level:140,jobLevel:55,skills:{highness_heal:3},activeSkills:['highness_heal'],activeSkill:'highness_heal',attributes:{dex:35,int:35}});
-    Object.assign(ally,{job:'royalGuard',level:140});
-    s.inventory.zeny=200000;
-    const set=PROGRESSION_SETS.find(v=>v.id==='progression_140_support');
-    for (const key of set.items.slice(0,complete?3:2)) equip(s,c,key);
-    assert.equal(command(s,{type:'party',ids:[c.id,ally.id]}),null);
-    assert.equal(command(s,{type:'deploy',ids:[c.id],mapId:'meadow'}),null);
-    s.maps.meadow.monsters=[];
-    for(const v of [c,ally]) Object.assign(v,{hp:v===ally?200:stats(v).hp,sp:stats(v).sp,
-      order:'hold',home:{x:v.x,y:v.y},tactics:{...v.tactics,autoSkill:false,retreatAt:0,potionAt:0,spPotionAt:0},
-      autoBattle:{...v.autoBattle,enabled:false},autoBuffEnabled:false});
-    assert.equal(command(s,{type:'manual-skill',ids:[c.id],skillId:'highness_heal',allyId:ally.id,mapId:'meadow'}),null);
-    const idleMaps=new Set(Object.keys(s.maps).filter(id=>id!=='meadow'));
-    for(let n=0;c.cast&&n<100;n++) tick(s,STEP,{idleMaps});
-    assert.equal(Boolean(c.cast),false);
-    return {heal:Math.round(ally.hp-200),mult:stats(c).healingMultiplier, regen:stats(c).regen};
-  };
-  const base=healing(false), full=healing(true);
-  assert.equal(base.mult,1); assert.equal(full.mult,1.12);
-  assert.ok(full.heal>base.heal*1.1,`${full.heal} vs ${base.heal}`);
-  assert.ok(full.regen>base.regen);
-});
-
-test('Ironwind applies the larger ATK and crit bonuses only after all three matching pieces are equipped', () => {
-  for (const [level,atkPct,crit] of [[90,5,3],[115,9,6],[140,14,10]]) {
-    const game=createGame(level), [c]=game.characters;
-    Object.assign(c,{job:'knight',level});
-    game.inventory.zeny=200000;
-    const set=PROGRESSION_SETS.find(set=>set.id===`progression_${level}_strike`);
-    for (const key of set.items.slice(0,2)) equip(game,c,key);
-    assert.deepEqual(activeGearSets(c),[]);
-    const partial=stats(c);
-    assert.equal(partial.atk,Math.round(partial.statusAtk+partial.equipAtk));
-    equip(game,c,set.items[2]);
-    assert.deepEqual(activeGearSets(c).map(set=>set.bonus),[{atkPct,crit}]);
-    const full=stats(c);
-    assert.equal(full.atk,Math.round((full.statusAtk+full.equipAtk)*(1+atkPct/100)));
-    assert.ok(Math.abs(full.crit-partial.crit-crit/100)<1e-9);
+test('role pieces add base defense without passive attack, magic or crit',()=>{
+  for(const [role,job] of [['strike','knight'],['arcane','warlock'],['critical','assassinCross']]){
+    const s=createGame(41),[c]=s.characters;
+    Object.assign(c,{job,level:TOP});
+    const set=ARMORY_SETS.find(entry=>entry.id===`armory_${TOP}_${role}`);
+    equip(s,c,set.items[0]);const partial=stats(c);
+    equip(s,c,set.items[1]);equip(s,c,set.items[2]);const full=stats(c);
+    assert.ok(full.def>partial.def);
+    for(const key of ['atk','matk','crit'])assert.equal(full[key],partial[key],role+' '+key);
   }
 });
 
+test('role armor remains equippable with an upgraded weapon and does not activate a bonus',()=>{
+  const s=createGame(47),[c]=s.characters;
+  Object.assign(c,{job:'knight',level:TOP});
+  s.inventory.zeny=400000;
+  const set=ARMORY_SETS.find(entry=>entry.id===`armory_${TOP}_strike`);
+  for(const id of set.items) equip(s,c,id);
+  // A better weapon never breaks the body set.
+  const weapon=`armory_weapon_sword_${TOP}`;
+  assert.ok(addGearToBag(s,weapon));
+  assert.equal(command(s,{type:'gear-equip',ids:[c.id],slot:'weapon',item:weapon}),null);
+  assert.deepEqual(activeGearSets(c),[]);
+  assert.ok(!set.items.some(id=>GEAR_ITEMS[id].slot==='weapon'),'the set uses no weapon slot');
+});
 
-test('Fangstrike alone increases basic critical damage without granting crit chance', () => {
-  for (const [level, bonus] of [[90,12],[115,20],[140,30]]) {
-    const state=createGame(level), [c]=state.characters;
-    Object.assign(c,{job:'novice',level,attributes:{luk:99}});
-    state.inventory.zeny=200000;
-    const set=PROGRESSION_SETS.find(set=>set.id===`progression_${level}_critical`);
-    for (const key of set.items) equip(state,c,key);
-    const fullStats=stats(c);
-    assert.equal(fullStats.criticalHitMultiplier,1.5*(1+bonus/100));
-
-    const partial=structuredClone(state);
-    const bare=partial.characters[0];
-    assert.equal(command(partial,{type:'gear-unequip',slot:'footwear',ids:[bare.id]}),null);
-    assert.deepEqual(activeGearSets(bare),[]);
-    assert.equal(stats(bare).criticalHitMultiplier,1.5);
-    assert.equal(stats(bare).crit,fullStats.crit);
-    assert.equal(stats(bare).atk,fullStats.atk);
-
-    const swing=(fixture,seed)=>{
-      const sim=structuredClone(fixture), [hero]=sim.characters, [target]=sim.maps.meadow.monsters;
-      sim.seed=Math.imul(seed,2654435761) >>> 0;
-      Object.assign(hero,{mapId:'meadow',order:'focus',x:0,y:0,targetId:target.id,sp:0,
-        tactics:{...hero.tactics,autoSkill:false}});
-      Object.assign(target,{x:1.5,y:0,hp:100000,timer:5});
-      tick(sim,STEP,{idleMaps:new Set(Object.keys(sim.maps).filter(id=>id!=='meadow'))});
-      const hit=sim.effects.find(e=>e.kind==='critical'||e.kind==='hit');
-      if(hit) assert.equal(Number(hit.text),100000-target.hp);
-      return hit;
-    };
-    const seen=new Set();
-    for(let seed=1;seed<=40&&seen.size<2;seed++){
-      const upgraded=swing(state,seed), plain=swing(partial,seed);
-      assert.equal(upgraded?.kind,plain?.kind);
-      if(!plain)continue;
-      seen.add(plain.kind);
-      if(plain.kind==='critical') assert.ok(Number(upgraded.text)>Number(plain.text));
-      else assert.equal(upgraded.text,plain.text);
-    }
-    assert.deepEqual(seen,new Set(['critical','hit']));
+test('set pieces cost less than a whole tier of shop gear and are never Zeny stock',()=>{
+  for(const tier of [10,30,50,80,100,120,140,150]){
+    const set=ARMORY_SETS.find(entry=>entry.id===`armory_${tier}_strike`);
+    const cost=set.items.reduce((sum,id)=>sum+shopPrice(id),0);
+    const weapon=shopPrice(`armory_weapon_sword_${tier}`);
+    assert.ok(cost<=weapon*6,`${set.id} is farmable, not a second shop`);
   }
 });
 
-
-test('all fifteen matching-tier accessory pairs are loot-only, legal and recognized in either slot',()=>{
-  const expected=new Map([
-    ['quickstep', i=>({speed:[4,6,8][i]})],
-    ['keenstrike', i=>({crit:[4,6,8][i],skillCritPct:[4,6,8][i],critDamagePct:[8,12,18][i]})],
-    ['spellburst', i=>({magicDamagePct:[6,9,13][i]})],
-    ['ironward', i=>({hpPct:[3,5,7][i],defPct:[3,4,5][i]})],
-    ['mercywell', i=>({healPct:[4,6,8][i],spRegen:[2,3,4][i]})],
-  ]);
-  assert.equal(PROGRESSION_ACCESSORY_SETS.length,15);
-  for(const [i,level] of [90,115,140].entries())for(const [family,bonus] of expected){
-    const set=PROGRESSION_ACCESSORY_SETS.find(s=>s.id===`progression_${level}_${family}`);
-    assert.deepEqual(set.bonus,bonus(i));
-    const g=createGame(level),[c]=g.characters;
-    Object.assign(c,{job:'warlock',level});g.inventory.zeny=70000;
-    const [ring,pendant]=set.items;
-    assert.notEqual(gearIconPath(GEAR_ITEMS[ring]),gearIconPath(GEAR_ITEMS[pendant]),set.id);
-    for(const item of set.items){
-      assert.ok(!GEAR_SHOP.includes(item));
-      assert.match(gearIconPath(GEAR_ITEMS[item]),/^\/assets\/equipment-icons\/\d+\.png$/);
-      assert.ok(existsSync(new URL(`../public${gearIconPath(GEAR_ITEMS[item])}`,import.meta.url)));
-      assert.deepEqual(gearSetsFor(item),[set]);
-      assert.ok(gearFitsSlot(GEAR_ITEMS[item],'accessory1'));
-      assert.ok(gearFitsSlot(GEAR_ITEMS[item],'accessory2'));
-      c.level=level-1;
-      assert.notEqual(command(g,{type:'gear-buy',item,id:c.id}),null);
-      assert.equal(g.inventory.zeny,70000);
-      c.level=level;
-      assert.match(command(g,{type:'gear-buy',item,id:c.id}),/drops in combat/);
-      assert.ok(addGearToBag(g,item));
+test('accessory pairs are farm-only, and completing one never consumes a duplicate',()=>{
+  assert.equal(ARMORY_ACCESSORY_SETS.length,ARMORY_TIER_LEVELS.length);
+  for(const pair of ARMORY_ACCESSORY_SETS){
+    assert.equal(pair.items.length,2);
+    assert.equal(pair.accessoryPair,true);
+    for(const id of pair.items){
+      assert.ok(!GEAR_SHOP.includes(id),`${id} is not sold`);
+      assert.equal(GEAR_ITEMS[id].setPieceId,id);
     }
-    assert.equal(g.inventory.zeny,70000);
-    for(const [item,slot] of [[ring,'accessory2'],[pendant,'accessory1']]){
-      assert.equal(command(g,{type:'gear-equip',item,slot,ids:[c.id]}),null);
-      assert.deepEqual(activeGearSets(c),item===ring?[]:[set]);
-    }
-    const loaded=decodeSave(encodeSave(g)).state;
-    assert.deepEqual(activeGearSets(loaded.characters[0]),[set]);
   }
-});
-
-test('duplicate pieces and mixed accessory tiers do not consume or replace an active armor set',()=>{
-  const g=createGame(45),[c]=g.characters;Object.assign(c,{level:140});g.inventory.zeny=200000;
-  const armor=PROGRESSION_SETS.find(s=>s.id==='progression_140_critical');
-  for(const key of armor.items)equip(g,c,key);
-  const pair=PROGRESSION_ACCESSORY_SETS.find(s=>s.id==='progression_140_keenstrike');
-  const [ring,pendant]=pair.items, mixed='progression_115_keenstrike_pendant';
-  for(const item of [ring,ring,pendant,mixed])assert.ok(addGearToBag(g,item));
-  const wear=(item,slot)=>assert.equal(command(g,{type:'gear-equip',item,slot,ids:[c.id]}),null);
-  wear(ring,'accessory1');wear(ring,'accessory2');
-  assert.deepEqual(activeGearSets(c),[armor]);
-  wear(mixed,'accessory2');
-  assert.deepEqual(activeGearSets(c),[armor]);
-  wear(pendant,'accessory2');
-  assert.deepEqual(activeGearSets(c),[armor,pair]);
-  assert.equal(command(g,{type:'gear-unequip',ids:[c.id],slot:'accessory1'}),null);
-  assert.deepEqual(activeGearSets(c),[armor]);
+  const s=createGame(53),[c]=s.characters;
+  Object.assign(c,{job:'knight',level:TOP});
+  s.inventory.zeny=400000;
+  const pair=ARMORY_ACCESSORY_SETS.find(entry=>entry.id===`armory_${TOP}_trinkets`);
+  const [ring,pendant]=pair.items;
+  // A duplicate of the first piece is its own instance and may fill either slot.
+  for(let n=0;n<2;n++) assert.ok(addGearToBag(s,ring));
+  const instance=s.inventory.gearItems.filter(item=>item.itemId===ring)[0];
+  assert.equal(command(s,{type:'gear-equip',item:ring,uid:instance.uid,slot:'accessory1',ids:[c.id]}),null);
+  const other=addGearToBag(s,pendant);
+  assert.equal(command(s,{type:'gear-equip',item:pendant,uid:other.uid,slot:'accessory2',ids:[c.id]}),null);
+  assert.deepEqual(activeGearSets(c),[]);
+  assert.ok(s.inventory.gearItems.some(item=>item.itemId===ring));
 });

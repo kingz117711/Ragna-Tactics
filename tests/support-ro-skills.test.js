@@ -343,7 +343,7 @@ test('Devotion shares the marked MVP strike without redirecting the accompanying
 test('Gypsy Arrow Vulcan requires a worn whip and lands three hits on one target',()=>{
  const {c,mobs,s,cast,finish}=setup('gypsy',{gypsy_arrow_vulcan:8,slinging_arrow:1},{seed:0});
  assert.match(cast('gypsy_arrow_vulcan',{targetId:mobs[0].id}),/equip a whip/i);
- c.gear.weapon={uid:'gypsy-test-whip',itemId:'progression_whip_30',cards:[],refine:0,affixes:[]};
+ c.gear.weapon={uid:'gypsy-test-whip',itemId:'armory_weapon_whip_30',cards:[],refine:0,affixes:[]};
  Object.assign(mobs[0],{hp:50000,maxHp:50000});
  assert.equal(cast('gypsy_arrow_vulcan',{targetId:mobs[0].id}),null);finish();
  assert.equal(s.effects.filter(e=>e.kind==='skill-hit').length,3);
@@ -384,7 +384,7 @@ test('Clown Magic Strings reduces variable casts without changing cooldown or at
  const before=stats(ally);
  assert.ok(before.castTime>0);
  assert.match(cast('magic_strings'),/equip a musical instrument/i);
- c.gear.weapon={uid:'magic-strings-lute',itemId:'progression_lute_30',cards:[],refine:0,affixes:[]};
+ c.gear.weapon={uid:'magic-strings-lute',itemId:'armory_weapon_instrument_30',cards:[],refine:0,affixes:[]};
  assert.equal(cast('magic_strings'),null);finish();
  const after=stats(ally);
  assert.ok(after.castTime<before.castTime);
@@ -647,7 +647,7 @@ test('Full Strip exposure buffs physical dagger hits but not the Ghost echo',()=
 test('Wanderer songs improve their intended stat without changing physical attack or cooldown',()=>{
  const {c,ally,cast,finish}=setup('wanderer',{lover_symphony:10,moonlight_serenade:10},{party:true});
  assert.match(cast('lover_symphony'),/equip a whip/i);
- c.gear.weapon={uid:'duet-whip',itemId:'progression_whip_30',cards:[],affixes:[],refine:0};
+ c.gear.weapon={uid:'duet-whip',itemId:'armory_weapon_whip_30',cards:[],affixes:[],refine:0};
  const before=stats(ally);
  assert.equal(cast('lover_symphony'),null);finish();
  assert.equal(supportTimed(ally,'lover_symphony')?.bonus,.12);
@@ -664,7 +664,7 @@ test('Minstrel Windmill Rush boosts a teammate’s basic hit without raising dis
  function swing(song){
   const {s,c,ally,mobs,cast,finish,advance}=setup('minstrel',{windmill_rush:10},{party:true,seed:0});
   const before=stats(ally),m=mobs[0];
-  c.gear.weapon={uid:'windmill-lute',itemId:'progression_lute_30',cards:[],affixes:[],refine:0};
+  c.gear.weapon={uid:'windmill-lute',itemId:'armory_weapon_instrument_30',cards:[],affixes:[],refine:0};
   if(song){assert.equal(cast('windmill_rush'),null);finish();}
   assert.equal(stats(ally).atk,before.atk);assert.equal(stats(ally).interval,before.interval);
   s.maps.meadow.monsters=[m];m.hp=m.maxHp=50000;m.x=ally.x+.8;m.y=ally.y;
@@ -676,7 +676,7 @@ test('Minstrel Windmill Rush boosts a teammate’s basic hit without raising dis
 
 test('Lover Symphony is not auto-cast in ordinary fights but can be manually prepared',()=>{
  const {s,c,mobs,cast,finish,advance}=setup('wanderer',{lover_symphony:10},{seed:0});
- c.gear.weapon={uid:'ward-whip',itemId:'progression_whip_30',cards:[],affixes:[],refine:0};
+ c.gear.weapon={uid:'ward-whip',itemId:'armory_weapon_whip_30',cards:[],affixes:[],refine:0};
  c.autoBuffs=['lover_symphony'];c.autoBuffEnabled=true;c.tactics.autoSkill=true;
  s.maps.meadow.monsters=[mobs[0]];c.order='focus';c.targetId=mobs[0].id;
  const before=c.sp;
@@ -689,7 +689,7 @@ test('Lover Symphony is not auto-cast in ordinary fights but can be manually pre
 
 test('Song of Mana adds regeneration and Echo Song does not multiply an existing stronger Angelus',()=>{
  const {c,ally,cast,finish,advance}=setup('minstrel',{song_of_mana:10,echo_song:10},{party:true});
- c.gear.weapon={uid:'mana-lute',itemId:'progression_lute_30',cards:[],affixes:[],refine:0};
+ c.gear.weapon={uid:'mana-lute',itemId:'armory_weapon_instrument_30',cards:[],affixes:[],refine:0};
  setSupportTimed(ally,'angelus',{remaining:10,defense:.33});
  const before=stats(ally);ally.sp=before.sp*.5;
  assert.equal(cast('song_of_mana'),null);finish();
@@ -701,7 +701,7 @@ test('Song of Mana adds regeneration and Echo Song does not multiply an existing
 
 test('Deep Sleep Lullaby pauses an ordinary target until a real hit wakes it',()=>{
  const {s,c,mobs,cast,finish,advance}=setup('minstrel',{deep_sleep_lullaby:10,clown_arrow:5},{seed:0});
- c.gear.weapon={uid:'sleep-lute',itemId:'progression_lute_30',cards:[],affixes:[],refine:0};
+ c.gear.weapon={uid:'sleep-lute',itemId:'armory_weapon_instrument_30',cards:[],affixes:[],refine:0};
  const m=mobs[0];s.maps.meadow.monsters=[m];m.hp=m.maxHp=50000;
  const point={x:m.x,y:m.y};
  assert.equal(cast('deep_sleep_lullaby',{point}),null);finish();
@@ -712,7 +712,7 @@ test('Deep Sleep Lullaby pauses an ordinary target until a real hit wakes it',()
 });
 
 test('GX Weapon Blocking opens one counter against the actual melee attacker with either weapon family',()=>{
- for(const weapon of ['progression_dagger_55','progression_katar_55']){
+ for(const weapon of ['armory_weapon_dagger_50','armory_weapon_katar_50']){
   const {s,c,mobs,cast,finish,advance}=setup('guillotineCross',{gx_weapon_blocking:10,gx_counter_slash:9},{seed:0});
   c.level=60;
   c.gear.weapon={itemId:weapon,uid:'gx-test',affixes:[],cards:[],refine:0};
@@ -733,7 +733,7 @@ test('GX Weapon Blocking opens one counter against the actual melee attacker wit
 
 test('GX manual smoke spends one preparation charge and skips poisoned or elite enemies',()=>{
  const {s,c,mobs,cast,finish}=setup('guillotineCross',{gx_poisoning_weapon:10,gx_poison_smoke:10},{seed:0});
- c.gear.weapon={itemId:'progression_dagger_55',uid:'gx-smoke-dagger',cards:[],affixes:[],refine:0};
+ c.gear.weapon={itemId:'armory_weapon_dagger_50',uid:'gx-smoke-dagger',cards:[],affixes:[],refine:0};
  const [fresh,already,elite]=mobs,aim={point:{x:c.x+1,y:c.y}};
  for(const m of mobs)Object.assign(m,{x:c.x+1,y:c.y,hp:50000,maxHp:50000});
  already.statuses={poison:{remaining:2,potency:60,sourceId:c.id}};elite.isElite=true;
@@ -908,7 +908,7 @@ test('Rebellion Round Trip requires a Gatling Gun and only pushes ordinary enemi
  const {c,mobs,cast,finish}=setup('rebellion',{rl_round_trip:10},{seed:0});
  for(const [i,m] of mobs.entries())Object.assign(m,{hp:50000,maxHp:50000,x:c.x+1+i*.4,y:c.y,isElite:i===1});
  assert.match(cast('rl_round_trip'),/Gatling Gun/);
- c.gear.weapon={uid:'gatling-test',itemId:'progression_gatling_140',refine:0,affixes:[],cards:[]};
+ c.gear.weapon={uid:'gatling-test',itemId:'armory_weapon_gatling_150',refine:0,affixes:[],cards:[]};
  const before=mobs.map(m=>m.x);
  assert.equal(cast('rl_round_trip'),null);finish();
  assert.ok(mobs[0].x>before[0]+.8);
@@ -917,7 +917,7 @@ test('Rebellion Round Trip requires a Gatling Gun and only pushes ordinary enemi
 
 test('Rebellion Dragon Tail consumes only the caster’s live Crimson Marker target',async()=>{
  const {s,c,mobs,cast,finish}=setup('rebellion',{rl_dragon_tail:10,rl_crimson_marker:5},{seed:0});
- c.gear.weapon={uid:'grenade-test',itemId:'progression_grenade_140',refine:0,affixes:[],cards:[]};
+ c.gear.weapon={uid:'grenade-test',itemId:'armory_weapon_grenade_150',refine:0,affixes:[],cards:[]};
  for(const [i,m] of mobs.entries())Object.assign(m,{hp:100000,maxHp:100000,x:c.x+1+i*.4,y:c.y});
  const a={targetId:mobs[0].id},b={targetId:mobs[1].id};
  assert.match(cast('rl_dragon_tail',a),/Crimson Marker/);
@@ -1063,7 +1063,7 @@ test('Encore spends one charge on a successfully performed support song, not an 
 
 test('Venom Splasher consumes only the aimed monster’s poison after a landed splash',()=>{
  const {c,mobs,cast,finish,s}=setup('assassinCross',{ac_venom_splasher:8},{seed:0});
- c.gear.weapon={uid:'venom-dagger',itemId:'progression_dagger_140',refine:0,affixes:[],cards:[]};
+ c.gear.weapon={uid:'venom-dagger',itemId:'armory_weapon_dagger_150',refine:0,affixes:[],cards:[]};
  const [m,side]=mobs;
  for(const v of [m,side])v.hp=50000;
  assert.match(cast('ac_venom_splasher',{targetId:m.id}),/poisoned enemy/);
@@ -1150,7 +1150,7 @@ test('Gravity Field slows ordinary monsters but not elite targets',()=>{
 test('Venom Edge opens the Assassin Cross splash without an earlier active on the bar',()=>{
  const id='ac_venom_edge';
  const {c,mobs,cast,finish,advance,s}=setup('assassinCross',{[id]:7,ac_venom_splasher:8},{seed:0});
- c.gear.weapon={uid:'venom-dagger-stage',itemId:'progression_dagger_140',refine:0,affixes:[],cards:[]};
+ c.gear.weapon={uid:'venom-dagger-stage',itemId:'armory_weapon_dagger_150',refine:0,affixes:[],cards:[]};
  const [foe,side]=mobs;
  foe.hp=side.hp=50000;
  assert.equal(cast(id,{targetId:foe.id}),null);
@@ -1186,10 +1186,10 @@ test('Lord Knight Iron Guard protects a two-handed sword build only',()=>{
   c.skills=rank?{lk_iron_guard:rank}:{};
   return stats(c);
  };
- const plain=withWeapon('progression_greatsword_90',0),guarded=withWeapon('progression_greatsword_90',10);
+ const plain=withWeapon('armory_weapon_greatsword_100',0),guarded=withWeapon('armory_weapon_greatsword_100',10);
  assert.ok(guarded.def>plain.def);
  assert.equal(guarded.atk,plain.atk);
- assert.equal(withWeapon('progression_spear_90',10).def,withWeapon('progression_spear_90',0).def);
+ assert.equal(withWeapon('armory_weapon_spear_100',10).def,withWeapon('armory_weapon_spear_100',0).def);
 });
 
 test('Lord Knight Spiral Form needs a spear for its actual hit bonus',()=>{
@@ -1200,8 +1200,8 @@ test('Lord Knight Spiral Form needs a spear for its actual hit bonus',()=>{
   assert.equal(cast('spiral_pierce',{targetId:mobs[0].id}),null);
   finish();return 50000-mobs[0].hp;
  };
- assert.ok(run('progression_spear_90',10)>run('progression_spear_90',0));
- assert.equal(run('progression_greatsword_90',10),run('progression_greatsword_90',0));
+ assert.ok(run('armory_weapon_spear_100',10)>run('armory_weapon_spear_100',0));
+ assert.equal(run('armory_weapon_greatsword_100',10),run('armory_weapon_greatsword_100',0));
 });
 
 test('Sage Ley Focus increases the control spell without changing the basic attack stat',()=>{
@@ -1220,7 +1220,7 @@ test('Sage Ley Focus increases the control spell without changing the basic atta
 test('Sniper trap calibration strengthens a damage trap, not Focused Arrow Strike',()=>{
  const hit=(id,rank)=>{
   const {c,mobs,cast,finish}=setup('sniper',{[id]:5,...(rank?{sniper_trap_calibration:rank}:{})},{seed:0});
-  c.gear.weapon={uid:'sniper-kit',itemId:'progression_bow_90',refine:0,affixes:[],cards:[]};
+  c.gear.weapon={uid:'sniper-kit',itemId:'armory_weapon_bow_100',refine:0,affixes:[],cards:[]};
   mobs[0].hp=50000;
   const target=manualSkillAim(c,id)==='ground'?{point:{x:mobs[0].x,y:mobs[0].y}}:{targetId:mobs[0].id};
   assert.equal(cast(id,target),null);
@@ -1307,10 +1307,10 @@ test('Rebellion Field Guard requires a firearm and does not increase ATK',()=>{
   c.skills=rank?{rl_field_guard:rank}:{};
   return stats(c);
  };
- const plain=read('progression_rifle_90',0),trained=read('progression_rifle_90',10);
+ const plain=read('armory_weapon_rifle_100',0),trained=read('armory_weapon_rifle_100',10);
  assert.ok(trained.def>plain.def);
  assert.equal(trained.atk,plain.atk);
- assert.equal(read('progression_dagger_90',10).def,read('progression_dagger_90',0).def);
+ assert.equal(read('armory_weapon_dagger_100',10).def,read('armory_weapon_dagger_100',0).def);
 });
 
 test('Both advanced ninja lines can aim Shadow Snare and only ordinary mobs are slowed',()=>{

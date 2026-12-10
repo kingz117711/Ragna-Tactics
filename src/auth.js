@@ -1,3 +1,4 @@
+import {ARMORY_READER_PARAM} from './armory-save-admission.js';
 // Accounts for Ragna Tactics.
 //
 // The game is fully cloud: every player registers a real account against
@@ -197,7 +198,8 @@ async function apiJson(apiBase, path, { method = 'GET', token = null, body = nul
   const base = String(apiBase || '/api').replace(/\/+$/, '');
   let response;
   try {
-    response = await doFetch(`${base}${path}`, {
+    const reader=token?(`${path.includes('?')?'&':'?'}${ARMORY_READER_PARAM}=1`):'';
+    response = await doFetch(`${base}${path}${reader}`, {
       method,
       headers: {
         'Content-Type': 'application/json',
@@ -322,6 +324,21 @@ export function cloudSoloMvpAction(apiBase, token, kind, action, body, fetchImpl
   return apiJson(apiBase, '/solo-mvp/v1/'+kind+'/'+action, {method:'POST',token,body,fetchImpl});
 }
 
+// Keep no persisted session credential. A loaded or acknowledged compatible
+// checkpoint advertises whether field/merchant acquisition may continue.
+const armoryCheckpoints=new Map();
+const armoryCheckpointKey=(apiBase,token,slot)=>JSON.stringify([apiBase,token,slot]);
+export function hasCloudArmoryCheckpoint(apiBase,token,slot,checkpoint){
+  return Number.isSafeInteger(checkpoint)&&checkpoint>0&&
+    armoryCheckpoints.get(armoryCheckpointKey(apiBase,token,slot))===checkpoint;
+}
+function rememberArmoryCheckpoint(apiBase,token,slot,result){
+  const key=armoryCheckpointKey(apiBase,token,slot);
+  if(result?.armoryCheckpoint===true&&Number.isSafeInteger(result.checkpoint)&&result.checkpoint>0)
+    armoryCheckpoints.set(key,result.checkpoint);
+  else armoryCheckpoints.delete(key);
+  return result;
+}
 export function cloudGetSave(apiBase, token, slot, fetchImpl, {checkpoint=false,cardSaveProtocol,potionCarryProtocol,skillRankSaveProtocol,travelPackProtocol,gearEnchantProtocol,fieldCardSaveProtocol}={}) {
   const query=new URLSearchParams();
   if(checkpoint)query.set('checkpoint','1');
@@ -334,14 +351,15 @@ export function cloudGetSave(apiBase, token, slot, fetchImpl, {checkpoint=false,
   if(enchant)query.set('gearEnchantProtocol','1');
   const field=enchant&&fieldCardSaveProtocol===1;
   if(field)query.set('fieldCardSaveProtocol','1');
-  return apiJson(apiBase, cloudSavePath(slot,cardSaveProtocol,rank,enchant,field)+(query.size?'?'+query:''), { token, fetchImpl });
+  return apiJson(apiBase, cloudSavePath(slot,cardSaveProtocol,rank,enchant,field)+(query.size?'?'+query:''), { token, fetchImpl })
+    .then(result=>checkpoint?rememberArmoryCheckpoint(apiBase,token,slot,result):result);
 }
 
 export async function cloudPutSave(apiBase, token, slot, envelope, fetchImpl, {codec,expectedCheckpoint,cardSaveProtocol,potionCarryProtocol,skillRankSaveProtocol,travelPackProtocol,gearEnchantProtocol,fieldCardSaveProtocol,fieldClaimNonce,fieldClaimIssuedAt} = {}) {
   const rank=skillRankWire(cardSaveProtocol,potionCarryProtocol,skillRankSaveProtocol);
   const enchant=enchantWire(rank,travelPackProtocol,gearEnchantProtocol);
   const field=enchant&&fieldCardSaveProtocol===1;
-  const put=body=>apiJson(apiBase,cloudSavePath(slot,cardSaveProtocol,rank,enchant,field),{method:'PUT',token,body:{...body,...(expectedCheckpoint===undefined?{}:{expectedCheckpoint}),...([1,2].includes(cardSaveProtocol)?{cardSaveProtocol}:{}),...(cardSaveProtocol===2&&potionCarryProtocol===1?{potionCarryProtocol}:{}),...(rank?{skillRankSaveProtocol}:{}),...(travelPackProtocol===1?{travelPackProtocol}:{}),...(enchant?{gearEnchantProtocol}: {}),...(field?{fieldCardSaveProtocol,...(fieldClaimNonce?{fieldClaimNonce,fieldClaimIssuedAt}:{})}: {})},fetchImpl});
+  const put=body=>apiJson(apiBase,cloudSavePath(slot,cardSaveProtocol,rank,enchant,field),{method:'PUT',token,body:{...body,...(expectedCheckpoint===undefined?{}:{expectedCheckpoint}),...([1,2].includes(cardSaveProtocol)?{cardSaveProtocol}:{}),...(cardSaveProtocol===2&&potionCarryProtocol===1?{potionCarryProtocol}:{}),...(rank?{skillRankSaveProtocol}:{}),...(travelPackProtocol===1?{travelPackProtocol}:{}),...(enchant?{gearEnchantProtocol}: {}),...(field?{fieldCardSaveProtocol,...(fieldClaimNonce?{fieldClaimNonce,fieldClaimIssuedAt}:{})}: {})},fetchImpl}).then(result=>rememberArmoryCheckpoint(apiBase,token,slot,result));
   if(codec===GZIP_SAVE_CODEC){
     const encoded=await encodeCloudEnvelope(envelope);
     if(encoded){

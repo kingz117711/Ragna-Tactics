@@ -18,10 +18,10 @@ test('both GX sprites draw the paired attack in all directions without replacing
       metadata.poses=metadata.poses.map(p=>p.map(i=>metadata.layers[i]));
       const atlas=new Image();atlas.src=prefix+entry.image;await atlas.decode();
       const body={metadata,atlas};s.assets.set(key,body);
-      const cx={job:'guillotineCross',sex,gear:{weapon:{itemId:'progression_dagger_140'}}};
+      const cx={job:'guillotineCross',sex,gear:{weapon:{itemId:'armory_weapon_dagger_150'}}};
       const single=s.weaponChoice(cx,4059);
       const katar=s.weaponChoice({...cx,gear:{}},4059); // GX training art
-      cx.gear.offhand={itemId:'progression_dagger_115'};
+      cx.gear.offhand={itemId:'armory_weapon_dagger_120'};
       const pair=s.weaponChoice(cx,4059);
       const art=await s.weapon(4059,sex,pair);
       const probe=document.createElement('canvas');probe.width=150;probe.height=160;

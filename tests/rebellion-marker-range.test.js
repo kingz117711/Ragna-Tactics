@@ -7,7 +7,7 @@ function init(dist,auto){
  const s=createGame(71),c=s.characters[0],mapId='meadow';
  Object.assign(c,{job:'rebellion',level:145,jobLevel:70,buildId:null,
   skills:{[marker]:5,[finisher]:5,gun_tracking:2},activeSkills:[finisher,marker],activeSkill:finisher,autoBuffEnabled:false});
- c.gear.weapon={itemId:'progression_grenade_140',uid:'test-grenade',cards:[],refine:0,affixes:[]};
+ c.gear.weapon={itemId:'armory_weapon_grenade_150',uid:'test-grenade',cards:[],refine:0,affixes:[]};
  const issue=(type,extra={})=>command(s,{type,ids:[c.id],mapId,...extra});
  assert.equal(issue('deploy'),null);const st=stats(c);c.hp=st.hp;c.sp=st.sp;
  c.tactics={...c.tactics,autoSkill:auto};c.autoBattle={...c.autoBattle,enabled:true,wholeMap:true,target:'all',standing:true};

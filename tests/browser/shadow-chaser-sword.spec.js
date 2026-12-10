@@ -25,7 +25,7 @@ test('male Shadow Chaser draws a native sword overlay for all 72 swings and pres
       ctx.restore();if(!drawn)throw Error('could not render hero');
       return ctx.getImageData(0,0,170,156).data;
     }
-    const gear={sword:'progression_sword_140',dagger:'progression_dagger_140',bow:'progression_bow_140'};
+    const gear={sword:'armory_weapon_sword_150',dagger:'armory_weapon_dagger_150',bow:'armory_weapon_bow_150'};
     const checks={sword:0,unaffected:0};
     for(const sex of ['m','f']){
       const bodyKey='base-4065-'+sex, rec=index.classWardrobe[bodyKey];

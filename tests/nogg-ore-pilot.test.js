@@ -11,7 +11,7 @@ function provision(mapId) {
   Object.assign(c,{level:125,job:'ranger',jobLevel:40,attributes:{dex:110,agi:85,vit:50,int:37},
     skills:{double_strafe:10,arrow_storm:5,warg_strike:5},
     activeSkills:['double_strafe','arrow_storm','warg_strike'],activeSkill:'double_strafe'});
-  const slots={weapon:'progression_bow_115',armor:'progression_115_critical_armor',garment:'muffler',footwear:'boots',accessory1:'clip'};
+  const slots={weapon:'armory_weapon_bow_120',armor:'armory_set_120_critical_armor',garment:'muffler',footwear:'boots',accessory1:'clip'};
   c.gear=Object.fromEntries(Object.entries(slots).map(([slot,itemId])=>[slot,
     {uid:c.id+'-'+slot,itemId,refine:GEAR_ITEMS[itemId].refineable?7:0,cards:[],affixes:[]}]));
   c.hp=stats(c).hp; c.sp=stats(c).sp; c.potions=45;c.supplies={blue_potion:45};

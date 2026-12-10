@@ -6,17 +6,25 @@ import {footwearWalkingBonus,rollFootwearWalking} from '../src/footwear-walking.
 import {decodeSave,encodeSave} from '../src/persistence.js';
 import {needsExpandedSkillReader,validExpandedSkillShape} from '../src/skill-rank-save-protocol.js';
 
-const fastest='progression_140_ranged_footwear';
+const fastest='armory_set_150_ranged_footwear';
+const boots=tier=>`armory_set_${tier}_ranged_footwear`;
 const make=(itemId,value=null)=>({uid:'g10001',itemId,refine:0,affixes:value==null?[]:[{id:'fleet_footwear',value}]});
 test('footwear rolls stay inside their tier and the combined walk bonus caps at 50%',()=>{
- for(const [tier,min,max] of [[90,2,6],[115,3,9],[140,5,14]]){
-  const item=GEAR_ITEMS['progression_'+tier+'_ranged_footwear'];
+ for(const [tier,min,max] of [[80,2,6],[100,3,9],[150,5,14]]){
+  const item=GEAR_ITEMS[boots(tier)];
   assert.equal(rollFootwearWalking(item,0).value,min);
   assert.equal(rollFootwearWalking(item,.999).value,max);
  }
+ // Armour or accessories never take a walking roll at all.
+ assert.equal(footwearWalkingBonus(GEAR_ITEMS['armory_set_150_ranged_armor'],14),0);
+ assert.equal(rollFootwearWalking(GEAR_ITEMS['armory_set_150_ranged_armor'],0),null);
+ // The cap holds for every rung: top boots plus a max roll is 50%, not more.
+ for(const tier of [10,30,50,80,100,120,140,150]){
+  assert.ok(footwearWalkingBonus(GEAR_ITEMS[boots(tier)],14)<=50);
+  assert.equal(footwearWalkingBonus(GEAR_ITEMS[boots(tier)],14),
+    Math.min(50,GEAR_ITEMS[boots(tier)].walkSpeedPct+14));
+ }
  assert.equal(footwearWalkingBonus(GEAR_ITEMS[fastest],14),50);
- assert.equal(footwearWalkingBonus(GEAR_ITEMS.progression_140_ranged_armor,14),0);
- assert.equal(rollFootwearWalking(GEAR_ITEMS.progression_140_ranged_armor,0),null);
 });
 
 test('walking speed is separate from ASPD, gated by base level, and applies to real path travel',()=>{
@@ -33,15 +41,15 @@ test('walking speed is separate from ASPD, gated by base level, and applies to r
   return {stats:pre,steps};
  };
  const base=run(),fast=run(make(fastest,14));
- assert.equal(fast.stats.footwearWalkPct,50);
- assert.ok(Math.abs(fast.stats.speed/base.stats.speed-1.5)<1e-7);
- // Farstrider boots also give ordinary gear stats; compare the same boots with
- // and without the roll to isolate the rolling effect from equipment DEX.
+ assert.equal(fast.stats.footwearWalkPct,36);
+ assert.ok(Math.abs(fast.stats.speed/base.stats.speed-1.36)<1e-7);
+ // Saved random movement rolls stay readable but no longer stack with fixed footwear speed.
  const innate=run(make(fastest));
  assert.equal(fast.stats.aspd,innate.stats.aspd);
  assert.equal(fast.stats.interval,innate.stats.interval);
- assert.ok(fast.steps<innate.steps&&innate.steps<base.steps);
- const c=createGame(65).characters[0];c.level=139;c.gear.footwear=make(fastest,14);
+ assert.ok(fast.steps===innate.steps&&innate.steps<base.steps);
+ // Walk speed is a base-level gate, not an equip-level gate.
+ const c=createGame(65).characters[0];c.level=149;c.gear.footwear=make(fastest,14);
  assert.equal(stats(c).footwearWalkPct,0);
 });
 
@@ -52,7 +60,7 @@ test('only a valid compatible footwear roll triggers the protected save shape',(
  assert.equal(validExpandedSkillShape(s),true);
  const loaded=decodeSave(encodeSave(s)).state;
  assert.ok(loaded.inventory.gearItems.some(g=>g.affixes.some(a=>a.id==='fleet_footwear'&&a.value===11)));
- const bad=structuredClone(loaded);bad.inventory.gearItems.find(g=>g.itemId===fastest).itemId='progression_90_ranged_footwear';
+ const bad=structuredClone(loaded);bad.inventory.gearItems.find(g=>g.itemId===fastest).itemId='armory_set_100_ranged_footwear';
  assert.equal(validExpandedSkillShape(bad),false);
  assert.throws(()=>decodeSave(encodeSave(bad)));
 });

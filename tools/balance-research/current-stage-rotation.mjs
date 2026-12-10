@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createGame,command,canEquipGear,stats,tick,autoAllocationPlan} from '../../src/sim.js';
 import {JOBS,MAPS,STEP,SKILLS,classBuilds,promotionRequirement,skillPointsFor,skillCatalog} from '../../src/data.js';
 import {autoSkillPlan} from '../../src/skill-training.js';
-import {progressionWeaponFamilyFor} from '../../src/progression-weapons.js';
+import {ARMORY_TIER_LEVELS,armoryFamilyFor} from '../../src/armory.js';
 const jobs=(process.env.JOBS??'gypsy,clown,assassinCross').split(',');
 const hpStart=Number(process.env.START_HP??1);
 const allyHpStart=Number(process.env.ALLY_HP??1);
@@ -30,12 +30,15 @@ for(const job of jobs)for(const build of classBuilds(job).filter(x=>!process.env
   if(classBuilds(stage).some(b=>b.id===build.id))assert.equal(command(s,{type:'build',ids,buildId:build.id}),null);
   train(s,c,build.id);
  }
- const family=progressionWeaponFamilyFor(build);
- const weapon='progression_'+family+'_90';
+ // c.level is still the Lv. 99 promoted-so-far value here, so the fixture uses
+ // the rung that level can actually wear; the rotation itself is the subject.
+ const family=armoryFamilyFor(build);
+ const tier=ARMORY_TIER_LEVELS.filter(t=>t<=c.level).at(-1)??ARMORY_TIER_LEVELS[0];
+ const weapon='armory_weapon_'+family+'_'+tier;
  assert.ok(canEquipGear(job,weapon,c.level),job+' '+build.id+' '+weapon);
  c.gear={weapon:{itemId:weapon,refine:0,cards:[],affixes:[],uid:'fixture_weapon'}};
  if(/shield/i.test(build.gear??'')&&!/optional/i.test(build.gear??'')){
-  const itemId='progression_90_shield';
+  const itemId='armory_field_'+tier+'_shield';
   assert.ok(canEquipGear(job,itemId,c.level),job+' '+build.id+' '+itemId);
   c.gear.shield={itemId,refine:0,cards:[],affixes:[],uid:'fixture_shield'};
  }

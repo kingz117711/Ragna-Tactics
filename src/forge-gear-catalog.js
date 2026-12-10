@@ -1,5 +1,7 @@
 // These additions need the cumulative v7 save reader, even without a paid roll.
-const newPair = /^progression_(90|115|140)_(ironward|mercywell)_(ring|pendant)$/;
+// The armory Forge trinkets plus the first pass's saved pairs. Both need the
+// cumulative v7 reader, so both stay behind the same gate.
+const newPair = /^(armory_trinket_(100|120|140)_forge\d|progression_(90|115|140)_(ironward|mercywell)_(ring|pendant))$/;
 export const FORGE_SOCKET_ITEM='jormungand_2020';
 export const needsForgeGearId=id=>typeof id==='string'&&newPair.test(id);
 const needsGearInstance=entry=>needsForgeGearId(typeof entry==='string'?entry:entry?.itemId)||

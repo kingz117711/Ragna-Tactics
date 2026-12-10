@@ -77,8 +77,8 @@ for (const id of EXPANSION_MAP_IDS) {
         // This is a save/settlement parity check, not a test of whether a
         // gearless Knight survives a late-game map. Use level-appropriate kit.
         hero.attributes={str:70,vit:70,dex:45,agi:25};
-        hero.gear=Object.fromEntries(Object.entries({weapon:'progression_sword_115',shield:'progression_115_shield',
-          armor:'progression_115_guard_armor',garment:'progression_115_guard_garment',footwear:'progression_115_guard_footwear'})
+        hero.gear=Object.fromEntries(Object.entries({weapon:'armory_weapon_sword_120',shield:'armory_field_120_shield',
+          armor:'armory_set_120_guard_armor',garment:'armory_set_120_guard_garment',footwear:'armory_set_120_guard_footwear'})
           .map(([slot,itemId],n)=>[slot,{itemId,uid:'thor-knight-'+n,refine:5}]));
         hero.potions=20;
       }

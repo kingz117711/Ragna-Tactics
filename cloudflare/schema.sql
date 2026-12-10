@@ -29,3 +29,12 @@ CREATE TABLE IF NOT EXISTS saves (
   updated_at INTEGER NOT NULL,
   PRIMARY KEY (user_id, slot)
 );
+
+-- Also available as the standalone additive armory-checkpoint.sql migration.
+CREATE TABLE IF NOT EXISTS armory_checkpoint_permits (
+  user_id INTEGER NOT NULL,
+  slot INTEGER NOT NULL CHECK (slot BETWEEN 1 AND 3),
+  checkpoint INTEGER NOT NULL,
+  PRIMARY KEY (user_id, slot),
+  FOREIGN KEY (user_id, slot) REFERENCES saves(user_id, slot) ON DELETE CASCADE
+);

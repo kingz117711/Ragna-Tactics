@@ -43,10 +43,10 @@ const earlyRoles=[
  ['mage','mage-bolts','rod',{fire_bolt:5,cold_bolt:5}],
 ];
 const midRoles=[
- ['knight','knight-spear','progression_spear_55',{pierce:10,brandish_spear:5}],
+ ['knight','knight-spear','armory_weapon_spear_50',{pierce:10,brandish_spear:5}],
  ['priest','priest-support','rod',{heal:10,sanctuary:5}],
- ['assassin','assassin-katar','progression_katar_55',{sonic_blow:10,grimtooth:5}],
- ['hunter','sniper-auto','progression_bow_55',{double_strafe:10,arrow_shower:10}],
+ ['assassin','assassin-katar','armory_weapon_katar_50',{sonic_blow:10,grimtooth:5}],
+ ['hunter','sniper-auto','armory_weapon_bow_50',{double_strafe:10,arrow_shower:10}],
  ['wizard','wizard-storm','rod',{storm_gust:5,lord_of_vermilion:5}],
 ];
 const instance=(id,refine=0,affixes=[])=>({uid:id,itemId:id,refine,affixes});
@@ -67,11 +67,11 @@ function run([level,tier,mapId,roll],seed,count,fleet,healing=true,gxMode=null,o
     skills={cross_impact:5,gc_dark_claw:5,sonic_blow:10};
   }
   const activeSkills=Object.keys(skills).filter(k=>healing||!['heal','sanctuary','highness_heal','coluceo_heal'].includes(k));
-  const w=instance(starter&&level===50&&weapon.startsWith('progression_')?earlyRoles[i][2]:starter?weapon:'progression_'+weapon+'_'+tier,starter?0:5),boots=instance(starter?'sandal':'progression_'+tier+'_ranged_footwear',0,fleet?[{id:'fleet_footwear',value:roll}]:[]);
+  const w=instance(starter&&level===50&&weapon.startsWith('armory_weapon_')?earlyRoles[i][2]:starter?weapon:'armory_weapon_'+weapon+'_'+tier,starter?0:5),boots=instance(starter?'sandal':'armory_set_'+tier+'_ranged_footwear',0,fleet?[{id:'fleet_footwear',value:roll}]:[]);
   w.uid+=':'+c.id;boots.uid+=':'+c.id;
   const gxLead=gxMode!==null&&i===0;
   if(gxLead)Object.assign(w,{refine:gxMode==='katar'?14:13,cards:['mobster','sedora']});
-  const offhand=gxLead&&gxMode==='daggers'?instance('progression_dagger_140',9):null;
+  const offhand=gxLead&&gxMode==='daggers'?instance('armory_weapon_dagger_150',9):null;
   if(offhand)offhand.uid+=':off';
   Object.assign(c,{job,buildId,level,jobLevel:JOBS[job].jobLevelCap,skills,activeSkills,activeSkill:activeSkills[0]??null,
     gear:{weapon:w,footwear:boots,...(offhand?{offhand}:{})},autoBuffs:[],autoBuffEnabled:false,attributes:{}});

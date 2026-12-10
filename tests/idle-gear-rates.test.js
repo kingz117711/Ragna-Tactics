@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {addGearToBag,advance,command,createGame,settleOffline,stats} from '../src/sim.js';
 import {IDLE_ORDINARY_GEAR_CHANCE,ordinaryGearChance} from '../src/idle-gear-rates.js';
-import {PROGRESSION_DROP_CHANCE,progressionLootPool} from '../src/progression-loot.js';
+import {ARMORY_DROP_CHANCE,armoryPoolForChallenge} from '../src/armory.js';
 import {MAPS,MONSTERS} from '../src/data.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 
@@ -10,8 +10,8 @@ test('ordinary rates are independently capped and curated progression rates are 
   assert.deepEqual(IDLE_ORDINARY_GEAR_CHANCE,{regional:.01,starterRelic:.004,species:.012});
   assert.equal(ordinaryGearChance('species',.08),.012);
   assert.equal(ordinaryGearChance('species',.003),.003);
-  assert.deepEqual(PROGRESSION_DROP_CHANCE,{normal:.001,elite:.05,miniboss:.07,boss:.12});
-  const curated=new Set([85,110,135].flatMap(progressionLootPool));
+  assert.deepEqual(ARMORY_DROP_CHANCE,{normal:.012,elite:.16,miniboss:.22,boss:.32});
+  const curated=new Set([95,115,135].flatMap(armoryPoolForChallenge));
   assert.ok(curated.size>100);
   for(const {loot=[]} of Object.values(MAPS))assert.ok(loot.every(id=>!curated.has(id)));
   for(const {gearDrop} of Object.values(MONSTERS))assert.ok(!gearDrop||gearDrop.pool.every(id=>!curated.has(id)));

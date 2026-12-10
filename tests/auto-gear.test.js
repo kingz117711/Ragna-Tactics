@@ -31,7 +31,7 @@ test('distinct UID picks for same-accessory slots, no other-character items and 
  const {s,c}=setup();
  const teammate=item('g2','knife',{refine:20});s.characters[1].gear.weapon=teammate;
  const restricted=item('g3','knife',{refine:18,saleLocked:true});
- add(s,item('g4','knife',{refine:4}),restricted,item('g5','clip'),item('g6','clip'),teammate);
+ add(s,item('g4','knife',{refine:4}),restricted,item('g5','clip',{cards:['pupa']}),item('g6','clip',{cards:['pupa']}),teammate);
  const plan=autoGearPlan(s,c);
  assert.equal(choice(plan,'weapon').after.uid,'g4');
  assert.notEqual(choice(plan,'accessory1').after.uid,choice(plan,'accessory2').after.uid);
@@ -41,7 +41,7 @@ test('distinct UID picks for same-accessory slots, no other-character items and 
 });
 test('GX dagger plan fills two legal hands, keeps a worn shield, and Katar never gains offhand',()=>{
  const {s,c}=setup('guillotineCross','gc-wound',150);
- add(s,item('g100','knife'),item('g101','knife',{refine:9}),item('g102','guard'),item('g103','progression_katar_140'));
+ add(s,item('g100','knife'),item('g101','knife',{refine:9}),item('g102','guard'),item('g103','armory_weapon_katar_150'));
  const preview=autoGearPlan(s,c);
  assert.equal(choice(preview,'weapon').after.uid,'g101');
  assert.equal(choice(preview,'offhand').after.uid,'g100');
@@ -57,25 +57,27 @@ test('GX dagger plan fills two legal hands, keeps a worn shield, and Katar never
 });
 test('unarmed preset remains without a weapon; two-handed build cannot fill a shield',()=>{
  const {s,c}=setup('taekwon','tk-kicks',140);
- add(s,item('g1','knife'),item('g2','silk_robe'),item('g3','progression_greatsword_140'),item('g4','guard'));
+ add(s,item('g1','knife'),item('g2','silk_robe'),item('g3','armory_weapon_greatsword_140'),item('g4','guard'));
  const unarmed=autoGearPlan(s,c);
  assert.equal(choice(unarmed,'weapon'),undefined);
  assert.ok(unarmed.locked.some(x=>x.reason==='Unarmed build'));
  Object.assign(c,{job:'runeKnight',buildId:'rk-blade'});
  const blade=autoGearPlan(s,c);
- assert.equal(choice(blade,'weapon').after.itemId,'progression_greatsword_140');
+ assert.equal(choice(blade,'weapon').after.itemId,'armory_weapon_greatsword_140');
  assert.equal(choice(blade,'shield'),undefined);
 });
-test('a completed set is never broken by higher item level',()=>{
+test('ordinary armor upgrades need no matching pieces, while active boss sets stay intact',()=>{
  const {s,c}=setup('swordsman','swordsman-vanguard',150);
  for(const [n,slot] of ['armor','garment','footwear'].entries()) {
-   c.gear[slot]=item('g'+(10+n),'progression_90_strike_'+slot);
-   add(s,item('g'+(50+n),'progression_140_strike_'+slot));
+   c.gear[slot]=item('g'+(10+n),'armory_set_140_strike_'+slot);
+   add(s,item('g'+(50+n),'armory_set_150_strike_'+slot));
  }
+ assert.deepEqual(activeGearSets(c),[]);
+ assert.ok(autoGearPlan(s,c).changes.length>0);
+ c.gear={armor:item('bossArmor','meteo_plate_armor_2364'),shield:item('bossShield','valkyrja_s_shield_2115')};
+ assert.ok(activeGearSets(c).some(x=>x.boss==='orcLord'));
  const plan=autoGearPlan(s,c);
- assert.ok(activeGearSets(c).some(x=>x.id==='progression_90_strike'));
- assert.equal(plan.changes.length,0);
- assert.equal(plan.locked.filter(row=>row.reason==='Keeps active set').length,3);
+ assert.equal(choice(plan,'armor'),undefined);assert.equal(choice(plan,'shield'),undefined);
 });
 test('stale changes, forged keys and downed requests are rejected; deployed living adventurers can gear up',()=>{
  const {s,c}=setup();
@@ -109,7 +111,7 @@ test('3,000-item save stays reversible and a second confirmation cannot repeat t
 
 test('the same priest chooses different weapons for support, exorcist, and melee builds',()=>{
  const {s,c}=setup('priest','priest-support',150);
- add(s,item('g1','rod',{refine:5}),item('g2','progression_staff_140'),item('g3','progression_hybridmace_140'));
+ add(s,item('g1','rod',{refine:5}),item('g2','armory_weapon_staff_150'),item('g3','armory_weapon_hybridmace_150'));
  const support=autoGearPlan(s,c);
  assert.equal(support.role,'Support');
  assert.equal(choice(support,'weapon').after.uid,'g1');
@@ -131,10 +133,10 @@ test('Paladin Holy Vanguard recommends a MATK sword over the inherited spear pre
 
 test('auto gear resolves the current job’s weapon preference, including one-handed spears',()=>{
  for(const [job,build,id,wrong] of [
-  ['royalGuard','rg-lancer','progression_spear_140','progression_sword_140'],
-  ['knight','knight-dragon','progression_greatsword_140','progression_spear_140'],
-  ['bard','bard-arrows','progression_lute_140','progression_bow_140'],
-  ['rogue','rogue-copy','progression_dagger_140','progression_bow_140'],
+  ['royalGuard','rg-lancer','armory_weapon_spear_150','armory_weapon_sword_150'],
+  ['knight','knight-dragon','armory_weapon_greatsword_150','armory_weapon_spear_150'],
+  ['bard','bard-arrows','armory_weapon_instrument_150','armory_weapon_bow_150'],
+  ['rogue','rogue-copy','armory_weapon_dagger_150','armory_weapon_bow_150'],
  ]){
   const {s,c}=setup(job,build,150);
   add(s,item('preferred',id),item('wrong',wrong,{refine:20}));

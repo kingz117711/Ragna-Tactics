@@ -2,11 +2,10 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {startSoloFight,soloOrder,stepSoloFight,normalizeSoloFight} from '../cloudflare/solo-mvp/fight.js';
 import {soloRoster} from '../cloudflare/solo-mvp/roster.js';
-import {thanatosSoulSealStatus,applySoloMvpOutcome,command,addGearToBag,canEquipGear} from '../src/sim.js';
+import {thanatosSoulSealStatus,applySoloMvpOutcome,command,addGearToBag} from '../src/sim.js';
 import {encodeSave,decodeSave} from '../src/persistence.js';
 import {soloTestPartySave} from './fixtures/mvp-native-replay.mjs';
 import {endgameDriver} from './fixtures/mvp-endgame-driver.mjs';
-import {progressionLootPool} from '../src/progression-loot.js';
 
 test('all six release fight implementations accept native controls and clear',()=>{
  for(const kind of ['drake','ifrit','gloomUnderNight','baphomet','eremesMvp','thanatos']){
@@ -76,26 +75,23 @@ test('native settlement retains an authored add payout and a teammate’s pendin
 });
 
 
-test('authoritative solo settlement never creates Fleet without admission and retains existing Fleet',()=>{
- const boots='progression_140_ranged_footwear';
- for(const alreadyProtected of [false,true]){
-  const s=soloTestPartySave('thanatos'),mapId='thanatos-tower';
-  const field=s.maps[mapId],boss=field.monsters.find(m=>m.kind==='thanatos');
-  for(const id of progressionLootPool(140)){
-   if(id===boots||!s.characters.some(c=>canEquipGear(c.job,id)))continue;
-   addGearToBag(s,id,alreadyProtected&&id==='progression_140_guard_footwear'?[{id:'fleet_footwear',value:7}]:[]);
+test('expedition pays native gear once and uses Armory only as an admitted fallback',()=>{
+ for(const [kind,mapId,native] of [['thanatos','thanatos-tower','dragon_breath_2527'],['baphomet','arena',null]]){
+  for(const armoryGear of [undefined,false,true]){
+   const s=soloTestPartySave(kind);
+   const priorBoots=addGearToBag(s,'armory_set_140_guard_footwear',[{id:'fleet_footwear',value:7}]);
+   const count=s.inventory.gearItems.length;
+   assert.equal(applySoloMvpOutcome(s,{mapId,bossKind:kind,field:false,expectedDefeats:0,respawnSeconds:1800,
+    hit:{kind,killer:'c1',contributors:{c1:150}},party:structuredClone(s.characters),armoryGear}),true);
+   const drops=s.inventory.gearItems.slice(count),readback=decodeSave(encodeSave(s)).state;
+   if(native)assert.deepEqual(drops.map(g=>g.itemId),[native]);
+   else if(armoryGear){
+    assert.equal(drops.length,1);
+    assert.match(drops[0].itemId,/^armory_/);
+    assert.deepEqual(drops[0].affixes,[]);
+    assert.equal(s.inventory.equipment.sanctuary,1,'fixed first-clear milestone is paid separately');
+   }else assert.deepEqual(drops,[]);
+   assert.deepEqual(readback.inventory.gearItems.find(g=>g.uid===priorBoots.uid).affixes,[{id:'fleet_footwear',value:7}]);
   }
-  for(const c of s.characters){
-   if(c.gear?.footwear?.itemId===boots)delete c.gear.footwear;
-  }
-  const data={mapId,bossKind:boss.kind,field:false,expectedDefeats:0,respawnSeconds:1800,
-   hit:{kind:boss.kind,killer:'c1',contributors:{c1:150}},party:structuredClone(s.characters)};
-  assert.equal(applySoloMvpOutcome(s,data),true);
-  const fresh=s.inventory.gearItems.find(g=>g.itemId===boots);
-  assert.ok(fresh,'forced last unowned progression drop');
-  assert.deepEqual(fresh.affixes,[]);
-  const readback=decodeSave(encodeSave(s)).state;
-  const fleet=readback.inventory.gearItems.filter(g=>g.affixes.some(a=>a.id==='fleet_footwear'));
-  assert.equal(fleet.length,alreadyProtected?1:0);
  }
 });

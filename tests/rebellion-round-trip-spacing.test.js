@@ -5,7 +5,7 @@ import {SKILLS,STEP} from '../src/data.js';
 function run({job='rebellion',distance=2,enabled=true,block=false}={}){
  const s=createGame(41),[c]=s.characters,id='rl_round_trip';
  Object.assign(c,{job,level:145,jobLevel:70,buildId:null,skills:{[id]:5,gun_chain_action:2},activeSkills:[id],activeSkill:id,autoBuffEnabled:false});
- c.gear.weapon={itemId:'progression_gatling_140',uid:'test-gatling',cards:[],refine:0,affixes:[]};
+ c.gear.weapon={itemId:'armory_weapon_gatling_150',uid:'test-gatling',cards:[],refine:0,affixes:[]};
  const issue=a=>command(s,{ids:['c1'],...a});
  a.equal(issue({type:'deploy',mapId:'meadow'}),null);
  Object.assign(c,{x:-82,y:-36,home:{x:-82,y:-36},hp:stats(c).hp,sp:stats(c).sp,order:'hold',attackTimer:60,

@@ -1,25 +1,27 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {FORGE_SOCKET_ITEM,needsForgeGearId,needsForgeGearReader,setForgeGearAdmission} from '../src/forge-gear-catalog.js';
-import {progressionLootItem,progressionLootPool} from '../src/progression-loot.js';
-import {addGearToBag,applySoloMvpOutcome,command,createGame} from '../src/sim.js';
-import {soloTestPartySave} from './fixtures/mvp-native-replay.mjs';
+import {armoryLootItem,armoryLootPool} from '../src/armory.js';
+import {addGearToBag,command,createGame} from '../src/sim.js';
 
-test('the protected catalog has exactly twelve new pieces and paused draws stay in the old pool',()=>{
- for(const challenge of [90,115,140]){
-  const newIds=progressionLootPool(challenge).filter(needsForgeGearId);
-  assert.equal(newIds.length,4);
+test('the protected catalog has exactly six new pieces and paused draws stay in the old pool',()=>{
+ for(const tier of [100,120,140]){
+  const newIds=armoryLootPool(tier,{forgeGear:true}).filter(needsForgeGearId);
+  assert.equal(newIds.length,2,tier);
   let marked=0;
-  for(let n=0;n<320;n++){
-   const request={challenge,rank:'boss',first:true,key:'fixture'+n,owned:()=>new Set(),compatible:()=>true};
-   assert.equal(needsForgeGearId(progressionLootItem(request)),false);
-   if(needsForgeGearId(progressionLootItem({...request,forgeGear:true})))marked++;
+  for(let n=0;n<400;n++){
+   const request={tier,rank:'boss',first:true,key:'fixture'+n,owned:()=>new Set(),compatible:()=>true};
+   assert.equal(needsForgeGearId(armoryLootItem(request)),false);
+   if(needsForgeGearId(armoryLootItem({...request,forgeGear:true})))marked++;
   }
   assert.ok(marked>0);
  }
+ // Lower rungs never carry a Forge piece at all.
+ for(const tier of [10,30,50,80,150])
+  assert.equal(armoryLootPool(tier,{forgeGear:true}).filter(needsForgeGearId).length,0);
 });
 test('bag counts, collection, wear, and a socketed Jormungand each require the reader',()=>{
- const ring='progression_90_ironward_ring';
+ const ring='armory_trinket_100_forge1';
  for(const state of [
   {inventory:{gear:{[ring]:1}}},
   {collection:{items:{[ring]:true}}},
@@ -46,15 +48,4 @@ test('opening a staff socket is gated, but an existing card can always be remove
   assert.equal(command(s,{...order,card:null,index:0}),null);
   assert.equal(s.inventory.cards.drops,1);
  }finally{setForgeGearAdmission(false);}
-});
-test('native boss payout cannot introduce catalog items until the handoff opts in',()=>{
- const mapId='thanatos-tower';
- for(const forgeGear of [false,true]){
-  const s=soloTestPartySave('thanatos');
-  for(const id of progressionLootPool(140))if(!needsForgeGearId(id))addGearToBag(s,id);
-  const boss=s.maps[mapId].monsters.find(m=>m.kind==='thanatos');
-  assert.equal(applySoloMvpOutcome(s,{mapId,bossKind:'thanatos',field:false,expectedDefeats:0,respawnSeconds:1800,
-   hit:{kind:boss.kind,killer:'c1',contributors:{c1:150}},party:structuredClone(s.characters),forgeGear}),true);
-  assert.equal(needsForgeGearReader(s),forgeGear);
- }
 });

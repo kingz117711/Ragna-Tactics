@@ -5,7 +5,7 @@ import {GEAR_ITEMS,MAPS,STEP,refineCost,refineSuccessPercent} from '../src/data.
 import {rankAfterRefineFailure} from '../src/refine-economy-proposal.js';
 import assert from 'node:assert/strict';
 
-const katar='progression_katar_140',dagger='progression_dagger_140';
+const katar='armory_weapon_katar_150',dagger='armory_weapon_dagger_150';
 const makeItem=(itemId,refine,uid,cards=[])=>({itemId,refine,uid,cards,affixes:[]});
 const compareCards=process.env.RT_GX_COMPARE_CARDS==='1';
 const cardPlans=[

@@ -25,7 +25,7 @@ function run(kind,seed,mode,cardMode){
  lead.buildId=profile.buildId;
  lead.attributes={};
  lead.attributes=autoAllocationPlan(lead);
- const item=(slot,refine,cards=[])=>({itemId:'progression_'+mode+'_140',uid:'gx-lab-'+slot,refine,cards,affixes:[]});
+ const item=(slot,refine,cards=[])=>({itemId:'armory_weapon_'+mode+'_150',uid:'gx-lab-'+slot,refine,cards,affixes:[]});
  lead.gear.weapon=item('weapon',profile.main,loadouts[cardMode]);
  delete lead.gear.offhand;
  if(profile.off)lead.gear.offhand=item('offhand',profile.off);

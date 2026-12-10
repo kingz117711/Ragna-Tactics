@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGame,command,stats,tick} from '../src/sim.js';
 import {MAPS,STEP,MONSTERS} from '../src/data.js';
-import {PROGRESSION_ACCESSORY_SETS} from '../src/progression-sets.js';
+import {ARMORY_ACCESSORY_SETS} from '../src/armory.js';
 
 const mapId='forest-ridge';
 const idleMaps=new Set(Object.keys(MAPS).filter(id=>id!==mapId));
@@ -13,11 +13,11 @@ function attack({boss=false,def=0,speed=1,crit=false,skill=false,seed=1,card=fal
  Object.assign(c,{job:'guillotineCross',level:150,jobLevel:70,status:'camp',attributes:{str:105,int:45,dex:37},
   buildId:'gc-sustain',skills:skill?{[skillId]:5}:{},activeSkills:skill?[skillId]:[],
   activeSkill:skill?skillId:null,manualHotbar:Array(8).fill(null),
-  gear:{weapon:gear('progression_dagger_140',crit&&!skill?[{id:'focused',value:100}]:[],card?['abysmalKnight']:[])}});
- if(offhand) {c.gear.offhand={...gear('progression_dagger_140'),uid:'second'};}
+  gear:{weapon:gear('armory_weapon_dagger_150',crit&&!skill?[{id:'focused',value:100}]:[],card?['abysmalKnight']:[])}});
+ if(offhand) {c.gear.offhand={...gear('armory_weapon_dagger_150'),uid:'second'};}
  if(skill && crit){
-  c.gear.accessory1=gear('progression_140_keenstrike_ring');
-  c.gear.accessory2=gear('progression_140_keenstrike_pendant');
+  c.gear.accessory1=gear('armory_trinket_150_trinket1');
+  c.gear.accessory2=gear('armory_trinket_150_trinket2');
   assert.ok(stats(c).skillCritChance>=.08);
  }
  c.hp=stats(c).hp;c.sp=stats(c).sp;
@@ -72,7 +72,7 @@ test('noncritical damage still checks armor and does not crit simply because the
 test('an accessory-enabled skill crit ignores a failed accuracy roll and DEF on either target type',()=>{
  const base={skill:true,seed:3348627454,def:7000,speed:100};
  assert.equal(attack(base).miss,true);
- const bonus=PROGRESSION_ACCESSORY_SETS.find(p=>p.id==='progression_140_keenstrike').bonus;
+ const bonus=ARMORY_ACCESSORY_SETS.find(p=>p.id==='armory_150_trinkets').bonus;
  const old=bonus.skillCritPct; bonus.skillCritPct=100;
  try {
    const field=attack({...base,crit:true});

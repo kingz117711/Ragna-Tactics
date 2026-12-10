@@ -1,7 +1,7 @@
 import {fieldLoadoutError} from './field-loadout.js';
-import {CARDS, GEAR_AFFIXES, GEAR_ITEMS, OFFHAND_DAGGER_SLOT,
+import {CARDS, GEAR_ITEMS, OFFHAND_DAGGER_SLOT,
   characterGearSlots, gearFitsSlot, gearItemFor, gearSetPieceId, isDaggerGear, selectedBuild} from './data.js';
-import {PROGRESSION_WEAPONS, progressionWeaponFamilyFor, progressionWeaponPreference} from './progression-weapons.js';
+import {ARMORY, ARMORY_TIER_LEVELS, armoryFamilyFor, armoryWeaponPreference} from './armory.js';
 import {equippedGearIds, gearSaleLocked} from './trade-in.js';
 
 const SLOT_ORDER=['weapon',OFFHAND_DAGGER_SLOT,'shield','armor','head','garment','footwear','accessory1','accessory2'];
@@ -39,10 +39,6 @@ function score(st,role) {
 
 function rawRank(i,item,role,refineBonuses,slot) {
   const refine=refineBonuses(i, {offhand:slot===OFFHAND_DAGGER_SLOT}), value={atk:(item.atk||0)+refine.atk,matk:(item.matk||0)+refine.matk,def:(item.def||0)+refine.def};
-  for(const affix of i.affixes||[]) {
-    const stat=GEAR_AFFIXES[affix.id]?.stat;
-    if(stat)value[stat]=(value[stat]||0)+affix.value;
-  }
   for(const id of i.cards||[]) for(const stat of ['atk','matk','def','hp','sp','crit','speed']) {
     value[stat]=(value[stat]||0)+(CARDS[id]?.[stat]||0);
   }
@@ -72,8 +68,9 @@ function affinity(item,preferred,novice) {
 export function previewAutoGear(state,c,{canEquipGear,stats,refineBonuses,activeGearSets,activeCardCombos}) {
   const blocked=fieldLoadoutError(c); if(blocked)return {error:blocked};
   const build=selectedBuild(c.job,c.buildId);
-  const novice=c.job==='novice', family=progressionWeaponFamilyFor(novice?{id:'novice'}:build);
-  const role=roleFor(build,family), preferred=progressionWeaponPreference(build)??PROGRESSION_WEAPONS['progression_'+family+'_140']?.kind;
+  const novice=c.job==='novice', family=armoryFamilyFor(novice?{id:'novice'}:build);
+  const topTier=ARMORY_TIER_LEVELS[ARMORY_TIER_LEVELS.length-1];
+  const role=roleFor(build,family), preferred=armoryWeaponPreference(build)??ARMORY['armory_weapon_'+family+'_'+topTier]?.kind;
   const unarmed=family==='unarmed'||c.job==='taekwon', dual=build?.dualDaggers===true||FEEDS_OFFHAND.has(build?.id)||Boolean(c.gear?.[OFFHAND_DAGGER_SLOT]);
   const gear={...c.gear}, locked=[], changes=[], used=equippedGearIds(state), counts=new Map();
   const slots=characterGearSlots(c.job), order=SLOT_ORDER.filter(slot=>Object.hasOwn(slots,slot));

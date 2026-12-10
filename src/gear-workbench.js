@@ -1,8 +1,8 @@
-import { CARDS, GEAR_AFFIXES, GEAR_ITEMS, GEAR_SLOTS, OFFHAND_DAGGER_SLOT, characterGearSlots, gearFitsSlot, isDaggerGear, selectedBuild } from './data.js';
+import { CARDS, GEAR_ITEMS, GEAR_SLOTS, OFFHAND_DAGGER_SLOT, characterGearSlots, gearFitsSlot, isDaggerGear, selectedBuild } from './data.js';
 import { canEquipGear, refineBonuses } from './sim.js';
 import { appliedEnchantStats } from './gear-enchant-save.js';
 import { ENCHANT_STATS, specialEnchantLabel } from './gear-enchant-rules.js';
-import { PROGRESSION_WEAPONS, progressionWeaponFamilyFor, progressionWeaponPreference } from './progression-weapons.js';
+import { ARMORY, ARMORY_TIER_LEVELS, armoryFamilyFor, armoryWeaponPreference } from './armory.js';
 
 export const GEAR_GROUPS_PER_PAGE = 10;
 export const GEAR_ROLLS_PER_PAGE = 16;
@@ -28,9 +28,10 @@ let revision = 0;
 
 function buildPreferences(character) {
   const build=selectedBuild(character.job,character.buildId);
-  const proto=progressionWeaponFamilyFor(build);
-  const kinds=new Set((Array.isArray(proto)?proto:[proto]).map(f=>PROGRESSION_WEAPONS['progression_'+f+'_140']?.kind).filter(Boolean));
-  if(progressionWeaponPreference(build))kinds.add(progressionWeaponPreference(build));
+  const proto=armoryFamilyFor(build);
+  const topTier=ARMORY_TIER_LEVELS[ARMORY_TIER_LEVELS.length-1];
+  const kinds=new Set((Array.isArray(proto)?proto:[proto]).map(f=>ARMORY['armory_weapon_'+f+'_'+topTier]?.kind).filter(Boolean));
+  if(armoryWeaponPreference(build))kinds.add(armoryWeaponPreference(build));
   const mixed=/hybrid|spell-fist|mixed|duple|copy/.test([build?.rotation,build?.id].join(' '));
   const magic=!mixed&&(/^(mage|wizard|highWizard|warlock|sage|professor|sorcerer|soul_linker|soulReaper)$/i.test(character.job)||/elemental|magic|caster|spell/.test(build?.rotation||''));
   const style=build?.style;
@@ -69,10 +70,6 @@ function rankItem(record,weights) {
   const {instance,item,target,enchant}=record;
   const values={...refineBonuses(instance, {offhand:target===OFFHAND_DAGGER_SLOT})};
   for(const key of Object.keys(weights))values[key]=numeric(values[key])+numeric(item[key])+numeric(enchant?.stats[key]);
-  for(const affix of instance.affixes||[]) {
-    const key=GEAR_AFFIXES[affix.id]?.stat;
-    if(key)values[key]=numeric(values[key])+numeric(affix.value);
-  }
   for(const id of instance.cards||[]) {
     const card=CARDS[id];
     for(const key of Object.keys(weights))values[key]=numeric(values[key])+numeric(card?.[key]);
@@ -120,8 +117,7 @@ export function collectGearWorkbench(character, inventory, {slot,scope='slot',..
    const enchant=gearWorkbenchEnchant(item,instance);
    const row={instance,item,target,reason,fit,kind:kindOf(item),enchant};
    row.score=rankItem(row,weights);
-   const chips=(instance.affixes||[]).map(a=>{const key=GEAR_AFFIXES[a.id]?.stat||a.id;return nameOfStat(key)+' +'+a.value+(key==='walkSpeedPct'?'%':'');});
-   row.chips=enchant?.lines??chips;
+   row.chips=enchant?.lines??(item.walkSpeedPct?['Walk speed +'+item.walkSpeedPct+'%']:[]);
    row.search=[item.name,row.kind,target,GEAR_SLOTS[target],'+'+(instance.refine||0),...row.chips,...(instance.cards||[]).map(id=>CARDS[id]?.name)].join(' ').toLowerCase();
    rows.push(row);
   }

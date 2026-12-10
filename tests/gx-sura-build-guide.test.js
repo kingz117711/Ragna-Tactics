@@ -2,7 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {buildCards,buildsFor} from '../src/skills-ui.js';
 import {learnedBuildPreset,playerBuildGuide} from '../src/build-guides.js';
-import {createGame,command,stats} from '../src/sim.js';
+import {activeGearSets,createGame,command,stats} from '../src/sim.js';
 import {JOBS,SKILLS,promotionRequirement,skillPointsFor} from '../src/data.js';
 import {autoSkillPlan} from '../src/skill-training.js';
 
@@ -31,7 +31,8 @@ test('GX shows real off-hand constraints without turning a dagger into a katar s
   assert.match(g.gear,/off-hand dagger \(no shield\)/);
   assert.match(g.approach,/half its weapon ATK/);
   assert.match(g.approach,/does not add a second hit/);
-  assert.match(g.gearProgression,/Exalted Trail Dagger or Exalted Twin Katar/);
+  // The guide now names the real top-rung items instead of invented surnames.
+ assert.match(g.gearProgression,/Gula Teeth or Avaritia Metal/);
   assert.deepEqual(preset.active.slice(0,2),['gc_dark_claw','cross_impact']);
   assert.ok(preset.buffs.includes('edp'));
   assert.ok(!preset.active.includes('gx_poison_smoke'));
@@ -81,25 +82,27 @@ test('the player-facing build cards expand the correct live guides',async()=>{
   }
 });
 
-test('GX gear guide describes the actual Katar Handling and matching Keenstrike pair',()=>{
+test('GX gear guide describes the actual Katar Handling and no ordinary trinket bonus',()=>{
  const s=createGame(169), c=s.characters[0];
  const b=build('guillotineCross','gc-sustain'),g=playerBuildGuide('guillotineCross',b);
  Object.assign(c,{job:'guillotineCross',level:150,attributes:{},gear:{
-   armor:{itemId:'progression_140_strike_armor'},
-   garment:{itemId:'progression_140_strike_garment'},
-   footwear:{itemId:'progression_140_strike_footwear'},
-   weapon:{itemId:'progression_katar_140',refine:10},
+   armor:{itemId:'armory_set_150_strike_armor'},
+   garment:{itemId:'armory_set_150_strike_garment'},
+   footwear:{itemId:'armory_set_150_strike_footwear'},
+   weapon:{itemId:'armory_weapon_katar_150',refine:10},
  }});
  const base=stats(c);
  assert.equal(base.skillCritChance,0);
- c.gear.accessory1={itemId:'progression_140_keenstrike_ring'};
- c.gear.accessory2={itemId:'progression_115_keenstrike_pendant'};
+ c.gear.accessory1={itemId:'armory_trinket_150_trinket1'};
+ c.gear.accessory2={itemId:'armory_trinket_120_trinket2'};
+ // Mixing tiers never completes the pair, so nothing changes yet.
  assert.equal(stats(c).skillCritChance,0);
- c.gear.accessory2={itemId:'progression_140_keenstrike_pendant'};
+ assert.equal(stats(c).crit,base.crit);
+ c.gear.accessory2={itemId:'armory_trinket_150_trinket2'};
  const complete=stats(c);
- assert.equal(complete.skillCritChance,.08);
- assert.ok(Math.abs(complete.crit-base.crit-.08)<1e-9);
- assert.match(g.gearProgression,/same-tier Keenstrike pair/);
- assert.match(g.gearProgression,/add 8 basic CRIT and 8% skill crit/);
+ assert.deepEqual(activeGearSets(c),[]);
+ assert.equal(complete.crit,base.crit);
+ assert.equal(complete.skillCritChance,base.skillCritChance);
+ assert.match(g.gearProgression,/Only boss sets grant a set bonus/);
  assert.match(g.gearProgression,/8% physical ATK through \+10, rising to 32% at \+20/);
 });

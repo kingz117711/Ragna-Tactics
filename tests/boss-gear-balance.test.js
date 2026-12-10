@@ -4,9 +4,9 @@ import {GEAR_ITEMS,GEAR_SHOP} from '../src/data.js';
 import {stats,activeGearSets,canEquipGear,createGame} from '../src/sim.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 
-function loadout(job,attrs,ids){
+function loadout(job,attrs,ids,level=90){
  const s=createGame(131),[c]=s.characters;
- Object.assign(c,{job,level:90,jobLevel:40,attributes:attrs,skills:{}});
+ Object.assign(c,{job,level,jobLevel:40,attributes:attrs,skills:{}});
  for(const id of ids){
   assert.ok(canEquipGear(job,id,c.level));
   const item=GEAR_ITEMS[id];
@@ -18,13 +18,17 @@ const power=c=>stats(c).combatMatk*stats(c).magicDamageMultiplier;
 
 test('Spellscale is a relevant, socket-capable two-piece caster option without a blanket boss boost',()=>{
  const attrs={int:80,dex:75,vit:35};
- const core=['progression_90_arcane_armor','progression_90_arcane_footwear'];
- const boss=loadout('warlock',attrs,['jormungand_2020','dragon_breath_2527',...core]);
- const vanguard=loadout('warlock',attrs,['progression_staff_90','progression_90_arcane_garment',...core]);
- const oldStaff=loadout('warlock',attrs,['staff_of_destruction_2000','progression_90_arcane_garment',...core]);
+ // A boss two-piece (Spellscale) is measured against the armory staff of the
+ // same tier and against the older staff it replaced.
+ const core=['armory_set_80_arcane_armor','armory_set_80_arcane_footwear'];
+ const boss=loadout('warlock',attrs,['jormungand_2020','dragon_breath_2527',...core],90);
+ const field80=loadout('warlock',attrs,['armory_weapon_staff_80','armory_set_80_arcane_garment',...core],90);
+ const field120=loadout('warlock',attrs,['armory_weapon_staff_120','armory_set_80_arcane_garment',...core],120);
  const [c]=boss.characters;
- assert.ok(power(c)>power(oldStaff.characters[0]));
- assert.ok(power(c)<power(vanguard.characters[0])*1.09);
+ // The boss two-piece is worth more than the plain field loadout of its own
+ // tier, and still trails the later tier so later farming stays worthwhile.
+ assert.ok(power(c)>power(field80.characters[0]));
+ assert.ok(power(c)<power(field120.characters[0]));
  assert.equal(GEAR_ITEMS.jormungand_2020.slots,1);
  assert.equal(GEAR_SHOP.includes('jormungand_2020'),false);
  assert.ok(activeGearSets(c).some(x=>x.name==='Spellscale'));
@@ -34,5 +38,5 @@ test('Spellscale is a relevant, socket-capable two-piece caster option without a
  assert.deepEqual(decodeSave(encodeSave(boss,4000),4000).state.characters[0].gear.weapon.cards,['drops']);
  c.gear.weapon.cards=[];
  delete c.gear.garment;
- assert.ok(power(c)<power(oldStaff.characters[0]));
+ assert.ok(power(c)<power(reloaded),'removing the garment removes the boss set boost');
 });

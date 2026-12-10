@@ -22,7 +22,7 @@ test('off-hand dependencies are explained and incompatible slot candidates are e
  const ready=collect(gx,inventory,{slot:'offhand'});
  assert.equal(ready.selection.target,'offhand');
 });
-test('a 2,653 item bag is grouped, paged, searchable by roll, and unchanged',()=>{
+test('a 2,653 item bag is grouped, paged, not searchable by inactive rolls, and unchanged',()=>{
  const bag=Array.from({length:2653},(_,i)=>roll('g'+i,'knife',i%11,i===0?[{id:'mighty',value:8}]:[]));
  const json=JSON.stringify(bag);
  const first=collect(hero,bag);
@@ -32,8 +32,7 @@ test('a 2,653 item bag is grouped, paged, searchable by roll, and unchanged',()=
  assert.ok(first.groups.length<=GEAR_GROUPS_PER_PAGE);
  assert.notEqual(first.rolls.at(-1).instance.uid,collect(hero,bag,{rollPage:1}).rolls[0].instance.uid);
  const search=collect(hero,bag,{query:'knife atk'});
- assert.equal(search.count,1);
- assert.equal(search.selection.instance.uid,'g0');
+ assert.equal(search.count,0);
  assert.equal(JSON.stringify(bag),json);
 });
 test('a same-length gear mutation refreshes rank on command invalidation',()=>{
@@ -81,7 +80,7 @@ test('an invalid enchant or legacy roll is not presented as an applied new encha
  a.enchant=stored(enchant(8,{id:'iron_force',rank:4}));
  b.enchant=stored(enchant(999,{id:'iron_force',rank:4}));
  const model=collect(hero,[a,b],{open:'knife@weapon'});
- assert.deepEqual(model.rolls[0].chips,['ATK +4']);
+ assert.deepEqual(model.rolls[0].chips,[]);
  assert.deepEqual(model.rolls[1].chips,[]);
  assert.equal(collect(hero,[a,b],{query:'Iron Force'}).count,0);
 });
