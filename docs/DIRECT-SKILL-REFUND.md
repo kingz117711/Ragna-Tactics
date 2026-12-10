@@ -1,0 +1,5 @@
+# Direct skill refund release
+1. Deploy an Account Worker built from this exact tree before publishing Pages. No D1 migration or variable change is required; keep the deployed Armory, field-card and other established variables and bindings intact.
+2. With a disposable signed-in character, verify the profile advertises `skillRefundReader: 1` on the normal compatible save route. Old pages do not show or execute this new reset. Keep this compatible reader deployed once any refunded save exists.
+3. Merge and verify the Pages release, then use Skills → Reset skills → Reset skills on the disposable Job Lv. 20 Sniper. No numeric-entry sheet. Verify 120 points, Archer open, Hunter and Sniper locked. Verify normal training, Save & Leave, a fresh login, and the older reader's 428 response. Never use a real player's character to test this.
+4. The existing refund preserves Novice ranks on promoted characters, while Novices can refund their own skills. The accessible earlier job budgets come from the character's completed job stages, not historical allocation. No changes to equipment, stats, XP, or combat.

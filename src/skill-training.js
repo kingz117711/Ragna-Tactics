@@ -1,7 +1,8 @@
+import {skillRefundProgress} from './skill-refund.js';
 import {requiresExpandedSkillRank} from './skill-rank-save-protocol.js';
 import {presetTrainingPolicy} from './build-training-policy.js';
 import {JOBS,SKILLS,canLearnSkill,skillCatalog,skillUnlockLevel,learnedRank,skillPointsFor,
-  missingPrereqs,selectedBuild,inheritedSkillPointCredit,promotionRequirement} from './data.js';
+  missingPrereqs,prereqMet,selectedBuild,inheritedSkillPointCredit,promotionRequirement} from './data.js';
 
 // Headless balance fixtures evaluate the full catalog; player-facing runtimes
 // install a session gate before accepting commands or running catch-up.
@@ -28,11 +29,38 @@ export function firstJobTrainingGate(c,id){
   const learned=firstJobTraining(c);
   return learned<FIRST_JOB_TRAINING?{job:root,learned,need:FIRST_JOB_TRAINING,label:JOBS[root].name}:null;
 }
+function refundsNextStageError(c,id,rank,refund){
+  const stage=refund?.stage;
+  if(!stage||stage.remaining!==1||stage.job===c.job)return null;
+  const next=refund.stages[refund.stages.indexOf(stage)+1];
+  if(!next||next.job===c.job&&c.jobLevel<JOBS[c.job].jobLevelCap)return null;
+  const reachable={...c.skills,[id]:rank+1};
+  const defs=skillCatalog(c.job).filter(([key])=>refund.ownerOf(key)===next.job);
+  let changed;
+  do{
+    changed=false;
+    for(const [key,def] of defs){
+      if(c.job!=='champion'&&['champion_steel_body','champion_asura_mastery'].includes(key))continue;
+      const max=def.unlock.filter((level,i)=>level<=next.budget&&mayTrainSkillRank(key,i+1)).length;
+      if((reachable[key]??0)<max&&prereqMet(reachable,def)){reachable[key]=max;changed=true;}
+    }
+  }while(changed);
+  if(defs.reduce((sum,[key])=>sum+(reachable[key]??0),0)>=next.budget)return null;
+  const hints=[...new Set(defs.filter(([,def])=>!prereqMet(reachable,def))
+    .flatMap(([,def])=>[...def.prereq,...(def.prereqAny??[])])
+    .filter(([key,n])=>refund.ownerOf(key)===stage.job&&(reachable[key]??0)<n)
+    .map(([key,n])=>SKILLS[key].name+' Lv. '+n))];
+  return 'This would leave '+JOBS[next.job].name+' unable to spend its points.'+
+    (hints.length?' Check '+hints.join(' or ')+' before finishing '+JOBS[stage.job].name+'.':' Review your '+JOBS[stage.job].name+' prerequisites.');
+}
 export function trainingError(c,id){
   const def=SKILLS[id];
   if(!def||!canLearnSkill(c.job,id))return 'Choose a skill from this class line.';
   if(c.job!=='champion'&&['champion_steel_body','champion_asura_mastery'].includes(id))return 'Train this specialization while you are a Champion.';
   if(!ownerMatches(c.job,def)&&c.skillResetJob===c.job)return 'This earlier job is fully assigned. These points are for '+JOBS[c.job].name+' skills.';
+  const refund=skillRefundProgress(c),stage=refund?.stage;
+  if(refund&&(!stage||refund.ownerOf(id)!==stage.job))
+    return stage?'Spend the remaining '+stage.remaining+' '+JOBS[stage.job].name+' skill points first.':'No skill points left: earn more job levels.';
   const rank=learnedRank(c,id);
   if(c.status==='down')return 'Recover this adventurer before training skills.';
   if(rank>=def.maxRank)return def.name+' is already at its highest rank.';
@@ -42,9 +70,9 @@ export function trainingError(c,id){
   const missing=missingPrereqs(c.skills,def);
   if(missing.length)return def.name+' needs '+missing.join(', ')+' first.';
   const level=skillUnlockLevel(id,rank+1);
-  if(c.jobLevel<level)return def.name+' rank '+(rank+1)+' unlocks at Job Lv. '+level+'.';
+  if((stage?.budget??c.jobLevel)<level)return def.name+' rank '+(rank+1)+' unlocks at Job Lv. '+level+'.';
   if(skillPointsFor(c)<1)return 'No skill points left: earn more job levels.';
-  return null;
+  return refundsNextStageError(c,id,rank,refund);
 }
 
 // Check whether a real character can finish the current budget without
@@ -78,7 +106,8 @@ export function buildTrainingTargets(c){
 
 export function autoSkillPlan(c){
   const build=buildTrainingTargets(c);
-  if(!build?.targets.length||c.status==='down')return null;
+  const refundStage=skillRefundProgress(c)?.stage;
+  if(!build?.targets.length||c.status==='down'||refundStage&&refundStage.job!==c.job)return null;
   const draft={...c,skills:{...c.skills},skillPointCarry:Number.isInteger(c.skillPointCarry)?c.skillPointCarry:inheritedSkillPointCredit(c)};
   const start=skillPointsFor(c);
   const steps=[],rows=new Map();

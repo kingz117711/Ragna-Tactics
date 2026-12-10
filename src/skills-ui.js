@@ -1,6 +1,7 @@
+import {skillRefundProgress} from './skill-refund.js';
 import {canEditFieldLoadout} from './field-loadout.js';
 import {jobChain} from "./skillcore.js";
-import {autoSkillPlan, firstJobTrainingGate} from './skill-training.js';
+import {autoSkillPlan, firstJobTrainingGate, trainingError} from './skill-training.js';
 // Pure markup helpers for the skill surfaces. Kept out of app.js so the copy,
 // gate logic, tree layout and labels can be unit-tested without a DOM.
 import {
@@ -91,13 +92,15 @@ export function skillGate(c, id) {
   const first=firstJobTrainingGate(c,id);
   const missing = [...(first?[first.need+' trained '+first.label+' ranks ('+first.learned+'/'+first.need+')']:[]),...missingPrereqs(c.skills, def)];
   const points = skillPointsFor(c);
-  const locked = !maxed && c.jobLevel < need;
+  const refund=skillRefundProgress(c);
+  const locked = !maxed && (refund?.stage?.budget??c.jobLevel) < need;
+  const refundReason=refund&&!maxed?trainingError(c,id):null;
   const active = activeSlots(c).includes(id);
   const canEdit = canEditFieldLoadout(c);
   return {
-    def, rank, next, need, maxed, locked, active, canEdit, missing, points,
+    def, rank, next, need, maxed, locked, active, canEdit, missing, points, refundReason,
     prereqOk: missing.length === 0,
-    canLearn: c.status !== 'down' && !maxed && !locked && missing.length === 0 && points > 0,
+    canLearn: c.status !== 'down' && !maxed && !locked && missing.length === 0 && points > 0 && !refundReason,
   };
 }
 
@@ -165,7 +168,7 @@ export function skillJobFilters(job, requested = 'all') {
 }
 
 export function skillRow(c, id) {
-  const { def, rank, next, need, maxed, locked, active, canLearn, canEdit, missing, points } = skillGate(c, id);
+  const { def, rank, next, need, maxed, locked, active, canLearn, canEdit, missing, points, refundReason } = skillGate(c, id);
   if (!def) return '';
   const isPassive = def.shape === 'passive';
   const isBuff = isBuffSkill(id);
@@ -181,7 +184,7 @@ export function skillRow(c, id) {
     def.element ? esc(ELEMENTS[def.element]?.name || def.element) : '',
     def.status ? esc(STATUS[def.status]?.label || def.status) : '',
   ].filter(Boolean).join(' · ');
-  const reason = missing.length ? `Needs ${esc(missing.join(', '))}`
+  const reason = refundReason ? esc(refundReason) : missing.length ? `Needs ${esc(missing.join(', '))}`
     : locked ? `Lv. ${next} at Job Lv. ${need}` : maxed ? 'Fully trained'
     : points <= 0 ? 'No skill points' : c.status === 'down' ? 'Recover before training' : '';
   return `<article class="workspace-item skill-row ${isPassive ? 'is-passive' : ''} ${active ? 'skill-active' : ''} ${slotted || buffSlotted ? 'is-slotted' : ''}" data-skill="${esc(id)}">

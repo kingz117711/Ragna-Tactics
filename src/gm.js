@@ -106,6 +106,7 @@ export function changeJob(s, c, job) {
   for (const [id, rank] of Object.entries(promoted)) kept[id] = Math.max(kept[id] || 0, rank);
   c.skills = kept;
   delete c.skillPointCarry;
+  delete c.skillRefundJob;
   c.activeSkills = Object.keys(kept).filter(id => SKILLS[id]?.shape !== 'passive').slice(0, 6);
   c.activeSkill = c.activeSkills[0] || null;
   if (Array.isArray(c.autoBuffs)) {
@@ -150,6 +151,7 @@ export function learnEverySkill(c) {
   return null;
 }
 export function resetSkills(c) {
+  delete c.skillRefundJob;
   c.skills = defaultKit(c.job);
   c.skillPointCarry=0;
   c.activeSkills = Object.keys(c.skills);
