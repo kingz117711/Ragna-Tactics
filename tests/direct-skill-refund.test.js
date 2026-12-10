@@ -75,3 +75,56 @@ test('normal tree prevents a last Mage point from locking an earlier Wizard budg
   assert.equal(learn('frost_diver'),null);
   assert.equal(skillRefundProgress(c).stage.job,'wizard');
 });
+
+test('Assassin Cross Katar Sweep can preview and apply refunded points through every job in order',async()=>{
+  const {autoSkillPlan,trainingError}=await import('../src/skill-training.js');
+  const {state,c,issue}=fixture();
+  Object.assign(c,{job:'assassinCross',jobLevel:20,buildId:null,skills:{sonic_blow:6},activeSkills:['sonic_blow'],activeSkill:'sonic_blow'});
+  assert.equal(issue({type:'full-skill-refund',expected:skillRefundQuote(c).key}),null);
+  const before=structuredClone(c),plan=autoSkillPlan(c);
+  assert.match(plan.build.name,/Assassin Cross Katar Sweep/);
+  assert.deepEqual(plan.byJob.map(({job,points})=>[job,points]),[['thief',50],['assassin',50],['assassinCross',19]]);
+  assert.deepEqual(c,before);
+  const draft=structuredClone(before);
+  for(const id of plan.steps){
+    assert.equal(trainingError(draft,id),null,id);
+    draft.skills[id]=(draft.skills[id]??0)+1;
+  }
+  assert.equal(issue({type:'skill-auto-apply',expected:plan.key}),null);
+  assert.deepEqual(c.skills,draft.skills);
+  assert.equal(skillPointsFor(c),1);
+  assert.equal(c.autoSkillTraining,undefined);
+  const reloaded=decodeSave(encodeSave(state)).state.characters[0];
+  assert.equal(skillPointsFor(reloaded),1);
+  assert.equal(skillRefundProgress(reloaded).stage.job,'assassinCross');
+});
+
+test('auto preview preserves prerequisites needed to fill an earlier Wizard pool',async()=>{
+  const {autoSkillPlan}=await import('../src/skill-training.js');
+  const {c,issue}=fixture();
+  Object.assign(c,{job:'highWizard',jobLevel:20,buildId:null,skills:{fire_bolt:4}});
+  assert.equal(issue({type:'full-skill-refund',expected:skillRefundQuote(c).key}),null);
+  const plan=autoSkillPlan(c);
+  assert.deepEqual(plan.byJob.map(x=>[x.job,x.points]),[['mage',50],['wizard',50],['highWizard',20]]);
+  assert.equal(issue({type:'skill-auto-apply',expected:plan.key}),null);
+  assert.equal(validSkillRefund(c),true);
+});
+
+test('every selectable preset can finish its refunded earlier pools without skipping stages',async()=>{
+  const {JOBS,classBuilds}=await import('../src/data.js');
+  const {autoSkillPlan}=await import('../src/skill-training.js');
+  let checked=0;
+  for(const [job,def] of Object.entries(JOBS)){
+    if(def.retired)continue;
+    for(const preset of classBuilds(job)){
+      const c={id:'refund-audit',job,jobLevel:Math.min(20,def.jobLevelCap),skillRefundJob:job,skills:{},hp:1,buildId:preset.id};
+      const q=skillRefundProgress(c),p=autoSkillPlan(c);
+      assert.ok(p,preset.id);
+      const stages=q.stages.filter(r=>r.job!==job);
+      assert.deepEqual(p.byJob.filter(r=>r.job!==job).map(r=>[r.job,r.points]),stages.map(r=>[r.job,r.budget]),preset.id);
+      assert.ok(p.steps.length<=q.total,preset.id);
+      checked++;
+    }
+  }
+  assert.ok(checked>=180);
+});

@@ -106,11 +106,12 @@ export function buildTrainingTargets(c){
 
 export function autoSkillPlan(c){
   const build=buildTrainingTargets(c);
-  const refundStage=skillRefundProgress(c)?.stage;
-  if(!build?.targets.length||c.status==='down'||refundStage&&refundStage.job!==c.job)return null;
+  if(!build?.targets.length||c.status==='down')return null;
   const draft={...c,skills:{...c.skills},skillPointCarry:Number.isInteger(c.skillPointCarry)?c.skillPointCarry:inheritedSkillPointCredit(c)};
   const start=skillPointsFor(c);
-  const steps=[],rows=new Map();
+  const steps=[],rows=new Map(),byJob=new Map();
+  const refund=skillRefundProgress(c);
+  let pool=refund?.stage;
   const legal=id=>!trainingError(draft,id);
   const root=firstJobFor(c.job);
   const basics=root?skillCatalog(c.job).filter(([,d])=>ownerMatches(root,d)).map(([id])=>id):[];
@@ -119,7 +120,8 @@ export function autoSkillPlan(c){
   function nextAction(id,trail=new Set()){
     if(trail.has(id)||!canLearnSkill(c.job,id))return null;
     const def=SKILLS[id],rank=learnedRank(draft,id);
-    if(rank>=def.maxRank||draft.jobLevel<skillUnlockLevel(id,rank+1))return null;
+    const budget=refund?.stages.find(row=>row.job===refund.ownerOf(id))?.budget??draft.jobLevel;
+    if(rank>=def.maxRank||budget<skillUnlockLevel(id,rank+1))return null;
     trail=new Set(trail).add(id);
     if(firstJobTrainingGate(draft,id)){
       for(const first of foundation){const action=nextAction(first,trail);if(action)return action;}
@@ -136,6 +138,7 @@ export function autoSkillPlan(c){
     return legal(id)?id:null;
   }
   while(steps.length<start){
+    pool=refund?skillRefundProgress(draft).stage:null;
     // Set up required mechanics, then train the authored practical ranks.
     // Fully authored stages can finish with remaining legal current-job ranks.
     // Unreviewed stages must not auto-spend into unrelated skills.
@@ -145,6 +148,15 @@ export function autoSkillPlan(c){
       Math.min(1,learnedRank(draft,a.id))-Math.min(1,learnedRank(draft,b.id)));
     let choice=null;
     for(const {id} of ordered){choice=nextAction(id);if(choice)break;}
+    if(!choice&&pool&&pool.job!==c.job){
+      // Use the verified earlier-job guide before filling its remaining legal
+      // ranks. The normal training gate still limits this to this exact pool.
+      const earlier=buildTrainingTargets({...draft,job:pool.job,buildId:null});
+      for(const {id,rank} of earlier?.goals??[]){
+        if(learnedRank(draft,id)<rank){choice=nextAction(id);if(choice)break;}
+      }
+      if(!choice)choice=skillCatalog(c.job).find(([id])=>refund.ownerOf(id)===pool.job&&legal(id))?.[0]??null;
+    }
     if(!choice&&build.fullBudget&&c.jobLevel>=promotionRequirement(c.job).jobLevel){
       // Preserve manual investments. A player can still finish with the
       // current job's other useful ranks if a recommended lane is already full.
@@ -158,12 +170,14 @@ export function autoSkillPlan(c){
     const before=learnedRank(draft,choice);
     draft.skills[choice]=before+1;
     const previous=rows.get(choice);
-    rows.set(choice,{id:choice,name:SKILLS[choice].name,before:previous?.before??before,after:before+1,prerequisite:!build.targets.includes(choice)});
+    rows.set(choice,{id:choice,name:SKILLS[choice].name,before:previous?.before??before,after:before+1,prerequisite:!pool&&!build.targets.includes(choice)});
+    if(pool)byJob.set(pool.job,(byJob.get(pool.job)??0)+1);
     steps.push(choice);
   }
-  const key=JSON.stringify([c.id,c.job,build.id,c.jobLevel,start,c.skillPointCarry??null,
+  const key=JSON.stringify([c.id,c.job,build.id,c.jobLevel,start,c.skillPointCarry??null,c.skillRefundJob??null,
     Object.entries(c.skills??{}).sort(([a],[b])=>a.localeCompare(b)),steps]);
-  return {build,steps,rows:[...rows.values()],start,remaining:start-steps.length,key};
+  return {build,steps,rows:[...rows.values()],byJob:[...byJob].map(([job,points])=>({job,points})),
+    blockedEarlier:refund&&pool&&pool.job!==c.job&&steps.length<start?pool:null,start,remaining:start-steps.length,key};
 }
 
 export function autoSkillEnabled(c){
