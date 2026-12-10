@@ -2473,6 +2473,9 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at,sonicDama
   if(skillId==='sonic_blow'&&sonicDamage>0)presentation.sonicDamage={x:visualAt.x,y:visualAt.y,total:Math.max(1,Math.round(sonicDamage))};
   const falcon=falconCastCue(skillId,c,visualAt);
   if(falcon)Object.assign(presentation,{customFx:falcon,sound:skillId,life:Math.max(1.1,falcon.duration),life0:Math.max(1.1,falcon.duration)});
+  if(skillId==='asura_strike'&&landedHits>0&&visualAt?.id&&visualAt!==c){
+    presentation.asuraImpact={from:{x:c.x,y:c.y},to:{x:visualAt.x,y:visualAt.y},targetId:visualAt.id};
+  }
   if(skillId==='first_aid')presentation.firstAidFx=true;
   const archbishopArt=archbishopFieldKind(skillId);
   if(archbishopArt)presentation.archbishopArt=archbishopArt;
