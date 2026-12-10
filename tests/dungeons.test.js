@@ -1,11 +1,41 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {EXTRA_HUNT_PACKS,firstTripleSlot,huntSlotCount,isDensityRoamer} from '../src/hunt-density.js';
-import { EXPANSION_MAP_IDS, MAPS } from '../src/data.js';
+import { EXPANSION_MAP_IDS, MAPS, GEAR_ITEMS } from '../src/data.js';
+import { ARMORY_TIER_LEVELS } from '../src/armory.js';
 import { onFloor, clearFloorLine, routeStep } from '../src/dungeon-navigation.js';
 import { createGame, command, advance, tick, stats, settleOffline } from '../src/sim.js';
 import { encodeSave, decodeSave } from '../src/persistence.js';
 import {buildLifecycleRoster,finishLifecycleBoss} from './fixtures/dedicated-boss-lifecycle.mjs';
+
+function equipFieldKnight(hero,id){
+  const tier=ARMORY_TIER_LEVELS.filter(n=>n<=hero.level).at(-1);
+  if(hero.job!=='knight'||!tier)return;
+  const cap=hero.level>=99?120:99;
+  hero.attributes={str:Math.min(cap,hero.level),vit:Math.min(cap,Math.floor(hero.level*.67)),
+    dex:Math.min(70,Math.ceil(hero.level*.52)),agi:Math.min(60,Math.ceil(hero.level*.34))};
+  const items={weapon:`armory_weapon_sword_${tier}`,shield:`armory_field_${tier}_shield`,
+    armor:`armory_set_${tier}_guard_armor`,garment:`armory_set_${tier}_guard_garment`,footwear:`armory_set_${tier}_guard_footwear`};
+  hero.gear=Object.fromEntries(Object.entries(items).map(([slot,itemId])=>{
+    assert.ok(GEAR_ITEMS[itemId]&&GEAR_ITEMS[itemId].equipLevel<=hero.level,itemId);
+    return [slot,{itemId,uid:`field-test-${id}-${hero.id}-${slot}`,refine:tier>=100?10:5}];
+  }));
+  hero.jobLevel=50;
+  hero.skills={bash:10,magnum_break:10,bowling_bash:10};
+  hero.activeSkills=['bowling_bash','bash'];
+  hero.activeSkill='bowling_bash';
+  hero.tactics={...hero.tactics,autoSkill:true};
+  hero.travelPack={white_potion:100,blue_potion:100};
+  hero.sp=stats(hero).sp;
+}
+function assertSavedMonsters(actual,expected){
+  assert.equal(actual.length,expected.length);
+  for(const [i,a] of actual.entries()){
+    const {hp,...rest}=a, {hp:want,...fields}=expected[i];
+    assert.ok(Math.abs(hp-want)<=Math.max(1,Math.abs(want))*Number.EPSILON*8,a.id);
+    assert.deepEqual(rest,fields);
+  }
+}
 
 for (const id of EXPANSION_MAP_IDS) {
   if (MAPS[id].boss) {
@@ -73,15 +103,8 @@ for (const id of EXPANSION_MAP_IDS) {
     const state=createGame(88);
     for(const [i,hero] of state.characters.entries()){
       hero.level=Math.max(55,MAPS[id].levels[1]); hero.job='knight';
-      if(!i&&id==='thor-volcano'){
-        // This is a save/settlement parity check, not a test of whether a
-        // gearless Knight survives a late-game map. Use level-appropriate kit.
-        hero.attributes={str:70,vit:70,dex:45,agi:25};
-        hero.gear=Object.fromEntries(Object.entries({weapon:'armory_weapon_sword_120',shield:'armory_field_120_shield',
-          armor:'armory_set_120_guard_armor',garment:'armory_set_120_guard_garment',footwear:'armory_set_120_guard_footwear'})
-          .map(([slot,itemId],n)=>[slot,{itemId,uid:'thor-knight-'+n,refine:5}]));
-        hero.potions=20;
-      }
+      // This asserts farm/replay parity, not that beginner kit clears late maps.
+      if(!i)equipFieldKnight(hero,id);
       hero.hp=stats(hero).hp;
       assert.equal(command(state,{type:'deploy',ids:[hero.id],mapId:i?'meadow':id}),null);
     }
@@ -94,11 +117,10 @@ for (const id of EXPANSION_MAP_IDS) {
     const savedField=decodeSave(encodeSave(state)).state.maps[id];
     // HP is stored as a fraction of the checkpoint maximum. Allow only
     // floating-point roundoff there; every other persisted field stays exact.
-    for(const [i,enemy] of savedField.monsters.entries()){
-      const liveHp=state.maps[id].monsters[i]?.hp;
-      if(Number.isFinite(liveHp)&&Math.abs(enemy.hp-liveHp)<=Math.max(1,Math.abs(liveHp))*Number.EPSILON*8)enemy.hp=liveHp;
-    }
-    assert.deepEqual(savedField,state.maps[id]);
+    const {monsters,...rest}=savedField;
+    const {monsters:liveMonsters,...liveRest}=state.maps[id];
+    assertSavedMonsters(monsters,liveMonsters);
+    assert.deepEqual(rest,liveRest);
   });
 }
 test('v1 guilds gain populated dungeon fields without rerolling the existing guild', () => {
@@ -144,6 +166,7 @@ test('new hunt packs have the same live and offline combat outcomes at a matched
   const online=createGame(41),level=Math.round((MAPS[id].levels[0]+MAPS[id].levels[1])/2),ids=online.characters.map(c=>c.id);
   for(const c of online.characters){
    c.level=level;c.job=level<10?'novice':'knight';
+   equipFieldKnight(c,id);
    c.hp=stats(c).hp;c.sp=stats(c).sp;
   }
   assert.equal(command(online,{type:'deploy',ids,mapId:id}),null);
@@ -193,7 +216,7 @@ test('density trial tops up only the two approved maps and preserves first-pass 
   const original=field.monsters[0];
   original.hp=Math.max(1,original.hp-1);
   const loaded=decodeSave(encodeSave(s)).state;
-  assert.deepEqual(loaded.maps[id].monsters.slice(0,field.monsters.length),field.monsters);
+  assertSavedMonsters(loaded.maps[id].monsters.slice(0,field.monsters.length),field.monsters);
   assert.deepEqual(loaded.inventory,s.inventory);
   assert.equal(loaded.maps[id].monsters.length,198,id);
   assert.deepEqual(decodeSave(encodeSave(loaded)).state.maps[id].monsters,loaded.maps[id].monsters);

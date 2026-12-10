@@ -59,6 +59,13 @@ test('elite and roaming mini floors preserve encounter roles without applying to
   if(floor&&!MONSTERS[m.kind]?.mvp){
    assert.ok(m.isElite||m.isMiniBoss,id);
    assert.ok(monsterMaxHp(m)>=floor[0]&&baselineMonsterAtk(m)>=floor[1],id);
+   if(COMBAT_TUNING_ROWS[id]){
+    const peers=field.monsters.filter(v=>regular(v)&&(m.isMiniBoss||v.kind===m.kind));
+    for(const peer of peers){
+     assert.ok(monsterMaxHp(m)>monsterMaxHp(peer),`${id}: ${m.kind} health`);
+     assert.ok(monsterAtk(m)>monsterAtk(peer),`${id}: ${m.kind} attack`);
+    }
+   }
    assert.equal(m.hp,monsterMaxHp(m),id);protectedCount++;
   }
  }

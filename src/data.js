@@ -527,7 +527,14 @@ export function baselineMonsterAtk(m) {
   const base = MONSTERS[m?.kind]?.atk || 1;
   const atk=m?.isElite ? Math.round(base * ELITE_ATK_MULT) : Math.round(base * regularPressure(m, 2, 1));
   const floor=MONSTERS[m?.kind]?.mvp?null:fieldVariantFloor(m);
-  return floor?Math.max(atk,floor[1]):atk;
+  const tunedPeers=Object.hasOwn(COMBAT_TUNING_ROWS,m?.mapId)?COMBAT_TUNING_ROWS[m.mapId]:null;
+  if(!floor||!tunedPeers)return floor?Math.max(atk,floor[1]):atk;
+  // A field variant must remain stronger after level-dependent hit scaling,
+  // not merely on the attack basis. Do not change dedicated bosses or MVPs.
+  const peers=(!m.isMiniBoss&&Object.hasOwn(tunedPeers,m.kind))?[m.kind]:Object.keys(tunedPeers);
+  const peerHit=Math.max(...peers.map(kind=>Math.round(tunedPeers[kind][1]*monsterAtkScale({mapId:m.mapId,kind}))));
+  const factor=m.isMiniBoss?1.12:1.08;
+  return Math.max(atk,floor[1],Math.ceil(peerHit*factor/monsterAtkScale(m)));
 }
 // Enemies need more threat without doubling how quickly an adventurer falls.
 export function monsterAtkScale(m) {
