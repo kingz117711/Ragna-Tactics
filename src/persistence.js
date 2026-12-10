@@ -10,6 +10,7 @@ import {isThanatosPilot,vitalityScale,JOB_VITALITY_ENABLED} from './combat-vital
 import {importRetiredJob} from './retired-job-save.js';
 import {CARRY_LIMIT,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,POTION_IDS,cleanPotionPriority,validTravelPack} from './travel-supplies.js';
 import {autoSkillEnabled} from './skill-training.js';
+import {legacyTrainingPreset} from './skill-build-cards.js';
 import {encodeSaveEnvelope} from './save-envelope.js';
 import {sanitizedMaterialAutoSale} from './material-auto-sell.js';
 import {sanitizedAutoSale} from './trade-in.js';
@@ -205,6 +206,7 @@ export function validateState(s, migration = null) {
     }
     if (c.buildId === undefined) c.buildId = defaultBuild(c.job);
     valid(c.buildId === null || classBuilds(c.job).some(build => build.id === c.buildId));
+    if(c.skillTrainingPreset!==undefined&&!legacyTrainingPreset(c.job,c.skillTrainingPreset))delete c.skillTrainingPreset;
     // Schema-v1 saves predate learnable skills: seed the class line's signature
     // skill at rank 1 so every existing adventurer has a usable active skill.
     const hadSkills = c.skills !== undefined;

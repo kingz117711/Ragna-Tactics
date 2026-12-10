@@ -63,7 +63,8 @@ import { PLACED_MONSTERS, PLACED_CARDS, FIELD_SKILLS, fieldSkillAvailable, SKILL
 import { activeFieldBuffs, statResetQuote, completedRetreat, restockHuntDestination, thanatosSoulSealStatus, fieldReviveStatus, refreshBagCapacity, autoGearPlan, availablePoints, statRaiseCost, statRangeCost, forgePrice, shopPrice, command, tick, stats, advanceCooperatively, settleOfflineCooperatively, autoBattleArea, canResumeAutoBattleHold, rosterLimit, engaged, effectiveTactics, isLeader, canEquipGear, activeGearSets, partyOf, PARTY_SIZE, MAX_PARTIES, MINIBOSS_TOKEN_PRICE, MINIBOSS_EXCHANGE_ITEMS, canHeal, canHealAllies, achievementState, sellPrice, ensureRecords, MAX_CONTRACTS, GUILD_LOGO_SLOTS, GUILD_QUESTS, guildState, activeCardCombos } from './sim.js';
 import {codexIndexMarkup, mountCodexIndex, stackingCapsMarkup, bossCardDamageMarkup} from './codex-index.js';
 import { refinementResult, playForgeCue, primeForgeAudio, stopForgeCue } from './refinement-ui.js';
-import { skillRow, skillJobFilters, skillSummary, skillTree, buildCards, matchTrainingBuild, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
+import { skillRow, skillJobFilters, skillSummary, skillTree, buildCards, buildsFor, rotationStrip, comboPlanner, skillIcon, setSkillIconRoutes } from './skills-ui.js';
+import {trainingSelectionForCard} from './skill-build-cards.js';
 import { petName, petSanctuaryMarkup } from './pets-ui.js';
 import { FIELD_MVP_ENCOUNTERS, FIELD_MVP_IDS, FIELD_MVP_BY_MAP, fieldMvpForMap, fieldMvpCastName, fieldMvpTelegraphHint, fieldMvpTelegraphShape } from './field-mvp.js';
 import { tokenExchangeBoard, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
@@ -2549,9 +2550,11 @@ function roCastReadout(st) {
 let autoSkillReview=null;
 function autoSkillControls(c){
   const enabled=autoSkillEnabled(c);
+  const training=buildTrainingTargets(c);
   return `<section class="skill-training-tools" aria-label="Automatic skill training">
     <div class="skill-tools-head"><div><strong>Auto Training</strong><small>Spends skill points for your build. Does not change Auto-Cast.</small></div><span class="training-state" data-enabled="${enabled}">${enabled?'On':'Off'}</span></div>
     <div class="skill-tools-actions">
+      ${training?`<span class="tiny">Training build: ${esc(training.name)}</span>`:''}
       <button type="button" data-auto-skill-review ${c.status==='down'?'disabled':''}>Auto Skill Allocation</button>
       ${enabled?'<button type="button" data-auto-skill-off>Turn off</button>':''}
     </div>
@@ -2577,18 +2580,21 @@ function showAutoSkillReview(c){
     return;
   }
   const source=modal.open&&modal.dataset.page==='skills'?'sheet':'workspace';
+  const refund=skillRefundProgress(c);
+  const earlierOnly=plan.build.trainingOnly&&refund&&!plan.build.targets.some(id=>refund.ownerOf(id)===c.job);
   showModal('Review skill allocation',`<p><strong>${esc(c.name)} · ${esc(plan.build.name)}</strong></p>
     <p>Use ${plan.steps.length} of ${plan.start} available points now; ${plan.remaining} remain. Listed prerequisites may be trained first. Nothing changes until you confirm.</p>
     ${plan.byJob.length?`<p>Job order: ${plan.byJob.map(({job,points})=>`${esc(JOBS[job].name)} ${points}`).join(' → ')}.</p>`:''}
     ${plan.blockedEarlier?`<p>${esc(JOBS[plan.blockedEarlier.job].name)} still has ${plan.blockedEarlier.remaining} points to spend before the next job unlocks. Review its prerequisites in the skill tree.</p>`:''}
+    ${earlierOnly?'<p>This card lists earlier-job skills only. Current-job points are left unspent unless needed for a listed skill.</p>':''}
     ${plan.rows.length?`<ul>${plan.rows.map(row=>`<li>${esc(row.name)} · Lv. ${row.before} → ${row.after}${row.prerequisite?' (prerequisite)':''}</li>`).join('')}</ul>`:'<p>No build skills can level up at this Job level.</p>'}
     <p>Build goals: ${plan.build.goals.map(g=>esc(SKILLS[g.id].name)+' Lv. '+g.rank).join(', ')}.</p>
     ${plan.build.optional.length?`<p>Optional, not auto-trained: ${plan.build.optional.map(o=>esc(o.name)).join(', ')}.</p>`:''}
     ${trainingAvailability(plan.build)}
-    <p>Ongoing training spends future points on these goals as Job levels arrive, only for this build. Switching build or job turns it off.</p>
+    <p>${plan.build.trainingOnly?'Apply once trains this preset now. Ongoing training is available for combat builds.':'Ongoing training spends future points on these goals as Job levels arrive, only for this build. Switching build or job turns it off.'}</p>
     <div class="modal-footer"><button type="button" data-modal-action="auto-skill-cancel">Cancel</button>
       <button type="button" data-modal-action="auto-skill-apply" ${plan.steps.length?'':'disabled'}>Apply once</button>
-      ${autoSkillEnabled(c)?'':'<button type="button" class="primary" data-modal-action="auto-skill-enable">Enable ongoing training</button>'}
+      ${autoSkillEnabled(c)||plan.build.trainingOnly?'':'<button type="button" class="primary" data-modal-action="auto-skill-enable">Enable ongoing training</button>'}
     </div>`,'SKILL TRAINING');
   autoSkillReview={id:c.id,key:plan.key,source};
   modal.dataset.page='auto-skill-review';
@@ -3828,7 +3834,7 @@ function buildBook() {
   const c = selectedCharacters()[0];
   if (!c || selected.size !== 1) return toast('Select one adventurer to configure a build.');
   const current = selectedBuild(c.job, c.buildId);
-  const rows = classBuilds(c.job).map(build => `<section class="build-option ${current?.id === build.id ? 'active' : ''}"><div><span class="eyebrow">${build.style.toUpperCase()} · ${build.rotation}</span><h3>${build.name}</h3><p>Signature: ${build.skills.at(-1)} · ${build.resource}</p><p>${build.skills.join(' · ')}</p></div><button data-build="${build.id}" ${current?.id === build.id || !canEditFieldLoadout(c) ? 'disabled' : ''}>${current?.id === build.id ? 'Active build' : 'Prepare build'}</button></section>`).join('');
+  const rows = classBuilds(c.job).map(build => `<section class="build-option ${current?.id === build.id ? 'active' : ''}"><div><span class="eyebrow">${build.style.toUpperCase()} · ${build.rotation}</span><h3>${build.name}</h3><p>Signature: ${build.skills.at(-1)} · ${build.resource}</p><p>${build.skills.join(' · ')}</p></div><button data-build="${build.id}" ${(current?.id === build.id&&!c.skillTrainingPreset) || !canEditFieldLoadout(c) ? 'disabled' : ''}>${current?.id === build.id ? (c.skillTrainingPreset?'Train this build':'Active build') : 'Prepare build'}</button></section>`).join('');
   showCharacterModal('skills', c, c.name + '’s combat build', `<p>Builds set the automatic skill rotation and combat behavior. Your chosen build is saved with this adventurer.</p>${rows || '<p>This class has no combat build options yet.</p>'}${modalError}`, 'CLASS TRAINING');
 }
 const ELEMENT_NAMES = {
@@ -5323,7 +5329,7 @@ document.addEventListener('click', event => {
     setWorkspace(true);
     return;
   }
-  const ws = event.target.closest('#adventurer-panel button');
+  const ws = event.target.closest('#adventurer-panel button:not([data-pick-skill-build])');
   if (ws && ws.id !== 'workspace-close') {
     const c=selectedCharacters()[0], data=ws.dataset;
     if (data.workspaceHero) {
@@ -5626,8 +5632,12 @@ document.addEventListener('click', event => {
       if (preset) {
         const blocked=fieldLoadoutError(c,{betweenCasts:true});
         if(blocked){toast(blocked);return;}
-        const match = matchTrainingBuild(c.job,preset);
-        if (match && c.buildId !== match.id && !issue({ type: 'build', ids: [c.id], buildId: match.id }, { quiet: true })) return;
+        const selection=trainingSelectionForCard(c.job,preset);
+        if(!selection)return;
+        if(selection.skillTrainingPreset){
+          if(!issue({type:'skill-training-preset',ids:[c.id],presetId:selection.skillTrainingPreset},{quiet:true}))return;
+        }else if((c.buildId!==selection.buildId||c.skillTrainingPreset)&&
+          !issue({type:'build',ids:[c.id],buildId:selection.buildId},{quiet:true}))return;
         const loadout=learnedBuildPreset(c,preset);
         if (loadout.active.length||loadout.buffs.length) {
           issue({type:'skill-preset',ids:[c.id],skills:loadout.active},{quiet:true});
@@ -5636,7 +5646,7 @@ document.addEventListener('click', event => {
             if(loadout.buffs.length)issue({type:'skill-buff-toggle',ids:[c.id],value:true},{quiet:true});
           }
         } else {
-          toast(match ? `${match.name} selected. Train its skills to load the rotation.` : `Train a cast or buff from ${preset.name} to load its rotation.`);
+          toast(`${preset.name} selected. Use Auto Skill Allocation to train its skills.`);
         }
         if (modal.open && modal.dataset.page === 'skills') characterSkills(c); else renderWorkspace();
       }

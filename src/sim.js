@@ -61,6 +61,7 @@ import {fieldLoadoutError} from './field-loadout.js';
 import {ordinaryGearChance, REPEATABLE_FIELD_GEAR_KEEP} from './idle-gear-rates.js';
 import {CARRY_LIMIT,TRAVEL_PACK_PROTOCOL,supplyCarryLimit,SUPPLY_STOCK_LIMIT,SUPPLY_CATALOG,supplyStock,setSupplyStock,carriedSupply,setCarriedSupply,carriedCount,potionCarryRoom,selectCarriedPotion,validPotionPriority,supplyBuff,tickSupplyBuffs} from './travel-supplies.js';
 import {trainingError,firstJobTrainingGate,autoSkillPlan,autoSkillEnabled,mayTrainSkillRank} from './skill-training.js';
+import {legacyTrainingPreset} from './skill-build-cards.js';
 import {orderedSkillRebuildStep,planEarlierJobRetraining} from './earlier-job-retraining.js';
 import {canAcquireGear,bagPickupLimitReason,BAG_CAPACITY_MESSAGE} from './bag-budget.js';
 import { previewAutoGear } from './auto-gear.js';
@@ -1541,6 +1542,7 @@ function applyCommand(s, cmd) {
     if (starter&&!bagAllowsGear(s,true)) return BAG_CAPACITY_MESSAGE;
     const previousVitals = c.mapId ? stats(c) : null;
     delete c.autoSkillTraining;
+    delete c.skillTrainingPreset;
     delete c.skillResetJob;
     delete c.skillRefundJob;
     c.job = cmd.job; c.jobLevel = 1; c.jobExp = 0; c.buildId = defaultBuild(cmd.job);
@@ -1772,7 +1774,8 @@ function applyCommand(s, cmd) {
     const blocked=fieldLoadoutError(c,{betweenCasts:true}); if(blocked)return blocked;
     const build = selectedBuild(c.job, cmd.buildId);
     if (!build || build.id !== cmd.buildId) return 'Choose a build available to this class.';
-    if(selectedBuild(c.job,c.buildId)?.id!==build.id)delete c.autoSkillTraining;
+    if(selectedBuild(c.job,c.buildId)?.id!==build.id||c.skillTrainingPreset)delete c.autoSkillTraining;
+    delete c.skillTrainingPreset;
     c.buildId = build.id;
     if (!c.mapId) c.cooldown = 0;
     if(build.skillIds){
@@ -1788,6 +1791,17 @@ function applyCommand(s, cmd) {
     }
     log(s, c.name + ' prepared the ' + build.name + ' build.'); return null;
   }
+  if(cmd.type==='skill-training-preset'){
+    if(selected.length!==1)return 'Choose one adventurer to set a training preset.';
+    const c=selected[0],blocked=fieldLoadoutError(c,{betweenCasts:true});
+    if(blocked)return blocked;
+    const preset=legacyTrainingPreset(c.job,cmd.presetId);
+    if(!preset)return 'Choose a training preset for this job.';
+    c.skillTrainingPreset=preset.id;
+    delete c.autoSkillTraining;
+    log(s,c.name+' selected '+preset.name+' for skill allocation.');
+    return null;
+  }
   if (cmd.type === 'skill-learn') {
     if (selected.length !== 1) return 'Select one adventurer to train skills.';
     const c=selected[0],err=trainingError(c,cmd.skillId);
@@ -1802,6 +1816,7 @@ function applyCommand(s, cmd) {
     if(cmd.type==='skill-auto-disable'){delete c.autoSkillTraining;return null;}
     const plan=autoSkillPlan(c);
     if(!plan||cmd.expected!==plan.key)return 'Your skills, build or points changed. Review the new plan first.';
+    if(cmd.type==='skill-auto-enable'&&plan.build.trainingOnly)return 'Use Apply once with this skill preset.';
     if(cmd.type==='skill-auto-apply'&&!plan.steps.length)return 'No build skills can gain ranks right now.';
     if(cmd.type==='skill-auto-enable')c.autoSkillTraining={job:c.job,buildId:plan.build.id};
     applyAutoSkillPlan(s,c,plan);
