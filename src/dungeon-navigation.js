@@ -96,15 +96,15 @@ export function randomFloorCell(id,a,b,bounds={x:24,y:20}){
   return snapToFloor(id,{x:q.x+(((b*17)%1)-.5)*.55*g.step,y:q.y+(((b*53)%1)-.5)*.55*g.step});
 }
 
-// A roaming elite can turn up in any walkable pocket reachable from entry.
+// A roaming elite or miniboss can turn up in any walkable pocket reachable from entry.
 // Cache floor components so repeated respawns do not run pathfinding.
-const eliteReachable=new Map();
-export function roamingElitePoint(id,entry,previous,bounds,rollA,rollB){
+const roamingReachable=new Map();
+export function roamingRankedSpawnPoint(id,entry,previous,bounds,rollA,rollB){
   const g=gridFor(id), deploy=snapToFloor(id,entry);
   let points=null;
   if(g){
     const start=cell(g,deploy),first=index(g,start.x,start.y),key=id+':'+first;
-    points=eliteReachable.get(key);
+    points=roamingReachable.get(key);
     if(!points){
       const seen=new Uint8Array(g.width*g.height),queue=new Uint32Array(g.cells.length);
       const add=(x,y)=>{if(!open(g,x,y))return;const i=index(g,x,y);if(!seen[i]){seen[i]=1;queue[size++]=i;}};
@@ -116,7 +116,7 @@ export function roamingElitePoint(id,entry,previous,bounds,rollA,rollB){
         const portal=g.doors?.get(n);
         if(portal!==undefined)add(portal%g.width,Math.floor(portal/g.width));
       }
-      points=queue.slice(0,size);eliteReachable.set(key,points);
+      points=queue.slice(0,size);roamingReachable.set(key,points);
     }
   }
   const entryGap=Math.min(18,Math.min(bounds.x,bounds.y)*.25);

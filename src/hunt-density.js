@@ -1,4 +1,5 @@
 import areaHunts from './area-hunt-plan.json' with {type:'json'};
+import densityExtras from './area-hunt-density-v2.json' with {type:'json'};
 
 // Additional small packs on broad maps with observed quiet stretches.
 // "trail" is near, but not on top of, the entrance. Integer values refer to
@@ -115,7 +116,10 @@ const ranges=Object.fromEntries(Object.entries(DENSITY_TRIAL).map(([id,trial])=>
 }));
 export const firstTripleSlot=id=>ranges[id]?.firstTripleSlot;
 const priorSlotCount=id=>ranges[id]?.end??initialPackSlots(id);
-export const AREA_HUNTS=Object.freeze(areaHunts);
+export const AREA_HUNTS=Object.freeze({...areaHunts,...Object.fromEntries(Object.entries(densityExtras).map(([id,{area,points}])=>{
+  const prior=areaHunts[id];
+  return [id,{area,firstRoamer:prior?.firstRoamer??0,points:[...(prior?.points??[]),...points]}];
+}))});
 export const huntSlotCount=id=>priorSlotCount(id)+(AREA_HUNTS[id]?.points.length??0);
 export const firstAreaSlot=priorSlotCount;
 export const areaSlotPoint=(id,slot)=>AREA_HUNTS[id]?.points[slot-priorSlotCount(id)];

@@ -136,7 +136,7 @@ test('new guild deploys, forms a party, switches maps, orders movement, and save
   expect(errors).toEqual([]);
 });
 test('job advancement, boss deployment, and storage work from a progressed save', async ({ page }) => {
-  const s = createGame(); for (const c of s.characters) gainExp(s, c, 300, 1000); s.inventory.equipment.iron = 1;
+  const s = createGame(); for (const c of s.characters) gainExp(s, c, 300, 1000); s.inventory.equipment.dune = 1;
   await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1', raw), encodeSave(s));
   await boot(page);
   await page.locator('#roster [data-character="c1"]').click({ button: 'right' }); await page.locator('[data-workspace-page="jobs"]').click();
@@ -145,11 +145,11 @@ test('job advancement, boss deployment, and storage work from a progressed save'
   await page.locator('#roster [data-character="c2"]').click({ button: 'right' }); await page.locator('[data-workspace-page="jobs"]').click();
   await page.locator('[data-workspace-job="acolyte"]').click(); await page.locator('[data-workspace-promote]').click();
   await page.locator('#roster [data-character="c1"]').click({ button: 'right' }); await page.locator('[data-workspace-page="gear"]').click(); await page.locator('[data-workspace-detail="equipment"]').click();
-  await page.locator('[data-equip="iron"]').click();
+  await page.locator('[data-equip="dune"]').click();
   await expect.poll(() => page.evaluate(() => {
     const state = JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state;
-    return [state.characters[0].equipment, state.inventory.equipment.iron];
-  })).toEqual(['iron', 0]);
+    return [state.characters[0].equipment, state.inventory.equipment.dune];
+  })).toEqual(['dune', 0]);
   await page.locator('#modal-close').click();
   await page.locator('#select-all').click(); await formParty(page, 'Aren’s party', ['c1','c2']);
   await page.locator('[data-action="deploy"]').click(); await chooseDestination(page,'arena');
@@ -359,7 +359,7 @@ test('switching tabs suspends legacy boss fights and explains the return to camp
 test('the guild bag exposes equipment, personal Red Potions, refinement ores, and camp restock', async ({ page }) => {
   const s = createGame(); s.inventory.zeny = 150;
   s.inventory.materials = { Emveretarcon: 2, Oridecon: 1, Elunium: 1 };
-  s.inventory.equipment.iron = 1; s.characters[0].potions = 5;
+  s.inventory.equipment.dune = 1; s.characters[0].potions = 5;
   await page.addInitScript(raw => localStorage.setItem('ragna-tactics:save:v1', raw), encodeSave(s));
   await boot(page); await page.locator('#bag-button').click();
   await expect(page.locator('#modal-title')).toHaveText('Insignias & Relics');
@@ -375,9 +375,9 @@ test('the guild bag exposes equipment, personal Red Potions, refinement ores, an
   await page.locator('#bag-button').click();
   await page.locator('[data-bag-equipment]').click();
   await expect(page.locator('#modal-title')).toContainText('equipment');
-  await page.locator('[data-equip="iron"]').click();
+  await page.locator('[data-equip="dune"]').click();
   await page.locator('[data-refine="1"]').click();
-  await expect(page.locator('#modal')).toContainText('+1 Iron armament');
+  await expect(page.locator('#modal')).toContainText('+1 Caravan brooch');
 });
 
 test('mobile camp access and additive selection stay available without a keyboard', async ({ page }) => {
@@ -391,7 +391,7 @@ test('mobile camp access and additive selection stay available without a keyboar
 test('a Merchant advances to Blacksmith and forges equipment from field loot', async ({ page }) => {
   const s = createGame();
   Object.assign(s.characters[0], { job: 'merchant', jobLevel: 40 });
-  s.inventory.materials = { Resin: 4, Fluff: 6 };
+  s.inventory.materials = { Resin: 4, 'Scorpion Tail':8, 'Peco Feather':5 };
   await page.addInitScript(raw => {
     if (!localStorage.length) localStorage.setItem('ragna-tactics:save:v1', raw);
   }, encodeSave(s));
@@ -402,21 +402,21 @@ test('a Merchant advances to Blacksmith and forges equipment from field loot', a
   await page.locator('#modal').screenshot({ path: 'artifacts/second-job.png' });
   await page.locator('#job-form button.primary').click();
   await page.locator('#storage-button').click();
-  await page.locator('[data-forge="guard"]').click();
-  await expect(page.locator('[data-forge="guard"]')).toBeDisabled();
+  await page.locator('[data-forge="dune"]').click();
+  await expect(page.locator('[data-forge="dune"]')).toBeDisabled();
   await page.reload();
   await expect(page.locator('[data-character="c1"]').first()).toContainText('Blacksmith');
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.inventory.equipment.guard)).toBe(1);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.inventory.equipment.dune)).toBe(1);
 });
 
 test('view Morroc and socket a Peco Peco Card at camp', async ({page}) => {
-  const s = createGame(); s.inventory.cards.peco = 1; s.characters[0].equipment = 'guard';
+  const s = createGame(); s.inventory.cards.peco = 1; s.characters[0].equipment = 'reliquary';
   await page.addInitScript(raw => { if (!localStorage.length) localStorage.setItem('ragna-tactics:save:v1',raw); },encodeSave(s));
   await boot(page); await navigateToMap(page, 'morroc');
   await expect(page.locator('#map-name')).toHaveText('Sograt Desert');
   await page.locator('#roster [data-character="c1"]').first().click({ button: 'right' }); await page.locator('[data-workspace-page="gear"]').click(); await page.locator('[data-workspace-detail="equipment"]').click();
   await page.locator('[data-socket="peco"]').click();
-  await expect(page.getByRole('heading',{name:'Guard insignia · Peco Peco Card'})).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Payon reliquary · Peco Peco Card'})).toBeVisible();
   await page.locator('#modal').screenshot({path:'artifacts/monster-cards.png'});
   await page.reload(); await expect(page.locator('#loading')).toBeHidden();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.characters[0].card)).toBe('peco');
@@ -469,7 +469,7 @@ test('accept a guild contract and claim the completed hunt after reloading', asy
   });
   await page.reload(); await page.locator('#bounty-button').click(); await page.locator('[data-bounty="claim"][data-id="harvest"]').click();
   await expect(page.locator('[data-bounty="accept"][data-id="harvest"]')).toBeEnabled();
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.inventory.equipment.iron)).toBe(1);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ragna-tactics:save:v1')).state.inventory.equipment.iron)).toBe(0);
 });
 
 test('prepare elemental magic and use the field guide to find a weak target', async ({page}) => {
@@ -512,11 +512,11 @@ test('settle a split guild, craft the Payon ward, prepare Holy magic and deploy'
 });
 
 test('refine equipped gear at camp and inspect the next material cost',async({page})=>{
-  const s=createGame(); s.characters[0].equipment='guard'; s.inventory.materials.Emveretarcon=2;
+  const s=createGame(); s.characters[0].equipment='reliquary'; s.inventory.materials.Emveretarcon=2;
   await page.addInitScript(raw=>{if(!localStorage.length)localStorage.setItem('ragna-tactics:save:v1',raw);},encodeSave(s));
   await boot(page); await page.locator('[data-character="c1"]').first().click();
   await page.locator('#roster [data-character="c1"]').click({ button: 'right' }); await page.locator('[data-workspace-page="gear"]').click(); await page.locator('[data-workspace-detail="equipment"]').click(); await page.locator('[data-refine="1"]').click();
-  await expect(page.getByRole('heading',{name:/^\+1 Guard insignia/})).toBeVisible();
+  await expect(page.getByRole('heading',{name:/^\+1 Payon reliquary/})).toBeVisible();
   await expect(page.locator('[data-refine="2"]')).toBeDisabled();
   await page.locator('#modal').screenshot({path:'artifacts/refinement.png'});
 });

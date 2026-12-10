@@ -61,19 +61,19 @@ test('old save keeps stock and original sockets; ranked gear and loose stacks su
 
 test('legacy insignia exchange retains socket rank through stored equipment and a save', () => {
   const s = createGame(), c = s.characters[0], ids = [c.id];
-  s.inventory.cards.pupa = 2; s.inventory.equipment.iron = 1;
+  s.inventory.cards.pupa = 2; s.inventory.equipment.dune = 1;
   assert.equal(upgrade(s,0),null);
-  assert.equal(command(s,{type:'equip',ids,item:'iron'}),null);
+  assert.equal(command(s,{type:'equip',ids,item:'dune'}),null);
   assert.equal(command(s,{type:'socket',ids,card:'pupa',cardStars:1}),null);
   assert.equal(c.cardStars,1);
   const marker = savedProgressKey(s);
   assert.equal(command(s,{type:'equip',ids,item:'training'}),null);
-  const key = gearKey('iron','pupa',0,1);
+  const key = gearKey('dune','pupa',0,1);
   assert.equal(s.inventory.socketed[key],undefined);
   assert.equal(s.inventory.rankedSocketed[key],1);
   assert.notEqual(savedProgressKey(s),marker);
   const state=decodeSave(encodeSave(s),Date.now()).state;
-  assert.equal(command(state,{type:'equip',ids,item:'iron',card:'pupa',cardStars:1}),null);
+  assert.equal(command(state,{type:'equip',ids,item:'dune',card:'pupa',cardStars:1}),null);
   assert.equal(state.characters[0].cardStars,1);
   assert.equal(state.inventory.rankedSocketed,undefined);
   assert.equal(command(state,{type:'socket',ids,card:null}),null);
@@ -134,8 +134,8 @@ test('malformed ranked save data cannot grant rank or duplicate stock', () => {
     s => { s.inventory.rankedCards={pupa:{4:1}}; },
     s => { s.inventory.rankedCards={pupa:{2:-1}}; },
     s => { s.inventory.rankedCards={notACard:{2:1}}; },
-    s => { s.inventory.socketed['iron/pupa/0/3']=1; },
-    s => { s.inventory.rankedSocketed={'iron/pupa':1}; },
+    s => { s.inventory.socketed['dune/pupa/0/3']=1; },
+    s => { s.inventory.rankedSocketed={'dune/pupa':1}; },
     s => { s.characters[0].gear.weapon=copy('knife',['pupa'],[3,1]); },
     s => { s.characters[0].cardStars=3; },
   ]) {

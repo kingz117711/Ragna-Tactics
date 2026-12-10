@@ -30,8 +30,9 @@ const gearDescription=item=>[
   [item.equipLevel&&`Base Lv. ${item.equipLevel}`,Number.isInteger(item.slots)&&`${item.slots} socket${item.slots===1?'':'s'}`,item.refineable&&'Refineable'].filter(x=>x!==false&&x!==undefined&&x!==0).join(' · '),
 ].filter(Boolean).join(' / ');
 
-import {FIELD_MVP_GEAR_POOLS,mapSpeciesGearPool,mapLootSpecies,regionalSpeciesGearPool} from './field-loot-policy.js';
+import {FIELD_MVP_GEAR_POOLS,fieldGearResidents,fieldSpeciesGearPool,mapLootSpecies,regionalGearPool} from './field-loot-policy.js';
 import {armoryTierForMap,armoryLootPool} from './armory.js';
+import {isArmoryId} from './armory-save-admission.js';
 import {needsForgeGearId} from './forge-gear-catalog.js';
 import {SUPPLY_CATALOG} from './travel-supplies.js';
 import {ENCHANT_MATERIAL} from './gear-enchant-rules.js';
@@ -39,41 +40,51 @@ import {ENCHANT_MATERIAL} from './gear-enchant-rules.js';
 import {isReservedMvpReward,soloMvpCardSources} from './mvp-reward-catalog.js';
 import {FUTURE_MVP_CARDS,futureMvpDescription} from './mvp-card-effects.js';
 
-const materials=new Map(), gearSources=new Map(), fieldCardSources=new Map(), relicSources=new Map();
+const materials=new Map(), gearSources=new Map(),legacyGearSources=new Map(), fieldCardSources=new Map(), relicSources=new Map();
 const add=(table,id,line)=>{
   if(!table.has(id))table.set(id,new Set());
   table.get(id).add(line);
 };
+const addBoth=(item,source)=>{add(gearSources,item,source); add(legacyGearSources,item,source);};
 const mapName=id=>MAPS[id]?.name||id;
 for(const [id,map] of Object.entries(MAPS)){
   if(id==='camp')continue;
   const species=mapLootSpecies(map);
-  const gearResidents=new Set(map.boss?[map.monster,...(map.retinue??[])]:
-    [...(map.species??[map.monster,map.alternateMonster]),map.miniBoss]);
+  const gearResidents=new Set(fieldGearResidents(map));
   if(!species.length)continue;
-  for(const kind of species){
+  for(const kind of new Set([...species,...gearResidents])){
     const monster=MONSTERS[kind];
     if(!monster)continue;
     const isBoss=map.boss&&kind===map.monster;
     const place=`${monster.name} (${map.name})`;
-    if(gearResidents.has(kind))for(const item of regionalSpeciesGearPool(id,kind))add(gearSources,item,`Drop: ${place}`);
-    if(gearResidents.has(kind)&&(!map.boss||isBoss)){
-      const tier=armoryTierForMap(id,Math.max(mapLevels(id)?.[1]||0,monsterLevel({kind,mapId:id})));
-      const pool=armoryLootPool(tier,{forgeGear:true});
-      for(const item of mapSpeciesGearPool(id,kind,pool))add(gearSources,item,`Armory drop: ${place}`);
+    if(gearResidents.has(kind)){
+      if(!map.boss) {
+        for(const item of fieldSpeciesGearPool(id,kind,{armory:true,forgeGear:true}))add(gearSources,item,`Drop: ${place}`);
+        for(const item of fieldSpeciesGearPool(id,kind))add(legacyGearSources,item,`Drop: ${place}`);
+      }else{
+        for(const item of [...regionalGearPool(id),...(monster.gearDrop?.pool??[])])addBoth(item,`Drop: ${place}`);
+        if(isBoss){
+          const tier=armoryTierForMap(id,Math.max(mapLevels(id)?.[1]||0,monsterLevel({kind,mapId:id})));
+          for(const item of armoryLootPool(tier,{forgeGear:true}))add(gearSources,item,`Armory drop: ${place}`);
+        }
+      }
     }
     if(monster.material)add(materials,monster.material,`Drop: ${place}`);
     const cardId=cardForMonster(kind);
     if(placedCards.has(cardId)||(!isBoss&&CARDS[cardId]?.staged))add(fieldCardSources,cardId,`${isBoss?'MVP':'Drop'}: ${place}`);
-    for(const item of monster.gearDrop?.pool||[])add(gearSources,item,`Drop: ${place}`);
   }
 }
 for(const enc of Object.values(FIELD_MVP_ENCOUNTERS).filter(e=>e.artReady)){
   const place=`${enc.name} (${mapName(enc.mapId)})`;
-  for(const item of FIELD_MVP_GEAR_POOLS[enc.id]||[])add(gearSources,item,`MVP: ${place}`);
+  for(const item of FIELD_MVP_GEAR_POOLS[enc.id]||[])addBoth(item,`MVP: ${place}`);
+  const tier=armoryTierForMap(enc.mapId,Math.max(mapLevels(enc.mapId)?.[1]||0,monsterLevel({kind:enc.kind,mapId:enc.mapId})));
+  for(const item of armoryLootPool(tier,{forgeGear:true}))add(gearSources,item,`Armory fallback: ${place}`);
   if(placedCards.has(cardForMonster(enc.kind)))add(fieldCardSources,cardForMonster(enc.kind),`MVP: ${place}`);
 }
-for(const item of GEAR_SHOP)add(gearSources,item,'Buy: Camp → Merchant → Equipment');
+for(const item of GEAR_SHOP) {
+  add(gearSources,item,'Buy: Camp → Merchant → Equipment');
+  if(!isArmoryId(item))add(legacyGearSources,item,'Buy: Camp → Merchant → Equipment');
+}
 
 const oreSources={
   emveretarcon:[`Drop: ${mapName('payon')}, ${mapName('mjolnir-dead-pit')}`],
@@ -96,7 +107,7 @@ const entries=[
     roId:card.roId,icon:`/assets/card-art/${id}.png`,art:true,detail:'0★ · '+futureMvpDescription(id,0),
     sources:[`Solo MVP reward: ${mapName(soloMvpCardSources[id].mapId)}`],needsSolo:true})),
   ...Object.entries(GEAR_ITEMS).map(([id,item])=>({id,group:'items',name:item.name,kind:item.kind||GEAR_SLOTS[item.slot]||'Equipment',
-    icon:gearIconPath(item),detail:gearDescription(item),roId:item.roId,record:'items',sources:[...(gearSources.get(id)||[])].sort((a,b)=>Number(!a.startsWith('Buy:'))-Number(!b.startsWith('Buy:'))),needsForge:needsForgeGearId(id)})),
+    icon:gearIconPath(item),detail:gearDescription(item),roId:item.roId,record:'items',sources:[...(gearSources.get(id)||[])].sort((a,b)=>Number(!a.startsWith('Buy:'))-Number(!b.startsWith('Buy:'))),legacySources:[...(legacyGearSources.get(id)||[])],needsForge:needsForgeGearId(id)})),
    ...Object.entries(ITEMS).filter(([id])=>!Object.hasOwn(SUPPLY_CATALOG,id)).map(([id,item])=>({id,group:'items',name:item.name,kind:item.type?item.type[0].toUpperCase()+item.type.slice(1):'Supply',
     icon:supplyIconPath(item.roId),detail:item.description||ORE_INFO[item.name]?.description||
       (item.hp?`Restores ${item.hp} HP`:item.sp?`Restores ${item.sp} SP`:null),roId:item.roId,sources:oreSources[id]||[]})),
@@ -109,9 +120,13 @@ const entries=[
 ].sort((a,b)=>a.name.localeCompare(b.name)||a.kind.localeCompare(b.kind)||a.id.localeCompare(b.id));
 for(const entry of entries) entry.search=normalize([entry.name,entry.kind,entry.roId,entry.id,...entry.sources].filter(Boolean).join(' '));
 
-export function codexIndexPage(query='', group='all', page=0, {obtainableOnly=false,forge=false,solo=false,fieldCards=false}={}) {
+const legacyEntries=entries.map(entry=>entry.legacySources?{
+  ...entry,sources:entry.legacySources,
+  search:normalize([entry.name,entry.kind,entry.roId,entry.id,...entry.legacySources].filter(Boolean).join(' ')),
+}:entry);
+export function codexIndexPage(query='', group='all', page=0, {obtainableOnly=false,forge=false,solo=false,fieldCards=false,armory=true}={}) {
   const tokens=normalize(query).split(' ').filter(Boolean);
-  const matches=entries.filter(entry=>(!entry.needsFieldCards||fieldCards)&&(!entry.needsSolo||solo)&&(!obtainableOnly||(entry.sources.length&&(!entry.needsForge||forge)))&&(group==='all'||entry.group===group)&&tokens.every(token=>entry.search.includes(token)));
+  const matches=(armory?entries:legacyEntries).filter(entry=>(!entry.needsFieldCards||fieldCards)&&(!entry.needsSolo||solo)&&(!obtainableOnly||(entry.sources.length&&(!entry.needsForge||forge)))&&(group==='all'||entry.group===group)&&tokens.every(token=>entry.search.includes(token)));
   if(tokens.length)matches.sort((a,b)=>Number(normalize(b.name)===tokens.join(' '))-Number(normalize(a.name)===tokens.join(' ')));
   const pages=Math.ceil(matches.length/pageSize);
   const current=Math.max(0,Math.min(pages-1,Math.floor(page)||0));

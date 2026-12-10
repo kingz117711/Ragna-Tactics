@@ -34,7 +34,11 @@ export function encodeSaveEnvelope(state, now, version, areaMobDefaults, wireVit
     const scale=vitalityScale(c), vitals=wireVitals?.(c);
     return from===to&&scale===1&&!vitals?c:{...c,hp:c.hp/scale,...vitals,jobExp:from===to?c.jobExp:c.jobExp*to/from};
   });
-  return JSON.stringify({ format:'ragna-tactics', version, savedAt:now, state:{...state,characters,maps,effects:[]} });
+  // Older deployed/rollback readers require numbers for both legacy relic IDs.
+  // Keep zero-only wire placeholders; the current reader removes them before UI
+  // and simulation, so they are never player-owned copies or selectable items.
+  const inventory={...state.inventory,equipment:{...state.inventory.equipment,iron:0,guard:0}};
+  return JSON.stringify({ format:'ragna-tactics', version, savedAt:now, state:{...state,inventory,characters,maps,effects:[]} });
 }
 
 // Measure actual UTF-8 bytes, not UTF-16 code units or a stringified runtime map.

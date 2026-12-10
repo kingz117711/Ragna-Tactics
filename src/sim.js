@@ -89,16 +89,16 @@ import {AUTHORED_WORLD_SCALE_VERSION} from './authored-scale.js';
 import {fieldMvpAllows, FIELD_MVP_BY_MAP, FIELD_MVP_ENCOUNTERS, FIELD_MVP_RESPAWN_SECONDS, sampleMvpRespawn, fieldMvpArtReady, fieldMvpForMap} from './field-mvp.js';
 import {fieldMvpPhase, fieldMvpRoamTarget, fieldMvpRoamPhaseFor, fieldMvpClampToTerritory, FIELD_MVP_ROAM_INTERVAL} from './field-mvp-lifecycle.js';
 import {resolveMvpPayout, commitMvpPayout, mvpRewardLedger} from './field-mvp-rewards.js';
-import {clearFloorLine,onFloor,randomFloorCell,roamingElitePoint,routeStep,planManualRoute,sameFloorRoom,snapToFloor,snapToFloorInRoom} from './dungeon-navigation.js';
+import {clearFloorLine,onFloor,randomFloorCell,roamingRankedSpawnPoint,routeStep,planManualRoute,sameFloorRoom,snapToFloor,snapToFloorInRoom} from './dungeon-navigation.js';
 // Pure, serializable simulation. No DOM, storage, wall clock, or camera dependencies.
 import * as GM from './gm.js';
 import { FIRST_JOB_KIT, PLACED_MONSTERS, validAutoTarget, FIELD_SKILLS, FIELD_SKILL_ALIASES, fieldSkillAvailable, SKILLS, canLearnSkill, skillUnlockLevel, learnedRank, learnedSkillPower, activeSkill, activeSkillId, activeSkillList, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, isActiveSkill, isBuffSkill, jobTier, defaultSkills, skillMultiplier, skillPointsFor, inheritedSkillPointCredit, prereqMet, missingPrereqs, learnedPassive, passiveBonus, combatJob, REFINEMENT, gearKey, defaultBuild, selectedBuild, withBuildTrainingFallback, ELEMENTS, affinityMultiplier, spellElement, BOUNTIES, ATTRIBUTES, MAX_BASE_LEVEL, CARDS, FORGE, jobChoices, promotionLevel, promotionRequirement, HUNT_RADII, DEFAULT_HUNT_RADIUS, MAX_AUTO_BATTLE_RADIUS, VERSION, MAPS, mapBounds, JOBS, MONSTERS, REGULAR_COMBAT_REVISION, monsterMaxHp, monsterAtk, monsterHitDamage, monsterLabel, monsterLevel, monsterExpModifier, ELITE_REWARD_MULT, EQUIPMENT, GEAR_ITEMS, GEAR_AFFIXES, GEAR_SLOTS, GEAR_SHOP, gearFitsSlot, gearSetPieceId, gearSetOf, gearSetsFor, ITEMS, refineSuccessPercent, refineCost, refineSafeLimit, TACTICS, TACTIC_PRESETS, TARGET_PREFS, JOB_ROLES, STATUS, STEP, OFFLINE_CAP, baseNeed, jobNeed, skillCatalog, CARD_COMBOS } from './data.js';
 import { PET_GRADES, PET_GRADE_INFO, EGG_HATCH, EGG_DROPS, PET_SPECIES, PET_MERGE_COUNT, nextPetGrade, petBonus } from './pets.js';
 import { mobProfile } from './mob-ai.js';
 import { MERCHANT_EQUIP_MAX, ARMORY_DROP_CHANCE, armoryDraw, armoryTierForMap,
-  armoryLootItem, armoryLootPool, armorySetStatus } from './armory.js';
+  armoryLootItem, armorySetStatus } from './armory.js';
 import {mapLevels,OFFHAND_DAGGER_SLOT,characterGearSlots,isDaggerGear,dualDaggersEquipped,gearUsesBothHands,shieldEquipBlock,assassinBowBlocked,gearJobRestriction} from './data.js';
-import { mapSpeciesGearPool, regionalSpeciesGearPool, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
+import { fieldSpeciesGearPool, regionalGearPool, regionalAffixDrawItem, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
 import { tokenExchangeError, tokenExchangeFor, MVP_TOKEN_BATCH } from './miniboss-tokens.js';
 
 
@@ -122,7 +122,7 @@ const FIELD_MVP_MAP_IDS = Object.keys(FIELD_MVP_BY_MAP);
 // Kept as the early-band price for back-compat with existing tests and saves;
 // the live table is banded per field in src/miniboss-tokens.js.
 export const MINIBOSS_TOKEN_PRICE = 20;
-export const MINIBOSS_EXCHANGE_ITEMS = ['iron', 'guard', 'dune', 'reliquary'];
+export const MINIBOSS_EXCHANGE_ITEMS = ['dune', 'reliquary'];
 const POTION_FIND_CHANCE = 0.08;
 const FREE_RED_TOP_UP=10;
 export const MAX_PARTIES = 5;
@@ -725,7 +725,10 @@ export function populateField(s, map, gate,{staticPopulationAnchors=false}={}) {
       const inner = zones.at(-1) || { x: 0, y: -Math.round(bounds.y * 0.45), r: 8 };
       const ang = random(placementRng) * Math.PI * 2;
       const rad = 1.5 + random(placementRng) * Math.min(5, inner.r || 6);
-      spawn(s, map.id, map.miniBoss, { x: inner.x + Math.cos(ang) * rad, y: inner.y + Math.sin(ang) * rad }, { isMiniBoss: true });
+      const pocket={x:inner.x+Math.cos(ang)*rad,y:inner.y+Math.sin(ang)*rad};
+      const position=staticPopulationAnchors?pocket:roamingRankedSpawnPoint(map.id,map.deploy,null,bounds,
+        armoryDraw('miniboss:start:x:'+map.id+':'+s.seed),armoryDraw('miniboss:start:y:'+map.id+':'+s.seed));
+      spawn(s,map.id,map.miniBoss,position,{isMiniBoss:true});
       continue;
     }
     const kind = species[i % species.length];
@@ -733,7 +736,7 @@ export function populateField(s, map, gate,{staticPopulationAnchors=false}={}) {
     // Small packs share an anchor. The first three use authored pockets;
     // subsequent packs use seeded walkable anchors across the field.
     const pocket = packPosition(map, i, placementRng);
-    const position=isElite&&!staticPopulationAnchors?roamingElitePoint(map.id,map.deploy,null,bounds,
+    const position=isElite&&!staticPopulationAnchors?roamingRankedSpawnPoint(map.id,map.deploy,null,bounds,
       armoryDraw('elite:start:x:'+map.id+':'+s.seed),armoryDraw('elite:start:y:'+map.id+':'+s.seed)):pocket;
     spawn(s, map.id, kind, position, isElite ? { isElite: true } : undefined);
   }
@@ -1167,9 +1170,8 @@ function applyCommand(s, cmd) {
     if (cmd.type === 'bounty-claim') {
       if (contract.kills < bounty.count) return 'Complete the hunt to claim the bounty.';
       s.inventory.zeny += bounty.zeny;
-      s.inventory.equipment[bounty.item]++;
       s.milestones.bountiesClaimed = (s.milestones.bountiesClaimed ?? 0) + 1;
-      log(s,'Bounty paid: ' + bounty.zeny + ' Zeny and ' + EQUIPMENT[bounty.item].name + '.');
+      log(s,'Bounty paid: ' + bounty.zeny + ' Zeny.');
     }
     s.bounties.splice(index, 1); return null;
   }
@@ -2683,7 +2685,7 @@ function awardArmoryLoot(s,m,rank,first=false,plain=false,replace=null,forgeGear
   const key=`${s.seed}:${m.mapId}:${m.id}:${s.maps[m.mapId]?.mvpDefeatCount||0}:${s.milestones.enemiesDefeated||0}`;
   const randomField=rank==='normal'||rank==='elite'||rank==='miniboss';
   const held=randomField?null:armoryHeld(s);
-  const fieldPool=randomField?mapSpeciesGearPool(m.mapId,m.kind,armoryLootPool(tier,{forgeGear})):null;
+  const fieldPool=randomField?fieldSpeciesGearPool(m.mapId,m.kind,{armory:true,forgeGear}):null;
   const id=armoryLootItem({tier,rank,first,key,fieldPool,
     compatible:id=>s.characters.some(c=>canEquipGear(c.job,id)),
     owned:()=>held,
@@ -2891,14 +2893,17 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
   }
   // New gear and refine drops are rolled after legacy drops to preserve their seeded outcomes.
   let paidExpeditionGear = false;
+  const speciesPool = mapDef.boss ? null : fieldSpeciesGearPool(m.mapId,m.kind,{armory:armoryGear,forgeGear});
   const regionalRoll = random(s);
   if (regionalRoll < 0.035 * dropMult || (firstExpeditionClear && mapDef.bossSpawn)) {
-    const pool=regionalSpeciesGearPool(m.mapId,m.kind);
-    const itemId=pool[Math.floor(random(s)*pool.length)],affixes=rollDroppedGearAffixes(s,itemId,plain);
+    const pool=speciesPool ?? regionalGearPool(m.mapId);
+    const draw=random(s);
+    const itemId=pool[Math.floor(draw*pool.length)];
+    const affixes=rollDroppedGearAffixes(s,regionalAffixDrawItem(m.mapId,m.kind,draw),plain);
     // Keep loot RNG draws for rolls rejected by the idle rate. This avoids
     // changing seeded card, ore, egg, and other independent reward draws.
     const chance=ordinaryField?ordinaryGearChance('regional',.035):.035*dropMult;
-    if ((!ordinaryField || regionalRoll < chance) && !replaceFieldGear(itemId,regionalRoll,chance)) {
+    if (itemId && (!ordinaryField || regionalRoll < chance) && !replaceFieldGear(itemId,regionalRoll,chance)) {
       const drop=ordinaryField?receiveRegularFieldGear(s,itemId,affixes):{item:pickUpFieldGear(s,itemId,affixes),zeny:0};
       const name=GEAR_ITEMS[itemId].name;
       if(expeditionBoss&&drop.item)paidExpeditionGear=true;
@@ -2920,10 +2925,10 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
   if (def.gearDrop) {
     const speciesRoll = random(s);
     if (speciesRoll < def.gearDrop.chance * dropMult) {
-      const pool = def.gearDrop.pool;
+      const pool = speciesPool ?? def.gearDrop.pool;
       const itemId = pool[Math.floor(random(s) * pool.length)];
       const chance=ordinaryField?ordinaryGearChance('species',def.gearDrop.chance):def.gearDrop.chance*dropMult;
-      if ((!ordinaryField || speciesRoll < chance) && !replaceFieldGear(itemId,speciesRoll,chance) && pickUpFieldGear(s,itemId)) {
+      if (itemId && (!ordinaryField || speciesRoll < chance) && !replaceFieldGear(itemId,speciesRoll,chance) && pickUpFieldGear(s,itemId)) {
         if(expeditionBoss)paidExpeditionGear=true;
         log(s, `${label} dropped ${GEAR_ITEMS[itemId].name}.`);
       }
@@ -5004,15 +5009,11 @@ function tickMonster(s, map, m, dt) {
       const r1 = random(s), r2 = random(s);
       const bounds = mapBounds(map.id);
       const slotIndex = map.monsters.indexOf(m);
-      if (m.isMiniBoss) {
-        const inner = MAPS[map.id].zones?.at(-1);
-        const pos = inner ? { x: inner.x + (r1 - 0.5) * 1.4 * (inner.r || 8), y: inner.y + (r2 - 0.5) * 1.4 * (inner.r || 8) }
-          : randomFloorCell(map.id, r1, r2, bounds);
-        ({ x: m.x, y: m.y } = snapToFloor(map.id, pos));
-        delete m.isElite;
-      } else if(m.huntPackSlot===undefined&&slotIndex===roamingEliteSlot(MAPS[map.id])){
-        const p=roamingElitePoint(map.id,MAPS[map.id].deploy,m.spawnHome??m.home,bounds,r1,r2);
-        m.x=p.x;m.y=p.y;m.spawnHome={x:p.x,y:p.y};m.isElite=true;
+      const eliteSlot=m.huntPackSlot===undefined&&slotIndex===roamingEliteSlot(MAPS[map.id]);
+      if(m.isMiniBoss||eliteSlot){
+        const p=roamingRankedSpawnPoint(map.id,MAPS[map.id].deploy,m.spawnHome??m.home,bounds,r1,r2);
+        m.x=p.x;m.y=p.y;m.spawnHome={x:p.x,y:p.y};
+        if(m.isMiniBoss)delete m.isElite;else m.isElite=true;
       } else {
         const origin = m.spawnHome || m.home || m;
         ({ x: m.x, y: m.y } = snapToFloor(map.id, {

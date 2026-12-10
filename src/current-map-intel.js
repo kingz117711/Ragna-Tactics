@@ -1,6 +1,6 @@
 import { MAPS, MONSTERS, EQUIPMENT, GEAR_ITEMS, CARDS, gearIconPath, mapLevels, monsterLevel, supplyIconPath } from './data.js';
 import { fieldMvpForMap } from './field-mvp.js';
-import { mapSpeciesGearPool, regionalSpeciesGearPool, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
+import { fieldSpeciesGearPool, regionalGearPool, FIELD_MVP_GEAR_POOLS } from './field-loot-policy.js';
 import { armoryTierForMap, armoryLootPool } from './armory.js';
 
 import { cardForMonster, fieldCardDropOdds } from './field-card-expansion.js';
@@ -29,11 +29,15 @@ export function currentMapIntel(mapId, field, {armory = false, forgeGear = false
     const items = [...new Set(ids)].filter(id=>GEAR_ITEMS[id]||EQUIPMENT[id]);
     if (items.length) loot.push({title,note,items,keys:mobs.filter(allowed).map(mob=>mob.key)});
   };
-  for(const row of mobs.filter(mob=>mob.kind!=='fieldMvp'))
-    add('Field equipment','Random equipment from this monster’s field pool.',regionalSpeciesGearPool(mapId,row.id),mob=>mob.key===row.key);
-  for (const id of [...new Set(mobs.filter(mob=>mob.kind!=='fieldMvp').map(mob=>mob.id))]) {
-    const def = MONSTERS[id];
-    if (def.gearDrop?.chance>0) add(def.name,'Extra drops specific to this monster.',def.gearDrop.pool,mob=>mob.kind!=='fieldMvp'&&mob.id===id);
+  for (const row of mobs.filter(mob=>mob.kind!=='fieldMvp')) {
+    if (!map.boss) {
+      add('Field equipment','Random from this monster’s pool, regardless of your roster.',
+        fieldSpeciesGearPool(mapId,row.id,{armory,forgeGear}),mob=>mob.key===row.key);
+      continue;
+    }
+    add('Field equipment','Random equipment from this expedition encounter.',regionalGearPool(mapId),mob=>mob.key===row.key);
+    const extra=MONSTERS[row.id].gearDrop;
+    if (extra?.chance>0) add(row.name,'Extra drops specific to this monster.',extra.pool,mob=>mob.key===row.key);
   }
   if (mobs.some(mob=>mob.kind==='fieldMvp')) {
     const enc=fieldMvpForMap(mapId);
@@ -44,12 +48,11 @@ export function currentMapIntel(mapId, field, {armory = false, forgeGear = false
   }
   if (armory) {
     for(const row of mobs) {
-      if(map.boss&&row.kind!=='boss')continue;
+      if(row.kind!=='boss'&&row.kind!=='fieldMvp')continue;
       const tier=armoryTierForMap(mapId,Math.max(row.level,mapLevels(mapId)?.[1]||0));
       const pool=armoryLootPool(tier,{forgeGear});
-      const boss=row.kind==='boss'||row.kind==='fieldMvp';
-      add('Lv. '+tier+' armory drops',boss?`${names[row.kind]} · Fallback if another gear reward was not collected.`:
-        'Random from this monster’s pool, regardless of your roster.',boss?pool:mapSpeciesGearPool(mapId,row.id,pool),mob=>mob.key===row.key);
+      add('Lv. '+tier+' armory drops',`${names[row.kind]} · Fallback if another gear reward was not collected.`,
+        pool,mob=>mob.key===row.key);
     }
   }
   return {mobs:mobs.map(mob=>({

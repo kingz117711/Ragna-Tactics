@@ -14,7 +14,7 @@ import {encodeSaveEnvelope} from './save-envelope.js';
 import {sanitizedMaterialAutoSale} from './material-auto-sell.js';
 import {sanitizedAutoSale} from './trade-in.js';
 import {validateCardAlbum, syncCardAlbum} from './card-album.js';
-import {MAX_CARD_STARS, validCardStars} from './card-stars.js';
+import {MAX_CARD_STARS, validCardStars, addLooseCard} from './card-stars.js';
 import {characterGearSlots,dualDaggersEquipped,OFFHAND_DAGGER_SLOT,shieldEquipBlock,gearItemFor,assassinBowBlocked} from './data.js';
 import { COMBAT_NUMBER_REVISION, combatNumberScaleFor, baselineMonsterMaxHp, usesFieldCombatWireHp, isGloomMvp, BASE_TEMPO_REVISION, previousTempoBaseNeed } from './data.js';
 import {validHair,savedAppearance} from './wardrobe.js';
@@ -120,11 +120,21 @@ export function validateState(s, migration = null) {
   const migrateBaseTempo = s.baseTempoRevision === undefined;
   valid(s.fieldMinibossVersion === undefined || s.fieldMinibossVersion === 1);
   const migrateFieldMinibosses = s.fieldMinibossVersion === undefined;
-  const ids = new Set(), gearInstanceIds = new Set(), returnedGear=[];
+  const ids = new Set(), gearInstanceIds = new Set(), returnedGear=[], returnedRelicCards=[];
+  // These IDs are retired only in the old single relic slot and its stock.
+  // The ordinary Guard shield deliberately keeps the same ID in GEAR_ITEMS.
+  const retiredRelic = id => id === 'iron' || id === 'guard';
   for (const c of s.characters) {
     valid(c && /^c[1-5]$/.test(c.id) && !ids.has(c.id)); ids.add(c.id);
     valid(c.ownerId === s.ownerId && text(c.name, 20) && c.name.trim().length && ['m', 'f'].includes(c.sex));
     if(importRetiredJob(c,returnedGear)&&migration)migration.retiredJobs=(migration.retiredJobs||0)+1;
+    if (retiredRelic(c.equipment)) {
+      const stars=c.cardStars??0;
+      valid(c.refine===undefined || (Number.isInteger(c.refine) && finite(c.refine,0,REFINEMENT.length-1)));
+      valid(validCardStars(stars) && (c.card==null ? !stars : own(CARDS,c.card)));
+      if (c.card) returnedRelicCards.push([c.card,stars,1]);
+      c.equipment='training'; c.card=null; c.refine=0; delete c.cardStars;
+    }
     valid(own(JOBS, c.job) && own(EQUIPMENT, c.equipment) && own(TACTICS, c.tactic));
     valid(c.element === undefined || (own(ELEMENTS,c.element) && own(ELEMENTS[c.element],combatJob(c.job))));
     if(c.gear===undefined)c.gear={};
@@ -607,6 +617,12 @@ export function validateState(s, migration = null) {
   if(hadGearInstances)for(const itemId of new Set([...Object.keys(s.inventory.gear),...Object.keys(bagGearCounts)]))valid((s.inventory.gear[itemId]||0)===(bagGearCounts[itemId]||0));
   s.inventory.gear=bagGearCounts;
   for (const [key, value] of Object.entries(s.inventory.materials || {})) valid((key===ENCHANT_MATERIAL || Object.hasOwn(ORE_INFO, key) || Object.values(MONSTERS).some(monster => monster.material === key)) && Number.isInteger(value) && finite(value));
+  if (s.inventory.equipment) for (const id of ['iron','guard']) {
+    if (own(s.inventory.equipment,id)) {
+      valid(Number.isSafeInteger(s.inventory.equipment[id]) && finite(s.inventory.equipment[id]));
+      delete s.inventory.equipment[id];
+    }
+  }
   if (s.inventory.equipment && s.inventory.equipment.dune === undefined) s.inventory.equipment.dune = 0;
   if (s.inventory.equipment && s.inventory.equipment.reliquary === undefined) s.inventory.equipment.reliquary = 0;
   for (const key of Object.keys(EQUIPMENT).filter(id => id.endsWith('_emblem'))) if (s.inventory.equipment && s.inventory.equipment[key] === undefined) s.inventory.equipment[key] = 0;
@@ -694,6 +710,9 @@ export function validateState(s, migration = null) {
   if (s.mvpRewards !== undefined) valid(fieldMvpLedgerIsSane(s.mvpRewards, FIELD_MVP_IDS));
   valid(Array.isArray(s.journal) && s.journal.length <= 35 && s.journal.every(e => Number.isSafeInteger(e.id) && finite(e.time) && text(e.message, 500)));
   valid(s.nextId > Math.max(0, ...[...monsterIds, ...parties].map(id => Number(id.slice(1))), ...s.journal.map(e => e.id)));
+  // Retire dated item announcements too. Do not match character names,
+  // chat, unrelated Guard shields, or messages used by onboarding.
+  s.journal=s.journal.filter(e=>!/\b(?:dropped|forged|crafted|equipped|received|bought|exchanged for|and)\s+(?:iron armament|guard insignia)\b/i.test(e.message));
   const populatedOnLoad=new Set();
   for (const key of ['morroc','lair','payon',...EXPANSION_MAP_IDS]) if (!s.maps[key]) {
     populateField(s,MAPS[key]);
@@ -708,11 +727,16 @@ export function validateState(s, migration = null) {
     valid(stock && typeof stock === 'object' && !Array.isArray(stock));
     for (const [key, count] of Object.entries(stock)) {
       const {item, card, rank, cardStars} = gearVariant(key);
-      valid(field === 'cards' ? own(CARDS, key) : item !== 'training' && own(EQUIPMENT, item) && (!card || own(CARDS,card)) && (card || rank) &&
+      valid(field === 'cards' ? own(CARDS, key) : item !== 'training' && (own(EQUIPMENT, item) || retiredRelic(item)) && (!card || own(CARDS,card)) && (card || rank) &&
         Number.isInteger(rank) && finite(rank,0,REFINEMENT.length-1) && validCardStars(cardStars) &&
         (field === 'rankedSocketed' ? own(CARDS,card) && cardStars > 0 && count > 0 : cardStars === 0) && key === gearKey(item,card,rank,cardStars));
       valid(Number.isSafeInteger(count) && finite(count));
+      if (field !== 'cards' && retiredRelic(item)) {
+        if (card && count) returnedRelicCards.push([card,cardStars,count]);
+        delete stock[key];
+      }
     }
+    if (field === 'rankedSocketed' && !Object.keys(stock).length) delete s.inventory.rankedSocketed;
   }
   const rankedCards = s.inventory.rankedCards;
   if (rankedCards !== undefined) {
@@ -724,6 +748,11 @@ export function validateState(s, migration = null) {
           && Number.isSafeInteger(count) && finite(count,1));
       }
     }
+  }
+  for (const [card,stars,count] of returnedRelicCards) {
+    const stock=stars?s.inventory.rankedCards?.[card]?.[stars]:s.inventory.cards[card];
+    valid(finite((stock??0)+count));
+    addLooseCard(s.inventory,card,stars,count);
   }
   valid(validateCardAlbum(s));
   syncCardAlbum(s);
