@@ -851,7 +851,7 @@ export function fieldSkillAvailable(job, id) {
 }
 // Skill catalog, flourishes and helpers live in their own modules; re-exported
 // here so the rest of the game keeps importing a single data surface.
-export { SKILLS, SKILL_BUILDS } from './skills-catalog.js';
+export { SKILLS, SKILL_BUILDS, SKILL_RANGES } from './skills-catalog.js';
 export {
   FX_IDS, skillDef, skillMaxRank, skillUnlockLevel, skillFamily, skillCatalog,
   activeSlots, activeSkillList, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, learnedPassive, isActiveSkill, isBuffSkill,

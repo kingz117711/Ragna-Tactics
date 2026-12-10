@@ -1,5 +1,29 @@
 # Changelog
 
+## Skill ranges: every class casts from the real RO distance
+
+- Compile every attack skill's reach from rAthena's `db/re/skill_db.yml` (the
+  pinned commit). All 241 `strike`/`area`/`ground`/`taunt` rows now carry a
+  documented RO cell range, their RO Aegis name and a per-rank ladder where RO
+  scales one.
+- Fix Assassin Cross *Soul Destroyer*: it is a 4-cell ranged physical hit, not a
+  melee strike. Fire Bolt, Holy Light, Acid Demonstration, Arrow Vulcan, Sharp
+  Shooting and ~60 other ranged skills stop inheriting the character's basic
+  attack range.
+- Self-centred RO sweeps (Magnum Break, Frost Nova, Meteor Assault, Rolling
+  Cutter) always centre on the caster, so they cannot leak through the caster's
+  wall line via a chosen victim.
+- A skill never reaches shorter than its own caster's basic attack + 0.5, so a
+  Warlock's short skills still clear his staff bolt. Dash skills (Dimension
+  Door, Warg Dash, Detonator) keep their tuned travel reach.
+- `damage()` re-checks reach against the skill's own compiled reach rather than
+  the caller's value, so a ranged skill can no longer land past its range.
+- 76 rows where RO's cast range is shorter than the reach the skill already
+  played at keep the played reach and are listed for review in
+  `docs/SKILL-RANGES.md`.
+- New: `scripts/build_skill_ranges.py`, `src/skill-ranges.json`,
+  `tests/skill-ranges.test.js`, `docs/SKILL-RANGES.md`.
+
 ## Armory: real-item equipment ladder to Lv. 150
 
 - Replace the first progression pass with the armory: 398 real Ragnarok Online

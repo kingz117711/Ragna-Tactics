@@ -15,6 +15,7 @@ import { defineSkill } from './skillcore.js';
 import {RENEWAL_STAR_SOUL} from './renewal-star-soul.js';
 import {RENEWAL_ADVANCED_PHYSICAL} from './renewal-advanced-physical.js';
 import {RENEWAL_ADVANCED_MAGIC} from './renewal-advanced-magic.js';
+import SKILL_RANGES from './skill-ranges.json' with {type:'json'};
 
 const raw = {
   ...RENEWAL_ADVANCED_MAGIC,
@@ -898,4 +899,48 @@ export const SKILL_BUILDS = {
   ],
 };
 
+// Every attack skill's reach comes from the real Ragnarok Online number, not
+// from what the author happened to type. `scripts/build_skill_ranges.py`
+// compiles `src/skill-ranges.json` from the pinned rAthena skill database and
+// this pass layers it onto the authored rows. Without it a skill with no
+// `range`/`reach` inherits the character's basic-attack range, which is how Soul
+// Destroyer, Fire Bolt and roughly sixty other ranged skills used to resolve as
+// melee.
+//
+// The registry wins over an authored `reach` because most of those values were
+// written for the two-hand-sword pacing of the old catalog (Axe Boomerang and
+// Finger Offensive were both 5-6 cells short of their real numbers). The only
+// rows it will not overwrite are the handful of Renewal skills whose reach is a
+// dash or a landing rule rather than a cast range; those are listed in
+// DASH_REACH below and keep their tuned value.
+const DASH_REACH = new Set(['ranger_warg_dash','sc_dimensional_door','ranger_detonator']);
+const RANGE_BY_ID = new Map(SKILL_RANGES.skills.map(row => [row.id, row]));
+for (const [id, def] of Object.entries(raw)) {
+  const row = RANGE_BY_ID.get(id);
+  if (!row) continue;
+  // `cells` keeps the signed rAthena value for the Tactics conversion;
+  // `reach` is already resolved to simulator units.
+  def.cells = row.cells;
+  def.roSkill = row.ro;
+  if (row.perLevel) {
+    // Remember deliberate Tactics exceptions before the catalog is overlaid.
+    // Do not treat the compiled MAX-rank value as the floor for level 1.
+    def.rangeByRank = Object.freeze({...row.perLevel});
+    def.authoredRangeFloor = Math.max(row.review?.was ?? 0, def.range || 0, def.reach || 0, def.renewal?.reach || 0);
+  }
+  if (row.note) def.rangeNote = row.note;
+  // A self-centred sweep (cells === 0) keeps whatever reach the author gave it:
+  // its *radius* is the sweep, and the reach only decides how far the caster can
+  // be from the middle of the pack. Everything else takes the compiled number.
+  // The registry is applied as a floor, never as a downgrade: a skill tuned above
+  // its RO cell count (Arrow Vulcan 6.2, Storm Gust 8) keeps the longer reach, and
+  // `review.was` records that decision in the registry so it shows up in diff review.
+  if (DASH_REACH.has(id)) continue;
+  if (row.cells === 0 && def.range == null) continue;
+  const compiled = Math.max(row.reach, row.review?.was ?? 0);
+  def.range = Math.max(compiled, def.range || 0);
+  if (def.renewal?.reach != null) def.renewal = Object.freeze({...def.renewal, reach: Math.max(compiled, def.renewal.reach)});
+}
+
 export const SKILLS = raw;
+export {SKILL_RANGES};

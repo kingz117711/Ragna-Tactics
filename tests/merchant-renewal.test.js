@@ -83,7 +83,7 @@ test('Madogear powers gated arms and Repair is self-only',()=>{
 });
 test('Cart Boost raises movement alone and legacy learned Cannon still aims its splash',()=>{
   const f=setup('genetic',['cart_boost','cart_cannon']);
-  const near=f.put(0,1), target=f.put(1,6), splash=f.put(2,7);
+  const near=f.put(0,-1), target=f.put(1,5), splash=f.put(2,6);
   const before=stats(f.c),ally=stats(f.ally);
   assert.equal(f.cast('cart_boost'),null);
   assert.ok(Math.abs(stats(f.c).speed/before.speed-1.12)<1e-8);
