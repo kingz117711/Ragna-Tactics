@@ -181,11 +181,28 @@ function routesTo(g,x,y){
 // Bounded per-map cache so frequent movement around the same corners
 // doesn't force the offline worker to rerun A* on every revisit.
 const NATIVE_PATH_CACHE_ENTRIES=1024, NATIVE_PATH_CACHE_CELLS=65536;
+// One bounded synchronous workspace; no search calls another search.
+// Epoch stamps distinguish unopened cells without filling the arrays each path.
+const NATIVE_PATH_SCRATCH_CELLS=1_000_000;
+let nativeScratch=null;
+function beginNativeScratch(size){
+  if(size>NATIVE_PATH_SCRATCH_CELLS)return null;
+  if(!nativeScratch || nativeScratch.seen.length<size){
+    nativeScratch={seen:new Uint32Array(size),cost:new Int32Array(size),parent:new Int32Array(size),epoch:0};
+  }
+  nativeScratch.epoch=(nativeScratch.epoch+1)>>>0;
+  if(!nativeScratch.epoch){nativeScratch.seen.fill(0);nativeScratch.epoch=1;}
+  return nativeScratch;
+}
 function nativePath(g,start,dest){
   const goal=index(g,dest.x,dest.y),first=index(g,start.x,start.y);
   const key=first+'/'+goal,cached=g.paths.get(key);
   if(cached)return cached;
-  const distance=new Map([[first,0]]),parent=new Map(),heap=[];
+  const size=g.width*g.height;
+  const work=Number.isInteger(first)&&first>=0&&first<size&&Number.isInteger(goal)&&goal>=0&&goal<size?beginNativeScratch(size):null,heap=[];
+  const distance=work?null:new Map([[first,0]]),parent=work?null:new Map();
+  const { seen, cost: costs, parent: parents, epoch }=work||{};
+  if(work){seen[first]=epoch;costs[first]=0;}
   const heuristic=n=>Math.abs(n%g.width-dest.x)+Math.abs(Math.floor(n/g.width)-dest.y);
   function push(n,cost){
     const item={n,cost,score:(cost+heuristic(n))*1000000-cost};let i=heap.length;heap.push(item);
@@ -196,16 +213,18 @@ function nativePath(g,start,dest){
   }
   push(first,0);
   while(heap.length){
-    const {n,cost}=pop();if(cost!==distance.get(n))continue;if(n===goal)break;
+    const {n,cost}=pop();if(cost!==(work?costs[n]:distance.get(n)))continue;if(n===goal)break;
     const x=n%g.width,y=Math.floor(n/g.width);
     for(const [dx,dy]of directions){const nx=x+dx,ny=y+dy;if(!open(g,nx,ny))continue;const v=index(g,nx,ny),d=cost+1;
-      if(d<(distance.get(v)??Infinity)){distance.set(v,d);parent.set(v,n);push(v,d);}
+      if(work){
+        if(seen[v]!==epoch||d<costs[v]){seen[v]=epoch;costs[v]=d;parents[v]=n;push(v,d);}
+      }else if(d<(distance.get(v)??Infinity)){distance.set(v,d);parent.set(v,n);push(v,d);}
     }
   }
   const path=[];
-  if(distance.has(goal)){
+  if(work?seen[goal]===epoch:distance.has(goal)){
     let n=goal;path.push(n);
-    while(n!==first){n=parent.get(n);if(n===undefined)break;path.push(n);}
+    while(n!==first){n=work?parents[n]:parent.get(n);if(n===undefined)break;path.push(n);}
     path.reverse();
   }
   const result=Int32Array.from(path);
