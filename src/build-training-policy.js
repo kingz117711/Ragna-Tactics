@@ -67,7 +67,7 @@ function resolvePreset(job,preset){
   const mapped=(stage?.goals??authoredCores[preset.id]??[]).filter(([id])=>canLearnSkill(job,id));
   const eligible=[...new Set([...candidates,...mapped.map(([id])=>id)])];
   if(!setup.length&&!eligible.length)return {setup,eligible,goals:[],optional:[],unavailable};
-  const defaultCore=eligible.slice(0,3).map((id,i)=>[id,i===0?5:3]);
+  const defaultCore=eligible.slice(0,preset.trainingOnly?eligible.length:3).map((id,i)=>[id,i===0?5:3]);
   const core=new Map([...setup.map(id=>[id,1]),...(mapped.length?mapped:defaultCore)]);
   const goals=[...core].map(([id,rank])=>({id,rank:cap(job,id,rank),core:true,setup:setup.includes(id),priority:stage?.prioritySkills?.includes(id)===true})).filter(x=>x.rank>0);
   const optional=eligible.filter(id=>!core.has(id)).map(id=>({id,name:SKILLS[id].name}));

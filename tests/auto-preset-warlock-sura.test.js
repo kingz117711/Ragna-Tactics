@@ -54,7 +54,7 @@ for(const job of ['warlock','sura']){
    }else if(job==='sura'&&level===70){
     assert.deepEqual(f.p.build.unavailable,[]);
     assert.equal(f.c.skills.sr_rising_dragon,5);
-    assert.equal(f.c.skills.gate_of_hell,5);
+    assert.equal(f.c.skills.gate_of_hell,7);
     assert.equal(f.c.skills.tiger_knuckle,5);
     assert.equal(skillPointsFor(f.c),0);
     assert.ok(f.c.activeSkills.includes('gate_of_hell'));

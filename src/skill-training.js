@@ -1,6 +1,7 @@
 import {skillRefundProgress} from './skill-refund.js';
 import {requiresExpandedSkillRank} from './skill-rank-save-protocol.js';
 import {presetTrainingPolicy} from './build-training-policy.js';
+import {legacyTrainingPreset} from './skill-build-cards.js';
 import {JOBS,SKILLS,canLearnSkill,skillCatalog,skillUnlockLevel,learnedRank,skillPointsFor,
   missingPrereqs,prereqMet,selectedBuild,inheritedSkillPointCredit,promotionRequirement} from './data.js';
 
@@ -96,6 +97,16 @@ export function promotionTrainingReadiness(c){
 }
 
 export function buildTrainingTargets(c){
+  const legacy=legacyTrainingPreset(c.job,c.skillTrainingPreset);
+  if(legacy){
+    const policy=presetTrainingPolicy(c.job,legacy);
+    // Novice cards advertise opposite priorities, not the generic three-rank
+    // starter cap. They both use only Basic Skill and First Aid.
+    const goals=c.job==='novice'?legacy.skillIds.map(id=>({
+      id,rank:SKILLS[id].maxRank,priority:id===legacy.skillIds[0],core:true,
+    })):policy.goals;
+    return {id:legacy.id,name:legacy.name,trainingOnly:true,...policy,goals,targets:goals.map(x=>x.id)};
+  }
   if(c.job==='novice')return {id:'novice-training',name:'Novice basics',targets:['basic_skill'],
     goals:[{id:'basic_skill',rank:9,core:true}],optional:[],unavailable:[]};
   const build=selectedBuild(c.job,c.buildId);
@@ -104,7 +115,7 @@ export function buildTrainingTargets(c){
   return {id:build.id,name:build.name,...policy,targets:policy.goals.map(x=>x.id)};
 }
 
-export function autoSkillPlan(c){
+function planAllocation(c,reserved=[]){
   const build=buildTrainingTargets(c);
   if(!build?.targets.length||c.status==='down')return null;
   const draft={...c,skills:{...c.skills},skillPointCarry:Number.isInteger(c.skillPointCarry)?c.skillPointCarry:inheritedSkillPointCredit(c)};
@@ -147,11 +158,17 @@ export function autoSkillPlan(c){
       (Number(b.priority)||0)-(Number(a.priority)||0)||
       Math.min(1,learnedRank(draft,a.id))-Math.min(1,learnedRank(draft,b.id)));
     let choice=null;
-    for(const {id} of ordered){choice=nextAction(id);if(choice)break;}
+    if(pool&&pool.job!==c.job){
+      for(const [id,rank] of reserved){
+        if(refund.ownerOf(id)!==pool.job||learnedRank(draft,id)>=rank)continue;
+        choice=nextAction(id);if(choice)break;
+      }
+    }
+    if(!choice)for(const {id} of ordered){choice=nextAction(id);if(choice)break;}
     if(!choice&&pool&&pool.job!==c.job){
       // Use the verified earlier-job guide before filling its remaining legal
       // ranks. The normal training gate still limits this to this exact pool.
-      const earlier=buildTrainingTargets({...draft,job:pool.job,buildId:null});
+      const earlier=buildTrainingTargets({...draft,job:pool.job,buildId:null,skillTrainingPreset:null});
       for(const {id,rank} of earlier?.goals??[]){
         if(learnedRank(draft,id)<rank){choice=nextAction(id);if(choice)break;}
       }
@@ -180,7 +197,47 @@ export function autoSkillPlan(c){
     blockedEarlier:refund&&pool&&pool.job!==c.job&&steps.length<start?pool:null,start,remaining:start-steps.length,key};
 }
 
+// A rotation-focused card can omit prerequisites for spending a later pool
+// (for example an elemental Ninja card doesn't list Kunai). Before spending
+// refunded earlier points, use the ordinary build as a legal reference for
+// only those cross-job prerequisites. The selected card still supplies the
+// actual training goals; never spend its current pool on a different build.
+function earlierTrainingPrerequisites(c,reference,refund){
+  const ranks={...c.skills,...Object.fromEntries(reference.rows.map(row=>[row.id,row.after]))};
+  const jobs=refund.stages.map(row=>row.job), needed=new Map();
+  const prior=(id,job)=>jobs.includes(refund.ownerOf(id))&&jobs.indexOf(refund.ownerOf(id))<jobs.indexOf(job);
+  for(const {id} of reference.rows){
+    const job=refund.ownerOf(id),def=SKILLS[id];
+    const required=[...def.prereq];
+    const alternative=(def.prereqAny??[]).filter(([k,n])=>(ranks[k]??0)>=n)
+      .sort(([a,an],[b,bn])=>Number(prior(a,job))-Number(prior(b,job))||
+        Math.max(0,an-learnedRank(c,a))-Math.max(0,bn-learnedRank(c,b)))[0];
+    if(alternative)required.push(alternative);
+    for(const [key,n] of required){
+      if(prior(key,job)&&(ranks[key]??0)>=n&&learnedRank(c,key)<n)needed.set(key,Math.max(n,needed.get(key)??0));
+    }
+  }
+  return [...needed];
+}
+export function autoSkillPlan(c){
+  const plan=planAllocation(c),refund=skillRefundProgress(c);
+  if(!plan?.build.trainingOnly||!refund?.stage||refund.stage.job===c.job)return plan;
+  const cap=JOBS[c.job].jobLevelCap;
+  // Test the same earlier choices at the current job's cap, even if the
+  // character still has low current Job Lv. A legal point spent now should
+  // not block skills that unlock later.
+  const later=c.jobLevel===cap?c:{...c,jobLevel:cap};
+  const checkpoint=later===c?plan:planAllocation(later);
+  if(!checkpoint?.blockedEarlier)return plan;
+  const reference=planAllocation({...later,skillTrainingPreset:null});
+  if(!reference||reference.blockedEarlier)return plan;
+  const reserved=earlierTrainingPrerequisites(c,reference,refund);
+  if(!reserved.length)return plan;
+  const retry=planAllocation(c,reserved);
+  return retry&&!retry.blockedEarlier?retry:plan;
+}
+
 export function autoSkillEnabled(c){
   const current=buildTrainingTargets(c);
-  return Boolean(current?.targets.length&&c.autoSkillTraining?.job===c.job&&c.autoSkillTraining.buildId===current.id);
+  return Boolean(current?.targets.length&&!current.trainingOnly&&c.autoSkillTraining?.job===c.job&&c.autoSkillTraining.buildId===current.id);
 }

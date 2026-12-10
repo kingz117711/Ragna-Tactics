@@ -8,9 +8,11 @@ import {
   ELEMENTS, SKILLS, JOBS, skillCatalog, jobSkills, skillUnlockLevel, learnedRank,
   learnedSkillPower, activeSkillId, activeSlots, ACTIVE_SLOTS, BUFF_SLOTS, autoBuffSlots, skillMultiplier,
   skillFamily, skillPointsFor, prereqMet, missingPrereqs, skillSp, skillCooldown,
-  jobTier, classBuilds, SKILL_BUILDS, STATUS, isActiveSkill, isBuffSkill, TACTIC_PRESETS,
+  jobTier, STATUS, isActiveSkill, isBuffSkill, TACTIC_PRESETS,
 } from './data.js';
 import {playerBuildGuide} from './build-guides.js';
+import {buildsFor,matchingCardId,trainingSelectionForCard} from './skill-build-cards.js';
+export {buildsFor,matchTrainingBuild} from './skill-build-cards.js';
 import SKILL_ICON_MAP from './skill-icons.json' with { type: 'json' };
 import RENEWAL_ICON_REUSE from './renewal-icon-reuse.json' with { type: 'json' };
 
@@ -259,51 +261,29 @@ export function skillTree(c, {train=false}={}) {
 
 // Build cards: the three Sniper builds (trap / auto-attack / falcon) and the
 // equivalent presets for every other class family.
-export function buildsFor(job) {
-  const family = skillFamily(job);
-  const own = (SKILL_BUILDS[job] || []).map(build=>{
-    const canonicalId=job==='highWizard'&&build.id==='hw-area'?'wizard-storm':
-      job==='champion'?{'champ-combo':'monk-combo','champ-asura':'monk-asura'}[build.id]:null;
-    if(!canonicalId)return build;
-    const route=classBuilds(job).find(candidate=>candidate.id===canonicalId);
-    return route?{...build,id:route.id,name:route.name,skills:route.skillIds,blurb:route.blurb}:build;
-  });
-  const inherited = family === job ? [] : (SKILL_BUILDS[family] || []);
-  const extraId=job==='warlock'?'wizard-storm':job==='sorcerer'?'sage-elemental':null;
-  const route=extraId&&classBuilds(job).find(build=>build.id===extraId);
-  const primary=route?[{...route,skills:route.skillIds}]:[];
-  const seen = new Set();
-  return [...primary,...own,...inherited].filter(build => (seen.has(build.id) ? false : seen.add(build.id)));
-}
-export function matchTrainingBuild(job,preset){
-  const available=classBuilds(job);
-  return available.find(build=>build.id===preset.id)??available.find(build=>build.name===preset.name);
-}
 export function buildCards(job, activeOrChar = null) {
   const builds = buildsFor(job);
   if (!builds.length) return '';
-  const slots = activeOrChar && typeof activeOrChar === 'object' ? activeSlots(activeOrChar) : [];
-  const activeBuildId = typeof activeOrChar === 'string' ? activeOrChar : activeOrChar?.buildId || null;
+  const character=activeOrChar?.job===job?activeOrChar:null;
+  const activeBuildId=typeof activeOrChar==='string'?activeOrChar:matchingCardId(character,job);
   return `<div class="build-cards">${builds.map(build => {
     const known = (build.skills || []).filter(id => SKILLS[id]);
-    const leadActive = known.find(id=>isActiveSkill(id)&&!isBuffSkill(id));
-    const selected = activeBuildId && classBuilds(job).find(candidate => candidate.id === activeBuildId);
-    const isCurrent = activeBuildId ? activeBuildId === build.id || selected?.name === build.name : leadActive && slots[0] === leadActive;
+    const isCurrent=activeBuildId===build.id;
     const guide=playerBuildGuide(job,build);
-    const character=activeOrChar?.job===job?activeOrChar:null;
-    const match=character?matchTrainingBuild(job,build):null;
-    const plan=guide&&match?autoSkillPlan({...character,buildId:match.id}):null;
+    const selection=character?trainingSelectionForCard(job,build):null;
+    const plan=guide&&selection?autoSkillPlan({...character,...selection}):null;
     return `<div class="build-guide-card"><article class="build-card ${isCurrent ? 'is-selected' : ''}" data-build="${esc(build.id)}">
       <header><strong>${esc(build.name)}</strong><span class="tiny muted">${esc(build.style)}</span></header>
       <p>${esc(build.blurb || '')}</p>
       <div class="build-skills">${known.map(id => `<span class="build-skill-chip">${skillIcon(id)}<span>${esc(SKILLS[id].name)}</span></span>`).join('')}</div>
       ${build.lean ? `<small class="tiny muted">Lean · ${esc(build.lean)}</small>` : ''}
+      ${selection?`<button type="button" data-pick-skill-build aria-pressed="${isCurrent}">${isCurrent?'Selected for training':'Select build'}</button>`:''}
     </article>
-    ${guide?buildGuideDetails(guide, plan, character&&!match, isCurrent):''}</div>`;
+    ${guide?buildGuideDetails(guide, plan, selection?.skillTrainingPreset, isCurrent):''}</div>`;
   }).join('')}</div>`;
 }
 
-function buildGuideDetails(guide, plan, rotationOnly, isCurrent) {
+function buildGuideDetails(guide, plan, trainingPreset, isCurrent) {
   const now=[];
   if(plan){
     const ranks=new Map(plan.rows.map(row=>[row.id,row.before]));
@@ -330,9 +310,9 @@ function buildGuideDetails(guide, plan, rotationOnly, isCurrent) {
     ${guide.approach?`<p>${esc(guide.approach)}</p>`:''}
     <small>${guide.trainingPriorities?'Training priorities · not every rank fits at once. Review Auto Skill Allocation for the exact points this adventurer can spend.':'Starter training order · train, then assign the skills and buffs to their own bars. These are starter ranks, not a max-rank allocation.'}</small>
     ${guide.foundation?`<p>Second-job skills need ${guide.foundation.ranks} trained ${esc(guide.foundation.job)} ranks. Existing ranks count; the list includes starter options if you still need them.</p>`:''}
-    ${plan?`<section aria-label="Train now"><strong>Train now</strong>${!isCurrent?`<p>Preview for ${esc(plan.build.name)}. Switch builds before using Auto Training for this plan.</p>`:''}<p>Use ${plan.steps.length} of ${plan.start} available points; ${plan.remaining} remain.</p>
+    ${plan?`<section aria-label="Train now"><strong>Train now</strong>${!isCurrent?`<p>Preview for ${esc(plan.build.name)}. Select this build before applying its allocation.</p>`:''}<p>Use ${plan.steps.length} of ${plan.start} available points; ${plan.remaining} remain.</p>
       ${plan.steps.length?`<ol>${now.map(row=>`<li>${esc(SKILLS[row.id].name)} · Lv. ${row.before} → ${row.after}</li>`).join('')}</ol>`:'<p>No ranks can be added with the current points and unlocks.</p>'}</section>`:''}
-    ${rotationOnly?'<p>This preset changes the skill rotation only. Auto Training still follows the selected build.</p>':''}
+    ${trainingPreset?'<p>This card sets skill allocation and rotation, not combat stats or gear. Use Apply once to spend points.</p>':''}
     <details><summary>Long-term skill priorities (not a spending plan)</summary><ol>${points}</ol></details>
   </details>`;
 }
