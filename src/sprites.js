@@ -332,7 +332,7 @@ export class Sprites {
     this.attackLengths.set(key, ms);
     return ms;
   }
-  hero(ctx, c, ms, stance = c.stance, direction = c.direction, scale = 0.7, tryOn = null, cosmeticTime = ms) {
+  hero(ctx, c, ms, stance = c.stance, direction = c.direction, scale = 0.7, tryOn = null, cosmeticTime = ms, pose = null) {
     // Fall back to the nearest imported ancestor outfit; this is a placeholder, not a claim that the ancestor is the new job's authentic sprite.
     let visualClass = c.job;
     while (visualClass && !this.assets.has(`base-${JOBS[visualClass]?.native}-${c.sex}`)) visualClass = JOBS[visualClass]?.parent;
@@ -349,8 +349,9 @@ export class Sprites {
       else if(requested!==defaultHair&&!this.cosmeticErrors.has(source)&&!this.cosmeticLoads.has(source))
         void this.wardrobeLayer(requested).catch(()=>{});
     }
-    const choice = stance === 'attack' ? this.weaponChoice(c, job) : null;
-    const route = attackRoute(body, stance, direction, this.equipped(c)?.kind, choice, job, c.sex);
+    const fistRoute='fist'+direction, fists=Number.isInteger(pose?.fistFrame)&&body.metadata.actions[fistRoute];
+    const choice = stance === 'attack' && !fists ? this.weaponChoice(c, job) : null;
+    const route = fists ? fistRoute : attackRoute(body, stance, direction, this.equipped(c)?.kind, choice, job, c.sex);
     const action = body.metadata.actions[route];
     if (!action) return;
     // The class pack bakes the head into its own atlas, so those outfits need no hair route.
@@ -358,7 +359,7 @@ export class Sprites {
     if (!body.metadata.headBaked && !head) return;
     // The client draws a held weapon only on the attack motion, so the overlay is
     // attack-only; the body swings on that weapon's motion (see `weaponMotion`).
-    const family = stance === 'attack' ? this.heldFamily(c, job) : null;
+    const family = stance === 'attack' && !fists ? this.heldFamily(c, job) : null;
     const overlay = family ? this.assets.get(`weapon-${job}-${c.sex}-${family}`) : null;
     const swing = overlay?.metadata.actions[route];
     // Attack actions resolve once and then hold their last frame; idle and walk
@@ -367,7 +368,7 @@ export class Sprites {
     const loop = stance !== 'attack';
     // The generated expanded-class idle holds the body on frame zero. Later
     // baked idle poses incorrectly advance only the head; use the aligned pose.
-    const at = body.metadata.headBaked && stance === 'idle' ? 0 : attackFrameIndex(action.frames.length, action.delay, ms, loop);
+    const at = fists ? Math.max(0,Math.min(pose.fistFrame,action.frames.length-1)) : body.metadata.headBaked && stance === 'idle' ? 0 : attackFrameIndex(action.frames.length, action.delay, ms, loop);
     // The original wardrobe routes are composed frame-by-frame, not separate clocks.
     const headAt = head ? Math.min(at, head.frames.length - 1) : 0;
     const weaponAt = swing ? Math.min(at, swing.frames.length - 1) : 0;

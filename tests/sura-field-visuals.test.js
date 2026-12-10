@@ -1,0 +1,35 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {createGame,command,stats} from '../src/sim.js';
+import {ASURA_CONTACT,ASURA_MOTION,asuraFieldPose,hasSpiritOrbit,spiritOrbit} from '../src/sura-field-visuals.js';
+test('five permanent display spheres apply only to living field units in the Monk tree',()=>{
+ for(const job of ['monk','champion','sura'])assert.ok(hasSpiritOrbit({job,hp:1,mapId:'meadow'}));
+ for(const c of [{job:'sura',hp:0,mapId:'meadow'},{job:'sura',hp:9},{job:'acolyte',hp:9,mapId:'meadow'},{job:'warlock',hp:9,mapId:'meadow'}])assert.equal(hasSpiritOrbit(c),false);
+ for(const time of [0,1,13])assert.equal(spiritOrbit(time).length,5);
+ assert.notDeepEqual(spiritOrbit(1),spiritOrbit(3));
+ assert.deepEqual(spiritOrbit(1,true),spiritOrbit(3,true));
+});
+for(const job of ['champion','sura'])test(job+' Asura commits a target-bound cosmetic jump without moving the unit',()=>{
+ const s=createGame(14),c=s.characters[0],mapId='meadow';
+ Object.assign(c,{job,level:145,jobLevel:50,skills:{asura_strike:5},activeSkills:['asura_strike'],activeSkill:'asura_strike'});
+ assert.equal(command(s,{type:'deploy',mapId,ids:[c.id]}),null);
+ Object.assign(c,{x:-81,y:-36,sp:stats(c).sp});
+ const mob=s.maps[mapId].monsters.find(m=>m.kind==='poring'&&m.hp>0);
+ Object.assign(mob,{x:-79.55,y:-36,hp:1e7});
+ const xy={x:c.x,y:c.y},hit={x:mob.x,y:mob.y};
+ assert.equal(command(s,{type:'manual-hotbar-slot',slot:0,skillId:'asura_strike',ids:[c.id]}),null);
+ assert.equal(command(s,{type:'manual-skill',skillId:'asura_strike',targetId:mob.id,ids:[c.id],mapId}),null);
+ assert.ok(mob.hp<1e7);
+ assert.deepEqual({x:c.x,y:c.y},xy,'visual motion never relocates the character');
+ const cue=s.effects.find(e=>e.asuraImpact);
+ assert.deepEqual(cue.asuraImpact,{from:xy,to:hit,targetId:mob.id});
+ const launch=asuraFieldPose(c,cue,.12), contact=asuraFieldPose(c,cue,ASURA_CONTACT);
+ assert.ok(launch.x>xy.x&&launch.x<hit.x&&launch.lift>25);
+ assert.equal(contact.fistFrame,3);assert.equal(contact.lift,0);
+ assert.equal(asuraFieldPose(c,cue,ASURA_MOTION),null);
+ assert.equal(asuraFieldPose({...c,order:'move'},cue,.15),null);
+ assert.equal(asuraFieldPose({...c,mapId:'forest'},cue,.15),null);
+ assert.equal(asuraFieldPose({...c,hp:0},cue,.15),null);
+ const accessible=asuraFieldPose(c,cue,.12,true);
+ assert.equal(accessible.x,xy.x);assert.equal(accessible.lift,0);
+});
