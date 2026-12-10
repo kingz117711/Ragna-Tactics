@@ -20,9 +20,9 @@ function combatDeath(mapId,select){
   return {s,mob};
 }
 
-test('regular and elite field draws span 3–6 seconds',()=>{
+test('ordinary field draws stay at 3–6 seconds; elites take 60–90 seconds',()=>{
   assert.equal(fieldRespawnDelay({},0),3);
-  assert.equal(fieldRespawnDelay({isElite:true},0.5),4.5);
+  assert.equal(fieldRespawnDelay({isElite:true},0.5),75);
   assert.equal(fieldRespawnDelay({},1),6);
   const {s,mob}=combatDeath('meadow',m=>!m.isMiniBoss&&!m.isFieldMvp);
   assert.ok(mob.respawn>=2.9&&mob.respawn<=6);

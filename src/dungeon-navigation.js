@@ -95,6 +95,47 @@ export function randomFloorCell(id,a,b,bounds={x:24,y:20}){
   const q=cellPoint(g,g.cells[Math.min(g.cells.length-1,Math.max(0,Math.floor(a*g.cells.length)))]);
   return snapToFloor(id,{x:q.x+(((b*17)%1)-.5)*.55*g.step,y:q.y+(((b*53)%1)-.5)*.55*g.step});
 }
+
+// A roaming elite can turn up in any walkable pocket reachable from entry.
+// Cache floor components so repeated respawns do not run pathfinding.
+const eliteReachable=new Map();
+export function roamingElitePoint(id,entry,previous,bounds,rollA,rollB){
+  const g=gridFor(id), deploy=snapToFloor(id,entry);
+  let points=null;
+  if(g){
+    const start=cell(g,deploy),first=index(g,start.x,start.y),key=id+':'+first;
+    points=eliteReachable.get(key);
+    if(!points){
+      const seen=new Uint8Array(g.width*g.height),queue=new Uint32Array(g.cells.length);
+      const add=(x,y)=>{if(!open(g,x,y))return;const i=index(g,x,y);if(!seen[i]){seen[i]=1;queue[size++]=i;}};
+      let size=0;
+      add(start.x,start.y);
+      for(let i=0;i<size;i++){
+        const n=queue[i],x=n%g.width,y=Math.floor(n/g.width);
+        add(x+1,y);add(x-1,y);add(x,y+1);add(x,y-1);
+        const portal=g.doors?.get(n);
+        if(portal!==undefined)add(portal%g.width,Math.floor(portal/g.width));
+      }
+      points=queue.slice(0,size);eliteReachable.set(key,points);
+    }
+  }
+  const entryGap=Math.min(18,Math.min(bounds.x,bounds.y)*.25);
+  const hopGap=Math.min(16,Math.min(bounds.x,bounds.y)*.45);
+  const d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  let alternate=null,score=-Infinity;
+  for(let i=0;i<32;i++){
+    const a=(rollA+i*.618033988749895)%1,b=(rollB+i*.754877666246693)%1;
+    const p=points?.length?cellPoint(g,points[Math.min(points.length-1,Math.floor(a*points.length))]):
+      {x:(a-.5)*bounds.x*1.8,y:(b-.5)*bounds.y*1.8};
+    const fromEntry=d(p,deploy),fromPrev=previous?d(p,previous):fromEntry;
+    if((!g||onFloor(id,p))&&fromEntry>=entryGap&&fromPrev>=hopGap)return p;
+    if(!g||onFloor(id,p)){
+      const prior=Math.min(fromEntry/entryGap,fromPrev/hopGap);
+      if(prior>score){score=prior;alternate=p;}
+    }
+  }
+  return alternate??previous??deploy;
+}
 // Supercover traversal in cell coordinates. Corner cutting remains blocked.
 export function clearFloorLine(id,a,b){
   const g=gridFor(id);if(!g)return true;

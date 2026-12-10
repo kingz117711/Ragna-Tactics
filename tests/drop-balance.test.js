@@ -7,9 +7,9 @@ import {legacyFieldArmamentAvailable, fieldMvpGearChance, FIELD_MVP_GEAR_POOLS} 
 import {createGame, createFieldMvpFixture, command, stats} from '../src/sim.js';
 import {decodeSave,encodeSave} from '../src/persistence.js';
 
-test('starter gear stays in early fields and legacy boss arenas, not mid or late farms',()=>{
+test('starter relics do not drop; card rarity is unchanged',()=>{
   for (const map of ['meadow','meadow-west','prontera-culvert-2f','payon-sanctum','arena','lair'])
-    assert.equal(legacyFieldArmamentAvailable(map),true,map);
+    assert.equal(legacyFieldArmamentAvailable(map),false,map);
   for (const map of ['pyramid-1f','orc-village','juno-field','abyss-lake','biolabs-crucible'])
     assert.equal(legacyFieldArmamentAvailable(map),false,map);
   assert.deepEqual(CARD_DROP_CHANCE,{normal:.001,elite:.015,miniboss:.01,mvp:.01});

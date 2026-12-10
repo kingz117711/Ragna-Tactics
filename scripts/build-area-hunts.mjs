@@ -6,11 +6,13 @@ import authored from '../src/dungeon-fields.json' with {type:'json'};
 import {scaleAuthoredField} from '../src/authored-scale.js';
 import {clearFloorLine,onFloor,routeStep} from '../src/dungeon-navigation.js';
 
-const root=createGame(41),plans={};
+const root=createGame(41,{staticPopulationAnchors:true}),plans={};
 const d2=(a,b)=>(a.x-b.x)**2+(a.y-b.y)**2;
 const pair=p=>[+p.x.toFixed(3),+p.y.toFixed(3)];
 const point=(x,y)=>({x,y});
 const radius=26, unitsPerMonster=492;
+// Payon Forest has long hunt routes through a small connected-floor footprint.
+const minimumPopulation={forest:48};
 // On re-generation, ignore slots from the existing area plan. Old preview
 // populations (including the two manually tuned maps) remain the baseline.
 const preceding=id=>root.maps[id].monsters.filter(m=>m.areaMob!==true);
@@ -63,7 +65,7 @@ function walkRoutes({id,deploy,zones}){
 }
 for(const [id,map] of Object.entries(MAPS)){
   if(map.boss||!map.species?.length||['meadow-west','orc-village'].includes(id))continue;
-  const {area,sites}=floor(map),base=preceding(id),target=Math.max(base.length,Math.min(220,Math.round(area/unitsPerMonster)));
+  const {area,sites}=floor(map),base=preceding(id),target=Math.max(base.length,minimumPopulation[id]??0,Math.min(220,Math.round(area/unitsPerMonster)));
   const count=target-base.length;
   if(!count)continue;
   const road=walkRoutes(map),homes=base.map(m=>m.spawnHome);
