@@ -5,7 +5,8 @@ import {supportTimed} from './support-ro-skills.js';
 import {falconMastered,HunterCompanions} from './hunter-companion.js';
 import {fieldHuntMarkers} from './hunt-zone-markers.js';
 import {drawDamageFloat,isDamageFloat,wholeDamageText} from './damage-floats.js';
-import {sonicBlowFieldPose,drawSonicBlowFallback,expandSonicBlowDamage} from './sonic-blow-presentation.js';
+import {sonicBlowFieldPose,drawSonicBlowFallback} from './sonic-blow-presentation.js';
+import {expandCombatDamageVolleys} from './multi-hit-presentation.js';
 import {FieldFirstAidVfx} from './first-aid-fx.js';
 import {PronteraFieldFx,pronteraFieldFrame} from './prontera-field-fx.js';
 import {drawFieldRenewalFx,fieldRenewalFrame} from './renewal-field-fx.js';
@@ -969,7 +970,7 @@ export class Renderer {
     // effects (flourishes always play) so per-frame text cost stays bounded.
     if(effects.some(e=>e.pronteraFxId&&e.mapId===this.mapId)&&!this.pronteraField)this.pronteraField=new PronteraFieldFx();
     this.pronteraField?.beginFrame(effects,this.mapId);
-    const visibleEffects=expandSonicBlowDamage(effects);
+    const visibleEffects=expandCombatDamageVolleys(effects);
     const textBudget = new Set(visibleEffects.filter(e => e.kind !== 'fx' && !suppressCombatFeedbackText(e) && e.mapId === this.mapId &&
       (e.life0||EFFECT_LIFETIME)-e.life+frameRemainder+1e-7>=(e.delay??0)).slice(-24));
     for (const e of visibleEffects) {

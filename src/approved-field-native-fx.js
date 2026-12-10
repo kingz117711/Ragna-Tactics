@@ -1,3 +1,4 @@
+import {isDoubleStrafe} from './multi-hit-presentation.js';
 // The skill gallery's explicit “Keep Tactics” picks with a reviewed atlas.
 // The other picks retain their existing custom/companion/state presentations.
 import {SELECTED_FX} from './skill-review-preset.js';
@@ -14,6 +15,7 @@ export const APPROVED_FIELD_NATIVE_FX=Object.freeze(Object.fromEntries(
   }),
 ));
 export function approvedFieldNativeCue(id,caster,target,hits){
+  if(isDoubleStrafe(id))return {...nativeFxCue('double_strafe',caster,target,hits),hits};
   if(Object.hasOwn(APPROVED_FIELD_NATIVE_FX,id))return nativeFxCue(APPROVED_FIELD_NATIVE_FX[id],caster,target,hits);
   const custom=Object.hasOwn(picks,id)&&picks[id]==='ragna'?customSkillFx(id):null;
   if(!custom)return null;

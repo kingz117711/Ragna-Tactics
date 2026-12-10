@@ -1,4 +1,4 @@
-import {expandSonicBlowDamage} from './sonic-blow-presentation.js';
+import {expandCombatDamageVolleys} from './multi-hit-presentation.js';
 import {combatFeedbackText,drawSkillNames,suppressCombatFeedbackText} from './skill-name-popup.js';
 import {drawCometReleaseFloor} from './mage-release-fx.js';
 import {drawSwingDance} from './performer-fx.js';
@@ -846,7 +846,7 @@ export class Renderer {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
     // Density guard: during big fights the cap keeps the newest two dozen text
     // effects (flourishes always play) so per-frame text cost stays bounded.
-    const visibleEffects=expandSonicBlowDamage(effects);
+    const visibleEffects=expandCombatDamageVolleys(effects);
     const textBudget = new Set(visibleEffects.filter(e=>e.kind!=='fx'&&e.kind!=='meteor-impact'&&!suppressCombatFeedbackText(e)&&e.mapId===this.mapId&&
       (e.life0||EFFECT_LIFETIME)-e.life+frameRemainder>=(e.delay??0)).slice(-24));
     for (const e of visibleEffects) {

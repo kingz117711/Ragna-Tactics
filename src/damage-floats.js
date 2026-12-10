@@ -58,7 +58,7 @@ function randomAt(seed, i) {
   return ((n ^ (n >>> 16)) >>> 0) / 0x100000000;
 }
 
-const paletteOf = event => FLOATS[event.skillCrit && event.kind==='skill-hit' ? 'skill-critical' : event.kind];
+const paletteOf = event => FLOATS[event.skillCrit && (event.kind==='skill-hit'||event.kind==='skill-slice') ? 'skill-critical' : event.kind];
 
 export function damageFloatPose(event, point, age, lifetime, zoom, reducedMotion = false) {
   if (!isDamageFloat(event.kind)) return null;

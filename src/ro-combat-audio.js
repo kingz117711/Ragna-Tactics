@@ -1,3 +1,4 @@
+import {isDoubleStrafe} from './multi-hit-presentation.js';
 import {FALCON_FLIGHT_ID} from './hunter-companion.js';
 // Local, browser-only sound for already resolved combat cues. The simulation
 // never loads or waits for audio, and effects from other maps are not replayed.
@@ -11,7 +12,7 @@ const DEFAULT_VOLUME = 0.35;
 const NORMAL = 'normal-attack';
 // Separate job-tree entries for the same native skill use its native recording.
 const ALIASES = { heal_crusader:'heal', blessing_priest:'blessing', sn_magnum:'magnum_break',
-  gypsy_arrow_vulcan:'arrow_vulcan', sn_cold_bolt:'cold_bolt', sn_bash:'bash', sn_blessing:'blessing',
+  rogue_double_strafe:'double_strafe', gypsy_arrow_vulcan:'arrow_vulcan', sn_cold_bolt:'cold_bolt', sn_bash:'bash', sn_blessing:'blessing',
 };
 // Borrowings reuse original recordings but aren't native cues for these destination skills.
 // The two self-mapped entries keep their archived catalog route while marking source identity.
@@ -63,7 +64,7 @@ export const hasBorrowedCombatAudio = id => Object.hasOwn(BORROWED,id)||Boolean(
 export const hasSynthesizedCombatAudio = id => Object.hasOwn(synthesizedSkills,id);
 export const hasOriginalCombatAudio = id => !hasBorrowedCombatAudio(id)&&Object.hasOwn(ORIGINAL_SAMPLES, audioId(id));
 const filesFor = routes => Object.freeze([...new Set(Object.values(routes).flat().map(([file]) => file))]);
-const coreFiles = filesFor(CORE_SAMPLES);
+const coreFiles = filesFor({...CORE_SAMPLES,double_strafe:ORIGINAL_SAMPLES.double_strafe});
 export const combatAudioFiles = filesFor(ORIGINAL_SAMPLES);
 export const hasCombatAudio = id => Object.hasOwn(SAMPLES, playbackId(audioId(id)));
 
@@ -242,10 +243,13 @@ export class RoCombatAudio {
       // Filter before shared-cue throttling so a silent member cannot consume
       // the one normal-hit cue another member should be heard playing.
       if (!cue || this.isAttackMuted(attackActorId)) continue;
-      const hits = effect.nativeFx?.hits ?? Infinity;
+      const hits = isDoubleStrafe(effect.catalogSound)
+        ? (effect.damageVolley?.targets[0]?.packets.length ?? 0)
+        : effect.nativeFx?.hits ?? Infinity;
       const prior = cues.get(cue);
       if (!prior || hits > prior.hits || (hits === prior.hits && !attackActorId)) {
         const options={hits,attackActorId}, flight=effect.customFx;
+        if(isDoubleStrafe(effect.catalogSound))options.impactDelay=Math.min(0,effect.life-(effect.life0??1.1));
         if(verifiedSkills[playbackId(cue)]?.select==='one')options.variantKey=effect.id;
         // Start the shared original falcon clip at contact, not launch.
         if(flight?.id===FALCON_FLIGHT_ID&&Number.isFinite(flight.impact))

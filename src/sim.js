@@ -1,3 +1,4 @@
+import {isDoubleStrafe,recordVolleyDamage,damageVolleyCue,damageVolleyDuration} from './multi-hit-presentation.js';
 import {approvedFieldNativeCue} from './approved-field-native-fx.js';
 import {skillRefundProgress,skillRefundQuote} from './skill-refund.js';
 import {armoryAdmitted,isArmoryId} from './armory-save-admission.js';
@@ -2437,7 +2438,7 @@ const INDEPENDENT_CAST_SOUNDS=new Set([
 ]);
 // Presentation metadata only: the existing cast event keeps its ID and
 // impact position for effects, consumers and deterministic replay.
-function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at,sonicDamage=0){
+function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at,sonicDamage=0,damageVolley=null){
   if (c.basicCadenceTargetId !== undefined) delete c.basicCadenceTargetId;
   for(const e of s.effects)if(e.pendingCast===c.id)e.suppressText=true;
   const title=Object.hasOwn(SKILLS,label)?SKILLS[label].name:label;
@@ -2461,11 +2462,15 @@ function committedCast(s,c,label,fx=null,at=c,skillId=null,visualAt=at,sonicDama
     pronteraFxId:skillId,pronteraTarget:{x:visualAt.x,y:visualAt.y},life:PRONTERA_FX_WINDOW,life0:PRONTERA_FX_WINDOW
   });
   if(!presentation.pronteraFxId&&!cue&&!presentation.archbishopArt&&!falcon){
-    const original=approvedFieldNativeCue(skillId,c,visualAt,SKILLS[skillId]?.hits);
+    const original=approvedFieldNativeCue(skillId,c,visualAt,isDoubleStrafe(skillId)?(damageVolley?.targets[0]?.packets.length??0):SKILLS[skillId]?.hits);
     if(original){
       const duration=Math.max(life,original.duration+.05);
       Object.assign(presentation,{fieldNativeFx:original,life:duration,life0:duration});
     }
+  }
+  if(damageVolley){
+    const duration=Math.max(presentation.life0??1.1,damageVolleyDuration(damageVolley));
+    Object.assign(presentation,{damageVolley,life:duration,life0:duration});
   }
   effect(s,c.mapId,at.x,at.y,label,'skill',fx,presentation);
 }
@@ -3031,8 +3036,10 @@ function damage(s, c, m, value, attackRange, kind = 'hit', options = null) {
   sleepingEnemies.delete(m);
   // Sonic's eight visual strikes must not add hit rolls, ticks, awards or IDs.
   const volley=options?.sonicDamage;
-  if(volley)volley.total+=Math.min(m.hp,applied);
-  m.hp -= applied; effect(s, m.mapId, m.x, m.y, String(applied), kind,null,{attackAudioActorId:c.id,...(skillCrit?{skillCrit:true}:{}),...(volley?{suppressText:true}:{})});
+  const actual=Math.min(m.hp,applied),multi=options?.damageVolley;
+  if(volley)volley.total+=actual;
+  if(multi)recordVolleyDamage(multi,m,actual,skillCrit,options.packetIndex);
+  m.hp -= applied; effect(s, m.mapId, m.x, m.y, String(applied), kind,null,{attackAudioActorId:c.id,...(skillCrit?{skillCrit:true}:{}),...(volley||multi?{suppressText:true}:{})});
   if (m.hp <= 0) {
     const eligible=!(m.isFieldMvp||MAPS[m.mapId]?.boss);
     kill(s, m, c);
@@ -3280,10 +3287,11 @@ function tickAlchemicalFields(s,suspendBossCombat,isolatedMap,heldActor){
         .sort((a,b)=>Number(b===target)-Number(a===target)||distance(a,target)-distance(b,target)).slice(0,AREA_TARGETS);
       // Renewal's spore detonates as two strikes. Normalize the packets to
       // avoid doubling the entire coefficient merely for the extra strike.
-      const packet=power/Math.SQRT2;
+      const packet=power/Math.SQRT2,damageVolley=new Map();
       for(const m of victims)for(let i=0;i<2&&m.hp>0;i++)
-        damage(s,c,m,packet,def.radius,'skill-hit',{origin:target,magicPower,element:def.element,skillId:def.id,areaCount:victims.length});
-      effect(s,v.mapId,target.x,target.y,'Spore burst','skill','summonFlora',QUIET_SKILL_FX);
+        damage(s,c,m,packet,def.radius,'skill-hit',{damageVolley,packetIndex:i,origin:target,magicPower,element:def.element,skillId:def.id,areaCount:victims.length});
+      const receipt=damageVolleyCue(damageVolley,def.id), life=receipt?damageVolleyDuration(receipt):1.1;
+      effect(s,v.mapId,target.x,target.y,'Spore burst','skill','summonFlora',{...QUIET_SKILL_FX,damageVolley:receipt,life,life0:life});
     }
   }
 }
@@ -4194,6 +4202,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const drainable=def.id==='gen_blood_sucker'&&ordinaryCombatTarget(target),beforeDrain=drainable?target.hp:0;
   let landed = 0;
   const sonicDamage=def.id==='sonic_blow'?{total:0}:null;
+  const damageVolley=(hits>1||isDoubleStrafe(def.id))&&!sonicDamage?new Map():null;
   if(rule?.consumeOrbs)renewalState(c).orbs={};
   const cutterPower=rule?.spendCutter?1+renewalState(c).cutter.count*.14:1;
   if(rule?.spendCutter)renewalState(c).cutter=null;
@@ -4216,7 +4225,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       const ground=direct?.ground;
       const range=ground?(def.radius||2.6)+.4:st.range+(def.radius||0)+(RANGER_TRAP_SKILLS.has(def.id)?trapTraining(c)*.12:0);
       const calibrated=['claymore_trap','land_mine'].includes(def.id)?1+.02*learnedRank(c,'sniper_trap_calibration'):1;
-      const hitLanded=damage(s,c,m,value*calibrated*(markedShot?1+sniperMark.bonus:1),range,'skill-hit',{skillId:def.id,magicPower,element:def.element,areaCount:def.shape==='area'||def.shape==='ground'?victims.length:0,...(ground?{origin:centre}:{})});
+      const hitLanded=damage(s,c,m,value*calibrated*(markedShot?1+sniperMark.bonus:1),range,'skill-hit',{damageVolley,packetIndex:hit,skillId:def.id,magicPower,element:def.element,areaCount:def.shape==='area'||def.shape==='ground'?victims.length:0,...(ground?{origin:centre}:{})});
       if(!hitLanded){if(def.id==='aimed_bolt')continue;break;}
       landed++;targetHits++;
       if(wargSkill(def.id))cueWargLunge(c,m,s.time);
@@ -4238,7 +4247,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       const reach=aimed||isSweep?def.radius:ground?(def.radius||2.6)+.4:
         SHOP_SKILLS.has(def.id)?skillReach(st,def,c):st.range+(def.radius||0);
       const bonusHit=remod*.009+(AXE_SKILLS.has(def.id)?learnedRank(c,'axe_mastery')*.005:0);
-      if (!damage(s,c,m,value,reach,'skill-hit',{magicPower,skillId:def.id,element:def.element,areaCount:def.shape==='area'||def.shape==='ground'?victims.length:0,...(origin?{origin,bonusHit}:{})})) {
+      if (!damage(s,c,m,value,reach,'skill-hit',{damageVolley,packetIndex:hit,magicPower,skillId:def.id,element:def.element,areaCount:def.shape==='area'||def.shape==='ground'?victims.length:0,...(origin?{origin,bonusHit}:{})})) {
         if(isSweep)continue;
         break;
       }
@@ -4269,7 +4278,7 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
       const burst=direct?.ground || (rule?.origin==='target' && def.shape!=='strike') || TARGET_AOE_SUPPORT.has(def.id) || def.areaOrigin==='target';
       const reach=burst?(def.radius||2.6)+.4:rule||def.reach!=null||def.id==='metallic_sound'?skillReach(st,def,c):st.range+(def.radius||0)+(def.weapons?.length?def.range||0:0);
       const damageOpts=burst?{origin:centre,magic:def.magic||rule?.scale==='matk'||DIRECT_MAGIC_SUPPORT.has(def.id),armorPierce:def.armorPierce,magicPower}:rule||def.armorPierce?{...(rule?{origin:c}:{}),magic:def.magic||rule?.scale==='matk',armorPierce:def.armorPierce,magicPower}:{magicPower};
-      if (!damage(s,c,m,value,reach,'skill-hit',{...damageOpts,sonicDamage,skillId:def.id,element:rule?.hitElements?.[hit]??def.element,areaCount:def.shape==='area'||def.shape==='ground'?victims.length:0})){
+      if (!damage(s,c,m,value,reach,'skill-hit',{...damageOpts,sonicDamage,damageVolley,packetIndex:hit,skillId:def.id,element:rule?.hitElements?.[hit]??def.element,areaCount:def.shape==='area'||def.shape==='ground'?victims.length:0})){
         if(rule?.hitElements||def.id==='metallic_sound')continue;
         break;
       }
@@ -4328,10 +4337,10 @@ function castSkillDef(s, c, st, def, rank, target, manual = false, costOverride 
   const fieldTempo = landed > 0 && pacedDamageSkill(def) && (WORLD_DAMAGE_GROWTH_ENABLED || victims.every(ordinaryCombatTarget));
   const quickAsura=suraAsuraPreset(c,st) && def.id==='asura_strike' && landed>0 &&
     (WORLD_DAMAGE_GROWTH_ENABLED?c.level>=105:isMvpTarget(target) && (MONSTERS[target.kind]?.level || 0)>=105);
-  finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground || ((rule?.origin||def.areaOrigin)==='target'||TARGET_AOE_SUPPORT.has(def.id)||TARGET_SPLASHES.has(def.id)||AXE_SKILLS.has(def.id)&&!SELF_SWEEPS.has(def.id)||MADO_SKILLS.has(def.id)?centre:null),fieldTempo,quickAsura,manualCatalog:!!direct,presentationTarget:!self?target:null,sonicDamage:sonicDamage?.total});
+  finishCast(s, c, def, rank, cost, 'attack', {impact:direct?.ground || ((rule?.origin||def.areaOrigin)==='target'||TARGET_AOE_SUPPORT.has(def.id)||TARGET_SPLASHES.has(def.id)||AXE_SKILLS.has(def.id)&&!SELF_SWEEPS.has(def.id)||MADO_SKILLS.has(def.id)?centre:null),fieldTempo,quickAsura,manualCatalog:!!direct,presentationTarget:!self?target:null,sonicDamage:sonicDamage?.total,damageVolley:damageVolley?damageVolleyCue(damageVolley,def.id,isDoubleStrafe(def.id)&&hits===1):null});
   return true;
 }
-function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false,quickAsura=false,fxOverride=def.fx,presentationTarget=null,sonicDamage=0}={}) {
+function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false,quickAsura=false,fxOverride=def.fx,presentationTarget=null,sonicDamage=0,damageVolley=null}={}) {
   c.sp -= cost;
   const encore=encoreSongs.has(def.id)?supportTimed(c,'performer_encore'):null;
   if(encore)encore.remaining=0;
@@ -4344,7 +4353,7 @@ function finishCast(s, c, def, rank, cost, stance, {impact=null,fieldTempo=false
   if (def.shape !== 'buff' && def.shape !== 'heal') { c.attackFlash = 0.5; swing(c); }
   c.stance = stance;
   const at=impact||c;
-  committedCast(s,c,def.name,fxOverride,at,def.id,impact||presentationTarget||at,sonicDamage);
+  committedCast(s,c,def.name,fxOverride,at,def.id,impact||presentationTarget||at,sonicDamage,damageVolley);
 }
 // The cast the AI should try next. Learned skills in the active slots come first,
 // then the build rotation's own family skills, then the legacy class rotation.
