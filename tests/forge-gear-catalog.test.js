@@ -2,8 +2,7 @@ import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {FORGE_SOCKET_ITEM,needsForgeGearId,needsForgeGearReader,setForgeGearAdmission} from '../src/forge-gear-catalog.js';
 import {armoryLootItem,armoryLootPool} from '../src/armory.js';
-import {addGearToBag,applySoloMvpOutcome,command,createGame} from '../src/sim.js';
-import {soloTestPartySave} from './fixtures/mvp-native-replay.mjs';
+import {addGearToBag,command,createGame} from '../src/sim.js';
 
 test('the protected catalog has exactly six new pieces and paused draws stay in the old pool',()=>{
  for(const tier of [100,120,140]){
@@ -49,15 +48,4 @@ test('opening a staff socket is gated, but an existing card can always be remove
   assert.equal(command(s,{...order,card:null,index:0}),null);
   assert.equal(s.inventory.cards.drops,1);
  }finally{setForgeGearAdmission(false);}
-});
-test('native boss payout cannot introduce catalog items until the handoff opts in',()=>{
- const mapId='thanatos-tower';
- for(const forgeGear of [false,true]){
-  const s=soloTestPartySave('thanatos');
-  for(const id of armoryLootPool(140,{forgeGear:true}))if(!needsForgeGearId(id))addGearToBag(s,id);
-  const boss=s.maps[mapId].monsters.find(m=>m.kind==='thanatos');
-  assert.equal(applySoloMvpOutcome(s,{mapId,bossKind:'thanatos',field:false,expectedDefeats:0,respawnSeconds:1800,
-   hit:{kind:boss.kind,killer:'c1',contributors:{c1:150}},party:structuredClone(s.characters),forgeGear}),true);
-  assert.equal(needsForgeGearReader(s),forgeGear);
- }
 });

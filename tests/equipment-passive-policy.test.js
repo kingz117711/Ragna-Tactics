@@ -78,3 +78,22 @@ test('the acquisition switch hides new purchases while preserving old equipment'
    assert.equal(decodeSave(encodeSave(s)).state.characters[0].gear.weapon.itemId,id);
  }finally{setArmoryAdmission(true);}
 });
+
+test('paused Armory gear is not offered or staged by GM grants',async()=>{
+ const {createGame}=await import('../src/sim.js');
+ const {gmGrantSearch,gmGrantQuote,stageGmGrant}=await import('../src/gm-targeted-grants.js');
+ const {setArmoryAdmission}=await import('../src/armory-save-admission.js');
+ const id='armory_weapon_sword_30',state=createGame(41);
+ const request={kind:'gear',id,amount:1},count=state.inventory.gearItems.length;
+ try {
+  setArmoryAdmission(false);
+  assert.deepEqual(gmGrantSearch('gear',id),[]);
+  assert.throws(()=>gmGrantQuote(state,request),/paused/);
+  assert.throws(()=>stageGmGrant(state,request,Date.now()),/paused/);
+  assert.equal(state.inventory.gearItems.length,count);
+  setArmoryAdmission(true);
+  assert.equal(gmGrantSearch('gear',id)[0].id,id);
+  const granted=stageGmGrant(state,request,Date.now());
+  assert.ok(granted.inventory.gearItems.some(item=>item.itemId===id));
+ }finally{setArmoryAdmission(true);}
+});

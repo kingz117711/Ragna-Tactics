@@ -1,3 +1,4 @@
+import {armoryAdmitted,isArmoryId} from './armory-save-admission.js';
 import {needsForgeGearId,forgeGearAdmitted} from './forge-gear-catalog.js';
 import {CARDS,GEAR_ITEMS,ITEMS,MONSTERS} from './data.js';
 import {addGearToBag,log} from './sim.js';
@@ -25,7 +26,7 @@ export function gmGrantSearch(kind,input){
  if(!Object.hasOwn(catalogs,kind)||typeof input!=='string'||input.length>80)return [];
  const words=input.toLowerCase().trim().split(/\s+/).filter(Boolean);
  if(!words.length&&(kind==='gear'||kind==='card'))return [];
- return catalogs[kind].map(id=>({id,name:names[kind](id)}))
+ return catalogs[kind].filter(id=>kind!=='gear'||!isArmoryId(id)||armoryAdmitted()).map(id=>({id,name:names[kind](id)}))
    .filter(({id,name})=>words.every(w=>(name+' '+id).toLowerCase().includes(w)))
    .sort((a,b)=>a.name.localeCompare(b.name)||a.id.localeCompare(b.id)).slice(0,40);
 }
@@ -33,6 +34,7 @@ export function gmGrantQuote(state,{kind,id='',amount}={}){
  if(!Object.hasOwn(names,kind)||typeof id!=='string'||id.length>160||!Number.isSafeInteger(amount)||amount<1||amount>caps[kind])
    throw Error('Choose a valid item and quantity.');
  const name=names[kind](id);if(!name)throw Error('Choose a valid item.');
+ if(kind==='gear'&&isArmoryId(id)&&!armoryAdmitted())throw Error('Armory acquisition is paused.');
  const inv=state.inventory;
  let before,limit;
  switch(kind){

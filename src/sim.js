@@ -2829,6 +2829,7 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
     log(s, 'Baphomet defeated! A Sanctuary relic is in storage. Check your milestones.');
   }
   // New gear and refine drops are rolled after legacy drops to preserve their seeded outcomes.
+  let paidExpeditionGear = false;
   const regionalRoll = random(s);
   if (regionalRoll < 0.035 * dropMult || (firstExpeditionClear && mapDef.bossSpawn)) {
     const pool=regionalGearPool(m.mapId);
@@ -2839,6 +2840,7 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
     if ((!ordinaryField || regionalRoll < chance) && !replaceFieldGear(itemId,regionalRoll,chance)) {
       const drop=ordinaryField?receiveRegularFieldGear(s,itemId,affixes):{item:pickUpFieldGear(s,itemId,affixes),zeny:0};
       const name=GEAR_ITEMS[itemId].name;
+      if(expeditionBoss&&drop.item)paidExpeditionGear=true;
       if(drop.item)log(s,drop.zeny?`Auto-sold ${name} from ${label} for ${drop.zeny} Zeny.`:`${label} dropped ${name}.`);
     }
   }
@@ -2860,12 +2862,14 @@ function kill(s, m, killer,{plain=plainEnchantDropsAdmitted(),forgeGear=forgeGea
       const pool = def.gearDrop.pool;
       const itemId = pool[Math.floor(random(s) * pool.length)];
       const chance=ordinaryField?ordinaryGearChance('species',def.gearDrop.chance):def.gearDrop.chance*dropMult;
-      if ((!ordinaryField || speciesRoll < chance) && !replaceFieldGear(itemId,speciesRoll,chance) && pickUpFieldGear(s,itemId))
+      if ((!ordinaryField || speciesRoll < chance) && !replaceFieldGear(itemId,speciesRoll,chance) && pickUpFieldGear(s,itemId)) {
+        if(expeditionBoss)paidExpeditionGear=true;
         log(s, `${label} dropped ${GEAR_ITEMS[itemId].name}.`);
+      }
     }
   }
   // Dedicated expedition adds do not get a second progression-roll path.
-  if(!mapDef.boss||expeditionBoss)
+  if(!mapDef.boss||(expeditionBoss&&!paidExpeditionGear))
     // The armory is the reward track, not a repeatable field drop: a piece the
     // guild does not own yet is always kept, never silently sold for Zeny. The
     // roll itself already avoids re-issuing an item the guild holds.

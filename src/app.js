@@ -74,7 +74,7 @@ import { ATLAS_LEVELS, ATLAS_REGIONS, ATLAS_SIZE, filterAtlas } from './atlas.js
 import { atlasRouteGuide, atlasRouteSearchText, atlasMonsterRoute } from './atlas-route-guides.js';
 import { gmPanel } from './gm.js';
 import {GM_GRANT_TYPES,gmGrantSearch,gmGrantQuote,stageGmGrant} from './gm-targeted-grants.js';
-import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, cloudListSaves, cloudMe, cloudPutSave, cloudLogout, cloudWorldFeed, cloudWorldPost, cloudWorldRemove, cloudGuild, cloudGuildAction, cloudGuildChat, cloudGuildPost, cloudFriends, cloudFriendsBroadcastFeed, cloudFriendsBroadcastPost, cloudFriendAction, cloudWhispers, cloudWhisperPost, cloudSoloMvpAction, cloudGearEnchant } from './auth.js';
+import { getBrowserSession, setBrowserSession, clearBrowserSession, testSession, getApiBase, shouldSkipLogin, cloudGetSave, hasCloudArmoryCheckpoint, cloudListSaves, cloudMe, cloudPutSave, cloudLogout, cloudWorldFeed, cloudWorldPost, cloudWorldRemove, cloudGuild, cloudGuildAction, cloudGuildChat, cloudGuildPost, cloudFriends, cloudFriendsBroadcastFeed, cloudFriendsBroadcastPost, cloudFriendAction, cloudWhispers, cloudWhisperPost, cloudSoloMvpAction, cloudGearEnchant } from './auth.js';
 import { renderLoginScreen, renderLoginLoading, poringRouteMarkup, setLoadingProgress } from './login.js';
 import { pickPlayerSave, acceptCloudCheckpoint, checkpointDiverged, rememberCloudCheckpoint,
   checkpointLineageKey, cloudLoadWithoutBrowserWrite, planCloudSaveRetry, holdUnconfirmedExit, clearUnconfirmedExit, unconfirmedExitHeld, retainUnconfirmedLocal, reconcileUnconfirmedExit } from './player-save.js';
@@ -459,7 +459,8 @@ setFootwearRollAdmission(expandedSkillTraining);
 const tracksFieldEnchantDust=()=>fieldEnchantDust&&gearEnchantV1&&Number.isSafeInteger(cloudToken)&&cloudToken>0;
 const unlocksForgeGear=()=>forgeGearCatalog&&gearEnchantV1&&Number.isSafeInteger(cloudToken)&&cloudToken>0;
 setForgeGearAdmission(unlocksForgeGear);
-setArmoryAdmission(()=>currentSession?.mode==='test'||(armoryGearCatalog&&gearEnchantV1&&cloudReady()&&Number.isSafeInteger(cloudToken)&&cloudToken>0));
+setArmoryAdmission(()=>currentSession?.mode==='test'||(armoryGearCatalog&&gearEnchantV1&&cloudReady()&&!cloudSyncing&&!cardCommitPending&&
+  hasCloudArmoryCheckpoint(getApiBase(localStorage),currentSession.token,currentSession.slot,cloudToken)));
 setFieldEnchantAdmission(tracksFieldEnchantDust);
 const tracksStagedFieldCards=()=>fieldCardPilot&&cloudReady()&&isProtectedCardSave(currentKeys)&&Number.isSafeInteger(cloudToken)&&cloudToken>0;
 setStagedFieldTracking(()=>tracksStagedFieldCards());
@@ -6956,15 +6957,15 @@ async function enterGame(session, {newRegistration=false} = {}) {
       soloSaveV2=cardSaveCapable&&chosen.slot===1&&player?.soloMvpSaveProtocol===2;
       soloControlsEnabled=soloSaveV2&&player?.soloMvpProtocol===1;
       expandedTravelPacks=player?.travelPackProtocol===TRAVEL_PACK_PROTOCOL&&(cardSaveCapable||getApiBase(localStorage)==='/api');
-      potionCarryV1=soloSaveV2&&player?.potionCarryProtocol===POTION_CARRY_PROTOCOL;
+      potionCarryV1=(soloSaveV2||cardSaveCapable&&player?.armorySaveTransport===1)&&player?.potionCarryProtocol===POTION_CARRY_PROTOCOL;
       skillRankV1=potionCarryV1&&expandedTravelPacks&&player?.skillRankSaveProtocol===SKILL_RANK_SAVE_PROTOCOL;
       gearEnchantV1=skillRankV1&&player?.gearEnchantProtocol===1;
       fieldCardV1=gearEnchantV1&&chosen.slot===1&&player?.fieldCardSaveProtocol===1;
       fieldCardPilot=gearEnchantV1&&chosen.slot===1&&player?.fieldCardAwardsProof===true;
-      gearEnchantCost=gearEnchantV1&&Number.isSafeInteger(player.gearEnchantCost)&&player.gearEnchantCost>0?player.gearEnchantCost:0;
-      fieldEnchantDust=gearEnchantV1&&player.fieldEnchantDust===true;
+      gearEnchantCost=gearEnchantV1&&chosen.slot===1&&Number.isSafeInteger(player.gearEnchantCost)&&player.gearEnchantCost>0?player.gearEnchantCost:0;
+      fieldEnchantDust=gearEnchantV1&&chosen.slot===1&&player.fieldEnchantDust===true;
       plainEnchantDrops=fieldEnchantDust&&player.gearEnchantPlainDrops===true;
-      forgeGearCatalog=gearEnchantV1&&player.forgeGearCatalog===true;
+      forgeGearCatalog=gearEnchantV1&&chosen.slot===1&&player.forgeGearCatalog===true;
       armoryGearCatalog=gearEnchantV1&&player.armoryGearCatalog===true;
       if(soloSaveV2)installSoloMvpCards(CARDS);
       liveWorldChat = player?.worldChat === true;
