@@ -98,6 +98,14 @@ Sprites.prototype.monsterPortrait=function(){return '';};
   await openSkills();
   await expect(page.locator('[data-skill-refund-progress]')).toContainText('Archer · 49 left to spend');
   await expect(page.locator('.skill-pts-pill')).toHaveText('119 skill points');
+  await page.getByRole('button',{name:'Review Auto Skill Allocation'}).click();
+  const preview=page.locator('dialog[data-page="auto-skill-review"]');
+  await expect(preview).toContainText(/Job order: Archer 49 → Hunter 50 → Sniper/);
+  await preview.getByRole('button',{name:'Cancel',exact:true}).click();
+  await expect(page.locator('.skill-pts-pill')).toHaveText('119 skill points');
+  await page.getByRole('button',{name:'Review Auto Skill Allocation'}).click();
+  await preview.getByRole('button',{name:'Apply once'}).click();
+  await expect(page.locator('[data-skill-refund-progress]')).not.toContainText('Archer');
   expect(errors).toEqual([]);
  }catch(e){console.log(JSON.stringify(traffic));throw e;}finally{await mf.dispose();rmSync(stage,{recursive:true,force:true});}
 });

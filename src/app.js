@@ -2566,6 +2566,8 @@ function showAutoSkillReview(c){
   const source=modal.open&&modal.dataset.page==='skills'?'sheet':'workspace';
   showModal('Review skill allocation',`<p><strong>${esc(c.name)} · ${esc(plan.build.name)}</strong></p>
     <p>Use ${plan.steps.length} of ${plan.start} available points now; ${plan.remaining} remain. Listed prerequisites may be trained first. Nothing changes until you confirm.</p>
+    ${plan.byJob.length?`<p>Job order: ${plan.byJob.map(({job,points})=>`${esc(JOBS[job].name)} ${points}`).join(' → ')}.</p>`:''}
+    ${plan.blockedEarlier?`<p>${esc(JOBS[plan.blockedEarlier.job].name)} still has ${plan.blockedEarlier.remaining} points to spend before the next job unlocks. Review its prerequisites in the skill tree.</p>`:''}
     ${plan.rows.length?`<ul>${plan.rows.map(row=>`<li>${esc(row.name)} · Lv. ${row.before} → ${row.after}${row.prerequisite?' (prerequisite)':''}</li>`).join('')}</ul>`:'<p>No build skills can level up at this Job level.</p>'}
     <p>Build goals: ${plan.build.goals.map(g=>esc(SKILLS[g.id].name)+' Lv. '+g.rank).join(', ')}.</p>
     ${plan.build.optional.length?`<p>Optional, not auto-trained: ${plan.build.optional.map(o=>esc(o.name)).join(', ')}.</p>`:''}
